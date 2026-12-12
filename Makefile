@@ -25,7 +25,7 @@ proofs: kern
 	lean proofs/Clamp.lean
 	BEND_NO_TELEMETRY=1 bend proofs/Ownership.bend --verdict
 
-verify: test mutation pq-test
+verify: test mutation pq-test machine-proof
 
 bench: kern solver
 	uv pip install tiktoken==0.14.0
@@ -115,3 +115,10 @@ full-evaluation-check: evaluation-check
 	python3 -m evaluation.contract --full "$(PACKAGE)"
 	uv run --project evaluation/records --frozen python evaluation/records/test_records.py "$(PACKAGE)"
 	python3 evaluation/fixtures/test_fixtures.py evaluation/catalog/benchmark_suites.json --full
+
+.PHONY: native-controls machine-proof
+native-controls:
+	python3 tests/native.py
+
+machine-proof:
+	python3 tests/machine.py

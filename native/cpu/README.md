@@ -21,3 +21,11 @@ The first three arguments use RDI, RSI, RDX or X0, X1, X2. Results use RAX or X0
 ## Evidence boundary
 
 The test binds each function's symbol address to a unique executable segment, extracts the actual bytes and verifies the literal addition encoding. It records the ELF digest, recipe hashes and output digests under `build/cpu/<arch>/control/receipt.json`. The tests compare all public vectors with the external oracle and exercise malformed framing. Those results establish finite behavior. They cannot prove all memory accesses, termination, register preservation or correspondence to an ISA semantics. Independent machine proofs remain required.
+
+## Native replay
+
+[Workflow 49005071284](https://github.com/ParkerrDev/kern/actions/runs/49005071284) executed revision `0830f32c93ad068f6f34e60b42e2404a69453851` on both Linux architectures. Both [receipts](../../evaluation/evidence/cpu-49005071284) retain the complete six leaf regions and the per-vector output digests. Each target processed 76 vectors, including invalid requests handled by the adapter. The complete executables and disassembly were uploaded to the run with 14-day retention.
+
+Run `python3 tests/machine.py` to reproduce the [restricted Lean model](../../proofs/Native.lean) on the saved regions. To recheck extraction as well, download the run's artifacts into a new directory and supply it via `--artifacts DIR`. The checker compares both ELF hashes and address mappings before extracting. It never runs the downloaded executables.
+
+The model maps exact opcode blocks to functional operations. It proves modular addition on two 64-bit words, equality of a bounded scan and the first matching index with at most n reads, and a forward copy that preserves the unwritten destination suffix. Each theorem checks both targets. The harness changes one bit in each instruction region in turn and requires the corresponding proof to stop checking. This is a regression check for stale bytes. The block meanings themselves are assumptions, including the direction flag, branches and memory effects. There is no independent full ISA decoding proof. The harness, OS loader and unchanged machine state remain trusted. This evidence alone cannot pass M1-ASM.

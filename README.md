@@ -65,6 +65,7 @@ The result is `22`. The sensor program uses a median for noisy input, three repl
 | --- | --- |
 | What can I write? | [Language guide](docs/language.md) |
 | How are invalid accesses prevented? | [Memory and trust model](docs/security.md) and [packet example](examples/packet.kn) |
+| What ran on native ARM64? | [CPU assembly controls and scope](native/cpu/README.md) |
 | How do I prove a loop? | [Sum with an invariant](examples/sum.kn) |
 | What was formally checked? | [Verification scope](docs/verification.md) |
 | How fast is it? | [Reproducible benchmark](docs/measurements.md) |

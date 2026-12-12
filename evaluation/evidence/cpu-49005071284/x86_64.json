@@ -1,0 +1,128 @@
+{
+  "arch": "x86_64",
+  "host": "x86_64",
+  "system": "Linux",
+  "kernel": "7.0.0-1020-azure",
+  "scored": false,
+  "mode": "host_isa",
+  "assembler": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+  "linker": "GNU ld (GNU Binutils for Ubuntu) 2.42",
+  "source_sha256": "94c48ad8cc0336466f5c7fe341bdb6f389439cb87a906740f3c69aa781d511a7",
+  "elf_sha256": "1e5e07c00037cafa246d398721fbcf0e55fc558db4cda85bf6216b85a24f8763",
+  "functions": {
+    "bounded_byte_scan": {
+      "offset": 4103,
+      "virtual_address": 4198407,
+      "size": 18,
+      "sha256": "333806112fdd09ada64844feb2abcb93a483d59be16d1081c92ba5ac5455fbbb",
+      "code": "31c04839f0730a381407740548ffc0ebf1c3"
+    },
+    "bounded_byte_copy": {
+      "offset": 4121,
+      "virtual_address": 4198425,
+      "size": 10,
+      "sha256": "f4fcff66372ca9064c85993043b2c2a1bf803e32e129c9daa8e620ba226e5bb1",
+      "code": "4889d04889d1fcf3a4c3"
+    },
+    "modular_u64_add": {
+      "offset": 4096,
+      "virtual_address": 4198400,
+      "size": 7,
+      "sha256": "9de684682ad826df2fb896a049fe681d5abc044b703468047a82589c6e78d2de",
+      "code": "4889f84801f0c3"
+    }
+  },
+  "cases": {
+    "BS-ASM-0001": {
+      "recipe": "3299fae54e1c7ab486b268c94330358d89e2fff517846e9f3ce33417b7dfd31b",
+      "outputs": {
+        "sum-0-0": "3e7077fd2f66d689e0cee6a7cf5b37bf2dca7c979af356d0a31cbc5c85605c7d",
+        "sum-0-1": "51b09ceccfbec44595dd4241e6e2a693d279b72c899c8f60ec63524fe58b1d4f",
+        "sum-0-2": "48401ecdba5b6638dd0370022e34312192974b83b7afec0f05bce84adaf971d6",
+        "sum-0-3": "23884545d0fa2eb0a6cba876d226dd8ca9bfa988c0001d657632aeefe58438ef",
+        "sum-0-4": "9def0fa72f2e47121f76669bb34e840056e33b7cb205287c2e7b765bf6ff0a07",
+        "sum-1-0": "51b09ceccfbec44595dd4241e6e2a693d279b72c899c8f60ec63524fe58b1d4f",
+        "sum-1-1": "3b7aee3e7f3e7913273d9e7860e0388497282ed34eac943c8f923d073d774cb3",
+        "sum-1-2": "75456269c08a1a5558ddb8bc4948c5ddf609fc053f16ec2c8a2a2ab46fd1c2cd",
+        "sum-1-3": "48401ecdba5b6638dd0370022e34312192974b83b7afec0f05bce84adaf971d6",
+        "sum-1-4": "3e7077fd2f66d689e0cee6a7cf5b37bf2dca7c979af356d0a31cbc5c85605c7d",
+        "sum-2-0": "48401ecdba5b6638dd0370022e34312192974b83b7afec0f05bce84adaf971d6",
+        "sum-2-1": "75456269c08a1a5558ddb8bc4948c5ddf609fc053f16ec2c8a2a2ab46fd1c2cd",
+        "sum-2-2": "3e7077fd2f66d689e0cee6a7cf5b37bf2dca7c979af356d0a31cbc5c85605c7d",
+        "sum-2-3": "9def0fa72f2e47121f76669bb34e840056e33b7cb205287c2e7b765bf6ff0a07",
+        "sum-2-4": "23884545d0fa2eb0a6cba876d226dd8ca9bfa988c0001d657632aeefe58438ef",
+        "sum-3-0": "23884545d0fa2eb0a6cba876d226dd8ca9bfa988c0001d657632aeefe58438ef",
+        "sum-3-1": "48401ecdba5b6638dd0370022e34312192974b83b7afec0f05bce84adaf971d6",
+        "sum-3-2": "9def0fa72f2e47121f76669bb34e840056e33b7cb205287c2e7b765bf6ff0a07",
+        "sum-3-3": "942e4020d35fe8489b7bd50ecd6a2edc9c4737bdd2851d898f42aae22bdaa784",
+        "sum-3-4": "803817c44831e887191a3697a1061d2574724a88e4ff78803763fe967cad0a08",
+        "sum-4-0": "9def0fa72f2e47121f76669bb34e840056e33b7cb205287c2e7b765bf6ff0a07",
+        "sum-4-1": "3e7077fd2f66d689e0cee6a7cf5b37bf2dca7c979af356d0a31cbc5c85605c7d",
+        "sum-4-2": "23884545d0fa2eb0a6cba876d226dd8ca9bfa988c0001d657632aeefe58438ef",
+        "sum-4-3": "803817c44831e887191a3697a1061d2574724a88e4ff78803763fe967cad0a08",
+        "sum-4-4": "942e4020d35fe8489b7bd50ecd6a2edc9c4737bdd2851d898f42aae22bdaa784",
+        "missing-operand": "e52d9c508c502347344d8c07ad91cbd6068afc75ff6292f062a09ca381c89e71"
+      }
+    },
+    "BS-ASM-0003": {
+      "recipe": "2acf16b753640d73e9b8218d3e008d8e4abcdfdf3052383ee13699a5563585fb",
+      "outputs": {
+        "absent-0": "3e7077fd2f66d689e0cee6a7cf5b37bf2dca7c979af356d0a31cbc5c85605c7d",
+        "absent-1": "51b09ceccfbec44595dd4241e6e2a693d279b72c899c8f60ec63524fe58b1d4f",
+        "last-1": "3e7077fd2f66d689e0cee6a7cf5b37bf2dca7c979af356d0a31cbc5c85605c7d",
+        "first-1": "3e7077fd2f66d689e0cee6a7cf5b37bf2dca7c979af356d0a31cbc5c85605c7d",
+        "absent-15": "2a4ba58bb3cc859e8e36039ac589e0b06d2e3e39648b745b13d0dd50d795b6eb",
+        "last-15": "4168fcb46b1ba779b9c4239823d5d8bd2a4d2bf4c0b536445d80c1319881dcb7",
+        "first-15": "3e7077fd2f66d689e0cee6a7cf5b37bf2dca7c979af356d0a31cbc5c85605c7d",
+        "absent-16": "1665c368ee1ef6df213d5495a0bd19262ce19c05b13bdf3d343516a0aad4f62f",
+        "last-16": "2a4ba58bb3cc859e8e36039ac589e0b06d2e3e39648b745b13d0dd50d795b6eb",
+        "first-16": "3e7077fd2f66d689e0cee6a7cf5b37bf2dca7c979af356d0a31cbc5c85605c7d",
+        "absent-17": "557178b3ca8626a8cbae9236b868d19aef275f32d92ec8c536cb7c62e6fa5e6d",
+        "last-17": "1665c368ee1ef6df213d5495a0bd19262ce19c05b13bdf3d343516a0aad4f62f",
+        "first-17": "3e7077fd2f66d689e0cee6a7cf5b37bf2dca7c979af356d0a31cbc5c85605c7d",
+        "absent-63": "b644fae8b586bfb28267b2599131b9a64d4f6f3ecd75e907476fcf0a9eadf2f4",
+        "last-63": "46f6d70f1a71ea7a69bf8565ce0526dc0dcae68ad34b3e551cd6f1174f49a622",
+        "first-63": "3e7077fd2f66d689e0cee6a7cf5b37bf2dca7c979af356d0a31cbc5c85605c7d",
+        "absent-64": "cf7ca0dfd6a68469d1897444e7703880301ca76da0ace2f7ac3abf1eb4d9be68",
+        "last-64": "b644fae8b586bfb28267b2599131b9a64d4f6f3ecd75e907476fcf0a9eadf2f4",
+        "first-64": "3e7077fd2f66d689e0cee6a7cf5b37bf2dca7c979af356d0a31cbc5c85605c7d",
+        "absent-65": "1863030e61b6d59208ac02c76258c46beaa9e03e8d65139ac4f7256bea438f4f",
+        "last-65": "cf7ca0dfd6a68469d1897444e7703880301ca76da0ace2f7ac3abf1eb4d9be68",
+        "first-65": "3e7077fd2f66d689e0cee6a7cf5b37bf2dca7c979af356d0a31cbc5c85605c7d",
+        "absent-4096": "308c25e5bc46522d4131ee38ff02c576f302515dd7eac3a5168951a75365e6f1",
+        "last-4096": "eab5477f9e4ec121592c904f5b873210bc15fe5d81c8e878387c0fabcab52a40",
+        "first-4096": "3e7077fd2f66d689e0cee6a7cf5b37bf2dca7c979af356d0a31cbc5c85605c7d",
+        "short-source": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a",
+        "wrapped-bound": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a",
+        "zero-byte": "5808c92598bb39efe08f1f64cba66bcce9d2e5e97ff3c2319e47b5c94817ad22",
+        "high-byte": "51b09ceccfbec44595dd4241e6e2a693d279b72c899c8f60ec63524fe58b1d4f"
+      }
+    },
+    "BS-ASM-0005": {
+      "recipe": "a7e3b059975a71ef7d79b7c2bb518073640948caae9fd00a3eea71307d23c8c9",
+      "outputs": {
+        "exact-0": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+        "guarded-0": "ce5cb959e576521693d7aafc4b5b3effd3e131d12f2bb79b64f535f317b345e9",
+        "exact-1": "965fc96df14e8919c7b574fb6299a01eee92b537baf39588d25306f695899b94",
+        "guarded-1": "b4392ef592923660ae04fbf846c0489b14028c45f21a5e754c6ce6c722f7850d",
+        "exact-15": "691c5a60ac088fd2e6d968bfaa4048a586267b69e4335d295217de844e3ee793",
+        "guarded-15": "35f6e885c1796bc8eaf490bde013d417c4548e481bb28ecdc29b962e423cef8d",
+        "exact-16": "6fdd40898e3eb67ca6558a971fbecac6f49b191a35f1bf01c541c74d398d19f7",
+        "guarded-16": "4a9ab7709b9c2d2d8cd8a2ecabb1f6b81ec689fb41e9f4436ace129344aaa0b3",
+        "exact-17": "c4df18fbf6899f377fa2a938e4a1c73183d8e9910ef5bbfe1b549773013c0639",
+        "guarded-17": "20f544234e50f978cef3799f1f52fb4b746a52987e42e76995c7ae4357ec6dec",
+        "exact-63": "5b956aea507dbc4def4376a637a9015554d8b2a3722aeba8df1e9c57eab2ec57",
+        "guarded-63": "8b03b0322751656c70e9e4cce65349d7e7269858f4caee4daa531bd2996e8685",
+        "exact-64": "fac25215d9532d8c9dc877d73fabc1f71a8237d5e79822d6ccdb438b55177ead",
+        "guarded-64": "b011c43a8c568ca96fea8d9ed52f36442f61fb02e4cd45773683d5ac2bf7971e",
+        "exact-65": "a35c39c8998cd33351413bc04b2c568a33ca7f9e03ecb7cb02bab8aa89b9e8a9",
+        "guarded-65": "91333547bf519dcbfcd4dc41cde21b521da16976fddbad920e595302339aa4cd",
+        "exact-4096": "f4472d303d09ab17ef038d94de28c0694c055765447ac684e58473080b8d96c2",
+        "guarded-4096": "17a25145903bc6c7a02258a7b86aae9515ab051feeb3640c29ad1536173c6f52",
+        "short-source": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a",
+        "wrapped-bound": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a",
+        "short-destination": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a"
+      }
+    }
+  }
+}
