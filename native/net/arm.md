@@ -46,7 +46,7 @@ DNS hosts use [SSL_set1_host](https://docs.openssl.org/3.0/man3/SSL_set1_host/) 
 
 TLS operations clear the error queue first and inspect [SSL_get_error](https://docs.openssl.org/3.0/man3/SSL_get_error/) immediately on failure. Retries preserve the requested slice and can wait for either read or write readiness. Each call handles at most 16 KiB. An authenticated close notification means TLS EOF. Unexpected transport EOF fails. The HTTP implementation must independently validate completeness.
 
-The OS, clock, DNS and name service configuration, dynamic loader, runtime libraries, entropy, trust anchors and provider configuration remain trusted. Cipher and group selection follow that configuration. The adapter does not export a negotiated security profile or add revocation checks. These controls give no post-quantum assurance or formal certificate of the assembly.
+The OS, clock, DNS and name service configuration, dynamic loader, runtime libraries, entropy, trust anchors and provider configuration remain trusted. Cipher and group selection follow that configuration. The adapter adds no revocation checks. These controls give no post-quantum assurance or formal certificate of the assembly.
 
 ## Reproduce the development controls
 
@@ -69,3 +69,10 @@ The development run used Clang and LLD 23.1.5 and QEMU user mode 11.1.4. The Deb
 | libcrypto.so.3 | `5626fa63f2ab0d5452dbe2e65636e9e80b61917c2cef667af556c10961c8445e` |
 | libz.so.1 | `ac4b7f163145ca73ddba8e657cc35c5b5380ce01f75cbf3b65f8deeebd9c1e72` |
 | libzstd.so.1 | `1279c4edfbfb08878b5b7fb40d392c1bdc9b30100d9b7a019d4aefaf10d2046c` |
+
+
+## Negotiation reporting
+
+Operation 10 requires an established TLS connection, writable storage and b equal to zero. Select the TLS version, cipher name, negotiated group, peer signature digest or signature type with a equal to 0 through 4 respectively. The return value is a byte count, zero for an unavailable value or a negative error. Names come from the provider and use printable ASCII without spaces. No library pointer crosses the adapter boundary. See [group selection](https://docs.openssl.org/3.0/man3/SSL_CTX_set1_groups/) and [peer signature information](https://docs.openssl.org/3.0/man3/SSL_get_peer_signature_nid/). The signature field describes the handshake. It does not describe every certificate in the chain.
+
+The [loopback check](../../tests/tls_info.py) compares the provider reports with TLS 1.2 and TLS 1.3 test servers using an EC certificate, a single group and ephemeral trust material.

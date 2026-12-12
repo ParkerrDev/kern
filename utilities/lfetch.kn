@@ -12,6 +12,8 @@ task net {
   var method;
   var show_head;
   var follow;
+  var tls_info;
+  buf profile[512];
   var max_hops;
   var hops;
   var fail_status;
@@ -288,6 +290,7 @@ task net {
             say("--connect-timeout SEC and --max-time SEC take positive integers, default 10 and 60.");
             say("--max-filesize BYTES limits each response body, default 1073741824.");
             say("--cacert PEM supplies trust roots. --fail rejects HTTP errors.");
+            say("--tls-info reports negotiated TLS parameters on stderr per HTTPS hop.");
             say("-o FILE selects output. --atomic-output requires a file.");
             say("--expect-digest sha256:HEX checks the emitted bytes before atomic publication.");
             return -1;
@@ -297,17 +300,21 @@ task net {
           if is(item,n,"--") {
             flags=0;
           } else {
-            if is(item,n,"--fail") {
-              fail_status=1;
+            if is(item,n,"--tls-info") {
+              tls_info=1;
             } else {
-              if is(item,n,"--atomic-output") {
-                atomic=1;
+              if is(item,n,"--fail") {
+                fail_status=1;
               } else {
-                pos=2;
-                while pos<n && item[pos]!=61 { pos=pos+1; }
-                code=long_option(pos);
-                if code==0 { return 2; }
-                if pos<n { pos=pos+1; if pos==n { return 2; } }
+                if is(item,n,"--atomic-output") {
+                  atomic=1;
+                } else {
+                  pos=2;
+                  while pos<n && item[pos]!=61 { pos=pos+1; }
+                  code=long_option(pos);
+                  if code==0 { return 2; }
+                  if pos<n { pos=pos+1; if pos==n { return 2; } }
+                }
               }
             }
           }
@@ -1005,9 +1012,36 @@ task net {
     return consume(length,save);
   }
 
+  proc report_tls() {
+    var i=0;
+    while i<5 {
+      var n=0;
+      if i==0 { n=put(profile,0,"TLS version="); }
+      if i==1 { n=put(profile,0," cipher="); }
+      if i==2 { n=put(profile,0," group="); }
+      if i==3 { n=put(profile,0," sig_digest="); }
+      if i==4 { n=put(profile,0," sig_type="); }
+      write(2,profile,0,n);
+      try let k=net(10,profile,i,0) else { return errno(); }
+      if k==0 {
+        let missing=put(profile,0,"unavailable");
+        write(2,profile,0,missing);
+      } else {
+        write(2,profile,0,k);
+      }
+      i=i+1;
+    }
+    byte(2,10);
+    return 0;
+  }
+
   proc send_request() {
     try net(2,host,host_n,port+tls*65536) else { return errno(); }
     connected=1;
+    if tls_info!=0 && tls!=0 {
+      let info=report_tls();
+      if info!=0 { return info; }
+    }
     let request_result=build_request();
     if request_result!=0 { return request_result; }
     let upload_result=upload();

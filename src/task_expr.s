@@ -338,7 +338,7 @@ t_try_builtin:
     jne task_net
     xor edi,edi
     call number
-    cmp qword ptr [rax+LO],9
+    cmp qword ptr [rax+LO],10
     ja task_net
     mov rdx,[rax+LO]
     mov [t_net_op],rdx

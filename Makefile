@@ -233,6 +233,7 @@ build/lfetch.arm: $(NET_ARM)
 .PHONY: fetch-test fetch-catalog cli-test
 fetch-test: build/lfetch
 	python3 tests/identity.py build/lfetch
+	python3 tests/tls_info.py build/lfetch
 	python3 tests/lfetch.py build/lfetch
 	python3 tests/deadlines.py build/lfetch
 	python3 -B native/net/test_transport.py

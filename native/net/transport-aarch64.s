@@ -39,6 +39,8 @@ net_transport:
     mov x22,x4
     mov x23,x0
     cbz x23,.Lconfigure
+    cmp x23,#10
+    b.eq .Lprofile
     cmp x23,#5
     b.hi .Lusage
     b.eq .Ldisconnect
@@ -61,6 +63,79 @@ net_transport:
     b.ne .Ltransfer
     cbz x21,.Lusage
     b .Ltransfer
+
+// Op 10 returns a negotiated TLS field, never a library pointer.
+.Lprofile:
+    cbz x20,.Lusage
+    cbnz x22,.Lusage
+    adds x9,x20,x2
+    b.cs .Lusage
+    mov x24,x2
+    ldr x0,[x19,#TLS]
+    cbz x0,.Lusage
+    cmp x21,#4
+    b.hi .Lusage
+    b.eq .Lprofile_type
+    cmp x21,#3
+    b.eq .Lprofile_hash
+    cmp x21,#2
+    b.eq .Lprofile_group
+    cbnz x21,.Lprofile_cipher
+    bl SSL_get_version
+    b .Lprofile_copy
+.Lprofile_cipher:
+    bl SSL_get_current_cipher
+    cbz x0,.Lok
+    bl SSL_CIPHER_get_name
+    b .Lprofile_copy
+.Lprofile_group:
+    mov w1,#134
+    mov x2,xzr
+    mov x3,xzr
+    bl SSL_ctrl
+    cmp w0,#0
+    b.le .Lok
+    mov w1,w0
+    ldr x0,[x19,#TLS]
+    bl SSL_group_to_name
+    b .Lprofile_copy
+.Lprofile_type:
+    add x1,sp,#96
+    bl SSL_get_peer_signature_type_nid
+    b .Lprofile_nid
+.Lprofile_hash:
+    mov w1,#108
+    mov x2,xzr
+    add x3,sp,#96
+    bl SSL_ctrl
+.Lprofile_nid:
+    cmp w0,#1
+    b.ne .Lok
+    ldr w0,[sp,#96]
+    cmp w0,#0
+    b.le .Lok
+    bl OBJ_nid2sn
+.Lprofile_copy:
+    cbz x0,.Lok
+    mov x1,x0
+    mov x0,xzr
+1:  ldrb w9,[x1,x0]
+    cbz w9,2f
+    cmp x0,x24
+    b.hs .Llimit
+    cmp w9,#33
+    b.lo .Lok
+    cmp w9,#126
+    b.hi .Lok
+    add x0,x0,#1
+    b 1b
+2:  mov x9,xzr
+3:  cmp x9,x0
+    b.eq .Lout
+    ldrb w10,[x1,x9]
+    strb w10,[x20,x9]
+    add x9,x9,#1
+    b 3b
 
 .Lconfigure:
     cbz x21,.Lusage

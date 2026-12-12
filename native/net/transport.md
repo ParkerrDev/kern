@@ -103,8 +103,7 @@ validate HTTP framing and completeness.
 
 The Linux kernel, loader, glibc, DNS configuration, clock, entropy,
 OpenSSL, provider configuration, environment and trust store remain
-trusted. No additional revocation checking or negotiated profile export
-is implemented. Cipher and group selection follow the provider policy.
+trusted. The client performs no additional revocation checking. Cipher and group selection follow the provider policy.
 These controls give no post-quantum assurance or formal machine proof.
 
 ## Loopback reproduction
@@ -151,3 +150,10 @@ deployment dependencies that still need separate accounting.
 | libbrotlidec.so.1 | `380ec042c35705a2dbfcb3e0ed392ce7e1262d62b7e626252cd8bce4adad43f2` |
 | libbrotlicommon.so.1 | `98826693f4a8c563890f89ed04ab255d871948e07eabf314d10f79c895e0f03c` |
 | libm.so.6 | `c4ffbff821afaa0fdf871390db8b4e7dfed32a3f35b4fb5f66855009476971e8` |
+
+
+## Negotiation reporting
+
+Operation 10 requires an established TLS connection, writable storage and b equal to zero. Select the TLS version, cipher name, negotiated group, peer signature digest or signature type with a equal to 0 through 4 respectively. The return value is a byte count, zero for an unavailable value or a negative error. Names come from the provider and use printable ASCII without spaces. No library pointer crosses the adapter boundary. See [group selection](https://docs.openssl.org/3.0/man3/SSL_CTX_set1_groups/) and [peer signature information](https://docs.openssl.org/3.0/man3/SSL_get_peer_signature_nid/). The signature field describes the handshake. It does not describe every certificate in the chain.
+
+The [loopback check](../../tests/tls_info.py) compares the provider reports with TLS 1.2 and TLS 1.3 test servers using an EC certificate, a single group and ephemeral trust material.

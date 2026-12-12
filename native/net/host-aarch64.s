@@ -89,6 +89,8 @@ finish:
     brk #0
 adapter:
     cbz x0,configure
+    cmp x0,#10
+    b.eq net_transport
     cmp x0,#5
     b.hi 1f
     b net_transport

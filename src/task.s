@@ -486,9 +486,12 @@ t_statement:
 3:  call t_try_builtin
     cmp r12,T_NET
     jne 5f
-    # A receive yields a byte count. Other operations yield only status.
+    # Receive and TLS inspection return lengths. Other operations return status.
     cmp qword ptr [t_net_op],3
     sete al
+    cmp qword ptr [t_net_op],10
+    sete dl
+    or al,dl
     test r13,r13
     setnz dl
     cmp al,dl

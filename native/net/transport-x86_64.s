@@ -34,6 +34,8 @@ net_transport:
     mov r12, rsi
     mov r13, rcx
     mov r14, r8
+    cmp rdi, 10
+    je .Lprofile
     cmp rdi, 5
     ja .Lnet_usage
     je .Lnet_disconnect
@@ -58,6 +60,92 @@ net_transport:
     cmp r15, 4
     jne .Lnet_usage
     jmp .Lnet_transfer
+
+# Op 10 returns a negotiated TLS field, never a library pointer.
+# r12 = buffer, rdx = capacity, r13 = selector, r14 = reserved.
+.Lprofile:
+    test r12,r12
+    jz .Lnet_usage
+    test r14,r14
+    jnz .Lnet_usage
+    mov r15,rdx
+    add rdx,r12
+    jc .Lnet_usage
+    mov rbx,[rip+.Lnet_ssl]
+    test rbx,rbx
+    jz .Lnet_usage
+    mov rdi,rbx
+    cmp r13,4
+    ja .Lnet_usage
+    je .Lprofile_type
+    cmp r13,3
+    je .Lprofile_hash
+    cmp r13,2
+    je .Lprofile_group
+    test r13,r13
+    jnz .Lprofile_cipher
+    call SSL_get_version@PLT
+    jmp .Lprofile_copy
+.Lprofile_cipher:
+    call SSL_get_current_cipher@PLT
+    test rax,rax
+    jz .Lprofile_empty
+    mov rdi,rax
+    call SSL_CIPHER_get_name@PLT
+    jmp .Lprofile_copy
+.Lprofile_group:
+    mov esi,134                       # SSL_CTRL_GET_NEGOTIATED_GROUP
+    xor edx,edx
+    xor ecx,ecx
+    call SSL_ctrl@PLT
+    test eax,eax
+    jle .Lprofile_empty
+    mov esi,eax
+    mov rdi,rbx
+    call SSL_group_to_name@PLT
+    jmp .Lprofile_copy
+.Lprofile_type:
+    sub rsp,16
+    mov rsi,rsp
+    call SSL_get_peer_signature_type_nid@PLT
+    jmp .Lprofile_nid
+.Lprofile_hash:
+    sub rsp,16
+    mov esi,108                       # SSL_CTRL_GET_PEER_SIGNATURE_NID
+    xor edx,edx
+    mov rcx,rsp
+    call SSL_ctrl@PLT
+.Lprofile_nid:
+    mov edi,[rsp]
+    add rsp,16
+    cmp eax,1
+    jne .Lprofile_empty
+    test edi,edi
+    jle .Lprofile_empty
+    call OBJ_nid2sn@PLT
+.Lprofile_copy:
+    test rax,rax
+    jz .Lprofile_empty
+    mov rsi,rax
+    xor eax,eax
+1:  mov dl,[rsi+rax]
+    test dl,dl
+    jz 2f
+    cmp rax,r15
+    jae .Lnet_size
+    cmp dl,33
+    jb .Lprofile_empty
+    cmp dl,126
+    ja .Lprofile_empty
+    inc rax
+    jmp 1b
+2:  mov rcx,rax
+    mov rdi,r12
+    rep movsb
+    jmp .Lnet_return
+.Lprofile_empty:
+    xor eax,eax
+    jmp .Lnet_return
 
 .Lnet_disconnect:
     or r13, r14

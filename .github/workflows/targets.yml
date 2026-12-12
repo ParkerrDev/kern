@@ -29,6 +29,7 @@ jobs:
           python3 tests/lfetch.py build/lfetch | tee build/targets/x86_64/lfetch.json
           python3 tests/deadlines.py build/lfetch
           python3 tests/identity.py build/lfetch
+          python3 tests/tls_info.py build/lfetch | tee build/targets/x86_64/tls-info.json
           readelf -d build/lfetch > build/targets/x86_64/libraries.txt
           for name in lls lfind; do
             cp "build/$name" "build/targets/x86_64/$name"
@@ -76,6 +77,7 @@ jobs:
           python3 tests/lfetch.py build/targets/aarch64/lfetch | tee build/targets/aarch64/lfetch.json
           python3 tests/deadlines.py build/targets/aarch64/lfetch
           python3 tests/identity.py build/targets/aarch64/lfetch
+          python3 tests/tls_info.py build/targets/aarch64/lfetch | tee build/targets/aarch64/tls-info.json
           readelf -d build/targets/aarch64/lfetch > build/targets/aarch64/libraries.txt
           python3 tests/lgrep.py build/targets/aarch64/lgrep --full | tee build/targets/aarch64/search.json
           python3 evaluation/fixtures/cli.py evaluation/catalog/benchmark_suites.json --suite BS-GREP --binary build/targets/aarch64/lgrep > build/targets/aarch64/grep.jsonl
@@ -88,6 +90,7 @@ jobs:
             build/targets/aarch64/lfetch
             build/targets/aarch64/lfetch.json
             build/targets/aarch64/libraries.txt
+            build/targets/aarch64/tls-info.json
             build/targets/aarch64/lls.json
             build/targets/aarch64/lfind.json
             build/targets/aarch64/grep.jsonl

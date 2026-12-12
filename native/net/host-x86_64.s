@@ -68,6 +68,8 @@ _start:
 adapter:
     test rdi,rdi
     jz .Lconfigure
+    cmp rdi,10
+    je net_transport
     cmp rdi,5
     jbe net_transport
     jmp net_output
