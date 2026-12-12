@@ -135,9 +135,9 @@ cross: kern-cross
 
 build/arm-templates.bin: native/aarch64/templates.s native/aarch64/ops.inc
 	mkdir -p build
-	llvm-mc -triple=aarch64-linux-gnu -filetype=obj $< -o build/arm-templates.o
-	llvm-readelf -r build/arm-templates.o | grep -Fxq 'There are no relocations in this file.'
-	llvm-objcopy -O binary --only-section=.text build/arm-templates.o $@
+	clang --target=aarch64-linux-gnu -c $< -o build/arm-templates.o
+	LC_ALL=C readelf -rW build/arm-templates.o | grep -Fxq 'There are no relocations in this file.'
+	objcopy -I elf64-little -O binary --only-section=.text build/arm-templates.o $@
 
 kern-cross: $(wildcard src/*.s) build/arm-templates.bin
 	as --64 -g --defsym ENABLE_ARM=1 src/kern.s -o build/cross.o

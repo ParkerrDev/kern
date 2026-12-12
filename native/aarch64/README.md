@@ -1,6 +1,6 @@
 # Kern on AArch64 Linux
 
-The compiler runs on Linux x86-64 and emits little-endian AArch64 Linux executables. Both targets share the parser, type rules, bounds checks and proof obligations. The ARM emitter uses [assembly templates](templates.s) and [an assembly encoder](../../src/arm.s) for instructions that depend on the source. LLVM's assembler and object tools prepare those templates once when building the compiler. Compiling a Kern program needs no target assembler, linker or LLVM runtime. The default compiler build still needs only GNU Make and binutils.
+The compiler runs on Linux x86-64 and emits little-endian AArch64 Linux executables. Both targets share the parser, type rules, bounds checks and proof obligations. The ARM emitter uses [assembly templates](templates.s) and [an assembly encoder](../../src/arm.s) for instructions that depend on the source. Clang's integrated assembler and GNU binutils prepare those templates once when building the compiler. Compiling a Kern program needs no target assembler, linker or LLVM runtime. The default compiler build still needs only GNU Make and binutils.
 
 ```sh
 make cross
