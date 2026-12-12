@@ -1,0 +1,55 @@
+package kern 0.1.0
+host linux-x86_64
+target linux-x86_64
+target linux-aarch64
+tool make 4.3
+tool as 2.38
+tool ld 2.38
+tool readelf 2.38
+tool objcopy 2.38
+tool clang 14.0
+tool sha256sum 8.32
+generated build/arm-templates.bin
+wheel z3_solver-5.5.0.0-py3-none-manylinux_2_27_x86_64.whl fd14a8733748c4e5a6f8aa458ab592753436c97ee0900a17bcfd6f618bc7d060
+url https://files.pythonhosted.org/packages/7e/46/fae38234604627a175c91baa0a02bcb4c42786e33102a0f83cd3604e5965/z3_solver-5.5.0.0-py3-none-manylinux_2_27_x86_64.whl
+member z3_solver-5.5.0.0.data/data/bin/z3 da6ff4e0768c4deb4fff02b9feb77d7f0a300fcef85dccb96dff896330e874fa
+source Makefile
+source native/aarch64/ops.inc
+source native/aarch64/templates.s
+source native/fmt/fmt.s
+source native/locate/locate.s
+source native/net/host-aarch64.s
+source native/net/host-x86_64.s
+source native/net/output-aarch64.s
+source native/net/output-x86_64.s
+source native/net/transport-aarch64.s
+source native/net/transport-x86_64.s
+source native/task/arm.s
+source native/task/fs-aarch64.s
+source native/task/fs-x86_64.s
+source native/task/io-aarch64.s
+source native/task/io-x86_64.s
+source native/task/runtime.s
+source packaging/Makefile
+source packaging/NOTICE.z3
+source packaging/manifest
+source packaging/package.sh
+source src/arm.s
+source src/bindings.s
+source src/challenge.s
+source src/crc.inc
+source src/diagnostics.s
+source src/driver.s
+source src/expr.s
+source src/fold.s
+source src/function.s
+source src/integrity.s
+source src/kern.s
+source src/lex.s
+source src/map.s
+source src/native.s
+source src/redundancy.s
+source src/task.s
+source src/task_expr.s
+source src/task_native.s
+source src/verify.s

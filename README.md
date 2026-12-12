@@ -29,6 +29,8 @@ make
 ./build/clamp 145
 ```
 
+The [offline installer](packaging) checks an immutable source lock and publishes both compilers, the formatter and source locator together. You can also fetch the pinned solver once and install it offline.
+
 For AArch64 Linux, build the cross-compiler on x86-64 with `make cross` and add `--target aarch64` to `./kern-cross build`. See the [ARM build and execution guide](native/aarch64/README.md).
 
 For symbolic proofs, install the pinned Z3 executable locally with `uv`, or use an existing `/usr/bin/z3`. The compiler looks in `.venv/bin` beside its executable first.

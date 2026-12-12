@@ -1,0 +1,23 @@
+
+Dynamic section at offset 0x1fc88 contains 20 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libssl.so.3]
+ 0x0000000000000001 (NEEDED)             Shared library: [libcrypto.so.3]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000004 (HASH)               0x1e8
+ 0x000000006ffffef5 (GNU_HASH)           0x370
+ 0x0000000000000005 (STRTAB)             0x900
+ 0x0000000000000006 (SYMTAB)             0x390
+ 0x000000000000000a (STRSZ)              880 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000015 (DEBUG)              0x0
+ 0x0000000000000003 (PLTGOT)             0x2fe18
+ 0x0000000000000002 (PLTRELSZ)           1368 (bytes)
+ 0x0000000000000014 (PLTREL)             RELA
+ 0x0000000000000017 (JMPREL)             0xd58
+ 0x000000000000001e (FLAGS)              BIND_NOW
+ 0x000000006ffffffb (FLAGS_1)            Flags: NOW PIE
+ 0x000000006ffffffe (VERNEED)            0xce8
+ 0x000000006fffffff (VERNEEDNUM)         3
+ 0x000000006ffffff0 (VERSYM)             0xc70
+ 0x0000000000000000 (NULL)               0x0

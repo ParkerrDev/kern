@@ -1,0 +1,1 @@
+{"scored": false, "emulated": false, "negotiations": [{"version": "TLSv1.2", "cipher": "ECDHE-ECDSA-AES256-GCM-SHA384", "group": "secp256r1", "sig_digest": "SHA256", "sig_type": "id-ecPublicKey"}, {"version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384", "group": "secp256r1", "sig_digest": "SHA256", "sig_type": "id-ecPublicKey"}]}
