@@ -1,0 +1,11 @@
+# The child and parent each read an immutable snapshot of the limits.
+fn in_range(x,lo,hi):bool = lo <= x && x < hi
+
+fn main(x,y) = {
+  let bounds = [0,100];
+  let ok = both(in_range(x,bounds[0],bounds[1]),in_range(y,bounds[0],bounds[1]));
+  if ok { 1 } else { 0 }
+}
+
+law accepted(x,y) = (main(x,y)==1) == (0<=x && x<100 && 0<=y && y<100)
+never past_end(x,y) = main(x,y)==1 && (x>=100 || y>=100)

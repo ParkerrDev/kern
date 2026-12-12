@@ -1,0 +1,7 @@
+# Parallel predicates and source debugging
+
+[Native Linux run 49015344747](https://github.com/ParkerrDev/kern/actions/runs/49015344747) used [c697850](https://github.com/ParkerrDev/kern/tree/c697850ac75e138c31a8c68aa5da37dc452416e6). Each folder includes that target's program manifest, exact parallel example, ELF bytes, runtime observations and GDB session. The shared workers ran 220 checks apiece, including 24 ordered input pairs with a fork and join. The original [debugger attempt](https://github.com/ParkerrDev/kern/actions/runs/49014323654) found neither worker had GDB. The later run unpacked [hash-pinned Ubuntu packages](../../../tests/gdb-noble.lock) into a temporary directory without installing them on the host.
+
+The [x86-64 session](x86_64/gdb.json) and [AArch64 session](aarch64/gdb.json) both stopped in `twice` at line 4. Each read argument 21 and local 42 from the live frame, mapped the saved return address to line 7 of `main` and checked exit 42. The program, map, symbols and source hashes in both records also matched a local build. The original failure records remain under `gdb-initial.json`.
+
+Use `make cross-test debugger-test` on x86-64 with the tools in the [language guide](../../../docs/language.md#debugging-a-task) to repeat local and emulated checks. Use the [target workflow](../../../.github/workflows/targets.yml) at the linked revision for the native sessions. These records have no withheld inputs or evaluator signatures. Neither shared worker is a frozen benchmark host.
