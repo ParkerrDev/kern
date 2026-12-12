@@ -1,4 +1,6 @@
-# Native Linux development run
+# Superseded native Linux development run
+
+This is a historical receipt. The transfer client forwarded proxy credentials to origins. The [regression](../proxy-header.json) records the mismatch. Use the [corrected build](../conformance-49013817989) for current downloads. Repackaging commands below refer to checkout c519399 only.
 
 [Run 49012512862](https://github.com/ParkerrDev/kern/actions/runs/49012512862) built [0ec860c](https://github.com/ParkerrDev/kern/tree/0ec860c232bfdf66e64b96246dec4a44a676637c) on the shared Ubuntu 24.04 workers. The [record](record.json) links the original raw log hashes to the [downloads](../../../docs/downloads) and their native utility reports.
 

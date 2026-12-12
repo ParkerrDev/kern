@@ -7,15 +7,15 @@ import json
 from pathlib import Path
 import tarfile
 
-RUN = "49012512862"
-REV = "0ec860c232bfdf66e64b96246dec4a44a676637c"
+RUN = "49013817989"
+REV = "ad660c3b40192c53cb211d9e903715c4f1fc7855"
 URL = "https://github.com/ParkerrDev/kern/actions/runs/" + RUN
 LOGS = {
-    "run": "171c84cf793e6f5df3d66812a9a33f7a27de08d740478a357708fb56509ab637",
-    "export": "555f28dc05a6bf580ed7a904358371c8df6ac8a5a5624c8498f955b2b3bb7f05",
-    "replay": "187ccca6d4868abc0cc940e8c1f81b7eed68eef288db006f8c5cea8fa2919c7d",
+    "run": "f5c7c627407322faf68449ccef0c834b0c11dad30afeb33f51d25021cf73169e",
+    "export": "b299dafec8eee88963909e258680d741497d40457a1fb7f07d1b8167a1cd2e9a",
+    "replay": "8789eb2661fe60084c7ddb5294ae7eb4e4ef246da8dff94f0bba21b5c73829cd",
 }
-TOOLS = {"lgrep": 122, "lls": 56, "lfind": 240, "lfetch": 88}
+TOOLS = {"lgrep": 122, "lls": 56, "lfind": 240, "lfetch": 90}
 MACHINE = {"x86_64": 62, "aarch64": 183}
 
 
