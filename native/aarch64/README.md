@@ -19,3 +19,9 @@ Copy the ELF to an AArch64 Linux host and run it with a signed decimal argument.
 * [Raw example](../../examples/raw-arm.kn) accepts and returns X0. Raw code must preserve SP, X28, X29 and frame memory and return to the generated continuation. The compiler checks four-byte alignment of each literal block. It cannot enforce ABI compliance or safety. Use `--raw` explicitly. Strict releases reject raw code.
 
 These controls provide no general proof of compiler correctness, no AArch64-hosted compiler and no claim of instruction-level verification for the emitted program.
+
+## Native replay
+
+[Run 49007006116](https://github.com/ParkerrDev/kern/actions/runs/49007006116) exercised 15 generated programs with 196 checks per CPU on commit `b501179`. The [program hashes and case outputs](../../evaluation/evidence/targets-49007006116) match local builds with GNU binutils 2.42 and 2.47. These checks include command-line parsing, exact signed arithmetic, array bounds, a fold, a 32-parameter call, raw instructions, a checksum failure and an output error. The workflow runs from a public repository under implementation control.
+
+[The first attempt](https://github.com/ParkerrDev/kern/actions/runs/49006571257) lacked a standalone LLVM assembler. [The second attempt](https://github.com/ParkerrDev/kern/actions/runs/49006745766) exposed incorrect checksum address placement with GNU as 2.42. The compiler now computes label differences as explicit immediates. The test checks the address before running each x86-64 image.
