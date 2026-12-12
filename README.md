@@ -59,6 +59,8 @@ Kern reports `E30` with `v_x = 9223372036854775807` in the solver model. Specify
 
 Run `make fmt` and `build/kernfmt examples/clamp.kn`. The [assembly formatter](native/fmt) writes to standard output. Add `--check` to reject changes without rewriting a file. Use [JSON diagnostics and source maps](docs/language.md#diagnostics-and-offsets) for editor and debugger integration.
 
+Run `./kern symbols examples/clamp.kn` for [definition positions and types](docs/language.md#definitions-and-types). The [GDB example](docs/language.md#debugging-a-task) stops inside a task and inspects the local value and its caller.
+
 ## Transfer files over HTTP and HTTPS
 
 Install glibc 2.34 or newer and the OpenSSL development libraries. The compiler checks [body and redirect limits](docs/tasks.md#checked-functions-inside-a-task-program) in the HTTP client with the proof solver. Build all four tools with `make utilities`.

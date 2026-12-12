@@ -5,7 +5,8 @@
 .equ B_MOVED,32
 .equ B_LINE,40
 .equ B_KEEP,48
-.equ B_SIZE,56
+.equ B_GHOST,56
+.equ B_SIZE,64
 .bss
 bindings: .skip B_SIZE*4096
 bind_end: .quad 0
@@ -40,6 +41,8 @@ bind:
     mov qword ptr [rax+B_USED],0
     mov qword ptr [rax+B_MOVED],0
     mov qword ptr [rax+B_KEEP],0
+    mov rdx,[ghost]
+    mov [rax+B_GHOST],rdx
     mov rdx,[here]
     mov [rax+B_LINE],rdx
     add qword ptr [bind_end],B_SIZE
@@ -52,6 +55,7 @@ unwind:
 1:  cmp rax,rdi
     jbe 2f
     sub rax,B_SIZE
+    call symbol_binding
     cmp qword ptr [rax+B_USED],0
     jne 1b
     mov rdx,[rax+B_LINE]

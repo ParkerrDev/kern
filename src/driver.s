@@ -13,7 +13,7 @@ str laws_, "--laws"
 str default_out, "a.out"
 str ok, "checked\n"
 str warning, "warning: raw code is outside verification\n"
-str usage, "kern [--json] check|smt|build FILE [--target x86_64|aarch64] [--laws FILE] [--strict] [--no-solver] [--raw|--io [--net]] [--map] [-o PATH]\nkern [--json] audit EXECUTABLE\n"
+str usage, "kern [--json] check|smt|symbols|build FILE [--target x86_64|aarch64] [--laws FILE] [--strict] [--no-solver] [--raw|--io [--net]] [--map] [-o PATH]\nkern [--json] audit EXECUTABLE\n"
 str tmp_suffix, ".kern-tmp"
 .bss
 no_solver: .quad 0
@@ -49,6 +49,13 @@ _start:
     mov [filename],rax
     jmp audit_image
 .Lcommand:
+    mov rdi,[rsp+16]
+    mov esi,offset index_cmd
+    call streq
+    jne .Lnot_symbols
+    call symbols_init
+    jmp 1f
+.Lnot_symbols:
     mov rdi,[rsp+16]
     mov esi,offset check_
     call streq
@@ -234,6 +241,8 @@ help:
 3:
     call verify
 .Ltask_checked:
+    cmp qword ptr [symbols_base],0
+    jne symbols_publish
     cmp qword ptr [mode],0
     jne .Lbuild
     mov edi,offset ok

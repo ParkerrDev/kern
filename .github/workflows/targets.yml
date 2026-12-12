@@ -23,6 +23,15 @@ jobs:
           .venv/bin/pip install --only-binary=:all: --require-hashes -r .venv/solver.txt
           make kern cross
           python3 tests/targets.py --build --run x86_64
+          make build/kern-locate
+          python3 -B tests/editor.py
+          python3 -B tests/debugger.py aarch64 build/targets/aarch64/debug --export
+          python3 -B tests/debugger.py x86_64 build/targets/x86_64/debug --export
+          if command -v gdb >/dev/null; then
+            python3 -B tests/debugger.py x86_64 build/targets/x86_64/debug --run | tee build/targets/x86_64/gdb.json
+          else
+            echo '{"status":"BLOCKED","scored":false,"reason":"gdb unavailable"}' | tee build/targets/x86_64/gdb.json
+          fi
           python3 -B -m unittest discover -s evaluation/conformance
           python3 -B -m evaluation.conformance run --log build/targets/x86_64/conformance.jsonl
           python3 -B -m evaluation.conformance export build/targets/aarch64/programs
@@ -68,6 +77,11 @@ jobs:
           set -o pipefail
           test "$(uname -m)" = aarch64
           python3 tests/targets.py --run aarch64
+          if command -v gdb >/dev/null; then
+            python3 -B tests/debugger.py aarch64 build/targets/aarch64/debug --run | tee build/targets/aarch64/gdb.json
+          else
+            echo '{"status":"BLOCKED","scored":false,"reason":"gdb unavailable"}' | tee build/targets/aarch64/gdb.json
+          fi
           python3 -B -m evaluation.conformance replay build/targets/aarch64/programs --log build/targets/aarch64/conformance.jsonl
           (cd build/targets/aarch64 && sha256sum -c lgrep.sha256 && chmod 700 lgrep lls lfind)
           for name in lls lfind; do
@@ -90,6 +104,7 @@ jobs:
           name: kern-arm-receipt
           path: |
             build/targets/aarch64/run.json
+            build/targets/aarch64/gdb.json
             build/targets/aarch64/conformance.jsonl
             build/targets/aarch64/search.json
             build/targets/aarch64/lfetch

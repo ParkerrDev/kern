@@ -142,6 +142,19 @@ next:
     jbe 1b
 .Lstore:
     mov rdi,[heap]
+    cmp qword ptr [symbols_base],0
+    je .Lno_index
+    cmp ecx,ID
+    jne .Lno_index
+    cmp rdi,offset script-1044
+    jae large
+    mov rdx,[here]
+    mov [rdi],rdx
+    mov rdx,r9
+    sub rdx,offset source
+    mov [rdi+8],rdx
+    add rdi,16
+.Lno_index:
     cmp rdi,offset script-1028
     jae large
     mov [lexeme],rdi

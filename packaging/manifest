@@ -49,6 +49,7 @@ source src/lex.s
 source src/map.s
 source src/native.s
 source src/redundancy.s
+source src/symbols.s
 source src/task.s
 source src/task_expr.s
 source src/task_native.s

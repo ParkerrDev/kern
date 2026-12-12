@@ -271,7 +271,16 @@ build/kern-locate: native/locate/locate.s src/crc.inc
 	as --64 $< -o build/locate.o
 	ld -z noexecstack build/locate.o -o $@
 
-.PHONY: debug-test
+.PHONY: debug-test debugger-test utility-proofs
 debug-test: kern kern-cross build/kern-locate
 	python3 tests/locate.py build/kern-locate --full
 	python3 tests/debug.py
+	python3 -B tests/editor.py
+
+debugger-test: kern-cross build/kern-locate
+	python3 -B tests/debugger.py x86_64 build/debug/x86_64 --export --run
+	python3 -B tests/debugger.py aarch64 build/debug/aarch64 --export --emulate
+
+utility-proofs: kern kern-cross
+	python3 -B tests/listing_proofs.py
+	python3 -B tests/transfer.py

@@ -143,6 +143,7 @@ t_unwind:
 1:  cmp rax,rdi
     jbe 2f
     sub rax,T_SIZE
+    call symbol_task
     cmp qword ptr [rax+T_USED],0
     jne 1b
     mov rcx,[rax+T_LINE]
@@ -200,6 +201,8 @@ task_parse:
     mov qword ptr [t_top],offset t_symbols
     mov qword ptr [ghost],0
     call t_helpers
+    mov rax,[t_top]
+    mov [symbols_imports],rax
     cmp qword ptr [current],offset funcs
     je 1f
     call map_here

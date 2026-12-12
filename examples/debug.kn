@@ -1,0 +1,10 @@
+task {
+  proc twice(x) {
+    let value=x*2;
+    return value;
+  }
+  proc main() {
+    let answer=twice(21);
+    return answer;
+  }
+}

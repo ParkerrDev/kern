@@ -1,5 +1,7 @@
 # Newline-delimited diagnostics on stderr. Escape each path byte as the
 # corresponding U+00xx scalar, so even Linux paths with invalid UTF-8 round trip.
+.data
+json_fd: .quad 2
 .bss
 json_mode: .quad 0
 countermodel: .quad 0
@@ -22,6 +24,8 @@ json_value:
     test rdi,rdi
     jnz 1f
     mov edi,offset json_null
+    cmp qword ptr [json_fd],1
+    je symbol_print
     jmp say
 1:  save
     mov r12,rdi
@@ -61,7 +65,7 @@ json_value:
     call json_flush
     done
 json_flush:
-    mov edi,2
+    mov rdi,[json_fd]
     mov esi,offset json_chunk
     mov rdx,rbx
     sub rdx,rsi

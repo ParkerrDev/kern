@@ -199,5 +199,6 @@ finish:
 .include "src/task.s"
 .include "src/task_native.s"
 .include "src/map.s"
+.include "src/symbols.s"
 .include "src/driver.s"
 .section .note.GNU-stack,"",@progbits

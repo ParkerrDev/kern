@@ -592,6 +592,7 @@ declaration:
 .Lcertified:
     smt topop
 .Lfinish_fn:
+    call symbol_function
     mov edi,offset bindings
     call unwind
     add qword ptr [current],F_SIZE

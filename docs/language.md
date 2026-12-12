@@ -123,3 +123,25 @@ build/kern-locate bench/clamp.kn build/clamp.kmap build/clamp 0xb0
 The [locator](../native/locate) resolves a decimal or hexadecimal file offset. Subtract the image load bias from a program counter for a direct Kern ELF. For a network module use an offset from the embedded KTM1 image and pass the original module file. Rows correspond to function declarations for pure code, and procedure declarations and statement starts for tasks. They include inlined helper and literal bytes within those spans. They carry no variable locations or exact subexpression positions. The startup code and trailer have no source line.
 
 The sidecar binds the program source and artifact with CRC-32C. Use signed manifests for provenance and for dependencies such as a separate laws file. Publication uses separate renames, with the map first. A failed or interrupted build can leave an unusable map. Require build success and a matching map before debugging.
+
+### Definitions and types
+
+```sh
+./kern symbols examples/clamp.kn --laws examples/laws.kn
+./kern-cross symbols utilities/lfetch.kn --target aarch64 --io --net
+```
+
+The compiler checks the complete unit before writing newline-delimited JSON definitions to stdout. It reports diagnostics on stderr in the same format as `--json check`. Discard the result on any nonzero exit, including a stream error. Each invocation starts fresh. Use the same source, compiler, target, law files and authority flags as the build.
+
+* `path`, `byte` and `line` identify the first byte of the declared name. Bytes count from zero, lines from one. Paths use the diagnostic byte encoding.
+* `name`, `owner` and `kind` identify declarations. Top-level owners are null. Nested blocks can reuse a name in separate scopes. Key rows by path and byte position. The compiler emits rows as scopes close.
+* `type` records a result, parameter, binding or element type. `count` gives arity for callable declarations and length for arrays, word stores and byte buffers. Other declarations have count zero. An array holds i64 elements.
+* `offset` gives an executable entry relative to the image. `frame` is a signed byte displacement from the frame base after the prologue. Both can be null. Proof-only bindings have no runtime location. Moved array metadata gives no single readable scalar slot. For `keep`, the offset points at the lowest-addressed replica. Read all three words to inspect a vote.
+
+This is a declaration index. It does not resolve arbitrary references or provide variable lifetime ranges. A stack slot is meaningful only inside its declaration's live range after initialization. Indexing reserves up to 131,072 records and extra identifier storage. Exhausting those limits fails the query.
+
+### Debugging a task
+
+Run `make debugger-test` with GDB supporting both architectures and a recent `qemu-aarch64-static` supporting Unix sockets. The [session](../tests/debugger.py) builds [debug.kn](../examples/debug.kn), binds the symbols and map to their image, stops on line 4, reads the argument 21 and local 42, locates the call on line 7, then checks exit 42. The second session uses emulation. To repeat on an AArch64 Linux machine, copy the exported directory and the matching checkout and run `python3 -B tests/debugger.py aarch64 build/debug/aarch64 --run` there. Only debug a trusted executable. The colocated hashes detect accidental changes.
+
+For a direct task ELF, GDB's `starti` gives the loaded entry PC. Subtract the ELF entry offset to get the image base. Use a hardware breakpoint at the base plus a mapped offset, or wait for the first task storage `mmap` before inserting software breakpoints. A software trap installed earlier changes bytes checked by the startup CRC. The frame base is `$rbp` on x86-64 or `$x29` on AArch64. Its first two words are the caller frame and saved return address. Map the last byte before that address to the call site. Stop at the entry task. These conventions do not describe foreign frames, raw instructions or general DWARF unwinding.

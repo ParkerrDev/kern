@@ -190,7 +190,7 @@ law good() = choose(4, true) == 5
                             path.stem == "raw" and target != "x86_64"):
                         continue
                     flags = []
-                    if directory == "utilities":
+                    if directory == "utilities" or path.name == "debug.kn":
                         flags.append("--io")
                         if path.stem == "lfetch":
                             flags.append("--net")
