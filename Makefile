@@ -97,4 +97,21 @@ site-check: kern
 	python3 tools/site.py --check
 	node --check docs/data.js
 	node --check docs/site.js
+	node --check docs/status.js
 	.venv/bin/python tests/benchmarks.py
+
+.PHONY: evaluation-check full-evaluation-check
+evaluation-check:
+	python3 -m evaluation.contract
+	python3 -m evaluation.ledger --check
+	python3 -m unittest evaluation.test_control
+	python3 -m unittest discover -s evaluation/stats
+	python3 -m unittest discover -s evaluation/micro
+	python3 evaluation/fixtures/test_fixtures.py evaluation/catalog/benchmark_suites.json
+	python3 evaluation/gpu/test_gpu.py
+
+full-evaluation-check: evaluation-check
+	test -n "$(PACKAGE)"
+	python3 -m evaluation.contract --full "$(PACKAGE)"
+	uv run --project evaluation/records --frozen python evaluation/records/test_records.py "$(PACKAGE)"
+	python3 evaluation/fixtures/test_fixtures.py evaluation/catalog/benchmark_suites.json --full

@@ -197,3 +197,5 @@ footer .brand { margin-right: auto; font-size: 23px }
   html { scroll-behavior: smooth }
   a, button, select, summary { transition: color .16s, background-color .16s, transform .12s }
 }
+
+.status-link { color: var(--ink); text-decoration: underline; text-underline-offset: 3px }

@@ -1,0 +1,122 @@
+[
+  {
+    "id": "LAW-001",
+    "name": "Natural successor inequality",
+    "heading_offset": 6418
+  },
+  {
+    "id": "LAW-002",
+    "name": "Bounded midpoint",
+    "heading_offset": 7255
+  },
+  {
+    "id": "LAW-003",
+    "name": "Refined index construction and access",
+    "heading_offset": 8242
+  },
+  {
+    "id": "LAW-004",
+    "name": "Checked addition",
+    "heading_offset": 9334
+  },
+  {
+    "id": "LAW-005",
+    "name": "Live, initialized, authorized memory access",
+    "heading_offset": 10259
+  },
+  {
+    "id": "LAW-006",
+    "name": "Exclusion of conflicting concurrent access",
+    "heading_offset": 11686
+  },
+  {
+    "id": "LAW-007",
+    "name": "Search soundness",
+    "heading_offset": 15435
+  },
+  {
+    "id": "LAW-008",
+    "name": "Search completeness",
+    "heading_offset": 16839
+  },
+  {
+    "id": "LAW-009",
+    "name": "Search order and occurrence identity",
+    "heading_offset": 18072
+  },
+  {
+    "id": "LAW-010",
+    "name": "Search counts and line numbers",
+    "heading_offset": 19482
+  },
+  {
+    "id": "LAW-011",
+    "name": "Directory listing membership",
+    "heading_offset": 21028
+  },
+  {
+    "id": "LAW-012",
+    "name": "Directory listing order",
+    "heading_offset": 22435
+  },
+  {
+    "id": "LAW-013",
+    "name": "Finite traversal correctness and termination",
+    "heading_offset": 23295
+  },
+  {
+    "id": "LAW-014",
+    "name": "No symlink expansion",
+    "heading_offset": 24998
+  },
+  {
+    "id": "LAW-015",
+    "name": "HTTP framing correctness",
+    "heading_offset": 27293
+  },
+  {
+    "id": "LAW-016",
+    "name": "HTTP body output limit",
+    "heading_offset": 29155
+  },
+  {
+    "id": "LAW-017",
+    "name": "Redirect request bound",
+    "heading_offset": 30123
+  },
+  {
+    "id": "LAW-018",
+    "name": "Origin-bound credential removal",
+    "heading_offset": 31110
+  },
+  {
+    "id": "LAW-019",
+    "name": "Verification-cache acceptance integrity",
+    "heading_offset": 32625
+  },
+  {
+    "id": "LAW-020",
+    "name": "Relevant-change cache invalidation",
+    "heading_offset": 34013
+  },
+  {
+    "id": "LAW-021",
+    "name": "Secret-independent default formatting",
+    "heading_offset": 35435
+  },
+  {
+    "id": "LAW-022",
+    "name": "Authorized secret release",
+    "heading_offset": 37283
+  },
+  {
+    "id": "LAW-023",
+    "name": "Detection of modeled faults",
+    "heading_offset": 38713
+  },
+  {
+    "id": "LAW-024",
+    "name": "Recovery preserves its declared postcondition",
+    "heading_offset": 40259
+  }
+]

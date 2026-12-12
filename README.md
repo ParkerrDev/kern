@@ -1,6 +1,6 @@
 # <img src="docs/mark.svg" alt="" width="32" height="32">ern
 
-[Website](https://parkerrdev.github.io/kern/) · [Language guide](docs/language.md) · [Examples](examples) · [Benchmarks](docs/measurements.md) · [Token counts](docs/tokens.md)
+[Website](https://parkerrdev.github.io/kern/) · [Acceptance ledger](https://parkerrdev.github.io/kern/status.html) · [Language guide](docs/language.md) · [Examples](examples) · [Benchmarks](docs/measurements.md) · [Token counts](docs/tokens.md)
 
 Kern is an experimental systems language for x86-64 Linux. Its compiler and runtime are written entirely in assembly. The compiler reads a source file, checks it and emits a position-independent ELF directly. Programs need no dynamic loader, standard library, heap or solver at runtime.
 
@@ -73,7 +73,7 @@ The result is `22`. The sensor program uses a median for noisy input, three repl
 
 ## Experimental measurements
 
-The first milestone, M1, requires four full command-line tools on two native CPU targets, verified laws, hardware tests and independent evaluation. **M0 is still open.** No M1 gate or stretch claim has passed. The following pilots are outside the acceptance study.
+The first milestone, M1, requires four full command-line tools on two native CPU targets, verified laws, hardware tests and independent evaluation. **[M0 is still open](evaluation/README.md).** No M1 gate or stretch claim has passed. The following pilots are outside the acceptance study.
 
 The [clamp program](bench/clamp.kn) compiled in a median 0.468 ms and produced a 514-byte ELF on one Linux host. The [longer version](examples/clamp.kn) with contracts and [strict laws](examples/laws.kn) took 9.539 ms. These numbers cover one tiny command-line program. See the [measurements and limitations](docs/measurements.md).
 

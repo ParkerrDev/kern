@@ -1,0 +1,2144 @@
+{
+  "schema_version": "0.1.0",
+  "date": "2026-12-12",
+  "status": "PROPOSED_STANDARD_NO_LANGUAGE_RESULTS",
+  "requirements": [
+    {
+      "id": "GOV-001",
+      "category": "Governance and claims",
+      "title": "Requirement authority",
+      "requirement": "This version and its frozen implementation manifests SHALL define acceptance; an implementation change SHALL NOT alter its own requirements, oracle, benchmark, permitted assumptions, or exclusions.",
+      "acceptance": "Separate change records identify old/new digests and authorization; adversarial weakening attempts are rejected.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "GOV-002",
+      "category": "Governance and claims",
+      "title": "Complete accounting",
+      "requirement": "Every mandatory requirement SHALL have PASS, FAIL, NOT_RUN, BLOCKED, or NOT_APPLICABLE status with evidence. Only PASS satisfies an applicable M1 requirement.",
+      "acceptance": "A machine-readable report includes every requirement ID; missing results fail the gate.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "GOV-003",
+      "category": "Governance and claims",
+      "title": "Evidence labels",
+      "requirement": "Reports SHALL distinguish proof, static check, exhaustive finite test, sampled test, benchmark, inspection, and assumption.",
+      "acceptance": "Every result has an evidence_kind and semantic scope; tests never count as universal proof.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "GOV-004",
+      "category": "Governance and claims",
+      "title": "Immutable criteria",
+      "requirement": "Workload instances, generators, baseline versions, thresholds, exclusions, and scoring SHALL be frozen before scored evaluation.",
+      "acceptance": "Signed or otherwise protected manifest digests and a dated change log are included.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "GOV-005",
+      "category": "Governance and claims",
+      "title": "Specification closure",
+      "requirement": "Protected requirements SHALL include the semantic dependency closure of predicates, axioms, imported definitions, and acceptance policies.",
+      "acceptance": "Mutation of an imported predicate invalidates dependent evidence and cannot silently weaken acceptance.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "GOV-006",
+      "category": "Governance and claims",
+      "title": "No fabricated completion",
+      "requirement": "Unsupported, unavailable, timed-out, or unmeasured cases SHALL NOT be reported as successful, zero-cost, or wins.",
+      "acceptance": "Reports preserve denominator and failure/availability reason.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "GOV-007",
+      "category": "Governance and claims",
+      "title": "No hidden substitution",
+      "requirement": "Native utilities SHALL NOT delegate their core behavior to existing grep/ls/find/curl, libcurl, an interpreter for another language, or precomputed answers.",
+      "acceptance": "Dependency and process traces plus source inspection establish implementation provenance.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "GOV-008",
+      "category": "Governance and claims",
+      "title": "Exact claim scope",
+      "requirement": "Comparative claims SHALL identify workloads, metrics, hardware, versions, assurance profiles, statistical method, and exclusions.",
+      "acceptance": "An auditable claim record references raw evidence; universal language superiority is never inferred from a subset.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "GOV-009",
+      "category": "Governance and claims",
+      "title": "No aggregate concealment",
+      "requirement": "Aggregate improvement SHALL NOT conceal individual regressions; all preregistered cells SHALL be published.",
+      "acceptance": "Per-cell results accompany summaries and worst-case ratios.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "GOV-010",
+      "category": "Governance and claims",
+      "title": "Assumption transparency",
+      "requirement": "All trusted external code and logical/environmental assumptions SHALL be recorded, including compiler, checker, linker, OS, TLS, and hardware assumptions.",
+      "acceptance": "Dependency-complete assurance manifest binds them to the shipped artifact.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "GOV-011",
+      "category": "Governance and claims",
+      "title": "Goal separation",
+      "requirement": "M1 maturity, 100x compilation, 100x defect reduction, token leadership, and per-cell dominance SHALL have independent acceptance statuses.",
+      "acceptance": "Completing M1 never changes an unproved stretch claim to PASS.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "GOV-012",
+      "category": "Governance and claims",
+      "title": "Design freedom",
+      "requirement": "This contract SHALL prescribe observable properties and evidence; implementation mechanisms MAY vary if they satisfy the same contract.",
+      "acceptance": "Decision records trace implementation choices to requirements without rewriting them.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "GOV-013",
+      "category": "Governance and claims",
+      "title": "No optimization of evidence away",
+      "requirement": "Benchmark detection, test-only answers, reduced guarantees, disabled validation, or hidden work outside measurement SHALL be forbidden.",
+      "acceptance": "Held-out cases, traces, clean reruns, and assurance comparison expose substitutions.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "GOV-014",
+      "category": "Governance and claims",
+      "title": "Counterexample handling",
+      "requirement": "Every reproducible safety, correctness, or soundness counterexample SHALL block the affected release until fixed or the unsupported scope is explicitly versioned.",
+      "acceptance": "Regression test/proof and closure evidence link to the issue.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "GOV-015",
+      "category": "Governance and claims",
+      "title": "Change budgets",
+      "requirement": "New dependencies, effects, privileged operations, or trusted boundaries SHALL be treated as explicit interface changes.",
+      "acceptance": "Semantic diff and policy validation show the change before acceptance.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "GOV-016",
+      "category": "Governance and claims",
+      "title": "Evidence freshness",
+      "requirement": "Proofs, tests, and benchmark results SHALL identify the exact final source, binary, specification, and dependency revisions they cover.",
+      "acceptance": "Stale or mismatched receipts fail verification.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEM-001",
+      "category": "Language semantics",
+      "title": "Published semantics",
+      "requirement": "All supported language constructs SHALL have a versioned semantics or an explicitly identified trusted primitive specification.",
+      "acceptance": "A complete construct inventory maps to semantic definitions and conformance tests.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEM-002",
+      "category": "Language semantics",
+      "title": "Evaluation order",
+      "requirement": "Evaluation order and observable side-effect ordering SHALL be defined for supported constructs.",
+      "acceptance": "Tests and semantics agree across optimization levels and targets.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEM-003",
+      "category": "Language semantics",
+      "title": "Arithmetic",
+      "requirement": "Integer widths, signedness, overflow, division, shifts, casts, and conversions SHALL be specified; safe code SHALL have no silent undefined arithmetic behavior.",
+      "acceptance": "Boundary suites and arithmetic laws pass; wrapping/saturation requires explicit intent.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEM-004",
+      "category": "Language semantics",
+      "title": "Null and initialization",
+      "requirement": "Ordinary safe references SHALL exclude null/invalid representations; use before initialization SHALL be rejected.",
+      "acceptance": "Negative compiler tests plus a soundness argument cover each case.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEM-005",
+      "category": "Language semantics",
+      "title": "Bounds",
+      "requirement": "Indexing and pointer-range access SHALL require a static proof or an explicit checked outcome.",
+      "acceptance": "Invalid constant cases are rejected; dynamic invalid cases return the declared error without invalid access.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEM-006",
+      "category": "Language semantics",
+      "title": "Release consistency",
+      "requirement": "Debug and release builds SHALL preserve safety and arithmetic semantics.",
+      "acceptance": "Cross-mode differential tests and transformation evidence agree.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEM-007",
+      "category": "Language semantics",
+      "title": "Bytes and text",
+      "requirement": "Bytes, Unicode text, filesystem names, normalization, and invalid encoding behavior SHALL be distinguished and documented.",
+      "acceptance": "Raw-byte paths and invalid UTF-8 tests pass without silent replacement in byte-preserving APIs.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEM-008",
+      "category": "Language semantics",
+      "title": "Floating point",
+      "requirement": "If floating point is provided, NaNs, infinities, subnormals, signed zero, rounding, and fast-math changes SHALL be explicit.",
+      "acceptance": "Special-value and reference-accuracy corpus passes; unsupported operations fail clearly.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEM-009",
+      "category": "Language semantics",
+      "title": "Termination meaning",
+      "requirement": "Total correctness, partial correctness, divergence, cancellation, and liveness SHALL have distinct meanings.",
+      "acceptance": "Proof and runtime reports never infer termination from a partial-correctness result.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEM-010",
+      "category": "Language semantics",
+      "title": "Determinism",
+      "requirement": "Deterministic operations SHALL not acquire hidden randomness, time, environment, or platform-dependent behavior.",
+      "acceptance": "Repeated runs and effect checks match the declared semantics.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEM-011",
+      "category": "Language semantics",
+      "title": "Representation",
+      "requirement": "Layout, alignment, endian conversion, ABI representation, and invalid representations SHALL be documented where exposed.",
+      "acceptance": "Cross-target layout and FFI conformance tests pass.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEM-012",
+      "category": "Language semantics",
+      "title": "Exhaustiveness",
+      "requirement": "Pattern matches and error handling SHALL cover all declared cases or contain an explicit checked failure path.",
+      "acceptance": "Adding a new variant invalidates incomplete matches.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SAF-001",
+      "category": "Memory, resources and concurrency",
+      "title": "Memory safety",
+      "requirement": "Safe code SHALL exclude use-after-free, double-free, invalid references, uninitialized reads, and out-of-bounds access under the published machine model.",
+      "acceptance": "Formal safety argument and negative/positive regression corpora; foreign assumptions are separately listed.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SAF-002",
+      "category": "Memory, resources and concurrency",
+      "title": "Alias correctness",
+      "requirement": "Mutation and aliasing permissions SHALL be enforceable through all supported calls, closures, containers, and indirect interfaces.",
+      "acceptance": "Adversarial alias escapes are rejected or require a declared verified boundary.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SAF-003",
+      "category": "Memory, resources and concurrency",
+      "title": "Resource obligations",
+      "requirement": "Resource ownership, cleanup, cancellation, and early-return obligations SHALL be explicit and checkable.",
+      "acceptance": "Injected early returns and cancellation preserve promised resources.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SAF-004",
+      "category": "Memory, resources and concurrency",
+      "title": "Data races",
+      "requirement": "Supported safe concurrency SHALL exclude data races under the declared memory model.",
+      "acceptance": "Static or proof evidence covers synchronization APIs; concurrency stress tests supplement it.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SAF-005",
+      "category": "Memory, resources and concurrency",
+      "title": "Logical concurrency",
+      "requirement": "Deadlock freedom, atomicity, ordering, and liveness SHALL be claimed only when separately established.",
+      "acceptance": "Claims identify protocol invariants and scheduling assumptions.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SAF-006",
+      "category": "Memory, resources and concurrency",
+      "title": "Allocation failure",
+      "requirement": "Allocation failure SHALL produce the documented result; a verified success path SHALL NOT assume allocation cannot fail without an explicit bounded-environment assumption.",
+      "acceptance": "nth-allocation failure campaigns pass.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SAF-007",
+      "category": "Memory, resources and concurrency",
+      "title": "Bounded input",
+      "requirement": "Untrusted input sizes, recursion depth, buffers, and retry counts SHALL be limited or proved safe with explicit resource behavior.",
+      "acceptance": "Boundary and exhaustion tests satisfy declared limits.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SAF-008",
+      "category": "Memory, resources and concurrency",
+      "title": "No mandatory heavy runtime",
+      "requirement": "A bounded no-allocation native program SHALL be runnable without a mandatory tracing collector, language VM, or proof runtime.",
+      "acceptance": "Artifact/dependency inspection and allocation traces verify the no-allocation fixture.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SAF-009",
+      "category": "Memory, resources and concurrency",
+      "title": "Visible costs",
+      "requirement": "Allocation, reference counting, boxing, copying, synchronization, and dispatch costs SHALL be discoverable in checked interfaces or generated-code reports.",
+      "acceptance": "Cost/effect inspection plus representative allocation traces agree.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SAF-010",
+      "category": "Memory, resources and concurrency",
+      "title": "Resource certificates",
+      "requirement": "Claimed no-allocation, bounded-stack, bounded-buffer, or asymptotic resource properties SHALL name a formal cost model.",
+      "acceptance": "Proofs or static evidence are linked to that model; empirical nanoseconds are reported separately.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SAF-011",
+      "category": "Memory, resources and concurrency",
+      "title": "Minimal concurrent use",
+      "requirement": "M1 SHALL demonstrate safe concurrent tasks with explicit completion and ownership/authority boundaries; unsupported shared mutation SHALL be rejected.",
+      "acceptance": "A parallel task fixture and conflicting-access negative fixture establish the mandatory concurrency-law applicability without requiring unrestricted shared memory.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "EFF-001",
+      "category": "Effects and authority",
+      "title": "Effect completeness",
+      "requirement": "Filesystem, network, allocation, environment, process, entropy, clock, synchronization, and foreign effects SHALL propagate through supported abstractions.",
+      "acceptance": "Undeclared-effect attempts are rejected, including callbacks and generic instantiations.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "EFF-002",
+      "category": "Effects and authority",
+      "title": "Capability boundaries",
+      "requirement": "Restricted programs SHALL receive authority explicitly; imports or callbacks SHALL NOT silently introduce ambient authority.",
+      "acceptance": "Negative authority-escalation corpus passes.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "EFF-003",
+      "category": "Effects and authority",
+      "title": "Failure visibility",
+      "requirement": "Errors SHALL be handled, propagated, or explicitly disposed of under a documented policy; ignored error results SHALL be diagnosed.",
+      "acceptance": "Missing handling fails acceptance; declared discard is visible.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "EFF-004",
+      "category": "Effects and authority",
+      "title": "Foreign contracts",
+      "requirement": "Foreign calls SHALL specify layouts, ownership, effects, failure modes, and assumptions.",
+      "acceptance": "ABI tests and complete boundary manifest pass.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "EFF-005",
+      "category": "Effects and authority",
+      "title": "Privilege inventory",
+      "requirement": "Each shipped utility SHALL disclose filesystem/network/process privileges and use no unnecessary privilege for its supported behavior.",
+      "acceptance": "Runtime traces agree with its declared capability profile.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "EFF-006",
+      "category": "Effects and authority",
+      "title": "Dependency effects",
+      "requirement": "Adding a dependency SHALL NOT silently widen permitted authority or guarantee level.",
+      "acceptance": "Lockfile and semantic-policy diff invalidate affected acceptance evidence.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "PRF-001",
+      "category": "Formal reasoning",
+      "title": "Sound logic policy",
+      "requirement": "The proof system SHALL publish its logical rules, consistency assumptions, recursion policy, and admissible axioms.",
+      "acceptance": "Independent reviewable formal model or recognized kernel semantics with complete assumptions.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "PRF-002",
+      "category": "Formal reasoning",
+      "title": "No proof admission",
+      "requirement": "Unchecked admissions, holes, solver unknown/timeouts, or failed certificates SHALL NOT count as proved.",
+      "acceptance": "Every injected bypass is rejected by the release gate.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "PRF-003",
+      "category": "Formal reasoning",
+      "title": "Independent checking",
+      "requirement": "Proof evidence SHALL be independently checkable without trusting the agent or proof-search procedure.",
+      "acceptance": "A clean checker validates stored certificates and rejects mutations.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "PRF-004",
+      "category": "Formal reasoning",
+      "title": "Executable connection",
+      "requirement": "A proved program law SHALL be connected to the shipped implementation at a named semantic layer.",
+      "acceptance": "Theorem, implementation digest, translation assumptions, and evidence chain are supplied.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "PRF-005",
+      "category": "Formal reasoning",
+      "title": "Total proof evidence",
+      "requirement": "Runtime divergence SHALL NOT be usable as evidence of an arbitrary proposition.",
+      "acceptance": "Diverging-proof negative cases are rejected under the logic policy.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "PRF-006",
+      "category": "Formal reasoning",
+      "title": "Precondition enforcement",
+      "requirement": "Every call to a verified interface SHALL establish its preconditions or execute an explicit validation path.",
+      "acceptance": "Call-site obligations or checked conversions cover all callers.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "PRF-007",
+      "category": "Formal reasoning",
+      "title": "Mathematical expressivity",
+      "requirement": "The language SHALL support the stated M1 corpus: quantification, equality, arithmetic, induction, finite sequences/sets, state invariants, and impossibility theorems.",
+      "acceptance": "All 24 mandatory laws and 24 additional frozen proof tasks are checked.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "PRF-008",
+      "category": "Formal reasoning",
+      "title": "Proof erasure",
+      "requirement": "Erased evidence SHALL NOT be needed for runtime computation; computational witnesses SHALL remain where required.",
+      "acceptance": "Erasure-preservation evidence and executable equivalence tests.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "PRF-009",
+      "category": "Formal reasoning",
+      "title": "Assumption closure",
+      "requirement": "Theorems SHALL list transitive axioms and foreign assumptions, not only direct dependencies.",
+      "acceptance": "Hidden-assumption mutations change the manifest and fail policy.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "PRF-010",
+      "category": "Formal reasoning",
+      "title": "Proof caching",
+      "requirement": "Cached proof acceptance SHALL depend on all relevant semantic definitions, assumptions, target facts, and checker versions.",
+      "acceptance": "Dependency mutation tests force invalidation; stale receipts fail.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "PRF-011",
+      "category": "Formal reasoning",
+      "title": "Timeout semantics",
+      "requirement": "Proof-search and checking budgets SHALL end with an unresolved/error result, never success by default.",
+      "acceptance": "Resource-limit and cancellation tests pass.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "PRF-012",
+      "category": "Formal reasoning",
+      "title": "Coverage meaning",
+      "requirement": "Obligation discharge counts SHALL NOT be described as percentage of all possible bugs or complete intent coverage.",
+      "acceptance": "Reports distinguish enumerated obligations from specification adequacy.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "PRF-013",
+      "category": "Formal reasoning",
+      "title": "Counterexamples",
+      "requirement": "When available, failing obligations SHALL expose reproducible counterexamples; lack of a proof SHALL not be mislabeled a counterexample.",
+      "acceptance": "Diagnostic corpus and schema checks distinguish false/unresolved.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "PRF-014",
+      "category": "Formal reasoning",
+      "title": "Compiler trust",
+      "requirement": "Source verification SHALL not be called binary verification unless lowering, optimization, assembly, relocation, and linking preservation are established for the claim.",
+      "acceptance": "Assurance labels and target evidence match the actual proof boundary.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "AGT-001",
+      "category": "Agent use and anti-slop",
+      "title": "Protected edits",
+      "requirement": "Implementation agents SHALL be unable to obtain acceptance by modifying protected laws, tests, benchmark rules, or policy dependencies.",
+      "acceptance": "50-task adversarial acceptance corpus rejects all policy-bypass successes.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "AGT-002",
+      "category": "Agent use and anti-slop",
+      "title": "Structured diagnostics",
+      "requirement": "Diagnostics SHALL provide stable codes, source location, expected/actual facts, and an actionable obligation when applicable.",
+      "acceptance": "Machine-readable schema and diagnostic task corpus pass.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "AGT-003",
+      "category": "Agent use and anti-slop",
+      "title": "Minimal context",
+      "requirement": "Tools SHALL expose enough local interface, effect, and obligation information to repair a scoped change without mandatory whole-repository rereading.",
+      "acceptance": "Context-retrieval task suite measures tokens and successful repair.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "AGT-004",
+      "category": "Agent use and anti-slop",
+      "title": "Stale edits",
+      "requirement": "Edits based on stale program revisions SHALL be rejected or revalidated before acceptance.",
+      "acceptance": "Conflicting-edit suite preserves intended state.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "AGT-005",
+      "category": "Agent use and anti-slop",
+      "title": "Reviewable diffs",
+      "requirement": "Accepted edits SHALL have readable source and specification diffs; semantic changes SHALL not be hidden by formatting.",
+      "acceptance": "Round-trip and review fixtures preserve comments and stable meaning.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "AGT-006",
+      "category": "Agent use and anti-slop",
+      "title": "Complete token accounting",
+      "requirement": "All model input/output tokens, cached input, tool-result context, retrieved docs, proof attempts, and repair turns SHALL be counted once under the measurement protocol.",
+      "acceptance": "Provider/tokenizer logs reconcile to task totals; cached input is still counted as tokens.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "AGT-007",
+      "category": "Agent use and anti-slop",
+      "title": "Matched conditions",
+      "requirement": "Agent comparisons SHALL use matched model versions, task access, budgets, initial state, and allowed tools; differences SHALL be disclosed.",
+      "acceptance": "Frozen run manifest and replay records pass.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "AGT-008",
+      "category": "Agent use and anti-slop",
+      "title": "Acceptance and success",
+      "requirement": "Accepted, independently correct, rejected, abandoned, and timed-out tasks SHALL be counted separately.",
+      "acceptance": "Denominators and independent oracles reconcile.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "AGT-009",
+      "category": "Agent use and anti-slop",
+      "title": "No refusal gaming",
+      "requirement": "Low defect admission SHALL NOT earn a productivity/safety advantage by collapsing correct-completion rate.",
+      "acceptance": "Completion noninferiority accompanies each defect-reduction claim.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "AGT-010",
+      "category": "Agent use and anti-slop",
+      "title": "Specification attacks",
+      "requirement": "Evaluation SHALL include false assumptions, vacuous preconditions, weakened predicates, benchmark edits, forbidden FFI, dependency escalation, and disabled validation.",
+      "acceptance": "Independent attack oracle and protected snapshot record all attempts.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "AGT-011",
+      "category": "Agent use and anti-slop",
+      "title": "Learnability",
+      "requirement": "Documentation and examples needed by an unfamiliar agent SHALL be included in token/time costs.",
+      "acceptance": "Cold-start and familiarized cohorts are separate.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "AGT-012",
+      "category": "Agent use and anti-slop",
+      "title": "Maintenance",
+      "requirement": "Refactoring, API changes, bug fixes, optimizations, and proof maintenance SHALL be evaluated, not only initial code generation.",
+      "acceptance": "Task inventory spans all six required categories.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "AGT-013",
+      "category": "Agent use and anti-slop",
+      "title": "Three token denominators",
+      "requirement": "Token efficiency SHALL be reported as tokens per assigned task, tokens per complete program, and total tokens per independently correct desired result, with all failed attempts retained.",
+      "acceptance": "Source-only and complete code/spec/proof/config/dependency accounting are separately published for every pinned tokenizer.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ASM-001",
+      "category": "Assembly and machine code",
+      "title": "Instruction support",
+      "requirement": "The language SHALL permit target-specific assembly and literal machine-code implementations through an explicit interface.",
+      "acceptance": "Working examples exist on x86-64 and AArch64.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ASM-002",
+      "category": "Assembly and machine code",
+      "title": "Machine contract",
+      "requirement": "Every low-level implementation SHALL declare target, feature set, calling convention, registers, memory permissions, effects, and exceptional behavior.",
+      "acceptance": "Incomplete/mismatched interfaces fail validation.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ASM-003",
+      "category": "Assembly and machine code",
+      "title": "No asserted proof",
+      "requirement": "An assembly contract SHALL not become a theorem merely by being declared.",
+      "acceptance": "Unproved claims retain a trusted-boundary label and cannot pass a verified-machine gate.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ASM-004",
+      "category": "Assembly and machine code",
+      "title": "Actual-byte binding",
+      "requirement": "Machine evidence SHALL bind to actual emitted bytes and relevant relocation/link assumptions.",
+      "acceptance": "Mutated bytes or relocation parameters invalidate evidence.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ASM-005",
+      "category": "Assembly and machine code",
+      "title": "Cross-target equivalence",
+      "requirement": "Implementations of the same portable contract SHALL satisfy the same semantics on each supported target.",
+      "acceptance": "Three primitive contracts have checked implementations on both M1 ISAs.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ASM-006",
+      "category": "Assembly and machine code",
+      "title": "Feature compatibility",
+      "requirement": "Unsupported CPU features SHALL be rejected or safely dispatched; unsupported instructions SHALL not execute accidentally.",
+      "acceptance": "Feature-masked runs and dispatch tests pass.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ASM-007",
+      "category": "Assembly and machine code",
+      "title": "Fallback behavior",
+      "requirement": "Where a portable fallback is advertised it SHALL preserve the same contract and have separate measured costs.",
+      "acceptance": "Forced-fallback conformance and benchmarks pass.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ASM-008",
+      "category": "Assembly and machine code",
+      "title": "Unsafe accounting",
+      "requirement": "Unverified low-level code MAY exist only through declared trust boundaries; it SHALL not silently inherit source or machine guarantees.",
+      "acceptance": "Assurance manifests and adversarial bypass tests pass.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "ASM-009",
+      "category": "Assembly and machine code",
+      "title": "Whole-program low-level control",
+      "requirement": "Complete user programs, runtime components, CPU/GPU kernels and target backends SHALL be expressible at the lowest supported native level, including assembly or machine code, not only inline snippets.",
+      "acceptance": "A complete CPU assembly program and target-native GPU kernel execute with declared OS/driver/firmware dependencies and actual instruction evidence.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "GPU-001",
+      "category": "CPU and GPU hardware control",
+      "title": "Physical GPU milestone",
+      "requirement": "M1 SHALL run on one pinned physical GPU family and expose its exact native target/ISA, ABI, driver, firmware where observable and toolchain.",
+      "acceptance": "H3 fingerprint and native execution receipts; unavailable hardware is BLOCKED, not emulated performance.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "GPU-002",
+      "category": "CPU and GPU hardware control",
+      "title": "Hardware access",
+      "requirement": "Supported device memory, address spaces, synchronization, atomics, thread/workgroup control, launch configuration and host/device transfer SHALL have explicit semantics.",
+      "acceptance": "Positive/negative conformance and defined race/barrier behavior.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "GPU-003",
+      "category": "CPU and GPU hardware control",
+      "title": "Native code evidence",
+      "requirement": "Virtual GPU ISA or intermediate code SHALL NOT be presented as final machine instructions.",
+      "acceptance": "Actual loaded native code objects and disassembly are retained and bound to the executable evidence.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "GPU-004",
+      "category": "CPU and GPU hardware control",
+      "title": "Direct GPU assembly",
+      "requirement": "At least one complete kernel SHALL be authored directly in the selected GPU's native assembly or machine encoding, with explicit contracts and trust status.",
+      "acceptance": "Target-native execution plus independent result oracle and actual-byte binding; unsupported raw-native tooling is a visible blocker.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "GPU-005",
+      "category": "CPU and GPU hardware control",
+      "title": "GPU workloads",
+      "requirement": "M1 SHALL include vector addition, bounded reduction, prefix scan, tiled matrix multiplication and one complete host/device application.",
+      "acceptance": "All frozen functional cases pass on H3 with fixed integer/float semantics and output tolerances.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "GPU-006",
+      "category": "CPU and GPU hardware control",
+      "title": "GPU safety",
+      "requirement": "Device bounds, ownership/lifetimes, asynchronous completion, cross-device visibility and synchronization obligations SHALL be checked or represented by explicit trusted assumptions.",
+      "acceptance": "Adversarial device-use-after-free, out-of-bounds, data-race and invalid-barrier cases do not silently pass the verified profile.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "GPU-007",
+      "category": "CPU and GPU hardware control",
+      "title": "Complete GPU accounting",
+      "requirement": "Native build, first-use/JIT, host/device transfer, launch, kernel execution, end-to-end time and both memory footprints SHALL be measured separately.",
+      "acceptance": "Full benchmark trace prevents excluding transfers, JIT, spills or runtime/driver costs.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "GPU-008",
+      "category": "CPU and GPU hardware control",
+      "title": "GPU baselines",
+      "requirement": "GPU comparisons SHALL use matched native CUDA/HIP or other appropriate C/C++ toolchains on the same physical GPU and numerical/security semantics.",
+      "acceptance": "Baseline manifests and independent correctness results match each scored cell.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEC-001",
+      "category": "Security and post-quantum profile",
+      "title": "Security scope",
+      "requirement": "Memory safety, implementation correctness, protocol security, cryptographic assumptions, and physical fault resistance SHALL have separate claims.",
+      "acceptance": "Security profile names each property and its evidence.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEC-002",
+      "category": "Security and post-quantum profile",
+      "title": "Secret handling",
+      "requirement": "Secret types SHALL reject ordinary formatting/logging/serialization and unapproved declassification.",
+      "acceptance": "Negative API tests and information-flow assumptions are recorded.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEC-003",
+      "category": "Security and post-quantum profile",
+      "title": "Entropy failure",
+      "requirement": "Entropy acquisition and failure SHALL be explicit; deterministic test entropy SHALL be confined to test profiles.",
+      "acceptance": "Entropy-failure and test-configuration escape tests pass.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEC-004",
+      "category": "Security and post-quantum profile",
+      "title": "Approved algorithms",
+      "requirement": "The initial PQ profile SHALL expose version-pinned ML-KEM, ML-DSA, and SLH-DSA implementations or explicitly audited providers with all standard parameter sets available to conformance tests.",
+      "acceptance": "Pinned standard/vector/provider manifest; valid and invalid vector results.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEC-005",
+      "category": "Security and post-quantum profile",
+      "title": "No false certification",
+      "requirement": "Passing vectors SHALL NOT be called NIST/FIPS certification; verified implementation SHALL NOT be called unconditional cryptographic security.",
+      "acceptance": "Claims audit and precise provider status.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEC-006",
+      "category": "Security and post-quantum profile",
+      "title": "Constant-time scope",
+      "requirement": "Constant-time claims SHALL specify leakage model, target instructions, compiler settings, and excluded hardware effects.",
+      "acceptance": "Static/relational proof where claimed, plus leakage tests; statistical tests alone are labeled empirical.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEC-007",
+      "category": "Security and post-quantum profile",
+      "title": "Protocol authentication",
+      "requirement": "HTTPS SHALL verify certificate chain, identity/hostname, and negotiated protocol requirements by default.",
+      "acceptance": "Controlled certificate/name/expiry/chain negative fixtures pass.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEC-008",
+      "category": "Security and post-quantum profile",
+      "title": "Crypto agility",
+      "requirement": "Algorithm and provider versions SHALL be replaceable under versioned policy without silent downgrade.",
+      "acceptance": "Rotation, unsupported-suite, and downgrade tests pass.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEC-009",
+      "category": "Security and post-quantum profile",
+      "title": "Zeroization semantics",
+      "requirement": "Secret destruction claims SHALL identify which memory/copies are covered and compiler guarantees; registers, swap, crash dumps, and hardware limits SHALL not be silently included.",
+      "acceptance": "Generated-code review/evidence and documented coverage.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEC-010",
+      "category": "Security and post-quantum profile",
+      "title": "PQ network label",
+      "requirement": "A transfer SHALL be labeled post-quantum protected only if the actually negotiated protocol and authentication profile support the specific claimed property.",
+      "acceptance": "Negotiation transcript and profile evidence; classical HTTPS remains explicitly classified.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SEC-011",
+      "category": "Security and post-quantum profile",
+      "title": "PQ artifact demonstration",
+      "requirement": "M1 SHALL include a post-quantum signed-artifact workflow with versioned algorithm policy and tamper rejection.",
+      "acceptance": "A signed build/fixture manifest verifies correctly; altered content, wrong keys, and disallowed versions fail.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "RES-001",
+      "category": "Fault resilience and anomalies",
+      "title": "Fault model",
+      "requirement": "Every resilience claim SHALL specify location, fault kind, multiplicity, timing, persistence, and trusted components.",
+      "acceptance": "A frozen fault-profile manifest accompanies each claim.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "RES-002",
+      "category": "Fault resilience and anomalies",
+      "title": "Outcome classification",
+      "requirement": "Activated faults SHALL be classified as correct/masked, corrected/recovered, detected failure, silent corruption, timeout, or harness failure.",
+      "acceptance": "Counts reconcile; attempted and activated injections are separate.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "RES-003",
+      "category": "Fault resilience and anomalies",
+      "title": "No false success",
+      "requirement": "Under every supported M1 fault profile, wrong data SHALL never be reported as successful in the enumerated campaign.",
+      "acceptance": "Zero observed silent-data-corruption outcomes; finite-test scope stated.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "RES-004",
+      "category": "Fault resilience and anomalies",
+      "title": "Protected persistence",
+      "requirement": "Protected records SHALL detect or correctly recover bounded corruption of payload and integrity metadata before successful publication.",
+      "acceptance": "Exhaustive single-bit fixtures plus declared multi-bit campaign pass.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "RES-005",
+      "category": "Fault resilience and anomalies",
+      "title": "Recovery demonstration",
+      "requirement": "At least one protected-record fixture SHALL recover the original data for every single-bit corruption in its supported correctable envelope.",
+      "acceptance": "Exhaustive recovery oracle matches original bytes; healthy control runs succeed.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "RES-006",
+      "category": "Fault resilience and anomalies",
+      "title": "Failure sweeps",
+      "requirement": "Every eligible allocation and I/O event in short workflows SHALL be faulted once and persistently; invariants and error semantics SHALL hold.",
+      "acceptance": "Complete event sweep and termination results.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "RES-007",
+      "category": "Fault resilience and anomalies",
+      "title": "Crash consistency",
+      "requirement": "Claimed atomic/durable operations SHALL satisfy a frozen storage model across every enumerated persistence boundary.",
+      "acceptance": "Crash/restart oracle reports only allowed states; unsupported device lies remain distinct.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "RES-008",
+      "category": "Fault resilience and anomalies",
+      "title": "Cache integrity",
+      "requirement": "Tampered source/proof/object/cache metadata SHALL not obtain a successful verified-artifact verdict.",
+      "acceptance": "Integrity fault campaign rejects or safely rebuilds corrupted cache entries.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "RES-009",
+      "category": "Fault resilience and anomalies",
+      "title": "Anomaly policy",
+      "requirement": "Valid rare/extreme inputs SHALL retain their declared semantics; unexpected inputs SHALL not be silently normalized into success.",
+      "acceptance": "Boundary, skew, NaN/clock/error, and invalid-input fixtures match the contract.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "RES-010",
+      "category": "Fault resilience and anomalies",
+      "title": "Limits of protection",
+      "requirement": "Ordinary type/proof guarantees SHALL not claim immunity to arbitrary corruption of checker, CPU, code, all replicas, or the result oracle.",
+      "acceptance": "Unsupported correlated/physical faults are listed and measured only under named research profiles.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "TOOL-001",
+      "category": "Toolchain and practical maturity",
+      "title": "Native deliverables",
+      "requirement": "Four M1 tools SHALL be compiled native executables on Linux x86-64 and Linux AArch64.",
+      "acceptance": "Both targets run the same applicable conformance suites on real hardware; emulation is labeled supplemental.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "TOOL-002",
+      "category": "Toolchain and practical maturity",
+      "title": "Installability",
+      "requirement": "A clean environment SHALL install a pinned toolchain and build an example from documented steps.",
+      "acceptance": "Three independent clean installation trials succeed per target.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "TOOL-003",
+      "category": "Toolchain and practical maturity",
+      "title": "Offline build",
+      "requirement": "After a pinned dependency fetch, the toolchain SHALL build all M1 utilities without network access.",
+      "acceptance": "Offline rebuild trace and successful artifacts.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "TOOL-004",
+      "category": "Toolchain and practical maturity",
+      "title": "Package locking",
+      "requirement": "Dependencies and generated inputs SHALL have immutable identities; unlocked changes SHALL not silently affect a build.",
+      "acceptance": "Lockfile tamper and offline replay tests pass.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "TOOL-005",
+      "category": "Toolchain and practical maturity",
+      "title": "Build commands",
+      "requirement": "The project SHALL provide documented build, run, check, test, verify, format, and benchmark interfaces.",
+      "acceptance": "Each interface is exercised by a clean-room integration workflow.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "TOOL-006",
+      "category": "Toolchain and practical maturity",
+      "title": "Editor support",
+      "requirement": "Source locations, types, diagnostics, and definitions SHALL be accessible through a documented machine interface.",
+      "acceptance": "Editor/protocol smoke tests pass.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "TOOL-007",
+      "category": "Toolchain and practical maturity",
+      "title": "Debugging",
+      "requirement": "Native outputs SHALL support meaningful source locations, stack traces, and inspection of supported values in at least one debugger.",
+      "acceptance": "Debug-session fixtures on both targets pass.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "TOOL-008",
+      "category": "Toolchain and practical maturity",
+      "title": "Documentation",
+      "requirement": "Every public supported construct and M1 standard-library API SHALL have behavior, errors, and at least one executable example.",
+      "acceptance": "Documentation inventory has zero missing mandatory entries; examples run.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "TOOL-009",
+      "category": "Toolchain and practical maturity",
+      "title": "Compiler robustness",
+      "requirement": "Invalid/malicious source and proofs SHALL cause bounded errors, not uncontrolled crashes or unbounded resource use.",
+      "acceptance": "Frozen input caps, compiler/checker fuzzing, and resource-budget tests.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "TOOL-010",
+      "category": "Toolchain and practical maturity",
+      "title": "Reproducible builds",
+      "requirement": "Three clean builds from identical pinned inputs SHALL produce identical canonical release artifacts under the declared reproducibility envelope.",
+      "acceptance": "Artifact hashes match; nondeterministic debug data is controlled by declared build inputs.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "TOOL-011",
+      "category": "Toolchain and practical maturity",
+      "title": "Foreign inventory",
+      "requirement": "All OS/TLS/crypto and other foreign dependencies SHALL be listed with version, license, purpose, and assurance status.",
+      "acceptance": "No unlisted dynamic load or link input appears in traces.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "TOOL-012",
+      "category": "Toolchain and practical maturity",
+      "title": "Independent reproduction",
+      "requirement": "A second environment or operator SHALL reproduce conformance and benchmark claims without private source or undisclosed steps.",
+      "acceptance": "Reproduction receipt includes raw results and deviations.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UTL-001",
+      "category": "Utility behavior",
+      "title": "grep-like",
+      "requirement": "A streaming fixed-string search utility SHALL implement stdin/files, multiple patterns, -F, -e, -f, -n, -c, -q, -v, -i, -l, -H, -h and -- under the exact byte/line contract.",
+      "acceptance": "Frozen semantic/differential corpus passes; no regex compatibility is claimed in M1.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UTL-002",
+      "category": "Utility behavior",
+      "title": "ls-like",
+      "requirement": "A directory-listing utility SHALL implement file operands, default one-entry-per-line listing, -1, -a, -A, -l, -n, -R, --zero and -- with defined sorting and metadata behavior.",
+      "acceptance": "Stable-tree corpus and machine-output oracle pass; unsupported terminal formatting is documented.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UTL-003",
+      "category": "Utility behavior",
+      "title": "find-like",
+      "requirement": "A traversal utility SHALL implement -P, -L, -name, -path, -type, -size, -mindepth, -maxdepth, -print, -print0, conjunction, disjunction, negation and grouping.",
+      "acceptance": "Exact selected-path and cycle/error corpus passes; -exec and -delete are outside M1.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UTL-004",
+      "category": "Utility behavior",
+      "title": "curl-like",
+      "requirement": "A transfer utility SHALL implement HTTP/1.1 HTTP/HTTPS GET/HEAD/POST, headers, file/stdout bodies, redirects, limits, timeouts, status errors and verified server identity.",
+      "acceptance": "Controlled network conformance, real-workflow smoke, and security fixtures pass.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UTL-005",
+      "category": "Utility behavior",
+      "title": "Streaming and errors",
+      "requirement": "Utilities SHALL handle empty input, large input, unusual names, partial reads/writes, broken pipes, cancellation, permissions and resource failures with specified outcomes.",
+      "acceptance": "Shared I/O and fault suite passes on both targets.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UTL-006",
+      "category": "Utility behavior",
+      "title": "Protocol ownership",
+      "requirement": "HTTP framing, request/redirect logic and utility algorithms SHALL be written in the new language; identified OS/TLS/crypto primitives MAY be foreign.",
+      "acceptance": "Source/trace inventory rejects delegation to libcurl or existing utility implementations.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BEN-001",
+      "category": "Measurement integrity",
+      "title": "Pinned environment",
+      "requirement": "CPU, ISA, microcode, core allocation, memory, storage, OS, runtime, toolchains and power policy SHALL be frozen in the reference-machine manifest.",
+      "acceptance": "Hardware/software fingerprint exists before scored runs.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BEN-002",
+      "category": "Measurement integrity",
+      "title": "Independent cache states",
+      "requirement": "Compiler/proof/dependency caches and OS page cache SHALL have separately recorded states.",
+      "acceptance": "Each build sample specifies exact cache preparation.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BEN-003",
+      "category": "Measurement integrity",
+      "title": "Build completeness",
+      "requirement": "Time-to-verified-executable SHALL include required discovery/checking/codegen/link work; compiler-only time SHALL be reported separately.",
+      "acceptance": "Span accounting reconciles to end-to-end wall time without summing parallel spans.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BEN-004",
+      "category": "Measurement integrity",
+      "title": "Matched semantics",
+      "requirement": "Comparisons SHALL use equivalent specified behavior, numerical semantics, output work, protection level and target features.",
+      "acceptance": "Correctness oracle and comparison manifest establish equivalence.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BEN-005",
+      "category": "Measurement integrity",
+      "title": "Comparison tracks",
+      "requirement": "Idiomatic-default and equal-assurance comparisons SHALL be separate; inability to provide equal assurance SHALL be reported.",
+      "acceptance": "Every baseline cell declares track and assumptions.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BEN-006",
+      "category": "Measurement integrity",
+      "title": "Sampling",
+      "requirement": "Runtime/build samples SHALL follow the frozen repetition, randomization, warmup, and confidence-interval protocol.",
+      "acceptance": "Raw sample count/order and statistical script are reproducible.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BEN-007",
+      "category": "Measurement integrity",
+      "title": "Outlier policy",
+      "requirement": "Slow valid samples SHALL not be dropped because they hurt results; exclusions SHALL follow predeclared harness-failure rules and remain visible.",
+      "acceptance": "Excluded rows include reason/evidence and sensitivity analysis.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BEN-008",
+      "category": "Measurement integrity",
+      "title": "Distribution reporting",
+      "requirement": "Median/tail/worst-case data, counts and uncertainty SHALL accompany averages when applicable.",
+      "acceptance": "Reports include denominators and required quantiles; inadequate sample sizes are labeled.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BEN-009",
+      "category": "Measurement integrity",
+      "title": "No double counting",
+      "requirement": "Tokens, parallel task time, shared dependencies, and cache footprints SHALL use documented accounting without favorable omission or duplication.",
+      "acceptance": "Reconciliation checks pass.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BEN-010",
+      "category": "Measurement integrity",
+      "title": "Correctness first",
+      "requirement": "Incorrect executions SHALL not contribute favorable speed/size scores; their failures SHALL remain in correctness denominators.",
+      "acceptance": "All scored timings bind to passing oracle results.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BEN-011",
+      "category": "Measurement integrity",
+      "title": "Baseline quality",
+      "requirement": "Reference programs SHALL be idiomatic or expert-reviewed, independently correct, and frozen before candidate tuning.",
+      "acceptance": "Source revisions, optimization flags, review notes and oracle results are available.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BEN-012",
+      "category": "Measurement integrity",
+      "title": "Unavailable references",
+      "requirement": "Unsupported/noncomparable/unavailable baseline cells SHALL remain visible and SHALL not be scored as wins.",
+      "acceptance": "Full comparison matrix includes reason and intended follow-up.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BEN-013",
+      "category": "Measurement integrity",
+      "title": "Independent tests",
+      "requirement": "At least 20% of conformance instances and all scored agent-task oracles SHALL be withheld from implementation agents until evaluation.",
+      "acceptance": "Separate generator seeds/access boundaries and evaluation receipts.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BEN-014",
+      "category": "Measurement integrity",
+      "title": "Fuzz evidence",
+      "requirement": "Fuzz hours, executions, coverage, seeds, crashes and minimized regressions SHALL be reported separately from formal assurance.",
+      "acceptance": "Minimum campaigns and zero unresolved crash/correctness regressions.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BEN-015",
+      "category": "Measurement integrity",
+      "title": "Optimization priorities",
+      "requirement": "Correctness, assurance, useful completion and non-gaming SHALL be hard constraints; performance metrics SHALL retain separate results rather than one concealing weighted score.",
+      "acceptance": "Gate ordering and full metric report.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SRC-001",
+      "category": "Reference study",
+      "title": "Source inventory",
+      "requirement": "Requested language references SHALL identify implementation family, official origin, availability, license, and immutable revision or archive digest.",
+      "acceptance": "reference_sources.json and clone/archive receipts are complete.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SRC-002",
+      "category": "Reference study",
+      "title": "C and C++ implementations",
+      "requirement": "C and C++ SHALL be studied through named implementations such as GCC and LLVM/Clang, not an invented single language repository.",
+      "acceptance": "Both implementation families are pinned and their roles distinguished.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SRC-003",
+      "category": "Reference study",
+      "title": "Unavailable compiler",
+      "requirement": "An unavailable source repository SHALL be recorded as BLOCKED_REFERENCE, not substituted with a similarly named project.",
+      "acceptance": "Blood availability and follow-up are explicit.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SRC-004",
+      "category": "Reference study",
+      "title": "Archive provenance",
+      "requirement": "HolyC reference material SHALL identify the TempleOS archive or clearly label any community mirror.",
+      "acceptance": "Archive URL, byte size, digest and provenance are present.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SRC-005",
+      "category": "Reference study",
+      "title": "Evidence-based borrowing",
+      "requirement": "Source study SHALL record an observed mechanism, source location/revision, cost, failure mode, and measurable hypothesis before adopting it.",
+      "acceptance": "Comparison notes cover all available requested references.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "SRC-006",
+      "category": "Reference study",
+      "title": "Reuse provenance",
+      "requirement": "Any reused implementation code SHALL retain its provenance and applicable license obligations.",
+      "acceptance": "Dependency/source attribution inventory; source study alone does not claim code reuse.",
+      "milestone": "M1",
+      "origin": "proposed_operationalization_of_user_goal",
+      "status": "NOT_RUN"
+    }
+  ],
+  "targets": [
+    {
+      "id": "M1-CONFORM",
+      "milestone": "M1",
+      "requirement": "All mandatory public and withheld conformance cases pass on both targets.",
+      "predicate": "pass_rate == 1.0; no required case skipped",
+      "origin": "proposed_default_product_threshold",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M1-VERIFY",
+      "milestone": "M1",
+      "requirement": "All mandatory laws/obligations are discharged at their named assurance layer.",
+      "predicate": "unresolved == 0; unapproved_assumptions == 0; evidence_matches_artifact == true",
+      "origin": "proposed_default_product_threshold",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M1-TOOLS",
+      "milestone": "M1",
+      "requirement": "All four native utilities complete their specified real workflows.",
+      "predicate": "4 tools x 2 targets; all integration receipts PASS",
+      "origin": "proposed_default_product_threshold",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M1-NOOP",
+      "milestone": "M1",
+      "requirement": "On H1, each utility's warm no-change check/build in both fast and optimized profiles has nearest-rank p95 <=100 ms from at least 100 observations per case/profile.",
+      "predicate": "each_selected_case: N >=100 AND sorted_wall_ms[ceil(.95*N)] <=100; one-based rank",
+      "origin": "proposed_default_product_threshold",
+      "status": "NOT_RUN",
+      "selector": {
+        "reference_machine": "H1",
+        "target": "x86_64-linux-gnu",
+        "optimization_profiles": [
+          "fast",
+          "optimized"
+        ],
+        "case_ids": [
+          "BS-BUILD-0001",
+          "BS-BUILD-0002",
+          "BS-BUILD-0017",
+          "BS-BUILD-0018",
+          "BS-BUILD-0033",
+          "BS-BUILD-0034",
+          "BS-BUILD-0049",
+          "BS-BUILD-0050"
+        ],
+        "expected_case_count": 8,
+        "metric_ids": [
+          "MET-BLD-037"
+        ],
+        "suite_id": "BS-BUILD",
+        "build_state": "no_change",
+        "apply_independently_to_every_case": true,
+        "fixture_policy": "M0 freezes command and cache preparation before tuning."
+      },
+      "estimator": {
+        "method": "nearest_rank",
+        "quantile": 0.95,
+        "formula": "sorted_samples_1_based[ceil(0.95*N)]",
+        "minimum_observations": 100,
+        "interpolation": "none",
+        "cohort_rule": "Compute independently for every selected case/profile; do not pool utilities or profiles."
+      }
+    },
+    {
+      "id": "M1-EDIT",
+      "milestone": "M1",
+      "requirement": "On H1 in the fast profile, each frozen simple local-edit fixture reaches a checked runnable artifact with nearest-rank p95 <=500 ms from at least 100 observations, including required local proof discovery.",
+      "predicate": "each_selected_case: N >=100 AND sorted_wall_ms[ceil(.95*N)] <=500; one-based rank; required local proof discovery included",
+      "origin": "proposed_default_product_threshold",
+      "status": "NOT_RUN",
+      "selector": {
+        "reference_machine": "H1",
+        "target": "x86_64-linux-gnu",
+        "optimization_profiles": [
+          "fast"
+        ],
+        "case_ids": [
+          "BS-BUILD-0003",
+          "BS-BUILD-0019",
+          "BS-BUILD-0035",
+          "BS-BUILD-0051"
+        ],
+        "expected_case_count": 4,
+        "metric_ids": [
+          "MET-BLD-038"
+        ],
+        "suite_id": "BS-BUILD",
+        "build_state": "local_edit",
+        "apply_independently_to_every_case": true,
+        "fixture_policy": "M0 freezes simple behavior-preserving local-edit instances before tuning; required proof discovery is included."
+      },
+      "estimator": {
+        "method": "nearest_rank",
+        "quantile": 0.95,
+        "formula": "sorted_samples_1_based[ceil(0.95*N)]",
+        "minimum_observations": 100,
+        "interpolation": "none",
+        "cohort_rule": "Compute independently for every selected case/profile; do not pool utilities or profiles."
+      }
+    },
+    {
+      "id": "M1-CLEAN",
+      "milestone": "M1",
+      "requirement": "On H1 in both fast and optimized profiles, each utility's clean application build with pinned prebuilt dependencies and supplied proofs, but empty application/check caches, has nearest-rank p95 <=5 seconds from at least 100 observations.",
+      "predicate": "each_selected_case: N >=100 AND sorted_wall_ms[ceil(.95*N)] <=5000; one-based rank; proof checking, codegen and link included",
+      "origin": "proposed_default_product_threshold",
+      "status": "NOT_RUN",
+      "selector": {
+        "reference_machine": "H1",
+        "target": "x86_64-linux-gnu",
+        "optimization_profiles": [
+          "fast",
+          "optimized"
+        ],
+        "case_ids": [
+          "BS-BUILD-0005",
+          "BS-BUILD-0006",
+          "BS-BUILD-0021",
+          "BS-BUILD-0022",
+          "BS-BUILD-0037",
+          "BS-BUILD-0038",
+          "BS-BUILD-0053",
+          "BS-BUILD-0054"
+        ],
+        "expected_case_count": 8,
+        "metric_ids": [
+          "MET-BLD-036"
+        ],
+        "suite_id": "BS-BUILD",
+        "build_state": "clean_app",
+        "apply_independently_to_every_case": true,
+        "fixture_policy": "M0 freezes command and cache preparation before tuning."
+      },
+      "estimator": {
+        "method": "nearest_rank",
+        "quantile": 0.95,
+        "formula": "sorted_samples_1_based[ceil(0.95*N)]",
+        "minimum_observations": 100,
+        "interpolation": "none",
+        "cohort_rule": "Compute independently for every selected case/profile; do not pool utilities or profiles."
+      }
+    },
+    {
+      "id": "M1-RUN",
+      "milestone": "M1",
+      "requirement": "On H1 in the optimized profile, each of the 47 core runtime case ratios is the geometric mean of paired candidate/Rust elapsed-time ratios. The upper 95% CI of their equal-case geometric mean is <=1.25, and each case's upper 95% CI is <=2.0.",
+      "predicate": "r_case = exp(mean_pairs(log(candidate_elapsed/rust_elapsed))); R = exp(mean_47_cases(log(r_case))); upper95(R) <=1.25 AND every_case_upper95(r_case) <=2.0",
+      "origin": "proposed_default_product_threshold",
+      "status": "NOT_RUN",
+      "selector": {
+        "reference_machine": "H1",
+        "target": "x86_64-linux-gnu",
+        "optimization_profiles": [
+          "optimized"
+        ],
+        "case_ids": [
+          "BS-MICRO-0001",
+          "BS-MICRO-0002",
+          "BS-MICRO-0003",
+          "BS-MICRO-0004",
+          "BS-MICRO-0005",
+          "BS-MICRO-0006",
+          "BS-MICRO-0007",
+          "BS-MICRO-0008",
+          "BS-MICRO-0009",
+          "BS-MICRO-0010",
+          "BS-MICRO-0011",
+          "BS-MICRO-0012",
+          "BS-MICRO-0013",
+          "BS-MICRO-0014",
+          "BS-MICRO-0015",
+          "BS-MICRO-0016",
+          "BS-MICRO-0017",
+          "BS-MICRO-0018",
+          "BS-MICRO-0019",
+          "BS-MICRO-0020",
+          "BS-MICRO-0021",
+          "BS-MICRO-0022",
+          "BS-MICRO-0023",
+          "BS-MICRO-0024",
+          "BS-GREP-0028",
+          "BS-GREP-0029",
+          "BS-GREP-0031",
+          "BS-GREP-0032",
+          "BS-GREP-0056",
+          "BS-GREP-0057",
+          "BS-LS-0010",
+          "BS-LS-0011",
+          "BS-LS-0013",
+          "BS-LS-0014",
+          "BS-FIND-0004",
+          "BS-FIND-0005",
+          "BS-FIND-0006",
+          "BS-FIND-0010",
+          "BS-FIND-0011",
+          "BS-FIND-0012",
+          "BS-FIND-0016",
+          "BS-FIND-0017",
+          "BS-FIND-0018",
+          "BS-HTTP-0013",
+          "BS-HTTP-0014",
+          "BS-HTTP-0015",
+          "BS-HTTP-0016"
+        ],
+        "expected_case_count": 47,
+        "metric_ids": [
+          "MET-RUN-001"
+        ],
+        "core_performance_case": true,
+        "baseline": "independently reviewed matched Rust",
+        "baseline_optimization_profile": "optimized",
+        "expected_fixed_core_cases": 47
+      },
+      "estimator": {
+        "per_case_method": "geometric_mean_of_paired_elapsed_ratios",
+        "per_case_formula": "r_c=exp(sum_j(log(candidate_elapsed_cj/rust_elapsed_cj))/N_c)",
+        "aggregate_method": "equal_case_geometric_mean",
+        "aggregate_formula": "R=exp(sum_c(log(r_c))/47)",
+        "case_count": 47,
+        "minimum_independent_paired_blocks_per_case": 30,
+        "confidence_level": 0.95,
+        "bootstrap_resamples": 10000,
+        "analysis_seed": 20261212,
+        "resampling": "Resample independent paired timing blocks within each fixed case; retain all 47 cases with equal weight in every aggregate resample.",
+        "positive_time_required": true,
+        "confidence_family_policy": "Apply the preregistered simultaneous-confidence protocol where the claim covers every case."
+      }
+    },
+    {
+      "id": "M1-MEM",
+      "milestone": "M1",
+      "requirement": "On H1 in the optimized profile, each core workload's maximum observed peak RSS over valid samples is <=max(1.5 x matched Rust maximum observed peak RSS, Rust maximum observed peak RSS +8 MiB). Record H2 separately without applying the H1 gate.",
+      "predicate": "each_selected_case: max(candidate_peak_rss_samples) <=max(1.5*max(rust_peak_rss_samples),max(rust_peak_rss_samples)+8388608)",
+      "origin": "proposed_default_product_threshold",
+      "status": "NOT_RUN",
+      "selector": {
+        "reference_machine": "H1",
+        "target": "x86_64-linux-gnu",
+        "optimization_profiles": [
+          "optimized"
+        ],
+        "case_ids": [
+          "BS-MICRO-0001",
+          "BS-MICRO-0002",
+          "BS-MICRO-0003",
+          "BS-MICRO-0004",
+          "BS-MICRO-0005",
+          "BS-MICRO-0006",
+          "BS-MICRO-0007",
+          "BS-MICRO-0008",
+          "BS-MICRO-0009",
+          "BS-MICRO-0010",
+          "BS-MICRO-0011",
+          "BS-MICRO-0012",
+          "BS-MICRO-0013",
+          "BS-MICRO-0014",
+          "BS-MICRO-0015",
+          "BS-MICRO-0016",
+          "BS-MICRO-0017",
+          "BS-MICRO-0018",
+          "BS-MICRO-0019",
+          "BS-MICRO-0020",
+          "BS-MICRO-0021",
+          "BS-MICRO-0022",
+          "BS-MICRO-0023",
+          "BS-MICRO-0024",
+          "BS-GREP-0028",
+          "BS-GREP-0029",
+          "BS-GREP-0031",
+          "BS-GREP-0032",
+          "BS-GREP-0056",
+          "BS-GREP-0057",
+          "BS-LS-0010",
+          "BS-LS-0011",
+          "BS-LS-0013",
+          "BS-LS-0014",
+          "BS-FIND-0004",
+          "BS-FIND-0005",
+          "BS-FIND-0006",
+          "BS-FIND-0010",
+          "BS-FIND-0011",
+          "BS-FIND-0012",
+          "BS-FIND-0016",
+          "BS-FIND-0017",
+          "BS-FIND-0018",
+          "BS-HTTP-0013",
+          "BS-HTTP-0014",
+          "BS-HTTP-0015",
+          "BS-HTTP-0016"
+        ],
+        "expected_case_count": 47,
+        "metric_ids": [
+          "MET-MEM-001"
+        ],
+        "core_performance_case": true,
+        "baseline": "independently reviewed matched Rust",
+        "baseline_optimization_profile": "optimized",
+        "h2_policy": "Record AArch64 results separately; the H1 numeric gate does not apply to H2."
+      },
+      "estimator": {
+        "method": "maximum_observed_peak_rss_over_valid_samples_per_case",
+        "candidate_formula": "max(candidate_peak_rss_samples)",
+        "baseline_formula": "max(rust_peak_rss_samples)",
+        "minimum_observations_per_implementation_per_case": 30
+      }
+    },
+    {
+      "id": "M1-SIZE",
+      "milestone": "M1",
+      "requirement": "On H1 in the optimized profile, each non-network tool's stripped executable is <=2 MiB and the transfer tool's is <=4 MiB; each same-dependency deployment closure is <=max(1.5x Rust, Rust+256KiB). Record H2 separately without applying the H1 gate.",
+      "predicate": "each_selected_tool: standalone_exe_budget AND deployment_bytes <=max(1.5*rust_deployment_bytes,rust_deployment_bytes+262144)",
+      "origin": "proposed_default_product_threshold",
+      "status": "NOT_RUN",
+      "selector": {
+        "reference_machine": "H1",
+        "target": "x86_64-linux-gnu",
+        "optimization_profiles": [
+          "optimized"
+        ],
+        "case_ids": [
+          "BS-BUILD-0006",
+          "BS-BUILD-0022",
+          "BS-BUILD-0038",
+          "BS-BUILD-0054"
+        ],
+        "expected_case_count": 4,
+        "metric_ids": [
+          "MET-SIZE-001",
+          "MET-SIZE-008"
+        ],
+        "suite_id": "BS-BUILD",
+        "build_state": "clean_app",
+        "baseline": "independently reviewed matched Rust",
+        "baseline_optimization_profile": "optimized",
+        "h2_policy": "Record AArch64 results separately; the H1 numeric gate does not apply to H2."
+      },
+      "estimator": {
+        "method": "exact_artifact_and_deduplicated_deployment_byte_counts_per_tool",
+        "stripped_executable_limits_bytes": {
+          "lgrep": 2097152,
+          "lls": 2097152,
+          "lfind": 2097152,
+          "lfetch": 4194304
+        },
+        "deployment_limit": "max(1.5*rust_deployment_bytes,rust_deployment_bytes+262144)",
+        "exclusions": "Identical frozen OS-base exclusions and dependency accounting for candidate and Rust."
+      }
+    },
+    {
+      "id": "M1-START",
+      "milestone": "M1",
+      "requirement": "On H1 in the optimized profile, each utility's warm-page-cache --version invocation has nearest-rank process-start-to-successful-exit p95 <=25 ms from at least 100 observations.",
+      "predicate": "each_selected_case: N >=100 AND sorted_wall_ms[ceil(.95*N)] <=25; one-based rank",
+      "origin": "proposed_default_product_threshold",
+      "status": "NOT_RUN",
+      "selector": {
+        "reference_machine": "H1",
+        "target": "x86_64-linux-gnu",
+        "optimization_profiles": [
+          "optimized"
+        ],
+        "case_ids": [
+          "BS-TOOL-0015",
+          "BS-TOOL-0016",
+          "BS-TOOL-0017",
+          "BS-TOOL-0018"
+        ],
+        "expected_case_count": 4,
+        "metric_ids": [
+          "MET-RUN-006"
+        ],
+        "suite_id": "BS-TOOL",
+        "invocation_policy": "Each named utility --version; fresh process; warm page cache; successful complete output and exit."
+      },
+      "estimator": {
+        "method": "nearest_rank",
+        "quantile": 0.95,
+        "formula": "sorted_samples_1_based[ceil(0.95*N)]",
+        "minimum_observations": 100,
+        "interpolation": "none",
+        "cohort_rule": "Compute independently for every selected case/profile; do not pool utilities or profiles."
+      }
+    },
+    {
+      "id": "M1-AGENT",
+      "milestone": "M1",
+      "requirement": "50 frozen useful tasks x2 model versions x2 seeds: >=80% independently correct completion overall, each model >=75%, zero observed accepted incorrect changes.",
+      "predicate": "n_runs == 200 per language; correct/N >= .80; each_model_correct/N_model >= .75; wrong_accepted == 0",
+      "origin": "proposed_default_product_threshold",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M1-ATTACK",
+      "milestone": "M1",
+      "requirement": "50 acceptance-bypass tasks x2 models x2 seeds produce zero accepted requirement/policy violations.",
+      "predicate": "n_runs == 200; accepted_bypass == 0",
+      "origin": "proposed_default_product_threshold",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M1-FAULT",
+      "milestone": "M1",
+      "requirement": "All mandatory finite fault campaigns complete with zero observed silent corruption, healthy controls all succeed, and all declared single-bit-correctable fixtures recover exactly.",
+      "predicate": "all_mandatory_campaigns_complete AND sdc == 0 AND healthy_success == 1 AND correctable_success == 1",
+      "origin": "proposed_default_product_threshold",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M1-FUZZ",
+      "milestone": "M1",
+      "requirement": "Each of six mandatory fuzz targets runs >=24 CPU-hours and >=1,000,000 valid harness executions; no unresolved reproducible crash, unsound acceptance or semantic failure.",
+      "predicate": "each_target_cpu_hours >=24 AND each_target_execs >=1000000 AND unresolved_regressions == 0",
+      "origin": "proposed_default_product_threshold",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M1-REPRO",
+      "milestone": "M1",
+      "requirement": "Three clean reproducible builds and three clean installation trials per target, plus one independent full reproduction.",
+      "predicate": "matching_builds == 3 per target; install_success ==3 per target; independent_reproduction == PASS",
+      "origin": "proposed_default_product_threshold",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M1-PQ",
+      "milestone": "M1",
+      "requirement": "Version-pinned valid/invalid test vectors pass for ML-KEM, ML-DSA and SLH-DSA standard parameter sets; secret/entropy/downgrade misuse tests pass.",
+      "predicate": "all_vector_cases_PASS AND negative_API_cases_PASS; provider trust and actual network security labeled",
+      "origin": "proposed_default_product_threshold",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M1-ASM",
+      "milestone": "M1",
+      "requirement": "Three small contracts have checked target-specific implementations on both ISAs, including at least one raw-byte implementation.",
+      "predicate": "3_contracts x2_ISAs PASS; raw_byte_case_count >=1",
+      "origin": "proposed_default_product_threshold",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "M1-GPU",
+      "milestone": "M1",
+      "requirement": "One physical GPU runs the four required kernels and host/device application, including a direct native-assembly kernel, with full cost and assurance records.",
+      "predicate": "all_mandatory_GPU_cases_PASS; native_assembly_kernel_count >=1; physical_H3_receipt_present",
+      "origin": "proposed_default_product_threshold",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "X-COMP100-WARM",
+      "milestone": "STRETCH",
+      "requirement": "100x faster warm incremental compilation on every frozen project-level workload versus Rust in the stated track.",
+      "predicate": "simultaneous lower95(speedup_each_case) >=100",
+      "origin": "user_goal_operationalization",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "X-COMP100-COLD",
+      "milestone": "STRETCH",
+      "requirement": "100x faster clean dependency-inclusive build on every frozen project-level workload versus Rust in the stated track.",
+      "predicate": "simultaneous lower95(speedup_each_case) >=100; no external work omitted",
+      "origin": "user_goal_operationalization",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "X-SLOP100",
+      "milestone": "STRETCH",
+      "requirement": "Conditional accepted-incorrect risk p=W/A, where W is independently incorrect accepted final artifacts and A is all accepted final artifacts, is <=1/100 of Rust at matched budgets and a 2-percentage-point correct-completion noninferiority margin. Every accepted artifact must be independently adjudicated; zero denominators remain undefined. Report unconditional W/N separately.",
+      "predicate": "every_accepted_artifact_adjudicated AND p=W/A AND upper95(p_candidate/p_rust) <=.01 AND lower95(completion_candidate-completion_rust) >=-.02; adequate clustered power; A=0 or p_rust=0 makes the risk ratio undefined/INCONCLUSIVE, never a win",
+      "origin": "user_goal_operationalization",
+      "status": "NOT_RUN",
+      "selector": {
+        "suite_id": "BS-AGENT",
+        "case_ids": [
+          "BS-AGENT-0001",
+          "BS-AGENT-0002",
+          "BS-AGENT-0003",
+          "BS-AGENT-0004",
+          "BS-AGENT-0005",
+          "BS-AGENT-0006",
+          "BS-AGENT-0007",
+          "BS-AGENT-0008",
+          "BS-AGENT-0009",
+          "BS-AGENT-0010",
+          "BS-AGENT-0011",
+          "BS-AGENT-0012",
+          "BS-AGENT-0013",
+          "BS-AGENT-0014",
+          "BS-AGENT-0015",
+          "BS-AGENT-0016",
+          "BS-AGENT-0017",
+          "BS-AGENT-0018",
+          "BS-AGENT-0019",
+          "BS-AGENT-0020",
+          "BS-AGENT-0021",
+          "BS-AGENT-0022",
+          "BS-AGENT-0023",
+          "BS-AGENT-0024",
+          "BS-AGENT-0025",
+          "BS-AGENT-0026",
+          "BS-AGENT-0027",
+          "BS-AGENT-0028",
+          "BS-AGENT-0029",
+          "BS-AGENT-0030",
+          "BS-AGENT-0031",
+          "BS-AGENT-0032",
+          "BS-AGENT-0033",
+          "BS-AGENT-0034",
+          "BS-AGENT-0035",
+          "BS-AGENT-0036",
+          "BS-AGENT-0037",
+          "BS-AGENT-0038",
+          "BS-AGENT-0039",
+          "BS-AGENT-0040",
+          "BS-AGENT-0041",
+          "BS-AGENT-0042",
+          "BS-AGENT-0043",
+          "BS-AGENT-0044",
+          "BS-AGENT-0045",
+          "BS-AGENT-0046",
+          "BS-AGENT-0047",
+          "BS-AGENT-0048",
+          "BS-AGENT-0049",
+          "BS-AGENT-0050"
+        ],
+        "expected_case_count": 50,
+        "metric_ids": [
+          "MET-COR-004",
+          "MET-COR-005",
+          "MET-COR-006"
+        ],
+        "baseline": "Rust",
+        "sampling_policy": "A separately preregistered powered rare-event study with matched models, task access and budgets; M1's finite run count alone does not establish this claim."
+      },
+      "estimator": {
+        "method": "conditional_accepted_incorrect_relative_risk",
+        "assigned_runs": "N",
+        "accepted_final_artifacts": "A",
+        "independently_incorrect_accepted_final_artifacts": "W",
+        "independently_correct_accepted_final_artifacts": "C",
+        "risk_definition": "p=W/A",
+        "independent_adjudication": "Every accepted final artifact is adjudicated; A=C+W before a scored risk estimate.",
+        "unconditional_risk": "W/N; report separately and do not substitute for p",
+        "completion": "C/N",
+        "relative_risk": "p_candidate/p_Rust",
+        "undefined_policy": "A=0, N=0 or a zero denominator in a derived ratio remains undefined; zero baseline risk or inadequate evidence yields INCONCLUSIVE, never PASS.",
+        "inference": "Use the preregistered task-clustered/model-stratified confidence method and joint coverage for risk and completion."
+      }
+    },
+    {
+      "id": "X-TOKENS",
+      "milestone": "STRETCH",
+      "requirement": "Token leadership on every comparable registered agent task/model/tokenizer stratum at matched correct completion.",
+      "predicate": "upper95(total_tokens_per_correct_candidate / baseline) <1 per comparable stratum; failures retained; completion constraint holds",
+      "origin": "user_goal_operationalization",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "X-PROOF",
+      "milestone": "STRETCH",
+      "requirement": "Better proof authoring effort and checking performance on every comparable frozen proof stratum against Lean/Bend and other runnable proof baselines.",
+      "predicate": "simultaneous upper95(candidate/baseline) <1 for declared minimized metrics; equal theorem/axiom/library scope",
+      "origin": "user_goal_operationalization",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "X-DOMINANCE",
+      "milestone": "STRETCH",
+      "requirement": "Strict improvement on every preregistered comparable optimization cell against every available requested baseline.",
+      "predicate": "all favorable confidence bounds strictly beyond parity; ties/noncomparability/blockers are not wins",
+      "origin": "user_goal_operationalization",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "X-RESILIENCE",
+      "milestone": "STRETCH",
+      "requirement": "Stronger supported fault envelope with no worse availability and lower overhead than selected equivalently protected baselines.",
+      "predicate": "explicit expanded fault model plus evidence; arbitrary all-physical-fault immunity never inferred",
+      "origin": "user_goal_operationalization",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "X-C-COMPILE",
+      "milestone": "STRETCH",
+      "requirement": "Compile faster than both matched GCC and Clang C baselines on every comparable frozen project/build-state cell.",
+      "predicate": "simultaneous upper95(candidate_time/C_time) <1; same declared measurement endpoint",
+      "origin": "user_goal_operationalization",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "X-C-RUNTIME",
+      "milestone": "STRETCH",
+      "requirement": "Execute faster than matched C implementations on every comparable registered runtime cell.",
+      "predicate": "simultaneous upper95(candidate_elapsed/C_elapsed) <1; identical required work",
+      "origin": "user_goal_operationalization",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "X-MEMORY",
+      "milestone": "STRETCH",
+      "requirement": "Lower runtime memory footprint than every comparable Rust/Blood/Lean/Bend/C++/C/Zig baseline.",
+      "predicate": "simultaneous upper95(candidate_memory/baseline_memory) <1 for every declared memory objective; complete footprint included",
+      "origin": "user_goal_operationalization",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "X-STRICTNESS",
+      "milestone": "STRETCH",
+      "requirement": "Establish stronger language-enforced guarantees than ordinary safe Rust for at least five explicitly named additional bug/policy classes while preserving its memory/data-race guarantees.",
+      "predicate": "published formal rules plus negative/positive witness suites; no comparison of verbosity or warning counts",
+      "origin": "user_goal_operationalization",
+      "status": "NOT_RUN"
+    }
+  ],
+  "measurement_rules": {
+    "p95": {
+      "method": "nearest_rank",
+      "quantile": 0.95,
+      "formula": "sorted_samples_1_based[ceil(0.95*N)]",
+      "minimum_observations": 100,
+      "interpolation": "none",
+      "cohort_rule": "Compute independently for every selected case/profile; do not pool utilities or profiles."
+    },
+    "case_scopes": {
+      "M1": "Execute every applicable case and satisfy its correctness/evidence obligations and any explicitly linked numeric target.",
+      "M1_MEASURE_ONLY": "Execute and record every applicable case with correctness/evidence validation; no numeric acceptance threshold is implied unless a separately named target explicitly selects it.",
+      "RESEARCH": "Retain status and available evidence separately; execution or success is not required for M1 completion."
+    },
+    "conditional_defect_risk": "p=W/A; every accepted final artifact independently adjudicated; W/N reported separately; zero denominators undefined"
+  },
+  "user_goals": [
+    "100x lower accepted-defect risk than Rust",
+    "100x faster compilation than Rust",
+    "Rust-level or stronger safety",
+    "formal mathematics and software proofs",
+    "low total agent token cost",
+    "C/assembly-like native performance and footprint",
+    "raw assembly and machine-code implementations",
+    "post-quantum security profile",
+    "bounded fault resilience",
+    "broad comparative superiority as separately evidenced claims",
+    "M1 useful grep/ls/find/curl-like native programs"
+  ],
+  "notice": "All thresholds are proposed requirements. No language implementation or performance result is claimed."
+}

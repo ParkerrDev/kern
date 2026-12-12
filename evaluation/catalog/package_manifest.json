@@ -1,0 +1,74 @@
+{
+  "package": "language_goal_v0_1",
+  "version": "0.1.0",
+  "date": "2026-12-12",
+  "status": "PROPOSED_REQUIREMENTS_NO_LANGUAGE_RESULTS",
+  "manifest_excludes_itself": true,
+  "files": [
+    {
+      "file": "GOAL_COMMAND.md",
+      "bytes": 20240,
+      "sha256": "9005174412d57ac6c83fbc8d24d9f5286fef1c2d53a5ed8411d433e7480fc7eb"
+    },
+    {
+      "file": "LANGUAGE_REQUIREMENTS.md",
+      "bytes": 83159,
+      "sha256": "2c5cd8e459d5311749876457f0377557e2daf13bdf157e5b62855180810423e3"
+    },
+    {
+      "file": "README.md",
+      "bytes": 2492,
+      "sha256": "79e8c99f3abf43cbad6969a5aa3e1a908436ebe6753f325905b542822783dc72"
+    },
+    {
+      "file": "benchmark_catalog.csv",
+      "bytes": 78604,
+      "sha256": "19f2c525418f624a3fad8b63c2fd6f0085579a557fb44bfc1fac54933f41e13f"
+    },
+    {
+      "file": "benchmark_suites.json",
+      "bytes": 342411,
+      "sha256": "e8f324491908e5604f7be278d5cb8bdc5b35e78f604a03ace7aa54b08ec25e0d"
+    },
+    {
+      "file": "fault_profiles.json",
+      "bytes": 60127,
+      "sha256": "11568fa73feabba81d70c9db57e7cac075cc1b0ff2da6af1ca02aa25b361dd1c"
+    },
+    {
+      "file": "formal_laws.md",
+      "bytes": 43164,
+      "sha256": "34cc848bfa33cce2ec761c99fb9c6e7d93e0f80265d848fea8ad6fe86968e8c3"
+    },
+    {
+      "file": "metrics.json",
+      "bytes": 137669,
+      "sha256": "484f97acf10b69778f8cc478af194fe78b3bb84755f472a2ef0c54a3f3b2f59b"
+    },
+    {
+      "file": "reference_sources.json",
+      "bytes": 29149,
+      "sha256": "f5cdef7f82fd65717fd800f7ebef3638befe43d0a0a94cfb22ac7251ece0d437"
+    },
+    {
+      "file": "requirements.json",
+      "bytes": 98435,
+      "sha256": "3f38b074dd5f63a27210708b91f58ea922ba182995dd4982e7979006d55fb920"
+    },
+    {
+      "file": "result_record.schema.json",
+      "bytes": 19081,
+      "sha256": "50321e492e2d3a6d0c379c3e3f3d26e7b1f83eee8b5a0419a1c50580bb8a8e63"
+    },
+    {
+      "file": "source_acquisition_receipt.json",
+      "bytes": 16351,
+      "sha256": "690bdba04b01c79059ff2f1d5501859a7063f3e301209a7d5f1b0744d22e97a3"
+    },
+    {
+      "file": "specification_validation.json",
+      "bytes": 4809,
+      "sha256": "8438a56649ccc56e3f8da11129ff948a65c8f67809b44581598913dd9aed14af"
+    }
+  ]
+}

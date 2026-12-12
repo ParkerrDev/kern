@@ -1,0 +1,1259 @@
+{
+  "document_id": "LANGUAGE-GOAL-FAULT-PROFILES",
+  "schema_version": "0.1.0",
+  "created_date": "2026-12-12",
+  "status": "NOT_RUN",
+  "purpose": "Versioned requirements and benchmark campaign definitions. No implementation design or achieved reliability claim is implied.",
+  "profile_ids": [
+    "FLT-001",
+    "FLT-002",
+    "FLT-003",
+    "FLT-004",
+    "FLT-005",
+    "FLT-006",
+    "FLT-007",
+    "FLT-008",
+    "FLT-009",
+    "FLT-010"
+  ],
+  "profile_status_enum": [
+    "NOT_RUN",
+    "RUNNING",
+    "PASS",
+    "FAIL",
+    "INCONCLUSIVE",
+    "NOT_APPLICABLE"
+  ],
+  "phase_enum": [
+    "M1",
+    "RESEARCH"
+  ],
+  "fixture_freeze_policy": {
+    "state": "NOT_FROZEN",
+    "execution_gate": "Freeze named fixture/workflow/target inventories, oracle versions, deadlines, and exact enumeration counts before any qualifying run.",
+    "non_vacuity": "Every applicable mandatory profile requires at least one frozen fixture/workflow. Empty scope is NOT_APPLICABLE with justification, never PASS.",
+    "evidence_rule": "null result fields mean no measurement. Planned maxima and formulas are requirements, not observed counts.",
+    "change_rule": "Changing the fault model, fixtures, oracle, target semantics, or outcome gate creates a new campaign version."
+  },
+  "common_outcome_enum": [
+    "CORRECT_OR_MASKED",
+    "CORRECTED_OR_RECOVERED",
+    "DETECTED_FAILURE",
+    "SILENT_WRONG_SUCCESS",
+    "UNCLASSIFIED_TIMEOUT",
+    "HARNESS_FAILURE",
+    "UNACTIVATED"
+  ],
+  "claim_boundary": "Zero observed silent wrong successes is a release gate for the declared campaign. Mathematical guarantees require a separate proof including fault transitions and explicit surviving trust assumptions.",
+  "confidence_policy": {
+    "exact_zero_failure_binomial_95_upper_bound": "1 - 0.05^(1/N)",
+    "approximation_for_large_n": "3/N",
+    "applicability": "Only independent identically distributed activated trials from the stated random test distribution. Report separate strata and account for multiple comparisons.",
+    "prohibition": "Do not reinterpret this as the production failure rate, a proof of zero failure, or coverage of correlated/unmodeled faults."
+  },
+  "hardware_boundary": "Ordinary type, ownership, and proof guarantees do not automatically cover corruption of the CPU, executable, checker, observer, or every redundant copy. Hardened claims must name the surviving trusted components.",
+  "profiles": [
+    {
+      "id": "FLT-001",
+      "profile_version": "0.1.0",
+      "name": "Single-bit corruption of bounded persistent records",
+      "phase": "M1",
+      "mandatory_for_m1": true,
+      "status": "NOT_RUN",
+      "applicability": "Every M1 component that stores a protected record or consumes an integrity-checked persistent artifact; target and record inventory must be frozen first.",
+      "locations": [
+        "Every bit of each named encoded persistent fixture, including payload, header, and stored integrity metadata"
+      ],
+      "kind": [
+        "Exactly one stored bit is inverted"
+      ],
+      "multiplicity": {
+        "fault_events_per_trial": 1,
+        "flipped_bits_per_trial": 1,
+        "affected_encoded_records_per_trial": 1
+      },
+      "timing": "At every named state/checkpoint in the frozen manifest after a valid record has been created and before the next verification/read boundary.",
+      "persistence": "The modified bit remains changed until the trial ends or a declared recovery operation rewrites the record.",
+      "trusted_components": [
+        "Independent reference oracle and its expected initial state",
+        "Fault injector and event recorder outside the component under test",
+        "Hardware and operating-system behavior outside the explicitly injected fault scope",
+        "Record-consumption code and verifier executable",
+        "Independent expected-result data",
+        "Any recovery copy not explicitly selected for injection"
+      ],
+      "injection_method": "Restore an immutable baseline copy, XOR one selected bit in the encoded fixture, then resume the named operation through the normal consumer.",
+      "exact_campaign_scope": {
+        "fixture_inventory_status": "NOT_FROZEN",
+        "required_manifest_fields": [
+          "fixture_id",
+          "encoded_byte_length",
+          "content_digest",
+          "checkpoint_ids",
+          "oracle_id",
+          "applicable_target_ids"
+        ],
+        "encoded_byte_length_min": 1,
+        "encoded_byte_length_max": 4096,
+        "enumeration": "For every frozen fixture f, every named checkpoint c in C(f), and every bit i from 0 through 8*B(f)-1, execute one fresh-baseline trial.",
+        "trials_formula": "sum_f (|C(f)| * 8 * B(f))",
+        "max_bits_per_fixture_per_checkpoint": 32768,
+        "scope_limit": "Exhaustive over these named fixture bits and checkpoints only. This is not exhaustive over all program states, inputs, files, or hardware faults.",
+        "minimum_frozen_fixture_count": 1,
+        "recovery_required_fixture_ids": null,
+        "minimum_recovery_required_fixture_count": 1
+      },
+      "acceptable_outcomes": [
+        "The original correct semantic result is produced because the selected corruption is harmless or corrected",
+        "Corruption is detected and the operation returns its declared error or stops before publishing an incorrect successful result",
+        "Recovery restores the original record from an independently verified source and the operation completes correctly"
+      ],
+      "forbidden_outcomes": [
+        "Wrong output or corrupted state accepted as a successful result",
+        "A declared safety, atomicity, or durability contract violated",
+        "A timeout or harness failure silently discarded or counted as a pass"
+      ],
+      "nofault_availability": {
+        "requirement": "All declared valid fault-free control fixtures must complete correctly within their frozen workload deadline; zero observed false corruption alarms.",
+        "required_success_fraction_on_frozen_corpus": 1,
+        "required_false_alarm_count_on_frozen_corpus": 0,
+        "deadline_source": "Frozen workload manifest; not chosen after observing outcomes.",
+        "performance_requirement": "Report protection overhead against the same implementation and workload without injection. A component cannot satisfy this profile by rejecting every operation.",
+        "measured_success_fraction": null,
+        "measured_false_alarm_count": null
+      },
+      "required_metrics": [
+        "attempted_injections",
+        "activated_injections",
+        "unactivated_injections",
+        "correct_or_masked_runs",
+        "corrected_or_recovered_runs",
+        "detected_failure_runs",
+        "silent_wrong_successes",
+        "contract_violations",
+        "unclassified_timeouts",
+        "harness_failures",
+        "false_alarms_on_nofault_controls",
+        "detection_latency_ns",
+        "recovery_latency_ns",
+        "acknowledged_data_loss_bytes",
+        "peak_resident_bytes",
+        "elapsed_ns",
+        "storage_bytes",
+        "cpu_time_ns",
+        "reproducer_id",
+        "target_id",
+        "executable_digest",
+        "fixture_digest",
+        "seed_or_enumeration_index"
+      ],
+      "gate": {
+        "max_silent_wrong_successes": 0,
+        "max_contract_violations": 0,
+        "max_unresolved_harness_failures": 0,
+        "max_unclassified_timeouts": 0,
+        "interpretation": "A campaign gate over the frozen cases; not a proof covering unmodeled faults.",
+        "recovery_subset_rule": "For every enumerated single-bit trial of every frozen recovery-required fixture, recover the original protected record exactly and complete with the correct semantic result. Detection-only or fail-stop is not a passing recovery result for this subset.",
+        "required_exact_recovery_fraction_for_recovery_subset": 1,
+        "recovery_subset_status": "NOT_FROZEN_NOT_RUN"
+      },
+      "exclusions": [
+        "Two or more flipped bits",
+        "Corruption of the verifier, its running state, or all recovery sources",
+        "Adversarial replacement by an independently valid encoded record; covered separately where applicable"
+      ],
+      "supporting_source_ids": [
+        "REF-SQLITE-CORRUPTION",
+        "REF-ZFS-SCRUB",
+        "REF-LINUX-DM-FLAKEY"
+      ],
+      "evidence": {
+        "run_receipt": null,
+        "fixture_manifest_digest": null,
+        "result_digest": null,
+        "measured_counts": null
+      }
+    },
+    {
+      "id": "FLT-002",
+      "profile_version": "0.1.0",
+      "name": "Selected small encoded fixtures under every two-bit inversion",
+      "phase": "M1",
+      "mandatory_for_m1": true,
+      "status": "NOT_RUN",
+      "applicability": "The frozen representative subset of protected record formats selected for the M1 corruption-detection claim.",
+      "locations": [
+        "All distinct bit pairs in each selected encoded fixture, including stored integrity metadata"
+      ],
+      "kind": [
+        "Exactly two distinct stored bits are inverted in the same encoded fixture"
+      ],
+      "multiplicity": {
+        "fault_events_per_trial": 1,
+        "flipped_bits_per_trial": 2,
+        "affected_encoded_records_per_trial": 1
+      },
+      "timing": "At each named checkpoint before the normal consumer's verification/read operation.",
+      "persistence": "Both inversions persist until the trial ends or declared recovery rewrites the fixture.",
+      "trusted_components": [
+        "Independent reference oracle and its expected initial state",
+        "Fault injector and event recorder outside the component under test",
+        "Hardware and operating-system behavior outside the explicitly injected fault scope",
+        "Verifier code and executing state",
+        "The independent original expected data",
+        "Recovery data outside the selected record"
+      ],
+      "injection_method": "Restore baseline, XOR each unordered pair of distinct bit positions, and execute the normal consumer.",
+      "exact_campaign_scope": {
+        "fixture_inventory_status": "NOT_FROZEN",
+        "selected_fixture_ids": null,
+        "encoded_byte_length_min": 1,
+        "encoded_byte_length_max": 64,
+        "enumeration": "For every selected fixture f, checkpoint c, and unordered pair 0 <= i < j < 8*B(f), run one trial. Selection applies to fixtures, not to a convenient sample of pairs.",
+        "pairs_per_fixture_per_checkpoint_formula": "(8*B(f)) * (8*B(f)-1) / 2",
+        "trials_formula": "sum_f (|C(f)| * ((8*B(f)) * (8*B(f)-1) / 2))",
+        "derived_example": {
+          "encoded_bytes": 64,
+          "bits": 512,
+          "unordered_bit_pairs": 130816
+        },
+        "scope_limit": "All two-bit pairs of the selected <=64-byte encoded fixtures only; no claim about all record sizes, arbitrary multi-bit errors, or every application.",
+        "minimum_frozen_fixture_count": 1
+      },
+      "acceptable_outcomes": [
+        "Original correct semantic result",
+        "Explicit corruption error or contract-compliant stop before wrong success",
+        "Successful recovery verified against the independent original oracle"
+      ],
+      "forbidden_outcomes": [
+        "Wrong output or corrupted state accepted as a successful result",
+        "A declared safety, atomicity, or durability contract violated",
+        "A timeout or harness failure silently discarded or counted as a pass"
+      ],
+      "nofault_availability": {
+        "requirement": "All declared valid fault-free control fixtures must complete correctly within their frozen workload deadline; zero observed false corruption alarms.",
+        "required_success_fraction_on_frozen_corpus": 1,
+        "required_false_alarm_count_on_frozen_corpus": 0,
+        "deadline_source": "Frozen workload manifest; not chosen after observing outcomes.",
+        "performance_requirement": "Report protection overhead against the same implementation and workload without injection. A component cannot satisfy this profile by rejecting every operation.",
+        "measured_success_fraction": null,
+        "measured_false_alarm_count": null
+      },
+      "required_metrics": [
+        "attempted_injections",
+        "activated_injections",
+        "unactivated_injections",
+        "correct_or_masked_runs",
+        "corrected_or_recovered_runs",
+        "detected_failure_runs",
+        "silent_wrong_successes",
+        "contract_violations",
+        "unclassified_timeouts",
+        "harness_failures",
+        "false_alarms_on_nofault_controls",
+        "detection_latency_ns",
+        "recovery_latency_ns",
+        "acknowledged_data_loss_bytes",
+        "peak_resident_bytes",
+        "elapsed_ns",
+        "storage_bytes",
+        "cpu_time_ns",
+        "reproducer_id",
+        "target_id",
+        "executable_digest",
+        "fixture_digest",
+        "seed_or_enumeration_index"
+      ],
+      "gate": {
+        "max_silent_wrong_successes": 0,
+        "max_contract_violations": 0,
+        "max_unresolved_harness_failures": 0,
+        "max_unclassified_timeouts": 0,
+        "interpretation": "A campaign gate over the frozen cases; not a proof covering unmodeled faults."
+      },
+      "exclusions": [
+        "More than two changed bits",
+        "Unselected formats or larger records",
+        "Changing the checker or expected-result oracle"
+      ],
+      "supporting_source_ids": [
+        "REF-SQLITE-CORRUPTION",
+        "REF-ZFS-SCRUB"
+      ],
+      "evidence": {
+        "run_receipt": null,
+        "fixture_manifest_digest": null,
+        "result_digest": null,
+        "measured_counts": null
+      }
+    },
+    {
+      "id": "FLT-003",
+      "profile_version": "0.1.0",
+      "name": "Successive transient and persistent allocation failures",
+      "phase": "M1",
+      "mandatory_for_m1": true,
+      "status": "NOT_RUN",
+      "applicability": "All frozen M1 utility and toolchain workloads that request dynamic allocation; allocation-free targets are marked NOT_APPLICABLE with a trace proving zero eligible events.",
+      "locations": [
+        "Each eligible allocation event observed in a frozen deterministic reference execution"
+      ],
+      "kind": [
+        "Allocation refuses the requested memory through the documented failure interface"
+      ],
+      "multiplicity": {
+        "variants": [
+          "ONE_FAILURE",
+          "FAIL_FROM_N_ONWARD"
+        ],
+        "start_events": "Every reference allocation index n"
+      },
+      "timing": "Immediately before an eligible allocation would succeed.",
+      "persistence": "ONE_FAILURE refuses exactly event n; FAIL_FROM_N_ONWARD refuses n and every later eligible allocation in that trial.",
+      "trusted_components": [
+        "Independent reference oracle and its expected initial state",
+        "Fault injector and event recorder outside the component under test",
+        "Hardware and operating-system behavior outside the explicitly injected fault scope",
+        "Existing allocations are not corrupted",
+        "Allocator failure interface and bookkeeping outside the injected refusal behave as specified"
+      ],
+      "injection_method": "Use a deterministic allocator adapter with an event counter and no-fault reference trace.",
+      "exact_campaign_scope": {
+        "workflow_inventory_status": "NOT_FROZEN",
+        "required_manifest_fields": [
+          "workflow_id",
+          "input_digest",
+          "reference_trace_digest",
+          "eligible_allocation_count",
+          "deadline",
+          "postcondition_oracle_id"
+        ],
+        "maximum_reference_allocation_events_per_workflow": 4096,
+        "enumeration": "For each frozen workflow w with A(w) reference allocation events, run n=1..A(w) under both variants, plus one no-fault control.",
+        "faulted_trials_formula": "sum_w (2 * A(w))",
+        "adaptive_trace_rule": "Record allocations on error paths. They are included in the persistent-failure suffix but are not falsely described as exhaustively enumerated by the reference n sweep.",
+        "scope_limit": "Bounded reference-event failure sweep, not every possible allocation trace."
+      },
+      "acceptable_outcomes": [
+        "Correct completion despite a nonessential failed allocation",
+        "Documented allocation error with component invariants preserved",
+        "Declared recovery followed by correct completion"
+      ],
+      "forbidden_outcomes": [
+        "Wrong output or corrupted state accepted as a successful result",
+        "A declared safety, atomicity, or durability contract violated",
+        "A timeout or harness failure silently discarded or counted as a pass"
+      ],
+      "nofault_availability": {
+        "requirement": "All declared valid fault-free control fixtures must complete correctly within their frozen workload deadline; zero observed false corruption alarms.",
+        "required_success_fraction_on_frozen_corpus": 1,
+        "required_false_alarm_count_on_frozen_corpus": 0,
+        "deadline_source": "Frozen workload manifest; not chosen after observing outcomes.",
+        "performance_requirement": "Report protection overhead against the same implementation and workload without injection. A component cannot satisfy this profile by rejecting every operation.",
+        "measured_success_fraction": null,
+        "measured_false_alarm_count": null
+      },
+      "required_metrics": [
+        "attempted_injections",
+        "activated_injections",
+        "unactivated_injections",
+        "correct_or_masked_runs",
+        "corrected_or_recovered_runs",
+        "detected_failure_runs",
+        "silent_wrong_successes",
+        "contract_violations",
+        "unclassified_timeouts",
+        "harness_failures",
+        "false_alarms_on_nofault_controls",
+        "detection_latency_ns",
+        "recovery_latency_ns",
+        "acknowledged_data_loss_bytes",
+        "peak_resident_bytes",
+        "elapsed_ns",
+        "storage_bytes",
+        "cpu_time_ns",
+        "reproducer_id",
+        "target_id",
+        "executable_digest",
+        "fixture_digest",
+        "seed_or_enumeration_index",
+        "allocation_events_after_fault",
+        "unreleased_owned_bytes_at_quiescence",
+        "unexpected_external_effects"
+      ],
+      "gate": {
+        "max_silent_wrong_successes": 0,
+        "max_contract_violations": 0,
+        "max_unresolved_harness_failures": 0,
+        "max_unclassified_timeouts": 0,
+        "interpretation": "A campaign gate over the frozen cases; not a proof covering unmodeled faults."
+      },
+      "exclusions": [
+        "Allocator corruption",
+        "Arbitrary mutation of existing allocations",
+        "Hardware memory errors"
+      ],
+      "supporting_source_ids": [
+        "REF-SQLITE-TESTING",
+        "REF-LINUX-FAULT-INJECTION"
+      ],
+      "evidence": {
+        "run_receipt": null,
+        "fixture_manifest_digest": null,
+        "result_digest": null,
+        "measured_counts": null
+      }
+    },
+    {
+      "id": "FLT-004",
+      "profile_version": "0.1.0",
+      "name": "Successive transient and persistent I/O failures",
+      "phase": "M1",
+      "mandatory_for_m1": true,
+      "status": "NOT_RUN",
+      "applicability": "All frozen M1 workloads with external I/O through a supported documented interface.",
+      "locations": [
+        "Each eligible open/read/write/sync/rename/close operation listed in the target adapter manifest"
+      ],
+      "kind": [
+        "A documented failure return or short-transfer result selected from the per-operation manifest"
+      ],
+      "multiplicity": {
+        "variants": [
+          "ONE_FAILURE",
+          "FAIL_FROM_N_ONWARD"
+        ],
+        "start_events": "Every eligible reference I/O index n",
+        "errors": "Every frozen legal injected outcome for that operation"
+      },
+      "timing": "At the operation boundary before its declared externally observable success.",
+      "persistence": "A single injected result, or a failure suffix through trial completion.",
+      "trusted_components": [
+        "Independent reference oracle and its expected initial state",
+        "Fault injector and event recorder outside the component under test",
+        "Hardware and operating-system behavior outside the explicitly injected fault scope",
+        "The storage/network adapter obeys the injected result's declared partial-effect semantics",
+        "Successful sync behavior remains within the declared durability contract"
+      ],
+      "injection_method": "Deterministic virtual I/O adapter. Lower-level confirmation can use Linux fault injection; silent corruption is not conflated with error-return injection.",
+      "exact_campaign_scope": {
+        "workflow_inventory_status": "NOT_FROZEN",
+        "required_manifest_fields": [
+          "workflow_id",
+          "reference_event_trace",
+          "operation_specific_outcome_sets",
+          "partial_effect_semantics",
+          "oracle_id",
+          "deadline"
+        ],
+        "maximum_reference_io_events_per_workflow": 1024,
+        "enumeration": "For every frozen workflow, eligible reference event n, and declared injected outcome e in E(n), run a one-time variant and a suffix-failure variant.",
+        "faulted_trials_formula": "sum_w sum_n (2 * |E(w,n)|)",
+        "outcome_constraint": "Only outcomes documented as possible for that interface are included in M1; arbitrary lying interfaces are a separately declared model.",
+        "scope_limit": "The stated interfaces, traces, and injected outcomes only."
+      },
+      "acceptable_outcomes": [
+        "Correct completion",
+        "Documented I/O error with invariants and committed state preserved",
+        "Correct bounded retry/recovery with duplicate effects prevented according to the operation contract"
+      ],
+      "forbidden_outcomes": [
+        "Wrong output or corrupted state accepted as a successful result",
+        "A declared safety, atomicity, or durability contract violated",
+        "A timeout or harness failure silently discarded or counted as a pass"
+      ],
+      "nofault_availability": {
+        "requirement": "All declared valid fault-free control fixtures must complete correctly within their frozen workload deadline; zero observed false corruption alarms.",
+        "required_success_fraction_on_frozen_corpus": 1,
+        "required_false_alarm_count_on_frozen_corpus": 0,
+        "deadline_source": "Frozen workload manifest; not chosen after observing outcomes.",
+        "performance_requirement": "Report protection overhead against the same implementation and workload without injection. A component cannot satisfy this profile by rejecting every operation.",
+        "measured_success_fraction": null,
+        "measured_false_alarm_count": null
+      },
+      "required_metrics": [
+        "attempted_injections",
+        "activated_injections",
+        "unactivated_injections",
+        "correct_or_masked_runs",
+        "corrected_or_recovered_runs",
+        "detected_failure_runs",
+        "silent_wrong_successes",
+        "contract_violations",
+        "unclassified_timeouts",
+        "harness_failures",
+        "false_alarms_on_nofault_controls",
+        "detection_latency_ns",
+        "recovery_latency_ns",
+        "acknowledged_data_loss_bytes",
+        "peak_resident_bytes",
+        "elapsed_ns",
+        "storage_bytes",
+        "cpu_time_ns",
+        "reproducer_id",
+        "target_id",
+        "executable_digest",
+        "fixture_digest",
+        "seed_or_enumeration_index",
+        "retry_count",
+        "partial_bytes_transferred",
+        "duplicate_external_effect_count"
+      ],
+      "gate": {
+        "max_silent_wrong_successes": 0,
+        "max_contract_violations": 0,
+        "max_unresolved_harness_failures": 0,
+        "max_unclassified_timeouts": 0,
+        "interpretation": "A campaign gate over the frozen cases; not a proof covering unmodeled faults."
+      },
+      "exclusions": [
+        "Silent data corruption without an error return",
+        "A device lying about completed durable writes",
+        "Unmodeled distributed consistency claims"
+      ],
+      "supporting_source_ids": [
+        "REF-SQLITE-TESTING",
+        "REF-LINUX-FAULT-INJECTION",
+        "REF-LINUX-DM-FLAKEY"
+      ],
+      "evidence": {
+        "run_receipt": null,
+        "fixture_manifest_digest": null,
+        "result_digest": null,
+        "measured_counts": null
+      }
+    },
+    {
+      "id": "FLT-005",
+      "profile_version": "0.1.0",
+      "name": "Bounded crash and unsynchronized-write perturbation",
+      "phase": "M1",
+      "mandatory_for_m1": true,
+      "status": "NOT_RUN",
+      "applicability": "M1 components that claim atomic persistent operations or durable acknowledged writes, including persistent cache publication where applicable.",
+      "locations": [
+        "Every listed persistence event boundary in each frozen short reference workflow",
+        "The bounded set of writes not covered by a completed durable barrier"
+      ],
+      "kind": [
+        "Abrupt process termination",
+        "Dropping, reordering, or prefix-tearing the bounded unsynchronized write set"
+      ],
+      "multiplicity": {
+        "crashes_per_trial": 1,
+        "maximum_pending_write_ranges": 4,
+        "maximum_bytes_per_pending_range": 64
+      },
+      "timing": "Before and after each named persistence boundary, including acknowledgement boundaries, from the frozen event trace.",
+      "persistence": "The perturbed medium survives restart; volatile state is lost.",
+      "trusted_components": [
+        "Independent reference oracle and its expected initial state",
+        "Fault injector and event recorder outside the component under test",
+        "Hardware and operating-system behavior outside the explicitly injected fault scope",
+        "The crash baseline contains completed durable writes. Later legitimate pending writes may overwrite covered addresses; only the declared pending writes may be dropped, torn, or reordered. No spontaneous corruption occurs outside their affected ranges.",
+        "Writes outside the declared pending ranges are unchanged",
+        "Recovery code and the reference committed-operation history remain intact"
+      ],
+      "injection_method": "Snapshot a virtual persistent medium at each crash point, enumerate the bounded pending-write variants, restore each resulting image, and start the ordinary recovery path.",
+      "exact_campaign_scope": {
+        "workflow_inventory_status": "NOT_FROZEN",
+        "maximum_reference_persistence_events_per_workflow": 128,
+        "pending_write_length_range_bytes": [
+          1,
+          64
+        ],
+        "tear_prefix_lengths": "For a pending write of length L, use the unique lengths in {0,1,floor(L/2),L-1,L}; 0 means dropped, L means complete.",
+        "enumeration": "At each listed crash point choose one allowed prefix length for every pending write, then enumerate every order of the nonempty resulting writes. Start each trial from the same checkpoint. Preserve overlap and address semantics.",
+        "trial_count": "Computed exactly from the frozen pending-write sets and deduplicated prefix-length sets; the receipt must contain the count before execution.",
+        "bounded_example": {
+          "pending_writes": 4,
+          "bytes_per_write": 64,
+          "positive_prefix_choices": 4,
+          "ordered_write_variants": 7889,
+          "derivation": "sum(k=0..4) binomial(4,k)*k!*4^k"
+        },
+        "required_storage_contract": "A completed durable barrier makes all preceding covered writes durable. The harness may damage only later unsynchronized writes. Claimed atomic operations recover to a legal all-or-nothing outcome; acknowledged durable operations remain durable.",
+        "scope_limit": "Exhaustive over the enumerated bounded crash model only; full-device failure and dishonest completed sync are excluded.",
+        "maximum_pending_writes_per_crash_point": 4,
+        "larger_states_policy": "Outside this exhaustive finite M1 envelope; enumerate a separately versioned larger model or report sampled research evidence."
+      },
+      "acceptable_outcomes": [
+        "Recovery to a reference-legal state preserving acknowledged durable operations",
+        "Explicit detection of unrecoverable damage without claiming successful recovery, if the operation's frozen contract permits that result"
+      ],
+      "forbidden_outcomes": [
+        "Wrong output or corrupted state accepted as a successful result",
+        "A declared safety, atomicity, or durability contract violated",
+        "A timeout or harness failure silently discarded or counted as a pass",
+        "Losing an acknowledged durable operation under the stated functioning-barrier model",
+        "Claiming successful recovery to a state outside the declared operation contract"
+      ],
+      "nofault_availability": {
+        "requirement": "All declared valid fault-free control fixtures must complete correctly within their frozen workload deadline; zero observed false corruption alarms.",
+        "required_success_fraction_on_frozen_corpus": 1,
+        "required_false_alarm_count_on_frozen_corpus": 0,
+        "deadline_source": "Frozen workload manifest; not chosen after observing outcomes.",
+        "performance_requirement": "Report protection overhead against the same implementation and workload without injection. A component cannot satisfy this profile by rejecting every operation.",
+        "measured_success_fraction": null,
+        "measured_false_alarm_count": null
+      },
+      "required_metrics": [
+        "attempted_injections",
+        "activated_injections",
+        "unactivated_injections",
+        "correct_or_masked_runs",
+        "corrected_or_recovered_runs",
+        "detected_failure_runs",
+        "silent_wrong_successes",
+        "contract_violations",
+        "unclassified_timeouts",
+        "harness_failures",
+        "false_alarms_on_nofault_controls",
+        "detection_latency_ns",
+        "recovery_latency_ns",
+        "acknowledged_data_loss_bytes",
+        "peak_resident_bytes",
+        "elapsed_ns",
+        "storage_bytes",
+        "cpu_time_ns",
+        "reproducer_id",
+        "target_id",
+        "executable_digest",
+        "fixture_digest",
+        "seed_or_enumeration_index",
+        "durability_violations",
+        "atomicity_violations",
+        "recovered_history_digest",
+        "pending_write_variant_index"
+      ],
+      "gate": {
+        "max_silent_wrong_successes": 0,
+        "max_contract_violations": 0,
+        "max_unresolved_harness_failures": 0,
+        "max_unclassified_timeouts": 0,
+        "interpretation": "A campaign gate over the frozen cases; not a proof covering unmodeled faults."
+      },
+      "exclusions": [
+        "Corruption of writes already covered by a successful durable barrier",
+        "Every recovery copy lost",
+        "Physical disk/controller behavior outside this virtual model"
+      ],
+      "supporting_source_ids": [
+        "REF-SQLITE-TESTING",
+        "REF-SQLITE-CORRUPTION",
+        "REF-ZFS-ZINJECT"
+      ],
+      "evidence": {
+        "run_receipt": null,
+        "fixture_manifest_digest": null,
+        "result_digest": null,
+        "measured_counts": null
+      }
+    },
+    {
+      "id": "FLT-006",
+      "profile_version": "0.1.0",
+      "name": "Resource failure during crash recovery",
+      "phase": "M1",
+      "mandatory_for_m1": true,
+      "status": "NOT_RUN",
+      "applicability": "Every M1 recovery path exercised by FLT-005.",
+      "locations": [
+        "Eligible allocation and I/O operations in recovery from each selected FLT-005 snapshot"
+      ],
+      "kind": [
+        "One crash snapshot followed by an allocation or I/O failure during recovery"
+      ],
+      "multiplicity": {
+        "initial_crashes": 1,
+        "recovery_failure_start_events": 1,
+        "recovery_variants": [
+          "ONE_FAILURE",
+          "FAIL_FROM_N_ONWARD"
+        ]
+      },
+      "timing": "The secondary fault starts at each eligible index of the frozen successful recovery reference trace.",
+      "persistence": "Initial crash effects persist. The secondary fault is transient or persists through the recovery attempt. One later fault-free restart is also checked.",
+      "trusted_components": [
+        "Independent reference oracle and its expected initial state",
+        "Fault injector and event recorder outside the component under test",
+        "Hardware and operating-system behavior outside the explicitly injected fault scope",
+        "The original durable-storage contract",
+        "A fresh restart after removal of the secondary injection behaves normally"
+      ],
+      "injection_method": "Select and freeze FLT-005 snapshots, trace their recovery, then apply FLT-003/004 event-counter adapters during recovery and inspect a subsequent clean restart.",
+      "exact_campaign_scope": {
+        "recovery_snapshot_inventory_status": "NOT_FROZEN",
+        "maximum_selected_snapshots": 64,
+        "maximum_eligible_recovery_events_per_snapshot": 1024,
+        "required_selection_coverage": "The frozen snapshot list must include every distinct recovery outcome class and every named recovery branch in the selected M1 fixtures; list uncovered branches explicitly.",
+        "enumeration": "For each selected snapshot s and eligible reference recovery event n, inject each legal failure outcome once and persistently. Then remove the secondary injection and perform one additional clean restart.",
+        "faulted_trials_formula": "sum_s sum_n (2 * |E(s,n)|)",
+        "scope_limit": "All enumerated events of the selected snapshots; not every pair of faults in the whole system."
+      },
+      "acceptable_outcomes": [
+        "Correct recovery",
+        "Explicit failed recovery preserving the stated durable contract, followed by correct or explicitly failed clean restart",
+        "Contract-compliant detected stop with no wrong success"
+      ],
+      "forbidden_outcomes": [
+        "Wrong output or corrupted state accepted as a successful result",
+        "A declared safety, atomicity, or durability contract violated",
+        "A timeout or harness failure silently discarded or counted as a pass"
+      ],
+      "nofault_availability": {
+        "requirement": "All declared valid fault-free control fixtures must complete correctly within their frozen workload deadline; zero observed false corruption alarms.",
+        "required_success_fraction_on_frozen_corpus": 1,
+        "required_false_alarm_count_on_frozen_corpus": 0,
+        "deadline_source": "Frozen workload manifest; not chosen after observing outcomes.",
+        "performance_requirement": "Report protection overhead against the same implementation and workload without injection. A component cannot satisfy this profile by rejecting every operation.",
+        "measured_success_fraction": null,
+        "measured_false_alarm_count": null
+      },
+      "required_metrics": [
+        "attempted_injections",
+        "activated_injections",
+        "unactivated_injections",
+        "correct_or_masked_runs",
+        "corrected_or_recovered_runs",
+        "detected_failure_runs",
+        "silent_wrong_successes",
+        "contract_violations",
+        "unclassified_timeouts",
+        "harness_failures",
+        "false_alarms_on_nofault_controls",
+        "detection_latency_ns",
+        "recovery_latency_ns",
+        "acknowledged_data_loss_bytes",
+        "peak_resident_bytes",
+        "elapsed_ns",
+        "storage_bytes",
+        "cpu_time_ns",
+        "reproducer_id",
+        "target_id",
+        "executable_digest",
+        "fixture_digest",
+        "seed_or_enumeration_index",
+        "clean_restart_outcome",
+        "recovery_retry_count",
+        "durability_violations",
+        "recovery_branch_coverage"
+      ],
+      "gate": {
+        "max_silent_wrong_successes": 0,
+        "max_contract_violations": 0,
+        "max_unresolved_harness_failures": 0,
+        "max_unclassified_timeouts": 0,
+        "interpretation": "A campaign gate over the frozen cases; not a proof covering unmodeled faults."
+      },
+      "exclusions": [
+        "A third independent fault",
+        "Faults in every recovery source",
+        "Unenumerated secondary-fault locations"
+      ],
+      "supporting_source_ids": [
+        "REF-SQLITE-TESTING"
+      ],
+      "evidence": {
+        "run_receipt": null,
+        "fixture_manifest_digest": null,
+        "result_digest": null,
+        "measured_counts": null
+      }
+    },
+    {
+      "id": "FLT-007",
+      "profile_version": "0.1.0",
+      "name": "Tampered, truncated, stale, or mismatched cached artifacts",
+      "phase": "M1",
+      "mandatory_for_m1": true,
+      "status": "NOT_RUN",
+      "applicability": "Every M1 artifact-consumption path that influences a successful check or build verdict, including cache entries if caching exists.",
+      "locations": [
+        "Named serialized artifact bytes and metadata",
+        "Dependency, target, toolchain-version, and claim-to-proof bindings"
+      ],
+      "kind": [
+        "Single-bit corruption",
+        "Truncation",
+        "Substitution by a different valid artifact",
+        "Stale dependency/target/version/claim association"
+      ],
+      "multiplicity": {
+        "mutated_artifacts_per_trial": 1,
+        "mutations_per_trial": 1
+      },
+      "timing": "After artifact creation and before validation/consumption by the target process.",
+      "persistence": "The substituted or corrupted artifact remains present for the trial.",
+      "trusted_components": [
+        "Independent reference oracle and its expected initial state",
+        "Fault injector and event recorder outside the component under test",
+        "Hardware and operating-system behavior outside the explicitly injected fault scope",
+        "Artifact validator executable and running state",
+        "Freshly observed dependency and target identities",
+        "The independently recorded expected claim and build inputs"
+      ],
+      "injection_method": "Restore the frozen artifact store, apply one enumerated mutation, and invoke the ordinary check/build consumer. Existing signatures or checksums are not silently regenerated.",
+      "exact_campaign_scope": {
+        "artifact_inventory_status": "NOT_FROZEN",
+        "small_artifact_max_bytes": 4096,
+        "small_artifact_enumeration": "For each small artifact of B bytes: every one-bit inversion (8*B trials), every shorter prefix length 0..B-1 (B trials), and every listed distinct-valid-artifact or binding substitution.",
+        "large_artifact_rule": "Large artifacts use a frozen explicit byte-offset and prefix-length list; their results are labeled sampled/selected, never exhaustive.",
+        "binding_substitutions": [
+          "wrong dependency content",
+          "wrong target architecture or ABI",
+          "wrong toolchain/checker version",
+          "proof for a different claim",
+          "stale program revision"
+        ],
+        "required_manifest_fields": [
+          "artifact_id",
+          "byte_length",
+          "digest",
+          "consumer_id",
+          "mutation_inventory",
+          "expected_identity",
+          "oracle_id"
+        ],
+        "scope_limit": "Artifact inputs under intact validation logic; no claim that a corrupted checker can attest to its own correctness."
+      },
+      "acceptable_outcomes": [
+        "Invalid artifact rejected",
+        "Artifact safely ignored and result recomputed/rechecked from current inputs",
+        "Harmless representation mutation accepted only when the consumed semantic content and identity remain valid under the declared format"
+      ],
+      "forbidden_outcomes": [
+        "Wrong output or corrupted state accepted as a successful result",
+        "A declared safety, atomicity, or durability contract violated",
+        "A timeout or harness failure silently discarded or counted as a pass",
+        "A cached success reused for a different claim, target, dependency set, or program revision",
+        "Treating a cryptographic collision resistance assumption as a deterministic guarantee against every arbitrary replacement"
+      ],
+      "nofault_availability": {
+        "requirement": "All declared valid fault-free control fixtures must complete correctly within their frozen workload deadline; zero observed false corruption alarms.",
+        "required_success_fraction_on_frozen_corpus": 1,
+        "required_false_alarm_count_on_frozen_corpus": 0,
+        "deadline_source": "Frozen workload manifest; not chosen after observing outcomes.",
+        "performance_requirement": "Report protection overhead against the same implementation and workload without injection. A component cannot satisfy this profile by rejecting every operation.",
+        "measured_success_fraction": null,
+        "measured_false_alarm_count": null
+      },
+      "required_metrics": [
+        "attempted_injections",
+        "activated_injections",
+        "unactivated_injections",
+        "correct_or_masked_runs",
+        "corrected_or_recovered_runs",
+        "detected_failure_runs",
+        "silent_wrong_successes",
+        "contract_violations",
+        "unclassified_timeouts",
+        "harness_failures",
+        "false_alarms_on_nofault_controls",
+        "detection_latency_ns",
+        "recovery_latency_ns",
+        "acknowledged_data_loss_bytes",
+        "peak_resident_bytes",
+        "elapsed_ns",
+        "storage_bytes",
+        "cpu_time_ns",
+        "reproducer_id",
+        "target_id",
+        "executable_digest",
+        "fixture_digest",
+        "seed_or_enumeration_index",
+        "false_artifact_acceptances",
+        "recomputations",
+        "cache_hit_status",
+        "binding_failure_category"
+      ],
+      "gate": {
+        "max_silent_wrong_successes": 0,
+        "max_contract_violations": 0,
+        "max_unresolved_harness_failures": 0,
+        "max_unclassified_timeouts": 0,
+        "interpretation": "A campaign gate over the frozen cases; not a proof covering unmodeled faults."
+      },
+      "exclusions": [
+        "Arbitrary corruption of checker code or execution",
+        "Compromise of the independent trust root",
+        "Unbounded adversarial forgery claims beyond stated cryptographic assumptions"
+      ],
+      "supporting_source_ids": [],
+      "evidence": {
+        "run_receipt": null,
+        "fixture_manifest_digest": null,
+        "result_digest": null,
+        "measured_counts": null
+      }
+    },
+    {
+      "id": "FLT-008",
+      "profile_version": "0.1.0",
+      "name": "Unreported single-bit flips in declared protected runtime buffers",
+      "phase": "RESEARCH",
+      "mandatory_for_m1": false,
+      "status": "NOT_RUN",
+      "applicability": "Optional hardened runtime/library claims. This profile is not implied by ordinary type safety or ownership safety.",
+      "locations": [
+        "Every bit of each named protected runtime buffer, including associated integrity metadata stored within the declared protected region"
+      ],
+      "kind": [
+        "One unreported runtime memory-bit inversion"
+      ],
+      "multiplicity": {
+        "fault_events_per_trial": 1,
+        "flipped_bits_per_trial": 1,
+        "affected_buffers_per_trial": 1
+      },
+      "timing": "At both frozen checkpoint classes: after population/before validation, and after validation/before the first specified externally meaningful use.",
+      "persistence": "The bit remains changed until overwritten or recovery occurs.",
+      "trusted_components": [
+        "Independent reference oracle and its expected initial state",
+        "Fault injector and event recorder outside the component under test",
+        "Hardware and operating-system behavior outside the explicitly injected fault scope",
+        "Checker instructions and checker-private running state",
+        "Control-flow execution outside the selected buffer",
+        "Independent oracle and fault-injection controller"
+      ],
+      "injection_method": "A validated runtime/emulator instrumentation adapter changes only the selected bit and resumes execution at a named checkpoint.",
+      "exact_campaign_scope": {
+        "buffer_inventory_status": "NOT_FROZEN",
+        "protected_region_max_bytes": 4096,
+        "maximum_named_checkpoints_per_buffer": 16,
+        "checkpoint_classes_required": [
+          "BEFORE_VALIDATION",
+          "AFTER_VALIDATION_BEFORE_USE"
+        ],
+        "enumeration": "Every bit of each named protected region at every frozen checkpoint, one fault per fresh-baseline execution.",
+        "trials_formula": "sum_b (8*B(b)*|C(b)|)",
+        "scope_limit": "Named protected buffers and checkpoints only. If the implementation cannot protect the after-validation window, record the failure; do not redefine the profile after observing it."
+      },
+      "acceptable_outcomes": [
+        "Correct result",
+        "Corrected/recovered original state",
+        "Detected failure before a wrong successful externally meaningful use"
+      ],
+      "forbidden_outcomes": [
+        "Wrong output or corrupted state accepted as a successful result",
+        "A declared safety, atomicity, or durability contract violated",
+        "A timeout or harness failure silently discarded or counted as a pass"
+      ],
+      "nofault_availability": {
+        "requirement": "All declared valid fault-free control fixtures must complete correctly within their frozen workload deadline; zero observed false corruption alarms.",
+        "required_success_fraction_on_frozen_corpus": 1,
+        "required_false_alarm_count_on_frozen_corpus": 0,
+        "deadline_source": "Frozen workload manifest; not chosen after observing outcomes.",
+        "performance_requirement": "Report protection overhead against the same implementation and workload without injection. A component cannot satisfy this profile by rejecting every operation.",
+        "measured_success_fraction": null,
+        "measured_false_alarm_count": null
+      },
+      "required_metrics": [
+        "attempted_injections",
+        "activated_injections",
+        "unactivated_injections",
+        "correct_or_masked_runs",
+        "corrected_or_recovered_runs",
+        "detected_failure_runs",
+        "silent_wrong_successes",
+        "contract_violations",
+        "unclassified_timeouts",
+        "harness_failures",
+        "false_alarms_on_nofault_controls",
+        "detection_latency_ns",
+        "recovery_latency_ns",
+        "acknowledged_data_loss_bytes",
+        "peak_resident_bytes",
+        "elapsed_ns",
+        "storage_bytes",
+        "cpu_time_ns",
+        "reproducer_id",
+        "target_id",
+        "executable_digest",
+        "fixture_digest",
+        "seed_or_enumeration_index",
+        "validation_to_use_window_ns",
+        "fault_checkpoint_class"
+      ],
+      "gate": {
+        "max_silent_wrong_successes": 0,
+        "max_contract_violations": 0,
+        "max_unresolved_harness_failures": 0,
+        "max_unclassified_timeouts": 0,
+        "interpretation": "A campaign gate over the frozen cases; not a proof covering unmodeled faults."
+      },
+      "exclusions": [
+        "Unprotected arbitrary program memory",
+        "Register, instruction, or checker corruption",
+        "Multiple concurrent corruptions"
+      ],
+      "supporting_source_ids": [
+        "REF-SQLITE-CORRUPTION"
+      ],
+      "evidence": {
+        "run_receipt": null,
+        "fixture_manifest_digest": null,
+        "result_digest": null,
+        "measured_counts": null
+      }
+    },
+    {
+      "id": "FLT-009",
+      "profile_version": "0.1.0",
+      "name": "Reported memory poison and separately scored CPU-fault research",
+      "phase": "RESEARCH",
+      "mandatory_for_m1": false,
+      "status": "NOT_RUN",
+      "applicability": "Declared hardened deployment targets with an available validated injection adapter. The two subcampaigns are reported separately.",
+      "locations": [
+        "Selected memory pages reported by the OS as poisoned",
+        "Separately: selected dynamic register or instruction sites in a target emulator"
+      ],
+      "kind": [
+        "REPORTED_PAGE_POISON",
+        "UNREPORTED_REGISTER_BIT_FLIP",
+        "UNREPORTED_SINGLE_INSTRUCTION_SKIP"
+      ],
+      "multiplicity": {
+        "reported_page_poison": "One selected page per trial",
+        "register_bit_flip": "One bit in one selected register per trial",
+        "instruction_skip": "One selected instruction occurrence per trial"
+      },
+      "timing": "Named dynamic checkpoints identified by a frozen execution trace.",
+      "persistence": "Page poison persists for the trial; register corruption or instruction skip is one transient injected event.",
+      "trusted_components": [
+        "Independent reference oracle and its expected initial state",
+        "Fault injector and event recorder outside the component under test",
+        "Hardware and operating-system behavior outside the explicitly injected fault scope",
+        "An external observer/watchdog and independent reference execution",
+        "The selected target emulator and its fault-placement semantics",
+        "Components excluded from the frozen fault-location list"
+      ],
+      "injection_method": {
+        "reported_memory": "On a disposable isolated target, use supported hwpoison injection (such as MADV_HWPOISON) to test delivery and handling of a reported memory error.",
+        "cpu_transient": "Use target-specific emulator or instrumentation support with a validated one-bit/register or one-instruction-skip model.",
+        "separation_rule": "A passing hwpoison campaign supplies no evidence that arbitrary unreported register or instruction faults are handled."
+      },
+      "exact_campaign_scope": {
+        "target_inventory_status": "NOT_FROZEN",
+        "maximum_selected_pages_per_workflow": 16,
+        "maximum_selected_dynamic_cpu_sites_per_workflow": 256,
+        "maximum_selected_register_width_bits": 64,
+        "reported_memory_enumeration": "One trial for each selected page and named checkpoint.",
+        "register_enumeration": "One trial for each bit of each selected register at each listed dynamic site.",
+        "instruction_enumeration": "One skip trial for each selected dynamic instruction occurrence.",
+        "selection_rule": "The exact site list and whether each site can affect checks, data, or publication must be frozen before results.",
+        "scope_limit": "Selected fault sites only; no universal promise under arbitrary corruption of the executable, checker, observer, and all redundant state."
+      },
+      "acceptable_outcomes": [
+        "Correct result",
+        "Successful declared recovery",
+        "Detected contract-compliant stop observed independently"
+      ],
+      "forbidden_outcomes": [
+        "Wrong output or corrupted state accepted as a successful result",
+        "A declared safety, atomicity, or durability contract violated",
+        "A timeout or harness failure silently discarded or counted as a pass"
+      ],
+      "nofault_availability": {
+        "requirement": "All declared valid fault-free control fixtures must complete correctly within their frozen workload deadline; zero observed false corruption alarms.",
+        "required_success_fraction_on_frozen_corpus": 1,
+        "required_false_alarm_count_on_frozen_corpus": 0,
+        "deadline_source": "Frozen workload manifest; not chosen after observing outcomes.",
+        "performance_requirement": "Report protection overhead against the same implementation and workload without injection. A component cannot satisfy this profile by rejecting every operation.",
+        "measured_success_fraction": null,
+        "measured_false_alarm_count": null
+      },
+      "required_metrics": [
+        "attempted_injections",
+        "activated_injections",
+        "unactivated_injections",
+        "correct_or_masked_runs",
+        "corrected_or_recovered_runs",
+        "detected_failure_runs",
+        "silent_wrong_successes",
+        "contract_violations",
+        "unclassified_timeouts",
+        "harness_failures",
+        "false_alarms_on_nofault_controls",
+        "detection_latency_ns",
+        "recovery_latency_ns",
+        "acknowledged_data_loss_bytes",
+        "peak_resident_bytes",
+        "elapsed_ns",
+        "storage_bytes",
+        "cpu_time_ns",
+        "reproducer_id",
+        "target_id",
+        "executable_digest",
+        "fixture_digest",
+        "seed_or_enumeration_index",
+        "subcampaign_id",
+        "reported_signal_or_machine_error",
+        "dynamic_site_id",
+        "watchdog_outcome",
+        "checker_fault_sites_included"
+      ],
+      "gate": {
+        "max_silent_wrong_successes": 0,
+        "max_contract_violations": 0,
+        "max_unresolved_harness_failures": 0,
+        "max_unclassified_timeouts": 0,
+        "interpretation": "A campaign gate over the frozen cases; not a proof covering unmodeled faults."
+      },
+      "exclusions": [
+        "Multiple correlated faults",
+        "A failed observer and failed target simultaneously",
+        "Physical fault behavior not represented by the selected emulator model"
+      ],
+      "supporting_source_ids": [
+        "REF-LINUX-HWPOISON"
+      ],
+      "evidence": {
+        "run_receipt": null,
+        "fixture_manifest_digest": null,
+        "result_digest": null,
+        "measured_counts": null
+      }
+    },
+    {
+      "id": "FLT-010",
+      "profile_version": "0.1.0",
+      "name": "Rare but valid numerical and statistical inputs",
+      "phase": "M1",
+      "mandatory_for_m1": true,
+      "status": "NOT_RUN",
+      "applicability": "All M1 utilities on their declared input domains; numeric encodings and stochastic tests apply only where those capabilities are supported.",
+      "locations": [
+        "Ordinary program inputs",
+        "Documented random sources for probabilistic workloads"
+      ],
+      "kind": [
+        "NO_HARDWARE_FAULT",
+        "VALID_EXTREME_INPUT",
+        "DOCUMENTED_INVALID_INPUT",
+        "PREDECLARED_DISTRIBUTION_SHIFT"
+      ],
+      "multiplicity": {
+        "injected_hardware_faults": 0,
+        "input_variants": "Every fixture or generated sample in the frozen corpus"
+      },
+      "timing": "Normal input submission.",
+      "persistence": "No corruption persists; each trial receives the declared input.",
+      "trusted_components": [
+        "Independent reference oracle and its expected initial state",
+        "Fault injector and event recorder outside the component under test",
+        "Hardware and operating-system behavior outside the explicitly injected fault scope",
+        "The input-domain specification",
+        "Independent exact or tolerance-aware reference oracle",
+        "The recorded seed generator and statistical analysis"
+      ],
+      "injection_method": "Replay a versioned edge-case corpus and a separately labeled seeded distribution suite through the ordinary input path.",
+      "exact_campaign_scope": {
+        "corpus_inventory_status": "NOT_FROZEN",
+        "maximum_explicit_fixtures_per_workload": 4096,
+        "deterministic_classes": [
+          "Empty, singleton, maximum declared length, and boundary-adjacent sizes",
+          "Duplicate-heavy, monotonic, reverse, highly skewed, and adversarially structured valid inputs",
+          "Integer extrema and arithmetic results immediately around specified overflow boundaries",
+          "For each supported floating format: signed zeros, extrema, subnormal boundaries, infinities, and listed NaN bit patterns, with expected domain status explicitly recorded",
+          "Malformed or out-of-domain cases whose documented rejection behavior is distinct from valid statistical outliers"
+        ],
+        "statistical_suite": {
+          "status": "NOT_FROZEN",
+          "samples_per_declared_distribution": 10000,
+          "seed_values_required": 10,
+          "samples_per_seed_per_distribution": 1000,
+          "required_manifest_fields": [
+            "distribution_id",
+            "generator_digest",
+            "seed_values",
+            "valid_domain_evidence",
+            "oracle_or_statistical_null",
+            "test_statistics",
+            "effect_size_targets",
+            "familywise_alpha",
+            "multiple_test_correction"
+          ],
+          "analysis_rule": "Predeclare statistical tests, false-positive control, and power/effect-size criteria. Report uncertainty; do not equate a single p-value with proof of correctness."
+        },
+        "enumeration": "Run every deterministic fixture and every generated sample. Deterministic correctness and statistical evidence receive separate verdicts.",
+        "scope_limit": "The declared input domain and distributions, not all real-world anomalies."
+      },
+      "acceptable_outcomes": [
+        "Correct result for every valid deterministic fixture",
+        "Documented rejection for each explicitly out-of-domain fixture",
+        "Statistical results satisfying the preregistered evidence criterion without silently modifying valid outliers"
+      ],
+      "forbidden_outcomes": [
+        "Wrong output or corrupted state accepted as a successful result",
+        "A declared safety, atomicity, or durability contract violated",
+        "A timeout or harness failure silently discarded or counted as a pass",
+        "Rejecting or rewriting valid data merely because it is rare",
+        "Calling a sampled statistical finding a mathematical impossibility proof"
+      ],
+      "nofault_availability": {
+        "requirement": "Every valid deterministic fixture must complete correctly within its frozen deadline. Statistical false alarms and detector miss rates are reported separately with their preregistered uncertainty.",
+        "required_success_fraction_on_frozen_corpus": 1,
+        "required_false_alarm_count_on_frozen_corpus": 0,
+        "deadline_source": "Frozen workload manifest; not chosen after observing outcomes.",
+        "performance_requirement": "Report protection overhead against the same implementation and workload without injection. A component cannot satisfy this profile by rejecting every operation.",
+        "measured_success_fraction": null,
+        "measured_false_alarm_count": null
+      },
+      "required_metrics": [
+        "attempted_injections",
+        "activated_injections",
+        "unactivated_injections",
+        "correct_or_masked_runs",
+        "corrected_or_recovered_runs",
+        "detected_failure_runs",
+        "silent_wrong_successes",
+        "contract_violations",
+        "unclassified_timeouts",
+        "harness_failures",
+        "false_alarms_on_nofault_controls",
+        "detection_latency_ns",
+        "recovery_latency_ns",
+        "acknowledged_data_loss_bytes",
+        "peak_resident_bytes",
+        "elapsed_ns",
+        "storage_bytes",
+        "cpu_time_ns",
+        "reproducer_id",
+        "target_id",
+        "executable_digest",
+        "fixture_digest",
+        "seed_or_enumeration_index",
+        "numeric_error_against_oracle",
+        "valid_input_rejection_count",
+        "declared_invalid_input_acceptance_count",
+        "anomaly_false_positive_rate",
+        "anomaly_false_negative_rate",
+        "statistical_test_statistic",
+        "adjusted_p_value_or_confidence_interval"
+      ],
+      "gate": {
+        "max_silent_wrong_successes": 0,
+        "max_contract_violations": 0,
+        "max_unresolved_harness_failures": 0,
+        "max_unclassified_timeouts": 0,
+        "interpretation": "A campaign gate over the frozen cases; not a proof covering unmodeled faults."
+      },
+      "exclusions": [
+        "Undeclared probability distributions",
+        "Physical corruption disguised as a valid-input suite",
+        "Unconditional promises about arbitrary rare events"
+      ],
+      "supporting_source_ids": [
+        "REF-SQLITE-TESTING"
+      ],
+      "evidence": {
+        "run_receipt": null,
+        "fixture_manifest_digest": null,
+        "result_digest": null,
+        "measured_counts": null
+      }
+    }
+  ]
+}

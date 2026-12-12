@@ -1,0 +1,28 @@
+ptxas info    : 0 bytes gmem
+ptxas info    : Compiling entry function 'tiled_matmul' for 'sm_89'
+ptxas info    : Function properties for tiled_matmul
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 40 registers, used 1 barriers, 2048 bytes smem, 380 bytes cmem[0]
+ptxas info    : Compile time = 8.511 ms
+ptxas info    : Compiling entry function 'add_offsets' for 'sm_89'
+ptxas info    : Function properties for add_offsets
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 10 registers, used 0 barriers, 372 bytes cmem[0]
+ptxas info    : Compile time = 0.786 ms
+ptxas info    : Compiling entry function 'prefix_scan' for 'sm_89'
+ptxas info    : Function properties for prefix_scan
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 10 registers, used 1 barriers, 1024 bytes smem, 380 bytes cmem[0]
+ptxas info    : Compile time = 2.116 ms
+ptxas info    : Compiling entry function 'bounded_reduction' for 'sm_89'
+ptxas info    : Function properties for bounded_reduction
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 10 registers, used 1 barriers, 1024 bytes smem, 372 bytes cmem[0]
+ptxas info    : Compile time = 1.574 ms
+ptxas info    : Compiling entry function 'vector_add' for 'sm_89'
+ptxas info    : Function properties for vector_add
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 12 registers, used 0 barriers, 380 bytes cmem[0]
+ptxas info    : Compile time = 0.578 ms
+device NVIDIA GeForce RTX 4060 Laptop GPU sm_89 buffers=12618912
+CUDA_ERROR_DEVICE_UNAVAILABLE

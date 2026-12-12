@@ -1,0 +1,928 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Language benchmark raw result record v0.1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run_id",
+    "case_id",
+    "metric_id",
+    "record_status",
+    "candidate",
+    "environment",
+    "inputs",
+    "measurement",
+    "oracle",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "case_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "metric_id": {
+      "type": "string",
+      "pattern": "^MET-[A-Z]+-[0-9]{3}$"
+    },
+    "record_status": {
+      "enum": [
+        "MEASURED",
+        "NOT_RUN",
+        "BLOCKED",
+        "NOT_APPLICABLE",
+        "HARNESS_FAILURE"
+      ]
+    },
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "language",
+        "revision",
+        "source_digest",
+        "source_availability",
+        "binary_digest",
+        "artifact_kind",
+        "compiler",
+        "target",
+        "optimization_profile",
+        "assurance_profile"
+      ],
+      "properties": {
+        "language": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_digest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "binary_digest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "artifact_kind": {
+          "enum": [
+            "executable",
+            "object",
+            "proof",
+            "source_only",
+            "toolchain",
+            "none"
+          ]
+        },
+        "source_availability": {
+          "enum": [
+            "available",
+            "unavailable",
+            "not_applicable"
+          ]
+        },
+        "compiler": {
+          "type": "string",
+          "minLength": 1
+        },
+        "compiler_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "checker_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "linker_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1
+        },
+        "isa_features": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "optimization_profile": {
+          "type": "string",
+          "minLength": 1
+        },
+        "assurance_profile": {
+          "enum": [
+            "BASELINE_DECLARED",
+            "SAFE_NATIVE",
+            "SOURCE_VERIFIED",
+            "MACHINE_VERIFIED",
+            "HARDENED",
+            "PQ_PROFILE"
+          ]
+        },
+        "additional_profiles": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "HARDENED",
+              "PQ_PROFILE"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "flags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "foreign_manifest_digest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "approved_assumptions_digest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "machine_id",
+        "hardware_manifest_digest",
+        "os",
+        "core_count",
+        "ram_bytes",
+        "page_cache_state",
+        "compiler_cache_state",
+        "proof_cache_state",
+        "dependency_cache_state",
+        "daemon_state"
+      ],
+      "properties": {
+        "machine_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "hardware_manifest_digest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "os": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kernel_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cpu_model": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cpu_microcode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "core_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ram_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "storage_model": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "filesystem": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "governor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "affinity": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "smt": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "thermal_state": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "power_policy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "locale": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "timezone": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "page_cache_state": {
+          "enum": [
+            "cold",
+            "warm",
+            "mixed",
+            "not_applicable",
+            "unknown"
+          ]
+        },
+        "compiler_cache_state": {
+          "enum": [
+            "cold",
+            "warm",
+            "mixed",
+            "not_applicable",
+            "unknown"
+          ]
+        },
+        "proof_cache_state": {
+          "enum": [
+            "cold",
+            "warm",
+            "mixed",
+            "not_applicable",
+            "unknown"
+          ]
+        },
+        "dependency_cache_state": {
+          "enum": [
+            "cold",
+            "warm",
+            "mixed",
+            "not_applicable",
+            "unknown"
+          ]
+        },
+        "daemon_state": {
+          "enum": [
+            "cold",
+            "warm",
+            "none",
+            "unknown"
+          ]
+        },
+        "network_fixture_digest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "suite_manifest_digest",
+        "specification_digest",
+        "fixture_digest",
+        "oracle_digest",
+        "seed",
+        "sample_index"
+      ],
+      "properties": {
+        "suite_manifest_digest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "specification_digest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fixture_digest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "oracle_digest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "generator_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dependency_lock_digest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "command_digest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "seed": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "sample_index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "warmup": {
+          "type": "boolean"
+        },
+        "input_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "records": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "arguments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "output_sink": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "worker_count": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        }
+      }
+    },
+    "measurement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "unit",
+        "numerator",
+        "denominator",
+        "instrument",
+        "started_at",
+        "ended_at",
+        "exclusion_reason"
+      ],
+      "properties": {
+        "value": {
+          "type": [
+            "number",
+            "string",
+            "null"
+          ]
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "numerator": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "denominator": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "instrument": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "instrument_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "calibration_digest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "started_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ended_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "exclusion_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "raw_trace_digest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "oracle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "result",
+        "evidence_kind",
+        "evidence_digest"
+      ],
+      "properties": {
+        "result": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "UNRESOLVED",
+            "NOT_RUN",
+            "NOT_APPLICABLE"
+          ]
+        },
+        "evidence_kind": {
+          "enum": [
+            "PROOF",
+            "STATIC_CHECK",
+            "EXHAUSTIVE_FINITE_TEST",
+            "SAMPLED_TEST",
+            "BENCHMARK",
+            "INSPECTION",
+            "ASSUMPTION"
+          ]
+        },
+        "evidence_digest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "exit_code": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "stdout_digest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stderr_digest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expected_output_digest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unresolved_obligations": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "assumption_manifest_digest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "agent": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "task_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tokenizer_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sampling_settings_digest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "input_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cached_input_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "output_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reasoning_tokens": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "reasoning_tokens_included_in_output": {
+          "type": "boolean"
+        },
+        "tool_context_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tokens_accounting_note": {
+          "type": "string",
+          "minLength": 1
+        },
+        "task_wall_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "attempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "accepted": {
+          "type": "boolean"
+        },
+        "independently_correct": {
+          "type": "boolean"
+        },
+        "task_snapshot_digest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "fault": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "profile_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fixture_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "event_index": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "multiplicity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "persistence": {
+          "type": "string",
+          "minLength": 1
+        },
+        "activated": {
+          "type": "boolean"
+        },
+        "outcome": {
+          "enum": [
+            "CORRECT_OR_MASKED",
+            "CORRECTED_OR_RECOVERED",
+            "DETECTED_FAILURE",
+            "SILENT_WRONG_SUCCESS",
+            "UNCLASSIFIED_TIMEOUT",
+            "HARNESS_FAILURE",
+            "UNACTIVATED"
+          ]
+        },
+        "detection_ms": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "recovery_ms": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "trusted_components_digest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "runner_revision",
+        "protocol_version",
+        "evaluator",
+        "notes"
+      ],
+      "properties": {
+        "runner_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "protocol_version": {
+          "const": "0.1.0"
+        },
+        "evaluator": {
+          "type": "string",
+          "minLength": 1
+        },
+        "notes": {
+          "type": "string"
+        },
+        "raw_log_digest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "independent_reproduction_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "record_status": {
+            "const": "MEASURED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "measurement": {
+            "properties": {
+              "value": {
+                "type": [
+                  "number",
+                  "string"
+                ]
+              },
+              "instrument": {
+                "type": "string",
+                "minLength": 1
+              },
+              "started_at": {
+                "type": "string",
+                "minLength": 1
+              },
+              "ended_at": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "inputs": {
+            "properties": {
+              "suite_manifest_digest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "specification_digest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "fixture_digest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "oracle_digest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "record_status": {
+            "const": "MEASURED"
+          },
+          "candidate": {
+            "properties": {
+              "artifact_kind": {
+                "enum": [
+                  "executable",
+                  "object"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "candidate": {
+            "properties": {
+              "binary_digest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "record_status": {
+            "const": "MEASURED"
+          },
+          "candidate": {
+            "properties": {
+              "source_availability": {
+                "const": "available"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "candidate": {
+            "properties": {
+              "source_digest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "record_status": {
+            "enum": [
+              "NOT_RUN",
+              "BLOCKED",
+              "NOT_APPLICABLE"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "measurement": {
+            "properties": {
+              "value": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "description": "No records are measurements until actual tools run. Additional semantic validation must verify digests, catalog membership, conditional fault/agent fields, denominator logic, timing order and legal result/profile combinations."
+}

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0d0c">
+  <title>Acceptance ledger · Kern</title>
+  <meta name="description" content="Inspect the requirements, cases and evidence behind Kern’s first milestone and research targets.">
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="status.css">
+  <script defer src="status.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="container">
+    <a class="brand" href="./"><img src="mark.svg" alt="" width="32" height="32">Kern</a>
+    <nav aria-label="Main"><a href="./#example">Example</a><a href="./#benchmarks">Benchmarks</a>
+      <a class="github" href="https://github.com/ParkerrDev/kern/tree/master/evaluation">Source</a>
+    </nav>
+  </header>
+  <main class="container" id="content">
+    <div class="eyebrow"><i></i>Contract 0.1.0 <b>/</b> M0 open</div>
+    <h1>Acceptance ledger<span>.</span></h1>
+    <p>Scoring hasn’t started. The contract lists 18 targets for the first milestone and 11 separate research goals. The <a href="./#benchmarks">exploratory measurements</a> count toward neither.</p>
+    <div class="filters">
+      <label>Inventory
+        <select id="group">
+          <option value="targets">Targets</option>
+          <option value="comparators">Comparators</option>
+          <option value="requirements">Requirements</option>
+          <option value="laws">Formal laws</option>
+          <option value="suites">Suites</option>
+          <option value="cases">Cases and templates</option>
+          <option value="metrics">Metrics</option>
+          <option value="faults">Fault profiles</option>
+        </select>
+      </label>
+      <label>Status
+        <select id="state">
+          <option value="">All states</option>
+          <option>BLOCKED</option><option>NOT_RUN</option><option>PASS</option>
+          <option>FAIL</option><option>INCONCLUSIVE</option><option>NOT_APPLICABLE</option>
+        </select>
+      </label>
+      <label>Search<input id="find" type="search" placeholder="Name, ID or scope"></label>
+    </div>
+    <div class="ledgerbar">
+      <span role="status" id="count">Loading inventory…</span>
+      <a href="ledger.json" download>Download JSON</a>
+    </div>
+    <noscript>Open the JSON file above to see the complete ledger.</noscript>
+    <div id="entries"></div>
+  </main>
+  <footer class="container">
+    <a class="brand" href="./"><img src="mark.svg" alt="" width="28" height="28">Kern</a>
+    <a href="https://github.com/ParkerrDev/kern/tree/master/evaluation/catalog">Catalog</a>
+    <a href="https://github.com/ParkerrDev/kern/blob/master/evaluation/README.md">Method</a>
+  </footer>
+</body>
+</html>

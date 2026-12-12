@@ -1,0 +1,55 @@
+"use strict";
+const $ = name => document.getElementById(name);
+const repository = "https://github.com/ParkerrDev/kern/blob/master/";
+
+function node(tag, cls, text) {
+  const el = document.createElement(tag);
+  el.className = cls;
+  el.textContent = text;
+  return el;
+}
+
+function entry(row, reasons) {
+  const details = document.createElement("details");
+  const summary = document.createElement("summary");
+  const status = node("span", "status", row.status);
+  status.dataset.status = row.status;
+  summary.append(node("span", "key", row.id),
+    node("span", "title", row.tracks ? "Idiomatic and equal-assurance tracks" : row.label), status);
+  const [why, evidence] = reasons[row.evidence];
+  const link = node("a", "", "Evidence and scope");
+  link.href = repository + evidence;
+  const body = node("p", "", why + " ");
+  body.append(link);
+  details.append(summary);
+  if (row.scope) {
+    const core = row.core ? " · Core performance case" : "";
+    details.append(node("p", "key", row.scope + core));
+  }
+  if (row.tracks) details.append(node("p", "key",
+    "Idiomatic " + row.tracks.idiomatic + " · Equal assurance " + row.tracks.equal_assurance));
+  details.append(body);
+  return details;
+}
+
+function populate(report) {
+  const fields = [$("group"), $("find"), $("state")];
+  function render() {
+    const query = $("find").value.trim().toLowerCase();
+    const rows = report.groups[$("group").value];
+    const active = rows.filter(r => (!$("state").value || r.status === $("state").value) &&
+      [r.id, r.label, r.scope, r.core ? "core" : ""].join(" ").toLowerCase().includes(query));
+    $("count").textContent = active.length + " of " + rows.length + " entries";
+    $("entries").replaceChildren(...active.map(r => entry(r, report.reasons)));
+    if (!active.length) $("entries").append(node("p", "", "No entries match these filters."));
+  }
+  fields.forEach(el => el.addEventListener("input", render));
+  render();
+}
+
+fetch("ledger.json").then(response => {
+  if (!response.ok) throw Error("Inventory unavailable");
+  return response.json();
+}).then(populate).catch(() => {
+  $("count").textContent = "Couldn’t load the ledger. Reload or open the JSON.";
+});
