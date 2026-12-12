@@ -1,7 +1,7 @@
 .PHONY: all solver clean
 all: kern
 
-kern: $(wildcard src/*.s) native/aarch64/ops.inc
+kern: $(wildcard src/*.s) native/task/runtime.s native/task/io-x86_64.s native/aarch64/ops.inc
 	mkdir -p build
 	as --64 -g src/kern.s -o build/kern.o
 	ld -z noexecstack build/kern.o -o kern
@@ -133,13 +133,13 @@ proof-controls:
 .PHONY: cross cross-test
 cross: kern-cross
 
-build/arm-templates.bin: native/aarch64/templates.s native/aarch64/ops.inc
+build/arm-templates.bin: native/aarch64/templates.s native/task/arm.s native/task/io-aarch64.s native/aarch64/ops.inc
 	mkdir -p build
 	clang --target=aarch64-linux-gnu -c $< -o build/arm-templates.o
 	LC_ALL=C readelf -rW build/arm-templates.o | grep -Fxq 'There are no relocations in this file.'
 	objcopy -I elf64-little -O binary --only-section=.text build/arm-templates.o $@
 
-kern-cross: $(wildcard src/*.s) build/arm-templates.bin
+kern-cross: $(wildcard src/*.s) native/task/runtime.s native/task/io-x86_64.s build/arm-templates.bin
 	as --64 -g --defsym ENABLE_ARM=1 src/kern.s -o build/cross.o
 	ld -z noexecstack build/cross.o -o $@
 
@@ -157,3 +157,24 @@ pq-controls: kern
 	python3 evaluation/pq/test_pq.py
 	./kern build examples/clamp.kn --laws examples/laws.kn -o build/pq-example
 	python3 evaluation/pq/check.py --vectors --artifact build/pq-example
+
+.PHONY: lgrep task-test grep-test grep-catalog
+lgrep: build/lgrep
+
+build/lgrep: kern utilities/lgrep.kn
+	./kern build utilities/lgrep.kn --io --no-solver -o $@
+
+build/lgrep.arm: kern-cross utilities/lgrep.kn
+	./kern-cross build utilities/lgrep.kn --io --target aarch64 --no-solver -o $@
+
+task-test: kern kern-cross
+	python3 tests/tasks.py
+	python3 tests/task_io.py
+
+grep-test: build/lgrep build/lgrep.arm
+	python3 tests/lgrep.py build/lgrep --full
+	python3 tests/lgrep.py build/lgrep.arm --emulate --full
+	lean -t0 proofs/Search.lean
+
+grep-catalog: build/lgrep
+	python3 evaluation/fixtures/cli.py evaluation/catalog/benchmark_suites.json --suite BS-GREP --binary build/lgrep > build/dev-grep.jsonl

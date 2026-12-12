@@ -127,7 +127,7 @@ op_START:
     .long 0,0
     adr x15,op_START
     .inst 0x90000010    // ADRP x16, ELF base (patched at publication)
-    adr x17,op_END
+    adr x17,op_TIO
     mov x1,x16
     mov w0,#-1
     movz w4,#0x3b78
@@ -227,4 +227,5 @@ exit:
     svc #0
     brk #0
     .ascii "KRN1"
+.include "native/task/arm.s"
 op_END:

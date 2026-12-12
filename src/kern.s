@@ -192,5 +192,8 @@ finish:
 .include "src/function.s"
 .include "src/challenge.s"
 .include "src/fold.s"
+.include "native/task/runtime.s"
+.include "src/task.s"
+.include "src/task_native.s"
 .include "src/driver.s"
 .section .note.GNU-stack,"",@progbits

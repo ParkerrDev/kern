@@ -1,0 +1,443 @@
+# A separate, explicitly effectful entry form. No task can be used as
+# a proof premise, a mathematical function or a strict release.
+.equ T_BUF,300
+.equ T_WORDS,301
+.equ T_VAR,302
+.equ T_PROC,303
+.equ T_WHILE,304
+.equ T_RETURN,305
+.equ T_ARGC,306
+.equ T_ARG,307
+.equ T_OPEN,308
+.equ T_READ,309
+.equ T_WRITE,310
+.equ T_CLOSE,311
+.equ T_NUMBER,312
+.equ T_BYTE,313
+.equ T_IS,314
+.equ T_SAY,315
+.equ T_FAIL,316
+.equ T_GLOBAL,317
+.equ T_KIND,24
+.equ T_USED,32
+.equ T_SORT,40
+.equ T_LINE,48
+.equ T_SIZE,56
+.section .rodata
+task_name: .asciz "v_task"
+task_words:
+    .asciz "buf","words","var","proc","while","return","argc","arg","open","read"
+    .asciz "write","close","number","byte","is","say","fail",""
+.bss
+task_mode: .quad 0
+allow_io: .quad 0
+t_current: .quad 0
+t_top: .quad 0
+t_symbols: .skip 4096*T_SIZE
+.text
+task_keyword:
+    mov r10d,T_BUF
+    mov r11d,offset task_words
+1:  mov rdi,[lexeme]
+    add rdi,2
+    mov rsi,r11
+    call streq
+    je 3f
+2:  inc r11
+    cmp byte ptr [r11-1],0
+    jne 2b
+    inc r10d
+    cmp byte ptr [r11],0
+    jne 1b
+    mov eax,ID
+    ret
+3:  mov eax,r10d
+    ret
+
+task_policy:
+    error "E70 task needs --io and excludes laws, raw code, SMT and strict releases"
+task_syntax:
+    error "E71 invalid task statement or expression"
+task_return:
+    error "E72 procedure needs a final integer return"
+task_readonly:
+    error "E73 cannot assign to this binding"
+task_buffer:
+    error "E74 expected a declared byte buffer"
+task_size:
+    error "E75 invalid capacity or more than 512 MiB of storage"
+task_main:
+    error "E76 last procedure must be main()"
+task_order:
+    error "E77 control flow after return"
+
+# Task symbols reuse the count and address fields from pure functions.
+# rdi = name, rsi = kind for creation.
+t_find:
+    mov r9,rdi
+    mov r8,[t_top]
+1:  cmp r8,offset t_symbols
+    je 2f
+    sub r8,T_SIZE
+    mov rdi,r9
+    mov rsi,[r8]
+    call streq
+    jne 1b
+    mov rax,r8
+    ret
+2:  xor eax,eax
+    ret
+t_add:
+    push rsi
+    call t_find
+    pop rsi
+    test rax,rax
+    jnz shadow
+    mov rax,[t_top]
+    cmp rax,offset t_symbols+4096*T_SIZE
+    jae large
+    mov [rax],r9
+    mov [rax+T_KIND],rsi
+    mov qword ptr [rax+F_COUNT],0
+    mov qword ptr [rax+F_CODE],0
+    mov qword ptr [rax+T_USED],0
+    mov qword ptr [rax+T_SORT],0
+    mov rcx,[here]
+    mov [rax+T_LINE],rcx
+    add qword ptr [t_top],T_SIZE
+    ret
+t_get_name:
+    call name
+    mov rdi,rax
+    call t_find
+    test rax,rax
+    jz missing
+    cmp rax,[t_current]
+    je missing
+    ret
+t_lookup:
+    call t_get_name
+    mov qword ptr [rax+T_USED],1
+    ret
+t_unwind:
+    mov rax,[t_top]
+1:  cmp rax,rdi
+    jbe 2f
+    sub rax,T_SIZE
+    cmp qword ptr [rax+T_USED],0
+    jne 1b
+    mov rcx,[rax+T_LINE]
+    mov [here],rcx
+    error "E16 unused binding"
+2:  mov [t_top],rdi
+    ret
+
+task_parse:
+    cmp qword ptr [allow_io],1
+    jne task_policy
+    cmp qword ptr [mode],2
+    je task_policy
+    mov rax,[strict_mode]
+    or rax,[lawsfile]
+    or rax,[allow_raw]
+    or rax,[laws_only]
+    jnz task_policy
+    mov qword ptr [task_mode],1
+    mov qword ptr [t_top],offset t_symbols
+    call task_init
+    call next
+    want 123
+.Lt_decl:
+    mov r12,[tok]
+    cmp r12,T_PROC
+    je .Lt_functions
+    cmp r12,T_BUF
+    jb task_syntax
+    cmp r12,T_VAR
+    ja task_syntax
+    call next
+    call name
+    mov rdi,rax
+    mov rsi,r12
+    call t_add
+    mov rbx,rax
+    mov rcx,[t_bytes]
+    add rcx,7
+    and rcx,-8
+    mov [rbx+F_CODE],rcx
+    mov eax,8
+    cmp r12,T_VAR
+    jne 1f
+    mov qword ptr [rbx+T_KIND],T_GLOBAL
+    jmp 2f
+1:  want 91
+    cmp qword ptr [tok],NUM
+    jne task_size
+    mov qword ptr [ghost],1
+    xor edi,edi
+    call number
+    mov qword ptr [ghost],0
+    mov r13,[rax+LO]
+    test r13,r13
+    jz task_size
+    cmp r13,536870912
+    ja task_size
+    mov [rbx+F_COUNT],r13
+    want 93
+    mov rax,r13
+    cmp r12,T_WORDS
+    jne 2f
+    shl rax,3
+2:  add rax,[rbx+F_CODE]
+    cmp rax,536870912
+    ja task_size
+    mov [t_bytes],rax
+    want 59
+    jmp .Lt_decl
+.Lt_functions:
+    call t_procedure
+    cmp qword ptr [t_main],0
+    jne 1f
+    cmp qword ptr [tok],T_PROC
+    je .Lt_functions
+    jmp task_main
+1:  cmp qword ptr [tok],125
+    jne task_main
+    call next
+    cmp qword ptr [tok],0
+    jne task_syntax
+    mov edi,offset t_symbols
+    call t_unwind
+    ret
+
+t_procedure:
+    save
+    call next
+    call name
+    mov rdi,rax
+    mov esi,T_PROC
+    call t_add
+    mov rbx,rax
+    mov [t_current],rax
+    mov rax,[code_end]
+    mov [rbx+F_CODE],rax
+    mov qword ptr [framesize],0
+    mov r12,[t_top]
+    want 40
+    cmp qword ptr [tok],41
+    je 2f
+1:  inc qword ptr [rbx+F_COUNT]
+    cmp qword ptr [rbx+F_COUNT],32
+    ja large
+    call name
+    mov rdi,rax
+    mov esi,LET
+    call t_add
+    cmp qword ptr [tok],44
+    jne 2f
+    call next
+    jmp 1b
+2:  want 41
+    mov rdi,[rbx]
+    mov esi,offset main_name
+    call streq
+    jne 3f
+    cmp qword ptr [rbx+F_COUNT],0
+    jne task_main
+    mov rax,[rbx+F_CODE]
+    mov [t_main],rax
+    mov qword ptr [rbx+T_USED],1
+3:  mov rcx,[rbx+F_COUNT]
+    mov rdx,r12
+4:  test rcx,rcx
+    jz 5f
+    lea rax,[rcx*8+8]
+    mov [rdx+F_CODE],rax
+    add rdx,T_SIZE
+    dec rcx
+    jmp 4b
+5:  call t_prologue
+    mov r13,rax
+    call t_block
+    test eax,eax
+    jz task_return
+    mov rdi,r13
+    call t_frame
+    mov rdi,r12
+    call t_unwind
+    done
+
+t_block:
+    save
+    inc qword ptr [nesting]
+    cmp qword ptr [nesting],128
+    ja large
+    mov r12,[t_top]
+    want 123
+    xor r13d,r13d
+1:  cmp qword ptr [tok],125
+    je 2f
+    test r13,r13
+    jnz task_order
+    call t_statement
+    mov r13,rax
+    jmp 1b
+2:  call next
+    mov rdi,r12
+    call t_unwind
+    dec qword ptr [nesting]
+    mov rax,r13
+    done
+t_statement:
+    save
+    mov r12,[tok]
+    cmp r12,IF
+    je .Lt_if
+    cmp r12,T_WHILE
+    je .Lt_loop
+    cmp r12,T_RETURN
+    je .Lt_return
+    cmp r12,LET
+    je .Lt_local
+    cmp r12,T_VAR
+    je .Lt_local
+    cmp r12,ID
+    je .Lt_assign
+    cmp r12,T_SAY
+    je .Lt_say
+    cmp r12,T_FAIL
+    je .Lt_say
+    cmp r12,T_WRITE
+    jb task_syntax
+    cmp r12,T_BYTE
+    ja task_syntax
+    call t_builtin
+    jmp .Lt_semi
+.Lt_return:
+    call next
+    call t_int
+    want 59
+    dual LEAVE,0xc9,0xc3
+    mov eax,1
+    done
+.Lt_local:
+    call next
+    call name
+    mov r13,rax
+    want 61
+    call t_expr
+    mov r14,rax
+    call slot
+    mov r15,rax
+    call store_slot
+    mov rdi,r13
+    mov rsi,r12
+    call t_add
+    mov [rax+F_CODE],r15
+    mov [rax+T_SORT],r14
+    jmp .Lt_semi
+.Lt_assign:
+    call t_get_name
+    mov rbx,rax
+    mov r13,[rbx+T_KIND]
+    cmp r13,T_PROC
+    je .Lt_invoke
+    cmp r13,T_BUF
+    je .Lt_put
+    cmp r13,T_WORDS
+    je .Lt_put
+    cmp r13,LET
+    je task_readonly
+    want 61
+    call t_expr
+    cmp rax,[rbx+T_SORT]
+    jne type_error
+    cmp r13,T_GLOBAL
+    jne 1f
+    call t_address
+    dual STORE,0x48,0x89,0x02
+    jmp .Lt_semi
+1:  mov rax,[rbx+F_CODE]
+    call store_slot
+    jmp .Lt_semi
+.Lt_invoke:
+    mov qword ptr [rbx+T_USED],1
+    call t_user
+    dual TZERO,0x48,0x85,0xc0,0x0f,0x85
+    call t_reject
+    jmp .Lt_semi
+.Lt_put:
+    want 91
+    call t_int
+    call push_result
+    want 93
+    want 61
+    call t_int
+    call t_put
+    jmp .Lt_semi
+.Lt_say:
+    call next
+    want 40
+    xor eax,eax
+    cmp r12,T_FAIL
+    sete al
+    inc eax
+    call literal
+    call push_result
+    mov edi,1
+    call t_string
+    mov r13,rax
+    xor eax,eax
+    call literal
+    call push_result
+    mov rax,r13
+    call literal
+    call push_result
+    mov edi,4
+    mov esi,5
+    call t_io_call
+    want 41
+    cmp r12,T_FAIL
+    jne .Lt_semi
+    dual TEXIT,0xbf,2,0,0,0,0xb8,60,0,0,0,0x0f,5,0x0f,0x0b
+.Lt_semi:
+    want 59
+.Lt_done:
+    xor eax,eax
+    done
+.Lt_loop:
+    mov r13,[code_end]
+    call t_condition
+    mov r14,rax
+    call t_block
+    mov rax,r13
+    call t_jump
+    mov rdi,r14
+    call patch
+    jmp .Lt_done
+.Lt_if:
+    call t_condition
+    mov r14,rax
+    call t_block
+    cmp qword ptr [tok],ELSE
+    jne 1f
+    dual JMP,0xe9
+    call t_hole
+    mov r15,rax
+    mov rdi,r14
+    call patch
+    call next
+    call t_block
+    mov r14,r15
+1:  mov rdi,r14
+    call patch
+    jmp .Lt_done
+t_condition:
+    call next
+    call t_expr
+    cmp eax,1
+    jne type_error
+    dual IF_FALSE,0x48,0x85,0xc0,0x0f,0x84
+    jmp t_hole
+
+.include "src/task_expr.s"

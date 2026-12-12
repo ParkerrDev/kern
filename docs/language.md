@@ -2,6 +2,8 @@
 
 ## Commands
 
+For programs with command-line arguments, files and byte streams, see [Kern tasks](tasks.md). The following rules describe pure programs.
+
 ```text
 kern check FILE [--laws FILE] [--strict] [--no-solver] [--raw]
 kern build FILE [--laws FILE] [--strict] [--no-solver] [--raw] [-o PATH]

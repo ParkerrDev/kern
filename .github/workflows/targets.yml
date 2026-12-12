@@ -16,12 +16,20 @@ jobs:
           persist-credentials: false
       - name: Build x86-64 and AArch64 ELF images
         run: |
+          set -o pipefail
           test "$(uname -m)" = x86_64
           python3 -m venv .venv
           echo 'z3-solver==5.5.0.0 --hash=sha256:fd14a8733748c4e5a6f8aa458ab592753436c97ee0900a17bcfd6f618bc7d060' > .venv/solver.txt
           .venv/bin/pip install --only-binary=:all: --require-hashes -r .venv/solver.txt
           make kern cross
           python3 tests/targets.py --build --run x86_64
+          make build/lgrep build/lgrep.arm
+          cp build/lgrep build/targets/x86_64/lgrep
+          cp build/lgrep.arm build/targets/aarch64/lgrep
+          (cd build/targets/aarch64 && sha256sum lgrep > lgrep.sha256)
+          python3 tests/lgrep.py build/lgrep --full | tee build/targets/x86_64/search.json
+          make grep-catalog
+          cp build/dev-grep.jsonl build/targets/x86_64/grep.jsonl
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: kern-images
@@ -42,11 +50,18 @@ jobs:
           path: build/targets
       - name: Check images and execute on Linux ARM64
         run: |
+          set -o pipefail
           test "$(uname -m)" = aarch64
           python3 tests/targets.py --run aarch64
+          (cd build/targets/aarch64 && sha256sum -c lgrep.sha256 && chmod 700 lgrep)
+          python3 tests/lgrep.py build/targets/aarch64/lgrep --full | tee build/targets/aarch64/search.json
+          python3 evaluation/fixtures/cli.py evaluation/catalog/benchmark_suites.json --suite BS-GREP --binary build/targets/aarch64/lgrep > build/targets/aarch64/grep.jsonl
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: kern-arm-receipt
-          path: build/targets/aarch64/run.json
+          path: |
+            build/targets/aarch64/run.json
+            build/targets/aarch64/search.json
+            build/targets/aarch64/grep.jsonl
           if-no-files-found: error
           retention-days: 14

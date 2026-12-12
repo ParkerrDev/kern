@@ -40,9 +40,10 @@ arm_emit:
 
 # Encode MOVZ followed by as many MOVKs as needed. imm32 preserves rdx.
 arm_literal:
+    mov ecx,0xd2800000
+arm_immediate:
     push rax
     mov rdx,rax
-    mov ecx,0xd2800000
 1:  movzx eax,dx
     shl eax,5
     or eax,ecx
@@ -116,6 +117,10 @@ arm_finish:
     sub rax,offset image
     mov [image+24],rax
     add eax,4
+    call arm_image_page
+    mov [r9+12],eax
+    jmp seal_image
+arm_image_page:
     shr eax,12
     neg eax
     mov edx,eax
@@ -125,5 +130,4 @@ arm_finish:
     shl eax,5
     or eax,edx
     or eax,0x90000010
-    mov [r9+12],eax
-    jmp seal_image
+    ret

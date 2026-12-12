@@ -183,6 +183,12 @@ next:
     jmp .Lsave
 5:  mov eax,r10d
 .Lsave:
+    cmp eax,ID
+    jne 1f
+    cmp qword ptr [task_mode],0
+    je 1f
+    call task_keyword
+1:
     mov [tok],rax
     mov [cursor],r8
     ret

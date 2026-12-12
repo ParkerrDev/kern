@@ -2,6 +2,8 @@
 
 Treat Kern as experimental. Its safe fragment aims to exclude specific memory errors by construction. The assembly compiler, its encoding of proof obligations, the external solver when used, the OS and the CPU remain trusted. A mistake in one of them can invalidate the result. No independent audit has established end-to-end memory safety.
 
+The [task form](tasks.md) has separate runtime checks and can read files using process authority. The rules below for pure functions do not certify tasks.
+
 ## Design decisions from the interview
 
 The [Developer Voices conversation with Filip Pizło](https://www.youtube.com/watch?v=_SGloEchcog) informed four concrete choices. Timestamps are approximate. The working transcript came from local speech recognition.

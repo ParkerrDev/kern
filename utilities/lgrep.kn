@@ -1,0 +1,348 @@
+task {
+  # LF delimiters are outside both byte budgets. Pattern j occupies
+  # patterns[starts[j] .. starts[j+1]), including when its length is zero.
+  buf patterns[16777216];
+  words starts[4097];
+  var used;
+  var total;
+  var supplied;
+
+  buf record[16777216];
+  buf chunk[65536];
+  var size;
+
+  # The Linux argument vector is read in place. Keep only operand indices.
+  # Index zero denotes implicit standard input.
+  buf item[2097152];
+  words operands[1048576];
+  var files;
+  var name_size;
+
+  var folding;
+  var invert;
+  var quiet;
+  var listing;
+  var counting;
+  var numbering;
+  var prefix;
+
+  buf codes[256];
+  words ready[4096];
+  words fallback[16777216];
+  var ordinal;
+  var hits;
+  var found;
+
+  proc end_pattern() {
+    if total>=len(ready) { fail("lgrep: more than 4096 patterns"); }
+    total=total+1;
+    starts[total]=used;
+    return 0;
+  }
+
+  proc append_patterns(begin,end) {
+    var i=begin;
+    while i<end {
+      let c=item[i];
+      if c==10 {
+        end_pattern();
+      } else {
+        if used>=len(patterns) { fail("lgrep: patterns exceed 16 MiB"); }
+        patterns[used]=c;
+        used=used+1;
+      }
+      i=i+1;
+    }
+    return 0;
+  }
+
+  proc pattern_file(begin,end) {
+    # Shift an attached filename past the option letters before opening.
+    if begin>0 {
+      var i=begin;
+      while i<end {
+        item[i-begin]=item[i];
+        i=i+1;
+      }
+    }
+    var fd=0;
+    var owned=0;
+    if !is(item,end-begin,"-") {
+      fd=open(item,end-begin);
+      owned=1;
+    }
+    var n=read(fd,item,0,len(item));
+    while n>0 {
+      append_patterns(0,n);
+      n=read(fd,item,0,len(item));
+    }
+    if used>starts[total] { end_pattern(); }
+    if owned!=0 { close(fd); }
+    return 0;
+  }
+
+  proc flag(c) {
+    if c==70  { return 0; }              # F
+    if c==110 { numbering=1; return 0; } # n
+    if c==99  { counting=1; return 0; }  # c
+    if c==113 { quiet=1; return 0; }     # q
+    if c==118 { invert=1; return 0; }    # v
+    if c==105 { folding=1; return 0; }   # i
+    if c==108 { listing=1; return 0; }   # l
+    if c==72  { prefix=1; return 0; }    # H
+    if c==104 { prefix=2; return 0; }    # h
+    fail("lgrep: unsupported option");
+    return 0;
+  }
+
+  proc options(index,width) {
+    var next=index+1;
+    var pos=1;
+    var n=width;
+    while pos<n {
+      let c=item[pos];
+      pos=pos+1;
+      if c==101 || c==102 {
+        # -e and -f consume the rest of this group or one more argument.
+        if pos==n {
+          if next>=argc() { fail("lgrep: missing argument to -e or -f"); }
+          n=arg(next,item);
+          next=next+1;
+          pos=0;
+        }
+        supplied=1;
+        if c==101 {
+          append_patterns(pos,n);
+          end_pattern();
+        } else {
+          pattern_file(pos,n);
+        }
+        return next;
+      }
+      flag(c);
+    }
+    return next;
+  }
+
+  proc arguments() {
+    var i=1;
+    var flags=1;
+    while i<argc() {
+      let n=arg(i,item);
+      if flags!=0 && n>=2 && item[0]==45 {
+        if is(item,n,"--help") {
+          say("Usage: lgrep [-FincqvlHh] [-e PATTERN] [-f FILE] [--] [PATTERN] [FILE...]");
+          say("Search LF records for fixed byte strings. Use - for standard input.");
+          say("-e or -f can repeat. Each -e uses LF separators. -f reads LF records.");
+          say("-i folds ASCII. -v inverts. -H shows filenames. -h hides them. -n numbers lines.");
+          say("-q stops at the first hit. -l stops per file. -c counts matching records.");
+          say("Limits: 16 MiB per record, 4096 patterns, 16 MiB total pattern bytes.");
+          say("Exit 0 for a selection, 1 for none, 2 for an error.");
+          return 1;
+        }
+        if is(item,n,"--version") { say("lgrep 0.1.0"); return 1; }
+        if is(item,n,"--") {
+          flags=0;
+          i=i+1;
+        } else {
+          i=options(i,n);
+        }
+      } else {
+        if files>=len(operands) { fail("lgrep: too many operands"); }
+        operands[files]=i;
+        files=files+1;
+        i=i+1;
+      }
+    }
+    return 0;
+  }
+
+  proc normalize() {
+    var i=0;
+    while i<len(codes) {
+      if folding!=0 && i>=65 && i<=90 {
+        codes[i]=i+32;
+      } else {
+        codes[i]=i;
+      }
+      i=i+1;
+    }
+    if folding!=0 {
+      i=0;
+      while i<used {
+        patterns[i]=codes[patterns[i]];
+        i=i+1;
+      }
+    }
+    return 0;
+  }
+
+  # KMP failure links give the longest proper prefix that is also a suffix.
+  # Extend the table only when a mismatch actually needs a new link.
+  # ready[id] counts computed entries. The first link is always zero.
+  proc prepare(id,base,width) {
+    var i=ready[id];
+    if i==0 { i=1; }
+    var k=fallback[base+i-1];
+    while i<width {
+      let c=patterns[base+i];
+      while k>0 && patterns[base+k]!=c {
+        k=fallback[base+k-1];
+      }
+      if patterns[base+k]==c { k=k+1; }
+      fallback[base+i]=k;
+      i=i+1;
+    }
+    ready[id]=width;
+    return 0;
+  }
+
+  proc contains(id) {
+    let base=starts[id];
+    let width=starts[id+1]-base;
+    if width==0 { return 1; }
+    if width>size { return 0; }
+    var i=0;
+    var k=0;
+    while i<size {
+      let c=codes[record[i]];
+      while k>0 && patterns[base+k]!=c {
+        if k>ready[id] { prepare(id,base,k); }
+        k=fallback[base+k-1];
+      }
+      if patterns[base+k]==c {
+        k=k+1;
+        if k==width { return 1; }
+      }
+      i=i+1;
+    }
+    return 0;
+  }
+
+  proc selected() {
+    var id=0;
+    while id<total {
+      if contains(id)!=0 { return 1-invert; }
+      id=id+1;
+    }
+    return invert;
+  }
+
+  proc show_prefix() {
+    if prefix==1 {
+      write(1,item,0,name_size);
+      byte(1,58);
+    }
+    return 0;
+  }
+
+  proc finish_record() {
+    ordinal=ordinal+1;
+    if selected()==0 { return 0; }
+    found=1;
+    hits=hits+1;
+    if quiet!=0 { return 0; }
+    if listing!=0 {
+      write(1,item,0,name_size);
+      byte(1,10);
+      return 0;
+    }
+    if counting==0 {
+      show_prefix();
+      if numbering!=0 {
+        number(1,ordinal);
+        byte(1,58);
+      }
+      write(1,record,0,size);
+      byte(1,10);
+    }
+    return 0;
+  }
+
+  proc scan(fd) {
+    var n=read(fd,chunk,0,len(chunk));
+    while n>0 {
+      var i=0;
+      while i<n {
+        let c=chunk[i];
+        if c==10 {
+          finish_record();
+          size=0;
+          if hits!=0 && (quiet!=0 || listing!=0) { return 0; }
+        } else {
+          if size>=len(record) { fail("lgrep: input record exceeds 16 MiB"); }
+          record[size]=c;
+          size=size+1;
+        }
+        i=i+1;
+      }
+      n=read(fd,chunk,0,len(chunk));
+    }
+    if size>0 { finish_record(); }
+    return 0;
+  }
+
+  proc input(index) {
+    ordinal=0;
+    hits=0;
+    size=0;
+    if index!=0 {
+      name_size=arg(index,item);
+      if !is(item,name_size,"-") {
+        let fd=open(item,name_size);
+        scan(fd);
+        close(fd);
+        return 0;
+      }
+    }
+    # Display standard input as "(standard input)" in prefixes and -l.
+    item[0]=40;
+    item[1]=115;
+    item[2]=116;
+    item[3]=97;
+    item[4]=110;
+    item[5]=100;
+    item[6]=97;
+    item[7]=114;
+    item[8]=100;
+    item[9]=32;
+    item[10]=105;
+    item[11]=110;
+    item[12]=112;
+    item[13]=117;
+    item[14]=116;
+    item[15]=41;
+    name_size=16;
+    scan(0);
+    return 0;
+  }
+
+  proc main() {
+    if arguments()!=0 { return 0; }
+    var first=0;
+    if supplied==0 {
+      if files==0 { fail("lgrep: missing pattern"); }
+      let n=arg(operands[0],item);
+      append_patterns(0,n);
+      end_pattern();
+      first=1;
+    }
+    normalize();
+    if files==first {
+      operands[first]=0;
+      files=first+1;
+    }
+    if files-first>1 && prefix==0 { prefix=1; }
+    while first<files {
+      input(operands[first]);
+      if quiet!=0 && found!=0 { return 0; }
+      if quiet==0 && listing==0 && counting!=0 {
+        show_prefix();
+        number(1,hits);
+        byte(1,10);
+      }
+      first=first+1;
+    }
+    return 1-found;
+  }
+}

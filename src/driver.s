@@ -2,6 +2,7 @@ str check_, "check"
 str build_, "build"
 str smt_, "smt"
 str raw_, "--raw"
+str io_flag, "--io"
 str target_, "--target"
 str target_arm, "aarch64"
 str target_host, "x86_64"
@@ -11,7 +12,7 @@ str laws_, "--laws"
 str default_out, "a.out"
 str ok, "checked\n"
 str warning, "warning: raw code is outside verification\n"
-str usage, "kern check|smt|build FILE [--target x86_64|aarch64] [--laws FILE] [--strict] [--no-solver] [--raw] [-o PATH]\nkern audit EXECUTABLE\n"
+str usage, "kern check|smt|build FILE [--target x86_64|aarch64] [--laws FILE] [--strict] [--no-solver] [--raw|--io] [-o PATH]\nkern audit EXECUTABLE\n"
 str tmp_suffix, ".kern-tmp"
 .bss
 no_solver: .quad 0
@@ -59,6 +60,13 @@ _start:
     jae .Lcompile
     mov r14,[rsp+r13*8+8]
     inc r13
+    mov rdi,r14
+    mov esi,offset io_flag
+    call streq
+    jne .Lnot_io
+    mov qword ptr [allow_io],1
+    jmp .Lopt
+.Lnot_io:
     mov rdi,r14
     mov esi,offset raw_
     call streq
@@ -134,6 +142,10 @@ help:
     call init_native
     smt preamble
     call compile_file
+    cmp qword ptr [task_mode],0
+    jne .Ltask_checked
+    cmp qword ptr [allow_io],0
+    jne task_policy
     mov rax,[lawsfile]
     test rax,rax
     jz 1f
@@ -164,6 +176,7 @@ help:
     error "E47 unresolved obligation needs the external solver"
 3:
     call verify
+.Ltask_checked:
     cmp qword ptr [mode],0
     jne .Lbuild
     mov edi,offset ok
@@ -178,7 +191,12 @@ help:
     jmp success
 .Lbuild:
     mov qword ptr [ghost],0
+    cmp qword ptr [task_mode],0
+    jne 1f
     call finish_native
+    jmp 2f
+1:  call task_finish
+2:
     mov r12,[output]
     cat r13,r12,tmp_suffix
     mov eax,2
@@ -244,6 +262,12 @@ compile_file:
     call next
     cmp qword ptr [tok],0
     je bad_decl
+    cmp qword ptr [tok],ID
+    jne 3f
+    mov rdi,[lexeme]
+    mov esi,offset task_name
+    call streq
+    je task_parse
 3:  call declaration
     cmp qword ptr [tok],0
     jne 3b

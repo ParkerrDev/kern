@@ -2,7 +2,7 @@
 
 [Website](https://parkerrdev.github.io/kern/) · [Acceptance ledger](https://parkerrdev.github.io/kern/status.html) · [Language guide](docs/language.md) · [Examples](examples) · [Benchmarks](docs/measurements.md) · [Token counts](docs/tokens.md)
 
-Kern is an experimental systems language for x86-64 and AArch64 Linux. Its compiler and runtime are written entirely in assembly. The compiler reads a source file, checks it and emits a position-independent ELF directly. Programs need no dynamic loader, standard library, heap or solver at runtime.
+Kern is an experimental systems language for x86-64 and AArch64 Linux. Its compiler and runtime are written entirely in assembly. The compiler reads a source file, checks it and emits a position-independent ELF directly. Executables have no dynamic loader or solver dependency. Pure programs use the stack. Tasks also reserve bounded storage from Linux.
 
 ```kern
 fn clamp(x,lo,hi) req lo <= hi
@@ -50,6 +50,15 @@ printf 'fn main(x) = x+1\n' > build/bad.kn
 ```
 
 Kern reports `E30` with `v_x = 9223372036854775807` in the solver model. Specify how to handle that input with an explicit branch.
+
+## Search a byte stream
+
+```sh
+make lgrep
+printf "red\nblue\nRED" | build/lgrep -in red
+```
+
+This prints `1:red` and `3:RED`. The [search program](utilities/lgrep.kn) implements streaming input, option parsing, matching and output in Kern. Its [task subset](docs/tasks.md) checks failures at runtime. Source verification of this utility is open.
 
 ## Fault-tolerant data
 
