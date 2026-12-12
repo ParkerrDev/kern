@@ -1,0 +1,4 @@
+fn sum(n:u8) ens 2*out == n*(n+1) =
+  fold i in n, s=0 inv 2*s == i*(i+1) { s+i+1 }
+
+fn main() = sum(100)

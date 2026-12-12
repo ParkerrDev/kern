@@ -1,0 +1,139 @@
+import Std
+
+namespace Kern
+
+def fits (n : Int) : Prop := -9223372036854775808 ≤ n ∧ n ≤ 9223372036854775807
+
+structure Interval (x : Int) where
+  lo : Int
+  hi : Int
+  left : lo ≤ x
+  right : x ≤ hi
+
+theorem addRange {x y : Int} (a : Interval x) (b : Interval y)
+    (lo : fits (a.lo + b.lo)) (hi : fits (a.hi + b.hi)) : fits (x + y) := by
+  have := a.left
+  have := a.right
+  have := b.left
+  have := b.right
+  unfold fits at *
+  omega
+
+theorem subRange {x y : Int} (a : Interval x) (b : Interval y)
+    (lo : fits (a.lo - b.hi)) (hi : fits (a.hi - b.lo)) : fits (x - y) := by
+  have := a.left
+  have := a.right
+  have := b.left
+  have := b.right
+  unfold fits at *
+  omega
+
+theorem mulRange {x y : Int} (a : Interval x) (b : Interval y)
+    (ax : 0 ≤ a.lo) (by' : 0 ≤ b.lo) (hi : fits (a.hi * b.hi)) : fits (x * y) := by
+  have hx := Int.le_trans ax a.left
+  have hy := Int.le_trans by' b.left
+  have h₁ := Int.mul_nonneg hx hy
+  have h₂ := Int.mul_le_mul_of_nonneg_right a.right hy
+  have h₃ := Int.mul_le_mul_of_nonneg_left b.right (Int.le_trans hx a.right)
+  unfold fits at *
+  omega
+
+inductive Op where | add | sub | mul
+def applyOp : Op → Int → Int → Int
+  | .add => Int.add
+  | .sub => Int.sub
+  | .mul => Int.mul
+
+inductive Expr where
+  | lit (n : Int)
+  | arg
+  | bin (op : Op) (l r : Expr)
+
+def eval (x : Int) : Expr → Int
+  | .lit n => n
+  | .arg => x
+  | .bin op l r => applyOp op (eval x l) (eval x r)
+
+def safe (x : Int) : Expr → Prop
+  | .lit n => fits n
+  | .arg => fits x
+  | .bin op l r => safe x l ∧ safe x r ∧ fits (applyOp op (eval x l) (eval x r))
+
+inductive Ins where
+  | load (n : Int)
+  | arg
+  | push
+  | combine (op : Op)
+
+def emit : Expr → List Ins
+  | .lit n => [.load n]
+  | .arg => [.arg]
+  | .bin op l r => emit l ++ [.push] ++ emit r ++ [.combine op]
+
+/- Registers and the temporary stack are abstract. A failed arithmetic
+check or a pop of the empty stack halts this model with none. -/
+def run (x : Int) : List Ins → Int → List Int → Option (Int × List Int)
+  | [], a, s => some (a, s)
+  | .load n :: k, _, s => run x k n s
+  | .arg :: k, _, s => run x k x s
+  | .push :: k, a, s => run x k a (a :: s)
+  | .combine _ :: _, _, [] => none
+  | .combine op :: k, a, b :: s =>
+    let n := applyOp op b a
+    if -9223372036854775808 ≤ n ∧ n ≤ 9223372036854775807 then run x k n s else none
+
+theorem lower (x : Int) (e : Expr) (ok : safe x e)
+    (k : List Ins) (a : Int) (s : List Int) :
+    run x (emit e ++ k) a s = run x k (eval x e) s := by
+  induction e generalizing k a s with
+  | lit => simp [run, emit, eval]
+  | arg => simp [run, emit, eval]
+  | bin op l r ihl ihr =>
+    simp only [safe] at ok
+    have h := ok.2.2
+    unfold fits at h
+    simp only [emit, List.append_assoc, List.cons_append, List.nil_append]
+    rw [ihl ok.1, run, ihr ok.2.1, run]
+    simp [eval, h]
+
+def fold (step : Nat → Int → Option Int) (init : Int) : Nat → Option Int
+  | 0 => some init
+  | n + 1 => (fold step init n).bind (step n)
+
+theorem foldSound (n : Nat) (init : Int) (step : Nat → Int → Option Int)
+    (inv : Nat → Int → Prop) (post : Int → Prop)
+    (start : fits init ∧ inv 0 init)
+    (preserve : ∀ i a, i < n → fits a → inv i a →
+      ∃ b, step i a = some b ∧ fits b ∧ inv (i + 1) b)
+    (exit : ∀ a, fits a → inv n a → post a) :
+    ∃ result, fold step init n = some result ∧ fits result ∧ post result := by
+  have partialFold (k : Nat) (limit : k ≤ n) :
+      ∃ a, fold step init k = some a ∧ fits a ∧ inv k a := by
+    induction k with
+    | zero => exact ⟨init, rfl, start⟩
+    | succ i ih =>
+      obtain ⟨a, ha, fa, ia⟩ := ih (by omega)
+      obtain ⟨b, hb, fb, ib⟩ := preserve i a limit fa ia
+      exact ⟨b, by simp [fold, ha, hb], fb, ib⟩
+  obtain ⟨a, ha, fa, ia⟩ := partialFold n (by omega)
+  exact ⟨a, ha, fa, exit a fa ia⟩
+
+end Kern
+
+namespace Kern
+
+/- A fixed array occupies [base, base + 8*size) in its frame. -/
+theorem slotBounds (base size i : Int)
+    (inFrame : -65536 ≤ base ∧ base + 8*size ≤ 0)
+    (valid : 0 ≤ i ∧ i < size) :
+    -65536 ≤ base + 8*i ∧ base ≤ base + 8*i ∧
+    base + 8*i + 7 < base + 8*size ∧ base + 8*i + 7 < 0 := by
+  omega
+
+/- cmp rax, size followed by unsigned jb. The length is at most 256. -/
+theorem indexGuard (i size : Int) (input : fits i) (length : 1 ≤ size ∧ size ≤ 256) :
+    (if i < 0 then i + 18446744073709551616 else i) < size ↔ 0 ≤ i ∧ i < size := by
+  unfold fits at input
+  split <;> omega
+
+end Kern

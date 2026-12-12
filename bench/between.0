@@ -1,0 +1,17 @@
+pub fn main(world: World) -> Void raises {
+    let x: Maybe<String> = std.args.get(1)
+    let y: Maybe<String> = std.args.get(2)
+    let z: Maybe<String> = std.args.get(3)
+    if x.has && y.has && z.has {
+        let a: Maybe<i32> = std.parse.parseI32(x.value)
+        let b: Maybe<i32> = std.parse.parseI32(y.value)
+        let c: Maybe<i32> = std.parse.parseI32(z.value)
+        if a.has && b.has && c.has {
+            if a.value <= b.value && b.value <= c.value {
+                check world.out.write("1\n")
+            } else {
+                check world.out.write("0\n")
+            }
+        }
+    }
+}

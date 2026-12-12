@@ -1,0 +1,1 @@
+fn main(a,b,c) = max(min(a,b),min(max(a,b),c))

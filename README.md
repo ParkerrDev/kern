@@ -1,0 +1,88 @@
+# <img src="docs/mark.svg" alt="" width="32" height="32"> Kern
+
+[Website](https://parkerrdev.github.io/kern/) · [Language guide](docs/language.md) · [Examples](examples) · [Benchmarks](docs/measurements.md) · [Token counts](docs/tokens.md)
+
+Kern is an experimental systems language for x86-64 Linux. Its compiler and runtime are written entirely in assembly. The compiler reads a source file, checks it and emits a position-independent ELF directly. Programs need no dynamic loader, standard library, heap or solver at runtime.
+
+```kern
+fn clamp(x,lo,hi) req lo <= hi
+  ens out >= lo && out <= hi =
+  if x < lo { lo } else { if x > hi { hi } else { x } }
+
+fn main(x) = clamp(x,0,100)
+
+law stable(x) = main(main(x)) == main(x)
+never outside(x) = main(x) < 0 || main(x) > 100
+```
+
+The two claims cover every signed 64-bit input. Changing the upper branch to return `x` breaks the contract. Kern stops before it writes an executable.
+
+## Build and run
+
+On x86-64 Linux, install Git, GNU Make and GNU binutils. The first example needs only the assembly compiler and prints `100`.
+
+```sh
+git clone https://github.com/ParkerrDev/kern.git
+cd kern
+make
+./kern build bench/clamp.kn --no-solver -o build/clamp
+./build/clamp 145
+```
+
+For symbolic proofs, install the pinned Z3 executable locally with `uv`, or use an existing `/usr/bin/z3`. The compiler looks in `.venv/bin` beside its executable first.
+
+```sh
+make solver
+./kern build examples/clamp.kn --laws examples/laws.kn -o build/clamp
+./build/clamp 145
+./kern check examples/math.kn
+./kern build examples/sum.kn -o build/sum
+./build/sum
+```
+
+The programs print `100` and `5050`. For a counterexample, try an increment with no upper bound.
+
+```sh
+printf 'fn main(x) = x+1\n' > build/bad.kn
+./kern check build/bad.kn
+```
+
+Kern reports `E30` with `v_x = 9223372036854775807` in the solver model. Specify how to handle that input with an explicit branch.
+
+## Fault-tolerant data
+
+```sh
+./kern build examples/sensors.kn --strict --laws examples/sensors.laws.kn -o build/sensors
+./kern audit build/sensors
+./build/sensors 21 22 9223372036854775807
+```
+
+The result is `22`. The sensor program uses a median for noisy input, three replicas for a protected local and a runtime check of a proven invariant. See the [fault model](docs/resilience.md) for the conditions under which each mechanism works.
+
+## Where to look
+
+| Question | Starting point |
+| --- | --- |
+| What can I write? | [Language guide](docs/language.md) |
+| How are invalid accesses prevented? | [Memory and trust model](docs/security.md) and [packet example](examples/packet.kn) |
+| How do I prove a loop? | [Sum with an invariant](examples/sum.kn) |
+| What was formally checked? | [Verification scope](docs/verification.md) |
+| How fast is it? | [Reproducible benchmark](docs/measurements.md) |
+| Which sources informed the design? | [Pinned reference implementations](docs/references.md) |
+| Where does the compiler start? | [Assembly entry point](src/driver.s) and [source layout](src/kern.s) |
+
+## Experimental measurements
+
+The first milestone, M1, requires four full command-line tools on two native CPU targets, verified laws, hardware tests and independent evaluation. **M0 is still open.** No M1 gate or stretch claim has passed. The following pilots are outside the acceptance study.
+
+The [clamp program](bench/clamp.kn) compiled in a median 0.468 ms and produced a 514-byte ELF on one Linux host. The [longer version](examples/clamp.kn) with contracts and [strict laws](examples/laws.kn) took 9.539 ms. These numbers cover one tiny command-line program. See the [measurements and limitations](docs/measurements.md).
+
+The [token suite](docs/tokens.md) runs three tasks in 13 languages. It reports source size, cost with a fixed brief and cost per submission passing the public cases. Each submission has to pass every case for its task. The count excludes reasoning and retries.
+
+## Reproduce the checks
+
+`make verify` runs the Python black-box tests, Lean proofs, Bend verdict, branch mutation and ML-DSA-65 signature tests. It needs Z3, Python 3, Lean 4, Bend 2 and an OpenSSL installation supporting ML-DSA-65. Tested with Lean 4.34.0, Bend 2.0.40 and OpenSSL 4.1.1. None of these tools build the compiler. `make bench` separately needs uv, GCC, G++, rustup, Cargo, rustfmt and Clippy. `make compare` adds Zig and the available comparison toolchains. `make tokens` runs the three-task suite. Both write local reports under `build/`.
+
+The [website](docs/index.html) is static. After installing Z3, run `make site` to regenerate its six recorded proof outcomes and chart data from the committed benchmark files. After `make tokens`, run `make site-check` with Node.js installed to check for stale data and test the scoring rules.
+
+Kern currently supports integer and Boolean programs, local fixed arrays, contracts, arithmetic laws and bounded folds. It has no general heap, user-defined data types, modules, concurrency, general recursion or stable ABI. It is an early compiler with partial formal coverage. Keep production secrets and untrusted execution outside this prototype.

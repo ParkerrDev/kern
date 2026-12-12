@@ -1,0 +1,5 @@
+fn clamp(x,lo,hi) req lo <= hi
+  ens out >= lo && out <= hi =
+  if x < lo { lo } else { if x > hi { hi } else { x } }
+
+fn main(x) = clamp(x,0,100)

@@ -1,0 +1,2 @@
+law stable(x) = main(main(x)) == main(x)
+never outside(x) = main(x) < 0 || main(x) > 100

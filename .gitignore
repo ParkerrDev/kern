@@ -1,0 +1,8 @@
+.venv/
+/build/
+/kern
+/a.out
+/bench/rust/target/
+__pycache__/
+/.research/
+/.zero/

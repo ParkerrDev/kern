@@ -1,0 +1,1 @@
+fn main(x) = min(max(x,0),100)

@@ -1,0 +1,100 @@
+.PHONY: all solver clean
+all: kern
+
+kern: $(wildcard src/*.s)
+	mkdir -p build
+	as --64 -g src/kern.s -o build/kern.o
+	ld -z noexecstack build/kern.o -o kern
+
+solver:
+	uv venv --allow-existing .venv
+	uv pip install z3-solver==5.5.0.0
+
+clean:
+	rm -rf build kern
+
+.PHONY: test proofs verify bench seal authenticate pq-test
+test: kern
+	python3 tests/compiler.py
+	python3 tests/resilience.py
+
+proofs: kern
+	./kern build examples/clamp.kn --laws examples/laws.kn -o build/clamp
+	lean proofs/Kern.lean
+	lean proofs/Resilience.lean
+	lean proofs/Clamp.lean
+	BEND_NO_TELEMETRY=1 bend proofs/Ownership.bend --verdict
+
+verify: test mutation pq-test
+
+bench: kern solver
+	uv pip install tiktoken==0.14.0
+	cd bench/rust && cargo fmt --check && cargo clippy --locked --all-targets --all-features -- -D warnings && cargo build --locked --release
+	.venv/bin/python bench/measure.py
+
+# Release operations are external to the compiler. The signing target has
+# no way to forward --raw and always compiles against a separate laws file.
+SOURCE ?= examples/clamp.kn
+LAWS ?= examples/laws.kn
+ARTIFACT ?= build/release
+export SOURCE LAWS ARTIFACT SIGN_KEY VERIFY_KEY
+
+seal: kern
+	@set -eu; umask 077; \
+	test -n "$$SIGN_KEY" && test -n "$$VERIFY_KEY" || { echo 'set SIGN_KEY and VERIFY_KEY'; exit 1; }; \
+	work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+	./kern build "$$SOURCE" --laws "$$LAWS" --strict -o "$$work/program"; \
+	openssl pkey -pubin -in "$$VERIFY_KEY" -noout -text_pub | grep -Fxq 'ML-DSA-65 Public-Key:'; \
+	openssl pkeyutl -sign -rawin -inkey "$$SIGN_KEY" -in "$$work/program" -out "$$work/sig"; \
+	openssl pkeyutl -verify -rawin -pubin -inkey "$$VERIFY_KEY" -in "$$work/program" -sigfile "$$work/sig"; \
+	mv -fT "$$work/program" "$$ARTIFACT"; mv -fT "$$work/sig" "$$ARTIFACT.sig"
+
+authenticate:
+	@set -eu; \
+	test -n "$$VERIFY_KEY"; \
+	openssl pkey -pubin -in "$$VERIFY_KEY" -noout -text_pub | grep -Fxq 'ML-DSA-65 Public-Key:'; \
+	openssl pkeyutl -verify -rawin -pubin -inkey "$$VERIFY_KEY" -in "$$ARTIFACT" -sigfile "$$ARTIFACT.sig"
+
+pq-test: kern
+	@set -eu; umask 077; \
+	work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+	export ARTIFACT="$$work/clamp" SIGN_KEY="$$work/private" VERIFY_KEY="$$work/public"; \
+	openssl genpkey -algorithm ML-DSA-65 -out "$$SIGN_KEY"; \
+	openssl pkey -in "$$SIGN_KEY" -pubout -out "$$VERIFY_KEY"; \
+	$(MAKE) --no-print-directory seal; \
+	$(MAKE) --no-print-directory authenticate; \
+	printf x >> "$$ARTIFACT"; \
+	if $(MAKE) --no-print-directory authenticate >/dev/null 2>&1; then echo 'accepted a modified binary'; exit 1; fi; \
+	if $(MAKE) --no-print-directory seal SOURCE=examples/raw.kn >/dev/null 2>&1; then echo 'signed raw code'; exit 1; fi; \
+	echo 'modified executable and raw build rejected'
+
+.PHONY: mutation
+mutation: proofs
+	@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+	mkdir "$$work/build"; cp build/clamp "$$work/build/clamp"; \
+	printf '\237' | dd of="$$work/build/clamp" conv=notrunc bs=1 seek=210 status=none; \
+	if (cd "$$work" && lean "$(CURDIR)/proofs/Clamp.lean") >"$$work/log" 2>&1; then \
+		echo 'Lean accepted a changed signed comparison'; exit 1; \
+	fi; grep -q 'unsolved goals' "$$work/log" || { cat "$$work/log"; exit 1; }; \
+	echo 'Lean rejected the changed comparison'
+
+.PHONY: compare tokens prepare-comparison
+prepare-comparison: kern solver
+	uv pip install tiktoken==0.14.0 ziglang==0.17.1
+	cd bench/rust && cargo fmt --check && cargo clippy --locked --all-targets --all-features -- -D warnings && cargo build --locked --release
+
+compare: prepare-comparison
+	.venv/bin/python bench/measure.py --compare
+
+tokens: prepare-comparison
+	.venv/bin/python bench/tokens.py --compare
+
+.PHONY: site site-check
+site: kern
+	python3 tools/site.py
+
+site-check: kern
+	python3 tools/site.py --check
+	node --check docs/data.js
+	node --check docs/site.js
+	.venv/bin/python tests/benchmarks.py

@@ -1,0 +1,121 @@
+# A fold is the whole function body. Its bound is evaluated once. The
+# arbitrary step is scoped separately from the exit-state assumption.
+str inv_def, "(define-fun Inv (("
+str inv_sep, " Int)("
+str inv_body, " Int)) Bool "
+str inv_start, "(Inv 0 "
+str inv_step, "(Inv (+ 1 "
+str inv_call, "(Inv "
+str final_name, "fold_result"
+str nonneg_msg, "E41 fold count may be negative"
+str init_msg, "E42 invariant fails at entry"
+str step_msg, "E43 invariant not preserved"
+str bound_step, ") (< "
+str inv_guard, "(assert (and (<= 0 "
+str step_tail, ") "
+fold:
+    save
+    mov rbx,[current]
+    cmp qword ptr [rbx+F_ENS],0
+    je .Lbad_fold
+    cmp qword ptr [rbx+F_RET],0
+    jne .Lbad_fold
+    mov qword ptr [rbx+F_ABSTRACT],1
+    call next
+    call name
+    mov r12,rax
+    want K_IN
+    call expr
+    call is_int
+    mov r14,[rax]
+    cat rax,nat_,r14,shut
+    mov edi,offset nonneg_msg
+    call prove
+    call slot
+    mov rbp,rax
+    call store_slot
+    # Reserve all three before parsing an initializer with its own locals.
+    call slot
+    call slot
+    want 44
+    call name
+    mov r13,rax
+    want 61
+    call expr
+    call is_int
+    mov r15,[rax]
+    lea rax,[rbp-8]
+    call store_slot
+    xor eax,eax
+    call literal
+    lea rax,[rbp-16]
+    call store_slot
+    # rbp = limit offset, rbp-8 = accumulator, rbp-16 = index.
+    push [bind_end]
+    mov rax,r12
+    call integer
+    mov rdi,r12
+    mov rsi,rax
+    lea rcx,[rbp-16]
+    call bind
+    mov rax,r13
+    call integer
+    mov rdi,r13
+    mov rsi,rax
+    lea rcx,[rbp-8]
+    call bind
+    smt declare_,r12,space,s_int,end1,declare_,r13,space,s_int,end1
+    want INV
+    mov qword ptr [ghost],1
+    call expr
+    call is_bool
+    mov r8,[rax]
+    smt inv_def,r12,inv_sep,r13,inv_body,r8,end1
+    cat rax,inv_start,r15,shut
+    mov edi,offset init_msg
+    call prove
+    smt topush,inv_guard,r12,bound_step,r12,space,r14,end3
+    smt assert_,s_fits,r13,end2,assert_,inv_call,r12,space,r13,end2
+    mov qword ptr [ghost],0
+    mov r15,[code_end]
+    lea rax,[rbp-16]
+    call load_slot
+    emit 0x48,0x3b,0x85
+    mov rax,rbp
+    call imm32
+    emit 0x0f,0x8d
+    push [code_end]
+    xor eax,eax
+    call imm32
+    inc qword ptr [nesting]
+    call block
+    dec qword ptr [nesting]
+    call is_int
+    mov r8,[rax]
+    cat rax,inv_step,r12,step_tail,r8,shut
+    mov edi,offset step_msg
+    call prove
+    smt topop
+    lea rax,[rbp-8]
+    call store_slot
+    emit 0x48,0xff,0x85
+    lea rax,[rbp-16]
+    call imm32
+    emit 0xe9
+    mov rax,r15
+    sub rax,[code_end]
+    sub eax,4
+    call imm32
+    pop rdi
+    call patch
+    lea rax,[rbp-8]
+    call load_slot
+    pop rdi
+    call unwind
+    smt declare_,final_name,space,s_int,end1,assert_,s_fits,final_name,end2
+    smt assert_,inv_call,r14,space,final_name,end2
+    mov rax,offset final_name
+    call integer
+    done
+.Lbad_fold:
+    error "E44 fold needs an integer function with ens"

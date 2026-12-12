@@ -1,0 +1,1 @@
+law inside(a,b,c) = main(a,b,c)==if a<=b && b<=c { 1 } else { 0 }

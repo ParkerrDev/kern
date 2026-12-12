@@ -1,0 +1,4 @@
+def square(x:int) = x*x
+law difference(a:int,b:int) = square(a)-square(b) == (a-b)*(a+b)
+never negative(x:int) = square(x) < 0
+never no_integer_root(x:int) = 2*x == 1

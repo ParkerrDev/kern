@@ -1,0 +1,325 @@
+# Frame slots are relative to rbp. Positive offsets are caller arguments.
+.equ B_VAL,8
+.equ B_SLOT,16
+.equ B_USED,24
+.equ B_MOVED,32
+.equ B_LINE,40
+.equ B_KEEP,48
+.equ B_SIZE,56
+.bss
+bindings: .skip B_SIZE*4096
+bind_end: .quad 0
+.text
+find_binding:
+    mov r8,[bind_end]
+    mov r9,rdi
+1:  cmp r8,offset bindings
+    jbe 2f
+    sub r8,B_SIZE
+    mov rdi,r9
+    mov rsi,[r8]
+    call streq
+    jne 1b
+    mov rax,r8
+    ret
+2:  xor eax,eax
+    ret
+# rdi name, rsi value, rcx frame offset
+bind:
+    push rsi
+    call find_binding
+    pop rsi
+    test rax,rax
+    jnz shadow
+    mov rax,[bind_end]
+    cmp rax,offset bindings+B_SIZE*4096
+    jae large
+    mov [rax],r9
+    mov [rax+B_VAL],rsi
+    mov [rax+B_SLOT],rcx
+    mov qword ptr [rax+B_USED],0
+    mov qword ptr [rax+B_MOVED],0
+    mov qword ptr [rax+B_KEEP],0
+    mov rdx,[here]
+    mov [rax+B_LINE],rdx
+    add qword ptr [bind_end],B_SIZE
+    ret
+shadow:
+    error "E15 duplicate name or shadowing"
+# No unused bindings, including parameters.
+unwind:
+    mov rax,[bind_end]
+1:  cmp rax,rdi
+    jbe 2f
+    sub rax,B_SIZE
+    cmp qword ptr [rax+B_USED],0
+    jne 1b
+    mov rdx,[rax+B_LINE]
+    mov [here],rdx
+    error "E16 unused binding"
+2:  mov [bind_end],rdi
+    ret
+slot:
+    add qword ptr [framesize],8
+    cmp qword ptr [framesize],65536
+    ja large
+    mov rax,[framesize]
+    neg rax
+    ret
+store_slot:
+    emit 0x48,0x89,0x85
+    jmp imm32
+load_slot:
+    emit 0x48,0x8b,0x85
+    jmp imm32
+variable:
+    save
+    call find_binding
+    test rax,rax
+    je missing
+    mov r12,rax
+    cmp qword ptr [rax+B_MOVED],0
+    jne moved
+    mov qword ptr [rax+B_USED],1
+    mov r13,[rax+B_VAL]
+    cmp qword ptr [tok],91
+    je .Lindex
+    cmp qword ptr [r13+SORT],1
+    jbe 1f
+    cmp qword ptr [nesting],0
+    jne move_scope
+    cmp qword ptr [ghost],0
+    jne move_scope
+    mov qword ptr [r12+B_MOVED],1
+    # A move transfers compile-time frame metadata. No pointer is copied.
+    mov rax,r13
+    done
+1:  mov rax,[r12+B_SLOT]
+    cmp qword ptr [r12+B_KEEP],0
+    je 2f
+    emit 0x48,0x8d,0x95
+    call imm32
+    mov esi,offset read_triple
+    mov ecx,read_triple_end-read_triple
+    call append_code
+    mov rax,r13
+    done
+2:
+    call load_slot
+    mov rax,r13
+    done
+missing:
+    error "E17 unknown name or forward call"
+moved:
+    error "E18 use after move"
+move_scope:
+    error "E19 array moves require unconditional runtime code"
+str idx_low, "(and (<= 0 "
+str idx_high, ") (< "
+str select_, "(select "
+str idx_msg, "E20 index may be out of bounds"
+.Lindex:
+    mov rbx,[r13+SORT]
+    dec rbx
+    jle type_error
+    call next
+    inc qword ptr [nesting]
+    call expr
+    dec qword ptr [nesting]
+    call is_int
+    mov r14,rax
+    want 93
+    cmp qword ptr [r14+KNOWN],0
+    je 1f
+    cmp qword ptr [r14+LO],0
+    jl 1f
+    cmp [r14+HI],rbx
+    jl 2f
+1:  mov rdi,rbx
+    call decimal
+    mov r8,rdi
+    mov r9,[r14]
+    cat rax,idx_low,r9,idx_high,r9,space,r8,close2
+    mov edi,offset idx_msg
+    call prove
+2:  # One unsigned check rejects negative indices and addresses past the end.
+    # Trap before loading the array base. Keep this independent of the SMT proof.
+    emit 0x48,0x3d
+    mov rax,rbx
+    call imm32
+    emit 0x72,0x02,0x0f,0x0b,0x0f,0xae,0xe8
+    # mov rax, [rbp + rax*8 + displacement]. Neither the displacement
+    # nor the length can be supplied by program data.
+    emit 0x48,0x8b,0x84,0xc5
+    mov rax,[r13+LO]
+    call imm32
+    mov r8,[r13]
+    mov r9,[r14]
+    cat rax,select_,r8,space,r9,shut
+    call integer
+    done
+
+length_of:
+    save
+    call next
+    want 40
+    call name
+    mov rdi,rax
+    call find_binding
+    test rax,rax
+    jz missing
+    cmp qword ptr [rax+B_MOVED],0
+    jne moved
+    mov qword ptr [rax+B_USED],1
+    mov rax,[rax+B_VAL]
+    mov r12,[rax+SORT]
+    dec r12
+    jle type_error
+    want 41
+    mov rax,r12
+    call literal
+    mov rdi,r12
+    call decimal
+    mov r8,rdi
+    cat rax,r8
+    call integer
+    mov qword ptr [rax+KNOWN],1
+    mov [rax+LO],r12
+    mov [rax+HI],r12
+    done
+
+str const_array, "((as const (Array Int Int)) 0)"
+str store_, "(store "
+array_literal:
+    save
+    cmp qword ptr [ghost],0
+    jne type_error
+    call next
+    xor ebx,ebx
+    mov r12,offset const_array
+1:  cmp ebx,256
+    jae large
+    call expr
+    call is_int
+    mov r13,[rax]
+    call push_result
+    mov rdi,rbx
+    call decimal
+    mov r8,rdi
+    cat r12,store_,r12,space,r8,space,r13,shut
+    inc ebx
+    cmp qword ptr [tok],44
+    jne 2f
+    call next
+    jmp 1b
+2:  want 93
+    mov r14,rbx
+3:  call slot
+    emit 0x58
+    call store_slot
+    dec r14
+    jnz 3b
+    lea rdx,[rbx+1]
+    mov rax,r12
+    call value
+    mov rdx,[framesize]
+    neg rdx
+    mov [rax+LO],rdx
+    done
+
+read_triple:
+    recover_word
+read_triple_end:
+watch_code:
+    watch_bool
+watch_end:
+str watch_msg, "E49 watch can fail on a valid execution"
+bad_monitor:
+    error "E50 keep and watch require safe runtime code and scalar values"
+monitor_context:
+    cmp qword ptr [ghost],0
+    jne bad_monitor
+    cmp qword ptr [raw_fn],0
+    jne bad_monitor
+    ret
+block:
+    save
+    mov r12,[bind_end]
+    want 123
+.Lstmt:
+    cmp qword ptr [tok],PROVE
+    je .Lproof
+    cmp qword ptr [tok],WATCH
+    je .Lwatch
+    xor ebx,ebx
+    cmp qword ptr [tok],KEEP
+    jne 2f
+    call monitor_context
+    inc ebx
+    jmp .Llocal
+2:
+    cmp qword ptr [tok],LET
+    jne .Lresult
+.Llocal:
+    call next
+    call name
+    mov r13,rax
+    want 61
+    call expr
+    mov r14,rax
+    xor r15d,r15d
+    test ebx,ebx
+    jz 2f
+    cmp qword ptr [rax+SORT],1
+    ja bad_monitor
+    call slot
+    call store_slot
+    call slot
+    call store_slot
+    jmp 3f
+2:
+    cmp qword ptr [rax+SORT],1
+    ja 1f
+3:
+    call slot
+    mov r15,rax
+    call store_slot
+1:  mov rdi,r13
+    mov rsi,r14
+    mov rcx,r15
+    call bind
+    mov [rax+B_KEEP],rbx
+    want 59
+    jmp .Lstmt
+.Lwatch:
+    call monitor_context
+    call next
+    call expr
+    call is_bool
+    mov rax,[rax]
+    mov edi,offset watch_msg
+    call prove
+    mov esi,offset watch_code
+    mov ecx,watch_end-watch_code
+    call append_code
+    want 59
+    jmp .Lstmt
+.Lproof:
+    call next
+    inc qword ptr [ghost]
+    call expr
+    dec qword ptr [ghost]
+    call is_bool
+    mov rax,[rax]
+    mov edi,offset prove_msg
+    call prove
+    want 59
+    jmp .Lstmt
+.Lresult:
+    call expr
+    mov r13,rax
+    mov rdi,r12
+    call unwind
+    want 125
+    mov rax,r13
+    done

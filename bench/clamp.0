@@ -1,0 +1,14 @@
+pub fn main(world: World) -> Void raises {
+    let arg: Maybe<String> = std.args.get(1)
+    if arg.has {
+        let n: Maybe<i32> = std.parse.parseI32(arg.value)
+        if std.str.startsWith(arg.value, "-") {
+            check world.out.write("0\n")
+        } else if !n.has || n.value > 100 {
+            check world.out.write("100\n")
+        } else {
+            check world.out.write(arg.value)
+            check world.out.write("\n")
+        }
+    }
+}

@@ -1,0 +1,14 @@
+# Compare a new sample against a three-reading baseline.
+# A threshold of three median absolute deviations is a policy choice.
+fn med(a,b,c) = max(min(a,b),min(max(a,b),c))
+fn dist(x,y) req -2147483648<=x && x<=2147483647 &&
+                 -2147483648<=y && y<=2147483647 = max(x,y)-min(x,y)
+fn valid(x):bool = -2147483648<=x && x<=2147483647
+
+# Return -1 for invalid data, 1 for a flagged reading, 0 otherwise.
+fn main(a,b,c,x) = if valid(a) && valid(b) && valid(c) && valid(x) {
+  keep center = med(a,b,c);
+  keep mad = med(dist(a,center),dist(b,center),dist(c,center));
+  watch mad >= 0;
+  if dist(x,center) > 3*mad { 1 } else { 0 }
+} else { -1 }

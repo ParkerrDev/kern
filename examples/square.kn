@@ -1,0 +1,3 @@
+law square_bound(x:u8) = x*x <= 65025
+never wraps(x:u8) = x*x > 65025
+fn main(x) = if x >= 0 && x <= 255 { x } else { 0 }

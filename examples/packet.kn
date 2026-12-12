@@ -1,0 +1,8 @@
+# The reported length is untrusted. Return the last included byte or -1.
+fn main(n) = {
+  let payload = [12,34,56,78];
+  if n > 0 && n <= len(payload) { payload[n-1] } else { -1 }
+}
+
+never oversized(n) = n > 4 && main(n) != -1
+law complete() = main(4) == 78

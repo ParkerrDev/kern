@@ -1,0 +1,1 @@
+law middle(a,b,c) = main(a,b,c)==min(max(a,b),max(min(a,b),c))

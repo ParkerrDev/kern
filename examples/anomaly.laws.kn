@@ -1,0 +1,4 @@
+law center_ok(a:i32,b:i32,c:i32) = main(a,b,c,med(a,b,c)) == 0
+law invalid_input(a,b,c,x) req !valid(x) = main(a,b,c,x) == -1
+law zero_spread(a:i32,x:i32) req a!=x = main(a,a,a,x) == 1
+never bad_status(a,b,c,x) = main(a,b,c,x) < -1 || main(a,b,c,x) > 1

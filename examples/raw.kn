@@ -1,0 +1,2 @@
+raw fn twice(x) = asm(x) "add rax, rax"
+raw fn main(x) = bytes(twice(x)) "48 ff c0"

@@ -1,0 +1,486 @@
+# A scalar has a logical term, a sort, and optionally a known i64 interval.
+# Arrays use a length in the sort field (length + 1).
+.equ TERM,0
+.equ SORT,8
+.equ KNOWN,16
+.equ LO,24
+.equ HI,32
+.equ V_SIZE,40
+.bss
+depth: .quad 0
+framesize: .quad 0
+nesting: .quad 0
+.text
+integer:
+    xor edx,edx
+    jmp value
+boolean:
+    mov edx,1
+value:
+    mov rcx,[heap]
+    add rcx,7
+    and rcx,-8
+    cmp rcx,offset script-V_SIZE-1
+    jae large
+    mov [rcx],rax
+    mov [rcx+SORT],rdx
+    mov qword ptr [rcx+KNOWN],0
+    lea rax,[rcx+V_SIZE]
+    mov [heap],rax
+    mov rax,rcx
+    ret
+is_int:
+    cmp qword ptr [rax+SORT],0
+    jne need_int
+    ret
+need_int:
+    error "E10 expected an integer"
+is_bool:
+    cmp qword ptr [rax+SORT],1
+    je 1f
+    error "E11 expected bool"
+1:  ret
+type_error:
+    error "E12 incompatible types"
+# Literals are canonicalized to prevent solver-specific numeral parsing.
+number:
+    save
+    mov r12,rdi
+    mov rbx,[lexeme]
+    xor eax,eax
+1:  movzx edx,byte ptr [rbx]
+    sub edx,48
+    imul rax,rax,10
+    jo bad_num
+    sub rax,rdx
+    jo bad_num
+    inc rbx
+    cmp byte ptr [rbx],0
+    jne 1b
+    test r12,r12
+    jnz 2f
+    neg rax
+    jo bad_num
+2:  mov r13,rax
+    call literal
+    mov rdi,r13
+    test rdi,rdi
+    jns 3f
+    neg rdi
+3:  call decimal
+    mov r8,rdi
+    test r13,r13
+    js 4f
+    cat rax,r8
+    jmp 5f
+4:  cat rax,s_neg,r8,shut
+5:  call integer
+    mov qword ptr [rax+KNOWN],1
+    mov [rax+LO],r13
+    mov [rax+HI],r13
+    mov r14,rax
+    call next
+    mov rax,r14
+    done
+bad_num:
+    error "E13 literal outside i64"
+
+# Operator table: token, precedence, SMT prefix, encoding length and bytes.
+.macro op key, prec, form, bytes:vararg
+    .pushsection .rodata
+.Lform\@: .asciz "(\form "
+    .popsection
+    .long \key,\prec
+    .quad .Lform\@
+    .byte 2f-1f
+1:  .byte \bytes
+2:  .zero 15-(2b-1b)
+.endm
+.data
+operators:
+    op K_OR,1,"or",0x90
+    op K_AND,2,"and",0x90
+    op K_EQ,3,"=",0x48,0x39,0xc8,0x0f,0x94,0xc0,0x0f,0xb6,0xc0
+    op K_NE,3,"distinct",0x48,0x39,0xc8,0x0f,0x95,0xc0,0x0f,0xb6,0xc0
+    op 60,4,"<",0x48,0x39,0xc8,0x0f,0x9c,0xc0,0x0f,0xb6,0xc0
+    op 62,4,">",0x48,0x39,0xc8,0x0f,0x9f,0xc0,0x0f,0xb6,0xc0
+    op K_LE,4,"<=",0x48,0x39,0xc8,0x0f,0x9e,0xc0,0x0f,0xb6,0xc0
+    op K_GE,4,">=",0x48,0x39,0xc8,0x0f,0x9d,0xc0,0x0f,0xb6,0xc0
+    op 43,5,"+",0x48,0x01,0xc8
+    op 45,5,"-",0x48,0x29,0xc8
+    op 42,6,"*",0x48,0x0f,0xaf,0xc1
+    op 47,6,"quot",0x48,0x99,0x48,0xf7,0xf9
+    op 37,6,"k_rem",0x48,0x99,0x48,0xf7,0xf9,0x48,0x89,0xd0
+    .long 0,0
+.text
+expr:
+    mov edi,1
+parse_prec:
+    save
+    inc qword ptr [depth]
+    cmp qword ptr [depth],128
+    ja large
+    mov ebp,edi
+    call atom
+    mov r12,rax
+.Lmore:
+    mov r13,offset operators
+    mov rax,[tok]
+1:  cmp dword ptr [r13],0
+    je .Lexpr_done
+    cmp [r13],eax
+    je 2f
+    add r13,32
+    jmp 1b
+2:  cmp [r13+4],ebp
+    jb .Lexpr_done
+    mov r15,[here]
+    call next
+    cmp dword ptr [r13+4],2
+    jbe .Lshort
+    call push_result
+    mov edi,[r13+4]
+    inc edi
+    call parse_prec
+    mov r14,rax
+    mov rax,[r12+SORT]
+    cmp rax,[r14+SORT]
+    jne type_error
+    cmp rax,1
+    ja type_error
+    cmp dword ptr [r13+4],3
+    je 3f
+    test rax,rax
+    jnz need_int
+3:  emit 0x48,0x89,0xc1,0x58
+    lea rsi,[r13+17]
+    movzx ecx,byte ptr [r13+16]
+    call append_code
+    jmp .Lcombine
+.Lshort:
+    mov rax,r12
+    call is_bool
+    emit 0x48,0x85,0xc0
+    mov r8,[r12]
+    cmp dword ptr [r13],K_AND
+    je 1f
+    emit 0x0f,0x85
+    cat r8,s_not,r8,shut
+    jmp 2f
+1:  emit 0x0f,0x84
+2:  push [code_end]
+    xor eax,eax
+    call imm32
+    push [guard]
+    mov r9,[guard]
+    cat rax,s_and,r9,space,r8,shut
+    mov [guard],rax
+    inc qword ptr [nesting]
+    mov edi,[r13+4]
+    inc edi
+    call parse_prec
+    dec qword ptr [nesting]
+    call is_bool
+    mov r14,rax
+    pop [guard]
+    pop rdi
+    call patch
+.Lcombine:
+    mov r8,[r13+8]
+    mov r9,[r12]
+    mov r10,[r14]
+    cat rax,r8,r9,space,r10,shut
+    cmp dword ptr [r13+4],4
+    ja 1f
+    call boolean
+    call compare_ranges
+    jmp 2f
+1:  push [last_line]
+    mov [last_line],r15
+    call arithmetic
+    pop [last_line]
+2:  mov r12,rax
+    jmp .Lmore
+.Lexpr_done:
+    mov rax,r12
+    dec qword ptr [depth]
+    done
+
+# For a strict comparison the largest left endpoint must be smaller
+# than the smallest right endpoint. Reverse operands for greater-than.
+compare_ranges:
+    cmp qword ptr [r12+SORT],0
+    jne .Lundecided
+    cmp qword ptr [r12+KNOWN],0
+    je .Lundecided
+    cmp qword ptr [r14+KNOWN],0
+    je .Lundecided
+    mov r8,r12
+    mov r9,r14
+    mov ecx,[r13]
+    cmp ecx,62
+    je 1f
+    cmp ecx,K_GE
+    jne 2f
+1:  xchg r8,r9
+2:  mov r10,[r8+HI]
+    mov r11,[r8+LO]
+    cmp ecx,K_LE
+    je .Lnon_strict
+    cmp ecx,K_GE
+    je .Lnon_strict
+    cmp ecx,60
+    je .Lstrict
+    cmp ecx,62
+    jne .Lundecided
+.Lstrict:
+    cmp r10,[r9+LO]
+    jl .Lyes
+    cmp r11,[r9+HI]
+    jge .Lno
+    ret
+.Lnon_strict:
+    cmp r10,[r9+LO]
+    jle .Lyes
+    cmp r11,[r9+HI]
+    jle .Lundecided
+.Lno:
+    xor ecx,ecx
+    jmp .Ldecided
+.Lyes:
+    mov ecx,1
+.Ldecided:
+    mov qword ptr [rax+KNOWN],1
+    mov [rax+LO],rcx
+    mov [rax+HI],rcx
+.Lundecided:
+    ret
+
+str nonzero, "(distinct 0 "
+str quot_, "(quot "
+# Prove arithmetic from intervals first. Fall back to exact path formulas.
+arithmetic:
+    save
+    call integer
+    mov rbx,rax
+    mov ebp,[r13]
+    cmp ebp,47
+    je .Ldiv
+    cmp ebp,37
+    je .Ldiv
+    cmp qword ptr [r12+KNOWN],0
+    je .Lbound
+    cmp qword ptr [r14+KNOWN],0
+    je .Lbound
+    mov r8,[r12+LO]
+    mov r9,[r12+HI]
+    cmp ebp,43
+    jne 1f
+    add r8,[r14+LO]
+    jo .Lbound
+    add r9,[r14+HI]
+    jo .Lbound
+    jmp .Lrange
+1:  cmp ebp,45
+    jne 2f
+    sub r8,[r14+HI]
+    jo .Lbound
+    sub r9,[r14+LO]
+    jo .Lbound
+    jmp .Lrange
+2:  test r8,r8
+    js .Lbound
+    cmp qword ptr [r14+LO],0
+    jl .Lbound
+    imul r8,[r14+LO]
+    jo .Lbound
+    imul r9,[r14+HI]
+    jo .Lbound
+.Lrange:
+    mov [rbx+LO],r8
+    mov [rbx+HI],r9
+    mov qword ptr [rbx+KNOWN],1
+    jmp .Lar_done
+.Ldiv:
+    mov r8,[r14]
+    cat rax,nonzero,r8,shut
+    mov edi,offset div_msg
+    call prove
+    cmp qword ptr [ghost],0
+    jne .Lar_done
+    mov r8,[r12]
+    mov r9,[r14]
+    cat rax,s_fits,quot_,r8,space,r9,close2
+    jmp 1f
+.Lbound:
+    cmp qword ptr [ghost],0
+    jne .Lar_done
+    mov r8,[rbx]
+    cat rax,s_fits,r8,shut
+1:  mov edi,offset overflow_msg
+    call prove
+.Lar_done:
+    mov rax,rbx
+    done
+
+atom:
+    save
+    mov r12,[tok]
+    cmp r12,LEN_FN
+    jne .Lregular
+    call length_of
+    done
+.Lregular:
+    cmp r12,NUM
+    jne 1f
+    xor edi,edi
+    call number
+    done
+1:  cmp r12,ID
+    jne 2f
+    call name
+    mov rdi,rax
+    cmp qword ptr [tok],40
+    je .Lcall
+    call variable
+    done
+.Lcall:
+    call invoke_fn
+    done
+2:  cmp r12,40
+    jne 3f
+    call next
+    call expr
+    mov r13,rax
+    want 41
+    mov rax,r13
+    done
+3:  cmp r12,TRUE
+    je .Lbool
+    cmp r12,FALSE
+    je .Lbool
+    cmp r12,IF
+    je .Lif
+    cmp r12,123
+    je .Lblock
+    cmp r12,45
+    je .Lneg
+    cmp r12,33
+    je .Lnot
+    cmp r12,ASM
+    je .Lraw
+    cmp r12,BYTES
+    je .Lraw
+    cmp r12,91
+    je .Larray
+    error "E14 expected an expression"
+.Lbool:
+    call next
+    xor eax,eax
+    cmp r12,TRUE
+    sete al
+    call literal
+    mov eax,offset s_true
+    cmp r12,TRUE
+    je 1f
+    mov eax,offset s_false
+1:  call boolean
+    done
+.Lneg:
+    call next
+    cmp qword ptr [tok],NUM
+    jne 1f
+    mov edi,1
+    call number
+    done
+1:  mov edi,7
+    call parse_prec
+    call is_int
+    mov r8,[rax]
+    cat r13,s_neg,r8,shut
+    emit 0x48,0xf7,0xd8
+    cmp qword ptr [ghost],0
+    jne 2f
+    cat rax,s_fits,r13,shut
+    mov edi,offset overflow_msg
+    call prove
+2:  mov rax,r13
+    call integer
+    done
+.Lnot:
+    call next
+    mov edi,7
+    call parse_prec
+    call is_bool
+    emit 0x48,0x83,0xf0,1
+    mov r8,[rax]
+    cat rax,s_not,r8,shut
+    call boolean
+    done
+.Lblock:
+    call block
+    done
+.Larray:
+    call array_literal
+    done
+.Lraw:
+    cmp qword ptr [raw_fn],0
+    je raw_error
+    cmp qword ptr [ghost],0
+    jne raw_error
+    call next
+    want 40
+    call expr
+    call is_int
+    want 41
+    cmp qword ptr [tok],STRING
+    jne bad_hex
+    cmp r12,ASM
+    jne 1f
+    call assemble
+    jmp 2f
+1:  call hex_bytes
+2:  call next
+    call opaque
+    done
+.Lif:
+    call next
+    call expr
+    call is_bool
+    mov r12,[rax]
+    mov r15,[guard]
+    inc qword ptr [nesting]
+    cat rax,s_and,r15,space,r12,shut
+    mov [guard],rax
+    emit 0x48,0x85,0xc0,0x0f,0x84
+    push [code_end]
+    xor eax,eax
+    call imm32
+    call block
+    mov r13,rax
+    want ELSE
+    emit 0xe9
+    mov rbp,[code_end]
+    xor eax,eax
+    call imm32
+    pop rdi
+    call patch
+    cat rax,s_and,r15,space,s_not,r12,close2
+    mov [guard],rax
+    call block
+    mov r14,rax
+    mov rdi,rbp
+    call patch
+    dec qword ptr [nesting]
+    mov [guard],r15
+    mov rbx,[r13+SORT]
+    cmp rbx,[r14+SORT]
+    jne type_error
+    cmp rbx,1
+    ja type_error
+    mov r8,[r13]
+    mov r9,[r14]
+    cat rax,s_ite,r12,space,r8,space,r9,shut
+    mov rdx,rbx
+    call value
+    done

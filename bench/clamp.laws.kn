@@ -1,0 +1,1 @@
+law bounded(x) = main(x)==if x<0 { 0 } else { if x>100 { 100 } else { x } }

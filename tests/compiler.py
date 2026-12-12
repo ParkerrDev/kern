@@ -1,0 +1,220 @@
+"""Black-box checks of the assembler-built compiler and generated programs."""
+import os
+from pathlib import Path
+import random
+import struct
+import subprocess
+import tempfile
+import unittest
+
+MIN = -(2**63)
+MAX = 2**63 - 1
+
+
+def run(*args, expected=0):
+    got = subprocess.run(args, capture_output=True, timeout=10)
+    if got.returncode != expected:
+        raise AssertionError((args, got.returncode, got.stdout, got.stderr))
+    return got
+
+
+class Kern(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(dir="build")
+        self.addCleanup(temp.cleanup)
+        self.src = Path(temp.name) / "case.kn"
+        self.bin = self.src.with_suffix(".bin")
+
+    def compile(self, text, *flags):
+        self.src.write_text(text)
+        return run("./kern", "build", self.src, *flags, "-o", self.bin)
+
+    def example(self, name, *flags):
+        return self.compile(Path(f"examples/{name}.kn").read_text(), *flags)
+
+    def result(self, expected, *xs):
+        self.assertEqual(run(self.bin, *map(str, xs)).stdout, f"{expected}\n".encode())
+
+    def test_rejections(self):
+        cases = [
+            ("fn main(x) = x+1", "E30"),
+            ("fn main(x) = -x", "E30"),
+            ("fn main(x) = x*x", "E30"),
+            ("fn main(x) = 1/x", "E31"),
+            ("fn main() = -9223372036854775808 / -1", "E30"),
+            ("fn main() = -9223372036854775808 % -1", "E30"),
+            ("fn main() = 9223372036854775808", "E13"),
+            ("fn main() = true + 1", "E12"),
+            ("fn main() = if 1 {1} else {2}", "E11"),
+            ("fn main() = if true {true} else {0}", "E12"),
+            ("fn main() = main()", "E17"),
+            ("fn main() = { let a=10; 0 }", "E16"),
+            ("fn main(x) = { let x=x; x }", "E15"),
+            ("fn main(x) = { let a=[1,2]; a[x] }", "E20"),
+            ("fn main() = { let a=[0]; let b=a; b[0]+a[0] }", "E18"),
+            ("fn main() = { let a=[0]; let b=a; len(a)+len(b) }", "E18"),
+            ("fn main() = { let a=[0]; if true {let b=a; b[0]} else {0} }", "E19"),
+            ("fn main() = [1,2]", "E12"),
+            ("fn main(x) req x>0 = x", "E24"),
+            ("fn f(x) req x>0 && x<0 = x", "E37"),
+            ("fn f(x) req x>0 = x fn main() = f(0)", "E32"),
+            ("fn f(x:u8) = x fn main() = f(256)", "E32"),
+            ("fn f(x) = x fn main() = f()", "E23"),
+            ("fn f(x) ens out>x = x", "E33"),
+            ("law wrong(x:int) = x>x", "E34"),
+            ("never wrong(x:int) = x==0", "E35"),
+            ("fn main() = { prove 2+2==5; 0 }", "E36"),
+            ("def f(x:int) = x fn main() = f(1)", "E22"),
+            ("fn main(x:int) = x", "E22"),
+            ("fn f(n) ens out==n = fold i in n,s=0 inv s==i {s+1}", "E41"),
+            ("fn f(n:u8) ens out==n = fold i in n,s=1 inv s==i {s+1}", "E42"),
+            ("fn f(n:u8) ens out==n = fold i in n,s=0 inv s==i {s+2}", "E43"),
+            ('fn main() = bytes(0) "90"', "E62"),
+            ('raw fn main() = asm(1) "inc rax"', "E62"),
+            ("fn main() = " + "(" * 300 + "0" + ")" * 300, "E01"),
+        ]
+        self.bin.write_bytes(b"previous output")
+        for src, code in cases:
+            with self.subTest(src=src):
+                self.src.write_text(src)
+                p = run("./kern", "build", self.src, "-o", self.bin, expected=1)
+                self.assertIn(code.encode(), p.stderr)
+                self.assertEqual(self.bin.read_bytes(), b"previous output")
+
+    def test_counterexample(self):
+        self.src.write_text("fn main(x) = x+1")
+        p = run("./kern", "check", self.src, expected=1)
+        self.assertIn(str(MAX).encode(), p.stderr)
+        self.assertIn(b":1: E30", p.stderr)
+
+    def test_contract_and_law(self):
+        self.example("clamp", "--laws", "examples/laws.kn")
+        for x in [MIN, -200, -1, 0, 55, 100, 101, MAX]:
+            self.result(min(max(0, x), 100), x)
+        self.src.write_text("fn main(x) = x")
+        p = run("./kern", "check", self.src, "--laws", "examples/laws.kn", expected=1)
+        self.assertIn(b"examples/laws.kn:2: E35", p.stderr)
+        run("./kern", "check", self.src, "--laws", "examples/raw.kn", "--raw", expected=1)
+
+    def test_signed_io(self):
+        self.compile("fn main(x)=x")
+        for x in [MIN, MIN+1, -100, 0, 1, MAX]:
+            self.result(x, x)
+        for args in [[], [""], ["-"], ["1", "2"], [" "], ["1a"], [str(MAX+1)], [str(MIN-1)]]:
+            run(self.bin, *args, expected=64)
+
+    def test_quotient_and_remainder(self):
+        for op in ["/", "%"]:
+            self.compile(f"fn main(x) = x {op} -7")
+            for x in [MIN, -23, -6, 0, 6, 21, MAX]:
+                q = abs(x)//7 * (1 if x < 0 else -1)
+                self.result(q if op == "/" else x+7*q, x)
+
+    def test_operators(self):
+        for op in ["<", "<=", ">", ">=", "==", "!="]:
+            self.compile(f"fn main(x) = if x {op} 3 {{ 1 }} else {{ 0 }}")
+            for x in [MIN, 2, 3, 4, MAX]:
+                expected = {"<": x<3, "<=": x<=3, ">": x>3, ">=": x>=3,
+                            "==": x==3, "!=": x!=3}[op]
+                self.result(int(expected), x)
+        self.compile("fn main(x)=if !(x==0 || 10/x==0) {10/x} else {0}")
+        self.result(0, 0)
+        self.result(5, 2)
+        self.result(0, MAX)
+
+    def test_folds(self):
+        self.example("sum")
+        self.result(5050)
+        self.compile("""fn count(n:u8) ens out==n =
+            fold i in n,s={let v=0; v} inv s==i {s+1}
+            fn main(x)=if x>=0 && x<=255 {count(x)} else {0}
+            law equal(n:u8)=count(n)==n""")
+        for n in [0, 1, 127, 255, 256]:
+            self.result(n if n <= 255 else 0, n)
+
+    def test_arrays(self):
+        self.example("packet")
+        for n in [MIN, -2, 0, 1, 2, 3, 4, 5, MAX]:
+            self.result(n*22-10 if 1 <= n <= 4 else -1, n)
+        self.example("array")
+        for n in range(-1, 6):
+            self.result((n+1)**2 if 0 <= n < 4 else 0, n)
+        self.compile("fn main()={let a=[{let x=2;x},7,4];let b=a;b[0]*100+b[1]*10+b[2]}")
+        self.result(274)
+
+    def test_raw(self):
+        p = self.example("raw", "--raw")
+        self.assertIn(b"outside verification", p.stderr)
+        self.result(43, 21)
+        self.assertIn(bytes.fromhex("48 01 c0"), self.bin.read_bytes())
+        for src in ['raw fn f()=0 fn main()=f()', 'raw fn f()=0 law test()=f()==0',
+                    'raw fn f()=bytes(0) "ff 0"', 'raw fn f()=asm(0) "unknown"']:
+            self.src.write_text(src)
+            run("./kern", "check", self.src, "--raw", expected=1)
+
+    def test_closed_math_and_replay(self):
+        for name in ("math", "square"):
+            run("./kern", "check", f"examples/{name}.kn")
+            smt = run("./kern", "smt", f"examples/{name}.kn").stdout
+            solver = ".venv/bin/z3" if os.path.exists(".venv/bin/z3") else "/usr/bin/z3"
+            out = subprocess.check_output([solver, "-in"], input=smt, timeout=10)
+            self.assertEqual(set(out.split()), {b"unsat"})
+
+    def test_function_calls(self):
+        self.compile("""fn less(x,y):bool=x<y
+            fn choose(flag:bool,x,y)=if flag {x} else {y}
+            fn main(x)={let b=less(x,1); prove b==(x<1); choose(b,3,7)}""")
+        self.result(3, 0)
+        self.result(7, 1)
+        self.compile("fn six() req true = 6 fn main() = six()*7")
+        self.result(42)
+
+    def test_elf(self):
+        self.example("packet")
+        data = self.bin.read_bytes()
+        self.assertEqual(data[:6], b"\x7fELF\x02\x01")
+        self.assertEqual(struct.unpack_from("<HH", data, 16), (3, 62))
+        self.assertEqual(struct.unpack_from("<H", data, 56)[0], 2)
+        self.assertEqual(struct.unpack_from("<II", data, 64), (1, 5))
+        self.assertEqual(struct.unpack_from("<II", data, 120), (0x6474E551, 6))
+        self.assertEqual(struct.unpack_from("<QQ", data, 96), (len(data), len(data)))
+        self.assertIn(bytes.fromhex("72 02 0f 0b 0f ae e8 48 8b 84 c5"), data)
+        self.example("packet")
+        self.assertEqual(self.bin.read_bytes(), data)
+
+    def test_independent_assembly_path(self):
+        run("./kern", "check", "examples/square.kn", "--no-solver")
+        self.example("square", "--no-solver")
+        self.result(55, 55)
+        for lhs, rhs in [(0, 255), (255, 255), (256, 0), (-1, 512)]:
+            for op in ["<", "<=", ">", ">="]:
+                truth = {"<": lhs < rhs, "<=": lhs <= rhs,
+                         ">": lhs > rhs, ">=": lhs >= rhs}[op]
+                kind = "law" if truth else "never"
+                self.src.write_text(f"{kind} compare()={lhs}{op}{rhs}")
+                run("./kern", "check", self.src, "--no-solver")
+        p = run("./kern", "check", "examples/math.kn", "--no-solver", expected=1)
+        self.assertIn(b":2: E47", p.stderr)
+
+    def test_io_guards(self):
+        self.src.write_text("fn main()=42")
+        self.bin.hardlink_to(self.src)
+        p = run("./kern", "build", self.src, "-o", self.bin, expected=1)
+        self.assertIn(b"E07", p.stderr)
+        self.assertEqual(self.src.read_text(), "fn main()=42")
+        p = run("./kern", "check", self.src, "--laws", "examples/square.kn", expected=1)
+        self.assertIn(b"E25", p.stderr)
+        self.src.write_text("law irrelevant()=1==1")
+        p = run("./kern", "check", "examples/clamp.kn", "--laws", self.src, expected=1)
+        self.assertIn(b"E46", p.stderr)
+
+    def test_random_arithmetic(self):
+        rng = random.Random(13)
+        for _ in range(32):
+            a, b, c = (rng.randrange(-10000,10000) for _ in range(3))
+            self.compile(f"fn main()={{let x={a}; (x-({b}))*({c})+2}}")
+            self.result((a-b)*c+2)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

@@ -1,0 +1,5 @@
+fn main(x) = {
+  let a = [1,4,9,16];
+  let b = a;
+  if x >= 0 && x < 4 { b[x] } else { 0 }
+}

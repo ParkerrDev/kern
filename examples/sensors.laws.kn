@@ -1,0 +1,3 @@
+law quorum(x,y) = main(x,x,y)==x && main(x,y,x)==x && main(y,x,x)==x
+law order(a,b,c) = main(a,b,c)==main(b,a,c) && main(a,b,c)==main(b,c,a)
+never outside(a,b,c) req a<=b = main(a,b,c)<a || main(a,b,c)>b

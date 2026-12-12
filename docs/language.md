@@ -1,0 +1,107 @@
+# Writing Kern
+
+## Commands
+
+```text
+kern check FILE [--laws FILE] [--strict] [--no-solver] [--raw]
+kern build FILE [--laws FILE] [--strict] [--no-solver] [--raw] [-o PATH]
+kern smt FILE [--laws FILE] [--strict] [--raw]
+kern audit EXECUTABLE
+```
+
+`check` accepts a library or a file of mathematical declarations. `build` also requires an entry point. The default destination is `a.out`. An existing executable stays in place if verification fails. `smt` prints the generated SMT-LIB for inspection without running the solver or certifying the program. The output includes symbolic obligations and law queries. Locally discharged arithmetic bounds need no queries.
+
+`--no-solver` refuses a build with outstanding obligations. `--laws` appends a separately maintained file of laws and impossibility claims. At least one claim must reference a program function. Keep this file under separate review when delegating implementation changes. A weak law can still permit a wrong program.
+
+## Values and expressions
+
+Declare a function before its callers. Parameters and results default to signed 64-bit integers. A function returns its last expression. There are no implicit Boolean conversions, missing branches or discarded expression statements.
+
+```kern
+fn positive(x):bool = x > 0
+fn main(x) = {
+  let ok = positive(x);
+  if ok { x } else { 0 }
+}
+```
+
+Use braces to group a sequence of immutable `let name = value;` and `prove claim;` statements followed by a result. Shadowing, duplicate declarations, unbound names, unused parameters and unused locals fail compilation. A use in a contract counts. Separate declarations with whitespace or an optional semicolon. Comments begin with `#` or `//`.
+
+| Form | Meaning |
+| --- | --- |
+| `i64` | Default runtime integer |
+| `x:u8`, `x:i32` | Parameter with a narrower required range, stored as i64 |
+| `bool` | Exactly `true` or `false` |
+| `x:int`, `x:nat` | Mathematical integer or nonnegative integer in proofs and definitions |
+| `[3,5,7]` | Local move-only array of 1 to 256 integers |
+
+Use `i64` or `bool` for explicit runtime return types. The operators from weakest to strongest are `||`, `&&`, equality `== !=`, comparisons `< <= > >=`, addition and subtraction, multiplication and division `* / %`, then unary `!` and `-`. Binary operators associate left. Boolean operators short-circuit. Signed division truncates toward zero. The remainder has the dividend's sign. A zero divisor or unrepresentable runtime quotient fails verification even for remainder. Arithmetic in a specification uses mathematical integers. Decimal literals must fit i64.
+
+An executable accepts one signed decimal per parameter of `main`, from zero to 32 parameters. Each must be an unrestricted i64. The result must also be i64. An invalid argument list, invalid digit or range error exits with status 64. Success writes a decimal and newline to standard output.
+
+## Proofs
+
+```kern
+def square(x:int) = x*x
+law difference(a:int,b:int) = square(a)-square(b) == (a-b)*(a+b)
+never negative(x:int) = square(x) < 0
+```
+
+A `def` is a mathematical abbreviation. It has no runtime entry point. `law` asks for universal truth and `never` asks for impossibility. A parameter without a type still ranges over i64, even in a law. Write `:int` for unbounded reasoning. A law cannot serve as an unchecked assumption.
+
+```kern
+fn increment(x) req x < 9223372036854775807 ens out == x+1 = {
+  prove x+1 > x;
+  x+1
+}
+```
+
+`req` constrains callers. The solver checks satisfiability of explicit requirements in the current logical model. `ens` refers to the result via `out`. In each branch, the verifier knows which condition was taken. A requirement on `main` is forbidden because command-line input is untrusted.
+
+## Iteration
+
+```kern
+fn sum(n:u8) ens 2*out == n*(n+1) =
+  fold i in n, s=0 inv 2*s == i*(i+1) { s+i+1 }
+```
+
+A fold occupies the whole function body. The count is evaluated once and must be nonnegative. The index runs from zero to the count exclusive. The body returns the next accumulator. Kern checks the initial state, one arbitrary iteration including overflow, and the exit postcondition. At calls the verifier uses the proven postcondition for the fold result. Give it enough information to support later obligations. There is no unbounded loop or recursion.
+
+## Arrays
+
+```kern
+fn main(n) = {
+  let a = [1,4,9,16];
+  let b = a;
+  if n >= 0 && n < len(b) { b[n] } else { 0 }
+}
+```
+
+`len(b)` and `b[n]` are shared reads. Moving the whole array invalidates the old binding. Array moves in conditional or repeated contexts are rejected conservatively. Arrays cannot cross a function boundary. Safe code has no pointer conversions or writable references.
+
+## Native instructions
+
+```kern
+raw fn twice(x) = asm(x) "add rax, rax"
+raw fn main(x) = bytes(twice(x)) "48 ff c0"
+```
+
+Build this example with `./kern build examples/raw.kn --raw -o build/raw`. Input and result use RAX. Preserve RBP, RSP, the stack, memory and control flow if the remaining generated code is to work. No checker enforces that promise. Raw functions return i64 and cannot appear in proofs or safe calls. Every caller must also be raw.
+
+`asm` accepts one exact Intel spelling from the instruction table in [native.s](../src/native.s). `bytes` accepts arbitrary pairs of hexadecimal digits separated by optional spaces. There is no assembler subprocess, relocation processing or CPU feature check. Running such a program grants the inserted instructions the process's full authority.
+
+## Strict external laws
+
+```sh
+./kern check examples/sensors.kn --strict --laws examples/sensors.laws.kn
+```
+
+`--strict` requires an entry point and a separate laws file. It rejects `--raw`. Each external law must pass for the program, then admit a counterexample when the direct calls to `main` in its final proposition use an arbitrary total i64-valued function. Repeated inputs still give the same result. Requirements and helper definitions retain their original meanings. The second check rejects tautologies such as `main(x)==main(x)`, conditions that cannot constrain the output, and propositions that reference `main` only through a helper. The diagnostic is E52. Keep standalone mathematical lemmas in the program file. The release signing target uses strict mode.
+
+This sensitivity test only asks whether the proposition rules out some behavior. For example, a single check of `main(0)` still permits arbitrary behavior at other inputs. Review specifications for coverage. The checker transforms direct calls in the generated proposition, so this is not whole-program mutation analysis.
+
+## Resilient expressions
+
+`min(a,b)` and `max(a,b)` evaluate two integers left to right exactly once and use signed conditional moves. Known ranges propagate through both operations. An earlier user declaration of the same name takes precedence.
+
+Use `keep name = expression;` for a triplicated integer or Boolean local, and `watch condition;` for an assertion that must both pass verification and execute at runtime. The [fault model](resilience.md) covers their costs, exit codes and limitations. `kern audit` checks a compiled executable's integrity without running it.
