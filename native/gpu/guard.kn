@@ -1,0 +1,91 @@
+# One workgroup and one allocation. Each event carries two u32 operands.
+# Each word has one writer and either one reader or a shared-read sentinel.
+task {
+  buf event[12];
+  words version[1048576];
+  words writer[1048576];
+  words reader[1048576];
+  var count;
+  var lanes;
+  var epoch;
+
+  proc field(i) {
+    return event[i]+event[i+1]*256+event[i+2]*65536+event[i+3]*16777216;
+  }
+
+  proc access(kind,index,lane) {
+    if index>=count || lane>=lanes { fail("BOUNDS"); }
+    if version[index]!=epoch {
+      version[index]=epoch;
+      writer[index]=0;
+      reader[index]=0;
+    }
+    let id=lane+1;
+    if writer[index]!=0 && writer[index]!=id { fail("RACE"); }
+    if kind==4 {
+      if reader[index]!=0 && reader[index]!=id { fail("RACE"); }
+      writer[index]=id;
+    } else {
+      if reader[index]==0 {
+        reader[index]=id;
+      } else {
+        if reader[index]!=id { reader[index]=-1; }
+      }
+    }
+    return 0;
+  }
+
+  proc admit(kind,a,b) {
+    if kind==1 {
+      if count!=0 { fail("LIFETIME"); }
+      if a==0 || a>len(version) || b!=0 { fail("BOUNDS"); }
+      count=a;
+      return 0;
+    }
+    if count==0 { fail("LIFETIME"); }
+    if kind==2 {
+      if lanes!=0 { fail("LIFETIME"); }
+      if a==0 || a>1024 || b!=0 { fail("BOUNDS"); }
+      lanes=a;
+      epoch=epoch+1;
+      return 0;
+    }
+    if kind==7 {
+      if lanes!=0 { fail("LIFETIME"); }
+      if a!=0 || b!=0 { fail("FORMAT"); }
+      count=0;
+      return 0;
+    }
+    if lanes==0 { fail("LIFETIME"); }
+    if kind==3 || kind==4 { return access(kind,a,b); }
+    if kind==5 {
+      if a!=lanes || b!=0 { fail("BARRIER"); }
+      epoch=epoch+1;
+      return 0;
+    }
+    if kind!=6 || a!=0 || b!=0 { fail("FORMAT"); }
+    lanes=0;
+    return 0;
+  }
+
+  proc main() {
+    var steps=0;
+    while steps<=1048576 {
+      var filled=0;
+      while filled<len(event) {
+        let n=read(0,event,filled,len(event)-filled);
+        if n==0 {
+          if filled!=0 || steps==0 { fail("FORMAT"); }
+          if count!=0 || lanes!=0 { fail("LIFETIME"); }
+          say("OK");
+          return 0;
+        }
+        filled=filled+n;
+      }
+      if steps==1048576 { fail("LIMIT"); }
+      admit(field(0),field(4),field(8));
+      steps=steps+1;
+    }
+    return 2;
+  }
+}

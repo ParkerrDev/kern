@@ -1,0 +1,261 @@
+// Signed i32 kernels for the bounded, single-stream Kern device interface.
+// The launch and allocation preconditions are in kernels.md.
+.version 8.0
+.target sm_89
+.address_size 64
+
+.visible .entry vector_add(
+    .param .u64 a, .param .u64 b, .param .u64 out, .param .u32 n
+)
+.reqntid 256, 1, 1
+{
+    .reg .pred outside;
+    .reg .u32 group, lane, index, count;
+    .reg .u64 lhs, rhs, dst;
+    .reg .s32 x, y;
+    ld.param.u32 count, [n];
+    mov.u32 group, %ctaid.x;
+    mov.u32 lane, %tid.x;
+    mad.lo.u32 index, group, 256, lane;
+    setp.ge.u32 outside, index, count;
+    @outside ret;
+
+    ld.param.u64 lhs, [a];
+    ld.param.u64 rhs, [b];
+    ld.param.u64 dst, [out];
+    mad.wide.u32 lhs, index, 4, lhs;
+    mad.wide.u32 rhs, index, 4, rhs;
+    mad.wide.u32 dst, index, 4, dst;
+    // In the cumulative application dst and lhs denote the same slot.
+    ld.global.s32 x, [lhs];
+    ld.global.s32 y, [rhs];
+    add.s32 x, x, y;
+    st.global.s32 [dst], x;
+    ret;
+}
+
+.visible .entry bounded_reduction(
+    .param .u64 input, .param .u64 out, .param .u32 n
+)
+.reqntid 256, 1, 1
+{
+    .shared .align 4 .s32 sums[8];
+    .reg .pred present, leader, other, active;
+    .reg .u32 group, t, index, count, lane, warp, slot, s;
+    .reg .u64 src, dst;
+    .reg .s32 x, subtotal;
+
+    ld.param.u32 count, [n];
+    ld.param.u64 src, [input];
+    mov.u32 group, %ctaid.x;
+    mov.u32 t, %tid.x;
+    mad.lo.u32 index, group, 256, t;
+    mad.wide.u32 src, index, 4, src;
+    setp.lt.u32 present, index, count;
+    mov.s32 x, 0;
+    @present ld.global.s32 x, [src];
+    redux.sync.add.s32 subtotal, x, 0xffffffff;
+
+    and.b32 lane, t, 31;
+    shr.u32 warp, t, 5;
+    setp.eq.u32 leader, lane, 0;
+    mov.u32 s, sums;
+    mad.lo.u32 slot, warp, 4, s;
+    @leader st.shared.s32 [slot], subtotal;
+    bar.sync 0;
+
+    // The first full warp combines eight partials and 24 zeros.
+    setp.ge.u32 other, t, 32;
+    @other ret;
+    mad.lo.u32 slot, t, 4, s;
+    setp.lt.u32 active, t, 8;
+    mov.s32 x, 0;
+    @active ld.shared.s32 x, [slot];
+    redux.sync.add.s32 subtotal, x, 0xffffffff;
+    ld.param.u64 dst, [out];
+    mad.wide.u32 dst, group, 4, dst;
+    @leader st.global.s32 [dst], subtotal;
+    ret;
+}
+
+.visible .entry prefix_scan(
+    .param .u64 input, .param .u64 out, .param .u64 totals, .param .u32 n
+)
+.reqntid 256, 1, 1
+{
+    .shared .align 4 .s32 ends[8];
+    .shared .align 4 .s32 inclusive[8];
+    .reg .pred present, valid, last, other, active, final_sum, carry;
+    .reg .u32 group, t, index, count, lane, warp, slot, s_ends, s_carry;
+    .reg .u64 src, dst, block_sum;
+    .reg .s32 x, left, subtotal;
+
+    ld.param.u32 count, [n];
+    ld.param.u64 src, [input];
+    mov.u32 group, %ctaid.x;
+    mov.u32 t, %tid.x;
+    mad.lo.u32 index, group, 256, t;
+    mad.wide.u32 src, index, 4, src;
+    setp.lt.u32 present, index, count;
+    mov.s32 x, 0;
+    @present ld.global.s32 x, [src];
+
+    // Every lane executes every shuffle. The predicate marks lanes
+    // with a predecessor at the current distance.
+    shfl.sync.up.b32 left|valid, x, 1, 0, 0xffffffff;
+    @valid add.s32 x, x, left;
+    shfl.sync.up.b32 left|valid, x, 2, 0, 0xffffffff;
+    @valid add.s32 x, x, left;
+    shfl.sync.up.b32 left|valid, x, 4, 0, 0xffffffff;
+    @valid add.s32 x, x, left;
+    shfl.sync.up.b32 left|valid, x, 8, 0, 0xffffffff;
+    @valid add.s32 x, x, left;
+    shfl.sync.up.b32 left|valid, x, 16, 0, 0xffffffff;
+    @valid add.s32 x, x, left;
+
+    and.b32 lane, t, 31;
+    shr.u32 warp, t, 5;
+    mov.u32 s_ends, ends;
+    mov.u32 s_carry, inclusive;
+    mad.lo.u32 slot, warp, 4, s_ends;
+    setp.eq.u32 last, lane, 31;
+    @last st.shared.s32 [slot], x;
+    bar.sync 0;
+
+    // Warp zero scans the eight endpoints. Keep the inputs and
+    // outputs in distinct arrays until the entire block reassembles.
+    setp.ge.u32 other, t, 32;
+    @other bra SCAN_READY;
+    mad.lo.u32 slot, t, 4, s_ends;
+    setp.lt.u32 active, t, 8;
+    mov.s32 subtotal, 0;
+    @active ld.shared.s32 subtotal, [slot];
+    shfl.sync.up.b32 left|valid, subtotal, 1, 0, 0xffffffff;
+    @valid add.s32 subtotal, subtotal, left;
+    shfl.sync.up.b32 left|valid, subtotal, 2, 0, 0xffffffff;
+    @valid add.s32 subtotal, subtotal, left;
+    shfl.sync.up.b32 left|valid, subtotal, 4, 0, 0xffffffff;
+    @valid add.s32 subtotal, subtotal, left;
+    mad.lo.u32 slot, t, 4, s_carry;
+    @active st.shared.s32 [slot], subtotal;
+    setp.eq.u32 final_sum, t, 7;
+    ld.param.u64 block_sum, [totals];
+    mad.wide.u32 block_sum, group, 4, block_sum;
+    @final_sum st.global.s32 [block_sum], subtotal;
+
+SCAN_READY:
+    bar.sync 0;
+    setp.ne.u32 carry, warp, 0;
+    mad.lo.u32 slot, warp, 4, s_carry;
+    @carry sub.u32 slot, slot, 4;
+    @carry ld.shared.s32 left, [slot];
+    @carry add.s32 x, x, left;
+    ld.param.u64 dst, [out];
+    mad.wide.u32 dst, index, 4, dst;
+    @present st.global.s32 [dst], x;
+    ret;
+}
+
+.visible .entry add_offsets(
+    .param .u64 out, .param .u64 prefix, .param .u32 n
+)
+.reqntid 256, 1, 1
+{
+    .reg .pred first, outside;
+    .reg .u32 group, t, index, count, prior;
+    .reg .u64 src, dst;
+    .reg .s32 x, delta;
+
+    mov.u32 group, %ctaid.x;
+    setp.eq.u32 first, group, 0;
+    @first ret;
+    ld.param.u32 count, [n];
+    mov.u32 t, %tid.x;
+    mad.lo.u32 index, group, 256, t;
+    setp.ge.u32 outside, index, count;
+    @outside ret;
+    sub.u32 prior, group, 1;
+    ld.param.u64 src, [prefix];
+    ld.param.u64 dst, [out];
+    mad.wide.u32 src, prior, 4, src;
+    mad.wide.u32 dst, index, 4, dst;
+    ld.global.s32 delta, [src];
+    ld.global.s32 x, [dst];
+    add.s32 x, x, delta;
+    st.global.s32 [dst], x;
+    ret;
+}
+
+.visible .entry tiled_matmul(
+    .param .u64 a, .param .u64 b, .param .u64 out, .param .u32 width
+)
+.reqntid 16, 16, 1
+{
+    .shared .align 16 .s32 tile_a[256];
+    .shared .align 16 .s32 tile_b[256];
+    .reg .pred more, again;
+    .reg .u32 x, y, row, col, w, ia, ib, ic, steps, s_a, s_b, sa, sb, row_ptr, col_ptr;
+    .reg .u64 lhs, rhs, dst, stride;
+    .reg .s32 cell_a, cell_b, sum, av<4>, bv<4>;
+
+    ld.param.u32 w, [width];
+    ld.param.u64 lhs, [a];
+    ld.param.u64 rhs, [b];
+    ld.param.u64 dst, [out];
+    mov.u32 x, %tid.x;
+    mov.u32 y, %tid.y;
+    mov.u32 col, %ctaid.x;
+    mov.u32 row, %ctaid.y;
+    mad.lo.u32 col, col, 16, x;
+    mad.lo.u32 row, row, 16, y;
+    mad.lo.u32 ia, row, w, x;
+    mad.lo.u32 ib, y, w, col;
+    mad.lo.u32 ic, row, w, col;
+    mad.wide.u32 lhs, ia, 4, lhs;
+    mad.wide.u32 rhs, ib, 4, rhs;
+    mad.wide.u32 dst, ic, 4, dst;
+    mul.wide.u32 stride, w, 64;
+    mov.u32 s_a, tile_a;
+    mov.u32 s_b, tile_b;
+    mad.lo.u32 ia, y, 16, x;
+    mad.lo.u32 sa, ia, 4, s_a;
+    mad.lo.u32 sb, ia, 4, s_b;
+    shr.u32 steps, w, 4;
+    mov.s32 sum, 0;
+TILE:
+    ld.global.s32 cell_a, [lhs];
+    ld.global.s32 cell_b, [rhs];
+    st.shared.s32 [sa], cell_a;
+    st.shared.s32 [sb], cell_b;
+    bar.sync 0;
+
+    // Four terms per inner step. A row reads aligned groups of four
+    // words. Each column of B advances four rows per step.
+    mad.lo.u32 row_ptr, y, 64, s_a;
+    mad.lo.u32 col_ptr, x, 4, s_b;
+    mov.u32 ia, 0;
+QUARTET:
+    ld.shared.v4.s32 {av0, av1, av2, av3}, [row_ptr];
+    ld.shared.s32 bv0, [col_ptr];
+    ld.shared.s32 bv1, [col_ptr + 64];
+    ld.shared.s32 bv2, [col_ptr + 128];
+    ld.shared.s32 bv3, [col_ptr + 192];
+    mad.lo.s32 sum, av0, bv0, sum;
+    mad.lo.s32 sum, av1, bv1, sum;
+    mad.lo.s32 sum, av2, bv2, sum;
+    mad.lo.s32 sum, av3, bv3, sum;
+    add.u32 ia, ia, 4;
+    add.u32 row_ptr, row_ptr, 16;
+    add.u32 col_ptr, col_ptr, 256;
+    setp.lt.u32 again, ia, 16;
+    @again bra.uni QUARTET;
+
+    bar.sync 0;
+    add.u64 lhs, lhs, 64;
+    add.u64 rhs, rhs, stride;
+    sub.u32 steps, steps, 1;
+    setp.ne.u32 more, steps, 0;
+    @more bra.uni TILE;
+    st.global.s32 [dst], sum;
+    ret;
+}

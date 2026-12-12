@@ -9,8 +9,8 @@ OUTPUT = ROOT.parent / "docs/ledger.json"
 BLOCKS = {
     "host": ("H1 requires eight dedicated physical cores with SMT disabled and a fixed power policy. "
              "The discovery host has SMT enabled.", "evaluation/discovery.json"),
-    "gpu": ("The physical GPU is held by another compute client in exclusive mode.",
-            "evaluation/evidence/gpu-blocked.json"),
+    "gpu": ("Physical SM89 development runs exist. H3 has no authorized freeze or independent measurements.",
+            "native/gpu/README.md"),
     "arm": ("No native AArch64 Linux evaluation host is pinned.", "evaluation/README.md#hosts"),
     "independent": ("The independent controller, private instances and adjudication receipts are outstanding.",
                     "evaluation/README.md#independent-control"),

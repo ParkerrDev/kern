@@ -1,0 +1,198 @@
+{
+  "scope": "PUBLIC_NATIVE_DEVICE_DEVELOPMENT",
+  "scored": false,
+  "utc": "2026-12-12T18:42:53.641686+00:00",
+  "modules": {
+    "direct": {
+      "sha256": "f48cd74c61b0f1a7c53228d5423f97042f4b3ae1bc597a9ca299f83ed7453e29",
+      "matches": {
+        "BS-GPU-0014": {
+          "actual_digest": "2d3398bae829b959b84a5171993c2f479e902d3c6ecf1ad36a639cbf0fd0578e",
+          "fixture_digest": "882ae6ab758390c6a5226e4478f500c6c9d73390e4da2b619e893119e30116f1"
+        }
+      }
+    },
+    "device": {
+      "sha256": "96c578af15a2cc135a195f119e111c27be0a4c41501d18dd0f7af2443c5fef8e",
+      "matches": {
+        "BS-GPU-0001": {
+          "actual_digest": "1b1deffcf7a8d3c484b5eb82204758d7c1a2decf2e0318b9c551ec0ba05d6395",
+          "fixture_digest": "d64d174cad6717cab5d84d8a023a3534683bcede0ac7caa44adca332bd9336c5"
+        },
+        "BS-GPU-0002": {
+          "actual_digest": "96eb3ad9ec2e4939825766d5edce4820d69d5b0ab9cfd6b88221d8030ed55e54",
+          "fixture_digest": "8fd4339f68bf76f3440563140de2f1b9b66ac82165345317c692c0b9eafd5eee"
+        },
+        "BS-GPU-0003": {
+          "actual_digest": "54f7601e54bb0ecd491e3987c733a410f1c7505baee4fe1fcf139b20e45df4d6",
+          "fixture_digest": "80e6b8840cb62b950666e944e3f86c9266d698aedadced906acaf7ae1bed5027"
+        },
+        "BS-GPU-0004": {
+          "actual_digest": "c3e932f7865208973059bf13b75a39d060f5300bb44659d8900d65eddfb52fc3",
+          "fixture_digest": "a3765bb102bf2119f769fe0f154fc1557a95dcf16b3ebc05247c987f2c778d84"
+        },
+        "BS-GPU-0005": {
+          "actual_digest": "f6bbaad265f61957dfd1ac23c8aa5f9b1c4e3fb27905ce31fb4d5ec295daea86",
+          "fixture_digest": "c45ac518b901b842a59b53873bb7afe0aff8d264d1b3329377fb78e3ec47b617"
+        },
+        "BS-GPU-0006": {
+          "actual_digest": "f601d8c3a859748f4ce1e3ebfb27effbfede19c3072816e47d37490c20162c3b",
+          "fixture_digest": "bc904f4a42b0b5d542ded9174b44a4c2f37728e12baffe064dce5aee8722e83a"
+        },
+        "BS-GPU-0007": {
+          "actual_digest": "58599e27bdaacbedc65575b83e3cb7d3004768e9a89b9c03ba935f8eab0e5cff",
+          "fixture_digest": "29c5a07d49a5829529eadddec38083f5707e2dec40ba44d2f961f81c9883b154"
+        },
+        "BS-GPU-0008": {
+          "actual_digest": "8639a591a1e078cf3827964b444cd123ad44453e1f291c81d4231a0d39c63220",
+          "fixture_digest": "2fd92b785315a579ed6051f7d98ee1b1261792efb2407d5f99fb8f06524fd655"
+        },
+        "BS-GPU-0009": {
+          "actual_digest": "cf0ace2802f0c0add26d67520f71608f660633c2520ca8bdb5736153cda4123a",
+          "fixture_digest": "b144eca08aaafc3d6af5402ce8f717b404f04ebaa1962a69749bf903312f17bf"
+        },
+        "BS-GPU-0010": {
+          "actual_digest": "bba2040c374e6ffe653e0c42115663f96aac02f19476a38e87d3b45071995fbf",
+          "fixture_digest": "de739b22f355e85aded8b3e9ec9dea3df2041e86314a4987cad302fc3d758e3e"
+        },
+        "BS-GPU-0011": {
+          "actual_digest": "c69e666aa516883fc95a32928a6dd9dc8ed049ccfba6b5407f768027a742c7b4",
+          "fixture_digest": "bc0d99bbad27e081198bbd55c85596a220b7519a150a431900604790f91dd096"
+        },
+        "BS-GPU-0012": {
+          "actual_digest": "59dc86c6eb82107355f4cae1d2ab4acc893ba50fd01a37094f560ecad0558140",
+          "fixture_digest": "d81a094525f53976002c052699e90065dc704daaddb7bef4091ebcb9768e1b1f"
+        },
+        "BS-GPU-0013": {
+          "actual_digest": "caab8094ff554d6fc3fdcfabb5607db0327bcc6b2f78b805c064d45635fb2965",
+          "fixture_digest": "c1e7fdf8f640ff2a560d631f1e79de5abd66eae6b8099cd3822c5569e68f37d1"
+        },
+        "BS-GPU-0019": {
+          "actual_digest": "d90a809bde0dc31eaecbef10fdfccda583e7ffbb7998a1cd7ab14b8e1dbbdb6d",
+          "fixture_digest": "657721f660e5c9d348f7bc702b7a6d3a4f03bf8a33d95f3fda2bfd2ea2f368de"
+        },
+        "BS-GPU-0020": {
+          "actual_digest": "70633d22c2e32e8296a61a24f7c7d5bc2f75a7dc0d801c75fad18447bbabf92b",
+          "fixture_digest": "362200602c26d3060b1f193ed6da7c463114aef2f7c79331a3a6027484ad9949"
+        }
+      }
+    }
+  },
+  "sources": {
+    "native/gpu/Makefile": "320bb014ce39498f7692a807bacca33f33712b460b0006d681c1341ffe0d71f2",
+    "native/gpu/host.s": "1b5ab7d8dee230ef5ea068452040affd9ceaf44692cfd4a4929aa904449f0c27",
+    "native/gpu/kernels.ptx": "bff31e2cb6c0f0354cfb640e8308ce4492454229f7a0145775a640fc40680e4b",
+    "native/gpu/add-sm89.s": "24082658e9c35e5661e73a9f9e6fe3270d244c559b447844d95f89aa254961c4",
+    "evaluation/gpu/trial.py": "ef7fe923bad2c0dd578f8a28268417a16f0ad845ad62fb05b4a7fc7c58f1a0fb",
+    "evaluation/gpu/native.py": "cf01eaa9db2264d2d0611b9207b221e9c0ba8d97e7b23670ce72bd93f3a252cb",
+    "evaluation/gpu/mat_oracle.cpp": "b4f51d47eb7b16bbe2ca6974e252629bcdeea3bad614e6f17beea7ee1b5b7c2b"
+  },
+  "assembler": "ptxas: NVIDIA (R) Ptx optimizing assembler\nCopyright (c) 2005-2026 NVIDIA Corporation\nBuilt on Thu_Nov_26_13:04:48_PST_2026\nCuda compilation tools, release 13.5, V13.5.79\nBuild cuda_13.5.r13.5/compiler.39514324_0",
+  "binutils": "GNU assembler (GNU Binutils) 2.47",
+  "outside_run": [
+    "BS-GPU-0015",
+    "BS-GPU-0016",
+    "BS-GPU-0017",
+    "BS-GPU-0018"
+  ],
+  "preflight": {
+    "direct": {
+      "name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "compute_cap": "8.9",
+      "driver_version": "620.85.02",
+      "memory.total": "8188",
+      "memory.free": "7855",
+      "vbios_version": "95.07.40.00.DA",
+      "power.limit": "[N/A]",
+      "utilization.gpu": "0",
+      "compute_mode": "Default",
+      "compute_clients": 0
+    },
+    "device": {
+      "name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "compute_cap": "8.9",
+      "driver_version": "620.85.02",
+      "memory.total": "8188",
+      "memory.free": "7855",
+      "vbios_version": "95.07.40.00.DA",
+      "power.limit": "[N/A]",
+      "utilization.gpu": "0",
+      "compute_mode": "Default",
+      "compute_clients": 0
+    }
+  },
+  "development_status": "OUTPUTS_MATCH",
+  "artifacts": {
+    "BS-GPU-0001.actual": "1b1deffcf7a8d3c484b5eb82204758d7c1a2decf2e0318b9c551ec0ba05d6395",
+    "BS-GPU-0001.expected": "1b1deffcf7a8d3c484b5eb82204758d7c1a2decf2e0318b9c551ec0ba05d6395",
+    "BS-GPU-0001.in": "aee43d2312d9a9455965be3e541bcaaabbf685ecf20cb1aa90510f39746a7a29",
+    "BS-GPU-0002.actual": "96eb3ad9ec2e4939825766d5edce4820d69d5b0ab9cfd6b88221d8030ed55e54",
+    "BS-GPU-0002.expected": "96eb3ad9ec2e4939825766d5edce4820d69d5b0ab9cfd6b88221d8030ed55e54",
+    "BS-GPU-0002.in": "313532165f6cb187fb623f32f9ac5829491765671a84aabaeb4a4b82bef91b58",
+    "BS-GPU-0003.actual": "54f7601e54bb0ecd491e3987c733a410f1c7505baee4fe1fcf139b20e45df4d6",
+    "BS-GPU-0003.expected": "54f7601e54bb0ecd491e3987c733a410f1c7505baee4fe1fcf139b20e45df4d6",
+    "BS-GPU-0003.in": "6dfcba6f7494282ec010910f36b954538426ee4a9351b66074b535a9c06cd457",
+    "BS-GPU-0004.actual": "c3e932f7865208973059bf13b75a39d060f5300bb44659d8900d65eddfb52fc3",
+    "BS-GPU-0004.expected": "c3e932f7865208973059bf13b75a39d060f5300bb44659d8900d65eddfb52fc3",
+    "BS-GPU-0004.in": "3eca16ff13340c5b6ee4518f316c778b6ced62798f842dd35853be04eba9a73d",
+    "BS-GPU-0005.actual": "f6bbaad265f61957dfd1ac23c8aa5f9b1c4e3fb27905ce31fb4d5ec295daea86",
+    "BS-GPU-0005.expected": "f6bbaad265f61957dfd1ac23c8aa5f9b1c4e3fb27905ce31fb4d5ec295daea86",
+    "BS-GPU-0005.in": "40201cbb9788c3ec80e91ecbf7ef1547e656550952f0a26673aeba3bb4f42abf",
+    "BS-GPU-0006.actual": "f601d8c3a859748f4ce1e3ebfb27effbfede19c3072816e47d37490c20162c3b",
+    "BS-GPU-0006.expected": "f601d8c3a859748f4ce1e3ebfb27effbfede19c3072816e47d37490c20162c3b",
+    "BS-GPU-0006.in": "67d917460f681431a4183210be57c069bc277245e221746b7e92e1e15b8593d5",
+    "BS-GPU-0007.actual": "58599e27bdaacbedc65575b83e3cb7d3004768e9a89b9c03ba935f8eab0e5cff",
+    "BS-GPU-0007.expected": "58599e27bdaacbedc65575b83e3cb7d3004768e9a89b9c03ba935f8eab0e5cff",
+    "BS-GPU-0007.in": "a172897644fb4d2b55f341cc0e91c05220a24845b51d3294af8a41c807f71d1f",
+    "BS-GPU-0008.actual": "8639a591a1e078cf3827964b444cd123ad44453e1f291c81d4231a0d39c63220",
+    "BS-GPU-0008.expected": "8639a591a1e078cf3827964b444cd123ad44453e1f291c81d4231a0d39c63220",
+    "BS-GPU-0008.in": "dbd8f6dcfac3ab2b4a9fc5ed1867affc5dad6f9155b395ccb1c1aeea060c6e69",
+    "BS-GPU-0009.actual": "cf0ace2802f0c0add26d67520f71608f660633c2520ca8bdb5736153cda4123a",
+    "BS-GPU-0009.expected": "cf0ace2802f0c0add26d67520f71608f660633c2520ca8bdb5736153cda4123a",
+    "BS-GPU-0009.in": "c1de1d2a0abf7b1331c9dc688f33595367807138b2e943db2bc73345a662005d",
+    "BS-GPU-0010.actual": "bba2040c374e6ffe653e0c42115663f96aac02f19476a38e87d3b45071995fbf",
+    "BS-GPU-0010.expected": "bba2040c374e6ffe653e0c42115663f96aac02f19476a38e87d3b45071995fbf",
+    "BS-GPU-0010.in": "314c85c36eaa07be9368ee2d55f0442d21b5ca0f57f09f4d2840ba72340729a3",
+    "BS-GPU-0011.actual": "c69e666aa516883fc95a32928a6dd9dc8ed049ccfba6b5407f768027a742c7b4",
+    "BS-GPU-0011.expected": "c69e666aa516883fc95a32928a6dd9dc8ed049ccfba6b5407f768027a742c7b4",
+    "BS-GPU-0011.in": "fec02dbe5b06ae68b9ce58fa7b2845292eba22b40530a5f7c0023b0f0bededa3",
+    "BS-GPU-0012.actual": "59dc86c6eb82107355f4cae1d2ab4acc893ba50fd01a37094f560ecad0558140",
+    "BS-GPU-0012.expected": "59dc86c6eb82107355f4cae1d2ab4acc893ba50fd01a37094f560ecad0558140",
+    "BS-GPU-0012.in": "76874f6dec41e7eebb6bf4ff6167dc21e8066ba694abe16035a5215b20a51baf",
+    "BS-GPU-0013.actual": "caab8094ff554d6fc3fdcfabb5607db0327bcc6b2f78b805c064d45635fb2965",
+    "BS-GPU-0013.expected": "caab8094ff554d6fc3fdcfabb5607db0327bcc6b2f78b805c064d45635fb2965",
+    "BS-GPU-0013.in": "b0c81997c9375afefcb87e74e29fe6d716b89d880f1052e1820657b6c9f49ae3",
+    "BS-GPU-0014.actual": "2d3398bae829b959b84a5171993c2f479e902d3c6ecf1ad36a639cbf0fd0578e",
+    "BS-GPU-0014.expected": "2d3398bae829b959b84a5171993c2f479e902d3c6ecf1ad36a639cbf0fd0578e",
+    "BS-GPU-0014.in": "df49d861d74ff84c9b1b62c2e33936465f56ab4a3c56b79a7095f9b6e7855ca3",
+    "BS-GPU-0015.expected": "cd936ab67cb96343a55655f7d0cd2683e11ef48ab77f7b1ad55522b00b378a93",
+    "BS-GPU-0015.in": "c71cc22c921cb4f2d42bc8e6cbe7f81cfb1cbb17ece21729933a84147b65fda5",
+    "BS-GPU-0016.expected": "408140086988e826ee4781b4ee231da5601ba2f42768a033453e9c89b031e26b",
+    "BS-GPU-0016.in": "77ac88c9fc750a42d3b0209a2bb36e495e4bf80e83f03adc0d2356e22824cadb",
+    "BS-GPU-0017.expected": "6279a957a84ffd66ee2038bfdb190ec97aab3a3f230741414d0f2fc0e5048ba7",
+    "BS-GPU-0017.in": "9073d7679313a89a66d9cc7f52a164c2b7707a8fe28c500f492c204e41102960",
+    "BS-GPU-0018.expected": "cc3054e0cc9982eb8f594c0b4b97ccb024e65208679b499c7409cb531b127f18",
+    "BS-GPU-0018.in": "b2f08f142b100a1f4f4a96ecb3d00aab78f1d8a57ded7b501bba2bfd93f7d09f",
+    "BS-GPU-0019.actual": "d90a809bde0dc31eaecbef10fdfccda583e7ffbb7998a1cd7ab14b8e1dbbdb6d",
+    "BS-GPU-0019.expected": "d90a809bde0dc31eaecbef10fdfccda583e7ffbb7998a1cd7ab14b8e1dbbdb6d",
+    "BS-GPU-0019.in": "a3728ebdd550c8b597da86e903d24461275effe19c3aa911b62e5de4b7bd70cc",
+    "BS-GPU-0020.actual": "70633d22c2e32e8296a61a24f7c7d5bc2f75a7dc0d801c75fad18447bbabf92b",
+    "BS-GPU-0020.expected": "70633d22c2e32e8296a61a24f7c7d5bc2f75a7dc0d801c75fad18447bbabf92b",
+    "BS-GPU-0020.in": "1c49bc1f4032d8efd353fa56cf6feaf2a06b9fd984bbae43307d4ed634410bbb",
+    "add.o": "35ce9d660420a94a30edc692a835e5349c044c1e59a79ad9bbe799ce061ec57c",
+    "commands.jsonl": "66fd0b268d5b1d81d778740fd29a9850b14e86975e8756f158167fe68e05c93e",
+    "device.cubin": "96c578af15a2cc135a195f119e111c27be0a4c41501d18dd0f7af2443c5fef8e",
+    "device.dis": "bd0f9514af1e3a5ea51359739a50651d0928c596162f06136743e45f6458c370",
+    "device.resources": "1c08a48e45c7c3ef52e97039bb0e16e16309e08ac13c32218c0410f03823b5bb",
+    "device.sass": "b99b4e8d930ceafe920dc18b84e0a309e821558903d09b7dadf2dd88ec0c444f",
+    "diagnostics.log": "49a5760892bacdf41b27756d5ed5569d7c268aa946555b12b33705bb89b41211",
+    "direct.cubin": "f48cd74c61b0f1a7c53228d5423f97042f4b3ae1bc597a9ca299f83ed7453e29",
+    "direct.dis": "32899cdab581f0d1c63049bea634aea5ea8ea525ff7cf341ba97c3ab3441569e",
+    "direct.resources": "4a0758bce5c05ab4c0026bd945ed6ce40512a31719a45f467e3f4e824230981f",
+    "direct.sass": "3a5ffb8fd476b38506e7ab91185c850866b0b0a3035ba64b05cea734f5747549",
+    "fixtures.json": "55d2e83bf82aa26def73274c75ff029ae03b4fc4f72e747b0315fa9b0d298777",
+    "host": "469362a42e9d0f5f14d69045807dfb95a272d6a13a92936b81f58b471781ea06",
+    "host.o": "8df1bba061da00715208fa019cc873e03fa15a407a08f1de523c83c53f34dbb7",
+    "mat_oracle": "51d1861e5d0c84382db7497fad49dce6c06a26cd2ec4dd587784231ecf6b265c"
+  }
+}

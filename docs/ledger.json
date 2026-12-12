@@ -10,8 +10,8 @@
       "evaluation/discovery.json"
     ],
     "gpu": [
-      "The physical GPU is held by another compute client in exclusive mode.",
-      "evaluation/evidence/gpu-blocked.json"
+      "Physical SM89 development runs exist. H3 has no authorized freeze or independent measurements.",
+      "native/gpu/README.md"
     ],
     "arm": [
       "No native AArch64 Linux evaluation host is pinned.",

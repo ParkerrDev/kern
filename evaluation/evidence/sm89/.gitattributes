@@ -1,0 +1,3 @@
+# Keep cuobjdump output byte-for-byte, including its final empty line.
+*.sass -text whitespace=-blank-at-eof
+*.cubin binary

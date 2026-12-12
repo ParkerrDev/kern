@@ -1,0 +1,58 @@
+{
+  "scored": false,
+  "device_launch": false,
+  "emulated": false,
+  "binary_sha256": "5c579f64ca20a805b500b0bf5e4412fc2a46a80086d0348e92f1ebdd1d377f53",
+  "cases": {
+    "BS-GPU-0015": {
+      "fixture": "c4f89fc2478af3e15710a06448d8322b4b77fc1cbc55bd180c83fae4baa5a2f9",
+      "checks": [
+        {
+          "input_sha256": "9fea82981f2487ed3335208e98a4a52ace5089a588ff8e73fa2e4b14266c4eef",
+          "exit": 2,
+          "diagnostic": "BOUNDS"
+        },
+        {
+          "input_sha256": "ef59680a46b3dfecde1cfc5d1b84855ab910c8646f29d0cbe0cde6c361161ac7",
+          "exit": 0,
+          "diagnostic": "OK"
+        }
+      ]
+    },
+    "BS-GPU-0016": {
+      "fixture": "53bf72a2fe7141c3902bfe56e2383bacca5d7864b09b020f20b0f9b856de4211",
+      "checks": [
+        {
+          "input_sha256": "40360feba78a299c89207c2ddbeb002066e6d192b2fadf1ea21c5e577a7f78d3",
+          "exit": 2,
+          "diagnostic": "LIFETIME"
+        },
+        {
+          "input_sha256": "ef59680a46b3dfecde1cfc5d1b84855ab910c8646f29d0cbe0cde6c361161ac7",
+          "exit": 0,
+          "diagnostic": "OK"
+        }
+      ]
+    },
+    "BS-GPU-0017": {
+      "fixture": "d16bc8631fade2b79816d09b2f4778c842a1111d99e2baaaa5dc8f604fe992d5",
+      "checks": [
+        {
+          "input_sha256": "fc0f9801c8d38dcca2f513bdab71f8cfcf9a5928bf34a5a9040c096134b521bb",
+          "exit": 2,
+          "diagnostic": "BARRIER"
+        },
+        {
+          "input_sha256": "66062718c276d3abb6811b47f033f54c5cdffec5a18a547b1302257d27c6beff",
+          "exit": 2,
+          "diagnostic": "RACE"
+        },
+        {
+          "input_sha256": "ef59680a46b3dfecde1cfc5d1b84855ab910c8646f29d0cbe0cde6c361161ac7",
+          "exit": 0,
+          "diagnostic": "OK"
+        }
+      ]
+    }
+  }
+}

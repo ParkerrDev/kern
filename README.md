@@ -88,6 +88,10 @@ printf "red\nblue\nRED" | build/lgrep -in red
 
 This prints `1:red` and `3:RED`. The [search program](utilities/lgrep.kn) implements streaming input, option parsing, matching and output in Kern. Its [task subset](docs/tasks.md) checks failures at runtime. Source verification of this utility is open.
 
+## GPU programs
+
+The [SM89 programs](native/gpu) include a complete hand-encoded vector addition kernel, reduction, prefix scan, matrix multiplication and a cumulative-change application. The [physical run](evaluation/evidence/sm89/receipt.json) compared 16 public outputs on a laptop GPU. These checks leave driver behavior, low-level code and conformance to the declared access plan in the trusted base.
+
 ## Fault-tolerant data
 
 ```sh
