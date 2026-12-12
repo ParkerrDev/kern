@@ -1,0 +1,169 @@
+{
+  "archives_sha256": {
+    "kern-linux-aarch64.tar.gz": "ef0850080dfbcf0377b33f0e56d600aaec247c49d7a7bb95fe22176c9e1d4f2a",
+    "kern-linux-x86_64.tar.gz": "fcf07685eb725a909420576b76c391c71b1e31a05c11b7e6c8b7ce4b672b892f"
+  },
+  "debugger": {
+    "aarch64": {
+      "arch": "aarch64",
+      "emulated": false,
+      "exit": 42,
+      "gdb": "GNU gdb (Ubuntu 15.1-1ubuntu1~24.04.1) 15.1",
+      "hashes": {
+        "program": "aff67c1921a41f85494bc5654bb676c5676e6ba09b8ac146d0f49c73fbbf766a",
+        "program.kmap": "6465bb4bceb4b5163fe87829c6d136a4cec11d818966cac7f1b916a1a3b14d22",
+        "source.kn": "96f4c2fd2a54d80ba2f92d2210c4d11d52d6758044dc8064b40f3d3fb33f1242",
+        "symbols.jsonl": "5b4eda63fe5027becd7a0eab2a9113096acf84c281504c6f9623ff72492662ea"
+      },
+      "scored": false,
+      "stack": [
+        {
+          "line": 4,
+          "offset": 1020,
+          "proc": "twice",
+          "value": 42,
+          "x": 21
+        },
+        {
+          "line": 7,
+          "proc": "main",
+          "return_offset": 1072
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    "x86_64": {
+      "arch": "x86_64",
+      "emulated": false,
+      "exit": 42,
+      "gdb": "GNU gdb (Ubuntu 15.1-1ubuntu1~24.04.1) 15.1",
+      "hashes": {
+        "program": "7b9f74dca5c3e1151429567f274b2abfcb9c6f6acf84b923d1c5c70b9fe66862",
+        "program.kmap": "e3dadafc8037a207cc137716c02b8a4092417b7f8ba23489f880748a364ad652",
+        "source.kn": "96f4c2fd2a54d80ba2f92d2210c4d11d52d6758044dc8064b40f3d3fb33f1242",
+        "symbols.jsonl": "7df3754fe925bfc8301c0da19a8b93283ed6b467f1066942b8c33e66920c35f3"
+      },
+      "scored": false,
+      "stack": [
+        {
+          "line": 4,
+          "offset": 919,
+          "proc": "twice",
+          "value": 42,
+          "x": 21
+        },
+        {
+          "line": 7,
+          "proc": "main",
+          "return_offset": 952
+        }
+      ],
+      "status": "NOT_RUN"
+    }
+  },
+  "logs_sha256": {
+    "export": "c99ec1cbe088566e5db0130d239ed140ac71c30380e377b79ba7d22197798987",
+    "replay": "95a378deb56821624f8bcd160643b9b7adb182c0d82ffeb3626183a614c5d705",
+    "run": "6ecd826bb2f8f1e07a1237c70833c37482a8c32cc77dcbf77cc0eff7cddaa0cf"
+  },
+  "native": {
+    "aarch64": {
+      "bearer": {
+        "binary_sha256": "5389a9f5989d5f9d3d80d04b1f20da886de6704ae272d93e38c99acf3ff293eb",
+        "compiler_negatives": 0,
+        "emulated": false,
+        "scored": false,
+        "transport_cases": 23
+      },
+      "lfetch": {
+        "binary_sha256": "5389a9f5989d5f9d3d80d04b1f20da886de6704ae272d93e38c99acf3ff293eb",
+        "checks": 90,
+        "failed": [],
+        "host": "aarch64",
+        "mode": "host",
+        "scored": false
+      },
+      "lfind": {
+        "binary_sha256": "2529acdca051f05026d55c8e33092c176112dbb21a8b95afcba6a40f070bb0ab",
+        "checks": 240,
+        "descriptor_limits_covered": true,
+        "failed": [],
+        "host": "aarch64",
+        "mode": "host",
+        "permission_covered": true,
+        "scored": false
+      },
+      "lgrep": {
+        "binary_sha256": "4021c2ee7057838dad6a5a57807993a9bf9db79db55d4f272d3d4d8a323522f3",
+        "checks": 122,
+        "failed": [],
+        "full": true,
+        "host": "aarch64",
+        "mode": "host",
+        "permission_covered": true,
+        "scored": false
+      },
+      "lls": {
+        "binary_sha256": "14b8044bfb3571ed1d68334ca5d86ec80d4467c0ac0f994d07a8335469cfa3b0",
+        "checks": 56,
+        "failed": [],
+        "full": true,
+        "host": "aarch64",
+        "mode": "host",
+        "permission_covered": true,
+        "scored": false
+      }
+    },
+    "x86_64": {
+      "bearer": {
+        "binary_sha256": "bc62ed183bb0d8a3327b00b90d43d2698272d947e1eea4999563af31cd4725b4",
+        "compiler_negatives": 32,
+        "emulated": false,
+        "scored": false,
+        "transport_cases": 23
+      },
+      "lfetch": {
+        "binary_sha256": "bc62ed183bb0d8a3327b00b90d43d2698272d947e1eea4999563af31cd4725b4",
+        "checks": 90,
+        "failed": [],
+        "host": "x86_64",
+        "mode": "host",
+        "scored": false
+      },
+      "lfind": {
+        "binary_sha256": "256305ca5ed6101c565d5d32697b97ad618d494b90f29a71729261b193254618",
+        "checks": 240,
+        "descriptor_limits_covered": true,
+        "failed": [],
+        "host": "x86_64",
+        "mode": "host",
+        "permission_covered": true,
+        "scored": false
+      },
+      "lgrep": {
+        "binary_sha256": "7798c96f706fdb67467baca1bf4e7da30c8b9a3b8ab1bb90af4fe9d0fd41a5d1",
+        "checks": 122,
+        "failed": [],
+        "full": true,
+        "host": "x86_64",
+        "mode": "host",
+        "permission_covered": true,
+        "scored": false
+      },
+      "lls": {
+        "binary_sha256": "0562c6d37937a26a8c6d903ccff0b712c4f80aa308525394a53e2acc602b693d",
+        "checks": 56,
+        "failed": [],
+        "full": true,
+        "host": "x86_64",
+        "mode": "host",
+        "permission_covered": true,
+        "scored": false
+      }
+    }
+  },
+  "revision": "d117ab57e7ccc301837bf08388658860ea97b5f6",
+  "run": "https://github.com/ParkerrDev/kern/actions/runs/49016310363",
+  "scored": false,
+  "status": "NOT_RUN"
+}

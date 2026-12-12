@@ -7,13 +7,13 @@ import json
 from pathlib import Path
 import tarfile
 
-RUN = "49013817989"
-REV = "ad660c3b40192c53cb211d9e903715c4f1fc7855"
+RUN = "49016310363"
+REV = "d117ab57e7ccc301837bf08388658860ea97b5f6"
 URL = "https://github.com/ParkerrDev/kern/actions/runs/" + RUN
 LOGS = {
-    "run": "f5c7c627407322faf68449ccef0c834b0c11dad30afeb33f51d25021cf73169e",
-    "export": "b299dafec8eee88963909e258680d741497d40457a1fb7f07d1b8167a1cd2e9a",
-    "replay": "8789eb2661fe60084c7ddb5294ae7eb4e4ef246da8dff94f0bba21b5c73829cd",
+    "run": "6ecd826bb2f8f1e07a1237c70833c37482a8c32cc77dcbf77cc0eff7cddaa0cf",
+    "export": "c99ec1cbe088566e5db0130d239ed140ac71c30380e377b79ba7d22197798987",
+    "replay": "95a378deb56821624f8bcd160643b9b7adb182c0d82ffeb3626183a614c5d705",
 }
 TOOLS = {"lgrep": 122, "lls": 56, "lfind": 240, "lfetch": 90}
 MACHINE = {"x86_64": 62, "aarch64": 183}
@@ -65,9 +65,23 @@ def validate(files, arch):
         if tool != "lfetch":
             require(report["permission_covered"] is True, tool)
             require(report["descriptor_limits_covered" if tool == "lfind" else "full"] is True, tool)
+    bearer = json.loads(files["receipts/bearer.json"])
+    require(bearer["emulated"] is False and bearer["scored"] is False, "bearer scope")
+    require(bearer["transport_cases"] == 23 and
+            bearer["compiler_negatives"] == (32 if arch == "x86_64" else 0), "bearer controls")
+    require(bearer["binary_sha256"] == sha(files["bin/lfetch"]), "bearer binary")
     tls = json.loads(files["receipts/tls-info.json"])
     require(tls["emulated"] is False and tls["scored"] is False, "TLS mode")
     require({row["version"] for row in tls["negotiations"]} == {"TLSv1.2", "TLSv1.3"}, "TLS versions")
+
+
+def check_debugger(debug, arch):
+    require(debug["emulated"] is False and debug["arch"] == arch, "debugger target")
+    require(debug["scored"] is False and debug["status"] == "NOT_RUN", "debugger scope")
+    callee, caller = debug["stack"]
+    require((callee["proc"], callee["line"], callee["x"], callee["value"]) ==
+            ("twice", 4, 21, 42), "debugger callee")
+    require((caller["proc"], caller["line"], debug["exit"]) == ("main", 7, 42), "debugger caller")
 
 
 def archive(arch, files):
@@ -99,7 +113,7 @@ def package(root, out):
     for case, (_, digest) in runnable.items():
         require(sha((cross / "programs" / (case + ".elf")).read_bytes()) == digest, case)
     record = {"revision": REV, "run": URL, "logs_sha256": LOGS, "scored": False,
-              "status": "NOT_RUN", "native": {}}
+              "status": "NOT_RUN", "native": {}, "debugger": {}}
     downloads = {}
     for arch, log, images in (("x86_64", x86, x86), ("aarch64", arm, cross)):
         files = {}
@@ -107,7 +121,7 @@ def package(root, out):
             source = "search" if tool == "lgrep" else tool
             files[f"receipts/{tool}.json"] = (log / (source + ".json")).read_bytes()
             files[f"bin/{tool}"] = ((log if tool == "lfetch" else images) / tool).read_bytes()
-        for path in ("libraries.txt", "tls-info.json"):
+        for path in ("libraries.txt", "tls-info.json", "bearer.json"):
             files["receipts/" + path] = (log / path).read_bytes()
         files["README.txt"] = (
             f"Experimental Linux {arch} utilities from {REV}\n{URL}\n\n"
@@ -117,7 +131,10 @@ def package(root, out):
             f"Sources and limitations at https://github.com/ParkerrDev/kern/tree/{REV}\n"
         ).encode()
         downloads[f"kern-linux-{arch}.tar.gz"] = archive(arch, files)
-        record["native"][arch] = {t: json.loads(files[f"receipts/{t}.json"]) for t in TOOLS}
+        record["native"][arch] = {t: json.loads(files[f"receipts/{t}.json"]) for t in (*TOOLS, "bearer")}
+        debug = json.loads((log / "gdb.json").read_bytes())
+        check_debugger(debug, arch)
+        record["debugger"][arch] = debug
     record["archives_sha256"] = {name: sha(data) for name, data in downloads.items()}
     downloads["SHA256SUMS"] = checksums(downloads)
     evidence = out / "evaluation/evidence" / ("conformance-" + RUN)

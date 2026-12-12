@@ -24,7 +24,7 @@ The [public catalog](catalog) mirrors five exact machine-readable inputs and the
 | [Record validation](records) | JSON Schema and semantic checks, provenance, receipt coverage, missing values and evidence hashes | External plan, protected receipt store, actual observations |
 | [Statistics](stats) | Timing distributions, paired bootstrap, simultaneous intervals, task clustering and provider accounting | Reviewed plans, powered rare-event study, two versioned models, tokenizers and full traces |
 | [Agent traces](agents) | 400 synthetic assignments covering nested calls, failures, repairs and complete accounting | Real frozen models, signed monitor, independent adjudication and power analysis |
-| [Conformance](conformance) | 602 public cases in 15 families with [native Linux logs for both targets](evidence/conformance-49013817989) | Nine remaining families, full semantics, independent review and withheld cases |
+| [Conformance](conformance) | 602 public cases in 15 families with [native Linux logs for both targets](evidence/conformance-49016310363) | Nine remaining families, full semantics, independent review and withheld cases |
 | [Builds](builds) | 80 catalog rows, 12 runnable development controls and two blocks per control | 68 blocked rows, frozen profiles and environments, independent replication |
 | [Tooling](dev) | 18 plans with [offline installation and build trials](dev/development.json), examples and debugger sessions | Native ARM installation, frozen profiles, independent reproduction |
 | [Numerics](numeric) | 16 templates, 847,208 checked outputs in nine supported templates per target, plus direct probes | Seven blocked templates, including unsigned 64-bit and floating-point work. The anomaly detector has false positives and false negatives. |
@@ -62,7 +62,7 @@ The verifier rejects undeclared files, missing dependencies, content changes, du
 [Discovery](discovery.json) records a development snapshot. Run `python3 -m evaluation.preflight` to inspect a proposed machine without changing its settings.
 
 * H1 needs eight dedicated physical cores with SMT off, at least 32 GiB RAM, local SSD and pinned power, thermal and load conditions. The current i9-14900HX laptop has SMT on. No H1 times are scored.
-* H2 needs native AArch64 Linux. The available ARM64 Mac runs macOS. [Shared ARM CI](evidence/conformance-49013817989) executes functional controls under Linux. Emulation is supplemental only. Neither counts as a frozen performance host.
+* H2 needs native AArch64 Linux. The available ARM64 Mac runs macOS. [Shared ARM CI](evidence/conformance-49016310363) executes functional controls under Linux. Emulation is supplemental only. Neither counts as a frozen performance host.
 * H3 discovery identified an RTX 4060 Laptop GPU with compute capability 8.9. [The driver attempt](evidence/gpu-attempt.log) failed before execution. The [availability receipt](evidence/gpu-blocked.json) records the exclusive client. A [later comparator run](evidence/gpu-comparator.json) on the available device matched 15 public outputs. The [assembly host](../native/gpu) then matched 16 public cases on that GPU, including the hand-encoded vector kernel. Device policy, observable firmware and final native objects still need binding to an authorized run.
 
 ## Comparators

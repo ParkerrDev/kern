@@ -26,7 +26,7 @@ for arch in d.MACHINE:
     data = archives[name] = (downloads / name).read_bytes()
     d.require(d.sha(data) == record["archives_sha256"][name], name)
     expected = {"bin/" + t for t in d.TOOLS} | {"receipts/" + t + ".json" for t in d.TOOLS}
-    expected.update({"receipts/libraries.txt", "receipts/tls-info.json", "README.txt", "SHA256SUMS"})
+    expected.update({"receipts/bearer.json", "receipts/libraries.txt", "receipts/tls-info.json", "README.txt", "SHA256SUMS"})
     files = {}
     with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tar:
         for member in tar:
@@ -39,6 +39,18 @@ for arch in d.MACHINE:
     d.require(not expected, "incomplete archive")
     d.require(files.pop("SHA256SUMS") == d.checksums(files), "internal hashes")
     d.validate(files, arch)
+    d.check_debugger(record["debugger"][arch], arch)
+    bearer = json.loads(files["receipts/bearer.json"])
+    d.require(bearer == record["native"][arch]["bearer"], "bearer")
+    for field, value in (("emulated", True), ("scored", True), ("transport_cases", 22),
+                         ("compiler_negatives", 31), ("binary_sha256", "0" * 64)):
+        modified = dict(files)
+        modified["receipts/bearer.json"] = json.dumps({**bearer, field: value}).encode()
+        try:
+            d.validate(modified, arch)
+        except ValueError:
+            continue
+        raise ValueError("changed bearer report accepted")
     for tool in d.TOOLS:
         d.require(json.loads(files[f"receipts/{tool}.json"]) == record["native"][arch][tool], tool)
         modified = dict(files)
