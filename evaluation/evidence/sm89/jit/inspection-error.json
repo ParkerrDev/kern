@@ -1,0 +1,90 @@
+{
+  "scope": "PUBLIC_FRESH_PROCESS_DRIVER_JIT",
+  "scored": false,
+  "acceptance": "NOT_RUN",
+  "utc": "2026-12-12T19:14:33.980720+00:00",
+  "observations": 0,
+  "caches": "Uncontrolled and unchanged. A fresh process does not imply a cold driver cache.",
+  "environment_present": [],
+  "timing_scope": "Separate fresh linker and host processes. Intervals overlap. See jit.md.",
+  "harness": {
+    "evaluation/gpu/jit.py": "9726dd31fbf4256f1756b682046fdba24d01024fd7661d0bd53a65e05b0f108b",
+    "evaluation/gpu/native.py": "cf01eaa9db2264d2d0611b9207b221e9c0ba8d97e7b23670ce72bd93f3a252cb",
+    "evaluation/gpu/trial.py": "ef7fe923bad2c0dd578f8a28268417a16f0ad845ad62fb05b4a7fc7c58f1a0fb",
+    "evaluation/contract.py": "46076ce3fa414c1794aa065b9fe0c515ee3605fe8f2c07cbbc10e5cadcc7da48",
+    "evaluation/catalog/benchmark_suites.json": "e8f324491908e5604f7be278d5cb8bdc5b35e78f604a03ace7aa54b08ec25e0d"
+  },
+  "source_digests": {
+    "native/gpu/host.s": "1b5ab7d8dee230ef5ea068452040affd9ceaf44692cfd4a4929aa904449f0c27",
+    "native/gpu/jit.s": "e5f2d8052469b64549ba40ed51ff6c2eef2d7f8795e9a758ea3054d9fadc0514",
+    "native/gpu/kernels.ptx": "bff31e2cb6c0f0354cfb640e8308ce4492454229f7a0145775a640fc40680e4b"
+  },
+  "tools": {
+    "as": "GNU assembler (GNU Binutils) 2.47\nCopyright (C) 2026 Free Software Foundation, Inc.\nThis program is free software; you may redistribute it under the terms of\nthe GNU General Public License version 3 or later.\nThis program has absolutely no warranty.\nThis assembler was configured for a target of `x86_64-pc-linux-gnu'.",
+    "ld": "GNU ld (GNU Binutils) 2.47\nCopyright (C) 2026 Free Software Foundation, Inc.\nThis program is free software; you may redistribute it under the terms of\nthe GNU General Public License version 3 or (at your option) a later version.\nThis program has absolutely no warranty.",
+    "cuobjdump": "cuobjdump: NVIDIA (R) fat binary listing tool\nCopyright (c) 2005-2026 NVIDIA Corporation\nBuilt on Thu_Nov_19_13:16:46_PST_2026\nCuda compilation tools, release 13.5, V13.5.76\nBuild cuda_13.5.r13.5/compiler.39431206_0",
+    "nvdisasm": "nvdisasm: NVIDIA (R) CUDA disassembler\nCopyright (c) 2005-2026 NVIDIA Corporation\nBuilt on Thu_Nov_19_13:16:16_PST_2026\nCuda compilation tools, release 13.5, V13.5.76\nBuild cuda_13.5.r13.5/compiler.39431206_0"
+  },
+  "fixture": {
+    "operation": "vector_add",
+    "elements": 65536,
+    "repeats": 1,
+    "comparison": "fixture_only",
+    "case_id": "BS-GPU-0018",
+    "case_digest": "a9ab159ead4361237dfa7c3d374c2b7ce1330c60dfc43ded762e7804342613cf",
+    "seed": 6702,
+    "input_digest": "b2f08f142b100a1f4f4a96ecb3d00aab78f1d8a57ded7b501bba2bfd93f7d09f",
+    "expected_digest": "cc3054e0cc9982eb8f594c0b4b97ccb024e65208679b499c7409cb531b127f18",
+    "output_bytes": 262144,
+    "fixture_digest": "00be91111fd8e8ea27fd54052c15bd50819b329ec7a3f9a191e8dbfc68aa771c"
+  },
+  "preflight": {
+    "jit": {
+      "name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "compute_cap": "8.9",
+      "driver_version": "620.85.02",
+      "memory.total": "8188",
+      "memory.free": "7855",
+      "vbios_version": "95.07.40.00.DA",
+      "power.limit": "[N/A]",
+      "utilization.gpu": "0",
+      "compute_mode": "Default",
+      "compute_clients": 0
+    }
+  },
+  "process_wall_ns": {
+    "jit": 450156696
+  },
+  "jit_intervals": {
+    "setup_ns": 196347712,
+    "create_ns": 4713,
+    "add_ns": 35669030,
+    "complete_ns": 247225,
+    "link_calls_ns": 35920968,
+    "driver_wall_ms": 0.0,
+    "driver_float_hex": "00000000"
+  },
+  "development_status": "ERROR",
+  "reason": "incorrect device entry points",
+  "artifacts": {
+    "BS-GPU-0018.expected": "cc3054e0cc9982eb8f594c0b4b97ccb024e65208679b499c7409cb531b127f18",
+    "BS-GPU-0018.in": "b2f08f142b100a1f4f4a96ecb3d00aab78f1d8a57ded7b501bba2bfd93f7d09f",
+    "commands.jsonl": "ce6d18d794e1fa20f9fda949b4d8fe4fafb3cf0b1739b1d79d41b5bea0a0d772",
+    "device.cubin": "0267ed22b5a91d92aac9fc70c547431f5f16e15b6e8364bf43f31f0685a75c1e",
+    "device.dis": "7d7d9d3b4e10469f8fcc71e644253bc195c36b987875891f7dcca8dd3516ffec",
+    "device.resources": "ee8e1a2ab951618d9d00525f2eeb07d190b216c9e198fb03410d46e5eff455b8",
+    "device.sass": "8ac6673ff1ab32701f20b428575788f781efbe6c50b4ea3efd6e3cc0d7ccedf2",
+    "diagnostics.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "host": "469362a42e9d0f5f14d69045807dfb95a272d6a13a92936b81f58b471781ea06",
+    "host.o": "8df1bba061da00715208fa019cc873e03fa15a407a08f1de523c83c53f34dbb7",
+    "jit": "b9df7d14d2a3b03a3e6db6ea8117c96c2dc6cfb23df97e1b43d5fa0d2670d0c3",
+    "jit.o": "a41fdd572a5c8f1205c840769b949bac2523caac69345f0fa3c1f70c8a5c9e35",
+    "jit.stderr": "a68b710c60ee89d907f3071858bb0b99e3970057d7a5c92e42e8f2412321f050",
+    "jit.stdout": "0267ed22b5a91d92aac9fc70c547431f5f16e15b6e8364bf43f31f0685a75c1e",
+    "kernels.ptx": "bff31e2cb6c0f0354cfb640e8308ce4492454229f7a0145775a640fc40680e4b",
+    "native/gpu/host.s": "1b5ab7d8dee230ef5ea068452040affd9ceaf44692cfd4a4929aa904449f0c27",
+    "native/gpu/jit.s": "e5f2d8052469b64549ba40ed51ff6c2eef2d7f8795e9a758ea3054d9fadc0514",
+    "native/gpu/kernels.ptx": "bff31e2cb6c0f0354cfb640e8308ce4492454229f7a0145775a640fc40680e4b",
+    "request.bin": "fdc5f1403721cf20e8466b92964ba10865bbc1b79001fc7060c555b5f371ce9a"
+  }
+}

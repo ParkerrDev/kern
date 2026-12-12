@@ -1,7 +1,9 @@
 """Check the unscored SM89 archive and its link to this source revision."""
+import gzip
 import json
 from pathlib import Path
 import struct
+import tempfile
 
 import native
 import trial as t
@@ -25,6 +27,35 @@ def code(image):
             text.append(image[offset:offset+length])
     t.require(len(text) == 1 and len(text[0]) == 512, "expected one literal code region")
     return text[0]
+
+
+def check_jit(catalog):
+    archive = BASE / "jit"
+    report = read("jit/receipt.json")
+    t.require(report["scored"] is False and report["acceptance"] == "NOT_RUN" and
+              report["development_status"] == "OUTPUTS_MATCH" and report["observations"] == 1,
+              "wrong JIT scope")
+    for path, expected in (report["harness"] | report["source_digests"]).items():
+        t.require(t.digest((native.TOP / path).read_bytes()) == expected, path)
+    for path in ("device.cubin", "device.sass", "device.dis", "device.resources", "host.stderr"):
+        t.require(t.digest((archive / path).read_bytes()) == report["artifacts"][path], path)
+    image = (archive / "device.cubin").read_bytes()
+    driver = gzip.decompress((archive / "jit.stderr.gz").read_bytes())
+    t.require(t.digest(driver) == report["artifacts"]["jit.stderr"], "driver diagnostics")
+    reply = gzip.decompress((archive / "host.stdout.gz").read_bytes())
+    t.require(t.digest(reply) == report["artifacts"]["host.stdout"] and
+              t.digest(image) == report["module_digest"] == report["artifacts"]["jit.stdout"], "JIT streams")
+    failure = read("jit/inspection-error.json")
+    t.require(failure["development_status"] == "ERROR" and failure["observations"] == 0 and
+              failure["artifacts"]["device.cubin"] == report["module_digest"], "original inspector error")
+    t.require(read("jit/occupied.json")["development_status"] == "BLOCKED", "initial JIT status")
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp)
+        fixture = t.fixture(catalog["BS-GPU-0018"], out, None)
+        t.require(fixture == report["fixture"], "JIT fixture drift")
+        t.require(t.digest(native.stream(out, [fixture])) == report["artifacts"]["request.bin"], "JIT request")
+        t.require(native.check_results(out, image, reply, [fixture]) == report["matches"], "JIT oracle")
+    print("Replayed the JIT image echo and 65,536 vector sums with a fresh CPU oracle.")
 
 
 def main():
@@ -67,6 +98,7 @@ def main():
                   match["actual_digest"] == fixtures[key]["expected_digest"] ==
                   report["artifacts"][key+".actual"], key)
     print("16 public result digests, 15 shared comparator fixtures, unchanged literal code.")
+    check_jit(catalog)
     print("Local consistency only. No independent custody or score.")
 
 

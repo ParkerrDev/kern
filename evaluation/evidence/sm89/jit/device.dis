@@ -1,0 +1,1649 @@
+	.target	sm_89
+
+	.elftype	@"ET_EXEC"
+
+
+//--------------------- .debug_frame              --------------------------
+	.section	.debug_frame,"",@progbits
+.debug_frame:
+        /*0000*/ 	.byte	0xff, 0xff, 0xff, 0xff, 0x24, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff
+        /*0010*/ 	.byte	0xff, 0xff, 0xff, 0xff, 0x03, 0x00, 0x04, 0x7c, 0xff, 0xff, 0xff, 0xff, 0x0f, 0x0c, 0x81, 0x80
+        /*0020*/ 	.byte	0x80, 0x28, 0x00, 0x08, 0xff, 0x81, 0x80, 0x28, 0x08, 0x81, 0x80, 0x80, 0x28, 0x00, 0x00, 0x00
+        /*0030*/ 	.byte	0xff, 0xff, 0xff, 0xff, 0x34, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+        /*0040*/ 	.byte	0x00, 0x00, 0x00, 0x00
+        /*0044*/ 	.dword	tiled_matmul
+        /*004c*/ 	.byte	0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0x04, 0x00, 0x00, 0x00, 0x04, 0x50, 0x00
+        /*005c*/ 	.byte	0x00, 0x00, 0x0c, 0x81, 0x80, 0x80, 0x28, 0x00, 0x04, 0x84, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+        /*006c*/ 	.byte	0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff, 0x24, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+        /*007c*/ 	.byte	0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x03, 0x00, 0x04, 0x7c, 0xff, 0xff, 0xff, 0xff
+        /*008c*/ 	.byte	0x0f, 0x0c, 0x81, 0x80, 0x80, 0x28, 0x00, 0x08, 0xff, 0x81, 0x80, 0x28, 0x08, 0x81, 0x80, 0x80
+        /*009c*/ 	.byte	0x28, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff, 0x34, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+        /*00ac*/ 	.byte	0x70, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+        /*00b4*/ 	.dword	add_offsets
+        /*00bc*/ 	.byte	0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0x04, 0x00, 0x00, 0x00, 0x04, 0x0c, 0x00
+        /*00cc*/ 	.byte	0x00, 0x00, 0x0c, 0x81, 0x80, 0x80, 0x28, 0x00, 0x04, 0x38, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+        /*00dc*/ 	.byte	0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff, 0x2c, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+        /*00ec*/ 	.byte	0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x03, 0x00, 0x04, 0x7c, 0x94, 0x80, 0x80, 0x28
+        /*00fc*/ 	.byte	0x0c, 0x81, 0x80, 0x80, 0x28, 0x00, 0x08, 0xff, 0x81, 0x80, 0x28, 0x08, 0x81, 0x80, 0x80, 0x28
+        /*010c*/ 	.byte	0x08, 0x94, 0x80, 0x80, 0x28, 0x08, 0x95, 0x80, 0x80, 0x28, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff
+        /*011c*/ 	.byte	0x2c, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xe0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+        /*012c*/ 	.dword	__cuda_sm70_shflsync_up_p
+        /*0134*/ 	.byte	0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x0c, 0x81, 0x80
+        /*0144*/ 	.byte	0x80, 0x28, 0x00, 0x04, 0x0c, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff
+        /*0154*/ 	.byte	0x24, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff
+        /*0164*/ 	.byte	0x03, 0x00, 0x04, 0x7c, 0xff, 0xff, 0xff, 0xff, 0x0f, 0x0c, 0x81, 0x80, 0x80, 0x28, 0x00, 0x08
+        /*0174*/ 	.byte	0xff, 0x81, 0x80, 0x28, 0x08, 0x81, 0x80, 0x80, 0x28, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff
+        /*0184*/ 	.byte	0x34, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x50, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+        /*0194*/ 	.dword	prefix_scan
+        /*019c*/ 	.byte	0x80, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0x04, 0x00, 0x00, 0x00, 0x04, 0x84, 0x00
+        /*01ac*/ 	.byte	0x00, 0x00, 0x0c, 0x81, 0x80, 0x80, 0x28, 0x00, 0x04, 0x5c, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+        /*01bc*/ 	.byte	0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff, 0x2c, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+        /*01cc*/ 	.byte	0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x03, 0x00, 0x04, 0x7c, 0x94, 0x80, 0x80, 0x28
+        /*01dc*/ 	.byte	0x0c, 0x81, 0x80, 0x80, 0x28, 0x00, 0x08, 0xff, 0x81, 0x80, 0x28, 0x08, 0x81, 0x80, 0x80, 0x28
+        /*01ec*/ 	.byte	0x08, 0x94, 0x80, 0x80, 0x28, 0x08, 0x95, 0x80, 0x80, 0x28, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff
+        /*01fc*/ 	.byte	0x2c, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xc0, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+        /*020c*/ 	.dword	__cuda_reduxsync_s32_add
+        /*0214*/ 	.byte	0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x0c, 0x81, 0x80
+        /*0224*/ 	.byte	0x80, 0x28, 0x00, 0x04, 0x14, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff
+        /*0234*/ 	.byte	0x24, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff
+        /*0244*/ 	.byte	0x03, 0x00, 0x04, 0x7c, 0xff, 0xff, 0xff, 0xff, 0x0f, 0x0c, 0x81, 0x80, 0x80, 0x28, 0x00, 0x08
+        /*0254*/ 	.byte	0xff, 0x81, 0x80, 0x28, 0x08, 0x81, 0x80, 0x80, 0x28, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff
+        /*0264*/ 	.byte	0x34, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x30, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+        /*0274*/ 	.dword	bounded_reduction
+        /*027c*/ 	.byte	0x80, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0x04, 0x00, 0x00, 0x00, 0x04, 0x28, 0x00
+        /*028c*/ 	.byte	0x00, 0x00, 0x0c, 0x81, 0x80, 0x80, 0x28, 0x00, 0x04, 0x4c, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+        /*029c*/ 	.byte	0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff, 0x24, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+        /*02ac*/ 	.byte	0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x03, 0x00, 0x04, 0x7c, 0xff, 0xff, 0xff, 0xff
+        /*02bc*/ 	.byte	0x0f, 0x0c, 0x81, 0x80, 0x80, 0x28, 0x00, 0x08, 0xff, 0x81, 0x80, 0x28, 0x08, 0x81, 0x80, 0x80
+        /*02cc*/ 	.byte	0x28, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff, 0x34, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+        /*02dc*/ 	.byte	0xa0, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+        /*02e4*/ 	.dword	vector_add
+        /*02ec*/ 	.byte	0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0x04, 0x00, 0x00, 0x00, 0x04, 0x14, 0x00
+        /*02fc*/ 	.byte	0x00, 0x00, 0x0c, 0x81, 0x80, 0x80, 0x28, 0x00, 0x04, 0x34, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+        /*030c*/ 	.byte	0x00, 0x00, 0x00, 0x00
+
+
+//--------------------- .note.nv.tkinfo           --------------------------
+	.section	.note.nv.tkinfo,"",@"SHT_NOTE"
+	.sectionflags	@"SHF_NOTE_NV_TKINFO"
+	.tkinfo
+        /*0018*/ 	.word	0x00000002
+        /*0030*/ 	.string	"in-memory-ELF-image"
+        /*0030*/ 	.string	"nvJIT API"
+        /*0030*/ 	.string	"Cuda compilation tools, release 13.5, V13.5.78"
+        /*0030*/ 	.string	"Build system must define TOOLS_VERSION_EXTENDED"
+        /*0030*/ 	.string	"JIT API Command Line Options"
+
+	.tkinfo
+        /*00e4*/ 	.word	0x00000002
+        /*00fc*/ 	.string	""
+        /*00fc*/ 	.string	"ptxas"
+        /*00fc*/ 	.string	"Cuda compilation tools, release 13.5, V13.5.78"
+        /*00fc*/ 	.string	"Build system must define TOOLS_VERSION_EXTENDED"
+        /*00fc*/ 	.string	"-arch sm_89 -c  "
+
+
+
+//--------------------- .note.nv.cuinfo           --------------------------
+	.section	.note.nv.cuinfo,"",@"SHT_NOTE"
+	.sectionflags	@"SHF_NOTE_NV_CUINFO"
+        /*0018*/ 	.short	0x0002
+        /*001a*/ 	.short	0x0059
+        /*001c*/ 	.short	0x0087
+	.zero		2
+
+
+//--------------------- .nv.info                  --------------------------
+	.section	.nv.info,"",@"SHT_CUDA_INFO"
+	.align	4
+
+
+	//----- nvinfo : EIATTR_FRAME_SIZE
+	.align		4
+        /*0000*/ 	.byte	0x04, 0x11
+        /*0002*/ 	.short	(.L_1 - .L_0)
+	.align		4
+.L_0:
+        /*0004*/ 	.word	index@(tiled_matmul)
+        /*0008*/ 	.word	0x00000000
+
+
+	//----- nvinfo : EIATTR_REGCOUNT
+	.align		4
+.L_1:
+        /*000c*/ 	.byte	0x04, 0x2f
+        /*000e*/ 	.short	(.L_3 - .L_2)
+	.align		4
+.L_2:
+        /*0010*/ 	.word	index@(tiled_matmul)
+        /*0014*/ 	.word	0x00000019
+
+
+	//----- nvinfo : EIATTR_FRAME_SIZE
+	.align		4
+.L_3:
+        /*0018*/ 	.byte	0x04, 0x11
+        /*001a*/ 	.short	(.L_5 - .L_4)
+	.align		4
+.L_4:
+        /*001c*/ 	.word	index@(add_offsets)
+        /*0020*/ 	.word	0x00000000
+
+
+	//----- nvinfo : EIATTR_REGCOUNT
+	.align		4
+.L_5:
+        /*0024*/ 	.byte	0x04, 0x2f
+        /*0026*/ 	.short	(.L_7 - .L_6)
+	.align		4
+.L_6:
+        /*0028*/ 	.word	index@(add_offsets)
+        /*002c*/ 	.word	0x0000000a
+
+
+	//----- nvinfo : EIATTR_FRAME_SIZE
+	.align		4
+.L_7:
+        /*0030*/ 	.byte	0x04, 0x11
+        /*0032*/ 	.short	(.L_9 - .L_8)
+	.align		4
+.L_8:
+        /*0034*/ 	.word	index@(__cuda_sm70_shflsync_up_p)
+        /*0038*/ 	.word	0x00000000
+
+
+	//----- nvinfo : EIATTR_REGCOUNT
+	.align		4
+.L_9:
+        /*003c*/ 	.byte	0x04, 0x2f
+        /*003e*/ 	.short	(.L_11 - .L_10)
+	.align		4
+.L_10:
+        /*0040*/ 	.word	index@(__cuda_sm70_shflsync_up_p)
+        /*0044*/ 	.word	0x00000018
+
+
+	//----- nvinfo : EIATTR_FRAME_SIZE
+	.align		4
+.L_11:
+        /*0048*/ 	.byte	0x04, 0x11
+        /*004a*/ 	.short	(.L_13 - .L_12)
+	.align		4
+.L_12:
+        /*004c*/ 	.word	index@(prefix_scan)
+        /*0050*/ 	.word	0x00000000
+
+
+	//----- nvinfo : EIATTR_REGCOUNT
+	.align		4
+.L_13:
+        /*0054*/ 	.byte	0x04, 0x2f
+        /*0056*/ 	.short	(.L_15 - .L_14)
+	.align		4
+.L_14:
+        /*0058*/ 	.word	index@(prefix_scan)
+        /*005c*/ 	.word	0x00000018
+
+
+	//----- nvinfo : EIATTR_FRAME_SIZE
+	.align		4
+.L_15:
+        /*0060*/ 	.byte	0x04, 0x11
+        /*0062*/ 	.short	(.L_17 - .L_16)
+	.align		4
+.L_16:
+        /*0064*/ 	.word	index@(__cuda_reduxsync_s32_add)
+        /*0068*/ 	.word	0x00000000
+
+
+	//----- nvinfo : EIATTR_REGCOUNT
+	.align		4
+.L_17:
+        /*006c*/ 	.byte	0x04, 0x2f
+        /*006e*/ 	.short	(.L_19 - .L_18)
+	.align		4
+.L_18:
+        /*0070*/ 	.word	index@(__cuda_reduxsync_s32_add)
+        /*0074*/ 	.word	0x00000018
+
+
+	//----- nvinfo : EIATTR_FRAME_SIZE
+	.align		4
+.L_19:
+        /*0078*/ 	.byte	0x04, 0x11
+        /*007a*/ 	.short	(.L_21 - .L_20)
+	.align		4
+.L_20:
+        /*007c*/ 	.word	index@(bounded_reduction)
+        /*0080*/ 	.word	0x00000000
+
+
+	//----- nvinfo : EIATTR_REGCOUNT
+	.align		4
+.L_21:
+        /*0084*/ 	.byte	0x04, 0x2f
+        /*0086*/ 	.short	(.L_23 - .L_22)
+	.align		4
+.L_22:
+        /*0088*/ 	.word	index@(bounded_reduction)
+        /*008c*/ 	.word	0x00000018
+
+
+	//----- nvinfo : EIATTR_FRAME_SIZE
+	.align		4
+.L_23:
+        /*0090*/ 	.byte	0x04, 0x11
+        /*0092*/ 	.short	(.L_25 - .L_24)
+	.align		4
+.L_24:
+        /*0094*/ 	.word	index@(vector_add)
+        /*0098*/ 	.word	0x00000000
+
+
+	//----- nvinfo : EIATTR_REGCOUNT
+	.align		4
+.L_25:
+        /*009c*/ 	.byte	0x04, 0x2f
+        /*009e*/ 	.short	(.L_27 - .L_26)
+	.align		4
+.L_26:
+        /*00a0*/ 	.word	index@(vector_add)
+        /*00a4*/ 	.word	0x0000000c
+
+
+	//----- nvinfo : EIATTR_MIN_STACK_SIZE
+	.align		4
+.L_27:
+        /*00a8*/ 	.byte	0x04, 0x12
+        /*00aa*/ 	.short	(.L_29 - .L_28)
+	.align		4
+.L_28:
+        /*00ac*/ 	.word	index@(tiled_matmul)
+        /*00b0*/ 	.word	0x00000000
+
+
+	//----- nvinfo : EIATTR_MIN_STACK_SIZE
+	.align		4
+.L_29:
+        /*00b4*/ 	.byte	0x04, 0x12
+        /*00b6*/ 	.short	(.L_31 - .L_30)
+	.align		4
+.L_30:
+        /*00b8*/ 	.word	index@(add_offsets)
+        /*00bc*/ 	.word	0x00000000
+
+
+	//----- nvinfo : EIATTR_MIN_STACK_SIZE
+	.align		4
+.L_31:
+        /*00c0*/ 	.byte	0x04, 0x12
+        /*00c2*/ 	.short	(.L_33 - .L_32)
+	.align		4
+.L_32:
+        /*00c4*/ 	.word	index@(prefix_scan)
+        /*00c8*/ 	.word	0x00000000
+
+
+	//----- nvinfo : EIATTR_MIN_STACK_SIZE
+	.align		4
+.L_33:
+        /*00cc*/ 	.byte	0x04, 0x12
+        /*00ce*/ 	.short	(.L_35 - .L_34)
+	.align		4
+.L_34:
+        /*00d0*/ 	.word	index@(bounded_reduction)
+        /*00d4*/ 	.word	0x00000000
+
+
+	//----- nvinfo : EIATTR_MIN_STACK_SIZE
+	.align		4
+.L_35:
+        /*00d8*/ 	.byte	0x04, 0x12
+        /*00da*/ 	.short	(.L_37 - .L_36)
+	.align		4
+.L_36:
+        /*00dc*/ 	.word	index@(vector_add)
+        /*00e0*/ 	.word	0x00000000
+.L_37:
+
+
+//--------------------- .nv.info.tiled_matmul     --------------------------
+	.section	.nv.info.tiled_matmul,"",@"SHT_CUDA_INFO"
+	.sectionflags	@""
+	.align	4
+
+
+	//----- nvinfo : EIATTR_REQNTID
+	.align		4
+        /*0000*/ 	.byte	0x04, 0x10
+        /*0002*/ 	.short	(.L_39 - .L_38)
+.L_38:
+        /*0004*/ 	.word	0x00000010
+        /*0008*/ 	.word	0x00000010
+        /*000c*/ 	.word	0x00000001
+
+
+	//----- nvinfo : EIATTR_EXIT_INSTR_OFFSETS
+	.align		4
+.L_39:
+        /*0010*/ 	.byte	0x04, 0x1c
+        /*0012*/ 	.short	(.L_41 - .L_40)
+
+
+	//   ....[0]....
+.L_40:
+        /*0014*/ 	.word	.L_x_13@srel
+
+
+	//----- nvinfo : EIATTR_UNKNOWN
+	.align		4
+.L_41:
+        /*0018*/ 	.byte	0x03, 0x5f
+        /*001a*/ 	.short	0x0000
+
+
+	//----- nvinfo : EIATTR_NUM_BARRIERS
+	.align		4
+        /*001c*/ 	.byte	0x02, 0x4c
+        /*001e*/ 	.byte	0x01
+	.zero		1
+
+
+	//----- nvinfo : EIATTR_MAXREG_COUNT
+	.align		4
+        /*0020*/ 	.byte	0x03, 0x1b
+        /*0022*/ 	.short	0x00ff
+
+
+	//----- nvinfo : EIATTR_KPARAM_INFO
+	.align		4
+        /*0024*/ 	.byte	0x04, 0x17
+        /*0026*/ 	.short	(.L_43 - .L_42)
+.L_42:
+        /*0028*/ 	.word	0x00000000
+        /*002c*/ 	.short	0x0000
+        /*002e*/ 	.short	0x0000
+        /*0030*/ 	.byte	0x00, 0xf0, 0x21, 0x00
+
+
+	//----- nvinfo : EIATTR_KPARAM_INFO
+	.align		4
+.L_43:
+        /*0034*/ 	.byte	0x04, 0x17
+        /*0036*/ 	.short	(.L_45 - .L_44)
+.L_44:
+        /*0038*/ 	.word	0x00000000
+        /*003c*/ 	.short	0x0001
+        /*003e*/ 	.short	0x0008
+        /*0040*/ 	.byte	0x00, 0xf0, 0x21, 0x00
+
+
+	//----- nvinfo : EIATTR_KPARAM_INFO
+	.align		4
+.L_45:
+        /*0044*/ 	.byte	0x04, 0x17
+        /*0046*/ 	.short	(.L_47 - .L_46)
+.L_46:
+        /*0048*/ 	.word	0x00000000
+        /*004c*/ 	.short	0x0002
+        /*004e*/ 	.short	0x0010
+        /*0050*/ 	.byte	0x00, 0xf0, 0x21, 0x00
+
+
+	//----- nvinfo : EIATTR_KPARAM_INFO
+	.align		4
+.L_47:
+        /*0054*/ 	.byte	0x04, 0x17
+        /*0056*/ 	.short	(.L_49 - .L_48)
+.L_48:
+        /*0058*/ 	.word	0x00000000
+        /*005c*/ 	.short	0x0003
+        /*005e*/ 	.short	0x0018
+        /*0060*/ 	.byte	0x00, 0xf0, 0x11, 0x00
+
+
+	//----- nvinfo : EIATTR_CBANK_PARAM_SIZE
+	.align		4
+.L_49:
+        /*0064*/ 	.byte	0x03, 0x19
+        /*0066*/ 	.short	0x001c
+
+
+	//----- nvinfo : EIATTR_PARAM_CBANK
+	.align		4
+        /*0068*/ 	.byte	0x04, 0x0a
+        /*006a*/ 	.short	(.L_51 - .L_50)
+	.align		4
+.L_50:
+        /*006c*/ 	.word	index@(.nv.constant0.tiled_matmul)
+        /*0070*/ 	.short	0x0160
+        /*0072*/ 	.short	0x001c
+
+
+	//----- nvinfo : EIATTR_CUDA_API_VERSION
+	.align		4
+.L_51:
+        /*0074*/ 	.byte	0x04, 0x37
+        /*0076*/ 	.short	(.L_53 - .L_52)
+.L_52:
+        /*0078*/ 	.word	0x00000087
+
+
+	//----- nvinfo : EIATTR_LANGUAGE
+	.align		4
+.L_53:
+        /*007c*/ 	.byte	0x04, 0x66
+        /*007e*/ 	.short	(.L_55 - .L_54)
+
+
+	//   ....[0]....
+.L_54:
+        /*0080*/ 	.word	0x00000003
+.L_55:
+
+
+//--------------------- .nv.info.add_offsets      --------------------------
+	.section	.nv.info.add_offsets,"",@"SHT_CUDA_INFO"
+	.sectionflags	@""
+	.align	4
+
+
+	//----- nvinfo : EIATTR_REQNTID
+	.align		4
+        /*0000*/ 	.byte	0x04, 0x10
+        /*0002*/ 	.short	(.L_57 - .L_56)
+.L_56:
+        /*0004*/ 	.word	0x00000100
+        /*0008*/ 	.word	0x00000001
+        /*000c*/ 	.word	0x00000001
+
+
+	//----- nvinfo : EIATTR_EXIT_INSTR_OFFSETS
+	.align		4
+.L_57:
+        /*0010*/ 	.byte	0x04, 0x1c
+        /*0012*/ 	.short	(.L_59 - .L_58)
+
+
+	//   ....[0]....
+.L_58:
+        /*0014*/ 	.word	.L_x_14@srel
+
+
+	//   ....[1]....
+        /*0018*/ 	.word	.L_x_15@srel
+
+
+	//   ....[2]....
+        /*001c*/ 	.word	.L_x_16@srel
+
+
+	//----- nvinfo : EIATTR_UNKNOWN
+	.align		4
+.L_59:
+        /*0020*/ 	.byte	0x03, 0x5f
+        /*0022*/ 	.short	0x0000
+
+
+	//----- nvinfo : EIATTR_MAXREG_COUNT
+	.align		4
+        /*0024*/ 	.byte	0x03, 0x1b
+        /*0026*/ 	.short	0x00ff
+
+
+	//----- nvinfo : EIATTR_KPARAM_INFO
+	.align		4
+        /*0028*/ 	.byte	0x04, 0x17
+        /*002a*/ 	.short	(.L_61 - .L_60)
+.L_60:
+        /*002c*/ 	.word	0x00000000
+        /*0030*/ 	.short	0x0000
+        /*0032*/ 	.short	0x0000
+        /*0034*/ 	.byte	0x00, 0xf0, 0x21, 0x00
+
+
+	//----- nvinfo : EIATTR_KPARAM_INFO
+	.align		4
+.L_61:
+        /*0038*/ 	.byte	0x04, 0x17
+        /*003a*/ 	.short	(.L_63 - .L_62)
+.L_62:
+        /*003c*/ 	.word	0x00000000
+        /*0040*/ 	.short	0x0001
+        /*0042*/ 	.short	0x0008
+        /*0044*/ 	.byte	0x00, 0xf0, 0x21, 0x00
+
+
+	//----- nvinfo : EIATTR_KPARAM_INFO
+	.align		4
+.L_63:
+        /*0048*/ 	.byte	0x04, 0x17
+        /*004a*/ 	.short	(.L_65 - .L_64)
+.L_64:
+        /*004c*/ 	.word	0x00000000
+        /*0050*/ 	.short	0x0002
+        /*0052*/ 	.short	0x0010
+        /*0054*/ 	.byte	0x00, 0xf0, 0x11, 0x00
+
+
+	//----- nvinfo : EIATTR_CBANK_PARAM_SIZE
+	.align		4
+.L_65:
+        /*0058*/ 	.byte	0x03, 0x19
+        /*005a*/ 	.short	0x0014
+
+
+	//----- nvinfo : EIATTR_PARAM_CBANK
+	.align		4
+        /*005c*/ 	.byte	0x04, 0x0a
+        /*005e*/ 	.short	(.L_67 - .L_66)
+	.align		4
+.L_66:
+        /*0060*/ 	.word	index@(.nv.constant0.add_offsets)
+        /*0064*/ 	.short	0x0160
+        /*0066*/ 	.short	0x0014
+
+
+	//----- nvinfo : EIATTR_CUDA_API_VERSION
+	.align		4
+.L_67:
+        /*0068*/ 	.byte	0x04, 0x37
+        /*006a*/ 	.short	(.L_69 - .L_68)
+.L_68:
+        /*006c*/ 	.word	0x00000087
+
+
+	//----- nvinfo : EIATTR_LANGUAGE
+	.align		4
+.L_69:
+        /*0070*/ 	.byte	0x04, 0x66
+        /*0072*/ 	.short	(.L_71 - .L_70)
+
+
+	//   ....[0]....
+.L_70:
+        /*0074*/ 	.word	0x00000003
+.L_71:
+
+
+//--------------------- .nv.info.prefix_scan      --------------------------
+	.section	.nv.info.prefix_scan,"",@"SHT_CUDA_INFO"
+	.sectionflags	@""
+	.align	4
+
+
+	//----- nvinfo : EIATTR_REQNTID
+	.align		4
+        /*0000*/ 	.byte	0x04, 0x10
+        /*0002*/ 	.short	(.L_73 - .L_72)
+.L_72:
+        /*0004*/ 	.word	0x00000100
+        /*0008*/ 	.word	0x00000001
+        /*000c*/ 	.word	0x00000001
+
+
+	//----- nvinfo : EIATTR_EXIT_INSTR_OFFSETS
+	.align		4
+.L_73:
+        /*0010*/ 	.byte	0x04, 0x1c
+        /*0012*/ 	.short	(.L_75 - .L_74)
+
+
+	//   ....[0]....
+.L_74:
+        /*0014*/ 	.word	.L_x_17@srel
+
+
+	//   ....[1]....
+        /*0018*/ 	.word	.L_x_18@srel
+
+
+	//----- nvinfo : EIATTR_COOP_GROUP_INSTR_OFFSETS
+	.align		4
+.L_75:
+        /*001c*/ 	.byte	0x04, 0x28
+        /*001e*/ 	.short	(.L_77 - .L_76)
+
+
+	//   ....[0]....
+.L_76:
+        /*0020*/ 	.word	.L_x_19@srel
+
+
+	//   ....[1]....
+        /*0024*/ 	.word	.L_x_20@srel
+
+
+	//   ....[2]....
+        /*0028*/ 	.word	.L_x_21@srel
+
+
+	//   ....[3]....
+        /*002c*/ 	.word	.L_x_22@srel
+
+
+	//   ....[4]....
+        /*0030*/ 	.word	.L_x_23@srel
+
+
+	//   ....[5]....
+        /*0034*/ 	.word	.L_x_24@srel
+
+
+	//   ....[6]....
+        /*0038*/ 	.word	.L_x_25@srel
+
+
+	//   ....[7]....
+        /*003c*/ 	.word	.L_x_26@srel
+
+
+	//----- nvinfo : EIATTR_COOP_GROUP_MASK_REGIDS
+	.align		4
+.L_77:
+        /*0040*/ 	.byte	0x04, 0x29
+        /*0042*/ 	.short	(.L_79 - .L_78)
+
+
+	//   ....[0]....
+.L_78:
+        /*0044*/ 	.word	0xffffffff
+
+
+	//   ....[1]....
+        /*0048*/ 	.word	0xffffffff
+
+
+	//   ....[2]....
+        /*004c*/ 	.word	0xffffffff
+
+
+	//   ....[3]....
+        /*0050*/ 	.word	0xffffffff
+
+
+	//   ....[4]....
+        /*0054*/ 	.word	0xffffffff
+
+
+	//   ....[5]....
+        /*0058*/ 	.word	0xffffffff
+
+
+	//   ....[6]....
+        /*005c*/ 	.word	0xffffffff
+
+
+	//   ....[7]....
+        /*0060*/ 	.word	0xffffffff
+
+
+	//----- nvinfo : EIATTR_UNKNOWN
+	.align		4
+.L_79:
+        /*0064*/ 	.byte	0x03, 0x5f
+        /*0066*/ 	.short	0x0000
+
+
+	//----- nvinfo : EIATTR_NUM_BARRIERS
+	.align		4
+        /*0068*/ 	.byte	0x02, 0x4c
+        /*006a*/ 	.byte	0x01
+	.zero		1
+
+
+	//----- nvinfo : EIATTR_MAXREG_COUNT
+	.align		4
+        /*006c*/ 	.byte	0x03, 0x1b
+        /*006e*/ 	.short	0x00ff
+
+
+	//----- nvinfo : EIATTR_KPARAM_INFO
+	.align		4
+        /*0070*/ 	.byte	0x04, 0x17
+        /*0072*/ 	.short	(.L_81 - .L_80)
+.L_80:
+        /*0074*/ 	.word	0x00000000
+        /*0078*/ 	.short	0x0000
+        /*007a*/ 	.short	0x0000
+        /*007c*/ 	.byte	0x00, 0xf0, 0x21, 0x00
+
+
+	//----- nvinfo : EIATTR_KPARAM_INFO
+	.align		4
+.L_81:
+        /*0080*/ 	.byte	0x04, 0x17
+        /*0082*/ 	.short	(.L_83 - .L_82)
+.L_82:
+        /*0084*/ 	.word	0x00000000
+        /*0088*/ 	.short	0x0001
+        /*008a*/ 	.short	0x0008
+        /*008c*/ 	.byte	0x00, 0xf0, 0x21, 0x00
+
+
+	//----- nvinfo : EIATTR_KPARAM_INFO
+	.align		4
+.L_83:
+        /*0090*/ 	.byte	0x04, 0x17
+        /*0092*/ 	.short	(.L_85 - .L_84)
+.L_84:
+        /*0094*/ 	.word	0x00000000
+        /*0098*/ 	.short	0x0002
+        /*009a*/ 	.short	0x0010
+        /*009c*/ 	.byte	0x00, 0xf0, 0x21, 0x00
+
+
+	//----- nvinfo : EIATTR_KPARAM_INFO
+	.align		4
+.L_85:
+        /*00a0*/ 	.byte	0x04, 0x17
+        /*00a2*/ 	.short	(.L_87 - .L_86)
+.L_86:
+        /*00a4*/ 	.word	0x00000000
+        /*00a8*/ 	.short	0x0003
+        /*00aa*/ 	.short	0x0018
+        /*00ac*/ 	.byte	0x00, 0xf0, 0x11, 0x00
+
+
+	//----- nvinfo : EIATTR_CBANK_PARAM_SIZE
+	.align		4
+.L_87:
+        /*00b0*/ 	.byte	0x03, 0x19
+        /*00b2*/ 	.short	0x001c
+
+
+	//----- nvinfo : EIATTR_PARAM_CBANK
+	.align		4
+        /*00b4*/ 	.byte	0x04, 0x0a
+        /*00b6*/ 	.short	(.L_89 - .L_88)
+	.align		4
+.L_88:
+        /*00b8*/ 	.word	index@(.nv.constant0.prefix_scan)
+        /*00bc*/ 	.short	0x0160
+        /*00be*/ 	.short	0x001c
+
+
+	//----- nvinfo : EIATTR_CUDA_API_VERSION
+	.align		4
+.L_89:
+        /*00c0*/ 	.byte	0x04, 0x37
+        /*00c2*/ 	.short	(.L_91 - .L_90)
+.L_90:
+        /*00c4*/ 	.word	0x00000087
+
+
+	//----- nvinfo : EIATTR_LANGUAGE
+	.align		4
+.L_91:
+        /*00c8*/ 	.byte	0x04, 0x66
+        /*00ca*/ 	.short	(.L_93 - .L_92)
+
+
+	//   ....[0]....
+.L_92:
+        /*00cc*/ 	.word	0x00000003
+.L_93:
+
+
+//--------------------- .nv.info.bounded_reduction --------------------------
+	.section	.nv.info.bounded_reduction,"",@"SHT_CUDA_INFO"
+	.sectionflags	@""
+	.align	4
+
+
+	//----- nvinfo : EIATTR_CRS_STACK_SIZE
+	.align		4
+        /*0000*/ 	.byte	0x04, 0x1e
+        /*0002*/ 	.short	(.L_95 - .L_94)
+.L_94:
+        /*0004*/ 	.word	0x00000000
+
+
+	//----- nvinfo : EIATTR_REQNTID
+	.align		4
+.L_95:
+        /*0008*/ 	.byte	0x04, 0x10
+        /*000a*/ 	.short	(.L_97 - .L_96)
+.L_96:
+        /*000c*/ 	.word	0x00000100
+        /*0010*/ 	.word	0x00000001
+        /*0014*/ 	.word	0x00000001
+
+
+	//----- nvinfo : EIATTR_EXIT_INSTR_OFFSETS
+	.align		4
+.L_97:
+        /*0018*/ 	.byte	0x04, 0x1c
+        /*001a*/ 	.short	(.L_99 - .L_98)
+
+
+	//   ....[0]....
+.L_98:
+        /*001c*/ 	.word	.L_x_27@srel
+
+
+	//   ....[1]....
+        /*0020*/ 	.word	.L_x_28@srel
+
+
+	//   ....[2]....
+        /*0024*/ 	.word	.L_x_29@srel
+
+
+	//----- nvinfo : EIATTR_COOP_GROUP_INSTR_OFFSETS
+	.align		4
+.L_99:
+        /*0028*/ 	.byte	0x04, 0x28
+        /*002a*/ 	.short	(.L_101 - .L_100)
+
+
+	//   ....[0]....
+.L_100:
+        /*002c*/ 	.word	.L_x_9@srel
+
+
+	//   ....[1]....
+        /*0030*/ 	.word	.L_x_31@srel
+
+
+	//----- nvinfo : EIATTR_COOP_GROUP_MASK_REGIDS
+	.align		4
+.L_101:
+        /*0034*/ 	.byte	0x04, 0x29
+        /*0036*/ 	.short	(.L_103 - .L_102)
+
+
+	//   ....[0]....
+.L_102:
+        /*0038*/ 	.word	0xffffffff
+
+
+	//   ....[1]....
+        /*003c*/ 	.word	0xffffffff
+
+
+	//----- nvinfo : EIATTR_UNKNOWN
+	.align		4
+.L_103:
+        /*0040*/ 	.byte	0x03, 0x5f
+        /*0042*/ 	.short	0x0000
+
+
+	//----- nvinfo : EIATTR_NUM_BARRIERS
+	.align		4
+        /*0044*/ 	.byte	0x02, 0x4c
+        /*0046*/ 	.byte	0x01
+	.zero		1
+
+
+	//----- nvinfo : EIATTR_MAXREG_COUNT
+	.align		4
+        /*0048*/ 	.byte	0x03, 0x1b
+        /*004a*/ 	.short	0x00ff
+
+
+	//----- nvinfo : EIATTR_KPARAM_INFO
+	.align		4
+        /*004c*/ 	.byte	0x04, 0x17
+        /*004e*/ 	.short	(.L_105 - .L_104)
+.L_104:
+        /*0050*/ 	.word	0x00000000
+        /*0054*/ 	.short	0x0000
+        /*0056*/ 	.short	0x0000
+        /*0058*/ 	.byte	0x00, 0xf0, 0x21, 0x00
+
+
+	//----- nvinfo : EIATTR_KPARAM_INFO
+	.align		4
+.L_105:
+        /*005c*/ 	.byte	0x04, 0x17
+        /*005e*/ 	.short	(.L_107 - .L_106)
+.L_106:
+        /*0060*/ 	.word	0x00000000
+        /*0064*/ 	.short	0x0001
+        /*0066*/ 	.short	0x0008
+        /*0068*/ 	.byte	0x00, 0xf0, 0x21, 0x00
+
+
+	//----- nvinfo : EIATTR_KPARAM_INFO
+	.align		4
+.L_107:
+        /*006c*/ 	.byte	0x04, 0x17
+        /*006e*/ 	.short	(.L_109 - .L_108)
+.L_108:
+        /*0070*/ 	.word	0x00000000
+        /*0074*/ 	.short	0x0002
+        /*0076*/ 	.short	0x0010
+        /*0078*/ 	.byte	0x00, 0xf0, 0x11, 0x00
+
+
+	//----- nvinfo : EIATTR_CBANK_PARAM_SIZE
+	.align		4
+.L_109:
+        /*007c*/ 	.byte	0x03, 0x19
+        /*007e*/ 	.short	0x0014
+
+
+	//----- nvinfo : EIATTR_PARAM_CBANK
+	.align		4
+        /*0080*/ 	.byte	0x04, 0x0a
+        /*0082*/ 	.short	(.L_111 - .L_110)
+	.align		4
+.L_110:
+        /*0084*/ 	.word	index@(.nv.constant0.bounded_reduction)
+        /*0088*/ 	.short	0x0160
+        /*008a*/ 	.short	0x0014
+
+
+	//----- nvinfo : EIATTR_CUDA_API_VERSION
+	.align		4
+.L_111:
+        /*008c*/ 	.byte	0x04, 0x37
+        /*008e*/ 	.short	(.L_113 - .L_112)
+.L_112:
+        /*0090*/ 	.word	0x00000087
+
+
+	//----- nvinfo : EIATTR_LANGUAGE
+	.align		4
+.L_113:
+        /*0094*/ 	.byte	0x04, 0x66
+        /*0096*/ 	.short	(.L_115 - .L_114)
+
+
+	//   ....[0]....
+.L_114:
+        /*0098*/ 	.word	0x00000003
+.L_115:
+
+
+//--------------------- .nv.info.vector_add       --------------------------
+	.section	.nv.info.vector_add,"",@"SHT_CUDA_INFO"
+	.sectionflags	@""
+	.align	4
+
+
+	//----- nvinfo : EIATTR_REQNTID
+	.align		4
+        /*0000*/ 	.byte	0x04, 0x10
+        /*0002*/ 	.short	(.L_117 - .L_116)
+.L_116:
+        /*0004*/ 	.word	0x00000100
+        /*0008*/ 	.word	0x00000001
+        /*000c*/ 	.word	0x00000001
+
+
+	//----- nvinfo : EIATTR_EXIT_INSTR_OFFSETS
+	.align		4
+.L_117:
+        /*0010*/ 	.byte	0x04, 0x1c
+        /*0012*/ 	.short	(.L_119 - .L_118)
+
+
+	//   ....[0]....
+.L_118:
+        /*0014*/ 	.word	.L_x_32@srel
+
+
+	//   ....[1]....
+        /*0018*/ 	.word	.L_x_33@srel
+
+
+	//----- nvinfo : EIATTR_UNKNOWN
+	.align		4
+.L_119:
+        /*001c*/ 	.byte	0x03, 0x5f
+        /*001e*/ 	.short	0x0000
+
+
+	//----- nvinfo : EIATTR_MAXREG_COUNT
+	.align		4
+        /*0020*/ 	.byte	0x03, 0x1b
+        /*0022*/ 	.short	0x00ff
+
+
+	//----- nvinfo : EIATTR_KPARAM_INFO
+	.align		4
+        /*0024*/ 	.byte	0x04, 0x17
+        /*0026*/ 	.short	(.L_121 - .L_120)
+.L_120:
+        /*0028*/ 	.word	0x00000000
+        /*002c*/ 	.short	0x0000
+        /*002e*/ 	.short	0x0000
+        /*0030*/ 	.byte	0x00, 0xf0, 0x21, 0x00
+
+
+	//----- nvinfo : EIATTR_KPARAM_INFO
+	.align		4
+.L_121:
+        /*0034*/ 	.byte	0x04, 0x17
+        /*0036*/ 	.short	(.L_123 - .L_122)
+.L_122:
+        /*0038*/ 	.word	0x00000000
+        /*003c*/ 	.short	0x0001
+        /*003e*/ 	.short	0x0008
+        /*0040*/ 	.byte	0x00, 0xf0, 0x21, 0x00
+
+
+	//----- nvinfo : EIATTR_KPARAM_INFO
+	.align		4
+.L_123:
+        /*0044*/ 	.byte	0x04, 0x17
+        /*0046*/ 	.short	(.L_125 - .L_124)
+.L_124:
+        /*0048*/ 	.word	0x00000000
+        /*004c*/ 	.short	0x0002
+        /*004e*/ 	.short	0x0010
+        /*0050*/ 	.byte	0x00, 0xf0, 0x21, 0x00
+
+
+	//----- nvinfo : EIATTR_KPARAM_INFO
+	.align		4
+.L_125:
+        /*0054*/ 	.byte	0x04, 0x17
+        /*0056*/ 	.short	(.L_127 - .L_126)
+.L_126:
+        /*0058*/ 	.word	0x00000000
+        /*005c*/ 	.short	0x0003
+        /*005e*/ 	.short	0x0018
+        /*0060*/ 	.byte	0x00, 0xf0, 0x11, 0x00
+
+
+	//----- nvinfo : EIATTR_CBANK_PARAM_SIZE
+	.align		4
+.L_127:
+        /*0064*/ 	.byte	0x03, 0x19
+        /*0066*/ 	.short	0x001c
+
+
+	//----- nvinfo : EIATTR_PARAM_CBANK
+	.align		4
+        /*0068*/ 	.byte	0x04, 0x0a
+        /*006a*/ 	.short	(.L_129 - .L_128)
+	.align		4
+.L_128:
+        /*006c*/ 	.word	index@(.nv.constant0.vector_add)
+        /*0070*/ 	.short	0x0160
+        /*0072*/ 	.short	0x001c
+
+
+	//----- nvinfo : EIATTR_CUDA_API_VERSION
+	.align		4
+.L_129:
+        /*0074*/ 	.byte	0x04, 0x37
+        /*0076*/ 	.short	(.L_131 - .L_130)
+.L_130:
+        /*0078*/ 	.word	0x00000087
+
+
+	//----- nvinfo : EIATTR_LANGUAGE
+	.align		4
+.L_131:
+        /*007c*/ 	.byte	0x04, 0x66
+        /*007e*/ 	.short	(.L_133 - .L_132)
+
+
+	//   ....[0]....
+.L_132:
+        /*0080*/ 	.word	0x00000003
+.L_133:
+
+
+//--------------------- .nv.info.__cuda_sm70_shflsync_up_p --------------------------
+	.section	.nv.info.__cuda_sm70_shflsync_up_p,"",@"SHT_CUDA_INFO"
+	.sectionflags	@""
+	.align	4
+
+
+	//----- nvinfo : EIATTR_UNKNOWN
+	.align		4
+        /*0000*/ 	.byte	0x03, 0x5f
+        /*0002*/ 	.short	0x0000
+
+
+	//----- nvinfo : EIATTR_CUDA_API_VERSION
+	.align		4
+        /*0004*/ 	.byte	0x04, 0x37
+        /*0006*/ 	.short	(.L_135 - .L_134)
+.L_134:
+        /*0008*/ 	.word	0x00000087
+.L_135:
+
+
+//--------------------- .nv.info.__cuda_reduxsync_s32_add --------------------------
+	.section	.nv.info.__cuda_reduxsync_s32_add,"",@"SHT_CUDA_INFO"
+	.sectionflags	@""
+	.align	4
+
+
+	//----- nvinfo : EIATTR_CRS_STACK_SIZE
+	.align		4
+        /*0000*/ 	.byte	0x04, 0x1e
+        /*0002*/ 	.short	(.L_137 - .L_136)
+.L_136:
+        /*0004*/ 	.word	0x00000000
+
+
+	//----- nvinfo : EIATTR_UNKNOWN
+	.align		4
+.L_137:
+        /*0008*/ 	.byte	0x03, 0x5f
+        /*000a*/ 	.short	0x0000
+
+
+	//----- nvinfo : EIATTR_CUDA_API_VERSION
+	.align		4
+        /*000c*/ 	.byte	0x04, 0x37
+        /*000e*/ 	.short	(.L_139 - .L_138)
+.L_138:
+        /*0010*/ 	.word	0x00000087
+.L_139:
+
+
+//--------------------- .nv.callgraph             --------------------------
+	.section	.nv.callgraph,"",@"SHT_CUDA_CALLGRAPH"
+	.align	4
+	.sectionentsize	8
+	.align		4
+        /*0000*/ 	.word	0x00000000
+	.align		4
+        /*0004*/ 	.word	0xffffffff
+	.align		4
+        /*0008*/ 	.word	index@(prefix_scan)
+	.align		4
+        /*000c*/ 	.word	index@(__cuda_sm70_shflsync_up_p)
+	.align		4
+        /*0010*/ 	.word	index@(bounded_reduction)
+	.align		4
+        /*0014*/ 	.word	index@(__cuda_reduxsync_s32_add)
+	.align		4
+        /*0018*/ 	.word	0x00000000
+	.align		4
+        /*001c*/ 	.word	0xfffffffe
+	.align		4
+        /*0020*/ 	.word	0x00000000
+	.align		4
+        /*0024*/ 	.word	0xfffffffd
+	.align		4
+        /*0028*/ 	.word	0x00000000
+	.align		4
+        /*002c*/ 	.word	0xfffffffc
+
+
+//--------------------- .nv.prototype             --------------------------
+	.section	.nv.prototype,"",@"SHT_CUDA_PROTOTYPE"
+	.align	4
+	.sectionentsize	8
+	.align		4
+        /*0000*/ 	.word	index@(__cuda_sm70_shflsync_up_p)
+	.align		4
+        /*0004*/ 	.word	str_index@("#liiii")
+	.align		4
+        /*0008*/ 	.word	index@(__cuda_reduxsync_s32_add)
+	.align		4
+        /*000c*/ 	.word	str_index@("#iii")
+
+
+//--------------------- .nv.rel.action            --------------------------
+	.section	.nv.rel.action,"",@"SHT_CUDA_RELOCINFO"
+	.align	8
+	.sectionentsize	8
+        /*0000*/ 	.byte	0x73, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x11, 0x25, 0x00, 0x05, 0x36
+
+
+//--------------------- .nv.constant0.tiled_matmul --------------------------
+	.section	.nv.constant0.tiled_matmul,"a",@progbits
+	.sectionflags	@""
+	.align	4
+.nv.constant0.tiled_matmul:
+	.zero		380
+
+
+//--------------------- .nv.constant0.add_offsets --------------------------
+	.section	.nv.constant0.add_offsets,"a",@progbits
+	.sectionflags	@""
+	.align	4
+.nv.constant0.add_offsets:
+	.zero		372
+
+
+//--------------------- .nv.constant0.prefix_scan --------------------------
+	.section	.nv.constant0.prefix_scan,"a",@progbits
+	.sectionflags	@""
+	.align	4
+.nv.constant0.prefix_scan:
+	.zero		380
+
+
+//--------------------- .nv.constant0.bounded_reduction --------------------------
+	.section	.nv.constant0.bounded_reduction,"a",@progbits
+	.sectionflags	@""
+	.align	4
+.nv.constant0.bounded_reduction:
+	.zero		372
+
+
+//--------------------- .nv.constant0.vector_add  --------------------------
+	.section	.nv.constant0.vector_add,"a",@progbits
+	.sectionflags	@""
+	.align	4
+.nv.constant0.vector_add:
+	.zero		380
+
+
+//--------------------- .text.tiled_matmul        --------------------------
+	.section	.text.tiled_matmul,"ax",@progbits
+	.sectioninfo	@"SHI_REGISTERS=25"
+	.align	128
+        .global         tiled_matmul
+        .type           tiled_matmul,@function
+        .size           tiled_matmul,(.L_x_34 - tiled_matmul)
+        .other          tiled_matmul,@"STO_CUDA_ENTRY STV_DEFAULT"
+tiled_matmul:
+.text.tiled_matmul:
+        /*0000*/                   MOV R1, c[0x0][0x28] ;
+        /*0010*/                   S2R R0, SR_TID.Y ;
+        /*0020*/                   MOV R13, RZ ;
+        /*0030*/                   ULDC UR4, c[0x0][0x178] ;
+        /*0040*/                   S2R R3, SR_CTAID.Y ;
+        /*0050*/                   USHF.R.U32.HI UR4, URZ, 0x4, UR4 ;
+        /*0060*/                   ULDC.64 UR6, c[0x0][0x118] ;
+        /*0070*/                   S2R R11, SR_TID.X ;
+        /*0080*/                   S2R R4, SR_CTAID.X ;
+        /*0090*/                   IMAD R2, R3, 0x10, R0 ;
+        /*00a0*/                   IMAD R10, R0, 0x10, R11.reuse ;
+        /*00b0*/                   IMAD R3, R4, 0x10, R11.reuse ;
+        /*00c0*/                   IMAD R4, R2, c[0x0][0x178], R11 ;
+        /*00d0*/                   IMAD R5, R0, c[0x0][0x178], R3.reuse ;
+        /*00e0*/                   IMAD R3, R2, c[0x0][0x178], R3 ;
+        /*00f0*/                   LEA R19, P0, R4, c[0x0][0x160], 0x2 ;
+        /*0100*/                   LEA R8, P1, R5, c[0x0][0x168], 0x2 ;
+        /*0110*/                   LEA R2, P2, R3, c[0x0][0x170], 0x2 ;
+        /*0120*/                   LEA.HI.X R22, R4, c[0x0][0x164], RZ, 0x2, P0 ;
+        /*0130*/                   LEA.HI.X R9, R5, c[0x0][0x16c], RZ, 0x2, P1 ;
+        /*0140*/                   LEA.HI.X R3, R3, c[0x0][0x174], RZ, 0x2, P2 ;
+.L_x_1:
+        /*0150*/                   MOV R5, R22 ;
+        /*0160*/                   LDG.E R7, [R8.64] ;
+        /*0170*/                   MOV R4, R19 ;
+        /*0180*/                   LDG.E R5, [R4.64] ;
+        /*0190*/                   IMAD.SHL.U32 R14, R0, 0x40, RZ ;
+        /*01a0*/                   SHF.L.U32 R15, R11, 0x2, RZ ;
+        /*01b0*/                   IMAD.MOV.U32 R12, RZ, RZ, RZ ;
+        /*01c0*/                   STS [R10.X4], R5 ;
+        /*01d0*/                   STS [R10.X4+0x400], R7 ;
+        /*01e0*/                   BAR.SYNC.DEFER_BLOCKING 0x0 ;
+.L_x_0:
+        /*01f0*/                   LDS R16, [R15+0x400] ;
+        /*0200*/                   IADD3 R12, R12, 0x4, RZ ;
+        /*0210*/                   LDS.128 R4, [R14] ;
+        /*0220*/                   ISETP.LT.U32.AND P0, PT, R12, 0x10, PT ;
+        /*0230*/                   LDS R18, [R15+0x440] ;
+        /*0240*/                   LDS R17, [R15+0x480] ;
+        /*0250*/                   IADD3 R14, R14, 0x10, RZ ;
+        /*0260*/                   LDS R20, [R15+0x4c0] ;
+        /*0270*/                   IADD3 R15, R15, 0x100, RZ ;
+        /*0280*/                   IMAD R4, R4, R16, R13 ;
+        /*0290*/                   IMAD R4, R5, R18, R4 ;
+        /*02a0*/                   IMAD R4, R6, R17, R4 ;
+        /*02b0*/                   IMAD R13, R7, R20, R4 ;
+        /*02c0*/               @P0 BRA `(.L_x_0) ;
+        /*02d0*/                   UIADD3 UR4, UR4, -0x1, URZ ;
+        /*02e0*/                   IMAD.MOV.U32 R5, RZ, RZ, c[0x0][0x178] ;
+        /*02f0*/                   BAR.SYNC.DEFER_BLOCKING 0x0 ;
+        /*0300*/                   IADD3 R19, P1, R19, 0x40, RZ ;
+        /*0310*/                   IMAD.WIDE.U32 R8, R5, 0x40, R8 ;
+        /*0320*/                   ISETP.NE.U32.AND P0, PT, RZ, UR4, PT ;
+        /*0330*/                   IADD3.X R22, RZ, R22, RZ, P1, !PT ;
+        /*0340*/               @P0 BRA `(.L_x_1) ;
+        /*0350*/                   STG.E [R2.64], R13 ;
+.L_x_13:
+        /*0360*/                   EXIT ;
+.L_x_2:
+        /*0370*/                   BRA `(.L_x_2);
+        /*0380*/                   NOP;
+        /*0390*/                   NOP;
+        /*03a0*/                   NOP;
+        /*03b0*/                   NOP;
+        /*03c0*/                   NOP;
+        /*03d0*/                   NOP;
+        /*03e0*/                   NOP;
+        /*03f0*/                   NOP;
+.L_x_34:
+
+
+//--------------------- .text.add_offsets         --------------------------
+	.section	.text.add_offsets,"ax",@progbits
+	.sectioninfo	@"SHI_REGISTERS=10"
+	.align	128
+        .global         add_offsets
+        .type           add_offsets,@function
+        .size           add_offsets,(.L_x_35 - add_offsets)
+        .other          add_offsets,@"STO_CUDA_ENTRY STV_DEFAULT"
+add_offsets:
+.text.add_offsets:
+        /*0000*/                   MOV R1, c[0x0][0x28] ;
+        /*0010*/                   S2R R5, SR_CTAID.X ;
+        /*0020*/                   ISETP.NE.U32.AND P0, PT, R5, RZ, PT ;
+.L_x_14:
+        /*0030*/              @!P0 EXIT ;
+        /*0040*/                   S2R R0, SR_TID.X ;
+        /*0050*/                   LEA R0, R5, R0, 0x8 ;
+        /*0060*/                   ISETP.GE.U32.AND P0, PT, R0, c[0x0][0x170], PT ;
+.L_x_15:
+        /*0070*/               @P0 EXIT ;
+        /*0080*/                   IADD3 R5, R5, -0x1, RZ ;
+        /*0090*/                   ULDC.64 UR4, c[0x0][0x118] ;
+        /*00a0*/                   LEA R2, P1, R0.reuse, c[0x0][0x160], 0x2 ;
+        /*00b0*/                   LEA R4, P0, R5.reuse, c[0x0][0x168], 0x2 ;
+        /*00c0*/                   LEA.HI.X R3, R0, c[0x0][0x164], RZ, 0x2, P1 ;
+        /*00d0*/                   LEA.HI.X R5, R5, c[0x0][0x16c], RZ, 0x2, P0 ;
+        /*00e0*/                   LDG.E R7, [R2.64] ;
+        /*00f0*/                   LDG.E R4, [R4.64] ;
+        /*0100*/                   IMAD.IADD R7, R4, 0x1, R7 ;
+        /*0110*/                   STG.E [R2.64], R7 ;
+.L_x_16:
+        /*0120*/                   EXIT ;
+.L_x_3:
+        /*0130*/                   BRA `(.L_x_3);
+        /*0140*/                   NOP;
+        /*0150*/                   NOP;
+        /*0160*/                   NOP;
+        /*0170*/                   NOP;
+        /*0180*/                   NOP;
+        /*0190*/                   NOP;
+        /*01a0*/                   NOP;
+        /*01b0*/                   NOP;
+        /*01c0*/                   NOP;
+        /*01d0*/                   NOP;
+        /*01e0*/                   NOP;
+        /*01f0*/                   NOP;
+.L_x_35:
+
+
+//--------------------- .text.__cuda_sm70_shflsync_up_p --------------------------
+	.section	.text.__cuda_sm70_shflsync_up_p,"ax",@progbits
+	.sectioninfo	@"SHI_REGISTERS=24"
+	.align	128
+        .weak           __cuda_sm70_shflsync_up_p
+        .type           __cuda_sm70_shflsync_up_p,@function
+        .size           __cuda_sm70_shflsync_up_p,(.L_x_36 - __cuda_sm70_shflsync_up_p)
+__cuda_sm70_shflsync_up_p:
+.text.__cuda_sm70_shflsync_up_p:
+        /*0000*/                   WARPSYNC R7 ;
+        /*0010*/                   SHFL.UP P0, R4, R4, R5, R6 ;
+        /*0020*/                   SEL R5, RZ, 0x1, !P0 ;
+        /*0030*/                   RET.ABS.NODEC R20 0x0 ;
+.L_x_4:
+        /*0040*/                   BRA `(.L_x_4);
+        /*0050*/                   NOP;
+        /*0060*/                   NOP;
+        /*0070*/                   NOP;
+        /*0080*/                   NOP;
+        /*0090*/                   NOP;
+        /*00a0*/                   NOP;
+        /*00b0*/                   NOP;
+        /*00c0*/                   NOP;
+        /*00d0*/                   NOP;
+        /*00e0*/                   NOP;
+        /*00f0*/                   NOP;
+.L_x_36:
+
+
+//--------------------- .text.prefix_scan         --------------------------
+	.section	.text.prefix_scan,"ax",@progbits
+	.sectioninfo	@"SHI_REGISTERS=24"
+	.align	128
+        .global         prefix_scan
+        .type           prefix_scan,@function
+        .size           prefix_scan,(.L_x_37 - prefix_scan)
+        .other          prefix_scan,@"STO_CUDA_ENTRY STV_DEFAULT"
+prefix_scan:
+.text.prefix_scan:
+        /*0000*/                   MOV R1, c[0x0][0x28] ;
+        /*0010*/                   S2R R7, SR_CTAID.X ;
+        /*0020*/                   IMAD.MOV.U32 R12, RZ, RZ, RZ ;
+        /*0030*/                   ULDC.64 UR6, c[0x0][0x118] ;
+        /*0040*/                   S2R R8, SR_TID.X ;
+        /*0050*/                   IMAD R0, R7, 0x100, R8 ;
+        /*0060*/                   IMAD.SHL.U32 R4, R0.reuse, 0x4, RZ ;
+        /*0070*/                   ISETP.GE.U32.AND P0, PT, R0.reuse, c[0x0][0x178], PT ;
+        /*0080*/                   IMAD.HI.U32 R0, R0, 0x4, RZ ;
+        /*0090*/                   IADD3 R2, P1, R4, c[0x0][0x160], RZ ;
+        /*00a0*/                   IADD3.X R3, R0, c[0x0][0x164], RZ, P1, !PT ;
+        /*00b0*/              @!P0 LDG.E R12, [R2.64] ;
+        /*00c0*/                   SHF.R.U32.HI R6, RZ, 0x5, R8 ;
+        /*00d0*/                   UMOV UR4, 0x0 ;
+        /*00e0*/                   ISETP.GE.U32.AND P3, PT, R8, 0x20, PT ;
+        /*00f0*/                   LEA R2, R6, UR4, 0x2 ;
+.L_x_19:
+        /*0100*/                   SHFL.UP P1, R5, R12, 0x1, RZ ;
+        /*0110*/               @P1 IMAD.IADD R12, R5, 0x1, R12 ;
+.L_x_20:
+        /*0120*/                   SHFL.UP P1, R5, R12, 0x2, RZ ;
+        /*0130*/               @P1 IADD3 R12, R12, R5, RZ ;
+.L_x_21:
+        /*0140*/                   SHFL.UP P1, R5, R12, 0x4, RZ ;
+        /*0150*/               @P1 IMAD.IADD R12, R12, 0x1, R5 ;
+.L_x_22:
+        /*0160*/                   SHFL.UP P1, R5, R12, 0x8, RZ ;
+        /*0170*/               @P1 IMAD.IADD R12, R12, 0x1, R5 ;
+        /*0180*/                   LOP3.LUT R5, R8, 0x1f, RZ, 0xc0, !PT ;
+.L_x_23:
+        /*0190*/                   SHFL.UP P1, R10, R12, 0x10, RZ ;
+        /*01a0*/                   ISETP.NE.U32.AND P2, PT, R5, 0x1f, PT ;
+        /*01b0*/               @P1 IADD3 R12, R12, R10, RZ ;
+        /*01c0*/                   ISETP.NE.U32.AND P1, PT, R6, RZ, PT ;
+        /*01d0*/                   IMAD.MOV.U32 R5, RZ, RZ, R12 ;
+        /*01e0*/              @!P2 STS [R2], R5 ;
+        /*01f0*/                   BAR.SYNC.DEFER_BLOCKING 0x0 ;
+        /*0200*/                   UMOV UR5, 0x20 ;
+        /*0210*/               @P3 BRA `(.L_x_5) ;
+        /*0220*/                   ISETP.GE.U32.AND P2, PT, R8, 0x8, PT ;
+        /*0230*/                   IMAD.MOV.U32 R9, RZ, RZ, RZ ;
+        /*0240*/              @!P2 LDS R9, [R8.X4+UR4] ;
+.L_x_24:
+        /*0250*/                   SHFL.UP P3, R2, R9, 0x1, RZ ;
+        /*0260*/               @P3 IMAD.IADD R9, R2, 0x1, R9 ;
+.L_x_25:
+        /*0270*/                   SHFL.UP P3, R2, R9, 0x2, RZ ;
+        /*0280*/               @P3 IMAD.IADD R9, R9, 0x1, R2 ;
+        /*0290*/                   ISETP.NE.U32.AND P3, PT, R8, 0x7, PT ;
+        /*02a0*/                   LEA R2, P4, R7.reuse, c[0x0][0x170], 0x2 ;
+.L_x_26:
+        /*02b0*/                   SHFL.UP P5, R10, R9, 0x4, RZ ;
+        /*02c0*/                   LEA.HI.X R3, R7, c[0x0][0x174], RZ, 0x2, P4 ;
+        /*02d0*/               @P5 IMAD.IADD R9, R9, 0x1, R10 ;
+        /*02e0*/              @!P3 STG.E [R2.64], R9 ;
+        /*02f0*/              @!P2 STS [R8.X4+UR5], R9 ;
+.L_x_5:
+        /*0300*/                   BAR.SYNC.DEFER_BLOCKING 0x0 ;
+        /*0310*/                   LEA R6, R6, UR5, 0x2 ;
+        /*0320*/                   IADD3 R2, P2, R4, c[0x0][0x168], RZ ;
+        /*0330*/               @P1 IADD3 R6, R6, -0x4, RZ ;
+        /*0340*/                   IADD3.X R3, R0, c[0x0][0x16c], RZ, P2, !PT ;
+        /*0350*/               @P1 LDS R10, [R6] ;
+        /*0360*/               @P1 IMAD.IADD R5, R5, 0x1, R10 ;
+.L_x_17:
+        /*0370*/               @P0 EXIT ;
+        /*0380*/                   STG.E [R2.64], R5 ;
+.L_x_18:
+        /*0390*/                   EXIT ;
+.L_x_6:
+        /*03a0*/                   BRA `(.L_x_6);
+        /*03b0*/                   NOP;
+        /*03c0*/                   NOP;
+        /*03d0*/                   NOP;
+        /*03e0*/                   NOP;
+        /*03f0*/                   NOP;
+        /*0400*/                   NOP;
+        /*0410*/                   NOP;
+        /*0420*/                   NOP;
+        /*0430*/                   NOP;
+        /*0440*/                   NOP;
+        /*0450*/                   NOP;
+        /*0460*/                   NOP;
+        /*0470*/                   NOP;
+.L_x_37:
+
+
+//--------------------- .text.__cuda_reduxsync_s32_add --------------------------
+	.section	.text.__cuda_reduxsync_s32_add,"ax",@progbits
+	.sectioninfo	@"SHI_REGISTERS=24"
+	.align	128
+        .weak           __cuda_reduxsync_s32_add
+        .type           __cuda_reduxsync_s32_add,@function
+        .size           __cuda_reduxsync_s32_add,(.L_x_38 - __cuda_reduxsync_s32_add)
+__cuda_reduxsync_s32_add:
+.text.__cuda_reduxsync_s32_add:
+        /*0000*/                   BSSY B0, `(.L_x_7) ;
+        /*0010*/                   WARPSYNC.EXCLUSIVE R5 ;
+        /*0020*/                   REDUX.SUM.S32 UR4, R4 ;
+        /*0030*/                   MOV R4, UR4 ;
+        /*0040*/                   BSYNC B0 ;
+.L_x_7:
+        /*0050*/                   RET.ABS.NODEC R20 0x0 ;
+.L_x_8:
+        /*0060*/                   BRA `(.L_x_8);
+        /*0070*/                   NOP;
+        /*0080*/                   NOP;
+        /*0090*/                   NOP;
+        /*00a0*/                   NOP;
+        /*00b0*/                   NOP;
+        /*00c0*/                   NOP;
+        /*00d0*/                   NOP;
+        /*00e0*/                   NOP;
+        /*00f0*/                   NOP;
+.L_x_38:
+
+
+//--------------------- .text.bounded_reduction   --------------------------
+	.section	.text.bounded_reduction,"ax",@progbits
+	.sectioninfo	@"SHI_REGISTERS=24"
+	.align	128
+        .global         bounded_reduction
+        .type           bounded_reduction,@function
+        .size           bounded_reduction,(.L_x_39 - bounded_reduction)
+        .other          bounded_reduction,@"STO_CUDA_ENTRY STV_DEFAULT"
+bounded_reduction:
+.text.bounded_reduction:
+        /*0000*/                   MOV R1, c[0x0][0x28] ;
+        /*0010*/                   S2R R4, SR_CTAID.X ;
+        /*0020*/                   ULDC.64 UR4, c[0x0][0x118] ;
+        /*0030*/                   BSSY B0, `(.L_x_9) ;
+        /*0040*/                   IMAD.MOV.U32 R0, RZ, RZ, RZ ;
+        /*0050*/                   S2R R5, SR_TID.X ;
+        /*0060*/                   IMAD R3, R4, 0x100, R5 ;
+        /*0070*/                   ISETP.GE.U32.AND P0, PT, R3.reuse, c[0x0][0x170], PT ;
+        /*0080*/                   LEA R2, P1, R3, c[0x0][0x160], 0x2 ;
+        /*0090*/                   LEA.HI.X R3, R3, c[0x0][0x164], RZ, 0x2, P1 ;
+        /*00a0*/               @P0 BRA `(.L_x_10) ;
+        /*00b0*/                   LDG.E R0, [R2.64] ;
+.L_x_10:
+        /*00c0*/                   BSYNC B0 ;
+.L_x_9:
+        /*00d0*/                   REDUX.SUM.S32 UR6, R0 ;
+        /*00e0*/                   LOP3.LUT P0, RZ, R5.reuse, 0x1f, RZ, 0xc0, !PT ;
+        /*00f0*/                   SHF.R.U32.HI R2, RZ, 0x5, R5 ;
+        /*0100*/                   ISETP.GE.U32.AND P1, PT, R5, 0x20, PT ;
+        /*0110*/                   IMAD.U32 R3, RZ, RZ, UR6 ;
+        /*0120*/              @!P0 STS [R2.X4], R3 ;
+        /*0130*/                   BAR.SYNC.DEFER_BLOCKING 0x0 ;
+.L_x_27:
+        /*0140*/               @P1 EXIT ;
+        /*0150*/                   ISETP.GE.U32.AND P1, PT, R5, 0x8, PT ;
+        /*0160*/                   IMAD.MOV.U32 R0, RZ, RZ, RZ ;
+        /*0170*/              @!P1 LDS R0, [R5.X4] ;
+        /*0180*/                   LEA R2, P1, R4, c[0x0][0x168], 0x2 ;
+        /*0190*/                   LEA.HI.X R3, R4, c[0x0][0x16c], RZ, 0x2, P1 ;
+.L_x_31:
+        /*01a0*/                   REDUX.SUM.S32 UR6, R0 ;
+        /*01b0*/                   IMAD.U32 R7, RZ, RZ, UR6 ;
+.L_x_28:
+        /*01c0*/               @P0 EXIT ;
+        /*01d0*/                   STG.E [R2.64], R7 ;
+.L_x_29:
+        /*01e0*/                   EXIT ;
+.L_x_11:
+        /*01f0*/                   BRA `(.L_x_11);
+        /*0200*/                   NOP;
+        /*0210*/                   NOP;
+        /*0220*/                   NOP;
+        /*0230*/                   NOP;
+        /*0240*/                   NOP;
+        /*0250*/                   NOP;
+        /*0260*/                   NOP;
+        /*0270*/                   NOP;
+.L_x_39:
+
+
+//--------------------- .text.vector_add          --------------------------
+	.section	.text.vector_add,"ax",@progbits
+	.sectioninfo	@"SHI_REGISTERS=12"
+	.align	128
+        .global         vector_add
+        .type           vector_add,@function
+        .size           vector_add,(.L_x_40 - vector_add)
+        .other          vector_add,@"STO_CUDA_ENTRY STV_DEFAULT"
+vector_add:
+.text.vector_add:
+        /*0000*/                   MOV R1, c[0x0][0x28] ;
+        /*0010*/                   S2R R0, SR_CTAID.X ;
+        /*0020*/                   S2R R3, SR_TID.X ;
+        /*0030*/                   LEA R0, R0, R3, 0x8 ;
+        /*0040*/                   ISETP.GE.U32.AND P0, PT, R0, c[0x0][0x178], PT ;
+.L_x_32:
+        /*0050*/               @P0 EXIT ;
+        /*0060*/                   IMAD.SHL.U32 R6, R0.reuse, 0x4, RZ ;
+        /*0070*/                   ULDC.64 UR4, c[0x0][0x118] ;
+        /*0080*/                   IMAD.HI.U32 R0, R0, 0x4, RZ ;
+        /*0090*/                   IADD3 R4, P1, R6.reuse, c[0x0][0x168], RZ ;
+        /*00a0*/                   IADD3 R2, P0, R6, c[0x0][0x160], RZ ;
+        /*00b0*/                   IADD3.X R5, R0.reuse, c[0x0][0x16c], RZ, P1, !PT ;
+        /*00c0*/                   IADD3.X R3, R0, c[0x0][0x164], RZ, P0, !PT ;
+        /*00d0*/                   LDG.E R5, [R4.64] ;
+        /*00e0*/                   LDG.E R2, [R2.64] ;
+        /*00f0*/                   IADD3 R6, P0, R6, c[0x0][0x170], RZ ;
+        /*0100*/                   IADD3.X R7, R0, c[0x0][0x174], RZ, P0, !PT ;
+        /*0110*/                   IMAD.IADD R9, R2, 0x1, R5 ;
+        /*0120*/                   STG.E [R6.64], R9 ;
+.L_x_33:
+        /*0130*/                   EXIT ;
+.L_x_12:
+        /*0140*/                   BRA `(.L_x_12);
+        /*0150*/                   NOP;
+        /*0160*/                   NOP;
+        /*0170*/                   NOP;
+        /*0180*/                   NOP;
+        /*0190*/                   NOP;
+        /*01a0*/                   NOP;
+        /*01b0*/                   NOP;
+        /*01c0*/                   NOP;
+        /*01d0*/                   NOP;
+        /*01e0*/                   NOP;
+        /*01f0*/                   NOP;
+.L_x_40:
+
+
+//--------------------- .nv.shared.tiled_matmul   --------------------------
+	.section	.nv.shared.tiled_matmul,"aw",@nobits
+	.sectionflags	@""
+	.align	16
+.nv.shared.tiled_matmul:
+	.zero		2048
+
+
+//--------------------- .nv.shared.prefix_scan    --------------------------
+	.section	.nv.shared.prefix_scan,"aw",@nobits
+	.sectionflags	@""
+	.align	4
+.nv.shared.prefix_scan:
+	.zero		64
+
+
+//--------------------- .nv.shared.bounded_reduction --------------------------
+	.section	.nv.shared.bounded_reduction,"aw",@nobits
+	.sectionflags	@""
+	.align	4
+.nv.shared.bounded_reduction:
+	.zero		32

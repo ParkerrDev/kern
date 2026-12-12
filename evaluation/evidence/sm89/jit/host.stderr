@@ -1,0 +1,6 @@
+device NVIDIA GeForce RTX 4060 Laptop GPU sm_89 buffers=12618912
+kernel vector_add sm_89 registers=12 shared=0 local=0
+kernel bounded_reduction sm_89 registers=24 shared=32 local=0
+kernel prefix_scan sm_89 registers=24 shared=64 local=0
+kernel add_offsets sm_89 registers=10 shared=0 local=0
+kernel tiled_matmul sm_89 registers=25 shared=2048 local=0

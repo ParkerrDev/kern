@@ -32,6 +32,8 @@ The [initial preflight](../../evaluation/evidence/sm89/attempt.json) stopped whi
 
 In the [next run](../../evaluation/evidence/sm89/receipt.json), the physical RTX 4060 Laptop GPU matched the independent CPU oracle on 16 public outputs. This includes 4,099 sums from the literal kernel with a partial last block. The [comparator](../../evaluation/evidence/gpu-comparator.json) ran separately on the 15 ordinary numerical cases. These controls supply no timing comparison, signed hardware freeze, complete driver trace or independent reproduction. Check the retained files with `python3 evaluation/gpu/receipts.py`.
 
+The [first-use JIT control](jit.md) separately exercises the driver compiler. The archive retains its cubin, decoded listings, driver logs and the complete host output.
+
 ## Check a declared access plan
 
 ```sh
