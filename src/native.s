@@ -186,11 +186,15 @@ finish_native:
     mov eax,offset image
     sub eax,r9d
     sub eax,base_fixup+4-entry_check
-    mov [r9+base_fixup-entry_check],eax
+    # Keep label differences out of indexed displacements. GAS 2.42 can
+    # relax the first fixup to a stale offset after shortening branches.
+    mov edx,base_fixup-entry_check
+    mov [r9+rdx],eax
     mov eax,[r8+F_COUNT]
-    mov [r9+argc_fixup-entry_check],eax
+    mov edx,argc_fixup-entry_check
+    mov [r9+rdx],eax
     mov rdi,[code_end]
-    lea rdi,[rdi+main_fixup-stub_end]
+    sub rdi,stub_end-main_fixup
     mov rax,[r8+F_CODE]
     sub rax,rdi
     sub eax,4

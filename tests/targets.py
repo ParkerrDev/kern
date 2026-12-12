@@ -89,6 +89,10 @@ def build():
             require(image[:4] == b"\x7fELF" and int.from_bytes(image[18:20], "little") == machine, name)
             subprocess.run(["./kern", "audit", binary], check=True, capture_output=True)
             if machine == 62:
+                entry = int.from_bytes(image[24:32], "little")
+                rel = int.from_bytes(image[entry+3:entry+7], "little", signed=True)
+                require(image[entry:entry+3] == b"\x48\x8d\x35" and entry+7+rel == 0,
+                        f"wrong checksum base in {name}")
                 subprocess.run(["./kern", *command], check=True, timeout=15)
                 require(binary.read_bytes() == image, f"host emitter mismatch in {name}")
             manifest[name] = {"elf": sha(image), "source": sha(text.encode()), "size": len(image)}
