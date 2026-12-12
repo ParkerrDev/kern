@@ -1,0 +1,4 @@
+[{"kind":"netem","handle":"8002:","root":true,"refcnt":2,"options":{"limit":1000,"delay":{"delay":0.005,"jitter":0,"correlation":0},"seed":5003,"ecn":false,"gap":0}}]
+{"id":"BS-HTTP-0048","reason":"requires an isolated loopback netem qdisc with 5 ms each way","status":"BLOCKED"}
+[{"kind":"netem","handle":"8003:","root":true,"refcnt":2,"options":{"limit":1000,"delay":{"delay":0.05,"jitter":0,"correlation":0},"seed":5003,"ecn":false,"gap":0}}]
+{"id":"BS-HTTP-0049","reason":"requires an isolated loopback netem qdisc with 50 ms each way","status":"BLOCKED"}

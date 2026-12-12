@@ -13,6 +13,21 @@ def isolated():
         raise Unavailable("requires a separate evaluator network namespace with only loopback")
 
 
+def constant_delay(options, ms):
+    # Recent iproute2 explicitly serializes inactive jitter, ECN and gap.
+    delay = options.get("delay")
+    if not isinstance(delay, dict) or delay.get("delay") != ms / 2000:
+        return False
+    if set(delay) - {"delay", "jitter", "correlation"}:
+        return False
+    if delay.get("jitter", 0) != 0 or delay.get("correlation", 0) != 0:
+        return False
+    if set(options) - {"delay", "limit", "seed", "ecn", "gap"}:
+        return False
+    return (options.get("limit", 1000) == 1000 and options.get("seed", 5003) == 5003
+            and options.get("ecn", False) is False and options.get("gap", 0) == 0)
+
+
 def check_delay(ms):
     if ms:
         isolated()
@@ -23,10 +38,7 @@ def check_delay(ms):
     if len(rows) == 1 and not ms and rows[0]["kind"] == "noqueue":
         return
     if len(rows) == 1 and rows[0]["kind"] == "netem":
-        options = rows[0]["options"]
-        delay = options.get("delay", {})
-        if (isinstance(delay, dict) and delay.get("delay") == ms / 2000
-                and set(delay) <= {"delay"} and set(options) <= {"delay", "limit"}):
+        if constant_delay(rows[0]["options"], ms):
             return
     raise Unavailable(f"requires an isolated loopback netem qdisc with {ms / 2:g} ms each way")
 

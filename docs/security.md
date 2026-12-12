@@ -19,7 +19,7 @@ The compiler proves each index against the declared length. On x86-64 it also em
 
 Calls target previous functions only. Each safe function has at most 64 KiB of local slots. Kern limits a conservative sum of local slots, temporary pushes, frame links, return addresses and entry scratch space to 1 MiB. This bounds generated stack use subject to the ABI and OS supplying sufficient stack. A very long fold can still consume significant CPU time.
 
-The executable has one read/execute load segment, a read/write stack request and no interpreter. The position-independent header permits relocation by the kernel. The compiler has fixed storage budgets. It rejects inputs larger than 1 MiB per file, expression nesting beyond 128, more than 2,048 declarations, more than 32 arguments or arrays longer than 256. Large symbolic formulas can hit the arena or solver limits earlier.
+A pure executable has one read/execute load segment, a read/write stack request and no interpreter. The position-independent header permits relocation by the kernel. The compiler has fixed storage budgets. It rejects inputs larger than 1 MiB per file, expression nesting beyond 128, more than 2,048 declarations, more than 32 arguments or arrays longer than 256. Large symbolic formulas can hit the arena or solver limits earlier.
 
 ## Trust boundaries
 
@@ -42,4 +42,4 @@ make authenticate VERIFY_KEY=/trusted/public.pem ARTIFACT=build/release
 
 The first command generates disposable test keys, rejects a modified binary and confirms the signing path rejects raw source. The other commands require your own keys. Keep the private key off untrusted build hosts and pin the public key through a trusted channel. A detached signature covers the exact executable bytes. The mechanism has no key rotation, rollback protection, trusted timestamp, automatic loader enforcement or protection against replacing the file after verification.
 
-Signatures authenticate releases. Kern offers no protocol for establishing a shared key, no transport encryption, no constant-time guarantee and no automatic upgrade of application cryptography. [NIST FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) specifies ML-KEM for key establishment, which is outside this release workflow.
+Signatures authenticate releases. [lfetch](network.md) uses OpenSSL for HTTPS. Its transport has no post-quantum assurance. Kern gives no constant-time guarantee or automatic upgrade of application cryptography. [NIST FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) specifies ML-KEM for key establishment, which is outside this release workflow.

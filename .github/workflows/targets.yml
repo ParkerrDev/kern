@@ -23,7 +23,13 @@ jobs:
           .venv/bin/pip install --only-binary=:all: --require-hashes -r .venv/solver.txt
           make kern cross
           python3 tests/targets.py --build --run x86_64
-          make utilities build/lgrep.arm build/lls.arm build/lfind.arm
+          make utilities build/lgrep.arm build/lls.arm build/lfind.arm build/lfetch.aarch64.ktm
+          cp build/lfetch.aarch64.ktm build/targets/aarch64/
+          cp build/lfetch build/targets/x86_64/
+          python3 tests/lfetch.py build/lfetch | tee build/targets/x86_64/lfetch.json
+          python3 tests/deadlines.py build/lfetch
+          python3 tests/identity.py build/lfetch
+          readelf -d build/lfetch > build/targets/x86_64/libraries.txt
           for name in lls lfind; do
             cp "build/$name" "build/targets/x86_64/$name"
             cp "build/$name.arm" "build/targets/aarch64/$name"
@@ -31,7 +37,7 @@ jobs:
           done
           cp build/lgrep build/targets/x86_64/lgrep
           cp build/lgrep.arm build/targets/aarch64/lgrep
-          (cd build/targets/aarch64 && sha256sum lgrep lls lfind > lgrep.sha256)
+          (cd build/targets/aarch64 && sha256sum lgrep lls lfind lfetch.aarch64.ktm > lgrep.sha256)
           python3 tests/lgrep.py build/lgrep --full | tee build/targets/x86_64/search.json
           make grep-catalog
           cp build/dev-grep.jsonl build/targets/x86_64/grep.jsonl
@@ -62,6 +68,15 @@ jobs:
           for name in lls lfind; do
             python3 "tests/$name.py" "build/targets/aarch64/$name" --full | tee "build/targets/aarch64/$name.json"
           done
+          cp build/targets/aarch64/lfetch.aarch64.ktm build/
+          for part in host output transport; do
+            clang --target=aarch64-linux-gnu -c "native/net/$part-aarch64.s" -o "build/$part-aarch64.o"
+          done
+          ld -pie -z noexecstack -z relro -z now --dynamic-linker /lib/ld-linux-aarch64.so.1 -o build/targets/aarch64/lfetch build/{host,output,transport}-aarch64.o -lssl -lcrypto -lc
+          python3 tests/lfetch.py build/targets/aarch64/lfetch | tee build/targets/aarch64/lfetch.json
+          python3 tests/deadlines.py build/targets/aarch64/lfetch
+          python3 tests/identity.py build/targets/aarch64/lfetch
+          readelf -d build/targets/aarch64/lfetch > build/targets/aarch64/libraries.txt
           python3 tests/lgrep.py build/targets/aarch64/lgrep --full | tee build/targets/aarch64/search.json
           python3 evaluation/fixtures/cli.py evaluation/catalog/benchmark_suites.json --suite BS-GREP --binary build/targets/aarch64/lgrep > build/targets/aarch64/grep.jsonl
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -70,6 +85,9 @@ jobs:
           path: |
             build/targets/aarch64/run.json
             build/targets/aarch64/search.json
+            build/targets/aarch64/lfetch
+            build/targets/aarch64/lfetch.json
+            build/targets/aarch64/libraries.txt
             build/targets/aarch64/lls.json
             build/targets/aarch64/lfind.json
             build/targets/aarch64/grep.jsonl

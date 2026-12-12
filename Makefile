@@ -1,7 +1,7 @@
 .PHONY: all solver clean
 all: kern
 
-kern: $(wildcard src/*.s) native/task/runtime.s native/task/io-x86_64.s native/task/fs-x86_64.s native/aarch64/ops.inc
+kern: $(wildcard src/*.s) src/crc.inc native/task/runtime.s native/task/io-x86_64.s native/task/fs-x86_64.s native/aarch64/ops.inc
 	mkdir -p build
 	as --64 -g src/kern.s -o build/kern.o
 	ld -z noexecstack build/kern.o -o kern
@@ -139,7 +139,7 @@ build/arm-templates.bin: native/aarch64/templates.s native/task/arm.s native/tas
 	LC_ALL=C readelf -rW build/arm-templates.o | grep -Fxq 'There are no relocations in this file.'
 	objcopy -I elf64-little -O binary --only-section=.text build/arm-templates.o $@
 
-kern-cross: $(wildcard src/*.s) native/task/runtime.s native/task/io-x86_64.s native/task/fs-x86_64.s build/arm-templates.bin
+kern-cross: $(wildcard src/*.s) src/crc.inc native/task/runtime.s native/task/io-x86_64.s native/task/fs-x86_64.s build/arm-templates.bin
 	as --64 -g --defsym ENABLE_ARM=1 src/kern.s -o build/cross.o
 	ld -z noexecstack build/cross.o -o $@
 
@@ -180,7 +180,7 @@ grep-catalog: build/lgrep
 	python3 evaluation/fixtures/cli.py evaluation/catalog/benchmark_suites.json --suite BS-GREP --binary build/lgrep > build/dev-grep.jsonl
 
 .PHONY: utilities fs-test fs-catalog
-utilities: build/lgrep build/lls build/lfind
+utilities: build/lgrep build/lls build/lfind build/lfetch
 
 build/lls build/lfind: build/%: utilities/%.kn kern
 	./kern build $< --io --no-solver -o $@
@@ -198,3 +198,51 @@ fs-test: build/lls build/lfind build/lls.arm build/lfind.arm
 fs-catalog: build/lls build/lfind
 	python3 evaluation/fixtures/cli.py evaluation/catalog/benchmark_suites.json --suite BS-LS --binary build/lls > build/dev-lls.jsonl
 	python3 evaluation/fixtures/cli.py evaluation/catalog/benchmark_suites.json --suite BS-FIND --binary build/lfind > build/dev-lfind.jsonl
+
+# Network tasks require the system dynamic loader and the provider libraries.
+NET_X86 := $(addprefix build/,host-x86_64.o output-x86_64.o transport-x86_64.o)
+NET_ARM := $(addprefix build/,host-aarch64.o output-aarch64.o transport-aarch64.o)
+ARM_LIB ?= /usr/aarch64-linux-gnu/lib
+
+.PHONY: lfetch
+lfetch: build/lfetch
+
+build/lfetch.x86_64.ktm: utilities/lfetch.kn kern
+	./kern build $< --io --net -o $@
+
+build/lfetch.aarch64.ktm: utilities/lfetch.kn kern-cross
+	./kern-cross build $< --io --net --target aarch64 -o $@
+
+build/host-x86_64.o: build/lfetch.x86_64.ktm src/crc.inc
+build/host-aarch64.o: build/lfetch.aarch64.ktm
+
+build/%-x86_64.o: native/net/%-x86_64.s
+	mkdir -p build
+	as --64 $< -o $@
+
+build/%-aarch64.o: native/net/%-aarch64.s
+	mkdir -p build
+	clang --target=aarch64-linux-gnu -c $< -o $@
+
+build/lfetch: $(NET_X86)
+	ld -pie -z noexecstack -z relro -z now --dynamic-linker /lib64/ld-linux-x86-64.so.2 -o $@ $^ -lssl -lcrypto -lc
+
+build/lfetch.arm: $(NET_ARM)
+	ld.lld -m aarch64elf -pie -z noexecstack -z relro -z now --dynamic-linker /lib/ld-linux-aarch64.so.1 -o $@ $^ -L$(ARM_LIB) -l:libssl.so.3 -l:libcrypto.so.3 -l:libc.so.6
+
+.PHONY: fetch-test fetch-catalog cli-test
+fetch-test: build/lfetch
+	python3 tests/identity.py build/lfetch
+	python3 tests/lfetch.py build/lfetch
+	python3 tests/deadlines.py build/lfetch
+	python3 -B native/net/test_transport.py
+
+fetch-catalog: build/lfetch
+	python3 tests/http_catalog.py build/lfetch --output "build/dev-http-$$(date +%s%N).jsonl"
+
+cli-test: utilities
+	python3 tests/lgrep.py build/lgrep --full
+	python3 tests/lls.py build/lls --full
+	python3 tests/lfind.py build/lfind --full
+	python3 tests/lfetch.py build/lfetch
+	python3 tests/deadlines.py build/lfetch

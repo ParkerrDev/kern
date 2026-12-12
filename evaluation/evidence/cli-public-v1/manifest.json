@@ -1,0 +1,44 @@
+{
+  "scope": "public-development",
+  "scored": false,
+  "platform": "linux-x86_64",
+  "python": "3.14.10",
+  "tools": {
+    "lgrep": {
+      "source_sha256": "d82b1835ed3b2489a8655503cb4d060e4317743f6887002d5b7ba0bf8fe99d2f",
+      "binary_sha256": "7798c96f706fdb67467baca1bf4e7da30c8b9a3b8ab1bb90af4fe9d0fd41a5d1",
+      "bytes": 12456,
+      "matched": 57,
+      "receipts_sha256": "d3656ef4b7b9ad5d884c8a00830fe15f76ac536849bf6dfc003e08b62000e7c6"
+    },
+    "lls": {
+      "source_sha256": "025605ffcf284fb923be9a15b4875f94dcb5e7187c6a99bf18782e4885d8022a",
+      "binary_sha256": "0562c6d37937a26a8c6d903ccff0b712c4f80aa308525394a53e2acc602b693d",
+      "bytes": 20618,
+      "matched": 28,
+      "receipts_sha256": "a9c747a1fef4425d0fe0964affbe6a5bfa8c282611ecc5885961c0e744690798"
+    },
+    "lfind": {
+      "source_sha256": "6ef79d9b435d6228f483db607b9dedd21806ddc3af6eb2018673b946df259851",
+      "binary_sha256": "256305ca5ed6101c565d5d32697b97ad618d494b90f29a71729261b193254618",
+      "bytes": 27334,
+      "matched": 36,
+      "receipts_sha256": "796b7ce582599713a9f09636af434a44042232377d1df9470370056d218b8e20"
+    },
+    "lfetch": {
+      "source_sha256": "42ce8edcc2c8b040a7dbf0a2a59bacaf0dcbf45a7a08ac69b6448caba08f4d91",
+      "binary_sha256": "005492a0d704d9d872d5d74f287a938f0b8ac4668cf38517282410009432f594",
+      "bytes": 65888,
+      "matched": 49,
+      "receipts_sha256": "607d0bd298a5fa15efe0bc78d103f91dd875a8c029d50c1a75f077859ed2084e"
+    }
+  },
+  "commands": [
+    "make utilities grep-catalog fs-catalog",
+    "make fetch-catalog"
+  ],
+  "limitations": [
+    "Temporary PKI, local CPU, public recipes, no withholding or acceptance authority.",
+    "Provider inputs in native/net/transport.md. Full deployment closure pending."
+  ]
+}

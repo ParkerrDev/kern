@@ -21,7 +21,7 @@ tx_error:
     lea rsi,[rip+.Ltask_message]
     mov edx,tx_end-.Ltask_message
     syscall
-    mov eax,60
+    mov eax,231
     .byte 0xbf
 tx_status: .long 2
     syscall
@@ -107,3 +107,17 @@ tx_interrupt:
 .Ltx_int_message:
     .ascii "kern: interrupted\n"
 tx_int_end:
+
+tx_put:
+    mov rax,-1
+    cmp rdx,rsi
+    ja tx_put_end
+    sub rsi,rdx
+    cmp r8,rsi
+    ja tx_put_end
+    lea rax,[rdx+r8]
+    add rdi,rdx
+    mov rsi,rcx
+    mov rcx,r8
+    rep movsb
+tx_put_end:

@@ -25,7 +25,9 @@
 .equ T_TRY,322
 .equ T_ERRNO,323
 .equ T_BIT,324
-.equ T_GLOBAL,325
+.equ T_PUT,325
+.equ T_NET,326
+.equ T_GLOBAL,327
 .equ T_KIND,24
 .equ T_USED,32
 .equ T_SORT,40
@@ -36,10 +38,12 @@ task_name: .asciz "v_task"
 task_words:
     .asciz "buf","words","var","proc","while","return","argc","arg","open","read"
     .asciz "write","close","number","byte","is","dir","entries","meta","target"
-    .asciz "say","fail","warn","try","errno","bit",""
+    .asciz "say","fail","warn","try","errno","bit","put","net",""
 .bss
 task_mode: .quad 0
 allow_io: .quad 0
+allow_net: .quad 0
+t_net_op: .quad 0
 t_current: .quad 0
 t_top: .quad 0
 t_symbols: .skip 4096*T_SIZE
@@ -81,6 +85,8 @@ task_order:
     error "E77 control flow after return"
 task_handler:
     error "E78 try needs a checked operation and a returning error block"
+task_net:
+    error "E79 task net requires --io --net and a linked network host"
 
 # Task symbols reuse the count and address fields from pure functions.
 # rdi = name, rsi = kind for creation.
@@ -157,6 +163,14 @@ task_parse:
     mov qword ptr [t_top],offset t_symbols
     call next
     mov qword ptr [t_status],2
+    cmp qword ptr [tok],T_NET
+    jne 4f
+    cmp qword ptr [allow_net],1
+    jne task_net
+    call next
+    jmp 3f
+4:  cmp qword ptr [allow_net],0
+    jne task_net
     cmp qword ptr [tok],40
     jne 3f
     call next
@@ -432,7 +446,7 @@ t_statement:
     want 41
     cmp r12,T_FAIL
     jne .Lt_semi
-    dual TEXIT,0xbf,2,0,0,0,0xb8,60,0,0,0,0x0f,5,0x0f,0x0b
+    dual TEXIT,0xbf,2,0,0,0,0xb8,231,0,0,0,0x0f,5,0x0f,0x0b
 .Lt_semi:
     want 59
 .Lt_done:
@@ -448,20 +462,36 @@ t_statement:
     mov r13,rax
     want 61
 1:  mov r12,[tok]
+    cmp r12,T_NET
+    je 3f
     cmp r12,T_CLOSE
     je 2f
     cmp r12,T_META
     je 2f
+    cmp r12,T_OPEN
+    je 4f
+    cmp r12,T_READ
+    je 4f
     cmp r12,T_DIR
     jb task_handler
     cmp r12,T_TARGET
     ja task_handler
-    test r13,r13
+4:  test r13,r13
     jz task_handler
     jmp 3f
 2:  test r13,r13
     jnz task_handler
 3:  call t_try_builtin
+    cmp r12,T_NET
+    jne 5f
+    # A receive yields a byte count. Other operations yield only status.
+    cmp qword ptr [t_net_op],3
+    sete al
+    test r13,r13
+    setnz dl
+    cmp al,dl
+    jne task_handler
+5:
     call slot
     mov r14,rax
     call store_slot

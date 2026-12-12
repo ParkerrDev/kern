@@ -26,9 +26,23 @@ class Tasks(unittest.TestCase):
 
     def test_rejected(self):
         valid = 'task {proc main(){return 0;}}'
+        net = 'task net {buf b[4]; proc main(){'
+        tail = ' else { return errno(); } return 0;}}'
+        both = ["--io", "--net"]
         self.program.write_bytes(b"previous")
         for src, flags, code in [
                 (valid, [], "E70"), (valid, ["--io", "--raw"], "E70"),
+                (valid, both, "E79"),
+                (net+"return len(b);}}", ["--net"], "E70"),
+                (net+"return len(b);}}", ["--io"], "E79"),
+                (net+"return len(b);}}", [*both, "--raw"], "E70"),
+                (net+"try net(3,b,4,0)"+tail, both, "E78"),
+                (net+"try let x=net(4,b,4,0)"+tail, both, "E78"),
+                (net+"try net(10,b,4,0)"+tail, both, "E79"),
+                (net+"try net(argc(),b,4,0)"+tail, both, "E79"),
+                (net+"return net(3,b,4,0);}}", both, "E71"),
+                (net+"try net(4,b,4,0) else { warn(\"failed\"); } return 0;}}", both, "E78"),
+                (net.replace(" net", "")+"try net(4,b,4,0)"+tail, ["--io"], "E79"),
                 (valid, ["--io", "--laws", "examples/laws.kn"], "E70"),
                 (valid, ["--io", "--strict", "--laws", "examples/laws.kn"], "E70"),
                 ("fn main()=0", ["--io"], "E70"),
@@ -66,6 +80,9 @@ class Tasks(unittest.TestCase):
                 self.assertEqual(run([*runner, self.program], 65).stdout, b"")
 
     def test_failures_stop_execution(self):
+        self.execute('task {buf a[2]; proc main(){return put(a,1,"ab");}}', 2, b"")
+        self.execute('task {buf a[2]; proc main(){return put(a,-1,"a");}}', 2, b"")
+        self.execute('task {buf a[2]; proc main(){let n=put(a,0,"ab"); write(1,a,0,n); return 0;}}', 0, b"ab")
         for body in ["b[-1]=1;", "b[4]=0;", "b[0]=256;", "b[1]=-1;", "w[4]=1;",
                      "number(1,b[4]);", "number(1,w[-1]);", "write(1,b,3,2);",
                      "number(1,9223372036854775807+1);", "number(1,-9223372036854775808-1);",

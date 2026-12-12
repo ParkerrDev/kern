@@ -18,9 +18,20 @@ import live
 import loopback
 import search
 import trees
+import transport
 
 
 class Oracles(unittest.TestCase):
+    def test_constant_link(self):
+        delay = {"delay": 0.005, "jitter": 0, "correlation": 0}
+        opts = dict(limit=1000, delay=delay, seed=5003, ecn=False, gap=0)
+        self.assertTrue(transport.constant_delay(opts, 10))
+        self.assertFalse(transport.constant_delay(opts, 100))
+        for change in [dict(ecn=True), dict(gap=1), dict(loss=0.001), dict(seed=5004),
+                       dict(limit=10), dict(delay=dict(delay, jitter=1)),
+                       dict(delay=dict(delay, correlation=1)), dict(delay="5ms")]:
+            self.assertFalse(transport.constant_delay({**opts, **change}, 10))
+
     def test_lf_and_binary(self):
         self.assertEqual(search.records(b""), [])
         self.assertEqual(search.records(b"\n\n"), [b"", b""])

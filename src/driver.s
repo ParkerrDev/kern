@@ -3,6 +3,7 @@ str build_, "build"
 str smt_, "smt"
 str raw_, "--raw"
 str io_flag, "--io"
+str net_flag, "--net"
 str target_, "--target"
 str target_arm, "aarch64"
 str target_host, "x86_64"
@@ -12,7 +13,7 @@ str laws_, "--laws"
 str default_out, "a.out"
 str ok, "checked\n"
 str warning, "warning: raw code is outside verification\n"
-str usage, "kern check|smt|build FILE [--target x86_64|aarch64] [--laws FILE] [--strict] [--no-solver] [--raw|--io] [-o PATH]\nkern audit EXECUTABLE\n"
+str usage, "kern check|smt|build FILE [--target x86_64|aarch64] [--laws FILE] [--strict] [--no-solver] [--raw|--io [--net]] [-o PATH]\nkern audit EXECUTABLE\n"
 str tmp_suffix, ".kern-tmp"
 .bss
 no_solver: .quad 0
@@ -67,6 +68,13 @@ _start:
     mov qword ptr [allow_io],1
     jmp .Lopt
 .Lnot_io:
+    mov rdi,r14
+    mov esi,offset net_flag
+    call streq
+    jne .Lnot_net
+    mov qword ptr [allow_net],1
+    jmp .Lopt
+.Lnot_net:
     mov rdi,r14
     mov esi,offset raw_
     call streq
@@ -132,6 +140,11 @@ help:
     call say
     jmp bad_exit
 .Lcompile:
+    cmp qword ptr [allow_net],0
+    je 6f
+    cmp qword ptr [allow_io],1
+    jne task_policy
+6:
     cmp qword ptr [strict_mode],0
     je 5f
     cmp qword ptr [allow_raw],0

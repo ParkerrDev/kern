@@ -1,0 +1,46 @@
+# HTTP transfers in Kern
+
+Build on x86-64 Linux with GNU binutils, Make, glibc 2.34 or newer and OpenSSL development libraries. Run the public transport tests with Python 3 and an OpenSSL CLI supporting explicit certificate dates. All test endpoints use loopback.
+
+```sh
+make lfetch
+build/lfetch --help
+make fetch-test
+make fetch-catalog
+```
+
+To download a file, supply an independently trusted SHA-256 digest in hexadecimal.
+
+```sh
+build/lfetch -L --fail --max-time 30 --max-filesize 1048576 \
+    --expect-digest "sha256:$SHA256" --atomic-output -o build/item "$URL"
+```
+
+[lfetch.kn](../utilities/lfetch.kn) parses arguments, resolves relative URLs, normalizes authorities, builds requests and handles responses, redirects and replay. It supports HTTP/1.1 GET, HEAD and POST. `-I` emits final response headers. Use repeated `-H` for headers, `-d` for literal data and `--data-binary @FILE` for a regular file. The special source `@-` reads stdin once with chunked framing. Do not place secrets on a command line visible to other users.
+
+## Transfer contract
+
+* The initial connection budget is 10 seconds per hop and the total default is 60 seconds, including redirects. The response body limit defaults to 1 GiB per response. The header budget is 64 KiB with an 8 KiB line limit. Malformed lengths, ambiguous transfer framing, unsupported content encodings and premature EOF fail. The parser accepts fixed length, chunked and close-delimited bodies.
+* Redirects require `-L`. The default cap is 10, configurable from 0 to 100. POST becomes GET on 301, 302 and 303. A 307 or 308 requires a replayable body. Upload files must stay stable. Metadata checks cannot prove immutability. A changed scheme, host or port strips all custom headers. HTTPS downgrade and URL userinfo are errors. A redirected POST may resend its body to another origin. Only enable redirects for trusted destinations.
+* HTTPS requires TLS 1.2 or newer, chain verification and a matching DNS or IP subject alternative name. An explicit `--cacert` replaces the provider roots. The provider, local environment, resolver, OS, time, entropy and trust store remain trusted. Negotiation telemetry and a frozen post-quantum transport profile are open work.
+* Standard output and ordinary files can receive a prefix before failure. Atomic mode uses a [temporary file](https://man7.org/linux/man-pages/man3/mkstemp.3.html) beside the destination. It checks framing and any supplied digest over the emitted bytes, syncs and closes the file, then [renames it](https://man7.org/linux/man-pages/man2/rename.2.html). Use a stable, trusted parent directory. The directory itself is not synced. A crash can leave a temporary file. This operation makes no crash-durability promise.
+* The host arms a process alarm after argument processing and transport configuration. This covers stalled input and output pipes. The alarm is cancelled for the final rename. Scheduling, blocked diagnostics, uninterruptible system calls and signal delivery preclude a hard real-time bound.
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | Completed, including HTTP errors unless `--fail` is set |
+| 2 | Invocation or task failure |
+| 6, 7 | Name resolution or connection failure |
+| 8, 18 | Invalid framing or incomplete transfer |
+| 22, 23 | HTTP error under `--fail` or output failure |
+| 28 | Deadline exceeded |
+| 35, 60 | TLS protocol failure or identity verification failure |
+| 63, 65, 66 | Resource limit, digest mismatch or policy violation |
+
+## Native boundary
+
+The compiler requires both `--io` and `--net` for a `task net`. It emits a native KTM1 image with entry offset, architecture, storage size and CRC32C. The [build rules](../Makefile) embed that image in an assembly host and link the system loader, libc, libssl and libcrypto. The host checks the image and calls its entry. CRC32C detects some accidental corruption. It provides no authentication. The image, host and providers are trusted.
+
+The checked call `try net(operation,buffer,a,b) else { return errno(); }` requires a literal operation. Receive needs `try let n=net(3,buffer,len(buffer),0)` with a returning error branch. The compiler rejects silently discarded receive counts. The [x86-64](../native/net/transport.md) and [ARM64](../native/net/arm.md) adapters implement operations 0 through 5. Operations 6 to 9 open an output, append a slice, verify and publish, or cancel. Only one connection and one output can be active. The adapter checks bounds and state at runtime. The task has the process's file and network authority. There is no static confidentiality or descriptor-ownership proof.
+
+For a cross build use `make build/lfetch.arm ARM_LIB=/path/to/aarch64-linux-gnu/lib` with Clang, LLD, AArch64 glibc and OpenSSL 3. The [native workflow](../.github/workflows/targets.yml) instead links the compiled ARM module on Linux ARM64. See the [fixture guide](../evaluation/fixtures/README.md) for the limits of public checks.

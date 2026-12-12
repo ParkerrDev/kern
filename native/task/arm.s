@@ -24,7 +24,7 @@ op_TERROR:
     svc #0
 op_TDIE:
     mov x0,#2
-    mov x8,#93
+    mov x8,#94
     svc #0
     brk #0
 task_message:
@@ -133,7 +133,7 @@ op_TZERO:
     cbz x0,.+8
 op_TEXIT:
     mov x0,#2
-    mov x8,#93
+    mov x8,#94
     svc #0
     brk #0
 
@@ -178,3 +178,22 @@ op_TINT:
     .ascii "kern: interrupted\n"
     .balign 4
 .Lint_done:
+
+op_TCOPY:
+    cmp x2,x1
+    b.hi 2f
+    sub x1,x1,x2
+    cmp x4,x1
+    b.hi 2f
+    add x1,x0,x2
+    add x0,x2,x4
+    cbz x4,3f
+1:  ldrb w5,[x3],#1
+    strb w5,[x1],#1
+    subs x4,x4,#1
+    b.ne 1b
+    b 3f
+2:  mov x0,#-1
+3:
+op_TNET:
+    blr x25

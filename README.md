@@ -2,7 +2,7 @@
 
 [Website](https://parkerrdev.github.io/kern/) · [Acceptance ledger](https://parkerrdev.github.io/kern/status.html) · [Language guide](docs/language.md) · [Examples](examples) · [Benchmarks](docs/measurements.md) · [Token counts](docs/tokens.md)
 
-Kern is an experimental systems language for x86-64 and AArch64 Linux. Its compiler and runtime are written entirely in assembly. The compiler reads a source file, checks it and emits a position-independent ELF directly. Executables have no dynamic loader or solver dependency. Pure programs use the stack. Tasks also reserve bounded storage from Linux.
+Kern is an experimental systems language for x86-64 and AArch64 Linux. Its compiler and runtime are written entirely in assembly. It emits position-independent ELF executables directly for pure functions and local tasks. Network tasks link an assembly host against glibc and OpenSSL. Compiled programs never need the proof solver. Pure programs use the stack. Tasks also reserve bounded storage from Linux.
 
 ```kern
 fn clamp(x,lo,hi) req lo <= hi
@@ -51,10 +51,22 @@ printf 'fn main(x) = x+1\n' > build/bad.kn
 
 Kern reports `E30` with `v_x = 9223372036854775807` in the solver model. Specify how to handle that input with an explicit branch.
 
+## Transfer files over HTTP and HTTPS
+
+Install glibc 2.34 or newer and the OpenSSL development libraries to build all four tools with `make utilities`.
+
+```sh
+make lfetch
+build/lfetch --help
+make fetch-test
+```
+
+The [transfer program](utilities/lfetch.kn) implements requests, response framing, redirects and upload replay in Kern. See the [network guide](docs/network.md) for digest checks, atomic output, deadlines and the TLS trust boundary.
+
 ## List and traverse directories
 
 ```sh
-make utilities
+make build/lls build/lfind
 build/lls -l examples
 build/lfind -P utilities -name '*.kn' -print0
 ```

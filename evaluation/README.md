@@ -23,7 +23,7 @@ The [public catalog](catalog) mirrors five exact machine-readable inputs and the
 | --- | --- | --- |
 | [Record validation](records) | JSON Schema and semantic checks, provenance, receipt coverage, missing values and evidence hashes | External plan, protected receipt store, actual observations |
 | [Statistics](stats) | Timing distributions, paired bootstrap, simultaneous intervals, task clustering and provider accounting | Reviewed plans, powered rare-event study, two versioned models, tokenizers and full traces |
-| [CLI](fixtures) | 170 public recipes and 23 core GNU and curl controls with local HTTP and TLS | Source proofs, lfetch, host configuration, fixed test PKI and controlled links |
+| [CLI](fixtures) | 170 byte, tree and local HTTP recipes exercised against [four Kern utilities](../utilities) on x86-64 Linux | Source proofs, independent oracles, frozen hosts, fixed test PKI and controlled links |
 | [CPU](micro) | 30 microbenchmarks and six assembly fixtures. Includes the other 24 core cases | Checked machine semantics and independent execution on both targets |
 | [GPU](gpu) | Integer workload generators, CPU results and an external CUDA comparator | Native Kern kernels, matched execution and device evidence |
 | [Proof tasks](proof_tasks) | 24 exact additional propositions, constructive Lean proofs and kernel replay | Approved statements, Kern proofs and implementation binding |

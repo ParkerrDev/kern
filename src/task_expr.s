@@ -129,6 +129,8 @@ t_atom:
     je .Lta_errno
     cmp r12,T_IS
     je .Lta_builtin
+    cmp r12,T_PUT
+    je .Lta_builtin
     cmp r12,T_ARGC
     jb task_syntax
     cmp r12,T_READ
@@ -280,6 +282,8 @@ t_args:
     .asciz "ib"
     .asciz "biiw"
     .asciz "bib"
+    .asciz "bis"
+    .asciz "obii"
 .text
 t_builtin:
     save
@@ -288,13 +292,26 @@ t_builtin:
 t_try_builtin:
     save
     mov ebp,1
-    cmp qword ptr [tok],T_CLOSE
-    je .Ltb_start
+    cmp qword ptr [tok],T_DIR
+    jb .Ltb_start
+    cmp qword ptr [tok],T_TARGET
+    ja .Ltb_start
     call t_fs_init
 .Ltb_start:
     mov r12,[tok]
+    cmp r12,T_NET
+    jne 6f
+    cmp qword ptr [allow_net],1
+    jne task_net
+    mov r12d,14
+    jmp 7f
+6:  cmp r12,T_PUT
+    jne 8f
+    mov r12d,13
+    jmp 7f
+8:
     sub r12,T_ARGC
-    mov r13,offset t_args
+7:  mov r13,offset t_args
     mov rcx,r12
 1:  test rcx,rcx
     jz 3f
@@ -315,6 +332,19 @@ t_try_builtin:
     want 44
 1:  inc r13
     inc r14
+    cmp r15d,111
+    jne 6f
+    cmp qword ptr [tok],NUM
+    jne task_net
+    xor edi,edi
+    call number
+    cmp qword ptr [rax+LO],9
+    ja task_net
+    mov rdx,[rax+LO]
+    mov [t_net_op],rdx
+    call push_result
+    jmp .Ltb_loop
+6:
     cmp r15d,105
     jne 2f
     call t_int

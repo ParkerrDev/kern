@@ -78,6 +78,8 @@ t_fs_init:
     ret
 
 task_finish:
+    cmp qword ptr [allow_net],0
+    jne t_module
     mov r9,[code_end]
     lea rax,[r9+16]
     sub rax,offset image
@@ -111,6 +113,21 @@ task_finish:
     mov rax,[t_error]
     sub rax,offset image
     mov [r9+12],eax
+    jmp seal_image
+
+# A module has no ELF entry point. Its host binds the exact length,
+# initializes the mapping and supplies the transport call address.
+t_module:
+    mov dword ptr [image],0x314d544b
+    cmp qword ptr [arm_target],0
+    je 1f
+    mov word ptr [image+18],183
+1:  mov rax,[t_main]
+    sub rax,offset image
+    mov [image+24],rax
+    mov rax,[t_bytes]
+    mov [image+32],rax
+    emit 75,82,78,49
     jmp seal_image
 
 # rax is the compiler's pointer to the beginning of an earlier block.
@@ -273,6 +290,10 @@ t_adapter:
     jz 5f
     dual POP,0x5f
 5:  pop rdi
+    cmp edi,14
+    je .Ladapter_put
+    cmp edi,15
+    je .Ladapter_net
     mov rax,[t_equal]
     cmp edi,9
     je 6f
@@ -284,12 +305,26 @@ t_adapter:
     mov edx,[rax+rdi*4]
     add rax,rdx
 6:  call t_call
+.Ladapter_check:
     pop rdx
     test edx,edx
     jnz 8f
     dual TOK,0x48,0x85,0xc0,0x0f,0x88
     jmp t_reject
 8:  ret
+.Ladapter_put:
+    cmp qword ptr [arm_target],0
+    jne 1f
+    mov esi,offset tx_put
+    mov ecx,tx_put_end-tx_put
+    call append_code
+    jmp .Ladapter_check
+1:  arm TCOPY
+    jmp .Ladapter_check
+.Ladapter_net:
+    # Save the private expression stack across an aligned ABI call.
+    dual TNET,0x49,0x89,0xe4,0x48,0x83,0xe4,0xf0,0x41,0xff,0xd5,0x4c,0x89,0xe4
+    jmp .Ladapter_check
 
 # STRING is copied as non-executed data in the RX image. No runtime
 # address escapes to user code. Append LF for say and fail (edi = 1).

@@ -24,9 +24,13 @@ Save this as `copy.kn`. Run `./kern build copy.kn --io -o build/copy` and pipe i
 * Procedure calls target earlier declarations only. Parameters are immutable signed words. Each procedure ends with a signed integer return. The final procedure is `main()`. Its result must fit the process exit range 0 through 255. A procedure call used as a statement requires a zero result.
 * Blocks introduce scope. Initialize each local `let` or mutable `var` at its declaration. A binding requires a use and cannot shadow another binding. Assignment preserves the type. Conditions require a Boolean. Both short-circuit operators evaluate left to right. A `while` loop may diverge.
 * Checked signed addition, subtraction, negation and multiplication fail on overflow. Comparisons and byte reads return a Boolean and a zero-extended integer respectively. A byte store checks the range 0 through 255. An index is compared as unsigned against its static capacity before memory access. There is no syntax for converting integers to addresses.
-* `argc()` includes the executable name. `arg(i,b)` copies that argument into the byte buffer and returns its length. `is(b,n,"literal")` compares exactly the first n bytes for equality with the literal. Strings have no escape syntax. `len(b)` gives the number of elements.
+* `argc()` includes the executable name. `arg(i,b)` copies that argument into the byte buffer and returns its length. `is(b,n,"literal")` compares exactly the first n bytes for equality with the literal. Strings have no escape syntax. `put(b,offset,"literal")` copies into the checked slice and returns its end offset. `len(b)` gives the number of elements.
 * `open(b,n)` opens a path read-only. `read(fd,b,start,n)` returns the actual byte count, possibly short. `write(fd,b,start,n);` requires full progress. Use `close(fd);` for owned files. `number(fd,x);` and `byte(fd,x);` print decimal digits and a single byte. `say("text");` prints a line. `fail("text");` reports a diagnostic and exits 2.
 * I/O checks include ranges, errors, interrupted reads and writes, short writes and broken output pipes. Unhandled failures stop with a stderr diagnostic and exit 2. Already written bytes may be visible. The [Linux adapters](../native/task/abi.md), memory mapping and compiler are trusted. The process has access to inherited descriptors and readable files. Descriptors are integers with no static ownership or lifetime proof. There is no concurrency, sandbox or confidentiality guarantee.
+
+## lfetch
+
+[HTTP transfers](network.md) use a separate network task with explicit authority, checked operation results and an assembly host.
 
 ## lgrep
 

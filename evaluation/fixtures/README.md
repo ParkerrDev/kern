@@ -47,3 +47,7 @@ Recipes stay `NOT_RUN`. The controls check whether a reference command produces 
 ### Public fixture correction
 
 The [first BS-FIND-0022 attempt](../evidence/hardlink-setup.json) stopped during fixture setup. The hard-link constructor resolved the source name relative to the workspace instead of its containing directory. The diagnostic retains the failing paths relative to the temporary root. The constructor now links sibling `tree/x` to `tree/copy`. A regression verifies shared file identity and requires all three expected path occurrences including `tree/a/f`. The expected names, multiplicity, exit code and supplied catalog are unchanged. This correction changes the public runner digest before the independent freeze.
+
+### Loopback settings
+
+The [initial isolated network preflight](../evidence/netem-setup.jsonl) rejected two links before starting the candidate. The installed iproute2 serializes inactive jitter, correlation, ECN and gap values explicitly. The revised public preflight requires these values to be zero or disabled, checks the configured seed 5003 and queue limit 1000 when present, and rejects extra parameters such as loss. Tests verify the exact half-RTT delay and reject active impairments. The fixture, request transcript and expected output remain unchanged.
