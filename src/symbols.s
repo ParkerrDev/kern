@@ -21,6 +21,7 @@ str sym_u8, "u8"
 str sym_i32, "i32"
 str sym_nat, "nat"
 str sym_bool, "bool"
+str sym_secret, "secret"
 str sym_minus, "-"
 .section .rodata
 s_path:     .asciz "{\"path\":"
@@ -191,7 +192,12 @@ symbol_task:
     sub rax,offset image
     mov [r12+S_ADDR],rax
     jmp 4f
-1:  mov edx,offset sym_global
+1:  mov edx,offset sym_secret
+    cmp rcx,T_SECRET
+    jne 5f
+    mov [r12+S_TYPE],rdx
+    jmp 4f
+5:  mov edx,offset sym_global
     cmp rcx,T_GLOBAL
     je 4f
     mov edx,offset sym_words

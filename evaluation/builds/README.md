@@ -62,6 +62,6 @@ A dedicated H1 environment, the specified eight-thread budget, independent relea
 
 ## Change history
 
-The [original trace](history/lfetch-aa44c6c2/development.json) and [original plans](history/lfetch-aa44c6c2/plans.json) used the HTTP client at revision `0ec860c232bfdf66e64b96246dec4a44a676637c` and 88 HTTP checks. That suite did not cover the later proxy-credential rejection. The current plans bind the repaired source and 90 HTTP checks. All controls were rerun. The validator rejects the old trace against the new plans.
+The [original trace](history/lfetch-aa44c6c2/development.json) and [original plans](history/lfetch-aa44c6c2/plans.json) used the HTTP client at revision `0ec860c232bfdf66e64b96246dec4a44a676637c` and 88 HTTP checks. The [second trace](history/lfetch-4807abe1/development.json) and [second plans](history/lfetch-4807abe1/plans.json) include proxy-credential rejection. The current plans bind the client and host after the addition of bearer input. All controls were rerun with the same 90 focused HTTP checks. The distinct bearer tests run outside the build timing harness. Changing a project input invalidates earlier observations for that project.
 
 When sources, oracles or the harness change, use `--inventory` to print a candidate lock for review. Preserve the preceding plan and evidence before adopting a revised development plan. Never use that mechanism to revise an evaluator-controlled acceptance policy.

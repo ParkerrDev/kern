@@ -15,7 +15,7 @@ import threading
 from transfer import CONTRACT, CROSS, KERN, ROOT, SOURCE, build, digest, need, run
 
 MODEL = ROOT / "proofs/Framing.lean"
-REVIEWED = "4807abe1c48f8ca0940458b612e07b17d280128cccf70a7be74e1fb8a42b65c5"
+REVIEWED = "0a9f045a4182ada3b17c47c6c45c8ad1b5d3dd341d7fdd6dda09eab93ca02912"
 SITES = [
     ("response_body", "if method==@ || status==@ || status==@ { return 0; }"),
     ("response_body", "if status==@ {\n      if length>0 { return 8; }"),

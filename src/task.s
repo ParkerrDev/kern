@@ -27,7 +27,9 @@
 .equ T_BIT,324
 .equ T_PUT,325
 .equ T_NET,326
-.equ T_GLOBAL,327
+.equ T_SECRET,327
+.equ T_BEARER,328
+.equ T_GLOBAL,329
 .equ T_KIND,24
 .equ T_USED,32
 .equ T_SORT,40
@@ -38,12 +40,13 @@ task_name: .asciz "v_task"
 task_words:
     .asciz "buf","words","var","proc","while","return","argc","arg","open","read"
     .asciz "write","close","number","byte","is","dir","entries","meta","target"
-    .asciz "say","fail","warn","try","errno","bit","put","net",""
+    .asciz "say","fail","warn","try","errno","bit","put","net","secret","bearer",""
 .bss
 task_mode: .quad 0
 allow_io: .quad 0
 allow_net: .quad 0
 t_net_op: .quad 0
+t_has_secret: .quad 0
 t_current: .quad 0
 t_top: .quad 0
 t_symbols: .skip 4096*T_SIZE
@@ -126,6 +129,13 @@ t_add:
     add qword ptr [t_top],T_SIZE
     ret
 t_get_name:
+    call t_get_any
+    cmp qword ptr [rax+T_KIND],T_SECRET
+    je task_secret
+    ret
+task_secret:
+    error "E82 one opaque secret is allowed in task net and only bearer may consume it"
+t_get_any:
     call name
     mov rdi,rax
     call t_find
@@ -234,6 +244,21 @@ task_parse:
     mov r12,[tok]
     cmp r12,T_PROC
     je .Lt_functions
+    cmp r12,T_SECRET
+    jne .Lt_storage
+    cmp qword ptr [allow_net],1
+    jne task_secret
+    inc qword ptr [t_has_secret]
+    cmp qword ptr [t_has_secret],1
+    jne task_secret
+    call next
+    call name
+    mov rdi,rax
+    mov esi,T_SECRET
+    call t_add
+    want 59
+    jmp .Lt_decl
+.Lt_storage:
     cmp r12,T_BUF
     jb task_syntax
     cmp r12,T_VAR
@@ -512,6 +537,13 @@ t_statement:
     mov r13,rax
     want 61
 1:  mov r12,[tok]
+    cmp r12,T_BEARER
+    jne .Lt_regular_attempt
+    test r13,r13
+    jnz task_secret
+    call t_bearer
+    jmp 5f
+.Lt_regular_attempt:
     cmp r12,T_NET
     je 3f
     cmp r12,T_CLOSE

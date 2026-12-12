@@ -232,7 +232,8 @@ build/lfetch.arm: $(NET_ARM)
 	ld.lld -m aarch64elf -pie -z noexecstack -z relro -z now --dynamic-linker /lib/ld-linux-aarch64.so.1 -o $@ $^ -L$(ARM_LIB) -l:libssl.so.3 -l:libcrypto.so.3 -l:libc.so.6
 
 .PHONY: fetch-test fetch-catalog cli-test
-fetch-test: build/lfetch
+fetch-test: build/lfetch kern-cross
+	python3 -B tests/bearer.py build/lfetch --language
 	python3 tests/identity.py build/lfetch
 	python3 tests/tls_info.py build/lfetch
 	python3 tests/lfetch.py build/lfetch
@@ -283,6 +284,7 @@ debugger-test: kern-cross build/kern-locate
 	python3 -B tests/debugger.py aarch64 build/debug/aarch64 --export --emulate
 
 utility-proofs: kern kern-cross
+	python3 -B tests/parallel_proofs.py
 	python3 -B tests/listing_proofs.py
 	python3 -B tests/traversal_proofs.py
 	python3 -B tests/transfer.py

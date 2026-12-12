@@ -21,7 +21,7 @@ MAX = 2**63 - 1
 CONTRACT = "34cc848bfa33cce2ec761c99fb9c6e7d93e0f80265d848fea8ad6fe86968e8c3"
 # This review covers all callees and task entry points, including the parts
 # outside the restricted token grammar. A changed client requires a new review.
-REVIEWED = "4807abe1c48f8ca0940458b612e07b17d280128cccf70a7be74e1fb8a42b65c5"
+REVIEWED = "0a9f045a4182ada3b17c47c6c45c8ad1b5d3dd341d7fdd6dda09eab93ca02912"
 SYMBOLS = {
     "LAW-016": ["charge", "overspend", "scalar", "response_field", "consume", "chunks",
                 "response_body", "redirect", "deliver", "transfer", "main"],

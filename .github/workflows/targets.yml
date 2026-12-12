@@ -34,6 +34,7 @@ jobs:
           make utilities build/lgrep.arm build/lls.arm build/lfind.arm build/lfetch.aarch64.ktm
           cp build/lfetch.aarch64.ktm build/targets/aarch64/
           cp build/lfetch build/targets/x86_64/
+          python3 -B tests/bearer.py build/lfetch --language | tee build/targets/x86_64/bearer.json
           python3 tests/lfetch.py build/lfetch | tee build/targets/x86_64/lfetch.json
           python3 tests/deadlines.py build/lfetch
           python3 tests/identity.py build/lfetch
@@ -85,6 +86,7 @@ jobs:
           done
           ld -pie -z noexecstack -z relro -z now --dynamic-linker /lib/ld-linux-aarch64.so.1 -o build/targets/aarch64/lfetch build/{host,output,transport}-aarch64.o -lssl -lcrypto -lc
           python3 tests/lfetch.py build/targets/aarch64/lfetch | tee build/targets/aarch64/lfetch.json
+          python3 -B tests/bearer.py build/targets/aarch64/lfetch | tee build/targets/aarch64/bearer.json
           python3 tests/deadlines.py build/targets/aarch64/lfetch
           python3 tests/identity.py build/targets/aarch64/lfetch
           python3 tests/tls_info.py build/targets/aarch64/lfetch | tee build/targets/aarch64/tls-info.json
@@ -97,6 +99,7 @@ jobs:
           path: |
             build/targets/aarch64/run.json
             build/targets/aarch64/gdb.json
+            build/targets/aarch64/bearer.json
             build/targets/aarch64/conformance.jsonl
             build/targets/aarch64/search.json
             build/targets/aarch64/lfetch

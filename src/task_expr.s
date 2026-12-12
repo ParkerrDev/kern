@@ -290,6 +290,38 @@ t_builtin:
     save
     xor ebp,ebp
     jmp .Ltb_start
+t_bearer:
+    save
+    cmp qword ptr [allow_net],1
+    jne task_secret
+    call next
+    want 40
+    call t_get_any
+    cmp qword ptr [rax+T_KIND],T_SECRET
+    jne task_secret
+    mov qword ptr [rax+T_USED],1
+    want 44
+    # Private operation 11 cannot be spelled through the general net API.
+    mov eax,11
+    call literal
+    call push_result
+    call t_lookup
+    mov rbx,rax
+    cmp qword ptr [rbx+T_KIND],T_BUF
+    jne task_buffer
+    call t_buf_args
+    want 44
+    call t_int
+    call push_result
+    want 41
+    xor eax,eax
+    call literal
+    call push_result
+    mov edi,15
+    mov esi,5
+    mov edx,1
+    call t_adapter
+    done
 t_try_builtin:
     save
     mov ebp,1

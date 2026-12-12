@@ -49,3 +49,13 @@ The checked call `try net(operation,buffer,a,b) else { return errno(); }` requir
 For a cross build use `make build/lfetch.arm ARM_LIB=/path/to/aarch64-linux-gnu/lib` with Clang, LLD, AArch64 glibc and OpenSSL 3. The [native workflow](../.github/workflows/targets.yml) instead links the compiled ARM module on Linux ARM64. See the [fixture guide](../evaluation/fixtures/README.md) for the limits of public checks.
 
 [Run 49011557069](https://github.com/ParkerrDev/kern/actions/runs/49011557069) compared TLS 1.2 and 1.3 negotiation reports with local servers on both native architectures. [Receipts](../evaluation/evidence/tls-49011557069) include the four utility hashes, provider dependencies and observed negotiation fields. The servers used temporary test certificates. No independent acceptance or post-quantum result follows.
+
+## Bearer input
+
+The [transfer program](../utilities/lfetch.kn) can read one bearer token from a dedicated standard input stream with `--bearer-stdin`. Use only test data. For a reproducible loopback demonstration run `make fetch-test`. The [test](../tests/bearer.py) uses a temporary certificate and synthetic marker. No account, external host or real token is required.
+
+The origin must be HTTPS. After verifying its identity, the host reads to EOF with a maximum of 1,024 token bytes and one optional LF. The token must satisfy the [RFC 6750 bearer grammar](https://www.rfc-editor.org/rfc/rfc6750.html#section-2.1). Empty input, embedded newlines, non-ASCII bytes and malformed padding fail before request transmission. Padding is permitted only at the end. The client rejects extra `-H` headers and `@FILE` or `@-` uploads in this mode to keep the credential input separate. Ordinary literal bodies remain available.
+
+Only the initial request receives the bearer. Even a redirect to the same origin cannot reuse it. Kern constructs the request prefix and line endings. The host requires an unused first authenticated stream, an exact field prefix and no earlier header terminator. It sends the prefix and private token before returning to Kern. Sending can still fail partway through.
+
+The ordinary `-H` path treats its argument as public bytes. A process argument is already exposed before Kern parses it. Keep actual credentials out of arguments, uploaded bodies and URLs. Read the [secret boundary](tasks.md#opaque-bearer-input) before relying on any of these checks.
