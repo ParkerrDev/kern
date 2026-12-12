@@ -228,4 +228,49 @@ exit:
     brk #0
     .ascii "KRN1"
 .include "native/task/arm.s"
+// One private child. No CLONE_VM or CLONE_FILES.
+op_PAIR:
+    mov x0,#17
+    mov x1,#0
+    mov x2,#0
+    mov x3,#0
+    mov x4,#0
+    mov x8,#220
+    svc #0
+    tbz x0,#63,1f
+    mov x0,#74
+    mov x8,#93
+    svc #0
+    brk #0
+1:  cbz x0,.+8
+    // Patched B to the right operand goes here.
+op_FINISH:
+    add x0,x0,#48
+    mov x8,#93
+    svc #0
+    brk #0
+op_JOIN:
+    mov x10,x0
+    ldr x9,[x28]
+    mov x0,x9
+    mov x1,x28
+    mov x2,#0
+    mov x3,#0
+    mov x8,#260
+    svc #0
+    cmp x0,x9
+    b.ne 2f
+    ldr w11,[x28],#8
+    mov w12,#0x3000
+    sub w11,w11,w12
+    cbz w11,1f
+    cmp w11,#256
+    b.ne 2f
+1:  and x0,x10,x11,lsr #8
+    b 3f
+2:  mov x0,#74
+    mov x8,#93
+    svc #0
+    brk #0
+3:
 op_END:

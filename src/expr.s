@@ -340,6 +340,11 @@ atom:
     call length_of
     done
 .Lregular:
+    cmp r12,BOTH
+    jne .Lscalar
+    call parallel_pair
+    done
+.Lscalar:
     cmp r12,NUM
     jne 1f
     xor edi,edi

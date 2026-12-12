@@ -5,9 +5,9 @@
 For programs with command-line arguments, files and byte streams, see [Kern tasks](tasks.md). The following rules describe pure programs.
 
 ```text
-kern check FILE [--laws FILE] [--strict] [--no-solver] [--raw]
-kern build FILE [--laws FILE] [--strict] [--no-solver] [--raw] [-o PATH]
-kern smt FILE [--laws FILE] [--strict] [--raw]
+kern check FILE [--laws FILE] [--strict] [--no-solver] [--raw|--parallel]
+kern build FILE [--laws FILE] [--strict] [--no-solver] [--raw|--parallel] [-o PATH]
+kern smt FILE [--laws FILE] [--strict] [--raw|--parallel]
 kern audit EXECUTABLE
 ```
 
@@ -82,6 +82,20 @@ fn main(n) = {
 ```
 
 `len(b)` and `b[n]` are shared reads. Moving the whole array invalidates the old binding. Array moves in conditional or repeated contexts are rejected conservatively. Arrays cannot cross a function boundary. Safe code has no pointer conversions or writable references.
+
+## Parallel predicates
+
+```sh
+./kern build examples/parallel.kn --parallel -o build/parallel
+build/parallel 0 99
+build/parallel 0 100
+```
+
+The [example](../examples/parallel.kn) prints 1 then 0. `both(left,right)` evaluates two Boolean predicates eagerly. It returns their conjunction after both complete. Each may read a private snapshot of initialized bindings. Neither receives the other predicate's truth as a premise. For example, `both(x!=0,10/x>0)` fails to check because the division still runs for zero.
+
+Use `--parallel` for exactly one unconditional split in the pure entry function. A child evaluates the left operand and its parent evaluates the right. Both can call earlier pure functions. The compiler rejects nested splits, moves inside either operand, conditional or repeated splits, raw instructions, I/O tasks and splits inside proofs. The subset has no shared mutable references, worker pool, atomic operations or general thread API. A split in a function precondition or postcondition is illegal.
+
+The [x86-64 emitter](../src/parallel.s) and [AArch64 templates](../native/aarch64/templates.s) request a child with [Linux clone](https://man7.org/linux/man-pages/man2/clone.2.html) using only SIGCHLD and a null child stack. The kernel gives the child its own copy-on-write address space. This can consume substantial kernel and memory resources. The child returns one bit through exit 48 or 49. The parent checks [wait4](https://man7.org/linux/man-pages/man2/wait.2.html) against the exact PID and full status word. A failed split, interrupted or unsuccessful join, signal death or unexpected status exits 74 without printing a value. Assume normal child reaping, sufficient resources, private mappings, OS isolation and an uncompromised process. External termination of the parent can leave the bounded child to the OS reaper. There is no timing or side-channel guarantee.
 
 ## Native instructions
 

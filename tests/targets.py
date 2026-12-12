@@ -39,6 +39,9 @@ def cases():
     yield "array", example("array"), one(lambda x: (x+1)**2 if 0 <= x < 4 else 0)
     yield "packet", example("packet"), one(lambda n: 22*n-10 if 1 <= n <= 4 else -1)
     yield "sum", example("sum"), single([], 5050)
+    yield "parallel", example("parallel"), [
+        ([str(x), str(y)], 0, f"{int(0 <= x < 100 and 0 <= y < 100)}\n")
+        for x in (LOW, -1, 0, 99, 100, HIGH) for y in (-1, 0, 99, 100)]
     yield "sensors", example("sensors"), sum([
         single([a,b,c], sorted([a,b,c])[1]) for a,b,c in (
             (4,1,2), (LOW, HIGH, 0), (HIGH, HIGH, LOW), (0, LOW, LOW))], [])
@@ -76,6 +79,8 @@ def build():
             source = folder / f"{name}.kn"
             binary = folder / name
             opts = []
+            if name == "parallel":
+                opts = ["--parallel"]
             if name == "raw":
                 text = Path("examples/raw-arm.kn" if machine == 183 else "examples/raw.kn").read_text()
                 opts = ["--raw"]

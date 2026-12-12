@@ -23,14 +23,15 @@
 .equ LEN_FN,277
 .equ KEEP,278
 .equ WATCH,279
-.equ K_EQ,280
-.equ K_NE,281
-.equ K_LE,282
-.equ K_GE,283
-.equ K_AND,284
-.equ K_OR,285
+.equ BOTH,280
+.equ K_EQ,281
+.equ K_NE,282
+.equ K_LE,283
+.equ K_GE,284
+.equ K_AND,285
+.equ K_OR,286
 .section .rodata
-keywords: .asciz "fn","law","never","def","raw","req","ens","let","prove","if","else","true","false","asm","bytes","fold","in","inv","len","keep","watch",""
+keywords: .asciz "fn","law","never","def","raw","req","ens","let","prove","if","else","true","false","asm","bytes","fold","in","inv","len","keep","watch","both",""
 pairs: .ascii "==!=<=>=&&||"
 .bss
 cursor: .quad 0

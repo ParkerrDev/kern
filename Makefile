@@ -144,6 +144,7 @@ kern-cross: $(wildcard src/*.s) src/crc.inc native/task/runtime.s native/task/io
 	ld -z noexecstack build/cross.o -o $@
 
 cross-test: kern kern-cross
+	python3 -B tests/parallel.py
 	python3 tests/targets.py --build --run x86_64
 	python3 tests/targets.py --run aarch64 --emulate
 
@@ -283,4 +284,6 @@ debugger-test: kern-cross build/kern-locate
 
 utility-proofs: kern kern-cross
 	python3 -B tests/listing_proofs.py
+	python3 -B tests/traversal_proofs.py
 	python3 -B tests/transfer.py
+	python3 -B tests/framing_proofs.py

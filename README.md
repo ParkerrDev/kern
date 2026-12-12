@@ -134,4 +134,4 @@ The [token suite](docs/tokens.md) runs three tasks in 13 languages. It reports s
 
 The [website](docs/index.html) is static. After installing Z3, run `make site` to regenerate its six recorded proof outcomes and chart data from the committed benchmark files. After `make tokens`, run `make site-check` with Node.js installed to check for stale data and test the scoring rules.
 
-Kern currently supports integer and Boolean programs, local fixed arrays, contracts, arithmetic laws and bounded folds. It has no general heap, user-defined data types, modules, concurrency, general recursion or stable ABI. It is an early compiler with partial formal coverage. Keep production secrets and untrusted execution outside this prototype.
+Kern currently supports integer and Boolean programs, local fixed arrays, contracts, arithmetic laws, bounded folds and [a pair of parallel predicates](docs/language.md#parallel-predicates). It has no general heap, user-defined data types, modules, shared mutable threads, general recursion or stable ABI. It is an early compiler with partial formal coverage. Keep production secrets and untrusted execution outside this prototype.

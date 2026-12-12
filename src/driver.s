@@ -13,7 +13,7 @@ str laws_, "--laws"
 str default_out, "a.out"
 str ok, "checked\n"
 str warning, "warning: raw code is outside verification\n"
-str usage, "kern [--json] check|smt|symbols|build FILE [--target x86_64|aarch64] [--laws FILE] [--strict] [--no-solver] [--raw|--io [--net]] [--map] [-o PATH]\nkern [--json] audit EXECUTABLE\n"
+str usage, "kern [--json] check|smt|symbols|build FILE [--target x86_64|aarch64] [--laws FILE] [--strict] [--no-solver] [--parallel|--raw|--io [--net]] [--map] [-o PATH]\nkern [--json] audit EXECUTABLE\n"
 str tmp_suffix, ".kern-tmp"
 .bss
 no_solver: .quad 0
@@ -111,6 +111,13 @@ _start:
     jmp .Lopt
 .Lnot_net:
     mov rdi,r14
+    mov esi,offset parallel_flag
+    call streq
+    jne .Lnot_parallel
+    inc qword ptr [allow_parallel]
+    jmp .Lopt
+.Lnot_parallel:
+    mov rdi,r14
     mov esi,offset raw_
     call streq
     jne 1f
@@ -185,6 +192,15 @@ help:
     cat r13,rax,map_suffix
     mov [map_name],r13
 7:
+    cmp qword ptr [allow_parallel],0
+    je .Lshared_flags
+    cmp qword ptr [allow_parallel],1
+    jne parallel_policy
+    cmp qword ptr [allow_io],0
+    jne parallel_policy
+    cmp qword ptr [allow_raw],0
+    jne parallel_policy
+.Lshared_flags:
     cmp qword ptr [allow_net],0
     je 6f
     cmp qword ptr [allow_io],1
@@ -227,6 +243,9 @@ help:
     call say
 2:
 .Lobligations:
+    mov rax,[parallel_seen]
+    cmp rax,[allow_parallel]
+    jne parallel_policy
     cmp qword ptr [mode],2
     je .Ldump
     cmp qword ptr [no_solver],0

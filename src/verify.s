@@ -44,6 +44,7 @@ str range_msg, "E39 argument can exceed i64"
 guard: .quad 0
 nqueries: .quad 0
 queries: .skip 40*32768
+answer_end: .quad 0
 answer: .skip 1048577
 solverfile: .skip 8192
 status: .quad 0
@@ -159,13 +160,30 @@ solve:
     jne solver_error
     mov rdi,r13
     call rewind
+    mov r14,offset answer
+.Lanswer_more:
+    mov rsi,r14
+    mov edx,offset answer+1048576
+    sub rdx,rsi
+    jz solver_error
     xor eax,eax
-    mov esi,offset answer
-    mov edx,1048576
     syscall
-    cmp rax,1048576
-    jae solver_error
-    mov byte ptr [answer+rax],0
+    test rax,rax
+    js solver_error
+    jz .Lanswer_complete
+    add r14,rax
+    jmp .Lanswer_more
+.Lanswer_complete:
+    mov [answer_end],r14
+    mov byte ptr [r14],0
+    # A byte inside the provider's response can never mark its end.
+    mov edi,offset answer
+    mov rcx,r14
+    sub rcx,rdi
+    jz solver_error
+    xor eax,eax
+    repne scasb
+    je solver_error
     mov eax,3
     mov rdi,r12
     syscall
@@ -208,13 +226,19 @@ verify:
     mov r13,offset queries
     mov r14,[nqueries]
 .Lread:
+    mov rdx,[answer_end]
+    sub rdx,r12
+    cmp rdx,4
+    jb .Lunknown
     xor eax,eax
     cmp dword ptr [r12],0x0a746173
     jne 1f
     add r12,4
     inc eax
     jmp 2f
-1:  cmp dword ptr [r12],0x61736e75
+1:  cmp rdx,6
+    jb .Lunknown
+    cmp dword ptr [r12],0x61736e75
     jne .Lunknown
     cmp word ptr [r12+4],0x0a74
     jne .Lunknown
@@ -224,7 +248,7 @@ verify:
     add r13,40
     dec r14
     jnz .Lread
-    cmp byte ptr [r12],0
+    cmp r12,[answer_end]
     jne solver_error
 .Lverified:
     ret

@@ -196,6 +196,8 @@ law good() = choose(4, true) == 5
                             flags.append("--net")
                     elif path.stem in ("raw", "raw-arm"):
                         flags.append("--raw")
+                    elif path.stem == "parallel":
+                        flags.append("--parallel")
                     with self.subTest(path=path.name, target=target):
                         self.compare_bytes(path, target, flags, laws.get(path.stem))
                         if path.stem == "clamp":
