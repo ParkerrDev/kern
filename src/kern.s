@@ -154,6 +154,8 @@ str nl, "\n"
 str space, " "
 str empty, ""
 fail:
+    cmp qword ptr [json_mode],0
+    jne json_fail
     push rdi
     cmp qword ptr [filename],0
     je 1f
@@ -181,6 +183,7 @@ finish:
     mov eax,60
     syscall
 
+.include "src/diagnostics.s"
 .include "src/lex.s"
 .include "src/verify.s"
 .include "src/integrity.s"
@@ -195,5 +198,6 @@ finish:
 .include "native/task/runtime.s"
 .include "src/task.s"
 .include "src/task_native.s"
+.include "src/map.s"
 .include "src/driver.s"
 .section .note.GNU-stack,"",@progbits

@@ -45,6 +45,10 @@ audit_image:
     cmp eax,[rdi]
     jne bad_image
     mov edi,offset intact
+    cmp qword ptr [json_mode],0
+    je 1f
+    mov edi,offset json_audit
+1:
     call say
     jmp success
 bad_image:

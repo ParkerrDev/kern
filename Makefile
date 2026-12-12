@@ -264,3 +264,13 @@ agent-controls:
 
 foundations: kern kern-cross
 	python3 -B tests/foundations.py
+
+build/kern-locate: native/locate/locate.s src/crc.inc
+	mkdir -p build
+	as --64 $< -o build/locate.o
+	ld -z noexecstack build/locate.o -o $@
+
+.PHONY: debug-test
+debug-test: kern kern-cross build/kern-locate
+	python3 tests/locate.py build/kern-locate --full
+	python3 tests/debug.py

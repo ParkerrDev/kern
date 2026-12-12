@@ -182,6 +182,14 @@ solve:
     mov rdi,r13
     mov esi,1
     syscall
+    cmp qword ptr [json_mode],0
+    je 1f
+    # Keep provider diagnostics out of the compiler's JSON stream.
+    mov eax,33
+    mov rdi,r13
+    mov esi,2
+    syscall
+1:
     mov eax,59
     mov edi,offset solverfile
     mov esi,offset solver_args
@@ -228,6 +236,11 @@ verify:
     smt test_model
     call solve
     mov rdi,r12
+    cmp qword ptr [json_mode],0
+    je 1f
+    mov [countermodel],r12
+    jmp .Lreport
+1:
     call say
     jmp .Lreport
 .Lunknown:

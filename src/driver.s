@@ -13,7 +13,7 @@ str laws_, "--laws"
 str default_out, "a.out"
 str ok, "checked\n"
 str warning, "warning: raw code is outside verification\n"
-str usage, "kern check|smt|build FILE [--target x86_64|aarch64] [--laws FILE] [--strict] [--no-solver] [--raw|--io [--net]] [-o PATH]\nkern audit EXECUTABLE\n"
+str usage, "kern [--json] check|smt|build FILE [--target x86_64|aarch64] [--laws FILE] [--strict] [--no-solver] [--raw|--io [--net]] [--map] [-o PATH]\nkern [--json] audit EXECUTABLE\n"
 str tmp_suffix, ".kern-tmp"
 .bss
 no_solver: .quad 0
@@ -28,6 +28,16 @@ _start:
     mov qword ptr [current],offset funcs
     mov qword ptr [output],offset default_out
     mov r12,[rsp]
+    cmp r12,2
+    jb help
+    mov rdi,[rsp+16]
+    mov esi,offset json_flag
+    call streq
+    jne .Largc
+    mov qword ptr [json_mode],1
+    add rsp,8
+    dec r12
+.Largc:
     cmp r12,3
     jb help
     jne .Lcommand
@@ -61,6 +71,24 @@ _start:
     jae .Lcompile
     mov r14,[rsp+r13*8+8]
     inc r13
+    mov rdi,r14
+    mov esi,offset json_flag
+    call streq
+    jne .Lnot_json
+    mov qword ptr [json_mode],1
+    jmp .Lopt
+.Lnot_json:
+    mov rdi,r14
+    mov esi,offset map_flag
+    call streq
+    jne .Lnot_map
+    cmp qword ptr [mode],1
+    jne help
+    inc qword ptr [mapping]
+    cmp qword ptr [mapping],1
+    jne help
+    jmp .Lopt
+.Lnot_map:
     mov rdi,r14
     mov esi,offset io_flag
     call streq
@@ -136,10 +164,20 @@ _start:
     mov [output],r15
     jmp .Lopt
 help:
+    cmp qword ptr [json_mode],0
+    je 1f
+    error "E00 invalid command, option or argument count"
+1:
     mov edi,offset usage
     call say
     jmp bad_exit
 .Lcompile:
+    cmp qword ptr [mapping],0
+    je 7f
+    mov rax,[output]
+    cat r13,rax,map_suffix
+    mov [map_name],r13
+7:
     cmp qword ptr [allow_net],0
     je 6f
     cmp qword ptr [allow_io],1
@@ -175,6 +213,10 @@ help:
 1:  cmp qword ptr [has_raw],0
     je 2f
     mov edi,offset warning
+    cmp qword ptr [json_mode],0
+    je 5f
+    mov edi,offset json_raw
+5:
     call say
 2:  cmp qword ptr [mode],2
     je .Ldump
@@ -193,6 +235,10 @@ help:
     cmp qword ptr [mode],0
     jne .Lbuild
     mov edi,offset ok
+    cmp qword ptr [json_mode],0
+    je 1f
+    mov edi,offset json_check
+1:
     call say
     jmp success
 .Ldump:
@@ -203,6 +249,7 @@ help:
     call write_all
     jmp success
 .Lbuild:
+    call map_end
     mov qword ptr [ghost],0
     cmp qword ptr [task_mode],0
     jne 1f
@@ -210,6 +257,7 @@ help:
     jmp 2f
 1:  call task_finish
 2:
+    call map_publish
     mov r12,[output]
     cat r13,r12,tmp_suffix
     mov eax,2
@@ -264,6 +312,7 @@ compile_file:
 2:  mov eax,3
     syscall
     mov word ptr [rsi],0
+    call map_input
     mov rcx,rsi
     mov edi,offset source
     sub rcx,rdi
@@ -296,11 +345,18 @@ protect_source:
     syscall
     test rax,rax
     js io_error
-    mov eax,4
     mov rdi,[output]
+    call check_input_path
+    cmp qword ptr [mapping],0
+    je 1f
+    mov rdi,[map_name]
+    call check_input_path
+1:  pop rdi
+2:  ret
+check_input_path:
+    mov eax,4
     mov esi,offset output_info
     syscall
-    pop rdi
     cmp rax,-2
     je 2f
     test rax,rax

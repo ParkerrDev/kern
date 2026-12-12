@@ -109,3 +109,17 @@ This sensitivity test only asks whether the proposition rules out some behavior.
 `min(a,b)` and `max(a,b)` evaluate two integers left to right exactly once and use signed conditional moves. Known ranges propagate through both operations. An earlier user declaration of the same name takes precedence.
 
 Use `keep name = expression;` for a triplicated integer or Boolean local, and `watch condition;` for an assertion that must both pass verification and execute at runtime. The [fault model](resilience.md) covers their costs, exit codes and limitations. `kern audit` checks a compiled executable's integrity without running it.
+
+## Diagnostics and offsets
+
+Use `./kern --json check file.kn` for newline-delimited JSON on standard error. Put the flag before the command to include invocation errors. A failed check returns a nonzero status and an error object with `code`, `path`, `line`, `message` and an optional solver `model` (null when absent). The path maps bytes to code points 0 through 255. In Python, use `path.encode("latin1")` to recover the original Linux path, even for invalid UTF-8. A successful check emits an info object. A successful build is silent unless raw instructions trigger W01. SMT output stays on standard output.
+
+```sh
+make build/kern-locate
+./kern --json build bench/clamp.kn --no-solver --map -o build/clamp
+build/kern-locate bench/clamp.kn build/clamp.kmap build/clamp 0xb0
+```
+
+The [locator](../native/locate) resolves a decimal or hexadecimal file offset. Subtract the image load bias from a program counter for a direct Kern ELF. For a network module use an offset from the embedded KTM1 image and pass the original module file. Rows correspond to function declarations for pure code, and procedure declarations and statement starts for tasks. They include inlined helper and literal bytes within those spans. They carry no variable locations or exact subexpression positions. The startup code and trailer have no source line.
+
+The sidecar binds the program source and artifact with CRC-32C. Use signed manifests for provenance and for dependencies such as a separate laws file. Publication uses separate renames, with the map first. A failed or interrupted build can leave an unusable map. Require build success and a matching map before debugging.

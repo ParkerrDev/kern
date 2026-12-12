@@ -368,6 +368,8 @@ str arg_bool, "(v_out Bool)"
 
 declaration:
     save
+    mov rax,[here]
+    mov [map_decl],rax
     mov rbx,[current]
     cmp rbx,offset funcs+2048*F_SIZE
     jae large
@@ -483,6 +485,8 @@ declaration:
     cmp r12,FN
     jne .Lpure
     mov qword ptr [ghost],0
+    mov rdx,[map_decl]
+    call map_line
     mov rax,[code_end]
     mov [rbx+F_CODE],rax
     dual ENTER,0x55,0x48,0x89,0xe5,0x48,0x81,0xec

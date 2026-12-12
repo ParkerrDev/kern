@@ -249,6 +249,7 @@ task_parse:
 
 t_procedure:
     save
+    call map_here
     call next
     call name
     mov rdi,rax
@@ -333,6 +334,7 @@ t_block:
     done
 t_statement:
     save
+    call map_here
     mov r12,[tok]
     cmp r12,IF
     je .Lt_if
