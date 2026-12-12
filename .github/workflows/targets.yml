@@ -23,6 +23,9 @@ jobs:
           .venv/bin/pip install --only-binary=:all: --require-hashes -r .venv/solver.txt
           make kern cross
           python3 tests/targets.py --build --run x86_64
+          python3 -B -m unittest discover -s evaluation/conformance
+          python3 -B -m evaluation.conformance run --log build/targets/x86_64/conformance.jsonl
+          python3 -B -m evaluation.conformance export build/targets/aarch64/programs
           make utilities build/lgrep.arm build/lls.arm build/lfind.arm build/lfetch.aarch64.ktm
           cp build/lfetch.aarch64.ktm build/targets/aarch64/
           cp build/lfetch build/targets/x86_64/
@@ -65,6 +68,7 @@ jobs:
           set -o pipefail
           test "$(uname -m)" = aarch64
           python3 tests/targets.py --run aarch64
+          python3 -B -m evaluation.conformance replay build/targets/aarch64/programs --log build/targets/aarch64/conformance.jsonl
           (cd build/targets/aarch64 && sha256sum -c lgrep.sha256 && chmod 700 lgrep lls lfind)
           for name in lls lfind; do
             python3 "tests/$name.py" "build/targets/aarch64/$name" --full | tee "build/targets/aarch64/$name.json"
@@ -86,6 +90,7 @@ jobs:
           name: kern-arm-receipt
           path: |
             build/targets/aarch64/run.json
+            build/targets/aarch64/conformance.jsonl
             build/targets/aarch64/search.json
             build/targets/aarch64/lfetch
             build/targets/aarch64/lfetch.json

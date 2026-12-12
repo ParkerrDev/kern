@@ -59,9 +59,10 @@ Run `make fmt` and `build/kernfmt examples/clamp.kn`. The [assembly formatter](n
 
 ## Transfer files over HTTP and HTTPS
 
-Install glibc 2.34 or newer and the OpenSSL development libraries to build all four tools with `make utilities`.
+Install glibc 2.34 or newer and the OpenSSL development libraries. The compiler checks [body and redirect limits](docs/tasks.md#checked-functions-inside-a-task-program) in the HTTP client with the proof solver. Build all four tools with `make utilities`.
 
 ```sh
+make solver
 make lfetch
 build/lfetch --help
 make fetch-test

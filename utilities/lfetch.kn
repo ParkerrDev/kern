@@ -1,3 +1,15 @@
+# Checked in the same build as the HTTP client. A negative result stops the transfer.
+fn charge(left,n)
+  ens if n>=0 && n<=left { out>=0 && out+n==left } else { out==-1 } =
+  if n<0 || n>left { -1 } else { left-n }
+
+fn next_hop(used,cap)
+  ens if used>=0 && used<cap { out==used+1 && out<=cap } else { out==-1 } =
+  if used<0 || used>=cap { -1 } else { used+1 }
+
+never overspend(left,n) = charge(left,n)>=0 && (n<0 || n>left)
+never extra_hop(used,cap) = next_hop(used,cap)>=0 && used>=cap
+
 task net {
   # GET=1, HEAD=2, POST=3. Body sources are literal, regular file or stdin.
   buf item[2097152];
@@ -905,11 +917,12 @@ task net {
       }
       var n=received-cursor;
       if needed>0 && n>needed { n=needed; }
-      if n>remaining { return 63; }
+      let residual=charge(remaining,n);
+      if residual<0 { return 63; }
       if save!=0 {
         try net(7,wire,n,cursor) else { return errno(); }
       }
-      remaining=remaining-n;
+      remaining=residual;
       cursor=cursor+n;
       if needed>0 { needed=needed-n; }
     }
@@ -1056,7 +1069,8 @@ task net {
   }
 
   proc redirect() {
-    if hops>=max_hops { return 66; }
+    let following=next_hop(hops,max_hops);
+    if following<0 { return 66; }
     let framing=response_body(0);
     if framing!=0 { return framing; }
     let closed=disconnect();
@@ -1073,7 +1087,7 @@ task net {
     }
     let result=resolve();
     if result!=0 { return result; }
-    hops=hops+1;
+    hops=following;
     return 0;
   }
 

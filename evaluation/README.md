@@ -24,6 +24,7 @@ The [public catalog](catalog) mirrors five exact machine-readable inputs and the
 | [Record validation](records) | JSON Schema and semantic checks, provenance, receipt coverage, missing values and evidence hashes | External plan, protected receipt store, actual observations |
 | [Statistics](stats) | Timing distributions, paired bootstrap, simultaneous intervals, task clustering and provider accounting | Reviewed plans, powered rare-event study, two versioned models, tokenizers and full traces |
 | [Agent traces](agents) | 400 synthetic assignments covering nested calls, failures, repairs and complete accounting | Real frozen models, signed monitor, independent adjudication and power analysis |
+| [Conformance](conformance) | 602 public cases in 15 families with compiler diagnostics and native execution checks | Nine remaining families, full semantics, independent review and withheld cases |
 | [CLI](fixtures) | 170 byte, tree and local HTTP recipes exercised against [four Kern utilities](../utilities) on x86-64 Linux | Source proofs, independent oracles, frozen hosts, fixed test PKI and controlled links |
 | [CPU](micro) | 30 microbenchmarks and six assembly fixtures. Includes the other 24 core cases | Checked machine semantics and independent execution on both targets |
 | [GPU](gpu) | [Physical SM89 run](evidence/sm89/receipt.json), literal vector kernel, five PTX kernels, assembly host and Kern access-plan checker | Authorized H3, driver visibility, independent evidence and complete telemetry |

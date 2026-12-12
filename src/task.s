@@ -87,6 +87,8 @@ task_handler:
     error "E78 try needs a checked operation and a returning error block"
 task_net:
     error "E79 task net requires --io --net and a linked network host"
+task_import:
+    error "E80 task helpers require unrestricted i64 parameters and no pure main"
 
 # Task symbols reuse the count and address fields from pure functions.
 # rdi = name, rsi = kind for creation.
@@ -149,6 +151,41 @@ t_unwind:
 2:  mov [t_top],rdi
     ret
 
+# Bind earlier checked native functions without exporting a mathematical
+# definition or an unchecked precondition into the effectful context.
+t_helpers:
+    save
+    cmp qword ptr [entry],0
+    jne task_import
+    mov ebx,offset funcs
+1:  cmp rbx,[current]
+    jae 5f
+    cmp qword ptr [rbx+F_KIND],FN
+    jne 4f
+    cmp qword ptr [rbx+F_NARROW],0
+    jne task_import
+    cmp qword ptr [rbx+F_RAW],0
+    jne task_policy
+    mov rcx,[rbx+F_COUNT]
+2:  test rcx,rcx
+    jz 3f
+    dec rcx
+    cmp qword ptr [rbx+F_TYPES+rcx*8],0
+    jne task_import
+    jmp 2b
+3:  mov rdi,[rbx]
+    mov esi,T_PROC
+    call t_add
+    mov rcx,[rbx+F_CODE]
+    mov [rax+F_CODE],rcx
+    mov rcx,[rbx+F_RET]
+    mov [rax+T_SORT],rcx
+    mov rcx,[rbx+F_COUNT]
+    mov [rax+F_COUNT],rcx
+4:  add rbx,F_SIZE
+    jmp 1b
+5:  done
+
 task_parse:
     cmp qword ptr [allow_io],1
     jne task_policy
@@ -161,6 +198,12 @@ task_parse:
     jnz task_policy
     mov qword ptr [task_mode],1
     mov qword ptr [t_top],offset t_symbols
+    mov qword ptr [ghost],0
+    call t_helpers
+    cmp qword ptr [current],offset funcs
+    je 1f
+    call map_here
+1:
     call next
     mov qword ptr [t_status],2
     cmp qword ptr [tok],T_NET
@@ -410,6 +453,8 @@ t_statement:
     call store_slot
     jmp .Lt_semi
 .Lt_invoke:
+    cmp qword ptr [rbx+T_SORT],0
+    jne need_int
     mov qword ptr [rbx+T_USED],1
     call t_user
     dual TZERO,0x48,0x85,0xc0,0x0f,0x85

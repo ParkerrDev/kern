@@ -106,6 +106,49 @@ class Tasks(unittest.TestCase):
               return 0;
             }}""", 0, b"0\n256\n-9223372036854775808\n-42\n")
 
+    def test_checked_task_helpers(self):
+        src = """fn spend(left,n) ens out==-1 || (out>=0 && out+n==left) =
+          if n<0 || n>left { -1 } else { left-n }
+        fn positive(x):bool = x>0
+        never over(left,n) = spend(left,n)>=0 && n>left
+        task {
+          buf b[8];
+          proc main() {
+            let n=read(0,b,0,len(b));
+            if positive(n) {
+              number(1,spend(7,n));
+              write(1,b,0,n);
+            }
+            return 0;
+          }
+        }"""
+        for arch, runner in (("x86_64", []), ("aarch64", ["qemu-aarch64-static"])):
+            self.compile(src, arch, ["--io"])
+            clean = self.program.read_bytes()
+            for data, expected in [(b"", b""), (b"a", b"6a"), (b"code", b"3code"),
+                                   (b"abcdefgh", b"-1abcdefgh")]:
+                p = subprocess.run([*runner, self.program], input=data, timeout=5, capture_output=True)
+                self.assertEqual((p.returncode, p.stdout, p.stderr), (0, expected, b""))
+            errors = [
+                (src.replace("left-n", "left+n"), [], "E30"),
+                (src.replace("n>left\n", "n<=left\n"), [], "E35"),
+                (src, ["--no-solver"], "E47"),
+                (src.replace("left,n) ens", "left,n) req n>0 ens"), [], "E80"),
+                (src.replace("positive(x)", "positive(x:u8)"), [], "E80"),
+                (src.replace("positive(x):bool = x>0", "positive(x:bool):bool = x"), [], "E80"),
+                (src.replace("positive(n)", "positive(true)"), [], "E10"),
+                (src.replace("if positive(n)", "positive(n); if true"), [], "E10"),
+                ("fn main()=0\n"+src, [], "E80"),
+                ("def hidden(x)=x\ntask {proc main(){return hidden(0);}}", [], "E17"),
+                ("fn spare(x)=x\ntask {proc main(){return 0;}}", [], "E16"),
+                (src.replace("return 0;", "return positive(n);"), [], "E10"),
+            ]
+            for text, flags, code in errors:
+                with self.subTest(arch=arch, code=code, source=text):
+                    failure = self.compile(text, arch, ["--io", *flags], 1)
+                    self.assertIn(code.encode(), failure.stderr)
+                    self.assertEqual(clean, self.program.read_bytes())
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

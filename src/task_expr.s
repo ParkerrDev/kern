@@ -186,7 +186,8 @@ t_atom:
     jmp .Lta_int
 .Lta_user:
     call t_user
-    jmp .Lta_int
+    mov rax,[rbx+T_SORT]
+    done
 .Lta_num:
     xor edi,edi
     call number

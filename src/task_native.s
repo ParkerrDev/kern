@@ -11,7 +11,7 @@ t_status: .quad 0
 t_errno: .quad 0
 .text
 task_init:
-    mov qword ptr [stack_budget],8192
+    add qword ptr [stack_budget],8192-320
     mov qword ptr [t_bytes],8
     mov rax,[code_end]
     mov [t_io],rax

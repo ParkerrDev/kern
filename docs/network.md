@@ -1,8 +1,9 @@
 # HTTP transfers in Kern
 
-Build on x86-64 Linux with GNU binutils, Make, glibc 2.34 or newer and OpenSSL development libraries. Run the public transport tests with Python 3 and an OpenSSL CLI supporting explicit certificate dates. All test endpoints use loopback.
+Build on x86-64 Linux with GNU binutils, Make, glibc 2.34 or newer and OpenSSL development libraries. The checked budget and redirect helpers require Z3. Run the public transport tests with Python 3 and an OpenSSL CLI supporting explicit certificate dates. All test endpoints use loopback.
 
 ```sh
+make solver
 make lfetch
 build/lfetch --help
 make fetch-test

@@ -194,7 +194,7 @@ help:
     smt preamble
     call compile_file
     cmp qword ptr [task_mode],0
-    jne .Ltask_checked
+    jne .Lobligations
     cmp qword ptr [allow_io],0
     jne task_policy
     mov rax,[lawsfile]
@@ -218,7 +218,9 @@ help:
     mov edi,offset json_raw
 5:
     call say
-2:  cmp qword ptr [mode],2
+2:
+.Lobligations:
+    cmp qword ptr [mode],2
     je .Ldump
     cmp qword ptr [no_solver],0
     je 3f
@@ -324,6 +326,7 @@ compile_file:
     call next
     cmp qword ptr [tok],0
     je bad_decl
+.Ldeclarations:
     cmp qword ptr [tok],ID
     jne 3f
     mov rdi,[lexeme]
@@ -332,7 +335,7 @@ compile_file:
     je task_parse
 3:  call declaration
     cmp qword ptr [tok],0
-    jne 3b
+    jne .Ldeclarations
     ret
 
 # Compare the open source's device and inode with an existing output.

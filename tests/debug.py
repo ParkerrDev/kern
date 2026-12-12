@@ -48,7 +48,12 @@ class Debug(unittest.TestCase):
                         self.assertEqual([r[1] for r in rows], [1, 5, 0])
                     else:
                         first = next(i for i, s in enumerate(lines, 1) if s.lstrip().startswith(b"proc "))
-                        self.assertEqual(rows[0][1], first)
+                        expected = [i for i, s in enumerate(lines, 1) if s.startswith(b"fn ")]
+                        if expected:
+                            expected.append(next(i for i, s in enumerate(lines, 1)
+                                                 if s.startswith(b"task ")))
+                        expected.append(first)
+                        self.assertEqual([r[1] for r in rows[:len(expected)]], expected)
                     for i in (0, 1, len(rows)//2, len(rows)-2):
                         start, line = rows[i]
                         for pos in (str(start), hex(rows[i+1][0]-1)):

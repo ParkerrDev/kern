@@ -1,6 +1,6 @@
 # Kern tasks
 
-Use a task for command-line programs that work with byte streams. A task is a whole compilation unit. The compiler requires explicit I/O authority and rejects raw instructions, proof files, SMT export and strict releases for this form. Its checks are structural and dynamic. They do not establish source-level functional correctness.
+Use a task for command-line programs that work with byte streams. A task ends a compilation unit. The compiler requires explicit I/O authority and rejects raw instructions, separate laws files, SMT export and strict releases for this form. It checks any pure helpers before publishing the task. The task body has structural and dynamic checks. Its control flow and effects still require independent verification.
 
 ```kern
 task {
@@ -17,6 +17,33 @@ task {
 ```
 
 Save this as `copy.kn`. Run `./kern build copy.kn --io -o build/copy` and pipe input into the resulting executable. For ARM Linux use `./kern-cross` and add `--target aarch64`. Use `check` in place of `build` without an output path to check the source.
+
+## Checked functions inside a task program
+
+```kern
+fn spend(left,n) ens out==-1 || (out>=0 && out+n==left) =
+  if n<0 || n>left { -1 } else { left-n }
+
+never overspend(left,n) = spend(left,n)>=0 && n>left
+
+task {
+  buf data[8];
+  proc main() {
+    let n=read(0,data,0,len(data));
+    let rest=spend(7,n);
+    if rest<0 { fail("request too large"); }
+    number(1,rest);
+    byte(1,10);
+    return 0;
+  }
+}
+```
+
+Save this as `budget.kn`. Use `make solver`, then `./kern build budget.kn --io -o build/budget`. Running `printf abc | build/budget` prints 4. Eight bytes in a single read exceed this budget. This example performs one read and makes no claim about the rest of the stream.
+
+Place pure functions, mathematical definitions and laws before the task. Earlier functions cannot refer to the later task. Every callable helper must accept unrestricted i64 parameters and have an integer or Boolean result. The bridge rejects narrower input types, explicit preconditions, raw code, a second main and ghost values as runtime data. Use each helper in the task. Proof obligations from the pure prefix go through the same solver path as a standalone pure program. Disabling the solver rejects unresolved obligations. The stack budget covers the combined program. The compiler emits the checked function body once and calls it using the same stack ABI as a procedure.
+
+The [transfer client](../utilities/lfetch.kn) uses this form twice. `charge` returns the remaining byte count or a negative sentinel before the sink call. `next_hop` returns the incremented redirect count or a negative sentinel before a redirect. Laws constrain those calculations. The caller still has to interpret the sentinel and apply the correct limits on every path.
 
 ## Rules
 
