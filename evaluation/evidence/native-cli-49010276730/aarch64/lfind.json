@@ -1,0 +1,1 @@
+{"scored": false, "host": "aarch64", "binary_sha256": "2529acdca051f05026d55c8e33092c176112dbb21a8b95afcba6a40f070bb0ab", "mode": "host", "checks": 240, "failed": [], "permission_covered": true, "descriptor_limits_covered": true}

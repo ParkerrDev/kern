@@ -51,6 +51,10 @@ printf 'fn main(x) = x+1\n' > build/bad.kn
 
 Kern reports `E30` with `v_x = 9223372036854775807` in the solver model. Specify how to handle that input with an explicit branch.
 
+## Format source
+
+Run `make fmt` and `build/kernfmt examples/clamp.kn`. The [assembly formatter](native/fmt) writes to standard output. Add `--check` to reject changes without rewriting a file.
+
 ## Transfer files over HTTP and HTTPS
 
 Install glibc 2.34 or newer and the OpenSSL development libraries to build all four tools with `make utilities`.

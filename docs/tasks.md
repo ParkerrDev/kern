@@ -71,3 +71,9 @@ Both programs strip trailing slashes before examining the final component. Linux
 ## Handling failures
 
 A `task(1)` uses exit 1 for unhandled runtime failures and interruption. An explicit `fail` still exits 2. `warn` writes one line to stderr. Signed `/` and `%` reject zero and the overflowing minimum integer divided by negative one. `bit(a,b)` is bitwise AND. The [filesystem operations](../native/task/fs.md) require a returning error branch. Only that branch can inspect the positive `errno()` value. For example, `try let fd=dir(path,n,0) else { warn("cannot open directory"); return 1; }` makes the descriptor visible on success. Use `try close(fd) else { return 1; }` to propagate a close error.
+
+## Native development evidence
+
+[Run 49010276730](https://github.com/ParkerrDev/kern/actions/runs/49010276730) exercised all four utilities on Linux x86-64 and ARM64 at revision `1df5bba`. [Per-target reports](../evaluation/evidence/native-cli-49010276730) contain program hashes, focused checks, dynamic library information and public search recipes. Each target ran 506 focused utility checks, three deadline scenarios and four TLS controls. The workflow used shared machines.
+
+[Local x86-64 receipts](../evaluation/evidence/cli-public-v1) cover all 170 public CLI recipes. The network fixtures used disposable test certificates. These developer runs have no acceptance authority. They do not resolve the withheld tests, source proofs, M0 freeze or dedicated hardware gates.

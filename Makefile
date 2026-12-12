@@ -246,3 +246,21 @@ cli-test: utilities
 	python3 tests/lfind.py build/lfind --full
 	python3 tests/lfetch.py build/lfetch
 	python3 tests/deadlines.py build/lfetch
+
+.PHONY: fmt format-test agent-controls foundations
+fmt: build/kernfmt
+
+build/kernfmt: native/fmt/fmt.s
+	mkdir -p build
+	as --64 $< -o build/fmt.o
+	ld -z noexecstack build/fmt.o -o $@
+
+format-test: build/kernfmt kern kern-cross
+	python3 tests/format.py
+
+agent-controls:
+	python3 -B -m unittest discover -s evaluation/agents
+	python3 -B -m evaluation.agents control
+
+foundations: kern kern-cross
+	python3 -B tests/foundations.py

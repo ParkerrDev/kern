@@ -1,0 +1,50 @@
+# LAW-001. Unbounded naturals occur only in mathematical declarations.
+def successor(n:nat) = n+1
+law successor_differs(n:nat) = successor(n)!=n
+never successor_fixed(n:nat) = successor(n)==n
+
+# LAW-002. The interval is a pair of unsigned values stored in signed i64.
+fn midpoint(lo,hi) req lo>=0 && lo<=hi
+  ens lo<=out && out<=hi && out==(lo+hi)/2 = {
+  prove 0<=hi-lo && hi-lo<=hi;
+  prove 0<=(hi-lo)/2 && (hi-lo)/2<=hi-lo;
+  lo+(hi-lo)/2
+}
+
+# LAW-003. A negative result is disjoint from every valid index.
+fn index(n,i) req n>=0
+  ens if i>=0 && i<n {out==i} else {out==-1} =
+  if i>=0 && i<n {i} else {-1}
+
+# LAW-003 and LAW-005. Transfer an initialized array to its only reader.
+fn read4(i,a,b,c,d) = {
+  let source=[a,b,c,d];
+  let owned=source;
+  let j=index(len(owned),i);
+  if j>=0 {owned[j]} else {-1}
+}
+
+# LAW-004. The reserved overflow result is -1 for nonnegative operands.
+fn checked_add(top,a,b) req a>=0 && a<=top && b>=0 && b<=top
+  ens if a+b<=top {out==a+b} else {out==-1} =
+  if a<=top-b {a+b} else {-1}
+
+law middle(lo,hi) req lo>=0 && lo<=hi =
+  midpoint(lo,hi)==(lo+hi)/2 && lo<=midpoint(lo,hi) && midpoint(lo,hi)<=hi
+never accepted_bad_index(n,i) req n>=0 =
+  index(n,i)>=0 && (i<0 || i>=n || index(n,i)!=i)
+law exact_read(i,a,b,c,d) req i>=0 && i<4 =
+  read4(i,a,b,c,d)==if i==0 {a} else {if i==1 {b} else {if i==2 {c} else {d}}}
+never outside_read(i,a,b,c,d) req i<0 || i>=4 = read4(i,a,b,c,d)!=-1
+law add_byte(a:u8,b:u8) = checked_add(255,a,b)==if a+b<=255 {a+b} else {-1}
+never wrapped(a,b) req a>=0 && b>=0 =
+  a+b>9223372036854775807 && checked_add(9223372036854775807,a,b)!=-1
+
+# 0 midpoint, 1 index, 2 four-element lookup, 3 U8 add, 4 U63 add.
+# -2 indicates a rejected input. -1 indicates an invalid index or overflow.
+fn main(op,a,b) =
+  if op==0 {if a>=0 && a<=b {midpoint(a,b)} else {-2}}
+  else {if op==1 {if a>=0 {index(a,b)} else {-2}}
+  else {if op==2 {if b>=0 {read4(a,b,23,47,89)} else {-2}}
+  else {if op==3 {if a>=0 && a<=255 && b>=0 && b<=255 {checked_add(255,a,b)} else {-2}}
+  else {if op==4 && a>=0 && b>=0 {checked_add(9223372036854775807,a,b)} else {-2}}}}}

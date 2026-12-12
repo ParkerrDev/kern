@@ -23,6 +23,7 @@ The [public catalog](catalog) mirrors five exact machine-readable inputs and the
 | --- | --- | --- |
 | [Record validation](records) | JSON Schema and semantic checks, provenance, receipt coverage, missing values and evidence hashes | External plan, protected receipt store, actual observations |
 | [Statistics](stats) | Timing distributions, paired bootstrap, simultaneous intervals, task clustering and provider accounting | Reviewed plans, powered rare-event study, two versioned models, tokenizers and full traces |
+| [Agent traces](agents) | 400 synthetic assignments covering nested calls, failures, repairs and complete accounting | Real frozen models, signed monitor, independent adjudication and power analysis |
 | [CLI](fixtures) | 170 byte, tree and local HTTP recipes exercised against [four Kern utilities](../utilities) on x86-64 Linux | Source proofs, independent oracles, frozen hosts, fixed test PKI and controlled links |
 | [CPU](micro) | 30 microbenchmarks and six assembly fixtures. Includes the other 24 core cases | Checked machine semantics and independent execution on both targets |
 | [GPU](gpu) | Integer workload generators, CPU results and an external CUDA comparator | Native Kern kernels, matched execution and device evidence |
@@ -58,7 +59,7 @@ The verifier rejects undeclared files, missing dependencies, content changes, du
 
 * H1 needs eight dedicated physical cores with SMT off, at least 32 GiB RAM, local SSD and pinned power, thermal and load conditions. The current i9-14900HX laptop has SMT on. No H1 times are scored.
 * H2 needs native AArch64 Linux. The available ARM64 Mac runs macOS. Native Linux ARM CI can provide functional controls. Emulation is supplemental only. Neither counts as a frozen performance host.
-* H3 discovery identified an RTX 4060 Laptop GPU with compute capability 8.9. [The driver attempt](evidence/gpu-attempt.log) failed before execution. The [availability receipt](evidence/gpu-blocked.json) records the exclusive client. Device policy, observable firmware and final native objects need binding to an authorized run.
+* H3 discovery identified an RTX 4060 Laptop GPU with compute capability 8.9. [The driver attempt](evidence/gpu-attempt.log) failed before execution. The [availability receipt](evidence/gpu-blocked.json) records the exclusive client. A [later comparator run](evidence/gpu-comparator.json) on the available device matched 15 public outputs. Device policy, observable firmware and final native objects need binding to an authorized run.
 
 ## Comparators
 
