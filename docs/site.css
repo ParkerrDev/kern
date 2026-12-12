@@ -99,7 +99,8 @@ code strong { font-weight: 500; padding: 3px 0; background: #bdff6820; border-ra
 .signal .i { width: 15px; height: 15px; stroke-width: 2.4 }
 #detail { color: #bbc1ba; font-size: 15px; margin-top: 3px }
 .caption { font-size: 13px; color: #999f99; line-height: 1.55; margin: 14px 0 0 }
-.caption a { text-decoration: underline; text-underline-offset: 3px }
+#start p a, .caption a { text-decoration: underline; text-underline-offset: 3px }
+#start p a:hover { color: var(--accent) }
 label { display: block; color: var(--soft); margin: 32px 0 10px }
 .selectbox { position: relative; margin-bottom: 17px }
 select { appearance: none; width: 100%; border: 1px solid #3a4139; border-radius: 12px; padding: 14px 42px 14px 16px; background: #171b18; font-weight: 500 }

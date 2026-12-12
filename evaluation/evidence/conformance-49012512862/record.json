@@ -1,0 +1,97 @@
+{
+  "archives_sha256": {
+    "kern-linux-aarch64.tar.gz": "604a404ceb42ba7d85d5a9984a8375b55338398be110e8e09784b944243da104",
+    "kern-linux-x86_64.tar.gz": "1bdd163e728f3a4436106f780e23d2dfe9dd1532c1c587bea0d05d82413bee4f"
+  },
+  "logs_sha256": {
+    "export": "555f28dc05a6bf580ed7a904358371c8df6ac8a5a5624c8498f955b2b3bb7f05",
+    "replay": "187ccca6d4868abc0cc940e8c1f81b7eed68eef288db006f8c5cea8fa2919c7d",
+    "run": "171c84cf793e6f5df3d66812a9a33f7a27de08d740478a357708fb56509ab637"
+  },
+  "native": {
+    "aarch64": {
+      "lfetch": {
+        "binary_sha256": "c232c1d852d4d4a9af48383d29a90782f1c276f1d8a47c39a302e96385a2bbf5",
+        "checks": 88,
+        "failed": [],
+        "host": "aarch64",
+        "mode": "host",
+        "scored": false
+      },
+      "lfind": {
+        "binary_sha256": "2529acdca051f05026d55c8e33092c176112dbb21a8b95afcba6a40f070bb0ab",
+        "checks": 240,
+        "descriptor_limits_covered": true,
+        "failed": [],
+        "host": "aarch64",
+        "mode": "host",
+        "permission_covered": true,
+        "scored": false
+      },
+      "lgrep": {
+        "binary_sha256": "4021c2ee7057838dad6a5a57807993a9bf9db79db55d4f272d3d4d8a323522f3",
+        "checks": 122,
+        "failed": [],
+        "full": true,
+        "host": "aarch64",
+        "mode": "host",
+        "permission_covered": true,
+        "scored": false
+      },
+      "lls": {
+        "binary_sha256": "14b8044bfb3571ed1d68334ca5d86ec80d4467c0ac0f994d07a8335469cfa3b0",
+        "checks": 56,
+        "failed": [],
+        "full": true,
+        "host": "aarch64",
+        "mode": "host",
+        "permission_covered": true,
+        "scored": false
+      }
+    },
+    "x86_64": {
+      "lfetch": {
+        "binary_sha256": "427a4838fd46729dd9b63c55a21764b98def01c6e9e920ee9a585114f055402e",
+        "checks": 88,
+        "failed": [],
+        "host": "x86_64",
+        "mode": "host",
+        "scored": false
+      },
+      "lfind": {
+        "binary_sha256": "256305ca5ed6101c565d5d32697b97ad618d494b90f29a71729261b193254618",
+        "checks": 240,
+        "descriptor_limits_covered": true,
+        "failed": [],
+        "host": "x86_64",
+        "mode": "host",
+        "permission_covered": true,
+        "scored": false
+      },
+      "lgrep": {
+        "binary_sha256": "7798c96f706fdb67467baca1bf4e7da30c8b9a3b8ab1bb90af4fe9d0fd41a5d1",
+        "checks": 122,
+        "failed": [],
+        "full": true,
+        "host": "x86_64",
+        "mode": "host",
+        "permission_covered": true,
+        "scored": false
+      },
+      "lls": {
+        "binary_sha256": "0562c6d37937a26a8c6d903ccff0b712c4f80aa308525394a53e2acc602b693d",
+        "checks": 56,
+        "failed": [],
+        "full": true,
+        "host": "x86_64",
+        "mode": "host",
+        "permission_covered": true,
+        "scored": false
+      }
+    }
+  },
+  "revision": "0ec860c232bfdf66e64b96246dec4a44a676637c",
+  "run": "https://github.com/ParkerrDev/kern/actions/runs/49012512862",
+  "scored": false,
+  "status": "NOT_RUN"
+}

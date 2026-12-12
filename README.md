@@ -19,6 +19,8 @@ The two claims cover every signed 64-bit input. Changing the upper branch to ret
 
 ## Build and run
 
+To try the four command-line tools without building the compiler, download the experimental Linux bundle for [x86-64](https://parkerrdev.github.io/kern/downloads/kern-linux-x86_64.tar.gz) or [ARM64](https://parkerrdev.github.io/kern/downloads/kern-linux-aarch64.tar.gz). Each contains `lgrep`, `lls`, `lfind`, `lfetch` and its native test reports. The bundles are unsigned. Check the [SHA-256 hashes](docs/downloads/SHA256SUMS) and [source revision](evaluation/evidence/conformance-49012512862). The transfer client needs glibc, OpenSSL 3 and a CA store for HTTPS.
+
 On x86-64 Linux, install Git, GNU Make and GNU binutils. The first example needs only the assembly compiler and prints `100`.
 
 ```sh
