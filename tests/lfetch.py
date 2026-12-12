@@ -58,6 +58,8 @@ def invalid():
         yield Case(f"invocation-{n}", args, status=2)
     yield Case("url-injection", path="/a\r\nX-Forged: x", status=66)
     yield Case("fragment-injection", path="/p#local\r\nX: x", status=66)
+    yield Case("no-proxy-auth", ("-H", "Proxy-Authorization: Bearer proxy-marker"), status=2)
+    yield Case("no-proxy-mixed-case", ("-HprOxy-auTHoriZation:\tproxy-marker",), status=2)
 
 
 def transitions():
@@ -255,6 +257,8 @@ def run(command, root, case):
         raise AssertionError(f"stdout {result.stdout[:80]!r}, expected {case.stdout[:80]!r}")
     if case.status and not result.stderr.strip():
         raise AssertionError("missing error diagnostic")
+    if b"proxy-marker" in result.stderr:
+        raise AssertionError("unexpected header value in diagnostic")
     if case.name == "http-body" and b"404" not in result.stderr:
         raise AssertionError("HTTP error status missing")
     if case.output is not None:

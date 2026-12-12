@@ -166,6 +166,8 @@ task net {
     if is(key,key_n,"host") || is(key,key_n,"content-length") || is(key,key_n,"connection") { return 2; }
     if is(key,key_n,"transfer-encoding") || is(key,key_n,"upgrade") || is(key,key_n,"te") { return 2; }
     if is(key,key_n,"trailer") || is(key,key_n,"expect") || is(key,key_n,"proxy-connection") { return 2; }
+    # This client connects directly to origins. There is no proxy recipient.
+    if is(key,key_n,"proxy-authorization") { return 2; }
     if is(key,key_n,"accept-encoding") {
       if is(value,value_n,"identity") { return 0; }
       return 2;

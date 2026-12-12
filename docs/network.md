@@ -21,6 +21,8 @@ build/lfetch -L --fail --max-time 30 --max-filesize 1048576 \
 
 ## Transfer contract
 
+The client connects directly to the origin. It rejects `Proxy-Authorization` before opening a connection, including mixed-case spellings. Earlier builds through `0ec860c` could forward that header to the origin. Never use those builds with proxy credentials.
+
 * The initial connection budget is 10 seconds per hop and the total default is 60 seconds, including redirects. The response body limit defaults to 1 GiB per response. The header budget is 64 KiB with an 8 KiB line limit. Malformed lengths, ambiguous transfer framing, unsupported content encodings and premature EOF fail. The parser accepts fixed length, chunked and close-delimited bodies.
 * Redirects require `-L`. The default cap is 10, configurable from 0 to 100. POST becomes GET on 301, 302 and 303. A 307 or 308 requires a replayable body. Upload files must stay stable. Metadata checks cannot prove immutability. A changed scheme, host or port strips all custom headers. HTTPS downgrade and URL userinfo are errors. A redirected POST may resend its body to another origin. Only enable redirects for trusted destinations.
 * HTTPS requires TLS 1.2 or newer, chain verification and a matching DNS or IP subject alternative name. An explicit `--cacert` replaces the provider roots. The provider, local environment, resolver, OS, time, entropy and trust store remain trusted. Use `--tls-info` to report each HTTPS hop on stderr. The version, cipher, negotiated group, peer signature digest and signature type come from OpenSSL. Missing fields read `unavailable`. A group name alone cannot establish post-quantum authentication. No post-quantum transport profile is frozen.
