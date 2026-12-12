@@ -1,0 +1,388 @@
+{
+  "cases": [
+    {
+      "catalog_row_sha256": "dcaa5863c93375d19b4946afe3debe514e7b443f3eed54f9691e5ab23088dd45",
+      "fixture_sha256": "5caefa71f1377ddd2327dc02cad06866e4908ed0434a4e211ede11a84b96de96",
+      "id": "BS-NUM-0001",
+      "input_sha256": "9d9d83c9f6aff57e89404859d19eff4ba9bccdfb0b4e6ce9e682b44edde57640",
+      "input_size": 3595670,
+      "name": "unsigned/8",
+      "operations": {
+        "add": 65536,
+        "cast": 256,
+        "div": 65536,
+        "mul": 65536,
+        "shl": 65536,
+        "shr": 65536,
+        "sub": 65536
+      },
+      "output_sha256": "d923392f66ffe22248b37ec16cfeba5a9d035168edb32cc9f7071c85a5b9c5e5",
+      "output_size": 2319918,
+      "rows": 393472
+    },
+    {
+      "catalog_row_sha256": "77ed31c496bfa82d53efa56482b70781c4d975b70177d6f5f52865488188722d",
+      "fixture_sha256": "f3c0142e40208ecaaf4a42e785331b5bf8e53cb0b949df30e132fe9e969951e6",
+      "id": "BS-NUM-0002",
+      "input_sha256": "3bcd4ef64194b1d35a20523f27d65c97e85116f132e05a26de64a671eb8e34b4",
+      "input_size": 3657130,
+      "name": "signed/8",
+      "operations": {
+        "add": 65536,
+        "cast": 256,
+        "div": 65536,
+        "mul": 65536,
+        "shl": 65536,
+        "shr": 65536,
+        "sub": 65536
+      },
+      "output_sha256": "895a12cde960a89343d0de5111bef14db7e0d1294afe60581e16549b3ec5d864",
+      "output_size": 2154292,
+      "rows": 393472
+    },
+    {
+      "catalog_row_sha256": "f760ce854f2f8acfc22c9f7b47d8d154ec3f6ebe16550974571b8f908df2c7d5",
+      "fixture_sha256": "039f05dfa2ce9165f8a187f2f544c8e7b93024438ec7efdcd4d34f0d21a08c91",
+      "id": "BS-NUM-0003",
+      "input_sha256": "ab34c9af56a1238c0e38eadf1679dfcf3455645968ff1c37f4e8c0f45e2bb47e",
+      "input_size": 96990,
+      "name": "unsigned/16",
+      "operations": {
+        "add": 1311,
+        "cast": 1040,
+        "div": 1311,
+        "mul": 1311,
+        "shl": 1311,
+        "shr": 1311,
+        "sub": 1311
+      },
+      "output_sha256": "94abe30dd9530c71d7b813a5a6995a76219bb89557c0cb23f0be330513c6adcd",
+      "output_size": 52295,
+      "rows": 8906
+    },
+    {
+      "catalog_row_sha256": "b6dafd2dad1fc8eae71eea594c01511c81c6e515227bf7e8a4ab81e5f6f44818",
+      "fixture_sha256": "7dce6746a6a83ee24182e57c17f2e09cf32acfc760560b0e6544ee5cf1776b90",
+      "id": "BS-NUM-0004",
+      "input_sha256": "ed400af6662ee16c5c84a17d37d56d1b4dabdc8cafeb3230546166bfad98928c",
+      "input_size": 152045,
+      "name": "signed/16",
+      "operations": {
+        "add": 2112,
+        "cast": 1060,
+        "div": 2112,
+        "mul": 2112,
+        "shl": 2112,
+        "shr": 2112,
+        "sub": 2112
+      },
+      "output_sha256": "43201df6371dee0f93443f7683928b179678b1851d4ee6d5d3a12acc685c57a6",
+      "output_size": 77213,
+      "rows": 13732
+    },
+    {
+      "catalog_row_sha256": "526944a027b4cb0e0c2b6a34395356c0f607e5e6f6a03a35b124efb7d06e3085",
+      "fixture_sha256": "6efaf3066d3e6a027778a17f970b6172d5cf2b41811096975901111e1a776f8b",
+      "id": "BS-NUM-0005",
+      "input_sha256": "d17559aff8808c4e028c1e4ea07aeec9fa768b2b546e5d572825afeb96919e91",
+      "input_size": 153729,
+      "name": "unsigned/32",
+      "operations": {
+        "add": 1313,
+        "cast": 1067,
+        "div": 1313,
+        "mul": 1313,
+        "shl": 1313,
+        "shr": 1313,
+        "sub": 1313
+      },
+      "output_sha256": "c332a927f838fc7a8d4d2d4a6a71ebf828e3dba45b3da9424ec600e19c3fa8af",
+      "output_size": 68671,
+      "rows": 8945
+    },
+    {
+      "catalog_row_sha256": "b9ab217bd28c9b044d6bb7452a01c56568ae8ff9a31147bc5111bbce20a02bba",
+      "fixture_sha256": "9d241fa8fabad0e786867506e3752b093d0ef174cb3e138ed87941fc702ad712",
+      "id": "BS-NUM-0006",
+      "input_sha256": "2a1af4b970e89bf8a94fa985f3eb78e48cc90793488563f169a1750755a809b3",
+      "input_size": 222111,
+      "name": "signed/32",
+      "operations": {
+        "add": 2113,
+        "cast": 1083,
+        "div": 2113,
+        "mul": 2113,
+        "shl": 2113,
+        "shr": 2113,
+        "sub": 2113
+      },
+      "output_sha256": "0e0f6a6ddf0621376aa6d826186ee50a183a2073fda24f5844974eb6c790f89d",
+      "output_size": 98576,
+      "rows": 13761
+    },
+    {
+      "catalog_row_sha256": "3027773f967405ce566a244f80b846bc1b3b2b167c9510f7539ac8b3ae0f8f24",
+      "fixture_sha256": "24a7f4ce104a882721aa929c2854e99bcfc3d76f431dcef045d6cf388580b2be",
+      "id": "BS-NUM-0007",
+      "input_sha256": "6ba60ce096d81576e6d865bed7df75978500f37b8ac191f4dfd8df287d928d5e",
+      "input_size": 264664,
+      "name": "unsigned/64",
+      "operations": {
+        "add": 1313,
+        "cast": 1099,
+        "div": 1313,
+        "mul": 1313,
+        "shl": 1313,
+        "shr": 1313,
+        "sub": 1313
+      },
+      "output_sha256": "4e23948dbbd20da31fa5f7c60934d67e808d8a3c071c5cbd727051df9ccbad14",
+      "output_size": 98822,
+      "rows": 8977
+    },
+    {
+      "catalog_row_sha256": "929143201293897d1424924b8c1b32e6c213775c0566a667f8539304549ba1a8",
+      "direct_probes": [
+        {
+          "exit": 0,
+          "stderr": "",
+          "stdin": "0 1\n1 9223372036854775807 0\n",
+          "stdout": "9223372036854775807\n"
+        },
+        {
+          "exit": 2,
+          "stderr": "kern: task failed (I/O, range or overflow)\n",
+          "stdin": "0 1\n1 9223372036854775807 1\n",
+          "stdout": ""
+        },
+        {
+          "exit": 0,
+          "stderr": "",
+          "stdin": "0 1\n1 -9223372036854775808 0\n",
+          "stdout": "-9223372036854775808\n"
+        },
+        {
+          "exit": 2,
+          "stderr": "kern: task failed (I/O, range or overflow)\n",
+          "stdin": "0 1\n1 -9223372036854775808 -1\n",
+          "stdout": ""
+        },
+        {
+          "exit": 0,
+          "stderr": "",
+          "stdin": "0 1\n2 -9223372036854775808 0\n",
+          "stdout": "-9223372036854775808\n"
+        },
+        {
+          "exit": 2,
+          "stderr": "kern: task failed (I/O, range or overflow)\n",
+          "stdin": "0 1\n2 -9223372036854775808 1\n",
+          "stdout": ""
+        },
+        {
+          "exit": 0,
+          "stderr": "",
+          "stdin": "0 1\n2 9223372036854775807 0\n",
+          "stdout": "9223372036854775807\n"
+        },
+        {
+          "exit": 2,
+          "stderr": "kern: task failed (I/O, range or overflow)\n",
+          "stdin": "0 1\n2 9223372036854775807 -1\n",
+          "stdout": ""
+        },
+        {
+          "exit": 0,
+          "stderr": "",
+          "stdin": "0 1\n3 3074457345618258602 3\n",
+          "stdout": "9223372036854775806\n"
+        },
+        {
+          "exit": 2,
+          "stderr": "kern: task failed (I/O, range or overflow)\n",
+          "stdin": "0 1\n3 3074457345618258603 3\n",
+          "stdout": ""
+        },
+        {
+          "exit": 0,
+          "stderr": "",
+          "stdin": "0 1\n3 -9223372036854775808 1\n",
+          "stdout": "-9223372036854775808\n"
+        },
+        {
+          "exit": 2,
+          "stderr": "kern: task failed (I/O, range or overflow)\n",
+          "stdin": "0 1\n3 -9223372036854775808 -1\n",
+          "stdout": ""
+        },
+        {
+          "exit": 0,
+          "stderr": "",
+          "stdin": "0 1\n4 -9223372036854775808 1\n",
+          "stdout": "-9223372036854775808\n"
+        },
+        {
+          "exit": 2,
+          "stderr": "kern: task failed (I/O, range or overflow)\n",
+          "stdin": "0 1\n4 -9223372036854775808 -1\n",
+          "stdout": ""
+        },
+        {
+          "exit": 2,
+          "stderr": "kern: task failed (I/O, range or overflow)\n",
+          "stdin": "0 1\n4 17 0\n",
+          "stdout": ""
+        },
+        {
+          "exit": 0,
+          "stderr": "",
+          "stdin": "0 1\n4 -17 3\n",
+          "stdout": "-5\n"
+        }
+      ],
+      "fixture_sha256": "9e17cce817ff548d5be06380c869efbe0d565b3ee6a2705706c62a6876ac9e38",
+      "id": "BS-NUM-0008",
+      "input_sha256": "dafedc2ce5fd026c752e7340b22603c7b809b9f80a1c8581baf6f7fc053236bb",
+      "input_size": 360318,
+      "name": "signed/64",
+      "operations": {
+        "add": 2113,
+        "cast": 1115,
+        "div": 2113,
+        "mul": 2113,
+        "shl": 2113,
+        "shr": 2113,
+        "sub": 2113
+      },
+      "output_sha256": "81f4a737dab839d46c3cb81370023dba5cbe6325f8031d4a1fc7d79071c552d7",
+      "output_size": 140567,
+      "rows": 13793
+    },
+    {
+      "catalog_row_sha256": "24a00306fe81302ad9c116bd12df70136cfd3dcdf2385881d51f1901ed2d41a9",
+      "fixture_sha256": "59c381bdae47f57c025b3c49496ddf74a463a40cfee129e720e09fd88138313c",
+      "formats": {
+        "binary32": 24,
+        "binary64": 24
+      },
+      "id": "BS-NUM-0009",
+      "input_sha256": "5b13121843bf34c4d71b0b5f405ef8d56070ca1956aae76529b779eb976686dd",
+      "input_size": 1584,
+      "name": "nan",
+      "output_sha256": "c76648e90a94797c087751e15d221de5a9e8d7dc0745b621ebb1cfca1ed1f829",
+      "output_size": 624,
+      "rows": 48
+    },
+    {
+      "catalog_row_sha256": "dcd0bef39a5edad0c76593efa6cd310fce50efca8197eea36fe02a603edfdcf6",
+      "fixture_sha256": "5c195e88a7965901fa56e9ee8244de225468260efb8b6421e815d8a878a7d279",
+      "formats": {
+        "binary32": 32,
+        "binary64": 32
+      },
+      "id": "BS-NUM-0010",
+      "input_sha256": "4d7808f40a7ae4d0f3e1213757acca5ca089216871e401c95a8d0ccf239fc9b9",
+      "input_size": 2112,
+      "name": "infinity",
+      "output_sha256": "c5a8d68982af65db408c1fa56048b959739ab853595193f3eaf3af532a12a0ba",
+      "output_size": 832,
+      "rows": 64
+    },
+    {
+      "catalog_row_sha256": "80e8f2561903ea338c9d21e60daa090b8316ec4ef68aade0c6b5dfa6d648dffb",
+      "fixture_sha256": "0959baec27a54831905a5dd841d08b1293c9fe0bce8f207ffe93a30ac01f6c32",
+      "formats": {
+        "binary32": 42,
+        "binary64": 42
+      },
+      "id": "BS-NUM-0011",
+      "input_sha256": "5c958f0ad5f36af1b6ef179b1d18215eb7d7fd712dd94440fa1aafdd9da373c2",
+      "input_size": 2772,
+      "name": "subnormal",
+      "output_sha256": "ed405fa5e64c359180cbf830baa0391c2c40aa949db17d85741570bcadf47e92",
+      "output_size": 1092,
+      "rows": 84
+    },
+    {
+      "catalog_row_sha256": "0293d357998834784bcf64b1f9dff50a75dcdc8b2fcbc1e421e97fcbc683cf66",
+      "fixture_sha256": "44699a18840fcc2dded6806e0fa75c9797befd07950819e2b3f3354a518a6371",
+      "formats": {
+        "binary32": 48,
+        "binary64": 48
+      },
+      "id": "BS-NUM-0012",
+      "input_sha256": "df682f2e9c4c25bb6175a76759e4959517c8ec49cca2425d30851765728af22b",
+      "input_size": 3168,
+      "name": "signed_zero",
+      "output_sha256": "2775bb7ee3298cf388417cf87add70080be88c99c023dfcee87564615e0ba9e3",
+      "output_size": 1248,
+      "rows": 96
+    },
+    {
+      "catalog_row_sha256": "370d3344ebc619157a3d86ac60c9cc94699cae39db711330609e38d977b408a7",
+      "fixture_sha256": "a4f70e5c8b38b403aa3be57c475206467ad7b8f6c88fae1b0c3cdb8390d44377",
+      "formats": {
+        "binary32": 24,
+        "binary64": 24
+      },
+      "id": "BS-NUM-0013",
+      "input_sha256": "c08af814dcb3ca303cf06ca54b41e3ea8e5c282c3004c3fdccb7f1bf9e783283",
+      "input_size": 1584,
+      "name": "rounding",
+      "output_sha256": "5a89826cc7409f44a1075bc4cc0f75ad106341746cebba900e4fc451b9aa8432",
+      "output_size": 624,
+      "rows": 48
+    },
+    {
+      "catalog_row_sha256": "d05d9ebc6cfc47863b880c1f88a15b7e5928444269a294650d6f276680e61e9e",
+      "fixture_sha256": "b4663f2c28d428e799e2a982832ed3d182146b873fb6003a3643e965ecaad2ee",
+      "formats": {
+        "binary32": 24,
+        "binary64": 24
+      },
+      "id": "BS-NUM-0014",
+      "input_sha256": "95a8f17186c4fcc3eb01058ccc379dfb322c20646fba3edfd4dfa3333164805f",
+      "input_size": 2208,
+      "name": "large_small_cancellation",
+      "output_sha256": "e9544ecebe45057f95c8d1fc34d00a24e8e2c25552cf4278e105426fd88f983e",
+      "output_size": 624,
+      "rows": 48
+    },
+    {
+      "catalog_row_sha256": "9f3900ea24c5eb73e30422a43c78c9be85783b8874436949edb546c98f4aa9b2",
+      "fixture_sha256": "5061d9943a621b7a26f91d1a11d1ddc7d9ce5b9b4749070f036b0fec310b81b3",
+      "id": "BS-NUM-0015",
+      "input_sha256": "a056bee4567ec1d66f674fe2b706c9881a197f60f3ea1fa5dadc7a9adb559320",
+      "input_size": 22807,
+      "labels": {
+        "injected": 11,
+        "normal": 1024,
+        "rare": 8
+      },
+      "name": "rare_extreme_input",
+      "output_sha256": "b2822bfbae3065f87eadbba64a752f662b3501bad030478505d87d1a9e9872af",
+      "output_size": 2093,
+      "rows": 1043,
+      "seed": 6602
+    },
+    {
+      "catalog_row_sha256": "a77280362d9e41f9037396802c69e36290d88f922b925e429bf44fab6feacbf4",
+      "fixture_sha256": "3c257f911df48db9411a942319aecec31db7ab9f4bd9c15242037361c6ceb67e",
+      "id": "BS-NUM-0016",
+      "input_sha256": "dad53bf8fd7c5244674c0dd1d7bffd81f4c72354962a50f8482fa4f5f79ee100",
+      "input_size": 3554,
+      "name": "clock_rollback",
+      "output_sha256": "c2b040a4679b4bf1c81a905160a8cd56f16455a6b88ff40af767cb51668a4adf",
+      "output_size": 312,
+      "rows": 84
+    }
+  ],
+  "catalog_sha256": "e8f324491908e5604f7be278d5cb8bdc5b35e78f604a03ace7aa54b08ec25e0d",
+  "public_only": true,
+  "sources": {
+    "__init__.py": "24936dc0fb12d3eacc1482f56ce7b9cfd8720a767fddfc5c8f1a2096d53149d7",
+    "generate.py": "5a248e1c90a74507dedb97b4e5e77625a45334039c24578846841311f84169a4",
+    "oracle.py": "8981fe8f42d8e3565d965ea74cdaf85ea4e323a849ce1743db6a5e048666a9dd"
+  },
+  "version": "KERN-NUM1"
+}

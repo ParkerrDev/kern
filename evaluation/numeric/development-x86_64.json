@@ -1,0 +1,374 @@
+{
+  "acceptance_status": "NOT_RUN",
+  "all_templates_supported": false,
+  "blocked_kern_templates": 7,
+  "candidate": {
+    "compiler_sha256": "6a9f9f3a93982a947292f001ec874b3ea9c7c31db058c94a3a2dec0ccd55c963",
+    "execution": "local",
+    "host": "x86_64",
+    "target": "x86_64"
+  },
+  "cases": [
+    {
+      "arithmetic": "checked signed i64 with explicit domain guards",
+      "executable_sha256": "70382f03fa3f86a4de06af016ede8282cae13a5374b28ccdd9f432be01eb65d7",
+      "fixture_sha256": "5caefa71f1377ddd2327dc02cad06866e4908ed0434a4e211ede11a84b96de96",
+      "flags": [
+        "--io",
+        "--no-solver"
+      ],
+      "id": "BS-NUM-0001",
+      "matched_rows": 393472,
+      "name": "unsigned/8",
+      "native_shift_cast": "BLOCKED",
+      "observed_bytes": 2319918,
+      "observed_sha256": "d923392f66ffe22248b37ec16cfeba5a9d035168edb32cc9f7071c85a5b9c5e5",
+      "public_control": "matched",
+      "rows": 393472,
+      "shift_and_cast": "Kern arithmetic loops and range checks",
+      "source": "evaluation/numeric/numeric.kn",
+      "source_sha256": "041d3edafd61e43c18324c6c83f38c99db46c912cc6a4753f94bf888d542740d",
+      "status": "NOT_RUN"
+    },
+    {
+      "arithmetic": "checked signed i64 with explicit domain guards",
+      "executable_sha256": "70382f03fa3f86a4de06af016ede8282cae13a5374b28ccdd9f432be01eb65d7",
+      "fixture_sha256": "f3c0142e40208ecaaf4a42e785331b5bf8e53cb0b949df30e132fe9e969951e6",
+      "flags": [
+        "--io",
+        "--no-solver"
+      ],
+      "id": "BS-NUM-0002",
+      "matched_rows": 393472,
+      "name": "signed/8",
+      "native_shift_cast": "BLOCKED",
+      "observed_bytes": 2154292,
+      "observed_sha256": "895a12cde960a89343d0de5111bef14db7e0d1294afe60581e16549b3ec5d864",
+      "public_control": "matched",
+      "rows": 393472,
+      "shift_and_cast": "Kern arithmetic loops and range checks",
+      "source": "evaluation/numeric/numeric.kn",
+      "source_sha256": "041d3edafd61e43c18324c6c83f38c99db46c912cc6a4753f94bf888d542740d",
+      "status": "NOT_RUN"
+    },
+    {
+      "arithmetic": "checked signed i64 with explicit domain guards",
+      "executable_sha256": "70382f03fa3f86a4de06af016ede8282cae13a5374b28ccdd9f432be01eb65d7",
+      "fixture_sha256": "039f05dfa2ce9165f8a187f2f544c8e7b93024438ec7efdcd4d34f0d21a08c91",
+      "flags": [
+        "--io",
+        "--no-solver"
+      ],
+      "id": "BS-NUM-0003",
+      "matched_rows": 8906,
+      "name": "unsigned/16",
+      "native_shift_cast": "BLOCKED",
+      "observed_bytes": 52295,
+      "observed_sha256": "94abe30dd9530c71d7b813a5a6995a76219bb89557c0cb23f0be330513c6adcd",
+      "public_control": "matched",
+      "rows": 8906,
+      "shift_and_cast": "Kern arithmetic loops and range checks",
+      "source": "evaluation/numeric/numeric.kn",
+      "source_sha256": "041d3edafd61e43c18324c6c83f38c99db46c912cc6a4753f94bf888d542740d",
+      "status": "NOT_RUN"
+    },
+    {
+      "arithmetic": "checked signed i64 with explicit domain guards",
+      "executable_sha256": "70382f03fa3f86a4de06af016ede8282cae13a5374b28ccdd9f432be01eb65d7",
+      "fixture_sha256": "7dce6746a6a83ee24182e57c17f2e09cf32acfc760560b0e6544ee5cf1776b90",
+      "flags": [
+        "--io",
+        "--no-solver"
+      ],
+      "id": "BS-NUM-0004",
+      "matched_rows": 13732,
+      "name": "signed/16",
+      "native_shift_cast": "BLOCKED",
+      "observed_bytes": 77213,
+      "observed_sha256": "43201df6371dee0f93443f7683928b179678b1851d4ee6d5d3a12acc685c57a6",
+      "public_control": "matched",
+      "rows": 13732,
+      "shift_and_cast": "Kern arithmetic loops and range checks",
+      "source": "evaluation/numeric/numeric.kn",
+      "source_sha256": "041d3edafd61e43c18324c6c83f38c99db46c912cc6a4753f94bf888d542740d",
+      "status": "NOT_RUN"
+    },
+    {
+      "arithmetic": "checked signed i64 with explicit domain guards",
+      "executable_sha256": "70382f03fa3f86a4de06af016ede8282cae13a5374b28ccdd9f432be01eb65d7",
+      "fixture_sha256": "6efaf3066d3e6a027778a17f970b6172d5cf2b41811096975901111e1a776f8b",
+      "flags": [
+        "--io",
+        "--no-solver"
+      ],
+      "id": "BS-NUM-0005",
+      "matched_rows": 8945,
+      "name": "unsigned/32",
+      "native_shift_cast": "BLOCKED",
+      "observed_bytes": 68671,
+      "observed_sha256": "c332a927f838fc7a8d4d2d4a6a71ebf828e3dba45b3da9424ec600e19c3fa8af",
+      "public_control": "matched",
+      "rows": 8945,
+      "shift_and_cast": "Kern arithmetic loops and range checks",
+      "source": "evaluation/numeric/numeric.kn",
+      "source_sha256": "041d3edafd61e43c18324c6c83f38c99db46c912cc6a4753f94bf888d542740d",
+      "status": "NOT_RUN"
+    },
+    {
+      "arithmetic": "checked signed i64 with explicit domain guards",
+      "executable_sha256": "70382f03fa3f86a4de06af016ede8282cae13a5374b28ccdd9f432be01eb65d7",
+      "fixture_sha256": "9d241fa8fabad0e786867506e3752b093d0ef174cb3e138ed87941fc702ad712",
+      "flags": [
+        "--io",
+        "--no-solver"
+      ],
+      "id": "BS-NUM-0006",
+      "matched_rows": 13761,
+      "name": "signed/32",
+      "native_shift_cast": "BLOCKED",
+      "observed_bytes": 98576,
+      "observed_sha256": "0e0f6a6ddf0621376aa6d826186ee50a183a2073fda24f5844974eb6c790f89d",
+      "public_control": "matched",
+      "rows": 13761,
+      "shift_and_cast": "Kern arithmetic loops and range checks",
+      "source": "evaluation/numeric/numeric.kn",
+      "source_sha256": "041d3edafd61e43c18324c6c83f38c99db46c912cc6a4753f94bf888d542740d",
+      "status": "NOT_RUN"
+    },
+    {
+      "fixture_sha256": "24a7f4ce104a882721aa929c2854e99bcfc3d76f431dcef045d6cf388580b2be",
+      "id": "BS-NUM-0007",
+      "kern_limit": "A Kern i64 cannot represent every u64 input or result.",
+      "name": "unsigned/64",
+      "public_control": "blocked",
+      "rows": 8977,
+      "status": "BLOCKED"
+    },
+    {
+      "arithmetic": "checked signed i64 with explicit domain guards",
+      "direct_probes": [
+        {
+          "exit": 0,
+          "stderr": "",
+          "stdout": "9223372036854775807\n"
+        },
+        {
+          "exit": 2,
+          "stderr": "kern: task failed (I/O, range or overflow)\n",
+          "stdout": ""
+        },
+        {
+          "exit": 0,
+          "stderr": "",
+          "stdout": "-9223372036854775808\n"
+        },
+        {
+          "exit": 2,
+          "stderr": "kern: task failed (I/O, range or overflow)\n",
+          "stdout": ""
+        },
+        {
+          "exit": 0,
+          "stderr": "",
+          "stdout": "-9223372036854775808\n"
+        },
+        {
+          "exit": 2,
+          "stderr": "kern: task failed (I/O, range or overflow)\n",
+          "stdout": ""
+        },
+        {
+          "exit": 0,
+          "stderr": "",
+          "stdout": "9223372036854775807\n"
+        },
+        {
+          "exit": 2,
+          "stderr": "kern: task failed (I/O, range or overflow)\n",
+          "stdout": ""
+        },
+        {
+          "exit": 0,
+          "stderr": "",
+          "stdout": "9223372036854775806\n"
+        },
+        {
+          "exit": 2,
+          "stderr": "kern: task failed (I/O, range or overflow)\n",
+          "stdout": ""
+        },
+        {
+          "exit": 0,
+          "stderr": "",
+          "stdout": "-9223372036854775808\n"
+        },
+        {
+          "exit": 2,
+          "stderr": "kern: task failed (I/O, range or overflow)\n",
+          "stdout": ""
+        },
+        {
+          "exit": 0,
+          "stderr": "",
+          "stdout": "-9223372036854775808\n"
+        },
+        {
+          "exit": 2,
+          "stderr": "kern: task failed (I/O, range or overflow)\n",
+          "stdout": ""
+        },
+        {
+          "exit": 2,
+          "stderr": "kern: task failed (I/O, range or overflow)\n",
+          "stdout": ""
+        },
+        {
+          "exit": 0,
+          "stderr": "",
+          "stdout": "-5\n"
+        }
+      ],
+      "executable_sha256": "70382f03fa3f86a4de06af016ede8282cae13a5374b28ccdd9f432be01eb65d7",
+      "fixture_sha256": "9e17cce817ff548d5be06380c869efbe0d565b3ee6a2705706c62a6876ac9e38",
+      "flags": [
+        "--io",
+        "--no-solver"
+      ],
+      "id": "BS-NUM-0008",
+      "matched_rows": 13793,
+      "name": "signed/64",
+      "native_shift_cast": "BLOCKED",
+      "observed_bytes": 140567,
+      "observed_sha256": "81f4a737dab839d46c3cb81370023dba5cbe6325f8031d4a1fc7d79071c552d7",
+      "public_control": "matched",
+      "rows": 13793,
+      "shift_and_cast": "Kern arithmetic loops and range checks",
+      "source": "evaluation/numeric/numeric.kn",
+      "source_sha256": "041d3edafd61e43c18324c6c83f38c99db46c912cc6a4753f94bf888d542740d",
+      "status": "NOT_RUN"
+    },
+    {
+      "fixture_sha256": "59c381bdae47f57c025b3c49496ddf74a463a40cfee129e720e09fd88138313c",
+      "id": "BS-NUM-0009",
+      "kern_limit": "Kern has no binary32 or binary64 arithmetic.",
+      "name": "nan",
+      "public_control": "blocked",
+      "rows": 48,
+      "status": "BLOCKED"
+    },
+    {
+      "fixture_sha256": "5c195e88a7965901fa56e9ee8244de225468260efb8b6421e815d8a878a7d279",
+      "id": "BS-NUM-0010",
+      "kern_limit": "Kern has no binary32 or binary64 arithmetic.",
+      "name": "infinity",
+      "public_control": "blocked",
+      "rows": 64,
+      "status": "BLOCKED"
+    },
+    {
+      "fixture_sha256": "0959baec27a54831905a5dd841d08b1293c9fe0bce8f207ffe93a30ac01f6c32",
+      "id": "BS-NUM-0011",
+      "kern_limit": "Kern has no binary32 or binary64 arithmetic.",
+      "name": "subnormal",
+      "public_control": "blocked",
+      "rows": 84,
+      "status": "BLOCKED"
+    },
+    {
+      "fixture_sha256": "44699a18840fcc2dded6806e0fa75c9797befd07950819e2b3f3354a518a6371",
+      "id": "BS-NUM-0012",
+      "kern_limit": "Kern has no binary32 or binary64 arithmetic.",
+      "name": "signed_zero",
+      "public_control": "blocked",
+      "rows": 96,
+      "status": "BLOCKED"
+    },
+    {
+      "fixture_sha256": "a4f70e5c8b38b403aa3be57c475206467ad7b8f6c88fae1b0c3cdb8390d44377",
+      "id": "BS-NUM-0013",
+      "kern_limit": "Kern has no binary32 or binary64 arithmetic.",
+      "name": "rounding",
+      "public_control": "blocked",
+      "rows": 48,
+      "status": "BLOCKED"
+    },
+    {
+      "fixture_sha256": "b4663f2c28d428e799e2a982832ed3d182146b873fb6003a3643e965ecaad2ee",
+      "id": "BS-NUM-0014",
+      "kern_limit": "Kern has no binary32 or binary64 arithmetic.",
+      "name": "large_small_cancellation",
+      "public_control": "blocked",
+      "rows": 48,
+      "status": "BLOCKED"
+    },
+    {
+      "alarm_counts": {
+        "classes": {
+          "injected": {
+            "rejected": 9,
+            "total": 11
+          },
+          "normal": {
+            "rejected": 0,
+            "total": 1024
+          },
+          "rare": {
+            "rejected": 4,
+            "total": 8
+          }
+        },
+        "injected_accepted": 2,
+        "valid_rare_flagged": 4
+      },
+      "available_solver_sha256": {
+        "sibling": "da6ff4e0768c4deb4fff02b9feb77d7f0a300fcef85dccb96dff896330e874fa"
+      },
+      "executable_sha256": "2df6dfcff3f6eacec8550e13e5365b752a91bc7cfbf095037aa652bf4b0e4837",
+      "fixture_sha256": "5061d9943a621b7a26f91d1a11d1ddc7d9ce5b9b4749070f036b0fec310b81b3",
+      "flags": [],
+      "id": "BS-NUM-0015",
+      "matched_rows": 1043,
+      "name": "rare_extreme_input",
+      "observed_bytes": 2093,
+      "observed_sha256": "b2822bfbae3065f87eadbba64a752f662b3501bad030478505d87d1a9e9872af",
+      "public_control": "matched",
+      "rows": 1043,
+      "solver": "external Z3 trusted by Kern, execution untraced",
+      "source": "examples/anomaly.kn",
+      "source_sha256": "3c8459fbe6b12967ab8930fed66d1824523473a4995e4174a31829a0d7dfdfc1",
+      "status": "NOT_RUN"
+    },
+    {
+      "executable_sha256": "70382f03fa3f86a4de06af016ede8282cae13a5374b28ccdd9f432be01eb65d7",
+      "fixture_sha256": "3c257f911df48db9411a942319aecec31db7ab9f4bd9c15242037361c6ceb67e",
+      "flags": [
+        "--io",
+        "--no-solver"
+      ],
+      "id": "BS-NUM-0016",
+      "matched_rows": 84,
+      "name": "clock_rollback",
+      "observed_bytes": 312,
+      "observed_sha256": "c2b040a4679b4bf1c81a905160a8cd56f16455a6b88ff40af767cb51668a4adf",
+      "public_control": "matched",
+      "rows": 84,
+      "source": "evaluation/numeric/numeric.kn",
+      "source_sha256": "041d3edafd61e43c18324c6c83f38c99db46c912cc6a4753f94bf888d542740d",
+      "status": "NOT_RUN"
+    }
+  ],
+  "catalog_sha256": "e8f324491908e5604f7be278d5cb8bdc5b35e78f604a03ace7aa54b08ec25e0d",
+  "excluded": [],
+  "harness": {
+    "__main__.py": "0f30ecde082d9e10d6c6c9492db50c7da7b951a72f0659c62ed1c87fa1591101",
+    "candidate.py": "8f583d50df98f7b62dc36d67bf4ed56dca9687fc42884dca0872ed397adf5f48",
+    "metrics.py": "2bfd17fb98f0efe594560d8d7e702036224852230f74bfd2661a3248b1e97415"
+  },
+  "inventory_sha256": "422a4706bebffb65b1f7052b14e216df1f7302f84bd4b46c14b5be402d23f63d",
+  "observed_rows_matching": 847208,
+  "public_only": true,
+  "registered_templates": 16,
+  "scored": false,
+  "selected_templates": 16,
+  "version": "KERN-NUM1"
+}

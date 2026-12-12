@@ -1,0 +1,150 @@
+# Public integer and clock workload. Only canonical fixture streams are inputs.
+task {
+  buf data[16384];
+  var pos;
+  var used;
+  var width;
+  var signed;
+  var lower;
+  var upper;
+
+  proc next() {
+    if pos==used {
+      pos=0;
+      used=read(0,data,0,len(data));
+      if used==0 { return -1; }
+    }
+    let c=data[pos];
+    pos=pos+1;
+    return c;
+  }
+
+  # Accumulate negative digits so the minimum i64 can be read.
+  proc decimal(eof) {
+    var c=next();
+    if eof!=0 && c<0 { return 0; }
+    let minus=c==45;
+    if minus { c=next(); }
+    if c<48 || c>57 { fail("expected digit"); }
+    var n=0;
+    while c>=48 && c<=57 {
+      n=n*10-(c-48);
+      c=next();
+    }
+    if c!=32 && c!=10 { fail("expected delimiter"); }
+    if minus { return n; }
+    return -n;
+  }
+
+  proc emit(x) {
+    number(1,x);
+    byte(1,10);
+    return 0;
+  }
+
+  # Unguarded arithmetic for the dedicated i64 fail-stop probes only.
+  proc direct(op,a,b) {
+    if op==1 { return emit(a+b); }
+    if op==2 { return emit(a-b); }
+    if op==3 { return emit(a*b); }
+    if op!=4 { fail("invalid probe"); }
+    return emit(a/b);
+  }
+
+  proc overflow() {
+    say("overflow");
+    return 0;
+  }
+
+  proc pair(op,a,b) {
+    if op==1 {
+      if b>0 && a>upper-b || b<0 && a<lower-b { return overflow(); }
+      return emit(a+b);
+    }
+    if op==2 {
+      if b>0 && a<lower+b || b<0 && a>upper+b { return overflow(); }
+      return emit(a-b);
+    }
+    if op==3 {
+      if a>0 && b>0 && a>upper/b || a<0 && b<0 && a<upper/b ||
+         a<0 && b>0 && a<lower/b || b<0 && a>0 && b<lower/a {
+        return overflow();
+      }
+      return emit(a*b);
+    }
+    if op==4 {
+      if b==0 { say("zero"); return 0; }
+      if a==lower && b==-1 { return overflow(); }
+      return emit(a/b);
+    }
+    if op!=5 && op!=6 { fail("unknown operation"); }
+    if b<0 || b>=width { say("shift"); return 0; }
+    var i=0;
+    var value=a;
+    while i<b {
+      if op==5 {
+        if value>upper/2 || value<lower/2 { return overflow(); }
+        value=value*2;
+      } else {
+        if value%2<0 { value=value/2-1; }
+        else { value=value/2; }
+      }
+      i=i+1;
+    }
+    return emit(value);
+  }
+
+  proc convert(a) {
+    if a<0 || signed==0 && a>upper/2 {
+      say("cast");
+      return 0;
+    }
+    return emit(a);
+  }
+
+  proc elapsed(old,wall,begin,now,timeout) {
+    if begin<0 || now<begin || timeout<0 { say("clock"); return 0; }
+    var flags=0;
+    if wall<old { flags=2; }
+    if now-begin>=timeout { flags=flags+1; }
+    return emit(flags);
+  }
+
+  proc main() {
+    width=decimal(0);
+    signed=decimal(0);
+    if signed!=0 && signed!=1 { fail("invalid mode"); }
+    if width!=0 {
+      if width!=8 && width!=16 && width!=32 && width!=64 { fail("invalid width"); }
+      if width==64 && signed==0 { fail("u64 unavailable"); }
+      var i=0;
+      while i<width-signed {
+        upper=upper*2+1;
+        i=i+1;
+      }
+      if signed==1 { lower=-upper-1; }
+    }
+    var op=decimal(1);
+    while op!=0 {
+      let a=decimal(0);
+      if width==0 {
+        if signed==1 { return direct(op,a,decimal(0)); }
+        if op!=8 { fail("expected clock"); }
+        let wall=decimal(0);
+        let begin=decimal(0);
+        let now=decimal(0);
+        elapsed(a,wall,begin,now,decimal(0));
+      } else {
+        if a<lower || a>upper { fail("outside domain"); }
+        if op==7 { convert(a); }
+        else {
+          let b=decimal(0);
+          if b<lower || b>upper { fail("outside domain"); }
+          pair(op,a,b);
+        }
+      }
+      op=decimal(1);
+    }
+    return 0;
+  }
+}
