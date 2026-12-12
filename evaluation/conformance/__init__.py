@@ -15,8 +15,6 @@ GAPS = {
     "foreign_layout": "No user-defined foreign data layout or FFI type rules.",
     "axioms": "No user axiom or transitive assumption manifest interface.",
     "cache_invalidation": "No proof cache with dependency invalidation to exercise.",
-    "concurrency": "No safe concurrent tasks with synchronization or joins.",
-    "secret_logging": "No secret value category with a formatting policy.",
     "nondeterminism": "No controlled nondeterministic effect or replay interface for contrasting cases.",
 }
 
@@ -67,9 +65,9 @@ def runtime(rule, source, result, invalid):
 
 
 def families():
-    from . import arithmetic, bindings, logic, tasks
+    from . import arithmetic, bindings, isolation, logic, tasks
     supported = {}
-    for group in (arithmetic, bindings, logic, tasks):
+    for group in (arithmetic, bindings, isolation, logic, tasks):
         supported.update(group.FAMILIES)
     cases = {c["name"]: c for c in catalog()["cases"].values() if c["suite_id"] == "BS-CONFORM"}
     require(set(cases) == set(supported) | set(GAPS) and not (set(supported) & set(GAPS)),
@@ -89,7 +87,8 @@ def fixtures(only=None):
             for side, witness in (("positive", positive), ("negative", negative)):
                 require(bool(witness.runs) != bool(witness.diagnostic), "ambiguous oracle phase")
                 require(side == "negative" or witness.runs, "non-executable positive")
-                signature = (witness.source, witness.flags, tuple(x.interrupt for x in witness.runs))
+                effects = tuple((x.interrupt, getattr(x, "auto_reap", False)) for x in witness.runs)
+                signature = (witness.source, witness.flags, effects)
                 require(signature not in seen, f"duplicate stimulus in {family} {rule}")
                 seen.add(signature)
                 totals[side] += 1

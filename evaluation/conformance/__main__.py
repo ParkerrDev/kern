@@ -23,7 +23,8 @@ def inventory():
 
 def run(cases, compiler, emulate, stream, mode="run", bundle=None):
     state = dict(status="NOT_RUN", purpose="public-development", scored=False)
-    env = identity(compiler, emulate, mode != "run")
+    network = any("--net" in case["recipe"]["flags"] for case in cases)
+    env = identity(compiler, emulate, mode != "run", network)
     replay, build_sha = None, None
     if mode == "replay":
         require(emulate or platform.machine() == "aarch64", "native replay requires AArch64")
@@ -47,7 +48,7 @@ def run(cases, compiler, emulate, stream, mode="run", bundle=None):
         mismatches += int(not row["matched"])
         steps += len(row["trace"])
         emit(dict(kind="observation", **row))
-    stable = identity(compiler, emulate, mode != "run") == env
+    stable = identity(compiler, emulate, mode != "run", network) == env
     summary = dict(kind="end", count=len(cases), mismatches=mismatches, subprocesses=steps,
                    environment_unchanged=stable, preceding_bytes_sha256=receipt.hexdigest(), **state)
     emit(summary)

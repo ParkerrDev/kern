@@ -2,6 +2,7 @@
 import json
 
 from evaluation.contract import canonical, digest, require
+from . import offline
 from .runner import SENTINEL, diagnostic
 
 
@@ -31,12 +32,15 @@ def read_bundle(root, cases, harness):
                 and canonical({k: row[k] for k in case}) == canonical(case), "wrong fixture or failed cross-build")
         recipe, trace = case["recipe"], row["trace"]
         sources = [recipe["source"]] + ([recipe["erased"]] if recipe["erased"] else [])
-        require(len(trace) == len(sources), "wrong build step count")
+        linked = bool(recipe["runs"]) and "--net" in recipe["flags"]
+        require(len(trace) == len(sources) + (2 if linked else 0), "wrong build step count")
         if recipe["runs"]:
             image = (root / (case["id"]+".elf")).read_bytes()
             require(image.startswith(b"\x7fELF\x02\x01") and image[18:20] == b"\xb7\x00"
                     and digest(image) == row["artifact_sha256"], "wrong or corrupted AArch64 image")
             images[case["id"]] = image
+            if linked:
+                offline.verify_link(image, env, trace)
         for step, name, source in zip(trace, ("program", "bare"), sources):
             command = [env["compiler"], "--json", "build", "case.kn", "--target", "aarch64",
                        *recipe["flags"], "-o", name]
@@ -47,6 +51,6 @@ def read_bundle(root, cases, harness):
                 require(step["artifact_sha256"] == digest(SENTINEL), "changed output on rejection")
                 diagnostic(observed, recipe["diagnostic"], source)
             else:
-                require(observed == (0, b"", b"") and step["artifact_sha256"] == row["artifact_sha256"],
+                require(observed == (0, b"", b"") and (linked or step["artifact_sha256"] == row["artifact_sha256"]),
                         "build or erasure mismatch")
     return images, digest(raw)
