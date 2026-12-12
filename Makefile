@@ -109,6 +109,7 @@ evaluation-check:
 	python3 -m unittest discover -s evaluation/micro
 	python3 evaluation/fixtures/test_fixtures.py evaluation/catalog/benchmark_suites.json
 	python3 evaluation/gpu/test_gpu.py
+	python3 -m evaluation.proof_tasks --all --manifest-only > /dev/null
 
 full-evaluation-check: evaluation-check
 	test -n "$(PACKAGE)"
@@ -122,3 +123,9 @@ native-controls:
 
 machine-proof:
 	python3 tests/machine.py
+
+.PHONY: proof-controls
+proof-controls:
+	mkdir -p build
+	python3 -m unittest discover -s evaluation/proof_tasks
+	python3 -m evaluation.proof_tasks --all > build/proof-controls.jsonl

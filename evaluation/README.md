@@ -26,6 +26,7 @@ The [public catalog](catalog) mirrors five exact machine-readable inputs and the
 | [CLI](fixtures) | 170 public recipes and 23 core GNU and curl controls with local HTTP and TLS | Kern utilities, host configuration, fixed test PKI and controlled links |
 | [CPU](micro) | 30 microbenchmarks and six assembly fixtures. Includes the other 24 core cases | Checked machine semantics and independent execution on both targets |
 | [GPU](gpu) | Integer workload generators, CPU results and an external CUDA comparator | Native Kern kernels, matched execution and device evidence |
+| [Proof tasks](proof_tasks) | 24 exact additional propositions, constructive Lean proofs and kernel replay | Approved statements, Kern proofs and implementation binding |
 
 The control runs use disposable test data. Materialize and review the exact instances again before freezing them. No pilot in `bench/` enters this ledger. The three source-length denominators there exclude actual participant and repair costs.
 
