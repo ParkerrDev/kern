@@ -1,4 +1,4 @@
-# <img src="docs/mark.svg" alt="" width="32" height="32"> Kern
+# <img src="docs/mark.svg" alt="" width="32" height="32">ern
 
 [Website](https://parkerrdev.github.io/kern/) · [Language guide](docs/language.md) · [Examples](examples) · [Benchmarks](docs/measurements.md) · [Token counts](docs/tokens.md)
 
