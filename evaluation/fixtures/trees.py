@@ -47,7 +47,10 @@ def tree(entries, directory):
         elif entry.kind == "s":
             os.symlink(entry.target, item)
         elif entry.kind == "h":
-            os.link(root + b"/" + entry.target, item)
+            # The hard-link target names an existing sibling of the new entry.
+            if not entry.target or b"/" in entry.target or entry.target in (b".", b".."):
+                raise ValueError("expected a sibling hard-link target")
+            os.link(os.path.join(os.path.dirname(item), entry.target), item)
         else:
             with open(item, "xb") as stream:
                 stream.write(contents)

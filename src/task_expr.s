@@ -65,9 +65,21 @@ t_prec:
     dual TSUB,0x48,0x29,0xc8,0x0f,0x80
     jmp 3f
 2:  cmp dword ptr [r13],42
-    jne task_syntax
+    jne .Lte_div
     dual TMUL,0x48,0x0f,0xaf,0xc1,0x0f,0x80
 3:  call t_reject
+    jmp .Lte_more
+.Lte_div:
+    dual TDIVNZ,0x48,0x85,0xc9,0x0f,0x84
+    call t_reject
+    # Check MIN / -1 even when only the remainder was requested.
+    dual TDIVOK,0x48,0x83,0xf9,0xff,0x75,0x13,0x48,0xba,0,0,0,0,0,0,0,0x80,0x48,0x39,0xd0,0x0f,0x84
+    call t_reject
+    cmp dword ptr [r13],47
+    jne 1f
+    dual QUOT,0x48,0x99,0x48,0xf7,0xf9
+    jmp .Lte_more
+1:  dual REM,0x48,0x99,0x48,0xf7,0xf9,0x48,0x89,0xd0
     jmp .Lte_more
 .Lte_short:
     cmp r12,1
@@ -111,6 +123,10 @@ t_atom:
     je .Lta_paren
     cmp r12,LEN_FN
     je .Lta_len
+    cmp r12,T_BIT
+    je .Lta_bit
+    cmp r12,T_ERRNO
+    je .Lta_errno
     cmp r12,T_IS
     je .Lta_builtin
     cmp r12,T_ARGC
@@ -120,6 +136,27 @@ t_atom:
 .Lta_builtin:
     call t_builtin
     done
+.Lta_bit:
+    call next
+    want 40
+    call t_int
+    call push_result
+    want 44
+    call t_int
+    want 41
+    dual SWAP,0x48,0x89,0xc1,0x58
+    dual TAND,0x48,0x21,0xc8
+    jmp .Lta_int
+.Lta_errno:
+    cmp qword ptr [t_errno],0
+    je task_handler
+    call next
+    want 40
+    want 41
+    mov rax,[t_errno]
+    call load_slot
+    dual NEG,0x48,0xf7,0xd8
+    jmp .Lta_int
 .Lta_id:
     call t_lookup
     mov rbx,rax
@@ -239,9 +276,22 @@ t_args:
     .asciz "ii"
     .asciz "ii"
     .asciz "bis"
+    .asciz "bii"
+    .asciz "ib"
+    .asciz "biiw"
+    .asciz "bib"
 .text
 t_builtin:
     save
+    xor ebp,ebp
+    jmp .Ltb_start
+t_try_builtin:
+    save
+    mov ebp,1
+    cmp qword ptr [tok],T_CLOSE
+    je .Ltb_start
+    call t_fs_init
+.Ltb_start:
     mov r12,[tok]
     sub r12,T_ARGC
     mov r13,offset t_args
@@ -271,12 +321,20 @@ t_builtin:
     call push_result
     jmp .Ltb_loop
 2:  inc r14
-    cmp r15d,98
-    jne 3f
+    cmp r15d,115
+    je 3f
     call t_lookup
     mov rbx,rax
+    cmp r15d,119
+    je 4f
     cmp qword ptr [rbx+T_KIND],T_BUF
     jne task_buffer
+    jmp 5f
+4:  cmp qword ptr [rbx+T_KIND],T_WORDS
+    jne type_error
+    cmp qword ptr [rbx+F_COUNT],10
+    jb task_size
+5:
     call t_buf_args
     jmp .Ltb_loop
 3:  xor edi,edi
@@ -286,10 +344,11 @@ t_builtin:
     want 41
     mov rdi,r12
     cmp rdi,8
-    jne 1f
+    jb 1f
     inc rdi
 1:  mov rsi,r14
-    call t_io_call
+    mov edx,ebp
+    call t_adapter
     xor eax,eax
     cmp r12,8
     sete al

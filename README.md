@@ -51,6 +51,16 @@ printf 'fn main(x) = x+1\n' > build/bad.kn
 
 Kern reports `E30` with `v_x = 9223372036854775807` in the solver model. Specify how to handle that input with an explicit branch.
 
+## List and traverse directories
+
+```sh
+make utilities
+build/lls -l examples
+build/lfind -P utilities -name '*.kn' -print0
+```
+
+See [Kern tasks](docs/tasks.md) for flags, byte handling and limits.
+
 ## Search a byte stream
 
 ```sh

@@ -1,0 +1,177 @@
+.text
+fs_begin:
+    .long .Lfs_dir - fs_begin
+    .long .Lfs_entries - fs_begin
+    .long .Lfs_meta - fs_begin
+    .long .Lfs_target - fs_begin
+
+.Lfs_invalid:
+    mov x0, #-22
+    ret
+.Lfs_long:
+    mov x0, #-36
+    ret
+.Lfs_badfd:
+    mov x0, #-9
+    ret
+
+.Lfs_entries:
+    lsr x6, x0, #31
+    cbnz x6, .Lfs_badfd
+    cbz x2, .Lfs_invalid
+    lsr x6, x2, #31
+    cbnz x6, .Lfs_invalid
+    cbz x1, .Lfs_invalid
+    adds x6, x1, x2
+    b.cs .Lfs_invalid
+    mov x9, x0
+    mov x8, #61
+.Lfs_entries_again:
+    mov x0, x9
+    svc #0
+    cmn x0, #4
+    b.eq .Lfs_entries_again
+    ret
+
+.Lfs_dir:
+    cmp x3, #1
+    b.hi .Lfs_invalid
+    mov x8, #56
+    b .Lfs_path
+
+.Lfs_meta:
+    cmp x3, #1
+    b.hi .Lfs_invalid
+    cmp x5, #10
+    b.lo .Lfs_invalid
+    lsr x6, x5, #60
+    cbnz x6, .Lfs_invalid
+    lsl x5, x5, #3
+    mov x8, #291
+    b .Lfs_output
+
+.Lfs_target:
+    cbz x4, .Lfs_invalid
+    lsr x6, x4, #31
+    cbnz x6, .Lfs_invalid
+    mov x5, x4
+    mov x4, x3
+    mov x8, #78
+
+// x4 and x5 hold the output address and byte capacity. Keep the path read-only.
+.Lfs_output:
+    cbz x4, .Lfs_invalid
+    adds x6, x4, x5
+    b.cs .Lfs_invalid
+    cmp x6, x0
+    b.ls .Lfs_path
+    adds x6, x0, x2
+    b.cs .Lfs_invalid
+    cmp x4, x6
+    b.lo .Lfs_invalid
+
+.Lfs_path:
+    cbz x0, .Lfs_invalid
+    tbnz x1, #63, .Lfs_invalid
+    cbz x2, .Lfs_invalid
+    cmp x2, x1
+    b.hi .Lfs_invalid
+    adds x1, x0, x1
+    b.cs .Lfs_invalid
+    cmp x2, #4095
+    b.hi .Lfs_long
+    sub sp, sp, #4096
+    mov x6, #0
+.Lfs_copy:
+    ldrb w7, [x0, x6]
+    cbz w7, .Lfs_nul
+    strb w7, [sp, x6]
+    add x6, x6, #1
+    cmp x6, x2
+    b.lo .Lfs_copy
+    strb wzr, [sp, x6]
+    mov x1, sp
+    cmp x8, #56
+    b.eq .Lfs_open
+    cmp x8, #78
+    b.eq .Lfs_link
+
+// statx(AT_FDCWD, path, flags, STATX_BASIC_STATS, scratch)
+    mov x9, x4
+    eor x2, x3, #1
+    lsl x2, x2, #8
+    mov x3, #0x7ff
+    sub sp, sp, #256
+    mov x4, sp
+.Lfs_stat_again:
+    mov x0, #-100
+    svc #0
+    cmn x0, #4
+    b.eq .Lfs_stat_again
+    tbnz x0, #63, .Lfs_stat_done
+    ldr w6, [sp]
+    mov w7, #0x35f
+    and w6, w6, w7
+    cmp w6, w7
+    b.ne .Lfs_missing
+    ldrh w6, [sp, #28]
+    str x6, [x9]
+    ldr w6, [sp, #16]
+    str x6, [x9, #8]
+    ldr w6, [sp, #20]
+    str x6, [x9, #16]
+    ldr w6, [sp, #24]
+    str x6, [x9, #24]
+    ldr x6, [sp, #40]
+    str x6, [x9, #32]
+    ldr x6, [sp, #112]
+    str x6, [x9, #40]
+    ldr x6, [sp, #32]
+    str x6, [x9, #48]
+    ldr w6, [sp, #136]
+    str x6, [x9, #56]
+    ldr w6, [sp, #140]
+    str x6, [x9, #64]
+    ldr w6, [sp, #120]
+    str x6, [x9, #72]
+    mov x0, #0
+    b .Lfs_stat_done
+.Lfs_missing:
+    mov x0, #-61
+.Lfs_stat_done:
+    add sp, sp, #256
+    b .Lfs_done
+
+// AArch64 O_DIRECTORY and O_NOFOLLOW differ from their x86-64 values.
+.Lfs_open:
+    mov x2, #0x4000
+    orr x2, x2, #0x80000
+    cbnz x3, .Lfs_flags
+    orr x2, x2, #0x8000
+.Lfs_flags:
+    mov x3, #0
+.Lfs_open_again:
+    mov x0, #-100
+    svc #0
+    cmn x0, #4
+    b.eq .Lfs_open_again
+    b .Lfs_done
+
+.Lfs_link:
+    mov x2, x4
+    mov x3, x5
+.Lfs_link_again:
+    mov x0, #-100
+    svc #0
+    cmn x0, #4
+    b.eq .Lfs_link_again
+    cmp x0, x3
+    b.ne .Lfs_done
+    mov x0, #-36
+    b .Lfs_done
+.Lfs_nul:
+    mov x0, #-22
+.Lfs_done:
+    add sp, sp, #4096
+    ret
+fs_end:

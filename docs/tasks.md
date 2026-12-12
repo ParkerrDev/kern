@@ -45,3 +45,25 @@ Matching uses the Knuth-Morris-Pratt recurrence with lazily extended failure lin
 Use repeated `-e` or `-f` for an OR set. Use `-i` for folding and `-v` to invert. Quiet mode `-q` stops after the first selected record. List mode `-l` stops per operand. These take precedence over `-c`, which counts selected records. Otherwise `-n` prints one-based line numbers. Multiple files enable prefixes unless the last of `-H` and `-h` overrides the choice. A single dash denotes stdin, displayed as `(standard input)`. Use `--` to end options. The tool exits 0 for a selection, 1 for none and 2 on an encountered error. Early success makes no statement about unread data. A 64-bit signed counter overflow is a checked failure.
 
 [Public executable checks](../tests/lgrep.py) and the [Lean reference model](../proofs/Search.md) are separate. The reference scanner and the shipped failure-link implementation still require a refinement proof. The input, decimal display, descriptor and partial-output paths also remain outside the model.
+
+[Native run 49007964201](https://github.com/ParkerrDev/kern/actions/runs/49007964201) checked the same 122 focused cases and 57 public search recipes on both targets. [Receipts](../evaluation/evidence/grep-49007964201) include program hashes and expected and observed stream digests. The run predates the repair to the independent hard-link fixture. Reproduce its exact harness at commit `fcd5520`. Neither these results nor the reference proofs award M1 credit.
+
+## Directories and traversal
+
+```sh
+make utilities
+build/lls -l -A examples
+build/lfind -P utilities -name '*.kn' -type f -print0
+make fs-test
+make fs-catalog
+```
+
+[lls](../utilities/lls.kn) performs an unsigned byte mergesort. Its human format uses reversible lowercase hex escapes for backslashes and bytes outside printable ASCII. Long rows give the mode, link count, numeric user and group IDs, byte length and Unix timestamp. Symlink rows include the target. Use `--zero` for raw names. With recursion or multiple operands it emits paths instead of section headings. A long zero-terminated symlink row has an extra target field. The directory stack holds 2,048 frames. Live names share a 128 MiB arena and at most 4,194,304 sort entries. Explicit operand errors exit 2. Other partial results exit 1.
+
+[lfind](../utilities/lfind.kn) compiles predicates into short-circuit instructions and visits path occurrences. The default root is the working directory. `-P` reports symlinks and `-L` follows them, checking identities on the current ancestor path. A cycle is an error and the edge is skipped. A dangling target under `-L` can still match a link test. Use `-print0` for arbitrary filename bytes. Depth is zero at the root. Supported patterns use byte classes, asterisk, question mark and backslash quoting. A traversal error exits 1 and bad syntax exits 2. Pending names share 64 MiB and glob patterns share 8 MiB. See `--help` for parser bounds.
+
+Both programs strip trailing slashes before examining the final component. Linux resolves intermediate path components. In a changing namespace, the object looked up by a later call can differ from the one originally listed. These utilities provide no snapshot or confinement guarantee. Paths are limited to 4,095 bytes. Both programs bound their live descriptor count independently of depth. Stable-tree and concurrent-access proofs remain open.
+
+## Handling failures
+
+A `task(1)` uses exit 1 for unhandled runtime failures and interruption. An explicit `fail` still exits 2. `warn` writes one line to stderr. Signed `/` and `%` reject zero and the overflowing minimum integer divided by negative one. `bit(a,b)` is bitwise AND. The [filesystem operations](../native/task/fs.md) require a returning error branch. Only that branch can inspect the positive `errno()` value. For example, `try let fd=dir(path,n,0) else { warn("cannot open directory"); return 1; }` makes the descriptor visible on success. Use `try close(fd) else { return 1; }` to propagate a close error.

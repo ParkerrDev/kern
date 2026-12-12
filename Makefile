@@ -1,7 +1,7 @@
 .PHONY: all solver clean
 all: kern
 
-kern: $(wildcard src/*.s) native/task/runtime.s native/task/io-x86_64.s native/aarch64/ops.inc
+kern: $(wildcard src/*.s) native/task/runtime.s native/task/io-x86_64.s native/task/fs-x86_64.s native/aarch64/ops.inc
 	mkdir -p build
 	as --64 -g src/kern.s -o build/kern.o
 	ld -z noexecstack build/kern.o -o kern
@@ -133,13 +133,13 @@ proof-controls:
 .PHONY: cross cross-test
 cross: kern-cross
 
-build/arm-templates.bin: native/aarch64/templates.s native/task/arm.s native/task/io-aarch64.s native/aarch64/ops.inc
+build/arm-templates.bin: native/aarch64/templates.s native/task/arm.s native/task/io-aarch64.s native/task/fs-aarch64.s native/aarch64/ops.inc
 	mkdir -p build
 	clang --target=aarch64-linux-gnu -c $< -o build/arm-templates.o
 	LC_ALL=C readelf -rW build/arm-templates.o | grep -Fxq 'There are no relocations in this file.'
 	objcopy -I elf64-little -O binary --only-section=.text build/arm-templates.o $@
 
-kern-cross: $(wildcard src/*.s) native/task/runtime.s native/task/io-x86_64.s build/arm-templates.bin
+kern-cross: $(wildcard src/*.s) native/task/runtime.s native/task/io-x86_64.s native/task/fs-x86_64.s build/arm-templates.bin
 	as --64 -g --defsym ENABLE_ARM=1 src/kern.s -o build/cross.o
 	ld -z noexecstack build/cross.o -o $@
 
@@ -178,3 +178,23 @@ grep-test: build/lgrep build/lgrep.arm
 
 grep-catalog: build/lgrep
 	python3 evaluation/fixtures/cli.py evaluation/catalog/benchmark_suites.json --suite BS-GREP --binary build/lgrep > build/dev-grep.jsonl
+
+.PHONY: utilities fs-test fs-catalog
+utilities: build/lgrep build/lls build/lfind
+
+build/lls build/lfind: build/%: utilities/%.kn kern
+	./kern build $< --io --no-solver -o $@
+
+build/lls.arm build/lfind.arm: build/%.arm: utilities/%.kn kern-cross
+	./kern-cross build $< --io --target aarch64 --no-solver -o $@
+
+fs-test: build/lls build/lfind build/lls.arm build/lfind.arm
+	python3 tests/task_fs.py
+	python3 tests/lls.py build/lls --full
+	python3 tests/lls.py build/lls.arm --full --emulate
+	python3 tests/lfind.py build/lfind --full
+	python3 tests/lfind.py build/lfind.arm --full --emulate
+
+fs-catalog: build/lls build/lfind
+	python3 evaluation/fixtures/cli.py evaluation/catalog/benchmark_suites.json --suite BS-LS --binary build/lls > build/dev-lls.jsonl
+	python3 evaluation/fixtures/cli.py evaluation/catalog/benchmark_suites.json --suite BS-FIND --binary build/lfind > build/dev-lfind.jsonl

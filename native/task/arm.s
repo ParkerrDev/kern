@@ -22,6 +22,7 @@ op_TERROR:
     mov x2,#43
     mov x8,#64
     svc #0
+op_TDIE:
     mov x0,#2
     mov x8,#93
     svc #0
@@ -135,3 +136,45 @@ op_TEXIT:
     mov x8,#93
     svc #0
     brk #0
+
+op_TFS:
+.include "native/task/fs-aarch64.s"
+op_TPOP5:
+    ldr x5,[x28],#8
+op_TNEGATIVE:
+    tbnz x0,#63,.+8
+op_TAND:
+    and x0,x0,x1
+op_TDIVNZ:
+    cbnz x1,.+8
+op_TDIVOK:
+    mov x2,#0x8000000000000000
+    cmp x0,x2
+    ccmn x1,#1,#0,eq
+    b.ne .+8
+op_TINT:
+    adr x4,.Lcancel
+    stp x4,xzr,[sp,#-32]!
+    stp xzr,xzr,[sp,#16]
+    mov x0,#2
+    mov x1,sp
+    mov x2,#0
+    mov x3,#8
+    mov x8,#134
+    svc #0
+    add sp,sp,#32
+    b .Lint_done
+.Lcancel:
+    mov x0,#2
+    adr x1,.Lint_message
+    mov x2,#18
+    mov x8,#64
+    svc #0
+    mov x0,#1
+    mov x8,#93
+    svc #0
+    brk #0
+.Lint_message:
+    .ascii "kern: interrupted\n"
+    .balign 4
+.Lint_done:

@@ -6,6 +6,9 @@ t_equal: .quad 0
 t_error: .quad 0
 t_bytes: .quad 0
 t_main: .quad 0
+t_fs: .quad 0
+t_status: .quad 0
+t_errno: .quad 0
 .text
 task_init:
     mov qword ptr [stack_budget],8192
@@ -23,6 +26,9 @@ task_init:
     mov edx,tx_error-io_begin
     add rdx,rax
     mov [t_error],rdx
+    mov edx,tx_status-io_begin
+    mov ecx,[t_status]
+    mov [rax+rdx],ecx
     ret
 1:  arm TIO
     mov rax,[code_end]
@@ -31,6 +37,44 @@ task_init:
     mov rax,[code_end]
     mov [t_error],rax
     arm TERROR
+    mov rax,[code_end]
+    arm TDIE
+    cmp qword ptr [t_status],1
+    jne 2f
+    mov dword ptr [rax],0xd2800020
+2:  ret
+
+t_interrupt:
+    cmp qword ptr [arm_target],0
+    jne 1f
+    mov esi,offset tx_interrupt
+    mov ecx,tx_int_end-tx_interrupt
+    call append_code
+    jmp 2f
+1:  arm TINT
+2:  dual TOK,0x48,0x85,0xc0,0x0f,0x88
+    jmp t_reject
+
+# Copy the filesystem adapters once, behind an unconditional jump.
+# The code is shared even when the first use is in a skipped branch.
+t_fs_init:
+    cmp qword ptr [t_fs],0
+    jne 3f
+    dual JMP,0xe9
+    call t_hole
+    push rax
+    mov rax,[code_end]
+    mov [t_fs],rax
+    cmp qword ptr [arm_target],0
+    jne 1f
+    mov esi,offset fs_begin
+    mov ecx,fs_end-fs_begin
+    call append_code
+    jmp 2f
+1:  arm TFS
+2:  pop rdi
+    call patch
+3:
     ret
 
 task_finish:
@@ -204,8 +248,15 @@ t_put:
 # edi selects the adapter. esi is its machine arity including hidden
 # extents. Pop the prepared operands in reverse evaluation order.
 t_io_call:
+    xor edx,edx
+t_adapter:
+    push rdx
     push rdi
     mov eax,esi
+    cmp eax,6
+    jb 7f
+    dual TPOP5,0x41,0x59
+7:
     cmp eax,5
     jb 1f
     dual TPOP4,0x41,0x58
@@ -226,11 +277,19 @@ t_io_call:
     cmp edi,9
     je 6f
     mov rax,[t_io]
+    jb 7f
+    sub edi,10
+    mov rax,[t_fs]
+7:
     mov edx,[rax+rdi*4]
     add rax,rdx
 6:  call t_call
+    pop rdx
+    test edx,edx
+    jnz 8f
     dual TOK,0x48,0x85,0xc0,0x0f,0x88
     jmp t_reject
+8:  ret
 
 # STRING is copied as non-executed data in the RX image. No runtime
 # address escapes to user code. Append LF for say and fail (edi = 1).

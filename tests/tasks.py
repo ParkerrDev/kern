@@ -70,7 +70,7 @@ class Tasks(unittest.TestCase):
                      "number(1,b[4]);", "number(1,w[-1]);", "write(1,b,3,2);",
                      "number(1,9223372036854775807+1);", "number(1,-9223372036854775808-1);",
                      "number(1,9223372036854775807*2);", "number(1,-(-9223372036854775808));",
-                     "number(1,arg(999,b));", "bad();", "close(-1);", "byte(1,256);"]:
+                     "number(1,7/0);", "number(1,-9223372036854775808%-1);", "number(1,arg(999,b));", "bad();", "close(-1);", "byte(1,256);"]:
             source = ("task {buf b[4]; words w[4]; proc bad(){return 1;} proc main(){"
                       "if false {bad();} w[0]=b[0]; if w[0]!=0 {return 3;} " + body + 'say("escaped"); return 0;}}')
             self.execute(source, 2, b"")

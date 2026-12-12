@@ -22,7 +22,8 @@ tx_error:
     mov edx,tx_end-.Ltask_message
     syscall
     mov eax,60
-    mov edi,2
+    .byte 0xbf
+tx_status: .long 2
     syscall
     ud2
 .Ltask_message:
@@ -76,3 +77,33 @@ tx_start:
     jmp rax
     .ascii "KRN1"
 tx_finish:
+
+.include "native/task/fs-x86_64.s"
+tx_interrupt:
+    sub rsp,32
+    lea rax,[rip+.Ltx_cancel]
+    mov [rsp],rax
+    mov qword ptr [rsp+8],0x04000000
+    mov [rsp+16],rax
+    mov qword ptr [rsp+24],0
+    mov edi,2
+    mov rsi,rsp
+    xor edx,edx
+    mov r10d,8
+    mov eax,13
+    syscall
+    add rsp,32
+    jmp tx_int_end
+.Ltx_cancel:
+    mov eax,1
+    mov edi,2
+    lea rsi,[rip+.Ltx_int_message]
+    mov edx,18
+    syscall
+    mov eax,60
+    mov edi,1
+    syscall
+    ud2
+.Ltx_int_message:
+    .ascii "kern: interrupted\n"
+tx_int_end:

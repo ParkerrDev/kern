@@ -103,6 +103,15 @@ class Catalog(unittest.TestCase):
         row = cli.exercise(case, Path(shutil.which("true")))
         self.assertFalse(row["matched"], row)
 
+    def test_hardlink_identity(self):
+        case = self.cases["BS-FIND-0022"]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            actual = cli.expand(case, root)
+            self.assertTrue((root / "tree/x").samefile(root / "tree/copy"))
+            self.assertEqual(actual.output, cli.expand(case).output)
+            self.assertEqual(actual.output, summary(paths(b"tree/x\0tree/copy\0tree/a/f\0")))
+
     def test_live_controls(self):
         for name in ("BS-LS-0026", "BS-FIND-0032", "BS-FIND-0033", "BS-FIND-0034"):
             with self.subTest(name=name):

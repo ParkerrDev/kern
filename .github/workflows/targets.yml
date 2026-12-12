@@ -23,10 +23,15 @@ jobs:
           .venv/bin/pip install --only-binary=:all: --require-hashes -r .venv/solver.txt
           make kern cross
           python3 tests/targets.py --build --run x86_64
-          make build/lgrep build/lgrep.arm
+          make utilities build/lgrep.arm build/lls.arm build/lfind.arm
+          for name in lls lfind; do
+            cp "build/$name" "build/targets/x86_64/$name"
+            cp "build/$name.arm" "build/targets/aarch64/$name"
+            python3 "tests/$name.py" "build/$name" --full | tee "build/targets/x86_64/$name.json"
+          done
           cp build/lgrep build/targets/x86_64/lgrep
           cp build/lgrep.arm build/targets/aarch64/lgrep
-          (cd build/targets/aarch64 && sha256sum lgrep > lgrep.sha256)
+          (cd build/targets/aarch64 && sha256sum lgrep lls lfind > lgrep.sha256)
           python3 tests/lgrep.py build/lgrep --full | tee build/targets/x86_64/search.json
           make grep-catalog
           cp build/dev-grep.jsonl build/targets/x86_64/grep.jsonl
@@ -53,7 +58,10 @@ jobs:
           set -o pipefail
           test "$(uname -m)" = aarch64
           python3 tests/targets.py --run aarch64
-          (cd build/targets/aarch64 && sha256sum -c lgrep.sha256 && chmod 700 lgrep)
+          (cd build/targets/aarch64 && sha256sum -c lgrep.sha256 && chmod 700 lgrep lls lfind)
+          for name in lls lfind; do
+            python3 "tests/$name.py" "build/targets/aarch64/$name" --full | tee "build/targets/aarch64/$name.json"
+          done
           python3 tests/lgrep.py build/targets/aarch64/lgrep --full | tee build/targets/aarch64/search.json
           python3 evaluation/fixtures/cli.py evaluation/catalog/benchmark_suites.json --suite BS-GREP --binary build/targets/aarch64/lgrep > build/targets/aarch64/grep.jsonl
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -62,6 +70,8 @@ jobs:
           path: |
             build/targets/aarch64/run.json
             build/targets/aarch64/search.json
+            build/targets/aarch64/lls.json
+            build/targets/aarch64/lfind.json
             build/targets/aarch64/grep.jsonl
           if-no-files-found: error
           retention-days: 14

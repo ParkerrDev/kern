@@ -15,9 +15,17 @@
 .equ T_NUMBER,312
 .equ T_BYTE,313
 .equ T_IS,314
-.equ T_SAY,315
-.equ T_FAIL,316
-.equ T_GLOBAL,317
+.equ T_DIR,315
+.equ T_ENTRIES,316
+.equ T_META,317
+.equ T_TARGET,318
+.equ T_SAY,319
+.equ T_FAIL,320
+.equ T_WARN,321
+.equ T_TRY,322
+.equ T_ERRNO,323
+.equ T_BIT,324
+.equ T_GLOBAL,325
 .equ T_KIND,24
 .equ T_USED,32
 .equ T_SORT,40
@@ -27,7 +35,8 @@
 task_name: .asciz "v_task"
 task_words:
     .asciz "buf","words","var","proc","while","return","argc","arg","open","read"
-    .asciz "write","close","number","byte","is","say","fail",""
+    .asciz "write","close","number","byte","is","dir","entries","meta","target"
+    .asciz "say","fail","warn","try","errno","bit",""
 .bss
 task_mode: .quad 0
 allow_io: .quad 0
@@ -70,6 +79,8 @@ task_main:
     error "E76 last procedure must be main()"
 task_order:
     error "E77 control flow after return"
+task_handler:
+    error "E78 try needs a checked operation and a returning error block"
 
 # Task symbols reuse the count and address fields from pure functions.
 # rdi = name, rsi = kind for creation.
@@ -144,8 +155,20 @@ task_parse:
     jnz task_policy
     mov qword ptr [task_mode],1
     mov qword ptr [t_top],offset t_symbols
-    call task_init
     call next
+    mov qword ptr [t_status],2
+    cmp qword ptr [tok],40
+    jne 3f
+    call next
+    cmp qword ptr [tok],NUM
+    jne task_syntax
+    mov rax,[lexeme]
+    cmp word ptr [rax],49
+    jne task_syntax
+    dec qword ptr [t_status]
+    call next
+    want 41
+3:  call task_init
     want 123
 .Lt_decl:
     mov r12,[tok]
@@ -258,6 +281,12 @@ t_procedure:
     jmp 4b
 5:  call t_prologue
     mov r13,rax
+    cmp qword ptr [t_main],0
+    je 6f
+    cmp qword ptr [t_status],1
+    jne 6f
+    call t_interrupt
+6:
     call t_block
     test eax,eax
     jz task_return
@@ -307,6 +336,10 @@ t_statement:
     je .Lt_say
     cmp r12,T_FAIL
     je .Lt_say
+    cmp r12,T_WARN
+    je .Lt_say
+    cmp r12,T_TRY
+    je .Lt_try
     cmp r12,T_WRITE
     jb task_syntax
     cmp r12,T_BYTE
@@ -379,8 +412,8 @@ t_statement:
     call next
     want 40
     xor eax,eax
-    cmp r12,T_FAIL
-    sete al
+    cmp r12,T_SAY
+    setne al
     inc eax
     call literal
     call push_result
@@ -405,6 +438,52 @@ t_statement:
 .Lt_done:
     xor eax,eax
     done
+.Lt_try:
+    call next
+    xor r13d,r13d
+    cmp qword ptr [tok],LET
+    jne 1f
+    call next
+    call name
+    mov r13,rax
+    want 61
+1:  mov r12,[tok]
+    cmp r12,T_CLOSE
+    je 2f
+    cmp r12,T_META
+    je 2f
+    cmp r12,T_DIR
+    jb task_handler
+    cmp r12,T_TARGET
+    ja task_handler
+    test r13,r13
+    jz task_handler
+    jmp 3f
+2:  test r13,r13
+    jnz task_handler
+3:  call t_try_builtin
+    call slot
+    mov r14,rax
+    call store_slot
+    dual TNEGATIVE,0x48,0x85,0xc0,0x0f,0x89
+    call t_hole
+    mov r15,rax
+    want ELSE
+    push [t_errno]
+    mov [t_errno],r14
+    call t_block
+    pop [t_errno]
+    test eax,eax
+    jz task_handler
+    mov rdi,r15
+    call patch
+    test r13,r13
+    jz .Lt_done
+    mov rdi,r13
+    mov esi,LET
+    call t_add
+    mov [rax+F_CODE],r14
+    jmp .Lt_done
 .Lt_loop:
     mov r13,[code_end]
     call t_condition
