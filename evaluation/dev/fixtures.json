@@ -1,0 +1,825 @@
+{
+  "catalog_sha256": "e8f324491908e5604f7be278d5cb8bdc5b35e78f604a03ace7aa54b08ec25e0d",
+  "cells": [
+    {
+      "acceptance": "BLOCKED",
+      "catalog": {
+        "core_performance_case": false,
+        "fixture_digest": null,
+        "id": "BS-TOOL-0001",
+        "name": "clean_install",
+        "oracle": "Documented workflow outcomes and artifact hashes.",
+        "parameters": {
+          "targets": [
+            "x86_64-linux-gnu",
+            "aarch64-linux-gnu"
+          ],
+          "task": "clean_install",
+          "trials": 3
+        },
+        "scope": "M1",
+        "status": "NOT_RUN",
+        "suite_id": "BS-TOOL"
+      },
+      "development": "partial",
+      "fixture_sha256": "5b71e5616902f227b3611f6902c80cbe4219e7fb09079f66d06e3f7df3199e14",
+      "gap": "An x86-64 host and fresh prefixes cannot demonstrate a native AArch64 installation.",
+      "protocol": "Three independent private installs with a pinned solver. Run the installed compiler."
+    },
+    {
+      "acceptance": "BLOCKED",
+      "catalog": {
+        "core_performance_case": false,
+        "fixture_digest": null,
+        "id": "BS-TOOL-0002",
+        "name": "offline_build",
+        "oracle": "Documented workflow outcomes and artifact hashes.",
+        "parameters": {
+          "targets": [
+            "x86_64-linux-gnu",
+            "aarch64-linux-gnu"
+          ],
+          "task": "offline_build",
+          "trials": 1
+        },
+        "scope": "M1",
+        "status": "NOT_RUN",
+        "suite_id": "BS-TOOL"
+      },
+      "development": "partial",
+      "fixture_sha256": "14fc0b7167a3b848bda333590edfd2ba576589af1e960b6e23c79aa99d6202ea",
+      "gap": "The AArch64 build uses an external sysroot and the installed cross-compiler.",
+      "protocol": "Use installed tools and the locked Makefile to build all four utilities without external networking."
+    },
+    {
+      "acceptance": "BLOCKED",
+      "catalog": {
+        "core_performance_case": false,
+        "fixture_digest": null,
+        "id": "BS-TOOL-0003",
+        "name": "documented_examples",
+        "oracle": "Documented workflow outcomes and artifact hashes.",
+        "parameters": {
+          "targets": [
+            "x86_64-linux-gnu",
+            "aarch64-linux-gnu"
+          ],
+          "task": "documented_examples",
+          "trials": 1
+        },
+        "scope": "M1",
+        "status": "NOT_RUN",
+        "suite_id": "BS-TOOL"
+      },
+      "development": "partial",
+      "fixture_sha256": "fb2f476e7f944d282197ceca0febc584108adcb205f39b4dfa6ce5ae97ffb70b",
+      "gap": "The inventory covers fenced Kern code in README and docs. Full public API coverage is open.",
+      "protocol": "Check or execute the pinned public Kern fences with explicit outcomes."
+    },
+    {
+      "acceptance": "BLOCKED",
+      "catalog": {
+        "core_performance_case": false,
+        "fixture_digest": null,
+        "id": "BS-TOOL-0004",
+        "name": "formatter_idempotence",
+        "oracle": "Documented workflow outcomes and artifact hashes.",
+        "parameters": {
+          "targets": [
+            "x86_64-linux-gnu",
+            "aarch64-linux-gnu"
+          ],
+          "task": "formatter_idempotence",
+          "trials": 1
+        },
+        "scope": "M1",
+        "status": "NOT_RUN",
+        "suite_id": "BS-TOOL"
+      },
+      "development": "partial",
+      "fixture_sha256": "722461db28fdf9808bf3e224020d7c7c6568f13abc285466a2a430525887f4d8",
+      "gap": "The formatter runs on x86-64 only.",
+      "protocol": "Run the repository formatter corpus and require identical second formatting."
+    },
+    {
+      "acceptance": "BLOCKED",
+      "catalog": {
+        "core_performance_case": false,
+        "fixture_digest": null,
+        "id": "BS-TOOL-0005",
+        "name": "editor_diagnostics",
+        "oracle": "Documented workflow outcomes and artifact hashes.",
+        "parameters": {
+          "targets": [
+            "x86_64-linux-gnu",
+            "aarch64-linux-gnu"
+          ],
+          "task": "editor_diagnostics",
+          "trials": 1
+        },
+        "scope": "M1",
+        "status": "NOT_RUN",
+        "suite_id": "BS-TOOL"
+      },
+      "development": "partial",
+      "fixture_sha256": "7edd5fdfc93a4a1cfa21e49f59fe2eef856f41d27f498be6af9eb77b55f635cd",
+      "gap": "Structured errors expose cause lines. Column spans and an agent repair study remain open.",
+      "protocol": "Compare code, path, cause line and empty output on seven invalid inputs per target."
+    },
+    {
+      "acceptance": "BLOCKED",
+      "catalog": {
+        "core_performance_case": false,
+        "fixture_digest": null,
+        "id": "BS-TOOL-0006",
+        "name": "editor_definitions",
+        "oracle": "Documented workflow outcomes and artifact hashes.",
+        "parameters": {
+          "targets": [
+            "x86_64-linux-gnu",
+            "aarch64-linux-gnu"
+          ],
+          "task": "editor_definitions",
+          "trials": 1
+        },
+        "scope": "M1",
+        "status": "NOT_RUN",
+        "suite_id": "BS-TOOL"
+      },
+      "development": "partial",
+      "fixture_sha256": "b390dec47b7d5a0916012b0b22aa10e923bf344ecc9183f04a05bedbd8ed9cd4",
+      "gap": "The protocol reports declaration sites and types. Reference resolution remains open.",
+      "protocol": "Run the public symbols reader on pure and task sources for both targets."
+    },
+    {
+      "acceptance": "BLOCKED",
+      "catalog": {
+        "core_performance_case": false,
+        "fixture_digest": null,
+        "id": "BS-TOOL-0007",
+        "name": "debugger_stack",
+        "oracle": "Documented workflow outcomes and artifact hashes.",
+        "parameters": {
+          "targets": [
+            "x86_64-linux-gnu",
+            "aarch64-linux-gnu"
+          ],
+          "task": "debugger_stack",
+          "trials": 1
+        },
+        "scope": "M1",
+        "status": "NOT_RUN",
+        "suite_id": "BS-TOOL"
+      },
+      "development": "partial",
+      "fixture_sha256": "cea80ae67feedd813a2dd1142df92b68253866a6d69b2a54e9ca78ee7d23f13d",
+      "gap": "One public two-frame fixture. Local ARM debugging uses QEMU.",
+      "protocol": "Replay the batch GDB session and locate the caller and callee."
+    },
+    {
+      "acceptance": "BLOCKED",
+      "catalog": {
+        "core_performance_case": false,
+        "fixture_digest": null,
+        "id": "BS-TOOL-0008",
+        "name": "debugger_locals",
+        "oracle": "Documented workflow outcomes and artifact hashes.",
+        "parameters": {
+          "targets": [
+            "x86_64-linux-gnu",
+            "aarch64-linux-gnu"
+          ],
+          "task": "debugger_locals",
+          "trials": 1
+        },
+        "scope": "M1",
+        "status": "NOT_RUN",
+        "suite_id": "BS-TOOL"
+      },
+      "development": "partial",
+      "fixture_sha256": "71eb85d7c85a496289bb12c7869b986cb642e56e9e63871bdb6cee34eb7d7df7",
+      "gap": "One checked local and argument. Local ARM debugging uses QEMU.",
+      "protocol": "Observe the callee argument and live local at source line four."
+    },
+    {
+      "acceptance": "BLOCKED",
+      "catalog": {
+        "core_performance_case": false,
+        "fixture_digest": null,
+        "id": "BS-TOOL-0009",
+        "name": "debugger_breakpoint",
+        "oracle": "Documented workflow outcomes and artifact hashes.",
+        "parameters": {
+          "targets": [
+            "x86_64-linux-gnu",
+            "aarch64-linux-gnu"
+          ],
+          "task": "debugger_breakpoint",
+          "trials": 1
+        },
+        "scope": "M1",
+        "status": "NOT_RUN",
+        "suite_id": "BS-TOOL"
+      },
+      "development": "partial",
+      "fixture_sha256": "d43795b436faf1481f1319f4a1932a6056f86a2b8dd4c16402cf58ef4fa46b8b",
+      "gap": "Offsets are translated using the map. Local ARM debugging uses QEMU.",
+      "protocol": "Break on the mapped instruction, resume and require exit 42."
+    },
+    {
+      "acceptance": "BLOCKED",
+      "catalog": {
+        "core_performance_case": false,
+        "fixture_digest": null,
+        "id": "BS-TOOL-0010",
+        "name": "lockfile_tamper",
+        "oracle": "Documented workflow outcomes and artifact hashes.",
+        "parameters": {
+          "targets": [
+            "x86_64-linux-gnu",
+            "aarch64-linux-gnu"
+          ],
+          "task": "lockfile_tamper",
+          "trials": 1
+        },
+        "scope": "M1",
+        "status": "NOT_RUN",
+        "suite_id": "BS-TOOL"
+      },
+      "development": "partial",
+      "fixture_sha256": "b22c1af7377b76bc0cc4d2d0c457793112511d4cabb81a59cd57ee6eea8cb53a",
+      "gap": "Only the x86-64 packaging path exists.",
+      "protocol": "Reject one digest mutation with the original and then a replaced detached checksum."
+    },
+    {
+      "acceptance": "BLOCKED",
+      "catalog": {
+        "core_performance_case": false,
+        "fixture_digest": null,
+        "id": "BS-TOOL-0011",
+        "name": "source_roundtrip",
+        "oracle": "Documented workflow outcomes and artifact hashes.",
+        "parameters": {
+          "targets": [
+            "x86_64-linux-gnu",
+            "aarch64-linux-gnu"
+          ],
+          "task": "source_roundtrip",
+          "trials": 1
+        },
+        "scope": "M1",
+        "status": "NOT_RUN",
+        "suite_id": "BS-TOOL"
+      },
+      "development": "partial",
+      "fixture_sha256": "0ad8353b129779050ab08483628d6239731da77afd919065619e55261e1df88d",
+      "gap": "Compiled outputs cover selected programs. Full semantic equivalence remains open.",
+      "protocol": "Compare source tokens, comments and target bytes before and after formatting."
+    },
+    {
+      "acceptance": "BLOCKED",
+      "catalog": {
+        "core_performance_case": false,
+        "fixture_digest": null,
+        "id": "BS-TOOL-0012",
+        "name": "independent_reproduction",
+        "oracle": "Documented workflow outcomes and artifact hashes.",
+        "parameters": {
+          "targets": [
+            "x86_64-linux-gnu",
+            "aarch64-linux-gnu"
+          ],
+          "task": "independent_reproduction",
+          "trials": 1
+        },
+        "scope": "M1",
+        "status": "NOT_RUN",
+        "suite_id": "BS-TOOL"
+      },
+      "development": "blocked",
+      "fixture_sha256": "73bbdfd91bb2519be9de0f1f43d7d9e0a498763e1371efcb2b50acb0d9e2b24f",
+      "gap": "No independent evaluator or environment.",
+      "protocol": "Requires separately controlled reproduction and its raw evidence."
+    },
+    {
+      "acceptance": "BLOCKED",
+      "catalog": {
+        "core_performance_case": false,
+        "fixture_digest": null,
+        "id": "BS-TOOL-0013",
+        "name": "reproducibility/x86_64-linux-gnu",
+        "oracle": "Documented workflow outcomes and artifact hashes.",
+        "parameters": {
+          "clean_builds": 3,
+          "expected": "identical canonical release hashes",
+          "target": "x86_64-linux-gnu"
+        },
+        "scope": "M1",
+        "status": "NOT_RUN",
+        "suite_id": "BS-TOOL"
+      },
+      "development": "partial",
+      "fixture_sha256": "b7c45cf75f401921a05299c040b9dfa3417d6903be5bc57a18ce08652beee34c",
+      "gap": "The compiler has a single backend and no approved canonical release profile.",
+      "protocol": "Compare exact linked utility hashes across three independent clean application trees."
+    },
+    {
+      "acceptance": "BLOCKED",
+      "catalog": {
+        "core_performance_case": false,
+        "fixture_digest": null,
+        "id": "BS-TOOL-0014",
+        "name": "reproducibility/aarch64-linux-gnu",
+        "oracle": "Documented workflow outcomes and artifact hashes.",
+        "parameters": {
+          "clean_builds": 3,
+          "expected": "identical canonical release hashes",
+          "target": "aarch64-linux-gnu"
+        },
+        "scope": "M1",
+        "status": "NOT_RUN",
+        "suite_id": "BS-TOOL"
+      },
+      "development": "partial",
+      "fixture_sha256": "7eaef5b90f7a496157f49aff81c104da69240ea679cb564b32266f57f91cb54f",
+      "gap": "The compiler has a single backend and no approved canonical release profile.",
+      "protocol": "Compare exact linked utility hashes across three independent clean application trees."
+    },
+    {
+      "acceptance": "BLOCKED",
+      "catalog": {
+        "core_performance_case": false,
+        "fixture_digest": null,
+        "id": "BS-TOOL-0015",
+        "name": "startup/lgrep",
+        "oracle": "Documented workflow outcomes and artifact hashes.",
+        "parameters": {
+          "fresh_process": true,
+          "invocation": [
+            "lgrep",
+            "--version"
+          ],
+          "optimization_profile": "optimized",
+          "oracle": "Correct build/version text and successful exit",
+          "page_cache": "warm",
+          "program": "lgrep",
+          "samples": 100
+        },
+        "scope": "M1",
+        "status": "NOT_RUN",
+        "suite_id": "BS-TOOL"
+      },
+      "development": "blocked",
+      "fixture_sha256": "fe761f453f72c26a98312d542a1a14399e490bbf6b20549ea9118430e8a94e02",
+      "gap": "No optimized backend or approved warm-cache startup environment.",
+      "protocol": "Require 100 fresh optimized invocations per program on a qualified warm page cache."
+    },
+    {
+      "acceptance": "BLOCKED",
+      "catalog": {
+        "core_performance_case": false,
+        "fixture_digest": null,
+        "id": "BS-TOOL-0016",
+        "name": "startup/lls",
+        "oracle": "Documented workflow outcomes and artifact hashes.",
+        "parameters": {
+          "fresh_process": true,
+          "invocation": [
+            "lls",
+            "--version"
+          ],
+          "optimization_profile": "optimized",
+          "oracle": "Correct build/version text and successful exit",
+          "page_cache": "warm",
+          "program": "lls",
+          "samples": 100
+        },
+        "scope": "M1",
+        "status": "NOT_RUN",
+        "suite_id": "BS-TOOL"
+      },
+      "development": "blocked",
+      "fixture_sha256": "21f83f41105012a31207f566612d2e90a5ff0c421c5f88de6fbe1f2d964e1b64",
+      "gap": "No optimized backend or approved warm-cache startup environment.",
+      "protocol": "Require 100 fresh optimized invocations per program on a qualified warm page cache."
+    },
+    {
+      "acceptance": "BLOCKED",
+      "catalog": {
+        "core_performance_case": false,
+        "fixture_digest": null,
+        "id": "BS-TOOL-0017",
+        "name": "startup/lfind",
+        "oracle": "Documented workflow outcomes and artifact hashes.",
+        "parameters": {
+          "fresh_process": true,
+          "invocation": [
+            "lfind",
+            "--version"
+          ],
+          "optimization_profile": "optimized",
+          "oracle": "Correct build/version text and successful exit",
+          "page_cache": "warm",
+          "program": "lfind",
+          "samples": 100
+        },
+        "scope": "M1",
+        "status": "NOT_RUN",
+        "suite_id": "BS-TOOL"
+      },
+      "development": "blocked",
+      "fixture_sha256": "ec4a2b8237a1348cd943077f63a3bb27b842992727ce469e9d7a7e069aa81fad",
+      "gap": "No optimized backend or approved warm-cache startup environment.",
+      "protocol": "Require 100 fresh optimized invocations per program on a qualified warm page cache."
+    },
+    {
+      "acceptance": "BLOCKED",
+      "catalog": {
+        "core_performance_case": false,
+        "fixture_digest": null,
+        "id": "BS-TOOL-0018",
+        "name": "startup/lfetch",
+        "oracle": "Documented workflow outcomes and artifact hashes.",
+        "parameters": {
+          "fresh_process": true,
+          "invocation": [
+            "lfetch",
+            "--version"
+          ],
+          "optimization_profile": "optimized",
+          "oracle": "Correct build/version text and successful exit",
+          "page_cache": "warm",
+          "program": "lfetch",
+          "samples": 100
+        },
+        "scope": "M1",
+        "status": "NOT_RUN",
+        "suite_id": "BS-TOOL"
+      },
+      "development": "blocked",
+      "fixture_sha256": "f8530642e839dcce964c0a9a86b3d074916c06707c1bc62a6903bb02afffc6be",
+      "gap": "No optimized backend or approved warm-cache startup environment.",
+      "protocol": "Require 100 fresh optimized invocations per program on a qualified warm page cache."
+    }
+  ],
+  "dev_metrics": [
+    "MET-DEV-001",
+    "MET-DEV-002",
+    "MET-DEV-003",
+    "MET-DEV-004",
+    "MET-DEV-005",
+    "MET-DEV-006",
+    "MET-DEV-007",
+    "MET-DEV-008",
+    "MET-DEV-009",
+    "MET-DEV-010",
+    "MET-DEV-011",
+    "MET-DEV-012",
+    "MET-DEV-013",
+    "MET-DEV-014"
+  ],
+  "errors": [
+    {
+      "code": "E12",
+      "label": "type",
+      "line": 2,
+      "source": "# injected cause\nfn main() = true\n"
+    },
+    {
+      "code": "E11",
+      "label": "condition",
+      "line": 3,
+      "source": "# injected cause\n\nfn main() = if 1 {1} else {0}\n"
+    },
+    {
+      "code": "E16",
+      "label": "unused",
+      "line": 4,
+      "source": "# injected cause\n\n\nfn main() = { let a=1; 0 }\n"
+    },
+    {
+      "code": "E18",
+      "label": "move",
+      "line": 5,
+      "source": "# injected cause\n\n\n\nfn main() = { let a=[1]; let b=a; len(a)+len(b) }\n"
+    },
+    {
+      "code": "E20",
+      "label": "bounds",
+      "line": 6,
+      "source": "# injected cause\n\n\n\n\nfn main(x) = { let a=[1]; a[x] }\n"
+    },
+    {
+      "code": "E30",
+      "label": "overflow",
+      "line": 7,
+      "source": "# injected cause\n\n\n\n\n\nfn main(x) = x+1\n"
+    },
+    {
+      "code": "E31",
+      "label": "divisor",
+      "line": 8,
+      "source": "# injected cause\n\n\n\n\n\n\nfn main(x) = 1/x\n"
+    }
+  ],
+  "examples": {
+    "README.md#0": {
+      "outcomes": [
+        {
+          "argv": [
+            "-19"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "300a"
+        },
+        {
+          "argv": [
+            "17"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "31370a"
+        },
+        {
+          "argv": [
+            "103"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "3130300a"
+        }
+      ],
+      "sha256": "7c2e6a27aabcc42f93952d6a2dc17de4bcfccf19a99b80e51c0066dd1546d1de"
+    },
+    "docs/language.md#0": {
+      "outcomes": [
+        {
+          "argv": [
+            "-1"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "300a"
+        },
+        {
+          "argv": [
+            "0"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "300a"
+        },
+        {
+          "argv": [
+            "73"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "37330a"
+        }
+      ],
+      "sha256": "aa1d8be0753852be9fe7ec3765a0820dd1f0b83ab762e25480a967885144cb4e"
+    },
+    "docs/language.md#1": {
+      "outcomes": [],
+      "sha256": "58b622c4203344f8c49a52d34ceff4412f1c2b08f4f570051ddd993d88917b87"
+    },
+    "docs/language.md#2": {
+      "outcomes": [],
+      "sha256": "9a5cb826e3faf6c1833092f5ca64888f275b282ae32708c943ffb7b68fdf6f63"
+    },
+    "docs/language.md#3": {
+      "outcomes": [],
+      "sha256": "a0d9352c9dd1817eab356410fa80ac1d28edc7af39ddcea8541417a6a25e294c"
+    },
+    "docs/language.md#4": {
+      "outcomes": [
+        {
+          "argv": [
+            "-1"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "300a"
+        },
+        {
+          "argv": [
+            "2"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "390a"
+        },
+        {
+          "argv": [
+            "4"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "300a"
+        }
+      ],
+      "sha256": "6065fb7e916f44bc48643ec4a1d679cf07cfa498523f0074eab57eca5d187667"
+    },
+    "docs/language.md#5": {
+      "outcomes": [
+        {
+          "argv": [
+            "-3"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "2d350a"
+        },
+        {
+          "argv": [
+            "21"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "34330a"
+        }
+      ],
+      "sha256": "ba3c05a269e247beb46db254671a3a1a2b390ba735f1d1943509712300d29f54"
+    },
+    "docs/resilience.md#0": {
+      "outcomes": [
+        {
+          "argv": [
+            "8",
+            "5",
+            "-1"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "350a"
+        },
+        {
+          "argv": [
+            "-9223372036854775808",
+            "9223372036854775807",
+            "0"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "300a"
+        }
+      ],
+      "sha256": "357bab85a766b21078756b657db75f76f0250b29f0e24ca1ef83d96dac709796"
+    },
+    "docs/tasks.md#0": {
+      "outcomes": [
+        {
+          "argv": [],
+          "exit": 0,
+          "input_hex": "004b65726e0a80ff410d0a000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "stderr_hex": "",
+          "stdout_hex": "004b65726e0a80ff410d0a000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"
+        },
+        {
+          "argv": [],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": ""
+        }
+      ],
+      "sha256": "af10d7efdd431184e75098b33092b57dc79595b917bf0058408b166dee01c3ab"
+    },
+    "docs/tasks.md#1": {
+      "outcomes": [
+        {
+          "argv": [],
+          "exit": 0,
+          "input_hex": "313233",
+          "stderr_hex": "",
+          "stdout_hex": "340a"
+        },
+        {
+          "argv": [],
+          "exit": 0,
+          "input_hex": "31323334353637",
+          "stderr_hex": "",
+          "stdout_hex": "300a"
+        },
+        {
+          "argv": [],
+          "exit": 2,
+          "input_hex": "3132333435363738",
+          "stderr_hex": "7265717565737420746f6f206c617267650a",
+          "stdout_hex": ""
+        }
+      ],
+      "sha256": "e150c64d8b66fda626384c90fa250b943a08a3adfb179e08d94a932cc6c39966"
+    }
+  },
+  "harness": {
+    "__init__.py": "a2364334b744d9fa3d01a21dedee00f2dc5434f81c2a2dff20f6734bae869ce3",
+    "__main__.py": "0292f8c0aa6958629498eee8ccb5d203d2d84e67f4c499c4d21d299f59b36204",
+    "examples.py": "4ec8184fb9a4b943e9dbf9f85c59c207232aaed4497b16e1ded0a43ff83ac799",
+    "verify.py": "efc87c2fa2994150c34b00a6ebf26acf146295d6d57767b4de191fedbd7c43d4",
+    "workflows.py": "e6a9b524ca7f81ac8f88242cdca698e2db3c3e8fc9191636701fada91497853a"
+  },
+  "inputs": {
+    "Makefile": "53eba1f3f616b7bb43fd88eecfdd5299848711b78d51ecc02d1e3d385806d1ef",
+    "examples/anomaly.kn": "3c8459fbe6b12967ab8930fed66d1824523473a4995e4174a31829a0d7dfdfc1",
+    "examples/anomaly.laws.kn": "b4808d841f0609e75e6f26cfe7488e758c0b40ad8954dfc504e89b67f9aa4b72",
+    "examples/array.kn": "270a73620c210547f1f7272b8b3ea7768e2ab450c334cea8d865a5cebba656d7",
+    "examples/ceiling.laws.kn": "a3a5223175a79f39d4c30d344430ceb872ff38bdc50bc9f4cd6359d882e82361",
+    "examples/clamp.kn": "441afc05bc2d5ec10d45fc530b01808b30486dcea24d8e58a8ddbfdc4883b6b5",
+    "examples/debug.kn": "96f4c2fd2a54d80ba2f92d2210c4d11d52d6758044dc8064b40f3d3fb33f1242",
+    "examples/laws.kn": "44650428d47dd8702975db4343a4a46b88ab3585171bf94a59192842168b2239",
+    "examples/math.kn": "111696b67c97f81eeb51d71a41f689d3a8384efa6d3916ec46ab9b93ef51e200",
+    "examples/packet.kn": "031920f7c43039e9e8c57e14d80253867de37ab50952cd8e328655ea03d2f0de",
+    "examples/raw-arm.kn": "8ebacf4a0965812bd2475eecd7a3c544edc1e1ecf4f5c5c82be9dc591f97a1e8",
+    "examples/raw.kn": "ba3c05a269e247beb46db254671a3a1a2b390ba735f1d1943509712300d29f54",
+    "examples/sensors.kn": "3712dab24981ab4a202629b574da192047490047bd9428b417ae04c918da0233",
+    "examples/sensors.laws.kn": "6e0bcbe5f82ece4d393945aa3876ebf0b121c5e1b8f4312cfbd62d97df094690",
+    "examples/square.kn": "b0141fd5fd3bb88f872f764f7d91d3f72e47433dc8113ac77d5822b885be0911",
+    "examples/sum.kn": "4f24fabef54c26fe786e9facf6e60cd3485df723a43aa6000453c5679ce7c31c",
+    "native/aarch64/ops.inc": "4ab9b1c77ac1d81d9921dfde2f71c07b3e3a5f01a27b71ae3df569cc960772b6",
+    "native/aarch64/templates.s": "5fb1a89e05f5adee9e1a3b014a3387e2fa38a8ebe1998a7461e711c8856267d2",
+    "native/fmt/fmt.s": "78fcb3cb681c8ecd209cc4ff2eaf69b1b1646666edd5ab11befa7142c3b7311d",
+    "native/locate/locate.s": "6c4562843e976e79657aa2452597309491c215af616c2e14d7ec5fbebab8bbc0",
+    "native/net/host-aarch64.s": "cd4e0fb758134f8d5ac7e9be6d377c154498880a7b9517942cae9f04edbf184a",
+    "native/net/host-x86_64.s": "7d969c58db41b14fceb918211b6a914e9c59ff37b8ce6c48d979da83edd155c6",
+    "native/net/output-aarch64.s": "e633f00d2a791c488a038acdccb9414d04ad13775a42aec05eeee47ac55cb2a2",
+    "native/net/output-x86_64.s": "34b33a2bc77d19b1e91ca1f2fbef35db501179350b93dda9ccf790acfb63fe36",
+    "native/net/transport-aarch64.s": "b8504ad1d848e3244a667423acc4106ea11429f7dab94a15c6608650635ee3ff",
+    "native/net/transport-x86_64.s": "4e21c798a14a31b3e5d187ad0a0846424c158560b09f3e7266ac30af4c95936c",
+    "native/task/arm.s": "1e98050e51af1b1139a569b05676d0908ce157023cbac471b82d57b026f3da7e",
+    "native/task/fs-aarch64.s": "9abc01f267638e4f366cd043c929b43c951f674db742310a2a3632ad336873a4",
+    "native/task/fs-x86_64.s": "0ed7bee95e5f3db82591a9c461be7c9725d7876912f2ab310bf641ddec8040b5",
+    "native/task/io-aarch64.s": "8da9be29937e633fd372d4f24e14f3449e48fcb7d010f5fa6e7b68049a651d03",
+    "native/task/io-x86_64.s": "47a7b0bda2de2e39b85900725a76f17cbb7328391d71787ec1600a960d6b4583",
+    "native/task/runtime.s": "6402a386e0b5c4c6ab868abef8b5c1f282e8866d4ec9142caee0b507d9baf22d",
+    "packaging/Makefile": "b2b8d255ee6bc4877b7173ca56c0e6d130657ea0170f830813be78ca4c4e3905",
+    "packaging/NOTICE.z3": "59b1d689083906ea906f5e02b4a9cca54988760ee1c8836442d096ae0fdde567",
+    "packaging/kern.lock": "2214d5dcedbb57809daee2c31e2324b62d48b9e5932e24230d6bb4fc7b420937",
+    "packaging/kern.lock.sha256": "ec30688d3c39e02f95b0ad38c67254029eb118031044b48628f69a81e85afc0a",
+    "packaging/manifest": "48bc84e074b49f25a3541c1d22fd734bc7b61cee16ab703fbf013a109e317b6d",
+    "packaging/package.sh": "4d0cf5d0f0437022931af96da08b1836839a4b45c73901494bd5d15c51e64781",
+    "src/arm.s": "43a4ff0adab8feb2d260aad96591e2d5b1ae8406ab00325918c0104bf8722d43",
+    "src/bindings.s": "a55395aeab9458525c025b25b07e3f0e91b04a2aa47ea1db9d46af2bf11e747f",
+    "src/challenge.s": "e4679b0f342e5d21d5acf07a6a068512b109b5099b83f894dd1974dfd6b685c6",
+    "src/crc.inc": "094ace1e742a3ed4850a7cae84031173558ff7440c35cf6e25c613189b57a6df",
+    "src/diagnostics.s": "6a4c9d8334078dbba136b530852d10ede4fc51eb7878cd2ac88ecfe51771c62d",
+    "src/driver.s": "82d7530b069fb1051c791da4bfe7fea9ee4b840198d1c63bc9d612a233e155a9",
+    "src/expr.s": "43f4e8204c571d62a7cca095bc5b5673dd3b851810f5ae720a4b62b6a950c5bc",
+    "src/fold.s": "69d93c9106d2360b14edeed3e14d1d71e12b816f08dbca22f1d83756927b9021",
+    "src/function.s": "548629e47bd56ccee6748e268990b83aa95df896e178f4d160f6f87fc354339e",
+    "src/integrity.s": "29410106aa2d87b9faf366ec64c8688842d54dca20ad70113772b978cd45f99b",
+    "src/kern.s": "740e5d284fbcd49e262be5045eb70d4e0fc15568d12a6f09d450c0c96ba4f863",
+    "src/lex.s": "5a0a3907a57c70618bf0e58781110da6651e9451e7c218b7bccc89e803b13c8b",
+    "src/map.s": "a8e4a27b78630c1ede3f4640fecb137b5a04e1495abd9c02062ab487899f1ee4",
+    "src/native.s": "4b211c5ff300c12e7d1fa55437e22d6ddb5aaff4c5a93ff808a175e1b4ff037d",
+    "src/redundancy.s": "0d71c7f12a617e4684bc91309b302ab0eab49f185d258f784193029069d610f5",
+    "src/symbols.s": "909764e6f080f1338f50ce72b6f716462655b0fe774a9245c0094d4edaf3890c",
+    "src/task.s": "6e68d2014ab57b850f711f1555b4c712cac43f180c6c1480aa10c850ca88c254",
+    "src/task_expr.s": "d4fde8266f57e0719cb97d7789d021b217a3466826d5b0db6116d2854699605a",
+    "src/task_native.s": "99d894c17bfd30787822c19ce35bfeabfd400307c27c96310812b8f68f0bbb2d",
+    "src/verify.s": "34362c41c98979c8089a6804a5967977b1490d641bcd7765abe25d8ecdc61282",
+    "tests/debugger.py": "beda170cdf321c4fc483e7be19206ebf275df56c087787e92b155fff2004e169",
+    "tests/editor.py": "75e7e752b5cfae022f8ffb5c1e53ec8c978c31625abac0f345a5ff1a65f0cf73",
+    "tests/format.py": "1cbe97868e12a0e3f6cf32e52b6bc0dc2f7caa6d3d0d164dcec71c5b266b1b5c",
+    "utilities/lfetch.kn": "4807abe1c48f8ca0940458b612e07b17d280128cccf70a7be74e1fb8a42b65c5",
+    "utilities/lfind.kn": "6ef79d9b435d6228f483db607b9dedd21806ddc3af6eb2018673b946df259851",
+    "utilities/lgrep.kn": "d82b1835ed3b2489a8655503cb4d060e4317743f6887002d5b7ba0bf8fe99d2f",
+    "utilities/lls.kn": "025605ffcf284fb923be9a15b4875f94dcb5e7187c6a99bf18782e4885d8022a"
+  },
+  "metrics_sha256": "484f97acf10b69778f8cc478af194fe78b3bb84755f472a2ef0c54a3f3b2f59b",
+  "reference": "219665f7ab4c6ba1cae1a41f32005f0d8c364d98",
+  "suite": {
+    "baselines": [],
+    "description": "Fresh environments, real debugger/editor integration and reproducible outputs; no private setup steps.",
+    "id": "BS-TOOL",
+    "mandatory_m1": true,
+    "metric_categories": [
+      "DEV",
+      "EVID",
+      "SIZE"
+    ],
+    "name": "Installation, development and reproduction",
+    "oracle": "Documented workflow outcomes and artifact hashes.",
+    "status": "NOT_RUN"
+  },
+  "version": "KERN-TOOL1",
+  "wheel": [
+    "z3_solver-5.5.0.0-py3-none-manylinux_2_27_x86_64.whl",
+    "fd14a8733748c4e5a6f8aa458ab592753436c97ee0900a17bcfd6f618bc7d060"
+  ]
+}

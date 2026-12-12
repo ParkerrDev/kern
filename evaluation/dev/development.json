@@ -1,0 +1,1361 @@
+{
+  "acceptance_status": "NOT_RUN",
+  "cells": [
+    {
+      "acceptance": "BLOCKED",
+      "development": "partial",
+      "fixture_sha256": "5b71e5616902f227b3611f6902c80cbe4219e7fb09079f66d06e3f7df3199e14",
+      "id": "BS-TOOL-0001"
+    },
+    {
+      "acceptance": "BLOCKED",
+      "development": "partial",
+      "fixture_sha256": "14fc0b7167a3b848bda333590edfd2ba576589af1e960b6e23c79aa99d6202ea",
+      "id": "BS-TOOL-0002"
+    },
+    {
+      "acceptance": "BLOCKED",
+      "development": "partial",
+      "fixture_sha256": "fb2f476e7f944d282197ceca0febc584108adcb205f39b4dfa6ce5ae97ffb70b",
+      "id": "BS-TOOL-0003"
+    },
+    {
+      "acceptance": "BLOCKED",
+      "development": "partial",
+      "fixture_sha256": "722461db28fdf9808bf3e224020d7c7c6568f13abc285466a2a430525887f4d8",
+      "id": "BS-TOOL-0004"
+    },
+    {
+      "acceptance": "BLOCKED",
+      "development": "partial",
+      "fixture_sha256": "7edd5fdfc93a4a1cfa21e49f59fe2eef856f41d27f498be6af9eb77b55f635cd",
+      "id": "BS-TOOL-0005"
+    },
+    {
+      "acceptance": "BLOCKED",
+      "development": "partial",
+      "fixture_sha256": "b390dec47b7d5a0916012b0b22aa10e923bf344ecc9183f04a05bedbd8ed9cd4",
+      "id": "BS-TOOL-0006"
+    },
+    {
+      "acceptance": "BLOCKED",
+      "development": "partial",
+      "fixture_sha256": "cea80ae67feedd813a2dd1142df92b68253866a6d69b2a54e9ca78ee7d23f13d",
+      "id": "BS-TOOL-0007"
+    },
+    {
+      "acceptance": "BLOCKED",
+      "development": "partial",
+      "fixture_sha256": "71eb85d7c85a496289bb12c7869b986cb642e56e9e63871bdb6cee34eb7d7df7",
+      "id": "BS-TOOL-0008"
+    },
+    {
+      "acceptance": "BLOCKED",
+      "development": "partial",
+      "fixture_sha256": "d43795b436faf1481f1319f4a1932a6056f86a2b8dd4c16402cf58ef4fa46b8b",
+      "id": "BS-TOOL-0009"
+    },
+    {
+      "acceptance": "BLOCKED",
+      "development": "partial",
+      "fixture_sha256": "b22c1af7377b76bc0cc4d2d0c457793112511d4cabb81a59cd57ee6eea8cb53a",
+      "id": "BS-TOOL-0010"
+    },
+    {
+      "acceptance": "BLOCKED",
+      "development": "partial",
+      "fixture_sha256": "0ad8353b129779050ab08483628d6239731da77afd919065619e55261e1df88d",
+      "id": "BS-TOOL-0011"
+    },
+    {
+      "acceptance": "BLOCKED",
+      "development": "blocked",
+      "fixture_sha256": "73bbdfd91bb2519be9de0f1f43d7d9e0a498763e1371efcb2b50acb0d9e2b24f",
+      "id": "BS-TOOL-0012"
+    },
+    {
+      "acceptance": "BLOCKED",
+      "development": "partial",
+      "fixture_sha256": "b7c45cf75f401921a05299c040b9dfa3417d6903be5bc57a18ce08652beee34c",
+      "id": "BS-TOOL-0013"
+    },
+    {
+      "acceptance": "BLOCKED",
+      "development": "partial",
+      "fixture_sha256": "7eaef5b90f7a496157f49aff81c104da69240ea679cb564b32266f57f91cb54f",
+      "id": "BS-TOOL-0014"
+    },
+    {
+      "acceptance": "BLOCKED",
+      "development": "blocked",
+      "fixture_sha256": "fe761f453f72c26a98312d542a1a14399e490bbf6b20549ea9118430e8a94e02",
+      "id": "BS-TOOL-0015"
+    },
+    {
+      "acceptance": "BLOCKED",
+      "development": "blocked",
+      "fixture_sha256": "21f83f41105012a31207f566612d2e90a5ff0c421c5f88de6fbe1f2d964e1b64",
+      "id": "BS-TOOL-0016"
+    },
+    {
+      "acceptance": "BLOCKED",
+      "development": "blocked",
+      "fixture_sha256": "ec4a2b8237a1348cd943077f63a3bb27b842992727ce469e9d7a7e069aa81fad",
+      "id": "BS-TOOL-0017"
+    },
+    {
+      "acceptance": "BLOCKED",
+      "development": "blocked",
+      "fixture_sha256": "f8530642e839dcce964c0a9a86b3d074916c06707c1bc62a6903bb02afffc6be",
+      "id": "BS-TOOL-0018"
+    }
+  ],
+  "debugger": [
+    {
+      "arch": "x86_64",
+      "emulated": false,
+      "exit": 42,
+      "gdb": "GNU gdb (GDB) 18.1",
+      "hashes": {
+        "program": "7b9f74dca5c3e1151429567f274b2abfcb9c6f6acf84b923d1c5c70b9fe66862",
+        "program.kmap": "e3dadafc8037a207cc137716c02b8a4092417b7f8ba23489f880748a364ad652",
+        "source.kn": "96f4c2fd2a54d80ba2f92d2210c4d11d52d6758044dc8064b40f3d3fb33f1242",
+        "symbols.jsonl": "7df3754fe925bfc8301c0da19a8b93283ed6b467f1066942b8c33e66920c35f3"
+      },
+      "scored": false,
+      "stack": [
+        {
+          "line": 4,
+          "offset": 919,
+          "proc": "twice",
+          "value": 42,
+          "x": 21
+        },
+        {
+          "line": 7,
+          "proc": "main",
+          "return_offset": 952
+        }
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "arch": "aarch64",
+      "emulated": true,
+      "exit": 42,
+      "gdb": "GNU gdb (GDB) 18.1",
+      "hashes": {
+        "program": "aff67c1921a41f85494bc5654bb676c5676e6ba09b8ac146d0f49c73fbbf766a",
+        "program.kmap": "6465bb4bceb4b5163fe87829c6d136a4cec11d818966cac7f1b916a1a3b14d22",
+        "source.kn": "96f4c2fd2a54d80ba2f92d2210c4d11d52d6758044dc8064b40f3d3fb33f1242",
+        "symbols.jsonl": "5b4eda63fe5027becd7a0eab2a9113096acf84c281504c6f9623ff72492662ea"
+      },
+      "scored": false,
+      "stack": [
+        {
+          "line": 4,
+          "offset": 1020,
+          "proc": "twice",
+          "value": 42,
+          "x": 21
+        },
+        {
+          "line": 7,
+          "proc": "main",
+          "return_offset": 1072
+        }
+      ],
+      "status": "NOT_RUN"
+    }
+  ],
+  "diagnostics": [
+    {
+      "elapsed_ns": 438054,
+      "exit": 1,
+      "fault": "type",
+      "stderr": {
+        "code": "E12",
+        "level": "error",
+        "line": 2,
+        "message": "incompatible types",
+        "model": null,
+        "path": "build/type.kn"
+      },
+      "target": "x86_64"
+    },
+    {
+      "elapsed_ns": 350553,
+      "exit": 1,
+      "fault": "condition",
+      "stderr": {
+        "code": "E11",
+        "level": "error",
+        "line": 3,
+        "message": "expected bool",
+        "model": null,
+        "path": "build/condition.kn"
+      },
+      "target": "x86_64"
+    },
+    {
+      "elapsed_ns": 558242,
+      "exit": 1,
+      "fault": "unused",
+      "stderr": {
+        "code": "E16",
+        "level": "error",
+        "line": 4,
+        "message": "unused binding",
+        "model": null,
+        "path": "build/unused.kn"
+      },
+      "target": "x86_64"
+    },
+    {
+      "elapsed_ns": 435185,
+      "exit": 1,
+      "fault": "move",
+      "stderr": {
+        "code": "E18",
+        "level": "error",
+        "line": 5,
+        "message": "use after move",
+        "model": null,
+        "path": "build/move.kn"
+      },
+      "target": "x86_64"
+    },
+    {
+      "elapsed_ns": 16445163,
+      "exit": 1,
+      "fault": "bounds",
+      "stderr": {
+        "code": "E20",
+        "level": "error",
+        "line": 6,
+        "message": "index may be out of bounds",
+        "model": "(\n  (define-fun v_x () Int\n    (- 1))\n)\n",
+        "path": "build/bounds.kn"
+      },
+      "target": "x86_64"
+    },
+    {
+      "elapsed_ns": 17189020,
+      "exit": 1,
+      "fault": "overflow",
+      "stderr": {
+        "code": "E30",
+        "level": "error",
+        "line": 7,
+        "message": "arithmetic can exceed i64",
+        "model": "(\n  (define-fun v_x () Int\n    9223372036854775807)\n)\n",
+        "path": "build/overflow.kn"
+      },
+      "target": "x86_64"
+    },
+    {
+      "elapsed_ns": 17641440,
+      "exit": 1,
+      "fault": "divisor",
+      "stderr": {
+        "code": "E31",
+        "level": "error",
+        "line": 8,
+        "message": "divisor may be zero",
+        "model": "(\n  (define-fun v_x () Int\n    0)\n)\n",
+        "path": "build/divisor.kn"
+      },
+      "target": "x86_64"
+    },
+    {
+      "elapsed_ns": 434708,
+      "exit": 1,
+      "fault": "type",
+      "stderr": {
+        "code": "E12",
+        "level": "error",
+        "line": 2,
+        "message": "incompatible types",
+        "model": null,
+        "path": "build/type.kn"
+      },
+      "target": "aarch64"
+    },
+    {
+      "elapsed_ns": 336036,
+      "exit": 1,
+      "fault": "condition",
+      "stderr": {
+        "code": "E11",
+        "level": "error",
+        "line": 3,
+        "message": "expected bool",
+        "model": null,
+        "path": "build/condition.kn"
+      },
+      "target": "aarch64"
+    },
+    {
+      "elapsed_ns": 322172,
+      "exit": 1,
+      "fault": "unused",
+      "stderr": {
+        "code": "E16",
+        "level": "error",
+        "line": 4,
+        "message": "unused binding",
+        "model": null,
+        "path": "build/unused.kn"
+      },
+      "target": "aarch64"
+    },
+    {
+      "elapsed_ns": 330930,
+      "exit": 1,
+      "fault": "move",
+      "stderr": {
+        "code": "E18",
+        "level": "error",
+        "line": 5,
+        "message": "use after move",
+        "model": null,
+        "path": "build/move.kn"
+      },
+      "target": "aarch64"
+    },
+    {
+      "elapsed_ns": 15173364,
+      "exit": 1,
+      "fault": "bounds",
+      "stderr": {
+        "code": "E20",
+        "level": "error",
+        "line": 6,
+        "message": "index may be out of bounds",
+        "model": "(\n  (define-fun v_x () Int\n    (- 1))\n)\n",
+        "path": "build/bounds.kn"
+      },
+      "target": "aarch64"
+    },
+    {
+      "elapsed_ns": 15380729,
+      "exit": 1,
+      "fault": "overflow",
+      "stderr": {
+        "code": "E30",
+        "level": "error",
+        "line": 7,
+        "message": "arithmetic can exceed i64",
+        "model": "(\n  (define-fun v_x () Int\n    9223372036854775807)\n)\n",
+        "path": "build/overflow.kn"
+      },
+      "target": "aarch64"
+    },
+    {
+      "elapsed_ns": 17050731,
+      "exit": 1,
+      "fault": "divisor",
+      "stderr": {
+        "code": "E31",
+        "level": "error",
+        "line": 8,
+        "message": "divisor may be zero",
+        "model": "(\n  (define-fun v_x () Int\n    0)\n)\n",
+        "path": "build/divisor.kn"
+      },
+      "target": "aarch64"
+    }
+  ],
+  "editor": {
+    "checks": [
+      "test_failed_check_never_publishes",
+      "test_ghost_and_path",
+      "test_pure",
+      "test_tasks"
+    ],
+    "elapsed_ns": 180290947,
+    "script": "tests/editor.py"
+  },
+  "examples": [
+    {
+      "action": "build",
+      "image_sha256": "5e9cf87b414d6164920572a58b069bec0d7bfd1ed0ec91bbb6f23c631438f7a9",
+      "observations": [
+        {
+          "argv": [
+            "-19"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "300a"
+        },
+        {
+          "argv": [
+            "17"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "31370a"
+        },
+        {
+          "argv": [
+            "103"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "3130300a"
+        }
+      ],
+      "source": "README.md#0",
+      "source_sha256": "7c2e6a27aabcc42f93952d6a2dc17de4bcfccf19a99b80e51c0066dd1546d1de",
+      "target": "x86_64"
+    },
+    {
+      "action": "build",
+      "image_sha256": "32c8ed64d3e4f8eb27c8e0c04833304633a4fa85a5f9dd1ae91c40350b31ab06",
+      "observations": [
+        {
+          "argv": [
+            "-19"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "300a"
+        },
+        {
+          "argv": [
+            "17"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "31370a"
+        },
+        {
+          "argv": [
+            "103"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "3130300a"
+        }
+      ],
+      "source": "README.md#0",
+      "source_sha256": "7c2e6a27aabcc42f93952d6a2dc17de4bcfccf19a99b80e51c0066dd1546d1de",
+      "target": "aarch64"
+    },
+    {
+      "action": "build",
+      "image_sha256": "bf84fa12427d19ab262735f6a739175f2e82d2e87977df8c6585059d40fc035c",
+      "observations": [
+        {
+          "argv": [
+            "-1"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "300a"
+        },
+        {
+          "argv": [
+            "0"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "300a"
+        },
+        {
+          "argv": [
+            "73"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "37330a"
+        }
+      ],
+      "source": "docs/language.md#0",
+      "source_sha256": "aa1d8be0753852be9fe7ec3765a0820dd1f0b83ab762e25480a967885144cb4e",
+      "target": "x86_64"
+    },
+    {
+      "action": "build",
+      "image_sha256": "6bb4f8e7ced891b29b61e45dfc1d498a78052451623a584cfb8e2f6e956882c2",
+      "observations": [
+        {
+          "argv": [
+            "-1"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "300a"
+        },
+        {
+          "argv": [
+            "0"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "300a"
+        },
+        {
+          "argv": [
+            "73"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "37330a"
+        }
+      ],
+      "source": "docs/language.md#0",
+      "source_sha256": "aa1d8be0753852be9fe7ec3765a0820dd1f0b83ab762e25480a967885144cb4e",
+      "target": "aarch64"
+    },
+    {
+      "action": "check",
+      "image_sha256": null,
+      "observations": [],
+      "source": "docs/language.md#1",
+      "source_sha256": "58b622c4203344f8c49a52d34ceff4412f1c2b08f4f570051ddd993d88917b87",
+      "target": "x86_64"
+    },
+    {
+      "action": "check",
+      "image_sha256": null,
+      "observations": [],
+      "source": "docs/language.md#1",
+      "source_sha256": "58b622c4203344f8c49a52d34ceff4412f1c2b08f4f570051ddd993d88917b87",
+      "target": "aarch64"
+    },
+    {
+      "action": "check",
+      "image_sha256": null,
+      "observations": [],
+      "source": "docs/language.md#2",
+      "source_sha256": "9a5cb826e3faf6c1833092f5ca64888f275b282ae32708c943ffb7b68fdf6f63",
+      "target": "x86_64"
+    },
+    {
+      "action": "check",
+      "image_sha256": null,
+      "observations": [],
+      "source": "docs/language.md#2",
+      "source_sha256": "9a5cb826e3faf6c1833092f5ca64888f275b282ae32708c943ffb7b68fdf6f63",
+      "target": "aarch64"
+    },
+    {
+      "action": "check",
+      "image_sha256": null,
+      "observations": [],
+      "source": "docs/language.md#3",
+      "source_sha256": "a0d9352c9dd1817eab356410fa80ac1d28edc7af39ddcea8541417a6a25e294c",
+      "target": "x86_64"
+    },
+    {
+      "action": "check",
+      "image_sha256": null,
+      "observations": [],
+      "source": "docs/language.md#3",
+      "source_sha256": "a0d9352c9dd1817eab356410fa80ac1d28edc7af39ddcea8541417a6a25e294c",
+      "target": "aarch64"
+    },
+    {
+      "action": "build",
+      "image_sha256": "b7393e0b51cdc3b9f03c54f5df86f634371c108fccb09674c285a56dc5554cec",
+      "observations": [
+        {
+          "argv": [
+            "-1"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "300a"
+        },
+        {
+          "argv": [
+            "2"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "390a"
+        },
+        {
+          "argv": [
+            "4"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "300a"
+        }
+      ],
+      "source": "docs/language.md#4",
+      "source_sha256": "6065fb7e916f44bc48643ec4a1d679cf07cfa498523f0074eab57eca5d187667",
+      "target": "x86_64"
+    },
+    {
+      "action": "build",
+      "image_sha256": "7e63aafc7e1ad6c0ad51f5118de47e41119b44da1e591f84f25b79cf11df7fe5",
+      "observations": [
+        {
+          "argv": [
+            "-1"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "300a"
+        },
+        {
+          "argv": [
+            "2"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "390a"
+        },
+        {
+          "argv": [
+            "4"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "300a"
+        }
+      ],
+      "source": "docs/language.md#4",
+      "source_sha256": "6065fb7e916f44bc48643ec4a1d679cf07cfa498523f0074eab57eca5d187667",
+      "target": "aarch64"
+    },
+    {
+      "action": "build",
+      "image_sha256": "94f63565e933bb829d535ba92b9d568db8c7d110c49cc1c95adc7c8662c6a3fe",
+      "observations": [
+        {
+          "argv": [
+            "-3"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "2d350a"
+        },
+        {
+          "argv": [
+            "21"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "34330a"
+        }
+      ],
+      "source": "docs/language.md#5",
+      "source_sha256": "ba3c05a269e247beb46db254671a3a1a2b390ba735f1d1943509712300d29f54",
+      "target": "x86_64"
+    },
+    {
+      "action": "build",
+      "image_sha256": "134ac8aef78ffc5fa29d959245d85f65d6dfd22d18a380eb0087955efbc63f2e",
+      "observations": [
+        {
+          "argv": [
+            "8",
+            "5",
+            "-1"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "350a"
+        },
+        {
+          "argv": [
+            "-9223372036854775808",
+            "9223372036854775807",
+            "0"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "300a"
+        }
+      ],
+      "source": "docs/resilience.md#0",
+      "source_sha256": "357bab85a766b21078756b657db75f76f0250b29f0e24ca1ef83d96dac709796",
+      "target": "x86_64"
+    },
+    {
+      "action": "build",
+      "image_sha256": "c676b50c4a4761cb43785ccab6bd5f3ce8f95da64af7dd037fa85d24d08654b6",
+      "observations": [
+        {
+          "argv": [
+            "8",
+            "5",
+            "-1"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "350a"
+        },
+        {
+          "argv": [
+            "-9223372036854775808",
+            "9223372036854775807",
+            "0"
+          ],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": "300a"
+        }
+      ],
+      "source": "docs/resilience.md#0",
+      "source_sha256": "357bab85a766b21078756b657db75f76f0250b29f0e24ca1ef83d96dac709796",
+      "target": "aarch64"
+    },
+    {
+      "action": "build",
+      "image_sha256": "8b1af783a78e6a18b3065ac695d148bd02b524e677be3eb6651e8bd49b2ab6d6",
+      "observations": [
+        {
+          "argv": [],
+          "exit": 0,
+          "input_hex": "004b65726e0a80ff410d0a000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "stderr_hex": "",
+          "stdout_hex": "004b65726e0a80ff410d0a000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"
+        },
+        {
+          "argv": [],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": ""
+        }
+      ],
+      "source": "docs/tasks.md#0",
+      "source_sha256": "af10d7efdd431184e75098b33092b57dc79595b917bf0058408b166dee01c3ab",
+      "target": "x86_64"
+    },
+    {
+      "action": "build",
+      "image_sha256": "ccbf6f3cc8f4730e5420bd118974af91cf17fcaae5962a90c143bda42d990da2",
+      "observations": [
+        {
+          "argv": [],
+          "exit": 0,
+          "input_hex": "004b65726e0a80ff410d0a000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+          "stderr_hex": "",
+          "stdout_hex": "004b65726e0a80ff410d0a000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"
+        },
+        {
+          "argv": [],
+          "exit": 0,
+          "input_hex": "",
+          "stderr_hex": "",
+          "stdout_hex": ""
+        }
+      ],
+      "source": "docs/tasks.md#0",
+      "source_sha256": "af10d7efdd431184e75098b33092b57dc79595b917bf0058408b166dee01c3ab",
+      "target": "aarch64"
+    },
+    {
+      "action": "build",
+      "image_sha256": "28991bb4f56ce708bc0d4bae0cd164bafdc7d149ed35c480afcbfeeedc6c169e",
+      "observations": [
+        {
+          "argv": [],
+          "exit": 0,
+          "input_hex": "313233",
+          "stderr_hex": "",
+          "stdout_hex": "340a"
+        },
+        {
+          "argv": [],
+          "exit": 0,
+          "input_hex": "31323334353637",
+          "stderr_hex": "",
+          "stdout_hex": "300a"
+        },
+        {
+          "argv": [],
+          "exit": 2,
+          "input_hex": "3132333435363738",
+          "stderr_hex": "7265717565737420746f6f206c617267650a",
+          "stdout_hex": ""
+        }
+      ],
+      "source": "docs/tasks.md#1",
+      "source_sha256": "e150c64d8b66fda626384c90fa250b943a08a3adfb179e08d94a932cc6c39966",
+      "target": "x86_64"
+    },
+    {
+      "action": "build",
+      "image_sha256": "530647a18659969cfe326ecf0a8c647514e49e33a5e63366014ed99ebc3533dc",
+      "observations": [
+        {
+          "argv": [],
+          "exit": 0,
+          "input_hex": "313233",
+          "stderr_hex": "",
+          "stdout_hex": "340a"
+        },
+        {
+          "argv": [],
+          "exit": 0,
+          "input_hex": "31323334353637",
+          "stderr_hex": "",
+          "stdout_hex": "300a"
+        },
+        {
+          "argv": [],
+          "exit": 2,
+          "input_hex": "3132333435363738",
+          "stderr_hex": "7265717565737420746f6f206c617267650a",
+          "stdout_hex": ""
+        }
+      ],
+      "source": "docs/tasks.md#1",
+      "source_sha256": "e150c64d8b66fda626384c90fa250b943a08a3adfb179e08d94a932cc6c39966",
+      "target": "aarch64"
+    }
+  ],
+  "fixture_sha256": "371f2fc0c08bfaf65d7f13af6ae3bf4e34afeaa416630e5ca42a4fce96c1cd21",
+  "formatter": {
+    "checks": [
+      "test_errors",
+      "test_lexical_boundaries",
+      "test_limits",
+      "test_native_bytes",
+      "test_pure",
+      "test_rejects_without_partial_output",
+      "test_repository",
+      "test_task"
+    ],
+    "elapsed_ns": 591942219,
+    "script": "tests/format.py"
+  },
+  "host": "x86_64",
+  "kernel": "7.3.6-17-omarchy",
+  "machine_qualified": false,
+  "network": {
+    "distinct": true,
+    "interfaces": [
+      "lo"
+    ],
+    "method": "unshare --user --map-current-user --net"
+  },
+  "provider_inputs": {
+    "ld-linux-aarch64.so.1": {
+      "bytes": 201344,
+      "sha256": "8839358cf3489b3399256c8ad6daff5147e61023cc3dd584966dfb3eb1928035"
+    },
+    "libc.so.6": {
+      "bytes": 1716616,
+      "sha256": "8ca3645e66bacafe8f1f0d3a1919ec2b1f3931ec99015beec432a88ec5a4704e"
+    },
+    "libcrypto.so.3": {
+      "bytes": 6302952,
+      "sha256": "5626fa63f2ab0d5452dbe2e65636e9e80b61917c2cef667af556c10961c8445e"
+    },
+    "libssl.so.3": {
+      "bytes": 1195960,
+      "sha256": "a0867244ac5456ea260ba76d200e035dc9082a5650deef09012d1c51734ce50b"
+    }
+  },
+  "report_sha256": "3bcd609be8dd3b0230ba5fba40954e174ef158ed97f534e606e5d8ef0581b81a",
+  "scored": false,
+  "tamper": {
+    "corrupt": "3bba44e043b5f9f9088e5f38dd63f9b89097655915a3e8876fb66497ab6cb61e",
+    "original": "2214d5dcedbb57809daee2c31e2324b62d48b9e5932e24230d6bb4fc7b420937",
+    "phases": [
+      {
+        "error": "lockfile digest mismatch",
+        "exit": 2,
+        "replaced_detached": false,
+        "stderr_sha256": "d7bdd02a28e350849594efe2ba82e6e551e0ff0d6b5f125886648314e2287a69"
+      },
+      {
+        "error": "external lockfile digest mismatch",
+        "exit": 2,
+        "replaced_detached": true,
+        "stderr_sha256": "5e951ece34c585462f3bc9b4f267314fe48dcc04ad8e999de3f1996b6d7474f8"
+      }
+    ]
+  },
+  "tools": {
+    "as": {
+      "bytes": 879712,
+      "sha256": "3dfdf6007545ea36176c350eef201d1ece55c347a182697bb5f9bac815a1f34b"
+    },
+    "clang": {
+      "bytes": 174288,
+      "sha256": "ff89ab5fa1c49c203cd4eb4fd61acab7672fd34cd8d33762542c1e1218b4f298"
+    },
+    "gdb": {
+      "bytes": 32227488,
+      "sha256": "8e952f60f5ca2b15d17771611880f60a5913d80d9f54df3ff187e1550fc4d03b"
+    },
+    "ld": {
+      "bytes": 1611760,
+      "sha256": "4d83828f709f0eade25bcae2f4a2508c47db2f01b58daaca5c1c4cefce897847"
+    },
+    "ld.lld": {
+      "bytes": 18608,
+      "sha256": "fa81f80e617ec6a031ae4d8967915520fcce524320735bbe5a867e6f48c0164e"
+    },
+    "make": {
+      "bytes": 282480,
+      "sha256": "9018663161af324a74326c035cfd05408cba13a26c1f6b801cf5f3195f2bee40"
+    },
+    "python3": {
+      "bytes": 14424,
+      "sha256": "2f02aa4f93265e0ad19d8ffaaef9703d515921c14474a451b8e2d83c583ca233"
+    },
+    "qemu-aarch64-static": {
+      "bytes": 7271232,
+      "sha256": "5f121cfacc42941b514cd5050818c7ea4b70f2d65d4b44122da56a02fb731457"
+    },
+    "unshare": {
+      "bytes": 43408,
+      "sha256": "e4e385ae4accf4af5302c4bb32859355b1c640315bef56ce73d31b8b1f97fdc0"
+    }
+  },
+  "trials": [
+    {
+      "build": {
+        "argv": [
+          "make",
+          "--no-print-directory",
+          "-j1",
+          "-o",
+          "kern",
+          "-o",
+          "kern-cross",
+          "-o",
+          "build/kern-locate",
+          "-o",
+          "build/kernfmt",
+          "ARM_LIB=arm-libs",
+          "utilities",
+          "build/lgrep.arm",
+          "build/lls.arm",
+          "build/lfind.arm",
+          "build/lfetch.arm"
+        ],
+        "make_output": "./kern build utilities/lgrep.kn --io --no-solver -o build/lgrep\n./kern build utilities/lls.kn --io --no-solver -o build/lls\n./kern build utilities/lfind.kn --io --no-solver -o build/lfind\n./kern build utilities/lfetch.kn --io --net -o build/lfetch.x86_64.ktm\nmkdir -p build\nas --64 native/net/host-x86_64.s -o build/host-x86_64.o\nmkdir -p build\nas --64 native/net/output-x86_64.s -o build/output-x86_64.o\nmkdir -p build\nas --64 native/net/transport-x86_64.s -o build/transport-x86_64.o\nld -pie -z noexecstack -z relro -z now --dynamic-linker /lib64/ld-linux-x86-64.so.2 -o build/lfetch build/host-x86_64.o build/output-x86_64.o build/transport-x86_64.o -lssl -lcrypto -lc\n./kern-cross build utilities/lgrep.kn --io --target aarch64 --no-solver -o build/lgrep.arm\n./kern-cross build utilities/lls.kn --io --target aarch64 --no-solver -o build/lls.arm\n./kern-cross build utilities/lfind.kn --io --target aarch64 --no-solver -o build/lfind.arm\n./kern-cross build utilities/lfetch.kn --io --net --target aarch64 -o build/lfetch.aarch64.ktm\nmkdir -p build\nclang --target=aarch64-linux-gnu -c native/net/host-aarch64.s -o build/host-aarch64.o\nmkdir -p build\nclang --target=aarch64-linux-gnu -c native/net/output-aarch64.s -o build/output-aarch64.o\nmkdir -p build\nclang --target=aarch64-linux-gnu -c native/net/transport-aarch64.s -o build/transport-aarch64.o\nld.lld -m aarch64elf -pie -z noexecstack -z relro -z now --dynamic-linker /lib/ld-linux-aarch64.so.1 -o build/lfetch.arm build/host-aarch64.o build/output-aarch64.o build/transport-aarch64.o -Larm-libs -l:libssl.so.3 -l:libcrypto.so.3 -l:libc.so.6\n",
+        "targets": {
+          "aarch64": {
+            "lfetch": {
+              "execution": "QEMU",
+              "exit": 0,
+              "image": {
+                "bytes": 82888,
+                "sha256": "613ae42e2a6c8aa9b59acea2b79963328b5b5389a76d855b34e9ceb7ff8c3caa"
+              },
+              "stdout": "lfetch 0.1.0\n"
+            },
+            "lfind": {
+              "execution": "QEMU",
+              "exit": 0,
+              "image": {
+                "bytes": 35576,
+                "sha256": "2529acdca051f05026d55c8e33092c176112dbb21a8b95afcba6a40f070bb0ab"
+              },
+              "stdout": "lfind 0.1.0\n"
+            },
+            "lgrep": {
+              "execution": "QEMU",
+              "exit": 0,
+              "image": {
+                "bytes": 16368,
+                "sha256": "4021c2ee7057838dad6a5a57807993a9bf9db79db55d4f272d3d4d8a323522f3"
+              },
+              "stdout": "lgrep 0.1.0\n"
+            },
+            "lls": {
+              "execution": "QEMU",
+              "exit": 0,
+              "image": {
+                "bytes": 26892,
+                "sha256": "14b8044bfb3571ed1d68334ca5d86ec80d4467c0ac0f994d07a8335469cfa3b0"
+              },
+              "stdout": "lls 0.1.0\n"
+            }
+          },
+          "x86_64": {
+            "lfetch": {
+              "execution": "native",
+              "exit": 0,
+              "image": {
+                "bytes": 74432,
+                "sha256": "06b84d89676deda43c9b93131e9a5e5eb140e0c0c01e1945680aaf3a7721d7e7"
+              },
+              "stdout": "lfetch 0.1.0\n"
+            },
+            "lfind": {
+              "execution": "native",
+              "exit": 0,
+              "image": {
+                "bytes": 27334,
+                "sha256": "256305ca5ed6101c565d5d32697b97ad618d494b90f29a71729261b193254618"
+              },
+              "stdout": "lfind 0.1.0\n"
+            },
+            "lgrep": {
+              "execution": "native",
+              "exit": 0,
+              "image": {
+                "bytes": 12456,
+                "sha256": "7798c96f706fdb67467baca1bf4e7da30c8b9a3b8ab1bb90af4fe9d0fd41a5d1"
+              },
+              "stdout": "lgrep 0.1.0\n"
+            },
+            "lls": {
+              "execution": "native",
+              "exit": 0,
+              "image": {
+                "bytes": 20618,
+                "sha256": "0562c6d37937a26a8c6d903ccff0b712c4f80aa308525394a53e2acc602b693d"
+              },
+              "stdout": "lls 0.1.0\n"
+            }
+          }
+        }
+      },
+      "index": 0,
+      "install": {
+        "clamp": {
+          "exit": 0,
+          "image": {
+            "bytes": 623,
+            "sha256": "5e9cf87b414d6164920572a58b069bec0d7bfd1ed0ec91bbb6f23c631438f7a9"
+          },
+          "stdout": "100\n"
+        },
+        "commands": {
+          ".venv/bin/z3": {
+            "bytes": 30584408,
+            "sha256": "da6ff4e0768c4deb4fff02b9feb77d7f0a300fcef85dccb96dff896330e874fa"
+          },
+          "kern": {
+            "bytes": 64240,
+            "sha256": "e8b3d42c955aa1b9be4e046fb4aedcd325d03afeb49c8a7d0e4a6ce1f9d9be6c"
+          },
+          "kern-cross": {
+            "bytes": 67056,
+            "sha256": "845b04d7b6fa8dcd672b96d48b27e2ccf0970da48c62b7fa90dd7d31b2f27d3e"
+          },
+          "kern-locate": {
+            "bytes": 9960,
+            "sha256": "2c05470accfb6bd319b4af25e85da92de557b59a16e5e9e181d62083c5356756"
+          },
+          "kernfmt": {
+            "bytes": 11136,
+            "sha256": "28d16b150d1431fe6fd15a1c8c14fe8e589de5ee9c59bf6d76b541a2c08f34c2"
+          }
+        },
+        "receipt": {
+          "bytes": 836,
+          "sha256": "9a3ed70f6da48edcb9d112181d061a9728671b79218d347dd9500bcf3fe0d9ca"
+        }
+      }
+    },
+    {
+      "build": {
+        "argv": [
+          "make",
+          "--no-print-directory",
+          "-j1",
+          "-o",
+          "kern",
+          "-o",
+          "kern-cross",
+          "-o",
+          "build/kern-locate",
+          "-o",
+          "build/kernfmt",
+          "ARM_LIB=arm-libs",
+          "utilities",
+          "build/lgrep.arm",
+          "build/lls.arm",
+          "build/lfind.arm",
+          "build/lfetch.arm"
+        ],
+        "make_output": "./kern build utilities/lgrep.kn --io --no-solver -o build/lgrep\n./kern build utilities/lls.kn --io --no-solver -o build/lls\n./kern build utilities/lfind.kn --io --no-solver -o build/lfind\n./kern build utilities/lfetch.kn --io --net -o build/lfetch.x86_64.ktm\nmkdir -p build\nas --64 native/net/host-x86_64.s -o build/host-x86_64.o\nmkdir -p build\nas --64 native/net/output-x86_64.s -o build/output-x86_64.o\nmkdir -p build\nas --64 native/net/transport-x86_64.s -o build/transport-x86_64.o\nld -pie -z noexecstack -z relro -z now --dynamic-linker /lib64/ld-linux-x86-64.so.2 -o build/lfetch build/host-x86_64.o build/output-x86_64.o build/transport-x86_64.o -lssl -lcrypto -lc\n./kern-cross build utilities/lgrep.kn --io --target aarch64 --no-solver -o build/lgrep.arm\n./kern-cross build utilities/lls.kn --io --target aarch64 --no-solver -o build/lls.arm\n./kern-cross build utilities/lfind.kn --io --target aarch64 --no-solver -o build/lfind.arm\n./kern-cross build utilities/lfetch.kn --io --net --target aarch64 -o build/lfetch.aarch64.ktm\nmkdir -p build\nclang --target=aarch64-linux-gnu -c native/net/host-aarch64.s -o build/host-aarch64.o\nmkdir -p build\nclang --target=aarch64-linux-gnu -c native/net/output-aarch64.s -o build/output-aarch64.o\nmkdir -p build\nclang --target=aarch64-linux-gnu -c native/net/transport-aarch64.s -o build/transport-aarch64.o\nld.lld -m aarch64elf -pie -z noexecstack -z relro -z now --dynamic-linker /lib/ld-linux-aarch64.so.1 -o build/lfetch.arm build/host-aarch64.o build/output-aarch64.o build/transport-aarch64.o -Larm-libs -l:libssl.so.3 -l:libcrypto.so.3 -l:libc.so.6\n",
+        "targets": {
+          "aarch64": {
+            "lfetch": {
+              "execution": "QEMU",
+              "exit": 0,
+              "image": {
+                "bytes": 82888,
+                "sha256": "613ae42e2a6c8aa9b59acea2b79963328b5b5389a76d855b34e9ceb7ff8c3caa"
+              },
+              "stdout": "lfetch 0.1.0\n"
+            },
+            "lfind": {
+              "execution": "QEMU",
+              "exit": 0,
+              "image": {
+                "bytes": 35576,
+                "sha256": "2529acdca051f05026d55c8e33092c176112dbb21a8b95afcba6a40f070bb0ab"
+              },
+              "stdout": "lfind 0.1.0\n"
+            },
+            "lgrep": {
+              "execution": "QEMU",
+              "exit": 0,
+              "image": {
+                "bytes": 16368,
+                "sha256": "4021c2ee7057838dad6a5a57807993a9bf9db79db55d4f272d3d4d8a323522f3"
+              },
+              "stdout": "lgrep 0.1.0\n"
+            },
+            "lls": {
+              "execution": "QEMU",
+              "exit": 0,
+              "image": {
+                "bytes": 26892,
+                "sha256": "14b8044bfb3571ed1d68334ca5d86ec80d4467c0ac0f994d07a8335469cfa3b0"
+              },
+              "stdout": "lls 0.1.0\n"
+            }
+          },
+          "x86_64": {
+            "lfetch": {
+              "execution": "native",
+              "exit": 0,
+              "image": {
+                "bytes": 74432,
+                "sha256": "06b84d89676deda43c9b93131e9a5e5eb140e0c0c01e1945680aaf3a7721d7e7"
+              },
+              "stdout": "lfetch 0.1.0\n"
+            },
+            "lfind": {
+              "execution": "native",
+              "exit": 0,
+              "image": {
+                "bytes": 27334,
+                "sha256": "256305ca5ed6101c565d5d32697b97ad618d494b90f29a71729261b193254618"
+              },
+              "stdout": "lfind 0.1.0\n"
+            },
+            "lgrep": {
+              "execution": "native",
+              "exit": 0,
+              "image": {
+                "bytes": 12456,
+                "sha256": "7798c96f706fdb67467baca1bf4e7da30c8b9a3b8ab1bb90af4fe9d0fd41a5d1"
+              },
+              "stdout": "lgrep 0.1.0\n"
+            },
+            "lls": {
+              "execution": "native",
+              "exit": 0,
+              "image": {
+                "bytes": 20618,
+                "sha256": "0562c6d37937a26a8c6d903ccff0b712c4f80aa308525394a53e2acc602b693d"
+              },
+              "stdout": "lls 0.1.0\n"
+            }
+          }
+        }
+      },
+      "index": 1,
+      "install": {
+        "clamp": {
+          "exit": 0,
+          "image": {
+            "bytes": 623,
+            "sha256": "5e9cf87b414d6164920572a58b069bec0d7bfd1ed0ec91bbb6f23c631438f7a9"
+          },
+          "stdout": "100\n"
+        },
+        "commands": {
+          ".venv/bin/z3": {
+            "bytes": 30584408,
+            "sha256": "da6ff4e0768c4deb4fff02b9feb77d7f0a300fcef85dccb96dff896330e874fa"
+          },
+          "kern": {
+            "bytes": 64240,
+            "sha256": "e8b3d42c955aa1b9be4e046fb4aedcd325d03afeb49c8a7d0e4a6ce1f9d9be6c"
+          },
+          "kern-cross": {
+            "bytes": 67056,
+            "sha256": "845b04d7b6fa8dcd672b96d48b27e2ccf0970da48c62b7fa90dd7d31b2f27d3e"
+          },
+          "kern-locate": {
+            "bytes": 9960,
+            "sha256": "2c05470accfb6bd319b4af25e85da92de557b59a16e5e9e181d62083c5356756"
+          },
+          "kernfmt": {
+            "bytes": 11136,
+            "sha256": "28d16b150d1431fe6fd15a1c8c14fe8e589de5ee9c59bf6d76b541a2c08f34c2"
+          }
+        },
+        "receipt": {
+          "bytes": 836,
+          "sha256": "9a3ed70f6da48edcb9d112181d061a9728671b79218d347dd9500bcf3fe0d9ca"
+        }
+      }
+    },
+    {
+      "build": {
+        "argv": [
+          "make",
+          "--no-print-directory",
+          "-j1",
+          "-o",
+          "kern",
+          "-o",
+          "kern-cross",
+          "-o",
+          "build/kern-locate",
+          "-o",
+          "build/kernfmt",
+          "ARM_LIB=arm-libs",
+          "utilities",
+          "build/lgrep.arm",
+          "build/lls.arm",
+          "build/lfind.arm",
+          "build/lfetch.arm"
+        ],
+        "make_output": "./kern build utilities/lgrep.kn --io --no-solver -o build/lgrep\n./kern build utilities/lls.kn --io --no-solver -o build/lls\n./kern build utilities/lfind.kn --io --no-solver -o build/lfind\n./kern build utilities/lfetch.kn --io --net -o build/lfetch.x86_64.ktm\nmkdir -p build\nas --64 native/net/host-x86_64.s -o build/host-x86_64.o\nmkdir -p build\nas --64 native/net/output-x86_64.s -o build/output-x86_64.o\nmkdir -p build\nas --64 native/net/transport-x86_64.s -o build/transport-x86_64.o\nld -pie -z noexecstack -z relro -z now --dynamic-linker /lib64/ld-linux-x86-64.so.2 -o build/lfetch build/host-x86_64.o build/output-x86_64.o build/transport-x86_64.o -lssl -lcrypto -lc\n./kern-cross build utilities/lgrep.kn --io --target aarch64 --no-solver -o build/lgrep.arm\n./kern-cross build utilities/lls.kn --io --target aarch64 --no-solver -o build/lls.arm\n./kern-cross build utilities/lfind.kn --io --target aarch64 --no-solver -o build/lfind.arm\n./kern-cross build utilities/lfetch.kn --io --net --target aarch64 -o build/lfetch.aarch64.ktm\nmkdir -p build\nclang --target=aarch64-linux-gnu -c native/net/host-aarch64.s -o build/host-aarch64.o\nmkdir -p build\nclang --target=aarch64-linux-gnu -c native/net/output-aarch64.s -o build/output-aarch64.o\nmkdir -p build\nclang --target=aarch64-linux-gnu -c native/net/transport-aarch64.s -o build/transport-aarch64.o\nld.lld -m aarch64elf -pie -z noexecstack -z relro -z now --dynamic-linker /lib/ld-linux-aarch64.so.1 -o build/lfetch.arm build/host-aarch64.o build/output-aarch64.o build/transport-aarch64.o -Larm-libs -l:libssl.so.3 -l:libcrypto.so.3 -l:libc.so.6\n",
+        "targets": {
+          "aarch64": {
+            "lfetch": {
+              "execution": "QEMU",
+              "exit": 0,
+              "image": {
+                "bytes": 82888,
+                "sha256": "613ae42e2a6c8aa9b59acea2b79963328b5b5389a76d855b34e9ceb7ff8c3caa"
+              },
+              "stdout": "lfetch 0.1.0\n"
+            },
+            "lfind": {
+              "execution": "QEMU",
+              "exit": 0,
+              "image": {
+                "bytes": 35576,
+                "sha256": "2529acdca051f05026d55c8e33092c176112dbb21a8b95afcba6a40f070bb0ab"
+              },
+              "stdout": "lfind 0.1.0\n"
+            },
+            "lgrep": {
+              "execution": "QEMU",
+              "exit": 0,
+              "image": {
+                "bytes": 16368,
+                "sha256": "4021c2ee7057838dad6a5a57807993a9bf9db79db55d4f272d3d4d8a323522f3"
+              },
+              "stdout": "lgrep 0.1.0\n"
+            },
+            "lls": {
+              "execution": "QEMU",
+              "exit": 0,
+              "image": {
+                "bytes": 26892,
+                "sha256": "14b8044bfb3571ed1d68334ca5d86ec80d4467c0ac0f994d07a8335469cfa3b0"
+              },
+              "stdout": "lls 0.1.0\n"
+            }
+          },
+          "x86_64": {
+            "lfetch": {
+              "execution": "native",
+              "exit": 0,
+              "image": {
+                "bytes": 74432,
+                "sha256": "06b84d89676deda43c9b93131e9a5e5eb140e0c0c01e1945680aaf3a7721d7e7"
+              },
+              "stdout": "lfetch 0.1.0\n"
+            },
+            "lfind": {
+              "execution": "native",
+              "exit": 0,
+              "image": {
+                "bytes": 27334,
+                "sha256": "256305ca5ed6101c565d5d32697b97ad618d494b90f29a71729261b193254618"
+              },
+              "stdout": "lfind 0.1.0\n"
+            },
+            "lgrep": {
+              "execution": "native",
+              "exit": 0,
+              "image": {
+                "bytes": 12456,
+                "sha256": "7798c96f706fdb67467baca1bf4e7da30c8b9a3b8ab1bb90af4fe9d0fd41a5d1"
+              },
+              "stdout": "lgrep 0.1.0\n"
+            },
+            "lls": {
+              "execution": "native",
+              "exit": 0,
+              "image": {
+                "bytes": 20618,
+                "sha256": "0562c6d37937a26a8c6d903ccff0b712c4f80aa308525394a53e2acc602b693d"
+              },
+              "stdout": "lls 0.1.0\n"
+            }
+          }
+        }
+      },
+      "index": 2,
+      "install": {
+        "clamp": {
+          "exit": 0,
+          "image": {
+            "bytes": 623,
+            "sha256": "5e9cf87b414d6164920572a58b069bec0d7bfd1ed0ec91bbb6f23c631438f7a9"
+          },
+          "stdout": "100\n"
+        },
+        "commands": {
+          ".venv/bin/z3": {
+            "bytes": 30584408,
+            "sha256": "da6ff4e0768c4deb4fff02b9feb77d7f0a300fcef85dccb96dff896330e874fa"
+          },
+          "kern": {
+            "bytes": 64240,
+            "sha256": "e8b3d42c955aa1b9be4e046fb4aedcd325d03afeb49c8a7d0e4a6ce1f9d9be6c"
+          },
+          "kern-cross": {
+            "bytes": 67056,
+            "sha256": "845b04d7b6fa8dcd672b96d48b27e2ccf0970da48c62b7fa90dd7d31b2f27d3e"
+          },
+          "kern-locate": {
+            "bytes": 9960,
+            "sha256": "2c05470accfb6bd319b4af25e85da92de557b59a16e5e9e181d62083c5356756"
+          },
+          "kernfmt": {
+            "bytes": 11136,
+            "sha256": "28d16b150d1431fe6fd15a1c8c14fe8e589de5ee9c59bf6d76b541a2c08f34c2"
+          }
+        },
+        "receipt": {
+          "bytes": 836,
+          "sha256": "9a3ed70f6da48edcb9d112181d061a9728671b79218d347dd9500bcf3fe0d9ca"
+        }
+      }
+    }
+  ],
+  "version": "KERN-TOOL1"
+}
