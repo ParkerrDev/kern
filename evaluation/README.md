@@ -27,6 +27,8 @@ The [public catalog](catalog) mirrors five exact machine-readable inputs and the
 | [CPU](micro) | 30 microbenchmarks and six assembly fixtures. Includes the other 24 core cases | Checked machine semantics and independent execution on both targets |
 | [GPU](gpu) | Integer workload generators, CPU results and an external CUDA comparator | Native Kern kernels, matched execution and device evidence |
 | [Proof tasks](proof_tasks) | 24 exact additional propositions, constructive Lean proofs and kernel replay | Approved statements, Kern proofs and implementation binding |
+| [Faults](faults) | Eight finite synthetic profiles and [control traces](evidence/fault-controls.jsonl) | Actual injection points, recovery timing, independent execution and verification |
+| [Post-quantum](pq) | [OpenSSL 4.1.1 controls](evidence/pq-provider.json), 18 parameter sets and 648 public ACVP cases | Full vector inventory, protocol, interoperability, secret handling and assurance |
 
 The control runs use disposable test data. Materialize and review the exact instances again before freezing them. No pilot in `bench/` enters this ledger. The three source-length denominators there exclude actual participant and repair costs.
 

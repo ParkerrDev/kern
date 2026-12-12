@@ -146,3 +146,14 @@ kern-cross: $(wildcard src/*.s) build/arm-templates.bin
 cross-test: kern kern-cross
 	python3 tests/targets.py --build --run x86_64
 	python3 tests/targets.py --run aarch64 --emulate
+
+.PHONY: fault-controls pq-controls
+fault-controls:
+	mkdir -p build
+	python3 evaluation/faults/test_faults.py
+	python3 evaluation/faults/campaign.py control > build/fault-controls.jsonl
+
+pq-controls: kern
+	python3 evaluation/pq/test_pq.py
+	./kern build examples/clamp.kn --laws examples/laws.kn -o build/pq-example
+	python3 evaluation/pq/check.py --vectors --artifact build/pq-example
