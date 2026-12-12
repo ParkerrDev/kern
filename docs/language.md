@@ -13,6 +13,8 @@ kern audit EXECUTABLE
 
 `--no-solver` refuses a build with outstanding obligations. `--laws` appends a separately maintained file of laws and impossibility claims. At least one claim must reference a program function. Keep this file under separate review when delegating implementation changes. A weak law can still permit a wrong program.
 
+Use `--target x86_64` (the default) or `--target aarch64` with the [cross-compiler](../native/aarch64/README.md). It emits code directly for either Linux target.
+
 ## Values and expressions
 
 Declare a function before its callers. Parameters and results default to signed 64-bit integers. A function returns its last expression. There are no implicit Boolean conversions, missing branches or discarded expression statements.
@@ -88,7 +90,7 @@ raw fn main(x) = bytes(twice(x)) "48 ff c0"
 
 Build this example with `./kern build examples/raw.kn --raw -o build/raw`. Input and result use RAX. Preserve RBP, RSP, the stack, memory and control flow if the remaining generated code is to work. No checker enforces that promise. Raw functions return i64 and cannot appear in proofs or safe calls. Every caller must also be raw.
 
-`asm` accepts one exact Intel spelling from the instruction table in [native.s](../src/native.s). `bytes` accepts arbitrary pairs of hexadecimal digits separated by optional spaces. There is no assembler subprocess, relocation processing or CPU feature check. Running such a program grants the inserted instructions the process's full authority.
+`asm` accepts one exact target-specific spelling from the instruction table in [native.s](../src/native.s). `bytes` accepts arbitrary pairs of hexadecimal digits separated by optional spaces. There is no assembler subprocess, relocation processing or CPU feature check. Running such a program grants the inserted instructions the process's full authority.
 
 ## Strict external laws
 

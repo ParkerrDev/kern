@@ -1,7 +1,7 @@
 .PHONY: all solver clean
 all: kern
 
-kern: $(wildcard src/*.s)
+kern: $(wildcard src/*.s) native/aarch64/ops.inc
 	mkdir -p build
 	as --64 -g src/kern.s -o build/kern.o
 	ld -z noexecstack build/kern.o -o kern
@@ -11,7 +11,7 @@ solver:
 	uv pip install z3-solver==5.5.0.0
 
 clean:
-	rm -rf build kern
+	rm -rf build kern kern-cross
 
 .PHONY: test proofs verify bench seal authenticate pq-test
 test: kern
@@ -129,3 +129,20 @@ proof-controls:
 	mkdir -p build
 	python3 -m unittest discover -s evaluation/proof_tasks
 	python3 -m evaluation.proof_tasks --all > build/proof-controls.jsonl
+
+.PHONY: cross cross-test
+cross: kern-cross
+
+build/arm-templates.bin: native/aarch64/templates.s native/aarch64/ops.inc
+	mkdir -p build
+	llvm-mc -triple=aarch64-linux-gnu -filetype=obj $< -o build/arm-templates.o
+	llvm-readelf -r build/arm-templates.o | grep -Fxq 'There are no relocations in this file.'
+	llvm-objcopy -O binary --only-section=.text build/arm-templates.o $@
+
+kern-cross: $(wildcard src/*.s) build/arm-templates.bin
+	as --64 -g --defsym ENABLE_ARM=1 src/kern.s -o build/cross.o
+	ld -z noexecstack build/cross.o -o $@
+
+cross-test: kern kern-cross
+	python3 tests/targets.py --build --run x86_64
+	python3 tests/targets.py --run aarch64 --emulate

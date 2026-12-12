@@ -185,6 +185,7 @@ finish:
 .include "src/verify.s"
 .include "src/integrity.s"
 .include "src/redundancy.s"
+.include "src/arm.s"
 .include "src/native.s"
 .include "src/expr.s"
 .include "src/bindings.s"

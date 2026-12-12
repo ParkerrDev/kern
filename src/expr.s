@@ -152,7 +152,16 @@ parse_prec:
     je 3f
     test rax,rax
     jnz need_int
-3:  emit 0x48,0x89,0xc1,0x58
+3:  dual SWAP,0x48,0x89,0xc1,0x58
+    cmp qword ptr [arm_target],0
+    je 4f
+    mov rsi,r13
+    sub rsi,offset operators+64
+    shr rsi,5
+    add esi,arm_EQ
+    call arm_emit
+    jmp .Lcombine
+4:
     lea rsi,[r13+17]
     movzx ecx,byte ptr [r13+16]
     call append_code
@@ -160,14 +169,14 @@ parse_prec:
 .Lshort:
     mov rax,r12
     call is_bool
-    emit 0x48,0x85,0xc0
+    dual TEST,0x48,0x85,0xc0
     mov r8,[r12]
     cmp dword ptr [r13],K_AND
     je 1f
-    emit 0x0f,0x85
+    dual JNZ,0x0f,0x85
     cat r8,s_not,r8,shut
     jmp 2f
-1:  emit 0x0f,0x84
+1:  dual JZ,0x0f,0x84
 2:  push [code_end]
     xor eax,eax
     call imm32
@@ -398,7 +407,7 @@ atom:
     call is_int
     mov r8,[rax]
     cat r13,s_neg,r8,shut
-    emit 0x48,0xf7,0xd8
+    dual NEG,0x48,0xf7,0xd8
     cmp qword ptr [ghost],0
     jne 2f
     cat rax,s_fits,r13,shut
@@ -412,7 +421,7 @@ atom:
     mov edi,7
     call parse_prec
     call is_bool
-    emit 0x48,0x83,0xf0,1
+    dual NOT,0x48,0x83,0xf0,1
     mov r8,[rax]
     cat rax,s_not,r8,shut
     call boolean
@@ -452,14 +461,14 @@ atom:
     inc qword ptr [nesting]
     cat rax,s_and,r15,space,r12,shut
     mov [guard],rax
-    emit 0x48,0x85,0xc0,0x0f,0x84
+    dual IF_FALSE,0x48,0x85,0xc0,0x0f,0x84
     push [code_end]
     xor eax,eax
     call imm32
     call block
     mov r13,rax
     want ELSE
-    emit 0xe9
+    dual JMP,0xe9
     mov rbp,[code_end]
     xor eax,eax
     call imm32

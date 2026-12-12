@@ -2,13 +2,16 @@ str check_, "check"
 str build_, "build"
 str smt_, "smt"
 str raw_, "--raw"
+str target_, "--target"
+str target_arm, "aarch64"
+str target_host, "x86_64"
 str alone_, "--no-solver"
 str output_, "-o"
 str laws_, "--laws"
 str default_out, "a.out"
 str ok, "checked\n"
 str warning, "warning: raw code is outside verification\n"
-str usage, "kern check|smt|build FILE [--laws FILE] [--strict] [--no-solver] [--raw] [-o PATH]\nkern audit EXECUTABLE\n"
+str usage, "kern check|smt|build FILE [--target x86_64|aarch64] [--laws FILE] [--strict] [--no-solver] [--raw] [-o PATH]\nkern audit EXECUTABLE\n"
 str tmp_suffix, ".kern-tmp"
 .bss
 no_solver: .quad 0
@@ -78,6 +81,28 @@ _start:
     jae help
     mov r15,[rsp+r13*8+8]
     inc r13
+    mov rdi,r14
+    mov esi,offset target_
+    call streq
+    jne .Lnot_target
+    inc qword ptr [target_seen]
+    cmp qword ptr [target_seen],1
+    jne help
+    mov rdi,r15
+    mov esi,offset target_host
+    call streq
+    je .Lopt
+    mov rdi,r15
+    mov esi,offset target_arm
+    call streq
+    jne help
+.ifdef ENABLE_ARM
+    mov qword ptr [arm_target],1
+    jmp .Lopt
+.else
+    error "E63 aarch64 requires make cross and ./kern-cross"
+.endif
+.Lnot_target:
     mov rdi,r14
     mov esi,offset laws_
     call streq

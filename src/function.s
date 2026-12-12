@@ -307,6 +307,11 @@ invoke_fn:
     mov edi,offset req_msg
     call prove
 .Lnative_call:
+    cmp qword ptr [arm_target],0
+    je 3f
+    call arm_call
+    jmp 1f
+3:
     emit 0xe8
     mov rax,[rbx+F_CODE]
     sub rax,[code_end]
@@ -480,10 +485,14 @@ declaration:
     mov qword ptr [ghost],0
     mov rax,[code_end]
     mov [rbx+F_CODE],rax
-    emit 0x55,0x48,0x89,0xe5,0x48,0x81,0xec
+    dual ENTER,0x55,0x48,0x89,0xe5,0x48,0x81,0xec
     mov rbp,[code_end]
     xor eax,eax
     call imm32
+    cmp qword ptr [arm_target],0
+    je 2f
+    arm FRAME
+2:
     cmp qword ptr [tok],FOLD
     jne .Lpure
     call fold
@@ -503,9 +512,14 @@ declaration:
     jne type_error
     cmp r12,FN
     jne .Lexport
-    emit 0xc9,0xc3
+    dual LEAVE,0xc9,0xc3
     mov rax,[framesize]
     mov [rbp],eax
+    cmp qword ptr [arm_target],0
+    je 2f
+    shl dword ptr [rbp],2
+    or dword ptr [rbp],0xd2800002
+2:
     add rax,16
     add [stack_budget],rax
     cmp qword ptr [stack_budget],1048576
@@ -602,13 +616,13 @@ extremum:
     call is_int
     mov r13,rax
     want 41
-    emit 0x48,0x89,0xc1,0x58,0x48,0x39,0xc8
+    dual EXTREMA,0x48,0x89,0xc1,0x58,0x48,0x39,0xc8
     test ebx,ebx
     jnz 1f
-    emit 0x48,0x0f,0x4f,0xc1
+    dual MIN,0x48,0x0f,0x4f,0xc1
     mov r8,offset min_term
     jmp 2f
-1:  emit 0x48,0x0f,0x4c,0xc1
+1:  dual MAX,0x48,0x0f,0x4c,0xc1
     mov r8,offset max_term
 2:  mov r9,[r12]
     mov r10,[r13]

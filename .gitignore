@@ -1,6 +1,7 @@
 .venv/
 /build/
 /kern
+/kern-cross
 /a.out
 /bench/rust/target/
 __pycache__/

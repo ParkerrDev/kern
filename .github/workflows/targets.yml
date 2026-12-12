@@ -1,0 +1,52 @@
+name: Native Kern programs
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Build x86-64 and AArch64 ELF images
+        run: |
+          test "$(uname -m)" = x86_64
+          python3 -m venv .venv
+          echo 'z3-solver==5.5.0.0 --hash=sha256:fd14a8733748c4e5a6f8aa458ab592753436c97ee0900a17bcfd6f618bc7d060' > .venv/solver.txt
+          .venv/bin/pip install --only-binary=:all: --require-hashes -r .venv/solver.txt
+          make kern cross
+          python3 tests/targets.py --build --run x86_64
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: kern-images
+          path: build/targets/
+          if-no-files-found: error
+          retention-days: 14
+  arm:
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: kern-images
+          path: build/targets
+      - name: Check images and execute on Linux ARM64
+        run: |
+          test "$(uname -m)" = aarch64
+          python3 tests/targets.py --run aarch64
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: kern-arm-receipt
+          path: build/targets/aarch64/run.json
+          if-no-files-found: error
+          retention-days: 14

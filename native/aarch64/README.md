@@ -1,0 +1,21 @@
+# Kern on AArch64 Linux
+
+The compiler runs on Linux x86-64 and emits little-endian AArch64 Linux executables. Both targets share the parser, type rules, bounds checks and proof obligations. The ARM emitter uses [assembly templates](templates.s) and [an assembly encoder](../../src/arm.s) for instructions that depend on the source. LLVM's assembler and object tools prepare those templates once when building the compiler. Compiling a Kern program needs no target assembler, linker or LLVM runtime. The default compiler build still needs only GNU Make and binutils.
+
+```sh
+make cross
+./kern-cross build bench/clamp.kn --no-solver --target aarch64 -o build/clamp-arm
+./kern-cross audit build/clamp-arm
+```
+
+Copy the ELF to an AArch64 Linux host and run it with a signed decimal argument. For example, `./clamp-arm 145` prints `100`. To exercise both targets locally on x86-64, install the solver and `qemu-aarch64-static`, then run `make cross-test`. This is an emulated check of ARM functionality. The [native workflow](../../.github/workflows/targets.yml) builds both sets once, validates their hashes and executes the ARM images on a separate ARM Linux runner. Its receipts are public controls with no timing or M1 credit.
+
+## Execution contract
+
+* Base ARMv8-A, little endian, Linux ELF64. The only load segment is executable and read-only with 64 KiB alignment. The kernel supplies a readable argument vector and at least 1 MiB of available stack. The process has no dynamic interpreter.
+* The compiler places arguments left to right on a private downward-growing stack in X28. X29 is the frame base, X30 the return address and X0 the result. Frame links and return addresses occupy 16 bytes. Locals have negative byte offsets from the frame base. The last argument has offset 16. The caller drops its arguments. The OS stack pointer stays 16-byte aligned. This is an internal ABI.
+* The startup routine verifies CRC-32C, parses signed decimal inputs, calls the entry point and writes the result to stdout. It assumes a working loader and intact checking instructions. A checksum cannot authenticate input. X0 through X17 and flags are scratch registers.
+* Conditional branches skip a patched unconditional branch. The 4 MiB image limit keeps branch offsets in range. Array loads use an unsigned bound test, trap and barriers before computing an address. Kept locals require whole-word agreement and repair all three slots. Failed votes exit 66 and failed watches exit 67.
+* [Raw example](../../examples/raw-arm.kn) accepts and returns X0. Raw code must preserve SP, X28, X29 and frame memory and return to the generated continuation. The compiler checks four-byte alignment of each literal block. It cannot enforce ABI compliance or safety. Use `--raw` explicitly. Strict releases reject raw code.
+
+These controls provide no general proof of compiler correctness, no AArch64-hosted compiler and no claim of instruction-level verification for the emitted program.

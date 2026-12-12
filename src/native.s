@@ -23,7 +23,7 @@ push_result:
     cmp qword ptr [ghost],0
     jne 1f
     add qword ptr [stack_budget],8
-    emit 0x50
+    dual PUSH,0x50
 1:  ret
 init_native:
     mov qword ptr [stack_budget],320
@@ -46,6 +46,13 @@ patch:
     jne 1f
     mov rax,[code_end]
     sub rax,rdi
+    cmp qword ptr [arm_target],0
+    je 2f
+    shr eax,2
+    or eax,0x14000000
+    mov [rdi],eax
+    ret
+2:
     sub eax,4
     mov [rdi],eax
 1:  ret
@@ -61,6 +68,8 @@ imm32:
 literal:
     cmp qword ptr [ghost],0
     jne 1f
+    cmp qword ptr [arm_target],0
+    jne arm_literal
     movsxd rcx,eax
     cmp rcx,rax
     jne 2f
@@ -166,6 +175,8 @@ finish_native:
     jnz 1f
     error "E05 build requires fn main"
 1:  mov r9,[code_end]
+    cmp qword ptr [arm_target],0
+    jne arm_finish
     mov rax,r9
     sub rax,offset image
     mov [image+24],rax
@@ -184,6 +195,7 @@ finish_native:
     sub rax,rdi
     sub eax,4
     mov [rdi],eax
+seal_image:
     mov rax,[code_end]
     sub rax,offset image
     add rax,4
@@ -220,9 +232,18 @@ instructions:
     ins "ror rax, 1",0x48,0xd1,0xc8
     ins "nop",0x90
     .byte 0
+arm_instructions:
+    ins "add x0, x0, x0",0x00,0x00,0x00,0x8b
+    ins "neg x0, x0",0xe0,0x03,0x00,0xcb
+    ins "rev x0, x0",0x00,0x0c,0xc0,0xda
+    ins "nop",0x1f,0x20,0x03,0xd5
+    .byte 0
 .text
 assemble:
     mov r8,offset instructions
+    cmp qword ptr [arm_target],0
+    je 1f
+    mov r8,offset arm_instructions
 1:  mov rdi,[lexeme]
     mov rsi,r8
     call streq
@@ -275,4 +296,12 @@ hex_bytes:
     jmp 1b
 3:  cmp r9,[code_end]
     je bad_hex
+    cmp qword ptr [arm_target],0
+    je 4f
+    mov rax,[code_end]
+    sub rax,r9
+    test al,3
+    jz 4f
+    error "E64 aarch64 instructions require four-byte words"
+4:
     ret

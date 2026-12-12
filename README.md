@@ -2,7 +2,7 @@
 
 [Website](https://parkerrdev.github.io/kern/) · [Acceptance ledger](https://parkerrdev.github.io/kern/status.html) · [Language guide](docs/language.md) · [Examples](examples) · [Benchmarks](docs/measurements.md) · [Token counts](docs/tokens.md)
 
-Kern is an experimental systems language for x86-64 Linux. Its compiler and runtime are written entirely in assembly. The compiler reads a source file, checks it and emits a position-independent ELF directly. Programs need no dynamic loader, standard library, heap or solver at runtime.
+Kern is an experimental systems language for x86-64 and AArch64 Linux. Its compiler and runtime are written entirely in assembly. The compiler reads a source file, checks it and emits a position-independent ELF directly. Programs need no dynamic loader, standard library, heap or solver at runtime.
 
 ```kern
 fn clamp(x,lo,hi) req lo <= hi
@@ -28,6 +28,8 @@ make
 ./kern build bench/clamp.kn --no-solver -o build/clamp
 ./build/clamp 145
 ```
+
+For AArch64 Linux, build the cross-compiler on x86-64 with `make cross` and add `--target aarch64` to `./kern-cross build`. See the [ARM build and execution guide](native/aarch64/README.md).
 
 For symbolic proofs, install the pinned Z3 executable locally with `uv`, or use an existing `/usr/bin/z3`. The compiler looks in `.venv/bin` beside its executable first.
 

@@ -1,0 +1,230 @@
+// AArch64 Linux, little endian, base ARMv8-A. Every block must be
+// position independent and the assembled section free of relocations.
+.text
+pack:
+.macro op_id name
+    .long op_\name - pack
+.endm
+.include "native/aarch64/ops.inc"
+
+.macro compare name, condition
+op_\name:
+    cmp x0,x1
+    cset x0,\condition
+.endm
+compare EQ,eq
+compare NE,ne
+compare LT,lt
+compare GT,gt
+compare LE,le
+compare GE,ge
+op_ADD:
+    add x0,x0,x1
+op_SUB:
+    sub x0,x0,x1
+op_MUL:
+    mul x0,x0,x1
+op_QUOT:
+    sdiv x0,x0,x1
+op_REM:
+    sdiv x2,x0,x1
+    msub x0,x2,x1,x0
+op_PUSH:
+    str x0,[x28,#-8]!
+op_POP:
+    ldr x0,[x28],#8
+op_SWAP:
+    mov x1,x0
+    ldr x0,[x28],#8
+op_TEST:
+    cmp x0,#0
+// Skip over one patched B instruction when the condition is false.
+op_JNZ:
+    b.eq .+8
+op_JZ:
+    b.ne .+8
+op_IF_FALSE:
+    cmp x0,#0
+    b.ne .+8
+op_JMP:
+op_NEG:
+    neg x0,x0
+op_NOT:
+    eor x0,x0,#1
+op_EXTREMA:
+    mov x1,x0
+    ldr x0,[x28],#8
+    cmp x0,x1
+op_MIN:
+    csel x0,x0,x1,le
+op_MAX:
+    csel x0,x0,x1,ge
+
+// Keep SP aligned. x28 is Kern's private word stack, x29 the frame base.
+// The compiler inserts MOVZ x2, #words between ENTER and FRAME.
+op_ENTER:
+    stp x29,x30,[x28,#-16]!
+    mov x29,x28
+op_FRAME:
+    sub x28,x28,x2,lsl #3
+op_LEAVE:
+    mov x28,x29
+    ldp x29,x30,[x28],#16
+    ret
+op_LOCAL:
+    sub x2,x29,x2,lsl #3
+op_ARG:
+    add x2,x29,x2,lsl #3
+op_LOAD:
+    ldr x0,[x2]
+op_STORE:
+    str x0,[x2]
+op_GUARD:
+    b.lo 1f
+    brk #0
+1:  dsb sy
+    isb
+op_INDEX:
+    ldr x0,[x2,x0,lsl #3]
+op_VOTE:
+    ldp x0,x1,[x2]
+    ldr x3,[x2,#16]
+    cmp x0,x1
+    b.eq 1f
+    cmp x0,x3
+    b.eq 1f
+    cmp x1,x3
+    b.ne 2f
+    mov x0,x1
+1:  stp x0,x0,[x2]
+    str x0,[x2,#16]
+    b 3f
+2:  mov x0,#66
+    mov x8,#93
+    svc #0
+    brk #0
+3:
+op_WATCH:
+    cmp x0,#1
+    b.eq 1f
+    mov x0,#67
+    mov x8,#93
+    svc #0
+    brk #0
+1:
+op_LOOP:
+    ldr x1,[x2]
+    cmp x0,x1
+    b.lt .+8
+op_INC:
+    ldr x1,[x2]
+    add x1,x1,#1
+    str x1,[x2]
+
+// Preceded by the main function and all callees. These two fields
+// are data for the compiler, never supplied by the program's caller.
+op_START:
+    .long 0,0
+    adr x15,op_START
+    .inst 0x90000010    // ADRP x16, ELF base (patched at publication)
+    adr x17,op_END
+    mov x1,x16
+    mov w0,#-1
+    movz w4,#0x3b78
+    movk w4,#0x82f6,lsl #16
+crc_byte:
+    ldrb w2,[x1],#1
+    eor w0,w0,w2
+    mov w3,#8
+crc_bit:
+    and w2,w0,#1
+    neg w2,w2
+    and w2,w2,w4
+    eor w0,w2,w0,lsr #1
+    subs w3,w3,#1
+    b.ne crc_bit
+    cmp x1,x17
+    b.lo crc_byte
+    mvn w0,w0
+    ldr w1,[x17]
+    cmp w0,w1
+    b.ne corrupt
+
+    ldr w10,[x15]
+    ldr x11,[sp]
+    sub x11,x11,#1
+    cmp x11,x10
+    b.ne invalid
+    mov x28,sp
+    sub sp,sp,#256,lsl #12
+    cbz x10,invoke
+    add x9,x28,#16
+    // floor(2^63 / 10), with final digit at most 7 or 8.
+    mov x6,#0xcccccccccccccccc
+    lsr x6,x6,#4
+    mov x7,#10
+next_arg:
+    ldr x1,[x9],#8
+    ldrb w2,[x1]
+    cmp w2,#45
+    cset w5,eq
+    add x1,x1,x5
+    add w8,w5,#7
+    mov x0,#0
+digit:
+    ldrb w2,[x1],#1
+    sub w2,w2,#48
+    cmp w2,#9
+    b.hi invalid
+    cmp x0,x6
+    b.hi invalid
+    b.lo 1f
+    cmp w2,w8
+    b.hi invalid
+1:  madd x0,x0,x7,x2
+    ldrb w2,[x1]
+    cbnz w2,digit
+    cmp w5,#0
+    cneg x0,x0,ne
+    str x0,[x28,#-8]!
+    subs x10,x10,#1
+    b.ne next_arg
+invoke:
+    ldr w2,[x15,#4]
+    add x2,x16,x2
+    blr x2
+    cmp x0,#0
+    cset w5,lt
+    cneg x0,x0,lt
+    mov x1,x28
+    mov w2,#10
+    strb w2,[x1,#-1]!
+format:
+    udiv x3,x0,x2
+    msub x4,x3,x2,x0
+    add w4,w4,#48
+    strb w4,[x1,#-1]!
+    mov x0,x3
+    cbnz x0,format
+    cbz w5,output
+    mov w4,#45
+    strb w4,[x1,#-1]!
+output:
+    sub x2,x28,x1
+    mov x0,#1
+    mov x8,#64
+    svc #0
+    cmp x0,x2
+    cset x0,ne
+    b exit
+invalid:
+    mov x0,#64
+    b exit
+corrupt:
+    mov x0,#65
+exit:
+    mov x8,#93
+    svc #0
+    brk #0
+    .ascii "KRN1"
+op_END:

@@ -80,10 +80,18 @@ fold:
     mov r15,[code_end]
     lea rax,[rbp-16]
     call load_slot
+    cmp qword ptr [arm_target],0
+    je 1f
+    mov rax,rbp
+    call arm_address
+    arm LOOP
+    jmp 2f
+1:
     emit 0x48,0x3b,0x85
     mov rax,rbp
     call imm32
     emit 0x0f,0x8d
+2:
     push [code_end]
     xor eax,eax
     call imm32
@@ -98,6 +106,15 @@ fold:
     smt topop
     lea rax,[rbp-8]
     call store_slot
+    cmp qword ptr [arm_target],0
+    je 1f
+    lea rax,[rbp-16]
+    call arm_address
+    arm INC
+    mov rax,r15
+    call arm_branch
+    jmp 2f
+1:
     emit 0x48,0xff,0x85
     lea rax,[rbp-16]
     call imm32
@@ -105,6 +122,7 @@ fold:
     mov rax,r15
     sub rax,[code_end]
     sub eax,4
+2:
     call imm32
     pop rdi
     call patch

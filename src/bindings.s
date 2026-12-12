@@ -67,9 +67,13 @@ slot:
     neg rax
     ret
 store_slot:
+    cmp qword ptr [arm_target],0
+    jne arm_store
     emit 0x48,0x89,0x85
     jmp imm32
 load_slot:
+    cmp qword ptr [arm_target],0
+    jne arm_load
     emit 0x48,0x8b,0x85
     jmp imm32
 variable:
@@ -97,6 +101,13 @@ variable:
 1:  mov rax,[r12+B_SLOT]
     cmp qword ptr [r12+B_KEEP],0
     je 2f
+    cmp qword ptr [arm_target],0
+    je 3f
+    call arm_address
+    arm VOTE
+    mov rax,r13
+    done
+3:
     emit 0x48,0x8d,0x95
     call imm32
     mov esi,offset read_triple
@@ -144,6 +155,18 @@ str idx_msg, "E20 index may be out of bounds"
     call prove
 2:  # One unsigned check rejects negative indices and addresses past the end.
     # Trap before loading the array base. Keep this independent of the SMT proof.
+    cmp qword ptr [arm_target],0
+    je 3f
+    mov eax,ebx
+    shl eax,10
+    or eax,0xf100001f              # cmp x0,#length
+    call imm32
+    arm GUARD
+    mov rax,[r13+LO]
+    call arm_address
+    arm INDEX
+    jmp 4f
+3:
     emit 0x48,0x3d
     mov rax,rbx
     call imm32
@@ -153,6 +176,7 @@ str idx_msg, "E20 index may be out of bounds"
     emit 0x48,0x8b,0x84,0xc5
     mov rax,[r13+LO]
     call imm32
+4:
     mov r8,[r13]
     mov r9,[r14]
     cat rax,select_,r8,space,r9,shut
@@ -215,7 +239,7 @@ array_literal:
 2:  want 93
     mov r14,rbx
 3:  call slot
-    emit 0x58
+    dual POP,0x58
     call store_slot
     dec r14
     jnz 3b
@@ -299,9 +323,15 @@ block:
     mov rax,[rax]
     mov edi,offset watch_msg
     call prove
+    cmp qword ptr [arm_target],0
+    je 1f
+    arm WATCH
+    jmp 2f
+1:
     mov esi,offset watch_code
     mov ecx,watch_end-watch_code
     call append_code
+2:
     want 59
     jmp .Lstmt
 .Lproof:
