@@ -162,6 +162,29 @@ The reply proof starts from the snapshot after an update. It checks the twelve s
 
 [Stream tests](../rune/todo/stream_cases.py) run 108 cases across both CPUs, including all short read lengths, the maximum list size and callback failures. The checker rejects 18 malformed instruction sequences and finds counterexamples for 32 changes that still decode. It accepts both forms of the sample guard, `count > 12` and `count >= 13`. These tests recompute the module checksum after changing the code.
 
+### Checking the Todo display list
+
+A draw request can fill **93 records**. That is 5,584 bytes including the four-byte count. The host reserves 7,684 bytes for 128 records. If the output stream has only 5,583 bytes available for that largest frame, the bridge returns status 2 without writing a partial list.
+
+| Part of the frame | Record count |
+| --- | ---: |
+| Background, progress track and optional fill | 2 or 3 |
+| Set and restore the clip | 2 |
+| Up to 16 rows fading out | 0 to 64 |
+| Up to five visible rows | 0 to 20 |
+| Footer labels | 2 |
+| One focus indicator, on a row or in the footer | 0 to 2 |
+
+Each live row starts 40 points after the previous one. Scrolling can bring the first row as high as point 1. The sixth would start at 201 or lower on screen, beyond the last allowed top of 188. Focus belongs to one slot. A checkbox ring takes two records and an underline takes one. An exiting row cannot receive either.
+
+The [decoder](../tools/canvas_decode.py) reads the palette and six procedures from each native task. The [loop checker](../tools/canvas_loops.py) follows the registers through each saved call, resolves both text tables and compares the expressions, side effects and loop edges with the label, color and list recurrences. The [solver checks](../tools/todo_canvas.py) cover the seven little-endian words and 32 zeroed bytes of each record, row geometry, button colors, both opacity curves, the footer, the count and the final write. The reported stack bound includes calls made during drawing.
+
+[Lean](../proofs/TodoCanvas.lean) checks the loop bounds and arithmetic separately. The decimal loop writes the digits from the highest place down. Parsing them recovers the original unsigned number. Each fixed caption fits in 15 bytes. The longest numbered caption, `Todo 4294967295`, also uses 15 bytes. The rest of its 32-byte field stays zero. The color calculation rounds each signed difference toward zero and keeps each channel in range.
+
+The [tests](../rune/todo/canvas_cases.py) reach the bound through input events. They add 19 rows, remove 16 in one tick, focus a checkbox and scroll 39 points. On all eleven emulated bridge paths the result matches the [earlier host](../rune/todo/draw.h) byte for byte. The tests also compare the next 15 frames, exercise labels at the last record position and reject 26 changes with recomputed module checksums. Clamping at 312 instead of strictly above it still passes. Reversing the comparison produces a counterexample on both CPUs.
+
+This covers the commands up to the stream write. It assumes a consistent list and scroll position, checked bits, live and departing keys below the next serial, birth times between zero and the current tick and active exit deadlines at most 15 ticks ahead. Departing row coordinates must fit a signed 32-bit field after adding up to 28. Platform text layout, rasterization and presentation need separate evidence.
+
 ### Checking the native stream bridge
 
 Consider an output buffer with 55 bytes left. A 56-byte header cannot fit. The write must return -28 without touching the output or advancing its cursor. If 56 bytes fit but the rows do not, the header is already in the buffer when the next write fails. The host must discard the result.
@@ -187,7 +210,7 @@ The [startup tests](../rune/todo/checksum_cases.py) emulate six hardware paths a
 
 The [bridge tests](../rune/todo/bridge_cases.py) exercise 324 direct transfers in emulation across all six kits. They compare the data addresses read and written, the bytes, the cursors and the result. The checker rejects 81 changes to instruction layout and finds counterexamples for 18 changes that still decode. Selecting either operand on equality in the read-length calculation passes on both CPUs. A separate copy task uses the same checks with the portable checksum path.
 
-The combined replay runs 226 solver queries across both CPUs. [Offline instructions](todo-offline.md) give the breakdown and replay steps. Build an archive from a new set of six kits with the following command.
+The combined replay runs 278 solver queries across both CPUs. [Offline instructions](todo-offline.md) give the breakdown and replay steps. Build an archive from a new set of six kits with the following command.
 
 ```sh
 python3 -B -m tools.todo_bundle build/todo-app -o build/kern-todo.zip
@@ -199,7 +222,7 @@ The [packer](../tools/todo_bundle.py) compares kit input hashes and source, copi
 
 The [edit assumptions](#checking-a-native-todo-edit) still apply. Reset takes a mode bit and allows arbitrary previous state. Other operations require a consistent snapshot. Live keys are below the next key. The starting focus is -1 or a current slot and hover is a bit. Scroll deltas are within 3,000,000 points of zero. Keyboard steps are -1, 0 or 1. Direct calls to `update` accept signed 64-bit slots and coordinates. The stream supplies signed 32-bit values. Clock events accept 0 to 1,000,000 microseconds and a fraction from 0 to 999,999. The positive signed clock needs room for all requested whole ticks.
 
-A zero clock marks a fresh allocation. The stream checks assume a nonwrapping private allocation and disjoint streams. A read copies the available prefix up to the requested size. A successful write copies its entire slice. The checker verifies the branch to the fault handler for negative callback results. The [bridge](../native/stream/bridge.S) check assumes a valid ABI call, correctly mapped buffers with truthful extents and unchanged code after linking. It trusts the CPU feature reports, the modeled CRC instructions and the loader. Platform event delivery, drawing, platform hosts and OS I/O remain outside the proof. The reported stack usage covers the checked task calls, excluding the drawing body and host code. The instruction model, decoder, solver translation and correspondence with Lean remain trusted.
+A zero clock marks a fresh allocation. The stream checks assume a nonwrapping private allocation and disjoint streams. A read copies the available prefix up to the requested size. A successful write copies its entire slice. The checker verifies the branch to the fault handler for negative callback results. The [bridge](../native/stream/bridge.S) check assumes a valid ABI call, correctly mapped buffers with truthful extents and unchanged code after linking. It trusts the CPU feature reports, the modeled CRC instructions and the loader. Platform event delivery, rendering, platform hosts and OS I/O remain outside the proof. The reported stack usage covers the checked task calls and excludes host code. The instruction model, decoder, solver translation and correspondence with Lean remain trusted.
 
 ### Checking a native Todo edit
 

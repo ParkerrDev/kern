@@ -15,6 +15,7 @@ from .todo_pointer import verify as verify_pointer
 from .todo_reset import verify as verify_reset
 from .todo_clock import verify as verify_clock
 from .todo_update import verify as verify_update
+from .todo_canvas import verify as verify_canvas
 from .todo_dispatch import verify_dispatch, verify_reply
 from .todo_stream import verify as verify_stream
 
@@ -66,7 +67,8 @@ def match(task, reference, output=None):
     clock = record["clock"] = verify_clock(task, model, output)
     update = record["update"] = verify_update(task, model, edit, pointer, reset, clock, output)
     reply = record["reply"] = verify_reply(task, model, clock, output)
-    dispatch = record["dispatch"] = verify_dispatch(task, model, update, reply, output)
+    canvas = record["canvas"] = verify_canvas(task, model, record, output)
+    dispatch = record["dispatch"] = verify_dispatch(task, model, update, reply, canvas, output)
     record["stream"] = verify_stream(task, model, dispatch, output)
     require(record["stream"]["end"] <= record["tables_start"], "stream overlaps model tables")
     return record
@@ -101,8 +103,8 @@ def check(root, output=None):
         require(record["cpu"] == cpu, "wrong reference CPU")
         record["bridge"] = verify_bridge(task, hosts, output)
         models.append(record)
-    report = dict(scope="KSM1 bridge startup, checksum, native transfers, events, ten updates and replies",
-                  excluded=["platform feature implementations", "drawing", "other task code",
+    report = dict(scope="KSM1 bridge startup, checksum, native transfers, events, ten updates, display lists and replies",
+                  excluded=["platform feature implementations", "platform rendering",
                             "platform host", "linker", "OS I/O"],
                   systems=list(SYSTEMS), spec_sha256=proof["spec_sha256"],
                   laws_sha256=proof["laws_sha256"], models=models)

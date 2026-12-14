@@ -106,14 +106,14 @@ class Startup:
             if actual != wanted:
                 self.test.fail(f"checksum read {actual} instead of {wanted}")
 
-    def run(self, data, capacity, status, expected, consumed):
+    def run(self, data, capacity, status, expected, consumed, *, room=256):
         vm, test, sites = self.vm, self.test, self.sites
         vm.context_restore(self.saved)
         self.calls.clear()
         self.entered.clear()
         vm.mem_write(ARENA+32, struct.pack("<6Q", abi.INPUT, len(data), 0, abi.OUTPUT, capacity, 0))
         vm.mem_write(abi.INPUT, data)
-        vm.mem_write(abi.OUTPUT, b"\xa5"*256)
+        vm.mem_write(abi.OUTPUT, b"\xa5"*room)
         vm.emu_start(abi.CODE+self.crc["start"], abi.RETURN, count=5000000)
         slots = (self.frame, *(abi.CODE+sites[name] for name in ("fault", "read", "write")))
         test.assertEqual(self.entered, [] if status == 65 else [slots])
@@ -126,7 +126,7 @@ class Startup:
         test.assertEqual(vm.mem_read(ARENA, 32), bytes(32))
         test.assertEqual(struct.unpack("<6Q", vm.mem_read(ARENA+32, 48)),
                          (abi.INPUT, len(data), consumed, abi.OUTPUT, capacity, len(expected)))
-        test.assertEqual(vm.mem_read(abi.OUTPUT, 256), expected.ljust(256, b"\xa5"))
+        test.assertEqual(vm.mem_read(abi.OUTPUT, room), expected.ljust(room, b"\xa5"))
 
 
 def bursts(size):

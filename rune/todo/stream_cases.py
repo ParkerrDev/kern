@@ -83,7 +83,7 @@ def recheck(record, image, reference, part):
     if part == "reply":
         return model.verify_reply(image, program, record["clock"])
     if part == "dispatch":
-        return model.verify_dispatch(image, program, record["update"], record["reply"])
+        return model.verify_dispatch(image, program, record["update"], record["reply"], record["canvas"])
     return model.verify_stream(image, program, record["dispatch"])
 
 

@@ -16,15 +16,15 @@ from .program_replay import solver_path
 from .todo_task_replay import CPUS, ROOT, SYSTEMS
 
 CHECKERS = (
-    "arithmetic_replay", "desktop_kits", "lean_replay", "module_replay",
+    "arithmetic_replay", "canvas_decode", "canvas_loops", "desktop_kits", "lean_replay", "module_replay",
     "program_decode", "program_logic", "program_replay",
     "stream_crc", "stream_decode", "stream_image", "stream_replay",
     "task_decode", "task_execution",
-    "todo_clock", "todo_dispatch", "todo_edits", "todo_invariants", "todo_pointer", "todo_replay",
+    "todo_canvas", "todo_clock", "todo_dispatch", "todo_edits", "todo_invariants", "todo_pointer", "todo_replay",
     "todo_reset", "todo_stream", "todo_task_replay", "todo_update",
 )
 PROOFS = ("BridgeCRC", "ByteCopy", "Stream", "StreamCRC", "StreamNative",
-          "Todo", "TodoClock", "TodoFocus", "TodoNative", "TodoRows", "TodoStream")
+          "Todo", "TodoCanvas", "TodoClock", "TodoFocus", "TodoNative", "TodoRows", "TodoStream")
 COMMON = ("todo.kn", "module.ksm", "replay.py", "LICENSE", "selftest.h", "draw.h", "storage.h", "cases.h")
 PLATFORM = {
     "linux": ("host.c", "bridge.o"),

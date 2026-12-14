@@ -28,6 +28,8 @@ REGIONS = {
 class TaskDecoder(Decoder):
     """Only complete operations are branch targets, never bytes inside a lowering."""
 
+    wide_fields = False
+
     def __init__(self, image, cpu):
         super().__init__(image, cpu)
         self.cpu = cpu
@@ -95,6 +97,8 @@ class TaskDecoder(Decoder):
         self.expect("498d940f")
         base = extend(self.number(4), 32)
         if not store:
+            if self.wide_fields and self.sequence("488b02"):
+                return "field", base, stride, count, 8
             if self.sequence("486302"):
                 return "field_i32", base, stride, count, 4
             self.expect("8b02")
@@ -205,6 +209,8 @@ class TaskDecoder(Decoder):
         stride = self.arm_const(3)
         self.expect("2208039b")
         if not store:
+            if self.wide_fields and self.sequence("400040f9"):
+                return "field", base, stride, count, 8
             if self.sequence("400080b9"):
                 return "field_i32", base, stride, count, 4
             self.expect("400040b9")
@@ -283,7 +289,7 @@ class TaskDecoder(Decoder):
             return "call", target, (adjust >> 13) & 511
         return "lit", signed(self.arm_literal(self.number(4)))
 
-    def block(self, start, end, slots):
+    def instructions(self, start, end, slots):
         self.pos = start
         require(self.prologue() == slots, "wrong task frame size")
         ops = {}
@@ -298,6 +304,10 @@ class TaskDecoder(Decoder):
             else:
                 ops[pc] = self.intel_task() if self.x86 else self.arm_task()
         require(self.pos == end and ops[pc] == ("return",), "bad task return")
+        return ops
+
+    def block(self, start, end, slots):
+        ops = self.instructions(start, end, slots)
         for pc, op in ops.items():
             if op[0] in ("branch", "jump"):
                 require((op[1] in ops and pc < op[1]) or

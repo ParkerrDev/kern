@@ -389,6 +389,11 @@ GUIDES = {
     "todoOffline": ("Offline Todo replay instructions", "docs/todo-offline.md"),
     "todoUpdate": ("Navigation, hit tests and input routing", "tools/todo_update.py"),
     "todoEdits": ("Check all row positions and edit effects", "tools/todo_edits.py"),
+    "canvasDecoder": ("Decode native Todo display commands", "tools/canvas_decode.py"),
+    "canvasLoops": ("Check decimal, color and row loops", "tools/canvas_loops.py"),
+    "canvasChecks": ("Display record, geometry and output proofs", "tools/todo_canvas.py"),
+    "canvasBound": ("Caption, color, focus and display list bounds", "proofs/TodoCanvas.lean"),
+    "canvasTests": ("Emulated frames and changed drawing instructions", "rune/todo/canvas_cases.py"),
     "todoDispatch": ("Event validation and packed replies", "tools/todo_dispatch.py"),
     "streamDecoder": ("Native stream entry, recovery and callbacks", "tools/stream_decode.py"),
     "streamImage": ("Host sections, symbols and feature imports", "tools/stream_image.py"),
@@ -690,7 +695,8 @@ PROGRAMS = ["programDecode", "programLogic", "programReplay", "programCases", "p
             "todoExecution", "todoPointer", "todoUpdate", "todoReset", "todoMotion", "todoBounds",
             "todoClock", "todoIntervals", "todoBundle", "todoOffline", "todoTaskCheck", "todoTaskReport",
             "streamDecoder", *STREAM_CRC, "streamTransfers", "streamBridge", "streamGuide", "channelModel",
-            "streamLoops", "todoBridgeTests", "todoDispatch", "todoStream", "todoSequence", "todoStreamTests", "todoTaskCases"]
+            "streamLoops", "todoBridgeTests", "canvasDecoder", "canvasLoops", "canvasChecks",
+            "canvasBound", "canvasTests", "todoDispatch", "todoStream", "todoSequence", "todoStreamTests", "todoTaskCases"]
 PORTS = [*PROGRAMS, *MONITORS, "cpu", "portCode", "portLaws", "portProof", "portReplay",
          "wordProof", "wordCode", "wordExample", "bitwiseTests", "maskSpec", "maskX86", "maskArm",
          "moduleReader", "arithmeticProof", "arithmeticCheck", "moduleOdd", "moduleOddLaw",

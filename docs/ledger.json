@@ -920,6 +920,11 @@
           "channelModel",
           "streamLoops",
           "todoBridgeTests",
+          "canvasDecoder",
+          "canvasLoops",
+          "canvasChecks",
+          "canvasBound",
+          "canvasTests",
           "todoDispatch",
           "todoStream",
           "todoSequence",
@@ -1023,6 +1028,11 @@
           "channelModel",
           "streamLoops",
           "todoBridgeTests",
+          "canvasDecoder",
+          "canvasLoops",
+          "canvasChecks",
+          "canvasBound",
+          "canvasTests",
           "todoDispatch",
           "todoStream",
           "todoSequence",
@@ -1126,6 +1136,11 @@
           "channelModel",
           "streamLoops",
           "todoBridgeTests",
+          "canvasDecoder",
+          "canvasLoops",
+          "canvasChecks",
+          "canvasBound",
+          "canvasTests",
           "todoDispatch",
           "todoStream",
           "todoSequence",
@@ -1229,6 +1244,11 @@
           "channelModel",
           "streamLoops",
           "todoBridgeTests",
+          "canvasDecoder",
+          "canvasLoops",
+          "canvasChecks",
+          "canvasBound",
+          "canvasTests",
           "todoDispatch",
           "todoStream",
           "todoSequence",
@@ -1332,6 +1352,11 @@
           "channelModel",
           "streamLoops",
           "todoBridgeTests",
+          "canvasDecoder",
+          "canvasLoops",
+          "canvasChecks",
+          "canvasBound",
+          "canvasTests",
           "todoDispatch",
           "todoStream",
           "todoSequence",
@@ -1435,6 +1460,11 @@
           "channelModel",
           "streamLoops",
           "todoBridgeTests",
+          "canvasDecoder",
+          "canvasLoops",
+          "canvasChecks",
+          "canvasBound",
+          "canvasTests",
           "todoDispatch",
           "todoStream",
           "todoSequence",
@@ -1538,6 +1568,11 @@
           "channelModel",
           "streamLoops",
           "todoBridgeTests",
+          "canvasDecoder",
+          "canvasLoops",
+          "canvasChecks",
+          "canvasBound",
+          "canvasTests",
           "todoDispatch",
           "todoStream",
           "todoSequence",
@@ -1641,6 +1676,11 @@
           "channelModel",
           "streamLoops",
           "todoBridgeTests",
+          "canvasDecoder",
+          "canvasLoops",
+          "canvasChecks",
+          "canvasBound",
+          "canvasTests",
           "todoDispatch",
           "todoStream",
           "todoSequence",
@@ -1744,6 +1784,11 @@
           "channelModel",
           "streamLoops",
           "todoBridgeTests",
+          "canvasDecoder",
+          "canvasLoops",
+          "canvasChecks",
+          "canvasBound",
+          "canvasTests",
           "todoDispatch",
           "todoStream",
           "todoSequence",
@@ -3162,6 +3207,11 @@
           "channelModel",
           "streamLoops",
           "todoBridgeTests",
+          "canvasDecoder",
+          "canvasLoops",
+          "canvasChecks",
+          "canvasBound",
+          "canvasTests",
           "todoDispatch",
           "todoStream",
           "todoSequence",
@@ -6877,6 +6927,11 @@
           "channelModel",
           "streamLoops",
           "todoBridgeTests",
+          "canvasDecoder",
+          "canvasLoops",
+          "canvasChecks",
+          "canvasBound",
+          "canvasTests",
           "todoDispatch",
           "todoStream",
           "todoSequence",
@@ -26347,6 +26402,11 @@
           "channelModel",
           "streamLoops",
           "todoBridgeTests",
+          "canvasDecoder",
+          "canvasLoops",
+          "canvasChecks",
+          "canvasBound",
+          "canvasTests",
           "todoDispatch",
           "todoStream",
           "todoSequence",
@@ -26453,6 +26513,11 @@
           "channelModel",
           "streamLoops",
           "todoBridgeTests",
+          "canvasDecoder",
+          "canvasLoops",
+          "canvasChecks",
+          "canvasBound",
+          "canvasTests",
           "todoDispatch",
           "todoStream",
           "todoSequence",
@@ -26559,6 +26624,11 @@
           "channelModel",
           "streamLoops",
           "todoBridgeTests",
+          "canvasDecoder",
+          "canvasLoops",
+          "canvasChecks",
+          "canvasBound",
+          "canvasTests",
           "todoDispatch",
           "todoStream",
           "todoSequence",
@@ -26665,6 +26735,11 @@
           "channelModel",
           "streamLoops",
           "todoBridgeTests",
+          "canvasDecoder",
+          "canvasLoops",
+          "canvasChecks",
+          "canvasBound",
+          "canvasTests",
           "todoDispatch",
           "todoStream",
           "todoSequence",
@@ -26771,6 +26846,11 @@
           "channelModel",
           "streamLoops",
           "todoBridgeTests",
+          "canvasDecoder",
+          "canvasLoops",
+          "canvasChecks",
+          "canvasBound",
+          "canvasTests",
           "todoDispatch",
           "todoStream",
           "todoSequence",
@@ -26877,6 +26957,11 @@
           "channelModel",
           "streamLoops",
           "todoBridgeTests",
+          "canvasDecoder",
+          "canvasLoops",
+          "canvasChecks",
+          "canvasBound",
+          "canvasTests",
           "todoDispatch",
           "todoStream",
           "todoSequence",
@@ -30785,7 +30870,7 @@
     "programGuide": {
       "label": "Native program checks and application proofs",
       "path": "docs/program-replay.md",
-      "sha256": "8420f4a375a7448f5d4cdffd98c8ca84a9c2cd884e19295907c122fb5386b11f"
+      "sha256": "04a62b03731ba460cac68f1c04fbb0a847ae476e0ec4011e9793bc8e52fb43dd"
     },
     "desktopKits": {
       "label": "Shared application archive checks",
@@ -30825,7 +30910,7 @@
     "todoCheck": {
       "label": "Todo kit and proof replay",
       "path": "tools/todo_replay.py",
-      "sha256": "9f29d006a29e427d12997176c41fd0933ad0af23d77cd1fa7b54f921efeb805e"
+      "sha256": "0c2a11e30a79f188c349fd88039c812974a306cf299113b27b617d1710fab6e8"
     },
     "todoCases": {
       "label": "Altered animation tables and interaction laws",
@@ -30840,7 +30925,7 @@
     "todoDecoder": {
       "label": "Native Todo task instructions and call targets",
       "path": "tools/task_decode.py",
-      "sha256": "9b251fc8f8182c6fbe0a144fe9db490662e9902b1819997fac49e87662540c31"
+      "sha256": "1527a6174f6d0ed028a8236f5b6fe53e4ea599020f100faf4580d7ef6aca819d"
     },
     "todoExecution": {
       "label": "Symbolic execution of task procedures",
@@ -30880,12 +30965,12 @@
     "todoBundle": {
       "label": "Build a checked archive for offline replay",
       "path": "tools/todo_bundle.py",
-      "sha256": "bd3e65cf1fc07ad1e634f19d27eb83e74de037e3a099ccfb7f1de11a8fed2c79"
+      "sha256": "4dfad4fed79fd72ccd27c1d48f7b28b9b4a6a9510135636ed61bd1b25747657f"
     },
     "todoOffline": {
       "label": "Offline Todo replay instructions",
       "path": "docs/todo-offline.md",
-      "sha256": "60a7d848133335271f2443f0671c2bc90c13c59ca5784af2c4cac2b3734b58fb"
+      "sha256": "f7240788c25b50e42a700728b252a81c82d7e2aaa5d0b6d4d23abaf4ee1a8662"
     },
     "todoUpdate": {
       "label": "Navigation, hit tests and input routing",
@@ -30897,10 +30982,35 @@
       "path": "tools/todo_edits.py",
       "sha256": "df0ba3a21a7d46efa1db83d20ba61a8a9ba4733e8a07481fd896d1a82af68c05"
     },
+    "canvasDecoder": {
+      "label": "Decode native Todo display commands",
+      "path": "tools/canvas_decode.py",
+      "sha256": "056d24275c2d997b826db77ea83f597d374698ed9ff8a1ff232845423a87a204"
+    },
+    "canvasLoops": {
+      "label": "Check decimal, color and row loops",
+      "path": "tools/canvas_loops.py",
+      "sha256": "88fb647b87e1025d228e84ce26352460e47a5e8d0912adf049cf63dff8839958"
+    },
+    "canvasChecks": {
+      "label": "Display record, geometry and output proofs",
+      "path": "tools/todo_canvas.py",
+      "sha256": "d5457a129da22648ea3dd1191307c1faeb7fc9b0b77c8d6ca71ca8fa0d7e1ec5"
+    },
+    "canvasBound": {
+      "label": "Caption, color, focus and display list bounds",
+      "path": "proofs/TodoCanvas.lean",
+      "sha256": "44d033705340a6d84fd2dd14e4a8c8d4e213056596e6569090fb3038963e1eb6"
+    },
+    "canvasTests": {
+      "label": "Emulated frames and changed drawing instructions",
+      "path": "rune/todo/canvas_cases.py",
+      "sha256": "a864e98a61781999fb04cba1cdd1bba581c0a3dacb15040e67363ec40173b358"
+    },
     "todoDispatch": {
       "label": "Event validation and packed replies",
       "path": "tools/todo_dispatch.py",
-      "sha256": "44a31f4cd0ff91d560967de3a62240d5db3d6d3079d0c56039a5944ea1ba148e"
+      "sha256": "394057772d5c358018a72fe1e16af2e0cf8bdc2fe62bba55bd23a456e03fce8b"
     },
     "streamDecoder": {
       "label": "Native stream entry, recovery and callbacks",
@@ -30935,7 +31045,7 @@
     "todoChecksumTests": {
       "label": "Startup traces, damaged modules and changed feature probes",
       "path": "rune/todo/checksum_cases.py",
-      "sha256": "3c526be2b5e1fb02522d2e813773ca956c20e826005544d83127777aa175111a"
+      "sha256": "ce34986299bbdc1e07a38e2aff05441c1a2d48472ffbd0b93f41e60d85ab6a4f"
     },
     "streamTransfers": {
       "label": "Check callback results, addresses and cursors",
@@ -30980,22 +31090,22 @@
     "todoStreamTests": {
       "label": "Emulated stream transfers and changed event code",
       "path": "rune/todo/stream_cases.py",
-      "sha256": "6307da3b7474bbd9705f20694f91db88a9474c597c5c44d6a7d1e0582fd7a3b8"
+      "sha256": "4a994291cdec35516a2408aaaba7a3cabd99ced2bd9240fe0129e05c45473452"
     },
     "todoTaskCheck": {
       "label": "Check model, events, edits and replies in six Todo task kits",
       "path": "tools/todo_task_replay.py",
-      "sha256": "baae01cd2f9c5b07f432fc1f8d040fe58dea86a050031f300ffa8e89ff1fcfb6"
+      "sha256": "19612ad1968f29258942c05fc74e333cf49c47b3b4ec097bd9c0f936dc8302a9"
     },
     "todoTaskReport": {
       "label": "Checked task code and table ranges",
       "path": "docs/proofs/TodoTask.json",
-      "sha256": "f071385f1d9c0a458e7447fe3bf3b299ad373252f1f73b3c714069115a578f10"
+      "sha256": "966b1ba742dc977fdb729a8b64102d987ec8596b67a8c623fdbc1a45171fc404"
     },
     "todoTaskCases": {
       "label": "Task traces, images and altered native payloads",
       "path": "rune/todo/test_app.py",
-      "sha256": "88a72eddfcb1c1cc16c5bab8d346a1734e526f883c6c1aed1ddf8e6ce357ac88"
+      "sha256": "f3de0f27430900ec9467d9baffd211f6ba43585f8ae6349f4da905ca4bd8b2c6"
     },
     "todoView": {
       "label": "Todo operations",

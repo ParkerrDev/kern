@@ -19,17 +19,19 @@ def check_lean():
         work = Path(tmp)
         stream_replay.check_lean(work)
         lean_replay.prepare(work, ["Todo", "ByteCopy", "TodoRows"])
-        for name in ("TodoFocus", "TodoNative", "TodoClock", "TodoStream"):
+        for name in ("TodoFocus", "TodoNative", "TodoClock", "TodoStream", "TodoCanvas"):
             path = f"{name}.lean"
             (work / path).write_bytes((ROOT / "proofs" / path).read_bytes())
         choice = ("block_move", "native_shift", "shift_bytes", "shift_stored", "remove_rows",
                   "capture_key", "following_row", "Clock.elapsed_bounds", "Clock.bounded_motion",
-                  "Stream.output_bounds")
+                  "Stream.output_bounds", "Canvas.decimal", "Canvas.suffix", "Canvas.text_bounds",
+                  "Canvas.lane", "Canvas.visible", "Canvas.frame_bound")
         standard = ("exact_period", "reachable", "stale_key", "copy_direction",
                     "append_stored", "toggle_stored", "unique_release", "retired_release",
-                    "Clock.split_interval", "Stream.complete_prefix")
+                    "Clock.split_interval", "Stream.complete_prefix", "Canvas.place_bound",
+                    "Canvas.pack", "Canvas.outside", "Canvas.unique_focus", "Canvas.list_bound")
         basic = ("Clock.advance_add", "Stream.prefix_append", "Stream.first_failure")
-        lines = [line for module in ("TodoFocus", "TodoRows", "TodoNative", "TodoClock", "TodoStream")
+        lines = [line for module in ("TodoFocus", "TodoRows", "TodoNative", "TodoClock", "TodoStream", "TodoCanvas")
                  for line in lean_replay.check(work, module)]
         for theorem in (*standard, *choice, *basic):
             axioms = "propext, Classical.choice, Quot.sound" if theorem in choice else "propext, Quot.sound"
@@ -66,7 +68,7 @@ def main():
     parser.add_argument("--queries", type=Path, help="save twenty SMT queries in a new directory")
     args = parser.parse_args()
     report = check(args.queries)
-    print("Checked six Todo kits, both CPUs, five interaction laws and forty-eight Lean theorems.")
+    print("Checked six Todo kits, both CPUs, five interaction laws and fifty-nine Lean theorems.")
     print(json.dumps(report))
 
 

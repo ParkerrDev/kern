@@ -94,7 +94,7 @@ class Reply(Output):
 
 
 class Dispatch(Output):
-    def __init__(self, task, model, update, reply):
+    def __init__(self, task, model, update, reply, canvas):
         super().__init__(task, model, 9)
         self.words = self.q.names[:4]
         self.count, self.now, self.status, self.response, self.draw = self.q.names[4:]
@@ -102,7 +102,9 @@ class Dispatch(Output):
         self.update = UPDATE[model.cpu][0]
         require(self.update == update["entry"] and update["end"] == reply["entry"] == self.at.reply
                 and reply["end"] == self.at.dispatch, "wrong dispatch callees")
-        self.stacks = {self.update: update["stack_bytes"], self.at.reply: reply["stack_bytes"]}
+        require(canvas["entry"] == self.at.draw and canvas["end"] == self.update, "wrong drawing range")
+        self.stacks = {self.update: update["stack_bytes"], self.at.reply: reply["stack_bytes"],
+                       self.at.draw: canvas["stack_bytes"]}
         self.code = self.decoder.block(self.at.dispatch, self.entry, 1)
         self.calls = {}
         self.next = dict(zip(self.code, list(self.code.values())[1:]))
@@ -126,8 +128,7 @@ class Dispatch(Output):
             require(argc == 0 and target in (self.at.draw, self.at.reply), "unknown dispatch call")
             require(self.next.get(pc) == ("return",), "expected final draw or reply call")
             result = self.draw if target == self.at.draw else self.response
-        if target in self.stacks:
-            self.reserve(self.stacks[target])
+        self.reserve(self.stacks[target])
         self.calls[target] = s.path, s.stack
         return replace(s, a=result, stack=())
 
@@ -180,7 +181,7 @@ def verify_reply(task, model, clock, output=None):
     return dict(entry=reply.at.reply, end=reply.at.dispatch, **reply.verify("reply", output))
 
 
-def verify_dispatch(task, model, update, reply, output=None):
-    dispatch = Dispatch(task, model, update, reply)
+def verify_dispatch(task, model, update, reply, canvas, output=None):
+    dispatch = Dispatch(task, model, update, reply, canvas)
     return dict(entry=dispatch.at.dispatch, end=dispatch.entry, draw_entry=dispatch.at.draw,
                 **dispatch.verify("dispatch", output))
