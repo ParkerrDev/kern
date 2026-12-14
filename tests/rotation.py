@@ -23,7 +23,7 @@ def replay(work):
         "propext, Classical.choice, Quot.sound": (
             "noWrap quotient remainder negative unsigned signMask lowBits signedShift "
             "normalized shiftBound commonFactor reduceCorrect binaryCorrect firstCorrect hybridState "
-            "packedBounds rangePrefix"
+            "packedBounds batchBound rangePrefix"
         ),
     })
 
@@ -190,6 +190,9 @@ def periodic(work, arch):
     cases = [(1, n, 5, 10) for n in (0, 1, 255, 256, *range(257, 275), 10513)]
     cases.extend([(17, 289, HIGH-300, LOW), (5, 384, 0, LOW), (-2, 329, 5, -13),
                   (0, 468, -7, 0), (0, LOW, 5, -1), (2**31, 2**31+311, 10, 8)])
+    # Exercise a full batch, both sides of the boundary and a partial
+    # second batch. The two guards differ by one final scalar step.
+    cases.extend((1, 1 + n, 13, -9) for n in (8176, 8192, 8193, 8208, 16385))
     for d, order, guard, offset in (
         (2, slots, "i<n", "i+y"), (81, "pbsaitq", "i<=n", "i+y"),
         (128, slots, "i<=n", "i+y"), (117*88*35, "psbiqat", "i<=n", "i+y"),
@@ -222,15 +225,27 @@ def periodic(work, arch):
         image = (work/"optimized").read_bytes()
         require((marker in image) == active, ("periodic GCD entry", arch, order, d))
         if active:
-            # Check every entry, even the padding beyond a shorter period.
+            # Each period has 15 extra words for a load at its last residue.
             # The expected pieces here are independent of the compiler.
             factors = {2: (2,), 81: (81,), 360360: (117, 88, 35),
                        127*113*109: (127, 113, 109), 97*101: (101, 97),
                        64: (64,), 30030: (110, 91, 3)}[d]
             pieces = (*factors, *(1 for _ in range(3-len(factors))))
-            tables = b"".join(struct.pack("<H", gcd(piece, j))
-                              for piece in pieces for j in range(142))
-            require(tables in image, ("incorrect GCD table", d))
+            tables = bytearray()
+            offsets = []
+            for piece in pieces:
+                offsets.append(len(tables))
+                period = piece
+                while period < 16:
+                    period *= 2
+                for j in range(period + 15):
+                    tables.extend(struct.pack("<H", gcd(piece, j)))
+            start = image.index(tables)
+            # Decode the three RIP-relative LEAs consumed by the loop.
+            for opcode, offset in zip(("488d3d", "488d35", "488d1d"), offsets):
+                at = image.index(bytes.fromhex(opcode), start + len(tables), image.index(marker))
+                disp, = struct.unpack_from("<i", image, at + 3)
+                require(at + 7 + disp == start + offset, ("incorrect GCD table address", d))
             for cpu in ("qemu64,avx=off", "max,avx2=off", "max"):
                 execute([work/"optimized"], ["qemu-x86_64-static", "-cpu", cpu],
                         "".join(want).encode())
@@ -245,7 +260,7 @@ def periodic(work, arch):
     # normal loop still executes its last step. A CPU without AVX2
     # must take the unmodified checked path for the entire calculation.
     original = (ROOT/"src/task_vector.s").read_text()
-    hook = "    jmp .Lgcd_done"
+    hook = ".Lgcd_done:"
     require(original.count(hook) == 1, "missing range commit")
     (work/"src").mkdir(exist_ok=True)
     (work/"src/task_vector.s").write_text(original.replace(hook, "    xor eax,eax\n"+hook))

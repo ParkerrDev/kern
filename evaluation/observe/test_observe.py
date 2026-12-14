@@ -112,14 +112,16 @@ class Counters(unittest.TestCase):
             build(controls=True, strided=True)
         with self.assertRaises(ValueError):
             build(controls=True, binary_gcd=True, periodic=True)
-        for level in range(4):
-            binary, strided, periodic = level >= 1, level >= 2, level >= 3
-            with self.subTest(binary=binary, strided=strided, periodic=periodic):
-                self.check_controls(binary, strided, periodic)
+        with self.assertRaises(ValueError):
+            build(controls=True, binary_gcd=True, strided=True, batched=True)
+        for level in range(5):
+            binary, strided, periodic, batched = level >= 1, level >= 2, level >= 3, level >= 4
+            with self.subTest(binary=binary, strided=strided, periodic=periodic, batched=batched):
+                self.check_controls(binary, strided, periodic, batched)
 
-    def check_controls(self, binary, strided, periodic):
+    def check_controls(self, binary, strided, periodic, batched):
         data = json.loads(Path("evaluation/leaderboard/results.json").read_text())
-        entries = build(candidate=True, controls=True, binary_gcd=binary, strided=strided, periodic=periodic)
+        entries = build(candidate=True, controls=True, binary_gcd=binary, strided=strided, periodic=periodic, batched=batched)
         self.assertEqual(entries["Kern"][1], "candidate.kn")
         extra = {"Tuned C gcc", "Tuned C clang"}
         if binary:
@@ -129,6 +131,8 @@ class Counters(unittest.TestCase):
             extra.update({"Tuned C strided gcc", "Tuned C strided clang"})
         if periodic:
             extra.update(f"Tuned C periodic{n} {cc}" for n in (8, 16) for cc in ("gcc", "clang"))
+        if batched:
+            extra.update({"Tuned C batched gcc", "Tuned C batched clang"})
         self.assertEqual(set(entries) - set(build()), extra)
         # Reuse observations only as a fixture for field and receipt validation.
         for name in sorted(extra):
@@ -153,6 +157,8 @@ class Counters(unittest.TestCase):
             key = "Tuned C strided clang"
         if periodic:
             key = "Tuned C periodic16 gcc"
+        if batched:
+            key = "Tuned C batched gcc"
         entry = data["entries"][key]
         entry["build"] = data["entries"]["Tuned C gcc"]["build"]
         with self.assertRaisesRegex(ValueError, "unexpected tuned control"):

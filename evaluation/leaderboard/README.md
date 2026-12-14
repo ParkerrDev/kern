@@ -140,6 +140,13 @@ each factor for all residues. A running position per table advances by
 one vector width. The controls use the known trip count and seed range.
 Kern checks the range and CPU at run time and leaves a scalar tail.
 
+For the same 512-block reduction used by Kern, add `--batched` to the
+periodic comparison. This keeps all 23 entries and adds GCC and Clang
+with `-O3 -DSTRIDED -mavx2 -DGCD_RANGE=16 -DGCD_BATCH`. These controls add
+pairs in 32-bit lanes for up to 512 blocks before widening. Each still
+processes every term. The expanded field has 360 paired comparisons.
+It remains a local development experiment.
+
 ## Why a result can mislead
 
 - **Correctness.** The runner checks exit status and exact output against a separate Python calculation, including modular exponentiation and bulk prime marking. A failed job aborts the run. A passing sample says nothing about inputs beyond these fixtures. The [SPEC run rules](https://www.spec.org/cpu2017/Docs/runrules.html) and [Are We Fast Yet?](https://github.com/smarr/are-we-fast-yet) illustrate why validation and equivalent work matter.

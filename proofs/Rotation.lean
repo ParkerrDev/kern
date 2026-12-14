@@ -337,10 +337,10 @@ theorem tableBlock (a b c p q r x j : Nat)
       gcdPiece a _ _ ab, gcdPiece b _ _ bc, Nat.mul_assoc]
 
 theorem nextResidue (x p j : Nat) (lo : 16 ≤ p) (hi : p ≤ 127) (lane : j < 16) :
-    x % p + j < 142 ∧
+    x % p + j < p + 15 ∧ p + 15 ≤ 142 ∧
     (if x % p < p - 16 then x % p + 16 else x % p - (p - 16)) = (x+16) % p := by
   have := Nat.mod_lt x (show 0 < p by omega)
-  refine ⟨by omega, ?_⟩
+  refine ⟨by omega, by omega, ?_⟩
   rw [← Nat.mod_add_mod]
   split
   · exact (Nat.mod_eq_of_lt (by omega)).symm
@@ -351,6 +351,13 @@ theorem packedBounds (a b c : Nat) (pa : a ≤ 127) (pb : b ≤ 127) (pc : c ≤
     a*b < 2^15 ∧ a*b*c ≤ 127^3 ∧ 127^3 + a*b*c < 2^31 := by
   have h := Nat.mul_le_mul pa pb
   have k := Nat.mul_le_mul h pc
+  omega
+
+/- VPMADDWD contributes two products to each dword. The next
+   VPADDD retains the bound until we widen the batch to qwords. -/
+theorem batchBound (sum pair used : Nat) (room : used < 512)
+    (prior : sum ≤ used * (2 * 127^3)) (next : pair ≤ 2 * 127^3) :
+    sum + pair ≤ (used+1) * (2 * 127^3) ∧ sum + pair < 2^31 := by
   omega
 
 def gcdSum (d x : Nat) : Nat → Nat

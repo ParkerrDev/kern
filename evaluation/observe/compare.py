@@ -18,7 +18,8 @@ def matched(data, host, peer):
     binary_gcd = any(name.startswith("Tuned C binary") for name in data["entries"])
     strided = any(name.startswith("Tuned C strided") for name in data["entries"])
     periodic = any(name.startswith("Tuned C periodic") for name in data["entries"])
-    flags = dict(controls=controls, binary_gcd=binary_gcd, strided=strided, periodic=periodic)
+    batched = any(name.startswith("Tuned C batched") for name in data["entries"])
+    flags = dict(controls=controls, binary_gcd=binary_gcd, strided=strided, periodic=periodic, batched=batched)
     check_sample(data, n, **flags)
     if controls:
         for name, (_, source, command, run) in build(**flags).items():

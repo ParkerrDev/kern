@@ -77,6 +77,18 @@ static unsigned advance(unsigned at, unsigned period) {
     return next >= period ? next - period : next;
 }
 
+#if GCD_RANGE == 16
+static inline __m256i gcd_pairs(unsigned *a, unsigned *b, unsigned *c) {
+    __m256i x = _mm256_loadu_si256((const __m256i *)(g117 + *a));
+    __m256i y = _mm256_loadu_si256((const __m256i *)(g88 + *b));
+    __m256i z = _mm256_loadu_si256((const __m256i *)(g35 + *c));
+    *a = advance(*a, 117);
+    *b = advance(*b, 88);
+    *c = advance(*c, 35);
+    return _mm256_madd_epi16(_mm256_mullo_epi16(x, y), z);
+}
+#endif
+
 static uint64_t gcd_range(unsigned seed) {
     unsigned a = seed + 1, b = a, c = a;
 #if GCD_RANGE == 8
@@ -97,16 +109,21 @@ static uint64_t gcd_range(unsigned seed) {
     return lanes[0] + lanes[1];
 #elif GCD_RANGE == 16
     __m256i sum = _mm256_setzero_si256();
-    for (unsigned i = 0; i < 150000; i += GCD_RANGE) {
-        __m256i x = _mm256_loadu_si256((const __m256i *)(g117 + a));
-        __m256i y = _mm256_loadu_si256((const __m256i *)(g88 + b));
-        __m256i z = _mm256_loadu_si256((const __m256i *)(g35 + c));
-        __m256i pairs = _mm256_madd_epi16(_mm256_mullo_epi16(x, y), z);
+    for (unsigned left = 150000 / GCD_RANGE; left;) {
+#ifdef GCD_BATCH
+        // At most 512 pairs of products below 128^3 fit a signed dword.
+        unsigned count = left < 512 ? left : 512;
+        left -= count;
+        __m256i pairs = _mm256_setzero_si256();
+        do {
+            pairs = _mm256_add_epi32(pairs, gcd_pairs(&a, &b, &c));
+        } while (--count);
+#else
+        __m256i pairs = gcd_pairs(&a, &b, &c);
+        --left;
+#endif
         sum = _mm256_add_epi64(sum, _mm256_unpacklo_epi32(pairs, _mm256_setzero_si256()));
         sum = _mm256_add_epi64(sum, _mm256_unpackhi_epi32(pairs, _mm256_setzero_si256()));
-        a = advance(a, 117);
-        b = advance(b, 88);
-        c = advance(c, 35);
     }
     uint64_t lanes[4];
     _mm256_storeu_si256((__m256i *)lanes, sum);

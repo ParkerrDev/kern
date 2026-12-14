@@ -832,6 +832,13 @@ t_gcd_range:
     emit 0xe9
     call t_hole
     mov rbp,rax
+    # Neither entry nor the scalar back edge can fall into the tables.
+    # Pack them before the vector code so all its exits stay local.
+    call .Lgcd_fill
+    mov ecx,esi
+    sub ecx,offset gcd_table
+    mov esi,offset gcd_table
+    call append_code
     mov rdi,r14
     call patch
     mov rax,r15
@@ -870,16 +877,18 @@ t_gcd_range:
     mov ecx,.Lgcd_done-.Lgcd_start
     call append_code
     sub rdi,.Lgcd_done-.Lgcd_start
+    # The LEAs in the template point to its start. Shift each target
+    # back to the corresponding table, starting after the rel32 slot.
+    lea rdx,[rbp+4]
+    sub rdx,rdi
     .irp j,0,1,2
+        add [rdi+.Lgcd_base\j-.Lgcd_start],edx
         mov eax,[gcd_period+4*\j]
+        lea edx,[rdx+rax*2+30]
         mov [rdi+.Lgcd_div\j-.Lgcd_start],eax
         sub eax,16
         mov [rdi+.Lgcd_delta\j-.Lgcd_start],al
     .endr
-    add rdi,.Lgcd_data-.Lgcd_start
-    mov esi,offset gcd_table
-    mov ecx,3*GCD_BYTES
-    rep movsb
     lea rsi,[mirror_write+r13]
     mov ecx,3
     call append_code
@@ -915,7 +924,7 @@ t_gcd_range:
     mov [gcd_period+r9*4],ecx
     inc r9d
     cmp r8d,1
-    je .Lgcd_fill
+    je .Lgcd_ready
     cmp r9d,3
     je .Lgcd_no
 .Lgcd_next:
@@ -924,6 +933,9 @@ t_gcd_range:
     jae .Lgcd_try
 .Lgcd_no:
     clc
+    ret
+.Lgcd_ready:
+    stc
     ret
 .Lgcd_euclid:
 1:  xor edx,edx
@@ -946,10 +958,12 @@ t_gcd_range:
     shl ecx,1
     jmp 5b
 3:  mov [gcd_period+r8*4],ecx
+    # The last possible load starts at period-1 and reads 16 words.
+    lea r11d,[rcx+15]
     # Visit the divisors in increasing order. Each write replaces a
     # smaller common divisor. The last write at j is gcd(piece,j).
     mov rdi,rsi
-    mov ecx,GCD_WORDS
+    mov ecx,r11d
     mov eax,1
     rep stosw
     mov ecx,2
@@ -962,16 +976,14 @@ t_gcd_range:
     jnz 6f
 5:  mov [rsi+rdx*2],cx
     add edx,ecx
-    cmp edx,GCD_WORDS
+    cmp edx,r11d
     jb 5b
 6:  inc ecx
     jmp 4b
-7:
-    add rsi,GCD_BYTES
+7:  lea rsi,[rsi+r11*2]
     inc r8d
     cmp r8d,3
     jb 1b
-    stc
     ret
 
 .pushsection .rodata
@@ -1026,34 +1038,46 @@ t_gcd_range:
             mov r10d,edx
         .endif
     .endr
-    lea rdi,[rip+.Lgcd_data]
-    lea rsi,[rip+.Lgcd_data+GCD_BYTES]
-    lea rbx,[rip+.Lgcd_data+2*GCD_BYTES]
+    lea rdi,[rip+.Lgcd_start]
+    .set .Lgcd_base0,.-4
+    lea rsi,[rip+.Lgcd_start]
+    .set .Lgcd_base1,.-4
+    lea rbx,[rip+.Lgcd_start]
+    .set .Lgcd_base2,.-4
     movq rcx,xmm5
     vpxor ymm2,ymm2,ymm2
     vpxor ymm5,ymm5,ymm5
     # Two factors fit signed words. The pair sums fit signed dwords.
-    # Widen before accumulating up to 2^31 products of at most 127^3.
+    # Accumulate at most 512 blocks before widening 32-bit pair sums.
+    # Each lane stays below 512 * 2 * 128^3 = 2^31.
+2:  mov eax,512
+    cmp ecx,eax
+    cmovb eax,ecx
+    sub ecx,eax
+    vpxor ymm14,ymm14,ymm14
 1:  vmovdqu ymm0,[rdi+r8*2]
     vpmullw ymm0,ymm0,[rsi+r9*2]
     vpmaddwd ymm0,ymm0,[rbx+r10*2]
-    vpunpckldq ymm1,ymm0,ymm5
-    vpunpckhdq ymm0,ymm0,ymm5
-    vpaddq ymm0,ymm1,ymm0
-    vpaddq ymm2,ymm2,ymm0
+    vpaddd ymm14,ymm14,ymm0
     # Advance by 16, wrapping once at the end of each period.
-    .macro gcd_advance j,reg
-        lea r11d,[\reg+16]
+    .macro gcd_advance j,reg,base
+        lea r11d,[\base+16]
         sub \reg,111
         .set .Lgcd_delta\j,.-1
         cmovb \reg,r11d
     .endm
-    gcd_advance 0,r8d
-    gcd_advance 1,r9d
-    gcd_advance 2,r10d
+    gcd_advance 0,r8d,r8
+    gcd_advance 1,r9d,r9
+    gcd_advance 2,r10d,r10
     .purgem gcd_advance
-    dec ecx
+    dec eax
     jnz 1b
+    vpunpckldq ymm1,ymm14,ymm5
+    vpunpckhdq ymm0,ymm14,ymm5
+    vpaddq ymm0,ymm1,ymm0
+    vpaddq ymm2,ymm2,ymm0
+    test ecx,ecx
+    jnz 2b
     vextracti128 xmm0,ymm2,1
     vpaddq xmm2,xmm0,xmm2
     vzeroupper
@@ -1072,8 +1096,6 @@ t_gcd_range:
     movq rdx,xmm2
     add rax,rdx
     jo .Lgcd_back
-    jmp .Lgcd_done
-.Lgcd_data: .zero 3*GCD_BYTES
 .Lgcd_done:
 .set .Lgcd_back,.+9
 .popsection

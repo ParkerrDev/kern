@@ -886,9 +886,14 @@ the counter plus a parameter. All five registers must be distinct.
 The compiler tries divisors from 127 down to 2, accepting a divisor only
 when it divides the remaining constant exactly and is coprime to the
 quotient. If at most three pieces suffice, it stores the GCDs for each
-piece over a period and enough extra entries for a full vector load.
+piece over one period plus 15 words for the last possible vector load.
 The product of the three lookups is the GCD for one input. For example,
 693 splits into 99 and 7. An unused table contributes a factor of one.
+
+Each AVX2 iteration contributes two products to each of eight 32-bit
+sums. A product is at most 127 cubed. After at most 512 iterations,
+each sum is still below 2^31. Kern widens those sums to 64 bits before
+starting the next batch.
 
 The counter must be nonnegative and the last index at most 2^31 minus 1.
 The vector prefix needs at least 256 iterations and positive, representable
