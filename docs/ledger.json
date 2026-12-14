@@ -895,6 +895,9 @@
           "todoNative",
           "todoDecoder",
           "todoEdits",
+          "todoExecution",
+          "todoPointer",
+          "todoUpdate",
           "todoTaskCheck",
           "todoTaskReport",
           "todoTaskCases",
@@ -971,6 +974,9 @@
           "todoNative",
           "todoDecoder",
           "todoEdits",
+          "todoExecution",
+          "todoPointer",
+          "todoUpdate",
           "todoTaskCheck",
           "todoTaskReport",
           "todoTaskCases",
@@ -1047,6 +1053,9 @@
           "todoNative",
           "todoDecoder",
           "todoEdits",
+          "todoExecution",
+          "todoPointer",
+          "todoUpdate",
           "todoTaskCheck",
           "todoTaskReport",
           "todoTaskCases",
@@ -1123,6 +1132,9 @@
           "todoNative",
           "todoDecoder",
           "todoEdits",
+          "todoExecution",
+          "todoPointer",
+          "todoUpdate",
           "todoTaskCheck",
           "todoTaskReport",
           "todoTaskCases",
@@ -1199,6 +1211,9 @@
           "todoNative",
           "todoDecoder",
           "todoEdits",
+          "todoExecution",
+          "todoPointer",
+          "todoUpdate",
           "todoTaskCheck",
           "todoTaskReport",
           "todoTaskCases",
@@ -1275,6 +1290,9 @@
           "todoNative",
           "todoDecoder",
           "todoEdits",
+          "todoExecution",
+          "todoPointer",
+          "todoUpdate",
           "todoTaskCheck",
           "todoTaskReport",
           "todoTaskCases",
@@ -1351,6 +1369,9 @@
           "todoNative",
           "todoDecoder",
           "todoEdits",
+          "todoExecution",
+          "todoPointer",
+          "todoUpdate",
           "todoTaskCheck",
           "todoTaskReport",
           "todoTaskCases",
@@ -1427,6 +1448,9 @@
           "todoNative",
           "todoDecoder",
           "todoEdits",
+          "todoExecution",
+          "todoPointer",
+          "todoUpdate",
           "todoTaskCheck",
           "todoTaskReport",
           "todoTaskCases",
@@ -1503,6 +1527,9 @@
           "todoNative",
           "todoDecoder",
           "todoEdits",
+          "todoExecution",
+          "todoPointer",
+          "todoUpdate",
           "todoTaskCheck",
           "todoTaskReport",
           "todoTaskCases",
@@ -2888,6 +2915,9 @@
           "todoNative",
           "todoDecoder",
           "todoEdits",
+          "todoExecution",
+          "todoPointer",
+          "todoUpdate",
           "todoTaskCheck",
           "todoTaskReport",
           "todoTaskCases",
@@ -6564,6 +6594,9 @@
           "todoNative",
           "todoDecoder",
           "todoEdits",
+          "todoExecution",
+          "todoPointer",
+          "todoUpdate",
           "todoTaskCheck",
           "todoTaskReport",
           "todoTaskCases",
@@ -26001,6 +26034,9 @@
           "todoNative",
           "todoDecoder",
           "todoEdits",
+          "todoExecution",
+          "todoPointer",
+          "todoUpdate",
           "todoTaskCheck",
           "todoTaskReport",
           "todoTaskCases",
@@ -26080,6 +26116,9 @@
           "todoNative",
           "todoDecoder",
           "todoEdits",
+          "todoExecution",
+          "todoPointer",
+          "todoUpdate",
           "todoTaskCheck",
           "todoTaskReport",
           "todoTaskCases",
@@ -26159,6 +26198,9 @@
           "todoNative",
           "todoDecoder",
           "todoEdits",
+          "todoExecution",
+          "todoPointer",
+          "todoUpdate",
           "todoTaskCheck",
           "todoTaskReport",
           "todoTaskCases",
@@ -26238,6 +26280,9 @@
           "todoNative",
           "todoDecoder",
           "todoEdits",
+          "todoExecution",
+          "todoPointer",
+          "todoUpdate",
           "todoTaskCheck",
           "todoTaskReport",
           "todoTaskCases",
@@ -26317,6 +26362,9 @@
           "todoNative",
           "todoDecoder",
           "todoEdits",
+          "todoExecution",
+          "todoPointer",
+          "todoUpdate",
           "todoTaskCheck",
           "todoTaskReport",
           "todoTaskCases",
@@ -26396,6 +26444,9 @@
           "todoNative",
           "todoDecoder",
           "todoEdits",
+          "todoExecution",
+          "todoPointer",
+          "todoUpdate",
           "todoTaskCheck",
           "todoTaskReport",
           "todoTaskCases",
@@ -30296,7 +30347,7 @@
     "programGuide": {
       "label": "Native program checks and application proofs",
       "path": "docs/program-replay.md",
-      "sha256": "cd4bf04b36f96646833cb6af75e627f6c7ab9b6e03e06d567974e824d16f79a4"
+      "sha256": "056053292e371161d25786598489a1d81f47c67fc6d562885436d7145bb210c3"
     },
     "desktopKits": {
       "label": "Shared application archive checks",
@@ -30331,12 +30382,12 @@
     "todoFocus": {
       "label": "Todo focus cycle, reachability and key identity",
       "path": "proofs/TodoFocus.lean",
-      "sha256": "b9cdd8373b278a2c2b74c9cbdeb7ec13fd8a1b7f14a20967b6a9cd032fdc7197"
+      "sha256": "e570d8e99d020e0fb73e1bcb5c540177f220c94c414606d87ad79eea860b7b1b"
     },
     "todoCheck": {
       "label": "Todo kit and proof replay",
       "path": "tools/todo_replay.py",
-      "sha256": "5009df665c2d2e959215bb8380385c0973b9fb4bf2e07fbaf56330fa3bf9cd67"
+      "sha256": "640552ac4750b2f67e5802c2f5dee11c7c4d51e05edfc0841ad07bddc00b56ae"
     },
     "todoCases": {
       "label": "Altered animation tables and interaction laws",
@@ -30351,27 +30402,42 @@
     "todoDecoder": {
       "label": "Native Todo task instructions and call targets",
       "path": "tools/task_decode.py",
-      "sha256": "75bbcc9c32db79742a25b27bef08e8703389822bf9d11f78c4ef52c83017044f"
+      "sha256": "19b2d33074b51b9947906836f2aaee969ca1d424d9f8db105020ded24c905fd0"
+    },
+    "todoExecution": {
+      "label": "Symbolic execution of task procedures",
+      "path": "tools/task_execution.py",
+      "sha256": "25bc6f86e3d16d80268bee2eb4e3434366f722eb4074931be074ecc94e3dcf85"
+    },
+    "todoPointer": {
+      "label": "Pointer capture and release at native call sites",
+      "path": "tools/todo_pointer.py",
+      "sha256": "03105eb93987c351b0b18e5eba667a6ce72399e7beca7ff2c907fe476cb09934"
+    },
+    "todoUpdate": {
+      "label": "Navigation, hit tests and input routing",
+      "path": "tools/todo_update.py",
+      "sha256": "d07db4d12c244207f70af277a5ba7c97b98fefcb48f70268e11511fd0445dbf4"
     },
     "todoEdits": {
       "label": "Check all row positions and edit effects",
       "path": "tools/todo_edits.py",
-      "sha256": "45dd89d05b3637b32b60fc6b37d8ce184e20b380bf1e824d0de2c461482b6fc1"
+      "sha256": "5b1420a86322a8669f28d526c9cd39f058b095a241664e8a3a53352c42639306"
     },
     "todoTaskCheck": {
-      "label": "Check model and edit code in six Todo task kits",
+      "label": "Check model, input and edit code in six Todo task kits",
       "path": "tools/todo_task_replay.py",
-      "sha256": "d3750fd0ee03439010201dc11457430584787174bac39c9e131acfaae0016376"
+      "sha256": "669df11d20551d91811ab6a0e9affa1911db1a9410b93a4a56cff9d66e2f2bda"
     },
     "todoTaskReport": {
       "label": "Checked task code and table ranges",
       "path": "docs/proofs/TodoTask.json",
-      "sha256": "a927ed4b652778192476b878965939f9396f5f9ffdcee10293946c8b1537e320"
+      "sha256": "e99f62932d677ec83f8014e7563eba4f8fa6fcc1849e2257f98237b8b45dc7b3"
     },
     "todoTaskCases": {
       "label": "Task traces, images and altered native payloads",
       "path": "rune/todo/test_app.py",
-      "sha256": "32b538910091b27acfd42386d3eb1233d2d6a5925bdbc9df4b323c00019e341b"
+      "sha256": "0fa173bb09c9e574972be4d1390717140e5bd3ad28bbf22fd6c63893ee183b23"
     },
     "todoView": {
       "label": "Todo operations",

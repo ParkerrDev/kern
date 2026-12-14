@@ -21,9 +21,10 @@ def check_lean():
         for name in ("TodoFocus", "TodoNative"):
             path = f"{name}.lean"
             (work / path).write_bytes((ROOT / "proofs" / path).read_bytes())
-        choice = ("block_move", "native_shift", "shift_bytes", "shift_stored", "remove_rows")
+        choice = ("block_move", "native_shift", "shift_bytes", "shift_stored", "remove_rows",
+                  "capture_key", "following_row")
         standard = ("exact_period", "reachable", "stale_key", "copy_direction",
-                    "append_stored", "toggle_stored")
+                    "append_stored", "toggle_stored", "unique_release", "retired_release")
         lines = [line for module in ("TodoFocus", "TodoRows", "TodoNative")
                  for line in lean_replay.check(work, module)]
         for theorem in (*standard, *choice):
@@ -59,7 +60,7 @@ def main():
     parser.add_argument("--queries", type=Path, help="save twenty SMT queries in a new directory")
     args = parser.parse_args()
     report = check(args.queries)
-    print("Checked six Todo kits, both CPUs, five interaction laws and eleven Lean theorems.")
+    print("Checked six Todo kits, both CPUs, five interaction laws and fifteen Lean theorems.")
     print(json.dumps(report))
 
 

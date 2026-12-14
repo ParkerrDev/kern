@@ -134,9 +134,12 @@ class App(unittest.TestCase):
         for record in report["models"]:
             edit = record["edit"]
             self.assertEqual(edit["block_bytes"], 1 if record["cpu"] == "x86_64" else 16)
-            self.assertEqual(len(edit["queries"]), 10)
-            for path, expected in edit["queries"].items():
-                self.assertEqual(sha256((out / path).read_bytes()).hexdigest(), expected)
+            for part, count in (("edit", 10), ("pointer", 10), ("update", 13)):
+                checks = record[part]
+                self.assertEqual(len(checks["queries"]), count)
+                for path, expected in checks["queries"].items():
+                    self.assertEqual(sha256((out / path).read_bytes()).hexdigest(), expected)
+            self.assertGreater(record["update"]["stack_bytes"], record["pointer"]["stack_bytes"])
 
     def test_edit_frame(self):
         for record in json.loads(model.REPORT.read_bytes())["models"]:
@@ -145,12 +148,29 @@ class App(unittest.TestCase):
             for slot in (-1, 0, 1, 2, 5, 8, 11, 12, 13, 14):
                 for animate in (0, 1):
                     with self.subTest(cpu=cpu, slot=slot, animate=animate):
-                        self.check_edit_frame(image, cpu, record["edit"], slot, animate)
+                        expected, rows = self.snapshot(image)
+                        start = bytes(expected)
+                        if 0 <= slot <= 13:
+                            self.apply_edit(expected, rows, slot, animate)
+                        self.invoke(image, cpu, record["edit"]["activate_entry"], (slot, animate),
+                                    start, expected)
 
-    def check_edit_frame(self, image, cpu, edit, slot, animate):
+    @staticmethod
+    def snapshot(image):
         # Start at exactly the checked PC. Seed every byte outside the live
         # records, including unused exit fields, with a nonzero canary.
         _, _, size, _, _, _ = stream.HEADER.unpack_from(image)
+        rows = [(i+10, int(i in (0, 2)), 3*i) for i in range(6)]
+        expected = bytearray(b"\xa5"*size)
+        for i, row in enumerate(rows):
+            ROW.pack_into(expected, 152+16*i, *row)
+        struct.pack_into("<7q", expected, 0x1020a0, 6, 2, 100, 1, 0, -1, 1)
+        struct.pack_into("<5q", expected, 0x1020f0, 125000, -1200, 104000, 95000, 9)
+        struct.pack_into("<3q", expected, 0x102138, 27, 0, 15)
+        return expected, rows
+
+    def invoke(self, image, cpu, entry, args, start, expected):
+        size = len(start)
         vm, reg, pc, _, status, _ = abi.caller(cpu, "linux", ())
         page, arena = abi.PAGE, 5 << 32
         vm.mem_map(arena, (size+page-1)//page*page, abi.RW)
@@ -160,18 +180,9 @@ class App(unittest.TestCase):
         vm.reg_write(reg("X26" if cpu == "aarch64" else "R15"), arena)
         if cpu == "aarch64":
             vm.reg_write(reg("X28"), abi.TOP)
-        vm.mem_write(abi.TOP, struct.pack("<2q", animate, slot))
-        rows = [(i+10, int(i in (0, 2)), 3*i) for i in range(6)]
-        expected = bytearray(b"\xa5"*size)
-        for i, row in enumerate(rows):
-            ROW.pack_into(expected, 152+16*i, *row)
-        struct.pack_into("<7q", expected, 0x1020a0, 6, 2, 100, 1, 0, -1, 1)
-        struct.pack_into("<5q", expected, 0x1020f0, 125000, -1200, 104000, 95000, 9)
-        struct.pack_into("<3q", expected, 0x102138, 27, 0, 15)
-        vm.mem_write(arena, bytes(expected))
-        if 0 <= slot <= 13:
-            self.apply_edit(expected, rows, slot, animate)
-        vm.emu_start(abi.CODE + edit["activate_entry"], abi.RETURN, count=100000)
+        vm.mem_write(abi.TOP, struct.pack(f"<{len(args)}q", *reversed(args)))
+        vm.mem_write(arena, start)
+        vm.emu_start(abi.CODE + entry, abi.RETURN, count=100000)
         self.assertEqual(vm.reg_read(reg(pc)), abi.RETURN)
         self.assertEqual(vm.reg_read(reg(status)), 0)
         actual = vm.mem_read(arena, size)
@@ -208,6 +219,174 @@ class App(unittest.TestCase):
             struct.pack_into("<5q", expected, 0x1020f0, goal, 0, goal, 95000, 15)
         elif slot != 13:
             struct.pack_into("<5q", expected, 0x1020f0, 125000, 0, goal, 125000, 0)
+
+    def test_pointer_updates(self):
+        # Event, captured slot and key, previous hover, expected hit and key,
+        # and the slot activated on release. The fourth row can be clipped.
+        cases = [
+            ((1, 36, 50), -1, -1, 0, 0, 10, -1),
+            ((1, 51, 65), -1, -1, 0, 0, 10, -1),
+            ((1, 52, 65), -1, -1, 0, -1, -1, -1),
+            ((1, 323, 184), -1, -1, 0, 7, 13, -1),
+            ((1, 323, 185), -1, -1, 0, -1, -1, -1),
+            ((1, 24, 201), -1, -1, 0, 12, -2, -1),
+            ((1, 335, 215), -1, -1, 0, 13, -3, -1),
+            ((2, 44, 98), 2, 11, 1, 2, 11, -1),
+            ((2, 44, 98), 4, 11, 0, 2, 11, -1),
+            ((2, 44, 98), 2, 9, 1, 2, 11, -1),
+            ((2, 44, 98), -1, 11, 0, 2, 11, -1),
+            ((3, 44, 98), 4, 11, 1, 2, 11, 2),   # moved
+            ((3, 44, 98), 2, 9, 1, 2, 11, -1),   # replaced
+            ((3, 44, 98), 3, 11, 1, 2, 11, -1),  # other button
+            ((3, 44, 98), -1, 11, 0, 2, 11, -1),
+            ((3, 300, 58), 1, 10, 1, 1, 10, 1),
+            ((3, 24, 208), 14, -2, 1, 12, -2, 12),
+            ((3, 260, 208), 15, -3, 1, 13, -3, 13),
+            ((3, -2147483648, 2147483647), 0, 10, 1, -1, -1, -1),
+        ]
+        for record in json.loads(model.REPORT.read_bytes())["models"]:
+            cpu = record["cpu"]
+            image = model.embedded(self.kits, cpu)
+            for case in cases:
+                for animate in (0, 1):
+                    with self.subTest(cpu=cpu, case=case, animate=animate):
+                        self.check_pointer_frame(record, image, case, animate)
+
+    def check_pointer_frame(self, record, image, case, animate):
+        cpu = record["cpu"]
+        event, held, key, hover, slot, current, dest = case
+        arena, rows = self.snapshot(image)
+        struct.pack_into("<4q", arena, 0x1020d0, int(event[0] == 1), held, key, hover)
+        struct.pack_into("<4q", arena, 0x102118, 4, 6250, 3000, 2)
+        start = bytes(arena)
+        if event[0] == 1:
+            struct.pack_into("<5q", arena, 0x1020c8, slot, 0, slot, current, int(slot >= 0))
+            self.highlight(arena, slot, animate)
+        elif event[0] == 2:
+            over = slot >= 0 and key == current and held % 2 == slot % 2
+            if held >= 0 and hover != int(over):
+                struct.pack_into("<q", arena, 0x1020e8, 1-hover)
+                self.highlight(arena, slot if not hover else -1, animate)
+        else:
+            struct.pack_into("<q", arena, 0x1020d8, -1)
+            struct.pack_into("<q", arena, 0x1020e8, 0)
+            if dest >= 0:
+                self.apply_edit(arena, rows, dest, animate)
+            keep = dest >= 0 and dest % 2 == 0
+            new = struct.unpack_from("<q", arena, 0x1020c8)[0] if keep else -1
+            tween = keep and animate
+            struct.pack_into("<4q", arena, 0x102118, new, 6250 if tween else 0,
+                             6250, 0 if tween else 15)
+        self.invoke(image, cpu, record["update"]["entry"], (*event, animate), start, arena)
+
+    @staticmethod
+    def highlight(arena, slot, animate):
+        size = 6250 if animate else 10000 * int(slot >= 0)
+        struct.pack_into("<4q", arena, 0x102118, slot if slot >= 0 else 4, size, 6250, 0 if animate else 15)
+
+    def test_control_updates(self):
+        # Event, previous offset and focus, new offset and focus, expected Info.result.
+        cases = [
+            ((4, 0, 0), 20, 3, 20, 3, None),
+            ((5, 3000000, 0), 20, 3, 87, 3, None),
+            ((5, -3000000, 0), 50, 0, 0, 0, None),
+            ((5, -30, 0), 87, 2, 57, 2, None),
+            ((6, -1, 0), 87, -1, 87, 13, None),
+            ((6, 1, 0), 87, 13, 0, 0, None),
+            ((6, 1, 0), 0, 9, 87, 10, None),
+            ((6, -1, 0), 87, 3, 40, 2, None),
+            ((6, 0, 0), 0, -1, 0, -1, None),
+            ((6, 0, 0), 0, 11, 0, 10, None),
+            ((8, 44, 51), 87, 3, 87, 3, 4),
+            ((8, 300, 200), 0, 3, 0, 3, -1),
+            ((8, 300, 201), 0, 3, 0, 3, 13),
+            ((9, 12, 0), 0, -1, 0, 14, None),
+            ((9, 2147483647, 0), 0, -1, 0, -1, None),
+        ]
+        for record in json.loads(model.REPORT.read_bytes())["models"]:
+            cpu = record["cpu"]
+            image = model.embedded(self.kits, cpu)
+            for event, offset, focus, after, selected, hit in cases:
+                with self.subTest(cpu=cpu, event=event, focus=focus):
+                    arena, rows = self.snapshot(image)
+                    struct.pack_into("<6q", arena, 0x1020c0, offset, focus, 0, 3, 11, 1)
+                    struct.pack_into("<4q", arena, 0x102118, 3, 6250, 3000, 2)
+                    start = bytes(arena)
+                    if event[0] in (4, 5, 6):
+                        struct.pack_into("<4q", arena, 0x1020d0, int(event[0] == 6), -1, 11, 0)
+                        struct.pack_into("<4q", arena, 0x102118, -1, 0, 3000, 15)
+                    if event == (6, 0, 0) and focus == 11:
+                        self.apply_edit(arena, rows, 11, 1)
+                    if event == (9, 12, 0):
+                        self.apply_edit(arena, rows, 12, 1)
+                    if hit is not None:
+                        struct.pack_into("<i", arena, 140, hit)
+                    struct.pack_into("<2q", arena, 0x1020c0, after, selected)
+                    self.invoke(image, cpu, record["update"]["entry"], (*event, 1), start, arena)
+
+    def test_input_boundaries(self):
+        # Corrupt key extraction, edit target, transfer boundary, scratch
+        # register restoration and sign extension of the hit result.
+        positions = [(0x2390, 0x3284, 0x4ec4, 0x5050, 0x507b),
+                     (0x32c0, 0x4b0c, 0x7528, 0x7754, 0x7784)]
+        records = json.loads(model.REPORT.read_bytes())["models"]
+        refs = references(build.SPEC.read_bytes())
+        for record, ref, changes in zip(records, refs, positions, strict=True):
+            data = model.embedded(self.kits, record["cpu"])
+            for pc in changes:
+                with self.subTest(cpu=record["cpu"], pc=pc):
+                    image = bytearray(data)
+                    image[pc] ^= 1
+                    forged = seal(bytes(image))
+                    _, program = model.match_model(forged, ref)
+                    with self.assertRaises(ValueError):
+                        if pc < record["pointer"]["end"]:
+                            model.verify_pointer(forged, program, record["edit"])
+                        else:
+                            model.verify_update(forged, program, record["edit"], record["pointer"])
+
+    def test_equivalent_guard(self):
+        # Testing for 0 instead of 7 at the clock branch has no effect on
+        # the admitted inputs. The full-module digest would still change.
+        records = json.loads(model.REPORT.read_bytes())["models"]
+        refs = references(build.SPEC.read_bytes())
+        for record, ref, pc in zip(records, refs, (0x4ebe, 0x750c), strict=True):
+            data = model.embedded(self.kits, record["cpu"])
+            forged = seal(data[:pc] + b"\0" + data[pc+1:])
+            self.assertNotEqual(forged, data)
+            _, program = model.match_model(forged, ref)
+            checks = model.verify_update(forged, program, record["edit"], record["pointer"])
+            self.assertNotEqual(checks["queries"], record["update"]["queries"])
+
+    def test_input_meaning(self):
+        # Valid encodings with unchanged instruction boundaries. None of
+        # the changed bytes belongs to the pure model or to activate.
+        changes = (
+            ((0x3276, 240, 248), (0x4aec, 66, 34), "capture"),    # ignore stale key
+            ((0x312f, 224, 216), (0x48d9, 28, 27), "capture"),    # compare against slot
+            ((0x30d1, 0, 1), (0x4830, 0, 32), "capture"),         # keep keyboard on press
+            ((0x2f91, 0, 1), (0x4634, 0, 32), "capture"),         # wrong animation frame
+            ((0x4ebe, 7, 5), (0x750c, 224, 160), "safety"),         # enter clock arm
+            ((0x4d47, 32, 24), (0x727c, 130, 98), "routing"),     # send y twice
+            ((0x503c, 24, 32), (0x7738, 98, 130), "routing"),     # hit test with x twice
+            ((0x4e08, 1, 0), (0x73dc, 32, 0), "navigation"),      # disable keyboard
+        )
+        records = json.loads(model.REPORT.read_bytes())["models"]
+        refs = references(build.SPEC.read_bytes())
+        for i, (record, ref) in enumerate(zip(records, refs, strict=True)):
+            data = model.embedded(self.kits, record["cpu"])
+            for change in changes:
+                (pc, old, new), case = change[i], change[2]
+                with self.subTest(cpu=record["cpu"], pc=pc):
+                    self.assertEqual(data[pc], old)
+                    forged = seal(data[:pc] + bytes([new]) + data[pc+1:])
+                    _, program = model.match_model(forged, ref)
+                    with self.assertRaisesRegex(Counterexample, "counterexample to " + case) as err:
+                        if case == "capture":
+                            model.verify_pointer(forged, program, record["edit"])
+                        else:
+                            model.verify_update(forged, program, record["edit"], record["pointer"])
+                    self.assertIn(err.exception.model["arg12"], (1, 2, 3, 4, 5, 6, 8, 9))
 
     def test_edit_instructions(self):
         # Mutate the scaled extent, direction, transfer, loop, helper call

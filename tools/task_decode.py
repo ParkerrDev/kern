@@ -8,16 +8,20 @@ from .program_decode import Decoder, signed as extend
 @dataclass(frozen=True)
 class Region:
     reject: int
+    identity: int
     retarget: int
     remove: int
     activate: int
+    highlight: int
+    cancel: int
+    pointer: int
     end: int
 
 
 # Entry points in the externally checked KSM1 images, relative to the header.
 REGIONS = {
-    "x86_64": Region(0x1fe9, 0x23dd, 0x251a, 0x2823, 0x2eee),
-    "aarch64": Region(0x2d90, 0x333c, 0x3534, 0x39fc, 0x452c),
+    "x86_64": Region(0x1fe9, 0x22c7, 0x23dd, 0x251a, 0x2823, 0x2eee, 0x2fdf, 0x3048, 0x331e),
+    "aarch64": Region(0x2d90, 0x315c, 0x333c, 0x3534, 0x39fc, 0x452c, 0x46b4, 0x4750, 0x4bfc),
 }
 
 
@@ -91,6 +95,10 @@ class TaskDecoder(Decoder):
         if not store:
             self.expect("8b02")
             return "field", base, stride, count, 4
+        if self.sequence("4863c8"):
+            self.trap("4839c1 0f85")
+            self.expect("8902")
+            return "write_i32", base, stride, count, 4
         wide = self.sequence("488902")
         if not wide:
             self.trap("89c1 4839c1 0f85")
@@ -98,11 +106,13 @@ class TaskDecoder(Decoder):
         return "write", base, stride, count, 8 if wide else 4
 
     def x_compare(self, rhs):
-        for code, op in (("0f95", "distinct"), ("0f9c", "<"), ("0f9f", ">")):
+        for code, op in (("0f94", "="), ("0f95", "distinct"), ("0f9c", "<"),
+                         ("0f9d", ">="), ("0f9f", ">")):
             if self.sequence(code):
                 self.expect("c00fb6c0")
                 return "test", op, rhs
-        for code, op in (("0f84", "="), ("0f85", "distinct"), ("0f8d", ">="), ("0f8e", "<=")):
+        for code, op in (("0f84", "="), ("0f85", "distinct"), ("0f8c", "<"),
+                         ("0f8d", ">="), ("0f8e", "<="), ("0f8f", ">")):
             if self.sequence(code):
                 return "branch", self.target(), op, rhs
         raise ValueError(f"unknown x86 condition at {self.pos}")
@@ -126,7 +136,9 @@ class TaskDecoder(Decoder):
             self.trap("0f87")
             self.expect("486bc010")
             return ("scale",)
-        if self.sequence("4885c0") or self.sequence("483d00000000"):
+        if self.sequence("483d"):
+            return self.x_compare(extend(self.number(4), 32))
+        if self.sequence("4885c0"):
             return self.x_compare(0)
         if self.sequence("4839c8"):
             return self.x_compare(None)
@@ -140,6 +152,13 @@ class TaskDecoder(Decoder):
                     return slot
                 self.trap("0f80")
                 return "math", op, slot
+        if self.sequence("4829c8"):
+            self.trap("0f80")
+            return "math", "-", None
+        if self.sequence("4869c0"):
+            n = extend(self.number(4), 32)
+            self.trap("0f80")
+            return "math", "*", n
         if self.sequence("4805"):
             n = extend(self.number(4), 32)
             self.trap("0f80")
@@ -149,12 +168,16 @@ class TaskDecoder(Decoder):
             return "math", "*", None
         if self.sequence("4899 48c1ea3f 4801d0 48c1f801"):
             return ("half",)
+        if self.sequence("4899 48c1ea3f 4801d0 482501000000 4829d0"):
+            return ("mod2",)
         if self.sequence("4899 48c1ea3c 4801d0 48250f000000 4829d0"):
             return ("mod16",)
         if self.sequence("e9"):
             return "jump", self.target()
         if self.sequence("e8"):
             target = self.target(True)
+            if target == self.region.cancel:
+                return "call", target, 0
             self.expect("4881c4")
             size = self.number(4)
             require(size % 8 == 0, "misaligned task call")
@@ -180,6 +203,10 @@ class TaskDecoder(Decoder):
         if not store:
             self.expect("400040b9")
             return "field", base, stride, count, 4
+        if self.sequence("037c4093"):
+            self.trap("7f0000eb 40000054")
+            self.expect("400000b9")
+            return "write_i32", base, stride, count, 4
         wide = self.sequence("400000f9")
         if not wide:
             self.trap("e303002a 7f0000eb 40000054")
@@ -223,7 +250,8 @@ class TaskDecoder(Decoder):
         if self.sequence("400000b4"):
             return "branch", self.target(), "distinct", 0
         if self.sequence("1f0001eb"):
-            for code, op in (("e0179f9a", "="), ("e0079f9a", "distinct"), ("e0a79f9a", "<"), ("e0d79f9a", ">")):
+            for code, op in (("e0179f9a", "="), ("e0079f9a", "distinct"), ("e0a79f9a", "<"),
+                             ("e0b79f9a", ">="), ("e0c79f9a", "<="), ("e0d79f9a", ">")):
                 if self.sequence(code):
                     return "test", op, None
             raise ValueError("unknown ARM test")
@@ -234,24 +262,34 @@ class TaskDecoder(Decoder):
                 return "math", op, None
         if self.sequence("01fc7f93 21fc7fd3 0000018b 00fc4193"):
             return ("half",)
+        if self.sequence("01fc7f93 21fc7fd3 0000018b 00004092 000001cb"):
+            return ("mod2",)
         if self.sequence("01fc7f93 21fc7cd3 0000018b 000c4092 000001cb"):
             return ("mod16",)
         if word >> 26 == 5:
             return "jump", self.target()
         if word >> 26 == 37:
             target = self.target(True)
+            if target == self.region.cancel:
+                return "call", target, 0
             adjust = self.number(4)
             require(adjust & 0xffc01fff == 0x9100039c, "bad ARM task cleanup")
             return "call", target, (adjust >> 13) & 511
         return "lit", signed(self.arm_literal(self.number(4)))
 
-    def block(self, start, end, slots):
+    def block(self, start, end, slots, *, omitted=()):
         self.pos = start
         require(self.prologue() == slots, "wrong task frame size")
         ops = {}
+        cuts = dict(omitted)
         while self.pos < end:
             pc = self.pos
-            require(len(ops) < 512, "oversized edit block")
+            require(len(ops) < 512, "oversized task block")
+            if pc in cuts:
+                require(pc < cuts[pc] < end, "bad task exclusion")
+                ops[pc] = ("excluded",)
+                self.pos = cuts.pop(pc)
+                continue
             for prefix, kind in ((self.layout.leave, "return"), (self.layout.save, "save"),
                                  (self.layout.swap, "swap")):
                 if self.eat(prefix):
@@ -259,7 +297,7 @@ class TaskDecoder(Decoder):
                     break
             else:
                 ops[pc] = self.intel_task() if self.x86 else self.arm_task()
-        require(self.pos == end and ops[pc] == ("return",), "bad task return")
+        require(not cuts and self.pos == end and ops[pc] == ("return",), "bad task return")
         for pc, op in ops.items():
             if op[0] in ("branch", "jump"):
                 require((op[1] in ops and pc < op[1]) or

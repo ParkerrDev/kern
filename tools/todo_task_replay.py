@@ -1,4 +1,4 @@
-"""Check the pure model and mutable activation path in all six Todo kits."""
+"""Check the model, native input routing and edits in all six Todo kits."""
 import argparse
 import json
 from pathlib import Path
@@ -10,6 +10,8 @@ from .program_decode import Decoder, MAX_STACK, decode
 from .program_replay import digest, read
 from .todo_replay import ROOT, check_native
 from .todo_edits import verify as verify_edit
+from .todo_pointer import verify as verify_pointer
+from .todo_update import verify as verify_update
 
 REPORT = ROOT / "docs/proofs/TodoTask.json"
 SYSTEMS = ("linux", "macos", "windows")
@@ -53,7 +55,9 @@ def match_model(task, reference):
 
 def match(task, reference, output=None):
     record, model = match_model(task, reference)
-    record["edit"] = verify_edit(task, model, output)
+    edit = record["edit"] = verify_edit(task, model, output)
+    pointer = record["pointer"] = verify_pointer(task, model, edit, output)
+    record["update"] = verify_update(task, model, edit, pointer, output)
     return record
 
 
@@ -80,8 +84,9 @@ def check(root, output=None):
         record = match(task, ref, output=output)
         require(record["cpu"] == cpu, "wrong reference CPU")
         models.append(record)
-    report = dict(scope="KSM1 model and activate through return under the integer and memory model",
-                  excluded=["callers", "other task code", "host", "linker"],
+    report = dict(scope="KSM1 model, edit, pointer and updates 1 to 6, 8 and 9 under the integer and memory model",
+                  excluded=["initialization", "ticks", "dispatch", "stream I/O", "drawing",
+                            "other task code", "host", "linker"],
                   systems=list(SYSTEMS), spec_sha256=proof["spec_sha256"],
                   laws_sha256=proof["laws_sha256"], models=models)
     if output is not None:

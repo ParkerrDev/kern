@@ -109,6 +109,31 @@ The [report](proofs/TodoTask.json) records byte ranges with exclusive ends. The 
 
 The pure model entry and the mutable edit entry have different calling conventions. The optional `--check` also compares the module and query hashes with the recorded build.
 
+### Checking Todo input
+
+Press the checkbox on the second row. If the first row disappears before release, the same checkbox is now on the first row. Releasing there must toggle it. Releasing on the replacement at the old position or on the same row's remove button must do nothing.
+
+The [pointer check](../tools/todo_pointer.py) starts with coordinates and a consistent snapshot. It computes the expected control from rectangles clipped to the visible list and compares that with the native code, including its calls to `hit`, `identity`, `release`, `highlight` and `cancel`. A row hit must read the key from the right physical row. The two footer keys are -2 and -3. A miss uses -1.
+
+A press must capture the slot and key. A drag can change highlighting while preserving that capture. A release must clear the capture and pass either the matching control or -1 to the checked edit. A match requires the original key and the same button within the pair. The caller must use the returned focus from task memory when keeping the highlight. The proof lets that focus vary freely, including when an insertion fails. [Lean](../proofs/TodoFocus.lean) proves the key bounds, uniqueness of a matching slot, the rule for a moved row and rejection of a deleted key after any later edit history in the list model.
+
+The [update check](../tools/todo_update.py) covers eight operations in [events.kn](../rune/todo/app/events.kn).
+
+| Operation | Required behavior |
+| --- | --- |
+| 1, 2, 3 | Pass the original operation, both coordinates and the animation bit to the pointer handler. |
+| 4 | Cancel the capture and reset the press animation. |
+| 5 | Cancel, then scroll by the signed delta and stop at the viewport limits. |
+| 6 | Cancel and switch to keyboard mode. Tab and Shift+Tab wrap and reveal the new focus. Enter activates the current focus. |
+| 8 | Store the signed hit result in the correct four bytes of the reply. |
+| 9 | Activate the supplied slot. |
+
+The [executor](../tools/task_execution.py) checks the stack space needed by each caller and callee together. The update proof checks the state and arguments at each final transfer and requires an immediate return. The corresponding callee proof checks the effects. Branches into the omitted initialization and clock arms must be unreachable for every admitted input. The [report](proofs/TodoTask.json) records the exact excluded ranges.
+
+The replay runs 86 solver queries. In addition to the 20 pure model and 20 edit queries, each CPU has eight pointer witnesses, ten update witnesses and five counterexample searches. The latter check pointer safety and capture, then update safety, routing and navigation. [Emulation tests](../rune/todo/test_app.py) compare the entire task allocation after 106 calls to `update` across both CPUs. They cover clipped buttons, stale and moved captures, keyboard wrap, scroll limits and the signed miss result. Tests reject ten structural changes and find counterexamples for 16 changes that still decode. Two different clock guards leave all admitted operations unchanged and pass the semantic check.
+
+The [edit assumptions](#checking-a-native-todo-edit) still apply. Live row keys are below the next key. The starting focus is -1 or a current slot, and hover is a bit. A scroll delta is within 3,000,000 points of zero and a keyboard step is -1, 0 or 1. Coordinates and direct slots may be any signed 64-bit values. The checks start at `update`. Initialization, clock ticks, event decoding and validation in `dispatch`, stream I/O, drawing and the platform hosts remain outside the proof. The instruction model, decoder, solver translation and correspondence with Lean remain trusted.
+
 ### Checking a native Todo edit
 
 The same replay checks one call to [activate](../rune/todo/app/state.kn) from its first instruction through return. It decodes both the edit and its calls to `remove_row` and `retarget`. The [task decoder](../tools/task_decode.py) reads the module bytes directly. The table gives byte offsets from the start of each KSM1 header. Both edit routines call the already decoded pure functions at their actual addresses.
@@ -125,7 +150,7 @@ The [symbolic replay](../tools/todo_edits.py) builds ten more solver queries per
 
 The initial list and counts must agree. The selected key and bit come from that list. The old scroll offset must lie in the viewport range. The timing, keyboard and animation flags are bits. The exit cursor is below 16 and the nonnegative clock has room for 15 more ticks. The slot may be any signed 64-bit integer. Invalid controls and unavailable insertions must leave the state unchanged.
 
-The machine model assumes correct semantics for the recognized instructions, a valid call with sufficient private stack, an exclusive nonwrapping arena disjoint from that stack, immutable code and tables, and a clear x86 direction flag. The checked deletion uses the forward copy path. The descending loop and ARM scalar tail cannot run under the proved bounds. The decoder skips their bodies. This check does not establish that the event loop selects the right control, that earlier calls establish the input conditions, or that other task code and platform hosts preserve them.
+The machine model assumes correct semantics for the recognized instructions, a valid call with sufficient private stack, an exclusive nonwrapping arena disjoint from that stack, immutable code and tables, and a clear x86 direction flag. The checked deletion uses the forward copy path. The descending loop and ARM scalar tail cannot run under the proved bounds. The decoder skips their bodies. The input proof above checks the callers inside `update`. Earlier events, other task code and platform hosts must establish and preserve the input conditions.
 
 The [app tests](../rune/todo/test_app.py) execute 40 calls from those activation addresses in emulation and compare every byte of the arena, including unused storage. They also recompute the checksum after changing the code. Across both CPUs the checker rejects 12 structural changes and finds counterexamples for ten changes that still decode. It accepts two equivalent tests of a boolean. The optional whole-module hash check remains separate.
 

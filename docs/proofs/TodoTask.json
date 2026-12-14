@@ -1,7 +1,11 @@
 {
-  "scope": "KSM1 model and activate through return under the integer and memory model",
+  "scope": "KSM1 model, edit, pointer and updates 1 to 6, 8 and 9 under the integer and memory model",
   "excluded": [
-    "callers",
+    "initialization",
+    "ticks",
+    "dispatch",
+    "stream I/O",
+    "drawing",
     "other task code",
     "host",
     "linker"
@@ -35,6 +39,7 @@
         "block_bytes": 1,
         "safety_checks": 350,
         "pure_steps": 3341,
+        "stack_bytes": 1184,
         "queries": {
           "x86_64-edit-domain-add.smt2": "a89975d12aa6d2416c642f5b3b469cba6f869372a0b671dc3f1d97796d8a8775",
           "x86_64-edit-domain-toggle.smt2": "5929efef5bfab8cf4797b551d2fb41148ab9f65a7941be827b06ed53ee7551ed",
@@ -46,6 +51,60 @@
           "x86_64-edit-domain-invalid.smt2": "471f0618af0f545f7320bbb23baaf95b3ecc6f761799e798955127842b2bda0d",
           "x86_64-edit-safety.smt2": "f8a8609f8beb1b32e35a54879ea917d0fbec31b824c9fad63440b5c2c618e256",
           "x86_64-edit-state.smt2": "e2a6415a49c3adbef500d30a14e49ff14e49ae95c96e3bd947ea3db1a61f7881"
+        }
+      },
+      "pointer": {
+        "identity_entry": 8903,
+        "highlight_entry": 12014,
+        "cancel_entry": 12255,
+        "pointer_entry": 12360,
+        "end": 13086,
+        "safety_checks": 50,
+        "pure_steps": 344,
+        "stack_bytes": 1232,
+        "queries": {
+          "x86_64-pointer-domain-press.smt2": "7879cb372b7eb68b942be1029cc7c0d2881a409e7f393cae2047ac60f618961b",
+          "x86_64-pointer-domain-drag.smt2": "e4b08e860c3d7ee625267c2ae765b94f989f2381efae0b9b495c895f08e4c389",
+          "x86_64-pointer-domain-moved.smt2": "1ffc70e869987af7b44c028661d025ae5bdbd60f260048b040c34510a38eedd9",
+          "x86_64-pointer-domain-replaced.smt2": "bf6604cf6a95e32667b9a18bf7be97ef7c07890be37cc84c84e4fc127346f9e0",
+          "x86_64-pointer-domain-button.smt2": "5f8a14c59bdf5054de9ac126a355855e603328099ddcefc8c0484503030696ce",
+          "x86_64-pointer-domain-outside.smt2": "69ff5d4b274aad5bc150a4a25467170218f65b49f7c2c9fb8342796f21b413e6",
+          "x86_64-pointer-domain-add.smt2": "659b48dfc07f971c66b8d110b5b4313d24b980e7feb7fb0fc8540445f5ad9d81",
+          "x86_64-pointer-domain-timing.smt2": "63f42c46334bf960e1413ef094fbe3e869cb1ab7b17ee63b0d25ac6fea98f796",
+          "x86_64-pointer-safety.smt2": "9406b3a52f757cf45a4de276151bfd94e9905204360b36139417813b5e8b7e98",
+          "x86_64-pointer-capture.smt2": "6b170f7bced376e6115daaa823f746a1b70ffcc0ddf61a368a5e5e889088fffa"
+        }
+      },
+      "update": {
+        "entry": 19701,
+        "end": 20690,
+        "omitted": [
+          [
+            19731,
+            19753
+          ],
+          [
+            20168,
+            20480
+          ]
+        ],
+        "safety_checks": 79,
+        "pure_steps": 670,
+        "stack_bytes": 1296,
+        "queries": {
+          "x86_64-update-domain-press.smt2": "29a40bb85d5b12d90a8028dc64d36906f4da7c532826d0f0ce2e74fbaba8541c",
+          "x86_64-update-domain-drag.smt2": "3e849719f29a273357c1b690679974f16dcffa04e6abea7a8ccc6500bfe11270",
+          "x86_64-update-domain-release.smt2": "df9d9944eb4ca29ad422a571d82bc8f36f217194de5459bd0cb250a94813e2b4",
+          "x86_64-update-domain-cancel.smt2": "d52009110fb65b174fe20272be84473633f51c6e6d64dc8390cd0195b23d55a4",
+          "x86_64-update-domain-wheel.smt2": "96d3158bd16c6d2c2b511923c60b4f576591548a7470c90893153e317b8b9616",
+          "x86_64-update-domain-hit.smt2": "b58fd5476c7437812a473682fda102923a9d05636497b77e0d96d0ee9334c6e6",
+          "x86_64-update-domain-direct.smt2": "1debcd3ad514ee9ac595fbd1c27cb63d82b00157fa1340f15af2e20ee243b72f",
+          "x86_64-update-domain-back.smt2": "7492fa6d430db902df638e5a6e03734162b27be2a92b948fdb887e3d6672f3e8",
+          "x86_64-update-domain-enter.smt2": "c03a5234d9ae68c54568ce20b5a5ce84d5eec3a3df93aae0a486e0de1cbda82b",
+          "x86_64-update-domain-forward.smt2": "10303e67d4f01e6f3423ac093c7ba938463444bd7b698dda18d9e1668cbf2267",
+          "x86_64-update-safety.smt2": "c588dcb4a2af279acbd7245f86df6799030fade094ffa15b31fd0fc1b6deceb6",
+          "x86_64-update-routing.smt2": "dcf9ee5413ef419ef12c2c78e94ae54f40ccd052872c0f7199f1161a1d4a1707",
+          "x86_64-update-navigation.smt2": "bce3f088785af369c5b783cc41618b94a6da0eb3ecc23ec2d39d33dac0f33e6a"
         }
       }
     },
@@ -70,6 +129,7 @@
         "block_bytes": 16,
         "safety_checks": 350,
         "pure_steps": 3341,
+        "stack_bytes": 1184,
         "queries": {
           "aarch64-edit-domain-add.smt2": "a89975d12aa6d2416c642f5b3b469cba6f869372a0b671dc3f1d97796d8a8775",
           "aarch64-edit-domain-toggle.smt2": "5929efef5bfab8cf4797b551d2fb41148ab9f65a7941be827b06ed53ee7551ed",
@@ -81,6 +141,60 @@
           "aarch64-edit-domain-invalid.smt2": "471f0618af0f545f7320bbb23baaf95b3ecc6f761799e798955127842b2bda0d",
           "aarch64-edit-safety.smt2": "7da7c53251a8ad9b65e7b3e43193fe333c6d92f44a7e14a1d3dde501d30ec35e",
           "aarch64-edit-state.smt2": "7a5daf0d3e074126577f195133680a6ee2e820c46fe4f1013d87a15fbae53551"
+        }
+      },
+      "pointer": {
+        "identity_entry": 12636,
+        "highlight_entry": 17708,
+        "cancel_entry": 18100,
+        "pointer_entry": 18256,
+        "end": 19452,
+        "safety_checks": 50,
+        "pure_steps": 344,
+        "stack_bytes": 1232,
+        "queries": {
+          "aarch64-pointer-domain-press.smt2": "7879cb372b7eb68b942be1029cc7c0d2881a409e7f393cae2047ac60f618961b",
+          "aarch64-pointer-domain-drag.smt2": "e4b08e860c3d7ee625267c2ae765b94f989f2381efae0b9b495c895f08e4c389",
+          "aarch64-pointer-domain-moved.smt2": "1ffc70e869987af7b44c028661d025ae5bdbd60f260048b040c34510a38eedd9",
+          "aarch64-pointer-domain-replaced.smt2": "bf6604cf6a95e32667b9a18bf7be97ef7c07890be37cc84c84e4fc127346f9e0",
+          "aarch64-pointer-domain-button.smt2": "5f8a14c59bdf5054de9ac126a355855e603328099ddcefc8c0484503030696ce",
+          "aarch64-pointer-domain-outside.smt2": "69ff5d4b274aad5bc150a4a25467170218f65b49f7c2c9fb8342796f21b413e6",
+          "aarch64-pointer-domain-add.smt2": "659b48dfc07f971c66b8d110b5b4313d24b980e7feb7fb0fc8540445f5ad9d81",
+          "aarch64-pointer-domain-timing.smt2": "63f42c46334bf960e1413ef094fbe3e869cb1ab7b17ee63b0d25ac6fea98f796",
+          "aarch64-pointer-safety.smt2": "b529a5a3ab758b0a9e771a369d2d701d9108e576f15c72f5c85c0a0b1a1a64e7",
+          "aarch64-pointer-capture.smt2": "c3e671e4b674167650082bb81946b36142f9509b5fab42c246f9fda1e58e2eab"
+        }
+      },
+      "update": {
+        "entry": 29144,
+        "end": 30748,
+        "omitted": [
+          [
+            29208,
+            29244
+          ],
+          [
+            29996,
+            30408
+          ]
+        ],
+        "safety_checks": 79,
+        "pure_steps": 670,
+        "stack_bytes": 1296,
+        "queries": {
+          "aarch64-update-domain-press.smt2": "29a40bb85d5b12d90a8028dc64d36906f4da7c532826d0f0ce2e74fbaba8541c",
+          "aarch64-update-domain-drag.smt2": "3e849719f29a273357c1b690679974f16dcffa04e6abea7a8ccc6500bfe11270",
+          "aarch64-update-domain-release.smt2": "df9d9944eb4ca29ad422a571d82bc8f36f217194de5459bd0cb250a94813e2b4",
+          "aarch64-update-domain-cancel.smt2": "d52009110fb65b174fe20272be84473633f51c6e6d64dc8390cd0195b23d55a4",
+          "aarch64-update-domain-wheel.smt2": "96d3158bd16c6d2c2b511923c60b4f576591548a7470c90893153e317b8b9616",
+          "aarch64-update-domain-hit.smt2": "b58fd5476c7437812a473682fda102923a9d05636497b77e0d96d0ee9334c6e6",
+          "aarch64-update-domain-direct.smt2": "1debcd3ad514ee9ac595fbd1c27cb63d82b00157fa1340f15af2e20ee243b72f",
+          "aarch64-update-domain-back.smt2": "7492fa6d430db902df638e5a6e03734162b27be2a92b948fdb887e3d6672f3e8",
+          "aarch64-update-domain-enter.smt2": "c03a5234d9ae68c54568ce20b5a5ce84d5eec3a3df93aae0a486e0de1cbda82b",
+          "aarch64-update-domain-forward.smt2": "10303e67d4f01e6f3423ac093c7ba938463444bd7b698dda18d9e1668cbf2267",
+          "aarch64-update-safety.smt2": "e179e8af76a57ac17b26abb01842a418576ca4158d5ab5f5b003135d198cae72",
+          "aarch64-update-routing.smt2": "6002589eb7beb6d856a26824466c77b38758b2de123ec09645b016e89a99cd3a",
+          "aarch64-update-navigation.smt2": "6a776fde4e0d4c78b0fb44540c571a7e273e5ef6efba182bc3eb2c1539c94cfc"
         }
       }
     }

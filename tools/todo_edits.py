@@ -1,11 +1,9 @@
 """Symbolically execute the entire activate procedure, using its actual pure callees."""
 from dataclasses import replace
-import struct
 
 from .module_replay import require
-from .program_logic import Query, num
-from .program_replay import Execution, State, digest, solve, solver_path
-from .task_decode import TaskDecoder
+from .program_logic import num
+from .task_execution import PTR, TaskExecution
 
 ROWS = 152
 CAPACITY = 65536
@@ -16,41 +14,31 @@ EXIT = {EXITS: 0, EXITS+4: 1, EXITS+16: 2, EXITS+24: 3}
 GLOBALS = (0x1020a0, 0x1020a8, 0x1020b0, 0x1020b8, 0x1020c0, 0x1020c8, 0x1020d0,
            0x102138, 0x102140, 0x102148)
 BAR = (0x1020f0, 0x1020f8, 0x102100, 0x102108, 0x102110)
-PTR = "row_base"
 
 
-class Edit:
+class Edit(TaskExecution):
     def __init__(self, task, model):
         # args 0..9 are the globals in address order. Then come slot,
         # animate, selected checked bit and key, and the row being observed.
         # Six fields describe the observed and following rows. The last
         # five inputs are the existing progress bar animation state.
-        self.q = Query(26)
-        self.t = self.q.term
-        self.engine = Execution(model, self.q)
-        decoder = TaskDecoder(task, model.cpu)
-        self.r = r = decoder.region
-        storage, entry, _, budget = struct.unpack_from("<IIQQ", task, 8)
-        require(GLOBALS[-1]+8 <= storage and r.end <= entry, "short Todo arena or code")
+        super().__init__(task, model, 26)
+        decoder, r = self.decoder, self.r
+        require(GLOBALS[-1]+8 <= self.storage and r.highlight <= self.entry, "short Todo arena or code")
+        self.writable = set(GLOBALS + BAR) - set(GLOBALS[6:8])
         self.retarget = decoder.block(r.retarget, r.remove, 1)
         self.remove = decoder.block(r.remove, r.activate, 0)
-        self.activate = decoder.block(r.activate, r.end, 9)
+        self.activate = decoder.block(r.activate, r.highlight, 9)
         require(len(decoder.copies) == 1, "expected one row copy")
         self.copy = decoder.copies[0]
-        self.depth = 0
-        self.budget = budget
         self.exits = []
         self.transfers = []
-        self.finished = []
         self.moves = []
         self.written = "false"
         self.globals = dict(zip(GLOBALS, self.q.names[:10], strict=True))
         self.globals.update(zip(BAR, self.q.names[21:], strict=True))
         self.row = self.q.names[15:18]
         self.index = self.t("quot", self.q.names[10], "2")
-
-    def bounds(self, value, upper):
-        return self.t("and", self.t("<=", "0", value), self.t("<=", value, upper))
 
     def field(self, s, op):
         kind, base, stride, count, width = op
@@ -118,94 +106,22 @@ class Edit:
             self.transfers.append((s.path, args[0]))
             result = self.run(self.retarget, args, s.path, 1, self.depth)
         else:
-            fn = self.engine.program.functions.get(target)
-            require(fn is not None and self.depth + fn.budget <= self.budget, "bad pure call")
-            result = self.engine.run(target, args, s.path)
+            result = self.pure(target, args, s.path)
         return replace(s, a=result, b=None, stack=s.stack[:-n])
 
-    def operand(self, s, source, args):
-        if source is None:
-            require(s.b is not None, "uninitialized right operand")
-            return s.b
-        return num(source) if isinstance(source, int) else s.read(source, args)
-
     def step(self, s, op, args):
-        t, check = self.t, self.q.obligation
         kind = op[0]
-        if kind in ("get", "put"):
-            require(op[1] in self.globals, "unexpected global access")
-            old = self.globals[op[1]]
-            if kind == "get":
-                return replace(s, a=old)
-            require(s.a is not None and op[1] not in GLOBALS[6:8], "invalid global store")
-            self.globals[op[1]] = t("ite", s.path, s.a, old)
-        elif kind == "base":
+        if kind == "base":
             require(op[1] == ROWS, "not the row allocation")
             return replace(s, a=PTR)
         elif kind == "scale":
-            check(s.path, self.bounds(s.a, num(CAPACITY)))
-            return replace(s, a=t("*", "16", s.a))
+            self.q.obligation(s.path, self.bounds(s.a, num(CAPACITY)))
+            return replace(s, a=self.t("*", "16", s.a))
         elif kind == "move":
             return self.move(s)
         elif kind in ("field", "write"):
             return self.field(s, op)
-        elif kind == "half":
-            return replace(s, a=t("quot", s.a, "2"))
-        elif kind == "mod16":
-            check(s.path, t(">=", s.a, "0"))
-            return replace(s, a=t("mod", s.a, "16"))
-        elif kind in ("math", "test"):
-            value = t(op[1], s.a, self.operand(s, op[2], args))
-            if kind == "test":
-                return replace(s, a=t("bit", value))
-            check(s.path, t("fits", value))
-            return replace(s, a=value)
-        else:
-            return self.engine.step(s, op, args)
-        return s
-
-    def run(self, code, args, path, slots, parent):
-        # Every effect is guarded by its reachability predicate. Processing
-        # in address order is valid because all task edges go forward.
-        t, join = self.t, self.engine.merge
-        s = State(path, (None,) * slots)
-        pending, result = {}, None
-        for pc, op in code.items():
-            if pc in pending:
-                s = join(s, pending.pop(pc))
-            kind = op[0]
-            require(s is not None, "unreachable edit instruction")
-            require(s.a != PTR or kind == "save", "row pointer escapes")
-            self.depth = parent + 16 + 8*(slots + len(s.stack))
-            require(self.depth + 8 <= self.budget, "short task stack")
-            if kind in ("jump", "branch"):
-                taken = s
-                if kind == "branch":
-                    test = t(op[2], s.a, self.operand(s, op[3], args))
-                    taken = replace(s, path=t("and", s.path, test))
-                    s = replace(s, path=t("and", s.path, t("not", test)))
-                else:
-                    s = None
-                if op[1] == self.r.reject:
-                    self.q.obligation(taken.path, "false")
-                else:
-                    pending[op[1]] = join(pending.get(op[1]), replace(taken, b=None))
-            elif kind == "return":
-                require(not s.stack and s.a is not None, "unbalanced return")
-                if parent:
-                    require(pc == max(code), "early nested return")
-                    result = s.a
-                else:
-                    self.finished.append((s.path, s.a))
-                s = None
-            elif kind == "call":
-                s = self.call(s, pc, op, bool(parent))
-            else:
-                s = self.step(s, op, args)
-            if s and kind != "swap":
-                s = replace(s, b=None, a=None if kind == "save" else s.a)
-        require(not pending and (not parent or result is not None), "incomplete edit")
-        return result
+        return super().step(s, op, args)
 
     def inputs(self):
         """One consistent snapshot. The probe can name any physical row, even an inactive one."""
@@ -345,16 +261,8 @@ class Edit:
 
 def verify(task, model, output=None):
     edit = Edit(task, model)
-    solver = solver_path()
-    queries = {}
-    for name, script in edit.queries().items():
-        solve(solver, script, name, edit.q.names)
-        file = f"{model.cpu}-edit-{name}.smt2"
-        queries[file] = digest(script.encode())
-        if output is not None:
-            (output / file).write_bytes(script.encode())
+    checks = edit.verify("edit", output)
     start, loop, width = edit.copy
     return dict(remove_entry=edit.r.remove, activate_entry=edit.r.activate,
-                retarget_entry=edit.r.retarget, end=edit.r.end, copy_entry=start,
-                copy_loop=loop, block_bytes=width, safety_checks=len(edit.q.safety),
-                pure_steps=edit.engine.steps, queries=queries)
+                retarget_entry=edit.r.retarget, end=edit.r.highlight, copy_entry=start,
+                copy_loop=loop, block_bytes=width, **checks)
