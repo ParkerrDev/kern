@@ -164,6 +164,12 @@ mapping, canonical varint round trips, plain column reconstruction and
 bounds for intermediate values in a delta run. The Python code and the
 rest of the file format remain outside that proof.
 
+## Changing stored tables
+
+A [KTL1 change log](log.md) records keyed puts and deletes against KTB1
+tables in crash-safe transactions, so a table changes without a rewrite
+until the log is compacted.
+
 ## Limits and checks
 
 The file size is bounded by `MAX_FILE` (11,276,428 bytes). The reader checks

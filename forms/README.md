@@ -59,6 +59,8 @@ python3 -B -m forms query build/sales.ktb 'data ?region=north sum(qty)' --format
 The result is `[{"sum_qty":10}]`. The [binary format](storage.md) stores one
 typed table per file with a checksum. The [query](query.md#query-a-stored-table)
 uses the region and quantity columns and checks the rest of the file.
+A [change log](log.md) updates stored tables with crash-safe transactions
+of keyed puts and deletes.
 See [query time and peak Python allocations](../bench/forms/binary.md#stored-queries)
 and the [proofs of encoding and size bounds](../proofs/TableStorage.md).
 
