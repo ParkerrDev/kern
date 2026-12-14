@@ -2,7 +2,7 @@
 from unittest import TestCase
 from unittest.mock import patch
 
-from . import bulk, digest
+from evaluation.micro import bulk, digest
 
 
 class Bulk(TestCase):

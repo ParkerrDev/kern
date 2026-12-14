@@ -3,7 +3,7 @@ from collections import Counter
 from unittest import TestCase
 from unittest.mock import patch
 
-from . import copy_batch as copies
+from evaluation.micro import copy_batch as copies
 
 
 class Copies(TestCase):
@@ -44,7 +44,7 @@ class Copies(TestCase):
             import numpy
         except ImportError:
             self.skipTest("offline copy analysis requires NumPy")
-        from . import copy_intervals as intervals
+        from evaluation.micro import copy_intervals as intervals
         rows = [dict(block=str(i), first="candidate" if i%2 else "baseline", candidate=5,
                      baseline=10, candidate_ok=True, baseline_ok=True) for i in range(copies.BLOCKS)]
         with patch.object(intervals, "DRAWS", 800):
