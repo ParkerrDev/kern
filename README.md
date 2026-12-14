@@ -6,16 +6,29 @@ You set the rules in one file. Your agent writes the program in another. Kern ch
 
 [Try a proof](https://parkerrdev.github.io/kern/#example) · [Language guide](docs/language.md) · [Agent skills](#agent-skills) · [Benchmarks](https://parkerrdev.github.io/kern/#compare)
 
+## Give your agent Kern
+
+Copy this prompt and add your task. The [skill guide](skills/README.md) connects your agent to the right examples and checks in the same session.
+
+```text
+Use Kern for this task. Read skills/README.md in the project's Kern checkout. If it's missing, fetch the guide here.
+
+https://raw.githubusercontent.com/ParkerrDev/kern/master/skills/README.md
+
+Read the linked SKILL.md files for kern-improve and any skills the task needs (kern-write, kern-port or kern-support-my-hardware). Use examples that match the project's Kern version. Run the checks and report what passed, failed or went untested.
+```
+
 ## Build and run
 
-Give your agent these commands on **x86-64 Linux** with Git, GNU Make and GNU binutils.
+On **x86-64 Linux** with Git, Python 3, GNU Make and GNU binutils, these commands install all four [agent skills](#agent-skills) for Codex and run a small program. Skip the installer line to use the skills directly from the checkout.
 
 ```sh
-git clone https://github.com/ParkerrDev/kern.git
-cd kern
-make
-./kern --json check bench/clamp.kn --no-solver
-./kern build bench/clamp.kn --no-solver -o build/clamp
+git clone --depth 1 https://github.com/ParkerrDev/kern.git &&
+cd kern &&
+python3 skills/install.py &&
+make kern &&
+./kern check bench/clamp.kn --no-solver &&
+./kern build bench/clamp.kn --no-solver -o build/clamp &&
 ./build/clamp 145
 ```
 
@@ -93,6 +106,8 @@ Kern reports `E30` with `v_x = 9223372036854775807`. Handle that input separatel
 </details>
 
 ## Agent skills
+
+Use the [agent prompt](#give-your-agent-kern) to get started or [look up the docs and examples for a task](skills/README.md).
 
 | Skill | Ask your agent to |
 | --- | --- |

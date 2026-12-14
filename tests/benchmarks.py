@@ -688,6 +688,7 @@ class Pilot(unittest.TestCase):
         page = Page()
         page.feed(Path("docs/index.html").read_text())
         repo = "https://github.com/ParkerrDev/kern"
+        raw = "https://raw.githubusercontent.com/ParkerrDev/kern/master/"
         for link in page.links:
             if link.startswith("#"):
                 self.assertIn(link[1:], page.ids)
@@ -697,6 +698,8 @@ class Pilot(unittest.TestCase):
                 self.assertIn(anchor, page.ids)
                 with Path("docs/cli.csv").open() as stream:
                     self.assertIn(name, {r["implementation"] for r in csv.DictReader(stream)})
+            elif link.startswith(raw):
+                self.assertTrue(Path(link.removeprefix(raw).split("#")[0]).is_file(), link)
             elif link.startswith(repo):
                 if "/master/" in link:
                     self.assertTrue(Path(link.split("/master/")[1].split("#")[0]).exists(), link)

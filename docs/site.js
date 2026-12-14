@@ -337,27 +337,44 @@ $("utility-measure").addEventListener("change", showMetric);
 showCheck();
 showMetric();
 
-let timer;
-$("copy-code").addEventListener("click", async () => {
-  clearTimeout(timer);
-  const button = $("copy-code");
-  const command = $("commands");
+const copyButton = $("copy-code");
+const setupModes = document.querySelectorAll(".shell .switch button");
+let copyTimer;
+
+function resetCopy() {
+  clearTimeout(copyTimer);
+  copyButton.querySelector("span").textContent = "Copy";
+  copyButton.querySelector("use").setAttribute("href", "#copy");
+  $("feedback").textContent = "";
+}
+
+for (const mode of setupModes) {
+  mode.addEventListener("click", () => {
+    for (const option of setupModes) {
+      option.setAttribute("aria-pressed", option === mode);
+      $(option.getAttribute("aria-controls")).hidden = option !== mode;
+    }
+    resetCopy();
+  });
+}
+
+copyButton.addEventListener("click", async () => {
+  resetCopy();
+  const content = $("agent-prompt").hidden ? $("commands") : $("agent-prompt");
   try {
-    await navigator.clipboard.writeText(command.textContent);
-    button.querySelector("span").textContent = "Copied";
-    button.querySelector("use").setAttribute("href", "#tick");
-    $("feedback").textContent = "";
+    await navigator.clipboard.writeText(content.textContent);
+    if (content.closest("[hidden]")) return;
+    copyButton.querySelector("span").textContent = "Copied";
+    copyButton.querySelector("use").setAttribute("href", "#tick");
+    copyTimer = setTimeout(resetCopy, 2000);
   } catch {
+    if (content.closest("[hidden]")) return;
     const range = document.createRange();
-    range.selectNodeContents(command);
+    range.selectNodeContents(content);
     window.getSelection().removeAllRanges();
     window.getSelection().addRange(range);
-    $("feedback").textContent = "Commands selected. Use your device’s Copy command.";
+    $("feedback").textContent = "Text selected. Use your device’s Copy command.";
   }
-  timer = setTimeout(() => {
-    button.querySelector("span").textContent = "Copy";
-    button.querySelector("use").setAttribute("href", "#copy");
-  }, 2000);
 });
 
 function drawBars(list, rows, max, display, highlight = true) {

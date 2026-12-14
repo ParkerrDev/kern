@@ -141,13 +141,30 @@ details:first-child summary { padding-top: 0 }
 summary::after { content: "+"; font: 22px var(--mono); color: var(--soft) }
 details[open] summary::after { content: "−"; color: var(--accent) }
 summary:hover { color: var(--accent) }
-.shell { align-self: center }
-.shell .bar { min-height: 61px; padding-block: 6px }
-#copy-code { gap: 7px; height: 44px; font-size: 14px; color: #c7cec6 }
-#copy-code:hover { color: var(--accent) }
-.shell pre { padding: 24px 26px 28px }
-.shell code { line-height: 1.9 }
-#feedback:not(:empty) { font-size: 14px; margin: 0 26px 26px; color: var(--accent) }
+.skill-links a, #start summary {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 2px 8px; min-height: 44px; padding-block: 8px; border-top: 1px solid var(--line);
+  font-size: 15px; letter-spacing: -.01em;
+}
+.skill-links code { font-size: 13px; color: var(--soft) }
+.skill-links a:hover, .skill-links a:hover code, .skill-links a:focus-visible code { color: var(--accent) }
+#start details p { font-size: 15px }
+.shell { --pad: clamp(15px, 3vw, 26px); align-self: start }
+.shell .bar { min-height: 65px; padding-block: 8px }
+.shell .switch button { padding-inline: 12px }
+#copy-code {
+  gap: 7px; justify-content: center; min-width: 91px; min-height: 38px; font-size: 14px;
+  font-weight: 550; border-radius: 10px; background: var(--accent); color: var(--bg);
+}
+#copy-code:hover { background: #d4ff98 }
+#agent-prompt, #terminal-setup { padding: var(--pad); overflow-wrap: anywhere }
+#agent-prompt { white-space: pre-wrap; line-height: 1.65; color: #d8dcd6 }
+#agent-prompt code { color: var(--ink); white-space: nowrap }
+#agent-prompt a { font: 13px/1.5 var(--mono); color: var(--accent); overflow-wrap: anywhere }
+#agent-prompt a:hover { text-decoration: underline; text-underline-offset: 3px }
+.shell .caption { margin: 0 0 16px; color: var(--soft); font-size: 14px }
+.shell pre code { line-height: 1.9 }
+#feedback:not(:empty) { font-size: 14px; margin: 0 var(--pad) var(--pad); color: var(--accent) }
 footer { padding-block: 32px; border-top: 1px solid var(--line); font-size: 14px }
 footer .brand { margin-right: auto; font-size: 23px }
 @media (max-width: 990px) {
@@ -180,7 +197,7 @@ footer .brand { margin-right: auto; font-size: 23px }
   .actions a { min-height: 49px }
   .split p { font-size: 16px }
   .split .caption { font-size: 13px }
-  .source, .bar, .outcome, .shell pre { padding-inline: 18px }
+  .source, .bar, .outcome { padding-inline: 18px }
   .source { padding-top: 22px }
   #detail { min-height: 3.1em; font-size: 14px }
   .switch button { min-width: 44px }
@@ -196,11 +213,17 @@ footer .brand { margin-right: auto; font-size: 23px }
   nav a[href$="language.md"] { display: none }
   .bar { padding-inline: 13px }
   .file { gap: 7px; font-size: 13px }
-  .source, .shell pre, .outcome { padding-inline: 15px }
+  .source, .outcome { padding-inline: 15px }
+  .shell .switch { font-size: 13px }
+  .shell .switch button { padding-inline: 8px }
+  #copy-code { min-width: 78px }
   code, pre { font-size: 13px }
   .plot-head span { font-size: 12px }
 }
 @media (max-width: 370px) {
+  .shell .switch button { padding-inline: 6px }
+  #copy-code { min-width: 40px }
+  #copy-code span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
   .github { padding-inline: 8px }
   .switch button { min-width: 38px }
   nav, footer, .actions { gap: 12px }
