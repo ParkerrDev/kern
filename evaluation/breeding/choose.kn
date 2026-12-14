@@ -1,0 +1,8 @@
+# Minimize failures first, then total attempts to first fit (miss costs
+# budget+1). Each extra failure outweighs the full secondary range.
+fn cost(i) req 0<=i<8 =
+  (protocol_trials[0]-policies_fits[i]) *
+  (1+protocol_trials[0]*(protocol_budget[0]+1)) + policies_spent[i]
+fn pick(a,b) req 0<=a<b<8 ens a<=out<=b =
+  if cost(a)<=cost(b) { a } else { b }
+fn main() = pick(pick(pick(0,1),pick(2,3)),pick(pick(4,5),pick(6,7)))

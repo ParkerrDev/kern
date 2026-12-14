@@ -1,0 +1,8 @@
+# Append to the result of accept.py. These laws check the recorded totals.
+# The independent auditor reconstructs the totals and rebuilds the finalists.
+law methods() = len(totals)==3 && totals_method[0]==0 && totals_method[1]==1 && totals_method[2]==2
+law cap() = totals_attempts[0]==protocol_cap[0]*protocol_tasks[0]*protocol_seeds[0]
+law atLeastAsMany() = totals_proved[2]>=max(totals_proved[0],totals_proved[1])
+law savings(i) req 0<=i<2 =
+  totals_attempts[2]<totals_attempts[i] || totals_evaluated[2]<totals_evaluated[i]
+fn main() = totals_proved[2]

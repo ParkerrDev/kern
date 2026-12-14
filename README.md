@@ -127,6 +127,17 @@ make solver
 
 The result is `13`. The [rule](examples/synthesis/distance.spec.kn) caps distance at one million and defines the result outside the input range. You can inspect the two instructions with `cat build/distance-run/tokens.kn`. Use a new output directory for each run.
 
+## Evolve a shape for a purpose
+
+Keep the span and area fixed. Let Kern choose how a wing tapers to reduce modeled induced drag. The [geometry search](synthesis/geometry.md) starts from dimensions, writes a compact recipe and exports a triangle mesh you can inspect in a 3D editor.
+
+```sh
+make kern kern-cross
+./kern synth shape examples/synthesis/geometry/wing.kn --brief --seed 17 --budget 512 -o build/wing
+```
+
+For a different problem, [define the mesh](examples/synthesis/geometry/ring.kn) in Kern and [score it](examples/synthesis/geometry/target.kn) by volume, dimensions, surface area or a simulator you supply.
+
 ## What stops a build?
 
 We tried [six edits in Kern and Rust](https://parkerrdev.github.io/kern/#safety). Three risked arithmetic errors. The others ignored an input, discarded a value or reused a live name. **Kern blocked all six by default.** Rust warned about two and built all six. With warnings denied, strict Clippy rules and shadowing checks, Rust also blocked all six. Both accepted every repair.

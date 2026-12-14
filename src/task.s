@@ -142,6 +142,9 @@
 # so the let can also carry its pending block depth.
 .equ T_UPDATE,T_PARAMS
 .equ T_DUE,T_LOANS
+# A local let cannot be a storage loan. Clear the private state pointer
+# before exporting the symbol so it never appears to be a borrow.
+.equ T_STATE,T_PERMISSION
 .equ T_INDEX,88
 .equ T_SIZE,T_INDEX+IDX_SIZE
 .section .rodata
@@ -345,6 +348,9 @@ t_current: .quad 0
 t_root: .quad 0
 t_top: .quad 0
 t_symbols: .skip 4096*T_SIZE
+t_states: .skip 4096
+t_state_count: .quad 0
+t_loop_floor: .quad 0
 .text
 # Preserve the lexer cursor in r8. The layout parser also queries
 # this table explicitly before admitting a name as a record type.
@@ -385,6 +391,9 @@ task_return:
     error "E72 procedure can reach the end without returning"
 task_readonly:
     error "E73 cannot assign to this binding"
+str t_unset, "E73 not assigned on every path: "
+str t_repeated, "E73 already assigned on a possible path: "
+str t_loop_write, "E73 cannot initialize an outer let inside a loop: "
 task_map:
     error "E74 map32 storage requires a map operation"
 task_map_size:
@@ -468,6 +477,7 @@ t_unwind:
     sub rax,T_SIZE
     cmp qword ptr [rax+T_KIND],LET
     jne 3f
+    mov qword ptr [rax+T_STATE],0
     cmp qword ptr [rax+T_UPDATE],0
     je 3f
     call t_release_update
@@ -543,6 +553,8 @@ task_parse:
     jnz task_policy
     mov qword ptr [task_mode],1
     mov qword ptr [t_outstanding],0
+    mov qword ptr [t_state_count],0
+    mov qword ptr [t_loop_floor],offset t_states
     mov qword ptr [t_top],offset t_symbols
     mov qword ptr [ghost],0
     call t_helpers
@@ -774,6 +786,7 @@ t_procedure:
 # Return 1 if no path can reach the next statement, 0 otherwise.
 t_block:
     save
+    mov r14,[t_state_count]
     call t_clear_bounds
     inc qword ptr [nesting]
     cmp qword ptr [nesting],128
@@ -793,8 +806,64 @@ t_block:
     mov rdi,r12
     call t_unwind
     dec qword ptr [nesting]
+    mov [t_state_count],r14
     mov rax,r13
     done
+
+# One byte per live deferred let. Bit 0 represents a path without a
+# write and bit 1 a path with a write. Keep only the live prefix on the
+# compiler stack, bounded by the task symbol count and block depth.
+.macro t_snapshot
+    mov rbx,rsp
+    mov rcx,[t_state_count]
+    jrcxz .Lempty\@
+    sub rsp,rcx
+    and rsp,-8
+    mov rdi,rsp
+    mov esi,offset t_states
+    rep movsb
+.Lempty\@:
+.endm
+
+# Begin the else with the entry state, keeping the then result for the join.
+t_swap_states:
+    mov rcx,[t_state_count]
+    jrcxz 2f
+    lea rdi,[rsp+8]
+1:  mov dl,[t_states+rcx-1]
+    mov sil,[rdi+rcx-1]
+    mov [t_states+rcx-1],sil
+    mov [rdi+rcx-1],dl
+    dec rcx
+    jnz 1b
+2:  ret
+
+# The saved path continues. Union it with the current path only if the
+# latter continues too. The block's exit flag in eax survives the join.
+t_join_states:
+    mov rcx,[t_state_count]
+    lea rsi,[rsp+8]
+    test eax,eax
+    jnz 3f
+    jrcxz 2f
+1:  mov dl,[rsi+rcx-1]
+    or [t_states+rcx-1],dl
+    dec rcx
+    jnz 1b
+2:  ret
+3:  mov edi,offset t_states
+    rep movsb
+    ret
+
+t_loop_block:
+    push [t_loop_floor]
+    mov rax,[t_state_count]
+    add rax,offset t_states
+    mov [t_loop_floor],rax
+    call t_block
+    pop [t_loop_floor]
+    ret
+
 t_statement:
     save
     call map_here
@@ -873,6 +942,32 @@ t_statement:
     call next
     call name
     mov r13,rax
+    cmp r12,LET
+    jne .Lt_init
+    cmp qword ptr [tok],59
+    je .Lt_defer
+    cmp qword ptr [tok],58
+    jne .Lt_init
+.Lt_defer:
+    call t_annotation
+    mov r14,rax
+    call slot
+.ifndef MIRROR_FRAME
+    call t_place
+.endif
+    mov r15,rax
+    mov rdi,r13
+    mov esi,LET
+    call t_add
+    mov [rax+F_CODE],r15
+    mov [rax+T_SORT],r14
+    mov rcx,[t_state_count]
+    inc qword ptr [t_state_count]
+    add rcx,offset t_states
+    mov [rax+T_STATE],rcx
+    mov byte ptr [rcx],1
+    jmp .Lt_semi
+.Lt_init:
     xor ebp,ebp
     cmp qword ptr [tok],ID
     jne 1f
@@ -933,7 +1028,17 @@ t_statement:
     cmp r13,T_WORDS
     je .Lt_put
     cmp r13,LET
-    je task_readonly
+    jne .Lt_write
+    mov rcx,[rbx+T_STATE]
+    test rcx,rcx
+    jz task_readonly
+    mov r8d,offset t_loop_write
+    cmp rcx,[t_loop_floor]
+    jb .Lloan_name
+    mov r8d,offset t_repeated
+    cmp byte ptr [rcx],1
+    jne .Lloan_name
+.Lt_write:
     mov r15,[code_end]
     want 61
     cmp qword ptr [rbx+T_UPDATE],0
@@ -945,6 +1050,11 @@ t_statement:
 5:
     cmp rax,[rbx+T_SORT]
     jne type_error
+    cmp r13,LET
+    jne 6f
+    mov rcx,[rbx+T_STATE]
+    mov byte ptr [rcx],2
+6:
     cmp r13,T_GLOBAL
     jne 1f
     web task_set
@@ -1156,7 +1266,10 @@ t_statement:
     want ELSE
     push [t_errno]
     mov [t_errno],r14
+    t_snapshot
     call t_block
+    call t_join_states
+    mov rsp,rbx
     pop [t_errno]
     web end
     test eax,eax
@@ -1184,12 +1297,12 @@ t_statement:
 .ifdef TASK_VECTOR
     call t_vec_begin
 .endif
-    call t_block
+    call t_loop_block
     call t_repeat_end
     jmp .Lt_done
 1:
 .endif
-    call t_block
+    call t_loop_block
     web task_repeat
     mov rax,r13
     call t_jump
@@ -1202,14 +1315,18 @@ t_statement:
     mov r14,rax
     mov rbp,rdx
     mov r15,r8
+    t_snapshot
     call t_block
     cmp qword ptr [tok],ELSE
     je 2f
+    call t_join_states
+    mov rsp,rbx
     cmp qword ptr [t_mirrors],0
     je 1f
     call t_fold_update
     jmp .Lt_done
 2:  mov r13,rax
+    call t_swap_states
     web else
     # Only a then arm that falls through needs to jump past the else.
     test r13d,r13d
@@ -1221,6 +1338,10 @@ t_statement:
     call patch
     call next
     call t_block
+    test r13d,r13d
+    jnz 4f
+    call t_join_states
+4:  mov rsp,rbx
     mov r14,r15
     test r13d,r13d
     jz 1f

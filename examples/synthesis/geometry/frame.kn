@@ -1,0 +1,7 @@
+# Outer half-width and height in mm. The opening stays 60 mm square.
+list params { 56 24 }
+table vary {
+  at lo hi step
+  0 40 60 2
+  1 10 30 2
+}

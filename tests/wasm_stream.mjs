@@ -166,6 +166,18 @@ async function io() {
   }
   reject(choose.replace('return 7;', ''))
   reject(choose.replace(/}}$/, 'return 9;}}'))
+  const assign = `task {buf b[1];proc main(){
+    let code;
+    if read(0,b,0,1)==0 {return 3;}
+    if b[0]==1 {code=5;} else {code=7;}
+    return code;
+  }}`
+  const assigned = await build(assign)
+  for (const [data,status] of [[blank,3],[Uint8Array.of(1),5],[Uint8Array.of(2),7]]) {
+    assert.deepEqual(assigned.run(data,0), {status,fault:false,output:blank})
+  }
+  reject(assign.replace('code=7;', ''))
+  reject(assign.replace('return code;', 'code=9;return code;'))
   for (const flag of ['--batch','--simd','--opt','--net','--parallel','--raw','--workers','--spawn','--files']) {
     reject(copy,[flag])
   }

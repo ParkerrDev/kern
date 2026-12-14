@@ -1,0 +1,10 @@
+list shape { 1 3 }
+table nodes {
+  op a b c
+  -1 0 0 0
+  -1 2 0 0
+  0 0 1 0
+  -1 1 0 0
+  1 2 3 0
+}
+list operators { 2 5 2 }

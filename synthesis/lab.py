@@ -136,15 +136,15 @@ def arguments(commands):
 
 def experiment(args, work):
     if __package__:
-        from . import solver, optimize
+        from . import solver, optimize, evolve, learn, shape
     else:
-        import solver, optimize
-    limit = {"benchmark": 10000000, "design": 4096, "refine": 10000000}.get(args.command, 256)
+        import solver, optimize, evolve, learn, shape
+    limit = {"shape": 4096, "evolve": 20000, "learn": 4096, "benchmark": 10000000, "design": 4096, "refine": 10000000}.get(args.command, 256)
     require(1 <= args.budget <= limit, "invalid budget")
     require(1 <= getattr(args, "seed", 1) < 2**63, "invalid seed")
     out = work/"publish"
     out.mkdir()
-    action = dict(design=design, solve=solver.solve, laws=solver.laws, refine=solver.refine,
+    action = dict(shape=shape.shape, evolve=evolve.evolve, learn=learn.learn, design=design, solve=solver.solve, laws=solver.laws, refine=solver.refine,
                   improve=optimize.improve, benchmark=optimize.benchmark)
     text, ok = action[args.command](args, work, out)
     text += kn.record("verdict", {"accepted": int(ok), "budget": args.budget})
@@ -152,6 +152,10 @@ def experiment(args, work):
         text += fingerprint(label, path.read_bytes())
     modules = ("cli.py", "data.py", "design.kn", "encoding.py", "engine.kn", "lab.py",
                "optimize.py", "policy.py", "solver.py")
+    if args.command == "shape":
+        modules += ("shape.kn", "shape.py", "aero.py", "loft.py")
+    if args.command in ("evolve", "learn"):
+        modules += ("breed.py", "evolve.py", "learn.py", "graph.py", "vector.kn")
     text += fingerprint("tools", b"".join(sha256((HERE/name).read_bytes()).digest() for name in modules))
     if solver.Z3.is_file():
         text += fingerprint("solver", solver.Z3.read_bytes())
@@ -161,5 +165,7 @@ def experiment(args, work):
     report.write_text(text)
     run(kn.KERN, "check", report, "--no-solver")
     out.rename(args.output)
+    if args.command == "shape" and args.brief:
+        text = (args.output/"winner.kn").read_text() if ok else ""
     print(text, end="")
     return 0 if ok else 1

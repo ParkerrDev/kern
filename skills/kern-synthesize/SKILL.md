@@ -1,6 +1,6 @@
 ---
 name: kern-synthesize
-description: Use Kern program synthesis, genetic search, counterexamples and finite optimization to solve a concrete subproblem in any project. Use when asked to synthesize a function, fit examples, fill a sketch, optimize a verified implementation, choose parameters or run a bounded background search while other work continues.
+description: Use Kern program synthesis, genetic search, counterexamples and finite optimization to solve a concrete subproblem in any project. Use when asked to synthesize a function or 3D shape, fit examples, fill a sketch, optimize a verified implementation, choose parameters or run a bounded background search while other work continues.
 ---
 
 # Solve a subproblem with Kern
@@ -26,6 +26,7 @@ Probe `./kern synth --help` and the chosen subcommand's help. Use the matching c
 | A missing expression | `evolve TRAIN --spec SPEC --sketch FILE --seed 1 --budget 256` on builds with typed holes such as `if ?condition:bool { y } else { z }`. |
 | Existing function | `improve PROGRAM --spec SPEC --goal bytes --budget 32`. Add `--proposal FILE` for a candidate. Compare to trial zero. Bytes sum both target executables. |
 | Constraints and cost | `design FILE --method enumerate --budget 256`. Define `count()`, `feasible(i)` and `cost(i)`. Use `--method genetic --seed 1` to sample a larger space. |
+| 3D geometry | `shape examples/synthesis/geometry/wing.kn --budget 512 --seed 17 --brief`. Build `kern-cross` first. Read `synthesis/geometry.md` for custom generators, hard constraints and trusted simulator adapters. |
 | Older Kern without synthesis | `check SPEC A.kn B.kn` checks your own proposals in order. Report this as a shortlist check. Only a counterexample (E34) advances to the next file. |
 
 For `search` use a Kern `table samples` with one to eight input columns and the answer last. Keep values in ±1,000,000 and inputs distinct across both files. See `examples/synthesis/distance.train.kn`. If repeated searches stall, use the native `./kern synth profile` and `./kern synth learn` commands when available. Follow `synthesis/evolution.md` and train policies on development tasks only.
@@ -70,5 +71,6 @@ The runner owns the output path under `build/`. It defaults to 120 seconds. Insp
 
 - `finished` means the command completed. Inspect the verdict and replay `./kern --json check "$job/result/winner.kn" --spec "$spec"` with the original spec. A fit to samples alone proves nothing beyond those rows. A failed search cannot establish impossibility.
 - For `design`, recompute feasibility and cost in the caller. Claim a minimum only over the modeled domain when `exhaustive` is 1. Otherwise report the best feasible choice visited.
+- For `shape`, keep the recipe and any generator. Regenerate the OBJ with `./kern synth mesh` and compare its bytes. Check the mesh under separate conditions. Compare against a matched random search and state exactly which performance metric the evaluator models. Reserve physical performance claims for validated measurements.
 - Recheck the actual integration against the original tests and fresh cases, including overflow and boundary behavior. A translation to another language needs its own checks. Keep the incumbent on ties or failed checks.
 - Stop competing jobs before timing. Report the revision, seed, budget, attempts, baseline, measured change, proof and test outcomes, and remaining gaps. If asked to leave work running, give the job path, time limit and stop command. Otherwise collect the result or stop the job before finishing.

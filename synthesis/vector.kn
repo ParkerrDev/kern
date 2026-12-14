@@ -1,0 +1,37 @@
+# A private evaluation worker. The driver sends the inputs of a new node
+# as columns. Old columns stay in the graph, including shared children.
+task {
+  buf frame[131072];
+  proc receive(size) {
+    var at=0;
+    while at<size {
+      let n=read(0,frame,at,size-at);
+      if n==0 {
+        if at==0 { return 0; }
+        fail("truncated evaluation");
+      }
+      at=at+n;
+    }
+    return 1;
+  }
+
+  proc value(column,index) {
+    return i64(load64(frame,8*(column+index)))-8000000000000;
+  }
+
+  proc main() {
+    while receive(8)!=0 {
+      let op=load32(frame,0);
+      let n=load32(frame,4);
+      if n==0 || n>4096 || receive(n*24)==0 { fail("invalid columns"); }
+      var i=0;
+      while i<n {
+        let v=step(op,value(0,i),value(n,i),value(2*n,i));
+        store64(frame,8*i,u64(v+8000000000000));
+        i=i+1;
+      }
+      write(1,frame,0,8*n);
+    }
+    return 0;
+  }
+}

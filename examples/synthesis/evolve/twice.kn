@@ -1,0 +1,1 @@
+fn main(x) = sat(add(?shared:i64,?shared:i64))

@@ -78,7 +78,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--background", action="store_true")
     parser.add_argument("--seconds", type=int, default=120)
-    parser.add_argument("mode", choices=["solve", "search", "refine", "design", "improve", "evolve", "check"])
+    parser.add_argument("mode", choices=["solve", "search", "refine", "design", "shape", "improve", "evolve", "check"])
     parser.add_argument("inputs", nargs=argparse.REMAINDER,
                         help="native arguments with --budget N, or SPEC CANDIDATE... for check")
     args = parser.parse_args()

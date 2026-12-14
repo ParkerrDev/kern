@@ -1,8 +1,12 @@
-# Program synthesis in Kern
+# Program and geometry synthesis in Kern
+
+[Synthesize 3D geometry](geometry.md) with `kern synth shape`. Search for a wing planform, fit a body around a required space or supply your own Kern mesh generator and simulator.
 
 Start with examples of what a function should return. Kern searches for a short sequence of instructions that computes the answer. The winner is a pure `.kn` file, a compact token stream and a standalone native executable.
 
 Already have a contract or a working program? [Solve a spec, feed counterexamples back into search, optimize a function or benchmark a design](objectives.md). The [self-improvement study](../evaluation/selfhost/README.md) applies these commands to Kern itself.
+
+Use [typed graph synthesis](evolution.md) to measure repeated work, train an operator policy, fill typed holes and reuse proved fragments. The original KGP1 commands remain available below.
 
 ## Try it
 

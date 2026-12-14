@@ -1,0 +1,1 @@
+fn main(x,y) = sat(mul(?gap:i64,?gap:i64))

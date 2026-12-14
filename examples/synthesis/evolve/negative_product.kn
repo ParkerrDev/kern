@@ -1,0 +1,1 @@
+fn main(x,y) = sat(neg(?term:i64))

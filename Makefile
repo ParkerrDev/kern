@@ -77,7 +77,7 @@ verify: test mutation select-test pq-test machine-proof micro-test order-test na
 
 .PHONY: synth-test
 synth-test: kern kern-cross
-	python3 -B -m unittest tests.synthesis tests.selfhost
+	python3 -B -m unittest tests.synthesis tests.selfhost tests.evolution tests.shape evaluation.breeding.test_breeding
 
 .PHONY: select-test
 select-test: kern build/kern-locate
@@ -394,6 +394,7 @@ borrow-test: kern kern-cross
 	python3 -B tests/writeback.py
 	python3 -B tests/borrows.py
 	lean -j1 -DwarningAsError=true proofs/TaskFlow.lean
+	lean -j1 -DwarningAsError=true proofs/TaskAssignment.lean
 
 machine-proof: kern kern-cross build/kern-scalar build/kern-vector build/kern-stream build/kern-frame build/kern-narrow build/kern-mirror build/kern-leaf build/kern-head borrow-test
 	python3 tests/machine.py
@@ -514,6 +515,7 @@ build/lgrep.arm: kern-cross utilities/lgrep.kn
 task-test: kern kern-cross
 	python3 tests/tasks.py
 	python3 -B tests/task_flow.py
+	python3 -B tests/assignment.py
 	python3 tests/task_io.py
 
 .PHONY: text-test

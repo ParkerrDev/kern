@@ -124,6 +124,17 @@ class Synthesis(unittest.TestCase):
             self.assertEqual((broken / "status").read_text().strip(), "failed")
             self.assertFalse((broken / "result/winner.kn").exists())
 
+    def test_shape(self):
+        with tempfile.TemporaryDirectory() as temp:
+            cwd = Path(temp)
+            for name in ("kern", "kern-cross", "synthesis", ".venv"):
+                (cwd / name).symlink_to(ROOT / name)
+            job = self.invoke(cwd, "shape", ROOT / "examples/synthesis/geometry/wing.kn",
+                              "--budget", "8", "--brief")
+            self.assertEqual(self.wait_status(job), "finished")
+            self.assertEqual((job / "run.log").read_bytes(), (job / "result/winner.kn").read_bytes())
+            self.assertTrue((job / "result/winner.obj").is_file())
+
     def test_background(self):
         with tempfile.TemporaryDirectory() as temp:
             cwd = Path(temp)

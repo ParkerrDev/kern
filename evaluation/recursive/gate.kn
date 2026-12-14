@@ -1,0 +1,10 @@
+# Each row pairs the same task and seed. A failed proof costs the full budget.
+query totals { pairs sum(prior) sum(candidate) sum(oldcost) sum(newcost) sum(lost) }
+fn main() =
+  int(totals_sum_lost[0]==0 &&
+      (totals_sum_candidate[0]>totals_sum_prior[0] ||
+       (totals_sum_candidate[0]==totals_sum_prior[0] &&
+        totals_sum_newcost[0]<totals_sum_oldcost[0])))
+law keepProofs() = main()==0 || totals_sum_lost[0]==0
+law improve() = main()==0 || totals_sum_candidate[0]>totals_sum_prior[0] ||
+  totals_sum_newcost[0]<totals_sum_oldcost[0]

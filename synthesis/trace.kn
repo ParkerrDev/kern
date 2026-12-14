@@ -1,0 +1,36 @@
+  # Binary scratch stream. One packet per attempt, followed by the normal
+  # archive report. No draws, evaluation calls or writes to search state.
+  buf trace[65536];
+  var pos;
+  var origin;
+  var rawLength;
+  var outcome;
+
+  proc observe(score) {
+    if pos+16+4*(lengthNow+rows)>len(trace) {
+      write(1,trace,0,pos);
+      pos=0;
+    }
+    trace[pos]=origin;
+    trace[pos+1]=rawLength;
+    trace[pos+2]=lengthNow;
+    trace[pos+3]=outcome;
+    store32(trace,pos+4,bestAt);
+    store64(trace,pos+8,u64(score));
+    pos=pos+16;
+    var j=0;
+    while j<lengthNow {
+      store32(trace,pos,code[j]);
+      pos=pos+4;
+      j=j+1;
+    }
+    if outcome!=0 {
+      j=0;
+      while j<rows {
+        store32(trace,pos,1000000+values[offset[0]+j]);
+        pos=pos+4;
+        j=j+1;
+      }
+    }
+    return 0;
+  }

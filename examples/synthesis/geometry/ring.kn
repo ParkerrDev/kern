@@ -1,0 +1,41 @@
+# Each row is a quadrilateral split along a to c.
+table quad {
+  a b c d
+  0 1 9 8
+  1 2 10 9
+  2 3 11 10
+  3 0 8 11
+  5 4 12 13
+  6 5 13 14
+  7 6 14 15
+  4 7 15 12
+  8 9 13 12
+  9 10 14 13
+  10 11 15 14
+  11 8 12 15
+  0 4 5 1
+  1 5 6 2
+  2 6 7 3
+  3 7 4 0
+}
+fn vertices() = 16
+fn faces() = 2*len(quad)
+fn vertex(i,k) = {
+  let w=if i%8<4 { params[0] } else { 30 };
+  let p=i%4;
+  if k==0 { if p==0 || p==3 { -w } else { w } } else {
+    if k==1 { if p<2 { -w } else { w } } else {
+      if i<8 { 0 } else { params[1] }
+    }
+  }
+}
+fn corner(i,k) = {
+  let q=i/2;
+  if 0<=q<len(quad) {
+    if k==0 { quad_a[q] } else {
+      if k==1 { if i%2==0 { quad_b[q] } else { quad_c[q] } }
+      else { if i%2==0 { quad_c[q] } else { quad_d[q] } }
+    }
+  } else { 0 }
+}
+law aperture() = 30<params[0]<=60 && params[1]>0

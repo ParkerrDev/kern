@@ -525,7 +525,15 @@ t_atom:
     dual LOAD,0x48,0x8b,0x02
     mov rax,[rbx+T_SORT]
     jmp .Lta_done
-1:  mov rax,[rbx+F_CODE]
+1:  cmp r13,LET
+    jne 3f
+    mov rcx,[rbx+T_STATE]
+    test rcx,rcx
+    jz 3f
+    mov r8d,offset t_unset
+    cmp byte ptr [rcx],2
+    jne .Lloan_name
+3:  mov rax,[rbx+F_CODE]
     call t_local_read
     mov rax,[rbx+F_CODE]
 .ifndef HEAD_TEST

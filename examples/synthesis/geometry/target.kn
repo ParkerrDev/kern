@@ -1,0 +1,2 @@
+# Find the closest volume to 128 cubic centimetres.
+fn main(volume) = if volume<0 { -1 } else { max(volume-128000,128000-volume) }

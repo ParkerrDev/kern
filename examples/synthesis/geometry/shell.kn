@@ -1,0 +1,2 @@
+# Minimize outer surface while enclosing at least 6 cubic metres.
+fn main(volume,skin) = if volume>=6000000000 { skin } else { -1 }

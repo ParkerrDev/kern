@@ -18,7 +18,7 @@ kern audit EXECUTABLE
 kern synth search|encode|decode|replay ...
 ```
 
-[Synthesis](../synthesis) searches a bounded subset of pure Kern using 16-bit instruction tokens. The emitted source builds with the standard compiler. Provide a separate specification to check correctness beyond the supplied rows.
+[Synthesis](../synthesis) searches a bounded subset of pure Kern using 16-bit instruction tokens. The emitted source builds with the standard compiler. Provide a separate specification to check correctness beyond the supplied rows. The [graph synthesis frontend](../synthesis/evolution.md) accepts sketches with typed holes and emits complete Kern expressions.
 
 `check` accepts a library or a file of mathematical declarations. `build` also requires an entry point. The default destination is `a.out`. An existing executable stays in place if verification fails. `smt` prints the generated SMT-LIB for inspection without running the solver or certifying the program. The output includes symbolic obligations and law queries. Locally discharged arithmetic bounds need no queries.
 

@@ -1,0 +1,6 @@
+table samples {
+  x expected
+  -3 -11
+  0 -2
+  2 4
+}

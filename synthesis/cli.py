@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -IB
-"""Filesystem and compiler driver. All breeding, selection and scoring run in Kern."""
+"""Filesystem and compiler driver. Dispatch Kern synthesis and checked graph experiments."""
 
 import argparse
 from hashlib import sha256
@@ -326,7 +326,7 @@ def convert(args):
 
 
 def main():
-    parser = argparse.ArgumentParser(prog="kern synth", description="Evolve a pure Kern function.")
+    parser = argparse.ArgumentParser(prog="kern synth", description="Synthesize programs, experiments and 3D shapes.")
     commands = parser.add_subparsers(dest="command", required=True)
     evolve = commands.add_parser("search", help="fit examples, then check the compiled winner")
     evolve.add_argument("train", type=Path, help="Kern table or sample function")
@@ -354,11 +354,51 @@ def main():
         if name == "encode":
             command.add_argument("--binary", action="store_true", help="pack tokens into 16-bit words")
         command.add_argument("-o", "--output", type=Path)
+    profile = commands.add_parser("profile", help="measure KGP1 redundancy and operator outcomes")
+    profile.add_argument("train", type=Path)
+    profile.add_argument("--variant", type=int, choices=range(8), default=0)
+    profile.add_argument("--seed", type=int, default=1)
+    profile.add_argument("--budget", type=int, default=10000)
+    profile.add_argument("-o", "--output", type=Path, required=True)
+    graph = commands.add_parser("evolve", help="evolve a typed expression under an independent spec")
+    graph.add_argument("train", type=Path)
+    graph.add_argument("--spec", type=Path, required=True)
+    graph.add_argument("--holdout", type=Path)
+    graph.add_argument("--laws", type=Path)
+    graph.add_argument("--sketch", type=Path, help="pure expression with ?name:i64 or ?name:bool holes")
+    graph.add_argument("--fragment", action="append", default=[], type=Path, help="prior verified run")
+    graph.add_argument("--policy", type=Path, help="frozen policy from synth learn")
+    graph.add_argument("--full", action="store_true", help="keep searching for a smaller proved graph")
+    learn = commands.add_parser("learn", help="select a graph search policy on development tasks")
+    learn.add_argument("directory", type=Path)
+    learn.add_argument("--seeds", type=int, default=2)
+    for sub in (graph,learn):
+        sub.add_argument("--seed", type=int, default=1)
+        sub.add_argument("--budget", type=int, default=2048 if sub is graph else 256)
+        sub.add_argument("-o", "--output", type=Path, required=True)
+    if __package__:
+        from . import shape
+    else:
+        import shape
+    shape.arguments(commands)
     lab.arguments(commands)
     args = parser.parse_args()
+    if args.command == "mesh":
+        shape.export(args)
+        return 0
+    if args.command == "profile":
+        if __package__:
+            from . import telemetry
+        else:
+            import telemetry
+        result = telemetry.profile(examples(args.train), args.variant, args.seed, args.budget)
+        with args.output.open("x") as output:
+            output.write(result)
+        print(result, end="")
+        return 0
     if args.command == "replay":
         return replay_legacy(args.file)
-    if args.command in ("search", "refine", "solve", "improve", "design", "laws", "benchmark"):
+    if args.command in ("shape", "evolve", "learn", "search", "refine", "solve", "improve", "design", "laws", "benchmark"):
         require(not os.path.lexists(args.output), f"{args.output} already exists")
         args.output.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=args.output.parent.resolve()) as work:

@@ -115,6 +115,12 @@ class Package(unittest.TestCase):
         self.assertEqual(stale.read_bytes(), b"unused artifact")
         self.assertFalse((self.tree / "kern").exists())
         tool = prefix / "bin"
+        wing = self.base / "wing"
+        self.invoke(tool / "kern", "synth", "shape", ROOT / "examples/synthesis/geometry/wing.kn",
+                    "--budget", "16", "-o", wing, cwd=self.base)
+        self.invoke(tool / "kern", "synth", "mesh", wing / "winner.kn",
+                    "-o", wing / "replay.obj", cwd=self.base)
+        self.assertEqual((wing / "winner.obj").read_bytes(), (wing / "replay.obj").read_bytes())
         replay = self.invoke(tool / "kern", "synth", "replay",
                              ROOT / "examples/synthesis/replay.kn", cwd=self.base)
         self.assertTrue(replay.startswith(b"# -4.5 7.75\n# 2.0 3.0\ntable binary64 {"))
@@ -252,6 +258,16 @@ class Package(unittest.TestCase):
             self.invoke(self.prefix / "bin/kern", "synth", "solve", ROOT / "examples/specs/clamp.kn",
                         "-o", selection)
             self.assertIn(b"clamp(", (selection / "winner.kn").read_bytes())
+        examples = ROOT / "examples/synthesis"
+        destination = self.base / "graph"
+        self.invoke(self.prefix / "bin/kern", "synth", "evolve", examples / "distance.train.kn",
+                    "--spec", examples / "distance.spec.kn", "--sketch", examples / "evolve/distance.kn",
+                    "--holdout", examples / "distance.test.kn", "-o", destination, cwd=self.base)
+        self.assertEqual(self.invoke(destination / "winner", "7", "-6"), b"13\n")
+        profile = self.base / "profile.kn"
+        self.invoke(self.prefix / "bin/kern", "synth", "profile", examples / "distance.train.kn",
+                    "--budget", "100", "-o", profile, cwd=self.base)
+        self.assertIn("table operations", profile.read_text())
         # The installed compiler may use only its own leased provider.
         from struct import pack
         subject = ROOT / "examples/clamp.kn"

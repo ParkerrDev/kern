@@ -1,0 +1,6 @@
+# The archive accepts only a strict decrease within a cell. Check this
+# implication independently. Loss is nonnegative for the built-in metrics.
+fn stopLoss(partial,bound) = int(bound>=0 && partial>=bound)
+law safe(partial,bound,rest) req rest>=0 && stopLoss(partial,bound)==1 =
+  partial+rest>=bound
+law empty(partial) = stopLoss(partial,-1)==0

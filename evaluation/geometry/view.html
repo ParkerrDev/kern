@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kern geometry study</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:var(--foreground,#171918);font:14px var(--font-sans,system-ui);font-variant-numeric:tabular-nums}
+main{max-width:990px;margin:auto}
+header,.pair,nav,.readout,.toolbar,footer{display:flex;align-items:center}
+header,footer,.toolbar{justify-content:space-between;gap:8px;flex-wrap:wrap}
+header{margin:0 0 12px}
+button{cursor:pointer;border:none;background:none;color:inherit;font:inherit;padding:9px 12px;border-radius:8px}
+button:hover{box-shadow:inset 0 0 0 1px #8888}
+button:focus-visible,canvas:focus-visible{outline:2px solid #88b354;outline-offset:2px}
+nav,.pair{background:var(--secondary,#edf0eb);padding:3px;border-radius:10px;font-size:13px;gap:2px}
+nav [aria-pressed=true]{background:var(--background,white);box-shadow:0 1px 4px #0002;font-weight:600}
+.pair{background:#212722;color:#b2bbb4}
+.pair button{padding:7px 11px}
+.pair [aria-pressed=true]{background:#343d36;color:white}
+.pair #winner[aria-pressed=true]{color:#c4fb74}
+figure{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#273129,#0d110f 76%);border-radius:14px;color:#e5ece7;margin:0}
+figure::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(#9eae9e29 .9px,transparent .9px);background-size:18px 18px}
+.toolbar,footer{position:relative;padding:14px 16px;z-index:1}
+.tools{display:flex;gap:4px;font-size:12px}
+.tools button{color:#c2cac3;padding:8px 10px}
+.tools button[aria-pressed=true]{color:#c4fb74;background:#283327}
+canvas{position:relative;display:block;width:100%;height:clamp(220px,40vw,405px);cursor:grab;touch-action:none;outline-offset:-3px}
+canvas:active{cursor:grabbing}
+footer{color:#acb6ac;font:12px var(--font-mono,monospace);gap:4px}
+#tag{color:var(--muted-foreground,#666);font-size:12px}
+.readout{align-items:start;padding:16px 0 10px;gap:20px;display:grid;grid-template-columns:1.15fr 1fr 1fr}
+small{display:block;font-size:12px;color:var(--muted-foreground,#646b66)}
+b{display:block;letter-spacing:-.035em;font-size:clamp(17px,3.1vw,24px);margin-top:4px;font-weight:550}
+p{margin:0;color:var(--muted-foreground,#646b66);font-size:13px;line-height:1.5}
+.progress{margin-top:15px;border-top:1px solid var(--border,#d9dddc);padding-top:12px;font-size:12px}
+.key{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.key span::before{content:"";display:inline-block;vertical-align:middle;width:16px;margin-right:5px;border-top:2px solid var(--chart-2,#16874a)}
+.key #control::before{border-top:2px dashed var(--chart-4,#9450c1)}
+output{margin-left:auto;font-variant-numeric:tabular-nums}
+.plot{position:relative;height:90px;margin:12px 6px 3px 62px;border-block:1px solid var(--border,#d9dddc)}
+.plot small{position:absolute;right:calc(100% + 10px);font-size:11px}
+#low{bottom:0}#high{top:0}
+svg{width:100%;height:88px;display:block;overflow:visible}
+path{stroke-width:2;vector-effect:non-scaling-stroke;fill:none}
+#progress{stroke:var(--chart-2,#16874a)}
+#other{stroke:var(--chart-4,#9450c1);stroke-dasharray:4 3}
+#cursor{position:absolute;top:0;bottom:0;border-left:1px solid currentColor;pointer-events:none}
+#cursor::after{content:"";position:absolute;top:calc(var(--y) - 4px);left:-5px;width:9px;height:9px;background:currentColor;border-radius:50%}
+input{position:absolute;top:-5px;left:-8px;height:100px;cursor:ew-resize;margin:0;width:calc(100% + 16px);opacity:0}
+.plot:focus-within{outline:2px solid var(--ring,#568634);outline-offset:3px}
+.hint{display:flex;justify-content:space-between;margin:7px 0 0 62px}
+@media(max-width:520px){
+nav{width:100%}nav button{flex:auto}
+#tag{display:none}.readout{gap:7px}
+.toolbar,footer{padding:10px}.tools button{padding-inline:6px}
+footer{font-size:10px}b{font-size:16px}small{font-size:11px}
+}
+</style></head>
+<body><main>
+<header><nav aria-label="Design example"><button>Wing</button><button>Body</button><button>Frame</button></nav><span id="tag"></span></header>
+<figure>
+<div class="toolbar">
+<div class="pair" role="group" aria-label="Design stage"><button id="start">Start</button><button id="winner">Winner</button></div>
+<div class="tools"><button id="wire" aria-pressed="false">Mesh</button><button id="top">Top</button><button id="reset">Reset</button></div>
+</div>
+<canvas tabindex="0" aria-label="3D model. Drag or use the arrow keys to rotate."></canvas>
+<footer><span id="counts"></span><span>Drag to rotate</span></footer>
+</figure>
+<div class="readout" role="status" aria-atomic="true">
+<div><small id="metric"></small><b id="value"></b></div>
+<div><small id="condition"></small><b id="limit"></b></div>
+<div><small id="goal"></small><b id="improvement"></b></div>
+</div><p id="note"></p>
+<section class="progress" aria-label="Best search cost so far">
+<div class="key"><span id="method"></span><span id="control">Random</span><output id="step" for="seek"></output></div>
+<div class="plot">
+<small id="high"></small><small id="low"></small>
+<svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path id="other"/><path id="progress"/></svg>
+<div id="cursor"></div>
+<input type="range" min="0" id="seek" aria-label="Show the best design through this proposal">
+</div>
+<div class="hint"><small>Drag to explore</small><small id="unit"></small></div>
+</section>
+</main>
+<script>
+const data=/*MODELS*/[];
+const by=id=>document.getElementById(id),canvas=document.querySelector("canvas"),ctx=canvas.getContext("2d");
+let item=0,phase=0,wire=false,yaw,pitch,drag=null,scheduled=false;
+const nav=document.querySelectorAll("nav button");
+const seek=by("seek");
+function plot(){
+ const [,,n,steps,other]=data[item];
+ seek.max=n;seek.value=n;
+ const high=steps[0][1],low=Math.min(...[...steps,...other].map(r=>r[1]));
+ const fmt=v=>[(v/1e9).toFixed(6),(v/1e6).toFixed(2),(v/1e3).toFixed(1)][item];
+ const y=c=>5+90*(high-c)/Math.max(1,high-low);
+ const line=rows=>rows.length?"M0 "+y(rows[0][1])+rows.map(([i,c])=>"H"+(1000*i/n)+"V"+y(c)).join("")+"H1000":"";
+ by("high").textContent=fmt(high);by("low").textContent=fmt(low);
+ by("progress").setAttribute("d",line(steps));
+ by("other").setAttribute("d",line(other));
+ by("control").hidden=!other.length;
+ by("method").textContent=other.length?"Genetic":"Enumeration";
+ by("unit").textContent=["16-mode drag score","Skin area in m²","Volume error in cm³"][item]+" · lower is better";
+}
+function update(){
+ const [frames,faces,n,steps,other]=data[item],i=+seek.value;
+ phase=frames.filter(f=>f[0]<=i).length-1;
+ const [,value,volume,points]=frames[phase],original=frames[0][1];
+ by("step").textContent=i?"Proposal "+i+" / "+n:"Starting design";
+ const cursor=by("cursor"),high=steps[0][1],low=Math.min(steps.at(-1)[1],other.at(-1)?.[1]??high);
+ cursor.hidden=!i;
+ cursor.style.left=(100*i/n)+"%";
+ cursor.style.setProperty("--y",(5+90*(high-steps[Math.max(0,phase-1)][1])/Math.max(1,high-low))+"%");
+ nav.forEach((b,i)=>b.setAttribute("aria-pressed",i===item));
+ by("start").setAttribute("aria-pressed",!i);
+ by("winner").setAttribute("aria-pressed",i===n);
+ by("tag").textContent=item===2?"121 designs · Exhaustive":"512 proposals · Seed 17";
+ by("counts").textContent=points.length+" vertices · "+faces.length+" faces";
+ by("metric").textContent=["Induced drag Cᴅᵢ","Skin area","Volume"][item];
+ by("value").textContent=[(value/1e9).toFixed(6),(value/1e6).toFixed(2)+" m²",(value/1000).toFixed(2)+" cm³"][item];
+ by("condition").textContent=["Wing area","Volume","Opening"][item];
+ by("limit").textContent=["18 m²",(volume/1e9).toFixed(3)+" m³","60 × 60 mm"][item];
+ by("goal").textContent=item===2?"Target error":"Reduction";
+ by("improvement").textContent=item===2?Number((Math.abs(value-128000)/1000).toFixed(2))+" cm³":((1-value/original)*100).toFixed(2)+"%";
+ by("note").textContent=[
+ "Fixed 12 m span and 0.6 lift coefficient. Induced drag is rechecked with 64 modes. The search uses 16.",
+ "The shell must enclose at least 6 m³ and leave room for a centered cargo box. Surface area is the objective.",
+ "A custom Kern generator varies the outer width and height while keeping the opening fixed. The target is 128 cm³."
+ ][item];
+ schedule();
+}
+function reset(){yaw=[1.98,.63,.58][item];pitch=[.94,.39,.72][item];schedule()}
+const sub=(a,b)=>a.map((x,i)=>x-b[i]);
+const cross=([x,y,z],[u,v,w])=>[y*w-z*v,z*u-x*w,x*v-y*u];
+const unit=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)};
+const dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0);
+function draw(){
+ scheduled=false;
+ const d=Math.min(2,Math.max(1.5,window.devicePixelRatio||1)),w=canvas.width=Math.round(canvas.clientWidth*d),h=canvas.height=Math.round(canvas.clientHeight*d);
+ if(!w||!h)return;
+ const [frames,faces]=data[item],points=frames[phase][3],ca=Math.cos(yaw),sa=Math.sin(yaw),cb=Math.cos(pitch),sb=Math.sin(pitch);
+ const turn=([x,y,z])=>[ca*x-sa*y,sb*(sa*x+ca*y)+cb*z,-cb*(sa*x+ca*y)+sb*z];
+ const all=[frames[0],frames[phase],frames.at(-1)].flatMap(f=>f[3].map(turn));
+ const bounds=[0,1,2].map(j=>{const a=all.map(p=>p[j]);return [Math.min(...a),Math.max(...a)]});
+ const center=bounds.map(([a,b])=>(a+b)/2);
+ const scale=Math.min(.90*w/(bounds[0][1]-bounds[0][0]),.93*h/(bounds[1][1]-bounds[1][0]));
+ const p=points.map(q=>sub(turn(q),center).map(x=>x*scale));
+ const normals=faces.map(([a,b,c])=>unit(cross(sub(p[b],p[a]),sub(p[c],p[a]))));
+ const adjacent=p.map(()=>[]);
+ faces.forEach((f,i)=>f.forEach(j=>adjacent[j].push(normals[i])));
+ const depth=new Float32Array(w*h).fill(-Infinity),image=ctx.createImageData(w,h);
+ const light=unit([-.52,.84,.67]),highlight=unit([-.34,.42,.88]);
+ function luminance(i,n){
+   let smooth=[0,0,0];
+   for(const m of adjacent[i])if(dot(m,n)>.72)smooth=smooth.map((v,j)=>v+m[j]);
+   const t=unit(smooth);
+   return .32+.49*Math.max(0,dot(t,light))+.32*Math.pow(Math.max(0,dot(t,highlight)),32)+.15*(1-t[2]);
+ }
+ for(let j=0;j<faces.length;j++){
+   const face=faces[j],n=normals[j];if(n[2]<=0)continue;
+   const [a,b,c]=face.map(i=>[w/2+p[i][0],h/2-p[i][1],p[i][2]]);
+   const [l,m,q]=face.map(i=>luminance(i,n));
+   const det=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);
+   if(!det)continue;
+   const x0=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0]))),x1=Math.min(w-1,Math.ceil(Math.max(a[0],b[0],c[0])));
+   const y0=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1]))),y1=Math.min(h-1,Math.ceil(Math.max(a[1],b[1],c[1])));
+   const edge=face.map((_,i)=>{const u=[b,c,a][i],v=[c,a,b][i];return Math.abs(det)/Math.hypot(u[0]-v[0],u[1]-v[1])});
+   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+     const u=((b[1]-c[1])*(x+.5-c[0])+(c[0]-b[0])*(y+.5-c[1]))/det;
+     const v=((c[1]-a[1])*(x+.5-c[0])+(a[0]-c[0])*(y+.5-c[1]))/det,t=1-u-v;
+     if(Math.min(u,v,t)<-1e-6)continue;
+     const z=u*a[2]+v*b[2]+t*c[2],k=y*w+x;
+     if(z<=depth[k])continue;depth[k]=z;
+     const tone=.82*(u*l+v*m+t*q)+.18*luminanceFlat(n);
+     const line=wire?Math.max(0,1-Math.min(u*edge[0],v*edge[1],t*edge[2])/(d*.91)):0;
+     const shade=tone*(wire?.63:1)*(1-line);
+     const ix=k*4,pix=image.data;
+     pix[ix]=shade*(phase?202:225)+line*177;
+     pix[ix+1]=shade*(phase?244:230)+line*255;
+     pix[ix+2]=shade*(phase?175:232)+line*106;
+     pix[ix+3]=255;
+   }
+ }
+ ctx.putImageData(image,0,0);
+ function luminanceFlat(n){return .34+.72*Math.max(0,dot(n,light))}
+}
+function schedule(){if(!scheduled){scheduled=true;requestAnimationFrame(draw)}}
+nav.forEach((b,i)=>b.onclick=()=>{item=i;reset();plot();update()});
+by("start").onclick=()=>{seek.value=0;update()};
+by("winner").onclick=()=>{seek.value=seek.max;update()};
+seek.oninput=update;
+by("reset").onclick=reset;
+by("top").onclick=()=>{pitch=Math.PI/2;yaw=item===0?Math.PI/2:0;schedule()};
+by("wire").onclick=()=>{wire=!wire;by("wire").setAttribute("aria-pressed",wire);schedule()};
+function spin(x,y){yaw+=x;pitch=Math.max(-Math.PI/2,Math.min(Math.PI/2,pitch+y));schedule()}
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=e};
+canvas.onlostpointercapture=()=>drag=null;
+canvas.onpointermove=e=>{if(drag){spin((e.clientX-drag.clientX)*.012,(e.clientY-drag.clientY)*.012);drag=e}};
+canvas.onkeydown=e=>{const move={ArrowLeft:[-.1,0],ArrowRight:[.1,0],ArrowUp:[0,.1],ArrowDown:[0,-.1]}[e.key];if(move){e.preventDefault();spin(...move)}};
+new ResizeObserver(schedule).observe(canvas);
+reset();plot();update();
+</script></body></html>
