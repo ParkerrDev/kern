@@ -55,13 +55,16 @@ word_lookup:
     jb 1b
     jmp missing
 2:  want 40
+    push [code_end]
     call expr
     call word_argument
     mov r14,rax
     call word_rhs
     want 41
     call word_arity
+    pop r11
     mov r8,rbx
+    web bitwise
     call word_emit
     jmp word_result
 

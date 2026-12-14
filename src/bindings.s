@@ -213,11 +213,13 @@ slot:
     neg rax
     ret
 store_slot:
+    web store
     cmp qword ptr [arm_target],0
     jne arm_store
     emit 0x48,0x89,0x85
     jmp imm32
 load_slot:
+    web read
     cmp qword ptr [arm_target],0
     jne arm_load
     emit 0x48,0x8b,0x85
@@ -292,6 +294,7 @@ str idx_msg, "E20 index may be out of bounds"
     mov r14,rax
     want 93
     call check_index
+    web array
     cmp qword ptr [arm_target],0
     je 3f
     mov rax,[r13+LO]
@@ -460,6 +463,8 @@ block:
     cmp qword ptr [tok],KEEP
     jne 2f
     call monitor_context
+    cmp qword ptr [wasm_target],0
+    jne wasm_native_only
     mov ebx,3
     call next
     cmp qword ptr [tok],91
@@ -532,6 +537,7 @@ block:
     mov rax,[rax]
     mov edi,offset watch_msg
     call prove
+    web watch
     call emit_watch
     want 59
     jmp .Lstmt

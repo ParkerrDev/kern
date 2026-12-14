@@ -146,6 +146,9 @@ assumptions_manifest:
     save
     mov rdi,[heap]
     mov [policy_begin],rdi
+    mov r8d,offset target_wasm
+    cmp qword ptr [wasm_target],0
+    jne 1f
     mov r8d,offset target_host
     cmp qword ptr [arm_target],0
     je 1f

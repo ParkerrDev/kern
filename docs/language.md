@@ -7,10 +7,11 @@ For programs with command-line arguments, files and byte streams, see [Kern task
 ```text
 kern check FILE [--laws FILE [--strict] | --spec FILE] [--order] [--no-solver] [--raw|--parallel]
 kern build FILE [--laws FILE [--strict] | --spec FILE] [--order] [--no-solver] [--raw|--parallel] [-o PATH]
+kern build FILE --target wasm32 [--batch [--simd]] [-o PATH]
 kern build FILE --spec FILE --module [--order] [--no-solver] [-o PATH]
 kern smt FILE [--laws FILE [--strict] | --spec FILE] [--raw|--parallel]
-kern assumptions FILE [--target x86_64|aarch64]
-kern check|symbols|smt|build FILE --policy FILE [--target x86_64|aarch64]
+kern assumptions FILE [--target x86_64|aarch64|wasm32]
+kern check|symbols|smt|build FILE --policy FILE [--target x86_64|aarch64|wasm32]
 kern session
 kern audit EXECUTABLE
 kern synth search|encode|decode|replay ...
@@ -21,6 +22,8 @@ kern synth search|encode|decode|replay ...
 `check` accepts a library or a file of mathematical declarations. `build` also requires an entry point. The default destination is `a.out`. An existing executable stays in place if verification fails. `smt` prints the generated SMT-LIB for inspection without running the solver or certifying the program. The output includes symbolic obligations and law queries. Locally discharged arithmetic bounds need no queries.
 
 `--no-solver` refuses a build with outstanding obligations. `--laws` appends a separately maintained file of laws and impossibility claims. At least one claim must reference a program function. Keep this file under separate review when delegating implementation changes. A weak law can still permit a wrong program.
+
+Use [`--target wasm32`](web.md) for the browser or Node. Add `--batch` to run rows or render pixels in one call. Pure web builds support the same law and specification flags. E08 identifies unsupported target combinations and native-only operations.
 
 Use `--target x86_64` (the default) or `--target aarch64` with the [cross-compiler](../native/aarch64/README.md). It emits code directly for either Linux target.
 

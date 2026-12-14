@@ -36,6 +36,8 @@ module_usage:
     error "E51 --module requires a standalone pure build with --spec and no --map"
 init_native:
     mov qword ptr [stack_budget],320
+    cmp qword ptr [wasm_target],0
+    jne wasm_init
     mov qword ptr [code_end],offset image
     mov esi,offset header
     mov ecx,header_end-header
@@ -44,6 +46,8 @@ init_native:
     mov esi,offset module_header
     mov ecx,module_header_end-module_header
 append_code:
+    cmp qword ptr [wasm_target],0
+    jne 1f
     cmp qword ptr [ghost],0
     jne 1f
     mov rdi,[code_end]
@@ -55,6 +59,8 @@ append_code:
 1:  ret
 # Patch an earlier rel32 operand to branch to the current position.
 patch:
+    cmp qword ptr [wasm_target],0
+    jne 1f
     cmp qword ptr [ghost],0
     jne 1f
     mov rax,[code_end]
@@ -70,6 +76,8 @@ patch:
     mov [rdi],eax
 1:  ret
 imm32:
+    cmp qword ptr [wasm_target],0
+    jne 1f
     cmp qword ptr [ghost],0
     jne 1f
     mov rdi,[code_end]
@@ -79,6 +87,11 @@ imm32:
     add qword ptr [code_end],4
 1:  ret
 literal:
+    cmp qword ptr [wasm_target],0
+    je .Lnative_literal
+    web number
+    ret
+.Lnative_literal:
     cmp qword ptr [ghost],0
     jne 1f
     cmp qword ptr [arm_target],0

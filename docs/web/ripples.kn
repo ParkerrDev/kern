@@ -1,0 +1,18 @@
+# Each call returns one pixel in little-endian RGBA order.
+fn main(x,y,cx,cy,t) ens 4278190080 <= out <= 4294967295 = {
+  let u = clamp(x,0,1023);
+  let v = clamp(y,0,1023);
+  let dx = u-clamp(cx,0,1023);
+  let dy = v-clamp(cy,0,1023);
+  let phase = clamp(t,0,1023);
+  let a = (dx*dx+dy*dy)/512;
+  let sx = u-260;
+  let sy = v-175;
+  let b = (sx*sx+sy*sy)/768;
+  let p = (a+phase)%32;
+  let q = (b+1024-phase)%32;
+  let i = max(0,4-min(p,32-p));
+  let j = max(0,4-min(q,32-q));
+  let glow = min(8,2*i+j);
+  4278979851+glow*859671
+}

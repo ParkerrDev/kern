@@ -201,6 +201,36 @@ finish:
 .include "src/order.s"
 .include "src/integrity.s"
 .include "src/redundancy.s"
+# WebAssembly lowering consumes checked expression events. It never
+# runs inside a proof term or outside a runtime function.
+.macro web event
+    cmp qword ptr [w_active],0
+    je .Lno_web\@
+    cmp qword ptr [ghost],0
+    jne .Lno_web\@
+    push rax
+    push rcx
+    push rdx
+    push rdi
+    push rsi
+    push r8
+    push r9
+    push r10
+    push r11
+    mov rdi,[code_end]
+    call w_\event
+    mov [code_end],rdi
+    pop r11
+    pop r10
+    pop r9
+    pop r8
+    pop rsi
+    pop rdi
+    pop rdx
+    pop rcx
+    pop rax
+.Lno_web\@:
+.endm
 .include "src/arm.s"
 .include "src/native.s"
 .equ ENUM_BASE,512
@@ -242,5 +272,7 @@ finish:
 .include "src/induction.s"
 .include "src/sequences.s"
 .include "src/naturals.s"
+.include "src/wasm.s"
+.include "src/wasm_simd.s"
 .include "src/driver.s"
 .section .note.GNU-stack,"",@progbits

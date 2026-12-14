@@ -77,9 +77,11 @@ fold:
     smt topush,inv_guard,r12,bound_step,r12,space,r14,end3
     smt assert_,s_fits,r13,end2,assert_,inv_call,r12,space,r13,end2
     mov qword ptr [ghost],0
+    web loop
     mov r15,[code_end]
     lea rax,[rbp-16]
     call load_slot
+    web limit
     cmp qword ptr [arm_target],0
     je 1f
     mov rax,rbp
@@ -106,6 +108,7 @@ fold:
     smt topop
     lea rax,[rbp-8]
     call store_slot
+    web next
     cmp qword ptr [arm_target],0
     je 1f
     lea rax,[rbp-16]

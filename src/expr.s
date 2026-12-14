@@ -179,7 +179,8 @@ parse_prec:
     je 3f
     test rax,rax
     jnz need_int
-3:  dual SWAP,0x48,0x89,0xc1,0x58
+3:  web binary
+    dual SWAP,0x48,0x89,0xc1,0x58
     cmp qword ptr [arm_target],0
     je 4f
     mov rsi,r13
@@ -198,6 +199,7 @@ parse_prec:
 .Lguard_rhs:
     mov rax,r12
     call is_bool
+    web short
     dual TEST,0x48,0x85,0xc0
     mov r8,[r12]
     cmp dword ptr [r13],K_AND
@@ -223,6 +225,7 @@ parse_prec:
 .Lreuse_middle:
     # The comparison set the Boolean result but preserved its right
     # operand in rcx or x1. Reuse it only on the true path.
+    web middle
     dual MIDDLE,0x48,0x89,0xc8
     call .Lchain_prec
 .Lend_rhs:
@@ -232,6 +235,8 @@ parse_prec:
     pop [guard]
     pop rdi
     call patch
+    mov rax,rdi
+    web short_end
 .Lcombine:
     mov r8,[r13+8]
     mov r9,[r12]
@@ -359,7 +364,19 @@ arithmetic:
     sub r9,[r14+LO]
     jo .Lbound
     jmp .Lrange
-2:  test r8,r8
+2:  # The identical value descriptor on both sides is a square. The
+    # greatest endpoint magnitude bounds every intermediate value.
+    cmp r12,r14
+    jne 3f
+    imul r8,r8
+    jo .Lbound
+    imul r9,r9
+    jo .Lbound
+    cmp r9,r8
+    cmovl r9,r8
+    xor r8d,r8d
+    jmp .Lrange
+3:  test r8,r8
     js .Lbound
     cmp qword ptr [r14+LO],0
     jl .Lbound
@@ -373,6 +390,37 @@ arithmetic:
     mov qword ptr [rbx+KNOWN],1
     jmp .Lar_done
 .Ldiv:
+    # A constant positive divisor excludes both division traps. On
+    # nonnegative intervals, division is monotone and rem is in [0,d).
+    # Preserve the full mathematical checks for proof-only expressions.
+    cmp qword ptr [ghost],0
+    jne .Ldiv_proof
+    cmp qword ptr [r14+KNOWN],0
+    je .Ldiv_proof
+    mov rcx,[r14+LO]
+    test rcx,rcx
+    jle .Ldiv_proof
+    cmp rcx,[r14+HI]
+    jne .Ldiv_proof
+    cmp qword ptr [r12+KNOWN],0
+    je .Lar_done
+    mov rax,[r12+LO]
+    test rax,rax
+    js .Lar_done
+    cmp ebp,37
+    jne 1f
+    xor r8d,r8d
+    lea r9,[rcx-1]
+    jmp .Lrange
+1:  xor edx,edx
+    div rcx
+    mov r8,rax
+    mov rax,[r12+HI]
+    xor edx,edx
+    div rcx
+    mov r9,rax
+    jmp .Lrange
+.Ldiv_proof:
     mov r8,[r14]
     cat rax,nonzero,r8,shut
     mov edi,offset div_msg
@@ -484,6 +532,7 @@ atom:
     call is_int
     mov r8,[rax]
     cat r13,s_neg,r8,shut
+    web negate
     dual NEG,0x48,0xf7,0xd8
     cmp qword ptr [ghost],0
     jne 2f
@@ -498,6 +547,7 @@ atom:
     mov edi,7
     call parse_prec
     call is_bool
+    web not
     dual NOT,0x48,0x83,0xf0,1
     mov r8,[rax]
     cat rax,s_not,r8,shut
@@ -510,6 +560,8 @@ atom:
     call array_literal
     done
 .Lraw:
+    cmp qword ptr [wasm_target],0
+    jne wasm_native_only
     cmp qword ptr [ghost],0
     jne raw_error
     mov r15,[here]
@@ -562,6 +614,7 @@ atom:
     inc qword ptr [nesting]
     cat rax,s_and,r15,space,r12,shut
     mov [guard],rax
+    web if
     dual IF_FALSE,0x48,0x85,0xc0,0x0f,0x84
     push [code_end]
     xor eax,eax
@@ -569,6 +622,7 @@ atom:
     call block
     mov r13,rax
     want ELSE
+    web else
     dual JMP,0xe9
     mov rbp,[code_end]
     xor eax,eax
@@ -583,6 +637,7 @@ atom:
     call patch
     pop rsi
     pop rdi
+    web join
     call select_word
     dec qword ptr [nesting]
     mov [guard],r15
@@ -604,6 +659,7 @@ atom:
 # rdi = first condition byte, rsi = end of condition, rbp = JMP operand.
 select_word:
     mov rax,[arm_target]
+    or rax,[wasm_target]
     or rax,[ghost]
     or rax,[raw_fn]
     jnz .Lkeep_scalar_if

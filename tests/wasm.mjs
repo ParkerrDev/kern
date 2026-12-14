@@ -1,0 +1,269 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { loadKern } from '../docs/web/kern.mjs'
+
+const dir = mkdtempSync('build/wasm-')
+const target = ['--target', 'wasm32']
+const lo = -(1n << 63n), hi = -lo - 1n
+const edges = [lo, lo+1n, -100n, -1n, 0n, 1n, 2n, 3n, 4n, 99n, 100n, 101n, hi]
+let checks = 0
+function run(tool, args) {
+  const p = spawnSync(tool, args, { encoding: 'utf8', timeout: 30000 })
+  assert.equal(p.status, 0, `${tool} ${args.join(' ')}\n${p.error ?? p.stderr}`)
+  return p.stdout
+}
+function program(text) {
+  if (text.endsWith('.kn')) return text
+  writeFileSync(dir + '/case.kn', text + '\n')
+  return dir + '/case.kn'
+}
+async function build(file, args = []) {
+  const path = dir + '/test.wasm'
+  run('./kern', ['build', file, ...target, ...args, '-o', path])
+  assert.equal(statSync(path).mode & 0o111, 0)
+  const bytes = readFileSync(path)
+  assert.ok(WebAssembly.validate(bytes))
+  if (process.env.KERN_WABT) run('wasm-validate', [path])
+  const kernel = await loadKern(bytes)
+  assert.deepEqual(WebAssembly.Module.imports(kernel.module), [])
+  return kernel
+}
+async function compare(source, rows, args = []) {
+  const file = program(source)
+  const scalar = await build(file, args)
+  assert.deepEqual(Object.keys(scalar.instance.exports), ['main'])
+  const batch = await build(file, [...args, '--batch'])
+  run('./kern', ['build', file, ...args, '-o', dir + '/native'])
+  const expected = []
+  for (const row of rows) {
+    const result = BigInt(run(dir + '/native', row.map(String)))
+    assert.equal(scalar.run(...row), result, `${source} ${row}`)
+    assert.equal(batch.run(...row), result)
+    expected.push(result)
+    checks++
+  }
+  assert.deepEqual([...batch.map(BigInt64Array.from(rows.flat()), rows.length)], expected)
+  return batch
+}
+function reject(source, code, args = target) {
+  const path = dir + '/saved.wasm'
+  writeFileSync(path, 'untouched')
+  const p = spawnSync('./kern', ['--json', 'build', program(source), ...args, '-o', path],
+                      { encoding: 'utf8', timeout: 30000 })
+  assert.equal(p.status, 1, source)
+  assert.equal(JSON.parse(p.stderr.trim().split('\n')[0]).code, code, p.stderr)
+  assert.equal(readFileSync(path, 'utf8'), 'untouched')
+}
+async function language() {
+  const one = edges.map(x => [x])
+  for (const name of ['array','packet','prices','rates','profile','totals','odd','clamp']) {
+    await compare(`examples/${name}.kn`, one)
+  }
+  await compare('examples/sum.kn', [[]])
+  await compare('examples/shipment.kn', [0n,1n,2n].flatMap(a => [[a,0n],[a,1n]]))
+  await compare('fn main(x) = x / 7', one)
+  await compare('fn main(x) = x % -7', one)
+  await compare('fn main(x) = if x == -9223372036854775808 { 0 } else { -x }', one)
+  await compare('fn main(x) = int(!(x == 0) && (x == -1 || 100 / x != 0))', one)
+  await compare('fn main(x) = { prove x==x; watch x<=x; int(-1<x<=1) }', one)
+  await compare('list xs { -9223372036854775808 9223372036854775807 } fn main(x) = if x>0 {xs[0]} else {xs[1]}', one)
+  await compare('fn main(x) = clamp(x,-64,64)', one)
+  await compare('fn main(a,b,c) = median(a,b,c)', edges.flatMap(a => [[a,hi,lo],[0n,a,100n],[hi,hi,a]]))
+  for (const name of ['mask','vote-bits']) {
+    await compare(`examples/${name}.kn`, edges.map(x => [x,hi,-3n]),
+                  ['--spec',`examples/specs/${name}.kn`,'--order','--no-solver'])
+  }
+  const spec = ['--spec','examples/specs/clamp.kn','--order','--no-solver']
+  await compare('bench/clamp.kn', one, spec)
+  await compare('examples/clamp.kn', one, ['--laws','examples/laws.kn'])
+  const rows = Array.from({length: 256}, (_,i) => BigInt(i))
+  await compare(`list xs { ${rows.join(' ')} } fn main(i) = if 0<=i<256 {xs[i]} else {-1}`,
+                [[0n],[127n],[128n],[255n],[256n],[hi]])
+  const args = Array.from({length:32}, (_,i) => 'n' + i)
+  await compare(`fn main(${args}) = ${args.reduce((a,b) => 'max(' + a + ',' + b + ')')}`,
+                [rows.slice(0,32), rows.slice(-32).reverse()])
+  const chain = Array.from({length: 150}, (_,i) => `fn f${i}(x) = ${i ? 'f'+(i-1)+'(x)' : 'x'}`)
+  await compare(chain.join('\n') + '\nfn main(x) = f149(x)', [[lo],[hi]])
+  for (const n of [lo,hi,-8193n,-8192n,-65n,-64n,63n,64n,8191n,8192n]) {
+    assert.equal((await build(program('fn main() = '+n))).run(), n)
+  }
+  reject('fn main(x) = min(max(x,0),99)', 'E47', [...target,...spec])
+  reject('fn main(x) = x + 1','E30')
+  reject('fn main(x) = 1/x','E31')
+  reject('fn main(x) = { let a=[0]; a[x] }','E20')
+  reject('fn main() = { keep a=1; a }','E08')
+  reject('fn main(x) = asm.checked(x) "neg rax"','E08')
+  reject('fn main(x) = x','E08',['--batch'])
+  for (const flag of ['--raw','--io','--net','--workers','--parallel','--module','--map','--opt']) {
+    reject('fn main(x) = x', 'E08', [...target,flag])
+  }
+}
+async function integration() {
+  const cap = await build('bench/clamp.kn')
+  assert.equal(cap.run(105),100n)
+  assert.throws(() => cap.run())
+  assert.throws(() => cap.run(0,0))
+  for (const x of [lo-1n,hi+1n,2**53,1.5,'5']) assert.throws(() => cap.run(x))
+  assert.throws(() => cap.map(new BigInt64Array()))
+  const file = 'docs/web/ripples.kn'
+  const app = await build(file, ['--batch'])
+  const bytes = readFileSync(dir + '/test.wasm')
+  assert.deepEqual(bytes,readFileSync('docs/web/ripples.wasm'))
+  for (const type of ['application/wasm','application/octet-stream']) {
+    const kernel = await loadKern(new Response(bytes, {headers:{'Content-Type': type}}))
+    assert.equal(kernel.run(0,1,2,3,4),app.run(0,1,2,3,4))
+  }
+  await assert.rejects(loadKern(new Response('', {status:404})))
+  const { memory, map, render } = app.instance.exports
+  const m = new Uint8Array(memory.buffer).fill(19)
+  for (const count of [1639,-1]) assert.throws(() => map(count), WebAssembly.RuntimeError)
+  for (const dims of [[1,16385],[-1,1],[65536,65536]]) {
+    assert.throws(() => render(...dims,0n,0n,0n), WebAssembly.RuntimeError)
+  }
+  map(0)
+  render(0,-1,0n,0n,0n)
+  assert.ok(m.every(n => n === 19))
+  assert.throws(() => app.map(new BigInt64Array(4)))
+  assert.throws(() => app.render(-1,1,0,0,0))
+  assert.throws(() => app.render(1e9,1e9,0,0,0))
+  const rows = BigInt64Array.from({length: 20000}, (_,i) => BigInt(i % 217))
+  const got = app.map(rows)
+  const frame = app.render(353,202,3,4,5)
+  for (let i=0; i<got.length; i++) {
+    assert.equal(got[i],app.run(...rows.subarray(i*5,i*5+5)))
+  }
+  const view = new DataView(frame.buffer)
+  for (let i=0; i<353*202; i++) {
+    assert.equal(BigInt(view.getUint32(i*4,true)),app.run(i%353,Math.floor(i/353),3,4,5))
+  }
+  const other = await loadKern(app.module)
+  assert.notEqual(other.instance.exports.memory.buffer,memory.buffer)
+  console.log(`${checks} native comparisons, ${got.length} batch rows and ${frame.length/4} pixels passed`)
+}
+
+// Generate nested, total expressions. Each node keeps an independent
+// BigInt evaluator so the native optimizer cannot be its own oracle.
+async function generated() {
+  let state = 319714
+  const pick = n => {
+    state = (Math.imul(1664525, state) + 1013904223) >>> 0
+    return (state >>> 8) % n
+  }
+  const choices = [
+    ['min', (a,b) => a < b ? a : b],
+    ['max', (a,b) => a > b ? a : b],
+    ['bit', (a,b) => a & b],
+    ['bor', (a,b) => a | b],
+    ['bxor', (a,b) => a ^ b],
+  ]
+  function tree(depth) {
+    if (depth === 0) {
+      const i = pick(4)
+      const n = edges[pick(edges.length)]
+      return i === 3 ? [String(n), () => n] : ['abc'[i], row => row[i]]
+    }
+    const [x, left] = tree(depth-1)
+    const [y, right] = tree(depth-1)
+    const op = pick(8)
+    if (op < choices.length) {
+      const [name, fn] = choices[op]
+      return [`${name}(${x},${y})`, row => fn(left(row), right(row))]
+    }
+    if (op === 5) return [`median(${x},${y},a)`, row =>
+      [left(row),right(row),row[0]].sort((a,b) => a < b ? -1 : a > b ? 1 : 0)[1]]
+    if (op === 6) return [`if a <= b && b < c { ${x} } else { ${y} }`,
+      row => row[0] <= row[1] && row[1] < row[2] ? left(row) : right(row)]
+    return [`int(${x} < ${y} || b >= a)`, row =>
+      BigInt(left(row) < right(row) || row[1] >= row[0])]
+  }
+  for (let i=0; i<64; i++) {
+    const [body, expected] = tree(3)
+    const used = ['a','b','c'].filter(name => body.split(/[^a-z]/).includes(name))
+    const kernel = await build(program(`fn main(${used}) = ${body}`), ['--no-solver'])
+    for (let j=0; j<64; j++) {
+      const row = Array.from({length:3}, () => edges[pick(edges.length)])
+      assert.equal(kernel.run(...used.map(name => row['abc'.indexOf(name)])), expected(row), `${body} with ${row}`)
+    }
+  }
+  console.log('4096 generated expression checks passed')
+}
+
+async function boundaries() {
+  const file = 'bench/clamp.kn'
+  const policy = dir + '/policy.json'
+  const manifest = run('./kern', ['assumptions', file, ...target])
+  assert.equal(JSON.parse(manifest).target, 'wasm32')
+  writeFileSync(policy, manifest)
+  run('./kern', ['check', file, ...target, '--policy', policy])
+  reject(file, 'E99', ['--policy', policy])
+  const args = ['build', file, ...target, '--batch', '--no-solver', '-o', dir + '/again.wasm']
+  run('./kern', args)
+  const first = readFileSync(dir + '/again.wasm')
+  run('./kern', args)
+  assert.deepEqual(readFileSync(dir + '/again.wasm'), first)
+  const one = edges.map(x => [x])
+  await compare('fn main(x) = x%32', one, ['--no-solver'])
+  await compare('fn main(x) = x/512', one, ['--no-solver'])
+  await compare('fn main(x) = { let y=clamp(x,-100,100); y*y%32 }', one, ['--no-solver'])
+  await compare('fn main(x) = { let y=clamp(x,-100,100); y*y/512 }', one, ['--no-solver'])
+  await compare('fn main(x) = int(x==0 || 100/x>=0)', one)
+  reject('fn main(x) = x*x','E30')
+  reject('fn main(x) = x/-1','E30')
+  reject('fn main(x) = x%-1','E30')
+  reject('fn main(x) = { let y=clamp(x,-3037000500,0); y*y }','E30')
+  const source = 'fn main(a,b,c) = bor(bit(a,b),bit(c,bnot(a)))'
+  await compare(source, edges.map(x => [x,hi,-1n]))
+}
+
+
+async function vectorBatches() {
+  const args = [...target, '--batch', '--simd']
+  let rows = 0
+  const deep = Array.from({length:132}, (_,i) =>
+    `let x${i}=bnot(${i ? 'x'+(i-1) : 'a'});`).join('\n')
+  for (const source of [
+    'bench/clamp.kn', 'bench/median.kn', 'bench/between.kn',
+    'examples/mask.kn', 'examples/vote-bits.kn',
+    'fn main(a,b,c) = median(a,b,c)',
+    'fn main(a,b,c) = int(a != b || b > c)',
+    'fn main(a,b,c) = int(!(a==c) && a>=b)',
+    'fn main(a,b,c) = min(bxor(a,b),max(c,9223372036854775807))',
+    'fn main(x) = { let n=clamp(x,-100,100); n*n+100-n }',
+    'fn main(a) = -clamp(a,-9223372036854775807,9223372036854775807)',
+    `fn main(a) = { ${deep} x131 }`,
+  ]) {
+    const file = program(source)
+    run('./kern', ['check', file, ...args])
+    const vector = await build(file, ['--batch','--simd'])
+    for (const count of [0,1,2,3,4,31,8193]) {
+      const input = BigInt64Array.from({length: count*vector.arity},
+        (_,i) => i%5 ? edges[i%edges.length] : BigInt(i*13371))
+      const values = vector.map(input)
+      for (let i=0; i<count; i++) {
+        const start = i*vector.arity
+        assert.equal(values[i],vector.run(...input.subarray(start,start+vector.arity)), `${file} row ${i}`)
+      }
+      rows += count
+    }
+  }
+  for (const source of ['fn main() = 0', 'fn main(x) = x/7',
+                        'fn main(x) = if x>=0 {1} else {x}', 'examples/sum.kn']) {
+    reject(source,'E08',args)
+    const check = spawnSync('./kern', ['check', program(source), ...args], {encoding:'utf8'})
+    assert.equal(check.status,1)
+    assert.match(check.stderr,/E08/)
+  }
+  reject('fn main(x) = x', 'E08', [...target, '--simd'])
+  console.log(`${rows} SIMD rows matched scalar output`)
+}
+
+try {
+  await vectorBatches()
+  await language()
+  await boundaries()
+  await generated()
+  await integration()
+} finally {
+  rmSync(dir, { recursive: true, force: true })
+}

@@ -52,6 +52,7 @@ For a real change, save the spec and regression cases beside the project tests b
 ## Choose the smallest supported representation
 
 - Put helpers before callers. Ordinary functions cannot recurse. Return the last expression. Avoid shadowing, unused bindings and implicit Boolean conversions. Use `int(predicate)`, exhaustive enum matches and explicit `else` branches.
+- For a browser, worker or Node, read [Kern for the web](../../docs/web.md). Build a pure function with `--target wasm32`. Keep the separate spec. Add `--batch` for arrays or pixels, and `--simd` only for eligible batch kernels. Check BigInt results against native output, test odd and empty batches, and compare scalar and SIMD speeds on the intended engine.
 - A pure executable takes 0 to 32 unrestricted i64 arguments and returns one i64. Decimal arguments outside the domain or bad arity exit 64. Check stdout including the newline, stderr and exit status.
 - Runtime arithmetic must fit signed words. Proof arithmetic uses mathematical integers. Guard division against zero and the minimum i64 divided by negative one, including remainder. Division truncates toward zero. Check bounds before indexing, as in `0 <= i < len(prices)`.
 - Use local move-only arrays for bounded working data. For immutable integers use `list prices { 8 12 14 }` or the rectangular `table` in `examples/rates.kn`. A caret repeats the previous row's value in the same column. Index a column as `rates_fee[i]`.

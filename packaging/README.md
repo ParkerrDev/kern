@@ -14,11 +14,12 @@ printf 'fn main(x) = x\n' > "$work/id.kn"
 "$prefix/bin/kern" build "$work/id.kn" --no-solver --map -o "$work/id"
 "$work/id" -42
 "$prefix/bin/kern-locate" "$work/id.kn" "$work/id.kmap" "$work/id" 0xb0
+"$prefix/bin/kern" build "$work/id.kn" --no-solver --target wasm32 -o "$work/id.wasm"
 "$prefix/bin/kern-cross" build "$work/id.kn" --no-solver --target aarch64 -o "$work/id.arm"
 readelf -h "$work/id.arm"
 ```
 
-The x86-64 executable prints `-42`. The locator prints the source location and line. Check that the second executable reports AArch64. Both compiler binaries run on x86-64. Native AArch64 installation and execution need their own trials. This package contains neither a GPU extension nor a network linker or TLS provider. It covers the assembly toolchain and its embedded task runtime. The separate network adapter sources are included in the source lock.
+The x86-64 executable prints `-42`. The locator prints the source location and line. Check that the second executable reports AArch64. The same compiler can also emit [WebAssembly modules](../docs/web.md) without a cross linker. Both compiler binaries run on x86-64. Native AArch64 installation and execution need their own trials. This package contains neither a GPU extension nor a network linker or TLS provider. It covers the assembly toolchain and its embedded task runtime. The separate network adapter sources are included in the source lock.
 
 The package also installs [program synthesis](../synthesis) under `bin/synthesis`. Only `kern synth` uses the Python driver. Running it requires Python 3.10 or newer at `/usr/bin/python3`. For search, install the solver profile below so generated arithmetic can discharge its proof obligations. The search engine and the selected program compile to native code.
 

@@ -6,7 +6,7 @@ Kern gives agents one language for data, programs, proofs and geometry. An agent
 
 [What Kern aims to replace](docs/direction.md) · [What runs today](#what-runs-today)
 
-[Try a proof](https://parkerrdev.github.io/kern/#example) · [Language guide](docs/language.md) · [Agent skills](#agent-skills) · [Benchmarks](https://parkerrdev.github.io/kern/#compare)
+[Try a proof](https://parkerrdev.github.io/kern/#example) · [Kern for the web](docs/web.md) · [Language guide](docs/language.md) · [Agent skills](#agent-skills) · [Benchmarks](https://parkerrdev.github.io/kern/#compare)
 
 ## Give your agent Kern
 
@@ -155,6 +155,7 @@ From x86-64 Linux, Kern can [build console programs](native/desktop) for Linux, 
 
 | Example | What to try |
 | --- | --- |
+| [WebAssembly](docs/web.md) | [Run a Kern shader](https://parkerrdev.github.io/kern/web/) in the browser or call a checked function from JavaScript. |
 | [Rune](rune) | [Step through a switch animation](https://parkerrdev.github.io/kern/#ports) or [try the Todo app](https://parkerrdev.github.io/kern/?program=todo#ports) on Linux, macOS or Windows. |
 | [Linux tools](utilities) | Search with `lgrep`, browse files with `lls` and `lfind`, or fetch a URL with `lfetch`. |
 | [Geometry](forms) | Compile one outline into an icon, a solid and an offline drawing path. Query their coordinates. |

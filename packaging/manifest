@@ -2,6 +2,7 @@ package kern 0.1.0
 host linux-x86_64
 target linux-x86_64
 target linux-aarch64
+target wasm32
 tool make 4.3
 tool as 2.38
 tool ld 2.38
@@ -90,6 +91,8 @@ source src/task_vector.s
 source src/task_word.s
 source src/task_workers.s
 source src/verify.s
+source src/wasm.s
+source src/wasm_simd.s
 source synthesis/cli.py
 source synthesis/data.py
 source synthesis/encoding.py

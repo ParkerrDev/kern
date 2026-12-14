@@ -217,6 +217,7 @@ match_expr:
     save
     call next
     call match_operand
+    web subject
     mov r12,rax
     mov r13,[rax+SORT]
     cmp r13,ENUM_BASE
@@ -249,6 +250,7 @@ match_expr:
     pop rax
 1:  cmp r14,[r13+E_COUNT]
     je 2f
+    web case
     call match_test
     mov [rbp+M_SKIP],rax
 2:  want 58
@@ -270,6 +272,7 @@ match_expr:
     jne type_error
     cmp r14,[r13+E_COUNT]
     je 4f
+    web else
     dual JMP,0xe9
     call t_hole
     mov [rbx+M_EXIT],rax
@@ -298,6 +301,7 @@ match_expr:
     mov r12,rax
 2:  dec r14
     jz 3f
+    web end
     mov rdi,[rbx+M_EXIT]
     call patch
     add rbx,M_SIZE

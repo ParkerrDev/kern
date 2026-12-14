@@ -17,7 +17,7 @@ str laws_, "--laws"
 str default_out, "a.out"
 str ok, "checked\n"
 str warning, "warning: raw code is outside verification\n"
-str usage, "kern [--json] check|smt|symbols|build|assumptions FILE [--policy FILE] [--target x86_64|aarch64] [--laws FILE [--strict]|--spec FILE] [--order] [--no-solver] [--parallel|--raw|--io [--opt] [--net|--workers]] [--map|--module] [-o PATH]\nkern [--json] audit EXECUTABLE\nkern session\nkern synth search|encode|decode|replay ...\n"
+str usage, "kern [--json] check|smt|symbols|build|assumptions FILE [--policy FILE] [--target x86_64|aarch64|wasm32 [--batch [--simd]]] [--laws FILE [--strict]|--spec FILE] [--order] [--no-solver] [--parallel|--raw|--io [--opt] [--net|--workers]] [--map|--module] [-o PATH]\nkern [--json] audit EXECUTABLE\nkern session\nkern synth search|encode|decode|replay ...\n"
 str tmp_suffix, ".kern-tmp"
 .bss
 no_solver: .quad 0
@@ -134,6 +134,24 @@ _start:
     jmp .Lopt
 .Lnot_json:
     mov rdi,r14
+    mov esi,offset batch_flag
+    call streq
+    jne .Lnot_batch
+    inc qword ptr [w_batch]
+    cmp qword ptr [w_batch],1
+    jne help
+    jmp .Lopt
+.Lnot_batch:
+    mov rdi,r14
+    mov esi,offset simd_flag
+    call streq
+    jne .Lnot_simd
+    inc qword ptr [w_simd]
+    cmp qword ptr [w_simd],1
+    jne help
+    jmp .Lopt
+.Lnot_simd:
+    mov rdi,r14
     mov esi,offset map_flag
     call streq
     jne .Lnot_map
@@ -237,6 +255,13 @@ _start:
     call streq
     je .Lopt
     mov rdi,r15
+    mov esi,offset target_wasm
+    call streq
+    jne .Lnot_wasm
+    mov qword ptr [wasm_target],1
+    jmp .Lopt
+.Lnot_wasm:
+    mov rdi,r15
     mov esi,offset target_arm
     call streq
     jne help
@@ -289,6 +314,7 @@ help:
     call say
     jmp bad_exit
 .Lcompile:
+    call wasm_profile
     cmp qword ptr [module_mode],0
     je .Lprofile
     cmp qword ptr [strict_mode],SPEC_MODE
@@ -423,6 +449,13 @@ help:
 .Lordinary_verify:
     call verify
 .Ltask_checked:
+    # Check and build must agree on SIMD eligibility.
+    cmp qword ptr [w_simd],0
+    je .Lpublish_checks
+    cmp qword ptr [mode],0
+    jne .Lpublish_checks
+    call wasm_finish
+.Lpublish_checks:
     cmp qword ptr [show_assumptions],0
     jne assumptions_publish
     cmp qword ptr [symbols_base],0
@@ -448,6 +481,11 @@ help:
 .Lbuild:
     call map_end
     mov qword ptr [ghost],0
+    cmp qword ptr [wasm_target],0
+    je .Lnative_image
+    call wasm_finish
+    jmp 2f
+.Lnative_image:
     call finish_lists
     cmp qword ptr [task_mode],0
     jne 1f
@@ -462,6 +500,10 @@ help:
     mov rdi,r13
     mov esi,193
     mov edx,493
+    cmp qword ptr [wasm_target],0
+    je 3f
+    mov edx,420
+3:
     syscall
     test rax,rax
     js io_error

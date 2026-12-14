@@ -1,0 +1,920 @@
+# Direct WebAssembly binary lowering. A scalar expression leaves one i64
+# on the operand stack. Arguments stay in source order, including calls.
+# No host imports, writable static data, native stubs or runtime linker.
+str target_wasm, "wasm32"
+str batch_flag, "--batch"
+str simd_flag, "--simd"
+.bss
+.balign 8
+wasm_target: .quad 0
+w_batch: .quad 0
+w_simd: .quad 0
+w_active: .quad 0
+w_count: .quad 0
+w_arity: .quad 0
+w_temps: .quad 0
+w_bound: .quad 0
+w_atom_start: .quad 0
+w_atom_end: .quad 0
+w_pair: .quad 0
+w_cmp_begin: .quad 0
+w_cmp_end: .quad 0
+w_short_pos: .quad 0
+w_types: .skip 33
+.balign 8
+# Body start, parameter count, additional local count. One sentinel.
+w_meta: .skip (F_MAX+1)*16
+w_bodies: .skip IMAGE_LIMIT
+.text
+wasm_profile:
+    cmp qword ptr [w_simd],0
+    je 3f
+    cmp qword ptr [w_batch],1
+    jne w_simd_usage
+    cmp qword ptr [mode],2
+    je w_simd_usage
+    mov rax,[show_assumptions]
+    or rax,[symbols_base]
+    jnz w_simd_usage
+3:
+    cmp qword ptr [wasm_target],0
+    jne 1f
+    cmp qword ptr [w_batch],0
+    je 2f
+    error "E08 --batch requires --target wasm32"
+1:  mov rax,[module_mode]
+    or rax,[mapping]
+    or rax,[allow_io]
+    or rax,[allow_raw]
+    or rax,[allow_parallel]
+    or rax,[allow_net]
+    or rax,[allow_workers]
+    or rax,[t_opt]
+    jnz wasm_native_only
+2:  ret
+wasm_native_only:
+    error "E08 wasm32 accepts pure functions without machine code, keep, or native build options"
+
+wasm_init:
+    mov qword ptr [code_end],offset w_bodies
+    mov qword ptr [w_bound],offset w_bodies+IMAGE_LIMIT
+    ret
+wasm_begin:
+    mov rax,[w_count]
+    cmp rax,F_MAX
+    jae large
+    mov [rbx+F_CODE],rax
+    shl rax,4
+    mov rcx,[code_end]
+    mov [w_meta+rax],rcx
+    mov rcx,[rbx+F_COUNT]
+    mov [w_meta+rax+8],ecx
+    mov [w_arity],rcx
+    mov byte ptr [w_types+rcx],1
+    mov qword ptr [w_temps],0
+    mov qword ptr [w_active],1
+    ret
+w_finish:
+    call w_reuse
+    call w_end
+    mov rax,[w_count]
+    shl rax,4
+    mov rcx,[framesize]
+    shr rcx,3
+    jz 1f
+    add rcx,3                   # temporary registers precede frame slots
+    jmp 2f
+1:  mov rcx,[w_temps]
+2:  mov [w_meta+rax+12],ecx
+    mov [w_meta+rax+16],rdi
+    inc qword ptr [w_count]
+    mov qword ptr [w_active],0
+    ret
+
+# rdi is the cursor. Bound every write in both staging and publication.
+.macro wb bytes:vararg
+    .pushsection .rodata
+.Lwb\@: .byte \bytes
+    .set .Lwn\@,.-.Lwb\@
+    .popsection
+    mov esi,offset .Lwb\@
+    mov ecx,.Lwn\@
+    call w_copy
+.endm
+w_copy:
+    lea rdx,[rdi+rcx]
+    cmp rdx,[w_bound]
+    ja large
+    rep movsb
+    ret
+w_byte:
+    cmp rdi,[w_bound]
+    jae large
+    stosb
+    ret
+w_unsigned:
+    mov rdx,rax
+    and eax,127
+    shr rdx,7
+    jz w_byte
+    or al,128
+    call w_byte
+    mov rax,rdx
+    jmp w_unsigned
+w_const:
+    wb 0x42
+# Signed LEB stops when the remaining bits are the sign extension of bit 6.
+w_signed:
+    mov rdx,rax
+    and eax,127
+    sar rdx,7
+    mov ecx,eax
+    shl ecx,25
+    sar ecx,31
+    movsxd rcx,ecx
+    cmp rdx,rcx
+    je w_byte
+    or al,128
+    call w_byte
+    mov rax,rdx
+    jmp w_signed
+
+# Incoming frame offsets count back from the last argument at +16.
+# The first negative slot is local arity+3.
+w_local:
+    sar rax,3
+    neg rax
+    js 1f
+    add rax,2
+    jmp 2f
+1:  inc rax
+2:  add rax,[w_arity]
+    jmp w_unsigned
+w_load:
+    wb 0x20
+    jmp w_local
+w_store:
+    wb 0x21
+    jmp w_local
+w_call:
+    wb 0x10
+    mov rax,[rbx+F_CODE]
+    jmp w_unsigned
+.macro wt opcode,index
+    wb \opcode
+    cmp qword ptr [w_temps],\index+1
+    jae .Ltmp\@
+    mov qword ptr [w_temps],\index+1
+.Ltmp\@:
+    mov rax,[w_arity]
+    add eax,\index
+    call w_byte
+.endm
+
+.section .rodata
+# Mirrors operators in expr.s, starting at equality.
+w_ops: .byte 0x51,0x52,0x53,0x55,0x57,0x59,0x7c,0x7d,0x7e,0x7f,0x81
+.text
+# Track complete operand boundaries, never byte patterns inside LEBs.
+# Two adjacent simple reads can be repeated for select without replaying
+# calls, checks, array accesses or possibly trapping arithmetic.
+w_number:
+    call w_atom
+    call w_const
+    mov [w_atom_end],rdi
+    ret
+w_read:
+    call w_atom
+    call w_load
+    mov [w_atom_end],rdi
+    ret
+w_atom:
+    xor ecx,ecx
+    cmp rdi,[w_atom_end]
+    cmove rcx,[w_atom_start]
+    mov [w_pair],rcx
+    mov [w_atom_start],rdi
+    ret
+w_invalidate:
+    mov qword ptr [w_atom_end],0
+    mov qword ptr [w_cmp_end],0
+    mov qword ptr [w_short_pos],0
+    ret
+
+w_binary:
+    xor ecx,ecx
+    cmp rdi,[w_atom_end]
+    cmove rcx,[w_pair]
+    mov [w_cmp_begin],rcx
+    mov r8,r13
+    sub r8,offset operators+64
+    shr r8,5
+    cmp r8,10
+    ja large
+    cmp r8,9
+    jae w_division
+    cmp r8,2
+    jb 1f
+    cmp r8,5
+    ja 1f
+    mov rax,[tok]
+    cmp eax,60
+    je 2f
+    cmp eax,62
+    je 2f
+    cmp eax,K_LE
+    je 2f
+    cmp eax,K_GE
+    jne 1f
+2:  mov qword ptr [w_cmp_begin],0
+    wt 0x22,0                  # local.tee the shared comparison operand
+1:  mov al,[w_ops+r8]
+    call w_byte
+    cmp r8,5
+    ja 3f
+    wb 0xad                     # normalize i32 predicate to a Kern word
+    mov [w_cmp_end],rdi
+3:  ret
+# Strength reduction needs a proved nonnegative dividend. A negative
+# dividend must retain signed truncation even for power-of-two divisors.
+w_division:
+    cmp qword ptr [r12+KNOWN],0
+    je 1f
+    cmp qword ptr [r12+LO],0
+    jl 1f
+    cmp rdi,[w_atom_end]
+    jne 1f
+    mov rsi,[w_atom_start]
+    cmp byte ptr [rsi],0x42
+    jne 1f
+    cmp qword ptr [r14+KNOWN],0
+    je 1f
+    mov rax,[r14+LO]
+    cmp rax,[r14+HI]
+    jne 1f
+    test rax,rax
+    jle 1f
+    lea rcx,[rax-1]
+    test rcx,rax
+    jnz 2f
+    mov rdi,rsi
+    cmp r8,9
+    je 3f
+    mov rax,rcx
+    call w_const
+    wb 0x83
+    jmp w_invalidate
+3:  bsf rax,rax
+    call w_const
+    wb 0x88
+    jmp w_invalidate
+2:  mov al,[w_ops+r8]
+    inc al                      # both operands nonnegative
+    jmp w_byte
+1:  mov al,[w_ops+r8]
+    jmp w_byte
+w_middle:
+    wt 0x20,0
+    ret
+w_negate:
+    wb 0x42,0x7f,0x7e
+    ret
+w_not:
+    wb 0x50,0xad
+    mov qword ptr [w_cmp_begin],0
+    mov [w_cmp_end],rdi
+    ret
+w_short:
+    cmp rdi,[w_cmp_end]
+    jne 2f
+    lea rax,[rdi+6]
+    mov [w_short_pos],rax
+2:
+    cmp dword ptr [r13],K_AND
+    jne 1f
+    wb 0x50,0x04,0x7e,0x42,0,0x05  # if !lhs then false else rhs
+    ret
+1:  wb 0xa7,0x04,0x7e,0x42,1,0x05
+    ret
+# Only speculate a comparison of two unconditionally safe atoms.
+# Replace the left extension and six-byte conditional with i32.and/or.
+# rax is this operator's own first RHS byte, even for nested conditions.
+w_short_end:
+    cmp rax,[w_short_pos]
+    jne w_end
+    cmp rax,[w_cmp_begin]
+    jne w_end
+    cmp rdi,[w_cmp_end]
+    jne w_end
+    mov rcx,rdi
+    sub rcx,rax
+    dec rcx
+    mov rsi,rax
+    lea rdi,[rax-7]
+    call w_copy
+    cmp dword ptr [r13],K_AND
+    jne 1f
+    wb 0x71,0xad
+    jmp w_invalidate
+1:  wb 0x72,0xad
+    jmp w_invalidate
+w_if:
+    wb 0xa7,0x04,0x7e
+    ret
+# if predicate { 1 } else { 0 } already has a normalized i64.
+# Check exact arm boundaries as well as instructions.
+w_join:
+    lea rax,[rsi+6]
+    cmp rax,rbp
+    jne w_end
+    lea rax,[rbp+2]
+    cmp rax,rdi
+    jne w_end
+    cmp word ptr [rsi+3],0x0142
+    jne w_end
+    cmp word ptr [rbp],0x0042
+    jne w_end
+    mov rdi,rsi
+    jmp w_invalidate
+w_else:
+    wb 0x05
+    ret
+w_end:
+    wb 0x0b
+    ret
+w_drop:
+    wb 0x1a
+    ret
+w_watch:
+    wb 0x50,0x04,0x40,0x00,0x0b
+    ret
+# The subject can be overwritten inside a taken arm. All remaining
+# tests live in the else path where that arm never ran.
+w_subject:
+    wt 0x21,0
+    ret
+w_case:
+    mov r8,rax
+    wt 0x20,0
+    mov rax,r8
+    call w_const
+    wb 0x51,0x04,0x7e
+    ret
+
+w_extrema:
+    mov r8b,0x53
+    test ebx,ebx
+    jz 1f
+    mov r8b,0x55
+1:  cmp rdi,[w_atom_end]
+    jne w_choose
+    mov rsi,[w_pair]
+    test rsi,rsi
+    jz 2f
+    mov rcx,rdi
+    sub rcx,rsi
+    call w_copy
+    jmp w_select
+2:  # The left side is computed. Save it once before the simple right
+    # operand (at most an opcode and ten bytes of signed LEB).
+    mov rsi,[w_atom_start]
+    mov r9,rdi
+    sub r9,rsi
+    cmp r9,11
+    ja large
+    sub rsp,16
+    mov rdi,rsp
+    mov rcx,r9
+    rep movsb
+    mov rdi,[w_atom_start]
+    wt 0x22,0
+    mov rsi,rsp
+    mov rcx,r9
+    call w_copy
+    wt 0x20,0
+    mov rsi,rsp
+    mov rcx,r9
+    call w_copy
+    add rsp,16
+    jmp w_select
+w_min:
+    mov r8b,0x53
+    jmp w_choose
+w_max:
+    mov r8b,0x55
+w_choose:
+    wt 0x21,1
+    wt 0x22,0
+    wt 0x20,1
+    wt 0x20,0
+    wt 0x20,1
+w_select:
+    mov al,r8b
+    call w_byte
+    wb 0x1b
+    ret
+w_median:
+    # max(min(a,b), min(max(a,b),c))
+    wt 0x21,2
+    call w_min
+    wt 0x20,0
+    wt 0x20,1
+    call w_max
+    wt 0x20,2
+    call w_min
+    jmp w_max
+w_loop:
+    wb 0x02,0x40,0x03,0x40
+    ret
+w_limit:
+    mov rax,rbp
+    call w_load
+    wb 0x59,0x0d,1              # index >= limit exits the block
+    ret
+w_next:
+    lea rax,[rbp-16]
+    call w_load
+    wb 0x42,1,0x7c
+    lea rax,[rbp-16]
+    call w_store
+    wb 0x0c,0,0x0b,0x0b
+    ret
+
+# Dynamic indexing uses one branch table. A list contains constants,
+# a moved frame array contains locals. Neither is writable via JS memory.
+w_array:
+    mov r9,[r13+LO]
+    jmp w_index
+w_list:
+    xor r9d,r9d
+w_index:
+    test rbx,rbx
+    jnz 1f
+    wb 0
+    ret
+1:
+    wt 0x21,0
+    wt 0x20,0
+    mov rax,rbx
+    call w_const
+    wb 0x5a,0x04,0x40,0,0x0b    # unsigned >= traps before narrowing
+    wb 0x02,0x7e
+    xor r8d,r8d
+1:  wb 0x02,0x40
+    inc r8
+    cmp r8,rbx
+    jb 1b
+    wt 0x20,0
+    wb 0xa7,0x0e
+    lea rax,[rbx-1]
+    call w_unsigned
+    xor r8d,r8d
+2:  mov rax,r8
+    call w_unsigned
+    inc r8
+    cmp r8,rbx
+    jb 2b
+    xor r8d,r8d
+3:  call w_end
+    test r9,r9
+    jz 4f
+    lea rax,[r9+r8*8]
+    call w_load
+    jmp 5f
+4:  mov rax,[r15+F_TYPES+r8*8]
+    call w_const
+5:  inc r8
+    cmp r8,rbx
+    je w_end
+    wb 0x0c
+    mov rax,rbx
+    sub rax,r8
+    call w_unsigned
+    jmp 3b
+
+# Reserve a maximum-width u32 and compact after writing the payload.
+# Sections can contain length-prefixed bodies, but bodies never nest.
+.macro w_open
+    push rdi
+    add rdi,5
+    cmp rdi,[w_bound]
+    ja large
+.endm
+.macro w_close
+    mov rax,rdi
+    pop rdi
+    lea rsi,[rdi+5]
+    sub rax,rsi
+    mov rcx,rax
+    call w_unsigned
+    call w_copy
+.endm
+
+# rbp = main arity, r15 = main index, r12 = distinct scalar signatures,
+# r13 = number of extra exports with bodies, r14 = total function count.
+wasm_finish:
+    save
+    mov rax,[entry]
+    test rax,rax
+    jnz 1f
+    error "E05 build requires fn main"
+1:  mov r15,[rax+F_CODE]
+    mov rbp,[rax+F_COUNT]
+    mov r13,[w_batch]
+    test r13,r13
+    jz 2f
+    cmp rbp,2
+    jb 2f
+    inc r13
+2:  mov r14,[w_count]
+    add r14,r13
+    mov edi,offset image
+    mov qword ptr [w_bound],offset image_end
+    wb 0,97,115,109,1,0,0,0
+    call w_signatures
+    call w_declarations
+    call w_exports
+    call w_code
+    mov [code_end],rdi
+    done
+
+w_signatures:
+    xor ebx,ebx
+    xor r12d,r12d
+1:  cmp byte ptr [w_types+rbx],0
+    je 2f
+    inc r12
+    mov [w_types+rbx],r12b
+2:  inc ebx
+    cmp ebx,33
+    jb 1b
+    wb 1
+    w_open
+    lea rax,[r12+r13]
+    call w_byte
+    xor ebx,ebx
+3:  cmp byte ptr [w_types+rbx],0
+    je 4f
+    wb 0x60
+    mov eax,ebx
+    call w_byte
+    mov ecx,ebx
+    call w_words
+    wb 1,0x7e
+4:  inc ebx
+    cmp ebx,33
+    jb 3b
+    test r13,r13
+    jz 5f
+    wb 0x60,1,0x7f,0            # map(count)
+    cmp r13,2
+    jb 5f
+    wb 0x60
+    mov rax,rbp
+    call w_byte
+    wb 0x7f,0x7f
+    lea rcx,[rbp-2]
+    call w_words
+    wb 0                         # render(width,height,...uniforms)
+5:  w_close
+    ret
+w_words:
+    lea rdx,[rdi+rcx]
+    cmp rdx,[w_bound]
+    ja large
+    mov al,0x7e
+    rep stosb
+    ret
+w_declarations:
+    wb 3
+    w_open
+    mov rax,r14
+    call w_unsigned
+    xor ebx,ebx
+1:  mov rax,rbx
+    shl rax,4
+    mov eax,[w_meta+rax+8]
+    mov al,[w_types+rax]
+    dec al
+    call w_byte
+    inc rbx
+    cmp rbx,[w_count]
+    jb 1b
+    mov rax,r12
+2:  cmp rbx,r14
+    jae 3f
+    call w_byte
+    inc eax
+    inc rbx
+    jmp 2b
+3:  w_close
+    ret
+w_exports:
+    test r13,r13
+    jz 1f
+    # 1 initial page. The maximum keeps checked byte offsets below 2 GiB.
+    wb 5,6,1,1,1,0xff,0xff,1
+1:  wb 7
+    w_open
+    mov eax,1
+    test r13,r13
+    jz 2f
+    lea rax,[r13+2]
+2:  call w_byte
+    wb 4,'m','a','i','n',0
+    mov rax,r15
+    call w_unsigned
+    test r13,r13
+    jz 3f
+    wb 6,'m','e','m','o','r','y',2,0
+    wb 3,'m','a','p',0
+    mov rax,[w_count]
+    call w_unsigned
+    cmp r13,2
+    jb 3f
+    wb 6,'r','e','n','d','e','r',0
+    mov rax,[w_count]
+    inc rax
+    call w_unsigned
+3:  w_close
+    ret
+w_code:
+    wb 10
+    w_open
+    mov rax,r14
+    call w_unsigned
+    mov ebx,offset w_meta
+1:  w_open
+    mov eax,[rbx+12]
+    test eax,eax
+    jz 2f
+    wb 1
+    call w_unsigned
+    wb 0x7e
+    jmp 3f
+2:  wb 0
+3:  mov rsi,[rbx]
+    mov rcx,[rbx+16]
+    sub rcx,rsi
+    call w_copy
+    w_close
+    add rbx,16
+    mov rax,[w_count]
+    shl rax,4
+    add rax,offset w_meta
+    cmp rbx,rax
+    jb 1b
+    test r13,r13
+    jz 4f
+    call w_map
+    cmp r13,2
+    jb 4f
+    call w_render
+4:  w_close
+    ret
+
+# Check the full region before any store. Count is unsigned, so a
+# negative JS i32 is also rejected. Input rows are packed from byte 0.
+# Writing the result prefix in place never reaches a future row.
+w_map:
+    w_open
+    cmp qword ptr [w_simd],0
+    je .Lscalar_map
+    call w_vector_locals
+    jmp .Lmap_size
+.Lscalar_map:
+    wb 1,2,0x7f                  # source and destination byte offsets
+.Lmap_size:
+    wb 0x20,0,0x45,0x04,0x40,0x0f,0x0b
+    wb 0x20,0,0x3f,0,0x41,13,0x74   # count, memory.size << 13
+    cmp rbp,1
+    jbe 1f
+    wb 0x41
+    mov rax,rbp
+    call w_signed
+    wb 0x6e                     # i32.div_u
+1:  wb 0x4b,0x04,0x40,0,0x0b
+    cmp qword ptr [w_simd],0
+    je .Lmap_tail
+    call w_vector_loop
+.Lmap_tail:
+    wb 0x03,0x40,0x20,2
+    xor ebx,ebx
+2:  cmp rbx,rbp
+    jae 3f
+    wb 0x20,1,0x29,3
+    lea rax,[rbx*8]
+    call w_unsigned
+    inc ebx
+    jmp 2b
+3:  wb 0x10
+    mov rax,r15
+    call w_unsigned
+    wb 0x37,3,0
+    test rbp,rbp
+    jz 4f
+    wb 0x20,1,0x41
+    lea rax,[rbp*8]
+    call w_signed
+    wb 0x6a,0x21,1
+4:  wb 0x20,2,0x41,8,0x6a,0x21,2
+    wb 0x20,0,0x41,1,0x6b,0x22,0,0x0d,0,0x0b,0x0b
+    w_close
+    ret
+
+# A frame is width*height packed RGBA8 pixels. Widen both dimensions
+# before multiplication. The last two loops have no host crossings.
+.macro w_pixel_local op,n
+    wb \op
+    lea rax,[rbp+\n]
+    call w_byte
+.endm
+w_render:
+    w_open
+    wb 1,3,0x7f                  # x, y, destination
+    wb 0x20,0,0x45,0x20,1,0x45,0x72,0x04,0x40,0x0f,0x0b
+    wb 0x20,0,0xad,0x20,1,0xad,0x7e
+    wb 0x3f,0,0xad,0x42,14,0x86,0x56,0x04,0x40,0,0x0b
+    wb 0x03,0x40,0x41,0
+    w_pixel_local 0x21,0
+    wb 0x03,0x40
+    w_pixel_local 0x20,2
+    w_pixel_local 0x20,0
+    wb 0xad
+    w_pixel_local 0x20,1
+    wb 0xad
+    mov ebx,2
+1:  cmp rbx,rbp
+    jae 2f
+    wb 0x20
+    mov rax,rbx
+    call w_byte
+    inc ebx
+    jmp 1b
+2:  wb 0x10
+    mov rax,r15
+    call w_unsigned
+    wb 0x3e,2,0                 # i64.store32
+    w_pixel_local 0x20,2
+    wb 0x41,4,0x6a
+    w_pixel_local 0x21,2
+    w_pixel_local 0x20,0
+    wb 0x41,1,0x6a
+    w_pixel_local 0x22,0
+    wb 0x20,0,0x49,0x0d,0,0x0b
+    w_pixel_local 0x20,1
+    wb 0x41,1,0x6a
+    w_pixel_local 0x22,1
+    wb 0x20,1,0x49,0x0d,0,0x0b,0x0b
+    w_close
+    ret
+
+w_bitwise:
+    cmp r8,offset word_unary
+    jne 1f
+    wb 0x42,0x7f,0x85            # bnot(x) = x xor -1
+    ret
+1:  mov al,0x83
+    cmp r8,offset word_ops
+    je w_byte
+    inc al
+    cmp r8,offset word_ops+WORD_SIZE
+    je w_blend
+    cmp r8,offset word_ops+2*WORD_SIZE
+    jne wasm_native_only
+    inc al
+    jmp w_byte
+
+# Reuse dead parameters for scratch locals in straight-line functions.
+# First prove all indices fit one byte, and collect every parameter read
+# from the first scratch write onward. Only then repeat the same walk to
+# rename locals. Unknown instructions leave the entire function intact.
+.bss
+w_rename: .skip 3
+.text
+w_reuse:
+    cmp qword ptr [framesize],0
+    jne .Lreuse_done
+    cmp qword ptr [w_temps],0
+    je .Lreuse_done
+    mov rcx,[w_arity]
+    cmp rcx,[w_temps]
+    jb .Lreuse_done
+    mov r9,1
+    shl r9,cl
+    dec r9
+    xor r10d,r10d                 # first write
+    xor r11d,r11d                 # rewrite pass
+    mov rax,[w_count]
+    shl rax,4
+    mov rsi,[w_meta+rax]
+.Lreuse_scan:
+    cmp rsi,rdi
+    jae .Lreuse_ready
+    lodsb
+    cmp al,0x42
+    je .Lreuse_literal
+    cmp al,0x20
+    jb .Lreuse_select
+    cmp al,0x22
+    jbe .Lreuse_local
+    cmp al,0xad
+    je .Lreuse_scan
+    cmp al,0x50
+    jb .Lreuse_done
+    cmp al,0x5a
+    jbe .Lreuse_scan
+    cmp al,0x7c
+    jb .Lreuse_done
+    cmp al,0x85
+    jbe .Lreuse_scan
+    ret
+.Lreuse_select:
+    cmp al,0x1b
+    je .Lreuse_scan
+    ret
+.Lreuse_literal:
+    cmp rsi,rdi
+    jae .Lreuse_done
+    lodsb
+    test al,al
+    js .Lreuse_literal
+    jmp .Lreuse_scan
+.Lreuse_local:
+    cmp rsi,rdi
+    jae .Lreuse_done
+    movzx edx,byte ptr [rsi]
+    inc rsi
+    cmp rdx,rcx
+    jae .Lreuse_temp
+    cmp al,0x20
+    jne .Lreuse_done
+    test r10,r10
+    jz .Lreuse_scan
+    btr r9,rdx
+    jmp .Lreuse_scan
+.Lreuse_temp:
+    sub rdx,rcx
+    cmp rdx,[w_temps]
+    jae .Lreuse_done
+    test r11,r11
+    jnz 1f
+    test r10,r10
+    jnz .Lreuse_scan
+    cmp al,0x20
+    je .Lreuse_done
+    lea r10,[rsi-2]
+    jmp .Lreuse_scan
+1:  mov al,[w_rename+rdx]
+    mov [rsi-1],al
+    jmp .Lreuse_scan
+.Lreuse_ready:
+    test r11,r11
+    jnz 2f
+    test r10,r10
+    jz .Lreuse_done
+1:  bsf rax,r9
+    jz .Lreuse_done
+    btr r9,rax
+    mov [w_rename+r11],al
+    inc r11
+    cmp r11,[w_temps]
+    jb 1b
+    mov rsi,r10
+    jmp .Lreuse_scan
+2:  mov qword ptr [w_temps],0
+.Lreuse_done:
+    ret
+
+# (x & m) | (y & ~m) = ((x ^ y) & m) ^ y, independently in each bit.
+# r11 marks the start of this call. Require exactly four local.get
+# instructions with single-byte indices and two reads of the same mask.
+w_blend:
+    lea rdx,[r11+13]
+    cmp rdi,rdx
+    jne w_byte
+    mov edx,[r11]
+    and edx,0x80ff80ff
+    cmp edx,0x00200020
+    jne w_byte
+    mov edx,[r11+5]
+    and edx,0x80ff80ff
+    cmp edx,0x00200020
+    jne w_byte
+    cmp byte ptr [r11+4],0x83
+    jne w_byte
+    cmp dword ptr [r11+9],0x83857f42
+    jne w_byte
+    mov dl,[r11+3]
+    cmp dl,[r11+8]
+    jne w_byte
+    mov al,[r11+6]
+    mov [r11+3],al
+    mov byte ptr [r11+4],0x85
+    mov [r11+6],dl
+    mov byte ptr [r11+7],0x83
+    mov byte ptr [r11+8],0x20
+    mov [r11+9],al
+    mov byte ptr [r11+10],0x85
+    lea rdi,[r11+11]
+    jmp w_invalidate

@@ -357,6 +357,8 @@ finish_frame:
     mov r15,[last_callee]
     test r15,r15
     jz .Lplain_return
+    cmp qword ptr [wasm_target],0
+    jne .Lnested_return
     cmp r14,[last_value]
     jne .Lnested_return
     mov rax,[code_end]
@@ -385,6 +387,8 @@ finish_frame:
     cmovb r13,[r15+F_STACK]
 .Lplain_return:
     add r12,r13
+    cmp qword ptr [wasm_target],0
+    jne .Lrecord_stack
     dual LEAVE,0xc9,0xc3
     mov rsi,[code_end]
     sub rsi,2
@@ -752,6 +756,11 @@ invoke_fn:
     call prove
 .Lnative_call:
     call remember_call
+    cmp qword ptr [wasm_target],0
+    je .Lnative_invoke
+    web call
+    jmp 1f
+.Lnative_invoke:
     cmp qword ptr [arm_target],0
     je 3f
     call arm_call
@@ -986,6 +995,11 @@ declaration:
 1:  mov rdx,[map_decl]
     call map_line
     mov rax,[code_end]
+    cmp qword ptr [wasm_target],0
+    je .Lnative_enter
+    call wasm_begin
+    jmp 2f
+.Lnative_enter:
     mov [rbx+F_CODE],rax
     dual ENTER,0x55,0x48,0x89,0xe5,0x48,0x81,0xec
     mov rbp,[code_end]
@@ -1023,6 +1037,11 @@ declaration:
 6:  cmp r12,FN
     jne .Lexport
     call finish_frame
+    cmp qword ptr [wasm_target],0
+    je .Lnative_return
+    web finish
+    jmp 2f
+.Lnative_return:
     cmp qword ptr [rbx+F_REG],0
     jne 2f
     mov rax,[framesize]
@@ -1181,6 +1200,7 @@ extrema_args:
     ret
 
 extrema_result:
+    web extrema
     dual EXTREMA,0x48,0x89,0xc1,0x58,0x48,0x39,0xc8
     test ebx,ebx
     jnz 1f
@@ -1257,6 +1277,7 @@ median_expr:
     want 41
     cmp qword ptr [arm_target],0
     jne 1f
+    web median
     # Runtime arguments are in reverse order. Median is symmetric.
     emit 0x59,0x5a
     mov esi,offset median_word

@@ -15,6 +15,19 @@ solver:
 clean:
 	rm -rf build kern kern-cross
 
+.PHONY: wasm wasm-test wasm-browser wasm-bench
+wasm: kern
+	./kern build docs/web/ripples.kn --target wasm32 --batch -o build/ripples.wasm
+
+wasm-test: kern
+	node tests/wasm.mjs
+
+wasm-browser: wasm-test
+	python3 tests/wasm_browser.py
+
+wasm-bench: wasm-test
+	python3 bench/web/bench.py
+
 .PHONY: test proofs verify bench seal authenticate pq-test
 test: kern
 	python3 tests/compiler.py

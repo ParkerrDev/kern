@@ -37,6 +37,7 @@ check_manifest() {
     $1=="package" && NF==3 && $2=="kern" && $3~/^[0-9]+[.][0-9]+[.][0-9]+$/ {pkg++; next}
     $0=="host linux-x86_64" {host++; next}
     $0=="target linux-x86_64" {x86++; next}
+    $0=="target wasm32" {wasm++; next}
     $0=="target linux-aarch64" {arm++; next}
     $0=="generated build/arm-templates.bin" {gen++; next}
     $1=="tool" && NF==3 && $2~/^(make|as|ld|readelf|objcopy|clang|sha256sum)$/ &&
@@ -51,7 +52,7 @@ check_manifest() {
     $1=="member" && NF==3 && $2~/^z3_solver-[0-9.]+[.]data\/data\/bin\/z3$/ &&
         $3~/^[a-f0-9]+$/ && length($3)==64 {member++; next}
     {bad=1}
-    END {if (bad || pkg!=1 || host!=1 || x86!=1 || arm!=1 || gen!=1 || tools!=7 ||
+    END {if (bad || pkg!=1 || host!=1 || x86!=1 || arm!=1 || wasm!=1 || gen!=1 || tools!=7 ||
              wheel!=1 || url!=1 || member!=1 || name!=file) exit 1}
     ' "$manifest" || fail 'malformed package manifest'
     awk '$1=="source" {print $2}' "$manifest" > "$temp/files"

@@ -32,6 +32,14 @@
     "progress": "Kern checks laws, impossibility claims and loop invariants. Lean independently checks selected obligations, the bitwise proof rule and emitted function bodies for majority voting and masked selection on both CPUs."
   },
   {
+    "id": "WEB",
+    "goal": "Make Kern a first-class web language and beat every other WebAssembly language on every benchmark.",
+    "evidence": "docs/web.md",
+    "remaining": "Measure complete applications, build times, startup, memory, energy and agent effort. Expand language and device coverage. Extend SIMD coverage and test web platform interfaces and large workloads. Count identical output as a tie.",
+    "status": "OPEN",
+    "progress": "The compiler emits pure Wasm modules with optional SIMD, batch and pixel loops. Chromium and Firefox ran the interactive demo and worker. Seven public kernels have correctness checks against five other languages. The comparison includes ties and host noise."
+  },
+  {
     "id": "NATIVE",
     "goal": "Let an agent specialize one function using checked assembly or literal machine bytes under the same portable law.",
     "evidence": "docs/verification.md",

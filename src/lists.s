@@ -239,9 +239,15 @@ list_read:
     mov rax,[r15+F_TYPES+rax*8]
     mov r12,rax
     mov ebp,1
+    web drop
     call literal
     jmp .Llist_value
 .Llist_dynamic:
+    cmp qword ptr [wasm_target],0
+    je .Lnative_read
+    web list
+    jmp .Llist_value
+.Lnative_read:
     call list_load
     jmp .Llist_value
 
