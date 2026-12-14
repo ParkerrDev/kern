@@ -1,0 +1,63 @@
+name: Native Rune Todo
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Check the scene and prepare six application kits
+        run: |
+          export PATH="/usr/lib/llvm-18/bin:$PATH"
+          python3 -m venv .venv
+          echo 'z3-solver==5.5.0.0 --hash=sha256:fd14a8733748c4e5a6f8aa458ab592753436c97ee0900a17bcfd6f618bc7d060' > .venv/solver.txt
+          .venv/bin/pip install --only-binary=:all: --require-hashes -r .venv/solver.txt
+          make cross
+          python3 -B -m rune.todo.kits
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: todo
+          path: build/todo/
+          if-no-files-found: error
+          retention-days: 14
+
+  replay:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {label: ubuntu-24.04, target: x86_64-linux, image: 'ubuntu:24.04'}
+          - {label: ubuntu-24.04-arm, target: aarch64-linux, image: 'ubuntu:24.04'}
+          - {label: windows-2025, target: x86_64-windows}
+          - {label: windows-11-arm, target: aarch64-windows}
+          - {label: macos-15-intel, target: x86_64-macos}
+          - {label: macos-15, target: aarch64-macos}
+    runs-on: ${{ matrix.label }}
+    container: ${{ matrix.image }}
+    timeout-minutes: 8
+    steps:
+      - name: Install GTK in the Linux build container
+        if: runner.os == 'Linux'
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3 clang pkg-config libgtk-4-dev
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: todo
+      - name: Link with the platform SDK and test the embedded scene
+        if: runner.os != 'Windows'
+        working-directory: ${{ matrix.target }}
+        run: python3 -B replay.py
+      - name: Test the Windows application
+        if: runner.os == 'Windows'
+        working-directory: ${{ matrix.target }}
+        run: python -B replay.py

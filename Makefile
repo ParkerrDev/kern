@@ -380,13 +380,16 @@ $(addprefix build/kern-,$(CONTROL_NAMES)): build/kern-%: kern-cross
 	as --64 --defsym ENABLE_ARM=1 --defsym $(PROFILE)=1 src/kern.s -o build/$*.o
 	ld -z noexecstack build/$*.o -o $@
 
-.PHONY: desktop-test rune-test hello
+.PHONY: desktop-test rune-test hello todo
 desktop-test: kern-cross
 	PYTHONPATH=. python3 -B tests/desktop.py
 	PYTHONPATH=. python3 -B tests/desktop_abi.py
 
 rune-test: kern-cross
 	python3 -B rune/test.py
+
+todo: kern-cross
+	python3 -B -m rune.todo.build
 
 hello: kern-cross
 	python3 -B -m rune.hello.build

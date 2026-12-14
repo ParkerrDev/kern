@@ -1,0 +1,106 @@
+# A slot names a logical control, with footer slots after every row.
+# Invalid data must not produce a usable model transition.
+spec(op,a,b,c,d,e,f) = {
+  let error = -9223372036854775808;
+  let count_ok = 0<=a<=65536;
+  let bottom = max(0,40*a-153);
+  let viewport = count_ok && 0<=b<=bottom;
+  let bar = clamp(48+40*a,52,201);
+  if 0<=op<=4 {
+    let insert = e==2*a;
+    let curves = e==2*a+1;
+    let drop = e<2*a && e%2==1;
+    let tick = e<2*a && e%2==0;
+    let usable = count_ok && 0<=b<=a && a<=c<=4294967295 && 0<=d<=1 &&
+       0<=e<=2*a+1 && 0<=f<=1 &&
+       (e<2*a && ((f==1 && b>0) || (f==0 && b<a)) || e>=2*a && f==0) &&
+       (!insert || a<65536 && c<4294967295);
+    if !usable { out == -1 } else {
+      (op!=0 || out==if insert { a+1 } else { if drop { a-1 } else { a } }) &&
+      (op!=1 || out==if tick { b+1-2*f } else { if drop { b-f } else { b } }) &&
+      (op!=2 || out==if insert { c+1 } else { c }) &&
+      (op!=3 || out==if curves { 1-d } else { d }) &&
+      (op!=4 || out==if tick { 1-f } else { 0 })
+    }
+  } else {
+  if op==5 { out==if count_ok && 0<=b<=a { 312000*b/max(1,a) } else { -1 } } else {
+  if op==6 {
+    let end = max(0,40*c-153);
+    let pinned = b==bottom;
+    out==if viewport && 0<=c<=65536 && -3000000<=d<=3000000 {
+      clamp((if pinned { end } else { b })+d,0,end)
+    } else { -1 }
+  } else {
+  if op==7 {
+    let row = (b+d-40)/40;
+    let inside = (b+d-40)%40;
+    # Quantize Inter text bounds at pixel centers. The circular mark
+    # receives events over the full box in the upstream runtime.
+    let x = 100*c+50;
+    let y = 100*inside+50;
+    let check = 3600<=x<5200 && 1000<=y<2600;
+    let remove = 27795<=x<32400 && 1050<=y<2550;
+    let list = 40<=d<bar-12 && row<a;
+    let footer = bar<=d<bar+15;
+    out==if !viewport || c<0 || c>=360 || d<0 || d>=240 { -1 } else {
+      if list && check { 2*row } else {
+      if list && remove { 2*row+1 } else {
+      if footer && 2400<=x<8634 { 2*a } else {
+      if footer && 25766<=x<33600 { 2*a+1 } else { -1 }
+      } } }
+    }
+  } else {
+  if op==8 {
+    out==if count_ok && -1<=b<=2*a+1 && (c==1 || c == -1) {
+      if c==1 { if b==2*a+1 { 0 } else { b+1 } }
+      else { if b<=0 { 2*a+1 } else { b-1 } }
+    } else { -1 }
+  } else {
+  if op==9 {
+    let top = (c/2)*40;
+    out==if viewport && 0<=c<=2*a+1 {
+      if c>=2*a { b } else { if b>top { top } else { max(b,top+36-149) } }
+    } else { -1 }
+  } else {
+  if op==10 { out==if viewport && 0<=c<a { (c+1)*40-b } else { error } } else {
+  if op==11 { out==if count_ok { bar } else { -1 } } else {
+  if 12<=op<=13 {
+    let valid = -312000<=a<=624000 && -12000000<=b<=12000000 && 0<=c<=312000;
+    let pos = c+(970219338*(a-c)+13461792*b)/1000000000;
+    let vel = (631887592*b-3321564150*(a-c))/1000000000;
+    out==if !valid { error } else { if op==12 {
+      clamp(pos,-312000,624000)
+    } else { clamp(vel,-12000000,12000000) } }
+  } else {
+  if 14<=op<=18 {
+    let rate = if op==14 {
+      if a==0 { 0 } else { if a==1 { 1131 } else { if a==2 { 2194 } else { if a==3 { 3202 } else { if a==4 { 4157 } else { if a==5 { 5060 } else { if a==6 { 5907 } else { if a==7 { 6696 } else { if a==8 { 7422 } else { if a==9 { 8080 } else { if a==10 { 8661 } else { if a==11 { 9157 } else { if a==12 { 9555 } else { if a==13 { 9839 } else { if a==14 { 9986 } else { 10000 } } } } } } } } } } } } } } }
+    } else {
+    if op==15 {
+      if a==0 { 0 } else { if a==1 { 1348 } else { if a==2 { 2603 } else { if a==3 { 3781 } else { if a==4 { 4883 } else { if a==5 { 5907 } else { if a==6 { 6846 } else { if a==7 { 7694 } else { if a==8 { 8438 } else { if a==9 { 9065 } else { if a==10 { 9555 } else { if a==11 { 9880 } else { 10000 } } } } } } } } } } } }
+    } else {
+    if op==16 {
+      if a==0 { 0 } else { if a==1 { 1492 } else { if a==2 { 2872 } else { if a==3 { 4157 } else { if a==4 { 5348 } else { if a==5 { 6440 } else { if a==6 { 7422 } else { if a==7 { 8282 } else { if a==8 { 9002 } else { if a==9 { 9555 } else { if a==10 { 9904 } else { 10000 } } } } } } } } } } }
+    } else {
+    if op==17 {
+      if a==0 { 0 } else { if a==1 { 2603 } else { if a==2 { 4883 } else { if a==3 { 6846 } else { if a==4 { 8438 } else { if a==5 { 9555 } else { 10000 } } } } } }
+    } else {
+      if a==0 { 0 } else { if a==1 { 1896 } else { if a==2 { 3618 } else { if a==3 { 5184 } else { if a==4 { 6587 } else { if a==5 { 7807 } else { if a==6 { 8812 } else { if a==7 { 9555 } else { if a==8 { 9959 } else { 10000 } } } } } } } } }
+    } } } };
+    out==if 0<=a<=15 && -312000<=b<=624000 && -312000<=c<=624000 {
+      b+(c-b)*rate/10000
+    } else { error }
+  } else {
+  if op==19 {
+    let same = (a%2==0)==(c%2==0);
+    out==if 0<=a<=131073 && 0<=c<=131073 && (b == -2 || b == -3 || 0<=b<4294967295) &&
+       same && d==b { c } else { -1 }
+  } else {
+  if op==20 {
+    out==if count_ok && 0<=b<=2*a+1 {
+      if b==2*a { 2*(a+1) } else { if b==2*a-1 { 2*(a-1) } else { b } }
+    } else { -1 }
+  } else { out == -1 }
+  } } }
+  } } } } } } } }
+}

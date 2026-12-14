@@ -12,8 +12,8 @@ from rune.hello.build import SPEC, compose
 HERE = Path(__file__).resolve().parent
 
 
-def libraries(work, machine):
-    declarations = (HERE / "win32.h").read_text()
+def libraries(work, machine, extra=""):
+    declarations = (HERE / "win32.h").read_text() + "\n" + extra
     imports = {}
     for dll, name in re.findall(r"^IMPORT\((\w+), [^,]+, (\w+)\)", declarations, re.MULTILINE):
         imports.setdefault(dll, []).append(name)
@@ -26,25 +26,29 @@ def libraries(work, machine):
         yield library
 
 
+def link_host(cpu, work, source, bridge, exe):
+    dll_machine, machine = MACHINES[cpu]
+    host = work / "windows.obj"
+    subprocess.run(["clang", "-target", f"{cpu}-pc-windows-msvc", "-std=c11", "-O2",
+                    "-ffreestanding", "-nostdinc", "-Wall", "-Wextra", "-Werror",
+                    "-I", work, "-c", source, "-o", host], check=True)
+    subprocess.run(["lld-link", f"/machine:{machine}", "/subsystem:windows", "/entry:start",
+                    "/nodefaultlib", "/timestamp:0", "/threads:1", "/stack:2097152,1114112",
+                    f"/out:{exe}", host, bridge, *libraries(work, dll_machine, source.read_text())], check=True)
+    if exe.read_bytes().count((work / "module.kpm").read_bytes()) != 1:
+        raise ValueError("link changed the embedded module")
+
+
 def build(cpu, output):
     if output.suffix.lower() != ".exe":
         raise ValueError("expected an .exe destination")
-    dll_machine, machine = MACHINES[cpu]
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         work = Path(tmp)
         bridge, arity = module_object(work, compose(work), SPEC, cpu, "windows")
         if arity != 7:
             raise ValueError("expected seven arguments to the scene")
-        host = work / "windows.obj"
         exe = work / "lights.exe"
-        subprocess.run(["clang", "-target", f"{cpu}-pc-windows-msvc", "-std=c11", "-O2",
-                        "-ffreestanding", "-nostdinc", "-Wall", "-Wextra", "-Werror",
-                        "-c", HERE / "host.c", "-o", host], check=True)
-        subprocess.run(["lld-link", f"/machine:{machine}", "/subsystem:windows", "/entry:start",
-                        "/nodefaultlib", "/timestamp:0", "/threads:1", "/stack:2097152,1114112",
-                        f"/out:{exe}", host, bridge, *libraries(work, dll_machine)], check=True)
-        if exe.read_bytes().count((work / "module.kpm").read_bytes()) != 1:
-            raise ValueError("link changed the embedded module")
+        link_host(cpu, work, HERE / "host.c", bridge, exe)
         exe.replace(output)
 
 
