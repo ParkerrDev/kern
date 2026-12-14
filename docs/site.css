@@ -252,23 +252,21 @@ footer .brand { margin-right: auto; font-size: 23px }
 #race-options label { margin-top: 12px }
 #race-options select { appearance: auto; padding: 10px }
 .race-board { font-size: 14px }
-.race-head, .playback, .categories { display: flex; align-items: center }
-.race-head { justify-content: space-between; gap: 6px; border-bottom: 1px solid var(--line); padding-bottom: 10px; min-height: 53px }
-.race-head strong { font-size: 17px; font-weight: 550; letter-spacing: -.03em }
-.playback button { min-width: 40px; height: 42px; color: var(--soft); display: grid; place-items: center }
-.playback button:hover, .categories button:hover { color: var(--accent) }
+#race-heading { display: block; border-bottom: 1px solid var(--line); padding-bottom: 10px; font-size: 17px; font-weight: 550; letter-spacing: -.03em }
 #lanes { list-style: none; margin: 12px 0 0; padding: 0; font-variant-numeric: tabular-nums }
 #lanes li { display: grid; grid-template-columns: 25px 112px 85px 1fr; gap: 10px; align-items: center; min-height: 31px; color: #e2e6df }
 #lanes .winner, #workloads .winner { color: var(--accent); font-weight: 600 }
 .lane-value { font: 13px var(--mono); text-align: right; white-space: nowrap }
-.lane { margin: 0 10px 0 16px; background: #272e28; height: 1px }
-.lane i { display: block; width: 100%; height: 1px }
+.lane { margin: 0 10px 0 16px; background: #272e28; height: 1px; overflow: clip; overflow-clip-margin: 10px }
+@keyframes crossing { to { transform: translateX(100%) } }
+.lane i { display: block; width: 100%; height: 1px; animation: crossing linear infinite alternate }
 .lane i::before { content: ""; display: block; width: 17px; height: 17px; transform: translate(-50%, -50%); border-radius: 50%; background: var(--runner); box-shadow: inset 0 1px 1px #ffffff40 }
 #lanes .track i { background: var(--runner) }
 #race-note { padding-top: 12px; border-top: 1px solid var(--line) }
 #tools { border-top: 1px solid var(--line); padding-block: clamp(63px, 8vw, 105px) }
-.categories { flex-wrap: wrap; gap: 0 clamp(18px, 3vw, 40px); border-bottom: 1px solid var(--line) }
+.categories { display: flex; align-items: center; flex-wrap: wrap; gap: 0 clamp(18px, 3vw, 40px); border-bottom: 1px solid var(--line) }
 .categories button { font-weight: 500; padding: 12px 0; color: var(--soft); border-bottom: 2px solid transparent }
+.categories button:hover { color: var(--accent) }
 .categories [aria-pressed=true] { color: var(--ink); border-color: var(--accent) }
 #suite-description { margin: 24px 0 16px }
 #workloads { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: left; font-size: 15px }
@@ -303,7 +301,7 @@ footer .brand { margin-right: auto; font-size: 23px }
   #lanes li { font-size: 13px; min-height: 30px; grid-template-columns: 23px 95px 76px 1fr }
   .lane-value { font-size: 12px }
   .categories { gap: 0 18px; font-size: 14px }
-  .race-head strong { font-size: 15px }
+  #race-heading { font-size: 15px }
 }
 @media (max-width: 510px) {
   #workloads, #workloads :is(thead,tbody,tr,td,th) { display: block }
