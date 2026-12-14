@@ -20,6 +20,12 @@ const picture = new ImageData(prepared.pixels, prepared.width, prepared.height)
 // @ts-expect-error A frame accepts signed integers, never strings
 prepared.run('5', 2, 3)
 const worker = await createSlopWorker(compiled)
+const movedFrame: Uint8ClampedArray<ArrayBuffer> = await worker.renderTransferred(
+  new Uint8ClampedArray(8 * 4 * 4), 8, 4, 1, 2n, 3)
+// @ts-expect-error Transferred pixels must be clamped bytes.
+worker.renderTransferred(new Uint8Array(128), 8, 4, 1, 2, 3)
+// @ts-expect-error A shared pixel buffer cannot be transferred.
+worker.renderTransferred(new Uint8ClampedArray(new SharedArrayBuffer(128)), 8, 4, 1, 2, 3)
 const bitmap: ImageBitmap = await worker.renderBitmap(8, 4, 1, 2n, 3)
 bitmap.close()
 // @ts-expect-error Dimensions must be numbers

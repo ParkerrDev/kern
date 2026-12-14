@@ -35,6 +35,8 @@ The [offline SDK](../../docs/downloads/slop-web.zip) includes a 211-byte [color 
 
 ## Drawing the result
 
+[Returning the same RGBA buffer](frame-buffers.md) cut worker frame time by 20.8% to 51.6% across two Slop SDK runs on three browsers. Reuse led fresh worker bytes in 130 of 132 paired blocks. Prepared main-thread drawing remained faster in 131 blocks. These measurements include a final readback per block.
+
 The [canvas study](#canvas-frame-delivery) uses the six four-vector builds from 8ada99d. Unlike the compute-only renderer tables, the [driver](canvas.mjs) draws to a detached 2D canvas with `willReadFrequently` enabled and reads back the last frame inside the timer. Inputs change every frame. Clearing, input generation, compilation, worker startup and the comparison of all 384,000 final pixels with an independent formula happen outside timing. This measures canvas operations and a readback. It excludes display refresh and compositing.
 
 On the main thread, each peer keeps one ImageData over its resident output. The [prepared SDK frame](../../docs/web.md#reuse-a-frame) does the same and checks uniform arguments on each call. Kern tied the fastest peer in Firefox and trailed AssemblyScript in WebKit. In Chromium its pooled median was 0.4% higher than Rust's despite winning 17 of 22 paired blocks and having a lower median in each order. The two orders ran at different speeds and the identical Kern copy beat Rust on the pooled median. This result does not establish a stable ranking. Reusing a pixel view avoids creating that object on each draw. The [controls](#preparing-a-local-frame) show no consistent timing advantage.

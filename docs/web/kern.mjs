@@ -163,12 +163,14 @@ export function createKernMap(memory, run, arity, Type) {
   return { prepareMap, map, mapInto }
 }
 
-function frameSize(render, width, height) {
-  if (typeof render !== 'function') throw new TypeError('Rendering needs --batch and at least two arguments')
+function frameSize(available, width, height) {
+  if (!available) throw new TypeError('Rendering needs --batch and at least two arguments')
   if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1) {
     throw new RangeError('Expected positive integer dimensions')
   }
-  return width * height * 4
+  const size = width * height * 4
+  if (size > 32767 * 65536) throw new RangeError('Frame exceeds Wasm memory limit')
+  return size
 }
 
 export async function loadKern(source) {
@@ -177,6 +179,7 @@ export async function loadKern(source) {
   const { main, map, render, memory } = instance.exports
   if (typeof main !== 'function') throw new TypeError('Missing Kern main export')
   const arity = main.length
+  const canRender = typeof render === 'function'
 
   return {
     module, instance, arity, ...createKernMap(memory, map, arity, BigInt64Array),
@@ -185,7 +188,7 @@ export async function loadKern(source) {
     },
     // One borrowed view for repeated draws. The caller can also keep a single ImageData.
     prepareRender(width, height) {
-      const size = frameSize(render, width, height)
+      const size = frameSize(canRender, width, height)
       const buffer = reserve(memory, size)
       const pixels = new Uint8ClampedArray(buffer, 0, size)
       return {
@@ -200,7 +203,7 @@ export async function loadKern(source) {
     },
     // Borrowed RGBA8 bytes. Copy with slice() to keep a frame.
     render(width, height, ...uniforms) {
-      const size = frameSize(render, width, height)
+      const size = frameSize(canRender, width, height)
       const args = argumentsOf(uniforms, arity - 2)
       const buffer = reserve(memory, size)
       render(width, height, ...args)
@@ -385,6 +388,7 @@ async function createWorker(source, stream) {
       return streamWorker(call, close, lifetime.signal)
     }
     const arity = await call('load', [module])
+    const canRender = WebAssembly.Module.exports(module).some(e => e.kind === 'function' && e.name === 'render')
     return { arity, close,
       run: (...args) => call('run', args),
       map: (...args) => call('map', args),
@@ -393,6 +397,16 @@ async function createWorker(source, stream) {
         return call('mapTransferred', args, [args[0].buffer])
       },
       render: (...args) => call('render', args),
+      async renderTransferred(pixels, width, height, ...uniforms) {
+        const size = frameSize(canRender, width, height)
+        const values = argumentsOf(uniforms, arity - 2)
+        const output = viewOf(Uint8ClampedArray, pixels)
+        if (!(output.buffer instanceof ArrayBuffer) || output.byteLength !== size ||
+            output.buffer.byteLength !== size) {
+          throw new TypeError('Transfer requires one complete RGBA frame buffer')
+        }
+        return call('renderTransferred', [output, width, height, ...values], [output.buffer])
+      },
       renderBitmap: (...args) => call('renderBitmap', args),
     }
   } catch (error) {

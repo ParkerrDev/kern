@@ -389,6 +389,28 @@ draw(620, 205, 0)
 
 `map`, `render` and prepared operations share the instance's scratch memory. Copy with `frame.pixels.slice()` before reusing the memory if you need a snapshot. Prepare a new frame and image after a resize or memory growth. A stale frame rejects `run` before drawing.
 
+### Reuse an RGBA buffer across worker calls
+
+For a sequence of same-sized frames, pass a complete `Uint8ClampedArray` to `renderTransferred`. The worker copies pixels from Wasm memory into that buffer and transfers it back. Always use the returned view for the next call.
+
+```js
+import { createSlopWorker } from './slop.mjs'
+
+const worker = await createSlopWorker({ scalar: './ripples.wasm', simd: './ripples-simd.wasm' })
+const width = 960, height = 400
+let pixels = new Uint8ClampedArray(width * height * 4)
+try {
+  for (const phase of [0, 1, 2]) {
+    pixels = await worker.renderTransferred(pixels, width, height, 620, 205, phase)
+    context.putImageData(new ImageData(pixels, width, height), 0, 0)
+  }
+} finally {
+  worker.close()
+}
+```
+
+The call checks dimensions, uniform values and length before sending. A view into part of a buffer, shared memory or a detached buffer is rejected. A successful [transfer](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Transferable_objects) detaches every previous view immediately, including any `ImageData` that used it. If execution fails after sending, allocate a replacement. Use `worker.render` when you want to retain earlier frames.
+
 ### Receive a bitmap from a worker
 
 A worker can render into a 2D `OffscreenCanvas` and transfer an `ImageBitmap` to the caller. This requires support for `transferToImageBitmap` inside a worker. The returned bitmap belongs to the caller. Close it after drawing, or transfer ownership to a bitmap renderer. Reuse the worker across frames.

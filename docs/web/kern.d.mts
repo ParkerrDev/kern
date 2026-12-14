@@ -42,6 +42,9 @@ export interface KernWorker {
   /** Transfer the complete input buffer. Sending detaches it even if execution fails. */
   mapTransferred(rows: BigInt64Array<ArrayBuffer>, count?: number): Promise<BigInt64Array<ArrayBuffer>>
   render(width: number, height: number, ...args: KernWord[]): Promise<Uint8ClampedArray<ArrayBuffer>>
+  /** Transfers an entire RGBA buffer. Reuse the returned view for the next frame. */
+  renderTransferred(pixels: Uint8ClampedArray<ArrayBuffer>, width: number, height: number,
+                    ...args: KernWord[]): Promise<Uint8ClampedArray<ArrayBuffer>>
   /** Requires a worker with 2D OffscreenCanvas. Close or transfer each returned bitmap. */
   renderBitmap(width: number, height: number, ...args: KernWord[]): Promise<ImageBitmap>
   close(reason?: Error): void

@@ -74,6 +74,10 @@ self.onmessage = async ({ data: { id, action, args } }) => {
       return
     } else if (action === 'render') {
       result = kernel.render(...args).slice()
+    } else if (action === 'renderTransferred') {
+      const [pixels, ...frame] = args
+      pixels.set(kernel.render(...frame))
+      result = pixels
     } else {
       throw new TypeError('Unknown Kern worker operation')
     }

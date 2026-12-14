@@ -444,6 +444,9 @@ def test_worker_arrays(page, output):
           try { await attempt(); return false } catch (e) { if (!(e instanceof TypeError)) throw e }
         }
         if ((await job.map(values)).join() !== '0,40,100' || values.join() !== '-1,40,101') return false
+        const frame = new Uint8ClampedArray(4)
+        try { await job.renderTransferred(frame,1,1); return false }
+        catch (error) { if (!(error instanceof TypeError) || frame.byteLength !== 4) throw error }
         const result = job.mapTransferred(values)
         if (values.byteLength !== 0 || (await result).join() !== '0,40,100') return false
         if ((await job.mapTransferred(new BigInt64Array())).length) return false
@@ -545,6 +548,63 @@ def test_offline_shader(browser):
           document.querySelectorAll('a[download][href^="data:application/wasm"]').length === 2""")
     finally:
         page.close()
+
+
+def test_frame_transfer(page):
+    assert page.evaluate("""async () => {
+      const {createSlopWorker, loadSlop} = await import('./slop.mjs')
+      const scalar = await loadSlop('./ripples.wasm')
+      const worker = await createSlopWorker({scalar:'./ripples.wasm',simd:'./ripples-simd.wasm'})
+      const args = [1, 10, (1n<<63n)-1n]
+      const size = 31*9*4
+      const keep = new Uint8ClampedArray(size).fill(17)
+      async function rejected(input, ...values) {
+        const before = input.buffer.byteLength
+        try { await worker.renderTransferred(input,...values) }
+        catch {
+          if (input.buffer.byteLength !== before) throw Error('Rejected transfer detached its input')
+          return
+        }
+        throw Error('Accepted an invalid frame transfer')
+      }
+      function send(pixels, w, h, uniforms) {
+        const buffer = pixels.buffer
+        const response = worker.renderTransferred(pixels,w,h,...uniforms)
+        if (buffer.byteLength !== 0) throw Error('Failed to transfer pixels')
+        return response.then(actual => {
+          const expected = scalar.render(w,h,...uniforms)
+          if (!(actual instanceof Uint8ClampedArray) || actual.byteLength !== expected.byteLength ||
+              !actual.every((v,i) => v === expected[i])) throw Error('Wrong transferred frame')
+          return actual
+        })
+      }
+      try {
+        for (const input of [new Uint8Array(size), new Uint8ClampedArray(size-1),
+              new Uint8ClampedArray(size+1), new Uint8ClampedArray(size+1).subarray(1),
+              new Uint8ClampedArray(size+1).subarray(0,size)]) {
+          await rejected(input,31,9,...args)
+        }
+        if (typeof SharedArrayBuffer !== 'undefined') {
+          await rejected(new Uint8ClampedArray(new SharedArrayBuffer(size)),31,9,...args)
+        }
+        for (const values of [[0,9,...args], [31,9,1,2], [31,9,1.1,2,3], [31,9,1,2,1n<<63n],
+                              [65536,65536,...args], [31,9,1,2,'3']]) {
+          await rejected(keep,...values)
+        }
+        const small = new Uint8ClampedArray(size)
+        const first = send(small,31,9,args)
+        await rejected(small,31,9,...args)
+        const second = send(new Uint8ClampedArray(960*400*4),960,400,[3,15,2])
+        let pixels = await first
+        await second
+        for (let i = 0; i < 8; i++) pixels = await send(pixels,31,9,[10+i, 17, i])
+        const image = new ImageData(pixels,31,9)
+        const returned = await send(image.data,31,9,args)
+        if (image.data.byteLength !== 0 || returned.buffer.byteLength !== size) return false
+      } finally { worker.close() }
+      await rejected(keep,31,9,...args)
+      return keep.every(value=>value===17)
+    }""")
 
 
 def test_frame_delivery(page):
@@ -652,6 +712,7 @@ def test_view(browser, width):
     }""")
     test_vector(page)
     test_frame_delivery(page)
+    test_frame_transfer(page)
     assert result and not errors, errors
     print(browser.browser_type.name, browser.version, width, "OK")
     page.close()
@@ -659,7 +720,8 @@ def test_view(browser, width):
 
 if __name__ == "__main__":
     with sync_playwright() as engines:
-        for name in os.getenv("KERN_WEB_ENGINES", "chromium").split(","):
+        names = os.getenv("SLOP_WEB_ENGINES") or os.getenv("KERN_WEB_ENGINES", "chromium")
+        for name in names.split(","):
             executable = shutil.which("chromium") if name == "chromium" else None
             browser = getattr(engines, name).launch(executable_path=executable)
             try:

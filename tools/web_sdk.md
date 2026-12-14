@@ -205,6 +205,28 @@ For repeated draws, call `const frame = kernel.prepareRender(width, height)` onc
 
 A module worker with 2D `OffscreenCanvas` support can transfer a bitmap. Call `await worker.renderBitmap(width, height, x, y, phase)` and close the bitmap after drawing it. For exact RGBA bytes or a worker without `transferToImageBitmap`, use `await worker.render(width, height, x, y, phase)` instead.
 
+### Reuse an RGBA buffer across worker calls
+
+For a sequence of same-sized frames, pass a complete `Uint8ClampedArray` to `renderTransferred`. The worker copies pixels from Wasm memory into that buffer and transfers it back. Always use the returned view for the next call.
+
+```js
+import { createSlopWorker } from './slop.mjs'
+
+const worker = await createSlopWorker({ scalar: './ripples.wasm', simd: './ripples-simd.wasm' })
+const width = 960, height = 400
+let pixels = new Uint8ClampedArray(width * height * 4)
+try {
+  for (const phase of [0, 1, 2]) {
+    pixels = await worker.renderTransferred(pixels, width, height, 620, 205, phase)
+    context.putImageData(new ImageData(pixels, width, height), 0, 0)
+  }
+} finally {
+  worker.close()
+}
+```
+
+The call checks dimensions, uniform values and length before sending. A view into part of a buffer, shared memory or a detached buffer is rejected. A successful [transfer](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Transferable_objects) detaches every previous view immediately, including any `ImageData` that used it. If execution fails after sending, allocate a replacement. Use `worker.render` when you want to retain earlier frames.
+
 ## Process files larger than memory
 
 Use `chunks.mjs` alongside `slop.mjs` and `chunk-worker.mjs`. The incremental modules reuse a fixed amount of Wasm memory per file. Each successful step can publish output immediately.
