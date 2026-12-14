@@ -9,6 +9,7 @@ import sys
 
 from build import run
 from footprint import instructions
+from rows import bodies
 
 
 def baseline(binary, count):
@@ -31,9 +32,12 @@ if __name__ == "__main__":
     group.add_argument("--hoist", action="store_true", help="inspect invariant vector operands")
     group.add_argument("--stack", action="store_true", help="compare local and stack renderers at both V8 tiers")
     group.add_argument("--palette", action="store_true", help="inspect the two-dot renderer and its controls")
+    group.add_argument("--six", action="store_true", help="inspect matched SIMD loops from six languages")
     args = cli.parse_args()
-    both_tiers = args.stack or args.palette
-    if args.palette:
+    both_tiers = args.stack or args.palette or args.six
+    if args.six:
+        from six import HERE, NAMES, HOSTED as PEERS, SRC, modules
+    elif args.palette:
         from palette import HERE, NAMES, PEERS, SRC, modules
     elif args.stack:
         from stack_frames import HERE, NAMES, PEERS, SRC, modules
@@ -45,14 +49,18 @@ if __name__ == "__main__":
         from swizzle import HERE, NAMES, PEERS, SRC, modules
     else:
         from halfwords import HERE, NAMES, PEERS, SRC, modules
-    files, hashes = modules()
+    if args.six:
+        files, hashes, entries = modules()
+    else:
+        files, hashes = modules()
+        entries = {}
     captures = {}
     env = dict(os.environ, DEBUG="pw:browser", JSC_dumpOMGDisassembly="true", JSC_useConcurrentJIT="false")
     for name in (NAMES[:-2] if both_tiers else NAMES[:4]):
         path = HERE / (name + ".wasm")
-        count = 1 if name in PEERS else 3
+        count = len(bodies(path.with_suffix(".wat").read_text()))
         size = instructions(path, count, True)
-        inputs = dict(files={name: files[name]}, labels=[name], peers=PEERS, rust="",
+        inputs = dict(files={name: files[name]}, labels=[name], peers=PEERS, rust=entries,
                       width=2400, height=160, passes=24, rounds=1, reverse=False)
         target = path.with_suffix(".webkit.asm")
         with target.open("w") as output:

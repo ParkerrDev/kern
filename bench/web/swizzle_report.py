@@ -33,11 +33,13 @@ def validate(data, shape, hashes, historical=False):
     check_trials(data, shape, hashes, sources, NAMES)
 
 
-def check_trials(data, shape, hashes, sources, names):
-    w, h = SHAPES[shape]
+def check_trials(data, shape, hashes, sources, names, *, shapes=SHAPES, passes=PASSES, tools=None):
+    w, h = shapes[shape]
+    if tools is None:
+        tools = {"asc":"Version 0.28.9", "wasm2wat":"1.0.42", "wat2wasm":"1.0.42"}
     if data["sources"] != sources or data["sha256"] != hashes:
         raise ValueError(f"Changed {shape} sources or binaries")
-    if data["tools"] != {"asc":"Version 0.28.9", "wasm2wat":"1.0.42", "wat2wasm":"1.0.42"}:
+    if data["tools"] != tools:
         raise ValueError(f"Review tool versions for {shape}")
     if (list(data["engines"]) != list(ORDERS) or len(data["affinity"]) != 1 or
             type(data["affinity"][0]) is not int or data["affinity"][0] < 0 or
@@ -49,7 +51,7 @@ def check_trials(data, shape, hashes, sources, names):
             raise ValueError(f"Unexpected {shape} runtime order in {side}")
         for key, row in engines.items():
             if (not row["version"] or row["version"] != data["engines"]["first"][key]["version"] or
-                    (row["width"], row["height"], row["count"], row["passes"]) != (w, h, w*h, PASSES) or
+                    (row["width"], row["height"], row["count"], row["passes"]) != (w, h, w*h, passes) or
                     row["verified"] != w*h*len(names)*(ROUNDS+3) or
                     row["creation"] != list(names[::-1] if swap else names) or
                     row["order"] != schedule(reverse, names)[:ROUNDS] or tuple(row["samples"]) != names or
@@ -58,9 +60,9 @@ def check_trials(data, shape, hashes, sources, names):
                 raise ValueError(f"Invalid observations in {shape} {side} {key}")
 
 
-def measurements(folder, hashes, names, validate_run):
+def measurements(folder, hashes, names, validate_run, *, shapes=SHAPES):
     reference = None
-    for shape in SHAPES:
+    for shape in shapes:
         data = json.loads((folder / (shape+".json")).read_text())
         validate_run(data, shape, hashes)
         versions = [data["engines"]["first"][key]["version"] for key in ENGINES]
