@@ -42,9 +42,9 @@ def oracle(seed, stream):
     return [seed, value, gcd, sum(primes[2:]), scan]
 
 
-def build(candidate=False):
-    # Single entry per language. C++ explicitly uses the same C-compatible source.
-    return {
+def build(candidate=False, controls=False):
+    # The published field has one entry per language.
+    entries = {
         "C": ("gcc --version", "program.c", "gcc -O3 {src} -o {dir}/c", "{dir}/c"),
         "C++": ("g++ --version", "program.c", "g++ -x c++ -std=c++20 -O3 {src} -o {dir}/cpp", "{dir}/cpp"),
         "Go": ("go version", "program.go", "go build -o {dir}/go {src}", "{dir}/go"),
@@ -58,16 +58,22 @@ def build(candidate=False):
                  "bench/rust/target/release/leaderboard"),
         "Swift": ("swiftc --version", "program.swift", "swiftc -O {src} -o {dir}/swift", "{dir}/swift"),
     }
+    if controls:
+        for cc in ("gcc", "clang"):
+            entries["Tuned C " + cc] = (
+                cc + " --version", "matched.c", cc + " -O3 {src} -o {dir}/" + cc, "{dir}/" + cc
+            )
+    return entries
 
 
-def main(cpu, output, rounds=ROUNDS, candidate=False):
+def main(cpu, output, rounds=ROUNDS, candidate=False, controls=False):
     if cpu not in os.sched_getaffinity(0):
         raise SystemExit("Choose an available logical CPU.")
     if output.exists():
         raise SystemExit("Choose an unused output path.")
     conditions = output.with_name(output.name+".host.json")
     with Capture(conditions, exclude=[cpu]) as observation:
-        report = measure(cpu, observation, rounds, candidate)
+        report = measure(cpu, observation, rounds, candidate, controls)
     host = observation.report
     report["host_observation"] = dict(sha256=file_digest(conditions), samples=host["samples"],
                                       risks=host["risks"], gaps=host["gaps"], review=host["review"],
@@ -75,7 +81,7 @@ def main(cpu, output, rounds=ROUNDS, candidate=False):
     write_report(output,report)
 
 
-def measure(cpu, observation, rounds, candidate=False):
+def measure(cpu, observation, rounds, candidate=False, controls=False):
     import tiktoken
     os.sched_setaffinity(0, {cpu})
     rng = random.Random(SEED)
@@ -95,7 +101,7 @@ def measure(cpu, observation, rounds, candidate=False):
                                  if row.startswith("model name")), entries={}, inputs={}, runs=[],
                       columns=["block","task","language","wall_ms","cpu_ms","peak_kib"])
         commands = {}
-        for name, (version, file, compile_cmd, run_cmd) in build(candidate).items():
+        for name, (version, file, compile_cmd, run_cmd) in build(candidate, controls).items():
             source = Path(file) if file == RUST else HERE/file
             flags = dict(dir=work, src=source)
             if compile_cmd:
@@ -151,8 +157,10 @@ if __name__ == "__main__":
                         help="15 for the website protocol, at least 30 for local paired analysis")
     parser.add_argument("--candidate", action="store_true",
                         help="measure candidate.kn instead of the published Kern source for local development")
+    parser.add_argument("--controls", action="store_true",
+                        help="also time the tuned C algorithm under GCC and Clang for local analysis")
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     if not 15<=args.rounds<=1000:
         parser.error("use 15 to 1000 retained blocks")
-    main(args.cpu, args.output, args.rounds, args.candidate)
+    main(args.cpu, args.output, args.rounds, args.candidate, args.controls)

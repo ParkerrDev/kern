@@ -8,6 +8,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from evaluation.leaderboard.publish import check_sample
+from evaluation.leaderboard.run import HERE, build, digest
 from evaluation.observe.compare import matched
 from evaluation.observe.devices import parse_drm, supplies
 from evaluation.observe.power import integrate
@@ -102,6 +104,37 @@ class Counters(unittest.TestCase):
             for b in range(256):
                 d = a - b
                 self.assertEqual(d - 2 * (d & (d >> 63)), abs(d))
+
+    def test_tuned_controls_are_local_and_complete(self):
+        data = json.loads(Path("evaluation/leaderboard/results.json").read_text())
+        entries = build(candidate=True, controls=True)
+        self.assertEqual(entries["Kern"][1], "candidate.kn")
+        self.assertEqual(set(entries) - set(build()), {"Tuned C gcc", "Tuned C clang"})
+        # Reuse observations only as a fixture for field and receipt validation.
+        for name in ("Tuned C gcc", "Tuned C clang"):
+            _, source, command, run = entries[name]
+            path = HERE / source
+            data["entries"][name] = dict(
+                source=str(path), sha256=digest(path.read_bytes()), build=command, command=run, tokens=1
+            )
+            data["runs"].extend([[b, i, name, *times] for b, i, c, *times in data["runs"] if c == "C"])
+        jobs = [
+            dict(block=b, group=data["tasks"][i], case=name, wall_ms=w, cpu_ms=c, peak_kib=r, completed=True)
+            for b, i, name, w, c, r in data["runs"]
+        ]
+        host = dict(
+            window={"completed": True}, observer={"target_cpus": [data["cpu"]]}, metadata=data, trials=jobs
+        )
+        self.assertEqual(len(matched(data, host, "all")), 180)
+        with self.assertRaisesRegex(ValueError, "unexpected field"):
+            check_sample(data)
+        entry = data["entries"]["Tuned C clang"]
+        entry["build"] = data["entries"]["Tuned C gcc"]["build"]
+        with self.assertRaisesRegex(ValueError, "unexpected tuned control"):
+            matched(data, host, "all")
+        del data["entries"]["Tuned C clang"]
+        with self.assertRaisesRegex(ValueError, "unexpected field"):
+            matched(data, host, "all")
 
     def test_matched_has_no_implicit_missing_values(self):
         data = json.loads(Path("evaluation/leaderboard/results.json").read_text())

@@ -3,6 +3,7 @@
 from statistics import median
 
 from evaluation.leaderboard.publish import check_sample
+from evaluation.leaderboard.run import HERE, build
 from evaluation.stats import load
 from evaluation.stats.timings import ratios
 
@@ -13,7 +14,14 @@ def matched(data, host, peer):
     n = data["rounds"]
     if type(n) is not int or not 15 <= n <= 1000:
         raise ValueError("invalid block count")
-    check_sample(data, n)
+    controls = "Tuned C gcc" in data["entries"]
+    check_sample(data, n, controls=controls)
+    if controls:
+        for name, (_, source, command, run) in build(controls=True).items():
+            if name.startswith("Tuned C "):
+                entry = data["entries"][name]
+                if (entry["source"], entry["build"], entry["command"]) != (str(HERE / source), command, run):
+                    raise ValueError("unexpected tuned control")
     if peer == "Kern" or (peer != "all" and peer not in data["entries"]):
         raise ValueError("choose a different implementation from the measured field")
     if not host["window"]["completed"] or host["observer"]["target_cpus"] != [data["cpu"]]:

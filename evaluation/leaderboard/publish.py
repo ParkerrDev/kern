@@ -21,11 +21,14 @@ def rows(file):
         return list(csv.DictReader(f))
 
 
-def check_sample(data, rounds=15):
+def check_sample(data, rounds=15, *, controls=False):
     if data["tasks"] != TASKS or data["rounds"] != rounds or data["warmup"] != 2:
         raise ValueError("unexpected experiment design")
     names = data["entries"]
-    if set(names) != {"C", "C++", "Kern", "Rust", "Go", "Java", "Swift", "JavaScript", "Python", "Lua", "Ruby"}:
+    field = {"C", "C++", "Kern", "Rust", "Go", "Java", "Swift", "JavaScript", "Python", "Lua", "Ruby"}
+    if controls:
+        field.update(("Tuned C gcc", "Tuned C clang"))
+    if set(names) != field:
         raise ValueError("unexpected field")
     if not all(isinstance(v["tokens"], int) and v["tokens"]>0 for v in names.values()):
         raise ValueError("invalid source length")

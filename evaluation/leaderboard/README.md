@@ -75,7 +75,18 @@ python3 -m evaluation.observe report build/candidate.json.host.json
 
 The [candidate](candidate.kn) starts Euclid with the larger operand and stores only odd candidates in the sieve. Index `j` represents `2*j+1`. It counts 2 separately and marks odd multiples starting at the square of each prime. For the stream it stores the seed before the first input byte and sums the differences between overlapping slices with [sadbytes](../../native/task/abi.md#absolute-byte-differences). The recurrence still executes all three million steps.
 
-These changes combine a different program with compiler improvements. To isolate the compiler, run the same command without `--candidate` on each revision with a fresh output name. The comparison covers the supplied implementations. Giving peers the same sieve representation and vector operations could change the result. Inspect `entries.Kern.source` and the compiler digest in each record.
+These changes combine a different program with compiler improvements. To isolate the compiler, run the same command without `--candidate` on each revision with a fresh output name. The comparison covers the supplied implementations. Inspect `entries.Kern.source` and the compiler digest in each record.
+
+### Give C the same optimizations
+
+Add `--controls` to include [tuned C](matched.c) compiled separately by GCC and Clang at `-O3`. Both builds use the same reduction identity with a branch hint, the same Euclid operand order with 32-bit unsigned division, an odd-only sieve and SSE2 absolute byte differences. The public inputs fit these widths. Kern keeps its dynamic guards. The C code uses libc for the command line and I/O. Both programs still pay for process creation, parsing and output.
+
+```sh
+nice -n 15 uv run --no-project --with tiktoken==0.14.0 python evaluation/leaderboard/run.py --candidate --controls --cpu 2 --rounds 63 build/expanded.json
+python3 -m evaluation.observe compare build/expanded.json --peer all > build/expanded-pairs.json
+```
+
+This expands the development field to 13 implementations of 11 languages. It changes the shuffle, so compare programs within the same run. Keep both tuned builds in the comparison family even if one is slower. The publisher rejects the expanded field. The controls test whether matching the algorithms narrows a gap. They do not establish an upper limit on C performance.
 
 ## Why a result can mislead
 
