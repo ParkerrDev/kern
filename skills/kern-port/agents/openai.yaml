@@ -1,4 +1,0 @@
-interface:
-  display_name: "Port to Kern"
-  short_description: "Port software to Kern and check behavior"
-  default_prompt: "Use $kern-port to move one part of this project to Kern and test it against the original."

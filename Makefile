@@ -1,21 +1,23 @@
 .PHONY: all solver clean
-all: kern
+all: slop
 
 COMPILER_SOURCES := $(wildcard src/*.s) src/crc.inc native/task/runtime.s native/task/float-x86_64.s native/task/workers-x86_64.s native/task/pool-x86_64.s native/task/io-x86_64.s native/task/fs-x86_64.s native/task/proc-x86_64.s native/task/files-x86_64.s native/task/json-x86_64.s native/aarch64/ops.inc
 
 COMPILER_SOURCES += src/wasm_ops.inc
 
-kern: $(COMPILER_SOURCES)
+# Build each tool once. The original names keep existing scripts and measurements runnable.
+slop kern &: $(COMPILER_SOURCES)
 	mkdir -p build
 	as --64 -g src/kern.s -o build/kern.o
-	ld -z noexecstack build/kern.o -o kern
+	ld -z noexecstack build/kern.o -o slop
+	ln -f slop kern
 
 solver:
 	uv venv --allow-existing .venv
 	uv pip install z3-solver==5.5.0.0
 
 clean:
-	rm -rf build kern kern-cross
+	rm -rf build slop slop-cross kern kern-cross
 
 .PHONY: wasm wasm-test wasm-browser wasm-bench wasm-paint
 wasm: kern
@@ -29,7 +31,7 @@ wasm-test: kern
 	node tests/wasm_findbytes.mjs
 	node tests/wasm_dropbefore.mjs
 	node tests/wasm_chunks.mjs
-	@if test -n "$$KERN_WABT"; then python3 tools/wasm_ops.py --check; fi
+	@if test -n "$${SLOP_WABT:-$$KERN_WABT}"; then python3 tools/wasm_ops.py --check; fi
 
 wasm-paint: kern
 	python3 -B -m rune.paint.build --target wasm32 -o build/paint.wasm
@@ -38,7 +40,7 @@ wasm-paint: kern
 wasm-browser: wasm-test
 	python3 tests/wasm_browser.py
 	python3 tests/wasm_paint.py
-	python3 bench/web/paint.py --rounds 1 --engines $$(echo "$${KERN_WEB_ENGINES:-chromium}" | tr ',' ' ')
+	python3 bench/web/paint.py --rounds 1 --engines $$(echo "$${SLOP_WEB_ENGINES:-$${KERN_WEB_ENGINES:-chromium}}" | tr ',' ' ')
 
 wasm-bench: wasm-test
 	python3 bench/web/bench.py
@@ -356,6 +358,7 @@ site-check: kern distance-test
 	node tests/spring.cjs
 	python3 tools/site.py --check
 	node --check docs/data.js
+	node --check docs/measurements.js
 	node --check docs/site.js
 	node --check docs/status.js
 	.venv/bin/python tests/benchmarks.py
@@ -425,7 +428,7 @@ proof-controls:
 	python3 -m evaluation.proof_tasks --all > build/proof-controls.jsonl
 
 .PHONY: cross cross-test
-cross: kern-cross
+cross: slop-cross
 
 build/arm-templates.bin: native/aarch64/templates.s native/task/arm.s native/task/float-aarch64.s native/task/workers-aarch64.s native/task/pool-aarch64.s native/task/io-aarch64.s native/task/fs-aarch64.s native/aarch64/ops.inc
 	mkdir -p build
@@ -433,9 +436,10 @@ build/arm-templates.bin: native/aarch64/templates.s native/task/arm.s native/tas
 	LC_ALL=C readelf -rW build/arm-templates.o | grep -Fxq 'There are no relocations in this file.'
 	objcopy -I elf64-little -O binary --only-section=.text build/arm-templates.o $@
 
-kern-cross: $(COMPILER_SOURCES) build/arm-templates.bin
+slop-cross kern-cross &: $(COMPILER_SOURCES) build/arm-templates.bin
 	as --64 -g --defsym ENABLE_ARM=1 src/kern.s -o build/cross.o
-	ld -z noexecstack build/cross.o -o $@
+	ld -z noexecstack build/cross.o -o slop-cross
+	ln -f slop-cross kern-cross
 
 # Replay the same compiler with one optimization disabled.
 build/kern-stream: private PROFILE := FIXED_STREAM
@@ -618,12 +622,13 @@ cli-test: utilities
 	python3 tests/deadlines.py build/lfetch
 
 .PHONY: fmt format-test agent-controls foundations
-fmt: build/kernfmt
+fmt: build/slopfmt
 
-build/kernfmt: native/fmt/fmt.s
+build/slopfmt build/kernfmt &: native/fmt/fmt.s
 	mkdir -p build
 	as --64 $< -o build/fmt.o
-	ld -z noexecstack build/fmt.o -o $@
+	ld -z noexecstack build/fmt.o -o build/slopfmt
+	ln -f build/slopfmt build/kernfmt
 
 format-test: build/kernfmt kern kern-cross
 	python3 tests/format.py
@@ -635,10 +640,11 @@ agent-controls:
 foundations: kern kern-cross
 	python3 -B tests/foundations.py
 
-build/kern-locate: native/locate/locate.s src/crc.inc
+build/slop-locate build/kern-locate &: native/locate/locate.s src/crc.inc
 	mkdir -p build
 	as --64 $< -o build/locate.o
-	ld -z noexecstack build/locate.o -o $@
+	ld -z noexecstack build/locate.o -o build/slop-locate
+	ln -f build/slop-locate build/kern-locate
 
 .PHONY: debug-test debugger-test utility-proofs
 debug-test: kern kern-cross build/kern-locate

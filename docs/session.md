@@ -1,10 +1,10 @@
 # Compiler sessions
 
-Use `kern session` when an editor or build tool checks a file before building it. Kern can reuse the last successful batch of solver answers within that process. It still reads the current files, checks the policy, elaborates the program, computes all obligations and generates the requested image again. Standalone commands and release signing continue to verify from scratch.
+Use `slop session` when an editor or build tool checks a file before building it. Slop can reuse the last successful batch of solver answers within that process. It still reads the current files, checks the policy, elaborates the program, computes all obligations and generates the requested image again. Standalone commands and release signing continue to verify from scratch.
 
 ## Try it
 
-Run `make kern solver` from the repository root. This Python client sends the two commands through a private pipe and checks both replies before using the executable.
+Run `make slop solver` from the repository root. This Python client sends the two commands through a private pipe and checks both replies before using the executable.
 
 ```python
 import json
@@ -31,7 +31,7 @@ With the local solver and Linux file leases available, the result is `['miss', '
 
 ## Protocol
 
-Each frame begins with a four-byte little-endian unsigned payload size from 1 to 65,536. The payload contains 2 to 64 NUL-terminated argument strings, including `check` or `build` and the source path. There is no executable name, shell quoting or command expansion. Paths are relative to the session working directory unless absolute. The compiler consumes one frame at a time, forks a fresh worker for it and disconnects that worker from the request pipe. `kern-cross session` accepts `--target aarch64`.
+Each frame begins with a four-byte little-endian unsigned payload size from 1 to 65,536. The payload contains 2 to 64 NUL-terminated argument strings, including `check` or `build` and the source path. There is no executable name, shell quoting or command expansion. Paths are relative to the session working directory unless absolute. The compiler consumes one frame at a time, forks a fresh worker for it and disconnects that worker from the request pipe. `slop-cross session` accepts `--target aarch64`.
 
 Read one JSON object per line from stdout. Status 0 means that request succeeded. Status 1 rejects it and clears the cached proof. A worker error can include a JSON diagnostic on stderr. Drain stderr concurrently or inherit it. A nonzero supervisor exit, missing line or invalid frame makes outstanding requests unusable. EOF between frames closes the session. Require both a successful request and a complete response before using an output file. An existing file can survive a failed build.
 
@@ -49,7 +49,7 @@ The `queries` count reports the current batch size on success. Rejections report
 
 The [assembly supervisor](../src/session.s) owns one anonymous slot. Only a completed verification can populate it. A failed worker or failed publication invalidates it before the next request. There is no network endpoint, disk cache, import command or trusted client success flag.
 
-Kern compares both complete source snapshots, including a separate laws file, policy presence, target, strict mode, effect permissions (including `--spawn` and `--files`), solver mode (including `--order`), task profile (including `--opt`), query count, exact SMT script and each query's diagnostic, line number, expected polarity and script position. The current policy, when present, must match the newly computed manifest before lookup. Switching between native targets, scalar WebAssembly, `--batch` and `--batch --simd` invalidates reuse even if the solver queries are identical. Comment edits also invalidate reuse. Paths can change without changing the proof. The output destination, map request and choice between checking and building have no role in the proof. Each request still checks the current output paths. Only the solver step can be skipped.
+Slop compares both complete source snapshots, including a separate laws file, policy presence, target, strict mode, effect permissions (including `--spawn` and `--files`), solver mode (including `--order`), task profile (including `--opt`), query count, exact SMT script and each query's diagnostic, line number, expected polarity and script position. The current policy, when present, must match the newly computed manifest before lookup. Switching between native targets, scalar WebAssembly, `--batch` and `--batch --simd` invalidates reuse even if the solver queries are identical. Comment edits also invalidate reuse. Paths can change without changing the proof. The output destination, map request and choice between checking and building have no role in the proof. Each request still checks the current output paths. Only the solver step can be skipped.
 
 The current key must match two byte copies and a length with its complement. A discrepancy forces a fresh check. Each of two slots and the private scratch mapping reserves 49 MiB plus 144 bytes for a key. The bound covers two 8 MiB files with lengths, a 32 MiB script, 32,768 query records and framing. Pages are committed on demand. The copies are one logical entry. Memory is private to a session and its compiler workers. The supervisor can retain source text and proof data, including bytes left beyond a shorter replacement. Use one trusted client and one trust domain per session. End it before changing projects or dependencies.
 

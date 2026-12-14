@@ -1,0 +1,4 @@
+interface:
+  display_name: "Port to Slop"
+  short_description: "Port software to Slop and check behavior"
+  default_prompt: "Use $slop-port to move one part of this project to Slop and test it against the original."

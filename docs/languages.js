@@ -2,7 +2,7 @@
 
 const languages = (() => {
   const marks = {
-    Kern: "../mark.svg", Blood: "blood.svg", Bend: "bend.png", Lean: "lean.png", Zero: "zero.ico",
+    Slop: "../mark.svg", Blood: "blood.svg", Bend: "bend.png", Lean: "lean.png", Zero: "zero.ico",
     C: "c.svg", "C++": "cplusplus.svg", Rust: "rust.svg", Swift: "swift.svg", Zig: "zig.svg",
     Go: "go.svg", Python: "python.svg", Ruby: "ruby.svg", Lua: "lua.svg", PHP: "php.svg",
     JavaScript: "javascript.svg", Node: "nodejs.svg", Deno: "denojs.svg", Bun: "bun.svg",
@@ -14,8 +14,8 @@ const languages = (() => {
     Assembly: 1, Mk: 2, "Objective-C": "objectivec.svg", CleverLang: 19
   };
   const aliases = {
-    Strict: "Kern", Previous: "Kern", Prior: "Kern", Scan: "Kern", Stream: "Kern",
-    SIMD: "Kern", Scalar: "Kern", Opt: "Kern", Default: "Kern", GCC: "C", Clang: "C",
+    Strict: "Slop", Previous: "Slop", Prior: "Slop", Scan: "Slop", Stream: "Slop",
+    SIMD: "Slop", Scalar: "Slop", Opt: "Slop", Default: "Slop", GCC: "C", Clang: "C",
     dust: "Rust", diskus: "Rust", dua: "Rust", ObjC: "Objective-C", ASM: "Assembly",
     "Zero-lang": "Zero", ZeroLang: "Zero", "Ruby on Rails": "Rails"
   };
@@ -68,6 +68,14 @@ const languages = (() => {
     const best = Math.min(...valid);
     return valid.length > 1 && valid.filter(n => n === best).length === 1 ? best : null;
   }
-  return {marks, mark, language, peerName, icon, label, winner};
+  // Recorded trials and their original labels stay available in the downloads.
+  // Apply the current name to labels and matching dictionary keys in the UI.
+  function present(value) {
+    if (typeof value === "string") return value.replace(/\bKern\b/g, "Slop");
+    if (Array.isArray(value)) return value.map(present);
+    if (value === null || typeof value !== "object") return value;
+    return Object.fromEntries(Object.entries(value).map(([key, v]) => [present(key), present(v)]));
+  }
+  return {marks, mark, language, peerName, icon, label, winner, present};
 })();
 if (typeof module !== "undefined") module.exports = languages;

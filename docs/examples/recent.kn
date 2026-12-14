@@ -1,4 +1,4 @@
-# Local studies. Unscored. Run ./kern check docs/examples/recent.kn
+# Local studies. Unscored. Run ./slop check docs/examples/recent.kn
 # Original, first round, fixed third round, recursive third round.
 table searches {
   transfer confirmation proved
@@ -11,7 +11,7 @@ table searches {
 # Build 8ada99d. Median ns per frame rounded after pooling both orders.
 # Engine 0 Node, 1 Chromium, 2 Firefox, 3 WebKit. Peer is the lowest competing median.
 table frames {
-  width height engine kern_ns peer_ns
+  width height engine slop_ns peer_ns
   960 400 0 111807 152963
   ^ ^ 1 108333 146667
   ^ ^ 2 ^ 108333
@@ -30,7 +30,7 @@ table frames {
   ^ 8 3 ^ ^
 }
 
-# Find vs glibc, find vs previous Kern, compare vs glibc, compare vs previous Kern.
+# Find vs glibc, find vs previous Slop, compare vs glibc, compare vs previous Slop.
 table batches {
   lower unclear higher
   10 2 0
@@ -39,8 +39,8 @@ table batches {
   3 28 5
 }
 
-# Process and prepared work vs prior Kern then GCC, Clang and Rust together.
-# Last two rows isolate helpers vs prior Kern then bounds-checked libc.
+# Process and prepared work vs prior Slop then GCC, Clang and Rust together.
+# Last two rows isolate helpers vs prior Slop then bounds-checked libc.
 table adjacent {
   faster unclear slower
   0 7 0

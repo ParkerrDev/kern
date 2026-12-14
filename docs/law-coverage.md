@@ -5,7 +5,7 @@ An agent implementing a clamp can return 99 for the input 100 and still prove th
 The [coverage checker](../tools/law_coverage.py) reads an existing file of `law` and `never` declarations. It looks for one input and two different signed 64-bit outputs that satisfy all applicable declarations. Run it from a checkout with the compiler and the pinned Python Z3 package.
 
 ```sh
-make kern solver
+make slop solver
 .venv/bin/python tools/law_coverage.py bench/compact/clamp.kn --laws examples/ceiling.laws.kn
 .venv/bin/python tools/law_coverage.py bench/compact/clamp.kn --laws bench/clamp.laws.kn
 .venv/bin/python tools/law_coverage.py examples/odd.kn --laws examples/odd.laws.kn
@@ -21,7 +21,7 @@ The first command after setup reports an ambiguity. One possible witness is inpu
 
 A successful or ambiguous check also identifies the exact program, laws and SMT query by SHA-256. Solvers can choose different valid witnesses. An empty `applicable` list identifies an uncovered input. For example, these laws both hold for `fn main(x)=x`.
 
-```kern
+```slop
 law left(x) req x<0 = main(x)==x
 law right(y) req y>0 = main(y)==y
 ```
@@ -30,7 +30,7 @@ Neither applies at zero. Add `law zero(x) req x==0 = main(x)==0` to specify the 
 
 ## Replay the reasoning
 
-The tool first asks Kern to [check each external law in strict mode](language.md#strict-external-laws). This establishes that the submitted implementation supplies an allowed output. It then reads the compiler's strict challenges, keeps the input restrictions and substitutes two fresh signed words for the result of each direct call. It uses the same candidate answer across all laws at that input. The query asks whether the first answer can be less than the second. Any distinct pair can be ordered this way.
+The tool first asks Slop to [check each external law in strict mode](language.md#strict-external-laws). This establishes that the submitted implementation supplies an allowed output. It then reads the compiler's strict challenges, keeps the input restrictions and substitutes two fresh signed words for the result of each direct call. It uses the same candidate answer across all laws at that input. The query asks whether the first answer can be less than the second. Any distinct pair can be ordered this way.
 
 ```sh
 .venv/bin/python tools/law_coverage.py examples/odd.kn --laws examples/odd.laws.kn --smt > build/coverage.smt2
@@ -47,4 +47,4 @@ In export mode, exit zero means the query was written. The solver's `unsat` answ
 
 Each declaration must pass all its integer parameters to `main` exactly once per call, in a consistent order within that declaration. Repeated calls on the same tuple, renamed parameters, different argument order between declarations, input conditions and built-in arithmetic are supported. The checker declines nested calls, comparisons of different input tuples, implementation helpers and unsupported solver encodings. It considers the full signed 64-bit domain, including inputs outside any narrower law parameter types.
 
-The checker trusts Kern's strict verdict, the compiler's SMT export, the Python translation and Z3. Lean proves the mathematical reduction. It does not verify those tools or the emitted executable. A unique rule can still describe the wrong task. The check covers the return value of a pure entry point and says nothing about resource limits, I/O or termination of other programs.
+The checker trusts Slop's strict verdict, the compiler's SMT export, the Python translation and Z3. Lean proves the mathematical reduction. It does not verify those tools or the emitted executable. A unique rule can still describe the wrong task. The check covers the return value of a pure entry point and says nothing about resource limits, I/O or termination of other programs.

@@ -18,7 +18,7 @@ def check(browser, width, compact):
     page.set_default_timeout(15000)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.goto((ROOT / f"build/kern-{name}.html").as_uri())
+    page.goto((ROOT / f"build/slop-{name}.html").as_uri())
     status = page.locator("output")
     for key in ("paint", "transforms", "blur", "images", "backdrop"):
         if key != "paint":

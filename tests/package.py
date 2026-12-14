@@ -83,13 +83,16 @@ class Package(unittest.TestCase):
         return self.invoke("make", "-f", RECIPE, command, *args, error=error)
 
     def check_receipt(self, prefix):
-        name = "share/kern/artifacts.sha256"
+        name = "share/slop/artifacts.sha256"
+        self.assertTrue((prefix / "share/kern").samefile(prefix / "share/slop"))
+        for tool in ("slop", "slop-cross", "slopfmt", "slop-locate"):
+            self.assertTrue((prefix / "bin" / tool).samefile(prefix / "bin" / tool.replace("slop", "kern")))
         self.invoke("sha256sum", "--strict", "--check", name, cwd=prefix)
         lines = (prefix / name).read_text().splitlines()
         self.assertEqual({line.split("  ", 1)[1] for line in lines},
                          {str(p.relative_to(prefix)) for p in prefix.rglob("*")
                           if p.is_file()} - {name})
-        self.assertEqual((prefix / "share/kern/kern.lock").read_bytes(),
+        self.assertEqual((prefix / "share/slop/kern.lock").read_bytes(),
                          (self.tree / LOCK).read_bytes())
         return lines
 
@@ -116,18 +119,18 @@ class Package(unittest.TestCase):
         self.assertFalse((self.tree / "kern").exists())
         tool = prefix / "bin"
         wing = self.base / "wing"
-        self.invoke(tool / "kern", "synth", "shape", ROOT / "examples/synthesis/geometry/wing.kn",
+        self.invoke(tool / "slop", "synth", "shape", ROOT / "examples/synthesis/geometry/wing.kn",
                     "--budget", "16", "-o", wing, cwd=self.base)
-        self.invoke(tool / "kern", "synth", "mesh", wing / "winner.kn",
+        self.invoke(tool / "slop", "synth", "mesh", wing / "winner.kn",
                     "-o", wing / "replay.obj", cwd=self.base)
         self.assertEqual((wing / "winner.obj").read_bytes(), (wing / "replay.obj").read_bytes())
-        replay = self.invoke(tool / "kern", "synth", "replay",
+        replay = self.invoke(tool / "slop", "synth", "replay",
                              ROOT / "examples/synthesis/replay.kn", cwd=self.base)
         self.assertTrue(replay.startswith(b"# -4.5 7.75\n# 2.0 3.0\ntable binary64 {"))
         source = self.base / "id.kn"
         source.write_text("fn main(x) = x\n")
-        self.invoke(tool / "kernfmt", "--check", source)
-        for compiler, arch, machine in (("kern", "x86_64", 62), ("kern-cross", "aarch64", 183)):
+        self.invoke(tool / "slopfmt", "--check", source)
+        for compiler, arch, machine in (("slop", "x86_64", 62), ("slop-cross", "aarch64", 183)):
             binary = self.base / arch
             self.invoke(tool / compiler, "build", source, "--no-solver", "--target", arch,
                         "--map", "-o", binary)
@@ -137,18 +140,18 @@ class Package(unittest.TestCase):
             mapping = binary.with_suffix(".kmap")
             offset, line = struct.unpack_from("<QQ", mapping.read_bytes(), 48)
             self.assertEqual(line, 1)
-            self.assertEqual(self.invoke(tool / "kern-locate", source, mapping, binary, str(offset)),
+            self.assertEqual(self.invoke(tool / "slop-locate", source, mapping, binary, str(offset)),
                              os.fsencode(source) + b":1\n" + source.read_bytes())
         self.assertEqual(self.invoke(self.base / "x86_64", "-42"), b"-42\n")
         records = ROOT / "examples/records.kn"
-        self.invoke(tool / "kernfmt", "--check", records)
-        for compiler, target in (("kern","x86_64"), ("kern-cross","aarch64")):
+        self.invoke(tool / "slopfmt", "--check", records)
+        for compiler, target in (("slop","x86_64"), ("slop-cross","aarch64")):
             self.invoke(tool / compiler, "build", records, "--io", "--no-solver", "--target",
                         target, "-o", self.base / ("sample-"+target))
         demo = self.base / "borrow.kn"
         src = "task {buf b[8]; proc main(){borrow var x=b {x[0]=5;} return 0;}}"
         demo.write_text(src)
-        for compiler, target in (("kern","x86_64"), ("kern-cross","aarch64")):
+        for compiler, target in (("slop","x86_64"), ("slop-cross","aarch64")):
             args = [tool / compiler, "check", demo, "--io", "--target", target]
             self.invoke(*args)
             demo.write_text(src.replace("var x", "x"))
@@ -250,29 +253,29 @@ class Package(unittest.TestCase):
         self.assertEqual(sha256(solver.read_bytes()).hexdigest(), Z3_SHA)
         self.assertIn(b"Z3 version 5.5.0", self.invoke(solver, "-version"))
         app = self.base / "clamp"
-        self.invoke(self.prefix / "bin/kern", "build", ROOT / "examples/clamp.kn", "--strict",
+        self.invoke(self.prefix / "bin/slop", "build", ROOT / "examples/clamp.kn", "--strict",
                     "--laws", ROOT / "examples/laws.kn", "-o", app)
         self.assertEqual(self.invoke(app, "101"), b"100\n")
         if shutil.which("qemu-aarch64-static"):
             selection = self.base / "selection"
-            self.invoke(self.prefix / "bin/kern", "synth", "solve", ROOT / "examples/specs/clamp.kn",
+            self.invoke(self.prefix / "bin/slop", "synth", "solve", ROOT / "examples/specs/clamp.kn",
                         "-o", selection)
             self.assertIn(b"clamp(", (selection / "winner.kn").read_bytes())
         examples = ROOT / "examples/synthesis"
         destination = self.base / "graph"
-        self.invoke(self.prefix / "bin/kern", "synth", "evolve", examples / "distance.train.kn",
+        self.invoke(self.prefix / "bin/slop", "synth", "evolve", examples / "distance.train.kn",
                     "--spec", examples / "distance.spec.kn", "--sketch", examples / "evolve/distance.kn",
                     "--holdout", examples / "distance.test.kn", "-o", destination, cwd=self.base)
         self.assertEqual(self.invoke(destination / "winner", "7", "-6"), b"13\n")
         profile = self.base / "profile.kn"
-        self.invoke(self.prefix / "bin/kern", "synth", "profile", examples / "distance.train.kn",
+        self.invoke(self.prefix / "bin/slop", "synth", "profile", examples / "distance.train.kn",
                     "--budget", "100", "-o", profile, cwd=self.base)
         self.assertIn("table operations", profile.read_text())
         # The installed compiler may use only its own leased provider.
         from struct import pack
         subject = ROOT / "examples/clamp.kn"
         request = b"check\0" + os.fsencode(subject) + b"\0"
-        reply = subprocess.run([self.prefix / "bin/kern", "session"], env=self.env,
+        reply = subprocess.run([self.prefix / "bin/slop", "session"], env=self.env,
                                input=(pack("<I", len(request))+request)*2,
                                capture_output=True, timeout=15, check=True)
         self.assertEqual(reply.stderr, b"")
@@ -281,7 +284,7 @@ class Package(unittest.TestCase):
             b'{"status":0,"proof":"hit","queries":3}'])
         digit = ROOT / "examples/digit.kn"
         policy = self.base / "reviewed.json"
-        for compiler, target in (("kern", "x86_64"), ("kern-cross", "aarch64")):
+        for compiler, target in (("slop", "x86_64"), ("slop-cross", "aarch64")):
             tool = self.prefix / "bin" / compiler
             policy.write_bytes(self.invoke(tool, "assumptions", digit, "--target", target))
             self.invoke(tool, "build", digit, "--target", target, "--policy", policy, "-o", app)

@@ -1,7 +1,8 @@
-import { compileKern, createKernWorker, loadKern, loadKernStream, createKernStreamWorker } from '../docs/web/kern.mjs'
+import type { SlopKernel } from '../docs/web/slop.mjs'
+import { compileSlop, createSlopWorker, loadSlop, loadSlopStream, createSlopStreamWorker } from '../docs/web/slop.mjs'
 
-const compiled = await compileKern({scalar: './shader.wasm', simd: './vector.wasm'})
-const shader = await loadKern(compiled)
+const compiled = await compileSlop({scalar: './shader.wasm', simd: './vector.wasm'})
+const shader: SlopKernel = await loadSlop(compiled)
 const batch = shader.prepareMap(2)
 batch.input.set([1n,2n,3n,4n,5n,6n,7n,8n,9n,10n])
 const words: BigInt64Array = batch.run()
@@ -12,7 +13,7 @@ const pixels: Uint8ClampedArray<ArrayBuffer> = prepared.run(1n, 2, 3)
 const picture = new ImageData(prepared.pixels, prepared.width, prepared.height)
 // @ts-expect-error A frame accepts signed integers, never strings
 prepared.run('5', 2, 3)
-const worker = await createKernWorker(compiled)
+const worker = await createSlopWorker(compiled)
 const bitmap: ImageBitmap = await worker.renderBitmap(8, 4, 1, 2n, 3)
 bitmap.close()
 // @ts-expect-error Dimensions must be numbers
@@ -24,20 +25,20 @@ const moved: BigInt64Array<ArrayBuffer> = await worker.mapTransferred(batch.inpu
 worker.mapTransferred(new BigInt64Array(new SharedArrayBuffer(40)))
 worker.close()
 
-// @ts-expect-error Kern words are signed BigInts or safe integers
+// @ts-expect-error Slop words are signed BigInts or safe integers
 shader.run('5')
 // @ts-expect-error Packed batches are signed i64 arrays
 shader.map(new Uint32Array(4))
 
-const stream = await loadKernStream('./task.wasm')
-const result = stream.run(new TextEncoder().encode('Kern'), 20)
-const remote = await createKernStreamWorker(stream.module)
+const stream = await loadSlopStream('./task.wasm')
+const result = stream.run(new TextEncoder().encode('Slop'), 20)
+const remote = await createSlopStreamWorker(stream.module)
 const choices = { scalar: './count.wasm', simd: './count-vector.wasm' }
-const selected = await loadKernStream(choices)
-const offscreen = await createKernStreamWorker(choices)
+const selected = await loadSlopStream(choices)
+const offscreen = await createSlopStreamWorker(choices)
 offscreen.close()
 // @ts-expect-error A SIMD alternative requires a scalar source.
-loadKernStream({ simd: './count-vector.wasm' })
+loadSlopStream({ simd: './count-vector.wasm' })
 // @ts-expect-error Modules cannot be used as task inputs.
 selected.run(stream.module)
 const bytes: Uint8Array = (await remote.run(result.output)).output
@@ -57,11 +58,11 @@ stream.runStream(new ReadableStream<string>())
 writer.write('a')
 remote.close()
 // @ts-expect-error Streams consume bytes, callers choose their text encoding
-stream.run('Kern')
+stream.run('Slop')
 
-import { loadKernChunks, createKernChunkWorker } from '../docs/web/chunks.mjs'
+import { loadSlopChunks, createSlopChunkWorker } from '../docs/web/slop.mjs'
 
-const incremental = await loadKernChunks(choices)
+const incremental = await loadSlopChunks(choices)
 const session = incremental.open({chunkSize: 32, outputLimit: 2})
 const part = session.push(bytes)
 const emitted: typeof part | null = session.consume(bytes)
@@ -71,7 +72,7 @@ const end = session.finish()
 const sink = new WritableStream<Uint8Array>()
 const stats = await incremental.pipe(file, sink, {maxInput: 512, maxOutput: 1024})
 const size: number = stats.memoryBytes
-const background = await createKernChunkWorker(incremental.module)
+const background = await createSlopChunkWorker(incremental.module)
 await background.pipe(file.stream(), sink, {signal:new AbortController().signal})
 background.close()
 // @ts-expect-error The pipe expects a byte sink
@@ -81,9 +82,9 @@ session.push('bytes')
 // @ts-expect-error Independent sessions only exist on the local path
 background.open()
 
-import { createKernLibraryWorker, loadKernLibrary } from '../docs/web/library.mjs'
+import { createSlopLibraryWorker, loadSlopLibrary } from '../docs/web/slop.mjs'
 
-const backgroundColors = await createKernLibraryWorker('./colors-batch.wasm')
+const backgroundColors = await createSlopLibraryWorker('./colors-batch.wasm')
 const rgbaWord: bigint = await backgroundColors.bind('rgba',4)(1,2n,3,4)
 const remoteLuma = backgroundColors.bindMapI32('luma',3)
 const grayWords: Int32Array<ArrayBuffer> = await remoteLuma.mapTransferred(new Int32Array(6))
@@ -95,7 +96,7 @@ remoteLuma.mapTransferred(new Int32Array(new SharedArrayBuffer(12)))
 // @ts-expect-error i32 rows require signed Number storage.
 remoteLuma.map(new BigInt64Array(3))
 backgroundColors.close()
-const colors = await loadKernLibrary('./colors.wasm')
+const colors = await loadSlopLibrary('./colors.wasm')
 const batchRGBA = colors.bindMap('rgba', 4)
 const packed: BigInt64Array = batchRGBA.map(new BigInt64Array(8))
 const batchLuma = colors.bindMapI32('luma', 3)
@@ -115,12 +116,12 @@ rgba(1, 2, 3)
 // @ts-expect-error The checked wrapper rejects strings
 rgba(1, 2, 3, '4')
 
-const rolling = await loadKernLibrary('./rolling.wasm')
+const rolling = await loadSlopLibrary('./rolling.wasm')
 const push = rolling.bind('push', 1)
 const sum: bigint = push(12)
 const newest: bigint = rolling.bind('recent', 1)(0n)
 const cleared: bigint = rolling.bind('reset', 0)()
-const numbers = await loadKernLibrary('./rolling-i32.wasm')
+const numbers = await loadSlopLibrary('./rolling-i32.wasm')
 const send = numbers.bindI32('push', 1)
 const numberSum: number = send(10)
 const reset: number = numbers.bindI32('reset', 0)()
@@ -133,10 +134,10 @@ const wideSum: bigint = send(1)
 // @ts-expect-error One sample per call
 push(1, 2)
 
-const vectors = await loadKernLibrary('./vectors-batch.wasm')
+const vectors = await loadSlopLibrary('./vectors-batch.wasm')
 const distance: number = vectors.bindF64('length64', 2)(0.25, 1)
 const lengths: Float32Array = vectors.bindMapF32('length32', 2).map(Float32Array.of(3,4))
-const vectorsWorker = await createKernLibraryWorker(vectors.module)
+const vectorsWorker = await createSlopLibraryWorker(vectors.module)
 const norm: number = await vectorsWorker.bindF32('length32', 2)(3,4)
 const norms: Float64Array<ArrayBuffer> =
   await vectorsWorker.bindMapF64('length64', 2).mapTransferred(Float64Array.of(3,4))

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kern geometry study</title>
+<title>Slop geometry study</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;color:var(--foreground,#171918);font:14px var(--font-sans,system-ui);font-variant-numeric:tabular-nums}
@@ -125,7 +125,7 @@ function update(){
  by("note").textContent=[
  "Fixed 12 m span and 0.6 lift coefficient. Induced drag is rechecked with 64 modes. The search uses 16.",
  "The shell must enclose at least 6 m³ and leave room for a centered cargo box. Surface area is the objective.",
- "A custom Kern generator varies the outer width and height while keeping the opening fixed. The target is 128 cm³."
+ "A custom Slop generator varies the outer width and height while keeping the opening fixed. The target is 128 cm³."
  ][item];
  schedule();
 }

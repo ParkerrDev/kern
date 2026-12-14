@@ -29638,27 +29638,27 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "963e24ddb7a734940e884ff8ac959a46d757b788d98088a0d69e55e3978e7b3d"
+      "sha256": "8bb30656c16b3b2a35474927b1c235b06a39c2da8db2d3e1858506f33fb6f6eb"
     },
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "32557a8d609196b3bcc9cd76b76cc60db86d27576603d53797fe94a468a883ce"
+      "sha256": "684bed22712c5bc0ba6782f5b1495fcae904036b2e819fe8ea7a3aa280520c63"
     },
     "network": {
       "label": "Transfer client limits",
       "path": "docs/network.md",
-      "sha256": "936c6e9a724e0d84a27614a78e96b7283489f8777ee69bde60e7c1fd32c1c6d2"
+      "sha256": "546d5dd007d08666b3a39dacea4902934ee7f9f9fad0e448a7b1bb30edeb2d58"
     },
     "security": {
       "label": "Threat model",
       "path": "docs/security.md",
-      "sha256": "32cbccd3c993194132c50f974276040ba081847e3fc0c900a9d109574835f5ea"
+      "sha256": "d548f85a09e1ed9930ed9eece7cec8c7ab81374e71fec439007af08f34ca5ad8"
     },
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "f510587fda31a47d18e1a40e4b6a67b577487d9260dbf4bd13ca8eba4eb0f90d"
+      "sha256": "18fb387a802d493e3417e16b75d9ec9c6856db699cedf00b62da17147a142820"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -29673,7 +29673,7 @@
     "artifact": {
       "label": "Package and offline installation",
       "path": "packaging/README.md",
-      "sha256": "7005cd04e762c467e45bc7e5e97dfa727492383b63e597c509be8528df9dcd6f"
+      "sha256": "7b2b174730dcf7271e6832d90e28fa735fabde6f36c0924d52b66d12a7ef6c6e"
     },
     "records": {
       "label": "Record checks",
@@ -31363,7 +31363,7 @@
     "wordReport": {
       "label": "Bitwise proof checks and timing limits",
       "path": "docs/word-checks.md",
-      "sha256": "5ab393a3191a599c43f4b807f2b817eb9dd5956e3ccef938c066a7103fec69b0"
+      "sha256": "df18af5cd1255207e493cf92e0f407c036d606a0604e3f249341aa8a9d14dcfe"
     },
     "wordTrials": {
       "label": "Fresh proof checks with verdicts",
@@ -31448,7 +31448,7 @@
     "programGuide": {
       "label": "Native program checks and application proofs",
       "path": "docs/program-replay.md",
-      "sha256": "54db72b91fef951de512aaf93cd3ae2d24583edc719424b050776816f51f341c"
+      "sha256": "26a29fd8b60cba5eeaaccfb7f46205e72f4ea321b2ece996fd16a0c58db1d830"
     },
     "desktopKits": {
       "label": "Shared application archive checks",
@@ -31548,7 +31548,7 @@
     "todoOffline": {
       "label": "Offline Todo replay instructions",
       "path": "docs/todo-offline.md",
-      "sha256": "f7240788c25b50e42a700728b252a81c82d7e2aaa5d0b6d4d23abaf4ee1a8662"
+      "sha256": "b07296505fd9212ec48d2569cf1626db41aa4dbc6938b20e08bbeb3cc9f2279a"
     },
     "todoUpdate": {
       "label": "Navigation, hit tests and input routing",
@@ -31788,7 +31788,7 @@
     "streamGuide": {
       "label": "Checking a compiled stream bridge",
       "path": "native/stream/README.md",
-      "sha256": "5c4871b5f8fc243db4c3bc23e36649311d27cc89608d3e53462087867c31e314"
+      "sha256": "5c71ab98074f07fb40dfa65964e9ab93bf0e0ed6764119e5cab5948a3fa7633f"
     },
     "channelModel": {
       "label": "Stream extents, errors and memory updates",
@@ -31963,7 +31963,7 @@
     "moduleReport": {
       "label": "Word module replay and assumptions",
       "path": "docs/word-replay.md",
-      "sha256": "939e569a2a24e9da3a60830044e94f7fc027ec3d18dae325de1bad7f15a3c7ce"
+      "sha256": "c07477610c02356d66395631a2f5ecfbc83a2c682b70d0ed0d00cf0f75e0ff08"
     },
     "moduleMask": {
       "label": "Selector certificate on both CPUs",
@@ -32153,7 +32153,7 @@
     "axiomChecker": {
       "label": "Assumption scope and policy checks",
       "path": "src/assumptions.s",
-      "sha256": "513d02ec5c737dbe449fd7c1988088b321813fa0a854b5aa188eb95e6312075e"
+      "sha256": "70f68c6ef9edc22d4bacb0eebc9a1b6a00820c974d279bb38ed79476190cb8ab"
     },
     "axiomModel": {
       "label": "Dependency closure and conditional laws",
@@ -32748,12 +32748,12 @@
     "refs": {
       "label": "Source study",
       "path": "docs/references.md",
-      "sha256": "b396d12080441314cc74b3c514e9838297862f54c9f90f572c90d51bfb7779f9"
+      "sha256": "3f4d76f0f1358846425b51a5f08b14fd92a32e0dc94deb73a918e23ea74611d3"
     },
     "bloodTools": {
       "label": "Blood and Rust utility comparison",
       "path": "docs/blood.md",
-      "sha256": "26d3a5653aabed0ea3f8c08d269a81cec85cfeb618332a98efd1ad43649faf4e"
+      "sha256": "8047962f67c8e229b90e371728d8048ebd525ace67bfd6c729ae2cc03447afba"
     },
     "orderedProof": {
       "label": "Ordered search and output",

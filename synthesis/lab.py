@@ -94,11 +94,11 @@ def design(args, work, out):
 
 def arguments(commands):
     for name, help_text in (
-        ("design", "optimize a pure Kern objective over a finite domain"),
+        ("design", "optimize a pure Slop objective over a finite domain"),
         ("refine", "feed failed proofs back into genetic search"),
         ("solve", "synthesize a pure function from a fixed output specification"),
         ("improve", "prove and measure alternatives to an existing program"),
-        ("benchmark", "time checked functions on a Kern table of expected answers"),
+        ("benchmark", "time checked functions on a Slop table of expected answers"),
         ("laws", "discover and independently check properties of a function"),
     ):
         p = commands.add_parser(name, help=help_text)

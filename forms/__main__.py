@@ -1,4 +1,4 @@
-"""Use Python 3.11 or later to build or export Kern sources with forms."""
+"""Use Python 3.11 or later to build or export Slop sources with forms."""
 import argparse
 import json
 import subprocess

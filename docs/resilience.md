@@ -4,7 +4,7 @@ A bit flip in a stored executable, a corrupted local and an unusual sensor readi
 
 | Fault | Mechanism | Outcome |
 | --- | --- | --- |
-| Changed executable bytes | `kern audit` checks size, marker and CRC-32C | Exit 1 with E48 on detected damage |
+| Changed executable bytes | `slop audit` checks size, marker and CRC-32C | Exit 1 with E48 on detected damage |
 | Loaded image differs from its stored checksum | Entry code recomputes CRC-32C before parsing arguments | Exit 65 when the check runs and detects a mismatch |
 | One flipped bit in a KTB1 file | [Explicit recovery](../forms/storage.md#recover-one-flipped-bit) with a separately saved SHA-256 | Verify a new copy or refuse the operation |
 | One corrupted replica of a `keep` scalar | Compare three full 64-bit words on read | Return the matching value and repair the outlier |
@@ -17,7 +17,7 @@ A bit flip in a stored executable, a corrupted local and an unusual sensor readi
 
 ## Three copies with different errors
 
-The [voter](language.md#bitwise-laws) returns 42 for 43, 40 and 46. Their error masks relative to 42 are 1, 2 and 4. Any number of bits can change if the masks are pairwise disjoint. For 43, 42 and 43 the shared low bit wins and the result is 43. The caller must justify the fault model. This pure function neither detects a shared error nor writes back a correction. The whole-word checks on `keep` are unchanged. See the [Kern laws](../examples/vote-bits.laws.kn) and [Lean proof](../proofs/WordProof.lean).
+The [voter](language.md#bitwise-laws) returns 42 for 43, 40 and 46. Their error masks relative to 42 are 1, 2 and 4. Any number of bits can change if the masks are pairwise disjoint. For 43, 42 and 43 the shared low bit wins and the result is 43. The caller must justify the fault model. This pure function neither detects a shared error nor writes back a correction. The whole-word checks on `keep` are unchanged. See the [Slop laws](../examples/vote-bits.laws.kn) and [Lean proof](../proofs/WordProof.lean).
 
 ## A stored table
 
@@ -31,7 +31,7 @@ The executable and desktop bridge use a different polynomial.
 
 ## A protected scalar
 
-```kern
+```slop
 fn main(a,b,c) = {
   keep m = median(a,b,c);
   watch min(a,b) <= m <= max(a,b);
@@ -41,7 +41,7 @@ fn main(a,b,c) = {
 
 `keep` costs 24 bytes of stack storage for a scalar instead of eight. The initializer runs once. Every runtime read uses the vote routine for [x86-64](../src/redundancy.s) or [AArch64](../native/aarch64/templates.s). The compiler emits no correction code for erased proofs. Whole-word voting corrects an arbitrary change to one replica when the other two are intact. Three different values cause a controlled exit. Two identical wrong values produce a wrong result, as proved by `commonFault` in [Lean](../proofs/Resilience.lean).
 
-The copies are adjacent in the same stack frame. A fault in the initial computation, a register, the address, the instruction stream or multiple replicas can defeat the scheme. Kern does not protect all memory automatically, and the model assumes the comparison and repair instructions execute correctly. Only scalar locals may use `keep`.
+The copies are adjacent in the same stack frame. A fault in the initial computation, a register, the address, the instruction stream or multiple replicas can defeat the scheme. Slop does not protect all memory automatically, and the model assumes the comparison and repair instructions execute correctly. Only scalar locals may use `keep`.
 
 `watch condition;` first requires a proof of the Boolean condition on every reachable fault-free execution. It also runs that condition at the chosen point. In contrast, `prove condition;` has no runtime cost. A watch cannot authorize an uncertain operation by assuming a condition. Use an explicit branch for recoverable input errors. Both monitoring forms, `keep` and `watch`, are excluded from raw functions and proof-only expressions.
 
@@ -49,7 +49,7 @@ The [order proof](../proofs/Order.lean) shows why a single outlier cannot move t
 
 ### Refusing a split vote
 
-```kern
+```slop
 fn main(x) = {
   keep[4] saved = x;
   saved
@@ -71,7 +71,7 @@ With a stable original and no new faults during the read, [the proof](../proofs/
 ## Outliers
 
 ```sh
-./kern build examples/anomaly.kn --strict --laws examples/outlier.laws.kn -o build/anomaly
+./slop build examples/anomaly.kn --strict --laws examples/outlier.laws.kn -o build/anomaly
 ./build/anomaly 99 100 101 103
 ./build/anomaly 99 100 101 104
 ./build/anomaly 99 100 101 2147483648
@@ -85,12 +85,12 @@ Suppose two trusted readings are 100 and 101. Whatever the third reading is, the
 
 In general, for two trusted readings `a ≤ b`, an accepted sample lies in `[a - 3*(b-a), b + 3*(b-a)]`. The center must be between the two readings and the spread cannot exceed their distance. This bound assumes the program receives the two trusted readings intact and executes correctly.
 
-The [Kern laws](../examples/outlier.laws.kn) check this bound for every position of the third reading. They also specify the exact result independently of the nested median calculation. In a sorted triple, the absolute deviations are zero and the two gaps on either side of the middle reading. The smaller gap sets the spread. One law for each possible middle position and one for invalid inputs suffice to [rule out any second answer](law-coverage.md). The [Lean proof](../proofs/Outlier.lean) derives the gap formula, bound and attainable endpoints over mathematical integers. The endpoints are attainable in the program when the witnesses fit the signed 32-bit domain.
+The [Slop laws](../examples/outlier.laws.kn) check this bound for every position of the third reading. They also specify the exact result independently of the nested median calculation. In a sorted triple, the absolute deviations are zero and the two gaps on either side of the middle reading. The smaller gap sets the spread. One law for each possible middle position and one for invalid inputs suffice to [rule out any second answer](law-coverage.md). The [Lean proof](../proofs/Outlier.lean) derives the gap formula, bound and attainable endpoints over mathematical integers. The endpoints are attainable in the program when the witnesses fit the signed 32-bit domain.
 
 The [earlier laws](../examples/anomaly.laws.kn) check several special cases. Changing the multiplier to two passes those checks but incorrectly flags 103 for the baseline 99, 100, 101. The new laws reject the change. Run the checks on x86-64 Linux with the pinned solver, Lean and `qemu-aarch64-static` installed.
 
 ```sh
-make kern kern-cross
+make slop slop-cross
 python3 -B tests/resilience.py
 .venv/bin/python -B tests/law_coverage.py
 lean -j1 -DwarningAsError=true proofs/Outlier.lean
@@ -111,4 +111,4 @@ CRC detects accidental corruption and is easy to recompute after deliberate chan
 
 `make verify` flips each bit separately in the 542-byte test executable. Offline inspection rejected all 4,336 variants. Only selected mutations to a constant and checksum were executed. [The assembly harness](../tests/faults.s) uses the same instruction macros as generated programs. It tests all 192 single-bit changes to three replicas of one word, checks the repaired storage, and exercises the two controlled error exits. The Lean model covers arbitrary words. These results depend on the stated fault assumptions.
 
-For the two-target [recovery tests](../tests/recovery_proofs.py), run `make kern kern-cross` and then `python3 -B tests/recovery_proofs.py`. Each target exercises 215 votes, 409 reads with an independent check and 66 Boolean inputs to the watch instructions. All 192 matching bit flips in two replicas stopped the checked read with status 67. The controls include a wrong result when the reference and the winning replicas have the same error.
+For the two-target [recovery tests](../tests/recovery_proofs.py), run `make slop slop-cross` and then `python3 -B tests/recovery_proofs.py`. Each target exercises 215 votes, 409 reads with an independent check and 66 Boolean inputs to the watch instructions. All 192 matching bit flips in two replicas stopped the checked read with status 67. The controls include a wrong result when the reference and the winning replicas have the same error.

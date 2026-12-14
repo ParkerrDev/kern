@@ -1,0 +1,4 @@
+interface:
+  display_name: "Write Slop"
+  short_description: "Write and verify a Slop program"
+  default_prompt: "Use $slop-write to implement this behavior in Slop and check it against an independent specification."

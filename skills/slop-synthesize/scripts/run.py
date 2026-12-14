@@ -1,4 +1,4 @@
-"""Run a bounded Kern search from a trusted Linux checkout."""
+"""Run a bounded Slop search from a trusted Linux checkout."""
 import argparse
 import json
 import os
@@ -44,7 +44,7 @@ def shortlist(files, job, deadline):
     for i, candidate in enumerate(candidates, 1):
         trial = result / f"trial{i}.kn"
         shutil.copyfile(candidate, trial)
-        command = ["./kern", "--json", "check", str(trial), "--spec", str(result / "spec.kn")]
+        command = ["./slop", "--json", "check", str(trial), "--spec", str(result / "spec.kn")]
         with (result / f"trial{i}.log").open("w+") as log:
             code = execute(command, job, deadline, log)
             if isinstance(code, str):
@@ -66,7 +66,7 @@ def run(args, job):
     deadline = time.monotonic() + args.seconds
     if args.mode == "check":
         return shortlist(args.inputs, job, deadline)
-    command = ["./kern", "synth", args.mode, *args.inputs, "-o", str(job / "result")]
+    command = ["./slop", "synth", args.mode, *args.inputs, "-o", str(job / "result")]
     with (job / "run.log").open("w") as log:
         code = execute(command, job, deadline, log)
     if isinstance(code, str):
@@ -84,8 +84,8 @@ def main():
     args = parser.parse_args()
     if not 1 <= args.seconds <= 3600:
         parser.error("use a time limit of 1 to 3600 seconds")
-    if not os.access("./kern", os.X_OK):
-        parser.error("run from the Kern checkout after make kern")
+    if not os.access("./slop", os.X_OK):
+        parser.error("run from the Slop checkout after make slop")
     if args.mode == "check":
         if len(args.inputs) < 2:
             parser.error("check needs SPEC CANDIDATE...")

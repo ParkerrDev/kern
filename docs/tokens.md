@@ -4,7 +4,7 @@ This is a comparison of three small submissions per language. It has no model us
 
 | Implementation | Clamp | Median | Between | Mean per program | With brief per task | With brief per passing task | Passed |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Kern](../bench/compact/median.kn) | 12 | 12 | 14 | 12.7 | 50.3 | 50.3 | 3/3 |
+| [Slop](../bench/compact/median.kn) | 12 | 12 | 14 | 12.7 | 50.3 | 50.3 | 3/3 |
 | [Julia](../bench/median.jl) | 16 | 11 | 12 | 13.0 | 50.7 | 50.7 | 3/3 |
 | [Ruby](../bench/median.rb) | 19 | 12 | 29 | 20.0 | 57.7 | 57.7 | 3/3 |
 | [Python](../bench/median.py) | 22 | 17 | 25 | 21.3 | 59.0 | 59.0 | 3/3 |
@@ -29,19 +29,19 @@ This is a comparison of three small submissions per language. It has no model us
 | [ASM x86-64](../bench/median.s) | 138 | 243 | 201 | 194.0 | 231.7 | 231.7 | 3/3 |
 | [Bend](../bench/median.bend) | 255 | 198 | 199 | 217.3 | 255.0 | 255.0 | 3/3 |
 
-With o200k_base the three plain Kern files totaled 38 tokens, one fewer than Julia. Kern used fewer on clamp. Julia used fewer on median and between. The difference is sensitive to formatting and the choice of these three small programs. Adding the separate Kern laws raises the total to 122. Only the Strict row includes those laws.
+With o200k_base the three plain Slop files totaled 38 tokens, one fewer than Julia. Slop used fewer on clamp. Julia used fewer on median and between. The difference is sensitive to formatting and the choice of these three small programs. Adding the separate Slop laws raises the total to 122. Only the Strict row includes those laws.
 
-We used the public tasks while developing the language. The original [clamp](../bench/clamp.kn), [median](../bench/median.kn) and [interval check](../bench/between.kn) totaled 56 tokens. The [previous pilot](https://github.com/ParkerrDev/kern/blob/0cf8ef9/docs/tokens.md) used 47. The latest version uses [checked bounds](../bench/compact/clamp.kn) and an [explicit Boolean conversion](../bench/compact/between.kn). Each has the same external law as its original. We reran all 112 cases for each Kern row and kept the recorded peer submissions and outcomes. The [five-program study](compact.json) separately compares the original and shorter forms on two CPU targets.
+We used the public tasks while developing the language. The original [clamp](../bench/clamp.kn), [median](../bench/median.kn) and [interval check](../bench/between.kn) totaled 56 tokens. The [previous pilot](https://github.com/ParkerrDev/slop/blob/0cf8ef9/docs/tokens.md) used 47. The latest version uses [checked bounds](../bench/compact/clamp.kn) and an [explicit Boolean conversion](../bench/compact/between.kn). Each has the same external law as its original. We reran all 112 cases for each Slop row and kept the recorded peer submissions and outcomes. The [five-program study](compact.json) separately compares the original and shorter forms on two CPU targets.
 
 ## How the tokenizer changes the result
 
-The one-token lead depends on the tokenizer. Each column below counts exactly the same files. Each number is the total across the three programs, excluding the briefs. Kern strict also includes the three external law files.
+The one-token lead depends on the tokenizer. Each column below counts exactly the same files. Each number is the total across the three programs, excluding the briefs. Slop strict also includes the three external law files.
 
-| Tokenizer | Kern | Julia | Python | Kern strict |
+| Tokenizer | Slop | Julia | Python | Slop strict |
 | --- | ---: | ---: | ---: | ---: |
-| [o200k_base](https://parkerrdev.github.io/kern/?compare=Julia#compare) | 38 | 39 | 64 | 122 |
-| [cl100k_base](https://parkerrdev.github.io/kern/?compare=Julia&encoding=cl100k_base#compare) | 38 | 37 | 64 | 122 |
-| [p50k_base](https://parkerrdev.github.io/kern/?compare=Julia&encoding=p50k_base#compare) | 55 | 49 | 85 | 163 |
+| [o200k_base](https://parkerrdev.github.io/slop/?compare=Julia#compare) | 38 | 39 | 64 | 122 |
+| [cl100k_base](https://parkerrdev.github.io/slop/?compare=Julia&encoding=cl100k_base#compare) | 38 | 37 | 64 | 122 |
+| [p50k_base](https://parkerrdev.github.io/slop/?compare=Julia&encoding=p50k_base#compare) | 55 | 49 | 85 | 163 |
 
 [Download all counts](tokenizers.csv) for 24 submissions per task. The site lets you switch tokenizers in the direct comparison and program chart. The leaderboard and other studies keep their original counts. Tokenizers split the same text into different units. These are alternative measurements of the same 72 submissions, so they do not increase the number of tasks tested.
 
@@ -54,7 +54,7 @@ cmp docs/tokenizers.csv build/recount.csv
 
 ## Reproduction
 
-The [original group](../bench/tokens.json) and [additional implementations](../bench/peer-tokens.json) use identical briefs, counters and test inputs. Both reports include the files, SHA-256 digests, test counts and outcomes. The newer Kern sources ran on [this compiler](https://github.com/ParkerrDev/kern/commit/e70ac67). Timing results in the [clamp pilot](measurements.md#original-clamp-benchmark-pilot) come from earlier builds.
+The [original group](../bench/tokens.json) and [additional implementations](../bench/peer-tokens.json) use identical briefs, counters and test inputs. Both reports include the files, SHA-256 digests, test counts and outcomes. The newer Slop sources ran on [this compiler](https://github.com/ParkerrDev/slop/commit/e70ac67). Timing results in the [clamp pilot](measurements.md#original-clamp-benchmark-pilot) come from earlier builds.
 
 Run `make tokens` for the original group using the [comparison toolchains](measurements.md#reproduction). For the additional group, run these commands from the repository root on x86-64 Linux.
 
@@ -71,9 +71,9 @@ Both commands save JSON and Markdown tables in `build/`. The runner lists missin
 
 ## One portable program and two native ports
 
-All three programs double a signed word and add one with wraparound. A single [Kern file](../examples/odd.kn) uses 57 source tokens on both targets. The two raw versions use 35 for [x86-64](../examples/raw.kn) and 41 for [AArch64](../examples/raw-arm.kn), or 76 across both. Each individual raw port is shorter. The portable file saves 19 tokens when maintaining both targets.
+All three programs double a signed word and add one with wraparound. A single [Slop file](../examples/odd.kn) uses 57 source tokens on both targets. The two raw versions use 35 for [x86-64](../examples/raw.kn) and 41 for [AArch64](../examples/raw-arm.kn), or 76 across both. Each individual raw port is shorter. The portable file saves 19 tokens when maintaining both targets.
 
-These counts use o200k_base on each exact file. The [separate Kern laws](../examples/odd.laws.kn) add 115 tokens. The [Lean checker and theorems](../proofs/RawPorts.lean) for both native ports use 2,084 tokens, including the checks for all four arithmetic register operations. The checked ports use [72 tokens on x86-64](../examples/ports/odd-x86_64.kn) and [78 on AArch64](../examples/ports/odd-aarch64.kn). Both include the same range adjustment as the portable version. The proof scopes differ. Counts exclude the test runner, toolchains, prompts and repairs. See the [checks and assumptions](verification.md#two-native-ports).
+These counts use o200k_base on each exact file. The [separate Slop laws](../examples/odd.laws.kn) add 115 tokens. The [Lean checker and theorems](../proofs/RawPorts.lean) for both native ports use 2,084 tokens, including the checks for all four arithmetic register operations. The checked ports use [72 tokens on x86-64](../examples/ports/odd-x86_64.kn) and [78 on AArch64](../examples/ports/odd-aarch64.kn). Both include the same range adjustment as the portable version. The proof scopes differ. Counts exclude the test runner, toolchains, prompts and repairs. See the [checks and assumptions](verification.md#two-native-ports).
 
 ### Majority at each bit
 
@@ -87,16 +87,16 @@ The [portable selector](../examples/mask.kn) uses 18 tokens. The versions writte
 
 The [driver](../bench/tokens.py) encodes each complete file separately with tiktoken 0.14.0 and o200k_base, including whitespace. It adds any separate law file. The task column also counts the shared brief once per submission. The last cost column divides the sum charged to all submissions, including failures, by the number passing all their cases. With zero passes the ratio is undefined. Here every submission passed, so the last two costs agree.
 
-For example, plain Kern used 38 source tokens and 113 brief tokens in total. The cost with briefs is 151 / 3. A single failed task with the same text would raise the cost per pass to 151 / 2.
+For example, plain Slop used 38 source tokens and 113 brief tokens in total. The cost with briefs is 151 / 3. A single failed task with the same text would raise the cost per pass to 151 / 2.
 
 ## Scope
 
 Clamp accepts signed 64-bit arguments. Median and between take three nonnegative integers through one billion. Tests include repeated values, reversed endpoints, boundary values and deterministic pseudo-random triples. There are 10, 51 and 51 cases respectively. All require exact decimal output, a newline and a successful exit. These are finite checks on valid input, with no malformed-input parity requirement.
 
-Kern supplies decimal I/O through its entry point. Other languages handle that work differently. The Rust examples use checked argument handling. Several shorter fixtures assume valid arguments. Strict uses the plain Kern functions plus one external law per program. The [timing pilot](measurements.md) uses a longer, parameterized strict implementation.
+Slop supplies decimal I/O through its entry point. Other languages handle that work differently. The Rust examples use checked argument handling. Several shorter fixtures assume valid arguments. Strict uses the plain Slop functions plus one external law per program. The [timing pilot](measurements.md) uses a longer, parameterized strict implementation.
 
 This pilot excludes build files, dependencies, tool calls, context, hidden reasoning, repairs, abandoned attempts and verification effort. The governed study requires a separate accounting of every assigned run, all participating agents, source, specifications, configuration, proof and dependency closure under multiple pinned tokenizers. A reference solution's length alone cannot establish that study's result.
 
 ## Eight CPU operations in one executable
 
-The [eight-operation task](../evaluation/micro/candidate.md#program-size) uses [stream parsing](tasks.md#decimal-streams) and [stable record sorting](tasks.md#stable-record-sorting). Moving the sort into a checked operation reduced the task from [1,559 tokens](../bench/micro-lanes-programs.csv) to 1,106. Formatting Kern raises that to 1,287 with identical executables. The Rust file took 2,444 and the shared C file took 1,829. The [inventory](cpu-programs.csv) includes source hashes. Counts exclude runtime and library implementations, prompts and retries. An agent-efficiency comparison needs complete independent attempt histories.
+The [eight-operation task](../evaluation/micro/candidate.md#program-size) uses [stream parsing](tasks.md#decimal-streams) and [stable record sorting](tasks.md#stable-record-sorting). Moving the sort into a checked operation reduced the task from [1,559 tokens](../bench/micro-lanes-programs.csv) to 1,106. Formatting Slop raises that to 1,287 with identical executables. The Rust file took 2,444 and the shared C file took 1,829. The [inventory](cpu-programs.csv) includes source hashes. Counts exclude runtime and library implementations, prompts and retries. An agent-efficiency comparison needs complete independent attempt histories.

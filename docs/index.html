@@ -4,17 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0d0c">
-  <title>Kern · The perfect programming language for AI agents</title>
-  <meta name="description" content="AI agents use Kern to write programs, prove what they do and search for improvements. Explore real examples with code, data, proofs and 3D shapes in one language.">
+  <title>Slop · The perfect programming language for AI agents</title>
+  <meta name="description" content="AI agents use Slop to write programs, prove what they do and search for improvements. Explore real examples with code, data, proofs and 3D shapes in one language.">
   <link rel="icon" href="mark.svg">
   <link rel="stylesheet" href="site.css?v=8174a3079bfa">
   <script defer src="data.js"></script>
   <script defer src="race-data.js"></script>
   <script defer src="race.js"></script>
   <script defer src="languages.js"></script>
+  <script defer src="measurements.js"></script>
   <script defer src="player.js"></script>
   <script defer src="site.js"></script>
-  <script defer src="examples.js?v=6a90b7e1b2b5"></script>
+  <script defer src="examples.js?v=64caf56b41ed"></script>
   <script defer src="workloads.js"></script>
   <script defer src="standings.js"></script>
   <script defer src="charts.js"></script>
@@ -31,7 +32,7 @@
     <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
   </svg>
   <header class="container">
-    <a class="brand" href="#top"><img src="mark.svg" alt="" width="32" height="32">Kern</a>
+    <a class="brand" href="#top"><img src="mark.svg" alt="" width="32" height="32">Slop</a>
     <nav aria-label="Main">
       <a href="status.html">Status</a>
       <a href="#benchmarks">Benchmarks</a>
@@ -39,8 +40,8 @@
       <a class="section-link" href="#data">Data</a>
       <a class="section-link" href="#ports">Platforms</a>
       <a class="section-link" href="web/index.html">Web</a>
-      <a href="https://github.com/ParkerrDev/kern/blob/master/docs/language.md">Guide<svg class="i"><use href="#external"/></svg></a>
-      <a class="github" href="https://github.com/ParkerrDev/kern"><img src="logos/github.svg" alt="" width="20" height="20">GitHub</a>
+      <a href="https://github.com/ParkerrDev/slop/blob/master/docs/language.md">Guide<svg class="i"><use href="#external"/></svg></a>
+      <a class="github" href="https://github.com/ParkerrDev/slop"><img src="logos/github.svg" alt="" width="20" height="20">GitHub</a>
     </nav>
   </header>
   <main id="content">
@@ -48,7 +49,7 @@
       <div class="intro">
         <a class="eyebrow" href="#ports"><i></i>Experimental <b>/</b> Linux · macOS · Windows · Web</a>
         <h1>The perfect programming language for <span>AI agents.</span></h1>
-        <p>You set the rules. Your agent writes the code. Before the program runs, Kern can prove it follows those rules or show your agent an input that breaks one.</p>
+        <p>You set the rules. Your agent writes the code. Before the program runs, Slop can prove it follows those rules or show your agent an input that breaks one.</p>
         <div class="actions">
           <a class="primary" href="#start">Agent setup<svg class="i"><use href="#arrow"/></svg></a>
           <a href="#example">Try a proof<svg class="i down"><use href="#arrow"/></svg></a>
@@ -62,9 +63,9 @@
         <div class="label">Checking agent-written code</div>
         <h2>Catch a bug with a proof.</h2>
         <p>We don’t need to read every line of code anymore. So why design programming languages as if we do?</p>
-        <p>This program should keep numbers between 0 and 100 unchanged and bring everything else back to the nearest limit. Kern can check that for every signed 64-bit number.</p>
-        <p>Try a cap of <strong>99</strong>. The range check passes, even though 100 becomes 99. Choose <strong>Exact spec</strong> to see Kern catch the mistake.</p>
-        <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/language.md#exact-output-specifications">Write an exact spec<svg class="i"><use href="#external"/></svg></a>
+        <p>This program should keep numbers between 0 and 100 unchanged and bring everything else back to the nearest limit. Slop can check that for every signed 64-bit number.</p>
+        <p>Try a cap of <strong>99</strong>. The range check passes, even though 100 becomes 99. Choose <strong>Exact spec</strong> to see Slop catch the mistake.</p>
+        <a class="textlink" href="https://github.com/ParkerrDev/slop/blob/master/docs/language.md#exact-output-specifications">Write an exact spec<svg class="i"><use href="#external"/></svg></a>
       </div>
       <div>
         <div class="panel" id="demo">
@@ -91,17 +92,17 @@
             <div><strong id="outcome">Proof passed</strong><div id="detail">Every signed 64-bit input gives a result in [0, 100].</div></div>
           </div>
         </div>
-        <div class="caption">Nine recorded compiler checks. <a href="https://github.com/ParkerrDev/kern/blob/master/tools/site.py">Reproduce them</a> · <a href="https://github.com/ParkerrDev/kern/blob/master/docs/law-coverage.md">Find gaps in a law</a></div>
-        <noscript>Enable JavaScript to switch examples or view <a href="https://github.com/ParkerrDev/kern/blob/master/docs/measurements.md">the measurement tables</a>.</noscript>
+        <div class="caption">Nine recorded compiler checks. <a href="https://github.com/ParkerrDev/slop/blob/master/tools/site.py">Reproduce them</a> · <a href="https://github.com/ParkerrDev/slop/blob/master/docs/law-coverage.md">Find gaps in a law</a></div>
+        <noscript>Enable JavaScript to switch examples or view <a href="https://github.com/ParkerrDev/slop/blob/master/docs/measurements.md">the measurement tables</a>.</noscript>
       </div>
     </section>
 
     <section class="container split" id="data" aria-labelledby="data-title">
       <div>
         <div class="label">Native data</div>
-        <h2 id="data-title">Replace JSON with Kern.</h2>
-        <p>A JSON file can list the prices in a shopping cart. A Kern file can also add them up and prove the order stays within budget.</p>
-        <p>These three items cost <strong>$47</strong>. Lower the budget to $40 and Kern rejects the file. An agent can fix the order before it reaches checkout.</p>
+        <h2 id="data-title">Replace JSON with Slop.</h2>
+        <p>A JSON file can list the prices in a shopping cart. A Slop file can also add them up and prove the order stays within budget.</p>
+        <p>These three items cost <strong>$47</strong>. Lower the budget to $40 and Slop rejects the file. An agent can fix the order before it reaches checkout.</p>
         <a class="textlink" href="#forms">Compare data formats<svg class="i down"><use href="#arrow"/></svg></a>
       </div>
       <div>
@@ -135,10 +136,10 @@
       <div class="split">
         <div>
           <div class="label">Program synthesis</div>
-          <h2 id="improve-title">Kern can improve itself.</h2>
-          <p>Give Kern examples of what a program should do. Kern writes a few versions, tests them and combines parts of the best ones to try again.</p>
-          <p>We asked Kern to pick the settings that make this search work best. On eight new tasks, it found a solution in <strong>119 of 192 runs</strong>, up from 99 with the same number of attempts. A <a class="status-link" href="#recent">separate study</a> tested how often Kern could prove its answers.</p>
-          <a class="textlink" href="examples/search.kn" download>Get the results in Kern<svg class="i down"><use href="#arrow"/></svg></a>
+          <h2 id="improve-title">Slop can improve itself.</h2>
+          <p>Give Slop examples of what a program should do. Slop writes a few versions, tests them and combines parts of the best ones to try again.</p>
+          <p>We asked Slop to pick the settings that make this search work best. On eight new tasks, it found a solution in <strong>119 of 192 runs</strong>, up from 99 with the same number of attempts. A <a class="status-link" href="#recent">separate study</a> tested how often Slop could prove its answers.</p>
+          <a class="textlink" href="examples/search.kn" download>Get the results in Slop<svg class="i down"><use href="#arrow"/></svg></a>
         </div>
         <div>
           <div class="panel search-panel">
@@ -174,23 +175,23 @@
         <article>
           <svg class="benefit-icon" viewBox="0 0 36 36" aria-hidden="true"><path d="M10 9 2 18l8 9m16-18 8 9-8 9M21 5l-6 26"/></svg>
           <h3>Fewer tokens.</h3>
-          <p>Agents read and write code in pieces called tokens. Kern shortened one distance function from <strong>102 to 42 tokens</strong> and proved it still gave the same answers.</p>
+          <p>Agents read and write code in pieces called tokens. Slop shortened one distance function from <strong>102 to 42 tokens</strong> and proved it still gave the same answers.</p>
         </article>
         <article>
           <svg class="benefit-icon" viewBox="0 0 36 36" aria-hidden="true"><path d="M18 2 33 10.5v15L18 34 3 25.5v-15L18 2ZM3 10.5 18 19l15-8.5M18 19v15M10.5 6.25l15 8.5v6"/></svg>
           <h3>Smaller programs.</h3>
-          <p>When the goal was a smaller executable, Kern chose a different version of the same function. It went from <strong>825 to 736 bytes</strong> on x86-64 and from 1,028 to 888 on ARM64.</p>
+          <p>When the goal was a smaller executable, Slop chose a different version of the same function. It went from <strong>825 to 736 bytes</strong> on x86-64 and from 1,028 to 888 on ARM64.</p>
         </article>
         <article>
           <svg class="benefit-icon" viewBox="0 0 36 36" aria-hidden="true"><path d="M5 28a15 15 0 1 1 26 0M18 6v4M5 14l3 2m23-2-3 2M8 28h20M19.5 19.5 26 12"/><circle cx="18" cy="21" r="2"/></svg>
           <h3>Faster search.</h3>
-          <p>Kern tried 60,000 programs in <strong>about 10% less time</strong> after we tuned its search engine for one scoring rule. Both versions returned identical results.</p>
+          <p>Slop tried 60,000 programs in <strong>about 10% less time</strong> after we tuned its search engine for one scoring rule. Both versions returned identical results.</p>
         </article>
       </div>
       <details class="study-notes measures-note">
-        <summary>How does Kern learn from a mistake?</summary>
-        <p>We asked Kern to find a number’s distance from zero. Its first program got 2 and 5 right. Then Kern found an input that broke the rule. For −1 the program returned −1, but a distance has to be positive or zero.</p>
-        <p>Kern added that example to the next round. The new program returned 1 for −1 and passed a proof for every integer from −1,000,000 to 1,000,000.</p>
+        <summary>How does Slop learn from a mistake?</summary>
+        <p>We asked Slop to find a number’s distance from zero. Its first program got 2 and 5 right. Then Slop found an input that broke the rule. For −1 the program returned −1, but a distance has to be positive or zero.</p>
+        <p>Slop added that example to the next round. The new program returned 1 for −1 and passed a proof for every integer from −1,000,000 to 1,000,000.</p>
       </details>
       <details class="study-notes measures-note">
         <summary>How we measured tokens, size and speed</summary>
@@ -204,9 +205,9 @@
       <div>
         <div class="label">Safety by default</div>
         <h2 id="safety-title">Harder to ship sloppy code.</h2>
-        <p>We tried six risky edits. <strong>Kern blocked all six.</strong> With its default settings, Rust warned about two and built all six. Both accepted every repair.</p>
-        <p>Try stricter Rust settings to see which edits they catch. With Clippy and a ban on shadowing, Rust matched Kern.</p>
-        <a class="textlink" href="https://github.com/ParkerrDev/kern/tree/master/bench/guardrails">Run the comparison<svg class="i"><use href="#external"/></svg></a>
+        <p>We tried six risky edits. <strong>Slop blocked all six.</strong> With its default settings, Rust warned about two and built all six. Both accepted every repair.</p>
+        <p>Try stricter Rust settings to see which edits they catch. With Clippy and a ban on shadowing, Rust matched Slop.</p>
+        <a class="textlink" href="https://github.com/ParkerrDev/slop/tree/master/bench/guardrails">Run the comparison<svg class="i"><use href="#external"/></svg></a>
       </div>
       <div>
         <div class="panel" id="build-checks">
@@ -222,7 +223,7 @@
           <table aria-label="Which edits stopped the build?">
             <thead>
               <tr><th scope="col">Agent edit</th>
-                <th scope="col"><img class="lang-logo" src="mark.svg" width="18" height="18" alt="">Kern</th>
+                <th scope="col"><img class="lang-logo" src="mark.svg" width="18" height="18" alt="">Slop</th>
                 <th scope="col"><img class="lang-logo" data-mark="Rust" src="logos/rust.svg" width="18" height="18" alt="">Rust</th></tr>
             </thead>
             <tbody>
@@ -237,7 +238,7 @@
           </table>
           <div id="policy-note" role="status">Rust warns about unused variables and lets the build finish.</div>
         </div>
-        <p class="caption">Three arithmetic checks and three coding rules on Linux x86-64 with Z3 available to Kern. Memory safety wasn’t tested. <a href="https://github.com/ParkerrDev/kern/blob/master/bench/guardrails/results.md">Results and versions</a></p>
+        <p class="caption">Three arithmetic checks and three coding rules on Linux x86-64 with Z3 available to Slop. Memory safety wasn’t tested. <a href="https://github.com/ParkerrDev/slop/blob/master/bench/guardrails/results.md">Results and versions</a></p>
       </div>
     </section>
 
@@ -246,8 +247,8 @@
         <div class="label">Determinism</div>
         <h2 id="tie-title">Who wins a tie?</h2>
         <p>Jobs 7 and 12 have the same priority. Should reversing their arrival order change the winner?</p>
-        <p>Kern’s <code>--spec</code> rejects a rule that allows two winners for the same input. Rust’s Kani verifier catches the ambiguity with an extra check for a unique answer.</p>
-        <a class="textlink" href="https://github.com/ParkerrDev/kern/tree/master/bench/guardrails#one-winner">See both proofs<svg class="i"><use href="#external"/></svg></a>
+        <p>Slop’s <code>--spec</code> rejects a rule that allows two winners for the same input. Rust’s Kani verifier catches the ambiguity with an extra check for a unique answer.</p>
+        <a class="textlink" href="https://github.com/ParkerrDev/slop/tree/master/bench/guardrails#one-winner">See both proofs<svg class="i"><use href="#external"/></svg></a>
       </div>
       <div>
         <div class="panel" id="tie-demo">
@@ -270,7 +271,7 @@
             <div><strong id="tie-verdict">E34 · The winner changes</strong><div id="tie-detail">The first job wins, so reversing the order changes the result.</div></div>
           </div>
         </div>
-        <p class="caption">Both languages produced these results. Kern and Rust with Kani proved that choosing the lower ID gives the same winner in either order.</p>
+        <p class="caption">Both languages produced these results. Slop and Rust with Kani proved that choosing the lower ID gives the same winner in either order.</p>
       </div>
     </section>
 
@@ -280,7 +281,7 @@
           <div class="label">Benchmarks</div>
           <h2 id="compare-title">Compare languages.</h2>
           <p>Compare programs on the same task, see how <a class="status-link" href="#compact">shorter code affects binary size</a> or explore <a class="status-link" href="#recent">recent results</a> for WebAssembly, native code and Rune.</p>
-          <label for="peer">Compare Kern with</label>
+          <label for="peer">Compare Slop with</label>
           <div class="selectbox">
             <select id="peer"></select>
             <svg class="i down"><use href="#arrow"/></svg>
@@ -319,12 +320,12 @@
               <svg class="i down"><use href="#arrow"/></svg>
             </div>
           </div>
-          <div class="bench-links"><a href="?compare=Blood#compare">Kern vs Blood</a><a href="leaderboard.html">Leaderboard</a><a href="#pareto">Pareto frontier</a><a href="#distance">Race</a></div>
+          <div class="bench-links"><a href="?compare=Blood#compare">Slop vs Blood</a><a href="leaderboard.html">Leaderboard</a><a href="#pareto">Pareto frontier</a><a href="#distance">Race</a></div>
           <p class="caption">Green marks the best measured value. Ties stay neutral. Only shared tasks appear. These local runs compare specific programs on one Linux laptop.</p>
         </div>
         <div aria-live="polite">
           <table id="paired">
-            <thead><tr><th scope="col">Measure</th><th id="kern-title" scope="col">Kern</th><th id="peer-title" scope="col"></th></tr></thead>
+            <thead><tr><th scope="col">Measure</th><th id="slop-title" scope="col">Slop</th><th id="peer-title" scope="col"></th></tr></thead>
             <tbody></tbody>
           </table>
           <p id="pair-note" class="caption"></p>
@@ -334,7 +335,7 @@
         <summary>Browse all languages and runtimes</summary>
         <div class="categories" id="coverage-filters" role="group" aria-label="Filter comparisons by benchmark"></div>
         <div id="coverage-peers"></div>
-        <p class="caption">Select a program to compare it with Kern. Cobalt uses the compiled language and HolyC uses the Linux port. <span class="inline-project"><img class="lang-logo" src="logos/rails.svg" alt="">Ruby on Rails</span> would need a web workload.</p>
+        <p class="caption">Select a program to compare it with Slop. Cobalt uses the compiled language and HolyC uses the Linux port. <span class="inline-project"><img class="lang-logo" src="logos/rails.svg" alt="">Ruby on Rails</span> would need a web workload.</p>
       </details>
       <div id="overview">
         <section id="leaderboard" aria-labelledby="rank-title">
@@ -353,9 +354,9 @@
             <summary>How scores work</summary>
             <p>Each test compares one measurement on the same task. A lower value earns one point against each slower or larger result. A tie earns half. The score is the percentage of available points.</p>
             <p>We average variants within each language, including JavaScript runtimes and C compilers. We then average across peers, tests within each family, families within each goal, and finally measured goals. Each goal has equal weight. Missing measurements earn no wins or losses. The three source programs each count once. Adding the same brief to every submission would repeat that comparison.</p>
-            <p>Tests include programs, word pairs, command-line tools, proofs, CPU operations and large builds. Earlier word-pair studies count alongside recent ones. Prior-version controls, standalone library calls and Kern-only experiments stay separate.</p>
+            <p>Tests include programs, word pairs, command-line tools, proofs, CPU operations and large builds. Earlier word-pair studies count alongside recent ones. Prior-version controls, standalone library calls and Slop-only experiments stay separate.</p>
             <p>These local experiments use different algorithms and guarantees. Scores are exploratory and separate from the <a href="status.html">acceptance ledger</a>. Safety, proof strength and agent retries have no comparable scores yet.</p>
-            <a class="textlink" id="rank-data" download="kern-leaderboard.csv">Download measurements (CSV)</a>
+            <a class="textlink" id="rank-data" download="slop-leaderboard.csv">Download measurements (CSV)</a>
           </details>
         </section>
         <section id="pareto" aria-labelledby="pareto-title">
@@ -418,7 +419,7 @@
             <label for="race-metric">Measure</label>
             <select id="race-metric"></select>
           </details>
-          <p class="caption"><a href="levenshtein-field.csv" id="race-csv" download>Results (CSV)</a> · <a href="https://github.com/ParkerrDev/kern/blob/master/evaluation/distance/README.md">Programs and method</a></p>
+          <p class="caption"><a href="levenshtein-field.csv" id="race-csv" download>Results (CSV)</a> · <a href="https://github.com/ParkerrDev/slop/blob/master/evaluation/distance/README.md">Programs and method</a></p>
         </div>
         <div class="race-board">
           <strong id="race-heading">Elapsed time</strong>
@@ -443,13 +444,13 @@
           <tbody></tbody>
         </table>
         <p id="suite-note" class="caption"></p>
-        <p class="caption"><a href="cli.csv" download>Results (CSV)</a> · <a href="https://github.com/ParkerrDev/kern/blob/master/evaluation/cli/README.md">Programs and method</a></p>
+        <p class="caption"><a href="cli.csv" download>Results (CSV)</a> · <a href="https://github.com/ParkerrDev/slop/blob/master/evaluation/cli/README.md">Programs and method</a></p>
       </section>
       <section class="split" id="programs">
         <div>
           <div class="label">Languages</div>
           <h2>More benchmarks.</h2>
-          <p id="bench-intro">Compare the time, memory and code needed for simple programs. Kern strict also checks a separate file of laws.</p>
+          <p id="bench-intro">Compare the time, memory and code needed for simple programs. Slop strict also checks a separate file of laws.</p>
           <p id="utility-intro" hidden></p>
           <label for="metric">Benchmark</label>
           <div class="selectbox">
@@ -480,14 +481,14 @@
                 <option value="cpu-process">Whole process</option>
               </optgroup>
               <optgroup label="Repeated byte comparison">
-                <option value="compare-Previous">Compare with previous Kern</option>
+                <option value="compare-Previous">Compare with previous Slop</option>
                 <option value="compare-libc">Compare with glibc memcmp</option>
               </optgroup>
               <optgroup label="Repeated byte search">
-                <option value="scan-Previous">Against previous Kern</option>
+                <option value="scan-Previous">Against previous Slop</option>
                 <option value="scan-libc">Against glibc memchr</option>
               </optgroup>
-              <optgroup label="Kern directory scheduling">
+              <optgroup label="Slop directory scheduling">
                 <option value="walk-wall">Elapsed time by tree</option>
                 <option value="walk-cpu">CPU time by tree</option>
               </optgroup>
@@ -530,13 +531,13 @@
             </div>
           </div>
           <div id="cpu-options" hidden>
-            <label for="cpu-peer">Compare Kern with</label>
+            <label for="cpu-peer">Compare Slop with</label>
             <div class="selectbox">
               <select id="cpu-peer">
                 <option value="Rust">Rust</option>
                 <option value="GCC">C (GCC)</option>
                 <option value="Clang">C (Clang)</option>
-                <option value="Previous">Previous Kern</option>
+                <option value="Previous">Previous Slop</option>
               </select>
               <svg class="i down"><use href="#arrow"/></svg>
             </div>
@@ -566,7 +567,7 @@
                 <option value="pss">Proportional memory</option>
                 <option value="rss">Resident memory</option>
                 <option value="bytes">Executable size</option>
-                <optgroup id="limit-options" label="Kern worker limits">
+                <optgroup id="limit-options" label="Slop worker limits">
                   <option value="wall-limit">Elapsed time by worker limit</option>
                   <option value="cpu-limit">CPU time by worker limit</option>
                 </optgroup>
@@ -590,8 +591,8 @@
           </div>
           <a id="scan-download" class="textlink" href="scan-batches.csv" download hidden>Download byte searches (CSV)<svg class="i"><use href="#external"/></svg></a>
           <p id="method"></p>
-          <p class="caption" id="recount" hidden>The same three programs take 38 tokens in Kern and 39 in Julia with o200k_base. Julia uses fewer with both other tokenizers. <a href="tokenizers.csv" download>Download counts (CSV)</a></p>
-          <a class="textlink" id="method-link" href="https://github.com/ParkerrDev/kern/blob/master/docs/tokens.md">Method and raw data<svg class="i"><use href="#external"/></svg></a>
+          <p class="caption" id="recount" hidden>The same three programs take 38 tokens in Slop and 39 in Julia with o200k_base. Julia uses fewer with both other tokenizers. <a href="tokenizers.csv" download>Download counts (CSV)</a></p>
+          <a class="textlink" id="method-link" href="https://github.com/ParkerrDev/slop/blob/master/docs/tokens.md">Method and raw data<svg class="i"><use href="#external"/></svg></a>
         </div>
         <div class="plot">
           <div class="plot-head"><strong id="plot-title">Compile time</strong><span>Lower is better</span></div>
@@ -603,7 +604,7 @@
               <thead><tr><th>Program</th><th>Source tokens</th><th>ELF bytes</th></tr></thead>
               <tbody id="cpu-rows"></tbody>
             </table>
-            <p class="caption">Each file implements all eight operations. Counts use o200k_base on the exact source, including comments. The formatted Kern source uses <span id="cpu-formatted"></span> tokens. Counts exclude prompts and repairs. Executable sizes exclude shared libraries. The two C builds use the same source.</p>
+            <p class="caption">Each file implements all eight operations. Counts use o200k_base on the exact source, including comments. The formatted Slop source uses <span id="cpu-formatted"></span> tokens. Counts exclude prompts and repairs. Executable sizes exclude shared libraries. The two C builds use the same source.</p>
             <a class="textlink" id="cpu-sizes" href="cpu-programs.csv" download>Download program sizes (CSV)<svg class="i"><use href="#external"/></svg></a>
             <a class="textlink" id="pattern-sizes" href="pattern-programs.csv" download hidden>Download program sizes (CSV)<svg class="i"><use href="#external"/></svg></a>
           </details>
@@ -624,7 +625,7 @@
           <div>
             <div class="label">Agent-written code</div>
             <h2 id="compact-title">Fewer tokens, same laws.</h2>
-            <p>An agent can write <code>int(lo &lt;= x &lt; hi)</code> to report a match as 1 or 0. With <code>clamp(x,lo,hi)</code>, Kern also checks that the bounds are in order. Both versions of each program must satisfy the same external laws.</p>
+            <p>An agent can write <code>int(lo &lt;= x &lt; hi)</code> to report a match as 1 or 0. With <code>clamp(x,lo,hi)</code>, Slop also checks that the bounds are in order. Both versions of each program must satisfy the same external laws.</p>
             <label for="compact-metric">Measure</label>
             <div class="selectbox">
               <select id="compact-metric">
@@ -637,17 +638,17 @@
             </div>
           </div>
           <div class="plot">
-            <div class="plot-head"><strong>Five Kern programs</strong><span id="compact-unit"></span></div>
+            <div class="plot-head"><strong>Five Slop programs</strong><span id="compact-unit"></span></div>
             <div id="compact-results" aria-live="polite"></div>
             <p class="caption" id="compact-total"></p>
-            <p class="caption">Counts use o200k_base on complete files. They exclude prompts and retries. We ran both versions on x86-64 and under ARM64 emulation. <a href="https://github.com/ParkerrDev/kern/blob/master/bench/compact.py">Reproduce</a> · <a href="compact.json" download>Results (JSON)</a></p>
+            <p class="caption">Counts use o200k_base on complete files. They exclude prompts and retries. We ran both versions on x86-64 and under ARM64 emulation. <a href="https://github.com/ParkerrDev/slop/blob/master/bench/compact.py">Reproduce</a> · <a href="compact.json" download>Results (JSON)</a></p>
           </div>
         </section>
         <section class="split" id="scale" aria-labelledby="scale-title">
           <div>
             <div class="label">Compiler and runtime</div>
             <h2 id="scale-title">Build at scale.</h2>
-            <p>Each function checks one key and passes its result to the previous function. Kern now keeps that value in a register and groups up to 32 checks in execution order. The four CLI tools have separate build timings.</p>
+            <p>Each function checks one key and passes its result to the previous function. Slop now keeps that value in a register and groups up to 32 checks in execution order. The four CLI tools have separate build timings.</p>
             <label for="scale-case">Program</label>
             <div class="selectbox">
               <select id="scale-case">
@@ -664,7 +665,7 @@
               <div class="selectbox">
                 <select id="scale-metric">
                   <option value="ms">Start to exit</option>
-                  <option value="build_ms">Build time · Kern versions</option>
+                  <option value="build_ms">Build time · Slop versions</option>
                   <option value="build">Build time · Earlier study</option>
                   <option value="kib">Peak resident memory</option>
                   <option value="bytes">Executable size</option>
@@ -672,7 +673,7 @@
                 <svg class="i down"><use href="#arrow"/></svg>
               </div>
             </div>
-            <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/verification.md#register-calls">How register calls are verified<svg class="i"><use href="#external"/></svg></a>
+            <a class="textlink" href="https://github.com/ParkerrDev/slop/blob/master/docs/verification.md#register-calls">How register calls are verified<svg class="i"><use href="#external"/></svg></a>
           </div>
           <div class="plot">
             <div class="plot-head"><strong id="scale-heading">100,000 functions</strong><span id="scale-caption">Start to exit · ms</span></div>
@@ -689,7 +690,7 @@
                 <p class="caption">File sizes exclude external libraries. The network module (KTM) still needs its host.</p>
               </details>
             </div>
-            <p class="caption">30 paired trials on one shared Linux x86-64 machine. Each build wrote a new file. Dependencies were ready before timing began. <a href="https://github.com/ParkerrDev/kern/blob/master/docs/measurements.md#launch-time-and-memory">Method</a> · <a href="chain-registers.csv" download>Latest results (CSV)</a> · <a href="chain-select.csv" download>Conditional moves</a> · <a href="chain-builds.csv" download>Earlier builds</a> · <a href="chain-startup.csv" download>Startup checks</a> · <a href="chain-process.csv" download>Earlier launches</a> · <a href="scale-builds.csv" download>Earlier trial</a></p>
+            <p class="caption">30 paired trials on one shared Linux x86-64 machine. Each build wrote a new file. Dependencies were ready before timing began. <a href="https://github.com/ParkerrDev/slop/blob/master/docs/measurements.md#launch-time-and-memory">Method</a> · <a href="chain-registers.csv" download>Latest results (CSV)</a> · <a href="chain-select.csv" download>Conditional moves</a> · <a href="chain-builds.csv" download>Earlier builds</a> · <a href="chain-startup.csv" download>Startup checks</a> · <a href="chain-process.csv" download>Earlier launches</a> · <a href="scale-builds.csv" download>Earlier trial</a></p>
           </div>
         </section>
 
@@ -697,7 +698,7 @@
           <div>
             <div class="label">Strict builds</div>
             <h2 id="order-title">Same laws,<br> two checkers</h2>
-            <p>Build the same program with Z3 or check the comparisons inside Kern. Both paths must prove every claim before writing the executable.</p>
+            <p>Build the same program with Z3 or check the comparisons inside Slop. Both paths must prove every claim before writing the executable.</p>
             <label for="order-state">Output file</label>
             <div class="selectbox">
               <select id="order-state">
@@ -706,13 +707,13 @@
               </select>
               <svg class="i down"><use href="#arrow"/></svg>
             </div>
-            <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/language.md#integer-order-proofs">Try the order checker<svg class="i"><use href="#external"/></svg></a>
+            <a class="textlink" href="https://github.com/ParkerrDev/slop/blob/master/docs/language.md#integer-order-proofs">Try the order checker<svg class="i"><use href="#external"/></svg></a>
           </div>
           <div class="plot">
             <div class="plot-head"><strong id="order-heading">New executable</strong><span>Median build · ms</span></div>
             <div id="order-results" aria-live="polite" aria-labelledby="order-heading"></div>
             <p class="caption" id="order-note"></p>
-            <p class="caption">30 paired trials per program on Linux x86-64. Each Kern pair produced identical bytes. Each build started a new process with dependencies already installed. <a href="https://github.com/ParkerrDev/kern/blob/master/docs/measurements.md#strict-builds">Method</a> · <a href="order-builds.csv" download>Download CSV</a></p>
+            <p class="caption">30 paired trials per program on Linux x86-64. Each Slop pair produced identical bytes. Each build started a new process with dependencies already installed. <a href="https://github.com/ParkerrDev/slop/blob/master/docs/measurements.md#strict-builds">Method</a> · <a href="order-builds.csv" download>Download CSV</a></p>
           </div>
         </section>
 
@@ -730,13 +731,13 @@
               </select>
               <svg class="i down"><use href="#arrow"/></svg>
             </div>
-            <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/session.md">Use a compiler session<svg class="i"><use href="#external"/></svg></a>
+            <a class="textlink" href="https://github.com/ParkerrDev/slop/blob/master/docs/session.md">Use a compiler session<svg class="i"><use href="#external"/></svg></a>
           </div>
           <div class="plot">
             <div class="plot-head"><strong id="session-heading">Check and build</strong><span>Median time · ms</span></div>
             <div id="session-results" aria-live="polite" aria-labelledby="session-heading"></div>
             <p class="caption" id="session-note"></p>
-            <p class="caption">30 paired trials per program on Linux x86-64. The pairs produced identical bytes. The lfetch measurement ends at the module, before linking. <a href="https://github.com/ParkerrDev/kern/blob/master/evaluation/builds/README.md#compiler-sessions">Method</a> · <a href="session-results.csv" download>Download CSV</a></p>
+            <p class="caption">30 paired trials per program on Linux x86-64. The pairs produced identical bytes. The lfetch measurement ends at the module, before linking. <a href="https://github.com/ParkerrDev/slop/blob/master/evaluation/builds/README.md#compiler-sessions">Method</a> · <a href="session-results.csv" download>Download CSV</a></p>
           </div>
         </section>
 
@@ -748,9 +749,9 @@
       <div>
         <div class="label"><time datetime="2026-12-14">14 December 2026</time> · Local studies</div>
         <h2 id="recent-title">Recent results.</h2>
-        <p>The first change to Kern’s search rule helped it prove more programs. Two more rounds of tuning lost seven successful runs.</p>
+        <p>The first change to Slop’s search rule helped it prove more programs. Two more rounds of tuning lost seven successful runs.</p>
         <p class="caption">These studies are exploratory. Follow the <a href="status.html">acceptance ledger</a> for milestone requirements.</p>
-        <a class="textlink" href="examples/recent.kn" download>Get the results in Kern<svg class="i down"><use href="#arrow"/></svg></a>
+        <a class="textlink" href="examples/recent.kn" download>Get the results in Slop<svg class="i down"><use href="#arrow"/></svg></a>
         <p class="caption"><a href="recent.json" download>Download JSON</a> for all peer medians and the timed module’s SHA-256.</p>
       </div>
       <div>
@@ -764,14 +765,14 @@
             <li>Third, recursive<span aria-hidden="true"><i style="width:76.5625%"></i></span><b>49/64</b></li>
           </ul>
           <p>The third round needed fewer attempts in training. The first rule still won on the two test sets, even when the third round chose its own mutation order. Training cost more attempts than the first rule saved.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/kern/tree/master/evaluation/recursive">Inspect the proofs and training costs<svg class="i"><use href="#external"/></svg></a>
+          <a class="textlink" href="https://github.com/ParkerrDev/slop/tree/master/evaluation/recursive">Inspect the proofs and training costs<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details id="web-frames">
           <summary>WebAssembly frame times</summary>
-          <p>Build 8ada99d processes up to 16 pixels at a time and reuses the last row for scratch space. The demo grew by 577 bytes to 2,738. Across four sizes and four runtimes, Kern’s median was lower than the fastest peer in 8 cases, tied in 7 and higher in 1.</p>
+          <p>Build 8ada99d processes up to 16 pixels at a time and reuses the last row for scratch space. The demo grew by 577 bytes to 2,738. Across four sizes and four runtimes, Slop’s median was lower than the fastest peer in 8 cases, tied in 7 and higher in 1.</p>
           <table>
             <caption>960 × 400 · Median milliseconds per frame</caption>
-            <thead><tr><th scope="col">Runtime</th><th scope="col">Kern</th><th scope="col">Peer</th><th scope="col">Fastest peer</th></tr></thead>
+            <thead><tr><th scope="col">Runtime</th><th scope="col">Slop</th><th scope="col">Peer</th><th scope="col">Fastest peer</th></tr></thead>
             <tbody>
               <tr><th scope="row">Node</th><td>0.1118</td><td>0.1530</td><td>Rust</td></tr>
               <tr><th scope="row">Chromium</th><td>0.1083</td><td>0.1467</td><td>Zig</td></tr>
@@ -779,28 +780,40 @@
               <tr><th scope="row">WebKit</th><td>0.1333</td><td>0.1333</td><td>AssemblyScript</td></tr>
             </tbody>
           </table>
-          <p>Kern led on Node and Chromium and tied on Firefox at all four sizes. WebKit tied at three sizes. At 2,400 × 160, AssemblyScript took 0.0750 ms per frame and Kern took 0.0833 ms. <a href="https://github.com/ParkerrDev/kern/blob/master/bench/web/loop-bounds.md">Two changes to the loop condition</a> failed to beat both controls.</p>
-          <p>Each median covers 22 batches in two orders. Each peer had four builds. The test timed rendering into memory and excluded display time. On Chromium the demo took 0.8% longer than in <a href="https://github.com/ParkerrDev/kern/tree/master/bench/web#paired-lane-results">build 15bc956</a>. At 48,000 × 8, the Chromium lead switched between Rust and Kern when the order changed. The host reported CPU and I/O pressure and throttling.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/kern/tree/master/bench/web#four-vector-results">All sizes, peer builds and timing variation<svg class="i"><use href="#external"/></svg></a>
+          <p>Slop led on Node and Chromium and tied on Firefox at all four sizes. WebKit tied at three sizes. At 2,400 × 160, AssemblyScript took 0.0750 ms per frame and Slop took 0.0833 ms. <a href="https://github.com/ParkerrDev/slop/blob/master/bench/web/loop-bounds.md">Two changes to the loop condition</a> failed to beat both controls.</p>
+          <p>Each median covers 22 batches in two orders. Each peer had four builds. The test timed rendering into memory and excluded display time. On Chromium the demo took 0.8% longer than in <a href="https://github.com/ParkerrDev/slop/tree/master/bench/web#paired-lane-results">build 15bc956</a>. At 48,000 × 8, the Chromium lead switched between Rust and Slop when the order changed. The host reported CPU and I/O pressure and throttling.</p>
+          <a class="textlink" href="https://github.com/ParkerrDev/slop/tree/master/bench/web#four-vector-results">All sizes, peer builds and timing variation<svg class="i"><use href="#external"/></svg></a>
+        </details>
+        <details id="canvas-delivery">
+          <summary>Drawing a frame in the browser</summary>
+          <p>The canvas study timed drawing and a final pixel readback. Firefox tied the fastest peer. AssemblyScript led in WebKit. In Chromium, Slop’s pooled median was 0.4% higher than Rust’s, but Slop had a lower median in each order. A second copy of the same Slop build beat Rust on the pooled median.</p>
+          <p>In a separate WebKit test, enabling frequent reads cut the median time to return a bitmap from 48.5 ms to 1.0 ms. Sending bytes still took less time in the full rerun.</p>
+          <a class="textlink" href="https://github.com/ParkerrDev/slop/tree/master/bench/web#canvas-frame-delivery">See both orders and the controls<svg class="i"><use href="#external"/></svg></a>
+        </details>
+        <details id="long-search">
+          <summary>Searching up to 2,048 bytes</summary>
+          <p>Build 78bc198 beat Rust on the 8 KiB input whose first match fell at byte 128. Across 16 long searches against three peer builds, the prepared program was faster in 33 comparisons. The other 15 were inconclusive.</p>
+          <p>In 3,466 separate helper tests against the prior build, 367 improved and 120 regressed. The largest confirmed slowdown was 4.82%. The host reported pressure and throttling.</p>
+          <a class="textlink" href="https://github.com/ParkerrDev/slop/blob/master/evaluation/micro/search_window.md">Compare the rerun and the longer searches<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details id="byte-prefix">
-          <summary>Searching the first 128 bytes</summary>
+          <summary>Earlier search of the first 128 bytes</summary>
           <p>Three prepared searches finished 15% to 19% sooner than in the prior build. With the first match one byte past that range, Rust was faster on an 8 KiB buffer.</p>
           <table>
             <caption>Search and comparison · Linux x86-64</caption>
             <thead><tr><th scope="col">Test</th><th scope="col">Faster</th><th scope="col">Unclear</th><th scope="col">Slower</th></tr></thead>
             <tbody>
-              <tr><th scope="row">Program vs prior Kern</th><td>0</td><td>18</td><td>0</td></tr>
+              <tr><th scope="row">Program vs prior Slop</th><td>0</td><td>18</td><td>0</td></tr>
               <tr><th scope="row">Program vs C and Rust</th><td>54</td><td>0</td><td>0</td></tr>
-              <tr><th scope="row">Prepared vs prior Kern</th><td>3</td><td>15</td><td>0</td></tr>
+              <tr><th scope="row">Prepared vs prior Slop</th><td>3</td><td>15</td><td>0</td></tr>
               <tr><th scope="row">Prepared vs C and Rust</th><td>47</td><td>6</td><td>1</td></tr>
-              <tr><th scope="row">Helpers vs prior Kern</th><td>564</td><td>1,588</td><td>24</td></tr>
+              <tr><th scope="row">Helpers vs prior Slop</th><td>564</td><td>1,588</td><td>24</td></tr>
               <tr><th scope="row">Helpers vs libc</th><td>268</td><td>747</td><td>1,161</td></tr>
             </tbody>
           </table>
           <p>The program tests cover nine positions and sizes per operation with GCC, Clang and Rust. The separate helper tests vary the call sequence. The host reported CPU pressure and throttling.</p>
-          <p>Repeating the two-field study gave 15 faster prepared results out of 21 against C and Rust. All seven prepared comparisons with the prior Kern build were inconclusive.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/evaluation/micro/byte_prefix.md">Inspect the intervals and slower cases<svg class="i"><use href="#external"/></svg></a>
+          <p>Repeating the two-field study gave 15 faster prepared results out of 21 against C and Rust. All seven prepared comparisons with the prior Slop build were inconclusive.</p>
+          <a class="textlink" href="https://github.com/ParkerrDev/slop/blob/master/evaluation/micro/byte_prefix.md">Inspect the intervals and slower cases<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details id="adjacent-fields">
           <summary>Earlier two-field comparison</summary>
@@ -809,44 +822,44 @@
             <caption>Cases by timing outcome · Linux x86-64</caption>
             <thead><tr><th scope="col">Test</th><th scope="col">Faster</th><th scope="col">Unclear</th><th scope="col">Slower</th></tr></thead>
             <tbody>
-              <tr><th scope="row">Program vs prior Kern</th><td>0</td><td>7</td><td>0</td></tr>
+              <tr><th scope="row">Program vs prior Slop</th><td>0</td><td>7</td><td>0</td></tr>
               <tr><th scope="row">Program vs C and Rust</th><td>21</td><td>0</td><td>0</td></tr>
-              <tr><th scope="row">Prepared vs prior Kern</th><td>2</td><td>5</td><td>0</td></tr>
+              <tr><th scope="row">Prepared vs prior Slop</th><td>2</td><td>5</td><td>0</td></tr>
               <tr><th scope="row">Prepared vs C and Rust</th><td>16</td><td>5</td><td>0</td></tr>
-              <tr><th scope="row">Helpers vs prior Kern</th><td>126</td><td>1,341</td><td>149</td></tr>
+              <tr><th scope="row">Helpers vs prior Slop</th><td>126</td><td>1,341</td><td>149</td></tr>
               <tr><th scope="row">Helpers vs libc</th><td>25</td><td>166</td><td>1,425</td></tr>
             </tbody>
           </table>
-          <p>Seven widths ran against C compiled with GCC and Clang, Rust and prior Kern. Whole programs include startup. Prepared runs include pipe synchronization. The separate helper tests stress the switch between paths, with bounds checks on both sides. The host reported CPU pressure and throttling.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/evaluation/micro/two_fields.md">How we timed 34,300 launches and the helpers<svg class="i"><use href="#external"/></svg></a>
+          <p>Seven widths ran against C compiled with GCC and Clang, Rust and prior Slop. Whole programs include startup. Prepared runs include pipe synchronization. The separate helper tests stress the switch between paths, with bounds checks on both sides. The host reported CPU pressure and throttling.</p>
+          <a class="textlink" href="https://github.com/ParkerrDev/slop/blob/master/evaluation/micro/two_fields.md">How we timed 34,300 launches and the helpers<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details id="byte-batches">
           <summary>Native byte search and comparison</summary>
           <p>These earlier Linux x86-64 tests vary buffer size and where the first match or difference occurs. Each count represents one case.</p>
           <table>
-            <caption>Kern time relative to the named baseline</caption>
+            <caption>Slop time relative to the named baseline</caption>
             <thead><tr><th scope="col">Task</th><th scope="col">Lower</th><th scope="col">Unclear</th><th scope="col">Higher</th></tr></thead>
             <tbody>
               <tr><th scope="row">Find vs glibc</th><td>10</td><td>2</td><td>0</td></tr>
-              <tr><th scope="row">Find vs Earlier Kern</th><td>12</td><td>0</td><td>0</td></tr>
+              <tr><th scope="row">Find vs Earlier Slop</th><td>12</td><td>0</td><td>0</td></tr>
               <tr><th scope="row">Compare vs glibc</th><td>28</td><td>6</td><td>2</td></tr>
-              <tr><th scope="row">Compare vs Earlier Kern</th><td>3</td><td>28</td><td>5</td></tr>
+              <tr><th scope="row">Compare vs Earlier Slop</th><td>3</td><td>28</td><td>5</td></tr>
             </tbody>
           </table>
           <p>Unclear means the simultaneous 95% interval for the time ratio includes one. Download the intervals for <a href="scan-batches.csv" download>search</a> or <a href="compare-batches.csv" download>comparison</a>.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/evaluation/micro/candidate.md#repeated-byte-comparison">Read the method and regressions<svg class="i"><use href="#external"/></svg></a>
+          <a class="textlink" href="https://github.com/ParkerrDev/slop/blob/master/evaluation/micro/candidate.md#repeated-byte-comparison">Read the method and regressions<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details id="rune-checks">
           <summary>Rune playback, text and keyboard input</summary>
           <p>Playback matched 7,629 reference snapshots across 83 sequences with two ways of splitting requests. Linux ran on x86-64 and emulated Arm64. On macOS and Windows, emulation covered the linked code and excluded operating system startup and pipes.</p>
-          <p>Rune exposed a selection highlight on the wrong side of an Arabic line break. After the fix, both Linux builds matched Rune on 441 layouts and 315,534 key transitions per editor profile, including empty paragraphs. <a href="https://github.com/ParkerrDev/kern/tree/master/rune/rtl_nav#hard-paragraph-breaks">Repeat the text checks</a>.</p>
+          <p>Rune exposed a selection highlight on the wrong side of an Arabic line break. After the fix, both Linux builds matched Rune on 441 layouts and 315,534 key transitions per editor profile, including empty paragraphs. <a href="https://github.com/ParkerrDev/slop/tree/master/rune/rtl_nav#hard-paragraph-breaks">Repeat the text checks</a>.</p>
           <p>Quoting Todo captions cut the full example from 6,511 to 6,403 tokens with o200k_base. Both spellings produced identical bytes on each CPU. <a href="todo-text.csv" download>Compare three tokenizers</a>.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/kern/tree/master/rune/transport">Replay the animation checks<svg class="i"><use href="#external"/></svg></a>
+          <a class="textlink" href="https://github.com/ParkerrDev/slop/tree/master/rune/transport">Replay the animation checks<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details id="geometry-search">
           <summary>Geometry search</summary>
-          <p>Across 10,361 proposals, Kern tested wings, bodies and frames. With five paired seeds and 512 proposals per search, genetic search lowered median modeled wing drag by 0.12% and body surface area by 2.21% against random search. The frame search checked all 121 choices.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/synthesis/geometry.md#measured-study">See the models and their limits<svg class="i"><use href="#external"/></svg></a>
+          <p>Across 10,361 proposals, Slop tested wings, bodies and frames. With five paired seeds and 512 proposals per search, genetic search lowered median modeled wing drag by 0.12% and body surface area by 2.21% against random search. The frame search checked all 121 choices.</p>
+          <a class="textlink" href="https://github.com/ParkerrDev/slop/blob/master/synthesis/geometry.md#measured-study">See the models and their limits<svg class="i"><use href="#external"/></svg></a>
         </details>
       </div>
     </section>
@@ -855,11 +868,11 @@
     <section class="container split" id="forms" aria-labelledby="forms-title">
       <div>
         <div class="label">Data and geometry</div>
-        <h2 id="forms-title">How compact is Kern data?</h2>
-        <p id="form-intro">Kern checks <a href="https://github.com/ParkerrDev/kern/blob/master/forms/table.md#compile-an-integer-table">integer tables</a> and <a href="https://github.com/ParkerrDev/kern/blob/master/forms/query.md">queries</a> directly. An agent can turn one outline into a 3D mesh and a drawing path, then <a href="https://github.com/ParkerrDev/kern/tree/master/rune/paint#render-a-frame">render the icon</a> from the mesh. Lean can <a href="https://github.com/ParkerrDev/kern/blob/master/forms/solid.md#check-an-exported-mesh">replay each cut and prove that triangle interiors never overlap</a>. A separate reader handles text and nulls.</p>
+        <h2 id="forms-title">How compact is Slop data?</h2>
+        <p id="form-intro">Slop checks <a href="https://github.com/ParkerrDev/slop/blob/master/forms/table.md#compile-an-integer-table">integer tables</a> and <a href="https://github.com/ParkerrDev/slop/blob/master/forms/query.md">queries</a> directly. An agent can turn one outline into a 3D mesh and a drawing path, then <a href="https://github.com/ParkerrDev/slop/tree/master/rune/paint#render-a-frame">render the icon</a> from the mesh. Lean can <a href="https://github.com/ParkerrDev/slop/blob/master/forms/solid.md#check-an-exported-mesh">replay each cut and prove that triangle interiors never overlap</a>. A separate reader handles text and nulls.</p>
         <p id="storage-intro" hidden>Save a table or query result as a KTB1 file. Compare the space it takes and how long it takes to read the same data back.</p>
-        <p id="recovery-intro" hidden>One flipped bit stops a normal query. With the original SHA-256 digest, Kern’s Python tool can locate the bit, repair a copy and check every byte before you query it.</p>
-        <p id="integer-intro" hidden>Kern can filter, group and sort integer tables at compile time. Compare ten queries with SQLite and inspect the source for each one.</p>
+        <p id="recovery-intro" hidden>One flipped bit stops a normal query. With the original SHA-256 digest, Slop’s Python tool can locate the bit, repair a copy and check every byte before you query it.</p>
+        <p id="integer-intro" hidden>Slop can filter, group and sort integer tables at compile time. Compare ten queries with SQLite and inspect the source for each one.</p>
         <p id="query-intro" hidden>The original reader and the updated full reader build every row before running the query. The direct reader checks every column and usually keeps only the ones the query needs.</p>
         <label for="form-kind">Material</label>
         <div class="selectbox">
@@ -881,11 +894,11 @@
           <svg class="i down"><use href="#arrow"/></svg>
         </div>
         <label id="brief-label" hidden><input type="checkbox" id="include-brief"> Include the task brief</label>
-        <a class="textlink" id="integer-link" hidden href="https://github.com/ParkerrDev/kern/blob/master/forms/query.md#compile-an-integer-query">Build a verified query<svg class="i"><use href="#external"/></svg></a>
-        <a class="textlink" id="recovery-link" hidden href="https://github.com/ParkerrDev/kern/blob/master/forms/storage.md#recover-one-flipped-bit">Recover a table<svg class="i"><use href="#external"/></svg></a>
-        <a class="textlink" id="storage-link" hidden href="https://github.com/ParkerrDev/kern/blob/master/forms/storage.md">Store and query a table<svg class="i"><use href="#external"/></svg></a>
-        <a class="textlink" id="outline-link" href="https://github.com/ParkerrDev/kern/tree/master/forms">Try the shared outline<svg class="i"><use href="#external"/></svg></a>
-        <p class="caption" id="list-note">The same panel translates to 866 tokens with local arrays, 569 with lists and 207 with native geometry (o200k_base). The agent wrote the same input each time. <a href="https://github.com/ParkerrDev/kern/tree/master/forms#what-reaches-the-binary">Compare all three builds</a> · <a href="native-lists.csv" download>CSV</a></p>
+        <a class="textlink" id="integer-link" hidden href="https://github.com/ParkerrDev/slop/blob/master/forms/query.md#compile-an-integer-query">Build a verified query<svg class="i"><use href="#external"/></svg></a>
+        <a class="textlink" id="recovery-link" hidden href="https://github.com/ParkerrDev/slop/blob/master/forms/storage.md#recover-one-flipped-bit">Recover a table<svg class="i"><use href="#external"/></svg></a>
+        <a class="textlink" id="storage-link" hidden href="https://github.com/ParkerrDev/slop/blob/master/forms/storage.md">Store and query a table<svg class="i"><use href="#external"/></svg></a>
+        <a class="textlink" id="outline-link" href="https://github.com/ParkerrDev/slop/tree/master/forms">Try the shared outline<svg class="i"><use href="#external"/></svg></a>
+        <p class="caption" id="list-note">The same panel translates to 866 tokens with local arrays, 569 with lists and 207 with native geometry (o200k_base). The agent wrote the same input each time. <a href="https://github.com/ParkerrDev/slop/tree/master/forms#what-reaches-the-binary">Compare all three builds</a> · <a href="native-lists.csv" download>CSV</a></p>
       </div>
       <div class="plot">
         <div class="plot-head"><strong id="form-title">Tables</strong><span id="form-unit">Total tokens · fewer is better</span></div>
@@ -901,11 +914,11 @@
           <code id="icon-source"></code>
         </div>
         <p class="caption" id="form-note"></p>
-        <p class="caption" id="token-method">Kern counts the body. Kern named includes the declaration and a one-letter name. These counts exclude prompts, retries and tools. <a href="https://github.com/ParkerrDev/kern/tree/master/bench/forms">Method</a> · <a href="form-tokens.csv" download>All 66 examples</a> · <a href="icon-optimized.csv" download>Optimized SVG</a></p>
-        <p class="caption" id="storage-method" hidden>Every reader restored the same typed table. Times include decoding and validation in memory. Seven trials per file on one Linux machine. <a href="https://github.com/ParkerrDev/kern/blob/master/bench/forms/binary.md">Method</a> · <a href="table-storage.csv" download>Sizes</a> · <a href="table-decode.csv" download>Timings</a> · <a href="table-reader.csv" download>Reader comparison</a></p>
-        <p class="caption" id="recovery-method" hidden>Each row includes the same query. The first two use intact data. The third starts with one flipped bit. Times exclude disk I/O. The Linux host reported CPU throttling. <a href="https://github.com/ParkerrDev/kern/tree/master/bench/recovery">Trials</a> · <a href="https://github.com/ParkerrDev/kern/blob/master/proofs/TableRecovery.lean">Lean proof</a> · <a href="table-recovery.json" download>Results</a></p>
-        <p class="caption" id="integer-method" hidden>Each query returned the same ordered values on seven tables. Kern named includes the declaration. SQLite uses a SELECT statement. Counts exclude data, tools and retries. <a href="https://github.com/ParkerrDev/kern/blob/master/forms/query.md#query-token-study">Method</a> · <a href="query-tokens.csv" download>Download CSV</a></p>
-        <p class="caption" id="query-method" hidden>All three readers returned the same rows and types. Ten timed reads and one separate memory measurement per query on Linux. <a href="https://github.com/ParkerrDev/kern/blob/master/bench/forms/binary.md#stored-queries">Method</a> · <a href="table-reader.csv" download>Download CSV</a></p>
+        <p class="caption" id="token-method">Slop counts the body. Slop named includes the declaration and a one-letter name. These counts exclude prompts, retries and tools. <a href="https://github.com/ParkerrDev/slop/tree/master/bench/forms">Method</a> · <a href="form-tokens.csv" download>All 66 examples</a> · <a href="icon-optimized.csv" download>Optimized SVG</a></p>
+        <p class="caption" id="storage-method" hidden>Every reader restored the same typed table. Times include decoding and validation in memory. Seven trials per file on one Linux machine. <a href="https://github.com/ParkerrDev/slop/blob/master/bench/forms/binary.md">Method</a> · <a href="table-storage.csv" download>Sizes</a> · <a href="table-decode.csv" download>Timings</a> · <a href="table-reader.csv" download>Reader comparison</a></p>
+        <p class="caption" id="recovery-method" hidden>Each row includes the same query. The first two use intact data. The third starts with one flipped bit. Times exclude disk I/O. The Linux host reported CPU throttling. <a href="https://github.com/ParkerrDev/slop/tree/master/bench/recovery">Trials</a> · <a href="https://github.com/ParkerrDev/slop/blob/master/proofs/TableRecovery.lean">Lean proof</a> · <a href="table-recovery.json" download>Results</a></p>
+        <p class="caption" id="integer-method" hidden>Each query returned the same ordered values on seven tables. Slop named includes the declaration. SQLite uses a SELECT statement. Counts exclude data, tools and retries. <a href="https://github.com/ParkerrDev/slop/blob/master/forms/query.md#query-token-study">Method</a> · <a href="query-tokens.csv" download>Download CSV</a></p>
+        <p class="caption" id="query-method" hidden>All three readers returned the same rows and types. Ten timed reads and one separate memory measurement per query on Linux. <a href="https://github.com/ParkerrDev/slop/blob/master/bench/forms/binary.md#stored-queries">Method</a> · <a href="table-reader.csv" download>Download CSV</a></p>
       </div>
     </section>
 
@@ -913,9 +926,9 @@
       <div>
         <div class="label">Native applications</div>
         <h2 id="ports-title">One rule, six builds.</h2>
-        <p>Your agent can tune a function in assembly for each processor. Kern can check both versions against the same rule.</p>
+        <p>Your agent can tune a function in assembly for each processor. Slop can check both versions against the same rule.</p>
         <p>Two Rune apps, seven console programs and the Rune CPU renderer ran on all six targets. The compiler runs on x86&#8209;64 Linux.</p>
-        <p><a class="textlink" href="web/index.html">Run Kern in your browser<svg class="i"><use href="#arrow"/></svg></a></p>
+        <p><a class="textlink" href="web/index.html">Run Slop in your browser<svg class="i"><use href="#arrow"/></svg></a></p>
         <label for="port-program">Compare executable sizes</label>
         <div class="selectbox">
           <select id="port-program">
@@ -945,92 +958,92 @@
           <div><span>Linux</span><a href="downloads/todo/todo-x86_64-linux.zip" download aria-label="Download Todo for Linux x86-64">x86-64</a><a href="downloads/todo/todo-aarch64-linux.zip" download aria-label="Download Todo for Linux ARM64">ARM64</a></div>
           <div><span>macOS</span><a href="downloads/todo/todo-x86_64-macos.zip" download aria-label="Download Todo for macOS x86-64">x86-64</a><a href="downloads/todo/todo-aarch64-macos.zip" download aria-label="Download Todo for macOS ARM64">ARM64</a></div>
           <div><span>Windows</span><a href="downloads/todo/todo-x86_64-windows.zip" download aria-label="Download Todo for Windows x86-64">x86-64</a><a href="downloads/todo/todo-aarch64-windows.zip" download aria-label="Download Todo for Windows ARM64">ARM64</a></div>
-          <p class="caption"><a href="https://github.com/ParkerrDev/kern/tree/master/rune/todo">Build and test Todo</a> · <a href="downloads/todo/SHA256SUMS">SHA-256 hashes</a></p>
-          <p class="caption">The <a href="https://github.com/ParkerrDev/kern/tree/master/rune/todo/app">new source build</a> moves row storage and drawing commands into Kern. On both Linux targets it matched the previous x86-64 kit on 2,114 requests, including 750 frames. ARM64 ran under emulation. <a href="todo-text.csv">Quoted captions saved 108 tokens</a> across the program with o200k_base.</p>
-          <p class="caption">The <a href="https://github.com/ParkerrDev/kern/tree/master/rune/todo/pixels">optional Kern renderer</a> matched all 88 settled Todo screenshots from the original Rune app at 1× and 2×. On each Linux build, <a href="https://github.com/ParkerrDev/kern/tree/master/rune/todo/pixels#moving-frames">1,613 of 1,632 control frames</a> and <a href="https://github.com/ParkerrDev/kern/tree/master/rune/todo/pixels#adding-and-removing-rows">524 of 1,088 row edit frames</a> matched exactly. The largest difference was one level in an 8-bit color channel. During row motion, both Linux builds matched Rune at <a href="https://github.com/ParkerrDev/kern/tree/master/rune/todo/pixels#clicking-a-moving-row">2,833,920 sampled pointer positions</a> and on all 140 clicks and drags. ARM64 ran under emulation. Native window tests on Windows and macOS remain open.</p>
-          <p class="caption">All six new kits contain the same <a href="https://github.com/ParkerrDev/kern/blob/master/docs/program-replay.md#the-model-inside-the-stateful-todo-app">14 verified model functions</a> for their CPU. Before launch, CRC-32C detects any change confined to one span of up to 32 bits in the module. <a href="proofs/TodoTask.json">Checked byte ranges</a></p>
-          <p class="caption"><a href="https://github.com/ParkerrDev/kern/blob/master/docs/program-replay.md#checking-todo-input">What happens if a row moves during a click?</a> On both CPUs, release follows the same row and button. The checker covers all ten updates and <a href="https://github.com/ParkerrDev/kern/blob/master/docs/program-replay.md#checking-the-native-stream-bridge">stream transfers</a>. A frame needs <a href="https://github.com/ParkerrDev/kern/blob/master/docs/program-replay.md#checking-the-todo-display-list">at most 93 drawing commands</a>. These checks assume consistent state and separate buffers. <a href="https://github.com/ParkerrDev/kern/blob/master/docs/todo-offline.md">Replay the proofs offline</a>. <a href="todo-rows.csv">Compare 1,024 deletions</a></p>
+          <p class="caption"><a href="https://github.com/ParkerrDev/slop/tree/master/rune/todo">Build and test Todo</a> · <a href="downloads/todo/SHA256SUMS">SHA-256 hashes</a></p>
+          <p class="caption">The <a href="https://github.com/ParkerrDev/slop/tree/master/rune/todo/app">new source build</a> moves row storage and drawing commands into Slop. On both Linux targets it matched the previous x86-64 kit on 2,114 requests, including 750 frames. ARM64 ran under emulation. <a href="todo-text.csv">Quoted captions saved 108 tokens</a> across the program with o200k_base.</p>
+          <p class="caption">The <a href="https://github.com/ParkerrDev/slop/tree/master/rune/todo/pixels">optional Slop renderer</a> matched all 88 settled Todo screenshots from the original Rune app at 1× and 2×. On each Linux build, <a href="https://github.com/ParkerrDev/slop/tree/master/rune/todo/pixels#moving-frames">1,613 of 1,632 control frames</a> and <a href="https://github.com/ParkerrDev/slop/tree/master/rune/todo/pixels#adding-and-removing-rows">524 of 1,088 row edit frames</a> matched exactly. The largest difference was one level in an 8-bit color channel. During row motion, both Linux builds matched Rune at <a href="https://github.com/ParkerrDev/slop/tree/master/rune/todo/pixels#clicking-a-moving-row">2,833,920 sampled pointer positions</a> and on all 140 clicks and drags. ARM64 ran under emulation. Native window tests on Windows and macOS remain open.</p>
+          <p class="caption">All six new kits contain the same <a href="https://github.com/ParkerrDev/slop/blob/master/docs/program-replay.md#the-model-inside-the-stateful-todo-app">14 verified model functions</a> for their CPU. Before launch, CRC-32C detects any change confined to one span of up to 32 bits in the module. <a href="proofs/TodoTask.json">Checked byte ranges</a></p>
+          <p class="caption"><a href="https://github.com/ParkerrDev/slop/blob/master/docs/program-replay.md#checking-todo-input">What happens if a row moves during a click?</a> On both CPUs, release follows the same row and button. The checker covers all ten updates and <a href="https://github.com/ParkerrDev/slop/blob/master/docs/program-replay.md#checking-the-native-stream-bridge">stream transfers</a>. A frame needs <a href="https://github.com/ParkerrDev/slop/blob/master/docs/program-replay.md#checking-the-todo-display-list">at most 93 drawing commands</a>. These checks assume consistent state and separate buffers. <a href="https://github.com/ParkerrDev/slop/blob/master/docs/todo-offline.md">Replay the proofs offline</a>. <a href="todo-rows.csv">Compare 1,024 deletions</a></p>
         </details>
-        <a class="textlink" href="https://github.com/ParkerrDev/kern/tree/master/rune">Build Rune apps<svg class="i"><use href="#external"/></svg></a>
-        <a class="textlink" href="https://github.com/ParkerrDev/kern/tree/master/native/desktop">Build console programs<svg class="i"><use href="#external"/></svg></a>
+        <a class="textlink" href="https://github.com/ParkerrDev/slop/tree/master/rune">Build Rune apps<svg class="i"><use href="#external"/></svg></a>
+        <a class="textlink" href="https://github.com/ParkerrDev/slop/tree/master/native/desktop">Build console programs<svg class="i"><use href="#external"/></svg></a>
         <figure id="paint">
-          <img src="paint.png" loading="lazy" width="720" height="256" alt="The Kern mark as an outline, a triangle mesh and a shaded green icon">
-          <figcaption class="caption">Kern drew this frame from 51 Rune records. All 184,320 pixels matched Rune on each of the six targets. <a href="paint.krs" download>Download the scene</a> · <a href="https://github.com/ParkerrDev/kern/tree/master/rune/paint#replay-the-kern-mark">Replay it</a></figcaption>
+          <img src="paint.png" loading="lazy" width="720" height="256" alt="The Slop mark as an outline, a triangle mesh and a shaded green icon">
+          <figcaption class="caption">Slop drew this frame from 51 Rune records. All 184,320 pixels matched Rune on each of the six targets. <a href="paint.krs" download>Download the scene</a> · <a href="https://github.com/ParkerrDev/slop/tree/master/rune/paint#replay-the-kern-mark">Replay it</a></figcaption>
         </figure>
-        <p class="caption">On each target, the renderer matched 149 Rune frames (580,136 pixels) and rejected 125 malformed or over-budget inputs. <a href="https://github.com/ParkerrDev/kern/actions/runs/49249314973">Native runs</a> · <a href="paint-replay.json">Results by target</a></p>
+        <p class="caption">On each target, the renderer matched 149 Rune frames (580,136 pixels) and rejected 125 malformed or over-budget inputs. <a href="https://github.com/ParkerrDev/slop/actions/runs/49249314973">Native runs</a> · <a href="paint-replay.json">Results by target</a></p>
         <details id="paint-downloads">
           <summary>Download the Rune renderer</summary>
-          <p class="caption">Render all five scenes from the command line. Each ZIP includes the program, Kern source, scenes and expected pixel hashes. These experimental builds have no publisher signature.</p>
+          <p class="caption">Render all five scenes from the command line. Each ZIP includes the program, Slop source, scenes and expected pixel hashes. These experimental builds have no publisher signature.</p>
           <div><span>Linux</span><a href="downloads/paint/paint-x86_64-linux.zip" download aria-label="Download Paint for Linux x86-64">x86-64</a><a href="downloads/paint/paint-aarch64-linux.zip" download aria-label="Download Paint for Linux ARM64">ARM64</a></div>
           <div><span>macOS</span><a href="downloads/paint/paint-x86_64-macos.zip" download aria-label="Download Paint for macOS x86-64">x86-64</a><a href="downloads/paint/paint-aarch64-macos.zip" download aria-label="Download Paint for macOS ARM64">ARM64</a></div>
           <div><span>Windows</span><a href="downloads/paint/paint-x86_64-windows.zip" download aria-label="Download Paint for Windows x86-64">x86-64</a><a href="downloads/paint/paint-aarch64-windows.zip" download aria-label="Download Paint for Windows ARM64">ARM64</a></div>
-          <p class="caption"><a href="downloads/paint/SHA256SUMS">SHA-256 hashes</a> · <a href="https://github.com/ParkerrDev/kern/tree/master/rune/paint#desktop-executables">Build from source</a></p>
+          <p class="caption"><a href="downloads/paint/SHA256SUMS">SHA-256 hashes</a> · <a href="https://github.com/ParkerrDev/slop/tree/master/rune/paint#desktop-executables">Build from source</a></p>
         </details>
         <details id="backdrop-demo">
           <summary>See what a frosted pane does to the pixels behind it</summary>
-          <img src="backdrop.png" loading="lazy" width="720" height="256" alt="Three green Kern marks stay sharp above the panes and get progressively softer below">
-          <p class="caption">Kern blurs the pixels behind each pane, then draws the border. From left to right, the blur increases from 1.58 to 4.53 to 9.62 pixels. <a href="backdrop.krs" download>Download the scene</a></p>
-          <p class="caption">All six CPU builds matched 17 independently calculated scenes in both sampling modes. In a separate test, all 32 scenes met the error limits on both NVIDIA and Intel. The largest differences were two levels of color and one of alpha on a scale of 0 to 255. <a href="backdrop-gpu.json">GPU results</a> · <a href="https://github.com/ParkerrDev/kern/tree/master/rune/paint#backdrop-filters">Method and proofs</a></p>
+          <img src="backdrop.png" loading="lazy" width="720" height="256" alt="Three green Slop marks stay sharp above the panes and get progressively softer below">
+          <p class="caption">Slop blurs the pixels behind each pane, then draws the border. From left to right, the blur increases from 1.58 to 4.53 to 9.62 pixels. <a href="backdrop.krs" download>Download the scene</a></p>
+          <p class="caption">All six CPU builds matched 17 independently calculated scenes in both sampling modes. In a separate test, all 32 scenes met the error limits on both NVIDIA and Intel. The largest differences were two levels of color and one of alpha on a scale of 0 to 255. <a href="backdrop-gpu.json">GPU results</a> · <a href="https://github.com/ParkerrDev/slop/tree/master/rune/paint#backdrop-filters">Method and proofs</a></p>
         </details>
         <details id="compact-demo">
           <summary>Build for a smaller device</summary>
           <p class="caption">The compact renderer drew the same five examples with a smaller memory request. On x86-64 and ARM64 Linux, it requested 15.8 MB of address space instead of 195.5 MB. This test did not measure resident memory.</p>
-          <p class="caption">Use <code>--compact</code> for canvases up to 1,024 pixels on each side, atlases up to 512 pixels on each side and up to 4,096 records. The downloads use the standard limits. <a href="https://github.com/ParkerrDev/kern/tree/master/rune/paint#smaller-devices">Build and check the limits</a> · <a href="paint-capacity.json">Measurements</a></p>
+          <p class="caption">Use <code>--compact</code> for canvases up to 1,024 pixels on each side, atlases up to 512 pixels on each side and up to 4,096 records. The downloads use the standard limits. <a href="https://github.com/ParkerrDev/slop/tree/master/rune/paint#smaller-devices">Build and check the limits</a> · <a href="paint-capacity.json">Measurements</a></p>
         </details>
         <details id="image-demo">
           <summary>Compare three ways to scale one image</summary>
-          <img src="images.png" loading="lazy" width="720" height="256" alt="A 16 by 16 Kern icon enlarged with sharp pixels, smoothed, then tiled with mirrored edges">
-          <p class="caption">Kern drew all three views from the same 1,024 bytes. The first picks the nearest pixel. The second blends four neighbors. The third mirrors the icon at each tile edge. <a href="images.krs" download>Download the scene</a></p>
-          <p class="caption">All six CPU builds matched 28 independently calculated image scenes. In a separate test, Kern matched Rune’s shader within tolerance on 41 of 59 scenes on NVIDIA and 57 on Intel. A shader variant passed all 59 on both GPUs. <a href="https://github.com/ParkerrDev/kern/tree/master/rune/paint#gpu-comparison">What changed</a> · <a href="image-gpu.json">Original results</a> · <a href="image-variant.json">Variant results</a></p>
+          <img src="images.png" loading="lazy" width="720" height="256" alt="A 16 by 16 Slop icon enlarged with sharp pixels, smoothed, then tiled with mirrored edges">
+          <p class="caption">Slop drew all three views from the same 1,024 bytes. The first picks the nearest pixel. The second blends four neighbors. The third mirrors the icon at each tile edge. <a href="images.krs" download>Download the scene</a></p>
+          <p class="caption">All six CPU builds matched 28 independently calculated image scenes. In a separate test, Slop matched Rune’s shader within tolerance on 41 of 59 scenes on NVIDIA and 57 on Intel. A shader variant passed all 59 on both GPUs. <a href="https://github.com/ParkerrDev/slop/tree/master/rune/paint#gpu-comparison">What changed</a> · <a href="image-gpu.json">Original results</a> · <a href="image-variant.json">Variant results</a></p>
         </details>
         <details id="animation-demo">
           <summary>Which frame should appear at 0.111 seconds?</summary>
-          <p class="caption">In the sample WebP, frame 1 starts at 0.1 seconds. Just 11 milliseconds later, Kern selects frame 2. It reads frame times from GIF, animated WebP and APNG files. For GIFs it also decodes and combines pixels, including frames that restore a previous image.</p>
-          <p class="caption">Each of six desktop builds matched Rune on 2,080 timing queries and its GIF decoder on 18 draws across 12 frames. Each rejected 37 invalid requests. A <a href="https://github.com/ParkerrDev/kern/blob/master/proofs/Animated.lean">Lean proof</a> covers the frame search for ordered end times. Decoding and clock arithmetic have separate tests.</p>
-          <p class="caption">Four draws can share two frames. The <a href="https://github.com/ParkerrDev/kern/tree/master/rune/playback">playback cache</a> matched Rune on 801 mip levels across 62 animations. The <a href="https://github.com/ParkerrDev/kern/tree/master/rune/transport">playback controls in source</a> matched 7,629 snapshots, including a backward step during loading that puts the last frame on screen first. Linux x86-64 ran locally. The other five targets used emulation.</p>
-          <p class="caption"><a href="downloads/animated.zip" download>Download all six builds and replay cases</a> · <a href="downloads/animated.sha256">SHA-256</a> · <a href="https://github.com/ParkerrDev/kern/tree/master/rune/animated#replay-the-download">Run offline</a> · <a href="animated-replay.json">Results</a> · <a href="https://github.com/ParkerrDev/kern/actions/runs/49264744961">Native runs</a></p>
+          <p class="caption">In the sample WebP, frame 1 starts at 0.1 seconds. Just 11 milliseconds later, Slop selects frame 2. It reads frame times from GIF, animated WebP and APNG files. For GIFs it also decodes and combines pixels, including frames that restore a previous image.</p>
+          <p class="caption">Each of six desktop builds matched Rune on 2,080 timing queries and its GIF decoder on 18 draws across 12 frames. Each rejected 37 invalid requests. A <a href="https://github.com/ParkerrDev/slop/blob/master/proofs/Animated.lean">Lean proof</a> covers the frame search for ordered end times. Decoding and clock arithmetic have separate tests.</p>
+          <p class="caption">Four draws can share two frames. The <a href="https://github.com/ParkerrDev/slop/tree/master/rune/playback">playback cache</a> matched Rune on 801 mip levels across 62 animations. The <a href="https://github.com/ParkerrDev/slop/tree/master/rune/transport">playback controls in source</a> matched 7,629 snapshots, including a backward step during loading that puts the last frame on screen first. Linux x86-64 ran locally. The other five targets used emulation.</p>
+          <p class="caption"><a href="downloads/animated.zip" download>Download all six builds and replay cases</a> · <a href="downloads/animated.sha256">SHA-256</a> · <a href="https://github.com/ParkerrDev/slop/tree/master/rune/animated#replay-the-download">Run offline</a> · <a href="animated-replay.json">Results</a> · <a href="https://github.com/ParkerrDev/slop/actions/runs/49264744961">Native runs</a></p>
         </details>
         <details id="apng-demo">
           <summary>Should this pixel turn green or stay clear?</summary>
-          <p class="caption">An animated PNG clears a green pixel, paints it blue, then asks for its previous value. Rune’s decoder restores green. The <a href="https://github.com/ParkerrDev/kern/tree/master/rune/apng#two-different-results-for-the-same-pixel">PNG rule</a> restores the clear pixel. Kern lets you choose either behavior when you build. A <a href="https://github.com/ParkerrDev/kern/blob/master/proofs/Apng.lean">Lean proof</a> shows why saving just the cleared rectangle suffices to match Rune’s restore rule.</p>
-          <p class="caption">The <a href="https://github.com/ParkerrDev/kern/tree/master/rune/apng#color-and-interlacing">current source</a> adds grayscale, palette, RGB and alpha images with Adam7 interlacing. The default build matched Rune on 141 frames from 48 animations. Each build rejected 62 invalid or unsupported requests. These checks ran on Linux x86-64, emulated Linux ARM64 and the Windows and macOS stream entries in emulation.</p>
+          <p class="caption">An animated PNG clears a green pixel, paints it blue, then asks for its previous value. Rune’s decoder restores green. The <a href="https://github.com/ParkerrDev/slop/tree/master/rune/apng#two-different-results-for-the-same-pixel">PNG rule</a> restores the clear pixel. Slop lets you choose either behavior when you build. A <a href="https://github.com/ParkerrDev/slop/blob/master/proofs/Apng.lean">Lean proof</a> shows why saving just the cleared rectangle suffices to match Rune’s restore rule.</p>
+          <p class="caption">The <a href="https://github.com/ParkerrDev/slop/tree/master/rune/apng#color-and-interlacing">current source</a> adds grayscale, palette, RGB and alpha images with Adam7 interlacing. The default build matched Rune on 141 frames from 48 animations. Each build rejected 62 invalid or unsupported requests. These checks ran on Linux x86-64, emulated Linux ARM64 and the Windows and macOS stream entries in emulation.</p>
           <p class="caption">The download covers the earlier noninterlaced RGBA8 decoder. On six native desktops, it matched Rune on all 17 frames. The PNG build differed on the green pixel above.</p>
-          <p class="caption"><a href="downloads/apng.zip" download>Download both APNG decoders</a> · <a href="downloads/apng.sha256">SHA-256</a> · <a href="https://github.com/ParkerrDev/kern/tree/master/rune/apng#replay-the-download">Run offline</a> · <a href="apng-replay.json">Results</a> · <a href="https://github.com/ParkerrDev/kern/actions/runs/49266018882">Native runs</a></p>
+          <p class="caption"><a href="downloads/apng.zip" download>Download both APNG decoders</a> · <a href="downloads/apng.sha256">SHA-256</a> · <a href="https://github.com/ParkerrDev/slop/tree/master/rune/apng#replay-the-download">Run offline</a> · <a href="apng-replay.json">Results</a> · <a href="https://github.com/ParkerrDev/slop/actions/runs/49266018882">Native runs</a></p>
         </details>
         <details id="webp-demo">
           <summary>Decode a lossless WebP frame</summary>
-          <p class="caption">At 125 milliseconds, the green rectangle in the <a href="https://raw.githubusercontent.com/ParkerrDev/kern/master/rune/webp/fixtures/overlap.webp">sample WebP</a> has disappeared. Two translucent pixels take its place. Kern reads the compressed bytes, selects the frame and blends those pixels on a transparent canvas.</p>
-          <p class="caption">On all six desktop targets, Kern matched 23 frames from Rune’s decoder and the original pixels of eight stills. Each target checked 138,689 pixels and rejected 28 requests. The decoder supports lossless VP8L. Lossy VP8 remains open.</p>
-          <p class="caption">A <a href="https://github.com/ParkerrDev/kern/blob/master/proofs/Webp.lean">Lean proof</a> checks alpha rounding and channel bounds. A separate <a href="https://github.com/ParkerrDev/kern/tree/master/rune/webp#reproduce">Linux comparison</a> matched libwebp on 336 more stills on x86-64 and emulated ARM64.</p>
-          <p class="caption"><a href="downloads/webp.zip" download>Download the six WebP builds</a> · <a href="downloads/webp.sha256">SHA-256</a> · <a href="https://github.com/ParkerrDev/kern/tree/master/rune/webp#replay-the-download">Run offline</a> · <a href="webp-replay.json">Results</a> · <a href="https://github.com/ParkerrDev/kern/actions/runs/49269519540">Native runs</a></p>
+          <p class="caption">At 125 milliseconds, the green rectangle in the <a href="https://raw.githubusercontent.com/ParkerrDev/slop/master/rune/webp/fixtures/overlap.webp">sample WebP</a> has disappeared. Two translucent pixels take its place. Slop reads the compressed bytes, selects the frame and blends those pixels on a transparent canvas.</p>
+          <p class="caption">On all six desktop targets, Slop matched 23 frames from Rune’s decoder and the original pixels of eight stills. Each target checked 138,689 pixels and rejected 28 requests. The decoder supports lossless VP8L. Lossy VP8 remains open.</p>
+          <p class="caption">A <a href="https://github.com/ParkerrDev/slop/blob/master/proofs/Webp.lean">Lean proof</a> checks alpha rounding and channel bounds. A separate <a href="https://github.com/ParkerrDev/slop/tree/master/rune/webp#reproduce">Linux comparison</a> matched libwebp on 336 more stills on x86-64 and emulated ARM64.</p>
+          <p class="caption"><a href="downloads/webp.zip" download>Download the six WebP builds</a> · <a href="downloads/webp.sha256">SHA-256</a> · <a href="https://github.com/ParkerrDev/slop/tree/master/rune/webp#replay-the-download">Run offline</a> · <a href="webp-replay.json">Results</a> · <a href="https://github.com/ParkerrDev/slop/actions/runs/49269519540">Native runs</a></p>
         </details>
         <details id="mip-demo">
           <summary>Choose an image size for each draw</summary>
-          <p class="caption">Kern averages pixels in linear light before it shrinks a texture. Black and white stripes become sRGB grey 188. A fully transparent red pixel contributes no red to its neighbor.</p>
-          <p class="caption">On all six desktops, the compact reducer matched Rune byte for byte across 88 image levels and 198 size choices. Each build rejected 13 malformed inputs. <a href="mip-replay.json">Results</a> · <a href="https://github.com/ParkerrDev/kern/actions/runs/49254656239">Native runs</a></p>
-          <p class="caption"><a href="downloads/mips.zip" download>Download all six builds and 18 test images</a> · <a href="downloads/mips.sha256">SHA-256</a> · <a href="https://github.com/ParkerrDev/kern/tree/master/rune/mips#replay-the-download">Run offline</a></p>
+          <p class="caption">Slop averages pixels in linear light before it shrinks a texture. Black and white stripes become sRGB grey 188. A fully transparent red pixel contributes no red to its neighbor.</p>
+          <p class="caption">On all six desktops, the compact reducer matched Rune byte for byte across 88 image levels and 198 size choices. Each build rejected 13 malformed inputs. <a href="mip-replay.json">Results</a> · <a href="https://github.com/ParkerrDev/slop/actions/runs/49254656239">Native runs</a></p>
+          <p class="caption"><a href="downloads/mips.zip" download>Download all six builds and 18 test images</a> · <a href="downloads/mips.sha256">SHA-256</a> · <a href="https://github.com/ParkerrDev/slop/tree/master/rune/mips#replay-the-download">Run offline</a></p>
         </details>
         <details id="page-demo">
           <summary>Draw from several image pages</summary>
-          <p class="caption">The full renderer accepts up to ten pages and 40 MiB of pixels per frame. The compact build accepts four pages and 4 MiB. Both matched 11 reference scenes in each clip format on all six desktops. <a href="page-replay.json">Results</a> · <a href="https://github.com/ParkerrDev/kern/actions/runs/49257954828">Native runs</a></p>
+          <p class="caption">The full renderer accepts up to ten pages and 40 MiB of pixels per frame. The compact build accepts four pages and 4 MiB. Both matched 11 reference scenes in each clip format on all six desktops. <a href="page-replay.json">Results</a> · <a href="https://github.com/ParkerrDev/slop/actions/runs/49257954828">Native runs</a></p>
           <p class="caption">On x86-64 Linux, we loaded three pages totaling 40 MiB and drew one pixel. Reading directly from the file avoided a second copy of the input.</p>
           <ul id="page-rss" aria-label="Median resident memory at output">
             <li><span>Buffered</span><span class="track" aria-hidden="true"><i style="width:100%"></i></span><span class="value">82,144 KiB</span></li>
             <li class="winner"><span>Direct</span><span class="track" aria-hidden="true"><i style="width:50.11%"></i></span><span class="value">41,160 KiB</span></li>
           </ul>
-          <p class="caption">Median resident memory at the first output write over seven runs. Peak memory was outside this test. <a href="page-memory.json">Samples</a> · <a href="https://github.com/ParkerrDev/kern/blob/master/rune/paint/pages.md#linux-memory-comparison">Method</a></p>
-          <p class="caption"><a href="downloads/paint-pages.zip" download>Download the multi-page renderers</a> · <a href="downloads/paint-pages.sha256">SHA-256</a> · <a href="https://github.com/ParkerrDev/kern/blob/master/rune/paint/pages.md">Run offline</a></p>
+          <p class="caption">Median resident memory at the first output write over seven runs. Peak memory was outside this test. <a href="page-memory.json">Samples</a> · <a href="https://github.com/ParkerrDev/slop/blob/master/rune/paint/pages.md#linux-memory-comparison">Method</a></p>
+          <p class="caption"><a href="downloads/paint-pages.zip" download>Download the multi-page renderers</a> · <a href="downloads/paint-pages.sha256">SHA-256</a> · <a href="https://github.com/ParkerrDev/slop/blob/master/rune/paint/pages.md">Run offline</a></p>
         </details>
         <details id="blur-demo">
           <summary>See Gaussian blur at three settings</summary>
-          <img src="blur.png" loading="lazy" width="720" height="256" alt="Three Kern icons with no blur, a 2 pixel blur and a 9 pixel blur">
+          <img src="blur.png" loading="lazy" width="720" height="256" alt="Three Slop icons with no blur, a 2 pixel blur and a 9 pixel blur">
           <p class="caption">All six builds drew the same pixels here. On 15 other scenes, every pixel matched an independent calculation. One scene filled the 16 MiB layer pool exactly. <a href="blur.krs" download>Download the scene</a></p>
-          <p class="caption">We also compared the Kern filter with Rune’s shader on an RTX 4060. Across 37,772 pixels, the largest channel difference was under 0.001214 on a scale of 0 to 1. <a href="blur.json">GPU results</a> · <a href="https://github.com/ParkerrDev/kern/tree/master/rune/paint#gaussian-layer-blur">How we tested it</a></p>
+          <p class="caption">We also compared the Slop filter with Rune’s shader on an RTX 4060. Across 37,772 pixels, the largest channel difference was under 0.001214 on a scale of 0 to 1. <a href="blur.json">GPU results</a> · <a href="https://github.com/ParkerrDev/slop/tree/master/rune/paint#gaussian-layer-blur">How we tested it</a></p>
         </details>
         <details id="transforms">
           <summary>See rotation, shear and perspective</summary>
-          <img src="transforms.png" loading="lazy" width="720" height="256" alt="The same Kern icon rotated left, sheared to the right and projected in perspective">
-          <p class="caption">Kern transformed the same drawing three ways. All six targets matched Rune on this frame. A separate Linux test covered 256 scenes with up to three transformed layers. <a href="transforms.krs" download>Download the scene</a> · <a href="https://github.com/ParkerrDev/kern/tree/master/rune/paint#transformed-layers">Check the pixels</a></p>
+          <img src="transforms.png" loading="lazy" width="720" height="256" alt="The same Slop icon rotated left, sheared to the right and projected in perspective">
+          <p class="caption">Slop transformed the same drawing three ways. All six targets matched Rune on this frame. A separate Linux test covered 256 scenes with up to three transformed layers. <a href="transforms.krs" download>Download the scene</a> · <a href="https://github.com/ParkerrDev/slop/tree/master/rune/paint#transformed-layers">Check the pixels</a></p>
         </details>
       </div>
       <div>
@@ -1053,8 +1066,8 @@
             </div>
             <img id="todo-preview" src="todo.png" width="360" height="240" alt="Todo on Linux with the first of three tasks checked and a one-third progress bar" hidden>
             <p id="port-description"></p>
-            <a id="motion-proof" class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/program-replay.md">Why 37 frames?<svg class="i"><use href="#external"/></svg></a>
-            <a id="focus-proof" class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/program-replay.md#todo-focus-and-selection" hidden>How Tab reaches every control<svg class="i"><use href="#external"/></svg></a>
+            <a id="motion-proof" class="textlink" href="https://github.com/ParkerrDev/slop/blob/master/docs/program-replay.md">Why 37 frames?<svg class="i"><use href="#external"/></svg></a>
+            <a id="focus-proof" class="textlink" href="https://github.com/ParkerrDev/slop/blob/master/docs/program-replay.md#todo-focus-and-selection" hidden>How Tab reaches every control<svg class="i"><use href="#external"/></svg></a>
             <details id="port-timing" hidden>
               <summary>Compare Linux update times</summary>
               <p id="timing-scope"></p>
@@ -1062,12 +1075,12 @@
                 <thead><tr><th scope="col">CPU</th><th scope="col">Bitwise</th><th scope="col">CPU CRC</th><th scope="col">Speedup</th></tr></thead>
                 <tbody id="timing-results"></tbody>
               </table>
-              <p>Each call checks the full module. Times exclude window drawing. Speedups use the median of 32 paired ratios. <a href="https://github.com/ParkerrDev/kern/tree/master/bench/bridge">Method</a> · <a href="bridge.json" download>Raw times</a></p>
+              <p>Each call checks the full module. Times exclude window drawing. Speedups use the median of 32 paired ratios. <a href="https://github.com/ParkerrDev/slop/tree/master/bench/bridge">Method</a> · <a href="bridge.json" download>Raw times</a></p>
             </details>
           </div>
         </div>
-        <p class="caption">Executable bytes include platform headers and alignment. Shared libraries and bundle resources are excluded. <a href="https://github.com/ParkerrDev/kern/actions/runs/49236151560">Console runs</a> · <a href="desktop-replay.json">105 cases per target</a> · <a href="desktop.csv" download>Download CSV</a></p>
-        <p class="caption">Both apps passed scene tests without a display. We also tested mouse and keyboard input on Linux. <a href="https://github.com/ParkerrDev/kern/actions/runs/49228235579">Lights run</a> · <a href="lights-replay.json" aria-label="Lights results">Results</a> · <a href="https://github.com/ParkerrDev/kern/actions/runs/49228231673">Todo run</a> · <a href="todo-replay.json" aria-label="Todo results">Results</a></p>
+        <p class="caption">Executable bytes include platform headers and alignment. Shared libraries and bundle resources are excluded. <a href="https://github.com/ParkerrDev/slop/actions/runs/49236151560">Console runs</a> · <a href="desktop-replay.json">105 cases per target</a> · <a href="desktop.csv" download>Download CSV</a></p>
+        <p class="caption">Both apps passed scene tests without a display. We also tested mouse and keyboard input on Linux. <a href="https://github.com/ParkerrDev/slop/actions/runs/49228235579">Lights run</a> · <a href="lights-replay.json" aria-label="Lights results">Results</a> · <a href="https://github.com/ParkerrDev/slop/actions/runs/49228231673">Todo run</a> · <a href="todo-replay.json" aria-label="Todo results">Results</a></p>
       </div>
     </section>
 
@@ -1081,17 +1094,17 @@
         <details open>
           <summary>What has been proved?</summary>
           <p><span class="inline-project"><img class="lang-logo" src="logos/lean.png" alt="">Lean</span> checks arithmetic rules and array bounds, then reads the emitted clamp instructions to prove their result under a restricted decoder. <span class="inline-project"><img class="lang-logo" src="logos/bend.png" alt="">Bend</span> checks a model of array ownership. The full compiler and operating system are still trusted.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/verification.md">Proofs and assumptions<svg class="i"><use href="#external"/></svg></a>
+          <a class="textlink" href="https://github.com/ParkerrDev/slop/blob/master/docs/verification.md">Proofs and assumptions<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details id="word-replay">
           <summary>Can I check the machine code independently?</summary>
           <p>Yes. Lean checked seven examples for every input. In the sensor example, if two of three readings agree, the program returns their value even when one stored copy is wrong at each read. The copies must stay stable during each vote.</p>
           <p>In the desktop archive, Lean certificates matched 36 executables. A separate decoder and Z3 checked the Lights program in the other six. Both checks assume the instruction meanings and calling convention. They exclude host code and the operating system.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/word-replay.md">Replay the proofs<svg class="i"><use href="#external"/></svg></a>
+          <a class="textlink" href="https://github.com/ParkerrDev/slop/blob/master/docs/word-replay.md">Replay the proofs<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details id="word-laws">
           <summary>Can a bit mask leave a number unchanged?</summary>
-          <p>XOR flips each bit selected by a mask. Choose which bits to flip. Kern checks whether the result can ever equal the input.</p>
+          <p>XOR flips each bit selected by a mask. Choose which bits to flip. Slop checks whether the result can ever equal the input.</p>
           <div class="rules" role="group" aria-label="Bits to flip">
             <button data-mask="0" aria-pressed="false">None</button>
             <button data-mask="1" aria-pressed="true">Bit 0</button>
@@ -1102,55 +1115,55 @@
 never fixed(x)=
   main(x,<strong id="word-mask">1</strong>)==x</code></pre>
           <p role="status" id="word-result">42 becomes 43. The result changes for every signed 64-bit input.</p>
-          <p class="caption">Four recorded compiler checks. <a href="https://github.com/ParkerrDev/kern/blob/master/docs/word-checks.md">Proofs and timings</a> · <a href="https://github.com/ParkerrDev/kern/blob/master/examples/toggle.kn">Source</a></p>
+          <p class="caption">Four recorded compiler checks. <a href="https://github.com/ParkerrDev/slop/blob/master/docs/word-checks.md">Proofs and timings</a> · <a href="https://github.com/ParkerrDev/slop/blob/master/examples/toggle.kn">Source</a></p>
         </details>
         <details>
           <summary>Can a task skip a required update?</summary>
-          <p>When an agent stages an update, Kern requires a write in the same block. An early return must name the update it abandons. If both branches exit, Kern rejects a write after them and points to the unreachable line.</p>
+          <p>When an agent stages an update, Slop requires a write in the same block. An early return must name the update it abandons. If both branches exit, Slop rejects a write after them and points to the unreachable line.</p>
           <p>Lean checked the branch rules in a model. The compiler tests exercise all four paths through 81 small programs on x86-64 and emulated ARM64.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/verification.md#procedure-exits">Control flow tests and proof limits<svg class="i"><use href="#external"/></svg></a>
+          <a class="textlink" href="https://github.com/ParkerrDev/slop/blob/master/docs/verification.md#procedure-exits">Control flow tests and proof limits<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details>
-          <summary>How does Kern protect memory?</summary>
+          <summary>How does Slop protect memory?</summary>
           <p>In pure functions, the compiler checks array indices and rejects a second use after a move. Tasks use separate borrowing rules and runtime checks. The compiler and runtime still need independent review.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/security.md">Memory rules<svg class="i"><use href="#external"/></svg></a>
+          <a class="textlink" href="https://github.com/ParkerrDev/slop/blob/master/docs/security.md">Memory rules<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details>
           <summary>What if a bit flips?</summary>
           <p><code>keep</code> stores three copies of a local value and repairs one damaged word. Two identical errors can win that vote. With <code>keep[4]</code>, three words must agree. Two damaged copies stop the program even if both contain the same error.</p>
           <p>In the tested example, <code>watch v == x</code> also stops the program if the vote differs from an intact original input. A separate checksum covers the executable.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/resilience.md">Fault tests and sensor examples<svg class="i"><use href="#external"/></svg></a>
+          <a class="textlink" href="https://github.com/ParkerrDev/slop/blob/master/docs/resilience.md">Fault tests and sensor examples<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details>
           <summary>Can an agent write assembly?</summary>
-          <p>Yes. An agent can specialize a function for x86-64 or ARM64. Kern checks <a href="https://github.com/ParkerrDev/kern/blob/master/docs/language.md#native-instructions">eleven operations</a> per CPU written as assembly or machine bytes. Seven do signed arithmetic and four work on bits. Kern checks the exact encoding and rejects possible arithmetic overflow.</p>
-          <p>A <a href="https://github.com/ParkerrDev/kern/blob/master/docs/word-replay.md#two-register-arithmetic">two-input predictor</a> took 56 tokens in portable Kern. The x86-64 port took 87 and the ARM64 port took 95. Each port compiled to the same bytes as the portable version for that CPU. The shared specification added 43 tokens. Counts use o200k_base.</p>
+          <p>Yes. An agent can specialize a function for x86-64 or ARM64. Slop checks <a href="https://github.com/ParkerrDev/slop/blob/master/docs/language.md#native-instructions">eleven operations</a> per CPU written as assembly or machine bytes. Seven do signed arithmetic and four work on bits. Slop checks the exact encoding and rejects possible arithmetic overflow.</p>
+          <p>A <a href="https://github.com/ParkerrDev/slop/blob/master/docs/word-replay.md#two-register-arithmetic">two-input predictor</a> took 56 tokens in portable Slop. The x86-64 port took 87 and the ARM64 port took 95. Each port compiled to the same bytes as the portable version for that CPU. The shared specification added 43 tokens. Counts use o200k_base.</p>
           <p>Unrestricted instructions require <code>--raw</code> and can access the entire process. Strict builds reject them.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/language.md#native-instructions">Check both ports<svg class="i"><use href="#external"/></svg></a>
+          <a class="textlink" href="https://github.com/ParkerrDev/slop/blob/master/docs/language.md#native-instructions">Check both ports<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details>
           <summary>What does post-quantum signing cover?</summary>
           <p>The optional release step signs x86-64 and ARM64 executables with ML-DSA-65. Verification checks the expected CPU and the signature against a trusted public key. Applications still need their own encryption and key management.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/security.md">Memory and trust model<svg class="i"><use href="#external"/></svg></a>
+          <a class="textlink" href="https://github.com/ParkerrDev/slop/blob/master/docs/security.md">Memory and trust model<svg class="i"><use href="#external"/></svg></a>
         </details>
       </div>
     </section>
     <section class="container split" id="start">
       <div>
         <div class="label">Get started</div>
-        <h2>Give your agent Kern.</h2>
-        <p>Paste this prompt into your agent and add a task. It can pull just the <a href="https://github.com/ParkerrDev/kern/tree/master/skills">skills and examples</a> it needs.</p>
+        <h2>Give your agent Slop.</h2>
+        <p>Paste this prompt into your agent and add a task. It can pull just the <a href="https://github.com/ParkerrDev/slop/tree/master/skills">skills and examples</a> it needs.</p>
         <div class="skill-links">
-          <a href="https://github.com/ParkerrDev/kern/blob/master/skills/kern-write/SKILL.md">Write and prove<code>$kern-write</code></a>
-          <a href="https://github.com/ParkerrDev/kern/blob/master/skills/kern-synthesize/SKILL.md">Find a solution<code>$kern-synthesize</code></a>
-          <a href="https://github.com/ParkerrDev/kern/blob/master/skills/kern-port/SKILL.md">Port software<code>$kern-port</code></a>
-          <a href="https://github.com/ParkerrDev/kern/blob/master/skills/kern-support-my-hardware/SKILL.md">Hardware<code>$kern-support-my-hardware</code></a>
-          <a href="https://github.com/ParkerrDev/kern/blob/master/skills/kern-improve/SKILL.md">Improve Kern<code>$kern-improve</code></a>
+          <a href="https://github.com/ParkerrDev/slop/blob/master/skills/slop-write/SKILL.md">Write and prove<code>$slop-write</code></a>
+          <a href="https://github.com/ParkerrDev/slop/blob/master/skills/slop-synthesize/SKILL.md">Find a solution<code>$slop-synthesize</code></a>
+          <a href="https://github.com/ParkerrDev/slop/blob/master/skills/slop-port/SKILL.md">Port software<code>$slop-port</code></a>
+          <a href="https://github.com/ParkerrDev/slop/blob/master/skills/slop-support-my-hardware/SKILL.md">Hardware<code>$slop-support-my-hardware</code></a>
+          <a href="https://github.com/ParkerrDev/slop/blob/master/skills/slop-improve/SKILL.md">Improve Slop<code>$slop-improve</code></a>
         </div>
         <details>
           <summary>Proof tools and Linux downloads</summary>
-          <p><a href="https://github.com/ParkerrDev/kern/#what-if-the-cap-is-99">Install the proof tools</a> and use <a href="https://github.com/ParkerrDev/kern/blob/master/docs/language.md#diagnostics-and-offsets">the failing input</a> to help your agent fix a mistake.</p>
-          <p>Download the four command-line tools as an unsigned experimental build for <a href="downloads/kern-linux-x86_64.tar.gz" download>x86-64</a> or <a href="downloads/kern-linux-aarch64.tar.gz" download>ARM64</a>. Check the <a href="downloads/SHA256SUMS">SHA-256 hashes</a> and <a href="https://github.com/ParkerrDev/kern/tree/master/evaluation/evidence/conformance-49016310363">native test results</a>.</p>
+          <p><a href="https://github.com/ParkerrDev/slop/#what-if-the-cap-is-99">Install the proof tools</a> and use <a href="https://github.com/ParkerrDev/slop/blob/master/docs/language.md#diagnostics-and-offsets">the failing input</a> to help your agent fix a mistake.</p>
+          <p>Download the four command-line tools as an unsigned experimental build for <a href="downloads/slop-linux-x86_64.tar.gz" download>x86-64</a> or <a href="downloads/slop-linux-aarch64.tar.gz" download>ARM64</a>. Check the <a href="downloads/slop-linux.sha256">SHA-256 hashes</a> and <a href="https://github.com/ParkerrDev/slop/tree/master/evaluation/evidence/conformance-49016310363">native test results</a>.</p>
         </details>
       </div>
       <div class="panel shell">
@@ -1161,19 +1174,19 @@ never fixed(x)=
           </div>
           <button id="copy-code" aria-live="polite"><svg class="i" aria-hidden="true"><use href="#copy"/></svg><span>Copy</span></button>
         </div>
-        <div id="agent-prompt">Use Kern for this task. Read <code>skills/README.md</code> in the project's Kern checkout. If it's missing, fetch the guide here.
+        <div id="agent-prompt">Use Slop for this task. Read <code>skills/README.md</code> in the project's Slop checkout. If it's missing, fetch the guide here.
 
-<a href="https://raw.githubusercontent.com/ParkerrDev/kern/master/skills/README.md">https://raw.githubusercontent.com/<wbr>ParkerrDev/kern/<wbr>master/<wbr>skills/README.md</a>
+<a href="https://raw.githubusercontent.com/ParkerrDev/slop/master/skills/README.md">https://raw.githubusercontent.com/<wbr>ParkerrDev/slop/<wbr>master/<wbr>skills/README.md</a>
 
-Read the linked <code>SKILL.md</code> files for <code>kern-improve</code> and any skills the task needs (<code>kern-write</code>, <code>kern-synthesize</code>, <code>kern-port</code> or <code>kern-support-my-hardware</code>). Use examples that match the project's Kern version. Run the checks and report what passed, failed or went untested.</div>
+Read the linked <code>SKILL.md</code> files for <code>slop-improve</code> and any skills the task needs (<code>slop-write</code>, <code>slop-synthesize</code>, <code>slop-port</code> or <code>slop-support-my-hardware</code>). Use examples that match the project's Slop version. Run the checks and report what passed, failed or went untested.</div>
         <div id="terminal-setup" hidden>
-          <p class="caption">Installs all five skills for <a href="https://github.com/ParkerrDev/kern/tree/master/skills#install-for-future-sessions">Codex</a> and prints <code>100</code>. Run on x86-64 Linux with Git, Python 3, GNU Make and GNU binutils.</p>
-          <pre><code id="commands">git clone --depth 1 https://github.com/ParkerrDev/kern.git &amp;&amp;
-cd kern &amp;&amp;
+          <p class="caption">Installs all five skills for <a href="https://github.com/ParkerrDev/slop/tree/master/skills#install-for-future-sessions">Codex</a> and prints <code>100</code>. Run on x86-64 Linux with Git, Python 3, GNU Make and GNU binutils.</p>
+          <pre><code id="commands">git clone --depth 1 https://github.com/ParkerrDev/slop.git &amp;&amp;
+cd slop &amp;&amp;
 python3 skills/install.py &amp;&amp;
-make kern &amp;&amp;
-./kern check bench/clamp.kn --no-solver &amp;&amp;
-./kern build bench/clamp.kn --no-solver -o build/clamp &amp;&amp;
+make slop &amp;&amp;
+./slop check bench/clamp.kn --no-solver &amp;&amp;
+./slop build bench/clamp.kn --no-solver -o build/clamp &amp;&amp;
 ./build/clamp 145</code></pre>
         </div>
         <div id="feedback" role="status"></div>
@@ -1181,9 +1194,9 @@ make kern &amp;&amp;
     </section>
   </main>
   <footer class="container">
-    <a class="brand" href="#top"><img src="mark.svg" alt="" width="28" height="28">Kern</a>
-    <a href="https://github.com/ParkerrDev/kern/blob/master/docs/tasks.md">CLI tools</a>
-    <a href="https://github.com/ParkerrDev/kern/tree/master/src">Compiler</a>
+    <a class="brand" href="#top"><img src="mark.svg" alt="" width="28" height="28">Slop</a>
+    <a href="https://github.com/ParkerrDev/slop/blob/master/docs/tasks.md">CLI tools</a>
+    <a href="https://github.com/ParkerrDev/slop/tree/master/src">Compiler</a>
     <a href="status.html">Status</a>
   </footer>
 </body>

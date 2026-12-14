@@ -36,11 +36,11 @@ def recorded_words():
     with tempfile.TemporaryDirectory(dir="build") as tmp:
         source = Path(tmp) / "toggle.kn"
         exe = Path(tmp) / "toggle"
-        subprocess.run(["./kern", "build", "examples/toggle.kn", "--order", "--no-solver",
+        subprocess.run(["./slop", "build", "examples/toggle.kn", "--order", "--no-solver",
                         "-o", exe], timeout=5, check=True)
         for mask in (0, 1, 5, -(1 << 63)):
             source.write_text(base.replace("main(x,1)", f"main(x,{mask})"))
-            result = subprocess.run(["./kern", "--json", "check", source], capture_output=True,
+            result = subprocess.run(["./slop", "--json", "check", source], capture_output=True,
                                     timeout=5, check=False)
             event = json.loads(result.stderr)
             if result.returncode != int(mask == 0) or result.stdout:
@@ -71,10 +71,10 @@ def recorded_checks():
         for index, cap in enumerate((99, 100, 101)):
             program = base.replace("100", str(cap))
             source.write_text(program + "\n")
-            subprocess.run(["./kern", "build", source, "--no-solver", "-o", exe], check=True)
+            subprocess.run(["./slop", "build", source, "--no-solver", "-o", exe], check=True)
             for rule, (path, errors) in rules.items():
                 flags = ["--strict", "--laws"] if rule == "range" else ["--spec"]
-                result = subprocess.run(["./kern", "--json", "check", source, *flags, path],
+                result = subprocess.run(["./slop", "--json", "check", source, *flags, path],
                                         capture_output=True, text=True, timeout=10)
                 row = json.loads(result.stderr)
                 error = errors[index]
@@ -152,7 +152,7 @@ def proof_checks(study):
         for rhs, expected in zip(terms, (None, "E55", "E56"), strict=True):
             code = template.replace("@", rhs)
             source.write_text(code+"\n")
-            run = subprocess.run(["./kern", "check", source, "--json", "--no-solver"],
+            run = subprocess.run(["./slop", "check", source, "--json", "--no-solver"],
                                  timeout=10, capture_output=True)
             status = json.loads(run.stderr)
             if (run.returncode != int(bool(expected)) or run.stdout or status.get("code") != expected

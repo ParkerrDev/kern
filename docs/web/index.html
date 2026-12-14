@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0b0d0c">
-  <title>Kern for the web</title>
+  <title>Slop for the web</title>
   <link rel="icon" href="../mark.svg">
   <link rel="stylesheet" href="../site.css">
   <link rel="stylesheet" href="web.css">
@@ -12,17 +12,17 @@
 </head>
 <body>
   <header class="container">
-    <a class="brand" href="../"><img src="../mark.svg" alt="" width="32" height="32">Kern</a>
+    <a class="brand" href="../"><img src="../mark.svg" alt="" width="32" height="32">Slop</a>
     <nav aria-label="WebAssembly">
-      <a href="https://github.com/ParkerrDev/kern/blob/master/docs/web.md">Web guide</a>
-      <a class="github" href="https://github.com/ParkerrDev/kern/tree/master/docs/web"><img width="18" height="18" src="../logos/github.svg" alt="">Source</a>
+      <a href="https://github.com/ParkerrDev/slop/blob/master/docs/web.md">Web guide</a>
+      <a class="github" href="https://github.com/ParkerrDev/slop/tree/master/docs/web"><img width="18" height="18" src="../logos/github.svg" alt="">Source</a>
     </nav>
   </header>
   <main class="container">
     <div class="headline">
       <div>
-        <h1>Kern for the <span>web.</span></h1>
-        <p>One call per frame. Kern computes every pixel in WebAssembly.</p>
+        <h1>Slop for the <span>web.</span></h1>
+        <p>One call per frame. Slop computes every pixel in WebAssembly.</p>
       </div>
       <a href="ripples.wasm" download>Download scalar .wasm <span aria-hidden="true">↓</span></a>
     </div>
@@ -38,10 +38,10 @@
         <h2 id="code-title">Run it in your app</h2>
         <a href="ripples-simd.wasm" download>ripples-simd.wasm ↓</a>
         <a href="ripples.kn" download>ripples.kn ↓</a>
-        <a href="kern.mjs" download>kern.mjs ↓</a>
+        <a href="../downloads/slop-web.zip" download>Web SDK ↓</a>
       </div>
-      <pre><code><em>import</em> { loadKern } <em>from</em> './kern.mjs'
-<em>const</em> kernel = <em>await</em> loadKern({
+      <pre><code><em>import</em> { loadSlop } <em>from</em> './slop.mjs'
+<em>const</em> kernel = <em>await</em> loadSlop({
   scalar: './ripples.wasm',
   simd: './ripples-simd.wasm'
 })

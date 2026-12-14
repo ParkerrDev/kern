@@ -1,0 +1,46 @@
+export {
+  supportsKernSIMD as supportsSlopSIMD,
+  compileKern as compileSlop,
+  loadKern as loadSlop,
+  createKernWorker as createSlopWorker,
+  loadKernStream as loadSlopStream,
+  createKernStreamWorker as createSlopStreamWorker
+} from './kern.mjs'
+export type {
+  KernWord as SlopWord,
+  KernInput as SlopInput,
+  KernSource as SlopSource,
+  KernBatch as SlopBatch,
+  KernFrame as SlopFrame,
+  KernKernel as SlopKernel,
+  KernWorker as SlopWorker,
+  KernStreamResult as SlopStreamResult,
+  KernLimits as SlopLimits,
+  KernReadOptions as SlopReadOptions,
+  KernInputWriter as SlopInputWriter,
+  KernStream as SlopStream,
+  KernStreamWorker as SlopStreamWorker
+} from './kern.mjs'
+export {
+  supportsKernTaskBatches as supportsSlopTaskBatches,
+  loadKernLibrary as loadSlopLibrary,
+  createKernLibraryWorker as createSlopLibraryWorker
+} from './library.mjs'
+export type {
+  KernMap as SlopMap,
+  KernLibrary as SlopLibrary,
+  KernWorkerMap as SlopWorkerMap,
+  KernLibraryWorker as SlopLibraryWorker
+} from './library.mjs'
+export {
+  loadKernChunks as loadSlopChunks,
+  createKernChunkWorker as createSlopChunkWorker
+} from './chunks.mjs'
+export type {
+  KernChunkOptions as SlopChunkOptions,
+  KernPipeOptions as SlopPipeOptions,
+  KernChunkSession as SlopChunkSession,
+  KernPipeResult as SlopPipeResult,
+  KernChunks as SlopChunks,
+  KernChunkWorker as SlopChunkWorker
+} from './chunks.mjs'

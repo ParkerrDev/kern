@@ -84,17 +84,23 @@ def check_debugger(debug, arch):
     require((caller["proc"], caller["line"], debug["exit"]) == ("main", 7, 42), "debugger caller")
 
 
-def archive(arch, files):
+def archive(arch, files, *, project="kern"):
     validate(files, arch)
     contents = dict(files, SHA256SUMS=checksums(files))
     tar = io.BytesIO()
     with tarfile.open(fileobj=tar, mode="w", format=tarfile.USTAR_FORMAT) as stream:
         for name, data in sorted(contents.items()):
-            header = tarfile.TarInfo(f"kern-linux-{arch}/{name}")
+            header = tarfile.TarInfo(f"{project}-linux-{arch}/{name}")
             header.size = len(data)
             header.mode = 0o755 if name.startswith("bin/") else 0o644
             stream.addfile(header, io.BytesIO(data))
     return compress(tar.getvalue())
+
+
+def slop_archive(arch, files):
+    # Retain all binary images and original receipts, including the source revision.
+    note = files["README.txt"].replace(b"ParkerrDev/kern/", b"ParkerrDev/slop/")
+    return archive(arch, {**files, "README.txt": b"Slop\n\n" + note}, project="slop")
 
 
 def package(root, out):
@@ -115,6 +121,7 @@ def package(root, out):
     record = {"revision": REV, "run": URL, "logs_sha256": LOGS, "scored": False,
               "status": "NOT_RUN", "native": {}, "debugger": {}}
     downloads = {}
+    bundles = {}
     for arch, log, images in (("x86_64", x86, x86), ("aarch64", arm, cross)):
         files = {}
         for tool in TOOLS:
@@ -131,12 +138,15 @@ def package(root, out):
             f"Sources and limitations at https://github.com/ParkerrDev/kern/tree/{REV}\n"
         ).encode()
         downloads[f"kern-linux-{arch}.tar.gz"] = archive(arch, files)
+        bundles[f"slop-linux-{arch}.tar.gz"] = slop_archive(arch, files)
         record["native"][arch] = {t: json.loads(files[f"receipts/{t}.json"]) for t in (*TOOLS, "bearer")}
         debug = json.loads((log / "gdb.json").read_bytes())
         check_debugger(debug, arch)
         record["debugger"][arch] = debug
     record["archives_sha256"] = {name: sha(data) for name, data in downloads.items()}
     downloads["SHA256SUMS"] = checksums(downloads)
+    downloads["slop-linux.sha256"] = checksums(bundles)
+    downloads.update(bundles)
     evidence = out / "evaluation/evidence" / ("conformance-" + RUN)
     dest = out / "docs/downloads"
     for directory in (evidence, dest):

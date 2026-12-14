@@ -16,7 +16,7 @@
     const track = document.createElement("span");
     const runner = document.createElement("i");
     const wins = row.value === winner;
-    const neutral = languages.language(row.name) === "Kern" ? "#a6afa9" : row.color;
+    const neutral = languages.language(row.name) === "Slop" ? "#a6afa9" : row.color;
     item.style.setProperty("--runner", wins ? "var(--accent)" : neutral);
     item.classList.toggle("winner", wins);
     name.textContent = row.name;
@@ -32,7 +32,7 @@
   }
 
   function render() {
-    const data = source.value === "original" ? raceData : raceData[source.value];
+    const data = source.value === "original" ? slopRace : slopRace[source.value];
     const choice = metric.value;
     const options = [];
     for (const [key, title] of Object.entries(distanceRace.metrics)) {
@@ -43,7 +43,7 @@
     const entries = distanceRace.rows(data, size, metric.value);
     const animate = !motion.matches && ["ms", "cpu", "build", "buildCpu"].includes(metric.value);
     const factor = 240 / entries[0].value;
-    const kern = entries.find(row => row.key === "kern");
+    const slop = entries.find(row => row.key === "kern");
     const winner = languages.winner(entries.map(row => row.value));
     const pairs = data[size].pairs.toLocaleString("en-US");
     const title = distanceRace.metrics[metric.value];
@@ -53,8 +53,8 @@
       button.disabled = !input;
     }
     el("race-heading").textContent = title + " · " + entries.length + " programs";
-    languages.label(el("race-result"), kern.name, kern.name + "  " + kern.label);
-    el("race-result").classList.toggle("winner", kern.value === winner);
+    languages.label(el("race-result"), slop.name, slop.name + "  " + slop.label);
+    el("race-result").classList.toggle("winner", slop.value === winner);
     el("race-method").textContent = (input ? pairs + " word pairs. " : "") +
       (source.value === "field" ? "All 20 programs returned identical answers. Algorithms vary." :
       source.selectedOptions[0].textContent + ". Results from a separate study.");

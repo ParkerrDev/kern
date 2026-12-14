@@ -1,5 +1,7 @@
 .venv/
 /build/
+/slop
+/slop-cross
 /kern
 /kern-cross
 /a.out

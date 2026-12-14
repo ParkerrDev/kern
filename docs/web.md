@@ -1,24 +1,26 @@
-# Kern for the web
+# Slop for the web
 
-[Run the live demo](https://parkerrdev.github.io/kern/web/) · [Kern source](web/ripples.kn) · [JavaScript bindings](web/kern.mjs) · [Measurements](../bench/web)
+[Run the live demo](https://parkerrdev.github.io/slop/web/) · [Slop source](web/ripples.kn) · [JavaScript bindings](web/slop.mjs) · [Measurements](../bench/web)
 
-Compile checked Kern functions, [stateful procedures](#keep-state-between-events) or [a byte stream task](#process-a-byte-stream) to standalone WebAssembly. The compiler runs on x86-64 Linux. The output runs in a browser, a module worker or Node. It imports nothing. The default build exposes only `main` and needs no memory export or JavaScript library.
+Compile checked Slop functions, [stateful procedures](#keep-state-between-events) or [a byte stream task](#process-a-byte-stream) to standalone WebAssembly. The compiler runs on x86-64 Linux. The output runs in a browser, a module worker or Node. It imports nothing. The default build exposes only `main` and needs no memory export or JavaScript library.
+
+Import the public API from `slop.mjs`. Keep all the SDK’s `.mjs` files in the same directory. Older imports from `kern.mjs`, `library.mjs` and `chunks.mjs` still work. Both APIs share the same implementation and Wasm formats.
 
 ## Try the portable SDK
 
-[Download the SDK](downloads/kern-web.zip) · [SHA-256](downloads/kern-web.sha256)
+[Download the SDK](downloads/slop-web.zip) · [SHA-256](downloads/slop-web.sha256)
 
-Extract the archive and open `kern-web.html` to run the shader offline. The SDK includes JavaScript and TypeScript bindings, original Kern sources, 22 compiled modules and four offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
+Extract the archive and open `slop-web.html` to run the shader offline. The SDK includes JavaScript and TypeScript bindings, original Slop sources, 22 compiled modules and four offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
 
-To rebuild, run `python3 tools/web_sdk.py` from the checkout with Node and the solver installed. The build verifies the extracted archive before replacing `build/kern-web.zip`. Add `--check` to compare against the repository copy or `--stage` to refresh the local files in `docs/downloads`.
+To rebuild, run `python3 tools/web_sdk.py` from the checkout with Node and the solver installed. The build verifies the extracted archive before replacing `build/slop-web.zip`. Add `--check` to compare against the repository copy or `--stage` to refresh the local files in `docs/downloads`.
 
 ## Ship a function
 
 Run from the repository root. The first example needs GNU Make and binutils. The compiler’s integer order checker can discharge this specification locally.
 
 ```sh
-make kern
-./kern build bench/clamp.kn --target wasm32 \
+make slop
+./slop build bench/clamp.kn --target wasm32 \
   --spec examples/specs/clamp.kn --order --no-solver -o build/cap.wasm
 ```
 
@@ -29,15 +31,15 @@ const { instance } = await WebAssembly.instantiateStreaming(fetch('./cap.wasm'))
 console.log(instance.exports.main(145n)) // 100n
 ```
 
-Use [the Wasm MIME type](https://developer.mozilla.org/en-US/docs/WebAssembly/Reference/JavaScript_interface/instantiateStreaming_static) `application/wasm`. For automatic fallback on a static host with another content type, copy [kern.mjs](web/kern.mjs) next to the page.
+Use [the Wasm MIME type](https://developer.mozilla.org/en-US/docs/WebAssembly/Reference/JavaScript_interface/instantiateStreaming_static) `application/wasm`. For automatic fallback on a static host with another content type, copy [slop.mjs](web/slop.mjs) next to the page.
 
 ```js
-import { loadKern } from './kern.mjs'
-const cap = await loadKern('./cap.wasm')
+import { loadSlop } from './slop.mjs'
+const cap = await loadSlop('./cap.wasm')
 console.log(cap.run(-7)) // 0n
 ```
 
-In Node, pass `await readFile('build/cap.wasm')` from `node:fs/promises` to `loadKern`. It also accepts a Response, a compiled WebAssembly.Module, a typed array or an ArrayBuffer. Supply modules you trust. For TypeScript, keep [kern.d.mts](web/kern.d.mts) beside the JavaScript file.
+In Node, pass `await readFile('build/cap.wasm')` from `node:fs/promises` to `loadSlop`. It also accepts a Response, a compiled WebAssembly.Module, a typed array or an ArrayBuffer. Supply modules you trust. For TypeScript, keep [slop.d.mts](web/slop.d.mts) beside the JavaScript file.
 
 Raw `main` takes 0 to 32 signed 64-bit arguments and returns a signed 64-bit result. JavaScript uses BigInt at this boundary. The wrapper checks arity and rejects out-of-range BigInts, fractions and unsafe Numbers before calling Wasm. Direct calls follow JavaScript’s Wasm conversions, including wrapping. A helper with an input precondition stays private.
 
@@ -46,16 +48,16 @@ Raw `main` takes 0 to 32 signed 64-bit arguments and returns a signed 64-bit res
 Use one `--export NAME` per public function. The [color library](web/colors.kn) packs canvas pixels, estimates luma and blends two channels. It shares a private helper that clamps signed inputs to bytes. This example needs the solver.
 
 ```sh
-./kern build docs/web/colors.kn --target wasm32 \
+./slop build docs/web/colors.kn --target wasm32 \
   --export rgba --export luma --export mix -o build/colors.wasm
 ```
 
-Serve `colors.wasm`, [library.mjs](web/library.mjs) and [kern.mjs](web/kern.mjs) together. All three are in the SDK. Bind a function once with its expected argument count. TypeScript uses the count to check calls via [library.d.mts](web/library.d.mts).
+Serve `colors.wasm` alongside the SDK modules. Bind a function once with its expected argument count. TypeScript uses the count to check calls via [library.d.mts](web/library.d.mts).
 
 ```js
-import { loadKernLibrary } from './library.mjs'
+import { loadSlopLibrary } from './slop.mjs'
 
-const colors = await loadKernLibrary('./colors.wasm')
+const colors = await loadSlopLibrary('./colors.wasm')
 const rgba = colors.bind('rgba', 4)
 const mix = colors.bind('mix', 3)
 const luma = colors.bind('luma', 3)
@@ -64,9 +66,9 @@ console.log(rgba(24, green, 255, 255)) // 0xffff8018n in little-endian RGBA orde
 console.log(luma(255, 0, 0)) // 77n
 ```
 
-The wrapper checks the name and arity at bind time and each argument at call time. The same module works in Node with `await readFile('build/colors.wasm')`. For direct BigInt calls use `colors.instance.exports.mix(0n, 255n, 128n)`. Supply trusted Kern modules. The wrapper cannot verify arbitrary Wasm signatures.
+The wrapper checks the name and arity at bind time and each argument at call time. The same module works in Node with `await readFile('build/colors.wasm')`. For direct BigInt calls use `colors.instance.exports.mix(0n, 255n, 128n)`. Supply trusted Slop modules. The wrapper cannot verify arbitrary Wasm signatures.
 
-- A pure library can omit `main`. If present, `main` is always public. `--batch` maps [each named export](#batch-a-named-export). Only `main` drives rendering, the SIMD row loop and `createKernWorker`. Use [a library worker](#run-a-library-in-a-worker) for named exports. The names `main`, `memory`, `map` and `render` are reserved.
+- A pure library can omit `main`. If present, `main` is always public. `--batch` maps [each named export](#batch-a-named-export). Only `main` drives rendering, the SIMD row loop and `createSlopWorker`. Use [a library worker](#run-a-library-in-a-worker) for named exports. The names `main`, `memory`, `map` and `render` are reserved.
 - Both `check` and `build` require unrestricted i64 parameters and an i64 result for each named `fn`. Helpers with `req`, refined parameters or other types remain private. Unknown and duplicate names fail before publication.
 - Use contracts, inline laws or `--laws` to check a library. The `--spec` and `--strict` checks target only `main` and cannot be combined with `--export`.
 
@@ -75,14 +77,14 @@ The wrapper checks the name and arity at bind time and each argument at call tim
 Use `--export NAME:i32` when all arguments and the result fit in a signed 32-bit integer. This works for both pure functions and stateful procedures. The exported name stays `NAME`. You can mix widths on different names in one module. Each name can appear only once.
 
 ```sh
-./kern build docs/web/rolling.kn --target wasm32 --io \
+./slop build docs/web/rolling.kn --target wasm32 --io \
   --export push:i32 --export recent:i32 --export reset:i32 -o build/rolling-i32.wasm
 ```
 
 ```js
-import { loadKernLibrary } from './library.mjs'
+import { loadSlopLibrary } from './slop.mjs'
 
-const meter = await loadKernLibrary('./rolling-i32.wasm')
+const meter = await loadSlopLibrary('./rolling-i32.wasm')
 const push = meter.bindI32('push', 1)
 console.log(push(8), push(11), meter.bindI32('recent', 1)(1)) // 8 19 8
 ```
@@ -96,21 +98,21 @@ The compiler sign-extends inputs to i64. All internal calls, arithmetic and safe
 The [vector example](web/vectors.kn) evaluates `sqrt(x*x + y*y)` at two precisions. Use `--export NAME:f32` or `--export NAME:f64` with `--io`. The suffix must match every parameter and the result of that procedure. Separate exports in one library can use different types.
 
 ```sh
-./kern build docs/web/vectors.kn --target wasm32 --io \
+./slop build docs/web/vectors.kn --target wasm32 --io \
   --export length32:f32 --export length64:f64 -o build/vectors.wasm
-./kern build docs/web/vectors.kn --target wasm32 --io --batch \
+./slop build docs/web/vectors.kn --target wasm32 --io --batch \
   --export length32:f32 --export length64:f64 -o build/vectors-batch.wasm
-./kern build docs/web/vectors.kn --target wasm32 --io --batch --simd \
+./slop build docs/web/vectors.kn --target wasm32 --io --batch --simd \
   --export length32:f32 --export length64:f64 -o build/vectors-batch-simd.wasm
 ```
 
 In a browser, put the SDK files together and use the following module. In Node, pass bytes from `readFile` for each URL.
 
 ```js
-import { loadKernLibrary, supportsKernTaskBatches } from './library.mjs'
+import { loadSlopLibrary, supportsSlopTaskBatches } from './slop.mjs'
 
-const bulk = supportsKernTaskBatches()
-const vectors = await loadKernLibrary(bulk ? {
+const bulk = supportsSlopTaskBatches()
+const vectors = await loadSlopLibrary(bulk ? {
   scalar: './vectors-batch.wasm',
   simd: './vectors-batch-simd.wasm',
 } : './vectors.wasm')
@@ -138,24 +140,24 @@ With `--batch --simd`, an eligible unary or binary expression runs on four f32 r
 
 ## Keep state between events
 
-The [rolling sum](web/rolling.kn) keeps the last 64 samples in a private ring. Open `kern-rolling.html` from the SDK and move the slider. Each input event updates the sum, and the chart reads back the history. The page works offline.
+The [rolling sum](web/rolling.kn) keeps the last 64 samples in a private ring. Open `slop-rolling.html` from the SDK and move the slider. Each input event updates the sum, and the chart reads back the history. The page works offline.
 
 ```sh
-./kern build docs/web/rolling.kn --target wasm32 --io \
+./slop build docs/web/rolling.kn --target wasm32 --io \
   --export push --export recent --export reset -o build/rolling.wasm
 ```
 
 Use the same loader for a stateful task. A compiled module is reusable. Each instance gets fresh state.
 
 ```js
-import { loadKernLibrary } from './library.mjs'
+import { loadSlopLibrary } from './slop.mjs'
 
-const meter = await loadKernLibrary('./rolling.wasm')
+const meter = await loadSlopLibrary('./rolling.wasm')
 const push = meter.bind('push', 1)
 const recent = meter.bind('recent', 1)
 const reset = meter.bind('reset', 0)
 console.log(push(8), push(11), recent(1)) // 8n 19n 8n
-const second = await loadKernLibrary(meter.module)
+const second = await loadSlopLibrary(meter.module)
 console.log(second.bind('recent', 1)(0)) // 0n
 reset()
 ```
@@ -168,7 +170,7 @@ reset()
 - A trap during a method closes every entry point, including a user-defined reset. Instantiate the module again to recover. A caught task error or a normal return, including a negative result, permits the next call. The SDK rejects invalid argument counts and values before entering Wasm. The default exports take and return BigInts when called directly.
 - A synchronous call runs on the calling thread. Use a worker for expensive or potentially unbounded work. [Compare one call per event with buffering many events](../bench/web#rolling-sum).
 
-A short method with no callers inside Kern can use a [direct entry](../src/wasm_leaf.s). The compiler checks that all possible faults pass through explicit guards and that nothing can call back into the instance. The method reads the seal on entry and closes it on the shared failure path. Arithmetic and result width checks that can still fail use the same path. Methods with loops, calls or potentially trapping division keep the ordinary protection that closes the instance before running the body and reopens it after success. See the [measurements for both interfaces](../bench/web#direct-task-entries).
+A short method with no callers inside Slop can use a [direct entry](../src/wasm_leaf.s). The compiler checks that all possible faults pass through explicit guards and that nothing can call back into the instance. The method reads the seal on entry and closes it on the shared failure path. Arithmetic and result width checks that can still fail use the same path. Methods with loops, calls or potentially trapping division keep the ordinary protection that closes the instance before running the body and reopens it after success. See the [measurements for both interfaces](../bench/web#direct-task-entries).
 
 The [Lean model](../proofs/WasmSigned.lean) proves that a direct Number entry produces the same result and private state as a full-width method followed by a checked conversion, or closes the instance on the same fault. This includes early returns of signed constants encoded in one byte. The proof assumes complete guards and correct instruction decoding. The [differential check](../bench/web/check_ranges.mjs) tests the compiler and the [browser tests](../tests/wasm_browser.py) retry every method after a fault.
 
@@ -185,23 +187,23 @@ The optimization requires an exact match for both statements, the same proven in
 Add `--batch` to a library build. Each requested function or procedure gets a loop that preserves the results and state changes of calling the checked entry once per row, in order. The SDK includes both examples.
 
 ```sh
-./kern build docs/web/colors.kn --target wasm32 --batch \
+./slop build docs/web/colors.kn --target wasm32 --batch \
   --export rgba --export luma:i32 --export mix:i32 -o build/colors-batch.wasm
-./kern build docs/web/rolling.kn --target wasm32 --io --batch \
+./slop build docs/web/rolling.kn --target wasm32 --io --batch \
   --export push:i32 --export recent:i32 --export reset:i32 -o build/rolling-batch.wasm
 ```
 
 ```js
-import { loadKernLibrary, supportsKernTaskBatches } from './library.mjs'
+import { loadSlopLibrary, supportsSlopTaskBatches } from './slop.mjs'
 
-const colors = await loadKernLibrary('./colors-batch.wasm')
+const colors = await loadSlopLibrary('./colors-batch.wasm')
 const luma = colors.bindMapI32('luma', 3)
 const shades = luma.map(Int32Array.of(255, 0, 0, 0, 0, 255)) // 77, 29
 const rgba = colors.bindMap('rgba', 4)
 const pixel = rgba.map(BigInt64Array.of(24n, 128n, 255n, 255n)) // 0xffff8018n
 
-const bulk = supportsKernTaskBatches()
-const meter = await loadKernLibrary(bulk ? './rolling-batch.wasm' : './rolling-i32.wasm')
+const bulk = supportsSlopTaskBatches()
+const meter = await loadSlopLibrary(bulk ? './rolling-batch.wasm' : './rolling-i32.wasm')
 const input = Int32Array.of(5, 7, -1, 3)
 const push = meter.bindI32('push', 1)
 const sums = bulk ? meter.bindMapI32('push', 1).map(input) : input.map(x => push(x))
@@ -234,7 +236,7 @@ This path requires a guarded, call-free method of at most 192 encoded bytes with
 For a large batch of single-argument calls, try `--opt` and compare it with the default on your target engine.
 
 ```sh
-./kern build docs/web/rolling.kn --target wasm32 --io --batch --opt \
+./slop build docs/web/rolling.kn --target wasm32 --io --batch --opt \
   --export push:i32 --export recent:i32 --export reset:i32 -o build/grouped.wasm
 ```
 
@@ -244,12 +246,12 @@ The [timings and code sizes](../bench/web#four-rows-per-loop) show where the ext
 
 ## Run a library in a worker
 
-`createKernLibraryWorker` keeps one library instance in a browser module worker or a Node worker thread. Serve `library-worker.mjs`, `library.mjs` and `kern.mjs` together. In Node, pass bytes from `readFile` or a compiled module. The same worker can run named pure functions and batches from a pure library, or stateful procedures from one task.
+`createSlopLibraryWorker` keeps one library instance in a browser module worker or a Node worker thread. Serve the worker and all SDK modules together. In Node, pass bytes from `readFile` or a compiled module. The same worker can run named pure functions and batches from a pure library, or stateful procedures from one task.
 
 ```js
-import { createKernLibraryWorker } from './library.mjs'
+import { createSlopLibraryWorker } from './slop.mjs'
 
-const job = await createKernLibraryWorker('./rolling-batch.wasm')
+const job = await createSlopLibraryWorker('./rolling-batch.wasm')
 try {
   const push = job.bindMapI32('push', 1)
   const recent = job.bindI32('recent', 1)
@@ -277,12 +279,12 @@ See the [worker measurements](../bench/web#worker-round-trips) for the cost of k
 ## Process many rows
 
 ```sh
-./kern build bench/median.kn --target wasm32 --batch \
+./slop build bench/median.kn --target wasm32 --batch \
   --spec examples/specs/median.kn --order --no-solver -o build/median.wasm
 ```
 
 ```js
-const median = await loadKern('./median.wasm')
+const median = await loadSlop('./median.wasm')
 const rows = BigInt64Array.of(8n, 2n, 5n, 9n, 0n, -3n)
 console.log(median.map(rows)) // BigInt64Array [5n, 0n]
 ```
@@ -302,7 +304,7 @@ The output overwrites the input prefix. All batches and frames on one instance s
 ## Use two lanes at a time
 
 ```sh
-./kern build bench/median.kn --target wasm32 --batch --simd -o build/median2.wasm
+./slop build bench/median.kn --target wasm32 --batch --simd -o build/median2.wasm
 ```
 
 In a SIMD-capable engine the same `map` API now processes two rows at a time using 128-bit vectors. One remaining row uses the scalar function. Empty batches return immediately. `main` still computes one result. [Frame rendering](#render-a-canvas) can process four pixels at a time.
@@ -311,10 +313,10 @@ The SIMD compiler accepts straight-line kernels with at least one parameter. It 
 
 Signed division and remainder by positive literal powers of two work in both scalar and SIMD builds. The compiler adds a bias for negative inputs to preserve rounding toward zero. For example, `-33 / 32` and `-33 % 32` both evaluate to `-1`. [Lean proofs](../proofs/WasmSigned.lean) cover the signed arithmetic and a scalar optimization for clamping to a positive constant with lower bound zero. [See the machine code and tradeoffs](../bench/web/codegen.md).
 
-Build a scalar and a vector version with the same interface. `loadKern`, `compileKern` and `createKernWorker` check engine support before fetching one file. A malformed or unavailable file still raises an error. Use `supportsKernSIMD()` to query the capability directly.
+Build a scalar and a vector version with the same interface. `loadSlop`, `compileSlop` and `createSlopWorker` check engine support before fetching one file. A malformed or unavailable file still raises an error. Use `supportsSlopSIMD()` to query the capability directly.
 
 ```js
-const selected = await loadKern({ scalar: './median.wasm', simd: './median2.wasm' })
+const selected = await loadSlop({ scalar: './median.wasm', simd: './median2.wasm' })
 ```
 
 ## Render a canvas
@@ -324,12 +326,12 @@ make solver
 make wasm
 ```
 
-To open the demo offline, run `python3 tools/web_demo.py` and open `build/kern-web.html`. The file embeds both Wasm modules and works without a server.
+To open the demo offline, run `python3 tools/web_demo.py` and open `build/slop-web.html`. The file embeds both Wasm modules and works without a server.
 
-The build target compiles [ripples.kn](web/ripples.kn) into `build/ripples.wasm` and `build/ripples-simd.wasm`. The postcondition requires an opaque 32-bit pixel. The interactive example supplies the center and phase as extra arguments. The host owns the DOM, animation clock and input events. Kern computes the pixels.
+The build target compiles [ripples.kn](web/ripples.kn) into `build/ripples.wasm` and `build/ripples-simd.wasm`. The postcondition requires an opaque 32-bit pixel. The interactive example supplies the center and phase as extra arguments. The host owns the DOM, animation clock and input events. Slop computes the pixels.
 
 ```js
-const kernel = await loadKern({
+const kernel = await loadSlop({
   scalar: './ripples.wasm',
   simd: './ripples-simd.wasm'
 })
@@ -343,7 +345,7 @@ A pure `--batch --simd` build can pack four consecutive pixels into one 16-byte 
 
 If every part of a pixel expression becomes constant after some column, the compiler can fill the rest of each row with the last computed color. For example, `min(x,1023)` stops changing at column 1,023. A second use of the raw `x` can prevent this optimization. For a variable limit such as `min(x,b)`, the compiler checks both the upper bound of `b` and the column where `b` itself stops changing.
 
-Kern computes complete groups through the first constant pixel, then broadcasts the last lane when at least four more pixels remain. The final store ends exactly at the row boundary and can overlap earlier copies of that same color. No additional buffer is required.
+Slop computes complete groups through the first constant pixel, then broadcasts the last lane when at least four more pixels remain. The final store ends exactly at the row boundary and can overlap earlier copies of that same color. No additional buffer is required.
 
 When a pixel formula repeats work on the same column across many rows, the compiler can save one or two vectors per group in the last one or two rows of the destination. The cache needs at least eight rows and one complete vector. Its 128 KiB limit counts only saved columns. That permits up to 16,384 computed pixels per row for two vectors or 32,768 for one. Repeated colors and scalar tails consume no cache space. The distance between two saved rows still equals the full output stride. Ordinary cached expressions compute the final rows directly.
 
@@ -376,9 +378,9 @@ draw(620, 205, 0)
 A worker can render into a 2D `OffscreenCanvas` and transfer an `ImageBitmap` to the caller. This requires support for `transferToImageBitmap` inside a worker. The returned bitmap belongs to the caller. Close it after drawing, or transfer ownership to a bitmap renderer. Reuse the worker across frames.
 
 ```js
-import { createKernWorker } from './kern.mjs'
+import { createSlopWorker } from './slop.mjs'
 
-const worker = await createKernWorker(kernel.module)
+const worker = await createSlopWorker(kernel.module)
 try {
   const bitmap = await worker.renderBitmap(canvas.width, canvas.height, 620, 205, 0)
   try {
@@ -395,14 +397,14 @@ The worker keeps one prepared frame and canvas for the most recent size. An unsu
 
 ## Move work off the main thread
 
-Keep [worker.mjs](web/worker.mjs) beside [kern.mjs](web/kern.mjs). Share a compiled module across workers. Each instance has separate memory. Calls return promises. The worker transfers independent output buffers back to the caller.
+Keep [worker.mjs](web/worker.mjs) beside [slop.mjs](web/slop.mjs). Share a compiled module across workers. Each instance has separate memory. Calls return promises. The worker transfers independent output buffers back to the caller.
 
-`createKernWorker` runs a pure `main` in a module worker. With a batch build, `await worker.map(rows)` keeps your input. Use `await worker.mapTransferred(rows)` to give the worker a whole `BigInt64Array` buffer. The call checks row width, count and buffer coverage before sending. A successful send detaches all your views even if the computation later traps. A unary worker reuses the transferred input for the result. The worker still copies rows through Wasm memory.
+`createSlopWorker` runs a pure `main` in a module worker. With a batch build, `await worker.map(rows)` keeps your input. Use `await worker.mapTransferred(rows)` to give the worker a whole `BigInt64Array` buffer. The call checks row width, count and buffer coverage before sending. A successful send detaches all your views even if the computation later traps. A unary worker reuses the transferred input for the result. The worker still copies rows through Wasm memory.
 
 ```js
-import { compileKern, createKernWorker } from './kern.mjs'
-const module = await compileKern({ scalar: './ripples.wasm', simd: './ripples-simd.wasm' })
-const worker = await createKernWorker(module)
+import { compileSlop, createSlopWorker } from './slop.mjs'
+const module = await compileSlop({ scalar: './ripples.wasm', simd: './ripples-simd.wasm' })
+const worker = await createSlopWorker(module)
 try {
   const rgba = await worker.render(960, 400, 620, 205, 0)
   console.log(rgba.byteLength) // 1536000
@@ -413,13 +415,13 @@ try {
 
 ## Process a byte stream
 
-To run a complete example offline, run `python3 tools/web_paint.py` and open `build/kern-paint.html`. Pick one of five scenes or open a local Rune Paint packet. A worker computes the image, including geometry, transforms, Gaussian blur, texture sampling and backdrop filters. The page can save a PNG and download the actual Wasm binary. The elapsed time covers one worker round trip after compilation.
+To run a complete example offline, run `python3 tools/web_paint.py` and open `build/slop-paint.html`. Pick one of five scenes or open a local Rune Paint packet. A worker computes the image, including geometry, transforms, Gaussian blur, texture sampling and backdrop filters. The page can save a PNG and download the actual Wasm binary. The elapsed time covers one worker round trip after compilation.
 
-For a smaller memory budget, run `python3 tools/web_paint.py --compact` and open `build/kern-paint-compact.html`. The compact module reserves 15,836,304 bytes before input and output, compared with 195,536,016 in the full build. This is the WebAssembly input offset. The host and browser need additional memory. The [compact limits](../rune/paint#smaller-devices) apply to uploaded scenes. Both pages reproduce the five reference images in Chromium, Firefox and WebKit on Linux.
+For a smaller memory budget, run `python3 tools/web_paint.py --compact` and open `build/slop-paint-compact.html`. The compact module reserves 15,836,304 bytes before input and output, compared with 195,536,016 in the full build. This is the WebAssembly input offset. The host and browser need additional memory. The [compact limits](../rune/paint#smaller-devices) apply to uploaded scenes. Both pages reproduce the five reference images in Chromium, Firefox and WebKit on Linux.
 
-Use the same task source as a native stream program. Kern checks types, buffers and ownership before emitting Wasm. For example, save this as `copy.kn`.
+Use the same task source as a native stream program. Slop checks types, buffers and ownership before emitting Wasm. For example, save this as `copy.kn`.
 
-```kern
+```slop
 task {
   buf buffer[4096];
   proc main() {
@@ -435,40 +437,40 @@ task {
 ```
 
 ```sh
-./kern check copy.kn --target wasm32 --io --stream
-./kern build copy.kn --target wasm32 --io --stream -o build/copy.wasm
+./slop check copy.kn --target wasm32 --io --stream
+./slop build copy.kn --target wasm32 --io --stream -o build/copy.wasm
 ```
 
 Serve `copy.wasm` with both JavaScript files. The SDK compiles once and creates an isolated instance for every input. Give each operation a tight output limit. The host owns files, network access and the user interface.
 
 ```js
-import { createKernStreamWorker } from './kern.mjs'
-const worker = await createKernStreamWorker('./copy.wasm')
+import { createSlopStreamWorker } from './slop.mjs'
+const worker = await createSlopStreamWorker('./copy.wasm')
 try {
   const input = new TextEncoder().encode('hello')
   const { output, status, fault } = await worker.run(input, input.length)
-  if (status) throw Error(fault ? 'Kern trapped' : `Task exited with ${status}`)
+  if (status) throw Error(fault ? 'Slop trapped' : `Task exited with ${status}`)
   console.log(new TextDecoder().decode(output)) // hello
 } finally {
   worker.close()
 }
 ```
 
-For synchronous execution, call `const task = await loadKernStream(source)`, then `task.run(input, outputLimit)`. In Node the source can be the bytes from `readFile`. The SDK accepts a Uint8Array input and defaults to 64 MiB of output space. Each region has a 512 MiB ceiling. A task status from 1 to 255 or a trap discards the output. A trap returns status 2 with `fault: true`. Invalid host arguments, compilation, allocation and transport failures raise exceptions. A size limit cannot bound computation time. Use a worker and `close()` to cancel outstanding work.
+For synchronous execution, call `const task = await loadSlopStream(source)`, then `task.run(input, outputLimit)`. In Node the source can be the bytes from `readFile`. The SDK accepts a Uint8Array input and defaults to 64 MiB of output space. Each region has a 512 MiB ceiling. A task status from 1 to 255 or a trap discards the output. A trap returns status 2 with `fault: true`. Invalid host arguments, compilation, allocation and transport failures raise exceptions. A size limit cannot bound computation time. Use a worker and `close()` to cancel outstanding work.
 
 ### Read a file or response
 
 Compile the [newline counter](../bench/web/count.kn) or take both variants from the SDK. The task loops over 64 KiB reads and returns an eight-byte word.
 
 ```sh
-./kern build bench/web/count.kn --target wasm32 --io --stream -o build/count.wasm
-./kern build bench/web/count.kn --target wasm32 --io --stream --simd -o build/count-vector.wasm
+./slop build bench/web/count.kn --target wasm32 --io --stream -o build/count.wasm
+./slop build bench/web/count.kn --target wasm32 --io --stream --simd -o build/count-vector.wasm
 ```
 
 ```js
-import { createKernStreamWorker } from './kern.mjs'
+import { createSlopStreamWorker } from './slop.mjs'
 
-const counter = await createKernStreamWorker({
+const counter = await createSlopStreamWorker({
   scalar: './count.wasm', simd: './count-vector.wasm',
 })
 const limits = { inputLimit: 32 * 1024 * 1024, outputLimit: 8 }
@@ -491,7 +493,7 @@ Choose the input path based on who owns the data.
 | File or Blob | `worker.runStream(file, limits)` | The worker reads the file directly when supported. If the worker cannot read the cloned file, the caller sends chunks instead. |
 | Fetch response | `worker.runStream(response.body, { ...limits, signal })` | Check `response.ok` and `response.body` first. The SDK waits for the worker to accept each chunk before reading another. |
 
-`loadKernStream` also provides `runStream` in browsers and Node. For an input producer that already yields bytes, call `const writer = task.begin(limits)`, then `writer.write(chunk)` for each chunk. Call `writer.finish()` once to get the result or `writer.abort()` to discard the input. Each write copies the selected bytes immediately. A failed write closes the writer.
+`loadSlopStream` also provides `runStream` in browsers and Node. For an input producer that already yields bytes, call `const writer = task.begin(limits)`, then `writer.write(chunk)` for each chunk. Call `writer.finish()` once to get the result or `writer.abort()` to discard the input. Each write copies the selected bytes immediately. A failed write closes the writer.
 
 **Execution starts at end of input.** The SDK collects bytes in private Wasm memory. This avoids building an extra full JavaScript array, but the complete input must fit in memory. The input limit is cumulative and defaults to 512 MiB. Set a smaller limit when possible. Passing an AbortSignal keeps file reads on the caller side and cancels pending input. Use `worker.close()` to terminate running code. The [browser measurements](../bench/web#browser-input-time-in-milliseconds) separate file reads from moving bytes already in memory.
 
@@ -500,17 +502,17 @@ Choose the input path based on who owns the data.
 Use `--chunks` for large files and for tasks that need to produce output before the input ends. A single Wasm instance holds task state until the last step. The SDK waits for each downstream write before submitting the next step. Each new file gets a fresh instance.
 
 ```sh
-./kern build examples/linecount.kn --target wasm32 --io --stream --chunks --simd -o build/linecount-chunks-vector.wasm
-./kern build examples/normalize.kn --target wasm32 --io --stream --chunks -o build/normalize-chunks.wasm
-./kern build examples/normalize.kn --target wasm32 --io --stream --chunks --simd -o build/normalize-chunks-vector.wasm
+./slop build examples/linecount.kn --target wasm32 --io --stream --chunks --simd -o build/linecount-chunks-vector.wasm
+./slop build examples/normalize.kn --target wasm32 --io --stream --chunks -o build/normalize-chunks.wasm
+./slop build examples/normalize.kn --target wasm32 --io --stream --chunks --simd -o build/normalize-chunks-vector.wasm
 ```
 
-The [line ending converter](../examples/normalize.kn) turns CRLF into LF and preserves bare CR. Its direct input buffer and output region use [192 KiB of Wasm memory](../bench/web/README.md#streaming-line-endings) at the sizes below. The converter holds a final CR until the next chunk or end of input. A chunk can produce one extra byte when the previous chunk ended in a carriage return. Keep `chunks.mjs`, `chunk-worker.mjs` and `kern.mjs` together.
+The [line ending converter](../examples/normalize.kn) turns CRLF into LF and preserves bare CR. Its direct input buffer and output region use [192 KiB of Wasm memory](../bench/web/README.md#streaming-line-endings) at the sizes below. The converter holds a final CR until the next chunk or end of input. A chunk can produce one extra byte when the previous chunk ended in a carriage return. Keep `chunks.mjs`, `chunk-worker.mjs` and `slop.mjs` together.
 
 ```js
-import { createKernChunkWorker } from './chunks.mjs'
+import { createSlopChunkWorker } from './slop.mjs'
 
-const worker = await createKernChunkWorker({
+const worker = await createSlopChunkWorker({
   scalar: './normalize-chunks.wasm',
   simd: './normalize-chunks-vector.wasm',
 })
@@ -543,23 +545,23 @@ The report counts successful input and output bytes, calls including the last st
 
 Both procedures return an i64 status. Zero means success. Status 1 through 255 ends the session. Task variables and buffers persist, while procedure locals start fresh. The host calls `proc main()` once at end of input to flush pending state. A native executable starts at `main`, so the examples also call `chunk` from `main` to handle native stdin.
 
-On the calling thread, `loadKernChunks(source)` provides the same `pipe` method and a manual interface. Call `const session = task.open(options)` with the per-step limits, `session.push(nonemptyBytes)` for each part and `session.finish()` once. Each result contains `status`, `fault` and an owned `output`. `session.chunkSize` reflects the declared buffer capacity. A failed push closes the session. `session.abort()` discards it.
+On the calling thread, `loadSlopChunks(source)` provides the same `pipe` method and a manual interface. Call `const session = task.open(options)` with the per-step limits, `session.push(nonemptyBytes)` for each part and `session.finish()` once. Each result contains `status`, `fault` and an owned `output`. `session.chunkSize` reflects the declared buffer capacity. A failed push closes the session. `session.abort()` discards it.
 
 For counters and validators, `session.consume(bytes)` skips creating a result object and an empty byte array on each successful step with no output. Only that case returns `null`. Output, nonzero status and faults still return a full result. Both local and worker pipes use this path. Keep checking `finish()` even if every step returned `null`.
 
 ```js
-import { loadKernChunks } from './chunks.mjs'
+import { loadSlopChunks } from './slop.mjs'
 
-const task = await loadKernChunks('./linecount-chunks-vector.wasm')
+const task = await loadSlopChunks('./linecount-chunks-vector.wasm')
 const session = task.open({ outputLimit: 8 })
 const text = new TextEncoder()
 for (const bytes of [text.encode('one\n'), text.encode('two\n')]) {
   const result = session.consume(bytes)
-  if (result?.status) throw Error('Kern step failed')
+  if (result?.status) throw Error('Slop step failed')
   if (result?.output.length) throw Error('Unexpected early count')
 }
 const last = session.finish()
-if (last.status) throw Error('Kern finish failed')
+if (last.status) throw Error('Slop finish failed')
 if (last.output.length !== 8) throw Error('Missing count')
 console.log(new DataView(last.output.buffer, last.output.byteOffset, 8).getBigUint64(0, true)) // 2n
 ```
@@ -569,13 +571,13 @@ console.log(new DataView(last.output.buffer, last.output.byteOffset, 8).getBigUi
 Compile [the UTF-8 validator](../examples/utf8.kn) directly. It preserves incomplete code points between 64 KiB reads. The caller can test the exit status. The SDK discards the printed offset on failure, so tasks returning diagnostic bytes should encode the result in a successful reply.
 
 ```sh
-./kern build examples/utf8.kn --target wasm32 --io --stream -o build/text.wasm
-./kern build examples/utf8.kn --target wasm32 --io --stream --simd -o build/text-vector.wasm
+./slop build examples/utf8.kn --target wasm32 --io --stream -o build/text.wasm
+./slop build examples/utf8.kn --target wasm32 --io --stream --simd -o build/text-vector.wasm
 ```
 
 ```js
-import { loadKernStream } from './kern.mjs'
-const text = await loadKernStream({ scalar: './text.wasm', simd: './text-vector.wasm' })
+import { loadSlopStream } from './slop.mjs'
+const text = await loadSlopStream({ scalar: './text.wasm', simd: './text-vector.wasm' })
 const good = text.run(new TextEncoder().encode('Δ'), 32)
 const bad = text.run(Uint8Array.of(0xc0, 0xaf), 32)
 console.log(good.status, bad.status) // 0 1
@@ -638,7 +640,7 @@ The [compiler](../src/wasm_stream.s) can forward a final `write(1,input,start,co
 | Export | Input and output |
 | --- | --- |
 | `main(...i64) → i64` | Same checked function as a scalar build. |
-| `memory` | Little-endian scratch space from byte zero. No Kern tables, private arrays or call frames are stored here. |
+| `memory` | Little-endian scratch space from byte zero. No Slop tables, private arrays or call frames are stored here. |
 | `map(count: i32)` | Read `count` interleaved rows, each containing one i64 per parameter. Write `count` consecutive i64 results in place from byte zero. Reserve `8 × count × max(1, arity)` bytes. |
 | `map.NAME(count: i32)` | Same packing as `map`. Reserve `width × count × max(1, arity)` bytes at offset 0. Width is 4 for `NAME:i32` or `NAME:f32` and 8 for `NAME:f64` or the default i64. Each row produces one result of that width. |
 | `render(width: i32, height: i32, ...i64)` | Available for a pure `main` with two or more parameters. Write the low 32 bits of each `main(x,y,...uniforms)` result in row order as red, green, blue, alpha. The renderer may use space within the frame for temporary values. Reserve `4 × width × height` bytes. |
@@ -647,7 +649,7 @@ The [row bounds proof](../proofs/WasmChunks.lean) checks that the output prefix 
 
 ## Scope and verification
 
-The [binary emitter](../src/wasm.s) shares Kern’s parser, ownership checks, arithmetic checks, laws, specs, assumptions and solver policy. It emits [Wasm instructions](https://webassembly.github.io/spec/core/binary/instructions.html) directly. Rejected builds preserve the old file. Specify `--target wasm32` when generating an assumption policy so a native policy cannot stand in for a Wasm one.
+The [binary emitter](../src/wasm.s) shares Slop’s parser, ownership checks, arithmetic checks, laws, specs, assumptions and solver policy. It emits [Wasm instructions](https://webassembly.github.io/spec/core/binary/instructions.html) directly. Rejected builds preserve the old file. Specify `--target wasm32` when generating an assumption policy so a native policy cannot stand in for a Wasm one.
 
 The [stack scheduler](../src/wasm_stack.s) removes unnecessary temporaries in short straight-line functions. Calls, control flow, monitors and potentially trapping operations retain their original order. For division by a positive literal, the compiler can replace division with multiplication and a logical shift when the input bounds prove the product fits and the quotient is exact. Run `lean proofs/WasmDivision.lean` to check [the arithmetic rule](../proofs/WasmDivision.lean) and the example for division by 768. This proof assumes the compiler supplies correct bounds and emits the stated operations.
 

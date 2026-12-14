@@ -1,0 +1,4 @@
+interface:
+  display_name: "Improve Slop"
+  short_description: "Turn project bottlenecks into upstream fixes"
+  default_prompt: "Use $slop-improve to reproduce a project limitation, test a Slop fix and prepare an upstream contribution."

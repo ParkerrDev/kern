@@ -1,11 +1,11 @@
 "use strict";
 const $ = name => document.getElementById(name);
-const repository = "https://github.com/ParkerrDev/kern/blob/master/";
+const repository = "https://github.com/ParkerrDev/slop/blob/master/";
 
 function node(tag, cls, text) {
   const el = document.createElement(tag);
   el.className = cls;
-  el.textContent = text;
+  el.textContent = languages.present(text);
   return el;
 }
 
@@ -45,8 +45,8 @@ function entry(row, report) {
   return details;
 }
 
-// Kern's mixed table reader accepts bare words, quoted text and ~ for missing cells.
-function kernTable(group, rows, report) {
+// Slop's mixed table reader accepts bare words, quoted text and ~ for missing cells.
+function slopTable(group, rows, report) {
   const lines = ["table " + group + " {", "  id status label scope progress remaining evidence"];
   function cell(value) {
     if (value == null) return "~";
@@ -66,7 +66,7 @@ function populate(report) {
   function render() {
     const query = $("find").value.trim().toLowerCase();
     $("download").href = $("group").value === "goals" ? "goals.json" : "ledger.json";
-    const rows = report.groups[$("group").value];
+    const rows = report.groups[$("group").value].map(languages.present);
     const active = rows.filter(r => (!$("state").value || r.status === $("state").value) &&
       [r.id, r.label, r.progress, r.remaining, r.scope, r.core ? "core" : ""].join(" ").toLowerCase().includes(query));
     $("count").textContent = active.length + " of " + rows.length + " entries";
@@ -74,7 +74,7 @@ function populate(report) {
     download.hidden = !active.length;
     if (active.length) {
       const group = $("group").value;
-      const file = new Blob([kernTable(group, active, report)], {type: "text/plain;charset=utf-8"});
+      const file = new Blob([slopTable(group, active, report)], {type: "text/plain;charset=utf-8"});
       download.download = group + ".kn";
       download.href = URL.createObjectURL(file);
     }

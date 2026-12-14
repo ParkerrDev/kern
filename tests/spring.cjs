@@ -4,6 +4,7 @@ const vm = require("node:vm");
 
 const html = fs.readFileSync("docs/index.html", "utf8");
 const data = fs.readFileSync("docs/data.js", "utf8");
+const slopInputs = data + "\nconst slopData = kernData;\n";
 const site = fs.readFileSync("docs/site.js", "utf8");
 const elements = {};
 for (const id of ["frame", "velocity", "travel", "frame-before", "frame-rest", "knob", "frame-number"]) {
@@ -11,9 +12,9 @@ for (const id of ["frame", "velocity", "travel", "frame-before", "frame-rest", "
   elements[id] = {style: {}, setAttribute(k, v) { this[k] = v; }};
 }
 const frame = site.slice(site.indexOf("function showFrame()"), site.indexOf("function showDesktop()"));
-const {goToFrame, kernData} = vm.runInNewContext(data + frame + "\n;({goToFrame, kernData})",
+const {goToFrame, slopData} = vm.runInNewContext(slopInputs + frame + "\n;({goToFrame, slopData})",
   {$: id => elements[id]});
-const {travel, velocity} = kernData.desktop;
+const {travel, velocity} = slopData.desktop;
 assert.equal(travel.length, 67);
 assert.equal(velocity.length, 67);
 assert.equal(travel.indexOf(160000), 33);
@@ -38,7 +39,7 @@ for (const id of ["port-program", "port-name", "port-results", "port-description
   elements[id] = {append() {}, replaceChildren() {}};
 }
 const showDesktop = vm.runInNewContext(desktop + "\nshowDesktop", {
-  kernData, $: id => elements[id], document: {createElement: () => ({append() {}})}, showTimings() {}
+  slopData, $: id => elements[id], document: {createElement: () => ({append() {}})}, showTimings() {}
 });
 for (const name of ["application", "todo", "median", "lights"]) {
   elements["port-program"].value = name;

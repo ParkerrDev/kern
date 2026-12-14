@@ -69,7 +69,7 @@ for(const s of catalog) {
   assert.equal(new Set(s.rows.map(r=>r[0])).size,s.rows.length);
   for(const [name,n] of s.rows) {
     assert.ok(n>0 && Number.isFinite(n));
-    const mark = languages.marks[languages.mark(name.split(" · ")[0])];
+    const mark = languages.marks[languages.mark(languages.present(name.split(" · ")[0]))];
     assert.ok(mark,name);
     if (typeof mark==="string") assert.ok(fs.existsSync(path.join(docs,"logos",mark)),mark);
   }

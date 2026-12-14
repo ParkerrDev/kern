@@ -1,15 +1,15 @@
-# Sharing Kern source
+# Sharing Slop source
 
 Give the compiler a directory with `--include DIR`. In the program, put
 `include "path.kn"` on its own line wherever the included text belongs.
 For example, with these three files in the same directory:
 
-```kern
+```slop
 # scale.kn
 fn scale(x)=max(0,x)
 ```
 
-```kern
+```slop
 # print.kn
 proc show(x) {
   number(1,scale(x));
@@ -18,7 +18,7 @@ proc show(x) {
 }
 ```
 
-```kern
+```slop
 # run.kn
 include "scale.kn"
 task {
@@ -28,7 +28,7 @@ task {
 ```
 
 ```sh
-kern build run.kn --include . --io -o run
+slop build run.kn --include . --io -o run
 ./run
 ```
 

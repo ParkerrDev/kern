@@ -14,19 +14,19 @@ See the [20-program Levenshtein run](../evaluation/distance/README.md#full-field
 
 The [source study](tokens.md) counts the complete submissions. This follow-up builds or runs those same files for 11 configurations, including the same C programs with two compilers. Each configuration passed all 112 cases. The three functions do very little work. These results say more about tool startup, linking and process overhead than about sustained throughput.
 
-| Program | Kern build | Strict build | GCC build | Clang build | Rust build | Strict ELF |
+| Program | Slop build | Strict build | GCC build | Clang build | Rust build | Strict ELF |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Clamp | 0.236 ms | 0.252 ms | 23.243 ms | 33.078 ms | 99.232 ms | 580 B |
 | Median | 0.224 ms | 0.261 ms | 22.911 ms | 32.442 ms | 99.802 ms | 588 B |
 | Interval membership | 0.242 ms | 0.321 ms | 22.758 ms | 32.868 ms | 98.517 ms | 596 B |
 
-These are medians of 31 measured blocks after two warmups. The [driver](../bench/matched.py) shuffles all 33 combinations within each block. Each build starts with a new output directory. The [raw record](../bench/matched.json) includes the execution order, tool versions, build settings, source hashes, program hashes, sizes and individual readings. Kern strict checked one exact law per program with the built-in order checker and external solvers disabled. It produced the same executable bytes as regular Kern in each case.
+These are medians of 31 measured blocks after two warmups. The [driver](../bench/matched.py) shuffles all 33 combinations within each block. Each build starts with a new output directory. The [raw record](../bench/matched.json) includes the execution order, tool versions, build settings, source hashes, program hashes, sizes and individual readings. Slop strict checked one exact law per program with the built-in order checker and external solvers disabled. It produced the same executable bytes as regular Slop in each case.
 
 ### How much longer did the other compilers take?
 
-Each entry divides the other compiler's elapsed time by strict Kern's time in the same block. The geometric mean of those 31 ratios differs from dividing the two medians. Parentheses give simultaneous 95% intervals across all nine comparisons. The [paired analysis](../evaluation/stats/timings.py) resamples log ratios 10,000 times with seed 20261212 and applies a Bonferroni correction. The intervals describe this shared host and assume independent blocks. They cannot remove background load or differences in the amount of work each tool performs.
+Each entry divides the other compiler's elapsed time by strict Slop's time in the same block. The geometric mean of those 31 ratios differs from dividing the two medians. Parentheses give simultaneous 95% intervals across all nine comparisons. The [paired analysis](../evaluation/stats/timings.py) resamples log ratios 10,000 times with seed 20261212 and applies a Bonferroni correction. The intervals describe this shared host and assume independent blocks. They cannot remove background load or differences in the amount of work each tool performs.
 
-| Program | GCC / strict Kern | Clang / strict Kern | rustc / strict Kern |
+| Program | GCC / strict Slop | Clang / strict Slop | rustc / strict Slop |
 | --- | ---: | ---: | ---: |
 | Clamp | 89.77 (78.66 to 98.52) | 126.69 (112.47 to 137.87) | 374.68 (329.16 to 409.37) |
 | Median | 84.66 (79.80 to 89.44) | 121.14 (114.43 to 127.80) | 362.78 (342.59 to 383.17) |
@@ -40,10 +40,10 @@ The test used one logical CPU on a shared Intel Core i9-14900HX running Linux x8
 
 The first artifact per task and implementation ran the complete input set. Later builds had to produce byte-identical files. Every timed launch had to print the exact answer followed by a newline. The timed inputs were `42`, `73 9 42` and `9 42 73`. Timings include a write to a temporary file. Seven separate [memory observations](../bench/resident.py) used a full pipe to read resident memory at the first output write. This includes shared pages and can miss a higher peak.
 
-With the [Kern revision](https://github.com/ParkerrDev/kern/commit/4448379) used here, install the [benchmark dependencies](../Makefile), place the listed tools on PATH and choose an available CPU. The run used CPU 10. A new run writes to `build/matched.json`. It leaves the published observations intact.
+With the [Slop revision](https://github.com/ParkerrDev/slop/commit/4448379) used here, install the [benchmark dependencies](../Makefile), place the listed tools on PATH and choose an available CPU. The run used CPU 10. A new run writes to `build/matched.json`. It leaves the published observations intact.
 
 ```sh
-make kern
+make slop
 nice -n 15 taskset -c 10 .venv/bin/python -B bench/matched.py
 python3 -B -c 'from bench import matched as m; import json; print(m.build_intervals(json.loads(m.REPORT.read_bytes())))'
 ```
@@ -52,7 +52,7 @@ python3 -B -c 'from bench import matched as m; import json; print(m.build_interv
 
 ### Register calls in key lookups
 
-The [latest run](chain-registers.csv) compares [register calls](https://github.com/ParkerrDev/kern/commit/fdd6028) with [the previous compiler](https://github.com/ParkerrDev/kern/commit/b33935c) on the same high-level programs. The compiler keeps the argument in a register and puts groups of up to 32 comparisons in execution order. The 100,000-function program contains 100,000 comparisons and 3,124 jumps between groups. Its executable shrank from 4,200,514 to 1,716,148 bytes. Both versions check the whole file at startup.
+The [latest run](chain-registers.csv) compares [register calls](https://github.com/ParkerrDev/slop/commit/fdd6028) with [the previous compiler](https://github.com/ParkerrDev/slop/commit/b33935c) on the same high-level programs. The compiler keeps the argument in a register and puts groups of up to 32 comparisons in execution order. The 100,000-function program contains 100,000 comparisons and 3,124 jumps between groups. Its executable shrank from 4,200,514 to 1,716,148 bytes. Both versions check the whole file at startup.
 
 | Functions | Build, ms | Prior build, ms | Launch, ms | Prior launch, ms | Peak RSS, KiB | Prior peak RSS, KiB |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -60,13 +60,13 @@ The [latest run](chain-registers.csv) compares [register calls](https://github.c
 | 10,000 | 13.715 | 13.817 | 0.215 | 0.311 | 544 | 560 |
 | 100,000 | 139.374 | 141.224 | 0.568 | 3.456 | 1,548 | 4,104 |
 
-Kern used 0.163 times the previous launch time at the largest size (simultaneous 95% interval 0.150 to 0.176). Its build time ratio was 0.992 (0.974 to 1.011). None of the three build comparisons resolves a change in compilation speed. At 1,000 functions the launch comparison against prior Kern is also inconclusive.
+Slop used 0.163 times the previous launch time at the largest size (simultaneous 95% interval 0.150 to 0.176). Its build time ratio was 0.992 (0.974 to 1.011). None of the three build comparisons resolves a change in compilation speed. At 1,000 functions the launch comparison against prior Slop is also inconclusive.
 
 The table below gives median time in milliseconds from process creation through exit, including one input and one printed answer. Every case ran on one logical CPU of a shared Intel Core i9-14900HX with Linux x86-64. Each median is the 15th of 30 ordered measurements after two warmups. The [raw archive](../bench/chain-registers.json) contains the input, order, tool versions, executable hashes, 720 measured launches and 180 measured builds. Compare ratios within a run. Background activity and CPU placement differed between runs.
 
 | Compiler and flags | 1,000 functions | 10,000 functions | 100,000 functions |
 | --- | ---: | ---: | ---: |
-| Kern | 0.178 | 0.215 | 0.568 |
+| Slop | 0.178 | 0.215 | 0.568 |
 | Clang `-O2` | 0.385 | Build timed out | Build timed out |
 | GCC `-O2` | 0.381 | Build timed out | Build timed out |
 | Rust `-O2` | 0.526 | Build timed out | Build timed out |
@@ -76,7 +76,7 @@ The table below gives median time in milliseconds from process creation through 
 | GCC development | 0.463 | 1.259 | 8.787 |
 | Rust development | 0.640 | 1.661 | 11.597 |
 
-At 100,000 functions Clang with inlining disabled was the fastest peer measured. Kern took 0.447 times as long in paired blocks (0.429 to 0.464) and used 1,548 versus 5,108 KiB of peak resident memory. At 1,000 functions, ordinary optimized Clang, GCC and Rust all completed. Their executable sizes were 30,896, 34,976 and 371,512 bytes, respectively, compared with 17,683 bytes for Kern.
+At 100,000 functions Clang with inlining disabled was the fastest peer measured. Slop took 0.447 times as long in paired blocks (0.429 to 0.464) and used 1,548 versus 5,108 KiB of peak resident memory. At 1,000 functions, ordinary optimized Clang, GCC and Rust all completed. Their executable sizes were 30,896, 34,976 and 371,512 bytes, respectively, compared with 17,683 bytes for Slop.
 
 The optimized Rust builds used rustc 1.99.0 with optimization level 2, one code generation unit, stripped symbols and a prepared dependency. Each had a time limit of 210 seconds, 4 GiB of address space, a 256 MiB stack and 512 MiB worker stacks. The development and C executables match the earlier comparison byte for byte. Four missing C builds come from that trial. Two optimized Rust builds exceeded the time limit in this one. No timeout counts as a win. Startup overhead matters on this artificial workload, which cannot establish a general runtime or memory ranking.
 
@@ -84,7 +84,7 @@ The [register driver](../evaluation/builds/registers.py) checks all 111,000 comp
 
 ### Conditional moves in key lookups
 
-Kern can select between small integer literals and values already read by the comparison. For these simple comparisons the x86-64 compiler emits a conditional move. It keeps branches when evaluating the other arm could change the result or raise an error. The source programs are unchanged.
+Slop can select between small integer literals and values already read by the comparison. For these simple comparisons the x86-64 compiler emits a conditional move. It keeps branches when evaluating the other arm could change the result or raise an error. The source programs are unchanged.
 
 In the [paired trial](chain-select.csv), the 100,000-function executable shrank from 7,700,514 to 4,200,514 bytes. Its median peak resident memory fell from 7,460 to 4,104 KiB. Time from launch to exit fell from 6.688 to 2.769 ms. The geometric mean of paired time ratios was 0.444 with a simultaneous 95% interval of 0.410 to 0.486. The build time ratio was 1.015 (0.963 to 1.080). This run leaves the effect on compilation time unresolved.
 
@@ -98,7 +98,7 @@ Each cell is the 15th of 30 ordered measurements after two warmups. The trial us
 
 | Compiler and flags | 1,000 functions | 10,000 functions | 100,000 functions |
 | --- | ---: | ---: | ---: |
-| Kern | 0.133 | 0.224 | 2.769 |
+| Slop | 0.133 | 0.224 | 2.769 |
 | Clang 23.1.5 `-O2` | 0.246 | Timed out during build | Timed out during build |
 | GCC 16.2.1 `-O2` | 0.259 | Timed out during build | Timed out during build |
 | Clang `-O2 -fno-inline` | 0.264 | 0.324 | 0.845 |
@@ -107,15 +107,15 @@ Each cell is the 15th of 30 ordered measurements after two warmups. The trial us
 | GCC development | 0.335 | 1.006 | 7.640 |
 | Rust development | 0.455 | 1.372 | 10.587 |
 
-Clang with inlining disabled was fastest on the largest program. Kern took 3.286 times as long in paired measurements (3.063 to 3.568) and used less peak memory (4,104 versus 4,920 KiB). At 1,000 functions both ordinary optimized C executables were smaller than Kern's 42,514 bytes. Clang produced 30,896 bytes and GCC produced 34,976 bytes.
+Clang with inlining disabled was fastest on the largest program. Slop took 3.286 times as long in paired measurements (3.063 to 3.568) and used less peak memory (4,104 versus 4,920 KiB). At 1,000 functions both ordinary optimized C executables were smaller than Slop's 42,514 bytes. Clang produced 30,896 bytes and GCC produced 34,976 bytes.
 
 Each optimized C build had a wall-clock limit of 210 seconds, 3 GiB of address space and a 192 MiB stack. The timeouts leave four missing results. They do not count as wins. The separate runs with inlining disabled kept function boundaries available to the optimizer. Both optimized C profiles used stripped executables. The development builds used the [earlier study's settings](chain-builds.csv) and matched the archived binaries byte for byte. Linkage and runtime support differ across toolchains.
 
 ### How to reproduce both comparisons
 
-The earlier [measurement driver](../evaluation/builds/selection.py) rebuilds each Kern executable with the integrated check for integer bounds and no external solver. The trials compare the [conditional moves](https://github.com/ParkerrDev/kern/commit/83e13d0) against [the previous compiler](https://github.com/ParkerrDev/kern/commit/e8926ea). Each pair ran in a shuffled order on one logical CPU. Every timed build started a new process with no output file. Before recording a time, the driver checked the exit status. After timing, it checked the complete output file against the initial build.
+The earlier [measurement driver](../evaluation/builds/selection.py) rebuilds each Slop executable with the integrated check for integer bounds and no external solver. The trials compare the [conditional moves](https://github.com/ParkerrDev/slop/commit/83e13d0) against [the previous compiler](https://github.com/ParkerrDev/slop/commit/e8926ea). Each pair ran in a shuffled order on one logical CPU. Every timed build started a new process with no output file. Before recording a time, the driver checked the exit status. After timing, it checked the complete output file against the initial build.
 
-For the two Kern versions, Rust, GCC and Clang, each launch includes process creation, argument parsing, every function in the chain, printing one result and exit. Kern also checks the whole executable on startup. The timer measures elapsed time and peak resident memory with Linux `wait4`. Each implementation receives the same argument in a paired block. Seven checks per executable include the signed endpoints and values inside and outside the key set. Every timed answer must match. The [raw record](../bench/chain-select.json) includes both warmups and all 30 measured blocks, their order, arguments, file hashes and configuration.
+For the two Slop versions, Rust, GCC and Clang, each launch includes process creation, argument parsing, every function in the chain, printing one result and exit. Slop also checks the whole executable on startup. The timer measures elapsed time and peak resident memory with Linux `wait4`. Each implementation receives the same argument in a paired block. Seven checks per executable include the signed endpoints and values inside and outside the key set. Every timed answer must match. The [raw record](../bench/chain-select.json) includes both warmups and all 30 measured blocks, their order, arguments, file hashes and configuration.
 
 The [Lean model](../proofs/Select.lean) proves that a match produces a negative result, which cannot match a later key. With all keys from zero through `n-1` represented, any order returns `-x-1` for an input in that range and `x` otherwise. The result fits a signed word. The driver checks the constants, argument slot, condition, return and every tail jump in all 111,000 emitted functions. The model assumes the instructions have their stated semantics. This is separate from [the executable clamp proof](verification.md#independent-checks).
 
@@ -127,7 +127,7 @@ work=$(mktemp -d "$PWD/build/select.XXXXXXXX")
 for rev in e8926ea 83e13d0 b33935c fdd6028; do
   mkdir "$work/$rev"
   git archive "$rev" | tar -xf - -C "$work/$rev"
-  make -C "$work/$rev" kern
+  make -C "$work/$rev" slop
 done
 (cd bench/rust && cargo build --locked --release)
 python3 -B -m evaluation.builds.selection --prepare-peers "$work/peers" \
@@ -150,47 +150,47 @@ python3 -B -m evaluation.builds.registers --collect "$work/peers" \
   --optimized "$work" --rust "$work" --out "$work/registers.json"
 ```
 
-To recalculate the intervals from the published measurements without compiling anything, run `python3 -B -m evaluation.builds.registers` for the latest run or `python3 -B -m evaluation.builds.selection` for the previous one. The intervals are simultaneous across the paired build, launch and memory comparisons. A ratio below one favors the newer Kern build. An interval crossing one leaves the comparison unresolved. Background activity, the small number of blocks and the artificial shape of this program limit what the results establish.
+To recalculate the intervals from the published measurements without compiling anything, run `python3 -B -m evaluation.builds.registers` for the latest run or `python3 -B -m evaluation.builds.selection` for the previous one. The intervals are simultaneous across the paired build, launch and memory comparisons. A ratio below one favors the newer Slop build. An interval crossing one leaves the comparison unresolved. Background activity, the small number of blocks and the artificial shape of this program limit what the results establish.
 
 ### Previous startup trial
 
-The earlier [launch trial](chain-startup.csv) uses the same GCC, Clang and Rust executables as the [chain build trial](chain-builds.csv). Each program visits every function in the chain. The timer includes process creation, input parsing, the chain, output and exit. Kern also checks its executable at startup. See [file integrity](resilience.md#file-integrity).
+The earlier [launch trial](chain-startup.csv) uses the same GCC, Clang and Rust executables as the [chain build trial](chain-builds.csv). Each program visits every function in the chain. The timer includes process creation, input parsing, the chain, output and exit. Slop also checks its executable at startup. See [file integrity](resilience.md#file-integrity).
 
-| Functions | Kern (ms) | Prior Kern (ms) | Clang (ms) | GCC (ms) | Rust (ms) |
+| Functions | Slop (ms) | Prior Slop (ms) | Clang (ms) | GCC (ms) | Rust (ms) |
 | ---: | ---: | ---: | ---: | ---: | ---: |
 | 1,000 | 0.142 | 0.617 | 0.282 | 0.299 | 0.430 |
 | 10,000 | 0.315 | 5.016 | 0.557 | 0.952 | 1.310 |
 | 100,000 | 5.768 | 54.854 | 4.314 | 7.512 | 10.063 |
 
-Each cell is the nearest-rank median (15th of 30 ordered launches) after two warmups on a shared Linux x86-64 laptop. Runtime inputs and order are paired. For 100,000 functions the estimated Kern to Clang time ratio is 1.179 with a simultaneous 95% interval of 0.998 to 1.373. That interval includes equality. Peak resident memory was 7,460 KiB for Kern and 7,456 KiB for prior Kern. The verifier adds 66 bytes to each x86-64 pure executable.
+Each cell is the nearest-rank median (15th of 30 ordered launches) after two warmups on a shared Linux x86-64 laptop. Runtime inputs and order are paired. For 100,000 functions the estimated Slop to Clang time ratio is 1.179 with a simultaneous 95% interval of 0.998 to 1.373. That interval includes equality. Peak resident memory was 7,460 KiB for Slop and 7,456 KiB for prior Slop. The verifier adds 66 bytes to each x86-64 pure executable.
 
 The [driver](../evaluation/builds/startup.py) compares the emitted function bytes with those of the previously checked image, audits the new file and checks every timed answer. The [raw runs](../bench/chain-startup.json) include order, inputs and executable identities. The C and Rust compilers used unoptimized development builds. The comparison does not establish performance against optimized production builds.
 
 ## Build scaling
 
-Build figures below come from earlier compilers. The site's build chart uses the [later tail-call trial](chain-builds.csv) through 100,000 functions. In that trial Kern built the largest program in 87.601 ms. The paired Rust to Kern ratio was 88.99 with a simultaneous 95% interval of 64.02 to 98.70. This fell short of the 100× target. The previous startup trial reused those binaries for its baselines and rebuilt Kern with the updated verifier. [Earlier launch figures](chain-process.csv) remain available for reproduction.
+Build figures below come from earlier compilers. The site's build chart uses the [later tail-call trial](chain-builds.csv) through 100,000 functions. In that trial Slop built the largest program in 87.601 ms. The paired Rust to Slop ratio was 88.99 with a simultaneous 95% interval of 64.02 to 98.70. This fell short of the 100× target. The previous startup trial reused those binaries for its baselines and rebuilt Slop with the updated verifier. [Earlier launch figures](chain-process.csv) remain available for reproduction.
 
-On 2026-12-13 Kern built a chain of 10,000 functions in a median 17.183 ms. The previous compiler stopped at declaration 2,049. The [name index](verification.md#name-lookup) replaces a linear scan and packs argument types by arity. A one-argument function uses 200 bytes of metadata, down from 416. The larger capacity increases the x86-64 compiler's zero-initialized static reservation from 64,987,688 to 79,012,424 bytes. Resident memory depends on which pages the process touches.
+On 2026-12-13 Slop built a chain of 10,000 functions in a median 17.183 ms. The previous compiler stopped at declaration 2,049. The [name index](verification.md#name-lookup) replaces a linear scan and packs argument types by arity. A one-argument function uses 200 bytes of metadata, down from 416. The larger capacity increases the x86-64 compiler's zero-initialized static reservation from 64,987,688 to 79,012,424 bytes. Resident memory depends on which pages the process touches.
 
-| Functions | Kern, ms | Prior Kern, ms | Rust, ms | GCC, ms | Clang, ms | Paired Rust / Kern (95% interval) |
+| Functions | Slop, ms | Prior Slop, ms | Rust, ms | GCC, ms | Clang, ms | Paired Rust / Slop (95% interval) |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 1,000 | 2.941 | 5.121 | 125.875 | 225.042 | 78.451 | 42.20× (40.67 to 43.42) |
 | 10,000 | 17.183 | Capacity exceeded | 775.637 | 2,113.691 | 482.352 | 44.21× (42.75 to 45.50) |
 
-| Functions | Kern ELF, bytes | Rust ELF, bytes | GCC ELF, bytes | Clang ELF, bytes |
+| Functions | Slop ELF, bytes | Rust ELF, bytes | GCC ELF, bytes | Clang ELF, bytes |
 | ---: | ---: | ---: | ---: | ---: |
 | 1,000 | 82,443 | 493,368 | 100,512 | 112,816 |
 | 10,000 | 820,443 | 1,357,368 | 858,272 | 1,050,800 |
 
-File sizes exclude shared libraries. Runtime dependencies and default linkage differ. These figures describe the output files only. At 1,000 functions both Kern versions emitted the same bytes.
+File sizes exclude shared libraries. Runtime dependencies and default linkage differ. These figures describe the output files only. At 1,000 functions both Slop versions emitted the same bytes.
 
-Each function checks a distinct key, maps a match to a negative result and passes the value to the preceding function. Every call traverses the whole chain. The [driver](../evaluation/builds/scale.py) checked every key and four other signed inputs for each compiler and size, then verified each output's bytes and seven inputs per build. The [replay tests](../evaluation/builds/test_scale.py) also run examples under AArch64 emulation. Kern rejects the 100,000-function source at the 1 MiB input limit. A shorter identity chain reaches 32,768 functions on both targets.
+Each function checks a distinct key, maps a match to a negative result and passes the value to the preceding function. Every call traverses the whole chain. The [driver](../evaluation/builds/scale.py) checked every key and four other signed inputs for each compiler and size, then verified each output's bytes and seven inputs per build. The [replay tests](../evaluation/builds/test_scale.py) also run examples under AArch64 emulation. Slop rejects the 100,000-function source at the 1 MiB input limit. A shorter identity chain reaches 32,768 functions on both targets.
 
-The timer covers one fresh compiler process through exit, including emission and linking for the chain. Each trial starts without an output file. Dependencies and filesystem caches are warm. The tools are Kern in its default profile, rustc 1.99.0 at optimization level zero with one codegen unit and a prebuilt `anyhow`, GCC 16.2.1 and Clang 23.1.5 at `-O0`. Each builds a complete CLI. Input equivalence covers canonical signed decimal arguments. Parsing, libraries, runtime and ABI differ. Separate exploratory optimized builds of the 10,000-function chain ended with a rustc segmentation fault and a 45-second GCC timeout. There is no optimized language ranking.
+The timer covers one fresh compiler process through exit, including emission and linking for the chain. Each trial starts without an output file. Dependencies and filesystem caches are warm. The tools are Slop in its default profile, rustc 1.99.0 at optimization level zero with one codegen unit and a prebuilt `anyhow`, GCC 16.2.1 and Clang 23.1.5 at `-O0`. Each builds a complete CLI. Input equivalence covers canonical signed decimal arguments. Parsing, libraries, runtime and ABI differ. Separate exploratory optimized builds of the 10,000-function chain ended with a rustc segmentation fault and a 45-second GCC timeout. There is no optimized language ranking.
 
 ### Four utilities
 
-Each cell shows median milliseconds for the compiler invocation. Both Kern revisions produced exactly the same bytes in both profiles. The `lfetch` timer includes solving and ends at the network module, before host assembly and linking. The [full application checks](../evaluation/builds/README.md#application-checks) cover the linked program.
+Each cell shows median milliseconds for the compiler invocation. Both Slop revisions produced exactly the same bytes in both profiles. The `lfetch` timer includes solving and ends at the network module, before host assembly and linking. The [full application checks](../evaluation/builds/README.md#application-checks) cover the linked program.
 
 | Tool | Prior fast | Fast | Prior optimized | Optimized |
 | --- | ---: | ---: | ---: | ---: |
@@ -207,7 +207,7 @@ One shared Intel Core i9-14900HX Linux x86-64 host ran the driver and children o
 
 On 2026-12-13 the [order checker](language.md#integer-order-proofs) and Z3 produced identical executables for four small programs with separate strict laws. The full clamp uses a helper with input and output contracts, then checks idempotence and exclusion of out-of-range results. The shorter clamp proves equivalence to a conditional expression. Median and between each use three signed inputs.
 
-| Program | Output | Kern with Z3, ms | Kern with order, ms | Paired Z3 time / order time |
+| Program | Output | Slop with Z3, ms | Slop with order, ms | Paired Z3 time / order time |
 | --- | --- | ---: | ---: | ---: |
 | Full clamp | New | 9.573 | 0.878 | 11.44× |
 | Full clamp | Replace | 9.591 | 0.953 | 10.48× |
@@ -220,12 +220,12 @@ On 2026-12-13 the [order checker](language.md#integer-order-proofs) and Z3 produ
 
 The [Rust clamp](../bench/rust/src/main.rs) implements the same signed computation without the proof checks. Optimized rustc with a prepared `anyhow` dependency took 114.311 ms for a new file and 113.821 ms for replacement. The paired Rust / order ratios were 130.56× and 119.01× respectively. Rust's other two fixtures parse u32, so the Rust comparison covers only the signed clamp. This small public pilot cannot establish leadership in the registered clean or warm build suites.
 
-The [original driver](../evaluation/builds/history/order-pilot.py) used one Intel Core i9-14900HX Linux x86-64 host, two warmup blocks and 30 measured blocks per case and output state. Each build launched a new compiler process. The order of the cases was randomized, with every permutation of the compilers equally represented per case. The measurement includes compiler startup through exit, with the same source, OS caches retained and dependencies prepared. Replacement starts with a previous executable. Neither state uses compiler sessions. The 540 measured builds each passed their output checks outside the timer. Each Kern image also passed its integrity check.
+The [original driver](../evaluation/builds/history/order-pilot.py) used one Intel Core i9-14900HX Linux x86-64 host, two warmup blocks and 30 measured blocks per case and output state. Each build launched a new compiler process. The order of the cases was randomized, with every permutation of the compilers equally represented per case. The measurement includes compiler startup through exit, with the same source, OS caches retained and dependencies prepared. Replacement starts with a previous executable. Neither state uses compiler sessions. The 540 measured builds each passed their output checks outside the timer. Each Slop image also passed its integrity check.
 
 Times are nearest-rank medians. Ratios are geometric means of paired times. The [CSV](order-builds.csv) includes simultaneous 95% intervals from 10,000 paired bootstrap draws with Bonferroni correction over ten comparisons. The [raw observations](../bench/order-builds.json) include commands, tool and image hashes, example outputs and warmups.
 
 ```sh
-make kern solver
+make slop solver
 (cd bench/rust && cargo build --locked --release)
 python3 -B -m evaluation.builds.order --collect build/local-order.json
 python3 -B -m evaluation.builds.order
@@ -241,8 +241,8 @@ One local run on 2026-12-12 on an Intel Core i9-14900HX, x86-64 Linux. Every pro
 
 | Implementation | Build ms | Launch through exit µs | ELF bytes | Source tokens | RSS at output KiB |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Kern | 0.468 | 326.6 | 514 | 13 | 16 |
-| Kern+laws | 9.131 | 304.7 | 623 | 89 | 20 |
+| Slop | 0.468 | 326.6 | 514 | 13 | 16 |
+| Slop+laws | 9.131 | 304.7 | 623 | 89 | 20 |
 | C | 27.629 | 569.7 | 14496 | 112 | 1988 |
 | C++ | 165.805 | 1278.3 | 14480 | 126 | 4212 |
 | Rust | 113.876 | 749.7 | 371592 | 98 | 2352 |
@@ -258,19 +258,19 @@ One local run on 2026-12-12 on an Intel Core i9-14900HX, x86-64 Linux. Every pro
 | Ruby | n/a | 25984.7 | n/a | 19 | 13364 |
 | Lua | n/a | 814.1 | n/a | 24 | 2680 |
 
-Kern uses `min` and `max`. Branches expresses the same calculation with conditionals. Kern+laws adds a parameterized clamp, a precondition, a postcondition, idempotence and an impossibility claim. Strict challenges each external property against an arbitrary replacement function. The comparison programs have no proof workload. The 514-byte Kern executable includes decimal input, output and a startup checksum.
+Slop uses `min` and `max`. Branches expresses the same calculation with conditionals. Slop+laws adds a parameterized clamp, a precondition, a postcondition, idempotence and an impossibility claim. Strict challenges each external property against an arbitrary replacement function. The comparison programs have no proof workload. The 514-byte Slop executable includes decimal input, output and a startup checksum.
 
-Rust took about 243 times as long to compile as plain Kern in this sample. With the full strict checks, the ratio was about 11.9. The strict build missed the 100 times goal. The 13-token Kern program benefits from implicit decimal input and output. Its proof-bearing counterpart takes 89 tokens. The [three-task token comparison](tokens.md) uses the short implementation with one additional law for its strict variant, so its strict counts differ from this table.
+Rust took about 243 times as long to compile as plain Slop in this sample. With the full strict checks, the ratio was about 11.9. The strict build missed the 100 times goal. The 13-token Slop program benefits from implicit decimal input and output. Its proof-bearing counterpart takes 89 tokens. The [three-task token comparison](tokens.md) uses the short implementation with one additional law for its strict variant, so its strict counts differ from this table.
 
 ## Reproduction
 
-Run `make compare` for the wider suite, or `make bench` for Kern, C, C++ and Rust. The wider suite installs Zig in the local virtual environment, uses available commands for the other languages, and writes `build/compare.json`. The compact suite writes `build/bench.json`. Put the extra toolchains on PATH. The [Zero 0.3.4 Linux musl x64 release](https://github.com/vercel-labs/zerolang/releases/tag/v0.3.4) was checked against release SHA-256 `f3b33204a559734e994f71400535fe047b2ede66a2c1dbea2a87a8ae5831fc50`. Set `GO` to the Go compiler path if your shell uses a version manager without a default toolchain.
+Run `make compare` for the wider suite, or `make bench` for Slop, C, C++ and Rust. The wider suite installs Zig in the local virtual environment, uses available commands for the other languages, and writes `build/compare.json`. The compact suite writes `build/bench.json`. Put the extra toolchains on PATH. The [Zero 0.3.4 Linux musl x64 release](https://github.com/vercel-labs/zerolang/releases/tag/v0.3.4) was checked against release SHA-256 `f3b33204a559734e994f71400535fe047b2ede66a2c1dbea2a87a8ae5831fc50`. Set `GO` to the Go compiler path if your shell uses a version manager without a default toolchain.
 
 The run used GCC/G++ 16.2.1, rustc 1.99.0, Go 1.26.11, Swift 6.4.3, Lean 4.34.0, Bend 2.0.40, Zig 0.17.1, Zero 0.3.4, Python 3.14.10, Ruby 3.4.13 and Lua 5.5.1. The Zero projection is imported before every compilation. Versions of source snapshots used for design can differ from installed toolchains.
 
 ## Method
 
-- Seven fresh output builds after warmup in randomized order, with matching outputs checked at seven inputs including both i64 extremes. Compiler and linker startup count. Tool installation, dependency preparation, Kern bootstrap and the Rust dependency build are excluded. Toolchain caches can remain warm. The compact suite uses 15 builds.
+- Seven fresh output builds after warmup in randomized order, with matching outputs checked at seven inputs including both i64 extremes. Compiler and linker startup count. Tool installation, dependency preparation, Slop bootstrap and the Rust dependency build are excluded. Toolchain caches can remain warm. The compact suite uses 15 builds.
 - C and C++ use GCC with optimization and stripping. Rust uses optimized rustc with a prebuilt anyhow dependency. Swift uses `-O`, Go uses its usual optimizer and stripped output, and Zig uses ReleaseSmall with a fresh local cache. Lean emits C then uses leanc. Bend emits its default binary. Zero uses its tiny profile. The three script runtimes have no separate build or ELF measurement. The timings include differences between toolchains and runtime conventions.
 - Process time covers spawning an executable, parsing one input, computing, writing to the null device and exiting. It uses 50 runs per case after warmup, or 100 for the compact suite. This does not isolate inner-loop performance.
 - The [memory sampler](../bench/resident.py) takes seven separate measurements. A full pipe holds the child at its first output write. The sampler confirms a blocked pipe writer, reads Linux smaps_rollup, drains the pipe and checks the result. RSS includes shared resident pages. It is one point in time, distinct from peak use, compiler memory and incremental private memory. Hosts that hide wait channels or memory accounting can return unavailable readings.
@@ -278,63 +278,63 @@ The run used GCC/G++ 16.2.1, rustc 1.99.0, Go 1.26.11, Swift 6.4.3, Lean 4.34.0,
 
 ## Checking the addition laws
 
-[Method and reproduction](../evaluation/proof_tasks/README.md#addition-in-three-languages) · [Kern source](../examples/induction.kn) · [Raw observations](../bench/proof-addition.json) · [CSV](proof-addition.csv)
+[Method and reproduction](../evaluation/proof_tasks/README.md#addition-in-three-languages) · [Slop source](../examples/induction.kn) · [Raw observations](../bench/proof-addition.json) · [CSV](proof-addition.csv)
 
 Each process checks one recursive definition and four proofs over all natural numbers. The three checkers also rejected all four false variants apiece. The first three public tasks share this definition. The fourth law is a helper.
 
 | Checker | Elapsed ms | CPU ms | Peak RSS KiB | Source tokens | Source bytes |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Kern | 0.826 | 0.630 | 556 | 115 | 313 |
+| Slop | 0.826 | 0.630 | 556 | 115 | 313 |
 | Lean | 242.113 | 257.885 | 492,788 | 310 | 886 |
 | Bend | 175.565 | 482.733 | 115,104 | 542 | 1,266 |
 
-Each timing and memory column reports the lower median across 30 shuffled blocks on a shared i9-14900HX. Elapsed time includes process startup. CPU time sums worker activity. The separate Lean replay of the Kern laws is outside the timer. Tokens cover the measured source files under `o200k_base`. This unscored pilot leaves 21 additional tasks, agent effort, independent validation and the cost of checking larger libraries open.
+Each timing and memory column reports the lower median across 30 shuffled blocks on a shared i9-14900HX. Elapsed time includes process startup. CPU time sums worker activity. The separate Lean replay of the Slop laws is outside the timer. Tokens cover the measured source files under `o200k_base`. This unscored pilot leaves 21 additional tasks, agent effort, independent validation and the cost of checking larger libraries open.
 
 ## Proofs about sets
 
-[Kern, Lean and Bend](../evaluation/proof_tasks/README.md#sets-in-three-languages) checked self-union and membership on bit lists of arbitrary lengths. Median elapsed times were 0.517 ms, 142.420 ms and 99.456 ms respectively over 30 fresh processes per tool. The complete examples used 111, 426 and 451 source tokens. The clocks include startup and exclude the independent Lean replay. This pilot leaves authoring effort and the complete proof suite open. [CSV](proof-sets.csv) · [Trials](../bench/proof-sets.json)
+[Slop, Lean and Bend](../evaluation/proof_tasks/README.md#sets-in-three-languages) checked self-union and membership on bit lists of arbitrary lengths. Median elapsed times were 0.517 ms, 142.420 ms and 99.456 ms respectively over 30 fresh processes per tool. The complete examples used 111, 426 and 451 source tokens. The clocks include startup and exclude the independent Lean replay. This pilot leaves authoring effort and the complete proof suite open. [CSV](proof-sets.csv) · [Trials](../bench/proof-sets.json)
 
 ## Pair direction
 
-[Choosing the cheaper direction](../evaluation/distance/README.md#pair-direction) reduced elapsed time versus the prior Kern program by 16.7% on 88 words and 25.4% on 72. The paired intervals overlap equality against the new C and Rust programs. The [nine-program table](levenshtein-oriented.csv) includes fixed-order controls and the earlier executables. The [Kern source](../evaluation/distance/oriented.kn) adds checked laws. Its build took 64.21 ms at p50. A [separate check-and-build experiment](../evaluation/distance/README.md#cost-of-the-proofs) measured the cost of reusing a successful proof in a compiler session.
+[Choosing the cheaper direction](../evaluation/distance/README.md#pair-direction) reduced elapsed time versus the prior Slop program by 16.7% on 88 words and 25.4% on 72. The paired intervals overlap equality against the new C and Rust programs. The [nine-program table](levenshtein-oriented.csv) includes fixed-order controls and the earlier executables. The [Slop source](../evaluation/distance/oriented.kn) adds checked laws. Its build took 64.21 ms at p50. A [separate check-and-build experiment](../evaluation/distance/README.md#cost-of-the-proofs) measured the cost of reusing a successful proof in a compiler session.
 
 ## Argument scanning
 
-The [paired comparison](../evaluation/distance/README.md#argument-scanning) measured a 4.1% reduction in elapsed time on 88 words versus the previous compiler. Buffered Kern still took 4.1% longer than C. On 72 words neither comparison resolved a difference. Both lists favored Kern against Rust. The Rust to Kern warm build ratio was 248.21, with a simultaneous 95% interval of 236.86 to 259.21. Only this prepared program was timed here. The x86-64 executable grew by 140 bytes. The [separate argument test](../evaluation/distance/README.md#repeating-one-argument) found a benefit from 64 through 4,096 bytes at the tested lengths. See the [interactive race](https://parkerrdev.github.io/kern/#distance), [medians](levenshtein-scan.csv) and [trials](../bench/distance-scan.json).
+The [paired comparison](../evaluation/distance/README.md#argument-scanning) measured a 4.1% reduction in elapsed time on 88 words versus the previous compiler. Buffered Slop still took 4.1% longer than C. On 72 words neither comparison resolved a difference. Both lists favored Slop against Rust. The Rust to Slop warm build ratio was 248.21, with a simultaneous 95% interval of 236.86 to 259.21. Only this prepared program was timed here. The x86-64 executable grew by 140 bytes. The [separate argument test](../evaluation/distance/README.md#repeating-one-argument) found a benefit from 64 through 4,096 bytes at the tested lengths. See the [interactive race](https://parkerrdev.github.io/slop/#distance), [medians](levenshtein-scan.csv) and [trials](../bench/distance-scan.json).
 
 ## Task loops
 
-[Moving loop checks](../evaluation/distance/README.md#loop-checks) left the 88-word result inconclusive. On 72 words, buffered Kern's median fell from 3.81 to 3.65 ms. A 26.30 ms run for the previous compiler influenced the 10.2% paired reduction. That run used 4.04 ms of CPU time. Across all 30 pairs, process CPU time fell by 4.8%. C led by elapsed time on both lists. The new x86-64 executable grew by 189 bytes. The Rust to Kern warm build ratio was 255.05, with a simultaneous 95% interval of 217.20 to 302.11. This shared-host study used one application with prebuilt dependencies. The full warm and clean build targets remain open. See the [interactive race](https://parkerrdev.github.io/kern/#distance), [medians](levenshtein-stream.csv) and [trials](../bench/distance-stream.json).
+[Moving loop checks](../evaluation/distance/README.md#loop-checks) left the 88-word result inconclusive. On 72 words, buffered Slop's median fell from 3.81 to 3.65 ms. A 26.30 ms run for the previous compiler influenced the 10.2% paired reduction. That run used 4.04 ms of CPU time. Across all 30 pairs, process CPU time fell by 4.8%. C led by elapsed time on both lists. The new x86-64 executable grew by 189 bytes. The Rust to Slop warm build ratio was 255.05, with a simultaneous 95% interval of 217.20 to 302.11. This shared-host study used one application with prebuilt dependencies. The full warm and clean build targets remain open. See the [interactive race](https://parkerrdev.github.io/slop/#distance), [medians](levenshtein-stream.csv) and [trials](../bench/distance-stream.json).
 
-[Checked SIMD](../evaluation/distance/README.md#checked-simd) cut paired elapsed time by 7.4% on 88 words and 9.7% on 72 words against the previous optimized buffered Kern. C still took less time on both lists. The extra guards, scalar fallback and vector instructions added 345 bytes on x86-64. The Rust to Kern warm build ratio was 250.47, with a simultaneous 95% interval of 223.02 to 279.24. This is one application with prebuilt dependencies on a shared host. The full warm and clean build targets remain open. See the [interactive race](https://parkerrdev.github.io/kern/#distance), [medians](levenshtein-vector.csv) and [trials](../bench/distance-vector.json).
+[Checked SIMD](../evaluation/distance/README.md#checked-simd) cut paired elapsed time by 7.4% on 88 words and 9.7% on 72 words against the previous optimized buffered Slop. C still took less time on both lists. The extra guards, scalar fallback and vector instructions added 345 bytes on x86-64. The Rust to Slop warm build ratio was 250.47, with a simultaneous 95% interval of 223.02 to 279.24. This is one application with prebuilt dependencies on a shared host. The full warm and clean build targets remain open. See the [interactive race](https://parkerrdev.github.io/slop/#distance), [medians](levenshtein-vector.csv) and [trials](../bench/distance-vector.json).
 
-The [optimized task profile](../evaluation/distance/README.md#optimized-profile) reduced buffered Kern's binary size by 4.6% on x86-64 and 19.6% on AArch64. The paired x86-64 timing intervals include no change between profiles. Optimized buffered Kern ran faster than Rust and slower than C on both lists. The Rust to Kern warm build ratio was 202.50, with a simultaneous 95% interval of 97.23 to 340.54. The lower bound falls below 100. Results cover one CLI with prepared dependencies on a busy shared machine. See the [interactive race](https://parkerrdev.github.io/kern/#distance), [medians](levenshtein-optimized.csv) and [trials](../bench/distance-optimized.json).
+The [optimized task profile](../evaluation/distance/README.md#optimized-profile) reduced buffered Slop's binary size by 4.6% on x86-64 and 19.6% on AArch64. The paired x86-64 timing intervals include no change between profiles. Optimized buffered Slop ran faster than Rust and slower than C on both lists. The Rust to Slop warm build ratio was 202.50, with a simultaneous 95% interval of 97.23 to 340.54. The lower bound falls below 100. Results cover one CLI with prepared dependencies on a busy shared machine. See the [interactive race](https://parkerrdev.github.io/slop/#distance), [medians](levenshtein-optimized.csv) and [trials](../bench/distance-optimized.json).
 
-In the [loop rotation comparison](../evaluation/distance/README.md#loop-rotation) buffered Kern took 9.1% less time than its previous build on 88 words. The interval on 72 words includes no change. The C version had lower point estimates on both inputs. The paired Rust to Kern warm build ratio was 296.99, with a simultaneous 95% interval of 234.21 to 382.57. The run used one program and prepared dependencies on a shared x86-64 machine. See the [interactive race](https://parkerrdev.github.io/kern/#distance), [medians](levenshtein-rotation.csv) and [trials](../bench/distance-rotation.json).
+In the [loop rotation comparison](../evaluation/distance/README.md#loop-rotation) buffered Slop took 9.1% less time than its previous build on 88 words. The interval on 72 words includes no change. The C version had lower point estimates on both inputs. The paired Rust to Slop warm build ratio was 296.99, with a simultaneous 95% interval of 234.21 to 382.57. The run used one program and prepared dependencies on a shared x86-64 machine. See the [interactive race](https://parkerrdev.github.io/slop/#distance), [medians](levenshtein-rotation.csv) and [trials](../bench/distance-rotation.json).
 
-The [call and index comparison](../evaluation/distance/README.md#registers-across-calls) measured 9.1% and 9.6% less elapsed time for the same buffered program on 88 and 72 words. Kern took 26% and 34% longer than C. It took 24% and 38% less time than Rust. The paired Rust to Kern warm build ratio was 263.13, with a simultaneous 95% interval of 189.71 to 339.34. This covers one program with dependencies already prepared. The interval comparing Kern's own warm builds includes one. See the [interactive race](https://parkerrdev.github.io/kern/#distance), [medians](levenshtein-calls.csv) and [trials](../bench/distance-calls.json).
+The [call and index comparison](../evaluation/distance/README.md#registers-across-calls) measured 9.1% and 9.6% less elapsed time for the same buffered program on 88 and 72 words. Slop took 26% and 34% longer than C. It took 24% and 38% less time than Rust. The paired Rust to Slop warm build ratio was 263.13, with a simultaneous 95% interval of 189.71 to 339.34. This covers one program with dependencies already prepared. The interval comparing Slop's own warm builds includes one. See the [interactive race](https://parkerrdev.github.io/slop/#distance), [medians](levenshtein-calls.csv) and [trials](../bench/distance-calls.json).
 
-The [register reuse comparison](../evaluation/distance/README.md#register-reuse) rebuilt the same buffered Kern source with both compilers. Paired wall time fell by 15% on 88 words and 12% on 72. Buffered Kern finished sooner than Rust on both, but took 35% and 45% longer than C. The paired Rust to Kern warm build ratio was 207.03, with a simultaneous 95% interval of 191.25 to 223.94. The single CLI rebuild leaves project builds and cold caches untested. See the [interactive race](https://parkerrdev.github.io/kern/#distance), [medians](levenshtein-registers.csv) and [trials](../bench/distance-registers.json).
+The [register reuse comparison](../evaluation/distance/README.md#register-reuse) rebuilt the same buffered Slop source with both compilers. Paired wall time fell by 15% on 88 words and 12% on 72. Buffered Slop finished sooner than Rust on both, but took 35% and 45% longer than C. The paired Rust to Slop warm build ratio was 207.03, with a simultaneous 95% interval of 191.25 to 223.94. The single CLI rebuild leaves project builds and cold caches untested. See the [interactive race](https://parkerrdev.github.io/slop/#distance), [medians](levenshtein-registers.csv) and [trials](../bench/distance-registers.json).
 
-The earlier [six-program comparison](../evaluation/distance/README.md#output-buffering-and-loop-code) holds the 64-column distance algorithm fixed. With both new loop code and batched writes, Kern took about 42% less paired wall time on 88 words and 53% less on 72 than the earlier direct program. Most of the reduction came from output batching. C remained faster on both lists. Against Rust the interval included a tie on 88 words and favored Kern on 72. These are exploratory measurements on a shared host. See the [interactive race](https://parkerrdev.github.io/kern/#distance), [medians](levenshtein-focus.csv) and [trials](../bench/distance-focus.json).
+The earlier [six-program comparison](../evaluation/distance/README.md#output-buffering-and-loop-code) holds the 64-column distance algorithm fixed. With both new loop code and batched writes, Slop took about 42% less paired wall time on 88 words and 53% less on 72 than the earlier direct program. Most of the reduction came from output batching. C remained faster on both lists. Against Rust the interval included a tie on 88 words and favored Slop on 72. These are exploratory measurements on a shared host. See the [interactive race](https://parkerrdev.github.io/slop/#distance), [medians](levenshtein-focus.csv) and [trials](../bench/distance-focus.json).
 
-The earlier [Levenshtein race](../evaluation/distance/README.md#64-columns-per-word) compares 15 programs in 30 randomized blocks per word list. The new Kern program processes 64 columns at a time. It used about 94% less paired wall time than the row program on 88 words and 90% less on 72. C and Rust ran the same algorithm faster on both lists. Load varied on the shared laptop. See the [interactive race](https://parkerrdev.github.io/kern/#distance), [medians](levenshtein-words.csv) and [raw trials](../bench/distance-words.json).
+The earlier [Levenshtein race](../evaluation/distance/README.md#64-columns-per-word) compares 15 programs in 30 randomized blocks per word list. The new Slop program processes 64 columns at a time. It used about 94% less paired wall time than the row program on 88 words and 90% less on 72. C and Rust ran the same algorithm faster on both lists. Load varied on the shared laptop. See the [interactive race](https://parkerrdev.github.io/slop/#distance), [medians](levenshtein-words.csv) and [raw trials](../bench/distance-words.json).
 
-A [separate warm build experiment](../evaluation/distance/README.md#warm-builds-of-the-15-programs) removed each executable and rebuilt it in 30 randomized blocks after two warmups. All outputs matched both lists. The Kern word program had a median build time of 0.687 ms. The paired Rust to Kern time ratio was 214.04, with a simultaneous 95% interval of 99.56 to 341.17. This experiment kept dependency and tool caches warm. The project-level incremental and clean build targets remain open.
+A [separate warm build experiment](../evaluation/distance/README.md#warm-builds-of-the-15-programs) removed each executable and rebuilt it in 30 randomized blocks after two warmups. All outputs matched both lists. The Slop word program had a median build time of 0.687 ms. The paired Rust to Slop time ratio was 214.04, with a simultaneous 95% interval of 99.56 to 341.17. This experiment kept dependency and tool caches warm. The project-level incremental and clean build targets remain open.
 
-The [earlier compiler comparison](../evaluation/distance/README.md#loop-register-comparison) held the row algorithm fixed. Kern took about 39% and 31% less time than its frame control. All eleven external programs ran faster. The [register reuse comparison](blood.md#register-reuse) covers four searches and four directory walks. Default Kern finished all four searches and the three large walks before Blood. Blood listed the smaller tree faster. Against Rust, Kern finished sooner on all walks and the filename search. Rust finished sooner on literal search. Counts and three-term search were inconclusive. Two incomplete attempts are archived separately. Parallel searches and walks spent more CPU time and used more sampled proportional memory than single-worker Kern where both were observed. The [public CPU task](../evaluation/micro/candidate.md) checks eight operations for correctness without assigning timing credit.
+The [earlier compiler comparison](../evaluation/distance/README.md#loop-register-comparison) held the row algorithm fixed. Slop took about 39% and 31% less time than its frame control. All eleven external programs ran faster. The [register reuse comparison](blood.md#register-reuse) covers four searches and four directory walks. Default Slop finished all four searches and the three large walks before Blood. Blood listed the smaller tree faster. Against Rust, Slop finished sooner on all walks and the filename search. Rust finished sooner on literal search. Counts and three-term search were inconclusive. Two incomplete attempts are archived separately. Parallel searches and walks spent more CPU time and used more sampled proportional memory than single-worker Slop where both were observed. The [public CPU task](../evaluation/micro/candidate.md) checks eight operations for correctness without assigning timing credit.
 
 ## Eight CPU operations
 
-In the [paired CPU experiment](../evaluation/micro/candidate.md#paired-cpu-comparison), all [48 comparisons](cpu-results.csv) against previous Kern included equality. Across 24 whole-process requests, 23 intervals favored Kern against Rust, 17 against GCC and 19 against Clang. The other intervals included equality.
+In the [paired CPU experiment](../evaluation/micro/candidate.md#paired-cpu-comparison), all [48 comparisons](cpu-results.csv) against previous Slop included equality. Across 24 whole-process requests, 23 intervals favored Slop against Rust, 17 against GCC and 19 against Clang. The other intervals included equality.
 
 The [CPU launcher](../evaluation/micro/measure.py) records `ru_maxrss` from `wait4` as `maxrss_kib` for diagnostics. On the measurement host, increasing the launcher's resident memory raised this field even when the same child executable processed the same input. Exclude it from memory rankings. To compare resident memory, make a separate run and read each child's `smaps_rollup` at the ready and done markers before acknowledging them. Report RSS, proportional share (PSS) and private pages separately. These two snapshots can miss a temporary peak.
 
-The [repeated byte search study](../evaluation/micro/candidate.md#repeated-byte-search) measured the helper from the ordinary executable. All 12 intervals favored Kern against its previous scanner. Ten favored Kern against the glibc wrapper. The two 4 KiB cases with a late hit or a miss were inconclusive. On a 1 MiB miss, Kern took 21.9% less time than previous Kern and 10.3% less than glibc. The first feature check counts in each timed batch. [Download all 24 comparisons](scan-batches.csv).
+The [repeated byte search study](../evaluation/micro/candidate.md#repeated-byte-search) measured the helper from the ordinary executable. All 12 intervals favored Slop against its previous scanner. Ten favored Slop against the glibc wrapper. The two 4 KiB cases with a late hit or a miss were inconclusive. On a 1 MiB miss, Slop took 21.9% less time than previous Slop and 10.3% less than glibc. The first feature check counts in each timed batch. [Download all 24 comparisons](scan-batches.csv).
 
-The [map study](../evaluation/micro/candidate.md#map-query-patterns) used unchanged lookup code. All ten intervals against previous Kern included equality. On prepared shuffled hits and misses Kern took 19.0% less time than Clang. The whole-process interval against Clang included equality. [Download the 40 comparisons](map-queries.csv).
+The [map study](../evaluation/micro/candidate.md#map-query-patterns) used unchanged lookup code. All ten intervals against previous Slop included equality. On prepared shuffled hits and misses Slop took 19.0% less time than Clang. The whole-process interval against Clang included equality. [Download the 40 comparisons](map-queries.csv).
 
-The [field width trial](../evaluation/micro/candidate.md#decimal-field-widths) compared five unpadded inputs with 49,152 integers each. The ten intervals between the two Kern builds included equality. Of 30 comparisons with Rust and both C builds, 27 favored Kern. Short fields against GCC and Clang and counters against Clang remained unresolved on the prepared clock. [Download all 40 comparisons](decimal-widths.csv).
+The [field width trial](../evaluation/micro/candidate.md#decimal-field-widths) compared five unpadded inputs with 49,152 integers each. The ten intervals between the two Slop builds included equality. Of 30 comparisons with Rust and both C builds, 27 favored Slop. Short fields against GCC and Clang and counters against Clang remained unresolved on the prepared clock. [Download all 40 comparisons](decimal-widths.csv).
 
 ## What remains unknown
 

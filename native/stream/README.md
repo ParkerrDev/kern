@@ -1,6 +1,6 @@
 # Bounded stream tasks
 
-A stream task reads binary standard input, computes a result and writes binary standard output. The same Kern module runs under three operating systems for a given CPU. The compiler and linker run on x86-64 Linux. The resulting executable needs no Python, compiler, graphics server or Kern installation.
+A stream task reads binary standard input, computes a result and writes binary standard output. The same Slop module runs under three operating systems for a given CPU. The compiler and linker run on x86-64 Linux. The resulting executable needs no Python, compiler, graphics server or Slop installation.
 
 ## Build
 
@@ -39,8 +39,8 @@ The first request starts with zeroed task storage. Successful requests retain th
 ## Module and host boundary
 
 ```sh
-./kern-cross build copy.kn --target aarch64 --io --stream -o build/copy.ksm
-./kern-cross audit build/copy.ksm
+./slop-cross build copy.kn --target aarch64 --io --stream -o build/copy.ksm
+./slop-cross audit build/copy.ksm
 ```
 
 The [builder](build.py) compiles trusted source, audits the generated module and checks that its bytes occur exactly once in the final executable. A KSM1 file contains native instructions. A matching CRC detects accidental damage within its coverage. It establishes neither authenticity nor safe behavior of arbitrary files.

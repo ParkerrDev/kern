@@ -1,4 +1,4 @@
-import { loadKern } from './kern.mjs'
+import { loadSlop } from './slop.mjs'
 
 const canvas = document.querySelector('canvas')
 const { width, height } = canvas
@@ -8,7 +8,7 @@ const motion = matchMedia('(prefers-reduced-motion: reduce)')
 
 async function start() {
   const context = canvas.getContext('2d', { alpha: false })
-  const kernel = await loadKern({
+  const kernel = await loadSlop({
     scalar: new URL('ripples.wasm', import.meta.url),
     simd: new URL('ripples-simd.wasm', import.meta.url)
   })

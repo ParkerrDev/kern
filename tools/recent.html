@@ -2,9 +2,9 @@
       <div>
         <div class="label"><time datetime="2026-12-14">14 December 2026</time> · Local studies</div>
         <h2 id="recent-title">Recent results.</h2>
-        <p>The first change to Kern’s search rule helped it prove more programs. Two more rounds of tuning lost seven successful runs.</p>
+        <p>The first change to Slop’s search rule helped it prove more programs. Two more rounds of tuning lost seven successful runs.</p>
         <p class="caption">These studies are exploratory. Follow the <a href="status.html">acceptance ledger</a> for milestone requirements.</p>
-        <a class="textlink" href="examples/recent.kn" download>Get the results in Kern<svg class="i down"><use href="#arrow"/></svg></a>
+        <a class="textlink" href="examples/recent.kn" download>Get the results in Slop<svg class="i down"><use href="#arrow"/></svg></a>
         <p class="caption"><a href="recent.json" download>Download JSON</a> for all peer medians and the timed module’s SHA-256.</p>
       </div>
       <div>
@@ -15,24 +15,36 @@
 $chart
           </ul>
           <p>The third round needed fewer attempts in training. The first rule still won on the two test sets, even when the third round chose its own mutation order. Training cost more attempts than the first rule saved.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/kern/tree/master/evaluation/recursive">Inspect the proofs and training costs<svg class="i"><use href="#external"/></svg></a>
+          <a class="textlink" href="https://github.com/ParkerrDev/slop/tree/master/evaluation/recursive">Inspect the proofs and training costs<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details id="web-frames">
           <summary>WebAssembly frame times</summary>
-          <p>Build $build processes up to 16 pixels at a time and reuses the last row for scratch space. The demo grew by $growth bytes to $byte_count. Across four sizes and four runtimes, Kern’s median was lower than the fastest peer in $lower cases, tied in $tied and higher in $higher.</p>
+          <p>Build $build processes up to 16 pixels at a time and reuses the last row for scratch space. The demo grew by $growth bytes to $byte_count. Across four sizes and four runtimes, Slop’s median was lower than the fastest peer in $lower cases, tied in $tied and higher in $higher.</p>
           <table>
             <caption>960 × 400 · Median milliseconds per frame</caption>
-            <thead><tr><th scope="col">Runtime</th><th scope="col">Kern</th><th scope="col">Peer</th><th scope="col">Fastest peer</th></tr></thead>
+            <thead><tr><th scope="col">Runtime</th><th scope="col">Slop</th><th scope="col">Peer</th><th scope="col">Fastest peer</th></tr></thead>
             <tbody>
 $times
             </tbody>
           </table>
-          <p>Kern led on Node and Chromium and tied on Firefox at all four sizes. WebKit tied at three sizes. At 2,400 × 160, AssemblyScript took 0.0750 ms per frame and Kern took 0.0833 ms. <a href="https://github.com/ParkerrDev/kern/blob/master/bench/web/loop-bounds.md">Two changes to the loop condition</a> failed to beat both controls.</p>
-          <p>Each median covers 22 batches in two orders. Each peer had four builds. The test timed rendering into memory and excluded display time. On Chromium the demo took 0.8% longer than in <a href="https://github.com/ParkerrDev/kern/tree/master/bench/web#paired-lane-results">build 15bc956</a>. At 48,000 × 8, the Chromium lead switched between Rust and Kern when the order changed. The host reported CPU and I/O pressure and throttling.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/kern/tree/master/bench/web#four-vector-results">All sizes, peer builds and timing variation<svg class="i"><use href="#external"/></svg></a>
+          <p>Slop led on Node and Chromium and tied on Firefox at all four sizes. WebKit tied at three sizes. At 2,400 × 160, AssemblyScript took 0.0750 ms per frame and Slop took 0.0833 ms. <a href="https://github.com/ParkerrDev/slop/blob/master/bench/web/loop-bounds.md">Two changes to the loop condition</a> failed to beat both controls.</p>
+          <p>Each median covers 22 batches in two orders. Each peer had four builds. The test timed rendering into memory and excluded display time. On Chromium the demo took 0.8% longer than in <a href="https://github.com/ParkerrDev/slop/tree/master/bench/web#paired-lane-results">build 15bc956</a>. At 48,000 × 8, the Chromium lead switched between Rust and Slop when the order changed. The host reported CPU and I/O pressure and throttling.</p>
+          <a class="textlink" href="https://github.com/ParkerrDev/slop/tree/master/bench/web#four-vector-results">All sizes, peer builds and timing variation<svg class="i"><use href="#external"/></svg></a>
+        </details>
+        <details id="canvas-delivery">
+          <summary>Drawing a frame in the browser</summary>
+          <p>The canvas study timed drawing and a final pixel readback. Firefox tied the fastest peer. AssemblyScript led in WebKit. In Chromium, Slop’s pooled median was 0.4% higher than Rust’s, but Slop had a lower median in each order. A second copy of the same Slop build beat Rust on the pooled median.</p>
+          <p>In a separate WebKit test, enabling frequent reads cut the median time to return a bitmap from 48.5 ms to 1.0 ms. Sending bytes still took less time in the full rerun.</p>
+          <a class="textlink" href="https://github.com/ParkerrDev/slop/tree/master/bench/web#canvas-frame-delivery">See both orders and the controls<svg class="i"><use href="#external"/></svg></a>
+        </details>
+        <details id="long-search">
+          <summary>Searching up to 2,048 bytes</summary>
+          <p>Build 78bc198 beat Rust on the 8 KiB input whose first match fell at byte 128. Across 16 long searches against three peer builds, the prepared program was faster in 33 comparisons. The other 15 were inconclusive.</p>
+          <p>In 3,466 separate helper tests against the prior build, 367 improved and 120 regressed. The largest confirmed slowdown was 4.82%. The host reported pressure and throttling.</p>
+          <a class="textlink" href="https://github.com/ParkerrDev/slop/blob/master/evaluation/micro/search_window.md">Compare the rerun and the longer searches<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details id="byte-prefix">
-          <summary>Searching the first 128 bytes</summary>
+          <summary>Earlier search of the first 128 bytes</summary>
           <p>Three prepared searches finished 15% to 19% sooner than in the prior build. With the first match one byte past that range, Rust was faster on an 8 KiB buffer.</p>
           <table>
             <caption>Search and comparison · Linux x86-64</caption>
@@ -42,8 +54,8 @@ $prefix
             </tbody>
           </table>
           <p>The program tests cover nine positions and sizes per operation with GCC, Clang and Rust. The separate helper tests vary the call sequence. The host reported CPU pressure and throttling.</p>
-          <p>Repeating the two-field study gave $rerun faster prepared results out of 21 against C and Rust. All seven prepared comparisons with the prior Kern build were inconclusive.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/evaluation/micro/byte_prefix.md">Inspect the intervals and slower cases<svg class="i"><use href="#external"/></svg></a>
+          <p>Repeating the two-field study gave $rerun faster prepared results out of 21 against C and Rust. All seven prepared comparisons with the prior Slop build were inconclusive.</p>
+          <a class="textlink" href="https://github.com/ParkerrDev/slop/blob/master/evaluation/micro/byte_prefix.md">Inspect the intervals and slower cases<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details id="adjacent-fields">
           <summary>Earlier two-field comparison</summary>
@@ -55,33 +67,33 @@ $prefix
 $fields
             </tbody>
           </table>
-          <p>Seven widths ran against C compiled with GCC and Clang, Rust and prior Kern. Whole programs include startup. Prepared runs include pipe synchronization. The separate helper tests stress the switch between paths, with bounds checks on both sides. The host reported CPU pressure and throttling.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/evaluation/micro/two_fields.md">How we timed 34,300 launches and the helpers<svg class="i"><use href="#external"/></svg></a>
+          <p>Seven widths ran against C compiled with GCC and Clang, Rust and prior Slop. Whole programs include startup. Prepared runs include pipe synchronization. The separate helper tests stress the switch between paths, with bounds checks on both sides. The host reported CPU pressure and throttling.</p>
+          <a class="textlink" href="https://github.com/ParkerrDev/slop/blob/master/evaluation/micro/two_fields.md">How we timed 34,300 launches and the helpers<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details id="byte-batches">
           <summary>Native byte search and comparison</summary>
           <p>These earlier Linux x86-64 tests vary buffer size and where the first match or difference occurs. Each count represents one case.</p>
           <table>
-            <caption>Kern time relative to the named baseline</caption>
+            <caption>Slop time relative to the named baseline</caption>
             <thead><tr><th scope="col">Task</th><th scope="col">Lower</th><th scope="col">Unclear</th><th scope="col">Higher</th></tr></thead>
             <tbody>
 $comparisons
             </tbody>
           </table>
           <p>Unclear means the simultaneous 95% interval for the time ratio includes one. Download the intervals for <a href="scan-batches.csv" download>search</a> or <a href="compare-batches.csv" download>comparison</a>.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/evaluation/micro/candidate.md#repeated-byte-comparison">Read the method and regressions<svg class="i"><use href="#external"/></svg></a>
+          <a class="textlink" href="https://github.com/ParkerrDev/slop/blob/master/evaluation/micro/candidate.md#repeated-byte-comparison">Read the method and regressions<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details id="rune-checks">
           <summary>Rune playback, text and keyboard input</summary>
           <p>Playback matched $events reference snapshots across $traces sequences with two ways of splitting requests. Linux ran on x86-64 and emulated Arm64. On macOS and Windows, emulation covered the linked code and excluded operating system startup and pipes.</p>
-          <p>Rune exposed a selection highlight on the wrong side of an Arabic line break. After the fix, both Linux builds matched Rune on $layouts layouts and $keys key transitions per editor profile, including empty paragraphs. <a href="https://github.com/ParkerrDev/kern/tree/master/rune/rtl_nav#hard-paragraph-breaks">Repeat the text checks</a>.</p>
+          <p>Rune exposed a selection highlight on the wrong side of an Arabic line break. After the fix, both Linux builds matched Rune on $layouts layouts and $keys key transitions per editor profile, including empty paragraphs. <a href="https://github.com/ParkerrDev/slop/tree/master/rune/rtl_nav#hard-paragraph-breaks">Repeat the text checks</a>.</p>
           <p>Quoting Todo captions cut the full example from $decimal to $quoted tokens with o200k_base. Both spellings produced identical bytes on each CPU. <a href="todo-text.csv" download>Compare three tokenizers</a>.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/kern/tree/master/rune/transport">Replay the animation checks<svg class="i"><use href="#external"/></svg></a>
+          <a class="textlink" href="https://github.com/ParkerrDev/slop/tree/master/rune/transport">Replay the animation checks<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details id="geometry-search">
           <summary>Geometry search</summary>
-          <p>Across $proposals proposals, Kern tested wings, bodies and frames. With five paired seeds and 512 proposals per search, genetic search lowered median modeled wing drag by $wing and body surface area by $body against random search. The frame search checked all 121 choices.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/synthesis/geometry.md#measured-study">See the models and their limits<svg class="i"><use href="#external"/></svg></a>
+          <p>Across $proposals proposals, Slop tested wings, bodies and frames. With five paired seeds and 512 proposals per search, genetic search lowered median modeled wing drag by $wing and body surface area by $body against random search. The frame search checked all 121 choices.</p>
+          <a class="textlink" href="https://github.com/ParkerrDev/slop/blob/master/synthesis/geometry.md#measured-study">See the models and their limits<svg class="i"><use href="#external"/></svg></a>
         </details>
       </div>
     </section>

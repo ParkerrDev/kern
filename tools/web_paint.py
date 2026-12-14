@@ -1,4 +1,4 @@
-"""Build an offline Rune Paint page from Kern source and local scene packets."""
+"""Build an offline Rune Paint page from Slop source and local scene packets."""
 
 import argparse
 import base64
@@ -51,7 +51,7 @@ def bundle(compact=False, *, binary=None):
         "notice": (
             "Compact mode accepts up to 1,024 × 1,024 pixels, 512 × 512 atlases and 4,096 records."
             if compact
-            else "Kern renders every pixel in a WebAssembly worker."
+            else "Slop renders every pixel in a WebAssembly worker."
         ),
         "packets": json.dumps(packets),
     }
@@ -93,7 +93,7 @@ if __name__ == "__main__":
     dest = (
         ROOT
         / "build"
-        / ("kern-paint-compact.html" if args.compact else "kern-paint.html")
+        / ("slop-paint-compact.html" if args.compact else "slop-paint.html")
     )
     dest.write_text(bundle(args.compact))
     print(dest)

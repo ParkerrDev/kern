@@ -1,4 +1,0 @@
-interface:
-  display_name: "Write Kern"
-  short_description: "Write and verify a Kern program"
-  default_prompt: "Use $kern-write to implement this behavior in Kern and check it against an independent specification."

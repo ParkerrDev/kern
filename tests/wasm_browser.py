@@ -176,8 +176,8 @@ def test_library(page, output):
 
 
 def test_float_library(page):
-    with ZipFile(ROOT / "downloads/kern-web.zip") as sdk:
-        programs = [list(sdk.read(f"kern-web/vectors{name}.wasm")) for name in ("", "-batch", "-batch-simd")]
+    with ZipFile(ROOT / "downloads/slop-web.zip") as sdk:
+        programs = [list(sdk.read(f"slop-web/vectors{name}.wasm")) for name in ("", "-batch", "-batch-simd")]
     assert page.evaluate("""async ([scalar,batch,simd]) => {
       const {loadKernLibrary,createKernLibraryWorker,supportsKernTaskBatches} = await import('./library.mjs')
       const bulk = supportsKernTaskBatches()
@@ -205,8 +205,8 @@ def test_float_library(page):
 
 
 def test_batches(page):
-    with ZipFile(ROOT / "downloads/kern-web.zip") as sdk:
-        programs = [list(sdk.read(f"kern-web/{name}-batch.wasm")) for name in ("colors", "rolling")]
+    with ZipFile(ROOT / "downloads/slop-web.zip") as sdk:
+        programs = [list(sdk.read(f"slop-web/{name}-batch.wasm")) for name in ("colors", "rolling")]
     assert page.evaluate("""async ([colors,rolling]) => {
       const {loadKernLibrary,supportsKernTaskBatches} = await import('./library.mjs')
       const lib = await loadKernLibrary(new Uint8Array(colors))
@@ -282,10 +282,10 @@ def test_batches(page):
 def test_rolling(page, output):
     subprocess.run(["./kern", "build", "docs/web/rolling.kn", "--target", "wasm32", "--io",
                     "--export", "push", "--export", "recent", "--export", "reset", "-o", output], check=True)
-    with ZipFile(ROOT / "downloads/kern-web.zip") as sdk:
-        assert output.read_bytes() == sdk.read("kern-web/rolling.wasm")
-        example = sdk.read("kern-web/kern-rolling.html").decode()
-        narrow = sdk.read("kern-web/rolling-i32.wasm")
+    with ZipFile(ROOT / "downloads/slop-web.zip") as sdk:
+        assert output.read_bytes() == sdk.read("slop-web/rolling.wasm")
+        example = sdk.read("slop-web/slop-rolling.html").decode()
+        narrow = sdk.read("slop-web/rolling-i32.wasm")
     assert page.evaluate("""async bytes => {
       const {loadKernLibrary} = await import('./library.mjs')
       const a = await loadKernLibrary(new Uint8Array(bytes))
@@ -525,10 +525,10 @@ def test_vector(page):
 
 
 def test_offline_shader(browser):
-    with ZipFile(ROOT / "downloads/kern-web.zip") as sdk:
-        demo = sdk.read("kern-web/kern-web.html").decode()
+    with ZipFile(ROOT / "downloads/slop-web.zip") as sdk:
+        demo = sdk.read("slop-web/slop-web.html").decode()
         for name in ("ripples.wasm", "ripples-simd.wasm"):
-            assert sdk.read("kern-web/" + name) == (ROOT / "web" / name).read_bytes()
+            assert sdk.read("slop-web/" + name) == (ROOT / "web" / name).read_bytes()
     page = browser.new_page(offline=True, reduced_motion="reduce", viewport={"width": 360, "height": 800})
     try:
         page.set_content(demo)

@@ -1,4 +1,0 @@
-interface:
-  display_name: "Improve Kern"
-  short_description: "Turn project bottlenecks into upstream fixes"
-  default_prompt: "Use $kern-improve to reproduce a project limitation, test a Kern fix and prepare an upstream contribution."

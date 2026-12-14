@@ -1,11 +1,11 @@
-# Kern on AArch64 Linux
+# Slop on AArch64 Linux
 
-The compiler runs on Linux x86-64 and emits little-endian AArch64 Linux executables. Both targets share the parser, type rules, bounds checks and proof obligations. The ARM emitter uses [assembly templates](templates.s) and [an assembly encoder](../../src/arm.s) for instructions that depend on the source. Clang's integrated assembler and GNU binutils prepare those templates once when building the compiler. Compiling a Kern program needs no target assembler, linker or LLVM runtime. The default compiler build still needs only GNU Make and binutils.
+The compiler runs on Linux x86-64 and emits little-endian AArch64 Linux executables. Both targets share the parser, type rules, bounds checks and proof obligations. The ARM emitter uses [assembly templates](templates.s) and [an assembly encoder](../../src/arm.s) for instructions that depend on the source. Clang's integrated assembler and GNU binutils prepare those templates once when building the compiler. Compiling a Slop program needs no target assembler, linker or LLVM runtime. The default compiler build still needs only GNU Make and binutils.
 
 ```sh
 make cross
-./kern-cross build bench/clamp.kn --no-solver --target aarch64 -o build/clamp-arm
-./kern-cross audit build/clamp-arm
+./slop-cross build bench/clamp.kn --no-solver --target aarch64 -o build/clamp-arm
+./slop-cross audit build/clamp-arm
 ```
 
 Copy the ELF to an AArch64 Linux host and run it with a signed decimal argument. For example, `./clamp-arm 145` prints `100`. To exercise both targets locally on x86-64, install the solver and `qemu-aarch64-static`, then run `make cross-test`. This is an emulated check of ARM functionality. The [native workflow](../../.github/workflows/targets.yml) builds both sets once, validates their hashes and executes the ARM images on a separate ARM Linux runner. Its receipts are public controls with no timing or M1 credit.
@@ -22,6 +22,6 @@ These controls provide no general proof of compiler correctness, no AArch64-host
 
 ## Native replay
 
-[Run 49007006116](https://github.com/ParkerrDev/kern/actions/runs/49007006116) exercised 15 generated programs with 196 checks per CPU on commit `b501179`. The [program hashes and case outputs](../../evaluation/evidence/targets-49007006116) match local builds with GNU binutils 2.42 and 2.47. These checks include command-line parsing, exact signed arithmetic, array bounds, a fold, a 32-parameter call, raw instructions, a checksum failure and an output error. The workflow runs from a public repository under implementation control.
+[Run 49007006116](https://github.com/ParkerrDev/slop/actions/runs/49007006116) exercised 15 generated programs with 196 checks per CPU on commit `b501179`. The [program hashes and case outputs](../../evaluation/evidence/targets-49007006116) match local builds with GNU binutils 2.42 and 2.47. These checks include command-line parsing, exact signed arithmetic, array bounds, a fold, a 32-parameter call, raw instructions, a checksum failure and an output error. The workflow runs from a public repository under implementation control.
 
-[The first attempt](https://github.com/ParkerrDev/kern/actions/runs/49006571257) lacked a standalone LLVM assembler. [The second attempt](https://github.com/ParkerrDev/kern/actions/runs/49006745766) exposed incorrect checksum address placement with GNU as 2.42. The compiler now computes label differences as explicit immediates. The test checks the address before running each x86-64 image.
+[The first attempt](https://github.com/ParkerrDev/slop/actions/runs/49006571257) lacked a standalone LLVM assembler. [The second attempt](https://github.com/ParkerrDev/slop/actions/runs/49006745766) exposed incorrect checksum address placement with GNU as 2.42. The compiler now computes label differences as explicit immediates. The test checks the address before running each x86-64 image.

@@ -2,7 +2,7 @@
 
 A selector keeps bits from `a` where the mask `m` is set and takes the rest from `b`. The [function](../examples/mask.kn) combines two masked values with OR. Its [specification](../examples/specs/mask.kn) uses an equivalent XOR expression.
 
-```kern
+```slop
 spec(a,b,m) = out==bxor(b,bit(bxor(a,b),m))
 ```
 
@@ -10,7 +10,7 @@ One incorrect instruction can change the answer. Replace the final OR with AND a
 
 ## Replay the published proofs
 
-From this checkout with Lean 4.34.0, run the following commands. These proofs need no Kern compiler, Python or solver.
+From this checkout with Lean 4.34.0, run the following commands. These proofs need no Slop compiler, Python or solver.
 
 ```sh
 mkdir -p build/replay
@@ -41,7 +41,7 @@ On x86-64 Linux with the [build dependencies](../README.md) and Lean installed, 
 make cross
 for cpu in x86_64 aarch64
 do
-  ./kern-cross build "examples/ports/mask-$cpu.kn" --target "$cpu" \
+  ./slop-cross build "examples/ports/mask-$cpu.kn" --target "$cpu" \
     --module --spec examples/specs/mask.kn -o "build/$cpu.kpm"
 done
 python3 -B -m tools.word_replay --spec examples/specs/mask.kn \
@@ -76,9 +76,9 @@ make cross
 for cpu in x86_64 aarch64
 do
   src="examples/ports/predict-$cpu.kn"
-  ./kern-cross build "$src" --target "$cpu" --strict --spec examples/specs/predict.kn \
+  ./slop-cross build "$src" --target "$cpu" --strict --spec examples/specs/predict.kn \
     --module -o "build/predict-$cpu.kpm"
-  ./kern-cross build "$src" --target "$cpu" --strict --spec examples/specs/predict.kn \
+  ./slop-cross build "$src" --target "$cpu" --strict --spec examples/specs/predict.kn \
     -o "build/predict-$cpu"
 done
 python3 -B -m tools.word_replay --spec examples/specs/predict.kn \
@@ -96,7 +96,7 @@ The [x86-64](../examples/ports/odd-x86_64.kn) and [ARM64](../examples/ports/odd-
 ```sh
 for cpu in x86_64 aarch64
 do
-  ./kern-cross build "examples/ports/odd-$cpu.kn" --target "$cpu" \
+  ./slop-cross build "examples/ports/odd-$cpu.kn" --target "$cpu" \
     --module --spec examples/specs/odd.kn -o "build/odd-$cpu.kpm"
 done
 python3 -B -m tools.word_replay --spec examples/specs/odd.kn \
@@ -112,7 +112,7 @@ The proof checks every input and arbitrary initial accumulator and operand regis
 
 The [sensor function](../examples/sensors.kn) takes three signed readings. Its [rule](../examples/specs/median.kn) gives the interval between each pair. Only the median lies in all three intervals. Lean must show that no second signed word satisfies the same bounds. Dropping the last pair allows every answer from 1 to 2 on inputs 1, 2, 3. The checker rejects that weaker rule.
 
-```kern
+```slop
 spec(a,b,c) =
   min(a,b) <= out <= max(a,b) &&
   min(a,c) <= out <= max(a,c) &&
@@ -125,9 +125,9 @@ spec(a,b,c) =
 make cross
 for cpu in x86_64 aarch64
 do
-  ./kern-cross build examples/sensors.kn --target "$cpu" \
+  ./slop-cross build examples/sensors.kn --target "$cpu" \
     --spec examples/specs/median.kn --module -o "build/median-$cpu.kpm"
-  ./kern-cross build examples/sensors.kn --target "$cpu" \
+  ./slop-cross build examples/sensors.kn --target "$cpu" \
     --spec examples/specs/median.kn -o "build/median-$cpu"
 done
 python3 -B -m tools.word_replay --spec examples/specs/median.kn \
@@ -153,7 +153,7 @@ The function proofs assume at most one wrong copy per read, a stable snapshot du
 - The bitwise model accepts arguments, signed literals, `bit`, `bor`, `bxor` and `bnot` in straight-line expressions. It recognizes the short x86-64 identity function too.
 - The signed model accepts the encodings in [ArithmeticReplay.lean](../proofs/ArithmeticReplay.lean) for argument loads, up to 64 local slots initialized in order, signed comparisons, conditional min and max, median selection, three-copy and four-copy reads, watches, structured forward branches, negation, addition, subtraction, multiplication, doubling, increment and decrement. Other compiler optimizations may produce unsupported encodings.
 - Use `spec(a,b)=out==EXPRESSION` with distinct ASCII names and canonical signed decimal literals. Signed rules also allow a block with up to 64 initial `let` bindings, parentheses, unary minus, `+`, `-`, `*`, `if` with a single comparison, `min`, `max`, `clamp(x,lo,hi)` with proven ordered bounds and `int(a<=b<=c)`. Instead of equality, a signed rule can give one to 32 ranges of the form `lo<=out<=hi` joined by `&&`. The checker matches tokens, scope and operator precedence. Specification arithmetic uses mathematical integers. Proof automation uses Lean's linear integer arithmetic tactic, so nonlinear identities may need a different proof.
-- Each invocation accepts at most eight modules, eight parameters and 4,096 bytes per specification or module. Each optional Linux image may contain up to 16,384 bytes. Expression and branch nesting are limited to 48 levels. Timeouts and exhausted Lean budgets fail the check. Kern's local bitwise proof path also counts `out` toward its eight-slot limit.
+- Each invocation accepts at most eight modules, eight parameters and 4,096 bytes per specification or module. Each optional Linux image may contain up to 16,384 bytes. Expression and branch nesting are limited to 48 levels. Timeouts and exhausted Lean budgets fail the check. Slop's local bitwise proof path also counts `out` toward its eight-slot limit.
 
 ## Bitwise equivalence
 
@@ -171,6 +171,6 @@ These proofs assume the modeled instruction meanings, valid argument and stack s
 
 ## Native evidence
 
-The [recorded desktop run](https://github.com/ParkerrDev/kern/actions/runs/49236151560) executed 17 cases each for the selector and voter, 15 each for the clamp and odd number, and 13 each for the interval and median on each of six native targets. The [receipts](desktop-replay.json) and [hashes](desktop.csv) cover the whole seven-program kit. A later offline replay matched six certificates to the function bytes in all 36 corresponding executables. The [program checker](program-replay.md) uses a separate decoder and Z3 to check the six Lights executables, which call multiple functions. The four-copy example is separate from the archive. This was a check of archived files. The original run predates the independent checker.
+The [recorded desktop run](https://github.com/ParkerrDev/slop/actions/runs/49236151560) executed 17 cases each for the selector and voter, 15 each for the clamp and odd number, and 13 each for the interval and median on each of six native targets. The [receipts](desktop-replay.json) and [hashes](desktop.csv) cover the whole seven-program kit. A later offline replay matched six certificates to the function bytes in all 36 corresponding executables. The [program checker](program-replay.md) uses a separate decoder and Z3 to check the six Lights executables, which call multiple functions. The four-copy example is separate from the archive. This was a check of archived files. The original run predates the independent checker.
 
 With the unpacked artifact, run `python3 -B -m tools.ports build/recorded --word-proof` from the checkout. The [archive check](../tools/ports.py) verifies all 42 executable digests and all six case files before finishing the proof comparison. See the [download instructions](../native/desktop/README.md#rebuild-the-native-replay). The hosted artifact may expire. The seven certificates above remain independently replayable. These public checks do not count as acceptance runs.

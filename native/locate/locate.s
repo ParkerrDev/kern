@@ -7,12 +7,12 @@
 .equ MAP_LIMIT, 56 + 16 * ROW_LIMIT
 
 .section .rodata
-usage:     .asciz "usage: kern-locate SOURCE MAP ARTIFACT OFFSET\n"
-invalid:   .asciz "kern-locate: expected a decimal or hexadecimal file offset\n"
-unmapped:  .asciz "kern-locate: offset has no source line\n"
-io_error:  .asciz "kern-locate: cannot read a bounded regular file\n"
-bad_map:   .asciz "kern-locate: invalid or damaged source map\n"
-bad_input: .asciz "kern-locate: source or artifact is invalid or stale\n"
+usage:     .asciz "usage: slop-locate SOURCE MAP ARTIFACT OFFSET\n"
+invalid:   .asciz "slop-locate: expected a decimal or hexadecimal file offset\n"
+unmapped:  .asciz "slop-locate: offset has no source line\n"
+io_error:  .asciz "slop-locate: cannot read a bounded regular file\n"
+bad_map:   .asciz "slop-locate: invalid or damaged source map\n"
+bad_input: .asciz "slop-locate: source or artifact is invalid or stale\n"
 .balign 8
 ignore_pipe: .quad 1,0,0,0
 

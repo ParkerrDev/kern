@@ -9,7 +9,7 @@ THEOREMS = ("checkedMesh",)
 def certificate(text, shape):
     vertices, faces = decode_obj(text)
     require(vertices == shape.vertices and faces == shape.faces,
-            "a certificate requires canonical Kern vertex and face order")
+            "a certificate requires canonical Slop vertex and face order")
     whole, half = divmod(shape.area2 * shape.height, 2)
     # Only bounded integers from the decoder reach the proof. Lean
     # reconstructs the ring and cut sequence from these arrays itself.

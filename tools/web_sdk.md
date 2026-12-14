@@ -1,17 +1,19 @@
-# Kern for the web
+# Slop for the web
 
-Open **kern-paint.html** to render a scene, open **kern-paint-compact.html** for a smaller memory budget or try the interactive shader in **kern-web.html**. These files work offline.
+Open **slop-paint.html** to render a scene, open **slop-paint-compact.html** for a smaller memory budget or try the interactive shader in **slop-web.html**. These files work offline.
 
 Run `node check.mjs` to check the packaged programs. The examples include source and compiled WebAssembly. Each module imports nothing. The compiler is a separate Linux tool.
 
+Import the public API from `slop.mjs`. Keep all the SDK’s `.mjs` files in the same directory. Older imports from `kern.mjs`, `library.mjs` and `chunks.mjs` still work. Both APIs share the same implementation and Wasm formats.
+
 ## Call several functions from one module
 
-Serve `colors.wasm`, `library.mjs` and `kern.mjs` together. In Node, pass bytes from `readFile` in place of the URL. Keep the adjacent declaration files for TypeScript.
+Serve `colors.wasm` alongside the SDK modules. In Node, pass bytes from `readFile` in place of the URL. Keep the adjacent declaration files for TypeScript.
 
 ```js
-import { loadKernLibrary } from './library.mjs'
+import { loadSlopLibrary } from './slop.mjs'
 
-const colors = await loadKernLibrary('./colors.wasm')
+const colors = await loadSlopLibrary('./colors.wasm')
 const rgba = colors.bind('rgba', 4)
 const mix = colors.bind('mix', 3)
 const luma = colors.bind('luma', 3)
@@ -19,17 +21,17 @@ console.log(rgba(24, mix(0, 255, 128), 255, 255)) // 0xffff8018n
 console.log(luma(255, 0, 0)) // 77n
 ```
 
-Each binding checks the expected arity and accepts safe integers or signed 64-bit BigInts. Results are BigInts. To rebuild with the Linux compiler and solver, run `kern build colors.kn --target wasm32 --export rgba --export luma --export mix -o colors.wasm`. The helper `channel` stays private.
+Each binding checks the expected arity and accepts safe integers or signed 64-bit BigInts. Results are BigInts. To rebuild with the Linux compiler and solver, run `slop build colors.kn --target wasm32 --export rgba --export luma --export mix -o colors.wasm`. The helper `channel` stays private.
 
 ## Measure distances
 
 The three `vectors` modules compute `sqrt(x*x + y*y)` with f32 or f64 arithmetic. Load the scalar library when task batches are unavailable. The loader automatically selects SIMD when given both batch modules.
 
 ```js
-import { loadKernLibrary, supportsKernTaskBatches } from './library.mjs'
+import { loadSlopLibrary, supportsSlopTaskBatches } from './slop.mjs'
 
-const bulk = supportsKernTaskBatches()
-const vectors = await loadKernLibrary(bulk ? {
+const bulk = supportsSlopTaskBatches()
+const vectors = await loadSlopLibrary(bulk ? {
   scalar: './vectors-batch.wasm',
   simd: './vectors-batch-simd.wasm',
 } : './vectors.wasm')
@@ -42,26 +44,26 @@ if (bulk) {
 
 Use `bindF32` or `bindF64` for Numbers and `bindMapF32` or `bindMapF64` for matching float arrays. Workers accept the same bindings. The f32 entry rounds inputs to single precision. Infinities and NaNs are valid floating-point values. Large coordinates can overflow when squared.
 
-Rebuild with `kern build vectors.kn --target wasm32 --io --export length32:f32 --export length64:f64 -o vectors.wasm`. Add `--batch` for the packed version and `--batch --simd` for vector instructions. Keep the `kern.f32` and `kern.f64` custom sections for the loader.
+Rebuild with `slop build vectors.kn --target wasm32 --io --export length32:f32 --export length64:f64 -o vectors.wasm`. Add `--batch` for the packed version and `--batch --simd` for vector instructions. Keep the `kern.f32` and `kern.f64` custom sections for the loader.
 
 ## Keep state between calls
 
-Open **kern-rolling.html** offline. Drag the slider or use the arrow keys to change the sample. The chart shows the last 64 values in the same Wasm instance. It embeds `rolling-i32.wasm`. To use its signed 32-bit Number interface in your own code, bind each method once.
+Open **slop-rolling.html** offline. Drag the slider or use the arrow keys to change the sample. The chart shows the last 64 values in the same Wasm instance. It embeds `rolling-i32.wasm`. To use its signed 32-bit Number interface in your own code, bind each method once.
 
 ```js
-import { loadKernLibrary } from './library.mjs'
+import { loadSlopLibrary } from './slop.mjs'
 
-const meter = await loadKernLibrary('./rolling-i32.wasm')
+const meter = await loadSlopLibrary('./rolling-i32.wasm')
 const send = meter.bindI32('push', 1)
 console.log(send(8), send(11)) // 8 19
 ```
 
-Rebuild with `kern build rolling.kn --target wasm32 --io --export push:i32 --export recent:i32 --export reset:i32 -o rolling-i32.wasm`. Keep the `kern.i32` custom section for the SDK. `bindI32` rejects fractions, BigInts and Numbers outside -2147483648 through 2147483647 before entering Wasm. A result outside this range traps and closes a stateful instance. The same Kern source also builds the full-width version.
+Rebuild with `slop build rolling.kn --target wasm32 --io --export push:i32 --export recent:i32 --export reset:i32 -o rolling-i32.wasm`. Keep the `kern.i32` custom section for the SDK. `bindI32` rejects fractions, BigInts and Numbers outside -2147483648 through 2147483647 before entering Wasm. A result outside this range traps and closes a stateful instance. The same Slop source also builds the full-width version.
 
 ```js
-import { loadKernLibrary } from './library.mjs'
+import { loadSlopLibrary } from './slop.mjs'
 
-const windowSum = await loadKernLibrary('./rolling.wasm')
+const windowSum = await loadSlopLibrary('./rolling.wasm')
 const push = windowSum.bind('push', 1)
 const recent = windowSum.bind('recent', 1)
 console.log(push(8), push(11), recent(1)) // 8n 19n 8n
@@ -69,30 +71,30 @@ console.log(push(-1)) // -1n, no change
 windowSum.bind('reset', 0)()
 ```
 
-Run `kern build rolling.kn --target wasm32 --io --export push --export recent --export reset -o rolling.wasm` to rebuild. The task keeps its memory private. Its `main` runs once and must return zero. A trap closes the instance. Use `await loadKernLibrary(windowSum.module)` for fresh state. The rolling example accepts unsigned 16-bit samples, returns a signed BigInt sum and reads ages 0 through 63, newest first.
+Run `slop build rolling.kn --target wasm32 --io --export push --export recent --export reset -o rolling.wasm` to rebuild. The task keeps its memory private. Its `main` runs once and must return zero. A trap closes the instance. Use `await loadSlopLibrary(windowSum.module)` for fresh state. The rolling example accepts unsigned 16-bit samples, returns a signed BigInt sum and reads ages 0 through 63, newest first.
 
 ## Batch a named export
 
 Add `--batch` to a library build. Each requested function or procedure gets a loop that calls the same checked entry once per row, in order. The SDK includes both examples.
 
 ```sh
-kern build colors.kn --target wasm32 --batch \
+slop build colors.kn --target wasm32 --batch \
   --export rgba --export luma:i32 --export mix:i32 -o colors-batch.wasm
-kern build rolling.kn --target wasm32 --io --batch \
+slop build rolling.kn --target wasm32 --io --batch \
   --export push:i32 --export recent:i32 --export reset:i32 -o rolling-batch.wasm
 ```
 
 ```js
-import { loadKernLibrary, supportsKernTaskBatches } from './library.mjs'
+import { loadSlopLibrary, supportsSlopTaskBatches } from './slop.mjs'
 
-const colors = await loadKernLibrary('./colors-batch.wasm')
+const colors = await loadSlopLibrary('./colors-batch.wasm')
 const luma = colors.bindMapI32('luma', 3)
 const shades = luma.map(Int32Array.of(255, 0, 0, 0, 0, 255)) // 77, 29
 const rgba = colors.bindMap('rgba', 4)
 const pixel = rgba.map(BigInt64Array.of(24n, 128n, 255n, 255n)) // 0xffff8018n
 
-const bulk = supportsKernTaskBatches()
-const meter = await loadKernLibrary(bulk ? './rolling-batch.wasm' : './rolling-i32.wasm')
+const bulk = supportsSlopTaskBatches()
+const meter = await loadSlopLibrary(bulk ? './rolling-batch.wasm' : './rolling-i32.wasm')
 const input = Int32Array.of(5, 7, -1, 3)
 const push = meter.bindI32('push', 1)
 const sums = bulk ? meter.bindMapI32('push', 1).map(input) : input.map(x => push(x))
@@ -118,12 +120,12 @@ Only batched tasks require WebAssembly multi-memory. The public buffer is separa
 
 ## Run a library in a worker
 
-`createKernLibraryWorker` keeps one library instance in a browser module worker or a Node worker thread. Serve `library-worker.mjs`, `library.mjs` and `kern.mjs` together. In Node, pass bytes from `readFile` or a compiled module. The same worker can run named pure functions and batches from a pure library, or stateful procedures from one task.
+`createSlopLibraryWorker` keeps one library instance in a browser module worker or a Node worker thread. Serve the worker and all SDK modules together. In Node, pass bytes from `readFile` or a compiled module. The same worker can run named pure functions and batches from a pure library, or stateful procedures from one task.
 
 ```js
-import { createKernLibraryWorker } from './library.mjs'
+import { createSlopLibraryWorker } from './slop.mjs'
 
-const job = await createKernLibraryWorker('./rolling-batch.wasm')
+const job = await createSlopLibraryWorker('./rolling-batch.wasm')
 try {
   const push = job.bindMapI32('push', 1)
   const recent = job.bindI32('recent', 1)
@@ -148,32 +150,32 @@ Use the same scalar and batch bindings as on a local library, including the floa
 
 ## Run a pure main in a worker
 
-`createKernWorker` runs a pure `main` in a module worker. With a batch build, `await worker.map(rows)` keeps your input. Use `await worker.mapTransferred(rows)` to give the worker a whole `BigInt64Array` buffer. The call checks row width, count and buffer coverage before sending. A successful send detaches all your views even if the computation later traps. A unary worker reuses the transferred input for the result. The worker still copies rows through Wasm memory.
+`createSlopWorker` runs a pure `main` in a module worker. With a batch build, `await worker.map(rows)` keeps your input. Use `await worker.mapTransferred(rows)` to give the worker a whole `BigInt64Array` buffer. The call checks row width, count and buffer coverage before sending. A successful send detaches all your views even if the computation later traps. A unary worker reuses the transferred input for the result. The worker still copies rows through Wasm memory.
 
 ## Count newline bytes
 
-Keep `kern.mjs`, `worker.mjs` and `kern.d.mts` together. Serve the files with your application. Use `application/wasm` for the modules and a JavaScript content type for the bindings. In a browser module, choose a scalar or vector implementation automatically.
+Keep `slop.mjs`, `worker.mjs` and `slop.d.mts` together. Serve the files with your application. Use `application/wasm` for the modules and a JavaScript content type for the bindings. In a browser module, choose a scalar or vector implementation automatically.
 
 ```js
-import { createKernStreamWorker } from './kern.mjs'
+import { createSlopStreamWorker } from './slop.mjs'
 
-const worker = await createKernStreamWorker({
+const worker = await createSlopStreamWorker({
   scalar: './count.wasm',
   simd: './count-vector.wasm',
 })
 try {
   const bytes = new TextEncoder().encode('one\ntwo\n')
   const reply = await worker.run(bytes, 8)
-  if (reply.status) throw Error('Kern task failed')
+  if (reply.status) throw Error('Slop task failed')
   console.log(new DataView(reply.output.buffer).getBigUint64(0, true)) // 2n
 } finally {
   worker.close()
 }
 ```
 
-Use `loadKernStream` in Node with bytes from `readFile`. A stream returns `{status, fault, output}`. The SDK discards all output on a nonzero status. A trap sets `fault` to true and returns status 2. Allocate a fresh transaction for each independent message. Use a worker if the computation might block the page.
+Use `loadSlopStream` in Node with bytes from `readFile`. A stream returns `{status, fault, output}`. The SDK discards all output on a nonzero status. A trap sets `fault` to true and returns status 2. Allocate a fresh transaction for each independent message. Use a worker if the computation might block the page.
 
-For a File, Blob or ReadableStream of bytes, call `await worker.runStream(input, { inputLimit: 32 << 20, outputLimit: 8 })` before closing the worker. The SDK collects the input in private Wasm memory and runs the program at end of input. A signal can cancel collection. The same method works on the object returned by `loadKernStream`.
+For a File, Blob or ReadableStream of bytes, call `await worker.runStream(input, { inputLimit: 32 << 20, outputLimit: 8 })` before closing the worker. The SDK collects the input in private Wasm memory and runs the program at end of input. A signal can cancel collection. The same method works on the object returned by `loadSlopStream`.
 
 If you own a whole disposable ArrayBuffer, `await worker.runTransferred(bytes, 8)` transfers it to the worker. This detaches every view of that buffer. Use `run` to keep your bytes. Both methods copy the input into Wasm memory.
 
@@ -183,7 +185,7 @@ If you own a whole disposable ArrayBuffer, `await worker.runTransferred(bytes, 8
 | utf8 | Bytes | Status 0 for valid UTF-8 or 1 for invalid input. Allow at least 11 output bytes for a diagnostic before failure. |
 | paint | One .krs packet | RGBA bytes in row order |
 | paint-compact | One .krs packet up to 1024 × 1024, 512 × 512 atlases and 4096 records | Same RGBA format |
-| ripples | Use `loadKern({ scalar: './ripples.wasm', simd: './ripples-simd.wasm' })` | Call `render(width, height, centerX, centerY, phase)` to obtain a pixel view |
+| ripples | Use `loadSlop({ scalar: './ripples.wasm', simd: './ripples-simd.wasm' })` | Call `render(width, height, centerX, centerY, phase)` to obtain a pixel view |
 
 The browser loads one shader based on SIMD support. The SIMD variant computes four pixels at a time. The shader clamps the column at 1,023, so at widths of 1,028 pixels or more, the SIMD loop repeats the last color for the rest of each row. Shorter rows can end with up to three scalar pixels. On frames at least eight rows tall and four pixels wide, it can save both horizontal terms in the last output row. This takes one word per computed column, at most 4 KiB even on wider frames. Each load supplies both ripple indices for four pixels. The loop handles 16 pixels per step when possible. It reads each saved vector before writing the corresponding final pixels over it. The renderer uses a 16-byte lookup table for their intensities. Both files use the same interface and need only four bytes per pixel. Copy the view with `slice()` to keep it across calls.
 
@@ -193,12 +195,12 @@ A module worker with 2D `OffscreenCanvas` support can transfer a bitmap. Call `a
 
 ## Process files larger than memory
 
-Use `chunks.mjs` alongside `kern.mjs` and `chunk-worker.mjs`. The incremental modules reuse a fixed amount of Wasm memory per file. Each successful step can publish output immediately.
+Use `chunks.mjs` alongside `slop.mjs` and `chunk-worker.mjs`. The incremental modules reuse a fixed amount of Wasm memory per file. Each successful step can publish output immediately.
 
 ```js
-import { createKernChunkWorker } from './chunks.mjs'
+import { createSlopChunkWorker } from './slop.mjs'
 
-const job = await createKernChunkWorker({
+const job = await createSlopChunkWorker({
   scalar: './normalize-chunks.wasm',
   simd: './normalize-chunks-vector.wasm',
 })
@@ -216,4 +218,4 @@ try {
 
 With a local session, `session.consume(bytes)` returns `null` only for success without output. All errors and nonempty output return the same result as `session.push(bytes)`. Always check `session.finish()` for a final result. Both versions of `pipe` handle this automatically.
 
-Read [the web guide](https://github.com/ParkerrDev/kern/blob/master/docs/web.md) for the ABI, trust boundary and limits. From the Kern checkout, `python3 tools/web_sdk.py` rebuilds this archive. The SHA256SUMS file covers every other file in this directory.
+Read [the web guide](https://github.com/ParkerrDev/slop/blob/master/docs/web.md) for the ABI, trust boundary and limits. From the Slop checkout, `python3 tools/web_sdk.py` rebuilds this archive. The SHA256SUMS file covers every other file in this directory.

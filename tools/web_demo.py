@@ -1,11 +1,11 @@
-"""Bundle the reviewed Kern web example for use without an HTTP server."""
+"""Bundle the reviewed Slop web example for use without an HTTP server."""
 import base64
 from pathlib import Path
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "docs/web"
-OUT = ROOT / "build/kern-web.html"
+OUT = ROOT / "build/slop-web.html"
 
 
 def data(file, mime):
@@ -20,21 +20,22 @@ def bundle():
         page = page.replace(link, "<style>" + (WEB / path).read_text() + "</style>")
     for path in ("../mark.svg", "../logos/github.svg"):
         page = page.replace(f'"{path}"', f'"{data(WEB / path, "image/svg+xml")}"')
-    page = page.replace('href="../"', 'href="https://parkerrdev.github.io/kern/"')
-    for name, mime in (("ripples.kn", "text/plain"), ("kern.mjs", "text/javascript"),
+    page = page.replace('href="../"', 'href="https://parkerrdev.github.io/slop/"')
+    page = page.replace('href="../downloads/', 'href="https://parkerrdev.github.io/slop/downloads/')
+    for name, mime in (("ripples.kn", "text/plain"),
                        ("ripples.wasm", "application/wasm"), ("ripples-simd.wasm", "application/wasm")):
         page = page.replace(f'href="{name}" download',
                             f'href="{data(WEB / name, mime)}" download="{name}"')
 
     bindings = (WEB / "kern.mjs").read_text()
-    demo = (WEB / "demo.mjs").read_text().removeprefix("import { loadKern } from './kern.mjs'")
+    demo = (WEB / "demo.mjs").read_text().removeprefix("import { loadSlop } from './slop.mjs'")
     for name in ("ripples.wasm", "ripples-simd.wasm"):
         binary = (WEB / name).read_bytes()
         url = f"new URL('{name}', import.meta.url)"
         if binary != (ROOT / "build" / name).read_bytes() or demo.count(url) != 1:
             raise ValueError(f"Review the demo and compiler output for {name}")
         demo = demo.replace(url, f"new Uint8Array({list(binary)})")
-    script = f'<script type="module">{bindings}\n{demo}</script>'
+    script = f'<script type="module">{bindings}\nconst loadSlop = loadKern;\n{demo}</script>'
     return page.replace('<script type="module" src="demo.mjs"></script>', script)
 
 

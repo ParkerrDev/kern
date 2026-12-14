@@ -70,7 +70,7 @@ class Pilot(unittest.TestCase):
         page = Page()
         page.feed(Path("docs/index.html").read_text())
         self.assertTrue({"word-laws", "word-replay", "word-mask", "word-result"} <= page.ids)
-        self.assertIn("https://github.com/ParkerrDev/kern/blob/master/docs/word-replay.md", page.links)
+        self.assertIn("https://github.com/ParkerrDev/slop/blob/master/docs/word-replay.md", page.links)
         data = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
         self.assertEqual(data["wordChecks"], [
             {"mask": str(m), "value": str(42 ^ m), "code": None if m else "E35"}
@@ -847,6 +847,16 @@ class Pilot(unittest.TestCase):
                 self.assertEqual(row[name], f"{value:.4f}")
             self.assertEqual(row["Kern SIMD vs fastest peer"], case["result"])
 
+    def test_slop_pages(self):
+        for name in ("index.html", "web/index.html", "status.html", "leaderboard.html"):
+            html = Path("docs", name).read_text()
+            self.assertNotIn("ParkerrDev/kern", html)
+            self.assertNotRegex(html, r">[^<]*\bKern\b")
+        for asset in ("slop.svg", "die.svg", "mark.svg"):
+            self.assertNotIn("kern", Path("docs", asset).read_text().lower())
+        self.assertIn("loadSlop", Path("docs/web/index.html").read_text())
+        self.assertIn("./slop check", Path("docs/index.html").read_text())
+
     def test_page(self):
         page = Page()
         page.feed(Path("docs/index.html").read_text())
@@ -857,8 +867,8 @@ class Pilot(unittest.TestCase):
             expected = f"{name}?v={digest}"
             references = [link for link in page.links if link.partition("?")[0] == name]
             self.assertEqual(references, [expected], f"Update docs/index.html to use {expected}")
-        repo = "https://github.com/ParkerrDev/kern"
-        raw = "https://raw.githubusercontent.com/ParkerrDev/kern/master/"
+        repo = "https://github.com/ParkerrDev/slop"
+        raw = "https://raw.githubusercontent.com/ParkerrDev/slop/master/"
         for link in page.links:
             if link.startswith("#"):
                 self.assertIn(link[1:], page.ids)

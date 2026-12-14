@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id);
 const masks = document.querySelectorAll("[data-mask]");
 function showMask(mask) {
-  const check = kernData.wordChecks.find(row => row.mask === mask);
+  const check = slopData.wordChecks.find(row => row.mask === mask);
   for (const button of masks) button.setAttribute("aria-pressed", button.dataset.mask === mask);
   $("word-mask").textContent = mask;
   $("word-result").textContent = check.code
@@ -25,7 +25,7 @@ let cap = 100;
 let proofRule = "range";
 
 function showCheck() {
-  const record = kernData.checks.find(row => row.cap === cap && row.rule === proofRule);
+  const record = slopData.checks.find(row => row.cap === cap && row.rule === proofRule);
   for (const button of caps) button.setAttribute("aria-pressed", Number(button.dataset.cap) === cap);
   for (const button of rules) button.setAttribute("aria-pressed", button.dataset.rule === proofRule);
 
@@ -89,7 +89,7 @@ const utilityMeasures = {
 function showRatios(choice, sweep, visible) {
   $("time-ratios").hidden = !visible;
   if (!visible) return;
-  const estimates = kernData.pairedTimes[choice][sweep ? "limits" : "tools"];
+  const estimates = slopData.pairedTimes[choice][sweep ? "limits" : "tools"];
   const body = $("ratio-rows");
   body.replaceChildren();
   for (const [name, [ratio, low, high]] of Object.entries(estimates)) {
@@ -105,9 +105,9 @@ function showRatios(choice, sweep, visible) {
     }
     body.append(tr);
   }
-  $("ratio-note").textContent = (sweep ? "Kern -j16" : "Kern with the default worker limit") +
+  $("ratio-note").textContent = (sweep ? "Slop -j16" : "Slop with the default worker limit") +
     " time divided by each baseline in the same round. Ratios are geometric means. " +
-    "A simultaneous interval below 1 favors Kern. An interval crossing 1 is inconclusive.";
+    "A simultaneous interval below 1 favors Slop. An interval crossing 1 is inconclusive.";
 }
 
 function intervalEnd(value) {
@@ -150,35 +150,35 @@ function showWalks(rows) {
   $("utility-intro").textContent = "On narrow trees, busy workers can pass unvisited directories to other workers. The previous walker fixed each assignment before launch.";
   $("plot-title").textContent = $("metric").selectedOptions[0].textContent;
   $("method").textContent = "Each dot compares the new walker with the previous one. Left of center means less time. The line shows the simultaneous 95% interval. An interval crossing the center leaves the result open.";
-  $("method-link").href = "https://github.com/ParkerrDev/kern/blob/master/docs/blood.md#comparing-work-sharing";
+  $("method-link").href = "https://github.com/ParkerrDev/slop/blob/master/docs/blood.md#comparing-work-sharing";
   $("scope").textContent = "Median milliseconds, previous → new. Ratios use the geometric mean of 30 paired runs on a shared x86-64 Linux host. Both views use the same log scale centered on 1×. Library uses the 3,725-file corpus. The other five trees are synthetic.";
-  plotWalks(rows, $("bars"), kernData.walks);
+  plotWalks(rows, $("bars"), slopData.walks);
 }
 
 function showComparison(choice) {
-  const peer = choice === "compare-Previous" ? "previous Kern" : "glibc memcmp";
+  const peer = choice === "compare-Previous" ? "previous Slop" : "glibc memcmp";
   const position = $("compare-position");
-  const rows = kernData.comparisons[choice + "/" + position.value];
+  const rows = slopData.comparisons[choice + "/" + position.value];
   $("time-ratios").hidden = $("utility-options").hidden = $("bench-intro").hidden = true;
   $("utility-intro").hidden = false;
   $("utility-intro").textContent = "Each batch compares two warm buffers many times. The addresses vary independently between rounds. Each call checks both ranges and returns the order of the first unequal bytes.";
-  $("plot-title").textContent = "Kern / " + peer + " · " + position.selectedOptions[0].textContent;
-  $("method").textContent = "Left of center favors Kern. Right favors " + peer + ". A line that touches the center leaves the difference unresolved. Timings include the call and result check.";
-  $("method-link").href = "https://github.com/ParkerrDev/kern/blob/master/evaluation/micro/candidate.md#repeated-byte-comparison";
-  $("scope").textContent = "Median nanoseconds per call, " + peer + " → Kern. Dots show geometric mean ratios across 30 paired blocks on shared Linux x86-64. All 72 simultaneous 95% intervals use the same log scale centered on 1×.";
-  plotWalks(rows, $("bars"), kernData.comparisons, "ns");
+  $("plot-title").textContent = "Slop / " + peer + " · " + position.selectedOptions[0].textContent;
+  $("method").textContent = "Left of center favors Slop. Right favors " + peer + ". A line that touches the center leaves the difference unresolved. Timings include the call and result check.";
+  $("method-link").href = "https://github.com/ParkerrDev/slop/blob/master/evaluation/micro/candidate.md#repeated-byte-comparison";
+  $("scope").textContent = "Median nanoseconds per call, " + peer + " → Slop. Dots show geometric mean ratios across 30 paired blocks on shared Linux x86-64. All 72 simultaneous 95% intervals use the same log scale centered on 1×.";
+  plotWalks(rows, $("bars"), slopData.comparisons, "ns");
 }
 
 function showScans(choice) {
-  const peer = choice === "scan-Previous" ? "previous Kern" : "glibc memchr";
+  const peer = choice === "scan-Previous" ? "previous Slop" : "glibc memchr";
   $("time-ratios").hidden = $("utility-options").hidden = $("bench-intro").hidden = true;
   $("utility-intro").hidden = false;
   $("utility-intro").textContent = "Each batch starts with an empty feature cache. Long searches fill it on demand. Repeated calls use the same warm buffer. The first match is at byte four (early), at the last byte, or absent. The starting alignment varies by round.";
-  $("plot-title").textContent = "Byte search · Kern / " + peer;
-  $("method").textContent = "Each dot shows Kern time divided by " + peer + " time. Left of center favors Kern. A simultaneous 95% interval crossing the center leaves the result open.";
-  $("method-link").href = "https://github.com/ParkerrDev/kern/blob/master/evaluation/micro/candidate.md#repeated-byte-search";
-  $("scope").textContent = "Median nanoseconds per call, " + peer + " → Kern. Each call includes a bounds check and result check. Ratios use geometric means over 30 paired blocks on shared Linux x86-64. Both charts share a log scale centered at 1×.";
-  plotWalks(kernData.scans[choice], $("bars"), kernData.scans, "ns");
+  $("plot-title").textContent = "Byte search · Slop / " + peer;
+  $("method").textContent = "Each dot shows Slop time divided by " + peer + " time. Left of center favors Slop. A simultaneous 95% interval crossing the center leaves the result open.";
+  $("method-link").href = "https://github.com/ParkerrDev/slop/blob/master/evaluation/micro/candidate.md#repeated-byte-search";
+  $("scope").textContent = "Median nanoseconds per call, " + peer + " → Slop. Each call includes a bounds check and result check. Ratios use geometric means over 30 paired blocks on shared Linux x86-64. Both charts share a log scale centered at 1×.";
+  plotWalks(slopData.scans[choice], $("bars"), slopData.scans, "ns");
 }
 
 function cpuPrograms(pattern) {
@@ -187,9 +187,9 @@ function cpuPrograms(pattern) {
   $("pattern-sizes").hidden = !pattern;
   table.replaceChildren();
   const format = new Intl.NumberFormat("en-US");
-  const programs = pattern ? kernData.patternPrograms : kernData.cpuPrograms;
+  const programs = pattern ? slopData.patternPrograms : slopData.cpuPrograms;
   for (const [name, tokens, bytes, formatted] of programs) {
-    if (name === "Kern") $("cpu-formatted").textContent = format.format(formatted);
+    if (name === "Slop") $("cpu-formatted").textContent = format.format(formatted);
     const row = document.createElement("tr");
     for (const value of [name, format.format(tokens), format.format(bytes)]) {
       const cell = document.createElement("td");
@@ -225,7 +225,7 @@ function showCPU(choice) {
   const name = peer.selectedOptions[0].textContent;
   const input = cpuInputs[size.value];
   cpuPrograms(Boolean(input));
-  const family = input ? kernData[size.value] : kernData.cpu;
+  const family = input ? slopData[size.value] : slopData.cpu;
   const rows = family[[choice, peer.value].join("/") + (input ? "" : "/" + size.value)];
   for (const id of ["cpu", ...Object.keys(cpuInputs)]) {
     $(id + "-download").hidden = id !== (input ? size.value : "cpu");
@@ -235,27 +235,27 @@ function showCPU(choice) {
   $("utility-intro").textContent = choice === "cpu-prepared"
     ? "Timing starts after the program has read and checked its inputs. It includes dispatch, the operation, reply construction and timing signals. The signals can dominate short runs."
     : "Timing starts at launch and ends at process exit. Each program reads one request, checks the inputs, performs the operation and writes the reply.";
-  $("plot-title").replaceChildren(languages.icon("Kern"), "Kern / ", languages.icon(peer.value),
+  $("plot-title").replaceChildren(languages.icon("Slop"), "Slop / ", languages.icon(peer.value),
     name + " · " + size.selectedOptions[0].textContent);
-  $("method").textContent = "Dots show Kern time divided by " + name + " time. Left of center favors Kern. Each line shows a simultaneous 95% interval. If it touches the center, the result is inconclusive.";
-  $("method-link").href = "https://github.com/ParkerrDev/kern/blob/master/evaluation/micro/candidate.md#" +
+  $("method").textContent = "Dots show Slop time divided by " + name + " time. Left of center favors Slop. Each line shows a simultaneous 95% interval. If it touches the center, the result is inconclusive.";
+  $("method-link").href = "https://github.com/ParkerrDev/slop/blob/master/evaluation/micro/candidate.md#" +
     (input ? input.anchor : "paired-cpu-comparison");
   if (input) $("utility-intro").textContent += " " + input.detail +
     " This study used the earlier compiler pair. Program sizes below match those builds.";
-  $("scope").textContent = (peer.value === "Previous" ? "Previous Kern used the same source with the earlier byte comparison routine. " : "") +
-    "Median microseconds, " + name + " → Kern. Ratios use geometric means from 30 paired blocks on a shared Linux x86-64 host. " +
+  $("scope").textContent = (peer.value === "Previous" ? "Previous Slop used the same source with the earlier byte comparison routine. " : "") +
+    "Median microseconds, " + name + " → Slop. Ratios use geometric means from 30 paired blocks on a shared Linux x86-64 host. " +
     (input ? input.scope : "All 192 comparisons") + " share a log scale centered at 1×. Public inputs only.";
   plotWalks(rows, $("bars"), family, "µs");
 }
 
 const requestedEncoding = new URLSearchParams(location.search).get("encoding");
-if (Object.hasOwn(kernData.tokenizers, requestedEncoding)) {
+if (Object.hasOwn(slopData.tokenizers, requestedEncoding)) {
   $("encoding").value = requestedEncoding;
   $("metric").value = "program";
 }
 
 function tokenScores() {
-  return kernData.tokenizers[$("encoding").value] || kernData.metrics;
+  return slopData.tokenizers[$("encoding").value] || slopData.metrics;
 }
 
 function showMetric() {
@@ -264,28 +264,28 @@ function showMetric() {
   $("encoding-options").hidden = $("recount").hidden = measures[choice]?.[0] !== "";
   const physical = ["build", "process", "bytes", "rss"].includes(choice);
   $("program-task-options").hidden = !physical;
-  const runs = physical && kernData.matched[task.value];
+  const runs = physical && slopData.matched[task.value];
   $("cpu-programs").hidden = $("cpu-options").hidden = !choice.startsWith("cpu-");
-  $("scan-download").hidden = !kernData.scans[choice];
+  $("scan-download").hidden = !slopData.scans[choice];
   $("compare-options").hidden = !choice.startsWith("compare-");
   if (["induction", "sets", "sequences"].includes(choice)) {
     $("time-ratios").hidden = $("utility-options").hidden = $("bench-intro").hidden = true;
     $("utility-intro").hidden = false;
-    $("utility-intro").textContent = "Kern, Lean and Bend each check a set of laws about the same operation.";
-    const rows = kernData[choice].results.map(([name, ms]) => [name, ms]).sort((a,b) => a[1]-b[1]);
+    $("utility-intro").textContent = "Slop, Lean and Bend each check a set of laws about the same operation.";
+    const rows = slopData[choice].results.map(([name, ms]) => [name, ms]).sort((a,b) => a[1]-b[1]);
     $("plot-title").textContent = $("metric").selectedOptions[0].textContent;
     $("method").textContent = "Time to start the tool and check the example. The tools provide different guarantees.";
-    $("method-link").href = "https://github.com/ParkerrDev/kern/tree/master/evaluation/proof_tasks";
+    $("method-link").href = "https://github.com/ParkerrDev/slop/tree/master/evaluation/proof_tasks";
     $("scope").textContent = "30 runs on Linux x86-64. Each number is the 15th smallest time.";
     drawBars($("bars"), rows, rows.at(-1)[1], n => n.toFixed(3) + " ms");
     return;
   }
   if (!$("compare-options").hidden) return showComparison(choice);
-  if (kernData.scans[choice]) return showScans(choice);
+  if (slopData.scans[choice]) return showScans(choice);
   if (!$("cpu-options").hidden) return showCPU(choice);
-  if (kernData.walks[choice]) return showWalks(kernData.walks[choice]);
-  const tools = kernData.utilities[choice];
-  const limits = kernData.limits[choice];
+  if (slopData.walks[choice]) return showWalks(slopData.walks[choice]);
+  const tools = slopData.utilities[choice];
+  const limits = slopData.limits[choice];
   const measure = $("utility-measure");
   const sweep = limits && measure.value.endsWith("-limit");
   const metric = tools ? measure.value.split("-")[0] : choice;
@@ -301,18 +301,18 @@ function showMetric() {
   const [unit, decimals, description] = (tools ? utilityMeasures : measures)[metric];
   const tokens = unit === "";
   const format = new Intl.NumberFormat("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-  const rows = Object.entries(sweep ? limits : (tools || runs || (tokens ? tokenScores() : kernData.metrics)))
+  const rows = Object.entries(sweep ? limits : (tools || runs || (tokens ? tokenScores() : slopData.metrics)))
     .filter(([, scores]) => Number.isFinite(scores[metric]));
   if (!sweep) rows.sort((a, b) => a[1][metric] - b[1][metric]);
   const max = Math.max(...rows.map(([, scores]) => scores[metric]));
   $("method").textContent = description;
   if (runs && metric === "build")
-    $("method").textContent = "Median of 31 fresh output builds, including compiler startup and linking. Dependencies and caches were prepared. Kern strict checks a separate law.";
+    $("method").textContent = "Median of 31 fresh output builds, including compiler startup and linking. Dependencies and caches were prepared. Slop strict checks a separate law.";
   if (runs && metric === "process")
     $("method").textContent = "Median of 31 launches through exit, including input parsing and output. These short runs mainly measure process startup.";
   const limitGuide = ["files", "paths", "jpg", "links"].includes(choice) ? "worker-limits" : "search-worker-limits";
   const guide = tools ? "blood.md#" + (sweep ? limitGuide : "work-sharing") : (tokens ? "tokens.md" : "measurements.md");
-  $("method-link").href = "https://github.com/ParkerrDev/kern/blob/master/docs/" + (runs ? "measurements.md#three-programs" : guide);
+  $("method-link").href = "https://github.com/ParkerrDev/slop/blob/master/docs/" + (runs ? "measurements.md#three-programs" : guide);
   $("plot-title").textContent = $("metric").selectedOptions[0].textContent +
     (tools ? " · " + $("utility-measure").selectedOptions[0].textContent :
       physical ? " · " + task.selectedOptions[0].textContent : "");
@@ -322,18 +322,18 @@ function showMetric() {
     const memory = metric === "pss" || metric === "rss";
     const group = ["paths", "jpg", "links"].includes(choice);
     const mode = sweep ? "Earlier builds, 30 rounds. The default limit is 16." :
-      choice === "files" ? "Both Kern builds use --opt. This tree uses at most eight workers by default." :
-      "Both Kern builds use --opt. The default worker limit is 16.";
+      choice === "files" ? "Both Slop builds use --opt. This tree uses at most eight workers by default." :
+      "Both Slop builds use --opt. The default worker limit is 16.";
     const capture = memory ? " Five extra runs per tool. Samples can miss short peaks." : "";
-    const missing = memory && tools.Kern[metric] === null ? " Kern omitted because sampling missed its workers." : "";
+    const missing = memory && tools.Slop[metric] === null ? " Slop omitted because sampling missed its workers." : "";
     $("scope").textContent = (group ? "395,600 entries" : "3,725 files") +
       " · Shared Linux x86-64 host. " + mode + capture + missing;
     return;
   }
   if (runs) {
-    const [ratio, low, high] = kernData.strictBuilds[task.value + "/Rust"];
+    const [ratio, low, high] = slopData.strictBuilds[task.value + "/Rust"];
     const timing = metric === "build" ? "On this program, rustc took " + ratio.toFixed(1) +
-      "× as long as Kern strict to build. Paired geometric mean, simultaneous 95% interval " +
+      "× as long as Slop strict to build. Paired geometric mean, simultaneous 95% interval " +
       low.toFixed(1) + "× to " + high.toFixed(1) + "×. " : "";
     $("scope").textContent = timing + "One shared Linux x86-64 laptop. C uses GCC. Clang builds the same C source. Assembly uses libc. " +
       (metric === "rss" ? "Seven separate reads at output." :
@@ -404,7 +404,7 @@ function drawBars(list, rows, max, display, highlight = true) {
     const track = document.createElement("span");
     const bar = document.createElement("i");
     const value = document.createElement("span");
-    const text = name === "Strict" ? "Kern strict" : name.replace(" -fno-inline", " -O2¹");
+    const text = name === "Strict" ? "Slop strict" : name.replace(" -fno-inline", " -O2¹");
     languages.label(label, name, text);
     if (name.endsWith(" -fno-inline")) {
       label.title = name.replace(" -fno-inline", " -O2 -fno-inline");
@@ -431,11 +431,11 @@ function drawScale() {
     kib: "Peak RSS · KiB", bytes: "ELF · bytes"};
   $("scale-caption").textContent = captions[metric];
   const speed = ["ms", "kib", "build_ms"].includes(metric);
-  const files = (speed || metric === "bytes" ? kernData.launchSizes : kernData.scaleSizes)[choice];
+  const files = (speed || metric === "bytes" ? slopData.launchSizes : slopData.scaleSizes)[choice];
   const rows = metric === "bytes"
-    ? Object.entries(files).map(([name, size]) => [name === "Previous" ? "Prior Kern" : name, size])
+    ? Object.entries(files).map(([name, size]) => [name === "Previous" ? "Prior Slop" : name, size])
         .sort((a, b) => a[1] - b[1])
-    : speed ? kernData.process[metric][choice] : kernData.scale[choice];
+    : speed ? slopData.process[metric][choice] : slopData.scale[choice];
   $("scale-heading").textContent = $("scale-case").selectedOptions?.[0]?.textContent || "100,000 functions";
   $("scale-bars").hidden = !chain;
   $("scale-results").hidden = chain;
@@ -444,8 +444,8 @@ function drawScale() {
   sizes.replaceChildren();
   for (const [name] of rows) {
     const key = chain ? choice : name + "/" + choice;
-    const tool = chain ? (name === "Prior Kern" ? "Previous" : name) : "Kern";
-    const bytes = (chain ? files : kernData.scaleSizes[key])[tool];
+    const tool = chain ? (name === "Prior Slop" ? "Previous" : name) : "Slop";
+    const bytes = (chain ? files : slopData.scaleSizes[key])[tool];
     const tr = document.createElement("tr");
     for (const text of [name, name === "lfetch" ? "KTM" : "ELF", bytes.toLocaleString("en-US")]) {
       const td = document.createElement("td");
@@ -460,10 +460,10 @@ function drawScale() {
       ? n => n.toLocaleString("en-US") : n => n.toFixed(3);
     drawBars($("scale-bars"), rows, Math.max(...rows.map(row => row[1])), display);
     const notes = {
-      build_ms: "30 fresh builds per version. Prior Kern transferred arguments on the stack. Both versions checked the same source, and we verified every output byte.",
+      build_ms: "30 fresh builds per version. Prior Slop transferred arguments on the stack. Both versions checked the same source, and we verified every output byte.",
       build: "These earlier builds used unoptimized C and Rust. We checked every key." +
-        (choice === "BS-BUILD-0074" ? " Prior Kern rejected this file. Clang warned about stack use even with a higher limit." : ""),
-      ms: "Median of 30 launches through exit. Both Kern versions check the full executable at startup.",
+        (choice === "BS-BUILD-0074" ? " Prior Slop rejected this file. Clang warned about stack use even with a higher limit." : ""),
+      ms: "Median of 30 launches through exit. Both Slop versions check the full executable at startup.",
       kib: "Median peak resident memory over 30 launches, measured with Linux wait4.",
       bytes: "File sizes exclude shared libraries. The programs use different runtimes and linkage."
     };
@@ -472,13 +472,13 @@ function drawScale() {
     $("scale-note").textContent = notes[metric] + (["ms", "kib", "bytes"].includes(metric) ? flags + missing : "");
   } else {
     drawTimingPairs($("scale-results"), rows, "Prior", "Now", {}, "Tool");
-    $("scale-note").textContent = "Both Kern compilers wrote identical bytes. The lfetch time ends when the network module is ready, before linking.";
+    $("scale-note").textContent = "Both Slop compilers wrote identical bytes. The lfetch time ends when the network module is ready, before linking.";
   }
 }
 
 function drawSession() {
   const phase = $("session-phase").value || "pair";
-  const rows = kernData.sessions[phase];
+  const rows = slopData.sessions[phase];
   const [title, note] = {
     pair: ["Check and build", "Total time includes session startup and both requests. It ends when the build returns."],
     check: ["First check", "Both checks start with an empty cache. This view excludes launching the session supervisor."],
@@ -492,7 +492,7 @@ function drawSession() {
 
 function drawOrder() {
   const state = $("order-state").value || "empty";
-  const {rows, rust} = kernData.orders[state];
+  const {rows, rust} = slopData.orders[state];
   $("order-heading").textContent = state === "empty" ? "New executable" : "Rebuild";
   $("order-note").textContent = "Full clamp adds a helper contract, a range check and a proof that clamping twice gives the same result. Rust built the signed clamp without proofs in " + rust.toFixed(3) + " ms.";
   drawTimingPairs($("order-results"), rows, "Z3", "Order");
@@ -502,7 +502,7 @@ function drawCompact() {
   const metric = $("compact-metric").value || "source";
   const unit = ["source", "laws"].includes(metric) ? "tokens" : "bytes";
   const names = {clamp: "Clamp", median: "Median", between: "Interval", sensors: "Sensors", anomaly: "Outlier"};
-  const rows = Object.entries(kernData.compact).map(([task, data]) => [names[task], ...data[metric]]);
+  const rows = Object.entries(slopData.compact).map(([task, data]) => [names[task], ...data[metric]]);
   const total = column => rows.reduce((sum, row) => sum + row[column], 0);
   $("compact-unit").textContent = unit === "tokens" ? "Tokens" : "ELF bytes";
   $("compact-total").textContent = "Across the five programs, the expanded versions use " +
@@ -511,7 +511,7 @@ function drawCompact() {
   drawTimingPairs($("compact-results"), rows, "Long", "Short", {}, "Program", unit);
 }
 
-function drawTimingPairs(plot, rows, first, second, groups = {}, label = "Kern", unit = "ms") {
+function drawTimingPairs(plot, rows, first, second, groups = {}, label = "Slop", unit = "ms") {
   const limit = Math.max(...rows.flatMap(row => row.slice(1)));
   const element = (tag, text = "") => {
     const node = document.createElement(tag);
@@ -560,8 +560,8 @@ drawSession();
 
 function showFrame() {
   const frame = Number($("frame").value);
-  const points = kernData.desktop.travel[frame] / 10000;
-  const velocity = (kernData.desktop.velocity[frame] / 10000).toFixed(4);
+  const points = slopData.desktop.travel[frame] / 10000;
+  const velocity = (slopData.desktop.velocity[frame] / 10000).toFixed(4);
   $("velocity").textContent = velocity + " pt/s";
   $("frame-before").setAttribute("aria-current", String(frame === 36));
   $("frame-rest").setAttribute("aria-current", String(frame === 37));
@@ -572,7 +572,7 @@ function showFrame() {
 }
 
 function showTimings(name) {
-  const rows = kernData.desktop.timings[name];
+  const rows = slopData.desktop.timings[name];
   $("port-timing").hidden = !rows;
   $("timing-results").replaceChildren();
   if (!rows) return;
@@ -600,7 +600,7 @@ function goToFrame(frame) {
 
 function showDesktop() {
   const name = $("port-program").value;
-  const sizes = kernData.desktop.sizes[name];
+  const sizes = slopData.desktop.sizes[name];
   const labels = {linux: "Linux", macos: "macOS", windows: "Windows"};
   const notes = {
     application: "The switch reaches 16 points at frame 33. Its velocity reaches zero at frame 37. Compare the last two updates.",
@@ -653,7 +653,7 @@ function readTime(ns) {
 }
 
 function drawRecovery() {
-  const {bytes, counts, times} = kernData.forms.recovery[$("form-case").selectedIndex];
+  const {bytes, counts, times} = slopData.forms.recovery[$("form-case").selectedIndex];
   const metric = $("form-encoding").selectedIndex;
   const labels = ["Query", "Verify + query", "Repair + query"];
   const rows = labels.map((name, i) => [name, times[metric][i]]);
@@ -669,13 +669,13 @@ function drawRecovery() {
 }
 
 function drawStoredQuery() {
-  const sample = kernData.forms.storedQueries[$("form-case").selectedIndex];
+  const sample = slopData.forms.storedQueries[$("form-case").selectedIndex];
   const metric = $("form-encoding").selectedIndex;
   const labels = {previous: "Original", full: "Full table", projected: "Direct query"};
   const ranked = Object.entries(sample.scores).map(([name, values]) => [labels[name], values[metric]])
     .sort((a, b) => a[1] - b[1]);
   const memory = bytes => bytes < 1048576 ? (bytes / 1024).toFixed(1) + " KiB" : (bytes / 1048576).toFixed(2) + " MiB";
-  const rows = sample.case === "full" ? 65536 : kernData.forms.storage[sample.case].rows;
+  const rows = sample.case === "full" ? 65536 : slopData.forms.storage[sample.case].rows;
   $("forms-title").textContent = metric ? "How much memory?" : "How fast is a query?";
   $("form-unit").textContent = metric ? "Peak Python allocations · lower is better" : "Median query time · lower is better";
   $("form-title").textContent = rows.toLocaleString("en-US") + " rows";
@@ -687,24 +687,24 @@ function drawStoredQuery() {
 }
 
 function drawStorage() {
-  const {rows, columns, scores, paired} = kernData.forms.storage[$("form-case").value];
+  const {rows, columns, scores, paired} = slopData.forms.storage[$("form-case").value];
   const metric = $("form-encoding").selectedIndex;
   const ranked = Object.entries(scores).map(([name, values]) => [name, values[metric]])
     .sort((a, b) => a[1] - b[1]);
   $("form-unit").textContent = metric === 0 ? "Bytes per file · fewer is better" : "Median decode time · lower is better";
   $("form-title").textContent = rows.toLocaleString("en-US") + (rows === 1 ? " row" : " rows") +
     " × " + columns + (columns === 1 ? " column" : " columns");
-  const all = Object.values(kernData.forms.storage);
+  const all = Object.values(slopData.forms.storage);
   const wins = name => all.filter(({scores}) =>
     scores[name][1] === languages.winner(Object.values(scores).map(values => values[1]))).length;
   $("form-note").textContent = metric === 0 ?
-    "KTB1 stores Kern tables by column. File sizes include headers. The zstd and deflate rows add compression." :
+    "KTB1 stores Slop tables by column. File sizes include headers. The zstd and deflate rows add compression." :
     `KTB1 led on ${wins("KTB1")} of ${all.length} tables and Pickle on ${wins("Pickle")}. In a separate ten-round comparison on this table, the original KTB1 reader took ${readTime(paired[0])} and the updated reader took ${readTime(paired[1])} (medians).`;
   drawBars($("form-bars"), ranked, ranked.at(-1)[1], metric ? readTime : value => value.toLocaleString("en-US"));
 }
 
 function drawIntegerQuery() {
-  const {integerQueries, encodings} = kernData.forms;
+  const {integerQueries, encodings} = slopData.forms;
   const selected = integerQueries[$("form-case").value];
   const samples = selected ? [selected] : Object.values(integerQueries);
   const brief = $("include-brief").checked;
@@ -717,14 +717,14 @@ function drawIntegerQuery() {
   $("query-brief").hidden = !selected;
   if (selected) {
     $("query-brief").textContent = selected.brief;
-    $("query-source").textContent = selected.source["Kern named"] + "\n\n" + selected.source.SQLite;
+    $("query-source").textContent = selected.source["Slop named"] + "\n\n" + selected.source.SQLite;
   }
-  const differences = samples.map(({scores}) => scores["Kern named"][index] - scores.SQLite[index]);
+  const differences = samples.map(({scores}) => scores["Slop named"][index] - scores.SQLite[index]);
   const shorter = differences.filter(n => n < 0).length;
   const equal = differences.filter(n => n === 0).length;
   $("form-note").textContent = selected ?
     "Both queries receive the same table. SQLite uses rowid where the task requires a stable order." :
-    `Named Kern queries used fewer tokens on ${shorter} tasks, tied on ${equal} and used more on ${samples.length - shorter - equal}. Select a task to see both queries.`;
+    `Named Slop queries used fewer tokens on ${shorter} tasks, tied on ${equal} and used more on ${samples.length - shorter - equal}. Select a task to see both queries.`;
   drawBars($("form-bars"), rows, rows.at(-1)[1], value => value.toLocaleString("en-US"));
 }
 
@@ -749,14 +749,14 @@ function drawForms() {
     return drawStorage();
   }
   $("forms-title").textContent = {
-    table: "How compact is Kern data?",
-    icon: "Draw icons in Kern.",
+    table: "How compact is Slop data?",
+    icon: "Draw icons in Slop.",
     solid: "Turn outlines into 3D shapes.",
     path: "Draw a path from an outline."
   }[kind] || "How many tokens?";
   $("form-unit").textContent = "Total tokens · fewer is better";
   if (integer) return drawIntegerQuery();
-  const cases = kernData.forms.cases[kind];
+  const cases = slopData.forms.cases[kind];
   const selection = $("form-case").value;
   const all = Object.values(cases);
   const sample = selection ? [cases[selection]] : all;
@@ -770,16 +770,16 @@ function drawForms() {
     for (const button of $("icon-grid").children) {
       button.setAttribute("aria-pressed", button.value === selection);
     }
-    $("icon-source").textContent = selection ? "icon a{" + kernData.forms.icons[selection].body + "}" :
+    $("icon-source").textContent = selection ? "icon a{" + slopData.forms.icons[selection].body + "}" :
       "Choose an icon to see its source.";
   }
   drawBars($("form-bars"), rows, rows[rows.length - 1][1], value => value.toLocaleString("en-US"));
-  const wins = all.filter(s => s.Kern[encoding] < s.CSV?.[encoding]).length;
-  const ties = all.filter(s => s.Kern[encoding] === s.CSV?.[encoding]).length;
+  const wins = all.filter(s => s.Slop[encoding] < s.CSV?.[encoding]).length;
+  const ties = all.filter(s => s.Slop[encoding] === s.CSV?.[encoding]).length;
   $("form-note").textContent = {
-    table: `Against CSV, Kern bodies used fewer tokens on ${wins} tables, tied on ${ties} and used more on ${all.length - wins - ties}. CSV gets column types separately. JSON rows stores the header once.`,
+    table: `Against CSV, Slop bodies used fewer tokens on ${wins} tables, tied on ${ties} and used more on ${all.length - wins - ties}. CSV gets column types separately. JSON rows stores the header once.`,
     icon: "All 32 icons matched pixel for pixel at six widths in librsvg. SVGO made the SVG files smaller in bytes, but the total token count rose on all three tokenizers.",
-    solid: "Kern describes a construction. OBJ lists the finished vertices and triangles. We checked the resulting meshes. An editable model and a triangle list support different operations.",
+    solid: "Slop describes a construction. OBJ lists the finished vertices and triangles. We checked the resulting meshes. An editable model and a triangle list support different operations.",
     path: "Both formats describe the same ordered moves, positions, modes and feed changes. The G-code omits unchanged axes. These drawing traces run offline."
   }[kind];
 }
@@ -794,13 +794,13 @@ function pickForm() {
   const query = kind === "queries";
   const recovery = kind === "recovery";
   const metrics = recovery ? ["Median time", "95th percentile"] : query ? ["Query time", "Peak allocation"] :
-    stored ? ["File size", "Decode time"] : kernData.forms.encodings;
+    stored ? ["File size", "Decode time"] : slopData.forms.encodings;
   $("form-axis").textContent = stored || query || recovery ? "Measure" : "Tokenizer";
   $("form-encoding").replaceChildren(...metrics.map(name => new Option(name, name)));
   if (recovery) {
     const examples = {ids: "Three integers", sales: "Sales by region", tags: "Unicode and nulls", page: "4 KiB table"};
     $("form-encoding").selectedIndex = recoveryMetric;
-    $("form-case").replaceChildren(...kernData.forms.recovery.map(({id}) => new Option(examples[id], id)));
+    $("form-case").replaceChildren(...slopData.forms.recovery.map(({id}) => new Option(examples[id], id)));
     $("form-case").value = "sales";
     return drawForms();
   }
@@ -812,18 +812,18 @@ function pickForm() {
       "data min(b) max(b)": "Smallest and largest integers",
       "data region count() -count": "Count parts by region",
       "data program sum(bytes) -sum_bytes": "Build size by program",
-      "data ?format=Kern kind sum(o200k_base)": "Kern tokens by category",
+      "data ?format=Slop kind sum(o200k_base)": "Slop tokens by category",
       "data ?id>=64000 max(a)": "Maximum in the last 1,536 rows",
       "data count()": "Count all rows"
     };
-    $("form-case").replaceChildren(...kernData.forms.storedQueries.map(({query}, i) =>
+    $("form-case").replaceChildren(...slopData.forms.storedQueries.map(({query}, i) =>
       new Option(names[query] || query, String(i))));
     return drawForms();
   }
   if (stored) {
     const labels = {tokens: "Token benchmark results", desktop: "Desktop build results", series: "Sensor readings",
       limits64: "64-bit limits and nulls", random64: "Random 64-bit integers", labels: "Part labels"};
-    $("form-case").replaceChildren(...Object.keys(kernData.forms.storage).map(key =>
+    $("form-case").replaceChildren(...Object.keys(slopData.forms.storage).map(key =>
       new Option(labels[key] || key[0].toUpperCase() + key.slice(1), key)));
     $("form-case").value = "tokens";
     return drawForms();
@@ -833,18 +833,18 @@ function pickForm() {
       range: "Quantities from -2 to 3", exclude: "Exclude a department", match: "Match two conditions",
       counts: "Count negative IDs", summary: "Quantity summary", departments: "Totals by department",
       groups: "Group by department and quantity"};
-    const names = Object.keys(kernData.forms.integerQueries);
+    const names = Object.keys(slopData.forms.integerQueries);
     $("form-case").replaceChildren(new Option(`All ${names.length} queries`, ""),
       ...names.map(name => new Option(labels[name], name)));
     return drawForms();
   }
-  const names = Object.keys(kernData.forms.cases[kind]);
+  const names = Object.keys(slopData.forms.cases[kind]);
   $("form-case").replaceChildren(new Option(`All ${names.length} examples`, ""),
     ...names.map(name => new Option(name.replaceAll("_", " "), name)));
   drawForms();
 }
 
-for (const [name, drawing] of Object.entries(kernData.forms.icons)) {
+for (const [name, drawing] of Object.entries(slopData.forms.icons)) {
   const button = document.createElement("button");
   const img = document.createElement("img");
   img.alt = button.title = name.replaceAll("_", " ");

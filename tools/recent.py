@@ -171,22 +171,22 @@ def kern_tables(data):
 
     web, playback = data["renderer"], data["rune"]
     engines = ("node", "chromium", "firefox", "webkit")
-    yield "# Local studies. Unscored. Run ./kern check docs/examples/recent.kn\n"
+    yield "# Local studies. Unscored. Run ./slop check docs/examples/recent.kn\n"
     yield "# Original, first round, fixed third round, recursive third round.\n"
     yield block("searches", "transfer confirmation proved",
                 ((r["transfer"], r["confirmation"], sum(r.values())) for r in data["proofs"].values()))
     yield f'\n# Build {web["revision"][:7]}. Median ns per frame rounded after pooling both orders.\n'
     yield "# Engine 0 Node, 1 Chromium, 2 Firefox, 3 WebKit. Peer is the lowest competing median.\n"
-    yield block("frames", "width height engine kern_ns peer_ns",
+    yield block("frames", "width height engine slop_ns peer_ns",
                 ((r["width"], r["height"], engines.index(r["engine"]),
                   round(1e6 * r["median_ms"]["Kern SIMD"]), round(1e6 * r["median_ms"][r["best_peers"][0]]))
                  for r in web["cases"]))
-    yield "\n# Find vs glibc, find vs previous Kern, compare vs glibc, compare vs previous Kern.\n"
+    yield "\n# Find vs glibc, find vs previous Slop, compare vs glibc, compare vs previous Slop.\n"
     yield block("batches", "lower unclear higher",
                 ((r["lower"], r["inconclusive"], r["higher"]) for key in ("scan", "compare")
                  for r in (data[key]["libc"], data[key]["Previous"])))
-    yield "\n# Process and prepared work vs prior Kern then GCC, Clang and Rust together.\n"
-    yield "# Last two rows isolate helpers vs prior Kern then bounds-checked libc.\n"
+    yield "\n# Process and prepared work vs prior Slop then GCC, Clang and Rust together.\n"
+    yield "# Last two rows isolate helpers vs prior Slop then bounds-checked libc.\n"
     for study in ("adjacent", "prefix", "repeated"):
         if study == "prefix":
             yield "\n# Testing the first 128 bytes. Same row order as adjacent.\n"
@@ -232,7 +232,7 @@ def timing_rows(study):
     fields = []
     for key, name in (("process", "Program"), ("prepared", "Prepared"), ("helpers", "Helpers")):
         for peer, counts in study[key].items():
-            control = {"prior": "prior Kern", "peers": "C and Rust", "libc": "libc"}[peer]
+            control = {"prior": "prior Slop", "peers": "C and Rust", "libc": "libc"}[peer]
             fields.append(f'              <tr><th scope="row">{name} vs {control}</th>'
                           f'<td>{counts["faster"]:,}</td><td>{counts["open"]:,}</td>'
                           f'<td>{counts["slower"]:,}</td></tr>')
@@ -256,7 +256,7 @@ def render(data):
                      f'<td>{values["Kern SIMD"]:.4f}</td><td>{values[peers[0]]:.4f}</td><td>{peer}</td></tr>')
     comparisons = []
     for key, task in (("scan", "Find"), ("compare", "Compare")):
-        for name, peer in (("libc", "glibc"), ("Previous", "Earlier Kern")):
+        for name, peer in (("libc", "glibc"), ("Previous", "Earlier Slop")):
             counts = data[key][name]
             comparisons.append(f'              <tr><th scope="row">{task} vs {peer}</th>'
                                f'<td>{counts["lower"]}</td><td>{counts["inconclusive"]}</td>'

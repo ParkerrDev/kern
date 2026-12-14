@@ -1,4 +1,4 @@
-"""Preview a curated Kern report, or submit it once through GitHub CLI."""
+"""Preview a curated Slop report, or submit it once through GitHub CLI."""
 
 import argparse
 import json
@@ -6,7 +6,7 @@ import re
 import subprocess
 import sys
 
-REPO = "repos/ParkerrDev/kern"
+REPO = "repos/ParkerrDev/slop"
 SHA = r"[0-9a-f]{40}"
 
 
@@ -32,8 +32,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--title", required=True)
     parser.add_argument("--key", required=True, help="stable slug for this finding")
-    parser.add_argument("--revision", required=True, help="full public Kern master SHA tested")
-    parser.add_argument("--head", help="OWNER:BRANCH of a pushed Kern fix")
+    parser.add_argument("--revision", required=True, help="full public Slop master SHA tested")
+    parser.add_argument("--head", help="OWNER:BRANCH of a pushed Slop fix")
     parser.add_argument("--tested", help="full tested commit SHA for --head")
     parser.add_argument("--publish", action="store_true", help="submit an authorized public report")
     args = parser.parse_args()
@@ -41,16 +41,16 @@ def main():
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{2,79}", args.key):
         parser.error("use a short lowercase finding key")
     if not re.fullmatch(SHA, args.revision):
-        parser.error("expected a full public Kern commit SHA")
+        parser.error("expected a full public Slop commit SHA")
     if not args.title.strip() or len(args.title) > 150 or not args.title.isprintable():
         parser.error("use a one-line title of at most 150 characters")
     body = sys.stdin.read().strip()
     if not body or len(body) > 16000:
         parser.error("supply a concise, public-safe Markdown report on stdin")
-    marker = f"<!-- kern-finding:{args.key} -->"
+    marker = f"<!-- slop-finding:{args.key} -->"
     payload = {
         "title": args.title.strip(),
-        "body": f"{body}\n\nKern revision `{args.revision}`\n\n{marker}",
+        "body": f"{body}\n\nSlop revision `{args.revision}`\n\n{marker}",
     }
     endpoint = f"{REPO}/issues"
     if args.head is not None or args.tested is not None:
@@ -69,15 +69,16 @@ def main():
         return
 
     if github(f"{REPO}/commits/master")["sha"] != args.revision:
-        sys.exit("Kern master moved. Recheck the finding against its new revision.")
-    if args.head and github(f"repos/{owner}/kern/branches/{branch}")["commit"]["sha"] != args.tested:
+        sys.exit("Slop master moved. Recheck the finding against its new revision.")
+    if args.head and github(f"repos/{owner}/slop/branches/{branch}")["commit"]["sha"] != args.tested:
         sys.exit("The remote branch differs from the tested commit. No report sent.")
 
     # This endpoint includes pull requests and closed reports.
     for page in github(f"{REPO}/issues?state=all&per_page=100", pages=True):
         for item in page:
             same_title = item["title"].casefold() == payload["title"].casefold()
-            if not same_title and marker not in (item.get("body") or ""):
+            body = item.get("body") or ""
+            if not same_title and marker not in body and f"<!-- kern-finding:{args.key} -->" not in body:
                 continue
             if args.head and "pull_request" not in item and item["state"] == "open":
                 payload["body"] += f"\n\nRelated to #{item['number']}"

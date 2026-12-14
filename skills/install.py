@@ -1,11 +1,11 @@
-"""Install a Kern skill together with the upstream improvement workflow."""
+"""Install a Slop skill together with the upstream improvement workflow."""
 import argparse
 import os
 from pathlib import Path
 from shutil import copytree, ignore_patterns
 
 SOURCE = Path(__file__).resolve().parent
-SKILLS = ("kern-write", "kern-synthesize", "kern-port", "kern-support-my-hardware", "kern-improve")
+SKILLS = ("slop-write", "slop-synthesize", "slop-port", "slop-support-my-hardware", "slop-improve")
 
 
 def main():
@@ -14,10 +14,12 @@ def main():
     parser.add_argument("skills", nargs="*", help="skill names (default: all)")
     parser.add_argument("--dest", type=Path, default=default)
     args = parser.parse_args()
-    selected = set(args.skills or SKILLS)
+    # Accept the old selectors when upgrading an existing checkout.
+    selected = {name.replace("kern-", "slop-", 1) if name.startswith("kern-") else name
+                for name in args.skills or SKILLS}
     if not selected.issubset(SKILLS):
         parser.error("choose from " + ", ".join(SKILLS))
-    selected.add("kern-improve")
+    selected.add("slop-improve")
     for name in SKILLS:
         if name in selected:
             target = args.dest/name

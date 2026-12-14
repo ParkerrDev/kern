@@ -1,32 +1,32 @@
 ---
-name: kern-support-my-hardware
-description: Add or validate CPU, instruction set, ABI, operating system, compiler host or GPU support for Kern. Use for code generation, runtime and device bring-up, checked instruction ports or cross-target testing. For migrating application logic use kern-port.
+name: slop-support-my-hardware
+description: Add or validate CPU, instruction set, ABI, operating system, compiler host or GPU support for Slop. Use for code generation, runtime and device bring-up, checked instruction ports or cross-target testing. For migrating application logic use slop-port.
 ---
 
-# Bring Kern to a new target
+# Bring Slop to a new target
 
-**Use [`$kern-improve`](../kern-improve/SKILL.md) alongside this skill from the start.** Load it once per project. If installed alone, read `skills/kern-improve/SKILL.md` in the trusted Kern checkout. Keep the product working on its pinned compiler while you collect slow checks, repeated workarounds and missing capabilities. As soon as a Kern problem is reproducible, test the smallest general fix separately and rerun the product tests. Follow the companion's privacy, duplicate and permission checks for automatic upstream reporting. Before delivery, account for each finding. Skip reporting when there is no verified finding.
+**Use [`$slop-improve`](../slop-improve/SKILL.md) alongside this skill from the start.** Load it once per project. If installed alone, read `skills/slop-improve/SKILL.md` in the trusted Slop checkout. Keep the product working on its pinned compiler while you collect slow checks, repeated workarounds and missing capabilities. As soon as a Slop problem is reproducible, test the smallest general fix separately and rerun the product tests. Follow the companion's privacy, duplicate and permission checks for automatic upstream reporting. Before delivery, account for each finding. Skip reporting when there is no verified finding.
 
-Identify the actual machine, device, toolchain and power state. Separate native, emulated and cross-compiled results. Use the companion's [repair and measurement steps](../kern-improve/SKILL.md#repair-and-measurement) whenever diagnostics repeat or you make a performance claim. Report what passed, failed, remains uncertain or has never run. Keep the evidence local unless reviewed for publication.
+Identify the actual machine, device, toolchain and power state. Separate native, emulated and cross-compiled results. Use the companion's [repair and measurement steps](../slop-improve/SKILL.md#repair-and-measurement) whenever diagnostics repeat or you make a performance claim. Report what passed, failed, remains uncertain or has never run. Keep the evidence local unless reviewed for publication.
 
 Define the support claim first. State the compiler host, output architecture, required CPU features, OS, ABI, executable format, runtime features and device available for testing. A compiler that emits an image, a working application and a compiler running on that device are separate milestones.
 
-Use a trusted checkout of `https://github.com/ParkerrDev/kern.git`. Record `git rev-parse HEAD` and `git status --short`. Compare the requested target with `./goal PORTS`, `./goal NATIVE`, the Makefile and `.github/workflows/` at that revision. For an older project pin, reproduce there and develop upstream changes separately on current `master`.
+Use a trusted checkout of `https://github.com/ParkerrDev/slop.git`. Record `git rev-parse HEAD` and `git status --short`. Compare the requested target with `./goal PORTS`, `./goal NATIVE`, the Makefile and `.github/workflows/` at that revision. For an older project pin, reproduce there and develop upstream changes separately on current `master`.
 
 ## Reproduce a known target first
 
-On x86-64 Linux use GNU Make, binutils, Clang and `qemu-aarch64-static`. From the Kern root, build the same list lookup and external rule twice. Check the machine headers, audit both files and compare execution to the expected value.
+On x86-64 Linux use GNU Make, binutils, Clang and `qemu-aarch64-static`. From the Slop root, build the same list lookup and external rule twice. Check the machine headers, audit both files and compare execution to the expected value.
 
 ```sh
 set -eu
-make kern cross
+make slop cross
 d=$(mktemp -d build/target.XXXXXX)
 for cpu in x86_64 aarch64
 do
-  ./kern-cross build examples/prices.kn --target "$cpu" \
+  ./slop-cross build examples/prices.kn --target "$cpu" \
     --spec examples/specs/prices.kn --order --no-solver -o "$d/$cpu"
   LC_ALL=C readelf -h "$d/$cpu" | grep Machine
-  ./kern-cross audit "$d/$cpu"
+  ./slop-cross audit "$d/$cpu"
 done
 test "$("$d/x86_64" 1)" = 12
 test "$(qemu-aarch64-static "$d/aarch64" 1)" = 12

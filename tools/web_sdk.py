@@ -34,7 +34,7 @@ def compile_examples(work):
     files = {"ripples.kn": (ROOT / "docs/web/ripples.kn").read_bytes(),
              "ripples.wasm": (BUILD / "ripples.wasm").read_bytes(),
              "ripples-simd.wasm": (BUILD / "ripples-simd.wasm").read_bytes(),
-             "kern-web.html": web_demo.bundle().encode()}
+             "slop-web.html": web_demo.bundle().encode()}
     for name, methods in (("colors", ("rgba", "luma", "mix")), ("rolling", ("push", "recent", "reset")),
                           ("vectors", ("length32:f32", "length64:f64"))):
         source = ROOT / "docs/web" / (name + ".kn")
@@ -55,12 +55,12 @@ def compile_examples(work):
             batch = ["--batch"] if suffix.startswith("-batch") else []
             if suffix.endswith("-simd"):
                 batch.append("--simd")
-            subprocess.run([ROOT / "kern", "build", source, "--target", "wasm32",
+            subprocess.run([ROOT / "slop", "build", source, "--target", "wasm32",
                             *flags, *batch, *exports, "-o", library], cwd=ROOT, check=True, timeout=30)
             files[library.name] = library.read_bytes()
     template = (ROOT / "tools/web_rolling.html").read_text()
     binary = base64.b64encode(files["rolling-i32.wasm"]).decode()
-    files["kern-rolling.html"] = template.replace("ROLLING_WASM", binary).encode()
+    files["slop-rolling.html"] = template.replace("ROLLING_WASM", binary).encode()
     for name, source in (("count", (ROOT / "bench/web/count.kn").read_bytes()),
                          ("utf8", (ROOT / "examples/utf8.kn").read_bytes()),
                          ("linecount", (ROOT / "examples/linecount.kn").read_bytes()),
@@ -83,18 +83,18 @@ def compile_examples(work):
                 flags.append("--chunks")
             if suffix.endswith("-vector"):
                 flags.append("--simd")
-            subprocess.run([ROOT / "kern", "build", src, *flags, "-o", binary],
+            subprocess.run([ROOT / "slop", "build", src, *flags, "-o", binary],
                            cwd=ROOT, check=True, timeout=30)
             files[binary.name] = binary.read_bytes()
         if name.startswith("paint"):
             page = web_paint.bundle(compact=name == "paint-compact", binary=binary)
-            files["kern-" + name + ".html"] = page.encode()
+            files["slop-" + name + ".html"] = page.encode()
     return files
 
 
 def package(work):
     files = compile_examples(work)
-    for item in ("kern.mjs", "worker.mjs", "kern.d.mts", "library.mjs", "library.d.mts",
+    for item in ("slop.mjs", "slop.d.mts", "kern.mjs", "worker.mjs", "kern.d.mts", "library.mjs", "library.d.mts",
                  "library-worker.mjs",
                  "chunks.mjs", "chunk-worker.mjs", "chunks.d.mts"):
         files[item] = (ROOT / "docs/web" / item).read_bytes()
@@ -107,16 +107,16 @@ def package(work):
     files["SHA256SUMS"] = "".join(
         f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in sorted(files.items())
     ).encode()
-    archive = work / "kern-web.zip"
+    archive = work / "slop-web.zip"
     with ZipFile(archive, "w") as package_file:
         for name, data in sorted(files.items()):
-            entry = ZipInfo("kern-web/" + name)
+            entry = ZipInfo("slop-web/" + name)
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
             package_file.writestr(entry, data, compress_type=ZIP_DEFLATED, compresslevel=9)
     with ZipFile(archive) as package_file:
         package_file.extractall(work / "verify")
-    subprocess.run(["node", "check.mjs"], cwd=work / "verify/kern-web", check=True, timeout=90)
+    subprocess.run(["node", "check.mjs"], cwd=work / "verify/slop-web", check=True, timeout=90)
     return archive.replace(BUILD / archive.name)
 
 

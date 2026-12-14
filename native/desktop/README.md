@@ -1,6 +1,6 @@
 # Desktop executables
 
-Build on x86-64 Linux. The same Kern [program](../../examples/sensors.kn)
+Build on x86-64 Linux. The same Slop [program](../../examples/sensors.kn)
 and [exact specification](../../examples/specs/median.kn) can produce six
 console executables. Each takes three signed decimal arguments and prints
 the median. The compiler and solver run on the build machine.
@@ -75,7 +75,7 @@ libraries. They measure neither memory use nor speed.
 
 ## Rebuild the native replay
 
-The [recorded run](https://github.com/ParkerrDev/kern/actions/runs/49236151560)
+The [recorded run](https://github.com/ParkerrDev/slop/actions/runs/49236151560)
 used Clang and LLD 18.1.3. It ran 105 cases on each of six native targets.
 While the artifact is available, run the following from the repository root
 with the recorded sources, the solver and the cross compiler.
@@ -93,8 +93,8 @@ and the six case files against the [receipts](../../docs/desktop-replay.json).
 It regenerates the expected cases from the sources and specifications.
 On a local rebuild with Clang and LLD 23.1.5, all 14 Linux images matched
 byte for byte. Windows and macOS host executables differed across builds.
-All 28 contained exactly one copy of the corresponding rebuilt Kern module.
-The replay used checked instructions for the voter and portable Kern for
+All 28 contained exactly one copy of the corresponding rebuilt Slop module.
+The replay used checked instructions for the voter and portable Slop for
 the selector. The rebuild also checks the [portable voter](../../examples/vote-bits.kn)
 and the selector written entirely with checked bytes for
 [x86-64](../../examples/ports/mask-x86_64.kn) and [ARM64](../../examples/ports/mask-aarch64.kn).
@@ -103,7 +103,7 @@ This check does not establish that the host calls the module correctly.
 
 ## What the proof covers
 
-The [driver](build.py) uses `kern-cross build --spec`. On Windows and
+The [driver](build.py) uses `slop-cross build --spec`. On Windows and
 macOS it adds `--module`, audits the result, links a C argument parser
 and an [assembly bridge](bridge.S), and checks that the exact module occurs
 once in the finished file. The destination changes only after a successful
@@ -127,7 +127,7 @@ It checks the CRC on every call and writes the output only on success.
 | 66 | Insufficient agreement between protected copies |
 | 67 | A watched value disagreed with its independent check |
 
-The proof concerns the Kern function. Trust still extends to the compiler,
+The proof concerns the Slop function. Trust still extends to the compiler,
 solver, bridge, stack allocation, linker, OS and console code. Windows
 commits the full stack budget plus 64 KiB at startup. The macOS linker
 adds an ad hoc signature with no publisher identity. CRC32C only covers

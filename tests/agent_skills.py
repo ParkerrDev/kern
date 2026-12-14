@@ -16,14 +16,14 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / "skills"
-REPORT = SKILLS / "kern-improve/scripts/report.py"
-SYNTH = SKILLS / "kern-synthesize/scripts/run.py"
+REPORT = SKILLS / "slop-improve/scripts/report.py"
+SYNTH = SKILLS / "slop-synthesize/scripts/run.py"
 BASE = "1" * 40
 FIX = "2" * 40
 ISSUE = ["--key", "example-check", "--title", "example check", "--revision", BASE]
 PR = [*ISSUE, "--head", "contributor:fix/check", "--tested", FIX]
-REPO = "repos/ParkerrDev/kern"
-URL = "https://github.com/ParkerrDev/kern/issues/7"
+REPO = "repos/ParkerrDev/slop"
+URL = "https://github.com/ParkerrDev/slop/issues/7"
 
 
 class Examples(unittest.TestCase):
@@ -31,7 +31,7 @@ class Examples(unittest.TestCase):
         readme = (ROOT / "README.md").read_text()
         site = (ROOT / "docs/index.html").read_text()
         guide = (SKILLS / "README.md").read_text()
-        guide_url = "https://raw.githubusercontent.com/ParkerrDev/kern/master/skills/README.md"
+        guide_url = "https://raw.githubusercontent.com/ParkerrDev/slop/master/skills/README.md"
         for tag, name, required in (("div", "agent-prompt", guide_url),
                                     ("code", "commands", "python3 skills/install.py")):
             block = re.search(fr'<{tag} id="{name}">(.*?)</{tag}>', site, re.S)
@@ -50,24 +50,24 @@ class Examples(unittest.TestCase):
             subprocess.run([sys.executable, SKILLS/"install.py"], check=True, capture_output=True,
                            env={**os.environ, "CODEX_HOME": home})
             installed = Path(home) / "skills"
-            names = {"kern-write", "kern-synthesize", "kern-port",
-                     "kern-support-my-hardware", "kern-improve"}
+            names = {"slop-write", "slop-synthesize", "slop-port",
+                     "slop-support-my-hardware", "slop-improve"}
             self.assertEqual({path.name for path in installed.iterdir()}, names)
             for name in names:
                 self.assertEqual((installed/name/"SKILL.md").read_bytes(), (SKILLS/name/"SKILL.md").read_bytes())
-            self.assertEqual((installed/"kern-synthesize/scripts/run.py").read_bytes(), SYNTH.read_bytes())
+            self.assertEqual((installed/"slop-synthesize/scripts/run.py").read_bytes(), SYNTH.read_bytes())
 
     def test_product_skill_includes_improvement(self):
-        for skill in ("kern-write", "kern-synthesize", "kern-port", "kern-support-my-hardware"):
+        for skill in ("slop-write", "slop-synthesize", "slop-port", "slop-support-my-hardware"):
             with self.subTest(skill=skill), tempfile.TemporaryDirectory() as dest:
                 subprocess.run([sys.executable, SKILLS/"install.py", "--dest", dest, skill],
                                check=True, capture_output=True)
-                self.assertEqual({p.name for p in Path(dest).iterdir()}, {skill, "kern-improve"})
-                self.assertIn("../kern-improve/SKILL.md", (Path(dest)/skill/"SKILL.md").read_text())
-                self.assertEqual((Path(dest)/"kern-improve/scripts/report.py").read_bytes(), REPORT.read_bytes())
+                self.assertEqual({p.name for p in Path(dest).iterdir()}, {skill, "slop-improve"})
+                self.assertIn("../slop-improve/SKILL.md", (Path(dest)/skill/"SKILL.md").read_text())
+                self.assertEqual((Path(dest)/"slop-improve/scripts/report.py").read_bytes(), REPORT.read_bytes())
 
     def test_agent_feedback(self):
-        script = SKILLS / "kern-improve/scripts/feedback.py"
+        script = SKILLS / "slop-improve/scripts/feedback.py"
         def invoke(text):
             return subprocess.run([sys.executable, script], input=text, capture_output=True, text=True)
         example = dict(level="error", code="E30", line=7, model="local model", path="local path")
@@ -107,7 +107,7 @@ class Synthesis(unittest.TestCase):
     def test_shortlist(self):
         with tempfile.TemporaryDirectory() as temp:
             cwd = Path(temp)
-            (cwd / "kern").symlink_to(ROOT / "kern")
+            (cwd / "slop").symlink_to(ROOT / "slop")
             (cwd / ".venv").symlink_to(ROOT / ".venv")
             bad = cwd / "bad.kn"
             bad.write_text("fn main(x) = clamp(x,0,99)\n")
@@ -127,7 +127,7 @@ class Synthesis(unittest.TestCase):
     def test_shape(self):
         with tempfile.TemporaryDirectory() as temp:
             cwd = Path(temp)
-            for name in ("kern", "kern-cross", "synthesis", ".venv"):
+            for name in ("slop", "slop-cross", "synthesis", ".venv"):
                 (cwd / name).symlink_to(ROOT / name)
             job = self.invoke(cwd, "shape", ROOT / "examples/synthesis/geometry/wing.kn",
                               "--budget", "8", "--brief")
@@ -138,7 +138,7 @@ class Synthesis(unittest.TestCase):
     def test_background(self):
         with tempfile.TemporaryDirectory() as temp:
             cwd = Path(temp)
-            compiler = cwd / "kern"
+            compiler = cwd / "slop"
             compiler.write_text('#!/bin/sh\nexec sleep 20\n')
             compiler.chmod(0o700)
             args = ("solve", "example.kn", "--budget", "4")
@@ -188,11 +188,12 @@ class Reports(unittest.TestCase):
         self.assertEqual(self.calls[1][0], [REPO + "/issues?state=all&per_page=100", "--paginate", "--slurp"])
         cmd, body = self.calls[-1]
         self.assertEqual(cmd, [REPO + "/issues", "--method", "POST", "--input", "-"])
-        self.assertIn("kern-finding:example-check", json.loads(body)["body"])
+        self.assertIn("slop-finding:example-check", json.loads(body)["body"])
 
     def test_existing_issue_or_pr_on_later_page(self):
         for match in ({"title": "Example Check", "body": None},
-                      {"title": "renamed", "body": "<!-- kern-finding:example-check -->", "pull_request": {}}):
+                      {"title": "previous", "body": "<!-- kern-finding:example-check -->"},
+                      {"title": "renamed", "body": "<!-- slop-finding:example-check -->", "pull_request": {}}):
             item = dict(match, html_url=URL, state="closed")
             output = self.invoke([*ISSUE, "--publish"], [{"sha": BASE}, [[], [item]]])
             self.assertIn(URL, output)
@@ -202,7 +203,7 @@ class Reports(unittest.TestCase):
         item = {"title": "example check", "number": 7, "state": "open"}
         self.invoke([*PR, "--publish"], [{"sha": BASE}, {"commit": {"sha": FIX}},
                                         [[item]], {"html_url": URL.replace("issues", "pull")}])
-        self.assertEqual(self.calls[1][0], ["repos/contributor/kern/branches/fix/check"])
+        self.assertEqual(self.calls[1][0], ["repos/contributor/slop/branches/fix/check"])
         cmd, body = self.calls[-1]
         self.assertEqual(cmd, [REPO + "/pulls", "--method", "POST", "--input", "-"])
         data = json.loads(body)

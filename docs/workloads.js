@@ -3,16 +3,16 @@
 (() => {
   const groups = {
     search: {
-      columns: ["Kern", "Rust", "Blood"],
+      columns: ["Slop", "Rust", "Blood"],
       intro: "Search 3,725 source files or scan 40 compressed files.",
-      note: "Kern uses lgrep with zstd for compressed input and lfind for file listing. The other tools are ripgrep and bgrep. Binary sizes cover the search tools only.",
+      note: "Slop uses lgrep with zstd for compressed input and lfind for file listing. The other tools are ripgrep and bgrep. Binary sizes cover the search tools only.",
       rows: [["literal", "Find “fn ”"], ["matching", "Matching files"], ["lines", "Count lines"],
         ["files", "List files"], ["compressed", "Search .zst files"], ["literal", "Binary size", "bytes"]]
     },
     find: {
-      columns: ["Kern", "Rust", "Blood"],
+      columns: ["Slop", "Rust", "Blood"],
       intro: "Find paths across 395,600 files, directories and links.",
-      note: "lfind, fd and bfd returned the same paths after sorting. Kern uses a filename pattern for the numbered Rust files.",
+      note: "lfind, fd and bfd returned the same paths after sorting. Slop uses a filename pattern for the numbered Rust files.",
       rows: [["default", "Visible paths"], ["unrestricted", "All paths"], ["jpg", "JPEG files"],
         ["links", "Symbolic links"], ["suffix", "Digit before .rs"], ["empty", "Empty files"]]
     },
@@ -20,20 +20,20 @@
       columns: ["Program", "Time", "Peak memory"],
       intro: "Add up the sizes of 3,725 files in a directory tree.",
       note: "Apparent file size, excluding directory metadata. Each program reported the same total after normalization. Memory is the median peak per run.",
-      programs: {Kern: "Kern", Blood: "Blood · bdu", C: "C · GNU du", Go: "Go · gdu",
+      programs: {Slop: "Slop", Blood: "Blood · bdu", C: "C · GNU du", Go: "Go · gdu",
         dust: "Rust · dust", diskus: "Rust · diskus", dua: "Rust · dua"}
     },
     json: {
-      columns: ["Kern", "C", "Blood"],
+      columns: ["Slop", "C", "Blood"],
       intro: "Work with data from other tools. Read 235,000 JSON records or build an object from 5,000 entries.",
-      note: "Kern reads a fixed field order with unescaped strings. jq and bjq are general query tools. Sorting keys leaves a single name unchanged.",
+      note: "Slop reads a fixed field order with unescaped strings. jq and bjq are general query tools. Sorting keys leaves a single name unchanged.",
       rows: [["name", "Read names"], ["sorted", "Names with -S"], ["project", "Filter and select"],
         ["compact", "Compact JSON"], ["entries", "From entries"]]
     },
     text: {
-      columns: ["Kern", "C", "Blood"],
+      columns: ["Slop", "C", "Blood"],
       intro: "Process one million rows of comma-separated numbers.",
-      note: "Kern uses a program written for these three columns. mawk and bawk interpret the equivalent expressions.",
+      note: "Slop uses a program written for these three columns. mawk and bawk interpret the equivalent expressions.",
       rows: [["sum", "Sum a column"], ["first", "Print first field"], ["count", "Count by key"],
         ["regex", "Match 5xx"], ["status404", "Match 404"]]
     }
@@ -51,11 +51,11 @@
     const group = groups[key];
     const disk = group.programs;
     const headings = disk ? group.columns : ["Task", ...group.columns];
-    const rows = disk ? Object.entries(kernData.cli.apparent)
+    const rows = disk ? Object.entries(slopData.cli.apparent)
       .sort((a, b) => a[1].wall - b[1].wall)
       .map(([tool, values]) => [disk[tool], [values.wall, values.rss], ["wall", "rss"]])
       : group.rows.map(([id, label, unit = "wall"]) => {
-        const data = kernData.cli[id] || kernData.utilities[id];
+        const data = slopData.cli[id] || slopData.utilities[id];
         return [label, group.columns.map(tool => data[tool][unit]), group.columns.map(() => unit)];
       });
     for (const tab of tabs) tab.setAttribute("aria-pressed", tab.dataset.suite === key);
@@ -100,12 +100,12 @@
   const measure = document.getElementById("pair-measure");
   const options = document.getElementById("pair-options");
   const query = new URLSearchParams(location.search);
-  if (Object.hasOwn(kernData.matched, query.get("program"))) program.value = query.get("program");
+  if (Object.hasOwn(slopData.matched, query.get("program"))) program.value = query.get("program");
   if (["cpu", "rss"].includes(query.get("measure"))) measure.value = query.get("measure");
   const body = document.querySelector("#paired tbody");
-  const field = Object.values(raceData.field.cases);
-  const names = new Set([...Object.keys(kernData.metrics), ...field.map(row => row.name), "Blood"]);
-  names.delete("Kern");
+  const field = Object.values(slopRace.field.cases);
+  const names = new Set([...Object.keys(slopData.metrics), ...field.map(row => row.name), "Blood"]);
+  names.delete("Slop");
   names.delete("Strict");
   const labels = {Zero: "Zero-lang", ObjC: "Objective-C", "ASM x86-64": "Assembly (x86-64)"};
   for (const name of [...names].sort((a, b) => a.localeCompare(b))) {
@@ -124,7 +124,7 @@
     if (!names.has(name)) continue;
     const button = document.createElement("button");
     button.value = name;
-    button.setAttribute("aria-label", "Compare Kern with " + name);
+    button.setAttribute("aria-label", "Compare Slop with " + name);
     languages.label(button, name);
     button.onclick = () => choose(name);
     shortcuts.append(button);
@@ -136,12 +136,12 @@
   ];
   const covered = {
     All: names,
-    Tokens: new Set(Object.keys(kernData.metrics)),
-    Clamp: new Set([...Object.keys(kernData.metrics).filter(name => Number.isFinite(kernData.metrics[name].process)),
-      ...Object.keys(kernData.matched.clamp)]),
+    Tokens: new Set(Object.keys(slopData.metrics)),
+    Clamp: new Set([...Object.keys(slopData.metrics).filter(name => Number.isFinite(slopData.metrics[name].process)),
+      ...Object.keys(slopData.matched.clamp)]),
     "Word pairs": new Set(field.map(row => row.name)),
-    "Command line": new Set(Object.values({...kernData.utilities, ...kernData.cli}).flatMap(Object.keys)),
-    Proofs: new Set(proofs.flatMap(([key]) => kernData[key].results.map(row => row[0])))
+    "Command line": new Set(Object.values({...slopData.utilities, ...slopData.cli}).flatMap(Object.keys)),
+    Proofs: new Set(proofs.flatMap(([key]) => slopData[key].results.map(row => row[0])))
   };
   const filters = $("coverage-filters");
   const directory = $("coverage-peers");
@@ -199,13 +199,13 @@
     const counts = tokenScores();
     const scores = counts[name];
     $("pair-encoding-options").hidden = !scores;
-    const runs = kernData.matched[program.value];
+    const runs = slopData.matched[program.value];
     const hasRun = Object.hasOwn(runs, name);
     $("pair-task-options").hidden = !hasRun;
     const impl = field.find(row => row.name === name);
     const notes = [];
     body.replaceChildren();
-    languages.label(document.getElementById("kern-title"), "Kern");
+    languages.label(document.getElementById("slop-title"), "Slop");
     languages.label(document.getElementById("peer-title"), name, labels[name] || name);
     if (scores) {
       for (const [key, label] of [["program", "Tokens / program"], ["task", "Tokens / task"],
@@ -213,16 +213,16 @@
         ["rss", "Clamp memory"], ["bytes", "Clamp binary"]]) {
         const [unit, digits] = measures[key];
         const recent = unit && hasRun;
-        const data = recent ? runs : unit ? kernData.metrics : counts;
+        const data = recent ? runs : unit ? slopData.metrics : counts;
         const guide = recent ? "measurements.md#three-programs" :
           unit ? "measurements.md#original-clamp-benchmark-pilot" : "tokens.md";
         const title = recent ? label.replace("Clamp", program.selectedOptions[0].text) : label;
-        add(title, "https://github.com/ParkerrDev/kern/blob/master/docs/" + guide,
-          data.Kern[key], data[name][key], unit, digits);
+        add(title, "https://github.com/ParkerrDev/slop/blob/master/docs/" + guide,
+          data.Slop[key], data[name][key], unit, digits);
       }
       if (hasRun) {
-        add(program.selectedOptions[0].text + " tokens", "https://github.com/ParkerrDev/kern/blob/master/docs/tokens.md",
-          counts.Kern[program.value], scores[program.value], "", 0);
+        add(program.selectedOptions[0].text + " tokens", "https://github.com/ParkerrDev/slop/blob/master/docs/tokens.md",
+          counts.Slop[program.value], scores[program.value], "", 0);
         notes.push("Memory is sampled at the first output write.");
         if (name === "C") notes.push("C uses GCC. See More benchmarks for Clang.");
         if (name === "ASM x86-64") notes.push("Assembly calls libc for input and output.");
@@ -233,15 +233,15 @@
     }
     if (covered.Proofs.has(name)) {
       for (const [key, file, label] of proofs) {
-        const times = new Map(kernData[key].results);
-        add(label + " proof", "proof-" + file + ".csv", times.get("Kern"), times.get(name), " ms", 3);
+        const times = new Map(slopData[key].results);
+        add(label + " proof", "proof-" + file + ".csv", times.get("Slop"), times.get(name), " ms", 3);
       }
       notes.push("Proof times include tool startup. The checkers provide different guarantees.");
     }
     if (impl) {
       for (const key of ["large", "small"]) {
-        add(raceData.field[key].pairs.toLocaleString("en-US") + " word pairs", "levenshtein-field.csv",
-          raceData.field.cases.kern[key].ms, impl[key].ms, " ms", 2);
+        add(slopRace.field[key].pairs.toLocaleString("en-US") + " word pairs", "levenshtein-field.csv",
+          slopRace.field.cases.kern[key].ms, impl[key].ms, " ms", 2);
       }
       notes.push("Word pairs use three runs per implementation.");
     }
@@ -250,16 +250,16 @@
     options.hidden = true;
     for (const [key, label] of [["literal", "Literal search"], ["empty", "Find empty files"],
       ["apparent", "Disk usage"], ["project", "Filter JSON"], ["sum", "Sum a column"]]) {
-      const task = kernData.cli[key] || kernData.utilities[key];
+      const task = slopData.cli[key] || slopData.utilities[key];
       if (!task[name]) continue;
       options.hidden = false;
       const file = key === "literal" ? "utility-results.csv" : "cli.csv";
       const unit = memory ? " KiB" : " ms";
       const digits = memory ? 0 : 2;
-      add(label, file, task.Kern[metric], task[name][metric], unit, digits);
+      add(label, file, task.Slop[metric], task[name][metric], unit, digits);
       const single = task[name + " -j1"];
-      if (key === "literal" && single && task["Kern -j1"]) {
-        add("Literal search, 1 worker", file, task["Kern -j1"][metric], single[metric], unit, digits);
+      if (key === "literal" && single && task["Slop -j1"]) {
+        add("Literal search, 1 worker", file, task["Slop -j1"][metric], single[metric], unit, digits);
         notes.push("The first search uses each tool’s defaults. The second limits both to one worker.");
       }
     }
@@ -269,7 +269,7 @@
       if (metric === "cpu") notes.push("CPU time adds user and system time across workers.");
       if (memory) {
         notes.push("Memory shows median peak RSS.");
-        if (kernData.utilities.literal[name]) notes.push("Literal search uses sampled process totals and may miss brief peaks.");
+        if (slopData.utilities.literal[name]) notes.push("Literal search uses sampled process totals and may miss brief peaks.");
       }
     }
     document.getElementById("pair-note").textContent = notes.join(" ");

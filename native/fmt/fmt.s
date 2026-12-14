@@ -23,12 +23,12 @@
 .equ TASK,274
 
 .section .rodata
-usage:      .asciz "Usage: kernfmt [--check] FILE\n"
-read_error: .asciz "kernfmt: cannot read file\n"
-out_error:  .asciz "kernfmt: write failed\n"
-size_error: .asciz "kernfmt: input or formatted output exceeds 8 MiB\n"
-lex_error:  .asciz "kernfmt: invalid byte, string or token length\n"
-pair_error: .asciz "kernfmt: unbalanced delimiters\n"
+usage:      .asciz "Usage: slopfmt [--check] FILE\n"
+read_error: .asciz "slopfmt: cannot read file\n"
+out_error:  .asciz "slopfmt: write failed\n"
+size_error: .asciz "slopfmt: input or formatted output exceeds 8 MiB\n"
+lex_error:  .asciz "slopfmt: invalid byte, string or token length\n"
+pair_error: .asciz "slopfmt: unbalanced delimiters\n"
 check_flag: .asciz "--check"
 .balign 8
 ignore_pipe: .quad 1,0,0,0

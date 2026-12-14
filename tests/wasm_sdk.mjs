@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
-import { loadKern, loadKernStream, supportsKernSIMD } from './kern.mjs'
-import { createKernLibraryWorker, loadKernLibrary, supportsKernTaskBatches } from './library.mjs'
-import { loadKernChunks } from './chunks.mjs'
+import { loadSlop, loadSlopStream, supportsSlopSIMD } from './slop.mjs'
+import { createSlopLibraryWorker, loadSlopLibrary, supportsSlopTaskBatches } from './slop.mjs'
+import { loadSlopChunks } from './slop.mjs'
 
 const read = name => readFile(new URL(name, import.meta.url))
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
@@ -14,20 +14,20 @@ for (const line of manifest) {
   assert.equal(hash(await read(name)), sha, name)
 }
 async function load(name, stream = true) {
-  const program = await (stream ? loadKernStream : loadKern)(await read(name + '.wasm'))
+  const program = await (stream ? loadSlopStream : loadSlop)(await read(name + '.wasm'))
   assert.deepEqual(WebAssembly.Module.imports(program.module), [])
   return program
 }
 
-const vectors = await loadKernLibrary(await read('vectors.wasm'))
+const vectors = await loadSlopLibrary(await read('vectors.wasm'))
 assert.equal(vectors.bindF32('length32',2)(3,4),5)
 assert.equal(vectors.bindF64('length64',2)(5,12),13)
 assert.throws(()=>vectors.bindI32('length32',2), TypeError)
-if (supportsKernTaskBatches()) {
-  const coords = await loadKernLibrary({ scalar: await read('vectors-batch.wasm'),
+if (supportsSlopTaskBatches()) {
+  const coords = await loadSlopLibrary({ scalar: await read('vectors-batch.wasm'),
                                          simd: await read('vectors-batch-simd.wasm') })
   assert.deepEqual(coords.bindMapF64('length64',2).map(Float64Array.of(3,4,5,12)),Float64Array.of(5,13))
-  const job = await createKernLibraryWorker(coords.module)
+  const job = await createSlopLibraryWorker(coords.module)
   try {
     const points = Float32Array.of(3,4,8,15)
     const results = await job.bindMapF32('length32',2).mapTransferred(points)
@@ -36,7 +36,7 @@ if (supportsKernTaskBatches()) {
   } finally { job.close() }
 }
 
-const colors = await loadKernLibrary(await read('colors.wasm'))
+const colors = await loadSlopLibrary(await read('colors.wasm'))
 assert.deepEqual(WebAssembly.Module.imports(colors.module), [])
 assert.deepEqual(Object.keys(colors.instance.exports), ['rgba','luma','mix'])
 assert.equal(colors.bind('rgba',4)(24,128,255,255), 0xffff8018n)
@@ -44,7 +44,7 @@ assert.equal(colors.bind('luma',3)(255,0,0), 77n)
 assert.equal(colors.bind('mix',3)(0,255,128), 128n)
 assert.throws(() => colors.bind('channel',1), TypeError)
 
-const packed = await loadKernLibrary(await read('colors-batch.wasm'))
+const packed = await loadSlopLibrary(await read('colors-batch.wasm'))
 assert.deepEqual(WebAssembly.Module.imports(packed.module), [])
 assert.deepEqual([...packed.bindMapI32('luma',3).map(Int32Array.of(255,0,0,0,0,255))],[77,29])
 assert.deepEqual([...packed.bindMap('rgba',4).map(BigInt64Array.of(24n,128n,255n,255n))],[0xffff8018n])
@@ -55,8 +55,8 @@ assert.ok(luma.map(rgb).every(x=>x===100))
 const shades = rgb.subarray(1,50004)
 assert.equal(luma.mapInto(rgb,shades),shades)
 assert.ok(shades.every(x=>x===100))
-if (supportsKernTaskBatches()) {
-  const bulk = await loadKernLibrary(await read('rolling-batch.wasm'))
+if (supportsSlopTaskBatches()) {
+  const bulk = await loadSlopLibrary(await read('rolling-batch.wasm'))
   assert.deepEqual(WebAssembly.Module.imports(bulk.module), [])
   const sums = bulk.bindMapI32('push',1).map(Int32Array.of(5,7,-1,3))
   const readback = bulk.bindMapI32('recent',1).prepareMap(3)
@@ -65,7 +65,7 @@ if (supportsKernTaskBatches()) {
   assert.deepEqual([...sums],[5,12,-1,15])
   assert.equal(bulk.bindI32('reset',0)(),0)
 }
-const palette = await createKernLibraryWorker(packed.module)
+const palette = await createSlopLibraryWorker(packed.module)
 try {
   assert.throws(()=>palette.bindI32('rgba',4),TypeError)
   assert.throws(()=>palette.bindMap('rgba',3),TypeError)
@@ -93,8 +93,8 @@ try {
 } finally {
   palette.close()
 }
-if (supportsKernTaskBatches()) {
-  const meter = await createKernLibraryWorker(await read('rolling-batch.wasm'))
+if (supportsSlopTaskBatches()) {
+  const meter = await createSlopLibraryWorker(await read('rolling-batch.wasm'))
   try {
     const push = meter.bindMapI32('push',1), reset = meter.bindMapI32('reset',0)
     const input = Int32Array.of(2,3,4)
@@ -110,7 +110,7 @@ if (supportsKernTaskBatches()) {
     meter.close()
   }
 }
-const rolling = await loadKernLibrary(await read('rolling.wasm'))
+const rolling = await loadSlopLibrary(await read('rolling.wasm'))
 assert.deepEqual(WebAssembly.Module.imports(rolling.module), [])
 assert.deepEqual(Object.keys(rolling.instance.exports), ['push','recent','reset'])
 const push = rolling.bind('push',1)
@@ -118,10 +118,10 @@ for (let i=0;i<64;i++) assert.equal(push(10), BigInt(i+1)*10n)
 assert.equal(push(-1), -1n)
 assert.equal(push(3), 633n)
 assert.equal(rolling.bind('recent',1)(0), 3n)
-assert.equal((await loadKernLibrary(rolling.module)).bind('recent',1)(0), 0n)
+assert.equal((await loadSlopLibrary(rolling.module)).bind('recent',1)(0), 0n)
 assert.equal(rolling.bind('reset',0)(), 0n)
 assert.equal(push(1), 1n)
-const scalarWorker = await createKernLibraryWorker(rolling.module)
+const scalarWorker = await createSlopLibraryWorker(rolling.module)
 try {
   assert.throws(()=>scalarWorker.bindMap('push',1),TypeError)
   const accept = scalarWorker.bind('push',1)
@@ -131,8 +131,8 @@ try {
 } finally {
   scalarWorker.close()
 }
-await assert.rejects(createKernLibraryWorker(await read('count.wasm')),TypeError)
-const numbers = await loadKernLibrary(await read('rolling-i32.wasm'))
+await assert.rejects(createSlopLibraryWorker(await read('count.wasm')),TypeError)
+const numbers = await loadSlopLibrary(await read('rolling-i32.wasm'))
 const send = numbers.bindI32('push',1)
 assert.equal(send(4),4)
 assert.throws(()=>send(2**32),RangeError)
@@ -140,11 +140,11 @@ assert.throws(()=>numbers.bind('reset',0),TypeError)
 assert.equal(send(5),9)
 assert.equal(numbers.bindI32('recent',1)(1),4)
 assert.equal(numbers.bindI32('reset',0)(),0)
-const page = (await read('kern-rolling.html')).toString()
+const page = (await read('slop-rolling.html')).toString()
 assert.ok(page.includes((await read('rolling-i32.wasm')).toString('base64')))
 
 const data = new TextEncoder().encode('one\ntwo\n')
-for (const suffix of (supportsKernSIMD() ? ['', '-vector'] : [''])) {
+for (const suffix of (supportsSlopSIMD() ? ['', '-vector'] : [''])) {
   const counter = await load('count' + suffix)
   const result = counter.run(data, 8)
   assert.equal(result.status, 0)
@@ -161,15 +161,15 @@ for (const suffix of (supportsKernSIMD() ? ['', '-vector'] : [''])) {
   const utf8 = await load('utf8' + suffix)
   assert.equal(utf8.run(data, 16).status, 0)
   assert.equal(utf8.run(Uint8Array.of(0xff), 16).status, 1)
-  const lines = await loadKernChunks(await read('linecount-chunks' + suffix + '.wasm'))
+  const lines = await loadSlopChunks(await read('linecount-chunks' + suffix + '.wasm'))
   const session = lines.open({outputLimit:8})
   assert.equal(session.consume(data.subarray(0,4)),null)
   assert.equal(session.push(data.subarray(4)).status,0)
   assert.deepEqual(session.finish(),result)
-  const text = await loadKernChunks(await read('utf8-chunks' + suffix + '.wasm'))
+  const text = await loadSlopChunks(await read('utf8-chunks' + suffix + '.wasm'))
   const input = new Blob(['aØ水🌐'])
   assert.equal((await text.pipe(input,new WritableStream(),{chunkSize:1,outputLimit:16})).status,0)
-  const normalize = await loadKernChunks(await read('normalize-chunks'+suffix+'.wasm'))
+  const normalize = await loadSlopChunks(await read('normalize-chunks'+suffix+'.wasm'))
   const pieces = []
   const sink = new WritableStream({write(bytes) {pieces.push(bytes)}})
   const stats = await normalize.pipe(new Blob(['a\r\nb\r']),sink,{chunkSize:1,outputLimit:2})
@@ -197,7 +197,7 @@ const shader = await load('ripples', false)
 const view = shader.render(32, 16, 10, 8, 0)
 assert.equal(view.length, 2048)
 assert.equal(view[3], 255)
-const selected = await loadKern({scalar:await read('ripples.wasm'), simd:await read('ripples-simd.wasm')})
+const selected = await loadSlop({scalar:await read('ripples.wasm'), simd:await read('ripples-simd.wasm')})
 for (const [width,height] of [[1,113],[4,7],[4,8],[15,8],[16,8],[23,9],[30,8],[33,113],[1026,113],[1028,113],[1041,113],[959,113],[2048,8],[2049,8],[16384,8],[16385,8],[32771,8],[48000,8]]) {
   const args = [width,height,17,213,1023]
   const expected = shader.render(...args)
@@ -208,4 +208,4 @@ for (const [width,height] of [[1,113],[4,7],[4,8],[15,8],[16,8],[23,9],[30,8],[3
   assert.deepEqual(prepared.run(55,21,9),shader.render(width,height,55,21,9))
 }
 console.log('Verified', manifest.length, 'files, color, rolling and vector libraries, both paint profiles, shader and streaming examples.')
-if (!supportsKernSIMD()) console.log('SIMD unavailable in this engine. Vector examples skipped.')
+if (!supportsSlopSIMD()) console.log('SIMD unavailable in this engine. Vector examples skipped.')

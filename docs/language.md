@@ -1,24 +1,24 @@
-# Writing Kern
+# Writing Slop
 
 ## Commands
 
-For programs with command-line arguments, files and byte streams, see [Kern tasks](tasks.md). A task build uses `kern build FILE --io`. Add `--workers` for [bounded process groups](tasks.md#worker-groups) with optional [work sharing](tasks.md#sharing-work) or `--net` for a network task. These two options are mutually exclusive. The following rules describe pure programs.
+For programs with command-line arguments, files and byte streams, see [Slop tasks](tasks.md). A task build uses `slop build FILE --io`. Add `--workers` for [bounded process groups](tasks.md#worker-groups) with optional [work sharing](tasks.md#sharing-work) or `--net` for a network task. These two options are mutually exclusive. The following rules describe pure programs.
 
 ```text
-kern check FILE [--laws FILE [--strict] | --spec FILE] [--order] [--no-solver] [--raw|--parallel]
-kern build FILE [--laws FILE [--strict] | --spec FILE] [--order] [--no-solver] [--raw|--parallel] [-o PATH]
-kern build FILE --target wasm32 [--batch [--simd]] [-o PATH]
-kern build FILE --target wasm32 --io --stream [-o PATH]
-kern build FILE --spec FILE --module [--order] [--no-solver] [-o PATH]
-kern smt FILE [--laws FILE [--strict] | --spec FILE] [--raw|--parallel]
-kern assumptions FILE [--target x86_64|aarch64|wasm32]
-kern check|symbols|smt|build FILE --policy FILE [--target x86_64|aarch64|wasm32]
-kern session
-kern audit EXECUTABLE
-kern synth search|encode|decode|replay ...
+slop check FILE [--laws FILE [--strict] | --spec FILE] [--order] [--no-solver] [--raw|--parallel]
+slop build FILE [--laws FILE [--strict] | --spec FILE] [--order] [--no-solver] [--raw|--parallel] [-o PATH]
+slop build FILE --target wasm32 [--batch [--simd]] [-o PATH]
+slop build FILE --target wasm32 --io --stream [-o PATH]
+slop build FILE --spec FILE --module [--order] [--no-solver] [-o PATH]
+slop smt FILE [--laws FILE [--strict] | --spec FILE] [--raw|--parallel]
+slop assumptions FILE [--target x86_64|aarch64|wasm32]
+slop check|symbols|smt|build FILE --policy FILE [--target x86_64|aarch64|wasm32]
+slop session
+slop audit EXECUTABLE
+slop synth search|encode|decode|replay ...
 ```
 
-[Synthesis](../synthesis) searches a bounded subset of pure Kern using 16-bit instruction tokens. The emitted source builds with the standard compiler. Provide a separate specification to check correctness beyond the supplied rows. The [graph synthesis frontend](../synthesis/evolution.md) accepts sketches with typed holes and emits complete Kern expressions.
+[Synthesis](../synthesis) searches a bounded subset of pure Slop using 16-bit instruction tokens. The emitted source builds with the standard compiler. Provide a separate specification to check correctness beyond the supplied rows. The [graph synthesis frontend](../synthesis/evolution.md) accepts sketches with typed holes and emits complete Slop expressions.
 
 `check` accepts a library or a file of mathematical declarations. `build` also requires an entry point. The default destination is `a.out`. An existing executable stays in place if verification fails. `smt` prints the generated SMT-LIB for inspection without running the solver or certifying the program. The output includes symbolic obligations and law queries. Locally discharged arithmetic bounds need no queries.
 
@@ -28,7 +28,7 @@ Use [`--target wasm32`](web.md) for the browser or Node. Add `--batch` to run ro
 
 Use `--target x86_64` (the default) or `--target aarch64` with the [cross-compiler](../native/aarch64/README.md). It emits code directly for either Linux target.
 
-Use `--module` with an exact spec to emit a pure native function for a host application. The output is a KPM1 file with a checked entry offset, stack bound and CRC32C. Run `kern audit` on the module before linking. Modules exclude raw code, tasks, parallel execution, source maps and sessions. The [desktop builder](../native/desktop) supplies command-line hosts for Windows and macOS. The [Rune example](../rune) calls the same interface from GTK.
+Use `--module` with an exact spec to emit a pure native function for a host application. The output is a KPM1 file with a checked entry offset, stack bound and CRC32C. Run `slop audit` on the module before linking. Modules exclude raw code, tasks, parallel execution, source maps and sessions. The [desktop builder](../native/desktop) supplies command-line hosts for Windows and macOS. The [Rune example](../rune) calls the same interface from GTK.
 
 Use [compiler sessions](session.md) for repeated checks and builds from one trusted client. The default commands stay independent and never read previous proof results.
 
@@ -40,7 +40,7 @@ Parameters and local bindings stay visible until their scope ends. An inner bind
 
 The compiler accepts up to 131,072 entries in the declaration table and 4,096 simultaneously live entries in each binding table. The 8 MiB source limit per file, identifier length of 1,024 bytes and other [storage limits](security.md) still apply. E01 reports exhausted capacity. Each declaration consumes its header and actual parameter types in a shared 32 MiB table. Wide signatures can fill the table before the count limit.
 
-A pure function can return another function's result directly. When the target needs at most as many argument slots, Kern evaluates all arguments from left to right, reuses the incoming slots and jumps to the target after restoring the frame. The [stack check](verification.md#tail-calls) still counts any nested calls that computed those arguments. Recursion remains disallowed.
+A pure function can return another function's result directly. When the target needs at most as many argument slots, Slop evaluates all arguments from left to right, reuses the incoming slots and jumps to the target after restoring the frame. The [stack check](verification.md#tail-calls) still counts any nested calls that computed those arguments. Recursion remains disallowed.
 
 On x86-64 a pure function such as `fn cap(x)=if x>100 {100} else {x}` can pass its result straight to the next function in a register. The compiler can combine consecutive calls without changing how an agent writes the function, its preconditions or its laws. See [register calls](verification.md#register-calls).
 
@@ -48,7 +48,7 @@ On x86-64 a pure function such as `fn cap(x)=if x>100 {100} else {x}` can pass i
 
 Declare a function before its callers. Parameters and results default to signed 64-bit integers. A function returns its last expression. There are no implicit Boolean conversions, missing branches or discarded expression statements.
 
-```kern
+```slop
 fn positive(x):bool = x > 0
 fn main(x) = {
   let ok = positive(x);
@@ -72,30 +72,30 @@ Use `i64`, `bool` or a declared enum for explicit runtime return types. The oper
 
 An executable accepts one signed decimal per parameter of `main`, from zero to 32 parameters. Each must be an unrestricted i64. The result must also be i64. An invalid argument list, invalid digit or range error exits with status 64. Success writes a decimal and newline to standard output.
 
-In pure expressions, `bit(x,y)` computes bitwise AND, `bor(x,y)` OR, `bxor(x,y)` XOR and `bnot(x)` the complement. Each takes signed 64-bit words and returns the signed interpretation of the 64 result bits. For example, `bnot(0)` is `-1`. Even in a law, Kern must establish that each operand fits i64 before converting it to bits. A previously declared function with one of these names takes precedence. See [bitwise laws](#bitwise-laws) and [native instructions](#native-instructions).
+In pure expressions, `bit(x,y)` computes bitwise AND, `bor(x,y)` OR, `bxor(x,y)` XOR and `bnot(x)` the complement. Each takes signed 64-bit words and returns the signed interpretation of the 64 result bits. For example, `bnot(0)` is `-1`. Even in a law, Slop must establish that each operand fits i64 before converting it to bits. A previously declared function with one of these names takes precedence. See [bitwise laws](#bitwise-laws) and [native instructions](#native-instructions).
 
 ### Chained comparisons
 
 In pure functions, contracts and laws, write `lo <= x < hi` to check a half-open interval. Each operand runs once, from left to right. A false comparison skips every remaining operand. Each later operand must be safe when the earlier comparisons hold.
 
-```kern
+```slop
 fn main(x) = int(0 < x <= 10/x)
 law small(x) = (main(x)==1) == (1 <= x <= 3)
 ```
 
 The first comparison protects the division. Changing it to `0 <= x` admits zero and produces E31. You can mix `<`, `<=`, `>` and `>=`. Equality applies to the resulting Boolean. Parentheses around a comparison end the chain. Each additional link consumes a level of the expression nesting limit. Task expressions still use explicit conjunctions.
 
-Use `int(predicate)` to turn a Boolean into an integer. False gives 0 and true gives 1. The predicate runs once. Kern checks the same conditional term as `if predicate { 1 } else { 0 }` and reuses the Boolean's existing machine word. Passing an integer to `int` is a type error.
+Use `int(predicate)` to turn a Boolean into an integer. False gives 0 and true gives 1. The predicate runs once. Slop checks the same conditional term as `if predicate { 1 } else { 0 }` and reuses the Boolean's existing machine word. Passing an integer to `int` is a type error.
 
 ### Native lists
 
-```kern
+```slop
 list prices{8 12 14}
 fn main(i) = if 0<=i<len(prices) {prices[i]} else {-1}
 never outside(i) = (i<0 || i>=len(prices)) && main(i)!=-1
 ```
 
-Build the [example](../examples/prices.kn) against its [independent specification](../examples/specs/prices.kn) with `./kern build examples/prices.kn --spec examples/specs/prices.kn --order --no-solver -o build/prices`. Calling `build/prices 1` prints `12`. Remove the guard and the compiler rejects the read with E20. The proof must cover every index that can reach the read, including negative inputs.
+Build the [example](../examples/prices.kn) against its [independent specification](../examples/specs/prices.kn) with `./slop build examples/prices.kn --spec examples/specs/prices.kn --order --no-solver -o build/prices`. Calling `build/prices 1` prints `12`. Remove the guard and the compiler rejects the read with E20. The proof must cover every index that can reach the read, including negative inputs.
 
 Declare lists before use. [Tasks](tasks.md#read-immutable-data) can read them with runtime bounds checks. Separate decimal words with whitespace. Zero is written `0`. Keep a minus sign next to its digits. The compiler reserves `prices` and `prices_count` as function names. The forms reader uses the equivalent calls `prices(i)` and `prices_count()`. Local bindings take precedence for brackets and `len`. Lists cannot be moved into variables or modified. They are separate from mathematical sequences.
 
@@ -105,7 +105,7 @@ Both CPU backends check bounds again before indexed loads. The compiler emits ea
 
 ### Native integer tables
 
-```kern
+```slop
 table rates {
   district fee
   1 8
@@ -124,7 +124,7 @@ The [table](../examples/rates.kn) and [list](../examples/prices.kn) examples sat
 
 ### Native integer queries
 
-```kern
+```slop
 query totals { rates district sum(fee) -sum_fee }
 query first { totals ?district=1 sum_fee }
 law total() = first_sum_fee[0] == 20
@@ -136,9 +136,9 @@ See the [query syntax and verified example](../forms/query.md) for filters, proj
 
 ### Native geometry
 
-Write an outline once. The compiler can extrude it into triangles, trace it as an offline drawing path and query the resulting coordinates. These declarations work in pure Kern programs.
+Write an outline once. The compiler can extrude it into triangles, trace it as an offline drawing path and query the resulting coordinates. These declarations work in pure Slop programs.
 
-```kern
+```slop
 icon outline { fP0 0 8 0 8 3 5 3 5 6 0 6 }
 solid panel { extrude outline 4 }
 path trace { follow outline 600 }
@@ -151,8 +151,8 @@ law mesh() = panel_faces()==20 && panel_vertices()==2*outline_points()
 Run the [complete example](../examples/profile.kn) against a [separate specification](../examples/specs/profile.kn). Index 2 returns 8. Changing both rightmost x coordinates to 7 preserves the mesh counts and violates the specification.
 
 ```sh
-make kern
-./kern build examples/profile.kn --spec examples/specs/profile.kn --order --no-solver -o build/profile
+make slop
+./slop build examples/profile.kn --spec examples/specs/profile.kn --order --no-solver -o build/profile
 build/profile 2
 ```
 
@@ -172,7 +172,7 @@ The compiler checks the emitted triangles before it exposes the arrays. [Export 
 
 ### Checked bounds
 
-```kern
+```slop
 fn main(x) = clamp(x,0,100)
 law bounded(x) = 0 <= main(x) <= 100
 never lost(x) = 0 <= x <= 100 && main(x) != x
@@ -186,7 +186,7 @@ Both `clamp` and `int` are available in pure functions, contracts and laws. Earl
 
 Use a layout to give names and types to fields of a binary record. The compiler computes byte offsets, total size and alignment. These properties are integer constants in functions, laws and tasks.
 
-```kern
+```slop
 layout Stamp { source: u16, tick: u64 }
 layout Sample { stamp: Stamp, delta: i32 }
 
@@ -211,7 +211,7 @@ Declare a layout before using it. Names must be distinct from enums, built-in ty
 
 ## Enums and exhaustive matches
 
-```kern
+```slop
 enum Result { Missing, Found, Invalid }
 
 fn status(r: Result) = match r {
@@ -224,7 +224,7 @@ law success(r: Result) = (status(r) == 0) == (r == Result.Found)
 fn main() = status(Result.Invalid)
 ```
 
-Add `Cancelled` to the declaration. Kern refuses to build and reports `E87 match is missing case Cancelled`. Adding `Cancelled: 3` to the match restores the proof. Each declared case must appear exactly once, even in an unreachable expression. There is no wildcard. Repeating a case gives `E86`. An unknown variant or a pattern from another type gives `E84`.
+Add `Cancelled` to the declaration. Slop refuses to build and reports `E87 match is missing case Cancelled`. Adding `Cancelled: 3` to the match restores the proof. Each declared case must appear exactly once, even in an unreachable expression. There is no wildcard. Repeating a case gives `E86`. An unknown variant or a pattern from another type gives `E84`.
 
 The subject runs once. Only the selected expression runs. All arms must produce the same scalar type. Inside a match, `Found` and `Result.Found` name the same pattern. In ordinary expressions use the qualified constructor. A Boolean subject takes the two patterns `true` and `false`. For example, `match x == 0 { true: 0, false: 10/x }` proves the divisor is nonzero on the division path.
 
@@ -233,7 +233,7 @@ Declare each enum before use. Types occupy their own namespace. An enum has 1 to
 The [shipment example](../examples/shipment.kn) matches a phase and an event. Its [separate laws](../examples/shipment.laws.kn) check the visible effect of packing, dispatching and cancelling. With the proof solver installed, run
 
 ```sh
-./kern build examples/shipment.kn --strict --laws examples/shipment.laws.kn -o build/shipment
+./slop build examples/shipment.kn --strict --laws examples/shipment.laws.kn -o build/shipment
 build/shipment 1 0
 build/shipment 1 1
 ```
@@ -242,7 +242,7 @@ The first shipment departs and prints `2`. Cancelling the second one prints `3`.
 
 ## Proofs
 
-```kern
+```slop
 def square(x:int) = x*x
 law difference(a:int,b:int) = square(a)-square(b) == (a-b)*(a+b)
 never negative(x:int) = square(x) < 0
@@ -250,7 +250,7 @@ never negative(x:int) = square(x) < 0
 
 A `def` is a mathematical abbreviation. It has no runtime entry point. `law` asks for universal truth and `never` asks for impossibility. A parameter without a type still ranges over i64, even in a law. Write `:int` for unbounded reasoning. A law cannot serve as an unchecked assumption.
 
-```kern
+```slop
 fn increment(x) req x < 9223372036854775807 ens out == x+1 = {
   prove x+1 > x;
   x+1
@@ -263,13 +263,13 @@ fn increment(x) req x < 9223372036854775807 ens out == x+1 = {
 
 Use a separate `--spec FILE` when every input should have one correct answer. For example, a program that stops at 99 satisfies a range of 0 through 100. The [clamp specification](../examples/specs/clamp.kn) requires it to return 100 on input 100.
 
-```kern
+```slop
 spec(x) = out == clamp(x,0,100)
 ```
 
 ```sh
-./kern --json check bench/compact/clamp.kn --spec examples/specs/clamp.kn
-./kern build examples/sensors.kn --spec examples/specs/median.kn --order --no-solver -o build/middle
+./slop --json check bench/compact/clamp.kn --spec examples/specs/clamp.kn
+./slop build examples/sensors.kn --spec examples/specs/median.kn --order --no-solver -o build/middle
 ./build/middle 11 7 9
 ```
 
@@ -277,29 +277,29 @@ The second specification pins the median between **each** pair of readings. The 
 
 Write one Boolean `spec` with the same number of unrestricted i64 inputs as `main`. Names are local and arguments match by position. Use the implicit i64 `out` for a candidate result. All inputs and `out` must be used. A specification can use built-ins, mathematical arithmetic and local bindings. It cannot import names from the implementation, call `main`, assume axioms or narrow inputs with `req`. Keep the specification under separate review. A precise requirement can still describe the wrong behavior.
 
-Kern proves that the result fits, satisfies the relation (E34 on failure) and is the only signed word satisfying it (E69 if another answer works). A failed solver query reports a model. On E34, `v_out` is the forbidden result. On E69, it is a different permitted result. Use `--json` to read these diagnostics. A timeout or an unresolved proof cannot publish an executable.
+Slop proves that the result fits, satisfies the relation (E34 on failure) and is the only signed word satisfying it (E69 if another answer works). A failed solver query reports a model. On E34, `v_out` is the forbidden result. On E69, it is a different permitted result. Use `--json` to read these diagnostics. A timeout or an unresolved proof cannot publish an executable.
 
 Use `--strict --laws` for properties such as monotonicity that relate multiple calls. [Law coverage](law-coverage.md) can help inspect existing laws. `--spec` implies strict checking and replaces the external laws option. It excludes tasks and unchecked raw code. Both [checked CPU ports](../examples/ports) and the [portable implementation](../examples/odd.kn) satisfy the [same arithmetic specification](../examples/specs/odd.kn). See [what this proves](verification.md#exact-output-specifications).
 
 ### Integer order proofs
 
-For pure programs, use the optional order checker to avoid launching an external solver for small comparison proofs. The same flags work with `kern-cross`.
+For pure programs, use the optional order checker to avoid launching an external solver for small comparison proofs. The same flags work with `slop-cross`.
 
 ```sh
-./kern check examples/clamp.kn --laws examples/laws.kn --strict --order --no-solver
-./kern build examples/clamp.kn --laws examples/laws.kn --strict --order -o build/clamp
-./kern smt examples/clamp.kn --laws examples/laws.kn --strict > build/clamp.smt2
+./slop check examples/clamp.kn --laws examples/laws.kn --strict --order --no-solver
+./slop build examples/clamp.kn --laws examples/laws.kn --strict --order -o build/clamp
+./slop smt examples/clamp.kn --laws examples/laws.kn --strict > build/clamp.smt2
 ```
 
 The first command requires every obligation to be settled locally. The second allows fallback to Z3. The third writes the full script for independent replay. Only `--order` enables the integer rank search. The [bitwise checker](#bitwise-laws) also runs on ordinary standalone checks.
 
 The [checker](../src/order.s) reads the compiler's own script. It supports integer inputs, signed i64 literals, comparisons, Boolean combinations, conditional expressions, min, max, median and calls with integer arguments. It folds sums, differences and products of concrete signed literals if every intermediate result fits in i64. Symbolic arithmetic and overflow require fallback. With `n` symbolic inputs, the checker spaces the literals, including both signed limits, at multiples of `2^n`. For each new input it halves the spacing and tries a position below the smallest rank, a tie at each earlier rank and a position immediately above each earlier rank. This covers every order and preserves the selected branches, even for unbounded `:int` inputs beyond i64. The [Lean proof](../proofs/Order.lean) also bounds every generated rank below 6,400.
 
-A trial with an input strictly between consecutive integer literals cannot represent an actual counterexample. Kern drops it after checking both bounds. Wider gaps can still make a proof inconclusive. For example, the rank search allows two distinct inputs strictly between 0 and 2.
+A trial with an input strictly between consecutive integer literals cannot represent an actual counterexample. Slop drops it after checking both bounds. Wider gaps can still make a proof inconclusive. For example, the rank search allows two distinct inputs strictly between 0 and 2.
 
 Lists of up to 22 words use a chain of equality tests in the proof script. A list of 23 words would need more than 24 literals just to name its indices and the signed limits. Larger lists use SMT arrays. Even small lists can need the external solver when distinct values, indices and other constants exceed the budget.
 
-To prove existence, Kern uses actual signed values, including literals and their representable neighbors. For strict law challenges it tries a single consistent replacement for all calls at a time, either a constant or a function returning 1 when the first argument is zero and 0 otherwise. A failed witness search is inconclusive.
+To prove existence, Slop uses actual signed values, including literals and their representable neighbors. For strict law challenges it tries a single consistent replacement for all calls at a time, either a constant or a function returning 1 when the first argument is zero and 0 otherwise. A failed witness search is inconclusive.
 
 An unsupported operation, unsuccessful check or exhausted budget sends the entire original script to the ordinary proof path. With `--no-solver` an unresolved script gets E47. Without that flag, a concrete word counterexample can be reported directly. An inconclusive check falls back to Z3. Limits include a 64 KiB script, eight input slots, 24 distinct literals including the signed endpoints, 2,048 live instructions, 16,384 parsed terms and four million units of evaluation work. Sessions, task programs, raw code, symbol extraction and assumption policies keep their usual proof paths.
 
@@ -307,19 +307,19 @@ Run `make order-test` for the boundary cases, executable comparisons and Lean mo
 
 ### Bitwise laws
 
-Ordinary `kern check` and `kern build` try a local proof for supported word equations. For example, XOR with the same mask twice restores the original value. A mask of 1 must change the value on the first application.
+Ordinary `slop check` and `slop build` try a local proof for supported word equations. For example, XOR with the same mask twice restores the original value. A mask of 1 must change the value on the first application.
 
-```kern
+```slop
 fn main(x,p)=bxor(x,p)
 law undo(x,p)=main(main(x,p),p)==x
 never fixed(x)=main(x,1)==x
 ```
 
-Run `./kern check examples/toggle.kn`. Change the 1 in the last line to 0 and the compiler reports E35. It gives a concrete counterexample with `x = 0`. See the [recorded checks](word-checks.md) and [interactive example](https://parkerrdev.github.io/kern/#word-laws).
+Run `./slop check examples/toggle.kn`. Change the 1 in the last line to 0 and the compiler reports E35. It gives a concrete counterexample with `x = 0`. See the [recorded checks](word-checks.md) and [interactive example](https://parkerrdev.github.io/slop/#word-laws).
 
 What if the mask can be any nonzero word? In [distinct.kn](../examples/distinct.kn), `req m!=0` requires at least one set bit somewhere in the mask. That bit changes in the output. The next law says two different inputs stay different when both use the same mask.
 
-```kern
+```slop
 fn main(x,m)=bxor(x,m)
 never fixed(x,m) req m!=0 = main(x,m)==x
 law inject(x,y,m) req x!=y = main(x,m)!=main(y,m)
@@ -327,7 +327,7 @@ law inject(x,y,m) req x!=y = main(x,m)!=main(y,m)
 
 This [function](../examples/vote-bits.kn) reads three copies of a word. At each bit, the two matching copies determine the result.
 
-```kern
+```slop
 fn main(a,b,c) = bor(bit(a,b),bit(c,bxor(a,b)))
 law disjoint(x,p,q,r) req bit(p,q)==0 && bit(p,r)==0 && bit(q,r)==0 =
     main(bxor(x,p),bxor(x,q),bxor(x,r))==x
@@ -336,9 +336,9 @@ law disjoint(x,p,q,r) req bit(p,q)==0 && bit(p,r)==0 && bit(q,r)==0 =
 For example, 43, 40 and 46 differ from 42 in three separate positions. The result is 42. If two copies share the same error, their vote wins. The [laws](../examples/vote-bits.laws.kn) also check that limit.
 
 ```sh
-make kern cross
-./kern check examples/vote-bits.kn --strict --laws examples/vote-bits.laws.kn
-./kern-cross build examples/ports/vote-bits-x86_64.kn --order --no-solver --spec examples/specs/vote-bits.kn -o build/repaired
+make slop cross
+./slop check examples/vote-bits.kn --strict --laws examples/vote-bits.laws.kn
+./slop-cross build examples/ports/vote-bits-x86_64.kn --order --no-solver --spec examples/specs/vote-bits.kn -o build/repaired
 ./build/repaired 43 40 46
 ```
 
@@ -350,9 +350,9 @@ Multiple inequalities in the premises, unsupported scripts and budget exhaustion
 
 ### Natural induction
 
-A `nat` block contains equations over unbounded natural numbers. The compiler checks them directly in both compiler profiles. Run `./kern check examples/induction.kn --no-solver` to check the [addition proofs](../examples/induction.kn).
+A `nat` block contains equations over unbounded natural numbers. The compiler checks them directly in both compiler profiles. Run `./slop check examples/induction.kn --no-solver` to check the [addition proofs](../examples/induction.kn).
 
-```kern
+```slop
 nat {
   rec plus(x,y) = y | succ(prev)
   law right_zero(x) = plus(x,0) == x by x
@@ -364,7 +364,7 @@ nat {
 
 * `rec` recurses on the first argument. Before the vertical bar is the result at zero. After the bar, the first parameter denotes the predecessor and `prev` denotes the result for that predecessor with all other arguments unchanged. So `plus(0,y)` is `y` and `plus(succ(x),y)` is `succ(plus(x,y))`.
 * `def` names a nonrecursive term. Terms may use the parameters, literals from 0 through 255, `succ(t)` and calls to earlier natural definitions. The literal limit concerns spelling only. A variable has no fixed bit width. Names cannot shadow earlier declarations. Every parameter must contribute to the declaration.
-* `law` universally quantifies the parameters. With no `by`, the two sides must reduce to identical terms. With `by x`, Kern checks zero and then a successor using the law at the predecessor. All other parameters stay fixed.
+* `law` universally quantifies the parameters. With no `by`, the two sides must reduce to identical terms. With `by x`, Slop checks zero and then a successor using the law at the predecessor. All other parameters stay fixed.
 * `using` applies earlier proved equations from left to right at the exact arguments listed. For a proof by induction, occurrences of the induction variable in these arguments refer to zero in the base case and the predecessor in the step. In the last law above, `right_zero(y)` handles the base case and `right_step(y,x)` handles the step.
 
 Changing the right side of `right_zero` to `succ(x)` fails at zero (E55). Changing it to `0` passes at zero and fails on the successor (E56). E54 means that direct reduction failed. E53 means a resource limit was reached. A failed reduction can leave a true equation unresolved.
@@ -375,21 +375,21 @@ The block can precede a function or task and contributes no executable bytes. Na
 
 ### List induction
 
-A `seq` block proves equations about finite lists. Try `./kern check examples/sequences.kn --no-solver` with the [complete example](../examples/sequences.kn).
+A `seq` block proves equations about finite lists. Try `./slop check examples/sequences.kn --no-solver` with the [complete example](../examples/sequences.kn).
 
-```kern
+```slop
 seq {
   rec map(xs:[A],f:A>B) = nil(B) | cons(f(head),prev)
   law map_length(xs:[A],f:A>B) = len(map(xs,f)) == len(xs) by xs
 }
 ```
 
-Each uppercase letter from `A` to `Z` stands for an arbitrary element type. Use `[A]` for a list of those elements, `A>B` for an arbitrary total function from `A` to `B`, and `nat` for a natural number. Write a type on every parameter. Kern infers the result from the first expression. Type letters keep their identity across declarations. Passing a `[B]` to a parameter declared `[A]` fails with E57.
+Each uppercase letter from `A` to `Z` stands for an arbitrary element type. Use `[A]` for a list of those elements, `A>B` for an arbitrary total function from `A` to `B`, and `nat` for a natural number. Write a type on every parameter. Slop infers the result from the first expression. Type letters keep their identity across declarations. Passing a `[B]` to a parameter declared `[A]` fails with E57.
 
 * `nil(A)` constructs the empty list of type `[A]`. `cons(x,xs)` adds one element at the front. `len` gives zero on the empty list and the successor of the tail length on a nonempty list. The value of `f(x)` stays symbolic.
 * Use `def` for a nonrecursive expression. A `rec` definition splits on its first parameter, which must be a list. Left of the bar, that parameter is empty. Right of the bar, `head` denotes the first element, the parameter denotes the remaining list and `prev` is the answer for that tail with all other parameters unchanged. Both branches must have the same type. Definitions can use earlier `nat` and `seq` declarations. A `nat` block can only use natural declarations.
-* Without `by`, a law must reduce to identical terms. With `by xs`, Kern first checks the empty case. Then it assumes the equation on an arbitrary tail and checks the equation for that tail with a fresh element prepended. The induction variable can be any list parameter used in the equation. E58 rejects recursion or induction on another type.
-* A `using` clause supplies earlier laws at explicit arguments. In the step, Kern installs the tail equation before processing these instances in order. A hint mentioning `head` applies only in that step. For example, `rev_last(rev(xs),head)` moves the final element to the front when proving that reversing twice restores the list. A hint cannot introduce a new assumption or hide an unused parameter.
+* Without `by`, a law must reduce to identical terms. With `by xs`, Slop first checks the empty case. Then it assumes the equation on an arbitrary tail and checks the equation for that tail with a fresh element prepended. The induction variable can be any list parameter used in the equation. E58 rejects recursion or induction on another type.
+* A `using` clause supplies earlier laws at explicit arguments. In the step, Slop installs the tail equation before processing these instances in order. A hint mentioning `head` applies only in that step. For example, `rev_last(rev(xs),head)` moves the final element to the front when proving that reversing twice restores the list. A hint cannot introduce a new assumption or hide an unused parameter.
 
 Change the right side of `map_length` to `1` and the empty case fails with E55. Change it to `0` and the nonempty case fails with E56. E54 reports an unresolved direct equality. E53 reports exhaustion of the [shared natural and list budgets](#natural-induction).
 
@@ -399,7 +399,7 @@ List proofs have no runtime representation. They cannot justify a machine operat
 
 A `seq` block can compare two lists or walk a list and a natural number together. The [set example](../examples/sets.kn) treats a finite list of Booleans as a set of positions, starting at zero. Missing bits read as false.
 
-```kern
+```slop
 seq {
   zip union(xs:[bool],ys:[bool]) = ys | cons(head,xs) | cons(head || peer,prev)
   zip member(xs:[bool],i:nat) = false | head | prev
@@ -422,7 +422,7 @@ All branches return the same sort. Extra arguments remain fixed. Only the last b
 
 Use `bool`, `[bool]` and `nil(bool)` for Booleans, lists and the empty bit list. Function types such as `A>bool` are allowed. The operators `!`, `&&` and `||` bind in that order, strongest first. Both operands are checked. The checker simplifies constants, repeated operands and double negation. Parentheses group a term. More involved identities may need case analysis.
 
-```kern
+```slop
 seq {
   law complement(p:bool,q:bool) = !(p || q) == !p && !q cases p,q
 }
@@ -447,15 +447,15 @@ law bounded(x) = clamp(x) >= 0 && clamp(x) <= 9
 An `axiom` names a Boolean hypothesis with typed parameters. Each predicate must be satisfiable somewhere in its parameter domain. Only a later axiom body or the `assuming` clause of a `law` or `never` may reference it. Choose either `req` or `assuming` for the clause. The latter must reference at least one axiom. The checker requires the entire premise to be satisfiable and checks the conclusion for every input satisfying that premise. An unused hypothesis cannot authorize a later claim or a runtime operation.
 
 ```sh
-./kern assumptions examples/digit.kn > build/digit.review.json
+./slop assumptions examples/digit.kn > build/digit.review.json
 python3 -m json.tool build/digit.review.json
 ```
 
 Inspect the source and dependency lists. After approval, keep the original file under separate control. For this local example, use that file directly.
 
 ```sh
-./kern check examples/digit.kn --policy build/digit.review.json
-./kern build examples/digit.kn --policy build/digit.review.json -o build/digit
+./slop check examples/digit.kn --policy build/digit.review.json
+./slop build examples/digit.kn --policy build/digit.review.json -o build/digit
 ./build/digit 12
 ```
 
@@ -465,16 +465,16 @@ The checker accepts up to 64 such declarations in one pure file. These declarati
 
 ## Iteration
 
-```kern
+```slop
 fn sum(n:u8) ens 2*out == n*(n+1) =
   fold i in n, s=0 inv 2*s == i*(i+1) { s+i+1 }
 ```
 
-A fold occupies the whole function body. The count is evaluated once and must be nonnegative. The index runs from zero to the count exclusive. The body returns the next accumulator. Kern checks the initial state, one arbitrary iteration including overflow, and the exit postcondition. At calls the verifier uses the proven postcondition for the fold result. Give it enough information to support later obligations. There is no unbounded loop or recursion.
+A fold occupies the whole function body. The count is evaluated once and must be nonnegative. The index runs from zero to the count exclusive. The body returns the next accumulator. Slop checks the initial state, one arbitrary iteration including overflow, and the exit postcondition. At calls the verifier uses the proven postcondition for the fold result. Give it enough information to support later obligations. There is no unbounded loop or recursion.
 
 ## Arrays
 
-```kern
+```slop
 fn main(n) = {
   let a = [1,4,9,16];
   let b = a;
@@ -487,7 +487,7 @@ fn main(n) = {
 ## Parallel predicates
 
 ```sh
-./kern build examples/parallel.kn --parallel -o build/parallel
+./slop build examples/parallel.kn --parallel -o build/parallel
 build/parallel 0 99
 build/parallel 0 100
 ```
@@ -516,13 +516,13 @@ Use a normal expression when the same code should run on both targets. An agent 
 | `bxor(x,y)` | `xor rax, rcx` | `48 31 c8` | `eor x0, x0, x1` | `00 00 01 ca` |
 | `bnot(x)` | `not rax` | `48 f7 d0` | `mvn x0, x0` | `e0 03 20 aa` |
 
-```kern
+```slop
 fn step(x:i32) = asm.checked(x) "inc rax"
 fn main(x) = if -2147483648 <= x <= 2147483647 { step(x) } else { 0 }
 law next(x:i32) = main(x)==x+1
 ```
 
-Kern evaluates each input once, from left to right. The second input goes in `rcx` or `x1`. For example, `asm.checked(x,y) "xor rax, rcx"` and `bytes.checked(x,y) "48 31 c8"` both implement `bxor(x,y)` on x86-64. See the [x86-64](../examples/ports/vote-bits-x86_64.kn) and [ARM64](../examples/ports/vote-bits-aarch64.kn) voters. Supplying the wrong number of inputs gives E23.
+Slop evaluates each input once, from left to right. The second input goes in `rcx` or `x1`. For example, `asm.checked(x,y) "xor rax, rcx"` and `bytes.checked(x,y) "48 31 c8"` both implement `bxor(x,y)` on x86-64. See the [x86-64](../examples/ports/vote-bits-x86_64.kn) and [ARM64](../examples/ports/vote-bits-aarch64.kn) voters. Supplying the wrong number of inputs gives E23.
 
 For a two-input arithmetic example, the [x86-64](../examples/ports/predict-x86_64.kn) and [AArch64](../examples/ports/predict-aarch64.kn) predictors compute `x+(x-y)*2`. Each clamps its inputs before subtracting. The [independent specification](../examples/specs/predict.kn) uses `3*x-2*y`. Both ports and the [portable expression](../examples/predict.kn) produce identical module bytes for a given CPU. [Replay the proof](word-replay.md#two-register-arithmetic) to check each intermediate result.
 
@@ -535,29 +535,29 @@ For acyclic integer programs with calls and local arrays, the desktop builder ac
 The desktop builder accepts `--word-proof` for a straight-line bitwise function or a supported signed arithmetic function with local slots, forward branches, `median`, `keep`, `keep[4]` and `watch`. A rule can also give several `lo <= out <= hi` constraints joined by `&&`. Their intersection must select exactly one signed word for every input. The builder requires [independent Lean replay](word-replay.md) of a native module against an exact word specification before publishing the executable. Checked assembly and checked literal bytes can produce the same proof. Unsupported instructions or specifications stop this build.
 
 ```sh
-make kern cross
-./kern build examples/ports/odd-x86_64.kn --strict --laws examples/odd.laws.kn -o build/odd
-./kern-cross build examples/ports/odd-aarch64.kn --target aarch64 --strict --laws examples/odd.laws.kn -o build/odd-arm
+make slop cross
+./slop build examples/ports/odd-x86_64.kn --strict --laws examples/odd.laws.kn -o build/odd
+./slop-cross build examples/ports/odd-aarch64.kn --target aarch64 --strict --laws examples/odd.laws.kn -o build/odd-arm
 ./build/odd 21
 ```
 
 ### Unrestricted raw functions
 
-```kern
+```slop
 raw fn twice(x) = asm(x) "add rax, rax"
 raw fn main(x) = bytes(twice(x)) "48 ff c0"
 ```
 
-Build this example with `./kern build examples/raw.kn --raw -o build/raw`. Input and result use RAX. Preserve RBP, RSP, the stack, memory and control flow if the remaining generated code is to work. No checker enforces that promise. Raw functions return i64 and cannot appear in proofs or safe calls. Every caller must also be raw.
+Build this example with `./slop build examples/raw.kn --raw -o build/raw`. Input and result use RAX. Preserve RBP, RSP, the stack, memory and control flow if the remaining generated code is to work. No checker enforces that promise. Raw functions return i64 and cannot appear in proofs or safe calls. Every caller must also be raw.
 
 `asm` accepts one exact target-specific spelling from the instruction table in [native.s](../src/native.s). `bytes` accepts arbitrary pairs of hexadecimal digits separated by optional spaces. There is no assembler subprocess, relocation processing or CPU feature check. Running such a program grants the inserted instructions the process's full authority.
 
 ### Checking two native ports
 
-The [portable version](../examples/odd.kn) computes twice the input plus one with signed 64-bit wraparound. Kern normally rejects arithmetic that might overflow. The code makes the wrap explicit by shifting the input into the safe interval before doubling. The [external laws](../examples/odd.laws.kn) cover the lower, middle and upper ranges and rule out every even result.
+The [portable version](../examples/odd.kn) computes twice the input plus one with signed 64-bit wraparound. Slop normally rejects arithmetic that might overflow. The code makes the wrap explicit by shifting the input into the safe interval before doubling. The [external laws](../examples/odd.laws.kn) cover the lower, middle and upper ranges and rule out every even result.
 
 ```sh
-./kern check examples/odd.kn --strict --laws examples/odd.laws.kn
+./slop check examples/odd.kn --strict --laws examples/odd.laws.kn
 make raw-ports-test
 ```
 
@@ -566,7 +566,7 @@ The second command checks [x86-64](../examples/raw.kn) and [AArch64](../examples
 ## Strict external laws
 
 ```sh
-./kern check examples/sensors.kn --strict --laws examples/sensors.laws.kn
+./slop check examples/sensors.kn --strict --laws examples/sensors.laws.kn
 ```
 
 `--strict` requires an entry point and a separate laws file. It rejects `--raw`. Each external law must pass for the program, then admit a counterexample when the direct calls to `main` in its final proposition use an arbitrary total i64-valued function. Repeated inputs still give the same result. Requirements and helper definitions retain their original meanings. The second check rejects tautologies such as `main(x)==main(x)`, conditions that cannot constrain the output, and propositions that reference `main` only through a helper. The diagnostic is E52. Keep standalone mathematical lemmas in the program file. The release signing target uses strict mode.
@@ -579,27 +579,27 @@ This sensitivity test only asks whether the proposition rules out some behavior.
 
 Use `keep name = expression;` for a triplicated integer, Boolean or enum local. Each read requires two copies to agree. Use `keep[4] name = expression;` to require agreement from three of four copies. Both forms evaluate the initializer once, repair a single damaged copy on read and exit with status 66 if too few words match. With two damaged copies, only the four-copy form guarantees refusal even if the two wrong words match. Other copy counts are rejected. See the [protected local example](../examples/protected.kn).
 
-`watch condition;` is an assertion that must both pass verification and execute at runtime. The [fault model](resilience.md) covers costs, exit codes and limitations. `kern audit` checks a compiled executable's integrity without running it.
+`watch condition;` is an assertion that must both pass verification and execute at runtime. The [fault model](resilience.md) covers costs, exit codes and limitations. `slop audit` checks a compiled executable's integrity without running it.
 
 ## Diagnostics and offsets
 
-Use `./kern --json check file.kn` for newline-delimited JSON on standard error. Put the flag before the command to include invocation errors. A failed check returns a nonzero status and an error object with `code`, `path`, `line`, `message` and an optional solver `model` (null when absent). The path maps bytes to code points 0 through 255. In Python, use `path.encode("latin1")` to recover the original Linux path, even for invalid UTF-8. A successful check emits an info object. A successful build is silent unless raw instructions trigger W01. SMT output stays on standard output.
+Use `./slop --json check file.kn` for newline-delimited JSON on standard error. Put the flag before the command to include invocation errors. A failed check returns a nonzero status and an error object with `code`, `path`, `line`, `message` and an optional solver `model` (null when absent). The path maps bytes to code points 0 through 255. In Python, use `path.encode("latin1")` to recover the original Linux path, even for invalid UTF-8. A successful check emits an info object. A successful build is silent unless raw instructions trigger W01. SMT output stays on standard output.
 
 ```sh
-make build/kern-locate
-./kern --json build bench/clamp.kn --no-solver --map -o build/clamp
-build/kern-locate bench/clamp.kn build/clamp.kmap build/clamp 0xb0
+make build/slop-locate
+./slop --json build bench/clamp.kn --no-solver --map -o build/clamp
+build/slop-locate bench/clamp.kn build/clamp.kmap build/clamp 0xb0
 ```
 
-The [locator](../native/locate) resolves a decimal or hexadecimal file offset. Subtract the image load bias from a program counter for a direct Kern ELF. For a network module use an offset from the embedded KTM1 image and pass the original module file. Rows correspond to function declarations for pure code, and procedure declarations and statement starts for tasks. They include inlined helper and literal bytes within those spans. They carry no variable locations or exact subexpression positions. The startup code and trailer have no source line.
+The [locator](../native/locate) resolves a decimal or hexadecimal file offset. Subtract the image load bias from a program counter for a direct Slop ELF. For a network module use an offset from the embedded KTM1 image and pass the original module file. Rows correspond to function declarations for pure code, and procedure declarations and statement starts for tasks. They include inlined helper and literal bytes within those spans. They carry no variable locations or exact subexpression positions. The startup code and trailer have no source line.
 
 The sidecar binds the program source and artifact with CRC-32C. Use signed manifests for provenance and for dependencies such as a separate laws file. Publication uses separate renames, with the map first. A failed or interrupted build can leave an unusable map. Require build success and a matching map before debugging.
 
 ### Definitions and types
 
 ```sh
-./kern symbols examples/clamp.kn --laws examples/laws.kn
-./kern-cross symbols utilities/lfetch.kn --target aarch64 --io --net
+./slop symbols examples/clamp.kn --laws examples/laws.kn
+./slop-cross symbols utilities/lfetch.kn --target aarch64 --io --net
 ```
 
 The compiler checks the complete unit before writing newline-delimited JSON definitions to stdout. It reports diagnostics on stderr in the same format as `--json check`. Discard the result on any nonzero exit, including a stream error. Each invocation starts fresh. Use the same source, compiler, target, law files and authority flags as the build.

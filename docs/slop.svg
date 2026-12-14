@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="title desc">
-  <title id="title">Kern</title>
+  <title id="title">Slop</title>
   <desc id="desc">The clamp function leaves values from 0 to 100 unchanged. The graph levels off at 100. Input 145 gives 100.</desc>
   <defs>
     <clipPath id="frame"><rect width="1200" height="360" rx="24"/></clipPath>
@@ -45,11 +45,11 @@
       <text x="968" y="325">100</text>
       <text x="1058" y="325" fill="#c4fb74">145</text>
     </g>
-    <g transform="translate(80 90)" fill="#f4f6f3">
-      <path fill="#c4fb74" d="M0 0H32V120H0ZM46 46 88 0H130L74 60 130 120H88L46 74Z"/>
-      <path fill-rule="evenodd" d="M217 82H152Q155 101 174 101Q187 101 192 92H216Q208 122 173 122Q125 122 125 75Q125 28 172 28Q217 28 217 76ZM152 65H190Q188 49 172 49Q156 49 152 65Z"/>
-      <path d="M228 30H255V46Q261 27 287 29V55Q255 52 255 80V120H228Z"/>
-      <path d="M298 30H325V43Q334 28 355 28Q390 28 390 67V120H362V71Q362 52 345 52Q326 52 326 74V120H298Z"/>
+    <g transform="translate(80 82)" fill="#f4f6f3" fill-rule="evenodd">
+      <path transform="translate(57 60) scale(.82)" fill="#c4fb74" d="M-44-73H70L45-40H-32V-17H41L70 12V44L41 73H-70L-45 40H32V17H-41L-70-12V-47Z"/>
+      <path d="M134 0h29v120h-29z"/>
+      <path d="M225 27c29 0 48 18 48 48s-19 48-48 48-48-18-48-48 19-48 48-48zm0 24c-12 0-19 8-19 24s7 24 19 24 19-8 19-24-7-24-19-24z"/>
+      <path d="M287 30h27v11c6-9 16-14 29-14 24 0 41 18 41 48s-17 48-41 48c-12 0-22-4-28-12v40h-28zm48 21c-12 0-20 9-20 24s8 24 20 24 20-9 20-24-8-24-20-24z"/>
     </g>
     <text x="80" y="269" font-family="monospace" font-size="27" fill="#e6eae4"><tspan fill="#c4fb74">fn</tspan> main(x) = min(max(x,<tspan fill="#c4fb74">0</tspan>),<tspan fill="#c4fb74">100</tspan>)</text>
   </g>
