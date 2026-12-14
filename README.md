@@ -24,6 +24,8 @@ Read the linked SKILL.md files for slop-improve and any skills the task needs (s
 
 ## Build and run
 
+**SlopLang v0.1.0 is in development.** Save new programs as `.pig`. Existing `.kn` files still work. [Watch the benchmark runs](https://slop-lang.org/#benchmarks) or [try the function from the film](examples/abs.pig).
+
 The SlopLang commands are `slop`, `slop-cross`, `slopfmt` and `slop-locate`. Existing Kern sources, verified modules and tool names still work.
 
 On **x86-64 Linux** with Git, Python 3, GNU Make and GNU binutils, these commands install all five [agent skills](#agent-skills) for Codex and run a small program. Skip the installer line to use the skills directly from the checkout.
@@ -33,12 +35,12 @@ git clone --depth 1 https://github.com/ParkerrDev/slop-lang.git &&
 cd slop-lang &&
 python3 skills/install.py &&
 make slop &&
-./slop check bench/clamp.kn --no-solver &&
-./slop build bench/clamp.kn --no-solver -o build/clamp &&
+./slop check examples/clamp.pig --no-solver &&
+./slop build examples/clamp.pig --no-solver -o build/clamp &&
 ./build/clamp 145
 ```
 
-The [clamp program](bench/clamp.kn) prints `100` for `145` and `0` for `-7`. It leaves values between 0 and 100 unchanged.
+The [clamp program](examples/clamp.pig) prints `100` for `145` and `0` for `-7`. It leaves values between 0 and 100 unchanged.
 
 ## What if the cap is 99?
 

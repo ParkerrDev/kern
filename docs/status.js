@@ -75,7 +75,7 @@ function populate(report) {
     if (active.length) {
       const group = $("group").value;
       const file = new Blob([slopTable(group, active, report)], {type: "text/plain;charset=utf-8"});
-      download.download = group + ".kn";
+      download.download = group + ".pig";
       download.href = URL.createObjectURL(file);
     }
     $("entries").replaceChildren(...active.map(r => entry(r, report)));

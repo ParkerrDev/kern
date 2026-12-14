@@ -12,7 +12,7 @@
   <meta property="og:description" content="A programming language for AI agents. Feed the pig −1.">
   <meta property="og:image" content="https://slop-lang.org/bank/share.png">
   <meta name="twitter:card" content="summary_large_image">
-  <script defer src="bank.js?v=1e39353aeff2"></script>
+  <script defer src="bank.js?v=d311ca9dcc03"></script>
   <link rel="icon" href="mark.svg?v=aa58a0476871">
   <link rel="stylesheet" href="site.css?v=70fc5317f9ad">
   <script defer src="data.js"></script>
@@ -20,13 +20,15 @@
   <script defer src="race.js?v=817b4f87b0da"></script>
   <script defer src="languages.js?v=6c749fb81169"></script>
   <script defer src="measurements.js"></script>
+  <script defer src="sprint.js?v=ec3cef26b53d"></script>
+  <link rel="stylesheet" href="sprint.css?v=7d97bae350f6">
   <script defer src="player.js?v=875b832a8aa6"></script>
   <script defer src="site.js?v=38293d6622a6"></script>
   <script defer src="examples.js?v=0136363306dd"></script>
   <script defer src="workloads.js?v=36c3649ec54d"></script>
   <script defer src="standings.js?v=1a60c846a277"></script>
   <script defer src="charts.js?v=e8ecac0f2f33"></script>
-  <script defer src="picker.js"></script>
+  <script defer src="picker.js?v=914eb6266f60"></script>
   <script defer src="search.js?v=5503f613272a"></script>
 </head>
 <body id="top">
@@ -69,6 +71,7 @@
     <section class="hero" aria-labelledby="headline">
       <div class="intro container" id="bank">
         <div class="pitch">
+          <a class="build-label" href="status.html">v0.1.0 <span>In development</span></a>
           <img class="wordmark" src="wordmark.svg" alt="SlopLang" width="687" height="131">
           <h1 id="headline">The perfect programming language for <span>AI agents.</span></h1>
           <div class="actions">
@@ -86,7 +89,7 @@
       </div>
       <div class="underhood">
         <div class="container">
-          <a href="https://github.com/ParkerrDev/slop-lang/blob/master/docs/bank/pig.kn">Pig source</a>
+          <a href="bank/pig.kn" download="pig.pig">Get pig.pig</a>
           <a href="https://github.com/ParkerrDev/slop-lang/blob/master/docs/bank/README.md">Proof trace</a>
           <a href="#example">Try a proof</a>
           <a href="#compare">Compare languages</a>
@@ -94,7 +97,7 @@
       </div>
       <div id="example" class="container">
         <h2>Break the code.</h2>
-        <p>Change the upper limit, then pick a rule. A program can pass one proof and still be wrong.</p>
+        <p>Change the upper limit in <code>clamp.pig</code>, then pick a rule. A program can pass one proof and still be wrong.</p>
         <div class="files">
           <div class="panel">
             <div class="window"><span>intent.md</span>Your instructions</div>
@@ -113,7 +116,7 @@ Input     Expected
   145     100</code></pre>
           </div>
           <div class="panel" id="demo">
-            <div class="window"><span>clamp.kn</span>Written by your agent</div>
+            <div class="window"><span>clamp.pig</span>Written by your agent</div>
             <div class="source">
               <pre><code id="program"><em>fn</em> main(x) = clamp(x,0,<strong>100</strong>)</code></pre>
               <div class="limit">
@@ -144,6 +147,32 @@ Input     Expected
     </section>
 
     <div class="container benchmarks" id="benchmarks">
+      <section id="sprint" aria-labelledby="sprint-title" hidden>
+        <div class="sprint-copy">
+          <h2 id="sprint-title">The pig got faster.</h2>
+          <p id="sprint-summary"></p>
+          <p id="sprint-tally"></p>
+          <a href="https://github.com/ParkerrDev/slop-lang/blob/master/docs/blood-architecture.md">How we timed it <svg class="i" aria-hidden="true"><use href="#external"/></svg></a>
+        </div>
+        <div class="sprint-plot">
+          <div class="sprint-controls">
+            <select aria-label="Benchmark to replay" id="sprint-task">
+              <optgroup label="Follow-up runs">
+                <option value="apparent">Add up file sizes</option>
+                <option value="suffix">Find numbered Rust files</option>
+              </optgroup>
+              <optgroup label="Original comparison">
+                <option value="matching">Find matching files</option>
+                <option value="paths">List all paths</option>
+              </optgroup>
+            </select>
+            <button type="button" id="sprint-replay"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 6M4 4v7h7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"/></svg>Replay</button>
+          </div>
+          <ol id="sprint-times" aria-label="Median elapsed times"></ol>
+          <p class="sprint-note" id="sprint-note"></p>
+        </div>
+      </section>
+
       <section id="compare" aria-labelledby="compare-title" hidden>
         <div class="compare-intro">
           <h2 id="compare-title">How does SlopLang compare?</h2>
@@ -246,7 +275,7 @@ Input     Expected
       <div>
         <div class="panel" id="cart-example">
           <div class="bar">
-            <div class="file"><img src="mark.svg?v=aa58a0476871" width="18" height="18" alt="">cart.kn</div>
+            <div class="file"><img src="mark.svg?v=aa58a0476871" width="18" height="18" alt="">cart.pig</div>
             <div class="switch" role="group" aria-label="Cart budget">
               <button data-budget="40" aria-pressed="false">$40</button>
               <button data-budget="50" aria-pressed="true">$50</button>
@@ -266,7 +295,7 @@ Input     Expected
             <div><strong id="budget-title">Within budget</strong><div id="budget-detail">$47 total. You have $3 left.</div></div>
           </div>
         </div>
-        <p class="caption">Two recorded compiler checks. <a href="examples/cart.kn" id="cart-download" download="cart.kn">Download cart.kn</a></p>
+        <p class="caption">Two recorded compiler checks. <a href="examples/cart.kn" id="cart-download" download="cart.pig">Download cart.pig</a></p>
       </div>
     </section>
 
@@ -277,7 +306,7 @@ Input     Expected
           <h2 id="improve-title">SlopLang can improve itself.</h2>
           <p>Give SlopLang examples of what a program should do. SlopLang writes a few versions, tests them and combines parts of the best ones to try again.</p>
           <p>We asked SlopLang to pick the settings that make this search work best. On eight new tasks, it found a solution in <strong>119 of 192 runs</strong>, up from 99 with the same number of attempts. A <a class="status-link" href="#recent">separate study</a> tested how often SlopLang could prove its answers.</p>
-          <a class="textlink" href="examples/search.kn" download>Get the results in SlopLang<svg class="i down"><use href="#arrow"/></svg></a>
+          <a class="textlink" href="examples/search.kn" download="search.pig">Get the results in SlopLang<svg class="i down"><use href="#arrow"/></svg></a>
         </div>
         <div>
           <div class="panel search-panel">
@@ -335,7 +364,7 @@ Input     Expected
         <summary>How we measured tokens, size and speed</summary>
         <p>We counted complete source files with o200k_base. Prompts and retries cost extra. The size comparison includes startup code in both Linux executables. We ran the programs on x86-64 and emulated ARM64.</p>
         <p>The speed test compared 40 pairs of runs on an Intel Core i9-14900HX. Each run tried 60,000 programs using absolute error as its score. The median time saving per pair was 9.6%. The machine reported CPU pressure and throttling. This test measures that search workload only.</p>
-        <a class="textlink" href="examples/measurements.kn" download>Download the measurements<svg class="i down"><use href="#arrow"/></svg></a>
+        <a class="textlink" href="examples/measurements.kn" download="measurements.pig">Download the measurements<svg class="i down"><use href="#arrow"/></svg></a>
       </details>
     </section>
 
@@ -828,7 +857,7 @@ Input     Expected
         <h2 id="recent-title">Recent results.</h2>
         <p>SlopLang now has register proofs for 22 instruction encodings. A new byte search helped 19 of 27 prepared cases. The full program timings remain inconclusive.</p>
         <p class="caption">These studies are exploratory. Follow the <a href="status.html">acceptance ledger</a> for milestone requirements.</p>
-        <a class="textlink" href="examples/recent.kn" download>Get the results in SlopLang<svg class="i down"><use href="#arrow"/></svg></a>
+        <a class="textlink" href="examples/recent.kn" download="recent.pig">Get the results in SlopLang<svg class="i down"><use href="#arrow"/></svg></a>
         <p class="caption"><a href="recent.json" download>Download JSON</a> for all peer medians and the timed module’s SHA-256.</p>
       </div>
       <div>
@@ -1304,8 +1333,8 @@ Read the linked <code>SKILL.md</code> files for <code>slop-improve</code> and an
 cd slop-lang &amp;&amp;
 python3 skills/install.py &amp;&amp;
 make slop &amp;&amp;
-./slop check bench/clamp.kn --no-solver &amp;&amp;
-./slop build bench/clamp.kn --no-solver -o build/clamp &amp;&amp;
+./slop check examples/clamp.pig --no-solver &amp;&amp;
+./slop build examples/clamp.pig --no-solver -o build/clamp &amp;&amp;
 ./build/clamp 145</code></pre>
         </div>
         <div id="feedback" role="status"></div>

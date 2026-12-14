@@ -1,9 +1,11 @@
 ---
 name: slop-write
-description: Write, check, debug or prove a program in the Slop language (.kn), including exact output specs, laws, checked arithmetic, data tables and I/O tasks. Use slop-port for migrating existing software and slop-improve for compiler changes.
+description: Write, check, debug or prove a program in SlopLang (.pig or legacy .kn), including exact output specs, laws, checked arithmetic, data tables and I/O tasks. Use slop-port for migrating existing software and slop-improve for compiler changes.
 ---
 
-# Write a Slop program
+# Write a SlopLang program
+
+Use `.pig` for new programs and rules. Keep the existing filenames in projects that use `.kn`.
 
 **Use [`$slop-improve`](../slop-improve/SKILL.md) alongside this skill from the start.** Load it once per project. If installed alone, read `skills/slop-improve/SKILL.md` in the trusted Slop checkout. Keep the product working on its pinned compiler while you collect slow checks, repeated workarounds and missing capabilities. As soon as a Slop problem is reproducible, test the smallest general fix separately and rerun the product tests. Follow the companion's privacy, duplicate and permission checks for automatic upstream reporting. Before delivery, account for each finding. Skip reporting when there is no verified finding.
 

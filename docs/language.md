@@ -1,5 +1,15 @@
 # Writing SlopLang
 
+Save new SlopLang programs and rules as `.pig`. Existing `.kn` files work with the same commands. The compiler reads the source regardless of its extension.
+
+To try the [function from the film](../examples/abs.pig), run these commands from a built checkout with the solver installed. The [rule](../examples/abs.spec.pig) defines the expected result independently.
+
+```sh
+./slop check examples/abs.pig --spec examples/abs.spec.pig
+./slop build examples/abs.pig -o build/abs
+./build/abs -1
+```
+
 ## Commands
 
 For programs with command-line arguments, files and byte streams, see [SlopLang tasks](tasks.md). A task build uses `slop build FILE --io`. Add `--workers` for [bounded process groups](tasks.md#worker-groups) with optional [work sharing](tasks.md#sharing-work) or `--net` for a network task. These two options are mutually exclusive. The following rules describe pure programs.

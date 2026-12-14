@@ -101,7 +101,7 @@
     close.onclick = () => dialog.close();
     dialog.onclick = e => { if (e.target === dialog) dialog.close() };
     dialog.onclose = () => { video.pause(); dialog.remove(); watch.focus() };
-    video.src = new URL("film.mp4", watch.href).href;
+    video.src = new URL("film.mp4?v=0.1.0", watch.href).href;
     video.playsInline = video.controls = true;
     video.setAttribute("aria-label", "A proof saves a ceramic piggy bank. Instrumental music with on-screen text.");
     dialog.append(video, close);

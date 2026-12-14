@@ -9,6 +9,16 @@ Both of them. The examples were [2 and 5](initial.kn), so the first candidate co
 
 The search turned the counterexample into the third example. It tried 16 candidates per round. See the [run record](run.kn) for the actual inputs, outputs and verdict.
 
+## Run the answer
+
+The [short version of the repaired function](../../examples/abs.pig) and [its rule](../../examples/abs.spec.pig) use the new `.pig` extension. The recorded search files keep their original names.
+
+```sh
+./slop check examples/abs.pig --spec examples/abs.spec.pig
+./slop build examples/abs.pig -o build/abs
+./build/abs -1
+```
+
 ## Reproduce the search
 
 From the repository root after building SlopLang, run the following command with a fresh output directory.

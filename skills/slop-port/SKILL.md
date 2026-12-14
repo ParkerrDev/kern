@@ -1,6 +1,6 @@
 ---
 name: slop-port
-description: Migrate an existing program, library, service or UI to Slop (.kn) while preserving observable behavior. Use for rewrites such as Rune, mixed-language boundaries, differential tests and rollout. For a new compiler target use slop-support-my-hardware.
+description: Migrate an existing program, library, service or UI to SlopLang (.pig or legacy .kn) while preserving observable behavior. Use for rewrites such as Rune, mixed-language boundaries, differential tests and rollout. For a new compiler target use slop-support-my-hardware.
 ---
 
 # Port software to Slop

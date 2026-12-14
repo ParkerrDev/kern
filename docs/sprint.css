@@ -1,0 +1,63 @@
+.build-label {
+  display: inline-flex; gap: 10px; align-items: center; color: var(--accent);
+  font-size: 14px; font-weight: 750; margin-bottom: clamp(14px, 1.7vw, 26px);
+}
+.build-label span { color: var(--soft); font-weight: 500 }
+.build-label:hover span { text-decoration: underline; text-underline-offset: 3px }
+#sprint:not([hidden]) {
+  border-top: 1px solid var(--line); display: grid; gap: 6%; grid-template-columns: 34fr 60fr;
+  padding-block: clamp(52px, 7vw, 102px); align-items: center;
+}
+#sprint h2 { margin: 0 0 22px; letter-spacing: -.07em; font-style: italic; font-weight: 890 }
+.sprint-copy p { margin: 0 0 16px; color: var(--soft); font-size: 17px }
+.sprint-copy a { color: var(--accent); font-weight: 660 }
+.sprint-copy .i { width: 13px; height: 13px; margin-left: 3px }
+.sprint-plot { min-width: 0 }
+.sprint-controls { display: flex; gap: 15px; justify-content: space-between; align-items: center }
+#sprint-task {
+  width: auto; border: 0; border-radius: 0; background: var(--bg); appearance: auto; font-size: clamp(16px, 1.6vw, 22px); font-weight: 680;
+  padding: 6px 4px 6px 0; height: 44px; letter-spacing: -.04em; field-sizing: content;
+}
+#sprint-replay:not([hidden]) {
+  font-weight: 680; color: var(--accent); display: flex; gap: 6px; align-items: center;
+  padding: 0; min-height: 44px; font-size: 15px;
+}
+#sprint-replay:hover, .sprint-copy a:hover { color: var(--accent-hover); text-decoration: underline }
+#sprint-times { padding: 0; margin: 8px 0 15px; list-style: none }
+#sprint-times li {
+  display: grid; align-items: center; min-height: 100px; grid-template-columns: 113px 1fr 124px;
+  border-bottom: 1px solid var(--line); color: var(--lane);
+}
+.sprint-current { --lane: var(--accent) }
+.sprint-blood { --lane: light-dark(#b52440, #ff88a5) }
+.sprint-previous { --lane: var(--soft) }
+.sprint-previous .sprint-track span { filter: grayscale(1) }
+#sprint-times b { display: block; font-size: 19px; letter-spacing: -.045em; font-weight: 770 }
+#sprint-times small { display: block; color: var(--soft); font-size: 14px }
+#sprint-times strong { font-size: 21px; font-variant-numeric: tabular-nums; letter-spacing: -.045em; text-align: right }
+.sprint-track { position: relative; margin-inline: 27px 34px; height: 64px }
+.sprint-track i { position: absolute; left: 0; right: 0; bottom: 6px; height: 4px; background: var(--line) }
+.sprint-track i::after { content: ""; display: block; height: 100%; width: var(--elapsed); background: currentColor }
+.sprint-track span {
+  position: absolute; left: var(--elapsed); transform: translateX(-50%); bottom: 1px;
+  width: 94px; aspect-ratio: 4/3; background: url(bank/trot.webp) no-repeat; background-size: 600% 400%;
+}
+.sprint-blood .sprint-track span { width: 43px; aspect-ratio: 1; background: url(logos/blood.svg) no-repeat center/cover; bottom: 13px }
+.sprint-note { margin: 0; color: var(--soft); font-size: 14px }
+@media (max-width: 990px) {
+  #sprint:not([hidden]) { grid-template-columns: 1fr; gap: 24px }
+  .sprint-copy { max-width: 64ch }
+}
+@media (max-width: 740px) {
+  .build-label { order: 1; margin: 17px 0 0; font-size: 13px }
+  #sprint h2 { margin-bottom: 16px }
+  .sprint-copy p { font-size: 16px }
+  #sprint-times li { grid-template-columns: 1fr auto; min-height: 106px; row-gap: 4px; padding: 12px 0 }
+  #sprint-times b, #sprint-times small { display: inline }
+  #sprint-times b { font-size: 17px; margin-right: 7px }
+  #sprint-times strong { font-size: 17px }
+  #sprint-times small { font-size: 12px }
+  .sprint-track { grid-row: 2; grid-column: 1 / -1; height: 53px; margin: 0 28px }
+  .sprint-track span { width: 74px }
+  .sprint-blood .sprint-track span { width: 34px; bottom: 11px }
+}

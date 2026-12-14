@@ -833,6 +833,26 @@ class Pilot(unittest.TestCase):
         self.assertIn("| 7 then 12 | 7 | 7 |", report)
         self.assertIn("| 12 then 7 | 12 | 7 |", report)
 
+    def test_launch_examples(self):
+        version = Path("packaging/manifest").read_text().splitlines()[0].split()[2]
+        home = Path("docs/index.html").read_text()
+        self.assertIn(f'v{version} <span>In development</span>', home)
+        self.assertIn(f'SlopLang v{version}', Path("docs/bank/index.html").read_text())
+        for name in ("pig", "cart", "search", "measurements", "recent"):
+            self.assertIn(f'download="{name}.pig"', home)
+        subprocess.run(["node", "--check", "docs/sprint.js"], check=True, timeout=10)
+        cases = {"clamp": [(-7, 0), (42, 42), (145, 100)],
+                 "abs": [(-1, 1), (0, 0), (-1000000, 1000000), (1000001, 0)]}
+        with tempfile.TemporaryDirectory() as folder:
+            for name, samples in cases.items():
+                binary = Path(folder) / name
+                flags = ["--no-solver"] if name == "clamp" else ["--spec", "examples/abs.spec.pig"]
+                subprocess.run(["./slop", "build", f"examples/{name}.pig", *flags, "-o", binary],
+                               check=True, timeout=10)
+                for value, expected in samples:
+                    result = subprocess.check_output([binary, str(value)], timeout=5)
+                    self.assertEqual(int(result), expected)
+
     def test_homepage_examples(self):
         base = Path("docs/examples")
         html = Path("docs/index.html").read_text()
@@ -980,7 +1000,8 @@ class Pilot(unittest.TestCase):
         # Keep the shared theme, artwork and scripts in sync across cached pages.
         pages = {
             "index.html": ("site.css", "mark.svg", "examples.js", "race.js", "languages.js",
-                           "player.js", "site.js", "workloads.js", "standings.js", "charts.js", "search.js"),
+                           "player.js", "site.js", "workloads.js", "standings.js", "charts.js", "search.js",
+                           "bank.js", "sprint.css", "sprint.js", "picker.js"),
             "status.html": ("site.css", "status.css", "mark.svg", "languages.js", "status.js"),
             "web/index.html": ("../site.css", "web.css", "../mark.svg"),
             "leaderboard.html": ("leaderboard.css", "mark.svg", "languages.js", "leaderboard.js"),

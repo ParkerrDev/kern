@@ -32,6 +32,7 @@
 
   function enhance(select) {
     const label = select.labels[0];
+    if (!label) return; // Keep aria-labelled selects native.
     const hasIcons = ["peer", "cpu-peer", "point"].includes(select.id);
     const root = node("div", "picker");
     const button = node("button", "pick-button");
