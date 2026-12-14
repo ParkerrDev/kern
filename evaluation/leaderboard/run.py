@@ -1,0 +1,124 @@
+"""Matched single-core experiment. Run from a clean Kern checkout on x86-64 Linux."""
+import argparse
+import datetime
+import hashlib
+import itertools
+import json
+import math
+import os
+from pathlib import Path
+import platform
+import random
+import shlex
+import subprocess
+import tempfile
+
+HERE = Path("evaluation/leaderboard")
+RUST = "bench/rust/src/bin/leaderboard.rs"
+SEED = 787131
+TASKS = ["Startup", "Recurrence", "Euclid", "Prime sieve", "Byte stream"]
+ROUNDS = 15
+WARMUP = 2
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def oracle(seed, stream):
+    # Use modular exponentiation, the library GCD and bulk slice marking.
+    value = pow(48271, 3000000, 2147483647) * seed % 2147483647
+    gcd = sum(math.gcd(i + seed, 360360) for i in range(1, 150001))
+    n = 1000000 + seed
+    primes = bytearray(b"\1") * (n+1)
+    for p in range(2, math.isqrt(n)+1):
+        if primes[p]:
+            primes[p*p::p] = bytes(len(range(p*p, n+1, p)))
+    scan = sum(abs(x-y) for x, y in itertools.pairwise(bytes([seed])+stream))
+    return [seed, value, gcd, sum(primes[2:]), scan]
+
+
+def build():
+    # Single entry per language. C++ explicitly uses the same C-compatible source.
+    return {
+        "C": ("gcc --version", "program.c", "gcc -O3 {src} -o {dir}/c", "{dir}/c"),
+        "C++": ("g++ --version", "program.c", "g++ -x c++ -std=c++20 -O3 {src} -o {dir}/cpp", "{dir}/cpp"),
+        "Go": ("go version", "program.go", "go build -o {dir}/go {src}", "{dir}/go"),
+        "Java": ("java --version", "Program.java", "javac -d {dir} {src}", "java -cp {dir} Program"),
+        "JavaScript": ("node --version", "program.js", "", "node {src}"),
+        "Kern": ("git rev-parse HEAD", "program.kn", "./kern build {src} --io --opt -o {dir}/kern", "{dir}/kern"),
+        "Lua": ("lua -v", "program.lua", "", "lua {src}"),
+        "Python": ("python3 --version", "program.py", "", "python3 {src}"),
+        "Ruby": ("ruby --version", "program.rb", "", "ruby {src}"),
+        "Rust": ("rustc --version", RUST, "cargo build --release --locked --manifest-path bench/rust/Cargo.toml --bin leaderboard",
+                 "bench/rust/target/release/leaderboard"),
+        "Swift": ("swiftc --version", "program.swift", "swiftc -O {src} -o {dir}/swift", "{dir}/swift"),
+    }
+
+
+def main(cpu, output):
+    if output.exists():
+        raise SystemExit("Choose an unused output path.")
+    import tiktoken
+    os.sched_setaffinity(0, {cpu})
+    rng = random.Random(SEED)
+    root = Path("build")
+    root.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=root) as directory:
+        work = Path(directory)
+        meter = work/"measure"
+        launcher = Path("evaluation/distance/measure.c")
+        subprocess.run(["cc", "-O2", launcher, "-o", meter], check=True)
+        enc = tiktoken.get_encoding("o200k_base")
+        report = dict(date=str(datetime.date.today()), system=platform.system(), release=platform.release(),
+                      arch=platform.machine(), cpu=cpu, nice=os.nice(0), seed=SEED, rounds=ROUNDS,
+                      warmup=WARMUP, tasks=TASKS, timer_sha256=digest(launcher.read_bytes()),
+                      kern_sha256=digest(Path("kern").read_bytes()), tiktoken=tiktoken.__version__,
+                      model=next(row.split(":")[1].strip() for row in Path("/proc/cpuinfo").read_text().splitlines()
+                                 if row.startswith("model name")), entries={}, inputs={}, runs=[],
+                      columns=["block","task","language","wall_ms","cpu_ms","peak_kib"])
+        commands = {}
+        for name, (version, file, compile_cmd, run_cmd) in build().items():
+            source = Path(file) if file == RUST else HERE/file
+            flags = dict(dir=work, src=source)
+            if compile_cmd:
+                subprocess.run(shlex.split(compile_cmd.format(**flags)), check=True, timeout=180)
+            commands[name] = shlex.split(run_cmd.format(**flags))
+            if name == "Kern" and not Path(".git").exists():
+                release = "sha256:" + report["kern_sha256"]
+            else:
+                release = subprocess.check_output(shlex.split(version), text=True, stderr=subprocess.STDOUT).splitlines()[0]
+            image = work/"Program.class" if name == "Java" else Path(commands[name][0]) if compile_cmd else source
+            report["entries"][name] = dict(version=release, source=str(source), sha256=digest(source.read_bytes()),
+                                           build=compile_cmd, command=run_cmd,
+                                           tokens=len(enc.encode(source.read_text())), bytes=image.stat().st_size,
+                                           artifact_sha256=digest(image.read_bytes()))
+        fixtures = {}
+        for seed in range(1, 10):
+            stream = random.Random(SEED+seed).randbytes(1048576)
+            fixtures[seed] = work/f"input-{seed}"
+            fixtures[seed].write_bytes(stream)
+            report["inputs"][seed] = dict(sha256=digest(stream), expected=oracle(seed, stream))
+        for block in range(-WARMUP, ROUNDS):
+            seed = block % 9 + 1
+            jobs = list(itertools.product(range(len(TASKS)), commands))
+            rng.shuffle(jobs)
+            for task, name in jobs:
+                expected = report["inputs"][seed]["expected"][task]
+                with open(fixtures[seed] if task == 4 else os.devnull, "rb") as stdin:
+                    p = subprocess.run([meter, *commands[name], str(task), str(seed)], stdin=stdin,
+                                       capture_output=True, timeout=20)
+                if p.returncode or p.stdout != f"{expected}\n".encode():
+                    raise SystemExit(f"Failed {block} {task} {name} expected {expected}, got {p}")
+                wall, cpu_time, rss = p.stderr.split()
+                report["runs"].append([block,task,name,float(wall),float(cpu_time),int(rss)])
+            print("Checked block", block, flush=True)
+        output.write_text(json.dumps(report, indent=None, sort_keys=True)+"\n")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cpu", type=int, required=True)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    main(args.cpu, args.output)

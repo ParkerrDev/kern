@@ -8,6 +8,9 @@ const languages = (() => {
     JavaScript: "javascript.svg", Node: "nodejs.svg", Deno: "denojs.svg", Bun: "bun.svg",
     Haskell: "haskell.svg", HolyC: "holyc.png", D: "d.ico", Elixir: "elixir.svg", R: "r.svg",
     Cobalt: "co.png", Julia: "julia.svg", Dart: "dart.svg", Rails: "rails.svg", Mojo: "mojo.ico",
+    Java: "java.svg", "C#": "csharp.svg", Crystal: "crystal.svg", Fortran: "fortran.svg",
+    Nim: "nim.svg", OCaml: "ocaml.svg", Perl: "perl.svg", V: "vlang.svg",
+    Codon: "codon.png", Scheme: "scheme.ico", Lisp: "lisp.svg",
     Assembly: 1, Mk: 2, "Objective-C": "objectivec.svg", CleverLang: 19
   };
   const aliases = {

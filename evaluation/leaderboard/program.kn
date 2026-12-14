@@ -1,0 +1,68 @@
+task {
+  buf data[1048576];
+  buf option[1];
+  proc solve(mode,seed) {
+    var out=0;
+    if mode==0 { return seed; }
+    if mode==1 {
+      var x=seed;
+      var i=0;
+      while i<3000000 {
+        x=x*48271%2147483647;
+        i=i+1;
+      }
+      return x;
+    }
+    if mode==2 {
+      var i=1;
+      while i<=150000 {
+        var a=i+seed;
+        var b=360360;
+        while b!=0 {
+          let r=a%b;
+          a=b;
+          b=r;
+        }
+        out=out+a;
+        i=i+1;
+      }
+      return out;
+    }
+    if mode==3 {
+      let n=1000000+seed;
+      var i=2;
+      while i<=n {
+        if data[i]==0 {
+          out=out+1;
+          var j=i*i;
+          while j<=n { data[j]=1; j=j+i; }
+        }
+        i=i+1;
+      }
+      return out;
+    }
+    var used=0;
+    while used<len(data) {
+      let count=read(0,data,used,len(data)-used);
+      if count==0 { return -1; }
+      used=used+count;
+    }
+    var prev=seed;
+    var i=0;
+    while i<used {
+      let v=data[i];
+      if v<prev { out=out+prev-v; } else { out=out+v-prev; }
+      prev=v;
+      i=i+1;
+    }
+    return out;
+  }
+  proc main() {
+    if arg(1,option)!=1 { return 1; }
+    let mode=option[0]-48;
+    if arg(2,option)!=1 { return 1; }
+    number(1,solve(mode,option[0]-48));
+    byte(1,10);
+    return 0;
+  }
+}

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Language Index · Programming language benchmarks</title>
+  <meta name="description" content="Rank programming language implementations on shared workloads. Change the weights, inspect individual runs and compare independent benchmark suites.">
+  <link rel="icon" href="index-mark.svg">
+  <link rel="stylesheet" href="leaderboard.css">
+  <script defer src="languages.js"></script>
+  <script defer src="index-math.js"></script>
+  <script defer src="leaderboard-data.js"></script>
+  <script defer src="leaderboard.js"></script>
+</head>
+<body>
+<a href="#ranking" class="skip">Skip to rankings</a>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+  <symbol id="link" viewBox="0 0 24 24"><path d="m14 10-4 4m1-8 2-2a5 5 0 0 1 7 7l-3 3a5 5 0 0 1-7 0m3 4-2 2a5 5 0 0 1-7-7l3-3a5 5 0 0 1 7 0"/></symbol>
+  <symbol id="weight" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.75"/><path d="m15 15 6 6"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path d="M12 20V4m-6 6 6-6 6 6"/></symbol>
+  <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M8 5h11v11"/></symbol>
+  <symbol id="swap" viewBox="0 0 24 24"><path d="M3 7h18l-5-5M21 17H3l5 5"/></symbol>
+  <symbol id="sort" viewBox="0 0 24 24"><path d="m8 8 4-4 4 4m-8 8 4 4 4-4"/></symbol>
+</svg>
+<header>
+  <div class="wrap mast">
+    <a href="#ranking" class="brand"><img src="index-mark.svg" width="34" height="34" alt="">Language Index</a>
+    <nav aria-label="Sections">
+      <a href="#ranking" aria-current="location">Rankings</a><a href="#compare">Compare</a>
+      <a href="#benchmarks">Benchmarks</a><a href="#method">Methodology</a>
+    </nav>
+    <div class="project"><a href="./"><img src="mark.svg" alt="" width="20" height="20">Kern</a>
+      <a href="https://github.com/ParkerrDev/kern/tree/master/evaluation/leaderboard" aria-label="Source on GitHub"><img src="logos/github.svg" alt="" width="21" height="21"></a>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <noscript>Enable JavaScript for interactive rankings or <a href="https://github.com/ParkerrDev/kern/blob/master/evaluation/leaderboard/results.json">read the raw trials</a>.</noscript>
+  <section id="ranking">
+    <div class="intro split">
+      <div>
+        <h1>Programming language leaderboard</h1>
+        <p id="subtitle">One shared test suite on Linux x86-64. Published by the Kern project.</p>
+      </div>
+      <div class="actions">
+        <button id="share" class="btn"><svg><use href="#link"/></svg><span>Share</span></button>
+        <button id="export" class="btn primary"><svg><use href="#download"/></svg>Download CSV</button>
+      </div>
+    </div>
+    <div id="charts"></div>
+    <div class="split toolbar">
+      <div class="tabs" id="profiles" role="group" aria-label="Scoring profile"></div>
+      <div class="actions">
+        <button id="adjust" class="btn" aria-expanded="false" aria-controls="settings"><svg><use href="#weight"/></svg>Weights</button>
+        <label class="search"><svg><use href="#search"/></svg><input type="search" id="filter" placeholder="Find a language" aria-label="Filter by language or runtime" autocomplete="off"></label>
+      </div>
+    </div>
+    <div id="settings" hidden>
+      <div class="split"><strong>Weight each result</strong><button id="reset">Reset to equal weights</button></div>
+      <div id="weights"></div>
+      <p class="small" id="weight-note"></p>
+    </div>
+    <div id="more-hits" hidden></div>
+    <div class="gridbox">
+      <table id="leaders" aria-label="Ranked implementations, select a heading to sort">
+        <thead></thead><tbody></tbody>
+      </table>
+    </div>
+    <p class="small" id="explain" role="status"></p>
+    <div class="insight" id="sensitivity"></div>
+  </section>
+  <section id="compare">
+    <h2>Head to head</h2>
+    <p>Compare the same inputs in the same rounds. Lower costs are better.</p>
+    <div class="pair-controls"><div id="first"></div><button class="btn" id="swap-pair" aria-label="Swap languages"><svg><use href="#swap"/></svg></button><div id="second"></div></div>
+    <div id="pairs" class="gridbox"></div>
+    <p class="small">Ratios compare the first time to the second. Intervals cover the middle 95% of 3,000 paired bootstrap estimates of the median time ratio. A range containing 1× leaves the order uncertain. These are per-comparison estimates on one machine.</p>
+    <h3 class="front-title">Pareto frontier</h3>
+    <p>Lower left is better on both axes. A frontier point has no rival that improves one cost without worsening the other.</p>
+    <div class="axes"><div id="horizontal"></div><div id="vertical"></div></div>
+    <div class="graph gridbox"><div id="plot"></div><div id="frontier"></div></div>
+  </section>
+  <section id="benchmarks">
+    <div class="split">
+      <div><h2>Benchmark explorer</h2><p id="catalog-size"></p></div>
+      <button id="all-data" class="btn"><svg><use href="#download"/></svg>All results CSV</button>
+    </div>
+    <div class="selectors"><div id="area"></div><div id="task"></div><div id="metric"></div></div>
+    <div id="study" class="gridbox"></div>
+    <p id="study-note" class="small"></p>
+  </section>
+  <section id="method">
+    <h2>How the rankings work</h2>
+    <p>The Kern project wrote the core suite and competes in it. The results describe these programs on this hardware. They have no independent replication yet.</p>
+    <div id="method-facts"></div>
+    <details open>
+      <summary>What does the index measure?</summary>
+      <p>Each of seven costs gets one vote by default. Four are elapsed times for different workloads. The other three are startup, memory and source tokens. Changing a weight changes the question. The index cannot decide which costs matter to your project.</p>
+      <p>For each cost, divide the lowest result by the program’s result. The score is 100 times the weighted geometric mean of these ratios. A score of 100 would match the best result on every active measure. A score of 50 means twice the weighted geometric cost of that ideal. It is neither a win rate nor a probability. <a href="https://cgi.cse.unsw.edu.au/~cs9242/19/papers/Fleming_Wallace_86.pdf">Fleming and Wallace on ratios</a></p>
+      <p>Run time is the geometric mean of four task medians. Every task includes launch and exit, so the separate startup vote gives extra weight to short-lived programs. Memory is the largest of the five median peak RSS readings. Linux reports RSS approximately, especially for tiny processes. Token counts use the complete source file with o200k_base, excluding libraries and build configuration. Code style and error handling affect this comparison.</p>
+      <p><b>Index rank range</b> shows the middle 95% of ranks after drawing 15 whole rounds with replacement 1,000 times. Every draw keeps the programs and tasks together, then recomputes medians and ranks with your weights. This estimates sensitivity to the sampled rounds. It cannot capture changes in hardware, compilers or workload selection.</p>
+      <p>The core table requires all results. Search leaves ranks and denominators fixed. Exact ties share a rank. Sorts use unrounded numbers. The explorer keeps different machines, flags and task sets separate. Missing data earns no credit and no penalty.</p>
+    </details>
+    <details>
+      <summary>What actually ran?</summary>
+      <ul>
+        <li><b>Startup</b> reads two arguments, prints the seed and exits.</li>
+        <li><b>Recurrence</b> computes three million modular products. An independent check uses modular exponentiation.</li>
+        <li><b>Euclid</b> sums 150,000 greatest common divisors. The check uses the Python math library.</li>
+        <li><b>Prime sieve</b> counts primes through one million plus the seed. Bulk slice marking checks the output.</li>
+        <li><b>Byte stream</b> reads 1 MiB of deterministic bytes and sums absolute differences between neighbors, starting with the seed.</li>
+      </ul>
+      <p>Every process must exit successfully and match exact output bytes. The harness stops if one fails. Seeds cycle from 1 to 9. Shuffling the order within each block spreads machine drift across entries. Each implementation was built once per run. Two warmup blocks preceded 15 retained blocks. All timed samples are fresh processes. A warm file cache does not give a fresh VM a warmed-up JIT.</p>
+      <p><b>Repeat check.</b> We rebuilt the programs and repeated all 825 timed trials on the same host. The inputs and order stayed fixed. Go and Swift produced different artifact hashes. Select a row or download the ranking to compare both scores at your chosen weights. The charts, rank ranges and task comparisons use the first run alone. <a href="https://github.com/ParkerrDev/kern/blob/master/evaluation/leaderboard/repeat.json">Repeat trials</a></p>
+      <p>C++ compiles the C program in C++20 mode. Lua uses a table for the sieve. Rust includes checked arithmetic and bounded loops. Java and Node may use runtime threads on the assigned logical CPU. Kern uses its optimized task backend. None of these examples demonstrates general language safety. Select a table row for flags and samples.</p>
+      <p><a href="https://github.com/ParkerrDev/kern/tree/master/evaluation/leaderboard">Programs and reproduction</a> · <a href="https://github.com/ParkerrDev/kern/blob/master/evaluation/leaderboard/results.json">All trials and hashes</a> · <a href="https://github.com/ParkerrDev/kern/blob/master/evaluation/distance/measure.c">Timer</a></p>
+    </details>
+    <details>
+      <summary>Where can benchmarks mislead?</summary>
+      <div id="pitfalls"></div>
+    </details>
+    <details>
+      <summary>Which questions remain unanswered?</summary>
+      <p>These rankings cannot establish a winner for long-running services, GPU work, sustained throughput, battery life, general safety, ecosystem quality, maintainability or end-to-end agent productivity. The explorer includes separate measurements of compilation, proof checking and source length. None can substitute for those missing measurements.</p>
+      <p>For a service, measure tail latency under scheduled load and count errors. For power, meter energy at fixed work and concurrency. For agent productivity, use held-out tasks and count failures, tool calls and retries per correct result. For safety, test invalid programs and validate the claimed properties separately.</p>
+      <p><a href="https://research.google/pubs/the-tail-at-scale/">Tail latency</a> · <a href="https://arxiv.org/abs/2410.05460">Energy measurement</a> · <a href="https://arxiv.org/abs/2208.08227">MultiPL-E</a> · <a href="https://sv-comp.sosy-lab.org/2026/rules.php">Verification rules</a> · <a href="https://arxiv.org/abs/1901.10220">Code quality research</a></p>
+    </details>
+    <details>
+      <summary>Other studies and corrections</summary>
+      <p>Use the <a href="#benchmarks">explorer</a> to cross-check results. The <a href="https://github.com/attractivechaos/plb2/blob/1181b3b83fea52ee85a66548845f8bf92e33fb67/README.md#table">PLB2 study by attractivechaos</a> uses an Apple M1 and older toolchains. Its 34 entries include alternative runtimes. No PLB2 row contributes to the Linux score. The remaining studies come from the Kern repository and have their own controls.</p>
+      <p><a href="https://github.com/ParkerrDev/kern/blob/master/docs/measurements.md">Compiler measurements</a> · <a href="https://github.com/ParkerrDev/kern/blob/master/docs/tokens.md">Token counts</a> · <a href="https://github.com/ParkerrDev/kern/tree/master/evaluation/cli">CLI tools</a> · <a href="https://github.com/ParkerrDev/kern/tree/master/evaluation/distance">Edit distance</a> · <a href="https://github.com/ParkerrDev/kern/tree/master/evaluation/micro">CPU operations</a></p>
+      <p>Found an unfair implementation? <a href="https://github.com/ParkerrDev/kern/issues">Report a correction</a> with the source, toolchain, flags, test input and complete results, including failures.</p>
+    </details>
+  </section>
+</main>
+<footer class="wrap split"><a href="./"><img src="mark.svg" alt="" width="20" height="20">Published by Kern</a><a href="#ranking">Back to top <svg><use href="#up"/></svg></a></footer>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

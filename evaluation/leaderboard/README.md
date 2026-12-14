@@ -1,0 +1,72 @@
+# Language Index
+
+[Open the leaderboard](https://parkerrdev.github.io/kern/leaderboard.html) · [First run](results.json) · [Repeat](repeat.json) · [Scoring code](../../docs/index-math.js) · [Experiment](run.py)
+
+The Kern project publishes this comparison and supplies one of the entries. The core question is narrow. Which of these programs makes the best tradeoff for short, single-CPU command-line jobs on this machine?
+
+**C led the December 13 sample** under the default weights. Kern led on startup and reported peak RSS. Python used the fewest source tokens. Dropping the byte-stream time changes the overall leader to Kern. The workload mix matters even when every number is accurate.
+
+A [second run](repeat.json) rebuilt the programs in a new directory using the same compiler sources. The Go and Swift artifacts differed by hash. The Kern compiler hash changed but its output was identical. Both runs put C first. Python and Ruby exchanged places. The first run supplies the main estimates. The table details and CSV show the repeat ranks and scores separately, recalculated with the same weights. Both runs used the same host, job order and inputs. Independent replication is still open.
+
+## What counts
+
+| Measured cost | Procedure |
+| --- | --- |
+| Recurrence | Multiply by 48,271 modulo 2,147,483,647 three million times |
+| Euclid | Sum 150,000 greatest common divisors |
+| Prime sieve | Count primes through 1,000,000 plus the seed |
+| Byte stream | Read 1 MiB and sum absolute differences from the preceding byte, starting with the seed |
+| Startup | Parse arguments, print the seed and exit |
+| Memory | Largest of the five median process peak RSS readings, in KiB |
+| Source tokens | Entire program under `o200k_base`, including error handling, excluding libraries and build files |
+
+Each cost has weight one by default. Divide the lowest cost in each column by each entry's cost. The score is 100 times the weighted geometric mean of these ratios. An ideal entry scores 100. Each of four run times gets a vote. Their displayed geometric mean and CPU times get no additional vote. A search never changes the field. The first five costs all include launch, so these weights favor fast startup.
+
+There are 11 complete entries. C and C++ use the same source compiled in different modes. The [Rust program](../../bench/rust/src/bin/leaderboard.rs) uses checked operations. The Kern program uses the optimized task backend. Source style, data layout, library choices and default VM behavior can affect the order.
+
+## Audit the published data
+
+Run from the repository root. These checks need only Python 3.10+ and Node.js 18+.
+
+```sh
+python3 evaluation/leaderboard/publish.py --check
+node tests/leaderboard.cjs
+```
+
+[The publisher](publish.py) verifies the program and timer hashes, checks the expected blocks and rebuilds the catalog in memory. To refresh the site after reviewing new data, run the same command without `--check`. The static page also opens directly from [docs/leaderboard.html](../../docs/leaderboard.html).
+
+[The record](results.json) includes the host, versions, compiler switches, input digests, expected outputs, binary hashes and all 935 observations in execution order. The first 110 observations are warmups. Retained blocks 0 through 14 contain one fresh process for every combination of program and task. Task IDs follow `tasks`. The seed is `block % 9 + 1` using Python's remainder operation.
+
+### Repeat the experiment
+
+Use x86-64 Linux with GNU Make and binutils, GCC, G++, Go, a JDK, Node.js, Lua, Python, Ruby, Rust with Cargo, Swift and uv. The commands in [run.py](run.py) list the exact executables. Work in a clean checkout. Select an available logical CPU in place of 10 if necessary.
+
+```sh
+make kern
+nice -n 15 uv run --no-project --with tiktoken==0.14.0 python evaluation/leaderboard/run.py --cpu 10 build/repeat.json
+```
+
+This uses the compiler from your checkout. To match the historical compiler, keep the experiment files from the publishing revision and build a separate copy of Kern from [34221ce](https://github.com/ParkerrDev/kern/tree/34221ce0b98feb86691e1be43211687e5d0aa04d). For example, from the repository root use an empty directory and run the experiment there.
+
+```sh
+work=$(mktemp -d)
+rev=34221ce0b98feb86691e1be43211687e5d0aa04d
+git archive "$rev" Makefile src native | tar -x -C "$work"
+git archive HEAD bench/rust evaluation/leaderboard evaluation/distance/measure.c | tar -x -C "$work"
+cd "$work"
+make kern
+sha256sum kern
+nice -n 15 uv run --no-project --with tiktoken==0.14.0 python evaluation/leaderboard/run.py --cpu 10 build/repeat.json
+```
+
+Outside a Git checkout the runner uses the compiler digest as its version. Check `kern_sha256` before comparing builds. Debug paths can affect binary hashes. The first run may download Cargo dependencies and tokenizer data. Report new samples separately with the host, flags and any changes. Never merge blocks across machines.
+
+## Why a result can mislead
+
+- **Correctness.** The runner checks exit status and exact output against a separate Python calculation, including modular exponentiation and bulk prime marking. A failed job aborts the run. A passing sample says nothing about inputs beyond these fixtures. The [SPEC run rules](https://www.spec.org/cpu2017/Docs/runrules.html) and [Are We Fast Yet?](https://github.com/smarr/are-we-fast-yet) illustrate why validation and equivalent work matter.
+- **Timing boundaries.** [The timer](../distance/measure.c) starts before fork and ends after wait. It also records user plus system CPU and the kernel's approximate peak RSS. Files are cached. Every VM restarts. This does not measure [steady-state JIT performance](https://arxiv.org/abs/1602.00602), server [tail latency](https://research.google/pubs/the-tail-at-scale/) or energy per job.
+- **Noise.** One seeded shuffle per block changes the execution order. The CPU is shared with other jobs. Affinity and medians cannot remove all effects of contention, clock changes or [binary layout](https://web.eecs.umich.edu/~weimerw/2022-481F/readings/producing-wrong-data.pdf). Each run covers one build per entry on one host. [Kalibera and Jones](https://kar.kent.ac.uk/33611/) discuss variation across levels.
+- **Uncertainty.** Each paired interval resamples the same block indices for both programs 3,000 times and takes percentiles of their median time ratio. Rank ranges use 1,000 resamples of whole blocks across all tasks and programs, keeping source lengths fixed. These are descriptive, conditional ranges. They offer no simultaneous guarantee across all comparisons. Vary the weights to test sensitivity to the [choice of ratios and aggregation](https://cgi.cse.unsw.edu.au/~cs9242/19/papers/Fleming_Wallace_86.pdf).
+- **Coverage.** The explorer keeps partial studies, compilation, CLI, proof and tokenizer results separate. A missing observation has no numeric value. [plb2.csv](plb2.csv) transcribes the elapsed seconds in [attractivechaos/plb2 at 1181b3b](https://github.com/attractivechaos/plb2/blob/1181b3b83fea52ee85a66548845f8bf92e33fb67/README.md#table) under CC0. Those Apple M1 timings never affect Linux rankings. Short source files alone say little about agent retries or correct solutions per dollar.
+
+For a correction, include a minimal program, exact flags and versions, complete observations including failures and a reproducible input. Keep private project data out of public reports.

@@ -284,8 +284,12 @@ distance-video: site
 site: kern
 	python3 tools/site.py
 	python3 -m evaluation.distance.site
+	python3 evaluation/leaderboard/publish.py
 
 site-check: kern distance-test
+	python3 evaluation/leaderboard/publish.py --check
+	node --check docs/leaderboard.js
+	node tests/leaderboard.cjs
 	python3 -m evaluation.distance.site --check
 	node --check docs/player.js
 	node --check docs/workloads.js

@@ -34,6 +34,7 @@
     <nav aria-label="Main">
       <a href="status.html">Status</a>
       <a href="#benchmarks">Benchmarks</a>
+      <a class="section-link" href="leaderboard.html">Language Index</a>
       <a class="section-link" href="#forms">Formats</a>
       <a class="section-link" href="#ports">Platforms</a>
       <a href="https://github.com/ParkerrDev/kern/blob/master/docs/language.md">Guide<svg class="i"><use href="#external"/></svg></a>
@@ -138,7 +139,7 @@
               <svg class="i down"><use href="#arrow"/></svg>
             </div>
           </div>
-          <div class="bench-links"><a href="#leaderboard">Leaderboard</a><a href="#pareto">Pareto frontier</a><a href="#distance">Race</a></div>
+          <div class="bench-links"><a href="leaderboard.html">Leaderboard</a><a href="#pareto">Pareto frontier</a><a href="#distance">Race</a></div>
           <p class="caption">Green marks the best measured value. Ties stay neutral. Only shared tasks appear. These local runs compare specific programs on one Linux laptop.</p>
         </div>
         <div aria-live="polite">
@@ -158,7 +159,8 @@
       <div id="overview">
         <section id="leaderboard" aria-labelledby="rank-title">
           <div class="label">Overall results</div>
-          <h2 id="rank-title">Leaderboard.</h2>
+          <h2 id="rank-title">Shared tests.</h2>
+          <a class="textlink" href="leaderboard.html">Open the Language Index<svg class="i"><use href="#arrow"/></svg></a>
           <p>Higher scores mean more wins on shared tests. Each language has a different mix of results. Rankings use o200k_base for source tokens.</p>
           <label for="objective">Rank by</label>
           <select id="objective"><option value="all">All objectives</option></select>
