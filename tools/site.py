@@ -407,6 +407,17 @@ def main():
               "scans": scans, "comparisons": comparisons,
               "limits": limits, "walks": traversal_times(), "pairedTimes": paired_times(utilities)}
     result["cli"], cli_table = cli_results(utilities)
+    result["compact"] = {}
+    for task, row in json.loads(Path("docs/compact.json").read_bytes())["programs"].items():
+        for record in row.values():
+            if sha256(Path(record["path"]).read_bytes()).hexdigest() != record["sha256"]:
+                raise ValueError(f"Repeat the compact program comparison for {task}")
+        pair = (row["expanded"], row["compact"])
+        result["compact"][task] = {
+            "source": [r["tokens"] for r in pair],
+            "laws": [r["tokens"] + row["laws"]["tokens"] for r in pair],
+            **{target: [r[target]["bytes"] for r in pair] for target in ("x86_64", "aarch64")},
+        }
     content = "const kernData = " + json.dumps(result, indent=2) + ";\n"
     for path, output in ((Path("docs/data.js"), content), (Path("docs/cli.csv"), cli_table), (Path("docs/cpu-results.csv"), cpu_table), (Path("docs/utility-results.csv"), table),
                          (Path("docs/pattern-programs.csv"), Path("bench/micro-lex-programs.csv").read_text()),

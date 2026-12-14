@@ -215,7 +215,11 @@ footer .brand { margin-right: auto; font-size: 23px }
 
 .status-link { color: var(--ink); text-decoration: underline; text-underline-offset: 3px }
 
-#scale-results, #session-results { font: 13px var(--mono); font-variant-numeric: tabular-nums }
+#scale-results, #session-results, #compact-results { font: 13px var(--mono); font-variant-numeric: tabular-nums }
+#compact .timing { grid-template-columns: 9ch minmax(0,1fr) 5ch 6ch }
+#compact .timing-key { font-family: var(--mono) }
+#compact .timing-key span::before { display: none }
+#compact .plot-head { flex-wrap: wrap; gap: 6px }
 .timing { display: grid; grid-template-columns: 65px 1fr 76px 70px; gap: 12px; align-items: center; min-height: 42px; text-align: right }
 #order .timing { grid-template-columns: 10ch 1fr 6ch 7ch }
 .timing > :first-child { text-align: left }

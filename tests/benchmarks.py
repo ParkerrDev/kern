@@ -494,6 +494,30 @@ class Pilot(unittest.TestCase):
                 for column, field in (("wall_ms", "ms"), ("cpu_ms", "cpu"), ("peak_kib", "rss")):
                     self.assertEqual(float(row[column]), median(s[field] for s in samples))
 
+    def test_compact_programs(self):
+        from compact import TASKS, cases, source
+        page = Page()
+        page.feed(Path("docs/index.html").read_text())
+        self.assertEqual(page.options["compact-metric"], ["source", "laws", "x86_64", "aarch64"])
+        self.assertIn("compact.json", page.links)
+        study = json.loads(Path("docs/compact.json").read_bytes())
+        data = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        self.assertEqual(set(study["programs"]), set(TASKS))
+        self.assertEqual(set(data["compact"]), set(TASKS))
+        for task, (expanded, compact, laws) in TASKS.items():
+            row = study["programs"][task]
+            self.assertEqual(row["laws"], source(laws))
+            chart = data["compact"][task]
+            for index, (kind, path) in enumerate((("expanded", expanded), ("compact", compact))):
+                inputs = source(path)
+                for key, value in inputs.items():
+                    self.assertEqual(row[kind][key], value)
+                self.assertEqual(chart["source"][index], inputs["tokens"])
+                self.assertEqual(chart["laws"][index], inputs["tokens"] + row["laws"]["tokens"])
+                for target in ("x86_64", "aarch64"):
+                    self.assertEqual(row[kind][target]["cases"], len(list(cases(task))))
+                    self.assertEqual(chart[target][index], row[kind][target]["bytes"])
+
     def test_page(self):
         page = Page()
         page.feed(Path("docs/index.html").read_text())

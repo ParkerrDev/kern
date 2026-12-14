@@ -421,7 +421,20 @@ function drawOrder() {
   drawTimingPairs($("order-results"), rows, "Z3", "Order");
 }
 
-function drawTimingPairs(plot, rows, first, second, groups = {}, label = "Kern") {
+function drawCompact() {
+  const metric = $("compact-metric").value || "source";
+  const unit = ["source", "laws"].includes(metric) ? "tokens" : "bytes";
+  const names = {median: "Median", between: "Interval", sensors: "Sensors", anomaly: "Outlier"};
+  const rows = Object.entries(kernData.compact).map(([task, data]) => [names[task], ...data[metric]]);
+  const total = column => rows.reduce((sum, row) => sum + row[column], 0);
+  $("compact-unit").textContent = unit === "tokens" ? "Tokens" : "ELF bytes";
+  $("compact-total").textContent = "Across the four programs, the expanded versions use " +
+    total(1).toLocaleString("en-US") + " " + unit + " and the shorter versions use " +
+    total(2).toLocaleString("en-US") + ".";
+  drawTimingPairs($("compact-results"), rows, "Long", "Short", {}, "Program", unit);
+}
+
+function drawTimingPairs(plot, rows, first, second, groups = {}, label = "Kern", unit = "ms") {
   const limit = Math.max(...rows.flatMap(row => row.slice(1)));
   const element = (tag, text = "") => {
     const node = document.createElement(tag);
@@ -448,16 +461,18 @@ function drawTimingPairs(plot, rows, first, second, groups = {}, label = "Kern")
       const bar = element("i");
       bar.style.width = (100 * value / limit) + "%";
       track.append(bar);
-      const number = element("span", value.toFixed(3));
+      const number = element("span", value.toFixed(unit === "ms" ? 3 : 0));
       if (value === languages.winner([single, shared])) {
         number.className = bar.className = "winner";
       }
       pair.append(number);
     }
-    pair.setAttribute("aria-label", name + ", " + first + " " + single + " ms, " + second + " " + shared + " ms");
+    pair.setAttribute("aria-label", name + ", " + first + " " + single + " " + unit + ", " + second + " " + shared + " " + unit);
     plot.append(pair);
   });
 }
+$("compact-metric").addEventListener("change", drawCompact);
+drawCompact();
 $("scale-case").addEventListener("change", drawScale);
 $("scale-metric").addEventListener("change", drawScale);
 drawScale();
