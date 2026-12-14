@@ -6,7 +6,7 @@
 
 [Download a renderer](https://parkerrdev.github.io/kern/#paint) and open README.txt in the extracted folder. Each ZIP includes the command-line program, its Kern source and three scenes. The [SHA-256 list](../../docs/downloads/paint/SHA256SUMS) detects download errors. These builds have no publisher signature.
 
-On each of the [six native runners](https://github.com/ParkerrDev/kern/actions/runs/49241691392), the CPU renderer matched 149 Rune frames (580,136 pixels), reproduced 138 of them with the device clip format and rejected 59 malformed streams. Each runner also matched 14 independently calculated blur scenes in both clip formats and rejected eight invalid filter streams and a module with one flipped bit. The [results](../../docs/paint-replay.json) identify the exact executables, fixtures and source. These checks cover offscreen rendering. GPU presentation and interactive windows require separate tests.
+On each of the [six native runners](https://github.com/ParkerrDev/kern/actions/runs/49243660179), the CPU renderer matched 149 Rune frames (580,136 pixels), reproduced 138 of them with the device clip format and rejected 59 malformed streams. Each runner also matched 15 blur scenes with independently calculated pixels in both clip formats and rejected nine invalid filter streams and a module with one flipped bit. The [results](../../docs/paint-replay.json) identify the exact executables, fixtures and source. These checks cover offscreen rendering. GPU presentation and interactive windows require separate tests.
 
 Run `python3 -B tests/paint_downloads.py` to check the six published archives offline. With the workflow's extracted paint-kits folder, rebuild them using `python3 -B -m rune.paint.downloads path/to/paint-kits docs/paint-replay.json -o build/repacked`.
 
@@ -101,7 +101,7 @@ The filter reuses the existing layer pool. A layer needs room for its source and
 
 | Check | Evidence and scope |
 | --- | --- |
-| Full scenes | The [independent calculation](blur_cases.py) uses binary64 interval integrals and unpaired Gaussian sums. Each native renderer matched 4,704 RGBA8 pixels across 14 scenes in both clip formats. The cases cover nested layers, offscreen input, clipping, additive color and wide filters. |
+| Full scenes | The [independent calculation](blur_cases.py) uses binary64 interval integrals and unpaired Gaussian sums. Each native renderer matched 5,231 RGBA8 pixels across 15 scenes in both clip formats. The [last case](kits.py) wraps the fractional blur in a cached parent that fills the remaining space exactly. The same input with one extra parent pixel must fail without producing output. The cases cover nested layers, offscreen input, clipping, additive color and wide filters. |
 | Shader | Rune's [scalar reference](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-ref/src/validate.rs#L37-L41) rejects layer blur. The [comparison](compare_blur.py) runs Rune's pinned [WGSL](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-paint/shaders/layer_blur.wgsl) on a GPU with Python preparing the [uniforms](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-render/src/layer_blur.rs#L578-L644). It compares the isolated filter before clipping or final sRGB encoding. |
 | Cross-platform demo | All six builds emitted identical RGBA8 bytes for the [three marks](../../docs/blur.krs). This checks consistency across platforms. The upstream shader comparison uses separate inputs. |
 

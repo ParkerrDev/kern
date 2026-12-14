@@ -665,7 +665,7 @@
           <img src="paint.png" loading="lazy" width="720" height="256" alt="The Kern mark as an outline, a triangle mesh and a shaded green icon">
           <figcaption class="caption">Kern drew this frame from 51 Rune records. All 184,320 pixels matched Rune on each of the six targets. <a href="paint.krs" download>Download the scene</a> · <a href="https://github.com/ParkerrDev/kern/tree/master/rune/paint#replay-the-kern-mark">Replay it</a></figcaption>
         </figure>
-        <p class="caption">On each target, the renderer matched 149 Rune frames (580,136 pixels) and rejected 67 malformed or over-budget inputs. <a href="https://github.com/ParkerrDev/kern/actions/runs/49241691392">Native runs</a> · <a href="paint-replay.json">Results by target</a></p>
+        <p class="caption">On each target, the renderer matched 149 Rune frames (580,136 pixels) and rejected 68 malformed or over-budget inputs. <a href="https://github.com/ParkerrDev/kern/actions/runs/49243660179">Native runs</a> · <a href="paint-replay.json">Results by target</a></p>
         <details id="paint-downloads">
           <summary>Download the Rune renderer</summary>
           <p class="caption">Render all three scenes from the command line. Each ZIP includes the program, Kern source, scenes and expected pixel hashes. These experimental builds have no publisher signature.</p>
@@ -677,7 +677,7 @@
         <details id="blur-demo">
           <summary>See Gaussian blur at three settings</summary>
           <img src="blur.png" loading="lazy" width="720" height="256" alt="Three Kern icons with no blur, a 2 pixel blur and a 9 pixel blur">
-          <p class="caption">All six builds drew the same pixels here. On 14 other scenes, every pixel matched an independent calculation. <a href="blur.krs" download>Download the scene</a></p>
+          <p class="caption">All six builds drew the same pixels here. On 15 other scenes, every pixel matched an independent calculation. One scene filled the 16 MiB layer pool exactly. <a href="blur.krs" download>Download the scene</a></p>
           <p class="caption">We also compared the Kern filter with Rune’s shader on an RTX 4060. Across 37,772 pixels, the largest channel difference was under 0.001214 on a scale of 0 to 1. <a href="blur.json">GPU results</a> · <a href="https://github.com/ParkerrDev/kern/tree/master/rune/paint#gaussian-layer-blur">How we tested it</a></p>
         </details>
         <details id="transforms">

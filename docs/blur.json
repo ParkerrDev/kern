@@ -1,7 +1,7 @@
 {
   "revision": "6310d14246e7dc3955f74990ef5604388c18e086",
   "shader_sha256": "e5a50472567927f02ca16340ed26359b490c16286051ce0f267f6cd4ac3223ed",
-  "probe_sha256": "1f5e7efae121ebd574786f305048d0fcc564367e8b33fc0b23e72637233df1c2",
+  "probe_sha256": "de282267328bd80a0cabe21f99b7a2c57a5e4333c2cab803379e543a666222cb",
   "wgpu": "0.33.0",
   "adapter": {
     "vendor": "NVIDIA",
