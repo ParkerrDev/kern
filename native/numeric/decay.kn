@@ -1,0 +1,7 @@
+proc decay(x:f64,t:f64) {
+    if !(t>=0.0) { return 1; }
+    let a=exp(-t);
+    emitValue(0,x*a);
+    emitValue(1,a);
+    return 0;
+}
