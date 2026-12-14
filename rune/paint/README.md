@@ -4,9 +4,9 @@
 
 ## Desktop executables
 
-[Download a renderer](https://parkerrdev.github.io/kern/#paint) and open README.txt in the extracted folder. Each ZIP includes the command-line program, its Kern source and three scenes. The [SHA-256 list](../../docs/downloads/paint/SHA256SUMS) detects download errors. These builds have no publisher signature.
+[Download a renderer](https://parkerrdev.github.io/kern/#paint) and open README.txt in the extracted folder. Each ZIP includes the command-line program, its Kern source and four scenes. The [SHA-256 list](../../docs/downloads/paint/SHA256SUMS) detects download errors. These builds have no publisher signature.
 
-On each of the [six native runners](https://github.com/ParkerrDev/kern/actions/runs/49243660179), the CPU renderer matched 149 Rune frames (580,136 pixels), reproduced 138 of them with the device clip format and rejected 59 malformed streams. Each runner also matched 15 blur scenes with independently calculated pixels in both clip formats and rejected nine invalid filter streams and a module with one flipped bit. The [results](../../docs/paint-replay.json) identify the exact executables, fixtures and source. These checks cover offscreen rendering. GPU presentation and interactive windows require separate tests.
+On each of the [six native runners](https://github.com/ParkerrDev/kern/actions/runs/49245912076), the CPU renderer matched 149 Rune frames (580,136 pixels), reproduced 138 of them with the device clip format and rejected 59 malformed streams. Each runner also matched 15 blur scenes with independently calculated pixels in both clip formats and rejected nine invalid filter streams and a module with one flipped bit. Each also matched 2,494 pixels across 28 image scenes in both clip formats and rejected 34 malformed image streams. The [results](../../docs/paint-replay.json) identify the exact executables, fixtures and source. These checks cover offscreen rendering. GPU presentation and interactive windows require separate tests.
 
 Run `python3 -B tests/paint_downloads.py` to check the six published archives offline. With the workflow's extracted paint-kits folder, rebuild them using `python3 -B -m rune.paint.downloads path/to/paint-kits docs/paint-replay.json -o build/repacked`.
 
@@ -51,10 +51,10 @@ For [Rune CPU scenes](https://github.com/anomalyco/rune/tree/6310d14246e7dc3955f
 
 | Bytes | Meaning |
 | --- | --- |
-| 0 to 3 | ASCII `KRS1` or `KRS2` for CPU reference clips, or `KRI1` for device clips. Filtered layers use `KRS3` or `KRI2` respectively |
+| 0 to 3 | ASCII `KRS1` or `KRS2` for CPU reference clips, or `KRI1` for device clips. Filtered layers use `KRS3` or `KRI2` respectively. Images use `KRS4` or `KRI3` |
 | 4 to 23 | Five unsigned 32-bit integers giving width, height, record count, atlas width and atlas height |
 | 24 to 39 | Four binary32 values giving premultiplied linear RGBA for the clear color |
-| From 40 | One byte per atlas texel in row order, then exactly the declared number of 128-byte records |
+| From 40 | One byte per glyph texel in row order, the [RGBA page](#rgba-images) for image tags only, then exactly the declared number of 128-byte records |
 
 Atlas dimensions are 1 through 2,048 on each axis. A single zero byte represents an unused one-pixel atlas. Rectangles, colors, parameters, UV fields and clips keep Rune's [instance layout](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-paint/src/instance.rs#L283-L301). The last 16 bytes hold four binary16 fade widths, four offset bytes and a packed clip radius word. The CPU convention divides offsets by 255. The device convention multiplies by a binary32 reciprocal of 127 and reserves each high bit for stop tables. The renderer rejects those flags. The original untagged triangle protocol below still requires zero in all 16 bytes.
 
@@ -64,8 +64,52 @@ Atlas dimensions are 1 through 2,048 on each axis. A single zero byte represents
 | 1, 3 | [Outer and inset shadows](shadow.kn), including holes, band windows and signed spread |
 | 2 | [Glyph masks](glyph.kn) with direct or bilinear sampling, rotation, a coverage exponent and transparent out-of-atlas reads |
 | 5, 6, 10 | [Strokes, dashed rings and text decoration](strokes.kn) and [triangles](coverage.kn) with per-edge smoothing |
+| 7 | [RGBA images](#rgba-images) with tint, wrapping, scaling, inversion and color conversion |
 | 8, 9 | [Layer scopes](composite.kn) with clipping, opacity, additive blending, cutouts, cached bounds and [Gaussian blur](#gaussian-layer-blur) |
 | 12 | Empty effect slots, following the reference renderer. No custom shader runs. |
+
+### RGBA images
+
+![One 16 by 16 image magnified with nearest and bilinear sampling, then mirrored](../../docs/images.png)
+
+The [fourth example](../../docs/images.krs) draws one sprite three ways. The first view takes the nearest texel, the second interpolates four neighbors and the last mirrors the sprite along both axes. Each copy shares the same 1,024 bytes of RGBA.
+
+Supply an `images` object alongside the glyph `atlas`. Its `width` and `height` are integers from 1 through 2,048. Its `data` array holds exactly four bytes per pixel in RGBA row order. The [encoder](scene.py) selects `KRS4` or `KRI3`. After the one-byte glyph data it writes two unsigned little-endian 32-bit image dimensions followed by the RGBA bytes. These tags also support filtered layers and the native turn layout. Earlier tags reject kind 7.
+
+The [sampler](image.kn) takes an integer source rectangle in `uv` (left, top, width and height). A nonempty slot must fit completely inside the page. Each individual tap extends, repeats or mirrors within that slot before adding the atlas origin. Use the fourth parameter for the mode. Values 0 and 1 fit the source to the destination. Values 2, 3 and 4 select extend, repeat and mirror with the origin and tile dimensions from `border`. A nonpositive tile extent yields transparent black. Kern checks the final sampling coordinates after clamping or period reduction and rejects nonfinite or out-of-range values before integer conversion.
+
+The third parameter holds the image flags. The default is straight-alpha sRGB with bilinear sampling. Bit values 1, 2 and 4 request premultiplied input, alpha tint and nearest sampling. Values 8 and 32 select Display P3 and BT.2020 primaries, with BT.2020 taking precedence. Value 16 selects linear UNORM bytes. Value 64 inverts the straight color in encoded sRGB. Tint uses only alpha. The opaque hint (128) makes no change in a linear frame. All color mixing here uses premultiplied linear light. The port currently accepts one uncompressed image page. It does not cover residency, mip selection, compressed textures or frames blended in encoded sRGB.
+
+The [Kern laws](image.laws.kn) check slot admission and four address expressions extracted from the task. They assume integral fields and in-slot tap indices. The [Lean model](../../proofs/Image.lean) checks signed wrapping, slot isolation and byte bounds for every channel. Neither proof covers the floating-point projection or color math. The replay also reads the last texel of a 2,048 by 2,048 page. The desktop input allowance includes the largest glyph page, RGBA page, headers and 65,536 records.
+
+#### GPU comparison
+
+Rune's [scalar reference](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-ref/src/validate.rs#L70) omits images. The [CPU reference for these tests](image_cases.py) calculates samples independently in binary64. Separately, the [GPU comparison](compare_images.py) draws 59 frames of 29 by 21 pixels on each adapter with the original pinned Rune shaders. The harness sets up the textures, instances and uniforms. A frame passes when every RGB channel is within three byte values, alpha within one and the root mean square error over all channels at most 0.5.
+
+| Vulkan adapter | [Original shader](../../docs/image-gpu.json) | [Local shader experiment](../../docs/image-variant.json) |
+| --- | ---: | ---: |
+| NVIDIA GeForce RTX 4060 Laptop GPU | 41 of 59 | 59 of 59 |
+| Intel RPL-S | 57 of 59 | 59 of 59 |
+
+All 17 positive-coordinate controls passed on both adapters. With a runtime divisor of 3, a separate compute probe gave a remainder of 1 for -12 on NVIDIA and 0 on Intel. The Intel discrepancies in the render test occurred at an exact tile boundary in two nearest-sampled scenes. The [experiment](image_variant.py) uses nonnegative dividends and checks exact nearest boundaries before flooring. Lean proves the integer identity for the folded index. The experiment changes shader text in memory and leaves the upstream checkout intact. These results characterize the tested stacks. They do not identify the cause in the compiler or driver, prove equivalence for all inputs or implement a GPU backend for Kern.
+
+Run the offline checks on Linux with QEMU for ARM64. The last two commands require Vulkan and the pinned Rune checkout. The original comparison returns a failure status for any missed tolerance. Redirecting its output preserves the report. Add `--baseline docs/image-gpu.json` to allow exactly the recorded mismatches on the same adapters or improvements that pass.
+
+```sh
+make cross
+python3 -B rune/paint/test_images.py
+python3 -B rune/paint/test_image_layers.py
+python3 -B rune/paint/test_image_laws.py
+lean -j1 -DwarningAsError=true proofs/Image.lean
+python3 -B -m rune.paint.build -o build/paint
+python3 -B -m rune.paint.demo --images > build/images.json
+python3 -B -m rune.paint.scene build/images.json > build/images.krs
+cmp docs/images.krs build/images.krs
+build/paint < build/images.krs > build/images.rgba
+magick docs/images.png -depth 8 rgba:- | cmp - build/images.rgba
+uv run --no-project --with wgpu==0.33.0 python -B -m rune.paint.compare_images build/paint --all-vulkan > build/image-gpu.json
+uv run --no-project --with wgpu==0.33.0 python -B -m rune.paint.image_variant build/paint > build/image-variant.json
+```
 
 ### Transformed layers
 
@@ -85,9 +129,9 @@ A plain layer with a turn uses Rune's [native layout](https://github.com/anomaly
 
 The [planner](plan.kn) maps the visible frame into each child's coordinates, then combines the [primitive bounds](footprint.kn) as it closes each group. The compositor samples the four nearest texels in linear light. It uses transparent black outside the source and applies additive saturation before interpolation. Singular transforms and samples behind the camera contribute nothing. A simple opaque scissor can draw directly into its parent. CPU layer fades retain the distinction between exact zero and a nonzero width that rounds to binary16 zero. The latter uses the negative zero bit pattern to prevent an incorrect scissor shortcut.
 
-A [group](instances.kn) can nest 16 levels. Groups without transforms or blur replay in strips of at most 65,536 pixels. A transformed or filtered group can sample across strip boundaries, so all its live surfaces must fit together in 1,048,576 pixels of linear RGBA (16 MiB). Closing a layer releases its space for the next sibling. The renderer rejects planned edges outside ±8,388,608 and caps clearing, shading and composition at 134,217,728 pixel visits per frame. Other address-space reservations include 64 MiB for output, 8 MiB for group records, 4 MiB for the atlas and 1 MiB for plans. Resident memory depends on the pages touched.
+A [group](instances.kn) can nest 16 levels. Groups without transforms or blur replay in strips of at most 65,536 pixels. A transformed or filtered group can sample across strip boundaries, so all its live surfaces must fit together in 1,048,576 pixels of linear RGBA (16 MiB). Closing a layer releases its space for the next sibling. The renderer rejects planned edges outside ±8,388,608 and caps clearing, shading and composition at 134,217,728 pixel visits per frame. Other address-space reservations include 64 MiB for output, 8 MiB for group records, 4 MiB for glyphs, 16 MiB for images and 1 MiB for plans. Resident memory depends on the pages touched.
 
-Cached bounds constrain drawing within one frame. Remaining gaps include persistent caching, larger filtered and transformed groups, backdrop blur, images, external effects, GPU presentation, input provenance, full application rendering and exact behavior at every floating-point boundary. Record checks cover the Kern input contract. A malformed JSON scene may fail at a different step than upstream.
+Cached bounds constrain drawing within one frame. Remaining gaps include persistent caching, larger filtered and transformed groups, backdrop blur, multi-page images, external effects, GPU presentation, input provenance, full application rendering and exact behavior at every floating-point boundary. Record checks cover the Kern input contract. A malformed JSON scene may fail at a different step than upstream.
 
 ### Gaussian layer blur
 
