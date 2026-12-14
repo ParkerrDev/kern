@@ -120,7 +120,7 @@ With your permission, `$kern-improve` can automatically file a reproducible issu
 
 ## What runs today
 
-From x86-64 Linux, Kern can [build console programs](native/desktop) for Linux, macOS and Windows on both x86-64 and ARM64. Five programs passed [71 checks on each target](docs/desktop-replay.json).
+From x86-64 Linux, Kern can [build console programs](native/desktop) for Linux, macOS and Windows on both x86-64 and ARM64. Seven programs passed [105 checks on each target](docs/desktop-replay.json).
 
 | Example | What to try |
 | --- | --- |
@@ -141,7 +141,7 @@ In the [partial Rune port](rune), Kern handles layout, clicks, keyboard input, a
 
 Run `make solver todo` and `./build/rune-todo` to [try a scrolling list](rune/todo) with keyboard navigation and two animation modes.
 
-Run `make rune-test` for the library and application tests and the Lean list proof. After `make cross`, run `python3 -B -m bench.desktop` to build the five console programs, including the switch logic, for all six targets.
+Run `make rune-test` for the library and application tests and the Lean list proof. After `make cross`, run `python3 -B -m bench.desktop` to build the seven console programs, including the switch logic, for all six targets.
 
 ### Linux tools
 

@@ -11,7 +11,7 @@ from evaluation.builds.runner import crc32c
 
 # Keep tests/native.py out of the import path for the desktop package.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "native"))
-from desktop.build import HERE, ROOT, module_object
+from desktop.build import HERE, ROOT, module_object, verify_image
 
 KERN = ROOT / "kern-cross"
 RELEASE = (sys.executable, "-B", "-m", "native.desktop.build")
@@ -40,6 +40,17 @@ class Desktop(unittest.TestCase):
         self.spec.write_text("spec(x) = out == x")
         self.out = self.work / "program"
         self.module = self.work / "module.kpm"
+
+    def test_replayed_images(self):
+        code = b"KPM1ab"
+        verify_image(code, code, False)
+        verify_image(b"host" + code + b"tail", code, True)
+        for image, expected, linked in [
+            (b"host" + code, code, False), (code + code, code, True),
+            (b"hostKPM1ac", code, True), (b"", b"", False),
+        ]:
+            with self.subTest(image=image), self.assertRaises(ValueError):
+                verify_image(image, expected, linked)
 
     def release(self, target, *flags, output=None, status=0):
         return invoke(*RELEASE, self.src, "--target", target, "--spec", self.spec,

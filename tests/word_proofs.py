@@ -52,19 +52,30 @@ class WordProof(unittest.TestCase):
             out = cls.work / f"{name}-{arch}"
             src = EX / f"{name}.kn"
             spec = EX / "specs" / src.name
-            build = [ROOT / "kern-cross", "build", src, "--target", arch, *LOCAL]
-            invoke(cls.work, *build, "--spec", spec, "-o", out)
-            invoke(cls.work, ROOT / "kern", "audit", out)
+            port = EX / "ports" / (out.name + ".kn")
+            cls.src.write_bytes(invoke(cls.work, ROOT / "build/kernfmt", port).stdout)
+            flags = ("--target", arch, *LOCAL)
+            for mode in ((), ("--module",)):
+                artifact = out.with_suffix(".kpm") if mode else out
+                check = (*flags, *mode, "--spec", spec)
+                cls.build(src, check, artifact)
+                invoke(cls.work, ROOT / "kern", "audit", artifact)
+                for source in (port, cls.src):
+                    cls.compare(source, check, artifact)
             if name == "vote-bits":
-                port = EX / "ports" / (out.name + ".kn")
-                formatted = invoke(cls.work, ROOT / "build/kernfmt", port).stdout
-                cls.src.write_bytes(formatted)
+                laws = (*flags, "--strict", "--laws", EX / "vote-bits.laws.kn")
                 for source in (src, port, cls.src):
-                    build[2] = source
-                    invoke(cls.work, *build, "--strict", "--laws", EX / "vote-bits.laws.kn",
-                           "-o", cls.output)
-                    if cls.output.read_bytes() != out.read_bytes():
-                        raise AssertionError("portable, checked and formatted images must agree")
+                    cls.compare(source, laws, out)
+
+    @classmethod
+    def build(cls, source, flags, output):
+        invoke(cls.work, ROOT / "kern-cross", "build", source, *flags, "-o", output)
+
+    @classmethod
+    def compare(cls, source, flags, expected):
+        cls.build(source, flags, cls.output)
+        if cls.output.read_bytes() != expected.read_bytes():
+            raise AssertionError(f"{source} differs from {expected.name}")
 
     def error(self, source, *args):
         self.src.write_text(source)

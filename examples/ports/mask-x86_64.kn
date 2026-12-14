@@ -1,0 +1,4 @@
+fn main(a,b,m) = bytes.checked(
+    bytes.checked(a,m) "48 21 c8",
+    bytes.checked(b,bytes.checked(m) "48 f7 d0") "48 21 c8"
+) "48 09 c8"

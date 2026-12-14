@@ -565,9 +565,12 @@ function showDesktop() {
     clamp: "Values below zero become zero. Values above 100 become 100. Every other input stays unchanged.",
     median: "Return the middle reading, even if two readings tie. The spec covers all signed 64-bit triples.",
     interval: "Return 1 when the middle argument lies in the closed interval from the first to the last. Reversed bounds return 0.",
+    "vote-bits": "For each bit, take the value that appears at least twice. The inputs 43, 40 and 46 give 42. If two copies share a bad bit, that error wins.",
+    mask: "Take each bit from the first input where the mask is 1 and from the second where it is 0. A mask of −1 selects the entire first input.",
     odd: "Double the input and add one with 64-bit wraparound. Each CPU uses different checked assembly and literal instruction bytes."
   };
-  $("port-name").textContent = name === "application" ? "Lights app" : name === "todo" ? "Todo app" : name;
+  const names = {application: "Lights app", todo: "Todo app", "vote-bits": "Bitwise majority", mask: "Bit mask"};
+  $("port-name").textContent = names[name] || name;
   $("port-results").replaceChildren();
   for (const [system, label] of Object.entries(labels)) {
     const row = document.createElement("tr");

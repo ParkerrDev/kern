@@ -1,4 +1,5 @@
 """Check desktop receipts against the source and replay the switch for the site."""
+import argparse
 import csv
 import json
 import re
@@ -8,7 +9,8 @@ from hashlib import sha256
 from pathlib import Path
 
 from bench.bridge.report import timings
-from bench.desktop import TARGETS, checks, digest, manifest, programs
+from bench.desktop import TARGETS, checks, digest, manifest, programs, proof_flags
+from native.desktop.build import verify_image
 from native.desktop.replay import PROGRAMS
 from rune.hello.build import SPEC, compose
 from tools.todo_downloads import desktop_sizes
@@ -95,13 +97,71 @@ def applications(work):
     return sizes
 
 
-def desktop():
+def console_records():
     with Path("docs/desktop.csv").open(newline="") as stream:
         table = list(csv.DictReader(stream))
     runs = json.loads(Path("docs/desktop-replay.json").read_bytes())["results"]
+    return table, runs
+
+
+def desktop():
+    table, runs = console_records()
     with tempfile.TemporaryDirectory(dir="build") as tmp:
         work = Path(tmp)
         sizes = validate(table, runs, work)
         sizes["application"] = applications(work)
         sizes["todo"] = desktop_sizes()
         return {"sizes": sizes, "travel": travel(work), "timings": timings()}
+
+
+def rebuild(work, cpu, linked, name, source, spec):
+    output = work / "local"
+    flags = ["--module"] if linked else []
+    sources = [source]
+    if name == "mask":
+        sources.append(Path(f"examples/ports/mask-{cpu}.kn"))
+    elif name == "vote-bits":
+        sources.append(Path("examples/vote-bits.kn"))
+    results = []
+    for path in sources:
+        subprocess.run(["./kern-cross", "build", path, "--target", cpu, "--spec", spec,
+                        *flags, *proof_flags(name), "-o", output], check=True, timeout=30)
+        results.append(output.read_bytes())
+    if results[0] != results[-1]:
+        raise ValueError(f"{cpu} {name} differs across source forms")
+    return results[0]
+
+
+def verify_kit(folder):
+    """Read a workflow artifact as data. Only run the local compiler."""
+    table, runs = console_records()
+    if (folder / "desktop.csv").read_bytes() != Path("docs/desktop.csv").read_bytes():
+        raise ValueError("unexpected build record")
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        validate(table, runs, work)
+        images = {(r["target"], r["program"]): r["sha256"] for r in table}
+        builds = {}
+        for receipt in runs:
+            target = receipt["target"]
+            cpu, system = TARGETS[target]
+            directory = folder / target
+            if digest(directory / "cases.json") != receipt["cases_sha256"]:
+                raise ValueError(f"changed cases for {target}")
+            linked = system != "linux"
+            for name, source, spec, _ in programs(cpu, work):
+                filename = name + (".exe" if system == "windows" else "")
+                image = (directory / filename).read_bytes()
+                if sha256(image).hexdigest() != images[target, filename]:
+                    raise ValueError(f"changed image for {target} {name}")
+                key = cpu, name, linked
+                if key not in builds:
+                    builds[key] = rebuild(work, cpu, linked, name, source, spec)
+                verify_image(image, builds[key], linked)
+            print(target, len(PROGRAMS), "modules" if linked else "executables")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=verify_kit.__doc__)
+    parser.add_argument("folder", type=Path, help="unpacked desktop workflow artifact")
+    verify_kit(parser.parse_args().folder)

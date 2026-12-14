@@ -51,6 +51,12 @@ class Pilot(unittest.TestCase):
             "examples/raw.kn": 35, "examples/raw-arm.kn": 41,
             "examples/ports/odd-x86_64.kn": 72, "examples/ports/odd-aarch64.kn": 78,
             "proofs/RawPorts.lean": 2084,
+            "examples/vote-bits.kn": 19, "examples/vote-bits.laws.kn": 85,
+            "examples/specs/vote-bits.kn": 22,
+            "examples/ports/vote-bits-x86_64.kn": 58, "examples/ports/vote-bits-aarch64.kn": 68,
+            "examples/mask.kn": 18, "examples/specs/mask.kn": 20,
+            "examples/ports/mask-x86_64.kn": 54, "examples/ports/mask-aarch64.kn": 63,
+            "proofs/WordProof.lean": 2656, "proofs/WordCode.lean": 1036,
         }
         for path, expected in counts.items():
             with self.subTest(path=path):

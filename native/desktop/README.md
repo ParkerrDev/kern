@@ -42,7 +42,7 @@ and the calling convention, including 512 emulated bridge calls. The
 corruption checks. The [prices example](../../examples/prices.kn) reads a relocated immutable list.
 An emulated call starts at the bridge, without a Windows or macOS loader.
 
-The second command builds each of five programs twice in separate output
+The second command builds each of seven programs twice in separate output
 locations, compares the bytes, records the source, specification, image
 and case file hashes in `build/desktop/desktop.csv`, and runs the Linux
 images. ARM64 Linux uses `qemu-aarch64-static`. Use `--build-only` to
@@ -51,13 +51,44 @@ takes each directory to its matching OS and CPU. On the target, run
 `python3 -B replay.py` or `python -B replay.py` from that directory.
 Keep the CSV in the parent directory to check the case file against the build.
 
-Each replay checks 36 results and 35 invalid requests, including both
+Each replay checks 56 results and 49 invalid requests, including both
 signed endpoints, misplaced signs, bad arity and numbers outside i64.
+The [voter](../../examples/specs/vote-bits.kn) uses checked assembly
+and literal bytes for the target CPU. The [selector](../../examples/mask.kn)
+uses portable word operations. Both build with `--spec --order --no-solver`.
+Cases include disjoint faults, a shared low bit and a mask with only
+the sign bit set.
 It checks standard output, standard error and exit status. A successful
 run prints a JSON receipt with the OS release and case file hash. Compare
 the hash before associating it with a particular build. File sizes include
 headers, alignment, host code and any embedded signature, excluding shared
 libraries. They measure neither memory use nor speed.
+
+## Rebuild the native replay
+
+The [recorded run](https://github.com/ParkerrDev/kern/actions/runs/49236151560)
+used Clang and LLD 18.1.3. It ran 105 cases on each of six native targets.
+While the artifact is available, run the following from the repository root
+with the recorded sources, the solver and the cross compiler.
+
+```sh
+gh run download 49236151560 -n desktop -D build/recorded
+python3 -B -m tools.ports build/recorded
+```
+
+The [check](../../tools/ports.py) reads the artifact without executing it.
+It matches all 42 images against the [build record](../../docs/desktop.csv)
+and the six case files against the [receipts](../../docs/desktop-replay.json).
+It regenerates the expected cases from the sources and specifications.
+On a local rebuild with Clang and LLD 23.1.5, all 14 Linux images matched
+byte for byte. Windows and macOS host executables differed across builds.
+All 28 contained exactly one copy of the corresponding rebuilt Kern module.
+The replay used checked instructions for the voter and portable Kern for
+the selector. The rebuild also checks the [portable voter](../../examples/vote-bits.kn)
+and the selector written entirely with checked bytes for
+[x86-64](../../examples/ports/mask-x86_64.kn) and [ARM64](../../examples/ports/mask-aarch64.kn).
+Their Linux executables and KPM1 modules match the replayed versions exactly.
+This check does not establish that the host calls the module correctly.
 
 ## What the proof covers
 

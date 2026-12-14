@@ -338,6 +338,9 @@ GUIDES = {
     "quorumExample": ("Protected integer and Boolean", "examples/protected.kn"),
     "portCode": ("Portable signed wraparound", "examples/odd.kn"),
     "portLaws": ("Three arithmetic ranges and an impossible result", "examples/odd.laws.kn"),
+    "maskX86": ("Selector in checked x86-64 bytes", "examples/ports/mask-x86_64.kn"),
+    "maskArm": ("Selector in checked ARM64 bytes", "examples/ports/mask-aarch64.kn"),
+    "maskSpec": ("Portable bit selection contract", "examples/specs/mask.kn"),
     "wordProof": ("Bitwise proof rule and disjoint fault recovery", "proofs/WordProof.lean"),
     "wordCode": ("Voter and selector function bodies on both CPUs", "proofs/WordCode.lean"),
     "wordExample": ("Majority laws and shared faults", "examples/vote-bits.laws.kn"),
@@ -587,7 +590,7 @@ LIST_RULES = ["seqExample", "seqParser", "seqTests", "seqModel", "seqReplay", "s
 PAIR_RUNS = ["pairRace", "pairStudy", "pairSource", "pairModel", "pairTests"]
 ORDER_RULES = ["orderSource", "orderModel", "orderTests", "orderCrosscheck"]
 PORTS = ["cpu", "portCode", "portLaws", "portProof", "portReplay",
-         "wordProof", "wordCode", "wordExample", "wordTest"]
+         "wordProof", "wordCode", "wordExample", "wordTest", "maskSpec", "maskX86", "maskArm"]
 SCALE_BUILD = ["tailModel", "tailTests", "registerChainModel", "registerChainTests",
                "registerChainDriver", "registerChainRaw", "registerChainTable", "chainDriver", "chainOracle", "chainReplay", "chainTests",
                "startupDriver", "startupRaw", "startupTable", "startupApps", "startupProfile", "startupX86", "startupARM", "startupCPU",

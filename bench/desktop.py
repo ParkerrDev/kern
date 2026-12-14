@@ -31,9 +31,6 @@ def programs(cpu, work):
         ([0, 0, 0, 1, 6, 146, 106], 1), ([0, 0, 0, 1, 6, 145, 106], 0),
         ([0, 0, 0, 0, 6, HI, LO], 0), ([1, 160000, 0, 0, 8, 0, 0], 160000)]
 
-
-def word_programs(cpu):
-    specs = ROOT / "examples/specs"
     # Disjoint damage across all three inputs, one shared error and
     # individual positions covering the high and low ends of a word.
     examples = (*TRIPLES, (43, 40, 46), (43, 42, 43), (LO, HI, -1), (-1, 0, LO))
@@ -57,6 +54,10 @@ def manifest(target, cases):
     return (json.dumps(dict(target=target, programs=cases), indent=2)+"\n").encode()
 
 
+def proof_flags(name):
+    return ("--order", "--no-solver") if name in ("vote-bits", "mask") else ()
+
+
 def prepare(target, folder, run_linux=True):
     cpu, system = TARGETS[target]
     folder.mkdir(parents=True, exist_ok=True)
@@ -64,8 +65,8 @@ def prepare(target, folder, run_linux=True):
     cases = []
     with tempfile.TemporaryDirectory(dir=folder) as tmp:
         work = Path(tmp)
-        for name, source, spec, good in (*programs(cpu, work), *word_programs(cpu)):
-            flags = ("--order", "--no-solver") if name in ("vote-bits", "mask") else ()
+        for name, source, spec, good in programs(cpu, work):
+            flags = proof_flags(name)
             output = folder / (name + (".exe" if system == "windows" else ""))
             build(source, spec, output, target, flags)
             image = output.read_bytes()

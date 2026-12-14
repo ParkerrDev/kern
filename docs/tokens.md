@@ -79,6 +79,10 @@ These counts use o200k_base on each exact file. The [separate Kern laws](../exam
 
 The [portable voter](../examples/vote-bits.kn) uses 19 tokens. The two checked ports use [58 on x86-64](../examples/ports/vote-bits-x86_64.kn) and [68 on ARM64](../examples/ports/vote-bits-aarch64.kn). Each produces exactly the same Linux executable as the portable source on its CPU. The [specification](../examples/specs/vote-bits.kn) costs 22 tokens once across targets. With that specification the totals are 41 tokens for one portable source and 148 for both ports. The [fault laws](../examples/vote-bits.laws.kn) cost another 85 tokens if supplied separately. These are complete source files in o200k_base. They exclude prompts, retries and independent verification. The two Lean files also cover the selector and use [2,656](../proofs/WordProof.lean) and [1,036](../proofs/WordCode.lean) tokens.
 
+### Selecting bits
+
+The [portable selector](../examples/mask.kn) uses 18 tokens. The versions written with checked instruction bytes use [54 on x86-64](../examples/ports/mask-x86_64.kn) and [63 on ARM64](../examples/ports/mask-aarch64.kn). The [shared specification](../examples/specs/mask.kn) adds 20 tokens. That gives 38 tokens for the portable source and specification, or 137 for the two ports and specification. The [replay check](../native/desktop/README.md#rebuild-the-native-replay) compares their emitted code on the six desktop targets.
+
 ## Counting
 
 The [driver](../bench/tokens.py) encodes each complete file separately with tiktoken 0.14.0 and o200k_base, including whitespace. It adds any separate law file. The task column also counts the shared brief once per submission. The last cost column divides the sum charged to all submissions, including failures, by the number passing all their cases. With zero passes the ratio is undefined. Here every submission passed, so the last two costs agree.

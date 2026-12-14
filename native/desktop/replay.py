@@ -7,7 +7,8 @@ import platform
 import subprocess
 import sys
 
-PROGRAMS = {"clamp": 15, "interval": 13, "median": 13, "odd": 15, "lights": 15}
+PROGRAMS = {"clamp": 15, "interval": 13, "median": 13, "odd": 15, "lights": 15,
+            "vote-bits": 17, "mask": 17}
 
 
 def replay(directory, expected, prefix=(), index=None):
@@ -16,7 +17,7 @@ def replay(directory, expected, prefix=(), index=None):
     if pack["target"] != expected:
         raise ValueError(f"expected {expected}, found {pack['target']}")
     suffix = ".exe" if expected.endswith("-windows") else ""
-    sizes = {name + suffix: count for name, count in (PROGRAMS | {"vote-bits": 17, "mask": 17}).items()}
+    sizes = {name + suffix: count for name, count in PROGRAMS.items()}
     programs = pack["programs"]
     if len(programs) != len(sizes) or {p["name"]: len(p["cases"]) for p in programs} != sizes:
         raise ValueError("unexpected programs or case counts")

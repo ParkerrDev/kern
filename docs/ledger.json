@@ -879,7 +879,10 @@
           "wordProof",
           "wordCode",
           "wordExample",
-          "wordTest"
+          "wordTest",
+          "maskSpec",
+          "maskX86",
+          "maskArm"
         ]
       },
       {
@@ -897,7 +900,10 @@
           "wordProof",
           "wordCode",
           "wordExample",
-          "wordTest"
+          "wordTest",
+          "maskSpec",
+          "maskX86",
+          "maskArm"
         ]
       },
       {
@@ -915,7 +921,10 @@
           "wordProof",
           "wordCode",
           "wordExample",
-          "wordTest"
+          "wordTest",
+          "maskSpec",
+          "maskX86",
+          "maskArm"
         ]
       },
       {
@@ -933,7 +942,10 @@
           "wordProof",
           "wordCode",
           "wordExample",
-          "wordTest"
+          "wordTest",
+          "maskSpec",
+          "maskX86",
+          "maskArm"
         ]
       },
       {
@@ -951,7 +963,10 @@
           "wordProof",
           "wordCode",
           "wordExample",
-          "wordTest"
+          "wordTest",
+          "maskSpec",
+          "maskX86",
+          "maskArm"
         ]
       },
       {
@@ -969,7 +984,10 @@
           "wordProof",
           "wordCode",
           "wordExample",
-          "wordTest"
+          "wordTest",
+          "maskSpec",
+          "maskX86",
+          "maskArm"
         ]
       },
       {
@@ -987,7 +1005,10 @@
           "wordProof",
           "wordCode",
           "wordExample",
-          "wordTest"
+          "wordTest",
+          "maskSpec",
+          "maskX86",
+          "maskArm"
         ]
       },
       {
@@ -1005,7 +1026,10 @@
           "wordProof",
           "wordCode",
           "wordExample",
-          "wordTest"
+          "wordTest",
+          "maskSpec",
+          "maskX86",
+          "maskArm"
         ]
       },
       {
@@ -1023,7 +1047,10 @@
           "wordProof",
           "wordCode",
           "wordExample",
-          "wordTest"
+          "wordTest",
+          "maskSpec",
+          "maskX86",
+          "maskArm"
         ]
       },
       {
@@ -2336,7 +2363,10 @@
           "wordProof",
           "wordCode",
           "wordExample",
-          "wordTest"
+          "wordTest",
+          "maskSpec",
+          "maskX86",
+          "maskArm"
         ]
       },
       {
@@ -5927,7 +5957,10 @@
           "wordProof",
           "wordCode",
           "wordExample",
-          "wordTest"
+          "wordTest",
+          "maskSpec",
+          "maskX86",
+          "maskArm"
         ]
       },
       {
@@ -25104,7 +25137,10 @@
           "wordProof",
           "wordCode",
           "wordExample",
-          "wordTest"
+          "wordTest",
+          "maskSpec",
+          "maskX86",
+          "maskArm"
         ],
         "core": false,
         "fixture_digest": null,
@@ -25125,7 +25161,10 @@
           "wordProof",
           "wordCode",
           "wordExample",
-          "wordTest"
+          "wordTest",
+          "maskSpec",
+          "maskX86",
+          "maskArm"
         ],
         "core": false,
         "fixture_digest": null,
@@ -25146,7 +25185,10 @@
           "wordProof",
           "wordCode",
           "wordExample",
-          "wordTest"
+          "wordTest",
+          "maskSpec",
+          "maskX86",
+          "maskArm"
         ],
         "core": false,
         "fixture_digest": null,
@@ -25167,7 +25209,10 @@
           "wordProof",
           "wordCode",
           "wordExample",
-          "wordTest"
+          "wordTest",
+          "maskSpec",
+          "maskX86",
+          "maskArm"
         ],
         "core": false,
         "fixture_digest": null,
@@ -25188,7 +25233,10 @@
           "wordProof",
           "wordCode",
           "wordExample",
-          "wordTest"
+          "wordTest",
+          "maskSpec",
+          "maskX86",
+          "maskArm"
         ],
         "core": false,
         "fixture_digest": null,
@@ -25209,7 +25257,10 @@
           "wordProof",
           "wordCode",
           "wordExample",
-          "wordTest"
+          "wordTest",
+          "maskSpec",
+          "maskX86",
+          "maskArm"
         ],
         "core": false,
         "fixture_digest": null,
@@ -27261,7 +27312,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "dde25115f0c5d7311cf15a49f433a6de6a8f7c5c7c70ead6f69a5af79cd906eb"
+      "sha256": "c1b5eb5919dbdab63c65501dc7595f2eb242bc9afcff4f37ec47bcf789ff71f4"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -28907,6 +28958,21 @@
       "label": "Three arithmetic ranges and an impossible result",
       "path": "examples/odd.laws.kn",
       "sha256": "a11b5a015b1e60f0900b9265316ab7255067ebb609e12c0eaa7edce5a504e097"
+    },
+    "maskX86": {
+      "label": "Selector in checked x86-64 bytes",
+      "path": "examples/ports/mask-x86_64.kn",
+      "sha256": "069f9b4ccf42a7de590f2b0b50c2626519ae444a63a5ae09f2a6c025f35d7c46"
+    },
+    "maskArm": {
+      "label": "Selector in checked ARM64 bytes",
+      "path": "examples/ports/mask-aarch64.kn",
+      "sha256": "9fe964399c2e2bff82c6863adc7ede390a75aebf4d41c6d81a13def398571ca4"
+    },
+    "maskSpec": {
+      "label": "Portable bit selection contract",
+      "path": "examples/specs/mask.kn",
+      "sha256": "5364921f7c20b9d396cd461b3fd2f8cafc826ca23c2b727f4134b3fe8691aab6"
     },
     "wordProof": {
       "label": "Bitwise proof rule and disjoint fault recovery",

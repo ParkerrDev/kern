@@ -40,6 +40,13 @@ def assemble_bridge(work, cpu, system, arity, size, entry, fast_crc):
     return obj
 
 
+def verify_image(image, expected, linked):
+    # Hosts depend on the platform linker. Check the entire Kern payload.
+    matches = image.count(expected) == 1 if linked else image == expected
+    if not expected or not matches:
+        raise ValueError("Kern build differs from replay")
+
+
 def build(source, spec, output, target, flags=()):
     cpu, system = TARGETS[target]
     source, spec = source.resolve(strict=True), spec.resolve(strict=True)
@@ -56,8 +63,7 @@ def build(source, spec, output, target, flags=()):
             obj, arity = module_object(work, source, spec, cpu, system, flags)
             SYSTEMS[system].build(work, cpu, obj, exe, arity)
             module = (work / "module.kpm").read_bytes()
-            if exe.read_bytes().count(module) != 1:
-                raise ValueError("link changed the embedded module")
+            verify_image(exe.read_bytes(), module, linked=True)
         exe.chmod(0o755)
         exe.replace(output)
 

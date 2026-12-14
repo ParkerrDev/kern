@@ -625,7 +625,7 @@
         <div class="label">Native applications</div>
         <h2 id="ports-title">One spec, six builds.</h2>
         <p>An agent can change the instructions for a different CPU while keeping the same rule for the result.</p>
-        <p>Two Rune apps and five console programs ran on all six targets. The compiler runs on x86&#8209;64 Linux.</p>
+        <p>Two Rune apps and seven console programs ran on all six targets. The compiler runs on x86&#8209;64 Linux.</p>
         <label for="port-program">Compare executable sizes</label>
         <div class="selectbox">
           <select id="port-program">
@@ -635,6 +635,8 @@
             <option value="clamp">Clamp a number</option>
             <option value="median">Median of three</option>
             <option value="interval">Interval membership</option>
+            <option value="vote-bits">Bitwise majority</option>
+            <option value="mask">Select bits by mask</option>
             <option value="odd">Odd number · CPU instructions</option>
           </select>
           <svg class="i down"><use href="#arrow"/></svg>
@@ -693,7 +695,7 @@
             </details>
           </div>
         </div>
-        <p class="caption">Executable bytes include platform headers and alignment. Shared libraries and bundle resources are excluded. <a href="https://github.com/ParkerrDev/kern/actions/runs/49214453683">Console runs</a> · <a href="desktop-replay.json">71 cases per target</a> · <a href="desktop.csv" download>Download CSV</a></p>
+        <p class="caption">Executable bytes include platform headers and alignment. Shared libraries and bundle resources are excluded. <a href="https://github.com/ParkerrDev/kern/actions/runs/49236151560">Console runs</a> · <a href="desktop-replay.json">105 cases per target</a> · <a href="desktop.csv" download>Download CSV</a></p>
         <p class="caption">Both apps passed scene tests without a display. We also tested mouse and keyboard input on Linux. <a href="https://github.com/ParkerrDev/kern/actions/runs/49228235579">Lights run</a> · <a href="lights-replay.json" aria-label="Lights results">Results</a> · <a href="https://github.com/ParkerrDev/kern/actions/runs/49228231673">Todo run</a> · <a href="todo-replay.json" aria-label="Todo results">Results</a></p>
       </div>
     </section>

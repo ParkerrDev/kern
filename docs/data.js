@@ -6381,6 +6381,22 @@ const kernData = {
         "aarch64-macos": 50144,
         "aarch64-linux": 10148
       },
+      "vote-bits": {
+        "x86_64-windows": 2560,
+        "x86_64-macos": 12992,
+        "x86_64-linux": 602,
+        "aarch64-windows": 3072,
+        "aarch64-macos": 50144,
+        "aarch64-linux": 700
+      },
+      "mask": {
+        "x86_64-windows": 2560,
+        "x86_64-macos": 12992,
+        "x86_64-linux": 590,
+        "aarch64-windows": 3072,
+        "aarch64-macos": 50144,
+        "aarch64-linux": 676
+      },
       "application": {
         "aarch64-linux": 75328,
         "aarch64-macos": 112144,
