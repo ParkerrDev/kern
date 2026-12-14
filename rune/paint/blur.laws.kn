@@ -1,15 +1,15 @@
-# A pixel occupies 16 bytes. Two full surfaces must fit after the live prefix.
-law accepted(base,w,h,scratch) =
-  (main(base,w,h,scratch) >= 0) ==
-  (0 <= base && 0 < w && 0 < h && 16 * base + 32 * w * h <= 16777216)
+# Wide filters use the smaller image as scratch. Direct filters use rw=w and rh=h.
+law accepted(base,w,h,rw,rh,scratch) =
+  (main(base,w,h,rw,rh,scratch) >= 0) ==
+  (0 <= base && 0 < rw <= w && 0 < rh <= h &&
+   16 * base + 16 * w * h + 16 * rw * rh <= 16777216)
 
-law separate(base,w,h) req main(base,w,h,0) >= 0 = {
-  let source = main(base,w,h,0);
-  let work = main(base,w,h,1);
-  let size = 16 * w * h;
-  16 * base <= source && source + size <= work && work + size <= 16777216
+law separate(base,w,h,rw,rh) req main(base,w,h,rw,rh,0) >= 0 = {
+  let source = main(base,w,h,rw,rh,0);
+  let work = main(base,w,h,rw,rh,1);
+  16 * base <= source && source + 16 * w * h <= work && work + 16 * rw * rh <= 16777216
 }
 
-law tight(base,w,h) req main(base,w,h,0) >= 0 =
-  main(base,w,h,0) == 16 * base &&
-  main(base,w,h,1) == 16 * base + 16 * w * h
+law tight(base,w,h,rw,rh) req main(base,w,h,rw,rh,0) >= 0 =
+  main(base,w,h,rw,rh,0) == 16 * base &&
+  main(base,w,h,rw,rh,1) == 16 * base + 16 * w * h

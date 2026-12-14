@@ -11,7 +11,7 @@
     let h = load32(packet, 4);
     let plus = load32(packet, 8);
     let sigma = field(3);
-    if w < 1 || h < 1 || w > 524288 || h > 524288 || w * h > 524288
+    if w < 1 || h < 1 || w > 1048576 || h > 1048576 || w * h > 1048576
       || plus > 1 || !isfinite(sigma) || sigma <= f32(0) {
       return 64;
     }

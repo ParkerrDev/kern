@@ -20,9 +20,9 @@ HEADER = struct.Struct("<IIIf")
 PIXEL = struct.Struct("<4f")
 
 
-def run(cmd, packet, status=0):
+def run(cmd, packet, status=0, *, timeout=15):
     result = subprocess.run(
-        cmd, input=packet, capture_output=True, timeout=15, check=False
+        cmd, input=packet, capture_output=True, timeout=timeout, check=False
     )
     if result.returncode != status or result.stderr or (status and result.stdout):
         raise AssertionError(
@@ -97,6 +97,34 @@ def full_pool(cmd):
         raise AssertionError("identity blur changed pixels at the pool limit")
 
 
+def reduced_pool(cmd):
+    # 252 * 4096 + 32 * 512 fills the pool. Only the last scratch texel
+    # receives the impulse. Its footprint is fractional along the x axis.
+    w, h, sigma = 252, 4096, 24
+    color = (0.25, 0.5, 0.75, 1.0)
+    data = bytearray(w * h * PIXEL.size)
+    PIXEL.pack_into(data, -PIXEL.size, *color)
+    output = run(cmd, HEADER.pack(w, h, 0, sigma) + data, timeout=45)
+    if len(output) != len(data) or any(memoryview(output)[: -128 * w * PIXEL.size]):
+        raise AssertionError("unexpected extent of wide corner impulse")
+
+    # Integrate one source pixel, apply the normalized center tap, then
+    # interpolate toward transparent black beyond the last texel.
+    weight = 1.0
+    for scale in (w / 32, h / 512):
+        width = math.sqrt(sigma**2 - (scale**2 - 1) / 4) / scale
+        radius = math.ceil(3 * width)
+        norm = math.fsum(
+            math.exp(-0.5 * (i / width) ** 2) for i in range(-radius, radius + 1)
+        )
+        weight *= (0.5 + 0.5 / scale) / (scale * norm)
+    for value, channel in zip(
+        PIXEL.unpack_from(output, -PIXEL.size), color, strict=True
+    ):
+        if not math.isclose(value, channel * weight, rel_tol=1e-5):
+            raise AssertionError(("wide corner impulse", value, channel * weight))
+
+
 def invalid_packets():
     valid = HEADER.pack(1, 1, 0, 1) + bytes(PIXEL.size)
     yield valid[:15]
@@ -108,6 +136,8 @@ def invalid_packets():
     for sigma in (0, -1, math.nan, math.inf):
         yield HEADER.pack(1, 1, 0, sigma) + bytes(PIXEL.size)
     yield HEADER.pack(174763, 3, 0, 1) + bytes(524289 * PIXEL.size)
+    # 471 * 2095 + 118 * 524 exceeds the pool by one pixel.
+    yield HEADER.pack(471, 2095, 0, 12) + bytes(471 * 2095 * PIXEL.size)
     yield HEADER.pack(0xFFFFFFFF, 0xFFFFFFFF, 0, 1)
 
 
@@ -131,10 +161,12 @@ def test_blur_probe():
             replay(cmd, rows)
             impulse(cmd)
             full_pool(cmd)
+            reduced_pool(cmd)
             for count, packet in enumerate(invalid_packets(), 1):
                 run(cmd, packet, 64)
             print(
-                f"{arch} {len(rows)} blur hashes, edge impulse, full pool and {count} rejections"
+                f"{arch} {len(rows)} blur hashes, edge impulse, direct and reduced "
+                f"pool limits and {count} rejections"
             )
 
 

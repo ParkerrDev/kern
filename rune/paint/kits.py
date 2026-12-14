@@ -18,9 +18,20 @@ from rune.paint.scenes import scenes, strips
 from rune.paint.test_scenes import damaged, rejects
 
 
+def with_cached_parent(scene, w, h):
+    start, ink, end = scene["primitives"]
+    parent = dict(start, rect=[0, 0, w, h], params=[0, 8, 0, 1])
+    return dict(scene, primitives=[parent, start, ink, end, end])
+
+
 def filters():
     checks = {}
     corpus = blur_cases()
+    # A cached parent stays live beside the 57 by 43 layer and 41 by 31
+    # scratch image. The first parent fills the pool, the second exceeds it by one.
+    fractional, rgba = corpus["blur-fractional"]
+    corpus["blur-full-pool"] = (with_cached_parent(fractional, 778, 1343), rgba)
+    too_large = with_cached_parent(fractional, 963, 1085)
     for name, (scene, expected) in corpus.items():
         cpu, device = pack(scene), pack(scene, cpu=False)
         if cpu[:4] != b"KRS3" or device != b"KRI2" + cpu[4:]:
@@ -40,6 +51,7 @@ def filters():
     overflow.update(width=1016, height=505)
     overflow["primitives"][0].update(rect=[0, 0, 1016, 505], clip=[0, 0, 1016, 505])
     invalid.append(pack(overflow).hex())
+    invalid.append(pack(too_large).hex())
     if (len(checks), len(invalid)) != BLUR_COUNTS:
         raise ValueError("unexpected blur case counts")
     return {"checks": checks, "demo": (demo.hex(), frame), "invalid": invalid}
