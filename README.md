@@ -1,6 +1,8 @@
-# [![Kern](docs/kern.svg)](https://parkerrdev.github.io/kern/)
+[![Kern](docs/kern.svg)](https://parkerrdev.github.io/kern/)
 
-**Kern is an experimental systems language for AI agents.** You set the rules in one file. Your agent writes the program in another. Kern checks the program against those rules before it builds a native executable.
+# A systems language for AI agents
+
+You set the rules in one file. Your agent writes the program in another. Kern checks the program against those rules before it builds a native executable.
 
 [Try a proof](https://parkerrdev.github.io/kern/#example) · [Language guide](docs/language.md) · [Benchmarks](https://parkerrdev.github.io/kern/#compare)
 
@@ -102,7 +104,7 @@ From x86-64 Linux, Kern can [build console programs](native/desktop) for Linux, 
 | [Sensors](examples/sensors.kn) | Take the median of three readings and protect it against a bit flip. |
 | [Packets](examples/packet.kn) | Check a packet’s length before reading its last byte. |
 
-Kern’s [proofs](docs/verification.md) cover specific properties. [Tasks](docs/tasks.md) also rely on runtime checks. Keep production secrets and untrusted code outside this prototype.
+Kern is experimental. Its [proofs](docs/verification.md) cover specific properties, and [tasks](docs/tasks.md) also rely on runtime checks. Keep production secrets and untrusted code outside this prototype.
 
 <details>
 <summary><b>Examples and Linux downloads</b></summary>
