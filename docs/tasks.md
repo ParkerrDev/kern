@@ -671,7 +671,7 @@ task {
 
 Given `{"tokens":12,"id":"a1","kind":"usage"}` this prints `{"kind":"usage","tokens":12}`.
 
-The layout is the schema. A JSON member fills the field with the same name, and members without a field are checked and skipped. Four field shapes have a meaning:
+The layout is the schema. Field names can be keywords, so a member named `bytes` can be declared as `bytes: u32` and read as `rows[0].bytes`. A JSON member fills the field with the same name, and members without a field are checked and skipped. Four field shapes have a meaning:
 
 | Field | Receives |
 | --- | --- |

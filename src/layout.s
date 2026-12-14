@@ -90,6 +90,21 @@ layout_pad:
     and rax,rcx
     ret
 
+# A field is unambiguous in a declaration or after a dot. Only word
+# tokens have a name in lexeme, never punctuation or literals.
+layout_member_name:
+    mov rax,[tok]
+    cmp rax,FN
+    jb name
+    cmp rax,MATCH
+    jbe 1f
+    cmp rax,T_BUF
+    jb name
+    cmp rax,T_GET32S
+    ja name
+1:  mov qword ptr [tok],ID
+    jmp name
+
 layout_field:
     save
     mov r12,[rbx+L_COUNT]
@@ -97,7 +112,7 @@ layout_field:
     jae .Llayout_wide
     imul r12,r12,LF_SIZE
     lea r12,[rbx+L_FIELDS+r12]
-    call name
+    call layout_member_name
     mov [r12+LF_NAME],rax
     mov rdi,rax
     call layout_find_field
@@ -206,16 +221,10 @@ layout_decl:
     error "E26 layout needs at least one field"
 
 # rbx descriptor -> rax final field, rdx cumulative byte offset.
-# A task operator such as read is an ordinary name after the dot.
 layout_path:
     save
     xor r12d,r12d
-1:  cmp qword ptr [tok],T_BUF
-    jb 2f
-    cmp qword ptr [tok],T_GET32S
-    ja 2f
-    mov qword ptr [tok],ID
-2:  call name
+1:  call layout_member_name
     mov rdi,rax
     call layout_find_field
     test rax,rax

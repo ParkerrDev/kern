@@ -1150,6 +1150,31 @@ WRAP = """task {
 """
 
 
+def keyword_fields():
+    source = """layout Metric { bytes: u32, in: u32, read: u32 }
+task {
+  buf line[128];
+  buf arena[128];
+  words cursor[1];
+  buf rows: Metric[1];
+  proc main() {
+    let n = read(0, line, 0, len(line));
+    try let k = json(rows, arena, cursor, line, 0, n) else { return 1; }
+    rows[0].bytes = rows[0].bytes + rows[0].in + rows[0].read;
+    try let e = jsonwrite(line, 0, rows, 0, arena) else { return 2; }
+    write(1, line, 0, e);
+    return k - 1;
+  }
+}
+"""
+    exe = build("keywords", source)
+    got = subprocess.run([str(exe)], input=b'{"in":2,"read":4,"bytes":1}',
+                         capture_output=True, check=True)
+    check("keyword fields", got.stdout, b'{"bytes":7,"in":2,"read":4}')
+    diagnostic("duplicate keyword", source.replace("in:", "bytes:"), "E15")
+    diagnostic("operator field", source.replace("in:", "==:"), "E03")
+
+
 def diagnostics():
     ok = "try let k = json(r, a, w, b, 0, 2) else { return 1; } number(1, k);"
     diagnostic("plain", WRAP % ok, None)
@@ -1196,6 +1221,7 @@ def main():
         print(f"{op}: {len(lines)} lines, results {sorted(wide.items())}, "
               f"tight {sorted(tight.items())}")
     print(f"jsonwrite: results {sorted(encoder_cases(400).items())}")
+    keyword_fields()
     diagnostics()
     example()
     if FAILURES:
