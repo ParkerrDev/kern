@@ -35,3 +35,7 @@ select, input {
   .key, .status { font-size: 12px }
   main { padding-block: 40px }
 }
+
+@media (prefers-color-scheme: dark) {
+  [data-status="BLOCKED"] { color: #ffbc74 }
+}
