@@ -27131,7 +27131,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "da7d8a1bdffd8834f3716f7549b61487a09ee666f3a11b7105b3f9229387cbf8"
+      "sha256": "d21a0c4448ae20a84803048e1f40c7a1f4ac72789666f365eb1578c17c3837ea"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -29701,12 +29701,12 @@
     "Recovery": {
       "label": "Record and word recovery",
       "path": "proofs/Recovery.md",
-      "sha256": "5929385a393b9fb3fed5cbaf377bb2ca99e379e898c7b3a8f22ec79de60f1e1a"
+      "sha256": "a00f324391924b10a2f079bde26be568186bcfd9188532e1e7586faf2bbe05a2"
     },
     "RecoveryLean": {
       "label": "Lean source",
       "path": "proofs/Recovery.lean",
-      "sha256": "fc073674b43831026070fd51fbaff1ae5b23cc6ef306528a380efa5dc6937312"
+      "sha256": "09dc2a3cd5d6d9610d86d8d71dd220bcdfaa75a23b45d6dcb6b536f88a14dad2"
     },
     "lgrep": {
       "label": "Earlier public log",

@@ -13,7 +13,7 @@ python3 -B tests/recovery_proofs.py > build/recovery.json
 
 Add `--quick` to omit both exhaustive record campaigns. To require the original v0.1 law text, supply `--contract /path/to/formal_laws.md`. The default checks the extracted contract if present. Otherwise `bindings.original_checked` is false and the receipt lists only the expected contract and section digests.
 
-The runner compiles [Resilience.lean](Resilience.lean) and the recovery model in a temporary directory, checks 20 axiom inventories and replays both modules with `leanchecker`. The permitted axioms are `propext`, `Quot.sound` and `Classical.choice`. Lowering the quorum threshold to two must break the proof. Separate modules containing the actual emitted instruction bytes are checked and replayed for each target. The JSON receipt includes proof and fixture digests, selected compiler source sites, tool and executable identities, observation hashes and the counts below. Digests assume a trusted checkout and collision resistance.
+The runner compiles [Resilience.lean](Resilience.lean) and the recovery model in a temporary directory, checks 27 axiom inventories and replays both modules with `leanchecker`. The permitted axioms are `propext`, `Quot.sound` and `Classical.choice`. Lowering the quorum threshold to two must break the proof. Separate modules containing the actual emitted instruction bytes are checked and replayed for each target. The JSON receipt includes proof and fixture digests, selected compiler source sites, tool and executable identities, observation hashes and the counts below. Digests assume a trusted checkout and collision resistance.
 
 ## K1 record
 
@@ -64,7 +64,20 @@ The test program is `fn main(x) = { keep v=x; v }`. [The binding code](../src/bi
 
 The runner checks the ELF architecture, the bytes that initialize and address the replicas, and one exact occurrence of the vote fragment. The x86-64 slice is file interval `[222,287)`. The AArch64 slice is `[248,312)`. Lean's `decoded_layout` proves that a bounded forward decoder extracts the expected comparison tree from each encoding. It computes branch destinations from displacements and tracks the exit argument and syscall number. `byte_refinement` proves that executing each decoded tree gives the complete vote transition for arbitrary input words and initial data registers. `binding` limits recognition to the exact reviewed encoding. Each replay proves equality for the extracted bytes and checks that changing a branch, store or exit status breaks the layout. Mutated bytes are never executed.
 
-The runner compares native and cross-compiler x86 output, executes four complete healthy programs per target, and embeds each emitted slice unchanged in a probe with adjacent canaries. Each probe sees 215 inputs, including all 192 single-bit flips of one replicated word, arbitrary word faults, no-pair failures and correlated wrong majorities. It checks exit status and output, including restored slots and canaries on success. The separate [x86 controls](../tests/faults.s) exercise statuses 0, 66 and 67. The `watch` failure at 67 is outside the proof. Arm execution uses QEMU and supplies no native hardware measurements.
+The runner compares native and cross-compiler x86 output, executes four complete healthy programs per target, and embeds each emitted slice unchanged in a probe with adjacent canaries. Each probe sees 215 inputs, including all 192 single-bit flips of one replicated word, arbitrary word faults, no-pair failures and correlated wrong majorities. It checks exit status and output, including restored slots and canaries on success. The separate [x86 controls](../tests/faults.s) exercise statuses 0, 66 and 67. Arm execution uses QEMU and supplies no native hardware measurements.
+
+### Checking a vote against the original
+
+The second subject is `fn main(x)={keep v=x; watch v==x; v}`. The runner builds it with `--order --no-solver`. The first read votes and repairs, the watch compares the returned word with the caller’s input, and the last read votes again. A failed comparison stops execution **after** repair. It leaves the changed slots in memory.
+
+* `watch_exact` shows that the emitted check continues only for a full 64-bit value of one. Zero and every other word cause exit 67.
+* `guard_exact` checks the equality comparison and conversion to a Boolean immediately before the watch. The decoder models the x86-64 SETE and MOVZX pair as one operation and the Arm CSET as one operation.
+* `checked_vote` and `checked_refusal` compose both reads and the guard. No pair gives exit 66. A wrong majority gives exit 67 when the original is intact.
+* `guarded_success` quantifies over all three stored words, both targets and every input and output word. The composed read succeeds with a given result exactly when that result equals the reference and at least two initial slots equal that reference.
+
+The fixed x86-64 fragment spans file offsets [222,400), with equality at 299 and watch at 308. The AArch64 fragment spans [248,440), with equality at 336 and watch at 344. Both votes must be byte-identical to the first subject. Lean checks the observed equality and watch bytes and rejects changes to the equality operation, full-word comparison, branch and exit status. The complete slices are digest-checked and executed unchanged. The proof assumes the intervening stack moves and address calculations supply the intended arguments and that no new fault occurs during execution.
+
+On each target the runner checks four healthy whole programs, 409 guarded reads and 66 watch inputs. The guarded cases include the original 215 inputs, all 192 choices of a bit and a pair of replicas with that same bit flipped, a damaged reference alone, and a reference damaged to match the wrong pair. That final case returns a wrong value as expected. The standalone watch cases include one, each single-bit mutation of one and the all-ones word.
 
 ## Remaining trust and gaps
 

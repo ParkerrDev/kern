@@ -1,4 +1,4 @@
-"""Replay the public K1 controls and the exact bytes emitted for one keep read."""
+"""Replay the public K1 controls and emitted keep, equality and watch instructions."""
 
 import argparse
 import errno
@@ -24,7 +24,7 @@ LAW_HASHES = {
     "LAW-024": "67b10c6853fc5ebfaf437633749e03f24713551fd644bfbdd3a574d4f1eebdd6",
 }
 PINS = {
-    "proofs/Recovery.lean": "fc073674b43831026070fd51fbaff1ae5b23cc6ef306528a380efa5dc6937312",
+    "proofs/Recovery.lean": "09dc2a3cd5d6d9610d86d8d71dd220bcdfaa75a23b45d6dcb6b536f88a14dad2",
     "proofs/Resilience.lean": "7da4deae7c9e57236b91ce2fd05ef3fdf0291ed65fd83f0ef8b7ff202e748d9b",
     "evaluation/faults/records.py": "d5e294fcbc298492d6d0ca7dc951a8f24c4d7e4041c41cb749e8ed9433464791",
     "evaluation/faults/observe.py": "e97b712d62c63dc505bd54f82c50d27006d1c14ad3a528b8697dc840ca2cd542",
@@ -35,13 +35,21 @@ PINS = {
 SITES = [
     ("src/bindings.s", b"    cmp qword ptr [r12+B_KEEP]", b"    mov rax,r13\n    done\n2:",
      "ea5c62f43f130983609df479f81436146cf409d3baaa666a968e49423fb2c012"),
-    ("src/bindings.s", b"    test ebx,ebx\n    jz 2f\n    cmp qword ptr [rax+SORT],1", b"    want 59",
-     "97d9b34239ea1a9edde82dd73f35746d2c45c0d733f30a5443e102c538e759b0"),
-    ("native/aarch64/templates.s", b"op_VOTE:", b"op_WATCH:",
-     "d4fb398b4db1799591f58aa545f60c755540c9803c6265506ccb724be14df21b"),
+    ("src/bindings.s", b".Llocal:\n    call next", b"    want 59",
+     "c3d3e3d7f711260464d37ff781d03fdd64bf3878a50b45b741dcab4d0a095280"),
+    ("src/bindings.s", b".Lwatch:\n    call monitor_context", b"    want 59",
+     "afc63390ebbf73d6510908fb7f0068700ca7136336edc215be63c68fa9366cf8"),
+    ("native/aarch64/templates.s", b"op_VOTE:", b"op_LOOP:",
+     "c0278c132e008d372777678f05e2101addc0598fd2430d5a7a85e410dc9fe0eb"),
 ]
 PLAN = "4122fe93e9d8c7bf7fd7a82292b8c07c49d5716ed4c11bb93b81f3308dc16c8b"
 SAMPLE = b"fn main(x) = { keep v=x; v }\n"
+GUARDED = b"fn main(x)={keep v=x; watch v==x; v}\n"
+# Comparison start, watch start, end, second vote start and complete two-read slice.
+GUARDS = {
+    "x86_64": (299, 308, 328, 335, "50d3f575d260b1bdaf06268d69c3e5fcb715d50fab2417d1368b899b2f3c5aef"),
+    "aarch64": (336, 344, 368, 376, "0014205572a60ad94ee52fa93158693549992fa90ec3681ee30117e7c243e4d4"),
+}
 SLICES = {
     "x86_64": ("x86Bytes", 46, "9e6103658b4e31755974f9f905008b95c03d8f4e1bfbfec8e77c8676227830d8",
                "9a38e383f61f7e84a8b86358be330bcf6e6122224694841154a47c95c77d90d3"),
@@ -112,7 +120,7 @@ def proofs(work):
         axioms = match[2].split(", ")
         need(set(axioms) <= {"propext", "Classical.choice", "Quot.sound"}, axioms)
         rows[match[1]] = axioms
-    need(len(rows) == 20, "missing assumption report")
+    need(len(rows) == 27 and "guarded_success" in rows, "missing assumption report")
     bad = text.replace("decide (3 ≤ r.copies.count x)", "decide (2 ≤ r.copies.count x)", 1)
     need(bad != text, "missing threshold mutation")
     (work / "Mutant.lean").write_text(bad)
@@ -263,7 +271,7 @@ AMD = """
 .global _start
 .text
 _start:
-    sub rsp,48
+    sub rsp,64
     xor eax,eax
     xor edi,edi
     mov rsi,rsp
@@ -272,6 +280,7 @@ _start:
     cmp eax,40
     jne unexpected
     lea rdx,[rsp+8]
+    {setup}
     .incbin "observed.bin"
     mov [rsp+40],rax
     mov eax,1
@@ -296,7 +305,7 @@ ARM = """
 .global _start
 .text
 _start:
-    sub sp,sp,#48
+    sub sp,sp,#64
     mov x0,#0
     mov x1,sp
     mov x2,#40
@@ -305,6 +314,7 @@ _start:
     cmp x0,#40
     b.ne unexpected
     add x2,sp,#8
+    {setup}
     .incbin "observed.bin"
     str x0,[sp,#40]
     mov x0,#1
@@ -345,7 +355,7 @@ def bind_fragment(arch, image):
     return start, image[start:start + len(code)]
 
 
-def prove_image(work, arch, code):
+def prove_image(work, arch, code, guard, watch):
     cpu = ".x86" if arch == "x86_64" else ".arm"
     # Perturb one control transfer, one store and the Linux exit status.
     # The differential checks deliberately bypass the byte equality guard.
@@ -360,19 +370,38 @@ def prove_image(work, arch, code):
         f"    runBytes {cpu} observed regs m = some (vote {cpu} m) := by",
         "  rw [exactImage, byte_refinement]",
         "#print axioms imageStep",
+        f"def testGuard : Bytes := {list(guard)}",
+        f"theorem exactGuard : testGuard = guardBytes {cpu} := by decide",
+        f"theorem exactWatch : ({list(watch)} : Bytes) = watchBytes {cpu} := by decide",
+        "theorem checked (regs m : Triple) (x v : UInt64)",
+        f"    (h : (vote {cpu} m).value = some v) :",
+        f"    checkedRead {cpu} testGuard regs m x = some (if v = x then .ok x else .error 67) := by",
+        f"  rw [exactGuard, checked_vote {cpu} regs m x v h]",
+        "#print axioms checked",
     ]
     for index, (offset, value) in enumerate(changes):
         changed = bytearray(code)
         changed[offset] = value
         contents.append(f"theorem differs{index} : decode {cpu} {list(changed)} ≠ layout {cpu} := by decide")
+    # Change the equality computation, full-word test, branch and status.
+    offsets = [4, 12, 13, 16] if cpu == ".x86" else [5, 9, 12, 16]
+    for index, offset in enumerate(offsets):
+        changed = bytearray(guard)
+        changed[offset] ^= 1
+        contents.append(f"theorem guardDiffers{index} : decode {cpu} {list(changed)} ≠ "
+                        f"decode {cpu} testGuard := by decide")
     src = work / "Image.lean"
     src.write_text("\n".join(contents) + "\n")
     checked = run(work, "lean", "-j1", "-t0", "-DwarningAsError=true", "-o", "Image.olean", src.name)
-    match = re.fullmatch(rb"'imageStep' depends on axioms: \[(.*)]\n", checked.stdout)
-    need(match and not checked.stderr and set(match[1].decode().split(", ")) <=
-         {"propext", "Quot.sound", "Classical.choice"}, "unexpected image dependency")
+    lines = checked.stdout.decode().splitlines()
+    need(len(lines) == 2 and not checked.stderr, "unexpected image report")
+    for theorem, line in zip(("imageStep", "checked"), lines):
+        match = re.fullmatch(rf"'{theorem}' depends on axioms: \[(.*)\]", line)
+        need(match and set(match[1].split(", ")) <= {"propext", "Quot.sound", "Classical.choice"},
+             "unexpected image dependency")
     replay(work, "Image")
-    return dict(lean_sha256=digest(src.read_bytes()), changed_offsets=[i for i, _ in changes])
+    return dict(lean_sha256=digest(src.read_bytes()), changed_offsets=[i for i, _ in changes],
+                guard_changed_offsets=offsets)
 
 
 def vote_inputs():
@@ -395,6 +424,93 @@ def vote_inputs():
         yield "no-pair", values, None
 
 
+def make_probe(directory, arch, code, setup=""):
+    (directory / "observed.bin").write_bytes(code)
+    (directory / "probe.s").write_text((AMD if arch == "x86_64" else ARM).format(setup=setup))
+    emulator = []
+    if arch == "x86_64":
+        run(directory, "as", "--64", "probe.s", "-o", "probe.o")
+        run(directory, "ld", "-z", "noexecstack", "probe.o", "-o", "probe")
+    else:
+        run(directory, "clang", "--target=aarch64-linux-gnu", "-c", "probe.s", "-o", "probe.o")
+        run(directory, "ld.lld", "-m", "aarch64elf", "-z", "noexecstack", "probe.o", "-o", "probe")
+        emulator.append("qemu-aarch64-static")
+    probe = directory / "probe"
+    need(probe.read_bytes().count(code) == 1, "probe did not embed the emitted bytes")
+    return emulator, probe
+
+
+def guard_image(directory, arch, image, start, code):
+    source = directory / "guard.kn"
+    source.write_bytes(GUARDED)
+    program = directory / "guard"
+    run(directory, ROOT / "kern-cross", "build", source.name, "--target", arch,
+        "--order", "--no-solver", "-o", program.name)
+    data = program.read_bytes()
+    cmp_start, watch_start, end, last, expected = GUARDS[arch]
+    fragment = data[start:last+len(code)]
+    need(data[:6] == image[:6] and data[18:20] == image[18:20] and data[176:start] == image[176:start],
+         "unexpected guarded target or initialization")
+    need(digest(fragment) == expected and fragment.startswith(code) and fragment.endswith(code)
+         and data.count(code) == 2, "unexpected guarded read bytes")
+    return program, fragment, data[cmp_start:end], data[watch_start:end]
+
+
+def guard_inputs():
+    correct = 0xABAABBCCDDEE0123
+    for label, words, result in vote_inputs():
+        yield label, correct, words, (66 if result is None else 67 if result != correct else 0)
+    # Two matching wrong words in every pair and at every bit position.
+    for index in range(3):
+        for bit in range(64):
+            words = [correct ^ (1 << bit)] * 3
+            words[index] = correct
+            yield "same-bit-two-words", correct, words, 67
+    # The reference word must itself be intact.
+    yield "reference-only", correct ^ 1, [correct] * 3, 67
+    yield "matching-reference-fault", correct ^ 1, [correct ^ 1, correct ^ 1, correct], 0
+
+
+def guard_checks(directory, arch, program, fragment, watch):
+    # The leading canary supplies the original caller argument at frame + 16.
+    # Frame - 24 points to slot zero. Arm's evaluation stack uses the spare
+    # word at offset 56 while it fetches the reference value.
+    directory.mkdir()
+    setup = ("lea rbp,[rsp+32]\n    mov rax,[rsp]\n    mov [rsp+48],rax" if arch == "x86_64" else
+             "add x29,sp,#32\n    add x28,sp,#64\n    ldr x0,[sp]\n    str x0,[sp,#48]")
+    emulator, probe = make_probe(directory, arch, fragment, setup)
+    for x in (-2**63, -1, 0, 2**63-1):
+        result = run(directory, *emulator, program, str(x))
+        need((result.stdout, result.stderr) == (f"{x}\n".encode(), b""), "healthy guarded read")
+    counts = {}
+    observations = sha256()
+    tail = 0xFA35563B732700F0
+    for label, original, values, status in guard_inputs():
+        request = struct.pack("<5Q", original, *values, tail)
+        result = run(directory, *emulator, probe, stdin=request, status=status)
+        wanted = b"" if status else struct.pack("<6Q", *([original] * 4), tail, original)
+        need(result.stdout == wanted and not result.stderr, (arch, label, values))
+        observations.update(request + bytes([result.returncode]) + result.stdout)
+        counts[label] = counts.get(label, 0) + 1
+    need(counts["same-bit-two-words"] == counts["single"] == 192, "incomplete guarded bit coverage")
+    single = directory / "boolean"
+    single.mkdir()
+    setup = "mov rax,[rsp]" if arch == "x86_64" else "ldr x0,[sp]"
+    _, check = make_probe(single, arch, watch, setup)
+    predicates = [1, (1 << 64) - 1] + [1 ^ (1 << bit) for bit in range(64)]
+    for value in predicates:
+        request = struct.pack("<5Q", value, 2, 3, 4, tail)
+        result = run(single, *emulator, check, stdin=request, status=0 if value == 1 else 67)
+        wanted = request + struct.pack("<Q", 1) if value == 1 else b""
+        need(result.stdout == wanted and not result.stderr, (arch, "predicate", value))
+        observations.update(request + bytes([result.returncode]) + result.stdout)
+    return dict(source_sha256=digest(GUARDED), executable_sha256=digest(program.read_bytes()),
+                probe_sha256=digest(probe.read_bytes()), boolean_probe_sha256=digest(check.read_bytes()),
+                fragment_sha256=digest(fragment), watch_sha256=digest(watch), probe_comparisons=counts,
+                boolean_comparisons=len(predicates), offsets=GUARDS[arch][:4], whole_program_controls=4,
+                observations_sha256=observations.hexdigest())
+
+
 def backend(work, arch):
     directory = work / arch
     directory.mkdir()
@@ -404,7 +520,9 @@ def backend(work, arch):
     cross = ROOT / "kern-cross"
     run(directory, cross, "build", source.name, "--target", arch, "--no-solver", "-o", image.name)
     start, code = bind_fragment(arch, image.read_bytes())
-    image_proof = prove_image(work, arch, code)
+    program, fragment, guard, watch = guard_image(directory, arch, image.read_bytes(), start, code)
+    image_proof = prove_image(work, arch, code, guard, watch)
+    guarded = guard_checks(directory / "checked", arch, program, fragment, watch)
     if arch == "x86_64":
         run(directory, ROOT / "kern", "build", source.name, "--no-solver", "-o", "plain")
         need((directory / "plain").read_bytes() == image.read_bytes(), "compiler paths diverged")
@@ -417,18 +535,7 @@ def backend(work, arch):
         need(str(exc) == "unexpected vote bytes", "incorrect binding failure")
     else:
         raise ValueError("accepted a changed vote slice")
-    (directory / "observed.bin").write_bytes(code)
-    (directory / "probe.s").write_text(AMD if arch == "x86_64" else ARM)
-    emulator = []
-    if arch == "x86_64":
-        run(directory, "as", "--64", "probe.s", "-o", "probe.o")
-        run(directory, "ld", "-z", "noexecstack", "probe.o", "-o", "probe")
-    else:
-        run(directory, "clang", "--target=aarch64-linux-gnu", "-c", "probe.s", "-o", "probe.o")
-        run(directory, "ld.lld", "-m", "aarch64elf", "-z", "noexecstack", "probe.o", "-o", "probe")
-        emulator.append("qemu-aarch64-static")
-    probe = directory / "probe"
-    need(probe.read_bytes().count(code) == 1, "probe did not embed the emitted bytes")
+    emulator, probe = make_probe(directory, arch, code)
     for x in (-2**63, -1, 0, 2**63-1):
         result = run(directory, *emulator, image, str(x))
         need((result.stdout, result.stderr) == (f"{x}\n".encode(), b""), "healthy complete program")
@@ -446,7 +553,8 @@ def backend(work, arch):
     return dict(target=arch, emulated=bool(emulator), executable_sha256=digest(image.read_bytes()),
                 source_sha256=digest(SAMPLE), offset=start, bytes=len(code), fragment_sha256=digest(code),
                 probe_sha256=digest(probe.read_bytes()), probe_comparisons=checks, whole_program_controls=4,
-                observations_sha256=observations.hexdigest(), changed_code_refused=True, proof=image_proof)
+                observations_sha256=observations.hexdigest(), changed_code_refused=True, proof=image_proof,
+                guarded=guarded)
 
 
 def assembler_controls(work):

@@ -469,12 +469,12 @@ def armBytes : Bytes := [
 
 def encoding (cpu : CPU) := match cpu with | .x86 => x86Bytes | .arm => armBytes
 
-/- A finite decoder for the two vote fragments. Registers a,b,c are
+/- A finite decoder for the vote and watch fragments. Registers a,b,c are
    rax,rcx,r8 on x86 and x0,x1,x3 on AArch64. The fragment base register
    always points at three distinct successive 64-bit memory slots. -/
 inductive Op where
   | loadA | loadB | loadAB | loadC
-  | cmpAB | cmpAC | cmpBC | selectB
+  | cmpAB | cmpAC | cmpBC | selectB | cmpOne | materialize
   | storeA | storeB | storeC | storeAB
   | status (n : Nat) | number (n : Nat)
   deriving DecidableEq
@@ -496,6 +496,8 @@ def decodeX : Nat → List Nat → Block
   | n+1, 0x48::0x8b::0x02::r => .step .loadA (decodeX n r)
   | n+1, 0x48::0x8b::0x4a::8::r => .step .loadB (decodeX n r)
   | n+1, 0x4c::0x8b::0x42::16::r => .step .loadC (decodeX n r)
+  | n+1, 0x48::0x83::0xf8::1::r => .step .cmpOne (decodeX n r)
+  | n+1, 0x0f::0x94::0xc0::0x0f::0xb6::0xc0::r => .step .materialize (decodeX n r)
   | n+1, 0x48::0x39::0xc8::r => .step .cmpAB (decodeX n r)
   | n+1, 0x4c::0x39::0xc0::r => .step .cmpAC (decodeX n r)
   | n+1, 0x4c::0x39::0xc1::r => .step .cmpBC (decodeX n r)
@@ -519,6 +521,9 @@ def decodeArm : Nat → List Nat → Block
   | _+1, [] => .done
   | n+1, 0x40::4::0x40::0xa9::r => .step .loadAB (decodeArm n r)
   | n+1, 0x43::8::0x40::0xf9::r => .step .loadC (decodeArm n r)
+  | n+1, 0x1f::4::0::0xf1::r => .step .cmpOne (decodeArm n r)
+  | n+1, 0xe0::0x17::0x9f::0x9a::r => .step .materialize (decodeArm n r)
+  | n+1, 0x60::8::0x80::0xd2::r => .step (.status 67) (decodeArm n r)
   | n+1, 0x1f::0::1::0xeb::r => .step .cmpAB (decodeArm n r)
   | n+1, 0x1f::0::3::0xeb::r => .step .cmpAC (decodeArm n r)
   | n+1, 0x3f::0::3::0xeb::r => .step .cmpBC (decodeArm n r)
@@ -582,6 +587,8 @@ def advance (s : Machine) (op : Op) : Machine :=
   | .loadB => {s with regs := {s.regs with b := s.slots.b}}
   | .loadAB => {s with regs := {s.regs with a := s.slots.a, b := s.slots.b}}
   | .loadC => {s with regs := {s.regs with c := s.slots.c}}
+  | .cmpOne => compareWords s s.regs.a 1
+  | .materialize => {s with regs := {s.regs with a := if s.equal then 1 else 0}}
   | .cmpAB => compareWords s s.regs.a s.regs.b
   | .cmpAC => compareWords s s.regs.a s.regs.c
   | .cmpBC => compareWords s s.regs.b s.regs.c
@@ -624,6 +631,100 @@ theorem binding (cpu : CPU) (code : Bytes) (regs m : Triple) (out : Vote) :
   · simp [h, recognized]
 
 
+/- In the sample, v == x compares the vote result with the original
+   argument. Register setup and the stability of that argument are premises.
+   The x86 SETE and MOVZX pair writes one full canonical Boolean. -/
+def watchBytes : CPU → Bytes
+  | .x86 => [0x48,0x83,0xf8,1,0x74,0x0e,0xbf,67,0,0,0,0xb8,60,0,0,0,0x0f,5,0x0f,0x0b]
+  | .arm => [0x1f,4,0,0xf1,0xa0,0,0,0x54,0x60,8,0x80,0xd2,0xa8,0x0b,0x80,0xd2,
+             1,0,0,0xd4,0,0,0x20,0xd4]
+
+def equalityBytes : CPU → Bytes
+  | .x86 => [0x48,0x39,0xc8,0x0f,0x94,0xc0,0x0f,0xb6,0xc0]
+  | .arm => [0x1f,0,1,0xeb,0xe0,0x17,0x9f,0x9a]
+
+def watchLayout (cpu : CPU) : Block :=
+  .step .cmpOne (.branch .done
+    (.step (.status 67) (.step (.number (if cpu == .x86 then 60 else 93)) .exitCall)))
+
+def guardBytes (cpu : CPU) := equalityBytes cpu ++ watchBytes cpu
+
+theorem watch_layout (cpu : CPU) :
+    decode cpu (watchBytes cpu) = watchLayout cpu ∧
+    decode cpu (guardBytes cpu) = .step .cmpAB (.step .materialize (watchLayout cpu)) := by
+  cases cpu <;> decide
+
+/- No exit means that control reaches the instruction after watch. -/
+def checkExit (cpu : CPU) (code : Bytes) (regs slots : Triple) : Option (Option Nat) :=
+  (runBytes cpu code regs slots).map Vote.exit
+
+theorem watch_exact (cpu : CPU) (regs slots : Triple) :
+    checkExit cpu (watchBytes cpu) regs slots = some (if regs.a = 1 then none else some 67) := by
+  unfold checkExit runBytes
+  rw [(watch_layout cpu).1]
+  by_cases h : regs.a = 1 <;> simp [watchLayout, execute, advance, compareWords, h]
+
+theorem guard_exact (cpu : CPU) (regs slots : Triple) :
+    checkExit cpu (guardBytes cpu) regs slots =
+      some (if regs.a = regs.b then none else some 67) := by
+  unfold checkExit runBytes
+  rw [(watch_layout cpu).2]
+  by_cases h : regs.a = regs.b <;> simp [watchLayout, execute, advance, compareWords, h]
+
+/- Return the first failed vote or guard. A successful guard proceeds
+   to the actual second read of the repaired slots. -/
+def checkedRead (cpu : CPU) (guard : Bytes) (regs m : Triple) (original : UInt64) :
+    Option (Except Nat UInt64) := do
+  let first ← runBytes cpu (encoding cpu) regs m
+  if let some status := first.exit then return .error status
+  let v ← first.value
+  let stop ← checkExit cpu guard ⟨v,original,regs.c⟩ first.after
+  if let some status := stop then return .error status
+  let last ← runBytes cpu (encoding cpu) regs first.after
+  return .ok (← last.value)
+
+theorem checked_vote (cpu : CPU) (regs m : Triple) (original v : UInt64)
+    (h : (vote cpu m).value = some v) :
+    checkedRead cpu (guardBytes cpu) regs m original =
+      some (if v = original then .ok original else .error 67) := by
+  obtain ⟨after, status, _⟩ := store_post cpu m v h
+  have again (x : UInt64) : (vote cpu (copies x)).value = some x := (law024_vote cpu x x).1.1
+  by_cases eq : v = original <;>
+    simp [checkedRead, byte_refinement, status, h, after, guard_exact, again, eq]
+
+theorem checked_refusal (cpu : CPU) (regs : Triple) (a b c original : UInt64)
+    (ab : a ≠ b) (ac : a ≠ c) (bc : b ≠ c) :
+    checkedRead cpu (guardBytes cpu) regs ⟨a,b,c⟩ original = some (.error 66) := by
+  simp [checkedRead, byte_refinement, (law023_no_pair cpu a b c ab ac bc).1, noPair]
+
+/- The original is an independent, stable reference. No restriction is
+   placed on which slots change or how many bits in them change. -/
+def majority (m : Triple) (x : UInt64) : Prop :=
+  (m.a = x ∧ m.b = x) ∨ (m.a = x ∧ m.c = x) ∨ (m.b = x ∧ m.c = x)
+
+theorem majority_iff (m : Triple) (x : UInt64) :
+    Kern.recover m.a m.b m.c = some x ↔ majority m x := by
+  unfold Kern.recover majority
+  simp only [beq_iff_eq]
+  grind
+
+theorem guarded_success (cpu : CPU) (regs m : Triple) (original result : UInt64) :
+    checkedRead cpu (guardBytes cpu) regs m original = some (.ok result) ↔
+      result = original ∧ majority m original := by
+  rw [← majority_iff, ← refines_recover cpu]
+  cases h : (vote cpu m).value with
+  | some v =>
+    rw [checked_vote cpu regs m original v h]
+    by_cases eq : v = original <;> simp [eq] <;> grind
+  | none =>
+    have distinct : m.a ≠ m.b ∧ m.a ≠ m.c ∧ m.b ≠ m.c := by
+      rw [refines_recover] at h
+      simp [Kern.recover] at h
+      grind
+    obtain ⟨ab, ac, bc⟩ := distinct
+    rw [checked_refusal cpu regs m.a m.b m.c original ab ac bc]
+    simp
+
 end Kern.Recovery
 
 #print axioms Kern.Recovery.header_iff
@@ -646,3 +747,10 @@ end Kern.Recovery
 #print axioms Kern.Recovery.decoded_layout
 #print axioms Kern.Recovery.byte_refinement
 #print axioms Kern.Recovery.binding
+#print axioms Kern.Recovery.watch_layout
+#print axioms Kern.Recovery.watch_exact
+#print axioms Kern.Recovery.guard_exact
+#print axioms Kern.Recovery.checked_vote
+#print axioms Kern.Recovery.checked_refusal
+#print axioms Kern.Recovery.majority_iff
+#print axioms Kern.Recovery.guarded_success

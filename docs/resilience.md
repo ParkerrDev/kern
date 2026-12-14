@@ -1,6 +1,6 @@
 # Fault tolerance
 
-A bit flip in a stored executable, a corrupted local and an unusual sensor reading need different evidence. These mechanisms have separate failure modes. All examples use the assembly compiler and generated x86-64 runtime.
+A bit flip in a stored executable, a corrupted local and an unusual sensor reading need different evidence. These mechanisms have separate failure modes. The tests exercise native x86-64 code and run the AArch64 vote and watch instructions under QEMU.
 
 | Fault | Mechanism | Outcome |
 | --- | --- | --- |
@@ -22,13 +22,19 @@ fn main(a,b,c) = {
 }
 ```
 
-`keep` costs 24 bytes of stack storage for a scalar instead of eight. The initializer runs once. Every runtime read uses [the vote routine](../src/redundancy.s). The compiler emits no correction code for erased proofs. Whole-word voting corrects an arbitrary change to one replica when the other two are intact. Three different values cause a controlled exit. Two identical wrong values produce a wrong result, as proved by `commonFault` in [Lean](../proofs/Resilience.lean).
+`keep` costs 24 bytes of stack storage for a scalar instead of eight. The initializer runs once. Every runtime read uses the vote routine for [x86-64](../src/redundancy.s) or [AArch64](../native/aarch64/templates.s). The compiler emits no correction code for erased proofs. Whole-word voting corrects an arbitrary change to one replica when the other two are intact. Three different values cause a controlled exit. Two identical wrong values produce a wrong result, as proved by `commonFault` in [Lean](../proofs/Resilience.lean).
 
 The copies are adjacent in the same stack frame. A fault in the initial computation, a register, the address, the instruction stream or multiple replicas can defeat the scheme. Kern does not protect all memory automatically, and the model assumes the comparison and repair instructions execute correctly. Only scalar locals may use `keep`.
 
 `watch condition;` first requires a proof of the Boolean condition on every reachable fault-free execution. It also runs that condition at the chosen point. In contrast, `prove condition;` has no runtime cost. A watch cannot authorize an uncertain operation by assuming a condition. Use an explicit branch for recoverable input errors. Both monitoring forms, `keep` and `watch`, are excluded from raw functions and proof-only expressions.
 
 The [order proof](../proofs/Order.lean) shows why a single outlier cannot move the median beyond the other two inputs. It checks the selection formula, reversed argument order and monotonicity used to propagate intervals. The proof assumes correct instruction selection. The [differential tests](../tests/order.py) separately run the emitted code on x86-64 and under AArch64 emulation.
+
+### Checking the vote against a separate input
+
+`fn main(x)={keep v=x; watch v==x; v}` keeps the caller’s original argument available for comparison. If two replicas change from 42 to 43, the first vote rewrites the third copy to 43. The watch then sees 43 instead of 42 and stops the program with status 67. It cannot undo that write. If the original argument also changes to 43, the check passes with the wrong answer.
+
+With a stable original and no new faults during the read, [the proof](../proofs/Recovery.md#checking-a-vote-against-the-original) covers every combination of the three words. The function returns a value exactly when at least two copies still equal the original. Only that original value can be returned. Three different copies stop the program with status 66 before the watch runs.
 
 ## Outliers
 
@@ -52,3 +58,5 @@ CRC detects accidental corruption and is easy to recompute after deliberate chan
 ## Evidence
 
 `make verify` flips each bit separately in the 542-byte test executable. Offline inspection rejected all 4,336 variants. Only selected mutations to a constant and checksum were executed. [The assembly harness](../tests/faults.s) uses the same instruction macros as generated programs. It tests all 192 single-bit changes to three replicas of one word, checks the repaired storage, and exercises the two controlled error exits. The Lean model covers arbitrary words. These results depend on the stated fault assumptions.
+
+For the two-target [recovery tests](../tests/recovery_proofs.py), run `make kern kern-cross` and then `python3 -B tests/recovery_proofs.py`. Each target exercises 215 votes, 409 reads with an independent check and 66 Boolean inputs to the watch instructions. All 192 matching bit flips in two replicas stopped the checked read with status 67. The controls include a wrong result when the reference and the winning replicas have the same error.
