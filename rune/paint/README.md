@@ -54,6 +54,12 @@ uv run --with blake3==1.0.8 python -B -m rune.paint.capture_outlines .research/r
 cmp rune/paint/outlines.json build/outlines.json
 ```
 
+For a separate comparison, [generate 120 scenes](compare_frames.py) with a fixed seed. Each has one to twenty triangles. The test varies canvas dimensions, bounds, clipping, colors, opacity and edge masks. It compares each native frame with the digest printed directly by the upstream renderer. Both Linux targets matched all 120 frames, covering 233,592 pixels each.
+
+```sh
+uv run --with blake3==1.0.8 python -B -m rune.paint.compare_frames .research/rune
+```
+
 ## Draw the panel
 
 From the Kern root on Linux, build the two files as one compilation unit.

@@ -101,7 +101,7 @@
     "evidence": "rune/README.md",
     "remaining": "Verify the complete API, application lifecycle, rendering, accessibility, editing, device services, tools and examples against the pinned source. Track host code separately.",
     "status": "OPEN",
-    "progress": "The Lights and Todo examples run on GTK, AppKit and Win32. Todo matches 44 settled scenarios captured from upstream Rune. On x86-64 Linux and emulated ARM64 Linux, Kern matched all 20,448 RGBA bytes in 71 Rune triangle scenes, including antialiasing, clipping and color blending. Library tests cover keyboard focus, pointer capture, gestures and parts of layout, drawing, input composition, line justification and texture caching."
+    "progress": "The Lights and Todo examples run on GTK, AppKit and Win32. Todo matches 44 settled scenarios captured from upstream Rune. On x86-64 Linux and emulated ARM64 Linux, Kern matched all 20,448 RGBA bytes in 71 Rune triangle scenes, including antialiasing, clipping and color blending. A separate run matched 120 generated frames covering 233,592 pixels per target. Library tests cover keyboard focus, pointer capture, gestures and parts of layout, drawing, input composition, line justification and texture caching."
   },
   {
     "id": "PORTS",
