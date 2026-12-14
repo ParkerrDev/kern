@@ -7,8 +7,8 @@ open Lean Elab Term
 
 elab "compiledClamp" : term => do
   let file ← IO.FS.readBinFile "build/clamp"
-  let code := file.extract 176 294
-  if code.size != 118 then throwError "missing clamp function"
+  let code := file.extract 176 253
+  if code.size != 77 then throwError "missing clamp function"
   return toExpr (code.data.toList.map UInt8.toNat)
 
 namespace Clamp
@@ -26,7 +26,7 @@ def load (p : Args) : Nat → Option Int
   | 16 => some p.hi
   | _ => none
 
-/- Each comparison group saves the left operand, loads a second parameter,
+/- The outer comparison group saves the left operand, loads a second parameter,
 restores the left operand, does a signed comparison and jumps on false.
 A saved operand cannot survive the group. Branch offsets count bytes. -/
 def run (p : Args) : Nat → List Nat → Int → Option Int
@@ -44,6 +44,15 @@ def run (p : Args) : Nat → List Nat → Int → Option Int
         | 0x9f => some (decide (a > b))
         | _ => none
       if yes then run p k xs 1 else run p k (xs.drop n) 0
+  | k+1, 0x48::0x8b::0x45::x::0x48::0x8b::0x4d::y::0x48::0x39::0xc8::
+      0x48::0x0f::cc::0xc1::xs, _ => do
+      let lhs ← load p x
+      let rhs ← load p y
+      let takeRight ← match cc with
+        | 0x4f => some (decide (lhs > rhs))
+        | 0x4e => some (decide (lhs ≤ rhs))
+        | _ => none
+      run p k xs (if takeRight then rhs else lhs)
   | k+1, 0xe9::n::0::0::0::xs, a => run p k (xs.drop n) a
   | _+1, [0xc9,0xc3], a => some a
   | _+1, _, _ => none

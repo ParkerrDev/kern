@@ -25,7 +25,12 @@ proofs: kern
 	lean proofs/Clamp.lean
 	BEND_NO_TELEMETRY=1 bend proofs/Ownership.bend --verdict
 
-verify: test mutation pq-test machine-proof micro-test order-test names-test tail-test raw-ports-test quorum-test spec-test
+verify: test mutation select-test pq-test machine-proof micro-test order-test names-test tail-test raw-ports-test quorum-test spec-test
+
+.PHONY: select-test
+select-test: kern
+	python3 -B tests/select_word.py
+	lean -j1 -DwarningAsError=true proofs/Select.lean
 
 .PHONY: spec-test
 spec-test: kern kern-cross
@@ -119,15 +124,18 @@ authenticate:
 pq-test: kern kern-cross
 	python3 -B tests/releases.py
 
+# Change SETL to SETG and CMOVG to CMOVLE in separate copies.
 .PHONY: mutation
 mutation: proofs
 	@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
-	mkdir "$$work/build"; cp build/clamp "$$work/build/clamp"; \
-	printf '\237' | dd of="$$work/build/clamp" conv=notrunc bs=1 seek=210 status=none; \
-	if (cd "$$work" && lean "$(CURDIR)/proofs/Clamp.lean") >"$$work/log" 2>&1; then \
-		echo 'Lean accepted a changed signed comparison'; exit 1; \
-	fi; grep -q 'unsolved goals' "$$work/log" || { cat "$$work/log"; exit 1; }; \
-	echo 'Lean rejected the changed comparison'
+	mkdir "$$work/build"; \
+	for change in 210:237 249:116; do \
+		cp build/clamp "$$work/build/clamp"; \
+		printf "%b" "\\0$${change#*:}" | dd of="$$work/build/clamp" conv=notrunc bs=1 seek=$${change%:*} status=none; \
+		if (cd "$$work" && lean "$(CURDIR)/proofs/Clamp.lean") >"$$work/log" 2>&1; then \
+			echo "Lean accepted changed instruction $$change"; exit 1; \
+		fi; grep -q 'unsolved goals' "$$work/log" || { cat "$$work/log"; exit 1; }; \
+	done; echo 'Lean rejected the changed comparison and conditional move'
 
 .PHONY: compare tokens prepare-comparison
 prepare-comparison: kern solver

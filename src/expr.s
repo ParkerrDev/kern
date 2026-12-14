@@ -544,7 +544,9 @@ atom:
     done
 .Lif:
     call next
+    push [code_end]
     call expr
+    push [code_end]
     call is_bool
     mov r12,[rax]
     mov r15,[guard]
@@ -570,6 +572,9 @@ atom:
     mov r14,rax
     mov rdi,rbp
     call patch
+    pop rsi
+    pop rdi
+    call select_word
     dec qword ptr [nesting]
     mov [guard],r15
     mov rbx,[r13+SORT]
@@ -583,6 +588,136 @@ atom:
     mov rdx,rbx
     call value
     done
+
+# Replace a complete x86-64 scalar comparison and two simple arms with
+# loads, CMP and CMOVcc. Only literals and slots already read by the
+# comparison are eligible. Never speculate a call, a vote or arithmetic.
+# rdi = first condition byte, rsi = end of condition, rbp = JMP operand.
+select_word:
+    mov rax,[arm_target]
+    or rax,[ghost]
+    or rax,[raw_fn]
+    jnz .Lkeep_scalar_if
+    lea rax,[rdi+28]
+    cmp rax,rsi
+    jne .Lkeep_scalar_if
+    lea rax,[rdi+45]
+    cmp rax,rbp
+    jne .Lkeep_scalar_if
+    lea rax,[rdi+56]
+    cmp rax,[code_end]
+    jne .Lkeep_scalar_if
+
+    # MOV lhs, PUSH, MOV rhs, SWAP, CMP, SETcc, MOVZX.
+    cmp byte ptr [rdi+7],0x50
+    jne .Lkeep_scalar_if
+    mov rax,0x0fc8394858c18948
+    cmp [rdi+15],rax
+    jne .Lkeep_scalar_if
+    cmp dword ptr [rdi+24],0xc0b60fc0
+    jne .Lkeep_scalar_if
+    movzx edx,byte ptr [rdi+23]
+    mov eax,edx
+    and al,0xfe
+    cmp al,0x94                    # EQ, NE
+    je .Lselect_args
+    and al,0xfc
+    cmp al,0x9c                    # LT, GE, LE, GT
+    jne .Lkeep_scalar_if
+.Lselect_args:
+    # Each field holds exactly one seven-byte MOV to rax.
+    mov r8,[rdi]
+    shl r8,8
+    shr r8,8
+    mov r9,[rdi+7]
+    shr r9,8
+    mov r10,[rdi+36]
+    shr r10,8
+    mov r11,[rdi+48]
+    shr r11,8
+    .irp reg,r8,r9,r10,r11
+        mov rax,\reg
+        and eax,0xffffff
+        cmp eax,0xc0c748           # sign-extended imm32
+        je 1f
+        cmp eax,0x858b48           # [rbp+disp32]
+        jne .Lkeep_scalar_if
+        .ifnc \reg,r8
+          .ifnc \reg,r9
+            cmp \reg,r8
+            je 1f
+            cmp \reg,r9
+            jne .Lkeep_scalar_if
+          .endif
+        .endif
+1:
+    .endr
+
+    # Keep the comparison operands in rax and rcx where possible.
+    # Swapping arms complements the condition (the low bit of cc).
+    cmp r10,r8
+    je .Lflip_select
+    cmp r11,r9
+    jne .Lemit_select
+.Lflip_select:
+    xchg r10,r11
+    xor dl,1
+.Lemit_select:
+    # Only MOV instructions follow CMP, preserving its signed flags.
+    # With four seven-byte loads, CMP and CMOV the span is at most 35
+    # bytes. Every store stays inside the original 56-byte window.
+    mov rax,r8
+    call .Lselect_rax
+    mov rax,r9
+    cmp ah,0xc7
+    je .Lcompare_constant
+    call .Lselect_rcx
+    mov dword ptr [rdi],0xc83948      # cmp rax,rcx
+    add rdi,3
+    jmp .Lselect_arms
+.Lcompare_constant:
+    mov word ptr [rdi],0x3d48         # cmp rax,imm32
+    shr rax,24
+    mov [rdi+2],eax
+    add rdi,6
+    xor r9d,r9d                       # no cached value in rcx
+.Lselect_arms:
+    cmp r11,r8
+    je 1f
+    mov rax,r11
+    call .Lselect_rax
+1:  cmp r10,r9
+    je 2f
+    mov rax,r10
+    call .Lselect_rcx
+2:  sub dl,0x50                        # SETcc to CMOVcc
+    mov dword ptr [rdi],0xc1000f48
+    mov [rdi+2],dl
+    add rdi,4
+    mov [code_end],rdi
+.Lkeep_scalar_if:
+    ret
+
+.Lselect_rcx:
+    cmp ah,0xc7
+    jne 1f
+    or rax,0x10000                    # C7 /0, register operand
+    jmp .Lselect_rax
+1:  or rax,0x80000                    # 8B /r, destination field
+.Lselect_rax:
+    mov [rdi],rax
+    cmp ah,0xc7
+    je .Lselect_full
+    shr rax,24
+    movsx ecx,al
+    cmp ecx,eax
+    jne .Lselect_full
+    sub byte ptr [rdi+2],0x40         # disp32 to signed disp8
+    add rdi,4
+    ret
+.Lselect_full:
+    add rdi,7
+    ret
 
 str checked_name, "v_checked"
 str s_one, "1"
