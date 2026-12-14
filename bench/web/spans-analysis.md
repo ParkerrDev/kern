@@ -1,0 +1,38 @@
+# What changed in the renderer
+
+The [primary study](README.md#constant-span-results) includes two pairs of modules. The older Kern and AssemblyScript loops compute the color for every column. The current implementations use the last computed color to finish long rows. All measurements use the same [shader](../../docs/web/ripples.kn) or an independent implementation of its formula.
+
+## Declared interfaces
+
+REA 6.9.0 with WABT 1.0.42 validated seven distinct modules from the [timed builds](spans-panorama-forward.json). None imported host functions or memory. C and C++ produced identical bytes. The IDs refer to the original local inspections. Use the SHA-256 column to match a fresh build.
+
+| Module | Bytes | Exports | SHA-256 | Inspection ID |
+| --- | ---: | ---: | --- | --- |
+| Kern SIMD | 2148 | 4 | `97d75ececcdce207f6af9e9a7ca94067a2ff60b2477481f79cfe65652886d876` | `ev_c3494b49bce3b8bab8d98fedce4cb43a67deb8297a53b9e212bb1459b68748a4` |
+| 2ecd748 | 2006 | 4 | `246a1ee9b25b91491b2d3643bf8313d9acd544046e35d22a7c17fc0fb55cd6de` | `ev_990d649b14fa1ff5dee262b3807157b7f1b9e55e2edcefcca8108b9bf8b1df4a` |
+| C | 3247 | 2 | `60fb8e4b94df57599480854c5c2599a670bea39679afd2188a4aecd3ee615e9d` | `ev_4543232c3e1ed5321aff644586ea1fd5610e521bd839879cdd05abd62dd0bae3` |
+| Rust | 2741 | 2 | `bb640ab91159d90ba9843ebab5066dfb3d15f4badd883e0a0060c94fe729e5c1` | `ev_49ac1abc738835656e870b98e5a48d6f1320b35ea59acacbcae9720a79dd2e2c` |
+| Zig | 3397 | 2 | `3e6c278375dfb089e532c38422ed861d848b4545daa1087cd1caafec9c28acf1` | `ev_ec9038e5440bb11401cd46d3ad03ab564c9c0300cd47b7e9dae61b792a0c8ee2` |
+| AssemblyScript | 2019 | 2 | `7da304ac6d2e44307a6d5604b084dd56c1d7e37a7aca7b41824af84028d6c455` | `ev_4d2d8fbbf89fc19ff09ccf3701a8b4e14bd39ae191d36fa550ecca3dc7e196a6` |
+| Column AS | 1681 | 2 | `fec685f3938cbfdbdf1bf1049a8ad1b9810161ddcd401711df9ca85bb511391f` | `ev_5b6f938fa372a7cd305e63b33da72361712b0c072ccee250b287d92fc28d090d` |
+
+REA compared both imports and exports within each pair. It found four unchanged entries in Kern (`main`, `memory`, `map`, `render`) and two in AssemblyScript (`memory`, `frame`). Both comparisons reported zero additions, removals, changes or unknowns. These are static declarations. The [frame harness](pixels.js) checks actual outputs separately.
+
+- Kern comparison `ev_36e5885c7a7b2d6fa5f65a8faa47d0dee47521f39089daf90e1a7a1a32fb7fab`
+- AssemblyScript comparison `ev_d6317eab519a04a955c1d710c3e1ccfb3952df511746f2812b84b4839952e849`
+
+## Instructions
+
+In Kern, Wasm byte offset `0x7a0` selects lane 3 of the final group. The loop stores the broadcast color at `0x7c7`, `0x7cf`, `0x7d7` and `0x7df`. The last store at `0x817` ends exactly on the row boundary. In [AssemblyScript](spans.ts), the first corresponding extraction occurs at `0x327` and the four stores at `0x342` through `0x35a`. Offsets refer to the original Wasm files.
+
+In the captured optimized x86-64 code, V8 and WebKit both store four vectors with displacements of 0, 16, 32 and 48 bytes in the main fill loop. In V8, Kern and AssemblyScript use `vpextrd`, `vmovd` and `vpshufd` to copy lane 3 across the vector. The [C](spans.c) and [Zig](spans.zig) compiler assembly uses an `i8x16.shuffle` of bytes 12 through 15, repeated four times. V8 emits a single `vpshufd` with immediate 255 for that broadcast. This setup occurs once per filled row. The [Rust implementation](../rust/examples/spans.rs) uses a checked split and slice fill. Its Wasm includes a vector store in the fill loop at `0x663`.
+
+For the 960 × 400 case, Kern skips the fill. In the V8 dump, the cached loop in both Kern builds uses two vector loads, two unsigned saturating subtractions and a single packed store per group. The new width check (`cmp rax,0x404`) occurs after the loop branch. WebKit's cached loops also retain the same vector arithmetic sequence. This narrows the search for the small regressions on that shape. The captures do not show additional color arithmetic in that loop.
+
+The instruction dumps establish what each compiler emitted in separate diagnostic runs. They cannot establish the exact tier executing in each timed block or attribute a timing difference to one instruction. Firefox machine code and other host architectures remain unexamined here.
+
+## Reproduce
+
+Run `python3 bench/web/pixels.py --build` and `python3 bench/web/columns_webkit.py --spans` from the repository root with the [benchmark prerequisites](README.md). Inspect the Wasm files, `.dis` offsets, compiler assembly where available, V8 `.asm` and WebKit `.webkit.asm` files in `build/web-bench/spans/`. WebKit needs a build with optimized disassembly enabled.
+
+To repeat an interface check, run `REA_WABT_BIN_DIRECTORY=/usr/bin rea inspect-wasm-artifact FILE --json` for each file with the appropriate WABT location. Save the two complete records under the keys `left` and `right` in one JSON object, set `scope` to `both`, then run `rea compare-wasm-interfaces INPUT.json --json`. No Wasm execution is needed for this static comparison.

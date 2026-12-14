@@ -4,11 +4,13 @@ from math import isfinite
 from statistics import median
 
 import columns_probe as probe
+import span_control
 from counter_memory import identity
 from events_report import check_runs, check_sdk, paired, schedule
 from normalize_report import check_host, read
 from pixels import BASE, HEIGHT, HERE, LABELS, LONG, NAMES, PASSES, PEERS, WIDTH, fingerprints
 from pixels import CACHED, COLUMNS, CONTROL, CURRENT, DIRECT, NARROW, SHAPES, SMALL, WIDE_SHAPES
+from pixels import PRIOR, REPEATED, SPANS, SPAN_PASSES
 
 
 def validate(rebuilt):
@@ -46,19 +48,24 @@ def check_code(modules, names, directory, rebuilt):
             raise ValueError(f"Rebuilt frame module differs for {name}")
 
 
-def columns(table, runtimes, previous, rebuilt, narrow=False):
+def columns(table, runtimes, previous, rebuilt, narrow=False, spans=False):
     rows, paired_rows, spreads = [], [], []
     risks = set()
     reference = None
-    names = CACHED if narrow else CURRENT
+    names = REPEATED if spans else CACHED if narrow else CURRENT
     labels = [*names, CONTROL]
+    rivals = (*PEERS, "Column AS" if spans else "Direct AS")
     prefix = f"history/{NARROW}/" if narrow else ""
-    files = fingerprints(True, narrow=narrow)
+    stem = "spans" if spans else "columns"
+    files = fingerprints(True, narrow=narrow, spans=spans)
     if narrow:
         # Before the width sweep the driver built just the 16 KiB column variant.
         files["bench/web/pixels.py"] = "e6e242facca1ea7e92a99240b722db9097c1e4500367dcd4cfed28e91d7e4eb0"
+    elif not spans:
+        files["bench/web/pixels.py"] = "da8b25a872d1982c46d512bace6ee14a4d1af0c326609555b6214deb576d2f74"
     for shape, (width, height) in (SHAPES if narrow else WIDE_SHAPES).items():
-        runs = [read(f"{prefix}columns-{shape}-{side}.json") for side in ("forward", "reverse")]
+        passes = SPAN_PASSES[shape] if spans else LONG
+        runs = [read(f"{prefix}{stem}-{shape}-{side}.json") for side in ("forward", "reverse")]
         if reference is None:
             reference = runs[0]
         modules = reference["modules"]
@@ -66,53 +73,95 @@ def columns(table, runtimes, previous, rebuilt, narrow=False):
         for run in runs:
             risks.update(run["conditions"]["risks"])
             for engine in run["engines"].values():
-                if (engine["width"], engine["height"], engine["passes"]) != (width, height, LONG):
+                if (engine["width"], engine["height"], engine["passes"]) != (width, height, passes):
                     raise ValueError(f"Incorrect column benchmark geometry for {shape}")
         for key, title in runtimes.items():
             samples = {name: [v for run in runs for v in run["engines"][key]["samples"][name]] for name in labels}
-            ms = {name: median(values)/LONG for name, values in samples.items()}
-            best = min(ms[name] for name in (*PEERS, "Direct AS"))
+            ms = {name: median(values)/passes for name, values in samples.items()}
+            best = min(ms[name] for name in rivals)
             result = "lower" if ms["Kern SIMD"] < best else "higher" if ms["Kern SIMD"] > best else "tied"
             label = [f"{width} × {height}", title]
             rows.append([*label, *(f"{ms[name]:.4f}" for name in labels), result])
             paired_rows.append([*label, *(paired(samples, "Kern SIMD", name) for name in labels[1:])])
-            peers = [name for name in (*PEERS, "Direct AS") if ms[name] == best]
+            peers = [name for name in rivals if ms[name] == best]
             spread = []
             for name in ("Kern SIMD", peers[0]):
                 values = sorted(samples[name])
-                spread.append(f"{median(values[:11])/LONG:.4f} to {median(values[11:])/LONG:.4f}")
+                spread.append(f"{median(values[:11])/passes:.4f} to {median(values[11:])/passes:.4f}")
             spreads.append([*label, ", ".join(peers), *spread])
-    if modules[DIRECT] != previous["Kern SIMD"] or modules["Direct AS"] != previous["AssemblyScript"]:
+    directory = SPANS if spans else SMALL if narrow else COLUMNS
+    check_code(modules, names, directory, rebuilt)
+    if spans:
+        prior = read("columns-scene-forward.json")["modules"]
+        if modules[PRIOR] != prior["Kern SIMD"] or modules["Column AS"] != prior["AssemblyScript"]:
+            raise ValueError("Unmatched column controls")
+        check_sdk(modules["Kern SIMD"], "ripples-simd.wasm")
+    elif modules[DIRECT] != previous["Kern SIMD"] or modules["Direct AS"] != previous["AssemblyScript"]:
         raise ValueError("Unmatched direct frame controls")
-    check_code(modules, names, SMALL if narrow else COLUMNS, rebuilt)
-    if not narrow:
+    elif not narrow:
         earlier = read(f"history/{NARROW}/columns-scene-forward.json")
         if modules[NARROW] != earlier["modules"]["Kern SIMD"]:
             raise ValueError("Unmatched 16 KiB column control")
-        check_sdk(modules["Kern SIMD"], "ripples-simd.wasm")
     sizes = [[name, r["bytes"], r["functions"], r["optimized"], r["no_inlining"]]
              for name, r in modules.items()]
     engines = ", ".join(title+" "+reference["engines"][key]["version"] for key, title in runtimes.items())
+    if spans:
+        title, label = "Constant span results", "span"
+        introduction = (f"Kern SIMD and all five peers fill the repeated suffix. {PRIOR} and Column AS "
+                        "retain the earlier Kern and AssemblyScript loops.")
+        block = f"{LONG} frames ({SPAN_PASSES['panorama']} at 48,000 × 8)"
+    else:
+        title, label = ("Earlier column limit" if narrow else "Column reuse results"), "column"
+        budget = "16 KiB" if narrow else f"up to 128 KiB. {NARROW} retains the 16 KiB limit"
+        introduction = (f"Kern SIMD and the hand-written loops used {budget}. Direct AS and {DIRECT} "
+                        "keep the previous loops.")
+        block = f"{LONG} frames"
     return [
-        "## Earlier column limit" if narrow else "## Column reuse results",
-        ("Kern SIMD and the hand-written loops used 16 KiB." if narrow else
-         f"Kern SIMD and the hand-written loops use up to 128 KiB. {NARROW} retains the 16 KiB limit."),
-        f"Median milliseconds per frame on {engines}. Lower is faster. Each cell uses 11 blocks of {LONG} "
-        "frames in each of two orders, after three warmup blocks per order. The comparison uses unrounded "
-        "medians. Direct AS and 56289ca keep the previous loops. The copy loads identical Kern bytes. "
-        "C and C++ also share identical bytes.",
+        f"## {title}",
+        introduction,
+        f"Median milliseconds per frame on {engines}. Lower is faster. Each cell uses 11 blocks of {block} "
+        "in each of two orders, after three warmup blocks per order. The comparison uses unrounded medians. "
+        "The copy loads identical Kern bytes. C and C++ also share identical bytes.",
         table(["Size", "Engine", *labels, "Kern SIMD vs fastest peer"], rows),
-        "### Paired column blocks",
+        f"### Paired {label} blocks",
         "Counts of blocks where Kern SIMD was faster, tied or slower in the same round.",
         table(["Size", "Engine", *labels[1:]], paired_rows),
-        "### Variation across blocks",
+        f"### Variation across {label} blocks",
         "The ranges cover the middle half of each sample, using the medians of the lower and upper 11 blocks. "
         "For tied medians the range uses the first listed peer. These ranges are descriptive.",
         table(["Size", "Engine", "Lowest peer median", "Kern SIMD (ms)", "Peer (ms)"], spreads),
-        "### Column code sizes",
+        f"### {label.title()} code sizes",
         "V8 instruction bytes cover the entire module, including Kern's scalar and map exports.",
         table(["Build", "Wasm bytes", "Functions", "V8 bytes", "No inlining"], sizes),
         f"Host flags include {', '.join(sorted(risks)) or 'none'}. These observations lack independent acceptance.",
+    ]
+
+
+def span_control_tables(table, runtimes):
+    labels = [*REPEATED, CONTROL]
+    baseline = read("spans-scene-forward.json")
+    runs = [read(f"spans-control-{side}.json") for side in ("forward", "reverse")]
+    check_runs(runs, labels, WIDTH*HEIGHT, baseline, baseline["modules"], span_control.sources())
+    rows, counts = [], []
+    for key, title in runtimes.items():
+        for run in runs:
+            engine = run["engines"][key]
+            if (engine["width"], engine["height"], engine["passes"]) != (WIDTH, HEIGHT, span_control.PASSES):
+                raise ValueError("Unexpected span control geometry or block length")
+        samples = {name: [t for run in runs for t in run["engines"][key]["samples"][name]] for name in labels}
+        ms = {name: median(values) / span_control.PASSES for name, values in samples.items()}
+        rows.append([title, *(f"{ms[name]:.4f}" for name in labels)])
+        counts.append([title, *(paired(samples, "Kern SIMD", name) for name in labels[1:])])
+    risks = {flag for run in runs for flag in run["conditions"]["risks"]}
+    return [
+        "### Longer blocks without a repeated suffix",
+        f"Milliseconds per 960 × 400 frame with {span_control.PASSES} frames per block. Both orders used "
+        "the same modules and input schedule as the primary comparison. This follow-up checks the two "
+        "observed regressions against the earlier Kern build. The primary results above retain their original samples.",
+        table(["Engine", *labels], rows),
+        "Blocks faster, tied or slower than each comparison module in the same round.",
+        table(["Engine", *labels[1:]], counts),
+        f"Host flags include {', '.join(sorted(risks)) or 'none'}.",
     ]
 
 
@@ -174,6 +223,8 @@ def tables(table, runtimes, rebuilt):
     sizes = [[name, r["bytes"], r["functions"], r["optimized"], r["no_inlining"]]
              for name, r in reference["modules"].items()]
     return [
+        *columns(table, runtimes, reference["modules"], rebuilt, spans=True),
+        *span_control_tables(table, runtimes),
         *columns(table, runtimes, reference["modules"], rebuilt),
         *probe_table(table, runtimes, rebuilt),
         *columns(table, runtimes, reference["modules"], rebuilt, narrow=True),

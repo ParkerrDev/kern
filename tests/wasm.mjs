@@ -1630,6 +1630,54 @@ async function vectorFrames() {
   console.log(`${pixels} packed and fallback pixels matched the scalar function`)
 }
 
+async function constantSpans() {
+  const programs = [
+    ['fn main(x,y,t) = bxor(min(x,6),bxor(y,t))',8,true],
+    ['fn main(x,y,t) = bxor(min(7,x),bxor(y,t))',8,false],
+    ['fn main(x,y,t) = bxor(min(x,7),bxor(y,t))',8,false],
+    ['fn main(x,y,t) = bxor(min(8,x),bxor(y,t))',12],
+    ['fn main(x,y,t) = bxor(min(x,clamp(t,-2,17)),y)',20],
+    ['fn main(x,y,t) = bxor(min(x,-2),bxor(y,t))',4],
+    ['fn main(x,y,t) = bxor(bxor(min(x,1),min(x,26)),bxor(y,t))',28],
+    ['fn main(x,y,t) = bxor(min(x,bit(x,7)),bxor(y,t))',0],
+    ['fn main(x,y,t) = bxor(bxor(min(x,3),x),bxor(y,t))',0],
+    ['fn main(x,y,t) = bxor(int(x==t),bxor(min(x,7),y))',0],
+    ['fn main(x,y,t) = bxor(min(x,t),y)',0],
+    ['docs/web/ripples.kn',1024],
+  ]
+  let pixels = 0
+  for (const [source,limit,keepClamp] of programs) {
+    const file = program(source)
+    const scalar = await build(file,['--batch'])
+    const vector = await build(file,['--batch','--simd'])
+    if (process.env.KERN_WABT) {
+      const wat = run('wasm2wat',[dir+'/test.wasm'])
+      const body = wat.slice(wat.lastIndexOf('(func (;'))
+      assert.equal(body.includes('i32x4.extract_lane 3'),limit>0,source)
+      if (keepClamp!==undefined) assert.equal(body.includes('i32x4.min_s'),keepClamp,source)
+      if (limit) assert.ok(body.includes(`i32.const ${limit+4}\n`),source)
+    }
+    const {memory,render} = vector.instance.exports
+    const dest = new Uint32Array(memory.buffer)
+    const guard = 0x97265c18
+    const start = limit || 8
+    const widths = [1,3,4,5,127,1025,2048,...Array.from({length:40},(_,i)=>start+i-1)]
+    for (const t of [-2147483648n,-1n,0n,17n,2147483647n,1n<<40n]) {
+      const args = vector.arity===5 ? [t,13n,27n] : [t]
+      for (const w of widths) {
+        const h = w%2 ? 7 : 8
+        dest.fill(guard)
+        render(w,h,...args)
+        assert.ok(dest.subarray(w*h).every(v=>v===guard))
+        assert.deepEqual(new Uint8ClampedArray(memory.buffer,0,4*w*h),
+                         scalar.render(w,h,...args), `${source} ${w}x${h} ${t}`)
+        pixels += w*h
+      }
+    }
+  }
+  console.log(`${pixels} pixels matched across constant spans and varying suffixes`)
+}
+
 async function columnFrames() {
   const head = 'fn main(x,y,t) = { let a=clamp(x,0,65535); let b=clamp(y,0,65535); '
   const offset = 'let n=(a*a+b)/512+clamp(t,-2147483648,2147483647); '
@@ -1746,6 +1794,7 @@ try {
   await vectorBatches()
   await vectorFrames()
   await columnFrames()
+  await constantSpans()
   await language()
   await boundaries()
   await preparedBatches()

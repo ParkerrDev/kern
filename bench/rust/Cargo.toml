@@ -41,3 +41,7 @@ crate-type = ["rlib"]
 [[example]]
 name = "columns"
 crate-type = ["rlib"]
+
+[[example]]
+name = "spans"
+crate-type = ["rlib"]

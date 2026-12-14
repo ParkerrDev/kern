@@ -381,6 +381,59 @@ theorem columnCache (pages width height x y saved index : Nat)
   dsimp
   omega
 
+/- Fix the other arguments of a pixel expression. A pure node can
+   stop varying once all of its operands (including a select test)
+   have stopped. A missing operand can be modeled by a constant. -/
+def steady (f : Nat → Int) (start : Nat) : Prop :=
+  ∀ x y : Nat, start ≤ x → start ≤ y → f x = f y
+
+theorem steadyOperation (op : Int → Int → Int → Int) (a b c : Nat → Int)
+    (i j k : Nat) (ha : steady a i) (hb : steady b j) (hc : steady c k) :
+    steady (fun x => op (a x) (b x) (c x)) (max (max i j) k) := by
+  intro x y hx hy
+  dsimp
+  rw [ha x y (by omega) (by omega), hb x y (by omega) (by omega),
+      hc x y (by omega) (by omega)]
+
+/- The upper bound alone is insufficient when b also uses x. -/
+theorem steadyMinimum (b : Nat → Int) (start : Nat) (upper : Int)
+    (bounded : ∀ x, b x ≤ upper) (fixed : steady b start) :
+    steady (fun x => min (x : Int) (b x)) (max start upper.toNat) := by
+  intro x y hx hy
+  have left := bounded x
+  have right := bounded y
+  have eq := fixed x y (by omega) (by omega)
+  dsimp
+  omega
+
+theorem prefixMinimum (x stopX : Nat) (b : Int) (inside : x < stopX)
+    (lower : (stopX : Int) - 1 ≤ b) : min (x : Int) b = x := by
+  omega
+
+/- The last evaluated lane is in the steady region even if its
+   beginning is not aligned to a group boundary. -/
+theorem spanSeed (f : Nat → Int) (start x : Nat) (fixed : steady f start)
+    (after : (start / 4 + 1) * 4 ≤ x) :
+    f ((start / 4 + 1) * 4 - 1) = f x := by
+  exact fixed _ _ (by omega) (by omega)
+
+/- At most four words remain after the smaller loop. The last
+   vector covers the gap even when it overlaps earlier copies.
+   The loop test may add 64 to a valid cursor without u32 wrap. -/
+theorem spanEnd (pages width height y stopX cursor : Nat)
+    (pageLimit : pages ≤ 32767) (fits : width * height ≤ pages * 16384)
+    (row : y < height) (room : stopX + 4 ≤ width)
+    (inside : cursor ≤ width) (tail : width ≤ cursor + 4) :
+    let stop := 4 * (y * width + width)
+    4 * (y * width + stopX) ≤ stop - 16 ∧
+    stop - 16 ≤ 4 * (y * width + cursor) ∧
+    stop - 16 + 16 = stop ∧ stop ≤ pages * 65536 ∧
+    4 * (y * width + cursor) + 64 < 2^32 := by
+  have last := Nat.mul_le_mul_right width row
+  rw [Nat.succ_mul, Nat.mul_comm height width] at last
+  dsimp
+  omega
+
 /- Each 32-bit word holds a u16 value in its low half and zero in
    its high half. Saturating subtraction on the two halves equals
    a signed subtraction followed by a clamp to zero. -/

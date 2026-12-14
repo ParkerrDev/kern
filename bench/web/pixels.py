@@ -38,13 +38,23 @@ CURRENT = ("Kern SIMD", NARROW, DIRECT, *PEERS, "Direct AS")
 WIDE_SHAPES = {**SHAPES, "panorama": (48000, 8)}
 
 
-def fingerprints(columns=False, narrow=False):
+SPANS = OUT / "spans"
+PRIOR = "2ecd748"
+PRIOR_WAT = SRC / "history" / PRIOR / "ripples-simd.wat"
+REPEATED = ("Kern SIMD", PRIOR, *PEERS, "Column AS")
+SPAN_PASSES = {key: 600 if key == "panorama" else LONG for key in WIDE_SHAPES}
+
+
+def fingerprints(columns=False, narrow=False, spans=False):
     paths = [KERN, RUST, PREVIOUS, SRC / "bench.py", SRC / "build.py", SRC / "events.py",
              SRC / "footprint.py", SRC / "rows.py"]
     paths += [SRC / f"pixels.{ext}" for ext in ("py", "js", "c", "ts", "zig")]
     if columns:
         paths.extend((LOOP, RUST.with_name("columns.rs")))
         paths.extend(SRC / f"columns.{ext}" for ext in ("c", "ts", "zig"))
+    if spans:
+        paths.extend((PRIOR_WAT, RUST.with_name("spans.rs")))
+        paths.extend(SRC / f"spans.{ext}" for ext in ("c", "ts", "zig"))
     result = {str(p): identity(p.read_bytes())["sha256"] for p in paths}
     if columns and not narrow:
         result[str(NARROW_WAT)] = identity(NARROW_WAT.read_bytes())["sha256"]
@@ -90,22 +100,32 @@ def peers(directory, stem):
     return rust
 
 
-def build(columns=False, narrow=False):
-    directory = SMALL if narrow else COLUMNS if columns else HERE
-    names = CACHED if narrow else CURRENT if columns else NAMES
+def build(columns=False, narrow=False, spans=False):
+    if spans:
+        directory, names, stem = SPANS, REPEATED, "spans"
+    elif columns:
+        directory, names, stem = (SMALL, CACHED, "columns") if narrow else (COLUMNS, CURRENT, "columns")
+    else:
+        directory, names, stem = HERE, NAMES, "pixels"
     directory.mkdir(exist_ok=True, parents=True)
     versions = {tool: run(tool, "--version").splitlines()[0] for tool in
                 ("clang", "clang++", "rustc", "wasm-ld", "wasm2wat", "asc", "node")}
     versions["zig"] = run("zig", "version")
-    rust = peers(directory, "columns" if columns else "pixels")
-    if columns:
+    rust = peers(directory, stem)
+    if spans:
+        run("./kern", "build", KERN, "--target", "wasm32", "--batch", "--simd",
+            "-o", directory / "Kern SIMD.wasm")
+        run("wat2wasm", PRIOR_WAT, "-o", directory / f"{PRIOR}.wasm")
+        (directory / "columns.ts").write_bytes(expanded("ts"))
+        run("asc", directory / "columns.ts", "--enable", "simd", "--optimize", "--noAssert", "--runtime", "stub",
+            "-o", directory / "Column AS.wasm")
+    elif columns:
         run("wat2wasm", LOOP, "-o", directory / f"{DIRECT}.wasm")
         if narrow:
             run("wat2wasm", NARROW_WAT, "-o", directory / "Kern SIMD.wasm")
         else:
             run("wat2wasm", NARROW_WAT, "-o", directory / f"{NARROW}.wasm")
-            run("./kern", "build", KERN, "--target", "wasm32", "--batch", "--simd",
-                "-o", directory / "Kern SIMD.wasm")
+            run("wat2wasm", PRIOR_WAT, "-o", directory / "Kern SIMD.wasm")
         run("asc", SRC / "pixels.ts", "--enable", "simd", "--optimize", "--noAssert", "--runtime", "stub",
             "-o", directory / "Direct AS.wasm")
     else:
@@ -122,7 +142,7 @@ def build(columns=False, narrow=False):
         functions = bodies(wat)
         if (name not in (BASE, "Kern scalar")) != any("i32x4.mul" in f for f in functions):
             raise ValueError(f"Review packed frame loop in {name}")
-        if columns and name in ("Kern SIMD", *PEERS):
+        if (columns or spans) and name in ("Kern SIMD", *PEERS):
             if not re.search(r"\bv128\.load\b", wat) or "i16x8.sub_sat_u" not in wat:
                 raise ValueError(f"Missing column reuse or saturated subtraction in {name}")
         data = path.read_bytes()
@@ -131,7 +151,7 @@ def build(columns=False, narrow=False):
                              no_inlining=instructions(path, len(functions), False))
         files[name] = base64.b64encode(data).decode()
     files[CONTROL] = files["Kern SIMD"]
-    others = (*PEERS, "Direct AS") if columns else PEERS
+    others = (*PEERS, "Column AS") if spans else (*PEERS, "Direct AS") if columns else PEERS
     return modules, versions, dict(files=files, labels=[*names, CONTROL], rust=rust, peers=others, rounds=ROUNDS,
                                    width=WIDTH, height=HEIGHT, passes=PASSES)
 
@@ -142,34 +162,38 @@ def main():
     cli.add_argument("--reverse", action="store_true")
     cli.add_argument("--build", action="store_true")
     cli.add_argument("--long", action="store_true", help="time five times as many frames per block")
-    cli.add_argument("--columns", choices=WIDE_SHAPES, help="compare the current compiler with hand-cached loops")
+    mode = cli.add_mutually_exclusive_group()
+    mode.add_argument("--columns", choices=WIDE_SHAPES, help="replay the earlier 128 KiB comparison")
+    mode.add_argument("--spans", choices=WIDE_SHAPES, help="compare the current compiler with hand-filled spans")
     args = cli.parse_args()
     if args.build:
         build()
         build(True, narrow=True)
         build(True)
+        build(spans=True)
         return
-    modules, versions, inputs = build(bool(args.columns))
+    shape = args.spans or args.columns
+    modules, versions, inputs = build(bool(args.columns), spans=bool(args.spans))
     if args.cpu not in os.sched_getaffinity(0):
         cli.error("Supply an available --cpu")
     sys.path.insert(0, str(Path.cwd()))
     from evaluation.observe import Capture
     from evaluation.observe.report import audit
     side = "reverse" if args.reverse else "forward"
-    if args.columns:
-        width, height = WIDE_SHAPES[args.columns]
-        inputs.update(width=width, height=height, passes=LONG)
-        side = args.columns + "-" + side
+    if shape:
+        width, height = WIDE_SHAPES[shape]
+        inputs.update(width=width, height=height, passes=SPAN_PASSES[shape] if args.spans else LONG)
+        side = shape + "-" + side
     elif args.long:
         inputs["passes"] = LONG
         side = "long-" + side
-    path = (COLUMNS if args.columns else HERE) / f"{side}.json"
+    path = (SPANS if args.spans else COLUMNS if args.columns else HERE) / f"{side}.json"
     inputs["reverse"] = args.reverse
     log = path.with_suffix(".host.json")
     results = {}
     with Capture(log, exclude=[args.cpu]) as session:
         os.sched_setaffinity(0, [args.cpu])
-        with session.trial("web", args.columns or "pixels", int(args.reverse)):
+        with session.trial("web", shape or "pixels", int(args.reverse)):
             for name in (ENGINES[::-1] if args.reverse else ENGINES):
                 results[name] = measure(name, inputs, "pixels.js")
                 samples = results[name]["samples"]
@@ -179,7 +203,7 @@ def main():
     conditions.update(observer=host["observer"]["affinity"], profile=host["initial"]["profile"],
                       ac=host["initial"]["ac"])
     data = dict(modules=modules, versions=versions, reverse=args.reverse, affinity=[args.cpu],
-                conditions=conditions, sources=fingerprints(bool(args.columns)), engines=results)
+                conditions=conditions, sources=fingerprints(bool(shape), spans=bool(args.spans)), engines=results)
     path.write_text(json.dumps(data, separators=(",", ":")) + "\n")
 
 

@@ -171,6 +171,8 @@ w_vector_body:
 # Dependency bits are row (1) and column (2). Zero means uniform,
 # three means both. The expressions never trap or access host state.
 .equ WR_LIMIT,256
+.equ WR_STEADY,WG_LEN
+.equ WR_VARYING,536870912
 .bss
 .balign 8
 wr_count: .quad 0
@@ -178,11 +180,13 @@ wr_stop: .quad 0
 wr_result: .quad 0
 wr_cells: .quad 0
 wr_saved: .long 0
+wr_prefix: .long 0
 .text
 wr_plan:
     mov qword ptr [wr_count],0
     mov qword ptr [wr_cells],0
     mov dword ptr [wr_saved],0
+    mov dword ptr [wr_prefix],0
     cmp qword ptr [w_simd],0
     je 1f
     # Reserve space for the ordinary renderer and any pending named maps.
@@ -213,6 +217,7 @@ wr_plan:
     mov [rbx+WR_SLOT],r15d
     call wr_node
     jnc .Lwr_leave
+    call wr_steady
     inc r15d
     add rbx,WG_SIZE
     cmp rbx,r14
@@ -220,6 +225,14 @@ wr_plan:
     sub r15d,[rbp+8]
     sub r15d,4
     mov [wr_count],r15
+    mov rax,[wr_result]
+    mov eax,[rax+WR_STEADY]
+    add eax,4                    # round x+1 up to a full vector
+    and eax,-4
+    cmp eax,WR_VARYING
+    jae 3f
+    mov [wr_prefix],eax
+3:
     mov ebx,offset wg_nodes
 1:  cmp byte ptr [rbx+WG_OP],0x83
     jne 2f
@@ -232,6 +245,54 @@ wr_plan:
 .Lwr_leave:
     pop rdi
     done
+
+# A recognized signed min(x,b), in either order. The x operand
+# may be a forwarded alias. Return x in r8 and b in r9 on success.
+wr_column_min:
+    cmp byte ptr [rbx+WR_CODE],0xb6
+    jne wr_reject
+    mov ecx,[wg_nodes+WR_SLOT]
+    mov r8,[rbx+WG_LEFT]
+    mov r9,[rbx+WG_RIGHT]
+    cmp ecx,[r8+WR_SLOT]
+    je 1f
+    xchg r8,r9
+    cmp ecx,[r8+WR_SLOT]
+    jne wr_reject
+1:  stc
+    ret
+
+# Reuse the decoded byte length after parsing. From WR_STEADY on,
+# the node stays constant for the rest of a given row.
+# The sentinel exceeds every coordinate in a checked frame.
+wr_steady:
+    xor eax,eax
+    cmp byte ptr [rbx+WG_OP],0x42
+    je .Lsteady_set
+    cmp rbx,offset wg_nodes
+    jne 1f
+    mov eax,WR_VARYING
+    jmp .Lsteady_set
+1:  call wr_column_min
+    jnc .Lsteady_merge
+    # min(x,b) is b once x reaches both the upper bound on b and
+    # the point where b stops changing.
+    mov eax,[r9+WR_STEADY]
+    cmp eax,[r9+WR_MAX]           # wr_select has proved signed i32
+    cmovl eax,[r9+WR_MAX]
+    jmp .Lsteady_set
+.Lsteady_merge:
+    .irp field,WG_LEFT,WG_RIGHT,WG_TEST
+        mov r8,[rbx+\field]
+        test r8,r8
+        jz 1f
+        cmp eax,[r8+WR_STEADY]
+        cmovb eax,[r8+WR_STEADY]
+1:
+    .endr
+.Lsteady_set:
+    mov [rbx+WR_STEADY],eax
+    ret
 
 # rbx is a node in topological order. Its range describes the original
 # i64 value. Unknown high bits are harmless to modular arithmetic and
@@ -787,6 +848,16 @@ wr_frame:
     je 1f
     save
     wb 0x20,0,0x41,0x7c,0x71       # width & -4
+    cmp dword ptr [wr_prefix],0
+    je 4f
+    wb 0x41
+    mov eax,[wr_prefix]
+    call w_signed
+    wb 0x20,0,0x41
+    mov eax,[wr_prefix]
+    call w_signed
+    wb 0x49,0x1b                   # min(width & -4, prefix)
+4:
     mov ebx,2
 2:  cmp rbx,rbp
     jae 3f
@@ -806,6 +877,62 @@ wr_frame:
     call wr_prepare_columns
 4:  done
 1:  ret
+
+# The final lane of the prefix is already in the constant part of
+# the row. Broadcast it and use x as the exclusive end byte address.
+# The last store may overlap earlier copies of this same word. It
+# starts at or beyond the prefix because at least four pixels remain.
+wr_repeat:
+    wb 0x20,0,0x41
+    mov eax,[wr_prefix]
+    add eax,4
+    call w_signed
+    wb 0x4f,0x04,0x40              # width >= prefix+4
+    mov r8,[wr_result]
+    call wr_get
+    wb 0xfd,0x1b,3,0xfd,0x11
+    w_pixel_local 0x21,4
+    w_pixel_local 0x20,2
+    wb 0x20,0
+    w_pixel_local 0x20,3
+    wb 0x6b,0x41,2,0x74,0x6a
+    w_pixel_local 0x21,0
+    wb 0x02,0x40,0x03,0x40
+    w_pixel_local 0x20,2
+    wb 0x41,0xc0,0,0x6a
+    w_pixel_local 0x20,0
+    wb 0x4b,0x0d,1                 # fewer than sixteen words
+    .irp off,0,16,32,48
+        w_pixel_local 0x20,2
+        w_pixel_local 0x20,4
+        wb 0xfd,0x0b,2,\off
+    .endr
+    w_pixel_local 0x20,2
+    wb 0x41,0xc0,0,0x6a
+    w_pixel_local 0x21,2
+    wb 0x0c,0,0x0b,0x0b
+    wb 0x02,0x40,0x03,0x40
+    w_pixel_local 0x20,2
+    wb 0x41,16,0x6a
+    w_pixel_local 0x20,0
+    wb 0x4f,0x0d,1
+    w_pixel_local 0x20,2
+    w_pixel_local 0x20,4
+    wb 0xfd,0x0b,2,0
+    w_pixel_local 0x20,2
+    wb 0x41,16,0x6a
+    w_pixel_local 0x21,2
+    wb 0x0c,0,0x0b,0x0b
+    w_pixel_local 0x20,0
+    wb 0x41,16,0x6b
+    w_pixel_local 0x20,4
+    wb 0xfd,0x0b,2,0
+    w_pixel_local 0x20,0
+    w_pixel_local 0x21,2
+    wb 0x20,0
+    w_pixel_local 0x21,0
+    wb 0x0b
+    ret
 
 wr_row:
     cmp dword ptr [wr_count],0
@@ -831,11 +958,15 @@ wr_row:
     wb 0x41,4,0x6a
     w_pixel_local 0x22,0
     w_pixel_local 0x20,3
-    wb 0x49,0x0d,0,0x0b,0x0b
+    wb 0x49,0x0d,0,0x0b
     cmp dword ptr [wr_saved],0
     je 4f
     wb 0x0b
-4:  w_pixel_local 0x20,0
+4:  cmp dword ptr [wr_prefix],0
+    je 5f
+    call wr_repeat
+5:  wb 0x0b
+    w_pixel_local 0x20,0
     wb 0x20,0,0x49,0x04,0x40      # scalar suffix, possibly the whole row
     done
 1:  ret
@@ -863,7 +994,20 @@ wr_stage:
     je .Lwr_input
     cmp al,0x42
     je .Lwr_literal
-    mov r8,[rbx+WG_LEFT]
+    # A completed vector never passes prefix-1. Drop min(x,b) here
+    # only if b is at least that large throughout the prefix. Keep
+    # the result slot so cache transfers and aliases still work.
+    mov eax,[wr_prefix]
+    test eax,eax
+    jz 2f
+    call wr_column_min
+    jnc 2f
+    dec eax
+    cmp rax,[r9+WR_MIN]
+    jg 2f
+    call wr_get
+    jmp .Lwr_set
+2:  mov r8,[rbx+WG_LEFT]
     call wr_get
     mov al,[rbx+WG_OP]
     cmp al,0xad

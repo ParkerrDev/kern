@@ -339,11 +339,15 @@ const frame = new ImageData(pixels, canvas.width, canvas.height)
 canvas.getContext('2d').putImageData(frame, 0, 0)
 ```
 
-A pure `--batch --simd` build can pack four consecutive pixels into one 16-byte store. The renderer checks the full frame against memory before writing, then evaluates shared inputs once per frame and row-dependent expressions once per row. It calls the scalar function for up to three remaining pixels in each row.
+A pure `--batch --simd` build can pack four consecutive pixels into one 16-byte store. The renderer checks the full frame against memory before writing, then evaluates shared inputs once per frame and row-dependent expressions once per row. For ordinary rows it calls the scalar function for up to three remaining pixels.
+
+If every part of a pixel expression becomes constant after some column, the compiler can fill the rest of each row with the last computed color. For example, `min(x,1023)` stops changing at column 1,023. A second use of the raw `x` can prevent this optimization. For a variable limit such as `min(x,b)`, the compiler checks both the upper bound of `b` and the column where `b` itself stops changing.
+
+Kern computes complete groups through the first constant pixel, then broadcasts the last lane when at least four more pixels remain. The final store ends exactly at the row boundary and can overlap earlier copies of that same color. No additional buffer is required.
 
 When a pixel formula repeats work on the same column across many rows, the compiler can save one or two vectors per group in the last one or two rows of the destination. It finishes the rest of the frame first, then computes the final rows directly. This needs no extra memory or initialization. The renderer uses the cache only for frames at least eight rows tall with one or more complete groups and at most 128 KiB of saved rows. That allows widths up to 16,384 pixels for two rows or 32,768 for one. It uses the direct loop for wider or shorter frames.
 
-The [ripple shader](web/ripples.kn) reuses both horizontal squared distances. A masked result lets the compiler move an offset before a right shift. It can also combine `max(0,a-b)` into unsigned saturating subtraction when the operands fit in 16 bits. The [Lean checks](../proofs/WasmChunks.lean) cover the scratch region, masked arithmetic and two halfwords of one color.
+The [ripple shader](web/ripples.kn) reuses both horizontal squared distances. A masked result lets the compiler move an offset before a right shift. It can also combine `max(0,a-b)` into unsigned saturating subtraction when the operands fit in 16 bits. The [Lean checks](../proofs/WasmChunks.lean) cover the constant suffix, its last store, the scratch region, masked arithmetic and two halfwords of one color.
 
 Only the low 32 bits reach the canvas. The compiler tracks ranges to ensure that narrower lanes preserve comparisons and shifts. When it cannot establish that, or the graph exceeds 256 nodes, it keeps the scalar renderer. If a uniform is outside the signed 32-bit range at runtime, the whole frame takes the scalar path using the original 64-bit arguments. The [division proof](../proofs/WasmDivision.lean) covers factoring an even divisor before the reciprocal multiply. The [store proof](../proofs/WasmChunks.lean) covers the last lane and byte of each group. The interval analysis and code generator are tested separately.
 

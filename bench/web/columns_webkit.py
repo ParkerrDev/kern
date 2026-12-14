@@ -5,16 +5,17 @@ import subprocess
 import sys
 
 from bench import measure
-from pixels import CURRENT, COLUMNS, build
+from pixels import COLUMNS, CURRENT, REPEATED, SPANS, build
 
 
 def inspect():
-    modules, _, inputs = build(True)
+    spans = "--spans" in sys.argv
+    modules, _, inputs = build(not spans, spans=spans)
     env = dict(os.environ, DEBUG="pw:browser", JSC_dumpOMGDisassembly="true", JSC_useConcurrentJIT="false")
-    for name in CURRENT:
+    for name in (REPEATED if spans else CURRENT):
         payload = dict(inputs, files={name: inputs["files"][name]}, labels=[name],
                        rounds=1, passes=24, reverse=False)
-        path = COLUMNS / (name + ".webkit.asm")
+        path = (SPANS if spans else COLUMNS) / (name + ".webkit.asm")
         with path.open("w") as output:
             subprocess.run([sys.executable, __file__, "--single"], input=json.dumps(payload),
                            text=True, check=True, env=env, stdout=output, stderr=output, timeout=90)
