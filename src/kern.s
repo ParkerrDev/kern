@@ -65,8 +65,17 @@
     .set .Llen\@,.-.Lop\@
     .popsection
     mov esi,offset .Lop\@
-    mov ecx,.Llen\@
-    call append_code
+    # The assembler selects one call. Common lengths share the ECX load.
+    .if .Llen\@ >= 1 && .Llen\@ <= 4
+        .irp n,1,2,3,4
+            .if .Llen\@ == \n
+                call .Lappend_\n
+            .endif
+        .endr
+    .else
+        mov ecx,.Llen\@
+        call append_code
+    .endif
 .endm
 .macro want k
     mov edi,\k

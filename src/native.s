@@ -34,6 +34,13 @@ push_result:
 1:  ret
 module_usage:
     error "E51 --module requires a standalone pure build with --spec and no --map"
+# Short emit sites share one length load per size. All lengths still
+# pass through the same mode, ghost and capacity checks in append_code.
+.irp n,1,2,3,4
+.Lappend_\n:
+    mov ecx,\n
+    jmp append_code
+.endr
 init_native:
     mov qword ptr [stack_budget],320
     cmp qword ptr [wasm_target],0
