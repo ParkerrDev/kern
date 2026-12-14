@@ -447,6 +447,11 @@ ws_data:
 w_task_return:
     wb 0x0f
     ret
+# A void if ends the validator's unreachable region even when both
+# branches returned. Mark the impossible continuation in the parent.
+w_unreachable:
+    wb 0x00
+    ret
 w_task_require_zero:
     wb 0x42,0,0x52
     ws_trap

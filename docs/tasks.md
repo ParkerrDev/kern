@@ -194,10 +194,26 @@ Convert to the intended width directly. For `let u=9223372586610589697u;`, `to_b
 
 See the [public numerical cases](../evaluation/numeric/README.md#0009-to-0014-floating-point), [native tests](../tests/floating.py) and [scope of the Lean model](verification.md).
 
+## Procedure exits
+
+Every path through a procedure must return a value of the declared type or stop the process with `fail`. The same rule applies to the error block of a `try`. In this example both paths return. A third return after the `if` would be unreachable.
+
+```kern
+task {
+  proc main() {
+    if argc()>1 { return 7; } else { return 3; }
+  }
+}
+```
+
+Kern reports E77 at the first unreachable statement, even inside a borrow. It reports E72 when a procedure can reach its closing brace and E78 when an error handler can fall through. A successful `try` still continues. A `while` can run zero times and an `if` without an `else` can skip its body. Kern checks the structure of the code without evaluating conditions or following calls into other procedures.
+
+A [pending update](#required-updates) still needs a reachable write in the same block. An early return must account for pending values with `without`. In a native command-line task, `fail` ends the process with status 2. It cannot substitute for a missing write. Stream modules reject `fail` and use return values to report errors to the host. See the [control flow model and tests](verification.md#procedure-exits).
+
 ## Rules
 
 * Declare globals first. A `buf` stores bytes or declared records, a `words` array stores numeric values in eight-byte slots and a global `var` stores one numeric value. A [bounded map](#bounded-maps) stores unsigned key and value pairs. Use `words samples:f32[8];` or `var sum:f64;` to specify a floating type. Storage starts at zero. The runtime requests one private anonymous mapping capped at 512 MiB including alignment. The working set depends on touched pages. A successful reservation cannot guarantee future physical memory availability.
-* Procedure calls target earlier declarations only. Parameters are immutable. Each procedure ends with a return of its declared numeric type. The final procedure is `main()`. Its signed result must fit the process exit range 0 through 255. A procedure call used as a statement requires an i64 result of zero.
+* Procedure calls target earlier declarations only. Parameters are immutable. The final procedure is `main()`. Its signed result must fit the process exit range 0 through 255. A procedure call used as a statement requires an i64 result of zero.
 * Declare [fieldless enums](language.md#enums-and-exhaustive-matches) before the task. A local `let` or `var` can hold an enum. A `match` expression evaluates its subject once and runs only the selected arm, including any calls that perform I/O. Use an explicit match to convert a result to an integer for output. Task procedure parameters and return values must be numeric.
 * Blocks introduce scope. Initialize each local `let` or mutable `var` at its declaration. A binding requires a use and cannot shadow another binding. Assignment preserves the type. Conditions require a Boolean. Both short-circuit operators evaluate left to right. A `while` loop may diverge.
 * Checked signed addition, subtraction, negation and multiplication fail on overflow. Comparisons and byte reads return a Boolean and a zero-extended integer respectively. A byte store checks the range 0 through 255. An index is compared as unsigned against its static capacity before memory access. There is no syntax for converting integers to addresses.
@@ -266,7 +282,7 @@ task {
 | `999999999999999999x` | Invalid syntax, error 22 |
 | Empty field or 20 digits | Invalid syntax, error 22 |
 
-Syntax is checked before the signed range. A handler must return. Without a handler the task stops on malformed text or overflow. A negative or out-of-bounds slice always stops the task, even with a handler. An empty slice at the end of a buffer is in bounds and reports invalid syntax.
+Syntax is checked before the signed range. Without a handler the task stops on malformed text or overflow. A negative or out-of-bounds slice always stops the task, even with a handler. An empty slice at the end of a buffer is in bounds and reports invalid syntax.
 
 ### Decimal streams
 
@@ -389,7 +405,7 @@ Use these operations on untyped byte buffers, including read-only borrows. Each 
 
 For example, comparing the byte sequences `[127, 255]` and `[128, 0]` returns -1 because 127 is smaller than 128. Later bytes cannot change the result. Equal inputs return zero, even for empty slices. The [implementation](../native/task/abi.md#byte-comparison) stops at an unequal group, so elapsed time can depend on the common prefix length.
 
-For both sums, `n` must be a multiple of eight. The starting offset may be unaligned. Both return zero for an empty slice. Only the signed sum accepts a handler. The failure block must return. `errno()` is 75 on overflow. Malformed ranges and partial words still stop the task.
+For both sums, `n` must be a multiple of eight. The starting offset may be unaligned. Both return zero for an empty slice. Only the signed sum accepts a handler. `errno()` is 75 on overflow. Malformed ranges and partial words still stop the task.
 
 ```kern
 task {
@@ -540,7 +556,7 @@ The [slot model](../proofs/Pool.lean) proves that, for modeled executions starti
 
 ## Child processes
 
-A task can start programs and talk to them through pipes. Build with `--io --spawn`. The flag is required for `spawn`, `reap` and `kill`, and an unused or repeated flag fails with E09, as does combining it with `--net`. `waitfds`, `monotonic` and `getenv` need only `--io`. All six are checked operations and need the `try` form with a returning error block. `kill` takes no binding.
+A task can start programs and talk to them through pipes. Build with `--io --spawn`. The flag is required for `spawn`, `reap` and `kill`, and an unused or repeated flag fails with E09, as does combining it with `--net`. `waitfds`, `monotonic` and `getenv` need only `--io`. All six require `try` and an [error handler](#procedure-exits). `kill` takes no binding.
 
 ```kern
 task {
@@ -588,7 +604,7 @@ It prints `out`, then reports `timeout` and status 265 on stderr. See the [adapt
 
 ## File changes
 
-A task can create, change and remove files. Build with `--io --files`. The flag is required for `create`, `resize`, `rename`, `unlink` and `mkdir`, and an unused or repeated flag fails with E09, as does combining it with `--net`. `seek`, `sync` and `lock` work on descriptors and need only `--io`. All eight are checked operations and need the `try` form with a returning error block. `create` and `seek` bind a result. The others take no binding.
+A task can create, change and remove files. Build with `--io --files`. The flag is required for `create`, `resize`, `rename`, `unlink` and `mkdir`, and an unused or repeated flag fails with E09, as does combining it with `--net`. `seek`, `sync` and `lock` work on descriptors and need only `--io`. All eight require `try` and an [error handler](#procedure-exits). `create` and `seek` bind a result. The others take no binding.
 
 ```kern
 task {
@@ -744,7 +760,7 @@ Both programs strip trailing slashes before examining the final component. Linux
 
 ## Handling failures
 
-A `task(1)` uses exit 1 for unhandled runtime failures and interruption. An explicit `fail` still exits 2. `warn` writes one line to stderr. Signed `/` and `%` reject zero and the overflowing minimum integer divided by negative one. `bit(a,b)` is bitwise AND. The [filesystem operations](../native/task/fs.md) require a returning error branch. Only that branch can inspect the positive `errno()` value. For example, `try let fd=dir(path,n,0) else { warn("cannot open directory"); return 1; }` makes the descriptor visible on success. Use `try close(fd) else { return 1; }` to propagate a close error.
+A `task(1)` uses exit 1 for unhandled runtime failures and interruption. An explicit `fail` still exits 2. `warn` writes one line to stderr. Signed `/` and `%` reject zero and the overflowing minimum integer divided by negative one. `bit(a,b)` is bitwise AND. The [filesystem operations](../native/task/fs.md) require an [error handler](#procedure-exits). Only that branch can inspect the positive `errno()` value. For example, `try let fd=dir(path,n,0) else { warn("cannot open directory"); return 1; }` makes the descriptor visible on success. Use `try close(fd) else { return 1; }` to propagate a close error.
 
 Use `try dirmeta(fd,info) else { return errno(); }` to perform a dot lookup relative to a directory descriptor into at least ten words. This lookup requires search permission. `try let child=childdir(fd,path,offset,n) else { return errno(); }` opens one ordinary child component as a directory without following its final symlink. The path slice must contain no NUL or slash bytes, and cannot be empty, `.` or `..`. Close each owned descriptor, including on error paths.
 
@@ -771,7 +787,7 @@ For a positive literal divisor `d = 2^k - 1` with `2 ≤ k ≤ 31`, remainder ca
 
 ### Argument scanning
 
-Use `try let n=arg(1,text) else { return errno(); }` to handle a missing or oversized argument. The error branch must return. Inside it `errno()` gives 22 for an invalid index or 7 for an argument larger than the buffer. The destination stays unchanged. An empty argument succeeds, as does an exact fit. Only the success path binds `n`, the number of bytes copied without the terminator. See the [complete task](../examples/argument.kn). Plain `arg` still stops the task on failure.
+Use `try let n=arg(1,text) else { return errno(); }` to handle a missing or oversized argument. Inside it `errno()` gives 22 for an invalid index or 7 for an argument larger than the buffer. The destination stays unchanged. An empty argument succeeds, as does an exact fit. Only the success path binds `n`, the number of bytes copied without the terminator. See the [complete task](../examples/argument.kn). Plain `arg` still stops the task on failure.
 
 With `--opt`, tasks that use `arg` can share one scanner. It checks the index and destination range before scanning. It reads single bytes until the source is aligned, then probes 16 bytes at a time while a full block fits. SSE2 compares the bytes with zero and locates the first matching bit on x86-64. AArch64 uses a NEON minimum and checks the first block containing a zero byte by byte. The scalar tail checks the byte at capacity to distinguish an exact fit from an oversized argument. Only a successful scan starts a copy, using `rep movsb` on x86-64 or whole vectors and a byte tail on AArch64.
 

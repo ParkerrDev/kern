@@ -134,7 +134,7 @@ class Experiments(unittest.TestCase):
         impossible = self.file("none.kn", "fn count()=2\nfn feasible(i)=int(i<0)\nfn cost(i)=i\n")
         result = self.command("nothing", "design", impossible, success=False)
         self.assertEqual(result["design"][0]["winner"], -1)
-        bad = self.file("unsafe.kn", 'task { proc main() { fail("unreachable"); return 0; } }\n')
+        bad = self.file("unsafe.kn", 'task { proc main() { fail("unreachable"); } }\n')
         self.command("unsafe", "design", bad, success=False, receipt=False)
 
     def test_benchmark(self):

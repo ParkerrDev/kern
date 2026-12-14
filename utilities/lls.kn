@@ -44,7 +44,6 @@ task(1) {
     if c==108 || c==110 { detail=1; return 0; } # l or n
     if c==82 { recursive=1; return 0; }         # R
     fail("lls: unsupported option");
-    return 0;
   }
 
   proc operand(n) {

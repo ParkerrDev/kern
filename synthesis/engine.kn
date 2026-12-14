@@ -49,7 +49,6 @@ task {
       end=end+n;
     }
     fail("synth: request too large");
-    return 1;
   }
 
   proc word():u64 {

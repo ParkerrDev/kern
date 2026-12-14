@@ -10,9 +10,19 @@ from unittest.mock import patch
 
 from evaluation.contract import canonical, digest
 from evaluation.conformance import fixtures, GAPS, MAX, MIN, offline, runner
-from evaluation.conformance.__main__ import inventory, main, run
+from evaluation.conformance.__main__ import inventory, main, run as run_controls
 from evaluation.conformance.arithmetic import div
 from evaluation.conformance.bundle import read_bundle, selection
+
+
+def before_terminal_fail(case):
+    """Reconstruct the four old error fixtures for historical selection checks."""
+    recipe = case["recipe"]
+    if not recipe["rule"].startswith("io-admission/error/"):
+        return case
+    source = recipe["source"].replace('fail("halt");', 'fail("halt"); return 0;')
+    old = dict(recipe, source=source, source_sha256=digest(source.encode()))
+    return dict(case, recipe=old, fixture_sha256=digest(canonical(old)))
 
 
 class Recipes(unittest.TestCase):
@@ -95,8 +105,10 @@ class Recipes(unittest.TestCase):
                 self.assertGreaterEqual(min(r["positive"], r["negative"]), 20)
         cases = list(fixtures())
         self.assertEqual(len(cases), 1230)
-        self.assertEqual(selection(cases), "08c86a2351a857a334076701df46fe81c4ffa8c5946f31f7883faa81e34d2fa0")
-        layouts = [c for c in cases if not c["recipe"]["rule"].startswith("power/")]
+        self.assertEqual(selection(cases), "242b0f8ee608e32d7ebced1ac6dff603f8cce4429e05a3e2f0540ccd0fc596d5")
+        old = [before_terminal_fail(c) for c in cases]
+        self.assertEqual(selection(old), "08c86a2351a857a334076701df46fe81c4ffa8c5946f31f7883faa81e34d2fa0")
+        layouts = [c for c in old if not c["recipe"]["rule"].startswith("power/")]
         self.assertEqual(len(layouts), 1166)
         self.assertEqual([c["id"] for c in layouts if c["recipe"]["family"] == "division"],
                          [f"BS-CONFORM-0007-public-{n:02d}-{side}"
@@ -333,7 +345,7 @@ class Conditions(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, redirect_stderr(io.StringIO()):
             root = Path(tmp)
             with (root / "build.jsonl").open("xb") as stream:
-                self.assertEqual(run(cases, "./kern-cross", False, stream, "export", root), 0)
+                self.assertEqual(run_controls(cases, "./kern-cross", False, stream, "export", root), 0)
             harness = runner.identity(None, False)["harness"]
             images, _ = read_bundle(root, cases, harness)
             image = images[cases[0]["id"]]
@@ -408,7 +420,7 @@ class Conditions(unittest.TestCase):
             root = Path(tmp)
             receipt = root / "build.jsonl"
             with receipt.open("xb") as stream:
-                self.assertEqual(run(cases, "./kern-cross", False, stream, "export", root), 0)
+                self.assertEqual(run_controls(cases, "./kern-cross", False, stream, "export", root), 0)
             harness = runner.identity(None, False)["harness"]
             images, _ = read_bundle(root, cases, harness)
             self.assertEqual(set(images), {cases[0]["id"]})

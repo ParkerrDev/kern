@@ -156,12 +156,23 @@ async function io() {
     if read(0,b,0,10) != 10 { return 4; }
     copybytes(b,2,b,0,8);write(1,b,0,10);return 0;}}`)
   assert.deepEqual(overlap.run(input,10).output,Uint8Array.of(...input.slice(0,2),...input.slice(0,8)))
+  const choose = `task {buf b[1];proc main(){
+    if read(0,b,0,1)==0 {return 3;}
+    else {if b[0]==1 {return 5;} else {return 7;}}
+  }}`
+  const branches = await build(choose)
+  for (const [data,status] of [[blank,3],[Uint8Array.of(1),5],[Uint8Array.of(2),7]]) {
+    assert.deepEqual(branches.run(data,0), {status,fault:false,output:blank})
+  }
+  reject(choose.replace('return 7;', ''))
+  reject(choose.replace(/}}$/, 'return 9;}}'))
   for (const flag of ['--batch','--simd','--opt','--net','--parallel','--raw','--workers','--spawn','--files']) {
     reject(copy,[flag])
   }
-  for (const stmt of ['say("oops");','close(0);','fail("x");']) {
+  for (const stmt of ['say("oops");','close(0);']) {
     reject(`task { proc main(){ ${stmt} return 0; } }`)
   }
+  reject('task {proc main(){fail("x");}}')
   reject('task {proc main(){return argc();}}')
   reject('fn inc(x)=x task {proc main(){return inc(1);}}')
   reject('task {buf b[1]; proc main(){borrow x=b {b[0]=1; return x[0];}}}')

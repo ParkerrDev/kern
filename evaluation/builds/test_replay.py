@@ -6,10 +6,18 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from evaluation.builds import identities, prior_compiler, replay
+from evaluation.builds import archive, identities, prior_compiler, replay
 
 
 class Replay(unittest.TestCase):
+    def test_changed_utility_rejected_before_staging(self):
+        for name in ("utilities/lls.kn", "utilities/lgrep.kn", "utilities/lfind.kn"):
+            with self.subTest(name=name):
+                data = archive.recorded_input(name)
+                with patch.object(archive, "read", return_value=data + b"\n"):
+                    with self.assertRaisesRegex(ValueError, "archived source changed"):
+                        archive.recorded_input(name)
+
     def test_digest_before_decompression(self):
         with patch.object(Path, "read_bytes", return_value=b"truncated"):
             with self.assertRaisesRegex(ValueError, "snapshot changed"):

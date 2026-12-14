@@ -70,7 +70,7 @@ class Streams(unittest.TestCase):
         for source in [
             SMALL.replace("task", "task(1)"),
             'task {proc main(){say("x");return 0;}}',
-            'task {proc main(){fail("x");return 0;}}',
+            'task {proc main(){fail("x");}}',
             'task {proc main(){warn("x");return 0;}}',
             "task {proc main(){return argc();}}",
             "task {proc main(){close(0);return 0;}}",
@@ -162,6 +162,35 @@ class Streams(unittest.TestCase):
                 if struct.unpack_from("<I", image, pos)[0] == 1
             )
             self.assertLess(allocated, build.INPUT_LIMIT + (1 << 20))
+
+    def test_terminal_branches(self):
+        self.src.write_text("""task {
+          buf b[1];
+          proc main() {
+            if read(0,b,0,1)==0 { return 4; }
+            else {
+              write(1,b,0,1);
+              if b[0]==0 { return 7; } else { return 0; }
+            }
+          }
+        }""")
+        cases = [(b"", 4, b""), (b"\0", 7, b""), (b"Z", 0, b"Z")]
+        for cpu in build.CPUS:
+            module, _, _ = build.module(self.work, self.src, cpu)
+            for system in ("linux", "macos", "windows"):
+                target = f"{cpu}-{system}"
+                exe = self.work / target
+                with self.subTest(target=target):
+                    build.build(self.src, exe, target, input_limit=1, output_limit=1)
+                    self.assertIn(module, exe.read_bytes())
+            linux = self.work / f"{cpu}-linux"
+            cmd = [linux] if cpu == "x86_64" else ["qemu-aarch64-static", linux]
+            for data, status, output in cases:
+                with self.subTest(cpu=cpu, data=data):
+                    result = run(*cmd, data=data)
+                    self.assertEqual(
+                        (result.returncode, result.stdout), (status, output)
+                    )
 
     def test_binary_pipes(self):
         payload = bytes(range(256)) * 513

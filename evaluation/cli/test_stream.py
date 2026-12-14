@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from evaluation.builds.archive import recorded_input
 from evaluation.cli import compare
 
 
@@ -104,3 +105,10 @@ class Stream(unittest.TestCase):
             host = {"window": {"completed": True}, "trials": trials}
             with self.assertRaises(ValueError):
                 compare.contrasts(host, reference, 31)
+
+    def test_records_migration(self):
+        current = (compare.SOURCES / "records.kn").read_bytes()
+        stop = b'fail("bad number");'
+        original = current.replace(stop, stop + b" return 0;", 1)
+        self.assertEqual(compare.sha256(current).hexdigest(), compare.RECORDS_AFTER)
+        self.assertEqual(original, recorded_input("evaluation/cli/records.kn"))
