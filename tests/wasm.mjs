@@ -276,7 +276,89 @@ async function taskLibraries() {
   console.log('Stateful Wasm exports, private storage, initializers and fault isolation passed')
 }
 
+async function numberExports() {
+  const names = exportsFor('id:i32','zero:i32','full','above:i32','below:i32')
+  const pure = program('fn id(x) = x fn zero() = 0 fn full(x) = id(x) ' +
+    'fn above() = 2147483648 fn below() = -2147483649 fn main(x,y) = max(x,y)')
+  run('./kern',['check',pure,...target,...names])
+  for (const options of [[],['--batch'],['--batch','--simd']]) {
+    const lib = await loadKernLibrary(compile(pure,[...options,...names]))
+    const id = lib.bindI32('id',1)
+    for (const x of [-2147483648,-1,0,1,2147483647]) assert.equal(id(x),x)
+    for (const x of [-2147483649,2147483648,2**32,1.5,NaN,Infinity,'1',null,1n]) {
+      assert.throws(()=>id(x),RangeError)
+    }
+    assert.throws(()=>id(),TypeError)
+    assert.throws(()=>id(1,2),TypeError)
+    assert.throws(()=>lib.bindI32('id',0),TypeError)
+    assert.throws(()=>lib.bind('zero',0),TypeError)
+    assert.throws(()=>lib.bindI32('full',1),TypeError)
+    assert.throws(()=>lib.bindI32('main',2),TypeError)
+    assert.throws(()=>lib.bindI32('zero',0)(0),TypeError)
+    assert.equal(lib.bindI32('zero',0)(),0)
+    for (const name of ['above','below']) assert.throws(lib.bindI32(name,0),WebAssembly.RuntimeError)
+    assert.equal(lib.bind('full',1)(hi),hi)
+    if (options.length) {
+      const kernel = await loadKern(lib.module)
+      assert.deepEqual([...kernel.map(BigInt64Array.of(lo,hi,0n,-1n))],[hi,0n])
+    }
+  }
+
+  // All 66 scalar signatures in one module, followed by map and render.
+  const fns = ['fn main(x,y) = max(x,y)'], exports = []
+  for (let n=0;n<=32;n++) {
+    const args = Array.from({length:n},(_,i)=>'a'+i)
+    const expr = args.reduce((body,x)=>`max(${body},${x})`,'-2147483648')
+    for (const prefix of ['wide','small']) {
+      fns.push(`fn ${prefix}${n}(${args}) = ${expr}`)
+      exports.push(prefix+n+(prefix === 'wide' ? '' : ':i32'))
+    }
+  }
+  const all = await loadKernLibrary(compile(program(fns.join('\n')),
+    ['--no-solver','--batch','--simd',...exportsFor(...exports)]))
+  for (let n=0;n<=32;n++) {
+    const values = Array.from({length:n},(_,i)=>i-32)
+    const narrow = all.bindI32('small'+n,n)
+    const wide = all.bind('wide'+n,n)
+    assert.equal(BigInt(narrow(...values)),wide(...values))
+    for (let i=0;i<n;i++) {
+      const one = values.slice()
+      one[i] = 2147483647
+      assert.equal(narrow(...one),2147483647)
+      assert.equal(wide(...one),2147483647n)
+    }
+  }
+  const state = program(`task {var value;
+    proc add(x){value=x+1;return value;}
+    proc call(){return add(2147483647)-1;}
+    proc readback(){return value;}
+    proc main(){return 0;}}`)
+  const flags = ['--io',...exportsFor('call:i32','add:i32','readback')]
+  const app = await loadKernLibrary(compile(state,flags))
+  const add = app.bindI32('add',1), call = app.bindI32('call',0), read = app.bind('readback',0)
+  assert.equal(call(),2147483647)
+  assert.throws(()=>add(2**32),RangeError)
+  assert.equal(read(),2147483648n)
+  assert.equal(add(-2147483648),-2147483647)
+  assert.throws(()=>add(2147483647),WebAssembly.RuntimeError)
+  for (const fn of [call,read,()=>add(0)]) assert.throws(fn,WebAssembly.RuntimeError)
+  assert.equal((await loadKernLibrary(app.module)).bind('readback',0)(),0n)
+  const params = Array.from({length:32},(_,i)=>'x'+i)
+  const file = program(`task {proc sum(${params}){return ${params.join('+')};}proc main(){return 0;}}`)
+  const sum = (await loadKernLibrary(compile(file,['--io',...exportsFor('sum:i32')]))).bindI32('sum',32)
+  assert.throws(()=>sum(...params),RangeError)
+  assert.equal(sum(...params.map((_,i)=>i)),496)
+
+  for (const name of ['id','id:i32','main:i32','memory:i32','map:i32','render:i32','id:u32','id:i32:i32',':i32']) {
+    rejectExport('fn id(x) = x','E08',[...target,...exportsFor('id:i32',name)])
+  }
+  rejectExport('fn octet(x:u8) = x','E24',[...target,...exportsFor('octet:i32')])
+  rejectExport('task {proc f(x:u64){return bitcast_i64(x);}proc main(){return 0;}}',
+               'E24',[...target,'--io',...exportsFor('f:i32')])
+}
+
 async function libraries() {
+  await numberExports()
   const flags = exportsFor('mix','luma','rgba')
   const file = 'docs/web/colors.kn'
   run('./kern', ['check', file, ...flags, ...target])
@@ -315,6 +397,8 @@ async function libraries() {
   const lib = await loadKernLibrary(compile(many, [...exportsFor(...names.slice().reverse()), '--no-solver']))
   assert.deepEqual(Object.keys(lib.instance.exports),names.slice().reverse())
   for (const [i,name] of names.entries()) assert.equal(lib.bind(name,0)(),BigInt(i))
+  const narrow = await loadKernLibrary(compile(many,[...exportsFor(...names.map(s=>s+':i32')), '--no-solver']))
+  for (const [i,name] of names.entries()) assert.equal(narrow.bindI32(name,0)(),i)
   rejectExport(many,'E08',[...target,...exportsFor(...names, 'f129')])
 
   const combined = program('fn id(x) = x fn main(x,y) = max(x,y)')

@@ -6,6 +6,11 @@ function word(value) {
   throw new RangeError('Expected a signed 64-bit BigInt or a safe integer')
 }
 
+function i32(value) {
+  if (Number.isInteger(value) && value >= -2147483648 && value <= 2147483647) return value
+  throw new RangeError('Expected a signed 32-bit integer Number')
+}
+
 // Bind once so the name lookup and signature check stay outside hot loops.
 // Only pass trusted Kern libraries. JS function length gives arity, not types.
 export async function loadKernLibrary(source) {
@@ -14,13 +19,24 @@ export async function loadKernLibrary(source) {
   const api = instance.exports
   if (api.memory && !(api.main && api.map)) throw new TypeError('Expected a Kern library')
 
-  function bind(name, arity) {
+  const narrow = new Set()
+  for (const bytes of WebAssembly.Module.customSections(module, 'kern.i32')) {
+    const names = new TextDecoder('utf-8', {fatal:true}).decode(bytes)
+    for (const name of names.split('\0')) if (name) narrow.add(name)
+  }
+
+  function lookup(name, arity, number) {
     if (typeof name !== 'string' || name === 'map' || name === 'render' ||
         !Object.hasOwn(api, name) || typeof api[name] !== 'function') {
       throw new TypeError('Missing Kern function export')
     }
     const fn = api[name]
     if (arity !== fn.length) throw new TypeError('Unexpected Kern function arity')
+    if (narrow.has(name) !== number) throw new TypeError('Unexpected Kern function width')
+    return fn
+  }
+  function bind(name, arity) {
+    const fn = lookup(name, arity, false)
     // A single event value needs neither a rest array nor a mapped copy.
     if (arity === 1) return function (value) {
       if (arguments.length !== 1) throw new TypeError('Incorrect Kern argument count')
@@ -31,5 +47,16 @@ export async function loadKernLibrary(source) {
       return fn(...args.map(word))
     }
   }
-  return { module, instance, bind }
+  function bindI32(name, arity) {
+    const fn = lookup(name, arity, true)
+    if (arity === 1) return function (value) {
+      if (arguments.length !== 1) throw new TypeError('Incorrect Kern argument count')
+      return fn(i32(value))
+    }
+    return (...args) => {
+      if (args.length !== arity) throw new TypeError('Incorrect Kern argument count')
+      return fn(...args.map(i32))
+    }
+  }
+  return { module, instance, bind, bindI32 }
 }

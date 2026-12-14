@@ -55,4 +55,17 @@ theorem clamp (x high : BitVec 64) (positive : (0#64).slt high) :
     simp
     omega
 
+/- The Number adapter checks the original result against its wrapped,
+   sign-extended copy. Exactly the signed i32 range passes this test. -/
+theorem numberResult (x : BitVec 64) :
+    (x.setWidth 32).signExtend 64 = x ↔ -2 ^ 31 ≤ x.toInt ∧ x.toInt < 2 ^ 31 := by
+  rw [← BitVec.toInt_inj, BitVec.toInt_signExtend_of_le (by decide)]
+  constructor
+  · intro h
+    rw [← h]
+    exact ⟨BitVec.le_toInt _, BitVec.toInt_lt⟩
+  · rintro ⟨lo, hi⟩
+    rw [← BitVec.signExtend_eq_setWidth_of_le x (by decide)]
+    exact BitVec.toInt_ofInt_eq_self (by decide) lo hi
+
 end WasmSigned

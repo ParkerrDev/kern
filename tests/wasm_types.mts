@@ -84,5 +84,15 @@ const push = rolling.bind('push', 1)
 const sum: bigint = push(12)
 const newest: bigint = rolling.bind('recent', 1)(0n)
 const cleared: bigint = rolling.bind('reset', 0)()
+const numbers = await loadKernLibrary('./rolling-i32.wasm')
+const send = numbers.bindI32('push', 1)
+const numberSum: number = send(10)
+const reset: number = numbers.bindI32('reset', 0)()
+// @ts-expect-error BigInts cannot be passed through i32 entry points
+send(10n)
+// @ts-expect-error incorrect arity
+send(1, 2)
+// @ts-expect-error result is a Number
+const wideSum: bigint = send(1)
 // @ts-expect-error One sample per call
 push(1, 2)

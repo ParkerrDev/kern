@@ -8,7 +8,7 @@ Compile checked Kern functions, [stateful procedures](#keep-state-between-events
 
 [Download the SDK](downloads/kern-web.zip) · [SHA-256](downloads/kern-web.sha256)
 
-Extract the archive and open `kern-web.html` to run the shader offline. The SDK includes JavaScript and TypeScript bindings, original Kern sources, fifteen compiled modules and four offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
+Extract the archive and open `kern-web.html` to run the shader offline. The SDK includes JavaScript and TypeScript bindings, original Kern sources, sixteen compiled modules and four offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
 
 To rebuild, run `python3 tools/web_sdk.py` from the checkout with Node and the solver installed. The build verifies the extracted archive before replacing `build/kern-web.zip`. Add `--check` to compare against the repository copy or `--stage` to refresh the local files in `docs/downloads`.
 
@@ -70,6 +70,27 @@ The wrapper checks the name and arity at bind time and each argument at call tim
 - Both `check` and `build` require unrestricted i64 parameters and an i64 result for each named `fn`. Helpers with `req`, refined parameters or other types remain private. Unknown and duplicate names fail before publication.
 - Use contracts, inline laws or `--laws` to check a library. The `--spec` and `--strict` checks target only `main` and cannot be combined with `--export`.
 
+## Pass JavaScript Numbers
+
+Use `--export NAME:i32` when all arguments and the result fit in a signed 32-bit integer. This works for both pure functions and stateful procedures. The exported name stays `NAME`. You can mix widths on different names in one module. Each name can appear only once.
+
+```sh
+./kern build docs/web/rolling.kn --target wasm32 --io \
+  --export push:i32 --export recent:i32 --export reset:i32 -o build/rolling-i32.wasm
+```
+
+```js
+import { loadKernLibrary } from './library.mjs'
+
+const meter = await loadKernLibrary('./rolling-i32.wasm')
+const push = meter.bindI32('push', 1)
+console.log(push(8), push(11), meter.bindI32('recent', 1)(1)) // 8 19 8
+```
+
+`bindI32` accepts integer Numbers from -2147483648 through 2147483647. It rejects other values before calling Wasm. Direct calls to `meter.instance.exports.push` use JavaScript's Wasm conversions, which can truncate fractions or wrap large values. Keep the `kern.i32` custom section when optimizing a module for the SDK. It lists the Number exports as NUL-terminated names. The SDK uses it to check the requested width even for zero-argument functions.
+
+The compiler sign-extends inputs to i64. All internal calls, arithmetic and safety checks keep their original semantics. An out-of-range result traps before returning to JavaScript. A trap closes a stateful instance. Instantiate the module again to start with fresh state. Use the default BigInt interface when you need the full signed 64-bit range. [See the costs of both interfaces](../bench/web#javascript-number-calls).
+
 ## Keep state between events
 
 The [rolling sum](web/rolling.kn) keeps the last 64 samples in a private ring. Open `kern-rolling.html` from the SDK and move the slider. Each input event updates the sum, and the chart reads back the history. The page works offline.
@@ -99,7 +120,7 @@ reset()
 - Declare signed i64 procedures with up to 32 arguments and an i64 result. Only the requested names are public. The same reserved names apply as for a pure library. Private procedures can use other task types.
 - End the task with `proc main()`. Wasm runs it once during instantiation, after loading constant tables. A trap or a nonzero status rejects instantiation. No caller can invoke it again.
 - The compiler sizes private memory for declared storage and tables. The module imports nothing and exposes no memory. `--io` selects the task language. Descriptor operations such as `read`, `write`, `number` and `byte` are rejected. Use `--simd` with a supported vector operation. Keep `--batch`, `--stream` and `--chunks` for their own interfaces.
-- A trap during a method closes every entry point, including a user-defined reset. Instantiate the module again to recover. A caught task error or a normal return, including a negative result, permits the next call. The SDK rejects invalid argument counts and values before entering Wasm. Direct Wasm calls follow JavaScript's BigInt conversion rules.
+- A trap during a method closes every entry point, including a user-defined reset. Instantiate the module again to recover. A caught task error or a normal return, including a negative result, permits the next call. The SDK rejects invalid argument counts and values before entering Wasm. The default exports take and return BigInts when called directly.
 - A synchronous call runs on the calling thread. Use a worker for expensive or potentially unbounded work. [Compare one call per event with buffering many events](../bench/web#rolling-sum).
 
 The compiler can prove bounds for private scalar variables in the first four storage slots. For example, `cursor` starts at zero. Both `reset` and `bit(cursor + 1, 63)` keep it below 64. The [linker](../src/wasm_stream.s) waits for all procedures before deciding which index and addition checks it can remove. A write through an alias counts as a write to the original variable. An unknown value keeps the runtime checks. The [Lean model](../proofs/WasmChunks.lean) covers the arithmetic behind these rules. It assumes the emitter records every relevant write and matches each check to the correct operand.

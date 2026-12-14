@@ -53,14 +53,14 @@
     function draw(sum) {
       total.value = String(sum)
       bars.forEach((bar,i) => {
-        const height = Number(recent(BigInt(63-i))) * 180 / 65535
+        const height = recent(63-i) * 180 / 65535
         bar.setAttribute('height', height)
         bar.setAttribute('y', 180-height)
       })
     }
     input.oninput = () => {
       document.querySelector('span').textContent = input.value
-      draw(push(BigInt(input.value)))
+      draw(push(input.valueAsNumber))
       clear.disabled = false
     }
     clear.onclick = () => {

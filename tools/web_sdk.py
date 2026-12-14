@@ -36,15 +36,16 @@ def compile_examples(work):
              "kern-web.html": web_demo.bundle().encode()}
     for name, methods in (("colors", ("rgba", "luma", "mix")), ("rolling", ("push", "recent", "reset"))):
         source = ROOT / "docs/web" / (name + ".kn")
-        library = work / (name + ".wasm")
-        flags = ["--io"] if name == "rolling" else []
-        exports = [arg for method in methods for arg in ("--export", method)]
-        subprocess.run([ROOT / "kern", "build", source, "--target", "wasm32",
-                        *flags, *exports, "-o", library], cwd=ROOT, check=True, timeout=30)
         files[source.name] = source.read_bytes()
-        files[library.name] = library.read_bytes()
+        flags = ["--io"] if name == "rolling" else []
+        for suffix in (("", ":i32") if name == "rolling" else ("",)):
+            library = work / (name + suffix.replace(":", "-") + ".wasm")
+            exports = [arg for method in methods for arg in ("--export", method + suffix)]
+            subprocess.run([ROOT / "kern", "build", source, "--target", "wasm32",
+                            *flags, *exports, "-o", library], cwd=ROOT, check=True, timeout=30)
+            files[library.name] = library.read_bytes()
     template = (ROOT / "tools/web_rolling.html").read_text()
-    binary = base64.b64encode(files["rolling.wasm"]).decode()
+    binary = base64.b64encode(files["rolling-i32.wasm"]).decode()
     files["kern-rolling.html"] = template.replace("ROLLING_WASM", binary).encode()
     for name, source in (("count", (ROOT / "bench/web/count.kn").read_bytes()),
                          ("utf8", (ROOT / "examples/utf8.kn").read_bytes()),

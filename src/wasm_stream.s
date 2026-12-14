@@ -725,29 +725,67 @@ ws_methods:
     test qword ptr [ws_needed],(1<<3)|(1<<4)|(1<<6)|(1<<7)|(1<<23)
     jz 1f
     error "E70 wasm32 task libraries have no input or output descriptors"
-1:  xor ebp,ebp
+1:
+w_adapters:
+    xor ebp,ebp
 .Lws_method:
     cmp rbp,[w_export_count]
     jae .Lws_methods_done
     mov rbx,[w_export_names+rbp*8]
     mov rax,[rbx+F_CODE]
+    cmp dword ptr [w_i32_index+rbp*4],0
+    jne .Lws_number
+    cmp qword ptr [w_state],0
+    je .Lws_next_method
     bt qword ptr [ws_internal],rax
     jnc .Lws_next_method
     btr qword ptr [w_export_seen],rax
     ws_begin [rbx+F_COUNT]
+    jmp .Lws_guard
+.Lws_number:
+    # Keep internal calls on the full-width body. A stateful entry
+    # stays sealed through the narrowing check, even after a mutation.
+    btr qword ptr [w_export_seen],rax
+    ws_begin [rbx+F_COUNT],1
+    add edx,W_ARITIES
+    mov [w_meta+rax+8],edx
+    mov byte ptr [w_types+rdx],1
+    mov rax,[w_count]
+    mov [w_i32_index+rbp*4],eax
+    cmp qword ptr [w_state],0
+    je 1f
+.Lws_guard:
     call ws_enter
-    xor eax,eax
+1:  xor eax,eax
 2:  cmp rax,[rbx+F_COUNT]
     jae 3f
     wb 0x20
     call w_byte
-    inc eax
+    cmp dword ptr [w_i32_index+rbp*4],0
+    je 4f
+    wb 0xac                      # i64.extend_i32_s
+4:  inc eax
     jmp 2b
 3:  call w_call
-    call ws_leave
-    mov rax,[w_count]
+    cmp dword ptr [w_i32_index+rbp*4],0
+    je 5f
+    mov rax,[rbx+F_COUNT]        # the one extra local holds the i64 result
+    wb 0x22
+    call w_byte
+    wb 0xa7,0xac,0x20           # sign_extend(wrap(result)) != result
+    call w_byte
+    wb 0x52
+    ws_trap
+    wb 0x20
+    call w_byte
+    wb 0xa7
+    cmp qword ptr [w_state],0
+    je 6f
+    jmp 7f
+5:  mov rax,[w_count]
     mov [rbx+F_CODE],rax
-    ws_end
+7:  call ws_leave
+6:  ws_end
 .Lws_next_method:
     inc rbp
     jmp .Lws_method

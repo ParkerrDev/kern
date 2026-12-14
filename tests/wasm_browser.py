@@ -181,6 +181,7 @@ def test_rolling(page, output):
     with ZipFile(ROOT / "downloads/kern-web.zip") as sdk:
         assert output.read_bytes() == sdk.read("kern-web/rolling.wasm")
         example = sdk.read("kern-web/kern-rolling.html").decode()
+        narrow = sdk.read("kern-web/rolling-i32.wasm")
     assert page.evaluate("""async bytes => {
       const {loadKernLibrary} = await import('./library.mjs')
       const a = await loadKernLibrary(new Uint8Array(bytes))
@@ -191,6 +192,18 @@ def test_rolling(page, output):
       return push(65536) === -1n && recent(63) === 2n && recent(0) === 65n &&
         b.bind('recent',1)(0) === 0n && a.bind('reset',0)() === 0n && recent(0) === 0n
     }""", list(output.read_bytes()))
+    subprocess.run(["./kern", "build", "docs/web/rolling.kn", "--target", "wasm32", "--io",
+                    "--export", "push:i32", "--export", "recent:i32", "--export", "reset:i32",
+                    "-o", output], check=True)
+    assert output.read_bytes() == narrow
+    assert page.evaluate("""async bytes => {
+      const {loadKernLibrary} = await import('./library.mjs')
+      const lib = await loadKernLibrary(new Uint8Array(bytes))
+      const push = lib.bindI32('push',1)
+      if (push(8) !== 8 || push(-2147483648) !== -1 || push(2147483647) !== -1) return false
+      try { push(4294967296); return false } catch (error) { if (!(error instanceof RangeError)) throw error }
+      return push(11) === 19 && lib.bindI32('recent',1)(1) === 8 && lib.bindI32('reset',0)() === 0
+    }""", list(narrow))
     demo = page.context.browser.new_page(offline=True)
     try:
         demo.set_viewport_size({"width": 360, "height": 720})

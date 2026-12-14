@@ -23,21 +23,28 @@ OLD = "6934ee7"
 BASELINE = SRC / "history" / OLD / "rolling.wat"
 MODULES = ("Kern", "C", "C++", "Zig", "AssemblyScript", "Rust", "Kern memory", "Kern wrapper", OLD, "Chunks")
 LABELS = (*MODULES[:-1], "JavaScript", "Kern SDK", "SDK a5f7827", "Chunks", "Batched")
+NUMBERS = OUT / "numbers"
+NUMBER_MODULES = (*MODULES[:6], "Kern i64", "Identity")
+NUMBER_LABELS = (*NUMBER_MODULES[:6], "JavaScript", "Kern SDK", "Convert", "Convert SDK",
+                 "BigInt", "Identity i32", "Identity i64",
+                 *("Fixed " + key for key in (*NUMBER_MODULES[:6], "JavaScript", "BigInt", "Identity i32", "Identity i64")))
 ROUNDS = 11
 COUNT = 1048576
 OLD_SDK = SRC / "history/a5f7827/library.mjs"
 
 
-def sources():
+def sources(numbers=False):
     paths = [SRC / f"events.{ext}" for ext in ("py", "js", "c", "zig", "ts")]
     paths += [KERN, BASELINE, RUST, OLD_SDK, SRC / "events-memory.wat", SRC / "events-wrapper.wat",
               SRC / "bench.py", SDK / "kern.mjs", SDK / "chunks.mjs", SDK / "library.mjs"]
+    if numbers:
+        paths.append(SRC / "numbers.js")
     return {str(path): identity(path.read_bytes())["sha256"] for path in paths}
 
 
-def link(name, symbols=METHODS):
+def link(directory, name, symbols=METHODS):
     run("wasm-ld", "--no-entry", "--strip-all", "-z", "stack-size=16384",
-        *("--export=" + s for s in symbols), HERE / f"{name}.o", "-o", HERE / f"{name}.wasm")
+        *("--export=" + s for s in symbols), directory / f"{name}.o", "-o", directory / f"{name}.wasm")
 
 
 def compile_kern():
@@ -63,34 +70,64 @@ def compile_kern():
     run("./kern", "build", chunk, *flags, "--stream", "--chunks", "-o", HERE / "Chunks.wasm")
 
 
-def build(native=False):
-    HERE.mkdir(exist_ok=True, parents=True)
+def full_width():
     compile_kern()
     run("wat2wasm", BASELINE, "-o", HERE / f"{OLD}.wasm")
     for control in ("memory", "wrapper"):
         run("wat2wasm", SRC / f"events-{control}.wat", "-o", HERE / f"Kern {control}.wasm")
+
+
+def number_sources():
+    # The maximum total is 64 * 65535, so all peers can use i32 storage
+    # and arithmetic as well as the same signed input and output types.
+    result = []
+    for source in (SRC / "events.c", SRC / "events.zig", SRC / "events.ts", RUST):
+        text = source.read_text().replace("long long word", "int word").replace("i64", "i32")
+        if source.suffix == ".ts":
+            text = text.replace("512, 8", "256, 4").replace("* 8", "* 4").replace("0, 512", "0, 256")
+        path = NUMBERS / source.name
+        path.write_text(text)
+        result.append(path)
+    for suffix, key in ((":i32", "Kern"), ("", "Kern i64")):
+        exports = [arg for name in METHODS for arg in ("--export", name + suffix)]
+        run("./kern", "build", KERN, "--target", "wasm32", "--io", *exports, "-o", NUMBERS / f"{key}.wasm")
+    control = NUMBERS / "identity.wat"
+    control.write_text('(module (func (export "id32") (param i32) (result i32) local.get 0) '
+                       '(func (export "id64") (param i64) (result i64) local.get 0))\n')
+    run("wat2wasm", control, "-o", NUMBERS / "Identity.wasm")
+    return result
+
+
+def build(native=False, numbers=False):
+    directory = NUMBERS if numbers else HERE
+    directory.mkdir(exist_ok=True, parents=True)
+    if numbers:
+        c, zig, ts, rs = number_sources()
+    else:
+        full_width()
+        c, zig, ts, rs = SRC / "events.c", SRC / "events.zig", SRC / "events.ts", RUST
     for name, tool, lang in (("C", "clang", "c"), ("C++", "clang++", "c++")):
         flags = ("-x", lang, "--target=wasm32", "-mbulk-memory", "-ffreestanding", "-O3")
         for mode, ext in (("-S", "s"), ("-c", "o")):
-            run(tool, *flags, mode, SRC / "events.c", "-o", HERE / f"{name}.{ext}")
-        link(name)
-    run("zig", "build-obj", SRC / "events.zig", "-target", "wasm32-freestanding",
+            run(tool, *flags, mode, c, "-o", directory / f"{name}.{ext}")
+        link(directory, name)
+    run("zig", "build-obj", zig, "-target", "wasm32-freestanding",
         "-mcpu=baseline+bulk_memory", "-O", "ReleaseFast", "-fllvm",
-        f"-femit-bin={HERE}/Zig.o", f"-femit-asm={HERE}/Zig.s")
-    link("Zig")
-    run("asc", SRC / "events.ts", "--optimize", "--noAssert", "--runtime", "stub",
-        "-o", HERE / "AssemblyScript.wasm")
-    run("rustc", "--edition=2024", "--crate-type=lib", f"--emit=obj={HERE}/Rust.o,asm={HERE}/Rust.s",
+        f"-femit-bin={directory}/Zig.o", f"-femit-asm={directory}/Zig.s")
+    link(directory, "Zig")
+    run("asc", ts, "--optimize", "--noAssert", "--runtime", "stub",
+        "-o", directory / "AssemblyScript.wasm")
+    run("rustc", "--edition=2024", "--crate-type=lib", f"--emit=obj={directory}/Rust.o,asm={directory}/Rust.s",
         "--target=wasm32-unknown-unknown", "-Copt-level=3", "-Ctarget-feature=+bulk-memory",
-        "-Ccodegen-units=1", "-Cpanic=abort", "-Csymbol-mangling-version=v0", "--crate-name=rolling", RUST)
-    symbols = run("llvm-nm", "--defined-only", "--extern-only", HERE / "Rust.o")
+        "-Ccodegen-units=1", "-Cpanic=abort", "-Csymbol-mangling-version=v0", "--crate-name=rolling", rs)
+    symbols = run("llvm-nm", "--defined-only", "--extern-only", directory / "Rust.o")
     rust = {}
     for name in METHODS:
         rust[name], = re.findall(rf" T (_RNvC\w+_7rolling{len(name)}{name}(?:B\w+)?)$", symbols, re.M)
-    link("Rust", rust.values())
+    link(directory, "Rust", rust.values())
     modules = {}
-    for name in MODULES:
-        path = HERE / f"{name}.wasm"
+    for name in NUMBER_MODULES if numbers else MODULES:
+        path = directory / f"{name}.wasm"
         run("wasm-validate", path)
         wat = run("wasm2wat", path)
         if "(import " in wat:
@@ -115,12 +152,16 @@ def sdk_url(file):
 
 def run_suites(args, data, rust):
     data["affinity"] = sorted(os.sched_getaffinity(0))
-    modules = {key: base64.b64encode((HERE / f"{key}.wasm").read_bytes()).decode() for key in MODULES}
-    inputs = dict(modules=modules, library=sdk_url(SDK / "library.mjs"), chunks=sdk_url(SDK / "chunks.mjs"),
-                  previous=sdk_url(OLD_SDK),
-                  rust=rust, labels=LABELS, rounds=args.rounds, count=COUNT, reverse=args.reverse)
+    directory = NUMBERS if args.numbers else HERE
+    modules = {key: base64.b64encode((directory / f"{key}.wasm").read_bytes()).decode()
+               for key in data["modules"]}
+    inputs = dict(modules=modules, library=sdk_url(SDK / "library.mjs"), rust=rust,
+                  labels=NUMBER_LABELS if args.numbers else LABELS, rounds=args.rounds,
+                  count=COUNT, reverse=args.reverse)
+    if not args.numbers:
+        inputs.update(chunks=sdk_url(SDK / "chunks.mjs"), previous=sdk_url(OLD_SDK))
     for engine in (args.engines[::-1] if args.reverse else args.engines):
-        result = measure(engine, inputs, "events.js")
+        result = measure(engine, inputs, "numbers.js" if args.numbers else "events.js")
         data["engines"][engine] = result
         print(engine, {k: round(median(v), 3) for k, v in result["samples"].items()}, flush=True)
 
@@ -133,13 +174,14 @@ def main():
     cli.add_argument("--reverse", action="store_true")
     cli.add_argument("--engines", nargs="+", choices=ENGINES, default=ENGINES)
     cli.add_argument("--rounds", type=int, default=ROUNDS, choices=range(1, 32))
+    cli.add_argument("--numbers", action="store_true", help="compare signed 32-bit event interfaces")
     cli.add_argument("--output", type=Path)
     args = cli.parse_args()
-    modules, versions, rust = build(args.native)
+    modules, versions, rust = build(args.native, args.numbers)
     if args.build:
         return
-    path = args.output or HERE / ("reverse.json" if args.reverse else "forward.json")
-    data = dict(modules=modules, versions=versions, sources=sources(), reverse=args.reverse, engines={})
+    path = args.output or (NUMBERS if args.numbers else HERE) / ("reverse.json" if args.reverse else "forward.json")
+    data = dict(modules=modules, versions=versions, sources=sources(args.numbers), reverse=args.reverse, engines={})
     if args.cpu is None:
         run_suites(args, data, rust)
     else:
@@ -151,7 +193,7 @@ def main():
         log = path.with_suffix(".host.json")
         with Capture(log, exclude=[args.cpu]) as session:
             os.sched_setaffinity(0, [args.cpu])
-            with session.trial("web", "events", int(args.reverse)):
+            with session.trial("web", "numbers" if args.numbers else "events", int(args.reverse)):
                 run_suites(args, data, rust)
         host = audit(log)
         data["conditions"] = {k: host[k] for k in ("samples", "risks", "gaps", "review", "acceptance")}

@@ -23,7 +23,17 @@ Each binding checks the expected arity and accepts safe integers or signed 64-bi
 
 ## Keep state between calls
 
-Open **kern-rolling.html** offline. Drag the slider or use the arrow keys to change the sample. The chart shows the last 64 values in the same Wasm instance.
+Open **kern-rolling.html** offline. Drag the slider or use the arrow keys to change the sample. The chart shows the last 64 values in the same Wasm instance. It embeds `rolling-i32.wasm`. To use its signed 32-bit Number interface in your own code, bind each method once.
+
+```js
+import { loadKernLibrary } from './library.mjs'
+
+const meter = await loadKernLibrary('./rolling-i32.wasm')
+const send = meter.bindI32('push', 1)
+console.log(send(8), send(11)) // 8 19
+```
+
+Rebuild with `kern build rolling.kn --target wasm32 --io --export push:i32 --export recent:i32 --export reset:i32 -o rolling-i32.wasm`. Keep the `kern.i32` custom section for the SDK. `bindI32` rejects fractions, BigInts and Numbers outside -2147483648 through 2147483647 before entering Wasm. A result outside this range traps and closes a stateful instance. The same Kern source also builds the full-width version.
 
 ```js
 import { loadKernLibrary } from './library.mjs'

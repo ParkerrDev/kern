@@ -5,6 +5,7 @@ import re
 
 from counter_memory import identity
 from events import BASELINE, COUNT, ENGINES, HERE, LABELS, MODULES, OLD, ROUNDS, sources
+from events import NUMBERS, NUMBER_LABELS, NUMBER_MODULES, SRC
 import events_control as control
 from footprint import verify as sdk
 from normalize_report import check_host, read
@@ -27,11 +28,19 @@ def schedule(reverse, labels):
     return result[3:]
 
 
-def validate(runs, rebuilt):
+def archived(files):
+    # The i64 runs predate the new build mode and the width-aware loader.
+    files["bench/web/events.py"] = "60937747acd77e072ff7e6d7c11ddb416daf9d4d1f4f6d8deca4c884790a43f1"
+    loader = SRC / "history/a801805/library.mjs"
+    files["docs/web/library.mjs"] = identity(loader.read_bytes())["sha256"]
+    return files
+
+
+def check_code(runs, expected, directory, rebuilt):
     if len(runs) != 2:
         raise ValueError("Missing rolling sum schedule")
     modules = runs[0]["modules"]
-    if tuple(modules) != MODULES or modules["C"] != modules["C++"]:
+    if tuple(modules) != expected or modules["C"] != modules["C++"]:
         raise ValueError("Unexpected rolling sum modules")
     for name, row in modules.items():
         if (not re.fullmatch("[a-f0-9]{64}", row["sha256"]) or
@@ -39,23 +48,32 @@ def validate(runs, rebuilt):
                     for k in ("bytes", "functions", "optimized", "no_inlining"))):
             raise ValueError(f"Missing code measurements for {name}")
         binary = {key: row[key] for key in ("bytes", "sha256")}
-        if rebuilt and identity((HERE / f"{name}.wasm").read_bytes()) != binary:
+        if rebuilt and identity((directory / f"{name}.wasm").read_bytes()) != binary:
             raise ValueError(f"Rebuilt rolling sum differs for {name}")
-    archive = sdk()[1]["rolling.wasm"]
-    native = read("sdk-v8.json")["runs"]["current"]["rolling.wasm"]
+    return modules
+
+
+def check_sdk(module, name):
+    archive = sdk()[1][name]
+    native = read("sdk-v8.json")["runs"]["current"][name]
     for key in ("sha256", "bytes"):
-        if modules["Kern"][key] != archive[key]:
+        if module[key] != archive[key]:
             raise ValueError("Measured rolling sum differs from the SDK")
-    if any(modules["Kern"][key] != native["instruction_bytes" if key == "optimized" else key]
+    if any(module[key] != native["instruction_bytes" if key == "optimized" else key]
            for key in ("sha256", "functions", "optimized", "no_inlining")):
         raise ValueError("Unexpected optimized rolling sum code")
+
+
+def validate(runs, rebuilt):
+    modules = check_code(runs, MODULES, HERE, rebuilt)
+    check_sdk(modules["Kern"], "rolling.wasm")
     historical = [read(f"history/{OLD}/events-{side}.json") for side in ("forward", "reverse")]
-    original = sources()
+    original = archived(sources())
     del original[str(BASELINE)]
     original["bench/web/events.py"] = "948616f4ad2184b5a96d481021169e0294ef782b5a19afd09acd59934b395dd1"
     prior = {name: modules[OLD if name == "Kern" else name] for name in MODULES if name != OLD}
     check_runs(historical, [k for k in LABELS if k != OLD], COUNT, runs[0], prior, original)
-    check_runs(runs, list(LABELS), COUNT, runs[0], modules, sources())
+    check_runs(runs, list(LABELS), COUNT, runs[0], modules, archived(sources()))
 
 
 def check_runs(runs, labels, count, reference, modules, fingerprints):
@@ -91,7 +109,7 @@ def copies(table, runtimes, reference):
                 or len(set(run["allocation"])) != len(control.COPIES)):
             raise ValueError("Unexpected event module allocation")
     check_runs(runs, list(control.COPIES), control.SIZE, {**reference, "versions": None},
-               modules, control.fingerprints())
+               modules, archived(control.fingerprints()))
     rows = []
     for key, title in runtimes.items():
         for side, run in zip(("forward", "reverse"), runs, strict=True):
@@ -151,6 +169,61 @@ def tables(table, runtimes, rebuilt=False):
         *copies(table, runtimes, runs[0]),
         "### Rolling sum code size",
         "Complete module sizes and V8 optimized instruction bytes for all defined functions on this host.",
+        table(["Module", "Wasm bytes", "Functions", "Optimized bytes", "Without inlining"],
+              [[name, *(row[k] for k in ("bytes", "functions", "optimized", "no_inlining"))]
+               for name, row in modules.items()]),
+    ]
+
+
+def number_tables(table, runtimes, rebuilt=False):
+    runs = [read(f"numbers-{side}.json") for side in ("forward", "reverse")]
+    modules = check_code(runs, NUMBER_MODULES, NUMBERS, rebuilt)
+    check_sdk(modules["Kern"], "rolling-i32.wasm")
+    check_sdk(modules["Kern i64"], "rolling.wasm")
+    check_runs(runs, list(NUMBER_LABELS), COUNT, runs[0], modules, sources(True))
+    versions = ", ".join(f'{runtimes[k]} {v["version"]}' for k, v in runs[0]["engines"].items())
+    risks = sorted({risk for run in runs for risk in run["conditions"]["risks"]})
+    methods = ("Kern", *PEERS, "JavaScript")
+    direct, fixed, checks, controls, pairs = [], [], [], [], []
+    for key, title in runtimes.items():
+        samples = [r["engines"][key]["samples"] for r in runs]
+        pooled = {name: samples[0][name] + samples[1][name] for name in NUMBER_LABELS}
+        for side, times in zip(("forward", "reverse", "pooled"), [*samples, pooled], strict=True):
+            ms = {k: round(median(v), 3) for k, v in times.items()}
+            for rows, prefix in ((direct, ""), (fixed, "Fixed ")):
+                best = min(ms[prefix + p] for p in PEERS)
+                value = ms[prefix + "Kern"]
+                result = "lower" if value < best else "higher" if value > best else "tied"
+                rows.append([title + " " + side, *(ms[prefix + m] for m in methods), result])
+        checks.append([title, *(ms[k] for k in ("Fixed Kern", "Convert", "Kern SDK", "Convert SDK",
+                                                "BigInt", "Fixed BigInt"))])
+        controls.append([title, *(ms[k] for k in ("Identity i32", "Fixed Identity i32",
+                                                  "Identity i64", "Fixed Identity i64"))])
+        pairs.append([title, paired(pooled, "Kern SDK", "Convert SDK"), paired(pooled, "Fixed Kern", "Convert"),
+                      *(paired(pooled, "Fixed Kern", "Fixed " + k) for k in PEERS)])
+    headers = ["Run", *methods, "Kern vs fastest Wasm peer"]
+    return [
+        "## JavaScript Number calls",
+        f"Median milliseconds for {COUNT:,} events on {versions}. Each schedule retains {ROUNDS} rounds "
+        "after three warmups. The pooled rows use every sample from both schedules.",
+        "### One shared call site",
+        table(headers, direct),
+        "### A separate call site for each method",
+        "The same loop calls a JavaScript wrapper with one fixed target. Each implementation gets its own wrapper.",
+        table(headers, fixed),
+        "### Conversions and argument checks",
+        "Pooled medians. Convert and Convert SDK take Numbers, use the i64 module and convert each result back "
+        "to Number. The SDK columns include argument validation. The two BigInt controls start and end with "
+        "BigInt64Array data, so their input and output costs differ.",
+        table(["Engine", "Fixed i32", "Convert", "SDK i32", "Convert SDK", "BigInt", "Fixed BigInt"], checks),
+        "The identity controls return their argument unchanged. These times include array access and call dispatch.",
+        table(["Engine", "Shared i32", "Fixed i32", "Shared i64", "Fixed i64"], controls),
+        "Counts of lower, equal and higher times in matched rounds. The first column compares the two SDK bindings. "
+        "Every other comparison uses the fixed Kern i32 call site against the named fixed target.",
+        table(["Engine", "SDK vs Convert SDK", "Convert", *PEERS], pairs),
+        f"Host flags include {', '.join(risks) or 'none'}. Small differences are uncertain.",
+        "### Number module sizes",
+        "V8 instruction bytes cover all defined functions. The i64 control is the unmodified rolling sum.",
         table(["Module", "Wasm bytes", "Functions", "Optimized bytes", "Without inlining"],
               [[name, *(row[k] for k in ("bytes", "functions", "optimized", "no_inlining"))]
                for name, row in modules.items()]),

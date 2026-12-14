@@ -22,6 +22,9 @@ wasm_target: .quad 0
 w_state: .quad 0
 w_export_count: .quad 0
 w_export_names: .skip F_MAX*8
+# Nonzero for NAME:i32, then the index of the generated adapter.
+w_i32_index: .skip F_MAX*4
+w_i32_count: .quad 0
 w_export_seen: .skip F_MAX/8
 w_lookup: .skip 1027
 .balign 8
@@ -43,7 +46,9 @@ w_pair: .quad 0
 w_cmp_begin: .quad 0
 w_cmp_end: .quad 0
 w_short_pos: .quad 0
-w_types: .skip 33
+# Keys 0..32 are word signatures. Keys 33..65 use signed i32.
+.equ W_ARITIES,33
+w_types: .skip W_ARITIES*2
 .balign 8
 # Body start, parameter count, additional local count. One sentinel.
 w_meta: .skip (F_MAX+1)*16
@@ -724,14 +729,28 @@ w_resolve_exports:
     cmp r12,[w_export_count]
     jae .Lresolved
     mov r9,[w_export_names+r12*8]
-    call name_length
-    cmp edx,1024
+    xor edx,edx
+1:  cmp byte ptr [r9+rdx],0
+    je 2f
+    inc edx
+    cmp edx,1028                 # identifier plus optional :i32
+    jbe 1b
+    jmp .Lexport_unknown
+2:  cmp edx,4
+    jbe 3f
+    cmp dword ptr [r9+rdx-4],0x3233693a
+    jne 3f
+    sub edx,4
+    mov dword ptr [w_i32_index+r12*4],1
+    inc qword ptr [w_i32_count]
+3:  cmp edx,1024
     ja .Lexport_unknown
     mov word ptr [w_lookup],0x5f76
     mov edi,offset w_lookup+2
     mov rsi,r9
-    lea ecx,[rdx+1]
+    mov ecx,edx
     rep movsb
+    mov byte ptr [rdi],0
     .irp reserved,main_name,w_map_name,w_render_name,w_memory_name
         mov edi,offset w_lookup
         mov esi,offset \reserved
@@ -808,7 +827,11 @@ wasm_finish:
     jne w_stream_finish
     save
     call w_resolve_exports
-    mov rax,[entry]
+    cmp qword ptr [w_i32_count],0
+    je 1f
+    mov rdi,[code_end]
+    call w_adapters
+1:  mov rax,[entry]
     test rax,rax
     jnz 1f
     cmp qword ptr [w_export_count],0
@@ -847,7 +870,7 @@ w_signatures:
     inc r12
     mov [w_types+rbx],r12b
 2:  inc ebx
-    cmp ebx,33
+    cmp ebx,W_ARITIES*2
     jb 1b
     wb 1
     w_open
@@ -857,13 +880,22 @@ w_signatures:
 3:  cmp byte ptr [w_types+rbx],0
     je 4f
     wb 0x60
+    cmp ebx,W_ARITIES
+    jae 7f
     mov eax,ebx
     call w_byte
     mov ecx,ebx
     call w_words
     wb 1,0x7e
+    jmp 4f
+7:  lea eax,[rbx-W_ARITIES]
+    call w_byte
+    mov ecx,eax
+    mov al,0x7f
+    call w_repeat_type
+    wb 1,0x7f
 4:  inc ebx
-    cmp ebx,33
+    cmp ebx,W_ARITIES*2
     jb 3b
     test r13,r13
     jz 5f
@@ -884,10 +916,11 @@ w_signatures:
 5:  w_close
     ret
 w_words:
+    mov al,0x7e
+w_repeat_type:
     lea rdx,[rdi+rcx]
     cmp rdx,[w_bound]
     ja large
-    mov al,0x7e
     rep stosb
     ret
 w_declarations:
@@ -962,12 +995,36 @@ w_exports:
     call w_copy
     xor eax,eax                  # function export
     call w_byte
+    mov eax,[w_i32_index+rbx*4]
+    test eax,eax
+    jnz 6f
     mov rax,[r8+F_CODE]
-    call w_unsigned
+6:  call w_unsigned
     inc rbx
     jmp 4b
 5:  w_close
-    ret
+    # JS exposes function arity but no portable type information.
+    # List NUL-terminated public names only for the Number interface.
+    cmp qword ptr [w_i32_count],0
+    je 3f
+    wb 0
+    w_open
+    wb 8,'k','e','r','n','.','i','3','2'
+    xor ebx,ebx
+1:  cmp dword ptr [w_i32_index+rbx*4],0
+    je 2f
+    mov r8,[w_export_names+rbx*8]
+    mov r9,[r8]
+    add r9,2
+    call name_length
+    lea ecx,[rdx+1]
+    mov rsi,r9
+    call w_copy
+2:  inc rbx
+    cmp rbx,[w_export_count]
+    jb 1b
+    w_close
+3:  ret
 w_code:
     wb 10
     w_open
