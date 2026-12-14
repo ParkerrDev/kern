@@ -1,9 +1,14 @@
 task {
-  buf data[1048576];
+  buf data[65536];
   buf result[8];
   proc main() {
-    let n=read(0,data,0,len(data));
-    store64(result,0,bitcast_u64(countbyte(data,0,n,10)));
+    var total=0;
+    var n=read(0,data,0,len(data));
+    while n>0 {
+      total=total+countbyte(data,0,n,10);
+      n=read(0,data,0,len(data));
+    }
+    store64(result,0,bitcast_u64(total));
     write(1,result,0,8);
     return 0;
   }

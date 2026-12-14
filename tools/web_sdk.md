@@ -17,7 +17,6 @@ const worker = await createKernStreamWorker({
 })
 try {
   const bytes = new TextEncoder().encode('one\ntwo\n')
-  if (bytes.length > 1024 * 1024) throw RangeError('Split the input into 1 MiB chunks')
   const reply = await worker.run(bytes, 8)
   if (reply.status) throw Error('Kern task failed')
   console.log(new DataView(reply.output.buffer).getBigUint64(0, true)) // 2n
@@ -30,7 +29,7 @@ Use `loadKernStream` in Node with bytes from `readFile`. A stream returns `{stat
 
 | Program | Input | Output |
 | --- | --- | --- |
-| count | Up to 1 MiB per call. The example reads only the first MiB. | Newline count as one little-endian 64-bit word |
+| count | Bytes up to the SDK limit of 512 MiB. The task reads 64 KiB at a time. | Newline count as one little-endian 64-bit word |
 | utf8 | Bytes | Status 0 for valid UTF-8 or 1 for invalid input. Allow at least 11 output bytes for a diagnostic before failure. |
 | paint | One .krs packet | RGBA bytes in row order |
 | paint-compact | One .krs packet up to 1024 × 1024, 512 × 512 atlases and 4096 records | Same RGBA format |

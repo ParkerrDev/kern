@@ -33,6 +33,17 @@ def wide_count():
             local.get $ap v128.load offset={offset+16} align=1 local.get $needle i8x16.eq i8x16.add
             local.set {acc}""")
     return """
+    ;; Consume up to 15 bytes so the long loop starts on a 16-byte boundary.
+    ;; The first load is wholly inside the slice. Mask off the unconsumed lanes.
+    local.get $left i32.const 512 i32.ge_u if
+      i32.const 0 local.get $ap i32.sub i32.const 15 i32.and local.tee $mask if
+        local.get $ap v128.load align=1 local.get $needle i8x16.eq i8x16.bitmask
+        i32.const 1 local.get $mask i32.shl i32.const 1 i32.sub i32.and
+        i32.popcnt local.set $hits
+        local.get $ap local.get $mask i32.add local.set $ap
+        local.get $left local.get $mask i32.sub local.set $left
+      end
+    end
     block loop
       local.get $left i32.const 256 i32.lt_u br_if 1
       v128.const i64x2 0 0 local.tee $part0 local.tee $part1 local.tee $part2 local.set $part3
@@ -85,6 +96,19 @@ def count_blocks(vector):
               i32.const {step} i32.ge_u br_if 0
             end
           end"""
+    if vector:
+        # A final overlapping group is valid only when the original
+        # slice has a full vector. Keep only the still-unseen high lanes.
+        text += """
+        local.get $n i64.const 16 i64.ge_u if
+          local.get $left if
+            local.get $ap local.get $left i32.add i32.const 16 i32.sub
+            v128.load align=1 local.get $needle i8x16.eq i8x16.bitmask
+            i32.const 16 local.get $left i32.sub i32.shr_u i32.popcnt
+            local.get $hits i32.add local.set $hits
+          end
+          local.get $hits i64.extend_i32_u return
+        end"""
     return text
 
 

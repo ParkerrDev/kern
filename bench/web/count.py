@@ -36,7 +36,7 @@ def compile_peers():
     for lang in ("C", "C++", "Zig", "AssemblyScript", "Rust"):
         names = [symbol] if lang == "Rust" else ["count", "lanes"]
         if lang in ("C", "C++"):
-            names.append("wide")
+            names.extend(("wide", "aligned"))
         if lang != "AssemblyScript":
             run("wasm-ld", "--no-entry", "--strip-all", *(f"--export={n}" for n in names),
                 DIR / f"{lang}.o", "-o", DIR / f"{lang}.wasm")
@@ -45,6 +45,7 @@ def compile_peers():
             exports[lang + " SIMD"] = (lang, names[1])
         if len(names) > 2:
             exports[lang + " wide"] = (lang, names[2])
+            exports[lang + " aligned"] = (lang, names[3])
     for label, flags in (("Kern", []), ("Kern SIMD", ["--simd"])):
         run("./kern", "build", SRC / "count.kn", "--target", "wasm32", "--io", "--stream",
             *flags, "-o", DIR / f"{label}.wasm")
@@ -64,7 +65,7 @@ def isolate(label, source, export):
     if kern:
         # Exactly one optional helper follows the public stream entry.
         idx += 1
-        if wat.count("\n  (func (;") != idx + 1 or f"\n    call {idx}\n" not in wat:
+        if wat.count("\n  (func (;") != idx + 1 or not re.search(rf"(?m)^ +call {idx}$", wat):
             raise ValueError("Expected one called library routine after run")
     start = wat.index(f"  (func (;{idx};)")
     body = re.split(r"\n  \(|\n\)$", wat[start:], maxsplit=1)[0].rstrip()
@@ -96,7 +97,9 @@ def main():
     cli.add_argument("--engines", nargs="+", default=["node"],
                      choices=["node", "chromium", "firefox", "webkit"])
     cli.add_argument("--rounds", type=int, default=15)
-    cli.add_argument("--output", type=Path, default=OUT / "count.json")
+    cli.add_argument("--vary-alignment", action="store_true",
+                     help="run four additional sizes rotating all 16 start offsets")
+    cli.add_argument("--output", type=Path)
     args = cli.parse_args()
     if args.rounds < 1:
         cli.error("Supply at least one round")
@@ -108,11 +111,12 @@ def main():
     data = dict(machine=platform.machine(), system=platform.system(), versions=versions,
                 modules=modules, engines={})
     for engine in args.engines:
-        result = measure(engine, dict(peers=peers, rounds=args.rounds), "count.js")
+        result = measure(engine, dict(peers=peers, rounds=args.rounds, vary=args.vary_alignment), "count.js")
         data["engines"][engine] = result
         for size, row in result["samples"].items():
             print(engine, size, {k: round(median(v), 2) for k, v in row.items()}, flush=True)
-    args.output.write_text(json.dumps(data, indent=2) + "\n")
+    output = args.output or OUT / ("count-offsets.json" if args.vary_alignment else "count.json")
+    output.write_text(json.dumps(data, indent=2) + "\n")
 
 
 if __name__ == "__main__":

@@ -8,7 +8,10 @@ export function supportsKernSIMD() {
 // Use from a browser, a module worker, or Node. Cache the compiled
 // module and keep mutable instance memory local to the caller.
 export async function compileKern(source) {
-  if (source && typeof source === 'object' && 'scalar' in source && 'simd' in source) {
+  if (source && typeof source === 'object' && ('scalar' in source || 'simd' in source)) {
+    if (source.scalar == null || source.simd == null) {
+      throw new TypeError('Expected both scalar and SIMD module sources')
+    }
     source = supportsKernSIMD() ? source.simd : source.scalar
   }
   if (source instanceof WebAssembly.Module) return source

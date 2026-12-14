@@ -23,9 +23,20 @@ unsigned lanes(const unsigned char *data, unsigned n, unsigned char key) {
 
 // Same accumulation strategy as Kern. Reduce at most 248 vector matches
 // before any byte lane can wrap back to zero.
-unsigned wide(const unsigned char *data, unsigned n, unsigned char key) {
+static inline __attribute__((always_inline))
+unsigned accumulate(const unsigned char *data, unsigned n, unsigned char key, int align) {
     const v128_t value = wasm_i8x16_splat(key);
+    const unsigned original = n;
     unsigned hits = 0;
+    if (align && n >= 512) {
+        unsigned prefix = (0u - (unsigned long)data) & 15;
+        if (prefix) {
+            unsigned mask = wasm_i8x16_bitmask(wasm_i8x16_eq(wasm_v128_load(data), value));
+            hits = __builtin_popcount(mask & ((1u << prefix) - 1));
+            data += prefix;
+            n -= prefix;
+        }
+    }
     while (n >= 256) {
         unsigned size = n >= 3968 ? 3968 : n & ~127u;
         v128_t a = wasm_i8x16_splat(0), b = a, c = a, d = a;
@@ -50,8 +61,23 @@ unsigned wide(const unsigned char *data, unsigned n, unsigned char key) {
     for (; n >= 16; n -= 16, data += 16) {
         hits += __builtin_popcount(wasm_i8x16_bitmask(wasm_i8x16_eq(wasm_v128_load(data), value)));
     }
+    if (align && original >= 16) {
+        if (n) {
+            unsigned mask = wasm_i8x16_bitmask(wasm_i8x16_eq(wasm_v128_load(data + n - 16), value));
+            hits += __builtin_popcount(mask >> (16 - n));
+        }
+        return hits;
+    }
     for (; n; --n, ++data) hits += *data == key;
     return hits;
+}
+
+unsigned wide(const unsigned char *data, unsigned n, unsigned char key) {
+    return accumulate(data, n, key, 0);
+}
+
+unsigned aligned(const unsigned char *data, unsigned n, unsigned char key) {
+    return accumulate(data, n, key, 1);
 }
 #ifdef __cplusplus
 }

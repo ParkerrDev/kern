@@ -84,17 +84,23 @@ def costs(identities):
             table(["Language", "Median µs", "Range µs", "Exported memory bytes"], cold_rows)]
 
 
-def count_trial(file, rebuilt):
+def count_trial(file, rebuilt, *, legacy=False, vary=False):
     data = read(file)
-    labels = ("Kern", "Kern SIMD", "C", "C SIMD", "C wide", "C++", "C++ SIMD", "C++ wide",
-              "Rust", "Zig", "Zig SIMD", "AssemblyScript", "AssemblyScript SIMD")
-    passes = {"4093": 65536, "1048576": 256}
+    variants = ("", " SIMD", " wide") if legacy else ("", " SIMD", " wide", " aligned")
+    labels = ["Kern", "Kern SIMD", *(base + v for base in ("C", "C++") for v in variants),
+              "Rust", "Zig", "Zig SIMD", "AssemblyScript", "AssemblyScript SIMD"]
+    passes = ({"64": 524288, "1021": 131072, "65536": 4096, "524309": 512} if vary else
+              {"4093": 65536, "1048576": 256})
+    validation = 9946 if legacy else 16926 if vary else 11550
+    inputs = (65536, 15, 0x5ec1b9d3) if vary else (65539, 0, 0x41424344)
     require_keys(data["engines"], RUNTIMES)
     require_keys(data["modules"], labels)
     for engine, trial in data["engines"].items():
-        if (trial["rounds"], trial["validationChecks"], trial["passes"]) != (15, 9946, passes):
+        if not legacy and (trial["pointer"], trial["mask"], trial["startSeed"]) != inputs:
+            raise ValueError(f"Wrong byte count input in {engine}")
+        if (trial["rounds"], trial["validationChecks"], trial["passes"]) != (15, validation, passes):
             raise ValueError(f"Incomplete byte count protocol in {engine}")
-        if trial["checks"] != 9946 + 18 * len(labels) * sum(passes.values()):
+        if trial["checks"] != validation + 18 * len(labels) * sum(passes.values()):
             raise ValueError(f"Wrong number of byte count checks in {engine}")
         require_keys(trial["samples"], passes)
         require_keys(trial["order"], passes)
@@ -117,37 +123,44 @@ def count_trial(file, rebuilt):
 
 def counts(rebuilt):
     labels, final = count_trial("count.json", rebuilt)
-    _, first = count_trial("count-first.json", False)
-    _, busy = count_trial("count-contention.json", False)
+    _, varied = count_trial("count-offsets.json", rebuilt, vary=True)
+    old_labels, paired = count_trial("count-paired.json", False, legacy=True)
+    _, first = count_trial("count-first.json", False, legacy=True)
+    _, busy = count_trial("count-contention.json", False, legacy=True)
     for field in ("modules", "versions", "system", "machine"):
-        if busy[field] != final[field]:
+        if busy[field] != paired[field] or varied[field] != final[field]:
             raise ValueError(f"Byte counter repeat changed {field}")
     for key in RUNTIMES:
         if any(other["engines"][key]["version"] != final["engines"][key]["version"]
-               for other in (busy, first)):
+               for other in (busy, first, paired, varied)):
             raise ValueError(f"Different {key} versions across byte count runs")
-        if busy["engines"][key]["order"] != final["engines"][key]["order"]:
+        if busy["engines"][key]["order"] != paired["engines"][key]["order"]:
             raise ValueError(f"Different run order in {key}")
-    if first["versions"] != final["versions"]:
+    if first["versions"] != paired["versions"] or paired["versions"] != final["versions"]:
         raise ValueError("Different compilers between byte counter runs")
-    for label in labels:
-        if label != "Kern SIMD" and first["modules"][label] != final["modules"][label]:
+    for label in old_labels:
+        if label == "Kern SIMD":
+            if len({d["modules"][label]["sha256"] for d in (first, paired, final)}) != 3:
+                raise ValueError("Expected three different SIMD implementations")
+        elif (first["modules"][label] != paired["modules"][label] or
+              paired["modules"][label]["sha256"] != final["modules"][label]["sha256"]):
             raise ValueError(f"The {label} byte counter changed between runs")
-    sections = []
-    if first["modules"]["Kern SIMD"] == final["modules"]["Kern SIMD"]:
-        raise ValueError("Expected to test two different SIMD implementations")
-    for size in ("4093", "1048576"):
+    return [*count_tables(final, labels, "fixed start"), *count_tables(varied, labels, "rotating starts")]
+
+
+def count_tables(data, labels, mode):
+    for size, passes in data["engines"]["node"]["passes"].items():
         rows = []
         for label in labels:
-            module = final["modules"][label]
+            module = data["modules"][label]
             row = [label, "yes" if module["vector"] else "no", module["bytes"]]
             for key in RUNTIMES:
-                samples = final["engines"][key]["samples"][size][label]
+                samples = data["engines"][key]["samples"][size][label]
                 row.append(f"{median(samples):.2f}")
             rows.append(row)
-        sections += [f"## Byte count in milliseconds per block at {int(size):,} bytes per call",
-                     table(["Implementation", "Vector", "Driver bytes", *RUNTIMES.values()], rows)]
-    return sections
+        yield f"## Byte count at {int(size):,} bytes, {mode}"
+        yield f"Median milliseconds for {passes:,} calls. Lower is faster."
+        yield table(["Implementation", "Vector", "Driver bytes", *RUNTIMES.values()], rows)
 
 
 def paint(rebuilt):
@@ -268,4 +281,4 @@ if __name__ == "__main__":
     elif expected != raw:
         raise SystemExit("Results changed. Review them and run python3 bench/web/report.py --write")
     print("Verified 4 runtimes, 6 languages, 7 scalar tasks, 1 shared renderer, 4 SIMD pairs, "
-          "90 builds, 186 first calls, 2240 stream checks and three 13-implementation byte count runs")
+          "90 builds, 186 first calls, 2240 stream checks, six byte count sizes and three earlier runs")

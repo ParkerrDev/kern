@@ -189,9 +189,9 @@ The compiler includes only the helpers a task calls. Every operation validates t
 | `parse64`, `sum64` | Checked decimal parsing and signed reduction. `try let` handles format and overflow errors. Invalid slices trap. |
 | `putnum`, `number`, `byte` | Format into a buffer or write decimal numbers and bytes to descriptor 1. |
 
-Stream `--simd` requires at least one vector operation. An unsupported request fails with E08. Vector loads support unaligned inputs and scalar tails handle the final bytes. The [counter](../bench/web/count.kn) uses the same source for both variants. The [helper definitions](../tools/wasm_ops.py) compile to a checked-in include, so ordinary builds need no external Wasm tools. Run `python3 tools/wasm_ops.py --check` with WABT to reproduce it.
+Stream `--simd` requires at least one vector operation. An unsupported request fails with E08. Vector loads support unaligned inputs. For at least 512 bytes, SIMD `countbyte` counts a short prefix to align the main loop. A masked final vector handles any remainder without reading beyond the slice. Inputs shorter than 16 bytes use scalar loads. The [counter](../bench/web/count.kn) uses the same source for both variants. The [helper definitions](../tools/wasm_ops.py) compile to a checked-in include, so ordinary builds need no external Wasm tools. Run `python3 tools/wasm_ops.py --check` with WABT to reproduce it.
 
-Run `make wasm-proofs` with Lean to check the bounded division and [byte count arithmetic](../proofs/WasmCount.lean). The latter covers the zero-byte marker, carry bound, SIMD chunk sizes, modular lane counts, widening and final count range. The correspondence between the model and the emitted instructions still requires testing.
+Run `make wasm-proofs` with Lean to check the bounded division and [byte count arithmetic](../proofs/WasmCount.lean). The latter covers the zero-byte marker, carry bound, alignment, prefix and suffix bounds and masks, SIMD chunk sizes, modular lane counts, widening and final count range. The correspondence between the model and the emitted instructions still requires testing.
 
 ### Stream ABI
 

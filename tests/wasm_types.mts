@@ -19,6 +19,14 @@ shader.map(new Uint32Array(4))
 const stream = await loadKernStream('./task.wasm')
 const result = stream.run(new TextEncoder().encode('Kern'), 20)
 const remote = await createKernStreamWorker(stream.module)
+const choices = { scalar: './count.wasm', simd: './count-vector.wasm' }
+const selected = await loadKernStream(choices)
+const offscreen = await createKernStreamWorker(choices)
+offscreen.close()
+// @ts-expect-error A SIMD alternative requires a scalar source.
+loadKernStream({ simd: './count-vector.wasm' })
+// @ts-expect-error Modules cannot be used as task inputs.
+selected.run(stream.module)
 const bytes: Uint8Array = (await remote.run(result.output)).output
 remote.close()
 // @ts-expect-error Streams consume bytes, callers choose their text encoding

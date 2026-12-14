@@ -24,6 +24,9 @@ for (const suffix of (supportsKernSIMD() ? ['', '-vector'] : [''])) {
   assert.equal(result.status, 0)
   assert.equal(new DataView(result.output.buffer).getBigUint64(0, true), 2n)
   assert.equal(counter.run(data, 7).fault, true)
+  const large = new Uint8Array((1 << 20) + 17)
+  for (const i of [0, 65535, 65536, 1048575, 1048576, large.length - 1]) large[i] = 10
+  assert.equal(new DataView(counter.run(large, 8).output.buffer).getBigUint64(0, true), 6n)
   const utf8 = await load('utf8' + suffix)
   assert.equal(utf8.run(data, 16).status, 0)
   assert.equal(utf8.run(Uint8Array.of(0xff), 16).status, 1)

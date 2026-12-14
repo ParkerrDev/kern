@@ -53,6 +53,9 @@ const copy = `task {
 }`
 async function io() {
   const stream = await build(copy)
+  for (const source of [{scalar: stream.module}, {simd: stream.module}, {scalar:null,simd:stream.module}]) {
+    await assert.rejects(loadKernStream(source), /both scalar and SIMD/)
+  }
   await assert.rejects(loadKern(stream.module),TypeError)
   await assert.rejects(loadKernStream(readFileSync('docs/web/ripples.wasm')),TypeError)
   const input = Uint8Array.from({length:147001}, (_,i) => i*31)
@@ -281,6 +284,54 @@ async function meshes() {
   }
 }
 
+async function countSlices() {
+  // Compare every alignment and tail length with a separate prefix sum.
+  const source = `task {
+    buf b[8192];
+    buf out[32768];
+    proc main() {
+      if read(0,b,0,8192) != 8192 { return 1; }
+      var offset=0;
+      while offset < 16 {
+        var j=0;
+        while j < 256 {
+          let size=(j%32)+bitcast_i64(load64(b,8128+8*(j/32)));
+          store64(out,8*(offset*256+j),bitcast_u64(countbyte(b,offset,size,10)));
+          j=j+1;
+        }
+        offset=offset+1;
+      }
+      write(1,out,0,32768);
+      return 0;
+    }
+  }`
+  const bases = [0,240,496,512,3952,3968,7920,7952]
+  const fast = await build(source,['--simd'])
+  const plain = await build(source)
+  for (const pattern of [i=>10,i=>11,i=>i%17===0?10:255,
+                        i=>(i*159+i*i*3)%23===1 ? 10 : 0]) {
+    const packet = Buffer.from(Uint8Array.from({length:8192},(_,i)=>pattern(i)))
+    bases.forEach((n,i)=>packet.writeBigInt64LE(BigInt(n),8128+i*8))
+    const sums = new Uint32Array(8193)
+    for (let i=0; i<packet.length; ++i) sums[i+1] = sums[i] + (packet[i]===10)
+    const expected = Buffer.alloc(32768)
+    for (let k=0; k<4096; k++) {
+      const off=k>>8, length=bases[(k>>5)&7]+(k&31)
+      expected.writeBigInt64LE(BigInt(sums[off+length]-sums[off]),k*8)
+    }
+    for (const task of [fast,plain]) {
+      const result = task.run(packet, expected.length)
+      assert.equal(result.status,0)
+      assert.deepEqual(Buffer.from(result.output), expected)
+    }
+  }
+  const large = Buffer.alloc(1048576+1,10)
+  const count = Buffer.alloc(8)
+  count.writeBigInt64LE(BigInt(large.length))
+  await compareRuns(readFileSync('bench/web/count.kn','utf8'),[[large,new Uint8Array(count)]],true)
+  console.log('32768 slice counts matched independent prefix sums')
+}
+
 async function scans() {
   const code = `task {
     buf data[8192];
@@ -384,6 +435,7 @@ try {
   await storage()
   await floats()
   await scans()
+  await countSlices()
   await textOps()
   await meshes()
   console.log(`${builds} stream modules, ${comparisons} native and reference comparisons passed`)

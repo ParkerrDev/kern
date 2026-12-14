@@ -1,5 +1,8 @@
 export type KernWord = bigint | number
-export type KernInput = WebAssembly.Module | BufferSource | Response | Request | URL | string
+// WebAssembly.Module is structurally empty in lib.dom. Exclude partial
+// selector objects so the compiler can diagnose a missing alternative.
+type DirectModule = WebAssembly.Module & { scalar?: never, simd?: never }
+export type KernInput = DirectModule | BufferSource | Response | Request | URL | string
 export type KernSource = KernInput | { scalar: KernInput, simd: KernInput }
 
 export interface KernBatch {
@@ -49,5 +52,5 @@ export interface KernStreamWorker {
   close(reason?: Error): void
 }
 
-export function loadKernStream(source: KernInput): Promise<KernStream>
-export function createKernStreamWorker(source: KernInput): Promise<KernStreamWorker>
+export function loadKernStream(source: KernSource): Promise<KernStream>
+export function createKernStreamWorker(source: KernSource): Promise<KernStreamWorker>

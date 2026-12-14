@@ -49,4 +49,41 @@ theorem totalFits (hits consumed added size : Nat)
   apply Nat.mod_eq_of_lt
   omega
 
+/- Prefix and suffix groups in count_blocks. The helpers use byte addresses
+   in the 512 MiB storage prefix, so no valid endpoint wraps a u32. -/
+theorem alignedStart (start : BitVec 32) :
+    let leading := (-start) &&& 15
+    leading ≤ 15 ∧ ((start + leading) &&& 15) = 0 := by
+  bv_decide
+
+theorem prefixBound (start n leading : Nat) (big : n ≥ 512)
+    (shortPrefix : leading ≤ 15) (fits : start + n ≤ 512 * 1024 * 1024) :
+    start + 16 ≤ start + n ∧
+    start + leading + (n - leading) = start + n ∧ start + n < 2^32 := by
+  omega
+
+theorem prefixBit (bits leading lane : BitVec 32)
+    (hp : leading ≤ 15) (hl : lane ≤ 15) :
+    let selected := bits &&& (((1 : BitVec 32) <<< leading) - 1)
+    (selected &&& ((1 : BitVec 32) <<< lane)) = (if lane < leading then bits &&& ((1 : BitVec 32) <<< lane) else 0) := by
+  bv_decide
+
+/- The final 16 bytes overlap a group whose contribution is already in
+   the count. Only lanes at or after the cursor may contribute again. -/
+theorem suffixBound (start n cursor rest : Nat)
+    (full : 16 ≤ n) (invariant : cursor + rest = start + n)
+    (shortRest : rest < 16) :
+    start ≤ cursor + rest - 16 ∧
+    (cursor + rest - 16) + 16 = start + n ∧
+    (cursor + rest - 16) + (16 - rest) = cursor := by
+  omega
+
+theorem suffixBit (bits rest lane : BitVec 32)
+    (mask : bits < 65536) (hr : 0 < rest ∧ rest < 16) (hl : lane < 16) :
+    let shift := 16 - rest
+    let selected := bits >>> shift
+    ((selected >>> lane) &&& 1) =
+      (if lane < rest then (bits >>> (shift + lane)) &&& 1 else 0) := by
+  bv_decide
+
 end WasmCount
