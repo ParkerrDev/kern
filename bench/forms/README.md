@@ -15,6 +15,8 @@ Totals use `o200k_base`. Count the body when the caller already knows its format
 
 The aggregate hides losses. Kern table bodies beat CSV on four inputs, tied on four and cost more on four. The largest loss was 16 tokens on the missing-value case. The same 12 tables cost 1,848 tokens as Kern bodies and 2,347 in CSV under `p50k_base`. Changing tokenizers changes the counts without adding any independent examples.
 
+The [64-solid study](solids.md) compares editable inputs separately from
+finished triangle meshes and generated Lean proofs.
 The [optimized SVG study](svgo) adds SVGO and pixel checks at six sizes.
 The [binary comparison](binary.md) measures complete files and decode times
 separately from source tokens.

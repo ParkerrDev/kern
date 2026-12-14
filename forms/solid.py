@@ -179,22 +179,33 @@ def parse(body: str) -> Solid:
     return Solid(tuple((u + x, v + y) for u, v in points), h, z, tilt)
 
 
-def encode(s: Solid) -> str:
+def _position(x: int, y: int, z: int) -> str:
+    return f" at {x} {y} {z}" if x or y or z else ""
+
+
+def _prism(s: Solid, x: int, y: int) -> str:
+    coords = " ".join(f"{u-x} {v-y}" for u, v in s.profile)
+    return f"prism {s.height} {coords}" + _position(x, y, s.z)
+
+
+def encode(s: Solid, *, relative: bool = True) -> str:
+    """Factor out a prism's common offset when that saves bytes."""
     p, h = s.profile, s.height
     x, y = p[0]
     w, d = p[1][0] - x, p[-1][1] - y
     if p == ((x, y), (x + w, y), (x + w, y + d), (x, y + d)):
-        words = ["cube", w] if w == d == h else ["box", w, d, h]
+        body = (f"cube {w}" if w == d == h else f"box {w} {d} {h}") + _position(x, y, s.z)
     elif p == ((x, y), (x + w, y), (x, y + d)):
-        words = ["wedge", w, d, h]
+        body = f"wedge {w} {d} {h}" + _position(x, y, s.z)
     else:
-        words = ["prism", h, *(v for point in p for v in point)]
-        x = y = 0
-    if x or y or s.z:
-        words.extend(("at", x, y, s.z))
-    if any(s.tilt):
-        words.extend(("tilt", *s.tilt))
-    return " ".join(map(str, words))
+        body = _prism(s, 0, 0)
+        if relative:
+            # The coordinate span fits the input limit of two million.
+            shifted = _prism(s, x, min(v for _, v in p))
+            if len(shifted) < len(body):
+                body = shifted
+    dx, dy = s.tilt
+    return body + (f" tilt {dx} {dy}" if dx or dy else "")
 
 
 def obj(s: Solid) -> str:

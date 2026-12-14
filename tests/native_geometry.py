@@ -1,7 +1,6 @@
 """Compare native geometry with the reference codecs and checked literal lists."""
 import csv
 import json
-import random
 import subprocess
 import tempfile
 import unittest
@@ -10,6 +9,7 @@ from pathlib import Path
 
 from lists import CPUS, HIGH, LOW, ROOT, run
 
+from bench.solid_mesh import ALMOST_FULL, mesh_bodies
 from forms import icon, mesh, path, solid, source
 from forms.mesh_proof import certificate
 
@@ -17,29 +17,6 @@ EXAMPLE = ROOT / "examples/profile.kn"
 SPEC = ROOT / "examples/specs/profile.kn"
 LOCAL = ("--order", "--no-solver")
 TRIANGLE = "icon a{fP0 0 8 0 0 3}"
-
-
-ALMOST_FULL = ("prism 1999999 -1000000 -1000000 1000000 -1000000 1000000 999999 "
-               "999999 1000000 -1000000 1000000 at 0 0 -1000000")
-
-
-def mesh_bodies():
-    cases = {p.stem: p.read_text() for p in sorted((ROOT/"forms/solids").glob("*.solid"))}
-    cases.update(unit="wedge 1 1 1", full="cube 2000000 at -1000000 -1000000 -1000000",
-                 odd=ALMOST_FULL, translated="box 3 7 1 at -1000000 -1000000 999999 tilt 1999997 1999993",
-                 maximum="prism 5 " + " ".join(f"{i} {i*i}" for i in range(128)),
-                 closing="prism 7 0 0 0 5 6 5 6 2 6 0 0 0")
-    rng = random.Random(74391)
-    for i in range(48):
-        n = rng.randrange(3, 24)
-        ring = [(0, 0), (n, 0), *((j, rng.randint(1, 99)) for j in range(n, -1, -1))]
-        if i%2:
-            ring.reverse()
-        start = rng.randrange(len(ring))
-        coords = " ".join(f"{x} {y}" for x, y in ring[start:]+ring[:start])
-        x, y, z, dx, dy = (rng.randint(-70000, 70000) for _ in range(5))
-        cases[f"step{i}"] = f"prism {1+i} {coords} at {x} {y} {z} tilt {dx} {dy}"
-    return cases
 
 
 def readers(fields):

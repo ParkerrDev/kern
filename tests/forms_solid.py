@@ -62,6 +62,19 @@ class Solids(unittest.TestCase):
                     rotated = s.profile[start:] + s.profile[:start]
                     self.assertEqual(Solid(rotated[::-1], s.height, s.z, s.tilt), s)
 
+    def test_compact_placement(self):
+        # The two minimum coordinates need not occur at the same vertex.
+        body = "prism 7 0 2 3 0 6 4 2 5 at -902314 815027 -5 tilt 3 -6"
+        s = parse(body)
+        self.assertEqual(encode(s), body)
+        previous = encode(s, relative=False)
+        self.assertLess(len(body), len(previous))
+        self.assertEqual(parse(previous), s)
+        self.assertEqual(encode(parse(previous)), body)
+        for name in VOLUME:
+            fixture = parse((FIXTURES/f"{name}.solid").read_text())
+            self.assertEqual(encode(fixture), encode(fixture, relative=False))
+
     def test_placement(self):
         s = parse("wedge 4 6 8 at -3 -2 -1 tilt -5 4")
         self.assertEqual(s.vertices, ((-3, -2, -1), (1, -2, -1), (-3, 4, -1),

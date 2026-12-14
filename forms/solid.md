@@ -48,6 +48,12 @@ integer must have magnitude at most 2,000,000. Every resulting vertex
 coordinate must lie between -1,000,000 and 1,000,000 inclusive. Choose
 one unit for the whole shape. Arithmetic uses exact integers.
 
+When converting a mesh back to a prism, `solid.encode` tries putting the
+minimum x and y in `at` so the points can use local coordinates. It keeps
+that version only when it saves bytes. Use `solid.encode(s, relative=False)`
+to retain absolute prism coordinates. The [64-solid study](../bench/forms/solids.md)
+counts editable constructions, final triangles and generated proofs separately.
+
 ## Mesh rules
 
 Supply 3 to 128 points, including an optional repeated closing point.
