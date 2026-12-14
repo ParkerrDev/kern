@@ -1,0 +1,68 @@
+layout Paragraph { count:i32, width:i32, anywhere:i32 }
+layout Atom { advance:i32, kind:i32, soft:i32 }
+layout Break { stop:i32 }
+task {
+  buf paragraph: Paragraph[1];
+  buf atoms: Atom[65536];
+  buf result: Break[1];
+  buf breaks: Break[65537];
+
+  proc wrap(n,width,anywhere) {
+    var start = 0;
+    var i = 0;
+    var regular = 0;
+    var used = 0;
+    var lines = 0;
+    while i < n {
+      regular = greedy_mark(i,regular,used,atoms[i].soft);
+      let advance = atoms[i].advance;
+      let stop = greedy_break(i,regular,used,width,advance,atoms[i].kind,anywhere);
+      if stop < 0 { fail("invalid atom"); }
+      if stop > 0 {
+        if stop <= start { fail("invalid break"); }
+        breaks[lines].stop = stop;
+        lines = lines + 1;
+        start = stop;
+        i = start;
+        regular = 0;
+        used = 0;
+      } else {
+        used = used + advance;
+        i = i + 1;
+      }
+    }
+    breaks[lines].stop = n;
+    return lines + 1;
+  }
+
+  proc main() {
+    var count = 0;
+    while count < 65536 {
+      var pos = read(0,paragraph,0,Paragraph.size);
+      if pos == 0 { return 0; }
+      while pos < Paragraph.size {
+        let got = read(0,paragraph,pos,Paragraph.size-pos);
+        if got == 0 { fail("short paragraph"); }
+        pos = pos + got;
+      }
+      let n = paragraph[0].count;
+      let width = paragraph[0].width;
+      let anywhere = paragraph[0].anywhere;
+      if n < 0 || n > len(atoms) || width < 0 || anywhere < 0 || anywhere > 1 {
+        fail("invalid paragraph");
+      }
+      pos = 0;
+      while pos < n*Atom.size {
+        let got = read(0,atoms,pos,n*Atom.size-pos);
+        if got == 0 { fail("short atom"); }
+        pos = pos + got;
+      }
+      let lines = wrap(n,width,anywhere);
+      result[0].stop = lines;
+      write(1,result,0,Break.size);
+      write(1,breaks,0,lines*Break.size);
+      count = count + 1;
+    }
+    return read(0,paragraph,0,1);
+  }
+}

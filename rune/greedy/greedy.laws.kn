@@ -1,0 +1,17 @@
+law mark(i,p,x,s) = {
+  let r = main(1,i,p,x,s,0,0,0);
+  if min(p,x)<0 || p>i || s<0 || s>1 { r == -1 }
+  else { r == if x==0 || s==0 { p } else { i } }
+}
+
+law boundaries(i,p,x,w,a,k,b) = {
+  let r = main(0,i,p,x,w,a,k,b);
+  if p<0 || i<p || i>2147483647 || min(min(x,w),a)<0 ||
+     max(max(x,w),a)>281474976710656 || k<0 || k>2 || b<0 || b>1 { r == -1 }
+  else {
+    let overflow = k==0 && a>w-x;
+    (k!=2 || r==i+1) && (k==2 || overflow || r==0) &&
+    (!overflow || p==0 || r==p) &&
+    (!overflow || p>0 || r==if x==0 { 0 } else { i*b })
+  }
+}

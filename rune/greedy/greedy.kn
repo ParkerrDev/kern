@@ -1,0 +1,18 @@
+# A regular boundary is before the incoming atom. No leading empty line.
+fn greedy_mark(at, previous, used, soft) =
+  if at < 0 || previous < 0 || previous > at || used < 0 || soft < 0 || soft > 1 { -1 }
+  else { if soft == 1 && used > 0 { at } else { previous } }
+
+# 0 consumes the atom. Otherwise resume at the returned exclusive end.
+fn greedy_break(at, regular, used, width, advance, kind, anywhere) =
+  if 0 <= at <= 2147483647 && 0 <= regular <= at &&
+     0 <= used <= 281474976710656 && 0 <= width <= 281474976710656 &&
+     0 <= advance <= 281474976710656 && 0 <= kind <= 2 && 0 <= anywhere <= 1 {
+    if kind == 2 { at + 1 } else {
+      if kind == 1 || used + advance <= width { 0 } else {
+        if regular > 0 { regular } else {
+          if anywhere == 1 && used > 0 { at } else { 0 }
+        }
+      }
+    }
+  } else { -1 }

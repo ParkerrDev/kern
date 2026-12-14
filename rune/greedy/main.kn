@@ -1,0 +1,2 @@
+fn main(op,i,p,x,w,a,k,b) =
+  if op == 0 { greedy_break(i,p,x,w,a,k,b) } else { greedy_mark(i,p,x,w) }
