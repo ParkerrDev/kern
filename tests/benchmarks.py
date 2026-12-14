@@ -8,7 +8,8 @@ import sys
 import unittest
 
 sys.path.insert(0, "bench")
-from tokens import BRIEFS, ENCODING, IO, score, vectors
+from peer_tools import TOKEN_PEERS
+from tokens import BRIEFS, ENCODING, IO, score, table, vectors
 
 
 class Page(HTMLParser):
@@ -80,16 +81,34 @@ class Pilot(unittest.TestCase):
         report = json.loads(Path("bench/tokens.json").read_text())
         self.assertEqual(report["encoding"], ENCODING.name)
         self.assertEqual(len(report["scores"]), 14)
+        peers = json.loads(Path("bench/peer-tokens.json").read_text())
+        self.assertEqual(set(peers["scores"]), set(TOKEN_PEERS))
+        self.assertFalse(peers["scores"].keys() & report["scores"].keys())
+        for key in ("encoding", "tiktoken", "briefs"):
+            self.assertEqual(peers[key], report[key])
+        all_scores = report["scores"] | peers["scores"]
+        self.assertIn(table(all_scores), Path("docs/tokens.md").read_text())
+        metrics = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))["metrics"]
+        self.assertEqual(metrics.keys(), all_scores.keys())
         for task, text in BRIEFS.items():
             brief = report["briefs"][task]
             self.assertEqual(brief["text"], text + IO)
             self.assertEqual(len(list(vectors(task))), brief["cases"])
-        for name, row in report["scores"].items():
+        for name, row in all_scores.items():
+            for key in ("program", "task", "result"):
+                self.assertEqual(metrics[name][key], row[key])
+            if name in TOKEN_PEERS:
+                self.assertFalse({"build", "process", "rss", "bytes"} & metrics[name].keys())
             with self.subTest(name=name):
                 self.assertEqual(set(row["tasks"]), set(BRIEFS))
                 self.assertEqual(row["passed"], 3)
                 for task, submission in row["tasks"].items():
-                    source = sum(len(ENCODING.encode(Path(p).read_text())) for p in submission["files"])
+                    self.assertTrue(submission["passed"])
+                    self.assertEqual(metrics[name][task], submission["source"])
+                    if name in TOKEN_PEERS:
+                        path = f"bench/{task}.{TOKEN_PEERS[name][1]}"
+                        self.assertEqual(list(submission["files"]), [path])
+                    source = sum(len(ENCODING.encode(Path(p).read_bytes().decode())) for p in submission["files"])
                     self.assertEqual(source, submission["source"])
                     self.assertEqual(len(ENCODING.encode(BRIEFS[task]+IO)), submission["brief"])
                 self.assertEqual(score(list(row["tasks"].values())),

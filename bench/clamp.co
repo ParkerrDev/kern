@@ -1,0 +1,13 @@
+@C(extern) fn atol(s: *u8): i64;
+@C(extern) fn putchar(c: i32): i32;
+fn decimal(x: i64) = {
+  if (x >= 10) { decimal(x / 10); };
+  putchar((x % 10 + 48) : i32);
+};
+fn main(argc: i32, argv: **u8): i32 = {
+  let x = atol(*(argv + 1));
+  let y = if (x < 0) 0i64 else x;
+  decimal(if (y > 100) 100i64 else y);
+  putchar(10i32);
+  0
+};

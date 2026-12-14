@@ -4,22 +4,49 @@ This is a comparison of three small submissions per language. It has no model us
 
 | Implementation | Clamp | Median | Between | Mean per program | With brief per task | With brief per passing task | Passed |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Kern](../bench/median.kn) | 13 | 19 | 24 | 18.7 | 56.3 | 56.3 | 3/3 |
+| [Julia](../bench/median.jl) | 16 | 11 | 12 | 13.0 | 50.7 | 50.7 | 3/3 |
+| [Kern](../bench/compact/median.kn) | 13 | 12 | 22 | 15.7 | 53.3 | 53.3 | 3/3 |
 | [Ruby](../bench/median.rb) | 19 | 12 | 29 | 20.0 | 57.7 | 57.7 | 3/3 |
 | [Python](../bench/median.py) | 22 | 17 | 25 | 21.3 | 59.0 | 59.0 | 3/3 |
+| [R](../bench/median.R) | 24 | 19 | 22 | 21.7 | 59.3 | 59.3 | 3/3 |
 | [Lua](../bench/median.lua) | 24 | 30 | 37 | 30.3 | 68.0 | 68.0 | 3/3 |
+| [Dart](../bench/median.dart) | 24 | 25 | 43 | 30.7 | 68.3 | 68.3 | 3/3 |
+| [Elixir](../bench/median.exs) | 25 | 28 | 39 | 30.7 | 68.3 | 68.3 | 3/3 |
+| [D](../bench/median.d) | 29 | 31 | 35 | 31.7 | 69.3 | 69.3 | 3/3 |
+| [Haskell](../bench/median.hs) | 32 | 34 | 38 | 34.7 | 72.3 | 72.3 | 3/3 |
 | [Swift](../bench/median.swift) | 44 | 23 | 51 | 39.3 | 77.0 | 77.0 | 3/3 |
-| [Strict](../bench/median.kn) | 44 | 43 | 53 | 46.7 | 84.3 | 84.3 | 3/3 |
+| [Strict](../bench/compact/median.kn) | 44 | 36 | 51 | 43.7 | 81.3 | 81.3 | 3/3 |
+| [Mojo](../bench/median.mojo) | 27 | 60 | 60 | 49.0 | 86.7 | 86.7 | 3/3 |
 | [Lean](../bench/Median.lean) | 59 | 63 | 64 | 62.0 | 99.7 | 99.7 | 3/3 |
+| [HolyC](../bench/median.HC) | 63 | 98 | 59 | 73.3 | 111.0 | 111.0 | 3/3 |
 | [Go](../bench/median.go) | 80 | 86 | 97 | 87.7 | 125.3 | 125.3 | 3/3 |
 | [C](../bench/median.c) | 112 | 109 | 81 | 100.7 | 138.3 | 138.3 | 3/3 |
 | [C++](../bench/median.cpp) | 126 | 103 | 87 | 105.3 | 143.0 | 143.0 | 3/3 |
 | [Rust](../bench/rust/src/bin/median.rs) | 98 | 131 | 134 | 121.0 | 158.7 | 158.7 | 3/3 |
 | [Zig](../bench/median.zig) | 130 | 162 | 156 | 149.3 | 187.0 | 187.0 | 3/3 |
+| [Cobalt](../bench/median.co) | 149 | 191 | 128 | 156.0 | 193.7 | 193.7 | 3/3 |
 | [Zero](../bench/median.0) | 116 | 231 | 169 | 172.0 | 209.7 | 209.7 | 3/3 |
+| [ASM x86-64](../bench/median.s) | 138 | 243 | 201 | 194.0 | 231.7 | 231.7 | 3/3 |
 | [Bend](../bench/median.bend) | 255 | 198 | 199 | 217.3 | 255.0 | 255.0 | 3/3 |
 
-The first three columns count source tokens. Each language name links to its median program. The [machine-readable report](../bench/tokens.json) lists each file, SHA-256 digest, literal brief, test count and outcome. Reproduce it with `make tokens` using the [comparison toolchains](measurements.md#reproduction). Missing optional commands are reported and excluded from the local run. The output goes to `build/tokens.json`.
+The first three columns count source tokens. Each name links to the median submission. Julia used the fewest tokens on average. Kern used fewer for clamp. The three Kern sources went from 56 to 47 tokens when we replaced the expanded [median](../bench/median.kn) and [interval check](../bench/between.kn) with [compact forms](compact.json). The separate law files stayed the same.
+
+## Reproduction
+
+The [original group](../bench/tokens.json) and [additional implementations](../bench/peer-tokens.json) use identical briefs, counters and test inputs. Both reports include the files, SHA-256 digests, test counts and outcomes. The newer Kern sources ran on [this compiler](https://github.com/ParkerrDev/kern/commit/6c0e6db). Timing results in the [clamp pilot](measurements.md#original-clamp-benchmark-pilot) come from earlier builds.
+
+Run `make tokens` for the original group using the [comparison toolchains](measurements.md#reproduction). For the additional group, run these commands from the repository root on x86-64 Linux.
+
+```sh
+uv run --no-project --with tiktoken==0.14.0 python bench/tokens.py --peers
+```
+
+Both commands save JSON and Markdown tables in `build/`. The runner lists missing tools and skips them. Only a run with all ten additional toolchains reproduces the full second report. See the [exact invocations](../bench/peer_tools.py).
+
+* The assembly files use the System V x86-64 ABI, GNU assembler syntax, GCC 16.2.1 and the C library for decimal I/O.
+* We used [Cobalt 0.7.1](https://github.com/cobalt-language/cobalt-lang/releases/tag/0.7.1) with LLVM 16.0.6. The two longer programs include a decimal printer. HolyC used [hcc 0.0.17-beta](https://github.com/Jamesbarford/holyc-lang/tree/150c0e4d4059d6433c833c528728f84608ff3d03) with libtos on Linux. These names refer only to those implementations.
+* D used DMD 2.114.0. Haskell used GHC 9.6.7 with dynamic linking. Mojo used version 1.2.0.
+* The other scripts used Dart 3.14.1, Elixir 1.20.4 with Erlang/OTP 29, Julia 1.13.5 and R 4.6.2. R clamps a floating-point value. Every integer in the output interval is exactly representable, and large inputs map to an endpoint.
 
 ## One portable program and two native ports
 
@@ -31,7 +58,7 @@ These counts use o200k_base on each exact file. The [separate Kern laws](../exam
 
 The [driver](../bench/tokens.py) encodes each complete file separately with tiktoken 0.14.0 and o200k_base, including whitespace. It adds any separate law file. The task column also counts the shared brief once per submission. The last cost column divides the sum charged to all submissions, including failures, by the number passing all their cases. With zero passes the ratio is undefined. Here every submission passed, so the last two costs agree.
 
-For example, plain Kern used 56 source tokens and 113 brief tokens in total. The cost with briefs is 169 / 3. A single failed task with the same text would raise the cost per pass to 169 / 2.
+For example, plain Kern used 47 source tokens and 113 brief tokens in total. The cost with briefs is 160 / 3. A single failed task with the same text would raise the cost per pass to 160 / 2.
 
 ## Scope
 

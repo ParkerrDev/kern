@@ -114,21 +114,32 @@ def proof_checks(study):
 
 def metrics():
     perf = json.loads(Path("bench/results.json").read_text())
-    scores = json.loads(Path("bench/tokens.json").read_text())["scores"]
+    pilot = json.loads(Path("bench/tokens.json").read_text())
+    peers = json.loads(Path("bench/peer-tokens.json").read_text())
+    if any(pilot[key] != peers[key] for key in ("encoding", "tiktoken", "briefs")):
+        raise ValueError("Different briefs or tokenizers in the two source runs")
+    if pilot["scores"].keys() & peers["scores"].keys():
+        raise ValueError("Repeated program in token comparison")
+    scores = pilot["scores"] | peers["scores"]
     rows = {}
     for name, score in scores.items():
         for task in score["tasks"].values():
             for path, digest in task["files"].items():
                 if sha256(Path(path).read_bytes()).hexdigest() != digest:
-                    raise ValueError(f"Rerun make tokens after editing {path}")
-        case = perf[name]
+                    raise ValueError(f"Repeat the source pilot after editing {path}")
+        if set(score["tasks"]) != set(pilot["briefs"]) or not all(t["passed"] for t in score["tasks"].values()):
+            raise ValueError(f"Incomplete source comparison for {name}")
         row = {k: score[k] for k in ("program", "task", "result")}
+        row.update({task: data["source"] for task, data in score["tasks"].items()})
+        rows[name] = row
+        if name in peers["scores"]:
+            continue
+        case = perf[name]
         row["bytes"] = case["elf_bytes"]
         for key, field in [("build", "build_ms"), ("process", "run_us"),
                            ("rss", "rss_at_output_kib")]:
             values = case[field]
             row[key] = median(values) if values and None not in values else None
-        rows[name] = row
     return rows
 
 

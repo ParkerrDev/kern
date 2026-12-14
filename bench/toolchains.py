@@ -56,8 +56,9 @@ def sources(name, task, *, separate_laws=False):
     if name in scripts:
         return scripts[name][1].replace("clamp", task), []
     _, src, extra = cases[name]
-    if name == "Strict" and separate_laws:
-        return f"bench/{task}.kn", ["--strict", "--laws", f"bench/{task}.laws.kn"]
+    if name in {"Kern", "Strict"} and separate_laws:
+        src = "bench/clamp.kn" if task == "clamp" else f"bench/compact/{task}.kn"
+        return src, ["--strict", "--laws", f"bench/{task}.laws.kn"] if name == "Strict" else []
     if name == "Rust" and task != "clamp":
         return f"bench/rust/src/bin/{task}.rs", []
     return src.replace("clamp", task).replace("Clamp", task.title()), extra

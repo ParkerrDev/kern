@@ -1,0 +1,17 @@
+@C(extern) fn atol(s: *u8): i64;
+@C(extern) fn putchar(c: i32): i32;
+fn decimal(x: i64) = {
+  if (x >= 10) { decimal(x / 10); };
+  putchar((x % 10 + 48) : i32);
+};
+fn main(argc: i32, argv: **u8): i32 = {
+  let a = atol(*(argv + 1));
+  let b = atol(*(argv + 2));
+  let c = atol(*(argv + 3));
+  let lo = if (a < b) a else b;
+  let hi = if (a < b) b else a;
+  let x = if (c > hi) hi else c;
+  decimal(if (x < lo) lo else x);
+  putchar(10i32);
+  0
+};

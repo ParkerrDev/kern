@@ -1,0 +1,11 @@
+@C(extern) fn atol(s: *u8): i64;
+@C(extern) fn putchar(c: i32): i32;
+fn main(argc: i32, argv: **u8): i32 = {
+  let a = atol(*(argv + 1));
+  let b = atol(*(argv + 2));
+  let c = atol(*(argv + 3));
+  let ok = if (a <= b) b <= c else false;
+  putchar(if (ok) 49i32 else 48i32);
+  putchar(10i32);
+  0
+};

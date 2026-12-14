@@ -1,0 +1,360 @@
+{
+  "encoding": "o200k_base",
+  "tiktoken": "0.14.0",
+  "briefs": {
+    "clamp": {
+      "text": "Read one signed 64-bit integer. Print its value clamped to [0, 100]. Use canonical decimal command-line arguments. Print a decimal integer and newline.",
+      "cases": 10
+    },
+    "median": {
+      "text": "Read three integers from 0 through 1000000000. Print the middle value after sorting. Use canonical decimal command-line arguments. Print a decimal integer and newline.",
+      "cases": 51
+    },
+    "between": {
+      "text": "Read integers a, b, c from 0 through 1000000000. Print 1 if a <= b <= c, otherwise 0. Use canonical decimal command-line arguments. Print a decimal integer and newline.",
+      "cases": 51
+    }
+  },
+  "scores": {
+    "ASM x86-64": {
+      "program": 194.0,
+      "task": 231.66666666666666,
+      "result": 231.66666666666666,
+      "passed": 3,
+      "attempted": 3,
+      "total": 695,
+      "tasks": {
+        "clamp": {
+          "source": 138,
+          "brief": 34,
+          "files": {
+            "bench/clamp.s": "853c7a3a0efc77b50794313b07ddd06663acd64ab4108754995d4dcc0c69aa38"
+          },
+          "passed": true
+        },
+        "median": {
+          "source": 243,
+          "brief": 34,
+          "files": {
+            "bench/median.s": "f53024932369cf60d052f551fb3e8fbca5243c7034e9535cea44c0c6f9b0892a"
+          },
+          "passed": true
+        },
+        "between": {
+          "source": 201,
+          "brief": 45,
+          "files": {
+            "bench/between.s": "2d13a7eac8fa76a33638539ab825c32c0ecf2e679df0844a0a8028d98f9d9296"
+          },
+          "passed": true
+        }
+      }
+    },
+    "Cobalt": {
+      "program": 156.0,
+      "task": 193.66666666666666,
+      "result": 193.66666666666666,
+      "passed": 3,
+      "attempted": 3,
+      "total": 581,
+      "tasks": {
+        "clamp": {
+          "source": 149,
+          "brief": 34,
+          "files": {
+            "bench/clamp.co": "adbe43c71dd393a53e22e280f5b9775d12633a549c25135456f8bd58ff0c586e"
+          },
+          "passed": true
+        },
+        "median": {
+          "source": 191,
+          "brief": 34,
+          "files": {
+            "bench/median.co": "caa444593a99f114fc4a4f017a98fdbfaf0b6b49daf86c07c430e045994ba037"
+          },
+          "passed": true
+        },
+        "between": {
+          "source": 128,
+          "brief": 45,
+          "files": {
+            "bench/between.co": "c33aa6f7ee1f2821cb516a8aabbc7029beac7787a01f8689fd91fa17f792ccdb"
+          },
+          "passed": true
+        }
+      }
+    },
+    "D": {
+      "program": 31.666666666666668,
+      "task": 69.33333333333333,
+      "result": 69.33333333333333,
+      "passed": 3,
+      "attempted": 3,
+      "total": 208,
+      "tasks": {
+        "clamp": {
+          "source": 29,
+          "brief": 34,
+          "files": {
+            "bench/clamp.d": "9a577c6e2f45e3780d981d1226260e4bbf35355fd9f2840c9d5d342e814efc2c"
+          },
+          "passed": true
+        },
+        "median": {
+          "source": 31,
+          "brief": 34,
+          "files": {
+            "bench/median.d": "d91a5294edba40941dc122fc9ae3c9cf3fe402d29ad385455afdf3ef914f0344"
+          },
+          "passed": true
+        },
+        "between": {
+          "source": 35,
+          "brief": 45,
+          "files": {
+            "bench/between.d": "af0e3f5779d6186d8e0417b70f32cb3ddd647284ea6edf32bc232d1365b37138"
+          },
+          "passed": true
+        }
+      }
+    },
+    "Dart": {
+      "program": 30.666666666666668,
+      "task": 68.33333333333333,
+      "result": 68.33333333333333,
+      "passed": 3,
+      "attempted": 3,
+      "total": 205,
+      "tasks": {
+        "clamp": {
+          "source": 24,
+          "brief": 34,
+          "files": {
+            "bench/clamp.dart": "307d1dcc38c9ce44fe56df118dc57a0a42ad10928442b8a217b2073771939970"
+          },
+          "passed": true
+        },
+        "median": {
+          "source": 25,
+          "brief": 34,
+          "files": {
+            "bench/median.dart": "fbda9119f400301fc4642b92f5ed0a8f30b31dc44080cab46375ff067fa97477"
+          },
+          "passed": true
+        },
+        "between": {
+          "source": 43,
+          "brief": 45,
+          "files": {
+            "bench/between.dart": "dbe1f057998c8a74bbb726bceb67faa8fe4ac9b5e9b60739f7281861851c92e4"
+          },
+          "passed": true
+        }
+      }
+    },
+    "Elixir": {
+      "program": 30.666666666666668,
+      "task": 68.33333333333333,
+      "result": 68.33333333333333,
+      "passed": 3,
+      "attempted": 3,
+      "total": 205,
+      "tasks": {
+        "clamp": {
+          "source": 25,
+          "brief": 34,
+          "files": {
+            "bench/clamp.exs": "c680d0a151c05870649cc18a451aa1576a1e9d1d4595bd251fc32276083ea0aa"
+          },
+          "passed": true
+        },
+        "median": {
+          "source": 28,
+          "brief": 34,
+          "files": {
+            "bench/median.exs": "d8052c8ae4f4428050965f905dbb35cc598b7d04df4ca91f7d3b2b33c699f6b9"
+          },
+          "passed": true
+        },
+        "between": {
+          "source": 39,
+          "brief": 45,
+          "files": {
+            "bench/between.exs": "7af80bc433f716b5eff2175b7121178f56ee7376460e266fa6a370a5a567b210"
+          },
+          "passed": true
+        }
+      }
+    },
+    "Haskell": {
+      "program": 34.666666666666664,
+      "task": 72.33333333333333,
+      "result": 72.33333333333333,
+      "passed": 3,
+      "attempted": 3,
+      "total": 217,
+      "tasks": {
+        "clamp": {
+          "source": 32,
+          "brief": 34,
+          "files": {
+            "bench/clamp.hs": "ef278c4631402223cfc51e7420378b99c05d25c4dd2fcb025e2d00945bc70b2d"
+          },
+          "passed": true
+        },
+        "median": {
+          "source": 34,
+          "brief": 34,
+          "files": {
+            "bench/median.hs": "c7bc77064fde8422928a95d60b6e9075cba58de802f369d2c09be8557d7b6bcb"
+          },
+          "passed": true
+        },
+        "between": {
+          "source": 38,
+          "brief": 45,
+          "files": {
+            "bench/between.hs": "afed0b82b9772e47882d8070b532d10a0903da0d13508b72f765d9dcccd6e381"
+          },
+          "passed": true
+        }
+      }
+    },
+    "HolyC": {
+      "program": 73.33333333333333,
+      "task": 111.0,
+      "result": 111.0,
+      "passed": 3,
+      "attempted": 3,
+      "total": 333,
+      "tasks": {
+        "clamp": {
+          "source": 63,
+          "brief": 34,
+          "files": {
+            "bench/clamp.HC": "f2c21ad86c2f53c88207176e151488c63ec761a1d08740b1158231934eba9465"
+          },
+          "passed": true
+        },
+        "median": {
+          "source": 98,
+          "brief": 34,
+          "files": {
+            "bench/median.HC": "3600d611a4d6d5b43b75df32ca2eca63854e03a1adc226c49dc4b0f1afc6e155"
+          },
+          "passed": true
+        },
+        "between": {
+          "source": 59,
+          "brief": 45,
+          "files": {
+            "bench/between.HC": "a06471938b8c7708cc8ab630e4ec8736f22dbf494039cb38d3e85e5bfe3be140"
+          },
+          "passed": true
+        }
+      }
+    },
+    "Julia": {
+      "program": 13.0,
+      "task": 50.666666666666664,
+      "result": 50.666666666666664,
+      "passed": 3,
+      "attempted": 3,
+      "total": 152,
+      "tasks": {
+        "clamp": {
+          "source": 16,
+          "brief": 34,
+          "files": {
+            "bench/clamp.jl": "f9363fc94438fcffbe4cfb3c770f846560e64ac1072cb8f83ac45b60d806100a"
+          },
+          "passed": true
+        },
+        "median": {
+          "source": 11,
+          "brief": 34,
+          "files": {
+            "bench/median.jl": "086c2e7d6365c6153c43c56e9be66d108e4dc594b081134ac00d480032fb767d"
+          },
+          "passed": true
+        },
+        "between": {
+          "source": 12,
+          "brief": 45,
+          "files": {
+            "bench/between.jl": "83589a90c4e0ee70dbdb9c20f9de75785bd50e9d6549265a7c54e0745036d00d"
+          },
+          "passed": true
+        }
+      }
+    },
+    "Mojo": {
+      "program": 49.0,
+      "task": 86.66666666666667,
+      "result": 86.66666666666667,
+      "passed": 3,
+      "attempted": 3,
+      "total": 260,
+      "tasks": {
+        "clamp": {
+          "source": 27,
+          "brief": 34,
+          "files": {
+            "bench/clamp.mojo": "73e381fc25da3cff536a04513fc628d26965bd9e56c2cbf33c160ff13a53ae29"
+          },
+          "passed": true
+        },
+        "median": {
+          "source": 60,
+          "brief": 34,
+          "files": {
+            "bench/median.mojo": "ee1b05da5082d83ee09276318782432786864687290b71b92eadb9de43e8b94b"
+          },
+          "passed": true
+        },
+        "between": {
+          "source": 60,
+          "brief": 45,
+          "files": {
+            "bench/between.mojo": "cfe8747f49598ffd7d2c23aa49d2caff971628fcab442ca2fefb2730b118a29a"
+          },
+          "passed": true
+        }
+      }
+    },
+    "R": {
+      "program": 21.666666666666668,
+      "task": 59.333333333333336,
+      "result": 59.333333333333336,
+      "passed": 3,
+      "attempted": 3,
+      "total": 178,
+      "tasks": {
+        "clamp": {
+          "source": 24,
+          "brief": 34,
+          "files": {
+            "bench/clamp.R": "e83d43ed99390aacd5e648c087fb881155d861dffe0b52c9de30ae075917ddd9"
+          },
+          "passed": true
+        },
+        "median": {
+          "source": 19,
+          "brief": 34,
+          "files": {
+            "bench/median.R": "4da7d8848792a9b2fe82b1b3d6622ee9a4c8981d5d6fcc8e9a7396bf483e7204"
+          },
+          "passed": true
+        },
+        "between": {
+          "source": 22,
+          "brief": 45,
+          "files": {
+            "bench/between.R": "699941617aaf1b9955f86cf946458155009f95c6dec88b3f3ebc94d2e64627a8"
+          },
+          "passed": true
+        }
+      }
+    }
+  }
+}

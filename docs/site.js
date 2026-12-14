@@ -46,6 +46,9 @@ for (const button of rules) button.addEventListener("click", () => {
 });
 
 const measures = {
+  clamp: ["", 0, "Source tokens to read a signed 64-bit integer and limit it to 0 through 100. All ten cases passed."],
+  median: ["", 0, "Source tokens to return the middle of three integers. All 51 cases passed, including ties."],
+  between: ["", 0, "Source tokens to decide whether three integers are in nondecreasing order. All 51 cases passed."],
   program: ["", 1, "Mean source tokens for clamp, median and interval membership. Includes whitespace, I/O and any separate laws."],
   task: ["", 1, "Mean cost of one fixed task brief and one complete submission. Each language gets the same three briefs."],
   result: ["", 1, "All brief and source tokens divided by the number of tasks that passed every case. All submissions passed, so this equals tokens per task."],

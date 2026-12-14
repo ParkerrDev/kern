@@ -23,8 +23,8 @@ const standings = (() => {
       }
     }
 
-    measures("Programs", "Three tasks", entries(data.metrics), [
-      ["program", "tokens", "tokens"], ["task", "tokens", "tokens"], ["result", "tokens", "tokens"]
+    measures("Programs", "Source", entries(data.metrics), [
+      ["clamp", "tokens", "tokens"], ["median", "tokens", "tokens"], ["between", "tokens", "tokens"]
     ]);
     measures("Programs", "Clamp", entries(data.metrics), [
       ["process", "time", "us"], ["rss", "memory", "KiB"], ["build", "build", "ms"], ["bytes", "bytes", "B"]

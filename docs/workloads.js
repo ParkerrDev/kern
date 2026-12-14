@@ -142,6 +142,8 @@
         add(label, unit ? "https://github.com/ParkerrDev/kern/blob/master/docs/measurements.md#original-clamp-benchmark-pilot" : "https://github.com/ParkerrDev/kern/blob/master/docs/tokens.md",
           kernData.metrics.Kern[key], scores[key], unit, digits);
       }
+      if (name === "Cobalt") notes.push("Cobalt uses co 0.7.1 with LLVM 16.");
+      if (name === "HolyC") notes.push("HolyC uses the Linux hcc port.");
       notes.push("Both submissions passed all 112 cases across three programs. Task and pass counts include the brief. Prompts beyond that brief and agent retries were unmeasured.");
     }
     if (impl) {
@@ -176,7 +178,7 @@
 
 // Keep the inventory useful even for languages without a runnable fixture.
 (() => {
-  const candidates = ["Mojo", "HolyC", "Haskell", "D", "Dart", "Elixir", "Julia", "R", "Cobalt", "Rails"];
+  const candidates = ["Rails"];
   const marks = document.createElement("div");
   marks.className = "marks";
   for (const name of candidates) {

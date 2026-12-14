@@ -127,7 +127,7 @@
           <details id="scoring">
             <summary>How scores work</summary>
             <p>Each test compares one measurement on the same task. A lower value earns one point against each slower or larger result. A tie earns half. The score is the percentage of available points.</p>
-            <p>We average variants within each language, including JavaScript runtimes and C compilers. We then average across peers, tests within each family, families within each goal, and finally measured goals. Each goal has equal weight. Missing measurements earn no wins or losses.</p>
+            <p>We average variants within each language, including JavaScript runtimes and C compilers. We then average across peers, tests within each family, families within each goal, and finally measured goals. Each goal has equal weight. Missing measurements earn no wins or losses. The three source programs each count once. Adding the same brief to every submission would repeat that comparison.</p>
             <p>Tests include programs, word pairs, command-line tools, proofs, CPU operations and large builds. Earlier word-pair studies count alongside recent ones. Prior-version controls, standalone library calls and Kern-only experiments stay separate.</p>
             <p>These local experiments use different algorithms and guarantees. Scores are exploratory and separate from the <a href="status.html">acceptance ledger</a>. Safety, proof strength and agent retries have no comparable scores yet.</p>
             <a class="textlink" id="rank-data" download="kern-leaderboard.csv">Download measurements (CSV)</a>
@@ -239,6 +239,11 @@
                 <option value="program">Tokens per program</option>
                 <option value="task">Brief + source per task</option>
                 <option value="result">Brief + source per pass</option>
+              </optgroup>
+              <optgroup label="Source tokens by program">
+                <option value="clamp">Clamp</option>
+                <option value="median">Median</option>
+                <option value="between">Interval membership</option>
               </optgroup>
               <optgroup label="Clamp only">
                 <option value="build" selected>Compile time</option>
@@ -374,7 +379,7 @@
         <summary>Which languages were measured?</summary>
         <p><a href="#distance">Word pairs</a> include Kern, Rust, C, C++, Objective-C, Swift, Go, Zig, x86-64 assembly, Mk, CleverLang, JavaScript, PHP, Python and Ruby. Some have multiple implementations.</p>
         <p><a href="#tools">Command-line tasks</a> include Kern, <a href="?compare=Blood#compare">Blood</a>, <a href="?compare=Rust#compare">Rust</a>, <a href="?compare=Go#compare">Go</a> and <a href="?compare=C#compare">C</a>. Each task lists the tools that produced matching output.</p>
-        <p><a href="#programs">Small programs and proofs</a> also include Lean, Bend, Zero-lang and Lua. The following projects have no comparable results yet. Ruby on Rails would need a web workload.</p>
+        <p><a href="#programs">Small programs and proofs</a> also include Lean, Bend, Zero-lang and Lua. The source token study adds Haskell, D, Dart, Elixir, Julia, Mojo, HolyC, R and Cobalt. We used the compiled Cobalt language and a Linux port of HolyC. Ruby on Rails would need a web workload.</p>
       </details>
       <details id="studies">
         <summary>Compiler benchmarks</summary>
