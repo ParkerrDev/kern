@@ -1,0 +1,184 @@
+# Fixed-schema UTF-8 subset used by the CLI fixtures. One record per line,
+# unsigned decimal fields, no embedded quotes, escapes or quoted commas.
+task {
+  buf data[33554432];
+  buf out[33554432];
+  buf option[32];
+  words counts[1000];
+  var pos;
+  var total;
+
+  proc append(start,end) {
+    copybytes(out,pos,data,start,end-start);
+    pos=pos+end-start;
+    return 0;
+  }
+
+  proc add(c) {
+    out[pos]=c;
+    pos=pos+1;
+    return 0;
+  }
+
+  proc next(start,end,c) {
+    let at=findbyte(data,start,end-start,c);
+    if at==end { fail("missing delimiter"); }
+    return at+1;
+  }
+
+  proc decimal(start,end) {
+    try let n=parse64(data,start,end-start) else { fail("bad number"); return 0; }
+    return n;
+  }
+
+  proc csv_rows(limit,mode) {
+    var start=0;
+    var j=0;
+    var sum=total;
+    while start<limit {
+      let end=findbyte(data,start,limit-start,10);
+      var comma=start;
+      while comma<end && data[comma]!=44 { comma=comma+1; }
+      if comma==end { fail("missing delimiter"); }
+      if mode==1 {
+        copybytes(out,j,data,start,comma-start);
+        j=j+comma-start;
+        out[j]=10;
+        j=j+1;
+      } else {
+        if mode==2 {
+          let key=decimal(start,comma);
+          counts[key]=counts[key]+1;
+        } else {
+          let status=comma+1;
+          var third=status;
+          if status+3<end && data[status+3]==44 && data[status]!=44 &&
+             data[status+1]!=44 && data[status+2]!=44 {
+            third=status+4;
+          } else { third=next(status,end,44); }
+          if mode==0 { sum=sum+decimal(third,end); } else {
+            if third-status==4 {
+              let a=data[status];
+              let b=data[status+1];
+              let c=data[status+2];
+              if (mode==3 && a==53 && b>=48 && b<=57 && c>=48 && c<=57) ||
+                 (mode==4 && a==52 && b==48 && c==52) {
+                let width=end+1-start;
+                copybytes(out,j,data,start,width);
+                j=j+width;
+              }
+            }
+          }
+        }
+      }
+      start=end+1;
+    }
+    pos=j;
+    total=sum;
+    return 0;
+  }
+
+  proc compact(start,end) {
+    var i=start;
+    var j=pos;
+    while i<end {
+      let c=data[i];
+      if c==34 {
+        out[j]=c; j=j+1; i=i+1;
+        while i<end && data[i]!=34 {
+          out[j]=data[i]; j=j+1; i=i+1;
+        }
+        if i<end { out[j]=34; j=j+1; i=i+1; }
+      } else {
+        if c!=32 { out[j]=c; j=j+1; }
+        i=i+1;
+      }
+    }
+    out[j]=10;
+    pos=j+1;
+    return 0;
+  }
+
+  proc jsonrow(start,end,mode) {
+    # Objects have fields user (id, name), status, path and ms, in that order.
+    if mode==7 { compact(start,end); return 0; }
+    let id=next(next(start,end,58),end,58)+1;
+    let comma=next(id,end,44);
+    let name=next(next(comma,end,58),end,34);
+    let last=next(name,end,34);
+    if mode==5 { append(name,last-1); add(10); return 0; }
+    let status=next(last,end,58)+1;
+    let path=next(status,end,44);
+    if decimal(status,path-1)>=400 {
+      add(123); add(34); pos=put(out,pos,"id"); add(34); add(58);
+      append(id,comma-1); add(44); compact(path,end);
+    }
+    return 0;
+  }
+
+  proc entries_json(end) {
+    var i=1;
+    add(123);
+    while i<end && data[i]!=93 {
+      let key=next(i,end,58)+1;
+      let comma=next(key,end,44);
+      let value=next(comma,end,58)+1;
+      let after=next(value,end,125);
+      if i>1 { add(44); }
+      append(key,comma-1); add(58); append(value,after-1);
+      i=after;
+      if i<end && data[i]==44 { i=i+1; }
+    }
+    add(125); add(10);
+    return 0;
+  }
+
+  proc main() {
+    if argc()!=2 || arg(1,option)!=1 { return 2; }
+    let mode=option[0]-48;
+    if mode<0 || mode>8 { return 2; }
+    # Preserve the original total size limit and allow a single long line.
+    # Search only new bytes for the last complete row after a short read.
+    var n=0;
+    var size=0;
+    var got=1;
+    while got>0 {
+      var room=len(data)-n;
+      if room>65536 { room=65536; }
+      got=read(0,data,n,room);
+      size=size+got;
+      if size>=len(data) { fail("fixture too large"); }
+      let last=rfindbyte(data,n,got,10);
+      n=n+got;
+      if mode!=8 && last<n {
+        if mode<5 { csv_rows(last+1,mode); } else {
+          var start=0;
+          while start<=last {
+            let end=findbyte(data,start,last+1-start,10);
+            jsonrow(start,end,mode);
+            start=end+1;
+          }
+        }
+        let at=last+1;
+        if pos>0 { write(1,out,0,pos); pos=0; }
+        n=n-at;
+        copybytes(data,0,data,at,n);
+      }
+    }
+    if mode==8 { entries_json(n); } else {
+      if n!=0 { fail("missing delimiter"); }
+    }
+    if mode==0 { pos=putnum(out,0,total); add(10); }
+    if mode==2 {
+      var k=0;
+      while k<len(counts) {
+        if counts[k]>0 {
+          pos=putnum(out,pos,k); add(32); pos=putnum(out,pos,counts[k]); add(10);
+        }
+        k=k+1;
+      }
+    }
+    write(1,out,0,pos);
+    return 0;
+  }
+}

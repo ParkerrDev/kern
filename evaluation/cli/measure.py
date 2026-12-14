@@ -52,10 +52,17 @@ def prepare():
             ["./kern", "build", f"{src}/{name}.kn", "--io", *workers, "--opt", "-o", BASE / name],
             check=True,
         )
-    with (BASE / "rows").open("w") as csv:
+    records_fixtures(BASE)
+    for i in range(40):
+        text = "".join(f"fn test{j}()\n" if j % 67 == 0 else f"let v{j} = {i};\n" for j in range(20000))
+        subprocess.run(["zstd", "-qf", "-o", BASE / f"{i:02}.zst"], input=text.encode(), check=True)
+
+
+def records_fixtures(directory):
+    with (directory / "rows").open("w") as csv:
         for i in range(1000000):
             csv.write(f"{i % 997},{[200, 201, 404, 503, 302][i % 5]},{i % 401}\n")
-    with (BASE / "logs").open("w") as log:
+    with (directory / "logs").open("w") as log:
         for i in range(235000):
             print(
                 json.dumps(
@@ -68,10 +75,7 @@ def prepare():
                 ),
                 file=log,
             )
-    (BASE / "entries").write_text(json.dumps([{"key": f"k{i}", "value": i} for i in range(5000)]) + "\n")
-    for i in range(40):
-        text = "".join(f"fn test{j}()\n" if j % 67 == 0 else f"let v{j} = {i};\n" for j in range(20000))
-        subprocess.run(["zstd", "-qf", "-o", BASE / f"{i:02}.zst"], input=text.encode(), check=True)
+    (directory / "entries").write_text(json.dumps([{"key": f"k{i}", "value": i} for i in range(5000)]) + "\n")
 
 
 def cases():
