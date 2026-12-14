@@ -379,9 +379,11 @@ loop starts at offset 113 through 128. The 4 KiB probe window below
 keeps its earlier start at offset 49 through 64.
 The right operands of the four comparisons are aligned. The left
 operands use unaligned loads at the same relative
-offset. Starting at 4,096 bytes, the fallback checks three consecutive
-64-byte groups per iteration while all three fit. It uses a single
-group loop for shorter slices and any full groups that remain.
+offset. With at least 4,032 bytes left from the adjusted base, the
+fallback checks three consecutive 64-byte groups per iteration while
+all three fit. This starts at 4,096 bytes after the ordinary 64-byte
+shift or 4,288 after a 256-byte shift. It uses a single group loop
+for shorter slices and any full groups that remain.
 For four equality masks A, B, C and D, the registers keep A, A & B,
 C and A & B & C & D. Inspect them in order on a mismatch. Each
 earlier vector must have matched in full to reach the next, so its
@@ -409,13 +411,22 @@ probe as usual. This [bounded case](../../evaluation/micro/four_fields.md)
 requires a conservative call count and no path from either operation
 to a loop back edge that could repeat it.
 
-With 256 through 131,071 bytes and no cached decision, a first comparison
-uses SSE2. When storage is available the caller can advance zero
-to three, marking a pending probe. A worker cannot overwrite
-another worker's completed decision. A second comparison below 8,192
-bytes with a pending byte of three uses SSE2 and tries to change three
-to six. Six requests detection on the next qualifying call. A comparison
-of at least 8,192 bytes with either pending value probes immediately.
+With a zero or absent feature byte, lengths below 384 finish with
+SSE2 and leave the byte alone. From 384 through 131,071 bytes, check
+[three more groups](../../evaluation/micro/triple.md) from the aligned
+cursor at offset 113 through 128. A difference leaves the byte alone,
+even in a loop. On equality the first unchecked byte is at offset 305
+through 320. Shift both bases to offset 256, preserve the exclusive
+ends and resume the SSE2 fallback at that first unchecked byte.
+An enabled counter can advance from zero to three only after the
+triple matches. A worker cannot overwrite another worker's completed
+decision.
+
+A pending or partial decision still takes effect after the first 128
+equal bytes for lengths of at least 256. Below 8,192 bytes, a pending
+byte of three uses SSE2 and tries to change three to six. Six requests
+detection on the next qualifying call. A comparison of at least 8,192
+bytes with either pending value probes after the two prefix groups.
 Calls without storage cannot record progress.
 The [two-field study](../../evaluation/micro/two_fields.md) reports
 both the gains for pairs of calls and the costs in longer batches.
@@ -426,9 +437,10 @@ For at least 131,072 bytes with a zero or absent feature byte,
 the first comparison continues through 21 triples before detection.
 Depending on alignment this covers 4,081 through 4,096 bytes from
 the original start. A mismatch here leaves the byte untouched.
-On equality the comparison resumes from the last equal group
-after probing. This retains the matching 64-byte prefix required
-by the fallback without changing the end of either slice.
+On equality shift both bases to offset 4,032 without changing
+the ends. After probing, the SSE2 fallback resumes at the first
+unchecked byte. AVX can revisit up to 48 more equal bytes by
+rounding down to a 64-byte boundary.
 
 When detecting features on comparisons of at least 8,192 bytes, stop once
 basic leaf 7, AVX, OSXSAVE and the XMM and YMM state are confirmed.

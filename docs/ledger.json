@@ -3265,6 +3265,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -4046,6 +4047,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -6977,6 +6979,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -10522,6 +10525,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -10607,6 +10611,14 @@
           "fieldFresh",
           "fieldOnce",
           "fieldHold",
+          "tripleReplay",
+          "triplePatch",
+          "tripleOrderedFields",
+          "tripleCompactFields",
+          "tripleOrderedSamples",
+          "tripleCompactSamples",
+          "tripleOrderedReceipts",
+          "tripleCompactReceipts",
           "maskFields",
           "maskReplay",
           "maskSamples",
@@ -10736,6 +10748,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -10821,6 +10834,14 @@
           "fieldFresh",
           "fieldOnce",
           "fieldHold",
+          "tripleReplay",
+          "triplePatch",
+          "tripleOrderedFields",
+          "tripleCompactFields",
+          "tripleOrderedSamples",
+          "tripleCompactSamples",
+          "tripleOrderedReceipts",
+          "tripleCompactReceipts",
           "maskFields",
           "maskReplay",
           "maskSamples",
@@ -10950,6 +10971,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -11035,6 +11057,14 @@
           "fieldFresh",
           "fieldOnce",
           "fieldHold",
+          "tripleReplay",
+          "triplePatch",
+          "tripleOrderedFields",
+          "tripleCompactFields",
+          "tripleOrderedSamples",
+          "tripleCompactSamples",
+          "tripleOrderedReceipts",
+          "tripleCompactReceipts",
           "maskFields",
           "maskReplay",
           "maskSamples",
@@ -11164,6 +11194,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -11340,6 +11371,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -11516,6 +11548,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -11692,6 +11725,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -11777,6 +11811,14 @@
           "fieldFresh",
           "fieldOnce",
           "fieldHold",
+          "tripleReplay",
+          "triplePatch",
+          "tripleOrderedFields",
+          "tripleCompactFields",
+          "tripleOrderedSamples",
+          "tripleCompactSamples",
+          "tripleOrderedReceipts",
+          "tripleCompactReceipts",
           "maskFields",
           "maskReplay",
           "maskSamples",
@@ -11792,6 +11834,9 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "tripleRunner",
+          "tripleOrderedWindows",
+          "tripleCompactWindows",
           "maskWindows",
           "shiftedWindows"
         ],
@@ -11900,6 +11945,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -11985,6 +12031,14 @@
           "fieldFresh",
           "fieldOnce",
           "fieldHold",
+          "tripleReplay",
+          "triplePatch",
+          "tripleOrderedFields",
+          "tripleCompactFields",
+          "tripleOrderedSamples",
+          "tripleCompactSamples",
+          "tripleOrderedReceipts",
+          "tripleCompactReceipts",
           "maskFields",
           "maskReplay",
           "maskSamples",
@@ -12000,6 +12054,9 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "tripleRunner",
+          "tripleOrderedWindows",
+          "tripleCompactWindows",
           "maskWindows",
           "shiftedWindows"
         ],
@@ -12108,6 +12165,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -12193,6 +12251,14 @@
           "fieldFresh",
           "fieldOnce",
           "fieldHold",
+          "tripleReplay",
+          "triplePatch",
+          "tripleOrderedFields",
+          "tripleCompactFields",
+          "tripleOrderedSamples",
+          "tripleCompactSamples",
+          "tripleOrderedReceipts",
+          "tripleCompactReceipts",
           "maskFields",
           "maskReplay",
           "maskSamples",
@@ -12208,6 +12274,9 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "tripleRunner",
+          "tripleOrderedWindows",
+          "tripleCompactWindows",
           "maskWindows",
           "shiftedWindows"
         ],
@@ -12316,6 +12385,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -12492,6 +12562,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -12668,6 +12739,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -12844,6 +12916,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -13020,6 +13093,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -13196,6 +13270,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -13372,6 +13447,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -13548,6 +13624,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -13724,6 +13801,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -13900,6 +13978,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -14076,6 +14155,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -14252,6 +14332,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -14428,6 +14509,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -14604,6 +14686,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -14780,6 +14863,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -14956,6 +15040,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -15132,6 +15217,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -15308,6 +15394,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -15484,6 +15571,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -15660,6 +15748,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -15836,6 +15925,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "triplePrefix",
           "retainedMasks",
           "fourFields",
           "privateCache",
@@ -30205,7 +30295,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "ecc67f88c284bb3c91ac1e144a8d94fe5479853b0894b69e4becfdb16ebcd211"
+      "sha256": "909c2686c8bf8548182f8e5813c5fe073fcab965fc538f1fb22e419b561c0312"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -30900,7 +30990,7 @@
     "lexModel": {
       "label": "First mismatch, masks, word order and overlap",
       "path": "proofs/ByteOrder.lean",
-      "sha256": "495af0d698856c560a85bd6a2595cb2e430444ece2a430c57453907a1aa398ea"
+      "sha256": "d57339bb8648650e28d375d7dbb39edf8a1a0f3e860b2cde2df02a225c846a21"
     },
     "lexRunner": {
       "label": "Repeated byte comparison runner",
@@ -31401,6 +31491,66 @@
       "label": "Earlier parallel workspace builds",
       "path": "evaluation/builds/history/seek-workspace.json",
       "sha256": "d838c5cb8173dadc1517226b863de42f89b53751746b8cf44b1c3fda743bd2e3"
+    },
+    "triplePrefix": {
+      "label": "When Slop checks three more groups before CPU detection",
+      "path": "evaluation/micro/triple.md",
+      "sha256": "20e90dd833aa5de51047fe7ec691c4a3e3e6d6aa19c44728b518a2f32a98c891"
+    },
+    "tripleReplay": {
+      "label": "Recompute both comparison layouts",
+      "path": "evaluation/micro/triple_replay.py",
+      "sha256": "53bb234afc339e00d016ee5fb1c2176c5f63040e628074e236c2b97a8044faba"
+    },
+    "tripleRunner": {
+      "label": "Moving windows with opposing differences",
+      "path": "evaluation/micro/triple_windows.py",
+      "sha256": "c47f5d1dff81809d5a13b46aea8dba676aa3edea8db297830fde14b4acee110b"
+    },
+    "triplePatch": {
+      "label": "Rebuild the compact comparison",
+      "path": "evaluation/micro/history/triple/compact.patch",
+      "sha256": "f753cdd35ec1cac48df67253bfe1e15d1dde15b791efce1d0eb73dc5ed782c8f"
+    },
+    "tripleOrderedFields": {
+      "label": "Four-field results for the ordered comparison",
+      "path": "evaluation/micro/history/triple/ordered/fields.json",
+      "sha256": "0255061bf59a5329d6b04ecdc78c42ecdef93dbdccf6431fcc182f1cdbfdbf5b"
+    },
+    "tripleOrderedWindows": {
+      "label": "Window results for the ordered comparison",
+      "path": "evaluation/micro/history/triple/ordered/windows.json",
+      "sha256": "83d2042ae3133207030930e1a8cef5e022af831d80b07a2ac43c9353eb914b81"
+    },
+    "tripleOrderedSamples": {
+      "label": "Raw program timings for the ordered comparison",
+      "path": "evaluation/micro/history/triple/ordered/samples.xz",
+      "sha256": "3179ff4660bf9eaee8b16c9d1554090ee74fb3f910d1c353f33f8d990b5c955e"
+    },
+    "tripleOrderedReceipts": {
+      "label": "File sizes and hashes for the ordered comparison",
+      "path": "evaluation/micro/history/triple/ordered/receipts.json",
+      "sha256": "98b9f3796d3271b685dbcba7503bd671419944ba5dbdcec8dc11d79385e6b608"
+    },
+    "tripleCompactFields": {
+      "label": "Four-field results for the compact comparison",
+      "path": "evaluation/micro/history/triple/compact/fields.json",
+      "sha256": "506a48a4ceb354e3c06ce7a0f277751da86415ed359729a55314fa04bd58df38"
+    },
+    "tripleCompactWindows": {
+      "label": "Window results for the compact comparison",
+      "path": "evaluation/micro/history/triple/compact/windows.json",
+      "sha256": "ed1205acd757d94ec2a99edc400eaa3a30545a3a1852356298ead117cab078d6"
+    },
+    "tripleCompactSamples": {
+      "label": "Raw program timings for the compact comparison",
+      "path": "evaluation/micro/history/triple/compact/samples.xz",
+      "sha256": "928c7d3837cd6542478c5a95cc14fc7c484a5ccd69da019c68c4f251cc276c33"
+    },
+    "tripleCompactReceipts": {
+      "label": "File sizes and hashes for the compact comparison",
+      "path": "evaluation/micro/history/triple/compact/receipts.json",
+      "sha256": "c8f03db9d433182fb356d568a7b2565d1a7a2e1836059278690edb93f309fe1d"
     },
     "retainedMasks": {
       "label": "Slop byte comparisons and searches with retained masks",
@@ -31920,7 +32070,7 @@
     "sliceGuard": {
       "label": "Protected slice checks",
       "path": "tests/slices.c",
-      "sha256": "c48e7d05f4291fdc93369f6716fab204ccfce96e1515164296c531f27ec792f0"
+      "sha256": "5d5718bcb18b841b855041ae6d1e6e37d56f8a9d0fe67d17b1b070a80ba6edac"
     },
     "sliceTests": {
       "label": "Assembly and language checks",
@@ -31945,7 +32095,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "36a0a9098700bac5a29f5c9ed7672d4d06bc6bd7205a370b6e5172528e5a9058"
+      "sha256": "91a32e510e94ed90d92e55328d59f8ee9774b3d5ca01f324c09dd3790fd71c69"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -31990,7 +32140,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "447696b6e2add30e687b0e48cd94197e4a79bae288b8b55e77ce8c80a906773f"
+      "sha256": "a156602f65ec0a850146863cdcf0cafa82f5d442fb03f3eac16b5de9f0e4e914"
     },
     "microBench": {
       "label": "192 paired intervals",
@@ -33205,7 +33355,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "36a0a9098700bac5a29f5c9ed7672d4d06bc6bd7205a370b6e5172528e5a9058"
+      "sha256": "91a32e510e94ed90d92e55328d59f8ee9774b3d5ca01f324c09dd3790fd71c69"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",

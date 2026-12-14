@@ -343,7 +343,7 @@ not cover machine instructions, the private word or page fault behavior.
 
 ### Byte comparison
 
-[ByteOrder.lean](../proofs/ByteOrder.lean) adds 37 theorems to the [checked slice](tasks.md#checked-slice-operations) models. `locate` connects the carry from adding one to a fixed-width equality mask with the first different byte. `vector_order` proves that selecting that byte yields exactly the unsigned lexicographic sign. `word_order` proves the same property for a word packed most significant byte first. `ordered_groups` covers successive comparisons. `aligned`, `final_window` and `two_words` preserve the result across overlap with an earlier equal prefix.
+[ByteOrder.lean](../proofs/ByteOrder.lean) adds 39 theorems to the [checked slice](tasks.md#checked-slice-operations) models. `locate` connects the carry from adding one to a fixed-width equality mask with the first different byte. `vector_order` proves that selecting that byte yields exactly the unsigned lexicographic sign. `word_order` proves the same property for a word packed most significant byte first. `ordered_groups` covers successive comparisons. `aligned`, `final_window` and `two_words` preserve the result across overlap with an earlier equal prefix.
 
 `pair_lanes` and `probe_correct` cover paired vectors and the decision to skip an equal window. `windows` and `edges_correct` cover lengths 129 through 320, including a 64-byte middle check when the first and last 128 bytes leave a gap. For longer slices, `bulk` proves that restarting on a 64-byte boundary inside the equal prefix preserves the answer.
 
@@ -367,6 +367,17 @@ legal triple start and connects that bound to the final single groups.
 `before_probe` bounds the 21 triples before CPU detection on a first
 long comparison. `probe_restart` proves that restarting at the last
 equal group preserves the prefix, the end and the comparison result.
+
+The [current comparison](../evaluation/micro/triple.md) shifts by a
+fixed amount after a matching prefix. `screen_plan` checks both loop
+counts, the 256 and 4,032 byte shifts, the remaining length and the
+aligned SSE2 and AVX restart positions. `screen_result` proves that a
+restart between the shifted base and the first unchecked byte preserves
+lexicographic order. These lemmas assume equal prefixes and model
+offsets. They do not verify instruction decoding or CPU feature
+detection. Guard tests vary all 16 alignments, the first unequal
+byte on either side of the new boundary, and pending decisions.
+
 `narrow_retry` proves that four ordered vectors in the first differing
 group recover the lexicographic order of the entire slice. This
 also covers an unequal second prefix group starting at byte 64. Protected

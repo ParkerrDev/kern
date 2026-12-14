@@ -1585,21 +1585,6 @@ tx_cmpbytes:
     movzx eax,word ptr [rdi+r10-2]
     movzx ecx,word ptr [rsi+r10-2]
     jmp .Lcmp_word_order
-.Lcmp_choose:
-    test eax,eax
-    jnz .Lcmp_classify
-    # Delay detection on a first comparison below 128 KiB. With no
-    # cache, run the same narrow path without marking a pending probe.
-    cmp r10,131072-64
-    jae .Lcmp_bulk_prefix
-    test r11,r11
-    jz .Lcmp_narrow
-    # Only advance the value we observed. Another caller may have
-    # already completed a probe or consumed part of the allowance.
-.Lcmp_defer:
-    lea ecx,[rax+3]
-    tx_advance tx_cmp_defer,r11,cl,1
-    jmp .Lcmp_narrow
 .Lcmp_dispatch:
     cmp al,2
     jne .Lcmp_narrow
@@ -1713,12 +1698,25 @@ tx_cmpbytes:
     sub rdi,rsi
     add rsi,64
     jmp .Lcmp_bulk_enter
+.Lcmp_choose:
+    test eax,eax
+    jnz .Lcmp_classify
+    # Two equal groups. With no classification yet, screen one
+    # aligned triple before spending a deferred call. Keep 128
+    # bytes for the narrow restart and its final window.
+    cmp r10,384-64
+    jb .Lcmp_few
 .Lcmp_bulk_prefix:
-    # Start at the second group and keep the original 4 KiB probe
-    # window. RAX holds the true end throughout all 21 triples.
-    lea r8,[rsi+4096-64-192]
-    lea rax,[rsi+r10]
+    # At 128 KiB or more, keep the 21 triples starting in group
+    # two. R8 bounds the last triple, EAX saves the restart delta.
     sub rdi,rsi
+    lea r8,[rsi+4096-64-192]
+    mov eax,4096-128
+    cmp r10,131072-64
+    jae .Lcmp_bulk_enter
+    add rsi,64
+    mov r8,rsi
+    mov eax,192
 .Lcmp_bulk_enter:
     and rsi,-16
 .Lcmp_bulk_loop:
@@ -1735,15 +1733,24 @@ tx_cmpbytes:
     jbe .Lcmp_more
     jmp .Lcmp_res
 .Lcmp_bulk_rest:
-    # Restart at the last matching group. The narrow path relies on
-    # a verified 64-byte prefix even when the probe rules out AVX2.
-    sub rsi,64
+    # Back up to the nominal last group. Both continuations round
+    # the following cursor down to or before the verified end.
+    lea rsi,[r8+128]
     add rdi,rsi
-    mov r10,rax
-    sub r10,rsi
-    jmp .Lcmp_detect
+    sub r10,rax
+    cmp eax,192
+    jne .Lcmp_detect
+    xor eax,eax
+    test r11,r11
+    jz .Lcmp_narrow
+    # Only advance the value we observed. Another caller may have
+    # already completed a probe or consumed part of the allowance.
+.Lcmp_defer:
+    lea ecx,[rax+3]
+    tx_advance tx_cmp_defer,r11,cl,1
+    jmp .Lcmp_narrow
 .Lcmp_few:
-    # At least 128 bytes remain, with 64 equal. Round the right
+    # At least 128 bytes remain. Round the right
     # cursor down within that prefix so PCMPEQB can read it directly.
     # RDI holds the difference between bases. R8 is the last legal
     # start of a full group, including an exact fit.
@@ -1822,7 +1829,7 @@ tx_cmpbytes:
     mov cl,4
     tx_advance tx_cmp_stage,r11,cl
 .Lcmp_avx:
-    # Back up within the 64 equal bytes. RSI and R8 point to the
+    # Round down into the equal prefix. RSI and R8 point to the
     # middle of the current and last legal 256-byte groups.
     lea r8,[rsi+r10-128]
     sub rdi,rsi

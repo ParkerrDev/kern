@@ -248,6 +248,18 @@ GUIDES = {
     "seekWidths": ("Earlier decimal intervals with byte search", "bench/seek-widths-intervals.json"),
     "seekWidthRaw": ("Earlier decimal trials with byte search", "bench/seek-widths.json.gz"),
     "seekWorkspace": ("Earlier parallel workspace builds", "evaluation/builds/history/seek-workspace.json"),
+    "triplePrefix": ("When Slop checks three more groups before CPU detection", "evaluation/micro/triple.md"),
+    "tripleReplay": ("Recompute both comparison layouts", "evaluation/micro/triple_replay.py"),
+    "tripleRunner": ("Moving windows with opposing differences", "evaluation/micro/triple_windows.py"),
+    "triplePatch": ("Rebuild the compact comparison", "evaluation/micro/history/triple/compact.patch"),
+    "tripleOrderedFields": ("Four-field results for the ordered comparison", "evaluation/micro/history/triple/ordered/fields.json"),
+    "tripleOrderedWindows": ("Window results for the ordered comparison", "evaluation/micro/history/triple/ordered/windows.json"),
+    "tripleOrderedSamples": ("Raw program timings for the ordered comparison", "evaluation/micro/history/triple/ordered/samples.xz"),
+    "tripleOrderedReceipts": ("File sizes and hashes for the ordered comparison", "evaluation/micro/history/triple/ordered/receipts.json"),
+    "tripleCompactFields": ("Four-field results for the compact comparison", "evaluation/micro/history/triple/compact/fields.json"),
+    "tripleCompactWindows": ("Window results for the compact comparison", "evaluation/micro/history/triple/compact/windows.json"),
+    "tripleCompactSamples": ("Raw program timings for the compact comparison", "evaluation/micro/history/triple/compact/samples.xz"),
+    "tripleCompactReceipts": ("File sizes and hashes for the compact comparison", "evaluation/micro/history/triple/compact/receipts.json"),
     "retainedMasks": ("Slop byte comparisons and searches with retained masks", "evaluation/micro/retained.md"),
     "maskFields": ("Four-field timings with retained masks", "evaluation/micro/history/retained/fields.json"),
     "maskWindows": ("Moving comparison windows", "evaluation/micro/history/retained/windows.json"),
@@ -763,7 +775,7 @@ MICRO_RUNS = [*STUDY_INPUTS, "studyCargo", "studyScan", "studyCompare",
               "gatherQueries", "gatherQueryRaw", "gatherRunner",
               "mapTiming", "mapReplay", "mapTrials", "mapTimes",
               "microSeek", "microSeekRaw", "microSeekBench", "seekWidths", "seekWidthRaw",
-              "retainedMasks", "fourFields", "privateCache", "singleSearch",
+              "triplePrefix", "retainedMasks", "fourFields", "privateCache", "singleSearch",
               "seekBatch", "seekHarness", "seekPins", "seekBatchRaw", "seekBatchTimes",
               "microFields", "microFieldsRaw", "microFieldsBench", "fieldWidths", "fieldWidthRaw",
               "decimalTrial", "decimalReplay", "decimalTimes", "decimalRaw",
@@ -916,11 +928,14 @@ def related(group, key, row):
             guides = [*SUITES["BS-MICRO"], "cachePrograms", "cacheReplay", "cacheSamples", "cacheReceipts",
                       "cacheFresh", "cacheOnce", "cacheRepeat", "cachePair", "fieldPrograms", "fieldReplay",
                       "fieldSamples", "fieldReceipts", "fieldFresh", "fieldOnce", "fieldHold",
+                      "tripleReplay", "triplePatch", "tripleOrderedFields", "tripleCompactFields",
+                      "tripleOrderedSamples", "tripleCompactSamples", "tripleOrderedReceipts", "tripleCompactReceipts",
                       "maskFields", "maskReplay", "maskSamples", "maskReceipts", "maskFresh",
                       "maskOnce", "maskRepeat", "maskShared", "shiftedFields", "shiftedSamples",
                       "shiftedReceipts", "shiftedFresh", "shiftedOnce", "shiftedRepeat", "shiftedShared"]
             if params["operation"] == "byte_compare":
-                guides.extend(["maskWindows", "shiftedWindows"])
+                guides.extend(["tripleRunner", "tripleOrderedWindows", "tripleCompactWindows",
+                               "maskWindows", "shiftedWindows"])
             if params["operation"] == "byte_scan":
                 guides.extend(["singleTimes", "singleControls", "singleHelpers", "singleRunner",
                                "singleBatches", "repeatImages", "widerPrefix", "widerPatch"])

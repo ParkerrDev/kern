@@ -1,0 +1,131 @@
+--- a/native/task/runtime.s
++++ b/native/task/runtime.s
+@@ -1461,4 +1461,6 @@
+     jnz .Lcmp_fourth
+-    cmp r10,256
+-    jae .Lcmp_next64
++    # One aligned triple ends by byte 256. Keep another 64
++    # bytes for the narrow restart even at the latest alignment.
++    cmp r10,320
++    jae .Lcmp_bulk_prefix
+     # With the first 64 equal, lengths through 80 need just one vector.
+@@ -1481,8 +1483,2 @@
+     ret
+-.Lcmp_next64:
+-    # Only this second prefix group carries a length of at least 256.
+-    # Reuse the final window checks before updating the feature byte.
+-    add rdi,64
+-    add rsi,64
+-    jmp .Lcmp_ordered
+ .Lcmp_final64:
+@@ -1491,3 +1487,2 @@
+     lea rsi,[rsi+r10-64]
+-.Lcmp_ordered:
+     tx_lex16 0
+@@ -1500,8 +1495,3 @@
+     jnz .Lcmp_fourth
+-    # A suffix ends here. Dispatch from the second equal group.
+-    # Keep 64 verified bytes for alignment and the same exclusive end.
+-    cmp r10,256
+-    jb .Lcmp_equal
+-    sub r10,64
+-    jmp .Lcmp_choose
++    jmp .Lcmp_equal
+ .purgem tx_lex16
+@@ -1691,31 +1681,24 @@
+ .Lcmp_narrow:
+-    cmp r10,4096-64
++    cmp r10,4096-192
+     jb .Lcmp_few
+-    # R8 is the last legal start of three groups. RAX is zero
++    # R8 is the last legal start of three groups. R9 is zero
+     # for a full narrow scan. RDI holds the distance between bases.
+     lea r8,[rsi+r10-192]
+-    xor eax,eax
+-    sub rdi,rsi
+-    add rsi,64
++    xor r9d,r9d
+     jmp .Lcmp_bulk_enter
+-.Lcmp_choose:
+-    test eax,eax
+-    jnz .Lcmp_classify
+-    # Two equal groups. With no classification yet, screen one
+-    # aligned triple before spending a deferred call. Keep 128
+-    # bytes for the narrow restart and its final window.
+-    cmp r10,384-64
+-    jb .Lcmp_few
+ .Lcmp_bulk_prefix:
+-    # At 128 KiB or more, keep the 21 triples starting in group
+-    # two. R8 bounds the last triple, EAX saves the restart delta.
++    # Screen one triple before counting or probing. A cold 128 KiB
++    # comparison keeps the 21 triples of the original 4 KiB window.
++    # R9 is the base advance. EAX retains the observed feature byte.
++    lea r8,[rsi+64]
++    mov r9d,192
++    cmp r10,131072
++    jb .Lcmp_bulk_enter
++    test eax,eax
++    jnz .Lcmp_bulk_enter
++    lea r8,[rsi+4096-192]
++    mov r9d,4032
++.Lcmp_bulk_enter:
+     sub rdi,rsi
+-    lea r8,[rsi+4096-64-192]
+-    mov eax,4096-128
+-    cmp r10,131072-64
+-    jae .Lcmp_bulk_enter
+     add rsi,64
+-    mov r8,rsi
+-    mov eax,192
+-.Lcmp_bulk_enter:
+     and rsi,-16
+@@ -1727,3 +1710,3 @@
+     jbe .Lcmp_bulk_loop
+-    test rax,rax
++    test r9,r9
+     jnz .Lcmp_bulk_rest
+@@ -1735,10 +1718,12 @@
+ .Lcmp_bulk_rest:
+-    # Back up to the nominal last group. Both continuations round
+-    # the following cursor down to or before the verified end.
++    # R8 + 128 is the original right base plus the advance.
++    # The last 49 to 64 bytes here are equal. Aligning down from
++    # base + 64 resumes at or before the first unchecked byte.
+     lea rsi,[r8+128]
+     add rdi,rsi
+-    sub r10,rax
+-    cmp eax,192
++    sub r10,r9
++    cmp r9d,192
+     jne .Lcmp_detect
+-    xor eax,eax
++    test eax,eax
++    jnz .Lcmp_classify
+     test r11,r11
+@@ -1752,4 +1737,4 @@
+ .Lcmp_few:
+-    # At least 128 bytes remain. Round the right
+-    # cursor down within that prefix so PCMPEQB can read it directly.
++    # At least 128 bytes remain. Round the right cursor down
++    # within the verified prefix so PCMPEQB can read it directly.
+     # RDI holds the difference between bases. R8 is the last legal
+@@ -1786,3 +1771,3 @@
+     jae .Lcmp_detect
+-    cmp r10,8192-64
++    cmp r10,8192-192
+     jb .Lcmp_defer
+@@ -1790,3 +1775,3 @@
+ .Lcmp_resume:
+-    cmp r10,8192-64
++    cmp r10,8192-192
+     jae .Lcmp_avx
+@@ -1812,3 +1797,3 @@
+     # differences. Leave the AVX2 query to a search or shorter call.
+-    cmp r10,8192-64
++    cmp r10,8192-192
+     jb .Lcmp_leaf7
+@@ -1831,3 +1816,3 @@
+ .Lcmp_avx:
+-    # Round down into the equal prefix. RSI and R8 point to the
++    # Align within the equal prefix. RSI and R8 point to the
+     # middle of the current and last legal 256-byte groups.

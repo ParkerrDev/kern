@@ -465,6 +465,42 @@ theorem probe_restart (xs ys : List Byte) (stop : Nat) (h : xs.length = ys.lengt
   exact ⟨same, by simp only [List.length_drop] <;> omega,
     skip_blocks _ _ _ (earlier _ _ _ _ equal (Nat.sub_le _ _))⟩
 
+/- When the decision byte is zero, the screen compares one
+   triple or 21 triples. R8 bounds the last legal triple start. -/
+theorem screen_plan (addr n step : Nat)
+    (plan : (step = 256 ∧ 384 ≤ n) ∨ (step = 4032 ∧ 131072 ≤ n)) :
+    let lead := if step = 256 then 128 else 64
+    let triples := if step = 256 then 1 else 21
+    let first := lead - (addr + lead) % 16
+    let stop := first + 192 * triples
+    let bound := step - 128
+    let narrow := step + 64 - (addr + step + 64) % 16
+    let wide := step + 64 - (addr + step + 64) % 64
+    (∀ i : Nat, first + 192*i ≤ bound ↔ i < triples) ∧
+    first ≤ 128 ∧ bound + 128 = step ∧ step + (n-step) = n ∧
+    step + 49 ≤ stop ∧ stop ≤ step + 64 ∧
+    narrow = stop ∧ narrow + 64 ≤ n ∧
+    step ≤ wide ∧ wide ≤ stop ∧
+    (step = 256 → n-64-192 = n-step) ∧
+    (step = 4032 → n-64-3968 = n-step ∧ 8192 ≤ n-step ∧ wide + 256 ≤ n) := by
+  dsimp only
+  rcases plan with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;>
+    simp only [↓reduceIte, show (4032 : Nat) ≠ 256 by decide] <;>
+    refine ⟨fun i => by omega, ?_⟩
+  all_goals repeat' first | apply And.intro | exact True.intro | (intro) | contradiction | omega
+
+/- After a matching screen the next comparison can start at
+   the shifted base or anywhere up to the first unchecked byte. -/
+theorem screen_result (xs ys : List Byte) (step stop : Nat)
+    (h : xs.length = ys.length) (known : step ≤ stop) (hi : stop ≤ xs.length)
+    (equal : xs.take stop = ys.take stop) :
+    step + (xs.drop step).length = ys.length ∧
+    (∀ k : Nat, step ≤ k → k ≤ stop →
+      lex (xs.drop k) (ys.drop k) = lex xs ys) := by
+  refine ⟨by simp only [List.length_drop] <;> omega, ?_⟩
+  intro k _ within
+  exact skip_blocks _ _ _ (earlier _ _ _ _ equal within)
+
 /- A nonmatching block is scanned again as four ordered vectors.
    Later blocks cannot override its first differing byte. -/
 theorem narrow_retry (xs ys : List Byte) (k : Nat) (h : xs.length = ys.length)

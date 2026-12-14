@@ -1,0 +1,24 @@
+{
+  "bytes": {
+    "fields/prepared/Clang": 16736,
+    "fields/prepared/GCC": 16712,
+    "fields/prepared/Kern": 13058,
+    "fields/prepared/Prior": 13062,
+    "fields/prepared/Rust": 527520,
+    "fields/process/Clang": 16680,
+    "fields/process/GCC": 16664,
+    "fields/process/Kern": 12752,
+    "fields/process/Prior": 12760,
+    "fields/process/Rust": 516344,
+    "windows/prepared/Clang": 16736,
+    "windows/prepared/GCC": 16712,
+    "windows/prepared/Kern": 13014,
+    "windows/prepared/Prior": 13022,
+    "windows/prepared/Rust": 526920
+  },
+  "sha256": {
+    "fields.json": "506a48a4ceb354e3c06ce7a0f277751da86415ed359729a55314fa04bd58df38",
+    "samples.xz": "928c7d3837cd6542478c5a95cc14fc7c484a5ccd69da019c68c4f251cc276c33",
+    "windows.json": "ed1205acd757d94ec2a99edc400eaa3a30545a3a1852356298ead117cab078d6"
+  }
+}

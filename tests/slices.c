@@ -408,6 +408,36 @@ static int second_group(Byte *left, Byte *right, Word size) {
     return 0;
 }
 
+// Check every right alignment and both sides of the first unchecked
+// byte. Later opposite differences must never change the sign.
+static int triple_prefix(Byte *left, Byte *right) {
+    const Word lengths[]={255,256,319,320,321,383,384,385,4095,4096,4287,4288,8191,8192};
+    for (Word i=0;i<sizeof lengths/sizeof *lengths;++i)
+    for (Word j=0;j<16;++j) {
+        Byte *x=left+15-j, *y=right+j;
+        Word n=lengths[i], stop=320-j;
+        Byte initial[]={0,3,6,vector_class};
+        for (Word lane=0;lane<20;++lane) {
+            Word at=lane<2 ? 127+lane : stop-18+lane;
+            if (at>=n) continue;
+            x[at]=255;
+            if (at+1<n) y[at+1]=255;
+            for (Word k=0;k<sizeof initial;++k) {
+                Byte b=initial[k], expected=b;
+                if (!b && n>=384 && at>=stop) expected=COUNT_CALLS*3;
+                if (b>1 && n>=256 && at>=128) {
+                    if (b==3 && n<8192) expected=COUNT_CALLS ? 6 : 3;
+                    else expected=n<8192 ? dispatch[PAGE-1] : vector_class;
+                }
+                if (!equal(compare_impl(x,n,0,y,n,0,n,&b),1) || b!=expected) return 135;
+            }
+            x[at]=128;
+            if (at+1<n) y[at+1]=128;
+        }
+    }
+    return 0;
+}
+
 static int compare_cutoff(void) {
     const Word size=3*PAGE, threshold=131072;
     if (protect(peer,PAGE,0) || protect(peer+4*PAGE,PAGE,0)) return 100;
@@ -415,6 +445,7 @@ static int compare_cutoff(void) {
     for (Word i=0;i<size;++i) left[i]=right[i]=128;
     int result=vector_comparisons(left,right,size);
     if (!result) result=second_group(left,right,size);
+    if (!result) result=triple_prefix(left,right);
     if (result) return result;
     for (Word n=threshold-16;n<=threshold+16;++n) {
         for (int edge=0;edge<2;++edge) {
@@ -433,7 +464,8 @@ static int compare_cutoff(void) {
                 y[at]=255;
                 if (at+1<n) y[at+1]=0;
                 state=0;
-                Byte expected=at<128 ? 0 : n<threshold ? COUNT_CALLS*3 : at<stop ? 0 : vector_class;
+                Word first=320-((Word)y & 15);
+                Byte expected=at<first ? 0 : n<threshold ? COUNT_CALLS*3 : at<stop ? 0 : vector_class;
                 if (!equal(compare_impl(x,n,0,y,n,0,n,&state),~0UL) ||
                     state!=expected) return 97;
                 if (!equal(compare_impl(y,n,0,x,n,0,n,(Byte *)0),1)) return 98;
@@ -501,7 +533,7 @@ static int compare_state(Byte *x, Byte *y) {
     // Short scans and comparisons share the pending count. Neither
     // early answers nor rejected slices may advance it.
     for (Byte step=3;step<=6;step+=3) {
-        if (!equal(compare_impl(x,PAGE,0,y,PAGE,0,256,&state),0) || state!=step) return 46;
+        if (!equal(compare_impl(x,PAGE,0,y,PAGE,0,384,&state),0) || state!=step) return 46;
         if (scan_impl(x,PAGE,0,PAGE,0,&state) || state!=step) return 115;
         if (compare_impl(x,PAGE,0,y,PAGE,0,PAGE+1,&state).status!=-1 || state!=step) return 116;
         Byte pending=state;
@@ -604,7 +636,8 @@ static int mixed_lex(Byte *x, Byte *y) {
             if (!equal(compare_impl(a,PAGE,PAGE-n,b,PAGE,PAGE-n-slack,n,&state),expected))
                 return 59;
 #ifdef __x86_64__
-            if (state!=(n>=256 && i>=128 ? COUNT_CALLS*3 : 0)) return 60;
+            Word stop=320-((Word)right & 15);
+            if (state!=(n>=384 && i>=stop ? COUNT_CALLS*3 : 0)) return 60;
 #endif
             if (!equal(compare(right,n,0,left,n,0,n),0UL-expected)) return 61;
             if (!equal(compare_impl(left,n,0,right,n,0,n,(Byte *)0),expected)) return 62;
