@@ -1,0 +1,172 @@
+  # Convert OKLab to linear sRGB. Clip to gamut before the sRGB transfer.
+  proc encode_rgb(channel: f32): f32 {
+    let v=saturate(channel);
+    if v<=word(994913820) { return word(1095678034)*v; }
+    return word(1065814589)*glyph_power(v,word(1054168405))-word(1029785518);
+  }
+
+  proc cube(v: f32): f32 { return v*v*v; }
+
+  proc lab(light: f32,a: f32,b: f32) {
+    let l=cube(light+word(1053486281)*a+word(1046281129)*b);
+    let m=cube(light-word(1037578380)*a-word(1031980538)*b);
+    let s=cube(light-word(1035420539)*a-word(1067798374)*b);
+    ink_red=encode_rgb(word(1082291371)*l-word(1079226764)*m+word(1047298914)*s)*opacity;
+    ink_green=encode_rgb(word(1076299332)*m-word(1067605037)*l-word(1051640170)*s)*opacity;
+    ink_blue=encode_rgb(word(1071289118)*s-word(998866771)*l-word(1060377406)*m)*opacity;
+    return 0;
+  }
+
+  proc lane(mask,flag,t: f32): f32 {
+    if bit(mask,flag)!=0 { return f32(shr(mask,4)); }
+    return t;
+  }
+
+  # Rune's dark theme. In OKLCH, the off state is 8.5% white,
+  # the checked state is (0.66,0.17,256), and press adds 15% ink.
+  proc checkbox(fill: f32,amount: f32,mask) {
+    opacity=word(1034818683)+word(1063927153)*lane(mask,8,fill);
+    let light=(word(1034818683)+word(1058222899)*lane(mask,1,fill))/opacity;
+    lab(light,word(3173545086)*lane(mask,2,fill)/opacity,word(3190352057)*lane(mask,4,fill)/opacity);
+    let alpha=word(1041865114)*amount;
+    let remain=f32(1)-alpha;
+    ink_red=word(1064300287)*alpha+ink_red*remain;
+    ink_green=word(1064367372)*alpha+ink_green*remain;
+    ink_blue=word(1064504743)*alpha+ink_blue*remain;
+    opacity=alpha+opacity*remain;
+    return 0;
+  }
+
+  # Ink (0.955,0.003,265) to secondary (0.72,0.008,265).
+  # The timing control goes from secondary to the accent instead.
+  proc caption(kind,t: f32,mask) {
+    opacity=f32(1);
+    let l=lane(mask,1,t);
+    let a=lane(mask,2,t);
+    let b=lane(mask,4,t);
+    if kind==7 {
+      lab(word(1064598241)-word(1047569367)*l,word(3112768905)-word(971274554)*a,word(3141786655)-word(1000552303)*b);
+    } else {
+      lab(word(1060655596)-word(1031127695)*l,word(3124152161)-word(1025874273)*a,word(3154285247)-word(1042333582)*b);
+    }
+    let luma=word(1046066128)*ink_red+word(1060575065)*ink_green+word(1033100696)*ink_blue;
+    exponent=word(1065520988)-word(1044549468)*luma;
+    return 0;
+  }
+
+  # Smoothstep over six 60 Hz ticks, matching the 100 ms layer snap.
+  proc settle(ticks): f32 {
+    let t=saturate(f32(ticks)/f32(6));
+    return t*t*(f32(3)-f32(2)*t);
+  }
+
+  proc on_grid(d: f32): f32 {
+    return floor32(d*f32(64)+word(1056964608))/f32(64);
+  }
+
+  proc pull(d: f32,rest: f32): f32 {
+    return (floor32(rest+word(1056964608))-rest)*saturate(f32(1)-fabs(d-rest));
+  }
+
+  # Tween retargets add. The down curve keeps running after a short
+  # tap. With a long hold, it has already reached its final value.
+  proc pressure(down,up): f32 {
+    if down==0 { return f32(0); }
+    return word(press_down[low(6,down+up)])-word(press_up[up]);
+  }
+
+  # Replay at most 24 ticks of the scale layer. Equal quantized poses
+  # ease onto the pixel grid. Movement carries the two most recent
+  # corrections, each fading over one device pixel of displacement.
+  proc inset(down,up): f32 {
+    if down==0 { return f32(0); }
+    var last=f32(0);
+    var recent=f32(0);
+    var older=f32(0);
+    var weight=f32(0);
+    var previous=f32(0);
+    var quiet=6;
+    var tick=1;
+    var amount=f32(0);
+    while tick<=down+up {
+      amount=pressure(low(tick,down),high(0,tick-down));
+      let d=on_grid(amount*word(1059313418)*f32(scale));
+      if tick>1 && d!=last {
+        if quiet>0 {
+          let t=settle(quiet+1);
+          if weight>=previous {
+            older=recent;
+            previous=weight;
+          }
+          previous=previous*(f32(1)-t);
+          recent=last;
+          weight=t;
+        }
+        quiet=0;
+      } else {
+        quiet=quiet+1;
+      }
+      last=d;
+      tick=tick+1;
+    }
+    let far=amount*word(1034147594)*f32(316*scale);
+    let near=saturate((f32(1)-far)*f32(16)/f32(15));
+    let t=settle(quiet);
+    let extra=(pull(last,recent)*weight+pull(last,older)*previous)*(f32(1)-t);
+    let snap=(floor32(last+word(1056964608))-last)*t;
+    return (last+extra+snap)*(f32(1)-near);
+  }
+
+  # Signed distance to a box with a continuous extent and circular corners.
+  # The integer bounds include the whole quad and are clipped before access.
+  proc smooth_box(x,y,w,h,dx: f32,dy: f32,width: f32,height: f32,radius: f32) {
+    let a=width/word(1073741824);
+    let b=height/word(1073741824);
+    let r=fmin(radius,fmin(a,b));
+    let cx=f32(x)+dx+a;
+    let cy=f32(y)+dy+b;
+    var j=high(y,top);
+    while j<low(y+h,bottom) {
+      let py=fabs(f32(j)+word(1056964608)-cy);
+      let qy=py-b+r;
+      let v=fmax(qy,f32(0));
+      var i=high(x,left);
+      while i<low(x+w,right) {
+        let px=fabs(f32(i)+word(1056964608)-cx);
+        let qx=px-a+r;
+        let u=fmax(qx,f32(0));
+        let distance=fmin(fmax(qx,qy),f32(0))+sqrt(u*u+v*v)-r;
+        if distance<word(1056964608) { paint(4*(stride*j+i),word(1056964608)-distance); }
+        i=i+1;
+      }
+      j=j+1;
+    }
+    return 0;
+  }
+
+  proc animated(p,kind,x,y,w,h,r,rgb) {
+    if profile==0 { return 64; }
+    if kind==5 {
+      if x!=24 || y!=24 || w!=312 || h!=4 || rgb!=accent() || blank(p+28,p+60)==0 { return 64; }
+      if r==0 || r>i64(to_bits(f32(624*scale))) { return 64; }
+      color(rgb);
+      return smooth_box(24*scale,24*scale,336*scale,4*scale,f32(0),f32(0),word(r),f32(4*scale),f32(2*scale));
+    }
+    if rgb>1065353216 || h!=16 { return 64; }
+    if kind==6 {
+      if x!=36 || w!=16 || r!=0 || canvas[p+30]>31 || blank(p+31,p+60)==0 { return 64; }
+      let down=canvas[p+28];
+      let up=canvas[p+29];
+      if down>15 || up>9 { return 64; }
+      let pressed=pressure(down,up);
+      let d=inset(down,up);
+      let side=f32(16*scale)-f32(2)*d;
+      let radius=(f32(8)-word(1059313418)*pressed)*f32(scale);
+      checkbox(word(rgb),pressed,canvas[p+30]);
+      return smooth_box(x*scale-1,y*scale-1,16*scale+2,16*scale+2,d+f32(1),d+f32(1),side,side,radius);
+    }
+    if kind>8 || r>31 || w==0 || w>360 { return 64; }
+    caption(kind,word(rgb),r);
+    if label(kind-6,x*scale,y*scale,p+28)==0 { return 64; }
+    return 0;
+  }

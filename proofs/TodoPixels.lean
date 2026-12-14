@@ -147,4 +147,76 @@ theorem clearCount :
     covered 345600 16 < 345600 ∧ covered 345600 17 = 345600 ∧
     covered 1382400 18 < 1382400 ∧ covered 1382400 19 = 1382400 := by decide
 
+/- A 32-bit command can only describe unit progress if its unsigned
+   binary32 encoding lies between positive zero and one. This excludes
+   every exponent of 255, including all infinities and NaNs. -/
+theorem progressWord (bits : Nat) (cap : bits ≤ 1065353216) :
+    bits / 2^31 = 0 ∧ bits / 2^23 ≤ 127 := by omega
+
+theorem pressureIndices (down up tick : Nat) (hold : down ≤ 15) (release : up ≤ 9)
+    (valid : tick ≤ down + up) :
+    tick ≤ 24 ∧ min 6 (min tick down + (tick - down)) < 7 ∧ tick - down < 10 := by
+  omega
+
+theorem barIndices (age frame : Nat) (cap : age ≤ 60) (inside : frame < age) :
+    frame+1 < 61 ∧ min age 15 < 16 := by omega
+
+/- The signed fixed-point springs use 10^8 units. Keep a bound on the
+   combination velocity + frequency * error as well as both individual
+   quantities. That extra constraint rules out large errors and large
+   velocities pushing away from the target at the same time. -/
+private def between (a x : Int) : Prop := -a ≤ x ∧ x ≤ a
+
+private def motionBounds (rate limit coupled x v : Int) : Prop :=
+  between 190000000 x ∧ between limit v ∧ between coupled (rate*x+v)
+
+private theorem truncError (n : Int) :
+    between 99999999 (100000000 * n.tdiv 100000000 - n) := by
+  unfold between
+  by_cases h : n < 0
+  · have hq := Int.neg_tdiv n 100000000
+    rw [Int.tdiv_eq_ediv_of_nonneg (by omega)] at hq
+    omega
+  · rw [Int.tdiv_eq_ediv_of_nonneg (by omega)]
+    omega
+
+/- Retarget from any clamped position, preserving the old velocity. -/
+theorem controlStart (x v : Int) (pos : between 100000000 x) (vel : between 2100000000 v) :
+    motionBounds 21 2100000000 4200000000 x v := by
+  unfold motionBounds between at *
+  omega
+
+theorem textStart (x v : Int) (pos : between 100000000 x) (vel : between 3500000000 v) :
+    motionBounds 42 3500000000 7700000000 x v := by
+  unfold motionBounds between at *
+  omega
+
+/- Every numerator fits in signed 64 bits and the invariant survives
+   truncating division toward zero. These are the two branches of phase. -/
+theorem controlStep (x v : Int) (h : motionBounds 21 2100000000 4200000000 x v) :
+    let p := 95155912*x + 1175578*v
+    let q := 45913424*v - 515666127*x
+    between (2^63-1) p ∧ between (2^63-1) q ∧
+      motionBounds 21 2100000000 4200000000 (p.tdiv 100000000) (q.tdiv 100000000) := by
+  have px := truncError (95155912*x + 1175578*v)
+  have qv := truncError (45913424*v - 515666127*x)
+  dsimp
+  unfold motionBounds between at *
+  omega
+
+theorem textStep (x v : Int) (h : motionBounds 42 3500000000 7700000000 x v) :
+    let p := 84484419*x + 829190*v
+    let q := 15018369*v - 1454893565*x
+    between (2^63-1) p ∧ between (2^63-1) q ∧
+      motionBounds 42 3500000000 7700000000 (p.tdiv 100000000) (q.tdiv 100000000) := by
+  have px := truncError (84484419*x + 829190*v)
+  have qv := truncError (15018369*v - 1454893565*x)
+  dsimp
+  unfold motionBounds between at *
+  omega
+
+theorem laneProduct (value distance : Nat) (bound : value ≤ 3500000000)
+    (theme : distance ≤ 915000) : value * distance < 2^63 :=
+  Nat.lt_of_le_of_lt (Nat.mul_le_mul bound theme) (by decide)
+
 end Kern.Todo.Pixels

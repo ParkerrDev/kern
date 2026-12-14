@@ -9,6 +9,7 @@ import tempfile
 import unittest
 
 from blake3 import blake3
+from PIL import Image, ImageChops
 
 from native.stream import build as stream
 from rune.hello.windows.test import replay as windows
@@ -18,6 +19,7 @@ from rune.todo.reference import CASES, RECORD
 from rune.todo.stream_cases import event
 from rune.todo.test_app import oracle, run
 from tests import desktop_abi as abi
+from . import animation
 from .build import FRAME, INPUT_CAP, MAX_INPUT, OUTPUT_CAP
 from .snapshots import SNAPSHOTS, digest, scenarios
 from .reference import DRAW, FRAMES, ITEM, REVISION, cases, traces
@@ -75,6 +77,58 @@ def window_input(command, mode, taps):
     return struct.pack("<I", info[8]) + reply[p:]
 
 
+def animated_commands(cmd, scale, mode, point, duration):
+    # Paint after each event tick, including the tick on down and up.
+    # Round the cumulative clock, carrying its fractional remainder.
+    trace = [event(0, int(mode == "timed"), 0, 0)]
+    cursor = carry = 0
+    for frame in range(animation.FRAMES):
+        if frame == animation.PRESS:
+            trace.append(event(1, *point, 1))
+        if frame == animation.PRESS + duration:
+            trace.append(event(3, *point, 1))
+        elapsed = ((frame+1)*1000000+59)//60
+        trace.append(event(7, elapsed-cursor, carry, 0))
+        carry = (60*(elapsed-cursor)+carry) % 1000000
+        trace.append(event(10, scale, 0, 0))
+        cursor = elapsed
+    # A spring can still have velocity after its final visible movement.
+    # Check the next four ticks for quiescence outside the image comparison.
+    trace.append(event(7, 66667, carry, 0))
+    reply = run(cmd, b"".join(trace))
+    offset = 0
+    for message in trace:
+        if message[0] != 10:
+            info = struct.unpack_from("<14i", reply, offset)
+            if info[0] != 3:
+                raise ValueError("unexpected row change")
+            offset += 56+3*16
+            continue
+        count, = struct.unpack_from("<I", reply, offset)
+        end = offset + 4 + count*60
+        if count > 93 or end > len(reply):
+            raise ValueError("invalid motion reply")
+        width = max(0, min(312000, info[8]))
+        yield f"RT{scale}X".encode()+struct.pack("<I", width)+reply[offset:end]
+        offset = end
+    if offset != len(reply) or info[10]:
+        raise ValueError("motion reply did not end at rest")
+
+
+def compare_frame(reference, bgra):
+    if len(bgra) != 4*reference.width*reference.height:
+        raise ValueError("incomplete frame")
+    actual = Image.frombytes("RGBA", reference.size, bgra, "raw", "BGRA")
+    if actual == reference:
+        return 0, 0
+    diff = ImageChops.difference(actual, reference)
+    red, green, blue, alpha = diff.split()
+    if alpha.getbbox():
+        raise ValueError("non-opaque animated frame")
+    delta = ImageChops.lighter(red, ImageChops.lighter(green, blue))
+    return delta.width*delta.height - delta.histogram()[0], delta.getextrema()[1]
+
+
 class Pixels(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -90,7 +144,7 @@ class Pixels(unittest.TestCase):
         cls.commands = {}
         for cpu in stream.CPUS:
             root = cls.kits / f"{cpu}-linux"
-            for name, module, cap, limit in (("todo", "module", 65536, 65536),
+            for name, module, cap, limit in (("todo", "module", 65536, 131072),
                                              ("pixels", "pixels", INPUT_CAP, OUTPUT_CAP)):
                 exe = cls.work / f"{cpu}-{name}"
                 stream.build(root / (name+".kn"), exe, cpu+"-linux",
@@ -136,6 +190,95 @@ class Pixels(unittest.TestCase):
                     bgra = run(self.commands[cpu, "pixels"], packet)
                     self.assertEqual(len(bgra), FRAME*scale*scale)
                     self.assertEqual(sha256(rgba(bgra)).hexdigest(), hashes[case])
+
+    def test_animations(self):
+        index, data = animation.load()
+        self.assertEqual(index["revision"], REVISION)
+        self.assertEqual(index["source_sha256"], self.window["source_sha256"])
+        self.assertEqual((index["fps"], index["frame_count"], index["press"]), (60, 68, 6))
+        self.assertEqual(list(index["traces"]), [case[0] for case in animation.cases()])
+        self.assertEqual(len(index["traces"]), 24)
+        known = None
+        for cpu in stream.CPUS:
+            fingerprint = sha256()
+            refs = animation.references(index, data)
+            mismatches = pixels = changed = peak = 0
+            for case, scale, mode, point, ticks, _ in animation.cases():
+                frames = animated_commands(self.commands[cpu, "todo"], scale, mode, point, ticks)
+                for frame, packet in zip(range(68), frames, strict=True):
+                    name, number, original = next(refs)
+                    self.assertEqual((case, frame), (name, number))
+                    actual = run(self.commands[cpu, "pixels"], packet)
+                    fingerprint.update(actual)
+                    count, error = compare_frame(original, actual)
+                    pixels += original.width*original.height
+                    changed += count
+                    mismatches += int(count != 0)
+                    peak = max(peak, error)
+                    with self.subTest(cpu=cpu, case=case, frame=frame):
+                        self.assertLessEqual(error, 1)
+                        self.assertLessEqual(count, 8)
+            if known is None:
+                known = fingerprint.digest()
+            self.assertEqual(fingerprint.digest(), known)
+            self.assertIsNone(next(refs, None))
+            self.assertEqual(pixels, 352512000)
+            result = (mismatches, changed, peak)
+            self.assertLessEqual(mismatches, 19, result)
+            self.assertLessEqual(changed, 52, result)
+            print(cpu, "animated frames", 1632-mismatches, "exact,", changed, "changed pixels, peak", peak)
+
+    def test_interruptions(self):
+        # Start two row springs one tick apart, remove the row ahead
+        # of them, then reverse the first spring without advancing time.
+        tick = event(7, 16667, 0, 0)
+        trace = (event(0, 0, 0, 0)+event(9, 2, 0, 1)+tick+
+                 event(9, 4, 0, 1)+tick+event(9, 1, 0, 1))
+
+        def checks(command, data, scale):
+            raw = run(command, data+event(10, scale, 0, 0))
+            start = 0
+            for _ in range(len(data)//16):
+                info = struct.unpack_from("<14i", raw, start)
+                start += 56+min(12, info[0])*16
+            records = ITEM.iter_unpack(raw[start+4:])
+            return [(y, ink) for kind, _, y, _, _, _, ink, _ in records if kind == 6]
+
+        for cpu in stream.CPUS:
+            cmd = self.commands[cpu, "todo"]
+            initial = checks(cmd, trace, 1)
+            self.assertEqual([y for y, _ in initial], [50, 90])
+            self.assertGreater(initial[0][1], initial[1][1])
+            self.assertGreater(initial[1][1], 0)
+            reverse = trace+event(9, 0, 0, 1)
+            self.assertEqual(checks(cmd, reverse, 2), initial)
+            later = checks(cmd, reverse+tick, 1)
+            self.assertGreater(later[0][1], initial[0][1])
+            self.assertGreater(later[1][1], initial[1][1])
+            self.assertEqual(checks(cmd, reverse+event(0, 1, 0, 0), 2), [])
+
+    def test_invalid_animation(self):
+        bg = ITEM.pack(0, 0, 0, 360, 240, 0, 0x121314, b"")
+        track = ITEM.pack(0, 24, 24, 312, 4, 2, 0x262728, b"")
+
+        def box(kind=6, x=36, width=16, radius=0, ink=0, tail=b""):
+            return ITEM.pack(kind, x, 90, width, 16, radius, ink, tail)
+
+        invalid = [box(9), box(x=35), box(width=17), box(radius=1), box(ink=0x3f800001),
+                   box(ink=0x7fc00000), box(tail=bytes([16])), box(tail=bytes([1, 10])),
+                   box(tail=bytes([0, 0, 32])), box(tail=bytes(3)+b"x"),
+                   box(7, radius=32, tail=b"Ship it"), box(8, tail=b"Ship it"),
+                   box(7, ink=0x7f800000, tail=b"Ship it"), box(8, tail=b"Unknown")]
+        for bits in (0, 0x7f800000, 0x7fc00000, 0x441c0001):
+            invalid.append(ITEM.pack(5, 24, 24, 312, 4, bits, 0x4392f7, b""))
+        packets = [b"RT1X"+struct.pack("<II", 0, 3)+bg+track+record for record in invalid]
+        packets.append(struct.pack("<I", 2)+bg+box())
+        for cpu in stream.CPUS:
+            for i, data in enumerate(packets):
+                with self.subTest(cpu=cpu, case=i):
+                    reply = subprocess.run(self.commands[cpu, "pixels"], input=data,
+                                           capture_output=True, timeout=8)
+                    self.assertEqual((reply.returncode, reply.stdout), (64, b""))
 
     def test_window_boundary(self):
         bg = ITEM.pack(0, 0, 0, 360, 240, 0, 0x121314, b"")

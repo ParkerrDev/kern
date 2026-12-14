@@ -14,7 +14,7 @@ python3 -B replay.py
 ./todo
 ```
 
-Use `--target aarch64-macos`, for example, to stage just one kit. Each target includes two standalone Kern sources, two stream modules, a manifest, the host and a display-free replay. Run the replay on the matching target. The Linux and macOS kits link locally with GTK 4 development files or Xcode command line tools. The Windows kit includes the unsigned Todo.exe. Replay checks both embedded modules and exercises four initial frames before any window is opened.
+Use `--target aarch64-macos`, for example, to stage just one kit. Each target includes two standalone Kern sources, two stream modules, a manifest, the host and a display-free replay. Run the replay on the matching target. The Linux and macOS kits link locally with GTK 4 development files or Xcode command line tools. The Windows kit includes the unsigned Todo.exe. Replay checks both embedded modules and exercises four initial frames and four frames from an interrupted press before any window is opened.
 
 To build just the renderer from the repository root, run `python3 -B -m rune.todo.pixels.build --target x86_64-linux -o build/paint-todo`. Feed one packet on standard input. Standard output is a single top-down BGRA8 frame with opaque alpha and no image header.
 
@@ -34,6 +34,20 @@ The u32 is the task's progress bar width in thousandths of a point, clamped to 0
 
 The [shared masks](glyphs.json) and [window masks](window.json) store 38,758 coverage bytes for Inter Regular at 13 points and Inter Medium at 12 points, under the [Inter license](Inter-LICENSE.txt). Four horizontal phases per digit and 12 pair adjustments let the task render new serials. It packs seven samples per word across 22 lists. The application does not load Python, Rust or installed fonts to paint a frame. The second task reserves 1,388,192 bytes on each CPU, including its frame. The host also reserves 1,382,400 bytes for the output.
 
+## Motion between clicks
+
+The optional build [extends the event task](motion.py) with [motion state](motion.kn). The default task source and module bytes stay unchanged. For operation 10, the window sends its density in x, either 1 or 2. Zero still requests the original list for the scalar reference. The pixel task accepts the following extra records only with a window prefix.
+
+| Kind | Contents |
+| --- | --- |
+| 5 | An animated progress bar. Its radius field carries the binary32 width in device pixels. |
+| 6 | A checkbox. The color word carries a unit binary32 fraction. Three bytes in the text area hold the press ticks, release ticks and color mask. |
+| 7, 8 | A row title or the timing label. The color word holds the fraction and the radius field holds the mask. |
+
+The low four mask bits identify settled lightness, chroma coordinates and alpha. Bit four selects the destination state. The [renderer](blend.kn) interpolates premultiplied OKLab channels, converts them to sRGB and adjusts glyph coverage for the current luminance. A press takes six ticks. Its release can start before those ticks finish. Both curves continue, and the drawing edges ease onto the device grid as the control stops moving.
+
+Changing a row preserves its color velocity on reversal. Row serials identify the 16 most recently animated checkboxes. A seventeenth distinct edit can evict an older transition. The timing control has a separate slot. The event task uses 1,058,128 bytes per window on both CPUs. [Lean](../../../proofs/TodoPixels.lean) verifies the two signed spring recurrences, their bounds across retargets, table indices and lane products. These arithmetic proofs do not certify the compiled window task or visual equivalence.
+
 ## Check the results
 
 The [test suite](test_pixels.py) uses Clang, LLVM, GTK 4, QEMU user mode, Python, Unicorn, Pillow and BLAKE3. Run it after building Kern and the solver. The ordinary tests use the recorded [reference hashes](frames.json). They do not require the Rune checkout.
@@ -50,16 +64,33 @@ lean -j1 -DwarningAsError=true proofs/TodoPixels.lean
 
 Each Linux target ran the same inputs through its own compiled event and renderer tasks. Both x86-64 and QEMU Arm64 matched **19,008,000 pixels per CPU**. These are settled frames from one Linux font and GPU configuration. Capture without `--cpu-boot`. That instrumentation can change how Rune fills glyph masks, even in the GPU snapshot. In this run, enabling it moved three or four pixels by one byte level in affected frames.
 
+### Moving frames
+
+The [animation capture](animation.py) sends a tap to the original application and records every frame without asking it to settle. The 24 sequences cover checking the second row, unchecking the first and changing timing modes. Each runs in both modes at 1× and 2×, with 30 ms and 150 ms holds. Each sequence lasts 68 frames at 60 Hz. The [index](animation.json) includes a SHA-256 of all RGBA bytes in order for each sequence. The [lossless frame data](animation.xz) stores changes from the initial frame, shared across the two hold lengths.
+
+| Result per Linux CPU | Count |
+| --- | ---: |
+| Frames compared | 1,632 |
+| Byte-identical frames | 1,613 |
+| Frames with a difference | 19 |
+| Pixels compared | 352,512,000 |
+| Pixels with a difference | 52 |
+| Largest absolute difference in an 8-bit channel | 1 |
+
+The tests compare every pixel and require opaque alpha. They allow at most eight differing pixels in any one frame, plus the limits above for the whole run. Differences occur at checkbox and bar edges. Separate interruption tests remove the preceding row, reverse a checkbox in flight and reset the scene. Those tests check state continuity without claiming upstream pixel parity for those edits.
+
+### Other checks
+
 | Additional check | Result |
 | --- | --- |
-| Linux x86-64 and QEMU Arm64 | Each matched all 14 independent [scalar frame hashes](frames.json) and rejected 47 malformed packets without output. |
+| Linux x86-64 and QEMU Arm64 | Each matched all 14 independent [scalar frame hashes](frames.json) and rejected 66 malformed packets without output. |
 | GTK on Linux x86-64 | Both 720 by 480 snapshots matched the original application at 2×. |
-| Win32 x86-64 and Arm64 | Both PE self-tests verified four frame checksums in Unicorn. |
+| Win32 x86-64 and Arm64 | Both PE self-tests verified eight frame checksums in Unicorn. |
 | macOS x86-64 and Arm64 | Both Mach-O rendering entries matched the 93-record scalar frame and the 2× overflow scene in Unicorn. One byte short, the output remained untouched at both sizes. |
 | Damaged module | Native Linux x86-64 and the four Windows and macOS emulations returned 65 for a single flipped bit. |
-| [Lean](../../../proofs/TodoPixels.lean) | Bounds for packets, pens, packed samples, blending, progress widths, cleared prefixes and both frame sizes. |
+| [Lean](../../../proofs/TodoPixels.lean) | Bounds for packet and frame access, blending, animation indices, signed spring arithmetic and background copies. |
 
-The [scalar driver](reference.py) checks painting for the same commands using the earlier published host and Rune's CPU renderer. Twelve cases follow event traces and two cover serial numbers and clipping. The Lean results cover arithmetic and copy invariants. Correctness of every emitted shader instruction, intermediate animation frames, arbitrary editable text, platform event delivery and physical Windows and macOS presentation remain open.
+The [scalar driver](reference.py) checks painting for the same commands using the earlier published host and Rune's CPU renderer. Twelve cases follow event traces and two cover serial numbers and clipping. The Lean results cover arithmetic and copy invariants. Correctness of every emitted shader instruction, exact agreement on the 19 differing frames, animated row insertion and deletion, arbitrary editable text, platform event delivery and physical Windows and macOS presentation remain open.
 
 ## Reproduce the fixtures
 
@@ -73,9 +104,10 @@ cargo build --locked -j1 --manifest-path "$root/Cargo.toml" -p todo --target-dir
 cargo build --locked -j1 --manifest-path "$root/Cargo.toml" -p rune-ref --target-dir "$out/cpu"
 cargo fetch --locked --manifest-path rune/todo/pixels/oracle/Cargo.toml
 python3 -B -m rune.todo.pixels.snapshots "$root" "$out/app/debug/todo"
+python3 -B -m rune.todo.pixels.animation "$root" "$out/app/debug/todo"
 python3 -B -m rune.todo.pixels.capture "$root" "$out/app/debug/deps" "$out/text" --check
 python3 -B -m rune.todo.pixels.reference "$root" "$out/text/debug/todo-glyphs" \
     "$out/cpu/debug/rune-ref" --check
 ```
 
-[Text capture](capture.py) checks 100 two-digit strings, four longer examples and 2,048 seeded serials in each layout. A separate [alphanumeric grid](oracle/probe.rs) draws 496 isolated glyphs per scale. It covers every required window mask. At half coverage, the GPU and CPU can round to neighboring values, 127 and 128. The helper checks the isolated white-on-black samples and rejects any other mismatch. The app snapshots are never used to select mask values. To record new fixtures for review, use `--record` with the snapshot command and omit `--check` on the other two commands.
+[Text capture](capture.py) checks 100 two-digit strings, four longer examples and 2,048 seeded serials in each layout. A separate [alphanumeric grid](oracle/probe.rs) draws 496 isolated glyphs per scale. It covers every required window mask. At half coverage, the GPU and CPU can round to neighboring values, 127 and 128. The helper checks the isolated white-on-black samples and rejects any other mismatch. The app snapshots are never used to select mask values. To record new fixtures for review, use `--record` with the snapshot and animation commands and omit `--check` on the other two commands.

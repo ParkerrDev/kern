@@ -31,6 +31,8 @@
     }
     let count=load32(canvas,header);
     if count>93 || n!=header+4+60*count { return 64; }
+    var moving_bar=0;
+    if count>=3 && load32(canvas,header+124)==5 { moving_bar=1; }
     stride=360*scale;
     reset_clip();
     var clipped=0;
@@ -46,42 +48,47 @@
       # Require an opaque repaint even when reusing a window's arena.
       if p==header+4 && (kind!=0 || x!=0 || y!=0 || w!=360 || h!=240 || r!=0) { return 64; }
       if p==header+4 && profile!=0 && (rgb==off() || rgb==track()) { return 64; }
-      if w>360 || h>240 || r>12 || rgb>16777215 { return 64; }
-      if kind!=4 && (w==0 || h==0) { return 64; }
-      if kind!=0 && r!=0 { return 64; }
-      if kind==1 || kind==2 {
-        color(rgb);
-        if h!=16 || label(kind,x*scale,y*scale,p+28)==0 { return 64; }
+      if kind>=5 {
+        if kind==5 && p!=header+124 { return 64; }
+        if animated(p,kind,x,y,w,h,r,rgb)!=0 { return 64; }
       } else {
-        if blank(p+28,p+60)==0 { return 64; }
-        if kind==0 {
+        if w>360 || h>240 || r>12 || rgb>16777215 { return 64; }
+        if kind!=4 && (w==0 || h==0) { return 64; }
+        if kind!=0 && r!=0 { return 64; }
+        if kind==1 || kind==2 {
           color(rgb);
-          var width=w*scale;
-          if profile!=0 && p==header+124 && x==24 && y==24 && h==4 && rgb==accent() {
-            if w!=(progress_milli+500)/1000 { return 64; }
-            width=(progress_milli*scale+500)/1000;
-          }
-          if p==header+4 { clear_frame(); }
-          else { box(x*scale,y*scale,width,h*scale,r*scale); }
-          # Between 0.25 and 0.5 points the first device pixel becomes
-          # visible at 2x before the integer display list emits a bar.
-          if scale==2 && p==header+64 && x==24 && y==24 && rgb==track()
-             && progress_milli>=250 && progress_milli<500 {
-            color(accent());
-            box(48,48,1,8,4);
-          }
+          if h!=16 || label(kind,x*scale,y*scale,p+28)==0 { return 64; }
         } else {
-          if rgb!=0 { return 64; }
-          if kind==3 && clipped==0 && x>=0 && y>=0 && x+w<=360 && y+h<=240 {
-            left=x*scale;
-            top=y*scale;
-            right=(x+w)*scale;
-            bottom=(y+h)*scale;
-            clipped=1;
+          if blank(p+28,p+60)==0 { return 64; }
+          if kind==0 {
+            color(rgb);
+            var width=w*scale;
+            if profile!=0 && p==header+124 && x==24 && y==24 && h==4 && rgb==accent() {
+              if w!=(progress_milli+500)/1000 { return 64; }
+              width=(progress_milli*scale+500)/1000;
+            }
+            if p==header+4 { clear_frame(); }
+            else { box(x*scale,y*scale,width,h*scale,r*scale); }
+            # Between 0.25 and 0.5 points the first device pixel becomes
+            # visible at 2x before the integer display list emits a bar.
+            if moving_bar==0 && scale==2 && p==header+64 && x==24 && y==24 && rgb==track()
+               && progress_milli>=250 && progress_milli<500 {
+              color(accent());
+              box(48,48,1,8,4);
+            }
           } else {
-            if kind!=4 || clipped!=1 || x!=0 || y!=0 || w!=0 || h!=0 { return 64; }
-            reset_clip();
-            clipped=0;
+            if rgb!=0 { return 64; }
+            if kind==3 && clipped==0 && x>=0 && y>=0 && x+w<=360 && y+h<=240 {
+              left=x*scale;
+              top=y*scale;
+              right=(x+w)*scale;
+              bottom=(y+h)*scale;
+              clipped=1;
+            } else {
+              if kind!=4 || clipped!=1 || x!=0 || y!=0 || w!=0 || h!=0 { return 64; }
+              reset_clip();
+              clipped=0;
+            }
           }
         }
       }

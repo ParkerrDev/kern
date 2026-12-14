@@ -33,7 +33,7 @@ def scenarios():
                 yield f'{scale}-{mode}-{name.replace(" ", "-")}', scale, mode, taps
 
 
-def collect(source, render):
+def source_id(source):
     revision = subprocess.check_output(["git", "-C", source, "rev-parse", "HEAD"], text=True)
     dirty = subprocess.check_output(["git", "-C", source, "status", "--porcelain", "--",
                                      "crates", "examples/todo", "Cargo.toml", "Cargo.lock"])
@@ -42,24 +42,33 @@ def collect(source, render):
     code = sha256((source / "examples/todo/src/main.rs").read_bytes()).hexdigest()
     if code != json.loads(RECORD.read_bytes())["source_sha256"]:
         raise ValueError("expected the same sources as the state captures")
+    return code
+
+
+def collect(source, render):
+    code = source_id(source)
     inputs = json.dumps(CASES, separators=(",", ":")).encode()
     frames = {case: render(case, scale, mode, taps) for case, scale, mode, taps in scenarios()}
     return dict(revision=REVISION, source_sha256=code, taps_sha256=sha256(inputs).hexdigest(),
                 rgba_sha256=frames)
 
 
+def environment():
+    env = dict(os.environ, RAYON_NUM_THREADS="1", LP_NUM_THREADS="1")
+    for name in ("DISPLAY", "WAYLAND_DISPLAY", "WAYLAND_SOCKET"):
+        env.pop(name, None)
+    return env
+
+
 def capture(binary, work, case, scale, mode, taps):
     directory = work / case
     directory.mkdir()
     (directory / "events.json").write_text(json.dumps(script(taps)))
-    env = dict(os.environ, RAYON_NUM_THREADS="1", LP_NUM_THREADS="1")
-    for name in ("DISPLAY", "WAYLAND_DISPLAY", "WAYLAND_SOCKET"):
-        env.pop(name, None)
     cmd = [binary, "--scene", mode, "--scale", str(scale), "--script", "events.json",
            "--frames", str(60*len(taps)+30), "--settle", "--snap", "gpu.png"]
     # Only the upstream program generates the reference. Do not replay any
     # Kern lists or use the optional CPU preview as the final app snapshot.
-    result = subprocess.run(cmd, cwd=directory, env=env, timeout=45, capture_output=True)
+    result = subprocess.run(cmd, cwd=directory, env=environment(), timeout=45, capture_output=True)
     if result.returncode:
         raise ValueError(f"{case}: {result.stderr[-600:]!r}")
     return digest(directory / "gpu.png", scale)

@@ -1,0 +1,277 @@
+  # A color track is keyed by serial, never by the row's current index.
+  # The extra slot belongs to the timing control. Evict the oldest track
+  # after sixteen distinct rapid edits. No work scales with the row count.
+  buf tracks:ColorTrack[17];
+  var density;
+  var last_press;
+  var duration;
+  var color_until;
+  var started;
+  var start_width: f32;
+  var speed: f32;
+  var end_width: f32;
+
+  proc lesser(a,b) { if a<b { return a; } return b; }
+
+  proc float_word(bits): f32 {
+    return from_bits32(u64(bits));
+  }
+
+  proc unit(bits) {
+    if bits<0 { return 0; }
+    if bits>100000000 { return 100000000; }
+    return bits;
+  }
+
+  proc reset_tracks() {
+    var i=0;
+    while i<17 {
+      tracks[i].changed=-60;
+      tracks[i].keys=-1;
+      i=i+1;
+    }
+    started=-60;
+    color_until=0;
+    last_press=0;
+    duration=0;
+    return 0;
+  }
+
+  # Critically damped springs with a 300 ms period for controls and
+  # 150 ms for text. Fixed-point position and velocity preserve the
+  # incoming velocity when the same key is toggled again mid-flight.
+  proc phase(k,text,derivative) {
+    let age=now-tracks[k].changed;
+    let goal=100000000*tracks[k].mark;
+    var x=tracks[k].fill_pos-goal;
+    var v=tracks[k].fill_vel;
+    var step_index=0;
+    let stop=30-15*text;
+    if age>=stop {
+      if derivative!=0 { return 0; }
+      return goal;
+    }
+    if text!=0 {
+      x=tracks[k].text_pos-goal;
+      v=tracks[k].text_vel;
+    }
+    while step_index<age {
+      var next=0;
+      if text==0 {
+        next=(95155912*x+1175578*v)/100000000;
+        v=(45913424*v-515666127*x)/100000000;
+      } else {
+        next=(84484419*x+829190*v)/100000000;
+        v=(15018369*v-1454893565*x)/100000000;
+      }
+      x=next;
+      step_index=step_index+1;
+    }
+    if derivative!=0 { return v; }
+    return unit(goal+x);
+  }
+
+  proc start_track(k,key,goal,animate) {
+    var a=(1-goal)*100000000;
+    var b=a;
+    var va=0;
+    var vb=0;
+    if animate==0 { tracks[k].changed=-60; return 0; }
+    if tracks[k].keys==key && tracks[k].changed+30>now {
+      a=phase(k,0,0);
+      b=phase(k,1,0);
+      va=phase(k,0,1);
+      vb=phase(k,1,1);
+    }
+    tracks[k].mark=goal;
+    tracks[k].keys=key;
+    tracks[k].fill_pos=a;
+    tracks[k].text_pos=b;
+    tracks[k].fill_vel=va;
+    tracks[k].text_vel=vb;
+    tracks[k].changed=now;
+    if k==16 {
+      if color_until<now+15 { color_until=now+15; }
+    } else {
+      color_until=now+30;
+    }
+    return 0;
+  }
+
+  proc lookup(key) {
+    var i=0;
+    var oldest=0;
+    while i<16 {
+      if tracks[i].keys==key { return i; }
+      if tracks[i].changed<tracks[oldest].changed { oldest=i; }
+      i=i+1;
+    }
+    return oldest;
+  }
+
+  proc redirect(slot,n,flag,mode,done,animate) {
+    if mode!=timed { start_track(16,-2,mode,animate); }
+    if n==count && slot<2*count && slot%2==0 {
+      let key=rows[slot/2].id;
+      start_track(lookup(key),key,flag,animate);
+    }
+    if busy<color_until { busy=color_until; }
+    let dest=progress(n,done);
+    if animate==0 { started=-60; }
+    else {
+      if dest!=goal_pos || mode!=timed {
+        started=now;
+        start_width=f32(pos)/f32(1000);
+        speed=f32(velocity)/f32(1000);
+        end_width=f32(0);
+        if n>0 { end_width=f32(312*done)/f32(n); }
+      }
+    }
+    return 0;
+  }
+
+  proc press_clock(slot) {
+    if slot>=0 { last_press=now; }
+    else { duration=lesser(15,now-last_press); }
+    return 0;
+  }
+
+  proc extent_at(age): f32 {
+    if timed!=0 {
+      let t=float_word(glide_ease[lesser(15,age)]);
+      return end_width+(start_width-end_width)*(f32(1)-t);
+    }
+    return end_width+(start_width-end_width)*float_word(glide_pos[age])+speed*float_word(glide_vel[age]);
+  }
+
+  # Round positive ties upward. Conversions from floats to integers
+  # require an exact integer in Kern, including at the halfway case.
+  proc half_up(v: f32): f32 {
+    let near=v+f32(12582912)-f32(12582912);
+    if v-near==f32(1)/f32(2) { return near+f32(1); }
+    return near;
+  }
+
+  proc grid(length: f32): f32 {
+    if length<=f32(0) { return f32(0); }
+    let dots=length*f32(64*density);
+    return half_up(dots)/f32(64);
+  }
+
+  proc snap_delta(px: f32): f32 {
+    if px<f32(1)/f32(2) { return f32(0); }
+    return half_up(px)-px;
+  }
+
+  proc motion_bar() {
+    let age=now-started;
+    if density<1 || density>2 || age<=0 || age>60 || (pos==goal_pos && velocity==0) { return 0; }
+    let current=grid(extent_at(age));
+    let goal=grid(end_width);
+    let distance=current-goal;
+    var device_width=current;
+    # The layout preserves a local extent if the two rounded edges
+    # miss it by less than 1/32 px. Motion still uses the exact delta.
+    if distance<f32(1)/f32(32) && distance> -f32(1)/f32(32) { device_width=goal; }
+    var width=device_width;
+    if goal>=f32(1)/f32(2) {
+      # Crossing a resting pixel ends the previous glide. A spring
+      # can cross it twice. Keep the first span of the latest glide.
+      var frame=1;
+      var first=grid(extent_at(1));
+      while frame<age {
+        if grid(extent_at(frame))==goal { first=grid(extent_at(frame+1)); }
+        frame=frame+1;
+      }
+      let span=first-goal;
+      var left=f32(0);
+      if span>f32(1)/f32(64) || span< -f32(1)/f32(64) {
+        left=(current-goal)/span;
+        if left>f32(1) { left=f32(1); }
+        if left< -f32(1) { left= -f32(1); }
+      }
+      let delta=snap_delta(device_width-distance);
+      let correction=delta+(snap_delta(first)-delta)*left;
+      width=(device_width-distance+correction)+distance;
+    }
+    if width>f32(624*density) { width=f32(624*density); }
+    if width>f32(0) {
+      emit(5,24,24,312,4,i64(to_bits(width)),blue());
+    }
+    return 1;
+  }
+
+  proc blend_word(k,text) {
+    return i64(to_bits(f32(phase(k,text,0))/f32(100000000)));
+  }
+
+  # Settle each premultiplied OKLab lane independently. Each maximum
+  # distance below is in millionths. Epsilons are 1/1024 for position
+  # and 10/1024 for velocity. The fifth bit carries the resting state.
+  proc done_lane(x,v,delta) {
+    if x*delta<=97656250000 && v*delta<=976562500000 { return 1; }
+    return 0;
+  }
+
+  proc snap_lanes(k,kind) {
+    var body=1;
+    if kind==6 { body=0; }
+    var x=phase(k,body,0)-tracks[k].mark*100000000;
+    var v=phase(k,body,1);
+    if x<0 { x= -x; }
+    if v<0 { v= -v; }
+    let goal=16*tracks[k].mark;
+    if kind==6 {
+      return goal+done_lane(x,v,575000)+2*done_lane(x,v,41127)
+              +4*done_lane(x,v,164950)+8*done_lane(x,v,915000);
+    }
+    if kind==7 {
+      return goal+done_lane(x,v,235000)+2*done_lane(x,v,436)+4*done_lane(x,v,4981);
+    }
+    return goal+done_lane(x,v,60000)+2*done_lane(x,v,40429)+4*done_lane(x,v,156981);
+  }
+
+  proc motion_row(id,slot,top,alpha) {
+    if density<1 || density>2 || slot<0 || alpha!=10000 { return 0; }
+    let k=lookup(id);
+    let changing=tracks[k].keys==id && tracks[k].changed+30>now;
+    let squashed=timed!=0 && pressed==slot && (size!=0 || press_frame<9);
+    if changing || squashed || (pressed==slot && size!=0) {
+      let p=4+60*(items-2);
+      var t=1065353216*rows[slot/2].checked;
+      if changing {
+        t=blend_word(k,0);
+        canvas[p+30]=snap_lanes(k,6);
+        if tracks[k].changed+15>now {
+          store32(canvas,p+60,7);
+          store32(canvas,p+80,snap_lanes(k,7));
+          store32(canvas,p+84,blend_word(k,1));
+        }
+      }
+      store32(canvas,p,6);
+      store32(canvas,p+4,36);
+      store32(canvas,p+8,bit(top+10,4294967295));
+      store32(canvas,p+12,16);
+      store32(canvas,p+16,16);
+      store32(canvas,p+20,0);
+      store32(canvas,p+24,t);
+      if squashed {
+        var down=lesser(now-last_press,15);
+        var up=0;
+        if hover==0 { down=duration; up=lesser(press_frame,9); }
+        canvas[p+28]=down;
+        canvas[p+29]=up;
+      }
+    }
+    return 0;
+  }
+
+  proc motion_footer() {
+    if density>=1 && density<=2 && tracks[16].changed+15>now {
+      let p=4+60*(items-1);
+      store32(canvas,p,8);
+      store32(canvas,p+20,snap_lanes(16,8));
+      store32(canvas,p+24,blend_word(16,1));
+    }
+    return 0;
+  }

@@ -11,7 +11,8 @@ from native.stream import build as stream
 from rune.hello.windows.build import link_host
 from rune.todo.kits import SOURCE, SPEC, HELLO
 from rune.todo.reference import cases
-from rune.todo.pixels import desktop
+from rune.todo.pixels import desktop, motion
+from rune.todo.pixels.build import table
 
 HERE = Path(__file__).resolve().parent
 TODO = HERE.parent
@@ -29,9 +30,9 @@ def compose():
                       *((HERE / file).read_text() for file in ("state.kn", "draw.kn", "events.kn"))])
 
 
-def checked_task(work, cpu):
+def checked_task(work, cpu, pixels=False):
     src = work / "todo.kn"
-    src.write_text(compose())
+    src.write_text(motion.attach(compose(), desktop.replace_once, table) if pixels else compose())
     for args in (["--spec", SPEC], ["--strict", "--laws", LAWS]):
         subprocess.run([stream.COMPILER, "check", SOURCE, "--target", cpu, *args], check=True)
     return stream.module(work, src, cpu)
@@ -101,7 +102,7 @@ def main():
             targets = [(key, os) for key, (arch, os) in stream.TARGETS.items()
                        if cpu == arch and args.target in (None, key)]
             if targets:
-                task = checked_task(work, cpu)
+                task = checked_task(work, cpu, args.pixels)
                 pixels = desktop.prepare(work, cpu) if args.pixels else None
                 for target, system in targets:
                     stage(work, kits / target, cpu, system, *task, pixels=pixels)

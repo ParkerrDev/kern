@@ -31057,7 +31057,7 @@
     "programGuide": {
       "label": "Native program checks and application proofs",
       "path": "docs/program-replay.md",
-      "sha256": "6b69f20ee00b581858b1fdb978693a0ede946dac6a36c639f19a5fc91ee46569"
+      "sha256": "f454d762e0228580450fafb71423122efd3d2465e467581f5e73310a0a974e84"
     },
     "desktopKits": {
       "label": "Shared application archive checks",
@@ -31187,7 +31187,7 @@
     "todoPixels": {
       "label": "Build and check the optional Todo renderer",
       "path": "rune/todo/pixels/README.md",
-      "sha256": "2339e9719f74f4290f174b82bbb77376443b9b2478e697bec9df2c6e99965439"
+      "sha256": "ad107d7cbb6a1fb03b755bcc2fa36d26bac38f466412b644f2fd2c1597526425"
     },
     "windowPaint": {
       "label": "Todo window color and coverage rules",
@@ -31197,12 +31197,37 @@
     "windowCapture": {
       "label": "Capture the original Rune Todo application",
       "path": "rune/todo/pixels/snapshots.py",
-      "sha256": "ef8342685d7612925d3d9e11def4636e6a102068f3ce2334acbc213a7951734c"
+      "sha256": "6838d2be30bed24735201eda4c6727a4ecfd8a50cc2c4c3257b215839b5e136e"
     },
     "windowFrames": {
       "label": "88 settled upstream Todo frames at two scales",
       "path": "rune/todo/pixels/snapshots.json",
       "sha256": "151c5eb60810e320d2a39b6df481c1ce9e65d694ba220baaede08a9f28726c47"
+    },
+    "motionTracks": {
+      "label": "Track Todo color and progress on a 60 Hz clock",
+      "path": "rune/todo/pixels/motion.kn",
+      "sha256": "605a413fc6cc07f65ef6f5cdcaa7ce21a287e330042e05aadc7c57621fe5369c"
+    },
+    "motionPaint": {
+      "label": "Render moving Rune controls and text in Kern",
+      "path": "rune/todo/pixels/blend.kn",
+      "sha256": "1be3256c12e7bd7e770dfde7076e76cbd7f1fae85991d505569d306e0c7475d5"
+    },
+    "motionCapture": {
+      "label": "Capture all 68 frames of each original Rune trace",
+      "path": "rune/todo/pixels/animation.py",
+      "sha256": "e7409df11c69c082d87a2b6355fd351f469b3080951b46bc9327471baf5af9ae"
+    },
+    "motionFrames": {
+      "label": "24 original Rune motion sequences",
+      "path": "rune/todo/pixels/animation.json",
+      "sha256": "902e4ab2af717dbe7024d6f5e935b8d87e4009dd2c16f6413e0fabcdf590351b"
+    },
+    "motionArchive": {
+      "label": "Lossless frame differences from the original Rune app",
+      "path": "rune/todo/pixels/animation.xz",
+      "sha256": "dce11dda45bec3ac1c92aa819f176439d7453d1f1ef337e595fef829a8b0060c"
     },
     "windowMasks": {
       "label": "Measure isolated glyphs independently of Todo",
@@ -31212,7 +31237,7 @@
     "pixelReader": {
       "label": "Validate complete Todo drawing replies",
       "path": "rune/todo/pixels/canvas.kn",
-      "sha256": "b90fc8d6d566c44e677c442426b2708c973980553b2ba1c25cafd69c064f2c1d"
+      "sha256": "4cc3e8de5b3698c60c9a08c6665443f170b21014e92c63c89b635bae65cd152d"
     },
     "pixelPainter": {
       "label": "Render clipped boxes and phased Inter masks",
@@ -31222,7 +31247,7 @@
     "pixelBounds": {
       "label": "Todo record, pen, mask and frame bounds",
       "path": "proofs/TodoPixels.lean",
-      "sha256": "d6896496172c762cec3eb8d7dd51983351f473172f87805f7a83d0db5b2e3023"
+      "sha256": "2bff0c3f39b89599f10d5503eba458e48274c72d6cbb83bfdbf4019cb9f40b87"
     },
     "pixelOracle": {
       "label": "Independent Rune scalar scene capture",
@@ -31237,7 +31262,7 @@
     "pixelTests": {
       "label": "Native and emulated Todo pixel checks",
       "path": "rune/todo/pixels/test_pixels.py",
-      "sha256": "6313362b52f281af95540a27da2aad17a7e19c378ead14edc5de848706c08890"
+      "sha256": "a9c5a4935bc1e5fe9b1d7c30a58d1f838d5a98aeb352bc1262e23e91429ffc3d"
     },
     "canvasBound": {
       "label": "Caption, color, focus and display list bounds",

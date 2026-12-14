@@ -21,7 +21,7 @@ For one target, append an option such as `--target aarch64-macos`. Copy the corr
 
 The first replay links the application on Linux and macOS. Windows includes the linked executable. Replay checks that the executable contains one exact copy of the task and runs the [scene tests](../selftest.h).
 
-Add `--pixels` to the build command for the [two-task kits](../pixels/README.md#build-a-desktop-kit). These require `llvm-ar`. The display list proof and offline bundle below use the default kits.
+Add `--pixels` to the build command for the [two-task kits](../pixels/README.md#build-a-desktop-kit). These require `llvm-ar`. The display list proof and offline bundle below use the default kits. The optional build adds [window motion](../pixels/README.md#motion-between-clicks) to the event module. Operation 10 with x set to the scale selects its extended commands.
 
 ## What crosses the boundary
 

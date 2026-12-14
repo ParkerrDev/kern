@@ -13,8 +13,9 @@ static unsigned render(Todo *s, int scale)
 {
     if (scale != 1 && scale != 2)
         failed();
-    draw_scene(&request.list, s);
-    if (request.list.count > 93)
+    Clock length = send_event(s, 10, scale, 0, 0, &request.list, sizeof request.list);
+    if (length < 4 || request.list.count < 2 || request.list.count > 93 ||
+        length != 4 + sizeof(Draw)*request.list.count)
         failed();
     /* RT1X or RT2X in little-endian order, then thousandths of a point. */
     request.tag = scale == 2 ? 0x58325452u : 0x58315452u;
@@ -34,7 +35,17 @@ static unsigned render(Todo *s, int scale)
     return bytes;
 }
 
-/* Display-free replay also switches back to 1x on the same arena. */
+static unsigned frame_hash(Todo *s, int scale)
+{
+    unsigned n = render(s, scale);
+    unsigned hash = 2166136261u;
+    for (unsigned i = 0; i < n; ++i)
+        hash = (hash ^ bgra[i])*16777619u;
+    return hash;
+}
+
+/* Display-free replay switches back to 1x on the same two arenas.
+   Expected hashes use BGRA from the original Rune app. */
 static int pixel_test(Todo *s, Canvas *list)
 {
     int status = selftest(s, list);
@@ -42,16 +53,19 @@ static int pixel_test(Todo *s, Canvas *list)
         return status;
     for (int timed = 0; timed < 2; ++timed) {
         initialize(s, timed);
-        for (int scale = 1; scale <= 2; ++scale) {
-            unsigned n = render(s, scale);
-            unsigned hash = 2166136261u;
-            for (unsigned i = 0; i < n; ++i)
-                hash = (hash ^ bgra[i])*16777619u;
-            unsigned expected = scale == 1 ? (timed ? 0xa7965dcbu : 0x18180c9bu)
-                                            : (timed ? 0x4826a451u : 0x26392e8bu);
-            if (hash != expected)
-                return 66;
-        }
+        if (frame_hash(s, 1) != (timed ? 0xa7965dcbu : 0x18180c9bu) ||
+            frame_hash(s, 2) != (timed ? 0x4826a451u : 0x26392e8bu))
+            return 66;
+        /* Frame 10 of clear-2. Release interrupts the press after two
+           ticks. Sample three ticks into the bar and color transitions. */
+        Clock remainder = 0;
+        down(s, 44, 58, 1);
+        advance(s, 33334, &remainder);
+        up(s, 44, 58, 1);
+        advance(s, 50000, &remainder);
+        if (frame_hash(s, 1) != (timed ? 0x582aea99u : 0xf49b3025u) ||
+            frame_hash(s, 2) != (timed ? 0xe51b81ccu : 0xd5a279a6u))
+            return 67;
     }
     return 0;
 }

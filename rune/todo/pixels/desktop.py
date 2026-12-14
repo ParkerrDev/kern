@@ -1,4 +1,4 @@
-"""Stage two stream entries while keeping the reviewed event task unchanged."""
+"""Stage the window event task and pixel renderer as separate stream entries."""
 from pathlib import Path
 import shutil
 import subprocess
