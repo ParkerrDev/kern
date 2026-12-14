@@ -1,4 +1,5 @@
 """Cross-format invariants and behavior of the resulting native programs."""
+import json
 import subprocess
 import sys
 import unittest
@@ -37,10 +38,15 @@ class Forms(unittest.TestCase):
     def test_names(self):
         with self.assertRaisesRegex(ValueError, "duplicate generated function"):
             source.lower(*source.parse("list x{1} list x_count{2}"))
+        with self.assertRaisesRegex(ValueError, "duplicate generated function t_x_count"):
+            source.lower(*source.parse("table t{x x_count\n2 3}"))
         program = source.lower(*source.parse("table t{x y z\n42 word 1\n~ word 0}"))
-        self.assertIn("t_z(i)", program)
-        self.assertNotIn("t_x(i)", program)
-        self.assertNotIn("t_y(i)", program)
+        with TemporaryDirectory() as tmp:
+            translated = Path(tmp) / "columns.kn"
+            translated.write_text(program + "fn main()=t_z[0]")
+            rows = subprocess.check_output([ROOT / "kern", "symbols", translated], timeout=10)
+            names = {json.loads(row)["name"] for row in rows.splitlines()}
+            self.assertEqual(names, {"t_rows", "t_z", "main"})
 
     def test_shared_contour(self):
         assets, _ = source.read(EXAMPLE)

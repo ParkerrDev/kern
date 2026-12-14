@@ -56,6 +56,7 @@ source src/kern.s
 source src/layout.s
 source src/layout_native.s
 source src/lex.s
+source src/lists.s
 source src/map.s
 source src/match.s
 source src/native.s

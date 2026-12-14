@@ -132,6 +132,11 @@ class DesktopABI(unittest.TestCase):
         self.exercise(ROOT / "examples/sensors.kn", ROOT / "examples/specs/median.kn",
                       [(args, sorted(args)[1]) for args in readings])
 
+    def test_native_list(self):
+        self.exercise(ROOT / "examples/prices.kn", ROOT / "examples/specs/prices.kn",
+                      [((i,), value) for i, value in [(LOW, -1), (-1, -1), (0, 8), (1, 12),
+                                                      (2, 14), (3, -1), (HIGH, -1)]], flags=())
+
     def test_argument_order(self):
         self.exercise(ROOT / "bench/compact/between.kn", ROOT / "examples/specs/between.kn",
                       [((LOW, 0, HIGH), 1), ((HIGH, 0, LOW), 0), ((1, 1, 2), 1), ((1, 2, 1), 0)])

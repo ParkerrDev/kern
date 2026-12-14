@@ -3,6 +3,8 @@
 .equ F_COUNT,8
 .equ F_CODE,16
 .equ F_KIND,24
+.equ LIST_READ,300
+.equ LIST_COUNT,301
 .equ F_RAW,32
 .equ F_RET,40
 .equ F_REQ,48
@@ -676,6 +678,10 @@ invoke_fn:
     jmp clamp_expr
 .Ldeclared:
     mov rbx,rax
+    cmp qword ptr [rbx+F_KIND],LIST_READ
+    je list_read
+    cmp qword ptr [rbx+F_KIND],LIST_COUNT
+    je list_count
     cmp qword ptr [rbx+F_KIND],FN
     jne 3f
     cmp qword ptr [laws_only],0
@@ -1099,7 +1105,7 @@ declaration:
 bad_main:
     error "E24 main requires unrestricted i64 parameters and an i64 result"
 bad_decl:
-    error "E25 expected fn, law, never, def, axiom, layout, enum, nat, seq or task"
+    error "E25 expected fn, law, never, def, axiom, list, layout, enum, nat, seq or task"
 
 # Booleans already occupy a normalized word on both targets. Only the
 # proof term and the static type change at this explicit conversion.

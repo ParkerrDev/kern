@@ -1,0 +1,11 @@
+list prices {
+  8 12 14
+}
+
+fn main(i) = if 0 <= i < len(prices) {
+  prices[i]
+} else {
+  -1
+}
+law middle() = main(1) == 12
+never outside(i) = (i < 0 || i >= len(prices)) && main(i) != -1

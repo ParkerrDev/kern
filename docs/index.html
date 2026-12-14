@@ -565,7 +565,7 @@
       <div>
         <div class="label">Data and geometry</div>
         <h2 id="forms-title">How many tokens?</h2>
-        <p>An agent can describe a table, draw an icon or turn one outline into a 3D model. The experimental reader translates these forms into Kern before checking the program.</p>
+        <p>An agent can draw an icon and turn its outline into a 3D model. The experimental reader turns coordinates and table columns into lists that Kern checks directly.</p>
         <label for="form-kind">Material</label>
         <div class="selectbox">
           <select id="form-kind">
@@ -582,6 +582,7 @@
           <svg class="i down"><use href="#arrow"/></svg>
         </div>
         <a class="textlink" href="https://github.com/ParkerrDev/kern/tree/master/forms">Try the shared outline<svg class="i"><use href="#external"/></svg></a>
+        <p class="caption">In the panel example, native lists cut the translated program from 866 to 569 tokens (o200k_base). The agent wrote the same input. <a href="https://github.com/ParkerrDev/kern/tree/master/forms#what-reaches-the-binary">See both builds</a> · <a href="native-lists.csv" download>CSV</a></p>
       </div>
       <div class="plot">
         <div class="plot-head"><strong id="form-title">Tables</strong><span>Total tokens · fewer is better</span></div>

@@ -226,7 +226,7 @@ variable:
     save
     call find_binding
     test rax,rax
-    je missing
+    je list_subscript
     mov r12,rax
     cmp qword ptr [rax+B_MOVED],0
     jne moved
@@ -291,6 +291,26 @@ str idx_msg, "E20 index may be out of bounds"
     call is_int
     mov r14,rax
     want 93
+    call check_index
+    cmp qword ptr [arm_target],0
+    je 3f
+    mov rax,[r13+LO]
+    call arm_address
+    arm INDEX
+    jmp 4f
+3:
+    emit 0x48,0x8b,0x84,0xc5
+    mov rax,[r13+LO]
+    call imm32
+4:
+    mov r8,[r13]
+    mov r9,[r14]
+    cat rax,select_,r8,space,r9,shut
+    call integer
+    done
+
+# Both static lists and frame arrays use an exclusive bound in rbx.
+check_index:
     cmp qword ptr [r14+KNOWN],0
     je 1f
     cmp qword ptr [r14+LO],0
@@ -313,26 +333,13 @@ str idx_msg, "E20 index may be out of bounds"
     or eax,0xf100001f              # cmp x0,#length
     call imm32
     arm GUARD
-    mov rax,[r13+LO]
-    call arm_address
-    arm INDEX
-    jmp 4f
+    ret
 3:
     emit 0x48,0x3d
     mov rax,rbx
     call imm32
     emit 0x72,0x02,0x0f,0x0b,0x0f,0xae,0xe8
-    # mov rax, [rbp + rax*8 + displacement]. Neither the displacement
-    # nor the length can be supplied by program data.
-    emit 0x48,0x8b,0x84,0xc5
-    mov rax,[r13+LO]
-    call imm32
-4:
-    mov r8,[r13]
-    mov r9,[r14]
-    cat rax,select_,r8,space,r9,shut
-    call integer
-    done
+    ret
 
 length_of:
     save
@@ -342,7 +349,7 @@ length_of:
     mov rdi,rax
     call find_binding
     test rax,rax
-    jz missing
+    jz list_length
     cmp qword ptr [rax+B_MOVED],0
     jne moved
     mov qword ptr [rax+B_USED],1
@@ -353,6 +360,7 @@ length_of:
     dec r12
     jle type_error
     want 41
+known_length:
     mov rax,r12
     call literal
     mov rdi,r12

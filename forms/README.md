@@ -13,7 +13,7 @@ law shared(i) req 0<=i<outline_points() =
   outline_x(i)==trace_x(i) && outline_y(i)==trace_y(i)
 ```
 
-This is an **experimental Python frontend** for the assembly compiler. It reads declarations at the start of a Kern file, evaluates queries, builds geometry and translates numeric fields to ordinary Kern functions. `kern` alone reads the resulting program. The frontend, input decoders and exporters remain trusted. For example, the law above compares coordinates after translation. It cannot establish that the original outline was drawn correctly.
+Kern compiles [integer lists](../docs/language.md#native-lists) directly. An experimental Python reader handles the other five declarations at the start of a file. It evaluates queries, builds geometry and emits numeric columns as native lists and sizes as scalar functions. The frontend, input decoders and exporters remain trusted. For example, the law above compares coordinates after translation. It cannot establish that the original outline was drawn correctly.
 
 ## Try the integrated example
 
@@ -40,6 +40,17 @@ python3 -B -m forms export "$file" outline svg > build/panel.svg
 python3 -B -m forms export "$file" panel obj > build/panel.obj
 python3 -B -m forms export "$file" trace gcode
 ```
+
+## What reaches the binary
+
+The same [panel](examples/panel.kn) previously used functions that constructed local arrays. The reader now emits declarations such as `list prices{8 12 14}`. The compiler retains one copy of the prices because the index comes from the caller. It resolves the single row of the query by constant index. The contour and mesh are used only in proofs and need no data in the executable.
+
+| Representation | Translated tokens (o200k_base) | Linux x86-64 bytes | Linux ARM64 bytes |
+| --- | ---: | ---: | ---: |
+| Local arrays | 866 | 4,009 | 5,956 |
+| Native lists | 569 | 890 | 1,084 |
+
+These are translated program sizes for one example. The agent's input is unchanged. Neither row counts the external spec, prompts, tools or retries. Run `.venv/bin/python -B -m bench.native_lists --check` with tiktoken 0.14.0 and QEMU. The [measurement](../bench/native_lists.py) uses the same compiler and exact spec for both representations. It executes seven cases per image and compares [source, spec and image hashes](../docs/native-lists.csv).
 
 ## Available declarations
 

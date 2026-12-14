@@ -1,0 +1,13 @@
+spec(i) = out == if i == 0 {
+  8
+} else {
+  if i == 1 {
+    12
+  } else {
+    if i == 2 {
+      14
+    } else {
+      -1
+    }
+  }
+}

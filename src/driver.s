@@ -415,6 +415,7 @@ help:
 .Lbuild:
     call map_end
     mov qword ptr [ghost],0
+    call finish_lists
     cmp qword ptr [task_mode],0
     jne 1f
     call finish_native
@@ -512,6 +513,13 @@ compile_file:
     call nat_block
     jmp 4f
 6:
+    mov rdi,[lexeme]
+    mov esi,offset list_name
+    call streq
+    jne 7f
+    call list_declaration
+    jmp 4f
+7:
     mov rdi,[lexeme]
     mov esi,offset task_name
     call streq

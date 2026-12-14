@@ -59,6 +59,7 @@ Use braces to group a sequence of immutable `let name = value;` and `prove claim
 | `enum Phase { Queued, Sent }` | A named type with two values, `Phase.Queued` and `Phase.Sent` |
 | `x:int`, `x:nat` | Mathematical integer or nonnegative integer in proofs and definitions |
 | `[3,5,7]` | Local move-only array of 1 to 256 integers |
+| `list a{3 5 7}` | Immutable declaration of 1 to 256 signed 64-bit integers |
 
 Use `i64`, `bool` or a declared enum for explicit runtime return types. The operators from weakest to strongest are `||`, `&&`, equality `== !=`, comparisons `< <= > >=`, addition and subtraction, multiplication and division `* / %`, then unary `!` and `-`. Binary operators associate left, except for chains of ordered comparisons in pure expressions. Boolean operators short-circuit. Signed division truncates toward zero. The remainder has the dividend's sign. A zero divisor or unrepresentable runtime quotient fails verification even for remainder. Arithmetic in a specification uses mathematical integers. Decimal literals must fit i64.
 
@@ -76,6 +77,20 @@ law small(x) = (main(x)==1) == (1 <= x <= 3)
 The first comparison protects the division. Changing it to `0 <= x` admits zero and produces E31. You can mix `<`, `<=`, `>` and `>=`. Equality applies to the resulting Boolean. Parentheses around a comparison end the chain. Each additional link consumes a level of the expression nesting limit. Task expressions still use explicit conjunctions.
 
 Use `int(predicate)` to turn a Boolean into an integer. False gives 0 and true gives 1. The predicate runs once. Kern checks the same conditional term as `if predicate { 1 } else { 0 }` and reuses the Boolean's existing machine word. Passing an integer to `int` is a type error.
+
+### Native lists
+
+```kern
+list prices{8 12 14}
+fn main(i) = if 0<=i<len(prices) {prices[i]} else {-1}
+never outside(i) = (i<0 || i>=len(prices)) && main(i)!=-1
+```
+
+Build the [example](../examples/prices.kn) against its [independent specification](../examples/specs/prices.kn) with `./kern build examples/prices.kn --spec examples/specs/prices.kn -o build/prices`. Calling `build/prices 1` prints `12`. Remove the guard and the compiler rejects the read with E20. The proof must cover every index that can reach the read, including negative inputs.
+
+Declare lists before use in pure code. Separate decimal words with whitespace. Zero is written `0`. Keep a minus sign next to its digits. The compiler reserves `prices` and `prices_count` as function names. The forms reader uses the equivalent calls `prices(i)` and `prices_count()`. Local bindings take precedence for brackets and `len`. Lists cannot be moved into variables or modified. They are separate from mathematical sequences.
+
+Both CPU backends check bounds again before indexed loads. The compiler emits each dynamically read list once in the read-only image, and emits no table for proof-only reads. The [Lean model](../proofs/Lists.lean) checks lookup by repeated stores, the unsigned guard, word boundaries and address arithmetic. It assumes correct parsing, instruction semantics and a readable image. Run `make list-test` to replay it alongside executable tests.
 
 ### Checked bounds
 

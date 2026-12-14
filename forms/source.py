@@ -107,7 +107,6 @@ def read(path: Path):
 def _fields(asset):
     value = asset.value
     if asset.kind == "list":
-        yield "count", len(value)
         yield "", value
     elif asset.kind in ("table", "query"):
         yield "rows", len(value.rows)
@@ -146,14 +145,15 @@ def lower(assets, code):
     for name, asset in assets.items():
         for suffix, value in _fields(asset):
             fn = name + ("_" + suffix if suffix else "")
-            if fn in names:
-                raise ValueError(f"duplicate generated function {fn}")
-            names.add(fn)
+            for symbol in (fn,) if type(value) is int else (fn, f"{fn}_count"):
+                if symbol in names:
+                    raise ValueError(f"duplicate generated function {symbol}")
+                names.add(symbol)
             if type(value) is int:
                 source = f"fn {fn}() = {value}\n"
             else:
-                cells = ",".join(map(str, value))
-                source = f"fn {fn}(i) req 0<=i<{len(value)} = {{ let a=[{cells}]; a[i] }}\n"
+                cells = " ".join(map(str, value))
+                source = f"list {fn}{{{cells}}}\n"
             size += len(source)
             if size > MAX_BYTES:
                 raise ValueError("expanded source exceeds 8 MiB")

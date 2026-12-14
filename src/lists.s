@@ -1,0 +1,255 @@
+# Both names share the function namespace. Their descriptors store the
+# element count. A read descriptor also owns the words and fixup chain.
+str list_name, "v_list"
+str list_suffix, "_count"
+str list_smt, "A"
+str list_signature, " () (Array Int Int) "
+str sym_list, "list"
+.bss
+.balign 8
+list_terms: .skip 256*8
+used_lists: .quad 0
+.equ LIST_LINK,F_NAMES
+.equ LIST_FIXUP,F_CODE
+.text
+list_declaration:
+    save
+    cmp qword ptr [laws_only],0
+    jne bad_decl
+    call next
+    call name
+    mov r13,rax
+    mov rdi,rax
+    mov esi,offset main_name
+    call streq
+    je bad_main
+    mov r9,r13
+    call name_length
+    cmp edx,1020                 # v_ + name + _count must fit a token
+    ja large
+    cat r15,r13,list_suffix
+    mov rax,[heap]
+    mov [decl_heap],rax
+    mov rbx,[current]
+    call declaration_room
+    mov [rbx],r13
+    mov qword ptr [rbx+F_KIND],LIST_READ
+    mov rdi,r13
+    prepare_name f_root,rbx,F_INDEX
+    want 123
+    mov qword ptr [ghost],1
+    xor r12d,r12d
+.Llist_element:
+    cmp r12d,256
+    jae large
+    xor edi,edi
+    cmp qword ptr [tok],45
+    jne 1f
+    mov rax,[cursor]
+    movzx ecx,byte ptr [rax]
+    sub ecx,49
+    cmp ecx,8
+    ja list_syntax
+    call next
+    mov edi,1
+1:  cmp qword ptr [tok],NUM
+    jne list_syntax
+    mov rax,[lexeme]
+    cmp byte ptr [rax],48
+    jne 2f
+    cmp byte ptr [rax+1],0
+    jne list_syntax
+2:  mov rax,[cursor]
+    cmp byte ptr [rax],45
+    je list_syntax
+    call number
+    mov rdx,[rax]
+    mov [list_terms+r12*8],rdx
+    lea rdi,[rbx+F_TYPES+r12*8]
+    cmp rdi,offset funcs+F_STORAGE-8
+    ja large
+    mov rdx,[rax+LO]
+    mov [rdi],rdx
+    inc r12
+    cmp qword ptr [tok],125
+    jne .Llist_element
+    call next
+    mov [rbx+F_COUNT],r12
+    call list_definition
+    cmp qword ptr [symbols_base],0
+    je 3f
+    call symbol_begin
+    mov qword ptr [r12+S_KIND],offset sym_list
+    mov rax,[rbx+F_COUNT]
+    mov [r12+S_COUNT],rax
+    mov r12,rax
+3:  lea rax,[rbx+F_TYPES+r12*8]
+    call publish_function
+    mov rbx,[current]
+    call declaration_room
+    mov [rbx],r15
+    mov qword ptr [rbx+F_KIND],LIST_COUNT
+    mov [rbx+F_COUNT],r12
+    mov rdi,r15
+    prepare_name f_root,rbx,F_INDEX
+    lea rax,[rbx+F_TYPES]
+    call publish_function
+    call release_terms
+    cmp qword ptr [tok],59
+    jne 4f
+    call next
+4:  done
+list_syntax:
+    error "E02 expected a nonempty list of space-separated i64 literals"
+
+# Stream nested stores once. Building a new string for every prefix
+# would make transcript generation quadratic in the number of elements.
+list_definition:
+    smt define_,list_smt,r13,list_signature
+    mov r14,r12
+1:  smt store_
+    dec r14
+    jnz 1b
+    smt const_array
+2:  mov rdi,r14
+    call decimal
+    mov r8,rdi
+    mov r9,[list_terms+r14*8]
+    smt space,r8,space,r9,shut
+    inc r14
+    cmp r14,r12
+    jb 2b
+    smt end1
+    ret
+
+# Locals retain precedence in len(a) and a[i]. The function forms
+# a_count() and a(i) always resolve in the declaration namespace.
+find_list:
+    mov rdi,r9
+    call find_function
+    test rax,rax
+    jz missing
+    cmp qword ptr [rax+F_KIND],LIST_READ
+    jne missing
+    mov rbx,rax
+    ret
+list_length:
+    call find_list
+    want 41
+    mov r12,[rbx+F_COUNT]
+    jmp known_length
+list_subscript:
+    cmp qword ptr [tok],91
+    jne missing
+    call find_list
+    mov ebp,93
+    jmp .Llist_index
+list_count:
+    call next
+    cmp qword ptr [tok],41
+    jne arity
+    call next
+    mov r12,[rbx+F_COUNT]
+    jmp known_length
+list_read:
+    mov ebp,41
+.Llist_index:
+    mov r13,[rbx]
+    mov r15,rbx
+    mov rbx,[rbx+F_COUNT]
+    call next
+    cmp qword ptr [tok],41
+    je arity
+    inc qword ptr [nesting]
+    call expr
+    dec qword ptr [nesting]
+    call is_int
+    mov r14,rax
+    cmp qword ptr [tok],44
+    je arity
+    mov edi,ebp
+    call expect
+    call check_index
+    cmp qword ptr [ghost],0
+    jne .Llist_value
+    cmp qword ptr [r14+KNOWN],0
+    je .Llist_dynamic
+    mov rax,[r14+LO]
+    cmp rax,[r14+HI]
+    jne .Llist_dynamic
+    cmp rax,rbx
+    jae .Llist_dynamic
+    # Keep evaluation of the index, including any monitored reads.
+    mov rax,[r15+F_TYPES+rax*8]
+    call literal
+    jmp .Llist_value
+.Llist_dynamic:
+    cmp qword ptr [r15+LIST_FIXUP],0
+    jne 1f
+    mov rax,[used_lists]
+    mov [r15+LIST_LINK],rax
+    mov [used_lists],r15
+1:  cmp qword ptr [arm_target],0
+    jne 2f
+    emit 0x48,0x8d,0x0d          # lea rcx,[rip+disp32]
+2:  mov rax,[r15+LIST_FIXUP]
+    mov rdi,[code_end]
+    mov [r15+LIST_FIXUP],rdi
+    call imm32
+    cmp qword ptr [arm_target],0
+    jne 3f
+    emit 0x48,0x8b,0x04,0xc1     # mov rax,[rcx+rax*8]
+    jmp .Llist_value
+3:  xor eax,eax
+    call imm32
+    arm INDEX
+.Llist_value:
+    mov r9,[r14]
+    cat rax,select_,list_smt,r13,space,r9,shut
+    call integer
+    done
+
+# Append each dynamically indexed table once, after executable bodies
+# and before sealing the image. Ghost and literal reads need no table.
+finish_lists:
+    save
+    mov rbx,[used_lists]
+.Lnext_table:
+    test rbx,rbx
+    jz .Ltables_done
+    mov r12,[code_end]
+    add r12,7
+    and r12,-8
+    mov [code_end],r12
+    lea rsi,[rbx+F_TYPES]
+    mov rcx,[rbx+F_COUNT]
+    shl rcx,3
+    call append_code
+    mov rdi,[rbx+LIST_FIXUP]
+.Lfix_table:
+    mov edx,[rdi]
+    mov rax,r12
+    sub rax,rdi
+    cmp qword ptr [arm_target],0
+    jne 1f
+    sub eax,4
+    mov [rdi],eax
+    jmp 2f
+1:  # Both positions are word aligned. Split the byte distance into
+    # ADR's low 12 bits and ADD's shifted 12 bits, independent of load base.
+    mov ecx,eax
+    and ecx,4095
+    shl ecx,3
+    or ecx,0x10000002           # adr x2,.+lo
+    mov [rdi],ecx
+    shr eax,12
+    shl eax,10
+    or eax,0x91400042           # add x2,x2,#hi,lsl #12
+    mov [rdi+4],eax
+2:  mov edi,edx
+    test edi,edi
+    jnz .Lfix_table
+    mov rbx,[rbx+LIST_LINK]
+    jmp .Lnext_table
+.Ltables_done:
+    done

@@ -59,6 +59,7 @@ names:
     keyword PROOF_REC, zip
     keyword AXIOM, axiom
     keyword AXIOM, layout
+    keyword AXIOM, list
     keyword ASSUMING, assuming
     keyword PROC, proc
     keyword ELSE, else
@@ -75,6 +76,7 @@ column_start:  .skip 8
 after_comment: .skip 4
 saw_lf:        .skip 4
 in_task:       .skip 4
+in_list:       .skip 4
 source:        .skip MAX_SOURCE+8
 output:        .skip MAX_SOURCE
 delimiters:    .skip MAX_SOURCE
@@ -168,6 +170,10 @@ _start:
     je .Lcomment
     call delimit
     call spacing
+    cmp r15d,'}'
+    jne 1f
+    mov dword ptr [in_list],0
+1:
     mov dword ptr [after_comment],0
     mov r14d,r15d
     cmp r15d,'{'
@@ -330,6 +336,8 @@ token:
     je .Lprefix
     cmp r15d,'-'
     jne .Lreturn
+    cmp dword ptr [in_list],0
+    jne .Lprefix
     cmp r14d,WORD
     je .Lreturn
     cmp r14d,VALUE
@@ -471,6 +479,12 @@ token:
     .endr
     ret
 .Laxiom_decl:
+    cmp edx,4
+    jne 1f
+    cmp dword ptr [rbx],0x7473696c
+    jne 1f
+    mov dword ptr [in_list],1
+1:
     mov r15d,DECL
     ret
 .Lregular_keyword:
@@ -632,6 +646,8 @@ spacing:
     sub rax,[column_start]
     cmp rax,72
     jb space
+    cmp dword ptr [in_list],0
+    jne line
     cmp r15d,LOGIC
     je continuation
     cmp r15d,CLAUSE

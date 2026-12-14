@@ -1,0 +1,140 @@
+"""Native list semantics, linked read-only data and independent challenges."""
+import json
+import struct
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+EXAMPLE = ROOT / "examples/prices.kn"
+SPEC = ROOT / "examples/specs/prices.kn"
+CPUS = ("x86_64", "aarch64")
+LOW, HIGH = -(1 << 63), (1 << 63) - 1
+
+
+def run(*args, error=None):
+    result = subprocess.run(args, cwd=ROOT, capture_output=True, timeout=20, check=False)
+    if error is None:
+        if result.returncode:
+            raise AssertionError((args, result.returncode, result.stderr))
+    elif result.returncode != 1 or error.encode() not in result.stderr:
+        raise AssertionError((args, error, result.returncode, result.stderr))
+    return result.stdout
+
+
+class Lists(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.src = Path(folder.name) / "list.kn"
+        self.out = self.src.with_suffix(".elf")
+        self.laws = self.src.with_suffix(".laws.kn")
+
+    def build(self, source, cpu, *args):
+        self.src.write_text(source)
+        run("./kern-cross", "build", self.src, "--target", cpu, "-o", self.out, *args)
+        run("./kern", "audit", self.out)
+        return self.out.read_bytes()
+
+    def verify(self, cpu, arguments, expected):
+        prefix = [] if cpu == "x86_64" else ["qemu-aarch64-static"]
+        self.assertEqual(run(*prefix, self.out, *map(str, arguments)), f"{expected}\n".encode())
+
+    def test_exact_spec_and_strict_laws(self):
+        self.laws.write_text("law right(i) req i>=3 = main(i)==-1")
+        for cpu in CPUS:
+            for args in [("--spec", SPEC), ("--strict", "--laws", self.laws)]:
+                image = self.build(EXAMPLE.read_text(), cpu, *args)
+                for i, y in [(LOW, -1), (-1, -1), (0, 8), (1, 12), (2, 14), (3, -1), (HIGH, -1)]:
+                    self.verify(cpu, [i], y)
+                self.src.write_text(EXAMPLE.read_text().replace("14", "15"))
+                run("./kern-cross", "build", self.src, "--target", cpu, "--spec", SPEC,
+                    "-o", self.out, error="E34")
+                self.assertEqual(self.out.read_bytes(), image)
+
+    def test_link_and_large_distance(self):
+        xs = [LOW, *range(-126, 128), HIGH]
+        packed = struct.pack("<256q", *xs)
+        body = " ".join(map(str, xs))
+        padding = "".join(f"fn filler{k}()={k}\n" for k in range(320))
+        source = (f"list a{{{body}}} list b{{42 7}}\n"
+                  "fn left(i) = if 0<=i<len(a){a[i]}else{b(0)}\n" + padding +
+                  "fn main(i,j) = if j==0 {left(i)} else {if 0<=i<a_count() {a(i)} "
+                  "else {if 0<=j<len(b) {b[j]} else {0}}}")
+        for cpu in CPUS:
+            image = self.build(source, cpu)
+            self.assertEqual(image.count(packed), 1)
+            offset = image.index(packed)
+            self.assertGreater(offset, 4096)
+            for j in [0, 1]:
+                for i in [0, 1, 124, 126, 254, 255]:
+                    self.verify(cpu, [i, j], xs[i])
+                self.verify(cpu, [256, j], 42 if j == 0 else 7)
+            damaged = bytearray(image)
+            damaged[offset + 7] ^= 1
+            self.out.write_bytes(damaged)
+            error = subprocess.run(["./kern", "audit", self.out], cwd=ROOT, capture_output=True, check=False, timeout=5)
+            self.assertNotEqual(error.returncode, 0)
+            self.assertIn(b"E48", error.stderr)
+
+    def test_ghost_and_constant_reads(self):
+        for cpu in CPUS:
+            base = self.build("fn main()=7", cpu)
+            image = self.build("list v{1 2 3} fn main()=7 law proof()=v[1]==2", cpu)
+            self.assertEqual(image, base)
+            self.build(f"list v{{{LOW} {HIGH}}} fn main()=v[len(v)-2]", cpu, "--no-solver")
+            self.verify(cpu, [], LOW)
+            self.build("list v{4} fn main()={let v=[7,8]; v[1]+v(0)+len(v)+v_count()}", cpu)
+            self.verify(cpu, [], 15)
+
+    def test_errors(self):
+        for body in ("", "0 -0", "02", "1,2", "1-2", "1 - 2", "true", "+1", "2*3"):
+            self.reject(f"list x{{{body}}} fn main()=0", "E02")
+        for value in (LOW-1, HIGH+1):
+            self.reject(f"list x{{{value}}}", "E13")
+        self.reject("list x{" + "0 "*257 + "}", "E01")
+        self.reject("list main{1}", "E24")
+        for code, text in [
+            ("E15", "fn a_count()=0"), ("E15", "list a{1}"), ("E15", "fn a(i)=i"),
+            ("E20", "fn main(i)=a(i)"), ("E20", "fn main()=a[-1]"),
+            ("E20", "fn main()=a[a_count()]"), ("E10", "fn main()=a[true]"),
+            ("E23", "fn main()=a_count(0)"), ("E23", "fn main()=a(1,2)"),
+            ("E34", "law wrong()=a[0]==2"), ("E35", "never wrong()=a[0]==1"),
+            ("E17", "fn main()=other[0]"), ("E17", "fn main()=len(other)"),
+        ]:
+            self.reject("list a{1 2} " + text, code)
+        self.reject("fn a_count()=3 list a{1 2}", "E15")
+        self.reject("fn main()=a[0] list a{1}", "E17")
+
+    def reject(self, text, code):
+        with self.subTest(text=text):
+            self.src.write_text(text)
+            run("./kern", "check", self.src, error=code)
+
+    def test_external_namespace(self):
+        self.src.write_text("list a{1} fn main()=a[0]")
+        self.laws.write_text("list x{1} law ok()=main()==x(0)")
+        run("./kern", "check", self.src, "--laws", self.laws, error="E25")
+        self.laws.write_text("law alone()=a[0]==1")
+        run("./kern", "check", self.src, "--laws", self.laws, error="E46")
+        self.laws.write_text("spec()=out==a(0)")
+        run("./kern", "check", self.src, "--spec", self.laws, error="E17")
+
+    def test_formatter_and_symbols(self):
+        source = "list t{" + "7 -2 " * 40 + "} list x{5} fn list(i) req i>0 =i-1 fn main()=list(t[0])"
+        self.src.write_text(source)
+        formatted = run("build/kernfmt", self.src)
+        self.src.write_bytes(formatted)
+        run("build/kernfmt", "--check", self.src)
+        entries = [json.loads(row) for row in run("./kern", "symbols", self.src).splitlines()]
+        lists = [(row["name"], row["count"]) for row in entries if row["kind"] == "list"]
+        self.assertEqual(lists, [("t", 80), ("x", 1)])
+        for row in entries:
+            self.assertTrue(formatted[row["byte"]:].startswith(row["name"].encode()))
+        self.build(formatted.decode(), "x86_64")
+        self.verify("x86_64", [], 6)
+
+
+if __name__ == "__main__":
+    unittest.main()
