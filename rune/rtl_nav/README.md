@@ -5,9 +5,20 @@ the text and resolves visual runs once, then reuses those positions
 for keys, strict vertical queries and selection rectangles. It accepts
 the same two read-only faces, UTF-8, sizes, directions and wrap modes
 as [rtl_wrap](../rtl_wrap/README.md). The 4096-byte field and
-512-grapheme Inter run limits still apply. Empty text, Hebrew,
-isolates, tabs, CRLF, unsupported substitutions and stacked marks
-require whole-field fallback. Other faces are outside the contract.
+512-grapheme Inter run limits still apply. Hebrew, isolates, tabs,
+unsupported substitutions and stacked marks require whole-field fallback.
+Other faces are outside the contract.
+
+## Hard paragraph breaks
+
+Set flag 4 to accept empty fields and split on CRLF, CR, LF, U+2028
+or U+2029. Without it, empty text and CRLF require fallback. With
+the reference fonts available through `RUNE_ROOT`, run
+`python3 -B -m rune.rtl_nav.test_hard`. For each text profile (17
+and 18), the test checks 441 layouts and 315,534 key transitions on
+Linux x86-64 and emulated AArch64. It checks that even empty paragraphs
+occupy a line and pins the navigation output. This test compares the two
+Kern builds. The Rune probe covers the default mode separately.
 
 ## Two positions at a wrap
 
