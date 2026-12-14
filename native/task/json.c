@@ -434,7 +434,9 @@ static int member(St *t, int depth, const u8 *sc, const u8 *f, u8 *rec, int *set
         return 0;
     }
     if (skip(t, depth)) return 1;
-    if (kind != K_RAW || c == 'n') return 0;
+    if (kind != K_RAW) return 0;
+    *set = 1;
+    if (c == 'n') return 0;
     if (append(t, start, t->i, p)) return 1;
     p[16] = c == 't' ? 3 : c == 'f' ? 4 : c == '{' ? 5 : c == '[' ? 6 : 2;
     *set = 1;
@@ -480,6 +482,20 @@ static int object(St *t, int depth, const u8 *sc, u8 *rec, u64 *mask, u32 from) 
 
 static i64 arg(const i64 *top, int count, int k) { return top[count - 1 - k]; }
 
+/* Validate an element past the last row: a value, or a member for mode 1. */
+static int rest(St *t, int members) {
+    u64 len;
+    ws(t);
+    if (members) {
+        if (peek(t) != '"') return fail(t, E_INVAL);
+        if (string(t, 0, 0, &len, 0)) return 1;
+        ws(t);
+        if (peek(t) != ':') return fail(t, E_INVAL);
+        t->i++;
+    }
+    return skip(t, 1);
+}
+
 static int slice_ok(i64 base, i64 cap, i64 start, i64 n) {
     return base != 0 && cap >= 0 && start >= 0 && n >= 0 && start <= cap && n <= cap - start;
 }
@@ -508,9 +524,12 @@ i64 kn_json_decode(const i64 *top, const u8 *sc, i64 mode) {
     ws(&t);
     int c = peek(&t);
     if (mode == 0 && c == '{') {
-        if (rows < 1) return -E_NOSPC;
-        init(sc, base, 0);
-        if (object(&t, 0, sc, base, &mask, 0)) return -t.err;
+        if (rows < 1) {
+            if (skip(&t, 0)) return -t.err;
+        } else {
+            init(sc, base, 0);
+            if (object(&t, 0, sc, base, &mask, 0)) return -t.err;
+        }
         k = 1;
     } else if ((mode == 0 && c == '[') || (mode == 1 && c == '{')) {
         int close = c == '[' ? ']' : '}';
@@ -518,7 +537,10 @@ i64 kn_json_decode(const i64 *top, const u8 *sc, i64 mode) {
         ws(&t);
         if (peek(&t) == close) t.i++;
         else for (;;) {
-            if (k >= rows) return -E_NOSPC;
+            if (k >= rows) {
+                if (rest(&t, (int)mode)) return -t.err;
+                goto next;
+            }
             u8 *row = base + k * stride;
             init(sc, row, 0);
             ws(&t);
@@ -542,6 +564,7 @@ i64 kn_json_decode(const i64 *top, const u8 *sc, i64 mode) {
             }
             u32 present = rd32(sc + 8);
             if (present != NONE) put64(row + present, mask);
+        next:
             k++;
             ws(&t);
             int d = peek(&t);

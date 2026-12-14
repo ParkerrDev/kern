@@ -24,7 +24,7 @@ task {
   proc handle(at, n, u) {
     cursor[0] = 0;
     let k = decode(at, n);
-    if k < 0 {
+    if k < 1 {
       return k;
     }
     var start = 0;

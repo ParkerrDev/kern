@@ -13,8 +13,8 @@ outside the range.
 
 | Index | Operation | Operands pushed, first to last | Result |
 | --- | --- | --- | --- |
-| 0 | `json` | rows base, rows bytes, text base, text bytes, cursor base, cursor words, source base, source bytes, start, length | Rows written |
-| 1 | `jsonmap` | the same ten | Rows written |
+| 0 | `json` | rows base, rows bytes, text base, text bytes, cursor base, cursor words, source base, source bytes, start, length | Elements decoded |
+| 1 | `jsonmap` | the same ten | Members decoded |
 | 2 | `jsonwrite` | output base, output bytes, offset, rows base, rows bytes, row, text base, text bytes | End offset in the output |
 
 The caller pushes the operands as 64-bit words, then runs
@@ -72,10 +72,11 @@ field receives:
   exponent, `-0`, an out of range number or any other kind leaves it zero.
 * A text field: a JSON string, decoded and appended to the text arena.
   Anything else leaves it null.
-* A value field: a string decoded into the arena with kind 1, or any other
-  value except `null` as its exact source bytes with kind 2 for a number, 3
-  for `true`, 4 for `false`, 5 for an object and 6 for an array. `null`
-  leaves kind 0 and length -1.
+* A value field: a string decoded into the arena with kind 1, `null` as
+  kind 0 with length -1, or any other value as its exact source bytes with
+  kind 2 for a number, 3 for `true`, 4 for `false`, 5 for an object and 6
+  for an array. Every value counts as received, so `present` tells a
+  `null` member from a missing one.
 * A nested record: an object, decoded by the same rules into it. Anything
   else leaves it reset.
 
@@ -90,15 +91,18 @@ hold partial results.
 
 `json` decodes an object into row 0, or an array into consecutive rows, one
 element each. An element that is not an object leaves its row reset with an
-empty mask. `jsonmap` decodes each member of an object into a row. The
+empty mask. The result counts every element, and elements past the last row
+are validated but not stored, so a result above the row count means the
+rest were dropped, as `snprintf` reports a truncated length. `jsonmap` decodes each member of an object into a row. The
 member name is the row's first field, which must be text, and the member
 value, when it is an object, fills the other fields. The first field is not
-matched by name inside the value.
+matched by name inside the value. Members past the last row are counted and
+validated in the same way.
 
 | Errno | Meaning |
 | --- | --- |
 | 22 | Malformed JSON, nesting deeper than 127, an invalid slice or cursor |
-| 28 | The text arena or the rows are full |
+| 28 | The text arena is full |
 | 34 | A number rounds to infinity as binary64 |
 | 74 | Valid JSON of the wrong shape, such as a number, or an array for `jsonmap` |
 | 84 | A string holds invalid UTF-8 |

@@ -322,8 +322,10 @@ def member(m, depth, field, rec, base):
             rec[at + 16] = 1
         return True
     m.skip(depth)
-    if kind != RAW or c == 110:
+    if kind != RAW:
         return False
+    if c == 110:
+        return True
     data = m.s[start:m.i]
     struct.pack_into("<qq", rec, at, m.append(data), len(data))
     rec[at + 16] = {116: 3, 102: 4, 123: 5, 91: 6}.get(c, 2)
@@ -378,13 +380,16 @@ def decode(src, cap, rows, members):
     try:
         m.ws()
         c = m.peek()
+        count = 0
         if not members and c == 123:
             if rows < 1:
-                raise Fail(SPACE)
-            rec = bytearray(size)
-            init("Row", rec, 0)
-            obj(m, 0, "Row", rec, 0)
-            out += rec
+                m.skip(0)
+            else:
+                rec = bytearray(size)
+                init("Row", rec, 0)
+                obj(m, 0, "Row", rec, 0)
+                out += rec
+            count = 1
         elif (not members and c == 91) or (members and c == 123):
             close = 93 if c == 91 else 125
             m.i += 1
@@ -393,8 +398,23 @@ def decode(src, cap, rows, members):
                 m.i += 1
             else:
                 while True:
-                    if len(out) // size >= rows:
-                        raise Fail(SPACE)
+                    count += 1
+                    if count > rows:
+                        m.ws()
+                        if members:
+                            m.expect(m.peek() == 34)
+                            m.string()
+                            m.ws()
+                            m.expect(m.peek() == 58)
+                            m.i += 1
+                        m.skip(1)
+                        m.ws()
+                        d = m.peek()
+                        m.i += 1
+                        if d == close:
+                            break
+                        m.expect(d == 44)
+                        continue
                     rec = bytearray(size)
                     init("Row", rec, 0)
                     m.ws()
@@ -429,7 +449,7 @@ def decode(src, cap, rows, members):
         m.expect(m.i == len(src))
     except Fail as e:
         return e.code
-    return len(out) // size, bytes(out), bytes(m.arena)
+    return count, bytes(out), bytes(m.arena)
 
 
 def quote(data):
@@ -537,12 +557,16 @@ task {
       number(1, k);
       byte(1, 10);
       if k >= 0 {
+        var kept = k;
+        if kept > len(rows) {
+          kept = len(rows);
+        }
         number(1, cursor[0]);
         byte(1, 10);
-        write(1, rows, 0, k * Row.size);
+        write(1, rows, 0, kept * Row.size);
         write(1, text, 0, cursor[0]);
         var r = 0;
-        while r < k {
+        while r < kept {
           let e = encode(r);
           number(1, e);
           byte(1, 10);
@@ -861,7 +885,7 @@ def expect_field(kind, typ, v):
     if kind == TEXT:
         return (True, v) if isinstance(v, str) else (False, None)
     if kind == RAW:
-        return (False, None) if v is None else (True, plain(v))
+        return True, plain(v)
     if isinstance(v, Obj):
         return True, expect_record(typ, v)
     return False, None
@@ -940,7 +964,7 @@ def check(name, got, want):
             print(f"FAIL {name}\n  got  {got!r:.400}\n  want {want!r:.400}")
 
 
-def run_decoder(exe, lines):
+def run_decoder(exe, lines, rows):
     size = shape("Row")[0]
     data = b"".join(line + b"\n" for line in lines)
     out = subprocess.run([str(exe)], input=data, capture_output=True,
@@ -963,10 +987,11 @@ def run_decoder(exe, lines):
             results.append(-k)
             continue
         cursor = int(take())
-        recs = take(k * size)
+        kept = min(k, rows)
+        recs = take(kept * size)
         arena = take(cursor)
         writes = []
-        for _ in range(k):
+        for _ in range(kept):
             e = int(take())
             writes.append(take(e) if e > 0 else e)
         results.append((k, recs, arena, writes))
@@ -974,7 +999,7 @@ def run_decoder(exe, lines):
     return results
 
 
-def cross(line, want, members):
+def cross(line, want, members, capacity):
     """Hold the model to Python's reading of the same line."""
     view = python_view(line)
     if isinstance(want, int):
@@ -999,9 +1024,12 @@ def cross(line, want, members):
         rows = [expect_record("Row", v if isinstance(v, Obj) else [])
                 for v in view]
     size = shape("Row")[0]
-    got = [meaning("Row", recs, r * size, arena) for r in range(k)]
-    check(f"meaning {line[:60]!r}", got, [plain_rows(r) for r in rows])
-    for r in range(k):
+    kept = len(recs) // size
+    check(f"count {line[:60]!r}", k, len(rows))
+    got = [meaning("Row", recs, r * size, arena) for r in range(kept)]
+    check(f"meaning {line[:60]!r}", got,
+          [plain_rows(r) for r in rows[:capacity]])
+    for r in range(kept):
         text = write(recs, r, arena, 1 << 20)
         check(f"encoded {line[:60]!r}", plain(load(text)), got[r])
 
@@ -1014,7 +1042,7 @@ def plain_rows(row):
 def decoder_cases(name, op, rows, cap, out, members, lines, compare):
     exe = build(name, DECODER % {"data": 1 << 22, "text": cap, "out": out,
                                  "rows": rows, "op": op})
-    results = run_decoder(exe, lines)
+    results = run_decoder(exe, lines, rows)
     counts = {}
     for line, got in zip(lines, results):
         want = decode(line, cap, rows, members)
@@ -1024,10 +1052,11 @@ def decoder_cases(name, op, rows, cap, out, members, lines, compare):
         else:
             counts[0] = counts.get(0, 0) + 1
             k, recs, arena = want
-            writes = [write(recs, r, arena, out) for r in range(k)]
+            kept = len(recs) // shape("Row")[0]
+            writes = [write(recs, r, arena, out) for r in range(kept)]
             check(f"{name} {line[:60]!r}", got, (k, recs, arena, writes))
         if compare:
-            cross(line, want, members)
+            cross(line, want, members, rows)
     return counts
 
 
@@ -1163,7 +1192,7 @@ def main():
         lines = cases(members)
         wide = decoder_cases(op, op, 4, 1 << 16, 1 << 16, members, lines, True)
         tight = decoder_cases(op + "-tight", op, 2, 40, 48, members, lines,
-                              False)
+                              True)
         print(f"{op}: {len(lines)} lines, results {sorted(wide.items())}, "
               f"tight {sorted(tight.items())}")
     print(f"jsonwrite: results {sorted(encoder_cases(400).items())}")

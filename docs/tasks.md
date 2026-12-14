@@ -659,16 +659,16 @@ The layout is the schema. A JSON member fills the field with the same name, and 
 | --- | --- |
 | An integer type | A JSON integer in its range. Anything else leaves zero. |
 | A layout `{ start: i64, length: i64 }` | Text: a JSON string, decoded into the arena as a start and a byte length, the [text form](text.md#many-text-values). Anything else leaves length -1, null. |
-| A layout `{ start: i64, length: i64, kind: u8 }` | Any value. Strings are decoded as text with kind 1. Numbers, `true`, `false`, objects and arrays keep their source bytes with kinds 2 through 6, ready for another `json` call or a decimal parse. `null` leaves kind 0. |
+| A layout `{ start: i64, length: i64, kind: u8 }` | Any value. Strings are decoded as text with kind 1. Numbers, `true`, `false`, objects and arrays keep their source bytes with kinds 2 through 6, ready for another `json` call or a decimal parse. `null` is kind 0 and still counts as present. |
 | A `u64` field named `present` | Bit `j` is set when field `j` received a value, so a missing member and a member of another type can be told apart from zero. |
 
 Any other nested layout, including one with other field names, receives a JSON object by the same rules. Decoded strings are appended to the text buffer at the offset in `cursor[0]`, which the call advances. Set it to zero to reuse the arena for each line.
 
-* `json(rows,text,cursor,src,start,n)` decodes the slice. An object fills row 0 and an array of objects fills one row per element. The result is the number of rows.
+* `json(rows,text,cursor,src,start,n)` decodes the slice. An object fills row 0 and an array of objects fills one row per element. The result is the number of elements. When it exceeds `len(rows)`, the elements past the last row were checked but not stored.
 * `jsonmap(rows,text,cursor,src,start,n)` decodes an object whose members are records, such as a map from names to objects. Each member fills a row, with its name in the first field, which must be text.
 * `jsonwrite(out,at,rows,row,text)` writes the row at `at` and returns the end offset. Fields appear in layout order, only those marked in `present` when the layout has one. Strings are escaped as `serde_json` escapes them.
 
-Decoding follows RFC 8259 as `serde_json` does, including its limit of 127 nested arrays and objects and its rules for surrogates. Errors are 22 for malformed JSON, 28 when the arena, the rows or the output is full, 34 for a number too large for binary64, 74 for valid JSON of another shape and 84 for invalid UTF-8 in a string. The text buffer must be distinct from the source and from the output. Only x86-64 has these operations so far: AArch64 builds fail with E09.
+Decoding follows RFC 8259 as `serde_json` does, including its limit of 127 nested arrays and objects and its rules for surrogates. Errors are 22 for malformed JSON, 28 when the arena or the output is full, 34 for a number too large for binary64, 74 for valid JSON of another shape and 84 for invalid UTF-8 in a string. The text buffer must be distinct from the source and from the output. Only x86-64 has these operations so far: AArch64 builds fail with E09.
 
 For JSON Lines, find each line feed with `findbyte` and decode the slice before it. The [JSON Lines filter](../examples/jsonl.kn) keeps the events of one kind from a stream of any length:
 
