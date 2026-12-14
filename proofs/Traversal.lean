@@ -901,6 +901,28 @@ theorem anchored_iff (tests : List (Byte → Bool)) (subject : Bytes) :
     rw [← fixed_length tests rest hit]
     simp [hit]
 
+/-- A bounded suffix inside a directory record excludes both the header
+    and the bytes after the name, even for an empty suffix. -/
+theorem record_suffix (before name after : Bytes) (width : Nat) (fits : width ≤ name.length) :
+    ((before ++ name ++ after).drop (before.length + name.length - width)).take width =
+      name.drop (name.length - width) := by
+  rw [List.append_assoc, Nat.add_sub_assoc fits, ← List.drop_drop, List.drop_left,
+      List.drop_append_of_le_length (Nat.sub_le _ _)]
+  have length : (name.drop (name.length - width)).length = width := by
+    rw [List.length_drop, Nat.sub_sub_self fits]
+  rw [List.take_append_of_le_length (by omega), List.take_of_length_le (by omega)]
+
+theorem record_anchored_iff (tests : List (Byte → Bool)) (before name after : Bytes) :
+    (decide (tests.length ≤ name.length) &&
+      matchFixed tests (((before ++ name ++ after).drop
+        (before.length + name.length - tests.length)).take tests.length)) = true ↔
+      ∃ front rest, name = front ++ rest ∧ matchFixed tests rest = true := by
+  rw [← anchored_iff]
+  simp only [anchored, Bool.and_eq_true, decide_eq_true_eq]
+  apply and_congr_right
+  intro fits
+  rw [record_suffix before name after tests.length fits]
+
 /-- A cache hit may depend on the other active frames. Each observation
     records the path, error flag and selection before descending. -/
 abbrev Hints := Cursor → List Cursor → Stack → Byte
@@ -953,6 +975,8 @@ theorem quick_trace (g : Graph) (p : Policy) (q : TypeQuery) (size : Bool) (hint
 #print axioms match_tail_iff
 #print axioms fixed_length
 #print axioms anchored_iff
+#print axioms record_suffix
+#print axioms record_anchored_iff
 #print axioms quick_steps
 #print axioms quick_trace
 

@@ -18,6 +18,7 @@ task(1) {
   var select_type;
   var size_op;
   var threshold;
+  var basename;
   var prefix;
   var negate_prefix;
   var parent_match;
@@ -367,6 +368,7 @@ task(1) {
   # allowed action. The generic evaluator handles all other shapes.
   proc specialize() {
     delimiter=10;
+    basename=-1;
     prefix=-1;
     var pc=0;
     while pc<count {
@@ -376,6 +378,7 @@ task(1) {
       if op==2 || op==4 { ok=1; }
       if op==7 && select_type==0 { select_type=value; ok=1; }
       if op>=8 && op<=10 && size_op==0 { size_op=op; threshold=value; ok=1; }
+      if (op==13 || op==17) && basename<0 { basename=pc; ok=1; }
       if op==16 && prefix<0 && limit[pc]>value+1 && patterns[value]==47 &&
          findbyte(patterns,value+1,limit[pc]-value-1,47)==limit[pc] {
         prefix=pc;
@@ -457,12 +460,12 @@ task(1) {
     }
     stop=i;
     expression(i);
-    direct=specialize();
     var pc=0;
     while pc<count {
       if code[pc]==5 || code[pc]==6 { anchor(pc); }
       pc=pc+1;
     }
+    direct=specialize();
     return 0;
   }
 
@@ -564,6 +567,31 @@ task(1) {
     return 0;
   }
 
+  # Match the component in the directory record before constructing a
+  # full path. A fixed-width suffix has no unescaped star after its prefix.
+  proc tail(begin,size) {
+    let start=operand[basename];
+    let end=limit[basename];
+    if code[basename]==13 {
+      let width=end-start;
+      if width>size { return 0; }
+      let at=begin+size-width;
+      if findbytes(chunk,at,width,patterns,start,width)==at { return 1; }
+      return 0;
+    }
+    let width=first[basename];
+    if width>size { return 0; }
+    var i=begin+size-width;
+    var p=start;
+    while i<begin+size {
+      p=step(p,end,chunk[i]);
+      if p==0 { return 0; }
+      i=i+1;
+    }
+    if p==end { return 1; }
+    return 0;
+  }
+
   # Only workers reorder leaves ahead of subdirectories. Size queries
   # still need fresh metadata even when another test would reject a name.
   # A failed speculative lookup or changed type uses ordinary traversal.
@@ -577,6 +605,7 @@ task(1) {
     }
     if eligible==0 || select_type!=0 && select_type!=tag*4096 { return 1; }
     if check_prefix!=0 && starts(begin,size)==negate_prefix { return 1; }
+    if basename>=0 && tail(begin,size)==0 { return 1; }
     let total=base+size+2;
     if total>len(batch)-queued { flush(); }
     copybytes(batch,queued,path,0,base+1);
@@ -880,7 +909,7 @@ task(1) {
     # and the root always queues its children for ordinary traversal.
     if direct!=0 && prefix>=0 { parent_match=contains(prefix,0,n); }
     if depth>=minimum {
-      if direct!=0 && size_op==0 {
+      if direct!=0 && size_op==0 && basename<0 {
         if (select_type==0 || select_type==kind) && (prefix<0 || parent_match!=negate_prefix) {
           output(n,delimiter);
         }

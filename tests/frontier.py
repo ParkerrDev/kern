@@ -185,6 +185,17 @@ def exercise(work, arch, images):
     def regular(p):
         return not (work/os.fsdecode(p)).is_symlink() and (work/os.fsdecode(p)).is_file()
     for flags, wanted in (
+        (["-name","**in"], [p for p in records if p.endswith(b"in")]),
+        (["-name","**[ia]n","!","-path","*/.*"], [p for p in records if p.endswith(b"in") and b"/." not in p]),
+        (["-name","*[!a-d]?z","-path","*/sub*"], [p for p in records if p.endswith(b"/xyz")]),
+        (["-name","*?a?n","-size","-3c"], [p for p in records if p.endswith(b"/plain") and info(p).st_size<3]),
+        (["-name",b"*?\\\n"], [p for p in records if p.endswith(b"\xff\n")]),
+        (["-name","*ub"], [p for p in records if p.endswith(b"/sub")]),
+        (["-name","***","-type","l"], [p for p in records if p.endswith(b"/link")]),
+        (["-name","*","-name","*ink"], [p for p in records if p.endswith(b"/link")]),
+        (["-name","*i[nk]k","-o","-name","*xyz"], [p for p in records if p.endswith(b"/xyz")]),
+        (["(","-name","*i[nk]k","-o","-name","*xyz",")"],
+         [p for p in records if p.endswith((b"/link",b"/xyz"))]),
         (["-path","*/pre*"], [p for p in records if b"/pre" in p]),
         (["-path",b"*/\xff*"], [p for p in records if b"/\xff" in p]),
         (["-path","*/.*"], [p for p in records if b"/." in p]),
