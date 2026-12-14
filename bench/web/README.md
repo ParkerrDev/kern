@@ -2,6 +2,8 @@
 
 [Build a module](../../docs/web.md) · [Run the shader](https://slop-lang.org/web/) · [Inspect all samples](samples.json)
 
+The [constant suffix probe](fills.md) tests repeated colors over one to three trailing pixels and longer spans. A two-vector loop reduced the median by 6.3% to 15.1% at width 1,027 and took longer on two engines at width 1,535.
+
 The [six-language ripple comparison](six.md) uses the same two-dot calculation across four frame sizes and four engines. Slop led the fastest compiler-produced peer in 23 of 32 cases, tied in five and trailed in four. Including hand-edited AssemblyScript gave 15 leads, four ties and 13 losses. Only 13 source comparisons gave the same result in every order.
 
 The [two-dot renderer study](palette.md) compares the new SIMD color calculation with the preceding SDK and matched AssemblyScript loops. Slop’s 960 × 400 median fell 13.0% to 30.0% with relaxed SIMD and 13.1% to 25.7% with portable SIMD. On this frame the AssemblyScript relaxed shift still led Slop on three engines and tied on Firefox.
@@ -2784,6 +2786,10 @@ python3 bench/web/unroll.py --previous "$prior/kern" --cpu 27 --reverse
 python3 bench/web/pages.py --cpu 27
 git show 581ba1a:docs/downloads/slop-web.zip > build/previous-frames.zip
 git show 5379aca:docs/downloads/slop-web.zip > build/stack-reference.zip
+git show 902f5e6:docs/downloads/slop-web.zip > build/fill-reference.zip
+python3 bench/web/fills_report.py
+python3 bench/web/fills.py --cpu 27 --output build/fills-run
+python3 bench/web/fills_report.py --input build/fills-run
 python3 bench/web/six_report.py
 python3 bench/web/test_six.py
 python3 bench/web/halfwords_codegen.py --six

@@ -33,7 +33,8 @@ def validate(data, shape, hashes, historical=False):
     check_trials(data, shape, hashes, sources, NAMES)
 
 
-def check_trials(data, shape, hashes, sources, names, *, shapes=SHAPES, passes=PASSES, tools=None):
+def check_trials(data, shape, hashes, sources, names, *, shapes=SHAPES, passes=PASSES, tools=None,
+                 orders=ORDERS, rounds=ROUNDS):
     w, h = shapes[shape]
     if tools is None:
         tools = {"asc":"Version 0.28.9", "wasm2wat":"1.0.42", "wat2wasm":"1.0.42"}
@@ -41,21 +42,21 @@ def check_trials(data, shape, hashes, sources, names, *, shapes=SHAPES, passes=P
         raise ValueError(f"Changed {shape} sources or binaries")
     if data["tools"] != tools:
         raise ValueError(f"Review tool versions for {shape}")
-    if (list(data["engines"]) != list(ORDERS) or len(data["affinity"]) != 1 or
+    if (list(data["engines"]) != list(orders) or len(data["affinity"]) != 1 or
             type(data["affinity"][0]) is not int or data["affinity"][0] < 0 or
             data["conditions"]["acceptance"] != "NOT_RUN" or data["conditions"]["samples"] <= 0):
         raise ValueError(f"Missing {shape} trial metadata")
-    for tick, (side, (swap, reverse)) in enumerate(ORDERS.items()):
+    for tick, (side, (swap, reverse)) in enumerate(orders.items()):
         engines = data["engines"][side]
         if tuple(engines) != (ENGINES[::-1] if tick % 2 else ENGINES):
             raise ValueError(f"Unexpected {shape} runtime order in {side}")
         for key, row in engines.items():
             if (not row["version"] or row["version"] != data["engines"]["first"][key]["version"] or
                     (row["width"], row["height"], row["count"], row["passes"]) != (w, h, w*h, passes) or
-                    row["verified"] != w*h*len(names)*(ROUNDS+3) or
+                    row["verified"] != w*h*len(names)*(rounds+3) or
                     row["creation"] != list(names[::-1] if swap else names) or
-                    row["order"] != schedule(reverse, names)[:ROUNDS] or tuple(row["samples"]) != names or
-                    any(len(values) != ROUNDS or any(type(v) not in (int, float) or v <= 0 or
+                    row["order"] != schedule(reverse, names)[:rounds] or tuple(row["samples"]) != names or
+                    any(len(values) != rounds or any(type(v) not in (int, float) or v <= 0 or
                         not isfinite(v) for v in values) for values in row["samples"].values())):
                 raise ValueError(f"Invalid observations in {shape} {side} {key}")
 
