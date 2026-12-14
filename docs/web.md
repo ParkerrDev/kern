@@ -10,7 +10,7 @@ Import the public API from `slop.mjs`. Keep all the SDK’s `.mjs` files in the 
 
 [Download the SDK](downloads/slop-web.zip) · [SHA-256](downloads/slop-web.sha256)
 
-Extract the archive and open `slop-web.html` to run the shader offline. The SDK includes JavaScript and TypeScript bindings, original SlopLang sources, 23 compiled modules and four offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
+Extract the archive and open `slop-web.html` to run the shader offline. The demo runs the same embedded module you can save from its download link. It loads the SIMD version when available and otherwise loads the scalar version. The SDK includes JavaScript and TypeScript bindings, original SlopLang sources, 23 compiled modules and four offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
 
 To rebuild, run `python3 tools/web_sdk.py` from the checkout with Node and the solver installed. The build verifies the extracted archive before replacing `build/slop-web.zip`. Add `--check` to compare against the repository copy or `--stage` to refresh the local files in `docs/downloads`.
 

@@ -536,16 +536,57 @@ def test_vector(page):
 
 
 def test_offline_shader(browser):
+    names = ("ripples.wasm", "ripples-simd.wasm")
     with ZipFile(ROOT / "downloads/slop-web.zip") as sdk:
-        demo = sdk.read("slop-web/slop-web.html").decode()
-        for name in ("ripples.wasm", "ripples-simd.wasm"):
-            assert sdk.read("slop-web/" + name) == (ROOT / "web" / name).read_bytes()
+        demo = sdk.read("slop-web/slop-web.html")
+        binaries = {name:sdk.read("slop-web/" + name) for name in names}
+    for name, raw in binaries.items():
+        assert raw == (ROOT / "web" / name).read_bytes()
+    with tempfile.TemporaryDirectory() as folder:
+        file = Path(folder).resolve() / "slop-web.html"
+        file.write_bytes(demo)
+        for name in names:
+            check_offline_shader(browser, file, binaries, name)
+
+
+def check_offline_shader(browser, file, binaries, selected):
     page = browser.new_page(offline=True, reduced_motion="reduce", viewport={"width": 360, "height": 800})
     try:
-        page.set_content(demo)
+        if selected == "ripples.wasm":
+            page.add_init_script("WebAssembly.validate = () => false")
+        page.add_init_script("""{
+          const fetchBytes = window.fetch.bind(window)
+          window.requests = []
+          window.fetch = (source, ...args) => {
+            window.requests.push(String(source))
+            return fetchBytes(source, ...args)
+          }
+        }""")
+        page.goto(file.as_uri())
         page.wait_for_function("document.querySelector('output').textContent.includes('ms compute')")
-        assert page.evaluate("""() => document.documentElement.scrollWidth <= innerWidth &&
-          document.querySelectorAll('a[download][href^="data:application/wasm"]').length === 2""")
+        assert page.evaluate("""name => {
+          const links = [...document.querySelectorAll('a[download][href^="data:application/wasm"]')]
+          return document.documentElement.scrollWidth <= innerWidth && links.length === 2 &&
+            requests.length === 1 && requests[0] === links.find(a => a.download === name).href
+        }""", selected)
+        with page.expect_download() as saved:
+            page.locator(f'a[download="{selected}"]').click()
+        assert saved.value.suggested_filename == selected
+        assert saved.value.path().read_bytes() == binaries[selected]
+        # Reduced motion freezes the initial phase. Check every displayed pixel
+        # against a fresh instance of the standalone scalar module.
+        assert page.evaluate("""async raw => {
+          const {instance} = await WebAssembly.instantiate(Uint8Array.from(raw))
+          const {memory,render} = instance.exports
+          const canvas = document.querySelector('canvas')
+          const {width,height} = canvas
+          const size = width * height * 4
+          memory.grow(Math.ceil(size/65536) - memory.buffer.byteLength/65536)
+          render(width,height,620n,205n,0n)
+          const expected = new Uint8Array(memory.buffer,0,size)
+          const pixels = canvas.getContext('2d').getImageData(0,0,width,height).data
+          return pixels.every((v,i) => v === expected[i])
+        }""", list(binaries["ripples.wasm"]))
     finally:
         page.close()
 

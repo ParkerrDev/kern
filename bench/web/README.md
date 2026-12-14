@@ -28,6 +28,8 @@ The [line ending converter](#conversion-study) uses 192 KiB of Wasm memory. Kern
 
 The [offline SDK](../../docs/downloads/slop-web.zip) includes a 211-byte [color library](../../docs/web/colors.kn) with three named exports. The [rolling sum](#private-totals) keeps private state between calls. Its BigInt module is 363 bytes and its Number module is 430 bytes. The [23 Wasm files](#sdk-module-sizes) total 150,415 bytes. The 12 files at `a1c4c40` totaled 140,563 bytes. Combined [optimized machine code](#machine-code-in-the-sdk) grew from 460,532 to 496,248 bytes.
 
+The [offline shader](../../tools/web_demo.py) embeds each renderer once. The loader reads the selected download link. Compared with `1ad167d`, the HTML shrank from 166,114 to 153,893 bytes and the SDK ZIP from 313,236 to 311,259 bytes. All 23 Wasm modules match byte for byte. The [browser checks](../../tests/wasm_browser.py) run both paths from a local file, verify the downloads and compare all 384,000 pixels with the scalar renderer.
+
 ## How to read the results
 
 - [Complete frames](frames.json) measure one call to the exported renderer per frame. [The harness](frames.py) takes the demo module, substitutes each language’s normalized pixel function and verifies that Kern’s version matches the published module byte for byte. All six use the same Kern frame loop and 1,572,864 bytes of allocated linear memory. That number excludes engine and host memory. This isolates the pixel function inside a common renderer. It says nothing about a peer’s own hand-tuned frame loop.

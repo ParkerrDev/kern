@@ -32,8 +32,10 @@ def bundle():
     page = page.replace('href="../downloads/', 'href="https://parkerrdev.github.io/slop-lang/downloads/')
     for name, mime in (("ripples.kn", "text/plain"),
                        ("ripples.wasm", "application/wasm"), ("ripples-simd.wasm", "application/wasm")):
-        page = page.replace(f'href="{name}" download',
-                            f'href="{data(WEB / name, mime)}" download="{name}"')
+        link = f'href="{name}" download'
+        if page.count(link) != 1:
+            raise ValueError(f"Expected one download link for {name}")
+        page = page.replace(link, f'href="{data(WEB / name, mime)}" download="{name}"')
 
     bindings = (WEB / "kern.mjs").read_text()
     demo = (WEB / "demo.mjs").read_text().removeprefix("import { loadSlop } from './slop.mjs'")
@@ -42,7 +44,9 @@ def bundle():
         url = f"new URL('{name}', import.meta.url)"
         if binary != (ROOT / "build" / name).read_bytes() or demo.count(url) != 1:
             raise ValueError(f"Review the demo and compiler output for {name}")
-        demo = demo.replace(url, f"new Uint8Array({list(binary)})")
+        # The loader selects one of the two embedded download URLs before fetching.
+        source = f"""document.querySelector('a[download="{name}"]').href"""
+        demo = demo.replace(url, source)
     script = f'<script type="module">{bindings}\nconst loadSlop = loadKern;\n{demo}</script>'
     return page.replace('<script type="module" src="demo.mjs"></script>', script)
 
