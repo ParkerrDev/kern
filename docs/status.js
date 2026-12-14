@@ -14,7 +14,9 @@ function entry(row, report) {
   const summary = document.createElement("summary");
   const status = node("span", "status", row.status);
   status.dataset.status = row.status;
-  summary.append(node("span", "key", row.id),
+  const key = node("span", "key", row.id);
+  if (row.tracks) languages.label(key, row.id);
+  summary.append(key,
     node("span", "title", row.tracks ? "Idiomatic and equal-assurance tracks" : row.label), status);
   const [why, evidence] = report.reasons[row.evidence];
   const link = node("a", "", "Evidence and scope");

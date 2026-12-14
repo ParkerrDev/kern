@@ -44,7 +44,7 @@ nav .i, .textlink .i { width: 14px; height: 14px }
   font: 500 12px/1.35 var(--mono); letter-spacing: .11em; text-transform: uppercase;
 }
 .eyebrow { gap: 12px; color: #c1c7be; letter-spacing: .085em }
-.eyebrow i, .dot { display: block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent) }
+.eyebrow i { display: block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent) }
 .eyebrow b { color: #636960; font-weight: 400 }
 h1, h2 { font-weight: 600; text-wrap: balance; margin: 0; letter-spacing: -.066em }
 h1 { font-size: clamp(46px, 5.55vw, 72px); line-height: 1.02; margin: 27px 0 }
@@ -77,7 +77,6 @@ h2 { font-size: clamp(44px, 4.5vw, 62px); line-height: 1.04; margin: 19px 0 23px
 .panel { background: #121513; border: 1px solid #313631; border-radius: 21px; overflow: hidden }
 .bar { min-height: 69px; padding: 10px 20px 10px 26px; border-bottom: 1px solid var(--line); justify-content: space-between; gap: 10px }
 .file { gap: 11px; color: #d8dcd6; font: 14px var(--mono) }
-.dot { width: 8px; height: 8px }
 .switch, .rules { display: inline-flex; align-items: center; gap: 2px; font-size: 14px; color: var(--soft) }
 .switch { padding: 3px; border-radius: 12px; background: #090b0a; font-family: var(--mono) }
 .switch button { border-radius: 9px; min-height: 36px; min-width: 50px }
@@ -202,7 +201,7 @@ footer .brand { margin-right: auto; font-size: 23px }
   .plot-head span { font-size: 12px }
 }
 @media (max-width: 370px) {
-  .github .i, .dot { display: none }
+  .github .i { display: none }
   .switch button { min-width: 38px }
   nav, footer, .actions { gap: 12px }
   .actions a { font-size: 14px }
@@ -259,7 +258,7 @@ footer .brand { margin-right: auto; font-size: 23px }
 .playback button { min-width: 40px; height: 42px; color: var(--soft); display: grid; place-items: center }
 .playback button:hover, .categories button:hover { color: var(--accent) }
 #lanes { list-style: none; margin: 12px 0 0; padding: 0; font-variant-numeric: tabular-nums }
-#lanes li { display: grid; grid-template-columns: 20px 112px 85px 1fr; gap: 10px; align-items: center; min-height: 31px; color: #e2e6df }
+#lanes li { display: grid; grid-template-columns: 25px 112px 85px 1fr; gap: 10px; align-items: center; min-height: 31px; color: #e2e6df }
 #lanes .winner, #workloads .winner { color: var(--accent); font-weight: 600 }
 .lane-value { font: 13px var(--mono); text-align: right; white-space: nowrap }
 .lane { margin: 0 10px 0 16px; background: #272e28; height: 1px }
@@ -292,7 +291,7 @@ footer .brand { margin-right: auto; font-size: 23px }
 @media (max-width: 990px) {
   #distance { grid-template-columns: 34fr 61fr }
   #distance h2 { font-size: 3.9vw }
-  #lanes li { gap: 6px; grid-template-columns: 20px 104px 80px 1fr }
+  #lanes li { gap: 6px; grid-template-columns: 24px 104px 80px 1fr }
 }
 @media (max-width: 760px) {
   #distance { grid-template-columns: minmax(0, 1fr) }
@@ -301,7 +300,7 @@ footer .brand { margin-right: auto; font-size: 23px }
   #workloads { font-size: 14px }
   #workloads td { font-size: 12px }
   #workloads :is(td, th + th) { padding-left: 2% }
-  #lanes li { font-size: 13px; min-height: 30px; grid-template-columns: 20px 95px 76px 1fr }
+  #lanes li { font-size: 13px; min-height: 30px; grid-template-columns: 23px 95px 76px 1fr }
   .lane-value { font-size: 12px }
   .categories { gap: 0 18px; font-size: 14px }
   .race-head strong { font-size: 15px }
@@ -318,7 +317,7 @@ footer .brand { margin-right: auto; font-size: 23px }
 }
 @media (max-width: 380px) {
   .categories { font-size: 13px; gap: 0 8px }
-  #lanes li { grid-template-columns: 20px 83px 71px 1fr; font-size: 12px }
+  #lanes li { grid-template-columns: 22px 83px 71px 1fr; font-size: 12px }
   .lane-value { font-size: 11px }
   .lane { margin-inline: 8px }
   .lane i::before { width: 14px; height: 14px }
@@ -346,13 +345,23 @@ footer .brand { margin-right: auto; font-size: 23px }
 }
 
 /* Language marks and controls */
-.lang-logo { display: inline-block; width: 19px; height: 19px; margin-right: 9px; vertical-align: middle; object-fit: contain; flex: none }
+.lang-logo { display: inline-block; width: 23px; height: 23px; margin-right: 9px; vertical-align: middle; object-fit: contain; flex: none }
 .lang-logo.sprite { background: #f0f1ee url(race-icons.png) no-repeat center / 100% 2000%; border-radius: 4px }
 .lang-logo:is([data-mark="Rust"], [data-mark="Deno"]) { filter: invert(1) }
-.lang-logo:is([data-mark="Lua"], [data-mark="Bend"], [data-mark="Lean"]) { background: #f0f2f0; border-radius: 4px; padding: 1px }
+.lang-logo:is([data-mark="Objective-C"], [data-mark="Lua"], [data-mark="Bend"], [data-mark="Lean"]) { background: #f0f2f0; border-radius: 4px; padding: 1px }
 .lang-logo[data-mark="Kern"] { filter: grayscale(1) }
 .winner .lang-logo[data-mark="Kern"] { filter: none }
-#lanes .lang-logo { margin: 0 }
+#lanes .lang-logo { margin: 0; justify-self: center }
+.lang-logo:is([data-mark="Go"], [data-mark="PHP"]) { transform: scale(1.12) }
+.lang-logo[data-mark="Blood"] { transform: scale(1.18) }
+.lang-logo[data-mark="C++"] { transform: scale(1.12) }
+#paired .lang-logo, #peer-pick .lang-logo { width: 30px; height: 30px }
+#paired thead th:not(:first-child) { font-size: 16px; line-height: 1.25 }
+#point-tag .lang-logo { width: 17px; height: 17px; margin-right: 5px }
+#point-status .lang-logo { width: 25px; height: 25px }
+.inline-project { color: var(--ink); white-space: nowrap }
+.inline-project .lang-logo { width: 1.2em; height: 1.2em; margin-right: .35em; border-radius: 3px }
+#plot-title .lang-logo { margin-right: 5px; width: 1.1em; height: 1.1em }
 #workloads .lang-logo, #paired .lang-logo { margin-right: 6px }
 .picker { position: relative; min-width: 0; font-size: 16px; text-align: left }
 .selectbox > select[hidden] ~ svg { display: none }
@@ -435,7 +444,7 @@ footer .brand { margin-right: auto; font-size: 23px }
 .point[aria-pressed=true]::after, .point:hover::after { box-shadow: 0 0 0 3px var(--bg), 0 0 0 4.5px var(--dot) }
 #point-tag {
   z-index: 3; position: absolute; background: #202923; pointer-events: none; border: 1px solid #435047;
-  font-size: 13px; color: var(--ink); white-space: nowrap; padding: 3px 8px; border-radius: 6px; transform: translate(9px, -9px);
+  font-size: 13px; color: var(--ink); white-space: nowrap; padding: 4px 8px; border-radius: 6px; transform: translate(9px, -9px);
 }
 #point-tag.right { transform: translate(calc(-100% - 9px), -9px) }
 #point-tag.below { transform: translate(9px, calc(100% + 9px)) }
@@ -467,9 +476,10 @@ footer .brand { margin-right: auto; font-size: 23px }
   #ranking tr :nth-child(3) { width: 25% }
   #ranking :is(td, th), #ranking thead th { font-size: 12px }
   #ranking :is(td, th):first-child { width: 7% }
-  .lang-logo { margin-right: 5px; width: 16px; height: 16px }
+  .lang-logo { margin-right: 5px; width: 20px; height: 20px }
   #scatter { height: 248px }
-  #paired th .lang-logo { display: block; margin: 0 0 4px auto }
+  #paired thead th:not(:first-child) { font-size: 13px }
+  #paired th .lang-logo { display: block; margin: 0 0 4px auto; height: 27px; width: 27px }
   #paired th { vertical-align: bottom }
   .bench-links { gap: 6px 14px; font-size: 14px }
   .pick-text { font-size: 14px }
@@ -478,7 +488,35 @@ footer .brand { margin-right: auto; font-size: 23px }
   #ranking .track { display: none }
   #ranking tr :nth-child(3) { width: auto }
   #ranking thead th, #ranking td { font-size: 11px }
-  #workloads .lang-logo { margin-right: 4px; width: 14px; height: 14px }
+  #workloads .lang-logo { margin-right: 4px; width: 18px; height: 18px }
 }
-#coverage .marks { display: flex; flex-wrap: wrap; gap: 10px 24px; font-size: 14px; margin: 15px 0 }
-#coverage .marks span { white-space: nowrap }
+
+#peer-shortcuts { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin: -4px -3px 0 }
+#peer-shortcuts button {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
+  min-height: 69px; padding: 6px 0; border-radius: 10px; color: var(--soft); font-size: 12px;
+}
+#peer-shortcuts .lang-logo { width: 30px; height: 30px; margin: 0 }
+#peer-shortcuts button:hover, #coverage-peers a:hover { color: var(--ink); background: #1b201c }
+#peer-shortcuts [aria-pressed=true], #coverage-peers [aria-current=true] {
+  background: #202521; color: var(--ink); box-shadow: inset 0 0 0 1px #475048;
+}
+#coverage > summary { font-size: 18px; padding-block: 22px }
+#coverage-filters { font-size: 14px; gap: 0 24px; justify-content: flex-start }
+#coverage-peers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(162px, 100%), 1fr)); gap: 5px; margin: 17px 0 }
+#coverage-peers a {
+  display: flex; align-items: center; padding: 8px 10px; min-height: 50px;
+  border-radius: 10px; text-decoration: none; font-size: 14px; line-height: 1.25;
+}
+#coverage-peers .lang-logo { width: 28px; height: 28px; margin-right: 12px }
+#coverage .caption { max-width: 90ch }
+@media (min-width: 761px) and (max-width: 990px), (max-width: 440px) {
+  #peer-shortcuts .lang-logo { width: 24px; height: 24px }
+  #peer-shortcuts button { font-size: 11px; min-height: 60px }
+}
+@media (max-width: 510px) {
+  #coverage-peers { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  #coverage-peers a { font-size: 13px; padding-inline: 6px }
+  #coverage-peers .lang-logo { width: 24px; height: 24px; margin-right: 9px }
+  #coverage-filters { gap: 0 16px; font-size: 13px }
+}

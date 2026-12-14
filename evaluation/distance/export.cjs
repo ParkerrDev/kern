@@ -14,7 +14,7 @@ fs.mkdirSync("build/race", { recursive: true });
 const data = study === "original" ? archive : archive[study];
 const output = "build/race/" + race.files[study] + ".mp4";
 
-function scene(ctx, makeCanvas, icons, mark, entries, metric, note, compact = false) {
+function scene(ctx, makeCanvas, icons, mark, logos, entries, metric, note, compact = false) {
   const width = compact ? 660 : 1080;
   const start = compact ? 294 : 434;
   const bg = makeCanvas(width, 1350);
@@ -40,6 +40,7 @@ function scene(ctx, makeCanvas, icons, mark, entries, metric, note, compact = fa
     const kern = row.key === "kern";
     const accent = kern;
     if (row.icon === null) base.drawImage(mark, 45 + offset, y - 24, 48, 48);
+    else if (logos.has(row.icon)) base.drawImage(logos.get(row.icon), 47 + offset, y - 25, 44, 50);
     else base.drawImage(icons, 0, row.icon * 57, 60, 57, 39 + offset, y - 28, 60, 57);
     base.fillStyle = kern ? "#1b321c" : "#404042";
     base.fillRect(106 + offset, y - 24, start - 106 - offset, 48);
@@ -103,7 +104,12 @@ async function exportMovie() {
   const icons = await loadImage("docs/race-icons.png");
   const mark = await loadImage(fs.readFileSync("docs/mark.svg"));
   const entries = race.rows(data, "large", "ms");
-  const draw = scene(context, createCanvas, icons, mark, entries, "ms", data.large.note);
+  const logos = new Map();
+  for (const {icon} of entries) {
+    if (typeof icon === "string" && !logos.has(icon))
+      logos.set(icon, await loadImage(fs.readFileSync("docs/logos/" + icon)));
+  }
+  const draw = scene(context, createCanvas, icons, mark, logos, entries, "ms", data.large.note);
   const movie = spawn("ffmpeg", ["-loglevel", "error", "-y", "-f", "rawvideo",
     "-pixel_format", "rgba", "-video_size", "1080x1350", "-framerate", "60",
     "-i", "pipe:0", "-an", "-c:v", "libx264", "-threads", "4", "-crf", "16",

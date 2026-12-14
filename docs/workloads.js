@@ -109,8 +109,67 @@
   for (const name of [...names].sort((a, b) => a.localeCompare(b))) {
     peer.add(new Option(labels[name] || name, name));
   }
-  const requested = query.get("compare");
+  const requested = languages.peerName(query);
   peer.value = names.has(requested) ? requested : "Python";
+
+  function choose(name) {
+    peer.value = name;
+    peer.dispatchEvent(new Event("change", {bubbles: true}));
+  }
+
+  const shortcuts = $("peer-shortcuts");
+  for (const name of ["Python", "Rust", "C", "C++", "Go", "Zig", "Blood"]) {
+    if (!names.has(name)) continue;
+    const button = document.createElement("button");
+    button.value = name;
+    button.setAttribute("aria-label", "Compare Kern with " + name);
+    languages.label(button, name);
+    button.onclick = () => choose(name);
+    shortcuts.append(button);
+  }
+
+  // Keep the directory in sync with the data behind the charts.
+  const proofs = [
+    ["induction", "addition", "Addition"], ["sequences", "sequences", "List length"], ["sets", "sets", "Set union"]
+  ];
+  const covered = {
+    All: names,
+    Tokens: new Set(Object.keys(kernData.metrics)),
+    Clamp: new Set(Object.keys(kernData.metrics).filter(name => Number.isFinite(kernData.metrics[name].process))),
+    "Word pairs": new Set(field.map(row => row.name)),
+    "Command line": new Set(Object.values({...kernData.utilities, ...kernData.cli}).flatMap(Object.keys)),
+    Proofs: new Set(proofs.flatMap(([key]) => kernData[key].results.map(row => row[0])))
+  };
+  const filters = $("coverage-filters");
+  const directory = $("coverage-peers");
+  for (const option of peer.options) {
+    const name = option.value;
+    const link = document.createElement("a");
+    link.href = "?compare=" + encodeURIComponent(name) + "#compare";
+    link.dataset.name = name;
+    languages.label(link, name, option.text);
+    link.onclick = event => {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+      event.preventDefault();
+      choose(name);
+      $("peer-pick").focus({preventScroll: true});
+      $("compare").scrollIntoView();
+    };
+    directory.append(link);
+  }
+  function filter(key) {
+    for (const item of filters.children) item.setAttribute("aria-pressed", item.value === key);
+    for (const link of directory.children) link.hidden = !covered[key].has(link.dataset.name);
+  }
+  for (const [key, group] of Object.entries(covered)) {
+    const button = document.createElement("button");
+    button.value = key;
+    button.textContent = key + " · " + [...names].filter(name => group.has(name)).length;
+    button.onclick = () => filter(key);
+    filters.append(button);
+  }
+  filter("All");
+  if (location.hash === "#coverage") $("coverage").open = true;
 
   function add(label, path, a, b, unit, digits) {
     if (!Number.isFinite(a) || !Number.isFinite(b)) return;
@@ -132,6 +191,8 @@
 
   function compare() {
     const name = peer.value;
+    for (const button of shortcuts.children) button.setAttribute("aria-pressed", button.value === name);
+    for (const link of directory.children) link.setAttribute("aria-current", link.dataset.name === name);
     const scores = kernData.metrics[name];
     const impl = field.find(row => row.name === name);
     const notes = [];
@@ -149,6 +210,13 @@
       if (name === "Cobalt") notes.push("Cobalt uses co 0.7.1 with LLVM 16.");
       if (name === "HolyC") notes.push("HolyC uses the Linux hcc port.");
       notes.push("Both submissions passed all 112 cases across three programs. Task and pass counts include the brief. Prompts beyond that brief and agent retries were unmeasured.");
+    }
+    if (covered.Proofs.has(name)) {
+      for (const [key, file, label] of proofs) {
+        const times = new Map(kernData[key].results);
+        add(label + " proof", "proof-" + file + ".csv", times.get("Kern"), times.get(name), " ms", 3);
+      }
+      notes.push("Proof times include tool startup. The checkers provide different guarantees.");
     }
     if (impl) {
       for (const key of ["large", "small"]) {
@@ -194,18 +262,4 @@
   measure.addEventListener("change", update);
   compare();
   document.getElementById("compare").hidden = false;
-})();
-
-// Keep the inventory useful even for languages without a runnable fixture.
-(() => {
-  const candidates = ["Rails"];
-  const marks = document.createElement("div");
-  marks.className = "marks";
-  for (const name of candidates) {
-    if (kernData.metrics[name]) continue;
-    const item = document.createElement("span");
-    languages.label(item, name, name === "Rails" ? "Ruby on Rails" : name);
-    marks.append(item);
-  }
-  $("coverage").append(marks);
 })();

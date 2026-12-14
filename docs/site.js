@@ -215,7 +215,8 @@ function showCPU(choice) {
   $("utility-intro").textContent = choice === "cpu-prepared"
     ? "Timing starts after the program has read and checked its inputs. It includes dispatch, the operation, reply construction and timing signals. The signals can dominate short runs."
     : "Timing starts at launch and ends at process exit. Each program reads one request, checks the inputs, performs the operation and writes the reply.";
-  $("plot-title").textContent = "Kern / " + name + " · " + size.selectedOptions[0].textContent;
+  $("plot-title").replaceChildren(languages.icon("Kern"), "Kern / ", languages.icon(peer.value),
+    name + " · " + size.selectedOptions[0].textContent);
   $("method").textContent = "Dots show Kern time divided by " + name + " time. Left of center favors Kern. Each line shows a simultaneous 95% interval. If it touches the center, the result is inconclusive.";
   $("method-link").href = "https://github.com/ParkerrDev/kern/blob/master/evaluation/micro/candidate.md#" +
     (input ? input.anchor : "paired-cpu-comparison");

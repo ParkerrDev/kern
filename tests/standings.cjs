@@ -19,6 +19,21 @@ assert.equal(languages.language("Bun Compiled"), "JavaScript");
 assert.equal(languages.language("Strict"), "Kern");
 assert.equal(languages.language("GCC"), "C");
 
+const race = require("../docs/race.js");
+for (const query of ["?compare=C++", "?compare=C%2B%2B"]) {
+  assert.equal(languages.peerName(new URLSearchParams(query)), "C++");
+}
+assert.equal(languages.peerName(new URLSearchParams("?compare=C")), "C");
+assert.equal(languages.peerName(new URLSearchParams("?compare=ASM+x86-64")), "ASM x86-64");
+assert.equal(languages.mark("Ruby on Rails"), "Rails");
+assert.equal(languages.mark("ZeroLang"), "Zero");
+const comparators = JSON.parse(fs.readFileSync(path.join(docs, "ledger.json"))).groups.comparators;
+for (const {id} of comparators) assert.ok(languages.marks[languages.mark(id)], id);
+const cpp = race.rows(raceData.field, "large", "ms").find(row => row.key === "cpp");
+assert.equal(cpp.icon, languages.marks["C++"]);
+assert.notEqual(cpp.icon, languages.marks.C);
+assert.equal(languages.mark(cpp.name), "C++");
+
 const contests = standings.collect(kernData, raceData);
 const board = standings.rank(contests);
 const measured = new Set([...Object.keys(kernData.metrics), "Blood",

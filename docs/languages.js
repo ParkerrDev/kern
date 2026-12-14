@@ -6,17 +6,18 @@ const languages = (() => {
     C: "c.svg", "C++": "cplusplus.svg", Rust: "rust.svg", Swift: "swift.svg", Zig: "zig.svg",
     Go: "go.svg", Python: "python.svg", Ruby: "ruby.svg", Lua: "lua.svg", PHP: "php.svg",
     JavaScript: "javascript.svg", Node: "nodejs.svg", Deno: "denojs.svg", Bun: "bun.svg",
-    Haskell: "haskell.svg", HolyC: "holyc.ico", D: "d.ico", Elixir: "elixir.svg", R: "r.svg",
+    Haskell: "haskell.svg", HolyC: "holyc.png", D: "d.ico", Elixir: "elixir.svg", R: "r.svg",
     Cobalt: "co.png", Julia: "julia.svg", Dart: "dart.svg", Rails: "rails.svg", Mojo: "mojo.ico",
-    Assembly: 1, Mk: 2, "Objective-C": 8, CleverLang: 19
+    Assembly: 1, Mk: 2, "Objective-C": "objectivec.svg", CleverLang: 19
   };
   const aliases = {
     Strict: "Kern", Previous: "Kern", Prior: "Kern", Scan: "Kern", Stream: "Kern",
     SIMD: "Kern", Scalar: "Kern", Opt: "Kern", Default: "Kern", GCC: "C", Clang: "C",
     dust: "Rust", diskus: "Rust", dua: "Rust", ObjC: "Objective-C", ASM: "Assembly",
-    "Zero-lang": "Zero"
+    "Zero-lang": "Zero", ZeroLang: "Zero", "Ruby on Rails": "Rails"
   };
   function mark(name) {
+    if (Object.hasOwn(aliases, name)) return aliases[name];
     const first = name.split(" ")[0];
     return aliases[first] || first;
   }
@@ -24,6 +25,12 @@ const languages = (() => {
   function language(name) {
     const key = mark(name);
     return ["Bun", "Node", "Deno"].includes(key) ? "JavaScript" : key;
+  }
+
+  // URLSearchParams decodes raw plus signs as spaces. Accept both C++ and C%2B%2B.
+  function peerName(query) {
+    const name = query.get("compare");
+    return name === "C  " ? "C++" : name;
   }
 
   function icon(name) {
@@ -58,6 +65,6 @@ const languages = (() => {
     const best = Math.min(...valid);
     return valid.length > 1 && valid.filter(n => n === best).length === 1 ? best : null;
   }
-  return {marks, mark, language, icon, label, winner};
+  return {marks, mark, language, peerName, icon, label, winner};
 })();
 if (typeof module !== "undefined") module.exports = languages;

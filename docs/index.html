@@ -64,7 +64,7 @@
       <div>
         <div class="panel" id="demo">
           <div class="bar">
-            <div class="file"><span class="dot"></span>clamp.kn</div>
+            <div class="file"><img src="mark.svg" width="18" height="18" alt="">clamp.kn</div>
             <div class="switch" role="group" aria-label="Upper cap">
               <button data-cap="99" aria-pressed="false">99</button>
               <button data-cap="100" aria-pressed="true">100</button>
@@ -101,6 +101,7 @@
             <select id="peer"></select>
             <svg class="i down"><use href="#arrow"/></svg>
           </div>
+          <div id="peer-shortcuts" role="group" aria-label="Quick comparisons"></div>
           <div id="pair-options" hidden>
             <label for="pair-measure">Command-line measure</label>
             <div class="selectbox">
@@ -113,7 +114,7 @@
             </div>
           </div>
           <div class="bench-links"><a href="#leaderboard">Leaderboard</a><a href="#pareto">Pareto frontier</a><a href="#distance">Race</a></div>
-          <p class="caption">Green marks the best measured value. Ties stay neutral. Only shared tasks appear. These local runs compare specific programs on one Linux laptop. <a href="#coverage">See coverage</a></p>
+          <p class="caption">Green marks the best measured value. Ties stay neutral. Only shared tasks appear. These local runs compare specific programs on one Linux laptop.</p>
         </div>
         <div aria-live="polite">
           <table id="paired">
@@ -123,6 +124,12 @@
           <p id="pair-note" class="caption"></p>
         </div>
       </section>
+      <details id="coverage">
+        <summary>Browse all languages and runtimes</summary>
+        <div class="categories" id="coverage-filters" role="group" aria-label="Filter comparisons by benchmark"></div>
+        <div id="coverage-peers"></div>
+        <p class="caption">Select a program to compare it with Kern. Cobalt uses the compiled language and HolyC uses the Linux port. <span class="inline-project"><img class="lang-logo" src="logos/rails.svg" alt="">Ruby on Rails</span> would need a web workload.</p>
+      </details>
       <div id="overview">
         <section id="leaderboard" aria-labelledby="rank-title">
           <div class="label">Overall results</div>
@@ -386,12 +393,6 @@
         </div>
       </section>
 
-      <details id="coverage">
-        <summary>Which languages were measured?</summary>
-        <p><a href="#distance">Word pairs</a> include Kern, Rust, C, C++, Objective-C, Swift, Go, Zig, x86-64 assembly, Mk, CleverLang, JavaScript, PHP, Python and Ruby. Some have multiple implementations.</p>
-        <p><a href="#tools">Command-line tasks</a> include Kern, <a href="?compare=Blood#compare">Blood</a>, <a href="?compare=Rust#compare">Rust</a>, <a href="?compare=Go#compare">Go</a> and <a href="?compare=C#compare">C</a>. Each task lists the tools that produced matching output.</p>
-        <p><a href="#programs">Small programs and proofs</a> also include Lean, Bend, Zero-lang and Lua. The source token study adds Haskell, D, Dart, Elixir, Julia, Mojo, HolyC, R and Cobalt. We used the compiled Cobalt language and a Linux port of HolyC. Ruby on Rails would need a web workload.</p>
-      </details>
       <details id="studies">
         <summary>Compiler benchmarks</summary>
         <section class="split" id="compact" aria-labelledby="compact-title">
@@ -525,7 +526,7 @@
       <div class="details">
         <details open>
           <summary>What has been proved?</summary>
-          <p>Lean checks arithmetic rules and array bounds, then reads the emitted clamp instructions to prove their result under a restricted decoder. Bend checks a model of array ownership. The full compiler and operating system are still trusted.</p>
+          <p><span class="inline-project"><img class="lang-logo" src="logos/lean.png" alt="">Lean</span> checks arithmetic rules and array bounds, then reads the emitted clamp instructions to prove their result under a restricted decoder. <span class="inline-project"><img class="lang-logo" src="logos/bend.png" alt="">Bend</span> checks a model of array ownership. The full compiler and operating system are still trusted.</p>
           <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/verification.md">Proofs and assumptions<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details>

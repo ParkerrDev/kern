@@ -102,7 +102,7 @@
       let selected = 0;
       for (const option of select.options) {
         const group = option.parentElement.label || "";
-        const alias = hasIcons ? languages.language(option.value) : "";
+        const alias = !hasIcons ? "" : option.value === "C++" ? "cpp c plus plus" : languages.language(option.value);
         const text = [option.text, option.value, group, alias].join(" ").toLowerCase();
         if (option.disabled || !words.every(word => text.includes(word))) continue;
         if (group && group !== lastGroup) {

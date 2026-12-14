@@ -72,7 +72,7 @@
       button.disabled = !input;
     }
     el("race-heading").textContent = title + " · " + entries.length + " programs";
-    el("race-result").textContent = kern.name + "  " + kern.label;
+    languages.label(el("race-result"), kern.name, kern.name + "  " + kern.label);
     el("race-result").classList.toggle("winner", kern.value === winner);
     el("race-method").textContent = (input ? pairs + " word pairs. " : "") +
       (source.value === "field" ? "All 20 programs returned identical answers. Algorithms vary." :

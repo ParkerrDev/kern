@@ -8,7 +8,7 @@ const distanceRace = (() => {
     cWord: [6, "#2685c8"], rustWord: [7, "#a4441a"], rowKern: [null, "#829291"],
     frame: [null, "#829291"], asm: [1, "#7a34f1"], mk: [2, "#00b398"],
     scalar: [3, "#5a5fe6"], zig: [5, "#ffaa00"],
-    cpp: [6, "#498dff"], c: [6, "#64a3d1"], rust: [7, "#d98c64"], objc: [8, "#f57c3b"],
+    cpp: ["cplusplus.svg", "#498dff"], c: [6, "#64a3d1"], rust: [7, "#d98c64"], objc: [8, "#f57c3b"],
     swift: [9, "#e88520"], go: [10, "#5bd1e9"], deno: [11, "#c3c8c9"],
     node: [12, "#21bb4c"], bunexe: [13, "#f7d7c2"], bun: [14, "#e1aab6"],
     jit: [15, "#a2a9da"], php: [16, "#8183b6"], python: [17, "#ffe876"],

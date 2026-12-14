@@ -108,14 +108,14 @@
       dot.setAttribute("aria-pressed", selected);
       if (selected) {
         const label = $("point-tag");
-        label.textContent = row.name;
+        languages.label(label, row.name);
         label.style.left = dot.style.left;
         label.style.bottom = dot.style.bottom;
         label.classList.toggle("right", parseFloat(dot.style.left) > 55);
         label.classList.toggle("below", parseFloat(dot.style.bottom) > 85);
       }
     }
-    $("point-status").textContent = row.name + (row.better.length ? " is off the frontier" : " is on the frontier");
+    languages.label($("point-status"), row.name, row.name + (row.better.length ? " is off the frontier" : " is on the frontier"));
     $("point-values").textContent = format(row.x, view.x[1]) + " · " + format(row.y, view.y[1]);
     const appearances = plots.flatMap(plot => plot.field.filter(p => p.name === row.name));
     const efficient = appearances.filter(p => !p.better.length).length;
