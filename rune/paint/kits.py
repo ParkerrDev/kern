@@ -8,13 +8,41 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from native.stream import build, link
+from rune.paint.blur_cases import cases as blur_cases
 from rune.paint.build import HERE, ROOT, unit
 from rune.paint.capture import REVISION
 from rune.paint.demo import scene as mark
-from rune.paint.replay import COUNTS
+from rune.paint.replay import BLUR_COUNTS, COUNTS
 from rune.paint.scene import pack
 from rune.paint.scenes import scenes, strips
-from rune.paint.test_scenes import rejects
+from rune.paint.test_scenes import damaged, rejects
+
+
+def filters():
+    checks = {}
+    corpus = blur_cases()
+    for name, (scene, expected) in corpus.items():
+        cpu, device = pack(scene), pack(scene, cpu=False)
+        if cpu[:4] != b"KRS3" or device != b"KRI2" + cpu[4:]:
+            raise ValueError(f"unexpected clip encoding for {name}")
+        checks[name] = (cpu.hex(), sha256(expected).hexdigest())
+    demo = pack(mark(blurred=True))
+    if demo != (ROOT / "docs/blur.krs").read_bytes():
+        raise ValueError("changed published blur scene")
+    # Keep the cross-platform demo separate from independent oracle results.
+    frame = "aeedf6678b27499670c74e2e86d71d97413df0c36545750e08fd9a4c37a622fc"
+    sample = bytes.fromhex(checks["blur-impulse"][0])
+    invalid = [(tag + sample[4:]).hex() for tag in (b"KRS1", b"KRS2", b"KRI1")]
+    for sigma in (-1, float("nan"), float("inf"), 1000001):
+        invalid.append(damaged(sample, 41 + 4 * 18, "f", sigma).hex())
+    # The live 1024 x 513 surface fits. Its horizontal scratch would not.
+    overflow = corpus["blur-impulse"][0]
+    overflow.update(width=1016, height=505)
+    overflow["primitives"][0].update(rect=[0, 0, 1016, 505], clip=[0, 0, 1016, 505])
+    invalid.append(pack(overflow).hex())
+    if (len(checks), len(invalid)) != BLUR_COUNTS:
+        raise ValueError("unexpected blur case counts")
+    return {"checks": checks, "demo": (demo.hex(), frame), "invalid": invalid}
 
 
 def packets():
@@ -43,7 +71,8 @@ def packets():
     if (len(inputs), len(clips), len(invalid)) != COUNTS:
         raise ValueError("unexpected Rune paint case counts")
     return json.dumps(
-        {"inputs": inputs, "clips": clips, "invalid": invalid}, sort_keys=True
+        {"inputs": inputs, "clips": clips, "invalid": invalid, "blur": filters()},
+        sort_keys=True,
     )
 
 

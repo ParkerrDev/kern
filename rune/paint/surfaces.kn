@@ -2,6 +2,7 @@
   buf linear[16777216];
   var layer_depth;
   var native_turn;
+  var allow_blur;
   var mapped;
   var used_pixels;
   var pixel_work;

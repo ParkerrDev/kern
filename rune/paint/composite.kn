@@ -1,23 +1,8 @@
-  proc imin(a, b) {
-    if a < b {
-      return a;
-    }
-    return b;
-  }
-
   proc imax(a, b) {
     if a > b {
       return a;
     }
     return b;
-  }
-
-  proc charge(w, h) {
-    if w < 0 || h < 0 || pixel_work + w * h > 134217728 {
-      return 1;
-    }
-    pixel_work = pixel_work + w * h;
-    return 0;
   }
 
   # The root is addressed in screen coordinates. A layer owns a
@@ -31,15 +16,6 @@
 
   proc location(surface, at) {
     return pool_start[surface] * 16 + at * 4;
-  }
-
-  proc channel(at): f32 {
-    return word(load32(linear, at));
-  }
-
-  proc put_channel(at, v: f32) {
-    store32(linear, at, i64(to_bits(v)));
-    return 0;
   }
 
   proc blend(at, r: f32, g: f32, b: f32, a: f32) {
@@ -87,7 +63,7 @@
   }
 
   proc valid_layer() {
-    if field(18) != f32(0) || (field(16) != f32(0) && field(16) != f32(1)) {
+    if (allow_blur == 0 && field(18) != f32(0)) || (field(16) != f32(0) && field(16) != f32(1)) {
       return 1;
     }
     let cached = field(19) == f32(1);
@@ -133,7 +109,7 @@
     ylo[layer_depth] = imax(ylo[parent], i64(floor32(field(25))));
     xhi[layer_depth] = imin(xhi[parent], -i64(floor32(-field(26))));
     yhi[layer_depth] = imin(yhi[parent], -i64(floor32(-field(27))));
-    if layer_mode() == 0 && additive[plane[parent]] == 0 && field(11) == f32(1)
+    if field(18) == f32(0) && layer_mode() == 0 && additive[plane[parent]] == 0 && field(11) == f32(1)
       && field(16) == f32(0) && clip_rounded == 0 && field(7) == f32(0) && scissor() == 1 {
       plane[layer_depth] = plane[parent];
       return 0;
@@ -185,14 +161,6 @@
     let half = f32(1) / f32(2);
     return saturate((sqrt(dx * dx + dy * dy) - (field(6) + field(7)) * half) / fmax(field(7)
       - field(6), f32(1)) + half);
-  }
-
-  proc resolved(pos, plus): f32 {
-    let v = channel(pos);
-    if plus != 0 {
-      return saturate(v);
-    }
-    return v;
   }
 
   proc tap(d, x, y) {
@@ -267,6 +235,10 @@
     }
     copybytes(packet, 0, group_data, opener[d], 128);
     if prepare_clip() != 0 {
+      return 1;
+    }
+    if field(18) > f32(0) && blur_layer(pool_start[d], xhi[d] - xlo[d],
+      yhi[d] - ylo[d], additive[d], field(18)) != 0 {
       return 1;
     }
     let mode = layer_mode();

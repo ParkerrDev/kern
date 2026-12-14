@@ -11,6 +11,11 @@
     return 0;
   }
 
+  # Rune's GPU planner retains input outside the clip by three sigma.
+  proc blur_support(): f32 {
+    return -floor32(-f32(3) * fmin(f32(64), field(18)));
+  }
+
   proc plan_start(d, offset) {
     opener[d] = offset;
     edge_l[d] = field(0);
@@ -48,6 +53,13 @@
       frame_r[d] = r;
       frame_b[d] = b;
     }
+    if frame_r[d] > frame_l[d] && frame_b[d] > frame_t[d] {
+      let grow = blur_support();
+      frame_l[d] = frame_l[d] - grow;
+      frame_t[d] = frame_t[d] - grow;
+      frame_r[d] = frame_r[d] + grow;
+      frame_b[d] = frame_b[d] + grow;
+    }
     return 0;
   }
 
@@ -61,10 +73,11 @@
       edge_r[d] = field(0) + field(2);
       edge_b[d] = field(1) + field(3);
     }
-    var l = floor32(fmax(edge_l[d], frame_l[d]));
-    var t = floor32(fmax(edge_t[d], frame_t[d]));
-    var r = -floor32(-fmin(edge_r[d], frame_r[d]));
-    var b = -floor32(-fmin(edge_b[d], frame_b[d]));
+    let grow = blur_support();
+    var l = floor32(fmax(edge_l[d] - grow, frame_l[d]));
+    var t = floor32(fmax(edge_t[d] - grow, frame_t[d]));
+    var r = -floor32(-fmin(edge_r[d] + grow, frame_r[d]));
+    var b = -floor32(-fmin(edge_b[d] + grow, frame_b[d]));
     let pos = at / 8;
     store64(targets, pos, 0u);
     store64(targets, pos + 8, 0u);

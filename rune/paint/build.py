@@ -26,7 +26,13 @@ def renderer(outline=None):
   var cpu_clip;
 """ + "".join(
             (HERE / (name + ".kn")).read_text()
-            for name in ("clip_storage", "surfaces", "map_storage", "ink_storage")
+            for name in (
+                "clip_storage",
+                "surfaces",
+                "blur_storage",
+                "map_storage",
+                "ink_storage",
+            )
         )
         files = (
             "scalars",
@@ -36,6 +42,9 @@ def renderer(outline=None):
             "transform",
             "footprint",
             "plan",
+            "linear",
+            "gaussian",
+            "blur",
             "composite",
             "shadow",
             "power",
@@ -64,12 +73,28 @@ def renderer(outline=None):
         files = ("outline",)
     body = [
         (HERE / (name + ".kn")).read_text()
-        for name in ("coverage", "transfer", "alpha", "raster", *files)
+        for name in ("coverage", "alpha", "transfer", "raster", *files)
     ]
     text = "\n".join(
         (assets, "task {", f"  buf frame[{capacity}];", storage, *body, "}", "")
     )
     return text, capacity
+
+
+def blur_probe():
+    files = (
+        "blur_storage",
+        "scalars",
+        "alpha",
+        "linear",
+        "gaussian",
+        "blur",
+        "blur_probe",
+    )
+    body = [(HERE / (name + ".kn")).read_text() for name in files]
+    return "\n".join(
+        ("task { buf packet[16]; buf linear[16777216]; var pixel_work;", *body, "}", "")
+    )
 
 
 def unit(outline=None):
@@ -98,7 +123,13 @@ def build(text, arch, dest, *, output_limit=streams.OUTPUT_LIMIT):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument(
+    source_kind = cli.add_mutually_exclusive_group()
+    source_kind.add_argument(
+        "--blur-probe",
+        action="store_true",
+        help="filter raw linear RGBA for shader comparison",
+    )
+    source_kind.add_argument(
         "--outline", type=Path, help="Kern source declaring one icon named outline"
     )
     cli.add_argument(
@@ -107,7 +138,12 @@ if __name__ == "__main__":
     cli.add_argument("-o", type=Path, required=True)
     args = cli.parse_args()
     try:
-        text, capacity = renderer(args.outline.read_text() if args.outline else None)
+        if args.blur_probe:
+            text, capacity = blur_probe(), 524288 * 16
+        else:
+            text, capacity = renderer(
+                args.outline.read_text() if args.outline else None
+            )
     except ValueError as exc:
         cli.error(str(exc))
     build(text, args.target, args.o, output_limit=capacity)

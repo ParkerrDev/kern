@@ -108,10 +108,10 @@
   }
 
   # Validate every packet before the planning pass uses its coordinates.
-  # Only groups with transforms need samples from other output strips.
+  # Transforms and filters can sample across output strips.
   proc render_group(width, height, remaining) {
     mapped = 0;
-    if layer_mode() >= 2 {
+    if layer_mode() >= 2 || field(18) > f32(0) {
       mapped = 1;
     }
     var level = 1;
@@ -122,7 +122,7 @@
         return 0;
       }
       if field(17) == f32(8) {
-        if layer_mode() >= 2 {
+        if layer_mode() >= 2 || field(18) > f32(0) {
           mapped = 1;
         }
         level = level + 1;
@@ -204,12 +204,16 @@
     # KRS1 follows the CPU reference. KRI1 uses native packed clip words.
     # The original triangle stream has neither a tag nor an atlas.
     cpu_clip = 1;
-    let tagged = width == 827544139 || width == 826888779 || width == 844321355;
-    if width == 844321355 || width == 826888779 {
+    # KRS3 and KRI2 opt into filtered layers and the native turn layout.
+    if width == 861098571 || width == 843665995 {
+      allow_blur = 1;
+    }
+    let tagged = width == 827544139 || width == 826888779 || width == 844321355 || allow_blur != 0;
+    if width == 844321355 || width == 826888779 || allow_blur != 0 {
       native_turn = 1;
     }
     if tagged {
-      if width == 826888779 {
+      if width == 826888779 || width == 843665995 {
         cpu_clip = 0;
       }
       width = height;

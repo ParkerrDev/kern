@@ -1,0 +1,58 @@
+  # Keep Rune's binary32 exponent argument. Reduce by the nearest
+  # multiple of ln(2) so the Taylor series sees at most ln(2)/2.
+  proc gaussian_weight(x, sigma: f32): f32 {
+    let d = f32(x) / sigma;
+    let exponent = f64(-d / f32(2) * d);
+    if exponent <= -f64(104) {
+      return f32(0);
+    }
+    let log_two = from_bits64(4604418534313441775u);
+    let bias = f64(6755399441055744);
+    let k = exponent / log_two + bias - bias;
+    let r = exponent - k * log_two;
+    var y = f64(1);
+    var n = 12;
+    while n > 0 {
+      y = f64(1) + y * r / f64(n);
+      n = n - 1;
+    }
+    let scale = from_bits64(u64((1023 + i64(k)) * 4503599627370496));
+    return f32(y * scale);
+  }
+
+  # Adapted from rune-render/src/layer_blur.rs, see rune/LICENSE.
+  # A bilinear fetch combines adjacent taps. Keep the unpaired sum
+  # in ascending order so its binary32 rounding matches Rune.
+  proc gaussian(sigma: f32) {
+    if !isfinite(sigma) || sigma < f32(1) / f32(1000) || sigma > f32(64) {
+      return 0;
+    }
+    let radius = -i64(floor32(-f32(3) * sigma));
+    var count = 1;
+    var total = f32(0);
+    var x = 1;
+    while x <= radius {
+      let a = gaussian_weight(x, sigma);
+      var b = f32(0);
+      if x < radius {
+        b = gaussian_weight(x + 1, sigma);
+      }
+      total = total + a + b;
+      let w = a + b;
+      if w > f32(0) {
+        blur_offset[count] = f32(x) + b / w;
+        blur_weight[count] = w;
+        count = count + 1;
+      }
+      x = x + 2;
+    }
+    let norm = f32(1) + f32(2) * total;
+    blur_offset[0] = f32(0);
+    blur_weight[0] = f32(1) / norm;
+    var i = 1;
+    while i < count {
+      blur_weight[i] = blur_weight[i] / norm;
+      i = i + 1;
+    }
+    return count;
+  }

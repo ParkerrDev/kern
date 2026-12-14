@@ -110,15 +110,19 @@ def projection(column):
     )
 
 
-def scene(transformed=False):
+def scene(transformed=False, *, blurred=False):
     ink = []
     end = paint(9, ZERO, fill=ZERO, params=(0, 0, 0))
     for column in range(3):
         x = 40 + 240 * column
-        stage = 2 if transformed else column
+        stage = 2 if transformed or blurred else column
         if transformed:
             ink.append(projection(column))
         rect = (x, 48, 160, 160)
+        if blurred:
+            ink.append(
+                paint(8, rect, fill=(0, 0, 0, 1), params=(0, (0, 2, 9)[column], 0))
+            )
         if stage < 2:
             ink.append(
                 _paint(
@@ -156,12 +160,15 @@ def scene(transformed=False):
             ink.extend(contour(stage, points, x))
         if stage == 2:
             ink.append(end)
-        if transformed:
+        if transformed or blurred:
             ink.append(end)
     return _scene(*ink, size=SIZE, clear=color("111610"))
 
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--transforms", action="store_true")
-    print(json.dumps(scene(cli.parse_args().transforms), indent=2))
+    style = cli.add_mutually_exclusive_group()
+    style.add_argument("--transforms", action="store_true")
+    style.add_argument("--blur", action="store_true")
+    args = cli.parse_args()
+    print(json.dumps(scene(args.transforms, blurred=args.blur), indent=2))

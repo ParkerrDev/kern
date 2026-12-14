@@ -1,0 +1,383 @@
+{
+  "revision": "6310d14246e7dc3955f74990ef5604388c18e086",
+  "shader_sha256": "e5a50472567927f02ca16340ed26359b490c16286051ce0f267f6cd4ac3223ed",
+  "probe_sha256": "1f5e7efae121ebd574786f305048d0fcc564367e8b33fc0b23e72637233df1c2",
+  "wgpu": "0.33.0",
+  "adapter": {
+    "vendor": "NVIDIA",
+    "architecture": "",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "description": "620.85.02",
+    "stackgroup_min_size": 4,
+    "stackgroup_max_size": 128,
+    "vendor_id": 4318,
+    "device_id": 10464,
+    "adapter_type": "DiscreteGPU",
+    "backend_type": "Vulkan"
+  },
+  "format": "rgba16float",
+  "absolute": 0.00392156862745098,
+  "peak_fraction": 0.0078125,
+  "cases": [
+    {
+      "size": [
+        1,
+        1
+      ],
+      "additive": false,
+      "sigma": 0.001,
+      "passes": 2,
+      "gpu_sha256": "dd0d8e01c666b1f7c2e3e8d98ba773a167ee0c6f11f2a6d2140f126d8be3c312",
+      "kern_sha256": "220e6884dcfaf634b3b16887e29cdf1f30565a7c614b0efc8d3bfe0211bd353f",
+      "peak": 1.0,
+      "max_error": 0.0,
+      "rms_error": 0.0,
+      "input_sha256": "cca00eee4df546bfb0f56bc52f4cd746a41660c0fa59c2544114fc5bb00c9963"
+    },
+    {
+      "size": [
+        1,
+        1
+      ],
+      "additive": true,
+      "sigma": 0.001,
+      "passes": 2,
+      "gpu_sha256": "dd0d8e01c666b1f7c2e3e8d98ba773a167ee0c6f11f2a6d2140f126d8be3c312",
+      "kern_sha256": "220e6884dcfaf634b3b16887e29cdf1f30565a7c614b0efc8d3bfe0211bd353f",
+      "peak": 1.0,
+      "max_error": 0.0,
+      "rms_error": 0.0,
+      "input_sha256": "01afaab5a9d444d527774313704f3c2e9a0f55c985d10075f40fda26fdc2ebe0"
+    },
+    {
+      "size": [
+        1,
+        31
+      ],
+      "additive": false,
+      "sigma": 1.125,
+      "passes": 2,
+      "gpu_sha256": "ee38f6a3735536b0258b13e20e9b5a0bf776fba56fb5a28d35a6f5a2d2c6247d",
+      "kern_sha256": "4a8c21f12a60370d318240f7359ddfb6f5b75528ba6f295a117e2e4770db8c2e",
+      "peak": 0.23974609375,
+      "max_error": 0.00019097328186035156,
+      "rms_error": 6.905588589680381e-05,
+      "input_sha256": "810289d8b7f8de032f29990b57375a09ed7f6f3511b8ed30c24fb7b2a93c53b0"
+    },
+    {
+      "size": [
+        1,
+        31
+      ],
+      "additive": true,
+      "sigma": 1.125,
+      "passes": 2,
+      "gpu_sha256": "743716bb5de0ddc36429b99f0fbacfb76b734c88eed7941c1d456f10503ff6fb",
+      "kern_sha256": "7fe5e49661e46ef502369ee5de8afcbc9a6eee6dfa9d67e53dce6f146e756b4e",
+      "peak": 0.3544921875,
+      "max_error": 0.0003711879253387451,
+      "rms_error": 0.00013417781081958367,
+      "input_sha256": "138283c04073d44920405b7cd5cb52346a0d485f4acb694ce57f48cfbe5cbf4c"
+    },
+    {
+      "size": [
+        17,
+        1
+      ],
+      "additive": false,
+      "sigma": 8,
+      "passes": 4,
+      "gpu_sha256": "3ee341ca7b45ef8ef11d51cecd607af6ab4afc2459aeaf2d4be89a96ae44f162",
+      "kern_sha256": "f3822233261a1c09313c542b29fc275ea9ef0971e280c44320ff25d2b2020f1e",
+      "peak": 0.018951416015625,
+      "max_error": 3.076717257499695e-05,
+      "rms_error": 1.1800765866188453e-05,
+      "input_sha256": "412bd68357acb132081b8545153ade2237b988132dbb956871d7a4adbf0f63ea"
+    },
+    {
+      "size": [
+        17,
+        1
+      ],
+      "additive": true,
+      "sigma": 8,
+      "passes": 4,
+      "gpu_sha256": "3471c3fdeb38469a75d9ba55626bf648e1e7cd70c4165cf2829030780d9ab0b8",
+      "kern_sha256": "526fa1eecef1cc596aa43f3893b3a31959fc082eb2abeddfbaaa96579fd54500",
+      "peak": 0.0265960693359375,
+      "max_error": 3.7128105759620667e-05,
+      "rms_error": 1.7430133724628268e-05,
+      "input_sha256": "e7b418ef173dda20de2040da1b13a53acbf885335838c58c55f40431a447a98f"
+    },
+    {
+      "size": [
+        8,
+        9
+      ],
+      "additive": false,
+      "sigma": 0.625,
+      "passes": 2,
+      "gpu_sha256": "db6702a103aad89087dd16fb5844485a7927f2427335b43babb5a0635b4993ad",
+      "kern_sha256": "54e0e05a8da21862a517d80392eb581c0b2ed016bd3c653dc18609ac9bb96527",
+      "peak": 0.806640625,
+      "max_error": 0.0009425878524780273,
+      "rms_error": 0.0002491682855645612,
+      "input_sha256": "813940828ed1b975a2ba79276d98c9fbfca345009983e6eeef564f70714199ce"
+    },
+    {
+      "size": [
+        8,
+        9
+      ],
+      "additive": true,
+      "sigma": 0.625,
+      "passes": 2,
+      "gpu_sha256": "f5457895566c6f302242a7a60063eacca5ada00c51db2e7f98d00bd04ef31025",
+      "kern_sha256": "513d3724430a9b559973f45f143e67cb477afeff846eeb57c61e0429dd4feb12",
+      "peak": 0.97265625,
+      "max_error": 0.0009061098098754883,
+      "rms_error": 0.0003550356155093217,
+      "input_sha256": "44ba46ac2d38c1072928f08310846ab5e077e63a102a6e55589d30c3dbd35313"
+    },
+    {
+      "size": [
+        11,
+        7
+      ],
+      "additive": false,
+      "sigma": 1.75,
+      "passes": 2,
+      "gpu_sha256": "11e96b3190fbbd2e3fb7635fcaf0cba444e65a137eb79890f72d06cfd3fd307e",
+      "kern_sha256": "c27a69998c101214038e380e4207da8b44bcec45188c2a18d92e15d18bf7d4a4",
+      "peak": 0.50634765625,
+      "max_error": 0.0005430281162261963,
+      "rms_error": 0.00015747230845639004,
+      "input_sha256": "e261fb1377ec9908711ff5b94506f7074cc530e047d65a09332ddff6c8c647a7"
+    },
+    {
+      "size": [
+        11,
+        7
+      ],
+      "additive": true,
+      "sigma": 1.75,
+      "passes": 2,
+      "gpu_sha256": "c32d593ab5e745cd599c25655ed9ae23be27c29a2b3e7139047169b2db2b068a",
+      "kern_sha256": "387993b7a1641a344d9f136cd84ee82fd2f6214a9c35ee7e87a70e57a23f03df",
+      "peak": 0.72119140625,
+      "max_error": 0.0007855892181396484,
+      "rms_error": 0.00028174099653046806,
+      "input_sha256": "c77112a94988170f5108791308aea90382d3031e9daea65a0c303a89e782d009"
+    },
+    {
+      "size": [
+        16,
+        19
+      ],
+      "additive": false,
+      "sigma": 3,
+      "passes": 2,
+      "gpu_sha256": "a449ff774136a9842c3c749f33d3153eeafbeb889572ba12e257be899cb0a16a",
+      "kern_sha256": "3f43fbb4f2722622acca2896279c98e80776b22e2a93f0ade64338daf80ba73b",
+      "peak": 0.5712890625,
+      "max_error": 0.0007541179656982422,
+      "rms_error": 0.00018188288670866392,
+      "input_sha256": "46f5fc64d2f69b1e16bd4aafb967782df3ea09e335bfd6181910908fb42cdfe3"
+    },
+    {
+      "size": [
+        16,
+        19
+      ],
+      "additive": true,
+      "sigma": 3,
+      "passes": 2,
+      "gpu_sha256": "f71d59adf29d08b1152ef2352a95a29ea2927196d3af07b64023844546dce94a",
+      "kern_sha256": "d0265dc22c369fe812d02bba28e25c55c0a211cfb5f536937a3f2901668c9054",
+      "peak": 0.7333984375,
+      "max_error": 0.000842750072479248,
+      "rms_error": 0.00028651513510256313,
+      "input_sha256": "eb2592db52da1d87a3d30d21b694c8a1f8724f41bd86eddb366ab1e052c28eeb"
+    },
+    {
+      "size": [
+        33,
+        19
+      ],
+      "additive": false,
+      "sigma": 3.125,
+      "passes": 4,
+      "gpu_sha256": "1173e329b9d7a4b1623d390ec38437bc121523f8b774e137cf1410514e51e122",
+      "kern_sha256": "6375b9ab7c69787e346c2cf95c71767e70a62ab6430fc71e05a5da004f5f6f06",
+      "peak": 0.52685546875,
+      "max_error": 0.0009218454360961914,
+      "rms_error": 0.0002675113781019277,
+      "input_sha256": "4780a488fbe5da3beea3677171efe759233878dd34ba44e98c3746dc0fccb114"
+    },
+    {
+      "size": [
+        33,
+        19
+      ],
+      "additive": true,
+      "sigma": 3.125,
+      "passes": 4,
+      "gpu_sha256": "936431b0d0457c0687b118128dc9e47de036ac1434c6d94ef71c2d06c5718e95",
+      "kern_sha256": "a85c634f1f0e439c369b3ab936a836fbbdb76c54d4b8566ab79efe6ea8189de1",
+      "peak": 0.77587890625,
+      "max_error": 0.0012134313583374023,
+      "rms_error": 0.00046381387524019964,
+      "input_sha256": "5830c96860bcddb539bc2046497a710084d48a9f7047202bfe38c0fcde07682d"
+    },
+    {
+      "size": [
+        43,
+        31
+      ],
+      "additive": false,
+      "sigma": 4.75,
+      "passes": 4,
+      "gpu_sha256": "3498a5b67dd82ff3028be7d75c65d6a51803068bd3548be6cb77275dda755da1",
+      "kern_sha256": "c93e39234aa090c65ec67823d7b3624f957c7c9b608d70da78ee15ba57694393",
+      "peak": 0.5009765625,
+      "max_error": 0.0007472634315490723,
+      "rms_error": 0.00026300858549238777,
+      "input_sha256": "6152fea60e90fc6e8d4634dfd0e6616148ea3696312581440d408e07eafa8dea"
+    },
+    {
+      "size": [
+        43,
+        31
+      ],
+      "additive": true,
+      "sigma": 4.75,
+      "passes": 4,
+      "gpu_sha256": "36d3ec78b7fe17dfe2bca44d04d17d014eeeb79883efb825d60f42983740ba76",
+      "kern_sha256": "088f6ead9067cfb037d54ba400d8d374e7060a38158ea34337a4e840844eaf1c",
+      "peak": 0.74267578125,
+      "max_error": 0.0011876821517944336,
+      "rms_error": 0.0004369197103432829,
+      "input_sha256": "f5748b308131c886faa0599afbd3c5a36e40da56421257461e7e94e96789e4e8"
+    },
+    {
+      "size": [
+        65,
+        33
+      ],
+      "additive": false,
+      "sigma": 9.5,
+      "passes": 4,
+      "gpu_sha256": "861b781ad4cca9eb8a57e7b88a8f293c219797c12c2644963328a73efcefd01d",
+      "kern_sha256": "dcee2ebaa083b3af0d4a4625ac4c8ab9f1d494a376fd681e0697704f3c30b658",
+      "peak": 0.459716796875,
+      "max_error": 0.000702202320098877,
+      "rms_error": 0.00023702448941772365,
+      "input_sha256": "900bab8d9ff44f25f43d3472e38052b30c3bd50a9f856b9c7842b035fe823bb3"
+    },
+    {
+      "size": [
+        65,
+        33
+      ],
+      "additive": true,
+      "sigma": 9.5,
+      "passes": 4,
+      "gpu_sha256": "620c54e3bc9e912bc6ac8a492f35d3856818a04094e2bedd0a81016eb81cc05e",
+      "kern_sha256": "51e248da8cbabb3ee0841c454501d0c110e18edd5b25e3fe6bca2b2a73a2cdcf",
+      "peak": 0.68359375,
+      "max_error": 0.001120924949645996,
+      "rms_error": 0.00037814571788734287,
+      "input_sha256": "626099ff0aa4769a89e000a41fd08b0baaa116f746d31c5c05490d6a50ed7283"
+    },
+    {
+      "size": [
+        83,
+        71
+      ],
+      "additive": false,
+      "sigma": 24,
+      "passes": 4,
+      "gpu_sha256": "b8b59c73b02d3e94e6028f6bb198ce3ef361a96b237dbf5c3096aca42e9f0637",
+      "kern_sha256": "9baf1314df139bd74ee8acf53a8e786e50f2ff4b8cda444143847bbf8b487b99",
+      "peak": 0.398681640625,
+      "max_error": 0.0006125867366790771,
+      "rms_error": 0.00019805324858308414,
+      "input_sha256": "b1e7a4a78994e734241c8ce623542edff0634d05a7bb1fbe009d14a948d649b0"
+    },
+    {
+      "size": [
+        83,
+        71
+      ],
+      "additive": true,
+      "sigma": 24,
+      "passes": 4,
+      "gpu_sha256": "705f554c3025ccfec70e0a27a97bd2a50890e06d48e31e5e2b452be994bbdcb0",
+      "kern_sha256": "7b965de0c19da1e1168b303d1378e8c323e43a1d60242bb790b84e16523bc8f0",
+      "peak": 0.5888671875,
+      "max_error": 0.0010589957237243652,
+      "rms_error": 0.0003288684704430177,
+      "input_sha256": "b4a081629c9f65b49e85189c3676aaff0db16fd7f962ea15dd314eadd6844f38"
+    },
+    {
+      "size": [
+        129,
+        65
+      ],
+      "additive": false,
+      "sigma": 64,
+      "passes": 4,
+      "gpu_sha256": "6dcaa5fe4be002ac281882606ebb0d3f1bdc9e52146163b3a1b4fd23b3f79b8e",
+      "kern_sha256": "0b6f19be23148f32bd0dc91c902816d20eecc3d01abff56492222c0752ab91ba",
+      "peak": 0.134765625,
+      "max_error": 0.00027257204055786133,
+      "rms_error": 8.419901183948452e-05,
+      "input_sha256": "3f6a98ce5da6fa4254abc9549f3f6399546c4cbde59bc2d791aaea12517104dd"
+    },
+    {
+      "size": [
+        129,
+        65
+      ],
+      "additive": true,
+      "sigma": 64,
+      "passes": 4,
+      "gpu_sha256": "8fb236df3423f8dd3f6ec2cdaaf989efe5e7ae960926ef6deb84a3935f0f7a8b",
+      "kern_sha256": "e18712dc20810e3f9e37ff35a04da580f7832508e193a86459dd7876e83a322f",
+      "peak": 0.1971435546875,
+      "max_error": 0.00036047399044036865,
+      "rms_error": 0.00012663104610026978,
+      "input_sha256": "ac2f4a8f68e8e2742e0b5a5216d967ecf3902a3d2f50f46c42ac70bd198f159e"
+    },
+    {
+      "size": [
+        1,
+        1
+      ],
+      "additive": false,
+      "sigma": 64,
+      "passes": 2,
+      "gpu_sha256": "153724da95e3b22fcaf18145c75aec99f692ea0c67ddcbee86b57fac7439c17e",
+      "kern_sha256": "6ae083ef566bf1aa42e06f250eccaec5e64a0a608e714bd2787067db04ec8354",
+      "peak": 3.904104232788086e-05,
+      "max_error": 4.001958586741239e-08,
+      "rms_error": 2.4681506422374607e-08,
+      "input_sha256": "df155db7e5fd238e41275286159c04874fee5ee95e6d42bc526a80e55020667f"
+    },
+    {
+      "size": [
+        1,
+        1
+      ],
+      "additive": true,
+      "sigma": 64,
+      "passes": 2,
+      "gpu_sha256": "153724da95e3b22fcaf18145c75aec99f692ea0c67ddcbee86b57fac7439c17e",
+      "kern_sha256": "6ae083ef566bf1aa42e06f250eccaec5e64a0a608e714bd2787067db04ec8354",
+      "peak": 3.904104232788086e-05,
+      "max_error": 4.001958586741239e-08,
+      "rms_error": 2.4681506422374607e-08,
+      "input_sha256": "6fb4e4b1363cf5a8f94a8d213a58e1750fbe5d6804a68a003b6ffdfa3c068e8b"
+    }
+  ]
+}

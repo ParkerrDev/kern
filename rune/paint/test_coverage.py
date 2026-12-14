@@ -178,7 +178,7 @@ def channels():
     text = (HERE / "srgb.kn").read_text()
     if text != srgb.generate():
         raise AssertionError("sRGB table differs from generator")
-    body = (HERE / "transfer.kn").read_text() + (HERE / "alpha.kn").read_text()
+    body = (HERE / "alpha.kn").read_text() + (HERE / "transfer.kn").read_text()
     text += probe(
         body,
         8,
