@@ -1,4 +1,4 @@
-"""Stage independently replayable timing and GIF programs for six desktop targets."""
+"""Stage independently replayable timing, GIF and APNG programs for six desktop targets."""
 
 import argparse
 import shutil
@@ -7,6 +7,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from native.stream import build
+from rune.apng import build as apng
+from rune.apng import cases as png_cases
 
 from .build import HERE, compile_task, source
 from .cases import write_cases
@@ -14,11 +16,20 @@ from .cases import write_cases
 PROGRAMS = ("timing", "gif")
 
 
+def sources():
+    return {
+        "gif": source(gif=True),
+        "timing": source(),
+        "apng": apng.source(),
+        "png-disposal": apng.source(png_disposal=True),
+    }
+
+
 def modules(work):
     expected = {}
-    for name in PROGRAMS:
+    for name, text in sources().items():
         task = work / f"{name}.kn"
-        task.write_text(source(gif=name == "gif"))
+        task.write_text(text)
         for cpu in build.CPUS:
             data, _, _ = build.module(work, task, cpu)
             expected[cpu, name] = data
@@ -28,18 +39,27 @@ def modules(work):
 def prepare(folder, work, target, expected):
     cpu, system = build.TARGETS[target]
     folder.mkdir()
-    for name in PROGRAMS:
+    for name in (*PROGRAMS, *png_cases.PROGRAMS):
         program = folder / (name + (".exe" if system == "windows" else ""))
         second = work / program.name
         for path in (program, second):
-            compile_task(path, target, gif=name == "gif")
+            if name in png_cases.PROGRAMS:
+                apng.compile_task(path, target, png_disposal=name == "png-disposal")
+            else:
+                compile_task(path, target, gif=name == "gif")
         image = program.read_bytes()
         if image != second.read_bytes():
             raise ValueError(f"nonreproducible build for {target}/{name}")
         if image.count(expected[cpu, name]) != 1:
             raise ValueError(f"changed embedded module for {target}/{name}")
         print(target, name, sha256(image).hexdigest(), flush=True)
-    for path in (HERE / "replay.py", HERE / "protocol.py", work / "cases.json"):
+    for path in (
+        HERE / "replay.py",
+        HERE / "protocol.py",
+        work / "cases.json",
+        apng.HERE / "replay_apng.py",
+        work / "apng.json",
+    ):
         shutil.copyfile(path, folder / path.name)
 
 
@@ -53,6 +73,7 @@ def stage(output):
         root = work / "kits"
         root.mkdir()
         write_cases(work / "cases.json")
+        png_cases.write_cases(work / "apng.json")
         expected = modules(work)
         for target in build.TARGETS:
             prepare(root / target, work, target, expected)

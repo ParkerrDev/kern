@@ -1,0 +1,246 @@
+  # The four checksum bytes provide safe lookahead. No symbol can
+  # consume them, even when the last block is truncated mid-code.
+  proc zbits(n) {
+    if zpos + n > zstop { return -1; }
+    let chunk = shr(load32(compressed, zpos / 8), bit(zpos, 7));
+    zpos = zpos + n;
+    return bit(chunk, shl(1, n) - 1);
+  }
+
+  proc ztree(slot, start, total, codes) {
+    var i = 1;
+    while i <= 15 {
+      zcount[slot + i] = 0;
+      i = i + 1;
+    }
+    i = 0;
+    while i < total {
+      let width = zwidth[start + i];
+      if width != 0 { zcount[slot + width] = zcount[slot + width] + 1; }
+      i = i + 1;
+    }
+    var free = 1;
+    var end = start;
+    i = 1;
+    while i <= 15 {
+      free = 2 * free - zcount[slot + i];
+      if free < 0 { return 64; }
+      zbase[slot + i] = end;
+      znext[i] = end;
+      end = end + zcount[slot + i];
+      i = i + 1;
+    }
+    # Only a one-bit singleton or an unused distance alphabet can have gaps.
+    if free > 0 {
+      if codes != 0 { return 64; }
+      if end == start {
+        if slot == 0 { return 64; }
+      } else {
+        if end != start + 1 || zcount[slot + 1] != 1 { return 64; }
+      }
+    }
+    i = 0;
+    while i < total {
+      let width = zwidth[start + i];
+      if width != 0 {
+        zsymbols[znext[width]] = i;
+        znext[width] = znext[width] + 1;
+      }
+      i = i + 1;
+    }
+    return 0;
+  }
+
+  proc zsymbol(slot) {
+    var pending = shr(load32(compressed, zpos / 8), bit(zpos, 7));
+    var code = 0;
+    var width = 1;
+    while width <= 15 && zpos + width <= zstop {
+      code = 2 * code + bit(pending, 1);
+      let count = zcount[slot + width];
+      if code < count {
+        zpos = zpos + width;
+        return zsymbols[zbase[slot + width] + code];
+      }
+      code = code - count;
+      pending = shr(pending, 1);
+      width = width + 1;
+    }
+    return -1;
+  }
+
+  proc zfixed() {
+    var i = 0;
+    while i < 144 { zwidth[i] = 8; i = i + 1; }
+    while i < 256 { zwidth[i] = 9; i = i + 1; }
+    while i < 280 { zwidth[i] = 7; i = i + 1; }
+    while i < 288 { zwidth[i] = 8; i = i + 1; }
+    while i < 320 { zwidth[i] = 5; i = i + 1; }
+    if ztree(0, 0, 288, 0) != 0 { return 64; }
+    return ztree(16, 288, 32, 0);
+  }
+
+  proc zorder(i) {
+    if i < 3 { return 16 + i; }
+    if i == 3 { return 0; }
+    if bit(i, 1) == 1 { return 8 - (i - 3) / 2; }
+    return 8 + (i - 4) / 2;
+  }
+
+  proc zlengths(total) {
+    var i = 0;
+    while i < total {
+      let code = zsymbol(0);
+      if code < 0 { return 64; }
+      if code < 16 {
+        zwidth[i] = code;
+        i = i + 1;
+      } else {
+        var width = 0;
+        var minimum = 3;
+        var extra = 3;
+        if code == 16 {
+          if i == 0 { return 64; }
+          width = zwidth[i - 1];
+          extra = 2;
+        }
+        if code == 18 { minimum = 11; extra = 7; }
+        let add = zbits(extra);
+        let end = i + minimum + add;
+        if add < 0 || end > total { return 64; }
+        while i < end { zwidth[i] = width; i = i + 1; }
+      }
+    }
+    return 0;
+  }
+
+  proc zdynamic() {
+    let literals = 257 + zbits(5);
+    let distances = 1 + zbits(5);
+    let codes = 4 + zbits(4);
+    if literals < 257 || literals > 286 || distances < 1 || codes < 4 { return 64; }
+    var i = 0;
+    while i < 19 {
+      var width = 0;
+      if i < codes {
+        width = zbits(3);
+        if width < 0 { return 64; }
+      }
+      zwidth[zorder(i)] = width;
+      i = i + 1;
+    }
+    if ztree(0, 0, 19, 1) != 0 || zlengths(literals + distances) != 0 { return 64; }
+    if zwidth[256] == 0 || ztree(0, 0, literals, 0) != 0 { return 64; }
+    return ztree(16, literals, distances, 0);
+  }
+
+  proc zlength(code) {
+    if code <= 264 { return code - 254; }
+    if code == 285 { return 258; }
+    if code > 285 { return -1; }
+    let extra = 1 + (code - 265) / 4;
+    let low = zbits(extra);
+    if low < 0 || (code == 284 && low == 31) { return -1; }
+    return 3 + shl(4 + bit(code - 265, 3), extra) + low;
+  }
+
+  proc zdistance() {
+    let code = zsymbol(16);
+    if code < 0 || code > 29 { return -1; }
+    if code < 4 { return code + 1; }
+    let extra = code / 2 - 1;
+    let low = zbits(extra);
+    if low < 0 { return -1; }
+    return 1 + shl(2 + bit(code, 1), extra) + low;
+  }
+
+  proc zblock(limit) {
+    while zpos < zstop {
+      let symbol = zsymbol(0);
+      if symbol == 256 { return 0; }
+      if symbol < 0 || zused == limit { return 64; }
+      if symbol < 256 {
+        inflated[zused] = symbol;
+        zused = zused + 1;
+      } else {
+        let length = zlength(symbol);
+        if length < 0 || length > limit - zused { return 64; }
+        let distance = zdistance();
+        if distance < 1 || distance > zused || distance > zwindow { return 64; }
+        # Each copy can read bytes produced by the preceding copy.
+        let end = zused + length;
+        var ready = distance;
+        while zused < end {
+          var take = end - zused;
+          if take > ready { take = ready; }
+          copybytes(inflated, zused, inflated, zused - ready, take);
+          zused = zused + take;
+          ready = ready + take;
+        }
+      }
+    }
+    return 64;
+  }
+
+  proc zstored(limit) {
+    zpos = (zpos + 7) / 8 * 8;
+    let count = zbits(16);
+    if count < 0 || count + zbits(16) != 65535 { return 64; }
+    if count > limit - zused || count * 8 > zstop - zpos { return 64; }
+    copybytes(inflated, zused, compressed, zpos / 8, count);
+    zused = zused + count;
+    zpos = zpos + count * 8;
+    return 0;
+  }
+
+  proc zadler(at) {
+    # With at most 16,779,264 bytes the larger sum fits in 56 bits.
+    var a = 1;
+    var b = 0;
+    var i = 0;
+    while i < zused {
+      a = a + inflated[i];
+      b = b + a;
+      i = i + 1;
+    }
+    if b % 65521 != 256 * compressed[at] + compressed[at + 1] { return 64; }
+    if a % 65521 != 256 * compressed[at + 2] + compressed[at + 3] { return 64; }
+    return 0;
+  }
+
+  proc inflate(n, expected) {
+    if n < 8 || n > len(compressed) || n > 16777216 { return 64; }
+    if expected < 0 || expected > len(inflated) || expected > 16779264 { return 64; }
+    let cmf = compressed[0];
+    let flags = compressed[1];
+    if bit(cmf, 15) != 8 || cmf >= 128 || bit(flags, 32) != 0 { return 64; }
+    if (cmf * 256 + flags) % 31 != 0 { return 64; }
+    zwindow = shl(256, cmf / 16);
+    zused = 0;
+    zpos = 16;
+    zstop = (n - 4) * 8;
+    var blocks = 0;
+    var final = 0;
+    var fixed = 0;
+    while final == 0 {
+      blocks = blocks + 1;
+      if blocks > 65536 { return 64; }
+      final = zbits(1);
+      let kind = zbits(2);
+      if kind < 0 || kind == 3 { return 64; }
+      if kind == 0 {
+        if zstored(expected) != 0 { return 64; }
+      } else {
+        if kind == 1 {
+          if fixed == 0 && zfixed() != 0 { return 64; }
+          fixed = 1;
+        } else {
+          if zdynamic() != 0 { return 64; }
+          fixed = 0;
+        }
+        if zblock(expected) != 0 { return 64; }
+      }
+    }
+    if (zpos + 7) / 8 != n - 4 || zused != expected { return 64; }
+    return zadler(n - 4);
+  }

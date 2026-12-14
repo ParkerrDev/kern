@@ -72,6 +72,7 @@ Each row is a piece of an upstream library. The tests exercise external laws and
 | [Image](image) | Whole-pixel placement at rest |
 | [Image reduction](mips) | Generate linear-light mip levels, select one for each draw and pack the selected levels into [multiple pages](paint/pages.md). The [six native runs](../docs/mip-replay.json) matched 88 levels and 198 selections each. |
 | [Animated images](animated) | Read GIF, WebP and APNG timelines, select frames and decode GIF pixels for Paint |
+| [Animated PNG](apng) | Decode noninterlaced RGBA8 frames with Rune or PNG disposal rules |
 | [Texture atlas](atlas) | Slot retention and shelf resizing during allocation, trim and reset |
 | [Scroll](scroll) | Reveal and center in a clipped vertical viewport |
 | [Text](text) | Caret offsets across one change to displayed text |

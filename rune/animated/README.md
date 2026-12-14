@@ -36,7 +36,7 @@ All numbers are little-endian. [protocol.py](protocol.py) encodes requests and d
 * The file limit is 16 MiB. A timeline holds up to 65,536 frames. A recognizable file with no frame ends can only answer a request without samples. The GIF canvas is at most 2,048 by 2,048 pixels. The sum of the decoded rectangles through the requested frame cannot exceed 16,777,216 pixels. GIF LZW minimum code sizes range from 2 through 8. The decoder requires an end code and a sub-block terminator.
 * Invalid requests and unrepresentable deadlines return status 64 without a reply. Host input and output limits can reject a transaction before the task runs. At very large times binary64 rounding can collapse adjacent deadlines.
 
-Timing follows Rune's permissive prefix scans, including partial files. A timing result cannot certify image integrity. The GIF decoder checks the pixel stream through the requested frame. Later compressed frames may still be invalid. WebP and APNG pixel decoding, color profiles, streaming frame caches and playback controls remain open.
+Timing follows Rune's permissive prefix scans, including partial files. A timing result cannot certify image integrity. The GIF decoder checks the pixel stream through the requested frame. Later compressed frames may still be invalid. The [APNG decoder](../apng) handles noninterlaced RGBA8. WebP pixel decoding, other PNG formats, color profiles, streaming frame caches and playback controls remain open.
 
 ## Verify
 

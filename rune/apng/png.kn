@@ -1,0 +1,160 @@
+  proc png_word(pos) {
+    return 65536 * png_short(pos) + png_short(pos + 2);
+  }
+
+  proc crc_init() {
+    var i = 0;
+    while i < 256 {
+      var v = u64(i);
+      var j = 0;
+      while j < 8 {
+        if bit(v, 1u) != 0u { v = bxor(shr(v, 1), 3988292384u); }
+        else { v = shr(v, 1); }
+        j = j + 1;
+      }
+      crc_table[i] = i64(v);
+      i = i + 1;
+    }
+    return 0;
+  }
+
+  proc valid_crc(start, end) {
+    var crc = 4294967295u;
+    var i = start;
+    while i < end {
+      let index = i64(bit(bxor(crc, u64(data[i])), 255u));
+      crc = bxor(shr(crc, 8), u64(crc_table[index]));
+      i = i + 1;
+    }
+    if bxor(crc, 4294967295u) != u64(png_word(end)) { return 64; }
+    return 0;
+  }
+
+  proc append_png(start, n) {
+    if n > len(compressed) - packed { return 64; }
+    copybytes(compressed, packed, data, start, n);
+    packed = packed + n;
+    return 0;
+  }
+
+  proc draw_png(control, frame, wanted) {
+    var w = screen_w;
+    var h = screen_h;
+    var x = 0;
+    var y = 0;
+    var blend = 0;
+    var dispose = 2;
+    var remaining = 1;
+    # A poster has no frame control and never contributes to the canvas.
+    if control != 0 {
+      w = png_word(control + 4);
+      h = png_word(control + 8);
+      x = png_word(control + 12);
+      y = png_word(control + 16);
+      dispose = data[control + 24];
+      blend = data[control + 25];
+      if dispose > 2 || blend > 1 { return 64; }
+      if frame <= wanted { remaining = wanted - frame; }
+      else { dispose = 2; }
+    }
+    if w < 1 || h < 1 || w > screen_w - x || h > screen_h - y { return 64; }
+    if w * h > pixel_budget { return 64; }
+    pixel_budget = pixel_budget - w * h;
+    let n = h * (4 * w + 1);
+    if inflate(packed, n) != 0 { return 64; }
+    packed = 0;
+    if control == 0 || frame > wanted {
+      return apng_draw(n, x, y, w, h, blend, 2, 1);
+    }
+    return rune_draw(n, x, y, w, h, blend, dispose, remaining);
+  }
+
+  proc png_header() {
+    if size < 33 || load64(data, 0) != 727905341920923785u { return 64; }
+    if png_word(8) != 13 || load32(data, 12) != 1380206665 { return 64; }
+    if valid_crc(12, 29) != 0 { return 64; }
+    screen_w = png_word(16);
+    screen_h = png_word(20);
+    if screen_w < 1 || screen_w > 2048 || screen_h < 1 || screen_h > 2048 { return 64; }
+    if data[24] != 8 || data[25] != 6 || png_short(26) != 0 || data[28] != 0 { return 64; }
+    return 0;
+  }
+
+  proc render_png(wanted) {
+    var pos = 33;
+    var declared = 0;
+    var palette = 0;
+    var control = 0;
+    var accepts_fd = 0;
+    var count = 0;
+    var seq = 0;
+    var idat = 0;
+    pixel_budget = 16777216;
+    while pos + 12 <= size {
+      let n = png_word(pos);
+      let kind = load32(data, pos + 4);
+      let p = pos + 8;
+      if p + n + 4 > size { return 64; }
+      if valid_crc(pos + 4, p + n) != 0 { return 64; }
+      if idat == 1 && kind != 1413563465 { idat = 2; }
+      if kind == 1280598881 {  # acTL
+        if declared != 0 || idat != 0 || n != 8 || png_word(p) != frames { return 64; }
+        declared = 1;
+      }
+      if kind == 1280598886 {  # fcTL
+        if declared == 0 || n != 26 || png_word(p) != seq { return 64; }
+        if idat != 0 {
+          if draw_png(control, count - 1, wanted) != 0 { return 64; }
+        } else {
+          if control != 0 || png_word(p + 4) != screen_w || png_word(p + 8) != screen_h { return 64; }
+        }
+        if idat != 0 { accepts_fd = 1; }
+        control = p;
+        count = count + 1;
+        seq = seq + 1;
+      }
+      if kind == 1413563465 {  # IDAT
+        if declared == 0 || idat == 2 || append_png(p, n) != 0 { return 64; }
+        idat = 1;
+      }
+      if kind == 1413571686 {  # fdAT
+        if accepts_fd == 0 || n < 4 || png_word(p) != seq { return 64; }
+        if append_png(p + 4, n - 4) != 0 { return 64; }
+        seq = seq + 1;
+      }
+      if kind == 1145980233 {  # IEND
+        if n != 0 || p + 4 != size || count != frames || idat == 0 { return 64; }
+        return draw_png(control, count - 1, wanted);
+      }
+      if kind == 1163152464 {  # PLTE
+        if palette != 0 || idat != 0 || n < 3 || n > 768 || n % 3 != 0 { return 64; }
+        palette = 1;
+      }
+      if bit(kind, 32) == 0 && kind != 1413563465 && kind != 1163152464 { return 64; }
+      if kind == 1397641844 { return 64; }
+      var j = 0;
+      while j < 4 {
+        let c = bit(data[pos + 4 + j], 223);
+        if c < 65 || c > 90 { return 64; }
+        j = j + 1;
+      }
+      pos = p + n + 4;
+    }
+    return 64;
+  }
+
+  proc main() {
+    if receive() != 0 || load32(header, 12) != 1 { return 64; }
+    if crc_init() != 0 || png_header() != 0 || scan() != 0 || frames == 0 { return 64; }
+    let offset = 12 + 8 * frames;
+    if sample(from_bits64(load64(queries, 0)), load32(header, 8), offset) != 0 { return 64; }
+    if render_png(load32(result, offset)) != 0 { return 64; }
+    store32(header, 0, 826753355);
+    store32(header, 4, screen_w);
+    store32(header, 8, screen_h);
+    store32(header, 12, frames);
+    write(1, header, 0, 16);
+    write(1, result, offset, 16);
+    write(1, canvas, 0, 4 * screen_w * screen_h);
+    return 0;
+  }

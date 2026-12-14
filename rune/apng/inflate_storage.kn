@@ -1,0 +1,10 @@
+  var zpos;
+  var zstop;
+  var zused;
+  var zwindow;
+  # The two trees share slots 1..15 and 17..31, indexed by bit width.
+  words zcount[32];
+  words zbase[32];
+  words znext[16];
+  buf zwidth[320];
+  words zsymbols[320];
