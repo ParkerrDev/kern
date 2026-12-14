@@ -68,6 +68,25 @@ def geometry_mutants(folder, arch, runner, cmd):
         assert rows != original and answers != result
 
 
+def separator_selection(cmd):
+    # U+2028 between two like letters follows their run. U+2029 resets
+    # to the paragraph direction. Select only the separator in both orders.
+    for version in (17, 18):
+        lower = ("ب\u2028ب", 1, 24, 17, 5)
+        upper = ("a\u2028a", 2, 24, 17, 5)
+        cases = [lower, upper, ("ب\u2029ب", 1, 24, 17, 5), ("a\u2029a", 2, 24, 17, 5)]
+        queries = [[(2, a, a+3, 0), (2, a+3, a, 0)] for a in (2, 1, 2, 1)]
+        layouts, raw = replay(cmd, cases, version, queries)
+        assert all(unpack_from("<II", row) == (0, 2) for row in layouts)
+        boxes = list(iter_unpack("<2I4f", raw))
+        assert len(boxes) == 8 and boxes[::2] == boxes[1::2]
+        assert all(count == 1 and row == 0 for count, row, *_ in boxes)
+        assert boxes[0][2] < boxes[0][4] == 0
+        assert 24 == boxes[2][2] < boxes[2][4]
+        assert 0 < boxes[4][2] < boxes[4][4]
+        assert boxes[6][2] < boxes[6][4] < 24
+
+
 def mixed_mutant(folder, arch, runner, cmd):
     case = ("س AV.txt", 0, 22, 16, 1)
     actions = [[caret(4), hit(10, 26), (2, 3, 5, 0)]]
@@ -214,6 +233,7 @@ def main():
             cmd = [*runner, build(arch, folder, HERE/"wrap.kn")]
             commands[arch] = cmd
             geometry_mutants(folder, arch, runner, cmd)
+            separator_selection(cmd)
             mixed_mutant(folder, arch, runner, cmd)
             fallback(cmd)
             print(arch, negatives(cmd), "refusals, 13 mutants, fallback and capacity checks", flush=True)

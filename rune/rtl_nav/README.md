@@ -14,11 +14,35 @@ Other faces are outside the contract.
 Set flag 4 to accept empty fields and split on CRLF, CR, LF, U+2028
 or U+2029. Without it, empty text and CRLF require fallback. With
 the reference fonts available through `RUNE_ROOT`, run
-`python3 -B -m rune.rtl_nav.test_hard`. For each text profile (17
-and 18), the test checks 441 layouts and 315,534 key transitions on
-Linux x86-64 and emulated AArch64. It checks that even empty paragraphs
-occupy a line and pins the navigation output. This test compares the two
-Kern builds. The Rune probe covers the default mode separately.
+`python3 -B -m rune.rtl_nav.test_hard`. It checks 441 layouts, 8,106
+caret placements, 68,577 pointer hits, 49,431 directed selections and
+315,534 key transitions per profile on Linux x86-64 and emulated AArch64.
+The replay checks the [counts](paragraphs.kn) against the actual records.
+The default run compares against SHA-256 digests captured from Rune.
+
+To compare the complete records directly, build the
+[hit probe](../bidi_hit/README.md#verification) and
+[visual probe](../visual/README.md#checks) in disposable source exports.
+Use the original editor revision for each profile. Updating Unicode
+dependencies alone leaves the soft End behavior unchanged.
+
+| Profile | Rune revision | unicode-segmentation | ICU4X |
+| --- | --- | --- | --- |
+| 17 | [6310d142](https://github.com/anomalyco/rune/tree/6310d14246e7dc3955f74990ef5604388c18e086) | 1.13.3 | 2.3 |
+| 18 | [30b9bd61](https://github.com/anomalyco/rune/tree/30b9bd61eef04f10d510a97c65446ed38aa895b8) | 1.14.0 | 2.4 |
+
+Pass the hit executable first for each revision.
+
+```sh
+python3 -B -m rune.rtl_nav.test_hard \
+  --rust17 "$HIT17" "$VISUAL17" --rust18 "$HIT18" "$VISUAL18"
+```
+
+Rune receives the original UTF-8 and emergency wrap setting. Only Kern
+needs flag 4. The comparison maps the synthetic space in an empty Rune
+field to byte zero, keeps its metrics and checks both selection orders.
+In particular a line separator between Arabic letters can highlight
+the left edge even when the paragraph flows from left to right.
 
 ## Two positions at a wrap
 

@@ -25,8 +25,14 @@
     let end = origin+f64(bh_px(bh_lines[row].advance));
     var count = n;
     var newline = f64(0);
-    if b >= last { newline = bh_newline[row]; }
-    if bd_size[0].base == 1 { count = bh_interval(count,row,origin-newline,origin); }
+    # The separator can belong to a run opposite the paragraph base.
+    # Its own direction determines which end receives the highlight.
+    var rtl = 0;
+    if b >= last && last > first {
+      newline = bh_newline[row];
+      rtl = bd_atoms[last-1].level%2;
+    }
+    if rtl == 1 { count = bh_interval(count,row,origin-newline,origin); }
     if a <= first && last <= b {
       count = bh_interval(count,row,origin,end);
     } else {
@@ -41,7 +47,7 @@
         j = j+1;
       }
     }
-    if bd_size[0].base == 0 { count = bh_interval(count,row,end,end+newline); }
+    if rtl == 0 { count = bh_interval(count,row,end,end+newline); }
     return count;
   }
 

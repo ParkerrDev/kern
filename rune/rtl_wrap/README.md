@@ -51,6 +51,8 @@ instructions](../rtl/README.md). Validate their hashes in the host.
    Modes 0, 1 and 2 mean auto, LTR and RTL. Choose profile 17 or 18.
    Use integral pixels 1 through 128 and width 1 through 65535.
    Use 0 for ordinary breaks or 1 to allow emergency grapheme breaks.
+   Add 4 to accept empty text, CR, CRLF, U+2028 and U+2029 as well
+   as LF. CRLF occupies one cluster with no interior caret stop.
    An overwide first cluster still occupies a row.
 2. Check the return value. Zero makes `rw_reply[0]` and the geometry
    valid until the next preparation or reuse of scratch storage. Reflow
@@ -91,7 +93,11 @@ individual heights round separately. This can leave a one-pixel gap
 or overlap. Use the prepared index directly, without passing the
 bands through the external measured-line reader. Run origins round
 in binary32, and selection widths accumulate in binary64 within each
-run. The newline highlight uses the original font metrics.
+run. The newline highlight uses the original font metrics. Its position
+follows the separator's own run. For example, select UTF-8 bytes [2,5)
+in `ب\u2028ب` with LTR direction, flags 5, 17 px and width 24. The
+selection reaches from x about -8.976 to zero. Replace U+2028 with
+U+2029 and the selection starts at the opposite edge, x about 16.881.
 
 ## Stream and fallback
 
@@ -118,7 +124,8 @@ A nonzero status returns only WrapReply with all counts zero. The
 driver consumes the query bytes and skips their replies. Status 1
 means unsupported text, 2 missing glyph or mirror, 3 unsupported
 cluster, 4 unsupported font layout, 5 empty text or unavailable
-line geometry. Empty Rune text would require a synthetic space.
+line geometry. With flag 4 an empty field measures a synthetic space
+and exposes one caret at byte zero without an editable cluster.
 Bad headers, invalid UTF-8, invalid query coordinates or boundaries,
 truncation, invalid font reads and exhausted budgets exit 2.
 Already emitted layouts and earlier answers remain in the stream.
@@ -127,7 +134,9 @@ Coverage includes the [Arabic repertoire](../rtl/README.md), printable
 ASCII, Arabic-Indic digits, U+060C, U+061B, U+061F, U+066A through
 U+066C, selected mirrored symbols and LF. An Arabic letter may have
 one supported mark and an optional joining control. Unsupported fields
-include accented Latin, Hebrew, isolates, CRLF, tabs and stacked marks.
+include accented Latin, Hebrew, isolates, tabs and stacked marks.
+CRLF requires flag 4. Use the [hard break replay](../rtl_nav/README.md#hard-paragraph-breaks)
+to check empty paragraphs and all five separator forms.
 Both reviewed fonts lack Hebrew letters. The probe checks all 27
 letters U+05D0 through U+05EA for missing glyphs.
 

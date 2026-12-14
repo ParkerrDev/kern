@@ -1,0 +1,7 @@
+# Replay counts per Linux target. Versions identify Rune editor profiles.
+# Include the fixed fields and the seeded cases in the same order.
+table paragraphs {
+  profile layouts lines carets hits selections traces transitions
+  17 441 1579 8106 68577 49431 113190 315534
+  18 ^ ^ ^ ^ ^ ^ ^
+}
