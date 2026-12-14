@@ -1,0 +1,11 @@
+law letters(a,b,s) req 1<=a<=3 && 1<=b<=3 = main(0,a,b,s,0)==1
+law flags(s) = main(0,6,6,s,0)==1 && main(0,0,6,s,0)==0
+law spaces(s) = (main(0,7,7,s,0)==1) == (s==0)
+law connectors(a) req 1<=a<=5 = main(0,5,a,0,0)==1 && main(0,a,5,0,0)==1
+law hard(a,b) req 8<=a<=10 = main(0,a,b,0,0)==0 && main(0,b,a,0,0)==0
+law quote(a) req 1<=a<=3 = main(1,a,14,0,0)==(if a==2 {4} else {a})
+law medial(a,b) = 0<=main(1,a,b,0,0)<=4
+law decimal(a,b) = (main(2,46,a,b,0)==0) == (a==3 && b==3)
+law colon(a,b) = main(2,58,a,b,0)==1
+law affinity(a,b) = (main(3,a,b,1,0)==1) == (a==b && b>0)
+law interior(a,b,c,d) req a>b = main(3,a,b,c,d)==0

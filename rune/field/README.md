@@ -74,6 +74,10 @@ version that Rune links. The manual Backspace fold below uses Unicode 17.
 
 ### Word stops
 
+For plain Linux fields, [word stops](../word) scan the UTF-8 bytes and
+return both movement targets and the independent Select Word range. The
+following steps also support hosts that supply their own runs and pills.
+
 Split each hard line into runs with a UAX #29 word segmenter: class 0 for
 a segment with a letter, digit or underscore, 1 for other symbols (one run
 for adjacent symbols) and 2 for whitespace (merged). A line feed is a run

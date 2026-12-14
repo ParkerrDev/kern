@@ -1,0 +1,4 @@
+fn main(op,a,b,c,d) =
+  if op == 0 { wd_join(a,b,c) } else {
+  if op == 1 { wd_infix(a,b) } else {
+  if op == 2 { wd_split(a,b,c) } else { wd_affinity(a,b,c,d) } } }

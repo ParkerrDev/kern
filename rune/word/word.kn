@@ -1,0 +1,19 @@
+include "field/key.kn"
+include "field/move.kn"
+include "field/word.kn"
+include "word/data.kn"
+include "word/rules.kn"
+include "word/layout.kn"
+layout WordRequest { size:i32, anchor:i32, focus:i32, version:i32, full:i32 }
+task {
+  include "word/storage.kn"
+  buf wd_request: WordRequest[1];
+  buf wd_result: WordEdit[8];
+  include "word/lookup.kn"
+  include "word/decode.kn"
+  include "word/select.kn"
+  include "word/dictionary.kn"
+  include "word/runs.kn"
+  include "word/motion.kn"
+  include "word/stream.kn"
+}

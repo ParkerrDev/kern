@@ -1,0 +1,81 @@
+  proc wd_chord(size,anchor,focus,i) {
+    var key = i%4;
+    if key >= 2 { key = key+4; }
+    let mods = 10+i/4;
+    let action = field_key(key,0,mods,0,0);
+    let unit = field_key(key,0,mods,0,1);
+    let extend = field_key(key,0,mods,0,2);
+    var dest = wd_stops[0].previous;
+    if key%2 == 1 { dest = wd_stops[0].following; }
+    if action == 1 && (unit == 2 || unit == 3) {
+      wd_result[i].anchor = field_move(size,anchor,focus,unit,extend,dest,0);
+      wd_result[i].focus = field_move(size,anchor,focus,unit,extend,dest,1);
+      wd_result[i].removed = 0;
+    } else {
+      if unit != 1 || (action != 2 && action != 3) { fail("unexpected word chord"); }
+      let caret = field_edit(size,anchor,focus,action,dest,0,3);
+      wd_result[i].anchor = caret;
+      wd_result[i].focus = caret;
+      wd_result[i].removed = field_edit(size,anchor,focus,action,dest,0,1);
+    }
+    return 0;
+  }
+
+  proc wd_read(rows) {
+    var pos = read(0,wd_request,0,WordRequest.size);
+    if pos == 0 { return 0; }
+    if rows >= 131072 { fail("word request limit"); }
+    while pos < WordRequest.size {
+      let got = read(0,wd_request,pos,WordRequest.size-pos);
+      if got == 0 { fail("short word request"); }
+      pos = pos+got;
+    }
+    let size = wd_request[0].size;
+    if size < 0 || size > len(wd_text) { fail("invalid word request size"); }
+    pos = 0;
+    while pos < size {
+      let got = read(0,wd_text,pos,size-pos);
+      if got == 0 { fail("short word text"); }
+      pos = pos+got;
+    }
+    return 1;
+  }
+
+  proc main() {
+    var pos = 0;
+    while pos < 4 {
+      let got = read(0,wd_request,pos,4-pos);
+      if got == 0 { fail("short dictionary header"); }
+      pos = pos+got;
+    }
+    let length = wd_request[0].size;
+    if length < 0 || length > len(wd_lexicon) { fail("invalid dictionary size"); }
+    pos = 0;
+    while pos < length {
+      let got = read(0,wd_lexicon,pos,length-pos);
+      if got == 0 { fail("short dictionary"); }
+      pos = pos+got;
+    }
+    wd_index(length);
+    var rows = 0;
+    while rows <= 131072 && wd_read(rows) == 1 {
+      let size = wd_request[0].size;
+      let anchor = wd_request[0].anchor;
+      wd_boundary(size,anchor);
+      let focus = wd_request[0].focus;
+      let full = wd_request[0].full;
+      if full < 0 || full > 1 { fail("invalid word mode"); }
+      if wd_seek(size,focus,wd_request[0].version) < 0 { fail("word dictionary required"); }
+      write(1,wd_stops,0,WordRange.size);
+      if full == 1 {
+        var i = 0;
+        while i < 8 {
+          wd_chord(size,anchor,focus,i);
+          i = i+1;
+        }
+        write(1,wd_result,0,8*WordEdit.size);
+      }
+      rows = rows+1;
+    }
+    return 0;
+  }

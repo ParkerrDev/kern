@@ -1,0 +1,129 @@
+  # Sorted unique NUL-terminated UTF-8 words, indexed once at startup.
+  proc wd_index(size) {
+    if size < 0 || size > len(wd_lexicon) { fail("word dictionary size"); }
+    if utf8(wd_lexicon,0,size) != size { fail("word dictionary utf8"); }
+    var count = 0;
+    var i = 0;
+    while i < size {
+      if count >= 524288 { fail("word dictionary capacity"); }
+      let start = i;
+      while i < size && wd_lexicon[i] != 0 { i = i+1; }
+      if i == size || i == start || i-start > 256 { fail("word dictionary entry"); }
+      if count > 0 {
+        let prev = wd_offsets[count-1].offset;
+        var j = 0;
+        while j < i-start && wd_lexicon[prev+j] == wd_lexicon[start+j] { j = j+1; }
+        if wd_lexicon[prev+j] >= wd_lexicon[start+j] { fail("word dictionary order"); }
+      }
+      wd_offsets[count].offset = start;
+      count = count+1;
+      i = i+1;
+    }
+    wd_words[0].offset = count;
+    return 0;
+  }
+
+  # Only called for ICU's complex property. Script changes end a search.
+  proc wd_script(c) {
+    if c <= 3662 { return 1; }
+    if c <= 3807 && c != 3747 { return 2; }
+    if (c >= 4096 && c <= 4255) || (c >= 43488 && c <= 43647) { return 3; }
+    if c >= 6016 && c <= 6109 { return 4; }
+    if c < 11904 || (c >= 43648 && c <= 43743) || (c >= 71424 && c <= 71494) { return 0; }
+    return 5;
+  }
+
+  proc wd_bound(first,last,depth,needle) {
+    var lo = first;
+    var hi = last;
+    while lo < hi {
+      let mid = (lo+hi)/2;
+      if wd_lexicon[wd_offsets[mid].offset+depth] < needle { lo = mid+1; } else { hi = mid; }
+    }
+    return lo;
+  }
+
+  # Within each complex script only these grapheme classes occur.
+  # Store whether a match may stop immediately after scalar i.
+  proc wd_clusters(start,end) {
+    var i = start;
+    var chain = 0;
+    while i < end {
+      let g = wd_chars[i].g;
+      if g == 16 { chain = 1; } else {
+        if g == 15 && chain > 0 { chain = 2; } else {
+          if g != 17 { chain = 0; }
+        }
+      }
+      wd_edges[i] = 1;
+      if i+1 < end {
+        let next = wd_chars[i+1].g;
+        if next == 8 || next == 15 || next == 17 || (next == 16 && chain == 2) {
+          wd_edges[i] = 0;
+        }
+      }
+      i = i+1;
+    }
+    wd_cursor[0].offset = start;
+    return 0;
+  }
+
+  # ICU 2.3 advances its grapheme iterator only at intermediate values.
+  # A rejected candidate may already have consumed the next boundary.
+  proc wd_intermediate(i,end) {
+    var j = wd_cursor[0].offset+1;
+    if j < i { j = i; }
+    while j < end && wd_edges[j-1] == 0 { j = j+1; }
+    if j > end { j = end; }
+    wd_cursor[0].offset = j;
+    if i == j { return 1; }
+    return 0;
+  }
+
+  # Narrow a common prefix one byte at a time and retain the last match.
+  proc wd_match(start,end,version) {
+    var lo = 0;
+    var hi = wd_words[0].offset;
+    var best = start;
+    var i = start;
+    var depth = 0;
+    var last = start;
+    while i < end {
+      var j = wd_chars[i].start;
+      i = i+1;
+      while j < wd_chars[i].start && lo < hi {
+        let b = wd_text[j];
+        lo = wd_bound(lo,hi,depth,b);
+        hi = wd_bound(lo,hi,depth,b+1);
+        depth = depth+1;
+        j = j+1;
+      }
+      var boundary = wd_edges[i-1];
+      if lo < hi && wd_lexicon[wd_offsets[lo].offset+depth] == 0 {
+        if version == 17 && lo+1 == hi { return i; }
+        if version == 17 {
+          if last < i {
+            boundary = wd_intermediate(i,end);
+            last = wd_cursor[0].offset;
+          } else {
+            boundary = 0;
+            if last == i { boundary = 1; }
+          }
+        }
+        if boundary == 1 { best = i; }
+        lo = lo+1;
+      }
+      if lo == hi {
+        if best > start {
+          wd_cursor[0].offset = best;
+          return best;
+        }
+        if version == 17 || boundary == 1 { return i; }
+      }
+    }
+    # ICU 2.3 returns the last match at end of input without rewinding
+    # its script iterator. The next cached break may be in another script.
+    if version == 17 && best > start && best < end { return 0-best; }
+    if best > start { return best; }
+    return end;
+  }

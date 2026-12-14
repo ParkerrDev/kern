@@ -1,0 +1,120 @@
+  proc wd_transition(a,b) {
+    let i = a*56+b;
+    return shr(wd_state_at(i/7),8*(i%7))%256;
+  }
+
+  # Positive means break there. Negative means resume without a break.
+  proc wd_look(start,n,first) {
+    var state = first;
+    var saved = start;
+    var i = start+1;
+    while i < n {
+      let next = wd_transition(state,wd_chars[i].prop);
+      if next == 255 { return 0-i; }
+      if next == 254 { return saved; }
+      if next == 253 { return i; }
+      if state <= 24 { saved = i; }
+      state = next;
+      i = i+1;
+    }
+    if wd_transition(state,55) == 254 { return saved; }
+    return n;
+  }
+
+  proc wd_end(start,n) {
+    var i = start+1;
+    while i < n {
+      let b = wd_chars[i].prop;
+      if b == 21 { return i; }
+      let step = wd_transition(wd_chars[i-1].prop,b);
+      if step == 255 { i = i+1; } else {
+        if step >= 253 { return i; }
+        let stop = wd_look(i,n,step);
+        if stop > 0 { return stop; }
+        i = 1-stop;
+      }
+    }
+    return n;
+  }
+
+  proc wd_push(count,start,end) {
+    if start == end { return count; }
+    var kind = 2;
+    var i = start;
+    while i < end {
+      let f = wd_chars[i].kind;
+      if f >= 2 { kind = 0; }
+      if f == 0 && kind == 2 { kind = 1; }
+      i = i+1;
+    }
+    if wd_chars[start].scalar == 10 { kind = 3; }
+    if count > 0 && kind >= 1 && kind <= 2 && wd_runs[count-1].kind == kind {
+      wd_runs[count-1].stop = wd_chars[end].start;
+      return count;
+    }
+    wd_runs[count].start = wd_chars[start].start;
+    wd_runs[count].stop = wd_chars[end].start;
+    wd_runs[count].kind = kind;
+    return count+1;
+  }
+
+  proc wd_tailor(count,start,end) {
+    var runs = count;
+    var from = start;
+    var i = start+1;
+    while i < end {
+      if wd_split(wd_chars[i].scalar,wd_chars[i-1].kind,wd_chars[i+1].kind) == 1 {
+        runs = wd_push(runs,from,i);
+        runs = wd_push(runs,i,i+1);
+        from = i+1;
+      }
+      i = i+1;
+    }
+    return wd_push(runs,from,end);
+  }
+
+  proc wd_scan(n,version) {
+    var runs = 0;
+    var i = 0;
+    while i < n {
+      var limit = i;
+      while limit < n && wd_chars[limit].scalar != 10 { limit = limit+1; }
+      while i < limit {
+        if wd_chars[i].prop == 21 && i+1 < limit && wd_chars[i+1].prop == 21 {
+          if wd_words[0].offset == 0 { return -1; }
+          var stop = i+1;
+          while stop < limit && wd_chars[stop].prop == 21 { stop = stop+1; }
+          var pending = i;
+          while i < stop {
+            let script = wd_script(wd_chars[i].scalar);
+            var last = i+1;
+            while last < stop && wd_script(wd_chars[last].scalar) == script { last = last+1; }
+            wd_clusters(i,last);
+            while i < last {
+              var end = last;
+              if script != 0 { end = wd_match(i,last,version); }
+              if end < 0 {
+                runs = wd_push(runs,pending,0-end);
+                pending = 0-end;
+                end = last;
+              } else {
+                runs = wd_push(runs,pending,end);
+                pending = end;
+              }
+              i = end;
+            }
+          }
+          i = pending;
+        } else {
+          let end = wd_end(i,limit);
+          runs = wd_tailor(runs,i,end);
+          i = end;
+        }
+      }
+      if i < n {
+        runs = wd_push(runs,i,i+1);
+        i = i+1;
+      }
+    }
+    return runs;
+  }

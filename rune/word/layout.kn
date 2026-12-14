@@ -1,0 +1,5 @@
+layout WordChar { scalar:i32, start:i32, prop:i32, kind:i32, g:i32, cat:i32 }
+layout WordRun { start:i32, stop:i32, kind:i32 }
+layout WordRange { previous:i32, following:i32, start:i32, stop:i32 }
+layout WordEdit { anchor:i32, focus:i32, removed:i32 }
+layout WordIndex { offset:i32 }
