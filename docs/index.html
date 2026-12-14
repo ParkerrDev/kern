@@ -55,9 +55,10 @@
     <section class="container split" id="example">
       <div>
         <div class="label">Checking agent-written code</div>
-        <h2>What can a <br>law catch?</h2>
-        <p>An agent writes a function to keep numbers between 0 and 100. Set the cap to 101. Kern blocks the build and shows the agent an input that breaks the rule.</p>
-        <p>Now try 99. The range check passes, but the function changes 100 to 99. Select <strong>Exact result</strong> to catch that mistake.</p>
+        <h2>Review the rules.</h2>
+        <p>We don’t need to read every line of code anymore. So why design programming languages as if we do?</p>
+        <p>Your agent writes the code. You decide what it must guarantee. Here, every result must stay between 0 and 100.</p>
+        <p>Set the cap to 101. Kern blocks the build. Try 99. The range check passes, even though 100 becomes 99. Select <strong>Exact result</strong> to catch the mistake.</p>
         <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/language.md#proofs">Read the proof guide<svg class="i"><use href="#external"/></svg></a>
       </div>
       <div>
