@@ -835,6 +835,9 @@ t_args:
     .asciz "riri"                  # rename(from,n,to,m)
     .asciz "ri"                    # unlink(path,n)
     .asciz "rii"                   # mkdir(path,n,perm)
+    .asciz "qbvrii"                # json(rows,text,cursor,src,start,n)
+    .asciz "qbvrii"                # jsonmap(rows,text,cursor,src,start,n)
+    .asciz "bipir"                 # jsonwrite(out,at,rows,row,text)
 .text
 t_builtin:
     save
@@ -908,9 +911,15 @@ t_try_builtin:
     cmp r12,T_CREATE
     jb .Ltb_older
     cmp r12,T_MKDIR
-    ja .Ltb_older
+    ja .Ltb_json
     call t_files_init
     sub r12,T_CREATE-41
+    jmp 7f
+.Ltb_json:
+    cmp r12,T_JSONWRITE
+    ja .Ltb_older
+    call t_json_init
+    sub r12,T_JSON-49
     jmp 7f
 .Ltb_older:
     cmp r12,T_ARGC
@@ -1073,7 +1082,14 @@ t_try_builtin:
     je task_overlap
     error "E74 radix64 requires distinct output and work buffers"
 .Ltb_kind:
-    cmp r15d,119
+    cmp r12,49
+    jb 1f
+    call t_json_operand
+    cmp r15d,'p'
+    je .Ltb_read
+    cmp r15d,'q'
+    je .Ltb_write
+1:  cmp r15d,119
     je 4f
     cmp r15d,'u'
     je .Ltb_words
@@ -1129,6 +1145,8 @@ t_try_builtin:
     jmp .Ltb_write
 .Ltb_end:
     want 41
+    cmp r12,49
+    jae .Ltb_record_json
     mov rdi,r12
     cmp rdi,8
     jb 1f
@@ -1164,6 +1182,9 @@ t_try_builtin:
     mov rsi,r14
     mov edx,ebp
     call t_adapter
+    jmp 3f
+.Ltb_record_json:
+    call t_json_call
 3:
     xor eax,eax
     cmp r12,29

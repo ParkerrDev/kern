@@ -1,7 +1,7 @@
 .PHONY: all solver clean
 all: kern
 
-COMPILER_SOURCES := $(wildcard src/*.s) src/crc.inc native/task/runtime.s native/task/float-x86_64.s native/task/workers-x86_64.s native/task/pool-x86_64.s native/task/io-x86_64.s native/task/fs-x86_64.s native/task/proc-x86_64.s native/task/files-x86_64.s native/aarch64/ops.inc
+COMPILER_SOURCES := $(wildcard src/*.s) src/crc.inc native/task/runtime.s native/task/float-x86_64.s native/task/workers-x86_64.s native/task/pool-x86_64.s native/task/io-x86_64.s native/task/fs-x86_64.s native/task/proc-x86_64.s native/task/files-x86_64.s native/task/json-x86_64.s native/aarch64/ops.inc
 
 kern: $(COMPILER_SOURCES)
 	mkdir -p build
@@ -493,6 +493,11 @@ proc-test: kern
 .PHONY: files-test
 files-test: kern kern-cross
 	python3 -B tests/task_files.py
+
+.PHONY: json-test
+json-test: kern
+	python3 -B native/task/json.py --check
+	python3 -B tests/task_json.py
 
 grep-test: build/lgrep build/lgrep.arm
 	python3 tests/lgrep.py build/lgrep --full

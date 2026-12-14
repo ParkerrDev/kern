@@ -616,6 +616,57 @@ printf 'new text\n' | build/save doc
 
 See the [adapter ABI](../native/task/files.md) for exact limits and run `make files-test`. Only x86-64 Linux has an adapter. AArch64 builds report E09.
 
+## JSON records
+
+JSON enters and leaves a task as [record buffers](#record-buffers). `json` decodes a line of JSON into records, `jsonmap` decodes the members of an object into records, and `jsonwrite` encodes one record as compact JSON. They need no flag, and like the process operations they are checked operations that take the `try` form with a binding.
+
+```kern
+layout Text { start: i64, length: i64 }
+layout Event { kind: Text, tokens: u64, present: u64 }
+task {
+  buf line[4096];
+  buf text[4096];
+  buf out[4096];
+  words cursor[1];
+  buf events: Event[1];
+  proc main() {
+    let n = read(0, line, 0, len(line));
+    try let k = json(events, text, cursor, line, 0, n) else { return errno(); }
+    try let e = jsonwrite(out, 0, events, 0, text) else { return errno(); }
+    write(1, out, 0, e);
+    return k - 1;
+  }
+}
+```
+
+Given `{"tokens":12,"id":"a1","kind":"usage"}` this prints `{"kind":"usage","tokens":12}`.
+
+The layout is the schema. A JSON member fills the field with the same name, and members without a field are checked and skipped. Four field shapes have a meaning:
+
+| Field | Receives |
+| --- | --- |
+| An integer type | A JSON integer in its range. Anything else leaves zero. |
+| A layout `{ start: i64, length: i64 }` | Text: a JSON string, decoded into the arena as a start and a byte length, the [text form](text.md#many-text-values). Anything else leaves length -1, null. |
+| A layout `{ start: i64, length: i64, kind: u8 }` | Any value. Strings are decoded as text with kind 1. Numbers, `true`, `false`, objects and arrays keep their source bytes with kinds 2 through 6, ready for another `json` call or a decimal parse. `null` leaves kind 0. |
+| A `u64` field named `present` | Bit `j` is set when field `j` received a value, so a missing member and a member of another type can be told apart from zero. |
+
+Any other nested layout, including one with other field names, receives a JSON object by the same rules. Decoded strings are appended to the text buffer at the offset in `cursor[0]`, which the call advances. Set it to zero to reuse the arena for each line.
+
+* `json(rows,text,cursor,src,start,n)` decodes the slice. An object fills row 0 and an array of objects fills one row per element. The result is the number of rows.
+* `jsonmap(rows,text,cursor,src,start,n)` decodes an object whose members are records, such as a map from names to objects. Each member fills a row, with its name in the first field, which must be text.
+* `jsonwrite(out,at,rows,row,text)` writes the row at `at` and returns the end offset. Fields appear in layout order, only those marked in `present` when the layout has one. Strings are escaped as `serde_json` escapes them.
+
+Decoding follows RFC 8259 as `serde_json` does, including its limit of 127 nested arrays and objects and its rules for surrogates. Errors are 22 for malformed JSON, 28 when the arena, the rows or the output is full, 74 for valid JSON of another shape and 84 for invalid UTF-8 in a string. The text buffer must be distinct from the source and from the output. Only x86-64 has these operations so far: AArch64 builds fail with E09.
+
+For JSON Lines, find each line feed with `findbyte` and decode the slice before it. The [JSON Lines filter](../examples/jsonl.kn) keeps the events of one kind from a stream of any length:
+
+```sh
+./kern build examples/jsonl.kn --io -o build/jsonl
+printf '{"kind":"usage","tokens":12,"id":7}\n{"kind":"text"}\n' | build/jsonl
+```
+
+This prints `{"kind":"usage","tokens":12}`. See the [ABI notes](../native/task/json.md) for the exact rules and the schema the compiler emits, and the [tests](../tests/task_json.py), which compare every record byte, arena byte and output with a model checked against Python's `json` module.
+
 ## lfetch
 
 [HTTP transfers](network.md) use a separate network task with explicit authority, checked operation results and an assembly host.

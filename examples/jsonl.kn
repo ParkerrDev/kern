@@ -1,0 +1,85 @@
+# Read JSON Lines from standard input into Event records and write the
+# usage events back out as compact JSON holding only the fields an Event
+# keeps. A line that does not decode prints its line number and error
+# number to standard error and stops the program with status 1.
+layout Text { start: i64, length: i64 }
+layout Event { kind: Text, model: Text, tokens: u64, present: u64 }
+task {
+  buf data[65536];
+  buf text[65536];
+  buf out[65536];
+  buf usage[8];
+  words cursor[1];
+  buf events: Event[1];
+
+  proc decode(at, n) {
+    try let k = json(events, text, cursor, data, at, n) else { return 0 - errno(); }
+    return k;
+  }
+  proc encode() {
+    try let e = jsonwrite(out, 0, events, 0, text) else { return 0 - errno(); }
+    return e;
+  }
+  # Decode one line and print it when its kind is "usage".
+  proc handle(at, n, u) {
+    cursor[0] = 0;
+    let k = decode(at, n);
+    if k < 0 {
+      return k;
+    }
+    var start = 0;
+    var size = 0;
+    borrow e = events {
+      start = e[0].kind.start;
+      size = e[0].kind.length;
+    }
+    if size == u {
+      if cmpbytes(text, start, usage, 0, u) == 0 {
+        let w = encode();
+        write(1, out, 0, w);
+        byte(1, 10);
+      }
+    }
+    return 0;
+  }
+  proc stop(line, code) {
+    number(2, line);
+    byte(2, 32);
+    number(2, 0 - code);
+    byte(2, 10);
+    return 1;
+  }
+  proc main() {
+    let u = put(usage, 0, "usage");
+    var kept = 0;
+    var line = 0;
+    var n = read(0, data, 0, len(data));
+    while n > 0 {
+      let used = kept + n;
+      var at = 0;
+      var end = findbyte(data, 0, used, 10);
+      while end < used {
+        line = line + 1;
+        let r = handle(at, end - at, u);
+        if r < 0 {
+          return stop(line, r);
+        }
+        at = end + 1;
+        end = findbyte(data, at, used - at, 10);
+      }
+      kept = used - at;
+      if kept == len(data) {
+        fail("line longer than 65536 bytes");
+      }
+      copybytes(data, 0, data, at, kept);
+      n = read(0, data, kept, len(data) - kept);
+    }
+    if kept > 0 {
+      let r = handle(0, kept, u);
+      if r < 0 {
+        return stop(line + 1, r);
+      }
+    }
+    return 0;
+  }
+}

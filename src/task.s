@@ -118,8 +118,11 @@
 .equ T_RENAME,392
 .equ T_UNLINK,393
 .equ T_MKDIR,394
-.equ T_GLOBAL,395
-.equ T_RECORD,396
+.equ T_JSON,395
+.equ T_JSONMAP,396
+.equ T_JSONWRITE,397
+.equ T_GLOBAL,398
+.equ T_RECORD,399
 .equ UWORD,2
 .equ F32,3
 .equ F64,4
@@ -220,6 +223,9 @@ keywords:
     keyword T_NAN,isnan
     .byte 0
 .Lkeys_j:
+    keyword T_JSON,json
+    keyword T_JSONMAP,jsonmap
+    keyword T_JSONWRITE,jsonwrite
     .byte 0
 .Lkeys_k:
     keyword KEEP,keep
@@ -1075,6 +1081,8 @@ t_statement:
     jbe 4f
     cmp r12,T_MKDIR
     jbe 2f
+    cmp r12,T_JSONWRITE
+    jbe 4f
 9:  cmp r12,T_DIR
     jb task_handler
     cmp r12,T_TARGET

@@ -265,6 +265,7 @@ finish:
 .include "src/match.s"
 .include "src/layout.s"
 .include "src/layout_native.s"
+.include "src/task_json.s"
 .include "src/map.s"
 .include "src/symbols.s"
 .include "src/assumptions.s"
