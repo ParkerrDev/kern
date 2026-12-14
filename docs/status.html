@@ -49,9 +49,12 @@
     </div>
     <div class="ledgerbar">
       <span role="status" id="count">Loading inventory…</span>
-      <a href="ledger.json" download id="download">Download JSON</a>
+      <div class="downloads">
+        <a id="table-download" hidden>Save rows as Kern</a>
+        <a href="ledger.json" download id="download">Full report</a>
+      </div>
     </div>
-    <noscript>Open the JSON file above to see the complete ledger.</noscript>
+    <noscript>Open the full report above to see the complete ledger.</noscript>
     <div id="entries"></div>
   </main>
   <footer class="container">

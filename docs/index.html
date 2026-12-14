@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0d0c">
   <title>Kern · The perfect programming language for AI agents</title>
-  <meta name="description" content="Kern is a systems language built for AI agents to write, check and repair native code. Agents get compact syntax, built-in proofs and machine-readable compiler errors.">
+  <meta name="description" content="AI agents use Kern to write programs, prove what they do and search for improvements. Explore real examples with code, data, proofs and 3D shapes in one language.">
   <link rel="icon" href="mark.svg">
   <link rel="stylesheet" href="site.css">
   <script defer src="data.js"></script>
@@ -14,6 +14,7 @@
   <script defer src="languages.js"></script>
   <script defer src="player.js"></script>
   <script defer src="site.js"></script>
+  <script defer src="examples.js"></script>
   <script defer src="workloads.js"></script>
   <script defer src="standings.js"></script>
   <script defer src="charts.js"></script>
@@ -35,7 +36,7 @@
       <a href="status.html">Status</a>
       <a href="#benchmarks">Benchmarks</a>
       <a class="section-link" href="leaderboard.html">Language Index</a>
-      <a class="section-link" href="#forms">Formats</a>
+      <a class="section-link" href="#data">Data</a>
       <a class="section-link" href="#ports">Platforms</a>
       <a class="section-link" href="web/index.html">Web</a>
       <a href="https://github.com/ParkerrDev/kern/blob/master/docs/language.md">Guide<svg class="i"><use href="#external"/></svg></a>
@@ -47,7 +48,7 @@
       <div class="intro">
         <a class="eyebrow" href="#ports"><i></i>Experimental <b>/</b> Linux · macOS · Windows · Web</a>
         <h1>The perfect programming language for <span>AI agents.</span></h1>
-        <p>You set the rules. Your agent writes compact code, proves the result and can tune individual operations in assembly. Kern checks each build and reports mistakes in JSON.</p>
+        <p>You set the rules. Your agent writes the code. Before the program runs, Kern can prove it follows those rules or show your agent an input that breaks one.</p>
         <div class="actions">
           <a class="primary" href="#start">Agent setup<svg class="i"><use href="#arrow"/></svg></a>
           <a href="#example">Try a proof<svg class="i down"><use href="#arrow"/></svg></a>
@@ -59,10 +60,10 @@
     <section class="container split" id="example">
       <div>
         <div class="label">Checking agent-written code</div>
-        <h2>Review the rules.</h2>
+        <h2>Catch a bug with a proof.</h2>
         <p>We don’t need to read every line of code anymore. So why design programming languages as if we do?</p>
-        <p>Your agent writes the code. You set the rules in a separate file. Here, the program should keep numbers between 0 and 100 and bring anything outside to the nearest limit.</p>
-        <p>Try a cap of 99. The range check passes, even though 100 becomes 99. <strong>Exact spec</strong> catches the bug. Switch to <strong>Loose spec</strong> to see Kern catch a mistake in the rule itself.</p>
+        <p>This program should keep numbers between 0 and 100 unchanged and bring everything else back to the nearest limit. Kern can check that for every signed 64-bit number.</p>
+        <p>Try a cap of <strong>99</strong>. The range check passes, even though 100 becomes 99. Choose <strong>Exact spec</strong> to see Kern catch the mistake.</p>
         <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/language.md#exact-output-specifications">Write an exact spec<svg class="i"><use href="#external"/></svg></a>
       </div>
       <div>
@@ -93,6 +94,110 @@
         <div class="caption">Nine recorded compiler checks. <a href="https://github.com/ParkerrDev/kern/blob/master/tools/site.py">Reproduce them</a> · <a href="https://github.com/ParkerrDev/kern/blob/master/docs/law-coverage.md">Find gaps in a law</a></div>
         <noscript>Enable JavaScript to switch examples or view <a href="https://github.com/ParkerrDev/kern/blob/master/docs/measurements.md">the measurement tables</a>.</noscript>
       </div>
+    </section>
+
+    <section class="container split" id="data" aria-labelledby="data-title">
+      <div>
+        <div class="label">Native data</div>
+        <h2 id="data-title">Replace JSON with Kern.</h2>
+        <p>A JSON file can list the prices in a shopping cart. A Kern file can also add them up and prove the order stays within budget.</p>
+        <p>These three items cost <strong>$47</strong>. Lower the budget to $40 and Kern rejects the file. An agent can fix the order before it reaches checkout.</p>
+        <a class="textlink" href="#forms">Compare data formats<svg class="i down"><use href="#arrow"/></svg></a>
+      </div>
+      <div>
+        <div class="panel" id="cart-example">
+          <div class="bar">
+            <div class="file"><img src="mark.svg" width="18" height="18" alt="">cart.kn</div>
+            <div class="switch" role="group" aria-label="Cart budget">
+              <button data-budget="40" aria-pressed="false">$40</button>
+              <button data-budget="50" aria-pressed="true">$50</button>
+            </div>
+          </div>
+          <div class="source"><pre><code id="cart-source"><em>table</em> cart {
+  item dollars
+  1    12
+  2    20
+  3    15
+}
+<em>query</em> bill { cart sum(dollars) }
+<em>law</em> budget() =
+  bill_sum_dollars[0] &lt;= <strong id="budget-amount">50</strong></code></pre></div>
+          <div class="outcome" id="budget-verdict" role="status" aria-atomic="true">
+            <span class="signal"><svg class="i" aria-hidden="true"><use id="budget-icon" href="#tick"/></svg></span>
+            <div><strong id="budget-title">Within budget</strong><div id="budget-detail">$47 total. You have $3 left.</div></div>
+          </div>
+        </div>
+        <p class="caption">Two recorded compiler checks. <a href="examples/cart.kn" id="cart-download" download="cart.kn">Download cart.kn</a></p>
+      </div>
+    </section>
+
+    <section class="container" id="improve" aria-labelledby="improve-title">
+      <div class="split">
+        <div>
+          <div class="label">Program synthesis</div>
+          <h2 id="improve-title">Kern can improve itself.</h2>
+          <p>Give Kern examples of what a program should do. Kern writes a few versions, tests them and combines parts of the best ones to try again.</p>
+          <p>We asked Kern to pick the settings that make this search work best. On eight new tasks, it found a solution in <strong>119 of 192 runs</strong>, up from 99 with the same number of attempts.</p>
+          <a class="textlink" href="examples/search.kn" download>Get the results in Kern<svg class="i down"><use href="#arrow"/></svg></a>
+        </div>
+        <div>
+          <div class="panel search-panel">
+            <div class="bar">
+              <div class="file"><img src="mark.svg" width="18" height="18" alt="">Search results</div>
+              <div class="switch" id="search-modes" role="group" aria-label="Search settings" hidden>
+                <button data-search="before" aria-pressed="false">Before</button>
+                <button data-search="after" aria-pressed="true">After</button>
+              </div>
+            </div>
+            <div class="search-body">
+              <div class="search-summary" role="status" aria-atomic="true">
+                <span><b id="solved-count">119</b> of 192 passed</span>
+                <span id="search-change" class="gain">+20 runs</span>
+              </div>
+              <div id="search-matrix">
+                <div class="search-fallback">Original settings <b>99</b></div>
+                <div class="search-fallback">Tuned settings <b>119</b></div>
+              </div>
+              <div id="search-key" hidden>
+                <span><i></i>Solved</span><span><i></i>Missed</span><span>24 runs per task</span>
+              </div>
+            </div>
+          </div>
+          <details class="study-notes">
+            <summary>What counted as a solution?</summary>
+            <p>Each run had 1,500 attempts. To pass, a program had to match every example, including ones we kept out of the search. A separate proof can check a rule for every allowed input.</p>
+            <p>We tried 15 ways to search on six other tasks, then tested the winner on these eight. It solved 46 new cases and missed 26 that the original solved. Clipped difference fell from 14 to 11. Both versions missed every range case.</p>
+          </details>
+        </div>
+      </div>
+      <div class="benefits">
+        <article>
+          <svg class="benefit-icon" viewBox="0 0 36 36" aria-hidden="true"><path d="M10 9 2 18l8 9m16-18 8 9-8 9M21 5l-6 26"/></svg>
+          <h3>Fewer tokens.</h3>
+          <p>Agents read and write code in pieces called tokens. Kern shortened one distance function from <strong>102 to 42 tokens</strong> and proved it still gave the same answers.</p>
+        </article>
+        <article>
+          <svg class="benefit-icon" viewBox="0 0 36 36" aria-hidden="true"><path d="M18 2 33 10.5v15L18 34 3 25.5v-15L18 2ZM3 10.5 18 19l15-8.5M18 19v15M10.5 6.25l15 8.5v6"/></svg>
+          <h3>Smaller programs.</h3>
+          <p>When the goal was a smaller executable, Kern chose a different version of the same function. It went from <strong>825 to 736 bytes</strong> on x86-64 and from 1,028 to 888 on ARM64.</p>
+        </article>
+        <article>
+          <svg class="benefit-icon" viewBox="0 0 36 36" aria-hidden="true"><path d="M5 28a15 15 0 1 1 26 0M18 6v4M5 14l3 2m23-2-3 2M8 28h20M19.5 19.5 26 12"/><circle cx="18" cy="21" r="2"/></svg>
+          <h3>Faster search.</h3>
+          <p>Kern tried 60,000 programs in <strong>about 10% less time</strong> after we tuned its search engine for one scoring rule. Both versions returned identical results.</p>
+        </article>
+      </div>
+      <details class="study-notes measures-note">
+        <summary>How does Kern learn from a mistake?</summary>
+        <p>We asked Kern to find a number’s distance from zero. Its first program got 2 and 5 right. Then Kern found an input that broke the rule. For −1 the program returned −1, but a distance has to be positive or zero.</p>
+        <p>Kern added that example to the next round. The new program returned 1 for −1 and passed a proof for every integer from −1,000,000 to 1,000,000.</p>
+      </details>
+      <details class="study-notes measures-note">
+        <summary>How we measured tokens, size and speed</summary>
+        <p>We counted complete source files with o200k_base. Prompts and retries cost extra. The size comparison includes startup code in both Linux executables. We ran the programs on x86-64 and emulated ARM64.</p>
+        <p>The speed test compared 40 pairs of runs on an Intel Core i9-14900HX. Each run tried 60,000 programs using absolute error as its score. The median time saving per pair was 9.6%. The machine reported CPU pressure and throttling. This test measures that search workload only.</p>
+        <a class="textlink" href="examples/measurements.kn" download>Download the measurements<svg class="i down"><use href="#arrow"/></svg></a>
+      </details>
     </section>
 
     <div class="container" id="benchmarks">
@@ -255,7 +360,7 @@
           <button data-suite="search" aria-pressed="true">Search</button>
           <button data-suite="find" aria-pressed="false">Find files</button>
           <button data-suite="disk" aria-pressed="false">Disk usage</button>
-          <button data-suite="json" aria-pressed="false">JSON</button>
+          <button data-suite="json" aria-pressed="false">JSON tools</button>
           <button data-suite="text" aria-pressed="false">Text</button>
         </div>
         <p id="suite-description"></p>
@@ -567,7 +672,7 @@
     <section class="container split" id="forms" aria-labelledby="forms-title">
       <div>
         <div class="label">Data and geometry</div>
-        <h2 id="forms-title">How many tokens?</h2>
+        <h2 id="forms-title">How compact is Kern data?</h2>
         <p id="form-intro">Kern checks <a href="https://github.com/ParkerrDev/kern/blob/master/forms/table.md#compile-an-integer-table">integer tables</a> and <a href="https://github.com/ParkerrDev/kern/blob/master/forms/query.md">queries</a> directly. An agent can turn one outline into a 3D mesh and a drawing path, then <a href="https://github.com/ParkerrDev/kern/tree/master/rune/paint#render-a-frame">render the icon</a> from the mesh. Kern can prove how their coordinates relate. A separate reader handles text and nulls.</p>
         <p id="storage-intro" hidden>Save a table or query result as a KTB1 file. Compare the space it takes and how long it takes to read the same data back.</p>
         <p id="recovery-intro" hidden>One flipped bit stops a normal query. With the original SHA-256 digest, Kern’s Python tool can locate the bit, repair a copy and check every byte before you query it.</p>
@@ -624,8 +729,8 @@
     <section class="container split" id="ports" aria-labelledby="ports-title">
       <div>
         <div class="label">Native applications</div>
-        <h2 id="ports-title">One spec, six builds.</h2>
-        <p>An agent can change the instructions for a different CPU while keeping the same rule for the result.</p>
+        <h2 id="ports-title">One rule, six builds.</h2>
+        <p>Your agent can tune a function in assembly for each processor. Kern can check both versions against the same rule.</p>
         <p>Two Rune apps, seven console programs and the Rune CPU renderer ran on all six targets. The compiler runs on x86&#8209;64 Linux.</p>
         <p><a class="textlink" href="web/index.html">Run Kern in your browser<svg class="i"><use href="#arrow"/></svg></a></p>
         <label for="port-program">Compare executable sizes</label>
@@ -781,7 +886,7 @@ never fixed(x)=
         </div>
         <details>
           <summary>Proof tools and Linux downloads</summary>
-          <p><a href="https://github.com/ParkerrDev/kern/#what-if-the-cap-is-99">Install the proof tools</a> and use <a href="https://github.com/ParkerrDev/kern/blob/master/docs/language.md#diagnostics-and-offsets">JSON diagnostics</a> to fix a failed check.</p>
+          <p><a href="https://github.com/ParkerrDev/kern/#what-if-the-cap-is-99">Install the proof tools</a> and use <a href="https://github.com/ParkerrDev/kern/blob/master/docs/language.md#diagnostics-and-offsets">the failing input</a> to help your agent fix a mistake.</p>
           <p>Download the four command-line tools as an unsigned experimental build for <a href="downloads/kern-linux-x86_64.tar.gz" download>x86-64</a> or <a href="downloads/kern-linux-aarch64.tar.gz" download>ARM64</a>. Check the <a href="downloads/SHA256SUMS">SHA-256 hashes</a> and <a href="https://github.com/ParkerrDev/kern/tree/master/evaluation/evidence/conformance-49016310363">native test results</a>.</p>
         </details>
       </div>
