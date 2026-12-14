@@ -2,13 +2,13 @@ import Recheck
 
 /- The key is modeled after reading the fixed-width little-endian words.
    Bytes are represented by their natural values. The fixed header contains
-   policy presence, eleven option words and the obligation count. The script
+   policy presence, fifteen option words and the obligation count. The script
    and the source units are the exact snapshots, including white space. -/
 namespace Session
 
 abbrev Words := List Nat
 
-def flagCount : Nat := 13
+def flagCount : Nat := 17
 
 structure Batch where
   subject : Words
@@ -152,7 +152,9 @@ def restore : Bytes :=
   [0x41,0x5f,0x41,0x5e,0x41,0x5d,0x41,0x5c,0x5d,0x5b,0xc3]
 
 def first : Bytes := [0x48,0x8d,0x7b,32]
-def second : Bytes := [0x48,0x8d,0xbb] ++ le32 (2*(8*1024*1024+8) + 32*1024*1024 + 32768*32 + 128 + 32)
+def headerBytes : Nat := 8 * (flagCount + 2)
+def second : Bytes :=
+  [0x48,0x8d,0xbb] ++ le32 (2*(8*1024*1024+8) + 32*1024*1024 + 32768*32 + headerBytes + 32)
 
 def transfer (a : Layout) (op : UInt8) : Bytes :=
   [0x48,0x8b,0x34,0x25] ++ le32 a.buffer ++ [0x4c,0x89,0xe9,0xf3,op]

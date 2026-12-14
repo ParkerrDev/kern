@@ -16,7 +16,7 @@ s_results: .quad s_noproof,s_recheck,s_miss,s_hit
 
 # Derive capacity and serialization from one ordered set of fields.
 .macro profile_words write
-    .irp field,arm_target,strict_mode,allow_parallel,allow_raw,allow_io,allow_net,allow_workers,allow_spawn,allow_files,no_solver,t_opt,nqueries
+    .irp field,arm_target,wasm_target,w_batch,w_simd,strict_mode,allow_parallel,allow_raw,allow_io,allow_net,allow_workers,allow_spawn,allow_files,no_solver,order_enabled,t_opt,nqueries
         .if \write
             mov rax,[\field]
             stosq
@@ -28,11 +28,8 @@ s_results: .quad s_noproof,s_recheck,s_miss,s_hit
 .set KEY_FLAGS,1                # policy presence precedes the fields
 profile_words 0
 .equ KEY_HEADER,8*(KEY_FLAGS+2)
-.if KEY_HEADER > 128
-    .error "session profile exceeds reserved header"
-.endif
 .equ SOURCE_KEY,2*(SOURCE_LIMIT+8)
-.equ KEY_MAX,SOURCE_KEY+SCRIPT_LIMIT+Q_LIMIT*32+128
+.equ KEY_MAX,SOURCE_KEY+SCRIPT_LIMIT+Q_LIMIT*32+KEY_HEADER
 .equ C_LENGTH,0
 .equ C_INVERSE,8
 .equ C_RESULT,16
@@ -40,6 +37,9 @@ profile_words 0
 .equ C_FIRST,32
 .equ C_SECOND,C_FIRST+KEY_MAX
 .equ CACHE_SIZE,C_SECOND+KEY_MAX
+.if CACHE_SIZE > 0x7fffffff
+    .error "session storage exceeds signed displacement range"
+.endif
 .bss
 .balign 8
 session_page: .quad 0

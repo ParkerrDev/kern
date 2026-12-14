@@ -157,6 +157,28 @@ class Session(unittest.TestCase):
             request(p, *args, "--strict", error="E52")
             self.assertEqual(request(p, *self.check), "none")
 
+    def test_target_and_solver_transitions(self):
+        # Keep the source and solver queries identical through every change.
+        # The first request must run the solver. Only its repeat can reuse it.
+        web = ("--target", "wasm32")
+        profiles = ((), web, (*web, "--batch"), (*web, "--batch", "--simd"),
+                    (*web, "--batch"), web, (), ("--order",), (), ("--target", "aarch64"))
+        opened = self.watch()
+        with session(self.tool, self.work) as p:
+            for options in profiles:
+                with self.subTest(options=options):
+                    self.assertEqual(request(p, *self.check, *options), "miss")
+                    self.assertTrue(opened())
+                    self.assertEqual(request(p, *self.build, *options), "hit")
+                    self.assertFalse(opened())
+                    image = self.output.read_bytes()
+                    if "wasm32" in options:
+                        self.assertEqual(image[:8], b"\0asm\1\0\0\0")
+                    else:
+                        self.assertEqual(image[:4], b"\x7fELF")
+                        machine, = struct.unpack_from("<H", image, 18)
+                        self.assertEqual(machine, 183 if "aarch64" in options else 62)
+
     def test_changed_assumptions_and_review(self):
         data = (ROOT/"examples/digit.kn").read_bytes()
         self.src.write_bytes(data)
@@ -219,7 +241,8 @@ class Session(unittest.TestCase):
         # file permission twice and losing the process permission.
         effects = ("allow_parallel", "allow_raw", "allow_io", "allow_net",
                    "allow_workers", "allow_spawn", "allow_files")
-        fields = ("arm_target", "strict_mode", *effects, "no_solver", "t_opt", "nqueries")
+        fields = ("arm_target", "wasm_target", "w_batch", "w_simd", "strict_mode",
+                  *effects, "no_solver", "order_enabled", "t_opt", "nqueries")
         for program in ("kern", "kern-cross"):
             with self.subTest(program=program):
                 binary = ROOT/program
@@ -258,7 +281,8 @@ class Session(unittest.TestCase):
         for program in ("kern", "kern-cross"):
             layout = image_symbols(ROOT/program)
             self.assertEqual(layout["KEY_HEADER"], 8*(layout["KEY_FLAGS"]+2))
-            self.assertLessEqual(layout["KEY_HEADER"], 128)
+            self.assertEqual(layout["KEY_MAX"], layout["SOURCE_KEY"] + layout["SCRIPT_LIMIT"]
+                             + 32*layout["Q_LIMIT"] + layout["KEY_HEADER"])
             claims.append(f"example : Session.flagCount = {layout['KEY_FLAGS']} := by rfl")
             region, data = load_region(ROOT/program, symbols, 268)
             address = ", ".join(map(str, region["symbols"].values()))
