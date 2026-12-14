@@ -19,6 +19,7 @@
 .equ AXIOM,270
 .equ ASSUMING,271
 .equ PROOF_REC,272
+.equ GEOMETRY,273
 
 .section .rodata
 usage:      .asciz "Usage: kernfmt [--check] FILE\n"
@@ -62,6 +63,9 @@ names:
     keyword AXIOM, list
     keyword AXIOM, table
     keyword AXIOM, query
+    keyword GEOMETRY, icon
+    keyword GEOMETRY, solid
+    keyword GEOMETRY, path
     keyword ASSUMING, assuming
     keyword PROC, proc
     keyword ELSE, else
@@ -308,7 +312,26 @@ token:
 .Lbegin:
     mov rbx,r12
     inc r12
-    cmp r15d,35
+    cmp dword ptr [data_kind],4
+    jne 2f
+    cmp dword ptr [stack_size],0
+    je 2f
+    cmp r15d,'}'
+    je .Lreturn
+    # Packed drawing words can exceed the identifier length limit.
+    # Treat the whole word as one unit, preserving commas and signs.
+    mov r15d,VALUE
+1:  cmp byte ptr [r12-1],'{'
+    je bad_pair
+    cmp byte ptr [r12-1],126
+    ja bad_lexeme
+    cmp byte ptr [r12],32
+    jbe .Lreturn
+    cmp byte ptr [r12],'}'
+    je .Lreturn
+    inc r12
+    jmp 1b
+2:  cmp r15d,35
     je .Lscan_comment
     cmp word ptr [rbx],0x2f2f
     je .Lscan_comment
@@ -481,7 +504,11 @@ token:
     .endr
     ret
 .Laxiom_decl:
-    cmp edx,5
+    cmp eax,GEOMETRY
+    jne 4f
+    mov dword ptr [data_kind],4
+    jmp 1f
+4:  cmp edx,5
     jne 2f
     cmp dword ptr [rbx],0x72657571
     jne 3f

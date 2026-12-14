@@ -66,6 +66,21 @@ class Desktop(unittest.TestCase):
                         self.release(target, *FLAGS)
                         self.assertEqual(self.out.read_bytes(), reference)
 
+    def test_profile_release_parity(self):
+        self.spec = ROOT / "examples/specs/profile.kn"
+        plain = self.src
+        plain.write_text("list xs{0 8 8 5 5 0 0} fn main(i)=if 0<=i<len(xs){xs[i]}else{-1}")
+        for cpu in MACHINES:
+            for system in ("linux", "windows", "macos"):
+                target = f"{cpu}-{system}"
+                with self.subTest(target=target):
+                    self.src = plain
+                    self.release(target, *FLAGS)
+                    reference = self.out.read_bytes()
+                    self.src = ROOT / "examples/profile.kn"
+                    self.release(target, *FLAGS)
+                    self.assertEqual(self.out.read_bytes(), reference)
+
     def compile_module(self, cpu):
         invoke(KERN, "build", self.src, "--target", cpu, "--module", "--spec", self.spec,
                *FLAGS, "-o", self.module)

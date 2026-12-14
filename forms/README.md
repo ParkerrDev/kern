@@ -13,7 +13,15 @@ law shared(i) req 0<=i<outline_points() =
   outline_x(i)==trace_x(i) && outline_y(i)==trace_y(i)
 ```
 
-Kern compiles [integer lists](../docs/language.md#native-lists), [numeric tables](../docs/language.md#native-integer-tables) and [integer queries](query.md#compile-an-integer-query) directly. An experimental Python reader handles mixed tables, queries on text or nullable columns, icons, solids and drawing paths at the start of a file. It evaluates queries, builds geometry and emits numeric columns as native lists and sizes as scalar functions. The frontend, input decoders and exporters remain trusted. For example, the law above compares coordinates after translation. It cannot establish that the original outline was drawn correctly.
+Kern compiles [integer lists](../docs/language.md#native-lists), [numeric tables](../docs/language.md#native-integer-tables) and [integer queries](query.md#compile-an-integer-query) directly. The compiler also reads [icons, solids and paths](../docs/language.md#native-geometry). The [complete example](../examples/profile.kn) queries the height of a panel, checks its triangle count and proves the result for every signed index against a [separate specification](../examples/specs/profile.kn).
+
+```sh
+make kern
+./kern build examples/profile.kn --spec examples/specs/profile.kn --order --no-solver -o build/profile
+build/profile 2
+```
+
+The program prints 8. The experimental Python reader handles mixed tables, text and nulls, file conversion and larger drawings. It preserves supported geometry and integer queries in the source passed to Kern. Laws about coordinates rely on the input decoders and mesh builder. Exported files need separate checks.
 
 ## Try the integrated example
 
@@ -62,8 +70,9 @@ The same [panel](examples/panel.kn) previously used functions that constructed l
 | --- | ---: | ---: | ---: |
 | Local arrays | 866 | 4,009 | 5,956 |
 | Native lists | 569 | 890 | 1,084 |
+| Native lists and geometry | 207 | 754 | 860 |
 
-These are translated program sizes for one example. The agent's input is unchanged. Neither row counts the external spec, prompts, tools or retries. Run `.venv/bin/python -B -m bench.native_lists --check` with tiktoken 0.14.0 and QEMU. The [measurement](../bench/native_lists.py) uses the same compiler and exact spec for both representations. It executes seven cases per image and compares [source, spec and image hashes](../docs/native-lists.csv).
+These are translated program sizes for one example. The agent's input is unchanged. The counts exclude the external spec, prompts, tools or retries. Run `.venv/bin/python -B -m bench.native_lists --check` with tiktoken 0.14.0 and QEMU. The [measurement](../bench/native_lists.py) uses the same compiler and exact spec for all three representations. It executes seven cases per image and compares [source, spec and image hashes](../docs/native-lists.csv).
 
 ## Available declarations
 
@@ -76,6 +85,6 @@ These are translated program sizes for one example. The agent's input is unchang
 | [Solid](solid.md) | `solid a { box 8 6 4 }` | `a_vertices()`, `a_faces()`, x, y, z by vertex and a, b, c by triangle |
 | [Path](path.md) | `path a { follow outline 600 }` | `a_count()`, x, y, z, mode and feed by move |
 
-Declare inputs before their uses. A list takes 1 to 256 signed 64-bit integers. All indices start at zero. Each generated lookup has a checked index precondition. Table lookups require a nonempty, non-null integer column. Text and nulls remain available for queries and exports. Arrays longer than 256 entries expose only counts. An icon needs a single closed straight-edged outline for `extrude` or `follow`. The path uses the original coordinates as whole millimetres, positions at the first point and returns to it after tracing the perimeter. The drawing profile is for offline interchange. It has no machine connection or validation for physical operation.
+Declare inputs before their uses. A list takes 1 to 256 signed 64-bit integers. All indices start at zero. Each generated lookup has a checked index precondition. Table lookups require a nonempty, non-null integer column. Text and nulls remain available for queries and exports. A native solid exposes up to 508 triangle indices per column. Longer outlines and paths that exceed 256 rows expose only counts and metadata through the reader. An icon needs a single closed straight-edged outline for `extrude` or `follow`. The path uses the original coordinates as whole millimetres, positions at the first point and returns to it after tracing the perimeter. The drawing profile is for offline interchange. It has no machine connection or validation for physical operation.
 
 The reader accepts at most 128 forms, 262,144 table and query cells combined, and 8 MiB each for input and expanded source. See the individual formats for their additional limits. The [comparison](../bench/forms) counts both standalone bodies and named declarations, separately from program and task costs.

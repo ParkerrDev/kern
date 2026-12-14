@@ -126,7 +126,7 @@ From x86-64 Linux, Kern can [build console programs](native/desktop) for Linux, 
 | --- | --- |
 | [Rune](rune) | [Step through a switch animation](https://parkerrdev.github.io/kern/#ports) or [try the Todo app](https://parkerrdev.github.io/kern/?program=todo#ports) on Linux, macOS or Windows. |
 | [Linux tools](utilities) | Search with `lgrep`, browse files with `lls` and `lfind`, or fetch a URL with `lfetch`. |
-| [Geometry](forms) | Turn one outline into an icon, a solid and a drawing path with the Python frontend. |
+| [Geometry](forms) | Compile one outline into an icon, a solid and an offline drawing path. Query their coordinates. |
 | [Sensors](examples/sensors.kn) | Take the median of three readings and protect it against a bit flip. |
 | [Packets](examples/packet.kn) | Check a packet’s length before reading its last byte. |
 
@@ -207,7 +207,7 @@ The [sales example](examples/totals.kn) filters out a refund, groups the remaini
 build/totals 1
 ```
 
-The program prints `12`. The compiler evaluates the query before generating code. See [query syntax](forms/query.md), [token counts against SQLite](forms/query.md#query-token-study) and the [forms reader](forms) for mixed tables, storage and geometry.
+The program prints `12`. The compiler evaluates the query before generating code. See [query syntax](forms/query.md), [token counts against SQLite](forms/query.md#query-token-study) and the [forms reader](forms) for mixed tables and storage. [Shared outlines](docs/language.md#native-geometry) compile directly.
 
 ### Format and debug source
 

@@ -565,7 +565,7 @@
       <div>
         <div class="label">Data and geometry</div>
         <h2 id="forms-title">How many tokens?</h2>
-        <p id="form-intro">Kern checks <a href="https://github.com/ParkerrDev/kern/blob/master/forms/table.md#compile-an-integer-table">integer tables</a> and <a href="https://github.com/ParkerrDev/kern/blob/master/forms/query.md">queries</a> directly. An experimental reader handles text, nulls and geometry. One outline can describe both an icon and a 3D model.</p>
+        <p id="form-intro">Kern checks <a href="https://github.com/ParkerrDev/kern/blob/master/forms/table.md#compile-an-integer-table">integer tables</a> and <a href="https://github.com/ParkerrDev/kern/blob/master/forms/query.md">queries</a> directly. One outline gives an agent an icon, a 3D mesh and an offline drawing path. Kern can query their coordinates and prove how they relate. A separate reader handles text and nulls.</p>
         <p id="storage-intro" hidden>Save a table or query result as a KTB1 file. Compare the space it takes and how long it takes to read the same data back.</p>
         <p id="integer-intro" hidden>Kern can filter, group and sort integer tables at compile time. Compare ten queries with SQLite and inspect the source for each one.</p>
         <p id="query-intro" hidden>The original reader and the updated full reader build every row before running the query. The direct reader checks every column and usually keeps only the ones the query needs.</p>
@@ -591,7 +591,7 @@
         <a class="textlink" id="integer-link" hidden href="https://github.com/ParkerrDev/kern/blob/master/forms/query.md#compile-an-integer-query">Build a verified query<svg class="i"><use href="#external"/></svg></a>
         <a class="textlink" id="storage-link" hidden href="https://github.com/ParkerrDev/kern/blob/master/forms/storage.md">Store and query a table<svg class="i"><use href="#external"/></svg></a>
         <a class="textlink" id="outline-link" href="https://github.com/ParkerrDev/kern/tree/master/forms">Try the shared outline<svg class="i"><use href="#external"/></svg></a>
-        <p class="caption" id="list-note">In the panel example, native lists cut the translated program from 866 to 569 tokens (o200k_base). The agent wrote the same input. <a href="https://github.com/ParkerrDev/kern/tree/master/forms#what-reaches-the-binary">See both builds</a> · <a href="native-lists.csv" download>CSV</a></p>
+        <p class="caption" id="list-note">The same panel translates to 866 tokens with local arrays, 569 with lists and 207 with native geometry (o200k_base). The agent wrote the same input each time. <a href="https://github.com/ParkerrDev/kern/tree/master/forms#what-reaches-the-binary">Compare all three builds</a> · <a href="native-lists.csv" download>CSV</a></p>
       </div>
       <div class="plot">
         <div class="plot-head"><strong id="form-title">Tables</strong><span id="form-unit">Total tokens · fewer is better</span></div>

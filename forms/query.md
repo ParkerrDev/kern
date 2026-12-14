@@ -30,8 +30,8 @@ make kern
 build/totals 1
 ```
 
-The compiler accepts a preceding [integer table](table.md#compile-an-integer-table)
-or query as input. It evaluates the filters, aggregates and sort keys
+The compiler accepts a preceding [integer table](table.md#compile-an-integer-table),
+query or [coordinate source](../docs/language.md#native-geometry) as input. It evaluates the filters, aggregates and sort keys
 below with signed integers. The result uses the same checked column
 reads and row counts as a table. A projection or grouped result can
 have zero rows. Its columns have length zero and no index is valid.
@@ -52,7 +52,7 @@ The parser and compiler implementation remain trusted.
 ## Mixed tables
 
 
-The forms reader evaluates a query against one earlier table or query.
+The forms reader evaluates a query against one earlier table, query or coordinate source.
 Here, filtering out quantities below two leaves three sales. Grouping
 them by region puts north first with a total of ten.
 

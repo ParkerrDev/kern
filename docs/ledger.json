@@ -27159,7 +27159,7 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "ccc55591fcc9b5a81d1ff3289960099813091e4c0b40743609a988e072d397d1"
+      "sha256": "780d265d15f9f993c761ba2a3ffbecc5087523c74ef5143c301719c70276856c"
     },
     "task": {
       "label": "Task and I/O rules",
@@ -27669,7 +27669,7 @@
     "orderSource": {
       "label": "Integer order checker",
       "path": "src/order.s",
-      "sha256": "d422eccef5946ade6991d4aa6d58fb1b02b4fbe3ac12f83f264df587998764c6"
+      "sha256": "826a143971ac07845d6f7b71ba5e3119361532c1d996e8aeb25023a63847dd16"
     },
     "orderModel": {
       "label": "Finite order model and coverage proof",
@@ -27684,7 +27684,7 @@
     "orderTests": {
       "label": "Comparison proofs and rejection tests",
       "path": "tests/order.py",
-      "sha256": "74afdb6ca880e48a050abba3a484d9d1bcc9a7a082631bac4cd0a29a10b3a03d"
+      "sha256": "7eabad8fd7a2714ef5b7ad7ea6d374746b18397600d483caa65decdb4bf637f2"
     },
     "orderDriver": {
       "label": "Strict build comparison",

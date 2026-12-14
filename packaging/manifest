@@ -50,6 +50,8 @@ source src/driver.s
 source src/expr.s
 source src/fold.s
 source src/function.s
+source src/geometry.s
+source src/icons.s
 source src/induction.s
 source src/integrity.s
 source src/kern.s
@@ -59,10 +61,12 @@ source src/lex.s
 source src/lists.s
 source src/map.s
 source src/match.s
+source src/mesh.s
 source src/native.s
 source src/naturals.s
 source src/order.s
 source src/parallel.s
+source src/paths.s
 source src/queries.s
 source src/redundancy.s
 source src/sequences.s

@@ -1,9 +1,9 @@
 # Integer solids
 
-The [reference frontend](solid.py) builds one closed solid by moving a
+Kern builds one closed solid by moving a
 planar outline along a straight line. A solid can share its outline with
-an [icon](icon.md). The [forms frontend](source.py) exposes vertex and
-triangle counts and coordinates to the Kern code after the declarations.
+an [icon](icon.md). The [compiler](../src/mesh.s) and [reference reader](solid.py) use the
+same vertex and triangle order.
 
 ```kern
 icon outline {M0 0H8V3H5V6H0Z}
@@ -12,7 +12,7 @@ fn main() = step_faces()
 law triangulation() = main() == 20
 ```
 
-The checker uses the lowered counts to prove this law. With the Python
+The compiler checks this law directly. With the Python
 API, the same outline expands to a stand-alone prism.
 
 ```python
@@ -67,5 +67,13 @@ This experiment covers single straight-edged profiles. Holes, curves,
 boolean operations and manufacturing constraints remain outside its
 scope. [Tests](../tests/forms_solid.py) check signed volume, cap normals,
 opposite edge incidence, placement and invalid inputs across the
-[examples](solids). They run in Python. The Kern proof checker does
-not verify this mesh builder.
+[examples](solids). The [native tests](../tests/native_geometry.py) compare all
+ten meshes with the reference vertices and faces on two CPU targets.
+[Lean](../proofs/Geometry.lean) checks index and arithmetic bounds.
+It also proves that a completed sequence of ear removals produces
+exactly `n-2` triangles per cap and preserves the polygon's signed area.
+The panel proof gives doubled top areas of 48, 9, 6 and 15. Kern checks
+these values against its face indices and vertex coordinates, and the
+opposite signs on the base. This gives 39 square units per cap.
+The model assumes that the removals succeed. Proving that the compiler
+always selects interior triangles without overlap remains open.

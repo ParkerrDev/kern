@@ -531,7 +531,16 @@ compile_file:
     jne 9f
     call query_declaration
     jmp 4f
-9:  mov rdi,[lexeme]
+9:  .irp form,icon,solid,path
+        mov rdi,[lexeme]
+        mov esi,offset geo_\form\()_name
+        call streq
+        jne 1f
+        call geo_\form
+        jmp 4f
+1:
+    .endr
+    mov rdi,[lexeme]
     mov esi,offset task_name
     call streq
     je task_parse

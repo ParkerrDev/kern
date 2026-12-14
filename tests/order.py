@@ -224,6 +224,21 @@ class Order(unittest.TestCase):
         self.compare("list a{7 -2 1} fn main(i)=if 0<=i<3 {a[i]}else{0} "
                      "law middle()=main(1)==1", "E34")
 
+    def test_integer_constant_arithmetic(self):
+        for expr, expected in (("2*3", 6), ("2-7", -5), ("-3*(-4+7)", -9),
+                               ("(2+3)*(4-9)", -25), (f"{LO}-(-1)", LO+1),
+                               (f"{HI}+({LO}+1)", 0)):
+            self.compare(f"law right()={expr}=={expected}")
+            self.compare(f"law wrong()={expr}=={expected+1}", "E34")
+        for expr in (f"{HI}+1", f"{LO}-1", f"-1*{LO}", f"{HI}*{HI}"):
+            self.compare(f"law big()={expr}=={expr}", incomplete=True)
+        self.compare(f"law wrap()={HI}+1=={LO}", "E34")
+        self.compare(f"law wrap()={LO}-1=={HI}", "E34")
+        self.compare(f"law wrap()={LO}*(-1)=={LO}", "E34")
+        self.compare("law rank(x)=2-x==2-x", incomplete=True)
+        self.compare("law rank(x)=max(x,3)*2==max(x,3)*2", incomplete=True)
+        self.compare("law rank(x)=3+min(x,4)==min(x,4)+3", incomplete=True)
+
     def test_fallback(self):
         self.compare("fn main(x)=x\nlaw arith(x)=main(x)+0==x", incomplete=True)
         self.compare("fn main(x)=x\nlaw arith(x)=main(x)*1==x", incomplete=True)

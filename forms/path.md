@@ -23,7 +23,13 @@ repeated positions.
   from 00 to 99. For instance, `600 :00001200121200120000` is the same
   square. A leading `!` applies to the whole packed group.
 
-Each trace contains 1 to 4,096 points. Coordinates range from -1,000,000 to
+The compiler accepts 1 to 256 moves. The Python reader accepts up to
+4,096 for conversion. With `path trace { follow outline 600 }`, the initial
+move positions at the first vertex and the last returns to it. A native
+trace has room for 255 outline points plus the return move. A query can
+read the columns `x y z feed mode`.
+
+Coordinates range from -1,000,000 to
 1,000,000, and feeds from 1 to 1,000,000. Inputs use at most 256 KiB of ASCII.
 Outside packed groups, write signed decimal integers without leading zeros.
 The limits apply to this representation alone.

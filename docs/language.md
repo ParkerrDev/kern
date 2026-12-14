@@ -119,9 +119,43 @@ query first { totals ?district=1 sum_fee }
 law total() = first_sum_fee[0] == 20
 ```
 
-A query reads a previous integer table or query. Here the first declaration groups the rates above by district, sums the fees and sorts by decreasing total. The second selects district 1. Queries keep source order for ties and reject signed overflow at every step of a sum. A zero-row projection has no valid indices. A count over all matching rows can be zero. A sum or extremum that would return null requires the forms reader.
+A query reads a previous integer table, query or coordinate source. Here the first declaration groups the rates above by district, sums the fees and sorts by decreasing total. The second selects district 1. Queries keep source order for ties and reject signed overflow at every step of a sum. A zero-row projection has no valid indices. A count over all matching rows can be zero. A sum or extremum that would return null requires the forms reader.
 
 See the [query syntax and verified example](../forms/query.md) for filters, projections, grouping, sort keys and limits. Run `make table-test` to compare 70 results with SQLite, replay the [Lean model](../proofs/Queries.lean) and check invalid programs.
+
+### Native geometry
+
+Write an outline once. The compiler can extrude it into triangles, trace it as an offline drawing path and query the resulting coordinates. These declarations work in pure Kern programs.
+
+```kern
+icon outline { fP0 0 8 0 8 3 5 3 5 6 0 6 }
+solid panel { extrude outline 4 }
+path trace { follow outline 600 }
+query extent { panel min(z) max(z) }
+fn main(i) = if 0<=i<len(trace) { trace_x[i] } else { -1 }
+law height() = extent_min_z[0]==0 && extent_max_z[0]==4
+law mesh() = panel_faces()==20 && panel_vertices()==2*outline_points()
+```
+
+Run the [complete example](../examples/profile.kn) against a [separate specification](../examples/specs/profile.kn). Index 2 returns 8. Changing both rightmost x coordinates to 7 preserves the mesh counts and violates the specification.
+
+```sh
+make kern
+./kern build examples/profile.kn --spec examples/specs/profile.kn --order --no-solver -o build/profile
+build/profile 2
+```
+
+| Declaration | Values available to code and proofs | Rows available to a query |
+| --- | --- | --- |
+| [Icon](../forms/icon.md) | Width, height and shape count. One closed straight outline also exposes `outline_points()` and coordinates. | Original outline points, columns `x y` |
+| [Solid](../forms/solid.md) | `panel_vertices()`, `panel_faces()` and three zero-based indices per triangle in `panel_a`, `panel_b` and `panel_c` | Bottom and top vertices, columns `x y z` |
+| [Path](../forms/path.md) | `trace_count()` and ordered moves. Mode 0 positions and mode 1 draws. | Moves, columns `x y z feed mode` |
+
+Each coordinate source supports `len(name)`, `name_rows()` and checked column reads such as `panel_z[i]`. The compiler accepts up to 256 outline points, 128 points before solid normalization, 256 vertices, 508 triangles and 256 moves. Following an outline adds a closing move. Both shared operations take an earlier icon and a positive decimal parameter of up to seven digits, at most 1,000,000. The height uses the same units as the outline. A path interprets one unit as one millimetre and its feed in millimetres per minute. Paths stay offline.
+
+Extrusion checks for intersections, removes redundant straight points and orders corners counterclockwise starting at the smallest (x,y). An arbitrary outline can therefore have a different order or point count from the bottom ring. The example's shared-coordinate law relies on its particular outline.
+
+Run `make geometry-test` for the [native comparisons](../tests/native_geometry.py), reader tests and [Lean bounds](../proofs/Geometry.lean). The laws concern the numeric values the compiler exposes. The parser, triangulation and exporters remain trusted.
 
 ### Checked bounds
 
@@ -246,7 +280,7 @@ For pure programs, use the optional order checker to avoid launching an external
 
 The first command requires every obligation to be settled locally. The second allows fallback to Z3. The third writes the full script for independent replay. The default proof path stays unchanged.
 
-The [checker](../src/order.s) reads the compiler's own script. It supports integer inputs, signed i64 literals, comparisons, Boolean combinations, conditional expressions, min, max, median and calls with integer arguments. With `n` symbolic inputs, the checker spaces the literals, including both signed limits, at multiples of `2^n`. For each new input it halves the spacing and tries a position below the smallest rank, a tie at each earlier rank and a position immediately above each earlier rank. This covers every order and preserves the selected branches, even for unbounded `:int` inputs beyond i64. The [Lean proof](../proofs/Order.lean) also bounds every generated rank below 6,400.
+The [checker](../src/order.s) reads the compiler's own script. It supports integer inputs, signed i64 literals, comparisons, Boolean combinations, conditional expressions, min, max, median and calls with integer arguments. It folds sums, differences and products of concrete signed literals if every intermediate result fits in i64. Symbolic arithmetic and overflow require fallback. With `n` symbolic inputs, the checker spaces the literals, including both signed limits, at multiples of `2^n`. For each new input it halves the spacing and tries a position below the smallest rank, a tie at each earlier rank and a position immediately above each earlier rank. This covers every order and preserves the selected branches, even for unbounded `:int` inputs beyond i64. The [Lean proof](../proofs/Order.lean) also bounds every generated rank below 6,400.
 
 A trial with an input strictly between consecutive integer literals cannot represent an actual counterexample. Kern drops it after checking both bounds. Wider gaps can still make a proof inconclusive. For example, the rank search allows two distinct inputs strictly between 0 and 2.
 

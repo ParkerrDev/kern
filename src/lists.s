@@ -10,7 +10,9 @@ str list_apply, "(A"
 str sym_list, "list"
 .bss
 .balign 8
-list_terms: .skip 256*8
+# The largest mesh has 4*128-4 triangles. Ordinary lists and
+# queryable tables retain their 256 row limit.
+list_terms: .skip 508*8
 used_lists: .quad 0
 .equ LIST_LINK,F_NAMES
 .equ LIST_FIXUP,F_CODE

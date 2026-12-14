@@ -101,6 +101,8 @@ table_publish:
     mov [rbx],rdi
     mov [rbx+F_COUNT],r12
     mov qword ptr [rbx+F_KIND],TABLE_KIND
+    mov rax,[table_symbol]
+    mov [rbx+F_NAMES],rax
     prepare_name f_root,rbx,F_INDEX
     mov rcx,[table_width]
     mov [rbx+TABLE_WIDTH],rcx

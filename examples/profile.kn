@@ -1,0 +1,23 @@
+icon outline {
+  fP0 0 8 0 8 3 5 3 5 6 0 6
+}
+solid panel {
+  extrude outline 4
+}
+path trace {
+  follow outline 600
+}
+query extent {
+  panel min(z) max(z)
+}
+
+fn main(i) = if 0 <= i < len(trace) {
+  trace_x[i]
+} else {
+  -1
+}
+law closed() = trace_x[0] == trace_x[6] && trace_y[0] == trace_y[6]
+law mesh() = panel_faces() == 20 && panel_vertices() == 2 * outline_points()
+law height() = extent_min_z[0] == 0 && extent_max_z[0] == 4
+law shared(i) req 0 <= i < outline_points() = outline_x[i] == trace_x[i]
+  && outline_y[i] == trace_y[i] && outline_x[i] == panel_x[i] && outline_y[i] == panel_y[i]

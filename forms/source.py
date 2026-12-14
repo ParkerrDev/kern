@@ -39,6 +39,19 @@ def _end(text, start):
     raise ValueError("unterminated declaration")
 
 
+def _relation(asset):
+    if asset.kind in ("table", "query"):
+        return asset.value
+    if asset.kind == "icon" and asset.value.polygon:
+        return table.Table(("x", "y"), asset.value.polygon)
+    if asset.kind == "solid":
+        return table.Table(("x", "y", "z"), asset.value.vertices)
+    if asset.kind == "path":
+        return table.Table(("x", "y", "z", "feed", "mode"),
+                           tuple((m.x, m.y, m.z, m.feed, m.mode) for m in asset.value.moves))
+    raise ValueError("expected a table, query or coordinate source")
+
+
 def _parse(kind, body, assets):
     if kind == "list":
         words = body.split(maxsplit=MAX_SLOTS)
@@ -64,7 +77,8 @@ def _parse(kind, body, assets):
                               for index, (x, y) in enumerate((*points, points[0]))))
     if kind == "query":
         from .query import evaluate
-        return evaluate(body, {k: a.value for k, a in assets.items() if a.kind in ("table", "query")})
+        name = body.split(maxsplit=1)[0] if body else ""
+        return evaluate(body, {name: _relation(assets[name])} if name in assets else {})
     if kind == "path":
         from .path import parse as motion
         return motion(body)
@@ -95,6 +109,9 @@ def parse(text):
                 if cells > table.MAX_CELLS:
                     raise ValueError("combined tables exceed the cell limit")
             expression = " ".join(body.split()) if kind == "query" else ""
+            profile = {"solid": EXTRUSION, "path": TRACE}.get(kind)
+            if profile and (ref := profile.fullmatch(body)):
+                expression = f"{body.split()[0]} {ref[1]} {int(ref[2])}"
             assets[name] = Asset(kind, value, expression)
         except ValueError as exc:
             line = text.count("\n", 0, start) + 1
@@ -141,7 +158,27 @@ def _fields(asset):
                 yield field, tuple(getattr(move, field) for move in value.moves)
 
 
-def lower(assets, code):
+def _geometry(asset, native):
+    if asset.kind == "icon":
+        if asset.value.polygon and len(asset.value.polygon) > MAX_SLOTS:
+            return None
+        return icon.encode(asset.value)
+    if asset.kind not in ("path", "solid"):
+        return None
+    if asset.kind == "path" and len(asset.value.moves) > MAX_SLOTS:
+        return None
+    if asset.expression:
+        pattern = TRACE if asset.kind == "path" else EXTRUSION
+        ref = pattern.fullmatch(asset.expression)
+        if ref and ref[1] in native:
+            return asset.expression
+    if asset.kind == "solid":
+        return solid.encode(asset.value)
+    from .path import encode
+    return encode(asset.value)
+
+
+def lower(assets, code, *, native_geometry=True):
     declarations = []
     names = set()
     native = set()
@@ -157,11 +194,25 @@ def lower(assets, code):
             elif (asset.expression.partition(" ")[0] in native
                   and re.fullmatch(r"[a-z0-9_ ?!<>=()+*-]+", asset.expression)):
                 declaration = f"query {name}{{{asset.expression}}}\n"
+        geometry = _geometry(asset, native) if native_geometry else None
+        if geometry:
+            declaration = f"{asset.kind} {name}{{{geometry}}}\n"
         if declaration:
-            if name in names:
-                raise ValueError(f"duplicate generated function {name}")
-            names.add(name)
+            symbols = [name]
+            if geometry and (asset.kind != "icon" or asset.value.polygon):
+                symbols.append(f"{name}_rows")
+            if asset.kind == "solid" and len(asset.value.faces) > MAX_SLOTS:
+                for field in "abc":
+                    symbols.extend((f"{name}_{field}", f"{name}_{field}_count"))
+            for symbol in symbols:
+                if symbol in names:
+                    raise ValueError(f"duplicate generated function {symbol}")
+                names.add(symbol)
             native.add(name)
+            size += len(declaration)
+            if size > MAX_BYTES:
+                raise ValueError("expanded source exceeds 8 MiB")
+            declarations.append(declaration)
         for suffix, value in _fields(asset):
             fn = name + ("_" + suffix if suffix else "")
             for symbol in (fn,) if type(value) is int else (fn, f"{fn}_count"):
@@ -169,10 +220,8 @@ def lower(assets, code):
                     raise ValueError(f"duplicate generated function {symbol}")
                 names.add(symbol)
             if declaration:
-                if suffix != "rows":
-                    continue
-                source = declaration
-            elif type(value) is int:
+                continue
+            if type(value) is int:
                 source = f"fn {fn}() = {value}\n"
             else:
                 cells = " ".join(map(str, value))

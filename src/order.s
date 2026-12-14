@@ -295,6 +295,8 @@ o_emit:
     mov ebx,offset .Ldesc\name
     o_try .Ltok\name,.Lo_binary
 .endm
+str o_sum, "(+ "
+str o_product, "(* "
 str o_choice, "(Uv_main "
 str o_bound, ")) (ite (fits result) result 0))"
 o_term:
@@ -314,6 +316,8 @@ o_term:
     o_try s_not,.Lo_not
     o_try bind_result,.Lo_let
     o_try s_neg,.Lo_negative
+    o_try o_sum,.Lo_add_constants
+    o_try o_product,.Lo_mul_constants
     o_binary eq,"=",2
     o_binary ne,distinct,2
     o_binary lt,"<",0
@@ -352,6 +356,17 @@ o_term:
     xor ebx,ebx
     jmp .Lo_number
 .Lo_negative:
+    # (- 9223372036854775808) is one literal. A binary difference
+    # must validate both operands separately, including the first.
+    mov rdi,r15
+1:  movzx eax,byte ptr [rdi]
+    sub eax,48
+    cmp eax,9
+    ja 2f
+    inc rdi
+    jmp 1b
+2:  cmp byte ptr [rdi],41
+    jne .Lo_sub_constants
     mov ebx,1
 .Lo_number:
     xor eax,eax
@@ -383,6 +398,49 @@ o_term:
     js o_fallback
 4:  call o_literal
     jmp .Lo_return
+# Only fold concrete literals. A model slot or instruction result may
+# hold a rank that bears no arithmetic relation to the original value.
+.Lo_mul_constants:
+    mov ebx,42
+    jmp .Lo_constants
+.Lo_add_constants:
+    mov ebx,43
+    jmp .Lo_constants
+.Lo_sub_constants:
+    mov ebx,45
+.Lo_constants:
+    call o_constant
+    mov rbp,rax
+    o_need space
+    call o_constant
+    cmp byte ptr [r15],41
+    jne o_fallback
+    inc r15
+    cmp ebx,42
+    je 1f
+    cmp ebx,43
+    je 2f
+    sub rbp,rax
+    jo o_fallback
+    mov rax,rbp
+    jmp 3f
+1:  imul rax,rbp
+    jo o_fallback
+    jmp 3f
+2:  add rax,rbp
+    jo o_fallback
+3:  call o_literal
+    jmp .Lo_return
+
+o_constant:
+    call o_term
+    cmp rax,offset o_literals
+    jb o_fallback
+    cmp rax,offset o_literals+24*O_LITS
+    jae o_fallback
+    mov rax,[rax+16]
+    ret
+
 .Lo_binary:
     call o_term
     mov rbp,rax

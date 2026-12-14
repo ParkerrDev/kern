@@ -1,0 +1,181 @@
+"""Compare native geometry with the reference codecs and checked literal lists."""
+import csv
+import json
+import tempfile
+import unittest
+from hashlib import sha256
+from pathlib import Path
+
+from lists import CPUS, HIGH, LOW, ROOT, run
+
+from forms import icon, path, solid, source
+
+EXAMPLE = ROOT / "examples/profile.kn"
+SPEC = ROOT / "examples/specs/profile.kn"
+LOCAL = ("--order", "--no-solver")
+TRIANGLE = "icon a{fP0 0 8 0 0 3}"
+
+
+def readers(fields):
+    native, literal = "-1", "-1"
+    lists, probes = [], {}
+    indexed = any(isinstance(value, tuple) for _, value in fields)
+    for j, (field, value) in enumerate(fields):
+        name = f"a_{field}"
+        if isinstance(value, tuple):
+            lists.append(f"list {name}{{{' '.join(map(str, value))}}}")
+            left = right = f"if 0<=i<len({name}){{{name}[i]}}else{{-1}}"
+            for i, cell in enumerate(value):
+                probes[i, j] = cell
+        else:
+            left, right = f"{name}()", str(value)
+            probes[(0, j) if indexed else (j,)] = value
+        native = f"if j=={j}{{{left}}}else{{{native}}}"
+        literal = f"if j=={j}{{{right}}}else{{{literal}}}"
+    fn = "fn main(i,j)=" if indexed else "fn main(j)="
+    return fn + native, "\n".join([*lists, fn + literal]), probes
+
+
+class Geometry(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.src = Path(tmp.name) / "geometry.kn"
+        self.out = self.src.with_suffix(".elf")
+
+    def build(self, text, cpu, *options):
+        self.src.write_text(text)
+        run("./kern-cross", "build", self.src, "--target", cpu, "-o", self.out, *options)
+        run("./kern", "audit", self.out)
+        return self.out.read_bytes()
+
+    def execute(self, cpu, args, value):
+        runner = [] if cpu == "x86_64" else ["qemu-aarch64-static"]
+        self.assertEqual(run(*runner, self.out, *map(str, args)), f"{value}\n".encode())
+
+    def formatted(self, text):
+        self.src.write_text(text)
+        result = run("build/kernfmt", self.src)
+        self.src.write_bytes(result)
+        run("build/kernfmt", "--check", self.src)
+        return result.decode()
+
+    def test_published_declarations(self):
+        with (ROOT / "docs/form-tokens.csv").open() as stream:
+            expected = {(row["kind"], row["case"]): row["sha256"] for row in csv.DictReader(stream)
+                        if row["format"] == "Kern named" and row["kind"] != "table"}
+        for kind, pattern, codec, load in (("icon", "icons/*.svg", icon, icon.from_svg),
+                                           ("solid", "solids/*.solid", solid, solid.parse),
+                                           ("path", "paths/*.path", path, path.parse)):
+            for file in sorted((ROOT / "forms").glob(pattern)):
+                with self.subTest(case=file.name):
+                    value = load(file.read_text())
+                    named = f"{kind} a{{{codec.encode(value)}}}"
+                    self.assertEqual(sha256(named.encode()).hexdigest(), expected.pop((kind, file.stem)))
+                    fields = list(source._fields(source.Asset(kind, value)))
+                    fn, expanded, probes = readers(fields)
+                    program = named + "\n" + fn
+                    formatted = self.formatted(program)
+                    for cpu in CPUS:
+                        image = self.build(expanded, cpu)
+                        self.assertEqual(self.build(program, cpu), image)
+                        self.assertEqual(self.build(formatted, cpu), image)
+                        for args, cell in probes.items():
+                            self.execute(cpu, args, cell)
+        self.assertFalse(expected)
+
+    def test_independent_spec(self):
+        original = EXAMPLE.read_text()
+        for cpu in CPUS:
+            image = self.build(original, cpu, "--spec", SPEC)
+            self.assertEqual(self.build(original, cpu, "--spec", SPEC, *LOCAL), image)
+            for i, x in [*enumerate([0, 8, 8, 5, 5, 0, 0]), (LOW, -1), (-1, -1), (7, -1), (HIGH, -1)]:
+                self.execute(cpu, [i], x)
+            self.src.write_text(original.replace("8 0 8 3", "7 0 7 3"))
+            run("./kern-cross", "check", self.src, "--target", cpu, *LOCAL)
+            run("./kern-cross", "build", self.src, "--target", cpu, "--spec", SPEC,
+                "--order", "-o", self.out, error="E34")
+            self.assertEqual(self.out.read_bytes(), image)
+
+    def test_panel_cap_areas(self):
+        # The Lean clipping trace gives twice the signed area of each top
+        # triangle. Recompute it from the compiler's actual face indices.
+        text = EXAMPLE.read_text() + """
+def cap(i) req 0<=i<8 = {
+  let a=panel_a[i];
+  let b=panel_b[i];
+  let c=panel_c[i];
+  (panel_x[b]-panel_x[a])*(panel_y[c]-panel_y[a])-
+  (panel_y[b]-panel_y[a])*(panel_x[c]-panel_x[a])
+}
+law top() = cap(1)==48 && cap(3)==9 && cap(5)==6 && cap(7)==15
+law base() = cap(0)==-48 && cap(2)==-9 && cap(4)==-6 && cap(6)==-15
+law volume() = (cap(1)+cap(3)+cap(5)+cap(7))*extent_max_z[0]==2*156
+"""
+        for cpu in CPUS:
+            self.assertEqual(self.build(text, cpu), self.build(EXAMPLE.read_text(), cpu))
+        self.reject(text.replace("cap(3)==9", "cap(3)==8"), "E34")
+
+    def test_symbols_and_queries(self):
+        rows = [json.loads(line) for line in run("./kern", "symbols", EXAMPLE).splitlines()][:4]
+        self.assertEqual([(r["kind"], r["line"], r["count"]) for r in rows],
+                         [("icon", 1, 6), ("solid", 4, 12), ("path", 7, 7), ("query", 10, 1)])
+        text = (TRIANGLE + "solid b{extrude a 0004} path p{follow a 0000600}\n"
+                "query q{a max(x)} query r{b max(z)} query t{p ?mode=1 sum(feed)}\n"
+                "fn main()=q_max_x[0]+r_max_z[0]+t_sum_feed[0]")
+        lowered = source.lower(*source.parse(text))
+        self.assertIn("query t{p", lowered)
+        self.assertIn("solid b{extrude a 4}", lowered)
+        for cpu in CPUS:
+            self.assertEqual(self.build(text, cpu), self.build(lowered, cpu))
+            self.execute(cpu, [], 1812)
+
+    def test_maximum_faces_and_moves(self):
+        points = " ".join(f"{i} {i*i}" for i in range(128))
+        body = f"prism 5 {points} at -10 30 1 tilt 0 -2"
+        faces = solid.parse(body).faces
+        self.assertEqual(len(faces), 508)
+        program = (f"solid a{{{body}}} fn main(i)=if 0<=i<a_faces(){{a_c[i]}}else{{-1}}"
+                   " law bounds()=len(a)==256 && len(a_c)==508")
+        packed = "path p{600 ^" + "000102"*256 + "} fn main()=p_z[255]"
+        for cpu in CPUS:
+            self.build(program, cpu)
+            for i in [0, 255, 256, 507]:
+                self.execute(cpu, [i], faces[i][2])
+            self.execute(cpu, [508], -1)
+            self.build(self.formatted(packed), cpu, *LOCAL)
+            self.execute(cpu, [], 2)
+
+    def test_boundaries(self):
+        text = "icon a{@4096 4096 fs0001P0 0 4096 0 0 4096} fn main()=a_x[1]"
+        self.build(self.formatted(text), CPUS[0])
+        self.execute(CPUS[0], [], 4096)
+        text = "solid a{cube" + " "*8186 + " 1} fn main()=a_faces()"
+        self.build(text, CPUS[0])
+        self.execute(CPUS[0], [], 12)
+        self.reject(text.replace(" 1}", "  1}"), "E01")
+        self.reject("path p{600 ^" + "000102"*257 + "}", "E01")
+
+    def reject(self, text, code):
+        with self.subTest(text=text[:100]):
+            self.src.write_text(text)
+            run("./kern", "check", self.src, error=code)
+
+    def test_invalid(self):
+        for text in ["icon a{@4097 8 P0 0 1 0 1 1}", "icon a{f!P00000}", "icon a{fP0 0 1 1}",
+                     "solid a{cube 01}", "solid a{cube 1 tilt 1000000 0}",
+                     "solid a{prism 3 0 0 8 8 8 0 0 8}", "solid a{prism 1 0 0 8 0 4 0 4 3}",
+                     "solid a{prism 3 0 0 8 0 4 2 4 0 0 3}", "path p{0 1 2}", "path p{600 :001}",
+                     "path p{600 !1 1,@0 1 2}", "path p{600 0 0,}", TRIANGLE + "path p{follow a 0}",
+                     TRIANGLE + "solid b{extrude a 00000001}", TRIANGLE + "path p{follow a 1000001}"]:
+            self.reject(text, "E02")
+        for data in ["", "table a{x y\n0 0\n8 0\n0 3}", "icon a{fO4 4 2}", "solid a{cube 1}"]:
+            self.reject(data + "solid b{extrude a 4}", "E17")
+        self.reject(TRIANGLE + "fn a_rows()=0", "E15")
+        self.reject(TRIANGLE + "fn main()=a_x[3]", "E20")
+        self.reject("solid b{cube 2} fn main()=b_a[12]", "E20")
+        self.reject("icon a{fO4 4 2} icon a{fO6 6 4}", "E15")
+
+
+if __name__ == "__main__":
+    unittest.main()

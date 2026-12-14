@@ -1,4 +1,4 @@
-"""Build the same verified panel with frame arrays and native lists."""
+"""Build the same verified panel with frame arrays, lists and geometry."""
 import argparse
 import csv
 import io
@@ -47,6 +47,10 @@ def build(folder, text, cpu):
     return image.read_bytes()
 
 
+def lists(assets, code):
+    return source.lower(assets, code, native_geometry=False)
+
+
 def measure():
     import tiktoken
 
@@ -59,7 +63,7 @@ def measure():
     spec = sha256(SPEC.read_bytes()).hexdigest()
     inputs = source.read(PANEL)
     with tempfile.TemporaryDirectory() as directory:
-        for kind, fn in (("frame arrays", arrays), ("native lists", source.lower)):
+        for kind, fn in (("frame arrays", arrays), ("native lists", lists), ("native geometry", source.lower)):
             text = fn(*inputs)
             size = len(text.encode())
             tokens = [len(tiktoken.get_encoding(e).encode(text)) for e in ENCODINGS]

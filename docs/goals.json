@@ -77,7 +77,7 @@
     "evidence": "bench/forms/svgo/README.md",
     "remaining": "Compare complete documents over varied held-out icons. Check geometry, styling, raster equivalence across scales, precision, malformed inputs and edit effort.",
     "status": "OPEN",
-    "progress": "All 32 icons matched their compact and optimized SVG renderings at six sizes in librsvg. Named Kern sources used fewer tokens on each icon with three tokenizers."
+    "progress": "Kern reads all 32 icons directly. The SVG exporter matched the compact and optimized versions at six sizes in librsvg. Named Kern sources used fewer tokens on each icon with three tokenizers."
   },
   {
     "id": "SOLID",
@@ -85,15 +85,15 @@
     "evidence": "forms/solid.md",
     "remaining": "Verify triangulation, orientation, volume and round trips. Compare equivalent editable constructions and final meshes separately. Extend to curves, assemblies and surface formats.",
     "status": "OPEN",
-    "progress": "The frontend extrudes shared outlines and exports triangle meshes. The pilot checks the vertices and faces of ten constructions."
+    "progress": "Kern extrudes a shared outline and queries the vertices. For ten models, every vertex and triangle index matched the reference on x86-64 Linux and emulated ARM64 Linux. Lean checks index bounds and signed area for a completed triangulation."
   },
   {
     "id": "PATHS",
     "goal": "Represent toolpaths in fewer tokens than equivalent compact G-code.",
     "evidence": "forms/path.md",
-    "remaining": "Compare decoded motion, coordinates, units, feed, order and modal state. Require independent machine-specific validation before any physical use.",
+    "remaining": "Expand beyond the twelve reference paths. Compare independent decoders, units, ordering and modal state. Require independent machine-specific validation before any physical use.",
     "status": "OPEN",
-    "progress": "Twelve offline drawing examples preserve ordered motion through a round trip with compact modal G-code."
+    "progress": "The compiler reads up to 256 offline moves or follows an icon outline. Both CPU targets matched the reference coordinates, feed and mode on twelve examples that round trip through compact G-code."
   },
   {
     "id": "RUNE",
