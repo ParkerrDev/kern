@@ -139,6 +139,8 @@ WebKit's optimizing compiler kept the table, mask, weights and intensity cap in 
 
 Run `python3 bench/web/pixels.py --build` and `python3 bench/web/columns_webkit.py --loops` to inspect the output under `build/web-bench/loops/`. The [static inspection commands](#reproduce) work on these files too. The machine code captures come from separate runs. They do not establish which tier ran during each timed block. Firefox code and other CPU architectures remain unexamined here.
 
+The [loop bound follow-up](loop-bounds.md) tests the scalar bound, an alternate fixed-point shift and longer fills against two identical instances.
+
 ## A scalar build that the solver declined
 
 The first long-expression test multiplied a pixel value by successive odd numbers and XORed each product with the row. Both the archived 15bc956 compiler and the four-vector build stopped with `E38 solver returned unknown or malformed evidence` for the scalar and SIMD commands on this host. This happens before a frame can be compared. The solver outcome can depend on the machine and its load. No timing or correctness result for this input is included.
