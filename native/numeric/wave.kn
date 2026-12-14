@@ -1,0 +1,10 @@
+task {
+    buf data[8];
+    proc main() {
+        if read(0,data,0,8)!=8 { return 1; }
+        let x=from_bits64(load64(data,0));
+        store64(data,0,to_bits(sin(x)+0.125));
+        write(1,data,0,8);
+        return 0;
+    }
+}
