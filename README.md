@@ -2,7 +2,7 @@
 
 [Website](https://parkerrdev.github.io/kern/) · [Acceptance ledger](https://parkerrdev.github.io/kern/status.html) · [Language guide](docs/language.md) · [Examples](examples) · [Benchmarks](docs/measurements.md) · [Token counts](docs/tokens.md)
 
-Kern is an experimental systems language for AI agents. An agent writes a compact program and the laws it must obey. Kern checks those laws before it builds a native executable for x86-64 or AArch64 Linux.
+Kern is an experimental systems language built for AI agents. The agent is the programmer. Humans set the goal and review the rules. The agent writes compact code, runs the compiler and uses [JSON diagnostics](docs/language.md#diagnostics-and-offsets) to fix mistakes. Kern checks the stated laws before it builds a native executable for x86-64 or AArch64 Linux.
 
 The targets are the speed of assembly, the brevity of Python and the safety of Rust. [Compare languages](https://parkerrdev.github.io/kern/#compare) or inspect [the measured limits](docs/measurements.md). The token pilot counts source and task briefs. Measuring the full cost of a correct result also requires [agent usage records](evaluation/agents).
 
@@ -27,12 +27,13 @@ The two claims cover every signed 64-bit input. Changing the upper branch to ret
 
 To try the four command-line tools without building the compiler, download the experimental Linux bundle for [x86-64](https://parkerrdev.github.io/kern/downloads/kern-linux-x86_64.tar.gz) or [ARM64](https://parkerrdev.github.io/kern/downloads/kern-linux-aarch64.tar.gz). Each contains `lgrep`, `lls`, `lfind`, `lfetch` and its native test reports. The bundles are unsigned. Check the [SHA-256 hashes](docs/downloads/SHA256SUMS) and [source revision](evaluation/evidence/conformance-49016310363). The transfer client needs glibc, OpenSSL 3 and a CA store for HTTPS. Its optional `--bearer-stdin` reads a single credential for the first authenticated HTTPS request and keeps it off redirects. See the [limits of secret handling](docs/tasks.md).
 
-On x86-64 Linux, install Git, GNU Make and GNU binutils. The first example needs only the assembly compiler and prints `100`.
+Give these commands to a coding agent on x86-64 Linux with Git, GNU Make and GNU binutils. The check reports its result as JSON on standard error. The program prints `100`.
 
 ```sh
 git clone https://github.com/ParkerrDev/kern.git
 cd kern
 make
+./kern --json check bench/clamp.kn --no-solver
 ./kern build bench/clamp.kn --no-solver -o build/clamp
 ./build/clamp 145
 ```

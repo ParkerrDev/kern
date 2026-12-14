@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0d0c">
-  <title>Kern · The perfect programming language for Agents</title>
-  <meta name="description" content="Kern is a systems language for AI agents. Try a proof, compare source tokens and explore native performance on Linux.">
+  <title>Kern · The perfect programming language for AI agents</title>
+  <meta name="description" content="Kern is a systems language built for AI agents to write, check and repair native code. Agents get compact syntax, built-in proofs and machine-readable compiler errors.">
   <link rel="icon" href="mark.svg">
   <link rel="stylesheet" href="site.css">
   <script defer src="data.js"></script>
@@ -38,10 +38,10 @@
     <div class="hero container">
       <div class="intro">
         <div class="eyebrow"><i></i>Experimental <b>/</b> Linux x86-64 + ARM64</div>
-        <h1>The perfect programming language for <span>Agents.</span></h1>
-        <p>An AI agent writes a function and the laws it must obey. Kern checks those laws before it builds a native executable.</p>
+        <h1>The perfect programming language for <span>AI agents.</span></h1>
+        <p>The AI agent is the programmer. Humans set the goal and review the rules. The agent writes the code and uses Kern’s machine-readable errors to fix it.</p>
         <div class="actions">
-          <a class="primary" href="#start">Get started<svg class="i"><use href="#arrow"/></svg></a>
+          <a class="primary" href="#start">Agent setup<svg class="i"><use href="#arrow"/></svg></a>
           <a href="#example">Try a proof<svg class="i down"><use href="#arrow"/></svg></a>
         </div>
       </div>
@@ -50,10 +50,10 @@
 
     <section class="container split" id="example">
       <div>
-        <div class="label">The language</div>
+        <div class="label">Checking agent-written code</div>
         <h2>What can a <br>law catch?</h2>
-        <p>This program should keep a number between 0 and 100. Set the cap to 101 and Kern finds an input that breaks the rule.</p>
-        <p>Now try 99. The range still holds. Switch to the exact rule to see why that matters.</p>
+        <p>An agent writes a function to keep numbers between 0 and 100. Set the cap to 101. Kern blocks the build and shows the agent an input that breaks the rule.</p>
+        <p>Now try 99. The range check passes, but the function changes 100 to 99. Select <strong>Exact result</strong> to catch that mistake.</p>
         <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/language.md#proofs">Read the proof guide<svg class="i"><use href="#external"/></svg></a>
       </div>
       <div>
@@ -447,8 +447,8 @@
           <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/resilience.md">Fault tests and sensor examples<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details>
-          <summary>Can I write assembly?</summary>
-          <p>Yes. An agent can port a single function to a processor with a small set of mnemonics or literal machine bytes. You must opt in with <code>--raw</code>. Kern cannot prove those instructions safe. They can access the entire process. Strict mode rejects them.</p>
+          <summary>Can an agent write assembly?</summary>
+          <p>Yes. An agent can port a single function to a processor with a small set of mnemonics or literal machine bytes. This requires <code>--raw</code>. Kern cannot prove those instructions safe. They can access the entire process. Strict mode rejects them.</p>
           <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/language.md#native-instructions">Native instructions<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details>
@@ -461,8 +461,8 @@
     <section class="container split" id="start">
       <div>
         <div class="label">Get started</div>
-        <h2>Build Kern.</h2>
-        <p>On x86-64 Linux, start with Git, GNU Make and GNU binutils. This example prints <code>100</code> without an external solver.</p>
+        <h2>Give your agent Kern.</h2>
+        <p>Give these commands to a coding agent with Git, GNU Make and GNU binutils on x86-64 Linux. The agent can read the compiler’s <a href="https://github.com/ParkerrDev/kern/blob/master/docs/language.md#diagnostics-and-offsets">JSON diagnostics</a>, revise the code and check it again. This example prints <code>100</code> without an external solver.</p>
         <a class="textlink" href="https://github.com/ParkerrDev/kern#build-and-run">Install the proof tools<svg class="i"><use href="#external"/></svg></a>
         <p>Try the four command-line tools on Linux. Download an unsigned experimental build for <a href="downloads/kern-linux-x86_64.tar.gz" download>x86-64</a> or <a href="downloads/kern-linux-aarch64.tar.gz" download>ARM64</a>. Check the <a href="downloads/SHA256SUMS">SHA-256 hashes</a> and <a href="https://github.com/ParkerrDev/kern/tree/master/evaluation/evidence/conformance-49016310363">native test results</a>.</p>
       </div>
@@ -474,6 +474,7 @@
         <pre><code id="commands">git clone https://github.com/ParkerrDev/kern.git
 cd kern
 make
+./kern --json check bench/clamp.kn --no-solver
 ./kern build bench/clamp.kn --no-solver -o build/clamp
 ./build/clamp 145</code></pre>
         <div id="feedback" role="status"></div>
