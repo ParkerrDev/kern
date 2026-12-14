@@ -45,6 +45,45 @@ def table(labels, rows):
                       *[line(row) for row in rows]])
 
 
+def costs(identities):
+    builds, startup = read("cost.json"), read("startup.json")
+    if builds["versions"] != startup["versions"]:
+        raise ValueError("Tool versions changed between builds and startup")
+    for suite, rounds, mode in ((builds, 15, "build"), (startup, 31, "startup")):
+        require_keys(suite["samples"], LANGUAGES)
+        if suite["mode"] != mode or suite["rounds"] != rounds or len(suite["order"]) != rounds:
+            raise ValueError(f"Unexpected {mode} protocol")
+        for order in suite["order"]:
+            if sorted(order) != sorted(LANGUAGES):
+                raise ValueError(f"Incomplete {mode} block")
+        for name, sample in suite["samples"].items():
+            if len(sample["runs"]) != rounds or sample["leaf"] != identities["ripples", name][1]:
+                raise ValueError(f"Incomplete or mismatched {name} {mode} records")
+            for row in sample["runs"]:
+                if any(type(v) is not int or v < 0 for v in row.values()):
+                    raise ValueError(f"Invalid {mode} cost for {name}")
+                if mode == "startup" and row["total_ns"] != sum(
+                        row[k] for k in ("module_ns", "instance_ns", "call_ns")):
+                    raise ValueError(f"Inconsistent startup total for {name}")
+    build_rows, cold_rows = [], []
+    for name in LANGUAGES:
+        code, first = (suite["samples"][name] for suite in (builds, startup))
+        if not all(code[k] == first[k] for k in ("sha256", "gzip", "bytes")):
+            raise ValueError(f"Startup used a different artifact for {name}")
+        ms = [row["ns"] / 1e6 for row in code["runs"]]
+        cpu = [row["cpu_us"] / 1e3 for row in code["runs"]]
+        rss = [row["maxrss_kib"] / 1024 for row in code["runs"]]
+        build_rows.append([name, f"{median(ms):.2f}", f"{min(ms):.2f} to {max(ms):.2f}",
+                           f"{median(cpu):.2f}", f"{median(rss):.1f}", code["bytes"], code["gzip"]])
+        us = [row["total_ns"] / 1e3 for row in first["runs"]]
+        cold_rows.append([name, f"{median(us):.2f}", f"{min(us):.2f} to {max(us):.2f}",
+                          first["runs"][0]["exported_memory_bytes"]])
+    return ["## Build and download for one pixel function",
+            table(["Language", "Build ms", "Range ms", "CPU ms", "Peak MiB", "Bytes", "Gzip bytes"], build_rows),
+            f"## First pixel on Node {startup['versions']['node']}",
+            table(["Language", "Median µs", "Range µs", "Exported memory bytes"], cold_rows)]
+
+
 def render(rebuilt):
     kernels = read("samples.json")
     frames = read("frames.json")
@@ -103,7 +142,7 @@ def render(rebuilt):
         simd.append([task.capitalize(), *[f"{median(v['ms']):.3f}" for v in pair],
                      *[v["bytes"] for v in pair]])
     return "\n\n".join([START, "## Frame compute time in milliseconds",
-                        table(["Runtime", *LANGUAGES], full),
+                        table(["Runtime", *LANGUAGES], full), *costs(identities),
                         "## Normalized module size in bytes", table(["Task", *LANGUAGES], sizes),
                         "## Scalar time in milliseconds per block", *times,
                         f"## Kern batch time in milliseconds on Node {batch['runtime']}",
@@ -124,4 +163,4 @@ if __name__ == "__main__":
         doc.write_text(expected)
     elif expected != raw:
         raise SystemExit("Results changed. Review them and run python3 bench/web/report.py --write")
-    print("Verified 4 runtimes, 6 languages, 7 scalar tasks, 1 renderer and 4 SIMD pairs")
+    print("Verified 4 runtimes, 6 languages, 7 scalar tasks, 1 renderer, 4 SIMD pairs, 90 builds and 186 first calls")

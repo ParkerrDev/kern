@@ -13,6 +13,16 @@ The checked demo module fell from **582 to 517 bytes**. It computes a 960 × 400
 - [Scalar samples](samples.json) cover seven functions. On five, Kern produces exactly the same bytes as C, C++ and Rust. For division and remainder all six languages produce the same normalized module. Differences between timings of identical code count as noise.
 - [Kern batches](batch.json) compare the scalar and SIMD exports on 524,289 rows, including one leftover row. [The runner](batch.mjs) alternates order, restores the input before each call and compares all outputs afterward. It keeps 31 blocks after six warmups. SIMD lowered each observed median and increased the size of each module. This short run had three host observations and a rising throttle counter.
 
+## Build and startup protocol
+
+[The Linux build study](cost.py) extracts the shader and its dependencies from the same sources used for the scalar comparison. Each toolchain builds a standalone pixel function. The setup checks every original export and its common driver against 32,768 independent reference values. Each of [90 timed artifacts](cost.json) must then match its verified module by SHA-256. The normalized pixel functions match the execution study. A first attempt using Clang’s default link path changed the generated function, so the recorded run uses the same explicit wasm-ld link as the scalar study.
+
+- Build time is the median elapsed time over 15 shuffled rounds from launching a compiler to a linked module, including tool startup and Kern’s solver. The harness prepares sources and resolves Rust's mangled symbol before timing. It creates fresh output directories and uses warm tools and filesystem caches. Zig gets a fresh local cache and a shared global cache. The languages supply different guarantees. Kern checks the declared output range, while the other toolchains compile implementations of the same function.
+- CPU and peak resident memory come from Linux wait4. The harness adds CPU across the commands and takes the largest reported peak for each build. This peak can include inherited memory and misses simultaneous memory across processes. Size columns count each original standalone module and its level 9 gzip form. Export names, extra memory and runtime sections differ. Compare the normalized table for just the function.
+- [Startup](startup.json) uses [31 fresh Node processes per language](startup.cjs). Starting with the same verified bytes in memory, it synchronously constructs the module and instance and computes one checked pixel. The total excludes starting Node and reading the file. It includes clock reads and any lazy work for that invocation. Exported memory counts only visible Wasm memory at that point. Zero leaves engine and host allocations unmeasured.
+
+Both tables include the full observed time range. The unusually long samples remain in the data. CPU pressure and throttle counters rose during both runs. These are single-function measurements on one machine. Project build times, network delivery and browser startup remain unmeasured.
+
 <!-- web results -->
 
 ## Frame compute time in milliseconds
@@ -23,6 +33,28 @@ The checked demo module fell from **582 to 517 bytes**. It computes a 960 × 400
 | Chromium | 1.400 | 1.400 | 1.408 | 1.408 | 1.408 | 1.650 |
 | Firefox | 1.500 | 1.583 | 1.583 | 1.583 | 1.667 | 1.667 |
 | WebKit | 1.167 | 1.333 | 1.333 | 1.250 | 1.333 | 2.917 |
+
+## Build and download for one pixel function
+
+| Language | Build ms | Range ms | CPU ms | Peak MiB | Bytes | Gzip bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Kern | 9.97 | 8.89 to 10.53 | 9.73 | 35.9 | 292 | 220 |
+| C | 25.74 | 23.66 to 28.04 | 25.20 | 98.6 | 310 | 225 |
+| C++ | 26.05 | 24.10 to 27.36 | 25.34 | 99.1 | 310 | 225 |
+| Rust | 31.87 | 29.75 to 33.44 | 31.18 | 107.2 | 345 | 266 |
+| Zig | 38.50 | 36.33 to 64.86 | 36.41 | 87.6 | 310 | 225 |
+| AssemblyScript | 789.41 | 775.77 to 844.90 | 785.01 | 239.3 | 319 | 227 |
+
+## First pixel on Node v26.14.0
+
+| Language | Median µs | Range µs | Exported memory bytes |
+| --- | ---: | ---: | ---: |
+| Kern | 120.24 | 107.09 to 694.32 | 0 |
+| C | 130.10 | 115.09 to 3128.78 | 65536 |
+| C++ | 132.25 | 115.74 to 162.56 | 65536 |
+| Rust | 134.28 | 116.75 to 152.33 | 65536 |
+| Zig | 129.71 | 112.53 to 149.68 | 65536 |
+| AssemblyScript | 131.52 | 119.17 to 148.22 | 0 |
 
 ## Normalized module size in bytes
 
@@ -135,6 +167,8 @@ make solver kern
 KERN_WABT=1 make wasm-bench
 python3 bench/web/frames.py --modules build/web-bench/modules.json
 node bench/web/batch.mjs > build/web-bench/batch.json
+python3 bench/web/cost.py
+python3 bench/web/cost.py --startup --rounds 31
 python3 bench/web/report.py
 ```
 

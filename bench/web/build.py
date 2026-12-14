@@ -55,8 +55,9 @@ def isolate(raw, name, arity, out):
     if body.endswith("))") and wat.endswith(body):
         body = body[:-1]
     body = re.sub(r"^  \(func \(;\d+;\) \(type \d+\)", '(func (export "main")', body)
-    assert "(param " + " ".join(["i64"] * arity) + ") (result i64)" in body
-    assert not re.search(r"\b(call|global|memory|table|load|store)\b", body)
+    signature = "(param " + " ".join(["i64"] * arity) + ") (result i64)"
+    if signature not in body or re.search(r"\b(call|global|memory|table|load|store)\b", body):
+        raise ValueError(f"Expected a standalone word function of arity {arity} in {raw}")
     normalized = out.with_suffix(".leaf.wasm")
     text = out.with_suffix(".wat")
     text.write_text(f"(module {body})\n")
