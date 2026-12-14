@@ -14,18 +14,18 @@ from rune.harness import ROOT, programs
 def storage(source):
     # The checked task callers bound each side by the distance between
     # the minimum and maximum signed edges. The pool has 2^20 pixels.
-    (guard,) = re.findall(
-        r"proc blur_layer\(base, w, h, plus, radius: f32\)\s*\{\s*"
-        r"if ([^{};]+)\s*\{\s*return 1;\s*\}",
-        source,
+    layer = source.split("proc blur_layer(", 1)[1]
+    initial, capacity = re.findall(
+        r"if ([^{};]+)\s*\{\s*return 1;\s*\}", layer.split("let src =", 1)[0]
     )
     ((src, tmp),) = re.findall(
         r"let src = ([^;]+);\s*let tmp = ([^;]+);",
-        source.split("proc blur_layer(", 1)[1],
+        layer,
     )
-    return f"""fn main(base,w,h,scratch) =
-  if 0 <= base <= 1048576 && 0 <= w <= 16777216 && 0 <= h <= 16777216 {{
-    if {guard} {{ -1 }} else {{
+    return f"""fn main(base,w,h,rw,rh,scratch) =
+  if 0 <= base <= 1048576 && 0 <= w <= 16777216 && 0 <= h <= 16777216
+     && 0 <= rw <= 16777216 && 0 <= rh <= 16777216 {{
+    if {initial} || {capacity} {{ -1 }} else {{
       if scratch == 0 {{ {src} }} else {{ {tmp} }}
     }}
   }} else {{ -1 }}
@@ -42,18 +42,24 @@ def test_blur_laws():
             program.check(
                 "blur pool",
                 [
-                    ((0, 1024, 512, 1), 8388608),
-                    ((1, 1024, 512, 1), -1),
-                    ((1048574, 1, 1, 0), 16777184),
-                    ((1048574, 1, 1, 1), 16777200),
-                    ((1048575, 1, 1, 0), -1),
-                    ((0, 1, 0, 0), -1),
-                    ((-1, 1, 1, 0), -1),
-                    ((0, 2**63 - 1, 1, 0), -1),
+                    ((0, 1024, 512, 1024, 512, 1), 8388608),
+                    ((1, 1024, 512, 1024, 512, 1), -1),
+                    ((0, 1024, 819, 512, 410, 1), 13418496),
+                    ((1, 1024, 819, 512, 410, 1), -1),
+                    ((0, 1024, 512, 1025, 1, 0), -1),
+                    ((0, 1024, 512, 1, 0, 0), -1),
+                    ((1048574, 1, 1, 1, 1, 0), 16777184),
+                    ((1048574, 1, 1, 1, 1, 1), 16777200),
+                    ((1048575, 1, 1, 1, 1, 0), -1),
+                    ((0, 1, 0, 1, 0, 0), -1),
+                    ((-1, 1, 1, 1, 1, 0), -1),
+                    ((0, 2**63 - 1, 1, 1, 1, 0), -1),
                 ],
             )
         for old, new in [
-            ("base + 2 * w * h", "base + w * h"),
+            ("base + w * h + rw * rh", "base + w * h"),
+            ("base + w * h + rw * rh", "base + 2 * w * h"),
+            ("rh > h", "rh > w"),
             ("16 * (base + w * h)", "16 * (base + w * h) - 1"),
         ]:
             path.write_text(storage(body.replace(old, new)))
@@ -65,7 +71,7 @@ def test_blur_laws():
             )
             if result.returncode != 1 or b"E34 law is false" not in result.stderr:
                 raise AssertionError((old, result.returncode, result.stderr))
-    print("Blur storage laws passed on both targets. Two invalid plans rejected.")
+    print("Blur storage laws passed on both targets. Four invalid plans rejected.")
 
 
 if __name__ == "__main__":

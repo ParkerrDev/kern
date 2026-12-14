@@ -10,7 +10,7 @@ from hashlib import sha256
 from pathlib import Path
 
 COUNTS = (149, 138, 59)
-BLUR_COUNTS = (14, 8)
+BLUR_COUNTS = (15, 9)
 
 
 def embedded(image, expected):

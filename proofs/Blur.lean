@@ -182,13 +182,23 @@ def outputs (base : Nat) (full reduced : Size) : List View :=
   if reduced = full then [⟨tmp, full⟩, ⟨base, full⟩]
   else [⟨tmp, reduced⟩, ⟨base, reduced⟩, ⟨tmp, reduced⟩, ⟨base, full⟩]
 
-theorem pipeline (base : Nat) (full reduced : Size)
-    (fits : reduced.fits full) (room : base + 2 * full.w * full.h ≤ 1048576) :
-    schedule base ⟨base, full⟩ ⟨base, full⟩ (outputs base full reduced) := by
-  rw [Nat.mul_assoc] at room
+/- The first pass must store every reduced pixel after the live source.
+   Later passes can reuse the source prefix, so this bound is exact. -/
+theorem pipelineTight (base : Nat) (full reduced : Size) (fits : reduced.fits full) :
+    schedule base ⟨base, full⟩ ⟨base, full⟩ (outputs base full reduced) ↔
+      base + full.area + reduced.area ≤ 1048576 := by
   have bound := areaMonotone fits
-  unfold outputs
-  split <;> simp [schedule, safePass, apart, View.stop, Size.area] at * <;> omega
+  by_cases eq : reduced = full
+  · subst reduced
+    simp [outputs, schedule, safePass, apart, View.stop]
+    omega
+  · simp [outputs, eq, schedule, safePass, apart, View.stop]
+    omega
+
+theorem pipeline (base : Nat) (full reduced : Size)
+    (fits : reduced.fits full) (room : base + full.w * full.h + reduced.w * reduced.h ≤ 1048576) :
+    schedule base ⟨base, full⟩ ⟨base, full⟩ (outputs base full reduced) :=
+  (pipelineTight base full reduced fits).mpr room
 
 /- At the top of a pairing loop iteration x is the next odd distance.
    Underflow can remove a pair. Either way x advances by two. -/
@@ -218,12 +228,10 @@ theorem tapAppend {radius x n : Nat} (state : Pairing radius x n)
 def axisCost (s : Size) (n : Nat) := s.area * (1 + 4 * (n - 1))
 
 theorem axisBudget {s full : Size} (base n : Nat) (fits : s.fits full)
-    (room : base + 2 * full.w * full.h ≤ 1048576) (taps : 1 ≤ n ∧ n ≤ 97) :
+    (room : base + full.area + s.area ≤ 1048576) (taps : 1 ≤ n ∧ n ≤ 97) :
     s.area ≤ axisCost s n ∧ axisCost s n ≤ 201850880 := by
-  rw [Nat.mul_assoc] at room
   have bound := areaMonotone fits
-  unfold Size.area at bound
-  have size : s.area ≤ 524288 := by unfold Size.area; omega
+  have size : s.area ≤ 524288 := by omega
   have factor : 1 + 4 * (n - 1) ≤ 385 := by omega
   unfold axisCost
   exact ⟨Nat.le_mul_of_pos_right _ (by omega), Nat.mul_le_mul size factor⟩
@@ -238,14 +246,15 @@ theorem prefilterHit (s : Size) (x y first last top stop : Int)
   unfold Size.inside
   omega
 
-theorem otherCosts (base : Nat) (full : Size) (first last start stop : Nat)
-    (room : base + 2 * full.w * full.h ≤ 1048576)
+theorem otherCosts (base : Nat) (full reduced : Size) (first last start stop : Nat)
+    (room : base + full.area + reduced.area ≤ 1048576)
     (x : last ≤ full.w) (y : stop ≤ full.h) :
-    (last - first) * (stop - start) ≤ 524288 ∧ full.area * 4 ≤ 2097152 := by
-  have box : (last - first) * (stop - start) ≤ full.w * full.h :=
-    Nat.mul_le_mul (by omega) (by omega)
-  rw [Nat.mul_assoc] at room
-  unfold Size.area
+    (last - first) * (stop - start) ≤ full.area ∧ full.area ≤ 1048576 ∧
+    full.area * 4 ≤ 4194304 ∧
+    (full = reduced → full.area ≤ 524288 ∧ full.area * 4 ≤ 2097152) := by
+  refine ⟨Nat.mul_le_mul (by omega) (by omega), by omega, by omega, ?_⟩
+  intro eq
+  subst reduced
   omega
 
 theorem chargeFits (spent cost : Nat) (prior : spent ≤ 134217728) (bound : cost ≤ 201850880) :

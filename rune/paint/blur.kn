@@ -141,14 +141,14 @@
   # Closing a layer makes the rest of the pool available as scratch.
   # Alternate between the two spans so the result always replaces the source.
   proc blur_layer(base, w, h, plus, radius: f32) {
-    if w < 1 || h < 1 || base < 0 || base + 2 * w * h > 1048576 {
+    if w < 1 || h < 1 || base < 0 {
       return 1;
     }
     let sigma = fmin(f32(64), fmax(f32(1) / f32(1000), radius));
     let reduction = fmin(f32(8), fmax(f32(1), sigma / f32(3)));
     let rw = -i64(floor32(-f32(w) / reduction));
     let rh = -i64(floor32(-f32(h) / reduction));
-    if rw < 1 || rh < 1 || rw > w || rh > h {
+    if rw < 1 || rh < 1 || rw > w || rh > h || base + w * h + rw * rh > 1048576 {
       return 1;
     }
     let src = 16 * base;
