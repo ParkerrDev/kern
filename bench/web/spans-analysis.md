@@ -37,6 +37,23 @@ Run `python3 bench/web/pixels.py --build` and `python3 bench/web/columns_webkit.
 
 To repeat an interface check, run `REA_WABT_BIN_DIRECTORY=/usr/bin rea inspect-wasm-artifact FILE --json` for each file with the appropriate WABT location. Save the two complete records under the keys `left` and `right` in one JSON object, set `scope` to `both`, then run `rea compare-wasm-interfaces INPUT.json --json`. No Wasm execution is needed for this static comparison.
 
+## Pairing the two ring calculations
+
+This [probe](lane_probe.py) changes the [Wasm from 7f138ba](history/7f138ba/ripples-simd.wat) directly. It keeps the frame guard, two reserved rows, direct path and scalar tail. The [samples](lane-probe.json) are separate from the compiler comparisons. Median milliseconds per 960 × 400 frame pool seven blocks of 180 calls in each order after three warmups per order.
+
+| Engine | Original | Order | Split | Compact | Table | Original copy |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Node | 0.18651 | 0.18236 | 0.15725 | 0.11871 | 0.10729 | 0.18656 |
+| Chromium | 0.18917 | 0.18389 | 0.16111 | 0.12056 | 0.10833 | 0.19278 |
+| Firefox | 0.18889 | 0.18333 | 0.16111 | 0.12222 | 0.11111 | 0.18889 |
+| WebKit | 0.21111 | 0.20000 | 0.25833 | 0.17778 | 0.16667 | 0.21389 |
+
+**Order** finishes the first ring before loading the second column. **Split** keeps the two loads and combines their values in the inner loop. It regressed on WebKit. **Compact** instead combines the columns at cache setup. Each word stores 14 low bits of the first value and the second value shifted left by 15. The row uses the same representation. Adding two 14-bit fields cannot carry into bit 15. Shifting the sum right by nine and masking both halfwords with 31 gives the original nine-bit and ten-bit quotients modulo 32. The two rings use the same 16-bit arithmetic and a signed dot product with weights two and one.
+
+**Table** also advances each ring by four before masking. Its unsigned byte indices select `0,1,2,3,4,3,2,1` followed by zeros. Standard `i8x16.swizzle` returns zero for indices above 15. The high byte of each halfword selects byte zero, which is also zero. The weighted sum is unchanged. All six modules passed the [frame checks](pixels.js). The host recorded CPU and I/O pressure and throttling. The measurements compare just this shader, without other languages.
+
+Run `python3 bench/web/lane_probe.py` to rebuild and validate the modules and print their hashes. Add `--cpu N` with an available CPU number for the two timing orders. Compare `build/web-bench/lane-probe/probe.json` with the published samples. Host logs stay local.
+
 ## Compiled quotients
 
 The [current comparison](README.md#cached-quotient-results) uses the compiler's general rule in [wasm_simd.s](../../src/wasm_simd.s). It keeps the original row value available to other expressions by putting the scaled row in the old sum's slot. The cached loop can use two independent divisions. A shared column or intermediate, a negative summand, an inexact reciprocal or insufficient lane width prevents replacement. An offset outside the mask bound stays after the quotient. The [tests](../../tests/wasm.mjs) exercise both paths and compare the full output with scalar execution.
