@@ -109,14 +109,14 @@
     "evidence": "rune/README.md",
     "remaining": "Verify every workspace member against the pinned source. Extend the CPU renderer to images, layer blur and custom effects. Check GPU behavior, application lifecycle, accessibility, editing, device services, tools and examples. Track host code separately.",
     "status": "OPEN",
-    "progress": "The Lights and Todo examples run on GTK, AppKit and Win32. Todo matches 44 settled scenarios captured from upstream Rune. On x86-64 Linux and emulated ARM64 Linux, Kern matched 256 frames from Rune’s generator, covering 1,048,576 pixels per target. Both targets also matched all 256 versions with one to three layers of rotation, affine or perspective transforms. Another 149 scenes cover individual effects, nested layers and two replayable examples. The renderer rejected 59 malformed or over-budget streams without emitting partial output. Library tests cover keyboard focus, pointer capture, gestures and parts of layout, drawing, input composition, line justification and texture caching."
+    "progress": "The Lights and Todo examples run on GTK, AppKit and Win32. Todo matches 44 settled scenarios captured from upstream Rune. On x86-64 Linux and emulated ARM64 Linux, Kern matched 256 frames from Rune’s generator, covering 1,048,576 pixels per target. Both targets also matched all 256 versions with one to three layers of rotation, affine or perspective transforms. The CPU renderer matched 149 scenes on all six desktop targets, including nested layers and two downloadable examples. The renderer rejected 59 malformed or over-budget streams without emitting partial output. Library tests cover keyboard focus, pointer capture, gestures and parts of layout, drawing, input composition, line justification and texture caching."
   },
   {
     "id": "PORTS",
     "goal": "Support native development and application delivery on Windows, Linux and macOS across hardware families.",
     "evidence": "rune/README.md",
-    "remaining": "Bring bounded task input and output to Windows and macOS so the same renderer can run there. Extend the desktop examples to full compilers, general window support and packaging. Exercise real pointer, keyboard and assistive input on every OS. Test real devices, OS versions, CPU extensions and GPU families separately.",
+    "remaining": "Extend bounded input and output to interactive streams and files. Extend the desktop examples to full compilers, general window support and packaging. Exercise real pointer, keyboard and assistive input on every OS. Test real devices, OS versions, CPU extensions and GPU families separately.",
     "status": "OPEN",
-    "progress": "Seven console programs passed 105 checks per target on x86-64 and ARM64 for Linux, macOS and Windows. The Lights and Todo apps passed native scene checks on the same six targets. The application checks run without a display. Interactive testing covers Linux. Paired Linux measurements compare the per-call integrity check in both apps on both CPUs."
+    "progress": "Seven console programs passed 105 checks per target on x86-64 and ARM64 for Linux, macOS and Windows. The Lights and Todo apps passed native scene checks on the same six targets. Bounded stream tasks run on each target. Each native Rune paint run matched 580,136 pixels, replayed 138 device clip cases and rejected a damaged module. These CPU checks run without a display. Interactive testing covers Linux. Paired Linux measurements compare the per-call integrity check in both apps on both CPUs."
   }
 ]

@@ -4,6 +4,12 @@
 
 ## Desktop executables
 
+[Download a renderer](https://parkerrdev.github.io/kern/#paint) and open README.txt in the extracted folder. Each ZIP includes the command-line program, its Kern source and two scenes. The [SHA-256 list](../../docs/downloads/paint/SHA256SUMS) detects download errors. These builds have no publisher signature.
+
+On each of the [six native runners](https://github.com/ParkerrDev/kern/actions/runs/49239745673), the CPU renderer matched 149 Rune frames (580,136 pixels), reproduced 138 of them with the device clip format and rejected 59 malformed streams. Each runner also rejected a module with one flipped bit. The [results](../../docs/paint-replay.json) identify the exact executables, fixtures and source. These checks cover offscreen rendering. GPU presentation and interactive windows require separate tests.
+
+Run `python3 -B tests/paint_downloads.py` to check the six published archives offline. With the workflow's extracted paint-kits folder, rebuild them using `python3 -B -m rune.paint.downloads path/to/paint-kits docs/paint-replay.json -o build/repacked`.
+
 A [bounded stream host](../../native/stream) runs the same paint task on Windows, Linux and macOS. Cross-build from x86-64 Linux with Clang and LLVM. Use either CPU prefix `x86_64` or `aarch64` and a system suffix `-linux`, `-macos` or `-windows`.
 
 ```sh
@@ -15,7 +21,7 @@ build/paint-linux < docs/transforms.krs > build/render.rgba
 magick docs/transforms.png -depth 8 rgba:- | cmp - build/render.rgba
 ```
 
-The desktop host reads through EOF and writes only on success. The original Linux targets `x86_64` and `aarch64` keep direct task I/O. All variants produce raw RGBA8. Run `python3 -B -m rune.paint.kits` to create a new `build/paint-kits` directory. Each folder contains two executables, the source, test cases and a standalone Python replay. One executable carries a deliberate one-bit error for the rejection check. Run `python3 -B replay.py` inside the matching folder on its target. The [workflow](../../.github/workflows/paint.yml) records the hashes and results separately for every OS and CPU.
+For fixed icons, `--outline` reserves exactly four output bytes per pixel. The desktop host reads through EOF and writes only on success. The original Linux targets `x86_64` and `aarch64` keep direct task I/O. All variants produce raw RGBA8. Run `python3 -B -m rune.paint.kits` to create a new `build/paint-kits` directory. Each folder contains two executables, the source, test cases and a standalone Python replay. One executable carries a deliberate one-bit error for the rejection check. Run `python3 -B replay.py` inside the matching folder on its target. The [workflow](../../.github/workflows/paint.yml) records the hashes and results separately for every OS and CPU.
 
 ## Replay the Kern mark
 
