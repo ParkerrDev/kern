@@ -1,0 +1,44 @@
+# Tab and Shift+Tab wrap in opposite directions. The initial slot is -1.
+law navigation(n,slot) req 0<=n<=65536 && -1<=slot<=2*n+1 = {
+    let last = 2*n+1;
+    let fwd = main(8,n,slot,1,0,0,0);
+    let back = main(8,n,slot,-1,0,0,0);
+    fwd == (if slot==last {0} else {slot+1}) &&
+    back == (if slot<=0 {last} else {slot-1}) &&
+    main(8,n,fwd,-1,0,0,0) == (if slot<0 {last} else {slot}) &&
+    main(8,n,back,1,0,0,0) == max(0,slot)
+}
+
+# A point inside each revealed control selects that same slot.
+law selection(n,offset,slot)
+req 0<=n<=65536 && 0<=offset<=max(0,40*n-153) && 0<=slot<=2*n+1 = {
+    let dy = main(9,n,offset,slot,0,0,0);
+    let bar = main(11,n,0,0,0,0,0);
+    let top = main(10,n,dy,slot/2,0,0,0);
+    let x = if slot%2==0 {44} else {300};
+    let y = if slot>=2*n {bar+7} else {top+17};
+    0<=dy<=max(0,40*n-153) && 0<=y<240 &&
+    (slot>=2*n || (40<=top && top+36<=bar-12)) &&
+    main(7,n,dy,x,y,0,0)==slot
+}
+
+# The five fields of an edit agree on rejection and form a bounded state on success.
+law edits(n,done,serial,timed,slot,mark) = {
+    let size = main(0,n,done,serial,timed,slot,mark);
+    let total = main(1,n,done,serial,timed,slot,mark);
+    let id = main(2,n,done,serial,timed,slot,mark);
+    let clock = main(3,n,done,serial,timed,slot,mark);
+    let flag = main(4,n,done,serial,timed,slot,mark);
+    (size == -1 && total == -1 && id == -1 && clock == -1 && flag == -1) ||
+    (0<=total<=size && size<=65536 && size<=id<=4294967295 &&
+     0<=clock<=1 && 0<=flag<=1 && 0<=main(20,n,slot,0,0,0,0)<=2*size+1 &&
+     id-serial==int(size>n) && -1<=size-n<=1 && -1<=total-done<=1)
+}
+
+never stale(held,key,slot,current) =
+    key!=current && main(19,held,key,slot,current,0,0)!=-1
+
+law button(held,key,slot,current) = {
+    let dest = main(19,held,key,slot,current,0,0);
+    dest == -1 || (dest==slot && key!= -1 && held%2==slot%2)
+}

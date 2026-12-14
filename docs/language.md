@@ -523,7 +523,7 @@ The compiler checks the complete byte sequence and submits the corresponding ari
 
 These expressions need no raw flag and can participate in strict builds. Use the [x86-64](../examples/ports/odd-x86_64.kn) or [AArch64](../examples/ports/odd-aarch64.kn) source with the same laws.
 
-For acyclic integer programs with calls and local arrays, the desktop builder accepts [`--program-proof`](program-replay.md). This second check uses an independent decoder and Z3. It rejects unsupported programs before replacing the destination.
+For acyclic integer programs with calls and local arrays, the desktop builder accepts [`--program-proof`](program-replay.md). This second check uses an independent decoder and Z3. It rejects unsupported programs before replacing the destination. On the desktop builder, [add `--laws` to `--program-proof`](program-replay.md#check-your-own-laws) to check several calls to the emitted `main` against a law or impossibility claim alongside the required specification.
 
 The desktop builder accepts `--word-proof` for a straight-line bitwise function or a supported signed arithmetic function with local slots, forward branches, `median`, `keep`, `keep[4]` and `watch`. A rule can also give several `lo <= out <= hi` constraints joined by `&&`. Their intersection must select exactly one signed word for every input. The builder requires [independent Lean replay](word-replay.md) of a native module against an exact word specification before publishing the executable. Checked assembly and checked literal bytes can produce the same proof. Unsupported instructions or specifications stop this build.
 

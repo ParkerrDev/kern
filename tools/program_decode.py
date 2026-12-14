@@ -42,6 +42,30 @@ class Decoder(word.Operands):
         self.x86 = self.layout is word.X86
         self.ops = arithmetic.X86 if self.x86 else arithmetic.ARM
         self.functions = {}
+        self.tables = {}
+
+    def table(self, base, count):
+        require(0 < count <= MAX_SLOTS and self.pos <= base and base % 8 == 0
+                and base + count * 8 <= len(self.data), "invalid constant table extent")
+        require(self.tables.setdefault(base, count) == count, "conflicting table bounds")
+        values = struct.unpack_from(f"<{count}q", self.data, base)
+        return "table", values
+
+    def complete(self):
+        if not self.tables:
+            return self.pos == len(self.data)
+        first = min(self.tables)
+        require(self.pos <= first, "code overlaps constant table")
+        if first - self.pos >= 8 or any(self.data[self.pos:first]):
+            return False
+        # All bytes after the alignment padding must belong to whole,
+        # nonoverlapping lists. No jump or call may target this region.
+        end = first
+        for address, count in sorted(self.tables.items()):
+            require(address == end, "overlapping or disjoint constant tables")
+            end += 8 * count
+        require(end == len(self.data), "unexpected bytes after constant tables")
+        return True
 
     def expect(self, prefix):
         require(self.eat(bytes.fromhex(prefix)), f"unexpected encoding at {self.pos}")
@@ -110,7 +134,13 @@ class Decoder(word.Operands):
             return self.tail()
         if self.eat(bytes.fromhex("483d")):
             n = self.number(4)
-            self.expect("72020f0b0faee8488b84c5")
+            self.expect("72020f0b0faee8")
+            if self.eat(bytes.fromhex("488d0d")):
+                offset = signed(self.number(4), 32)
+                base = self.pos + offset
+                self.expect("488b04c1")
+                return self.table(base, n)
+            self.expect("488b84c5")
             return "index", n, self.memory(signed(self.number(4), 32), True)[1]
         if self.eat(bytes.fromhex("488b45")):
             arg = self.memory(signed(self.number(1), 8), False)
@@ -142,9 +172,20 @@ class Decoder(word.Operands):
         inst = self.number(4)
         if inst & 0xffc003ff == 0xf100001f:
             self.expect("43000054000020d49f3f03d5df3f03d5")
-            base = self.offset(self.number(4))
+            count = (inst >> 10) & 4095
+            pc, address = self.pos, self.number(4)
+            if address & 0x9f00001f == 0x10000002:
+                # ADR uses the address of the instruction, then ADD
+                # contributes the high page offset in multiples of 4096.
+                delta = ((address >> 5) & 0x7ffff) * 4 + ((address >> 29) & 3)
+                add = self.number(4)
+                require(add & 0xffc003ff == 0x91400042, "invalid table address")
+                base = pc + signed(delta, 21) + ((add >> 10) & 4095) * 4096
+                self.expect("407860f8")
+                return self.table(base, count)
+            base = self.offset(address)
             self.expect("a20f02cb407860f8")
-            return "index", (inst >> 10) & 4095, base - 1
+            return "index", count, base - 1
         if inst & 0xffe0001f == 0xd2800002:
             distance = 8 * self.offset(inst)
             if self.eat(bytes.fromhex("a20f02cb")):
@@ -164,8 +205,10 @@ class Decoder(word.Operands):
             return ("save",)
         if self.eat(self.layout.swap):
             return ("swap",)
-        extra = (("58", "pop"), ("489948f7f9", "div"), ("4883f001", "not")) if self.x86 else (
-                 ("808740f8", "pop"), ("000cc19a", "div"), ("000040d2", "not"))
+        extra = (("58", "pop"), ("489948f7f94889d0", "rem"),
+                 ("489948f7f9", "div"), ("4883f001", "not")) if self.x86 else (
+                 ("808740f8", "pop"), ("020cc19a4080019b", "rem"),
+                 ("000cc19a", "div"), ("000040d2", "not"))
         for encoding, op in extra:
             if self.eat(bytes.fromhex(encoding)):
                 return (op,)
@@ -213,8 +256,13 @@ def decode(image, arity):
     require(count == arity and machine in word.CPUS, "invalid argument count or CPU")
     cpu = word.CPUS[machine]
     parser = Decoder(image[:-8], cpu)
+    # The x86 identity entry reads its only argument above the return
+    # address and returns directly, without allocating a frame.
+    if parser.x86 and count == 1 and parser.data[32:] == bytes.fromhex("488b442408c3"):
+        parser.functions[32] = Function(0, {32: ("arg", 0), 37: ("return",)}, 0)
+        parser.pos = len(parser.data)
     try:
-        while parser.pos < len(parser.data):
+        while not parser.complete():
             require(len(parser.functions) < MAX_FUNCTIONS, "too many functions")
             parser.function()
     except ValueError as exc:

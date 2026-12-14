@@ -1,0 +1,51 @@
+{
+  "verified": true,
+  "scope": "acyclic KPM1 entry under the integer instruction model",
+  "solver": "Z3",
+  "spec_sha256": "7bda29c8567a3d47f7a6c78b06702c5ed64e7be8fbcb1ef4149dcc41d524ffb6",
+  "modules": [
+    {
+      "cpu": "x86_64",
+      "sha256": "b9ef8a5c0dacc7e1849816b708fcebe274fcbd4e0ddc0603443a64cf03e8d0f2",
+      "functions": 14,
+      "reachable": 14,
+      "steps": 1625,
+      "safety_checks": 186,
+      "stack_budget": 1312,
+      "queries": {
+        "0-x86_64-safety.smt2": "129c0305c12064b4dfb43faca0671da5f966c728c135dbce968ab86cacad556e",
+        "0-x86_64-result.smt2": "a36e01698f9f7d4008998bf35cf0156905efac7a2813e7b3e2a517c645685c72",
+        "0-x86_64-unique.smt2": "93e22c335b2461158c2c27199c8e24a0fbb7c3fd0a91b8136abcc24bf31ed8ec",
+        "0-x86_64-domain-navigation.smt2": "e4898f8ed37a0f9b7003c21bac08e687b1c7c9ed4d45246748ac1da22576fb19",
+        "0-x86_64-law-navigation.smt2": "01264450a5d080a9bf42c86f3aed3d9cc83617d7a1fa973c3285f8b6b0b07229",
+        "0-x86_64-domain-selection.smt2": "1d6743c77cf59570389b5dfbdfe6d18c7fa9a5bdafd87ff3648cce1fe372e3d3",
+        "0-x86_64-law-selection.smt2": "5f3761073632592a9016e39385cce36f6b282999b7f4f1a80f1c74d013c94d30",
+        "0-x86_64-law-edits.smt2": "a369f161bb565deb0258b87aee0e62874f8218d389d411cd8deac9bc80e672c9",
+        "0-x86_64-never-stale.smt2": "b87ae215465b5e07102561bef338f5bafb91978c8551b3b9a879924e1dde2edd",
+        "0-x86_64-law-button.smt2": "c87844a5832376900a545e5eb62cf45e842b96228b774434f3a887d8fa5e114c"
+      }
+    },
+    {
+      "cpu": "aarch64",
+      "sha256": "57b949f5f1b44da24cccc6af1cc61bd0d9532848e8894d5887f88cb64f5d9da2",
+      "functions": 14,
+      "reachable": 14,
+      "steps": 1625,
+      "safety_checks": 186,
+      "stack_budget": 1312,
+      "queries": {
+        "1-aarch64-safety.smt2": "1b004f68799241f83488bc849bfd6464eab703a8bfc81028822f63f3f4565709",
+        "1-aarch64-result.smt2": "4a80513e655a976987a7367ecdce71ce2bfa593234bb5d413b4a9af9761a72bd",
+        "1-aarch64-unique.smt2": "d3768adbaf5efb022eb748d1eb47735ae1396aa296b752f1a39fc66da3e6cfab",
+        "1-aarch64-domain-navigation.smt2": "e4898f8ed37a0f9b7003c21bac08e687b1c7c9ed4d45246748ac1da22576fb19",
+        "1-aarch64-law-navigation.smt2": "4c091dee60f564b754be189079fe5e38f9ca4fdc4eb84c2dca1fbf4b6c4d0d32",
+        "1-aarch64-domain-selection.smt2": "1d6743c77cf59570389b5dfbdfe6d18c7fa9a5bdafd87ff3648cce1fe372e3d3",
+        "1-aarch64-law-selection.smt2": "ab7110fc75f42110972cf9a297b70dced5c6d19232b46190cf059b060bf4b33f",
+        "1-aarch64-law-edits.smt2": "7bfd58156733ba5b1556a9f4e53d2827be3ba7e7f0a7d461dc5490fcf1088485",
+        "1-aarch64-never-stale.smt2": "0f4a9ebdadcf66263375b97443c1f936a612b7980e8587369d9ae9905b7d2001",
+        "1-aarch64-law-button.smt2": "367fbc7061e6941973f3d91a9f84f11319aa80959b10dececae74176c58cff91"
+      }
+    }
+  ],
+  "laws_sha256": "8398df2bcef73f6880b8ef83d806b0154239ae15c215f6008ebd436feecba8ce"
+}

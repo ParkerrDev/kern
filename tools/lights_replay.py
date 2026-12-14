@@ -3,44 +3,16 @@ import argparse
 import json
 from pathlib import Path
 import tempfile
-from zipfile import ZipFile
 
 from . import lean_replay
+from .desktop_kits import CPUS, kits
 from .module_replay import require
 from .program_decode import decode
 from .program_logic import Query, num
 from .program_replay import Execution, digest, solve, solver_path, verify
 
 ROOT = Path(__file__).resolve().parents[1]
-CPUS = ("x86_64", "aarch64")
 KIT_HASH = "095479d20ac988a14aa5a3d6778c356cff505fc33aea5237ad5d19f82614605c"
-
-
-def kits(folder, receipts, source):
-    sums = (folder / "SHA256SUMS").read_bytes()
-    require(digest(sums) == KIT_HASH, "unreviewed kit list")
-    hashes = {name: value for value, name in (line.split() for line in sums.decode().splitlines())}
-    modules = {}
-    for cpu in CPUS:
-        for system in ("linux", "macos", "windows"):
-            target = f"{cpu}-{system}"
-            name = f"lights-{target}"
-            path = folder / f"{name}.zip"
-            require(digest(path.read_bytes()) == hashes[path.name], f"kit changed for {target}")
-            with ZipFile(path) as archive:
-                if system == "windows":
-                    payload = archive.read(name + "/Lights.exe")
-                else:
-                    payload = archive.read(name + "/bridge.o")
-                    data = archive.read(name + "/module.kpm")
-                    require(modules.setdefault(cpu, data) == data, "different CPU module")
-            module = modules[cpu]
-            require(payload.count(module) == 1, f"payload mismatch for {target}")
-            matches = [row for row in receipts if row["target"] == target]
-            require(len(matches) == 1 and matches[0]["scene"] == "passed" and
-                    matches[0]["module_sha256"] == digest(module) and
-                    matches[0]["spec_sha256"] == digest(source), f"receipt mismatch for {target}")
-    return [modules[cpu] for cpu in CPUS]
 
 
 def motion(module):
@@ -97,7 +69,7 @@ def check_motion(modules, report, output=None):
 def check(output=None):
     source = (ROOT / "rune/hello/spec.kn").read_bytes()
     receipts = json.loads((ROOT / "docs/lights-replay.json").read_bytes())["results"]
-    modules = kits(ROOT / "docs/downloads/lights", receipts, source)
+    modules = kits(ROOT / "docs/downloads/lights", receipts, source, "lights", KIT_HASH)
     report = verify(source, modules, output=output)
     expected = json.loads((ROOT / "docs/proofs/Lights.json").read_bytes())
     check_motion(modules, report, output)

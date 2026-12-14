@@ -29,7 +29,7 @@ The inputs are the switch state, position, velocity, event, requested field and 
 | `unique` | Another signed word satisfies the rule for the same inputs. |
 | `motion` | Reading the first three fields from one snapshot can disagree with the step used by the settling proof. |
 
-The [decoder](../tools/program_decode.py) starts at byte 32 of KPM1, checks CRC32C and reads complete frames. It checks instruction boundaries, backward calls to earlier functions, tail argument placement and stack budgets. Branches must go forward inside the same function. [Symbolic execution](../tools/program_replay.py) carries both operands, initialized slots and the temporary stack. At a join, each value depends on the branch taken. A call runs in its own frame. Uninitialized values cannot be used. Arithmetic has separate signed bounds for each executed path. Division truncates toward zero.
+The [decoder](../tools/program_decode.py) starts at byte 32 of KPM1, checks CRC32C and reads complete frames. It checks instruction boundaries, backward calls to earlier functions, tail argument placement and stack budgets. Branches must go forward inside the same function. [Symbolic execution](../tools/program_replay.py) carries both operands, initialized slots and the temporary stack. At a join, each value depends on the branch taken. A call runs in its own frame. Uninitialized values cannot be used. Arithmetic has separate signed bounds for each executed path. Division truncates toward zero. Signed remainder uses the same quotient, which must fit even when only the remainder is returned. Constant tables must be aligned, contiguous after padding and fully accounted for. Each lookup checks its index against the decoded length.
 
 The [rule reader](../tools/program_logic.py) parses the specification separately. It supports scalar bindings, arithmetic, comparison chains, short-circuit Boolean expressions, conditionals, `int`, `min`, `max` and `clamp`. The checker creates fresh integer queries from the decoded code and the rule. It does not consume the compiler's solver queries or verdict. It rejects unsupported operations and inconclusive solver answers.
 
@@ -64,8 +64,45 @@ The generic command checks safety, result and uniqueness for each module. The Li
 
 For the [recorded console run](../native/desktop/README.md#rebuild-the-native-replay), use `python3 -B -m tools.ports build/recorded --word-proof --program-proof`. The [Lean word certificates](word-replay.md) cover 36 archived executables. The integer checker covers the six Lights executables. These are two distinct checks of the code inside the 42 files. This replay adds no new native runs.
 
+## Todo focus and selection
+
+Each Todo row has two controls. Two more follow the list. With three rows, Tab visits eight controls before returning to the first. With 65,536 rows, the cycle has 131,074 controls. Every control can be reached from any other in at most 131,073 presses while the list stays fixed.
+
+Run the [Todo checker](../tools/todo_replay.py) with the same tools as Lights. This reads all six [kits](downloads/todo/SHA256SUMS) without launching a window.
+
+```sh
+python3 -B -m tools.todo_replay --queries build/todo-queries
+```
+
+Both CPU modules match the [recorded runs](todo-replay.json). The checker follows all 14 functions, including the five constant animation tables. It checks safety, agreement with the [21-operation specification](../rune/todo/spec.kn) and uniqueness of the result for every signed input tuple. It then checks five separate [Kern claims](../rune/todo/interaction.laws.kn).
+
+| Claim | What the native calls establish |
+| --- | --- |
+| `navigation` | Tab and Shift+Tab wrap in opposite directions. From a focused control they undo each other. |
+| `selection` | Revealing a slot keeps the scroll position in range and brings a row fully into view. A computed point inside the row or footer selects the focused control. |
+| `edits` | Five reads from one snapshot either all reject the edit or give bounded counts, flags, serial number and a valid focus slot. |
+| `stale` | A release with a different key cannot activate a control, even at the original slot. |
+| `button` | A successful release returns the requested slot and preserves which of the two buttons was pressed. |
+
+The [report](proofs/Todo.json) lists ten queries per CPU. The two `domain-` queries must return `sat`, showing that each explicit precondition admits inputs. The other eight must return `unsat`. Each asks for a failure. The uniqueness query assumes the actual result meets the specification, a fact proved separately first.
+
+[TodoFocus.lean](../proofs/TodoFocus.lean) proves the exact period and reachability for the one-step navigation equation. It also uses the [list model](../proofs/Todo.lean) to show that after any number of later edits, neither a current row nor a footer can supply a deleted key. The correspondence between these mathematical models and the Kern laws requires review. The host must preserve the snapshot across field reads and supply the right keys. Drawing, operating system focus and event delivery remain outside the proof.
+
+## Check your own laws
+
+Use `--laws` with `--program-proof` on the desktop builder or with the standalone program checker. Both require an exact `--spec`. The builder compiles against the specification first, then the independent reader checks the optional laws against the emitted entry point before installing the executable. The compiler itself takes the two files in separate invocations.
+
+```sh
+./kern-cross check rune/todo/view.kn --strict --laws rune/todo/interaction.laws.kn --target x86_64
+python3 -B -m native.desktop.build rune/todo/view.kn --target x86_64-linux \
+  --spec rune/todo/spec.kn --program-proof --laws rune/todo/interaction.laws.kn \
+  -o build/todo-console
+```
+
+The independent reader accepts up to 16 named `law` or `never` declarations per file, with up to eight signed inputs each. Every declaration must call `main`. Expressions can use earlier local bindings, nested calls, `if` and short-circuit operators. Arithmetic in a law uses mathematical integers. Every executed call must receive signed 64-bit arguments, and every executed native operation must stay in range. The file size limit is 8 KiB and the token limit is 3,072 for each of the two input files. Unsupported syntax fails the check. A weak law can still miss a defect.
+
 ## Limits
 
 The instruction decoder, specification reader, execution model and Z3 are trusted for the program queries. Lean checks the mathematical motion proof separately. Matching its equations to the motion query still needs review. Both paths assume the instruction meanings, valid storage, the calling convention and a host that invokes the intended entry with a consistent state snapshot. They exclude compiler correctness in general, hardware errors, the startup routine, linker, loader, operating system and window behavior.
 
-The checker accepts at most eight modules of 16 KiB each, 64 functions, 256 slots per frame, eight entry arguments and 32,000 expanded operations. Unsupported encodings, loops, task I/O and unbounded recursion are outside this model. The [tests](../tests/program_replay.py) alter native results, indexes, control flow and metadata, recompute checksums and require rejection. Public tests and replay results are development evidence.
+The checker accepts at most eight modules of 16 KiB each, 64 functions, 256 slots per frame, eight entry arguments and 32,000 expanded operations. Unsupported encodings, loops, task I/O and unbounded recursion are outside this model. The [tests](../tests/program_replay.py) alter native results, indexes, control flow and metadata, recompute checksums and require rejection. The [Todo tests](../tests/todo_replay.py) change animation data, table addresses and bounds, and exercise invalid laws. Public tests and replay results are development evidence.

@@ -42,6 +42,8 @@ The [x86-64](../examples/ports/odd-x86_64.kn) and [AArch64](../examples/ports/od
 
 The [program checker](program-replay.md) decodes both native Lights modules, follows calls from the entry point and checks all nine switch fields against a separate rule. Z3 checks the integer queries. [Lights.lean](../proofs/Lights.lean) proves that after any valid event history, 37 consecutive idle updates are sufficient for exact rest. A full move still has nonzero velocity at update 36. Lean checks the recurrence separately from the decoder and solver.
 
+The [Todo replay](program-replay.md#todo-focus-and-selection) checks all 21 entry operations and five Kern laws on both native modules in the six application kits. The laws compose several calls, including the scroll offset, row position and hit test for a focused slot. Lean proves the exact Tab cycle for a fixed list and excludes reuse of deleted keys in the list model. The host must apply edits from a consistent snapshot.
+
 ### Protected reads and sensor errors
 
 If any two readings lie between 20 and 25, a third reading of a million cannot push the result above 25. [SensorLaw.lean](../proofs/SensorLaw.lean) proves this for every closed interval and all signed inputs. When two readings agree, the interval can collapse to a single value. The [certificate](proofs/Median.lean) checks the module and direct Linux function bytes on x86-64 and ARM64 against the [three pairwise bounds](../examples/specs/median.kn).

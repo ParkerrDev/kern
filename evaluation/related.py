@@ -360,7 +360,16 @@ GUIDES = {
     "programLogic": ("Independent integer specification reader", "tools/program_logic.py"),
     "programReplay": ("Native program execution and SMT queries", "tools/program_replay.py"),
     "programCases": ("Program replay controls and native trajectories", "tests/program_replay.py"),
-    "programGuide": ("Program replay and settling bound", "docs/program-replay.md"),
+    "programGuide": ("Native program checks and application proofs", "docs/program-replay.md"),
+    "desktopKits": ("Shared application archive checks", "tools/desktop_kits.py"),
+    "todoReport": ("Todo program and query digests", "docs/proofs/Todo.json"),
+    "todoModel": ("Todo list histories and key retirement", "proofs/Todo.lean"),
+    "todoFocus": ("Todo focus cycle, reachability and key identity", "proofs/TodoFocus.lean"),
+    "todoCheck": ("Todo kit and proof replay", "tools/todo_replay.py"),
+    "todoCases": ("Altered animation tables and interaction laws", "tests/todo_replay.py"),
+    "todoView": ("Todo operations", "rune/todo/view.kn"),
+    "todoRule": ("Independent Todo specification", "rune/todo/spec.kn"),
+    "todoLaws": ("Interaction laws for the emitted entry", "rune/todo/interaction.laws.kn"),
     "lightsReport": ("Lights program and query digests", "docs/proofs/Lights.json"),
     "lightsProof": ("Worst-case settling time for the switch", "proofs/Lights.lean"),
     "lightsCheck": ("Event updates and kit verification", "tools/lights_replay.py"),
@@ -629,7 +638,9 @@ LIST_RULES = ["seqExample", "seqParser", "seqTests", "seqModel", "seqReplay", "s
 PAIR_RUNS = ["pairRace", "pairStudy", "pairSource", "pairModel", "pairTests"]
 ORDER_RULES = ["orderSource", "orderModel", "orderTests", "orderCrosscheck"]
 PROGRAMS = ["programDecode", "programLogic", "programReplay", "programCases", "programGuide",
-            "lightsReport", "lightsProof", "lightsCheck", "lightsRule"]
+            "lightsReport", "lightsProof", "lightsCheck", "lightsRule", "desktopKits",
+            "todoReport", "todoModel", "todoFocus", "todoCheck", "todoCases", "todoView",
+            "todoRule", "todoLaws"]
 PORTS = [*PROGRAMS, *MONITORS, "cpu", "portCode", "portLaws", "portProof", "portReplay",
          "wordProof", "wordCode", "wordExample", "bitwiseTests", "maskSpec", "maskX86", "maskArm",
          "moduleReader", "arithmeticProof", "arithmeticCheck", "moduleOdd", "moduleOddLaw",

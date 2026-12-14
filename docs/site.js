@@ -604,7 +604,7 @@ function showDesktop() {
   const labels = {linux: "Linux", macos: "macOS", windows: "Windows"};
   const notes = {
     application: "The switch reaches 16 points at frame 33. Its velocity reaches zero at frame 37. Compare the last two updates.",
-    todo: "The Linux app starts with one of three tasks done. All six builds matched the final state of 44 Rune scenarios, including edge clicks and edits to a scrolled list.",
+    todo: "All six builds matched 44 Rune scenarios. With the list fixed, Tab reaches every control before repeating, even at 65,536 rows.",
     lights: "Drag through the recorded motion at 60 updates per second. Even after a full throw, the switch comes to rest by frame 37.",
     clamp: "Values below zero become zero. Values above 100 become 100. Every other input stays unchanged.",
     median: "Return the middle reading, even if two readings tie. The spec covers all signed 64-bit triples.",
@@ -633,6 +633,7 @@ function showDesktop() {
     $(id).hidden = name !== "lights" && name !== "application";
   }
   $("todo-preview").hidden = name !== "todo";
+  $("focus-proof").hidden = name !== "todo";
   $("port-description").textContent = notes[name];
   showTimings(name);
 }

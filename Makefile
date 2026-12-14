@@ -120,6 +120,7 @@ raw-ports-test: kern kern-cross build/kernfmt
 	python3 -B tests/word_models.py
 	python3 -B -m tests.word_replay
 	python3 -B -m tests.program_replay
+	python3 -B -m tests.todo_replay
 
 .PHONY: tail-test
 tail-test: kern kern-cross build/kernfmt build/kern-locate

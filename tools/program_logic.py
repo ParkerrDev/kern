@@ -15,10 +15,11 @@ PRELUDE = """(set-logic QF_NIA)
 """
 BOOL = {"<", "<=", ">", ">=", "=", "distinct", "and", "or", "not", "=>", "fits"}
 PRECEDENCE = {"||": 1, "&&": 2, "==": 3, "!=": 3, "<": 4, ">": 4, "<=": 4, ">=": 4,
-              "+": 5, "-": 5, "*": 6, "/": 6}
+              "+": 5, "-": 5, "*": 6, "/": 6, "%": 6}
 OP = {"||": "or", "&&": "and", "==": "=", "!=": "distinct", "/": "quot"}
-TOKEN = re.compile(r"[ \r\n\t]*([A-Za-z_][A-Za-z_0-9]*|[0-9]+|==|!=|<=|>=|&&|\|\||[(){};,=<>+*/!-])")
+TOKEN = re.compile(r"[ \r\n\t]*([A-Za-z_][A-Za-z_0-9]*|[0-9]+|==|!=|<=|>=|&&|\|\||[(){};,=<>+*/%!-])")
 MAX_TERMS = 24000
+MAX_SPEC = 8192
 
 
 def num(x):
@@ -51,26 +52,21 @@ class Query:
     def obligation(self, active, condition):
         self.safety.append(self.term("=>", active, condition))
 
-    def script(self, condition):
-        return "\n".join([*self.lines, f"(assert (not {condition}))", "(check-sat)", ""])
+    def script(self, condition, premise=None):
+        assumptions = [f"(assert {premise})"] if premise else []
+        return "\n".join([*self.lines, *assumptions, f"(assert (not {condition}))", "(check-sat)", ""])
 
 
-class Specification:
-    """Parse the rule independently, including validity outside the screen."""
-
-    def __init__(self, source):
-        require(len(source) <= word.MAX_BYTES, "specification too large")
-        header = word.Reader(source)
-        self.names = [name.decode("ascii") for name in header.names]
-        text = header.source.decode("ascii")
-        pos = header.pos
+class Expressions:
+    def tokenize(self, text, pos=0):
+        self.pos = 0
         self.tokens = []
         while pos < len(text):
             m = TOKEN.match(text, pos)
             require(m, f"unexpected specification token at {pos}")
             self.tokens.append(m[1])
             pos = m.end()
-        require(len(self.tokens) <= 1536, "too many specification tokens")
+        require(len(self.tokens) <= 3072, "too many specification tokens")
 
     def peek(self):
         return self.tokens[self.pos] if self.pos < len(self.tokens) else None
@@ -82,25 +78,22 @@ class Specification:
         self.pos += 1
         return token
 
-    def predicate(self, query, result):
-        self.pos, self.q = 0, query
-        self.scope = dict(zip(self.names, query.names, strict=True), out=result)
-        block = self.peek() == "{"
-        if block:
-            self.take("{")
-            while self.peek() == "let":
-                self.take()
-                name = self.take()
-                require(re.fullmatch(word.IDENT, name.encode()) and
-                        name.encode() not in word.RESERVED and name not in self.scope,
-                        "expected a fresh name")
-                self.take("=")
-                self.scope[name] = self.expression("true")
-                self.take(";")
-        value = self.expression("true")
-        if block:
-            self.take("}")
-        require(self.peek() is None, "trailing specification input")
+    def block(self, active, depth):
+        self.take("{")
+        outer = self.scope
+        self.scope = outer.copy()
+        while self.peek() == "let":
+            self.take()
+            name = self.take()
+            require(re.fullmatch(word.IDENT, name.encode()) and
+                    name.encode() not in word.RESERVED and name not in self.scope and name != "main",
+                    "expected a fresh name")
+            self.take("=")
+            self.scope[name] = self.expression(active, 1, depth)
+            self.take(";")
+        value = self.expression(active, 1, depth)
+        self.take("}")
+        self.scope = outer
         return value
 
     def expression(self, active, minimum=1, depth=0):
@@ -124,9 +117,12 @@ class Specification:
             if op in ("&&", "||"):
                 path = t("and", active, x if op == "&&" else t("not", x))
             y = self.expression(path, prec + 1, depth + 1)
-            if op == "/":
+            if op in ("/", "%"):
                 self.q.obligation(active, t("distinct", y, "0"))
-            x = t(OP.get(op, op), x, y)
+            if op == "%":
+                x = t("-", x, t("*", y, t("quot", x, y)))
+            else:
+                x = t(OP.get(op, op), x, y)
         return x
 
     def atom(self, active, depth):
@@ -143,13 +139,9 @@ class Specification:
             return t("not" if s == "!" else "-", self.expression(active, 7, depth))
         if s == "if":
             test = self.expression(active, 1, depth)
-            self.take("{")
-            yes = self.expression(t("and", active, test), 1, depth)
-            self.take("}")
+            yes = self.block(t("and", active, test), depth)
             self.take("else")
-            self.take("{")
-            no = self.expression(t("and", active, t("not", test)), 1, depth)
-            self.take("}")
+            no = self.block(t("and", active, t("not", test)), depth)
             return t("ite", test, yes, no, boolean=yes in self.q.booleans)
         require(s in ("(", "int", "min", "max", "clamp"), "unsupported expression")
         if s != "(":
@@ -167,3 +159,90 @@ class Specification:
                 x = t("i" + s, x, y)
         self.take(")")
         return t("bit", x) if s == "int" else x
+
+
+class Specification(Expressions):
+    """Parse the rule independently, including validity outside the screen."""
+
+    def __init__(self, source):
+        require(len(source) <= MAX_SPEC, "specification too large")
+        header = word.Reader(re.sub(rb"#[^\n]*", b" ", source))
+        self.names = [name.decode("ascii") for name in header.names]
+        text = header.source.decode("ascii")
+        pos = header.pos
+        self.tokenize(text, pos)
+
+    def predicate(self, query, result):
+        self.pos, self.q = 0, query
+        self.scope = dict(zip(self.names, query.names, strict=True), out=result)
+        if self.peek() == "{":
+            value = self.block("true", 1)
+        else:
+            value = self.expression("true")
+        require(self.peek() is None, "trailing specification input")
+        return value
+
+
+class Laws(Expressions):
+    """Translate independent claims by evaluating each main call on the decoded program."""
+
+    def __init__(self, source, arity):
+        require(len(source) <= MAX_SPEC, "law file too large")
+        text = re.sub(rb"#[^\n]*", b" ", source).rstrip(b" \r\n\t")
+        self.tokenize(text.decode("ascii"))
+        self.arity = arity
+
+    def name(self, used):
+        name = self.take()
+        require(re.fullmatch(word.IDENT, name.encode()) and len(name) <= 64 and
+                name.encode() not in word.RESERVED and name != "main" and name not in used,
+                "expected a fresh law name or parameter")
+        return name
+
+    def atom(self, active, depth):
+        if self.peek() != "main":
+            return super().atom(active, depth)
+        self.take()
+        self.take("(")
+        args = []
+        for i in range(self.arity):
+            if i:
+                self.take(",")
+            arg = self.expression(active, 1, depth)
+            self.q.obligation(active, self.q.term("fits", arg))
+            args.append(arg)
+        self.take(")")
+        return self.machine.run(self.machine.program.entry, tuple(args), active)
+
+    def queries(self, program, execute):
+        seen = set()
+        while self.peek():
+            kind = self.take()
+            require(kind in ("law", "never") and len(seen) < 16, "expected up to 16 laws")
+            name = self.name(seen)
+            seen.add(name)
+            self.take("(")
+            params = []
+            if self.peek() != ")":
+                while True:
+                    require(len(params) < word.MAX_ARGS, "too many law parameters")
+                    params.append(self.name(params))
+                    if self.peek() != ",":
+                        break
+                    self.take()
+            self.take(")")
+            self.q = q = Query(len(params))
+            self.scope = dict(zip(params, q.names, strict=True))
+            self.machine = execute(program, q)
+            active = "true"
+            if self.peek() == "req":
+                self.take()
+                active = self.expression("true")
+                yield "domain-" + name, q.script(q.term("not", active)), q.names
+            self.take("=")
+            value = self.block(active, 1) if self.peek() == "{" else self.expression(active)
+            require(self.machine.visited, "law must call main")
+            claim = q.term("not", value) if kind == "never" else value
+            goal = q.term("and", *q.safety, q.term("=>", active, claim))
+            yield kind + "-" + name, q.script(goal), q.names
+        require(seen, "empty law file")

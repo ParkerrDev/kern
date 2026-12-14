@@ -9,9 +9,9 @@ import shutil
 import subprocess
 import sys
 
-from .module_replay import CPUS, MAX_BYTES, crc32c, require
+from .module_replay import CPUS, crc32c, require
 from .program_decode import MAX_MODULE, decode, signed
-from .program_logic import Query, Specification, num
+from .program_logic import MAX_SPEC, Laws, Query, Specification, num
 
 MAX_STEPS = 32000
 REL = {"le": "<=", "lt": "<", "ge": ">=", "gt": ">", "eq": "=", "ne": "distinct"}
@@ -121,13 +121,20 @@ class Execution:
             i = op[1]
             require(0 <= i < len(s.slots), "store outside frame")
             return replace(s, slots=(*s.slots[:i], a, *s.slots[i+1:]))
-        if kind == "index":
-            _, n, base = op
-            require(0 < n <= base+1 <= len(s.slots), "array outside frame")
-            self.q.obligation(s.path, t("and", t("<=", "0", a), t("<", a, num(n))))
-            value = s.read(("load", base), args)
-            for i in range(1, n):
-                item = s.read(("load", base-i), args)
+        if kind in ("index", "table"):
+            if kind == "table":
+                items = list(map(num, op[1]))
+                # x86 uses RCX for the table address. Its value cannot
+                # be reused as a mathematical operand after this load.
+                if self.program.cpu == "x86_64":
+                    s = replace(s, b=None)
+            else:
+                _, n, base = op
+                require(0 < n <= base+1 <= len(s.slots), "array outside frame")
+                items = [s.read(("load", base-i), args) for i in range(n)]
+            self.q.obligation(s.path, t("and", t("<=", "0", a), t("<", a, num(len(items)))))
+            value = items[0]
+            for i, item in enumerate(items[1:], 1):
                 value = t("ite", t("=", a, num(i)), item, value)
             return replace(s, a=value)
         if kind == "compare":
@@ -135,7 +142,12 @@ class Execution:
         if kind == "not":
             self.q.obligation(s.path, t("or", t("=", a, "0"), t("=", a, "1")))
             return replace(s, a=t("-", "1", a))
-        if kind in BINARY:
+        if kind == "rem":
+            self.q.obligation(s.path, t("distinct", b, "0"))
+            quotient = t("quot", a, b)
+            self.q.obligation(s.path, t("fits", quotient))
+            value = t("-", a, t("*", b, quotient))
+        elif kind in BINARY:
             if kind == "div":
                 self.q.obligation(s.path, t("distinct", b, "0"))
             value = t(BINARY[kind], a, b)
@@ -160,7 +172,11 @@ def translate(image, source):
     alternate = rule.predicate(q, "other")
     only = q.term("=>", alternate, q.term("=", "other", "answer"))
     checks = {"safety": q.term("and", "true", *q.safety), "result": valid, "unique": only}
-    return program, machine, {name: q.script(expr) for name, expr in checks.items()}
+    # The result check first proves that the actual answer satisfies the
+    # rule for every input. Reuse that fact when excluding a second answer.
+    scripts = {name: q.script(expr, valid if name == "unique" else None)
+               for name, expr in checks.items()}
+    return program, machine, scripts
 
 
 MAX_ELF = MAX_MODULE + 1024
@@ -210,14 +226,17 @@ def solve(solver, query, case, names):
         return proc.stdout.strip()
 
     outcome = run(query)
+    if case.startswith("domain-"):
+        require(outcome == "sat", f"empty or inconclusive {case}")
+        return
     if outcome == "sat":
-        variables = [*names, "answer", "other"]
+        variables = [*names, "other"]
+        if case != "safety" and not case.startswith(("law-", "never-")):
+            variables.append("answer")
         reply = run(query + f"(get-value ({' '.join(variables)}))\n")
         values = re.findall(r"\((arg[0-9]+|answer|other)\s+(\d+|\(- \d+\))\)", reply)
         model = {name: int(x) if x.isdigit() else -int(x[3:-1]) for name, x in values}
         require(set(model) == set(variables), "incomplete counterexample")
-        if case == "safety":
-            del model["answer"]
         if case != "unique":
             del model["other"]
         raise Counterexample(case, model)
@@ -228,7 +247,7 @@ def digest(data):
     return sha256(data).hexdigest()
 
 
-def verify(source, images, target=None, output=None, *, linux_images=None):
+def verify(source, images, target=None, output=None, *, linux_images=None, laws=None):
     require(1 <= len(images) <= 8, "expected one to eight modules")
     require(linux_images is None or len(linux_images) == len(images), "one Linux image per module")
     solver = solver_path()
@@ -242,14 +261,24 @@ def verify(source, images, target=None, output=None, *, linux_images=None):
         if linux_images is not None:
             linux(linux_images[index], image, program)
             record["linux_sha256"] = digest(linux_images[index])
-        for case, query in queries.items():
-            solve(solver, query, case, machine.q.names)
+
+        def check(case, query, names):
+            solve(solver, query, case, names)
             filename = f"{index}-{program.cpu}-{case}.smt2"
             files[filename] = query.encode()
             record["queries"][filename] = digest(files[filename])
+
+        for case, query in queries.items():
+            check(case, query, machine.q.names)
+        if laws is not None:
+            claims = Laws(laws, len(machine.q.names))
+            for case, query, names in claims.queries(program, Execution):
+                check(case, query, names)
         records.append(record)
     report = dict(verified=True, scope="acyclic KPM1 entry under the integer instruction model",
                   solver="Z3", spec_sha256=digest(source), modules=records)
+    if laws is not None:
+        report["laws_sha256"] = digest(laws)
     if output is not None:
         output.mkdir()
         for name, data in files.items():
@@ -267,6 +296,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("modules", type=Path, nargs="+")
     parser.add_argument("--spec", type=Path, required=True)
+    parser.add_argument("--laws", type=Path, help="also check law and never claims on main")
     parser.add_argument("--target", choices=CPUS.values())
     parser.add_argument("--linux-image", type=Path, action="append",
                         help="check direct images in module order")
@@ -278,8 +308,9 @@ def main():
         if args.linux_image:
             require(len(args.linux_image) == len(args.modules), "one Linux image per module")
             direct = [read(path, MAX_ELF) for path in args.linux_image]
-        report = verify(read(args.spec, MAX_BYTES), [read(p, MAX_MODULE) for p in args.modules],
-                        args.target, args.queries, linux_images=direct)
+        report = verify(read(args.spec, MAX_SPEC), [read(p, MAX_MODULE) for p in args.modules],
+                        args.target, args.queries, linux_images=direct,
+                        laws=read(args.laws, MAX_SPEC) if args.laws else None)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         report = {"verified": False, "error": str(exc)}
         if isinstance(exc, Counterexample):
