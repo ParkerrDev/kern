@@ -19,6 +19,20 @@ The [offline SDK](../../docs/downloads/kern-web.zip) includes a 211-byte [color 
 - [Scalar samples](samples.json) cover seven functions. Kern emits the same normalized bytes as C, C++ and Rust for the range check, division by seven and the bit mask. All six languages agree byte for byte on division by seven. Treat timing differences between identical binaries as noise.
 - [Kern batches](batch.json) compare the scalar and SIMD exports on 524,289 rows, including one leftover row. [The runner](batch.mjs) alternates order, restores the input before each call and compares all outputs afterward. It keeps 31 blocks after six warmups. SIMD lowered each observed median and increased the size of each module. This short run had three host observations and a rising throttle counter.
 
+## Unrolling short task loops
+
+The [optional build](../../docs/web.md#unroll-a-task-loop) repeats a checked unary row four times per loop iteration. The compiler rounds the preflighted byte end down to a multiple of four strides and runs the remaining rows individually. Branches out of a row stop at that row's result block. A trap still closes the task before it can publish more results. The [Lean model](../../proofs/WasmSigned.lean) checks the grouping arithmetic and preservation of the completed prefix, assuming the same per-row semantics.
+
+The [differential test](check_carry.mjs) compared the default and grouped loops against an integer model on 106 programs. Ten eligible programs changed. It checked 40,198 attempted rows, 40 faults and 240 rejected calls on closed tasks. The [module tests](../../tests/wasm.mjs) also place a failure at each position for lengths one through twelve at both widths, and check both sides of a page boundary.
+
+The [builder](unroll.py) checks that every default and peer build matches the [scalar caching study](#keeping-state-in-locals-during-a-batch). Only the body of `map.push` changes in the grouped rolling sums. The three-export libraries grow by 366 Wasm bytes for i32 and 350 for i64. In [optimized V8 code](#four-row-code-size) the i64 loop grows from 664 to 1,056 instruction bytes. The default build still ships in the SDK.
+
+The [forward](unroll-forward.json) and [reverse](unroll-reverse.json) runs use the same [driver](rows.js) as the scalar caching study. Three warmups precede eleven retained rounds in each schedule. Prepared trials time just the loop on resident input. Copy trials use a common full-array wrapper with a fresh result. See [returning arrays](#returning-arrays) for the separate test of the SDK's blocked copies. Every loop processes 4,194,304 readings. The driver verifies every result and all 64 history slots after each trial. These full-size inputs exercise whole groups. The tail tests are separate.
+
+Both grouped instances had lower [prepared medians](#four-rows-per-loop) than the fastest tested peer in all eight engine and width combinations. The [default build](#matched-loop-timings) was faster on Node i64 for both instances. A tied the default on Chromium i64. With full copies, A beat the fastest peer in seven of eight cases and B in five. Both lost on Node i64. B also lost on Node and Chromium i32.
+
+The fastest Node i64 copy used the [AssemblyScript source loop](carry.ts.in). Its [scalar body](events.ts) writes the total and cursor on each accepted value. The decoded Wasm and optimized x86-64 instructions retain those stores. It took 6.372 ms with prepared data and 16.268 ms with copies. Grouped Kern A took 4.982 and 23.622 ms respectively. The full-copy trial includes allocation and two copies. It cannot isolate the cause of the reversal. Host pressure and throttling affected both schedules.
+
 ## Returning results to JavaScript
 
 The [SDK](../../docs/web.md#batch-a-named-export) can return a fresh array with `map` or fill an existing one with `mapInto`. On 4,194,304 rolling sums the new `map` used 128 KiB of Wasm scratch on a fresh instance. The previous SDK needed 16 MiB for i32 and 32 MiB for i64. Both need a full input and result in JavaScript. `mapInto` keeps a full batch in Wasm so a trap cannot publish part of a result to the caller.
@@ -388,6 +402,65 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | utf8-vector.wasm | 9 | 8 | 5184 | 5408 | 3396 | 3076 |
 | utf8.wasm | 9 | 8 | 5148 | 5372 | 3360 | 3040 |
 | Total | 372 | 409 | 460532 | 473832 | 276488 | 281280 |
+
+## Four rows per loop
+
+Median milliseconds for 4,194,304 readings on Node v26.14.0, Chromium 159.0.8154.58, Firefox 162.0, WebKit 27.2. Lower is faster. A and B are separate instances of the grouped build. Each peer column shows the lower median from its source loop and the common Wasm loop. Both appear in the raw samples. The last columns compare each grouped median with the best peer at the precision shown.
+
+| Mode | Width | Engine | A | C | C++ | Zig | AssemblyScript | Rust | B | A vs best | B vs best |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| prepared | i32 | Node | 4.246 | 4.879 | 4.851 | 4.641 | 6.123 | 11.106 | 4.261 | lower | lower |
+| prepared | i32 | Chromium | 4.4 | 5.2 | 5.15 | 4.85 | 7.1 | 11.55 | 4.5 | lower | lower |
+| prepared | i32 | Firefox | 5.0 | 7.0 | 7.0 | 7.0 | 8.0 | 11.0 | 5.0 | lower | lower |
+| prepared | i32 | WebKit | 7.5 | 10.0 | 11.0 | 10.0 | 11.0 | 18.0 | 7.5 | lower | lower |
+| copy | i32 | Node | 12.118 | 14.562 | 13.505 | 12.735 | 15.207 | 20.334 | 13.321 | lower | higher |
+| copy | i32 | Chromium | 14.6 | 16.7 | 15.6 | 15.85 | 18.3 | 22.65 | 15.65 | lower | higher |
+| copy | i32 | Firefox | 16.0 | 18.0 | 18.0 | 17.0 | 19.0 | 22.0 | 16.0 | lower | lower |
+| copy | i32 | WebKit | 17.0 | 21.0 | 21.0 | 21.0 | 21.0 | 28.0 | 17.5 | lower | lower |
+| prepared | i64 | Node | 4.982 | 5.362 | 5.395 | 5.177 | 6.372 | 10.154 | 4.931 | lower | lower |
+| prepared | i64 | Chromium | 4.9 | 5.6 | 5.65 | 5.25 | 6.9 | 10.4 | 4.9 | lower | lower |
+| prepared | i64 | Firefox | 5.0 | 8.0 | 8.0 | 7.0 | 8.0 | 13.0 | 5.0 | lower | lower |
+| prepared | i64 | WebKit | 8.0 | 11.0 | 11.0 | 11.0 | 11.0 | 18.0 | 8.0 | lower | lower |
+| copy | i64 | Node | 23.622 | 24.193 | 21.903 | 20.21 | 16.268 | 28.589 | 23.441 | higher | higher |
+| copy | i64 | Chromium | 25.1 | 26.0 | 26.15 | 25.75 | 27.6 | 31.1 | 25.25 | lower | lower |
+| copy | i64 | Firefox | 25.5 | 28.0 | 28.0 | 27.0 | 28.0 | 32.5 | 25.0 | lower | lower |
+| copy | i64 | WebKit | 27.0 | 29.5 | 30.0 | 30.0 | 29.5 | 36.0 | 27.0 | lower | lower |
+
+### Matched loop timings
+
+Default uses one row per loop. Old uses the compiler at `206e386`. Counts show how often the grouped build had lower, equal and higher times than the default in 22 matched rounds.
+
+| Mode | Width | Engine | Default A | Grouped A | A rounds | Default B | Grouped B | B rounds | Old A | Old B |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| prepared | i32 | Node | 4.408 | 4.246 | 19/0/3 | 4.503 | 4.261 | 19/0/3 | 5.644 | 5.613 |
+| prepared | i32 | Chromium | 4.5 | 4.4 | 16/0/6 | 4.55 | 4.5 | 13/2/7 | 5.6 | 5.8 |
+| prepared | i32 | Firefox | 6.0 | 5.0 | 20/1/1 | 7.0 | 5.0 | 19/1/2 | 8.0 | 7.0 |
+| prepared | i32 | WebKit | 9.5 | 7.5 | 14/6/2 | 9.5 | 7.5 | 22/0/0 | 13.0 | 12.0 |
+| copy | i32 | Node | 12.248 | 12.118 | 10/0/12 | 12.159 | 13.321 | 8/0/14 | 13.733 | 13.34 |
+| copy | i32 | Chromium | 16.1 | 14.6 | 17/0/5 | 15.8 | 15.65 | 11/0/11 | 16.45 | 16.7 |
+| copy | i32 | Firefox | 18.0 | 16.0 | 19/1/2 | 17.0 | 16.0 | 17/3/2 | 18.0 | 18.5 |
+| copy | i32 | WebKit | 19.5 | 17.0 | 15/3/4 | 20.0 | 17.5 | 20/1/1 | 23.0 | 21.0 |
+| prepared | i64 | Node | 4.793 | 4.982 | 3/0/19 | 4.827 | 4.931 | 6/0/16 | 5.674 | 5.699 |
+| prepared | i64 | Chromium | 4.9 | 4.9 | 11/0/11 | 5.0 | 4.9 | 14/2/6 | 5.85 | 6.1 |
+| prepared | i64 | Firefox | 7.0 | 5.0 | 22/0/0 | 7.0 | 5.0 | 18/4/0 | 8.0 | 7.0 |
+| prepared | i64 | WebKit | 10.0 | 8.0 | 22/0/0 | 11.0 | 8.0 | 21/0/1 | 13.0 | 13.0 |
+| copy | i64 | Node | 20.887 | 23.622 | 9/0/13 | 22.837 | 23.441 | 10/0/12 | 25.392 | 24.179 |
+| copy | i64 | Chromium | 24.25 | 25.1 | 8/0/14 | 24.95 | 25.25 | 14/0/8 | 25.3 | 25.7 |
+| copy | i64 | Firefox | 27.5 | 25.5 | 19/2/1 | 28.0 | 25.0 | 18/3/1 | 28.0 | 28.0 |
+| copy | i64 | WebKit | 30.0 | 27.0 | 20/0/2 | 30.0 | 27.0 | 20/1/1 | 31.0 | 32.0 |
+
+Host flags include cpu_pressure_over_5pct, cpu_throttle_counter_increased, gpu_throttle_observed, io_pressure_over_5pct.
+
+### Four-row code size
+
+The optimized and no-inlining columns sum native instruction bytes across all nine functions.
+
+| Width | Build | Wasm bytes | Optimized bytes | Without inlining |
+| --- | ---: | ---: | ---: | ---: |
+| i32 | Kern | 778 | 3216 | 2108 |
+| i32 | Grouped | 1144 | 3608 | 2500 |
+| i64 | Kern | 707 | 2756 | 2056 |
+| i64 | Grouped | 1057 | 3148 | 2448 |
 
 ## Returning arrays
 
@@ -1703,6 +1776,9 @@ prior=$(mktemp -d build/batch-ref.XXXXXXXX)
 git archive 206e386 | tar -x -C "$prior"
 make -C "$prior" kern
 node bench/web/check_carry.mjs "$prior/kern"
+node bench/web/check_carry.mjs --opt
+python3 bench/web/unroll.py --previous "$prior/kern" --cpu 27
+python3 bench/web/unroll.py --previous "$prior/kern" --cpu 27 --reverse
 python3 bench/web/carry.py --previous "$prior/kern" --cpu 27
 python3 bench/web/carry.py --previous "$prior/kern" --cpu 27 --reverse
 python3 bench/web/carry_copy.py --cpu 27
@@ -1741,7 +1817,7 @@ python3 bench/web/report.py
 
 The [array runner](arrays.py) checks the old bindings against [their recorded hashes](prior_sdk.py) before timing. The [report](arrays_report.py) checks the current loader hashes and requires the same compiler versions and module identities as the scalar caching study. Earlier measurements still refer to their original bindings. Run those experiments from the indicated revisions. New array timings and private observer traces go under `build/web-bench/arrays`.
 
-Use `python3 bench/web/carry.py --previous "$prior/kern" --build` for the same rebuild without timing. This prepares both `build/web-bench/rows` and `build/web-bench/carry` for `report.py --rebuilt`. To repeat the original batch timings, run `python3 bench/web/rows.py --cpu 27` with and without `--reverse` at `206e386`.
+Use `python3 bench/web/unroll.py --previous "$prior/kern" --build` for the same rebuild without timing. This prepares `build/web-bench/rows`, `build/web-bench/carry` and `build/web-bench/unroll` for `report.py --rebuilt`. To repeat the original batch timings, run `python3 bench/web/rows.py --cpu 27` with and without `--reverse` at `206e386`.
 
 For the rolling sum and converter, select a permitted CPU and leave another available for observation. To verify all three comparisons without timing, run `python3 bench/web/signs.py --previous build/previous-events.zip --build` and repeat with `build/previous-leaf.zip` and `build/previous-balance.zip` before `report.py --rebuilt`. The archive hash selects the baseline. Reproduce the signed arithmetic timings at `3d3ecec` using `build/previous-events.zip` and the direct entry timings at `33f447f` using `build/previous-leaf.zip`. The older event commands measure whichever compiler is in the checkout. Use the indicated historical commits for the original experiments. Timed runs save new samples and private host traces under `build/web-bench/balance`, `build/web-bench/leaf`, `build/web-bench/signs`, `build/web-bench/events`, `build/web-bench/numbers` or `build/web-bench/normalize`. Run `python3 bench/web/events.py --numbers --build --native` to inspect the 32-bit builds without timing. Use `python3 bench/web/normalize.py --build` to rebuild the eight Wasm modules without timing. The [V8 inspection](normalize_native.py) checks them against the saved forward run before writing `native.json` and disassembly in that directory. Compare with [the archived diagnostic](normalize-v8.json) using the recorded Node version and architecture.
 

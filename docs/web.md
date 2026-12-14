@@ -184,6 +184,19 @@ For a short method that reads and updates private scalars, the [batch compiler](
 
 This path requires a guarded, call-free method of at most 192 encoded bytes with at most 32 additional locals. The compiler checks that every temporary read follows an assignment in that row. An unrecognized instruction, a call or a loop inside the method keeps the ordinary per-row call. The [Lean model](../proofs/WasmSigned.lean) covers final state and the output prefix on a fault, assuming each translated row matches its checked call. The [differential tests](../bench/web/check_carry.mjs) exercise that assumption against the previous compiler and an integer model. See [the batch measurements](../bench/web#private-scalars-across-rows).
 
+### Unroll a task loop
+
+For a large batch of single-argument calls, try `--opt` and compare it with the default on your target engine.
+
+```sh
+./kern build docs/web/rolling.kn --target wasm32 --io --batch --opt \
+  --export push:i32 --export recent:i32 --export reset:i32 -o build/grouped.wasm
+```
+
+In a named task batch, `--opt` repeats an eligible row body four times before checking the loop bound. It requires the private scalar optimization above, one argument and a translated row body of at most 128 bytes. Other methods retain their ordinary loops. Rows run in order, including a final group of one to three rows. A trap still leaves only the completed prefix in scratch space and closes the task.
+
+The [timings and code sizes](../bench/web#four-rows-per-loop) show where the extra instructions help. The i32 rolling library grows from 778 to 1,144 bytes. The downloadable SDK keeps the smaller default build.
+
 ## Process many rows
 
 ```sh

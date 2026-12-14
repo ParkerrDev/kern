@@ -224,12 +224,24 @@ wf_emit:
     wb 0x20,0,0x41
     bsf eax,r12d
     call w_byte
-    wb 0x74,0x21,0,0x03,0x40
+    wb 0x74,0x21,0
+    cmp qword ptr [w_grouped],0
+    je .Lwf_single
+    cmp rbp,1
+    jne .Lwf_single
+    # Five copies, including the tail, fit the per-map reservation.
+    cmp qword ptr [wf_size],128
+    ja .Lwf_single
+    call wf_groups
+    jmp .Lwf_commit
+.Lwf_single:
+    wb 0x03,0x40
     call wf_row
     wb 0x20,1,0x41
     mov rax,r12
     call w_byte
     wb 0x6a,0x22,1,0x20,0,0x49,0x0d,0,0x0b
+.Lwf_commit:
     xor ebx,ebx
 1:  bt [wf_writes],ebx
     jnc 2f
@@ -245,6 +257,34 @@ wf_emit:
     call ws_leave
     call w_end
     w_close
+    ret
+
+# For a unary map local 2 is free. Round the checked byte end down
+# to a multiple of four strides. Each row finishes its store before
+# the next load, including early returns. A trap skips the commit.
+wf_groups:
+    wb 0x20,0,0x41
+    mov rax,r12
+    shl rax,2
+    neg rax
+    call w_signed
+    wb 0x71,0x22,2,0x04,0x40,0x03,0x40
+    .rept 4
+    call wf_step
+    .endr
+    wb 0x20,1,0x20,2,0x49,0x0d,0,0x0b,0x0b
+    # Only one to three complete rows can remain.
+    wb 0x20,1,0x20,0,0x49,0x04,0x40,0x03,0x40
+    call wf_step
+    wb 0x20,1,0x20,0,0x49,0x0d,0,0x0b,0x0b
+    ret
+
+wf_step:
+    call wf_row
+    wb 0x20,1,0x41
+    mov rax,r12
+    call w_byte
+    wb 0x6a,0x21,1
     ret
 
 wf_row:

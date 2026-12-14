@@ -633,6 +633,81 @@ async function carriedScalars() {
   console.log('Batch scalar caching, write-only state, fallback calls and faults passed')
 }
 
+function checkGroupedFaults(module, Type, cast) {
+  const trap = WebAssembly.RuntimeError
+  const max = Type === Int32Array ? 2147483647 : hi
+  for (let n=1;n<=12;n++) {
+    for (let position=0;position<n;position++) {
+      const api = new WebAssembly.Instance(module).exports
+      const rows = new Type(api.memory.buffer,0,n+1).fill(cast(1))
+      rows[position] = max
+      const expected = rows.slice()
+      for (let i=0;i<position;i++) expected[i] = cast(i+3)
+      assert.throws(()=>api['map.add'](n),trap)
+      assert.deepEqual(rows,expected)
+      assert.throws(()=>api.value(),trap)
+      assert.throws(()=>api['map.add'](0),trap)
+    }
+  }
+  for (const n of [-1,65536/Type.BYTES_PER_ELEMENT+1]) {
+    const api = new WebAssembly.Instance(module).exports
+    const view = new Type(api.memory.buffer).fill(cast(5))
+    assert.throws(()=>api['map.add'](n),trap)
+    assert.ok(view.every(x=>x===cast(5)))
+    assert.throws(()=>api.value(),trap)
+  }
+}
+
+async function groupedBatches() {
+  const source = `task {
+    var s;
+    proc add(x){if x<0{return -1;}s=s+x;return s;}
+    proc pair(x,y){s=s+x+y;return s;}
+    proc value(){return s;}
+    proc main(){s=2;return 0;}
+  }`
+  const flags = ['--io','--batch']
+  const ordinary = [...flags,...exportsFor('pair','value')]
+  const fallback = program(source.replace('s=2;', 's=add(2);'))
+  assert.deepEqual(compile(fallback,ordinary),compile(fallback,[...ordinary,'--opt']))
+  const file = program(source)
+  rejectExport(file,'E08',[...target,'--io','--opt',...exportsFor('add')])
+  for (const narrow of [false,true]) {
+    const args = [...ordinary,...exportsFor(narrow?'add:i32':'add')]
+    run('./kern',['check',file,...target,...args,'--opt'])
+    const base = compile(file,args), code = compile(file,[...args,'--opt'])
+    assert.ok(code.length>base.length)
+    assert.deepEqual(compile(file,['--opt',...args]),code)
+    if (process.env.KERN_WABT) {
+      const wat = run('wasm2wat',[dir+'/test.wasm'])
+      const id = wat.split('(export "map.add" (func ')[1].split(')')[0]
+      const body = wat.split('  (func (;'+id+';)')[1].split('  (func ')[0]
+      assert.equal(body.match(/\bloop\b/g)?.length,2)
+      assert.equal(body.match(/i(?:32|64)\.store 1\b/g)?.length,5)
+    }
+    if (!supportsKernTaskBatches()) continue
+    const apps = await Promise.all([base,code].map(b=>loadKernLibrary(b)))
+    const Type = narrow ? Int32Array : BigInt64Array
+    const cast = narrow ? Number : BigInt
+    const page = 65536/Type.BYTES_PER_ELEMENT
+    const counts = [...Array.from({length:18},(_,i)=>i),page-1,page,page+1,2*page+2,8*page+3]
+    let total = 2
+    for (const n of counts) {
+      const input = Type.from({length:n},(_,i)=>cast(i%9===2 ? -1 : i%37))
+      const expected = input.map(x=>cast(x<0 ? -1 : total+=Number(x)))
+      for (const app of apps) {
+        const batch = (narrow ? app.bindMapI32 : app.bindMap)('add',1)
+        assert.deepEqual(batch.map(input),expected)
+        assert.equal(app.instance.exports.value(),BigInt(total))
+        assert.equal(app.instance.exports.pair(1n,2n),BigInt(total+3))
+      }
+      total += 3
+    }
+    checkGroupedFaults(apps[1].module,Type,cast)
+  }
+  console.log('Grouped and single-row task batches matched with all tail lengths')
+}
+
 async function namedBatches() {
   const trap = WebAssembly.RuntimeError
   const flags = ['--batch',...exportsFor('rgba','luma:i32','mix')]
@@ -1303,6 +1378,7 @@ try {
   await taskLibraries()
   await namedBatches()
   await carriedScalars()
+  await groupedBatches()
   await libraries()
   await vectorBatches()
   await language()

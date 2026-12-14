@@ -309,9 +309,11 @@ def test_method_faults(page, output):
     }""", list(output.read_bytes()))
 
 
-    if page.evaluate("async () => (await import('./library.mjs')).supportsKernTaskBatches()"):
+    if not page.evaluate("async () => (await import('./library.mjs')).supportsKernTaskBatches()"):
+        return
+    for options in ([], ["--opt"]):
         subprocess.run(["./kern", "build", source, "--target", "wasm32", "--io", "--batch",
-                        *flags, "-o", output], check=True)
+                        *options, *flags, "-o", output], check=True)
         assert page.evaluate("""async bytes => {
           const {loadKernLibrary} = await import('./library.mjs')
           const module = await WebAssembly.compile(new Uint8Array(bytes))
@@ -319,11 +321,24 @@ def test_method_faults(page, output):
             try { f() } catch (error) { return error instanceof WebAssembly.RuntimeError }
             return false
           }
+          for (const offset of [0,1,2,3,4,5,6]) {
+            const lib = await loadKernLibrary(module)
+            const api = lib.instance.exports
+            if (api.wide(2n) !== 2n) return false
+            const batch = lib.bindMapI32('add',1).prepareMap(7)
+            batch.input.fill(1)
+            batch.input[offset] = 2147483647
+            if (!traps(batch.run) || !traps(api.readback)) return false
+            for (let i=0;i<7;i++) {
+              if (batch.input[i] !== (i<offset ? i+3 : i===offset ? 2147483647 : 1)) return false
+            }
+          }
           for (const name of ['add','at']) {
             const app = await loadKernLibrary(module)
             const api = app.instance.exports
             const add = app.bindMapI32('add',1)
-            if (add.map(Int32Array.of(2,3,4)).join() !== '2,5,9' || api.readback() !== 9n) return false
+            if (add.map(Int32Array.of(2,3,4,1,2,-2,-1)).join() !== '2,5,9,10,12,10,9') return false
+            if (api.readback() !== 9n) return false
             const block = app.bindMapI32(name,name === 'add' ? 1 : 2).prepareMap(3)
             block.input.set(name === 'add' ? [1,2147483647,2] : [0,27,4,31,2,19])
             if (!traps(block.run) || block.input[0] !== (name === 'add' ? 10 : 27)) return false

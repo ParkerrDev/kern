@@ -29,6 +29,7 @@ w_export_seen: .skip F_MAX/8
 w_lookup: .skip 1027
 .balign 8
 w_batch: .quad 0
+w_grouped: .quad 0                # --opt on named task batches
 w_rows: .quad 0                   # one map per explicit export in batch builds
 w_simd: .quad 0
 w_chunks: .quad 0
@@ -76,6 +77,13 @@ wasm_profile:
     jne w_export_usage
     mov qword ptr [w_state],1
     mov qword ptr [stream_mode],1
+    cmp qword ptr [w_batch],0
+    je .Lwasm_chunks
+    # Consume the request here. Native task optimizations use a different
+    # execution model and must stay disabled throughout Wasm lowering.
+    mov rax,[t_opt]
+    mov [w_grouped],rax
+    mov qword ptr [t_opt],0
 .Lwasm_chunks:
     cmp qword ptr [w_chunks],0
     je .Lwasm_profile

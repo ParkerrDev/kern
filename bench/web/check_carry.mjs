@@ -4,16 +4,17 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 
-const old = process.argv[2]
-if (!old) throw new Error('Pass the compiler built at 206e386')
+const grouped = process.argv[2] === '--opt'
+const old = grouped ? './kern' : process.argv[2]
+if (!old) throw new Error('Pass the compiler built at 206e386 or use --opt')
 const dir = mkdtempSync('build/carry-')
 const file = dir+'/task.kn', out = dir+'/program.wasm'
 let cases = 0, cached = 0, attempted = 0, faults = 0, closed = 0
 
-function compile(compiler, narrow) {
+function compile(compiler, narrow, optimize) {
   const methods = ['value', 'last', narrow ? 'add:i32' : 'add']
   execFileSync(compiler,['build',file,'--target','wasm32','--io','--batch',
-    ...methods.flatMap(m=>['--export',m]),'-o',out],{timeout:30000})
+    ...(optimize ? ['--opt'] : []),...methods.flatMap(m=>['--export',m]),'-o',out],{timeout:30000})
   const bytes = readFileSync(out)
   assert.ok(WebAssembly.validate(bytes))
   return bytes
@@ -37,9 +38,11 @@ function program(n, slot, initial, alias) {
 function check(n, slot, narrow, initial, alias) {
   const source = program(n,slot,initial,alias)
   writeFileSync(file,source)
-  const bytes = [old,'./kern'].map(c=>compile(c,narrow))
-  if (!bytes[0].equals(bytes[1])) cached++
-  else if (slot<4 && n<=4) assert.fail('Expected cached scalar in '+source)
+  const bytes = [compile(old,narrow,false),compile('./kern',narrow,grouped)]
+  const changed = !bytes[0].equals(bytes[1])
+  if (grouped) assert.equal(changed,n===1 && slot<4,source)
+  else if (slot<4 && n<=4) assert.ok(changed,'Expected cached scalar in '+source)
+  if (changed) cached++
   cases++
   const apps = bytes.map(b=>new WebAssembly.Instance(new WebAssembly.Module(b)).exports)
   const Type = narrow ? Int32Array : BigInt64Array
@@ -103,7 +106,7 @@ try {
     }
   }
   assert.ok(cached>0 && cached<cases && faults>0)
-  console.log({cases,cached,attempted,faults,closed})
+  console.log({cases,changed:cached,attempted,faults,closed})
 } finally {
   rmSync(dir,{recursive:true,force:true})
 }

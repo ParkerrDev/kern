@@ -222,6 +222,56 @@ def run (step : Row → State → Option (State × Value)) :
       let (out, last) := run step xs next
       (y :: out, last)
 
+/- A fault preserves the completed prefix and prevents any later row. -/
+def follow (first : List Value × Option State)
+    (rest : State → List Value × Option State) : List Value × Option State :=
+  match first.2 with
+  | none => (first.1, none)
+  | some s =>
+    let result := rest s
+    (first.1 ++ result.1, result.2)
+
+theorem splitRun (step : Row → State → Option (State × Value))
+    (xs ys : List Row) (s : State) :
+    run step (xs ++ ys) s = follow (run step xs s) (run step ys) := by
+  induction xs generalizing s with
+  | nil => simp [run, follow]
+  | cons x xs ih =>
+    simp only [List.cons_append, run]
+    cases h : step x s with
+    | none => rfl
+    | some next =>
+      simp only [ih, follow]
+      cases (run step xs next.1).2 <;> rfl
+
+def groups (step : Row → State → Option (State × Value)) :
+    Nat → List Row → State → List Value × Option State
+  | 0, xs, s => run step xs s
+  | n+1, xs, s =>
+    follow (run step (xs.take 4) s) (groups step n (xs.drop 4))
+
+theorem groupedRun (step : Row → State → Option (State × Value))
+    (n : Nat) (xs : List Row) (s : State) :
+    groups step n xs s = run step xs s := by
+  induction n generalizing xs s with
+  | zero => rfl
+  | succ n ih =>
+    rw [groups, show groups step n (xs.drop 4) = run step (xs.drop 4) from funext (ih _),
+        ← splitRun, List.take_append_drop]
+
+/- The preflight bounds the byte end. The main loop covers exactly the
+   first n / 4 groups and the scalar loop covers the remaining rows. -/
+theorem groupBytes (n : BitVec 32) :
+    ((n <<< 2) &&& (-16)) = ((n &&& (-4)) <<< 2) ∧
+    ((n <<< 3) &&& (-32)) = ((n &&& (-4)) <<< 3) := by
+  bv_decide
+
+theorem groupExtent (n width : Nat) (stride : width = 4 ∨ width = 8)
+    (bound : n * width ≤ 32767 * 65536) :
+    n / 4 * (4 * width) + n % 4 * width = n * width ∧
+    n % 4 < 4 ∧ n / 4 * (4 * width) ≤ n * width ∧ n * width < 2^32 := by
+  rcases stride with rfl | rfl <;> omega
+
 def publish (decode : Cache → State) (obs : List Value × Option Cache) :=
   (obs.1, obs.2.map decode)
 
