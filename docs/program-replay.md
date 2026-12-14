@@ -197,6 +197,8 @@ A third comparison [captures every frame](../rune/todo/pixels/animation.py) of c
 
 A fourth comparison covers [16 sequences of row edits](../rune/todo/pixels/README.md#adding-and-removing-rows). Kern [animates the list and its clip](../rune/todo/pixels/flow.kn), [composites each fading row](../rune/todo/pixels/layers.kn) and [integrates the font outlines](../rune/todo/pixels/outline.kn) while the text moves. On each Linux CPU, 524 of 1,088 frames matched exactly. Of 235,008,000 pixels, 11,631 differed by one color level. Both CPUs produced identical bytes. Lean checks the arithmetic for the curve tables, winding buffer and saved background strip.
 
+The [moving-row input test](../rune/todo/pixels/README.md#clicking-a-moving-row) checks the interactive control under a pointer for 41 ticks after an edit. Both Linux builds matched Rune at all 2,833,920 sampled positions. The [original application](../rune/todo/pixels/interaction.py) also received 92 stationary clicks and 48 drags during motion. Both builds matched the resulting row keys, check marks and timing mode in all 140 cases. Lean checks the seven-row search bound and separation of hit regions under ordered shifts. The native input proof for the default kits does not cover this optional routing code.
+
 The [desktop tests](../rune/todo/pixels/test_pixels.py) also compare two GTK snapshots, run the Windows self-tests in emulation and exercise both macOS rendering entries in emulation. The desktop replay samples four initial frames, four interrupted checkbox presses and two row edit frames. Exact pixel agreement, overlapping row edits and native display tests on all six targets remain open.
 
 ### Checking the native stream bridge

@@ -1,5 +1,7 @@
   # One list edit owns the moving clip. Keep the deleted key before
   # compacting the rows. A subsequent edit replaces the previous glide.
+  var pointer_x;
+  var pointer_y;
   var edited;
   var before_count;
   var removed;
@@ -46,7 +48,7 @@
     var quiet=0;
     var phase_tick=1;
     while phase_tick<=age {
-      let current=grid(f32(height)*float_word(flow_spring[phase_tick]));
+      let current=flow_distance(height,phase_tick);
       if current!=previous {
         let distance=previous-current;
         if distance>=f32(1) { adjust=f32(0); }
@@ -67,24 +69,21 @@
   }
 
   proc flow_list(bar) {
-    if density<1 || density>2 { return 0; }
-    let age=now-edited;
-    if age<1 || age>40 { return 0; }
-    let prior=scene(11,before_count,0,0,0,0,0);
-    var height=prior-bar;
-    if height<0 { height= -height; }
+    let age=flow_age();
+    if age==0 { return 0; }
+    let height=flow_height(bar);
     let residual=float_word(flow_spring[age]);
-    let first=grid(f32(height)*float_word(flow_spring[1]));
-    let dist=grid(f32(height)*residual);
+    let first=flow_distance(height,1);
+    let dist=flow_distance(height,age);
     var delta=dist;
     if first>f32(0) { delta=delta+snap_delta(first)*(dist/first); }
-    if prior<bar { delta= -delta; }
+    if count>before_count { delta= -delta; }
     let edge=f32((bar-12)*density)+delta;
     let clip=4+60*items;
     emit(10,24,40,312,bar-52,i64(to_bits(edge)),0);
     var glide=0;
     # The outline path survives through the first still frame.
-    let prior_dist=grid(f32(height)*float_word(flow_spring[age-1]));
+    let prior_dist=flow_distance(height,age-1);
     if delta!=half_up(delta) || (dist==f32(0) && prior_dist!=f32(0)) { glide=1; }
     canvas[clip+28]=glide;
     var enter=f32(1)-residual;
@@ -93,8 +92,7 @@
       enter=float_word(flow_in[lesser(12,age)]);
       leave=f32(1)-float_word(flow_out[lesser(11,age)]);
     }
-    var i=offset/40;
-    if i>0 { i=i-1; }
+    var i=flow_first();
     if count<before_count && removed<count && age<21 {
       flow_row(removed_id,removed_mark,removed_top,-2,f32(0),leave,0);
     }
@@ -108,21 +106,15 @@
       var dy=f32(0);
       var alpha=f32(1);
       var moving_text=0;
-      if count>before_count {
-        if i==count-1 { alpha=enter; }
-        if offset==scroll(count,offset,count,3000000) && count>=4 {
-          dy= -scroll_delta;
-          moving_text=scrolling;
-        }
+      if count>before_count && i==count-1 { alpha=enter; }
+      let kind=flow_kind(i);
+      if kind==2 {
+        dy=delta;
+        moving_text=glide;
       } else {
-        if removed==count {
-          dy=scroll_delta;
+        if kind!=0 {
+          dy=f32(kind)*scroll_delta;
           moving_text=scrolling;
-        } else {
-          if i>=removed {
-            dy=delta;
-            moving_text=glide;
-          }
         }
       }
       flow_row(rows[i].id,rows[i].checked,y,2*i,dy,alpha,moving_text);
@@ -144,10 +136,10 @@
     var dist=f32(0);
     if count>before_count && age>0 && age<=40 {
       let height=bar-scene(11,before_count,0,0,0,0,0);
-      dist=grid(f32(height)*float_word(flow_spring[age]));
+      dist=flow_distance(height,age);
       if up==9 {
-        if grid(f32(height)*float_word(flow_spring[age-1]))==f32(0) { return 0; }
-        let first=grid(f32(height)*float_word(flow_spring[6+density]));
+        if flow_distance(height,age-1)==f32(0) { return 0; }
+        let first=flow_distance(height,6+density);
         if first>f32(0) { dist=dist+snap_delta(first)*(dist/first); }
       } else {
         dist=f32(height*density)*float_word(flow_spring[age]);

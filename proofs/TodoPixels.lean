@@ -266,4 +266,41 @@ theorem stripCopy (scale row : Nat) (density : scale = 1 ∨ scale = 2)
     (row + 1) * (4 * 312 * scale) ≤ 182208 ∧ (4 * 312 * scale) % 8 = 0 := by
   rcases density with h | h <;> subst scale <;> omega
 
+/- The pointer is sampled in 64ths of a device pixel. Both controls
+   are contained in the half-open band from 10 to 26 logical points.
+   Under a displacement of at most one stride in either direction,
+   every live hit in the clip lies in the seven rows we inspect. -/
+def inBand (step offset row shift sample : Int) : Prop :=
+  let dy := sample - (40 + 40*row - offset)*step - shift
+  10*step ≤ dy ∧ dy < 26*step
+
+theorem scanComplete (step offset row shift sample count : Int)
+    (scale : step = 64 ∨ step = 128) (scrolled : 0 ≤ offset)
+    (live : 0 ≤ row ∧ row < count) (motion : -40*step ≤ shift ∧ shift ≤ 40*step)
+    (clip : 40*step ≤ sample ∧ sample < 189*step)
+    (hit : inBand step offset row shift sample) :
+    let first := max 0 (offset / 40 - 1)
+    first ≤ row ∧ row < min count (first + 7) := by
+  unfold inBand at hit
+  dsimp
+  rcases scale with h | h <;> subst step <;> omega
+
+/- Scrolling translates all live rows equally. Deleting an interior
+   row offsets only the suffix below it, so the shifts stay ordered. -/
+theorem distinctRows (step offset first second a b sample : Int)
+    (scale : step = 64 ∨ step = 128) (order : first < second) (shifts : a ≤ b)
+    (hit : inBand step offset first a sample) :
+    ¬ inBand step offset second b sample := by
+  unfold inBand at *
+  rcases scale with h | h <;> subst step <;> omega
+
+/- The half-point inset on Remove matters while the row moves. At rest,
+   both tests agree with the integer intervals of the scalar task. -/
+theorem restingBands (step localY : Int) (scale : step = 64 ∨ step = 128) :
+    let center := localY*step + step/2
+    (10*step ≤ center ∧ center < 26*step ↔ 10 ≤ localY ∧ localY < 26) ∧
+    (21*step/2 ≤ center ∧ center < 51*step/2 ↔ 10 ≤ localY ∧ localY < 25) := by
+  dsimp
+  rcases scale with h | h <;> subst step <;> omega
+
 end Kern.Todo.Pixels

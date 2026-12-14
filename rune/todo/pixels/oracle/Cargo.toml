@@ -37,3 +37,11 @@ print_stderr = "warn"
 [[bin]]
 name = "todo-probe"
 path = "probe.rs"
+
+[features]
+interaction = []
+
+[[bin]]
+name = "todo-input"
+path = "input.rs"
+required-features = ["interaction"]

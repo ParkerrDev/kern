@@ -19,7 +19,7 @@ from rune.todo.reference import CASES, RECORD
 from rune.todo.stream_cases import event
 from rune.todo.test_app import oracle, run
 from tests import desktop_abi as abi
-from . import animation
+from . import animation, input_cases
 from .build import FRAME, INPUT_CAP, MAX_INPUT, OUTPUT_CAP
 from .snapshots import SNAPSHOTS, digest, scenarios
 from .reference import DRAW, FRAMES, ITEM, REVISION, cases, traces
@@ -147,7 +147,7 @@ class Pixels(unittest.TestCase):
         cls.commands = {}
         for cpu in stream.CPUS:
             root = cls.kits / f"{cpu}-linux"
-            for name, module, cap, limit in (("todo", "module", 65536, 131072),
+            for name, module, cap, limit in (("todo", "module", 1 << 20, 8 << 20),
                                              ("pixels", "pixels", INPUT_CAP, OUTPUT_CAP)):
                 exe = cls.work / f"{cpu}-{name}"
                 stream.build(root / (name+".kn"), exe, cpu+"-linux",
@@ -244,6 +244,37 @@ class Pixels(unittest.TestCase):
             self.assertLessEqual(mismatches, 19, result)
             self.assertLessEqual(changed, 52, result)
             print(cpu, "animated frames", 1632-mismatches, "exact,", changed, "changed pixels, peak", peak)
+
+    def test_animated_picks(self):
+        data = input_cases.fixture()
+        for cpu in stream.CPUS:
+            with self.subTest(cpu=cpu):
+                input_cases.picks(self, self.commands[cpu, "todo"], data)
+
+    def test_animated_capture(self):
+        data = input_cases.fixture()
+        for cpu in stream.CPUS:
+            with self.subTest(cpu=cpu):
+                input_cases.gestures(self, self.commands[cpu, "todo"], data)
+
+    def test_pointer_limits(self):
+        for cpu in stream.CPUS:
+            cmd = self.commands[cpu, "todo"]
+            for scale in (1, 2):
+                # The row captured at tick six disappears before release.
+                # Its successor must not inherit that click at the same slot.
+                trace = input_cases.start(scale, 0, animation.EDITS["remove"], 6)
+                trace += event(1, 44, 71, 1)+event(9, 1, 0, 1)+input_cases.ticks(6)
+                trace += event(3, 44, 71, 1)
+                reply = run(cmd, trace)
+                end, info = input_cases.responses(reply, trace)
+                self.assertEqual((end, info[0], info[1], info[6]), (len(reply), 1, 0, -1))
+                self.assertEqual(struct.unpack_from("<II", reply, end-16), (2, 0))
+                for bound in (-2147483648, 2147483647):
+                    for x, y in ((bound, 71), (44, bound)):
+                        events = trace+event(8, x, y, 0)
+                        _, fields = input_cases.responses(run(cmd, events), events)
+                        self.assertEqual(fields[11], -1)
 
     def test_interruptions(self):
         # Start two row springs one tick apart, remove the row ahead

@@ -54,7 +54,11 @@ def attach(source, replace, table):
     state, paint = (HERE / "motion.kn").read_text().split("  proc motion_bar()")
     edit, glide = (HERE / "flow.kn").read_text().split("  proc flow_row(")
     state = replace(state, "  proc lesser(", edit + "\n  proc lesser(")
+    routing = (HERE / "routing.kn").read_text()
     hooks = [
+        ("  proc pointer(", routing + "  proc pointer("),
+        ("    let slot=hit(count,offset,x,y);", "    let slot=pointer_slot(op,x,y);"),
+        ("info[0].result=hit(count,offset,x,y);", "info[0].result=window_hit(x,y);"),
         ("    if n>count {", "    edit_begin(slot,n,animate);\n    if n>count {"),
         ("  proc draw_list(bar) {", "  proc flow_row(" + glide +
          "\n  proc draw_list(bar) {\n    if flow_list(bar)!=0 { return 0; }"),

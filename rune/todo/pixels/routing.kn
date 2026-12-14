@@ -1,0 +1,77 @@
+  # Input and paint use the same clip, row movement and spring samples.
+  # Only paint adds a correction to settle glyphs onto the pixel grid.
+  proc flow_age() {
+    let age=now-edited;
+    if density<1 || density>2 || age<1 || age>40 { return 0; }
+    return age;
+  }
+
+  proc flow_height(bar) {
+    let prior=scene(11,before_count,0,0,0,0,0);
+    if prior<bar { return bar-prior; }
+    return prior-bar;
+  }
+
+  proc flow_distance(height,age): f32 {
+    return grid(f32(height)*float_word(flow_spring[age]));
+  }
+
+  proc flow_first() {
+    if offset<40 { return 0; }
+    return offset/40-1;
+  }
+
+  # Rigid scrolling goes up on insert and down on final-row removal.
+  # Otherwise only siblings below the deleted key move (kind 2).
+  proc flow_kind(i) {
+    if count>before_count {
+      if count>=4 && offset==scroll(count,offset,count,3000000) { return -1; }
+      return 0;
+    }
+    if removed==count { return 1; }
+    if i>=removed { return 2; }
+    return 0;
+  }
+
+  # Sample the center of a logical pixel in 64ths of a device pixel.
+  # Remove is centered in a 36 point row and has a half-point inset
+  # relative to the checkbox. The fading copy has no interactive slot.
+  proc window_hit(x,y) {
+    let age=flow_age();
+    if age==0 { return hit(count,offset,x,y); }
+    if x<24 || x>=336 || y<40 || y>=240 { return -1; }
+    let bar=scene(11,count,0,0,0,0,0);
+    let step=64*density;
+    let sample_y=y*step+step/2;
+    var dist=i64(flow_distance(flow_height(bar),age)*f32(64));
+    if count>before_count { dist= -dist; }
+    let edge=bar*step+dist;
+    if sample_y>=edge && sample_y<edge+15*step {
+      if x<86 { return 2*count; }
+      if x>=258 { return 2*count+1; }
+      return -1;
+    }
+    if sample_y>=edge-12*step { return -1; }
+    var i=flow_first();
+    let last=lesser(count,i+7);
+    while i<last {
+      var dy=sample_y-(40+40*i-offset)*step;
+      if flow_kind(i)!=0 { dy=dy-dist; }
+      if x>=36 && x<52 && dy>=10*step && dy<26*step { return 2*i; }
+      if x>=278 && x<324 && dy>=21*step/2 && dy<51*step/2 { return 2*i+1; }
+      i=i+1;
+    }
+    return -1;
+  }
+
+  # A still pointer keeps its last inside/outside decision even if the
+  # row moves. Release still checks the live key before activation.
+  proc pointer_slot(op,x,y) {
+    if density>=1 && density<=2 && op!=1 && held>=0 && x==pointer_x && y==pointer_y {
+      if hover==0 { return -1; }
+      return held;
+    }
+    pointer_x=x;
+    pointer_y=y;
+    return window_hit(x,y);
+  }

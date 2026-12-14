@@ -49,7 +49,7 @@ The optional build [extends the event task](motion.py) with [motion state](motio
 
 The low four mask bits identify settled lightness, chroma coordinates and alpha. Bit four selects the destination state. The [renderer](blend.kn) interpolates premultiplied OKLab channels, converts them to sRGB and adjusts glyph coverage for the current luminance. A press takes six ticks. Its release can start before those ticks finish. Both curves continue, and the drawing edges ease onto the device grid as the control stops moving.
 
-Changing a row preserves its color velocity on reversal. Row serials identify the 16 most recently animated checkboxes. A seventeenth distinct edit can evict an older transition. The timing control has a separate slot. The event task uses 1,058,184 bytes per window on both CPUs. [Lean](../../../proofs/TodoPixels.lean) verifies the two signed spring recurrences, their bounds across retargets, table indices and lane products. These arithmetic proofs do not certify the compiled window task or visual equivalence.
+Changing a row preserves its color velocity on reversal. Row serials identify the 16 most recently animated checkboxes. A seventeenth distinct edit can evict an older transition. The timing control has a separate slot. The event task uses 1,058,200 bytes per window on both CPUs. [Lean](../../../proofs/TodoPixels.lean) verifies the two signed spring recurrences, their bounds across retargets, table indices and lane products. These arithmetic proofs do not certify the compiled window task or visual equivalence.
 
 ### When the list changes
 
@@ -103,7 +103,25 @@ The [row index](reflow.json) and [lossless archive](reflow.xz) cover 16 more seq
 | Pixels with a difference | 11,631 |
 | Largest absolute difference in an 8-bit channel | 1 |
 
-A second list edit replaces the active list motion. Overlapping edits, longer scrolled lists, short holds on Add and other fonts or GPU configurations need independent frame comparisons. The desktop kits still use the original layout for hit testing during a transition.
+A second list edit replaces the active list motion. Overlapping edits, longer scrolled lists, short holds on Add and other fonts or GPU configurations need independent frame comparisons.
+
+### Clicking a moving row
+
+Delete the first row. Six ticks later, the next checkbox covers y = 65 through 80. Clicking at (44, 71) toggles it. Clicking at (44, 58) does nothing until the checkbox reaches that point. If you press at (44, 71) and hold still, the same row receives the release even after it slides away. Move the pointer and the window checks the new location.
+
+The [input handler](routing.kn) samples the center of the logical pixel. It shares the list displacement, viewport and seven candidate rows with [painting](flow.kn). The fading copy of a deleted row has no input target. A stationary pointer keeps its last inside or outside decision, and release still checks the original key. The two saved coordinates cost 16 bytes per window. The default task and its published proof inputs are unchanged.
+
+The [capture tool](interaction.py) checks the pinned source and includes the original Todo view in a [Rune runtime probe](oracle/input.rs). It asks Rune for the interactive path at every y coordinate in 18 columns, including both sides of each horizontal boundary. The [record](interaction.json) stores each column as a sequence of y and slot pairs. A slot of -1 means empty space. A separate run sends events to the unmodified Todo executable and reads the final row keys, check marks and timing mode from its tree.
+
+| Comparison per Linux CPU | Matched |
+| --- | ---: |
+| 16 sequences, 41 ticks, 18 columns and 240 scanlines | 2,833,920 of 2,833,920 picks |
+| Press and release at one point | 92 of 92 |
+| Move while pressed, then release | 48 of 48 |
+
+The [replay](input_cases.py) tests x86-64 and emulated Arm64 at 1× and 2× in both timing modes. The first edit adds a fourth row or removes one of the original three. Each second press starts six ticks after the first release. These cases check event results. They do not compare the pixels after the second edit or test an operating system’s delivery of pointer events.
+
+[Lean](../../../proofs/TodoPixels.lean) shows that a seven-row search includes every eligible row for a viewport up to 149 points high and displacement up to 40 points. If row shifts stay ordered, no two live rows can claim one sample. Lean also checks that the two vertical hit intervals agree with the scalar task at rest. These claims assume the stated geometry and do not verify native input code.
 
 ### Other checks
 
@@ -132,6 +150,7 @@ cargo fetch --locked --manifest-path rune/todo/pixels/oracle/Cargo.toml
 python3 -B -m rune.todo.pixels.snapshots "$root" "$out/app/debug/todo"
 python3 -B -m rune.todo.pixels.animation "$root" "$out/app/debug/todo"
 python3 -B -m rune.todo.pixels.animation "$root" "$out/app/debug/todo" --rows
+python3 -B -m rune.todo.pixels.interaction "$root" "$out/app/debug/deps" "$out/input"
 python3 -B -m rune.todo.pixels.capture "$root" "$out/app/debug/deps" "$out/text" --check
 python3 -B -m rune.todo.pixels.reference "$root" "$out/text/debug/todo-glyphs" \
     "$out/cpu/debug/rune-ref" --check

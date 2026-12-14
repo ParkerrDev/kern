@@ -932,6 +932,11 @@
           "motionCapture",
           "motionFrames",
           "motionArchive",
+          "rowRouting",
+          "rowProbe",
+          "rowGestures",
+          "rowPicks",
+          "rowInputTests",
           "rowMotion",
           "addMotion",
           "rowLayers",
@@ -1065,6 +1070,11 @@
           "motionCapture",
           "motionFrames",
           "motionArchive",
+          "rowRouting",
+          "rowProbe",
+          "rowGestures",
+          "rowPicks",
+          "rowInputTests",
           "rowMotion",
           "addMotion",
           "rowLayers",
@@ -1198,6 +1208,11 @@
           "motionCapture",
           "motionFrames",
           "motionArchive",
+          "rowRouting",
+          "rowProbe",
+          "rowGestures",
+          "rowPicks",
+          "rowInputTests",
           "rowMotion",
           "addMotion",
           "rowLayers",
@@ -1331,6 +1346,11 @@
           "motionCapture",
           "motionFrames",
           "motionArchive",
+          "rowRouting",
+          "rowProbe",
+          "rowGestures",
+          "rowPicks",
+          "rowInputTests",
           "rowMotion",
           "addMotion",
           "rowLayers",
@@ -1464,6 +1484,11 @@
           "motionCapture",
           "motionFrames",
           "motionArchive",
+          "rowRouting",
+          "rowProbe",
+          "rowGestures",
+          "rowPicks",
+          "rowInputTests",
           "rowMotion",
           "addMotion",
           "rowLayers",
@@ -1597,6 +1622,11 @@
           "motionCapture",
           "motionFrames",
           "motionArchive",
+          "rowRouting",
+          "rowProbe",
+          "rowGestures",
+          "rowPicks",
+          "rowInputTests",
           "rowMotion",
           "addMotion",
           "rowLayers",
@@ -1730,6 +1760,11 @@
           "motionCapture",
           "motionFrames",
           "motionArchive",
+          "rowRouting",
+          "rowProbe",
+          "rowGestures",
+          "rowPicks",
+          "rowInputTests",
           "rowMotion",
           "addMotion",
           "rowLayers",
@@ -1863,6 +1898,11 @@
           "motionCapture",
           "motionFrames",
           "motionArchive",
+          "rowRouting",
+          "rowProbe",
+          "rowGestures",
+          "rowPicks",
+          "rowInputTests",
           "rowMotion",
           "addMotion",
           "rowLayers",
@@ -1996,6 +2036,11 @@
           "motionCapture",
           "motionFrames",
           "motionArchive",
+          "rowRouting",
+          "rowProbe",
+          "rowGestures",
+          "rowPicks",
+          "rowInputTests",
           "rowMotion",
           "addMotion",
           "rowLayers",
@@ -3444,6 +3489,11 @@
           "motionCapture",
           "motionFrames",
           "motionArchive",
+          "rowRouting",
+          "rowProbe",
+          "rowGestures",
+          "rowPicks",
+          "rowInputTests",
           "rowMotion",
           "addMotion",
           "rowLayers",
@@ -7189,6 +7239,11 @@
           "motionCapture",
           "motionFrames",
           "motionArchive",
+          "rowRouting",
+          "rowProbe",
+          "rowGestures",
+          "rowPicks",
+          "rowInputTests",
           "rowMotion",
           "addMotion",
           "rowLayers",
@@ -26689,6 +26744,11 @@
           "motionCapture",
           "motionFrames",
           "motionArchive",
+          "rowRouting",
+          "rowProbe",
+          "rowGestures",
+          "rowPicks",
+          "rowInputTests",
           "rowMotion",
           "addMotion",
           "rowLayers",
@@ -26825,6 +26885,11 @@
           "motionCapture",
           "motionFrames",
           "motionArchive",
+          "rowRouting",
+          "rowProbe",
+          "rowGestures",
+          "rowPicks",
+          "rowInputTests",
           "rowMotion",
           "addMotion",
           "rowLayers",
@@ -26961,6 +27026,11 @@
           "motionCapture",
           "motionFrames",
           "motionArchive",
+          "rowRouting",
+          "rowProbe",
+          "rowGestures",
+          "rowPicks",
+          "rowInputTests",
           "rowMotion",
           "addMotion",
           "rowLayers",
@@ -27097,6 +27167,11 @@
           "motionCapture",
           "motionFrames",
           "motionArchive",
+          "rowRouting",
+          "rowProbe",
+          "rowGestures",
+          "rowPicks",
+          "rowInputTests",
           "rowMotion",
           "addMotion",
           "rowLayers",
@@ -27233,6 +27308,11 @@
           "motionCapture",
           "motionFrames",
           "motionArchive",
+          "rowRouting",
+          "rowProbe",
+          "rowGestures",
+          "rowPicks",
+          "rowInputTests",
           "rowMotion",
           "addMotion",
           "rowLayers",
@@ -27369,6 +27449,11 @@
           "motionCapture",
           "motionFrames",
           "motionArchive",
+          "rowRouting",
+          "rowProbe",
+          "rowGestures",
+          "rowPicks",
+          "rowInputTests",
           "rowMotion",
           "addMotion",
           "rowLayers",
@@ -31295,7 +31380,7 @@
     "programGuide": {
       "label": "Native program checks and application proofs",
       "path": "docs/program-replay.md",
-      "sha256": "d2e6eb87faa28f83b9dd0060460e3cab0cb8a17b71ff7e462b6aa6bd7ebb355d"
+      "sha256": "54db72b91fef951de512aaf93cd3ae2d24583edc719424b050776816f51f341c"
     },
     "desktopKits": {
       "label": "Shared application archive checks",
@@ -31425,7 +31510,7 @@
     "todoPixels": {
       "label": "Build and check the optional Todo renderer",
       "path": "rune/todo/pixels/README.md",
-      "sha256": "bb154ef0080c59c30490be17a378451f15d0aef4f9f1ce747cd2f636cc63454b"
+      "sha256": "7eef45c9028024807cd8323479c4fdbae59ed7f24f24b8cbf6679da9e4acd81e"
     },
     "windowPaint": {
       "label": "Todo window color and coverage rules",
@@ -31470,7 +31555,32 @@
     "rowMotion": {
       "label": "Animate the Todo list and its viewport",
       "path": "rune/todo/pixels/flow.kn",
-      "sha256": "fe226b6c921e25a8caae5c8c40ee09dbe3d31e94f139760d0893fd0d5c8cd320"
+      "sha256": "2e11c3b09494d630353faa34a8784a973d31c41e36c995c09bc737a649861819"
+    },
+    "rowRouting": {
+      "label": "Find a moving row and track its captured pointer",
+      "path": "rune/todo/pixels/routing.kn",
+      "sha256": "88a8cb5998fe826e3e06457d88e18d49c20f57862d019b288bd8afec05937e25"
+    },
+    "rowProbe": {
+      "label": "Query the interactive path in the Rune runtime",
+      "path": "rune/todo/pixels/oracle/input.rs",
+      "sha256": "75ab85cb2c80e10ee61ff288566c1c48eefbfc8095772f265410a08a48938468"
+    },
+    "rowGestures": {
+      "label": "Capture Rune picks and the effects of clicks and drags",
+      "path": "rune/todo/pixels/interaction.py",
+      "sha256": "0ff2b91f870b41ca704934b40a992e427d8335d408a61234f302bf5122cf4b1d"
+    },
+    "rowPicks": {
+      "label": "Recorded paths and 140 follow-up gestures",
+      "path": "rune/todo/pixels/interaction.json",
+      "sha256": "1edf1d6abb276edebff1a70aded0c98f10db9b59a32f8fc722adbb20cf5d5cf8"
+    },
+    "rowInputTests": {
+      "label": "Replay pointer input in both compiled tasks",
+      "path": "rune/todo/pixels/input_cases.py",
+      "sha256": "9b37ab8331bdf0dab6a34d72dd821a3d10e4688c6103aab5cc1cf8646e9377e7"
     },
     "addMotion": {
       "label": "Scale and move the Add control",
@@ -31515,7 +31625,7 @@
     "windowMasks": {
       "label": "Measure isolated glyphs independently of Todo",
       "path": "rune/todo/pixels/capture.py",
-      "sha256": "a9254145d5efccd9d64c23c37f6aae5c890d87be9fb0a5adb2220efa25cf2e8b"
+      "sha256": "69164bf37fb4144e4bf961d0e35af3facbc11ea0b0ca2b3ba57032e8e7df83c5"
     },
     "pixelReader": {
       "label": "Validate complete Todo drawing replies",
@@ -31530,7 +31640,7 @@
     "pixelBounds": {
       "label": "Todo record, pen, mask and frame bounds",
       "path": "proofs/TodoPixels.lean",
-      "sha256": "17dc7c4f283df1b4e6240eef997181c5a40947d425d840ee6bc6a7972068b4e6"
+      "sha256": "357ded42545c8c04aed10b4ce9c351540085f29a62036bdd7ad85a10e29f191a"
     },
     "pixelOracle": {
       "label": "Independent Rune scalar scene capture",
@@ -31545,7 +31655,7 @@
     "pixelTests": {
       "label": "Native and emulated Todo pixel checks",
       "path": "rune/todo/pixels/test_pixels.py",
-      "sha256": "4a3681932a0e9bc1fb273287f26d1a667dd360c5f286fec41a4f8b4b86f3e7d1"
+      "sha256": "95c510e249eef9830666b9ce8b16fa9498cc0d626550055a4e3d3e5e7f92cb02"
     },
     "canvasBound": {
       "label": "Caption, color, focus and display list bounds",

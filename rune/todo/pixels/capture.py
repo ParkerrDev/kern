@@ -35,7 +35,7 @@ def check_source(root):
         raise ValueError("modified Rune inputs")
 
 
-def build(root, deps, target):
+def build(root, deps, target, *, view=None):
     check_source(root)
     assets = root / "crates/rune/assets"
     flags = ["-L", f"dependency={deps}", "-C", "codegen-units=1", "-C", "debuginfo=0",
@@ -47,9 +47,12 @@ def build(root, deps, target):
         flags.extend(["--extern", f"{name}={libs[0]}"])
     env = dict(os.environ, RUNE_ASSETS=str(assets), CARGO_TARGET_DIR=str(target),
                CARGO_ENCODED_RUSTFLAGS="\x1f".join(flags))
-    subprocess.run(["cargo", "build", "--offline", "--locked", "-j1"], env=env,
-                   check=True, cwd=HERE / "oracle")
-    return target / "debug/todo-glyphs"
+    cmd = ["cargo", "build", "--offline", "--locked", "-j1"]
+    if view is not None:
+        env["TODO_VIEW"] = str(view)
+        cmd.extend(["--features", "interaction", "--bin", "todo-input"])
+    subprocess.run(cmd, env=env, check=True, cwd=HERE / "oracle")
+    return target / "debug" / ("todo-input" if view is not None else "todo-glyphs")
 
 
 def read(binary, names, scale=0):
