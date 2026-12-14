@@ -5,13 +5,13 @@ import subprocess
 import sys
 
 from bench import measure
-from pixels import CACHED, COLUMNS, build
+from pixels import CURRENT, COLUMNS, build
 
 
 def inspect():
     modules, _, inputs = build(True)
     env = dict(os.environ, DEBUG="pw:browser", JSC_dumpOMGDisassembly="true", JSC_useConcurrentJIT="false")
-    for name in CACHED:
+    for name in CURRENT:
         payload = dict(inputs, files={name: inputs["files"][name]}, labels=[name],
                        rounds=1, passes=24, reverse=False)
         path = COLUMNS / (name + ".webkit.asm")

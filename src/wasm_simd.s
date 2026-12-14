@@ -659,7 +659,7 @@ wr_columns:
     ret
 
 # Extra locals follow the vector slots. A cache is enabled only for
-# frames with at least eight rows, at most 16 KiB of temporary values
+# frames with at least eight rows, at most 128 KiB of temporary values
 # and a nonempty vector prefix. The checked frame owns all those bytes.
 .equ WC_ROWS,0
 .equ WC_STRIDE,1
@@ -688,7 +688,7 @@ wr_next_lanes:
 wr_prepare_columns:
     wb 0x20,1,0x41,8,0x4f           # height >= 8
     wb 0x20,0,0x41
-    mov eax,4096
+    mov eax,32768
     cmp dword ptr [wr_saved],1
     je 1f
     shr eax,1

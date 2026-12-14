@@ -28,43 +28,71 @@ WIDTH, HEIGHT, PASSES, LONG = 960, 400, 24, 120
 DIRECT = "56289ca"
 LOOP = SRC / "history" / DIRECT / "ripples-simd.wat"
 COLUMNS = OUT / "columns"
+NARROW = "f2b1a97"
+NARROW_WAT = SRC / "history" / NARROW / "ripples-simd.wat"
+SMALL = OUT / "columns16"
+LIMIT = 16384
 SHAPES = {"scene": (960, 400), "odd": (1535, 250), "wide": (2400, 160)}
 CACHED = ("Kern SIMD", DIRECT, *PEERS, "Direct AS")
+CURRENT = ("Kern SIMD", NARROW, DIRECT, *PEERS, "Direct AS")
+WIDE_SHAPES = {**SHAPES, "panorama": (48000, 8)}
 
 
-def fingerprints(columns=False):
+def fingerprints(columns=False, narrow=False):
     paths = [KERN, RUST, PREVIOUS, SRC / "bench.py", SRC / "build.py", SRC / "events.py",
              SRC / "footprint.py", SRC / "rows.py"]
     paths += [SRC / f"pixels.{ext}" for ext in ("py", "js", "c", "ts", "zig")]
     if columns:
         paths.extend((LOOP, RUST.with_name("columns.rs")))
         paths.extend(SRC / f"columns.{ext}" for ext in ("c", "ts", "zig"))
-    return {str(p): identity(p.read_bytes())["sha256"] for p in paths}
+    result = {str(p): identity(p.read_bytes())["sha256"] for p in paths}
+    if columns and not narrow:
+        result[str(NARROW_WAT)] = identity(NARROW_WAT.read_bytes())["sha256"]
+        for ext in ("c", "ts", "zig", "rs"):
+            result["expanded/columns." + ext] = identity(expanded(ext))["sha256"]
+    return result
+
+
+def expanded(ext):
+    # The retained 16 KiB sources differ from the new loops by one
+    # width test. Include the exact expanded inputs in the run hashes.
+    path = RUST.with_name("columns.rs") if ext == "rs" else SRC / f"columns.{ext}"
+    source = path.read_bytes()
+    if source.count(b"2048") != 1:
+        raise ValueError(f"Review column limit in {path}")
+    return source.replace(b"2048", str(LIMIT).encode())
 
 
 def peers(directory, stem):
+    root = SRC
+    rust_path = RUST.with_name(stem+".rs")
+    if directory == COLUMNS:
+        root = directory
+        for ext in ("c", "ts", "zig", "rs"):
+            (root / f"columns.{ext}").write_bytes(expanded(ext))
+        rust_path = root / "columns.rs"
     for name, tool, mode in (("C", "clang", "c"), ("C++", "clang++", "c++")):
         for flag, ext in (("-S", "s"), ("-c", "o")):
             run(tool, "-x", mode, "--target=wasm32", "-ffreestanding", "-O3", "-msimd128", flag,
-                SRC / f"{stem}.c", "-o", directory / f"{name}.{ext}")
+                root / f"{stem}.c", "-o", directory / f"{name}.{ext}")
         link(directory, name, ["frame"])
-    run("zig", "build-obj", SRC / f"{stem}.zig", "-target", "wasm32-freestanding", "-O", "ReleaseFast",
+    run("zig", "build-obj", root / f"{stem}.zig", "-target", "wasm32-freestanding", "-O", "ReleaseFast",
         "-mcpu=baseline+simd128", "-fllvm", f"-femit-bin={directory}/Zig.o", f"-femit-asm={directory}/Zig.s")
     link(directory, "Zig", ["frame"])
-    run("asc", SRC / f"{stem}.ts", "--enable", "simd", "--optimize", "--noAssert", "--runtime", "stub",
+    run("asc", root / f"{stem}.ts", "--enable", "simd", "--optimize", "--noAssert", "--runtime", "stub",
         "-o", directory / "AssemblyScript.wasm")
     run("rustc", "--edition=2024", "--crate-type=lib", f"--emit=obj={directory}/Rust.o,asm={directory}/Rust.s",
         "--target=wasm32-unknown-unknown", "-Copt-level=3", "-Ccodegen-units=1", "-Cpanic=abort",
-        "-Ctarget-feature=+simd128", "-Csymbol-mangling-version=v0", RUST.with_name(stem+".rs"))
+        "-Ctarget-feature=+simd128", "-Csymbol-mangling-version=v0", rust_path)
     symbols = run("llvm-nm", "--defined-only", "--extern-only", directory / "Rust.o")
     rust, = re.findall(rf" T (_RNvC\w+_{len(stem)}{stem}5frame(?:B\w+)?)$", symbols, re.M)
     link(directory, "Rust", [rust])
     return rust
 
 
-def build(columns=False):
-    directory = COLUMNS if columns else HERE
-    names = CACHED if columns else NAMES
+def build(columns=False, narrow=False):
+    directory = SMALL if narrow else COLUMNS if columns else HERE
+    names = CACHED if narrow else CURRENT if columns else NAMES
     directory.mkdir(exist_ok=True, parents=True)
     versions = {tool: run(tool, "--version").splitlines()[0] for tool in
                 ("clang", "clang++", "rustc", "wasm-ld", "wasm2wat", "asc", "node")}
@@ -72,7 +100,12 @@ def build(columns=False):
     rust = peers(directory, "columns" if columns else "pixels")
     if columns:
         run("wat2wasm", LOOP, "-o", directory / f"{DIRECT}.wasm")
-        run("./kern", "build", KERN, "--target", "wasm32", "--batch", "--simd", "-o", directory / "Kern SIMD.wasm")
+        if narrow:
+            run("wat2wasm", NARROW_WAT, "-o", directory / "Kern SIMD.wasm")
+        else:
+            run("wat2wasm", NARROW_WAT, "-o", directory / f"{NARROW}.wasm")
+            run("./kern", "build", KERN, "--target", "wasm32", "--batch", "--simd",
+                "-o", directory / "Kern SIMD.wasm")
         run("asc", SRC / "pixels.ts", "--enable", "simd", "--optimize", "--noAssert", "--runtime", "stub",
             "-o", directory / "Direct AS.wasm")
     else:
@@ -109,10 +142,11 @@ def main():
     cli.add_argument("--reverse", action="store_true")
     cli.add_argument("--build", action="store_true")
     cli.add_argument("--long", action="store_true", help="time five times as many frames per block")
-    cli.add_argument("--columns", choices=SHAPES, help="compare the current compiler with hand-cached loops")
+    cli.add_argument("--columns", choices=WIDE_SHAPES, help="compare the current compiler with hand-cached loops")
     args = cli.parse_args()
     if args.build:
         build()
+        build(True, narrow=True)
         build(True)
         return
     modules, versions, inputs = build(bool(args.columns))
@@ -123,7 +157,7 @@ def main():
     from evaluation.observe.report import audit
     side = "reverse" if args.reverse else "forward"
     if args.columns:
-        width, height = SHAPES[args.columns]
+        width, height = WIDE_SHAPES[args.columns]
         inputs.update(width=width, height=height, passes=LONG)
         side = args.columns + "-" + side
     elif args.long:

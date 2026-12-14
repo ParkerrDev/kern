@@ -185,7 +185,7 @@ If you own a whole disposable ArrayBuffer, `await worker.runTransferred(bytes, 8
 | paint-compact | One .krs packet up to 1024 × 1024, 512 × 512 atlases and 4096 records | Same RGBA format |
 | ripples | Use `loadKern({ scalar: './ripples.wasm', simd: './ripples-simd.wasm' })` | Call `render(width, height, centerX, centerY, phase)` to obtain a pixel view |
 
-The browser loads one shader based on SIMD support. The SIMD variant computes four pixels at a time and handles the last one to three columns individually. For eligible frames it saves horizontal distances inside the output buffer and finishes those rows last. Both files use the same interface and need only four bytes per pixel. Copy the view with `slice()` to keep it across calls.
+The browser loads one shader based on SIMD support. The SIMD variant computes four pixels at a time and handles the last one to three columns individually. On frames at least eight rows tall and 4 to 16,384 pixels wide, it can save horizontal distances inside the last two rows of the output buffer. It finishes those rows last. Both files use the same interface and need only four bytes per pixel. Copy the view with `slice()` to keep it across calls.
 
 ## Process files larger than memory
 

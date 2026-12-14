@@ -1656,15 +1656,20 @@ async function columnFrames() {
       const wat = run('wasm2wat',[dir+'/test.wasm'])
       const body = wat.slice(wat.lastIndexOf('(func (;'))
       assert.equal(body.match(/v128\.load\b/g)?.length ?? 0,columns,source)
+      if (columns) assert.ok(body.includes(`i32.const ${32768/columns}\n`),source)
       assert.equal(body.includes('i32x4.shl'),bias,source)
       assert.equal(body.includes('i16x8.sub_sat_u'),saturate,source)
     }
     const { memory, render } = vector.instance.exports
-    memory.grow(2)
+    memory.grow(columns ? 19 : 2)
     const words = new Uint32Array(memory.buffer)
     const poison = 0x71358bac
     const shapes = [[3,8],[4,7],[4,8],[5,8],[6,9],[7,10],[32,8],[9,65],[13,17]]
-    if (columns) shapes.push([2047,8],[2048,8],[2049,8],[4095,9],[4096,8],[4097,9],[1024,48])
+    if (columns) {
+      const limit = 32768/columns
+      shapes.push([2047,8],[2048,8],[2049,8],[4095,9],[4096,8],[4097,9],
+                  [limit-1,8],[limit,8],[limit+1,9],[limit,words.length/limit])
+    }
     for (const [width,height] of shapes) {
       for (const t of [-2147483648n,-1n,53n,2147483647n,1n<<32n]) {
         const args = vector.arity === 5 ? [t,347n,1023n] : [t]
@@ -1678,7 +1683,7 @@ async function columnFrames() {
       }
     }
     words.fill(poison)
-    assert.throws(()=>render(1024,49,...Array(vector.arity-2).fill(1n)),WebAssembly.RuntimeError)
+    assert.throws(()=>render(1024,words.length/1024+1,...Array(vector.arity-2).fill(1n)),WebAssembly.RuntimeError)
     assert.ok(words.every(v=>v===poison))
   }
   console.log(`${pixels} pixels matched across column cache, mask and saturation boundaries`)
