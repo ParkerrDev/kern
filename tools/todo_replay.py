@@ -18,17 +18,20 @@ def check_lean():
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         lean_replay.prepare(work, ["Todo", "ByteCopy", "TodoRows"])
-        for name in ("TodoFocus", "TodoNative"):
+        for name in ("TodoFocus", "TodoNative", "TodoClock"):
             path = f"{name}.lean"
             (work / path).write_bytes((ROOT / "proofs" / path).read_bytes())
         choice = ("block_move", "native_shift", "shift_bytes", "shift_stored", "remove_rows",
-                  "capture_key", "following_row")
+                  "capture_key", "following_row", "Clock.elapsed_bounds", "Clock.bounded_motion")
         standard = ("exact_period", "reachable", "stale_key", "copy_direction",
-                    "append_stored", "toggle_stored", "unique_release", "retired_release")
-        lines = [line for module in ("TodoFocus", "TodoRows", "TodoNative")
+                    "append_stored", "toggle_stored", "unique_release", "retired_release",
+                    "Clock.split_interval")
+        lines = [line for module in ("TodoFocus", "TodoRows", "TodoNative", "TodoClock")
                  for line in lean_replay.check(work, module)]
-        for theorem in (*standard, *choice):
+        for theorem in (*standard, *choice, "Clock.advance_add"):
             axioms = "propext, Classical.choice, Quot.sound" if theorem in choice else "propext, Quot.sound"
+            if theorem == "Clock.advance_add":
+                axioms = "propext"
             require(f"'Kern.Todo.{theorem}' depends on axioms: [{axioms}]" in lines,
                     f"missing theorem or unexpected axioms for {theorem}")
 
@@ -60,7 +63,7 @@ def main():
     parser.add_argument("--queries", type=Path, help="save twenty SMT queries in a new directory")
     args = parser.parse_args()
     report = check(args.queries)
-    print("Checked six Todo kits, both CPUs, five interaction laws and fifteen Lean theorems.")
+    print("Checked six Todo kits, both CPUs, five interaction laws and nineteen Lean theorems.")
     print(json.dumps(report))
 
 

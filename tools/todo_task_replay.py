@@ -11,6 +11,8 @@ from .program_replay import digest, read
 from .todo_replay import ROOT, check_native
 from .todo_edits import verify as verify_edit
 from .todo_pointer import verify as verify_pointer
+from .todo_reset import verify as verify_reset
+from .todo_clock import verify as verify_clock
 from .todo_update import verify as verify_update
 
 REPORT = ROOT / "docs/proofs/TodoTask.json"
@@ -57,7 +59,9 @@ def match(task, reference, output=None):
     record, model = match_model(task, reference)
     edit = record["edit"] = verify_edit(task, model, output)
     pointer = record["pointer"] = verify_pointer(task, model, edit, output)
-    record["update"] = verify_update(task, model, edit, pointer, output)
+    reset = record["reset"] = verify_reset(task, model, output)
+    clock = record["clock"] = verify_clock(task, model, output)
+    record["update"] = verify_update(task, model, edit, pointer, reset, clock, output)
     return record
 
 
@@ -84,8 +88,8 @@ def check(root, output=None):
         record = match(task, ref, output=output)
         require(record["cpu"] == cpu, "wrong reference CPU")
         models.append(record)
-    report = dict(scope="KSM1 model, edit, pointer and updates 1 to 6, 8 and 9 under the integer and memory model",
-                  excluded=["initialization", "ticks", "dispatch", "stream I/O", "drawing",
+    report = dict(scope="KSM1 model and all ten Todo updates under the integer, memory and bounded loop model",
+                  excluded=["dispatch", "stream I/O", "drawing",
                             "other task code", "host", "linker"],
                   systems=list(SYSTEMS), spec_sha256=proof["spec_sha256"],
                   laws_sha256=proof["laws_sha256"], models=models)

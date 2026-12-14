@@ -1,4 +1,4 @@
-"""Symbolic execution of acyclic KSM1 procedures with path-guarded memory effects."""
+"""Symbolic execution of KSM1 procedures and checked loop operations with path-guarded memory effects."""
 from dataclasses import replace
 import struct
 
@@ -107,9 +107,6 @@ class TaskExecution:
                     self.q.obligation(taken.path, "false")
                 else:
                     pending[op[1]] = join(pending.get(op[1]), replace(taken, b=None))
-            elif kind == "excluded":
-                self.q.obligation(s.path, "false")
-                s = None
             elif kind == "return":
                 require(not s.stack and s.a is not None, "unbalanced return")
                 if parent:

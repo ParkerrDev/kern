@@ -18,10 +18,11 @@ from native.stream import build as stream
 from rune.hello.linux_link import link
 from rune.hello.windows.test import replay as windows
 from rune.todo.app import build, replay
+from rune.todo.clock_cases import ClockCases, recheck
 from rune.todo.reference import CASES
 from tests import desktop_abi as abi
 from tests.program_replay import seal
-from tools import todo_task_replay as model
+from tools import todo_bundle, todo_task_replay as model
 from tools.program_decode import decode
 from tools.program_replay import Counterexample
 from tools.todo_replay import KIT_HASH, references
@@ -106,7 +107,7 @@ def run(cmd, data):
     return subprocess.run(cmd, input=data, capture_output=True, timeout=45, check=True).stdout
 
 
-class App(unittest.TestCase):
+class App(ClockCases, unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         tmp = tempfile.TemporaryDirectory()
@@ -124,6 +125,33 @@ class App(unittest.TestCase):
             replay.verify(kit, exe)
             cls.commands[cpu] = [exe] if cpu == "x86_64" else ["qemu-aarch64-static", exe]
 
+    def test_proof_bundle(self):
+        # Replaying a kit can leave binaries or unrelated files nearby.
+        # The bundle only includes the enumerated files for each platform.
+        with tempfile.TemporaryDirectory(dir=self.work) as tmp:
+            folder = Path(tmp)
+            source = folder / "kits"
+            shutil.copytree(self.kits, source)
+            linux = source / "x86_64-linux"
+            (linux / "extra.txt").write_bytes(b"leave out")
+            stage = folder / "stage"
+            todo_bundle.prepare(source, stage)
+            self.assertFalse((stage / "kits/x86_64-linux/extra.txt").exists())
+            first, second = folder / "one.zip", folder / "two.zip"
+            todo_bundle.pack(stage, first)
+            todo_bundle.pack(stage, second)
+            self.assertEqual(first.read_bytes(), second.read_bytes())
+            with ZipFile(first) as archive:
+                for line in archive.read("kern-todo/SHA256SUMS").decode().splitlines():
+                    digest, name = line.split("  ", 1)
+                    self.assertEqual(sha256(archive.read("kern-todo/" + name)).hexdigest(), digest)
+            with self.assertRaises(FileExistsError):
+                todo_bundle.build(source, first)
+            (linux / "host.c").write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "changed kit input"):
+                todo_bundle.build(source, folder / "bad.zip")
+            self.assertFalse((folder / "bad.zip").exists())
+
     def test_native_model(self):
         out = self.work / "task-queries"
         report = model.check(self.kits, out)
@@ -134,7 +162,7 @@ class App(unittest.TestCase):
         for record in report["models"]:
             edit = record["edit"]
             self.assertEqual(edit["block_bytes"], 1 if record["cpu"] == "x86_64" else 16)
-            for part, count in (("edit", 10), ("pointer", 10), ("update", 13)):
+            for part, count in (("edit", 11), ("pointer", 11), ("reset", 5), ("clock", 9), ("update", 19)):
                 checks = record[part]
                 self.assertEqual(len(checks["queries"]), count)
                 for path, expected in checks["queries"].items():
@@ -182,13 +210,14 @@ class App(unittest.TestCase):
             vm.reg_write(reg("X28"), abi.TOP)
         vm.mem_write(abi.TOP, struct.pack(f"<{len(args)}q", *reversed(args)))
         vm.mem_write(arena, start)
-        vm.emu_start(abi.CODE + entry, abi.RETURN, count=100000)
+        vm.emu_start(abi.CODE + entry, abi.RETURN, count=250000)
         self.assertEqual(vm.reg_read(reg(pc)), abi.RETURN)
         self.assertEqual(vm.reg_read(reg(status)), 0)
         actual = vm.mem_read(arena, size)
         if actual != expected:
             i = next(i for i in range(size) if actual[i] != expected[i])
             self.fail(f"arena first differs at {i:#x}, got {actual[i]}, expected {expected[i]}")
+        return bytes(actual)
 
     @staticmethod
     def apply_edit(expected, rows, slot, animate):
@@ -343,19 +372,19 @@ class App(unittest.TestCase):
                         if pc < record["pointer"]["end"]:
                             model.verify_pointer(forged, program, record["edit"])
                         else:
-                            model.verify_update(forged, program, record["edit"], record["pointer"])
+                            recheck(record, forged, ref, "update")
 
     def test_equivalent_guard(self):
-        # Testing for 0 instead of 7 at the clock branch has no effect on
-        # the admitted inputs. The full-module digest would still change.
+        # Both op <= 3 and op < 4 select the same pointer events.
         records = json.loads(model.REPORT.read_bytes())["models"]
         refs = references(build.SPEC.read_bytes())
-        for record, ref, pc in zip(records, refs, (0x4ebe, 0x750c), strict=True):
-            data = model.embedded(self.kits, record["cpu"])
-            forged = seal(data[:pc] + b"\0" + data[pc+1:])
-            self.assertNotEqual(forged, data)
-            _, program = model.match_model(forged, ref)
-            checks = model.verify_update(forged, program, record["edit"], record["pointer"])
+        changes = [((0x4d32, 3, 4), (0x4d37, 143, 141)), ((0x724c, 96, 128), (0x725d, 199, 167))]
+        for record, ref, pair in zip(records, refs, changes, strict=True):
+            data = bytearray(model.embedded(self.kits, record["cpu"]))
+            for pc, old, new in pair:
+                self.assertEqual(data[pc], old)
+                data[pc] = new
+            checks = recheck(record, seal(bytes(data)), ref, "update")
             self.assertNotEqual(checks["queries"], record["update"]["queries"])
 
     def test_input_meaning(self):
@@ -385,8 +414,8 @@ class App(unittest.TestCase):
                         if case == "capture":
                             model.verify_pointer(forged, program, record["edit"])
                         else:
-                            model.verify_update(forged, program, record["edit"], record["pointer"])
-                    self.assertIn(err.exception.model["arg12"], (1, 2, 3, 4, 5, 6, 8, 9))
+                            recheck(record, forged, ref, "update")
+                    self.assertIn(err.exception.model["arg12"], range(10))
 
     def test_edit_instructions(self):
         # Mutate the scaled extent, direction, transfer, loop, helper call

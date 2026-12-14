@@ -117,22 +117,46 @@ The [pointer check](../tools/todo_pointer.py) starts with coordinates and a cons
 
 A press must capture the slot and key. A drag can change highlighting while preserving that capture. A release must clear the capture and pass either the matching control or -1 to the checked edit. A match requires the original key and the same button within the pair. The caller must use the returned focus from task memory when keeping the highlight. The proof lets that focus vary freely, including when an insertion fails. [Lean](../proofs/TodoFocus.lean) proves the key bounds, uniqueness of a matching slot, the rule for a moved row and rejection of a deleted key after any later edit history in the list model.
 
-The [update check](../tools/todo_update.py) covers eight operations in [events.kn](../rune/todo/app/events.kn).
+The [update check](../tools/todo_update.py) covers all ten operations in [events.kn](../rune/todo/app/events.kn).
 
 | Operation | Required behavior |
 | --- | --- |
+| 0 | Initialize the selected timing mode and reset active rows and animations. |
 | 1, 2, 3 | Pass the original operation, both coordinates and the animation bit to the pointer handler. |
 | 4 | Cancel the capture and reset the press animation. |
 | 5 | Cancel, then scroll by the signed delta and stop at the viewport limits. |
 | 6 | Cancel and switch to keyboard mode. Tab and Shift+Tab wrap and reveal the new focus. Enter activates the current focus. |
+| 7 | Apply whole animation ticks while moving and store the fractional remainder. |
 | 8 | Store the signed hit result in the correct four bytes of the reply. |
 | 9 | Activate the supplied slot. |
 
-The [executor](../tools/task_execution.py) checks the stack space needed by each caller and callee together. The update proof checks the state and arguments at each final transfer and requires an immediate return. The corresponding callee proof checks the effects. Branches into the omitted initialization and clock arms must be unreachable for every admitted input. The [report](proofs/TodoTask.json) records the exact excluded ranges.
+The [executor](../tools/task_execution.py) checks the stack space needed by each caller and callee together. Each final transfer must have the right state and arguments and lead directly to a return. The callee proof checks its effects. The [report](proofs/TodoTask.json) includes all ten routes and the clock loop entry and exit.
 
-The replay runs 86 solver queries. In addition to the 20 pure model and 20 edit queries, each CPU has eight pointer witnesses, ten update witnesses and five counterexample searches. The latter check pointer safety and capture, then update safety, routing and navigation. [Emulation tests](../rune/todo/test_app.py) compare the entire task allocation after 106 calls to `update` across both CPUs. They cover clipped buttons, stale and moved captures, keyboard wrap, scroll limits and the signed miss result. Tests reject ten structural changes and find counterexamples for 16 changes that still decode. Two different clock guards leave all admitted operations unchanged and pass the semantic check.
+[Input tests](../rune/todo/test_app.py) compare the entire allocation after 106 calls across both CPUs covering clipped buttons, stale and moved captures, keyboard wrap, scroll limits and the signed miss result. They reject ten structural changes and find counterexamples for 16 changes that still decode. An equivalent comparison using `op < 4` in place of `op <= 3` passes on both CPUs.
 
-The [edit assumptions](#checking-a-native-todo-edit) still apply. Live row keys are below the next key. The starting focus is -1 or a current slot, and hover is a bit. A scroll delta is within 3,000,000 points of zero and a keyboard step is -1, 0 or 1. Coordinates and direct slots may be any signed 64-bit values. The checks start at `update`. Initialization, clock ticks, event decoding and validation in `dispatch`, stream I/O, drawing and the platform hosts remain outside the proof. The instruction model, decoder, solver translation and correspondence with Lean remain trusted.
+### Reset and elapsed time
+
+A fresh window and a reset window must have the same three active rows, one checked item and no pending animation. The [reset checker](../tools/todo_reset.py) starts with arbitrary old contents. It follows the two native loops that clear 16 exit deadlines and initialize the three rows. It checks their start values, jumps, bounds, stores and unit increments, then checks all 22 scalars and nine live row fields. Unused rows and inactive exit payloads can keep their old contents.
+
+The [clock checker](../tools/todo_clock.py) checks when animation is active. It verifies each native step against separate equations for spring motion, timed progress and button size, including truncation toward zero and saturation. The same [animation bounds](../tools/todo_invariants.py) apply to reset, edits, pointer input, cancellation and ticks. These include zero velocity in timed mode, frame indices from 0 to 15 and a press size from 0 to 10,000.
+
+For an interval of `us` microseconds and incoming fraction `carry`, the native code must split `60*us + carry` into whole ticks and a remainder below 1,000,000. The checker reads both divisors from the instructions. It follows the loop's two exit tests, the register saves around the calls to `moving` and `tick`, the decrement, the backward jump and the four-byte remainder store. The loop takes at most 60 steps. It stops early when motion settles, but the remainder always comes from the full interval.
+
+[Lean](../proofs/TodoClock.lean) proves that the loop preserves a valid state given the checked single-step conditions, stops only at rest or at the tick budget, and gives the same animation state and remainder when an interval is split without intervening input. The [clock tests](../rune/todo/clock_cases.py) compare every byte after eight resets and 112 clock calls in emulation. They reject 16 structural changes and find counterexamples for 20 valid encodings, including an altered time scale and a branch that used to fall outside the proof.
+
+The combined replay runs 130 solver queries across both CPUs. [Offline instructions](todo-offline.md) give the breakdown and replay steps. Build an archive from a new set of six kits with the following command.
+
+```sh
+python3 -B -m tools.todo_bundle build/todo-app -o build/kern-todo.zip
+```
+
+The [packer](../tools/todo_bundle.py) compares kit input hashes and source, copies the checkers and pinned reference kits, then checks the staged files before writing the archive. It requires a fresh destination. The checksums are unsigned.
+
+### Input assumptions
+
+The [edit assumptions](#checking-a-native-todo-edit) still apply. Reset takes a mode bit and allows arbitrary previous state. Other operations require a consistent snapshot. Live keys are below the next key. The starting focus is -1 or a current slot and hover is a bit. Scroll deltas are within 3,000,000 points of zero. Keyboard steps are -1, 0 or 1. Direct slots and coordinates can be any signed 64-bit values. Clock events accept 0 to 1,000,000 microseconds and a fraction from 0 to 999,999. The positive signed clock needs room for all requested whole ticks.
+
+The checks start at `update`. Validation in `dispatch`, event delivery, stream I/O, drawing and the platform hosts remain outside the proof. The instruction model, decoder, solver translation and correspondence with Lean remain trusted.
 
 ### Checking a native Todo edit
 

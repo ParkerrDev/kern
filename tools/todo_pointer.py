@@ -4,6 +4,7 @@ from dataclasses import replace
 from .module_replay import require
 from .program_logic import num
 from .task_execution import TaskExecution
+from .todo_invariants import button
 from .todo_edits import ROWS, CAPACITY
 
 COUNT, OFFSET, TIMED = 0x1020a0, 0x1020c0, 0x1020b8
@@ -166,6 +167,9 @@ class Pointer(TaskExecution):
         q.lines.append(f"(define-fun answer () Int {self.transfer[1]})")
         scripts["safety"] = q.script(t("and", *q.safety), domain)
         scripts["capture"] = q.script(self.result(current, same), domain)
+        before = button(t, q.names[7], *q.names[9:12])
+        after = button(t, *(self.globals[k] for k in (HOVER, SIZE, ORIGIN, FRAME)))
+        scripts["invariant"] = q.script(after, t("and", domain, before))
         return scripts
 
 

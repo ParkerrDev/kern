@@ -1,4 +1,4 @@
-"""Independent decoder for the straight-line and forward-branch task code in Todo."""
+"""Decode native Todo procedures and branch only between complete operations."""
 from dataclasses import dataclass
 
 from .module_replay import require, signed
@@ -30,6 +30,7 @@ class TaskDecoder(Decoder):
 
     def __init__(self, image, cpu):
         super().__init__(image, cpu)
+        self.cpu = cpu
         self.region = REGIONS[cpu]
         self.pos = self.region.reject
         self.expect("41ff6708" if self.x86 else "500740f900021fd6")
@@ -277,19 +278,13 @@ class TaskDecoder(Decoder):
             return "call", target, (adjust >> 13) & 511
         return "lit", signed(self.arm_literal(self.number(4)))
 
-    def block(self, start, end, slots, *, omitted=()):
+    def block(self, start, end, slots):
         self.pos = start
         require(self.prologue() == slots, "wrong task frame size")
         ops = {}
-        cuts = dict(omitted)
         while self.pos < end:
             pc = self.pos
             require(len(ops) < 512, "oversized task block")
-            if pc in cuts:
-                require(pc < cuts[pc] < end, "bad task exclusion")
-                ops[pc] = ("excluded",)
-                self.pos = cuts.pop(pc)
-                continue
             for prefix, kind in ((self.layout.leave, "return"), (self.layout.save, "save"),
                                  (self.layout.swap, "swap")):
                 if self.eat(prefix):
@@ -297,7 +292,7 @@ class TaskDecoder(Decoder):
                     break
             else:
                 ops[pc] = self.intel_task() if self.x86 else self.arm_task()
-        require(not cuts and self.pos == end and ops[pc] == ("return",), "bad task return")
+        require(self.pos == end and ops[pc] == ("return",), "bad task return")
         for pc, op in ops.items():
             if op[0] in ("branch", "jump"):
                 require((op[1] in ops and pc < op[1]) or

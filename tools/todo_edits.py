@@ -4,6 +4,7 @@ from dataclasses import replace
 from .module_replay import require
 from .program_logic import num
 from .task_execution import PTR, TaskExecution
+from .todo_invariants import progress
 
 ROWS = 152
 CAPACITY = 65536
@@ -256,6 +257,11 @@ class Edit(TaskExecution):
         safe = t("and", *q.safety)
         scripts["safety"] = q.script(safe, domain)
         scripts["state"] = q.script(self.result(), domain)
+        mode, now, busy = (q.names[i] for i in (3, 7, 8))
+        before = progress(t, mode, *q.names[21:], now, busy)
+        addresses = (GLOBALS[3], *BAR, GLOBALS[7], GLOBALS[8])
+        after = progress(t, *(self.globals[k] for k in addresses))
+        scripts["invariant"] = q.script(after, t("and", domain, before))
         return scripts
 
 
