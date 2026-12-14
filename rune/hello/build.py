@@ -23,7 +23,7 @@ def compose(work, entry=None):
 
 def prepare(work, cpu):
     work.mkdir(parents=True, exist_ok=True)
-    _, arity = module_object(work, compose(work), SPEC, cpu, "linux")
+    _, arity = module_object(work, compose(work), SPEC, cpu, "linux", fast_crc=True)
     if arity != 7:
         raise ValueError("expected seven arguments to the scene")
     for name in ("host.c", "scene.h", "selftest.h"):

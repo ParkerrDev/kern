@@ -390,6 +390,8 @@ $(addprefix build/kern-,$(CONTROL_NAMES)): build/kern-%: kern-cross
 desktop-test: kern-cross
 	PYTHONPATH=. python3 -B tests/desktop.py
 	PYTHONPATH=. python3 -B tests/desktop_abi.py
+	python3 -B -m tests.bridge_crc
+	lean -j1 -DwarningAsError=true proofs/BridgeCRC.lean
 
 rune-test: kern-cross
 	python3 -B rune/test.py

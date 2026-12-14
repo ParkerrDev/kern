@@ -16,7 +16,7 @@ HERE = Path(__file__).resolve().parent
 
 def prepare(work, cpu):
     (work / "macos").mkdir(parents=True, exist_ok=True)
-    _, arity = module_object(work, compose(work), SPEC, cpu, "macos")
+    _, arity = module_object(work, compose(work), SPEC, cpu, "macos", fast_crc=True)
     if arity != 7:
         raise ValueError("expected seven arguments to the scene")
     shutil.copyfile(HERE / "host.m", work / "macos/host.m")

@@ -19,7 +19,7 @@ def prepare(folder, cpu, system):
     folder.mkdir(parents=True)
     with tempfile.TemporaryDirectory(dir=folder.parent) as tmp:
         work = Path(tmp)
-        bridge, arity = module_object(work, SOURCE, SPEC, cpu, system)
+        bridge, arity = module_object(work, SOURCE, SPEC, cpu, system, fast_crc=True)
         if arity != 7:
             raise ValueError("expected seven arguments to Todo")
         module = work / "module.kpm"

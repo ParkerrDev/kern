@@ -17,6 +17,8 @@ def libraries(work, machine, extra=""):
     imports = {}
     for dll, name in re.findall(r"^IMPORT\((\w+), [^,]+, (\w+)\)", declarations, re.MULTILINE):
         imports.setdefault(dll, []).append(name)
+    if machine == "arm64":
+        imports["kernel32"].append("IsProcessorFeaturePresent")
     for dll, names in imports.items():
         definition = work / (dll + ".def")
         library = work / (dll + ".lib")
@@ -44,7 +46,7 @@ def build(cpu, output):
         raise ValueError("expected an .exe destination")
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         work = Path(tmp)
-        bridge, arity = module_object(work, compose(work), SPEC, cpu, "windows")
+        bridge, arity = module_object(work, compose(work), SPEC, cpu, "windows", fast_crc=True)
         if arity != 7:
             raise ValueError("expected seven arguments to the scene")
         exe = work / "lights.exe"

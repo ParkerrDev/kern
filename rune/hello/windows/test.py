@@ -26,7 +26,7 @@ def pe_image(data, machine):
     return image, base, base + entry, imports
 
 
-def replay(cpu, data, command):
+def replay(cpu, data, command, arm_crc=False):
     stub, stack = 0x100000, 0x200000
     if cpu == "aarch64":
         vm = uc.Uc(uc.UC_ARCH_ARM64, uc.UC_MODE_ARM)
@@ -40,9 +40,13 @@ def replay(cpu, data, command):
         vm.reg_write(x86.UC_X86_REG_RSP, stack + 0x200000 - 40)
         thunk = b"\x48\xb8" + struct.pack("<Q", stub + 64) + b"\xc3"
     image, base, entry, table = pe_image(data, machine)
-    # Resolve only the two imports permitted on this path. A call to any
-    # window function would encounter an unmapped address.
+    # Window services stay unmapped during display-free replay.
     exports = {b"GetCommandLineW": stub, b"ExitProcess": stub + 32}
+    if cpu == "aarch64":
+        exports[b"IsProcessorFeaturePresent"] = stub + 16
+        # cmp w0, #31 / cset w0, eq (or mov w0, #0) / ret
+        capability = 0x1a9f17e0 if arm_crc else 0x52800000
+        thunk = thunk.ljust(16, b"\0") + struct.pack("<III", 0x71007c1f, capability, 0xd65f03c0)
     while True:
         lookup, slot = struct.unpack_from("<I12xI", image, table)
         if not lookup:
@@ -76,6 +80,8 @@ class Windows(unittest.TestCase):
                 self.assertEqual(path.read_bytes(), data)
                 command = '"Rune Lights.exe" /test'
                 self.assertEqual(replay(cpu, data, command), 0)
+                if cpu == "aarch64":
+                    self.assertEqual(replay(cpu, data, command, arm_crc=True), 0)
                 self.assertEqual(replay(cpu, data, command + " extra"), 64)
                 damaged = bytearray(data)
                 damaged[damaged.index(b"KPM1")+32] ^= 1

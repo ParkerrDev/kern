@@ -1,9 +1,9 @@
 """Build a verified pure Kern program for a desktop target from Linux."""
 import argparse
-from pathlib import Path
 import struct
 import subprocess
 import tempfile
+from pathlib import Path
 
 from .macos import link as macos
 from .windows import link as windows
@@ -15,7 +15,7 @@ SYSTEMS = {"windows": windows, "macos": macos}
 TARGETS = {f"{cpu}-{system}": (cpu, system) for cpu in CPUS for system in (*SYSTEMS, "linux")}
 
 
-def module_object(work, source, spec, cpu, system, flags=()):
+def module_object(work, source, spec, cpu, system, flags=(), *, fast_crc=False):
     module = work / "module.kpm"
     subprocess.run([ROOT / "kern-cross", "build", source, "--target", cpu, "--spec", spec,
                     "--module", *flags, "-o", module], check=True)
@@ -25,13 +25,19 @@ def module_object(work, source, spec, cpu, system, flags=()):
     if (magic != b"KPM1" or machine != CPUS[cpu] or arity > 32 or
             size != len(data) or not 32 <= entry < size - 8 or stack > 1 << 20):
         raise ValueError("unexpected Kern module header")
+    return assemble_bridge(work, cpu, system, arity, size, entry, fast_crc), arity
+
+
+def assemble_bridge(work, cpu, system, arity, size, entry, fast_crc):
+    """Linkers opting into ARM64 detection supply getauxval or IsProcessorFeaturePresent."""
     triple = {"windows": f"{cpu}-pc-windows-msvc", "linux": f"{cpu}-linux-gnu",
               "macos": ("arm64" if cpu == "aarch64" else cpu) + "-apple-macos11"}[system]
     obj = work / "bridge.o"
     subprocess.run(["clang", "-target", triple, f"-DKERN_ARITY={arity}",
-                    f"-DKERN_BYTES={size}", f"-DKERN_ENTRY={entry}", "-I", ROOT,
+                    f"-DKERN_BYTES={size}", f"-DKERN_ENTRY={entry}",
+                    *(["-DKERN_FAST_CRC"] if fast_crc else []), "-I", ROOT,
                     "-c", HERE / "bridge.S", "-o", obj], check=True, cwd=work)
-    return obj, arity
+    return obj
 
 
 def build(source, spec, output, target, flags=()):
