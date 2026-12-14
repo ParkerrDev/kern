@@ -74,6 +74,7 @@ Each row is a piece of an upstream library. The tests exercise external laws and
 | [Image](image) | Whole-pixel placement at rest |
 | [Image reduction](mips) | Generate linear-light mip levels, select one for each draw and pack the selected levels into [multiple pages](paint/pages.md). The [six native runs](../docs/mip-replay.json) matched 88 levels and 198 selections each. |
 | [Animated images](animated) | Read GIF, WebP and APNG timelines, select frames and decode GIF pixels for Paint |
+| [Playback cache](playback) | Decode a sequence once and reuse full mip chains in Paint. The 62 reference animations cover 176 frames and 801 mip levels. |
 | [Animated PNG](apng) | Decode ordinary and Adam7 grayscale, palette, RGB and alpha frames with Rune or PNG layout and disposal rules |
 | [Lossless WebP](webp) | Decode still VP8L images and compose animated frame rectangles on a transparent canvas |
 | [Texture atlas](atlas) | Slot retention and shelf resizing during allocation, trim and reset |

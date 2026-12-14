@@ -6,6 +6,7 @@ from rune.paint.capacity import COMPACT, FULL
 from rune.paint.pages import profile
 from rune.paint.scene import components
 
+from .chain import Chain
 from .layout import pack_tiles
 from .protocol import MAX_SIDE, levels, pack
 
@@ -78,10 +79,14 @@ def prepare(scene, command, side=FULL.atlas, *, pages=False):
         if name not in textures:
             raise ValueError(f"missing texture {name}")
         tex = textures[name]
-        work += len(tex["data"])
+        if not isinstance(tex, Chain):
+            work += len(tex["data"])
         if work > 4 * MAX_SIDE**2 or len(slots) >= 4096:
             raise ValueError("texture selection work limit exceeded")
-        mip = select(command, tex, mode, drawn, side)
+        if isinstance(tex, Chain):
+            mip = tex.select(mode, drawn, side)
+        else:
+            mip = select(command, tex, mode, drawn, side)
         slot = (name, mip.index)
         if slot not in tiles:
             area += mip.width * mip.height

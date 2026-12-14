@@ -1,0 +1,16 @@
+  proc show_gif(pos, table, colors, control, remaining) {
+    let frame = frames - 1 - remaining;
+    if chosen[frame] == 0 {
+      return composite(pos, table, colors, control, remaining);
+    }
+    var dispose = 0;
+    if control != 0 { dispose = bit(shr(data[control + 3], 2), 7); }
+    let canvas_len = 4 * screen_w * screen_h;
+    if dispose == 3 { copybytes(saved, 0, canvas, 0, canvas_len); }
+    if composite(pos, table, colors, control, 0) != 0 || retain(frame, 1) != 0 { return 64; }
+    if dispose == 3 { copybytes(canvas, 0, saved, 0, canvas_len); }
+    if dispose == 2 {
+      return clear_webp(gif_short(pos + 1), gif_short(pos + 3), gif_short(pos + 5), gif_short(pos + 7));
+    }
+    return 0;
+  }

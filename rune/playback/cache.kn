@@ -1,0 +1,62 @@
+  # Mark each frame once, preserving query order and each next-change time.
+  # An empty request preloads the entire animation. A still has no deadline.
+  proc plan(count) {
+    var i = 0;
+    if count == 0 {
+      while i < frames {
+        chosen[i] = 1;
+        i = i + 1;
+      }
+      chosen[0] = 1;
+      return 0;
+    }
+    var dest = 12 + 8 * frames;
+    if frames == 0 { dest = 20; }
+    while i < count {
+      let t = from_bits64(load64(queries, 8 * i));
+      if !isfinite(t) { return 64; }
+      # Zero-filled samples select frame zero of a still image.
+      if frames != 0 && sample(t, load32(header, 8), dest) != 0 { return 64; }
+      chosen[load32(result, dest)] = 1;
+      dest = dest + 16;
+      i = i + 1;
+    }
+    return 0;
+  }
+
+  proc retain(frame, alpha) {
+    if chosen[frame] == 0 { return 0; }
+    var w = screen_w;
+    var h = screen_h;
+    let base = 4 * w * h;
+    if base > len(bank) - bank_end { return 64; }
+    # Build the chain in its final slot. Never premultiply the canvas
+    # because later frames may blend with or restore its straight colors.
+    let limit = bank_end + base;
+    copybytes(bank, bank_end, canvas, 0, base);
+    if alpha == 0 {
+      var i = bank_end + 3;
+      while i < limit {
+        bank[i] = 255;
+        i = i + 4;
+      }
+    }
+    var src = bank_end;
+    var end = limit;
+    while w > 1 || h > 1 {
+      let nw = half(w);
+      let nh = half(h);
+      let next = end + 4 * nw * nh;
+      if next > len(bank) { return 64; }
+      if reduce(src, end, w, h, nw, nh) != 0 { return 64; }
+      src = end;
+      end = next;
+      w = nw;
+      h = nh;
+    }
+    if premultiply(limit) != 0 { return 64; }
+    store32(ids, retained * 4, frame);
+    bank_end = end;
+    retained = retained + 1;
+    return 0;
+  }

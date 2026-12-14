@@ -40,7 +40,7 @@ def check_pass_tables():
     source = (ROOT / "rune/apng/passes.kn").read_text()
     rows = []
     for name in ("x", "y", "dx", "dy"):
-        values, = re.findall(rf"^list png_{name} +\{{([ 0-9]+)\}}$", source, re.M)
+        values, = re.findall(rf"^list png_{name} +\{{([ 0-9]+)\}}$", source, re.MULTILINE)
         rows.append(tuple(map(int, values.split())))
     actual = list(zip(*rows, strict=True))
     body = model.split("def passes : List Pass :=", 1)[1].split("def span", 1)[0]
@@ -89,6 +89,20 @@ if __name__ == "__main__":
                 "": "weighted",
             },
         )
+        replay_model(
+            work,
+            "Playback",
+            {
+                STANDARD: "ordered unique guard",
+                "propext, Quot.sound": "membership within halves scratch capacity",
+                "propext": "indexSpace",
+                "": "separate",
+            },
+        )
+        reject_variants(work, "Playback", [
+            ("stride ≤ cap - offset i stride", "stride < cap - offset i stride"),
+            ("max 1 (w/2) ≤ 2^n", "max 1 (w/2) < 2^n"),
+        ])
         check_pass_tables()
         replay_model(
             work,

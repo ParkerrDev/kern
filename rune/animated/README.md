@@ -2,6 +2,8 @@
 
 Kern reads frame delays from GIF, animated WebP and APNG files. Ask for any number of sample times in one request, up to 65,536. Each answer contains a zero-based frame index and the next change in seconds from the start. The GIF program also decodes a selected frame to straight-alpha RGBA8. Both programs run without a codec library.
 
+For repeated draws, use the [playback cache](../playback). It decodes GIF, APNG and lossless WebP frames in one forward pass and keeps each selected frame with its mip levels for Paint.
+
 ## Try the timing program
 
 From the checkout root on x86-64 Linux, build the cross compiler and ask about three frames in a [two-pixel-wide WebP](fixtures/three.webp).

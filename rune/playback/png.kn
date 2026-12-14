@@ -1,0 +1,15 @@
+  # Previous normally skips compositing. Draw a requested frame once,
+  # then recover its incoming canvas before Rune restores any overlap.
+  # The compressed payload is dead after expansion. The saved rectangle
+  # from Background must survive this temporary snapshot.
+  proc show_png(frame, n, x, y, w, h, blend, dispose, remaining) {
+    if dispose == 2 && remaining != 0 && chosen[frame] != 0 {
+      let canvas_len = 4 * screen_w * screen_h;
+      copybytes(compressed, 0, canvas, 0, canvas_len);
+      if apng_draw(n, x, y, w, h, blend, dispose, 0) != 0 || retain(frame, 1) != 0 { return 64; }
+      copybytes(canvas, 0, compressed, 0, canvas_len);
+    }
+    if rune_draw(n, x, y, w, h, blend, dispose, remaining) != 0 { return 64; }
+    if dispose == 0 || remaining == 0 { return retain(frame, 1); }
+    return 0;
+  }

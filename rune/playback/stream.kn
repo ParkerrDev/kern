@@ -1,0 +1,35 @@
+  proc decode_image() {
+    let magic = load32(data, 0);
+    if magic == 1179011410 {
+      if load32(data, 4) != size - 8 { return 64; }
+      pixel_budget = 16777216;
+      group_budget = 65536;
+      neighbors();
+      let still = frames == 0;
+      if webp(frames - 1) != 0 { return 64; }
+      if still { return retain(0, 1); }
+      return 0;
+    }
+    if frames == 0 { return 64; }
+    if magic == 944130375 { return render(frames - 1); }
+    if crc_init() != 0 || png_header() != 0 { return 64; }
+    return render_png(frames - 1);
+  }
+
+  proc main() {
+    if receive() != 0 || scan() != 0 { return 64; }
+    let count = load32(header, 12);
+    if plan(count) != 0 || init_bins() != 0 || decode_image() != 0 { return 64; }
+    if retained == 0 { return 64; }
+    store32(header, 0, 826425675);
+    store32(header, 4, screen_w);
+    store32(header, 8, screen_h);
+    store32(header, 12, frames);
+    store32(result, 4, count);
+    store32(result, 8, retained);
+    write(1, header, 0, 16);
+    write(1, result, 4, 8 + frames * 8 + count * 16);
+    write(1, ids, 0, 4 * retained);
+    write(1, bank, 0, bank_end);
+    return 0;
+  }
