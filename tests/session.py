@@ -214,6 +214,27 @@ class Session(unittest.TestCase):
             self.assertEqual((result.returncode, result.stdout), (1, b""))
             self.assertEqual(json.loads(result.stderr)["code"], "E00")
 
+    def test_profile_in_both_compilers(self):
+        # A field count alone misses substitutions such as recording the
+        # file permission twice and losing the process permission.
+        effects = ("allow_parallel", "allow_raw", "allow_io", "allow_net",
+                   "allow_workers", "allow_spawn", "allow_files")
+        fields = ("arm_target", "strict_mode", *effects, "no_solver", "t_opt", "nqueries")
+        for program in ("kern", "kern-cross"):
+            with self.subTest(program=program):
+                binary = ROOT/program
+                symbols = image_symbols(binary)
+                self.assertCountEqual(effects, [k for k in symbols if k.startswith("allow_")])
+                size = symbols["session_verify"] - symbols["session_context"]
+                _, code = load_region(binary, ("session_context",), size)
+                # setne al and stosq record the policy bit. Each subsequent
+                # pair loads a named 64-bit word and writes it to the key.
+                block = bytes.fromhex("0f95c0 48ab")
+                for key in fields:
+                    block += bytes.fromhex("488b0425") + struct.pack("<I", symbols[key]) + b"\x48\xab"
+                self.assertEqual(code.count(block), 1)
+                self.assertEqual(symbols["KEY_FLAGS"], 1 + len(fields))
+
     def test_model(self):
         lean = Path(shutil.which("lean")).resolve()
         def replay(name):

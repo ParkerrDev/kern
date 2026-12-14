@@ -27501,7 +27501,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "4e09c0610b229af33fcc2c1dc84d52840ad5b2835cabce7c8df8fcc220766a3a"
+      "sha256": "a9b43bd22c062e735a7ac72204a4b685db424355943db59567ecadd27c2381c1"
     },
     "network": {
       "label": "Transfer client limits",
@@ -29006,7 +29006,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "be682439d21a25beb5bb6320eeb71be6a766082665a6a92abf8b43890f0a98b7"
+      "sha256": "de2709ddd38ea0743c0e49e8918c300a18815521c5f81ec8d3d92482e5a15c39"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -29411,17 +29411,17 @@
     "sessionChecker": {
       "label": "Session verifier and cache policy",
       "path": "src/session.s",
-      "sha256": "169ac0131367a26efb29de49020cdbc2823b195dfc0c3afbe4ee57642acd8fa9"
+      "sha256": "eabbe2ae8c0e9cd70cc83bb4364706f43547a4a0b243ff435e418db29275417a"
     },
     "sessionModel": {
       "label": "Session provenance and invalidation",
       "path": "proofs/Session.lean",
-      "sha256": "00590ad29ef66a2ffeda3c7e8f90ee348fb48626ff924f19823257e0d82f61f9"
+      "sha256": "fc21f751894b5b6b34b302085526feebb49612119e049d775851adf5a0ecd499"
     },
     "sessionTests": {
       "label": "Solver activity and cache fault tests",
       "path": "tests/session.py",
-      "sha256": "d7796afaf2d7c4e0b9abc36a4303733e26e0d12fe613eee3f20f3f04ce52221c"
+      "sha256": "ce82831396424da40fbe7267d53bad935a3d2cc051548adbc8ba9f3e2e65eb95"
     },
     "sessionRun": {
       "label": "48 public cache cases per target",
@@ -29666,7 +29666,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "be682439d21a25beb5bb6320eeb71be6a766082665a6a92abf8b43890f0a98b7"
+      "sha256": "de2709ddd38ea0743c0e49e8918c300a18815521c5f81ec8d3d92482e5a15c39"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",
