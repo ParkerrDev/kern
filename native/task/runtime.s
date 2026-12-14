@@ -984,6 +984,77 @@ tx_rfindbyte:
     ret
 tx_rfindbyte_end:
 
+# Only the optimizing x86 task adapter supplies a non-null feature
+# byte in RAX. Use a confirmed decision immediately. Short cold calls
+# avoid CPUID. A long call resolves any pending state in one probe.
+.macro tx_wide_gate plain
+    cmp rcx,128
+    jb \plain
+    cmp byte ptr [rax],2
+    je .Lwide_ready\@
+    cmp byte ptr [rax],1
+    je \plain
+    cmp rcx,4096
+    jb \plain
+    push rbx
+    push rcx
+    push rdx
+    push rax
+    tx_classify edx
+    pop rbx
+    cmp edx,2
+    xchg byte ptr [rbx],dl
+    pop rdx
+    pop rcx
+    pop rbx
+    jne \plain
+.Lwide_ready\@:
+.endm
+
+# Fold at most 63 groups of four vectors. Each byte lane counts at
+# most 252 hits before widening, including an all-equal input.
+tx_wide_countbyte:
+    tx_wide_gate tx_countbyte
+    tx_byte_range .Lwc_bad
+    add rdi,rdx
+    vmovd xmm0,r8d
+    vpbroadcastb ymm0,xmm0
+    vpxor ymm3,ymm3,ymm3
+    vpxor ymm2,ymm2,ymm2
+.Lwc_group:
+    mov esi,8064
+    cmp rcx,rsi
+    cmovb rsi,rcx
+    and esi,-128
+    sub rcx,rsi
+    vpxor ymm4,ymm4,ymm4
+    vpxor ymm5,ymm5,ymm5
+1:  vpcmpeqb ymm1,ymm0,[rdi]
+    vpcmpeqb ymm6,ymm0,[rdi+32]
+    vpsubb ymm4,ymm4,ymm1
+    vpsubb ymm5,ymm5,ymm6
+    vpcmpeqb ymm1,ymm0,[rdi+64]
+    vpcmpeqb ymm6,ymm0,[rdi+96]
+    vpsubb ymm4,ymm4,ymm1
+    vpsubb ymm5,ymm5,ymm6
+    sub rdi,-128
+    sub esi,128
+    jnz 1b
+    vpaddb ymm1,ymm4,ymm5
+    vpsadbw ymm1,ymm1,ymm2
+    vpaddq ymm3,ymm3,ymm1
+    cmp rcx,128
+    jae .Lwc_group
+    vextracti128 xmm1,ymm3,1
+    vpaddq xmm3,xmm3,xmm1
+    vzeroupper
+    cmp rcx,16
+    jae .Lwc_tail
+    jmp .Lwc_reduce
+.Lwc_bad:
+    mov rax,-1
+    ret
+
 # Sum 0/1 lanes into two 64-bit counters with baseline SSE2.
 tx_countbyte:
     tx_byte_range 6f
@@ -994,6 +1065,7 @@ tx_countbyte:
     tx_splat xmm0,r8d
     pxor xmm2,xmm2
     pxor xmm3,xmm3
+.Lwc_tail:
     mov eax,1
     tx_splat xmm4,eax
 1:  movdqu xmm1,[rdi]
@@ -1005,6 +1077,7 @@ tx_countbyte:
     sub rcx,16
     cmp rcx,16
     jae 1b
+.Lwc_reduce:
     pshufd xmm1,xmm3,0x4e
     paddq xmm3,xmm1
     movq rax,xmm3
@@ -1058,6 +1131,77 @@ tx_dropbefore_end:
 # exclusive end of legal candidate starts. Every vector lane fits the
 # complete needle. Test first, middle and final bytes together, then
 # verify the interior of longer candidates in ascending address order.
+tx_wide_findbytes:
+    tx_wide_gate tx_findbytes
+    cmp rdx,rsi
+    ja .Lwf_bad
+    sub rsi,rdx
+    cmp rcx,rsi
+    ja .Lwf_bad
+    cmp r10,r9
+    ja .Lwf_bad
+    sub r9,r10
+    cmp r11,r9
+    ja .Lwf_bad
+    mov rax,rdx
+    test r11,r11
+    jz .Lwf_done
+    add rax,rcx
+    sub rcx,r11
+    jb .Lwf_done
+    add r8,r10
+    mov rsi,rdi
+    add rdi,rdx
+    lea rdx,[rdi+rcx+1]
+    xor r9d,r9d
+    cmp rcx,31
+    jb .Lwf_scalar
+    lea r9,[rdx-32]
+    vpbroadcastb ymm0,[r8]
+    vpbroadcastb ymm2,[r8+r11-1]
+    cmp r11,2
+    jbe .Lwf_short
+    mov r10,r11
+    shr r10,1
+    vpbroadcastb ymm1,[r8+r10]
+1:  vpcmpeqb ymm3,ymm0,[rdi]
+    vpcmpeqb ymm4,ymm1,[rdi+r10]
+    vpcmpeqb ymm5,ymm2,[rdi+r11-1]
+    vpand ymm3,ymm3,ymm4
+    vpand ymm3,ymm3,ymm5
+    vpmovmskb eax,ymm3
+    test eax,eax
+    jnz 2f
+    add rdi,32
+    cmp rdi,r9
+    jbe 1b
+    jmp .Lwf_tail
+.Lwf_short:
+    vpcmpeqb ymm3,ymm0,[rdi]
+    vpcmpeqb ymm4,ymm2,[rdi+r11-1]
+    vpand ymm3,ymm3,ymm4
+    vpmovmskb eax,ymm3
+    test eax,eax
+    jnz 2f
+    add rdi,32
+    cmp rdi,r9
+    jbe .Lwf_short
+.Lwf_tail:
+    # At most 31 legal starts remain. Reuse the scalar verifier.
+    vzeroupper
+    jmp .Lwf_scalar
+2:  bsf eax,eax
+    add rdi,rax
+    # The low halves contain the same broadcasts as SSE2. Rebase
+    # its final legal window before a false candidate can resume it.
+    vzeroupper
+    add r9,16
+    jmp .Lwf_verify
+.Lwf_bad:
+    mov rax,-1
+.Lwf_done:
+    ret
+
 tx_findbytes:
     cmp rdx,rsi
     ja 9f
@@ -1110,6 +1254,7 @@ tx_findbytes:
     jmp 4f
 2:  bsf eax,eax
     add rdi,rax
+.Lwf_verify:
     cmp r11,3
     jbe 7f
     mov ecx,1
@@ -1123,6 +1268,7 @@ tx_findbytes:
 6:  inc rdi
     cmp rdi,r9
     jbe 1b
+.Lwf_scalar:
 4:  cmp rdi,rdx
     jae 5f
     xor ecx,ecx

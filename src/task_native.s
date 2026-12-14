@@ -785,9 +785,11 @@ t_adapter:
     pop rbx
     ret
 
+# Dispatch 1 trains the shared feature byte on short scans. Dispatch 2
+# uses a wider prefix only with --opt, x86-64 and room for that byte.
 .macro byte_helper name,op=,finish=.Ladapter_check,dispatch=0
 .Ladapter_\name:
-    .if \dispatch
+    .if \dispatch==1
     mov eax,1
     xor edx,edx
     .ifc \name,findbyte
@@ -802,6 +804,10 @@ t_adapter:
     .if \dispatch
     cmp qword ptr [arm_target],0
     jne 4f
+    .if \dispatch==2
+    cmp qword ptr [t_opt],0
+    je 4f
+    .endif
     # All declarations precede procedures. Reserve one hidden byte
     # beyond every global, once. Full-capacity tasks need no padding.
     cmp qword ptr [t_dispatch],0
@@ -815,6 +821,15 @@ t_adapter:
     .endif
     mov esi,offset tx_\name
     mov ecx,tx_\name\()_end-tx_\name
+    .if \dispatch==2
+    cmp qword ptr [t_opt],0
+    je 8f
+    cmp qword ptr [t_dispatch],0
+    je 8f
+    mov esi,offset tx_wide_\name
+    mov ecx,tx_\name\()_end-tx_wide_\name
+8:
+    .endif
 .ifdef ENABLE_ARM
     .ifnb \op
     mov edx,arm_\op
@@ -837,7 +852,19 @@ t_adapter:
 7:  mov rax,[t_\name]
 5:
     .endif
-    .if \dispatch
+    .if \dispatch==2
+    cmp qword ptr [arm_target],0
+    jne 5f
+    cmp qword ptr [t_opt],0
+    je 5f
+    cmp qword ptr [t_dispatch],0
+    je 5f
+    emit 0x49,0x8d,0x87              # lea rax,[r15+private byte]
+    mov rax,[t_dispatch]
+    call imm32
+    mov rax,[t_\name]
+5:
+    .elseif \dispatch==1
     cmp qword ptr [arm_target],0
     jne 5f
     cmp qword ptr [t_dispatch],0
@@ -874,9 +901,9 @@ byte_helper copybytes,TCOPYBYTES
 byte_helper copyrows,TCOPYBYTES
 byte_helper findbyte,TFINDBYTE,.Ladapter_check,1
 byte_helper rfindbyte,TRFINDBYTE
-byte_helper countbyte,TCOUNTBYTE
+byte_helper countbyte,TCOUNTBYTE,.Ladapter_check,2
 byte_helper dropbefore,TDROPBEFORE
-byte_helper findbytes,TFINDBYTES
+byte_helper findbytes,TFINDBYTES,.Ladapter_check,2
 # No address or count is live across evaluation of a task expression.
 # Only the modifying operations need the declared capacity.
 # The default form already has a value for an absent key, even if

@@ -30687,7 +30687,7 @@
     "namesTests": {
       "label": "Visibility, capacity and cross-target name checks",
       "path": "tests/names.py",
-      "sha256": "6d776fbf47748ed4d28131a95ed616c0738059171885ec8cda93da48ef080199"
+      "sha256": "9bd960be20f9dafb021c2993a82987a1f2d73197fe3d04e131f17eac363225e4"
     },
     "namesAsm": {
       "label": "Scope and lexer test harness",
@@ -32202,7 +32202,7 @@
     "sliceTests": {
       "label": "Assembly and language checks",
       "path": "tests/slices.py",
-      "sha256": "4034e3fc477d96fa1fea36ccb0128f075f1db3cd665ad52637fca4550f356448"
+      "sha256": "cb94374e0711780db03df0011919ab8d4c8d910f4d65a8e259606a4966076862"
     },
     "sliceLaws": {
       "label": "Six signed range claims",
@@ -32222,7 +32222,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "91a32e510e94ed90d92e55328d59f8ee9774b3d5ca01f324c09dd3790fd71c69"
+      "sha256": "507a37e6530dc2023de233aac35dcf3a9a85608248225c5eb26cbe0c33b6016a"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -33482,7 +33482,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "91a32e510e94ed90d92e55328d59f8ee9774b3d5ca01f324c09dd3790fd71c69"
+      "sha256": "507a37e6530dc2023de233aac35dcf3a9a85608248225c5eb26cbe0c33b6016a"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",
@@ -33902,7 +33902,7 @@
     "bloodListingRunner": {
       "label": "Independent path scan and replay",
       "path": "evaluation/cli/listing.py",
-      "sha256": "597e58e496e7b6182f52953375364e44c96415955c16b007ddf3d50980036ca8"
+      "sha256": "62d7f8f20fe1bbf4b4aa49bd1d56fb69d9acd3eddc8125f09db0e8ff699aa009"
     },
     "bloodFollowups": {
       "label": "Search and disk follow-up medians",

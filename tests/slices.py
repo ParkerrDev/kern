@@ -7,6 +7,7 @@ import tempfile
 
 from arm_templates import template_blocks
 from call_registers import TARGETS
+from wide_scan import check as wide_checks
 from loop_registers import ROOT, execute, require
 
 PROGRAM = """task {
@@ -496,6 +497,7 @@ def examples(work, arch, runner):
 
 
 def test_slices(work):
+    wide_checks(work)
     for arch,runner in TARGETS:
         checks(work,arch,runner)
         examples(work,arch,runner)

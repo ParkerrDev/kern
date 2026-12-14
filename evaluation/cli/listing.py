@@ -96,10 +96,10 @@ def verify_output(output, expected):
         raise ValueError("wrong path multiset")
 
 
-def orders():
+def orders(keys=KEYS):
     rng = random.Random(measure.SEED)
     for _ in range(ROUNDS + paths.WARMUP):
-        yield {key: rng.sample(NAMES, len(NAMES)) for key in rng.sample(KEYS, len(KEYS))}
+        yield {key: rng.sample(NAMES, len(NAMES)) for key in rng.sample(keys, len(keys))}
 
 
 def validate(data):
@@ -124,16 +124,23 @@ def validate(data):
 
 def checked(data):
     validate(data)
+    return check_blocks(data, KEYS)
+
+
+def check_blocks(data, keys):
     actual = [[(k, list(row)) for k, row in block.items()] for block in data["samples"]]
-    if actual != [list(order.items()) for order in orders()]:
-        raise ValueError("changed traversal trial order")
-    return {k: scorecard.checked([block[k] for block in data["samples"]], NAMES, ROUNDS) for k in KEYS}
+    if actual != [list(order.items()) for order in orders(keys)]:
+        raise ValueError("changed paired trial order")
+    return {k: scorecard.checked([block[k] for block in data["samples"]], NAMES, ROUNDS) for k in keys}
 
 
 def summarize(data):
-    medians = checked(data)
+    return checked(data), intervals(data, KEYS)
+
+
+def intervals(data, keys):
     family = {}
-    for key in KEYS:
+    for key in keys:
         rows = [block[key] for block in data["samples"][paths.WARMUP:]]
         for peer in NAMES[1:]:
             for i, unit in enumerate(UNITS):
@@ -141,7 +148,7 @@ def summarize(data):
                     dict(block=str(j), candidate=row["SlopLang"][i], baseline=row[peer][i],
                          first="candidate" if list(row).index("SlopLang") < list(row).index(peer) else "baseline",
                          candidate_ok=True, baseline_ok=True) for j, row in enumerate(rows)]
-    return medians, ratios(family, list(family), False)
+    return ratios(family, list(family), False)
 
 
 def comparisons():
@@ -149,14 +156,18 @@ def comparisons():
     data = json.loads(Path("bench/cli-batches.json").read_bytes())
     if data["revision"] != BATCH or checked(data) != data["medians"]:
         raise ValueError("wrong traversal study or changed medians")
+    return public_rows(data, KEYS, "listing-")
+
+
+def public_rows(data, keys, prefix):
     rows = {}
-    for key in KEYS:
+    for key in keys:
         times = [block[key] for block in data["samples"][data["warmup"]:]]
         row = dict(count=data["fixture"][key]["count"], rounds=len(times),
                    sooner=sum(t["SlopLang"][0] < t["Blood"][0] for t in times))
         for metric, unit in zip(("wall", "cpu", "rss"), UNITS, strict=True):
             row[metric] = data["intervals"]["cells"][f"{key}/Blood/{unit}"]["simultaneous95"]
-        rows["listing-" + key] = row
+        rows[prefix + key] = row
     return rows
 
 

@@ -585,3 +585,37 @@ On little-endian AArch64, NEON compares groups of 64 bytes. In each
 candidate vector, narrowing the equality bits gives four consecutive bits
 per byte. The trailing zero count divided by four identifies the first
 match. The leaf uses `v0` through `v4`.
+
+## Counting bytes and finding substrings
+
+For optimized Linux x86-64 tasks, the compiler passes the address of the
+shared feature byte in `rax` to `countbyte` and `findbytes`. These helpers
+use the same decisions as `findbyte` and `cmpbytes`. A full-capacity task
+without space for a feature byte and a build without `--opt` each keep the
+original SSE2 entry point. AArch64 retains its existing scalar helpers.
+
+The wide entry falls through to SSE2 for inputs shorter than 128 bytes
+or a known baseline CPU. With no final decision it keeps SSE2 below
+4,096 bytes. A longer call resolves any pending state by checking CPUID,
+OSXSAVE, XCR0 and AVX2. It publishes the result once with a byte exchange.
+Only a confirmed AVX2 decision reaches vector instructions wider than
+128 bits. Both adapters check the complete slice before loading data.
+
+* `countbyte` counts four 32-byte vectors per step. Two independent
+  accumulators each receive at most 126 hits per byte lane. After at most
+  63 steps the combined byte is at most 252. Widening and reducing before
+  the next group permits long runs of identical bytes. The original SSE2
+  and scalar loops finish the last 0 to 127 bytes.
+* `findbytes` checks 32 legal starts at a time. It compares the first and
+  last bytes, plus the middle byte for widths above two. A nonzero mask
+  selects the earliest candidate. Widths up to three are then exact. A
+  longer pattern shares the original verifier, including its one-byte
+  advance after a false candidate. The final partial window uses the
+  scalar loop. No load crosses the end of either validated slice.
+
+[WideScan](../../proofs/WideScan.lean) models the step bounds, lane counts,
+filter and transition to a narrower window. The [protected-page checks](../../tests/wide_scan.py)
+compare the machine bytes in optimized tasks with the adapters under test.
+They cover the host, three emulated x86 CPU profiles, full-capacity
+fallback, unaligned tails, aliases, false candidates and invalid ranges.
+The model does not establish the correctness of every machine instruction.
