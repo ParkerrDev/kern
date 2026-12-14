@@ -1,0 +1,79 @@
+# Run a command with a deadline. Standard input holds the spawn spec.
+# Arguments: the spawn mode and the time limit in milliseconds.
+# The child's output passes through unchanged. Its status goes to
+# standard error. A child still running at the deadline is killed,
+# with its whole group when the mode asks for one.
+task {
+  buf spec[65536];
+  buf text[32];
+  buf data[65536];
+  words ids[4];
+  words fds[2];
+
+  # Copy one ready stream. Return 1 while it stays open.
+  proc relay(i) {
+    let n = read(fds[i], data, 0, len(data));
+    if n == 0 {
+      try close(fds[i]) else { return 0; }
+      fds[i] = -1;
+      return 0;
+    }
+    write(i + 1, data, 0, n);
+    return 1;
+  }
+
+  proc main() {
+    try let a = arg(1, text) else { return errno(); }
+    try let mode = parse64(text, 0, a) else { return errno(); }
+    try let b = arg(2, text) else { return errno(); }
+    try let limit = parse64(text, 0, b) else { return errno(); }
+    var used = 0;
+    var got = read(0, spec, 0, len(spec));
+    while got > 0 {
+      used = used + got;
+      got = read(0, spec, used, len(spec) - used);
+    }
+    try let pid = spawn(spec, used, mode, ids) else {
+      warn("spawn failed");
+      number(2, errno());
+      byte(2, 10);
+      return 1;
+    }
+    if ids[1] >= 0 {
+      try close(ids[1]) else { return 1; }
+    }
+    fds[0] = ids[2];
+    fds[1] = ids[3];
+    try let start = monotonic() else { return 1; }
+    let deadline = start + limit * 1000000;
+    var live = 0;
+    if fds[0] >= 0 { live = live + 1; }
+    if fds[1] >= 0 { live = live + 1; }
+    var expired = 0;
+    while live > 0 && expired == 0 {
+      try let now = monotonic() else { return 1; }
+      if now >= deadline {
+        expired = 1;
+      } else {
+        let wait = (deadline - now) / 1000000 + 1;
+        try let ready = waitfds(fds, 2, 0, wait) else { return 1; }
+        if bit(ready, 1) != 0 {
+          live = live - 1 + relay(0);
+        }
+        if bit(ready, 2) != 0 {
+          live = live - 1 + relay(1);
+        }
+      }
+    }
+    if expired == 1 {
+      var victim = pid;
+      if bit(mode, 128) != 0 { victim = 0 - pid; }
+      try kill(victim, 9) else { return 1; }
+      warn("timeout");
+    }
+    try let status = reap(pid, 1) else { return 1; }
+    number(2, status);
+    byte(2, 10);
+    return 0;
+  }
+}

@@ -8,6 +8,7 @@ str optimize_flag, "--opt"
 str io_flag, "--io"
 str workers_flag, "--workers"
 str net_flag, "--net"
+str spawn_flag, "--spawn"
 str target_, "--target"
 str target_arm, "aarch64"
 str target_host, "x86_64"
@@ -208,6 +209,13 @@ _start:
     jmp .Lopt
 .Lnot_workers:
     mov rdi,r14
+    mov esi,offset spawn_flag
+    call streq
+    jne .Lnot_spawn
+    inc qword ptr [allow_spawn]
+    jmp .Lopt
+.Lnot_spawn:
+    mov rdi,r14
     mov esi,offset net_flag
     call streq
     jne .Lnot_net
@@ -342,6 +350,7 @@ help:
     jne stream_policy
     mov rax,[allow_workers]
     or rax,[allow_net]
+    or rax,[allow_spawn]
     or rax,[t_opt]
     or rax,[mapping]
     or rax,[session_page]
@@ -382,6 +391,15 @@ help:
     jne workers_policy
     cmp qword ptr [allow_net],0
     jne workers_policy
+7:
+    cmp qword ptr [allow_spawn],0
+    je 7f
+    cmp qword ptr [allow_spawn],1
+    jne proc_policy
+    cmp qword ptr [allow_io],1
+    jne proc_policy
+    cmp qword ptr [allow_net],0
+    jne proc_policy
 7:
     cmp qword ptr [allow_net],0
     je 6f
@@ -444,6 +462,9 @@ help:
 6:  mov rax,[workers_seen]
     cmp rax,[allow_workers]
     jne workers_policy
+    mov rax,[spawn_seen]
+    cmp rax,[allow_spawn]
+    jne proc_policy
     mov rax,[parallel_seen]
     cmp rax,[allow_parallel]
     jne parallel_policy

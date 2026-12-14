@@ -104,8 +104,14 @@
 .equ T_RADIX64,378
 .equ T_SADBYTES,379
 .equ T_UTF8,380
-.equ T_GLOBAL,381
-.equ T_RECORD,382
+.equ T_SPAWN,381
+.equ T_REAP,382
+.equ T_KILL,383
+.equ T_WAITFDS,384
+.equ T_MONOTONIC,385
+.equ T_GETENV,386
+.equ T_GLOBAL,387
+.equ T_RECORD,388
 .equ UWORD,2
 .equ F32,3
 .equ F64,4
@@ -191,6 +197,7 @@ keywords:
     .byte 0
 .Lkeys_g:
     keyword T_GET32,get32
+    keyword T_GETENV,getenv
     .byte 0
 .Lkeys_h:
     .byte 0
@@ -207,6 +214,7 @@ keywords:
     .byte 0
 .Lkeys_k:
     keyword KEEP,keep
+    keyword T_KILL,kill
     .byte 0
 .Lkeys_l:
     keyword LAW,law
@@ -219,6 +227,7 @@ keywords:
     keyword T_MAP32,map32
     keyword MATCH,match
     keyword T_META,meta
+    keyword T_MONOTONIC,monotonic
     .byte 0
 .Lkeys_n:
     keyword T_NET,net
@@ -248,6 +257,7 @@ keywords:
     keyword T_RADIX64,radix64
     keyword RAW,raw
     keyword T_READ,read
+    keyword T_REAP,reap
     keyword REQ,req
     keyword T_RESET32,reset32
     keyword T_RETURN,return
@@ -259,6 +269,7 @@ keywords:
     keyword T_SECRET,secret
     keyword T_SHL,shl
     keyword T_SHR,shr
+    keyword T_SPAWN,spawn
     keyword T_SQRT,sqrt
     keyword T_STORE32,store32
     keyword T_STORE64,store64
@@ -279,6 +290,7 @@ keywords:
     keyword T_VAR,var
     .byte 0
 .Lkeys_w:
+    keyword T_WAITFDS,waitfds
     keyword T_WARN,warn
     keyword WATCH,watch
     keyword T_WHILE,while
@@ -1027,7 +1039,13 @@ t_statement:
     je 4f
     cmp r12,T_CHILDDIR
     je 4f
-    cmp r12,T_DIR
+    cmp r12,T_KILL
+    je 2f
+    cmp r12,T_SPAWN
+    jb 9f
+    cmp r12,T_GETENV
+    jbe 4f
+9:  cmp r12,T_DIR
     jb task_handler
     cmp r12,T_TARGET
     ja task_handler

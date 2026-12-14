@@ -788,6 +788,12 @@ t_args:
     .asciz "biciii"                # sorted output and a distinct mutable input
     .asciz "ririi"                 # sum of absolute byte differences
     .asciz "rii"                   # end of the longest UTF-8 prefix
+    .asciz "riiv"                  # spawn(spec,n,mode,ids)
+    .asciz "ii"                    # reap(pid,block)
+    .asciz "ii"                    # kill(pid,signal)
+    .asciz "uiii"                  # waitfds(fds,n,writemask,ms)
+    .asciz ""                      # monotonic()
+    .asciz "rib"                   # getenv(name,n,out)
 .text
 t_builtin:
     save
@@ -841,6 +847,14 @@ t_try_builtin:
     call t_fs_init
 .Ltb_start:
     mov r12,[tok]
+    cmp r12,T_SPAWN
+    jb .Ltb_classic
+    cmp r12,T_GETENV
+    ja .Ltb_classic
+    call t_proc_init
+    sub r12,T_SPAWN-35
+    jmp 7f
+.Ltb_classic:
     cmp r12,T_ARGC
     je 5f
     cmp r12,T_ARG
@@ -1003,6 +1017,10 @@ t_try_builtin:
 .Ltb_kind:
     cmp r15d,119
     je 4f
+    cmp r15d,'u'
+    je .Ltb_words
+    cmp r15d,'v'
+    je .Ltb_words
     cmp qword ptr [rbx+T_KIND],T_RECORD
     jne 6f
     cmp r12,T_READ-T_ARGC
@@ -1042,6 +1060,15 @@ t_try_builtin:
 3:  xor edi,edi
     call t_string
     jmp .Ltb_loop
+# Signed word arrays of any length. u reads them and v writes them.
+.Ltb_words:
+    cmp qword ptr [rbx+T_KIND],T_WORDS
+    jne type_error
+    cmp qword ptr [rbx+T_SORT],0
+    jne type_error
+    cmp r15d,'u'
+    je .Ltb_read
+    jmp .Ltb_write
 .Ltb_end:
     want 41
     mov rdi,r12

@@ -526,6 +526,54 @@ If the group cannot start, `pool` returns `-1`. After the children exit, an unre
 
 The [slot model](../proofs/Pool.lean) proves that, for modeled executions starting and ending empty, accepted and received packets agree with multiplicity. The copy model also proves that a round trip replaces exactly the requested prefix and preserves the rest of the destination. The [runtime checks](../tests/pool.py) exercise every valid length in the [assembly protocol](../native/task/abi.md#worker-packets) on both targets. Refinement from the machine code to that model remains open.
 
+## Child processes
+
+A task can start programs and talk to them through pipes. Build with `--io --spawn`. The flag is required for `spawn`, `reap` and `kill`, and an unused or repeated flag fails with E09, as does combining it with `--net`. `waitfds`, `monotonic` and `getenv` need only `--io`. All six are checked operations and need the `try` form with a returning error block. `kill` takes no binding.
+
+```kern
+task {
+  buf spec[64];
+  buf data[4096];
+  words ids[4];
+  proc main() {
+    var n = put(spec, 0, "/bin/echo");
+    spec[n] = 0;
+    n = put(spec, n + 1, "hello");
+    spec[n] = 0;
+    try let pid = spawn(spec, n + 1, 0, ids) else { return errno(); }
+    try close(ids[1]) else { return errno(); }
+    let got = read(ids[2], data, 0, len(data));
+    write(1, data, 0, got);
+    try let status = reap(pid, 1) else { return errno(); }
+    return status;
+  }
+}
+```
+
+This prints `hello`. A real caller reads until end of file and also drains or closes `ids[3]`, the stderr pipe.
+
+| Operation | Result |
+| --- | --- |
+| `spawn(spec, n, mode, ids)` | Start the program described by the first `n` bytes of `spec`. Write the PID and the stdin, stdout and stderr pipe descriptors (or -1) to the first four words of `ids`. Return the PID. |
+| `reap(pid, block)` | Wait for the child. Return its exit code, or 256 plus the signal number. With `block` 0, a running child reports error 11. |
+| `kill(pid, signal)` | Send a signal. A negative PID names a process group. 0 and -1 are rejected. |
+| `waitfds(fds, n, writemask, ms)` | Wait up to `ms` milliseconds, or forever with -1, for the first `n` descriptors in a word array. Return a bit mask of the ready ones, 0 on timeout. Bit `i` of `writemask` waits for room to write instead of data. Negative entries are ignored. |
+| `monotonic()` | Nanoseconds on a clock that never goes backward. |
+| `getenv(name, n, out)` | Copy the value of the environment variable named by `n` bytes into `out`. Error 2 if unset, 7 if `out` is too small. |
+
+The spec holds NUL-terminated fields: the program and its arguments. An empty field starts optional environment edits, `KEY=VALUE` to set and `KEY` to remove. A second empty field starts an optional working directory. A program without a slash is found through the `PATH` of the child's environment. The mode chooses each stream: 0 for a pipe, 1 for `/dev/null` and 2 to inherit, in bits 0 to 1 for stdin, 2 to 3 for stdout and 4 to 5 for stderr. Stderr can also be 3 to join stdout. Add 64 for an empty starting environment and 128 for a new process group, so that `kill(0 - pid, 9)` stops the child and everything it started.
+
+A spawn succeeds only after exec succeeds. A missing program reports error 2 and a file without execute permission error 13. Every descriptor the task gets is close-on-exec, so later children do not inherit it. The task owns the child and must reap it. Use `monotonic` and `waitfds` to keep a deadline. A write of up to 4,096 bytes to a pipe that `waitfds` reported writable does not block.
+
+The [deadline runner](../examples/spawn.kn) reads a spec from stdin, relays both output streams as they arrive and kills the child's group when time runs out.
+
+```sh
+./kern build examples/spawn.kn --io --spawn -o build/spawn
+printf '/bin/sh\0-c\0echo out; sleep 9\0' | build/spawn 128 500
+```
+
+It prints `out`, then reports `timeout` and status 265 on stderr. See the [adapter ABI](../native/task/proc.md) for exact limits and run `make proc-test`. Only x86-64 Linux has an adapter. AArch64 builds report E09.
+
 ## lfetch
 
 [HTTP transfers](network.md) use a separate network task with explicit authority, checked operation results and an assembly host.

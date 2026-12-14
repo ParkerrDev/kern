@@ -79,6 +79,7 @@ tx_start:
 tx_finish:
 
 .include "native/task/fs-x86_64.s"
+.include "native/task/proc-x86_64.s"
 tx_interrupt:
     sub rsp,32
     lea rax,[rip+.Ltx_cancel]

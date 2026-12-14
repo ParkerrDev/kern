@@ -7,6 +7,9 @@ t_error: .quad 0
 t_bytes: .quad 0
 t_main: .quad 0
 t_fs: .quad 0
+t_proc: .quad 0
+allow_spawn: .quad 0
+spawn_seen: .quad 0
 t_copybytes: .quad 0
 t_findbyte: .quad 0
 t_dispatch: .quad 0
@@ -103,6 +106,40 @@ t_interrupt:
 1:  arm TINT
 2:  dual TOK,0x48,0x85,0xc0,0x0f,0x88
     jmp t_reject
+
+# Process operations: spawn, reap and kill need --spawn. All six use
+# the x86-64 adapter table. AArch64 has no adapter yet and fails closed.
+t_proc_init:
+    cmp qword ptr [arm_target],0
+    jne proc_target
+    cmp r12,T_KILL
+    ja 1f
+    cmp qword ptr [allow_spawn],1
+    jne proc_policy
+    mov qword ptr [spawn_seen],1
+1:  cmp r12,T_SPAWN
+    je 2f
+    cmp r12,T_GETENV
+    jne 3f
+    # Both read the environment through the entry stack pointer.
+2:  mov qword ptr [t_argv_used],1
+3:  cmp qword ptr [t_proc],0
+    jne 6f
+    dual JMP,0xe9
+    call t_hole
+    push rax
+    mov rax,[code_end]
+    mov [t_proc],rax
+    mov esi,offset proc_begin
+    mov ecx,proc_end-proc_begin
+    call append_code
+    pop rdi
+    call patch
+6:  ret
+proc_policy:
+    error "E09 spawn, reap and kill need --io --spawn in a task without --net"
+proc_target:
+    error "E09 process operations are not yet available on aarch64"
 
 # Copy the filesystem adapters once, behind an unconditional jump.
 # The code is shared even when the first use is in a skipped branch.
@@ -402,6 +439,12 @@ t_adapter:
     dual SWRITE,0x41,0xff,0x57,24
     jmp .Ladapter_check
 .Ladapter_regular:
+    cmp edi,36
+    jb 1f
+    sub edi,36
+    mov rax,[t_proc]
+    jmp .Ladapter_table
+1:
 .ifdef TASK_SCAN
     cmp edi,T_ARG-T_ARGC
     jne 1f
@@ -464,6 +507,7 @@ t_adapter:
 .Ladapter_fs:
     mov rax,[t_fs]
 7:
+.Ladapter_table:
     mov edx,[rax+rdi*4]
     add rax,rdx
 6:  call t_call

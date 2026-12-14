@@ -1,0 +1,92 @@
+# Edge cases for the process operations. Each line is one result,
+# a value or a negated error number.
+task {
+  buf name[64];
+  buf out[8];
+  buf spec[64];
+  words ids[4];
+  words small[3];
+  words fds[3];
+
+  proc show(x) {
+    number(1, x);
+    byte(1, 10);
+    return 0;
+  }
+  proc env_case(k) {
+    try let v = getenv(name, k, out) else { return 0 - errno(); }
+    write(1, out, 0, v);
+    byte(1, 32);
+    return v;
+  }
+  proc kill_case(pid, sig) {
+    try kill(pid, sig) else { return 0 - errno(); }
+    return 0;
+  }
+  proc reap_case(pid, block) {
+    try let s = reap(pid, block) else { return 0 - errno(); }
+    return s;
+  }
+  proc wait_case(n, mask, ms) {
+    try let r = waitfds(fds, n, mask, ms) else { return 0 - errno(); }
+    return r;
+  }
+  proc spawn_case(n, mode) {
+    try let p = spawn(spec, n, mode, ids) else { return 0 - errno(); }
+    return p;
+  }
+  proc small_case(n) {
+    try let p = spawn(spec, n, 21, small) else { return 0 - errno(); }
+    return p;
+  }
+  proc clock() {
+    try let t = monotonic() else { return 0 - errno(); }
+    return t;
+  }
+
+  proc main() {
+    show(env_case(put(name, 0, "PROBE_VALUE")));
+    show(env_case(put(name, 0, "PROBE_LONG")));
+    show(env_case(put(name, 0, "PROBE_MISSING")));
+    show(env_case(put(name, 0, "A=B")));
+    show(env_case(0));
+    show(kill_case(0, 0));
+    show(kill_case(0 - 1, 0));
+    show(kill_case(5, 65));
+    show(reap_case(0 - 5, 1));
+    show(reap_case(1, 2));
+    var n = put(spec, 0, "/bin/sleep");
+    spec[n] = 0;
+    n = put(spec, n + 1, "0.3");
+    spec[n] = 0;
+    n = n + 1;
+    let p = spawn_case(n, 21);
+    if p > 0 { show(1); } else { show(p); }
+    show(reap_case(p, 0));
+    show(kill_case(p, 0));
+    show(reap_case(p, 1));
+    show(reap_case(p, 1));
+    show(small_case(n));
+    show(spawn_case(n, 3));
+    show(spawn_case(n, 256));
+    show(spawn_case(n - 1, 0));
+    fds[0] = 0 - 1;
+    fds[1] = 0 - 1;
+    fds[2] = 0 - 1;
+    show(wait_case(0, 0, 0));
+    show(wait_case(4, 0, 0));
+    show(wait_case(2, 4, 0));
+    show(wait_case(3, 0, 0 - 2));
+    show(wait_case(3, 0, 10));
+    fds[0] = 1000;
+    show(wait_case(1, 0, 0));
+    fds[0] = 2147483648;
+    show(wait_case(1, 0, 0));
+    fds[0] = 1;
+    show(wait_case(1, 1, 0));
+    let t1 = clock();
+    let t2 = clock();
+    if t1 > 0 && t2 >= t1 { show(1); } else { show(0); }
+    return 0;
+  }
+}
