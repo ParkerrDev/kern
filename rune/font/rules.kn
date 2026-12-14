@@ -1,0 +1,17 @@
+# A whole read must fit inside the active table.
+fn font_span(lo,hi,p,n) =
+  int(0 <= lo <= p <= hi <= 8388608 && 0 <= n <= 8388608 && p+n <= hi)
+
+fn font_metric(gid,count,metrics) =
+  if 1 <= gid < count <= 65535 && 1 <= metrics <= count { min(gid,metrics-1) }
+  else { -1 }
+
+# CSS weight search order within one family. Smaller wins.
+fn font_rank(w,v) =
+  if min(w,v) < 1 || max(w,v) > 1000 { -1 } else {
+    if w < 400 { if v <= w { w-v } else { 1000+v } } else {
+      if w > 500 { if v >= w { v-w } else { 2000-v } } else {
+        if w <= v <= 500 { v-w } else { if v < w { 1000-v } else { 1000+v } }
+      }
+    }
+  }

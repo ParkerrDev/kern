@@ -1,7 +1,7 @@
 # Greedy lines
 
-The host shapes text and supplies indivisible atoms, their advances and
-allowed breaks. Kern returns exclusive atom ends. Map those ends back to
+Use [font](../font) for basic Latin runs or supply shaped atoms, advances
+and allowed breaks from the host. Kern returns exclusive atom ends. Map those ends back to
 the original byte ranges before painting or placing a caret. A word that
 fits on the next line moves there whole even with wrap-anywhere enabled.
 Hanging spaces stay with the preceding line. A final newline creates a
@@ -48,6 +48,6 @@ To refresh, run [oracle.rs](oracle.rs) as an example of rune-text at the
 The 14 samples use Inter at 16 pixels, scale one, 11 widths and both wrap
 modes. They cover spaces, hard breaks, a combining mark and a nonbreaking
 space. The fixture adapter infers soft boundaries after ASCII space runs.
-Real hosts supply shaping and Unicode boundaries, including ligature groups.
+For other scripts the host supplies shaping and Unicode boundaries, including ligature groups.
 Mixed wrapping styles, partially hanging atoms, indentation, pretty wrapping,
 justification and ellipses are outside this pass.

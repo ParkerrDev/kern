@@ -1,0 +1,4 @@
+layout FontSize { amount:i32 }
+layout FontRequest { first:i32, faces:i32, weight:i32, pixels:u32, mono:i32, length:i32 }
+layout FontMetrics { face:i32, units:i32, ascent:i32, descent:i32, gap:i32, width:u32, count:i32 }
+layout FontCluster { start:i32, stop:i32, glyph:i32, width:u32, advance:i32, kind:i32, soft:i32 }

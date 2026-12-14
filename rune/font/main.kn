@@ -1,0 +1,4 @@
+fn main(op,a,b,c,d) =
+  if op==0 { font_span(a,b,c,d) } else {
+    if op==1 { font_metric(a,b,c) } else { font_rank(a,b) }
+  }

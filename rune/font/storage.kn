@@ -1,0 +1,17 @@
+  buf font_data[8388608];
+  buf font_text[4096];
+  buf font_size: FontSize[1];
+  buf font_request: FontRequest[1];
+  buf font_metrics: FontMetrics[1];
+  buf font_clusters: FontCluster[4096];
+  words font_begin[72];
+  words font_end[72];
+  words font_weight[8];
+  words font_glyphs[8];
+  words font_long_metrics[8];
+  words font_lookups[256];
+  words font_counts[16];
+  var font_lo;
+  var font_hi;
+  var font_face;
+  var font_budget;

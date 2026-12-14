@@ -1,0 +1,87 @@
+  proc font_check(p,n) {
+    if font_span(font_lo,font_hi,p,n) == 0 { fail("invalid font range"); }
+    return 0;
+  }
+
+  proc font_u16(p) {
+    font_check(p,2);
+    return font_data[p]*256 + font_data[p+1];
+  }
+
+  proc font_i16(p) {
+    let v = font_u16(p);
+    if v >= 32768 { return v-65536; }
+    return v;
+  }
+
+  proc font_u32(p) {
+    return font_u16(p)*65536 + font_u16(p+2);
+  }
+
+  proc font_slot(tag) {
+    if tag == 1751474532 { return 0; } # head
+    if tag == 1835104368 { return 1; } # maxp
+    if tag == 1751672161 { return 2; } # hhea
+    if tag == 1752003704 { return 3; } # hmtx
+    if tag == 1330851634 { return 4; } # OS/2
+    if tag == 1668112752 { return 5; } # cmap
+    if tag == 1196643650 { return 6; } # GSUB
+    if tag == 1196445523 { return 7; } # GPOS
+    if tag == 1801810542 { return 8; } # kern
+    if tag == 1719034226 { fail("unsupported variable font"); }
+    return -1;
+  }
+
+  proc font_table(slot) {
+    let k = font_face*9+slot;
+    font_lo = font_begin[k];
+    font_hi = font_end[k];
+    return font_lo;
+  }
+
+  proc font_directory(base,n) {
+    font_lo = base;
+    font_hi = base+n;
+    if font_u32(base) != 65536 { fail("unsupported font container"); }
+    let count = font_u16(base+4);
+    if count < 6 || count > 128 { fail("invalid font directory"); }
+    font_check(base+12,16*count);
+    var i = 0;
+    while i < count {
+      let p = base+12+i*16;
+      let slot = font_slot(font_u32(p));
+      let start = base+font_u32(p+8);
+      let size = font_u32(p+12);
+      font_check(start,size);
+      if slot >= 0 {
+        let k = font_face*9+slot;
+        if start < base+12+16*count || size == 0 || font_begin[k] != 0 {
+          fail("invalid font table");
+        }
+        font_begin[k] = start;
+        font_end[k] = start+size;
+      }
+      i = i+1;
+    }
+    let head = font_table(0);
+    let units = font_u16(head+18);
+    if font_u32(head+12) != 1594834165 || units < 16 || units > 16384 {
+      fail("invalid font head");
+    }
+    font_glyphs[font_face] = font_u16(font_table(1)+4);
+    let m = font_u16(font_table(2)+34);
+    let g = font_glyphs[font_face];
+    if m < 1 || m > g { fail("invalid font metrics"); }
+    font_long_metrics[font_face] = m;
+    font_check(font_table(3),m*4+(g-m)*2);
+    let w = font_u16(font_table(4)+4);
+    if w < 1 || w > 1000 { fail("invalid font weight"); }
+    font_weight[font_face] = w;
+    return 0;
+  }
+
+  proc font_advance(gid) {
+    let k = font_metric(gid,font_glyphs[font_face],font_long_metrics[font_face]);
+    if k < 0 { fail("invalid font glyph"); }
+    return font_u16(font_table(3)+k*4);
+  }

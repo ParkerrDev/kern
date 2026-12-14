@@ -78,6 +78,7 @@ Each row is a piece of an upstream library. The tests exercise external laws and
 | [Lossless WebP](webp) | Decode still VP8L images and compose animated frame rectangles on a transparent canvas |
 | [Texture atlas](atlas) | Slot retention and shelf resizing during allocation, trim and reset |
 | [Scroll](scroll) | Reveal and center in a clipped vertical viewport |
+| [Font measurement](font) | Static TrueType face selection, Latin shaping, kerning and UTF-8 clusters for [greedy wrapping](greedy) |
 | [Text](text) | Caret offsets across one change to displayed text |
 | [Justification](justify) | Space and tracking adjustments, residual width and line fitness |
 | [Input composition](ime) | Preedit events, UTF-8 cursor boundaries and clause targets |
@@ -93,4 +94,4 @@ Run `make rune-test` with Z3, `qemu-aarch64-static`, Lean 4, Clang, pkg-config a
 
 The [inventory](upstream.json) records 81 workspace members with 7,512 Rust files at the pinned revision. It includes dependency edges, Git trees and the upstream [MIT license](LICENSE). Run `python3 -B rune/inventory.py --check` offline, or add `--source /path/to/rune` to compare with the pinned Git objects. The file counts measure upstream scope. Counting functions, files or passing tests would overstate compatibility.
 
-The port still needs a general component tree and event lifecycle, complete layout, text shaping and input methods, multi-range editing, fonts and image decoding, GPU presentation, OS accessibility adapters, platform services, the rest of the examples and broader native window support. Each subsystem needs tests against upstream behavior including invalid input, focus order, scale and reduced motion. Upstream workspace members remain open until the port supports their full API and passes independent parity checks.
+The port still needs a general component tree and event lifecycle, complete layout, full text shaping and input methods, multi-range editing, fonts and image decoding, GPU presentation, OS accessibility adapters, platform services, the rest of the examples and broader native window support. Each subsystem needs tests against upstream behavior including invalid input, focus order, scale and reduced motion. Upstream workspace members remain open until the port supports their full API and passes independent parity checks.

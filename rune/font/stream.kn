@@ -1,0 +1,64 @@
+  proc font_read_size() {
+    var i = 0;
+    while i < FontSize.size {
+      let got = read(0,font_size,i,FontSize.size-i);
+      if got == 0 { fail("short font size"); }
+      i = i+got;
+    }
+    return font_size[0].amount;
+  }
+
+  proc font_load() {
+    let count = font_read_size();
+    if count < 1 || count > 8 { fail("invalid font count"); }
+    var base = 0;
+    font_face = 0;
+    while font_face < count {
+      let n = font_read_size();
+      if n < 12 || base+n > len(font_data) { fail("invalid font size"); }
+      var i = 0;
+      while i < n {
+        let got = read(0,font_data,base+i,n-i);
+        if got == 0 { fail("short font data"); }
+        i = i+got;
+      }
+      font_directory(base,n);
+      font_cmap();
+      font_features(6);
+      font_features(7);
+      if font_counts[font_face*2+1] == 0 && font_table(8) != 0 {
+        fail("unsupported legacy font kerning");
+      }
+      base = base+n;
+      font_face = font_face+1;
+    }
+    return count;
+  }
+
+  proc main() {
+    let faces = font_load();
+    var rows = 0;
+    while rows <= 131072 {
+      var pos = read(0,font_request,0,FontRequest.size);
+      if pos == 0 { return 0; }
+      if rows == 131072 { fail("font request limit"); }
+      while pos < FontRequest.size {
+        let got = read(0,font_request,pos,FontRequest.size-pos);
+        if got == 0 { fail("short font request"); }
+        pos = pos+got;
+      }
+      let n = font_request[0].length;
+      if n < 0 || n > len(font_text) { fail("invalid font text length"); }
+      pos = 0;
+      while pos < n {
+        let got = read(0,font_text,pos,n-pos);
+        if got == 0 { fail("short font text"); }
+        pos = pos+got;
+      }
+      font_measure(faces);
+      write(1,font_metrics,0,FontMetrics.size);
+      write(1,font_clusters,0,font_metrics[0].count*FontCluster.size);
+      rows = rows+1;
+    }
+    return 0;
+  }

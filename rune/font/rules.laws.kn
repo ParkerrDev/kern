@@ -1,0 +1,20 @@
+law table(lo,hi,p,n) =
+  main(0,lo,hi,p,n) == int(lo>=0 && hi<=8388608 && lo<=p && n>=0 && p+n<=hi)
+law index(g,n,m) = {
+  let r = main(1,g,n,m,0);
+  if g<=0 || g>=n || n>65535 || m<1 || m>n { r == -1 }
+  else { 0<=r<m && (r==g || (r==m-1 && g>=m)) }
+}
+law exact(w,v) = {
+  let r = main(2,w,v,0,0);
+  if 1<=w<=1000 && 1<=v<=1000 { r>=0 && (r==0)==(w==v) }
+  else { r == -1 }
+}
+law heavier(w,l,h) =
+  if 500<w<=h<=1000 && 1<=l<w { main(2,w,h,0,0)<main(2,w,l,0,0) } else { true }
+law regular(w,l,h) =
+  if 400<=w<=h<=500 && 1<=l<w { main(2,w,h,0,0)<main(2,w,l,0,0) } else { true }
+law lighter(w,l,h) =
+  if 1<=l<=w<400 && w<h<=1000 { main(2,w,l,0,0)<main(2,w,h,0,0) } else { true }
+law medium(w,l,h) =
+  if 400<=w<=500 && 1<=l<w && 500<h<=1000 { main(2,w,l,0,0)<main(2,w,h,0,0) } else { true }

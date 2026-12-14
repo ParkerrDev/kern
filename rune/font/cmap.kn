@@ -1,0 +1,100 @@
+  proc font_cmap() {
+    let base = font_table(5);
+    let count = font_u16(base+2);
+    if font_u16(base) != 0 || count > 64 { fail("invalid font cmap"); }
+    var best = 0;
+    var i = 0;
+    while i < count {
+      let a = base+4+8*i;
+      let platform = font_u16(a);
+      let encoding = font_u16(a+2);
+      if platform == 0 || (platform == 3 && (encoding == 1 || encoding == 10)) {
+        let sub = base+font_u32(a+4);
+        let form = font_u16(sub);
+        if form == 12 || (form == 4 && best == 0) { best = sub; }
+      }
+      i = i+1;
+    }
+    if best == 0 { fail("unsupported font cmap"); }
+    var size = font_u16(best+2);
+    if font_u16(best) == 12 { size = font_u32(best+4); }
+    font_check(best,size);
+    font_begin[font_face*9+5] = best;
+    font_end[font_face*9+5] = best+size;
+    font_lo = best;
+    font_hi = best+size;
+    var n = 0;
+    var previous = -1;
+    i = 0;
+    if font_u16(best) == 12 {
+      n = font_u32(best+12);
+      if n < 1 || n > 65536 { fail("invalid font groups"); }
+      font_check(best+16,12*n);
+      while i < n {
+        let p = best+16+i*12;
+        let first = font_u32(p);
+        let last = font_u32(p+4);
+        if first <= previous || last < first || last > 1114111 ||
+           font_u32(p+8)+last-first >= font_glyphs[font_face] {
+          fail("invalid font group");
+        }
+        previous = last;
+        i = i+1;
+      }
+    } else {
+      n = font_u16(best+6)/2;
+      if n < 1 || font_u16(best+6) != 2*n { fail("invalid font segments"); }
+      font_check(best+16,8*n);
+      while i < n {
+        let first = font_u16(best+16+2*n+2*i);
+        let last = font_u16(best+14+2*i);
+        if first <= previous || last < first { fail("invalid font segment"); }
+        previous = last;
+        i = i+1;
+      }
+      if previous != 65535 { fail("invalid font sentinel"); }
+    }
+    return 0;
+  }
+
+  proc font_lookup(code) {
+    let p = font_table(5);
+    var l = 0;
+    if font_u16(p) == 12 {
+      var h = font_u32(p+12);
+      while l < h {
+        let mid = (l+h)/2;
+        let group = p+16+12*mid;
+        if font_u32(group+4) < code { l = mid+1; } else {
+          let first = font_u32(group);
+          if first <= code { return font_u32(group+8)+code-first; }
+          h = mid;
+        }
+      }
+    } else {
+      let n = font_u16(p+6)/2;
+      var h = n;
+      while l < h {
+        let mid = (l+h)/2;
+        let seg = p+16+2*mid;
+        if font_u16(seg-2) < code { l = mid+1; } else {
+          let start = font_u16(seg+2*n);
+          if start <= code {
+            let delta = font_u16(seg+4*n);
+            let index = seg+6*n;
+            let off = font_u16(index);
+            var gid = code;
+            if off != 0 {
+              let ptr = index+off+2*(code-start);
+              if ptr < p+16+8*n || off%2 != 0 { fail("invalid font glyph offset"); }
+              gid = font_u16(ptr);
+              if gid == 0 { return 0; }
+            }
+            return (gid+delta)%65536;
+          }
+          h = mid;
+        }
+      }
+    }
+    return 0;
+  }

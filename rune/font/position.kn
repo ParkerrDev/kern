@@ -1,0 +1,50 @@
+  proc font_pair(p,left,right) {
+    let index = font_coverage(p,left);
+    if index < 0 { return 65536; }
+    if font_u16(p+4) != 4 || font_u16(p+6) != 0 { fail("unsupported font positioning"); }
+    let form = font_u16(p);
+    if form == 1 {
+      if index >= font_u16(p+8) { fail("invalid font pair set"); }
+      let pairs = font_offset(p,p+10+2*index);
+      var l = 0;
+      var h = font_u16(pairs);
+      while l < h {
+        let mid = (l+h)/2;
+        let pair = pairs+2+mid*4;
+        let second = font_u16(pair);
+        if second == right { return font_i16(pair+2); }
+        if second < right { l = mid+1; } else { h = mid; }
+      }
+      return 65536;
+    }
+    if form != 2 { fail("unsupported font pair"); }
+    let a = font_find(font_offset(p,p+8),left,1);
+    let b = font_find(font_offset(p,p+10),right,1);
+    let stride = font_u16(p+14);
+    if a >= font_u16(p+12) || b >= stride { fail("invalid font class"); }
+    return font_i16(p+16+2*(a*stride+b));
+  }
+
+  proc font_adjust(left,right) {
+    let k = font_face*2+1;
+    var i = 0;
+    var total = 0;
+    while i < font_counts[k] {
+      let lookup = font_lookups[k*16+i];
+      let count = font_u16(lookup+4);
+      var j = 0;
+      while j < count {
+        font_step();
+        var p = font_offset(lookup,lookup+6+2*j);
+        if font_u16(lookup) == 9 {
+          if font_u16(p) != 1 || font_u16(p+2) != 2 { fail("unsupported font extension"); }
+          p = p+font_u32(p+4);
+        }
+        let delta = font_pair(p,left,right);
+        if delta != 65536 { total = total+delta; j = count; }
+        j = j+1;
+      }
+      i = i+1;
+    }
+    return total;
+  }

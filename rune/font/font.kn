@@ -1,0 +1,12 @@
+include "rules.kn"
+include "layout.kn"
+task {
+  include "storage.kn"
+  include "sfnt.kn"
+  include "cmap.kn"
+  include "features.kn"
+  include "substitute.kn"
+  include "position.kn"
+  include "measure.kn"
+  include "stream.kn"
+}
