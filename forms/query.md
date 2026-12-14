@@ -54,6 +54,30 @@ without values has zero counts and null sums and extrema. On empty input,
 an aggregate without grouping columns returns one row. Grouped queries
 return no rows.
 
+## Query a stored table
+
+Use the same expressions with a [KTB1 file](storage.md). Its source name
+is always `data`. The example below sums quantities in the north region.
+
+```sh
+python3 -B -m forms export forms/examples/panel.kn sales ktb > build/sales.ktb
+python3 -B -m forms query build/sales.ktb 'data ?region=north sum(qty)' --format json
+```
+
+The command calls `forms.query.evaluate_stored(body, data)` with the
+expression and the complete file bytes. It checks the whole file, including
+unused columns, before returning a result. It keeps the columns used by
+predicates, grouping keys, projections and aggregates. If the expanded size
+estimate exceeds the limit, it reads the complete table again to count
+exact bytes. A checksum, invalid UTF-8 or integer error in an unused column
+still rejects the query.
+
+Aggregates keep a running value per group and output field. A plain
+`data count()` can return the validated row count without building rows.
+The reader still needs the whole input file in memory. The
+[query study](../bench/forms/binary.md#stored-queries) compares time and
+peak Python allocations with reading all rows first.
+
 ## Limits and checks
 
 Each query body can use up to 8,192 UTF-8 bytes and 16 filters. Results

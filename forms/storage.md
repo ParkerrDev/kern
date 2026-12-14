@@ -23,12 +23,14 @@ input before the query runs.
 ## Python API
 
 ```python
+from forms.query import evaluate_stored
 from forms.storage import decode, encode
 from forms.table import parse
 
 sales = parse("region qty\nnorth 3\n^ 7\nsouth ~")
 blob = encode(sales)
 assert decode(blob) == sales
+assert evaluate_stored("data ?region=north sum(qty)", blob).rows == ((10,),)
 ```
 
 This experimental Python codec consumes one complete table at a time. The
@@ -110,11 +112,26 @@ rest of the file format remain outside that proof.
 The file size is bounded by `MAX_FILE` (11,276,428 bytes). The reader checks
 the checksum before parsing the schema. It enforces the [table limits](table.md)
 before allocating columns, charges every reference against an 8 MiB text
-budget, then rechecks the expanded table including escaping and separators.
+budget and checks the expanded table including escaping and separators.
+A signed integer needs at most 20 decimal bytes. Each text scalar uses
+one or more UTF-8 bytes and at most six bytes after escaping. The reader
+can therefore accept a table when the header, 21 bytes per cell and six
+times the total text bytes fit. The allowance per cell covers a separator
+and either the digits, the null marker or a pair of quotes. When this
+estimate exceeds the limit, the reader counts exact literal sizes.
 It rejects unknown versions and tags, duplicate names, invalid bitmaps,
 overlong integers, malformed UTF-8, repeated literals and trailing bytes.
 
-Run `python3 -B -m unittest discover -s tests -p forms_storage.py` for wire
+The [query reader](query.md#query-a-stored-table) validates every column.
+It can skip unpacking unneeded fixed-width integers and expanding
+unneeded runs after checking their bounds. For one-byte differences, each
+step lies between -64 and 63. When the starting value allows that entire
+range for every step, the reader can skip reconstructing an unused column.
+Closer to the endpoints it checks intermediate values, even when the final
+value fits. The [Lean model](../proofs/TableStorage.md) proves the bounds
+for packed differences and expanded size. The Python reader remains trusted.
+
+Run `python3 -B -m unittest discover -s tests -p 'forms_*.py'` for wire
 fixtures, round trips, corruption tests and malformed files with recomputed
 checksums. The [fixtures](../tests/forms_storage.py) include all 12 examples
 from the [table benchmark](../bench/form_tables.py).

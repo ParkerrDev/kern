@@ -1,13 +1,25 @@
 """KTB1 column storage for validated Kern tables."""
 from binascii import crc32
-from struct import iter_unpack
+from itertools import accumulate, repeat
+from struct import unpack
+from typing import NamedTuple
 
-from .table import MAX_BYTES, MAX_CELLS, MAX_COLUMNS, MAX_ROWS, NAME, Table
+from .table import (
+    MAX_BYTES,
+    MAX_CELLS,
+    MAX_COLUMNS,
+    MAX_ROWS,
+    NAME,
+    Table,
+    _check_expansion,
+    _expansion_fits,
+)
 
 MAGIC = b"KTB1"
 PLAIN, TEXT, FIXED, DELTA, RUNS = range(1, 6)
 NULLABLE = 0x80
 MIN_I64, MAX_I64 = -(1 << 63), (1 << 63) - 1
+SMALL = tuple((n >> 1) ^ -(n & 1) for n in range(128))
 # Header and checksum, column metadata, at most ten varint bytes per
 # cell plus its presence bit, and the unescaped bytes of text literals.
 MAX_FILE = 12 + 66 * MAX_COLUMNS + 11 * MAX_CELLS + MAX_BYTES
@@ -124,73 +136,132 @@ class _Reader:
         return value
 
     def unsigned(self):
-        value = 0
-        for shift in range(0, 64, 7):
+        value = self.byte()
+        if value < 128:
+            return value
+        value &= 127
+        for shift in range(7, 64, 7):
             byte = self.byte()
             if shift == 63 and byte > 1:
                 raise ValueError("integer exceeds 64 bits")
             value |= (byte & 127) << shift
             if byte < 128:
-                if shift and byte == 0:
+                if byte == 0:
                     raise ValueError("nonminimal integer")
                 return value
         raise ValueError("unterminated integer")
 
-    def text(self, token, entries, literals):
-        index = token >> 1
-        if token & 1:
-            if index >= len(entries):
-                raise ValueError("missing text reference")
-            value, size = entries[index]
-        else:
-            size = index
-            if size > self.text_left:
+    def text(self, count, keep):
+        entries, literals, values = [], set(), []
+        body, pos, left = self.body, self.pos, self.text_left
+        end = len(body)
+        for _ in range(count):
+            if pos >= end:
+                raise ValueError("truncated column data")
+            token = body[pos]
+            if token < 128:
+                pos += 1
+            else:
+                self.pos = pos
+                token = self.unsigned()
+                pos = self.pos
+            index = token >> 1
+            if token & 1:
+                if index >= len(entries):
+                    raise ValueError("missing text reference")
+                value, size = entries[index]
+            else:
+                size = index
+                if size > left:
+                    raise ValueError("expanded text exceeds table limit")
+                if size > end - pos:
+                    raise ValueError("truncated column data")
+                value = str(body[pos:pos + size], "utf-8")
+                pos += size
+                if value in literals or "\0" in value:
+                    raise ValueError("duplicate literal or NUL in text")
+                literals.add(value)
+                entries.append((value, size))
+            # Charge references even in columns omitted from a query.
+            left -= size
+            if left < 0:
                 raise ValueError("expanded text exceeds table limit")
-            value = self.take(size).tobytes().decode("utf-8")
-            if value in literals or "\0" in value:
-                raise ValueError("duplicate literal or NUL in text")
-            literals.add(value)
-            entries.append((value, size))
-        # Charge references before materializing the table or escaping values.
-        self.text_left -= size
-        if self.text_left < 0:
-            raise ValueError("expanded text exceeds table limit")
-        return value
+            if keep:
+                values.append(value)
+        self.pos, self.text_left = pos, left
+        return values if keep else None
 
     def signed(self):
         token = self.unsigned()
         return (token >> 1) ^ -(token & 1)
 
-    def integers(self, mode, count):
+    def sequence(self, count, base, keep):
+        # An ASCII byte string has no continuation bits. This is also
+        # sufficient to establish minimality and the range of each step.
+        small = self.body[self.pos:self.pos + count].tobytes()
+        if len(small) == count and small.isascii():
+            self.pos += count
+            if base is None:
+                return list(map(SMALL.__getitem__, small)) if keep else None
+            # Every one-byte difference lies in [-64, 63].
+            safe = MIN_I64 + 64 * count <= base <= MAX_I64 - 63 * count
+            if safe and not keep:
+                return None
+            values = list(accumulate(map(SMALL.__getitem__, small), initial=base))
+            if not safe and (min(values) < MIN_I64 or max(values) > MAX_I64):
+                raise ValueError("delta exceeds i64")
+            return values if keep else None
+        values = [] if base is None else [base]
+        for _ in range(count):
+            value = self.signed()
+            if base is not None:
+                base += value
+                if not MIN_I64 <= base <= MAX_I64:
+                    raise ValueError("delta exceeds i64")
+                value = base
+            if keep:
+                values.append(value)
+        return values if keep else None
+
+    def integers(self, mode, count, keep):
         if mode == PLAIN:
-            return [self.signed() for _ in range(count)]
+            return self.sequence(count, None, keep)
         if mode == FIXED:
-            return [x for x, in iter_unpack("<q", self.take(8 * count))]
+            payload = self.take(8 * count)
+            return unpack(f"<{count}q", payload) if keep else None
         if count < 2:
             raise ValueError("delta columns need at least two values")
-        values = [self.signed()]
+        base = self.signed()
+        if mode == DELTA:
+            return self.sequence(count - 1, base, keep)
+        values = [base]
         previous = None
-        while len(values) < count:
-            length = self.unsigned() if mode == RUNS else 1
-            if not 1 <= length <= count - len(values):
+        remaining = count - 1
+        while remaining:
+            length = self.unsigned()
+            if not 1 <= length <= remaining:
                 raise ValueError("invalid delta run length")
             step = self.signed()
-            if mode == RUNS and previous == step:
+            if previous == step:
                 raise ValueError("split delta run")
-            base = values[-1]
-            if not MIN_I64 <= base + length * step <= MAX_I64:
+            last = base + length * step
+            if not MIN_I64 <= last <= MAX_I64:
                 raise ValueError("delta exceeds i64")
-            if length == 1:
-                values.append(base + step)
-            else:
-                values.extend(base + i * step for i in range(1, length + 1))
-            previous = step
-        return values
+            if keep:
+                if length == 1:
+                    values.append(last)
+                elif step == 0:
+                    values.extend(repeat(base, length))
+                else:
+                    values.extend(range(base + step, last + step, step))
+            previous, base = step, last
+            remaining -= length
+        return values if keep else None
 
-    def column(self, rows):
+    def column(self, rows, keep):
         tag = self.byte()
         if tag == 0:
-            return [None] * rows
+            return "ANY", (None,) * rows if keep else None
         mode = tag & ~NULLABLE
         if mode not in (PLAIN, TEXT, FIXED, DELTA, RUNS) or not rows:
             raise ValueError("invalid column tag")
@@ -200,21 +271,35 @@ class _Reader:
             present = self.take((rows + 7) // 8)
             if rows % 8 and present[-1] >> (rows % 8):
                 raise ValueError("nonzero bitmap padding")
-            count = sum(x.bit_count() for x in present)
+            count = int.from_bytes(present, "little").bit_count()
             if count in (0, rows):
                 raise ValueError("redundant presence bitmap")
         if mode == TEXT:
-            entries, literals = [], set()
-            values = [self.text(self.unsigned(), entries, literals) for _ in range(count)]
+            kind = "TEXT"
+            values = self.text(count, keep)
         else:
-            values = self.integers(mode, count)
-        if present is None:
-            return values
+            kind = "INTEGER"
+            values = self.integers(mode, count, keep)
+        if not keep or present is None:
+            return kind, values
         cells = iter(values)
-        return [next(cells) if present[i // 8] & (1 << (i % 8)) else None for i in range(rows)]
+        return kind, [next(cells) if present[i // 8] & (1 << (i % 8)) else None for i in range(rows)]
 
 
-def decode(data: bytes) -> Table:
+class _Scan(NamedTuple):
+    columns: tuple
+    types: tuple
+    values: tuple
+    height: int
+
+    @property
+    def rows(self):
+        if not self.columns:
+            return repeat((), self.height)
+        return zip(*self.values, strict=True)
+
+
+def _scan(data: bytes, needed=None) -> _Scan:
     if type(data) is not bytes or not 13 <= len(data) <= MAX_FILE:
         raise ValueError("invalid KTB1 file size or type")
     body = memoryview(data)[:-4]
@@ -226,13 +311,39 @@ def decode(data: bytes) -> Table:
     width, height = reader.byte(), reader.unsigned()
     if not (1 <= width <= MAX_COLUMNS and height <= MAX_ROWS and width * height <= MAX_CELLS):
         raise ValueError("invalid table dimensions")
-    columns, values = [], []
+    names, columns, types, values = set(), [], [], []
+    header = width - 1
     for _ in range(width):
         name = reader.take(reader.byte()).tobytes().decode("ascii")
-        if not NAME.fullmatch(name) or name in columns:
+        if not NAME.fullmatch(name) or name in names:
             raise ValueError("invalid or duplicate column name")
-        columns.append(name)
-        values.append(reader.column(height))
+        names.add(name)
+        header += len(name)
+        keep = needed is None or name in needed
+        kind, cells = reader.column(height, keep)
+        if keep:
+            columns.append(name)
+            types.append(kind)
+            values.append(cells)
     if reader.pos != len(body):
         raise ValueError("trailing table data")
-    return Table(tuple(columns), tuple(zip(*values, strict=True)))
+    result = _Scan(tuple(columns), tuple(types), tuple(values), height)
+    # Each UTF-8 scalar costs at least one byte. Charge all columns, even
+    # when a query needs only a few. Near the limit count exact literals.
+    if not _expansion_fits(header, width * height, MAX_BYTES - reader.text_left):
+        if len(columns) < width:
+            return _scan(data)
+        _check_expansion(header, result.columns, result.rows)
+    return result
+
+
+def decode(data: bytes) -> Table:
+    scan = _scan(data)
+    # The wire reader already validated names, dimensions, homogeneous
+    # types, i64 bounds, Unicode, nullability and expanded size. Freeze
+    # its rows here. No caller can supply an unchecked table or schema.
+    result = object.__new__(Table)
+    object.__setattr__(result, "columns", scan.columns)
+    object.__setattr__(result, "types", scan.types)
+    object.__setattr__(result, "rows", tuple(scan.rows))
+    return result

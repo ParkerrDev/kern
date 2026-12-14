@@ -4,7 +4,8 @@ import sqlite3
 import unittest
 from contextlib import closing
 
-from forms.query import evaluate
+from forms.query import evaluate, evaluate_stored
+from forms.storage import encode
 from forms.table import Table, parse, to_sqlite
 
 
@@ -16,6 +17,7 @@ class Queries(unittest.TestCase):
             rows = tuple((i, rng.choice(labels), rng.choice((None, -2, 0, 2, 5)))
                          for i in range(size))
             source = Table(("id", "item", "qty"), rows)
+            data = encode(source)
             with closing(to_sqlite(source)) as db:
                 for body, sql in (
                     ("*", "SELECT * FROM data ORDER BY rowid"),
@@ -37,6 +39,7 @@ class Queries(unittest.TestCase):
                     with self.subTest(size=size, body=body):
                         actual = evaluate("t " + body, {"t": source})
                         self.assertEqual(actual.rows, tuple(db.execute(sql)))
+                        self.assertEqual(evaluate_stored("data " + body, data), actual)
 
     def test_projection_and_chaining(self):
         sales = parse("id region qty\n1 north 3\n2 ^ 7\n3 west 10\n4 west 0\n5 east ~")
@@ -64,6 +67,8 @@ class Queries(unittest.TestCase):
             source = Table(("x",), ((endpoint,), (delta,), (-delta,)))
             with self.assertRaisesRegex(ValueError, "exceeds i64"):
                 evaluate("t sum(x)", {"t": source})
+            with self.assertRaisesRegex(ValueError, "exceeds i64"):
+                evaluate_stored("data sum(x)", encode(source))
             with closing(to_sqlite(source)) as db, self.assertRaises(sqlite3.OperationalError):
                 db.execute("SELECT sum(x) FROM data")
             filtered = evaluate(f"t ?x={endpoint} sum(x)", {"t": source})
@@ -82,6 +87,8 @@ class Queries(unittest.TestCase):
                      "t " + "id " * 65, "t " + " " * 8192 + "*"):
             with self.subTest(body=body[:80]), self.assertRaises(ValueError):
                 evaluate(body, {"t": source})
+            with self.subTest(stored=body[:80]), self.assertRaises(ValueError):
+                evaluate_stored(body.replace("t ", "data ", 1), encode(source))
         with self.assertRaises(TypeError):
             evaluate("t *", {"t": source.rows})
 

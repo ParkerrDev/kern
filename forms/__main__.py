@@ -36,8 +36,8 @@ def export(asset, output):
 
 def query_file(args):
     with args.source.open("rb") as stream:
-        data = storage.decode(stream.read(storage.MAX_FILE + 1))
-    result = query.evaluate(args.expression, {"data": data})
+        data = stream.read(storage.MAX_FILE + 1)
+    result = query.evaluate_stored(args.expression, data)
     sys.stdout.buffer.write(export(Asset("query", result), args.format))
 
 

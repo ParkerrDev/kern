@@ -269,4 +269,123 @@ theorem run_bound (base step : Int) (i count : Nat)
     have := Int.mul_nonpos_of_nonneg_of_nonpos h₀ hn
     omega
 
+
+/- The byte-at-a-time and packed paths agree when every high bit is clear. -/
+theorem short_column (bs tail : List Nat) (h : ∀ b ∈ bs, b < 128) :
+    readMany bs.length (bs ++ tail) = some (bs.map unzig, tail) := by
+  induction bs with
+  | nil => rfl
+  | cons b bs ih =>
+    simp only [List.forall_mem_cons] at h
+    have first : readSigned (b :: (bs ++ tail)) = some (unzig b, bs ++ tail) := by
+      apply (exact_signed _ _ _).mpr
+      rw [signed_unzig, zig_unzig]
+      exact ⟨by omega, by rw [put, ite_eq_left h.1]; rfl⟩
+    simp [readMany, first, ih h.2]
+
+theorem short_sum (bs : List Nat) (h : ∀ b ∈ bs, b < 128) :
+    -64 * (bs.length : Int) ≤ (bs.map unzig).sum ∧
+    (bs.map unzig).sum ≤ 63 * (bs.length : Int) := by
+  induction bs with
+  | nil => simp
+  | cons b bs ih =>
+    simp only [List.forall_mem_cons] at h
+    have := ih h.2
+    have step : -64 ≤ unzig b ∧ unzig b ≤ 63 := by
+      unfold unzig
+      split <;> omega
+    simp only [List.map_cons, List.sum_cons, List.length_cons, Int.natCast_add, Int.natCast_one]
+    omega
+
+theorem short_prefix (base : Int) (bs : List Nat) (count : Nat)
+    (h : ∀ b ∈ bs, b < 128) (len : bs.length ≤ count)
+    (lo : -(2^63) + 64 * (count : Int) ≤ base)
+    (hi : base ≤ 2^63 - 1 - 63 * (count : Int)) :
+    signed (base + (bs.map unzig).sum) := by
+  have := short_sum bs h
+  unfold signed
+  omega
+
+/- Count expanded literals in bytes, without the repeated-value shorthand. -/
+def digits (n : Nat) : Nat :=
+  if n < 10 then 1 else 1 + digits (n / 10)
+termination_by n
+decreasing_by omega
+
+theorem digit_bound (n k : Nat) (h : n < 10^(k+1)) : digits n ≤ k+1 := by
+  induction k generalizing n with
+  | zero => rw [digits, ite_eq_left (by omega)]; omega
+  | succ k ih =>
+    rw [digits]
+    split
+    · omega
+    · rw [Nat.pow_succ] at h
+      have := ih (n/10) (by omega)
+      omega
+
+def utf8 (n : Nat) : Nat :=
+  if n < 128 then 1 else if n < 2048 then 2 else if n < 65536 then 3 else 4
+
+def escaped (n : Nat) : Nat :=
+  if n ∈ [8, 9, 10, 12, 13, 34, 92] then 2 else if n < 32 then 6 else utf8 n
+
+theorem text_bound (xs : List Nat) :
+    xs.length ≤ (xs.map utf8).sum ∧ (xs.map utf8).sum ≤ 4 * xs.length ∧
+    (xs.map escaped).sum ≤ 6 * xs.length := by
+  induction xs with
+  | nil => simp
+  | cons x xs ih =>
+    have width : 1 ≤ utf8 x ∧ utf8 x ≤ 4 := by
+      unfold utf8
+      repeat' split <;> try omega
+    have escape : escaped x ≤ 6 := by
+      unfold escaped
+      repeat' split <;> try omega
+    simp only [List.map_cons, List.sum_cons, List.length_cons]
+    omega
+
+inductive Cell where
+  | null
+  | integer (x : Int) (h : signed x)
+  | text (xs : List Nat) (quoted : Bool)
+
+def literal : Cell → Nat
+  | .null => 1
+  | .integer x _ => digits x.natAbs + (if x < 0 then 1 else 0)
+  | .text xs quoted => if quoted then 2 + (xs.map escaped).sum else (xs.map utf8).sum
+
+def units (wire : Bool) : Cell → Nat
+  | .text xs _ => if wire then (xs.map utf8).sum else xs.length
+  | _ => 0
+
+theorem cell_bound (c : Cell) (wire : Bool) :
+    1 + literal c ≤ 21 + 6 * units wire c := by
+  cases c with
+  | null => simp [literal, units]
+  | integer x h =>
+    unfold signed at h
+    have := digit_bound x.natAbs 18 (by omega)
+    simp only [literal, units]
+    split <;> omega
+  | text xs quoted =>
+    have := text_bound xs
+    simp only [literal, units]
+    repeat' split <;> try omega
+
+theorem expansion_bound (cells : List Cell) (wire : Bool) :
+    (cells.map (fun c => 1 + literal c)).sum ≤
+      21 * cells.length + 6 * (cells.map (units wire)).sum := by
+  induction cells with
+  | nil => simp
+  | cons c cells ih =>
+    have := cell_bound c wire
+    simp only [List.map_cons, List.sum_cons, List.length_cons]
+    omega
+
+theorem fits (header limit : Nat) (cells : List Cell) (wire : Bool)
+    (h : header + 21 * cells.length + 6 * (cells.map (units wire)).sum ≤ limit) :
+    header + (cells.map (fun c => 1 + literal c)).sum ≤ limit := by
+  have := expansion_bound cells wire
+  omega
+
 end Kern.TableStorage

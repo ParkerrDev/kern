@@ -31,9 +31,26 @@ def _shape(columns, height):
 def _literal(value):
     if value is None:
         return "~"
+    if type(value) is int:
+        return str(value)
     if isinstance(value, str) and WORD.fullmatch(value):
         return value
     return json.dumps(value, ensure_ascii=False)
+
+
+def _expansion_fits(header, cells, text_units):
+    # One separator and at most 20 bytes for a signed integer. For text
+    # this allowance covers both quotes, plus at most six bytes per scalar.
+    return header + 21 * cells + 6 * text_units <= MAX_BYTES
+
+
+def _check_expansion(header, columns, rows):
+    size = header
+    for line, row in enumerate(rows, 2):
+        for name, value in zip(columns, row, strict=True):
+            size += 1 + len(_literal(value).encode("utf-8"))
+            if size > MAX_BYTES:
+                raise ValueError(f"line {line} column {name} expanded table exceeds {MAX_BYTES} bytes")
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,34 +63,44 @@ class Table:
         if type(self.columns) is not tuple or type(self.rows) is not tuple:
             raise ValueError("columns and rows must be tuples")
         _shape(self.columns, len(self.rows))
-        kinds = ["ANY"] * len(self.columns)
-        size = len(" ".join(self.columns))
+        width = len(self.columns)
+        kinds = ["ANY"] * width
+        text_units = 0
         for line, row in enumerate(self.rows, 2):
-            if type(row) is not tuple or len(row) != len(self.columns):
-                raise ValueError(f"line {line} expected {len(self.columns)} cells")
+            if type(row) is not tuple or len(row) != width:
+                raise ValueError(f"line {line} expected {width} cells")
             for i, value in enumerate(row):
-                where = f"line {line} column {self.columns[i]}"
+                if value is None:
+                    continue
                 if type(value) is int:
                     if not -(1 << 63) <= value < (1 << 63):
-                        raise ValueError(f"{where} exceeds i64")
+                        raise ValueError(f"line {line} column {self.columns[i]} exceeds i64")
                     kind = "INTEGER"
                 elif type(value) is str:
-                    if "\0" in value or len(value) > MAX_BYTES:
-                        raise ValueError(f"{where} contains NUL or exceeds the size limit")
+                    text_units += len(value)
+                    if text_units > MAX_BYTES:
+                        raise ValueError(f"line {line} column {self.columns[i]} expanded table exceeds {MAX_BYTES} bytes")
+                    if "\0" in value:
+                        raise ValueError(f"line {line} column {self.columns[i]} contains NUL")
+                    if not value.isascii():
+                        try:
+                            value.encode("utf-8")
+                        except UnicodeEncodeError as exc:
+                            raise ValueError(
+                                f"line {line} column {self.columns[i]} contains an unpaired surrogate"
+                            ) from exc
                     kind = "TEXT"
-                elif value is None:
-                    kind = kinds[i]
                 else:
+                    where = f"line {line} column {self.columns[i]}"
                     raise ValueError(f"{where} expected an integer, text or null")
-                if kinds[i] not in ("ANY", kind):
+                if kinds[i] == "ANY":
+                    kinds[i] = kind
+                elif kinds[i] != kind:
+                    where = f"line {line} column {self.columns[i]}"
                     raise ValueError(f"{where} expected {kinds[i]}, got {kind}")
-                kinds[i] = kind
-                try:
-                    size += 1 + len(_literal(value).encode("utf-8"))
-                except UnicodeEncodeError as exc:
-                    raise ValueError(f"{where} contains an unpaired surrogate") from exc
-                if size > MAX_BYTES:
-                    raise ValueError(f"{where} expanded table exceeds {MAX_BYTES} bytes")
+        header = len(" ".join(self.columns))
+        if not _expansion_fits(header, width * len(self.rows), text_units):
+            _check_expansion(header, self.columns, self.rows)
         object.__setattr__(self, "types", tuple(kinds))
 
 
