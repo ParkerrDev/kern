@@ -1,0 +1,113 @@
+  proc dimensions(w, h) {
+    if w < 1 || h < 1 || w > side_limit() || h > side_limit() { return 64; }
+    screen_w = w;
+    screen_h = h;
+    return 0;
+  }
+
+  proc chunk_end(p, n, limit) {
+    let end = p + n;
+    if end > limit { return -1; }
+    if bit(n, 1) == 0 { return end; }
+    if end == limit || data[end] != 0 { return -1; }
+    return end + 1;
+  }
+
+  proc webp_frame(p, end, show) {
+    if end - p < 24 || data[p + 15] > 3 { return 64; }
+    let x = 2 * field24(p);
+    let y = 2 * field24(p + 3);
+    let w = field24(p + 6) + 1;
+    let h = field24(p + 9) + 1;
+    if x + w > screen_w || y + h > screen_h || w * h > pixel_budget { return 64; }
+    pixel_budget = pixel_budget - w * h;
+    if load32(data, p + 16) != 1278758998 { return 64; }
+    let n = load32(data, p + 20);
+    if chunk_end(p + 24, n, end) != end { return 64; }
+    if lossless(p + 24, n, w, h) != 0 { return 64; }
+    if show != 0 { compose_webp(p, x, y, w, h); }
+    return 0;
+  }
+
+  proc still_webp(start, n, extended) {
+    if n < 5 { return 64; }
+    let packed = load32(data, start + 1);
+    let w = bit(packed, 16383) + 1;
+    let h = bit(shr(packed, 14), 16383) + 1;
+    if extended != 0 && (w != screen_w || h != screen_h) { return 64; }
+    if dimensions(w, h) != 0 || lossless(start, n, w, h) != 0 { return 64; }
+    copybytes(canvas, 0, pixels, 0, 4 * w * h);
+    return 0;
+  }
+
+  proc webp(wanted) {
+    var pos = 12;
+    var extended = 0;
+    var animated = 0;
+    var alpha = 1;
+    var control = 0;
+    var count = 0;
+    while pos + 8 <= size {
+      let kind = load32(data, pos);
+      let n = load32(data, pos + 4);
+      let p = pos + 8;
+      let end = chunk_end(p, n, size);
+      if end < 0 { return 64; }
+      if kind == 1480085590 {  # VP8X
+        if pos != 12 || n != 10 || bit(data[p], 193) != 0 || field24(p + 1) != 0 { return 64; }
+        if dimensions(field24(p + 4) + 1, field24(p + 7) + 1) != 0 { return 64; }
+        extended = 1;
+        animated = bit(data[p], 2);
+        alpha = bit(data[p], 16);
+      }
+      if kind == 1296649793 {  # ANIM
+        if animated == 0 || control != 0 || n != 6 { return 64; }
+        control = 1;
+      }
+      if kind == 1179471425 {  # ANMF
+        if control == 0 { return 64; }
+        var show = 0;
+        if count <= wanted { show = 1; }
+        if webp_frame(p, p + n, show) != 0 { return 64; }
+        count = count + 1;
+      }
+      if kind == 1278758998 {  # VP8L
+        if animated != 0 || count != 0 || (extended == 0 && pos != 12) { return 64; }
+        if still_webp(p, n, extended) != 0 { return 64; }
+        count = 1;
+      }
+      if kind == 540561494 || kind == 1213221953 { return 64; }
+      pos = end;
+    }
+    if pos != size || count == 0 { return 64; }
+    if animated != 0 {
+      if count != frames { return 64; }
+      if alpha == 0 { make_opaque(); }
+    } else {
+      if frames != 0 || count != 1 { return 64; }
+      frames = 1;
+    }
+    return 0;
+  }
+
+  proc main() {
+    if receive() != 0 || load32(header, 12) != 1 || size < 12 { return 64; }
+    if load32(data, 0) != 1179011410 || load32(data, 8) != 1346520407 { return 64; }
+    if load32(data, 4) != size - 8 || scan() != 0 { return 64; }
+    let time = from_bits64(load64(queries, 0));
+    if !isfinite(time) { return 64; }
+    let offset = 12 + 8 * frames;
+    if frames != 0 && sample(time, load32(header, 8), offset) != 0 { return 64; }
+    pixel_budget = 16777216;
+    group_budget = 65536;
+    neighbors();
+    if webp(load32(result, offset)) != 0 { return 64; }
+    store32(header, 0, 826753355);
+    store32(header, 4, screen_w);
+    store32(header, 8, screen_h);
+    store32(header, 12, frames);
+    write(1, header, 0, 16);
+    write(1, result, offset, 16);
+    write(1, canvas, 0, 4 * screen_w * screen_h);
+    return 0;
+  }

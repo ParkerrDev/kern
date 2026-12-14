@@ -1,0 +1,183 @@
+  # Keep carries within alternating pairs of channels.
+  proc rgba_add(a, b) {
+    let rb = 16711935;
+    let ga = 4278255360;
+    return bit(bit(a, rb) + bit(b, rb), rb) + bit(bit(a, ga) + bit(b, ga), ga);
+  }
+
+  proc rgba_average(a, b) {
+    let different = i64(bxor(u64(a), u64(b)));
+    return bit(a, b) + shr(bit(different, 4278124286), 1);
+  }
+
+  proc rgba_distance(a, b) {
+    var shift = 0;
+    var sum = 0;
+    while shift < 32 {
+      let diff = bit(shr(a, shift), 255) - bit(shr(b, shift), 255);
+      if diff < 0 { sum = sum - diff; }
+      else { sum = sum + diff; }
+      shift = shift + 8;
+    }
+    return sum;
+  }
+
+  proc rgba_extrapolate(left, top, corner, mode) {
+    var shift = 0;
+    var prediction = 0;
+    while shift < 32 {
+      let pair = bit(shr(left, shift), 255) + bit(shr(top, shift), 255);
+      let c = bit(shr(corner, shift), 255);
+      var value = pair - c;
+      if mode == 13 {
+        let mean = pair / 2;
+        value = mean + (mean - c) / 2;
+      }
+      if value < 0 { value = 0; }
+      if value > 255 { value = 255; }
+      prediction = prediction + shl(value, shift);
+      shift = shift + 8;
+    }
+    return prediction;
+  }
+
+  proc rgba_predict(mode, p, stride) {
+    if mode == 0 { return 4278190080; }
+    let left = load32(pixels, p - 4);
+    if mode == 1 { return left; }
+    let top = load32(pixels, p - stride);
+    if mode == 2 { return top; }
+    # At the right edge this address is the current row's first pixel.
+    let right = load32(pixels, p - stride + 4);
+    if mode == 3 { return right; }
+    let corner = load32(pixels, p - stride - 4);
+    if mode == 4 { return corner; }
+    if mode == 5 { return rgba_average(rgba_average(left, right), top); }
+    if mode == 6 { return rgba_average(left, corner); }
+    if mode == 7 { return rgba_average(left, top); }
+    if mode == 8 { return rgba_average(corner, top); }
+    if mode == 9 { return rgba_average(top, right); }
+    if mode == 10 { return rgba_average(rgba_average(left, corner), rgba_average(top, right)); }
+    if mode == 11 {
+      if rgba_distance(top, corner) < rgba_distance(left, corner) { return left; }
+      return top;
+    }
+    return rgba_extrapolate(left, top, corner, mode);
+  }
+
+  proc inverse_predict(w, h, bits, offset, columns) {
+    pixels[3] = bit(pixels[3] + 255, 255);
+    var pos = 4;
+    while pos < w * 4 {
+      store32(pixels, pos, rgba_add(load32(pixels, pos), load32(pixels, pos - 4)));
+      pos = pos + 4;
+    }
+    var y = 1;
+    while y < h {
+      store32(pixels, pos, rgba_add(load32(pixels, pos), load32(pixels, pos - 4 * w)));
+      pos = pos + 4;
+      let row = offset + 4 * columns * shr(y, bits);
+      var x = 1;
+      while x < w {
+        let mode = maps[row + 4 * shr(x, bits) + 1];
+        if mode > 13 { return 64; }
+        let pred = rgba_predict(mode, pos, 4 * w);
+        store32(pixels, pos, rgba_add(load32(pixels, pos), pred));
+        pos = pos + 4;
+        x = x + 1;
+      }
+      y = y + 1;
+    }
+    return 0;
+  }
+
+  proc signed_byte(value) {
+    if value >= 128 { return value - 256; }
+    return value;
+  }
+
+  proc inverse_color(w, h, bits, offset, columns) {
+    var y = 0;
+    var pos = 0;
+    while y < h {
+      let row = offset + 4 * columns * shr(y, bits);
+      var x = 0;
+      while x < w {
+        let tile = row + 4 * shr(x, bits);
+        let rb = signed_byte(maps[tile]);
+        let gb = signed_byte(maps[tile + 1]);
+        let gr = signed_byte(maps[tile + 2]);
+        let end = x + shl(1, bits);
+        while x < end && x < w {
+          let green = signed_byte(pixels[pos + 1]);
+          let red = bit(pixels[pos] + shr(gr * green, 5), 255);
+          let blue = pixels[pos + 2] + shr(gb * green, 5) + shr(rb * signed_byte(red), 5);
+          pixels[pos] = red;
+          pixels[pos + 2] = bit(blue, 255);
+          pos = pos + 4;
+          x = x + 1;
+        }
+      }
+      y = y + 1;
+    }
+    return 0;
+  }
+
+  proc palette_bits(colors) {
+    if colors <= 2 { return 3; }
+    if colors <= 4 { return 2; }
+    if colors <= 16 { return 1; }
+    return 0;
+  }
+
+  proc inverse_palette(w, h, bits, offset, colors) {
+    if colors < 1 || colors > 256 || bits != palette_bits(colors) { return 64; }
+    if offset > len(maps) - 4 * colors { return 64; }
+    var i = offset + 4;
+    while i < offset + 4 * colors {
+      store32(maps, i, rgba_add(load32(maps, i), load32(maps, i - 4)));
+      i = i + 4;
+    }
+    let group = shl(1, bits);
+    let stride = shr(w + group - 1, bits);
+    let depth = shr(8, bits);
+    let mask = shl(1, depth) - 1;
+    # Expand from the end so every packed green byte survives its last read.
+    var y = h;
+    while y > 0 {
+      y = y - 1;
+      var x = w;
+      while x > 0 {
+        x = x - 1;
+        let value = pixels[4 * (y * stride + shr(x, bits)) + 1];
+        let index = bit(shr(value, bit(x, group - 1) * depth), mask);
+        var color = 0;
+        if index < colors { color = load32(maps, offset + 4 * index); }
+        store32(pixels, 4 * (y * w + x), color);
+      }
+    }
+    return 0;
+  }
+
+  proc inverse(kind, w, h, bits, offset, colors) {
+    if w < 1 || h < 1 || w > 16384 || h > 16384 || 4 * w * h > len(pixels) { return 64; }
+    if kind == 2 {
+      var p = 0;
+      while p < 4 * w * h {
+        let green = pixels[p + 1];
+        pixels[p] = bit(pixels[p] + green, 255);
+        pixels[p + 2] = bit(pixels[p + 2] + green, 255);
+        p = p + 4;
+      }
+      return 0;
+    }
+    if offset < 0 { return 64; }
+    if kind == 3 { return inverse_palette(w, h, bits, offset, colors); }
+    if bits < 2 || bits > 9 { return 64; }
+    let edge = shl(1, bits);
+    let columns = shr(w + edge - 1, bits);
+    if offset > len(maps) - 4 * columns * shr(h + edge - 1, bits) { return 64; }
+    if kind == 0 { return inverse_predict(w, h, bits, offset, columns); }
+    if kind == 1 { return inverse_color(w, h, bits, offset, columns); }
+    return 64;
+  }

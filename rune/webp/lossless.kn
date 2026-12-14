@@ -1,0 +1,78 @@
+  # Side images never contain transforms or further entropy images.
+  proc side_image(w, h) {
+    let n = 4 * w * h;
+    if n > len(maps) - map_pos { return 64; }
+    if raster(w, h, cache_width(), 0, 1) != 0 { return 64; }
+    copybytes(maps, map_pos, pixels, 0, n);
+    return 0;
+  }
+
+  proc main_image(w, h) {
+    let cache = cache_width();
+    let spatial = take(1);
+    if cache < 0 || spatial < 0 { return 64; }
+    if spatial == 0 { return raster(w, h, cache, 0, 1); }
+    let tile = take(3) + 2;
+    if tile < 2 { return 64; }
+    let cols = tiles(w, tile);
+    let rows = tiles(h, tile);
+    if side_image(cols, rows) != 0 { return 64; }
+    var count = 1;
+    var pos = map_pos;
+    while pos < map_pos + cols * rows * 4 {
+      if maps[pos] != 0 { return 64; }
+      let group = maps[pos + 1];
+      if group >= count { count = group + 1; }
+      pos = pos + 4;
+    }
+    return raster(w, h, cache, tile, count);
+  }
+
+
+  proc lossless(start, n, width, height) {
+    if n < 5 || data[start] != 47 { return 64; }
+    bitpos = (start + 1) * 8;
+    bitend = (start + n) * 8;
+    if take(14) + 1 != width || take(14) + 1 != height { return 64; }
+    if take(4) > 1 { return 64; }
+    var w = width;
+    var count = 0;
+    var mask = 0;
+    var colors = 0;
+    map_pos = 0;
+    var more = take(1);
+    while more == 1 {
+      let kind = take(2);
+      if kind < 0 || count == 4 || bit(mask, shl(1, kind)) != 0 { return 64; }
+      mask = mask + shl(1, kind);
+      kinds[count] = kind;
+      widths[count] = w;
+      offsets[count] = map_pos;
+      scales[count] = 0;
+      if kind < 2 {
+        let bits = take(3) + 2;
+        if bits < 2 { return 64; }
+        let cols = tiles(w, bits);
+        let rows = tiles(height, bits);
+        if side_image(cols, rows) != 0 { return 64; }
+        map_pos = map_pos + cols * rows * 4;
+        scales[count] = bits;
+      }
+      if kind == 3 {
+        colors = take(8) + 1;
+        if colors == 0 || side_image(colors, 1) != 0 { return 64; }
+        map_pos = map_pos + 4 * colors;
+        scales[count] = palette_bits(colors);
+        w = tiles(w, scales[count]);
+      }
+      count = count + 1;
+      more = take(1);
+    }
+    if more != 0 || main_image(w, height) != 0 { return 64; }
+    if bitend - bitpos >= 8 { return 64; }
+    while count > 0 {
+      count = count - 1;
+      if inverse(kinds[count], widths[count], height, scales[count], offsets[count], colors) != 0 { return 64; }
+    }
+    return 0;
+  }

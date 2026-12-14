@@ -1,0 +1,169 @@
+  proc code_window() {
+    let off = bitpos / 8;
+    let shift = bit(bitpos, 7);
+    if off + 4 <= len(data) { return shr(load32(data, off), shift); }
+    var i = len(data);
+    var value = 0;
+    while i > off {
+      i = i - 1;
+      value = 256 * value + data[i];
+    }
+    return shr(value, shift);
+  }
+
+  proc take(n) {
+    if n < 0 || n > 32 || bitpos < 0 || bitend > len(data) * 8 || bitpos > bitend || n > bitend - bitpos { return -1; }
+    var value = code_window();
+    let available = 32 - bit(bitpos, 7);
+    if n > available { value = value + shl(data[bitpos / 8 + 4], available); }
+    bitpos = bitpos + n;
+    return bit(value, shl(1, n) - 1);
+  }
+
+  # Length zero holds a singleton plus one, or zero for a branching tree.
+  proc symbol(tree) {
+    if tree < 0 || tree >= 1280 || bitpos < 0 || bitend > len(data) * 8 || bitpos > bitend { return -1; }
+    let base = 16 * tree;
+    let leaf = code_count[base];
+    if leaf != 0 { return leaf - 1; }
+    var pending = code_window();
+    var prefix = 0;
+    var width = 1;
+    while width <= 15 && bitpos + width <= bitend {
+      prefix = 2 * prefix + bit(pending, 1);
+      let count = code_count[base + width];
+      if prefix < count {
+        bitpos = bitpos + width;
+        let pos = code_base[base + width] + 2 * prefix;
+        return code_symbols[pos] + 256 * code_symbols[pos + 1];
+      }
+      prefix = prefix - count;
+      pending = shr(pending, 1);
+      width = width + 1;
+    }
+    return -1;
+  }
+
+  proc code_tree(tree, alphabet) {
+    let base = 16 * tree;
+    var i = 0;
+    while i <= 15 {
+      code_count[base + i] = 0;
+      i = i + 1;
+    }
+    i = 0;
+    while i < alphabet {
+      let w = code_width[i];
+      if w != 0 { code_count[base + w] = code_count[base + w] + 1; }
+      i = i + 1;
+    }
+    var free = 1;
+    var dest = tree * 4656;
+    i = 1;
+    while i <= 15 {
+      let count = code_count[base + i];
+      free = 2 * free - count;
+      if free < 0 { return 64; }
+      code_base[base + i] = dest;
+      code_next[i] = dest;
+      dest = dest + 2 * count;
+      i = i + 1;
+    }
+    let single = dest == tree * 4656 + 2;
+    if free != 0 && (!single || code_count[base + 1] != 1) { return 64; }
+    i = 0;
+    while i < alphabet {
+      let w = code_width[i];
+      if w != 0 {
+        if single { code_count[base] = i + 1; return 0; }
+        let pos = code_next[w];
+        code_symbols[pos] = bit(i, 255);
+        code_symbols[pos + 1] = shr(i, 8);
+        code_next[w] = pos + 2;
+      }
+      i = i + 1;
+    }
+    return 0;
+  }
+
+  proc code_order(i) {
+    if i < 2 { return 17 + i; }
+    if i < 8 { return i - 2; }
+    if i == 8 { return 16; }
+    return i - 3;
+  }
+
+  proc code_lengths(tree, alphabet) {
+    let short = take(1);
+    if short < 0 { return 64; }
+    var budget = alphabet;
+    if short == 1 {
+      let pairs = take(3);
+      if pairs < 0 { return 64; }
+      budget = 2 + take(2 + 2 * pairs);
+      if budget < 2 || budget > alphabet { return 64; }
+    }
+    var previous = 8;
+    var i = 0;
+    while i < alphabet && budget > 0 {
+      let s = symbol(tree);
+      if s < 0 { return 64; }
+      budget = budget - 1;
+      if s < 16 {
+        code_width[i] = s;
+        if s != 0 { previous = s; }
+        i = i + 1;
+      } else {
+        var value = 0;
+        var extra = 3;
+        var minimum = 3;
+        if s == 16 { extra = 2; value = previous; }
+        if s == 18 { extra = 7; minimum = 11; }
+        let repeat = take(extra);
+        let end = i + minimum + repeat;
+        if repeat < 0 || end > alphabet { return 64; }
+        while i < end {
+          code_width[i] = value;
+          i = i + 1;
+        }
+      }
+    }
+    return code_tree(tree, i);
+  }
+
+  proc read_codes(tree, alphabet) {
+    if tree < 0 || tree >= 1280 || alphabet < 1 || alphabet > 2328 { return 64; }
+    let simple = take(1);
+    if simple < 0 { return 64; }
+    if simple == 1 {
+      let pair = take(1);
+      let wide = take(1);
+      if wide < 0 { return 64; }
+      let first = take(1 + 7 * wide);
+      if first < 0 || first >= alphabet { return 64; }
+      if pair == 0 { code_count[16 * tree] = first + 1; return 0; }
+      let second = take(8);
+      if second < 0 || second >= alphabet { return 64; }
+      # Rune's pinned decoder assigns simple pairs in transmission order.
+      let pos = tree * 4656;
+      code_count[16 * tree] = 0;
+      code_count[16 * tree + 1] = 2;
+      code_base[16 * tree + 1] = pos;
+      store32(code_symbols, pos, first + 65536 * second);
+      return 0;
+    }
+    let total = 4 + take(4);
+    if total < 4 { return 64; }
+    var i = 0;
+    while i < 19 {
+      var width = 0;
+      if i < total {
+        width = take(3);
+        if width < 0 { return 64; }
+      }
+      code_width[code_order(i)] = width;
+      i = i + 1;
+    }
+    if code_tree(tree, 19) != 0 { return 64; }
+    return code_lengths(tree, alphabet);
+  }
