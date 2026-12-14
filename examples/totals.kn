@@ -1,0 +1,19 @@
+table sales {
+  district fee
+  2 3
+  1 8
+  2 9
+  3 14
+  1 -7
+}
+query totals {
+  sales ?fee>=0 district sum(fee) count() +sum_fee
+}
+
+fn main(i) = if 0 <= i < len(totals) {
+  totals_sum_fee[i]
+} else {
+  -1
+}
+law pair() = totals_count[1] == 2
+law aligned() = totals_rows() == len(totals_district)

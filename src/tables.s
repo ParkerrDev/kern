@@ -10,6 +10,8 @@ str sym_column, "column"
 .bss
 .balign 8
 table_owner: .quad 0
+table_parent: .quad 0
+table_symbol: .quad 0
 table_width: .quad 0
 table_rows_name: .quad 0
 table_labels: .skip TABLE_COLS*8
@@ -17,8 +19,10 @@ table_lists: .skip TABLE_COLS*8
 table_counts: .skip TABLE_COLS*8
 table_cells: .skip TABLE_COLS*TABLE_ROWS*8
 .text
-table_declaration:
-    save
+# Keep column names and list descriptors in pairs after the table header.
+# A later query uses these offsets even after local terms are released.
+.equ TABLE_WIDTH,F_CODE
+table_start:
     cmp qword ptr [laws_only],0
     jne bad_decl
     mov qword ptr [ghost],1
@@ -32,6 +36,11 @@ table_declaration:
     je bad_main
     cat r15,r13,rows_suffix
     mov [table_rows_name],r15
+    ret
+table_declaration:
+    save
+    call table_start
+    mov qword ptr [table_symbol],offset sym_table
     want 123
     mov rbp,[here]
     xor r14d,r14d
@@ -39,12 +48,7 @@ table_declaration:
     cmp r14,TABLE_COLS
     jae large
     call table_identifier
-    mov [table_labels+r14*8],rax
-    lea r8,[rax+2]
-    cat r15,r13,table_sep,r8
-    mov [table_lists+r14*8],r15
-    cat rax,r15,list_suffix
-    mov [table_counts+r14*8],rax
+    call table_label
     inc r14
     cmp [here],rbp
     je .Ltable_header
@@ -89,14 +93,21 @@ table_declaration:
     cmp qword ptr [tok],125
     jne .Ltable_row
     call next
+table_publish:
     mov rbx,[current]
+    mov [table_parent],rbx
     call declaration_room
     mov rdi,[table_owner]
     mov [rbx],rdi
     mov [rbx+F_COUNT],r12
     mov qword ptr [rbx+F_KIND],TABLE_KIND
     prepare_name f_root,rbx,F_INDEX
-    lea rax,[rbx+F_TYPES]
+    mov rcx,[table_width]
+    mov [rbx+TABLE_WIDTH],rcx
+    shl rcx,4
+    lea rax,[rbx+F_TYPES+rcx]
+    cmp rax,offset funcs+F_STORAGE
+    ja large
     call publish_function
     call table_symbols
     mov r15,[table_rows_name]
@@ -107,15 +118,23 @@ table_declaration:
     mov r13,[table_lists+r14*8]
     mov r15,[table_counts+r14*8]
     call begin_list
+    mov rax,r14
+    shl rax,4
+    add rax,[table_parent]
+    mov rcx,[table_labels+r14*8]
+    mov [rax+F_TYPES],rcx
+    mov [rax+F_TYPES+8],rbx
     imul r8,r14,TABLE_ROWS
     lea r8,[table_cells+r8*8]
     xor r12d,r12d
+    test rbp,rbp
+    jz 2f
 1:  mov rax,[r8+r12*8]
     call list_store
     inc r12
     cmp r12,rbp
     jb 1b
-    mov [rbx+F_COUNT],r12
+2:  mov [rbx+F_COUNT],r12
     push r14
     call list_definition
     pop r14
@@ -126,6 +145,15 @@ table_declaration:
     cmp r14,[table_width]
     jb .Ltable_column
     jmp finish_data
+
+table_label:
+    mov [table_labels+r14*8],rax
+    lea r8,[rax+2]
+    cat r15,r13,table_sep,r8
+    mov [table_lists+r14*8],r15
+    cat rax,r15,list_suffix
+    mov [table_counts+r14*8],rax
+    ret
 
 # Names have the forms reader's 64-byte limit. The lexer already
 # restricts subsequent bytes to letters, underscores and digits.
@@ -172,8 +200,11 @@ table_symbols:
     save
     mov rbp,r12
     call symbol_begin
-    mov qword ptr [r12+S_KIND],offset sym_table
+    mov rax,[table_symbol]
+    mov [r12+S_KIND],rax
     mov [r12+S_COUNT],rbp
+    cmp rax,offset sym_table
+    jne 3f
     xor r14d,r14d
 1:  lea rbx,[table_labels+r14*8]
     call symbol_begin
@@ -184,5 +215,5 @@ table_symbols:
     inc r14
     cmp r14,[table_width]
     jb 1b
-    done
+3:  done
 2:  ret

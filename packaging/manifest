@@ -63,6 +63,7 @@ source src/native.s
 source src/naturals.s
 source src/order.s
 source src/parallel.s
+source src/queries.s
 source src/redundancy.s
 source src/sequences.s
 source src/session.s

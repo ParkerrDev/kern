@@ -19,6 +19,7 @@ MAX_SLOTS = 256
 class Asset:
     kind: str
     value: object
+    expression: str = ""
 
 
 def _end(text, start):
@@ -87,12 +88,14 @@ def parse(text):
             if len(assets) >= MAX_FORMS or name in assets:
                 raise ValueError("too many forms or duplicate name")
             end = _end(text, match.end())
-            value = _parse(kind, text[match.end():end].strip(" \r\n\t"), assets)
+            body = text[match.end():end].strip(" \r\n\t")
+            value = _parse(kind, body, assets)
             if isinstance(value, table.Table):
                 cells += len(value.columns)*len(value.rows)
                 if cells > table.MAX_CELLS:
                     raise ValueError("combined tables exceed the cell limit")
-            assets[name] = Asset(kind, value)
+            expression = " ".join(body.split()) if kind == "query" else ""
+            assets[name] = Asset(kind, value, expression)
         except ValueError as exc:
             line = text.count("\n", 0, start) + 1
             raise ValueError(f"line {line}, {kind} {name}: {exc}") from exc
@@ -141,24 +144,34 @@ def _fields(asset):
 def lower(assets, code):
     declarations = []
     names = set()
+    native = set()
     size = len(code.encode("utf-8"))
     for name, asset in assets.items():
-        numeric = (asset.kind == "table" and 0 < len(asset.value.rows) <= MAX_SLOTS
-                   and all(type(cell) is int for row in asset.value.rows for cell in row))
-        if numeric:
+        declaration = None
+        if (asset.kind in ("table", "query") and 0 < len(asset.value.rows) <= MAX_SLOTS
+                and all(type(cell) is int for row in asset.value.rows for cell in row)):
+            if asset.kind == "table":
+                declaration = f"table {name}{{{table.encode(asset.value)}}}\n"
+            # A nonempty native input has no nulls or untyped columns.
+            # Keep predicates against null and all mixed data in the reader.
+            elif (asset.expression.partition(" ")[0] in native
+                  and re.fullmatch(r"[a-z0-9_ ?!<>=()+*-]+", asset.expression)):
+                declaration = f"query {name}{{{asset.expression}}}\n"
+        if declaration:
             if name in names:
                 raise ValueError(f"duplicate generated function {name}")
             names.add(name)
+            native.add(name)
         for suffix, value in _fields(asset):
             fn = name + ("_" + suffix if suffix else "")
             for symbol in (fn,) if type(value) is int else (fn, f"{fn}_count"):
                 if symbol in names:
                     raise ValueError(f"duplicate generated function {symbol}")
                 names.add(symbol)
-            if numeric:
+            if declaration:
                 if suffix != "rows":
                     continue
-                source = f"table {name}{{{table.encode(asset.value)}}}\n"
+                source = declaration
             elif type(value) is int:
                 source = f"fn {fn}() = {value}\n"
             else:

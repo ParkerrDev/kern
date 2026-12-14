@@ -1106,7 +1106,7 @@ declaration:
 bad_main:
     error "E24 main requires unrestricted i64 parameters and an i64 result"
 bad_decl:
-    error "E25 expected fn, law, never, def, axiom, list, table, layout, enum, nat, seq or task"
+    error "E25 expected fn, law, never, def, axiom, list, table, query, layout, enum, nat, seq or task"
 
 # Booleans already occupy a normalized word on both targets. Only the
 # proof term and the static type change at this explicit conversion.

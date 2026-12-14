@@ -1,11 +1,11 @@
 """Exercise desktop releases and both console hosts on Linux."""
 import os
-from pathlib import Path
 import struct
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 from evaluation.builds.runner import crc32c
 
@@ -23,7 +23,7 @@ MACHINES = {"x86_64": (62, 0x8664, 0x01000007), "aarch64": (183, 0xaa64, 0x01000
 
 
 def invoke(*args, status=0):
-    result = subprocess.run(args, cwd=ROOT, capture_output=True, timeout=30)
+    result = subprocess.run(args, cwd=ROOT, capture_output=True, timeout=30, check=False)
     if result.returncode != status:
         raise AssertionError((args, result.returncode, result.stdout[-500:], result.stderr[-500:]))
     return result
@@ -52,7 +52,7 @@ class Desktop(unittest.TestCase):
         invoke(KERN, "audit", path)
         return data
 
-    def test_table_and_list_release_parity(self):
+    def test_query_table_and_list_release_parity(self):
         self.spec = ROOT / "examples/specs/prices.kn"
         for cpu in MACHINES:
             for system in ("linux", "windows", "macos"):
@@ -61,9 +61,10 @@ class Desktop(unittest.TestCase):
                     self.src = ROOT / "examples/prices.kn"
                     self.release(target, *FLAGS)
                     reference = self.out.read_bytes()
-                    self.src = ROOT / "examples/rates.kn"
-                    self.release(target, *FLAGS)
-                    self.assertEqual(self.out.read_bytes(), reference)
+                    for name in ("rates", "totals"):
+                        self.src = ROOT / f"examples/{name}.kn"
+                        self.release(target, *FLAGS)
+                        self.assertEqual(self.out.read_bytes(), reference)
 
     def compile_module(self, cpu):
         invoke(KERN, "build", self.src, "--target", cpu, "--module", "--spec", self.spec,

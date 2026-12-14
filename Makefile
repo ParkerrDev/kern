@@ -38,8 +38,10 @@ select-test: kern build/kern-locate
 .PHONY: table-test
 table-test: kern kern-cross build/kernfmt
 	PYTHONPATH=. python3 -B tests/native_tables.py
+	PYTHONPATH=. python3 -B tests/native_queries.py
 	python3 -B -m unittest tests.forms_table tests.forms_storage tests.forms_scan tests.forms_query tests.forms_persistence
 	lean -j1 -DwarningAsError=true proofs/Tables.lean
+	lean -j1 -DwarningAsError=true proofs/Queries.lean
 	lean -j1 -DwarningAsError=true proofs/TableStorage.lean
 
 .PHONY: list-test

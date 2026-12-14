@@ -92,11 +92,15 @@ list_number:
     cmp byte ptr [rax+1],0
     jne list_syntax
 2:  mov rax,[cursor]
-    cmp byte ptr [rax],45
-    je list_syntax
-    cmp byte ptr [rax],94
-    je list_syntax
-    jmp number
+    cmp byte ptr [rax],32
+    jbe number
+    cmp byte ptr [rax],'}'
+    je number
+    cmp byte ptr [rax],'#'
+    je number
+    cmp word ptr [rax],0x2f2f
+    je number
+    jmp list_syntax
 list_store:
     mov rdx,[rax]
     mov [list_terms+r12*8],rdx
@@ -118,7 +122,7 @@ publish_count:
     jmp publish_function
 
 list_syntax:
-    error "E02 expected a nonempty list of space-separated i64 literals"
+    error "E02 expected a space-separated signed integer"
 
 # Stream nested stores once. Building a new string for every prefix
 # would make transcript generation quadratic in the number of elements.
@@ -128,7 +132,12 @@ list_definition:
     cmp r12,O_LITS-2
     ja .Llist_array
     smt define_,list_smt,r13,list_parameter
-    xor r14d,r14d
+    test r12,r12
+    jnz 1f
+    # An empty projection has no valid index, including in ghost code.
+    smt s_zero,end1
+    ret
+1:  xor r14d,r14d
 1:  mov rdi,r14
     call decimal
     mov r8,rdi

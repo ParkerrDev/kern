@@ -209,6 +209,7 @@ finish:
 .include "src/function.s"
 .include "src/lists.s"
 .include "src/tables.s"
+.include "src/queries.s"
 .include "src/challenge.s"
 .include "src/fold.s"
 .include "src/parallel.s"

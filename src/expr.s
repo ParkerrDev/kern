@@ -68,7 +68,14 @@ number:
     jnz 2f
     neg rax
     jo bad_num
-2:  mov r13,rax
+2:  call literal_value
+    mov r14,rax
+    call next
+    mov rax,r14
+    done
+literal_value:
+    push r13
+    mov r13,rax
     call literal
     mov rdi,r13
     test rdi,rdi
@@ -85,10 +92,8 @@ number:
     mov qword ptr [rax+KNOWN],1
     mov [rax+LO],r13
     mov [rax+HI],r13
-    mov r14,rax
-    call next
-    mov rax,r14
-    done
+    pop r13
+    ret
 bad_num:
     error "E13 literal outside i64"
 

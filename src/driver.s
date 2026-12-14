@@ -525,8 +525,13 @@ compile_file:
     jne 7f
     call list_declaration
     jmp 4f
-7:
-    mov rdi,[lexeme]
+7:  mov rdi,[lexeme]
+    mov esi,offset query_name
+    call streq
+    jne 9f
+    call query_declaration
+    jmp 4f
+9:  mov rdi,[lexeme]
     mov esi,offset task_name
     call streq
     je task_parse

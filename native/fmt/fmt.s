@@ -61,6 +61,7 @@ names:
     keyword AXIOM, layout
     keyword AXIOM, list
     keyword AXIOM, table
+    keyword AXIOM, query
     keyword ASSUMING, assuming
     keyword PROC, proc
     keyword ELSE, else
@@ -482,7 +483,13 @@ token:
 .Laxiom_decl:
     cmp edx,5
     jne 2f
-    cmp dword ptr [rbx],0x6c626174
+    cmp dword ptr [rbx],0x72657571
+    jne 3f
+    cmp byte ptr [rbx+4],'y'
+    jne 1f
+    mov dword ptr [data_kind],3
+    jmp 1f
+3:  cmp dword ptr [rbx],0x6c626174
     jne 1f
     cmp byte ptr [rbx+4],'e'
     jne 1f
@@ -578,6 +585,17 @@ spacing:
     cmp r14d,'{'
     je line
 
+    # Preserve the interior of filter, aggregate and ordering words.
+    cmp dword ptr [data_kind],3
+    jne 1f
+    cmp dword ptr [stack_size],0
+    je 1f
+    cmp r15d,'{'
+    je 1f
+    cmp byte ptr [rbx-1],32
+    ja .Lreturn
+    jmp .Lwrap
+1:
     # A table row is a physical source line. Wrapping or joining
     # columns changes the data, including the meaning of each caret.
     cmp dword ptr [data_kind],2
