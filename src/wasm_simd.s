@@ -165,3 +165,450 @@ w_vector_body:
 1:  add eax,3
     call w_unsigned
     jmp .Llane_step
+
+# Pixel output observes only the low 32 bits. Compute four such values
+# together when every comparison and shift observes its full input.
+# Stages are uniform (0), constant across one row (1), or varying with
+# the column (2). No emitted operation can trap or access host state.
+.equ WR_LIMIT,256
+.bss
+.balign 8
+wr_count: .quad 0
+wr_stop: .quad 0
+wr_result: .quad 0
+.text
+wr_plan:
+    mov qword ptr [wr_count],0
+    cmp qword ptr [w_simd],0
+    je 1f
+    # Reserve space for the ordinary renderer and any pending named maps.
+    mov rax,[w_rows]
+    shl rax,10
+    lea rax,[rdi+rax+WR_LIMIT*32+4096]
+    cmp rax,[w_bound]
+    jbe 2f
+1:  ret
+2:  save
+    push rdi
+    mov rax,r15
+    shl rax,4
+    lea rbp,[w_meta+rax]
+    mov r12,[rbp]
+    mov r13,[rbp+16]
+    dec r13                       # omit function end
+    call wg_parse
+    jnc .Lwr_leave
+    cmp r14,offset wg_nodes+WR_LIMIT*WG_SIZE
+    ja .Lwr_leave
+    mov [wr_result],rdx
+    mov [wr_stop],r14
+    mov r15d,[rbp+8]
+    add r15d,4
+    mov ebx,offset wg_nodes
+.Lwr_plan_node:
+    mov [rbx+WR_SLOT],r15d
+    call wr_node
+    jnc .Lwr_leave
+    inc r15d
+    add rbx,WG_SIZE
+    cmp rbx,r14
+    jb .Lwr_plan_node
+    sub r15d,[rbp+8]
+    sub r15d,4
+    mov [wr_count],r15
+.Lwr_leave:
+    pop rdi
+    done
+
+# rbx is a node in topological order. Its range describes the original
+# i64 value. Unknown high bits are harmless to modular arithmetic and
+# bitwise operations, but prevent narrowing a later comparison or shift.
+wr_node:
+    mov byte ptr [rbx+WR_STAGE],0
+    mov byte ptr [rbx+WR_CODE],0
+    movzx eax,byte ptr [rbx+WG_OP]
+    test al,al
+    jz .Lwr_arg
+    cmp al,0x42
+    je .Lwr_const
+    mov r8,[rbx+WG_LEFT]
+    mov r9,[rbx+WG_RIGHT]
+    movzx ecx,byte ptr [r8+WR_STAGE]
+    test r9,r9
+    jz 1f
+    movzx edx,byte ptr [r9+WR_STAGE]
+    cmp ecx,edx
+    cmovb ecx,edx
+1:  mov [rbx+WR_STAGE],cl
+    cmp al,0x1b
+    je wr_select
+    cmp al,0x50
+    je .Lwr_zero
+    cmp al,0xad
+    je .Lwr_normalize
+    mov esi,offset wr_ops
+2:  cmp al,[rsi]
+    je 3f
+    add rsi,2
+    cmp rsi,offset wr_ops_end
+    jb 2b
+    jmp wr_reject
+3:  mov dl,[rsi+1]
+    mov [rbx+WR_CODE],dl
+    cmp al,0x72
+    jbe .Lwr_compare
+    cmp al,0x87
+    jae wr_shift
+    cmp al,0x83
+    je .Lwr_mask
+    cmp al,0x7e
+    ja wr_unknown
+    jne 4f
+    # Doubling as an add saves a vector constant and a multiply.
+    cmp byte ptr [r9+WG_OP],0x42
+    jne 4f
+    cmp qword ptr [r9+WG_BITS],2
+    jne 4f
+    dec dword ptr [r9+WG_USES]
+    # Only liveness matters here. The left input is already live or forwarded.
+    mov r9,r8
+    mov [rbx+WG_RIGHT],r8
+    mov byte ptr [rbx+WR_CODE],0xae
+    mov al,0x7c
+4:  mov r10,[r8+WR_MIN]
+    mov r11,[r8+WR_MAX]
+    cmp al,0x7e
+    je wr_multiply
+    cmp al,0x7d
+    je 4f
+    add r10,[r9+WR_MIN]
+    jo wr_unknown
+    add r11,[r9+WR_MAX]
+    jo wr_unknown
+    jmp wr_bounds
+4:  sub r10,[r9+WR_MAX]
+    jo wr_unknown
+    sub r11,[r9+WR_MIN]
+    jo wr_unknown
+    jmp wr_bounds
+.Lwr_arg:
+    mov r10,-2147483648
+    mov r11d,2147483647
+    mov eax,[rbx+WG_LOCAL]
+    cmp eax,2
+    jae wr_bounds                # guarded uniforms
+    mov ecx,2
+    sub ecx,eax
+    mov [rbx+WR_STAGE],cl
+    xor r10d,r10d
+    mov r11d,536870911           # nonempty frame fits below 2 GiB
+    jmp wr_bounds
+.Lwr_const:
+    mov r10,[rbx+WG_BITS]
+    mov r11,r10
+    jmp wr_bounds
+.Lwr_mask:
+    cmp byte ptr [r9+WG_OP],0x42
+    jne wr_unknown
+    mov r11,[r9+WG_BITS]
+    test r11,r11
+    js wr_unknown
+    xor r10d,r10d
+    jmp wr_bounds
+.Lwr_zero:
+    mov r9,r8
+.Lwr_compare:
+    call wr_pair32
+    jnc wr_reject
+.Lwr_normalize:
+    xor r10d,r10d
+    mov r11d,1
+    jmp wr_bounds
+
+.section .rodata
+wr_ops:
+    .byte 0x51,0x37, 0x52,0x38, 0x53,0x39, 0x55,0x3b
+    .byte 0x57,0x3d, 0x59,0x3f, 0x71,0x4e, 0x72,0x50
+    .byte 0x7c,0xae, 0x7d,0xb1, 0x7e,0xb5, 0x83,0x4e
+    .byte 0x84,0x50, 0x85,0x51, 0x87,0xac, 0x88,0xad
+wr_ops_end:
+.text
+
+# A product of two signed 32-bit inputs fits i64.
+wr_pair32:
+    .irp arg,r8,r9
+        cmp qword ptr [\arg+WR_MIN],-2147483648
+        jl wr_reject
+        cmp qword ptr [\arg+WR_MAX],2147483647
+        jg wr_reject
+    .endr
+    stc
+    ret
+wr_reject:
+    clc
+    ret
+wr_unknown:
+    mov r10,0x8000000000000000
+    mov r11,0x7fffffffffffffff
+wr_bounds:
+    mov [rbx+WR_MIN],r10
+    mov [rbx+WR_MAX],r11
+    stc
+    ret
+
+# Bound the four corners. Equal operands also prove nonnegativity.
+wr_multiply:
+    call wr_pair32
+    jnc wr_unknown
+    imul r10,[r9+WR_MIN]
+    mov r11,r10
+    .irp corner,1,2,3
+        mov rcx,[r8+WR_MIN+(\corner&1)*8]
+        imul rcx,[r9+WR_MIN+(\corner&2)*4]
+        cmp rcx,r10
+        cmovl r10,rcx
+        cmp rcx,r11
+        cmovg r11,rcx
+    .endr
+    cmp r8,r9
+    jne wr_bounds
+    xor r10d,r10d
+    jmp wr_bounds
+
+wr_shift:
+    cmp byte ptr [r9+WG_OP],0x42
+    jne wr_reject
+    mov rcx,[r9+WG_BITS]
+    cmp rcx,63
+    ja wr_reject
+    dec dword ptr [r9+WG_USES]    # shift counts are scalar immediates
+    mov r10,[r8+WR_MIN]
+    mov r11,[r8+WR_MAX]
+    test r10,r10
+    js 1f
+    # Nonnegative i64 inputs use a logical shift even if bit 31 is set.
+    # A shift past the proved high bit is always zero. In particular
+    # the bias in a signed division of a masked word vanishes.
+    mov rdx,r11
+    shr r11,cl
+    test r11,r11
+    jz .Lwr_shift_zero
+    mov eax,0xffffffff
+    cmp rdx,rax
+    ja wr_reject
+    mov byte ptr [rbx+WR_CODE],0xad
+    shr r10,cl
+    jmp wr_bounds
+.Lwr_shift_zero:
+    mov dword ptr [rbx+WG_OP],0x42
+    mov qword ptr [rbx+WG_BITS],0
+    mov byte ptr [rbx+WR_STAGE],0
+    xor r10d,r10d
+    jmp wr_bounds
+1:  cmp al,0x87
+    jne wr_reject
+    cmp rcx,31
+    ja wr_reject
+    call wr_pair32
+    jnc wr_reject
+    sar r10,cl
+    sar r11,cl
+    jmp wr_bounds
+
+# Recognize only selects comparing exactly their ordered alternatives.
+# The comparison was already checked for full signed 32-bit operands.
+wr_select:
+    mov rdx,[rbx+WG_TEST]
+    mov al,[rdx+WR_STAGE]
+    cmp al,cl
+    jbe 1f
+    mov [rbx+WR_STAGE],al
+1:  mov r10,[r8+WR_MIN]
+    mov r11,[r8+WR_MAX]
+    cmp [rdx+WG_LEFT],r8
+    jne .Lwr_union
+    cmp [rdx+WG_RIGHT],r9
+    jne .Lwr_union
+    mov al,[rdx+WG_OP]
+    cmp al,0x53
+    je .Lwr_min
+    cmp al,0x57
+    je .Lwr_min
+    cmp al,0x55
+    je .Lwr_max
+    cmp al,0x59
+    jne .Lwr_union
+.Lwr_max:
+    cmp r10,[r9+WR_MAX]
+    jge .Lwr_forward
+    mov byte ptr [rbx+WR_CODE],0xb8
+    cmp r10,[r9+WR_MIN]
+    cmovl r10,[r9+WR_MIN]
+    cmp r11,[r9+WR_MAX]
+    cmovl r11,[r9+WR_MAX]
+    jmp 2f
+.Lwr_forward:
+    # A proven redundant clamp (e.g. max(x,0) on a coordinate).
+    mov eax,[r8+WR_SLOT]
+    mov [rbx+WR_SLOT],eax
+    mov dword ptr [rbx+WG_USES],0
+    jmp 2f
+.Lwr_min:
+    cmp r11,[r9+WR_MIN]
+    jle .Lwr_forward
+    mov byte ptr [rbx+WR_CODE],0xb6
+    cmp r10,[r9+WR_MIN]
+    cmovg r10,[r9+WR_MIN]
+    cmp r11,[r9+WR_MAX]
+    cmovg r11,[r9+WR_MAX]
+2:  dec dword ptr [rdx+WG_USES]
+    mov qword ptr [rbx+WG_TEST],0
+    jmp wr_bounds
+.Lwr_union:
+    mov byte ptr [rbx+WR_CODE],0x52
+    cmp r10,[r9+WR_MIN]
+    cmovg r10,[r9+WR_MIN]
+    cmp r11,[r9+WR_MAX]
+    cmovl r11,[r9+WR_MAX]
+    jmp wr_bounds
+
+# Set the vector end to zero on a wide uniform. The scalar loop then
+# renders the complete frame from the unmodified i64 parameters.
+wr_frame:
+    cmp dword ptr [wr_count],0
+    je 1f
+    save
+    wb 0x20,0,0x41,0x7c,0x71       # width & -4
+    mov ebx,2
+2:  cmp rbx,rbp
+    jae 3f
+    wb 0x41,0,0x20
+    mov eax,ebx
+    call w_byte
+    wb 0xa7,0xac,0x20
+    call w_byte
+    wb 0x51,0x1b                    # select(end, 0, signed32(value) == value)
+    inc ebx
+    jmp 2b
+3:  w_pixel_local 0x21,3
+    xor r13d,r13d
+    call wr_stage
+    done
+1:  ret
+
+wr_row:
+    cmp dword ptr [wr_count],0
+    je 1f
+    save
+    w_pixel_local 0x20,3
+    wb 0x04,0x40
+    mov r13d,1
+    call wr_stage
+    # The first graph node is x. Start a fresh lane counter each row.
+    cmp dword ptr [wg_nodes+WG_USES],0
+    je 2f
+    wb 0xfd,0x0c,0,0,0,0,1,0,0,0,2,0,0,0,3,0,0,0
+    w_pixel_local 0x21,4
+2:  wb 0x03,0x40
+    mov r13d,2
+    call wr_stage
+    w_pixel_local 0x20,2
+    mov r8,[wr_result]
+    call wr_get
+    wb 0xfd,0x0b,2,0              # rows need only four-byte alignment
+    w_pixel_local 0x20,2
+    wb 0x41,16,0x6a
+    w_pixel_local 0x21,2
+    cmp dword ptr [wg_nodes+WG_USES],0
+    je 3f
+    w_pixel_local 0x20,4
+    wb 0x41,4,0xfd,0x11,0xfd,0xae,1
+    w_pixel_local 0x21,4
+3:  w_pixel_local 0x20,0
+    wb 0x41,4,0x6a
+    w_pixel_local 0x22,0
+    w_pixel_local 0x20,3
+    wb 0x49,0x0d,0,0x0b,0x0b
+    w_pixel_local 0x20,0
+    wb 0x20,0,0x49,0x04,0x40      # scalar suffix, possibly the whole row
+    done
+1:  ret
+
+wr_get:
+    wb 0x20
+    mov eax,[r8+WR_SLOT]
+    jmp w_unsigned
+
+# Each stage visits at most WR_LIMIT nodes. Dependencies live in an
+# earlier stage or precede the use in this one, including shared values.
+wr_stage:
+    mov ebx,offset wg_nodes
+.Lwr_next:
+    cmp [rbx+WR_STAGE],r13b
+    jne .Lwr_advance
+    cmp dword ptr [rbx+WG_USES],0
+    je .Lwr_advance
+    movzx eax,byte ptr [rbx+WG_OP]
+    test al,al
+    je .Lwr_input
+    cmp al,0x42
+    je .Lwr_literal
+    mov r8,[rbx+WG_LEFT]
+    call wr_get
+    mov al,[rbx+WG_OP]
+    cmp al,0xad
+    je .Lwr_one
+    cmp al,0x50
+    je .Lwr_eqz
+    mov r8,[rbx+WG_RIGHT]
+    cmp al,0x87
+    jae .Lwr_count
+    call wr_get
+    mov r8,[rbx+WG_TEST]
+    test r8,r8
+    jz .Lwr_emit
+    call wr_get
+    jmp .Lwr_emit
+.Lwr_count:
+    wb 0x41
+    mov eax,[r8+WG_BITS]
+    call w_byte
+.Lwr_emit:
+    wb 0xfd
+    movzx eax,byte ptr [rbx+WR_CODE]
+    call w_unsigned
+    jmp .Lwr_set
+.Lwr_input:
+    mov eax,[rbx+WG_LOCAL]
+    cmp eax,2
+    jb .Lwr_coordinate
+    wb 0x20
+    call w_byte
+    wb 0xa7,0xfd,0x11
+    jmp .Lwr_set
+.Lwr_coordinate:
+    test eax,eax
+    jz .Lwr_advance              # x is maintained by wr_row
+    w_pixel_local 0x20,1
+    wb 0xfd,0x11
+    jmp .Lwr_set
+.Lwr_literal:
+    wb 0x41
+    movsxd rax,dword ptr [rbx+WG_BITS]
+    call w_signed
+    wb 0xfd,0x11
+    jmp .Lwr_set
+.Lwr_one:
+    wb 0x41,1,0xfd,0x11,0xfd,0x4e  # all-ones mask to integer one
+    jmp .Lwr_set
+.Lwr_eqz:
+    wb 0x41,0,0xfd,0x11,0xfd,0x37
+.Lwr_set:
+    wb 0x21
+    mov eax,[rbx+WR_SLOT]
+    call w_unsigned
+.Lwr_advance:
+    add rbx,WG_SIZE
+    cmp rbx,[wr_stop]
+    jb .Lwr_next
+    ret

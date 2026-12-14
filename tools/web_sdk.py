@@ -33,6 +33,7 @@ def compile_examples(work):
     subprocess.run(["make", "wasm"], cwd=ROOT, check=True)
     files = {"ripples.kn": (ROOT / "docs/web/ripples.kn").read_bytes(),
              "ripples.wasm": (BUILD / "ripples.wasm").read_bytes(),
+             "ripples-simd.wasm": (BUILD / "ripples-simd.wasm").read_bytes(),
              "kern-web.html": web_demo.bundle().encode()}
     for name, methods in (("colors", ("rgba", "luma", "mix")), ("rolling", ("push", "recent", "reset")),
                           ("vectors", ("length32:f32", "length64:f64"))):

@@ -49,4 +49,22 @@ example (x : Nat) (h : x ≤ 763^2 + 848^2) :
   rw [show multiplier 768 29 = 699051 from by decide, show 29 % 64 = 29 from by decide] at proof
   exact proof
 
+/- Factor out a power of two before the bounded reciprocal. The
+   compiler checks the two products using the reduced upper bound. -/
+theorem splitQuotient {d s hi x k : Nat}
+    (positive : 0 < d) (shift : s < 64) (prefixShift : k < 64) (bounded : x ≤ hi)
+    (rounding : (hi >>> k) * excess d s < 2 ^ s)
+    (fits : (hi >>> k) * multiplier d s < 2 ^ 64) :
+    ((x >>> (k % 64)) * multiplier d s % 2 ^ 64) >>> (s % 64) = x / (2^k * d) := by
+  have reduced : x >>> k ≤ hi >>> k := by
+    simp only [Nat.shiftRight_eq_div_pow]
+    exact Nat.div_le_div_right bounded
+  rw [Nat.mod_eq_of_lt prefixShift, quotient positive shift reduced rounding fits,
+      Nat.shiftRight_eq_div_pow, Nat.div_div_eq_div_mul]
+
+example (x : Nat) (h : x ≤ 763^2 + 848^2) :
+    ((x >>> 8) * 2731 % 2^64) >>> 13 = x / 768 := by
+  exact splitQuotient (d := 3) (k := 8) (s := 13)
+    (by decide) (by decide) (by decide) h (by decide) (by decide)
+
 end WasmDivision

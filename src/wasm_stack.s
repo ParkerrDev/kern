@@ -13,7 +13,13 @@
 .equ WG_RIGHT,32
 .equ WG_TEST,40
 .equ WG_BITS,48
-.equ WG_SIZE,56
+# The renderer annotates its private decode with per-node lane information.
+.equ WR_MIN,56
+.equ WR_MAX,64
+.equ WR_STAGE,72
+.equ WR_CODE,73
+.equ WR_SLOT,76
+.equ WG_SIZE,80
 .bss
 .balign 8
 wg_nodes: .skip WG_LIMIT*WG_SIZE
@@ -22,25 +28,18 @@ wg_names: .skip (8192+32+3)*8
 wg_constants: .skip 64*8
 .text
 
-# r12..r13 bound the input. rbp points to function metadata. r14 is
-# the first free node. r15 walks an explicit stack in both passes.
-w_schedule:
-    save
-    mov r13,rdi
-    mov rax,[w_count]
-    shl rax,4
-    lea rbp,[w_meta+rax]
-    mov r12,[rbp]
+# Decode [r12,r13) using the arity and locals at rbp. Every input byte
+# adds at most one node, in dependency order. Return the root in rdx,
+# the first free node in r14, and carry clear for an unsupported body.
+wg_parse:
     mov rax,r13
     sub rax,r12
     cmp rax,WG_LIMIT-32
-    ja .Lwg_fallback
+    ja .Lwg_invalid
     mov ecx,[rbp+12]
-    test ecx,ecx
-    jz .Lwg_fallback
     add ecx,[rbp+8]
     cmp ecx,8192+32+3
-    ja .Lwg_fallback
+    ja .Lwg_invalid
     mov r11d,ecx
     xor eax,eax
     mov edi,offset wg_names
@@ -79,7 +78,7 @@ w_schedule:
     je .Lwg_op
     mov ecx,2
     cmp al,0x51
-    jb .Lwg_fallback
+    jb .Lwg_invalid
     cmp al,0x5a
     jbe .Lwg_op
     cmp al,0x71
@@ -87,37 +86,37 @@ w_schedule:
     cmp al,0x72
     je .Lwg_op
     cmp al,0x7c
-    jb .Lwg_fallback
+    jb .Lwg_invalid
     cmp al,0x7e
     jbe .Lwg_op
     cmp al,0x82
     jbe .Lwg_div
     cmp al,0x88
     jbe .Lwg_op
-    jmp .Lwg_fallback
+    jmp .Lwg_invalid
 .Lwg_select:
     cmp al,0x1b
-    jne .Lwg_fallback
+    jne .Lwg_invalid
     mov ecx,3
     jmp .Lwg_op
 .Lwg_div:
     # Only constants excluding 0 and -1 are guaranteed trap free here.
     cmp r15,offset wg_stack+16
-    jb .Lwg_fallback
+    jb .Lwg_invalid
     mov rdx,[r15-8]
     cmp byte ptr [rdx+WG_OP],0x42
-    jne .Lwg_fallback
+    jne .Lwg_invalid
     mov rdx,[rdx+WG_BYTES]
     cmp byte ptr [rdx+1],0
-    je .Lwg_fallback
+    je .Lwg_invalid
     cmp byte ptr [rdx+1],127
-    je .Lwg_fallback
+    je .Lwg_invalid
 .Lwg_op:
     mov r8d,ecx
     shl ecx,3
     sub r15,rcx
     cmp r15,offset wg_stack
-    jb .Lwg_fallback
+    jb .Lwg_invalid
     call wg_new
     mov [rdx+WG_OP],eax
 1:  dec r8d
@@ -144,24 +143,24 @@ w_schedule:
 
 .Lwg_local:
     cmp rbx,r13
-    jae .Lwg_fallback
+    jae .Lwg_invalid
     movzx ecx,byte ptr [rbx]
     inc rbx
     test cl,128
     jz 1f
     cmp rbx,r13
-    jae .Lwg_fallback
+    jae .Lwg_invalid
     movzx edx,byte ptr [rbx]
     inc rbx
     and ecx,127
     shl edx,7
     or ecx,edx
 1:  cmp ecx,r11d
-    jae .Lwg_fallback
+    jae .Lwg_invalid
     cmp al,0x20
     je 2f
     cmp r15,offset wg_stack
-    jbe .Lwg_fallback
+    jbe .Lwg_invalid
     mov rdx,[r15-8]
     mov [wg_names+rcx*8],rdx
     cmp al,0x22
@@ -170,7 +169,7 @@ w_schedule:
     jmp .Lwg_decode
 2:  mov rdx,[wg_names+rcx*8]
     test rdx,rdx
-    jz .Lwg_fallback
+    jz .Lwg_invalid
     jmp .Lwg_push
 
 .Lwg_const:
@@ -179,7 +178,7 @@ w_schedule:
     lea r8,[rbx-1]
     xor r9d,r9d
 1:  cmp rbx,r13
-    jae .Lwg_fallback
+    jae .Lwg_invalid
     imul r9d,r9d,33
     xor r9b,[rbx]
     inc rbx
@@ -189,7 +188,7 @@ w_schedule:
     mov rcx,rbx
     sub rcx,r8
     cmp rcx,11
-    ja .Lwg_fallback
+    ja .Lwg_invalid
     mov rdx,[wg_constants+r9*8]
     test rdx,rdx
     jz 2f
@@ -228,13 +227,32 @@ w_schedule:
 4:  mov [rdx+WG_BITS],rax
     jmp .Lwg_push
 
-# Every input instruction allocates at most one node. Each interior
-# node schedules its children only once. Low bit marks a pending op.
 .Lwg_root:
     cmp r15,offset wg_stack+8
-    jne .Lwg_fallback
+    jne .Lwg_invalid
     mov rdx,[r15-8]
     inc dword ptr [rdx+WG_USES]
+    stc
+    ret
+.Lwg_invalid:
+    clc
+    ret
+
+# r12..r13 bound the input. rbp points to function metadata. r14 is
+# the first free node. r15 walks an explicit stack in both passes.
+w_schedule:
+    save
+    mov r13,rdi
+    mov rax,[w_count]
+    shl rax,4
+    lea rbp,[w_meta+rax]
+    mov r12,[rbp]
+    cmp dword ptr [rbp+12],0
+    je .Lwg_fallback
+    call wg_parse
+    jnc .Lwg_fallback
+    # Each interior node schedules its children only once. Low bit
+    # marks a pending op.
     call wg_masks
     call wg_clamps
     mov ecx,[rbp+8]

@@ -348,4 +348,17 @@ theorem packedFloatGroup (pages width lanes arity count row : Nat)
   rcases layout with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
     rcases fields with rfl | rfl <;> simp at bounds ⊢ <;> omega
 
+/- A four-pixel store stays within the checked frame. Every active
+   lane and the row number fit the nonnegative range used by wr_node. -/
+theorem pixelGroup (pages width height x y : Nat)
+    (pageLimit : pages ≤ 32767) (fits : width * height ≤ pages * 16384)
+    (row : y < height) (full : x + 4 ≤ width) :
+    4 * (y * width + x) + 16 ≤ pages * 65536 ∧
+    x + 3 < 2^29 ∧ y < 2^29 ∧ pages * 65536 < 2^31 := by
+  have last := Nat.mul_le_mul_right width row
+  rw [Nat.succ_mul, Nat.mul_comm height width] at last
+  have low := Nat.mul_le_mul_left y (show 1 ≤ width by omega)
+  rw [Nat.mul_one] at low
+  omega
+
 end WasmChunks

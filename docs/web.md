@@ -8,7 +8,7 @@ Compile checked Kern functions, [stateful procedures](#keep-state-between-events
 
 [Download the SDK](downloads/kern-web.zip) · [SHA-256](downloads/kern-web.sha256)
 
-Extract the archive and open `kern-web.html` to run the shader offline. The SDK includes JavaScript and TypeScript bindings, original Kern sources, 21 compiled modules and four offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
+Extract the archive and open `kern-web.html` to run the shader offline. The SDK includes JavaScript and TypeScript bindings, original Kern sources, 22 compiled modules and four offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
 
 To rebuild, run `python3 tools/web_sdk.py` from the checkout with Node and the solver installed. The build verifies the extracted archive before replacing `build/kern-web.zip`. Add `--check` to compare against the repository copy or `--stage` to refresh the local files in `docs/downloads`.
 
@@ -305,7 +305,7 @@ The output overwrites the input prefix. All batches and frames on one instance s
 ./kern build bench/median.kn --target wasm32 --batch --simd -o build/median2.wasm
 ```
 
-In a SIMD-capable engine the same `map` API now processes two rows at a time using 128-bit vectors. One remaining row uses the scalar function. Empty batches return immediately. `main` and `render` keep their scalar behavior.
+In a SIMD-capable engine the same `map` API now processes two rows at a time using 128-bit vectors. One remaining row uses the scalar function. Empty batches return immediately. `main` still computes one result. [Frame rendering](#render-a-canvas) can process four pixels at a time.
 
 The SIMD compiler accepts straight-line kernels with at least one parameter. It supports constants, locals, normalized comparisons, select, min, max, median, bitwise operations, addition, subtraction, multiplication and constant arithmetic and logical right shifts. Calls, loops, arbitrary branches, indexing and any remaining division or remainder instructions are outside this subset. Some scalar expressions simplify before this check, including the divisions in [ripples.kn](web/ripples.kn). E08 means the requested vector kernel could not be built.
 
@@ -324,17 +324,24 @@ make solver
 make wasm
 ```
 
-To open the demo offline, run `python3 tools/web_demo.py` and open `build/kern-web.html`. The file embeds the Wasm module and works without a server.
+To open the demo offline, run `python3 tools/web_demo.py` and open `build/kern-web.html`. The file embeds both Wasm modules and works without a server.
 
-The build target compiles [ripples.kn](web/ripples.kn) into `build/ripples.wasm`. The postcondition requires an opaque 32-bit pixel. The interactive example supplies the center and phase as extra arguments. The host owns the DOM, animation clock and input events. Kern computes the pixels.
+The build target compiles [ripples.kn](web/ripples.kn) into `build/ripples.wasm` and `build/ripples-simd.wasm`. The postcondition requires an opaque 32-bit pixel. The interactive example supplies the center and phase as extra arguments. The host owns the DOM, animation clock and input events. Kern computes the pixels.
 
 ```js
-const kernel = await loadKern('./ripples.wasm')
+const kernel = await loadKern({
+  scalar: './ripples.wasm',
+  simd: './ripples-simd.wasm'
+})
 const canvas = document.querySelector('canvas')
 const pixels = kernel.render(canvas.width, canvas.height, 620, 205, 0)
 const frame = new ImageData(pixels, canvas.width, canvas.height)
 canvas.getContext('2d').putImageData(frame, 0, 0)
 ```
+
+A pure `--batch --simd` build can pack four consecutive pixels into one 16-byte store. The renderer checks the full frame against memory before writing, then evaluates shared inputs once per frame and row-dependent expressions once per row. It calls the scalar function for up to three remaining pixels in each row.
+
+Only the low 32 bits reach the canvas. The compiler tracks ranges to ensure that narrower lanes preserve comparisons and shifts. When it cannot establish that, or the graph exceeds 256 nodes, it keeps the scalar renderer. If a uniform is outside the signed 32-bit range at runtime, the whole frame takes the scalar path using the original 64-bit arguments. The [division proof](../proofs/WasmDivision.lean) covers factoring an even divisor before the reciprocal multiply. The [store proof](../proofs/WasmChunks.lean) covers the last lane and byte of each group. The interval analysis and code generator are tested separately.
 
 `render` returns a borrowed Uint8ClampedArray. Use `pixels.slice()` before another call if you need the previous frame. A subsequent draw can overwrite it, and [memory growth](https://developer.mozilla.org/en-US/docs/WebAssembly/Reference/JavaScript_interface/Memory/grow) can detach a previous view.
 
@@ -346,7 +353,7 @@ Keep [worker.mjs](web/worker.mjs) beside [kern.mjs](web/kern.mjs). Share a compi
 
 ```js
 import { compileKern, createKernWorker } from './kern.mjs'
-const module = await compileKern('./ripples.wasm')
+const module = await compileKern({ scalar: './ripples.wasm', simd: './ripples-simd.wasm' })
 const worker = await createKernWorker(module)
 try {
   const rgba = await worker.render(960, 400, 620, 205, 0)

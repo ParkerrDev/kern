@@ -33,3 +33,7 @@ print_stderr = "warn"
 [[example]]
 name = "normalize"
 crate-type = ["rlib"]
+
+[[example]]
+name = "pixels"
+crate-type = ["rlib"]

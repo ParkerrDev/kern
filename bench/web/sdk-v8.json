@@ -138,6 +138,12 @@
         "instruction_bytes": 208256,
         "no_inlining": 121316
       },
+      "ripples-simd.wasm": {
+        "sha256": "2cb8d13b8d9e86a8eac4c55033cd472556acca42f5ce512429efce80130daaba",
+        "functions": 3,
+        "instruction_bytes": 4180,
+        "no_inlining": 3628
+      },
       "ripples.wasm": {
         "sha256": "90da61b87b9675a35565532f9f6c3fcaa2272b0c17122be5784458d573d78274",
         "functions": 3,

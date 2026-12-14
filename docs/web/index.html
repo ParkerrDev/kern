@@ -24,7 +24,7 @@
         <h1>Kern for the <span>web.</span></h1>
         <p>One call per frame. Kern computes every pixel in WebAssembly.</p>
       </div>
-      <a href="ripples.wasm" download>Download .wasm <span aria-hidden="true">↓</span></a>
+      <a href="ripples.wasm" download>Download scalar .wasm <span aria-hidden="true">↓</span></a>
     </div>
     <figure>
       <canvas width="960" height="400" tabindex="0" aria-label="Two sets of ripples. Move the pointer, tap or use arrow keys to move the brighter wave."></canvas>
@@ -36,11 +36,15 @@
     <section aria-labelledby="code-title">
       <div class="bar">
         <h2 id="code-title">Run it in your app</h2>
+        <a href="ripples-simd.wasm" download>ripples-simd.wasm ↓</a>
         <a href="ripples.kn" download>ripples.kn ↓</a>
         <a href="kern.mjs" download>kern.mjs ↓</a>
       </div>
       <pre><code><em>import</em> { loadKern } <em>from</em> './kern.mjs'
-<em>const</em> kernel = <em>await</em> loadKern('./ripples.wasm')
+<em>const</em> kernel = <em>await</em> loadKern({
+  scalar: './ripples.wasm',
+  simd: './ripples-simd.wasm'
+})
 <em>const</em> pixels = kernel.render(960, 400, 620, 200, 0)
 context.putImageData(<em>new</em> ImageData(pixels, 960, 400), 0, 0)</code></pre>
       <p>Pass a 2D canvas context as <code>context</code>. The last three arguments set the wave’s center and phase.</p>

@@ -8,7 +8,10 @@ const motion = matchMedia('(prefers-reduced-motion: reduce)')
 
 async function start() {
   const context = canvas.getContext('2d', { alpha: false })
-  const kernel = await loadKern(new URL('ripples.wasm', import.meta.url))
+  const kernel = await loadKern({
+    scalar: new URL('ripples.wasm', import.meta.url),
+    simd: new URL('ripples-simd.wasm', import.meta.url)
+  })
   let x = 620, y = 205, pending = 0, elapsed = 0, frames = 0, last = 0
   hint.textContent = 'Move, tap or use the arrow keys to steer the wave.'
 

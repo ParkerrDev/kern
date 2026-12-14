@@ -22,16 +22,18 @@ def bundle():
         page = page.replace(f'"{path}"', f'"{data(WEB / path, "image/svg+xml")}"')
     page = page.replace('href="../"', 'href="https://parkerrdev.github.io/kern/"')
     for name, mime in (("ripples.kn", "text/plain"), ("kern.mjs", "text/javascript"),
-                       ("ripples.wasm", "application/wasm")):
+                       ("ripples.wasm", "application/wasm"), ("ripples-simd.wasm", "application/wasm")):
         page = page.replace(f'href="{name}" download',
                             f'href="{data(WEB / name, mime)}" download="{name}"')
 
     bindings = (WEB / "kern.mjs").read_text()
     demo = (WEB / "demo.mjs").read_text().removeprefix("import { loadKern } from './kern.mjs'")
-    binary = (WEB / "ripples.wasm").read_bytes()
-    if binary != (ROOT / "build/ripples.wasm").read_bytes():
-        raise ValueError("Published module differs from the current compiler output")
-    demo = demo.replace("new URL('ripples.wasm', import.meta.url)", f"new Uint8Array({list(binary)})")
+    for name in ("ripples.wasm", "ripples-simd.wasm"):
+        binary = (WEB / name).read_bytes()
+        url = f"new URL('{name}', import.meta.url)"
+        if binary != (ROOT / "build" / name).read_bytes() or demo.count(url) != 1:
+            raise ValueError(f"Review the demo and compiler output for {name}")
+        demo = demo.replace(url, f"new Uint8Array({list(binary)})")
     script = f'<script type="module">{bindings}\n{demo}</script>'
     return page.replace('<script type="module" src="demo.mjs"></script>', script)
 

@@ -499,16 +499,44 @@ def test_vector(page):
             }""", [list(output.read_bytes()), example.endswith("count.kn")])
         subprocess.run(["./kern", "build", "docs/web/ripples.kn", "--target", "wasm32",
                         "--batch", "--simd", "-o", output], check=True)
-        assert page.evaluate("""async bytes => {
-          const {loadKern, supportsKernSIMD} = await import('./kern.mjs')
-          const shader = await loadKern({scalar: './ripples.wasm', simd: new Uint8Array(bytes)})
+        assert output.read_bytes() == (ROOT / "web/ripples-simd.wasm").read_bytes()
+        assert page.evaluate("""async () => {
+          const {loadKern, supportsKernSIMD, createKernWorker} = await import('./kern.mjs')
+          const shader = await loadKern({scalar: './ripples.wasm', simd: './ripples-simd.wasm'})
+          const scalar = await loadKern('./ripples.wasm')
+          const worker = await createKernWorker(shader.module)
+          try {
+            for (const w of [957,958,959,960]) {
+              const args = [w,43,384,123,513]
+              const expected = scalar.render(...args)
+              const actual = shader.render(...args)
+              const other = await worker.render(...args)
+              if (expected.length !== actual.length || expected.length !== other.length ||
+                  !expected.every((v,i) => v === actual[i] && v === other[i])) return false
+            }
+          } finally { worker.close() }
           const batch = shader.prepareMap(7333)
           for (let i = 0; i < batch.input.length; i++) batch.input[i] = BigInt(i * 31 % 1024)
           const expected = batch.input.slice()
           const out = batch.run()
           return supportsKernSIMD() && out.buffer === batch.input.buffer &&
             out.every((v,i) => v === shader.run(...expected.subarray(i*5, i*5+5)))
-        }""", list(output.read_bytes()))
+        }""")
+
+
+def test_offline_shader(browser):
+    with ZipFile(ROOT / "downloads/kern-web.zip") as sdk:
+        demo = sdk.read("kern-web/kern-web.html").decode()
+        for name in ("ripples.wasm", "ripples-simd.wasm"):
+            assert sdk.read("kern-web/" + name) == (ROOT / "web" / name).read_bytes()
+    page = browser.new_page(offline=True, reduced_motion="reduce", viewport={"width": 360, "height": 800})
+    try:
+        page.set_content(demo)
+        page.wait_for_function("document.querySelector('output').textContent.includes('ms compute')")
+        assert page.evaluate("""() => document.documentElement.scrollWidth <= innerWidth &&
+          document.querySelectorAll('a[download][href^="data:application/wasm"]').length === 2""")
+    finally:
+        page.close()
 
 
 def test_view(browser, width):
@@ -570,6 +598,7 @@ if __name__ == "__main__":
             executable = shutil.which("chromium") if name == "chromium" else None
             browser = getattr(engines, name).launch(executable_path=executable)
             try:
+                test_offline_shader(browser)
                 for width in (1280, 375):
                     test_view(browser, width)
             finally:

@@ -183,7 +183,9 @@ If you own a whole disposable ArrayBuffer, `await worker.runTransferred(bytes, 8
 | utf8 | Bytes | Status 0 for valid UTF-8 or 1 for invalid input. Allow at least 11 output bytes for a diagnostic before failure. |
 | paint | One .krs packet | RGBA bytes in row order |
 | paint-compact | One .krs packet up to 1024 × 1024, 512 × 512 atlases and 4096 records | Same RGBA format |
-| ripples | Use `loadKern` with the pure batch interface | Call `render(width, height, centerX, centerY, phase)` to obtain a pixel view |
+| ripples | Use `loadKern({ scalar: './ripples.wasm', simd: './ripples-simd.wasm' })` | Call `render(width, height, centerX, centerY, phase)` to obtain a pixel view |
+
+The browser loads one shader based on SIMD support. The SIMD variant computes four pixels at a time and handles the last one to three columns individually. Both files use the same interface. Copy the view with `slice()` to keep it across calls.
 
 ## Process files larger than memory
 

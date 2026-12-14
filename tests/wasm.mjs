@@ -1514,6 +1514,18 @@ async function constantQuotients() {
       assert.equal(wide.run(n), (n<0n ? 0n : n)/d)
     }
   }
+  for (const d of [6n,10n,28n,768n,65538n,3n<<50n]) {
+    const file = program(`fn main(x) = clamp(x,0,2147483647)/${d}`)
+    const simd = await build(file,['--batch','--simd'])
+    const inputs = BigInt64Array.from([...edges,d-1n,d,d+1n,2147483646n,2147483647n])
+    const actual = simd.map(inputs)
+    for (const [i,x] of inputs.entries()) {
+      const expected = (x < 0n ? 0n : x > 2147483647n ? 2147483647n : x)/d
+      assert.equal(actual[i],expected)
+      assert.equal(simd.run(x),expected)
+    }
+    rows += inputs.length
+  }
   console.log(`${rows} bounded quotients matched BigInt`)
 }
 
@@ -1546,6 +1558,76 @@ async function signedArithmetic() {
   await test('min(max(x,-1),100)', x => x< -1n ? -1n : x<100n ? x : 100n)
   await test('{ let y=max(x,0); min(y,100)-y }', x => x>100n ? 100n-x : 0n)
   console.log(`${rows} signed division, remainder and clamp results matched BigInt`)
+}
+
+async function vectorFrames() {
+  let pixels = 0
+  const deep = length => Array.from({length}, (_,i) =>
+    `let v${i}=bnot(${i ? 'v'+(i-1) : 'x'});`).join('\n')
+  for (const [source, packed] of [
+    ['docs/web/ripples.kn', true], ['bench/median.kn', true], ['examples/mask.kn', true],
+    ['bench/between.kn', true],
+    ['fn main(x,y,u) = bxor(x,bit(y,u))', true],
+    ['fn main(x,y,u) = bxor(x,bit(bxor(y,u),4294967295)/2)', true],
+    ['fn main(x,y) = x+0*y', true], ['fn main(x,y) = y+0*x', true],
+    ['fn main(x,y,u) = bxor(2*max(clamp(x,0,1023),0),bxor(u,y))', true],
+    ['fn main(x,y,u) = { let n=clamp(x,0,1023); n*n+clamp(u,-999,999)*clamp(y,0,1023) }', true],
+    ['fn main(x,y,u) = int(!(x == y) && y>=u)', true],
+    ['fn main(x,y,u) = bxor(min(max(0,u),x),y)', true],
+    ['fn main(x,y,u) = min(bor(x,4294967296),max(u,y))', false],
+    ['fn main(x,y,u) = max(clamp(x,0,1023)+clamp(u,0,2147483647),y)', false],
+    ['fn main(x,y,u) = bxor(max(0,u)/4294967296,bxor(x,y))', true],
+    ['fn main(x,y,u) = bxor(max(0,bor(u,4294967296))/4294967296,bxor(x,y))', false],
+    ['fn main(x,y,u) = bxor(x,bxor(y,u)/2)', false],
+    [`fn main(x,y) = { ${deep(180)} bxor(v179,y) }`, true],
+    [`fn main(x,y) = { ${deep(260)} bxor(v259,y) }`, false],
+  ]) {
+    const file = program(source)
+    const scalar = await build(file,['--batch'])
+    const vector = await build(file,['--batch','--simd'])
+    if (source === 'docs/web/ripples.kn') {
+      assert.deepEqual(readFileSync(dir+'/test.wasm'),readFileSync('docs/web/ripples-simd.wasm'))
+    }
+    if (process.env.KERN_WABT) {
+      const wat = run('wasm2wat',[dir+'/test.wasm'])
+      const render = wat.slice(wat.lastIndexOf('(func (;'))
+      assert.equal(render.includes('v128.store'), packed, source)
+      if (source === 'docs/web/ripples.kn') {
+        assert.match(render, /i32x4\.min_s/)
+        assert.match(render, /i32x4\.shr_u/)
+      }
+    }
+    const { memory, render } = vector.instance.exports
+    const dest = new Uint32Array(memory.buffer)
+    const guard = 0xdeadbeef
+    dest.fill(guard)
+    const args = Array(vector.arity-2).fill(0n)
+    render(0,-1,...args)
+    render(-1,0,...args)
+    for (const dims of [[5,3277],[16385,1],[-1,1],[65536,65536]]) {
+      assert.throws(() => render(...dims,...args), WebAssembly.RuntimeError)
+    }
+    assert.ok(dest.every(v => v === guard))
+    const bounds = [-2147483649n,-2147483648n,-5n,0n,31n,2147483647n,2147483648n,lo,hi]
+    for (const u of args.length ? bounds : [0n]) {
+      if (args.length) args[0] = u
+      for (const width of [1,2,3,4,5,6,7,8,9,31,32,33,1025]) {
+        const height = 3
+        const end = width*height
+        dest.fill(guard,0,end+1)
+        render(width,height,...args)
+        assert.equal(dest[end],guard)
+        for (let i=0;i<end;i++) {
+          const expected = scalar.run(i%width,Math.floor(i/width),...args)
+          assert.equal(dest[i],Number(BigInt.asUintN(32,expected)), `${file} ${u} pixel ${i}`)
+        }
+        pixels += end
+      }
+    }
+    render(128,128,...args)
+    assert.equal(dest.at(-1),Number(BigInt.asUintN(32,scalar.run(127,127,...args))))
+  }
+  console.log(`${pixels} packed and fallback pixels matched the scalar function`)
 }
 
 async function vectorBatches() {
@@ -1603,6 +1685,7 @@ try {
   await groupedBatches()
   await libraries()
   await vectorBatches()
+  await vectorFrames()
   await language()
   await boundaries()
   await preparedBatches()

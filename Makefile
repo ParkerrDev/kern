@@ -20,6 +20,7 @@ clean:
 .PHONY: wasm wasm-test wasm-browser wasm-bench wasm-paint
 wasm: kern
 	./kern build docs/web/ripples.kn --target wasm32 --batch -o build/ripples.wasm
+	./kern build docs/web/ripples.kn --target wasm32 --batch --simd -o build/ripples-simd.wasm
 
 wasm-test: kern
 	node tests/wasm.mjs

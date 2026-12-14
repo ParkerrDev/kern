@@ -480,7 +480,15 @@ w_division:
 w_reciprocal:
     mov r9,rax
     mov r10,[r12+HI]
-    bsr rcx,r9
+    # A positive even divisor d = 2^s * odd can use a smaller
+    # reciprocal after a shift. This often keeps the product in 32 bits
+    # for packed pixels. The original literal stays intact on failure.
+    cmp qword ptr [w_simd],0
+    je 1f
+    bsf rcx,r9
+    shr r9,cl
+    shr r10,cl
+1:  bsr rcx,r9
     mov r11d,1
     shl r11,cl
 .Lrecip_try:
@@ -507,7 +515,12 @@ w_reciprocal:
     test rdx,rdx
     jnz .Lrecip_fallback
     mov rdi,rsi
-    mov rax,r8
+    cmp r9,[w_literal_value]
+    je 1f
+    bsf rax,[w_literal_value]
+    call w_const
+    wb 0x88
+1:  mov rax,r8
     call w_const
     wb 0x7e
     bsf rax,r11
@@ -1344,13 +1357,23 @@ w_map:
     call w_byte
 .endm
 w_render:
+    call wr_plan
     w_open
-    wb 1,3,0x7f                  # x, y, destination
-    wb 0x20,0,0x45,0x20,1,0x45,0x72,0x04,0x40,0x0f,0x0b
+    cmp dword ptr [wr_count],0
+    je 1f
+    wb 2,4,0x7f                  # x, y, destination, end of full groups
+    mov eax,[wr_count]
+    call w_unsigned
+    wb 0x7b
+    jmp 2f
+1:  wb 1,3,0x7f                  # x, y, destination
+2:  wb 0x20,0,0x45,0x20,1,0x45,0x72,0x04,0x40,0x0f,0x0b
     wb 0x20,0,0xad,0x20,1,0xad,0x7e
     wb 0x3f,0,0xad,0x42,14,0x86,0x56,0x04,0x40,0,0x0b
+    call wr_frame
     wb 0x03,0x40,0x41,0
     w_pixel_local 0x21,0
+    call wr_row
     wb 0x03,0x40
     w_pixel_local 0x20,2
     w_pixel_local 0x20,0
@@ -1376,7 +1399,10 @@ w_render:
     wb 0x41,1,0x6a
     w_pixel_local 0x22,0
     wb 0x20,0,0x49,0x0d,0,0x0b
-    w_pixel_local 0x20,1
+    cmp dword ptr [wr_count],0
+    je 1f
+    call w_end                   # remaining pixels
+1:  w_pixel_local 0x20,1
     wb 0x41,1,0x6a
     w_pixel_local 0x22,1
     wb 0x20,1,0x49,0x0d,0,0x0b,0x0b
