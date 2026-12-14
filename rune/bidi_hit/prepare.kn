@@ -1,0 +1,196 @@
+  proc bh_px(bits):f32 { return from_bits32(u64(bits)); }
+
+  proc bh_check(bits) {
+    if bit(bits,2147483647) > 1266679808 { fail("invalid hit coordinate"); }
+    return 0;
+  }
+
+  proc bh_width(bits):f32 {
+    if bits < 0 || bits > 1266679808 { fail("invalid hit width"); }
+    return bh_px(bits);
+  }
+
+  proc bh_start(i) {
+    if i == 0 { return 0; }
+    return bd_atoms[i-1].stop;
+  }
+
+  proc bh_lead(i):f32 {
+    if bd_atoms[i].level%2 == 1 { return bh_right[i]; }
+    return bh_left[i];
+  }
+
+  proc bh_trail(i):f32 {
+    if bd_atoms[i].level%2 == 1 { return bh_left[i]; }
+    return bh_right[i];
+  }
+
+  # Logical stop i has neighbors i-1 and i. The newline has no caret
+  # width. Its visual slot can be at either edge of the row.
+  proc bh_primary(row,i):f32 {
+    let first = bh_spans[row].first;
+    let edge = bh_spans[row].edge;
+    if first == edge { return bh_px(bh_lines[row].origin); }
+    let base = bd_size[0].base;
+    if i == first {
+      if bd_atoms[i].level%2 == base { return bh_lead(i); }
+      if base == 1 { return bh_right[bh_visual[bh_spans[row].last-1]]; }
+      return bh_left[bh_visual[first]];
+    }
+    if i == edge {
+      if bd_atoms[i-1].level%2 == base { return bh_trail(i-1); }
+      if base == 1 { return bh_left[bh_visual[first]]; }
+      return bh_right[bh_visual[bh_spans[row].last-1]];
+    }
+    var rev = 0;
+    if bh_position[i-1] > bh_position[i] { rev = 1; }
+    if bh_prior(bd_atoms[i-1].level%2,bd_atoms[i].level%2,rev) == 1 {
+      return bh_trail(i-1);
+    }
+    return bh_lead(i);
+  }
+
+  proc bh_less(a,b) {
+    if bh_x[a] < bh_x[b] { return 1; }
+    if bh_x[a] > bh_x[b] { return 0; }
+    return bh_tie(a,b,bd_size[0].base);
+  }
+
+  # Each row contributes a separate stop at its end, including at
+  # shared soft bytes. Bottom-up merge sort keeps long RTL lines bounded.
+  proc bh_sort(row) {
+    let first = bh_spans[row].first+row;
+    let end = bh_spans[row].edge+row+1;
+    var i = first;
+    while i < end {
+      bh_x[i] = bh_primary(row,i-row);
+      bh_sorted[i] = i;
+      i = i+1;
+    }
+    var width = 1;
+    while width < end-first {
+      i = first;
+      while i < end {
+        var a = i;
+        let mid = bd_min(i+width,end);
+        var b = mid;
+        let stop = bd_min(mid+width,end);
+        while i < stop {
+          if b == stop || (a < mid && bh_less(bh_sorted[a],bh_sorted[b]) == 1) {
+            bh_temp[i] = bh_sorted[a];
+            a = a+1;
+          } else {
+            bh_temp[i] = bh_sorted[b];
+            b = b+1;
+          }
+          i = i+1;
+        }
+      }
+      i = first;
+      while i < end {
+        bh_sorted[i] = bh_temp[i];
+        i = i+1;
+      }
+      width = width*2;
+    }
+    i = first;
+    while i < end {
+      bh_rank[bh_sorted[i]] = i;
+      i = i+1;
+    }
+    return 0;
+  }
+
+  proc bh_metrics(row) {
+    bh_check(bh_lines[row].origin);
+    bh_check(bh_lines[row].top);
+    bh_check(bh_lines[row].bottom);
+    bh_check(bh_lines[row].y0);
+    bh_check(bh_lines[row].y1);
+    let top = bh_px(bh_lines[row].top);
+    let bottom = bh_px(bh_lines[row].bottom);
+    if top >= bottom || bh_px(bh_lines[row].y0) > top || bh_px(bh_lines[row].y1) < bottom ||
+       (row > 0 && bh_px(bh_lines[row-1].bottom) > top) { fail("invalid hit band"); }
+    bd_lines[row].stop = bh_lines[row].stop;
+    return 0;
+  }
+
+  proc bh_prepare(size,mode,version,atoms,lines) {
+    if lines < 1 || lines > 65537 || atoms < 0 || atoms > 65536 { fail("invalid hit counts"); }
+    # Plain Rune layout shapes each tab as one space. Preserve byte
+    # offsets and restore the field buffer before answering queries.
+    if size < 0 || size > 65536 { fail("invalid hit size"); }
+    var tabs = 0;
+    var pos = 0;
+    while pos < size {
+      if gb_text[pos] == 9 {
+        bh_temp[tabs] = pos;
+        tabs = tabs+1;
+        gb_text[pos] = 32;
+      }
+      pos = pos+1;
+    }
+    bd_analyze(size,mode,version);
+    while tabs > 0 {
+      tabs = tabs-1;
+      gb_text[bh_temp[tabs]] = 9;
+    }
+    if bd_size[0].atoms != atoms { fail("hit grapheme count"); }
+    var row = 0;
+    while row < lines {
+      bh_metrics(row);
+      row = row+1;
+    }
+    bd_order(lines);
+    bh_size = size;
+    bh_count = lines;
+    bh_mixed = 0;
+    row = 0;
+    var r = 0;
+    var j = 0;
+    while row < lines {
+      let first = j;
+      bh_spans[row].first = first;
+      bh_spans[row].mixed = 0;
+      let origin = bh_px(bh_lines[row].origin);
+      var x = origin;
+      while r < bd_size[0].runs && bd_runs[r].row == row {
+        let level = bd_runs[r].level;
+        if level%2 != bd_size[0].base {
+          bh_spans[row].mixed = 1;
+          bh_mixed = 1;
+        }
+        var k = 0;
+        while k < bd_runs[r].last-bd_runs[r].first {
+          let i = bd_index(bd_runs[r].first,bd_runs[r].last,level,k);
+          if bh_atoms[i].stop != bd_atoms[i].stop { fail("hit grapheme end"); }
+          bh_visual[j] = i;
+          bh_position[i] = j;
+          bh_left[i] = x;
+          x = x+bh_width(bh_atoms[i].width);
+          if x > f32(16777216) { fail("hit row too wide"); }
+          bh_right[i] = x;
+          k = k+1;
+          j = j+1;
+        }
+        r = r+1;
+      }
+      let advance = bh_width(bh_lines[row].advance);
+      let delta = x-(origin+advance);
+      if delta > f32(1)/f32(2) || delta < -f32(1)/f32(2) { fail("hit advance mismatch"); }
+      bh_spans[row].last = j;
+      bh_spans[row].edge = j;
+      let newline = bh_width(bh_lines[row].newline);
+      if j > first {
+        let c = gb_scalar(bd_atoms[j-1].start);
+        if c == 10 || c == 13 || c == 8232 || c == 8233 {
+          if bh_atoms[j-1].width != 0 || row+1 == lines { fail("invalid hit newline"); }
+          bh_spans[row].edge = j-1;
+        }
+      }
+      if bh_spans[row].edge == j && newline != f32(0) { fail("unexpected hit newline"); }
+      bh_sort(row);
+      row = row+1;
+    }
+    return 0;
+  }

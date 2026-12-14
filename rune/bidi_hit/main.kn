@@ -1,0 +1,4 @@
+fn main(op,a,b,c,d) =
+  if op==0 { bh_prior(a,b,c) } else {
+  if op==1 { bh_tie(a,b,c) } else {
+  if op==2 { bh_up(a,b,c,d) } else { bh_side(a,b,c) } } }

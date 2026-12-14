@@ -1,0 +1,9 @@
+law same(p,r) req 0<=p<=1 && 0<=r<=1 = main(0,p,p,r,0)==1
+law seam(p,r) req 0<=p<=1 && 0<=r<=1 = (main(0,p,1-p,r,0)==1)==(p==r)
+law invalid(p,n,r) req p<0 || n>1 || r<0 = main(0,p,n,r,0)==-1
+law ltr(a,b) = (main(1,a,b,0,0)==1)==(a<b)
+law rtl(a,b) = main(1,a,b,1,0)==main(1,b,a,0,0)
+law soft(a,b) = (main(2,a,b,0,1)==1)==(a==b)
+law hard(a,b,h) = main(2,a,b,1,h)==0 && main(2,a,b,h,0)==0
+law reverse(l,h) req 0<=l<=1 && 0<=h<=1 = main(3,1,l,h,0)==l
+law direct(l) req 0<=l<=1 = main(3,0,l,0,0)==1-l && main(3,0,l,1,0)==0

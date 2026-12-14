@@ -1,0 +1,14 @@
+# At an opposite-direction seam the visual order of the neighbors
+# identifies the enclosing direction. Use its edge.
+fn bh_prior(p,n,rev) =
+  if 0<=p<=1 && 0<=n<=1 && 0<=rev<=1 { int(p==n || p==rev) } else { -1 }
+
+# Equal x sorts by byte ascending for LTR, descending for RTL.
+fn bh_tie(a,b,base) =
+  if base==0 { int(a<b) } else { int(b<a) }
+
+fn bh_up(at,stop,hard,more) = int(at==stop && hard==0 && more==1)
+
+# Side of a direct hit on a single-direction row.
+fn bh_side(rtl,left,hard) =
+  if rtl==1 { left } else { int(left==0 && hard==0) }

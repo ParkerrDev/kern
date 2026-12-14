@@ -1,0 +1,106 @@
+include "field/cluster.kn"
+include "grapheme/properties.kn"
+include "grapheme/rules.kn"
+include "grapheme/layout.kn"
+include "bidi/data.kn"
+include "bidi/rules.kn"
+include "bidi/layout.kn"
+include "bidi_hit/rules.kn"
+include "bidi_hit/layout.kn"
+layout HitRequest { size:i32, mode:i32, version:i32, atoms:i32, lines:i32, count:i32 }
+layout HitQuery { op:i32, a:u32, b:u32, width:u32 }
+layout HitCount { count:i32 }
+task {
+  buf gb_text[65536];
+  buf gb_stops: GraphemeStops[1];
+  buf bh_req: HitRequest[1];
+  buf bh_query: HitQuery[1];
+  buf bh_reply: HitCount[1];
+  include "bidi/storage.kn"
+  include "bidi_hit/storage.kn"
+  include "grapheme/scan.kn"
+  include "bidi/explicit.kn"
+  include "bidi/resolve.kn"
+  include "bidi/analyze.kn"
+  include "bidi/order.kn"
+  include "bidi_hit/prepare.kn"
+  include "bidi_hit/cursor.kn"
+  include "bidi_hit/selection.kn"
+
+  proc bh_read() {
+    let size = bh_req[0].size;
+    let atoms = bh_req[0].atoms;
+    let lines = bh_req[0].lines;
+    let count = bh_req[0].count;
+    if size < 0 || size > 65536 || atoms < 0 || atoms > size ||
+       lines < 1 || lines > atoms+1 || count < 1 || count > 65536 { fail("invalid hit header"); }
+    var pos = 0;
+    while pos < size {
+      let n = read(0,gb_text,pos,size-pos);
+      if n == 0 { fail("short hit text"); }
+      pos = pos+n;
+    }
+    pos = 0;
+    while pos < lines*HitLine.size {
+      let n = read(0,bh_lines,pos,lines*HitLine.size-pos);
+      if n == 0 { fail("short hit lines"); }
+      pos = pos+n;
+    }
+    pos = 0;
+    while pos < atoms*HitAtom.size {
+      let n = read(0,bh_atoms,pos,atoms*HitAtom.size-pos);
+      if n == 0 { fail("short hit atoms"); }
+      pos = pos+n;
+    }
+    bh_prepare(size,bh_req[0].mode,bh_req[0].version,atoms,lines);
+    return 0;
+  }
+
+  proc bh_answer() {
+    var pos = 0;
+    while pos < HitQuery.size {
+      let n = read(0,bh_query,pos,HitQuery.size-pos);
+      if n == 0 { fail("short hit query"); }
+      pos = pos+n;
+    }
+    let op = bh_query[0].op;
+    let a = bh_query[0].a;
+    let b = bh_query[0].b;
+    let stroke = bh_query[0].width;
+    if op == 2 && stroke == 0 {
+      let count = bh_select(a,b);
+      bh_reply[0].count = count;
+      write(1,bh_reply,0,HitCount.size);
+      if count > 0 { write(1,bh_boxes,0,count*HitBox.size); }
+      return 0;
+    }
+    if op == 0 { bh_caret(a,b,bh_width(stroke)); } else {
+      if op != 1 { fail("invalid hit query"); }
+      bh_hit(bh_px(a),bh_px(b),bh_width(stroke));
+    }
+    write(1,bh_result,0,HitCaret.size);
+    return 0;
+  }
+
+  proc main() {
+    var batch = 0;
+    while batch <= 4096 {
+      var pos = read(0,bh_req,0,HitRequest.size);
+      if pos == 0 { return 0; }
+      if batch == 4096 { fail("hit batch limit"); }
+      while pos < HitRequest.size {
+        let n = read(0,bh_req,pos,HitRequest.size-pos);
+        if n == 0 { fail("short hit header"); }
+        pos = pos+n;
+      }
+      bh_read();
+      var i = 0;
+      while i < bh_req[0].count {
+        bh_answer();
+        i = i+1;
+      }
+      batch = batch+1;
+    }
+    return 0;
+  }
+}

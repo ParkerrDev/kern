@@ -1,0 +1,180 @@
+  proc bh_boundary(at) {
+    var lo = 0;
+    var hi = bd_size[0].atoms;
+    while lo < hi {
+      let mid = (lo+hi)/2;
+      if bd_atoms[mid].stop <= at { lo = mid+1; } else { hi = mid; }
+    }
+    if bh_start(lo) != at { fail("invalid hit boundary"); }
+    return lo;
+  }
+
+  proc bh_affinity(row,at) {
+    let hard = bh_spans[row].last-bh_spans[row].edge;
+    var more = 0;
+    if row+1 < bh_count { more = 1; }
+    return bh_up(at,bd_lines[row].stop,hard,more);
+  }
+
+  proc bh_row(at,side) {
+    var lo = 0;
+    var hi = bh_count-1;
+    while lo < hi {
+      let mid = (lo+hi)/2;
+      if at < bd_lines[mid].stop || (side == 1 && bh_affinity(mid,at) == 1) {
+        hi = mid;
+      } else { lo = mid+1; }
+    }
+    return lo;
+  }
+
+  proc bh_caret(at,side,stroke:f32) {
+    if side < 0 || side > 1 { fail("invalid hit affinity"); }
+    if bit(i64(to_bits(stroke)),2147483647) > 1266679808 || stroke < f32(0) {
+      fail("invalid hit stroke");
+    }
+    let i = bh_boundary(at);
+    let row = bh_row(at,side);
+    let slot = i+row;
+    let pos = bh_rank[slot];
+    bh_result[0].at = at;
+    bh_result[0].side = side;
+    bh_result[0].before = -1;
+    bh_result[0].row = row;
+    bh_result[0].x0 = i64(to_bits(bh_x[slot]));
+    bh_result[0].x1 = i64(to_bits(bh_x[slot]+stroke));
+    bh_result[0].y0 = bh_lines[row].y0;
+    bh_result[0].y1 = bh_lines[row].y1;
+    bh_result[0].prev = -1;
+    bh_result[0].pside = -1;
+    bh_result[0].next = -1;
+    bh_result[0].nside = -1;
+    if pos > bh_spans[row].first+row {
+      let prev = bh_start(bh_sorted[pos-1]-row);
+      bh_result[0].prev = prev;
+      bh_result[0].pside = bh_affinity(row,prev);
+    }
+    if pos < bh_spans[row].edge+row {
+      let next = bh_start(bh_sorted[pos+1]-row);
+      bh_result[0].next = next;
+      bh_result[0].nside = bh_affinity(row,next);
+    }
+    return 0;
+  }
+
+  proc bh_band(y:f32) {
+    var lo = 0;
+    var hi = bh_count-1;
+    while lo < hi {
+      let mid = (lo+hi)/2;
+      if y < bh_px(bh_lines[mid].bottom) { hi = mid; } else { lo = mid+1; }
+    }
+    if lo > 0 && y < bh_px(bh_lines[lo].top) {
+      if bh_mixed == 0 || y-bh_px(bh_lines[lo-1].bottom) <= bh_px(bh_lines[lo].top)-y {
+        return lo-1;
+      }
+    }
+    return lo;
+  }
+
+  proc bh_nearest(row,x:f32) {
+    var lo = bh_spans[row].first+row;
+    var hi = bh_spans[row].edge+row;
+    if x <= bh_x[bh_sorted[lo]] { return bh_start(bh_sorted[lo]-row); }
+    if x >= bh_x[bh_sorted[hi]] { return bh_start(bh_sorted[hi]-row); }
+    while lo+1 < hi {
+      let mid = (lo+hi)/2;
+      if bh_x[bh_sorted[mid]] < x { lo = mid; } else { hi = mid; }
+    }
+    let a = bh_x[bh_sorted[lo]];
+    let b = bh_x[bh_sorted[hi]];
+    if x-a <= (b-a)/f32(2) { return bh_start(bh_sorted[lo]-row); }
+    return bh_start(bh_sorted[hi]-row);
+  }
+
+  # Physical cluster under a press, independent of the primary caret.
+  proc bh_under(row,x:f32) {
+    var lo = bh_spans[row].first;
+    var hi = bh_spans[row].last;
+    while lo < hi {
+      let mid = (lo+hi)/2;
+      if bh_right[bh_visual[mid]] < x { lo = mid+1; } else { hi = mid; }
+    }
+    return lo;
+  }
+
+  proc bh_direct(row,x:f32,j,stroke:f32) {
+    let rtl = bd_size[0].base;
+    let end = bd_lines[row].stop;
+    let first = bh_start(bh_spans[row].first);
+    let last = bh_spans[row].last;
+    let edge = bh_spans[row].edge;
+    if bh_mixed == 1 && x <= bh_px(bh_lines[row].origin) {
+      if rtl == 1 { return bh_caret(end,1,stroke); }
+      return bh_caret(first,0,stroke);
+    }
+    var k = j;
+    if j == last {
+      if bh_mixed == 1 {
+        if edge < last { return bh_caret(bh_start(edge),0,stroke); }
+        if rtl == 1 { return bh_caret(first,0,stroke); }
+        return bh_caret(end,1,stroke);
+      }
+      if last == bh_spans[row].first { return bh_caret(end,0,stroke); }
+      k = last-1;
+    }
+    let i = bh_visual[k];
+    let half = bh_px(bh_atoms[i].width)/f32(2);
+    var left = 0;
+    if bh_mixed == 1 {
+      if x-bh_left[i] <= half { left = 1; }
+    } else {
+      if x <= bh_left[i]+half { left = 1; }
+    }
+    var hard = 0;
+    if i == edge { hard = 1; }
+    let side = bh_side(rtl,left,hard);
+    if side == 1 { return bh_caret(bd_atoms[i].stop,1,stroke); }
+    return bh_caret(bd_atoms[i].start,0,stroke);
+  }
+
+  proc bh_hit(x:f32,y:f32,stroke:f32) {
+    bh_check(i64(to_bits(x)));
+    bh_check(i64(to_bits(y)));
+    let row = bh_band(y);
+    let j = bh_under(row,x);
+    let last = bh_count-1;
+    let rtl = bd_size[0].base;
+    if bh_mixed == 1 && rtl == 0 && y <= bh_px(bh_lines[0].top) && x <= bh_px(bh_lines[0].origin) {
+      bh_caret(0,0,stroke);
+    } else {
+      if bh_mixed == 1 && rtl == 0 && y >= bh_px(bh_lines[last].bottom) &&
+         x >= bh_px(bh_lines[last].origin)+bh_px(bh_lines[last].advance) {
+        bh_caret(bh_size,1,stroke);
+      } else {
+        if bh_spans[row].mixed == 1 {
+          let at = bh_nearest(row,x);
+          bh_caret(at,bh_affinity(row,at),stroke);
+        } else {
+          bh_direct(row,x,j,stroke);
+        }
+      }
+    }
+    if bh_mixed == 1 && bh_result[0].at == bh_size { bh_result[0].side = 1; }
+    if bh_spans[row].mixed == 1 && j < bh_spans[row].last {
+      var k = j;
+      if bh_visual[k] == bh_spans[row].edge { k = k+1; }
+      if k < bh_spans[row].last && x >= bh_left[bh_visual[k]] {
+        bh_result[0].before = bd_atoms[bh_visual[k]].start;
+        return 0;
+      }
+    }
+    if bh_result[0].side == 1 && bh_result[0].at > 0 {
+      let slot = bh_boundary(bh_result[0].at)-1;
+      let c = gb_scalar(bd_atoms[slot].start);
+      if c != 10 && c != 13 && c != 8232 && c != 8233 {
+        bh_result[0].before = bd_atoms[slot].start;
+      }
+    }
+    return 0;
+  }

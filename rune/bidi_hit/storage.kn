@@ -1,0 +1,17 @@
+  buf bh_atoms: HitAtom[65536];
+  buf bh_lines: HitLine[65537];
+  buf bh_spans: HitSpan[65537];
+  buf bh_result: HitCaret[1];
+  buf bh_boxes: HitBox[65536];
+  words bh_visual[65536];
+  words bh_position[65536];
+  words bh_left:f32[65536];
+  words bh_right:f32[65536];
+  words bh_x:f32[131073];
+  words bh_sorted[131073];
+  words bh_temp[131073];
+  words bh_rank[131073];
+  var bh_size;
+  var bh_count;
+  var bh_mixed;
+  var bh_tail:f64;

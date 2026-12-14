@@ -1,0 +1,5 @@
+layout HitAtom { stop:i32, width:u32 }
+layout HitLine { stop:i32, origin:u32, advance:u32, top:u32, bottom:u32, y0:u32, y1:u32, newline:u32 }
+layout HitSpan { first:i32, last:i32, edge:i32, mixed:i32 }
+layout HitCaret { at:i32, side:i32, before:i32, row:i32, x0:u32, y0:u32, x1:u32, y1:u32, prev:i32, pside:i32, next:i32, nside:i32 }
+layout HitBox { row:i32, x0:u32, y0:u32, x1:u32, y1:u32 }

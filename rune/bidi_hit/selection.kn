@@ -1,0 +1,85 @@
+  # Ascending intervals belong to one row. Keep the previous right
+  # edge in binary64 for Rune's half-pixel merge threshold.
+  proc bh_interval(n,row,left:f64,right:f64) {
+    if right <= left { return n; }
+    if n > 0 && bh_boxes[n-1].row == row && left <= bh_tail+f64(1)/f64(2) {
+      if right > bh_tail {
+        bh_tail = right;
+        bh_boxes[n-1].x1 = i64(to_bits(f32(right)));
+      }
+      return n;
+    }
+    bh_boxes[n].row = row;
+    bh_boxes[n].x0 = i64(to_bits(f32(left)));
+    bh_boxes[n].x1 = i64(to_bits(f32(right)));
+    bh_boxes[n].y0 = bh_lines[row].y0;
+    bh_boxes[n].y1 = bh_lines[row].y1;
+    bh_tail = right;
+    return n+1;
+  }
+
+  proc bh_fragments(n,row,a,b) {
+    let first = bh_spans[row].first;
+    let last = bh_spans[row].last;
+    let origin = f64(bh_px(bh_lines[row].origin));
+    let end = origin+f64(bh_px(bh_lines[row].advance));
+    var count = n;
+    var newline = f64(0);
+    if b >= last { newline = f64(bh_px(bh_lines[row].newline)); }
+    if bd_size[0].base == 1 { count = bh_interval(count,row,origin-newline,origin); }
+    if a <= first && last <= b {
+      count = bh_interval(count,row,origin,end);
+    } else {
+      var j = first;
+      var x = origin;
+      while j < last {
+        let i = bh_visual[j];
+        let next = x+f64(bh_px(bh_atoms[i].width));
+        if a <= i && i < b { count = bh_interval(count,row,x,next); }
+        x = next;
+        j = j+1;
+      }
+    }
+    if bd_size[0].base == 0 { count = bh_interval(count,row,end,end+newline); }
+    return count;
+  }
+
+  # Adjacent selected rows can overlap when content extends past the
+  # line bands. Split the highlight at the next row's block start.
+  proc bh_seam(first,mid,end) {
+    let row = bh_boxes[mid].row;
+    let seam = bh_lines[row].top;
+    if bh_px(bh_boxes[mid-1].y1) > bh_px(bh_boxes[mid].y0) {
+      var i = first;
+      while i < mid {
+        if bh_px(bh_boxes[i].y1) > bh_px(seam) { bh_boxes[i].y1 = seam; }
+        i = i+1;
+      }
+      while i < end {
+        if bh_px(bh_boxes[i].y0) < bh_px(seam) { bh_boxes[i].y0 = seam; }
+        i = i+1;
+      }
+    }
+    return 0;
+  }
+
+  proc bh_select(anchor,focus) {
+    let start = bd_min(anchor,focus);
+    let stop = bd_max(anchor,focus);
+    let a = bh_boundary(start);
+    let b = bh_boundary(stop);
+    if a == b { return 0; }
+    var row = bh_row(start,0);
+    var prev = 0;
+    var n = 0;
+    while row < bh_count && bh_spans[row].first < b {
+      let mid = n;
+      n = bh_fragments(n,row,a,b);
+      if n > mid {
+        if mid > 0 { bh_seam(prev,mid,n); }
+        prev = mid;
+      }
+      row = row+1;
+    }
+    return n;
+  }
