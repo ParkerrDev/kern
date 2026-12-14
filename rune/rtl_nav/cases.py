@@ -35,12 +35,14 @@ SEQUENCES = (
 
 
 def stops(text):
-    # The synthetic alphabet contains only single bases, LF, these
+    # The synthetic alphabet contains only single bases, hard separators, these
     # Arabic marks and trailing join controls. No host segmentation.
     off = 0
+    prev = ""
     for c in text:
-        if not ('\u064b' <= c <= '\u0652' or c in '\u200c\u200d'):
+        if not ((prev == "\r" and c == "\n") or '\u064b' <= c <= '\u0652' or c in '\u200c\u200d'):
             yield off
+        prev = c
         off += len(c.encode())
     yield off
 
@@ -61,11 +63,15 @@ def traces(text, sparse=False):
                     yield other, at, side, FREE, ((key, 0),)
 
 
-def batches(stress=False):
-    cases = mixed_stress() if stress else CASES
+def batches(stress=False, hard=False):
+    if hard:
+        from rune.rtl_wrap.hard import HARD, stress_hard
+        cases = stress_hard() if stress else HARD
+    else:
+        cases = mixed_stress() if stress else CASES
     for start in range(0, len(cases), 32):
         batch = [(c, list(traces(c[0], stress))) for c in cases[start:start+32]]
-        if not stress and start == 0:
+        if not hard and not stress and start == 0:
             # Exercise every accepted chord on a shared wrap boundary,
             # in both directions and with or without a selection.
             sample = ("سَلام AV.txt", 0, 72, 17, 1)
@@ -83,7 +89,7 @@ def packet(case, rows, version):
     if version:
         data = bytearray(words(len(raw), mode, version, pixels, width, anywhere, len(rows)))
     else:
-        data = bytearray(words(len(raw), width, mode, pixels, anywhere, len(rows)))
+        data = bytearray(words(len(raw), width, mode, pixels, anywhere & 1, len(rows)))
     data.extend(raw)
     for anchor, focus, side, goal, sequence in rows:
         data.extend(words(anchor, focus, side))

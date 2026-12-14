@@ -58,3 +58,20 @@
     rw_rows[row].last = last;
     return 0;
   }
+
+  # An empty field has one line measured with a space, but no
+  # editable placeholder byte. Adjust its sole indexed position.
+  proc rw_placeholder(pixels,width) {
+    font_face = 0;
+    let space = font_lookup(32);
+    if space == 0 { fail("missing wrap placeholder"); }
+    let scale = f32(pixels)/f32(font_u16(font_table(0)+18));
+    let advance = f32(font_advance(space))*scale;
+    bh_lines[0].advance = i64(to_bits(advance));
+    if bd_size[0].base == 1 {
+      let origin = f32(width)-advance;
+      bh_lines[0].origin = i64(to_bits(origin));
+      bh_x[0] = origin;
+    }
+    return 0;
+  }

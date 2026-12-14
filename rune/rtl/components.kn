@@ -167,13 +167,15 @@
     var i = 0;
     while i < n {
       rt_script[i] = 0;
-      if hard == 1 && gb_text[bd_atoms[i].start] == 10 {
+      if rt_hard(gb_scalar(bd_atoms[i].start),hard) == 1 {
+        # Use the same internal marker for every break. Preserve
+        # both input bytes of CRLF in the original atom range.
         rt_letter[i] = 10;
         rt_control[i] = 0;
         rt_mask[i] = 0;
         rt_mark[i] = 0;
       } else {
-        let status = rt_prepare(i,hard);
+        let status = rt_prepare(i,bd_min(hard,1));
         if status != 0 { return status; }
       }
       i = i+1;

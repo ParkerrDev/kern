@@ -21,3 +21,9 @@ fn rt_mixed(c,enabled) =
 # script order, which can differ from the bidi run's logical order.
 fn rt_backward(script,level) =
   int((script==1 && level%2==1) || (script==2 && level%2==0))
+
+# The caller has already found grapheme boundaries, so CRLF starts
+# with CR and is visited once. Single-line shaping uses policy zero.
+fn rt_hard(c,policy) =
+  int((policy==1 && c==10) ||
+      (policy==2 && (c==10 || c==13 || c==8232 || c==8233)))

@@ -28,7 +28,7 @@ def packet(case, version, actions=()):
     if version:
         header = words(len(raw), mode, version, pixels, width, anywhere, len(actions))
     else:
-        header = words(len(raw), mode, width, pixels, anywhere, len(actions))
+        header = words(len(raw), mode, width, pixels, anywhere & 1, len(actions))
     return header+raw+b"".join(words(*q) for q in actions)
 
 
@@ -40,12 +40,17 @@ def rust(exe, cases, queries=None):
     return execute(command, data)
 
 
-def encode(row):
+def encode(row, empty=False):
     # Rune walks runs and glyphs visually. Repack with byte-sorted records
     # without calculating any line end, direction, width or position.
     values = list(map(int, row.split()))
     count = values[0]
     lines = [values[i:i+9] for i in range(1, 1+9*count, 9)]
+    if empty:
+        # Rune measures a placeholder space but exposes no editable
+        # cluster. Keep its metrics, map its synthetic byte to zero.
+        assert count == 1 and lines[0][0] == 1 and len(values) == 10
+        lines[0][0] = 0
     pos = 1+9*count
     clusters = []
     while pos < len(values):
@@ -76,7 +81,7 @@ def encode(row):
 def capture(exe, cases):
     rows = rust(exe, cases).splitlines()
     assert len(rows) == len(cases)
-    return list(map(encode, rows))
+    return [encode(row, not case[0]) for row, case in zip(rows, cases, strict=True)]
 
 
 def replay(cmd, cases, version, queries=None):

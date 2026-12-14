@@ -4,4 +4,6 @@ fn main(op,i,r,u,f,k,a) =
   if op==2 { rw_index(i,r,u) } else {
   if op==3 { rw_round(i) } else {
   if op==4 { rt_mixed(i,r) } else {
-  if op==5 { rw_script(i,r) } else { rt_backward(i,r) } } } } } }
+  if op==5 { rw_script(i,r) } else {
+  if op==6 { rt_backward(i,r) } else {
+  if op==7 { rt_hard(i,r) } else { rw_policy(i) } } } } } } } }
