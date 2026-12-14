@@ -48,6 +48,43 @@ theorem separate (a : Fact n) (x y : Term n) :
   have neg := not_congr (feasible (.both a (.eq x y)))
   simpa [holds, atBit, Classical.not_forall] using neg
 
+/- A whole-word inequality in the assumptions needs a single position
+   where its operands can differ under the same equalities. These can
+   include the equality obtained by negating a disequality goal. -/
+theorem guarded (a : Fact n) (x y : Term n) :
+    (∃ e : Env n, holds e a ∧ eval e x ≠ eval e y) ↔
+      (∀ i : Fin 64, ∃ q < 2^n, atBit (row n q) i.val a) ∧
+      (∃ i : Fin 64, ∃ q < 2^n, atBit (row n q) i.val a ∧
+        (eval (row n q) x).getLsbD i.val ≠ (eval (row n q) y).getLsbD i.val) := by
+  constructor
+  · rintro ⟨e, ha, hd⟩
+    refine ⟨(feasible a).mp ⟨e, ha⟩, Classical.byContradiction fun noBit => ?_⟩
+    apply hd
+    apply BitVec.eq_of_getLsbD_eq
+    intro i hi
+    apply Classical.byContradiction
+    intro hne
+    apply noBit
+    refine ⟨⟨i, hi⟩, _, bound e i, (fact_iff e a).mp ha i hi, ?_⟩
+    simpa only [local_bit e i hi] using hne
+  · rintro ⟨allBits, i, q, _, hi, diff⟩
+    let pick (j : Fin 64) := if j = i then q else Classical.choose (allBits j)
+    refine ⟨assemble n pick, (fact_iff _ _).mpr ?_, ?_⟩
+    · intro k hk
+      let j : Fin 64 := ⟨k, hk⟩
+      rw [assembled_row pick j]
+      change atBit (row n (pick j)) j.val a
+      by_cases h : j = i
+      · simpa [pick, h] using hi
+      · simpa [pick, h] using (Classical.choose_spec (allBits j)).2
+    · intro eq
+      apply diff
+      have hx := local_bit (assemble n pick) i.val i.isLt x
+      have hy := local_bit (assemble n pick) i.val i.isLt y
+      rw [assembled_row pick i, eq] at hx
+      rw [assembled_row pick i] at hy
+      simpa [pick] using hx.trans hy.symm
+
 /- The native implementation replaces the same set of positions in
    every input. The mask selects new bits where a row is admissible and
    either no previous row was found or this row falsifies the goal. -/
@@ -62,4 +99,5 @@ end Kern.WordProof
 
 #print axioms Kern.WordProof.feasible
 #print axioms Kern.WordProof.separate
+#print axioms Kern.WordProof.guarded
 #print axioms Kern.WordProof.pick_bits

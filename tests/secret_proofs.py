@@ -12,7 +12,7 @@ import tempfile
 from listing_proofs import ROOT, CONTRACT, digest, need, run
 
 PINS = {
-    "src/bitwise.s": "573bf982495ca5ae71d23ca56d5c615bf918e9be70f64dcc7732b9ce241ab6f1",
+    "src/bitwise.s": "09440e0387533ae855f7d4704ccb8b751e73efdaf52cbcf1cd381cfb2e44de37",
     "src/geometry.s": "f748803f04a924990d974d4adc27ff10243211aeea40b3cd5912a4543cffe039",
     "src/icons.s": "0aad8a1a5af2a1caa5ab1c8208605325572cbaa932fea672a18818669fd2255a",
     "src/mesh.s": "dd290d98ab12c1d73f2eadd846d2aa10bff5eb57f147da35518ab3422fe55c2a",

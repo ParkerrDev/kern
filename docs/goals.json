@@ -29,7 +29,7 @@
     "evidence": "docs/verification.md",
     "remaining": "Expand theorem coverage and independent proof replay through generated instructions, runtime and platform interfaces. State the allowed inputs, assumptions and trusted code for each claim.",
     "status": "OPEN",
-    "progress": "Kern checks laws, impossibility claims and loop invariants. It proves supported bitwise laws by default and rechecks counterexamples. Lean covers the word proof rules and selected emitted function bodies. Independent bit-vector checks covered 192 generated laws on both CPUs."
+    "progress": "Kern checks laws, impossibility claims and loop invariants. It proves supported bitwise laws by default, including that every nonzero XOR mask changes its input. Lean covers the word proof rules and selected emitted function bodies. Independent bit-vector checks covered 320 generated laws on both CPU targets and replayed all 340 counterexamples."
   },
   {
     "id": "NATIVE",

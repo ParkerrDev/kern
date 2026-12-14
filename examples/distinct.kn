@@ -1,0 +1,4 @@
+fn main(x,m)=bxor(x,m)
+never fixed(x,m) req m!=0 = main(x,m)==x
+law inject(x,y,m) req x!=y = main(x,m)!=main(y,m)
+law selected(x,m,p) req bit(m,p)!=0 = bit(main(x,m),p)!=bit(x,p)

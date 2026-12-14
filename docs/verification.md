@@ -40,7 +40,9 @@ The [tests](../tests/word_proofs.py) require both programs to produce identical 
 
 [WordWitness.lean](../proofs/WordWitness.lean) proves that a conjunction of word equalities has a solution exactly when every bit position has an admissible assignment. A disequality follows if adding the opposite equality rules out every assignment at some position. The theorem also covers the mask operation that chooses bits for a witness. The native checker replays each proposed witness on whole words. Strict challenges still require a single consistent alternative implementation. An unused bitwise definition cannot enable a successful local proof for an unrelated script.
 
-The [independent comparison](../tests/word_models.py) constructs 192 laws and matching pure bit-vector queries. It checks every returned model by fixing each input in the independent query. A substitute solver records any unexpected external call. The [measurements](word-checks.md) include unresolved checks and a non-bitwise control.
+The `guarded` theorem in [WordWitness.lean](../proofs/WordWitness.lean) covers one additional inequality in the premises. A solution needs a row at every bit satisfying the equalities and one such row where the two operands of the inequality differ. The checker uses this rule to prove that [XOR with a nonzero mask](../examples/distinct.kn) has no fixed point. Multiple inequality premises need a separate argument because their witnesses could conflict at the same bit.
+
+The [independent comparison](../tests/word_models.py) constructs 320 laws and matching pure bit-vector queries. It checks every returned model by fixing each input in the independent query. A substitute solver records any unexpected external call. The [measurements](word-checks.md) include unresolved checks and a non-bitwise control.
 
 ## Tail calls
 

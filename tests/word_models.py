@@ -10,7 +10,7 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
-from word_proofs import EX, LIMIT, LOCAL, PORTS, ROOT, invoke
+from word_proofs import EX, LIMIT, LOCAL, OPS, PORTS, ROOT, invoke
 
 MODEL = re.compile(r"\(define-fun v_(\w+) \(\) Int (?:\(- (\d+)\)|(\d+))\)")
 NAMES = ("x", "y", "z")
@@ -73,6 +73,27 @@ def generated():
         yield source, claim, "E34" if kind == "law" else "E35"
 
 
+def guarded():
+    rng = random.Random(10394)
+    # Force x and y to agree except at one position. Their inequality
+    # forces that position to differ. A mask can keep it or discard it.
+    for i in range(64):
+        bit = 1 << i if i < 63 else -LIMIT
+        same = f"bit(x,{~bit})==bit(y,{~bit})"
+        bv = literal(~bit).bv
+        req = f"{same} && x!=y" if i % 2 else f"x!=y && {same}"
+        claim = (f"(assert (= (bvand x {bv}) (bvand y {bv})))\n"
+                 "(assert (distinct x y))\n")
+        base = rng.randrange(-LIMIT, LIMIT) & ~bit
+        for mask in (base, base | bit):
+            kind, op, code = ("law", "!=", "E34") if i % 4 < 2 else ("never", "==", "E35")
+            source = (f"{kind} test(x,y,z) req {req} = "
+                      f"bit(bxor(x,z),{mask}){op}bit(bxor(y,z),{mask})\n")
+            m = literal(mask).bv
+            query = f"(assert (= (bvand (bvxor x z) {m}) (bvand (bvxor y z) {m})))\n"
+            yield source, claim + query, code
+
+
 def solve(queries):
     # Deliberately bypass Kern's Int / BitVec encoding and its parser.
     script = "(set-logic QF_BV)\n"
@@ -122,7 +143,13 @@ class WordModels(unittest.TestCase):
         return json.loads(result.stderr)
 
     def test_bitvector_oracle(self):
-        cases = list(generated())
+        self.compare(list(generated()))
+
+    def test_guarded_oracle(self):
+        results = self.compare(list(guarded()))
+        self.assertEqual(results, ["sat", "unsat"] * 64)
+
+    def compare(self, cases):
         results = solve([q for _, q, _ in cases])
         self.assertEqual(len(results), len(cases))
         self.assertEqual(set(results), {"sat", "unsat"})
@@ -140,6 +167,7 @@ class WordModels(unittest.TestCase):
                                               for k, v in values.items()))
         self.assertEqual(solve(models), ["sat"] * len(models))
         print("QF_BV", dict(Counter(results)), "replayed models", len(models))
+        return results
 
     def test_default_sources(self):
         for cpu in PORTS:
@@ -155,6 +183,46 @@ class WordModels(unittest.TestCase):
         self.check("law high(x)=bxor(x,-9223372036854775808)!=x")
         self.check("never same(x)=bxor(x,1)==x")
         self.check("law low(x) req bit(x,1)==1 = bxor(x,0)!=0")
+
+    def test_guarded_sources(self):
+        for cpu in PORTS:
+            for mode in ((), LOCAL):
+                self.check((EX / "distinct.kn").read_text(), "--target", cpu, *mode)
+        # The first implication has no counterexample. The second one
+        # must still produce a witness satisfying its own premise.
+        source = ("law retain(x,y) req bit(x,7)!=bit(y,7) = bit(x,7)!=bit(y,7)\n"
+                  "never lost(x,y) req bit(x,1)!=bit(y,1) = bit(x,2)==bit(y,2)\n")
+        event = self.check(source, status=1)
+        self.assertEqual((event["code"], event["line"]), ("E35", 2))
+        values = parse_model(event["model"])
+        self.assertEqual((values["x"] ^ values["y"]) & 3, 1)
+
+    def test_checked_masks(self):
+        portable, claims = (EX / "distinct.kn").read_text().split("\n", 1)
+        laws = self.work / "distinct.laws.kn"
+        laws.write_text(claims)
+        output = self.work / "mask-port"
+        for cpu, prefix in PORTS.items():
+            mnemonic, literal = OPS[cpu][2]
+            flags = ("--target", cpu, "--laws", laws, "-o", output)
+            images = []
+            self.forwarded.unlink(missing_ok=True)
+            for source in (portable, f'fn main(x,m)=asm.checked(x,m) "{mnemonic}"',
+                           f'fn main(x,m)=bytes.checked(x,m) "{literal}"'):
+                self.src.write_text(source)
+                invoke(self.work, self.cross, "build", self.src, *flags)
+                images.append(output.read_bytes())
+            self.assertEqual(len(set(images)), 1)
+            run = invoke(self.work, *prefix, output, "42", str(-LIMIT))
+            self.assertEqual(int(run.stdout), 42 ^ -LIMIT)
+            self.assertFalse(self.forwarded.exists())
+            # Another valid instruction, OR, leaves some words unchanged.
+            changed = f'fn main(x,m)=bytes.checked(x,m) "{OPS[cpu][1][1]}"'
+            event = self.check(changed, "--target", cpu, "--laws", laws, status=1)
+            self.assertEqual((event["code"], event["line"]), ("E35", 1))
+            model = parse_model(event["model"])
+            self.assertNotEqual(model["m"], 0)
+            self.assertEqual(model["x"] | model["m"], model["x"])
 
     def test_signed_models(self):
         for value in (-LIMIT, -1, 0, 1, 165, LIMIT-1):
@@ -190,6 +258,8 @@ class WordModels(unittest.TestCase):
             "law weak(x) req bxor(x,0)!=0 = x==-1",
             "law disjunction(x)=bxor(x,0)==0 || x==-1",
             "law vacuous(x) req bit(x,0)==1 = bxor(x,x)==0",
+            "law impossible(x) req bit(x,1)==0 && bit(x,1)!=0 = bxor(x,x)==0",
+            "law several(x,y) req bit(x,1)!=0 && bit(y,2)!=0 = bxor(x,y)!=0",
             "law correct(x)=bxor(x,0)==x law later(x)=x<5",
             "law many(a,b,c,d,e,f,g,h,i) req b==c && d==e && f==g && g==h = bxor(a,i)==bxor(i,a)",
             # Failure of a bit projection for this conjunction is spurious.
