@@ -35,9 +35,15 @@ if __name__ == "__main__":
     group.add_argument("--six", action="store_true", help="inspect matched SIMD loops from six languages")
     group.add_argument("--suffix", action="store_true", help="inspect the compiled suffix loop and controls")
     group.add_argument("--radii", action="store_true", help="compare signed distances with table lookups")
+    group.add_argument("--groups", action="store_true", help="inspect partial and full groups of cached columns")
+    group.add_argument("--repeated", action="store_true", help="inspect matched row reuse across six compilers")
     args = cli.parse_args()
-    both_tiers = args.stack or args.palette or args.six or args.suffix or args.radii
-    if args.radii:
+    both_tiers = args.stack or args.palette or args.six or args.suffix or args.radii or args.groups or args.repeated
+    if args.repeated:
+        from repeated import HERE, NAMES, PEERS, SRC, modules
+    elif args.groups:
+        from groups import HERE, NAMES, PEERS, SRC, modules
+    elif args.radii:
         from radii import HERE, NAMES, PEERS, SRC, modules
     elif args.suffix:
         from six import HOSTED as PEERS
@@ -56,7 +62,7 @@ if __name__ == "__main__":
         from swizzle import HERE, NAMES, PEERS, SRC, modules
     else:
         from halfwords import HERE, NAMES, PEERS, SRC, modules
-    if args.six or args.suffix or args.radii:
+    if args.six or args.suffix or args.radii or args.repeated:
         files, hashes, entries = modules()
     else:
         files, hashes = modules()

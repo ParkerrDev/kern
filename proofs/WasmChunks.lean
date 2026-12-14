@@ -438,6 +438,77 @@ theorem spanSeed (f : Nat → Int) (start x : Nat) (fixed : steady f start)
     f ((start / 4 + 1) * 4 - 1) = f x := by
   exact fixed _ _ (by omega) (by omega)
 
+/- The height cap includes the first steady row. At every column, a
+   later row has the same value as the initialized source. -/
+theorem rowSeed (f : Nat → Nat → Int) (start rows x i : Nat)
+    (fixed : ∀ col, steady (f col) start) :
+    f x (start+i) = f x (start+rows+i) := by
+  exact fixed x _ _ (by omega) (by omega)
+
+/- The source begins at row start. The first copy has one initialized
+   row. Writing the smaller of that span and the unfilled space copies
+   whole rows, always from initialized memory. All byte addresses are
+   bounded by the original checked frame, including an unequal last step. -/
+theorem rowCopy (pages width height start rows : Nat)
+    (pageLimit : pages ≤ 32767) (fits : width * height ≤ pages * 16384)
+    (positive : 0 < width) (ready : 0 < rows) (room : start + rows < height) :
+    let stride := 4 * width
+    let src := start * stride
+    let dst := (start + rows) * stride
+    let last := height * stride
+    let size := min (dst - src) (last - dst)
+    let count := min rows (height - (start + rows))
+    src = dst - rows * stride ∧ size = count * stride ∧
+    0 < size ∧ src + size ≤ dst ∧ dst + size ≤ last ∧ last < 2^32 ∧
+    dst + size = (start + (rows + count)) * stride ∧
+    (rows + count = 2 * rows ∨ start + (rows + count) = height) := by
+  let stride := 4 * width
+  let tail := height - (start + rows)
+  have multiple : (start + rows) * stride = start * stride + rows * stride := Nat.add_mul _ _ _
+  have remaining : height * stride = (start + rows) * stride + tail * stride := by
+    rw [← Nat.add_mul, show start + rows + tail = height by unfold tail; omega]
+  have bound : height * stride ≤ pages * 65536 := by
+    unfold stride
+    rw [Nat.mul_left_comm, Nat.mul_comm height width]
+    omega
+  have init := Nat.mul_pos ready (show 0 < stride by unfold stride; omega)
+  have rest := Nat.mul_pos (show 0 < tail by unfold tail; omega) (show 0 < stride by unfold stride; omega)
+  have small : min (rows * stride) (tail * stride) = min rows tail * stride := by
+    rcases Nat.le_total rows tail with h | h
+    · rw [Nat.min_eq_left h, Nat.min_eq_left (Nat.mul_le_mul_right stride h)]
+    · rw [Nat.min_eq_right h, Nat.min_eq_right (Nat.mul_le_mul_right stride h)]
+  have advance : (start + (rows + min rows tail)) * stride =
+      (start + rows) * stride + min rows tail * stride := by rw [← Nat.add_assoc, Nat.add_mul (start+rows)]
+  dsimp only
+  unfold tail stride at *
+  omega
+
+/- The ready span is measured from the first steady row. The loop
+   starts with one such row, doubles while possible and stops when full. -/
+def readyRows (total : Nat) : Nat → Nat
+  | 0 => 1
+  | steps + 1 =>
+    let ready := readyRows total steps
+    ready + min ready (total - ready)
+
+theorem readyRowsSize (total steps : Nat) (positive : 0 < total) :
+    readyRows total steps = min total (2^steps) := by
+  induction steps with
+  | zero =>
+    rw [readyRows, Nat.pow_zero]
+    omega
+  | succ k ih =>
+    rw [readyRows, ih, Nat.pow_succ]
+    omega
+
+theorem rowCopyLimit (pages width height start : Nat)
+    (pageLimit : pages ≤ 32767) (fits : width * height ≤ pages * 16384)
+    (positive : 0 < width) (row : start < height) :
+    readyRows (height - start) 29 = height - start := by
+  have size := Nat.le_mul_of_pos_left height positive
+  rw [readyRowsSize _ _ (by omega)]
+  omega
+
 /- The steady suffix starts immediately after the computed prefix.
    Each full step stores two adjacent vectors, then the remaining
    zero to seven pixels take one lane store each. -/

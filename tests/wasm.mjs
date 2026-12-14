@@ -1651,6 +1651,68 @@ async function vectorFrames() {
   console.log(`${pixels} packed and fallback pixels matched the scalar function`)
 }
 
+// A repeated row can include a scalar tail, a copied suffix or the former
+// scratch row. A varying input, including an unbounded test, prevents reuse.
+async function repeatedRows() {
+  const programs = [
+    ['fn main(x,y,t) = bxor(x,bxor(min(6,y),t))',true],
+    ['fn main(x,y,t) = bxor(min(x,11),bxor(min(y,7),t))',true],
+    ['fn main(x,y,t) = bxor(x,bxor(min(max(y,0),8),t))',true],
+    ['fn main(x,y,t) = bxor(x,bxor(min(y,-1),t))',true],
+    ['fn main(x,y,t) = bxor(x,min(y,clamp(t,-4,17)))',true],
+    ['fn main(x,y,t) = bxor(min(y,bit(x,15)),t)',true],
+    ['fn main(x,y,t) = bxor(x,bxor(min(y,1),bxor(min(y,32),t)))',true],
+    ['fn main(x,y,t) = bxor(x,bxor(min(y,bit(min(y,37),7)),t))',true],
+    ['fn main(x,y,t) = bxor(x,bxor(min(y,bit(y,7)),t))',false],
+    ['fn main(x,y,t) = bxor(min(y,3),bxor(y,bxor(x,t)))',false],
+    ['fn main(x,y,t) = bxor(int(y==t),bxor(min(y,7),x))',false],
+    ['fn main(x,y,t) = bxor(min(y,t),x)',false],
+    ['fn main(x,y,t) = { let a=clamp(x,0,95); let b=clamp(y,0,8); bxor(t,(a*a+b*b)/7) }',true],
+    ['docs/web/ripples.kn',true],
+  ]
+  let checked = 0, traps = 0
+  for (const [source,copies] of programs) {
+    const file = program(source)
+    const scalar = await build(file,['--batch'])
+    const ripple = source === 'docs/web/ripples.kn'
+    const modes = ripple && supportsKernRelaxedSIMD() ? ['--simd','--relaxed-simd'] : ['--simd']
+    for (const mode of modes) {
+      const kernel = await build(file,['--batch',mode])
+      if (process.env.KERN_WABT) {
+        const wat = run('wasm2wat',[dir+'/test.wasm'])
+        const render = wat.slice(wat.lastIndexOf('(func (;'))
+        assert.equal(render.match(/memory\.copy/g)?.length ?? 0,Number(copies),source)
+      }
+      const {memory,render} = kernel.instance.exports
+      memory.grow(ripple ? 15 : 1)
+      const dest = new Uint32Array(memory.buffer)
+      const guard = 0x97265c18
+      const sizes = [[1,65],[2,87],[3,98],[4,8192],[5,31],[6,33],[7,257],[8,4096],
+                     [17,8],[1025,11],[2048,16],[1027,27]]
+      for (const h of [1,2,3,6,7,8,9,10,15,16,17,18,19,31,32,33,34,35,63,64,65,66,67,129])
+        sizes.push([19,h])
+      if (ripple) sizes.push([13,1023],[13,1024],[13,1025],[64,4096],[23,8191],[4,65536])
+      for (const t of [13n,-4n,2147483648n,lo]) {
+        const args = ripple ? [t,211n,27n] : [t]
+        for (const [w,h] of sizes) {
+          dest.fill(guard)
+          render(w,h,...args)
+          assert.ok(dest.subarray(w*h).every(v=>v===guard))
+          assert.deepEqual(new Uint8ClampedArray(memory.buffer,0,4*w*h),
+                           scalar.render(w,h,...args),source+' '+w+' × '+h+' '+t)
+          checked += w*h
+        }
+        dest.fill(guard)
+        assert.throws(()=>render(4,dest.length/4+1,...args), WebAssembly.RuntimeError)
+        assert.ok(dest.every(v=>v===guard))
+        traps++
+      }
+    }
+  }
+  console.log(`${checked} pixels matched across repeated and varying rows, ${traps} oversized frames trapped`)
+}
+
+
 async function constantSpans() {
   const programs = [
     ['fn main(x,y,t) = bxor(min(x,6),bxor(y,t))',8,true],
@@ -1999,7 +2061,8 @@ async function columnFrames() {
       assert.equal(body.match(/v128\.load\b/g)?.length ?? 0,loads,source)
       if (columns) {
         const end = vector.arity + 3
-        assert.ok(body.includes(`local.get ${end}\n    i32.const ${32768/columns}\n    i32.le_u`),source)
+        assert.ok(body.split(/\s+/).join(' ').includes(
+          `local.get ${end} i32.const ${32768/columns} i32.le_u`),source)
       }
       assert.equal(body.includes('i32x4.shl'),bias,source)
       assert.equal(body.includes('i16x8.sub_sat_u'),saturate,source)
@@ -2096,6 +2159,7 @@ try {
   await pairedFrames()
   await distanceFrames()
   await constantSpans()
+  await repeatedRows()
   await language()
   await boundaries()
   await preparedBatches()

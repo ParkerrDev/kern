@@ -181,12 +181,14 @@ wr_result: .quad 0
 wr_cells: .quad 0
 wr_saved: .long 0
 wr_prefix: .long 0
+wr_lines: .long 0
 .text
 wr_plan:
     mov qword ptr [wr_count],0
     mov qword ptr [wr_cells],0
     mov dword ptr [wr_saved],0
     mov dword ptr [wr_prefix],0
+    mov dword ptr [wr_lines],0
     cmp qword ptr [w_simd],0
     je 1f
     # Reserve space for the ordinary renderer and any pending named maps.
@@ -217,7 +219,6 @@ wr_plan:
     mov [rbx+WR_SLOT],r15d
     call wr_node
     jnc .Lwr_leave
-    call wr_steady
     inc r15d
     add rbx,WG_SIZE
     cmp rbx,r14
@@ -225,8 +226,14 @@ wr_plan:
     sub r15d,[rbp+8]
     sub r15d,4
     mov [wr_count],r15
-    mov rax,[wr_result]
-    mov eax,[rax+WR_STEADY]
+    mov edx,offset wg_nodes+WG_SIZE
+    call wr_extent
+    inc eax                      # include the first steady row
+    cmp eax,WR_VARYING
+    jae 4f
+    mov [wr_lines],eax
+4:  mov edx,offset wg_nodes
+    call wr_extent
     add eax,4                    # round x+1 up to a full vector
     and eax,-4
     cmp eax,WR_VARYING
@@ -248,12 +255,26 @@ wr_plan:
     pop rdi
     done
 
-# A recognized signed min(x,b), in either order. The x operand
-# may be a forwarded alias. Return x in r8 and b in r9 on success.
+# Find the first steady coordinate for one axis. The other coordinate
+# stays fixed for this pass. Both scans visit at most WR_LIMIT nodes.
+wr_extent:
+    mov ebx,offset wg_nodes
+1:  call wr_steady
+    add rbx,WG_SIZE
+    cmp rbx,[wr_stop]
+    jb 1b
+    mov rax,[wr_result]
+    mov eax,[rax+WR_STEADY]
+    ret
+
+# Recognize signed min(axis,b) in either order, including forwarded
+# aliases. Return the coordinate in r8 and the other input in r9.
 wr_column_min:
+    mov edx,offset wg_nodes
+wr_axis_min:
     cmp byte ptr [rbx+WR_CODE],0xb6
     jne wr_reject
-    mov ecx,[wg_nodes+WR_SLOT]
+    mov ecx,[rdx+WR_SLOT]
     mov r8,[rbx+WG_LEFT]
     mov r9,[rbx+WG_RIGHT]
     cmp ecx,[r8+WR_SLOT]
@@ -265,17 +286,17 @@ wr_column_min:
     ret
 
 # Reuse the decoded byte length after parsing. From WR_STEADY on,
-# the node stays constant for the rest of a given row.
+# the node stays constant along the selected axis.
 # The sentinel exceeds every coordinate in a checked frame.
 wr_steady:
     xor eax,eax
     cmp byte ptr [rbx+WG_OP],0x42
     je .Lsteady_set
-    cmp rbx,offset wg_nodes
+    cmp rbx,rdx
     jne 1f
     mov eax,WR_VARYING
     jmp .Lsteady_set
-1:  call wr_column_min
+1:  call wr_axis_min
     jnc .Lsteady_merge
     # min(x,b) is b once x reaches both the upper bound on b and
     # the point where b stops changing.
@@ -1192,12 +1213,64 @@ wr_frame:
     inc ebx
     jmp 2b
 3:  w_pixel_local 0x21,3
+    call wr_begin_rows
     xor r13d,r13d
     call wr_stage
     cmp dword ptr [wr_saved],0
     je 4f
     call wr_prepare_columns
 4:  done
+1:  ret
+
+# The whole original frame passed the widened capacity check. Preserve
+# its byte length below the block, then limit the height only for a
+# nonempty guarded vector prefix. Cache setup sees the shorter height.
+wr_begin_rows:
+    cmp dword ptr [wr_lines],0
+    je 1f
+    wb 0x20,0,0x20,1,0x6c,0x41,2,0x74,0x02,0x40
+    wb 0x20,1,0x41
+    mov eax,[wr_lines]
+    call w_signed
+    wb 0x4b,0x04,0x40              # height > steady + 1
+    wb 0x41
+    mov eax,[wr_lines]
+    call w_signed
+    wb 0x20,1
+    w_pixel_local 0x20,3
+    wb 0x1b,0x21,1,0x0b
+1:  ret
+
+# Both paths leave destination at the first unwritten row. The final
+# computed row (including any scalar tail) begins one stride earlier.
+# Copy min(available, remaining) from this fixed source each time.
+# The initialized span doubles until the final copy, in at most 29 steps.
+wr_finish_rows:
+    cmp dword ptr [wr_lines],0
+    je 1f
+    wb 0x0b,0x21,1                 # end block, reuse height for end
+    w_pixel_local 0x20,2
+    wb 0x20,1,0x49,0x04,0x40
+    w_pixel_local 0x20,2
+    wb 0x20,0,0x41,2,0x74,0x6b
+    w_pixel_local 0x21,0           # x = source
+    wb 0x03,0x40
+    w_pixel_local 0x20,2
+    w_pixel_local 0x20,0
+    w_pixel_local 0x20,2
+    w_pixel_local 0x20,0
+    wb 0x6b
+    w_pixel_local 0x22,1           # y = available
+    wb 0x20,1
+    w_pixel_local 0x20,2
+    wb 0x6b,0x22,0                 # width = remaining
+    w_pixel_local 0x20,1
+    wb 0x20,0,0x49,0x1b,0x22,0    # width = smaller count
+    wb 0xfc,10,0,0                 # memory.copy
+    w_pixel_local 0x20,2
+    wb 0x20,0,0x6a
+    w_pixel_local 0x22,2
+    wb 0x20,1,0x47,0x0d,0,0x0b,0x0b
 1:  ret
 
 # The last lane is already in the steady part of the row. Use x as

@@ -360,7 +360,11 @@ wp_render:
     call wr_repeat
 1:  call wr_suffix
     call w_render_tail
-    wb 0x0f
+    cmp dword ptr [wr_lines],0
+    je 2f
+    wb 0x0c,1                     # leave cache guard and render block
+    ret
+2:  wb 0x0f
     ret
 wp_combine:
     wb 0x41

@@ -39,12 +39,12 @@ def controls(hashes, entries):
         raise ValueError("The compiled relaxed module differs from the probe")
 
 
-def previous(mode, rows):
+def previous(mode, rows, *, counts=PASSES):
     current, prior, copy = [name+" "+mode for name in ("Slop", "Prior", "Copy")]
     times, signs, stable, within = [], [], 0, 0
     for shape, engine, pooled, orders in rows:
         a, b, c = (median(pooled[n]) for n in (current, prior, copy))
-        passes = PASSES[shape]
+        passes = counts[shape]
         signs.append(compare(a,b))
         consistent = all(compare(median(run[current]),median(run[prior])) == signs[-1] for run in orders.values())
         close = abs(a-b) <= abs(a-c)
@@ -52,6 +52,8 @@ def previous(mode, rows):
         within += close
         delta = (a/b-1)*100
         percent = f"{delta:+.1f}%" if abs(delta) >= 0.05 else ("equal" if a == b else f"{delta:+.3f}%")
+        if a != b and abs(delta) < 0.0005:
+            percent = "under 0.001% " + ("faster" if a < b else "slower")
         times.append([shape, engine, f"{b/passes:.6f}", f"{a/passes:.6f}", percent,
                       paired(pooled[current], pooled[prior]), "yes" if consistent else "no", "yes" if close else "no"])
     header = ["Frame", "Engine", "Prior", "Slop", "Time change", "Paired", "Stable", "Within copy spread"]

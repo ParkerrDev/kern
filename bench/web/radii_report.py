@@ -1,4 +1,4 @@
-"""Verify the circular distance comparison, code captures and SDK."""
+"""Verify the archived circular distance comparison and code captures."""
 import argparse
 from hashlib import sha256
 import json
@@ -6,7 +6,6 @@ from pathlib import Path
 from statistics import median
 
 from check_halfwords import paired
-from events_report import check_sdk
 from radii import BASE, COPIES, LANGS, MODES, NAMES, ORDERS, PASSES, ROUNDS, SHAPES, SRC, modules, sources
 from six import versions
 from six_report import analyze, table
@@ -92,12 +91,6 @@ def published():
     expected = tables(ARCHIVE, hashes, scene["sources"], scene["tools"], scene["entries"])
     if any(item not in doc for item in expected) or "\n".join(code_rows(ARCHIVE, NAMES, hashes)) not in doc:
         raise ValueError("The radii comparison tables changed")
-    if sha256(Path("docs/web/ripples-simd.wasm").read_bytes()).hexdigest() != hashes["Slop distance"]:
-        raise ValueError("The web demo differs from the timed portable renderer")
-    check_sdk(dict(bytes=2570, functions=3, optimized=8864, no_inlining=7920,
-                   sha256=hashes["Slop distance"]), "ripples-simd.wasm")
-    check_sdk(dict(bytes=2583, functions=3, optimized=8880, no_inlining=7920,
-                   sha256=hashes["Slop relaxed"]), "ripples-relaxed.wasm")
 
 
 if __name__ == "__main__":

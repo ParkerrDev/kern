@@ -1385,6 +1385,7 @@ w_render:
     w_pixel_local 0x21,0
     call wr_row
     call w_render_tail
+    call wr_finish_rows
     wb 0x0b
     w_close
     ret
