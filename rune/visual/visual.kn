@@ -1,0 +1,40 @@
+include "field/key.kn"
+include "field/move.kn"
+include "field/cluster.kn"
+include "grapheme/properties.kn"
+include "grapheme/rules.kn"
+include "grapheme/layout.kn"
+include "visual/rules.kn"
+include "visual/layout.kn"
+include "visual/packet.kn"
+task {
+  buf gb_text[65536];
+  buf gb_stops: GraphemeStops[1];
+  include "visual/storage.kn"
+  include "visual/stream_storage.kn"
+  include "grapheme/scan.kn"
+  include "visual/prepare.kn"
+  include "visual/geometry.kn"
+  include "visual/move.kn"
+  include "visual/strict.kn"
+  include "visual/stream.kn"
+  include "visual/play.kn"
+
+  proc main() {
+    var i = 0;
+    while i <= 4096 && vl_read(i) == 1 {
+      let lines = vl_req[0].lines;
+      let atoms = vl_req[0].atoms;
+      var pos = 0;
+      while pos < lines*VisualLine.size {
+        let n = read(0,vl_lines,pos,lines*VisualLine.size-pos);
+        if n == 0 { fail("short visual lines"); }
+        pos = pos+n;
+      }
+      vl_prepare(vl_req[0].size,atoms,lines);
+      vl_play();
+      i = i+1;
+    }
+    return 0;
+  }
+}

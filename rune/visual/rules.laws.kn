@@ -1,0 +1,12 @@
+law owns(a,b,u,h) req 0<=a<=65536 && 0<=b<=65536 && 0<=u<=1 && 0<=h<=1 =
+  (main(0,a,b,u,h)==1) == (a<b || (a==b && u==1 && h==0))
+law explicit(a,s) req 0<=a<=65536 && 0<=s<=1 = main(0,a,a,s,1)==0
+law invalid(a,b) req a<0 || b>65536 = main(0,a,b,0,0)==-1
+law shared_end(m) req m==5 || m==7 = main(1,17,m,1,0)==1
+law reset(m) req 0<=m<=9 = main(1,18,m,1,0)==0
+law collapse(v) req 17<=v<=18 = main(1,v,5,1,1)==0
+law home(v,w) req 17<=v<=18 && 0<=w<=1 = main(1,v,6,w,0)==0
+law extend(s,m) req 0<=s<=1 && 10<=m<=13 = main(2,m,s,1,0)==s
+law plain(s,m) req 0<=s<=1 && 10<=m<=13 = main(2,m,s,0,0)==0
+law vertical(m,d) req 10<=m<=11 && 0<=d<=1 = (main(3,m,d,0,0)==1) == (d==1)
+law clear(m,d) req 0<=m<=13 && m!=10 && m!=11 && 0<=d<=1 = main(3,m,d,0,0)==0

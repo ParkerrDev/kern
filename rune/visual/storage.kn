@@ -1,0 +1,8 @@
+  buf vl_atoms: VisualAtom[65536];
+  buf vl_lines: VisualLine[65537];
+  buf vl_spans: VisualSpan[65537];
+  buf vl_caret: VisualCaret[1];
+  buf vl_hit: VisualHit[1];
+  words vl_left:f32[65536];
+  var vl_size;
+  var vl_count;

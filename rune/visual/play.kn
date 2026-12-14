@@ -1,0 +1,54 @@
+  proc vl_event(i) {
+    let key = vl_keys[i].key;
+    let mods = vl_keys[i].mods;
+    if key < 0 || key > 5 || mods < 0 || (mods > 3 && (mods < 8 || mods > 11)) {
+      fail("invalid visual key");
+    }
+    vl_move(field_key(key,0,mods,0,1),field_key(key,0,mods,0,2),vl_req[0].version);
+    let focus = vl_caret[0].focus;
+    let side = vl_caret[0].side;
+    vl_out[i].anchor = vl_caret[0].anchor;
+    vl_out[i].focus = focus;
+    vl_out[i].side = side;
+    vl_out[i].goal = vl_caret[0].goal;
+    vl_out[i].row = vl_row(focus,side);
+    vl_out[i].x = vl_x(focus,side);
+    vl_strict(0);
+    vl_out[i].up = vl_hit[0].at;
+    vl_out[i].uside = vl_hit[0].side;
+    vl_out[i].ux = vl_hit[0].goal;
+    vl_strict(1);
+    vl_out[i].down = vl_hit[0].at;
+    vl_out[i].dside = vl_hit[0].side;
+    vl_out[i].dx = vl_hit[0].goal;
+    return 0;
+  }
+
+  proc vl_play() {
+    var t = 0;
+    while t < vl_req[0].traces {
+      var pos = 0;
+      while pos < VisualTrace.size {
+        let n = read(0,vl_input,pos,VisualTrace.size-pos);
+        if n == 0 { fail("short visual trace"); }
+        pos = pos+n;
+      }
+      vl_set(vl_input[0].anchor,vl_input[0].focus,vl_input[0].side,-1);
+      let count = vl_input[0].count;
+      if count < 1 || count > 64 { fail("invalid visual trace length"); }
+      pos = 0;
+      while pos < count*VisualKey.size {
+        let n = read(0,vl_keys,pos,count*VisualKey.size-pos);
+        if n == 0 { fail("short visual keys"); }
+        pos = pos+n;
+      }
+      var i = 0;
+      while i < count {
+        vl_event(i);
+        i = i+1;
+      }
+      write(1,vl_out,0,count*VisualResult.size);
+      t = t+1;
+    }
+    return 0;
+  }

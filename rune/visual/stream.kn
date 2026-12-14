@@ -1,0 +1,32 @@
+  proc vl_read(i) {
+    var pos = read(0,vl_req,0,VisualRequest.size);
+    if pos == 0 { return 0; }
+    if i >= 4096 { fail("visual layout limit"); }
+    while pos < VisualRequest.size {
+      let n = read(0,vl_req,pos,VisualRequest.size-pos);
+      if n == 0 { fail("short visual header"); }
+      pos = pos+n;
+    }
+    let size = vl_req[0].size;
+    let atoms = vl_req[0].atoms;
+    let version = vl_req[0].version;
+    let lines = vl_req[0].lines;
+    if lines < 1 || lines > atoms+1 { fail("invalid visual line count"); }
+    if size < 0 || size > 65536 || atoms < 0 || atoms > size ||
+       (version != 17 && version != 18) || vl_req[0].traces < 1 || vl_req[0].traces > 65536 {
+      fail("invalid visual header");
+    }
+    pos = 0;
+    while pos < size {
+      let n = read(0,gb_text,pos,size-pos);
+      if n == 0 { fail("short visual text"); }
+      pos = pos+n;
+    }
+    pos = 0;
+    while pos < atoms*VisualAtom.size {
+      let n = read(0,vl_atoms,pos,atoms*VisualAtom.size-pos);
+      if n == 0 { fail("short visual clusters"); }
+      pos = pos+n;
+    }
+    return 1;
+  }

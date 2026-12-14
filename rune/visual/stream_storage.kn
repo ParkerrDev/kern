@@ -1,0 +1,4 @@
+  buf vl_req: VisualRequest[1];
+  buf vl_input: VisualTrace[1];
+  buf vl_keys: VisualKey[64];
+  buf vl_out: VisualResult[64];

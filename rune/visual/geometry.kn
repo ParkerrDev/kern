@@ -1,0 +1,90 @@
+  proc vl_start(row) {
+    if row == 0 { return 0; }
+    return vl_lines[row-1].stop;
+  }
+
+  proc vl_row(at,side) {
+    var lo = 0;
+    var hi = vl_count-1;
+    while lo < hi {
+      let mid = (lo+hi)/2;
+      if vl_owns(at,vl_lines[mid].stop,side,vl_spans[mid].hard) == 1 {
+        hi = mid;
+      } else { lo = mid+1; }
+    }
+    return lo;
+  }
+
+  proc vl_first_after(row,at) {
+    var lo = vl_spans[row].first;
+    var hi = vl_spans[row].last;
+    while lo < hi {
+      let mid = (lo+hi)/2;
+      if vl_atoms[mid].stop <= at { lo = mid+1; } else { hi = mid; }
+    }
+    return lo;
+  }
+
+  # Parley's geometry snaps a position inside a shaped cluster to
+  # its leading edge before resolving upstream affinity.
+  proc vl_x(at,side) {
+    var row = vl_row(at,side);
+    let index = vl_first_after(row,at);
+    if index == vl_spans[row].first && side == 1 && row > 0 &&
+       vl_spans[row-1].hard == 0 && index < vl_spans[row].last {
+      row = row-1;
+    }
+    let last = vl_spans[row].last;
+    if last == vl_spans[row].first { return vl_lines[row].origin; }
+    if index < last { return i64(to_bits(vl_left[index])); }
+    return i64(to_bits(vl_left[last-1]+vl_pixel(vl_atoms[last-1].advance)));
+  }
+
+  proc vl_landing(at,side,goal) {
+    vl_hit[0].at = at;
+    vl_hit[0].side = side;
+    if at == 0 { vl_hit[0].side = 0; }
+    vl_hit[0].goal = goal;
+    return 0;
+  }
+
+  # Midpoint ties go to the cluster's leading edge. Retain the exact
+  # midpoint addition order of the binary32 layout.
+  proc vl_on_line(row,goal) {
+    let x = vl_pixel(goal);
+    var at = vl_start(row);
+    # Parley has no cluster to hit on a final empty line.
+    if at == vl_size { return vl_landing(at,0,goal); }
+    if x <= vl_pixel(vl_lines[row].origin) { return vl_landing(at,0,goal); }
+    var i = vl_spans[row].first;
+    while i < vl_spans[row].last {
+      let left = vl_left[i];
+      let advance = vl_pixel(vl_atoms[i].advance);
+      if x <= left+advance {
+        if x <= left+advance/f32(2) { return vl_landing(at,0,goal); }
+        return vl_landing(vl_atoms[i].stop,1,goal);
+      }
+      at = vl_atoms[i].stop;
+      i = i+1;
+    }
+    return vl_landing(vl_spans[row].edge,1-vl_spans[row].hard,goal);
+  }
+
+  # Strict movement observes affinity and signals either edge. The
+  # editor uses downstream geometry and keeps its goal on top overflow.
+  proc vl_vertical(at,side,down,preferred,strict_mode) {
+    var affinity = side;
+    if strict_mode == 0 { affinity = 0; }
+    let row = vl_row(at,affinity);
+    var goal = preferred;
+    if preferred == -1 { goal = vl_x(at,affinity); }
+    if down == 0 && row == 0 && strict_mode == 0 { return vl_landing(0,0,goal); }
+    let to = row+down*2-1;
+    if to < 0 || to >= vl_count {
+      vl_hit[0].at = -1;
+      vl_hit[0].side = -1;
+      vl_hit[0].goal = -1;
+      return 0;
+    }
+    return vl_on_line(to,goal);
+  }

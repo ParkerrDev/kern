@@ -1,0 +1,4 @@
+layout VisualRequest { size:i32, atoms:i32, lines:i32, version:i32, traces:i32 }
+layout VisualTrace { anchor:i32, focus:i32, side:i32, count:i32 }
+layout VisualKey { key:i32, mods:i32 }
+layout VisualResult { anchor:i32, focus:i32, side:i32, goal:i32, row:i32, x:i32, up:i32, uside:i32, ux:i32, down:i32, dside:i32, dx:i32 }

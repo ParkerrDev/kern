@@ -72,6 +72,14 @@ For plain UTF-8 fields, [grapheme stops](../grapheme) supply the
 Left, Right, Delete and Backspace targets directly. Pass the Unicode
 version that Rune links. The manual Backspace fold below uses Unicode 17.
 
+### Visual lines
+
+For a plain left-to-right field with measured soft wraps, [visual
+navigation](../visual) takes motion and extend directly from `field_key`.
+It tracks the selection, side of a wrap and preferred horizontal position.
+Use its strict neighbor query when the caller needs to detect the first or
+last visual line without changing the selection.
+
 ### Word stops
 
 For plain Linux fields, [word stops](../word) scan the UTF-8 bytes and

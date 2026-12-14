@@ -1,0 +1,56 @@
+  proc vl_set(anchor,focus,side,goal) {
+    if vl_count == 0 || side < 0 || side > 1 || goal < -1 || goal > 1266679808 {
+      fail("invalid visual state");
+    }
+    vl_boundary(anchor);
+    vl_boundary(focus);
+    vl_caret[0].anchor = anchor;
+    vl_caret[0].focus = focus;
+    vl_caret[0].side = side;
+    vl_caret[0].goal = goal;
+    return 0;
+  }
+
+  # Use field_key motion codes. Ctrl+horizontal word motion stays with
+  # the caller. Both outputs come from the same pre-key selection.
+  proc vl_move(motion,extend,version) {
+    if vl_count == 0 || (version != 17 && version != 18) || motion < 0 || motion > 13 ||
+       motion == 2 || motion == 3 || extend < 0 || extend > 1 {
+      fail("invalid visual motion");
+    }
+    let a = vl_caret[0].anchor;
+    let b = vl_caret[0].focus;
+    let side = vl_caret[0].side;
+    var dest = -1;
+    var after = vl_vertical_side(motion,side,extend);
+    var found = 0;
+    if motion <= 1 {
+      gb_seek(vl_size,b,version);
+      dest = gb_stops[0].previous;
+      if motion == 1 { dest = gb_stops[0].following; }
+    }
+    if motion >= 4 && motion <= 7 {
+      var affinity = side;
+      if version == 18 { affinity = 0; }
+      let row = vl_row(b,affinity);
+      dest = vl_start(row);
+      if motion%2 == 1 { dest = vl_spans[row].edge; }
+      var soft = 0;
+      if row+1 < vl_count && vl_spans[row].hard == 0 { soft = 1; }
+      var collapse = 0;
+      if motion <= 5 && extend == 0 && field_edit(vl_size,a,b,9,0,0,1) > 0 { collapse = 1; }
+      after = vl_edge_side(version,motion,soft,collapse);
+    }
+    if motion == 10 || motion == 11 {
+      vl_vertical(b,side,motion%2,vl_caret[0].goal,0);
+      dest = vl_hit[0].at;
+      if dest < 0 { dest = -2; } else {
+        found = 1;
+      }
+    }
+    var kept = -1;
+    if vl_keep(motion,found) == 1 { kept = vl_hit[0].goal; }
+    let anchor = field_move(vl_size,a,b,motion,extend,dest,0);
+    let focus = field_move(vl_size,a,b,motion,extend,dest,1);
+    return vl_set(anchor,focus,after,kept);
+  }

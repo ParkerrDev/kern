@@ -1,0 +1,76 @@
+  proc vl_boundary(at) {
+    if at < 0 || at > vl_size { fail("visual offset outside text"); }
+    if at < vl_size && gb_text[at] >= 128 && gb_text[at] < 192 { fail("visual offset inside scalar"); }
+    return 0;
+  }
+
+  # Accept nonnegative finite binary32 pixel values through 2^24.
+  proc vl_pixel(bits):f32 {
+    if bits < 0 || bits > 1266679808 { fail("invalid visual pixel"); }
+    return from_bits32(u64(bits));
+  }
+
+  proc vl_hard(start,stop) {
+    let c = gb_scalar(start);
+    var end = start+gb_size(c);
+    if c == 13 && end < vl_size && gb_text[end] == 10 { end = end+1; }
+    if c == 10 || c == 13 || c == 8232 || c == 8233 {
+      if end != stop { fail("invalid visual newline"); }
+      return 1;
+    }
+    while end < stop {
+      let d = gb_scalar(end);
+      if d == 10 || d == 13 || d == 8232 || d == 8233 { fail("merged visual newline"); }
+      end = end+gb_size(d);
+    }
+    return 0;
+  }
+
+  # Validate once per reflow. Each line owns whole measured clusters.
+  # The only repeated end is the empty line after a terminal newline.
+  proc vl_prepare(size,atoms,lines) {
+    if size < 0 || size > 65536 || atoms < 0 || atoms > size ||
+       lines < 1 || lines > atoms+1 { fail("invalid visual counts"); }
+    if utf8(gb_text,0,size) != size { fail("invalid visual utf8"); }
+    vl_size = size;
+    vl_count = lines;
+    var i = 0;
+    var j = 0;
+    var pos = 0;
+    var hard = 0;
+    while i < lines {
+      let stop = vl_lines[i].stop;
+      if stop < pos || stop > size { fail("invalid visual line end"); }
+      if stop == pos && (i+1 != lines || (hard == 0 && size != 0)) { fail("empty visual line"); }
+      var x = vl_pixel(vl_lines[i].origin);
+      vl_spans[i].first = j;
+      var edge = stop;
+      hard = 0;
+      while pos < stop {
+        if j >= atoms { fail("short visual atoms"); }
+        let end = vl_atoms[j].stop;
+        if end <= pos || end > stop { fail("invalid visual atom end"); }
+        vl_boundary(end);
+        hard = vl_hard(pos,end);
+        if hard == 1 {
+          if end != stop || vl_atoms[j].advance != 0 { fail("invalid visual hard break"); }
+          edge = pos;
+        }
+        vl_left[j] = x;
+        x = x+vl_pixel(vl_atoms[j].advance);
+        if x > f32(16777216) { fail("visual line too wide"); }
+        pos = end;
+        j = j+1;
+      }
+      vl_spans[i].last = j-hard;
+      vl_spans[i].edge = edge;
+      vl_spans[i].hard = hard;
+      i = i+1;
+    }
+    if pos != size || j != atoms || hard == 1 { fail("incomplete visual layout"); }
+    vl_caret[0].anchor = 0;
+    vl_caret[0].focus = 0;
+    vl_caret[0].side = 0;
+    vl_caret[0].goal = -1;
+    return 0;
+  }

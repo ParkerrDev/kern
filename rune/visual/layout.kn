@@ -1,0 +1,5 @@
+layout VisualAtom { stop:i32, advance:i32 }
+layout VisualLine { stop:i32, origin:i32 }
+layout VisualSpan { first:i32, last:i32, edge:i32, hard:i32 }
+layout VisualCaret { anchor:i32, focus:i32, side:i32, goal:i32 }
+layout VisualHit { at:i32, side:i32, goal:i32 }

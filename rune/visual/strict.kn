@@ -1,0 +1,4 @@
+  proc vl_strict(down) {
+    if vl_count == 0 || down < 0 || down > 1 { fail("invalid visual direction"); }
+    return vl_vertical(vl_caret[0].focus,vl_caret[0].side,down,vl_caret[0].goal,1);
+  }

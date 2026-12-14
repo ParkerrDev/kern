@@ -1,0 +1,15 @@
+# At a shared byte, upstream affinity owns the preceding soft line.
+fn vl_owns(at,stop,side,hard) =
+  if 0<=at<=65536 && 0<=stop<=65536 && 0<=side<=1 && 0<=hard<=1 {
+    int(at<stop || (at==stop && side==1 && hard==0))
+  } else { -1 }
+
+# Policy 17 keeps upstream affinity for a visual End. Policy 18
+# places Home and End from the downstream side and resets affinity.
+fn vl_edge_side(version,motion,soft,collapse) =
+  int(version==17 && (motion==5 || motion==7) && soft==1 && collapse==0)
+
+fn vl_vertical_side(motion,side,extend) =
+  if 10<=motion<=13 && extend==1 { side } else { 0 }
+
+fn vl_keep(motion,found) = int(10<=motion<=11 && found==1)

@@ -1,0 +1,4 @@
+fn main(op,a,b,c,d) =
+  if op==0 { vl_owns(a,b,c,d) } else {
+  if op==1 { vl_edge_side(a,b,c,d) } else {
+  if op==2 { vl_vertical_side(a,b,c) } else { vl_keep(a,b) } } }
