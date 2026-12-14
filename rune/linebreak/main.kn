@@ -1,0 +1,4 @@
+fn main(op,p,a,b,t) =
+  if op == 0 { lb_soft(p,a,b,t) } else {
+    if op == 1 { lb_kind(a) } else { lb_attach(a,b) }
+  }

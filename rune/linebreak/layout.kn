@@ -1,0 +1,3 @@
+layout LineChar { scalar:i32, property:i32, start:i32 }
+layout LineAtom { end:i32, advance:i32 }
+layout LineEnd { stop:i32 }

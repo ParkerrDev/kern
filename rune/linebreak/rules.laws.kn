@@ -1,0 +1,18 @@
+law domain(p,a,b,t) = {
+  let s = main(0,p,a,b,t);
+  if -1<=p<=1114111 && 0<=a<=1114111 && 0<=b<=1114111 && 0<=t<=1 {
+    s==0 || s==1
+  } else { s == -1 }
+}
+law hard(a) = (main(1,0,a,0,0)==2) == (a==10 || a==13 || 8232<=a<=8233)
+law hanging(a) = (main(1,0,a,0,0)==1) == (a==9 || a==32 || a==12288)
+law blocked(a,b) req 0<=b<=1114111 && (10<=a<=13 || a==133 || 8232<=a<=8233) =
+  main(0,-1,a,b,1)==0 && main(0,-1,b,a,1)==0
+law spaces(b) req 33<=b<=127 = main(0,-1,32,b,0)==1
+law minus(b) req 48<=b<=57 = main(0,-1,45,b,1)==0 && main(0,32,45,b,1)==0
+law hyphen(a,b) req 48<=b<=57 && (48<=a<=57 || 65<=a<=90 || 97<=a<=122) =
+  main(0,a,45,b,0)==1
+law cjk(a,b,t) req 19968<=a<=40959 && 12288<=b<=40959 && 0<=t<=1 =
+  main(0,-1,a,b,t)==t
+law marks(b) req b==14 || b==54 =
+  main(2,0,3,b,0)==1 && main(2,0,47,b,0)==0 && main(2,0,53,b,0)==0

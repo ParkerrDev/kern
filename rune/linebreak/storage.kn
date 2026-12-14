@@ -1,0 +1,3 @@
+  buf lb_text[65536];
+  buf lb_chars: LineChar[65536];
+  buf lb_flags[65536];

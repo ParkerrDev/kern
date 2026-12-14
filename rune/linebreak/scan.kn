@@ -1,0 +1,75 @@
+  # ICU4X strict rule lookahead. A positive result marks a break at
+  # that scalar index. A negative result resumes there without marking.
+  # 253 breaks, 254 rewinds to the saved candidate, 255 keeps the pair.
+  proc lb_look(start,n,first) {
+    var state = first%120;
+    var saved = start;
+    var i = start+1;
+    while i < n {
+      let a = lb_chars[i-1].property;
+      let b = lb_chars[i].property;
+      if lb_attach(a,b) == 0 {
+        let next = lb_transition(state,b);
+        if next == 255 { return 0-i; }
+        if next == 254 {
+          if lb_chars[saved-1].property == 54 || (a == 54 && first%120 <= 54) {
+            return 0-saved;
+          }
+          return saved;
+        }
+        if next == 253 {
+          if a == 54 { return 0-i; }
+          return i;
+        }
+        if next >= 120 || state <= 54 { saved = i; }
+        state = next%120;
+      }
+      i = i+1;
+    }
+    if lb_transition(state,67) == 254 {
+      if lb_chars[saved-1].property == 54 { return 0-saved; }
+      return saved;
+    }
+    return n;
+  }
+
+  # LB9 preserves the base class while LB8a sees the actual preceding ZWJ.
+  proc lb_scan(n) {
+    if n < 2 { return 0; }
+    var i = 1;
+    var left = lb_chars[0].property;
+    while i < n {
+      let right = lb_chars[i].property;
+      if lb_attach(left,right) == 1 {
+        i = i+1;
+      } else {
+        let step = lb_transition(left,right);
+        if step >= 253 {
+          if step != 255 && lb_chars[i-1].property != 54 { lb_flags[i] = 1; }
+          left = right;
+          i = i+1;
+        } else {
+          let stop = lb_look(i,n,step);
+          if stop >= n { return 0; }
+          if stop > 0 { lb_flags[stop] = 1; i = stop+1; } else { i = 1-stop; }
+          left = lb_chars[i-1].property;
+        }
+      }
+    }
+    return 0;
+  }
+
+  proc lb_analyze(size) {
+    let n = lb_decode(size);
+    if n < 0 { return -1; }
+    lb_scan(n);
+    var i = 1;
+    var prior = -1;
+    while i < n {
+      let a = lb_chars[i-1].scalar;
+      lb_flags[i] = lb_soft(prior,a,lb_chars[i].scalar,lb_flags[i]);
+      prior = a;
+      i = i+1;
+    }
+    return n;
+  }

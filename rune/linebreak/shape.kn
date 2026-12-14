@@ -1,0 +1,86 @@
+# One family per request. Keep the original text through shaping, then
+# resolve line breaks once over the entire measured paragraph.
+include "font/rules.kn"
+include "font/unicode_rules.kn"
+include "font/compositions.kn"
+include "font/layout.kn"
+layout FontSource { face:i32, first:i32, count:i32, missing:i32 }
+layout FontGlyph { glyph:i32, width:u32, x:u32, y:u32 }
+include "greedy/greedy.kn"
+include "linebreak/data.kn"
+include "linebreak/rules.kn"
+include "linebreak/layout.kn"
+task {
+  include "font/storage.kn"
+  include "font/unicode_storage.kn"
+  include "linebreak/storage.kn"
+  include "linebreak/paragraph_storage.kn"
+  include "font/sfnt.kn"
+  include "font/cmap.kn"
+  include "font/features.kn"
+  include "font/substitute.kn"
+  include "font/position.kn"
+  include "font/measure.kn"
+  include "font/stream.kn"
+  include "font/normalize.kn"
+  include "font/marks.kn"
+  include "font/runs.kn"
+  include "linebreak/lookup.kn"
+  include "linebreak/scan.kn"
+  include "linebreak/paragraph.kn"
+
+  proc measured_lines(size,count,width,anywhere) {
+    var i = 0;
+    while i < size {
+      lb_text[i] = font_text[i];
+      i = i+1;
+    }
+    i = 0;
+    while i < count {
+      if unicode_sources[i].face != unicode_faces[0] { fail("unexpected font fallback"); }
+      lb_atoms[i].end = font_clusters[i].stop;
+      lb_atoms[i].advance = font_clusters[i].advance;
+      i = i+1;
+    }
+    return lb_paragraph(size,count,width,anywhere);
+  }
+
+  proc main() {
+    let faces = font_load();
+    font_face = 0;
+    while font_face < faces {
+      unicode_mark_features();
+      font_face = font_face+1;
+    }
+    var rows = 0;
+    while rows <= 65536 {
+      var pos = read(0,font_request,0,FontRequest.size);
+      if pos == 0 { return 0; }
+      if rows == 65536 { fail("line request limit"); }
+      while pos < FontRequest.size {
+        let got = read(0,font_request,pos,FontRequest.size-pos);
+        if got == 0 { fail("short style"); }
+        pos = pos+got;
+      }
+      let width = font_read_size();
+      let anywhere = font_read_size();
+      let size = font_request[0].length;
+      if size < 0 || size > len(font_text) { fail("invalid run size"); }
+      pos = 0;
+      while pos < size {
+        let got = read(0,font_text,pos,size-pos);
+        if got == 0 { fail("short run"); }
+        pos = pos+got;
+      }
+      font_select(faces);
+      unicode_faces[0] = font_face;
+      unicode_measure(faces,1,0);
+      let lines = measured_lines(size,unicode_output,width,anywhere);
+      font_size[0].amount = lines;
+      write(1,font_size,0,FontSize.size);
+      write(1,lb_ends,0,lines*LineEnd.size);
+      rows = rows+1;
+    }
+    return 0;
+  }
+}

@@ -1,0 +1,4 @@
+  buf lb_atoms: LineAtom[65536];
+  buf lb_kinds[65536];
+  buf lb_softs[65536];
+  buf lb_ends: LineEnd[65537];

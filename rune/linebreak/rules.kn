@@ -1,0 +1,40 @@
+# Strict line segmentation inherits the base class across CM and ZWJ
+# except after a mandatory class, ordinary space or zero width space.
+fn lb_attach(left,right) =
+  int((right == 14 || right == 54) && left != 10 && left != 16 &&
+      left != 32 && left != 33 && left != 47 && left != 53)
+
+fn lb_kind(c) =
+  if c == 10 || c == 13 || c == 8232 || c == 8233 { 2 } else {
+    int(c == 9 || c == 32 || c == 12288)
+  }
+
+# VT, FF and NEL suppress adjacent opportunities, but Rune renders them
+# as controls. Only the four Newline scalars above force a new line.
+fn lb_block(c) = int(10 <= c <= 13 || c == 133 || c == 8232 || c == 8233)
+
+fn lb_alnum(c) = int(48 <= c <= 57 || 65 <= c <= 90 || 97 <= c <= 122)
+
+# Parley's Chromium override for printable ASCII. See NOTICE.
+fn lb_ascii(a,b) = {
+  let opening = b == 40 || b == 60 || b == 91 || b == 123;
+  let forbid = lb_alnum(a) == 1 || a == 36 || a == 39 || a == 40 || a == 47 ||
+               a == 60 || a == 64 || a == 91 || 94 <= a <= 96 || a == 123 || a == 127;
+  let punct = b == 33 || b == 41 || b == 44 || b == 46 || b == 47 ||
+              b == 58 || b == 59 || b == 63 || b == 93 || b == 125;
+  if a == 45 { int(!punct && b != 36) } else {
+    if a == 63 { int(!punct && b != 34 && b != 39) } else { int(opening && !forbid) }
+  }
+}
+
+fn lb_soft(prior,a,b,base) =
+  if prior < -1 || prior > 1114111 || min(a,b) < 0 || max(a,b) > 1114111 ||
+     base < 0 || base > 1 { -1 } else {
+    if lb_block(a) == 1 || lb_block(b) == 1 { 0 } else {
+      if a == 32 && b != 32 { 1 } else {
+        if a == 45 && 48 <= b <= 57 { lb_alnum(prior) } else {
+          if 33 <= a <= 127 && 33 <= b <= 127 { lb_ascii(a,b) } else { base }
+        }
+      }
+    }
+  }

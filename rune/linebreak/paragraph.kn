@@ -1,0 +1,70 @@
+  # Project the opportunities onto a contiguous run of shaped atoms.
+  # Only standalone hard breaks (including one CRLF atom) force a line.
+  proc lb_project(size,n,count) {
+    var i = 0;
+    var pos = 0;
+    var at = 0;
+    while i < count {
+      let end = lb_atoms[i].end;
+      if end <= pos || end > size || lb_atoms[i].advance < 0 { fail("invalid line atom"); }
+      let first = at;
+      lb_softs[i] = lb_flags[first];
+      let lead = lb_chars[first].scalar;
+      let kind = lb_kind(lead);
+      at = at+1;
+      if lead == 13 && at < n && lb_chars[at].scalar == 10 {
+        at = at+1;
+      }
+      while at < n && lb_chars[at].start < end {
+        if kind == 2 || lb_kind(lb_chars[at].scalar) == 2 { fail("merged newline"); }
+        at = at+1;
+      }
+      if (at < n && lb_chars[at].start != end) || (at == n && end != size) {
+        fail("split scalar or crlf");
+      }
+      lb_kinds[i] = kind;
+      pos = end;
+      i = i+1;
+    }
+    if pos != size { fail("incomplete paragraph"); }
+    return 0;
+  }
+
+  # Keep the greedy API in atom units. Translate stops to original bytes.
+  proc lb_wrap(count,width,anywhere,size) {
+    var start = 0;
+    var i = 0;
+    var regular = 0;
+    var used = 0;
+    var lines = 0;
+    while i < count {
+      regular = greedy_mark(i,regular,used,lb_softs[i]);
+      let advance = lb_atoms[i].advance;
+      let stop = greedy_break(i,regular,used,width,advance,lb_kinds[i],anywhere);
+      if stop < 0 { fail("invalid line measurement"); }
+      if stop > 0 {
+        if stop <= start { fail("no line progress"); }
+        lb_ends[lines].stop = lb_atoms[stop-1].end;
+        lines = lines+1;
+        start = stop;
+        i = stop;
+        regular = 0;
+        used = 0;
+      } else {
+        used = used+advance;
+        i = i+1;
+      }
+    }
+    lb_ends[lines].stop = size;
+    return lines+1;
+  }
+
+  proc lb_paragraph(size,count,width,anywhere) {
+    if count < 0 || count > size || width < 0 || anywhere < 0 || anywhere > 1 {
+      fail("invalid paragraph");
+    }
+    let n = lb_analyze(size);
+    if n < 0 { fail("line dictionary required"); }
+    lb_project(size,n,count);
+    return lb_wrap(count,width,anywhere,size);
+  }

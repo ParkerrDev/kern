@@ -1,0 +1,15 @@
+include "greedy/greedy.kn"
+include "linebreak/data.kn"
+include "linebreak/rules.kn"
+include "linebreak/layout.kn"
+layout LineRequest { size:i32, count:i32, width:i32, anywhere:i32 }
+task {
+  include "linebreak/storage.kn"
+  include "linebreak/paragraph_storage.kn"
+  buf lb_request: LineRequest[1];
+  buf lb_count: LineEnd[1];
+  include "linebreak/lookup.kn"
+  include "linebreak/scan.kn"
+  include "linebreak/paragraph.kn"
+  include "linebreak/stream.kn"
+}

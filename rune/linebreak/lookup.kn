@@ -1,0 +1,69 @@
+  proc lb_point(i) {
+    if i < 256 { return lb_class0[i-0]; }
+    if i < 512 { return lb_class1[i-256]; }
+    if i < 768 { return lb_class2[i-512]; }
+    if i < 1024 { return lb_class3[i-768]; }
+    if i < 1280 { return lb_class4[i-1024]; }
+    if i < 1536 { return lb_class5[i-1280]; }
+    if i < 1792 { return lb_class6[i-1536]; }
+    if i < 2048 { return lb_class7[i-1792]; }
+    if i < 2304 { return lb_class8[i-2048]; }
+    if i < 2560 { return lb_class9[i-2304]; }
+    return lb_class10[i-2560];
+  }
+
+  proc lb_property(c) {
+    if c >= 44032 && c <= 55203 {
+      if (c-44032)%28 == 0 { return 21; }
+      return 22;
+    }
+    var lo = 0;
+    var hi = 2560+len(lb_class10);
+    while lo+1 < hi {
+      let mid = (lo+hi)/2;
+      if lb_point(mid)/64 <= c { lo = mid; } else { hi = mid; }
+    }
+    return lb_point(lo)%64;
+  }
+
+  proc lb_packed(i) {
+    if i < 256 { return lb_state0[i]; }
+    if i < 512 { return lb_state1[i-256]; }
+    return lb_state2[i-512];
+  }
+
+  proc lb_transition(a,b) {
+    let i = a*68+b;
+    return shr(lb_packed(i/7),8*(i%7))%256;
+  }
+
+  # Call only at a scalar start in the validated slice.
+  proc lb_scalar(i) {
+    let b = lb_text[i];
+    if b < 128 { return b; }
+    if b < 224 { return (b%32)*64+lb_text[i+1]%64; }
+    if b < 240 { return (b%16)*4096+(lb_text[i+1]%64)*64+lb_text[i+2]%64; }
+    return (b%8)*262144+(lb_text[i+1]%64)*4096+(lb_text[i+2]%64)*64+lb_text[i+3]%64;
+  }
+
+  proc lb_decode(size) {
+    if size < 0 || size > len(lb_text) { fail("invalid text size"); }
+    if utf8(lb_text,0,size) != size { fail("invalid line utf8"); }
+    var i = 0;
+    var n = 0;
+    var prev = 0;
+    while i < size {
+      let c = lb_scalar(i);
+      let p = lb_property(c);
+      if p == 46 && prev == 46 { return -1; }
+      lb_chars[n].scalar = c;
+      lb_chars[n].property = p;
+      lb_chars[n].start = i;
+      lb_flags[n] = 0;
+      n = n+1;
+      prev = p;
+      i = i+1;
+      while i < size && lb_text[i] >= 128 && lb_text[i] < 192 { i = i+1; }
+    }
+    return n;
+  }
