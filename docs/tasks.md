@@ -656,7 +656,7 @@ Any other nested layout, including one with other field names, receives a JSON o
 * `jsonmap(rows,text,cursor,src,start,n)` decodes an object whose members are records, such as a map from names to objects. Each member fills a row, with its name in the first field, which must be text.
 * `jsonwrite(out,at,rows,row,text)` writes the row at `at` and returns the end offset. Fields appear in layout order, only those marked in `present` when the layout has one. Strings are escaped as `serde_json` escapes them.
 
-Decoding follows RFC 8259 as `serde_json` does, including its limit of 127 nested arrays and objects and its rules for surrogates. Errors are 22 for malformed JSON, 28 when the arena, the rows or the output is full, 74 for valid JSON of another shape and 84 for invalid UTF-8 in a string. The text buffer must be distinct from the source and from the output. Only x86-64 has these operations so far: AArch64 builds fail with E09.
+Decoding follows RFC 8259 as `serde_json` does, including its limit of 127 nested arrays and objects and its rules for surrogates. Errors are 22 for malformed JSON, 28 when the arena, the rows or the output is full, 34 for a number too large for binary64, 74 for valid JSON of another shape and 84 for invalid UTF-8 in a string. The text buffer must be distinct from the source and from the output. Only x86-64 has these operations so far: AArch64 builds fail with E09.
 
 For JSON Lines, find each line feed with `findbyte` and decode the slice before it. The [JSON Lines filter](../examples/jsonl.kn) keeps the events of one kind from a stream of any length:
 

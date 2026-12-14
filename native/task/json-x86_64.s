@@ -2392,156 +2392,328 @@ json_code_begin:
 	push	rbp
 	push	r15
 	push	r14
+	push	r13
 	push	r12
 	push	rbx
 	mov	r8, rdx
+	mov	rbx, qword ptr [rdi + 8]
 	mov	dword ptr [rdx], 0
 	mov	dword ptr [rcx], 1
-	mov	rbx, qword ptr [rdi + 8]
-	mov	r9, qword ptr [rdi + 16]
-	cmp	rbx, r9
+	mov	r14, qword ptr [rdi + 16]
+	mov	r11, rbx
+	cmp	rbx, r14
 	jae	.Ljs_BB8_3
 	mov	rax, qword ptr [rdi]
 	cmp	byte ptr [rax + rbx], 45
+	mov	r11, rbx
 	jne	.Ljs_BB8_3
 	mov	dword ptr [r8], 1
-	inc	rbx
-	mov	qword ptr [rdi + 8], rbx
+	lea	r11, [rbx + 1]
+	mov	qword ptr [rdi + 8], r11
 .Ljs_BB8_3:
-	cmp	rbx, r9
-	jae	.Ljs_BB8_34
+	cmp	r11, r14
+	jae	.Ljs_BB8_48
 	mov	r10, qword ptr [rdi]
-	movzx	eax, byte ptr [r10 + rbx]
+	movzx	eax, byte ptr [r10 + r11]
 	cmp	al, 48
-	jne	.Ljs_BB8_6
-	inc	rbx
-	mov	qword ptr [rdi + 8], rbx
+	jne	.Ljs_BB8_18
+	inc	r11
+	mov	qword ptr [rdi + 8], r11
 	mov	al, 1
-	xor	r11d, r11d
-	cmp	rbx, r9
-	jb	.Ljs_BB8_13
-	jmp	.Ljs_BB8_18
-.Ljs_BB8_6:
+	xor	r9d, r9d
+	cmp	r11, r14
+	jb	.Ljs_BB8_24
+	jmp	.Ljs_BB8_6
+.Ljs_BB8_18:
 	add	al, -49
 	cmp	al, 8
-	ja	.Ljs_BB8_34
-	xor	r14d, r14d
-	movabs	r15, -3689348814741910323
+	ja	.Ljs_BB8_48
+	xor	r15d, r15d
+	movabs	r13, -3689348814741910323
 	mov	ebp, 1
-	xor	r11d, r11d
-.Ljs_BB8_8:
-	movzx	eax, byte ptr [r10 + rbx]
+	xor	r9d, r9d
+.Ljs_BB8_20:
+	movzx	eax, byte ptr [r10 + r11]
 	add	eax, -48
 	cmp	eax, 9
-	ja	.Ljs_BB8_11
+	ja	.Ljs_BB8_23
 	mov	eax, eax
-	lea	rdx, [r11 + 4*r11]
+	lea	rdx, [r9 + 4*r9]
 	lea	r12, [rax + 2*rdx]
 	not	rax
-	mul	r15
+	mul	r13
 	shr	rdx, 3
-	cmp	r11, rdx
-	cmovbe	r11, r12
-	cmova	r14d, ebp
-	inc	rbx
-	mov	qword ptr [rdi + 8], rbx
-	cmp	r9, rbx
-	jne	.Ljs_BB8_8
-	mov	rbx, r9
-.Ljs_BB8_11:
-	test	r14d, r14d
+	cmp	r9, rdx
+	cmovbe	r9, r12
+	cmova	r15d, ebp
+	inc	r11
+	mov	qword ptr [rdi + 8], r11
+	cmp	r14, r11
+	jne	.Ljs_BB8_20
+	mov	r11, r14
+.Ljs_BB8_23:
+	test	r15d, r15d
 	sete	al
-	cmp	rbx, r9
-	jae	.Ljs_BB8_18
-.Ljs_BB8_13:
-	cmp	byte ptr [r10 + rbx], 46
-	jne	.Ljs_BB8_18
+	cmp	r11, r14
+	jae	.Ljs_BB8_6
+.Ljs_BB8_24:
+	cmp	byte ptr [r10 + r11], 46
+	jne	.Ljs_BB8_6
 	mov	dword ptr [rcx], 0
-	inc	rbx
-	mov	qword ptr [rdi + 8], rbx
-	cmp	rbx, r9
-	jae	.Ljs_BB8_34
-	movzx	edx, byte ptr [r10 + rbx]
+	inc	r11
+	mov	qword ptr [rdi + 8], r11
+	cmp	r11, r14
+	jae	.Ljs_BB8_48
+	movzx	edx, byte ptr [r10 + r11]
 	add	dl, -48
 	cmp	dl, 9
-	ja	.Ljs_BB8_34
-.Ljs_BB8_16:
-	movzx	edx, byte ptr [r10 + rbx]
+	ja	.Ljs_BB8_48
+.Ljs_BB8_27:
+	movzx	edx, byte ptr [r10 + r11]
 	add	dl, -48
 	cmp	dl, 9
-	ja	.Ljs_BB8_18
-	inc	rbx
-	mov	qword ptr [rdi + 8], rbx
-	cmp	r9, rbx
-	jne	.Ljs_BB8_16
-	jmp	.Ljs_BB8_29
-.Ljs_BB8_18:
-	cmp	rbx, r9
-	jae	.Ljs_BB8_29
-	movzx	edx, byte ptr [r10 + rbx]
+	ja	.Ljs_BB8_6
+	inc	r11
+	mov	qword ptr [rdi + 8], r11
+	cmp	r14, r11
+	jne	.Ljs_BB8_27
+	mov	qword ptr [rsp - 8], rsi
+	jmp	.Ljs_BB8_17
+.Ljs_BB8_6:
+	cmp	r11, r14
+	jae	.Ljs_BB8_31
+	movzx	edx, byte ptr [r10 + r11]
 	and	dl, -33
 	cmp	dl, 69
-	jne	.Ljs_BB8_29
+	jne	.Ljs_BB8_31
 	mov	dword ptr [rcx], 0
-	lea	rdx, [rbx + 1]
+	lea	rdx, [r11 + 1]
 	mov	qword ptr [rdi + 8], rdx
-	cmp	rdx, r9
-	jae	.Ljs_BB8_24
+	cmp	rdx, r14
+	jae	.Ljs_BB8_12
 	movzx	ebp, byte ptr [r10 + rdx]
 	cmp	ebp, 45
-	je	.Ljs_BB8_23
+	je	.Ljs_BB8_11
 	cmp	ebp, 43
-	jne	.Ljs_BB8_24
-.Ljs_BB8_23:
-	add	rbx, 2
-	mov	qword ptr [rdi + 8], rbx
-	mov	rdx, rbx
-.Ljs_BB8_24:
-	cmp	rdx, r9
-	jae	.Ljs_BB8_34
-	movzx	ebx, byte ptr [r10 + rdx]
-	add	bl, -48
-	cmp	bl, 9
-	ja	.Ljs_BB8_34
-	neg	r9
+	jne	.Ljs_BB8_12
+.Ljs_BB8_11:
+	add	r11, 2
+	mov	qword ptr [rdi + 8], r11
+	mov	rdx, r11
+.Ljs_BB8_12:
+	cmp	rdx, r14
+	jae	.Ljs_BB8_48
+	movzx	r11d, byte ptr [r10 + rdx]
+	add	r11b, -48
+	cmp	r11b, 9
+	ja	.Ljs_BB8_48
+	mov	qword ptr [rsp - 8], rsi
+.Ljs_BB8_15:
+	movzx	r11d, byte ptr [r10 + rdx]
+	add	r11b, -48
+	cmp	r11b, 9
+	ja	.Ljs_BB8_77
 	inc	rdx
-.Ljs_BB8_27:
-	movzx	ebx, byte ptr [r10 + rdx - 1]
-	add	bl, -48
-	cmp	bl, 9
-	ja	.Ljs_BB8_29
 	mov	qword ptr [rdi + 8], rdx
-	lea	rbx, [r9 + rdx]
-	inc	rbx
-	inc	rdx
-	cmp	rbx, 1
-	jne	.Ljs_BB8_27
-.Ljs_BB8_29:
+	cmp	r14, rdx
+	jne	.Ljs_BB8_15
+.Ljs_BB8_17:
+	mov	r11, r14
 	test	al, al
-	je	.Ljs_BB8_32
-	cmp	dword ptr [r8], 0
-	je	.Ljs_BB8_33
-	mov	rax, r11
-	dec	rax
-	jns	.Ljs_BB8_33
-.Ljs_BB8_32:
-	mov	dword ptr [rcx], 0
-.Ljs_BB8_33:
-	mov	qword ptr [rsi], r11
-	xor	eax, eax
-	jmp	.Ljs_BB8_36
-.Ljs_BB8_34:
+	jne	.Ljs_BB8_32
+	jmp	.Ljs_BB8_34
+.Ljs_BB8_48:
 	mov	eax, 1
 	cmp	qword ptr [rdi + 48], 0
-	jne	.Ljs_BB8_36
+	jne	.Ljs_BB8_73
 	mov	qword ptr [rdi + 48], 22
-.Ljs_BB8_36:
+	jmp	.Ljs_BB8_73
+.Ljs_BB8_31:
+	mov	qword ptr [rsp - 8], rsi
+	test	al, al
+	je	.Ljs_BB8_34
+.Ljs_BB8_32:
+	cmp	dword ptr [r8], 0
+	je	.Ljs_BB8_50
+	mov	rax, r9
+	dec	rax
+	jns	.Ljs_BB8_50
+.Ljs_BB8_34:
+	mov	dword ptr [rcx], 0
+.Ljs_BB8_35:
+	mov	rdx, r11
+	sub	rdx, rbx
+	xor	r12d, r12d
+	cmp	byte ptr [r10 + rbx], 45
+	sete	r12b
+	cmp	rdx, r12
+	jbe	.Ljs_BB8_72
+	lea	rax, [rbx + r12]
+	lea	r8, [r10 + rax]
+	mov	r14, r12
+	neg	r14
+	sub	rbx, r11
+	inc	rbx
+	xor	r15d, r15d
+	xor	ebp, ebp
+	xor	ecx, ecx
+	jmp	.Ljs_BB8_38
+.Ljs_BB8_37:
+	movzx	r15d, r13b
+	inc	r8
+	dec	r14
+.Ljs_BB8_38:
+	movzx	esi, byte ptr [r8]
+	lea	r13d, [rsi - 58]
+	cmp	r13b, -11
+	ja	.Ljs_BB8_42
+	cmp	sil, 46
+	jne	.Ljs_BB8_52
+	cmp	rbx, r14
+	je	.Ljs_BB8_58
+	inc	r12
+	mov	r13b, 1
+	jmp	.Ljs_BB8_37
+.Ljs_BB8_42:
+	test	r15d, r15d
+	setne	r13b
+	test	ebp, ebp
+	jne	.Ljs_BB8_46
+	cmp	sil, 48
+	jne	.Ljs_BB8_46
+	cmp	r15d, 1
+	adc	rcx, -1
+	cmp	rbx, r14
+	je	.Ljs_BB8_72
+	inc	r12
+	xor	ebp, ebp
+	jmp	.Ljs_BB8_37
+.Ljs_BB8_46:
+	xor	r15d, 1
+	add	rcx, r15
+	cmp	rbx, r14
+	je	.Ljs_BB8_59
+	inc	r12
+	mov	ebp, 1
+	jmp	.Ljs_BB8_37
+.Ljs_BB8_50:
+	cmp	dword ptr [rcx], 0
+	jne	.Ljs_BB8_72
+	jmp	.Ljs_BB8_35
+.Ljs_BB8_52:
+	test	ebp, ebp
+	je	.Ljs_BB8_72
+	movzx	ebx, byte ptr [r8 + 1]
+	lea	esi, [rbx - 43]
+	and	sil, -3
+	xor	r15d, r15d
+	cmp	sil, 1
+	mov	r12d, 0
+	adc	r12, 1
+	mov	rsi, r12
+	sub	rsi, r14
+	cmp	rsi, rdx
+	jae	.Ljs_BB8_81
+	add	r8, r12
+	xor	r15d, r15d
+	jmp	.Ljs_BB8_56
+.Ljs_BB8_55:
+	inc	rsi
+	inc	r8
+	cmp	rsi, rdx
+	jae	.Ljs_BB8_81
+.Ljs_BB8_56:
+	cmp	r15, 999999999
+	jg	.Ljs_BB8_55
+	lea	r14, [r15 + 4*r15]
+	movzx	r15d, byte ptr [r8]
+	lea	r15, [r15 + 2*r14]
+	add	r15, -48
+	jmp	.Ljs_BB8_55
+.Ljs_BB8_58:
+	test	ebp, ebp
+	je	.Ljs_BB8_72
+.Ljs_BB8_59:
+	xor	edx, edx
+	jmp	.Ljs_BB8_60
+.Ljs_BB8_81:
+	mov	rdx, r15
+	neg	rdx
+	cmp	bl, 45
+	cmovne	rdx, r15
+.Ljs_BB8_60:
+	add	rcx, rdx
+	cmp	rcx, 309
+	jne	.Ljs_BB8_71
+	xor	ecx, ecx
+	lea	rdx, [rip + .Ljs_LIMIT]
+	xor	esi, esi
+	jmp	.Ljs_BB8_64
+.Ljs_BB8_62:
+	cmp	r8d, 46
+	jne	.Ljs_BB8_74
+.Ljs_BB8_63:
+	inc	rax
+	cmp	r11, rax
+	je	.Ljs_BB8_74
+.Ljs_BB8_64:
+	movzx	r8d, byte ptr [r10 + rax]
+	lea	ebx, [r8 - 58]
+	cmp	bl, -11
+	jbe	.Ljs_BB8_62
+	test	esi, esi
+	jne	.Ljs_BB8_67
+	xor	esi, esi
+	cmp	r8b, 48
+	je	.Ljs_BB8_63
+.Ljs_BB8_67:
+	mov	esi, 48
+	cmp	rcx, 308
+	ja	.Ljs_BB8_69
+	movsx	esi, byte ptr [rcx + rdx]
+.Ljs_BB8_69:
+	cmp	esi, r8d
+	jne	.Ljs_BB8_78
+	inc	rcx
+	mov	esi, 1
+	jmp	.Ljs_BB8_63
+.Ljs_BB8_71:
+	jg	.Ljs_BB8_79
+.Ljs_BB8_72:
+	mov	rax, qword ptr [rsp - 8]
+	mov	qword ptr [rax], r9
+	xor	eax, eax
+.Ljs_BB8_73:
 	pop	rbx
 	pop	r12
+	pop	r13
 	pop	r14
 	pop	r15
 	pop	rbp
 	ret
+.Ljs_BB8_74:
+	cmp	rcx, 308
+	ja	.Ljs_BB8_79
+.Ljs_BB8_75:
+	cmp	byte ptr [rcx + rdx], 48
+	jne	.Ljs_BB8_72
+	inc	rcx
+	cmp	rcx, 309
+	jne	.Ljs_BB8_75
+	jmp	.Ljs_BB8_79
+.Ljs_BB8_77:
+	mov	r11, rdx
+	test	al, al
+	jne	.Ljs_BB8_32
+	jmp	.Ljs_BB8_34
+.Ljs_BB8_78:
+	jge	.Ljs_BB8_72
+.Ljs_BB8_79:
+	mov	eax, 1
+	cmp	qword ptr [rdi + 48], 0
+	jne	.Ljs_BB8_73
+	mov	qword ptr [rdi + 48], 34
+	jmp	.Ljs_BB8_73
 .Ljs_func_end8:
 .Ljs_get64:
 	mov	rax, qword ptr [rdi]
@@ -3007,4 +3179,7 @@ json_code_begin:
 	xor	eax, eax
 	jmp	.Ljs_BB12_23
 .Ljs_func_end12:
+	.text
+.Ljs_LIMIT:
+	.asciz	"179769313486231580793728971405303415079934132710037826936173778980444968292764750946649017977587207096330286416692887910946555547851940402630657488671505820681908902000708383676273854845817711531764475730270069855571366959622842914819860834936475292719074168444365510704342711559699508093042880177904174497792"
 json_code_end:

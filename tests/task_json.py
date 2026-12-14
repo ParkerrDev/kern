@@ -42,7 +42,8 @@ SOURCE = "\n".join(
     "layout %s { %s }" % (name, ", ".join(f"{f}: {t}" for f, t in fields))
     for name, fields in LAYOUTS.items())
 TEXT, RAW, RECORD, PRESENT = 8, 9, 10, 11
-SYNTAX, SPACE, KIND, SEQUENCE = 22, 28, 74, 84
+SYNTAX, SPACE, RANGE, KIND, SEQUENCE = 22, 28, 34, 74, 84
+LIMIT = 2**1024 - 2**970
 DEPTH = 127
 
 
@@ -188,12 +189,14 @@ class Model:
             self.expect(48 <= self.peek() <= 57)
             while 48 <= self.peek() <= 57:
                 self.i += 1
-        if not integral:
-            return None
-        value = int(self.s[start:self.i])
-        if value > 2**64 - 1 or value < -2**63 or self.s[start:self.i] == b"-0":
-            return None
-        return value
+        text = self.s[start:self.i]
+        if integral:
+            value = int(text)
+            if -2**63 <= value <= 2**64 - 1 and text != b"-0":
+                return value
+        if too_large(text.decode()):
+            raise Fail(RANGE)
+        return None
 
     def literal(self, word):
         self.expect(self.s[self.i:self.i + len(word)] == word)
@@ -244,6 +247,22 @@ class Model:
         at = len(self.arena)
         self.arena += data
         return at
+
+
+def too_large(text):
+    """Whether a valid JSON number rounds to infinity as binary64."""
+    mant, _, exp = text.lstrip("-").lower().partition("e")
+    whole, _, frac = mant.partition(".")
+    digits = whole + frac
+    if not digits.strip("0"):
+        return False
+    e = int(exp or 0) - len(frac)
+    if e > 400:
+        return True
+    if e < -(len(digits) + 400):
+        return False
+    n = int(digits)
+    return n * 10**e >= LIMIT if e >= 0 else n >= LIMIT * 10**-e
 
 
 def init(name, rec, base):
@@ -732,6 +751,16 @@ FIXED = [
     b"{\"data\":" + b"[" * 127 + b"]" * 127 + b"}",
     b"{\"zz\":" + b"{\"a\":" * 126 + b"1" + b"}" * 126 + b"}",
     b"{\"zz\":" + b"{\"a\":" * 127 + b"1" + b"}" * 127 + b"}",
+    b"{\"data\":1e309}", b"{\"data\":-1e309}", b"{\"data\":1e308}",
+    b"{\"data\":1e-400}", b"{\"data\":0.0001e312}", b"{\"zz\":[2e308]}",
+    b"{\"data\":1.7976931348623157e308}", b"{\"data\":1.7976931348623158e308}",
+    b"{\"data\":1.7976931348623159e308}", b"{\"u64f\":1e99999999999999999999}",
+    b"{\"data\":0.00e999}", b"{\"data\":" + str(LIMIT).encode() + b"}",
+    b"{\"data\":" + str(LIMIT - 1).encode() + b".99}",
+    b"{\"data\":-" + str(LIMIT).encode() + b".0}",
+    b"{\"data\":0." + str(LIMIT).encode() + b"e309}",
+    b"{\"data\":0.0" + str(LIMIT).encode() + b"1e310}",
+    b"{\"data\":" + b"9" * 400 + b"}",
 ]
 
 
@@ -761,14 +790,31 @@ class Num(int):
 BAD = object()
 
 
+def constant(name):
+    raise ValueError(name)
+
+
+def real(text):
+    value = float(text)
+    if value in (float("inf"), float("-inf")):
+        raise ValueError(text)
+    return value
+
+
+def whole(text):
+    """serde_json reads integers beyond u64 and i64 as floats."""
+    return Num(text) if -2**63 <= int(text) < 2**64 else real(text)
+
+
+def load(text):
+    return json.loads(text, parse_constant=constant, parse_int=whole,
+                      parse_float=real, object_pairs_hook=Obj)
+
+
 def python_view(line):
     """json.loads with RFC rules, or BAD when Python rejects the line."""
-    def constant(name):
-        raise ValueError(name)
     try:
-        text = line.decode("utf-8")
-        result = json.loads(text, parse_constant=constant, parse_int=Num,
-                            object_pairs_hook=Obj)
+        result = load(line.decode("utf-8"))
         for piece in strings(result):
             piece.encode("utf-8")
     except (ValueError, UnicodeError, RecursionError):
@@ -880,7 +926,7 @@ def meaning(name, rec, base, arena):
             elif rk in (3, 4):
                 out[field] = rk == 3
             else:
-                out[field] = json.loads(data)
+                out[field] = plain(load(data))
     return out
 
 
@@ -957,7 +1003,7 @@ def cross(line, want, members):
     check(f"meaning {line[:60]!r}", got, [plain_rows(r) for r in rows])
     for r in range(k):
         text = write(recs, r, arena, 1 << 20)
-        check(f"encoded {line[:60]!r}", json.loads(text), got[r])
+        check(f"encoded {line[:60]!r}", plain(load(text)), got[r])
 
 
 def plain_rows(row):

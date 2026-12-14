@@ -11,7 +11,7 @@ typedef unsigned int u32;
 typedef unsigned char u8;
 
 enum { K_TEXT = 8, K_RAW = 9, K_REC = 10, K_PRESENT = 11 };
-enum { E_INVAL = 22, E_NOSPC = 28, E_KIND = 74, E_SEQ = 84 };
+enum { E_INVAL = 22, E_NOSPC = 28, E_RANGE = 34, E_KIND = 74, E_SEQ = 84 };
 /* serde_json stops at 128 nested arrays or objects: 127 levels decode. */
 enum { DEPTH = 127, KEY = 256, NONE = 0xffffffffu };
 
@@ -201,11 +201,56 @@ static int string(St *t, u8 *d, u64 cap, u64 *len, int key) {
     return 0;
 }
 
+/* 2^1024 - 2^970, halfway between the largest binary64 and 2^1024. A
+   number at least this large rounds to infinity, which serde_json and this
+   decoder reject. */
+static const char LIMIT[] =
+    "17976931348623158079372897140530341507993413271003782693617377898044"
+    "49682927647509466490179775872070963302864166928879109465555478519404"
+    "02630657488671505820681908902000708383676273854845817711531764475730"
+    "27006985557136695962284291481986083493647529271907416844436551070434"
+    "2711559699508093042880177904174497792";
+
+static int digit(int c) { return c >= '0' && c <= '9'; }
+
+/* The validated number s[0..n) rounds to infinity as binary64. */
+static int too_large(const u8 *s, u64 n) {
+    u64 i = s[0] == '-', k = 0, j;
+    i64 point = 0, exp = 0;
+    int seen = 0, frac = 0;
+    for (j = i; j < n && (digit(s[j]) || s[j] == '.'); j++) {
+        if (s[j] == '.') frac = 1;
+        else if (seen || s[j] != '0') {
+            seen = 1;
+            if (!frac) point++;
+        } else if (frac) point--;
+    }
+    if (!seen) return 0;
+    if (j < n) {
+        int minus = s[j + 1] == '-';
+        for (j += 1 + (s[j + 1] == '-' || s[j + 1] == '+'); j < n; j++)
+            if (exp < 1000000000) exp = exp * 10 + (s[j] - '0');
+        if (minus) exp = -exp;
+    }
+    if (point + exp != 309) return point + exp > 309;
+    seen = 0;
+    for (j = i; j < n && (digit(s[j]) || s[j] == '.'); j++) {
+        if (s[j] == '.' || (!seen && s[j] == '0')) continue;
+        seen = 1;
+        int lim = k < sizeof(LIMIT) - 1 ? LIMIT[k] : '0';
+        k++;
+        if (s[j] != lim) return s[j] > lim;
+    }
+    for (; k < sizeof(LIMIT) - 1; k++)
+        if (LIMIT[k] != '0') return 0;
+    return 1;
+}
+
 /* Validate a number. It is integral when it has no fraction or exponent
    and fits u64 when positive or i64 when negative. Negative zero is not
    integral, matching serde_json, which reads it as a float. */
 static int number(St *t, u64 *mag, int *neg, int *integral) {
-    u64 m = 0;
+    u64 m = 0, start = t->i;
     int over = 0;
     *neg = 0;
     *integral = 1;
@@ -239,6 +284,7 @@ static int number(St *t, u64 *mag, int *neg, int *integral) {
         while ((c = peek(t)) >= '0' && c <= '9') t->i++;
     }
     if (over || (*neg && (m == 0 || m > 0x8000000000000000ul))) *integral = 0;
+    if (!*integral && too_large(t->s + start, t->i - start)) return fail(t, E_RANGE);
     *mag = m;
     return 0;
 }

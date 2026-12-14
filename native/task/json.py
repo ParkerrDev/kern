@@ -6,9 +6,10 @@ C compiler. This script needs clang. It compiles the freestanding C source
 to Intel syntax, keeps only instructions and labels, renames every label
 into a private .Ljs_ namespace, and refuses output that refers to any
 symbol it does not define or that places anything outside the text
-section. The result is copied into each program that uses JSON, so it must
-be position independent and free of relocations, which the final check
-confirms by assembling it alone.
+section other than constants, which join the code. The result is copied
+into each program that uses JSON, so it must be position independent and
+free of relocations, which the final check confirms by assembling it
+alone.
 
     python3 native/task/json.py          # rewrite json-x86_64.s
     python3 native/task/json.py --check  # compare with the committed file
@@ -90,7 +91,11 @@ def strip(text):
         if word == ".section":
             if "GNU-stack" in line:
                 continue
-            sys.exit(f"json.py: data outside .text: {line.strip()}")
+            if not line.split()[1].startswith(".rodata"):
+                sys.exit(f"json.py: data outside .text: {line.strip()}")
+            # Constant data joins the code, reached by rip-relative loads.
+            lines.append("\t.text")
+            continue
         lines.append(line)
     return lines
 

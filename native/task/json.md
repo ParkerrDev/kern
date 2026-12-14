@@ -53,8 +53,13 @@ Names are the field names in bytes, without terminators. They are at most
 The decoder accepts exactly RFC 8259 JSON. It follows `serde_json`: at
 most 127 nested arrays and objects, no byte order mark, strings without
 raw control characters, escapes with paired surrogates only, and UTF-8
-validated by Unicode table 3-7. Leading and trailing space, tab, carriage
-return and line feed are allowed. Bytes after the value are an error.
+validated by Unicode table 3-7. Like `serde_json`, which reads every
+number that is not a 64-bit integer as binary64, it rejects a number whose
+magnitude rounds to infinity: at least 2^1024 - 2^970, compared exactly.
+`serde_json` computes that rounding approximately, so numbers within a few
+units in the last place of the limit can differ. Leading and trailing
+space, tab, carriage return and line feed are allowed. Bytes after the
+value are an error.
 
 Each record is first reset: integers zero, text and value lengths -1, kind
 0, and nested records reset the same way. Then each object member whose
@@ -94,6 +99,7 @@ matched by name inside the value.
 | --- | --- |
 | 22 | Malformed JSON, nesting deeper than 127, an invalid slice or cursor |
 | 28 | The text arena or the rows are full |
+| 34 | A number rounds to infinity as binary64 |
 | 74 | Valid JSON of the wrong shape, such as a number, or an array for `jsonmap` |
 | 84 | A string holds invalid UTF-8 |
 
