@@ -66,8 +66,8 @@
     }
   },
   "current": {
-    "bytes": 264337,
-    "sha256": "0d9122a778532d88c2c8541e18f3674e82571569ef2ec0444153a7207484186b",
+    "bytes": 259535,
+    "sha256": "10679787d45c8fdba8a2b657a687230f0e76bf9965b133385f251f6d873126f0",
     "modules": {
       "colors-batch.wasm": {
         "bytes": 586,
@@ -119,10 +119,15 @@
         "gzip": 19753,
         "sha256": "db37fd29276f4118e3c825a31506f889a7170d5b6c71e4fcf2b3f6f7ec40d54f"
       },
+      "ripples-relaxed.wasm": {
+        "bytes": 2724,
+        "gzip": 1284,
+        "sha256": "486a717bd8ee309ebe4c918b49aa1985dba7fd530fa168cfc30a621c20f3ba0c"
+      },
       "ripples-simd.wasm": {
-        "bytes": 2738,
-        "gzip": 1290,
-        "sha256": "957a8d1d5e59dae4ada13e9bc45f8e29609e5776abac5c7c2f8a747bab948b3b"
+        "bytes": 2719,
+        "gzip": 1284,
+        "sha256": "d4a5284d0a50425d3be40538645d5d9e60becfe1a842e86722c28266cd5d647f"
       },
       "ripples.wasm": {
         "bytes": 507,

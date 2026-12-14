@@ -2,7 +2,11 @@
 
 [Build a module](../../docs/web.md) · [Run the shader](https://parkerrdev.github.io/slop-lang/web/) · [Inspect all samples](samples.json)
 
-The [SIMD renderer](#four-vector-results) took **0.108 to 0.133 ms** per 960 × 400 frame across four runtimes, excluding display. Against the lowest peer median for each of 16 runtime and size combinations, Kern recorded **eight leads, seven ties and one loss**. AssemblyScript led at 2,400 × 160 on WebKit. On the widest frame, Kern's median fell 8.5% to 18.2% against 15bc956 on the same inputs.
+The [halfword study](halfwords.md) compares the portable Slop SIMD renderer with 8ada99d and two AssemblyScript builds. The median at 960 × 400 fell by 10.0% to 12.9% against 8ada99d. The matched AssemblyScript version still led on Firefox and WebKit at that size. The other languages have yet to run with this change.
+
+The [relaxed SIMD study](swizzle.md) varies both module creation order and execution order. The optional Slop build improved the 960 × 400 median in Node, Chromium and Firefox but took 7.1% longer on WebKit. The SDK keeps the portable path by default.
+
+The [8ada99d renderer](#four-vector-results) took **0.108 to 0.133 ms** per 960 × 400 frame across four runtimes, excluding display. Against the lowest peer median for each of 16 runtime and size combinations, Kern recorded **eight leads, seven ties and one loss**. AssemblyScript led at 2,400 × 160 on WebKit. On the widest frame, Kern's median fell 8.5% to 18.2% against 15bc956 on the same inputs.
 
 The [15bc956 renderer](#paired-lane-results) took **0.107 to 0.167 ms** per 960 × 400 frame across four runtimes, excluding display. The median fell 20% to 43.5% against the previous Kern build in the same runs. Across four sizes Kern had the lowest median on Node and Chromium, tied on Firefox and trailed on WebKit. That gives eight leads, four ties and four losses against the fastest peer in each case.
 
@@ -16,7 +20,7 @@ The earlier shared-loop study used the **507-byte scalar module**, down from 517
 
 The [line ending converter](#conversion-study) uses 192 KiB of Wasm memory. Kern SIMD had a lower pooled median than the fastest peer in 12 of 16 cases and tied in four. C and Zig led the reverse Firefox binary run. [Longer controls](#longer-converter-controls) exposed regressions against the previous compiler on Chromium LF and Node dense input.
 
-The [offline SDK](../../docs/downloads/kern-web.zip) includes a 211-byte [color library](../../docs/web/colors.kn) with three named exports. The [rolling sum](#private-totals) keeps private state between calls. Its BigInt module is 363 bytes and its Number module is 430 bytes. The [22 Wasm files](#sdk-module-sizes) total 147,862 bytes. The 12 files at `a1c4c40` totaled 140,563 bytes. Combined [optimized machine code](#machine-code-in-the-sdk) grew from 460,532 to 486,932 bytes.
+The [offline SDK](../../docs/downloads/slop-web.zip) includes a 211-byte [color library](../../docs/web/colors.kn) with three named exports. The [rolling sum](#private-totals) keeps private state between calls. Its BigInt module is 363 bytes and its Number module is 430 bytes. The [23 Wasm files](#sdk-module-sizes) total 150,567 bytes. The 12 files at `a1c4c40` totaled 140,563 bytes. Combined [optimized machine code](#machine-code-in-the-sdk) grew from 460,532 to 496,248 bytes.
 
 ## How to read the results
 
@@ -35,7 +39,7 @@ The worker comparison uses one request at a time. Bytes transfers a copy of the 
 
 Read the [forward](canvas-forward.json) and [reverse](canvas-reverse.json) records alongside the first [forward](history/canvas/forward.json) and [reverse](history/canvas/reverse.json) records. The [first worker](history/canvas/worker.mjs) and [loader](history/canvas/kern.mjs) preserve the exact inputs. The report checks the module identities, sources, two schedules, pixel counts and all samples. Host pressure and timer resolution limit precision. These measurements cover one opaque shader on one machine.
 
-Run the following at this revision with the web benchmark tools and an available CPU. Use a fresh output directory per experiment so the observer can retain its logs.
+Run both canvas experiments at 484f6d0 with the web benchmark tools and an available CPU. Use a fresh output directory per experiment so the observer can retain its logs.
 
 ```sh
 python3 bench/web/canvas.py --cpu 27
@@ -544,7 +548,8 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 | normalize-chunks.wasm | 919 | 1126 | 207 | 541 | 702 |
 | paint-compact.wasm | 64395 | 63247 | -1148 | 19880 | 19738 |
 | paint.wasm | 64412 | 63264 | -1148 | 19893 | 19753 |
-| ripples-simd.wasm | 0 | 2738 | 2738 | 0 | 1290 |
+| ripples-relaxed.wasm | 0 | 2724 | 2724 | 0 | 1284 |
+| ripples-simd.wasm | 0 | 2719 | 2719 | 0 | 1284 |
 | ripples.wasm | 507 | 507 | 0 | 378 | 378 |
 | rolling-batch.wasm | 0 | 778 | 778 | 0 | 477 |
 | rolling-i32.wasm | 0 | 430 | 430 | 0 | 314 |
@@ -556,7 +561,7 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 | vectors-batch-simd.wasm | 0 | 788 | 788 | 0 | 473 |
 | vectors-batch.wasm | 0 | 458 | 458 | 0 | 309 |
 | vectors.wasm | 0 | 241 | 241 | 0 | 195 |
-| Total | 140563 | 147862 | 7299 | 46362 | 51177 |
+| Total | 140563 | 150567 | 10004 | 46362 | 52455 |
 
 ## Machine code in the SDK
 
@@ -574,7 +579,8 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | normalize-chunks.wasm | 7 | 9 | 2808 | 5136 | 2148 | 2904 |
 | paint-compact.wasm | 150 | 150 | 208852 | 208252 | 123044 | 121316 |
 | paint.wasm | 150 | 150 | 208924 | 208256 | 123044 | 121316 |
-| ripples-simd.wasm | 0 | 3 | 0 | 9492 | 0 | 8556 |
+| ripples-relaxed.wasm | 0 | 3 | 0 | 9340 | 0 | 8356 |
+| ripples-simd.wasm | 0 | 3 | 0 | 9468 | 0 | 8548 |
 | ripples.wasm | 3 | 3 | 1092 | 1092 | 1092 | 1092 |
 | rolling-batch.wasm | 0 | 9 | 0 | 3216 | 0 | 2108 |
 | rolling-i32.wasm | 0 | 6 | 0 | 1240 | 0 | 904 |
@@ -586,7 +592,7 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | vectors-batch-simd.wasm | 0 | 6 | 0 | 2140 | 0 | 1744 |
 | vectors-batch.wasm | 0 | 6 | 0 | 1260 | 0 | 848 |
 | vectors.wasm | 0 | 4 | 0 | 208 | 0 | 256 |
-| Total | 372 | 428 | 460532 | 486932 | 276488 | 292684 |
+| Total | 372 | 431 | 460532 | 496248 | 276488 | 301032 |
 
 ## Canvas frame delivery
 
@@ -2762,6 +2768,11 @@ node bench/web/check_carry.mjs --opt
 python3 bench/web/unroll.py --previous "$prior/kern" --cpu 27
 python3 bench/web/unroll.py --previous "$prior/kern" --cpu 27 --reverse
 python3 bench/web/pages.py --cpu 27
+python3 bench/web/halfwords.py --cpu 27
+python3 bench/web/check_halfwords.py --input build/web-bench/halfwords
+python3 bench/web/swizzle.py --cpu 27 --output build/swizzle-trial
+python3 bench/web/swizzle_report.py --input build/swizzle-trial
+# Use 484f6d0 for the historical four-vector runs below.
 for shape in scene odd wide panorama; do
   python3 bench/web/pixels.py --loops "$shape" --cpu 27
   python3 bench/web/pixels.py --loops "$shape" --cpu 27 --reverse

@@ -197,11 +197,14 @@ const shader = await load('ripples', false)
 const view = shader.render(32, 16, 10, 8, 0)
 assert.equal(view.length, 2048)
 assert.equal(view[3], 255)
-const selected = await loadSlop({scalar:await read('ripples.wasm'), simd:await read('ripples-simd.wasm')})
+const sources = {scalar:await read('ripples.wasm'), simd:await read('ripples-simd.wasm')}
+const selected = await loadSlop(sources)
+const preferred = await loadSlop({...sources, relaxed:await read('ripples-relaxed.wasm')})
 for (const [width,height] of [[1,113],[4,7],[4,8],[15,8],[16,8],[23,9],[30,8],[33,113],[1026,113],[1028,113],[1041,113],[959,113],[2048,8],[2049,8],[16384,8],[16385,8],[32771,8],[48000,8]]) {
   const args = [width,height,17,213,1023]
   const expected = shader.render(...args)
   assert.deepEqual(selected.render(...args), expected)
+  assert.deepEqual(preferred.render(...args), expected)
   const prepared = selected.prepareRender(width,height)
   assert.equal(prepared.run(17,213,1023),prepared.pixels)
   assert.deepEqual(prepared.pixels,expected)

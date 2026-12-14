@@ -1,9 +1,9 @@
 export type KernWord = bigint | number
 // WebAssembly.Module is structurally empty in lib.dom. Exclude partial
 // selector objects so the compiler can diagnose a missing alternative.
-type DirectModule = WebAssembly.Module & { scalar?: never, simd?: never }
+type DirectModule = WebAssembly.Module & { scalar?: never, simd?: never, relaxed?: never }
 export type KernInput = DirectModule | BufferSource | Response | Request | URL | string
-export type KernSource = KernInput | { scalar: KernInput, simd: KernInput }
+export type KernSource = KernInput | { scalar: KernInput, simd: KernInput, relaxed?: KernInput }
 
 export interface KernBatch {
   /** Borrowed interleaved rows. Every call to run overwrites the input prefix. */
@@ -48,6 +48,8 @@ export interface KernWorker {
 }
 
 export function supportsKernSIMD(): boolean
+/** True if the engine validates the relaxed swizzle used by this compiler. */
+export function supportsKernRelaxedSIMD(): boolean
 export function compileKern(source: KernSource): Promise<WebAssembly.Module>
 export function loadKern(source: KernSource): Promise<KernKernel>
 export function createKernWorker(source: KernSource): Promise<KernWorker>

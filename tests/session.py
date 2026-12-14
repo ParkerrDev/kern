@@ -174,6 +174,7 @@ class Session(unittest.TestCase):
         # The first request must run the solver. Only its repeat can reuse it.
         web = ("--target", "wasm32")
         profiles = ((), web, (*web, "--batch"), (*web, "--batch", "--simd"),
+                    (*web, "--batch", "--relaxed-simd"), (*web, "--batch", "--simd"),
                     (*web, "--batch"), web, (), ("--order",), (), ("--target", "aarch64"))
         opened = self.watch()
         with session(self.tool, self.work) as p:
@@ -253,7 +254,7 @@ class Session(unittest.TestCase):
         # file permission twice and losing the process permission.
         effects = ("allow_parallel", "allow_raw", "allow_io", "allow_net",
                    "allow_workers", "allow_spawn", "allow_files")
-        fields = ("arm_target", "wasm_target", "w_batch", "w_simd", "strict_mode",
+        fields = ("arm_target", "wasm_target", "w_batch", "w_simd", "w_relaxed", "strict_mode",
                   *effects, "no_solver", "order_enabled", "t_opt", "nqueries")
         for program in ("kern", "kern-cross"):
             with self.subTest(program=program):

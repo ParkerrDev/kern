@@ -1,6 +1,7 @@
 // Both public names use the same WebAssembly loaders and worker protocols.
 export {
   supportsKernSIMD as supportsSlopSIMD,
+  supportsKernRelaxedSIMD as supportsSlopRelaxedSIMD,
   compileKern as compileSlop,
   loadKern as loadSlop,
   loadKernStream as loadSlopStream,

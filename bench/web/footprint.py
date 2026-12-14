@@ -11,18 +11,28 @@ from zipfile import ZipFile
 from build import OUT, SRC, run
 
 BASE = "a1c4c40"
-ARCHIVE = Path("docs/downloads/kern-web.zip")
+ARCHIVE = Path("docs/downloads/slop-web.zip")
 RECORD = SRC / "footprint.json"
 OLD_DIGEST = "1b3f265ca924ffb7e84f796cf0e347d98e0c16d4f16a7238c3ac359d5fb23e8d"
+
+
+def sdk_prefix(archive):
+    roots = [root for root in ("slop-web/", "kern-web/") if root+"SHA256SUMS" in archive.namelist()]
+    if len(roots) != 1:
+        raise ValueError("Expected a single SDK directory")
+    return roots[0]
 
 
 def sizes(path):
     result = {}
     with ZipFile(path) as archive:
+        prefix = sdk_prefix(archive)
         for entry in archive.infolist():
             if not entry.filename.endswith(".wasm"):
                 continue
-            name = entry.filename.removeprefix("kern-web/")
+            name = entry.filename.removeprefix(prefix)
+            if entry.filename != prefix + name or Path(name).name != name:
+                raise ValueError(f"Unexpected SDK path {entry.filename}")
             raw = archive.read(entry)
             if name in result or not raw.startswith(b"\0asm\1\0\0\0"):
                 raise ValueError(f"Invalid or duplicate Wasm file {name}")
@@ -40,7 +50,7 @@ def verify():
     old, new = (data[key]["modules"] for key in (BASE, "current"))
     additions = {"normalize-chunks-vector.wasm", "colors.wasm", "rolling.wasm", "rolling-i32.wasm",
                  "colors-batch.wasm", "rolling-batch.wasm", "vectors.wasm", "vectors-batch.wasm",
-                 "vectors-batch-simd.wasm", "ripples-simd.wasm"}
+                 "vectors-batch-simd.wasm", "ripples-simd.wasm", "ripples-relaxed.wasm"}
     if old.keys() | additions != new.keys():
         raise ValueError("Review the SDK module set")
     return old, new
@@ -65,11 +75,12 @@ def native(path, label, modules):
     directory.mkdir(exist_ok=True, parents=True)
     result = {}
     with ZipFile(path) as archive:
+        prefix = sdk_prefix(archive)
         for name, identity in modules.items():
             binary = directory / name
             if Path(name).name != name:
                 raise ValueError(f"Invalid SDK member {name}")
-            raw = archive.read("kern-web/" + name)
+            raw = archive.read(prefix + name)
             if sha256(raw).hexdigest() != identity["sha256"]:
                 raise ValueError(f"Unexpected SDK module {name}")
             binary.write_bytes(raw)

@@ -32128,17 +32128,17 @@
     "sessionChecker": {
       "label": "Session verifier and cache policy",
       "path": "src/session.s",
-      "sha256": "4013acf0001164d4627eb72fb39ed83e176d304185ea1779f872fe21ecdf6708"
+      "sha256": "1a617f4c4249efcd68d20b64464c2cab12f0576054445b472c1738228b8ff7c1"
     },
     "sessionModel": {
       "label": "Session provenance and invalidation",
       "path": "proofs/Session.lean",
-      "sha256": "2a794408b0f8250510cc4a69e0dc8887e87fd820b7e1674b723c45d47b23425e"
+      "sha256": "c8bed87c95b78144b6ee8fa9431a803c354980c1806866e8ad59371b1ff378dd"
     },
     "sessionTests": {
       "label": "Solver activity and cache fault tests",
       "path": "tests/session.py",
-      "sha256": "b77c2fa71e32554e5fcaef748080a8dc320bbbe9bcf7b1c25974aab0aea7d2dd"
+      "sha256": "1046655ea48f6c4aa5dec810b0fc1f79c494f78c9869bda1cc67eb49369c1306"
     },
     "sessionRun": {
       "label": "48 public cache cases per target",

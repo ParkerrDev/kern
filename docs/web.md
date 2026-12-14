@@ -10,7 +10,7 @@ Import the public API from `slop.mjs`. Keep all the SDK’s `.mjs` files in the 
 
 [Download the SDK](downloads/slop-web.zip) · [SHA-256](downloads/slop-web.sha256)
 
-Extract the archive and open `slop-web.html` to run the shader offline. The SDK includes JavaScript and TypeScript bindings, original Slop sources, 22 compiled modules and four offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
+Extract the archive and open `slop-web.html` to run the shader offline. The SDK includes JavaScript and TypeScript bindings, original Slop sources, 23 compiled modules and four offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
 
 To rebuild, run `python3 tools/web_sdk.py` from the checkout with Node and the solver installed. The build verifies the extracted archive before replacing `build/slop-web.zip`. Add `--check` to compare against the repository copy or `--stage` to refresh the local files in `docs/downloads`.
 
@@ -319,6 +319,22 @@ Build a scalar and a vector version with the same interface. `loadSlop`, `compil
 const selected = await loadSlop({ scalar: './median.wasm', simd: './median2.wasm' })
 ```
 
+### Opt into relaxed SIMD
+
+The SDK includes a third ripple renderer. Supply all three files to let the loader choose the relaxed build where supported. Keep the scalar and portable SIMD fallbacks. Use `supportsSlopRelaxedSIMD()` to test for the instruction. A selected module that fails to load still raises an error.
+
+```js
+import { loadSlop } from './slop.mjs'
+
+const shader = await loadSlop({
+  scalar: './ripples.wasm',
+  simd: './ripples-simd.wasm',
+  relaxed: './ripples-relaxed.wasm'
+})
+```
+
+To rebuild it, run `./slop build docs/web/ripples.kn --target wasm32 --batch --relaxed-simd -o build/ripples-relaxed.wasm`. This flag includes SIMD. The compiler uses relaxed swizzles only where it can preserve exact pixel values. The [timing study](../bench/web/swizzle.md) found a slowdown on WebKit, so the demo keeps portable SIMD.
+
 ## Render a canvas
 
 ```sh
@@ -351,7 +367,7 @@ When a pixel formula repeats work on the same column across many rows, the compi
 
 The [ripple shader](web/ripples.kn) reuses both horizontal squared distances. For a bounded quotient such as `(sx*sx+sy*sy)/768`, the cache can hold a scaled column term. The compiler scales each row once. Each group then needs an addition and a shift by ten to recover the exact quotient. It checks the reciprocal and range before transforming the loop and keeps the original operations for shared inputs that cannot be replaced. A sufficiently small mask also lets it move a row offset before the shift. It can also combine `max(0,a-b)` into unsigned saturating subtraction when the operands fit in 16 bits. The [Lean checks](../proofs/WasmChunks.lean) cover the constant suffix, its last store, the scratch region, masked arithmetic and two halfwords of one color.
 
-The [paired lookup pass](../src/wasm_lanes.s) can combine two periodic values of the form `max(0,r-min(v,period-v))` when each index comes from a masked shift or a cached quotient. It checks the bit widths, independent uses, common period and radius, and each weight. One saved word then carries both column terms. The vector loop looks up eight heights in a 16-byte table and combines pairs with a signed dot product. The ripple demo saves at most 1,024 columns (4 KiB), even at a width of 48,000. On the final row, each group reads its saved values immediately before replacing them with pixels. Short expressions process four vectors per iteration, then one at a time until fewer than four pixels remain. The [row bounds](../proofs/WasmChunks.lean) cover both steps. Unmatched expressions keep the existing arithmetic. The [proofs](../proofs/WasmDivision.lean) cover the two fields, rotation, lookup and weight bounds.
+The [paired lookup pass](../src/wasm_lanes.s) can combine two periodic values of the form `max(0,r-min(v,period-v))` when each index comes from a masked shift or a cached quotient. It checks the bit widths, independent uses, common period and radius, and each weight. One saved word then carries both column terms. When the shift and index width together fit in 16 bits, [two independent halfwords](../bench/web/halfwords.md) wrap on addition and a right shift extracts the indices without a separate mask. The vector loop looks up eight heights in a 16-byte table and combines pairs with a signed dot product. The ripple demo saves at most 1,024 columns (4 KiB), even at a width of 48,000. On the final row, each group reads its saved values immediately before replacing them with pixels. Short expressions process four vectors per iteration, then one at a time until fewer than four pixels remain. The [row bounds](../proofs/WasmChunks.lean) cover both steps. Unmatched expressions keep the existing arithmetic. The [proofs](../proofs/WasmDivision.lean) cover the two fields, rotation, lookup and weight bounds.
 
 Only the low 32 bits reach the canvas. The compiler tracks ranges to ensure that narrower lanes preserve comparisons and shifts. When it cannot establish that, or the graph exceeds 256 nodes, it keeps the scalar renderer. If a uniform is outside the signed 32-bit range at runtime, the whole frame takes the scalar path using the original 64-bit arguments. The [division proof](../proofs/WasmDivision.lean) covers the reciprocal, the change of scale and recovery of the quotient in a 32-bit lane. The [store proof](../proofs/WasmChunks.lean) covers the last lane and byte of each group. The interval analysis and code generator are tested separately.
 
@@ -417,7 +433,7 @@ try {
 
 To run a complete example offline, run `python3 tools/web_paint.py` and open `build/slop-paint.html`. Pick one of five scenes or open a local Rune Paint packet. A worker computes the image, including geometry, transforms, Gaussian blur, texture sampling and backdrop filters. The page can save a PNG and download the actual Wasm binary. The elapsed time covers one worker round trip after compilation.
 
-For a smaller memory budget, run `python3 tools/web_paint.py --compact` and open `build/slop-paint-compact.html`. The compact module reserves 15,836,304 bytes before input and output, compared with 195,536,016 in the full build. This is the WebAssembly input offset. The host and browser need additional memory. The [compact limits](../rune/paint#smaller-devices) apply to uploaded scenes. Both pages reproduce the five reference images in Chromium, Firefox and WebKit on Linux.
+For a smaller memory budget, run `python3 tools/web_paint.py --compact` and open `build/slop-paint-compact.html`. The compact module reserves 15,836,304 bytes before input and output, compared with 195,536,016 in the full build. This is the WebAssembly input offset. The host and browser need additional memory. The [compact limits](../rune/paint#smaller-devices) apply to uploaded scenes. The [browser tests](../tests/wasm_paint.py) check both pages against the five bundled reference images and the five [Slop site scenes](../rune/paint/test_mark.py) in Chromium, Firefox and WebKit on Linux. To try one, open [slop-paint.krs](slop-paint.krs) in either page and compare it with [the published image](slop-paint.png).
 
 Use the same task source as a native stream program. Slop checks types, buffers and ownership before emitting Wasm. For example, save this as `copy.kn`.
 

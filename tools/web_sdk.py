@@ -35,6 +35,10 @@ def compile_examples(work):
              "ripples.wasm": (BUILD / "ripples.wasm").read_bytes(),
              "ripples-simd.wasm": (BUILD / "ripples-simd.wasm").read_bytes(),
              "slop-web.html": web_demo.bundle().encode()}
+    relaxed = work / "ripples-relaxed.wasm"
+    subprocess.run([ROOT / "slop", "build", "docs/web/ripples.kn", "--target", "wasm32",
+                    "--batch", "--relaxed-simd", "-o", relaxed], cwd=ROOT, check=True, timeout=30)
+    files[relaxed.name] = relaxed.read_bytes()
     for name, methods in (("colors", ("rgba", "luma", "mix")), ("rolling", ("push", "recent", "reset")),
                           ("vectors", ("length32:f32", "length64:f64"))):
         source = ROOT / "docs/web" / (name + ".kn")

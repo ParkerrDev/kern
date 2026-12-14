@@ -23,7 +23,7 @@ def validate():
     check_runs(runs, delivery.LABELS, COUNT, runs[0], builds(delivery.NAMES), before_vectors(delivery.sources()))
     with ZipFile(ARCHIVE) as sdk:
         for name in delivery.BINDINGS:
-            if (SDK / name).read_bytes() != sdk.read("kern-web/" + name):
+            if (SDK / name).read_bytes() != sdk.read("slop-web/" + name):
                 raise ValueError(f"Current binding differs from the SDK for {name}")
     return runs
 

@@ -15,6 +15,9 @@ from pixels import CACHED_BASE, OLDER, PACKED, QUOTIENTS
 from pixels import LANES, LANE_BASE, PAIRED, PRECEDING
 from pixels import BATCHED, LOOPS, LOOP_BASE, SINGLES
 
+# This version of the measurement script used the original archive name.
+FOOTPRINT = "66871664902bb1fab1844e37cff6edada520ffd426493ee27055d06e6ac52fcd"
+
 # These studies predate the second Rust entry in the timing harness.
 SPAN_JS = "655dd1606d952acabc915e8f0dc90df884e981d531dd0313b85c9cdc7afa810d"
 SPAN_DRIVER = "e0ff7ec167f5d96e606816a0ec5818b534ccbef508f07f70e2fe1b6b810e24aa"
@@ -25,6 +28,7 @@ def validate(rebuilt):
     for prefix, size in (("", PASSES), ("long-", LONG)):
         runs = [read(f"pixels-{prefix}{side}.json") for side in ("forward", "reverse")]
         files = fingerprints()
+        files["bench/web/footprint.py"] = FOOTPRINT
         # Both runs used the original direct loop and its original set of untimed probes.
         files["bench/web/pixels.py"] = "886bafb98cf6fb71e7e1609fa8ebfbc908fda15dc04f67734a30f226375ad6d9"
         files["bench/web/pixels.js"] = "8d0ce2c0c6207d77800d94fb3681c0be586214f529930f723c6b3e02cf26823c"
@@ -61,6 +65,7 @@ def columns(table, runtimes, previous, rebuilt, narrow=False, spans=False, quoti
     reference = None
     prefix = f"history/{NARROW}/" if narrow else ""
     files = fingerprints(True, narrow=narrow, spans=spans, quotients=quotients, lanes=lanes, loops=loops)
+    files["bench/web/footprint.py"] = FOOTPRINT
     if not (loops or lanes or quotients):
         files["bench/web/pixels.js"] = SPAN_JS
     if loops:
@@ -119,7 +124,11 @@ def columns(table, runtimes, previous, rebuilt, narrow=False, spans=False, quoti
                 any(modules["Lane " + key] != prior[key] for key in PEERS) or
                 any(modules[key] != prior[key] for key in (*PRECEDING, *OLDER))):
             raise ValueError("Four-vector comparison lost a previous build")
-        check_sdk(modules["Kern SIMD"], "ripples-simd.wasm")
+        # The four-vector and canvas trials used 8ada99d.
+        frozen = dict(bytes=2738, functions=3, optimized=9492, no_inlining=8556,
+                      sha256="957a8d1d5e59dae4ada13e9bc45f8e29609e5776abac5c7c2f8a747bab948b3b")
+        if modules["Kern SIMD"] != frozen:
+            raise ValueError("Historical renderer changed")
     elif lanes:
         prior = read("quotients-scene-forward.json")["modules"]
         if (modules[LANE_BASE] != prior["Kern SIMD"] or
@@ -199,6 +208,7 @@ def span_control_tables(table, runtimes):
     baseline = read("spans-scene-forward.json")
     runs = [read(f"spans-control-{side}.json") for side in ("forward", "reverse")]
     files = span_control.sources()
+    files["bench/web/footprint.py"] = FOOTPRINT
     files["bench/web/pixels.py"] = SPAN_DRIVER
     files["bench/web/pixels.js"] = SPAN_JS
     check_runs(runs, labels, WIDTH*HEIGHT, baseline, baseline["modules"], files)

@@ -35,7 +35,7 @@ def validate(rebuilt, original=False):
     with ZipFile(ARCHIVE) as archive:
         for name in canvas.BINDINGS:
             raw = (canvas.SDK / name).read_bytes()
-            if raw != archive.read("kern-web/" + name):
+            if raw != archive.read("slop-web/" + name):
                 raise ValueError(f"Stale canvas binding in SDK for {name}")
             # Pin the actual timed code independently of later SDK revisions.
             measured = versions[("canvas/" if original else "hint/") + name].encode()

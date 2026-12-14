@@ -23,8 +23,9 @@
 wp_result: .quad 0
 wp_low: .skip WP_SIZE
 wp_high: .skip WP_SIZE
-wp_keep: .long 0
-wp_place: .long 0
+wp_extract: .long 0
+wp_left: .long 0
+wp_right: .long 0
 .text
 wp_plan:
     mov qword ptr [wp_result],0
@@ -52,28 +53,23 @@ wp_plan:
     mov eax,[r8+WR_SLOT]
     cmp eax,[r9+WR_SLOT]
     je .Lwp_next
-    # With n index bits, require both k+n <= 15. For shifts j,k
-    # place the upper field at j+16-k. Its low bit lies strictly
-    # above any carry from adding two masked (j+n)-bit values.
+    # Left-align each k+n bit field in its own halfword. Addition
+    # wraps independently in each half, so no carry bit is needed.
     bsf eax,dword ptr [wp_low+WP_PERIOD]
-    mov ecx,[wp_low+WP_SHIFT]
-    mov edx,[wp_high+WP_SHIFT]
-    lea esi,[rax+rdx]
-    cmp esi,15
-    ja .Lwp_next
-    lea esi,[rcx+16]
-    sub esi,edx
-    add ecx,eax
-    cmp ecx,15
-    ja .Lwp_next
-    mov [wp_place],esi
-    mov eax,1
-    shl eax,cl
-    dec eax
-    mov [wp_keep],eax
+    mov ecx,16
+    sub ecx,eax
+    mov [wp_extract],ecx
+    mov edx,ecx
+    sub ecx,[wp_low+WP_SHIFT]
+    jb .Lwp_next
+    sub edx,[wp_high+WP_SHIFT]
+    jb .Lwp_next
+    mov [wp_left],ecx
+    add edx,16
+    mov [wp_right],edx
     mov [wp_result],rbx
     mov dword ptr [wr_saved],1
-    add qword ptr [wr_count],4     # table, mask, weights, row
+    add qword ptr [wr_count],3     # table, weights, row
     mov esi,offset wp_low+WP_SCALE
 1:  mov r8,[rsi]
     mov byte ptr [r8+WR_STAGE],6
@@ -247,13 +243,6 @@ wp_constants:
     inc ecx
     cmp ecx,16
     jb 1b
-    wc_local 0x21,-4
-    wb 0x41
-    mov eax,[wp_low+WP_PERIOD]
-    dec eax
-    imul eax,eax,65537
-    call w_signed
-    wb 0xfd,0x11
     wc_local 0x21,-3
     wb 0x41
     mov eax,[wp_high+WP_WEIGHT]
@@ -278,10 +267,14 @@ wp_constants:
     wb 0xfd,0x11,0xfd,0xae,1
 .endm
 .macro wp_keep_low
+    mov eax,[wp_left]
+    test eax,eax
+    jz .Lwp_mask\@
     wb 0x41
-    mov eax,[wp_keep]
-    call w_signed
-    wb 0xfd,0x11,0xfd,0x4e
+    call w_byte
+    wb 0xfd,0xab,1
+.Lwp_mask\@:
+    wb 0x41,0xff,0xff,3,0xfd,0x11,0xfd,0x4e   # & 65535
 .endm
 wp_store:
     cmp r13d,2
@@ -317,23 +310,39 @@ wp_render:
     ret
 wp_combine:
     wb 0x41
-    mov eax,[wp_place]
+    mov eax,[wp_right]
     call w_byte
     wb 0xfd,0xab,1,0xfd,0x50
     ret
 wp_group:
-    wc_local 0x20,-4
+    wc_local 0x20,-3
     wc_local 0x20,WC_CURSOR
     wb 0xfd,0,2
     mov eax,r14d
     call w_byte
     wc_local 0x20,-1
-    wb 0xfd,0xae,1,0x41
-    mov eax,[wp_low+WP_SHIFT]
+    wb 0xfd,0x8e,1,0x41          # i16x8.add
+    mov eax,[wp_extract]
     call w_byte
-    wb 0xfd,0xad,1
-    wc_local 0x20,-3
-    wb 0xfd,0x4e,0xfd,0x0e
+    # Relaxed swizzle is exact at byte indices 0..15 and 128..255.
+    # For a period of 32, sign-extend the top five bits. Indices
+    # 16..31 become 240..255, and the high byte is zero or 255.
+    # For smaller periods keep the unsigned shift to retain all peaks.
+    cmp qword ptr [w_relaxed],0
+    je .Lwp_standard
+    cmp dword ptr [wp_low+WP_PERIOD],32
+    ja .Lwp_standard
+    jb .Lwp_small
+    wb 0xfd,0x8c,1                # i16x8.shr_s
+    jmp .Lwp_relaxed
+.Lwp_small:
+    wb 0xfd,0x8d,1                # i16x8.shr_u
+.Lwp_relaxed:
+    wb 0xfd,0x80,2                # i8x16.relaxed_swizzle
+    jmp .Lwp_dot
+.Lwp_standard:
+    wb 0xfd,0x8d,1,0xfd,0x0e     # i16x8.shr_u, i8x16.swizzle
+.Lwp_dot:
     wc_local 0x20,-2
     wb 0xfd,0xba,1
     jmp .Lwr_set

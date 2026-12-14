@@ -138,11 +138,17 @@
         "instruction_bytes": 208256,
         "no_inlining": 121316
       },
-      "ripples-simd.wasm": {
-        "sha256": "957a8d1d5e59dae4ada13e9bc45f8e29609e5776abac5c7c2f8a747bab948b3b",
+      "ripples-relaxed.wasm": {
+        "sha256": "486a717bd8ee309ebe4c918b49aa1985dba7fd530fa168cfc30a621c20f3ba0c",
         "functions": 3,
-        "instruction_bytes": 9492,
-        "no_inlining": 8556
+        "instruction_bytes": 9340,
+        "no_inlining": 8356
+      },
+      "ripples-simd.wasm": {
+        "sha256": "d4a5284d0a50425d3be40538645d5d9e60becfe1a842e86722c28266cd5d647f",
+        "functions": 3,
+        "instruction_bytes": 9468,
+        "no_inlining": 8548
       },
       "ripples.wasm": {
         "sha256": "90da61b87b9675a35565532f9f6c3fcaa2272b0c17122be5784458d573d78274",

@@ -5,14 +5,23 @@ export function supportsKernSIMD() {
   ))
 }
 
+// Probe the relaxed swizzle used by the compiler without fetching a module.
+export function supportsKernRelaxedSIMD() {
+  return WebAssembly.validate(Uint8Array.of(
+    0,97,115,109,1,0,0,0, 1,5,1,96,0,1,123, 3,2,1,0,
+    10,15,1,13,0,66,0,253,18,66,0,253,18,253,128,2,11
+  ))
+}
+
 // Use from a browser, a module worker, or Node. Cache the compiled
 // module and keep mutable instance memory local to the caller.
 export async function compileKern(source) {
-  if (source && typeof source === 'object' && ('scalar' in source || 'simd' in source)) {
+  if (source && typeof source === 'object' && ('scalar' in source || 'simd' in source || 'relaxed' in source)) {
     if (source.scalar == null || source.simd == null) {
       throw new TypeError('Expected both scalar and SIMD module sources')
     }
-    source = supportsKernSIMD() ? source.simd : source.scalar
+    if (source.relaxed != null && supportsKernRelaxedSIMD()) source = source.relaxed
+    else source = supportsKernSIMD() ? source.simd : source.scalar
   }
   if (source instanceof WebAssembly.Module) return source
   if (source instanceof ArrayBuffer || ArrayBuffer.isView(source)) {

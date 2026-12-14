@@ -189,6 +189,18 @@ If you own a whole disposable ArrayBuffer, `await worker.runTransferred(bytes, 8
 
 The browser loads one shader based on SIMD support. The SIMD variant computes four pixels at a time. The shader clamps the column at 1,023, so at widths of 1,028 pixels or more, the SIMD loop repeats the last color for the rest of each row. Shorter rows can end with up to three scalar pixels. On frames at least eight rows tall and four pixels wide, it can save both horizontal terms in the last output row. This takes one word per computed column, at most 4 KiB even on wider frames. Each load supplies both ripple indices for four pixels. The loop handles 16 pixels per step when possible. It reads each saved vector before writing the corresponding final pixels over it. The renderer uses a 16-byte lookup table for their intensities. Both files use the same interface and need only four bytes per pixel. Copy the view with `slice()` to keep it across calls.
 
+The optional third file uses a relaxed SIMD instruction with exact results for these indices. Keep both fallbacks. `supportsSlopRelaxedSIMD()` checks engine support. Benchmark your target devices before opting in. The offline demo uses portable SIMD.
+
+```js
+import { loadSlop } from './slop.mjs'
+
+const kernel = await loadSlop({
+  scalar: './ripples.wasm',
+  simd: './ripples-simd.wasm',
+  relaxed: './ripples-relaxed.wasm'
+})
+```
+
 For repeated draws, call `const frame = kernel.prepareRender(width, height)` once, then `frame.run(x, y, phase)` for each update. Build one `ImageData` from `frame.pixels`, `frame.width` and `frame.height`. The same array receives every result. Prepare again after resizing or growing Wasm memory. Other operations on the same instance can overwrite those bytes.
 
 A module worker with 2D `OffscreenCanvas` support can transfer a bitmap. Call `await worker.renderBitmap(width, height, x, y, phase)` and close the bitmap after drawing it. For exact RGBA bytes or a worker without `transferToImageBitmap`, use `await worker.render(width, height, x, y, phase)` instead.

@@ -20,8 +20,14 @@ def check(browser, width, compact):
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto((ROOT / f"build/slop-{name}.html").as_uri())
     status = page.locator("output")
-    for key in ("paint", "transforms", "blur", "images", "backdrop"):
-        if key != "paint":
+    upload = page.locator("input")
+    # Keep the original replay scenes and also compare every current site pixel.
+    scenes = ("paint", "transforms", "blur", "images", "backdrop")
+    for key in (*scenes, *("slop-" + name for name in scenes)):
+        if key.startswith("slop-"):
+            upload.set_input_files(ROOT / f"docs/{key}.krs")
+            page.locator(f'canvas[aria-label="{key}.krs"]').wait_for()
+        elif key != "paint":
             page.locator(f"[data-key={key}]").click()
         page.wait_for_selector("#save:enabled")
         assert "720 × 256" in status.inner_text()
@@ -43,7 +49,6 @@ def check(browser, width, compact):
         }""",
             reference,
         ), key
-    upload = page.locator("input")
     upload.set_input_files(
         {"name": "broken.krs", "mimeType": "application/octet-stream", "buffer": b"bad"}
     )
@@ -98,7 +103,8 @@ if __name__ == "__main__":
     subprocess.run(["python3", "tools/web_paint.py"], cwd=ROOT, check=True)
     subprocess.run(["python3", "tools/web_paint.py", "--compact"], cwd=ROOT, check=True)
     with sync_playwright() as p:
-        for name in os.getenv("KERN_WEB_ENGINES", "chromium").split(","):
+        engines = os.getenv("SLOP_WEB_ENGINES") or os.getenv("KERN_WEB_ENGINES", "chromium")
+        for name in engines.split(","):
             exe = shutil.which("chromium") if name == "chromium" else None
             browser = getattr(p, name).launch(executable_path=exe)
             try:

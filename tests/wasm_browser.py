@@ -500,11 +500,19 @@ def test_vector(page):
         subprocess.run(["./kern", "build", "docs/web/ripples.kn", "--target", "wasm32",
                         "--batch", "--simd", "-o", output], check=True)
         assert output.read_bytes() == (ROOT / "web/ripples-simd.wasm").read_bytes()
-        assert page.evaluate("""async () => {
-          const {loadKern, supportsKernSIMD, createKernWorker} = await import('./kern.mjs')
-          const shader = await loadKern({scalar: './ripples.wasm', simd: './ripples-simd.wasm'})
-          const scalar = await loadKern('./ripples.wasm')
-          const worker = await createKernWorker(shader.module)
+        with ZipFile(ROOT / "downloads/slop-web.zip") as sdk:
+            relaxed = sdk.read("slop-web/ripples-relaxed.wasm")
+        subprocess.run(["./kern", "build", "docs/web/ripples.kn", "--target", "wasm32",
+                        "--batch", "--relaxed-simd", "-o", output], check=True)
+        assert output.read_bytes() == relaxed
+        assert page.evaluate("""async bytes => {
+          const {loadSlop, supportsSlopSIMD, supportsSlopRelaxedSIMD, createSlopWorker} = await import('./slop.mjs')
+          const shader = await loadSlop({scalar: './ripples.wasm', simd: './ripples-simd.wasm'})
+          const scalar = await loadSlop('./ripples.wasm')
+          const sources = {scalar:'./ripples.wasm',simd:'./ripples-simd.wasm',relaxed:new Uint8Array(bytes)}
+          const supported = WebAssembly.validate(sources.relaxed)
+          if (supportsSlopRelaxedSIMD() !== supported) return false
+          const worker = await createSlopWorker(sources)
           try {
             for (const [w,h] of [[4,7],[4,8],[957,43],[958,43],[959,43],[960,43],[1027,8],[1028,8],[1041,7],[2048,8],[2049,8],[16384,8],[16385,8],[32768,8],[32769,8],[48000,8]]) {
               const args = [w,h,384,123,513]
@@ -519,9 +527,9 @@ def test_vector(page):
           for (let i = 0; i < batch.input.length; i++) batch.input[i] = BigInt(i * 31 % 1024)
           const expected = batch.input.slice()
           const out = batch.run()
-          return supportsKernSIMD() && out.buffer === batch.input.buffer &&
+          return supportsSlopSIMD() && out.buffer === batch.input.buffer &&
             out.every((v,i) => v === shader.run(...expected.subarray(i*5, i*5+5)))
-        }""")
+        }""", list(relaxed))
 
 
 def test_offline_shader(browser):

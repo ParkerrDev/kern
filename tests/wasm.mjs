@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createKernLibraryWorker, loadKernLibrary, supportsKernTaskBatches } from '../docs/web/library.mjs'
-import { loadKern, supportsKernSIMD } from '../docs/web/kern.mjs'
+import { loadKern, supportsKernSIMD, supportsKernRelaxedSIMD } from '../docs/web/kern.mjs'
 
 const dir = mkdtempSync('build/wasm-')
 const target = ['--target', 'wasm32']
@@ -1750,6 +1750,57 @@ async function quotientFrames() {
   console.log(`${pixels} pixels matched across cached quotients, shared inputs and offset bounds`)
 }
 
+async function relaxedChoices() {
+  const file = 'docs/web/ripples.kn'
+  const opts = [...target, '--batch', '--relaxed-simd']
+  run('./slop', ['check', file, ...opts])
+  reject(file,'E08',['--relaxed-simd'])
+  reject(file,'E08',[...target,'--relaxed-simd'])
+  reject(file,'E08',['--batch','--relaxed-simd'])
+  for (const flag of ['--simd','--relaxed-simd']) reject(file,'E00',[...opts,flag])
+  reject(file,'E00',[...target,'--batch','--simd','--relaxed-simd'])
+  const scalar = await build(file,['--batch'])
+  const vector = await build(file,['--batch','--simd'])
+  const choices = {scalar:scalar.module, simd:vector.module, relaxed:'no-fetch'}
+  await assert.rejects(loadKern({relaxed:scalar.module}),TypeError)
+  await assert.rejects(loadKern({scalar:scalar.module,relaxed:vector.module}),TypeError)
+  const validate = WebAssembly.validate
+  const fetcher = globalThis.fetch
+  const requests = []
+  try {
+    globalThis.fetch = async url => {
+      requests.push(url)
+      return new Response('', {status:404})
+    }
+    WebAssembly.validate = () => false
+    assert.equal((await loadKern(choices)).module,scalar.module)
+    WebAssembly.validate = bytes => !bytes.includes(128) && validate(bytes)
+    assert.ok(supportsKernSIMD() && !supportsKernRelaxedSIMD())
+    assert.equal((await loadKern(choices)).module,vector.module)
+    assert.deepEqual(requests,[])
+    WebAssembly.validate = () => true
+    await assert.rejects(loadKern(choices),/404/)
+    assert.deepEqual(requests,['no-fetch'])
+    await assert.rejects(loadKern({...choices,relaxed:new Uint8Array()}),WebAssembly.CompileError)
+  } finally {
+    WebAssembly.validate = validate
+    globalThis.fetch = fetcher
+  }
+  if (!supportsKernRelaxedSIMD()) return
+  const relaxed = await build(file,['--batch','--relaxed-simd'])
+  const fast = await loadKern({...choices,relaxed:relaxed.module})
+  assert.equal(fast.module,relaxed.module)
+  for (let i=0;i<32;i++) {
+    const args = [521,17,i*31,i*11,i]
+    assert.deepEqual(fast.render(...args),scalar.render(...args))
+  }
+  const {memory,render} = fast.instance.exports
+  const bytes = new Uint8Array(memory.buffer)
+  bytes.fill(173)
+  assert.throws(()=>render(-1,-1,1n,2n,3n),WebAssembly.RuntimeError)
+  assert.ok(bytes.every(n=>n===173))
+}
+
 // Exercise the general table rule independently of the demo's constants.
 // Only the packed path may use the final row as a single combined cache.
 async function pairedFrames() {
@@ -1776,7 +1827,9 @@ async function pairedFrames() {
     [{long:true},true],
     [{r:9},false], [{r:5,p:8},false], [{p:30},false], [{q:16},false],
     [{r:4,s:3},false], [{p:512},false], [{h:32768},false],
-    [{d:2048},false], [{e:2048},false], [{extra:'u'},false],
+    [{d:2048},true], [{e:2048},true], [{d:2048,e:2048,far:true},true],
+    [{r:1,p:2,d:32768,e:32768},false], [{r:1,p:4,d:16384,e:16384},true], [{r:8,p:256,d:256,e:256,far:true},true],
+    [{d:4096},false], [{e:4096},false], [{extra:'u'},false],
     [{extra:'j'},false], [{extra:'v'},false], [{extra:'i'},false],
   ]
   let checked = 0
@@ -1784,29 +1837,40 @@ async function pairedFrames() {
     const source = pair(options)
     const file = program(source)
     const scalar = await build(file,['--batch'])
-    const vector = await build(file,['--batch','--simd'])
-    if (process.env.KERN_WABT) {
-      const wat = run('wasm2wat',[dir+'/test.wasm'])
-      const body = wat.slice(wat.lastIndexOf('(func (;'))
-      assert.equal(body.includes('i8x16.swizzle'),packed,source)
-      assert.equal(body.includes('i32x4.dot_i16x8_s'),packed,source)
-      if (packed) {
-        const offsets = [...body.matchAll(/v128\.load\b(?: offset=(\d+))?/g)].map(m=>Number(m[1] ?? 0))
-        assert.deepEqual(offsets,options.long ? [0] : [0,16,32,48,0],source)
+    const modes = supportsKernRelaxedSIMD() ? ['--simd','--relaxed-simd'] : ['--simd']
+    for (const mode of modes) {
+      const vector = await build(file,['--batch',mode])
+      const relaxed = mode === '--relaxed-simd' && packed && (options.p ?? 32) <= 32
+      if (process.env.KERN_WABT) {
+        const wat = run('wasm2wat',[dir+'/test.wasm'])
+        const body = wat.slice(wat.lastIndexOf('(func (;'))
+        assert.equal(body.includes('i8x16.swizzle'),packed && !relaxed,source)
+        assert.equal(body.includes('i8x16.relaxed_swizzle'),relaxed,source)
+        assert.equal(body.includes('i32x4.dot_i16x8_s'),packed,source)
+        if (packed) {
+          const offsets = [...body.matchAll(/v128\.load\b(?: offset=(\d+))?/g)].map(m=>Number(m[1] ?? 0))
+          assert.deepEqual(offsets,options.long ? [0] : [0,16,32,48,0],source)
+          const shift = 16 - Math.log2(options.p ?? 32)
+          const lookup = ['i16x8.add', 'i32.const '+shift,
+                          relaxed && shift===11 ? 'i16x8.shr_s' : 'i16x8.shr_u',
+                          relaxed ? 'i8x16.relaxed_swizzle' : 'i8x16.swizzle']
+          assert.equal(body.trim().split(/\s+/).join(' ').split(lookup.join(' ')).length-1,
+                       offsets.length,source)
+        }
       }
-    }
-    const {memory,render} = vector.instance.exports
-    const words = new Uint32Array(memory.buffer)
-    for (const [width,height] of [[4,8],[6,8],[7,9],[15,8],[16,8],[19,9],[20,8],[25,8],[30,8],
-                                  [31,9],[32,8],[33,9],[93,101],[107,115],[16,7],[119,8]]) {
-      for (const t of [-2147483648n,-1n,0n,7n,2147483647n,1n<<40n]) {
-        const count = width*height
-        words.fill(0x8123abcd)
-        render(width,height,t)
-        assert.ok(words.subarray(count).every(x=>x===0x8123abcd),source)
-        assert.deepEqual(new Uint8ClampedArray(memory.buffer,0,count*4),
-                         scalar.render(width,height,t),`${source} ${width}x${height} ${t}`)
-        checked += count
+      const {memory,render} = vector.instance.exports
+      const words = new Uint32Array(memory.buffer)
+      for (const [width,height] of [[4,8],[6,8],[7,9],[15,8],[16,8],[19,9],[20,8],[25,8],[30,8],
+                                    [31,9],[32,8],[33,9],[93,101],[107,115],[16,7],[119,8]]) {
+        for (const t of [-2147483648n,-1n,0n,7n,2147483647n,1n<<40n]) {
+          const count = width*height
+          words.fill(0x8123abcd)
+          render(width,height,t)
+          assert.ok(words.subarray(count).every(x=>x===0x8123abcd),source)
+          assert.deepEqual(new Uint8ClampedArray(memory.buffer,0,count*4),
+                           scalar.render(width,height,t),`${source} ${width}x${height} ${t}`)
+          checked += count
+        }
       }
     }
   }
@@ -1936,6 +2000,7 @@ try {
   await vectorFrames()
   await columnFrames()
   await quotientFrames()
+  await relaxedChoices()
   await pairedFrames()
   await constantSpans()
   await language()

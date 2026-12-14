@@ -13,6 +13,7 @@ str w_render_name, "v_render"
 str w_memory_name, "v_memory"
 str batch_flag, "--batch"
 str simd_flag, "--simd"
+str relaxed_flag, "--relaxed-simd"
 str chunks_flag, "--chunks"
 str chunk_proc, "v_chunk"
 str chunk_input, "v_input"
@@ -35,6 +36,7 @@ w_batch: .quad 0
 w_grouped: .quad 0                # --opt on named task batches
 w_rows: .quad 0                   # one map per explicit export in batch builds
 w_simd: .quad 0
+w_relaxed: .quad 0
 w_chunks: .quad 0
 ws_chunk_index: .quad 0
 ws_direct_base: .quad 0

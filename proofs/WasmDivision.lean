@@ -141,7 +141,7 @@ example (x y : Nat) (h : x+y ≤ 763^2 + 848^2) :
       = (x+y)/768 := by
   exact cachedQuotient x y 768 10 (by decide) (by decide) (by decide) (by omega)
 
-/- The paired renderer in src/wasm_lanes.s stores two indices per
+/- The original paired renderer at 8ada99d stores two indices per
    word. A common right shift brings each one to the low end of its
    own halfword. Coordinates include the optional rotation bias. -/
 def fields (x p a n place : Nat) := x % 2^(a+n) + p * 2^place
@@ -189,6 +189,48 @@ theorem paired (x y p q a b n place : Nat) (low : a+n ≤ 15)
         ← position, Nat.pow_add 2 place b, ← Nat.div_div_eq_div_mul,
         Nat.add_mul_div_right _ _ (Nat.two_pow_pos _), Nat.div_eq_of_lt noCarry, Nat.zero_add]
 
+/- Place a k+n bit coordinate at the top of a halfword. The two
+   inputs to i16x8.add wrap separately, including when k+n = 16.
+   The upper n bits then give the same lookup index as the mask. -/
+def alignField (x k n : Nat) := (x <<< (16 - (k+n))) % 2^16
+
+theorem halfwordIndex (x y k n : Nat) (fits : k+n ≤ 16) :
+    ((alignField x k n + alignField y k n) % 2^16) >>> (16-n) =
+      ((x+y) >>> k) % 2^n := by
+  have width : 2^16 = 2^(16-n) * 2^n := by
+    rw [← Nat.pow_add, Nat.sub_add_cancel (by omega : n ≤ 16)]
+  have shift : 2^(16-n) = 2^k * 2^(16-(k+n)) := by
+    rw [← Nat.pow_add, show k + (16-(k+n)) = 16-n by omega]
+  unfold alignField
+  rw [← Nat.add_mod, Nat.shiftLeft_eq, Nat.shiftLeft_eq, ← Nat.add_mul,
+      Nat.shiftRight_eq_div_pow, width, Nat.mod_mul_right_div_self,
+      shift, Nat.mul_div_mul_right _ _ (Nat.two_pow_pos _), Nat.shiftRight_eq_div_pow]
+
+/- Model the two i32 shifts, low mask and bitwise OR that assemble
+   one word. Neither coordinate needs a spare bit for a carry. -/
+def packFields (x p a b n : Nat) :=
+  (((x <<< (16-(a+n))) % 2^32) &&& (2^16-1)) ||| ((p <<< (16+(16-(b+n)))) % 2^32)
+
+theorem unpackFields (x p a b n : Nat) (positive : 0 < n) :
+    packFields x p a b n % 2^16 = alignField x a n ∧
+    packFields x p a b n / 2^16 = alignField p b n := by
+  unfold packFields alignField
+  rw [fieldBits _ _ 0 16 _ (by omega) (by omega), fields, Nat.zero_add,
+      Nat.pow_add 2 16 (16-(b+n)), Nat.mul_comm (2^16), ← Nat.mul_assoc, Nat.shiftLeft_eq p]
+  omega
+
+theorem pairedHalfwords (x y p q a b n : Nat) (positive : 0 < n)
+    (low : a+n ≤ 16) (high : b+n ≤ 16) :
+    let col := packFields x p a b n
+    let row := packFields y q a b n
+    ((col % 2^16 + row % 2^16) % 2^16) >>> (16-n) = ((x+y) >>> a) % 2^n ∧
+    ((col / 2^16 + row / 2^16) % 2^16) >>> (16-n) = ((p+q) >>> b) % 2^n := by
+  obtain ⟨cx, cp⟩ := unpackFields x p a b n positive
+  obtain ⟨ry, rq⟩ := unpackFields y q a b n positive
+  dsimp only
+  rw [cx, cp, ry, rq]
+  exact ⟨halfwordIndex x y a n low, halfwordIndex p q b n high⟩
+
 theorem rotate (x y a n r : Nat) (fits : a+n ≤ 32) :
     (((x + r*2^a) % 2^32 + y) / 2^a) % 2^n = ((x+y)/2^a % 2^n + r) % 2^n := by
   rw [← slice _ a n fits, Nat.mod_add_mod,
@@ -196,6 +238,37 @@ theorem rotate (x y a n r : Nat) (fits : a+n ≤ 32) :
       Nat.add_mul_div_right _ _ (Nat.two_pow_pos _), Nat.mod_add_mod]
 
 def swizzle (r i : Nat) := if i < 16 then min i (2*r-i) else 0
+
+/- Both permitted relaxed swizzles agree at 0..15 and 128..255.
+   The other indices may wrap or give zero depending on the host. -/
+def relaxedSwizzle (r index : Nat) (wrap : Bool) : Nat :=
+  if index < 16 then swizzle r index
+  else if index < 128 ∧ wrap then swizzle r (index % 16)
+  else 0
+
+theorem smallSwizzle (r index : Nat) (wrap : Bool) (small : index < 16) :
+    relaxedSwizzle r (index % 256) wrap = swizzle r index ∧
+    relaxedSwizzle r (index / 256) wrap = 0 := by
+  rw [Nat.mod_eq_of_lt (by omega : index < 256), Nat.div_eq_of_lt (by omega : index < 256)]
+  simp [relaxedSwizzle, small, swizzle]
+
+/- For five index bits, use an arithmetic right shift. Negative values
+   produce low bytes 240..255 and high byte 255. The table returns zero
+   for both of these, matching the portable lookup at indices 16..31. -/
+theorem signedSwizzle (r x : Nat) (wrap : Bool) (lane : x < 65536) :
+    let signed : Int := if x < 32768 then x else (x : Int) - 65536
+    let shifted := ((signed / 2048) % 65536).toNat
+    relaxedSwizzle r (shifted % 256) wrap = swizzle r (x / 2048) ∧
+    relaxedSwizzle r (shifted / 256) wrap = 0 := by
+  dsimp only
+  split
+  · have eq : (((x : Int) / 2048) % 65536).toNat = x / 2048 := by omega
+    rw [eq]
+    exact smallSwizzle r _ wrap (by omega)
+  · have zero (b : Nat) (bound : 128 ≤ b) : relaxedSwizzle r b wrap = 0 := by
+      rw [relaxedSwizzle, ite_eq_right (by omega), ite_eq_right (by omega)]
+    rw [swizzle, ite_eq_right (by omega)]
+    constructor <;> apply zero <;> omega
 
 theorem triangle (r v period : Nat) (radius : r ≤ 8) (space : 2*r ≤ period)
     (valid : v < period) :

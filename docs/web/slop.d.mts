@@ -1,5 +1,6 @@
 export {
   supportsKernSIMD as supportsSlopSIMD,
+  supportsKernRelaxedSIMD as supportsSlopRelaxedSIMD,
   compileKern as compileSlop,
   loadKern as loadSlop,
   createKernWorker as createSlopWorker,

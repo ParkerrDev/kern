@@ -1,7 +1,13 @@
 import type { SlopKernel } from '../docs/web/slop.mjs'
-import { compileSlop, createSlopWorker, loadSlop, loadSlopStream, createSlopStreamWorker } from '../docs/web/slop.mjs'
+import { supportsSlopRelaxedSIMD, compileSlop, createSlopWorker, loadSlop, loadSlopStream, createSlopStreamWorker } from '../docs/web/slop.mjs'
 
 const compiled = await compileSlop({scalar: './shader.wasm', simd: './vector.wasm'})
+const relaxed: boolean = supportsSlopRelaxedSIMD()
+await compileSlop({scalar: 'a', simd: 'b', relaxed: compiled})
+// @ts-expect-error A relaxed build needs both portable alternatives.
+await compileSlop({scalar: 'a', relaxed: compiled})
+// @ts-expect-error A relaxed source alone is not a module.
+await compileSlop({relaxed: 'c'})
 const shader: SlopKernel = await loadSlop(compiled)
 const batch = shader.prepareMap(2)
 batch.input.set([1n,2n,3n,4n,5n,6n,7n,8n,9n,10n])
