@@ -523,6 +523,28 @@
   "rune": {
     "traces": 83,
     "events": 7629,
+    "paragraphs": [
+      {
+        "profile": 17,
+        "layouts": 441,
+        "lines": 1579,
+        "carets": 8106,
+        "hits": 68577,
+        "selections": 49431,
+        "traces": 113190,
+        "transitions": 315534
+      },
+      {
+        "profile": 18,
+        "layouts": 441,
+        "lines": 1579,
+        "carets": 8106,
+        "hits": 68577,
+        "selections": 49431,
+        "traces": 113190,
+        "transitions": 315534
+      }
+    ],
     "layouts_per_profile": 441,
     "transitions_per_profile": 315534,
     "todo_o200k_base": {
@@ -565,6 +587,70 @@
         "faster": 25,
         "open": 166,
         "slower": 1425
+      }
+    }
+  },
+  "prefix": {
+    "process": {
+      "prior": {
+        "faster": 0,
+        "open": 18,
+        "slower": 0
+      },
+      "peers": {
+        "faster": 54,
+        "open": 0,
+        "slower": 0
+      }
+    },
+    "prepared": {
+      "prior": {
+        "faster": 3,
+        "open": 15,
+        "slower": 0
+      },
+      "peers": {
+        "faster": 47,
+        "open": 6,
+        "slower": 1
+      }
+    },
+    "helpers": {
+      "prior": {
+        "faster": 564,
+        "open": 1588,
+        "slower": 24
+      },
+      "libc": {
+        "faster": 268,
+        "open": 747,
+        "slower": 1161
+      }
+    }
+  },
+  "repeated": {
+    "process": {
+      "prior": {
+        "faster": 0,
+        "open": 7,
+        "slower": 0
+      },
+      "peers": {
+        "faster": 21,
+        "open": 0,
+        "slower": 0
+      }
+    },
+    "prepared": {
+      "prior": {
+        "faster": 0,
+        "open": 7,
+        "slower": 0
+      },
+      "peers": {
+        "faster": 15,
+        "open": 6,
+        "slower": 0
       }
     }
   },

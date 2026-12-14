@@ -6,7 +6,7 @@ from pathlib import Path
 from statistics import median
 from string import Template
 
-from evaluation.micro import two_fields
+from evaluation.micro import byte_prefix, two_fields
 from forms import source, table
 from rune.rtl_nav.cases import batches as nav_batches, steps
 from rune.transport.replay import corpus
@@ -88,27 +88,41 @@ def batches(content):
     return result
 
 
-def adjacent_fields():
-    root = Path("evaluation/micro")
-    study = json.loads((root / "two_fields.json").read_bytes())
+def program_counts(name, cases):
+    study = json.loads(Path(f"evaluation/micro/{name}.json").read_bytes())
     outcomes = {}
     for mode in ("process", "prepared"):
         for peer in two_fields.NAMES[1:]:
             counts = outcomes.setdefault(mode, {}).setdefault(
                 "prior" if peer == "Prior" else "peers", dict(faster=0, open=0, slower=0))
-            for width in two_fields.WIDTHS:
-                key = f"{mode}/{width}/{peer}"
+            for case in cases:
+                key = f"{mode}/{case}/{peer}"
                 runs = study["measurements"][key]
                 verdict = two_fields.verdict(runs)
-                if len(runs) != len(two_fields.SEEDS) or verdict != study["verdicts"][key]:
+                if len(runs) != 2 or verdict != study["verdicts"][key]:
                     raise ValueError(f"Incomplete or inconsistent comparison for {key}")
                 counts[verdict] += 1
+    return outcomes
+
+
+def helper_counts(name):
     helpers = {key: dict(faster=0, open=0, slower=0) for key in ("prior", "libc")}
-    with (root / "byte_dispatch.csv").open() as stream:
+    with Path(f"evaluation/micro/{name}.csv").open() as stream:
         for row in csv.DictReader(stream):
             for peer, counts in helpers.items():
                 counts[row[peer]] += 1
-    return dict(**outcomes, helpers=helpers)
+    return helpers
+
+
+def byte_studies():
+    previous = program_counts("two_fields", two_fields.WIDTHS)
+    previous["helpers"] = helper_counts("byte_dispatch")
+    cases = [f"{op}-{size}-{pos}" for op in ("byte_scan", "byte_compare")
+             for size, pos in byte_prefix.CASES]
+    prefix = program_counts("byte_prefix", cases)
+    prefix["helpers"] = helper_counts("prefix_batches")
+    return dict(adjacent=previous, prefix=prefix,
+                repeated=program_counts("prefix_two_fields", two_fields.WIDTHS))
 
 
 def geometry():
@@ -132,12 +146,18 @@ def rune():
         for batch in nav_batches(stress, hard=True):
             layouts += len(batch)
             keys += sum(steps(sequence) for _, sequence in batch)
+    tables, _ = source.read(Path("rune/rtl_nav/paragraphs.kn"))
+    profiles = rows(tables, "paragraphs")
+    if [r["profile"] for r in profiles] != [17, 18] or any(
+            (r["layouts"], r["transitions"]) != (layouts, keys) for r in profiles):
+        raise ValueError("The hard break replay counts differ from the input corpus")
     with Path("docs/todo-text.csv").open() as captions:
         programs = {r["spelling"]: r for r in csv.DictReader(captions) if r["scope"] == "program"}
     for arch in ("x86_64", "aarch64"):
         if len({r[f"{arch}_sha256"] for r in programs.values()}) != 1:
             raise ValueError(f"Caption spellings produced different {arch} modules")
     return dict(traces=len(traces), events=sum(len(events) for _, _, events, _ in traces),
+                paragraphs=profiles,
                 layouts_per_profile=layouts, transitions_per_profile=keys,
                 todo_o200k_base={name: int(r["o200k_base"]) for name, r in programs.items()})
 
@@ -166,14 +186,22 @@ def kern_tables(data):
                  for r in (data[key]["libc"], data[key]["Previous"])))
     yield "\n# Process and prepared work vs prior Kern then GCC, Clang and Rust together.\n"
     yield "# Last two rows isolate helpers vs prior Kern then bounds-checked libc.\n"
-    yield block("adjacent", "faster unclear slower",
-                ((r["faster"], r["open"], r["slower"]) for group in data["adjacent"].values()
-                 for r in group.values()))
+    for study in ("adjacent", "prefix", "repeated"):
+        if study == "prefix":
+            yield "\n# Testing the first 128 bytes. Same row order as adjacent.\n"
+        if study == "repeated":
+            yield "\n# Rerun on two fields. Process and prepared work only.\n"
+        yield block(study, "faster unclear slower",
+                    ((r["faster"], r["open"], r["slower"]) for group in data[study].values()
+                     for r in group.values()))
     yield "\n# One pass of playback and one text profile. Token counts use o200k_base.\n"
     yield block("rune", "traces events layouts keys decimal quoted",
                 [(playback["traces"], playback["events"], playback["layouts_per_profile"],
                   playback["transitions_per_profile"], playback["todo_o200k_base"]["decimal"],
                   playback["todo_o200k_base"]["quoted"])])
+    columns = "profile layouts lines carets hits selections traces transitions"
+    yield "\n# Independent Rune replay per Linux target.\n"
+    yield block("paragraphs", columns, (tuple(r[k] for k in columns.split()) for r in playback["paragraphs"]))
     geo = data["geometry"]
     yield "\n# Wing coefficient in billionths. Body area in square millimeters.\n"
     yield block("geometry", "proposals wing_genetic wing_random body_genetic body_random",
@@ -189,7 +217,7 @@ law captions() = rune_quoted[0]<rune_decimal[0]
 
 def outputs(scan_csv, compare_csv):
     data = dict(scored=False, proofs=proofs(), renderer=renderer(), geometry=geometry(), rune=rune(),
-                adjacent=adjacent_fields(),
+                **byte_studies(),
                 scan=batches(scan_csv), compare=batches(compare_csv))
     yield Path("docs/recent.json"), json.dumps(data, indent=2) + "\n"
     yield Path("docs/examples/recent.kn"), "".join(kern_tables(data))
@@ -197,6 +225,17 @@ def outputs(scan_csv, compare_csv):
     before, rest = path.read_text().split("    <!-- recent:begin -->\n")
     _, after = rest.split("    <!-- recent:end -->")
     yield path, before + "    <!-- recent:begin -->\n" + render(data) + "    <!-- recent:end -->" + after
+
+
+def timing_rows(study):
+    fields = []
+    for key, name in (("process", "Program"), ("prepared", "Prepared"), ("helpers", "Helpers")):
+        for peer, counts in study[key].items():
+            control = {"prior": "prior Kern", "peers": "C and Rust", "libc": "libc"}[peer]
+            fields.append(f'              <tr><th scope="row">{name} vs {control}</th>'
+                          f'<td>{counts["faster"]:,}</td><td>{counts["open"]:,}</td>'
+                          f'<td>{counts["slower"]:,}</td></tr>')
+    return "\n".join(fields)
 
 
 def render(data):
@@ -221,13 +260,6 @@ def render(data):
             comparisons.append(f'              <tr><th scope="row">{task} vs {peer}</th>'
                                f'<td>{counts["lower"]}</td><td>{counts["inconclusive"]}</td>'
                                f'<td>{counts["higher"]}</td></tr>')
-    fields = []
-    for key, name in (("process", "Program"), ("prepared", "Prepared"), ("helpers", "Helpers")):
-        for peer, counts in data["adjacent"][key].items():
-            control = {"prior": "prior Kern", "peers": "C and Rust", "libc": "libc"}[peer]
-            fields.append(f'              <tr><th scope="row">{name} vs {control}</th>'
-                          f'<td>{counts["faster"]:,}</td><td>{counts["open"]:,}</td>'
-                          f'<td>{counts["slower"]:,}</td></tr>')
     geo = data["geometry"]
 
     def gain(metric):
@@ -235,7 +267,8 @@ def render(data):
 
     return Template(Path("tools/recent.html").read_text()).substitute(
         chart="\n".join(chart), times="\n".join(times), comparisons="\n".join(comparisons),
-        fields="\n".join(fields),
+        fields=timing_rows(data["adjacent"]), prefix=timing_rows(data["prefix"]),
+        rerun=data["repeated"]["prepared"]["peers"]["faster"],
         lower=sum(c["result"] == "lower" for c in cases), higher=sum(c["result"] == "higher" for c in cases),
         build=web["revision"][:7], tied=sum(c["result"] == "tied" for c in cases),
         byte_count=f'{web["bytes"]:,}', saved=web["previous_bytes"] - web["bytes"],

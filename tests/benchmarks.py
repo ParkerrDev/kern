@@ -790,6 +790,11 @@ class Pilot(unittest.TestCase):
         self.assertEqual(results["scan"]["libc"], {"lower": 10, "inconclusive": 2, "higher": 0})
         self.assertEqual(results["compare"]["libc"], {"lower": 28, "inconclusive": 6, "higher": 2})
         self.assertEqual(results["geometry"]["proposals"], 10361)
+        prefix = results["prefix"]
+        self.assertEqual(prefix["prepared"]["peers"], dict(faster=47, open=6, slower=1))
+        self.assertEqual(prefix["helpers"]["prior"], dict(faster=564, open=1588, slower=24))
+        self.assertEqual(prefix["helpers"]["libc"], dict(faster=268, open=747, slower=1161))
+        self.assertEqual(results["repeated"]["prepared"]["peers"], dict(faster=15, open=6, slower=0))
         fields = results["adjacent"]
         self.assertEqual(fields["process"]["peers"], dict(faster=21, open=0, slower=0))
         self.assertEqual(fields["prepared"]["peers"], dict(faster=16, open=5, slower=0))

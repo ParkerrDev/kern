@@ -28,12 +28,26 @@ $times
             </tbody>
           </table>
           <p>Kern led on Node and Chromium, tied on Firefox and trailed on WebKit at all four sizes. The widest frame bypasses the cache. At 48,000 × 8, Kern also took longer than <a href="https://github.com/ParkerrDev/kern/tree/master/bench/web#cached-quotient-results">build 7f138ba</a> in Node and WebKit.</p>
-          <p>Each median covers 22 batches in two orders. The comparison uses each peer’s fastest of three builds. The test timed rendering into memory and excluded display time. The host reported CPU pressure and throttling. A <a href="https://github.com/ParkerrDev/kern/blob/master/bench/web/spans-analysis.md#pairing-the-two-ring-calculations">separate experiment</a> tests hand-edited Wasm.</p>
+          <p>Each median covers 22 batches in two orders. The comparison uses each peer’s fastest of three builds. The test timed rendering into memory and excluded display time. The host reported CPU pressure and throttling. The <a href="https://github.com/ParkerrDev/kern/blob/master/bench/web/spans-analysis.md#how-many-groups-to-process-at-once">loop experiments</a> use hand-edited Wasm.</p>
           <a class="textlink" href="https://github.com/ParkerrDev/kern/tree/master/bench/web#paired-lane-results">All sizes, peer builds and timing variation<svg class="i"><use href="#external"/></svg></a>
         </details>
+        <details id="byte-prefix">
+          <summary>Searching the first 128 bytes</summary>
+          <p>Three prepared searches finished 15% to 19% sooner than in the prior build. With the first match one byte past that range, Rust was faster on an 8 KiB buffer.</p>
+          <table>
+            <caption>Search and comparison · Linux x86-64</caption>
+            <thead><tr><th scope="col">Test</th><th scope="col">Faster</th><th scope="col">Unclear</th><th scope="col">Slower</th></tr></thead>
+            <tbody>
+$prefix
+            </tbody>
+          </table>
+          <p>The program tests cover nine positions and sizes per operation with GCC, Clang and Rust. The separate helper tests vary the call sequence. The host reported CPU pressure and throttling.</p>
+          <p>Repeating the two-field study gave $rerun faster prepared results out of 21 against C and Rust. All seven prepared comparisons with the prior Kern build were inconclusive.</p>
+          <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/evaluation/micro/byte_prefix.md">Inspect the intervals and slower cases<svg class="i"><use href="#external"/></svg></a>
+        </details>
         <details id="adjacent-fields">
-          <summary>Comparing two fields on x86-64</summary>
-          <p>For short calls, Kern can now wait until the third byte operation to check which CPU features it can use. The change saved time on pairs of 4,096-byte and 8,191-byte fields. Longer sequences sometimes took more time.</p>
+          <summary>Earlier two-field comparison</summary>
+          <p>For short calls, this build could wait until the third byte operation to check which CPU features it can use. The change saved time on pairs of 4,096-byte and 8,191-byte fields. Longer sequences sometimes took more time.</p>
           <table>
             <caption>Cases by timing outcome · Linux x86-64</caption>
             <thead><tr><th scope="col">Test</th><th scope="col">Faster</th><th scope="col">Unclear</th><th scope="col">Slower</th></tr></thead>
@@ -60,7 +74,7 @@ $comparisons
         <details id="rune-checks">
           <summary>Rune playback, text and keyboard input</summary>
           <p>Playback matched $events reference snapshots across $traces sequences with two ways of splitting requests. Linux ran on x86-64 and emulated Arm64. On macOS and Windows, emulation covered the linked code and excluded operating system startup and pipes.</p>
-          <p>For each text profile, the two Linux builds agreed on $layouts layouts and $keys key transitions across hard paragraph breaks. The Rune reference covers the default mode separately. <a href="https://github.com/ParkerrDev/kern/tree/master/rune/rtl_nav#hard-paragraph-breaks">Repeat the text checks</a>.</p>
+          <p>Rune exposed a selection highlight on the wrong side of an Arabic line break. After the fix, both Linux builds matched Rune on $layouts layouts and $keys key transitions per editor profile, including empty paragraphs. <a href="https://github.com/ParkerrDev/kern/tree/master/rune/rtl_nav#hard-paragraph-breaks">Repeat the text checks</a>.</p>
           <p>Quoting Todo captions cut the full example from $decimal to $quoted tokens with o200k_base. Both spellings produced identical bytes on each CPU. <a href="todo-text.csv" download>Compare three tokenizers</a>.</p>
           <a class="textlink" href="https://github.com/ParkerrDev/kern/tree/master/rune/transport">Replay the animation checks<svg class="i"><use href="#external"/></svg></a>
         </details>
