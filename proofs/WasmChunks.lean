@@ -245,4 +245,29 @@ theorem sliceResult (offset count : Nat) (pos : 0 < count)
   dsimp
   omega
 
+/- A task library loads its constant segment after its private buffers.
+   Both memory limits are the same number of 64 KiB pages. -/
+theorem privatePages (storage tables : Nat) (fits : storage + tables ≤ limit) :
+    let pages := (storage + tables + 65535) / 65536
+    storage + tables ≤ pages * 65536 ∧
+    pages * 65536 < storage + tables + 65536 ∧ pages ≤ 8192 := by
+  unfold limit at *
+  dsimp
+  omega
+
+/- Two permission bits identify each binding, including its aliases.
+   The first four scalar slots cannot overlap the table or error globals. -/
+theorem scalarSlots (a b : Nat) (small : a < 4) (other : b < 4) :
+    (2 * a) / 2 < 4 ∧ (2 * b) / 2 < 4 ∧
+    ((2 * a) / 2 = (2 * b) / 2 ↔ a = b) := by
+  omega
+
+/- Under the rolling example's window invariant, both checked arithmetic
+   steps stay in range, including while unused entries still hold zero. -/
+theorem rollingUpdate (sum old sample : Nat)
+    (present : old ≤ sum) (rest : sum - old ≤ 63 * 65535) (valid : sample ≤ 65535) :
+    (sum : Int) - old ≥ 0 ∧ sum - old + sample ≤ 64 * 65535 ∧
+    sum - old + sample < 2^63 := by
+  omega
+
 end WasmChunks

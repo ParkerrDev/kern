@@ -138,6 +138,12 @@
         "instruction_bytes": 1092,
         "no_inlining": 1092
       },
+      "rolling.wasm": {
+        "sha256": "421c9beebeb2d5e7778d6b36ebca7af2739568b8900571257ccaec90e62d67ef",
+        "functions": 6,
+        "instruction_bytes": 1456,
+        "no_inlining": 1096
+      },
       "utf8-chunks-vector.wasm": {
         "sha256": "0ee9db5686f2a0406502d083a11b30be29c278da8b839896ba6f669f0be5e4dc",
         "functions": 8,

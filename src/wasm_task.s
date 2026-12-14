@@ -243,13 +243,31 @@ w_task_row_count:
 w_task_base:
     mov rax,[rbx+F_CODE]
     jmp w_const
+# Task libraries have no descriptors. Use the four free i64 stream
+# globals for scalars in storage slots 0..3. Aliases inherit T_STORAGE
+# (two permission bits per slot), so the same value has one location.
 w_task_global:
-    wb 0x41,0,0x29,3
+    cmp qword ptr [w_state],0
+    je 1f
+    cmp qword ptr [rbx+T_STORAGE],8
+    jae 1f
+    wb 0x23
+    jmp .Lws_slot
+1:  wb 0x41,0,0x29,3
     mov rax,[rbx+F_CODE]
     jmp w_unsigned
 w_task_set:
     call wf_storage
-    wt 0x21,0
+    cmp qword ptr [w_state],0
+    je 1f
+    cmp qword ptr [rbx+T_STORAGE],8
+    jae 1f
+    wb 0x24
+.Lws_slot:
+    mov rax,[rbx+T_STORAGE]
+    shr rax,1
+    jmp w_byte
+1:  wt 0x21,0
     wb 0x41,0
     wt 0x20,0
     wb 0x37,3

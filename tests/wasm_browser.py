@@ -5,6 +5,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 from urllib.parse import urlsplit
+from zipfile import ZipFile
 
 from playwright.sync_api import sync_playwright
 
@@ -174,10 +175,50 @@ def test_library(page, output):
     }""", list(output.read_bytes()))
 
 
+def test_rolling(page, output):
+    subprocess.run(["./kern", "build", "docs/web/rolling.kn", "--target", "wasm32", "--io",
+                    "--export", "push", "--export", "recent", "--export", "reset", "-o", output], check=True)
+    with ZipFile(ROOT / "downloads/kern-web.zip") as sdk:
+        assert output.read_bytes() == sdk.read("kern-web/rolling.wasm")
+        example = sdk.read("kern-web/kern-rolling.html").decode()
+    assert page.evaluate("""async bytes => {
+      const {loadKernLibrary} = await import('./library.mjs')
+      const a = await loadKernLibrary(new Uint8Array(bytes))
+      const b = await loadKernLibrary(a.module)
+      const push = a.bind('push',1)
+      const recent = a.bind('recent',1)
+      for (let i=1;i<=65;i++) push(i)
+      return push(65536) === -1n && recent(63) === 2n && recent(0) === 65n &&
+        b.bind('recent',1)(0) === 0n && a.bind('reset',0)() === 0n && recent(0) === 0n
+    }""", list(output.read_bytes()))
+    demo = page.context.browser.new_page(offline=True)
+    try:
+        demo.set_viewport_size({"width": 360, "height": 720})
+        demo.set_content(example)
+        demo.wait_for_selector("input:enabled")
+        assert demo.evaluate("""() => {
+          const slider = document.querySelector('input')
+          const total = document.querySelector('output')
+          for (let i=1;i<=65;i++) {
+            slider.value = i
+            slider.dispatchEvent(new Event('input'))
+          }
+          const bars = document.querySelectorAll('rect')
+          if (total.value !== '2144' || bars.length !== 64 ||
+              bars[63].height.baseVal.value <= bars[0].height.baseVal.value) return false
+          document.querySelector('button').click()
+          return total.value === '0' && [...bars].every(b=>b.height.baseVal.value === 0) &&
+                 document.documentElement.scrollWidth <= innerWidth
+        }""")
+    finally:
+        demo.close()
+
+
 def test_vector(page):
     with tempfile.TemporaryDirectory(dir="build") as tmp:
         output = Path(tmp) / "median.wasm"
         test_library(page, output)
+        test_rolling(page, output)
         test_chunks(page, output)
         subprocess.run(["./kern", "build", "bench/median.kn", "--target", "wasm32",
                         "--batch", "--simd", "-o", output], check=True)

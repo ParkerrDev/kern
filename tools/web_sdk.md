@@ -21,6 +21,23 @@ console.log(luma(255, 0, 0)) // 77n
 
 Each binding checks the expected arity and accepts safe integers or signed 64-bit BigInts. Results are BigInts. To rebuild with the Linux compiler and solver, run `kern build colors.kn --target wasm32 --export rgba --export luma --export mix -o colors.wasm`. The helper `channel` stays private.
 
+## Keep state between calls
+
+Open **kern-rolling.html** offline. Drag the slider or use the arrow keys to change the sample. The chart shows the last 64 values in the same Wasm instance.
+
+```js
+import { loadKernLibrary } from './library.mjs'
+
+const windowSum = await loadKernLibrary('./rolling.wasm')
+const push = windowSum.bind('push', 1)
+const recent = windowSum.bind('recent', 1)
+console.log(push(8), push(11), recent(1)) // 8n 19n 8n
+console.log(push(-1)) // -1n, no change
+windowSum.bind('reset', 0)()
+```
+
+Run `kern build rolling.kn --target wasm32 --io --export push --export recent --export reset -o rolling.wasm` to rebuild. The task keeps its memory private. Its `main` runs once and must return zero. A trap closes the instance. Use `await loadKernLibrary(windowSum.module)` for fresh state. The rolling example accepts unsigned 16-bit samples, returns a signed BigInt sum and reads ages 0 through 63, newest first.
+
 ## Count newline bytes
 
 Keep `kern.mjs`, `worker.mjs` and `kern.d.mts` together. Serve the files with your application. Use `application/wasm` for the modules and a JavaScript content type for the bindings. In a browser module, choose a scalar or vector implementation automatically.

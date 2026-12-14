@@ -78,3 +78,11 @@ const empty: bigint = colors.bind('empty', 0)()
 rgba(1, 2, 3)
 // @ts-expect-error The checked wrapper rejects strings
 rgba(1, 2, 3, '4')
+
+const rolling = await loadKernLibrary('./rolling.wasm')
+const push = rolling.bind('push', 1)
+const sum: bigint = push(12)
+const newest: bigint = rolling.bind('recent', 1)(0n)
+const cleared: bigint = rolling.bind('reset', 0)()
+// @ts-expect-error One sample per call
+push(1, 2)

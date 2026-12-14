@@ -69,6 +69,129 @@ function rejectExport(source, code, flags) {
   assert.equal(check.status, 1, flags.join(' '))
   assert.equal(JSON.parse(check.stderr.trim()).code, code, check.stderr)
 }
+async function taskLibraries() {
+  const args = (...names) => ['--io',...exportsFor(...names)]
+  const load = (body, ...names) => loadKernLibrary(compile(program(body), args(...names)))
+  const example = 'docs/web/rolling.kn'
+  const flags = args('push','recent','reset')
+  run('./kern',['check',example,...target,...flags])
+  const bytes = compile(example,flags)
+  assert.deepEqual(compile(example,flags),bytes)
+  const app = await loadKernLibrary(bytes)
+  assert.deepEqual(WebAssembly.Module.imports(app.module),[])
+  assert.deepEqual(Object.keys(app.instance.exports),['push','recent','reset'])
+  const push = app.bind('push',1), recent = app.bind('recent',1), reset = app.bind('reset',0)
+  const other = await loadKernLibrary(app.module)
+  assert.throws(() => app.bind('main',0),TypeError)
+  assert.throws(() => app.bind('push',2),TypeError)
+  assert.throws(() => push(),TypeError)
+  assert.throws(() => push(1,2),TypeError)
+  for (const bad of [undefined,null,NaN,'2',1.5,2**53,lo-1n,hi+1n]) {
+    assert.throws(() => push(bad),RangeError)
+  }
+  const window = Array(64).fill(0n)
+  for (let i=0;i<4096;i++) {
+    const x = [lo,-1n,hi,65536n,65535n,0n][i%31] ?? BigInt(i*997%65536)
+    if (x<0n || x>65535n) assert.equal(push(x),-1n)
+    else {
+      window.pop()
+      window.unshift(x)
+      assert.equal(push(x),window.reduce((a,b)=>a+b))
+    }
+    assert.equal(recent(i%64),window[i%64])
+  }
+  for (const age of [lo,-1n,64n,hi]) assert.equal(recent(age),-1n)
+  assert.equal(other.bind('recent',1)(0),0n)
+  assert.equal(other.bind('push',1)(8),8n)
+  assert.equal(reset(),0n)
+  for (let age=0;age<64;age++) assert.equal(recent(age),0n)
+  assert.equal(other.bind('recent',1)(0),8n)
+
+  // Both public and private calls can update globals through an alias.
+  // The last storage slot falls outside the four reusable Wasm globals.
+  const source = `list tags { 9 8 7 6 5 4 3 2 1 0 }
+    task {
+      var a; var b; var c; var d; var e; buf block[70000];
+      proc note(x){borrow var slot=a {slot=x;} return a;}
+      proc readout(){return a+b+c+d+e+block[69999];}
+      proc add(x){return note(readout()+x);}
+      proc get(n){return block[n];}
+      proc after(x){return note(x)+1;}
+      proc main(){b=2;c=4;d=8;e=16;block[69999]=tags[2];return note(0);}
+    }`
+  const publicNames = ['readout','add','note','get','after']
+  const task = await load(source,...publicNames)
+  const api = task.instance.exports
+  assert.deepEqual(Object.keys(api),publicNames)
+  assert.equal(api.readout(),37n)
+  assert.equal(api.add(5n),42n)
+  assert.equal(api.note(lo),lo)
+  assert.equal(api.note(hi),hi)
+  assert.throws(()=>api.add(0n),WebAssembly.RuntimeError)
+  for (const name of publicNames) assert.throws(()=>api[name](0n),WebAssembly.RuntimeError)
+  const fresh = (await loadKernLibrary(task.module)).instance.exports
+  assert.equal(fresh.get(69999n),7n)
+  assert.throws(()=>fresh.get(70000n),WebAssembly.RuntimeError)
+  assert.throws(()=>fresh.readout(),WebAssembly.RuntimeError)
+  // A successful internal call must never reopen a faulting caller.
+  const nested = (await loadKernLibrary(task.module)).instance.exports
+  assert.equal(nested.after(2n),3n)
+  assert.throws(()=>nested.after(hi),WebAssembly.RuntimeError)
+  assert.throws(()=>nested.note(0n),WebAssembly.RuntimeError)
+  const floats = await load(`task {var sample:f64;var encoded:u64;
+    proc save(x){sample=from_bits64(bitcast_u64(x));encoded=to_bits(sample);return bitcast_i64(encoded);}
+    proc main(){return 0;}}`,'save')
+  assert.equal(floats.bind('save',1)(0x7ff0000000000001n),0x7ff8000000000000n)
+  for (const status of ['1','-1','1/f()']) {
+    const init = `task {proc f(){return 0;}proc main(){return ${status};}}`
+    await assert.rejects(load(init,'f'),WebAssembly.RuntimeError)
+  }
+  const parser = `task {buf b[128];var count;
+    proc digit(x){b[0]=x;try let n=parse64(b,0,1) else {return 0-errno();}return n;}
+    proc filter(){b[0]=10;b[1]=10;count=dropbefore(b,0,128,10,10);return count;}
+    proc last(){return count;}
+    proc main(){return 0;}}`
+  for (const mode of [[],['--simd']]) {
+    const code = compile(program(parser),[...args('filter','digit','last'),...mode])
+    const f = (await loadKernLibrary(code)).instance.exports
+    assert.equal(f.filter(),127n)
+    assert.equal(f.digit(65n),-22n)
+    assert.equal(f.digit(57n),9n)
+    assert.equal(f.last(),127n)
+    assert.throws(()=>f.digit(256n),WebAssembly.RuntimeError)
+    assert.throws(()=>f.last(),WebAssembly.RuntimeError)
+  }
+  const parameters = Array.from({length:32},(_,i)=>'x'+i)
+  const wide = await load(`task {proc sum(${parameters}){return ${parameters.join('+')};}
+    proc main(){return 0;}}`,'sum')
+  assert.equal(wide.bind('sum',32)(...parameters.map((_,i)=>i)),496n)
+  const names = Array.from({length:130},(_,i)=>'method'+i)
+  const procs = names.map((name,i)=>`proc ${name}(){return ${i};}`).join('\n')
+  const many = await load('task {'+procs+' proc main(){return method129()-129;}}',...names.slice().reverse())
+  for (const [i,name] of names.entries()) assert.equal(many.bind(name,0)(),BigInt(i))
+
+  const valid = 'task {proc f(){return 0;}proc main(){return 0;}}'
+  const named = [...target,...args('f')]
+  for (const name of ['f','main','memory','map','render','missing']) {
+    rejectExport(valid,'E08',[...named,...exportsFor(name)])
+  }
+  for (const option of ['--batch','--stream','--chunks','--simd','--raw']) {
+    rejectExport(valid,'E08',[...named,option])
+  }
+  for (const member of ['var f;', 'buf f[8];','proc f(x:u64){return bitcast_i64(x);}',
+      'proc f():u64{return 1u;}','proc f(x:f64):f64{return x;}']) {
+    rejectExport('task {'+member+'proc main(){return 0;}}','E24',named)
+  }
+  for (const body of ['byte(1,65);','number(1,4);','number(1,4u);']) {
+    rejectExport('task {proc f(){'+body+'return 0;}proc main(){return 0;}}','E70',named)
+  }
+  for (const body of ['return read(0,b,0,1);','write(1,b,0,1);return 0;']) {
+    rejectExport('task {buf b[1];proc f(){'+body+'}proc main(){return 0;}}','E70',named)
+  }
+  rejectExport(valid.replace('proc main','proc unused(){return 0;}proc main'),'E16',named)
+  console.log('Stateful Wasm exports, private storage, initializers and fault isolation passed')
+}
+
 async function libraries() {
   const flags = exportsFor('mix','luma','rgba')
   const file = 'docs/web/colors.kn'
@@ -473,6 +596,7 @@ async function vectorBatches() {
 }
 
 try {
+  await taskLibraries()
   await libraries()
   await vectorBatches()
   await language()

@@ -7,12 +7,12 @@ function word(value) {
 }
 
 // Bind once so the name lookup and signature check stay outside hot loops.
-// Only pass trusted pure Kern modules. JS function length gives arity, not types.
+// Only pass trusted Kern libraries. JS function length gives arity, not types.
 export async function loadKernLibrary(source) {
   const module = await compileKern(source)
   const instance = await WebAssembly.instantiate(module)
   const api = instance.exports
-  if (api.memory && !(api.main && api.map)) throw new TypeError('Expected a pure Kern module')
+  if (api.memory && !(api.main && api.map)) throw new TypeError('Expected a Kern library')
 
   function bind(name, arity) {
     if (typeof name !== 'string' || name === 'map' || name === 'render' ||
@@ -21,6 +21,11 @@ export async function loadKernLibrary(source) {
     }
     const fn = api[name]
     if (arity !== fn.length) throw new TypeError('Unexpected Kern function arity')
+    // A single event value needs neither a rest array nor a mapped copy.
+    if (arity === 1) return function (value) {
+      if (arguments.length !== 1) throw new TypeError('Incorrect Kern argument count')
+      return fn(word(value))
+    }
     return (...args) => {
       if (args.length !== arity) throw new TypeError('Incorrect Kern argument count')
       return fn(...args.map(word))

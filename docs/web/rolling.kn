@@ -1,0 +1,31 @@
+task {
+  words values[64];
+  var cursor;
+  var total;
+
+  proc push(x) {
+    if bitcast_u64(x) > 65535u { return -1; }
+    total = total - values[cursor] + x;
+    values[cursor] = x;
+    cursor = bit(cursor + 1, 63);
+    return total;
+  }
+
+  proc recent(age) {
+    if bitcast_u64(age) >= 64u { return -1; }
+    return values[bit(cursor + 63 - age, 63)];
+  }
+
+  proc reset() {
+    var i = 0;
+    while i < 64 {
+      values[i] = 0;
+      i = i + 1;
+    }
+    cursor = 0;
+    total = 0;
+    return 0;
+  }
+
+  proc main() { return reset(); }
+}

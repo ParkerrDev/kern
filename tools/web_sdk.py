@@ -1,5 +1,6 @@
 """Build the offline web SDK and verify the exact archive in a clean directory."""
 import argparse
+import base64
 import hashlib
 import json
 from pathlib import Path
@@ -33,13 +34,18 @@ def compile_examples(work):
     files = {"ripples.kn": (ROOT / "docs/web/ripples.kn").read_bytes(),
              "ripples.wasm": (BUILD / "ripples.wasm").read_bytes(),
              "kern-web.html": web_demo.bundle().encode()}
-    colors = ROOT / "docs/web/colors.kn"
-    library = work / "colors.wasm"
-    subprocess.run([ROOT / "kern", "build", colors, "--target", "wasm32",
-                    "--export", "rgba", "--export", "luma", "--export", "mix", "-o", library],
-                   cwd=ROOT, check=True, timeout=30)
-    files[colors.name] = colors.read_bytes()
-    files[library.name] = library.read_bytes()
+    for name, methods in (("colors", ("rgba", "luma", "mix")), ("rolling", ("push", "recent", "reset"))):
+        source = ROOT / "docs/web" / (name + ".kn")
+        library = work / (name + ".wasm")
+        flags = ["--io"] if name == "rolling" else []
+        exports = [arg for method in methods for arg in ("--export", method)]
+        subprocess.run([ROOT / "kern", "build", source, "--target", "wasm32",
+                        *flags, *exports, "-o", library], cwd=ROOT, check=True, timeout=30)
+        files[source.name] = source.read_bytes()
+        files[library.name] = library.read_bytes()
+    template = (ROOT / "tools/web_rolling.html").read_text()
+    binary = base64.b64encode(files["rolling.wasm"]).decode()
+    files["kern-rolling.html"] = template.replace("ROLLING_WASM", binary).encode()
     for name, source in (("count", (ROOT / "bench/web/count.kn").read_bytes()),
                          ("utf8", (ROOT / "examples/utf8.kn").read_bytes()),
                          ("linecount", (ROOT / "examples/linecount.kn").read_bytes()),

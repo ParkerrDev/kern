@@ -14,6 +14,8 @@ ws_needed: .quad 0
 .equ WS_TAIL_WRITE,TA_DROPBEFORE+1
 ws_writes: .quad 0
 ws_slice: .quad 0
+.equ WS_RETURN,WS_TAIL_WRITE+1
+ws_internal: .skip F_MAX/8
 ws_indices: .skip (WS_TAIL_WRITE+1)*4
 .balign 8
 ws_pack_table: .quad 0
@@ -151,6 +153,7 @@ w_stream_adapter:
     cmp rax,TA_DROPBEFORE
     ja stream_policy
     bts qword ptr [ws_needed],rax
+ws_record_site:
     mov rcx,[ws_last]
     test rcx,rcx
     jnz 1f
@@ -269,9 +272,22 @@ ws_link:
 
 # Copy [rsi,r8) into the published module, replacing each staged call
 # with opcode 0x10 and the shortest unsigned LEB for its function index.
-# Ordinary functions and already encoded library bodies have no sites.
+# An export with no Kern callers takes the seal directly in its body.
+# Its successful returns release the seal after evaluating the result.
 ws_publish_body:
-    mov r9,[ws_first]
+    xor r10d,r10d
+    cmp qword ptr [w_state],0
+    je 1f
+    mov rax,rbx
+    sub rax,offset w_meta
+    shr rax,4
+    bt qword ptr [w_export_seen],rax
+    jnc 1f
+    mov r10d,1
+    push rsi
+    call ws_enter
+    pop rsi
+1:  mov r9,[ws_first]
 .Lws_site:
     test r9,r9
     jz .Lws_remainder
@@ -284,6 +300,15 @@ ws_publish_body:
     lea rsi,[r9+5]
     cmp rsi,r8
     ja stream_policy
+    cmp byte ptr [r9],WS_RETURN
+    jne .Lws_call
+    test r10d,r10d
+    jz .Lws_advance
+    push rsi
+    call ws_leave
+    pop rsi
+    jmp .Lws_advance
+.Lws_call:
     mov al,0x10
     call w_byte
     movzx eax,byte ptr [r9]
@@ -291,6 +316,7 @@ ws_publish_body:
     ja stream_policy
     mov eax,[ws_indices+rax*4]
     call w_unsigned
+.Lws_advance:
     mov ecx,[r9+1]
     test ecx,ecx
     jz 1f
@@ -309,7 +335,7 @@ ws_chunks_usage:
     error "E08 --chunks requires --target wasm32 --io --stream and proc chunk() or proc chunk(n) with buf input"
 
 # The optional i32 after the error slot seals the instance before
-# entering user code. Only a successful nonempty step can reopen it.
+# entering user code. A successful method or nonempty step reopens it.
 ws_seal_index:
     mov rax,[ws_errors]
     add eax,5
@@ -332,7 +358,12 @@ w_stream_finish:
 1:
     mov rdi,[code_end]
     mov r15,[w_count]
-    cmp qword ptr [ws_slice],0
+    cmp qword ptr [w_state],0
+    je 2f
+    dec r15                       # task main is the private initializer
+    call ws_methods
+    jmp .Lws_link
+2:  cmp qword ptr [ws_slice],0
     je 1f
     ws_begin 3                     # third word selects direct input or normal output
     jmp 2f
@@ -460,18 +491,24 @@ w_stream_finish:
     inc r15
 .Lws_link:
     call ws_link
-    xor r13d,r13d
+    mov r13,[w_state]             # extra void start function for named tasks
     mov r14,[w_count]
+    add r14,r13
     mov edi,offset image
     mov qword ptr [w_bound],offset image_end
     wb 0,97,115,109,1,0,0,0
     call w_signatures
     call w_declarations
-    wb 5,6,1,1,1,0xff,0xff,1
-    wb 6
+    test r13,r13
+    jz 1f
+    call ws_private_memory
+    jmp 2f
+1:  wb 5,6,1,1,1,0xff,0xff,1
+2:  wb 6
     w_open
     mov rax,[ws_errors]
     add rax,[w_chunks]
+    add rax,r13
     add eax,5
     cmp qword ptr [ws_direct_cap],0
     je 1f
@@ -490,8 +527,9 @@ w_stream_finish:
     je 1f
     wb 0x7f,1,0x41,0,0x0b
 1:
-    cmp qword ptr [w_chunks],0
-    je 1f
+    mov rax,[w_chunks]
+    or rax,r13
+    jz 1f
     wb 0x7f,1,0x41,0,0x0b
     cmp qword ptr [ws_direct_cap],0
     je 1f
@@ -505,7 +543,16 @@ w_stream_finish:
     call w_end
 1:
     w_close
-    wb 7
+    test r13,r13
+    jz 1f
+    call w_exports
+    wb 8
+    w_open
+    mov rax,[w_count]
+    call w_unsigned
+    w_close
+    jmp .Lws_code
+1:  wb 7
     w_open
     cmp qword ptr [ws_direct_cap],0
     je .Lws_buffered
@@ -545,6 +592,7 @@ w_stream_finish:
     je 1f
     wb 12,1,1                              # data count for memory.init
 1:
+.Lws_code:
     call w_code
     cmp qword ptr [ws_first],0
     jne stream_policy
@@ -552,9 +600,84 @@ w_stream_finish:
     mov [code_end],rdi
     done
 
-# Small tables stay in code. Larger ones share a passive data segment
-# outside every task buffer. Initialize it inside the single-use entry
-# after checking the entire allocation. There are no imported callbacks.
+ws_enter:
+    wb 0x23
+    call ws_seal_index
+    ws_trap
+    wb 0x41,1,0x24
+    jmp ws_seal_index
+ws_leave:
+    wb 0x41,0,0x24
+    jmp ws_seal_index
+
+# An export also called from Kern needs a separate guarded entry.
+# Internal calls go straight to the original unguarded procedure.
+ws_methods:
+    # read, write, number, byte and unsigned number require a stream.
+    test qword ptr [ws_needed],(1<<3)|(1<<4)|(1<<6)|(1<<7)|(1<<23)
+    jz 1f
+    error "E70 wasm32 task libraries have no input or output descriptors"
+1:  xor ebp,ebp
+.Lws_method:
+    cmp rbp,[w_export_count]
+    jae .Lws_methods_done
+    mov rbx,[w_export_names+rbp*8]
+    mov rax,[rbx+F_CODE]
+    bt qword ptr [ws_internal],rax
+    jnc .Lws_next_method
+    btr qword ptr [w_export_seen],rax
+    ws_begin [rbx+F_COUNT]
+    call ws_enter
+    xor eax,eax
+2:  cmp rax,[rbx+F_COUNT]
+    jae 3f
+    wb 0x20
+    call w_byte
+    inc eax
+    jmp 2b
+3:  call w_call
+    call ws_leave
+    mov rax,[w_count]
+    mov [rbx+F_CODE],rax
+    ws_end
+.Lws_next_method:
+    inc rbp
+    jmp .Lws_method
+.Lws_methods_done:
+    ret
+
+# Allocate zeroed storage and table bytes once. No memory export, growth
+# or imported callback can expose or replace the instance's private state.
+ws_private_memory:
+    wb 5
+    w_open
+    wb 1,1
+    mov rbx,[t_bytes]
+    add rbx,[ws_table_bytes]
+    add rbx,65535
+    shr rbx,16
+    mov rax,rbx
+    call w_unsigned
+    mov rax,rbx
+    call w_unsigned
+    w_close
+    ret
+
+# Start runs after active data initialization, before any export can be
+# called. A nonzero task status rejects the whole instance.
+ws_start:
+    w_open
+    wb 0,0x10
+    mov rax,r15
+    call w_unsigned
+    call w_task_require_zero
+    call w_end
+    w_close
+    ret
+
+# Small tables stay in code. Larger ones share one data segment outside
+# every task buffer. Streams initialize it after reserving their regions.
+# Named tasks have fixed memory, so their segment can be active.
 w_task_list:
     cmp rbx,8
     jb w_list
@@ -600,11 +723,18 @@ ws_init_tables:
 1:  ret
 ws_data:
     cmp qword ptr [ws_table_bytes],0
-    je 2f
+    je .Lws_no_data
     wb 11
     w_open
-    wb 1,1
-    mov rax,[ws_table_bytes]
+    cmp qword ptr [w_state],0
+    je 1f
+    wb 1,0,0x41
+    mov rax,[t_bytes]
+    call w_signed
+    call w_end
+    jmp 2f
+1:  wb 1,1
+2:  mov rax,[ws_table_bytes]
     call w_unsigned
     mov rbx,[used_lists]
     test rbx,rbx
@@ -622,10 +752,17 @@ ws_data:
     mov ecx,ws_pack_size
     call w_copy
 4:  w_close
-2:  ret
+.Lws_no_data:
+    ret
 
 w_task_return:
-    wb 0x0f
+    cmp qword ptr [w_state],0
+    je 1f
+    # As with adapter calls, use an explicit site, never a byte scan.
+    # The largest replacement is i32.const 0, global.set seal (4 bytes).
+    mov eax,WS_RETURN
+    call ws_record_site
+1:  wb 0x0f
     mov [ws_return_end],rdi
     ret
 # A void if ends the validator's unreachable region even when both

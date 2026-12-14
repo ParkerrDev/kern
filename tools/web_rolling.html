@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rolling sum · Kern</title>
+<style>
+  :root { color-scheme: dark; background: #0b0d0c; color: #f4f6f3; font: 16px/1.5 system-ui, sans-serif }
+  body { width: min(88%, 42rem); margin: clamp(2rem, 10vh, 6rem) auto; font-variant-numeric: tabular-nums }
+  h1 { margin: 0; font-size: 1.25rem; font-weight: 550 }
+  output { font: 560 clamp(3rem, 11vw, 5rem)/1.4 system-ui; letter-spacing: -.055em; color: #c4fb74 }
+  svg { width: 100%; display: block; fill: #c4fb74; border-block: 1px solid #363b36 }
+  section { margin-block: 2.2rem 1rem }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 1rem }
+  p, small { color: #abb0ab }
+  small { display: block; padding-top: .45rem }
+  input { display: block; width: 100%; margin: .3rem 0; height: 3rem; accent-color: #c4fb74; cursor: pointer }
+  button { border: 1px solid #4a514a; font: inherit; color: inherit; padding: .65rem 1.1rem; border-radius: .65rem; background: transparent }
+  button:enabled { cursor: pointer }
+  button:enabled:hover { background: #282c29 }
+  button:disabled { color: #abb0ab }
+  :focus-visible { outline: 2px solid #c4fb74; outline-offset: 3px }
+</style>
+<main>
+  <div class="row">
+    <h1>Sum of the last 64 samples</h1>
+    <button disabled>Reset</button>
+  </div>
+  <output for="sample" aria-label="Rolling sum">0</output>
+  <section aria-label="Sample history">
+    <svg viewBox="0 0 640 180" role="img" aria-label="Sample values from oldest to newest"></svg>
+    <div class="row"><small>Oldest</small><small>Newest</small></div>
+  </section>
+  <label class="row" for="sample">Sample value <span>32768</span></label>
+  <input id="sample" type="range" min="0" max="65535" value="32768" disabled>
+  <p>Move the slider or use the arrow keys. Each change sends one value to Kern.</p>
+</main>
+<script type="module">
+  const input = document.querySelector('input')
+  const clear = document.querySelector('button')
+  const total = document.querySelector('output')
+  const graph = document.querySelector('svg')
+  try {
+    const binary = Uint8Array.from(atob('ROLLING_WASM'), c => c.charCodeAt(0))
+    const {instance} = await WebAssembly.instantiate(binary)
+    const {push, recent, reset} = instance.exports
+    const bars = Array.from({length:64}, (_, i) => {
+      const bar = document.createElementNS(graph.namespaceURI, 'rect')
+      bar.setAttribute('x', 10*i+1)
+      bar.setAttribute('width', 8)
+      graph.append(bar)
+      return bar
+    })
+    function draw(sum) {
+      total.value = String(sum)
+      bars.forEach((bar,i) => {
+        const height = Number(recent(BigInt(63-i))) * 180 / 65535
+        bar.setAttribute('height', height)
+        bar.setAttribute('y', 180-height)
+      })
+    }
+    input.oninput = () => {
+      document.querySelector('span').textContent = input.value
+      draw(push(BigInt(input.value)))
+      clear.disabled = false
+    }
+    clear.onclick = () => {
+      draw(reset())
+      clear.disabled = true
+      input.focus()
+    }
+    input.disabled = false
+  } catch (error) {
+    document.querySelector('p').textContent = 'Could not start WebAssembly. ' + error.message
+  }
+</script>
+</html>

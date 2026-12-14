@@ -6,6 +6,7 @@ str w_export_flag, "--export"
 str w_unknown, "E08 unknown wasm32 function at --export number "
 str w_reserved, "E08 reserved wasm32 export name "
 str w_duplicate, "E08 duplicate wasm32 export "
+str w_wrong_proc, "E24 wasm32 task export requires proc with i64 parameters and an i64 result, rejected "
 str w_wrong_type, "E24 wasm32 export requires fn with unrestricted i64 parameters and an i64 result, rejected "
 str w_map_name, "v_map"
 str w_render_name, "v_render"
@@ -18,6 +19,7 @@ str chunk_input, "v_input"
 .bss
 .balign 8
 wasm_target: .quad 0
+w_state: .quad 0
 w_export_count: .quad 0
 w_export_names: .skip F_MAX*8
 w_export_seen: .skip F_MAX/8
@@ -48,7 +50,7 @@ w_meta: .skip (F_MAX+1)*16
 w_bodies: .skip IMAGE_LIMIT
 .text
 w_export_usage:
-    error "E08 --export requires a pure wasm32 check or build without --strict or --spec"
+    error "E08 --export requires a wasm32 library without --stream, --strict or --spec"
 wasm_profile:
     cmp qword ptr [w_export_count],0
     je .Lwasm_chunks
@@ -61,6 +63,14 @@ wasm_profile:
     or rax,[symbols_base]
     or rax,[strict_mode]
     jnz w_export_usage
+    cmp qword ptr [allow_io],0
+    je .Lwasm_chunks
+    # Named tasks share the checked stream subset, without descriptors.
+    mov rax,[w_batch]
+    or rax,[w_chunks]
+    jnz w_export_usage
+    mov qword ptr [w_state],1
+    mov qword ptr [stream_mode],1
 .Lwasm_chunks:
     cmp qword ptr [w_chunks],0
     je .Lwasm_profile
@@ -109,14 +119,22 @@ wasm_profile:
     jnz wasm_native_only
 2:  ret
 wasm_native_only:
-    error "E08 wasm32 accepts pure functions or bounded --io --stream tasks without native options"
+    error "E08 wasm32 accepts pure functions or bounded --io tasks with --stream or --export and no native options"
 
 wasm_init:
     mov qword ptr [code_end],offset w_bodies
     mov qword ptr [w_bound],offset w_bodies+IMAGE_LIMIT
     ret
 wasm_begin:
-    cmp qword ptr [w_chunks],0
+    cmp qword ptr [w_state],0
+    je 1f
+    # main is last and takes no arguments. All procedure names are
+    # visible here, before the parser checks for unused task bindings.
+    cmp qword ptr [t_main],0
+    je .Lwasm_begin
+    call w_resolve_exports
+    jmp .Lwasm_begin
+1:  cmp qword ptr [w_chunks],0
     je .Lwasm_begin
     cmp qword ptr [task_mode],0
     je ws_chunks_usage
@@ -260,6 +278,11 @@ w_store:
 w_call:
     wb 0x10
     mov rax,[rbx+F_CODE]
+    cmp qword ptr [w_state],0
+    je w_unsigned
+    cmp rax,[w_count]
+    jae large
+    bts qword ptr [ws_internal],rax
     jmp w_unsigned
 .macro wt opcode,index
     wb \opcode
@@ -692,8 +715,8 @@ w_index:
     call w_copy
 .endm
 
-# Resolve explicit names in command order after verification. Replace
-# argv pointers with descriptors. The symbol table uses a v_ prefix.
+# Resolve explicit names in command order. Replace argv pointers with
+# descriptors. The symbol table uses a v_ prefix.
 w_resolve_exports:
     save
     xor r12d,r12d
@@ -716,12 +739,34 @@ w_resolve_exports:
         je .Lexport_reserved
     .endr
     mov edi,offset w_lookup
+    cmp qword ptr [w_state],0
+    jne .Lresolve_proc
     call find_function
     test rax,rax
     jz .Lexport_unknown
     mov rbx,rax
     call word_entry
     jne .Lexport_type
+    jmp .Lexport_index
+.Lresolve_proc:
+    call t_find
+    test rax,rax
+    jz .Lexport_unknown
+    mov rbx,rax
+    cmp qword ptr [rbx+T_KIND],T_PROC
+    jne .Lexport_proc_type
+    cmp qword ptr [rbx+T_SORT],0
+    jne .Lexport_proc_type
+    mov rcx,[rbx+F_COUNT]
+    mov rdx,[rbx+T_PARAMS]
+1:  test rcx,rcx
+    jz 2f
+    dec rcx
+    cmp qword ptr [rdx+rcx*8],0
+    jne .Lexport_proc_type
+    jmp 1b
+2:  mov qword ptr [rbx+T_USED],1
+.Lexport_index:
     mov rax,[rbx+F_CODE]
     cmp rax,[w_count]
     jae .Lexport_type
@@ -745,6 +790,9 @@ w_resolve_exports:
     jmp .Lexport_error
 .Lexport_duplicate:
     mov eax,offset w_duplicate
+    jmp .Lexport_error
+.Lexport_proc_type:
+    mov eax,offset w_wrong_proc
     jmp .Lexport_error
 .Lexport_type:
     mov eax,offset w_wrong_type
@@ -819,7 +867,11 @@ w_signatures:
     jb 3b
     test r13,r13
     jz 5f
-    wb 0x60,1,0x7f,0            # map(count)
+    cmp qword ptr [w_state],0
+    je 6f
+    wb 0x60,0,0                 # start() -> void
+    jmp 5f
+6:  wb 0x60,1,0x7f,0            # map(count)
     cmp r13,2
     jb 5f
     wb 0x60
@@ -863,6 +915,8 @@ w_declarations:
 3:  w_close
     ret
 w_exports:
+    cmp qword ptr [w_state],0
+    jne 1f
     test r13,r13
     jz 1f
     # 1 initial page. The maximum keeps checked byte offsets below 2 GiB.
@@ -943,7 +997,11 @@ w_code:
     jb 1b
     test r13,r13
     jz 4f
-    call w_map
+    cmp qword ptr [w_state],0
+    je 5f
+    call ws_start
+    jmp 4f
+5:  call w_map
     cmp r13,2
     jb 4f
     call w_render

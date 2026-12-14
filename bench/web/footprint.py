@@ -38,7 +38,7 @@ def verify():
     if data[BASE]["sha256"] != OLD_DIGEST or data["current"] != sizes(ARCHIVE):
         raise ValueError("SDK identity or size changed")
     old, new = (data[key]["modules"] for key in (BASE, "current"))
-    if old.keys() | {"normalize-chunks-vector.wasm", "colors.wasm"} != new.keys():
+    if old.keys() | {"normalize-chunks-vector.wasm", "colors.wasm", "rolling.wasm"} != new.keys():
         raise ValueError("Review the SDK module set")
     return old, new
 

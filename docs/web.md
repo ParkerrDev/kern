@@ -2,13 +2,13 @@
 
 [Run the live demo](https://parkerrdev.github.io/kern/web/) · [Kern source](web/ripples.kn) · [JavaScript bindings](web/kern.mjs) · [Measurements](../bench/web)
 
-Compile checked Kern functions or [a byte stream task](#process-a-byte-stream) to standalone WebAssembly. The compiler runs on x86-64 Linux. The output runs in a browser, a module worker or Node. It imports nothing. The default build exposes only `main` and needs no memory export or JavaScript library.
+Compile checked Kern functions, [stateful procedures](#keep-state-between-events) or [a byte stream task](#process-a-byte-stream) to standalone WebAssembly. The compiler runs on x86-64 Linux. The output runs in a browser, a module worker or Node. It imports nothing. The default build exposes only `main` and needs no memory export or JavaScript library.
 
 ## Try the portable SDK
 
 [Download the SDK](downloads/kern-web.zip) · [SHA-256](downloads/kern-web.sha256)
 
-Extract the archive and open `kern-web.html` to run the shader offline. The SDK includes JavaScript and TypeScript bindings, original Kern sources, fourteen compiled modules and three offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
+Extract the archive and open `kern-web.html` to run the shader offline. The SDK includes JavaScript and TypeScript bindings, original Kern sources, fifteen compiled modules and four offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
 
 To rebuild, run `python3 tools/web_sdk.py` from the checkout with Node and the solver installed. The build verifies the extracted archive before replacing `build/kern-web.zip`. Add `--check` to compare against the repository copy or `--stage` to refresh the local files in `docs/downloads`.
 
@@ -66,9 +66,41 @@ console.log(luma(255, 0, 0)) // 77n
 
 The wrapper checks the name and arity at bind time and each argument at call time. The same module works in Node with `await readFile('build/colors.wasm')`. For direct BigInt calls use `colors.instance.exports.mix(0n, 255n, 128n)`. Supply trusted Kern modules. The wrapper cannot verify arbitrary Wasm signatures.
 
-- A library can omit `main`. If present, `main` is always public. Only `main` drives `--batch`, its SIMD variant and the existing worker API. The names `main`, `memory`, `map` and `render` are reserved.
+- A pure library can omit `main`. If present, `main` is always public. Only `main` drives `--batch`, its SIMD variant and the existing worker API. The names `main`, `memory`, `map` and `render` are reserved.
 - Both `check` and `build` require unrestricted i64 parameters and an i64 result for each named `fn`. Helpers with `req`, refined parameters or other types remain private. Unknown and duplicate names fail before publication.
-- Use contracts, inline laws or `--laws` to check a library. The `--spec` and `--strict` checks target only `main` and cannot be combined with `--export`. Named exports apply only to pure wasm32 programs.
+- Use contracts, inline laws or `--laws` to check a library. The `--spec` and `--strict` checks target only `main` and cannot be combined with `--export`.
+
+## Keep state between events
+
+The [rolling sum](web/rolling.kn) keeps the last 64 samples in a private ring. Open `kern-rolling.html` from the SDK and move the slider. Each input event updates the sum, and the chart reads back the history. The page works offline.
+
+```sh
+./kern build docs/web/rolling.kn --target wasm32 --io \
+  --export push --export recent --export reset -o build/rolling.wasm
+```
+
+Use the same loader for a stateful task. A compiled module is reusable. Each instance gets fresh state.
+
+```js
+import { loadKernLibrary } from './library.mjs'
+
+const meter = await loadKernLibrary('./rolling.wasm')
+const push = meter.bind('push', 1)
+const recent = meter.bind('recent', 1)
+const reset = meter.bind('reset', 0)
+console.log(push(8), push(11), recent(1)) // 8n 19n 8n
+const second = await loadKernLibrary(meter.module)
+console.log(second.bind('recent', 1)(0)) // 0n
+reset()
+```
+
+`push` accepts samples from 0 through 65535. It returns the new sum, or `-1n` without changing the window for a value outside that range. `recent(0)` reads the newest sample. Ages 0 through 63 read zero until filled. An invalid age returns `-1n`.
+
+- Declare signed i64 procedures with up to 32 arguments and an i64 result. Only the requested names are public. The same reserved names apply as for a pure library. Private procedures can use other task types.
+- End the task with `proc main()`. Wasm runs it once during instantiation, after loading constant tables. A trap or a nonzero status rejects instantiation. No caller can invoke it again.
+- The compiler sizes private memory for declared storage and tables. The module imports nothing and exposes no memory. `--io` selects the task language. Descriptor operations such as `read`, `write`, `number` and `byte` are rejected. Use `--simd` with a supported vector operation. Keep `--batch`, `--stream` and `--chunks` for their own interfaces.
+- A trap during a method closes every entry point, including a user-defined reset. Instantiate the module again to recover. A caught task error or a normal return, including a negative result, permits the next call. The SDK rejects invalid argument counts and values before entering Wasm. Direct Wasm calls follow JavaScript's BigInt conversion rules.
+- A synchronous call runs on the calling thread. Use a worker for expensive or potentially unbounded work. [Compare one call per event with buffering many events](../bench/web#rolling-sum).
 
 ## Process many rows
 
