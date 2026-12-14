@@ -1,0 +1,28 @@
+law domain(a,b,r,e,i) = {
+  let x = main(0,a,b,r,e,i);
+  if 0<=a<=15 && 0<=b<=15 && 0<=r<=1 && 0<=e<=2 && 0<=i<=2 {
+    x==0 || x==1
+  } else { x == -1 }
+}
+law controls(a,b) req 0<=a<=15 && 0<=b<=15 && (1<=a<=3 || 1<=b<=3) =
+  main(0,a,b,0,0,0) == int(a!=1 || b!=2)
+law attach(a,b) req 4<=a<=15 && 9<=b<=11 = main(0,a,b,0,0,0)==0
+law hangul(a,b) req 4<=a<=8 && 4<=b<=8 =
+  (main(0,a,b,0,0,0)==0) ==
+  ((a==4 && b!=6) || ((a==5 || a==7) && 5<=b<=6) || ((a==6 || a==8) && b==6))
+law flags(r) req 0<=r<=1 =
+  main(0,15,15,r,0,0) == 1-r && main(1,r,15,0,0,0)==1-r
+law flag_end(c) req 0<=c<15 = main(1,1,c,0,0,0)==0
+law zwj(s) req 0<=s<=2 = {
+  let extended = main(2,s,9,0,0,0);
+  let joined = main(2,extended,10,0,0,0);
+  main(0,10,14,0,joined,0)==int(s!=1)
+}
+law pict(s) req 0<=s<=2 = main(2,s,14,0,0,0)==1
+law linker(v,s) req 17<=v<=18 && 0<=s<=2 = {
+  let linked = main(3,v,s,9,1,0);
+  let kept = main(3,v,linked,10,2,0);
+  main(0,10,13,0,0,kept) == int(v==17 && s==0)
+}
+law consonant(v,s) req 17<=v<=18 && 0<=s<=2 =
+  main(3,v,s,13,0,0)==1 && main(3,v,s,0,0,0)==0

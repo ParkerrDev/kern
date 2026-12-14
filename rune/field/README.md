@@ -68,6 +68,10 @@ byte length. Replace the removed bytes with the typed text and put both
 ends of the selection at the caret. Copy and cut put the selected bytes on
 the clipboard. Undo, redo, paste and formatting stay with the host.
 
+For plain UTF-8 fields, [grapheme stops](../grapheme) supply the
+Left, Right, Delete and Backspace targets directly. Pass the Unicode
+version that Rune links. The manual Backspace fold below uses Unicode 17.
+
 ### Word stops
 
 Split each hard line into runs with a UAX #29 word segmenter: class 0 for

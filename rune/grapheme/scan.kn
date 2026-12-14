@@ -1,0 +1,106 @@
+  # Each change point packs a scalar and two six-bit properties.
+  proc gb_entry(i) {
+    if i < 256 { return gb_data0[i]; }
+    if i < 512 { return gb_data1[i-256]; }
+    if i < 768 { return gb_data2[i-512]; }
+    if i < 1024 { return gb_data3[i-768]; }
+    if i < 1280 { return gb_data4[i-1024]; }
+    return gb_data5[i-1280];
+  }
+
+  proc gb_property(c,version) {
+    if c < 127 {
+      if c >= 32 { return 0; }
+      if c == 13 { return 1; }
+      if c == 10 { return 2; }
+      return 3;
+    }
+    if c >= 44032 && c <= 55203 {
+      if (c-44032)%28 == 0 { return 7; }
+      return 8;
+    }
+    var lo = 0;
+    var hi = 1280+len(gb_data5);
+    while lo+1 < hi {
+      let mid = (lo+hi)/2;
+      if gb_entry(mid)/4096 <= c { lo = mid; } else { hi = mid; }
+    }
+    let flags = gb_entry(lo)%4096;
+    if version == 17 { return flags/64; }
+    return flags%64;
+  }
+
+  # The caller validates the complete slice and both scalar boundaries.
+  proc gb_scalar(i) {
+    let b = gb_text[i];
+    if b < 128 { return b; }
+    if b < 224 { return (b%32)*64+gb_text[i+1]%64; }
+    if b < 240 { return (b%16)*4096+(gb_text[i+1]%64)*64+gb_text[i+2]%64; }
+    return (b%8)*262144+(gb_text[i+1]%64)*4096+(gb_text[i+2]%64)*64+gb_text[i+3]%64;
+  }
+
+  proc gb_size(c) {
+    if c < 128 { return 1; }
+    if c < 2048 { return 2; }
+    if c < 65536 { return 3; }
+    return 4;
+  }
+
+  # Left takes the last cluster of a prefix. Right starts a fresh suffix.
+  proc gb_scan(start,stop,version,right) {
+    var i = start;
+    var last = start;
+    var prev = 0;
+    var odd = 0;
+    var emoji = 0;
+    var indic = 0;
+    while i < stop {
+      let scalar = gb_scalar(i);
+      let flags = gb_property(scalar,version);
+      let c = flags%16;
+      if i != start && gb_break(prev,c,odd,emoji,indic) == 1 {
+        if right == 1 { return i; }
+        last = i;
+      }
+      odd = gb_odd(odd,c);
+      emoji = gb_emoji(emoji,c);
+      indic = gb_indic(version,indic,c,flags/16);
+      prev = c;
+      i = i+gb_size(scalar);
+    }
+    if right == 1 { return stop; }
+    return last;
+  }
+
+  proc gb_delete(start,caret,version) {
+    if start == caret { return start; }
+    var i = start;
+    var last = start;
+    var state = 0;
+    var pict = 0;
+    while i < caret {
+      last = i;
+      let scalar = gb_scalar(i);
+      state = field_cluster(state,scalar);
+      if version == 18 && gb_property(scalar,version)%16 == 14 { pict = 1; }
+      i = i+gb_size(scalar);
+    }
+    # field_cluster uses the Unicode 17 pictograph set. Replace just
+    # that bit for 18, keeping the field's other deletion rules.
+    if version == 18 { state = state-(state/4%2)*4+pict*4; }
+    return field_backspace(state,start,last);
+  }
+
+  proc gb_seek(size,caret,version) {
+    if size < 0 || size > len(gb_text) || caret < 0 || caret > size ||
+       (version != 17 && version != 18) { fail("invalid grapheme request"); }
+    if utf8(gb_text,0,size) != size { fail("invalid grapheme utf8"); }
+    if caret < size && gb_text[caret] >= 128 && gb_text[caret] < 192 {
+      fail("invalid grapheme caret");
+    }
+    let start = gb_scan(0,caret,version,0);
+    gb_stops[0].previous = start;
+    gb_stops[0].following = gb_scan(caret,size,version,1);
+    gb_stops[0].backspace = gb_delete(start,caret,version);
+    return 0;
+  }

@@ -1,0 +1,20 @@
+  proc gb_read(rows) {
+    var pos = read(0,gb_request,0,GraphemeRequest.size);
+    if pos == 0 { return 0; }
+    if rows == 131072 { fail("grapheme request limit"); }
+    while pos < GraphemeRequest.size {
+      let got = read(0,gb_request,pos,GraphemeRequest.size-pos);
+      if got == 0 { fail("short grapheme request"); }
+      pos = pos+got;
+    }
+    let size = gb_request[0].size;
+    if size < 0 || size > len(gb_text) { fail("invalid grapheme size"); }
+    pos = 0;
+    while pos < size {
+      let got = read(0,gb_text,pos,size-pos);
+      if got == 0 { fail("short grapheme text"); }
+      pos = pos+got;
+    }
+    gb_seek(size,gb_request[0].caret,gb_request[0].version);
+    return 1;
+  }

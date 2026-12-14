@@ -1,0 +1,36 @@
+# Property codes 0 through 15 are listed in generate.py.
+# Prefix context: RI parity, pictograph phase and Indic conjunct phase.
+fn gb_break(a,b,odd,emoji,indic) =
+  if min(a,b) < 0 || max(a,b) > 15 || odd < 0 || odd > 1 ||
+     min(emoji,indic) < 0 || max(emoji,indic) > 2 { -1 } else {
+    if a == 1 && b == 2 { 0 } else {
+      if 1 <= a <= 3 || 1 <= b <= 3 { 1 } else {
+        let hangul = (a == 4 && (b == 4 || b == 5 || b == 7 || b == 8)) ||
+                     ((a == 5 || a == 7) && (b == 5 || b == 6)) ||
+                     ((a == 6 || a == 8) && b == 6);
+        let extend = 9 <= b <= 11 || a == 12;
+        let conjunct = b == 13 && indic == 2;
+        let joined = a == 10 && b == 14 && emoji == 2;
+        let pair = a == 15 && b == 15 && odd == 1;
+        int(!(hangul || extend || conjunct || joined || pair))
+      }
+    }
+  }
+
+fn gb_odd(old,c) =
+  if 0 <= old <= 1 && 0 <= c <= 15 { int(c == 15 && old == 0) } else { -1 }
+
+# 1 ends in Extended_Pictographic Extend*, 2 adds one final ZWJ.
+fn gb_emoji(old,c) =
+  if 0 <= old <= 2 && 0 <= c <= 15 {
+    if c == 14 || (old == 1 && c == 9) { 1 } else { 2*int(old == 1 && c == 10) }
+  } else { -1 }
+
+# qualifier 1 is Linker, 2 is InCB Extend. Unicode 18 allows a linker
+# without a preceding consonant. State 2 permits the next consonant.
+fn gb_indic(version,old,c,qualifier) =
+  if 17 <= version <= 18 && 0 <= old <= 2 && 0 <= c <= 15 && 0 <= qualifier <= 2 {
+    if qualifier == 1 { 2*int(version == 18 || old != 0) } else {
+      if qualifier == 2 { old } else { int(c == 13) }
+    }
+  } else { -1 }

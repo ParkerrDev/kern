@@ -1,0 +1,2 @@
+layout GraphemeRequest { size:i32, caret:i32, version:i32 }
+layout GraphemeStops { previous:i32, following:i32, backspace:i32 }

@@ -1,0 +1,6 @@
+fn main(op,a,b,c,d,e) =
+  if op == 0 { gb_break(a,b,c,d,e) } else {
+    if op == 1 { gb_odd(a,b) } else {
+      if op == 2 { gb_emoji(a,b) } else { gb_indic(a,b,c,d) }
+    }
+  }
