@@ -131,6 +131,38 @@ class Streams(unittest.TestCase):
             build.build(self.src, self.out, "x86_64-linux")
         self.assertEqual(self.out.read_bytes(), b"keep")
 
+    def test_outline_storage(self):
+        root = KERN.parent
+        for cpu in build.CPUS:
+            result = run(
+                sys.executable,
+                "-B",
+                "-m",
+                "rune.paint.build",
+                "--outline",
+                root / "rune/paint/arrow.kn",
+                "--target",
+                cpu + "-linux",
+                "-o",
+                self.out,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            cmd = [self.out] if cpu == "x86_64" else ["qemu-aarch64-static", self.out]
+            original = run(*cmd)
+            self.assertEqual(original.returncode, 0)
+            self.assertEqual(len(original.stdout), 9 * 8 * 4)
+            extra = run(*cmd, data=b"x")
+            self.assertEqual((extra.returncode, extra.stdout), (0, original.stdout))
+            image = self.out.read_bytes()
+            phoff = struct.unpack_from("<Q", image, 32)[0]
+            step, count = struct.unpack_from("<HH", image, 54)
+            allocated = sum(
+                struct.unpack_from("<Q", image, pos + 40)[0]
+                for pos in range(phoff, phoff + count * step, step)
+                if struct.unpack_from("<I", image, pos)[0] == 1
+            )
+            self.assertLess(allocated, build.INPUT_LIMIT + (1 << 20))
+
     def test_binary_pipes(self):
         payload = bytes(range(256)) * 513
         for cpu in build.CPUS:

@@ -13,7 +13,7 @@ from forms import icon, source
 from native.stream import build as streams
 
 
-def unit(outline=None):
+def renderer(outline=None):
     assets = (HERE / "srgb.kn").read_text()
     if outline is None:
         capacity = 4 * 4096 * 4096
@@ -66,17 +66,22 @@ def unit(outline=None):
         (HERE / (name + ".kn")).read_text()
         for name in ("coverage", "transfer", "alpha", "raster", *files)
     ]
-    return "\n".join(
+    text = "\n".join(
         (assets, "task {", f"  buf frame[{capacity}];", storage, *body, "}", "")
     )
+    return text, capacity
 
 
-def build(text, arch, dest):
+def unit(outline=None):
+    return renderer(outline)[0]
+
+
+def build(text, arch, dest, *, output_limit=streams.OUTPUT_LIMIT):
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "renderer.kn"
         path.write_text(text)
         if arch in streams.TARGETS:
-            streams.build(path, dest, arch)
+            streams.build(path, dest, arch, output_limit=output_limit)
             return
         subprocess.run(
             [ROOT / "kern-cross", "build", path, "--target", arch, "--io", "-o", dest],
@@ -102,7 +107,7 @@ if __name__ == "__main__":
     cli.add_argument("-o", type=Path, required=True)
     args = cli.parse_args()
     try:
-        text = unit(args.outline.read_text() if args.outline else None)
+        text, capacity = renderer(args.outline.read_text() if args.outline else None)
     except ValueError as exc:
         cli.error(str(exc))
-    build(text, args.target, args.o)
+    build(text, args.target, args.o, output_limit=capacity)
