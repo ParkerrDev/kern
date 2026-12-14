@@ -52,6 +52,19 @@ class Desktop(unittest.TestCase):
         invoke(KERN, "audit", path)
         return data
 
+    def test_table_and_list_release_parity(self):
+        self.spec = ROOT / "examples/specs/prices.kn"
+        for cpu in MACHINES:
+            for system in ("linux", "windows", "macos"):
+                target = f"{cpu}-{system}"
+                with self.subTest(target=target):
+                    self.src = ROOT / "examples/prices.kn"
+                    self.release(target, *FLAGS)
+                    reference = self.out.read_bytes()
+                    self.src = ROOT / "examples/rates.kn"
+                    self.release(target, *FLAGS)
+                    self.assertEqual(self.out.read_bytes(), reference)
+
     def compile_module(self, cpu):
         invoke(KERN, "build", self.src, "--target", cpu, "--module", "--spec", self.spec,
                *FLAGS, "-o", self.module)

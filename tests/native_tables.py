@@ -64,9 +64,11 @@ class Tables(unittest.TestCase):
         with (ROOT / "docs/form-tokens.csv").open(newline="") as report:
             hashes = {r["case"]: r["sha256"] for r in csv.DictReader(report)
                       if r["kind"] == "table" and r["format"] == "Kern"}
+        coverage = {}
         for name, data in datasets():
             if not all(type(x) is int for row in data.rows for x in row):
                 continue
+            coverage[name] = len(data.columns) * len(data.rows)
             body = table.encode(data)
             self.assertEqual(sha256(body.encode()).hexdigest(), hashes[name])
             select = "-1"
@@ -81,6 +83,7 @@ class Tables(unittest.TestCase):
                             self.execute(cpu, (i, j), value)
                     for args in ((-1, 0), (0, -1), (len(data.rows), 0), (0, len(data.columns))):
                         self.execute(cpu, args, -1)
+        self.assertEqual(coverage, {"single": 1, "indices": 100, "wide": 128, "dense": 512})
 
     def test_maximum_shape_and_format(self):
         labels = ["fn", "if", "len", *(f"field_{i}" for i in range(3, 64))]
