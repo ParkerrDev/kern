@@ -107,4 +107,32 @@ theorem sliceSlot (base n : Int) (lo : -128 ≤ n) (hi : n < 128) :
     base + (BitVec.ofInt 8 n).toInt = base + (BitVec.ofInt 32 n).toInt := by
   rw [immediate n lo hi, BitVec.toInt_ofInt_eq_self (by decide) (by omega) (by omega)]
 
+/- The deferred store marker has bit 32 set above the untouched
+   displacement. It is disjoint from zero and all signed mirror slots. -/
+theorem frameTag (d : Int) (lo : -(2^31) ≤ d) (hi : d < 2^31) :
+    let bits := BitVec.ofInt 32 d
+    let tag := 2^32 + bits.toNat
+    6 < tag ∧ tag < 2^33 ∧ (BitVec.ofNat 32 tag).toInt = d := by
+  dsimp only
+  have bound := (BitVec.ofInt 32 d).isLt
+  have eq : BitVec.ofNat 32 (2^32 + (BitVec.ofInt 32 d).toNat) = BitVec.ofInt 32 d := by
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_ofNat,Nat.add_mod_left,Nat.mod_eq_of_lt bound]
+  rw [eq,BitVec.toInt_ofInt_eq_self (by decide) lo hi]
+  omega
+
+/- A completed right-hand side preserves its caller's frame slot.
+   If it fails there is no destination check on either path. -/
+def storeIndex (idx : BitVec 64) (cap : Nat) (rhs : Option (BitVec 64)) :=
+  rhs.bind fun v => if idx.toNat < cap then some (idx,v) else none
+
+theorem deferredIndex (before after : Int → BitVec 64) (base d : Int) (cap : Nat)
+    (lo : -128 ≤ d) (hi : d < 128) (rhs : Option (BitVec 64))
+    (stable : rhs ≠ none → before (base+d) = after (base+d)) :
+    storeIndex (before (base+d)) cap rhs =
+      storeIndex (after (base + (BitVec.ofInt 8 d).toInt)) cap rhs := by
+  rw [immediate _ lo hi]
+  cases rhs with
+  | none => rfl
+  | some v => rw [stable (by simp)]
 end Optimized

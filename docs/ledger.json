@@ -3265,6 +3265,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -4048,6 +4049,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -6981,6 +6983,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -10528,6 +10531,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -10615,6 +10619,14 @@
           "fieldFresh",
           "fieldOnce",
           "fieldHold",
+          "bytePairTests",
+          "bytePairReplay",
+          "bytePairEarlyFields",
+          "bytePairFullFields",
+          "bytePairEarlyReceipts",
+          "bytePairFullReceipts",
+          "bytePairEarlySamples",
+          "bytePairFullSamples",
           "sliceArgFieldResults",
           "sliceArgReplay",
           "sliceArgTests",
@@ -10757,6 +10769,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -10844,6 +10857,14 @@
           "fieldFresh",
           "fieldOnce",
           "fieldHold",
+          "bytePairTests",
+          "bytePairReplay",
+          "bytePairEarlyFields",
+          "bytePairFullFields",
+          "bytePairEarlyReceipts",
+          "bytePairFullReceipts",
+          "bytePairEarlySamples",
+          "bytePairFullSamples",
           "sliceArgFieldResults",
           "sliceArgReplay",
           "sliceArgTests",
@@ -10986,6 +11007,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -11073,6 +11095,14 @@
           "fieldFresh",
           "fieldOnce",
           "fieldHold",
+          "bytePairTests",
+          "bytePairReplay",
+          "bytePairEarlyFields",
+          "bytePairFullFields",
+          "bytePairEarlyReceipts",
+          "bytePairFullReceipts",
+          "bytePairEarlySamples",
+          "bytePairFullSamples",
           "sliceArgFieldResults",
           "sliceArgReplay",
           "sliceArgTests",
@@ -11215,6 +11245,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -11393,6 +11424,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -11571,6 +11603,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -11749,6 +11782,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -11836,6 +11870,14 @@
           "fieldFresh",
           "fieldOnce",
           "fieldHold",
+          "bytePairTests",
+          "bytePairReplay",
+          "bytePairEarlyFields",
+          "bytePairFullFields",
+          "bytePairEarlyReceipts",
+          "bytePairFullReceipts",
+          "bytePairEarlySamples",
+          "bytePairFullSamples",
           "sliceArgFieldResults",
           "sliceArgReplay",
           "sliceArgTests",
@@ -11864,6 +11906,17 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "bytePairEdges",
+          "bytePairEarlyPatch",
+          "bytePairFullPatch",
+          "bytePairEarlyWindows",
+          "bytePairFullWindows",
+          "bytePairEarlyEdges",
+          "bytePairFullEdges",
+          "bytePairEarlyRecords",
+          "bytePairFullRecords",
+          "bytePairEarlyEdgeSamples",
+          "bytePairFullEdgeSamples",
           "sliceArgWindows",
           "sliceArgRecords",
           "sliceArgWindowResults",
@@ -11979,6 +12032,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -12066,6 +12120,14 @@
           "fieldFresh",
           "fieldOnce",
           "fieldHold",
+          "bytePairTests",
+          "bytePairReplay",
+          "bytePairEarlyFields",
+          "bytePairFullFields",
+          "bytePairEarlyReceipts",
+          "bytePairFullReceipts",
+          "bytePairEarlySamples",
+          "bytePairFullSamples",
           "sliceArgFieldResults",
           "sliceArgReplay",
           "sliceArgTests",
@@ -12094,6 +12156,17 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "bytePairEdges",
+          "bytePairEarlyPatch",
+          "bytePairFullPatch",
+          "bytePairEarlyWindows",
+          "bytePairFullWindows",
+          "bytePairEarlyEdges",
+          "bytePairFullEdges",
+          "bytePairEarlyRecords",
+          "bytePairFullRecords",
+          "bytePairEarlyEdgeSamples",
+          "bytePairFullEdgeSamples",
           "sliceArgWindows",
           "sliceArgRecords",
           "sliceArgWindowResults",
@@ -12209,6 +12282,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -12296,6 +12370,14 @@
           "fieldFresh",
           "fieldOnce",
           "fieldHold",
+          "bytePairTests",
+          "bytePairReplay",
+          "bytePairEarlyFields",
+          "bytePairFullFields",
+          "bytePairEarlyReceipts",
+          "bytePairFullReceipts",
+          "bytePairEarlySamples",
+          "bytePairFullSamples",
           "sliceArgFieldResults",
           "sliceArgReplay",
           "sliceArgTests",
@@ -12324,6 +12406,17 @@
           "shiftedOnce",
           "shiftedRepeat",
           "shiftedShared",
+          "bytePairEdges",
+          "bytePairEarlyPatch",
+          "bytePairFullPatch",
+          "bytePairEarlyWindows",
+          "bytePairFullWindows",
+          "bytePairEarlyEdges",
+          "bytePairFullEdges",
+          "bytePairEarlyRecords",
+          "bytePairFullRecords",
+          "bytePairEarlyEdgeSamples",
+          "bytePairFullEdgeSamples",
           "sliceArgWindows",
           "sliceArgRecords",
           "sliceArgWindowResults",
@@ -12439,6 +12532,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -12617,6 +12711,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -12795,6 +12890,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -12973,6 +13069,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -13151,6 +13248,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -13329,6 +13427,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -13507,6 +13606,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -13685,6 +13785,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -13863,6 +13964,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -14041,6 +14143,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -14219,6 +14322,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -14397,6 +14501,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -14575,6 +14680,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -14753,6 +14859,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -14931,6 +15038,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -15109,6 +15217,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -15287,6 +15396,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -15465,6 +15575,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -15643,6 +15754,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -15821,6 +15933,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -15999,6 +16112,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "bytePairCalls",
           "sliceArgCalls",
           "triplePrefix",
           "retainedMasks",
@@ -30372,7 +30486,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "519f2e6260c888645ec2300c7f78c69948a4ee8a1954c3ebea72649efeb69dee"
+      "sha256": "db5209cab581e4438a0bafef67da4a99b44275c418ef0c642176fb9b63f251b9"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -31067,7 +31181,7 @@
     "lexModel": {
       "label": "First mismatch, masks, word order and overlap",
       "path": "proofs/ByteOrder.lean",
-      "sha256": "d57339bb8648650e28d375d7dbb39edf8a1a0f3e860b2cde2df02a225c846a21"
+      "sha256": "96e120a3fa98417866b64b9f459b08e1d81177605be627cffd8c55ffbb39e58d"
     },
     "lexRunner": {
       "label": "Repeated byte comparison runner",
@@ -31568,6 +31682,106 @@
       "label": "Earlier parallel workspace builds",
       "path": "evaluation/builds/history/seek-workspace.json",
       "sha256": "d838c5cb8173dadc1517226b863de42f89b53751746b8cf44b1c3fda743bd2e3"
+    },
+    "bytePairCalls": {
+      "label": "Short x86 comparisons and checked byte stores",
+      "path": "evaluation/micro/pairs.md",
+      "sha256": "059bba7288b1d53f6e104f6c080801b98ae576b01a1a2a63454aa75343f5f429"
+    },
+    "bytePairEdges": {
+      "label": "Uneven records with fixed and varying differences",
+      "path": "evaluation/micro/pair_edges.py",
+      "sha256": "2079492d36ca0c36bd9b9da465082a4980795fefda178fa7f9ce317ff4100958"
+    },
+    "bytePairReplay": {
+      "label": "Replay both short comparison studies",
+      "path": "evaluation/micro/pair_replay.py",
+      "sha256": "c10d61b1f634ba644f22b7ed37d3bfd9945a42ccf0ef13bd7826111c60624afd"
+    },
+    "bytePairTests": {
+      "label": "Independent byte loop and study continuity checks",
+      "path": "evaluation/micro/test_pairs.py",
+      "sha256": "211c6e56444c98e0e70d7724684653232418344ef4b3dc3690149530f755e991"
+    },
+    "bytePairFullPatch": {
+      "label": "All windows, measured source changes",
+      "path": "evaluation/micro/history/pairs/full/measured.patch",
+      "sha256": "8982e50ea9013ad127c2f8724b4107bb6f7391aa183ab74440afd74d92a8bffc"
+    },
+    "bytePairFullWindows": {
+      "label": "All windows, 48 aligned and moving windows",
+      "path": "evaluation/micro/history/pairs/full/windows.json",
+      "sha256": "00db44ab9b8838aa9b8b6a0342b87068a1b4d0db3f93c6bb1cfa146527442d0a"
+    },
+    "bytePairFullRecords": {
+      "label": "All windows, 16 longer comparison batches",
+      "path": "evaluation/micro/history/pairs/full/records.json",
+      "sha256": "8eec731f31198a023c7d9bb8e6557a93acda1e667ec302bf35acef83f5bbe076"
+    },
+    "bytePairFullEdges": {
+      "label": "All windows, 32 uneven record cases",
+      "path": "evaluation/micro/history/pairs/full/edges.json",
+      "sha256": "1ecacbd324dbd8716b9bd4753cdebb5c0646d3b9c85a23b1950c0e9daff8d04f"
+    },
+    "bytePairFullFields": {
+      "label": "All windows, 32 field comparisons",
+      "path": "evaluation/micro/history/pairs/full/fields.json",
+      "sha256": "79245b8c6d41a4626100d831c28b4007d12848700e67882ad51603e99bd2677f"
+    },
+    "bytePairFullSamples": {
+      "label": "All windows, individual trials on the original cases",
+      "path": "evaluation/micro/history/pairs/full/samples.xz",
+      "sha256": "a529cbec9243e7645c0d51b035bb248948eb764d9b56d10276d30fa1b3c569fd"
+    },
+    "bytePairFullEdgeSamples": {
+      "label": "All windows, individual trials on uneven records",
+      "path": "evaluation/micro/history/pairs/full/edges.xz",
+      "sha256": "62eb902875cdc04fe0c4edfcc141dcfa630004da71eae152e38226342b639650"
+    },
+    "bytePairFullReceipts": {
+      "label": "All windows, trial hashes and program sizes",
+      "path": "evaluation/micro/history/pairs/full/receipts.json",
+      "sha256": "8450311a7bcdd2d165c41a257034f4709b2ae076ab1b2c58cf9d450cff9cb349"
+    },
+    "bytePairEarlyPatch": {
+      "label": "First byte, measured source changes",
+      "path": "evaluation/micro/history/pairs/early/measured.patch",
+      "sha256": "3f26fcafa0b439e97b7ae1e8b398921280f1d1c7f4838d37e2e967d98590e0d6"
+    },
+    "bytePairEarlyWindows": {
+      "label": "First byte, 48 aligned and moving windows",
+      "path": "evaluation/micro/history/pairs/early/windows.json",
+      "sha256": "42f0c39153a6d035139635e8944fad4222012c1b613b77d59cc6383c0d8b67d0"
+    },
+    "bytePairEarlyRecords": {
+      "label": "First byte, 16 longer comparison batches",
+      "path": "evaluation/micro/history/pairs/early/records.json",
+      "sha256": "33a6da4f087501f0b6071e984273f61aed60c42fa2f3525eac6dccba8a6cfcef"
+    },
+    "bytePairEarlyEdges": {
+      "label": "First byte, 32 uneven record cases",
+      "path": "evaluation/micro/history/pairs/early/edges.json",
+      "sha256": "147ed56c0b746a074ab5900454a4801c9f352849bbb50c1376054fec363bb4f1"
+    },
+    "bytePairEarlyFields": {
+      "label": "First byte, 32 field comparisons",
+      "path": "evaluation/micro/history/pairs/early/fields.json",
+      "sha256": "f3e326ac06f610966ad847aab8fab5b8e027121a7faac92aff1537fbe259d46a"
+    },
+    "bytePairEarlySamples": {
+      "label": "First byte, individual trials on the original cases",
+      "path": "evaluation/micro/history/pairs/early/samples.xz",
+      "sha256": "b1540c6c19adbfc4050cd043b37defcfce777e3976653068fb06949347ffc704"
+    },
+    "bytePairEarlyEdgeSamples": {
+      "label": "First byte, individual trials on uneven records",
+      "path": "evaluation/micro/history/pairs/early/edges.xz",
+      "sha256": "3335e825a21bfb9308ba2637d5481132aa98150be5e4d8bebc32ce04c9461bff"
+    },
+    "bytePairEarlyReceipts": {
+      "label": "First byte, trial hashes and program sizes",
+      "path": "evaluation/micro/history/pairs/early/receipts.json",
+      "sha256": "09ed3f05c2a27be4a89040d95c5289d248062086b32685f2e3ae53d01feb2d58"
     },
     "sliceArgCalls": {
       "label": "Direct x86-64 arguments for Slop slice operations",
@@ -32197,7 +32411,7 @@
     "sliceGuard": {
       "label": "Protected slice checks",
       "path": "tests/slices.c",
-      "sha256": "5d5718bcb18b841b855041ae6d1e6e37d56f8a9d0fe67d17b1b070a80ba6edac"
+      "sha256": "879aba51986fed18fd67fd5ae29e5d00edcfbdce072fbcc63d171669ace6b073"
     },
     "sliceTests": {
       "label": "Assembly and language checks",
@@ -32222,7 +32436,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "507a37e6530dc2023de233aac35dcf3a9a85608248225c5eb26cbe0c33b6016a"
+      "sha256": "1d26c62100c3ac8f0c4dfc9b9b017578acfa358d7f82741a3171d57c093135de"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -32267,7 +32481,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "a156602f65ec0a850146863cdcf0cafa82f5d442fb03f3eac16b5de9f0e4e914"
+      "sha256": "40457e54a00b6f22c5b7d6892241ecb7e33f68fcaa6e847b939b10cf84659a9a"
     },
     "microBench": {
       "label": "192 paired intervals",
@@ -33482,7 +33696,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "507a37e6530dc2023de233aac35dcf3a9a85608248225c5eb26cbe0c33b6016a"
+      "sha256": "1d26c62100c3ac8f0c4dfc9b9b017578acfa358d7f82741a3171d57c093135de"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",
@@ -33677,17 +33891,17 @@
     "profileModel": {
       "label": "Optimization rules",
       "path": "proofs/Optimized.lean",
-      "sha256": "f41a376554eb86a7f261d8b9948babe8804a5cb73a928c54361fd8895efd66e1"
+      "sha256": "5d8d2a0a0b8c769235acb0b12b5cde0856ebb584866c91e9b85522f6c8dcc71f"
     },
     "profileTests": {
       "label": "Profile differential checks",
       "path": "tests/optimized.py",
-      "sha256": "1946d166023a823d694f327d5927b9801dfceadc8f48d48f6c7cedf3d643da52"
+      "sha256": "2a3ead41c596a082d63aad55ec48742d353596686a3e0c1b6ae8a400367af05e"
     },
     "profileBackend": {
       "label": "Optimized task backend",
       "path": "src/task_opt.s",
-      "sha256": "b3f5e2ef820c6ae090bbe75815d5f4db43de64a9993c67ced26ec553db87f5b6"
+      "sha256": "87551bb3380b2289bbdce96aca61f3b803cd153016f14a4ff7a37a21f902c53f"
     },
     "profileRun": {
       "label": "Task cases for both profiles",

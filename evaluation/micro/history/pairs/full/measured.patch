@@ -1,0 +1,285 @@
+diff --git native/task/runtime.s native/task/runtime.s
+index b622a64..f8247ec 100644
+--- native/task/runtime.s
++++ native/task/runtime.s
+@@ -1403,4 +1402,0 @@ tx_cmpbytes:
+-    sub rsi,rdx
+-    jb .Lcmp_bad
+-    cmp r10,rsi
+-    ja .Lcmp_bad
+@@ -1410,0 +1407,11 @@ tx_cmpbytes:
++    add rcx,r9
++    jmp .Lcmp_left
++# Same start in RDX and minimum capacity in RSI. Neither entry
++# reads a byte until it has established both ranges.
++tx_cmpbytes_shared:
++    add rcx,rdx
++.Lcmp_left:
++    sub rsi,rdx
++    jb .Lcmp_bad
++    cmp r10,rsi
++    ja .Lcmp_bad
+@@ -1412 +1419 @@ tx_cmpbytes:
+-    lea rsi,[rcx+r9]
++    mov rsi,rcx
+@@ -1413,0 +1421,2 @@ tx_cmpbytes:
++    cmp r10,32
++    ja .Lcmp_wide
+@@ -1415 +1424,56 @@ tx_cmpbytes:
+-    jb .Lcmp_small
++    ja .Lcmp_mid
++    cmp r10d,8
++    jb .Lcmp_short
++    # The first and last words cover 8 through 16 bytes. The
++    # final word can only decide after the first word matched.
++    mov rax,[rdi]
++    mov rcx,[rsi]
++    cmp rax,rcx
++    cmove rax,[rdi+r10-8]
++    cmove rcx,[rsi+r10-8]
++.Lcmp_word_order:
++    # Zero extension lets the final two-byte and four-byte words
++    # share a 64-bit reversal. SETA and MOVZX preserve the borrow.
++    # Subtract it from the greater-than bit for -1, 0 or 1.
++    bswap rax
++    bswap rcx
++    cmp rax,rcx
++    seta al
++    movzx eax,al
++    sbb rax,0
++    ret
++.Lcmp_bad:
++    mov edx,-1
++    ret
++.Lcmp_mid:
++    # For 17 through 32 bytes concatenate the equality masks of
++    # the first and last vectors. Any repeated bytes in the second
++    # vector have already matched if the first vector was equal.
++    movups xmm0,[rdi]
++    movups xmm1,[rsi]
++    movups xmm2,[rdi+r10-16]
++    movups xmm3,[rsi+r10-16]
++    pcmpeqb xmm0,xmm1
++    pcmpeqb xmm2,xmm3
++    pmovmskb ecx,xmm0
++    pmovmskb eax,xmm2
++    shl eax,16
++    or ecx,eax
++    inc ecx
++    # A set final bit makes BSF defined even for equal slices.
++    # Equality and a last-byte mismatch both select the last byte.
++    bts ecx,31
++    bsf ecx,ecx
++    lea eax,[r10+rcx-32]
++    cmp ecx,16
++    cmovae ecx,eax
++.Lcmp_pick:
++    movzx r8d,byte ptr [rdi+rcx]
++    xor eax,eax
++    cmp r8b,[rsi+rcx]
++    seta al
++    sbb rax,0
++    ret
++.Lcmp_wide:
++    cmp r10,64
++    jbe .Lcmp_group
+@@ -1439 +1502,0 @@ tx_cmpbytes:
+-    # Match the first vector before choosing the last window.
+@@ -1441,2 +1503,0 @@ tx_cmpbytes:
+-    cmp r10,32
+-    jbe .Lcmp_final
+@@ -1456,2 +1516,0 @@ tx_cmpbytes:
+-    cmp r10,64
+-    jbe .Lcmp_final32
+@@ -1470,4 +1528,0 @@ tx_cmpbytes:
+-.Lcmp_final32:
+-    # Check the earlier vector first. Move the bases only if it differs.
+-    tx_lex16 r10-32
+-    jnz .Lcmp_final32_diff
+@@ -1525,3 +1579,0 @@ tx_cmpbytes:
+-.Lcmp_bad:
+-    mov edx,-1
+-    ret
+@@ -1544,20 +1595,0 @@ tx_cmpbytes:
+-.Lcmp_small:
+-    cmp r10d,8
+-    jb .Lcmp_short
+-    mov rax,[rdi]
+-    mov rcx,[rsi]
+-    cmp rax,rcx
+-    jne .Lcmp_word_order
+-    mov rax,[rdi+r10-8]
+-    mov rcx,[rsi+r10-8]
+-.Lcmp_word_order:
+-    # Zero extension lets the final two-byte and four-byte words
+-    # share a 64-bit reversal. SETA and MOVZX preserve the borrow.
+-    # Subtract it from the greater-than bit for -1, 0 or 1.
+-    bswap rax
+-    bswap rcx
+-    cmp rax,rcx
+-    seta al
+-    movzx eax,al
+-    sbb rax,0
+-    ret
+@@ -1776 +1808 @@ tx_cmpbytes:
+-    jbe .Lcmp_final32
++    jbe .Lcmp_mid
+@@ -1871,4 +1903,33 @@ tx_cmpbytes:
+-.Lcmp_final32_diff:
+-    lea rdi,[rdi+r10-32]
+-    lea rsi,[rsi+r10-32]
+-    jmp .Lcmp_lane
++.Lcmp_group:
++    # For 33 through 64 bytes use two 32-byte windows. Put the
++    # first window in the low half and the final window in the high
++    # half. Map an upper-half bit i back to the byte at n + i - 64.
++    movups xmm0,[rdi]
++    movups xmm1,[rsi]
++    movups xmm2,[rdi+16]
++    movups xmm3,[rsi+16]
++    movups xmm4,[rdi+r10-32]
++    movups xmm5,[rsi+r10-32]
++    movups xmm6,[rdi+r10-16]
++    movups xmm7,[rsi+r10-16]
++    pcmpeqb xmm0,xmm1
++    pcmpeqb xmm2,xmm3
++    pcmpeqb xmm4,xmm5
++    pcmpeqb xmm6,xmm7
++    pmovmskb ecx,xmm0
++    pmovmskb eax,xmm2
++    pmovmskb r8d,xmm4
++    pmovmskb r9d,xmm6
++    shl eax,16
++    or ecx,eax
++    shl r9d,16
++    or r8d,r9d
++    shl r8,32
++    or rcx,r8
++    inc rcx
++    bts rcx,63
++    bsf rcx,rcx
++    lea eax,[r10+rcx-64]
++    cmp ecx,32
++    cmovae ecx,eax
++    jmp .Lcmp_pick
+diff --git src/task_expr.s src/task_expr.s
+index c40e6b9..64db63c 100644
+--- src/task_expr.s
++++ src/task_expr.s
+@@ -0,0 +1,2 @@
++.equ T_CMP_SIGN,18                 # accepted order in {-1,0,1}
++.equ T_CMP_BYTE,19                 # order plus an integer from 1 to 254
+@@ -90 +92,24 @@ t_prec:
+-    call t_binary_shape
++    # Match the whole saved right operand of a signed addition.
++    # Truncating an order to EAX before this addition gives the same
++    # result modulo 2^32. The exact answer is already in [0,255].
++    cmp qword ptr [rsp],T_CMP_SIGN
++    jne 1f
++    cmp dword ptr [r13],43
++    jne 1f
++    lea rcx,[r15+8]
++    cmp rcx,[code_end]
++    jne 1f
++    cmp dword ptr [r15],0xc0c74850
++    jne 1f
++    mov ecx,[r15+4]
++    dec ecx
++    cmp ecx,253
++    ja 1f
++    inc ecx
++    mov qword ptr [rsp],T_CMP_BYTE
++    mov [code_end],r15
++    mov eax,ecx
++    emit 0x05
++    call imm32
++    jmp .Lte_more
++1:  call t_binary_shape
+@@ -481 +506,9 @@ t_atom:
+-    jmp .Lta_done
++    cmp r12,T_CMPBYTES
++    jne .Lta_done
++    cmp qword ptr [t_opt],0
++    je .Lta_done
++    mov rdx,[arm_target]
++    or rdx,[wasm_target]
++    jnz .Lta_done
++    mov r8d,T_CMP_SIGN
++    done
+@@ -825,0 +859,3 @@ t_user:
++# Internal adapter chosen after validating all cmpbytes arguments.
++.equ TB_CMP_SHARED,54
++.equ TA_CMP_SHARED,TB_CMP_SHARED+1
+diff --git src/task_native.s src/task_native.s
+index d7bf72d..374744e 100644
+--- src/task_native.s
++++ src/task_native.s
+@@ -535,0 +536,4 @@ t_put:
++    # Only the value check becomes redundant. The destination
++    # index check above and all operand effects remain in order.
++    cmp r8,T_CMP_BYTE
++    je 3f
+@@ -538 +542 @@ t_put:
+-    emit 0x41,0x88,0x84,0x0f        # mov [r15+rcx+disp32],al
++3:  emit 0x41,0x88,0x84,0x0f        # mov [r15+rcx+disp32],al
+@@ -622,0 +627,2 @@ t_adapter:
++    cmp edi,TA_CMP_SHARED
++    je .Ladapter_cmpbytes
+@@ -785,0 +792,3 @@ t_adapter:
++    .ifc \name,cmpbytes
++    push rdi
++    .endif
+@@ -856,0 +866,8 @@ t_adapter:
++    .endif
++    .ifc \name,cmpbytes
++    pop rcx
++    cmp ecx,TA_CMP_SHARED
++    jne 8f
++    # Same helper and feature byte, with one shared range check.
++    add rax,tx_cmpbytes_shared-tx_cmpbytes
++8:
+diff --git src/task_opt.s src/task_opt.s
+index 2c4b60f..7fe354d 100644
+--- src/task_opt.s
++++ src/task_opt.s
+@@ -592,0 +593,2 @@ t_opt_slice_args:
++    xor r9d,r9d
++    xor r11d,r11d
+@@ -618 +620,32 @@ t_opt_slice_args:
+-    mov edx,[rsi+3]
++    # cmpbytes arguments 2 and 5 are the two starts. Require
++    # identical eight-byte frame reads in this effect-free list.
++    cmp ecx,2
++    jne 1f
++    mov r11,[rsi]
++1:  cmp ecx,5
++    jne 2f
++    cmp r12,27
++    jne 2f
++    cmp r11,[rsi]
++    jne 2f
++    # t_buf_args gives each address an immediate extent. Verify
++    # the first LEA and both extent encodings in the scratch list.
++    # Keep the smaller extent in ESI. Drop the R8D write and skip
++    # the second frame read. Commit the entry change only on success.
++    cmp word ptr [rsp],0x8d49
++    jne 2f
++    cmp byte ptr [rsp+2],0xbf
++    jne 2f
++    cmp byte ptr [rsp+7],0xbe
++    jne 2f
++    cmp word ptr [rdi-6],0xb841
++    jne 2f
++    mov r9d,1
++    mov edx,[rdi-4]
++    cmp edx,[rsp+8]
++    jae 1f
++    mov [rsp+8],edx
++1:  sub rdi,6
++    add rsi,8
++    jmp .Lslice_arg_done
++2:  mov edx,[rsi+3]
+@@ -678,0 +712,3 @@ t_opt_slice_args:
++    test r9d,r9d
++    jz .Lslice_arg_fail
++    mov r12d,TB_CMP_SHARED

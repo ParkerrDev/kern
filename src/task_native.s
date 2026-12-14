@@ -523,8 +523,23 @@ t_get:
     ret
 t_put:
     web task_put
-    dual TPOP1,0x59
-    mov rax,[rbx+F_COUNT]
+    # Reload a deferred frame index directly into RCX. Keep the
+    # check below after all effects of the right-hand side.
+    test r14,r14
+    jz 1f
+    movsx eax,r14b
+    cmp eax,r14d
+    jne 2f
+    shl eax,24
+    or eax,0x4d8b48
+    call imm32
+    jmp 3f
+2:  emit 0x48,0x8b,0x8d
+    mov eax,r14d
+    call imm32
+    jmp 3f
+1:  dual TPOP1,0x59
+3:  mov rax,[rbx+F_COUNT]
     cmp qword ptr [arm_target],0
     jne 1f
     emit 0x48,0x81,0xf9
@@ -533,9 +548,13 @@ t_put:
     call t_reject
     cmp qword ptr [rbx+T_KIND],T_BUF
     jne 2f
+    # Only the value check becomes redundant. The destination
+    # index check above and all operand effects remain in order.
+    cmp r8,T_CMP_BYTE
+    je 3f
     emit 0x48,0x3d,255,0,0,0,0x0f,0x87
     call t_reject
-    emit 0x41,0x88,0x84,0x0f        # mov [r15+rcx+disp32],al
+3:  emit 0x41,0x88,0x84,0x0f        # mov [r15+rcx+disp32],al
     jmp 4f
 2:  emit 0x49,0x89,0x84,0xcf        # mov [r15+rcx*8+disp32],rax
 4:  mov rax,[rbx+F_CODE]
@@ -620,6 +639,8 @@ t_adapter:
     dual SWRITE,0x41,0xff,0x57,24
     jmp .Ladapter_check
 .Ladapter_regular:
+    cmp edi,TA_CMP_SHARED
+    je .Ladapter_cmpbytes
     cmp edi,TA_WRITEBATCH
     jne 1f
     call t_batch_call
@@ -789,6 +810,9 @@ t_adapter:
 # uses a wider prefix only with --opt, x86-64 and room for that byte.
 .macro byte_helper name,op=,finish=.Ladapter_check,dispatch=0
 .Ladapter_\name:
+    .ifc \name,cmpbytes
+    push rdi
+    .endif
     .if \dispatch==1
     mov eax,1
     xor edx,edx
@@ -885,6 +909,14 @@ t_adapter:
     .endif
 7:  mov rax,[t_\name]
 5:
+    .endif
+    .ifc \name,cmpbytes
+    pop rcx
+    cmp ecx,TA_CMP_SHARED
+    jne 8f
+    # Same helper and feature byte, with one shared range check.
+    add rax,tx_cmpbytes_shared-tx_cmpbytes
+8:
     .endif
     call t_call
     jmp \finish

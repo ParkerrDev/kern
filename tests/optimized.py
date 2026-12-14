@@ -214,6 +214,91 @@ def slice_arguments(work, arch):
     compare(work,arch,recover,b"22")
 
 
+def paired_comparisons(work, arch):
+    # A shared position does not imply equal capacities. Check the smaller
+    # buffer in each position, including zero-length and invalid requests.
+    source = """task {buf a[97]; buf b[131]; buf out[3];
+      proc compare(p,n) {
+        out[0]=cmpbytes(a,p,b,p,n)+1;
+        out[1]=cmpbytes(b,p,a,p,n)+254;
+        out[2]=cmpbytes(a,p,a,p,n)+128;
+        number(1,out[0]); number(1,out[1]); number(1,out[2]); return 0;
+      }
+      proc main() { a[96]=1; b[96]=255; return compare(33,64); }
+    }"""
+    plain,opt = compare(work,arch,source,b"0255128")
+    if arch=="x86_64":
+        # No duplicate capacity or position. The call still returns a
+        # checked status before the result is narrowed to an unsigned byte.
+        args = bytes.fromhex("49 8d bf 08000000 be 61000000 48 8b 55 18 "
+                             "49 8d 8f 70000000 4c 8b 55 10")
+        require(args in opt and args not in plain,"minimum extent")
+        for bias in (1,128,254):
+            op = b"\x05"+struct.pack("<I",bias)+b"\x59\x48\x81\xf9"
+            require(op in opt and op not in plain,"order into byte")
+    for n in (0,1,7,8,9,15,16,17,31,32,33,47,48,49,63,64,65,96):
+        compare(work,arch,source.replace("33,64",f"{97-n},{n}"),b"0255128" if n else b"1254128")
+    for pair in ("98,0","97,1","33,65","-1,0","1,-1","9223372036854775807,2"):
+        for operands in ("a,p,b,p","b,p,a,p"):
+            bad = source.replace("a,p,b,p",operands,1).replace("33,64",pair)
+            compare(work,arch,bad,None)
+    # Distinct slots must stay distinct even if both starts are in range.
+    other = source.replace("a,p,b,p,n","a,p,b,n,p",1)
+    compare(work,arch,other,b"0255128")
+    # An out-of-range bias, an extra operation or an invalid destination
+    # must still trap. The prior write is observable in every failure.
+    for expr in ("cmpbytes(a,p,b,p,n)+0","cmpbytes(b,p,a,p,n)+255",
+                 "cmpbytes(b,p,a,p,n)+254+1","(cmpbytes(b,p,a,p,n)+1)*128",
+                 "cmpbytes(b,p,a,p,n)+9223372036854775807",
+                 "cmpbytes(b,p,a,p,n)+1+9223372036854775807"):
+        bad = source.replace("out[0]=cmpbytes(a,p,b,p,n)+1;",f"byte(1,46); out[0]={expr};")
+        compare(work,arch,bad,None,b".")
+    bad = source.replace("out[0]=", "byte(1,46); out[3]=")
+    compare(work,arch,bad,None,b".")
+
+
+def deferred_indices(work,arch):
+    # A frame slot survives nested calls. Delaying an effect-free read
+    # must leave the right-hand side before the destination check.
+    source = """task { buf a[6]; words b[6];
+      proc report(x) {number(1,x); return x;}
+      proc apply(pos) {
+        a[pos]=report(report(5));
+        b[pos]=report(7);
+        number(1,a[pos]); number(1,b[pos]);
+        return 0;
+      }
+      proc main() { return apply(2); }
+    }"""
+    plain,opt = compare(work,arch,source,b"55757")
+    if arch=="x86_64":
+        short = bytes.fromhex("48 8b 4d 10 48 81 f9 06000000 0f 83")
+        require(short in opt and short not in plain,"direct parameter store")
+    for value in (-1,6,4294967296,9223372036854775807):
+        invalid = source.replace("apply(2)",f"apply({value})")
+        compare(work,arch,invalid,None,b"55")
+        compare(work,arch,invalid.replace("a[pos]=","a[1]="),None,b"557")
+    compare(work,arch,source.replace("report(5)","report(256)"),None,b"256256")
+    compare(work,arch,source.replace("a[pos]=","a[report(pos)]="),b"255757")
+    compare(work,arch,source.replace("a[pos]=","a[pos+1]="),b"55707")
+
+    locals_ = "".join(f"var f{i}={i};" for i in range(1,18))
+    total = "+".join(f"f{i}" for i in range(1,16))
+    far = f"""task {{ buf a[18]; words b[18];
+      proc f(x) {{return x;}}
+      proc main() {{
+        {locals_}
+        a[f16]=f(55); b[f17]=f(-33);
+        number(1,a[16]); number(1,b[17]); number(1,{total});
+        return 0;
+      }}
+    }}"""
+    _,opt = compare(work,arch,far,b"55-33120")
+    if arch=="x86_64":
+        for word in ("48 8b 4d 80","48 8b 8d 78ffffff"):
+            require(bytes.fromhex(word+" 48 81 f9 12000000") in opt,"deferred signed displacement")
+
+
 def adapters(work, arch):
     runner = dict(TARGETS)[arch]
     source = """task {
@@ -320,12 +405,12 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as temp:
         work = Path(temp)
         replay_model(work, "Optimized", {
-            "propext, Classical.choice, Quot.sound":"indexGuard",
-            "propext, Quot.sound":"immediate branch19 branch14 independent maskRemainder signedMask sliceSlot sliceConstant",
+            "propext, Classical.choice, Quot.sound":"frameTag indexGuard",
+            "propext, Quot.sound":"deferredIndex immediate branch19 branch14 independent maskRemainder signedMask sliceSlot sliceConstant",
             "propext":"double pairedShift sliceArguments", "":"invert",
         })
         options(work)
         for arch, _ in TARGETS:
-            for test in (slice_arguments, adapters, remainders, byte_stores, immediates, masked_shift, indices, encodings, registers, far):
+            for test in (deferred_indices, paired_comparisons, slice_arguments, adapters, remainders, byte_stores, immediates, masked_shift, indices, encodings, registers, far):
                 test(work, arch)
                 print(arch, test.__name__, "passed")

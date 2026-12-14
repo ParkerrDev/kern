@@ -18,7 +18,28 @@ t_clear_bounds:
 # A negative slot still needs a guard at the actual access. In particular
 # do not publish a store's bound or trap until its RHS has completed.
 t_checked_store:
-    xor edx,edx
+    # A complete RBP-relative scalar read has no effects. A task
+    # expression cannot update its caller's frame, so reload the index
+    # after evaluating the value. Preserve the signed disp32 bits and
+    # a positive tag distinct from zero and the six signed mirror slots.
+    cmp qword ptr [t_opt],0
+    je 1f
+    mov rax,[t_mirrors]
+    or rax,[wasm_target]
+    or rax,[arm_target]
+    jnz 1f
+    lea rax,[r14+7]
+    cmp rax,[code_end]
+    jne 1f
+    cmp word ptr [r14],0x8b48
+    jne 1f
+    cmp byte ptr [r14+2],0x85
+    jne 1f
+    mov [code_end],r14
+    mov r14d,[r14+3]
+    bts r14,32
+    ret
+1:  xor edx,edx
     jmp t_index_check
 t_checked_read:
     cmp r8,14

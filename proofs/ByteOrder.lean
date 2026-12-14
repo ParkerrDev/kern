@@ -549,4 +549,116 @@ theorem avx_retry (xs ys : List Byte) (k : Nat) (h : xs.length = ys.length)
   rw [List.take_append_drop,List.take_append_drop,skip_blocks _ _ _ equal] at first
   rw [ordered_groups _ _ _ _ same, first]
 
+/- Setting the last bit in an incremented equality mask chooses the last
+   byte on equality. Earlier differences still win. -/
+theorem sentinel (n x : Nat) :
+    bsf (n+1) (x ||| 2^n) = min n (bsf (n+1) x) := by
+  induction n generalizing x with
+  | zero =>
+    have h : (x ||| 1) % 2 = 1 := by
+      rw [show 2 = 2^1 by decide,Nat.or_mod_two_pow]
+      have : x % 2^1 = 0 ∨ x % 2^1 = 1 := by omega
+      rcases this with e|e <;> rw [e] <;> decide
+    simp [bsf,h]
+  | succ n ih =>
+    have low : (x ||| 2^(n+1)) % 2 = x % 2 := by
+      simpa [Nat.pow_succ] using (@Nat.or_mod_two_pow x (2^(n+1)) 1)
+    have high : (x ||| 2^(n+1)) / 2 = x/2 ||| 2^n := by
+      rw [Nat.or_div_two,Nat.pow_succ,Nat.mul_div_cancel _ (by decide)]
+    have step (v : Nat) : bsf (n+1+1) v = (if v%2=0 then 1 + bsf (n+1) (v/2) else 0) := by rw [bsf]
+    rw [step,step,low,high,ih]
+    split <;> omega
+
+def pair (xs : List Byte) (width : Nat) :=
+  xs.take width ++ xs.drop (xs.length-width)
+
+theorem pair_order (xs ys : List Byte) (w : Nat) (h : xs.length = ys.length)
+    (cover : xs.length ≤ 2*w) :
+    lex (pair xs w) (pair ys w) = lex xs ys := by
+  unfold pair
+  rw [← h]
+  by_cases e : xs.take w = ys.take w
+  · rw [e,skip_equal,skip_blocks _ _ _ (earlier xs ys _ _ e (by omega))]
+  · rw [unequal _ _ _ _ (by simp [h]) e]
+    have t := unequal _ _ (xs.drop w) (ys.drop w) (by simp [h]) e
+    rw [List.take_append_drop,List.take_append_drop] at t
+    exact t.symm
+
+def translate (n w i : Nat) := if i < w then i else n+i-2*w
+
+theorem pair_address (xs : List Byte) (w i : Nat) (fits : w ≤ xs.length)
+    (bound : i < 2*w) :
+    translate xs.length w i < xs.length ∧
+    (pair xs w)[i]? = xs[translate xs.length w i]? := by
+  have size : (xs.take w).length = w := by simp [fits]
+  unfold translate pair
+  split
+  · rw [List.getElem?_append_left (by omega),List.getElem?_take,ite_eq_left (by omega)]
+    exact ⟨by omega,rfl⟩
+  · rw [List.getElem?_append_right (by omega),List.getElem?_drop,size,
+        show xs.length-w+(i-w)=xs.length+i-2*w by omega]
+    exact ⟨by omega,rfl⟩
+
+def laneSign (a b : Option Byte) : Int :=
+  match a,b with
+  | some x,some y => if x=y then 0 else if x.toNat < y.toNat then -1 else 1
+  | _,_ => 0
+
+theorem sentinel_order (xs ys : List Byte) (n : Nat) (a : xs.length=n+1)
+    (b : ys.length=n+1) :
+    let i := bsf (n+1) (increment xs ys ||| 2^n)
+    i < n+1 ∧ laneSign xs[i]? ys[i]? = lex xs ys := by
+  dsimp only
+  have h := a.trans b.symm
+  rw [sentinel,← a,locate xs ys h]
+  by_cases e : xs=ys
+  · rw [e,self]
+    exact ⟨by omega,by cases ys[min n (first ys ys)]? <;> simp [laneSign]⟩
+  · obtain ⟨x,y,l,r,ne,order⟩ := selected _ _ h e
+    have bound : first xs ys < xs.length := (List.getElem?_eq_some_iff.mp l).choose
+    rw [Nat.min_eq_right (by omega),l,r,order]
+    exact ⟨bound,by simp [laneSign,ne]⟩
+
+theorem pair_result (xs ys : List Byte) (w : Nat) (h : xs.length=ys.length)
+    (pos : 0 < w) (fits : w ≤ xs.length) (cover : xs.length ≤ 2*w) :
+    let i := bsf (2*w) (increment (pair xs w) (pair ys w) ||| 2^(2*w-1))
+    let j := translate xs.length w i
+    j < xs.length ∧ j < ys.length ∧ laneSign xs[j]? ys[j]? = lex xs ys := by
+  have size (zs : List Byte) (room : w ≤ zs.length) : (pair zs w).length=2*w-1+1 := by
+    simp [pair,room]
+    omega
+  have t := sentinel_order _ _ _ (size xs fits) (size ys (by omega))
+  rw [show 2*w-1+1=2*w by omega] at t
+  obtain ⟨bound,sign⟩ := t
+  obtain ⟨left,l⟩ := pair_address xs w _ fits bound
+  obtain ⟨right,r⟩ := pair_address ys w _ (by omega) bound
+  rw [← h] at r right
+  rw [l,r,pair_order _ _ _ h cover] at sign
+  exact ⟨left,by simpa only [← h] using right,sign⟩
+
+/- When both starts come from the same unchanged slot, the smaller
+   extent is sufficient. Both original guards use range_guard. -/
+theorem shared_extent (a b start count : Nat) :
+    start + count ≤ min a b ↔ start + count ≤ a ∧ start + count ≤ b := by
+  omega
+
+theorem order_byte (xs ys : List Byte) (k : Int) (lo : 1 ≤ k) (hi : k ≤ 254) :
+    let v := lex xs ys + k
+    0 ≤ v ∧ v ≤ 255 ∧ ((BitVec.ofInt 32 v).toNat : Int) = v := by
+  have bounds (a b : List Byte) : -1 ≤ lex a b ∧ lex a b ≤ 1 := by
+    induction a generalizing b with
+    | nil => cases b <;> simp [lex]
+    | cons x a ih =>
+      cases b with
+      | nil => simp [lex]
+      | cons y b =>
+        specialize ih b
+        rw [lex]
+        split
+        · exact ih
+        · split <;> decide
+  have := bounds xs ys
+  dsimp only
+  rw [BitVec.toNat_ofInt, Int.emod_eq_of_lt (by omega) (by omega)]
+  omega
 end ByteOrder

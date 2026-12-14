@@ -590,6 +590,8 @@ t_opt_slice_args:
     ja .Lslice_arg_skip
     # At most seven arguments and seven output bytes apiece.
     sub rsp,56
+    xor r9d,r9d
+    xor r11d,r11d
     mov r10,rdi
     mov rsi,rdi
     mov rdi,rsp
@@ -615,7 +617,38 @@ t_opt_slice_args:
     jne .Lslice_arg_base
     cmp byte ptr [rsi+7],0x50
     jne .Lslice_arg_fail
-    mov edx,[rsi+3]
+    # cmpbytes arguments 2 and 5 are the two starts. Require
+    # identical eight-byte frame reads in this effect-free list.
+    cmp ecx,2
+    jne 1f
+    mov r11,[rsi]
+1:  cmp ecx,5
+    jne 2f
+    cmp r12,27
+    jne 2f
+    cmp r11,[rsi]
+    jne 2f
+    # t_buf_args gives each address an immediate extent. Verify
+    # the first LEA and both extent encodings in the scratch list.
+    # Keep the smaller extent in ESI. Drop the R8D write and skip
+    # the second frame read. Commit the entry change only on success.
+    cmp word ptr [rsp],0x8d49
+    jne 2f
+    cmp byte ptr [rsp+2],0xbf
+    jne 2f
+    cmp byte ptr [rsp+7],0xbe
+    jne 2f
+    cmp word ptr [rdi-6],0xb841
+    jne 2f
+    mov r9d,1
+    mov edx,[rdi-4]
+    cmp edx,[rsp+8]
+    jae 1f
+    mov [rsp+8],edx
+1:  sub rdi,6
+    add rsi,8
+    jmp .Lslice_arg_done
+2:  mov edx,[rsi+3]
     add rsi,8
     sub eax,0x020201             # LEA form to MOV reg,[rbp+disp32]
     movsx r8d,dl
@@ -676,6 +709,9 @@ t_opt_slice_args:
     rep movsb
     mov [code_end],rdi
     xor r14d,r14d                # adapter has no remaining pops
+    test r9d,r9d
+    jz .Lslice_arg_fail
+    mov r12d,TB_CMP_SHARED
 .Lslice_arg_fail:
     add rsp,56
 .Lslice_arg_skip:

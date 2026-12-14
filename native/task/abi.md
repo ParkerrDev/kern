@@ -368,24 +368,40 @@ after the first addition of a pair for an odd count.
 
 Both targets return -1, 0 or 1 in unsigned lexicographic order. They validate both slices before the first load. The addresses can coincide or overlap. No instruction modifies the inputs.
 
-On x86-64 an empty comparison touches neither slice. Below eight bytes,
-test the first byte before selecting a word width. For two or three
-bytes, a final pair covers the rest. For four through seven bytes use
-four-byte words at each end. For eight through fifteen use eight-byte
-words. A difference in the first word always wins. Zero extension lets
-all three widths share a 64-bit reversal. The unsigned greater-than
-bit minus the borrow gives the sign without an equality branch.
+On x86-64 the optimized caller can pass a shared start in RDX and
+the smaller capacity in RSI. This requires identical frame reads of
+the start in a complete argument list without effects. The two bases
+remain in RDI and RCX, the length in R10 and the feature byte address
+in R11. The shared entry checks the start and remaining length once.
+When the signed order is added to a constant from 1 through 254, the
+result fits in one unsigned byte. A store still checks its index.
 
-For lengths from 16 through 128, SSE2 compares the first vector,
-then selects a final window after an equal prefix. At most 32 bytes
-need the first and last 16 bytes. Through 64 bytes, compare the first
-and last 32 bytes. With 65 through 80 bytes, compare the first 64
-and last 16. With 81 through 128, compare the first and last 64.
-The final window may overlap an equal prefix. Vectors are checked
-in order, including the earlier half of the 32-byte window.
-Incrementing a vector equality mask carries to the first zero bit.
-When it wraps to zero the vector matched. Otherwise BSF gives the
-first unequal lane.
+An optimized x86-64 store can defer an index that consists of a
+single scalar frame read. No expression can rebind the caller’s
+local. The compiler reads that slot into RCX after the right-hand
+side returns and checks the destination at the original point.
+Computed and effectful indices keep their evaluation order.
+
+An empty comparison touches neither slice. Below eight bytes, test
+the first byte before selecting a word width. For two or three bytes,
+a final pair covers the rest. For four through seven bytes use
+four-byte words at each end. For eight through sixteen, load the
+first eight bytes and select the final eight only if the first words
+match. Both loads fit even when they coincide. The unsigned
+greater-than bit minus the borrow gives the sign.
+
+For lengths 17 through 32, SSE2 compares the first and last 16 bytes.
+For lengths 33 through 64, use the first and last 32. Concatenate the
+equality masks with the first window in the low bits. Incrementing
+carries to the first zero bit. Set the high bit before BSF so that
+equal slices select the final byte. If the selected bit is in the
+second window, add the slice length and subtract the mask width to
+get its byte offset. Earlier overlapping bytes have already matched.
+Compare the selected bytes to return the sign, including zero.
+
+For lengths 65 through 80, compare the first 64 and last 16 bytes.
+For 81 through 128, compare the first and last 64 bytes. Check the
+vectors in order, allowing overlap with an equal prefix.
 
 For more than 128 bytes, a matching first vector and a cached AVX2
 decision allow an immediate jump to the wide path. Otherwise, continue

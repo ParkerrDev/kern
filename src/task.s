@@ -1145,6 +1145,9 @@ t_statement:
     mov r15,[code_end]
     call t_expr
     call t_expect_sort
+    # A positive tagged displacement never names a mirror register.
+    cmp r14,6
+    jg 1f
     test r14,r14
     jz 1f
     cmp qword ptr [t_opt],0

@@ -1,3 +1,8 @@
+# Internal adapter chosen after validating all cmpbytes arguments.
+.equ TB_CMP_SHARED,0x10000
+.equ TA_CMP_SHARED,TB_CMP_SHARED+1
+.equ T_CMP_SIGN,18                 # accepted order in {-1,0,1}
+.equ T_CMP_BYTE,19                 # order plus an integer from 1 to 254
 # Return an i64, bool, u64 or named enum sort. Each expression
 # leaves exactly one value in the target result register.
 t_int:
@@ -87,7 +92,30 @@ t_prec:
     jmp .Lte_more
 7:  mov rax,r12
 .endif
-    call t_binary_shape
+    # Match the whole saved right operand of a signed addition.
+    # Truncating an order to EAX before this addition gives the same
+    # result modulo 2^32. The exact answer is already in [0,255].
+    cmp qword ptr [rsp],T_CMP_SIGN
+    jne 1f
+    cmp dword ptr [r13],43
+    jne 1f
+    lea rcx,[r15+8]
+    cmp rcx,[code_end]
+    jne 1f
+    cmp dword ptr [r15],0xc0c74850
+    jne 1f
+    mov ecx,[r15+4]
+    dec ecx
+    cmp ecx,253
+    ja 1f
+    inc ecx
+    mov qword ptr [rsp],T_CMP_BYTE
+    mov [code_end],r15
+    mov eax,ecx
+    emit 0x05
+    call imm32
+    jmp .Lte_more
+1:  call t_binary_shape
     cmp r12,F32
     je .Lte_float
     cmp r12,F64
@@ -480,7 +508,15 @@ t_atom:
     ja task_syntax
 .Lta_builtin:
     call t_builtin
-    jmp .Lta_done
+    cmp r12,T_CMPBYTES
+    jne .Lta_done
+    cmp qword ptr [t_opt],0
+    je .Lta_done
+    mov rdx,[arm_target]
+    or rdx,[wasm_target]
+    jnz .Lta_done
+    mov r8d,T_CMP_SIGN
+    done
 .Lta_bit:
     call t_word_op
     jmp .Lta_done

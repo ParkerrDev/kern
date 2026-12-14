@@ -1546,19 +1546,87 @@ tx_utf8_end:
 # rdi, rsi, rdx and rcx, r8, r9 each hold base, capacity, start.
 # r10 is the length and r11 the optional shared feature byte.
 tx_cmpbytes:
-    sub rsi,rdx
-    jb .Lcmp_bad
-    cmp r10,rsi
-    ja .Lcmp_bad
     sub r8,r9
     jb .Lcmp_bad
     cmp r10,r8
     ja .Lcmp_bad
+    add rcx,r9
+    jmp .Lcmp_left
+# Same start in RDX and minimum capacity in RSI. Neither entry
+# reads a byte until it has established both ranges.
+tx_cmpbytes_shared:
+    add rcx,rdx
+.Lcmp_left:
+    sub rsi,rdx
+    jb .Lcmp_bad
+    cmp r10,rsi
+    ja .Lcmp_bad
     add rdi,rdx
-    lea rsi,[rcx+r9]
+    mov rsi,rcx
     xor edx,edx
+    cmp r10,32
+    ja .Lcmp_wide
     cmp r10,16
-    jb .Lcmp_small
+    ja .Lcmp_mid
+    cmp r10d,8
+    jb .Lcmp_short
+    # The first and last words cover 8 through 16 bytes. The
+    # final word can only decide after the first word matched.
+    mov rax,[rdi]
+    mov rcx,[rsi]
+    cmp rax,rcx
+    cmove rax,[rdi+r10-8]
+    cmove rcx,[rsi+r10-8]
+.Lcmp_word_order:
+    # Zero extension lets the final two-byte and four-byte words
+    # share a 64-bit reversal. SETA and MOVZX preserve the borrow.
+    # Subtract it from the greater-than bit for -1, 0 or 1.
+    bswap rax
+    bswap rcx
+    cmp rax,rcx
+    seta al
+    movzx eax,al
+    sbb rax,0
+    ret
+.Lcmp_bad:
+    mov edx,-1
+    ret
+.Lcmp_mid:
+    # Skip both windows on a differing leading byte.
+    mov al,[rdi]
+    cmp al,[rsi]
+    jne .Lcmp_order
+    # For 17 through 32 bytes concatenate the equality masks of
+    # the first and last vectors. Any repeated bytes in the second
+    # vector have already matched if the first vector was equal.
+    movups xmm0,[rdi]
+    movups xmm1,[rsi]
+    movups xmm2,[rdi+r10-16]
+    movups xmm3,[rsi+r10-16]
+    pcmpeqb xmm0,xmm1
+    pcmpeqb xmm2,xmm3
+    pmovmskb ecx,xmm0
+    pmovmskb eax,xmm2
+    shl eax,16
+    or ecx,eax
+    inc ecx
+    # A set final bit makes BSF defined even for equal slices.
+    # Equality and a last-byte mismatch both select the last byte.
+    bts ecx,31
+    bsf ecx,ecx
+    lea eax,[r10+rcx-32]
+    cmp ecx,16
+    cmovae ecx,eax
+.Lcmp_pick:
+    movzx r8d,byte ptr [rdi+rcx]
+    xor eax,eax
+    cmp r8b,[rsi+rcx]
+    seta al
+    sbb rax,0
+    ret
+.Lcmp_wide:
+    cmp r10,64
+    jbe .Lcmp_group
     # The equality bits are one through the equal prefix. Adding
     # one carries to the first unequal byte, or wraps on equality.
 .macro tx_lex16 disp=0
@@ -1582,10 +1650,7 @@ tx_cmpbytes:
 .endm
     tx_lex16
     jnz .Lcmp_lane
-    # Match the first vector before choosing the last window.
     # A cached AVX2 decision can still bypass the rest of the prefix.
-    cmp r10,32
-    jbe .Lcmp_final
     cmp r10,128
     jbe .Lcmp_cold
     # Keep the observed byte in EAX across the remaining prefix.
@@ -1599,8 +1664,6 @@ tx_cmpbytes:
 .Lcmp_cold:
     tx_lex16 16
     jnz .Lcmp_second
-    cmp r10,64
-    jbe .Lcmp_final32
     tx_lex16 32
     jnz .Lcmp_third
     tx_lex16 48
@@ -1613,10 +1676,6 @@ tx_cmpbytes:
     cmp r10,128
     ja .Lcmp_few
     jmp .Lcmp_final64
-.Lcmp_final32:
-    # Check the earlier vector first. Move the bases only if it differs.
-    tx_lex16 r10-32
-    jnz .Lcmp_final32_diff
 .Lcmp_final:
     lea rdi,[rdi+r10-16]
     lea rsi,[rsi+r10-16]
@@ -1668,9 +1727,6 @@ tx_cmpbytes:
     sbb rax,rax
     or rax,1
     ret
-.Lcmp_bad:
-    mov edx,-1
-    ret
 .Lcmp_group_diff:
     # The masks are A, A&B, C, A&B&C&D. Only inspect a cumulative
     # mask after all preceding vectors have matched in full.
@@ -1687,26 +1743,6 @@ tx_cmpbytes:
     pmovmskb ecx,xmm3
     inc cx
     jmp .Lcmp_fourth
-.Lcmp_small:
-    cmp r10d,8
-    jb .Lcmp_short
-    mov rax,[rdi]
-    mov rcx,[rsi]
-    cmp rax,rcx
-    jne .Lcmp_word_order
-    mov rax,[rdi+r10-8]
-    mov rcx,[rsi+r10-8]
-.Lcmp_word_order:
-    # Zero extension lets the final two-byte and four-byte words
-    # share a 64-bit reversal. SETA and MOVZX preserve the borrow.
-    # Subtract it from the greater-than bit for -1, 0 or 1.
-    bswap rax
-    bswap rcx
-    cmp rax,rcx
-    seta al
-    movzx eax,al
-    sbb rax,0
-    ret
 .Lcmp_short:
     # For lengths below eight, test the first byte before choosing
     # a word width. No later difference can override this one.
@@ -1919,7 +1955,7 @@ tx_cmpbytes:
     cmp r10,16
     jbe .Lcmp_final
     cmp r10,32
-    jbe .Lcmp_final32
+    jbe .Lcmp_mid
     jmp .Lcmp_final64
 .Lcmp_classify:
     cmp eax,3
@@ -2014,10 +2050,43 @@ tx_cmpbytes:
     cmp rsi,r8
     jbe .Lcmp_more
     jmp .Lcmp_res
-.Lcmp_final32_diff:
-    lea rdi,[rdi+r10-32]
-    lea rsi,[rsi+r10-32]
-    jmp .Lcmp_lane
+.Lcmp_group:
+    # Leave immediately when an unequal first byte decides the sign.
+    mov al,[rdi]
+    cmp al,[rsi]
+    jne .Lcmp_order
+    # For 33 through 64 bytes use two 32-byte windows. Put the
+    # first window in the low half and the final window in the high
+    # half. Map an upper-half bit i back to the byte at n + i - 64.
+    movups xmm0,[rdi]
+    movups xmm1,[rsi]
+    movups xmm2,[rdi+16]
+    movups xmm3,[rsi+16]
+    movups xmm4,[rdi+r10-32]
+    movups xmm5,[rsi+r10-32]
+    movups xmm6,[rdi+r10-16]
+    movups xmm7,[rsi+r10-16]
+    pcmpeqb xmm0,xmm1
+    pcmpeqb xmm2,xmm3
+    pcmpeqb xmm4,xmm5
+    pcmpeqb xmm6,xmm7
+    pmovmskb ecx,xmm0
+    pmovmskb eax,xmm2
+    pmovmskb r8d,xmm4
+    pmovmskb r9d,xmm6
+    shl eax,16
+    or ecx,eax
+    shl r9d,16
+    or r8d,r9d
+    shl r8,32
+    or rcx,r8
+    inc rcx
+    bts rcx,63
+    bsf rcx,rcx
+    lea eax,[r10+rcx-64]
+    cmp ecx,32
+    cmovae ecx,eax
+    jmp .Lcmp_pick
 tx_cmpbytes_end:
 
 # Validate byte offset and length by subtraction, including empty
