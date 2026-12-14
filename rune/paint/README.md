@@ -2,6 +2,21 @@
 
 [Paint](paint.kn) checks rounded rectangle containment and blends a single premultiplied channel. [Triangle](triangle.kn) computes hard-edge coverage at a pixel center. The [panel](panel.kn) takes its triangles from a Kern solid.
 
+## Desktop executables
+
+A [bounded stream host](../../native/stream) runs the same paint task on Windows, Linux and macOS. Cross-build from x86-64 Linux with Clang and LLVM. Use either CPU prefix `x86_64` or `aarch64` and a system suffix `-linux`, `-macos` or `-windows`.
+
+```sh
+make cross
+python3 -B -m rune.paint.build --target x86_64-windows -o build/paint.exe
+python3 -B -m rune.paint.build --target aarch64-macos -o build/paint
+python3 -B -m rune.paint.build --target x86_64-linux -o build/paint-linux
+build/paint-linux < docs/transforms.krs > build/render.rgba
+magick docs/transforms.png -depth 8 rgba:- | cmp - build/render.rgba
+```
+
+The desktop host reads through EOF and writes only on success. The original Linux targets `x86_64` and `aarch64` keep direct task I/O. All variants produce raw RGBA8. Run `python3 -B -m rune.paint.kits` to create a new `build/paint-kits` directory. Each folder contains two executables, the source, test cases and a standalone Python replay. One executable carries a deliberate one-bit error for the rejection check. Run `python3 -B replay.py` inside the matching folder on its target. The [workflow](../../.github/workflows/paint.yml) records the hashes and results separately for every OS and CPU.
+
 ## Replay the Kern mark
 
 ![Outline, triangles and finished Kern icon](../../docs/paint.png)

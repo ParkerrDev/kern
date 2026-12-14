@@ -15,7 +15,7 @@ str laws_, "--laws"
 str default_out, "a.out"
 str ok, "checked\n"
 str warning, "warning: raw code is outside verification\n"
-str usage, "kern [--json] check|smt|symbols|build|assumptions FILE [--policy FILE] [--target x86_64|aarch64] [--laws FILE [--strict]|--spec FILE] [--order] [--no-solver] [--parallel|--raw|--io [--opt] [--net|--workers]] [--map|--module] [-o PATH]\nkern [--json] audit EXECUTABLE\nkern session\n"
+str usage, "kern [--json] check|smt|symbols|build|assumptions FILE [--policy FILE] [--target x86_64|aarch64] [--laws FILE [--strict]|--spec FILE] [--order] [--no-solver] [--parallel|--raw|--io [--opt] [--net|--workers]] [--map|--module|--stream] [-o PATH]\nkern [--json] audit EXECUTABLE\nkern session\n"
 str tmp_suffix, ".kern-tmp"
 .bss
 no_solver: .quad 0
@@ -122,6 +122,17 @@ _start:
     jne help
     jmp .Lopt
 .Lnot_module:
+    mov rdi,r14
+    mov esi,offset stream_flag
+    call streq
+    jne .Lnot_stream
+    cmp qword ptr [mode],1
+    jne help
+    inc qword ptr [stream_mode]
+    cmp qword ptr [stream_mode],1
+    jne help
+    jmp .Lopt
+.Lnot_stream:
     mov rdi,r14
     mov esi,offset optimize_flag
     call streq
@@ -266,6 +277,17 @@ help:
     or rax,[session_page]
     jnz module_usage
 .Lprofile:
+    cmp qword ptr [stream_mode],0
+    je 8f
+    cmp qword ptr [allow_io],1
+    jne stream_policy
+    mov rax,[allow_workers]
+    or rax,[allow_net]
+    or rax,[t_opt]
+    or rax,[mapping]
+    or rax,[session_page]
+    jnz stream_policy
+8:
     mov rax,[show_assumptions]
     or rax,[policy_path]
     jz 6f

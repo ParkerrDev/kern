@@ -449,6 +449,8 @@ t_helpers:
     jae 5f
     cmp qword ptr [rbx+F_KIND],FN
     jne 4f
+    cmp qword ptr [stream_mode],0
+    jne stream_policy
     cmp qword ptr [rbx+F_NARROW],0
     jne task_import
     cmp qword ptr [rbx+F_RAW],0
@@ -941,6 +943,8 @@ t_statement:
     call t_put
     jmp .Lt_semi
 .Lt_say:
+    cmp qword ptr [stream_mode],0
+    jne stream_policy
     call next
     want 40
     xor eax,eax

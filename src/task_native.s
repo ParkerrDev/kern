@@ -26,9 +26,39 @@ t_put32s: .quad 0
 t_reset32: .quad 0
 t_status: .quad 0
 t_errno: .quad 0
+stream_mode: .quad 0
+str stream_flag, "--stream"
 .text
+stream_policy:
+    error "E70 --stream requires a standalone --io task using only read, write and memory operations"
+
+# The single-use host supplies a private prefix, then zeroed task storage.
+# A checked failure can unwind from any call depth via the host continuation.
+stream_init:
+    cmp qword ptr [t_status],2
+    jne stream_policy
+    mov qword ptr [t_bytes],80
+    mov rax,[code_end]
+    mov [t_error],rax
+    dual SFAULT,0x41,0xff,0x67,8
+    ret
+
+stream_finish:
+    mov dword ptr [image],0x314d534b
+    mov eax,62
+    cmp qword ptr [arm_target],0
+    je 1f
+    mov eax,183
+1:  mov [image+4],eax
+    mov eax,[t_bytes]
+    mov [image+8],eax
+    mov rax,[t_main]
+    jmp seal_module
+
 task_init:
     add qword ptr [stack_budget],8192-320
+    cmp qword ptr [stream_mode],0
+    jne stream_init
     mov qword ptr [t_bytes],8
     mov rax,[code_end]
     mov [t_io],rax
@@ -75,6 +105,8 @@ t_interrupt:
 # Copy the filesystem adapters once, behind an unconditional jump.
 # The code is shared even when the first use is in a skipped branch.
 t_fs_init:
+    cmp qword ptr [stream_mode],0
+    jne stream_policy
     cmp qword ptr [t_fs],0
     jne 3f
     dual JMP,0xe9
@@ -96,6 +128,8 @@ t_fs_init:
 
 task_finish:
     call t_float_entry
+    cmp qword ptr [stream_mode],0
+    jne stream_finish
     cmp qword ptr [allow_net],0
     jne t_module
     mov r9,[code_end]
@@ -349,6 +383,19 @@ t_adapter:
     jz 5f
     dual POP,0x5f
 5:  pop rdi
+    cmp qword ptr [stream_mode],0
+    je .Ladapter_regular
+    cmp edi,16
+    je .Ladapter_copybytes
+    cmp edi,3
+    jne 1f
+    dual SREAD,0x41,0xff,0x57,16
+    jmp .Ladapter_check
+1:  cmp edi,4
+    jne stream_policy
+    dual SWRITE,0x41,0xff,0x57,24
+    jmp .Ladapter_check
+.Ladapter_regular:
 .ifdef TASK_SCAN
     cmp edi,T_ARG-T_ARGC
     jne 1f

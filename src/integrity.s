@@ -31,12 +31,21 @@ audit_image:
     sub rcx,offset image
     cmp rcx,41
     jb bad_image
+    cmp dword ptr [image],0x314d534b
+    jne .Laudit_pure
+    cmp dword ptr [image+8],80
+    jb bad_image
+    cmp dword ptr [image+8],536870912
+    ja bad_image
+    jmp .Laudit_module
+.Laudit_pure:
     cmp dword ptr [image],0x314d504b
     jne .Laudit_elf
-    cmp rcx,[image+16]
-    jne bad_image
     cmp dword ptr [image+8],32
     ja bad_image
+.Laudit_module:
+    cmp rcx,[image+16]
+    jne bad_image
     cmp qword ptr [image+24],1048576
     ja bad_image
     mov eax,[image+12]

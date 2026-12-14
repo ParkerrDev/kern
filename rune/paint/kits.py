@@ -1,0 +1,119 @@
+"""Cross-build reproducible Rune paint replay kits from a Linux checkout."""
+
+import argparse
+import json
+import shutil
+from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from native.stream import build, link
+from rune.paint.build import HERE, ROOT, unit
+from rune.paint.capture import REVISION
+from rune.paint.demo import scene as mark
+from rune.paint.replay import COUNTS
+from rune.paint.scene import pack
+from rune.paint.scenes import scenes, strips
+from rune.paint.test_scenes import rejects
+
+
+def packets():
+    fixture = json.loads((HERE / "frames.json").read_bytes())
+    corpus = dict(scenes(), strips=strips(), mark=mark(), transforms=mark(True))
+    if fixture["revision"] != REVISION or corpus.keys() != fixture["cases"].keys():
+        raise ValueError("recapture the Rune paint fixtures")
+    inputs = {}
+    clips = []
+    for name, scene in corpus.items():
+        packet = pack(scene)
+        expected = fixture["cases"][name]
+        if sha256(packet).hexdigest() != expected["input_sha256"]:
+            raise ValueError(f"changed input for {name}")
+        inputs[name] = packet.hex()
+        if (
+            "rgba" in expected
+            and name != "effect-on-canvas"
+            and pack(scene, cpu=False)[4:] == packet[4:]
+        ):
+            clips.append(name)
+    for case, file in [("mark", "paint.krs"), ("transforms", "transforms.krs")]:
+        if inputs[case] != (ROOT / "docs" / file).read_bytes().hex():
+            raise ValueError(f"changed published scene {file}")
+    invalid = [p.hex() for p in rejects(corpus)]
+    if (len(inputs), len(clips), len(invalid)) != COUNTS:
+        raise ValueError("unexpected Rune paint case counts")
+    return json.dumps(
+        {"inputs": inputs, "clips": clips, "invalid": invalid}, sort_keys=True
+    )
+
+
+def prepare(folder, target, cases):
+    cpu, system = build.TARGETS[target]
+    folder.mkdir(parents=True)
+    suffix = ".exe" if system == "windows" else ""
+    source = folder / "paint.kn"
+    source.write_text(unit())
+    exe = folder / ("paint" + suffix)
+    build.build(source, exe, target)
+    with TemporaryDirectory(dir=folder.parent) as tmp:
+        work = Path(tmp)
+        second = work / exe.name
+        build.build(source, second, target)
+        if second.read_bytes() != exe.read_bytes():
+            raise ValueError(f"nonreproducible executable for {target}")
+        data, storage, entry = build.module(work, source, cpu)
+        if exe.read_bytes().count(data) != 1:
+            raise ValueError(f"changed module in {target}")
+
+        # Flip a header bit before linking, so the macOS signature still
+        # covers the entire test image. Only the module CRC should fail.
+        damaged = bytearray(data)
+        damaged[8] ^= 1
+        (work / "module.ksm").write_bytes(damaged)
+        obj = build.assemble(work, cpu, system, storage, entry, len(data))
+        bad = folder / ("paint-crc" + suffix)
+        link.build(
+            work, cpu, system, obj, bad, storage, build.INPUT_LIMIT, build.OUTPUT_LIMIT
+        )
+        if bad.read_bytes().count(damaged) != 1:
+            raise ValueError(f"changed CRC control in {target}")
+        bad.chmod(0o755)
+
+    (folder / "packets.json").write_text(cases)
+    for path in HERE / "frames.json", HERE / "replay.py", HERE.parent / "LICENSE":
+        shutil.copyfile(path, folder / path.name)
+    inputs = {
+        path.name: sha256(path.read_bytes()).hexdigest()
+        for path in sorted(folder.iterdir())
+    }
+    kit = {
+        "target": target,
+        "revision": REVISION,
+        "module_sha256": sha256(data).hexdigest(),
+        "inputs": inputs,
+    }
+    (folder / "kit.json").write_text(json.dumps(kit, indent=2) + "\n")
+    return kit["module_sha256"]
+
+
+def stage(output):
+    output = output.absolute()
+    if output.exists():
+        raise FileExistsError(f"choose a new output directory, {output} already exists")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    cases = packets()
+    with TemporaryDirectory(dir=output.parent) as tmp:
+        root = Path(tmp) / "kits"
+        modules = {}
+        for target, (cpu, _) in build.TARGETS.items():
+            digest = prepare(root / target, target, cases)
+            if digest != modules.setdefault(cpu, digest):
+                raise ValueError(f"platforms disagree on the {cpu} Kern module")
+            print(target, digest, flush=True)
+        root.rename(output)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("-o", type=Path, default=ROOT / "build/paint-kits")
+    stage(parser.parse_args().o)

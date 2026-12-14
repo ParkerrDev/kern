@@ -29402,7 +29402,7 @@
     "scanArm": {
       "label": "Native AArch64 task helpers",
       "path": "native/aarch64/templates.s",
-      "sha256": "5950f8b6dcf4aa3660a48fc7cb962adfb2123dafe59801fb0e11c86c9085c107"
+      "sha256": "36818365af471d2ce2e3bdabe21baf172252c58af1b4d36cb498b75034090822"
     },
     "seqExample": {
       "label": "Reverse, map and append in Kern",

@@ -1,0 +1,175 @@
+"""Release and process-level controls for bounded stream tasks."""
+
+import os
+import struct
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from evaluation.builds.runner import crc32c
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "native"))
+from stream import build
+
+KERN = build.COMPILER
+COPY = """task {
+  buf block[257];
+  proc main() {
+    var n = read(0, block, 0, len(block));
+    while n > 0 {
+      write(1, block, 0, n);
+      n = read(0, block, 0, len(block));
+    }
+    return 0;
+  }
+}"""
+SMALL = "task { proc main() { return 0; } }"
+
+
+def run(*cmd, data=b"", stdout=subprocess.PIPE):
+    return subprocess.run(
+        cmd, input=data, stdout=stdout, stderr=subprocess.PIPE, check=False, timeout=25
+    )
+
+
+class Streams(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.work = Path(tmp.name)
+        self.src = self.work / "task.kn"
+        self.out = self.work / "program"
+        self.src.write_text(COPY)
+
+    def test_stream_policy(self):
+        flags = ("--io", "--stream")
+        self.out.write_bytes(b"keep")
+        for options in [
+            ("--stream",),
+            flags + ("--target", "wasm32"),
+            *(
+                flags + (flag,)
+                for flag in (
+                    "--opt",
+                    "--stream",
+                    "--net",
+                    "--parallel",
+                    "--workers",
+                    "--raw",
+                    "--module",
+                    "--map",
+                )
+            ),
+        ]:
+            with self.subTest(options=options):
+                result = run(KERN, "build", self.src, *options, "-o", self.out)
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(self.out.read_bytes(), b"keep")
+        for source in [
+            SMALL.replace("task", "task(1)"),
+            'task {proc main(){say("x");return 0;}}',
+            'task {proc main(){fail("x");return 0;}}',
+            'task {proc main(){warn("x");return 0;}}',
+            "task {proc main(){return argc();}}",
+            "task {proc main(){close(0);return 0;}}",
+            "task {proc main(){number(1,4);return 0;}}",
+            "task {buf b[1];proc main(){return open(b,1);}}",
+            "task {buf b[1];proc main(){try let d=open(b,1) else {return 2;}return d;}}",
+            "fn id(x)=x task {proc main(){return id(1);}}",
+        ]:
+            self.src.write_text(source)
+            with self.subTest(source=source):
+                result = run(KERN, "build", self.src, *flags, "-o", self.out)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn(b"E70", result.stderr)
+                self.assertEqual(self.out.read_bytes(), b"keep")
+
+    def test_module_header(self):
+        for cpu in build.CPUS:
+            data, storage, entry = build.module(self.work, self.src, cpu)
+            self.assertEqual(storage, 80 + 257)
+            self.assertGreater(entry, 32)
+            path = self.work / "module.ksm"
+            fields = [
+                (0, 0),
+                (4, 42),
+                (8, 79),
+                (8, (512 << 20) + 1),
+                (12, 31),
+                (12, len(data) - 8),
+                (16, len(data) + 1),
+                (24, (1 << 20) + 1),
+            ]
+            if cpu == "aarch64":
+                fields.append((12, entry + 1))
+            for offset, value in fields:
+                with self.subTest(cpu=cpu, offset=offset, value=value):
+                    bad = bytearray(data)
+                    struct.pack_into("<I", bad, offset, value)
+                    struct.pack_into("<I", bad, len(data) - 4, crc32c(bad[:-4]))
+                    path.write_bytes(bad)
+                    result = run(KERN, "audit", path)
+                    self.assertEqual(result.returncode, 1)
+                    self.assertIn(b"E48", result.stderr)
+            for i in [0, entry, len(data) - 1]:
+                bad = bytearray(data)
+                bad[i] ^= 1
+                path.write_bytes(bad)
+                self.assertEqual(run(KERN, "audit", path).returncode, 1)
+
+    def test_preserve_inputs(self):
+        self.out.write_bytes(b"keep")
+        with self.assertRaises(ValueError):
+            build.build(self.src, self.src, "x86_64-linux")
+        for limit in (-1, (512 << 20) + 1, True):
+            with self.assertRaises(ValueError):
+                build.build(self.src, self.out, "x86_64-linux", output_limit=limit)
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.src.write_text("task {")
+            build.build(self.src, self.out, "x86_64-linux")
+        self.assertEqual(self.out.read_bytes(), b"keep")
+
+    def test_binary_pipes(self):
+        payload = bytes(range(256)) * 513
+        for cpu in build.CPUS:
+            target = cpu + "-linux"
+            cmd = [self.out] if cpu == "x86_64" else ["qemu-aarch64-static", self.out]
+            for source, cap, cases in [
+                (COPY, len(payload), [(b"", 0), (payload, 0), (payload + b"x", 2)]),
+                (COPY, len(payload) - 1, [(payload, 2)]),
+                (
+                    COPY.replace("return 0;", "return 64;"),
+                    len(payload),
+                    [(payload, 64)],
+                ),
+                (COPY.replace("return 0;", "return -1;"), len(payload), [(payload, 2)]),
+                (COPY, 0, [(b"", 0), (b"X", 2)]),
+            ]:
+                self.src.write_text(source)
+                build.build(
+                    self.src,
+                    self.out,
+                    target,
+                    input_limit=len(payload),
+                    output_limit=cap,
+                )
+                for data, status in cases:
+                    with self.subTest(
+                        target=target, length=len(data), status=status, capacity=cap
+                    ):
+                        result = run(*cmd, data=data)
+                        self.assertEqual(result.returncode, status, result.stderr)
+                        self.assertEqual(result.stdout, data if status == 0 else b"")
+                if source == COPY and cap == len(payload):
+                    reader, writer = os.pipe()
+                    os.close(reader)
+                    with os.fdopen(writer, "wb") as pipe:
+                        self.assertEqual(
+                            run(*cmd, data=b"x", stdout=pipe).returncode, 2
+                        )
+
+
+if __name__ == "__main__":
+    unittest.main()

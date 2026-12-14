@@ -1,4 +1,4 @@
-"""Assemble the checked scene data and Kern task into one Linux executable."""
+"""Compile the Rune paint task for Linux, macOS or Windows."""
 
 import argparse
 import subprocess
@@ -10,6 +10,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT))
 from forms import icon, source
+from native.stream import build as streams
 
 
 def unit(outline=None):
@@ -74,6 +75,9 @@ def build(text, arch, dest):
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "renderer.kn"
         path.write_text(text)
+        if arch in streams.TARGETS:
+            streams.build(path, dest, arch)
+            return
         subprocess.run(
             [ROOT / "kern-cross", "build", path, "--target", arch, "--io", "-o", dest],
             check=True,
@@ -92,7 +96,9 @@ if __name__ == "__main__":
     cli.add_argument(
         "--outline", type=Path, help="Kern source declaring one icon named outline"
     )
-    cli.add_argument("--target", choices=("x86_64", "aarch64"), default="x86_64")
+    cli.add_argument(
+        "--target", choices=("x86_64", "aarch64", *streams.TARGETS), default="x86_64"
+    )
     cli.add_argument("-o", type=Path, required=True)
     args = cli.parse_args()
     try:
