@@ -998,6 +998,7 @@ never fixed(x)=
         <p>Paste this prompt into your agent and add a task. It can pull just the <a href="https://github.com/ParkerrDev/kern/tree/master/skills">skills and examples</a> it needs.</p>
         <div class="skill-links">
           <a href="https://github.com/ParkerrDev/kern/blob/master/skills/kern-write/SKILL.md">Write and prove<code>$kern-write</code></a>
+          <a href="https://github.com/ParkerrDev/kern/blob/master/skills/kern-synthesize/SKILL.md">Find a solution<code>$kern-synthesize</code></a>
           <a href="https://github.com/ParkerrDev/kern/blob/master/skills/kern-port/SKILL.md">Port software<code>$kern-port</code></a>
           <a href="https://github.com/ParkerrDev/kern/blob/master/skills/kern-support-my-hardware/SKILL.md">Hardware<code>$kern-support-my-hardware</code></a>
           <a href="https://github.com/ParkerrDev/kern/blob/master/skills/kern-improve/SKILL.md">Improve Kern<code>$kern-improve</code></a>
@@ -1020,9 +1021,9 @@ never fixed(x)=
 
 <a href="https://raw.githubusercontent.com/ParkerrDev/kern/master/skills/README.md">https://raw.githubusercontent.com/<wbr>ParkerrDev/kern/<wbr>master/<wbr>skills/README.md</a>
 
-Read the linked <code>SKILL.md</code> files for <code>kern-improve</code> and any skills the task needs (<code>kern-write</code>, <code>kern-port</code> or <code>kern-support-my-hardware</code>). Use examples that match the project's Kern version. Run the checks and report what passed, failed or went untested.</div>
+Read the linked <code>SKILL.md</code> files for <code>kern-improve</code> and any skills the task needs (<code>kern-write</code>, <code>kern-synthesize</code>, <code>kern-port</code> or <code>kern-support-my-hardware</code>). Use examples that match the project's Kern version. Run the checks and report what passed, failed or went untested.</div>
         <div id="terminal-setup" hidden>
-          <p class="caption">Installs all four skills for <a href="https://github.com/ParkerrDev/kern/tree/master/skills#install-for-future-sessions">Codex</a> and prints <code>100</code>. Run on x86-64 Linux with Git, Python 3, GNU Make and GNU binutils.</p>
+          <p class="caption">Installs all five skills for <a href="https://github.com/ParkerrDev/kern/tree/master/skills#install-for-future-sessions">Codex</a> and prints <code>100</code>. Run on x86-64 Linux with Git, Python 3, GNU Make and GNU binutils.</p>
           <pre><code id="commands">git clone --depth 1 https://github.com/ParkerrDev/kern.git &amp;&amp;
 cd kern &amp;&amp;
 python3 skills/install.py &amp;&amp;

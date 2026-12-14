@@ -5,6 +5,7 @@ Read [kern-improve](kern-improve/SKILL.md) once, then open the skill and referen
 | Task | Skill | Start with |
 | --- | --- | --- |
 | Write or prove a program | [kern-write](kern-write/SKILL.md) | [Language](../docs/language.md), [example](../examples/prices.kn) and its [spec](../examples/specs/prices.kn) |
+| Solve or optimize a subproblem in the foreground or background | [kern-synthesize](kern-synthesize/SKILL.md) | [Search runner](kern-synthesize/scripts/run.py), [example rule](../examples/specs/clamp.kn) |
 | Port existing software | [kern-port](kern-port/SKILL.md) | [Task programs and I/O](../docs/tasks.md), [Rune port](../rune/README.md) |
 | Add or test a hardware target | [kern-support-my-hardware](kern-support-my-hardware/SKILL.md) | [Targets](../native/desktop/README.md), [target tests](../tests/targets.py) |
 | Improve Kern itself | [kern-improve](kern-improve/SKILL.md) | [Diagnostics](../docs/language.md#diagnostics-and-offsets), [verification](../docs/verification.md), [measurement](../evaluation/observe/README.md) |
@@ -24,6 +25,6 @@ Expect `"success":true`. Run the checks for the actual task too. Report failures
 
 ## Install for future sessions
 
-Run `python3 skills/install.py` for all four skills or `python3 skills/install.py kern-write` for one skill and its companion. Each product skill includes `kern-improve`.
+Run `python3 skills/install.py` for all skills or `python3 skills/install.py kern-write` for one skill and its companion. Each product skill includes `kern-improve`.
 
 The installer writes to `$CODEX_HOME/skills` or `~/.codex/skills`. Pass `--dest PATH` for another agent's skills directory. Start a new session to discover the installed skills.

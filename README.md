@@ -15,12 +15,12 @@ Use Kern for this task. Read skills/README.md in the project's Kern checkout. If
 
 https://raw.githubusercontent.com/ParkerrDev/kern/master/skills/README.md
 
-Read the linked SKILL.md files for kern-improve and any skills the task needs (kern-write, kern-port or kern-support-my-hardware). Use examples that match the project's Kern version. Run the checks and report what passed, failed or went untested.
+Read the linked SKILL.md files for kern-improve and any skills the task needs (kern-write, kern-synthesize, kern-port or kern-support-my-hardware). Use examples that match the project's Kern version. Run the checks and report what passed, failed or went untested.
 ```
 
 ## Build and run
 
-On **x86-64 Linux** with Git, Python 3, GNU Make and GNU binutils, these commands install all four [agent skills](#agent-skills) for Codex and run a small program. Skip the installer line to use the skills directly from the checkout.
+On **x86-64 Linux** with Git, Python 3, GNU Make and GNU binutils, these commands install all five [agent skills](#agent-skills) for Codex and run a small program. Skip the installer line to use the skills directly from the checkout.
 
 ```sh
 git clone --depth 1 https://github.com/ParkerrDev/kern.git &&
@@ -124,6 +124,7 @@ Use the [agent prompt](#give-your-agent-kern) to get started or [look up the doc
 | Skill | Ask your agent to |
 | --- | --- |
 | [`$kern-write`](skills/kern-write/SKILL.md) | Write a program and prove it matches a separate rule. |
+| [`$kern-synthesize`](skills/kern-synthesize/SKILL.md) | Search for a checked solution while you work on the rest of the project. |
 | [`$kern-port`](skills/kern-port/SKILL.md) | Port existing software and compare it with the original. |
 | [`$kern-support-my-hardware`](skills/kern-support-my-hardware/SKILL.md) | Add a hardware target and test the generated code. |
 | [`$kern-improve`](skills/kern-improve/SKILL.md) | Reproduce a project problem, test a fix and contribute it upstream. |

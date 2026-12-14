@@ -1,6 +1,6 @@
 ---
 name: kern-improve
-description: Improve the Kern language, compiler, proofs, diagnostics, tools or runtime in response to a real project need. Run controlled experiments, verify regressions and automatically report reproducible public findings or submit tested fixes to ParkerrDev/kern with user authorization. Run alongside kern-write, kern-port and kern-support-my-hardware throughout product work.
+description: Improve the Kern language, compiler, proofs, diagnostics, tools or runtime in response to a real project need. Run controlled experiments, verify regressions and automatically report reproducible public findings or submit tested fixes to ParkerrDev/kern with user authorization. Run alongside kern-write, kern-synthesize, kern-port and kern-support-my-hardware throughout product work.
 ---
 
 # Improve Kern through a real project

@@ -10,12 +10,14 @@ import runpy
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / "skills"
 REPORT = SKILLS / "kern-improve/scripts/report.py"
+SYNTH = SKILLS / "kern-synthesize/scripts/run.py"
 BASE = "1" * 40
 FIX = "2" * 40
 ISSUE = ["--key", "example-check", "--title", "example check", "--revision", BASE]
@@ -48,13 +50,15 @@ class Examples(unittest.TestCase):
             subprocess.run([sys.executable, SKILLS/"install.py"], check=True, capture_output=True,
                            env={**os.environ, "CODEX_HOME": home})
             installed = Path(home) / "skills"
-            names = {"kern-write", "kern-port", "kern-support-my-hardware", "kern-improve"}
+            names = {"kern-write", "kern-synthesize", "kern-port",
+                     "kern-support-my-hardware", "kern-improve"}
             self.assertEqual({path.name for path in installed.iterdir()}, names)
             for name in names:
                 self.assertEqual((installed/name/"SKILL.md").read_bytes(), (SKILLS/name/"SKILL.md").read_bytes())
+            self.assertEqual((installed/"kern-synthesize/scripts/run.py").read_bytes(), SYNTH.read_bytes())
 
     def test_product_skill_includes_improvement(self):
-        for skill in ("kern-write", "kern-port", "kern-support-my-hardware"):
+        for skill in ("kern-write", "kern-synthesize", "kern-port", "kern-support-my-hardware"):
             with self.subTest(skill=skill), tempfile.TemporaryDirectory() as dest:
                 subprocess.run([sys.executable, SKILLS/"install.py", "--dest", dest, skill],
                                check=True, capture_output=True)
@@ -84,6 +88,58 @@ class Examples(unittest.TestCase):
                 text = path.read_text()
                 script, = re.findall(r"^```sh\n(.*?)^```$", text, re.M | re.S)
                 subprocess.run(["sh", "-ec", script], cwd=ROOT, check=True, timeout=90)
+
+
+class Synthesis(unittest.TestCase):
+    def invoke(self, cwd, *args, expected=0):
+        proc = subprocess.run([sys.executable, SYNTH, *args], cwd=cwd, text=True,
+                              capture_output=True, timeout=15)
+        self.assertEqual(proc.returncode, expected, proc.stderr)
+        return Path(proc.stdout.strip())
+
+    def wait_status(self, job):
+        status = job / "status"
+        deadline = time.monotonic() + 7
+        while status.read_text().strip() == "running" and time.monotonic() < deadline:
+            time.sleep(0.05)
+        return status.read_text().strip()
+
+    def test_shortlist(self):
+        with tempfile.TemporaryDirectory() as temp:
+            cwd = Path(temp)
+            (cwd / "kern").symlink_to(ROOT / "kern")
+            (cwd / ".venv").symlink_to(ROOT / ".venv")
+            bad = cwd / "bad.kn"
+            bad.write_text("fn main(x) = clamp(x,0,99)\n")
+            good = ROOT / "bench/clamp.kn"
+            args = ("check", ROOT / "examples/specs/clamp.kn", bad)
+            job = self.invoke(cwd, "--background", "--seconds", "6", *args, good)
+            self.assertEqual(self.wait_status(job), "finished")
+            self.assertEqual((job / "result/winner.kn").read_bytes(), good.read_bytes())
+            self.assertEqual(json.loads((job / "result/trial1.log").read_text())["code"], "E34")
+            rejected = self.invoke(cwd, *args, expected=1)
+            self.assertEqual((rejected / "status").read_text().strip(), "no-match")
+            bad.write_text("invalid\n")
+            broken = self.invoke(cwd, *args, good, expected=1)
+            self.assertEqual((broken / "status").read_text().strip(), "failed")
+            self.assertFalse((broken / "result/winner.kn").exists())
+
+    def test_background(self):
+        with tempfile.TemporaryDirectory() as temp:
+            cwd = Path(temp)
+            compiler = cwd / "kern"
+            compiler.write_text('#!/bin/sh\nexec sleep 20\n')
+            compiler.chmod(0o700)
+            args = ("solve", "example.kn", "--budget", "4")
+            self.invoke(cwd, "solve", "example.kn", expected=2)
+            self.invoke(cwd, *args, "-o", "elsewhere", expected=2)
+            job = self.invoke(cwd, "--background", "--seconds", "5", *args)
+            self.assertEqual((job / "status").read_text().strip(), "running")
+            (job / "stop").touch()
+            self.assertEqual(self.wait_status(job), "cancelled")
+            other = self.invoke(cwd, "--seconds", "1", *args, expected=1)
+            self.assertNotEqual(job, other)
+            self.assertEqual((other / "status").read_text().strip(), "timed-out")
 
 
 class Reports(unittest.TestCase):
