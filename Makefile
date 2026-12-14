@@ -411,6 +411,12 @@ $(addprefix build/kern-,$(CONTROL_NAMES)): build/kern-%: kern-cross
 	as --64 --defsym ENABLE_ARM=1 --defsym $(PROFILE)=1 src/kern.s -o build/$*.o
 	ld -z noexecstack build/$*.o -o $@
 
+.PHONY: stream-test
+stream-test: kern-cross
+	PYTHONPATH=. python3 -B tests/stream.py
+	PYTHONPATH=. python3 -B tests/stream_abi.py
+	lean -j1 -DwarningAsError=true proofs/Stream.lean
+
 .PHONY: desktop-test rune-test hello todo
 desktop-test: kern-cross
 	PYTHONPATH=. python3 -B tests/desktop.py

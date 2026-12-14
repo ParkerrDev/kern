@@ -1,0 +1,241 @@
+"""Emulate the stream entry point inside each linked desktop executable."""
+
+import struct
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+import unicorn as uc
+from desktop_abi import (
+    CANARY,
+    CODE,
+    CPUS,
+    INPUT,
+    OUTPUT,
+    PAGE,
+    RETURN,
+    RW,
+    TOP,
+    caller,
+)
+from stream import build, link
+from unicorn import x86_const
+
+SCRATCH = 5 << 32
+PROBE = """task {
+  buf data[54];
+
+  proc dispatch(op) {
+    if op == 1 { return 9223372036854775807 + op; }
+    if op == 2 { return i64(f64(1) / f64(op)); }
+    if op == 3 { return read(1, data, 0, 1); }
+    if op == 4 { write(0, data, 0, 1); return 0; }
+    if op == 5 { return read(0, data, -1, 1); }
+    if op == 6 { write(1, data, 53, 2); return 0; }
+    if op == 7 { return read(0, data, 53, 2); }
+    if op == 8 { write(1, data, 0, -1); return 0; }
+    if op == 9 { return 256; }
+    if op == 10 { return -1; }
+    if op == 11 { return 255; }
+    if op == 12 { return read(0, data, 0, -1); }
+    if op == 13 { write(1, data, -1, 1); return 0; }
+    if op == 14 { return read(0, data, 9223372036854775807, 0); }
+    if op == 15 { copybytes(data, 0, data, 53, 2); return 0; }
+    if op == 16 { return i64(f32(9) / f32(3)); }
+    if op == 17 { return i64(to_bits(from_bits32(3u) + from_bits32(2u))); }
+    if op == 18 { return i64(f64(1) / f64(0)); }
+    return 64;
+  }
+
+  proc main() {
+    if read(0, data, 0, 1) == 0 { return 64; }
+    if data[0] != 0 { return dispatch(data[0]); }
+    let first = read(0, data, 2, 3);
+    let last = read(0, data, 5, 49);
+    copybytes(data, 1, data, 2, first);
+    write(1, data, 1, first);
+    write(1, data, 5, last);
+    write(1, data, 54, 0);
+    return read(0, data, 54, 0);
+  }
+}
+"""
+
+
+def linked(work, cpu, system, module, storage, entry):
+    obj = build.assemble(work, cpu, system, storage, entry, len(module))
+    exe = work / ("probe.exe" if system == "windows" else "probe")
+    link.build(work, cpu, system, obj, exe, storage, 64, 64)
+    image = exe.read_bytes()
+    if system == "linux":
+        section = work / "text.bin"
+        subprocess.run(
+            ["llvm-objcopy", "--only-section=.text", "-O", "binary", obj, section],
+            check=True,
+            timeout=10,
+        )
+        text = section.read_bytes()
+    else:
+        raw = obj.read_bytes()
+        # First section in the COFF file or Mach-O LC_SEGMENT_64.
+        header, name, offset = (
+            (20, b".text", 20) if system == "windows" else (104, b"__text", 48)
+        )
+        if raw[header : header + 8].rstrip(b"\0") != name:
+            raise AssertionError("cannot locate stream bridge text")
+        (start,) = struct.unpack_from("<I", raw, header + offset)
+        text = raw[start:]
+    payload = text.index(module)
+    bridge = text[: payload + len(module)]
+    if not payload or image.count(bridge) != 1:
+        raise AssertionError("linked bridge differs from the assembled code")
+    return bridge, payload
+
+
+class StreamABI(unittest.TestCase):
+    def machine(self, cpu, system, code):
+        vm, reg, pc, sp, result, saved = caller(cpu, system, ())
+        if cpu == "aarch64":
+            arg = "X0"
+            controls = {"FPCR": 0x3000000, "FPSR": 0x8000000}
+        else:
+            arg = "RCX" if system == "windows" else "RDI"
+            controls = {"MXCSR": 0xDFE0}
+            vm.hook_add(
+                uc.UC_HOOK_INSN,
+                lambda *_: self.fail("syscall in stream code"),
+                None,
+                1,
+                0,
+                x86_const.UC_X86_INS_SYSCALL,
+            )
+        vm.hook_add(uc.UC_HOOK_INTR, lambda *_: self.fail("interrupt in stream code"))
+        for name, value in controls.items():
+            vm.reg_write(reg(name), value)
+        before = {name: vm.reg_read(reg(name)) for name in [*saved, *controls]}
+        vm.mem_map(
+            CODE - PAGE,
+            PAGE + ((len(code) + PAGE - 1) // PAGE) * PAGE,
+            uc.UC_PROT_READ | uc.UC_PROT_EXEC,
+        )
+        vm.mem_write(CODE, code)
+        return vm, reg, pc, sp, result, before, arg
+
+    def invoke(
+        self,
+        cpu,
+        system,
+        code,
+        storage,
+        data,
+        capacity,
+        consumed,
+        output,
+        status,
+        cursors=(0, 0),
+    ):
+        vm, reg, pc, sp, result, before, arg = self.machine(cpu, system, code)
+        read_start, write_start = cursors
+        # Finish the input on an unmapped boundary so a short read cannot overfetch.
+        src = INPUT + PAGE - len(data)
+        vm.mem_map(INPUT, PAGE, uc.UC_PROT_READ)
+        if data:
+            vm.mem_write(src, data)
+        vm.mem_write(OUTPUT, CANARY * 10)
+        vm.mem_map(SCRATCH, PAGE, RW)
+        base = SCRATCH + PAGE - ((storage + 15) // 16) * 16
+        vm.mem_write(base - 8, CANARY)
+        tail = b"\x5a" * (SCRATCH + PAGE - base - storage)
+        if tail:
+            vm.mem_write(base + storage, tail)
+        words = (src, len(data), read_start, OUTPUT + 8, capacity, write_start)
+        vm.mem_write(base + 32, struct.pack("<6Q", *words))
+        vm.reg_write(reg(arg), base)
+        vm.emu_start(CODE, RETURN, count=1_000_000)
+        self.assertEqual(vm.reg_read(reg(pc)), RETURN)
+        self.assertEqual(vm.reg_read(reg(sp)), TOP)
+        shadow = 32 if (cpu, system) == ("x86_64", "windows") else 0
+        self.assertEqual(vm.mem_read(TOP + shadow, 64 - shadow), (CANARY * 8)[shadow:])
+        for name, value in before.items():
+            self.assertEqual(vm.reg_read(reg(name)), value, name)
+        self.assertEqual(vm.reg_read(reg(result)), status)
+        self.assertEqual(vm.mem_read(base - 8, 40), CANARY + bytes(32))
+        if tail:
+            self.assertEqual(vm.mem_read(base + storage, len(tail)), tail)
+        self.assertEqual(
+            struct.unpack("<6Q", vm.mem_read(base + 32, 48)),
+            (src, len(data), consumed, OUTPUT + 8, capacity, write_start + len(output)),
+        )
+        expected = bytearray(CANARY * 10)
+        start = 8 + write_start
+        expected[start : start + len(output)] = output
+        self.assertEqual(vm.mem_read(OUTPUT, len(expected)), expected)
+
+    def exercise(self, cpu, system, code, storage, payload, entry):
+        for data, capacity, consumed, output, status in (
+            (b"", 0, 0, b"", 64),
+            (b"\0", 0, 1, b"", 0),
+            (b"\0\xff", 1, 2, b"\xff", 0),
+            (b"\0a\0cde", 5, 6, b"a\0cde", 0),
+            (bytes(range(20)), 19, 20, bytes(range(1, 20)), 0),
+            (bytes(range(35)), 34, 35, bytes(range(1, 35)), 0),
+            (bytes(range(64)), 52, 53, bytes(range(1, 53)), 0),
+            (b"\0abc", 2, 4, b"", 2),
+            (b"\0abcdef", 5, 7, b"abc", 2),
+        ):
+            with self.subTest(data=data, capacity=capacity):
+                self.invoke(
+                    cpu, system, code, storage, data, capacity, consumed, output, status
+                )
+        for cursors, consumed, output, status in (
+            ((1, 2), 4, b"ab", 0),
+            ((5, 0), 5, b"", 2),
+            ((1, 5), 4, b"", 2),
+        ):
+            with self.subTest(cursors=cursors):
+                self.invoke(
+                    cpu,
+                    system,
+                    code,
+                    storage,
+                    b"k\0ab",
+                    4,
+                    consumed,
+                    output,
+                    status,
+                    cursors,
+                )
+        for op in range(1, 19):
+            with self.subTest(op=op):
+                status = {11: 255, 16: 3, 17: 5}.get(op, 2)
+                self.invoke(
+                    cpu, system, code, storage, bytes((op, 77)), 16, 1, b"", status
+                )
+        for index in (payload + 12, payload + entry, len(code) - 1):
+            with self.subTest(corrupt=index):
+                damaged = bytearray(code)
+                damaged[index] ^= 1
+                self.invoke(
+                    cpu, system, bytes(damaged), storage, b"\0data", 16, 0, b"", 65
+                )
+
+    def test_bridges(self):
+        for cpu in CPUS:
+            with tempfile.TemporaryDirectory() as tmp:
+                work = Path(tmp)
+                src = work / "probe.kn"
+                src.write_text(PROBE)
+                module, storage, entry = build.module(work, src, cpu)
+                self.assertGreaterEqual(storage, 80 + 54)
+                self.assertLessEqual(storage, PAGE - 32)
+                for system in ("linux", "macos", "windows"):
+                    with self.subTest(cpu=cpu, system=system):
+                        code, payload = linked(
+                            work, cpu, system, module, storage, entry
+                        )
+                        self.exercise(cpu, system, code, storage, payload, entry)
+
+
+if __name__ == "__main__":
+    unittest.main()

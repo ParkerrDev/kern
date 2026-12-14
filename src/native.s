@@ -41,8 +41,9 @@ init_native:
     mov qword ptr [code_end],offset image
     mov esi,offset header
     mov ecx,header_end-header
-    cmp qword ptr [module_mode],0
-    je append_code
+    mov rax,[module_mode]
+    or rax,[stream_mode]
+    jz append_code
     mov esi,offset module_header
     mov ecx,module_header_end-module_header
 append_code:
@@ -240,6 +241,7 @@ finish_module:
     mov eax,[r8+F_COUNT]
     mov [image+8],eax
     mov rax,[r8+F_CODE]
+seal_module:
     sub rax,offset image
     mov [image+12],eax
     mov rax,[stack_budget]

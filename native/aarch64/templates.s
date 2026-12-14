@@ -444,4 +444,13 @@ op_TARGSCAN:
 9:  mov x0,#-7
     ret
 .include "native/task/pool-aarch64.s"
+op_SFAULT:
+    ldr x16,[x26,#8]
+    br x16
+op_SREAD:
+    ldr x16,[x26,#16]
+    blr x16
+op_SWRITE:
+    ldr x16,[x26,#24]
+    blr x16
 op_END:

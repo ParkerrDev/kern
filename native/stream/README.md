@@ -1,0 +1,64 @@
+# Bounded stream tasks
+
+A stream task reads binary standard input, computes a result and writes binary standard output. The same Kern module runs under three operating systems for a given CPU. The compiler and linker run on x86-64 Linux. The resulting executable needs no Python, compiler, graphics server or Kern installation.
+
+## Build
+
+Use GNU Make, binutils, Python 3.11 or later, Clang and the LLVM tools `ld.lld`, `ld64.lld`, `lld-link` and `llvm-dlltool`. Start with the [copy task](../../docs/tasks.md) saved as `copy.kn`.
+
+```sh
+make cross
+python3 -B -m native.stream.build copy.kn --target x86_64-linux -o build/copy
+build/copy < docs/transforms.krs | cmp - docs/transforms.krs
+python3 -B -m rune.paint.build --target aarch64-windows -o build/paint.exe
+python3 -B -m rune.paint.build --target aarch64-macos -o build/paint
+```
+
+| Target suffix | CPU prefixes | Host |
+| --- | --- | --- |
+| `-linux` | `x86_64`, `aarch64` | Static ELF with Linux system calls |
+| `-macos` | `x86_64`, `aarch64` | Mach-O, macOS 11 deployment target, libSystem, ad hoc signature |
+| `-windows` | `x86_64`, `aarch64` | PE32+ console application using kernel32 |
+
+## Contract
+
+The [host](host.c) buffers input through EOF. The default limits are 16 MiB of input and 64 MiB of output. Use `--input-limit` and `--output-limit` to change either capacity in bytes, from zero through 536,870,912. These are separate from the task's own zero-initialized storage. The loader reserves all three regions. Physical memory use depends on the host and on pages touched.
+
+A read on descriptor 0 can return fewer bytes than requested. At EOF it returns zero. A write on descriptor 1 must fit completely in the remaining output space. Both operations check the entire requested task slice first. A failed transfer leaves both stream cursors unchanged. Programs that require interactive input or incremental publication should use a different host.
+
+Returning zero publishes the buffered bytes. Status 1 through 255 discards the output. A checked task fault, invalid return status, excessive input or host I/O error returns 2. A module checksum mismatch returns 65. An OS error during the final write can leave a prefix on the destination. Task execution time is unbounded.
+
+The initial profile accepts procedures, task storage, immutable data, arithmetic, `copybytes`, `read` and `write`. It excludes imported pure functions, argument and file access, formatted output, signal handling, networking, worker pools, raw instructions and optimized task lowering. Verification of [pure desktop modules](../desktop) remains a separate path.
+
+## Module and host boundary
+
+```sh
+./kern-cross build copy.kn --target aarch64 --io --stream -o build/copy.ksm
+./kern-cross audit build/copy.ksm
+```
+
+The [builder](build.py) compiles trusted source, audits the generated module and checks that its bytes occur exactly once in the final executable. A KSM1 file contains native instructions. A matching CRC detects accidental damage within its coverage. It establishes neither authenticity nor safe behavior of arbitrary files.
+
+| Byte offset | Little-endian field |
+| --- | --- |
+| 0 | Four bytes `KSM1` |
+| 4 | 32-bit machine ID, 62 or 183 |
+| 8 | 32-bit task storage size including 80 reserved bytes |
+| 12 | 32-bit entry offset |
+| 16 | 64-bit file length |
+| 24 | 64-bit compiler stack budget, at most 1 MiB |
+| 32 | Position-independent code and immutable tables |
+| Final 8 | Four bytes `KRN1` followed by CRC-32C over all preceding bytes |
+
+The [bridge](bridge.S) checks the embedded module before entering it. The first four storage words hold the stack recovery point and the fault, read and write entry addresses. The next six words describe the input and output regions as pointer, limit and cursor triples. Compiled user storage starts at byte 80. Both normal and fault returns restore the saved host stack, nonvolatile registers and floating-point controls. The bridge assumes fresh, disjoint regions with trustworthy sizes and valid addresses.
+
+## Reproduce the checks
+
+```sh
+make stream-test
+python3 -B -m rune.paint.kits
+python3 -B build/paint-kits/x86_64-linux/replay.py
+python3 -B build/paint-kits/aarch64-linux/replay.py --qemu
+```
+
+The test target requires Lean 4, Unicorn for Python, LLVM and `qemu-aarch64-static`. It exercises process I/O and rejection behavior on Linux, runs the linked bridge under emulation for all six targets and checks the [Lean arithmetic model](../../proofs/Stream.lean). The model assumes valid host mappings, calling conventions and byte-copy semantics. The machine instructions, compiler, program logic and OS writes need separate verification. The [native workflow](../../.github/workflows/paint.yml) runs the same [paint fixtures](../../rune/paint/frames.json) on each target without a display.

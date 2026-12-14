@@ -1,0 +1,124 @@
+"""Compile a Kern stream task and link a native binary stdin/stdout host."""
+
+import argparse
+import struct
+import subprocess
+import tempfile
+from pathlib import Path
+
+from . import link
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+COMPILER = ROOT / "kern-cross"
+CPUS = {"x86_64": 62, "aarch64": 183}
+TARGETS = {
+    f"{cpu}-{system}": (cpu, system)
+    for cpu in CPUS
+    for system in ("linux", "macos", "windows")
+}
+HEADER = struct.Struct("<4sIIIQQ")
+INPUT_LIMIT = 16 << 20
+OUTPUT_LIMIT = 64 << 20
+
+
+def assemble(work, cpu, system, storage, entry, size):
+    arch = "arm64" if cpu == "aarch64" else cpu
+    triple = {
+        "windows": f"{cpu}-pc-windows-msvc",
+        "macos": f"{arch}-apple-macos11",
+        "linux": f"{cpu}-linux-gnu",
+    }[system]
+    obj = work / "bridge.o"
+    subprocess.run(
+        [
+            "clang",
+            "-target",
+            triple,
+            f"-DKERN_STORAGE={storage}",
+            f"-DKERN_BYTES={size}",
+            f"-DKERN_ENTRY={entry}",
+            "-I",
+            ROOT,
+            "-c",
+            HERE / "bridge.S",
+            "-o",
+            obj,
+        ],
+        cwd=work,
+        check=True,
+    )
+    return obj
+
+
+def module(work, source, cpu):
+    path = work / "module.ksm"
+    subprocess.run(
+        [COMPILER, "build", source, "--target", cpu, "--io", "--stream", "-o", path],
+        check=True,
+    )
+    subprocess.run([COMPILER, "audit", path], capture_output=True, check=True)
+    data = path.read_bytes()
+    magic, machine, storage, entry, size, stack = HEADER.unpack_from(data)
+    if (
+        magic != b"KSM1"
+        or machine != CPUS[cpu]
+        or size != len(data)
+        or not HEADER.size <= entry < size - 8
+        or stack > 1 << 20
+        or not 80 <= storage <= 512 << 20
+        or (cpu == "aarch64" and (entry | size) % 4)
+    ):
+        raise ValueError("invalid Kern stream module")
+    return data, storage, entry
+
+
+def build(
+    source, output, target, *, input_limit=INPUT_LIMIT, output_limit=OUTPUT_LIMIT
+):
+    cpu, system = TARGETS[target]
+    source = source.resolve(strict=True)
+    output = output.absolute()
+    if output.exists() and any(output.samefile(p) for p in (source, COMPILER)):
+        raise ValueError("output would overwrite an input")
+    with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
+        work = Path(tmp)
+        data, storage, entry = module(work, source, cpu)
+        obj = assemble(work, cpu, system, storage, entry, len(data))
+        exe = work / ("program.exe" if system == "windows" else "program")
+        link.build(work, cpu, system, obj, exe, storage, input_limit, output_limit)
+        if exe.read_bytes().count(data) != 1:
+            raise ValueError("link changed the embedded stream module")
+        exe.chmod(0o755)
+        exe.replace(output)
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("source", type=Path)
+    cli.add_argument("--target", choices=sorted(TARGETS), required=True)
+    cli.add_argument("-o", type=Path, dest="output", required=True)
+    cli.add_argument(
+        "--input-limit", type=int, default=INPUT_LIMIT, help="bytes of standard input"
+    )
+    cli.add_argument(
+        "--output-limit",
+        type=int,
+        default=OUTPUT_LIMIT,
+        help="bytes of standard output",
+    )
+    args = cli.parse_args()
+    try:
+        build(
+            args.source,
+            args.output,
+            args.target,
+            input_limit=args.input_limit,
+            output_limit=args.output_limit,
+        )
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        cli.exit(1, f"{error}\n")
+
+
+if __name__ == "__main__":
+    main()
