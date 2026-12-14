@@ -36,3 +36,15 @@ The instruction dumps establish what each compiler emitted in separate diagnosti
 Run `python3 bench/web/pixels.py --build` and `python3 bench/web/columns_webkit.py --spans` from the repository root with the [benchmark prerequisites](README.md). Inspect the Wasm files, `.dis` offsets, compiler assembly where available, V8 `.asm` and WebKit `.webkit.asm` files in `build/web-bench/spans/`. WebKit needs a build with optimized disassembly enabled.
 
 To repeat an interface check, run `REA_WABT_BIN_DIRECTORY=/usr/bin rea inspect-wasm-artifact FILE --json` for each file with the appropriate WABT location. Save the two complete records under the keys `left` and `right` in one JSON object, set `scope` to `both`, then run `rea compare-wasm-interfaces INPUT.json --json`. No Wasm execution is needed for this static comparison.
+
+## Moving division out of the cached loop
+
+The [quotient probe](quotient_probe.py) edits the [70e2a38 Wasm text](history/70e2a38/ripples-simd.wat) for one shader. The original cached loop adds two squared distances, shifts right by 8, multiplies by 2731 and shifts right by 13. It then subtracts the phase and keeps five bits. The probe leaves the direct loop and scalar tail alone.
+
+For a squared distance `t = 768q + r` with `0 <= r < 768`, store `P(t) = t + 256q = 1024q + r`. Now `(P(x) + P(y) + 256) >> 10` gives the quotient of `x + y` by 768. The two remainders plus 256 reach 1024 exactly when their sum reaches 768, and cannot reach 2048. The shader clamps coordinates, so each squared distance is at most 848². The existing reciprocal sequence is exact here. If `n = t >> 8`, then `n <= 2809` and `2731n / 8192 = n/3 + n/24576`. The extra term is less than one third, too small to change the integer quotient.
+
+The `scaled` variant packs each column once and adds the bias to the packed row. The `fold` variant also subtracts `phase << 10` from that row. Unsigned wrap changes the shifted result by a multiple of 2²², which leaves the low five bits intact. The `base` and `copy` modules are byte identical.
+
+The [pilot samples](quotient-probe.json) cover resident 960 × 400 frames on Node, Chromium, Firefox and WebKit. After three warmup rounds, each order retained seven shuffled blocks of 180 calls per module. The [harness](pixels.js) checked the final pixel buffer after each block. Both variants had lower medians than both controls in each engine and order. CPU pressure and throttling were observed. These exploratory timings do not establish a compiler speedup or a lead over another language.
+
+Run `python3 bench/web/quotient_probe.py` to reassemble, validate and match all four binary hashes. Add `--cpu N` with an available CPU number to rerun the two orders using the [benchmark prerequisites](README.md). The new samples go to `build/web-bench/quotient/probe.json`. Keep host observation logs local.
