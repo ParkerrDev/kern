@@ -1,0 +1,7 @@
+fn main(op,a,b,c,d) =
+  if op==0 { nv_high(a,b,c,d) } else {
+  if op==1 { nv_adjacent(a,b,c,d) } else {
+  if op==2 { nv_row_side(a,b) } else {
+  if op==3 { nv_goal(a) } else {
+  if op==4 { nv_collapse(a,b,c,d) } else {
+  if op==5 { vl_vertical_side(a,b,c) } else { vl_edge_side(a,b,c,d) } } } } } }

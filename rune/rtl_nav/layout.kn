@@ -1,0 +1,2 @@
+layout NavState { anchor:i32, focus:i32, side:i32, goal:u32 }
+layout NavLanding { at:i32, side:i32, goal:u32 }

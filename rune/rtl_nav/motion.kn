@@ -1,0 +1,129 @@
+  proc nv_set(anchor,focus,side,goal) {
+    if nv_version == 0 || rw_reply[0].status != 0 || side < 0 || side > 1 || nv_goal(goal) == 0 {
+      fail("invalid navigation state");
+    }
+    nv_state[0].anchor = bh_start(bh_boundary(anchor));
+    nv_state[0].focus = bh_start(bh_boundary(focus));
+    nv_state[0].side = side;
+    nv_state[0].goal = goal;
+    return 0;
+  }
+
+  proc nv_prepare(size,mode,version,pixels,width,anywhere) {
+    nv_version = 0;
+    let status = rw_prepare(size,mode,version,pixels,width,anywhere);
+    if status != 0 { return status; }
+    nv_version = version;
+    return nv_set(0,0,0,4294967295);
+  }
+
+  proc nv_shrink(a,b,right) {
+    let low = field_edit(bh_size,a,b,9,0,0,0);
+    let high = bd_max(a,b);
+    let first = bh_row(low,0);
+    let last = bh_row(high,1);
+    var same = 0;
+    if first == last { same = 1; }
+    var low_left = 0;
+    if bh_x[bh_boundary(low)+first] <= bh_x[bh_boundary(high)+last] { low_left = 1; }
+    if nv_high(same,low_left,right,bd_size[0].base) == 1 { return high; }
+    return low;
+  }
+
+  proc nv_arrow(at,side,right) {
+    let base = bd_size[0].base;
+    if base == 1 || bh_mixed == 1 {
+      bh_caret(at,side,f32(0));
+      var to = bh_result[0].prev;
+      var after = bh_result[0].pside;
+      if right == 1 {
+        to = bh_result[0].next;
+        after = bh_result[0].nside;
+      }
+      if to >= 0 {
+        nv_landing[0].at = to;
+        nv_landing[0].side = after;
+        return 0;
+      }
+    }
+    let i = nv_adjacent(bh_boundary(at),bd_size[0].atoms,right,base);
+    nv_landing[0].at = bh_start(i);
+    nv_landing[0].side = 0;
+    return 0;
+  }
+
+  # Ordinary vertical keys start from downstream geometry. Strict
+  # movement preserves the current side and reports a missing row.
+  proc nv_vertical(down,strict_mode) {
+    let at = nv_state[0].focus;
+    let side = nv_state[0].side*strict_mode;
+    let row = bh_row(at,side);
+    var goal = nv_state[0].goal;
+    if goal == 4294967295 { goal = i64(to_bits(bh_x[bh_boundary(at)+row])); }
+    if down == 0 && row == 0 && strict_mode == 0 {
+      nv_landing[0].at = 0;
+      nv_landing[0].side = 0;
+      nv_landing[0].goal = goal;
+      return 0;
+    }
+    let dest_row = row+down*2-1;
+    if dest_row < 0 || dest_row >= bh_count {
+      nv_landing[0].at = -1;
+      nv_landing[0].side = -1;
+      nv_landing[0].goal = 4294967295;
+      return 0;
+    }
+    let middle = (bh_px(bh_lines[dest_row].top)+bh_px(bh_lines[dest_row].bottom))/f32(2);
+    bh_hit(bh_px(goal),middle,f32(0));
+    nv_landing[0].at = bh_result[0].at;
+    nv_landing[0].side = bh_result[0].side;
+    nv_landing[0].goal = goal;
+    return 0;
+  }
+
+  proc nv_strict(down) {
+    if nv_version == 0 || down < 0 || down > 1 { fail("invalid navigation direction"); }
+    return nv_vertical(down,1);
+  }
+
+  proc nv_move(motion,extend) {
+    if nv_version == 0 || motion < 0 || motion > 13 || motion == 2 || motion == 3 ||
+       extend < 0 || extend > 1 { fail("invalid navigation motion"); }
+    let anchor = nv_state[0].anchor;
+    let at = nv_state[0].focus;
+    let side = nv_state[0].side;
+    let forward = motion%2;
+    var goal = 4294967295;
+    if nv_collapse(motion,extend,anchor,at) == 1 {
+      let dest = nv_shrink(anchor,at,forward);
+      return nv_set(dest,dest,0,goal);
+    }
+    var to = -1;
+    var after = vl_vertical_side(motion,side,extend);
+    if motion <= 1 {
+      nv_arrow(at,side,forward);
+      to = nv_landing[0].at;
+      after = nv_landing[0].side;
+    }
+    if motion >= 4 && motion <= 7 {
+      let from_side = nv_row_side(nv_version,side);
+      let row = bh_row(at,from_side);
+      let hard = bh_spans[row].last-bh_spans[row].edge;
+      if row+1 < bh_count && vl_owns(at,bd_lines[row].stop,from_side,hard) != 1 {
+        fail("invalid navigation row");
+      }
+      to = bh_start(bh_spans[row].first);
+      if forward == 1 { to = bh_start(bh_spans[row].edge); }
+      after = vl_edge_side(nv_version,motion,bh_affinity(row,to),0);
+    }
+    if motion == 10 || motion == 11 {
+      nv_vertical(forward,0);
+      to = nv_landing[0].at;
+      var found = 1;
+      if to < 0 { to = -2; found = 0; }
+      if vl_keep(motion,found) == 1 { goal = nv_landing[0].goal; }
+    }
+    let a = field_move(bh_size,anchor,at,motion,extend,to,0);
+    let b = field_move(bh_size,anchor,at,motion,extend,to,1);
+    return nv_set(a,b,after,goal);
+  }

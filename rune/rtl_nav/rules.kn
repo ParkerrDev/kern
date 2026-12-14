@@ -1,0 +1,20 @@
+# A selection on one line collapses to the endpoint drawn in the
+# arrow's direction. On different lines the paragraph decides.
+fn nv_high(same,ordered,right,rtl) =
+  if same==1 { int(ordered==right) } else { int(right!=rtl) }
+
+# A missing same-row neighbor steps one logical grapheme forward
+# when the arrow points along the base direction.
+fn nv_adjacent(i,n,right,rtl) =
+  if 0<=i<=n<=4096 && 0<=right<=1 && 0<=rtl<=1 {
+    if right!=rtl { min(n,i+1) } else { max(0,i-1) }
+  } else { -1 }
+
+fn nv_row_side(version,side) =
+  if version==17 { side } else { 0 }
+
+# The all-ones sentinel is distinct from negative binary32 positions.
+fn nv_goal(bits) =
+  int(bits==4294967295 || 0<=bits<=1266679808 || 2147483648<=bits<=3414163456)
+
+fn nv_collapse(motion,extend,a,b) = int(0<=motion<=5 && extend==0 && a!=b)

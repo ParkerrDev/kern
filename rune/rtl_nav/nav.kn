@@ -1,0 +1,174 @@
+include "field/cluster.kn"
+include "grapheme/properties.kn"
+include "grapheme/rules.kn"
+include "grapheme/layout.kn"
+include "bidi/data.kn"
+include "bidi/rules.kn"
+include "bidi/layout.kn"
+include "font/rules.kn"
+include "font/layout.kn"
+include "rtl/data.kn"
+include "rtl/rules.kn"
+include "rtl/layout.kn"
+include "linebreak/data.kn"
+include "linebreak/rules.kn"
+include "linebreak/layout.kn"
+include "greedy/greedy.kn"
+include "bidi_hit/rules.kn"
+include "bidi_hit/layout.kn"
+include "rtl_wrap/rules.kn"
+include "rtl_wrap/layout.kn"
+layout RtlSize { amount:i32 }
+include "field/key.kn"
+include "field/move.kn"
+include "visual/rules.kn"
+layout NavKey { key:i32, mods:i32 }
+layout NavResult { anchor:i32, focus:i32, side:i32, goal:u32, row:i32, x:u32, up:i32, uside:i32, ux:u32, down:i32, dside:i32, dx:u32 }
+include "rtl_nav/rules.kn"
+include "rtl_nav/layout.kn"
+layout NavRequest { size:i32, mode:i32, version:i32, pixels:i32, width:i32, anywhere:i32, traces:i32 }
+layout NavTrace { anchor:i32, focus:i32, side:i32, goal:u32, count:i32 }
+layout NavCount { count:i32 }
+task {
+  buf gb_text[65536];
+  buf gb_stops: GraphemeStops[1];
+  buf rt_size: RtlSize[1];
+  buf nv_header: NavRequest[1];
+  buf nv_trace: NavTrace[1];
+  buf nv_count: NavCount[1];
+  buf nv_keys: NavKey[64];
+  buf nv_steps: NavResult[64];
+  include "rtl_nav/storage.kn"
+  include "bidi/storage.kn"
+  include "rtl/scratch.kn"
+  include "linebreak/storage.kn"
+  include "bidi_hit/storage.kn"
+  include "rtl_wrap/storage.kn"
+  include "grapheme/scan.kn"
+  include "bidi/explicit.kn"
+  include "bidi/resolve.kn"
+  include "bidi/analyze.kn"
+  include "bidi/order.kn"
+  include "font/sfnt.kn"
+  include "font/cmap.kn"
+  include "font/features.kn"
+  include "font/position.kn"
+  include "font/substitute.kn"
+  include "rtl/script.kn"
+  include "rtl/glyph.kn"
+  include "rtl/mirror.kn"
+  include "rtl/components.kn"
+  include "rtl/bank.kn"
+  include "linebreak/lookup.kn"
+  include "linebreak/scan.kn"
+  include "bidi_hit/index.kn"
+  include "bidi_hit/cursor.kn"
+  include "bidi_hit/selection.kn"
+  include "rtl_wrap/metrics.kn"
+  include "rtl_wrap/runs.kn"
+  include "rtl_wrap/paragraph.kn"
+  include "rtl_nav/motion.kn"
+
+  proc nv_step(i) {
+    let key = nv_keys[i].key;
+    let mods = nv_keys[i].mods;
+    if key < 0 || key > 5 || mods < 0 || (mods > 3 && (mods < 8 || mods > 11)) {
+      fail("invalid navigation key");
+    }
+    nv_move(field_key(key,0,mods,0,1),field_key(key,0,mods,0,2));
+    let at = nv_state[0].focus;
+    let side = nv_state[0].side;
+    bh_caret(at,side,f32(0));
+    nv_steps[i].anchor = nv_state[0].anchor;
+    nv_steps[i].focus = at;
+    nv_steps[i].side = side;
+    nv_steps[i].goal = nv_state[0].goal;
+    nv_steps[i].row = bh_result[0].row;
+    nv_steps[i].x = bh_result[0].x0;
+    nv_strict(0);
+    nv_steps[i].up = nv_landing[0].at;
+    nv_steps[i].uside = nv_landing[0].side;
+    nv_steps[i].ux = nv_landing[0].goal;
+    nv_strict(1);
+    nv_steps[i].down = nv_landing[0].at;
+    nv_steps[i].dside = nv_landing[0].side;
+    nv_steps[i].dx = nv_landing[0].goal;
+    return 0;
+  }
+
+  proc nv_play() {
+    var pos = 0;
+    while pos < NavTrace.size {
+      let n = read(0,nv_trace,pos,NavTrace.size-pos);
+      if n == 0 { fail("short navigation trace"); }
+      pos = pos+n;
+    }
+    let count = nv_trace[0].count;
+    if count < 1 || count > 64 { fail("invalid navigation trace length"); }
+    pos = 0;
+    while pos < count*NavKey.size {
+      let n = read(0,nv_keys,pos,count*NavKey.size-pos);
+      if n == 0 { fail("short navigation keys"); }
+      pos = pos+n;
+    }
+    if rw_reply[0].status == 0 {
+      nv_set(nv_trace[0].anchor,nv_trace[0].focus,nv_trace[0].side,nv_trace[0].goal);
+      var i = 0;
+      while i < count {
+        nv_step(i);
+        i = i+1;
+      }
+      i = 0;
+      while i < count {
+        let boxes = bh_select(nv_steps[i].anchor,nv_steps[i].focus);
+        nv_count[0].count = boxes;
+        write(1,nv_steps,i*NavResult.size,NavResult.size);
+        write(1,nv_count,0,NavCount.size);
+        if boxes > 0 { write(1,bh_boxes,0,boxes*HitBox.size); }
+        i = i+1;
+      }
+    }
+    return 0;
+  }
+
+  proc main() {
+    rt_load();
+    var batch = 0;
+    while batch <= 256 {
+      var pos = read(0,nv_header,0,NavRequest.size);
+      if pos == 0 { return 0; }
+      if batch == 256 { fail("navigation batch limit"); }
+      while pos < NavRequest.size {
+        let n = read(0,nv_header,pos,NavRequest.size-pos);
+        if n == 0 { fail("short navigation header"); }
+        pos = pos+n;
+      }
+      let size = nv_header[0].size;
+      let count = nv_header[0].traces;
+      if size < 0 || size > 4096 || count < 1 || count > 4096 { fail("invalid navigation header"); }
+      pos = 0;
+      while pos < size {
+        let n = read(0,gb_text,pos,size-pos);
+        if n == 0 { fail("short navigation text"); }
+        pos = pos+n;
+      }
+      let status = nv_prepare(size,nv_header[0].mode,nv_header[0].version,
+                              nv_header[0].pixels,nv_header[0].width,nv_header[0].anywhere);
+      write(1,rw_reply,0,WrapReply.size);
+      if status == 0 {
+        write(1,bh_lines,0,rw_reply[0].lines*HitLine.size);
+        write(1,rw_rows,0,rw_reply[0].lines*WrapRow.size);
+        write(1,rw_order,0,rw_reply[0].atoms*WrapOrder.size);
+        write(1,rt_clusters,0,rw_reply[0].atoms*RtlCluster.size);
+        write(1,rt_glyphs,0,rw_reply[0].glyphs*RtlGlyph.size);
+      }
+      var i = 0;
+      while i < count {
+        nv_play();
+        i = i+1;
+      }
+      batch = batch+1;
+    }
+    return 0;
+  }
+}

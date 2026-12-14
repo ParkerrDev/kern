@@ -1,0 +1,18 @@
+law left(o,r) req 0<=o<=1 && 0<=r<=1 = main(0,1,o,0,r)==1-o
+law right(o,r) req 0<=o<=1 && 0<=r<=1 = main(0,1,o,1,r)==o
+law across(o,k) req 0<=k<=1 = main(0,0,o,k,0)==k && main(0,0,o,k,1)==1-k
+law forward(i,n) req 0<=i<n<=4096 = main(1,i,n,1,0)==i+1 && main(1,i,n,0,1)==i+1
+law backward(i,n) req 0<i<=n<=4096 = main(1,i,n,0,0)==i-1 && main(1,i,n,1,1)==i-1
+law clamp(n,r) req 0<=n<=4096 && 0<=r<=1 = main(1,0,n,r,r)==0 && main(1,n,n,1-r,r)==n
+law invalid(i,n) req i<0 || i>n || n>4096 = main(1,i,n,0,1)==-1
+law edge(s) req 0<=s<=1 = main(2,17,s,0,0)==s && main(2,18,s,0,0)==0
+law free(n) req n==4294967295 = main(3,n,0,0,0)==1 && main(3,-1,0,0,0)==0
+law signed(n) req 0<=n<=1266679808 = main(3,n,0,0,0)==1 && main(3,n+2147483648,0,0,0)==1
+law too_far(n) req 1266679808<n<2147483647 = main(3,n,0,0,0)==0 && main(3,n+2147483648,0,0,0)==0
+law shift(m,a,b) = main(4,m,1,a,b)==0
+law shrink(m,a,b) req 0<=m<=5 && a!=b = main(4,m,0,a,b)==1
+law stay(m,a) = main(4,m,0,a,a)==0
+law line(m,a,b) req 6<=m<=13 = main(4,m,0,a,b)==0
+law vertical(m,s) req 10<=m<=13 && 0<=s<=1 = main(5,m,s,1,0)==s && main(5,m,s,0,0)==0
+law soft(m) req m==5 || m==7 = main(6,17,m,1,0)==1 && main(6,18,m,1,0)==0
+law hard(v,m) = main(6,v,m,0,0)==0

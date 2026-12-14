@@ -3,7 +3,7 @@
 use parley::Affinity;
 use rune_core::tok::TextStyle;
 use rune_edit::{Key, KeyEvent, KeyPlatform, Mods, TextEdit};
-use rune_text::{RichLayoutOptions, TextFlow, TextSystem};
+use rune_text::{Direction, RichLayoutOptions, TextFlow, TextSystem};
 use std::io::{self, Read, Write};
 
 fn invalid() -> io::Error {
@@ -111,7 +111,31 @@ fn event(input: &mut impl Read) -> io::Result<KeyEvent> {
     Ok(KeyEvent { key, mods })
 }
 
+fn selection(field: &TextEdit, flow: TextFlow<'_>, out: &mut impl Write) -> io::Result<()> {
+    let TextFlow::Single(layout) = flow else {
+        return Err(invalid());
+    };
+    let (lo, hi) = field.range();
+    let boxes = rune_text::range_boxes(layout, lo, hi, false);
+    if boxes.len() > 8192 {
+        return Err(invalid());
+    }
+    put(out, boxes.len())?;
+    for (bb, row) in boxes.into_iter().take(8192) {
+        put(out, row)?;
+        for coord in [bb.x0, bb.y0, bb.x1, bb.y1] {
+            let px = coord as f32;
+            if !px.is_finite() {
+                return Err(invalid());
+            }
+            goal(out, Some(px))?;
+        }
+    }
+    Ok(())
+}
+
 fn trace(
+    mixed: bool,
     text: &str,
     flow: TextFlow<'_>,
     input: &mut impl Read,
@@ -143,24 +167,72 @@ fn trace(
             return Err(invalid());
         }
         snapshot(&field, flow, column, out)?;
+        if mixed {
+            selection(&field, flow, out)?;
+        }
     }
     Ok(())
+}
+
+// The optional RTL mode supplies only the two explicit test faces.
+static RTL_FACES: std::sync::OnceLock<[Vec<u8>; 2]> = std::sync::OnceLock::new();
+
+fn rtl_system() -> io::Result<TextSystem> {
+    let mut paths = std::env::args_os().skip(2);
+    let mut load = || -> io::Result<Vec<u8>> {
+        let file = std::fs::File::open(paths.next().ok_or_else(invalid)?)?;
+        let mut bytes = Vec::new();
+        file.take(4194305).read_to_end(&mut bytes)?;
+        if bytes.is_empty() || bytes.len() > 4194304 {
+            return Err(invalid());
+        }
+        Ok(bytes)
+    };
+    RTL_FACES.set([load()?, load()?]).map_err(|_| invalid())?;
+    let [arabic, inter] = RTL_FACES.get().ok_or_else(invalid)?;
+    Ok(TextSystem::new(
+        &[arabic, inter],
+        ("Noto Sans Arabic, Inter", "Inter"),
+    ))
+}
+
+fn options(input: &mut impl Read, mixed: bool) -> io::Result<(RichLayoutOptions, u16)> {
+    let mut opts = RichLayoutOptions::new();
+    let mut pixels = 16;
+    if mixed {
+        opts = opts.direction(match read(input, 2)? {
+            0 => Direction::Auto,
+            1 => Direction::Ltr,
+            _ => Direction::Rtl,
+        });
+        pixels = u16::try_from(read(input, 128)?).map_err(|_| invalid())?;
+        if pixels == 0 {
+            return Err(invalid());
+        }
+    }
+    if read(input, 1)? == 1 {
+        opts = opts.wrap_anywhere();
+    }
+    Ok((opts, pixels))
 }
 
 fn main() -> io::Result<()> {
     rune_text::set_system_fonts(false);
     rune_text::set_pretty_wrap(false);
-    let mut system = TextSystem::default();
+    let mixed = std::env::args().nth(1).as_deref() == Some("--rtl");
+    let mut system = if mixed {
+        rtl_system()?
+    } else {
+        TextSystem::default()
+    };
     let mut input = io::stdin().lock();
     let mut out = io::BufWriter::new(io::stdout().lock());
     let mut data = [0; 4096];
     for _ in 0..read(&mut input, 256)? {
         let size = read(&mut input, data.len())?;
-        let width = u16::try_from(read(&mut input, 4096)?).map_err(|_| invalid())?;
-        let mut opts = RichLayoutOptions::new();
-        if read(&mut input, 1)? == 1 {
-            opts = opts.wrap_anywhere();
-        }
+        let limit = if mixed { 65535 } else { 4096 };
+        let width = u16::try_from(read(&mut input, limit)?).map_err(|_| invalid())?;
+        let (opts, pixels) = options(&mut input, mixed)?;
         let count = read(&mut input, 65536)?;
         let bytes = data.get_mut(..size).ok_or_else(invalid)?;
         input.read_exact(bytes)?;
@@ -168,15 +240,17 @@ fn main() -> io::Result<()> {
         let layout = system.layout_rich_with(
             text,
             &[],
-            TextStyle::new(16.0, 400.0),
+            TextStyle::new(f32::from(pixels), 400.0),
             1.0,
             Some(f32::from(width)),
             opts,
         );
         let flow = TextFlow::Single(&layout);
-        geometry(flow, &mut out)?;
+        if !mixed {
+            geometry(flow, &mut out)?;
+        }
         for _ in 0..count {
-            trace(text, flow, &mut input, &mut out)?;
+            trace(mixed, text, flow, &mut input, &mut out)?;
         }
     }
     out.flush()

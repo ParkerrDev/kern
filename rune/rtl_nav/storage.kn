@@ -1,0 +1,3 @@
+  buf nv_state: NavState[1];
+  buf nv_landing: NavLanding[1];
+  var nv_version;
