@@ -30939,7 +30939,7 @@
     "vectorBackend": {
       "label": "Checked SIMD loops",
       "path": "src/task_vector.s",
-      "sha256": "21962121704d725581c8bb53e776f30339c936975f9fd7b948a330d31cd13ffd"
+      "sha256": "dcbc0c575031d9e9825a168cb2cec9b92671351d0b56fad9621c0961d870f5c1"
     },
     "vectorRun": {
       "label": "Profile checks with SIMD enabled",
@@ -31009,7 +31009,7 @@
     "rotationTests": {
       "label": "Branch, operand and division tests",
       "path": "tests/rotation.py",
-      "sha256": "705e7fbc774e9b2e50978a3330ee19ffc272b91088c44fcbd0adaefb7a49d50b"
+      "sha256": "aab65174a20197a10d1429f1256654c86d0935428e18d4b5578e9eee29211707"
     },
     "pairSource": {
       "label": "Kern pair scheduling and storage laws",

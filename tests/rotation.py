@@ -222,6 +222,15 @@ def periodic(work, arch):
         image = (work/"optimized").read_bytes()
         require((marker in image) == active, ("periodic GCD entry", arch, order, d))
         if active:
+            # Check every entry, even the padding beyond a shorter period.
+            # The expected pieces here are independent of the compiler.
+            factors = {2: (2,), 81: (81,), 360360: (117, 88, 35),
+                       127*113*109: (127, 113, 109), 97*101: (101, 97),
+                       64: (64,), 30030: (110, 91, 3)}[d]
+            pieces = (*factors, *(1 for _ in range(3-len(factors))))
+            tables = b"".join(struct.pack("<H", gcd(piece, j))
+                              for piece in pieces for j in range(142))
+            require(tables in image, ("incorrect GCD table", d))
             for cpu in ("qemu64,avx=off", "max,avx2=off", "max"):
                 execute([work/"optimized"], ["qemu-x86_64-static", "-cpu", cpu],
                         "".join(want).encode())

@@ -946,14 +946,27 @@ t_gcd_range:
     shl ecx,1
     jmp 5b
 3:  mov [gcd_period+r8*4],ecx
-    xor r11d,r11d
-4:  mov eax,r11d
-    mov edi,r10d
-    call .Lgcd_euclid
-    mov [rsi+r11*2],ax
-    inc r11d
-    cmp r11d,GCD_WORDS
-    jb 4b
+    # Visit the divisors in increasing order. Each write replaces a
+    # smaller common divisor. The last write at j is gcd(piece,j).
+    mov rdi,rsi
+    mov ecx,GCD_WORDS
+    mov eax,1
+    rep stosw
+    mov ecx,2
+4:  cmp ecx,r10d
+    ja 7f
+    mov eax,r10d
+    xor edx,edx
+    div ecx
+    test edx,edx
+    jnz 6f
+5:  mov [rsi+rdx*2],cx
+    add edx,ecx
+    cmp edx,GCD_WORDS
+    jb 5b
+6:  inc ecx
+    jmp 4b
+7:
     add rsi,GCD_BYTES
     inc r8d
     cmp r8d,3
