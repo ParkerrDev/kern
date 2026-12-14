@@ -7,9 +7,10 @@ from tempfile import TemporaryDirectory
 
 from native.stream.build import CPUS, HEADER, TARGETS
 from rune import bundle
-from rune.apng import build as png_build
 from rune.apng import cases as png_cases
 from rune.apng import replay_apng
+from rune.webp import cases as webp_cases
+from rune.webp import replay_webp
 
 from .build import HERE
 from .capture import REVISION
@@ -26,19 +27,34 @@ STATS = {
 }
 
 
-def shared(*, apng=False):
-    names = replay_apng.PROGRAMS if apng else PROGRAMS
+SUITES = {
+    "animated": (PROGRAMS, STATS, write_cases, "cases.json"),
+    "apng": (
+        replay_apng.PROGRAMS,
+        replay_apng.STATS,
+        png_cases.write_cases,
+        "apng.json",
+    ),
+    "webp": (
+        webp_cases.PROGRAMS,
+        replay_webp.STATS,
+        webp_cases.write_cases,
+        "webp.json",
+    ),
+}
+
+
+def shared(suite):
+    names, _, generate, filename = SUITES[suite]
     code = sources()
     with TemporaryDirectory() as tmp:
-        corpus = Path(tmp) / ("apng.json" if apng else "cases.json")
-        if apng:
-            png_cases.write_cases(corpus)
-        else:
-            write_cases(corpus)
+        corpus = Path(tmp) / filename
+        generate(corpus)
         files = {name: (HERE / name).read_bytes() for name in COMMON}
-        files[corpus.name] = corpus.read_bytes()
-        if apng:
-            files["replay_apng.py"] = (png_build.HERE / "replay_apng.py").read_bytes()
+        files[filename] = corpus.read_bytes()
+        if suite != "animated":
+            entry = f"replay_{suite}.py"
+            files[entry] = (HERE.parent / suite / entry).read_bytes()
         inputs = tuple(files)
         files["LICENSE"] = (HERE.parent / "LICENSE").read_bytes()
         for name in names:
@@ -61,10 +77,10 @@ def embedded(image, cpu):
     return image[pos : pos + size]
 
 
-def verify(report, files, *, apng=False):
+def verify(report, files, *, suite="animated"):
     rows = bundle.receipts(report, REVISION)
-    common, inputs, programs = shared(apng=apng)
-    stats = replay_apng.STATS if apng else STATS
+    common, inputs, programs = shared(suite)
+    stats = SUITES[suite][1]
     if any(files[name] != data for name, data in common.items()):
         raise ValueError("changed replay, corpus or source")
     names = set(common)
@@ -87,8 +103,8 @@ def verify(report, files, *, apng=False):
         raise ValueError("unexpected archive member")
 
 
-def package(folder, receipts, output, *, apng=False):
-    files, inputs, programs = shared(apng=apng)
+def package(folder, receipts, output, *, suite="animated"):
+    files, inputs, programs = shared(suite)
     for target, (_, system) in TARGETS.items():
         kit = folder / target
         if any((kit / name).read_bytes() != files[name] for name in inputs):
@@ -96,7 +112,7 @@ def package(folder, receipts, output, *, apng=False):
         for name in programs:
             exe = name + (".exe" if system == "windows" else "")
             files[f"{target}/{exe}"] = (kit / exe).read_bytes()
-    verify(json.loads(receipts.read_bytes()), files, apng=apng)
+    verify(json.loads(receipts.read_bytes()), files, suite=suite)
     bundle.write(output, files, programs)
 
 
@@ -105,6 +121,9 @@ if __name__ == "__main__":
     cli.add_argument("kits", type=Path)
     cli.add_argument("receipts", type=Path)
     cli.add_argument("archive", type=Path)
-    cli.add_argument("--apng", action="store_true")
+    mode = cli.add_mutually_exclusive_group()
+    for suite in ("apng", "webp"):
+        mode.add_argument(f"--{suite}", action="store_const", dest="suite", const=suite)
+    cli.set_defaults(suite="animated")
     args = cli.parse_args()
-    package(args.kits, args.receipts, args.archive, apng=args.apng)
+    package(args.kits, args.receipts, args.archive, suite=args.suite)

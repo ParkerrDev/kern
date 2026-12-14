@@ -1,4 +1,4 @@
-"""Check the six released pairs of programs without downloading or executing them."""
+"""Check the released desktop programs without downloading or executing them."""
 
 import json
 import unittest
@@ -9,13 +9,13 @@ from zipfile import ZipFile
 from rune.animated.download import PROGRAMS, verify
 from rune.apng.replay_apng import PROGRAMS as PNG_PROGRAMS
 from rune.bundle import digest
+from rune.webp.cases import PROGRAMS as WEBP_PROGRAMS
 
 DOCS = Path(__file__).resolve().parents[2] / "docs"
 
 
 class Download(unittest.TestCase):
     name = "animated"
-    apng = False
     programs = PROGRAMS
 
     @classmethod
@@ -30,7 +30,7 @@ class Download(unittest.TestCase):
             self.archive.with_suffix(".sha256").read_text(),
             f"{digest(self.archive.read_bytes())}  {self.archive.name}\n",
         )
-        verify(self.report, self.files, apng=self.apng)
+        verify(self.report, self.files, suite=self.name)
         with ZipFile(self.archive) as archive:
             self.assertEqual(len(archive.infolist()), len(self.files))
             for item in archive.infolist():
@@ -49,20 +49,24 @@ class Download(unittest.TestCase):
             report = deepcopy(self.report)
             report["results"][0][key] = value
             with self.subTest(key=key), self.assertRaises(ValueError):
-                verify(report, self.files, apng=self.apng)
+                verify(report, self.files, suite=self.name)
 
     def test_damaged_programs_and_inputs(self):
         for name, data in self.files.items():
             changed = self.files.copy()
             changed[name] = data[:-1] + bytes([data[-1] ^ 1])
             with self.subTest(name=name), self.assertRaises(ValueError):
-                verify(self.report, changed, apng=self.apng)
+                verify(self.report, changed, suite=self.name)
 
 
 class ApngDownload(Download):
     name = "apng"
-    apng = True
     programs = PNG_PROGRAMS
+
+
+class WebpDownload(Download):
+    name = "webp"
+    programs = WEBP_PROGRAMS
 
 
 if __name__ == "__main__":
