@@ -286,6 +286,18 @@ and resumes scalar addition at the start of that block. The probe can
 read ahead inside the validated slice. A scalar tail handles any remaining
 whole words.
 
+For `wrap_sum64`, x86-64 uses four SSE2 accumulators and processes
+one 64-byte group per iteration below 512 bytes. Larger inputs use
+two groups per iteration. An odd group count starts in the second
+half of the loop. At 512 KiB and above, the helper checks for
+AVX2 and OS vector support on each call. This keeps the cost of
+feature detection off shorter sums. On the wide path it first adds
+up to three whole words to reach a 32-byte boundary if the start is
+word-aligned. Other starts use unaligned loads. Two AVX2 accumulators
+hold eight lanes including the prefix sum. Both paths fold to one
+word and add the remaining zero to seven words in pairs, stopping
+after the first addition of a pair for an odd count.
+
 ## UTF-8 prefixes
 
 `utf8` uses the word sum's inputs: base, capacity, start and byte count in rdi, rsi, rdx and rcx or x0 through x3. The value is the absolute end of the longest well-formed prefix. The status is 0, or -1 for a malformed slice, which stops the task. The x86-64 helper tests 16 bytes at a time with `pmovmskb` and uses xmm0. The AArch64 helper uses `umaxv` with v0 and v1. Neither reads outside the slice. A block with a byte at or above 0x80 is checked sequence by sequence against Unicode table 3-7.

@@ -79,8 +79,8 @@ with tempfile.TemporaryDirectory(dir=PROJECT/"build") as tmp:
     })
     replay_model(Path(tmp), "Slices", {
         "propext": "mask_ok skip_equal first_mismatch skip_blocks fold_residue",
-        "propext, Quot.sound": "within arm_lane all_lanes append_checked ordered push_total modular_correct zero_seed highBits",
-        "propext, Classical.choice, Quot.sound": "range_guard word_width x86_lane signed_correct biased smallBlock",
+        "propext, Quot.sound": "within arm_lane all_lanes append_checked ordered push_total modular_correct zero_seed fold_halves seeded highBits",
+        "propext, Classical.choice, Quot.sound": "range_guard word_width x86_lane signed_correct biased smallBlock align_prefix group_plan full_group",
     })
     replay_model(Path(tmp), "Probing", {
         "propext": "cycle_all covers_write",

@@ -29267,7 +29267,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "391329a29bef509cb56c6fe39d9194ff4bbf5f87f28e7ac53981ab5ee355ebf6"
+      "sha256": "180ab5bf74ced321c78dae0dbaf87f308808a8410bd91a5f999b3bbe3e94e1b5"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -30757,17 +30757,17 @@
     "sliceModel": {
       "label": "Vector comparisons and word reductions",
       "path": "proofs/Slices.lean",
-      "sha256": "e85d19af094fd4bee2238857011e486747b50fee31371cb6cb60d39754a793f4"
+      "sha256": "daceb30a1e4e2ffddd795385c60d5d7431d3bcaf04ba783e53c680db58fc95f9"
     },
     "sliceGuard": {
       "label": "Protected slice checks",
       "path": "tests/slices.c",
-      "sha256": "c62db7029968a31608fd89d406b4d9521fa7ae0f5fcf5c14b5b71ee7b965bc02"
+      "sha256": "4b0e8bbce7068daece0164baa7fdb6c49b4c2d18885a089f740b506830176ab6"
     },
     "sliceTests": {
       "label": "Assembly and language checks",
       "path": "tests/slices.py",
-      "sha256": "c1f1e92d1b10c49d5b1097ada0437e1a35c751cd6698b13b16c59c7c3c7fc088"
+      "sha256": "c7e9933c208c6f3e33172402b7d1c5e7c55914c2508d571969ce796da605f5cf"
     },
     "sliceLaws": {
       "label": "Six signed range claims",
@@ -30787,7 +30787,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "5a8fab93ccf1c7ea0d8aa5cbd4d4be11d560e084dfc8f8c478bba7ba289b9eb3"
+      "sha256": "56de6fc4426ef58786871645e021f4a123ae7ea5e2d7cb0f0f85568243a6f198"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -30832,7 +30832,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "661812627a7c37df7b2e46e81b60097633aee1bbdf9cb647bfbe6116ea477424"
+      "sha256": "641d4fee8e434868ce515ab0c39f9f8e25bc9ab11202526df7679686a750c074"
     },
     "microBench": {
       "label": "192 paired intervals",
@@ -31877,7 +31877,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "5a8fab93ccf1c7ea0d8aa5cbd4d4be11d560e084dfc8f8c478bba7ba289b9eb3"
+      "sha256": "56de6fc4426ef58786871645e021f4a123ae7ea5e2d7cb0f0f85568243a6f198"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",

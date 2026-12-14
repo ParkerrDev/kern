@@ -550,7 +550,50 @@ static int moves(void) {
     return 0;
 }
 
+static Byte reduction[11*PAGE] __attribute__((aligned(PAGE)));
+
+static int modular_slice(Byte *base, Word capacity, Word start, Word n) {
+    Word total=0;
+    for (Word i=0;i<n;i+=8) {
+        Word w=0;
+        for (Word j=0;j<8;j++) w|=(Word)base[start+i+j]<<(8*j);
+        total+=w;
+    }
+    return equal(modular(base,capacity,start,n),total);
+}
+
+static int long_sums(void) {
+    Byte *base=reduction+PAGE;
+    const Word size=9*PAGE, cutoff=8*PAGE;
+    Byte *end=base+size;
+    if (protect(reduction,PAGE,0) || protect(end,PAGE,0)) return 87;
+    Word state=527;
+    for (Word i=0;i<size;i++) {
+        state=state*6364136223846793005UL+1;
+        base[i]=state>>56;
+    }
+    if (protect(base,size,1)) return 88;
+    // Both guarded edges, both group parities and every remainder at the cutoff.
+    for (Word n=cutoff-136;n<=cutoff+136;n+=8) {
+        if (!modular_slice(base,size,0,n)) return 89;
+        if (!modular_slice(base,size,size-n,n)) return 90;
+    }
+    for (Word n=384;n<=640;n+=8) {
+        if (!modular_slice(base,size,size-n,n)) return 93;
+    }
+    for (Word offset=0;offset<32;offset++) {
+        Word n=cutoff+8*offset;
+        if (!modular_slice(base,offset+n,offset,n)) return 91;
+    }
+    if (modular(end,cutoff+1,0,cutoff+1).status!=-1 ||
+        modular(end,cutoff,1,cutoff).status!=-1 ||
+        modular(end,cutoff,~0UL,cutoff).status!=-1) return 92;
+    return 0;
+}
+
 int check(void) {
+    int long_result=long_sums();
+    if (long_result) return long_result;
     int large_result=long_searches();
     if (large_result) return large_result;
     int copied=moves();

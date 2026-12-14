@@ -205,6 +205,16 @@ make micro-test
 
 [The Lean model](../proofs/Slices.lean) reuses the checked-prefix model in Micro. It proves the subtraction guard, byte-count divisibility, bounds for individual loads, equality masks for x86 and ARM, and the reduction of four groups of sixteen lanes. An equal prefix can be skipped. The first differing byte alone decides ordering. Grouping four signed checks preserves the unbounded integer reference including failure. Regrouping eight modular lanes preserves the sequential word result. For any initial word, the sequential result equals the initial value plus the mathematical sum modulo 2^64. Starting all eight lanes at zero therefore returns the low 64 bits of the full sum.
 
+For modular sums, `align_prefix` bounds the prefix at three words
+and leaves a full group at the wide path threshold. `seeded` puts
+that prefix sum in one lane and proves the result for the whole list.
+`fold_halves` verifies the order of the AVX2 additions. `group_plan`
+splits a valid count into pairs of groups, an optional single group
+and a tail of at most seven words. `full_group` justifies the last
+legal group start. These are model proofs. Protected pages test the
+emitted helpers on both sides of 512 KiB and at every alignment
+modulo 32.
+
 For the checked x86-64 reduction, `biased` characterizes the signed range
 accepted after adding 2^32 modulo 2^64. `highBits` proves that combining
 biased words with bitwise OR preserves the range test. Given the resulting

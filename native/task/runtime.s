@@ -1686,36 +1686,103 @@ tx_sum64_end:
 
 tx_wrap_sum64:
     tx_word_slice
+    .macro tx_wrap_group
+        .irp n,0,1,2,3
+            movups xmm4,[rdi+16*\n]
+            paddq xmm\n,xmm4
+        .endr
+        add rdi,64
+    .endm
     cmp rcx,64
-    jb 2f
+    jb .Lwrap_tail
     pxor xmm0,xmm0
     pxor xmm1,xmm1
     pxor xmm2,xmm2
     pxor xmm3,xmm3
-1:
-    .irp n,0,1,2,3
-        movdqu xmm4,[rdi+16*\n]
-        paddq xmm\n,xmm4
-    .endr
-    add rdi,64
+    # A single group per trip skips the parity branch for short sums.
+    cmp rcx,512
+    jae .Lwrap_vectors
+1:  tx_wrap_group
     sub rcx,64
     cmp rcx,64
     jae 1b
-    paddq xmm0,xmm1
-    paddq xmm2,xmm3
+.Lwrap_total:
     paddq xmm0,xmm2
+    paddq xmm1,xmm3
+    paddq xmm0,xmm1
+.Lwrap_fold:
     movhlps xmm1,xmm0
     paddq xmm0,xmm1
     movq rax,xmm0
-2:  test rcx,rcx
+.Lwrap_tail:
+    # Zero to seven whole words. Stop after the first word of an odd pair.
+    test ecx,ecx
     jz 4f
 3:  add rax,[rdi]
-    add rdi,8
-    sub rcx,8
+    sub ecx,8
+    jz 4f
+    add rdi,16
+    add rax,[rdi-8]
+    sub ecx,8
     jnz 3b
 4:  ret
 9:  mov edx,-1
     ret
+.Lwrap_vectors:
+    # Pay for CPUID and OS state checks only at 512 KiB or more.
+    cmp rcx,524288
+    jae .Lwrap_probe
+.Lwrap_base:
+    # The last full group starts below end - 63. Enter halfway for odd counts.
+    lea rsi,[rdi+rcx-63]
+    test cl,64
+    jnz 2f
+1:  tx_wrap_group
+2:  tx_wrap_group
+    .purgem tx_wrap_group
+    cmp rdi,rsi
+    jb 1b
+    and ecx,63
+    jmp .Lwrap_total
+.Lwrap_probe:
+    push rbx
+    mov rsi,rcx
+    tx_classify eax
+    pop rbx
+    mov rcx,rsi
+    xor edx,edx
+    cmp eax,2
+    jne .Lwrap_base
+    xor eax,eax
+    # Align in at most three whole words. Keep byte-misaligned slices intact.
+    test dil,7
+    jnz .Lwrap_seed
+    jmp 6f
+5:  add rax,[rdi]
+    add rdi,8
+    sub rcx,8
+6:  test dil,31
+    jnz 5b
+.Lwrap_seed:
+    vmovq xmm0,rax
+    vpxor xmm1,xmm1,xmm1
+    lea rsi,[rdi+rcx-63]
+    test cl,64
+    jnz 2f
+1:  vpaddq ymm0,ymm0,[rdi]
+    vpaddq ymm1,ymm1,[rdi+32]
+    add rdi,64
+2:  vpaddq ymm0,ymm0,[rdi]
+    vpaddq ymm1,ymm1,[rdi+32]
+    add rdi,64
+    cmp rdi,rsi
+    jb 1b
+    and ecx,63
+    vpaddq ymm0,ymm0,ymm1
+    vextracti128 xmm1,ymm0,1
+    vzeroupper
+    paddq xmm0,xmm1
+    jmp .Lwrap_fold
 tx_wrap_sum64_end:
 .purgem tx_word_slice
 

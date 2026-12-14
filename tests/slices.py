@@ -174,7 +174,7 @@ def protected(work,arch,runner,images):
         else:
             block = code.split("tx_"+name+":")[1].split("tx_"+name+"_end:")[0]
             header = ".intel_syntax noprefix\n"
-            if name in ("findbyte","cmpbytes"):
+            if name in ("findbyte","cmpbytes","wrap_sum64"):
                 header += code[code.index(".macro tx_byte_range"):code.index("tx_findbyte:")]
             if name in ("sum64","wrap_sum64","copybytes"):
                 macro = ".macro copy_spans" if name == "copybytes" else ".macro tx_word_slice"
@@ -211,10 +211,11 @@ def scan_profiles(work):
         for op,encoding,expected in (("cpuid","0fa2",True),("xgetbv","0f01d0",xcr),
                                      ("vpmovmskb","c5fdd7d5",wide),
                                      ("vpand","c5fddbe1",wide),
+                                     ("vpaddq","c5fdd407",wide),
                                      ("vmovdqa","c4c17d7f00",xcr),("vzeroupper","c5f877",xcr)):
             present = op in text or any(bytes.fromhex(encoding) in bytes.fromhex(b) for b in blocks)
             require(present==expected,(cpu,op,expected))
-    print("x86_64 baseline, AVX without AVX2 and AVX2 scan, comparison and copy paths passed",flush=True)
+    print("x86_64 baseline, AVX without AVX2 and AVX2 scan, comparison, modular sum and copy paths passed",flush=True)
 
 
 def compile_task(work,arch,code,opt,error=None):

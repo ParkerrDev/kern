@@ -163,6 +163,32 @@ theorem zero_seed (xs : List Word) :
   rw [modular_correct, fold_residue, show (total ⟨0,0,0,0,0,0,0,0⟩).toNat = 0 by decide,
     Nat.zero_add]
 
+/- Combine the low and high halves after adding the two 256-bit banks. -/
+theorem fold_halves (v : Bank) :
+    ((v.a+v.e)+(v.c+v.g)) + ((v.b+v.f)+(v.d+v.h)) = total v := by
+  unfold total
+  ac_rfl
+
+theorem seeded (pre rest : List Word) :
+    (byEight ⟨pre.foldl (· + ·) 0,0,0,0,0,0,0,0⟩ rest).toNat =
+      ((pre ++ rest).map BitVec.toNat).sum % 2^64 := by
+  rw [modular_correct, ← zero_seed (pre ++ rest), modular_correct, List.foldl_append]
+  simp [total]
+
+theorem align_prefix (addr count : Nat) (big : 524288 ≤ count) :
+    let k := if addr % 8 = 0 then ((32 - addr % 32) % 32) / 8 else 0
+    k ≤ 3 ∧ 8*k + 64 ≤ count ∧ (addr % 8 = 0 → (addr + 8*k) % 32 = 0) := by
+  dsimp only
+  split <;> omega
+
+theorem group_plan (n : Nat) (valid : n % 8 = 0) :
+    n = 128*(n/128) + 64*((n/64)%2) +
+      16*((n%64)/16) + 8*((n/8)%2) ∧ n % 64 ≤ 56 := by
+  omega
+
+theorem full_group (cursor limit : Nat) : cursor < limit - 63 ↔ cursor + 64 ≤ limit := by
+  omega
+
 
 /- Biasing a signed word puts this interval at the bottom of the unsigned
    range. A single nonzero high bit disqualifies the whole block. -/
