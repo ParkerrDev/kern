@@ -1,0 +1,233 @@
+# Replay a normalized batch of five-field floating point programs.
+# Register precision follows the operands actually read by each instruction.
+task {
+  buf data[10485760];
+  var cursor;
+  var end;
+  words op[4096];
+  words dest[4096];
+  words left[4096];
+  words right[4096];
+  words imm:u64[4096];
+  words start[65];
+  words input:f64[256];
+  words reg:f64[12];
+  words wide[12];
+  var cols;
+  var registers;
+  var baseWide;
+  var cycle;
+  var clip:f64;
+  var eps:f64;
+
+  proc take():u64 {
+    if cursor+8>end { fail("replay: short batch"); }
+    let v=load64(data,cursor);
+    cursor=cursor+8;
+    return v;
+  }
+
+  proc bounded(lo,hi) {
+    let v=i64(take());
+    if v<lo || v>hi { fail("replay: invalid field"); }
+    return v;
+  }
+
+  proc magnitude(x:f64):f64 {
+    if x<f64(0) { return -x; }
+    return x;
+  }
+
+  proc narrow(x:f64,w) :f64 {
+    if w==0 { return f64(f32(x)); }
+    return x;
+  }
+
+  # Positive, normal arguments only. Reduce to [1,2), then use the odd
+  # series for log((1+z)/(1-z)) with z in [0,1/3).
+  proc logarithm(x:f64):f64 {
+    if !isfinite(x) { return x; }
+    let bits=to_bits(x);
+    let e=i64(shr(bits,52))-1023;
+    let m=from_bits64(bor(bit(bits,4503599627370495u),4607182418800017408u));
+    let z=(m-f64(1))/(m+f64(1));
+    var term=z;
+    var sum=z;
+    var k=3;
+    while k<=37 {
+      term=term*z*z;
+      sum=sum+term/f64(k);
+      k=k+2;
+    }
+    return f64(2)*sum+f64(e)*from_bits64(4604418534313441775u);
+  }
+
+  # exp(x)-1 on [0,70]. Halve until the Taylor series converges rapidly,
+  # then undo each halving with (1+t)^2-1. Small arguments retain precision.
+  proc excess(x:f64):f64 {
+    var r=x;
+    var n=0;
+    while r>f64(1)/f64(8) && n<10 { r=r/f64(2); n=n+1; }
+    var term=r;
+    var s=r;
+    var k=2;
+    while k<=14 {
+      term=term*r/f64(k);
+      s=s+term;
+      k=k+1;
+    }
+    while n>0 { s=s*(s+f64(2)); n=n-1; }
+    return s;
+  }
+
+  proc tangent(x:f64):f64 {
+    let a=magnitude(x);
+    var t=f64(1);
+    if a<f64(20) {
+      let u=excess(f64(2)*a);
+      t=u/(u+f64(2));
+    }
+    if x<f64(0) { return -t; }
+    return t;
+  }
+
+  proc decimalPower(x:f64):f64 {
+    let a=magnitude(x);
+    # The clipping endpoints must cancel exactly against a saturated register.
+    if x>=f64(30) { return from_bits64(5055640609639927018u); }
+    if x<=f64(-30) { return from_bits64(4158027847206421152u); }
+    let v=f64(1)+excess(a*from_bits64(4612367379483415830u));
+    if x<f64(0) { return f64(1)/v; }
+    return v;
+  }
+
+  proc operation(o,a:f64,b:f64,w):f64 {
+    if o==2 { return a+b; }
+    if o==3 { return a-b; }
+    if o==4 { return a*b; }
+    if o==5 {
+      if magnitude(b)<narrow(eps,w) { return a; }
+      return a/b;
+    }
+    if o==6 && b<a { return b; }
+    if o==7 && b>a { return b; }
+    if o==8 { return magnitude(a); }
+    if o==9 { return -a; }
+    if o==10 || o==11 {
+      if a>b { return f64(1); }
+      return f64(0);
+    }
+    if o==12 { return logarithm(narrow(magnitude(a)+f64(1),w)); }
+    if o==13 { return tangent(a); }
+    if o==14 {
+      if a>f64(0) { return f64(1); }
+      if a<f64(0) { return f64(-1); }
+      return f64(0);
+    }
+    if o==15 { return sqrt(magnitude(a)); }
+    if o==16 {
+      if a>f64(1) { return f64(1); }
+      if a<f64(0) { return f64(0); }
+    }
+    if o==17 { return a*a; }
+    if o==18 || o==20 {
+      let log=logarithm(magnitude(a)+eps)/from_bits64(4612367379483415830u);
+      if o==20 { return decimalPower(b*log); }
+      return log;
+    }
+    if o==19 { return decimalPower(a); }
+    return a;
+  }
+
+  proc apply(i) {
+    let o=op[i];
+    let a=left[i];
+    let b=right[i];
+    var w=baseWide;
+    var v=f64(0);
+    if o==0 {
+      v=input[i64(imm[i])];
+    } else {
+      if o==1 {
+        v=from_bits64(imm[i]);
+      } else {
+        w=wide[a];
+        if (o>=2 && o<=7) || o==20 { if wide[b]!=0 { w=1; } }
+        if o==10 { w=0; }
+        if o==11 { w=1; }
+        v=operation(o,reg[a],reg[b],w);
+      }
+    }
+    v=narrow(v,w);
+    if isnan(v) { v=f64(0); }
+    let bound=narrow(clip,w);
+    if v>bound { v=bound; }
+    if v< -bound { v= -bound; }
+    reg[dest[i]]=v;
+    wide[dest[i]]=w;
+    return 0;
+  }
+
+  proc runProgram(p) {
+    var i=0;
+    while i<registers {
+      reg[i]=f64(0);
+      if i<cols || cycle!=0 { reg[i]=narrow(input[i%cols],baseWide); }
+      wide[i]=baseWide;
+      i=i+1;
+    }
+    i=start[p];
+    while i<start[p+1] { apply(i); i=i+1; }
+    number(1,to_bits(reg[0]));
+    byte(1,10);
+    return 0;
+  }
+
+  proc decode(n) {
+    var p=0;
+    while p<n {
+      let k=bounded(0,64);
+      var i=start[p];
+      start[p+1]=i+k;
+      while i<start[p+1] {
+        op[i]=bounded(0,21);
+        dest[i]=bounded(0,registers-1);
+        left[i]=bounded(0,registers-1);
+        right[i]=bounded(0,registers-1);
+        imm[i]=take();
+        if op[i]==0 && imm[i]>=u64(cols) { fail("replay: invalid input index"); }
+        i=i+1;
+      }
+      p=p+1;
+    }
+    return 0;
+  }
+
+  proc main() {
+    var got=1;
+    while got>0 && end<len(data) {
+      got=read(0,data,end,len(data)-end);
+      end=end+got;
+    }
+    if end==len(data) { fail("replay: oversized batch"); }
+    cols=bounded(1,256);
+    registers=bounded(1,12);
+    baseWide=bounded(0,1);
+    cycle=bounded(0,1);
+    clip=from_bits64(take());
+    eps=from_bits64(take());
+    let n=bounded(1,64);
+    let rows=bounded(1,4096);
+    decode(n);
+    var i=0;
+    while i<rows {
+      var j=0;
+      while j<cols { input[j]=from_bits64(take()); j=j+1; }
+      j=0;
+      while j<n { runProgram(j); j=j+1; }
+      i=i+1;
+    }
+    if cursor!=end { fail("replay: trailing data"); }
+    return 0;
+  }
+}

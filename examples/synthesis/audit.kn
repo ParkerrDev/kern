@@ -1,0 +1,5 @@
+# Append to a search report that required a holdout and a proof.
+law budget() = counters_attempts[0]==counters_evaluations[0]+counters_duplicates[0]
+law passed() = result_accepted[0]==1 && result_proof[0]==1
+law exact() = train_mismatches[0]==0 && holdout_mismatches[0]==0
+fn main() = len(kgp1)-1

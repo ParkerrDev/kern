@@ -1,0 +1,3 @@
+law same(x) = joinWord(x,x)==bit(x,65535)
+law keepHeader(x,y) = bit(joinWord(x,y),65024)==bit(x,65024)
+law keepFields(x,y) = bit(joinWord(x,y),511)==bit(y,511)

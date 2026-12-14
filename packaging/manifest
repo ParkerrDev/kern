@@ -90,3 +90,9 @@ source src/task_vector.s
 source src/task_word.s
 source src/task_workers.s
 source src/verify.s
+source synthesis/cli.py
+source synthesis/data.py
+source synthesis/encoding.py
+source synthesis/engine.kn
+source synthesis/legacy.kn
+source synthesis/legacy.py

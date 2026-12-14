@@ -1,0 +1,13 @@
+# Two programs in the physics profile. The first returns x.
+list physics { 0 2 }
+table genes {
+  op dst a b c
+  3 0 0 1 0
+  10 0 0 0 0
+}
+list scale { 100 }
+table inputs {
+  x y
+  -450 325
+  200 -100
+}

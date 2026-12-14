@@ -1,0 +1,3 @@
+# Underestimates cost twice as much, regardless of the size of the miss.
+fn loss(predicted,expected) =
+  if predicted<expected { 2 } else { int(predicted!=expected) }

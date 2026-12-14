@@ -1,0 +1,15 @@
+icon profile { fP0 0 8 0 8 3 5 3 5 6 0 6 }
+solid part { extrude profile 4 }
+path trace { follow profile 600 }
+query bounds { part min(z) max(z) }
+fn inputCount() = 2
+fn sampleCount() = len(trace)-1
+fn sample(i,j) =
+  if 0<=i<sampleCount() {
+    let x=trace_x[i];
+    let y=trace_y[i];
+    if j==0 { x } else { if j==1 { y } else { max(x,y)-min(x,y) } }
+  } else { 0 }
+
+law closed() = trace_x[0]==trace_x[sampleCount()] && trace_y[0]==trace_y[sampleCount()]
+law thickness() = bounds_max_z[0]-bounds_min_z[0]==4

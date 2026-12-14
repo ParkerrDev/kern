@@ -1,3 +1,5 @@
+str synth_cmd, "synth"
+str synth_tool, "/synthesis/cli.py"
 str check_, "check"
 str build_, "build"
 str smt_, "smt"
@@ -15,7 +17,7 @@ str laws_, "--laws"
 str default_out, "a.out"
 str ok, "checked\n"
 str warning, "warning: raw code is outside verification\n"
-str usage, "kern [--json] check|smt|symbols|build|assumptions FILE [--policy FILE] [--target x86_64|aarch64] [--laws FILE [--strict]|--spec FILE] [--order] [--no-solver] [--parallel|--raw|--io [--opt] [--net|--workers]] [--map|--module] [-o PATH]\nkern [--json] audit EXECUTABLE\nkern session\n"
+str usage, "kern [--json] check|smt|symbols|build|assumptions FILE [--policy FILE] [--target x86_64|aarch64] [--laws FILE [--strict]|--spec FILE] [--order] [--no-solver] [--parallel|--raw|--io [--opt] [--net|--workers]] [--map|--module] [-o PATH]\nkern [--json] audit EXECUTABLE\nkern session\nkern synth search|encode|decode|replay ...\n"
 str tmp_suffix, ".kern-tmp"
 .bss
 no_solver: .quad 0
@@ -23,6 +25,33 @@ laws_calls: .quad 0
 output_info: .skip 144
 input_info: .skip 144
 .text
+# Only the explicit synth command enters this path. Pass the original arguments
+# after the verb to the installed driver, without a shell or a PATH lookup.
+synth_main:
+    mov eax,89
+    mov edi,offset self
+    mov esi,offset solverfile
+    mov edx,4096
+    syscall
+    cmp rax,4096
+    jae .Lsynth_failed
+1:  dec rax
+    js .Lsynth_failed
+    cmp byte ptr [solverfile+rax],47
+    jne 1b
+    lea rdi,[solverfile+rax]
+    mov esi,offset synth_tool
+2:  lodsb
+    stosb
+    test al,al
+    jnz 2b
+    mov edi,offset solverfile
+    lea rsi,[rsp+16]
+    lea rdx,[rsp+16+r12*8]
+    mov eax,59
+    syscall
+.Lsynth_failed:
+    error "E06 unable to run synthesis/cli.py with /usr/bin/python3"
 _start:
     mov qword ptr [here],1
     mov qword ptr [heap],offset arena
@@ -38,6 +67,10 @@ _start:
     call streq
     je session_main
 .Lnot_session:
+    mov rdi,[rsp+16]
+    mov esi,offset synth_cmd
+    call streq
+    je synth_main
     mov rdi,[rsp+16]
     mov esi,offset json_flag
     call streq

@@ -1,0 +1,26 @@
+# Append to the default search suite. Group by method, genetic first.
+query t0 { distance random sum(accepted) sum(attempts) count() +random }
+query t1 { positive_difference random sum(accepted) sum(attempts) count() +random }
+query t2 { square_plus_one random sum(accepted) sum(attempts) count() +random }
+query t3 { affine random sum(accepted) sum(attempts) count() +random }
+query t4 { quadratic random sum(accepted) sum(attempts) count() +random }
+query t5 { conditional random sum(accepted) sum(attempts) count() +random }
+query t6 { squared_distance random sum(accepted) sum(attempts) count() +random }
+query t7 { multiply_add random sum(accepted) sum(attempts) count() +random }
+query t8 { median random sum(accepted) sum(attempts) count() +random }
+
+law paired0() = t0_count[0]==12 && t0_count[1]==12 && t0_sum_attempts[0]==t0_sum_attempts[1]
+law paired1() = t1_count[0]==12 && t1_count[1]==12 && t1_sum_attempts[0]==t1_sum_attempts[1]
+law paired2() = t2_count[0]==12 && t2_count[1]==12 && t2_sum_attempts[0]==t2_sum_attempts[1]
+law paired3() = t3_count[0]==12 && t3_count[1]==12 && t3_sum_attempts[0]==t3_sum_attempts[1]
+law paired4() = t4_count[0]==12 && t4_count[1]==12 && t4_sum_attempts[0]==t4_sum_attempts[1]
+law paired5() = t5_count[0]==12 && t5_count[1]==12 && t5_sum_attempts[0]==t5_sum_attempts[1]
+law paired6() = t6_count[0]==12 && t6_count[1]==12 && t6_sum_attempts[0]==t6_sum_attempts[1]
+law paired7() = t7_count[0]==12 && t7_count[1]==12 && t7_sum_attempts[0]==t7_sum_attempts[1]
+law paired8() = t8_count[0]==12 && t8_count[1]==12 && t8_sum_attempts[0]==t8_sum_attempts[1]
+
+fn main(method) = if 0<=method<=1 {
+  t0_sum_accepted[method] + t1_sum_accepted[method] + t2_sum_accepted[method] +
+  t3_sum_accepted[method] + t4_sum_accepted[method] + t5_sum_accepted[method] +
+  t6_sum_accepted[method] + t7_sum_accepted[method] + t8_sum_accepted[method]
+} else { -1 }

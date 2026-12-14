@@ -1,8 +1,10 @@
 [![Kern](docs/kern.svg)](https://parkerrdev.github.io/kern/)
 
-# A systems language for AI agents
+# One language for AI agents
 
-You set the rules in one file. Your agent writes the program in another. Kern checks the program against those rules before it builds a native executable.
+Kern gives agents one language for data, programs, proofs and geometry. An agent can [turn a drawing into a solid](examples/synthesis/profile.kn), [evolve a function](synthesis) from its coordinates and prove the result before building native code.
+
+[What Kern aims to replace](docs/direction.md) · [What runs today](#what-runs-today)
 
 [Try a proof](https://parkerrdev.github.io/kern/#example) · [Language guide](docs/language.md) · [Agent skills](#agent-skills) · [Benchmarks](https://parkerrdev.github.io/kern/#compare)
 
@@ -14,7 +16,7 @@ Give your agent these commands on **x86-64 Linux** with Git, GNU Make and GNU bi
 git clone https://github.com/ParkerrDev/kern.git
 cd kern
 make
-./kern --json check bench/clamp.kn --no-solver
+./kern check bench/clamp.kn --no-solver
 ./kern build bench/clamp.kn --no-solver -o build/clamp
 ./build/clamp 145
 ```
@@ -91,6 +93,20 @@ printf 'fn main(x) = x+1\n' > build/bad.kn
 Kern reports `E30` with `v_x = 9223372036854775807`. Handle that input separately to avoid signed 64-bit overflow.
 
 </details>
+
+## Evolve a program from examples
+
+Give Kern input and output pairs. Its [genetic search](synthesis) evolves short programs, compiles the best one and checks it against fresh examples. Add an independent specification to require a proof before Kern publishes the executable.
+
+```sh
+make solver
+./kern synth search examples/synthesis/distance.train.kn \
+  --holdout examples/synthesis/distance.test.kn \
+  --spec examples/synthesis/distance.spec.kn -o build/distance-run
+./build/distance-run/winner -8 5
+```
+
+The result is `13`. The [rule](examples/synthesis/distance.spec.kn) caps distance at one million and defines the result outside the input range. You can inspect the two instructions with `cat build/distance-run/tokens.kn`. Use a new output directory for each run.
 
 ## Agent skills
 

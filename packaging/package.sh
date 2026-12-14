@@ -42,7 +42,7 @@ check_manifest() {
     $1=="tool" && NF==3 && $2~/^(make|as|ld|readelf|objcopy|clang|sha256sum)$/ &&
         $3~/^[0-9]+[.][0-9]+$/ && !seen[$2]++ {tools++; next}
     $1=="source" && NF==2 && $0=="source " $2 &&
-        $2~/^(Makefile|packaging\/(Makefile|manifest|package.sh|NOTICE.z3)|(src|native\/(aarch64|task|fmt|locate|net))\/[a-zA-Z0-9_-]+[.](inc|s))$/ {next}
+        $2~/^(Makefile|synthesis\/((cli|data|encoding|legacy)[.]py|(engine|legacy)[.]kn)|packaging\/(Makefile|manifest|package.sh|NOTICE.z3)|(src|native\/(aarch64|task|fmt|locate|net))\/[a-zA-Z0-9_-]+[.](inc|s))$/ {next}
     $1=="wheel" && NF==3 && $2~/^z3_solver-[0-9.]+-py3-none-manylinux_2_27_x86_64[.]whl$/ &&
         $3~/^[a-f0-9]+$/ && length($3)==64 {wheel++; name=$2; next}
     $1=="url" && NF==2 && $2~/^https:\/\/files[.]pythonhosted[.]org\/packages\/[a-f0-9/]+\/[a-z0-9._-]+$/ {
@@ -55,13 +55,13 @@ check_manifest() {
              wheel!=1 || url!=1 || member!=1 || name!=file) exit 1}
     ' "$manifest" || fail 'malformed package manifest'
     awk '$1=="source" {print $2}' "$manifest" > "$temp/files"
-    for dir in packaging src native native/aarch64 native/fmt native/locate native/task native/net; do
+    for dir in packaging src synthesis native native/aarch64 native/fmt native/locate native/task native/net; do
         test -d "$dir" && test ! -L "$dir" || fail "invalid input directory $dir"
     done
     find src native/aarch64 native/fmt native/locate native/task native/net \
         -maxdepth 1 \( -name '*.s' -o -name '*.inc' \) -print0 > "$temp/catalog"
     printf '%s\000' Makefile packaging/Makefile packaging/package.sh \
-        packaging/manifest packaging/NOTICE.z3 >> "$temp/catalog"
+        packaging/manifest packaging/NOTICE.z3 synthesis/cli.py synthesis/data.py synthesis/encoding.py synthesis/engine.kn synthesis/legacy.kn synthesis/legacy.py >> "$temp/catalog"
     sort -z "$temp/catalog" > "$temp/catalog.sorted"
     tr '\n' '\000' < "$temp/files" > "$temp/list"
     cmp -s "$temp/list" "$temp/catalog.sorted" || fail 'assembly catalog differs from manifest'
@@ -213,6 +213,9 @@ for file in kern kern-cross build/kernfmt build/kern-locate; do
     objcopy --strip-debug "$tree/$file" "$dest"
     chmod 0755 "$dest"
 done
+install -D -m 0555 "$tree/synthesis/cli.py" "$stage/bin/synthesis/cli.py"
+install -m 0444 "$tree/synthesis/data.py" "$tree/synthesis/encoding.py" "$tree/synthesis/engine.kn" \
+    "$tree/synthesis/legacy.py" "$tree/synthesis/legacy.kn" "$stage/bin/synthesis/"
 share=$stage/share/kern
 install -m 0444 "$tree/$manifest" "$temp/kern.lock" "$temp/kern.lock.sha256" "$temp/tools" "$share"
 if test "$SOLVER" = 1; then

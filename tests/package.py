@@ -115,6 +115,9 @@ class Package(unittest.TestCase):
         self.assertEqual(stale.read_bytes(), b"unused artifact")
         self.assertFalse((self.tree / "kern").exists())
         tool = prefix / "bin"
+        replay = self.invoke(tool / "kern", "synth", "replay",
+                             ROOT / "examples/synthesis/replay.kn", cwd=self.base)
+        self.assertTrue(replay.startswith(b"# -4.5 7.75\n# 2.0 3.0\ntable binary64 {"))
         source = self.base / "id.kn"
         source.write_text("fn main(x) = x\n")
         self.invoke(tool / "kernfmt", "--check", source)

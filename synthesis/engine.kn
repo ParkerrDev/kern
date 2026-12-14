@@ -1,0 +1,580 @@
+# Opcode and destination occupy seven bits. All operands share the low nine.
+fn joinWord(header,fields) = bor(bit(header,65024),bit(fields,511))
+
+# The driver may replace this pure function with a checked loss supplied by the user.
+fn loss(predicted,expected) = int(predicted!=expected)
+
+task {
+  # The request contains little-endian u64 fields. Only the RNG uses all 64 bits.
+  buf request[524288];
+  var cursor;
+  var end;
+  var width;
+  var rows;
+  var limit;
+  var budget;
+  var metric;
+  var mode;
+  var rng:u64;
+
+  # Columns 0..7 are immutable inputs. Each live token creates a new column.
+  words values[131072];
+  words offset[8];
+  words expected[4096];
+  words code[24];
+  words needed[24];
+  words live[8];
+  var lengthNow;
+
+  # One champion per (length, final operation). Slot zero is the identity.
+  words stored[9240];
+  words lengths[385];
+  words scores[385];
+  words occupied[385];
+  var count;
+  var best;
+  var attempts;
+  var scored;
+  var skipped;
+  var mutations;
+  var crosses;
+  var fresh;
+  var improved;
+  var bestAt;
+
+  proc packet() {
+    while end<len(request) {
+      let n=read(0,request,end,len(request)-end);
+      if n==0 { return 0; }
+      end=end+n;
+    }
+    fail("synth: request too large");
+    return 1;
+  }
+
+  proc word():u64 {
+    if cursor+8>end { fail("synth: short request"); }
+    let n=load64(request,cursor);
+    cursor=cursor+8;
+    return n;
+  }
+
+  proc field(lo,hi) {
+    let n=i64(word());
+    if n<lo || n>hi { fail("synth: invalid field"); }
+    return n;
+  }
+
+  proc dataset() {
+    width=field(1,8);
+    rows=field(1,4096);
+    limit=field(1,24);
+    budget=field(0,10000000);
+    mode=field(0,2);
+    metric=field(0,3);
+    rng=word();
+    if rng==0u { fail("synth: zero random state"); }
+    var i=0;
+    while i<rows {
+      var j=0;
+      while j<width {
+        values[j*rows+i]=field(0,2000000)-1000000;
+        j=j+1;
+      }
+      expected[i]=field(0,2000000)-1000000;
+      i=i+1;
+    }
+    return 0;
+  }
+
+  proc draw(n) {
+    rng=bxor(rng,wrap_mul(rng,8192u));
+    rng=bxor(rng,shr(rng,7));
+    rng=bxor(rng,wrap_mul(rng,131072u));
+    return i64(rng%u64(n));
+  }
+
+  # op:4 dst:3 a:3 b:3 c:3. A literal uses all nine operand bits.
+  proc arity(op) {
+    if op==1 { return 0; }
+    if op==0 || op==8 || op==9 || op==13 || op==15 { return 1; }
+    if op==12 { return 3; }
+    return 2;
+  }
+
+  proc normalized(t) {
+    let n=arity(shr(t,12));
+    if n==1 { return bit(t,65472); }
+    if n==2 { return bit(t,65528); }
+    return t;
+  }
+
+  proc loadCode() {
+    lengthNow=field(0,limit);
+    var i=0;
+    while i<lengthNow {
+      let t=field(0,65535);
+      if normalized(t)!=t { fail("synth: noncanonical operand"); }
+      code[i]=t;
+      i=i+1;
+    }
+    return 0;
+  }
+
+  # Walk backwards before scoring or measuring length. An empty result returns x0.
+  proc simplify() {
+    var i=0;
+    while i<8 { live[i]=0; i=i+1; }
+    live[0]=1;
+    i=lengthNow;
+    while i>0 {
+      i=i-1;
+      let t=code[i];
+      let dst=bit(shr(t,9),7);
+      needed[i]=live[dst];
+      if live[dst]!=0 {
+        live[dst]=0;
+        let n=arity(shr(t,12));
+        if n>0 { live[bit(shr(t,6),7)]=1; }
+        if n>1 { live[bit(shr(t,3),7)]=1; }
+        if n>2 { live[bit(t,7)]=1; }
+      }
+    }
+    var used=0;
+    while i<lengthNow {
+      if needed[i]!=0 { code[used]=code[i]; used=used+1; }
+      i=i+1;
+    }
+    lengthNow=used;
+    return 0;
+  }
+
+  proc sat(v) {
+    if v>1000000 { return 1000000; }
+    if v< -1000000 { return -1000000; }
+    return v;
+  }
+
+  # Decode once per column. Reads always see the register file before the write.
+  proc execute(t,d) {
+    let op=shr(t,12);
+    let dst=bit(shr(t,9),7);
+    let a=offset[bit(shr(t,6),7)];
+    let b=offset[bit(shr(t,3),7)];
+    let c=offset[bit(t,7)];
+    if op==0 { offset[dst]=a; return 0; }
+    offset[dst]=d;
+    var i=0;
+    if op==1 {
+      let v=bit(t,511)-256;
+      while i<rows { values[d+i]=v; i=i+1; }
+    }
+    if op==2 { while i<rows { values[d+i]=sat(values[a+i]+values[b+i]); i=i+1; } }
+    if op==3 { while i<rows { values[d+i]=sat(values[a+i]-values[b+i]); i=i+1; } }
+    if op==4 { while i<rows { values[d+i]=sat(values[a+i]*values[b+i]); i=i+1; } }
+    if op==5 || op==14 {
+      while i<rows {
+        var v=0;
+        let divisor=values[b+i];
+        if divisor!=0 {
+          if op==5 { v=values[a+i]/divisor; } else { v=values[a+i]%divisor; }
+        }
+        values[d+i]=v;
+        i=i+1;
+      }
+    }
+    if op==6 || op==7 {
+      while i<rows {
+        var v=values[a+i];
+        let other=values[b+i];
+        if (op==6 && other<v) || (op==7 && other>v) { v=other; }
+        values[d+i]=v;
+        i=i+1;
+      }
+    }
+    if op==8 {
+      while i<rows {
+        var v=values[a+i];
+        if v<0 { v= -v; }
+        values[d+i]=v;
+        i=i+1;
+      }
+    }
+    if op==9 { while i<rows { values[d+i]= -values[a+i]; i=i+1; } }
+    if op==10 || op==11 {
+      while i<rows {
+        let x=values[a+i];
+        let y=values[b+i];
+        var flag=0;
+        if (op==10 && x>y) || (op==11 && x==y) { flag=1; }
+        values[d+i]=flag;
+        i=i+1;
+      }
+    }
+    if op==12 {
+      while i<rows {
+        var v=values[c+i];
+        if values[a+i]!=0 { v=values[b+i]; }
+        values[d+i]=v;
+        i=i+1;
+      }
+    }
+    if op==13 {
+      while i<rows {
+        let v=values[a+i];
+        values[d+i]=sat(v*v);
+        i=i+1;
+      }
+    }
+    if op==15 {
+      while i<rows {
+        var v=values[a+i];
+        if v<0 { v= -1; }
+        if v>0 { v=1; }
+        values[d+i]=v;
+        i=i+1;
+      }
+    }
+    return 0;
+  }
+
+  proc evaluate() {
+    var i=0;
+    while i<8 { offset[i]=(i%width)*rows; i=i+1; }
+    i=0;
+    while i<lengthNow {
+      execute(code[i],(8+i)*rows);
+      i=i+1;
+    }
+    let base=offset[0];
+    var total=0;
+    i=0;
+    while i<rows {
+      let prediction=values[base+i];
+      var delta=prediction-expected[i];
+      if delta<0 { delta= -delta; }
+      if metric==1 { delta=delta*delta; }
+      if metric==2 && delta!=0 { delta=1; }
+      if metric==3 {
+        delta=loss(prediction,expected[i]);
+        if delta<0 || delta>1000000000000000 { fail("synth: loss out of range"); }
+      }
+      total=total+delta;
+      i=i+1;
+    }
+    return total;
+  }
+
+  proc cell() {
+    if lengthNow==0 { return 0; }
+    return 1+16*(lengthNow-1)+shr(code[lengthNow-1],12);
+  }
+
+  proc better(x,y) {
+    if scores[x]<scores[y] || (scores[x]==scores[y] && lengths[x]<lengths[y]) {
+      return 1;
+    }
+    return 0;
+  }
+
+  proc same(slot) {
+    var i=0;
+    while i<lengthNow {
+      if stored[slot*24+i]!=code[i] { return 0; }
+      i=i+1;
+    }
+    return 1;
+  }
+
+  proc save(slot,score) {
+    if scores[slot]<0 {
+      occupied[count]=slot;
+      count=count+1;
+    }
+    lengths[slot]=lengthNow;
+    scores[slot]=score;
+    var i=0;
+    while i<lengthNow {
+      stored[slot*24+i]=code[i];
+      i=i+1;
+    }
+    return 0;
+  }
+
+  proc admit() {
+    simplify();
+    let slot=cell();
+    attempts=attempts+1;
+    if scores[slot]>=0 && same(slot)!=0 {
+      skipped=skipped+1;
+      return 0;
+    }
+    let score=evaluate();
+    scored=scored+1;
+    if scores[slot]<0 || score<scores[slot] {
+      save(slot,score);
+      improved=improved+1;
+      if best==slot || better(slot,best)!=0 {
+        best=slot;
+        bestAt=attempts;
+      }
+    }
+    return 0;
+  }
+
+  proc parent() {
+    let choice=draw(4);
+    if choice==0 { return best; }
+    let a=occupied[draw(count)];
+    if choice==1 { return a; }
+    let b=occupied[draw(count)];
+    if better(b,a)!=0 { return b; }
+    return a;
+  }
+
+  # Only the scratch copy can change. No operator borrows writable archive storage.
+  proc copyParent(slot) {
+    lengthNow=lengths[slot];
+    var i=0;
+    while i<lengthNow { code[i]=stored[slot*24+i]; i=i+1; }
+    return 0;
+  }
+
+  proc sourceReg() {
+    if draw(3)==0 { return 0; }
+    return draw(8);
+  }
+
+  proc instruction(dst) {
+    let op=draw(16);
+    let header=op*4096+dst*512;
+    if op==1 {
+      if draw(5)==0 { return header+draw(512); }
+      return header+248+draw(17);
+    }
+    let a=sourceReg();
+    let b=sourceReg();
+    let c=sourceReg();
+    return normalized(joinWord(header,64*a+8*b+c));
+  }
+
+  proc immigrant() {
+    lengthNow=1+draw(limit);
+    var i=0;
+    while i<lengthNow {
+      var dst=0;
+      if i+1<lengthNow { dst=draw(8); }
+      code[i]=instruction(dst);
+      i=i+1;
+    }
+    fresh=fresh+1;
+    return 0;
+  }
+
+  proc insertGene() {
+    let at=draw(lengthNow+1);
+    var dst=0;
+    if at<lengthNow && draw(2)==0 { dst=draw(8); }
+    var i=lengthNow;
+    while i>at { code[i]=code[i-1]; i=i-1; }
+    code[at]=instruction(dst);
+    lengthNow=lengthNow+1;
+    return 0;
+  }
+
+  proc editGene(at) {
+    let old=code[at];
+    let op=shr(old,12);
+    let dst=bit(shr(old,9),7);
+    let change=draw(6);
+    if change==0 { code[at]=instruction(dst); return 0; }
+    if change==1 {
+      code[at]=normalized(joinWord(draw(16)*4096+dst*512,old));
+      return 0;
+    }
+    if change==2 && at+1<lengthNow {
+      code[at]=old+(draw(8)-dst)*512;
+      return 0;
+    }
+    if op==1 {
+      let literal=bit(old,511);
+      let next=bit(literal+512+draw(11)-5,511);
+      code[at]=old-literal+next;
+      return 0;
+    }
+    let shift=6-draw(arity(op))*3;
+    let prev=bit(shr(old,shift),7);
+    code[at]=old+(draw(8)-prev)*shl(1,shift);
+    return 0;
+  }
+
+  # Grow a live expression around the current result. A new literal always
+  # feeds its consumer. A predicate can immediately control a selection.
+  proc extend() {
+    let reg=1+draw(7);
+    let kind=draw(4);
+    if kind==0 {
+      code[lengthNow]=49152+8*draw(8)+draw(8);
+      lengthNow=lengthNow+1;
+      return 0;
+    }
+    if kind==1 || kind==2 {
+      var literal=256;
+      if draw(3)!=0 { literal=248+draw(17); }
+      code[lengthNow]=4096+512*reg+literal;
+      lengthNow=lengthNow+1;
+    }
+    var op=2+draw(8);
+    if op>=8 { op=op+2; }
+    var operand=reg*8;
+    if draw(2)==0 { operand=reg*64; }
+    code[lengthNow]=op*4096+operand;
+    lengthNow=lengthNow+1;
+    if op>=10 && lengthNow<limit && draw(2)==0 {
+      code[lengthNow]=49152+8*draw(8)+draw(8);
+      lengthNow=lengthNow+1;
+    }
+    return 0;
+  }
+
+  proc mutate() {
+    mutations=mutations+1;
+    let change=draw(10);
+    if lengthNow+2<=limit && change<2 { return extend(); }
+    if lengthNow==0 || (lengthNow<limit && change<4) { return insertGene(); }
+    let at=draw(lengthNow);
+    if change<6 {
+      lengthNow=lengthNow-1;
+      var i=at;
+      while i<lengthNow { code[i]=code[i+1]; i=i+1; }
+      return 0;
+    }
+    return editGene(at);
+  }
+
+  # Choose an admissible prefix and a nonempty suffix before writing either.
+  proc crossover(slot) {
+    let n=lengths[slot];
+    if n==0 || lengthNow==0 { return mutate(); }
+    let take=1+draw(n);
+    var available=limit-take;
+    if available>lengthNow { available=lengthNow; }
+    if available==0 { return mutate(); }
+    lengthNow=1+draw(available);
+    var i=n-take;
+    while i<n {
+      code[lengthNow]=stored[slot*24+i];
+      lengthNow=lengthNow+1;
+      i=i+1;
+    }
+    crosses=crosses+1;
+    return 0;
+  }
+
+  proc breed() {
+    if mode==1 || attempts%8==1 { return immigrant(); }
+    copyParent(parent());
+    if draw(4)==0 { return crossover(parent()); }
+    mutate();
+    if draw(6)==0 { mutate(); mutate(); }
+    return 0;
+  }
+
+  # A checkpoint carries tokens, never trusted fitness. Rebuild in insertion order.
+  proc resume() {
+    attempts=field(1,budget);
+    scored=field(1,attempts);
+    skipped=field(0,attempts);
+    mutations=field(0,attempts*3);
+    crosses=field(0,attempts);
+    fresh=field(0,attempts);
+    improved=field(1,scored);
+    bestAt=field(1,attempts);
+    best=field(0,384);
+    let cells=field(1,385);
+    if scored+skipped!=attempts || cells>improved { fail("synth: bad counters"); }
+    var i=0;
+    while i<cells {
+      loadCode();
+      let before=lengthNow;
+      simplify();
+      let slot=cell();
+      if before!=lengthNow || scores[slot]>=0 || (i==0 && slot!=0) {
+        fail("synth: bad archive");
+      }
+      save(slot,evaluate());
+      i=i+1;
+    }
+    if scores[best]<0 { fail("synth: missing champion"); }
+    i=0;
+    while i<count {
+      if better(occupied[i],best)!=0 { fail("synth: stale champion"); }
+      i=i+1;
+    }
+    return 0;
+  }
+
+  proc emit(n) {
+    number(1,n);
+    byte(1,32);
+    return 0;
+  }
+
+  proc report() {
+    emit(attempts);
+    emit(scored);
+    emit(skipped);
+    emit(mutations);
+    emit(crosses);
+    emit(fresh);
+    emit(improved);
+    emit(bestAt);
+    emit(best);
+    number(1,rng);
+    byte(1,10);
+    var i=0;
+    while i<count {
+      let slot=occupied[i];
+      emit(slot);
+      emit(scores[slot]);
+      copyParent(slot);
+      var j=0;
+      while j<lengthNow { emit(code[j]); j=j+1; }
+      byte(1,10);
+      i=i+1;
+    }
+    return 0;
+  }
+
+  proc main() {
+    packet();
+    dataset();
+    if mode==2 {
+      loadCode();
+      if cursor!=end { fail("synth: trailing data"); }
+      emit(evaluate());
+      var j=0;
+      while j<rows { emit(values[offset[0]+j]); j=j+1; }
+      byte(1,10);
+      return 0;
+    }
+    var i=0;
+    while i<len(scores) { scores[i]= -1; i=i+1; }
+    if field(0,1)==1 { resume(); } else {
+      if budget<1 { fail("synth: empty budget"); }
+      lengthNow=0;
+      admit();
+      if field(0,1)!=0 {
+        if budget<2 { fail("synth: no budget for seed"); }
+        loadCode();
+        admit();
+      }
+    }
+    if cursor!=end { fail("synth: trailing data"); }
+    while attempts<budget {
+      breed();
+      admit();
+    }
+    return report();
+  }
+}

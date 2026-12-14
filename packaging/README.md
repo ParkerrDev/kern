@@ -20,6 +20,8 @@ readelf -h "$work/id.arm"
 
 The x86-64 executable prints `-42`. The locator prints the source location and line. Check that the second executable reports AArch64. Both compiler binaries run on x86-64. Native AArch64 installation and execution need their own trials. This package contains neither a GPU extension nor a network linker or TLS provider. It covers the assembly toolchain and its embedded task runtime. The separate network adapter sources are included in the source lock.
 
+The package also installs [program synthesis](../synthesis) under `bin/synthesis`. Only `kern synth` uses the Python driver. Running it requires Python 3.10 or newer at `/usr/bin/python3`. For search, install the solver profile below so generated arithmetic can discharge its proof obligations. The search engine and the selected program compile to native code.
+
 ## Optional solver
 
 The sole network step is an explicit fetch of the [Z3 5.5.0.0 Linux x86-64 wheel](https://pypi.org/project/z3-solver/5.5.0.0/). The manifest pins its URL, SHA-256, archive member and executable SHA-256. The default cache is `build/package-cache`. To move to an offline host, copy that file and the locked checkout to the host, then point `CACHE` to its directory. A corrupt existing file fails verification and stays in place for inspection.
@@ -45,7 +47,7 @@ The program prints `100`. The install extracts only the native executable to `bi
 
 ## What the lock checks
 
-[manifest](manifest) is a data file with one record per line. The installer validates the grammar, rejects duplicate or missing inputs, and checks the sorted source inventory against the compiler and runtime directories. [kern.lock](kern.lock) is a SHA-256 list of the root build recipe, package recipes, manifest, solver notice and every listed assembly source or include. Its last record pins the generated AArch64 text section embedded by `kern-cross`.
+[manifest](manifest) is a data file with one record per line. The installer validates the grammar, rejects duplicate or missing inputs, and checks the sorted source inventory against the compiler and runtime directories. [kern.lock](kern.lock) is a SHA-256 list of the root build recipe, package recipes, manifest, solver notice, synthesis sources and every listed assembly source or include. Its last record pins the generated AArch64 text section embedded by `kern-cross`.
 
 A checksum in the same checkout catches drift. An independent trusted digest is required to authenticate an untrusted copy. Before running any repository recipe, set `LOCK_SHA256` from that separate source and verify the lock and source entries with trusted host tools.
 
