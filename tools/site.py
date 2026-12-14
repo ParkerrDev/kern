@@ -20,7 +20,7 @@ from evaluation.micro import compare, decimals, footprint, lex_batch, map_worklo
 
 
 def recorded_checks():
-    base = Path("bench/clamp.kn").read_text().strip()
+    base = Path("bench/compact/clamp.kn").read_text().strip()
     laws = [Path("examples/ceiling.laws.kn"), Path("bench/clamp.laws.kn")]
     checks = []
     with tempfile.TemporaryDirectory(dir="build") as tmp:

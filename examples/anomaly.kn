@@ -9,5 +9,5 @@ fn main(a,b,c,x) = if valid(a) && valid(b) && valid(c) && valid(x) {
   keep center = median(a,b,c);
   keep mad = median(dist(a,center),dist(b,center),dist(c,center));
   watch mad >= 0;
-  if dist(x,center) > 3*mad { 1 } else { 0 }
+  int(dist(x,center) > 3*mad)
 } else { -1 }

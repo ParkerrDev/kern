@@ -11,6 +11,7 @@ import tiktoken
 ENC = tiktoken.get_encoding("o200k_base")
 EDGE = (-(1 << 63), -1, 0, 1, (1 << 63)-1)
 TASKS = {
+    "clamp": ("bench/clamp.kn", "bench/compact/clamp.kn", "bench/clamp.laws.kn"),
     "median": ("bench/median.kn", "bench/compact/median.kn", "bench/median.laws.kn"),
     "between": ("bench/between.kn", "bench/compact/between.kn", "bench/between.laws.kn"),
     "sensors": ("bench/compact/sensors.original.kn", "examples/sensors.kn", "examples/sensors.laws.kn"),
@@ -19,6 +20,10 @@ TASKS = {
 
 
 def cases(task):
+    if task == "clamp":
+        for x in (*EDGE, 42, 99, 100, 101):
+            yield (x,), max(0, min(x, 100))
+        return
     if task == "anomaly":
         for a, b, c in product((-2**31, 0, 2**31-1), repeat=3):
             m = sorted((a,b,c))[1]

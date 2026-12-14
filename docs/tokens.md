@@ -4,8 +4,8 @@ This is a comparison of three small submissions per language. It has no model us
 
 | Implementation | Clamp | Median | Between | Mean per program | With brief per task | With brief per passing task | Passed |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Kern](../bench/compact/median.kn) | 12 | 12 | 14 | 12.7 | 50.3 | 50.3 | 3/3 |
 | [Julia](../bench/median.jl) | 16 | 11 | 12 | 13.0 | 50.7 | 50.7 | 3/3 |
-| [Kern](../bench/compact/median.kn) | 13 | 12 | 22 | 15.7 | 53.3 | 53.3 | 3/3 |
 | [Ruby](../bench/median.rb) | 19 | 12 | 29 | 20.0 | 57.7 | 57.7 | 3/3 |
 | [Python](../bench/median.py) | 22 | 17 | 25 | 21.3 | 59.0 | 59.0 | 3/3 |
 | [R](../bench/median.R) | 24 | 19 | 22 | 21.7 | 59.3 | 59.3 | 3/3 |
@@ -15,7 +15,7 @@ This is a comparison of three small submissions per language. It has no model us
 | [D](../bench/median.d) | 29 | 31 | 35 | 31.7 | 69.3 | 69.3 | 3/3 |
 | [Haskell](../bench/median.hs) | 32 | 34 | 38 | 34.7 | 72.3 | 72.3 | 3/3 |
 | [Swift](../bench/median.swift) | 44 | 23 | 51 | 39.3 | 77.0 | 77.0 | 3/3 |
-| [Strict](../bench/compact/median.kn) | 44 | 36 | 51 | 43.7 | 81.3 | 81.3 | 3/3 |
+| [Strict](../bench/compact/median.kn) | 43 | 36 | 43 | 40.7 | 78.3 | 78.3 | 3/3 |
 | [Mojo](../bench/median.mojo) | 27 | 60 | 60 | 49.0 | 86.7 | 86.7 | 3/3 |
 | [Lean](../bench/Median.lean) | 59 | 63 | 64 | 62.0 | 99.7 | 99.7 | 3/3 |
 | [HolyC](../bench/median.HC) | 63 | 98 | 59 | 73.3 | 111.0 | 111.0 | 3/3 |
@@ -29,11 +29,13 @@ This is a comparison of three small submissions per language. It has no model us
 | [ASM x86-64](../bench/median.s) | 138 | 243 | 201 | 194.0 | 231.7 | 231.7 | 3/3 |
 | [Bend](../bench/median.bend) | 255 | 198 | 199 | 217.3 | 255.0 | 255.0 | 3/3 |
 
-The first three columns count source tokens. Each name links to the median submission. Julia used the fewest tokens on average. Kern used fewer for clamp. The three Kern sources went from 56 to 47 tokens when we replaced the expanded [median](../bench/median.kn) and [interval check](../bench/between.kn) with [compact forms](compact.json). The separate law files stayed the same.
+The three plain Kern files totaled 38 tokens, one fewer than Julia. Kern used fewer on clamp. Julia used fewer on median and between. The difference is sensitive to formatting and the choice of these three small programs. Adding the separate Kern laws raises the total to 122. Only the Strict row includes those laws.
+
+We used the public tasks while developing the language. The original [clamp](../bench/clamp.kn), [median](../bench/median.kn) and [interval check](../bench/between.kn) totaled 56 tokens. The [previous pilot](https://github.com/ParkerrDev/kern/blob/0cf8ef9/docs/tokens.md) used 47. The latest version uses [checked bounds](../bench/compact/clamp.kn) and an [explicit Boolean conversion](../bench/compact/between.kn). Each has the same external law as its original. We reran all 112 cases for each Kern row and kept the recorded peer submissions and outcomes. The [five-program study](compact.json) separately compares the original and shorter forms on two CPU targets.
 
 ## Reproduction
 
-The [original group](../bench/tokens.json) and [additional implementations](../bench/peer-tokens.json) use identical briefs, counters and test inputs. Both reports include the files, SHA-256 digests, test counts and outcomes. The newer Kern sources ran on [this compiler](https://github.com/ParkerrDev/kern/commit/6c0e6db). Timing results in the [clamp pilot](measurements.md#original-clamp-benchmark-pilot) come from earlier builds.
+The [original group](../bench/tokens.json) and [additional implementations](../bench/peer-tokens.json) use identical briefs, counters and test inputs. Both reports include the files, SHA-256 digests, test counts and outcomes. The newer Kern sources ran on [this compiler](https://github.com/ParkerrDev/kern/commit/e70ac67). Timing results in the [clamp pilot](measurements.md#original-clamp-benchmark-pilot) come from earlier builds.
 
 Run `make tokens` for the original group using the [comparison toolchains](measurements.md#reproduction). For the additional group, run these commands from the repository root on x86-64 Linux.
 
@@ -58,7 +60,7 @@ These counts use o200k_base on each exact file. The [separate Kern laws](../exam
 
 The [driver](../bench/tokens.py) encodes each complete file separately with tiktoken 0.14.0 and o200k_base, including whitespace. It adds any separate law file. The task column also counts the shared brief once per submission. The last cost column divides the sum charged to all submissions, including failures, by the number passing all their cases. With zero passes the ratio is undefined. Here every submission passed, so the last two costs agree.
 
-For example, plain Kern used 47 source tokens and 113 brief tokens in total. The cost with briefs is 160 / 3. A single failed task with the same text would raise the cost per pass to 160 / 2.
+For example, plain Kern used 38 source tokens and 113 brief tokens in total. The cost with briefs is 151 / 3. A single failed task with the same text would raise the cost per pass to 151 / 2.
 
 ## Scope
 

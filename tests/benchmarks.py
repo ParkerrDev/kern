@@ -1,5 +1,6 @@
 """Guard the exploratory comparison and website against stale or misleading output."""
 import csv
+from hashlib import sha256
 from html.parser import HTMLParser
 import json
 from pathlib import Path
@@ -108,6 +109,8 @@ class Pilot(unittest.TestCase):
                     if name in TOKEN_PEERS:
                         path = f"bench/{task}.{TOKEN_PEERS[name][1]}"
                         self.assertEqual(list(submission["files"]), [path])
+                    for path, digest in submission["files"].items():
+                        self.assertEqual(sha256(Path(path).read_bytes()).hexdigest(), digest, path)
                     source = sum(len(ENCODING.encode(Path(p).read_bytes().decode())) for p in submission["files"])
                     self.assertEqual(source, submission["source"])
                     self.assertEqual(len(ENCODING.encode(BRIEFS[task]+IO)), submission["brief"])

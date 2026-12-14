@@ -427,11 +427,11 @@ function drawOrder() {
 function drawCompact() {
   const metric = $("compact-metric").value || "source";
   const unit = ["source", "laws"].includes(metric) ? "tokens" : "bytes";
-  const names = {median: "Median", between: "Interval", sensors: "Sensors", anomaly: "Outlier"};
+  const names = {clamp: "Clamp", median: "Median", between: "Interval", sensors: "Sensors", anomaly: "Outlier"};
   const rows = Object.entries(kernData.compact).map(([task, data]) => [names[task], ...data[metric]]);
   const total = column => rows.reduce((sum, row) => sum + row[column], 0);
   $("compact-unit").textContent = unit === "tokens" ? "Tokens" : "ELF bytes";
-  $("compact-total").textContent = "Across the four programs, the expanded versions use " +
+  $("compact-total").textContent = "Across the five programs, the expanded versions use " +
     total(1).toLocaleString("en-US") + " " + unit + " and the shorter versions use " +
     total(2).toLocaleString("en-US") + ".";
   drawTimingPairs($("compact-results"), rows, "Long", "Short", {}, "Program", unit);

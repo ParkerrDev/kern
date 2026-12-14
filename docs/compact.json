@@ -6,6 +6,43 @@
     "aarch64": "qemu-aarch64-static"
   },
   "programs": {
+    "clamp": {
+      "laws": {
+        "path": "bench/clamp.laws.kn",
+        "sha256": "0294b24b41ff9f0fe9a862133c037431e79a83da7f486cadba33f4472b3423aa",
+        "tokens": 31
+      },
+      "expanded": {
+        "path": "bench/clamp.kn",
+        "sha256": "3368f6f077fb252d8eebda1ee70e2ffd53ebb3dc7c8ac6d68cb894befbd45671",
+        "tokens": 13,
+        "x86_64": {
+          "bytes": 580,
+          "sha256": "3e6ecb6db3ca530cdc435b56778af3ba6951768fa67bdc019f3638dab8f41158",
+          "cases": 9
+        },
+        "aarch64": {
+          "bytes": 636,
+          "sha256": "8db39af0daad99c04b822cc692a6c2121a41251a84dfc5f5d96bef62cdde037e",
+          "cases": 9
+        }
+      },
+      "compact": {
+        "path": "bench/compact/clamp.kn",
+        "sha256": "f615263ba523317b2c314ac2ec9ae32c03ce192f081c8619f18088f9ddbe2a5a",
+        "tokens": 12,
+        "x86_64": {
+          "bytes": 580,
+          "sha256": "3e6ecb6db3ca530cdc435b56778af3ba6951768fa67bdc019f3638dab8f41158",
+          "cases": 9
+        },
+        "aarch64": {
+          "bytes": 636,
+          "sha256": "8db39af0daad99c04b822cc692a6c2121a41251a84dfc5f5d96bef62cdde037e",
+          "cases": 9
+        }
+      }
+    },
     "median": {
       "laws": {
         "path": "bench/median.laws.kn",
@@ -66,16 +103,16 @@
       },
       "compact": {
         "path": "bench/compact/between.kn",
-        "sha256": "da27b7687c61948fd2b0975710b676b0e1c282097e52564b91f6e0c645e13e9d",
-        "tokens": 22,
+        "sha256": "4a067e1c24a0237d6ad50a75a344eb4044d3a6e28375612179de8a1f7b4417de",
+        "tokens": 14,
         "x86_64": {
-          "bytes": 624,
-          "sha256": "15430e89763088880abf786c431be65d65297c5432aeda1aed0cc0788561f4cc",
+          "bytes": 596,
+          "sha256": "6192b183efc76e1e4d9fc862521a2d30b71d0b74aaa8c1b4acbbcea334f83ec7",
           "cases": 125
         },
         "aarch64": {
-          "bytes": 692,
-          "sha256": "497cc5ffa2be680e9b2e90151465294b0defcfc185922c81d674e126f61694b0",
+          "bytes": 668,
+          "sha256": "6de9edb24420633504b9310f6a3b4f07faead8ac5038b503ac7e2899af962d99",
           "cases": 125
         }
       }
@@ -140,16 +177,16 @@
       },
       "compact": {
         "path": "examples/anomaly.kn",
-        "sha256": "2a3e9100af8c1fc3dac13ab276dcc1d2df7d46b95cc012c917b8e4ab875b3fcf",
-        "tokens": 191,
+        "sha256": "54a1ce5542c918b829414cde190aeff2649605bb44e0708c3ec91d6ff62c8c8d",
+        "tokens": 183,
         "x86_64": {
-          "bytes": 1552,
-          "sha256": "3136bbb2c55a208d411fafbf783ec7c7bb22d9dcb8fde7e78b11b4d2d6b40c42",
+          "bytes": 1524,
+          "sha256": "3d04b7c697d40024083c28e36e44b79281ce385509c0f76bbef10cce1f92ea38",
           "cases": 140
         },
         "aarch64": {
-          "bytes": 1836,
-          "sha256": "29f9382f4a54455c527cf0c3ae21a50b941ae0c4390b029cf839abdfd831ecb9",
+          "bytes": 1812,
+          "sha256": "22fa30e3e1b837c972ab6d6c79789cd7f15b04913abe2beae0aa455630558ee1",
           "cases": 140
         }
       }

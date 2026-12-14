@@ -72,7 +72,7 @@
             </div>
           </div>
           <div class="source">
-            <pre><code id="program"><em>fn</em> main(x) = min(max(x,0),<strong>100</strong>)</code></pre>
+            <pre><code id="program"><em>fn</em> main(x) = clamp(x,0,<strong>100</strong>)</code></pre>
             <div class="rules" role="group" aria-label="Law to check">
               <button data-rule="range" aria-pressed="true">Range only</button>
               <button data-rule="exact" aria-pressed="false">Exact result</button>
@@ -398,7 +398,7 @@
           <div>
             <div class="label">Agent-written code</div>
             <h2 id="compact-title">Fewer tokens, same laws.</h2>
-            <p>An agent can write <code>lo &lt;= x &lt; hi</code> to check a range or <code>median(a,b,c)</code> to filter an outlier. Both versions of each program must satisfy the same external laws.</p>
+            <p>An agent can write <code>int(lo &lt;= x &lt; hi)</code> to report a match as 1 or 0. With <code>clamp(x,lo,hi)</code>, Kern also checks that the bounds are in order. Both versions of each program must satisfy the same external laws.</p>
             <label for="compact-metric">Measure</label>
             <div class="selectbox">
               <select id="compact-metric">
@@ -411,7 +411,7 @@
             </div>
           </div>
           <div class="plot">
-            <div class="plot-head"><strong>Four Kern programs</strong><span id="compact-unit"></span></div>
+            <div class="plot-head"><strong>Five Kern programs</strong><span id="compact-unit"></span></div>
             <div id="compact-results" aria-live="polite"></div>
             <p class="caption" id="compact-total"></p>
             <p class="caption">Counts use o200k_base on complete files. They exclude prompts and retries. We ran both versions on x86-64 and under ARM64 emulation. <a href="https://github.com/ParkerrDev/kern/blob/master/bench/compact.py">Reproduce</a> · <a href="compact.json" download>Results (JSON)</a></p>

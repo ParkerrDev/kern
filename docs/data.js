@@ -602,7 +602,7 @@ const kernData = {
     {
       "cap": 99,
       "exact": false,
-      "source": "fn main(x) = min(max(x,0),99)",
+      "source": "fn main(x) = clamp(x,0,99)",
       "path": "examples/ceiling.laws.kn",
       "law": "never outside(x) = main(x)<0 || main(x)>100",
       "output": 99,
@@ -611,7 +611,7 @@ const kernData = {
     {
       "cap": 99,
       "exact": true,
-      "source": "fn main(x) = min(max(x,0),99)",
+      "source": "fn main(x) = clamp(x,0,99)",
       "path": "bench/clamp.laws.kn",
       "law": "law bounded(x) = main(x)==if x<0 { 0 } else { if x>100 { 100 } else { x } }",
       "output": 99,
@@ -620,7 +620,7 @@ const kernData = {
     {
       "cap": 100,
       "exact": false,
-      "source": "fn main(x) = min(max(x,0),100)",
+      "source": "fn main(x) = clamp(x,0,100)",
       "path": "examples/ceiling.laws.kn",
       "law": "never outside(x) = main(x)<0 || main(x)>100",
       "output": 100,
@@ -629,7 +629,7 @@ const kernData = {
     {
       "cap": 100,
       "exact": true,
-      "source": "fn main(x) = min(max(x,0),100)",
+      "source": "fn main(x) = clamp(x,0,100)",
       "path": "bench/clamp.laws.kn",
       "law": "law bounded(x) = main(x)==if x<0 { 0 } else { if x>100 { 100 } else { x } }",
       "output": 100,
@@ -638,7 +638,7 @@ const kernData = {
     {
       "cap": 101,
       "exact": false,
-      "source": "fn main(x) = min(max(x,0),101)",
+      "source": "fn main(x) = clamp(x,0,101)",
       "path": "examples/ceiling.laws.kn",
       "law": "never outside(x) = main(x)<0 || main(x)>100",
       "output": 101,
@@ -647,7 +647,7 @@ const kernData = {
     {
       "cap": 101,
       "exact": true,
-      "source": "fn main(x) = min(max(x,0),101)",
+      "source": "fn main(x) = clamp(x,0,101)",
       "path": "bench/clamp.laws.kn",
       "law": "law bounded(x) = main(x)==if x<0 { 0 } else { if x>100 { 100 } else { x } }",
       "output": 101,
@@ -656,12 +656,12 @@ const kernData = {
   ],
   "metrics": {
     "Kern": {
-      "program": 15.666666666666666,
-      "task": 53.333333333333336,
-      "result": 53.333333333333336,
-      "clamp": 13,
+      "program": 12.666666666666666,
+      "task": 50.333333333333336,
+      "result": 50.333333333333336,
+      "clamp": 12,
       "median": 12,
-      "between": 22,
+      "between": 14,
       "bytes": 514,
       "build": 0.467801,
       "process": 326.5965,
@@ -704,12 +704,12 @@ const kernData = {
       "rss": 2352
     },
     "Strict": {
-      "program": 43.666666666666664,
-      "task": 81.33333333333333,
-      "result": 81.33333333333333,
-      "clamp": 44,
+      "program": 40.666666666666664,
+      "task": 78.33333333333333,
+      "result": 78.33333333333333,
+      "clamp": 43,
       "median": 36,
-      "between": 51,
+      "between": 43,
       "bytes": 623,
       "build": 9.539268,
       "process": 333.2815,
@@ -5851,6 +5851,24 @@ const kernData = {
     }
   },
   "compact": {
+    "clamp": {
+      "source": [
+        13,
+        12
+      ],
+      "laws": [
+        44,
+        43
+      ],
+      "x86_64": [
+        580,
+        580
+      ],
+      "aarch64": [
+        636,
+        636
+      ]
+    },
     "median": {
       "source": [
         19,
@@ -5872,19 +5890,19 @@ const kernData = {
     "between": {
       "source": [
         24,
-        22
+        14
       ],
       "laws": [
         53,
-        51
+        43
       ],
       "x86_64": [
         628,
-        624
+        596
       ],
       "aarch64": [
         700,
-        692
+        668
       ]
     },
     "sensors": {
@@ -5908,19 +5926,19 @@ const kernData = {
     "anomaly": {
       "source": [
         216,
-        191
+        183
       ],
       "laws": [
         329,
-        304
+        296
       ],
       "x86_64": [
         1618,
-        1552
+        1524
       ],
       "aarch64": [
         1972,
-        1836
+        1812
       ]
     }
   }
