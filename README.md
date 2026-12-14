@@ -62,6 +62,8 @@ printf 'fn main(x) = x+1\n' > build/bad.kn
 
 Kern reports `E30` with `v_x = 9223372036854775807` in the solver model. Specify how to handle that input with an explicit branch.
 
+Check whether existing laws permit two answers for the same input with [law coverage](docs/law-coverage.md). The checker prints a JSON witness and identifies which laws apply. It also reports inputs that no law covers.
+
 ## Format and debug source
 
 Run `make fmt` and `build/kernfmt examples/clamp.kn`. The [assembly formatter](native/fmt) writes to standard output. Add `--check` to reject changes without rewriting a file. Use [JSON diagnostics and source maps](docs/language.md#diagnostics-and-offsets) for editor and debugger integration.
