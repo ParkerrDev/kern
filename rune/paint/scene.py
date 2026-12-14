@@ -7,6 +7,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from . import pages
+from .capacity import COMPACT, FULL
 from .packing import pack_clip
 from .srgb import f
 
@@ -50,9 +52,9 @@ def record(primitive, *, cpu=True, native_turn=False):
     return base
 
 
-def image_bytes(images):
+def image_bytes(images, side=FULL.atlas):
     w, h = images["width"], images["height"]
-    if not (type(w) is int and type(h) is int and 1 <= w <= 2048 and 1 <= h <= 2048):
+    if not (type(w) is int and type(h) is int and 1 <= w <= side and 1 <= h <= side):
         raise ValueError("invalid image atlas dimensions")
     data = images["data"]
     if len(data) != 4 * w * h:
@@ -60,24 +62,37 @@ def image_bytes(images):
     return struct.pack("<II", w, h) + bytes(data)
 
 
-def pack(scene, *, cpu=True):
+def pack(scene, *, cpu=True, compact=False):
     w, h = scene["width"], scene["height"]
     primitives = scene["primitives"]
     if "textures" in scene or any("texture" in item for item in primitives):
         raise ValueError("named textures require mip preparation with --mips")
     count = len(primitives)
+    limits = COMPACT if compact else FULL
     if not (
-        1 <= w <= 4096
-        and 1 <= h <= 4096
-        and count <= 65536
+        1 <= w <= limits.side
+        and 1 <= h <= limits.side
+        and count <= limits.records
         and w * h * count <= 67108864
     ):
         raise ValueError("canvas or work limit exceeded")
     atlas = scene["atlas"]
     aw, ah = atlas["width"], atlas["height"]
-    if not (1 <= aw <= 2048 and 1 <= ah <= 2048 and len(atlas["data"]) == aw * ah):
+    if not (
+        1 <= aw <= limits.atlas
+        and 1 <= ah <= limits.atlas
+        and len(atlas["data"]) == aw * ah
+    ):
         raise ValueError("invalid atlas dimensions or data length")
-    images = image_bytes(scene["images"]) if "images" in scene else b""
+    paged = "pages" in scene
+    if paged:
+        if "images" in scene:
+            raise ValueError("use either pages or a single images atlas")
+        images = pages.encode(scene["pages"], pages.profile(compact))
+    else:
+        images = (
+            image_bytes(scene["images"], limits.atlas) if "images" in scene else b""
+        )
     filtered = False
     backdrop = False
     for item in primitives:
@@ -86,6 +101,8 @@ def pack(scene, *, cpu=True):
             backdrop = True
         if kind == 8 and sigma > 0:
             filtered = True
+        if kind == 7 and paged and item["params"][0] not in range(len(scene["pages"])):
+            raise ValueError("image page must be an integer index into pages")
         if kind == 7 and not images:
             raise ValueError("image record needs an RGBA atlas")
     native_turn = (
@@ -103,6 +120,8 @@ def pack(scene, *, cpu=True):
     if backdrop:
         tag = b"KRS5" if cpu else b"KRI4"
         images = images or bytes(8)
+    if paged:
+        tag = pages.CPU if cpu else pages.DEVICE
     header = HEADER.pack(tag, w, h, count, aw, ah, *scene["clear"])
     return (
         header
@@ -124,19 +143,28 @@ if __name__ == "__main__":
     parser.add_argument(
         "--compact", action="store_true", help="fit the compact Paint image page"
     )
+    parser.add_argument(
+        "--pages", action="store_true", help="place named textures across image pages"
+    )
     args = parser.parse_args()
     try:
         scene = json.loads(args.scene.read_bytes())
         if args.mips:
             from rune.mips.scene import prepare
 
-            from .capacity import COMPACT, FULL
-
             profile = COMPACT if args.compact else FULL
-            scene = prepare(scene, [args.mips.resolve()], profile.atlas)
-        elif args.compact:
-            parser.error("--compact requires --mips")
-        sys.stdout.buffer.write(pack(scene, cpu=not args.native_clip))
+            scene = prepare(
+                scene, [args.mips.resolve()], profile.atlas, pages=args.pages
+            )
+        elif args.pages and "pages" not in scene:
+            parser.error(
+                "--pages requires named textures with --mips or explicit pages"
+            )
+        elif args.compact and "pages" not in scene:
+            parser.error("--compact requires --mips or explicit pages")
+        sys.stdout.buffer.write(
+            pack(scene, cpu=not args.native_clip, compact=args.compact)
+        )
     except (
         OSError,
         TypeError,

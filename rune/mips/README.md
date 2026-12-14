@@ -33,7 +33,7 @@ Averaging black and white produces sRGB 188. The red contributes no light at zer
 
 Give a [Paint scene](../paint) a `textures` map keyed by name. Each entry has `width`, `height` and `data` containing four straight-alpha sRGB bytes per pixel. The same transfer applies to Display P3. Each kind 7 draw names a `texture` and omits `uv` or sets it to four zeros. Leave the `images` page out. The packer chooses a size from the destination rectangle for modes 0 and 1 and the tile dimensions in `border` for modes 2 to 4. It sets the premultiplied flag and shares identical (texture, level) slots.
 
-The compact reducer accepts up to 1,024 pixels per side. Compact Paint accepts a page up to 512 pixels per side. The default pair accepts sources up to 8,192 pixels per side and a page up to 2,048. The packer tries one height-sorted shelf layout. It rejects overflow, more than 4,096 distinct requests or more than 256 MiB of input pixels summed over those requests. A draw size change can cause another reduction of the same texture. Multi-page residency, asynchronous caching, decoding compressed files and GPU upload remain open.
+The compact reducer accepts up to 1,024 pixels per side. Compact Paint accepts a page up to 512 pixels per side. The default pair accepts sources up to 8,192 pixels per side and a page up to 2,048. Use [`--pages`](../paint/pages.md) on both the scene encoder and Paint build to distribute selected levels across pages. The default packer tries one height-sorted shelf layout. It rejects overflow, more than 4,096 distinct requests or more than 256 MiB of input pixels summed over those requests. A draw size change can cause another reduction of the same texture. Cross-frame residency, asynchronous caching, decoding compressed files and GPU upload remain open.
 
 ## Use the standalone task
 
@@ -54,6 +54,7 @@ The first reduction uses straight input, so a translucent source is premultiplie
 python3 -B rune/mips/test_mips.py
 python3 -B rune/mips/test_tables.py
 python3 -B rune/mips/test_scene.py
+python3 -B rune/mips/test_layout.py
 python3 -B rune/mips/test_mip_laws.py
 lean -j1 -DwarningAsError=true proofs/MipChain.lean
 python3 -B -m rune.mips.check_full

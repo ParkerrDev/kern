@@ -1,0 +1,12 @@
+  # A layer validates all records first and replays them once per strip.
+  # Rebind at both points, since consecutive records may have different strides.
+  proc select_page() {
+    if paged == 0 { return 0; }
+    let v = field(16);
+    if v < f32(0) || v >= f32(page_count) || v != floor32(v) { return 1; }
+    let i = i64(v);
+    page_base = page_start[i];
+    image_w = page_width[i];
+    image_h = page_height[i];
+    return 0;
+  }

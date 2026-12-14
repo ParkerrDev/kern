@@ -6,13 +6,13 @@ import subprocess
 import time
 
 
-def at_output(cmd, expected=b"42\n"):
+def at_output(cmd, expected=b"42\n", *, stdin=None):
     read_end, write_end = os.pipe()
     with os.fdopen(read_end, "rb", buffering=0) as reader, os.fdopen(write_end, "wb", buffering=0) as writer:
         capacity = fcntl.fcntl(write_end, fcntl.F_GETPIPE_SZ)
         if writer.write(bytes(capacity)) != capacity:
             raise RuntimeError("could not fill output pipe")
-        with subprocess.Popen(cmd, stdout=writer) as process:
+        with subprocess.Popen(cmd, stdin=stdin, stdout=writer) as process:
             writer.close()
             root = Path("/proc") / str(process.pid)
             deadline = time.monotonic() + 1

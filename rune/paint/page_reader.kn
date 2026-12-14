@@ -1,0 +1,39 @@
+  # KRS6 and KRI5 retain the clip and backdrop rules of KRS5 and KRI4.
+  proc scene_tag(tag) {
+    if tag == 911430219 {
+      paged = 1;
+      return 894653003;
+    }
+    if tag == 893997643 {
+      paged = 1;
+      return 877220427;
+    }
+    return tag;
+  }
+
+  proc read_pages() {
+    if paged == 0 { return read_images(); }
+    if receive(4) == 0 { return 1; }
+    page_count = load32(packet, 0);
+    if page_count < 1 || page_count > len(page_start) { return 1; }
+    var used = 0;
+    var i = 0;
+    while i < page_count {
+      if receive(8) == 0 { return 1; }
+      let w = load32(packet, 0);
+      let h = load32(packet, 4);
+      if w < 1 || w > page_side() || h < 1 || h > page_side() { return 1; }
+      let end = used + 4 * w * h;
+      if end > len(images) { return 1; }
+      page_start[i] = used / 4;
+      page_width[i] = w;
+      page_height[i] = h;
+      while used < end {
+        let n = read(0, images, used, end - used);
+        if n == 0 { return 1; }
+        used = used + n;
+      }
+      i = i + 1;
+    }
+    return 0;
+  }
