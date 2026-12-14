@@ -385,12 +385,49 @@ BYTE = """
     i64.const 0"""
 
 
+def invalid(base="a", start="i"):
+    return f"""
+    local.get ${start} local.get ${base}cap i64.gt_u
+    local.get $n local.get ${base}cap local.get ${start} i64.sub i64.gt_u i32.or"""
+
+
+READ = f"""
+    {invalid()} if i64.const -22 return end
+    local.get $fd i64.const 0 i64.ne if i64.const -9 return end
+    local.get $n global.get $available
+    local.get $n global.get $available i64.lt_u select local.set $n
+    local.get $a local.get $i i64.add i32.wrap_i64
+    global.get $input i32.wrap_i64 local.get $n i32.wrap_i64 memory.copy
+    global.get $input local.get $n i64.add global.set $input
+    global.get $available local.get $n i64.sub global.set $available
+    local.get $n"""
+
+WRITE = f"""
+    {invalid()}
+    local.get $fd i64.const 1 i64.ne i32.or
+    local.get $n global.get $space i64.gt_u i32.or if unreachable end
+    global.get $out i32.wrap_i64
+    local.get $a local.get $i i64.add i32.wrap_i64 local.get $n i32.wrap_i64 memory.copy
+    global.get $out local.get $n i64.add global.set $out
+    global.get $space local.get $n i64.sub global.set $space
+    i64.const 0"""
+
+COPY = f"""
+    {invalid()} {invalid("b", "j")} i32.or if unreachable end
+    local.get $a local.get $i i64.add i32.wrap_i64
+    local.get $b local.get $j i64.add i32.wrap_i64 local.get $n i32.wrap_i64 memory.copy
+    i64.const 0"""
+
+
 def helpers():
     # Adapter indices follow t_builtin. The last field is the optional SIMD body.
     one = "a acap i n"
     two = "a acap i b bcap j n"
+    yield 3, "fd " + one, READ, None
+    yield 4, "fd " + one, WRITE, None
     yield 6, "fd v", output(True, False), None
     yield 7, "fd v", BYTE, None
+    yield 16, two, COPY, None
     for idx, which in enumerate(("first", "last", "count"), 17):
         yield idx, one + " v", scan(which, False), scan(which, True)
     yield 20, one + " b bcap j width", pattern(), None
@@ -419,8 +456,8 @@ def compile_body(path, params, text):
     args = " ".join(f"(param ${name} i64)" for name in params.split())
     path.write_text(f"""(module
         (memory 1)
-        (global (mut i64) i64.const 0)
-        (global (mut i64) i64.const 0)
+        (global $input (mut i64) i64.const 0)
+        (global $available (mut i64) i64.const 0)
         (global $out (mut i64) i64.const 0)
         (global $space (mut i64) i64.const 0)
         (global i32 i32.const 0)
@@ -444,9 +481,11 @@ def compile_body(path, params, text):
 
 
 def generate(path):
-    lines = ["# Stream helper bodies. Rebuild with python3 tools/wasm_ops.py."]
+    lines = ["# Stream helper bodies. Rebuild with python3 tools/wasm_ops.py.", ".pushsection .rodata"]
+    descriptors = {}
     for index, args, plain, simd in helpers():
-        lines.append(".pushsection .rodata")
+        if not 0 <= index < 36 or index in descriptors or len(args.split()) > 32:
+            raise ValueError(f"Invalid stream helper {index}")
         for key, text in (("op", plain), ("vec", simd)):
             if not text:
                 continue
@@ -456,8 +495,9 @@ def generate(path):
                 lines.append("    .byte " + ",".join(map(str, raw[i:i+20])))
             prefix = "vec_" if key == "vec" else ""
             lines.append(f".equ ws_{prefix}len_{index},.-ws_{key}_{index}")
-        lines.append(".popsection")
-        lines.append(f"ws_library {index},{len(args.split())},{int(bool(simd))}")
+        vector = f"ws_vec_{index},ws_vec_len_{index}" if simd else "0,0"
+        descriptors[index] = f"    .long {index},{len(args.split())},ws_op_{index},ws_len_{index},{vector}"
+    lines.extend([".balign 4", "ws_library:", *descriptors.values(), "ws_library_end:", ".popsection"])
     return "\n".join(lines) + "\n"
 
 

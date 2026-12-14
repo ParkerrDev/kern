@@ -1,15 +1,19 @@
 # Standalone stream modules share the checked task parser. All procedure
 # parameters, slots and results are i64 words, including IEEE encodings.
-# Indices 0..2 are private read, write and copy helpers. Only the stream
+# The linker emits private helpers only when called. Only the stream
 # wrapper is exported. Globals 0..3 hold input/output cursors and quotas.
 # Global 4 is the storage end. Optional globals follow in order for signed
 # errors, the chunk session seal and the direct input buffer's base and size.
 .bss
 ws_table_bytes: .quad 0
 ws_last_list: .quad 0
-ws_calls: .skip 36*8
+ws_first: .quad 0
+ws_last: .quad 0
+ws_needed: .quad 0
+ws_indices: .skip 36*4
 ws_vectors: .quad 0
 ws_errors: .quad 0
+ws_return_end: .quad 0
 .text
 .macro ws_begin arity,locals=0
     mov rax,[w_count]
@@ -17,9 +21,10 @@ ws_errors: .quad 0
     jae large
     shl rax,4
     mov [w_meta+rax],rdi
-    mov dword ptr [w_meta+rax+8],\arity
+    mov edx,\arity
+    mov [w_meta+rax+8],edx
     mov dword ptr [w_meta+rax+12],\locals
-    mov byte ptr [w_types+\arity],1
+    mov byte ptr [w_types+rdx],1
 .endm
 .macro ws_end
     call w_end
@@ -31,100 +36,53 @@ ws_errors: .quad 0
 .macro ws_trap
     wb 0x04,0x40,0,0x0b
 .endm
-# length <= capacity - start, only after start <= capacity.
-# Both tests are unsigned so negative inputs cannot wrap into range.
-.macro ws_slice cap,start,len
-    wb 0x20,\start,0x20,\cap,0x56
-    wb 0x20,\len,0x20,\cap,0x20,\start,0x7d,0x56,0x72
-.endm
-.macro ws_addr base,index
-    wb 0x20,\base,0x20,\index,0x7c,0xa7
-.endm
-.macro ws_advance cursor,left
-    wb 0x23,\cursor,0x20,4,0x7c,0x24,\cursor
-    wb 0x23,\left,0x20,4,0x7d,0x24,\left
-.endm
-
+# A chunk procedure can now have index zero.
 w_stream_init:
     cmp qword ptr [w_count],0
     jne stream_policy
-    mov rdi,[code_end]
-    # (fd, base, capacity, start, count) -> transferred or -errno.
-    ws_begin 5
-    ws_slice 2,3,4
-    wb 0x04,0x40,0x42,106,0x0f,0x0b             # -22, invalid slice
-    wb 0x20,0,0x42,0,0x52,0x04,0x40,0x42,119,0x0f,0x0b  # -9, wrong fd
-    wb 0x20,4,0x23,1,0x20,4,0x23,1,0x54,0x1b,0x21,4
-    ws_addr 1,3
-    wb 0x23,0,0xa7,0x20,4,0xa7,0xfc,10,0,0
-    ws_advance 0,1
-    wb 0x20,4
-    ws_end
-    ws_begin 5
-    ws_slice 2,3,4
-    wb 0x20,0,0x42,1,0x52,0x72,0x20,4,0x23,3,0x56,0x72
-    ws_trap
-    wb 0x23,2,0xa7
-    ws_addr 1,3
-    wb 0x20,4,0xa7,0xfc,10,0,0
-    ws_advance 2,3
-    wb 0x42,0
-    ws_end
-    # (dst, capacity, offset, src, capacity, offset, count)
-    ws_begin 7
-    ws_slice 1,2,6
-    ws_slice 4,5,6
-    wb 0x72
-    ws_trap
-    ws_addr 0,2
-    ws_addr 3,5
-    wb 0x20,6,0xa7,0xfc,10,0,0                 # overlap-safe memory.copy
-    wb 0x42,0
-    ws_end
-    mov [code_end],rdi
+    mov qword ptr [ws_chunk_index],-1
     ret
 
+# Each library call stages the adapter ID and a forward distance to
+# the next site. Distances fit in 32 bits inside the 16 MiB body area.
+# Keep the order explicit. A literal or table can contain any byte.
 w_stream_adapter:
-    cmp eax,3
-    jne 1f
-    test edx,edx
-    jnz 2f
-    wb 0x10,0
-    jmp w_task_positive
-2:  wb 0x10,0
-    ret
-1:  cmp eax,4
-    jne 3f
-    wb 0x10,1,0x1a
-    ret
-3:  cmp eax,16
-    jne ws_reference
-    wb 0x10,2,0x1a
-    ret
-
-# Relocate calls once the last user procedure has an index. The fourth
-# LEB byte leaves room for a temporary 32-bit link into the staging area.
-ws_reference:
-    cmp eax,35
+    cmp rax,35
     ja stream_policy
+    bts qword ptr [ws_needed],rax
+    mov rcx,[ws_last]
+    test rcx,rcx
+    jnz 1f
+    mov [ws_first],rdi
+    jmp 2f
+1:  mov r8,rdi
+    sub r8,rcx
+    cmp r8,5
+    jb stream_policy
+    mov [rcx+1],r8d
+2:  mov [ws_last],rdi
     mov r8d,edx
-    wb 0x10,0,0,0,0
-    mov ecx,[ws_calls+rax*8]
-    mov [rdi-4],ecx
-    lea rcx,[rdi-4]
-    sub rcx,offset w_bodies
-    mov [ws_calls+rax*8],rcx
+    call w_byte
+    wb 0,0,0,0
+    cmp eax,3                      # read
+    jne 1f
+    test r8d,r8d
+    jz w_task_positive
+    ret
+1:  cmp eax,4                      # write
+    je w_drop
+    cmp eax,16                     # copybytes
+    je w_drop
+    cmp eax,6
+    je w_drop
+    cmp eax,7
+    je w_drop
+    cmp eax,23
+    je w_drop
     cmp eax,29                     # sum64
     je 2f
     cmp eax,31                     # parse64
-    je 2f
-    cmp eax,6
-    je 1f
-    cmp eax,7
-    je 1f
-    cmp eax,23
     jne 3f
-1:  jmp w_drop
 2:  mov qword ptr [ws_errors],1
     test r8d,r8d
     jnz 3f
@@ -132,60 +90,82 @@ ws_reference:
     ws_trap
 3:  ret
 
-# Helper bodies have all-i64 signatures but may use mixed local groups.
-# Each carries its encoded locals and final end instruction.
-.macro ws_library index,arity,vector
-    mov rbx,[ws_calls+8*\index]
-    test rbx,rbx
-    jz .Lnext_op\@
-    ws_begin \arity,-1
-    mov r8,[w_count]
-    lea r9,[w_bodies+rbx]
-.Lfix_op\@:
-    mov ebx,[r9]
-    mov rax,r8
-    .irp k,0,1,2
-        mov cl,al
-        or cl,128
-        mov [r9+\k],cl
-        shr rax,7
-    .endr
-    mov [r9+3],al
-    lea r9,[w_bodies+rbx]
-    test ebx,ebx
-    jnz .Lfix_op\@
-    mov qword ptr [ws_calls+8*\index],0
-    mov esi,offset ws_op_\index
-    mov ecx,ws_len_\index
-    .if \vector
-        cmp qword ptr [w_simd],0
-        je .Lemit_op\@
-        inc qword ptr [ws_vectors]
-        mov esi,offset ws_vec_\index
-        mov ecx,ws_vec_len_\index
-    .endif
-.Lemit_op\@:
-    call w_copy
+# Emit each requested helper once, after all user procedures and the
+# public entry point. Descriptors hold the adapter, arity and two
+# (address, length) pairs. A zero SIMD address keeps the scalar body.
+.include "src/wasm_ops.inc"
+ws_link:
+    mov ebx,offset ws_library
+.Lws_next:
+    mov eax,[rbx]
+    btr qword ptr [ws_needed],rax
+    jnc .Lws_skip
+    mov ecx,[w_count]
+    mov [ws_indices+rax*4],ecx
+    ws_begin [rbx+4],-1
+    mov esi,[rbx+8]
+    mov ecx,[rbx+12]
+    cmp qword ptr [w_simd],0
+    je .Lws_emit
+    cmp dword ptr [rbx+16],0
+    je .Lws_emit
+    inc qword ptr [ws_vectors]
+    mov esi,[rbx+16]
+    mov ecx,[rbx+20]
+.Lws_emit:
+    call w_copy                    # includes local groups and final end
     inc qword ptr [w_count]
     mov rax,[w_count]
     shl rax,4
     mov [w_meta+rax],rdi
-.Lnext_op\@:
-.endm
-
-ws_link:
-    .include "src/wasm_ops.inc"
-    xor eax,eax
-1:  cmp qword ptr [ws_calls+8*rax],0
+.Lws_skip:
+    add rbx,24
+    cmp rbx,offset ws_library_end
+    jb .Lws_next
+    cmp qword ptr [ws_needed],0
     jne stream_policy
-    inc eax
-    cmp eax,36
-    jb 1b
     cmp qword ptr [w_simd],0
-    je 2f
+    je 1f
     cmp qword ptr [ws_vectors],0
     je ws_no_vector
-2:  ret
+1:  ret
+
+# Copy [rsi,r8) into the published module, replacing each staged call
+# with opcode 0x10 and the shortest unsigned LEB for its function index.
+# Ordinary functions and already encoded library bodies have no sites.
+ws_publish_body:
+    mov r9,[ws_first]
+.Lws_site:
+    test r9,r9
+    jz .Lws_remainder
+    cmp r9,r8
+    jae .Lws_remainder
+    mov rcx,r9
+    sub rcx,rsi
+    jb stream_policy
+    call w_copy
+    lea rsi,[r9+5]
+    cmp rsi,r8
+    ja stream_policy
+    mov al,0x10
+    call w_byte
+    movzx eax,byte ptr [r9]
+    cmp eax,35
+    ja stream_policy
+    mov eax,[ws_indices+rax*4]
+    call w_unsigned
+    mov ecx,[r9+1]
+    test ecx,ecx
+    jz 1f
+    add r9,rcx
+    jmp .Lws_site
+1:  xor r9d,r9d
+.Lws_remainder:
+    mov [ws_first],r9
+    mov rcx,r8
+    sub rcx,rsi
+    jb stream_policy
+    jmp w_copy
 ws_no_vector:
     error "E08 stream SIMD requires a vector byte operation or wrap_sum64"
 ws_chunks_usage:
@@ -205,7 +185,7 @@ w_stream_finish:
     ws_begin 2,1
     cmp qword ptr [w_chunks],0
     je .Lws_one_shot
-    cmp qword ptr [ws_chunk_index],0
+    cmp qword ptr [ws_chunk_index],-1
     je ws_chunks_usage
     wb 0x23
     call ws_seal_index
@@ -375,6 +355,8 @@ w_stream_finish:
     wb 12,1,1                              # data count for memory.init
 1:
     call w_code
+    cmp qword ptr [ws_first],0
+    jne stream_policy
     call ws_data
     mov [code_end],rdi
     done
@@ -446,6 +428,7 @@ ws_data:
 
 w_task_return:
     wb 0x0f
+    mov [ws_return_end],rdi
     ret
 # A void if ends the validator's unreachable region even when both
 # branches returned. Mark the impossible continuation in the parent.
@@ -456,14 +439,39 @@ w_task_require_zero:
     wb 0x42,0,0x52
     ws_trap
     ret
+ws_predicate:
+    wb 0xad
+    mov [w_cmp_end],rdi
+    ret
+# Branch on the comparison's i32 directly when it is the entire last
+# value. The saved boundary comes from the emitter, never a byte search.
+ws_condition:
+    cmp rdi,[w_cmp_end]
+    je .Lws_unextend
+    wb 0xa7
+    ret
+ws_inverted:
+    cmp rdi,[w_cmp_end]
+    je 1f
+    wb 0x50
+    ret
+1:  call .Lws_unextend
+    wb 0x45
+    ret
+.Lws_unextend:
+    dec rdi
+    mov qword ptr [w_cmp_end],0
+    ret
 w_task_if:
-    wb 0xa7,0x04,0x40
+    call ws_condition
+    wb 0x04,0x40
     ret
 w_task_loop:
     wb 0x02,0x40,0x03,0x40
     ret
 w_task_guard:
-    wb 0x50,0x0d,1
+    call ws_inverted
+    wb 0x0d,1
     ret
 w_task_repeat:
     wb 0x0c,0,0x0b,0x0b
@@ -482,9 +490,11 @@ w_task_catch:
 w_task_short:
     cmp r14d,1
     je 1f
-    wb 0x50,0x04,0x7e,0x42,0,0x05     # false && rhs
+    call ws_inverted
+    wb 0x04,0x7e,0x42,0,0x05     # false && rhs
     ret
-1:  wb 0xa7,0x04,0x7e,0x42,1,0x05     # true || rhs
+1:  call ws_condition
+    wb 0x04,0x7e,0x42,1,0x05     # true || rhs
     ret
 
 .include "src/wasm_task.s"

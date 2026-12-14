@@ -8,6 +8,8 @@ from pathlib import Path
 from statistics import median
 
 from build import CASES, OUT, SRC
+from files import LABELS, hashes as file_hashes
+from footprint import BASE, verify as verify_sdk
 from paired import BEFORE, TASKS
 from transport import ENGINES, hashes
 
@@ -126,6 +128,8 @@ def count_trial(file, rebuilt, *, legacy=False, vary=False):
 def counts(rebuilt):
     labels, final = count_trial("count.json", rebuilt)
     _, varied = count_trial("count-offsets.json", rebuilt, vary=True)
+    _, prior = count_trial(f"history/{BASE}/count.json", False)
+    _, prior_offsets = count_trial(f"history/{BASE}/count-offsets.json", False, vary=True)
     _, previous = count_trial(f"history/{BEFORE}/count.json", False)
     _, offsets = count_trial(f"history/{BEFORE}/count-offsets.json", False, vary=True)
     old_labels, paired = count_trial("count-paired.json", False, legacy=True)
@@ -133,18 +137,21 @@ def counts(rebuilt):
     _, busy = count_trial("count-contention.json", False, legacy=True)
     for field in ("modules", "versions", "system", "machine"):
         if (busy[field] != paired[field] or varied[field] != final[field] or
-                offsets[field] != previous[field]):
+                offsets[field] != previous[field] or prior_offsets[field] != prior[field]):
             raise ValueError(f"Byte counter repeat changed {field}")
     for label in labels:
-        if label != "Kern SIMD" and previous["modules"][label] != final["modules"][label]:
+        if label != "Kern SIMD" and previous["modules"][label] != prior["modules"][label]:
             raise ValueError(f"Unexpected change to {label} counter")
+        same_binary(final["modules"][label], prior["modules"][label])
+        if not label.startswith("Kern") and final["modules"][label] != prior["modules"][label]:
+            raise ValueError(f"Changed {label} module between linker trials")
     for key in RUNTIMES:
         if any(other["engines"][key]["version"] != final["engines"][key]["version"]
-               for other in (busy, first, paired, varied, previous, offsets)):
+               for other in (busy, first, paired, varied, previous, offsets, prior, prior_offsets)):
             raise ValueError(f"Different {key} versions across byte count runs")
         if busy["engines"][key]["order"] != paired["engines"][key]["order"]:
             raise ValueError(f"Different run order in {key}")
-    if any(v["versions"] != final["versions"] for v in (first, paired, previous)):
+    if any(v["versions"] != final["versions"] for v in (first, paired, previous, prior)):
         raise ValueError("Different compilers between byte counter runs")
     for label in old_labels:
         if label == "Kern SIMD":
@@ -153,7 +160,20 @@ def counts(rebuilt):
         elif (first["modules"][label] != paired["modules"][label] or
               paired["modules"][label]["sha256"] != final["modules"][label]["sha256"]):
             raise ValueError(f"The {label} byte counter changed between runs")
-    return [*count_tables(final, labels, "fixed start"), *count_tables(varied, labels, "rotating starts")]
+    summaries = []
+    for revision, runs in ((BASE, (prior, prior_offsets)), ("Current", (final, varied))):
+        for key, title in RUNTIMES.items():
+            pairs = [(median(rows["Kern SIMD"]), min(median(v) for n,v in rows.items()
+                                                    if not n.startswith("Kern")))
+                     for run in runs for rows in run["engines"][key]["samples"].values()]
+            summaries.append([revision, title, sum(x < y for x,y in pairs),
+                              sum(x == y for x,y in pairs), sum(x > y for x,y in pairs)])
+        rows = summaries[-len(RUNTIMES):]
+        summaries.append([revision, "Total", *(sum(col) for col in list(zip(*rows))[2:])])
+    return ["## Repeating the same byte counters",
+            "Each row compares six size medians to the best peer median. All timed drivers were identical across runs.",
+            table(["Run", "Engine", "Faster", "Equal", "Slower"], summaries),
+            *count_tables(final, labels, "fixed start"), *count_tables(varied, labels, "rotating starts")]
 
 
 def count_tables(data, labels, mode):
@@ -246,9 +266,11 @@ def paired_tables():
 def transport(rebuilt):
     modes = ("local", "clone", "transfer", "buffer", "stream", "blob")
     rows = []
-    for filename in ("transport-first.json", f"history/{BEFORE}/transport.json", "transport.json"):
+    for filename in ("transport-first.json", f"history/{BEFORE}/transport.json",
+                     f"history/{BASE}/transport.json", "transport.json"):
         current = filename == "transport.json"
-        reference = "count.json" if current else f"history/{BEFORE}/count.json"
+        reference = f"history/{BEFORE}/count.json" if filename == "transport-first.json" else filename.replace(
+            "transport.json", "count.json")
         identity = read(reference)["modules"]["Kern SIMD"]["original_sha256"]
         data = read(filename)
         names = modes[:-1] if filename == "transport-first.json" else modes
@@ -281,14 +303,16 @@ def transport(rebuilt):
             table(["Browser", "Local", "Clone", "Transfer", "Buffer Blob", "Stream chunks", "Send Blob"], rows)]
 
 
-FILE_LABELS = ("Kern SIMD", "Kern read", "C aligned", "C++ aligned", "Rust", "Zig SIMD",
-               "AssemblyScript SIMD", "JavaScript")
-
-
-def check_file_trial(data, previous, rebuilt):
-    wasm = FILE_LABELS[:-1]
+def check_file_trial(data, previous, current, rebuilt):
+    wasm = LABELS if current else tuple(label for label in LABELS if label != "Kern consume")
     if previous:
         wasm = tuple(label for label in wasm if label != "Kern read")
+    block = data["fixture"]["block"]
+    calls = data["fixture"]["bytes"] // block
+    if current:
+        if data["sources"] != file_hashes():
+            raise ValueError("File runner or SDK changed")
+        same_binary(data["modules"]["Kern consume"], data["modules"]["Kern SIMD"])
     labels = (*wasm, "JavaScript")
     modes = ("file", "resident")
     require_keys(data["engines"], RUNTIMES)
@@ -301,7 +325,7 @@ def check_file_trial(data, previous, rebuilt):
         require_keys(trial["memory"], wasm)
         for label, size in trial["memory"].items():
             copied = label == "Kern read" or (previous and label == "Kern SIMD")
-            if size != (3 if copied else 2) * 65536:
+            if size != (3 if copied and block == 65536 else 2) * 65536:
                 raise ValueError(f"Unexpected Wasm capacity for {label} in {key}")
         for field in ("order", "samples", "chunks"):
             require_keys(trial[field], modes)
@@ -313,8 +337,8 @@ def check_file_trial(data, previous, rebuilt):
             require_keys(trial["chunks"][mode], labels)
             for label, values in trial["samples"][mode].items():
                 counts = trial["chunks"][mode][label]
-                if len(counts) != 15 or any(not isinstance(n,int) or n < 256 or
-                        n > (16 << 20) or (mode == "resident" and n != 1024) for n in counts):
+                if len(counts) != 15 or any(type(n) is not int or n < calls or
+                        n > (16 << 20) or (mode == "resident" and n != 4*calls) for n in counts):
                     raise ValueError(f"Invalid chunk history for {label} in {key}")
                 if label == "JavaScript":
                     if len(values) != 15 or not all(math.isfinite(x) and x > 0 for x in values):
@@ -330,14 +354,20 @@ def check_file_trial(data, previous, rebuilt):
 def file_tables(rebuilt):
     first = read("files-first.json")
     previous = read(f"history/{BEFORE}/files.json")
+    prior = read(f"history/{BASE}/files.json")
     data = read("files.json")
+    small = read("files-4k.json")
     reference = read("count.json")
     fixture = dict(bytes=16 << 20, expected=65971, block=65536,
                    sha256="082e90ba55b4d537889c3985655591c91d7ff8be26a457882cd064bb6c859689")
-    for trial in (first, previous, data):
-        if trial["fixture"] != fixture or trial["versions"] != reference["versions"]:
+    if small["modules"] != data["modules"]:
+        raise ValueError("Chunk size comparison requires identical modules")
+    for trial in (first, previous, prior, data, small):
+        expected = dict(fixture, block=4096) if trial is small else fixture
+        if trial["fixture"] != expected or trial["versions"] != reference["versions"]:
             raise ValueError("Changed file input or toolchain")
-        check_file_trial(trial, trial is first, rebuilt and trial is data)
+        current = trial is data or trial is small
+        check_file_trial(trial, trial is first, current, rebuilt and current)
         for key in RUNTIMES:
             if trial["engines"][key]["version"] != reference["engines"][key]["version"]:
                 raise ValueError(f"Changed engine in file trial for {key}")
@@ -345,7 +375,7 @@ def file_tables(rebuilt):
         current = "Kern read" if label == "Kern SIMD" else label
         if previous["modules"][current] != module:
             raise ValueError(f"Changed {current} in file comparison")
-        if current != "Kern read" and (data["modules"][current] != module or
+        if current != "Kern read" and (prior["modules"][current] != module or data["modules"][current] != module or
                 module["sha256"] != reference["modules"][label]["original_sha256"]):
             raise ValueError(f"Changed {current} file implementation")
     if rebuilt:
@@ -353,25 +383,49 @@ def file_tables(rebuilt):
         if (len(raw), raw.count(b"\n"), hashlib.sha256(raw).hexdigest()) != (
                 fixture["bytes"], fixture["expected"], fixture["sha256"]):
             raise ValueError("Rebuilt file differs from recorded input")
+    yield "## Calls with no output"
+    yield ("Both paths use the same checked counter. Each row compares 15 shuffled rounds. "
+           "Faster, equal and slower refer to `consume` versus `push` in the same round. "
+           "Times are medians in milliseconds.")
+    comparisons = []
+    for trial in (data, small):
+        for mode in ("resident", "file"):
+            for key, engine in RUNTIMES.items():
+                samples = trial["engines"][key]["samples"][mode]
+                push, consume = samples["Kern SIMD"], samples["Kern consume"]
+                pairs = list(zip(consume, push, strict=True))
+                comparisons.append([engine, mode, trial["fixture"]["block"] // 1024,
+                                    f"{median(push):.3f}", f"{median(consume):.3f}",
+                                    sum(x < y for x,y in pairs), sum(x == y for x,y in pairs),
+                                    sum(x > y for x,y in pairs)])
+    yield table(["Engine", "Input", "KiB", "push", "consume", "Faster", "Equal", "Slower"], comparisons)
+    for trial in (data, small):
+        yield from file_modes(trial)
+
+
+def file_modes(data):
     for mode, title in (("file", "One 16 MiB file"), ("resident", "Four resident 16 MiB inputs")):
         rows = []
-        for label in FILE_LABELS:
+        for label in (*LABELS, "JavaScript"):
             capacity = data["engines"]["node"]["memory"].get(label)
             row = [label, str(capacity // 1024) if capacity else "n/a"]
             for key in RUNTIMES:
                 values = data["engines"][key]["samples"][mode][label]
                 row.append(f"{median(values):.3f}")
             rows.append(row)
-        yield f"## {title}"
+        yield f"## {title} with {data['fixture']['block']//1024} KiB chunks"
         yield "Median milliseconds per block. Lower is faster."
         yield table(["Implementation", "Wasm KiB", *RUNTIMES.values()], rows)
 
 
 def paint(rebuilt):
     data = read("paint.json")
+    prior = read(f"history/{BASE}/paint.json")
     require_keys(data["modules"], ("paint", "linear"))
     require_keys(data["engines"], RUNTIMES)
     for key, module in data["modules"].items():
+        if any(module[k] != prior["modules"][key][k] for k in ("source_sha256", "source_bytes")):
+            raise ValueError(f"Different {key} source across linker trials")
         for suffix, prefix in ((".wasm", ""), (".kn", "source_")):
             expected = module[prefix + "sha256"]
             size = module[prefix + "bytes"]
@@ -402,6 +456,51 @@ def paint(rebuilt):
             f"The renderer uses {module['bytes']:,} bytes ({module['gzip']:,} bytes gzipped). "
             "Both programs together passed 560 cases per engine. Node ran on the calling thread. Browsers used a worker.",
             table(["Runtime", "Geometry", "Transforms", "Blur", "Images", "Backdrop"], rows)]
+
+
+def optimized(previous, current):
+    data = json.loads((SRC / "sdk-v8.json").read_text())
+    require_keys(data["runs"], (BASE, "current"))
+    for revision, modules in ((BASE, previous), ("current", current)):
+        run = data["runs"][revision]
+        require_keys(run, modules)
+        for name, module in modules.items():
+            if (module["sha256"] != run[name]["sha256"] or
+                any(type(run[name][k]) is not int or run[name][k] < 1
+                    for k in ("instruction_bytes", "no_inlining", "functions"))):
+                raise ValueError(f"Invalid native measurements for {revision} {name}")
+    rows = []
+    for name in previous:
+        old, new = (data["runs"][version][name] for version in (BASE, "current"))
+        rows.append([name, *(r[field] for field in ("functions", "instruction_bytes", "no_inlining")
+                             for r in (old, new))])
+    rows.append(["Total", *(sum(col) for col in list(zip(*rows))[1:])])
+    return ["## Machine code in the SDK",
+            f"Node {data['node']} on {data['machine']} with V8 {data['v8']}. Each pair shows {BASE} "
+            "then the current SDK. Bytes cover the optimized instruction regions of all defined "
+            "functions. The last two columns repeat the measurement with Wasm inlining disabled.",
+            table(["Module", "Functions before", "After", "Bytes before", "After",
+                   "No inlining before", "After"], rows)]
+
+
+def footprint():
+    previous, current = verify_sdk()
+    for prefix, rows in ((f"history/{BASE}/", previous), ("", current)):
+        counters = read(prefix + "count.json")["modules"]
+        for label, file in (("Kern", "count.wasm"), ("Kern SIMD", "count-vector.wasm")):
+            if rows[file]["sha256"] != counters[label]["original_sha256"]:
+                raise ValueError(f"SDK differs from measured {label} counter")
+        same_binary(rows["linecount-chunks-vector.wasm"], read(prefix + "files.json")["modules"]["Kern SIMD"])
+        same_binary(rows["paint.wasm"], read(prefix + "paint.json")["modules"]["paint"])
+    rows = []
+    for name, old in previous.items():
+        new = current[name]
+        rows.append([name, old["bytes"], new["bytes"], new["bytes"]-old["bytes"], old["gzip"], new["gzip"]])
+    rows.append(["Total", *(sum(col) for col in list(zip(*rows))[1:])])
+    return ["## SDK module sizes",
+            "Bytes per Wasm module, including every export. Gzip uses level 9 on each module separately.",
+            table(["Module", BASE, "Current", "Change", "Previous gzip", "Current gzip"], rows),
+            *optimized(previous, current)]
 
 
 def render(rebuilt):
@@ -467,7 +566,7 @@ def render(rebuilt):
                         "## Scalar time in milliseconds per block", *times,
                         f"## Kern batch time in milliseconds on Node {batch['runtime']}",
                         table(["Task", "Scalar", "SIMD", "Scalar bytes", "SIMD bytes"], simd),
-                        *paint(rebuilt), *transport(rebuilt), *file_tables(rebuilt), *counts(rebuilt),
+                        *footprint(), *paint(rebuilt), *transport(rebuilt), *file_tables(rebuilt), *counts(rebuilt),
                         *paired_tables(), END])
 
 
@@ -486,5 +585,5 @@ if __name__ == "__main__":
     elif expected != raw:
         raise SystemExit("Results changed. Review them and run python3 bench/web/report.py --write")
     print("Verified 4 runtimes, 6 languages, 7 scalar tasks, 1 shared renderer, 4 SIMD pairs, "
-          "90 builds, 186 first calls, 2240 paint checks, 3672 transport checks, "
-          "8280 file counts, six byte count sizes and 1260 paired rounds")
+          "90 builds, 186 first calls, 12 SDK modules, 2240 paint checks, 4968 transport checks, "
+          "14760 file counts, six byte count sizes and 1260 paired rounds")

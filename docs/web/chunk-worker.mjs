@@ -15,9 +15,9 @@ self.onmessage = async ({ data: { id, action, arg, token } }) => {
       sessions.delete(token)
     } else if (action === 'push' || action === 'finish') {
       const session = sessions.get(token)
-      result = action === 'push' ? session.push(arg) : session.finish()
-      if (action === 'finish' || result.status) sessions.delete(token)
-      self.postMessage({ id, result }, [result.output.buffer])
+      result = action === 'push' ? session.consume(arg) : session.finish()
+      if (action === 'finish' || result?.status) sessions.delete(token)
+      self.postMessage({ id, result }, result === null ? [] : [result.output.buffer])
       return
     } else {
       throw new TypeError('Unknown Kern operation')

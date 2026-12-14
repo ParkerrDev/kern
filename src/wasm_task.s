@@ -31,8 +31,7 @@ w_task_binary:
     jb 1f
     inc al
 1:  call w_byte
-    wb 0xad
-    ret
+    jmp ws_predicate
 .Lws_math:
     cmp r8,9
     jb .Lws_product

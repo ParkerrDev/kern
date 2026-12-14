@@ -251,6 +251,25 @@ Both procedures return an i64 status. Zero means success. Status 1 through 255 e
 
 On the calling thread, `loadKernChunks(source)` provides the same `pipe` method and a manual interface. Call `const session = task.open(options)` with the per-step limits, `session.push(nonemptyBytes)` for each part and `session.finish()` once. Each result contains `status`, `fault` and an owned `output`. `session.chunkSize` reflects the declared buffer capacity. A failed push closes the session. `session.abort()` discards it.
 
+For counters and validators, `session.consume(bytes)` skips creating a result object and an empty byte array on each successful step with no output. Only that case returns `null`. Output, nonzero status and faults still return a full result. Both local and worker pipes use this path. Keep checking `finish()` even if every step returned `null`.
+
+```js
+import { loadKernChunks } from './chunks.mjs'
+
+const task = await loadKernChunks('./linecount-chunks-vector.wasm')
+const session = task.open({ outputLimit: 8 })
+const text = new TextEncoder()
+for (const bytes of [text.encode('one\n'), text.encode('two\n')]) {
+  const result = session.consume(bytes)
+  if (result?.status) throw Error('Kern step failed')
+  if (result?.output.length) throw Error('Unexpected early count')
+}
+const last = session.finish()
+if (last.status) throw Error('Kern finish failed')
+if (last.output.length !== 8) throw Error('Missing count')
+console.log(new DataView(last.output.buffer, last.output.byteOffset, 8).getBigUint64(0, true)) // 2n
+```
+
 ## Work with text and arrays
 
 Compile [the UTF-8 validator](../examples/utf8.kn) directly. It preserves incomplete code points between 64 KiB reads. The caller can test the exit status. The SDK discards the printed offset on failure, so tasks returning diagnostic bytes should encode the result in a successful reply.
@@ -326,5 +345,7 @@ The [stack scheduler](../src/wasm_stack.s) removes unnecessary temporaries in sh
 - Proofs cover the stated source properties. The emitter, batch loops, JavaScript and browser remain trusted. Wasm validation, byte comparisons and differential tests check implementations. They do not constitute a proof of compiler correctness. Native ELF audit and CRC claims do not apply to a Wasm file.
 - Use `make wasm-test` with Node and the solver. `KERN_WABT=1 make wasm-test` also checks output with WABT. With WABT and Chromium installed, run `uv run --no-project --with playwright make wasm-browser`. Set `KERN_WEB_ENGINES=chromium,firefox,webkit` with all three installed. Tests exercise real browser APIs without a server.
 - Run `tsc --strict --noEmit --target es2022 --module nodenext tests/wasm_types.mts` to check the TypeScript example and `python3 bench/web/report.py` to validate the published sample tables.
+
+The [stream linker](../src/wasm_stream.s) emits only the helpers a program calls. It records call sites during compilation and writes minimal unsigned indices once all functions have numbers. A program that only writes bytes can omit the read and copy routines. [The SDK size study](../bench/web#sdk-module-sizes) compares every shipped Wasm file before and after linking.
 
 Run `./goal WEB` for remaining work. [The public study](../bench/web) reports overlaps, slow cases and measurement limits.

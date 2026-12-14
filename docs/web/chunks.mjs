@@ -29,6 +29,7 @@ function open(module, { chunkSize, outputLimit }) {
   const memoryBytes = task.memory.buffer.byteLength
   task = { step: task.step, input: new Uint8Array(task.memory.buffer, offset, chunkSize) }
   const limit = BigInt(outputLimit)
+  const full = BigInt(chunkSize)
 
   function invoke(input, last) {
     if (!task) throw new Error('Kern session closed')
@@ -43,10 +44,16 @@ function open(module, { chunkSize, outputLimit }) {
     if (n) current.input.set(input)
     let count
     try {
-      count = current.step(BigInt(n), limit)
+      count = current.step(n === chunkSize ? full : BigInt(n), limit)
     } catch (error) {
       if (!(error instanceof WebAssembly.RuntimeError)) throw error
       return { status: 2, fault: true, output: new Uint8Array() }
+    }
+    // A successful step with no output is common for counters and validators.
+    // Leave it allocation free for consume and pipe. Never share a detachable buffer.
+    if (count === 0n && !last) {
+      task = current
+      return null
     }
     if (typeof count !== 'bigint' || count < -255n || count > limit) {
       throw new TypeError('Invalid Kern step result')
@@ -59,7 +66,8 @@ function open(module, { chunkSize, outputLimit }) {
   }
   return {
     memoryBytes, chunkSize,
-    push: input => invoke(input, false),
+    push: input => invoke(input, false) ?? { status: 0, fault: false, output: new Uint8Array() },
+    consume: input => invoke(input, false),
     finish: () => invoke(null, true),
     abort() { task = null },
   }
@@ -113,14 +121,15 @@ async function pipe(input, output, options = {}, start, lifetime) {
   async function advance(part) {
     check()
     const length = part?.byteLength ?? 0
-    const result = await (part ? session.push(part) : session.finish())
+    const result = await (part ? session.consume(part) : session.finish())
     check()
     steps++
-    if (result.status) {
+    if (result?.status) {
       cancel(new Error('Kern task exited with status ' + result.status))
       return report(result.status, result.fault)
     }
     inputBytes += length
+    if (result === null) return
     const n = result.output.byteLength
     if (n > maxOutput - outputBytes) throw new RangeError('Kern output limit exceeded')
     if (n) {
@@ -212,7 +221,7 @@ export async function createKernChunkWorker(source) {
     let finished = false
     return {
       memoryBytes, chunkSize,
-      push(bytes) {
+      consume(bytes) {
         // Never clone unrelated bytes or detach a producer's storage.
         const copy = new Uint8Array(bytes)
         return call('push', copy, token, [copy.buffer])

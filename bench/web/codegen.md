@@ -4,6 +4,18 @@
 
 We compared the source, normalized Wasm binaries, disassembly and optimized x86-64 code of the six implementations. The most useful result came from a case where **every language emitted the same Wasm**. WebKit still spent time on a divide that V8 could eliminate. Emitting the cheaper arithmetic directly let both engines use it.
 
+## Linking stream modules
+
+The earlier [fixed](history/a1c4c40/count.json) and [rotating](history/a1c4c40/count-offsets.json) measurements used the compiler at `a1c4c40`. The signed remainder, clamp and counter changes described below were already present. All 15 normalized count drivers match the latest run byte for byte. The [repeat](README.md#repeating-the-same-byte-counters) measures variability. The full stream modules changed.
+
+The old compiler emitted read, write and copy routines for every stream. The [linker](../../src/wasm_stream.s) now records each call site and emits only the referenced helpers. It writes the shortest unsigned LEB encoding of each resolved function index. This removes the unused copy routine from the line counter. Paint uses all three routines but also benefits from shorter calls and simpler control flow.
+
+For a comparison used immediately by an `if`, the old sequence widened the i32 result to i64 and then wrapped it to i32. The compiler now branches directly on the i32. Inverted guards use `i32.eqz`. A final return can leave the result on the stack for the function end. [Lean](../../proofs/WasmChunks.lean) checks the arithmetic. [Generated module tests](../../tests/wasm_stream.mjs) cover nested calls, function index zero and the transition between one and two encoded bytes.
+
+Across both [SDK archives](footprint.json), the 12 modules went from 372 functions to 363. Raw Wasm fell by 3,060 bytes. Compressing each module separately with gzip level 9 saved 586 bytes in total. The offline zip includes host scripts, examples and tests as well, and went from 232,037 to 230,958 bytes.
+
+In [V8's optimized instruction regions](README.md#machine-code-in-the-sdk), the total fell from 460,532 to 458,248 bytes. Three entries grew. For example, in the normalization module the exported `step` inlined `main` in both builds. The new trace also shows `main` inlining `chunk` inside `step`. This module went from 2,808 to 3,120 native bytes. With Wasm inlining disabled it went from 2,148 to 1,860 bytes. Both single-use UTF-8 modules also grew only with inlining enabled. These sizes exclude metadata and runtime allocations. They cannot predict throughput or resident memory.
+
 ## Signed remainder
 
 [The Kern source](remainder.kn) computes `x % 32`. [C and C++](kernels.c), [Rust](../rust/src/lib.rs), [Zig](kernels.zig) and [AssemblyScript](kernels.ts) all produced the same [41-byte module](history/0f89b78/remainder.wat) as the previous compiler. A timing lead between those six copies cannot identify a better implementation.
@@ -83,10 +95,15 @@ Build the [scalar and counter suites](README.md#reproduce) first. Run these from
 
 ```sh
 python3 bench/web/codegen.py --webkit
+git show a1c4c40:docs/downloads/kern-web.zip > build/previous.zip
+python3 bench/web/footprint.py --previous build/previous.zip --native
+cmp bench/web/sdk-v8.json build/web-bench/codegen/sdk-v8.json
 python3 bench/web/paired.py --engines node chromium firefox webkit
 python3 bench/web/report.py --rebuilt
 ```
 
 [codegen.py](codegen.py) checks the binary hashes, writes WABT text and byte disassembly, then dumps function zero under Node with TurboFan forced. The count figures cover the helper alone. The Wasm byte totals include the adapter. Look in `build/web-bench/codegen` for `.wat`, `.dis`, `.asm` and `v8.json`. The optional WebKit trace includes the inlined loops. Diagnostic runs with tracing enabled are excluded from timings. Browser tiering and the machine's instruction set can change the generated code.
+
+[footprint.py](footprint.py) verifies both archives, compiles every function eagerly under TurboFan and checks each index appears once. It records [the totals](sdk-v8.json) and keeps the disassembly and inlining decisions in the `a1c4c40` and `current` subdirectories. The comparison command assumes the same Node version and instruction set.
 
 [paired.py](paired.py) reassembles the previous functions from text and checks their SHA-256 values against the archived trials. It compares both versions in shuffled blocks using the same reference calculations. The scalar trial covers 32,768 input rows per function and 768 passes per block. The count trial rotates all 16 starting offsets and checks every returned count. The [report](report.py) validates three recorded trials and compares the exact driver and function identities. The trials used logical CPU 2 on the same laptop. All three reported CPU pressure and rising throttle counters. We kept all measured rounds, including outliers and equal timer readings.

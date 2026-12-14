@@ -51,6 +51,9 @@ import { loadKernChunks, createKernChunkWorker } from '../docs/web/chunks.mjs'
 const incremental = await loadKernChunks(choices)
 const session = incremental.open({chunkSize: 32, outputLimit: 2})
 const part = session.push(bytes)
+const emitted: typeof part | null = session.consume(bytes)
+// @ts-expect-error A successful step can have no output
+session.consume(bytes).output
 const end = session.finish()
 const sink = new WritableStream<Uint8Array>()
 const stats = await incremental.pipe(file, sink, {maxInput: 512, maxOutput: 1024})

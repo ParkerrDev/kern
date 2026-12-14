@@ -95,8 +95,7 @@ w_task_float:
     call w_byte
     cmp r8d,12
     jae wf_encode
-    wb 0xad
-    ret
+    jmp ws_predicate
 .Lwf_unary:
     cmp r8d,24
     jae 1f
@@ -114,8 +113,7 @@ w_task_float:
     jb 2f
     mov al,0x56
 2:  call w_byte
-    wb 0xad
-    ret
+    jmp ws_predicate
 .Lwf_cast:
     cmp r8d,36
     jae .Lwf_exact

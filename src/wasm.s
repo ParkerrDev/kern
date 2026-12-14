@@ -147,9 +147,12 @@ w_finish:
 2:  mov [w_meta+rax+12],ecx
     cmp qword ptr [task_mode],0
     je 3f
-    # Task procedures end in an explicit return. Trap on fallthrough.
-    xor eax,eax
-    call w_byte
+    # A final return value is already the function result. Nested returns
+    # have a later control delimiter and keep their branch. A terminal
+    # void if already has an unreachable continuation in its parent.
+    cmp rdi,[ws_return_end]
+    jne 4f
+    dec rdi
     jmp 4f
 3:
     call w_schedule
@@ -809,9 +812,8 @@ w_code:
     jmp 3f
 2:  wb 0
 3:  mov rsi,[rbx]
-    mov rcx,[rbx+16]
-    sub rcx,rsi
-    call w_copy
+    mov r8,[rbx+16]
+    call ws_publish_body
     w_close
     add rbx,16
     mov rax,[w_count]

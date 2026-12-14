@@ -59,4 +59,6 @@ try {
 
 `normalize-chunks.wasm` converts CRLF to LF and preserves bare CR. `linecount-chunks.wasm` emits one eight-byte count at end of input. `utf8-chunks.wasm` validates UTF-8 across boundaries. The last two have optional `-vector.wasm` builds. A later failure cannot recall bytes already sent to a sink. For atomic output use the single-transaction SDK instead.
 
+With a local session, `session.consume(bytes)` returns `null` only for success without output. All errors and nonempty output return the same result as `session.push(bytes)`. Always check `session.finish()` for a final result. Both versions of `pipe` handle this automatically.
+
 Read [the web guide](https://github.com/ParkerrDev/kern/blob/master/docs/web.md) for the ABI, trust boundary and limits. From the Kern checkout, `python3 tools/web_sdk.py` rebuilds this archive. The SHA256SUMS file covers every other file in this directory.

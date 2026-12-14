@@ -195,6 +195,51 @@ async function scalar(expr, expected) {
   comparisons++
 }
 
+async function linking() {
+  function expectBodies(count) {
+    if (!process.env.KERN_WABT) return
+    const text = dir+'/module.wat'
+    command('wasm2wat',[binary,'-o',text])
+    assert.equal(readFileSync(text,'utf8').match(/^  \(func /gm).length,count)
+    command('wat2wasm',[text,'-o',dir+'/round.wasm'])
+    assert.deepEqual(readFileSync(dir+'/round.wasm'),readFileSync(binary))
+  }
+  const none = await build('task {proc main(){return 0;}}')
+  assert.deepEqual(none.run(blank,0),{status:0,fault:false,output:blank})
+  expectBodies(2)
+  const zero = await build('task {proc first(){return 19;}proc main(){return first();}}')
+  assert.equal(zero.run(blank,0).status,19)
+  expectBodies(3)
+  // Cross the 127/128 boundary in library and user calls. A nested call
+  // emits two consecutive sites. Constants contain opcode-like bytes.
+  for (const count of [1,124,125,126,127,128,129]) {
+    const chain = Array.from({length:count}, (_,i) =>
+      `proc hop${i}(){return ${i ? 'hop'+(i-1)+'()' : '0'};}`).join('\n')
+    const module = await build(`task {buf b[4]; ${chain}
+      proc main(){
+        byte(1,countbyte(b,0,4,0));number(1,1048848);byte(1,42);
+        return hop${count-1}();
+      }}`,['--simd'])
+    const output = Uint8Array.of(4,...encode('1048848'),42)
+    assert.deepEqual(module.run(blank,9),{status:0,fault:false,output})
+    expectBodies(count+5)
+  }
+  // A word predicate may also be saved and used again. Do not evaluate
+  // the trapping right operand unless the short-circuit condition allows it.
+  const source = `task {buf b[1];proc main(){
+    let n=read(0,b,0,1);
+    let first=n==0;
+    if first || 8/n>7 {
+      if n==1 && b[0]==42 {return 5;} else {return 6;}
+    } else {return 7;}
+  }}`
+  const cond = await build(source)
+  for (const [value,status] of [[blank,6],[Uint8Array.of(42),5],[Uint8Array.of(0),6]]) {
+    assert.equal(cond.run(value,0).status,status)
+  }
+  expectBodies(3)
+}
+
 async function arithmetic() {
   for (const [op,evaluate] of [['+',(a,b)=>a+b],['-',(a,b)=>a-b],['*',(a,b)=>a*b],
                               ['/',(a,b)=>a/b],['%',(a,b)=>a%b]]) {
@@ -509,6 +554,7 @@ async function textOps() {
 }
 
 try {
+  await linking()
   await io()
   await arithmetic()
   await boundaries()

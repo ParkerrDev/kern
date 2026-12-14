@@ -21,6 +21,8 @@ export interface KernChunkSession {
   readonly memoryBytes: number
   /** Submit a nonempty chunk. Errors, traps and nonzero status end this session. */
   push(input: Uint8Array): KernStreamResult
+  /** Like push, returning null only for a successful step with no output. */
+  consume(input: Uint8Array): KernStreamResult | null
   finish(): KernStreamResult
   abort(): void
 }

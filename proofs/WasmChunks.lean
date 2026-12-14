@@ -51,4 +51,38 @@ theorem totalBound (prior hits n current : Nat) (a : hits ≤ prior)
     (b : current ≤ n) (size : prior + n < 2^53) : hits + current < 2^63 := by
   omega
 
+/- Each library call in the staging area occupies five bytes. The final
+   function index is below F_MAX = 2^17, so w_unsigned needs at most
+   three groups. Model the continuation bit and the seven payload bits. -/
+def indexBytes (n : Nat) : List Nat :=
+  if n < 128 then [n]
+  else if n / 128 < 128 then [128 + n % 128, n / 128]
+  else [128 + n % 128, 128 + n / 128 % 128, n / 16384]
+
+def decodeIndex : List Nat → Option Nat
+  | [] => none
+  | [b] => if b < 128 then some b else none
+  | b :: c :: rest =>
+    if 128 ≤ b ∧ b < 256 then
+      (decodeIndex (c :: rest)).map fun n => b - 128 + 128 * n
+    else none
+
+theorem compactCall (n : Nat) (limit : n < 131072) :
+    decodeIndex (indexBytes n) = some n ∧
+    1 + (indexBytes n).length < 5 ∧
+    (indexBytes n).length = (if n < 128 then 1 else if n < 16384 then 2 else 3) := by
+  unfold indexBytes
+  split
+  · simp [decodeIndex, *]
+  · split <;> simp [decodeIndex]
+    · omega
+    · refine ⟨⟨by omega, n / 128, ?_⟩, by omega⟩
+      omega
+
+/- Wasm conditions consume an i32. Extending it to an i64 word and
+   wrapping back changes neither the branch test nor its inverse. -/
+theorem condition (p : BitVec 32) :
+    (p.zeroExtend 64).truncate 32 = p ∧ (p.zeroExtend 64 = 0 ↔ p = 0) := by
+  bv_decide
+
 end WasmChunks

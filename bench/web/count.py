@@ -63,10 +63,11 @@ def isolate(label, source, export):
     idx = int(re.search(r'\(export "' + re.escape(export) + r'" \(func (\d+)\)\)', wat)[1])
     kern = export == "run"
     if kern:
-        # Exactly one optional helper follows the public stream entry.
-        idx += 1
+        # The only linked helpers here are read, write and countbyte.
+        # Reject changes to that shape or an unused last helper.
+        idx += 3
         if wat.count("\n  (func (;") != idx + 1 or not re.search(rf"(?m)^ +call {idx}$", wat):
-            raise ValueError("Expected one called library routine after run")
+            raise ValueError("Expected countbyte after read and write")
     start = wat.index(f"  (func (;{idx};)")
     body = re.split(r"\n  \(|\n\)$", wat[start:], maxsplit=1)[0].rstrip()
     signature = "(param i64 i64 i64 i64 i64) (result i64)" if kern else "(param i32 i32 i32) (result i32)"

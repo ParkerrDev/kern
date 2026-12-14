@@ -92,6 +92,10 @@ async function contracts() {
   const malformed = table.open()
   assert.deepEqual(malformed.push(bytes(65)),{status:55,fault:false,output:empty})
   assert.throws(()=>malformed.finish(),/closed/)
+  const silent = table.open()
+  assert.deepEqual(silent.consume(bytes(48)),ok(bytes(5)))
+  assert.deepEqual(silent.consume(bytes(65)),{status:55,fault:false,output:empty})
+  assert.throws(()=>silent.finish(),/closed/)
   for (const body of ['return 0;', 'byte(1,99);return 12;', 'byte(1,99);return 256;',
                       'byte(1,99);return 9223372036854775807+1;']) {
     const invalid = await build('task {proc chunk(){'+body+'}proc main(){return 0;}}')
@@ -106,6 +110,10 @@ async function contracts() {
     }
     assert.throws(()=>raw.step(0n,1n),WebAssembly.RuntimeError)
     assert.throws(()=>session.finish(),/closed/)
+    const other = invalid.open()
+    assert.deepEqual(other.consume(bytes(1)),body.includes('return 12') ?
+      {status:12,fault:false,output:empty} : fault)
+    assert.throws(()=>other.consume(bytes(1)),/closed/)
   }
 }
 
@@ -173,15 +181,26 @@ async function capacity() {
   assert.equal(new DataView(raw.memory.buffer).getBigUint64(raw.outputOffset.value,true),65537n)
   assert.throws(()=>raw.step(1n,0n),WebAssembly.RuntimeError)
   const bytes = new Uint8Array(65536).fill(10)
-  for(let i=0;i<8193;i++) assert.equal(session.push(bytes).status,0)
+  for(let i=0;i<8193;i++) assert.equal(session.consume(bytes),null)
   assert.equal(word(session.finish().output),8193n*65536n)
   assert.equal(session.memoryBytes,2*65536)
   assert.equal(word(task.open().finish().output),0n)
   assert.deepEqual(task.open({outputLimit:7}).finish(),fault)
+  const mixed = task.open({chunkSize:5,outputLimit:8})
+  assert.equal(mixed.consume(bytes.subarray(0,5)),null)
+  const first = mixed.push(bytes.subarray(0,1))
+  assert.deepEqual(first,ok(empty))
+  structuredClone(first.output,{transfer:[first.output.buffer]})
+  assert.deepEqual(mixed.push(bytes.subarray(0,2)),ok(empty))
+  assert.equal(word(mixed.finish().output),8n)
+  assert.throws(()=>mixed.consume(bytes),/closed/)
   for (const input of [empty, new Uint8Array(65537), null, 'bad']) {
     const tiny = task.open()
     assert.throws(()=>tiny.push(input))
     assert.throws(()=>tiny.finish(),/closed/)
+    const quiet = task.open()
+    assert.throws(()=>quiet.consume(input))
+    assert.throws(()=>quiet.finish(),/closed/)
   }
   for (const n of [0,-1,1.5,NaN,2**29+1]) {
     assert.throws(()=>task.open({chunkSize:n}),RangeError)

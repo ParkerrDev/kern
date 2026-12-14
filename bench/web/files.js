@@ -13,15 +13,19 @@ async function measure({ peers, fixture, file, rounds }) {
   const readers = {}, memory = {}
   for (const [label, peer] of Object.entries(peers)) {
     const module = await WebAssembly.compile(Uint8Array.from(atob(peer.wasm), c => c.charCodeAt(0)))
-    if (peer.op === 'step') {
+    if (peer.op === 'step' || peer.op === 'consume') {
       const task = await loadKernChunks(module)
       readers[label] = () => {
         const session = task.open({chunkSize:block,outputLimit:8})
+        const consume = peer.op === 'consume'
+        const submit = consume ? session.consume : session.push
         return {
           memoryBytes:session.memoryBytes,
           push(chunk) {
-            const result = session.push(chunk)
-            if (result.status || result.output.length) throw Error('Failed Kern step')
+            const result = submit(chunk)
+            if (consume ? result !== null : result.status || result.output.length) {
+              throw Error('Failed Kern step')
+            }
           },
           finish() {
             const {status,output} = session.finish()
