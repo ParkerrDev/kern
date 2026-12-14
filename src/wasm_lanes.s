@@ -1,0 +1,326 @@
+# Pair periodic triangular functions in the column cache. Each has
+#   v = ((column + row) >> k) & (period-1)
+#   value = weight * max(0, radius - min(v,period-v)).
+# The terms may use different shifts and weights. A shared byte table
+# gives both heights. The adjacent signed halfword dot gives their sum.
+# Only replace private intermediate values in the cached path.
+.equ WP_COL,0
+.equ WP_ROW,8
+.equ WP_SHIFT,16
+.equ WP_PERIOD,20
+.equ WP_RADIUS,24
+.equ WP_WEIGHT,28
+.equ WP_SCALE,32
+.equ WP_HEIGHT,40
+.equ WP_MIN,48
+.equ WP_SUB,56
+.equ WP_MASK,64
+.equ WP_INDEX,72
+.equ WP_SUM,80
+.equ WP_SIZE,88
+.bss
+.balign 8
+wp_result: .quad 0
+wp_low: .skip WP_SIZE
+wp_high: .skip WP_SIZE
+wp_keep: .long 0
+wp_place: .long 0
+.text
+wp_plan:
+    mov qword ptr [wp_result],0
+    cmp dword ptr [wr_saved],2
+    jne .Lwp_done
+    mov ebx,offset wg_nodes
+.Lwp_try:
+    cmp byte ptr [rbx+WG_OP],0x7c
+    jne .Lwp_next
+    cmp byte ptr [rbx+WR_STAGE],3
+    jne .Lwp_next
+    mov r8,[rbx+WG_LEFT]
+    mov r12d,offset wp_low
+    call wp_term
+    jnc .Lwp_next
+    mov r8,[rbx+WG_RIGHT]
+    mov r12d,offset wp_high
+    call wp_term
+    jnc .Lwp_next
+    mov rax,[wp_low+WP_PERIOD]
+    cmp rax,[wp_high+WP_PERIOD]    # period and radius
+    jne .Lwp_next
+    mov r8,[wp_low+WP_COL]
+    mov r9,[wp_high+WP_COL]
+    mov eax,[r8+WR_SLOT]
+    cmp eax,[r9+WR_SLOT]
+    je .Lwp_next
+    # With n index bits, require both k+n <= 15. For shifts j,k
+    # place the upper field at j+16-k. Its low bit lies strictly
+    # above any carry from adding two masked (j+n)-bit values.
+    bsf eax,dword ptr [wp_low+WP_PERIOD]
+    mov ecx,[wp_low+WP_SHIFT]
+    mov edx,[wp_high+WP_SHIFT]
+    lea esi,[rax+rdx]
+    cmp esi,15
+    ja .Lwp_next
+    lea esi,[rcx+16]
+    sub esi,edx
+    add ecx,eax
+    cmp ecx,15
+    ja .Lwp_next
+    mov [wp_place],esi
+    mov eax,1
+    shl eax,cl
+    dec eax
+    mov [wp_keep],eax
+    mov [wp_result],rbx
+    mov dword ptr [wr_saved],1
+    add qword ptr [wr_count],4     # table, mask, weights, row
+    mov esi,offset wp_low+WP_SCALE
+1:  mov r8,[rsi]
+    mov byte ptr [r8+WR_STAGE],6
+    add rsi,8
+    cmp rsi,offset wp_high
+    jne 2f
+    add rsi,WP_SCALE
+2:  cmp rsi,offset wp_high+WP_SIZE
+    jb 1b
+    ret
+.Lwp_next:
+    add rbx,WG_SIZE
+    cmp rbx,[wr_stop]
+    jb .Lwp_try
+.Lwp_done:
+    ret
+
+# An unscaled term and a multiply by two both reuse the original
+# use counts. wr_node emits the latter as a vector add.
+wp_term:
+    mov [r12+WP_SCALE],r8
+    cmp dword ptr [r8+WG_USES],1
+    jne wr_reject
+    mov eax,1
+    cmp byte ptr [r8+WG_OP],0x7e
+    jne 2f
+    mov r9,[r8+WG_RIGHT]
+    mov r8,[r8+WG_LEFT]
+    mov eax,2
+    mov r10,[r12+WP_SCALE]
+    cmp byte ptr [r10+WR_CODE],0xae
+    je 2f
+    cmp byte ptr [r9+WG_OP],0x42
+    jne wr_reject
+    mov rax,[r9+WG_BITS]
+    dec rax
+    cmp rax,32766
+    ja wr_reject
+    inc eax
+2:  mov [r12+WP_WEIGHT],eax
+    cmp byte ptr [r8+WR_CODE],0x93
+    jne wr_reject
+    cmp dword ptr [r8+WG_USES],1
+    jne wr_reject
+    mov [r12+WP_HEIGHT],r8
+    mov r9,[r8+WG_LEFT]
+    cmp byte ptr [r9+WG_OP],0x42
+    jne wr_reject
+    mov rax,[r9+WG_BITS]
+    dec rax
+    cmp rax,7
+    ja wr_reject
+    inc eax
+    mov [r12+WP_RADIUS],eax
+    mov r8,[r8+WG_RIGHT]
+    cmp byte ptr [r8+WR_CODE],0xb6
+    jne wr_reject
+    cmp dword ptr [r8+WG_USES],1
+    jne wr_reject
+    # If another expression still reads the original comparison, it
+    # still needs both of the operands we are about to replace.
+    mov r9,[r8+WG_BYTES]
+    cmp dword ptr [r9+WG_USES],0
+    jne wr_reject
+    mov [r12+WP_MIN],r8
+    mov r9,[r8+WG_RIGHT]
+    mov r8,[r8+WG_LEFT]
+    cmp byte ptr [r8+WG_OP],0x83
+    je 3f
+    xchg r8,r9
+    cmp byte ptr [r8+WG_OP],0x83
+    jne wr_reject
+3:  cmp byte ptr [r9+WG_OP],0x7d
+    jne wr_reject
+    cmp [r9+WG_RIGHT],r8
+    jne wr_reject
+    # min's original select and comparison each used both operands.
+    # The subtraction used the masked index a third time.
+    cmp dword ptr [r9+WG_USES],2
+    jne wr_reject
+    cmp dword ptr [r8+WG_USES],3
+    jne wr_reject
+    mov [r12+WP_SUB],r9
+    mov [r12+WP_MASK],r8
+    mov r9,[r9+WG_LEFT]
+    cmp byte ptr [r9+WG_OP],0x42
+    jne wr_reject
+    mov rax,[r9+WG_BITS]
+    cmp rax,256
+    ja wr_reject
+    mov edx,[r12+WP_RADIUS]
+    add edx,edx
+    cmp eax,edx
+    jb wr_reject
+    mov [r12+WP_PERIOD],eax
+    lea edx,[rax-1]
+    test edx,eax
+    jnz wr_reject
+    mov r9,[r8+WG_RIGHT]
+    cmp byte ptr [r9+WG_OP],0x42
+    jne wr_reject
+    cmp [r9+WG_BITS],rdx
+    jne wr_reject
+    mov r8,[r8+WG_LEFT]
+    cmp dword ptr [r8+WG_USES],1
+    jne wr_reject
+    mov [r12+WP_INDEX],r8
+
+# A previously verified packed quotient has the same form as a shift
+# after wq_rows. Its old sum slot supplies the scaled row.
+    mov esi,offset wq_plans
+1:  cmp rsi,[wq_end]
+    jae .Lwp_shift
+    cmp r8,[rsi+WQ_OUT]
+    je 2f
+    add rsi,WQ_SIZE
+    jmp 1b
+2:  mov eax,[rsi+WQ_SHIFT]
+    mov [r12+WP_SHIFT],eax
+    mov rax,[rsi+WQ_SUM]
+    mov [r12+WP_ROW],rax
+    mov [r12+WP_SUM],rax
+    mov rax,[rsi+WQ_COL]
+    mov [r12+WP_COL],rax
+    stc
+    ret
+.Lwp_shift:
+    cmp byte ptr [r8+WG_OP],0x88
+    jne wr_reject
+    mov r9,[r8+WG_RIGHT]
+    mov eax,[r9+WG_BITS]
+    mov [r12+WP_SHIFT],eax
+    mov r8,[r8+WG_LEFT]
+    cmp byte ptr [r8+WG_OP],0x7c
+    jne wr_reject
+    cmp dword ptr [r8+WG_USES],1
+    jne wr_reject
+    mov [r12+WP_SUM],r8
+    mov r9,[r8+WG_RIGHT]
+    mov r8,[r8+WG_LEFT]
+    cmp byte ptr [r8+WR_STAGE],2
+    je 1f
+    xchg r8,r9
+1:  cmp byte ptr [r8+WR_STAGE],2
+    jne wr_reject
+    cmp dword ptr [r8+WG_USES],1
+    jne wr_reject
+    cmp byte ptr [r9+WR_STAGE],1
+    jne wr_reject
+    mov [r12+WP_COL],r8
+    mov [r12+WP_ROW],r9
+    stc
+    ret
+
+# A radius r in [1,8] gives the table 0,1,...,r,...,1,0.
+# The high byte of each index is zero and selects byte zero.
+# Standard swizzle also returns zero for every index past 15.
+wp_constants:
+    cmp qword ptr [wp_result],0
+    je .Lwp_done
+    wb 0xfd,0x0c
+    mov r8d,[wp_low+WP_RADIUS]
+    xor ecx,ecx
+1:  lea eax,[r8+r8]
+    sub eax,ecx
+    mov edx,0
+    cmovb eax,edx
+    cmp eax,ecx
+    cmova eax,ecx
+    call w_byte
+    inc ecx
+    cmp ecx,16
+    jb 1b
+    wc_local 0x21,-4
+    wb 0x41
+    mov eax,[wp_low+WP_PERIOD]
+    dec eax
+    imul eax,eax,65537
+    call w_signed
+    wb 0xfd,0x11
+    wc_local 0x21,-3
+    wb 0x41
+    mov eax,[wp_high+WP_WEIGHT]
+    shl eax,16
+    or eax,[wp_low+WP_WEIGHT]
+    call w_signed
+    wb 0xfd,0x11
+    wc_local 0x21,-2
+    ret
+
+# Rotate by the radius before masking. This centers the peak at r
+# instead of zero and combines the two sides into one table.
+.macro wp_column part
+    mov r8,[\part+WP_COL]
+    mov eax,[r8+WR_SLOT]
+    call wq_store
+    wb 0x41
+    mov eax,[\part+WP_RADIUS]
+    mov ecx,[\part+WP_SHIFT]
+    shl eax,cl
+    call w_signed
+    wb 0xfd,0x11,0xfd,0xae,1
+.endm
+.macro wp_keep_low
+    wb 0x41
+    mov eax,[wp_keep]
+    call w_signed
+    wb 0xfd,0x11,0xfd,0x4e
+.endm
+wp_store:
+    cmp r13d,2
+    jne .Lwp_done                # load folded into wp_group
+    wc_local 0x20,WC_CURSOR
+    wp_column wp_low
+    wp_keep_low
+    wp_column wp_high
+    call wp_combine
+    wb 0xfd,0x0b,2,0
+    ret
+wp_row:
+    cmp qword ptr [wp_result],0
+    je .Lwp_done
+    mov r8,[wp_low+WP_ROW]
+    call wr_get
+    wp_keep_low
+    mov r8,[wp_high+WP_ROW]
+    call wr_get
+    call wp_combine
+    wc_local 0x21,-1
+    ret
+wp_combine:
+    wb 0x41
+    mov eax,[wp_place]
+    call w_byte
+    wb 0xfd,0xab,1,0xfd,0x50
+    ret
+wp_group:
+    wc_local 0x20,-4
+    wc_local 0x20,WC_CURSOR
+    wb 0xfd,0,2,0
+    wc_local 0x20,-1
+    wb 0xfd,0xae,1,0x41
+    mov eax,[wp_low+WP_SHIFT]
+    call w_byte
+    wb 0xfd,0xad,1
+    wc_local 0x20,-3
+    wb 0xfd,0x4e,0xfd,0x0e
+    wc_local 0x20,-2
+    wb 0xfd,0xba,1
+    jmp .Lwr_set

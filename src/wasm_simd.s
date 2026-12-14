@@ -243,6 +243,7 @@ wr_plan:
     mov rdi,[rsp]
     call wr_columns
     call wq_plan
+    call wp_plan
 .Lwr_leave:
     pop rdi
     done
@@ -489,6 +490,25 @@ wr_shift:
     sar r11,cl
     jmp wr_bounds
 
+# Constant interning can miss when a second literal hashes to the
+# same slot. Compare the decoded i64 bits in that case. Nonliterals
+# still have to be the same node.
+.macro wr_alternative arg,field
+    mov rax,[rdx+\field]
+    cmp rax,\arg
+    je 1f
+    test rax,rax
+    jz .Lwr_union
+    cmp byte ptr [rax+WG_OP],0x42
+    jne .Lwr_union
+    cmp byte ptr [\arg+WG_OP],0x42
+    jne .Lwr_union
+    mov rax,[rax+WG_BITS]
+    cmp rax,[\arg+WG_BITS]
+    jne .Lwr_union
+1:
+.endm
+
 # Recognize only selects comparing exactly their ordered alternatives.
 # The comparison was already checked for full signed 32-bit operands.
 wr_select:
@@ -497,10 +517,8 @@ wr_select:
     or [rbx+WR_STAGE],al
     mov r10,[r8+WR_MIN]
     mov r11,[r8+WR_MAX]
-    cmp [rdx+WG_LEFT],r8
-    jne .Lwr_union
-    cmp [rdx+WG_RIGHT],r9
-    jne .Lwr_union
+    wr_alternative r8,WG_LEFT
+    wr_alternative r9,WG_RIGHT
     mov al,[rdx+WG_OP]
     cmp al,0x53
     je .Lwr_min
@@ -537,6 +555,7 @@ wr_select:
     cmp r11,[r9+WR_MAX]
     cmovg r11,[r9+WR_MAX]
 2:  dec dword ptr [rdx+WG_USES]
+    mov [rbx+WG_BYTES],rdx       # remember the comparison for later liveness checks
     mov qword ptr [rbx+WG_TEST],0
     jmp wr_bounds
 .Lwr_union:
@@ -1003,6 +1022,8 @@ wq_group:
     call w_unsigned
 .endm
 
+.include "src/wasm_lanes.s"
+
 wr_begin_lanes:
     wb 0xfd,0x0c,0,0,0,0,1,0,0,0,2,0,0,0,3,0,0,0
     w_pixel_local 0x21,4
@@ -1039,6 +1060,7 @@ wr_prepare_columns:
     w_pixel_local 0x20,3
     wb 0x41,2,0x74,0x6a
     wc_local 0x21,WC_END
+    call wp_constants
     call wr_begin_lanes
     wb 0x03,0x40
     mov r13d,2
@@ -1051,6 +1073,8 @@ wr_prepare_columns:
 
 # r13d is 2 during setup (store) and 3 during reuse (load).
 wr_transfer:
+    cmp qword ptr [wp_result],0
+    jne wp_store
     xor ebx,ebx
 1:  wc_local 0x20,WC_CURSOR
     test ebx,ebx
@@ -1084,6 +1108,7 @@ wr_cached_row:
     wc_local 0x20,WC_ROWS
     wb 0x49,0x04,0x40
     call wq_rows
+    call wp_row
     wc_local 0x20,WC_BASE
     wc_local 0x21,WC_CURSOR
     wb 0x03,0x40
@@ -1268,6 +1293,8 @@ wr_stage:
     cmp r13d,5
     jne .Lwr_normal
 .Lwr_lookup:
+    cmp rbx,[wp_result]
+    je wp_group
     mov r12d,offset wq_plans
 3:  cmp r12,[wq_end]
     jae .Lwr_normal

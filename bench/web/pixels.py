@@ -39,28 +39,36 @@ WIDE_SHAPES = {**SHAPES, "panorama": (48000, 8)}
 
 
 SPANS = OUT / "spans"
+LANES = OUT / "lanes"
+LANE_BASE = "7f138ba"
+LANE_WAT = SRC / "history" / LANE_BASE / "ripples-simd.wat"
 QUOTIENTS = OUT / "quotients"
 CACHED_BASE = "70e2a38"
 CACHED_WAT = SRC / "history" / CACHED_BASE / "ripples-simd.wat"
 OLDER = tuple("Span " + name for name in PEERS)
 PACKED = ("Kern SIMD", CACHED_BASE, *PEERS, *OLDER)
+PRECEDING = tuple("Quotient " + name for name in PEERS)
+PAIRED = ("Kern SIMD", LANE_BASE, *PEERS, *PRECEDING, *OLDER)
 PRIOR = "2ecd748"
 PRIOR_WAT = SRC / "history" / PRIOR / "ripples-simd.wat"
 REPEATED = ("Kern SIMD", PRIOR, *PEERS, "Column AS")
 SPAN_PASSES = {key: 600 if key == "panorama" else LONG for key in WIDE_SHAPES}
 
 
-def fingerprints(columns=False, narrow=False, spans=False, quotients=False):
+def fingerprints(columns=False, narrow=False, spans=False, quotients=False, lanes=False):
     paths = [KERN, RUST, PREVIOUS, SRC / "bench.py", SRC / "build.py", SRC / "events.py",
              SRC / "footprint.py", SRC / "rows.py"]
     paths += [SRC / f"pixels.{ext}" for ext in ("py", "js", "c", "ts", "zig")]
     if columns:
         paths.extend((LOOP, RUST.with_name("columns.rs")))
         paths.extend(SRC / f"columns.{ext}" for ext in ("c", "ts", "zig"))
-    if quotients:
+    if lanes:
+        paths.extend((LANE_WAT, RUST.with_name("lanes.rs")))
+        paths.extend(SRC / f"lanes.{ext}" for ext in ("c", "ts", "zig"))
+    if quotients or lanes:
         paths.extend((CACHED_WAT, RUST.with_name("packed.rs")))
         paths.extend(SRC / f"packed.{ext}" for ext in ("c", "ts", "zig"))
-    if spans or quotients:
+    if spans or quotients or lanes:
         paths.extend((PRIOR_WAT, RUST.with_name("spans.rs")))
         paths.extend(SRC / f"spans.{ext}" for ext in ("c", "ts", "zig"))
     result = {str(p): identity(p.read_bytes())["sha256"] for p in paths}
@@ -108,8 +116,19 @@ def peers(directory, stem):
     return rust
 
 
-def build(columns=False, narrow=False, spans=False, quotients=False):
-    if quotients:
+def earlier(directory, label, stem):
+    prior = directory / stem
+    prior.mkdir(exist_ok=True)
+    rust = peers(prior, stem)
+    for name in PEERS:
+        (directory / f"{label} {name}.wasm").write_bytes((prior / f"{name}.wasm").read_bytes())
+    return rust
+
+
+def build(columns=False, narrow=False, spans=False, quotients=False, lanes=False):
+    if lanes:
+        directory, names, stem = LANES, PAIRED, "lanes"
+    elif quotients:
         directory, names, stem = QUOTIENTS, PACKED, "packed"
     elif spans:
         directory, names, stem = SPANS, REPEATED, "spans"
@@ -122,17 +141,17 @@ def build(columns=False, narrow=False, spans=False, quotients=False):
                 ("clang", "clang++", "rustc", "wasm-ld", "wasm2wat", "asc", "node")}
     versions["zig"] = run("zig", "version")
     rust = peers(directory, stem)
-    if quotients:
-        # Retain the entire previous field. An older peer can win even when
-        # the new algorithm is faster for the language that motivated it.
-        prior = directory / "prior"
-        prior.mkdir(exist_ok=True)
-        rust = {"Rust": rust, "Span Rust": peers(prior, "spans")}
-        for name in PEERS:
-            (directory / f"Span {name}.wasm").write_bytes((prior / f"{name}.wasm").read_bytes())
-        run("wat2wasm", CACHED_WAT, "-o", directory / f"{CACHED_BASE}.wasm")
-        run("./kern", "build", KERN, "--target", "wasm32", "--batch", "--simd",
-            "-o", directory / "Kern SIMD.wasm")
+    if lanes or quotients:
+        # Every previous peer can still win the new comparison.
+        rust = {"Rust": rust, "Span Rust": earlier(directory, "Span", "spans")}
+        if lanes:
+            rust["Quotient Rust"] = earlier(directory, "Quotient", "packed")
+            run("wat2wasm", LANE_WAT, "-o", directory / f"{LANE_BASE}.wasm")
+            run("./kern", "build", KERN, "--target", "wasm32", "--batch", "--simd",
+                "-o", directory / "Kern SIMD.wasm")
+        else:
+            run("wat2wasm", CACHED_WAT, "-o", directory / f"{CACHED_BASE}.wasm")
+            run("wat2wasm", LANE_WAT, "-o", directory / "Kern SIMD.wasm")
     elif spans:
         run("wat2wasm", CACHED_WAT, "-o", directory / "Kern SIMD.wasm")
         run("wat2wasm", PRIOR_WAT, "-o", directory / f"{PRIOR}.wasm")
@@ -162,7 +181,10 @@ def build(columns=False, narrow=False, spans=False, quotients=False):
         functions = bodies(wat)
         if (name not in (BASE, "Kern scalar")) != any("i32x4.mul" in f for f in functions):
             raise ValueError(f"Review packed frame loop in {name}")
-        if (columns or spans or quotients) and name in ("Kern SIMD", *PEERS):
+        if lanes and name in ("Kern SIMD", *PEERS):
+            if "i8x16.swizzle" not in wat or "i32x4.dot_i16x8_s" not in wat:
+                raise ValueError(f"Missing table lookup or dot product in {name}")
+        if (columns or spans or quotients or lanes) and name in ("Kern SIMD", *PEERS):
             if not re.search(r"\bv128\.load\b", wat) or "i16x8.sub_sat_u" not in wat:
                 raise ValueError(f"Missing column reuse or saturated subtraction in {name}")
         data = path.read_bytes()
@@ -172,7 +194,9 @@ def build(columns=False, narrow=False, spans=False, quotients=False):
         files[name] = base64.b64encode(data).decode()
     files[CONTROL] = files["Kern SIMD"]
     others = (*PEERS, "Column AS") if spans else (*PEERS, "Direct AS") if columns else PEERS
-    if quotients:
+    if lanes:
+        others = (*PEERS, *PRECEDING, *OLDER)
+    elif quotients:
         others = (*PEERS, *OLDER)
     return modules, versions, dict(files=files, labels=[*names, CONTROL], rust=rust, peers=others, rounds=ROUNDS,
                                    width=WIDTH, height=HEIGHT, passes=PASSES)
@@ -188,6 +212,7 @@ def main():
     mode.add_argument("--columns", choices=WIDE_SHAPES, help="replay the earlier 128 KiB comparison")
     mode.add_argument("--spans", choices=WIDE_SHAPES, help="replay the constant span comparison")
     mode.add_argument("--quotients", choices=WIDE_SHAPES, help="compare packed quotients and prior spans")
+    mode.add_argument("--lanes", choices=WIDE_SHAPES, help="compare paired 16-bit indices and both prior fields")
     args = cli.parse_args()
     if args.build:
         build()
@@ -195,9 +220,11 @@ def main():
         build(True)
         build(spans=True)
         build(quotients=True)
+        build(lanes=True)
         return
-    shape = args.quotients or args.spans or args.columns
-    modules, versions, inputs = build(bool(args.columns), spans=bool(args.spans), quotients=bool(args.quotients))
+    shape = args.lanes or args.quotients or args.spans or args.columns
+    mode = dict(spans=bool(args.spans), quotients=bool(args.quotients), lanes=bool(args.lanes))
+    modules, versions, inputs = build(bool(args.columns), **mode)
     if args.cpu not in os.sched_getaffinity(0):
         cli.error("Supply an available --cpu")
     sys.path.insert(0, str(Path.cwd()))
@@ -206,12 +233,13 @@ def main():
     side = "reverse" if args.reverse else "forward"
     if shape:
         width, height = WIDE_SHAPES[shape]
-        inputs.update(width=width, height=height, passes=SPAN_PASSES[shape] if args.spans or args.quotients else LONG)
+        inputs.update(width=width, height=height, passes=SPAN_PASSES[shape] if any(mode.values()) else LONG)
         side = shape + "-" + side
     elif args.long:
         inputs["passes"] = LONG
         side = "long-" + side
-    path = (QUOTIENTS if args.quotients else SPANS if args.spans else COLUMNS if args.columns else HERE) / f"{side}.json"
+    directory = LANES if args.lanes else QUOTIENTS if args.quotients else SPANS if args.spans else COLUMNS
+    path = (directory if shape else HERE) / f"{side}.json"
     inputs["reverse"] = args.reverse
     log = path.with_suffix(".host.json")
     results = {}
@@ -227,8 +255,7 @@ def main():
     conditions.update(observer=host["observer"]["affinity"], profile=host["initial"]["profile"],
                       ac=host["initial"]["ac"])
     data = dict(modules=modules, versions=versions, reverse=args.reverse, affinity=[args.cpu],
-                conditions=conditions, sources=fingerprints(bool(shape), spans=bool(args.spans),
-                                                            quotients=bool(args.quotients)), engines=results)
+                conditions=conditions, sources=fingerprints(bool(shape), **mode), engines=results)
     path.write_text(json.dumps(data, separators=(",", ":")) + "\n")
 
 

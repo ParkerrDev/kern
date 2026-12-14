@@ -5,16 +5,17 @@ import subprocess
 import sys
 
 from bench import measure
-from pixels import COLUMNS, CURRENT, PACKED, QUOTIENTS, REPEATED, SPANS, build
+from pixels import COLUMNS, CURRENT, LANES, PACKED, PAIRED, QUOTIENTS, REPEATED, SPANS, build
 
 
 def inspect():
     spans = "--spans" in sys.argv
     packed = "--quotients" in sys.argv
-    modules, _, inputs = build(not (spans or packed), spans=spans, quotients=packed)
-    directory = QUOTIENTS if packed else SPANS if spans else COLUMNS
+    lanes = "--lanes" in sys.argv
+    modules, _, inputs = build(not (spans or packed or lanes), spans=spans, quotients=packed, lanes=lanes)
+    directory = LANES if lanes else QUOTIENTS if packed else SPANS if spans else COLUMNS
     env = dict(os.environ, DEBUG="pw:browser", JSC_dumpOMGDisassembly="true", JSC_useConcurrentJIT="false")
-    for name in (PACKED if packed else REPEATED if spans else CURRENT):
+    for name in (PAIRED if lanes else PACKED if packed else REPEATED if spans else CURRENT):
         payload = dict(inputs, files={name: inputs["files"][name]}, labels=[name],
                        rounds=1, passes=24, reverse=False)
         path = directory / (name + ".webkit.asm")

@@ -141,4 +141,83 @@ example (x y : Nat) (h : x+y ≤ 763^2 + 848^2) :
       = (x+y)/768 := by
   exact cachedQuotient x y 768 10 (by decide) (by decide) (by decide) (by omega)
 
+/- The paired renderer in src/wasm_lanes.s stores two indices per
+   word. A common right shift brings each one to the low end of its
+   own halfword. Coordinates include the optional rotation bias. -/
+def fields (x p a n place : Nat) := x % 2^(a+n) + p * 2^place
+
+theorem fieldBits (x p a n place : Nat) (space : a+n ≤ place) (shift : place < 32) :
+    ((x &&& (2^(a+n)-1)) ||| ((p <<< place) % 2^32)) = fields x p a n place % 2^32 := by
+  have small : x % 2^(a+n) < 2^place :=
+    Nat.lt_of_lt_of_le (Nat.mod_lt _ (Nat.two_pow_pos _))
+      (Nat.pow_le_pow_right (by decide) space)
+  have fits : x % 2^(a+n) < 2^32 :=
+    Nat.lt_of_lt_of_le small (Nat.pow_le_pow_right (by decide) (by omega))
+  rw [Nat.and_two_pow_sub_one_eq_mod, Nat.or_comm, fields, Nat.add_comm (x % 2^(a+n)) (p * 2^place),
+      ← Nat.shiftLeft_eq, Nat.shiftLeft_add_eq_or_of_lt small,
+      Nat.or_mod_two_pow, Nat.mod_eq_of_lt fits]
+
+private theorem slice (v s n : Nat) (fits : s+n ≤ 32) :
+    ((v % 2^32) / 2^s) % 2^n = v / 2^s % 2^n := by
+  rw [← Nat.mod_mul_right_div_self, ← Nat.pow_add, Nat.mod_mod_of_dvd _
+    (Nat.pow_dvd_pow 2 fits), Nat.pow_add, Nat.mod_mul_right_div_self]
+
+theorem paired (x y p q a b n place : Nat) (low : a+n ≤ 15)
+    (high : b+n ≤ 15) (position : place+b = a+16) :
+    let word := ((fields x p a n place % 2^32 + fields y q a n place % 2^32) % 2^32) >>> a
+    (word &&& (2^n-1)) = ((x+y) >>> a) % 2^n ∧
+    ((word >>> 16) &&& (2^n-1)) = ((p+q) >>> b) % 2^n := by
+  have space : 2^(a+n+1) ≤ 2^place :=
+    Nat.pow_le_pow_right (by decide) (by omega)
+  rw [Nat.pow_succ] at space
+  have hx := Nat.mod_lt x (Nat.two_pow_pos (a+n))
+  have hy := Nat.mod_lt y (Nat.two_pow_pos (a+n))
+  have noCarry : x % 2^(a+n) + y % 2^(a+n) < 2^place := by omega
+  dsimp only
+  simp only [Nat.and_two_pow_sub_one_eq_mod, Nat.shiftRight_eq_div_pow,
+             ← Nat.add_mod, fields]
+  rw [show x % 2^(a+n) + p * 2^place + (y % 2^(a+n) + q * 2^place) =
+         x % 2^(a+n) + y % 2^(a+n) + (p+q) * 2^place by
+         rw [Nat.add_mul]
+         omega]
+  constructor
+  · rw [slice _ _ _ (by omega), ← Nat.mod_mul_right_div_self, ← Nat.pow_add,
+        Nat.add_mod, Nat.mod_eq_zero_of_dvd (Nat.dvd_trans
+          (Nat.pow_dvd_pow 2 (by omega : a+n ≤ place)) (Nat.dvd_mul_left _ (p+q))),
+        Nat.add_zero, Nat.mod_mod, ← Nat.add_mod, Nat.pow_add, Nat.mod_mul_right_div_self]
+  · rw [Nat.div_div_eq_div_mul, ← Nat.pow_add, slice _ _ _ (by omega),
+        ← position, Nat.pow_add 2 place b, ← Nat.div_div_eq_div_mul,
+        Nat.add_mul_div_right _ _ (Nat.two_pow_pos _), Nat.div_eq_of_lt noCarry, Nat.zero_add]
+
+theorem rotate (x y a n r : Nat) (fits : a+n ≤ 32) :
+    (((x + r*2^a) % 2^32 + y) / 2^a) % 2^n = ((x+y)/2^a % 2^n + r) % 2^n := by
+  rw [← slice _ a n fits, Nat.mod_add_mod,
+      show x + r*2^a + y = x + y + r*2^a by omega, slice _ _ _ fits,
+      Nat.add_mul_div_right _ _ (Nat.two_pow_pos _), Nat.mod_add_mod]
+
+def swizzle (r i : Nat) := if i < 16 then min i (2*r-i) else 0
+
+theorem triangle (r v period : Nat) (radius : r ≤ 8) (space : 2*r ≤ period)
+    (valid : v < period) :
+    swizzle r ((v+r) % period) = r - min v (period-v) := by
+  unfold swizzle
+  by_cases h : v+r < period
+  · rw [Nat.mod_eq_of_lt h]
+    split <;> omega
+  · rw [Nat.mod_eq_sub_mod (by omega : v+r ≥ period),
+        Nat.mod_eq_of_lt (by omega : v+r-period < period)]
+    split <;> omega
+
+/- High bytes select zero. The nonnegative weights and both heights
+   are signed halfwords and their dot product fits a signed word. -/
+theorem weighted (r i j u v : Nat) (radius : r ≤ 8)
+    (left : u ≤ 32767) (right : v ≤ 32767) :
+    swizzle r 0 = 0 ∧ swizzle r i * u + swizzle r j * v ≤ 2147483647 := by
+  have bound (x : Nat) : swizzle r x ≤ 8 := by
+    unfold swizzle
+    split <;> omega
+  have := Nat.mul_le_mul (bound i) left
+  have := Nat.mul_le_mul (bound j) right
+  exact ⟨by simp [swizzle], by omega⟩
+
 end WasmDivision

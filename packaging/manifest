@@ -100,6 +100,7 @@ source src/wasm.s
 source src/wasm_balance.s
 source src/wasm_batch.s
 source src/wasm_float.s
+source src/wasm_lanes.s
 source src/wasm_leaf.s
 source src/wasm_ops.inc
 source src/wasm_simd.s

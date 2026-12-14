@@ -37,6 +37,23 @@ Run `python3 bench/web/pixels.py --build` and `python3 bench/web/columns_webkit.
 
 To repeat an interface check, run `REA_WABT_BIN_DIRECTORY=/usr/bin rea inspect-wasm-artifact FILE --json` for each file with the appropriate WABT location. Save the two complete records under the keys `left` and `right` in one JSON object, set `scope` to `both`, then run `rea compare-wasm-interfaces INPUT.json --json`. No Wasm execution is needed for this static comparison.
 
+## Compiled paired lanes
+
+In the [current benchmark](README.md#paired-lane-results), all six new binaries contain a standard byte swizzle and a signed halfword dot product. The [Kern compiler](../../src/wasm_lanes.s) packs both column values in one word. Its cache uses a single output row and permits widths up to 32,768. The hand-written peers use the same limit. The [pilot](#pairing-the-two-ring-calculations) used the earlier limit so that the number of direct rows stayed fixed across variants.
+
+| Implementation | Swizzle offset | Dot offset |
+| --- | ---: | ---: |
+| Kern | `0x646` | `0x64a` |
+| [AssemblyScript](lanes.ts) | `0x2c3` | `0x2d7` |
+| [Zig](lanes.zig) | `0x339` | `0x34f` |
+| [Rust](../rust/examples/lanes.rs) | `0x434` | `0x448` |
+
+The offsets refer to the [timed binaries](lanes-scene-forward.json). In Zig's Wasm assembly two consecutive groups use separate loads, swizzles and dot products. In the x86-64 V8 dump, Kern's cached loop keeps the mask, table and weights in vector registers. In the inspected AssemblyScript loop V8 loads the mask and weight constants inside the loop. Both use `vpaddusb`, `vpshufb` and `vpmaddwd`.
+
+WebKit favored AssemblyScript on the three cached sizes. The WebKit optimizing compilation of Kern reconstructs the color bound of eight inside the group loop. A separate on-stack replacement compilation keeps the bound in a register but reads the table and mask from stack slots. In the corresponding AssemblyScript loops all three values are in registers. These separate captures suggest that reducing live vectors is worth testing. They cannot establish which code ran during each measurement. The 48,000-pixel case bypasses this loop, so the captures do not explain its regression. Firefox machine code remains unexamined.
+
+Use `python3 bench/web/pixels.py --build` and `python3 bench/web/columns_webkit.py --lanes` with the [benchmark tools](README.md). Inspect `build/web-bench/lanes/` for the Wasm files, disassembly, compiler assembly where available and the two engine dumps. The WebKit diagnostic needs a build that supports optimized disassembly.
+
 ## Pairing the two ring calculations
 
 This [probe](lane_probe.py) changes the [Wasm from 7f138ba](history/7f138ba/ripples-simd.wat) directly. It keeps the frame guard, two reserved rows, direct path and scalar tail. The [samples](lane-probe.json) are separate from the compiler comparisons. Median milliseconds per 960 × 400 frame pool seven blocks of 180 calls in each order after three warmups per order.
@@ -56,7 +73,7 @@ Run `python3 bench/web/lane_probe.py` to rebuild and validate the modules and pr
 
 ## Compiled quotients
 
-The [current comparison](README.md#cached-quotient-results) uses the compiler's general rule in [wasm_simd.s](../../src/wasm_simd.s). It keeps the original row value available to other expressions by putting the scaled row in the old sum's slot. The cached loop can use two independent divisions. A shared column or intermediate, a negative summand, an inexact reciprocal or insufficient lane width prevents replacement. An offset outside the mask bound stays after the quotient. The [tests](../../tests/wasm.mjs) exercise both paths and compare the full output with scalar execution.
+The [7f138ba comparison](README.md#cached-quotient-results) uses the compiler's general rule in [wasm_simd.s](../../src/wasm_simd.s). It keeps the original row value available to other expressions by putting the scaled row in the old sum's slot. The cached loop can use two independent divisions. A shared column or intermediate, a negative summand, an inexact reciprocal or insufficient lane width prevents replacement. An offset outside the mask bound stays after the quotient. The [tests](../../tests/wasm.mjs) exercise both paths and compare the full output with scalar execution.
 
 REA 6.9.0 with WABT validated the new Kern, Rust, Zig, C and AssemblyScript modules and the previous Kern module with zero imports. Both Kern builds export four entries. Each peer exports two. C++ matched C byte for byte. Use the module hashes in the [timing record](quotients-scene-forward.json) to identify the files.
 

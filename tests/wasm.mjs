@@ -1729,11 +1729,65 @@ async function quotientFrames() {
   console.log(`${pixels} pixels matched across cached quotients, shared inputs and offset bounds`)
 }
 
+// Exercise the general table rule independently of the demo's constants.
+// Only the packed path may use the final row as a single combined cache.
+async function pairedFrames() {
+  function pair({d=16,e=32,p=32,q=p,r=4,s=r,l=2,h=1,extra='0',reverse=false,far=false}={}) {
+    const terms = [l===1 ? 'i' : l+'*i',h===1 ? 'j' : h+'*j']
+    if (reverse) terms.reverse()
+    const y = far ? '(b*b+1000000000)' : 'b*b'
+    return 'fn main(x,y,t) = { let a=clamp(x,0,95); let b=clamp(y,0,95); ' +
+      'let phase=clamp(t,-2147483648,2147483647); ' +
+      `let u=bit((a*a+${y})/${d}+phase,${p-1}); ` +
+      `let v=bit(((a+7)*(a+7)+(b+3)*(b+3))/${e},${q-1}); ` +
+      `let i=max(0,${r}-min(u,${p}-u)); let j=max(0,${s}-min(${q}-v,v)); ` +
+      `bxor(${terms.join('+')},${extra}) }`
+  }
+  const cases = [
+    [{},true], [{l:1,h:3,reverse:true},true], [{r:8,p:16},true],
+    [{r:1,p:4,d:2,e:4},true], [{r:7,p:256,d:128,e:2,l:32767},true],
+    [{r:3,p:64,d:512,e:128,far:true},true],
+    [{d:768,e:12,r:5},true], [{d:32,e:768,reverse:true},true],
+    [{r:9},false], [{r:5,p:8},false], [{p:30},false], [{q:16},false],
+    [{r:4,s:3},false], [{p:512},false], [{h:32768},false],
+    [{d:2048},false], [{e:2048},false], [{extra:'u'},false],
+    [{extra:'j'},false], [{extra:'v'},false], [{extra:'i'},false],
+  ]
+  let checked = 0
+  for (const [options,packed] of cases) {
+    const source = pair(options)
+    const file = program(source)
+    const scalar = await build(file,['--batch'])
+    const vector = await build(file,['--batch','--simd'])
+    if (process.env.KERN_WABT) {
+      const wat = run('wasm2wat',[dir+'/test.wasm'])
+      const body = wat.slice(wat.lastIndexOf('(func (;'))
+      assert.equal(body.includes('i8x16.swizzle'),packed,source)
+      assert.equal(body.includes('i32x4.dot_i16x8_s'),packed,source)
+      if (packed) assert.equal(body.match(/v128\.load\b/g)?.length,1,source)
+    }
+    const {memory,render} = vector.instance.exports
+    const words = new Uint32Array(memory.buffer)
+    for (const [width,height] of [[4,8],[6,8],[7,9],[93,101],[107,115],[16,7],[119,8]]) {
+      for (const t of [-2147483648n,-1n,0n,7n,2147483647n,1n<<40n]) {
+        const count = width*height
+        words.fill(0x8123abcd)
+        render(width,height,t)
+        assert.ok(words.subarray(count).every(x=>x===0x8123abcd),source)
+        assert.deepEqual(new Uint8ClampedArray(memory.buffer,0,count*4),
+                         scalar.render(width,height,t),`${source} ${width}x${height} ${t}`)
+        checked += count
+      }
+    }
+  }
+  console.log(`${checked} pixels matched across paired lookups, signed weights and carry boundaries`)
+}
+
 async function columnFrames() {
   const head = 'fn main(x,y,t) = { let a=clamp(x,0,65535); let b=clamp(y,0,65535); '
   const offset = 'let n=(a*a+b)/512+clamp(t,-2147483648,2147483647); '
   const cases = [
-    ['docs/web/ripples.kn',2,true,true],
+    ['docs/web/ripples.kn',1,true,true],
     [head+'bxor(a*a+1,bxor(b,t)) }',1,false,false],
     [head+'bxor(bxor(a*a+1,b),bxor((a+1)*(a+1),bxor(b,t))) }',2,false,false],
     [head+'let s=a*a+1; bxor(bxor(a,y),bxor(b+s,bxor(b+s+1,bxor(t,b+(s+1))))) }',0,false,false],
@@ -1846,6 +1900,7 @@ try {
   await vectorFrames()
   await columnFrames()
   await quotientFrames()
+  await pairedFrames()
   await constantSpans()
   await language()
   await boundaries()

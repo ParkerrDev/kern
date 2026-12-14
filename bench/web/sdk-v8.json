@@ -139,10 +139,10 @@
         "no_inlining": 121316
       },
       "ripples-simd.wasm": {
-        "sha256": "28a809957787bace1aaa54d2d4502c4a4152316306d6d3afda0ce1561345c287",
+        "sha256": "60b2d0252f9582c48e7cda5d2adc6e79b9297808f47e2bf95f419c8c24a914dc",
         "functions": 3,
-        "instruction_bytes": 6696,
-        "no_inlining": 6000
+        "instruction_bytes": 6860,
+        "no_inlining": 6112
       },
       "ripples.wasm": {
         "sha256": "90da61b87b9675a35565532f9f6c3fcaa2272b0c17122be5784458d573d78274",
