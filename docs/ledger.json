@@ -1884,6 +1884,8 @@
         "related": [
           "tailModel",
           "tailTests",
+          "registerChainModel",
+          "registerChainTests",
           "chainDriver",
           "chainOracle",
           "chainReplay",
@@ -2312,6 +2314,8 @@
         "related": [
           "tailModel",
           "tailTests",
+          "registerChainModel",
+          "registerChainTests",
           "chainDriver",
           "chainOracle",
           "chainReplay",
@@ -2467,6 +2471,8 @@
         "related": [
           "tailModel",
           "tailTests",
+          "registerChainModel",
+          "registerChainTests",
           "chainDriver",
           "chainOracle",
           "chainReplay",
@@ -8189,6 +8195,8 @@
           "sessionPairs",
           "tailModel",
           "tailTests",
+          "registerChainModel",
+          "registerChainTests",
           "chainDriver",
           "chainOracle",
           "chainReplay",
@@ -8346,6 +8354,8 @@
           "sessionPairs",
           "tailModel",
           "tailTests",
+          "registerChainModel",
+          "registerChainTests",
           "chainDriver",
           "chainOracle",
           "chainReplay",
@@ -8503,6 +8513,8 @@
           "sessionPairs",
           "tailModel",
           "tailTests",
+          "registerChainModel",
+          "registerChainTests",
           "chainDriver",
           "chainOracle",
           "chainReplay",
@@ -27129,7 +27141,7 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "3fef9366255d0d6946ce30af13023d448267abd89c8092e30f1e30711fecea6a"
+      "sha256": "35f71a4f048136327067707230580b84c99a9ab58f10ccbb35477533097f2887"
     },
     "task": {
       "label": "Task and I/O rules",
@@ -27149,7 +27161,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "1210820d250b2a683d92f11f51522d1a1641aa83780b9fa2d54154d5b912af7c"
+      "sha256": "b79bbfb3990cea882c4455d60bc24a3719c72fb8d158b036081685f81d718405"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -27326,6 +27338,16 @@
       "path": "evaluation/evidence/micro-tails.json",
       "sha256": "9d5c9650235ed657f58ed18a4bfe674979a911ce5e020636f230690d704679ea"
     },
+    "registerChainModel": {
+      "label": "Private entries, stack and placement",
+      "path": "proofs/RegisterChain.lean",
+      "sha256": "400353659e78cd31d758b678f68822d9856fa6a0d24521cc205b06ddfb906422"
+    },
+    "registerChainTests": {
+      "label": "Call order and source maps",
+      "path": "tests/register_chain.py",
+      "sha256": "44d0c8322f1f1a8f9d142b2563d02c82357ea31cc40258038bbe6bb41f28b44b"
+    },
     "tailModel": {
       "label": "Argument slots and stack peaks",
       "path": "proofs/TailCall.lean",
@@ -27334,7 +27356,7 @@
     "tailTests": {
       "label": "Frame transfer, scope and stack controls",
       "path": "tests/tails.py",
-      "sha256": "001b631346b0b36e2125fb5639b673e3f9ff9d8148760426ca6458188c0f7e29"
+      "sha256": "b8e7ae49b1a856f3499c6ca75ddefa861e9a67355c0821abdcda847b370a0dfa"
     },
     "startupDriver": {
       "label": "Launch protocol and image checks",
@@ -28764,7 +28786,7 @@
     "portProof": {
       "label": "Decoded x86-64 and AArch64 operation pairs",
       "path": "proofs/RawPorts.lean",
-      "sha256": "d64241211498fd507a540f1ca597bf4488f2d154a7bef190fb7e8e77a101cac8"
+      "sha256": "3b97a648f8118504dbacff6e2cab67b800bef77cb3cf3b81e15af6b90fdac141"
     },
     "portReplay": {
       "label": "Cross-target results and rejected mutations",

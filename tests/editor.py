@@ -67,7 +67,11 @@ class Editor(unittest.TestCase):
             rows = self.query(path)
             self.assertIsNone(rows["main", "expected"]["frame"])
             self.assertEqual(rows["main", "expected"]["type"], "int")
-            self.assertEqual(rows["main", "p"]["frame"], 16)
+            self.assertIsNone(rows["main", "p"]["frame"])
+            self.assertEqual(rows["main", "p"]["register"], "rax")
+            arm = self.query(path, arch="aarch64")
+            self.assertEqual(arm["main", "p"]["frame"], 16)
+            self.assertIsNone(arm["main", "p"]["register"])
 
     def test_failed_check_never_publishes(self):
         with tempfile.TemporaryDirectory() as tmp:

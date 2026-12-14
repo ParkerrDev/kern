@@ -25,6 +25,7 @@
 .equ F_BOUND,F_TYPES+32*8
 .equ F_MAX,131072
 .equ F_STORAGE,32*1024*1024
+.equ F_REG,F_RIGHT                 # private entry for ordinary functions only
 .equ F_STACK,F_LEFT                # only proof declarations use F_LEFT
 .bss
 f_root: .quad 0
@@ -368,6 +369,12 @@ finish_frame:
     push r12                    # jump_return uses r12 as its argument count
     call jump_return
     pop r12
+    mov rdx,[r15+F_REG]
+    test rdx,rdx
+    jz .Lrecord_stack
+    mov rsi,[last_call]
+    dec rsi                       # exclude push rax
+    call register_return
     jmp .Lrecord_stack
 .Lnested_return:
     cmp r13,[r15+F_STACK]
@@ -375,6 +382,10 @@ finish_frame:
 .Lplain_return:
     add r12,r13
     dual LEAVE,0xc9,0xc3
+    mov rsi,[code_end]
+    sub rsi,2
+    xor edx,edx
+    call register_return
 .Lrecord_stack:
     mov [rbx+F_STACK],r12
     add r12,320
@@ -385,6 +396,192 @@ finish_frame:
     error "E45 program exceeds the 1 MiB stack budget"
 1:  mov [stack_budget],r12
     done
+
+# Register entry for a closed, unary x86-64 body. rsi is the end of the
+# expression, rdx the target's private entry or zero for a direct return.
+# Accept exactly one argument load, optionally followed by a comparison
+# with an immediate and a conditional replacement. No calls or memory
+# effects can intervene. The original conservative stack bound still holds.
+register_return:
+    cmp qword ptr [rbx+F_COUNT],1
+    jne .Lframed
+    mov rax,[framesize]
+    or rax,[allow_io]              # imported task helpers use the stack ABI
+    or rax,[raw_fn]
+    or rax,[arm_target]
+    jnz .Lframed
+    mov rdi,[rbx+F_CODE]
+    sub rsi,rdi
+    cmp rsi,18                  # ENTER, mov rax,[rbp+16] with disp32
+    je .Largument
+    cmp rsi,32
+    jne .Lframed
+    cmp dword ptr [rdi+11],0x10458b48
+    jne .Lframed
+    cmp word ptr [rdi+15],0x3d48
+    jne .Lframed
+    mov eax,[rdi+21]
+    and eax,0xffffff
+    cmp eax,0xc1c748
+    jne .Lframed
+    mov eax,[rdi+28]
+    and eax,0xff00ffff
+    cmp eax,0xc1000f48
+    jne .Lframed
+    movzx eax,byte ptr [rdi+30]
+    and al,0xfe
+    cmp al,0x44
+    je .Lselector
+    and al,0xfc
+    cmp al,0x4c
+    jne .Lframed
+.Lselector:
+    # Save the comparison and both operands before sliding the code.
+    mov r8,[rdi+15]
+    mov r9,[rdi+23]
+    mov al,[rdi+31]
+    jmp .Lword_entry
+.Largument:
+    cmp dword ptr [rdi+11],0x10858b48
+    jne .Lframed
+    cmp dword ptr [rdi+14],16
+    jne .Lframed
+.Lword_entry:
+    # The launcher still passes main's argument on the stack.
+    # All internal callers have the argument in rax already.
+    cmp rbx,[entry]
+    jne .Lword_body
+    mov dword ptr [rdi],0x24448b48
+    mov byte ptr [rdi+4],8
+    add rdi,5
+.Lword_body:
+    mov [rbx+F_REG],rdi
+    mov rcx,rdi
+    cmp rsi,18
+    je .Lword_exit
+    mov [rdi],r8
+    mov [rdi+8],r9
+    mov [rdi+16],al
+    add rcx,17
+    jmp record_selector
+.Lword_exit:
+    test rdx,rdx
+    jz .Lword_ret
+    # All callees precede the caller. Use rel8 only if sign extension
+    # recovers the exact displacement from the end of the instruction.
+    sub rdx,rcx
+    sub rdx,2
+    movsx rax,dl
+    cmp rax,rdx
+    jne .Lword_far
+    mov byte ptr [rcx],0xeb
+    mov [rcx+1],dl
+    add rcx,2
+    jmp .Lword_finish
+.Lword_far:
+    sub rdx,3
+    mov byte ptr [rcx],0xe9
+    mov [rcx+1],edx
+    add rcx,5
+    jmp .Lword_finish
+.Lword_ret:
+    mov byte ptr [rcx],0xc3
+    inc rcx
+.Lword_finish:
+    mov [code_end],rcx
+.Lframed:
+    ret
+
+# A run consists of consecutive declarations. Each body accepts one
+# argument in rax, selects a value and returns or transfers only to the
+# immediately preceding member. Earlier declarations cannot refer forward.
+# Store no pointers into transient parser storage.
+.equ RUN_LIMIT,32
+.equ RUN_SLOT,40
+.bss
+.balign 8
+run_before: .quad 0
+run_map: .quad 0
+run_count: .quad 0
+run_last: .quad 0
+run_target: .quad 0
+run_rows: .skip RUN_SLOT*RUN_LIMIT
+.text
+record_selector:
+    test rdx,rdx
+    jz .Lrun_new
+    mov r10,[run_last]
+    test r10,r10
+    jz .Lrun_new
+    # The entry adapter loads from the launcher stack. It must never
+    # fall in the middle of a private run, even for a later call to main.
+    cmp r10,[entry]
+    je .Lrun_new
+    cmp r10,[last_callee]
+    jne .Lrun_new
+    cmp [r10+F_NEXT],rbx
+    je .Lrun_append
+.Lrun_new:
+    mov qword ptr [run_count],0
+    mov [run_target],rdx
+    mov r10,[run_before]
+    mov [run_map],r10
+.Lrun_append:
+    mov [run_last],rbx
+    imul r10,[run_count],RUN_SLOT
+    add r10,offset run_rows
+    mov [r10],rbx
+    mov r11,[map_decl]
+    mov [r10+8],r11
+    mov [r10+16],r8
+    mov [r10+24],r9
+    mov [r10+32],al
+    inc qword ptr [run_count]
+    cmp qword ptr [run_count],RUN_LIMIT
+    je .Lrun_pack
+    cmp rbx,[entry]
+    jne .Lword_exit
+    cmp qword ptr [run_count],1
+    je .Lword_exit
+
+# Emit newest first so the value falls through into each successor.
+# Keep every function addressable. The last exit points outside this
+# interval, or returns. Recompute its displacement after compaction.
+.Lrun_pack:
+    mov rax,[run_rows]
+    mov rdi,[rax+F_CODE]
+    mov rax,[map_base]
+    test rax,rax
+    jz .Lrun_body
+    mov rcx,[run_map]
+    mov [rax+40],rcx
+.Lrun_body:
+    mov r11,[r10]
+    mov [r11+F_CODE],rdi
+    mov [code_end],rdi
+    mov rdx,[r10+8]
+    call map_line                  # clobbers rax, rcx, r8 and r9
+    cmp r11,[entry]
+    jne .Lrun_private
+    mov dword ptr [rdi],0x24448b48
+    mov byte ptr [rdi+4],8
+    add rdi,5
+.Lrun_private:
+    mov [r11+F_REG],rdi
+    mov rax,[r10+16]
+    mov [rdi],rax
+    mov rax,[r10+24]
+    mov [rdi+8],rax
+    mov al,[r10+32]
+    mov [rdi+16],al
+    add rdi,17
+    sub r10,RUN_SLOT
+    cmp r10,offset run_rows
+    jae .Lrun_body
+    mov qword ptr [run_last],0
+    mov rdx,[run_target]
+    mov rcx,rdi
+    jmp .Lword_exit
 
 # All arguments were evaluated left to right before any slot changes.
 # The final value is still in the result register. Replace its push
@@ -399,7 +596,12 @@ jump_return:
     test r12,r12
     jz .Lx_jump
     dec qword ptr [code_end]        # push rax
-    emit 0x48,0x89,0x45,0x10       # mov [rbp+16],rax
+    cmp qword ptr [r15+F_REG],0
+    je 1f
+    emit 0xc9,0xe9                 # leave, jmp to register entry
+    mov rax,[r15+F_REG]
+    jmp .Lx_delta
+1:  emit 0x48,0x89,0x45,0x10       # mov [rbp+16],rax
     mov r13d,1
 .Lx_transfer:
     cmp r13,r12
@@ -412,6 +614,7 @@ jump_return:
 .Lx_jump:
     emit 0xc9,0xe9                 # leave, jmp rel32
     mov rax,[r15+F_CODE]
+.Lx_delta:
     sub rax,[code_end]
     sub eax,4
     jmp imm32
@@ -546,7 +749,20 @@ invoke_fn:
     call arm_call
     jmp 1f
 3:
+    # A checked unary callee can consume the evaluated argument directly.
+    # Keep last_call at the original push boundary for tail replacement.
+    cmp qword ptr [ghost],0
+    jne 4f
+    cmp qword ptr [rbx+F_REG],0
+    je 4f
+    dec qword ptr [code_end]
     emit 0xe8
+    mov rax,[rbx+F_REG]
+    sub rax,[code_end]
+    sub eax,4
+    call imm32
+    jmp 1f
+4:  emit 0xe8
     mov rax,[rbx+F_CODE]
     sub rax,[code_end]
     sub eax,4
@@ -752,8 +968,14 @@ declaration:
     cmp r12,FN
     jne .Lpure
     call begin_frame
+    mov qword ptr [rbx+F_REG],0
     mov qword ptr [ghost],0
-    mov rdx,[map_decl]
+    mov rax,[map_base]
+    test rax,rax
+    jz 1f
+    mov rax,[rax+40]
+    mov [run_before],rax
+1:  mov rdx,[map_decl]
     call map_line
     mov rax,[code_end]
     mov [rbx+F_CODE],rax
@@ -793,6 +1015,8 @@ declaration:
 6:  cmp r12,FN
     jne .Lexport
     call finish_frame
+    cmp qword ptr [rbx+F_REG],0
+    jne 2f
     mov rax,[framesize]
     mov [rbp],eax
     cmp qword ptr [arm_target],0

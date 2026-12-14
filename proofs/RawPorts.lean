@@ -119,12 +119,12 @@ theorem correct (x : Int) (lo : -9223372036854775808 ≤ x) (hi : x < 9223372036
 
 /- Four single-instruction functions with i32 inputs followed by an
    identity entry point. Check the complete frames and ARM trailer. -/
-def checkedX : Bytes := rawBodies "build/checked-x86_64" machine 62 entry 288
+def checkedX : Bytes := rawBodies "build/checked-x86_64" machine 62 entry 274
 def checkedA : Bytes := rawBodies "build/checked-aarch64" machine 183 entry 400
 
 def decodeChecked (l : Layout) (code trailer : Bytes) : Nat → Option (List Op)
   | 0 => do
-    guard (code == l.loadArg ++ l.ret ++ trailer)
+    guard (code == trailer)
     return []
   | n+1 => do
     let op := (code.drop l.loadArg.length).take l.width
@@ -136,8 +136,8 @@ def expected : List Op := [.increment, .decrement, .negate, .double]
 
 set_option maxRecDepth 4096 in
 theorem checkedPorts :
-    decodeChecked xLayout checkedX [] 4 = some expected ∧
-    decodeChecked aLayout checkedA [1,0,0,0,0x60,1,0,0] 4 = some expected := by
+    decodeChecked xLayout checkedX [0x48,0x8b,0x44,0x24,8,0xc3] 4 = some expected ∧
+    decodeChecked aLayout checkedA (aLayout.loadArg ++ aLayout.ret ++ [1,0,0,0,0x60,1,0,0]) 4 = some expected := by
   decide
 
 def model (x : Int) : Op → Int

@@ -13,6 +13,7 @@ str sym_def, "def"
 str sym_proc, "proc"
 str sym_global, "global"
 str sym_param, "parameter"
+str sym_rax, "rax"
 str sym_let, "let"
 str sym_keep, "keep"
 str sym_var, "var"
@@ -166,9 +167,8 @@ symbol_function:
     mov [r12+S_COUNT],rax
     cmp qword ptr [rbx+F_KIND],FN
     jne 3f
-    mov rax,[rbx+F_CODE]
-    sub rax,offset image
-    mov [r12+S_ADDR],rax
+    # Final placement of a pure function can follow its declaration.
+    mov [r12+S_ADDR],rbx
     cmp qword ptr [rbx+F_RAW],0
     je 4f
     mov qword ptr [r12+S_KIND],offset sym_raw
@@ -251,7 +251,13 @@ symbol_binding:
 3:  test rax,rax
     jle 4f
     mov qword ptr [r12+S_KIND],offset sym_param
-    mov rdx,[r13+F_COUNT]
+    cmp qword ptr [r13+F_KIND],FN
+    jne 8f
+    cmp qword ptr [r13+F_REG],0
+    je 8f
+    mov qword ptr [r12+S_FRAME],0
+    mov qword ptr [r12+S_REGISTER],offset sym_rax
+8:  mov rdx,[r13+F_COUNT]
     shr rax,3
     inc rdx
     sub rdx,rax
@@ -475,7 +481,13 @@ symbols_publish:
     call json_value
     field s_address
     mov rdi,[rbx+S_ADDR]
-    cmp qword ptr [rbx+S_KIND],offset sym_field
+    cmp qword ptr [rbx+S_KIND],offset sym_fn
+    je 5f
+    cmp qword ptr [rbx+S_KIND],offset sym_raw
+    jne 6f
+5:  mov rdi,[rdi+F_CODE]
+    sub rdi,offset image
+6:  cmp qword ptr [rbx+S_KIND],offset sym_field
     jne 3f
     call symbol_unsigned
     jmp 4f

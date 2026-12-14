@@ -42,7 +42,9 @@ def transfer(target, n, start, end):
 def reversal(n):
     params = [f"p{i}" for i in range(n)]
     args = ",".join(params)
-    check = "p0" if n else "0"
+    # Keep the one-argument transfer on the stack path. The direct
+    # identity chain and the private register entry have separate tests.
+    check = "if p0==0 {p0} else {p0}" if n == 1 else "p0" if n else "0"
     for i in range(1, n):
         check = f"if p{i}=={i} {{ {check} }} else {{ -99 }}"
     values = ",".join(str(i) for i in reversed(range(n)))

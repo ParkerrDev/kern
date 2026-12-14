@@ -43,7 +43,7 @@ class Pilot(unittest.TestCase):
             "examples/odd.kn": 57, "examples/odd.laws.kn": 115,
             "examples/raw.kn": 35, "examples/raw-arm.kn": 41,
             "examples/ports/odd-x86_64.kn": 72, "examples/ports/odd-aarch64.kn": 78,
-            "proofs/RawPorts.lean": 2058,
+            "proofs/RawPorts.lean": 2084,
         }
         for path, expected in counts.items():
             with self.subTest(path=path):
@@ -132,20 +132,21 @@ class Pilot(unittest.TestCase):
         import subprocess
         import tempfile
         sys.path.insert(0, ".")
-        from evaluation.builds import scale, selection
+        from evaluation.builds import registers, scale
         source = scale.sources(1000)["kn"]
         with tempfile.TemporaryDirectory() as tmp:
             src, exe = Path(tmp)/"input.kn", Path(tmp)/"program"
             src.write_bytes(source)
             subprocess.run(["./kern", "build", src, "--no-solver", "-o", exe], check=True, timeout=10)
             image = exe.read_bytes()
-        selection.inspect(image, 1000, source)
-        # First argument offset, key, replacement, condition, return, second tail jump and entry.
-        for offset in (190, 193, 200, 206, 208, 249, 24):
+        registers.inspect(image, 1000, source)
+        # Key, replacement, condition, return, second group edge, launch load and entry.
+        end = int.from_bytes(image[24:32], "little")
+        for offset in (178, 185, 191, 720, 1266, end-146+4, 24):
             changed = bytearray(image)
             changed[offset] ^= 1
             with self.assertRaises(ValueError):
-                selection.inspect(changed, 1000, source)
+                registers.inspect(changed, 1000, source)
 
     def test_selection_archive(self):
         from copy import deepcopy

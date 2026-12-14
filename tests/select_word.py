@@ -78,7 +78,12 @@ class Select(unittest.TestCase):
                 text = f"fn main({','.join(slots)})=if {a}{op}{b} {{{yes}}} else {{{no}}}"
                 with self.subTest(text=text):
                     body = self.build(text, "--no-solver")
-                    self.assertEqual(body, ENTER + template(a, b, op, yes, no, offsets) + LEAVE)
+                    shape = template(a, b, op, yes, no, offsets)
+                    if a == "x" and b == MIN and (yes == "x") != (no == "x"):
+                        expected = bytes.fromhex("488b442408") + shape[4:] + b"\xc3"
+                    else:
+                        expected = ENTER + shape + LEAVE
+                    self.assertEqual(body, expected)
                     for x, y in [(LO, HI), (HI, LO), (MIN, MIN), (MAX, MAX), (-1, 0)]:
                         env = {"x": x, "y": y}
                         choose = OPS[op](env.get(a, a), env.get(b, b))
@@ -126,11 +131,18 @@ class Select(unittest.TestCase):
                    for name, op in zip(("eq", "ne", "lt", "ge", "le", "gt"), OPS, strict=True)}
         sources["max"] = "fn main(x,y)=if x>=y {x} else {y}"
         sources["node"] = "fn main(x)=if x==65535 {-65536} else {x}"
+        sources["packed"] = """fn start(x)=if x==3 {42} else {x}
+fn middle(x)=start(if x==5 {3} else {x})
+fn main(x)=middle(if x==7 {5} else {x})"""
         for name, source in sources.items():
             self.build(source, "--no-solver")
             self.exe.rename(folder / name)
         lean = ["lean", "-j1", "-DwarningAsError=true"]
         run(*lean, "-o", folder / "Select.olean", "proofs/Select.lean")
+
+        chain = run("env", f"LEAN_PATH={folder}", *lean, "proofs/RegisterChain.lean")
+        self.assertIn(b"RegisterChain.internalEntry", chain)
+        self.assertNotIn(b"sorryAx", chain)
 
         def proof():
             return subprocess.run([*lean, root / "proofs/SelectImage.lean"], cwd=folder,
@@ -140,8 +152,16 @@ class Select(unittest.TestCase):
         checked = proof()
         self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
         self.assertNotIn(b"sorryAx", checked.stdout)
-        for name in ("signed", "inverted", "node"):
+        for name in ("signed", "inverted", "node", "packed"):
             self.assertIn(f"'Select.{name}' depends on axioms".encode(), checked.stdout)
+        # Exchanging two intact groups changes the composition at x=7.
+        packed = folder / "packed"
+        original = packed.read_bytes()
+        packed.write_bytes(original[:181]+original[198:215]+original[181:198]+original[215:])
+        shuffled = proof()
+        self.assertNotEqual(shuffled.returncode, 0)
+        self.assertRegex((shuffled.stdout + shuffled.stderr).lower(), rb"type mismatch|tactic .rfl. failed")
+        packed.write_bytes(original)
         # The Lean decoder ignores the checksum. Invert a valid condition
         # code and require the result theorem itself to fail.
         path = folder / "eq"

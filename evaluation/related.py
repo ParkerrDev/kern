@@ -44,6 +44,8 @@ GUIDES = {
     "tailsX86": ("Numerical checks after tail calls", "evaluation/numeric/tails-x86_64.json"),
     "tailsARM": ("Numerical checks after tail calls under QEMU", "evaluation/numeric/tails-aarch64-qemu.json"),
     "tailsCPU": ("CPU replies after tail calls", "evaluation/evidence/micro-tails.json"),
+    "registerChainModel": ("Private entries, stack and placement", "proofs/RegisterChain.lean"),
+    "registerChainTests": ("Call order and source maps", "tests/register_chain.py"),
     "tailModel": ("Argument slots and stack peaks", "proofs/TailCall.lean"),
     "tailTests": ("Frame transfer, scope and stack controls", "tests/tails.py"),
     "startupDriver": ("Launch protocol and image checks", "evaluation/builds/startup.py"),
@@ -575,7 +577,7 @@ LIST_RULES = ["seqExample", "seqParser", "seqTests", "seqModel", "seqReplay", "s
 PAIR_RUNS = ["pairRace", "pairStudy", "pairSource", "pairModel", "pairTests"]
 ORDER_RULES = ["orderSource", "orderModel", "orderTests", "orderCrosscheck"]
 PORTS = ["cpu", "portCode", "portLaws", "portProof", "portReplay"]
-SCALE_BUILD = ["tailModel", "tailTests", "chainDriver", "chainOracle", "chainReplay", "chainTests",
+SCALE_BUILD = ["tailModel", "tailTests", "registerChainModel", "registerChainTests", "chainDriver", "chainOracle", "chainReplay", "chainTests",
                "startupDriver", "startupRaw", "startupTable", "startupApps", "startupProfile", "startupX86", "startupARM", "startupCPU",
                "chainRaw", "chainTable", "namesScale", "namesModel", "namesTests", "namesAsm", "scaleDriver", "scaleReplay", "scaleTests", "scaleRaw", "scaleTable"]
 ORDER_BUILD = [*ORDER_RULES, "orderArchive", "orderDriver", "orderAudit", "orderRuns", "orderTable"]

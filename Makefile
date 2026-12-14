@@ -30,8 +30,9 @@ proofs: kern
 verify: test mutation select-test pq-test machine-proof micro-test order-test names-test tail-test raw-ports-test quorum-test spec-test
 
 .PHONY: select-test
-select-test: kern
+select-test: kern build/kern-locate
 	python3 -B tests/select_word.py
+	python3 -B tests/register_chain.py
 	lean -j1 -DwarningAsError=true proofs/Select.lean
 
 .PHONY: spec-test
