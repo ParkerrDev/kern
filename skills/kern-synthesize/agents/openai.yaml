@@ -1,0 +1,4 @@
+interface:
+  display_name: "Synthesize with Kern"
+  short_description: "Find and check solutions with Kern in the background"
+  default_prompt: "Use $kern-synthesize to search for a solution to a small, testable part of my project while you continue working. Verify the result before using it."

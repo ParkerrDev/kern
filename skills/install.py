@@ -5,13 +5,13 @@ from pathlib import Path
 from shutil import copytree, ignore_patterns
 
 SOURCE = Path(__file__).resolve().parent
-SKILLS = ("kern-write", "kern-port", "kern-support-my-hardware", "kern-improve")
+SKILLS = ("kern-write", "kern-synthesize", "kern-port", "kern-support-my-hardware", "kern-improve")
 
 
 def main():
     default = Path(os.environ.get("CODEX_HOME", Path.home()/".codex"))/"skills"
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("skills", nargs="*", help="skill names (default: all four)")
+    parser.add_argument("skills", nargs="*", help="skill names (default: all)")
     parser.add_argument("--dest", type=Path, default=default)
     args = parser.parse_args()
     selected = set(args.skills or SKILLS)
