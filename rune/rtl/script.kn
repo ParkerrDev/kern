@@ -1,0 +1,100 @@
+  # Read the default language of the Arabic script. Keep the lookup lists
+  # separate because the four joining features are mutually exclusive.
+  proc rt_language() {
+    let scripts = font_offset(font_lo,font_lo+4);
+    let n = font_u16(scripts);
+    if n > 256 { fail("invalid font scripts"); }
+    var i = 0;
+    while i < n {
+      let rec = scripts+2+6*i;
+      if font_u32(rec) == 1634885986 {
+        let script = font_offset(scripts,rec+4);
+        if font_u16(script) == 0 { return 0; }
+        return font_offset(script,script);
+      }
+      i = i+1;
+    }
+    return 0;
+  }
+
+  proc rt_slot(slot,tag) {
+    if slot == 7 {
+      if tag == 1835102827 { return 4; } # mark
+      if tag == 1835756907 { return 5; } # mkmk
+      return -1;
+    }
+    if tag == 1667460464 { return 6; } # ccmp
+    if tag == 1919707495 { return 7; } # rlig
+    if tag == 1769172844 { return 0; } # isol
+    if tag == 1718185569 { return 1; } # fina
+    if tag == 1768843636 { return 2; } # init
+    if tag == 1835361385 { return 3; } # medi
+    return -1;
+  }
+
+  proc rt_collect(slot) {
+    if font_table(slot) == 0 { return 0; }
+    if font_u16(font_lo) != 1 { fail("unsupported font layout version"); }
+    let lang = rt_language();
+    if lang == 0 { return 0; }
+    if font_u16(lang+2) != 65535 { fail("unsupported required feature"); }
+    let features = font_offset(font_lo,font_lo+6);
+    let n = font_u16(lang+4);
+    if n > 256 { fail("invalid font feature count"); }
+    var i = 0;
+    while i < n {
+      let id = font_u16(lang+6+2*i);
+      if id >= font_u16(features) { fail("invalid font feature"); }
+      let rec = features+2+6*id;
+      let group = rt_slot(slot,font_u32(rec));
+      if group >= 0 {
+        let feature = font_offset(features,rec+4);
+        let count = font_u16(feature+2);
+        if rt_count[group] != 0 || count > 32 { fail("invalid joining feature"); }
+        var j = 0;
+        while j < count {
+          let p = font_lookup_at(font_u16(feature+4+2*j));
+          let kind = font_u16(p);
+          if (group <= 3 && (font_u16(p+2) != 0 || (kind != 1 && kind != 2))) ||
+             (group == 4 && kind != 4 && kind != 5) || (group == 5 && kind != 6) { fail("unsupported joining lookup"); }
+          rt_lookup[group*32+j] = p;
+          j = j+1;
+        }
+        rt_count[group] = count;
+      }
+      i = i+1;
+    }
+    return 0;
+  }
+
+  # Only accept the reviewed Arabic lookup sequence. In particular a
+  # second chain, different filtering or a new ligature path needs review.
+  proc rt_matches(group,j,kind,flags) {
+    let p = rt_lookup[group*32+j];
+    if font_u16(p) != kind || font_u16(p+2) != flags { return 0; }
+    return 1;
+  }
+
+  proc rt_supported() {
+    if rt_count[0] != 0 || rt_count[1] != 1 || rt_count[2] != 2 || rt_count[3] != 2 ||
+       rt_count[4] != 16 || rt_count[5] != 5 || rt_count[6] != 4 || rt_count[7] != 8 { return 0; }
+    if font_table(6) == 0 { return 0; }
+    if rt_matches(1,0,2,0) == 0 || rt_matches(2,0,2,0) == 0 || rt_matches(2,1,1,0) == 0 ||
+       rt_matches(3,0,2,0) == 0 || rt_matches(3,1,1,0) == 0 { return 0; }
+    if rt_matches(6,0,6,16) == 0 || rt_matches(6,1,4,0) == 0 ||
+       rt_matches(6,2,2,0) == 0 || rt_matches(6,3,2,0) == 0 { return 0; }
+    if rt_matches(7,0,6,0) == 0 || rt_matches(7,1,2,0) == 0 ||
+       rt_matches(7,2,6,8) == 0 || rt_matches(7,3,6,16) == 0 ||
+       rt_matches(7,4,6,16) == 0 || rt_matches(7,5,6,0) == 0 ||
+       rt_matches(7,6,5,8) == 0 || rt_matches(7,7,5,0) == 0 { return 0; }
+    if font_table(7) == 0 { return 0; }
+    var i = 0;
+    while i < 16 {
+      var kind = 4;
+      if i >= 14 { kind = 5; }
+      if rt_matches(4,i,kind,0) == 0 { return 0; }
+      if i < 5 && rt_matches(5,i,6,16) == 0 { return 0; }
+      i = i+1;
+    }
+    return 1;
+  }

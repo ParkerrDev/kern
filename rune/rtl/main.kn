@@ -1,0 +1,3 @@
+fn main(op,a,b,c) =
+  if op==0 { rt_form(a,b,c) } else {
+  if op==1 { rt_after(a,b) } else { rt_symbol(a,b,c) } }

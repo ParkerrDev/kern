@@ -1,0 +1,13 @@
+# Logical neighbor masks. Bit 0 joins the preceding letter, bit 1 the next.
+fn rt_link(left,right) = int(2<=left<=3 && (right==1 || right==3))
+
+# The bit pair selects isolated, final, initial or medial.
+fn rt_form(left,here,right) = rt_link(left,here) + 2*rt_link(here,right)
+
+# The final join control in the preceding cluster determines incoming
+# context. A mark alone leaves the base mask intact.
+fn rt_after(base,control) =
+  if control==8204 { 0 } else { if control==8205 { 3 } else { base } }
+
+# -1 means mirrored without a Unicode scalar replacement, 0 means ordinary.
+fn rt_symbol(c,target,odd) = if odd==1 && target!=0 { target } else { c }

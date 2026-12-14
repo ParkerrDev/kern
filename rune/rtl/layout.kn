@@ -1,0 +1,3 @@
+layout RtlResult { status:i32, clusters:i32, glyphs:i32 }
+layout RtlCluster { start:i32, stop:i32, rtl:i32, face:i32, width:u32, count:i32 }
+layout RtlGlyph { glyph:i32, width:u32, x:u32, y:u32 }

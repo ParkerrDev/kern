@@ -1,0 +1,182 @@
+  # One component plus an optional nonspacing part. A longer expansion
+  # requires shaping the paragraph elsewhere.
+  proc rt_sub(lookup,gid) {
+    let kind = font_u16(lookup);
+    if kind != 1 && kind != 2 { return gid; }
+    var j = 0;
+    while j < font_u16(lookup+4) {
+      font_step();
+      let p = font_offset(lookup,lookup+6+2*j);
+      let index = font_coverage(p,gid);
+      if index >= 0 {
+        let form = font_u16(p);
+        var sub = 0;
+        if kind == 1 && form == 1 {
+          sub = (gid+font_u16(p+4))%65536;
+        } else {
+          if kind+form != 3 || index >= font_u16(p+4) { fail("invalid joining coverage"); }
+          let rec = p+6+2*index;
+          if kind == 1 { sub = font_u16(rec); } else {
+            let list = font_offset(p,rec);
+            let n = font_u16(list);
+            if n == 0 || n > 2 || (n == 2 && rt_extra != 0) { return 0; }
+            sub = font_u16(list+2);
+            if n == 2 {
+              rt_extra = font_u16(list+4);
+              if rt_extra == 0 || rt_extra >= font_glyphs[0] { fail("invalid joining part"); }
+            }
+          }
+        }
+        if sub == 0 || sub >= font_glyphs[0] { fail("invalid joining glyph"); }
+        return sub;
+      }
+      j = j+1;
+    }
+    return gid;
+  }
+
+  proc rt_apply(group,gid) {
+    var i = 0;
+    var result = gid;
+    while i < rt_count[group] && result != 0 {
+      result = rt_sub(rt_lookup[group*32+i],result);
+      i = i+1;
+    }
+    return result;
+  }
+
+  # Chaining context format 3 with one adjacent coverage and one
+  # substitution. Handle the base and its dot in logical glyph order.
+  proc rt_pair(p,a,b,back) {
+    if font_u16(p) != 3 || font_u16(p+2) != back { return a; }
+    let input = p+4+2*back;
+    if font_u16(input) != 1 || font_u16(input+4) != 1-back { return a; }
+    let rec = p+12;
+    if font_u16(rec) != 1 || font_u16(rec+2) != 0 { return a; }
+    var other = p+10;
+    if back == 1 { other = p+4; }
+    if font_find(font_offset(p,input+2),a,0) < 0 ||
+       font_find(font_offset(p,other),b,0) < 0 { return a; }
+    return rt_sub(font_lookup_at(font_u16(rec+4)),a);
+  }
+
+  # Context format 3 with two inputs and two single substitutions
+  # (for example joined lam followed by alef).
+  proc rt_two(p,i) {
+    if font_u16(p) != 3 || font_u16(p+2) != 2 || font_u16(p+4) != 2 { return 0; }
+    if font_find(font_offset(p,p+6),rt_base[i],0) < 0 ||
+       font_find(font_offset(p,p+8),rt_base[i+1],0) < 0 { return 0; }
+    if font_u16(p+10) != 0 || font_u16(p+14) != 1 { fail("invalid joining context"); }
+    rt_base[i] = rt_sub(font_lookup_at(font_u16(p+12)),rt_base[i]);
+    rt_base[i+1] = rt_sub(font_lookup_at(font_u16(p+16)),rt_base[i+1]);
+    return 1;
+  }
+
+  proc rt_required(i,n) {
+    font_face = 0;
+    if font_table(6) == 0 { return 4; }
+    rt_extra = 0;
+    var j = 0;
+    while j < rt_count[7] {
+      let lookup = rt_lookup[224+j];
+      let kind = font_u16(lookup);
+      let flags = font_u16(lookup+2);
+      var k = 0;
+      while k < font_u16(lookup+4) {
+        font_step();
+        let p = font_offset(lookup,lookup+6+2*k);
+        if kind == 6 {
+          if flags == 8 && i > 0 && rt_face[i-1] == 0 {
+            rt_base[i] = rt_pair(p,rt_base[i],rt_base[i-1],1);
+          }
+          if flags != 8 && rt_dot[i] != 0 {
+            rt_base[i] = rt_pair(p,rt_base[i],rt_dot[i],0);
+            rt_dot[i] = rt_pair(p,rt_dot[i],rt_base[i],1);
+          }
+        }
+        if kind == 5 && flags == 8 && i+1 < n && rt_control[i] == 0 {
+          if rt_two(p,i) == 1 { k = font_u16(lookup+4); }
+        }
+        k = k+1;
+      }
+      j = j+1;
+    }
+    if rt_extra != 0 || rt_base[i] == 0 { return 4; }
+    return 0;
+  }
+
+  # MarkBasePos and MarkMarkPos share the two coverage indices and
+  # anchor arrays. Accumulate design units before scaling exactly once.
+  proc rt_anchor(p,base,mark) {
+    if font_u16(p) != 1 { fail("unsupported anchor format"); }
+    let mi = font_coverage(p,mark);
+    if mi < 0 { return 0; }
+    let bi = font_find(font_offset(p,p+4),base,0);
+    if bi < 0 { return 0; }
+    let classes = font_u16(p+6);
+    let marks = font_offset(p,p+8);
+    let bases = font_offset(p,p+10);
+    if mi >= font_u16(marks) || bi >= font_u16(bases) { fail("invalid mark coverage"); }
+    let rec = marks+2+4*mi;
+    let kind = font_u16(rec);
+    if kind >= classes { fail("invalid mark class"); }
+    let off = font_u16(bases+2+2*(bi*classes+kind));
+    if off == 0 { return 0; }
+    let a = bases+off;
+    let b = font_offset(marks,rec+2);
+    if font_u16(a) != 1 || font_u16(b) != 1 { fail("unsupported anchor"); }
+    rt_x = rt_x+font_i16(a+2)-font_i16(b+2);
+    rt_y = rt_y+font_i16(b+4)-font_i16(a+4);
+    return 1;
+  }
+
+  proc rt_attach(group,base,mark) {
+    if font_table(7) == 0 { return 0; }
+    var i = 0;
+    while i < rt_count[group] {
+      let lookup = rt_lookup[group*32+i];
+      if font_u16(lookup) == 2*group-4 {
+        var j = 0;
+        while j < font_u16(lookup+4) {
+          font_step();
+          if rt_anchor(font_offset(lookup,lookup+6+2*j),base,mark) == 1 { return 1; }
+          j = j+1;
+        }
+      }
+      i = i+1;
+    }
+    return 0;
+  }
+
+  # In Arabic a class pair can move the first glyph and its attached
+  # marks as well as change the advance. Read both values together.
+  proc rt_adjust(left,right) {
+    var total = 0;
+    var i = 0;
+    while i < font_counts[1] {
+      let lookup = font_lookups[16+i];
+      var k = 0;
+      while k < font_u16(lookup+4) {
+        font_step();
+        let p = font_offset(lookup,lookup+6+2*k);
+        if font_coverage(p,left) >= 0 {
+          if font_u16(p) == 2 && font_u16(p+4) == 5 && font_u16(p+6) == 0 {
+            let a = font_find(font_offset(p,p+8),left,1);
+            let b = font_find(font_offset(p,p+10),right,1);
+            let stride = font_u16(p+14);
+            if a >= font_u16(p+12) || b >= stride { fail("invalid rtl class"); }
+            let pair = p+16+4*(a*stride+b);
+            rt_x = rt_x+font_i16(pair);
+            total = total+font_i16(pair+2);
+            k = font_u16(lookup+4);
+          } else {
+            let delta = font_pair(p,left,right);
+            if delta != 65536 { total = total+delta; k = font_u16(lookup+4); }
+          }
+        }
+        k = k+1;
+      }
+      i = i+1;
+    }
+    return total;
+  }

@@ -1,0 +1,12 @@
+law isolated(a,c) = main(0,a,0,c)==0
+law final(a,c) req 2<=a<=3 = main(0,a,1,c)==1
+law initial(c) req c==1 || c==3 = main(0,0,3,c)==2
+law medial(a,c) req 2<=a<=3 && (c==1 || c==3) = main(0,a,3,c)==3
+law blocked(a,c) req 0<=a<=1 && (c==0 || c==2) = main(0,a,3,c)==0
+law bounds(a,b,c) = 0<=main(0,a,b,c)<=3
+law stop(a) = main(1,a,8204,0)==0
+law force(a) = main(1,a,8205,0)==3
+law transparent(a) = main(1,a,0,0)==a
+law forward(a,b) = main(2,a,b,0)==a
+law backward(a,b) req b!=0 = main(2,a,b,1)==b
+law plain(a) = main(2,a,0,1)==a

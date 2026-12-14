@@ -1,0 +1,19 @@
+  # Return zero for an ordinary scalar and -1 for a mirrored scalar
+  # that needs font-specific rtlm handling.
+  proc rt_target(c) {
+    var lo = 0;
+    var hi = 512+len(rt_mirror2);
+    while lo < hi {
+      let mid = (lo+hi)/2;
+      var pair = 0;
+      if mid < 256 { pair = rt_mirror0[mid]; } else {
+        if mid < 512 { pair = rt_mirror1[mid-256]; } else { pair = rt_mirror2[mid-512]; }
+      }
+      if pair/2097152 == c {
+        if pair%2097152 == 0 { return -1; }
+        return pair%2097152;
+      }
+      if pair/2097152 < c { lo = mid+1; } else { hi = mid; }
+    }
+    return 0;
+  }
