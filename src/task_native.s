@@ -253,25 +253,38 @@ t_note_search:
 1:  mov qword ptr [rcx+T_SEARCH],1
     ret
 
-# Only a standalone, single-entry task with no worker callbacks.
-# The instruction and its displacement are from the same template.
-t_search_limit:
-    mov rax,[t_findbyte]
-    test rax,rax
-    jz 1f
+# Only a standalone optimized task can replace the cache updates.
+# No callbacks run between reading the feature byte and publishing it.
+# Both templates use the same slots. Change F0 41 0F B0 to 66 90 41 88
+# (two-byte NOP and MOV) and the XCHG opcode 86 to MOV 88. The register
+# and address bits stay intact. Labels come from the emitted templates.
+.equ T_CACHE_STORE,0x88419066
+t_specialize_cache:
     cmp qword ptr [t_opt],0
-    je 1f
-    mov rcx,[t_repeat_search]
-    or rcx,[arm_target]
+    je 2f
+    mov rcx,[arm_target]
     or rcx,[stream_mode]
     or rcx,[allow_net]
     or rcx,[allow_workers]
-    jnz 1f
+    jnz 2f
+    mov rax,[t_cmpbytes]
+    test rax,rax
+    jz 1f
+    mov dword ptr [rax+tx_cmp_defer-tx_cmpbytes],T_CACHE_STORE
+    mov dword ptr [rax+tx_cmp_stage-tx_cmpbytes],T_CACHE_STORE
+    mov byte ptr [rax+tx_cmp_done-tx_cmpbytes+1],0x88
+1:  mov rax,[t_findbyte]
+    test rax,rax
+    jz 2f
+    mov dword ptr [rax+tx_scan_defer-tx_findbyte],T_CACHE_STORE
+    mov byte ptr [rax+tx_scan_done-tx_findbyte+1],0x88
+    cmp qword ptr [t_repeat_search],0
+    jne 2f
     mov dword ptr [rax+tx_search_limit-tx_findbyte],TX_ONCE_LIMIT
-1:  ret
+2:  ret
 
 task_finish:
-    call t_search_limit
+    call t_specialize_cache
     call t_float_entry
     cmp qword ptr [stream_mode],0
     jne stream_finish

@@ -72,12 +72,13 @@ def command(work,*args):
     subprocess.run(args,cwd=work,check=True,timeout=60)
 
 
-def extract(work,source,name,program):
+def extract(work,source,name,program,*,private=False):
     text = source.read_text()
     macros = text[text.index(".macro tx_byte_range"):text.index("tx_findbyte:")]
     block = text[text.index("tx_cmpbytes:"):text.index("tx_cmpbytes_end:")]
     (work/"compare.s").write_text(".intel_syntax noprefix\n.text\n"+macros+block)
-    command(work,"as","--64","compare.s","-o","compare.o")
+    flags = ["--defsym","TX_PRIVATE_CACHE=1"] if private else []
+    command(work,"as","--64",*flags,"compare.s","-o","compare.o")
     command(work,"objcopy","-O","binary","-j",".text","compare.o",name+".bin")
     raw = (work/(name+".bin")).read_bytes()
     require(len(raw)>64 and program.count(raw)==1,"comparison missing or repeated")

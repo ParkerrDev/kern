@@ -72,12 +72,36 @@ def single_grid():
     return rows
 
 
-def schedule(slot,index,window=False,single=False):
+CACHE_SEEDS = {"fresh":21617831, "once":45826063, "repeat":79054771}
+
+
+def cache_grid(profile):
+    require(profile in CACHE_SEEDS,"unknown cache profile")
+    rows = {}
+    # The independent and single-call runs share the same conditions.
+    # Only the repeated program may search twice without resetting state.
+    for n in (255,256,311,504,957,2027,4096,8191,8192,20133,65536,131072,131073,285179):
+        for p in sorted({62,127,128,min(n,217),min(n,779),n//2,n-1,n}):
+            for mode,label in ((11,"s"),(10,"c"),(12,"cs"),(13,"sc"),(0,"ccsc"),(8,"null")):
+                reps = 1
+                if profile=="fresh":
+                    reps = min(64,max(4,524288//max(1,p)))
+                    if n>=131072 or label=="ccsc":
+                        reps = min(12,reps)
+                elif profile=="repeat":
+                    reps = 4
+                rows[f"{label}/{n}/{p}"] = (n,p,mode,reps)
+    return rows
+
+
+def schedule(slot,index,window=False,single=False,cache=None):
     seed = 169408123 if window else 762297083
     if single:
         seed = 34156711
+    if cache:
+        seed = CACHE_SEEDS[cache]
     rng = random.Random(seed+871*index+SEEDS[slot])
-    rows = single_grid() if single else grid(window)
+    rows = cache_grid(cache) if cache else single_grid() if single else grid(window)
     orders = list(permutations(range(3)))
     blocks = {k:rng.sample(orders,6)+rng.sample(orders*10,60) for k in rows}
     for block in range(-6,60):
@@ -97,7 +121,7 @@ static Scan const scans[]={v0_scan,v1_scan,system_scan};
 """
 
 
-def build(folder,study,prior,slot,mode,single=False):
+def build(folder,study,prior,slot,mode,single=False,cache=None):
     assembly = [".intel_syntax noprefix",".text"]
     expected = {}
     for i in range(2):
@@ -106,7 +130,9 @@ def build(folder,study,prior,slot,mode,single=False):
         image = (study/mode/("Prior" if old else "Kern")/"program").read_bytes()
         for name,module in (("compare",lex_batch),("scan",scan_batch)):
             label = f"v{i}_{name}"
-            options = {"single":True} if name=="scan" and single and not old else {}
+            options = {"private":True} if not old and (single or cache) else {}
+            if name=="scan" and (cache in ("fresh","once") or (single and not old)):
+                options["single"] = True
             module.extract(folder,root/"native/task/runtime.s",label,image,**options)
             blob = (folder/(label+".bin")).read_bytes()
             expected[label] = (blob,image.index(blob)%4096)
@@ -126,6 +152,8 @@ def build(folder,study,prior,slot,mode,single=False):
     (folder/"helpers.s").write_text("\n".join(assembly)+"\n")
     (folder/"probe.c").write_bytes((ROOT/"prefix_batches.c").read_bytes())
     flags = [f for f in lex_batch.FLAGS if f not in ("-shared","-fPIC")]
+    if cache=="fresh":
+        flags.append("-DFRESH_CACHE")
     lex_batch.command(folder,"gcc",*flags,"-fno-builtin-memchr","probe.c","helpers.s","-o","probe")
     code = (folder/"probe").read_bytes()
     lines = subprocess.check_output(["nm","-n","probe"],cwd=folder,text=True,timeout=20)
@@ -163,8 +191,8 @@ def run(args,slot,index):
         folder.mkdir()
     mode = images.MODES[index-1]
     with tempfile.TemporaryDirectory(dir=args.folder) as tmp:
-        binary = build(Path(tmp),args.study,args.prior,slot,mode,args.single)
-    plan = list(schedule(slot,index,args.window,args.single))
+        binary = build(Path(tmp),args.study,args.prior,slot,mode,args.single,args.cache)
+    plan = list(schedule(slot,index,args.window,args.single,args.cache))
     packet = "".join(" ".join(map(str,(i,*row)))+"\n" for i,(_,_,row) in enumerate(plan)).encode()
     spec = dict(plan=digest(packet),probe=digest(binary),runner=digest(Path(__file__).read_bytes()),
                 libc=digest(Path("/usr/lib/libc.so.6").read_bytes()))
@@ -192,11 +220,14 @@ def run(args,slot,index):
     return pairs(data,plan,slot)
 
 
-def table(groups):
+def table(groups,details=False):
     output = io.StringIO()
     writer = csv.writer(output,lineterminator="\n")
-    writer.writerow(["batch","bytes","first"]+[v+s for v in ("prior","libc")
-                    for s in ("","_a1","_a2","_b1","_b2")])
+    columns = ["batch","bytes","first"]+[v+s for v in ("prior","libc")
+               for s in ("","_a1","_a2","_b1","_b2")]
+    if details:
+        columns += [v+s for v in ("prior","libc","identical") for s in ("_low","_high")]
+    writer.writerow(columns)
     for name,runs in sorted(groups.items()):
         summary = copy_positions.classify(runs)
         for key in sorted(summary,key=lambda k:list(map(int,k.split("/")[1:3]))):
@@ -208,6 +239,11 @@ def table(groups):
                 entry = prefix+"/"+peer
                 row.append(summary[entry]["outcome"])
                 row.extend(round(r[entry]["ratio"],6) for s in ("original","swapped") for r in runs[s])
+            if details:
+                for peer,slots in (("Previous",("original","swapped")),("libc",("original","swapped")),
+                                   ("Previous",("identical",))):
+                    bounds = [r[prefix+"/"+peer]["simultaneous95"] for s in slots for r in runs[s]]
+                    row.extend((min(lo for lo,_ in bounds),max(hi for _,hi in bounds)))
             writer.writerow(row)
     return output.getvalue().encode()
 
@@ -216,9 +252,10 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("study",type=Path,help="byte_prefix program folder")
     cli.add_argument("folder",type=Path)
-    cli.add_argument("--prior",type=Path,required=True,help="prior Kern source tree")
+    cli.add_argument("--prior",type=Path,required=True,help="prior Slop source tree")
     cli.add_argument("--collect",type=int,metavar="CPU")
     extra = cli.add_mutually_exclusive_group()
+    extra.add_argument("--cache",choices=CACHE_SEEDS,help="private dispatch byte study")
     extra.add_argument("--single",action="store_true",help="one search per task, including mixed calls")
     extra.add_argument("--window",action="store_true",help="also measure the long-search transition")
     args = cli.parse_args()
@@ -231,7 +268,8 @@ def main():
         args.folder.mkdir(parents=True)
     tasks = [(i,slot) for slot in SLOTS for i in (1,2)]
     seed = 340861 if args.window else 971815
-    random.Random(825211 if args.single else seed).shuffle(tasks)
+    order = CACHE_SEEDS[args.cache]+7 if args.cache else 825211 if args.single else seed
+    random.Random(order).shuffle(tasks)
     results = {}
     for i,slot in tasks:
         rows = run(args,slot,i)
@@ -241,7 +279,7 @@ def main():
             result = copy_intervals.estimates(cells,list(cells))["cells"]
             results.setdefault(name,{}).setdefault(slot,[None,None])[i-1] = result
     if results:
-        data = table(results)
+        data = table(results,details=bool(args.cache))
         path = args.folder/"results.csv"
         if path.exists():
             require(data==path.read_bytes(),"changed results")

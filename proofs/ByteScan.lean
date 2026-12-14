@@ -359,6 +359,19 @@ theorem provisional (wide avx : Prop) (b : Byte) (ok : validCache wide avx b) (c
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl,checked⟩))))
   · exact ok
 
+/- With one writer the byte read before the update is still current.
+   Both deferral and publication of the partial AVX decision preserve
+   the cache invariant when written directly. -/
+theorem exclusive_store (wide avx : Prop) (seen live next : Byte)
+    (alone : live = seen)
+    (allowed : ((seen = 0 ∨ seen = 3) ∧ next = seen + 3) ∨
+      ((seen = 0 ∨ seen = 3 ∨ seen = 6) ∧ avx ∧ next = 4)) :
+    (if live = seen then next else live) = next ∧ validCache wide avx next := by
+  refine ⟨ite_eq_left alone, ?_⟩
+  rcases allowed with ⟨h,rfl⟩ | ⟨_,ready,rfl⟩
+  · rcases h with rfl | rfl <;> simp [validCache]
+  · simp [validCache,ready]
+
 theorem resume_probe (leaf : Nat) (f state ext : Register) (b : Byte)
     (ok : validCache (useWide leaf f state ext) (avxReady leaf f state) b) (stage : b = 4) :
     7 ≤ leaf ∧ f.getLsbD 27 = true ∧ f.getLsbD 28 = true ∧

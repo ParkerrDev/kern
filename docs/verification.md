@@ -230,7 +230,7 @@ ordered checks to resume at the first unproven block.
 
 The [tests](../tests/slices.py) reject an off-by-one change and an incomplete negative-length test in the pure example. They also match the emitted helper bytes with the [protected-page harness](../tests/slices.c) on native x86-64 and emulated AArch64. For `findbyte`, the harness checks both edges of a protected page for every length from 1 to 257 and five needle bytes. It checks a miss and then every hit position with later hits still present. The [AArch64 harness](../tests/arm_templates.py) assembles all templates again, checks the symbols against the compiler’s offset table, and requires byte-for-byte agreement with the compiler input before extracting a routine. The example and Lean models do not establish compiler correctness, instruction decoding, physical page protection or an end-to-end theorem about a compiled task.
 
-[ByteScan.lean](../proofs/ByteScan.lean) contains 39 theorems about [forward byte search](tasks.md#byte-search), including the earlier 1,040-byte prefix. The AVX2 proofs cover a 64-byte prefix, aligned restart, paired 128-byte groups and the overlapping last group. `maximum` equates unsigned maximum with bitwise OR on equality masks. `resolve` recovers the first match from four masks in address order. `required_bits` connects a zero test on the complemented register to the required flag mask. `pending` models two deferred calls without permitting AVX2. `raced` shows why an intervening classification survives a pending update. `provisional` and `resume_probe` show that a partial decision can enable AVX and defer the leaf 7 query. `publish` and `dispatch` relate a cached AVX2 choice to the required feature bits. They assume complete byte stores and stable CPU and OS capabilities.
+[ByteScan.lean](../proofs/ByteScan.lean) contains 40 theorems about [forward byte search](tasks.md#byte-search), including the earlier 1,040-byte prefix. The AVX2 proofs cover a 64-byte prefix, aligned restart, paired 128-byte groups and the overlapping last group. `maximum` equates unsigned maximum with bitwise OR on equality masks. `resolve` recovers the first match from four masks in address order. `required_bits` connects a zero test on the complemented register to the required flag mask. `pending` models two deferred calls without permitting AVX2. `raced` shows why an intervening classification survives a pending update. `provisional` and `resume_probe` show that a partial decision can enable AVX and defer the leaf 7 query. `publish` and `dispatch` relate a cached AVX2 choice to the required feature bits. They assume complete byte stores and stable CPU and OS capabilities.
 
 For SSE2, `narrow_start` and `narrow_result` justify moving back by at most 15 bytes within the checked prefix. `narrow_group` bounds a full group and the remaining length. `narrow_tail` shows why testing the final 16 bytes returns the first match even when that window overlaps an earlier one. After two 64-byte misses, `second_restart` checks both alignments,
 the first complete group, the original first-match result and the
@@ -254,8 +254,19 @@ the procedure summary. Workers, streams and network modules keep
 the normal threshold. This analysis is conservative. The Lean
 model does not prove that the parser computes the summary correctly.
 
-The [compiler tests](../tests/slices.py) check both emitted variants,
-nested loops, calls through earlier procedures, worker callbacks
+In a standalone optimized x86-64 task without workers, Slop can use
+a plain store for each change to the feature byte. Given an unchanged
+byte since the read, `exclusive_store` proves that both conditional
+updates match the result of compare-and-exchange and preserve the
+cache invariant. The completed decision uses the same stored value
+as before and discards the old one. The proof assumes exclusive
+access. It does not prove that the compiler selected the right build
+mode. The [cache study](../evaluation/micro/private_cache.md)
+records both the benefits and the limits of this change.
+
+The [compiler tests](../tests/slices.py) check all three search variants,
+both comparison variants, nested loops, calls through earlier
+procedures, worker callbacks, network modules, stream rejections
 and the exported symbol kinds. The [measurements](../evaluation/micro/single_search.md)
 include matched executables for tasks that repeat the search.
 

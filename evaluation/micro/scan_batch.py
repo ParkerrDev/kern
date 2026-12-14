@@ -74,12 +74,14 @@ def command(work,*args):
     subprocess.run(args,cwd=work,check=True,timeout=60)
 
 
-def extract(work,source,name,program,*,single=False):
+def extract(work,source,name,program,*,single=False,private=False):
     text = source.read_text()
     begin = text.index(".macro tx_byte_range")
     end = text.index("tx_findbyte_end:",begin)
     (work/"scan.s").write_text(".intel_syntax noprefix\n.text\n"+text[begin:end])
     flags = ["--defsym","TX_SINGLE_SEARCH=1"] if single else []
+    if private:
+        flags += ["--defsym","TX_PRIVATE_CACHE=1"]
     command(work,"as","--64",*flags,"scan.s","-o","scan.o")
     command(work,"objcopy","-O","binary","-j",".text","scan.o",name+".bin")
     raw = (work/(name+".bin")).read_bytes()

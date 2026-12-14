@@ -49,6 +49,11 @@ int main(void) {
             unsigned char *hint = mode == 8 ? NULL : (unsigned char *)&state;
             Word t = now();
             for (Word occurrence = 0; occurrence < loops; occurrence++) {
+#ifdef FRESH_CACHE
+                // Independent dispatch states on the same warm input.
+                // Include the reset in every target's measured time.
+                state = 0;
+#endif
                 for (const char *op = ops; *op; ++op) {
                     Word count =
                         (*op == 'q' || *op == 't' || *op == 'd') && n > 2921 ? 2921 : n;

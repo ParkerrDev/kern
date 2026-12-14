@@ -155,7 +155,7 @@ status:
 }
 
 
-def protected(work,arch,runner,images,single=False):
+def protected(work,arch,runner,images,single=False,private=False):
     arm = arch=="aarch64"
     names = ("cmpbytes","sum64","wrap_sum64","parse64","parse64s","findbyte","radix64","sadbytes","copybytes")
     if arm:
@@ -182,6 +182,8 @@ def protected(work,arch,runner,images,single=False):
                 header += macro+code.split(macro)[1].split(".endm")[0]+".endm\n"
             (work/"slice.s").write_text(header+".text\n"+block+"\n")
             flags = ["--defsym","TX_SINGLE_SEARCH=1"] if single else []
+            if private:
+                flags += ["--defsym","TX_PRIVATE_CACHE=1"]
             run("as","--64",*flags,"slice.s","-o","slice.o")
             run("llvm-objcopy","-O","binary","-j",".text","slice.o",f"{i}.bin")
             raw = (work/f"{i}.bin").read_bytes()
@@ -272,7 +274,7 @@ def copy_sites(work,opt):
             execute([exe],[],b"")
 
 
-def search_paths(work,normal,single):
+def search_paths(work,shared,private,single):
     # Both templates have already run against the protected pages.
     # Distinguish early exits from paths reaching either loop back edge.
     emit = "findbyte(a,0,len(a),255)"
@@ -292,22 +294,38 @@ def search_paths(work,normal,single):
         (chain,"var i=0; while i<4 {if i==1 {var j=0; while j<4 {j=j+g();} return j;} i=i+1;} return i;",False),
         (chain,"let n=g(); var i=0; while i<2 {i=i+1;} return n+i;",True),
     ]
-    require(normal!=single,"missing scan specialization")
+    variants = (shared[0],private[0],single)
+    require(len(set(variants))==3 and shared[1]!=private[1],"missing specialization")
     for procs,body,once in cases:
         code = "task {buf a[131073];"+procs+" proc main(){"+body+"}}"
         for opt in (False,True):
             blob = compile_task(work,"x86_64",code,opt).read_bytes()
-            wanted = int(opt and once)
-            require((blob.count(normal),blob.count(single))==(1-wanted,wanted),(body,opt))
+            wanted = (1+int(once)) if opt else 0
+            require(tuple(blob.count(b) for b in variants)==tuple(int(j==wanted) for j in range(3)),
+                    (body,opt,"scan selection"))
     rows = subprocess.check_output([ROOT/"slop-cross","symbols",work/"test.kn","--io","--no-solver"],timeout=10)
     procedures = {r["name"] for r in map(json.loads,rows.splitlines()) if r["kind"]=="proc"}
     require(procedures=={"main","f","g"},"search metadata changed symbol kind")
-    task = "task {buf a[8192];proc job(i,n){return "+emit+"+i+n;} proc main(){return workers(1,job);}}"
-    source,exe = work/"workers.kn",work/"workers"
-    source.write_text(task)
-    subprocess.run([ROOT/"slop-cross","build",source,"--io","--workers","--opt","--no-solver",
-                    "-o",exe],timeout=10,check=True)
-    require(exe.read_bytes().count(normal)==1,"worker search must allow repeated calls")
+    expr = emit+"+cmpbytes(a,0,a,0,len(a))"
+    job = "proc job(i,n){return "+expr+"+i+n;}"
+    workers = job+"proc main(){return workers(1,job);}"
+    main = "proc main(){return "+expr+";}"
+    source,exe = work/"shared.kn",work/"shared"
+    for flag,body in (("--workers",workers),("--net",main)):
+        header = "task net" if flag=="--net" else "task"
+        source.write_text(header+" {buf a[8192];"+body+"}")
+        subprocess.run([ROOT/"slop-cross","build",source,"--io",flag,"--opt","--no-solver",
+                        "-o",exe],timeout=10,check=True)
+        blob = exe.read_bytes()
+        require(all(blob.count(b)==1 for b in shared),(flag,"missing synchronized helpers"))
+        require(all(b not in blob for b in (*private,single)),(flag,"private helper escaped"))
+    # Stream targets reject both operations before native emission.
+    for op in (emit,"cmpbytes(a,0,a,0,len(a))"):
+        source.write_text("task {buf a[8192];proc main(){return "+op+";}}")
+        result = subprocess.run([ROOT/"slop-cross","build",source,"--io","--stream","--no-solver",
+                                 "-o",exe],timeout=10,capture_output=True)
+        require(result.returncode==1 and b"E70" in result.stderr and exe.read_bytes()==blob,
+                ("rejected stream",op))
 
 
 def dispatch_layout(work,opt):
@@ -395,9 +413,13 @@ def checks(work,arch,runner):
     if arch=="x86_64":
         require(len(images)==2,"missing scan profile")
         protected(work,arch,runner,images[:1])
-        normal = (work/"5.bin").read_bytes()
-        protected(work,arch,runner,images[1:],single=True)
-        search_paths(work,normal,(work/"5.bin").read_bytes())
+        shared = tuple((work/f"{i}.bin").read_bytes() for i in (5,0))
+        extra = "number(1,findbyte(a,0,0,1));"
+        repeated = compile_task(work,arch,PROGRAM.replace(extra,extra+extra),True)
+        protected(work,arch,runner,[repeated.read_bytes()],private=True)
+        private = tuple((work/f"{i}.bin").read_bytes() for i in (5,0))
+        protected(work,arch,runner,images[1:],single=True,private=True)
+        search_paths(work,shared,private,(work/"5.bin").read_bytes())
     else:
         protected(work,arch,runner,images)
     print(arch,"slice types, errors, status, evaluation order and protected pages passed",flush=True)

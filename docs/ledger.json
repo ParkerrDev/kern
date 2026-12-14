@@ -3193,6 +3193,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -3963,6 +3964,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -6891,6 +6893,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -10425,6 +10428,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -10492,6 +10496,14 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "cachePrograms",
+          "cacheReplay",
+          "cacheSamples",
+          "cacheReceipts",
+          "cacheFresh",
+          "cacheOnce",
+          "cacheRepeat",
+          "cachePair",
           "singleTimes",
           "singleControls",
           "singleHelpers",
@@ -10606,6 +10618,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -10673,6 +10686,14 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "cachePrograms",
+          "cacheReplay",
+          "cacheSamples",
+          "cacheReceipts",
+          "cacheFresh",
+          "cacheOnce",
+          "cacheRepeat",
+          "cachePair",
           "singleTimes",
           "singleControls",
           "singleHelpers",
@@ -10787,6 +10808,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -10854,6 +10876,14 @@
           "microRebuild",
           "microSizes",
           "microFootprint",
+          "cachePrograms",
+          "cacheReplay",
+          "cacheSamples",
+          "cacheReceipts",
+          "cacheFresh",
+          "cacheOnce",
+          "cacheRepeat",
+          "cachePair",
           "singleTimes",
           "singleControls",
           "singleHelpers",
@@ -10968,6 +10998,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -11141,6 +11172,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -11314,6 +11346,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -11487,6 +11520,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -11553,7 +11587,15 @@
           "microPool",
           "microRebuild",
           "microSizes",
-          "microFootprint"
+          "microFootprint",
+          "cachePrograms",
+          "cacheReplay",
+          "cacheSamples",
+          "cacheReceipts",
+          "cacheFresh",
+          "cacheOnce",
+          "cacheRepeat",
+          "cachePair"
         ],
         "core": true,
         "fixture_digest": null,
@@ -11660,6 +11702,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -11726,7 +11769,15 @@
           "microPool",
           "microRebuild",
           "microSizes",
-          "microFootprint"
+          "microFootprint",
+          "cachePrograms",
+          "cacheReplay",
+          "cacheSamples",
+          "cacheReceipts",
+          "cacheFresh",
+          "cacheOnce",
+          "cacheRepeat",
+          "cachePair"
         ],
         "core": true,
         "fixture_digest": null,
@@ -11833,6 +11884,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -11899,7 +11951,15 @@
           "microPool",
           "microRebuild",
           "microSizes",
-          "microFootprint"
+          "microFootprint",
+          "cachePrograms",
+          "cacheReplay",
+          "cacheSamples",
+          "cacheReceipts",
+          "cacheFresh",
+          "cacheOnce",
+          "cacheRepeat",
+          "cachePair"
         ],
         "core": true,
         "fixture_digest": null,
@@ -12006,6 +12066,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -12179,6 +12240,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -12352,6 +12414,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -12525,6 +12588,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -12698,6 +12762,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -12871,6 +12936,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -13044,6 +13110,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -13217,6 +13284,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -13390,6 +13458,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -13563,6 +13632,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -13736,6 +13806,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -13909,6 +13980,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -14082,6 +14154,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -14255,6 +14328,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -14428,6 +14502,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -14601,6 +14676,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -14774,6 +14850,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -14947,6 +15024,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -15120,6 +15198,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -15293,6 +15372,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -15466,6 +15546,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "privateCache",
           "singleSearch",
           "seekBatch",
           "seekHarness",
@@ -29766,7 +29847,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "bb890ef9634c48035423a9a06b37f818d0738faa441a012909982c62724cf395"
+      "sha256": "6ee6ba07542aef38c90f346793a6f2ddc8813cfbedfa0bdc6162eb6cdd888ceb"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -30466,7 +30547,7 @@
     "lexRunner": {
       "label": "Repeated byte comparison runner",
       "path": "evaluation/micro/lex_batch.py",
-      "sha256": "65ddb8bbe8bcea7d8651f11e2d5d9e73ac8925b6fbdcd6a7c7bdddbd94540e78"
+      "sha256": "2726918c5c61e2de294ac0fcfb7cf85c13c1045ca611d36698dfaf716d41e5c1"
     },
     "lexHarness": {
       "label": "Checked comparison call loop",
@@ -30751,7 +30832,7 @@
     "lanesBatch": {
       "label": "Repeated byte search runner",
       "path": "evaluation/micro/scan_batch.py",
-      "sha256": "53a903f9f9e9400b67574a5c3385fa6b0edf1fefc62f4ca910698a55d2a10973"
+      "sha256": "7e5f504c47969475449f783be5664491e3f9a5b42a7b14130cbe6a0da9fe15c6"
     },
     "lanesHarness": {
       "label": "Checked calls with fresh state in each batch",
@@ -30963,6 +31044,51 @@
       "path": "evaluation/builds/history/seek-workspace.json",
       "sha256": "d838c5cb8173dadc1517226b863de42f89b53751746b8cf44b1c3fda743bd2e3"
     },
+    "privateCache": {
+      "label": "Private feature byte for search and comparison",
+      "path": "evaluation/micro/private_cache.md",
+      "sha256": "7574039257329697a1ad4270703e4e853fe953f7271d3c882aabc89c9d4b6800"
+    },
+    "cachePrograms": {
+      "label": "Slop, prior Slop, C and Rust intervals",
+      "path": "evaluation/micro/private_cache.json",
+      "sha256": "40018d51cb24d3aaed0dc3a54be00a2c9d40ca5d09c6c125df71ff4ecc12f216"
+    },
+    "cacheReplay": {
+      "label": "Offline replay of program and helper intervals",
+      "path": "evaluation/micro/private_replay.py",
+      "sha256": "02b3e54be95d1fff4275dda5ae28c9b5957b4168327217948a4b1787668dbb9b"
+    },
+    "cacheSamples": {
+      "label": "Compressed program and helper timings",
+      "path": "evaluation/micro/history/private_cache/samples.xz",
+      "sha256": "8f5e02ced7a1d38b8393d3be979252ab0d2d3eeaea4599e3b0f920dd5a1c6c30"
+    },
+    "cacheReceipts": {
+      "label": "Capture digests and observed host conditions",
+      "path": "evaluation/micro/history/private_cache/receipts.json",
+      "sha256": "08417fde6482055816d7937aed5b92639767f3322d9e0be7b0f7a13d3a510cf8"
+    },
+    "cacheFresh": {
+      "label": "Independent feature states on warm data",
+      "path": "evaluation/micro/history/private_cache/fresh.csv",
+      "sha256": "993c15abc039ac302fc18357cd16383b6346a1ad297c67f5076911b3dc7a6608"
+    },
+    "cacheOnce": {
+      "label": "One sequence per timed region",
+      "path": "evaluation/micro/history/private_cache/once.csv",
+      "sha256": "db00397fb080cc8e8c7bb8801dcdf97c5861b9ed23fbb11f6434202e04108caf"
+    },
+    "cacheRepeat": {
+      "label": "Four sequences with shared state",
+      "path": "evaluation/micro/history/private_cache/repeat.csv",
+      "sha256": "a423879148f63cac4391683550f3c8ca791789787c9f9a38020c848395cab347"
+    },
+    "cachePair": {
+      "label": "Rejected paired SSE2 groups",
+      "path": "evaluation/micro/history/private_cache/pair.csv",
+      "sha256": "6780932ebb4d26819d64f7c9142e8f227ec04a8eaf77e59845b768dbc4e68a06"
+    },
     "singleSearch": {
       "label": "One byte search per Slop process",
       "path": "evaluation/micro/single_search.md",
@@ -30991,7 +31117,7 @@
     "singleBatches": {
       "label": "Single and repeated search helper runner",
       "path": "evaluation/micro/prefix_batches.py",
-      "sha256": "aabc3eb85fb130ca0a0c1273b7560c7b37fac13f0018410076eadaea8e5337b0"
+      "sha256": "3aa771522903ff5ba653da778ba0868b2e75eaa738cbf4aefdf4d71fc97c5c71"
     },
     "repeatImages": {
       "label": "Repeated search binary comparisons",
@@ -31011,7 +31137,7 @@
     "seekModel": {
       "label": "First matching byte and feature checks",
       "path": "proofs/ByteScan.lean",
-      "sha256": "432c06f429134a42949bafb393ffb5c43ab240d0cb7d80b96d6cee11d08929e8"
+      "sha256": "72a04c0e4c94ff1f8af220e34372082744ce130d43e16b1bfeadc7b6d16248bd"
     },
     "seekBatch": {
       "label": "Repeated byte search study",
@@ -31311,7 +31437,7 @@
     "sliceTests": {
       "label": "Assembly and language checks",
       "path": "tests/slices.py",
-      "sha256": "a5da2646787d2010486ed4c3a98041c5c13145689c631ef593d3a51ae4188734"
+      "sha256": "8af16c34984c7ca642f7f9bf265d9e696ac1b827ec6e3826ae82f25b19e7a612"
     },
     "sliceLaws": {
       "label": "Six signed range claims",
@@ -31331,7 +31457,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "dda203e91c9d38abb125aa4e4dccda2c77d30a19edd0e006727786ed604e6d53"
+      "sha256": "0641ca5b3074bc84df4b8dfdf883eb7fa45e86536325b0ad3ac56306878eac12"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -31376,7 +31502,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "25fdbf331e2b6bd8ff4d9b44202088419e1a880ac2b549b90be86fda44941a25"
+      "sha256": "b456ab25fb97c579ba673e5ec1481484d5492c9fd0f81ad6da4a79f51f6d8c97"
     },
     "microBench": {
       "label": "192 paired intervals",
@@ -32551,7 +32677,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "dda203e91c9d38abb125aa4e4dccda2c77d30a19edd0e006727786ed604e6d53"
+      "sha256": "0641ca5b3074bc84df4b8dfdf883eb7fa45e86536325b0ad3ac56306878eac12"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",

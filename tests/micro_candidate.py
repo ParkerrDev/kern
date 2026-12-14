@@ -126,7 +126,7 @@ with tempfile.TemporaryDirectory(dir=PROJECT/"build") as tmp:
     })
     replay_model(Path(tmp), "ByteScan", {
         "": "raced provisional",
-        "propext": "absent filter pending",
+        "propext": "absent filter pending exclusive_store",
         "propext, Quot.sound": "combined nibbles before_xgetbv maximum publish resume_probe",
         "propext, Classical.choice, Quot.sound": (
             "first_bit arm_offset x86_offset ordered bounds prefix_len alignment rewind "

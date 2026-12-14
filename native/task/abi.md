@@ -365,10 +365,19 @@ the last matching group, a nonempty remainder uses the smallest
 of the 16, 32 and 64 byte windows that covers it. Each window ends
 at the validated slice boundary.
 
+Search and comparison use one feature byte. In a standalone optimized
+x86-64 task without workers or a network host, only one caller can
+access the byte at a time. The compiler emits ordinary byte stores for
+all five updates. Other x86-64 builds that use these helpers retain
+locked compare-and-exchange for conditional updates and memory XCHG
+for a completed decision. Neither path writes through a null pointer.
+The [private cache study](../../evaluation/micro/private_cache.md)
+checks the emitted instructions, early calls and repeated calls.
+
 With 256 through 131,071 bytes and no cached decision, a first comparison
-uses SSE2. If storage is available, a locked compare-and-exchange can
-change zero to three, marking a pending probe. This cannot overwrite
-another thread's completed decision. A second comparison below 8,192
+uses SSE2. When storage is available the caller can advance zero
+to three, marking a pending probe. A worker cannot overwrite
+another worker's completed decision. A second comparison below 8,192
 bytes with a pending byte of three uses SSE2 and tries to change three
 to six. Six requests detection on the next qualifying call. A comparison
 of at least 8,192 bytes with either pending value probes immediately.
@@ -388,7 +397,7 @@ by the fallback without changing the end of either slice.
 
 When detecting features with at least 8,192 bytes left, stop once
 basic leaf 7, AVX, OSXSAVE and the XMM and YMM state are confirmed.
-A locked compare-and-exchange can change zero, three or six to four.
+The cache can advance from zero, three or six to four.
 Four permits AVX bitwise operations. The next qualifying search or
 comparison below 8,192 bytes checks the AVX2 bit in leaf 7 and
 publishes a completed decision. Long comparisons can reuse four.
@@ -437,15 +446,15 @@ check bytes 64 through 127 as four ordered SSE2 vectors first.
 A hit leaves the pending count and any partial decision untouched.
 
 After 128 misses, four finishes the partial probe and six requests
-full detection. With zero or three, a locked compare-and-exchange
-tries to advance the shared count to three or six. A concurrent
+full detection. With zero or three, the caller tries to advance
+the shared count to three or six. A concurrent
 decision survives a failed update. Without storage, use the same
 search path without changing the count.
 
 The normal threshold for the first two qualifying searches is 8,192
 bytes. With `--opt`, a standalone x86-64 task that can execute at most
 one search may use a threshold of 131,073 bytes instead. The compiler
-changes just the length comparison before sealing the executable.
+sets the length comparison before sealing the executable.
 The [single-search study](../../evaluation/micro/single_search.md)
 covers the choice of threshold and its limits. This optimization leaves
 a cached CPU decision and the shared count rules unchanged.
@@ -476,7 +485,8 @@ overlap with an earlier window is already known to contain no match.
 
 The helper preserves `rbx` across CPUID. It requires basic leaf 7 and
 AVX with OSXSAVE before XGETBV, then XMM and YMM state in XCR0 and AVX2
-in leaf 7. It publishes a completed decision with memory XCHG. Concurrent initial
+in leaf 7. It publishes a completed decision with a byte store in the
+private case and memory XCHG in the shared case. Concurrent initial
 readers can make the same decision independently. This assumes the OS
 exposes stable vector capabilities across the CPUs running the task.
 

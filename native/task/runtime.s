@@ -629,6 +629,26 @@ tx_copybytes_end:
     mov \out,1
 82:
 .endm
+# The compiler specializes these fixed-size slots only when no
+# other caller can write the dispatch byte during this call. Assemble
+# the private forms independently for comparison with emitted code.
+.macro tx_advance site,ptr,src
+\site:
+.ifdef TX_PRIVATE_CACHE
+    .byte 0x66,0x90
+    mov byte ptr [\ptr],\src
+.else
+    lock cmpxchg byte ptr [\ptr],\src
+.endif
+.endm
+.macro tx_publish site,ptr,src
+\site:
+.ifdef TX_PRIVATE_CACHE
+    mov byte ptr [\ptr],\src
+.else
+    xchg byte ptr [\ptr],\src
+.endif
+.endm
 .macro tx_splat dst,src
     movd \dst,\src
     punpcklbw \dst,\dst
@@ -850,7 +870,7 @@ tx_findbyte:
     # Multiple readers may initialize concurrently. Publish a
     # complete byte atomically. No pointer is read from the cache.
     mov r10d,edx
-    xchg byte ptr [r9],r10b
+    tx_publish tx_scan_done,r9,r10b
     jmp .Lfb_dispatch
 
 .Lfb_wait:
@@ -879,7 +899,7 @@ tx_findbyte:
     mov r11,rax
     mov eax,edx
     add edx,3
-    lock cmpxchg byte ptr [r9],dl
+    tx_advance tx_scan_defer,r9,dl
     mov rax,r11
 .Lfb_span:
     # For an optimized task with at most one search, the compiler
@@ -1549,7 +1569,7 @@ tx_cmpbytes:
     # already completed a probe or consumed part of the allowance.
 .Lcmp_defer:
     lea ecx,[rax+3]
-    lock cmpxchg byte ptr [r11],cl
+    tx_advance tx_cmp_defer,r11,cl
     jmp .Lcmp_narrow
 .Lcmp_dispatch:
     cmp al,2
@@ -1749,7 +1769,7 @@ tx_cmpbytes:
     test r11,r11
     jz 1f
     mov ecx,eax
-    xchg byte ptr [r11],cl
+    tx_publish tx_cmp_done,r11,cl
 1:  jmp .Lcmp_dispatch
 .Lcmp_detect:
     push rbx
@@ -1773,7 +1793,7 @@ tx_cmpbytes:
     jb .Lcmp_avx
 .Lcmp_stage:
     mov cl,4
-    lock cmpxchg byte ptr [r11],cl
+    tx_advance tx_cmp_stage,r11,cl
 .Lcmp_avx:
     # Back up within the 64 equal bytes. RSI and R8 point to the
     # middle of the current and last legal 256-byte groups.

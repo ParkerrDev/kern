@@ -1,0 +1,50 @@
+--- a/native/task/runtime.s
++++ b/native/task/runtime.s
+@@ -700 +700,5 @@
+-7:  movdqa xmm1,[rsi]
++7:  lea r11,[rsi+64]
++    cmp r11,rcx
++    ja .Lfinal64
++.Lpair128:
++    movdqa xmm1,[rsi+0]
+@@ -707,0 +712,8 @@
++    movdqa xmm5,[rsi+64]
++    pcmpeqb xmm5,xmm0
++    movdqa xmm6,[rsi+80]
++    pcmpeqb xmm6,xmm0
++    movdqa xmm7,[rsi+96]
++    pcmpeqb xmm7,xmm0
++    movdqa xmm8,[rsi+112]
++    pcmpeqb xmm8,xmm0
+@@ -709,0 +722,2 @@
++    por xmm5,xmm6
++    por xmm7,xmm8
+@@ -710,0 +725,2 @@
++    por xmm5,xmm7
++    por xmm1,xmm5
+@@ -714 +730,4 @@
+-    add rsi,64
++    sub rsi,-128
++    sub r11,-128
++    cmp r11,rcx
++    jbe .Lpair128
+@@ -716 +735,18 @@
+-    jbe 7b
++    ja .Lafter128
++.Lfinal64:
++    movdqa xmm1,[rsi]
++    pcmpeqb xmm1,xmm0
++    movdqa xmm2,[rsi+16]
++    pcmpeqb xmm2,xmm0
++    movdqa xmm3,[rsi+32]
++    pcmpeqb xmm3,xmm0
++    movdqa xmm4,[rsi+48]
++    pcmpeqb xmm4,xmm0
++    por xmm1,xmm2
++    por xmm3,xmm4
++    por xmm1,xmm3
++    pmovmskb edx,xmm1
++    test edx,edx
++    jnz .Lfb_rescan
++    add rsi,64
++.Lafter128:

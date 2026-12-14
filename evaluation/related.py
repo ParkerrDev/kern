@@ -248,6 +248,15 @@ GUIDES = {
     "seekWidths": ("Earlier decimal intervals with byte search", "bench/seek-widths-intervals.json"),
     "seekWidthRaw": ("Earlier decimal trials with byte search", "bench/seek-widths.json.gz"),
     "seekWorkspace": ("Earlier parallel workspace builds", "evaluation/builds/history/seek-workspace.json"),
+    "privateCache": ("Private feature byte for search and comparison", "evaluation/micro/private_cache.md"),
+    "cachePrograms": ("Slop, prior Slop, C and Rust intervals", "evaluation/micro/private_cache.json"),
+    "cacheReplay": ("Offline replay of program and helper intervals", "evaluation/micro/private_replay.py"),
+    "cacheSamples": ("Compressed program and helper timings", "evaluation/micro/history/private_cache/samples.xz"),
+    "cacheReceipts": ("Capture digests and observed host conditions", "evaluation/micro/history/private_cache/receipts.json"),
+    "cacheFresh": ("Independent feature states on warm data", "evaluation/micro/history/private_cache/fresh.csv"),
+    "cacheOnce": ("One sequence per timed region", "evaluation/micro/history/private_cache/once.csv"),
+    "cacheRepeat": ("Four sequences with shared state", "evaluation/micro/history/private_cache/repeat.csv"),
+    "cachePair": ("Rejected paired SSE2 groups", "evaluation/micro/history/private_cache/pair.csv"),
     "singleSearch": ("One byte search per Slop process", "evaluation/micro/single_search.md"),
     "singleTimes": ("Single search intervals against prior Slop, C and Rust", "evaluation/micro/single_search.json"),
     "singleControls": ("Fresh search inputs and duplicate binaries", "evaluation/micro/single_controls.json"),
@@ -703,7 +712,7 @@ MICRO_RUNS = [*STUDY_INPUTS, "studyCargo", "studyScan", "studyCompare",
               "gatherQueries", "gatherQueryRaw", "gatherRunner",
               "mapTiming", "mapReplay", "mapTrials", "mapTimes",
               "microSeek", "microSeekRaw", "microSeekBench", "seekWidths", "seekWidthRaw",
-              "singleSearch",
+              "privateCache", "singleSearch",
               "seekBatch", "seekHarness", "seekPins", "seekBatchRaw", "seekBatchTimes",
               "microFields", "microFieldsRaw", "microFieldsBench", "fieldWidths", "fieldWidthRaw",
               "decimalTrial", "decimalReplay", "decimalTimes", "decimalRaw",
@@ -850,9 +859,13 @@ def related(group, key, row):
             return [*SUITES["BS-BUILD"], "workspaceRun", "namesWorkspace", "edgesWorkspace", "orderWorkspace", "bitsWorkspace", "lexWorkspace", "radixWorkspace", "owedWorkspace", "lanesWorkspace", "probeWorkspace", "gatherWorkspace", "seekWorkspace", "workspaceJobs", "workspaceTests"]
         if row["suite_id"] == "BS-BUILD" and params.get("build_state") == "target_switch":
             return [*SUITES["BS-BUILD"], "switchRun", "switchTests"]
-        if row["suite_id"] == "BS-MICRO" and params.get("operation") == "byte_scan":
-            return [*SUITES["BS-MICRO"], "singleTimes", "singleControls", "singleHelpers", "singleRunner",
-                    "singleBatches", "repeatImages", "widerPrefix", "widerPatch"]
+        if row["suite_id"] == "BS-MICRO" and params.get("operation") in ("byte_scan","byte_compare"):
+            guides = [*SUITES["BS-MICRO"], "cachePrograms", "cacheReplay", "cacheSamples", "cacheReceipts",
+                      "cacheFresh", "cacheOnce", "cacheRepeat", "cachePair"]
+            if params["operation"] == "byte_scan":
+                guides.extend(["singleTimes", "singleControls", "singleHelpers", "singleRunner",
+                               "singleBatches", "repeatImages", "widerPrefix", "widerPatch"])
+            return guides
         if key == "BS-NUM-0007":
             return [*SUITES["BS-NUM"], "task", "unsigned", "wordTest", "wordX86", "wordArm"]
         if "BS-NUM-0009" <= key <= "BS-NUM-0014":
