@@ -1200,16 +1200,15 @@ wr_frame:
 4:  done
 1:  ret
 
-# The final lane of the prefix is already in the constant part of
-# the row. Broadcast it and use x as the exclusive end byte address.
-# The last store may overlap earlier copies of this same word. It
-# starts at or beyond the prefix because at least four pixels remain.
+# The last lane is already in the steady part of the row. Use x as
+# the exclusive end byte address. Both loops advance by the exact
+# number of bytes stored, including for one to three trailing words.
 wr_repeat:
     wb 0x20,0,0x41
     mov eax,[wr_prefix]
-    add eax,4
+    inc eax
     call w_signed
-    wb 0x4f,0x04,0x40              # width >= prefix+4
+    wb 0x4f,0x04,0x40              # width >= prefix+1
     mov r8,[wr_result]
     call wr_get
     wb 0xfd,0x1b,3,0xfd,0x11
@@ -1219,38 +1218,34 @@ wr_repeat:
     w_pixel_local 0x20,3
     wb 0x6b,0x41,2,0x74,0x6a
     w_pixel_local 0x21,0
-    wb 0x02,0x40,0x03,0x40
+    # The checked memory limit leaves room for the lookahead.
     w_pixel_local 0x20,2
-    wb 0x41,0xc0,0,0x6a
+    wb 0x41,32,0x6a
     w_pixel_local 0x20,0
-    wb 0x4b,0x0d,1                 # fewer than sixteen words
-    .irp off,0,16,32,48
+    wb 0x4d,0x04,0x40,0x03,0x40   # cursor + 32 <= end
+    .irp off,0,16
         w_pixel_local 0x20,2
         w_pixel_local 0x20,4
         wb 0xfd,0x0b,2,\off
     .endr
     w_pixel_local 0x20,2
-    wb 0x41,0xc0,0,0x6a
-    w_pixel_local 0x21,2
-    wb 0x0c,0,0x0b,0x0b
-    wb 0x02,0x40,0x03,0x40
-    w_pixel_local 0x20,2
-    wb 0x41,16,0x6a
+    wb 0x41,32,0x6a
+    w_pixel_local 0x22,2
+    wb 0x41,32,0x6a
     w_pixel_local 0x20,0
-    wb 0x4f,0x0d,1
+    wb 0x4d,0x0d,0,0x0b,0x0b
+    # At most seven words remain. Lane zero holds the broadcast color.
+    w_pixel_local 0x20,2
+    w_pixel_local 0x20,0
+    wb 0x49,0x04,0x40,0x03,0x40
     w_pixel_local 0x20,2
     w_pixel_local 0x20,4
-    wb 0xfd,0x0b,2,0
+    wb 0xfd,0x5a,2,0,0            # v128.store32_lane 0
     w_pixel_local 0x20,2
-    wb 0x41,16,0x6a
-    w_pixel_local 0x21,2
-    wb 0x0c,0,0x0b,0x0b
+    wb 0x41,4,0x6a
+    w_pixel_local 0x22,2
     w_pixel_local 0x20,0
-    wb 0x41,16,0x6b
-    w_pixel_local 0x20,4
-    wb 0xfd,0x0b,2,0
-    w_pixel_local 0x20,0
-    w_pixel_local 0x21,2
+    wb 0x47,0x0d,0,0x0b,0x0b
     wb 0x20,0
     w_pixel_local 0x21,0
     wb 0x0b

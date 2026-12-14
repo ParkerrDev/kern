@@ -361,7 +361,7 @@ A pure `--batch --simd` build can pack four consecutive pixels into one 16-byte 
 
 If every part of a pixel expression becomes constant after some column, the compiler can fill the rest of each row with the last computed color. For example, `min(x,1023)` stops changing at column 1,023. A second use of the raw `x` can prevent this optimization. For a variable limit such as `min(x,b)`, the compiler checks both the upper bound of `b` and the column where `b` itself stops changing.
 
-SlopLang computes complete groups through the first constant pixel, then broadcasts the last lane when at least four more pixels remain. The final store ends exactly at the row boundary and can overlap earlier copies of that same color. No additional buffer is required.
+Slop computes groups of four through the first constant pixel. If any pixels remain, the [fill loop](../bench/web/suffix.md) repeats the last lane of that group. It writes eight pixels at a time with two vector stores, then writes up to seven single pixels. At width 1,027 with `min(x,1023)`, the final three pixels use the known color. Each store stays inside the row and writes its pixels once.
 
 When a pixel formula repeats work on the same column across many rows, the compiler can save one or two vectors per group in the last one or two rows of the destination. The cache needs at least eight rows and one complete vector. Its 128 KiB limit counts only saved columns. That permits up to 16,384 computed pixels per row for two vectors or 32,768 for one. Repeated colors and scalar tails consume no cache space. The distance between two saved rows still equals the full output stride. Ordinary cached expressions compute the final rows directly.
 

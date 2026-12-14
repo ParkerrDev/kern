@@ -1676,17 +1676,25 @@ async function constantSpans() {
       const body = wat.slice(wat.lastIndexOf('(func (;'))
       assert.equal(body.includes('i32x4.extract_lane 3'),limit>0,source)
       if (keepClamp!==undefined) assert.equal(body.includes('i32x4.min_s'),keepClamp,source)
-      if (limit) assert.ok(body.includes(`i32.const ${limit+4}\n`),source)
+      assert.equal(body.includes('v128.store32_lane'),limit>0,source)
+      if (limit) assert.ok(body.includes(`i32.const ${limit+1}\n`),source)
     }
     const {memory,render} = vector.instance.exports
     const dest = new Uint32Array(memory.buffer)
     const guard = 0x97265c18
     const start = limit || 8
     const widths = [1,3,4,5,127,1025,2048,...Array.from({length:40},(_,i)=>start+i-1)]
+    // Test an exact page and all residues with both direct and cached rows.
+    const sizes = widths.map(w=>[w,w%2 ? 7 : 8])
+    if (limit) {
+      for (const h of [7,8]) {
+        for (let extra=1;extra<=16;extra++) sizes.push([limit+extra,h])
+      }
+      sizes.push([16384,1],[2048,8],[2047,8])
+    }
     for (const t of [-2147483648n,-1n,0n,17n,2147483647n,1n<<40n]) {
       const args = vector.arity===5 ? [t,13n,27n] : [t]
-      for (const w of widths) {
-        const h = w%2 ? 7 : 8
+      for (const [w,h] of sizes) {
         dest.fill(guard)
         render(w,h,...args)
         assert.ok(dest.subarray(w*h).every(v=>v===guard))

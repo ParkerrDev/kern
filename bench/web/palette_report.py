@@ -1,9 +1,7 @@
-"""Verify the palette measurements, assembly sizes and SDK identities."""
+"""Verify the palette measurements, assembly sizes and historical controls."""
 import argparse
-from hashlib import sha256
 from pathlib import Path
 
-from events_report import check_sdk
 from palette import BASE, COPIES, NAMES, SRC, modules, sources
 from stack_frames_report import verify_archive
 from swizzle_report import paired_tables
@@ -22,13 +20,7 @@ PAIRS = (("Dot","Stack"), ("AS dot","AS shift"), ("Dot","AS dot"),
 
 
 def published():
-    hashes = verify_archive(ARCHIVE, DIGESTS, NAMES, COPIES, PAIRS, BASE, NAMES[6:-2], SRC / "palette.md")
-    if sha256(Path("docs/web/ripples-simd.wasm").read_bytes()).hexdigest() != hashes["Portable dot"]:
-        raise ValueError("The web demo differs from the timed portable renderer")
-    check_sdk(dict(bytes=2638, functions=3, optimized=9384, no_inlining=8396,
-                   sha256=hashes["Portable dot"]), "ripples-simd.wasm")
-    check_sdk(dict(bytes=2643, functions=3, optimized=9192, no_inlining=8204,
-                   sha256=hashes["Dot"]), "ripples-relaxed.wasm")
+    verify_archive(ARCHIVE, DIGESTS, NAMES, COPIES, PAIRS, BASE, NAMES[6:-2], SRC / "palette.md")
 
 
 if __name__ == "__main__":

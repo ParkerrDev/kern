@@ -438,7 +438,43 @@ theorem spanSeed (f : Nat → Int) (start x : Nat) (fixed : steady f start)
     f ((start / 4 + 1) * 4 - 1) = f x := by
   exact fixed _ _ (by omega) (by omega)
 
-/- At most four words remain after the smaller loop. The last
+/- The steady suffix starts immediately after the computed prefix.
+   Each full step stores two adjacent vectors, then the remaining
+   zero to seven pixels take one lane store each. -/
+theorem spanPartition (width stopX : Nat) (room : stopX < width) :
+    let groups := (width - stopX) / 8
+    let rest := (width - stopX) % 8
+    rest ≤ 7 ∧ stopX + groups * 8 + rest = width ∧
+    (∀ g < groups, stopX + g * 8 + 8 ≤ width) ∧
+    (∀ i < rest, stopX + groups * 8 + i < width) := by
+  dsimp
+  refine ⟨by omega, by omega, ?_, ?_⟩
+  · intro g hg
+    omega
+  · intro i hi
+    omega
+
+/- The end computed from the destination and the remaining width is
+   the next row's start. The lookahead cannot wrap. A group or a
+   single word advances exactly to the first byte it did not store. -/
+theorem spanAdvance (pages width height y stopX x : Nat)
+    (pageLimit : pages ≤ 32767) (fits : width * height ≤ pages * 16384)
+    (row : y < height) (start : stopX ≤ x) (inside : x ≤ width) :
+    let base := 4 * (y * width + stopX)
+    let stop := base + 4 * (width - stopX)
+    let cursor := 4 * (y * width + x)
+    stop = 4 * ((y + 1) * width) ∧ stop ≤ pages * 65536 ∧
+    cursor + 32 < 2^32 ∧
+    (cursor + 32 ≤ stop ↔ x + 8 ≤ width) ∧
+    cursor + 16 + 16 = 4 * (y * width + (x + 8)) ∧
+    (cursor < stop → cursor + 4 ≤ stop ∧ cursor + 4 = 4 * (y * width + (x + 1))) := by
+  have last := Nat.mul_le_mul_right width row
+  rw [Nat.succ_mul, Nat.mul_comm height width] at last
+  dsimp
+  rw [Nat.add_mul y 1 width, Nat.one_mul]
+  omega
+
+/- In the previous overlapping fill, at most four words remain. The last
    vector covers the gap even when it overlaps earlier copies.
    The loop test may add 64 to a valid cursor without u32 wrap. -/
 theorem spanEnd (pages width height y stopX cursor : Nat)

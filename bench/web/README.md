@@ -2,6 +2,8 @@
 
 [Build a module](../../docs/web.md) · [Run the shader](https://slop-lang.org/web/) · [Inspect all samples](samples.json)
 
+The [compiled row fill](suffix.md) cut 60 Wasm bytes from each Slop SIMD renderer. Against the previous SDK, Slop led in 16 cases, tied in six and lost in 18. Against the fastest of five other compiler outputs it led in 27 cases, tied in seven and lost in six. Including the hand-edited AssemblyScript loop gave 13 leads, eight ties and 19 losses.
+
 The [constant suffix probe](fills.md) tests repeated colors over one to three trailing pixels and longer spans. A two-vector loop reduced the median by 6.3% to 15.1% at width 1,027 and took longer on two engines at width 1,535.
 
 The [six-language ripple comparison](six.md) uses the same two-dot calculation across four frame sizes and four engines. Slop led the fastest compiler-produced peer in 23 of 32 cases, tied in five and trailed in four. Including hand-edited AssemblyScript gave 15 leads, four ties and 13 losses. Only 13 source comparisons gave the same result in every order.
@@ -564,8 +566,8 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 | normalize-chunks.wasm | 919 | 1126 | 207 | 541 | 702 |
 | paint-compact.wasm | 64395 | 63247 | -1148 | 19880 | 19738 |
 | paint.wasm | 64412 | 63264 | -1148 | 19893 | 19753 |
-| ripples-relaxed.wasm | 0 | 2643 | 2643 | 0 | 1315 |
-| ripples-simd.wasm | 0 | 2638 | 2638 | 0 | 1316 |
+| ripples-relaxed.wasm | 0 | 2583 | 2583 | 0 | 1306 |
+| ripples-simd.wasm | 0 | 2578 | 2578 | 0 | 1305 |
 | ripples.wasm | 507 | 507 | 0 | 378 | 378 |
 | rolling-batch.wasm | 0 | 778 | 778 | 0 | 477 |
 | rolling-i32.wasm | 0 | 430 | 430 | 0 | 314 |
@@ -577,7 +579,7 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 | vectors-batch-simd.wasm | 0 | 788 | 788 | 0 | 473 |
 | vectors-batch.wasm | 0 | 458 | 458 | 0 | 309 |
 | vectors.wasm | 0 | 241 | 241 | 0 | 195 |
-| Total | 140563 | 150405 | 9842 | 46362 | 52518 |
+| Total | 140563 | 150285 | 9722 | 46362 | 52498 |
 
 ## Machine code in the SDK
 
@@ -595,8 +597,8 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | normalize-chunks.wasm | 7 | 9 | 2808 | 5136 | 2148 | 2904 |
 | paint-compact.wasm | 150 | 150 | 208852 | 208252 | 123044 | 121316 |
 | paint.wasm | 150 | 150 | 208924 | 208256 | 123044 | 121316 |
-| ripples-relaxed.wasm | 0 | 3 | 0 | 9192 | 0 | 8204 |
-| ripples-simd.wasm | 0 | 3 | 0 | 9384 | 0 | 8396 |
+| ripples-relaxed.wasm | 0 | 3 | 0 | 8880 | 0 | 7920 |
+| ripples-simd.wasm | 0 | 3 | 0 | 9072 | 0 | 8112 |
 | ripples.wasm | 3 | 3 | 1092 | 1092 | 1092 | 1092 |
 | rolling-batch.wasm | 0 | 9 | 0 | 3216 | 0 | 2108 |
 | rolling-i32.wasm | 0 | 6 | 0 | 1240 | 0 | 904 |
@@ -608,7 +610,7 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | vectors-batch-simd.wasm | 0 | 6 | 0 | 2140 | 0 | 1744 |
 | vectors-batch.wasm | 0 | 6 | 0 | 1260 | 0 | 848 |
 | vectors.wasm | 0 | 4 | 0 | 208 | 0 | 256 |
-| Total | 372 | 431 | 460532 | 496016 | 276488 | 300728 |
+| Total | 372 | 431 | 460532 | 495392 | 276488 | 300160 |
 
 ## Canvas frame delivery
 
@@ -2790,6 +2792,13 @@ git show 902f5e6:docs/downloads/slop-web.zip > build/fill-reference.zip
 python3 bench/web/fills_report.py
 python3 bench/web/fills.py --cpu 27 --output build/fills-run
 python3 bench/web/fills_report.py --input build/fills-run
+python3 bench/web/suffix_report.py
+python3 bench/web/test_suffix.py
+python3 bench/web/halfwords_codegen.py --suffix
+cmp build/web-bench/suffix/tiers.json bench/web/history/suffix/tiers.json
+python3 bench/web/suffix.py --cpu 27 --output build/suffix-trial
+python3 bench/web/suffix_report.py --input build/suffix-trial
+# Use checkout 84811cb for the original six-language and two-dot comparisons.
 python3 bench/web/six_report.py
 python3 bench/web/test_six.py
 python3 bench/web/halfwords_codegen.py --six

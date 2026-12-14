@@ -1,0 +1,103 @@
+{
+  "machine": "x86_64",
+  "node": "v26.14.0",
+  "v8": "14.6.202.34-node.58",
+  "modules": {
+    "Slop portable": {
+      "sha256": "256e8ef985ca52766b356939f68c43061ca88ea0c9069bb5eae59f6f1916415b",
+      "bytes": 2578,
+      "liftoff": 6640,
+      "turbofan": 9072
+    },
+    "C portable": {
+      "sha256": "e55dfe6d43d91d135d92088c1daab6a324a21c96398720907d28c581d5cf05b1",
+      "bytes": 4115,
+      "liftoff": 8868,
+      "turbofan": 16112
+    },
+    "C++ portable": {
+      "sha256": "e55dfe6d43d91d135d92088c1daab6a324a21c96398720907d28c581d5cf05b1",
+      "bytes": 4115,
+      "liftoff": 8868,
+      "turbofan": 16112
+    },
+    "Rust portable": {
+      "sha256": "ad0f598cbaaf347864b4bcb44907c69d40be2d33dd9f4a2a09b6b9b19becc720",
+      "bytes": 3843,
+      "liftoff": 9028,
+      "turbofan": 9448
+    },
+    "Zig portable": {
+      "sha256": "3ebf690ea7ff04cd78362e3265021efa516cacf4301197051db7a3fff8426c63",
+      "bytes": 3813,
+      "liftoff": 8596,
+      "turbofan": 10400
+    },
+    "AssemblyScript portable": {
+      "sha256": "95d4ba75182a14f224ed259d68bb5a3becba7158308ed36e69192eead8b518d9",
+      "bytes": 2410,
+      "liftoff": 4300,
+      "turbofan": 6716
+    },
+    "Slop relaxed": {
+      "sha256": "a24e5c15dc95a15409bf713a01efd1ad3dab9f99b2697ffe6a86092b24e68222",
+      "bytes": 2583,
+      "liftoff": 6576,
+      "turbofan": 8880
+    },
+    "C relaxed": {
+      "sha256": "64dee8a76129127b6b8765dd4df919085b604c4e68ed25bcdcd07bfd896341cf",
+      "bytes": 4120,
+      "liftoff": 8804,
+      "turbofan": 15920
+    },
+    "C++ relaxed": {
+      "sha256": "64dee8a76129127b6b8765dd4df919085b604c4e68ed25bcdcd07bfd896341cf",
+      "bytes": 4120,
+      "liftoff": 8804,
+      "turbofan": 15920
+    },
+    "Rust relaxed": {
+      "sha256": "3c5e6086e32647f034bbb9af7b8f065370b5a4f11247200f1f5896573c9e6fb7",
+      "bytes": 3853,
+      "liftoff": 8908,
+      "turbofan": 9192
+    },
+    "Zig relaxed": {
+      "sha256": "91ce28fdf3947a113200ecc680a512fcce4c4874eb6d6b84d9e002fb240d3bca",
+      "bytes": 3818,
+      "liftoff": 8532,
+      "turbofan": 10272
+    },
+    "AssemblyScript relaxed": {
+      "sha256": "e057283a36d6463a9d8c4eab608453c861015f4c7c35104f18c29d419a77b125",
+      "bytes": 2415,
+      "liftoff": 4240,
+      "turbofan": 6652
+    },
+    "Hoisted portable": {
+      "sha256": "7e95457cc130dfeedec0116e3c084c82afe6db48a7a860d3545970d9ce75f9e2",
+      "bytes": 2170,
+      "liftoff": 4200,
+      "turbofan": 7128
+    },
+    "Hoisted relaxed": {
+      "sha256": "e3d3fa740cb2fd7cb2e780998cd2f7a4404610f138a0e9fcdb75d904b9f4e38b",
+      "bytes": 2175,
+      "liftoff": 4140,
+      "turbofan": 6936
+    },
+    "Prior portable": {
+      "sha256": "1ef4a782b2256f566c08f39264d46add1c1c9a4cd1105f7f1b7409e2ea8b38ed",
+      "bytes": 2638,
+      "liftoff": 6612,
+      "turbofan": 9384
+    },
+    "Prior relaxed": {
+      "sha256": "ca6f8d88fdb315e3115f8db30572b914257cdf68eb9134c245a505b3e2d3207a",
+      "bytes": 2643,
+      "liftoff": 6552,
+      "turbofan": 9192
+    }
+  }
+}

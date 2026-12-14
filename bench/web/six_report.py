@@ -45,7 +45,7 @@ def tally(scores):
     return [str(scores.count(result)) for result in (-1, 0, 1)]
 
 
-def analyze(mode, rows):
+def analyze(mode, rows, *, passes=PASSES):
     names = [f"{name} {mode}" for name in COLUMNS]
     times, pairs, scores = [], [], []
     for shape, engine, pooled, schedules in rows:
@@ -54,7 +54,7 @@ def analyze(mode, rows):
         best = min(elapsed[1:len(LANGS)])
         hoisted, copy = elapsed[-2:]
         positions = [shape, engine]
-        times.append([*positions, *(f"{ms/PASSES[shape]:.6f}" for ms in elapsed)])
+        times.append([*positions, *(f"{ms/passes[shape]:.6f}" for ms in elapsed)])
         pairs.append([*positions, *(paired(pooled[names[0]],pooled[name]) for name in names[1:])])
         # Count a stable source result only when every schedule gives the same sign.
         signs = [compare(median(run[names[0]]), min(median(run[n]) for n in names[1:len(LANGS)]))

@@ -33,9 +33,13 @@ if __name__ == "__main__":
     group.add_argument("--stack", action="store_true", help="compare local and stack renderers at both V8 tiers")
     group.add_argument("--palette", action="store_true", help="inspect the two-dot renderer and its controls")
     group.add_argument("--six", action="store_true", help="inspect matched SIMD loops from six languages")
+    group.add_argument("--suffix", action="store_true", help="inspect the compiled suffix loop and controls")
     args = cli.parse_args()
-    both_tiers = args.stack or args.palette or args.six
-    if args.six:
+    both_tiers = args.stack or args.palette or args.six or args.suffix
+    if args.suffix:
+        from six import HOSTED as PEERS
+        from suffix import HERE, NAMES, SRC, modules
+    elif args.six:
         from six import HERE, NAMES, HOSTED as PEERS, SRC, modules
     elif args.palette:
         from palette import HERE, NAMES, PEERS, SRC, modules
@@ -49,7 +53,7 @@ if __name__ == "__main__":
         from swizzle import HERE, NAMES, PEERS, SRC, modules
     else:
         from halfwords import HERE, NAMES, PEERS, SRC, modules
-    if args.six:
+    if args.six or args.suffix:
         files, hashes, entries = modules()
     else:
         files, hashes = modules()
