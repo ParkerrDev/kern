@@ -1,0 +1,23 @@
+table training {
+  id solved effort
+  0 20 57150
+  1 16 60176
+  2 18 59548
+  3 18 59987
+  4 20 58543
+  5 27 52916
+  6 20 55390
+  7 18 57052
+  8 22 56899
+  9 18 59425
+  10 23 52924
+  11 20 54120
+  12 18 57153
+  13 19 54029
+  14 20 55512
+}
+
+fn count() = len(training)
+fn feasible(i) = int(0<=i<count())
+fn cost(i) = if 0<=i<count() { 1000-training_solved[i] } else { 1000 }
+fn secondary(i) = if 0<=i<count() { training_effort[i] } else { 0 }

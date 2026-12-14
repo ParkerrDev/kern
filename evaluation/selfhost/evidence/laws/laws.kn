@@ -1,0 +1,3 @@
+law symmetric(x,y) = main(x,y)==main(y,x)
+law diagonal(x) = main(x,x)==0
+law nonnegative(x,y) = main(x,y)>=0

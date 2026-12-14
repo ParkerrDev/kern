@@ -1,0 +1,1 @@
+fn main(x,y) = if (-1000000)<=min(x,y) && max(x,y)<=(1000000) { min(max(x,y)-min(x,y),(1000000)) } else { 0 }

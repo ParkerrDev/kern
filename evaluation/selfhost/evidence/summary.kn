@@ -1,0 +1,38 @@
+list inputs_sha256 { 201204156 683022933 378868810 3054547435 3860437197 2846059199 3450845962 2645420991 }
+table distance {
+  variant tokens x86 arm
+  0 102 825 1028
+  1 46 736 888
+  2 42 737 892
+}
+table policies {
+  task default tuned random
+  0 16 21 15
+  1 14 11 9
+  2 18 19 16
+  3 0 0 0
+  4 16 19 0
+  5 15 22 16
+  6 16 23 2
+  7 4 4 1
+}
+table engines {
+  smallest fastest_eligible
+  9 14
+}
+table runtime9 {
+  base_ns new_ns ppm lo hi base_kib new_kib
+  124218756 111601247 903713 892718 912308 524 524
+}
+table compile9 {
+  base_ns new_ns ppm lo hi base_kib new_kib
+  706355 688220 981362 959817 1002698 524 524
+}
+table runtime14 {
+  base_ns new_ns ppm lo hi base_kib new_kib
+  123929474 111546920 906376 898632 914595 522 524
+}
+table compile14 {
+  base_ns new_ns ppm lo hi base_kib new_kib
+  698194 678538 998272 967653 1018450 524 524
+}

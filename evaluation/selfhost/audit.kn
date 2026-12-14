@@ -1,0 +1,10 @@
+# Append to summary.kn. These laws verify claims about a recorded sample.
+query totals { policies sum(default) sum(tuned) sum(random) }
+law coverage() = len(policies)==8 && len(distance)==3
+law shorter() = distance_tokens[2]<distance_tokens[0]
+law smaller() = distance_x86[1]<distance_x86[0] && distance_arm[1]<distance_arm[0]
+law tradeoff() = distance_tokens[2]<distance_tokens[1] && distance_arm[2]>distance_arm[1]
+law aggregate() = totals_sum_tuned[0]>totals_sum_default[0] && totals_sum_default[0]>totals_sum_random[0]
+law regression() = policies_tuned[1]<policies_default[1]
+law unresolved() = policies_tuned[3]==0 && policies_default[3]==0
+fn main() = totals_sum_tuned[0]-totals_sum_default[0]

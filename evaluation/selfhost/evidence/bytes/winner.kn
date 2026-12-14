@@ -1,0 +1,1 @@
+fn main(x,y)=if -1000000<=min(x,y) && max(x,y)<=1000000{let v0=x-y;min(max(v0,-v0),1000000)}else{0}
