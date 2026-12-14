@@ -7,7 +7,7 @@
   <title>Kern · The perfect programming language for AI agents</title>
   <meta name="description" content="AI agents use Kern to write programs, prove what they do and search for improvements. Explore real examples with code, data, proofs and 3D shapes in one language.">
   <link rel="icon" href="mark.svg">
-  <link rel="stylesheet" href="site.css?v=cae74017c0bb">
+  <link rel="stylesheet" href="site.css?v=65473801ebc7">
   <script defer src="data.js"></script>
   <script defer src="race-data.js"></script>
   <script defer src="race.js"></script>
@@ -844,14 +844,25 @@
           <img src="paint.png" loading="lazy" width="720" height="256" alt="The Kern mark as an outline, a triangle mesh and a shaded green icon">
           <figcaption class="caption">Kern drew this frame from 51 Rune records. All 184,320 pixels matched Rune on each of the six targets. <a href="paint.krs" download>Download the scene</a> · <a href="https://github.com/ParkerrDev/kern/tree/master/rune/paint#replay-the-kern-mark">Replay it</a></figcaption>
         </figure>
-        <p class="caption">On each target, the renderer matched 149 Rune frames (580,136 pixels) and rejected 102 malformed or over-budget inputs. <a href="https://github.com/ParkerrDev/kern/actions/runs/49245912076">Native runs</a> · <a href="paint-replay.json">Results by target</a></p>
+        <p class="caption">On each target, the renderer matched 149 Rune frames (580,136 pixels) and rejected 125 malformed or over-budget inputs. <a href="https://github.com/ParkerrDev/kern/actions/runs/49249314973">Native runs</a> · <a href="paint-replay.json">Results by target</a></p>
         <details id="paint-downloads">
           <summary>Download the Rune renderer</summary>
-          <p class="caption">Render all four scenes from the command line. Each ZIP includes the program, Kern source, scenes and expected pixel hashes. These experimental builds have no publisher signature.</p>
+          <p class="caption">Render all five scenes from the command line. Each ZIP includes the program, Kern source, scenes and expected pixel hashes. These experimental builds have no publisher signature.</p>
           <div><span>Linux</span><a href="downloads/paint/paint-x86_64-linux.zip" download aria-label="Download Paint for Linux x86-64">x86-64</a><a href="downloads/paint/paint-aarch64-linux.zip" download aria-label="Download Paint for Linux ARM64">ARM64</a></div>
           <div><span>macOS</span><a href="downloads/paint/paint-x86_64-macos.zip" download aria-label="Download Paint for macOS x86-64">x86-64</a><a href="downloads/paint/paint-aarch64-macos.zip" download aria-label="Download Paint for macOS ARM64">ARM64</a></div>
           <div><span>Windows</span><a href="downloads/paint/paint-x86_64-windows.zip" download aria-label="Download Paint for Windows x86-64">x86-64</a><a href="downloads/paint/paint-aarch64-windows.zip" download aria-label="Download Paint for Windows ARM64">ARM64</a></div>
           <p class="caption"><a href="downloads/paint/SHA256SUMS">SHA-256 hashes</a> · <a href="https://github.com/ParkerrDev/kern/tree/master/rune/paint#desktop-executables">Build from source</a></p>
+        </details>
+        <details id="backdrop-demo">
+          <summary>See what a frosted pane does to the pixels behind it</summary>
+          <img src="backdrop.png" loading="lazy" width="720" height="256" alt="Three green Kern marks stay sharp above the panes and get progressively softer below">
+          <p class="caption">Kern blurs the pixels behind each pane, then draws the border. From left to right, the blur increases from 1.58 to 4.53 to 9.62 pixels. <a href="backdrop.krs" download>Download the scene</a></p>
+          <p class="caption">All six CPU builds matched 17 independently calculated scenes in both sampling modes. In a separate test, all 32 scenes met the error limits on both NVIDIA and Intel. The largest differences were two levels of color and one of alpha on a scale of 0 to 255. <a href="backdrop-gpu.json">GPU results</a> · <a href="https://github.com/ParkerrDev/kern/tree/master/rune/paint#backdrop-filters">Method and proofs</a></p>
+        </details>
+        <details id="compact-demo">
+          <summary>Build for a smaller device</summary>
+          <p class="caption">The compact renderer drew the same five examples with a smaller memory request. On x86-64 and ARM64 Linux, it requested 15.8 MB of address space instead of 195.5 MB. This test did not measure resident memory.</p>
+          <p class="caption">Use <code>--compact</code> for canvases up to 1,024 pixels on each side, atlases up to 512 pixels on each side and up to 4,096 records. The downloads use the standard limits. <a href="https://github.com/ParkerrDev/kern/tree/master/rune/paint#smaller-devices">Build and check the limits</a> · <a href="paint-capacity.json">Measurements</a></p>
         </details>
         <details id="image-demo">
           <summary>Compare three ways to scale one image</summary>

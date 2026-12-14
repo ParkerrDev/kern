@@ -1,0 +1,58 @@
+{
+  "scope": "Linux ELF PT_LOAD sizes and one guest mmap request before page rounding. RSS unmeasured.",
+  "compiler_sha256": "c658fcb882016232a93396b864adcf27140227ecfb82abef758a13176776fed9",
+  "probe": "square under QEMU user mode",
+  "verified_rgba_sha256": {
+    "paint": "f68a38dc187493b46664a413e6beff85fad7e62a4236eb7fad9bc68794a3bf6c",
+    "transforms": "8b3f389dd99d61d6e0b49296a4162da227d1f3ab4de409c814eee6d4473d4002",
+    "blur": "aeedf6678b27499670c74e2e86d71d97413df0c36545750e08fd9a4c37a622fc",
+    "images": "de68c3f39608116887cecc327b26bfb038ce89444e588639e65c58f03f43fbca",
+    "backdrop": "bd1304e4bf11d16318a2d0da470ddc05c7edd697babc44034ac5628f2796ae03"
+  },
+  "profiles": {
+    "standard": {
+      "source_sha256": "eda11fa924da0175ab80e4f86aed122f6f49cd5fbf3fb40d5a1a83ad03190ca5",
+      "maximum_rgba_bytes": 67108864,
+      "builds": {
+        "x86_64": {
+          "elf_load_bytes": 165150,
+          "elf_zero_fill_bytes": 0,
+          "elf_bytes": 165150,
+          "elf_sha256": "02dbc2e8fbaebdf01db2e61684c8900e88d34c431dba3e6ee7bccd8d6b65a381",
+          "guest_mmap_request_bytes": 195531856,
+          "replay": "native"
+        },
+        "aarch64": {
+          "elf_load_bytes": 219844,
+          "elf_zero_fill_bytes": 0,
+          "elf_bytes": 219844,
+          "elf_sha256": "d7ece901a5d6233d050514cd3f3cb58399ecc4397a49567a265d7c442ce576a3",
+          "guest_mmap_request_bytes": 195531856,
+          "replay": "emulated"
+        }
+      }
+    },
+    "compact": {
+      "source_sha256": "8d55ebfa1637253c0bcc6c7cb302e745679a8b01eefbc214c4cceb2d36c0e79f",
+      "maximum_rgba_bytes": 4194304,
+      "builds": {
+        "x86_64": {
+          "elf_load_bytes": 165150,
+          "elf_zero_fill_bytes": 0,
+          "elf_bytes": 165150,
+          "elf_sha256": "14224ba660898ca281cdc85d19d4f05ee6ca32bf65edf12f79af699a30293d48",
+          "guest_mmap_request_bytes": 15832144,
+          "replay": "native"
+        },
+        "aarch64": {
+          "elf_load_bytes": 219796,
+          "elf_zero_fill_bytes": 0,
+          "elf_bytes": 219796,
+          "elf_sha256": "354886e578c0a751a094e5e8b8bc19317bd70ee0d977e3b7c9bc9e98c6075f28",
+          "guest_mmap_request_bytes": 15832144,
+          "replay": "emulated"
+        }
+      }
+    }
+  }
+}
