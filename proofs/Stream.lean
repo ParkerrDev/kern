@@ -136,9 +136,22 @@ structure State where
 def copy (m : Memory) (src dst n : Nat) : Memory :=
   fun i => if dst ≤ i ∧ i < dst + n then m (src + (i - dst)) else m i
 
+def failure (q : Request) (s : Region) (cursor : Nat) : Int :=
+  if q.task.size < 2^63 ∧ q.task.base + q.task.size < 2^64 ∧
+     q.off ≤ q.task.size ∧ q.count ≤ q.task.size - q.off then
+    if q.fd ≠ (if q.op = .read then 0 else 1) then -9
+    else if valid q s cursor then -28 else -22
+  else -22
+
+theorem negativeFailure (q : Request) (s : Region) (cursor : Nat) :
+    failure q s cursor < 0 := by
+  unfold failure
+  repeat' split
+  all_goals decide
+
 def transfer (q : Request) (s : Region) (before : State) : Int × State :=
   match amount q s before.cursor with
-  | none => (-1, before)
+  | none => (failure q s before.cursor, before)
   | some n =>
     let task := q.task.base + q.off
     let stream := s.base + before.cursor
@@ -150,11 +163,36 @@ def transfer (q : Request) (s : Region) (before : State) : Int × State :=
 theorem rejected (q : Request) (s : Region) (before : State)
     (bad : ¬valid q s before.cursor ∨
       (q.op = .write ∧ s.size < before.cursor + q.count)) :
-    transfer q s before = (-1, before) := by
+    transfer q s before = (failure q s before.cursor, before) := by
   by_cases ok : valid q s before.cursor
   · obtain ⟨op, full⟩ := bad.resolve_left (fun no => no ok)
     simp [transfer, writeResult q s _ ok op, Nat.not_le.mpr full]
   · simp [transfer, amount, ok]
+
+theorem rejectedSlice (q : Request) (s : Region) (before : State)
+    (bad : q.task.size < q.off + q.count) :
+    transfer q s before = (-22, before) := by
+  have invalid : ¬valid q s before.cursor := by unfold valid; omega
+  rw [rejected q s before (.inl invalid)]
+  unfold failure
+  split <;> first | rfl | omega
+
+theorem rejectedDescriptor (q : Request) (s : Region) (before : State)
+    (slice : q.task.size < 2^63 ∧ q.task.base + q.task.size < 2^64 ∧
+      q.off ≤ q.task.size ∧ q.count ≤ q.task.size - q.off)
+    (bad : q.fd ≠ (if q.op = .read then 0 else 1)) :
+    transfer q s before = (-9, before) := by
+  have invalid : ¬valid q s before.cursor := fun h => bad h.1
+  rw [rejected q s before (.inl invalid)]
+  simp [failure, slice.1, slice.2.1, slice.2.2.1, slice.2.2.2, bad]
+
+theorem rejectedWrite (q : Request) (s : Region) (before : State)
+    (ok : valid q s before.cursor) (op : q.op = .write)
+    (full : s.size < before.cursor + q.count) :
+    transfer q s before = (-28, before) := by
+  rw [rejected q s before (.inr ⟨op, full⟩)]
+  have ⟨fd, cap, addr, off, count, _⟩ := ok
+  simp [failure, cap, addr, off, count, fd, ok]
 
 theorem transferred (q : Request) (s : Region) (before : State) (n : Nat)
     (ok : amount q s before.cursor = some n) :

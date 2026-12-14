@@ -78,13 +78,11 @@ Ldone:
 // Internal task ABI on all systems. Unsigned comparisons reject negative
 // offsets and lengths once the capacity is known to be nonnegative.
 Lread:
-    test rdi,rdi
-    jne Linvalid
+    xor r10d,r10d
     lea r9,[r15+32]
     jmp Lslice
 Lwrite:
-    cmp rdi,1
-    jne Linvalid
+    mov r10d,1
     lea r9,[r15+56]
 Lslice:
     test rdx,rdx
@@ -96,6 +94,8 @@ Lslice:
     jc Linvalid
     cmp r8,rdx
     ja Linvalid
+    cmp rdi,r10
+    jne Lbadfd
     add rsi,rcx
     mov r10,[r9+16]
     mov r11,[r9+8]
@@ -117,7 +117,7 @@ Lslice:
     jmp Lcopy
 Loutput:
     cmp r8,r11
-    ja Linvalid
+    ja Lfull
 Lcopy:
     mov rcx,r8
     rep movsb
@@ -125,8 +125,14 @@ Lcopy:
     mov [r9+16],r10
     mov rax,r8
     ret
+Lbadfd:
+    mov rax,-9
+    ret
+Lfull:
+    mov rax,-28
+    ret
 Linvalid:
-    mov rax,-1
+    mov rax,-22
     ret
 #elif defined(__aarch64__)
     stp x29,x30,[sp,#-16]!
@@ -205,12 +211,11 @@ Ldone:
     ret
 
 Lread:
-    cbnz x0,Linvalid
+    mov x9,#0
     add x6,x26,#32
     b Lslice
 Lwrite:
-    cmp x0,#1
-    b.ne Linvalid
+    mov x9,#1
     add x6,x26,#56
 Lslice:
     tbnz x2,#63,Linvalid
@@ -220,6 +225,8 @@ Lslice:
     b.lo Linvalid
     cmp x4,x2
     b.hi Linvalid
+    cmp x0,x9
+    b.ne Lbadfd
     add x1,x1,x3
     ldp x7,x8,[x6]
     ldr x9,[x6,#16]
@@ -238,7 +245,7 @@ Lslice:
     b Lcopy
 Loutput:
     cmp x4,x8
-    b.hi Linvalid
+    b.hi Lfull
 Lcopy:
     mov x0,x4
 Lblock:
@@ -259,8 +266,14 @@ Lcopied:
     add x9,x9,x0
     str x9,[x6,#16]
     ret
+Lbadfd:
+    mov x0,#-9
+    ret
+Lfull:
+    mov x0,#-28
+    ret
 Linvalid:
-    mov x0,#-1
+    mov x0,#-22
     ret
 #else
 #error Unsupported Kern CPU

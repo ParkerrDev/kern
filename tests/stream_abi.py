@@ -45,6 +45,9 @@ PROBE = """task {
     if op == 16 { return i64(f32(9) / f32(3)); }
     if op == 17 { return i64(to_bits(from_bits32(3u) + from_bits32(2u))); }
     if op == 18 { return i64(f64(1) / f64(0)); }
+    if op == 19 { try let n=read(0,data,53,2) else {return errno();} return n; }
+    if op == 20 { try let n=read(1,data,0,1) else {return errno();} return n; }
+    if op == 21 { try let n=read(1,data,53,2) else {return errno();} return n; }
     return 64;
   }
 
@@ -206,9 +209,16 @@ class StreamABI(unittest.TestCase):
                     status,
                     cursors,
                 )
-        for op in range(1, 19):
+        for op in range(1, 22):
             with self.subTest(op=op):
-                status = {11: 255, 16: 3, 17: 5}.get(op, 2)
+                status = {
+                    11: 255,
+                    16: 3,
+                    17: 5,
+                    19: 22,
+                    20: 9,
+                    21: 22,
+                }.get(op, 2)
                 self.invoke(
                     cpu, system, code, storage, bytes((op, 77)), 16, 1, b"", status
                 )

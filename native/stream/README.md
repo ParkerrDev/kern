@@ -24,7 +24,7 @@ python3 -B -m rune.paint.build --target aarch64-macos -o build/paint
 
 The [host](host.c) buffers input through EOF. The default limits are 16 MiB of input and 64 MiB of output. Use `--input-limit` and `--output-limit` to change either capacity in bytes, from zero through 536,870,912. These are separate from the task's own zero-initialized storage. The loader reserves all three regions. Physical memory use depends on the host and on pages touched.
 
-A read on descriptor 0 can return fewer bytes than requested. At EOF it returns zero. A write on descriptor 1 must fit completely in the remaining output space. Both operations check the entire requested task slice first. A failed transfer leaves both stream cursors unchanged. Programs that require interactive input or incremental publication should use a different host.
+A read on descriptor 0 can return fewer bytes than requested. At EOF it returns zero. A write on descriptor 1 must fit completely in the remaining output space. Both operations check the entire requested task slice first. A failed transfer leaves both stream cursors unchanged. A caught read reports `errno()` 22 for an invalid slice or 9 for an unsupported descriptor. The slice check runs first. Writes cannot be caught. Insufficient space faults the task. Programs that require interactive input or incremental publication should use a different host.
 
 Returning zero publishes the buffered bytes. Status 1 through 255 discards the output. A checked task fault, invalid return status, excessive input or host I/O error returns 2. A module checksum mismatch returns 65. An OS error during the final write can leave a prefix on the destination. Task execution time is unbounded.
 
