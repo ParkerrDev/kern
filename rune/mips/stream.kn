@@ -1,0 +1,90 @@
+  proc receive() {
+    var used = 0;
+    while used < len(header) {
+      let n = read(0, header, used, len(header) - used);
+      if n == 0 { return 1; }
+      used = used + n;
+    }
+    if load32(header, 0) != 827346251 { return 1; }
+    let w = load32(header, 4);
+    let h = load32(header, 8);
+    let mode = load32(header, 12);
+    if w < 1 || w > max_side() || h < 1 || h > max_side() || mode > 2 {
+      return 1;
+    }
+    if mode == 0 && (load64(header, 16) != 0u || load32(header, 24) != 0) {
+      return 1;
+    }
+    used = 0;
+    let size = 4 * w * h;
+    while used < size {
+      let count = read(0, pixels, used, size - used);
+      if count == 0 { return 1; }
+      used = used + count;
+    }
+    return read(0, header, 0, 1);
+  }
+
+  # Linear filtering keeps both axes at least as large as their draw size
+  # until the device limit forces a smaller level. Nearest only honors the limit.
+  proc last_level(width, height, mode) {
+    let x = drawn_side(16, width);
+    let y = drawn_side(20, height);
+    let limit = load32(header, 24);
+    var w = width;
+    var h = height;
+    var depth = 0;
+    while w > 1 || h > 1 {
+      let nw = half(w);
+      let nh = half(h);
+      if mode != 0 && w <= limit && h <= limit {
+        if mode == 2 || f32(nw) < x || f32(nh) < y { return depth; }
+      }
+      depth = depth + 1;
+      w = nw;
+      h = nh;
+    }
+    return depth;
+  }
+
+  proc main() {
+    if receive() != 0 || init_bins() != 0 { return 64; }
+    var w = load32(header, 4);
+    var h = load32(header, 8);
+    let mode = load32(header, 12);
+    let last = last_level(w, h, mode);
+    let base = 4 * w * h;
+    var src = 0;
+    var end = base;
+    var depth = 0;
+    while depth < last {
+      let nw = half(w);
+      let nh = half(h);
+      let next = end + 4 * nw * nh;
+      if next > len(pixels) || reduce(src, end, w, h, nw, nh) != 0 { return 64; }
+      src = end;
+      end = next;
+      w = nw;
+      h = nh;
+      depth = depth + 1;
+    }
+    # Defer mip zero conversion until the first reduction has consumed
+    # the original bytes. A selected lower level never needs that pass.
+    var count = 1;
+    if mode == 0 {
+      src = 0;
+      count = depth + 1;
+      depth = 0;
+      w = load32(header, 4);
+      h = load32(header, 8);
+    }
+    if src == 0 && premultiply(base) != 0 { return 64; }
+    store32(header, 0, 827280715);
+    store32(header, 4, depth);
+    store32(header, 8, count);
+    store32(header, 12, w);
+    store32(header, 16, h);
+    write(1, header, 0, 20);
+    write(1, pixels, src, end - src);
+    return 0;
+  }

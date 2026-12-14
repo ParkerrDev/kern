@@ -1,0 +1,39 @@
+  proc smaller(a, b) {
+    if a < b { return a; }
+    return b;
+  }
+
+  proc lower(a: f32, b: f32): f32 {
+    if a < b { return a; }
+    return b;
+  }
+
+  proc higher(a: f32, b: f32): f32 {
+    if a > b { return a; }
+    return b;
+  }
+
+  # Pixel coordinates are nonnegative and bounded by 8192.
+  proc floor_index(v: f32) {
+    let bias = f32(8388608);
+    let n = (v + bias) - bias;
+    if n > v { return i64(n) - 1; }
+    return i64(n);
+  }
+
+  proc ceiling(v: f32) {
+    let n = floor_index(v);
+    if f32(n) < v { return n + 1; }
+    return n;
+  }
+
+  proc half(n) {
+    if n < 2 { return 1; }
+    return n / 2;
+  }
+
+  proc drawn_side(offset, side): f32 {
+    let v = from_bits32(u64(load32(header, offset)));
+    if isnan(v) { return f32(1); }
+    return lower(f32(side), higher(v, f32(1)));
+  }
