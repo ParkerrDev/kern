@@ -1,0 +1,31 @@
+# main(0,...) steps back and main(1,...) forward with the same arguments
+# as field_word_back and field_word_next.
+law back_done(j,p,s,c,n,v,l)
+  req 0 <= j && -1 <= p < j && -1 <= c <= 3 && 0 <= n <= 1 && 0 <= v <= 1 &&
+      (c == -1 || 0 <= s < j) && (l == -1 || (c != -1 && s < l < j)) =
+  0 <= main(0,j,p,s,c,n,v,l,0,0,1) < j || (j == 0 && main(0,j,p,s,c,n,v,l,0,0,1) == 0)
+
+law back_stops(j,p,s,c,n,v,l)
+  req 0 <= j && -1 <= p < j && -1 <= c <= 3 && 0 <= n <= 1 && 0 <= v <= 1 &&
+      (c == -1 || 0 <= s < j) && (l == -1 || (c != -1 && s < l < j)) =
+  (main(0,j,p,s,c,n,v,l,0,0,0) == 0) == (p == -1 && (c == 3 || (c == 2 && n == 0)) && v == 0)
+
+law back_word(j,s,c,l)
+  req 0 <= s < j && 0 <= c <= 1 && (l == -1 || s < l < j) =
+  main(0,j,-1,s,c,0,0,l,0,0,1) == if l == -1 { s } else { l }
+
+law next_forward(m,h,n,j,p,s,c,x,t)
+  req 0 <= m <= 1 && 0 <= h <= 1 - m && 0 <= j <= n && (p == -1 || j < p <= n) &&
+      -1 <= c <= 3 && -1 <= t <= 4 && (c == -1 || j < s <= n) && (x == -1 || j < x < s) =
+  j <= main(1,m,h,n,j,p,s,c,x,t,1) <= n &&
+  (main(1,m,h,n,j,p,s,c,x,t,0) == 2 || j < main(1,m,h,n,j,p,s,c,x,t,1))
+
+law mac_one_phase(h,n,j,p,s,c,x,t)
+  req h == 0 && 0 <= j <= n && (p == -1 || j < p <= n) &&
+      -1 <= c <= 3 && -1 <= t <= 4 && (c == -1 || j < s <= n) && (x == -1 || j < x < s) =
+  main(1,1,h,n,j,p,s,c,x,t,0) != 1
+
+law spaces_then_word(n,j,s)
+  req 0 <= j < s <= n =
+  main(1,0,1,n,j,-1,s,2,-1,0,0) == 2 && main(1,0,1,n,j,-1,s,2,-1,0,1) == s &&
+  main(1,0,1,n,j,-1,s,2,-1,3,1) == j

@@ -1,0 +1,48 @@
+# Word motion over a line's runs. Classes: 0 word, 1 punctuation,
+# 2 spaces, 3 a line break, -1 when there is no run. A pill is one word.
+# Each call takes one step. Field 0 is 1 when position is the answer and
+# 0 when the host should call again from position. Field 1 is position.
+
+# One word back from j. pill is the start of a pill with start < j <= end,
+# or -1. The run ending at j starts at start and has class kind. newline
+# is 1 when a line feed precedes start. covered is 1 when start lies in a
+# pill (pill start < start <= pill end). last is the largest pill end
+# strictly between start and j, or -1.
+fn field_word_back(j, pill, start, kind, newline, covered, last, field) =
+  if 0 <= j && -1 <= pill < j && -1 <= kind <= 3 && 0 <= newline <= 1 &&
+     0 <= covered <= 1 && 0 <= field <= 1 &&
+     (kind == -1 || 0 <= start < j) && (last == -1 || (kind != -1 && start < last < j)) {
+    let done = pill != -1 || kind == -1 || kind <= 1 ||
+               (kind == 2 && newline == 1) || covered == 1;
+    let at = if pill != -1 { pill } else { if kind == -1 { 0 } else {
+      if kind <= 1 && last != -1 { last } else { start } } };
+    let fields = [int(done), at];
+    fields[field]
+  } else { -1 }
+
+# One word forward from j in a text of size bytes. Off macOS the search
+# has two phases: phase 0 passes one word or pill, phase 1 also passes the
+# spaces after it when a word, punctuation or pill follows on the line.
+# macOS stops at the end of the next word. pill is the end of a pill
+# holding j (pill start <= j < end), or -1. The run at j ends at stop with
+# class kind. clip is the first pill start strictly inside (j, stop), or
+# -1. next is the class of the run at stop, or 4 when stop lies in a pill.
+# Field 0 is the next phase, 2 when position is the answer.
+fn field_word_next(mac, phase, size, j, pill, stop, kind, clip, next, field) =
+  if 0 <= mac <= 1 && 0 <= phase <= 1 - mac && 0 <= j <= size &&
+     (pill == -1 || j < pill <= size) && -1 <= kind <= 3 && -1 <= next <= 4 &&
+     (kind == -1 || j < stop <= size) && (clip == -1 || j < clip < stop) &&
+     0 <= field <= 1 {
+    let wordy = kind == 0 || kind == 1;
+    let past = if clip != -1 { clip } else { stop };
+    let stay = mac == 0 && phase == 1;
+    let finish = if stay { true } else {
+      if mac == 1 { pill != -1 || kind == -1 || wordy } else { pill == -1 && !wordy } };
+    let found = if stay {
+      if kind == 2 && (next == 0 || next == 1 || next == 4) { stop } else { j } } else {
+      if pill != -1 { pill } else { if kind == -1 { size } else {
+      if wordy { past } else { stop } } } };
+    let after = if finish { 2 } else { 1 - mac };
+    let fields = [after, found];
+    fields[field]
+  } else { -1 }

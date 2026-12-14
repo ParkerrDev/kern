@@ -1,0 +1,27 @@
+law rejected(n,a,f,m,e,t,k) =
+  (main(n,a,f,m,e,t,k) == -1) ==
+    (a < 0 || a > n || f < 0 || f > n || m < 0 || m > 13 || e < 0 || e > 1 || k < 0 || k > 1 ||
+     (m <= 7 && (t < 0 || t > n)) || (10 <= m <= 11 && (t < -2 || t > n)) ||
+     ((m == 8 || m == 9 || m >= 12) && t != -1))
+
+law collapse(n,a,f,m,t,k)
+  req 0 <= a <= n && 0 <= f <= n && a != f && 0 <= m <= 5 && 0 <= t <= n && 0 <= k <= 1 =
+  main(n,a,f,m,0,t,k) == if m % 2 == 0 { min(a,f) } else { max(a,f) }
+
+law extend(n,a,f,m,t)
+  req 0 <= a <= n && 0 <= f <= n && 0 <= m <= 7 && 0 <= t <= n =
+  main(n,a,f,m,1,t,0) == a && main(n,a,f,m,1,t,1) == t
+
+law caret(n,a,f,m,t)
+  req 0 <= a <= n && 0 <= f <= n && 0 <= m <= 7 && 0 <= t <= n && (m >= 6 || a == f) =
+  main(n,a,f,m,0,t,0) == t && main(n,a,f,m,0,t,1) == t
+
+law ends(n,a,f,e) req 0 <= a <= n && 0 <= f <= n && 0 <= e <= 1 =
+  main(n,a,f,8,e,-1,1) == 0 && main(n,a,f,9,e,-1,1) == n &&
+  main(n,a,f,12,e,-1,1) == 0 && main(n,a,f,13,e,-1,1) == n
+
+law vertical(n,a,f,d,t)
+  req 0 <= a <= n && 0 <= f <= n && 0 <= d <= 1 && -2 <= t <= n =
+  main(n,a,f,10+d,0,t,1) ==
+    (if t == -1 || t == f { n*d } else { if t == -2 { n } else { t } }) &&
+  main(n,a,f,10+d,1,t,0) == a

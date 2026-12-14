@@ -1,0 +1,28 @@
+law rejected(n,a,f,x,t,l,k)
+  req 0 <= n <= 9223372036854775807 - 4294967295 =
+  (main(n,a,f,x,t,l,k) == -1) ==
+    (a < 0 || a > n || f < 0 || f > n || l < 0 || l > 1 || k < 0 || k > 3 ||
+     !(x == 2 || x == 3 || x == 4 || x == 9 || x == 11) || t < 0 || t > 4294967295 ||
+     (x == 2 && a == f && a > 0 && t > a) ||
+     (x == 3 && a == f && a < n && (t <= a || t > n)) ||
+     (x == 4 && a == f && (t < a || t > n)) ||
+     (x == 4 && l == 1 && min(a,f) == n))
+
+law selection(n,a,f,x,t)
+  req 0 <= a <= n <= 1000000 && 0 <= f <= n && a != f && (x == 2 || x == 3 || x == 9) &&
+      0 <= t <= n =
+  main(n,a,f,x,t,0,0) == min(a,f) && main(n,a,f,x,t,0,1) == max(a,f) - min(a,f) &&
+  main(n,a,f,x,t,0,2) == 0 && main(n,a,f,x,t,0,3) == min(a,f)
+
+law backspace(n,a,t) req 0 < a <= n <= 1000000 && 0 <= t <= a =
+  main(n,a,a,2,t,0,0) == t && main(n,a,a,2,t,0,1) == a - t && main(n,a,a,2,t,0,3) == t
+
+law delete(n,a,t) req 0 <= a < t <= n <= 1000000 =
+  main(n,a,a,3,t,0,0) == a && main(n,a,a,3,t,0,1) == t - a && main(n,a,a,3,t,0,3) == a
+
+law kill(n,a,t,l) req 0 <= a <= t <= n <= 1000000 && 0 <= l <= 1 && (l == 0 || a < n) =
+  main(n,a,a,4,t,l,1) == if t > a { t - a } else { int(l == 1) }
+
+law typed(n,a,f,t) req 0 <= a <= n <= 1000000 && 0 <= f <= n && 0 <= t <= 4294967295 =
+  main(n,a,f,11,t,0,0) == min(a,f) && main(n,a,f,11,t,0,1) == max(a,f) - min(a,f) &&
+  main(n,a,f,11,t,0,2) == t && main(n,a,f,11,t,0,3) == min(a,f) + t

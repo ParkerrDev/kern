@@ -1,0 +1,62 @@
+# One caret motion from field_key. Motions 0 to 5 are Left, Right, word
+# left and right, and the line edges reached by arrow keys. A selection
+# collapses toward the arrow unless the motion extends it. Motions 6 to 9
+# are Home and End at a line edge or the text's ends, 10 and 11 Up and
+# Down, 12 and 13 Up and Down to the text's ends.
+# target is the host's landing: a boundary from 0 to size for motions 0
+# to 7, and for 10 and 11 the layout's landing, -1 without a layout or -2
+# when the layout has no line that way. Fields: 0 anchor, 1 focus.
+fn field_move(size, anchor, focus, motion, extend, target, field) =
+  if 0 <= anchor <= size && 0 <= focus <= size && 0 <= motion <= 13 &&
+     0 <= extend <= 1 && 0 <= field <= 1 &&
+     (if motion <= 7 { 0 <= target <= size } else {
+      if 10 <= motion <= 11 { -2 <= target <= size } else { target == -1 } }) {
+    let low = min(anchor,focus);
+    let high = max(anchor,focus);
+    let down = motion % 2 == 1;
+    let collapse = motion <= 5 && extend == 0 && low != high;
+    let land = if motion <= 7 { target } else {
+      if motion <= 9 { size * int(down) } else {
+      if motion >= 12 || target == -1 { size * int(down) } else {
+      if target == -2 { size } else {
+      if target == focus { size * int(down) } else { target } } } } };
+    let to = if collapse { if down { high } else { low } } else { land };
+    let fields = [if collapse || extend == 0 { to } else { anchor }, to];
+    fields[field]
+  } else { -1 }
+
+# One change from field_key's actions: 2 Backspace, 3 Delete, 4 delete to
+# the line's end (Control-K), 9 cut and 11 typed text. With nothing
+# selected, target is where Backspace deletes back to (at most the caret)
+# or Delete deletes forward to. It is the focus line's end for Control-K
+# and the typed byte count for typed text.
+# newline is 1 when byte min(anchor,focus) is a line feed.
+# Fields: 0 start, 1 removed bytes, 2 inserted bytes, 3 caret.
+fn field_edit(size, anchor, focus, action, target, newline, field) =
+  if 0 <= anchor <= size && 0 <= focus <= size && 0 <= newline <= 1 &&
+     (action == 2 || action == 3 || action == 4 || action == 9 || action == 11) &&
+     0 <= field <= 3 && 0 <= target <= 4294967295 && size <= 9223372036854775807 - 4294967295 {
+    let a = min(anchor,focus);
+    let b = max(anchor,focus);
+    let empty = a == b;
+    let back = action == 2 && empty;
+    let ahead = action == 3 && empty;
+    if (back && a > 0 && target > a) || (ahead && a < size && (target <= a || target > size)) ||
+       (action == 4 && empty && (target < a || target > size)) ||
+       (action == 4 && newline == 1 && a == size) {
+      -1
+    } else {
+      let start = if back && a > 0 { target } else { a };
+      let stop = if back { a } else {
+        if ahead { if a < size { target } else { a } } else {
+        if action == 4 {
+          let end = if empty { target } else { b };
+          if end > a { end } else { a + int(a < size && newline == 1) }
+        } else { b } } };
+      let typed = if action == 11 { target } else { 0 };
+      let changed = stop > start || typed > 0;
+      let fields = [start, stop - start, typed,
+                    if changed || action == 11 { start + typed } else { focus }];
+      fields[field]
+    }
+  } else { -1 }

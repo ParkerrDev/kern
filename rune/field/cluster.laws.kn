@@ -1,0 +1,17 @@
+# main(0,ch) is field_pictographic, main(1,state,ch) field_cluster and
+# main(2,state,start,scalar) field_backspace. The table's contents are
+# checked by the replay; these laws hold for any table.
+law flag(c) = (main(0,c,0,0) == -1) == (c < 0 || c > 1114111) &&
+  (main(0,c,0,0) == -1 || main(0,c,0,0) == 0 || main(0,c,0,0) == 1)
+
+law state(s,c) req 0 <= s <= 63 && 0 <= c <= 1114111 && !(55296 <= c <= 57343) =
+  32 <= main(1,s,c,0) <= 63
+
+law surrogate(s,c) req 55296 <= c <= 57343 = main(1,s,c,0) == -1
+
+law crlf(a,b) req 0 <= a <= b = main(2,main(1,main(1,0,13,0),10,0),a,b) == a
+
+law letters(x,y,a,b) req 97 <= x <= 122 && 97 <= y <= 122 && 0 <= a <= b =
+  main(2,main(1,main(1,0,x,0),y,0),a,b) == b
+
+law modifier(s,a,b) req 0 <= s <= 63 && 0 <= a <= b = main(2,main(1,s,65039,0),a,b) == a

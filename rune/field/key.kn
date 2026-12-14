@@ -1,0 +1,70 @@
+# Rune's chord bits: primary 1, control 2, alt 4, shift 8, super 16.
+# Mods are Rune's raw flags: shift 1, cmd 2, alt 4, ctrl 8, logo 16.
+# This follows a Linux or Windows build. mac selects macOS conventions.
+fn field_held(mods, mac) =
+  if 0 <= mods <= 31 && 0 <= mac <= 1 {
+    let shift = bit(mods,1) != 0;
+    let cmd = bit(mods,2) != 0;
+    let alt = bit(mods,4) != 0;
+    let ctrl = bit(mods,8) != 0;
+    let logo = bit(mods,16) != 0;
+    let bare = cmd && !ctrl && !logo;
+    let control = !bare && (ctrl || cmd);
+    let super = !bare && logo;
+    int(bare) + int(control) * (1 + mac) + int(super) * (16 - 15*mac) +
+      4*int(alt) + 8*int(shift)
+  } else { -1 }
+
+# One key on a plain single-caret field. Keys 0 to 10 are Left, Right, Up,
+# Down, Home, End, Backspace, Delete, Escape, PageUp and PageDown. Key 11
+# is a primary-modifier command and 12 typed text, each with an ASCII
+# character from 33 to 126. Platform 0 is Linux, 1 macOS, 2 Windows.
+# Fields: 0 action, 1 motion or unit, 2 extend, 3 all three packed.
+fn field_key(key, ch, mods, platform, field) =
+  if 0 <= key <= 12 && 0 <= mods <= 31 && 0 <= platform <= 2 && 0 <= field <= 3 &&
+     (if key <= 10 { ch == 0 } else { 33 <= ch <= 126 }) {
+    let mac = int(platform == 1);
+    let held = field_held(mods,mac);
+    let shift = bit(mods,1) != 0;
+    let cmd = bit(mods,2) != 0;
+    let alt = bit(mods,4) != 0;
+    let ctrl = bit(mods,8) != 0;
+    let logo = bit(mods,16) != 0;
+    let c = if 65 <= ch <= 90 { ch + 32 } else { ch };
+    let chord = held - 8*int(shift);
+    # macOS Control-letter bindings act as a key with Shift and maybe Cmd.
+    let bound = mac == 1 && key >= 11 && chord == 2 &&
+      (c == 97 || c == 98 || c == 101 || c == 102 || c == 112 ||
+       c == 110 || c == 100 || c == 104 || c == 107);
+    let edit = !bound &&
+      (if key == 11 { (chord == 0 || chord == 1) && (c == 122 || !shift) } else {
+       key == 12 && chord == 1 && (c == 122 || !shift) });
+    let typed_chord = key == 12 &&
+      (if mac == 1 { bit(held,3) != 0 } else { (bit(held,1) != 0) != (bit(held,4) != 0) });
+    let line = if bound { c == 97 || c == 101 } else {
+      if mac == 1 { bit(held,1) != 0 } else { cmd && !ctrl && !logo } };
+    let word = !bound && (alt || (ctrl && mac == 0));
+    # The key after a binding: a e b f p n d h, then k as 13.
+    let k = if !bound { key } else {
+      if c == 97 || c == 98 { 0 } else { if c == 101 || c == 102 { 1 } else {
+      if c == 112 { 2 } else { if c == 110 { 3 } else {
+      if c == 100 { 7 } else { if c == 104 { 6 } else { 13 } } } } } } };
+    let doc = ctrl || mac == 1;
+    let command = if c == 122 { 6 + int(shift) } else {
+      if c == 121 { 7 * (1 - mac) } else { if c == 97 { 5 } else {
+      if c == 98 || c == 105 || c == 117 { 12 } else {
+      if c == 99 { 8 } else { if c == 120 { 9 } else { 0 } } } } } };
+    let action = if edit { command } else { if typed_chord && !bound { 0 } else {
+      if k <= 5 { 1 } else { if k == 6 { 2 } else { if k == 7 { 3 } else {
+      if k == 8 { 10 } else { if k == 12 { 11 } else { if k == 13 { 4 } else { 0 } } } } } } } };
+    let motion = if action == 1 {
+      if k <= 1 { if line { 4 + k } else { if word { 2 + k } else { k } } } else {
+      if k <= 3 { if line { 10 + k } else { 8 + k } } else {
+      if doc { 4 + k } else { 2 + k } } }
+    } else {
+      if action == 2 { if line { 2 } else { int(word) } } else {
+      if action == 3 { int(word) } else { 0 } } };
+    let extend = int(shift && action == 1);
+    let fields = [action, motion, extend, 1000*action + 10*motion + extend];
+    fields[field]
+  } else { -1 }

@@ -1,0 +1,32 @@
+law rejected(k,c,m,p,f) =
+  (main(k,c,m,p,f) == -1) ==
+    (k < 0 || k > 12 || m < 0 || m > 31 || p < 0 || p > 2 || f < 0 || f > 3 ||
+     (k <= 10 && c != 0) || (k >= 11 && (c < 33 || c > 126)))
+
+law packed(k,c,m,p)
+  req 0 <= k <= 12 && 0 <= m <= 31 && 0 <= p <= 2 &&
+      (if k <= 10 { c == 0 } else { 33 <= c <= 126 }) =
+  main(k,c,m,p,3) == 1000*main(k,c,m,p,0) + 10*main(k,c,m,p,1) + main(k,c,m,p,2) &&
+  0 <= main(k,c,m,p,0) <= 12 && 0 <= main(k,c,m,p,1) <= 13 && 0 <= main(k,c,m,p,2) <= 1
+
+# Plain arrows move one step on every platform; Shift extends.
+law arrows(k,p,s) req 0 <= k <= 3 && 0 <= p <= 2 && 0 <= s <= 1 =
+  main(k,0,s,p,0) == 1 && main(k,0,s,p,1) == k + 8*int(k >= 2) && main(k,0,s,p,2) == s
+
+law escape(m,p) req 0 <= m <= 31 && 0 <= p <= 2 = main(8,0,m,p,3) == 10000
+
+# Word moves use Control off macOS and Option on macOS. Command on macOS
+# reaches the line's edge.
+law words(k,p) req 0 <= k <= 1 && (p == 0 || p == 2) =
+  main(k,0,8,p,1) == 2 + k && main(k,0,4,1,1) == 2 + k && main(k,0,2,1,1) == 4 + k
+
+law typing(c,p) req 33 <= c <= 126 && 0 <= p <= 2 = main(12,c,0,p,0) == 11
+
+law commands(p) req p == 0 || p == 2 =
+  main(11,99,8,p,0) == 8 && main(11,120,8,p,0) == 9 && main(11,97,8,p,0) == 5 &&
+  main(11,122,8,p,0) == 6 && main(11,122,9,p,0) == 7 && main(11,121,8,p,0) == 7 &&
+  main(11,121,8,1,0) == 0
+
+# macOS Control-K deletes to the line's end and Control-A selects to its start.
+law emacs(s) req 0 <= s <= 1 =
+  main(12,107,8+s,1,0) == 4 && main(12,97,8+s,1,3) == 1040 + s
