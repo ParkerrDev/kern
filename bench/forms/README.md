@@ -15,6 +15,10 @@ Totals use `o200k_base`. Count the body when the caller already knows its format
 
 The aggregate hides losses. Kern table bodies beat CSV on four inputs, tied on four and cost more on four. The largest loss was 16 tokens on the missing-value case. The same 12 tables cost 1,848 tokens as Kern bodies and 2,347 in CSV under `p50k_base`. Changing tokenizers changes the counts without adding any independent examples.
 
+The [optimized SVG study](svgo) adds SVGO and pixel checks at six sizes.
+The [binary comparison](binary.md) measures complete files and decode times
+separately from source tokens.
+
 ## Equivalence
 
 * [Tables](../form_tables.py) include dense values, repeated cells, Unicode, nulls, wide columns, embedded newlines and identical sales in two different orders. CSV receives the column types for free. Its blank numeric fields mean null. JSON rows includes one header. JSON and JSONL use keys per record. The [TOON reference implementation](https://github.com/toon-format/toon) reads back its own output. All formats must recover the same column order, row order, types and values within the shared integer range.
