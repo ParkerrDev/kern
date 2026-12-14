@@ -1,0 +1,27 @@
+# Kern goals
+
+Kern aims to be the perfect programming language for agents. People set the desired behavior and review the evidence. Agents should be able to express most work in as few tokens as a Python program, reach assembly-level performance where it matters and get stronger guarantees than Rust. Assembly and literal bytes are optional. The same independently specified behavior should hold on every supported CPU.
+
+## Inspect the open work
+
+```sh
+./goal
+./goal DATA
+./goal RUNE
+./goal X-SLOP100
+./goal --json
+./goal --require-complete
+```
+
+The command reads the [current priorities](docs/goals.json) together with the [evaluation ledger](docs/ledger.json). Use an ID for scope, remaining evidence and a starting point in the repository. The last command exits with status 1 if any project goal or contract target lacks a pass. The two lists overlap, so adding them together cannot give a completion percentage.
+
+## What counts
+
+- **Correct programs.** Measure escapes on independent agent tasks and negative cases. The 100-fold Rust target concerns incorrect solutions that survive the checks. Count refusals, false alarms and failures to complete separately.
+- **Feedback and performance.** Measure clean and incremental builds, runtime, memory, startup and binary size under equivalent constraints. Report the slow cases. Keep the exploratory 10,000-fold feedback target separate from the 100-fold Rust build goal.
+- **Proof and resilience.** Specify accepted states and faults. Report checked properties, examples, counterexamples, the trusted code and unverified assumptions. Cover native instructions, memory, storage, correlated faults, anomalous data, release signing and key establishment separately.
+- **Cost to an agent.** Count the program, its laws, the whole task and all attempts needed for a correct result. Keep tokenizer and model versions fixed during a comparison. Compare [all registered languages](https://parkerrdev.github.io/kern/#compare), including [Blood](https://parkerrdev.github.io/kern/?compare=Blood#compare), and identify unavailable measurements.
+- **Data and design.** Compare [compact declarations](forms) with equivalent inputs using independent decoders, storage and execution tests. The [first format study](bench/forms) covers text representations of data, icons, solids and offline drawing paths.
+- **Real applications.** Match all [Rune workspace members](rune/upstream.json) and their external behavior. Test the [compiler, generated programs and windows](native/desktop) on each platform as separate capabilities.
+
+The [status page](https://parkerrdev.github.io/kern/status.html#goals) separates project priorities from contract 0.1.0. Reproducing a public result does not advance the independent evaluation.

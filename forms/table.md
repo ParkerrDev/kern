@@ -1,0 +1,67 @@
+# Tables
+
+A table body starts with its column names. Each line below the header is
+one record. A caret copies the cell directly above it. A tilde is null.
+
+```text
+item qty
+apples 23
+^ -4
+pears 2
+^ ~
+```
+
+This is an experimental Python reader. From the repository root, load the
+four rows into a fresh in-memory SQLite database and total each item.
+
+```python
+from contextlib import closing
+from forms.table import parse, to_sqlite
+
+stock = parse("item qty\napples 23\n^ -4\npears 2\n^ ~")
+with closing(to_sqlite(stock, "stock")) as db:
+    query = "SELECT item, sum(qty) FROM stock GROUP BY item ORDER BY item"
+    assert db.execute(query).fetchall() == [("apples", 19), ("pears", 2)]
+```
+
+## Reading and writing
+
+`parse(body)` takes the contents between the braces. Use spaces or tabs
+between cells and LF or CRLF between records. Blank lines at either end
+are optional. A missing cell, extra cell or interior blank line is an error.
+The header uses unique names matching `[a-z][a-z0-9_]{0,63}`.
+
+| Input | Value |
+| --- | --- |
+| `0`, `-23`, `42` | Signed 64-bit decimal integer. Omit plus signs, leading zeros and negative zero. |
+| `pacific_northwest` | Bare text matching `[A-Za-z_][A-Za-z0-9_.-]*` |
+| `"001"`, `"two words"`, `"~"`, `"^"` | Text in JSON string syntax. Escape line breaks as `\n`. |
+| `~` | Null, distinct from the empty string `""` |
+| `^` | The previous row's value in this column, including null. Invalid on the first row. |
+
+Text must be valid UTF-8 without NUL. The first non-null value sets a
+column's type to INTEGER or TEXT. Mixing types fails before export.
+`Table.columns`, `Table.rows` and `Table.types` are immutable tuples.
+`encode(table)` returns a canonical body and abbreviates repeated values
+when doing so saves characters. A shorter spelling can still cost the
+same number of tokens.
+
+The limits are 64 columns, 65,536 rows and 262,144 cells in total. Both
+the input and its canonical spelling with all carets expanded must fit in
+8 MiB. Diagnostic line numbers count the header as line 1.
+
+## Export
+
+* `to_sqlite(table, name="data")` returns an open connection. Close it after
+  use. The table uses SQLite STRICT and bound values. Columns containing
+  only nulls get ANY affinity. SQLite reserves the `sqlite_` name prefix.
+* `to_json(table)` emits compact JSON records in row order. A header alone
+  produces an empty array. Use a reader with exact i64 support for large
+  numbers.
+* `to_csv(table)` emits a header and CRLF-terminated records. Null is an
+  unquoted empty field. Empty text is a quoted empty field. CSV readers
+  can collapse those values or skip blank lines. Use the Kern body to
+  preserve types and nulls across readers.
+
+Run `python3 -B -m unittest discover -s tests -p forms_table.py` to check
+the format and exports.

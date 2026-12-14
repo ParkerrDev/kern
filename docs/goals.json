@@ -1,0 +1,100 @@
+[
+  {
+    "id": "AGENT",
+    "goal": "Make compact high-level Kern the default way for agents to produce verified native software.",
+    "evidence": "docs/language.md",
+    "remaining": "Show that independent agents can maintain large projects using concise abstractions. Include their repair attempts, calls to tools and machine-readable diagnoses in the totals.",
+    "status": "OPEN"
+  },
+  {
+    "id": "CHECK",
+    "goal": "Cut escaped defects by 100 times against Rust and make verification part of every build.",
+    "evidence": "evaluation/agents",
+    "remaining": "Run the independent paired trials. Compare equivalent code, withheld tests and misuse cases. An agent must not be able to weaken a separately maintained specification to get a pass.",
+    "status": "OPEN"
+  },
+  {
+    "id": "SPEED",
+    "goal": "Beat C build and execution time, target 100 times Rust build speed and explore 10,000 times Rust feedback speed.",
+    "evidence": "docs/measurements.md",
+    "remaining": "Compare cold, warm and incremental work with equal obligations. Measure check latency separately. Include solver time, linking, startup, binary size and peak memory. Report losses on each task.",
+    "status": "OPEN"
+  },
+  {
+    "id": "PROOF",
+    "goal": "Make mathematical proofs, impossibility claims and executable specifications easier to write and verify than in Lean and Bend.",
+    "evidence": "docs/verification.md",
+    "remaining": "Expand theorem coverage and independent proof replay through generated instructions, runtime and platform interfaces. State the allowed inputs, assumptions and trusted code for each claim.",
+    "status": "OPEN"
+  },
+  {
+    "id": "NATIVE",
+    "goal": "Let an agent specialize one function using checked assembly or literal machine bytes under the same portable law.",
+    "evidence": "examples/ports",
+    "remaining": "Extend instruction coverage, prove register and memory effects, and compare porting effort across CPUs. Keep unrestricted code outside verified claims.",
+    "status": "OPEN"
+  },
+  {
+    "id": "SAFETY",
+    "goal": "Enforce stronger memory and ownership rules than Rust and detect or recover from bounded faults.",
+    "evidence": "docs/security.md",
+    "remaining": "Test lifetimes, aliasing, data rot, bit flips, correlated faults and anomalous readings. State what can be repaired, detected or missed. Verify the cost of every protection.",
+    "status": "OPEN"
+  },
+  {
+    "id": "POSTQUANTUM",
+    "goal": "Protect the release chain and application communication against quantum attacks under explicit threat models.",
+    "evidence": "evaluation/pq",
+    "remaining": "Extend ML-DSA release verification to all supported formats and evaluate key establishment, key custody, rollback and rotation separately.",
+    "status": "OPEN"
+  },
+  {
+    "id": "TOKENS",
+    "goal": "Use the fewest tokens per program, task and correct result across all named languages, including Blood.",
+    "evidence": "docs/tokens.md",
+    "remaining": "Use several tokenizers. Charge briefs, source, specs, generated and consumed context, tool replies and failed attempts. Report unsolved tasks without inventing a cost for a successful answer.",
+    "status": "OPEN"
+  },
+  {
+    "id": "DATA",
+    "goal": "Give lists, typed tables, storage and database queries a compact form that works inside Kern.",
+    "evidence": "forms/table.md",
+    "remaining": "Check lossless values, nulls, schema, Unicode, streaming and queries. Compare CSV, minified JSON, JSONL, TOON and Jak after pinning their grammars. Compare Parquet, Avro, ORC, Feather and Pickle separately on storage, decode cost and fidelity.",
+    "status": "OPEN"
+  },
+  {
+    "id": "VECTOR",
+    "goal": "Express icons and 2D shapes with fewer tokens than equivalent XML and optimized SVG.",
+    "evidence": "forms/icon.md",
+    "remaining": "Compare complete documents over varied held-out icons. Check geometry, styling, raster equivalence across scales, precision, malformed inputs and edit effort.",
+    "status": "OPEN"
+  },
+  {
+    "id": "SOLID",
+    "goal": "Share geometry between 2D drawings and 3D models with precise units, transformations and topology.",
+    "evidence": "forms/solid.md",
+    "remaining": "Verify triangulation, orientation, volume and round trips. Compare equivalent editable constructions and final meshes separately. Extend to curves, assemblies and surface formats.",
+    "status": "OPEN"
+  },
+  {
+    "id": "PATHS",
+    "goal": "Represent toolpaths in fewer tokens than equivalent compact G-code.",
+    "evidence": "forms/path.md",
+    "remaining": "Compare decoded motion, coordinates, units, feed, order and modal state. Require independent machine-specific validation before any physical use.",
+    "status": "OPEN"
+  },
+  {
+    "id": "RUNE",
+    "goal": "Rewrite all of Rune in Kern and match the public behavior of every workspace member.",
+    "evidence": "rune/README.md",
+    "remaining": "Verify the complete API, application lifecycle, rendering, accessibility, editing, device services, tools and examples against the pinned source. Track host code separately.",
+    "status": "OPEN"
+  },
+  {
+    "id": "PORTS",
+    "goal": "Support native development and application delivery on Windows, Linux and macOS across hardware families.",
+    "evidence": "native/desktop",
+    "remaining": "Expand the console subset to full compilers, task runtimes, native windows and packaging. Test real devices, OS versions, CPU extensions and GPU families separately.",
+    "status": "OPEN"
+  }
+]

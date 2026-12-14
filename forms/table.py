@@ -1,0 +1,179 @@
+"""Compact rectangular data for Kern's experimental forms frontend."""
+import json
+import re
+import sqlite3
+from dataclasses import dataclass, field
+
+Cell = int | str | None
+MAX_BYTES = 8 << 20
+MAX_ROWS = 65536
+MAX_COLUMNS = 64
+MAX_CELLS = 1 << 18
+NAME = re.compile(r"[a-z][a-z0-9_]{0,63}")
+WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_.-]*")
+NUMBER = re.compile(r"0|-?[1-9][0-9]*")
+SPACE = re.compile(r"[ \t]+")
+BARE = re.compile(r"[^ \t]+")
+STRING = json.JSONDecoder()
+
+
+def _shape(columns, height):
+    if not 1 <= len(columns) <= MAX_COLUMNS:
+        raise ValueError(f"expected 1 to {MAX_COLUMNS} columns")
+    if any(type(name) is not str or not NAME.fullmatch(name) for name in columns):
+        raise ValueError("expected lowercase column names of at most 64 characters")
+    if len(set(columns)) != len(columns):
+        raise ValueError("duplicate column name")
+    if height > MAX_ROWS or height * len(columns) > MAX_CELLS:
+        raise ValueError(f"table exceeds {MAX_ROWS} rows or {MAX_CELLS} cells")
+
+
+def _literal(value):
+    if value is None:
+        return "~"
+    if isinstance(value, str) and WORD.fullmatch(value):
+        return value
+    return json.dumps(value, ensure_ascii=False)
+
+
+@dataclass(frozen=True, slots=True)
+class Table:
+    columns: tuple[str, ...]
+    rows: tuple[tuple[Cell, ...], ...]
+    types: tuple[str, ...] = field(init=False)
+
+    def __post_init__(self):
+        if type(self.columns) is not tuple or type(self.rows) is not tuple:
+            raise ValueError("columns and rows must be tuples")
+        _shape(self.columns, len(self.rows))
+        kinds = ["ANY"] * len(self.columns)
+        size = len(" ".join(self.columns))
+        for line, row in enumerate(self.rows, 2):
+            if type(row) is not tuple or len(row) != len(self.columns):
+                raise ValueError(f"line {line} expected {len(self.columns)} cells")
+            for i, value in enumerate(row):
+                where = f"line {line} column {self.columns[i]}"
+                if type(value) is int:
+                    if not -(1 << 63) <= value < (1 << 63):
+                        raise ValueError(f"{where} exceeds i64")
+                    kind = "INTEGER"
+                elif type(value) is str:
+                    if "\0" in value or len(value) > MAX_BYTES:
+                        raise ValueError(f"{where} contains NUL or exceeds the size limit")
+                    kind = "TEXT"
+                elif value is None:
+                    kind = kinds[i]
+                else:
+                    raise ValueError(f"{where} expected an integer, text or null")
+                if kinds[i] not in ("ANY", kind):
+                    raise ValueError(f"{where} expected {kinds[i]}, got {kind}")
+                kinds[i] = kind
+                try:
+                    size += 1 + len(_literal(value).encode("utf-8"))
+                except UnicodeEncodeError as exc:
+                    raise ValueError(f"{where} contains an unpaired surrogate") from exc
+                if size > MAX_BYTES:
+                    raise ValueError(f"{where} expanded table exceeds {MAX_BYTES} bytes")
+        object.__setattr__(self, "types", tuple(kinds))
+
+
+def _row(line, number, columns, previous):
+    cells = []
+    pos = 0
+    for i, name in enumerate(columns):
+        space = SPACE.match(line, pos)
+        if space:
+            pos = space.end()
+        where = f"line {number} column {name}"
+        if pos == len(line):
+            raise ValueError(f"{where} missing cell")
+        if line[pos] == '"':
+            try:
+                value, pos = STRING.raw_decode(line, pos)
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"{where} invalid JSON string") from exc
+            if pos < len(line) and line[pos] not in " \t":
+                raise ValueError(f"{where} missing separator after string")
+        else:
+            token = BARE.match(line, pos)
+            word, pos = token[0], token.end()
+            if word == "^":
+                if previous is None:
+                    raise ValueError(f"{where} has no previous row")
+                value = previous[i]
+            elif word == "~":
+                value = None
+            elif WORD.fullmatch(word):
+                value = word
+            elif NUMBER.fullmatch(word):
+                if len(word) > 20:
+                    raise ValueError(f"{where} exceeds i64")
+                value = int(word)
+            else:
+                raise ValueError(f"{where} invalid cell")
+        cells.append(value)
+    if line[pos:].strip(" \t"):
+        raise ValueError(f"line {number} expected {len(columns)} cells")
+    return tuple(cells)
+
+
+def parse(body: str) -> Table:
+    if not isinstance(body, str) or len(body) > MAX_BYTES or len(body.encode("utf-8")) > MAX_BYTES:
+        raise ValueError(f"expected at most {MAX_BYTES} bytes of UTF-8")
+    lines = body.replace("\r\n", "\n").strip(" \t\n").split("\n", MAX_ROWS + 1)
+    columns = tuple(SPACE.split(lines[0].rstrip(" \t"), maxsplit=MAX_COLUMNS))
+    _shape(columns, len(lines) - 1)
+    rows = []
+    for number, line in enumerate(lines[1:], 2):
+        rows.append(_row(line, number, columns, rows[-1] if rows else None))
+    return Table(columns, tuple(rows))
+
+
+def encode(table: Table) -> str:
+    lines = [" ".join(table.columns)]
+    previous = None
+    for row in table.rows:
+        cells = []
+        for i, value in enumerate(row):
+            text = _literal(value)
+            cells.append("^" if previous and value == previous[i] and len(text) > 1 else text)
+        lines.append(" ".join(cells))
+        previous = row
+    return "\n".join(lines)
+
+
+def to_json(table: Table) -> str:
+    records = [dict(zip(table.columns, row)) for row in table.rows]
+    return json.dumps(records, ensure_ascii=False, separators=(",", ":"))
+
+
+def _csv_field(value):
+    if value is None:
+        return ""
+    text = str(value)
+    if not text or any(c in text for c in ',\r\n"'):
+        return '"' + text.replace('"', '""') + '"'
+    return text
+
+
+def to_csv(table: Table) -> str:
+    lines = [",".join(table.columns)]
+    lines.extend(",".join(map(_csv_field, row)) for row in table.rows)
+    # A final single-column NULL needs its own record terminator.
+    return "\r\n".join(lines) + "\r\n"
+
+
+def to_sqlite(table: Table, name: str = "data") -> sqlite3.Connection:
+    if type(name) is not str or not NAME.fullmatch(name) or name.startswith("sqlite_"):
+        raise ValueError("invalid SQLite table name")
+    columns = ", ".join(f'"{col}" {kind}' for col, kind in zip(table.columns, table.types))
+    slots = ",".join("?" for _ in table.columns)
+    db = sqlite3.connect(":memory:")
+    try:
+        with db:
+            db.execute(f'CREATE TABLE "{name}" ({columns}) STRICT')
+            db.executemany(f'INSERT INTO "{name}" VALUES ({slots})', table.rows)
+    except sqlite3.Error:
+        db.close()
+        raise
+    return db

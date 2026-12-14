@@ -1,0 +1,57 @@
+# Data and geometry in Kern
+
+Use one outline for a vector icon, a solid and an offline drawing path. Use the results of a database query in a function. State what the generated program has to prove.
+
+```kern
+icon outline { fP0 0 8 0 8 3 5 3 5 6 0 6 }
+solid panel { extrude outline 4 }
+path trace { follow outline 600 }
+
+fn main() = panel_vertices()
+law count() = main()==2*outline_points()
+law shared(i) req 0<=i<outline_points() =
+  outline_x(i)==trace_x(i) && outline_y(i)==trace_y(i)
+```
+
+This is an **experimental Python frontend** for the assembly compiler. It reads declarations at the start of a Kern file, evaluates queries, builds geometry and translates numeric fields to ordinary Kern functions. `kern` alone reads the resulting program. The frontend, input decoders and exporters remain trusted. For example, the law above compares coordinates after translation. It cannot establish that the original outline was drawn correctly.
+
+## Try the integrated example
+
+Use Python 3.11 or newer on x86-64 Linux. Build the [cross-compiler](../native/desktop) and install the solver. All paths below start at the repository root.
+
+```sh
+make solver cross
+file=forms/examples/panel.kn
+spec=forms/examples/panel.spec.kn
+python3 -B -m forms check "$file" --spec "$spec"
+python3 -B -m forms build "$file" --spec "$spec" --target x86_64-linux -o build/panel
+build/panel 1
+```
+
+The [full program](examples/panel.kn) combines all six kinds of declaration. The query selects two sales in the north region and adds their quantities, 3 and 7. Index 1 selects the unit price 12. The program prints 120. The [independent spec](examples/panel.spec.kn) fixes the price for every valid index and requires -1 everywhere else. Changing a quantity or a price breaks the proof. Changing the path can fail the shared coordinate law even if every price is correct.
+
+Use `lower` to see exactly what Kern checks. The export command converts an individual declaration. It does not check the rest of the program or prove properties of the file it writes.
+
+```sh
+python3 -B -m forms lower "$file"
+python3 -B -m forms export "$file" total json
+python3 -B -m forms export "$file" sales csv
+python3 -B -m forms export "$file" outline svg > build/panel.svg
+python3 -B -m forms export "$file" panel obj > build/panel.obj
+python3 -B -m forms export "$file" trace gcode
+```
+
+## Available declarations
+
+| Form | Example | Numeric functions for a declaration named a |
+| --- | --- | --- |
+| List | `list a { 8 12 14 }` | `a_count()`, `a(i)` |
+| [Table](table.md) | One header line followed by one line per row | `a_rows()`, `a_qty(i)` for a column named qty |
+| [Query](query.md) | `query a { sales ?region=north sum(qty) }` | `a_rows()`, `a_sum_qty(i)` |
+| [Icon](icon.md) | `icon a { O12 12 8 }` | `a_width()`, `a_height()`, `a_shapes()`, also points and x, y for one polygon |
+| [Solid](solid.md) | `solid a { box 8 6 4 }` | `a_vertices()`, `a_faces()`, x, y, z by vertex and a, b, c by triangle |
+| [Path](path.md) | `path a { follow outline 600 }` | `a_count()`, x, y, z, mode and feed by move |
+
+Declare inputs before their uses. A list takes 1 to 256 signed 64-bit integers. All indices start at zero. Each generated lookup has a checked index precondition. Table lookups require a nonempty, non-null integer column. Text and nulls remain available for queries and exports. Arrays longer than 256 entries expose only counts. An icon needs a single closed straight-edged outline for `extrude` or `follow`. The path uses the original coordinates as whole millimetres, positions at the first point and returns to it after tracing the perimeter. The drawing profile is for offline interchange. It has no machine connection or validation for physical operation.
+
+The reader accepts at most 128 forms, 262,144 table and query cells combined, and 8 MiB each for input and expanded source. See the individual formats for their additional limits. The [comparison](../bench/forms) counts both standalone bodies and named declarations, separately from program and task costs.

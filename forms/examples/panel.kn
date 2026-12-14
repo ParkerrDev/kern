@@ -1,0 +1,19 @@
+table sales {
+  id region qty
+  1 north 3
+  2 ^ 7
+  3 south 8
+}
+query total { sales ?region=north sum(qty) }
+list prices { 8 12 14 }
+icon outline { fP0 0 8 0 8 3 5 3 5 6 0 6 }
+solid panel { extrude outline 4 }
+path trace { follow outline 600 }
+
+fn main(i) = if 0<=i<prices_count() { prices(i)*total_sum_qty(0) } else { -1 }
+
+law mesh() = panel_faces()==20 && panel_vertices()==2*outline_points()
+law shared(i) req 0<=i<outline_points() =
+  outline_x(i)==trace_x(i) && outline_y(i)==trace_y(i) &&
+  outline_x(i)==panel_x(i) && outline_y(i)==panel_y(i)
+law closed() = trace_x(0)==trace_x(6) && trace_y(0)==trace_y(6)

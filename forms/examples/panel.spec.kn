@@ -1,0 +1,1 @@
+spec(i) = out == if i==0 {80} else {if i==1 {120} else {if i==2 {140} else {-1}}}
