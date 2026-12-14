@@ -5,6 +5,7 @@ from math import isfinite
 from statistics import median
 
 import normalize_control as control
+from prior_sdk import before_arrays
 from build import SRC
 from counter_memory import identity
 from normalize import BASELINE, CASES, ENGINES, HERE, LABELS, OLD, ROUNDS, edges, fingerprints, fixture, oracle
@@ -129,7 +130,7 @@ def archived_sdk():
 
 
 def sources_at(revision):
-    sources = fingerprints()
+    sources = before_arrays(fingerprints())
     if revision:
         sources.pop(str(BASELINE))
         sources["docs/web/chunks.mjs"] = archived_sdk()
@@ -177,7 +178,7 @@ def check_host(run, reverse, engines):
 
 
 def check_control(run, reference, reverse, *, revision=None):
-    sources = control.sources()
+    sources = before_arrays(control.sources())
     engines, cases = control.ENGINES, control.CASES
     if revision:
         builder = {COMPACT: PAIR_CONTROL, OLD: COMPACT_CONTROL}[revision]

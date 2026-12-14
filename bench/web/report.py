@@ -16,6 +16,8 @@ import events_report
 import signs_report
 import rows_report
 import carry_report
+import arrays_report
+from prior_sdk import before_arrays
 import record_report
 from count_pair import PREVIOUS, previous_driver
 from count_control import CASES as SWAPS, SLOTS
@@ -580,7 +582,7 @@ def transport(rebuilt):
             raise ValueError("Unexpected transport protocol")
         if data["sha256"] != identity:
             raise ValueError("Transport test used a different counter")
-        if current and rebuilt and data["sources"] != hashes():
+        if current and rebuilt and data["sources"] != before_arrays(hashes()):
             raise ValueError("The transport benchmark or SDK changed")
         path = OUT / "count" / "Kern SIMD.wasm" if current and rebuilt else None
         for key in ENGINES:
@@ -611,7 +613,7 @@ def check_file_trial(data, previous, current, rebuilt, *, archived=False):
     block = data["fixture"]["block"]
     calls = data["fixture"]["bytes"] // block
     if current:
-        sources = file_hashes()
+        sources = before_arrays(file_hashes())
         if archived:
             sources["chunks.mjs"] = normalize_report.archived_sdk()
         if data["sources"] != sources:
@@ -915,7 +917,8 @@ def render(rebuilt):
                         "## Scalar time in milliseconds per block", *times,
                         f"## Kern batch time in milliseconds on Node {batch['runtime']}",
                         table(["Task", "Scalar", "SIMD", "Scalar bytes", "SIMD bytes"], simd),
-                        *footprint(), *carry_report.tables(table, RUNTIMES, rebuilt),
+                        *footprint(), *arrays_report.tables(table, RUNTIMES),
+                        *carry_report.tables(table, RUNTIMES, rebuilt),
                         *rows_report.tables(table, RUNTIMES, rebuilt),
                         *signs_report.tables(table, RUNTIMES, rebuilt),
                         *events_report.number_tables(table, RUNTIMES, rebuilt),
@@ -941,7 +944,7 @@ if __name__ == "__main__":
     elif expected != raw:
         raise SystemExit("Results changed. Review them and run python3 bench/web/report.py --write")
     print("Verified 4 runtimes, 6 languages, 7 scalar tasks, 1 shared renderer, 4 SIMD pairs, "
-          "90 builds, 186 first calls, 18 SDK modules, 88 scalar caching rounds, 88 named batch rounds and their pilot, 88 private total rounds, 88 direct entry rounds, 88 signed comparison rounds, 88 rolling sum rounds, 88 Number rounds, "
+          "90 builds, 186 first calls, 18 SDK modules, 88 array rounds, 88 scalar caching rounds, 88 named batch rounds and their pilot, 88 private total rounds, 88 direct entry rounds, 88 signed comparison rounds, 88 rolling sum rounds, 88 Number rounds, "
           "19872 conversion checks, 2240 paint checks, 6264 transport checks, "
           "27720 file counts, six byte count sizes, 40 allocation controls, 3420 paired rounds, "
           "1008 matched rounds and 24 record trials")

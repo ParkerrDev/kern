@@ -9,6 +9,7 @@ from events import NUMBERS, NUMBER_LABELS, NUMBER_MODULES, SRC
 import events_control as control
 import signs
 from footprint import verify as sdk
+from prior_sdk import before_arrays
 from normalize_report import check_host, read
 
 PEERS = ("C", "C++", "Zig", "AssemblyScript", "Rust")
@@ -30,12 +31,14 @@ def schedule(reverse, labels):
 
 
 def before_batches(files):
+    before_arrays(files)
     loader = SRC / "history/63022c6/library.mjs"
     files["docs/web/library.mjs"] = identity(loader.read_bytes())["sha256"]
     return files
 
 
 def archived(files):
+    before_arrays(files)
     # The i64 runs predate the new build mode and the width-aware loader.
     files["bench/web/events.py"] = "60937747acd77e072ff7e6d7c11ddb416daf9d4d1f4f6d8deca4c884790a43f1"
     loader = SRC / "history/a801805/library.mjs"

@@ -19,6 +19,18 @@ The [offline SDK](../../docs/downloads/kern-web.zip) includes a 211-byte [color 
 - [Scalar samples](samples.json) cover seven functions. Kern emits the same normalized bytes as C, C++ and Rust for the range check, division by seven and the bit mask. All six languages agree byte for byte on division by seven. Treat timing differences between identical binaries as noise.
 - [Kern batches](batch.json) compare the scalar and SIMD exports on 524,289 rows, including one leftover row. [The runner](batch.mjs) alternates order, restores the input before each call and compares all outputs afterward. It keeps 31 blocks after six warmups. SIMD lowered each observed median and increased the size of each module. This short run had three host observations and a rising throttle counter.
 
+## Returning results to JavaScript
+
+The [SDK](../../docs/web.md#batch-a-named-export) can return a fresh array with `map` or fill an existing one with `mapInto`. On 4,194,304 rolling sums the new `map` used 128 KiB of Wasm scratch on a fresh instance. The previous SDK needed 16 MiB for i32 and 32 MiB for i64. Both need a full input and result in JavaScript. `mapInto` keeps a full batch in Wasm so a trap cannot publish part of a result to the caller.
+
+The [runner](arrays.js) gives all five peers their compiler-optimized source loops from the [scalar caching study](#keeping-state-in-locals-during-a-batch). Fresh trials include result allocation and copy through 128 KiB blocks. Reuse trials include staging a full input and copying the result back into a supplied array. The previous SDK uses `map` for fresh output and a manual `prepareMap` sequence for reuse. The Wasm code is identical across SDK revisions. All peers use a disjoint scratch region above static storage. The runner reserves the full range for the fixed array signatures used by Zig and Rust.
+
+Each [forward](arrays-forward.json) and [reverse](arrays-reverse.json) schedule has three warmups and eleven retained rounds on each engine. Memory growth, destination initialization, reset and verification are outside the timer. After every trial the runner checks all input and output words, all 64 retained values and whether the result uses the requested buffer. Reversing the schedule changes engine order, instance creation order and the order of each shuffled round.
+
+Both Kern instances had lower [pooled fresh medians](#same-wasm-with-the-previous-sdk) than the previous SDK in all eight cases. Node i64 varied sharply. In the forward schedule A took 20.768 ms against 23.283 ms previously. In reverse it took 21.431 ms against 15.628 ms. The pooled medians for A and B differed by 3.789 ms. Single runs and small changes are unreliable here.
+
+Against the [fastest peer](#returning-arrays), A had two lower fresh medians, one tie and five higher medians. B had three lower and five higher medians. For reusable output A had six lower, one tied and one higher. B had four lower, one tied and three higher. Both instances lost on WebKit i32 in both modes. On this engine the earlier manual reuse sequence was also faster. Worker transfer, short arrays and other applications were outside this timing study.
+
 ## Keeping state in locals during a batch
 
 The [compiler](../../src/wasm_batch.s) can carry private scalar values between rows. In the old optimized V8 code for `map.push`, the loop read the total and cursor from the instance on each accepted reading and wrote both back. The new loop loads those values into locals once. It still reads and replaces each array cell in order. The generated rolling sum grows from 688 to 778 bytes for i32 and from 621 to 707 bytes for i64. The plain scalar builds stay at 430 and 363 bytes respectively.
@@ -376,6 +388,54 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | utf8-vector.wasm | 9 | 8 | 5184 | 5408 | 3396 | 3076 |
 | utf8.wasm | 9 | 8 | 5148 | 5372 | 3360 | 3040 |
 | Total | 372 | 409 | 460532 | 473832 | 276488 | 281280 |
+
+## Returning arrays
+
+Node v26.14.0, Chromium 159.0.8154.58, Firefox 162.0, WebKit 27.2. Median milliseconds per 4,194,304 inputs. Lower is faster. A and B are separate instances of the same Kern module. The last two columns compare each median with the lowest peer median at the displayed precision.
+
+| Output | Width | Engine | Kern A | C | C++ | Zig | AssemblyScript | Rust | Kern B | A vs best | B vs best |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| fresh | i32 | Node | 12.127 | 12.573 | 12.082 | 10.532 | 12.092 | 18.362 | 11.787 | higher | higher |
+| fresh | i32 | Chromium | 14.05 | 13.7 | 13.45 | 13.2 | 16.6 | 21.1 | 13.55 | higher | higher |
+| fresh | i32 | Firefox | 14.0 | 15.0 | 15.0 | 15.0 | 17.0 | 20.0 | 14.0 | lower | lower |
+| fresh | i32 | WebKit | 16.0 | 17.0 | 15.0 | 15.0 | 18.0 | 18.0 | 17.0 | higher | higher |
+| fresh | i64 | Node | 21.407 | 21.105 | 21.142 | 20.863 | 22.184 | 27.608 | 17.618 | higher | lower |
+| fresh | i64 | Chromium | 21.8 | 22.15 | 21.8 | 22.2 | 24.05 | 28.25 | 22.65 | tied | higher |
+| fresh | i64 | Firefox | 22.0 | 24.0 | 24.0 | 23.0 | 24.0 | 29.0 | 22.5 | lower | lower |
+| fresh | i64 | WebKit | 27.0 | 26.0 | 26.5 | 27.0 | 27.0 | 33.0 | 27.0 | higher | higher |
+| reuse | i32 | Node | 10.168 | 10.606 | 10.597 | 10.253 | 11.881 | 16.577 | 10.451 | lower | higher |
+| reuse | i32 | Chromium | 10.05 | 10.75 | 10.85 | 10.4 | 12.75 | 17.3 | 10.55 | lower | higher |
+| reuse | i32 | Firefox | 11.5 | 12.0 | 12.0 | 12.5 | 14.0 | 18.0 | 11.0 | lower | lower |
+| reuse | i32 | WebKit | 14.5 | 14.0 | 12.0 | 12.5 | 16.0 | 16.0 | 15.0 | higher | higher |
+| reuse | i64 | Node | 12.36 | 13.066 | 12.714 | 13.053 | 14.108 | 17.818 | 12.182 | lower | lower |
+| reuse | i64 | Chromium | 12.5 | 13.6 | 13.1 | 12.95 | 15.25 | 18.6 | 12.55 | lower | lower |
+| reuse | i64 | Firefox | 14.0 | 15.0 | 15.5 | 15.0 | 16.0 | 21.5 | 14.0 | lower | lower |
+| reuse | i64 | WebKit | 18.0 | 18.0 | 18.0 | 18.0 | 18.0 | 24.0 | 18.0 | tied | tied |
+
+### Same Wasm with the previous SDK
+
+Previous uses the bindings at `abcddf3`. For fresh output it calls `map`. For reuse it copies through `prepareMap`. Counts give lower, equal and higher times relative to Previous in the 22 matched rounds.
+
+| Output | Width | Engine | Previous | Kern A | A rounds | Kern B | B rounds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| fresh | i32 | Node | 12.862 | 12.127 | 13/0/9 | 11.787 | 15/0/7 |
+| fresh | i32 | Chromium | 15.65 | 14.05 | 15/0/7 | 13.55 | 19/0/3 |
+| fresh | i32 | Firefox | 16.0 | 14.0 | 21/1/0 | 14.0 | 20/0/2 |
+| fresh | i32 | WebKit | 18.0 | 16.0 | 19/2/1 | 17.0 | 18/3/1 |
+| fresh | i64 | Node | 21.711 | 21.407 | 13/0/9 | 17.618 | 10/0/12 |
+| fresh | i64 | Chromium | 24.7 | 21.8 | 19/0/3 | 22.65 | 18/0/4 |
+| fresh | i64 | Firefox | 25.0 | 22.0 | 21/0/1 | 22.5 | 19/1/2 |
+| fresh | i64 | WebKit | 28.0 | 27.0 | 15/5/2 | 27.0 | 13/4/5 |
+| reuse | i32 | Node | 10.124 | 10.168 | 8/0/14 | 10.451 | 7/0/15 |
+| reuse | i32 | Chromium | 10.05 | 10.05 | 12/0/10 | 10.55 | 5/0/17 |
+| reuse | i32 | Firefox | 11.0 | 11.5 | 8/7/7 | 11.0 | 7/9/6 |
+| reuse | i32 | WebKit | 13.5 | 14.5 | 2/6/14 | 15.0 | 1/4/17 |
+| reuse | i64 | Node | 12.535 | 12.36 | 11/0/11 | 12.182 | 10/0/12 |
+| reuse | i64 | Chromium | 12.85 | 12.5 | 12/2/8 | 12.55 | 13/0/9 |
+| reuse | i64 | Firefox | 14.0 | 14.0 | 8/8/6 | 14.0 | 7/7/8 |
+| reuse | i64 | WebKit | 18.0 | 18.0 | 5/7/10 | 18.0 | 8/7/7 |
+
+Host flags include cpu_pressure_over_5pct, cpu_throttle_counter_increased.
 
 ## Private scalars across rows
 
@@ -1646,6 +1706,10 @@ node bench/web/check_carry.mjs "$prior/kern"
 python3 bench/web/carry.py --previous "$prior/kern" --cpu 27
 python3 bench/web/carry.py --previous "$prior/kern" --cpu 27 --reverse
 python3 bench/web/carry_copy.py --cpu 27
+baseline=$(mktemp -d build/array-ref.XXXXXXXX)
+git archive abcddf3 docs/web | tar -x -C "$baseline"
+python3 bench/web/arrays.py --previous "$prior/kern" --baseline "$baseline/docs/web" --cpu 27
+python3 bench/web/arrays.py --previous "$prior/kern" --baseline "$baseline/docs/web" --cpu 27 --reverse
 python3 bench/web/signs.py --previous build/previous-events.zip --build
 python3 bench/web/signs.py --previous build/previous-leaf.zip --build
 python3 bench/web/signs.py --previous build/previous-balance.zip --cpu 27
@@ -1674,6 +1738,8 @@ python3 bench/web/cost.py
 python3 bench/web/cost.py --startup --rounds 31
 python3 bench/web/report.py
 ```
+
+The [array runner](arrays.py) checks the old bindings against [their recorded hashes](prior_sdk.py) before timing. The [report](arrays_report.py) checks the current loader hashes and requires the same compiler versions and module identities as the scalar caching study. Earlier measurements still refer to their original bindings. Run those experiments from the indicated revisions. New array timings and private observer traces go under `build/web-bench/arrays`.
 
 Use `python3 bench/web/carry.py --previous "$prior/kern" --build` for the same rebuild without timing. This prepares both `build/web-bench/rows` and `build/web-bench/carry` for `report.py --rebuilt`. To repeat the original batch timings, run `python3 bench/web/rows.py --cpu 27` with and without `--reverse` at `206e386`.
 

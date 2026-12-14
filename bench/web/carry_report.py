@@ -8,6 +8,7 @@ from counter_memory import identity
 from events_report import check_runs, check_sdk, paired, schedule
 from events import ROUNDS
 import carry_copy
+from prior_sdk import before_arrays
 from normalize_report import check_host, read
 import rows
 
@@ -15,7 +16,7 @@ import rows
 def validate(rebuilt):
     runs = [read(f"carry-{side}.json") for side in ("forward", "reverse")]
     modules = runs[0]["modules"]
-    check_runs(runs, LABELS, COUNT, runs[0], modules, fingerprints())
+    check_runs(runs, LABELS, COUNT, runs[0], modules, before_arrays(fingerprints()))
     if modules.keys() != WIDTHS.keys():
         raise ValueError("Missing scalar caching width")
     previous = read("rows-forward.json")["modules"]

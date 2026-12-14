@@ -9,6 +9,10 @@ const value: bigint = shader.run(2,1,0,0,0)
 const frame = new ImageData(shader.render(8, 4, 0, 0, 0), 8, 4)
 const worker = await createKernWorker(compiled)
 const rows: BigInt64Array = await worker.map(batch.input)
+const resultBuffer: BigInt64Array<ArrayBuffer> = shader.mapInto(batch.input, new BigInt64Array(2))
+const moved: BigInt64Array<ArrayBuffer> = await worker.mapTransferred(batch.input.slice())
+// @ts-expect-error Shared buffers cannot be transferred
+worker.mapTransferred(new BigInt64Array(new SharedArrayBuffer(40)))
 worker.close()
 
 // @ts-expect-error Kern words are signed BigInts or safe integers
@@ -75,6 +79,9 @@ const batchRGBA = colors.bindMap('rgba', 4)
 const packed: BigInt64Array = batchRGBA.map(new BigInt64Array(8))
 const batchLuma = colors.bindMapI32('luma', 3)
 const shades: Int32Array = batchLuma.prepareMap(2).run()
+const reused: Int32Array<ArrayBuffer> = batchLuma.mapInto(new Int32Array(6),new Int32Array(2))
+// @ts-expect-error A destination must have the method's width
+batchLuma.mapInto(shades, packed)
 // @ts-expect-error Number batches cannot take i64 input
 batchLuma.map(packed)
 // @ts-expect-error Full-width batches require BigInt64Array

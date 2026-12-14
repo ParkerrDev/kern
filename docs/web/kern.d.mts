@@ -19,6 +19,8 @@ export interface KernKernel {
   run(...args: KernWord[]): bigint
   prepareMap(count: number): KernBatch
   map(rows: BigInt64Array, count?: number): BigInt64Array<ArrayBuffer>
+  /** Write after all rows succeed. The destination length sets the row count. */
+  mapInto<D extends BigInt64Array>(rows: BigInt64Array, destination: D): D
   /** Borrowed RGBA pixels, valid until the next write or memory growth. */
   render(width: number, height: number, ...args: KernWord[]): Uint8ClampedArray<ArrayBuffer>
 }
@@ -27,6 +29,8 @@ export interface KernWorker {
   readonly arity: number
   run(...args: KernWord[]): Promise<bigint>
   map(rows: BigInt64Array, count?: number): Promise<BigInt64Array<ArrayBuffer>>
+  /** Transfer the complete input buffer. Sending detaches it even if execution fails. */
+  mapTransferred(rows: BigInt64Array<ArrayBuffer>, count?: number): Promise<BigInt64Array<ArrayBuffer>>
   render(width: number, height: number, ...args: KernWord[]): Promise<Uint8ClampedArray<ArrayBuffer>>
   close(reason?: Error): void
 }

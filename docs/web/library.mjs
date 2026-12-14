@@ -1,4 +1,4 @@
-import { compileKern } from './kern.mjs'
+import { compileKern, createKernMap } from './kern.mjs'
 
 // (module (memory 0) (memory 0)). Only batched tasks need two memories.
 export function supportsKernTaskBatches() {
@@ -70,35 +70,7 @@ export async function loadKernLibrary(source) {
     const memory = api.memory
     const run = api[name === 'main' ? 'map' : 'map.' + name]
     if (!memory || typeof run !== 'function') throw new TypeError('Build with --batch to map rows')
-    const stride = Math.max(1, arity) * Type.BYTES_PER_ELEMENT
-    function prepareMap(count) {
-      if (!Number.isSafeInteger(count) || count < 0 || count > Math.floor(32767 * 65536 / stride)) {
-        throw new RangeError('Invalid Kern row count')
-      }
-      const extra = count * stride - memory.buffer.byteLength
-      if (extra > 0) memory.grow(Math.ceil(extra / 65536))
-      const buffer = memory.buffer
-      const input = new Type(buffer, 0, arity * count)
-      const output = new Type(buffer, 0, count)
-      return {
-        input,
-        run() {
-          if (memory.buffer !== buffer) throw new Error('Memory grew, call prepareMap again')
-          run(count)
-          return output
-        },
-      }
-    }
-    function map(rows, count = arity ? rows?.length / arity : 0) {
-      if (!(rows instanceof Type) || !Number.isSafeInteger(count) || count < 0 ||
-          rows.length !== arity * count) {
-        throw new TypeError(`Expected complete ${Type.name} rows of width ${arity}`)
-      }
-      const prepared = prepareMap(count)
-      prepared.input.set(rows)
-      return prepared.run().slice()
-    }
-    return { map, prepareMap }
+    return createKernMap(memory, run, arity, Type)
   }
   return {
     module, instance, bind, bindI32,

@@ -714,6 +714,7 @@ async function namedBatches() {
     assert.throws(()=>ok.prepareMap(0).run(),trap)
     assert.throws(()=>task.bindI32('bump',1)(1),trap)
   }
+  await arrayFaults(mod)
   const fresh = await loadKernLibrary(mod)
   const rows = fresh.bindMapI32('bump',1).prepareMap(3)
   rows.input.set([2,2147483647,5])
@@ -722,6 +723,40 @@ async function namedBatches() {
   assert.throws(()=>fresh.instance.exports.index(0n),trap)
   assert.throws(()=>rows.run(),trap)
   console.log('Named Wasm batches, private memory, growth and fault closure passed')
+}
+
+async function arrayFaults(mod) {
+  const trap = WebAssembly.RuntimeError
+  const app = await loadKernLibrary(mod)
+  const bump = app.bindMapI32('bump',1)
+  const input = Int32Array.of(4,2147483647,6)
+  const detached = new Int32Array(3)
+  structuredClone(detached.buffer,{transfer:[detached.buffer]})
+  for (const invalid of [null,[],new Int32Array(2),new Uint32Array(3),detached,bump.prepareMap(3).input]) {
+    assert.throws(()=>bump.mapInto(input,invalid),TypeError)
+  }
+  assert.throws(()=>bump.mapInto(new Int32Array(),detached),TypeError)
+  assert.equal(app.bind('divide',1)(1),0n)
+  assert.throws(()=>bump.mapInto(input,input),trap)
+  assert.deepEqual([...input],[4,2147483647,6])
+  assert.throws(()=>bump.mapInto(new Int32Array(),new Int32Array()),trap)
+
+  const count = 131075
+  const late = await loadKernLibrary(mod)
+  const values = new Int32Array(count).fill(3)
+  values[count-1] = 2147483647
+  const tiled = late.bindMapI32('bump',1)
+  assert.throws(()=>tiled.map(values),trap)
+  assert.equal(late.instance.exports.memory.buffer.byteLength,131072)
+  assert.throws(()=>tiled.map(new Int32Array()),trap)
+  assert.equal(values[0],3)
+  const wide = await loadKernLibrary(mod)
+  const results = new BigInt64Array(count).fill(123n)
+  const words = new BigInt64Array(count*2).fill(5n)
+  words[words.length-2] = hi
+  assert.throws(()=>wide.bindMap('sum',2).mapInto(words,results),trap)
+  assert.ok(results.every(x=>x===123n))
+  assert.throws(()=>wide.instance.exports.index(0n),trap)
 }
 
 async function numberExports() {
@@ -1110,6 +1145,36 @@ async function preparedBatches() {
   assert.throws(() => batch.run(), /prepareMap/)
   const fixed = await build(program('fn main() = 42'), ['--batch'])
   assert.deepEqual([...fixed.prepareMap(3).run()], [42n,42n,42n])
+  assert.ok(fixed.map(new BigInt64Array(),65537).every(x=>x===42n))
+  assert.throws(()=>fixed.map(new BigInt64Array(),2**28),RangeError)
+  assert.deepEqual([...fixed.mapInto(new BigInt64Array(),new BigInt64Array(2))],[42n,42n])
+  await ownedResults(simd.module)
+}
+
+async function ownedResults(module) {
+  const app = await loadKern(module)
+  const count = 30001
+  const backing = new BigInt64Array(count*3+2).fill(-1n)
+  const rows = backing.subarray(1,-1)
+  const expected = BigInt64Array.from({length:count},(_,i)=>BigInt(i))
+  for (let i=0;i<count;i++) rows.set([hi,expected[i],lo],3*i)
+  const saved = app.map(rows)
+  assert.deepEqual(saved,expected)
+  assert.equal(app.instance.exports.memory.buffer.byteLength,131072)
+  assert.throws(()=>app.map(rows.subarray(1)),TypeError)
+  const overlap = backing.subarray(5,count+5)
+  assert.equal(app.mapInto(rows,overlap),overlap)
+  assert.deepEqual(overlap,expected)
+  assert.equal(backing[4],hi)
+  assert.equal(backing[count+5],lo)
+  const prepared = app.prepareMap(count)
+  prepared.input.fill(-7n)
+  assert.ok(app.map(prepared.input).every(x=>x===-7n))
+  assert.throws(()=>app.mapInto(rows,prepared.input.subarray(0,count)),/scratch/)
+  const shared = new BigInt64Array(new SharedArrayBuffer(24))
+  shared.set([2n,0n,1n])
+  assert.deepEqual([...app.map(shared)],[1n])
+  assert.deepEqual(saved,expected)
 }
 
 async function scheduledValues() {

@@ -35,6 +35,9 @@ self.onmessage = async ({ data: { id, action, args } }) => {
       result = kernel.run(...args)
     } else if (action === 'map') {
       result = kernel.map(...args)
+    } else if (action === 'mapTransferred') {
+      const [rows] = args
+      result = kernel.arity === 1 ? kernel.mapInto(rows, rows) : kernel.map(...args)
     } else if (action === 'render') {
       result = kernel.render(...args).slice()
     } else {

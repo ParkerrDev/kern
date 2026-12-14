@@ -164,7 +164,19 @@ console.log(sums) // Int32Array [5, 12, -1, 15]
 console.log(meter.bindI32('recent', 1)(0)) // 3
 ```
 
-`map` copies the rows and returns an independent result. Supply the count explicitly for a zero-argument method, for example `meter.bindMapI32('reset', 0).map(new Int32Array(), 2)` on the batch build. To reuse storage, call `const block = luma.prepareMap(2)`, fill `block.input` with six signed integers and read the two results from `block.run()`. Every method on one instance shares this scratch space. Copy any borrowed results before refilling it. Prepare again after memory grows.
+`map` returns an independent result. For a method with no arguments, pass an explicit row count, as in `meter.bindMapI32('reset', 0).map(new Int32Array(), 2)`. For ordinary external arrays above 512 KiB of packed rows, the SDK processes whole rows in blocks of at most 128 KiB. The result still holds every row in order. Shared input and views into the instance's own memory use a single full batch.
+
+Use `mapInto` to reuse an output array. Its length sets the row count, including for zero arguments. Use the same signed array type for both arguments.
+
+```js
+const pixels = Int32Array.of(255, 0, 0, 0, 0, 255)
+const output = new Int32Array(2)
+luma.mapInto(pixels, output) // returns output containing 77 and 29
+```
+
+The SDK stages the complete input before writing to the destination, so the views may overlap. It copies the results back only after every row succeeds. The destination must be outside this instance's scratch memory. When sharing arrays between agents, synchronize access to the arrays yourself.
+
+To work directly in Wasm memory, call `const block = luma.prepareMap(2)`, fill `block.input` with six signed integers and read the two results from `block.run()`. Every method on one instance shares this scratch space. Copy any borrowed results before refilling it. Prepare again after memory grows.
 
 Only batched tasks require WebAssembly multi-memory. The public buffer is separate from the private task state and tables. The SDK rejects wrong widths, incomplete rows and oversized counts before entering Wasm. A raw extent error traps before the first row. A trap during a row can leave a completed prefix in scratch memory. The SDK throws and a faulted task stays closed, including for empty batches. Create a fresh instance to recover.
 
@@ -185,7 +197,7 @@ const rows = BigInt64Array.of(8n, 2n, 5n, 9n, 0n, -3n)
 console.log(median.map(rows)) // BigInt64Array [5n, 0n]
 ```
 
-`map` computes every row inside Wasm. The helper copies inputs in and returns an independent result array. For zero-argument programs pass an empty array and an explicit row count.
+`map` computes every row inside Wasm. The helper copies inputs in and returns an independent result array. For zero-argument programs pass an empty array and an explicit row count. To reuse an existing output, call `median.mapInto(rows, output)` with one `BigInt64Array` element per row. The [same rules](#batch-a-named-export) apply to named exports and `main`.
 
 To skip both copies, fill a batch in Wasm memory. A hot loop can refill the same input and call `run()` repeatedly.
 
@@ -239,6 +251,8 @@ canvas.getContext('2d').putImageData(frame, 0, 0)
 ## Move work off the main thread
 
 Keep [worker.mjs](web/worker.mjs) beside [kern.mjs](web/kern.mjs). Share a compiled module across workers. Each instance has separate memory. Calls return promises. The worker transfers independent output buffers back to the caller.
+
+`createKernWorker` runs a pure `main` in a module worker. With a batch build, `await worker.map(rows)` keeps your input. Use `await worker.mapTransferred(rows)` to give the worker a whole `BigInt64Array` buffer. The call checks row width, count and buffer coverage before sending. A successful send detaches all your views even if the computation later traps. A unary worker reuses the transferred input for the result. The worker still copies rows through Wasm memory.
 
 ```js
 import { compileKern, createKernWorker } from './kern.mjs'

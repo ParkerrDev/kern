@@ -10,6 +10,8 @@ export function supportsKernTaskBatches(): boolean
 export interface KernMap<T extends Int32Array | BigInt64Array> {
   /** Copy input and return an independent result. Supply a count for zero arguments. */
   map(rows: T, count?: number): T
+  /** Write after all rows succeed. The destination length sets the row count. */
+  mapInto<D extends T>(rows: T, destination: D): D
   /** All prepared maps share scratch space. Prepare again after memory growth. */
   prepareMap(count: number): { readonly input: T, run(): T }
 }

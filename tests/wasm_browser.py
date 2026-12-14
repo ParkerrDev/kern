@@ -196,6 +196,14 @@ def test_batches(page):
       const read = app.bindMapI32('recent',1)
       if (read.map(Int32Array.of(0,1,63,64)).join() !== '5,1,1,-1') return false
       const api = app.instance.exports
+      api.reset()
+      const source = new Int32Array(131077).fill(1)
+      source[32767] = 2
+      const totals = push.map(source)
+      if (totals[32768] !== 65 || totals.at(-1) !== 64 || source[32768] !== 1) return false
+      if (api.memory.buffer.byteLength !== 131072) return false
+      const overlap = Int32Array.of(2,3,4)
+      if (push.mapInto(overlap,overlap) !== overlap || overlap.join() !== '65,67,70') return false
       try { api['map.push'](-1); return false } catch (e) { if (!(e instanceof WebAssembly.RuntimeError)) throw e }
       try { api.reset() } catch (e) { return e instanceof WebAssembly.RuntimeError }
       return false
@@ -325,12 +333,40 @@ def test_method_faults(page, output):
         }""", list(output.read_bytes()))
 
 
+def test_worker_arrays(page, output):
+    subprocess.run(["./kern", "build", "bench/clamp.kn", "--target", "wasm32",
+                    "--batch", "-o", output], check=True)
+    assert page.evaluate("""async bytes => {
+      const {createKernWorker} = await import('./kern.mjs')
+      const job = await createKernWorker(new Uint8Array(bytes))
+      const values = BigInt64Array.of(-1n,40n,101n)
+      try {
+        for (const attempt of [()=>job.mapTransferred(values.subarray(1)),
+                               ()=>job.mapTransferred(values,2),
+                               ()=>job.mapTransferred(new Int32Array(3))]) {
+          try { await attempt(); return false } catch (e) { if (!(e instanceof TypeError)) throw e }
+        }
+        if ((await job.map(values)).join() !== '0,40,100' || values.join() !== '-1,40,101') return false
+        const result = job.mapTransferred(values)
+        if (values.byteLength !== 0 || (await result).join() !== '0,40,100') return false
+        if ((await job.mapTransferred(new BigInt64Array())).length) return false
+        job.close()
+        const kept = BigInt64Array.of(1n)
+        try { await job.mapTransferred(kept) } catch { return kept[0] === 1n }
+        return false
+      } finally {
+        job.close()
+      }
+    }""", list(output.read_bytes()))
+
+
 def test_vector(page):
     with tempfile.TemporaryDirectory(dir="build") as tmp:
         output = Path(tmp) / "median.wasm"
         test_library(page, output)
         test_rolling(page, output)
         test_batches(page)
+        test_worker_arrays(page, output)
         test_method_faults(page, output)
         test_chunks(page, output)
         subprocess.run(["./kern", "build", "bench/median.kn", "--target", "wasm32",
@@ -410,12 +446,15 @@ def test_view(browser, width):
       const [word, batch, frame] = await Promise.all([
         worker.run(1,0,4,5,6), worker.map(rows), worker.render(2,2,4,5,6)
       ])
+      const sent = rows.slice()
+      const moved = await worker.mapTransferred(sent)
       const failed = await worker.run(1).then(() => false, () => true)
       const cloneError = await worker.run(() => {}).then(() => false, () => true)
       const recovered = await worker.run(0,1,4,5,6)
       worker.close()
       const closed = await worker.run(1,0,4,5,6).then(() => false, () => true)
-      return failed && cloneError && closed && recovered === values[1] && batch[0] === values[0] &&
+      return sent.byteLength === 0 && moved.join() === values.join() && rows.length === 10 &&
+             failed && cloneError && closed && recovered === values[1] && batch[0] === values[0] &&
              word === values[0] && frame.length === 16 && frame[4] === rgba[4] &&
              values[0] === BigInt(view.getUint32(4,true)) &&
              values[1] === BigInt(view.getUint32(3840,true)) &&

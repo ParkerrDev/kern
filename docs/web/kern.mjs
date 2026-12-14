@@ -37,6 +37,95 @@ function argumentsOf(values, count) {
   return values.map(word)
 }
 
+function reserve(memory, bytes) {
+  if (bytes > 32767 * 65536) throw new RangeError('Batch exceeds Wasm memory limit')
+  const extra = bytes - memory.buffer.byteLength
+  if (extra > 0) memory.grow(Math.ceil(extra / 65536))
+  return memory.buffer
+}
+
+// Take a plain view up front. Subclass accessors and slice hooks must not
+// run between rows of a stateful call or redirect the final write.
+const typed = Object.getPrototypeOf(Int32Array.prototype)
+function viewOf(Type, array) {
+  if (!(array instanceof Type) || Reflect.get(typed, Symbol.toStringTag, array) !== Type.name) {
+    throw new TypeError(`Expected ${Type.name}`)
+  }
+  typed.values.call(array) // Reject detached or out-of-bounds views, even for zero rows.
+  return new Type(Reflect.get(typed, 'buffer', array), Reflect.get(typed, 'byteOffset', array),
+    Reflect.get(typed, 'length', array))
+}
+
+function checkRows(rows, count, arity) {
+  if (!Number.isSafeInteger(count) || count < 0 || rows.length !== arity * count) {
+    throw new TypeError(`Expected complete rows of width ${arity}`)
+  }
+  if (Math.max(1, arity) * count * rows.BYTES_PER_ELEMENT > 32767 * 65536) {
+    throw new RangeError('Batch exceeds Wasm memory limit')
+  }
+}
+
+// Shared by main and named library exports. A prepared batch always owns
+// the full scratch range. Only independent results can use smaller blocks.
+export function createKernMap(memory, run, arity, Type) {
+  const width = Type.BYTES_PER_ELEMENT
+  const stride = Math.max(1, arity) * width
+
+  function prepareMap(count) {
+    if (!memory || typeof run !== 'function') throw new TypeError('Build with --batch to map rows')
+    if (!Number.isSafeInteger(count) || count < 0) throw new RangeError('Invalid Kern row count')
+    const buffer = reserve(memory, count * stride)
+    const input = new Type(buffer, 0, arity * count)
+    const output = new Type(buffer, 0, count)
+    return {
+      input,
+      run() {
+        if (memory.buffer !== buffer) throw new Error('Memory grew, call prepareMap again')
+        run(count)
+        return output
+      },
+    }
+  }
+
+  function map(input, count) {
+    const rows = viewOf(Type, input)
+    if (count === undefined) count = arity ? rows.length / arity : 0
+    checkRows(rows, count, arity)
+    // Snapshot shared input and scratch aliases before the first row.
+    if (count * stride <= 512 * 1024 || !(rows.buffer instanceof ArrayBuffer) ||
+        rows.buffer === memory?.buffer) {
+      const batch = prepareMap(count)
+      batch.input.set(rows)
+      return batch.run().slice()
+    }
+    const size = Math.floor(128 * 1024 / stride)
+    const full = prepareMap(size)
+    const tail = count % size ? prepareMap(count % size) : full
+    const result = new Type(count)
+    for (let start = 0; start < count; start += size) {
+      const part = start + size <= count ? full : tail
+      const offset = rows.byteOffset + start * arity * width
+      part.input.set(new Type(rows.buffer, offset, part.input.length))
+      result.set(part.run(), start)
+    }
+    return result
+  }
+
+  function mapInto(input, destination) {
+    const rows = viewOf(Type, input)
+    const output = viewOf(Type, destination)
+    checkRows(rows, output.length, arity)
+    if (output.buffer === memory?.buffer) throw new TypeError('Destination aliases Wasm scratch')
+    const batch = prepareMap(output.length)
+    batch.input.set(rows)
+    // Publish only after every row succeeds, including for overlapping views.
+    output.set(batch.run())
+    return destination
+  }
+
+  return { prepareMap, map, mapInto }
+}
+
 export async function loadKern(source) {
   const module = await compileKern(source)
   const instance = await WebAssembly.instantiate(module)
@@ -44,45 +133,10 @@ export async function loadKern(source) {
   if (typeof main !== 'function') throw new TypeError('Missing Kern main export')
   const arity = main.length
 
-  function reserve(bytes) {
-    if (bytes > 32767 * 65536) throw new RangeError('Batch exceeds Wasm memory limit')
-    const extra = bytes - memory.buffer.byteLength
-    if (extra > 0) memory.grow(Math.ceil(extra / 65536))
-    return memory.buffer
-  }
-
-  function prepareMap(count) {
-    if (!map) throw new TypeError('Build with --batch to map rows')
-    if (!Number.isSafeInteger(count) || count < 0) throw new RangeError('Invalid row count')
-    const buffer = reserve(Math.max(1, arity) * count * 8)
-    const input = new BigInt64Array(buffer, 0, arity * count)
-    const output = new BigInt64Array(buffer, 0, count)
-    return {
-      input,
-      run() {
-        if (memory.buffer !== buffer) throw new Error('Memory grew, call prepareMap again')
-        map(count)
-        return output
-      },
-    }
-  }
-
   return {
-    module, instance, arity, prepareMap,
+    module, instance, arity, ...createKernMap(memory, map, arity, BigInt64Array),
     run(...args) {
       return main(...argumentsOf(args, arity))
-    },
-    // One row per invocation. Return an independent copy so later calls
-    // and memory growth cannot change prior results.
-    map(rows, count = arity ? rows.length / arity : 0) {
-      if (!map) throw new TypeError('Build with --batch to map rows')
-      if (!(rows instanceof BigInt64Array) || !Number.isSafeInteger(count) ||
-          count < 0 || rows.length !== arity * count) {
-        throw new TypeError(`Expected complete BigInt64Array rows of width ${arity}`)
-      }
-      const batch = prepareMap(count)
-      batch.input.set(rows)
-      return batch.run().slice()
     },
     // Borrowed RGBA8 bytes. Copy with slice() to keep a frame.
     render(width, height, ...uniforms) {
@@ -92,7 +146,7 @@ export async function loadKern(source) {
       }
       const args = argumentsOf(uniforms, arity - 2)
       const size = width * height * 4
-      const buffer = reserve(size)
+      const buffer = reserve(memory, size)
       render(width, height, ...args)
       return new Uint8ClampedArray(buffer, 0, size)
     },
@@ -278,6 +332,15 @@ async function createWorker(source, stream) {
     return { arity, close,
       run: (...args) => call('run', args),
       map: (...args) => call('map', args),
+      async mapTransferred(input, count) {
+        const rows = viewOf(BigInt64Array, input)
+        if (count === undefined) count = arity ? rows.length / arity : 0
+        checkRows(rows, count, arity)
+        if (!(rows.buffer instanceof ArrayBuffer) || rows.byteLength !== rows.buffer.byteLength) {
+          throw new TypeError('Transfer requires a complete ArrayBuffer')
+        }
+        return call('mapTransferred', [rows, count], [rows.buffer])
+      },
       render: (...args) => call('render', args),
     }
   } catch (error) {

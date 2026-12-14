@@ -5,6 +5,7 @@ from counter_memory import identity
 from carry import BASE, HERE as CARRY
 from events_report import check_runs, paired
 from normalize_report import read
+from prior_sdk import before_arrays
 from rows import COPIES, COUNT, EVENT_COUNT, HERE, LABELS, MODES, NAMES, PEERS, WIDTHS, fingerprints
 
 
@@ -12,7 +13,7 @@ def validate(rebuilt):
     runs = [read(f"rows-{side}.json") for side in ("forward", "reverse")]
     pilot = [read(f"rows-pilot-{side}.json") for side in ("forward", "reverse")]
     modules = runs[0]["modules"]
-    inputs = fingerprints()
+    inputs = before_arrays(fingerprints())
     # The historical driver predates the compiler-optimized peer loops.
     inputs["bench/web/rows.js"] = "ac05e98a9cae63c24b1700d7e98c603c545971aa7f6901898eabdb0741052d78"
     check_runs(runs, LABELS, COUNT, runs[0], modules, inputs)
