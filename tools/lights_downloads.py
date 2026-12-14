@@ -46,10 +46,14 @@ def archive(root, receipt, revision):
     files["LICENSE"] = (ROOT / "rune/LICENSE").read_bytes()
     files["README.txt"] = (f"Rune Lights for {name}\n\nUnsigned experimental kit.\n{START[system]}\n"
                            f"\nhttps://github.com/ParkerrDev/kern/tree/{revision}/rune\n").encode()
+    return pack(f"lights-{name}", files)
+
+
+def pack(directory, files):
     stream = io.BytesIO()
     with ZipFile(stream, "w", ZIP_STORED) as package:
         for path, data in sorted(files.items()):
-            info = ZipInfo(f"lights-{name}/{path}")
+            info = ZipInfo(f"{directory}/{path}")
             info.external_attr = 0o100644 << 16
             package.writestr(info, data)
     return stream.getvalue()

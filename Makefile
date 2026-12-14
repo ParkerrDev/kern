@@ -387,6 +387,7 @@ desktop-test: kern-cross
 
 rune-test: kern-cross
 	python3 -B rune/test.py
+	lean -j1 -DwarningAsError=true proofs/Todo.lean
 
 todo: kern-cross
 	python3 -B -m rune.todo.build

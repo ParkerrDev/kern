@@ -6388,6 +6388,14 @@ const kernData = {
         "x86_64-linux": 36808,
         "x86_64-macos": 68432,
         "x86_64-windows": 20480
+      },
+      "todo": {
+        "aarch64-linux": 75016,
+        "aarch64-macos": 126512,
+        "aarch64-windows": 37888,
+        "x86_64-linux": 52992,
+        "x86_64-macos": 82912,
+        "x86_64-windows": 34304
       }
     },
     "travel": [

@@ -124,7 +124,7 @@ From x86-64 Linux, Kern can [build console programs](native/desktop) for Linux, 
 
 | Example | What to try |
 | --- | --- |
-| [Rune](rune) | [Step through a switch animation](https://parkerrdev.github.io/kern/#ports) or open the GTK window on Linux. |
+| [Rune](rune) | [Step through a switch animation](https://parkerrdev.github.io/kern/#ports) or [try the Todo app](https://parkerrdev.github.io/kern/?program=todo#ports) on Linux, macOS or Windows. |
 | [Linux tools](utilities) | Search with `lgrep`, browse files with `lls` and `lfind`, or fetch a URL with `lfetch`. |
 | [Geometry](forms) | Turn one outline into an icon, a solid and a drawing path with the Python frontend. |
 | [Sensors](examples/sensors.kn) | Take the median of three readings and protect it against a bit flip. |
@@ -139,7 +139,9 @@ Kern is experimental. Its [proofs](docs/verification.md) cover specific properti
 
 In the [partial Rune port](rune), Kern handles layout, clicks, keyboard input, accessibility state and spring motion. On x86-64 Linux with Clang and GTK 4 development files, run `make solver hello` followed by `./build/rune-hello`. Click the Lights switch or press Space or Return.
 
-Run `make rune-test` for the library tests. After `make cross`, run `python3 -B -m bench.desktop` to build the five console programs, including the switch logic, for all six targets.
+Run `make solver todo` and `./build/rune-todo` to [try a scrolling list](rune/todo) with keyboard navigation and two animation modes.
+
+Run `make rune-test` for the library and application tests and the Lean list proof. After `make cross`, run `python3 -B -m bench.desktop` to build the five console programs, including the switch logic, for all six targets.
 
 ### Linux tools
 

@@ -538,13 +538,14 @@ function showDesktop() {
   const labels = {linux: "Linux", macos: "macOS", windows: "Windows"};
   const notes = {
     application: "The app uses the same checked switch logic on each OS for a given CPU. Drag through 66 recorded frames of motion.",
+    todo: "The Linux app starts with one of three tasks done. All six builds matched the final state of 44 Rune scenarios, including edge clicks and edits to a scrolled list.",
     lights: "Drag through 66 recorded frames after a click. Kern computes the spring’s position at 60 steps per second.",
     clamp: "Values below zero become zero. Values above 100 become 100. Every other input stays unchanged.",
     median: "Return the middle reading, even if two readings tie. The spec covers all signed 64-bit triples.",
     interval: "Return 1 when the middle argument lies in the closed interval from the first to the last. Reversed bounds return 0.",
     odd: "Double the input and add one with 64-bit wraparound. Each CPU uses different checked assembly and literal instruction bytes."
   };
-  $("port-name").textContent = name === "application" ? "Lights app" : name;
+  $("port-name").textContent = name === "application" ? "Lights app" : name === "todo" ? "Todo app" : name;
   $("port-results").replaceChildren();
   for (const [system, label] of Object.entries(labels)) {
     const row = document.createElement("tr");
@@ -560,7 +561,12 @@ function showDesktop() {
     $("port-results").append(row);
   }
   $("spring").hidden = name !== "lights" && name !== "application";
+  $("todo-preview").hidden = name !== "todo";
   $("port-description").textContent = notes[name];
+}
+const requestedProgram = new URLSearchParams(location.search).get("program");
+if ([...$("port-program").options].some(option => option.value === requestedProgram)) {
+  $("port-program").value = requestedProgram;
 }
 $("port-program").addEventListener("change", showDesktop);
 $("frame").addEventListener("input", showFrame);

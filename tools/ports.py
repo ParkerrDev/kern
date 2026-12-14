@@ -10,6 +10,7 @@ from pathlib import Path
 from bench.desktop import TARGETS, checks, digest, manifest, programs
 from native.desktop.replay import PROGRAMS
 from rune.hello.build import SPEC, compose
+from tools.todo_downloads import desktop_sizes
 
 
 def validate(table, runs, work):
@@ -101,4 +102,5 @@ def desktop():
         work = Path(tmp)
         sizes = validate(table, runs, work)
         sizes["application"] = applications(work)
+        sizes["todo"] = desktop_sizes()
         return {"sizes": sizes, "travel": travel(work)}

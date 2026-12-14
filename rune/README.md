@@ -4,6 +4,8 @@ This is a partial rewrite of [Rune](https://github.com/anomalyco/rune/tree/6310d
 The first working application is the [Lights example](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/examples/hello/src/main.rs).
 Kern handles layout, hit testing, activation, accessibility state and spring motion. The [GTK 4](hello/host.c), [AppKit](hello/macos) and [Win32](hello/windows) hosts schedule frames, handle input, draw the scene and expose the switch to the OS.
 
+[Todo](todo) adds a scrolling list, row identity through edits, keyboard navigation and two animation modes. Run `make solver todo` and `./build/rune-todo` on x86-64 Linux, or [download a kit](https://parkerrdev.github.io/kern/?program=todo#ports). The [six native builds](../docs/todo-replay.json) each replayed 44 scenarios from the upstream application.
+
 ## Run Lights
 
 On x86-64 Linux with GNU Make, binutils, Clang, Python 3.11+, uv, pkg-config and GTK 4 development files, run these commands from the repository root.
@@ -76,7 +78,7 @@ Each row is a piece of an upstream library. The tests exercise external laws and
 | [Clipboard](clipboard) | Plain-text copy and cut plans, sanitization and multi-caret paste routing |
 | [Editing](edit) | Two-caret edits and selection snapping |
 
-Run `make rune-test` with Z3 and `qemu-aarch64-static` installed. The [shared harness](harness.py) builds libraries with strict public laws for x86-64 and ARM64 Linux. The integrated scene uses an exact spec. Its tests also link and call the same bridge used by GTK. They run without a window or a Rust checkout.
+Run `make rune-test` with Z3, `qemu-aarch64-static`, Lean 4, Clang, pkg-config and GTK 4 development files installed. The [shared harness](harness.py) builds libraries with strict public laws for x86-64 and ARM64 Linux. Both application scenes use exact specifications. The tests also link and call the same bridge used by GTK. They run without a window or a Rust checkout.
 
 ## What remains
 

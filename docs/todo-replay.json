@@ -1,0 +1,75 @@
+{
+  "revision": "597f1753aabb9c57156deae3f3357a62e110bde1",
+  "url": "https://github.com/ParkerrDev/kern/actions/runs/49225141097",
+  "upstream": "6310d14246e7dc3955f74990ef5604388c18e086",
+  "fixture_sha256": "459472ec3ecf2fb0ca6bcb701d781e6b536a8f73199bec6d7497401dd7d57326",
+  "cases": 44,
+  "results": [
+    {
+      "target": "aarch64-linux",
+      "module_sha256": "57b949f5f1b44da24cccc6af1cc61bd0d9532848e8894d5887f88cb64f5d9da2",
+      "source_sha256": "8531e95901219f08ede7363030d8ca02dc115861189dcdcfd46756fbcca191be",
+      "spec_sha256": "7bda29c8567a3d47f7a6c78b06702c5ed64e7be8fbcb1ef4149dcc41d524ffb6",
+      "bytes": 75016,
+      "image_sha256": "de2a70103fbba7fb9338863a30959c78a1c903ba92188426df9e219e37545a85",
+      "system": "7.0.0-1020-azure",
+      "scene": "passed",
+      "kit_sha256": "9b59cf3f9241037d864ebf9d3a3f8f612e92a102c751153d85e9fc1e25531c1a"
+    },
+    {
+      "target": "aarch64-macos",
+      "module_sha256": "57b949f5f1b44da24cccc6af1cc61bd0d9532848e8894d5887f88cb64f5d9da2",
+      "source_sha256": "8531e95901219f08ede7363030d8ca02dc115861189dcdcfd46756fbcca191be",
+      "spec_sha256": "7bda29c8567a3d47f7a6c78b06702c5ed64e7be8fbcb1ef4149dcc41d524ffb6",
+      "bytes": 126512,
+      "image_sha256": "4476db77bbe3b32e17684d166619e2cae7651e2804ef58fc75f6fc72ba88becf",
+      "system": "24.6.0",
+      "scene": "passed",
+      "kit_sha256": "a9f0192d28804c11c28e800872a310854432b8ea645d886b59c349198198c774"
+    },
+    {
+      "target": "aarch64-windows",
+      "module_sha256": "57b949f5f1b44da24cccc6af1cc61bd0d9532848e8894d5887f88cb64f5d9da2",
+      "source_sha256": "8531e95901219f08ede7363030d8ca02dc115861189dcdcfd46756fbcca191be",
+      "spec_sha256": "7bda29c8567a3d47f7a6c78b06702c5ed64e7be8fbcb1ef4149dcc41d524ffb6",
+      "bytes": 37888,
+      "image_sha256": "98af3587d4a91f9b8c1b8a8a364a5a2c49adecd8c5231ef7d35a9a4d80ea2156",
+      "system": "11",
+      "scene": "passed",
+      "kit_sha256": "9cc38eb3f9f8c3ab5776c009f27b955bda9eec040f6dc4cf2986db842dd9d3b5"
+    },
+    {
+      "target": "x86_64-linux",
+      "module_sha256": "b9ef8a5c0dacc7e1849816b708fcebe274fcbd4e0ddc0603443a64cf03e8d0f2",
+      "source_sha256": "8531e95901219f08ede7363030d8ca02dc115861189dcdcfd46756fbcca191be",
+      "spec_sha256": "7bda29c8567a3d47f7a6c78b06702c5ed64e7be8fbcb1ef4149dcc41d524ffb6",
+      "bytes": 52992,
+      "image_sha256": "3705876702b4b5e7b89b9a6fb9db64f49351fd7d5936d48fedd755e19a96bcc0",
+      "system": "7.0.0-1020-azure",
+      "scene": "passed",
+      "kit_sha256": "d0ee004e858848bfc131e5d9b8b491fa30895da0d4a9790396bc5acaa09820c5"
+    },
+    {
+      "target": "x86_64-macos",
+      "module_sha256": "b9ef8a5c0dacc7e1849816b708fcebe274fcbd4e0ddc0603443a64cf03e8d0f2",
+      "source_sha256": "8531e95901219f08ede7363030d8ca02dc115861189dcdcfd46756fbcca191be",
+      "spec_sha256": "7bda29c8567a3d47f7a6c78b06702c5ed64e7be8fbcb1ef4149dcc41d524ffb6",
+      "bytes": 82912,
+      "image_sha256": "839c7413a617b2776c589faaeb0c0631c87fc147b9fde8abc0f1c19340bc2f33",
+      "system": "24.6.0",
+      "scene": "passed",
+      "kit_sha256": "d28ae4d3edf40ac8e556adfcac10cd390f380703219e56c81a21c45bbf5b0cb0"
+    },
+    {
+      "target": "x86_64-windows",
+      "module_sha256": "b9ef8a5c0dacc7e1849816b708fcebe274fcbd4e0ddc0603443a64cf03e8d0f2",
+      "source_sha256": "8531e95901219f08ede7363030d8ca02dc115861189dcdcfd46756fbcca191be",
+      "spec_sha256": "7bda29c8567a3d47f7a6c78b06702c5ed64e7be8fbcb1ef4149dcc41d524ffb6",
+      "bytes": 34304,
+      "image_sha256": "fcb0627380b0d1689cc0c011d6f32d65af8dea396d6221906c8d322c3d830c71",
+      "system": "2025Server",
+      "scene": "passed",
+      "kit_sha256": "ec63a21ed0040ff7e1a2107443ce8e20a27755a2cdcd11f33f2a7269a8c68cc8"
+    }
+  ]
+}

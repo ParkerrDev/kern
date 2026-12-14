@@ -619,11 +619,12 @@
         <div class="label">Native applications</div>
         <h2 id="ports-title">One spec, six builds.</h2>
         <p>An agent can change the instructions for a different CPU while keeping the same rule for the result.</p>
-        <p>The Lights app and five console programs ran on all six targets. The compiler runs on x86-64 Linux.</p>
+        <p>Two Rune apps and five console programs ran on all six targets. The compiler runs on x86&#8209;64 Linux.</p>
         <label for="port-program">Compare executable sizes</label>
         <div class="selectbox">
           <select id="port-program">
             <option value="application">Rune · Lights app</option>
+            <option value="todo">Rune · Todo app</option>
             <option value="lights">Rune · Lights console</option>
             <option value="clamp">Clamp a number</option>
             <option value="median">Median of three</option>
@@ -640,7 +641,15 @@
           <div><span>Windows</span><a href="downloads/lights/lights-x86_64-windows.zip" download aria-label="Download Lights for Windows x86-64">x86-64</a><a href="downloads/lights/lights-aarch64-windows.zip" download aria-label="Download Lights for Windows ARM64">ARM64</a></div>
           <p class="caption">Unzip the kit and follow README.txt. <a href="downloads/lights/SHA256SUMS">SHA-256 hashes</a></p>
         </details>
-        <a class="textlink" href="https://github.com/ParkerrDev/kern/tree/master/rune#build-the-application-for-another-desktop">Build the Lights app<svg class="i"><use href="#external"/></svg></a>
+        <details id="todo-downloads">
+          <summary>Download Todo</summary>
+          <p class="caption">Unsigned experimental kits. Windows includes the app. Linux and macOS require a local build with GTK 4 or Xcode command line tools.</p>
+          <div><span>Linux</span><a href="downloads/todo/todo-x86_64-linux.zip" download aria-label="Download Todo for Linux x86-64">x86-64</a><a href="downloads/todo/todo-aarch64-linux.zip" download aria-label="Download Todo for Linux ARM64">ARM64</a></div>
+          <div><span>macOS</span><a href="downloads/todo/todo-x86_64-macos.zip" download aria-label="Download Todo for macOS x86-64">x86-64</a><a href="downloads/todo/todo-aarch64-macos.zip" download aria-label="Download Todo for macOS ARM64">ARM64</a></div>
+          <div><span>Windows</span><a href="downloads/todo/todo-x86_64-windows.zip" download aria-label="Download Todo for Windows x86-64">x86-64</a><a href="downloads/todo/todo-aarch64-windows.zip" download aria-label="Download Todo for Windows ARM64">ARM64</a></div>
+          <p class="caption"><a href="https://github.com/ParkerrDev/kern/tree/master/rune/todo">Build and test Todo</a> · <a href="downloads/todo/SHA256SUMS">SHA-256 hashes</a></p>
+        </details>
+        <a class="textlink" href="https://github.com/ParkerrDev/kern/tree/master/rune">Build Rune apps<svg class="i"><use href="#external"/></svg></a>
         <a class="textlink" href="https://github.com/ParkerrDev/kern/tree/master/native/desktop">Build console programs<svg class="i"><use href="#external"/></svg></a>
       </div>
       <div>
@@ -656,11 +665,12 @@
               <input type="range" id="frame" min="0" max="66" value="6" aria-label="Spring frame after activation">
               <output for="frame" id="travel">11.4468 pt</output>
             </div>
+            <img id="todo-preview" src="todo.png" width="360" height="240" alt="Todo on Linux with the first of three tasks checked and a one-third progress bar" hidden>
             <p id="port-description"></p>
           </div>
         </div>
         <p class="caption">Executable bytes include platform headers and alignment. Shared libraries and bundle resources are excluded. <a href="https://github.com/ParkerrDev/kern/actions/runs/49214453683">Console runs</a> · <a href="desktop-replay.json">71 cases per target</a> · <a href="desktop.csv" download>Download CSV</a></p>
-        <p class="caption">The <a href="https://github.com/ParkerrDev/kern/tree/master/rune">Rune port</a> uses GTK, AppKit and Win32. <a href="https://github.com/ParkerrDev/kern/actions/runs/49219299090">All six apps</a> passed the scene test without opening a window. We tested clicks and keys in the Linux window. <a href="lights-replay.json">App receipts</a></p>
+        <p class="caption">Both apps passed scene tests without a display. We also tested mouse and keyboard input on Linux. <a href="https://github.com/ParkerrDev/kern/actions/runs/49219299090">Lights run</a> · <a href="lights-replay.json" aria-label="Lights results">Results</a> · <a href="https://github.com/ParkerrDev/kern/actions/runs/49225141097">Todo run</a> · <a href="todo-replay.json" aria-label="Todo results">Results</a></p>
       </div>
     </section>
 
