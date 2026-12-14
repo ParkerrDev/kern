@@ -1,0 +1,2 @@
+  # The extra boundary closes code 4095 when the table fills.
+  words lzw_start[4097];

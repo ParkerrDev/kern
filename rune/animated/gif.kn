@@ -1,0 +1,126 @@
+  proc gif_short(at) {
+    return data[at] + 256 * data[at + 1];
+  }
+
+  # GIF orders interlaced rows by passes starting at 0, 4, 2 and 1.
+  proc disk_row(y, h) {
+    if bit(y, 1) != 0 { return (h + 1) / 2 + y / 2; }
+    if bit(y, 2) != 0 { return (h + 3) / 4 + y / 4; }
+    if bit(y, 4) != 0 { return (h + 7) / 8 + y / 8; }
+    return y / 8;
+  }
+
+  proc composite(pos, palette, colors, control, remaining) {
+    let x = gif_short(pos + 1);
+    let y = gif_short(pos + 3);
+    let w = gif_short(pos + 5);
+    let h = gif_short(pos + 7);
+    let interlace = bit(data[pos + 9], 64);
+    var transparent = -1;
+    var disposal = 0;
+    if control != 0 {
+      let flags = data[control + 3];
+      if bit(flags, 1) != 0 { transparent = data[control + 6]; }
+      disposal = bit(shr(flags, 2), 7);
+      if disposal > 3 { return 64; }
+    }
+    var row = 0;
+    while row < h {
+      var src = row * w;
+      if interlace != 0 { src = disk_row(row, h) * w; }
+      var dest = 4 * ((y + row) * screen_w + x);
+      let end = src + w;
+      while src < end {
+        let idx = indices[src];
+        if idx >= colors && idx != transparent { return 64; }
+        # Earlier frames contribute only their post-disposal state.
+        # Previous leaves the canvas intact, background clears its rectangle.
+        if remaining != 0 && disposal == 2 {
+          store32(canvas, dest, 0);
+        } else {
+          if idx != transparent && (remaining == 0 || disposal != 3) {
+            let rgb = bit(load32(data, palette + 3 * idx), 16777215);
+            store32(canvas, dest, rgb + 4278190080);
+          }
+        }
+        src = src + 1;
+        dest = dest + 4;
+      }
+      row = row + 1;
+    }
+    return 0;
+  }
+
+  proc image_block(pos, control, remaining) {
+    if pos + 10 > size { return -1; }
+    let w = gif_short(pos + 5);
+    let h = gif_short(pos + 7);
+    if w == 0 || h == 0 || gif_short(pos + 1) + w > screen_w || gif_short(pos + 3) + h > screen_h {
+      return -1;
+    }
+    if w * h > pixel_budget { return -1; }
+    pixel_budget = pixel_budget - w * h;
+    let local = gif_colors(data[pos + 9]);
+    var palette = 13;
+    var palette_size = gif_colors(data[10]);
+    if local != 0 {
+      palette = pos + 10;
+      palette_size = local;
+    }
+    let start = pos + 10 + local;
+    if palette_size == 0 || start >= size { return -1; }
+    let after = gif_decode(start, w * h);
+    if after < 0 || composite(pos, palette, palette_size / 3, control, remaining) != 0 { return -1; }
+    return after;
+  }
+
+  proc render(wanted) {
+    screen_w = gif_short(6);
+    screen_h = gif_short(8);
+    if screen_w == 0 || screen_h == 0 || screen_w > max_side() || screen_h > max_side() {
+      return 64;
+    }
+    pixel_budget = 4 * len(indices);
+    var pos = 13 + gif_colors(data[10]);
+    var control = 0;
+    var frame = 0;
+    while pos < size {
+      let marker = data[pos];
+      if marker == 44 {
+        let after = image_block(pos, control, wanted - frame);
+        if after < 0 { return 64; }
+        if frame == wanted { return 0; }
+        pos = after;
+        frame = frame + 1;
+        control = 0;
+      } else {
+        if marker == 33 && pos + 2 < size {
+          if data[pos + 1] == 249 {
+            if pos + 8 > size || data[pos + 2] != 4 || data[pos + 7] != 0 { return 64; }
+            control = pos;
+          }
+          pos = gif_skip(pos + 2, size);
+        } else {
+          if marker != 0 { return 64; }
+          pos = pos + 1;
+        }
+      }
+    }
+    return 64;
+  }
+
+  proc main() {
+    if receive() != 0 || load32(header, 12) != 1 || scan() != 0 { return 64; }
+    if load32(data, 0) != 944130375 || frames == 0 { return 64; }
+    let offset = 12 + 8 * frames;
+    if sample(from_bits64(load64(queries, 0)), load32(header, 8), offset) != 0 { return 64; }
+    if render(load32(result, offset)) != 0 { return 64; }
+    store32(header, 0, 826753355);
+    store32(header, 4, screen_w);
+    store32(header, 8, screen_h);
+    store32(header, 12, frames);
+    write(1, header, 0, 16);
+    write(1, result, offset, 16);
+    write(1, canvas, 0, 4 * screen_w * screen_h);
+    return 0;
+  }

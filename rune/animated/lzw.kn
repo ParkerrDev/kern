@@ -1,0 +1,74 @@
+  # A dictionary entry is a previous phrase plus the first byte of
+  # its successor. Both are already contiguous in the decoded raster.
+  proc lzw_expand(code, next, used, count) {
+    if code > next { return -1; }
+    let start = lzw_start[code];
+    if code == next {
+      # The successor is the phrase being decoded. Repeat its first byte.
+      let n = used - start;
+      if n >= count - used { return -1; }
+      copybytes(indices, used, indices, start, n);
+      indices[used + n] = indices[start];
+      return used + n + 1;
+    }
+    let n = lzw_start[code + 1] + 1 - start;
+    if n > count - used { return -1; }
+    copybytes(indices, used, indices, start, n);
+    return used + n;
+  }
+
+  proc gif_decode(pos, count) {
+    if pos < 0 || pos >= size || size > len(data) || count < 1 || count > len(indices) {
+      return -1;
+    }
+    let minimum = data[pos];
+    if minimum < 2 || minimum > 8 { return -1; }
+    let clear = shl(1, minimum);
+    var width = minimum + 1;
+    var next = clear + 1;
+    var cursor = pos + 1;
+    var stop = cursor;
+    var bits = 0;
+    var pending = 0;
+    var used = 0;
+    while cursor < size {
+      while bits < width {
+        if cursor == stop {
+          if cursor >= size || data[cursor] == 0 { return -1; }
+          stop = cursor + 1 + data[cursor];
+          if stop > size { return -1; }
+          cursor = cursor + 1;
+        }
+        pending = pending + shl(data[cursor], bits);
+        bits = bits + 8;
+        cursor = cursor + 1;
+      }
+      let code = bit(pending, shl(1, width) - 1);
+      pending = shr(pending, width);
+      bits = bits - width;
+      if code == clear + 1 {
+        if used != count { return -1; }
+        return gif_skip(stop, -1);
+      }
+      if code == clear {
+        width = minimum + 1;
+        next = clear + 1;
+      } else {
+        if used == count { return -1; }
+        let start = used;
+        if code < clear {
+          indices[used] = code;
+          used = used + 1;
+        } else {
+          used = lzw_expand(code, next, used, count);
+          if used < 0 { return -1; }
+        }
+        if next < 4096 {
+          next = next + 1;
+          lzw_start[next] = start;
+          if width < 12 && next == shl(1, width) { width = width + 1; }
+        }
+      }
+    }
+    return -1;
+  }

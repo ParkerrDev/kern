@@ -1,0 +1,25 @@
+  proc receive() {
+    var pos = 0;
+    while pos < len(header) {
+      let n = read(0, header, pos, len(header) - pos);
+      if n == 0 { return 64; }
+      pos = pos + n;
+    }
+    if load32(header, 0) != 827605323 { return 64; }
+    size = load32(header, 4);
+    let count = load32(header, 12);
+    if size > len(data) || count > len(queries) / 8 { return 64; }
+    pos = 0;
+    while pos < size {
+      let n = read(0, data, pos, size - pos);
+      if n == 0 { return 64; }
+      pos = pos + n;
+    }
+    pos = 0;
+    while pos < count * 8 {
+      let n = read(0, queries, pos, count * 8 - pos);
+      if n == 0 { return 64; }
+      pos = pos + n;
+    }
+    return read(0, header, 0, 1);
+  }
