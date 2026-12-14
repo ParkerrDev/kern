@@ -36,6 +36,16 @@ def digest(path):
     return sha256(path.read_bytes()).hexdigest()
 
 
+def checks(good):
+    tail = [0]*(len(good[0][0])-1)
+    invalid = [[], [*tail, 0, 0], *[[bad, *tail] for bad in ("-", "+1", "1x", HI+1, LO-1)]]
+    return [(args, 0, result) for args, result in good] + [(args, 64, None) for args in invalid]
+
+
+def manifest(target, cases):
+    return (json.dumps(dict(target=target, programs=cases), indent=2)+"\n").encode()
+
+
 def prepare(target, folder, run_linux=True):
     cpu, system = TARGETS[target]
     folder.mkdir(parents=True, exist_ok=True)
@@ -50,14 +60,10 @@ def prepare(target, folder, run_linux=True):
             build(source, spec, work / "repeat", target)
             if image != (work / "repeat").read_bytes():
                 raise ValueError(f"{target} {name} differs on repeat")
-            tail = [0]*(len(good[0][0])-1)
-            invalid = [[], [*tail, 0, 0], *[[bad, *tail] for bad in ("-", "+1", "1x", HI+1, LO-1)]]
-            checks = [(args, 0, result) for args, result in good]
-            checks.extend((args, 64, None) for args in invalid)
             cases.append(dict(name=output.name, bytes=len(image), sha256=digest(output),
-                              source_sha256=digest(source), spec_sha256=digest(spec), cases=checks))
+                              source_sha256=digest(source), spec_sha256=digest(spec), cases=checks(good)))
     path = folder / "cases.json"
-    path.write_text(json.dumps(dict(target=target, programs=cases), indent=2)+"\n")
+    path.write_bytes(manifest(target, cases))
     if run_linux and system == "linux":
         count = replay(folder, target, ["qemu-aarch64-static"] if cpu == "aarch64" else [])
         print(f"{target} passed {count} cases")

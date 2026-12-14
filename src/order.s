@@ -314,17 +314,17 @@ o_term:
     o_try s_not,.Lo_not
     o_try bind_result,.Lo_let
     o_try s_neg,.Lo_negative
-    o_binary eq,=,2
+    o_binary eq,"=",2
     o_binary ne,distinct,2
-    o_binary lt,<,0
-    o_binary le,<=,0
-    o_binary gt,>,0
-    o_binary ge,>=,0
+    o_binary lt,"<",0
+    o_binary le,"<=",0
+    o_binary gt,">",0
+    o_binary ge,">=",0
     o_binary min,k_min,0,0
     o_binary max,k_max,0,0
     o_binary and,and,1
     o_binary or,or,1
-    o_binary implies,=>,1
+    o_binary implies,"=>",1
     inc r15
     call o_apply
     jmp .Lo_return
