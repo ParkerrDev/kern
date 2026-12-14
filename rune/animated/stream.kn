@@ -1,0 +1,19 @@
+  proc main() {
+    if receive() != 0 || scan() != 0 { return 64; }
+    let count = load32(header, 12);
+    if frames == 0 && count != 0 { return 64; }
+    let plays = load32(header, 8);
+    var dest = 12 + 8 * frames;
+    var i = 0;
+    while i < count {
+      let t = from_bits64(load64(queries, i * 8));
+      if sample(t, plays, dest) != 0 { return 64; }
+      dest = dest + 16;
+      i = i + 1;
+    }
+    store32(result, 0, 827474251);
+    store32(result, 4, frames);
+    store32(result, 8, count);
+    write(1, result, 0, dest);
+    return 0;
+  }

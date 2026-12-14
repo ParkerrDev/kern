@@ -1,0 +1,55 @@
+  proc end_time(i): f64 {
+    return from_bits64(load64(result, 12 + 8 * i));
+  }
+
+  proc append_delay(ms: f64) {
+    if frames == frame_limit() { return 64; }
+    var duration = f64(1) / f64(10);
+    if ms > f64(10) { duration = ms / f64(1000); }
+    elapsed = elapsed + duration;
+    store64(result, 12 + 8 * frames, to_bits(elapsed));
+    frames = frames + 1;
+    return 0;
+  }
+
+  # Above 2^52 every nonnegative binary64 value is already integral.
+  proc cycles(x: f64): f64 {
+    let bias = f64(4503599627370496);
+    if x >= bias { return x; }
+    let rounded = (x + bias) - bias;
+    if rounded > x { return rounded - f64(1); }
+    return rounded;
+  }
+
+  proc frame_at(within: f64) {
+    var lo = 0;
+    var hi = frames;
+    while lo < hi {
+      let mid = lo + (hi - lo) / 2;
+      if end_time(mid) <= within { lo = mid + 1; }
+      else { hi = mid; }
+    }
+    if lo == frames { return frames - 1; }
+    return lo;
+  }
+
+  proc sample(seconds: f64, plays, dest) {
+    if !isfinite(seconds) { return 64; }
+    var t = seconds;
+    if t < f64(0) { t = f64(0); }
+    let play = cycles(t / elapsed);
+    if plays != 0 && play >= f64(plays) {
+      store32(result, dest, frames - 1);
+      store32(result, dest + 4, 0);
+      store64(result, dest + 8, 0u);
+      return 0;
+    }
+    let start = play * elapsed;
+    let index = frame_at(t - start);
+    let change = start + end_time(index);
+    if !isfinite(change) { return 64; }
+    store32(result, dest, index);
+    store32(result, dest + 4, 1);
+    store64(result, dest + 8, to_bits(change));
+    return 0;
+  }
