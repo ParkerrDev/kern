@@ -8,7 +8,7 @@ An agent can compile a checked Kern function or [a byte stream task](#process-a-
 
 [Download the SDK](downloads/kern-web.zip) · [SHA-256](downloads/kern-web.sha256)
 
-Extract the archive and open `kern-web.html` to run the shader offline. The SDK includes JavaScript and TypeScript bindings, original Kern sources, twelve compiled modules and three offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
+Extract the archive and open `kern-web.html` to run the shader offline. The SDK includes JavaScript and TypeScript bindings, original Kern sources, thirteen compiled modules and three offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
 
 To rebuild, run `python3 tools/web_sdk.py` from the checkout with Node and the solver installed. The build verifies the extracted archive before replacing `build/kern-web.zip`. Add `--check` to compare against the repository copy or `--stage` to refresh the local files in `docs/downloads`.
 
@@ -212,14 +212,18 @@ Use `--chunks` for large files and for tasks that need to produce output before 
 ```sh
 ./kern build examples/linecount.kn --target wasm32 --io --stream --chunks --simd -o build/linecount-chunks-vector.wasm
 ./kern build examples/normalize.kn --target wasm32 --io --stream --chunks -o build/normalize-chunks.wasm
+./kern build examples/normalize.kn --target wasm32 --io --stream --chunks --simd -o build/normalize-chunks-vector.wasm
 ```
 
-The [line ending converter](../examples/normalize.kn) preserves a pending carriage return between reads. A chunk can produce one extra byte when the previous chunk ended in a carriage return. Keep `chunks.mjs`, `chunk-worker.mjs` and `kern.mjs` together.
+The [line ending converter](../examples/normalize.kn) turns CRLF into LF and preserves bare CR. Its direct input buffer and output region use [192 KiB of Wasm memory](../bench/web/README.md#streaming-line-endings) at the sizes below. The converter holds a final CR until the next chunk or end of input. A chunk can produce one extra byte when the previous chunk ended in a carriage return. Keep `chunks.mjs`, `chunk-worker.mjs` and `kern.mjs` together.
 
 ```js
 import { createKernChunkWorker } from './chunks.mjs'
 
-const worker = await createKernChunkWorker('./normalize-chunks.wasm')
+const worker = await createKernChunkWorker({
+  scalar: './normalize-chunks.wasm',
+  simd: './normalize-chunks-vector.wasm',
+})
 try {
   const source = new Blob(['one\r\ntwo\r\n'])
   const sink = new WritableStream({ write(bytes) { console.log(bytes) } })
@@ -295,11 +299,14 @@ The compiler includes only the helpers a task calls. Every operation validates t
 | `cmpbytes`, `sadbytes` | Lexicographic comparison or summed absolute differences. Optional SIMD. |
 | `utf8` | Absolute end of the valid prefix. Optional SIMD for ASCII blocks. |
 | `wrap_sum64` | Modular little-endian sum. Optional SIMD. |
-| `findbytes`, `copybytes` | Pattern search and overlap-safe copying. |
+| `findbytes` | First matching byte sequence. Optional SIMD. |
+| `copybytes` | Overlap-safe copying. |
 | `parse64`, `sum64` | Checked decimal parsing and signed reduction. `try let` handles format and overflow errors. Invalid slices trap. |
 | `putnum`, `number`, `byte` | Format into a buffer or write decimal numbers and bytes to descriptor 1. |
 
 Stream `--simd` requires at least one vector operation. An unsupported request fails with E08. Vector loads support unaligned inputs. The [counter](../bench/web/count.kn) uses the same source for both variants. The [helper definitions](../tools/wasm_ops.py) compile to a checked-in include, so ordinary builds need no external Wasm tools. Run `python3 tools/wasm_ops.py --check` with WABT to reproduce it.
+
+With `--simd`, `findbytes` tests the endpoints of 16 possible matches together. It checks interior bytes in order before accepting a longer pattern. The scalar tail handles fewer than 16 candidates. Both slices must be valid even for an empty pattern, which matches at the starting offset. [Tests](../tests/wasm_findbytes.mjs) cover overlapping slices, alignment and failures. The [Lean model](../proofs/WasmChunks.lean) checks the load bounds and the converter’s chunk boundary rule.
 
 For a fixed field, `countbyte(data,start,64,key)` with `--simd` compiles to four loads and population counts inside the calling procedure. The compiler can use this path for literal widths from 16 through 128 bytes that fit the declared buffer. It compares the full 64-bit start against capacity minus width and checks that the key is a byte before reading memory. A trailing partial vector ends exactly at the slice boundary. This trades additional instructions at each call site for avoiding a call and, when all counts qualify, omitting the general helper. Complex expressions can still select the general helper. See [fixed records](../bench/web/record.kn) and the [measurements](../bench/web/README.md#record-study).
 

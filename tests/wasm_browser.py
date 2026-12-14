@@ -90,10 +90,10 @@ def test_readers(page, output):
 
 def test_chunks(page, output):
     programs = {}
-    for name in ("normalize", "linecount", "utf8"):
+    for name in ("normalize", "normalize-vector", "linecount", "utf8"):
         flags = [] if name == "normalize" else ["--simd"]
-        subprocess.run(["./kern", "build", f"examples/{name}.kn", "--target", "wasm32",
-                        "--io", "--stream", "--chunks", *flags, "-o", output], check=True)
+        subprocess.run(["./kern", "build", f"examples/{name.removesuffix('-vector')}.kn",
+                        "--target", "wasm32", "--io", "--stream", "--chunks", *flags, "-o", output], check=True)
         programs[name] = list(output.read_bytes())
     assert page.evaluate("""async programs => {
       const {loadKernChunks,createKernChunkWorker} = await import('./chunks.mjs')
@@ -111,14 +111,21 @@ def test_chunks(page, output):
           if (result.status || result.steps !== input.size+1 || result.inputBytes !== input.size) return false
           const bytes = await new Blob(parts).arrayBuffer()
           if (name === 'linecount') return new DataView(bytes).getBigUint64(0,true) === 2n
-          if (name === 'normalize') return new TextDecoder().decode(bytes) === 'line1\\nline2\\nlast\\r'
+          if (name.startsWith('normalize')) return new TextDecoder().decode(bytes) === 'line1\\nline2\\nlast\\r'
           const bad = await app.pipe(new Blob([Uint8Array.of(240,159)]), new WritableStream(),
                                      {chunkSize:1,outputLimit:32})
           return !bytes.byteLength && bad.status === 1 && !bad.fault && !bad.outputBytes
         }
         try {
           if (!(await Promise.all([check(task),check(remote),check(remote)])).every(Boolean)) return false
-          if (name !== 'normalize') continue
+          if (!name.startsWith('normalize')) continue
+          const dense = 'x'.repeat(65535)+'\\r\\n'+'\\r\\r\\n'.repeat(25)+'\\r'
+          const chunks = []
+          const stats = await remote.pipe(new Blob([dense]),new WritableStream({
+            write(bytes) { chunks.push(bytes) }
+          }),{outputLimit:65537})
+          if (stats.status || stats.memoryBytes!==196608 ||
+              await new Blob(chunks).text() !== dense.replaceAll('\\r\\n','\\n')) return false
           let sent=false, emitted=false
           const source = new ReadableStream({pull(c) {
             if (!sent) { sent=true; c.enqueue(encode('x')); return }

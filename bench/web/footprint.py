@@ -38,7 +38,7 @@ def verify():
     if data[BASE]["sha256"] != OLD_DIGEST or data["current"] != sizes(ARCHIVE):
         raise ValueError("SDK identity or size changed")
     old, new = (data[key]["modules"] for key in (BASE, "current"))
-    if old.keys() != new.keys():
+    if old.keys() | {"normalize-chunks-vector.wasm"} != new.keys():
         raise ValueError("Review the SDK module set")
     return old, new
 
@@ -105,4 +105,4 @@ if __name__ == "__main__":
         record = SRC / "sdk-v8.json" if args.write else OUT / "codegen" / "sdk-v8.json"
         record.write_text(json.dumps(results, indent=2) + "\n")
     for name in sorted(current):
-        print(name, previous[name]["bytes"], current[name]["bytes"])
+        print(name, previous.get(name, {}).get("bytes", "new"), current[name]["bytes"])

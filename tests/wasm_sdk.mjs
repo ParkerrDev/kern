@@ -44,13 +44,19 @@ for (const suffix of (supportsKernSIMD() ? ['', '-vector'] : [''])) {
   const text = await loadKernChunks(await read('utf8-chunks' + suffix + '.wasm'))
   const input = new Blob(['aØ水🌐'])
   assert.equal((await text.pipe(input,new WritableStream(),{chunkSize:1,outputLimit:16})).status,0)
+  const normalize = await loadKernChunks(await read('normalize-chunks'+suffix+'.wasm'))
+  const pieces = []
+  const sink = new WritableStream({write(bytes) {pieces.push(bytes)}})
+  const stats = await normalize.pipe(new Blob(['a\r\nb\r']),sink,{chunkSize:1,outputLimit:2})
+  assert.equal(stats.status,0)
+  assert.equal(await new Blob(pieces).text(),'a\nb\r')
+  const dense = normalize.open({outputLimit:65537})
+  const sample = new TextEncoder().encode('a'.repeat(31)+'\r\n'+'\r\r\n'.repeat(17)+'\r')
+  const step = dense.push(sample)
+  assert.equal(step.status,0)
+  assert.equal(new TextDecoder().decode(step.output),'a'.repeat(31)+'\n'+'\r\n'.repeat(17))
+  assert.deepEqual(dense.finish().output,Uint8Array.of(13))
 }
-const normalize = await loadKernChunks(await read('normalize-chunks.wasm'))
-const pieces = []
-const sink = new WritableStream({write(bytes) {pieces.push(bytes)}})
-const stats = await normalize.pipe(new Blob(['a\r\nb\r']),sink,{chunkSize:1,outputLimit:2})
-assert.equal(stats.status,0)
-assert.equal(await new Blob(pieces).text(),'a\nb\r')
 const scenes = JSON.parse(await read('scenes.json'))
 for (const name of ['paint', 'paint-compact']) {
   const task = await load(name)

@@ -46,7 +46,7 @@ def compile_examples(work):
             "count": ("", "-vector"),
             "utf8": ("", "-vector", "-chunks", "-chunks-vector"),
             "linecount": ("-chunks", "-chunks-vector"),
-            "normalize": ("-chunks",),
+            "normalize": ("-chunks", "-chunks-vector"),
         }.get(name, ("",))
         for suffix in modes:
             binary = work / (name + suffix + ".wasm")

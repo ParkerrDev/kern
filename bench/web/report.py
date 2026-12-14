@@ -11,6 +11,7 @@ from build import CASES, OUT, SRC
 from allocation import COPIES, LAYOUTS, groups, LABELS as CONTROLS
 from counter_memory import identity, prepare, verify_pair, sources as counter_sources
 import count_matched as matched
+import normalize_report
 import record_report
 from count_pair import PREVIOUS, previous_driver
 from count_control import CASES as SWAPS, SLOTS
@@ -772,9 +773,10 @@ def optimized(previous, current):
                     for k in ("instruction_bytes", "no_inlining", "functions"))):
                 raise ValueError(f"Invalid native measurements for {revision} {name}")
     rows = []
-    for name in previous:
-        old, new = (data["runs"][version][name] for version in (BASE, "current"))
-        rows.append([name, *(r[field] for field in ("functions", "instruction_bytes", "no_inlining")
+    for name in current:
+        old = data["runs"][BASE].get(name, {})
+        new = data["runs"]["current"][name]
+        rows.append([name, *(r.get(field, 0) for field in ("functions", "instruction_bytes", "no_inlining")
                              for r in (old, new))])
     rows.append(["Total", *(sum(col) for col in list(zip(*rows))[1:])])
     return ["## Machine code in the SDK",
@@ -790,10 +792,14 @@ def footprint():
     archive = SRC / "history" / PREVIOUS
     measured = json.loads((archive / "footprint.json").read_text())["current"]["modules"]
     saved = json.loads((archive / "sdk-v8.json").read_text())["runs"]["current"]
+    before = json.loads((SRC / "history" / normalize_report.OLD / "footprint.json").read_text())["current"]["modules"]
+    require_keys(before, measured)
     for name, row in measured.items():
+        if name != "normalize-chunks.wasm" and before[name] != current[name]:
+            raise ValueError(f"Unexpected change in {name} during conversion study")
         if saved[name]["sha256"] != row["sha256"]:
             raise ValueError(f"Unmatched archived V8 measurement for {name}")
-        if name not in ("count-vector.wasm", "linecount-chunks-vector.wasm") and current[name] != row:
+        if name not in ("count-vector.wasm", "linecount-chunks-vector.wasm") and before[name] != row:
             raise ValueError(f"Unexpected change in {name} during counter optimization")
     old = read(f"history/{PREVIOUS}/count.json")["modules"]["Kern SIMD"]
     if measured["count-vector.wasm"]["sha256"] != old["original_sha256"]:
@@ -809,12 +815,12 @@ def footprint():
         same_binary(rows["linecount-chunks-vector.wasm"], read(prefix + "files.json")["modules"]["Kern SIMD"])
         same_binary(rows["paint.wasm"], read(prefix + "paint.json")["modules"]["paint"])
     rows = []
-    for name, old in previous.items():
-        new = current[name]
+    for name, new in current.items():
+        old = previous.get(name, {"bytes": 0, "gzip": 0})
         rows.append([name, old["bytes"], new["bytes"], new["bytes"]-old["bytes"], old["gzip"], new["gzip"]])
     rows.append(["Total", *(sum(col) for col in list(zip(*rows))[1:])])
     return ["## SDK module sizes",
-            "Bytes per Wasm module, including every export. Gzip uses level 9 on each module separately.",
+            "Bytes per Wasm module, including every export. Gzip uses level 9 on each module separately. Zero means the earlier SDK omitted the module.",
             table(["Module", BASE, "Current", "Change", "Previous gzip", "Current gzip"], rows),
             *optimized(previous, current)]
 
@@ -883,6 +889,7 @@ def render(rebuilt):
                         f"## Kern batch time in milliseconds on Node {batch['runtime']}",
                         table(["Task", "Scalar", "SIMD", "Scalar bytes", "SIMD bytes"], simd),
                         *footprint(), *paint(rebuilt), *transport(rebuilt), *file_tables(rebuilt),
+                        *normalize_report.tables(table, RUNTIMES, rebuilt),
                         *record_report.tables(table, RUNTIMES, rebuilt), *counts(rebuilt),
                         *paired_tables(), END])
 
@@ -902,6 +909,6 @@ if __name__ == "__main__":
     elif expected != raw:
         raise SystemExit("Results changed. Review them and run python3 bench/web/report.py --write")
     print("Verified 4 runtimes, 6 languages, 7 scalar tasks, 1 shared renderer, 4 SIMD pairs, "
-          "90 builds, 186 first calls, 12 SDK modules, 2240 paint checks, 6264 transport checks, "
+          "90 builds, 186 first calls, 13 SDK modules, 4248 conversion checks, 2240 paint checks, 6264 transport checks, "
           "21240 file counts, six byte count sizes, 40 allocation controls, 3420 paired rounds, "
           "1008 matched rounds and 24 record trials")

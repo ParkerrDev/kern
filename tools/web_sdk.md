@@ -46,7 +46,10 @@ Use `chunks.mjs` alongside `kern.mjs` and `chunk-worker.mjs`. The incremental mo
 ```js
 import { createKernChunkWorker } from './chunks.mjs'
 
-const job = await createKernChunkWorker('./normalize-chunks.wasm')
+const job = await createKernChunkWorker({
+  scalar: './normalize-chunks.wasm',
+  simd: './normalize-chunks-vector.wasm',
+})
 try {
   const input = new Blob(['one\r\ntwo\r\n'])
   const output = new WritableStream({ write(bytes) { console.log(bytes) } })
@@ -57,7 +60,7 @@ try {
 }
 ```
 
-`normalize-chunks.wasm` converts CRLF to LF and preserves bare CR. `linecount-chunks.wasm` emits one eight-byte count at end of input. `utf8-chunks.wasm` validates UTF-8 across boundaries. The last two have optional `-vector.wasm` builds. A later failure cannot recall bytes already sent to a sink. For atomic output use the single-transaction SDK instead.
+`normalize-chunks.wasm` converts CRLF to LF and preserves bare CR. `linecount-chunks.wasm` emits one eight-byte count at end of input. `utf8-chunks.wasm` validates UTF-8 across boundaries. All three have optional `-vector.wasm` builds. A later failure cannot recall bytes already sent to a sink. For atomic output use the single-transaction SDK instead.
 
 With a local session, `session.consume(bytes)` returns `null` only for success without output. All errors and nonempty output return the same result as `session.push(bytes)`. Always check `session.finish()` for a final result. Both versions of `pipe` handle this automatically.
 

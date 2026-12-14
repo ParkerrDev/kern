@@ -8,7 +8,9 @@ The checked demo module is **507 bytes**, down from 517. It computed a 960 × 40
 
 **Treat the times as exploratory.** The host reported CPU pressure and throttling. GPU throttling was also observed during the frame test. These runs have no standing in the independent evaluation. The samples show how much the times vary, including when two languages produce identical code.
 
-Compared with `a1c4c40`, all 11 stream modules in the [offline SDK](../../docs/downloads/kern-web.zip) shrank. The shader stayed at 507 bytes. Together the [12 Wasm files](#sdk-module-sizes) went from 140,563 to 137,519 bytes. The [optimized machine code](#machine-code-in-the-sdk) also shrank in total, though three modules grew when V8 inlined extra calls.
+The [line ending converter](#conversion-study) now uses 192 KiB of Wasm memory instead of 320 KiB. Its SIMD version had a lower median than the previous Kern program in all 16 comparisons. Other implementations led in nine.
+
+The [offline SDK](../../docs/downloads/kern-web.zip) now includes both scalar and SIMD converters. The [13 Wasm files](#sdk-module-sizes) total 139,911 bytes. The 12 files at `a1c4c40` totaled 140,563 bytes. Combined [optimized machine code](#machine-code-in-the-sdk) grew from 460,532 to 467,880 bytes.
 
 ## How to read the results
 
@@ -46,6 +48,15 @@ With inputs already in memory, `consume` had a lower median in four of eight com
 - [Build and input](files.py) uses a 16 MiB deterministic binary file containing 65,971 newline bytes. The harness verifies its digest before timing. Each engine starts with a warm file and compiled modules. The file test reads the entire file once per sample. The resident test processes the same bytes from memory four times per sample.
 - [The runner](files.js) uses the original Wasm exports. Each pass includes fresh instantiation, input copies, calls on slices up to the selected cap and finalizing the count. All Kern variants keep the running total and checked arithmetic inside Wasm. The other five Wasm languages use their compiled counters from the byte test with JavaScript adding the totals. A plain JavaScript loop runs without a Wasm copy. C and C++ produced identical binaries. The size of a browser read can vary independently of the cap.
 - A Python byte count checks every answer outside the timer. Three warmups precede 15 measured blocks with shuffled implementations. The [initial run](files-first.json) measured the reader under the label Kern SIMD before the direct path existed. The [next run](history/0f89b78/files.json) added direct input. The [earlier SDK](history/a1c4c40/files.json) predates the linker and JavaScript changes. The previous [64 KiB](history/9a71f46/files.json) and [4 KiB](history/9a71f46/files-4k.json) runs used the former SIMD loop. Each trial used CPU 2 under CPU pressure and throttling. This test cannot establish cold disk performance or a language-wide ranking.
+
+## Conversion study
+
+[Convert CRLF pairs to LF](../../examples/normalize.kn) without changing isolated carriage returns or any other bytes. Every implementation carries state across 64 KiB chunks and flushes at end of input. The [previous Kern program](history/4118124/normalize.kn) uses a separate staging buffer. The new one reads directly into the task buffer. It uses [pattern search](codegen.md#searching-for-byte-sequences) for long spans and compacts dense runs in place. The [scalar and SIMD columns](#streaming-line-endings) isolate the compiler flag on the same new source. Comparing either with the previous program also measures the algorithm and buffer changes.
+
+- [The runner](normalize.js) starts with compiled modules and resident input bytes. Each sample includes a fresh instance, memory growth when needed, input copies, processing, owned output copies and the final flush. Kern calls the public chunk SDK. Other Wasm programs use small custom wrappers and disjoint memory regions. JavaScript reads the original views. These are application costs with different checks. File I/O, workers and external sinks are outside the timer.
+- [Fixtures](normalize.py) repeat 128 KiB tiles. LF and CRLF have lines of 8 to 152 payload bytes. Binary uses seeded random bytes. Dense repeats two pairs, an isolated CR and binary data every eight bytes. Except for LF, each tile forces a pair across the chunk boundary and ends in CR. The runner checks the concatenated output against Python byte replacement outside the timer. Including warmups, first use, empty input and boundary cases, it checked 18,455,070,960 output bytes across 4,248 results.
+- [Forward](normalize-forward.json) and [reverse](normalize-reverse.json) each use three warmups and 11 measured rounds per case. The second reverses runtime, workload and starting implementation order before the deterministic shuffles. Kern SIMD led the individual peers on binary input in Node and Firefox at the pooled median. Firefox tied in each separate schedule with C++ in the first and several peers in the second. In Chromium the binary test led in each schedule but tied C++ after pooling. The Chromium CRLF test trailed in both schedules and also tied after pooling. Node's 22 binary samples ranged from 1.400 to 7.418 ms. The two largest samples came in the reverse run. All samples remain in the report.
+- Both runs used CPU 27 with the observer on CPU 26. Both recorded CPU and I/O pressure and rising throttle counters. Power coverage was incomplete. Coarse browser clocks and the spread between identical C and C++ modules limit what can be inferred from small gaps. First-use times can include runtime cache effects. Linear memory excludes host buffers, code and other runtime allocations.
 
 ## Record study
 
@@ -201,7 +212,7 @@ Both tables include the full observed time range. The unusually long samples rem
 
 ## SDK module sizes
 
-Bytes per Wasm module, including every export. Gzip uses level 9 on each module separately.
+Bytes per Wasm module, including every export. Gzip uses level 9 on each module separately. Zero means the earlier SDK omitted the module.
 
 | Module | a1c4c40 | Current | Change | Previous gzip | Current gzip |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -209,7 +220,8 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 | count.wasm | 950 | 875 | -75 | 551 | 517 |
 | linecount-chunks-vector.wasm | 1345 | 1274 | -71 | 781 | 749 |
 | linecount-chunks.wasm | 1068 | 989 | -79 | 628 | 591 |
-| normalize-chunks.wasm | 919 | 831 | -88 | 541 | 496 |
+| normalize-chunks-vector.wasm | 0 | 1712 | 1712 | 0 | 906 |
+| normalize-chunks.wasm | 919 | 1511 | 592 | 541 | 796 |
 | paint-compact.wasm | 64395 | 63247 | -1148 | 19880 | 19738 |
 | paint.wasm | 64412 | 63264 | -1148 | 19893 | 19753 |
 | ripples.wasm | 507 | 507 | 0 | 378 | 378 |
@@ -217,7 +229,7 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 | utf8-chunks.wasm | 1437 | 1345 | -92 | 756 | 728 |
 | utf8-vector.wasm | 1433 | 1341 | -92 | 748 | 719 |
 | utf8.wasm | 1401 | 1309 | -92 | 731 | 702 |
-| Total | 140563 | 137519 | -3044 | 46362 | 45792 |
+| Total | 140563 | 139911 | -652 | 46362 | 46998 |
 
 ## Machine code in the SDK
 
@@ -229,7 +241,8 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | count.wasm | 6 | 5 | 3380 | 3092 | 2708 | 2424 |
 | linecount-chunks-vector.wasm | 7 | 6 | 5032 | 4768 | 4044 | 3784 |
 | linecount-chunks.wasm | 7 | 6 | 3784 | 3500 | 2796 | 2516 |
-| normalize-chunks.wasm | 7 | 6 | 2808 | 3120 | 2148 | 1860 |
+| normalize-chunks-vector.wasm | 0 | 8 | 0 | 6952 | 0 | 4508 |
+| normalize-chunks.wasm | 7 | 8 | 2808 | 5760 | 2148 | 3616 |
 | paint-compact.wasm | 150 | 150 | 208852 | 208252 | 123044 | 121316 |
 | paint.wasm | 150 | 150 | 208924 | 208256 | 123044 | 121316 |
 | ripples.wasm | 3 | 3 | 1092 | 1092 | 1092 | 1092 |
@@ -237,7 +250,7 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | utf8-chunks.wasm | 9 | 8 | 5832 | 5516 | 3432 | 3112 |
 | utf8-vector.wasm | 9 | 8 | 5184 | 5408 | 3396 | 3076 |
 | utf8.wasm | 9 | 8 | 5148 | 5372 | 3360 | 3040 |
-| Total | 372 | 363 | 460532 | 458288 | 276488 | 270376 |
+| Total | 372 | 373 | 460532 | 467880 | 276488 | 276640 |
 
 ## Rune Paint worker round trips in milliseconds
 
@@ -346,6 +359,66 @@ Median milliseconds per block. Lower is faster.
 | Zig SIMD | 128 | 4.289 | 4.200 | 4.000 | 6.000 |
 | AssemblyScript SIMD | 128 | 4.415 | 4.400 | 5.000 | 6.000 |
 | JavaScript | n/a | 307.826 | 306.600 | 78.000 | 33.000 |
+
+## Streaming line endings
+
+Milliseconds from a compiled module to the last owned output. Each cell is a median of 22 complete conversions. The previous version is `4118124`. [Protocol, controls and limits](#conversion-study).
+
+| Engine | Input | Kern SIMD | Kern | 4118124 | C | C++ | Zig | AssemblyScript | Rust | JavaScript |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Node | LF 8 MiB | 3.407 | 6.312 | 18.130 | 3.572 | 3.521 | 3.749 | 2.937 | 10.409 | 22.336 |
+| Chromium | LF 8 MiB | 5.300 | 8.150 | 20.450 | 5.600 | 5.550 | 5.700 | 5.050 | 12.600 | 25.550 |
+| Firefox | LF 8 MiB | 5.000 | 8.500 | 23.000 | 6.000 | 5.000 | 6.000 | 5.000 | 19.000 | 17.000 |
+| WebKit | LF 8 MiB | 4.000 | 8.000 | 16.000 | 3.000 | 3.000 | 3.500 | 3.000 | 15.500 | 8.000 |
+| Node | CRLF 4 MiB | 2.480 | 3.897 | 9.376 | 2.320 | 2.363 | 2.402 | 2.861 | 5.591 | 11.486 |
+| Chromium | CRLF 4 MiB | 3.100 | 4.800 | 10.250 | 3.100 | 3.100 | 3.150 | 3.700 | 6.400 | 12.300 |
+| Firefox | CRLF 4 MiB | 4.000 | 5.000 | 12.000 | 3.000 | 3.000 | 3.000 | 4.000 | 10.000 | 8.000 |
+| WebKit | CRLF 4 MiB | 3.000 | 4.500 | 9.000 | 3.000 | 3.000 | 2.000 | 3.000 | 8.000 | 4.000 |
+| Node | Binary 4 MiB | 1.622 | 3.127 | 9.014 | 1.842 | 1.776 | 1.758 | 1.861 | 5.402 | 9.468 |
+| Chromium | Binary 4 MiB | 2.500 | 3.900 | 10.000 | 2.600 | 2.500 | 2.600 | 2.800 | 6.150 | 12.200 |
+| Firefox | Binary 4 MiB | 2.000 | 4.000 | 11.000 | 3.000 | 2.500 | 3.000 | 3.000 | 10.000 | 8.000 |
+| WebKit | Binary 4 MiB | 2.000 | 5.000 | 9.000 | 2.000 | 2.000 | 2.000 | 3.000 | 8.500 | 5.000 |
+| Node | Dense 2 MiB | 4.293 | 4.299 | 5.473 | 4.696 | 4.744 | 4.523 | 4.683 | 3.587 | 5.327 |
+| Chromium | Dense 2 MiB | 4.250 | 4.300 | 6.000 | 4.300 | 4.200 | 4.400 | 4.900 | 4.100 | 5.800 |
+| Firefox | Dense 2 MiB | 5.000 | 5.000 | 6.000 | 6.000 | 6.000 | 5.000 | 5.000 | 5.000 | 5.000 |
+| WebKit | Dense 2 MiB | 5.000 | 4.000 | 6.000 | 4.000 | 4.000 | 3.000 | 5.000 | 6.000 | 3.000 |
+
+Previous time divided by Kern SIMD time ranged from 1.20× to 5.56× using unrounded medians. Compared with the lowest individual peer median at the displayed precision, Kern SIMD was lower in 2 cells, tied in 5 and higher in 9. C and C++ use identical Wasm.
+
+| Engine | Input | Forward | Reverse | Pooled |
+| --- | ---: | ---: | ---: | ---: |
+| Node | LF | higher | higher | higher |
+| Chromium | LF | higher | higher | higher |
+| Firefox | LF | tied | tied | tied |
+| WebKit | LF | higher | tied | higher |
+| Node | CRLF | higher | higher | higher |
+| Chromium | CRLF | higher | higher | tied |
+| Firefox | CRLF | higher | higher | higher |
+| WebKit | CRLF | higher | higher | higher |
+| Node | Binary | lower | lower | lower |
+| Chromium | Binary | lower | lower | tied |
+| Firefox | Binary | tied | tied | lower |
+| WebKit | Binary | tied | higher | tied |
+| Node | Dense | higher | higher | higher |
+| Chromium | Dense | higher | higher | higher |
+| Firefox | Dense | lower | tied | tied |
+| WebKit | Dense | higher | higher | higher |
+
+### Converter startup and memory
+
+First-use milliseconds in forward / reverse order, including compilation for Wasm, instantiation and one 64 KiB input through EOF. These are single observations. A zero means the timer did not advance. Host code and inputs were already loaded. Memory is the linear capacity after opening a session. Native code sizes come from a separate V8 run with inlining disabled.
+
+| Converter | Wasm B | V8 B | Linear KiB | Node | Chromium | Firefox | WebKit |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Kern SIMD | 1712 | 4508 | 192 | 1.019 / 0.484 | 1.400 / 0.400 | 4.000 / 1.000 | 5.000 / 2.000 |
+| Kern | 1511 | 3616 | 192 | 1.109 / 0.555 | 0.700 / 1.400 | 5.000 / 0.000 | 2.000 / 3.000 |
+| 4118124 | 831 | 1860 | 320 | 1.138 / 1.201 | 1.500 / 1.700 | 2.000 / 1.000 | 1.000 / 1.000 |
+| C | 511 | 1360 | 192 | 2.464 / 0.487 | 1.000 / 1.400 | 1.000 / 1.000 | 5.000 / 1.000 |
+| C++ | 511 | 1360 | 192 | 0.334 / 0.679 | 0.300 / 0.300 | 0.000 / 0.000 | 1.000 / 4.000 |
+| Zig | 506 | 1364 | 192 | 0.241 / 2.375 | 0.400 / 3.400 | 0.000 / 2.000 | 2.000 / 0.000 |
+| AssemblyScript | 315 | 808 | 192 | 0.288 / 0.299 | 0.300 / 1.200 | 0.000 / 1.000 | 1.000 / 1.000 |
+| Rust | 336 | 736 | 192 | 0.834 / 1.279 | 0.300 / 1.300 | 1.000 / 1.000 | 1.000 / 4.000 |
+| JavaScript | n/a | n/a | n/a | 0.956 / 1.977 | 2.900 / 1.200 | 4.000 / 2.000 | 3.000 / 3.000 |
 
 ## Counting fixed records in a full Kern program
 
@@ -782,6 +855,9 @@ python3 bench/web/count_matched.py
 python3 bench/web/records.py --output build/web-bench/records-normal.json
 python3 bench/web/records.py --reverse --output build/web-bench/records-reversed.json
 python3 bench/web/records_native.py
+python3 bench/web/normalize.py --cpu 27
+python3 bench/web/normalize.py --cpu 27 --reverse
+python3 bench/web/normalize_native.py
 python3 bench/web/codegen.py
 python3 bench/web/transport.py
 python3 bench/web/files.py --engines node chromium firefox webkit
@@ -795,6 +871,8 @@ python3 bench/web/cost.py
 python3 bench/web/cost.py --startup --rounds 31
 python3 bench/web/report.py
 ```
+
+For the converter, select a permitted CPU and leave another available for observation. The two commands above save new samples and private host traces under `build/web-bench/normalize`. Use `python3 bench/web/normalize.py --build` to rebuild the eight Wasm modules without timing. The [V8 inspection](normalize_native.py) checks them against the saved forward run before writing `native.json` and disassembly in that directory. Compare with [the archived diagnostic](normalize-v8.json) using the recorded Node version and architecture.
 
 On Linux use `records.py --build` to rebuild the record binaries without timing them. It needs the drivers from `count.py` and `count_matched.py`. To reproduce the baseline, build the current [record source](record.kn) with the compiler at `99c53c5` and flags `--target wasm32 --io --stream --simd`. Compare its bytes with the assembled [archive](history/99c53c5/record.wat). The optional [native diagnostic](records_native.py) writes V8 disassembly and inlining traces under `build/web-bench/records`. It requires the recorded Node version to reproduce instruction counts.
 

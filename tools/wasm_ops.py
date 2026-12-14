@@ -245,13 +245,68 @@ def pair(sad, vector):
     local.get $total"""
 
 
-def pattern():
+def pattern_filter():
+    # Sixteen possible starts, from ap through ap+15. Compare the
+    # endpoints in parallel. For longer patterns check surviving interiors
+    # in ascending order, clearing the lowest candidate after a mismatch.
+    return """
+      local.get $ap i32.const 15 i32.add local.get $last i32.le_u if
+        local.get $width i32.wrap_i64 i32.const 1 i32.sub local.set $span
+        local.get $bp v128.load8_splat local.set $first
+        local.get $bp local.get $span i32.add v128.load8_splat local.set $final
+        loop $groups
+          local.get $ap v128.load align=1 local.get $first i8x16.eq
+          local.get $ap local.get $span i32.add v128.load align=1 local.get $final i8x16.eq
+          v128.and i8x16.bitmask local.tee $mask if
+            ;; With one or two bytes there is no interior to verify.
+            local.get $span i32.const 1 i32.le_u if
+              local.get $ap local.get $mask i32.ctz i32.add
+              i64.extend_i32_u local.get $a i64.sub return
+            end
+            loop $matches
+              local.get $ap local.get $mask i32.ctz i32.add local.set $pos
+              block $miss
+                i32.const 1 local.set $k
+                block $found loop
+                  local.get $k local.get $span i32.ge_u br_if $found
+                  local.get $pos local.get $k i32.add i32.load8_u
+                  local.get $bp local.get $k i32.add i32.load8_u i32.ne br_if $miss
+                  local.get $k i32.const 1 i32.add local.set $k br 0
+                end end
+                local.get $pos i64.extend_i32_u local.get $a i64.sub return
+              end
+              local.get $mask local.get $mask i32.const 1 i32.sub i32.and
+              local.tee $mask br_if $matches
+            end
+          end
+          local.get $ap i32.const 16 i32.add local.tee $ap
+          i32.const 15 i32.add local.get $last i32.le_u br_if $groups
+        end
+        local.get $ap local.get $last i32.gt_u if local.get $i local.get $n i64.add return end
+      end"""
+
+
+def pattern(vector):
+    extra = """(local $mask i32) (local $pos i32) (local $span i32)
+               (local $first v128) (local $final v128)""" if vector else ""
     return f"""
     (local $ap i32) (local $bp i32) (local $last i32) (local $k i32)
+    {extra}
     {bounds()} {bounds("b", "j", "width")}
     local.get $width local.get $n i64.le_u if
       local.get $width i64.eqz if local.get $i return end
       local.get $ap local.get $n local.get $width i64.sub i32.wrap_i64 i32.add local.set $last
+      {pattern_filter() if vector else ""}
+      local.get $width i64.const 2 i64.eq if
+        local.get $bp i32.load16_u align=1 local.set $k
+        loop
+          local.get $ap i32.load16_u align=1 local.get $k i32.eq if
+            local.get $ap i64.extend_i32_u local.get $a i64.sub return
+          end
+          local.get $ap i32.const 1 i32.add local.tee $ap local.get $last i32.le_u br_if 0
+        end
+        local.get $i local.get $n i64.add return
+      end
       loop $candidate
         i32.const 0 local.set $k
         block $next loop
@@ -446,7 +501,7 @@ def helpers():
     yield 16, two, COPY, None
     for idx, which in enumerate(("first", "last", "count"), 17):
         yield idx, one + " v", scan(which, False), scan(which, True)
-    yield 20, one + " b bcap j width", pattern(), None
+    yield 20, one + " b bcap j width", pattern(False), pattern(True)
     yield 23, "fd v", output(False, False), None
     yield 24, "a acap i v", output(True, True), None
     yield 25, "a acap i v", output(False, True), None

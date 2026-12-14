@@ -66,8 +66,8 @@
     }
   },
   "current": {
-    "bytes": 231058,
-    "sha256": "69e413ab0cbe97bd50153685c8f81b833a0d2dbf4c7565e12eced0f6904ebd3a",
+    "bytes": 232803,
+    "sha256": "b30f83b48f11bd599b22b9e9e8a45e7a6fba22403a5b556b5b19594c4fc3f511",
     "modules": {
       "count-vector.wasm": {
         "bytes": 1160,
@@ -89,10 +89,15 @@
         "gzip": 591,
         "sha256": "71916e7702282bbfc523adb5d4e07eff28f123e7197fd76ec22136b18cc5040d"
       },
+      "normalize-chunks-vector.wasm": {
+        "bytes": 1712,
+        "gzip": 906,
+        "sha256": "349e3df06226eb12f4aee287070edfe3d68f7cd397f5bc85934402de44bb52d1"
+      },
       "normalize-chunks.wasm": {
-        "bytes": 831,
-        "gzip": 496,
-        "sha256": "f49146e6ae6f0da001958744cdacd165e5783bce76b02c567d328d75e0d5ba38"
+        "bytes": 1511,
+        "gzip": 796,
+        "sha256": "9be27792e767e94acc6b4e22950d4665ab104d4f9347303a7374197d771cd776"
       },
       "paint-compact.wasm": {
         "bytes": 63247,

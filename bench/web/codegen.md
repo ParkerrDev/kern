@@ -16,6 +16,23 @@ For the [linker comparison](history/9a71f46/footprint.json), the 12 modules went
 
 In [the same comparison under V8](history/9a71f46/sdk-v8.json), the total fell from 460,532 to 458,248 bytes. Three entries grew. For example, in the normalization module the exported `step` inlined `main` in both builds. The new trace also shows `main` inlining `chunk` inside `step`. This module went from 2,808 to 3,120 native bytes. With Wasm inlining disabled it went from 2,148 to 1,860 bytes. Both single-use UTF-8 modules also grew only with inlining enabled. These sizes exclude metadata and runtime allocations. They cannot predict throughput or resident memory.
 
+## Searching for byte sequences
+
+The [streaming converter](../../examples/normalize.kn) searches for CR followed by LF. In [C and C++](normalize.c) and [Zig](normalize.zig), two overlapping vector loads compare 16 bytes with CR and their successors with LF. A bit mask identifies every matching position. Both programs consume all the matches in a mask before loading again. Clang emitted identical Wasm for C and C++.
+
+Kern applies that idea to [`findbytes`](../../tools/wasm_ops.py) for arbitrary byte sequences. Both slices are checked first. An empty pattern returns the starting position. A group needs 16 legal starts, so even the final byte of the second load is within the slice. [V8 on x86-64](normalize-v8.json) emitted these instructions for the endpoint test with inlining disabled.
+
+```asm
+vpcmpeqb xmm2,xmm2,xmm0
+vpcmpeqb xmm3,xmm3,xmm1
+vpand xmm2,xmm2,xmm3
+vpmovmskb r14,xmm2
+```
+
+For a nonzero mask, `tzcntl` selects the earliest candidate. One or two bytes need no more comparisons. For longer patterns a mismatch in the interior clears that bit and retries the next candidate. The scalar tail handles the remaining starts. Two-byte patterns use unaligned 16-bit loads there. The [Lean model](../../proofs/WasmChunks.lean) covers the load bounds, endpoint and interior rule, and chunk state. The [generated program checks](../../tests/wasm_findbytes.mjs) exercise the emitted code separately.
+
+The general helper returns one position per call. The converter copies the span before each CRLF, then resumes at the LF. After two consecutive spans shorter than eight bytes it compacts the rest in place to avoid repeated writes. This improves on the previous Kern implementation, but the [dense case](README.md#streaming-line-endings) still favors the [Rust state machine](../rust/examples/normalize.rs) in Node and Chromium. [AssemblyScript](normalize.ts) copies whole vectors with no CR and led both on LF input. The new SIMD module costs 1,712 bytes, up from 831 for the previous scalar converter. The comparable new scalar build costs 1,511 bytes.
+
 ## Signed remainder
 
 [The Kern source](remainder.kn) computes `x % 32`. [C and C++](kernels.c), [Rust](../rust/src/lib.rs), [Zig](kernels.zig) and [AssemblyScript](kernels.ts) all produced the same [41-byte module](history/0f89b78/remainder.wat) as the previous compiler. A timing lead between those six copies cannot identify a better implementation.

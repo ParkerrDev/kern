@@ -3,6 +3,7 @@ from copy import deepcopy
 import unittest
 from unittest.mock import patch
 
+import normalize_report
 import record_report
 from counter_memory import MAGIC, imported, verify_pair
 from report import PREVIOUS, allocation_tables, check_layout, count_pairs, matched_tables, read
@@ -54,6 +55,36 @@ class CounterTests(unittest.TestCase):
                 trial["samples"]["1048576"]["Kern SIMD 1"].pop()
             with patch("report.read", return_value=case), self.assertRaises(ValueError):
                 allocation_tables(counts)
+
+    def test_conversion_comparison(self):
+        runs = [read(f"normalize-{mode}.json") for mode in ("forward", "reverse")]
+        normalize_report.validate(runs)
+        for action in ("tool", "direction", "order", "output", "size", "binary", "source", "sample", "host"):
+            case = deepcopy(runs)
+            run = case[1]
+            engine = run["engines"]["node"]
+            row = engine["cases"]["binary"]
+            if action == "tool":
+                run["versions"]["wasm2wat"] = "changed"
+            if action == "direction":
+                run["reverse"] = False
+            if action == "order":
+                row["order"][0].reverse()
+            if action == "output":
+                engine["verified"] -= 1
+            if action == "size":
+                engine["memory"]["Kern"] += 65536
+            if action == "binary":
+                for entry in case:
+                    entry["modules"]["Kern SIMD"]["sha256"] = "0" * 64
+            if action == "source":
+                run["sources"].clear()
+            if action == "sample":
+                row["samples"]["Zig"].pop()
+            if action == "host":
+                run["conditions"]["observer"] = run["affinity"]
+            with self.subTest(action=action), self.assertRaises(ValueError):
+                normalize_report.validate(case)
 
     def test_invalid_record_comparison(self):
         runs = [read(f"records-{mode}.json") for mode in record_report.ORDER]

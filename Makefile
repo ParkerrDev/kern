@@ -25,6 +25,7 @@ wasm-test: kern
 	node tests/wasm.mjs
 	node tests/wasm_stream.mjs
 	node tests/wasm_fixed.mjs
+	node tests/wasm_findbytes.mjs
 	node tests/wasm_chunks.mjs
 	@if test -n "$$KERN_WABT"; then python3 tools/wasm_ops.py --check; fi
 

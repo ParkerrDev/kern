@@ -127,7 +127,7 @@ async function differential() {
   for (const [name,expected] of [['normalize',reference],['linecount',count]]) {
     command('./kern',['build','examples/'+name+'.kn','--io','-o',dir+'/native'])
     assert.deepEqual(command(dir+'/native',[],bytes).stdout,expected)
-    for (const vector of (name==='normalize'?[false]:[false,true])) {
+    for (const vector of [false,true]) {
       const app = await build(source(name),vector)
       for (const n of lengths) {
         const session = app.open({chunkSize:n,outputLimit:Math.max(8,n+1)})
@@ -163,6 +163,36 @@ async function differential() {
     }
   }
   console.log(comparisons,'chunked output and UTF-8 comparisons passed')
+}
+
+async function normalizeEdges() {
+  const full = new Uint8Array(65536).fill(120)
+  for (const vector of [false,true]) {
+    const app = await build(source('normalize'),vector)
+    const session = app.open({outputLimit:65537})
+    assert.equal(session.memoryBytes,196608)
+    assert.deepEqual(session.push(bytes(13)),ok(empty))
+    assert.deepEqual(session.push(full),ok(new Uint8Array([13,...full])))
+    assert.deepEqual(session.push(bytes(13)),ok(empty))
+    assert.deepEqual(session.finish(),ok(bytes(13)))
+    const short = app.open({outputLimit:65536})
+    assert.deepEqual(short.push(bytes(13)),ok(empty))
+    assert.deepEqual(short.push(full),fault)
+    assert.throws(()=>short.finish(),/closed/)
+    const flush = app.open({outputLimit:0})
+    assert.deepEqual(flush.push(bytes(13)),ok(empty))
+    assert.deepEqual(flush.finish(),fault)
+    for (const part of [empty,bytes(13),encode('a\r\r\n'),encode('\r\n'.repeat(17)+'z\r')]) {
+      for (let at=0;at<=part.length;at++) {
+        const file=app.open()
+        const pieces=[part.subarray(0,at),part.subarray(at)].filter(x=>x.length)
+        const got=[...pieces.map(x=>file.push(x)),file.finish()]
+        for (const item of got) assert.equal(item.status,0)
+        assert.deepEqual(Buffer.concat(got.map(x=>x.output)),
+          Buffer.from(Buffer.from(part).toString('latin1').replaceAll('\r\n','\n'),'latin1'))
+      }
+    }
+  }
 }
 
 async function capacity() {
@@ -281,6 +311,7 @@ async function pipes() {
 try {
   await contracts()
   await differential()
+  await normalizeEdges()
   await capacity()
   await pipes()
 } finally {

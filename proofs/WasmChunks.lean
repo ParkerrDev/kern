@@ -85,4 +85,77 @@ theorem condition (p : BitVec 32) :
     (p.zeroExtend 64).truncate 32 = p ∧ (p.zeroExtend 64 = 0 ↔ p = 0) := by
   bv_decide
 
+/- The first/last-byte filter tests sixteen starts in ascending order.
+   Both loads, including their last lane, stay inside the declared slice. -/
+theorem patternWindow (start n width cursor lane : Nat)
+    (size : start + n ≤ limit) (pos : 0 < width) (fits : width ≤ n)
+    (lower : start ≤ cursor) (upper : cursor + 15 ≤ start + (n - width))
+    (valid : lane < 16) :
+    start ≤ cursor + lane ∧ cursor + lane + width ≤ start + n ∧
+    cursor + 16 ≤ start + n ∧ cursor + (width - 1) + 16 ≤ start + n ∧
+    cursor + 16 + 15 < 2^32 := by
+  unfold limit at *
+  omega
+
+/- Successful endpoints plus equality on the interior cover the pattern,
+   even for a width of one or two, when the interior is empty. -/
+theorem patternMatch (width : Nat) (same : Nat → Prop)
+    (first : same 0) (last : same (width - 1))
+    (inside : ∀ i, 0 < i → i < width - 1 → same i) :
+    ∀ i, i < width → same i := by
+  intro i hi
+  by_cases h : i = 0
+  · exact h.symm ▸ first
+  by_cases h' : i = width - 1
+  · exact h'.symm ▸ last
+  exact inside i (by omega) (by omega)
+
+/- Model CRLF conversion by retaining a final CR. No decoding is involved. -/
+def held (p : Bool) : List UInt8 := if p then [13] else []
+
+def scanLines (p : Bool) : List UInt8 → List UInt8 × Bool
+  | [] => ([], p)
+  | b :: bs =>
+    let rest := scanLines (b == 13) bs
+    ((if b = 10 then [] else held p) ++ (if b = 13 then [] else [b]) ++ rest.1, rest.2)
+
+def normalize : List UInt8 → List UInt8
+  | [] => []
+  | b :: bs =>
+    (if b = 13 ∧ bs.head? = some 10 then [] else [b]) ++ normalize bs
+
+theorem joinSteps (p : Bool) (xs ys : List UInt8) :
+    scanLines p (xs ++ ys) =
+      let a := scanLines p xs
+      let b := scanLines a.2 ys
+      (a.1 ++ b.1, b.2) := by
+  induction xs generalizing p with
+  | nil => simp [scanLines]
+  | cons x xs ih => simp [scanLines, ih, List.append_assoc]
+
+theorem stepLimit (p : Bool) (xs : List UInt8) :
+    (scanLines p xs).1.length + (held (scanLines p xs).2).length ≤
+      xs.length + (held p).length := by
+  induction xs generalizing p with
+  | nil => simp [scanLines]
+  | cons x xs ih =>
+    specialize ih (x == 13)
+    by_cases h : x = 13
+    · subst x
+      simp [scanLines, held] at ih ⊢
+      omega
+    · by_cases b : x = 10 <;> simp [scanLines, held, h, b] at ih ⊢ <;> omega
+
+theorem finishLines (p : Bool) (xs : List UInt8) :
+    (scanLines p xs).1 ++ held (scanLines p xs).2 =
+    (if xs.head? = some 10 then [] else held p) ++ normalize xs := by
+  induction xs generalizing p with
+  | nil => simp [scanLines, normalize]
+  | cons x xs ih =>
+    simp only [scanLines, List.append_assoc, ih, normalize, List.head?_cons, Option.some.injEq]
+    by_cases h : x = 13
+    · subst x
+      simp [held]
+    · simp [h, held]
+
 end WasmChunks
