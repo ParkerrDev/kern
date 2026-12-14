@@ -28127,7 +28127,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "1124f7ecc668b8748ebde3b40e68c59dc5e3f99e7fe90e93c3ba54751bb6f8a9"
+      "sha256": "607a24e458f31c7332eb04b2a7074e7e9d0a00deedaae899d68a9a023e2055b0"
     },
     "network": {
       "label": "Transfer client limits",
@@ -30622,17 +30622,17 @@
     "vectorModel": {
       "label": "Checked SIMD arithmetic",
       "path": "proofs/VectorLoops.lean",
-      "sha256": "e1f6877ef053bf8aa580007b9c94bc88ce479a8b4cad2e7250acc961233273d7"
+      "sha256": "5b273fd3c6e8320a722fa5338a08479ef4c350f9838a6e66f98079229d97c429"
     },
     "vectorTests": {
       "label": "Scalar and SIMD comparisons",
       "path": "tests/vector.py",
-      "sha256": "b69ec9d47d8d5037e86f7411165246d86956cc1d1722a56ab08468a9bea9f27f"
+      "sha256": "5cf72739d7dafa552e744ce7ff75745c320644674f5731ead696a8b5c5e44f33"
     },
     "vectorBackend": {
       "label": "Checked SIMD loops",
       "path": "src/task_vector.s",
-      "sha256": "ddcdf202ca984ad801bd5ea8173cb915b0f9443c9553b27d5007504559eadf28"
+      "sha256": "db798d78e43fcd34a20bf28f28aec013be4e0c7f0fb3026b94dd9a6a53c1bbdc"
     },
     "vectorRun": {
       "label": "Profile checks with SIMD enabled",
@@ -30757,7 +30757,7 @@
     "rotation": {
       "label": "Loop comparison and branch emission",
       "path": "src/task_repeat.s",
-      "sha256": "3b935ae1e4178c26c0009ddc479ebcbb24ff87ab09c3be5bb9ec88d7c932747f"
+      "sha256": "5cd06325b804ccc1b8f61e39b628b2db8e405cf3c4680a921226ed4153415349"
     },
     "power": {
       "label": "Division by constant powers of two",

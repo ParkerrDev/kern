@@ -103,6 +103,26 @@ python3 -m evaluation.observe compare build/expanded.json --peer all > build/exp
 
 The command above measures 17 implementations of 11 languages. Omitting `--binary-gcd` leaves 13 implementations. It changes the shuffle, so compare programs within the same run. Keep all controls in the comparison family, including slower builds. The publisher rejects the expanded field. The controls test whether matching the algorithms narrows a gap. They do not establish an upper limit on C performance.
 
+### Compare strided recurrence on AVX2
+
+On an AVX2 host, add `--strided` to the command above to include two
+additional C builds. Both use `-O3 -mavx2 -DSTRIDED -DBINARY_GCD=32`.
+The processor flag applies to the whole program. Kern's x86-64 binary
+checks CPU and operating system support at run time. The ordinary C
+builds, scalar recurrence and both widths of binary GCD remain in the field.
+
+The [C controls](matched.c) and [Kern vector path](../../docs/tasks.md#interleaved-modular-multiplication)
+evaluate all three million positions in 32 interleaved sequences. Each
+checks the last 31 adjacent transitions. Kern can leave up to 63 scalar
+iterations. C knows the stride for this workload fits the folded range
+and can use complete blocks through the end.
+
+The local comparison of 19 implementations covers 270 paired costs across
+the 18 peers, five tasks and three metrics. It uses 30,000 resamples so the
+two-sided Bonferroni tails have more than one draw each. The extreme
+percentiles are still imprecise. Fields up to 250 costs keep 10,000 draws.
+These local measurements are excluded from the published standings.
+
 ## Why a result can mislead
 
 - **Correctness.** The runner checks exit status and exact output against a separate Python calculation, including modular exponentiation and bulk prime marking. A failed job aborts the run. A passing sample says nothing about inputs beyond these fixtures. The [SPEC run rules](https://www.spec.org/cpu2017/Docs/runrules.html) and [Are We Fast Yet?](https://github.com/smarr/are-we-fast-yet) illustrate why validation and equivalent work matter.

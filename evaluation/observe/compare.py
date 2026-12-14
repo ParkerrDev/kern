@@ -16,9 +16,10 @@ def matched(data, host, peer):
         raise ValueError("invalid block count")
     controls = "Tuned C gcc" in data["entries"]
     binary_gcd = any(name.startswith("Tuned C binary") for name in data["entries"])
-    check_sample(data, n, controls=controls, binary_gcd=binary_gcd)
+    strided = any(name.startswith("Tuned C strided") for name in data["entries"])
+    check_sample(data, n, controls=controls, binary_gcd=binary_gcd, strided=strided)
     if controls:
-        for name, (_, source, command, run) in build(controls=True, binary_gcd=binary_gcd).items():
+        for name, (_, source, command, run) in build(controls=True, binary_gcd=binary_gcd, strided=strided).items():
             if name.startswith("Tuned C "):
                 entry = data["entries"][name]
                 if (entry["source"], entry["build"], entry["command"]) != (str(HERE / source), command, run):
@@ -101,7 +102,10 @@ def compare(path, peer):
             for k, rows in cells.items()
         },
     )
-    result["paired_geometric"] = ratios(cells, list(cells), False) if data["rounds"] >= 30 else None
+    # 270 simultaneous comparisons need more than 10,000 draws to even
+    # represent a single sample in each Bonferroni tail. Keep older runs stable.
+    draws = 30_000 if len(cells) > 250 else 10_000
+    result["paired_geometric"] = ratios(cells, list(cells), False, draws=draws) if data["rounds"] >= 30 else None
     result["limits"] = (
         "Conditional on one build, host, and fixed input mix. Repeated seeds and machine drift "
         "can correlate blocks. Simultaneous intervals cover only the selected comparison family. "

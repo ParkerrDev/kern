@@ -837,6 +837,30 @@ The generated code checks the entire range against every array before writing. F
 
 The [Lean model](../proofs/VectorLoops.lean) covers the bounds, intermediate values, modular sums and reordering. [Whole-program tests](../tests/vector.py) compare emitted instructions, source maps, output and failures against three controls on both targets. The model assumes the compiler recognized the loop correctly. It does not prove machine-code generation. The [distance benchmark](../evaluation/distance/README.md#checked-simd) measures the time and size tradeoff.
 
+### Interleaved modular multiplication
+
+On x86-64, `--opt` recognizes a two-register loop such as
+`while i<n { x=x*17%65535; i=i+1; }`. The multiplier must be a positive
+signed 32-bit immediate and the modulus must be a literal of the form
+`2^k - 1` for k from 2 through 31. The bound can be a parameter or a
+signed 32-bit literal. The compiler compares the entire checked loop body,
+including the overflow exits, before adding a vector path.
+
+The vector path requires AVX2, a nonnegative counter, at least 4,096
+remaining steps and a nonnegative seed below the modulus. Thirty-two lanes
+start at positions 1 through 32 and advance by 32. Each vector update
+retains a residue below twice the modulus. The compiler chooses the smaller
+of the stride multiplier and its modular negative. Taking an even number
+of strides cancels a possible sign change.
+
+Before committing the state and counter, Kern checks all 31 adjacent
+transitions in the last block using 256 bytes of charged stack space.
+A failed check restarts the original loop. The scalar loop handles the
+remaining zero to 63 iterations and every ineligible input. The
+[arithmetic model](../proofs/VectorLoops.lean) proves the lane bounds,
+last block, adjacent transitions and scalar tail. The [tests](../tests/vector.py)
+also exercise fallback on CPUs without AVX2 and a deliberately damaged lane.
+
 ## Native loop lowering
 
 In a task procedure with a loop, up to ten locals can live in registers. Parameters stay in the frame. Worker launch, error handling and most I/O disable promotion for the procedure. Under `--opt`, plain `read`, `countbyte` and `sadbytes` can keep loop variables in registers. The caller saves them after all arguments have been evaluated and restores them after success. For x86-64 network tasks and after a procedure reads process arguments, Kern keeps the second bank free for the host context. A checked left shift also disables promotion in the default profile. Direct procedure calls and pure helper calls can keep their surrounding loops in registers. Procedures with six or fewer declarations need only the first six registers.

@@ -111,4 +111,133 @@ theorem distinct (a : Nat → Int) (i j : Nat) (x y : Int) (ne : i ≠ j) :
   · subst k; simp [put, ne]
   · simp [put, h]
 
+/- The vector prefix interleaves 32 sequences, preserving every position
+   of x ← (x*m) % d. A lane stores a possibly noncanonical residue below
+   2*d. With d = 2^k-1 this fits one unsigned doubleword for k ≤ 31. -/
+def reduceProduct (d z : Nat) := z % (d + 1) + z / (d + 1)
+
+theorem maskShift (k z : Nat) :
+    (z &&& (2^k - 1)) + (z >>> k) = reduceProduct (2^k - 1) z := by
+  have p : 0 < 2^k := Nat.pow_pos (by decide)
+  rw [Nat.and_two_pow_sub_one_eq_mod, Nat.shiftRight_eq_div_pow, reduceProduct,
+      Nat.sub_add_cancel (by omega)]
+
+theorem foldResidue (d z : Nat) : reduceProduct d z % d = z % d := by
+  have eq : reduceProduct d z + d * (z / (d + 1)) = z := by
+    unfold reduceProduct
+    have h := Nat.mod_add_div z (d+1)
+    rw [Nat.add_mul, Nat.one_mul] at h
+    omega
+  exact (Nat.add_mul_mod_self_left _ _ _).symm.trans (congrArg (· % d) eq)
+
+theorem foldBound (d z : Nat) (small : z < d*d) : reduceProduct d z < 2*d := by
+  have lo := Nat.mod_lt z (show 0 < d + 1 by omega)
+  have hi : z / (d + 1) < d := by
+    rw [Nat.div_lt_iff_lt_mul (by omega), Nat.mul_add, Nat.mul_one]
+    omega
+  unfold reduceProduct
+  omega
+
+def factor (d r : Nat) := if r ≤ d / 2 then r else d - r
+
+theorem factorBound (d r : Nat) : 2 * factor d r ≤ d := by
+  unfold factor
+  split <;> omega
+
+theorem factorSquare (d r : Nat) (lt : r < d) :
+    factor d r ^ 2 % d = r ^ 2 % d := by
+  unfold factor
+  split
+  · rfl
+  · let s := d - r
+    have eq : (s + r)*r + s*s = (s + r)*s + r*r := by
+      rw [Nat.add_mul, Nat.add_mul, Nat.mul_comm r s]
+      omega
+    rw [show s + r = d by unfold s; omega] at eq
+    rw [Nat.pow_two, Nat.pow_two]
+    exact (Nat.mul_add_mod d r (s*s)).symm.trans
+      ((congrArg (· % d) eq).trans (Nat.mul_add_mod d s (r*r)))
+
+theorem strideBound (d x r : Nat) (p : 0 < d) (bound : x < 2*d) :
+    x * factor d r < d*d := by
+  have h := Nat.mul_le_mul_left d (factorBound d r)
+  rw [← Nat.mul_assoc, Nat.mul_comm d 2] at h
+  by_cases z : factor d r = 0
+  · rw [z, Nat.mul_zero]; exact Nat.mul_pos p p
+  · exact Nat.lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_right bound (by omega)) h
+
+theorem machineBounds (d m x : Nat) (hd : d < 2^31) (hm : m < 2^31) (hx : x < 2*d) :
+    x < 2^32 ∧ d*d < 2^63 ∧ x*m < 2^63 ∧ (if x < d then x else x-d) = x % d := by
+  have h1 := Nat.mul_le_mul (Nat.le_of_lt hd) (Nat.le_of_lt hd)
+  have h2 := Nat.mul_le_mul (show x ≤ 2^32 - 1 by omega) (Nat.le_of_lt hm)
+  refine ⟨by omega, by omega, by omega, ?_⟩
+  split
+  · exact (Nat.mod_eq_of_lt (by omega)).symm
+  · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
+
+def state (d m x : Nat) : Nat → Nat
+  | 0 => x
+  | n+1 => state d m x n * m % d
+
+theorem statePower (d m x n : Nat) (seed : x < d) :
+    state d m x n = x * m ^ n % d := by
+  induction n with
+  | zero => simp [state, Nat.mod_eq_of_lt seed]
+  | succ n ih => rw [state, ih, Nat.mod_mul_mod, Nat.pow_succ, Nat.mul_assoc]
+
+def interleaved (d m x j : Nat) : Nat → Nat
+  | 0 => reduceProduct d (x * (m^j % d))
+  | n+1 => reduceProduct d (interleaved d m x j n * factor d (m^32 % d))
+
+theorem boundedLane (d m x j n : Nat) (seed : x < d) :
+    interleaved d m x j n < 2*d := by
+  induction n with
+  | zero =>
+    rw [interleaved]
+    exact foldBound _ _ (Nat.mul_lt_mul_of_le_of_lt (Nat.le_of_lt seed) (Nat.mod_lt _ (by omega)) (by omega))
+  | succ n ih =>
+    rw [interleaved]
+    exact foldBound _ _ (strideBound _ _ _ (by omega) ih)
+
+theorem laneResidue (d m x j n : Nat) :
+    interleaved d m x j n % d = x * m^j * factor d (m^32 % d)^n % d := by
+  induction n with
+  | zero => rw [interleaved, foldResidue, Nat.mul_mod_mod, Nat.pow_zero, Nat.mul_one]
+  | succ n ih =>
+    rw [interleaved, foldResidue, ← Nat.mod_mul_mod, ih, Nat.mod_mul_mod,
+        Nat.pow_succ (factor d (m^32 % d)) n, Nat.mul_assoc]
+
+theorem evenFactor (d m n : Nat) (p : 0 < d) :
+    factor d (m^32 % d) ^ (2*n) % d = m^(64*n) % d := by
+  rw [Nat.pow_mul, Nat.pow_mod, factorSquare d _ (Nat.mod_lt _ p),
+      ← Nat.pow_mod (m^32), ← Nat.pow_mod, ← Nat.pow_mul, ← Nat.pow_mul, ← Nat.mul_assoc]
+
+theorem lastBlock (d m x j n : Nat) (seed : x < d) :
+    interleaved d m x j (2*n) % d = state d m x (j+64*n) := by
+  rw [laneResidue, ← Nat.mul_mod_mod, evenFactor d m n (by omega),
+      Nat.mul_mod_mod, statePower _ _ _ _ seed, Nat.pow_add, Nat.mul_assoc]
+
+theorem adjacent (d m x j n : Nat) (seed : x < d) :
+    interleaved d m x j (2*n) * m % d = interleaved d m x (j+1) (2*n) % d := by
+  rw [← Nat.mod_mul_mod, lastBlock _ _ _ _ _ seed, lastBlock _ _ _ _ _ seed,
+      show j + 1 + 64*n = j + 64*n + 1 by omega, state]
+
+theorem stepJoin (d m x a b : Nat) :
+    state d m (state d m x a) b = state d m x (a+b) := by
+  induction b with
+  | zero => rfl
+  | succ b ih => rw [state, ih, Nat.add_succ, state.eq_2 d m x (a+b)]
+
+theorem strideTail (d m x start stop : Nat) (seed : x < d) (enough : start + 4096 ≤ stop) :
+    let pairs := (stop - start - 32) / 64
+    let consumed := 32 + 64 * pairs
+    let tail := stop - start - consumed
+    start + consumed + tail = stop ∧ tail < 64 ∧
+    state d m (interleaved d m x 32 (2*pairs) % d) tail = state d m x (stop - start) := by
+  dsimp
+  refine ⟨by omega, by omega, ?_⟩
+  rw [lastBlock _ _ _ _ _ seed, stepJoin]
+  congr 1
+  omega
+
 end VectorLoops

@@ -79,6 +79,9 @@ class Timings(unittest.TestCase):
         self.assertGreaterEqual(a["simultaneous95"][1], a["pointwise95"][1])
         self.assertEqual(first["cells"]["b"]["pointwise95"], [1, 1])
         self.assertIsNone(timings.bounds(0, [0] * 10000, 251)["simultaneous95"])
+        large = timings.ratios({"b": cells["b"]}, ["b"], False, draws=30000)
+        self.assertEqual(large["draws"], 30000)
+        self.assertEqual(timings.bounds(0, [0] * large["draws"], 270)["simultaneous95"], [1, 1])
 
     def test_equal_cases_with_unequal_block_counts(self):
         cells = {str(i): paired() for i in range(47)}

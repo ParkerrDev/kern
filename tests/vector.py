@@ -25,6 +25,10 @@ def compare(work, arch, source, expected, kind="", prefix=b""):
         signature = bytes.fromhex(seq)
         require((signature in code) == (mode in kind), (arch, mode, kind, source[:300]))
         require(all(signature not in path.read_bytes() for path in controls), "control used SIMD")
+    if arch == "x86_64":
+        stride = bytes.fromhex("c5bdf4c0")
+        require((stride in code) == ("s" in kind), ("stride entry", source[:250]))
+        require(all(stride not in path.read_bytes() for path in controls), "control used AVX2")
     if not kind:
         require(scalar.read_bytes() == code, "changed ineligible body")
     runner = dict(TARGETS)[arch]
@@ -164,9 +168,87 @@ def exclusions(work, arch):
         compare(work, arch, program, want.encode() if want else None)
 
 
+def stride_source(multiplier, modulus, cases, order="xi", limit="n"):
+    names = dict(x="seed", i="start", p=11, q=13, r=17, s=19, t=23)
+    defs = "".join(f"var {c}={names[c]};" for c in order)
+    live = "+".join(c for c in order if c not in "xi") or "0"
+    calls, expected = [], []
+    for seed, start, stop in cases:
+        n = stop if limit == "n" else int(limit)
+        count = max(0, n - start)
+        result = seed
+        if count:
+            result = abs(seed) * pow(multiplier, count, modulus) % modulus
+            if seed < 0:
+                result = -result
+        for pick, value in enumerate((result, start + count, sum(names[c] for c in order if c not in "xi"))):
+            calls.append(f"number(1,f({seed},{start},{stop},{pick}));byte(1,10);")
+            expected.append(f"{value}\n")
+    program = f"""task {{ proc f(seed,start,n,pick) {{
+        {defs}
+        while i<{limit} {{ x=x*{multiplier}%{modulus}; i=i+1; }}
+        if pick==0 {{return x;}} if pick==1 {{return i;}}
+        return {live}+n*0;
+      }} proc main(){{ {''.join(calls)} return 0; }} }}"""
+    return program, "".join(expected).encode()
+
+
+def strides(work, arch):
+    marker = bytes.fromhex("c5bdf4c0")  # vpmuludq ymm0,ymm8,ymm0
+    cases = [(7, 10, 5), (7, 10, 10), (-13, 0, 4111), (17, -1, 4098),
+             (0, 2, 4098), (1, HIGH-4096, HIGH), (33, 9, 4104)]
+    cases += [(n+1, 47, 47+4096+n) for n in range(64)]
+    for mul, k, order in ((17, 16, "xi"), (48271, 31, "ix"), (3, 2, "pqxirs"),
+                          (HIGH >> 32, 29, "ipqrstx"), (129, 15, "pqrsix")):
+        d = 2**k - 1
+        probes = cases + [(v, 0, 8224) for v in (d-1, d, d+1)]
+        src, want = stride_source(mul, d, probes, order)
+        active = arch == "x86_64"
+        compare(work, arch, src, want, "s" if active else "")
+        if active:
+            for cpu in ("qemu64,avx=off", "max,avx2=off", "max"):
+                execute([work/"optimized"], ["qemu-x86_64-static", "-cpu", cpu], want)
+    src, want = stride_source(48271, 2**31-1, [(123, 0, 4128)], limit="4128")
+    compare(work, arch, src, want, "s" if arch == "x86_64" else "")
+    for seed in (HIGH, LOW):
+        bad, _ = stride_source(48271, 2**31-1, [(seed, 0, 8192)])
+        compare(work, arch, bad, None, "s" if arch == "x86_64" else "")
+    if arch != "x86_64":
+        return
+    # Instrument the compiler before it seals the output. With no scalar
+    # tail, a successful vector commit is observable as a zero state.
+    # Corrupting just the last vector must instead force a complete replay.
+    source = (ROOT/"src/task_vector.s").read_text()
+    (work/"src").mkdir(exist_ok=True)
+    for corrupt in (False, True):
+        if corrupt:
+            code = source.replace("    sub rsp,256", "    vpxor ymm7,ymm7,ymm7\n    sub rsp,256")
+            expected = want
+        else:
+            code = source.replace("    movq rdx,xmm13", "    xor eax,eax\n    movq rdx,xmm13")
+            expected = b"0\n4128\n0\n"
+        require(code != source and not want.startswith(b"0\n"), "missing vector probe")
+        (work/"src/task_vector.s").write_text(code)
+        (work/"probe.kn").write_text(src)
+        for command in (["as", "--64", "-I", ROOT, ROOT/"src/kern.s", "-o", "probe.o"],
+                        ["ld", "-z", "noexecstack", "probe.o", "-o", "compiler"],
+                        [work/"compiler", "build", "probe.kn", "--io", "--opt", "-o", "probe"]):
+            subprocess.run(command, cwd=work, check=True, timeout=10)
+        require(marker in (work/"probe").read_bytes(), "missing vector entry")
+        execute([work/"probe"], ["qemu-x86_64-static", "-cpu", "max"], expected)
+    # Deliberately include nonterminating near misses. Only compile these.
+    for old, new in (("i<4128", "i<=4128"), ("i<4128", "i<x"), ("4128", "4095"),
+                     ("x=x*", "x=i*"), ("i=i+1", "i=i+2"), ("i=i+1", "i=x+1"),
+                     ("x=x*", "i=x*"), ("48271", "-48271"), ("2147483647", "2147483646"),
+                     ("i=i+1", "byte(1,1); i=i+1")):
+        other = src.replace(old, new, 1)
+        opt = compile_pair(work, arch, other, profiles=True)[-1]
+        require(marker not in opt.read_bytes(), ("false stride match", new))
+
+
 def run(work):
     for arch, _ in TARGETS:
-        for test in (reductions, fills, boundaries, registers, nested, exclusions):
+        for test in (reductions, fills, boundaries, registers, nested, exclusions, strides):
             test(work, arch)
             print(arch, test.__name__, "passed", flush=True)
 
@@ -175,7 +257,13 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as folder:
         work = Path(folder)
         replay_model(work, "VectorLoops", {
-            "propext, Classical.choice, Quot.sound": "enter doubling growth intermediates commit",
-            "propext, Quot.sound": "groups highHalf signedTerm subtraction modular reorder distinct",
+            "": "stepJoin",
+            "propext": "statePower",
+            "propext, Classical.choice, Quot.sound": "enter doubling growth intermediates commit maskShift",
+            "propext, Quot.sound": (
+                "groups highHalf signedTerm subtraction modular reorder distinct "
+                "foldResidue foldBound factorBound factorSquare strideBound machineBounds "
+                "boundedLane laneResidue evenFactor lastBlock adjacent strideTail"
+            ),
         })
         run(work)

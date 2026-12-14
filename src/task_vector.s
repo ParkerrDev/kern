@@ -419,4 +419,265 @@ t_vec_x86:
     cmp ebp,32
     jb 1b
     ret
+
+# Match x=x*m%(2^k-1); i=i+1. Only the exact two-register body
+# qualifies, including both overflow exits and the entire reduction.
+t_stride_loop:
+    cmp rdi,r14
+    jne .Lstride_out
+    cmp dword ptr [rbx],60
+    jne .Lstride_out
+    cmp qword ptr [t_opt],0
+    je .Lstride_out
+    cmp qword ptr [arm_target],0
+    jne .Lstride_out
+    # The guard must compare the counter with a literal or a parameter.
+    # A register bound could alias the recurrence state.
+    mov eax,r15d
+    cmp ah,9
+    je 1f
+    cmp ah,8
+    jne .Lstride_out
+    mov rax,r15
+    sar rax,32
+    cmp eax,4096
+    jl .Lstride_out
+1:  mov rax,[code_end]
+    sub rax,r14
+    sub rax,4+3+4+6+5+(.Lrare_end-.Lrare_start)+3+3+6
+    # IMUL has a one- or four-byte immediate. The two remainder
+    # templates differ by one byte. Check exact boundaries below.
+    cmp rax,3+(.Lmask_end-.Lmask_start)-(.Lrare_end-.Lrare_start)
+    jbe .Lstride_check
+.Lstride_out:
+    ret
+.Lstride_skip:
+    mov rdi,r14
+    done
+.Lstride_check:
+    save
+    lea rsi,[r14+7]
+    mov eax,[rsi]
+    and eax,0xffffff
+    cmp eax,0xc06948
+    je 1f
+    cmp eax,0xc06b48
+    jne .Lstride_skip
+    movsx r8d,byte ptr [rsi+3]
+    add rsi,4
+    jmp 2f
+1:  mov r8d,[rsi+3]
+    add rsi,7
+2:  test r8d,r8d
+    jle .Lstride_skip
+    mov rbp,rsi
+    call .Lstride_overflow
+    jne .Lstride_skip
+    cmp byte ptr [rbp+6],0xb9
+    jne .Lstride_skip
+    mov r9d,[rbp+7]
+    cmp r9d,3
+    jl .Lstride_skip
+    lea eax,[r9+1]
+    test eax,r9d
+    jnz .Lstride_skip
+    bsf r10d,eax
+    lea rdi,[rbp+11]
+    mov rcx,[code_end]
+    sub rcx,rdi
+    sub rcx,12
+    mov esi,offset .Lrare_start
+    cmp rcx,.Lrare_end-.Lrare_start
+    je 1f
+    mov esi,offset .Lmask_start
+    cmp rcx,.Lmask_end-.Lmask_start
+    jne .Lstride_skip
+1:  mov rdx,rcx
+    mov ecx,.Lrare_shift-.Lrare_start
+    sub rdx,rcx
+    repe cmpsb
+    jne .Lstride_skip
+    cmp [rdi],r10b
+    jne .Lstride_skip
+    inc rsi
+    inc rdi
+    lea rcx,[rdx-1]
+    repe cmpsb
+    jne .Lstride_skip
+    movzx r12d,r15b
+    dec r12d
+    imul r12d,r12d,3
+    mov eax,[rdi+3]
+    xor eax,[mirror_write+r12]
+    and eax,0xffffff
+    cmp eax,0x7600                # INC i in place of MOV i,RAX
+    jne .Lstride_skip
+    lea rsi,[rdi+6]
+    call .Lstride_overflow
+    jne .Lstride_skip
+    mov eax,[r14+4]
+    mov edx,[rdi]
+    call t_mirror_pair
+    cmp ecx,30
+    je .Lstride_skip
+    cmp qword ptr [stack_budget],1048576-256
+    ja .Lstride_skip
+    add qword ptr [stack_budget],256
+    mov r13d,ecx
+    push r8
+    push r9
+    push r10
+    emit 0xe9
+    call t_hole
+    mov rbx,rax
+    mov rdi,r14
+    call patch
+    mov rax,r15
+    sar rax,32
+    mov edx,r15d
+    cmp dh,9
+    je 1f
+    call literal
+    jmp 2f
+1:  call t_opt_load
+2:  movzx eax,r15b
+    mov edx,1
+    call t_vec_read
+    lea rsi,[r14+4]
+    mov ecx,3
+    call append_code
+    or byte ptr [rdi-1],2         # MOV RDX,x
+    mov esi,offset .Lstride_start
+    mov ecx,.Lstride_end-.Lstride_start
+    call append_code
+    pop r10
+    pop r9
+    pop r8
+    sub rdi,.Lstride_end-.Lstride_start
+    # Patch the constant shift directly into all eight VPSRLQs.
+    mov [rdi+.Lstride_mask-.Lstride_start],r9d
+    .irp n,0,1,2,3,4,5,6,7
+        mov [rdi+.Lstride_shift\n-.Lstride_start],r10b
+    .endr
+    mov [rdi+.Lstride_mul-.Lstride_start],r8d
+    # Multipliers for positions 1..32. This table is independent of
+    # the runtime seed and trip count. Use the smaller signed residue
+    # for the stride. It will be applied an even number of times.
+    mov eax,1
+    xor ecx,ecx
+1:  imul rax,r8
+    xor edx,edx
+    div r9
+    mov [rdi+rcx*4+.Lstride_powers-.Lstride_start],edx
+    mov eax,edx
+    inc ecx
+    cmp ecx,32
+    jb 1b
+    sub r9d,eax
+    cmp eax,r9d
+    cmova eax,r9d
+    mov [rdi+.Lstride_factor-.Lstride_start],eax
+    lea rsi,[mirror_write+r13]
+    mov ecx,3
+    call append_code
+    emit 0x48,0x89,0xd0
+    lea rsi,[mirror_write+r12]
+    mov ecx,3
+    call append_code
+    mov rdi,rbx
+    done
+
+.Lstride_overflow:
+    cmp word ptr [rsi],0x800f
+    jne 1f
+    movsxd rax,dword ptr [rsi+2]
+    lea rax,[rax+rsi+6]
+    cmp rax,[t_error]
+1:  ret
+
+.pushsection .rodata
+.Lstride_start:
+    jmp .Lstride_begin
+.Lstride_powers: .zero 128
+.Lstride_mask: .quad 0
+.Lstride_mul: .quad 0
+.Lstride_factor: .quad 0
+.Lstride_begin:
+    # RAX=limit, RCX=index, RDX=seed. Reject negative or wrapped counts.
+    test rcx,rcx
+    js .Lstride_back
+    cmp rax,rcx
+    jle .Lstride_back
+    sub rax,rcx
+    cmp rax,4096
+    jb .Lstride_back
+    cmp rdx,[rip+.Lstride_mask]
+    jae .Lstride_back
+    # An odd number of complete blocks leaves a tail of 0..63 steps.
+    sub rax,32
+    and rax,-64
+    lea rcx,[rcx+rax+32]
+    shr rax,5
+    movq xmm13,rcx
+    movq xmm12,rax
+    movq xmm11,rdx
+    movq xmm14,rbx
+    tx_classify eax
+    movq rbx,xmm14
+    cmp eax,2
+    jne .Lstride_back
+    movq rcx,xmm12
+    vpbroadcastq ymm8,xmm11
+    vpbroadcastq ymm9,[rip+.Lstride_mask]
+    .irp n,0,1,2,3,4,5,6,7
+        vpmovzxdq ymm\n,[rip+.Lstride_powers+16*\n]
+        vpmuludq ymm\n,ymm8,ymm\n
+    .endr
+    vpbroadcastq ymm8,[rip+.Lstride_factor]
+    jmp .Lstride_fold
+.Lstride_step:
+    .irp n,0,1,2,3,4,5,6,7
+        vpmuludq ymm\n,ymm8,ymm\n
+    .endr
+.Lstride_fold:
+    # A state is below 2*d, the stride at most d/2. The product
+    # stays below d*d and the folded value fits the low 32 bits.
+    .irp n,0,1,2,3,4,5,6,7
+        vpsrlq ymm11,ymm\n,31
+        .set .Lstride_shift\n,.-1
+        vpand ymm\n,ymm9,ymm\n
+        vpaddd ymm\n,ymm11,ymm\n
+    .endr
+    dec rcx
+    jns .Lstride_step
+    # Check all 31 adjacent pairs before committing either register.
+    # Re-enter the original scalar loop on any disagreement.
+    sub rsp,256
+    .irp n,0,1,2,3,4,5,6,7
+        vmovdqu [rsp+32*\n],ymm\n
+    .endr
+    vzeroupper
+    xor ecx,ecx
+    mov rax,[rsp]
+1:  imul rax,[rip+.Lstride_mul]
+    xor edx,edx
+    div qword ptr [rip+.Lstride_mask]
+    mov rax,[rsp+rcx+8]
+    cmp rax,[rip+.Lstride_mask]
+    jb 2f
+    sub rax,[rip+.Lstride_mask]
+2:  cmp rax,rdx
+    jne 3f
+    add ecx,8
+    cmp ecx,248
+    jne 1b
+    movq rdx,xmm13
+    add rsp,256
+    jmp .Lstride_end
+3:  add rsp,256
+    jmp .Lstride_back
+.Lstride_end:
+# Skip the three register moves that commit x and i.
+.set .Lstride_back,.+9
+.popsection
 .endif

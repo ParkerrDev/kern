@@ -60,6 +60,9 @@ t_repeat_end:
     call t_stream_loop
 1:
 .endif
+.ifdef TASK_VECTOR
+    call t_stride_loop
+.endif
     call t_try_remainder
     call patch
     add r14,4
@@ -260,13 +263,13 @@ t_try_remainder:
     jnz .Lrem_skip
     mov eax,[rbp]
     mov edx,[rsi+9]
-    call .Lrem_pair
+    call t_mirror_pair
     cmp ecx,30
     je .Lrem_skip
     mov r13d,ecx
     mov eax,[rsi+12]
     mov edx,[rsi+3]
-    call .Lrem_pair
+    call t_mirror_pair
     cmp ecx,30
     je .Lrem_skip
     cmp ecx,r13d
@@ -298,9 +301,9 @@ t_try_remainder:
     mov rdi,r15
     done
 
-# Match a complete MOV pair for one register other than B. Return
+# Match a complete MOV pair excluding the guard slot in R12D. Return
 # its table byte offset or 30 if the register or direction mismatches.
-.Lrem_pair:
+t_mirror_pair:
     xor ecx,ecx
 1:  cmp ecx,r12d
     je 2f

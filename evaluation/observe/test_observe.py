@@ -108,18 +108,22 @@ class Counters(unittest.TestCase):
     def test_tuned_controls_are_local_and_complete(self):
         with self.assertRaises(ValueError):
             build(binary_gcd=True)
-        for binary in (False, True):
-            with self.subTest(binary=binary):
-                self.check_controls(binary)
+        with self.assertRaises(ValueError):
+            build(controls=True, strided=True)
+        for binary, strided in ((False, False), (True, False), (True, True)):
+            with self.subTest(binary=binary, strided=strided):
+                self.check_controls(binary, strided)
 
-    def check_controls(self, binary):
+    def check_controls(self, binary, strided):
         data = json.loads(Path("evaluation/leaderboard/results.json").read_text())
-        entries = build(candidate=True, controls=True, binary_gcd=binary)
+        entries = build(candidate=True, controls=True, binary_gcd=binary, strided=strided)
         self.assertEqual(entries["Kern"][1], "candidate.kn")
         extra = {"Tuned C gcc", "Tuned C clang"}
         if binary:
             extra.update({"Tuned C binary32 gcc", "Tuned C binary32 clang",
                           "Tuned C binary64 gcc", "Tuned C binary64 clang"})
+        if strided:
+            extra.update({"Tuned C strided gcc", "Tuned C strided clang"})
         self.assertEqual(set(entries) - set(build()), extra)
         # Reuse observations only as a fixture for field and receipt validation.
         for name in sorted(extra):
@@ -136,10 +140,12 @@ class Counters(unittest.TestCase):
         host = dict(
             window={"completed": True}, observer={"target_cpus": [data["cpu"]]}, metadata=data, trials=jobs
         )
-        self.assertEqual(len(matched(data, host, "all")), 240 if binary else 180)
+        self.assertEqual(len(matched(data, host, "all")), 15 * (len(entries) - 1))
         with self.assertRaisesRegex(ValueError, "unexpected field"):
             check_sample(data)
         key = "Tuned C binary64 clang" if binary else "Tuned C clang"
+        if strided:
+            key = "Tuned C strided clang"
         entry = data["entries"][key]
         entry["build"] = data["entries"]["Tuned C gcc"]["build"]
         with self.assertRaisesRegex(ValueError, "unexpected tuned control"):

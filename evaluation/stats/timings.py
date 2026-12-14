@@ -54,7 +54,7 @@ def bounds(estimate, draws, family_size):
                 simultaneous95=simultaneous)
 
 
-def ratios(cells, expected, core):
+def ratios(cells, expected, core, *, draws=DRAWS):
     require(set(cells) == set(expected) and len(expected) == len(set(expected)) > 0,
             "incomplete or repeated comparison family")
     rng = random.Random(SEED)
@@ -66,12 +66,12 @@ def ratios(cells, expected, core):
         logs, summary = paired_logs(cells[case])
         n = len(logs)
         point = math.fsum(logs) / n
-        draws = [math.fsum(rng.choices(logs, k=n)) / n for _ in range(DRAWS)]
-        result[case] = dict(**summary, **bounds(point, draws, family_size))
+        samples = [math.fsum(rng.choices(logs, k=n)) / n for _ in range(draws)]
+        result[case] = dict(**summary, **bounds(point, samples, family_size))
         if core:
             estimates.append(point)
-            case_draws.append(draws)
-    output = dict(cells=result, draws=DRAWS, seed=SEED, family_size=family_size,
+            case_draws.append(samples)
+    output = dict(cells=result, draws=draws, seed=SEED, family_size=family_size,
                   correction="two-sided percentile bootstrap with Bonferroni tails",
                   direction="candidate / baseline")
     if core:

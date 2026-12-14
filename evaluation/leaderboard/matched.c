@@ -4,6 +4,41 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#ifdef STRIDED
+#include <immintrin.h>
+
+// Each lane advances by 32 positions. Keep the complete last block
+// observable and check its 31 transitions before returning the final state.
+static uint64_t strided(unsigned seed) {
+    const uint64_t mod = 2147483647;
+    uint64_t state[32], power = 1;
+    for (unsigned j = 0; j < 32; ++j) {
+        power = power * 48271 % mod;
+        state[j] = seed * power % mod;
+    }
+    const __m256i stride = _mm256_set1_epi64x(power);
+    const __m256i mask = _mm256_set1_epi64x(mod);
+    __m256i v[8];
+    for (unsigned j = 0; j < 8; ++j)
+        v[j] = _mm256_loadu_si256((const __m256i *)(state + j * 4));
+    for (unsigned i = 32; i < 3000000; i += 32) {
+        for (unsigned j = 0; j < 8; ++j) {
+            __m256i product = _mm256_mul_epu32(v[j], stride);
+            v[j] = _mm256_add_epi32(_mm256_and_si256(product, mask),
+                                    _mm256_srli_epi64(product, 31));
+        }
+    }
+    for (unsigned j = 0; j < 8; ++j)
+        _mm256_storeu_si256((__m256i *)(state + j * 4), v[j]);
+    for (unsigned j = 0; j < 32; ++j) {
+        state[j] %= mod;
+        if (j && state[j - 1] * 48271 % mod != state[j])
+            exit(1);
+    }
+    return state[31];
+}
+#endif
+
 static unsigned char data[333337];
 
 int main(int argc, char **argv) {
@@ -16,6 +51,9 @@ int main(int argc, char **argv) {
     if (mode == 0)
         sum = seed;
     if (mode == 1) {
+#ifdef STRIDED
+        sum = strided(seed);
+#else
         sum = seed;
         for (unsigned i = 0; i < 3000000; i++) {
             uint64_t x = sum * 48271;
@@ -23,6 +61,7 @@ int main(int argc, char **argv) {
             if (__builtin_expect(sum >= 2147483647, 0))
                 sum -= 2147483647;
         }
+#endif
     }
     if (mode == 2) {
         for (unsigned i = 1; i <= 150000; i++) {
