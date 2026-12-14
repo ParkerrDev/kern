@@ -318,7 +318,7 @@
               <svg class="i down"><use href="#arrow"/></svg>
             </div>
           </div>
-          <div class="bench-links"><a href="leaderboard.html">Leaderboard</a><a href="#pareto">Pareto frontier</a><a href="#distance">Race</a></div>
+          <div class="bench-links"><a href="?compare=Blood#compare">Kern vs Blood</a><a href="leaderboard.html">Leaderboard</a><a href="#pareto">Pareto frontier</a><a href="#distance">Race</a></div>
           <p class="caption">Green marks the best measured value. Ties stay neutral. Only shared tasks appear. These local runs compare specific programs on one Linux laptop.</p>
         </div>
         <div aria-live="polite">
@@ -867,6 +867,12 @@
           <img src="images.png" loading="lazy" width="720" height="256" alt="A 16 by 16 Kern icon enlarged with sharp pixels, smoothed, then tiled with mirrored edges">
           <p class="caption">Kern drew all three views from the same 1,024 bytes. The first picks the nearest pixel. The second blends four neighbors. The third mirrors the icon at each tile edge. <a href="images.krs" download>Download the scene</a></p>
           <p class="caption">All six CPU builds matched 28 independently calculated image scenes. In a separate test, Kern matched Rune’s shader within tolerance on 41 of 59 scenes on NVIDIA and 57 on Intel. A shader variant passed all 59 on both GPUs. <a href="https://github.com/ParkerrDev/kern/tree/master/rune/paint#gpu-comparison">What changed</a> · <a href="image-gpu.json">Original results</a> · <a href="image-variant.json">Variant results</a></p>
+        </details>
+        <details id="mip-demo">
+          <summary>Choose an image size for each draw</summary>
+          <p class="caption">Kern averages pixels in linear light before it shrinks a texture. Black and white stripes become sRGB grey 188. A fully transparent red pixel contributes no red to its neighbor.</p>
+          <p class="caption">On all six desktops, the compact reducer matched Rune byte for byte across 88 image levels and 198 size choices. Each build rejected 13 malformed inputs. <a href="mip-replay.json">Results</a> · <a href="https://github.com/ParkerrDev/kern/actions/runs/49254656239">Native runs</a></p>
+          <p class="caption"><a href="downloads/mips.zip" download>Download all six builds and 18 test images</a> · <a href="downloads/mips.sha256">SHA-256</a> · <a href="https://github.com/ParkerrDev/kern/tree/master/rune/mips#replay-the-download">Run offline</a></p>
         </details>
         <details id="blur-demo">
           <summary>See Gaussian blur at three settings</summary>

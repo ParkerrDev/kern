@@ -254,7 +254,14 @@
       if (!task[name]) continue;
       options.hidden = false;
       const file = key === "literal" ? "utility-results.csv" : "cli.csv";
-      add(label, file, task.Kern[metric], task[name][metric], memory ? " KiB" : " ms", memory ? 0 : 2);
+      const unit = memory ? " KiB" : " ms";
+      const digits = memory ? 0 : 2;
+      add(label, file, task.Kern[metric], task[name][metric], unit, digits);
+      const single = task[name + " -j1"];
+      if (key === "literal" && single && task["Kern -j1"]) {
+        add("Literal search, 1 worker", file, task["Kern -j1"][metric], single[metric], unit, digits);
+        notes.push("The first search uses each tool’s defaults. The second limits both to one worker.");
+      }
     }
     if (!options.hidden) {
       if (name === "Blood") notes.push("These are released tools. We have no matched Blood compiler or source token measurements.");
