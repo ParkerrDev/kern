@@ -694,7 +694,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "all", "original", "search", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "all", "focus", "original", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -880,6 +880,48 @@ class Pilot(unittest.TestCase):
         for bad in (b"2 5\n1 3", b"2 5\n1 3\n1 3\n", b"1 3\n1 3\n", b"2 5\r\n1 3\n"):
             with self.assertRaises(ValueError):
                 joint.verify_records(bad, "count", expected)
+
+    def test_three_close_queries(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import listing, joint
+        data = json.loads(Path("bench/cli-tail.json").read_bytes())
+        prior = json.loads(joint.ARCHIVE.read_bytes())
+        selected = {k for k in joint.KEYS if
+                    prior["intervals"]["cells"][k + "/Blood/wall_ms"]["simultaneous95"][1] >= 1}
+        self.assertEqual(set(listing.CLOSE), selected)
+        self.assertEqual(data["rounds"], 60)
+        self.assertEqual(data["revision"], listing.TAIL)
+        self.assertEqual(data["sources"]["previous"], prior["sources"]["lfind"])
+        self.assertEqual(data["binaries"]["bfd"], prior["binaries"]["bfd"])
+        self.assertEqual(sum(len(p) for b in data["samples"] for p in b.values()), 558)
+        medians, intervals = listing.summarize(data)
+        self.assertEqual(medians, data["medians"])
+        self.assertEqual(intervals, data["intervals"])
+        self.assertEqual(intervals["family_size"], 18)
+        self.assertEqual(set(medians), selected)
+        supported = {k for k, cell in intervals["cells"].items() if cell["simultaneous95"][1] < 1}
+        self.assertEqual(supported, {f"{k}/Blood/{unit}" for k in selected for unit in listing.UNITS}
+                         | {"jpg/Previous/cpu_ms", "suffix/Previous/cpu_ms"})
+        self.assertFalse(any(c["simultaneous95"][0] > 1 for c in intervals["cells"].values()))
+        self.assertEqual(data["observation"]["samples"], 137)
+        self.assertIn("cpu_throttle_counter_increased", data["observation"]["risks"])
+        summary, csv_text = listing.tail_comparisons()
+        self.assertEqual(Path("docs/blood-tail.csv").read_text(), csv_text)
+        self.assertEqual(len(list(csv.DictReader(csv_text.splitlines()))), 18)
+        public = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        self.assertEqual(public["bloodTail"], summary)
+        for key in selected:
+            self.assertEqual(data["fixture"][key], prior["fixture"][key])
+            for name in joint.PEERS:
+                self.assertEqual(data["commands"][key][name], prior["commands"][key][name])
+            for field, unit in zip(("wall", "cpu", "rss"), listing.UNITS, strict=True):
+                bounds = intervals["cells"][key + "/Blood/" + unit]["simultaneous95"]
+                self.assertEqual(summary["detail"][key][field], bounds)
+        for bad in ({"rounds": 30}, {"commands": listing.commands()}, {"samples": data["samples"][2:]},
+                    {"revision": listing.BATCH}, {"cpus": [1, 2, 1]}):
+            with self.assertRaises(ValueError):
+                listing.checked({**data, **bad})
 
     def test_disk_study(self):
         sys.path.insert(0, ".")

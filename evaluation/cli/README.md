@@ -58,6 +58,24 @@ Every program must return the expected records before its sample counts. Indepen
 
 The JSONL progress file includes every completed block, even warmups. Only a complete JSON report has passed all checks. Keep its observer report alongside it. The public archive includes the observer report digest, sample count, risks and gaps. Run `make -j1 site-check` to recompute all 72 paired intervals from the archived samples and compare the published results.
 
+### Three close file searches
+
+[Results](../../docs/blood-architecture.md#three-close-file-searches) · [Samples](../../bench/cli-tail.json) · [Intervals](../../docs/blood-tail.csv)
+
+The 24-command replay left three elapsed comparisons unresolved. This separate experiment keeps their inputs, flags, timer, worker limits and executable checks. Use the same large directory fixture and bfd as above. Rebuild both versions of lfind with the same newer compiler. Choose two available CPUs and a new output path.
+
+```sh
+mkdir -p build/tail-replay/new
+git archive 5d68251 Makefile src native utilities/lfind.kn | tar -xf - -C build/tail-replay/new
+git show 4592a4b:utilities/lfind.kn > build/tail-replay/previous.kn
+make -j1 -C build/tail-replay/new slop
+nice -n 18 taskset -c 22,23 python3 -B -m evaluation.observe run -o build/tail-replay/run.host.json -- \
+  python3 -B -m evaluation.cli.listing --tail --compiler build/tail-replay/new/slop \
+    --source build/tail-replay/new/utilities/lfind.kn --previous build/tail-replay/previous.kn build/tail-replay/run.json
+```
+
+The previous source is byte-identical to the walker in the full 24-command study. The worker can check a fixed basename suffix in the directory record before copying a path. The symbolic link case uses only a type predicate and measures the effect on a query that needs no suffix. The runner shuffles the three queries and the three executables per query. Two warmups precede 60 measured rounds. The 18 simultaneous intervals cover all three metrics against both baselines.
+
 ## Replay the Blood comparison
 
 The 24-row table uses the walker at [d58a380](https://github.com/ParkerrDev/slop-lang/tree/d58a380f01cdaf95fd1e0ba6371df8e68c798146). A separate [30-round study](../../docs/blood-architecture.md#follow-up-on-numbered-rust-files) measures the fixed-width pattern change. Both studies use the original normalized output hashes. A fresh run with a newer compiler may produce different executables.

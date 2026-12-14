@@ -104,7 +104,7 @@ const workloadGroups = (() => {
   const query = new URLSearchParams(location.search);
   if (Object.hasOwn(slopData.matched, query.get("program"))) program.value = query.get("program");
   if (["cpu", "rss"].includes(query.get("measure"))) measure.value = query.get("measure");
-  if (["all", "original", "search", "followups"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
+  if (["all", "original", "search", "followups", "focus"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
   const body = document.querySelector("#paired tbody");
   const field = Object.values(slopRace.field.cases);
   const names = new Set([...Object.keys(slopData.metrics), ...field.map(row => row.name), "Blood"]);
@@ -267,11 +267,15 @@ const workloadGroups = (() => {
     const all = original || (name === "Blood" && bloodRows.value === "all");
     const followups = name === "Blood" && bloodRows.value === "followups";
     const search = name === "Blood" && bloodRows.value === "search";
-    const joint = name === "Blood" && !search && !followups && !original;
+    const focus = name === "Blood" && bloodRows.value === "focus";
+    const joint = name === "Blood" && !search && !followups && !original && !focus;
+    const study = focus ? slopData.bloodTail : joint ? slopData.bloodJoint : null;
     const bloodFile = search ? "blood-search.csv" : followups ? "blood-followups.csv" :
-      original ? "blood.csv" : "blood-joint.csv";
+      original ? "blood.csv" : focus ? "blood-tail.csv" : "blood-joint.csv";
     $("blood-csv").href = bloodFile;
-    const rows = search ? [
+    const rows = focus ? [
+      ["jpg", "JPEG files"], ["links", "Symbolic links"], ["suffix", "Digit before .rs"]
+    ] : search ? [
       ["alternatives", "Match three patterns"], ["literal", "Literal search"],
       ["matching", "List matching files"], ["lines", "Count matching lines"],
       ["files", "List source files"], ["compressed", "Search compressed files"]
@@ -291,7 +295,7 @@ const workloadGroups = (() => {
       ["empty", "Find empty files"], ["apparent", "Disk usage"], ...workloadGroups.json.rows, ...workloadGroups.text.rows
     ] : featured;
     for (const [key, label, variant = name] of rows) {
-      const task = joint ? slopData.bloodJoint.scores[key] :
+      const task = study ? study.scores[key] :
         search ? slopData.bloodSearch.scores[key] :
         followups ? slopData.bloodFollowups[key] :
         name === "Blood" ? slopData.blood[key] : slopData.cli[key] || slopData.utilities[key];
@@ -300,7 +304,7 @@ const workloadGroups = (() => {
       const file = name === "Blood" ? bloodFile : key === "literal" ? "utility-results.csv" : "cli.csv";
       const unit = memory ? " KiB" : " ms";
       const digits = memory ? 0 : 2;
-      const interval = joint ? slopData.bloodJoint.detail[key][metric] : null;
+      const interval = study ? study.detail[key][metric] : null;
       add(label, file, task.SlopLang[metric], task[variant][metric], unit, digits, interval);
       const single = task[name + " -j1"];
       if (key === "literal" && single && task["SlopLang -j1"]) {
@@ -329,8 +333,8 @@ const workloadGroups = (() => {
           "After adjusting for 42 comparisons, the 95% intervals favored SlopLang in " + clear +
           " of seven for this metric. Both all-path commands return the same paths. The earlier .rs study is separate.");
         notes.push("Disk usage used 60 rounds on 3,725 regular files. The same SlopLang result appears beside four Blood settings. Only Blood’s JSON mode also ranks entries. All three studies ran on a shared Linux laptop.");
-      } else if (joint) {
-        const {scores, detail} = slopData.bloodJoint;
+      } else if (study) {
+        const {scores, detail} = study;
         const keys = Object.keys(scores);
         const lower = keys.filter(k => scores[k].SlopLang[metric] < scores[k].Blood[metric]).length;
         const clear = keys.filter(k => detail[k][metric][1] < 1).length;
@@ -338,7 +342,9 @@ const workloadGroups = (() => {
         notes.push("SlopLang had the lower median in " + lower + " of " + keys.length +
           " commands. The adjusted 95% intervals favored SlopLang in " + clear + " for this metric.");
         if (rows.some(([key]) => uncertain.includes(key))) notes.push("† The paired result is inconclusive.");
-        notes.push("One build, 30 rounds on a shared Linux laptop. Two commands list the same paths. " +
+        if (focus) notes.push("These three searches had uncertain elapsed times in the 24-command study. " +
+          "This separate replay used 60 rounds and a newer compiler. The CSV includes the previous walker built with that compiler.");
+        else notes.push("One build, 30 rounds on a shared Linux laptop. Two commands list the same paths. " +
           "SlopLang uses fixed text and JSON formats and an external zstd decoder. Blood reports extra disk details.");
       } else if (original) {
         const cases = Object.values(slopData.blood);

@@ -1,6 +1,6 @@
 # Measurements
 
-[SlopLang and Blood](blood-architecture.md) compares the five released tools and lists the remaining performance gaps. [Download the 72 results for all 24 commands](blood-joint.csv) or see the [original medians](blood.csv), the separate [six-command search replay](blood-search.csv) and [directory and disk results](blood-followups.csv).
+[SlopLang and Blood](blood-architecture.md) compares the five released tools and lists the remaining performance gaps. [Download the 72 results for all 24 commands](blood-joint.csv) or see the [60-round follow-up on three close searches](blood-tail.csv), the [original medians](blood.csv), the separate [six-command search replay](blood-search.csv) and [directory and disk results](blood-followups.csv).
 
 See the [20-program Levenshtein run](../evaluation/distance/README.md#full-field) and [command-line benchmarks](../evaluation/cli/README.md) for the inputs and scope of the homepage charts.
 

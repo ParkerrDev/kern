@@ -6,7 +6,7 @@
 
 ## One build across all 24 commands
 
-The [December 14 build](https://github.com/ParkerrDev/slop-lang/tree/d9b7d5e169860794107358123017104c2cbfce23) had lower medians on all 24 commands for elapsed time, CPU time and per-process peak RSS. **The paired intervals supported 69 of those 72 leads.** Three elapsed comparisons remain inconclusive. All three search a 395,600-entry directory tree with Blood bfd 0.1.2.
+The [December 14 build](https://github.com/ParkerrDev/slop-lang/tree/d9b7d5e169860794107358123017104c2cbfce23) had lower medians on all 24 commands for elapsed time, CPU time and per-process peak RSS. **The paired intervals supported 69 of those 72 leads.** Three elapsed comparisons were inconclusive in this run. All three search a 395,600-entry directory tree with Blood bfd 0.1.2.
 
 | Metric | Lower SlopLang median | Adjusted interval favors SlopLang | Inconclusive |
 | --- | ---: | ---: | ---: |
@@ -20,11 +20,29 @@ The [December 14 build](https://github.com/ParkerrDev/slop-lang/tree/d9b7d5e1698
 | Symbolic links | 205.41 | 220.16 | 24/30 | 0.949 (0.904 to 1.005) |
 | Digit before .rs | 218.82 | 232.70 | 24/30 | 0.950 (0.907 to 1.007) |
 
-For each command the runner shuffled the two tools and timed them consecutively, then checked their output outside the timer. It also shuffled the 24 commands in each round. Two warmup rounds and 30 measured rounds gave 1,536 launches. Every result matched an independent answer and the original output digest. The raw file retains both warmups. The median columns average the middle two values. Ratios use the geometric mean of paired SlopLang / Blood observations. Intervals use 10,000 bootstrap draws and Bonferroni correction across all 72 comparisons. A ratio below one favors SlopLang. An interval crossing one leaves the lead unresolved.
+For each command the runner shuffled the two tools and checked each output outside the timer before launching the next tool. It also shuffled the 24 commands in each round. Two warmup rounds and 30 measured rounds gave 1,536 launches. Every result matched an independent answer and the original output digest. The raw file retains both warmups. The median columns average the middle two values. Ratios use the geometric mean of paired SlopLang / Blood observations. Intervals use 10,000 bootstrap draws and Bonferroni correction across all 72 comparisons. A ratio below one favors SlopLang. An interval crossing one leaves the lead unresolved.
 
 These are warm runs on two logical CPUs of a shared x86-64 Linux laptop. CPU and I/O pressure rose and the processor reported throttling. Correlated rounds could make the intervals too narrow. The RSS measurement is the highest individual process peak. Total concurrent memory, cold inputs and native ARM64 need separate runs.
 
 **What the tools did.** Two directory flags produce the same paths. Text and JSON programs specialize in fixed input formats. Blood interprets general queries. SlopLang's compressed search includes Bash and zstd. Blood decompresses internally. The disk case checks the same apparent byte count. Blood also produces a ranked JSON report. The [separate summary comparison](#follow-up-on-disk-usage) measures a narrower output difference. These runs cover selected programs, leaving compiler speed, proof strength, agent cost and other published workloads open.
+
+## Three close file searches
+
+[Explore the follow-up](https://slop-lang.org/?compare=Blood&rows=focus#compare) · [Download intervals for both baselines](blood-tail.csv) · [Raw trials](../bench/cli-tail.json) · [Reproduce](../evaluation/cli/README.md#three-close-file-searches)
+
+We reran exactly the three directory commands with inconclusive elapsed time in the 24-command study. In this separate 60-round experiment the simultaneous 95% intervals favored SlopLang over Blood bfd on all three commands for elapsed time, CPU time and per-process peak RSS. The earlier results above stay unchanged.
+
+| Command | SlopLang (ms) | Earlier walker (ms) | Blood (ms) | SlopLang finished before Blood | Paired elapsed ratio vs Blood and simultaneous 95% interval |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| JPEG files | 209.40 | 215.11 | 221.76 | 45/60 | 0.951 (0.920 to 0.985) |
+| Symbolic links | 205.13 | 204.80 | 221.17 | 50/60 | 0.921 (0.893 to 0.952) |
+| Digit before .rs | 215.91 | 219.70 | 233.76 | 44/60 | 0.934 (0.904 to 0.965) |
+
+**What improved.** A worker can test the end of a filename in the directory record before building a path. The [new walker](https://github.com/ParkerrDev/slop-lang/commit/5d68251a6b57d13545c7948e4613058eba742356) used 412.80 ms of CPU for JPEG files against 423.24 ms with the previous source. For numbered Rust files it used 424.15 ms against 432.22 ms. Both CPU reductions held up after adjustment. The link query needs no filename test and showed no clear CPU change. All elapsed and RSS differences between the two SlopLang versions were inconclusive. The executable grew by 876 bytes, from 43,589 to 44,465.
+
+**What we checked.** Both walkers used the same newer compiler, so the comparison isolates the source change. The Blood executable, timer, commands and path multisets match the 24-command study. Independent path checks passed for all 558 launches, including two warmup rounds. The [slice and suffix proofs](../proofs/Traversal.md#streaming-leaves-in-parallel) cover the mathematical model. Separate tests check the compiled programs on x86-64 Linux and emulated ARM64 Linux.
+
+The same shared laptop showed CPU and I/O pressure and throttling. This follow-up uses a fresh set of rounds with a separate adjustment across 18 comparisons. It cannot turn the earlier 69 supported results into a single 72-result sweep. A full run of the newer build on quiet hardware remains open.
 
 ## Original comparison and separate experiments
 

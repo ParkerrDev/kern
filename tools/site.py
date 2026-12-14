@@ -20,7 +20,7 @@ from evaluation.cli.site import summarize as cli_results
 from evaluation.cli.scorecard import summarize as blood_results
 from evaluation.cli.disk import followups as blood_followups
 from evaluation.cli.joint import export as joint_comparisons
-from evaluation.cli.listing import comparisons as listing_comparisons
+from evaluation.cli.listing import comparisons as listing_comparisons, tail_comparisons
 from evaluation.cli.scans import export as search_comparisons
 from evaluation.proof_tasks import addition, list_cost, set_cost
 from evaluation.stats.timings import rank
@@ -524,6 +524,7 @@ def main():
     result["blood"], blood_table = blood_results()
     result["bloodFollowups"], followups = blood_followups()
     result["bloodListing"] = listing_comparisons()
+    result["bloodTail"], tail_sheet = tail_comparisons()
     result["bloodJoint"], joint_sheet = joint_comparisons()
     result["bloodSearch"], search_sheet = search_comparisons()
     result["compact"] = {}
@@ -540,6 +541,7 @@ def main():
     content = "const kernData = " + json.dumps(result, indent=2) + ";\n"
     for path, output in (*recent.outputs(scan_table, compare_table),
                          (Path("docs/blood.csv"), blood_table),
+                         (Path("docs/blood-tail.csv"), tail_sheet),
                          (Path("docs/blood-joint.csv"), joint_sheet),
                          (Path("docs/blood-search.csv"), search_sheet),
                          (Path("docs/blood-followups.csv"), followups),

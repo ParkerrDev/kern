@@ -736,6 +736,8 @@ GUIDES = {
     "bloodDisk": ("Apparent bytes, 60 paired rounds", "bench/cli-disk.json"),
     "bloodDiskRunner": ("Disk usage replay", "evaluation/cli/disk.py"),
     "bloodListing": ("Earlier seven queries with 4 KiB writes", "bench/cli-listing.json"),
+    "bloodTail": ("Three directory queries, 60 paired rounds each", "bench/cli-tail.json"),
+    "bloodTailTable": ("Directory record comparisons and intervals", "docs/blood-tail.csv"),
     "bloodBatches": ("Seven file queries with coordinated writes, 30 rounds each", "bench/cli-batches.json"),
     "bloodSearch": ("Six search queries against bgrep, 30 rounds each", "bench/cli-scans.json"),
     "bloodSearchRunner": ("Rebuild search tools and check every output", "evaluation/cli/scans.py"),
@@ -1037,7 +1039,7 @@ def related(group, key, row):
         if key == "Blood":
             return ["stats", "refs", "bloodTools", "bloodArchitecture", "bloodJoint", "bloodJointTable",
                     "bloodJointRunner", "bloodSearch", "bloodSearchRunner", "bloodSearchTable",
-                    "bloodBatches", "bloodResults", "bloodPaths",
+                    "bloodTail", "bloodTailTable", "bloodBatches", "bloodResults", "bloodPaths",
                     "bloodInitial", "bloodRecords", "bloodRunner", "bloodPaired", "bloodScorecard",
                     "bloodSuffix", "bloodSuffixRunner", "bloodDisk", "bloodDiskRunner", "bloodFollowups", "jobSum",
                     "bloodListing", "bloodListingRunner",

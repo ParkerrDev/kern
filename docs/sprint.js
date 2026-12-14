@@ -72,6 +72,10 @@
     const {tool, peer} = detail[key];
     changes["joint-" + key] = trial(rows, detail[key], tool, peer, titles[key], key);
   }
+  const followup = slopData.bloodTail;
+  for (const [key, rows] of Object.entries(followup.scores)) {
+    changes["focus-" + key] = trial(rows, followup.detail[key], "lfind", "bfd", titles[key]);
+  }
   const comparisons = Object.values(scores);
   const wins = comparisons.filter(row => row.SlopLang.wall < row.Blood.wall).length;
   const clear = Object.values(detail).filter(row => row.wall[1] < 1).length;
@@ -125,7 +129,8 @@
     get("sprint-summary").textContent = old ?
       summary(Math.round(100 * (1 - current.wall / old.wall)), Math.round(100 * (current.cpu / old.cpu - 1))) :
       summary();
-    get("sprint-note").textContent = (task.value.startsWith("joint-") ? "Latest replay. " : "Earlier study. ") +
+    get("sprint-note").textContent = (task.value.startsWith("joint-") ? "24-command study. " :
+      task.value.startsWith("focus-") ? "Directory follow-up. " : "Earlier study. ") +
       "Median elapsed time over " + rounds +
       " rounds on one shared Linux laptop. Shorter is faster.";
     play(animate);

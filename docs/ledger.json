@@ -30320,6 +30320,8 @@
           "bloodSearch",
           "bloodSearchRunner",
           "bloodSearchTable",
+          "bloodTail",
+          "bloodTailTable",
           "bloodBatches",
           "bloodResults",
           "bloodPaths",
@@ -33643,7 +33645,7 @@
     "frontierTests": {
       "label": "Subtree scheduling tests",
       "path": "tests/frontier.py",
-      "sha256": "9e4c20e115c8e5adfcb2fd9b75d158417c375a7f553f6c33264c032bde467b1a"
+      "sha256": "19bb8b308db1647b0a67fa823360ac5d680d4317385319e259d3b96043880810"
     },
     "frontierPairs": {
       "label": "Paired directory walks on six trees",
@@ -33658,7 +33660,7 @@
     "frontierSource": {
       "label": "Directory walker",
       "path": "utilities/lfind.kn",
-      "sha256": "db4f96d3188e60f6ae39955cff1a4626b7b66c0b7741fb7ccb92814c1822f3a0"
+      "sha256": "9556fe822a1867bd806e6dd7fe8ef15f755d2687ee9e9c499528528e62aef55d"
     },
     "scanBlood": {
       "label": "Search and traversal after argument scanning",
@@ -34078,7 +34080,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "5e5c361722d9adb47592f977ceb00f5048490ae04a786b9a6524ffdbf6458b99"
+      "sha256": "f08b75b6d6d3cd51edb9e9c97aee5f9bc475569c2956125a306889eb3fd795b0"
     },
     "bloodJoint": {
       "label": "One build across all 24 Blood commands",
@@ -34130,6 +34132,16 @@
       "path": "bench/cli-listing.json",
       "sha256": "66c2a22810e56c3d3c4ea3bb3af88a8cbe4c14befdb24fabf2504a8234c0c05a"
     },
+    "bloodTail": {
+      "label": "Three directory queries, 60 paired rounds each",
+      "path": "bench/cli-tail.json",
+      "sha256": "63237a43861f54ac9b3c3c445bd09f335f02460a5b11a75a9ca1d3588b9cecbb"
+    },
+    "bloodTailTable": {
+      "label": "Directory record comparisons and intervals",
+      "path": "docs/blood-tail.csv",
+      "sha256": "e5c63b6a04345fa877c47f0884174c88f11020c9c157865777797902b7f0a7cc"
+    },
     "bloodBatches": {
       "label": "Seven file queries with coordinated writes, 30 rounds each",
       "path": "bench/cli-batches.json",
@@ -34163,7 +34175,7 @@
     "bloodListingRunner": {
       "label": "Independent path scan and replay",
       "path": "evaluation/cli/listing.py",
-      "sha256": "c88581b69433ec56c4a328262e019cf3ee419d091550600f4038d79401500b81"
+      "sha256": "709da440a14f8c85967867906ea4ae2a234f23b185e135d2fe49e4d3a638430e"
     },
     "bloodFollowups": {
       "label": "Search and disk follow-up medians",
@@ -34278,7 +34290,7 @@
     "traversalReplay": {
       "label": "Traversal and cache checks",
       "path": "tests/traversal_proofs.py",
-      "sha256": "73564bca1dd1d32ff3a36aff7a42adcb561aafeea8bd1489f0a11980cf68bcef"
+      "sha256": "736c1f7701cf5cabad7c72199c2e96dee01c9bb64ab31711eb41fa8c05ac0340"
     },
     "patternModel": {
       "label": "Exhaustive dispatch proof",
@@ -34358,12 +34370,12 @@
     "Traversal": {
       "label": "Traversal and symlinks",
       "path": "proofs/Traversal.md",
-      "sha256": "e24c9280bbbcbd892c6bc9dc079b95018f122aaa8194ec7fb7af7b46b362d893"
+      "sha256": "cb7077e643c6e1e3d22148ab54ec4f9490bba146e0bbc53afc353edf61cb3c50"
     },
     "TraversalLean": {
       "label": "Lean source",
       "path": "proofs/Traversal.lean",
-      "sha256": "90c311cd98f655d1db27c10788eab63aebce7017ce9e97c971d2aa1ad1feead9"
+      "sha256": "e8bf43b511c0395fe17a0ca9e1599b4a1db47cc4ed93d49bf79c415f6336b34e"
     },
     "Framing": {
       "label": "HTTP framing and credential routing",

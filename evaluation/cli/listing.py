@@ -1,6 +1,8 @@
-"""Replay all seven bfd commands, checking output against an independent directory scan."""
+"""Replay bfd commands, checking output against an independent directory scan."""
 import argparse
+import csv
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -17,9 +19,13 @@ from evaluation.stats.timings import ratios
 PRIOR = "00ab5ee9848df2f39ccaa03012e55b1d923cfeec"
 FIRST = "54e79ac1f1fe88df0f4ea6020956e98c7aa47482"
 BATCH = "f044f8636b2a8f31c23ab22080b9005939283065"
+TAIL = "5d68251a6b57d13545c7948e4613058eba742356"
 # Compiler DWARF includes the build directory. Record its digest, but
 # pin the inputs and the exact timed executables across checkouts.
 PAIRS = {
+    TAIL: (BATCH, "9556fe822a1867bd806e6dd7fe8ef15f755d2687ee9e9c499528528e62aef55d",
+           ["c3e471aad1613b941ef001c9532fa9007d2cc785dda05e2b1a7c8a11cb006db9", 44465],
+           ["1e7d0189063c5a0aa6bf515927bebb720635475526b4d3a8037ecf206daa02e6", 43589]),
     FIRST: (PRIOR, "cf3167bca9eb10fdd3744dc93c2c56f0e1af29f34bcc27b1bc4347e59fe63a53",
             ["79201ed0e29420f7a1acd8e2611d63559e0d45eeb040803a20391919857e7533", 43116],
             ["e16017ff18cc303db5d2169ba107de16ff2fe9f45359dd0990e303305a263d52", 40087]),
@@ -31,6 +37,8 @@ SOURCE = Path("utilities/lfind.kn")
 TIMER = Path("evaluation/distance/measure.c")
 ROUNDS = 30
 KEYS = ("paths", "jpg", "links", "default", "unrestricted", "suffix", "empty")
+# The joint study left precisely these three elapsed intervals unresolved.
+CLOSE = ("jpg", "links", "suffix")
 NAMES = ("SlopLang", "Blood", "Previous")
 UNITS = ("wall_ms", "cpu_ms", "peak_kib")
 
@@ -96,9 +104,13 @@ def verify_output(output, expected):
         raise ValueError("wrong path multiset")
 
 
-def orders(keys=KEYS, names=NAMES):
+def design(revision):
+    return (CLOSE, 60) if revision == TAIL else (KEYS, ROUNDS)
+
+
+def orders(keys=KEYS, names=NAMES, rounds=ROUNDS):
     rng = random.Random(measure.SEED)
-    for _ in range(ROUNDS + paths.WARMUP):
+    for _ in range(rounds + paths.WARMUP):
         yield {key: rng.sample(names, len(names)) for key in rng.sample(keys, len(keys))}
 
 
@@ -109,10 +121,13 @@ def validate(data):
     parent, source, exe, previous = PAIRS[data["revision"]]
     old = PAIRS[parent][1] if parent in PAIRS else json.loads(
         Path("bench/cli-suffix.json").read_bytes())["sources"]["lfind"]
-    if (data["rounds"] != ROUNDS or data["warmup"] != paths.WARMUP or data["acceptance"] != "NOT_RUN"
-            or data["commands"] != commands() or tuple(data["columns"]) != UNITS
-            or data["seed"] != measure.SEED or len(set(data["cpus"])) != 2
+    keys, rounds = design(data["revision"])
+    field = commands()
+    if (data["rounds"] != rounds or data["warmup"] != paths.WARMUP or data["acceptance"] != "NOT_RUN"
+            or data["commands"] != {k: field[k] for k in keys} or tuple(data["columns"]) != UNITS
+            or data["seed"] != measure.SEED or len(data["cpus"]) != 2 or len(set(data["cpus"])) != 2
             or data["sources"] != dict(lfind=source, previous=old, timer=search.digest(TIMER))
+            or any(type(c) != int or c < 0 for c in data["cpus"])
             or not re.fullmatch("[a-f0-9]{64}", data["compiler"]) or data["binaries"]["lfind"] != exe
             or data["binaries"]["previous"] != previous
             or any(data["binaries"][k] != baseline["binaries"][k] for k in ("bfd", "measure"))
@@ -124,18 +139,18 @@ def validate(data):
 
 def checked(data):
     validate(data)
-    return check_blocks(data, KEYS)
+    return check_blocks(data, design(data["revision"])[0])
 
 
 def check_blocks(data, keys, names=NAMES):
     actual = [[(k, list(row)) for k, row in block.items()] for block in data["samples"]]
-    if actual != [list(order.items()) for order in orders(keys, names)]:
+    if actual != [list(order.items()) for order in orders(keys, names, data["rounds"])]:
         raise ValueError("changed paired trial order")
-    return {k: scorecard.checked([block[k] for block in data["samples"]], names, ROUNDS) for k in keys}
+    return {k: scorecard.checked([block[k] for block in data["samples"]], names, data["rounds"]) for k in keys}
 
 
 def summarize(data):
-    return checked(data), intervals(data, KEYS)
+    return checked(data), intervals(data, design(data["revision"])[0])
 
 
 def intervals(data, keys, names=NAMES):
@@ -149,6 +164,24 @@ def intervals(data, keys, names=NAMES):
                          first="candidate" if list(row).index("SlopLang") < list(row).index(peer) else "baseline",
                          candidate_ok=True, baseline_ok=True) for j, row in enumerate(rows)]
     return ratios(family, list(family), False)
+
+
+def tail_comparisons():
+    data = json.loads(Path("bench/cli-tail.json").read_bytes())
+    scores = checked(data)
+    if data["revision"] != TAIL or scores != data["medians"] or data["intervals"]["family_size"] != 18:
+        raise ValueError("wrong directory follow-up or changed medians")
+    out = io.StringIO()
+    sheet = csv.writer(out, lineterminator="\n")
+    sheet.writerow(["workload", "metric", "rounds", "baseline", "sloplang_median", "baseline_median",
+                    "paired_geometric_ratio", "simultaneous_95_low", "simultaneous_95_high"])
+    for key, row in scores.items():
+        for field, unit in zip(("wall", "cpu", "rss"), UNITS, strict=True):
+            for peer in NAMES[1:]:
+                cell = data["intervals"]["cells"][f"{key}/{peer}/{unit}"]
+                values = (row["SlopLang"][field], row[peer][field], cell["ratio"], *cell["simultaneous95"])
+                sheet.writerow([key, unit, data["rounds"], peer, *[format(x, ".12g") for x in values]])
+    return dict(scores=scores, detail=public_rows(data, CLOSE, "")), out.getvalue()
 
 
 def comparisons():
@@ -187,8 +220,10 @@ def collect(folder, compiler, previous, revision=BATCH, source=None):
         subprocess.run([compiler, "build", path, "--io", "--workers", "--opt", "-o", tools[key]], check=True)
     pins.update({p: search.digest(p) for p in tools.values()})
     root = search.WORK / "big"
-    data = dict(revision=revision, acceptance="NOT_RUN", rounds=ROUNDS, warmup=paths.WARMUP, seed=measure.SEED, cpus=cpus,
-                columns=UNITS, commands=commands(), fixture=fixture(root), samples=[], compiler=pins[compiler],
+    keys, rounds = design(revision)
+    field = commands()
+    data = dict(revision=revision, acceptance="NOT_RUN", rounds=rounds, warmup=paths.WARMUP, seed=measure.SEED, cpus=cpus,
+                columns=UNITS, commands={k: field[k] for k in keys}, fixture=fixture(root), samples=[], compiler=pins[compiler],
                 sources={"lfind": pins[current], "previous": pins[old], "timer": pins[TIMER]},
                 binaries={k: [pins[p], p.stat().st_size] for k, p in tools.items()})
     validate(data)
@@ -196,7 +231,7 @@ def collect(folder, compiler, previous, revision=BATCH, source=None):
            "--ro-bind", str(root), "/fixture/big", "--chdir", "/fixture"]
     for name, exe in tools.items():
         box += ["--ro-bind", str(exe), "/" + name]
-    for number, order in enumerate(orders()):
+    for number, order in enumerate(orders(keys, rounds=rounds)):
         block = {}
         for key, names in order.items():
             block[key] = {}
@@ -217,7 +252,9 @@ def collect(folder, compiler, previous, revision=BATCH, source=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--compiler", type=Path, default=Path("slop"))
-    parser.add_argument("--first", action="store_true", help="replay the original seven queries")
+    revision = parser.add_mutually_exclusive_group()
+    revision.add_argument("--tail", action="store_true", help="60 rounds on the three inconclusive joint queries")
+    revision.add_argument("--first", action="store_true", help="replay the original seven queries")
     parser.add_argument("--source", type=Path, help="pinned candidate for a shallow checkout")
     parser.add_argument("--previous", type=Path, help="pinned lfind.kn for a shallow checkout")
     parser.add_argument("output", type=Path)
@@ -226,7 +263,7 @@ if __name__ == "__main__":
         raise SystemExit("choose a fresh output file")
     with tempfile.TemporaryDirectory(dir="build") as work:
         study = collect(Path(work), args.compiler.resolve(), args.previous,
-                        FIRST if args.first else BATCH, args.source)
+                        FIRST if args.first else TAIL if args.tail else BATCH, args.source)
     with args.output.open("x") as out:
         json.dump(study, out, separators=(",", ":"))
         out.write("\n")
