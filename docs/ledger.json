@@ -27111,7 +27111,7 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "80dff9769ca58a8f1c644671794227ad89648714776c1376fd9b51d76aa9f6a9"
+      "sha256": "387dc9ff46fe787b47a4a6d1d5b23fcd93bde59d643dde619fc0a6ab7f249dec"
     },
     "task": {
       "label": "Task and I/O rules",
@@ -27596,12 +27596,12 @@
     "orderSource": {
       "label": "Integer order checker",
       "path": "src/order.s",
-      "sha256": "ec3fb69474b4a10a3aee0c82a9c97acfcea6c9e76d28a9bb27d212e950664125"
+      "sha256": "f541060b828a6c5d1b0573064496ade5b0969199cc7c4b93cdda5cc2737fd7c1"
     },
     "orderModel": {
       "label": "Finite order model and coverage proof",
       "path": "proofs/Order.lean",
-      "sha256": "7fd7cdc5223942f7063832739d12a0d29c01089e2dd119a96eb2508e4bc03e6b"
+      "sha256": "cb108cb456695599c2ae28312268532de881609900de3bca540f98d1109bee5f"
     },
     "orderCrosscheck": {
       "label": "Seeded order proofs compared with Z3",
@@ -27611,7 +27611,7 @@
     "orderTests": {
       "label": "Comparison proofs and rejection tests",
       "path": "tests/order.py",
-      "sha256": "726f2a40250fef2ca7b9b432177a9700e5782dd9b157f007cc73cfaa84c8af10"
+      "sha256": "bebcec53729ec3d393218d5ef7d44b8392fd7d88b55762503963dcc2be67ac11"
     },
     "orderDriver": {
       "label": "Strict build comparison",
@@ -29141,7 +29141,7 @@
     "scanArm": {
       "label": "Native AArch64 task helpers",
       "path": "native/aarch64/templates.s",
-      "sha256": "7b7ce52792aef6bc24e1c6566556a494d67a604e6286847b4c3421c6e2ee94a1"
+      "sha256": "763734832d85ea9a2f3c803db5086200c8303e5f367eb7ef9efd951be40c6163"
     },
     "seqExample": {
       "label": "Reverse, map and append in Kern",

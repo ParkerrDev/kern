@@ -18,19 +18,19 @@ SPEC = "34cc848bfa33cce2ec761c99fb9c6e7d93e0f80265d848fea8ad6fe86968e8c3"
 SUBJECT = b"fn part(x) req x>=0 ens out==x = x\nfn main(x) = if x>=0 {part(x)} else {0}\n"
 LAWS = b"law nonnegative(x) = main(x)>=0\nlaw identity(x) req x>=0 = main(x)==x\n"
 IDENTITY = b"fn main(x)=x\nlaw identity(x)=main(x)==x\n"
-SCRIPT = "3faaf6062a4f0ce899506926d2ea908b71347295774ff4b1b593a00eeeeda866"
+SCRIPT = "43ec2581bad2b216b690b121df23b221426efeb636ca82c451cab7c5105ef66e"
 STRICT = ["--strict", "--laws", "statement.kn"]
 GOALS = ["consistency", "refute", "refute", "refute", "refute",
          "challenge", "consistency", "refute", "refute", "challenge"]
 REVIEW = [
-    ("src/expr.s", "", "", "308bdae31433b67951c4742b21f62293e1fd07ab4ece42146e6537c2badd8d4f"),
+    ("src/expr.s", "", "", "1a5c8d54bb13ada197f8fce5a5198957b0c54e2c89fc3d9bcbdbd6269bad370b"),
     ("src/arm.s", "", "", "1b9208d5ec9506344ee5d9968f6bdfb9bbda60d7399f642245d9e99c5d30e5b5"),
-    ("src/native.s", "", "", "7ace4d734b70257fce7fc7bc29fb8c2db0a268104f29c082bc8d7a3c3d353a16"),
+    ("src/native.s", "", "", "7a8be0c31a0773b1c4928336273225e2ce1d1334d12fc46714cc3b6db2fe35df"),
     ("src/bindings.s", "", "", "098d91181aaed0949769b303969078a563a7fd745cfb99517563e49412b099ee"),
     ("src/lex.s", "", "", "43e88d25d3d38a5b2e5150ae411810daf673fd9582d0aaf96b86529576f1ae0b"),
     ("src/task.s", "", "", "da38d1b47e878aee4051af355a1df9707596b3b97b15e095b76ce9992502e235"),
-    ("src/order.s", "", "", "ec3fb69474b4a10a3aee0c82a9c97acfcea6c9e76d28a9bb27d212e950664125"),
-    ("src/verify.s", "", "", "837014784380afe3800c362ce80b533164f99ffba3069c71c8a112c0e70b16cf"),
+    ("src/order.s", "", "", "f541060b828a6c5d1b0573064496ade5b0969199cc7c4b93cdda5cc2737fd7c1"),
+    ("src/verify.s", "", "", "da1e89a09286731431d1b3c3266f9a7ee53ea21d5bf07970bea9c73325dd1f24"),
     ("src/driver.s", "    # SMT inspection", "io_error:\n",
      "8d21510135947048268bfcebefb5d8d3539fb112ffdb2a0713bd73eb053255ac"),
     ("src/driver.s", "compile_file:\n", "# Compare the open source",
@@ -41,7 +41,7 @@ REVIEW = [
     ("src/match.s", "", "", "7314fdde751bc4741a13e7909afe6fe6705b4b5cd97ea34a94b2053dd98c730a"),
     ("src/session.s", "", "", "3abca243f4ad0694d12c6deb49daa531d9b2e8687b41e035aa6808fa019a1f8e"),
     ("src/assumptions.s", "", "", "48b6cc5543976d6b0d42e7da318fca89bd036b51e256736867efd3184db8f7da"),
-    ("src/function.s", "", "", "a0303438cb8d9d77ea9f5bef660ac3537bdc156e241528feb654ad42ef6cf624"),
+    ("src/function.s", "", "", "7d9ed8adbe2b3346500ed2c5e84938f89502ed9a39214aeb930f4bd1b4a254da"),
     ("src/driver.s", "", "", "6528a87ca2bc90e6fa2dc27f6db9df255c8390712b7fc94b27ed9a871d5ff50c"),
     ("src/naturals.s", "", "", "e3a44f08f6facc6194fa71a547bb14ae596fcbd6f78140cbe346f8ff964bf115"),
     ("src/induction.s", "", "", "3feb466e01bd434a49109b2c2527c35b83dd6bee85dd442fc38c440afcc843e8"),

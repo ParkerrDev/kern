@@ -1,8 +1,6 @@
 # Three independent readings. One may be arbitrarily wrong.
-fn median(a,b,c) = max(min(a,b),min(max(a,b),c))
-
 fn main(a,b,c) = {
   keep m = median(a,b,c);
-  watch min(a,b) <= m && m <= max(a,b);
+  watch min(a,b) <= m <= max(a,b);
   m
 }

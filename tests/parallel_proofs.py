@@ -16,9 +16,9 @@ PINS = {
     "examples/parallel.kn": "5d122e9f2cb0d5f8b9f4e0c8e6d6fe027d32d50ccc4d6ee3c0da70482175ad77",
     "proofs/Foundations.lean": "9168701f6417b474075b09ddb9b4d609273aa8b5978b8fe9fb4b2e8ca4efd38f",
     "src/parallel.s": "4785a6c0c52a96a252249330887e230c8182f9de4042091cef08bd3cbb91bd61",
-    "native/aarch64/templates.s": "7b7ce52792aef6bc24e1c6566556a494d67a604e6286847b4c3421c6e2ee94a1",
+    "native/aarch64/templates.s": "763734832d85ea9a2f3c803db5086200c8303e5f367eb7ef9efd951be40c6163",
 }
-SMT = "686a835f47b6d416f4e2cb1abf9e23b6d4b103e38c4ea9a85944610293b22246"
+SMT = "a337a8dde0636360840a82255b74e6d35e891f15447ddd21690b737e1211f863"
 VALUES = [-(2**63), -1, 0, 1, 42, 99, 100, 2**63-1]
 BLOCKS = ["range", "setup", "fork", "left", "finish", "savePid", "right", "wait", "result"]
 CUTS = {

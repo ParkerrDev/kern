@@ -309,6 +309,7 @@ o_term:
     cmp byte ptr [r15],40
     jne .Lo_atom
     o_try s_ite,.Lo_select
+    o_try median_term,.Lo_median
     o_try s_fits,.Lo_fits
     o_try s_not,.Lo_not
     o_try bind_result,.Lo_let
@@ -398,6 +399,24 @@ o_term:
     mov rsi,[rbx+16]
     mov rbx,rbp
     mov rbp,rax
+    jmp .Lo_close
+.Lo_median:
+    call o_term
+    cmp qword ptr [rax+8],0
+    jne o_fallback
+    mov rbx,rax
+    o_need space
+    call o_term
+    cmp qword ptr [rax+8],0
+    jne o_fallback
+    mov rbp,rax
+    o_need space
+    call o_term
+    cmp qword ptr [rax+8],0
+    jne o_fallback
+    mov rdx,rax
+    xor esi,esi
+    mov edi,offset o_median
     jmp .Lo_close
 .Lo_select:
     call o_term
@@ -694,6 +713,12 @@ o_min:
 o_max:
     cmp rax,[rsi]
     cmovl rax,[rsi]
+    jmp .Lo_store
+o_median:
+    mov rcx,[rsi]
+    mov rdx,[r13+40]
+    mov rdx,[rdx]
+    call median_word
     jmp .Lo_store
 .macro o_comparison op,cc
 o_\op:

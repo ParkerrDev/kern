@@ -6,6 +6,7 @@ preamble:
 .ascii "(define-fun mag ((x Int)) Int (ite (< x 0) (- x) x))\n"
 .ascii "(define-fun k_min ((x Int)(y Int)) Int (ite (< x y) x y))\n"
 .ascii "(define-fun k_max ((x Int)(y Int)) Int (ite (> x y) x y))\n"
+.ascii "(define-fun k_median ((x Int)(y Int)(z Int)) Int (k_max (k_min x y) (k_min (k_max x y) z)))\n"
 .ascii "(define-fun quot ((x Int)(y Int)) Int (ite (= (< x 0) (< y 0)) (div (mag x) (mag y)) (- (div (mag x) (mag y)))))\n"
 .asciz "(define-fun k_rem ((x Int)(y Int)) Int (- x (* y (quot x y))))\n"
 preamble_end:

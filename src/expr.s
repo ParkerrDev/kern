@@ -106,6 +106,7 @@ bad_num:
 .data
 operators:
     op K_OR,1,"or",0x90
+and_operator:
     op K_AND,2,"and",0x90
     op K_EQ,3,"=",0x48,0x39,0xc8,0x0f,0x94,0xc0,0x0f,0xb6,0xc0
     op K_NE,3,"distinct",0x48,0x39,0xc8,0x0f,0x95,0xc0,0x0f,0xb6,0xc0
@@ -124,10 +125,14 @@ expr:
     mov edi,1
 parse_prec:
     save
+    xor r12d,r12d
+.Lbegin_prec:
     inc qword ptr [depth]
     cmp qword ptr [depth],128
     ja large
     mov ebp,edi
+    test r12,r12
+    jnz .Lmore
     call atom
     mov r12,rax
 .Lmore:
@@ -182,6 +187,8 @@ parse_prec:
     call append_code
     jmp .Lcombine
 .Lshort:
+    xor r15d,r15d
+.Lguard_rhs:
     mov rax,r12
     call is_bool
     dual TEST,0x48,0x85,0xc0
@@ -200,9 +207,18 @@ parse_prec:
     cat rax,s_and,r9,space,r8,shut
     mov [guard],rax
     inc qword ptr [nesting]
+    test r15,r15
+    jnz .Lreuse_middle
     mov edi,[r13+4]
     inc edi
     call parse_prec
+    jmp .Lend_rhs
+.Lreuse_middle:
+    # The comparison set the Boolean result but preserved its right
+    # operand in rcx or x1. Reuse it only on the true path.
+    dual MIDDLE,0x48,0x89,0xc8
+    call .Lchain_prec
+.Lend_rhs:
     dec qword ptr [nesting]
     call is_bool
     mov r14,rax
@@ -218,6 +234,17 @@ parse_prec:
     ja 1f
     call boolean
     call compare_ranges
+    cmp dword ptr [r13+4],4
+    jne 2f
+    mov rcx,[tok]
+    cmp ecx,60
+    je .Lchain
+    cmp ecx,62
+    je .Lchain
+    cmp ecx,K_LE
+    je .Lchain
+    cmp ecx,K_GE
+    je .Lchain
     jmp 2f
 1:  push [last_line]
     mov [last_line],r15
@@ -229,6 +256,19 @@ parse_prec:
     mov rax,r12
     dec qword ptr [depth]
     done
+
+# a < b <= c lowers to a < b && b <= c. Reenter at comparison
+# precedence with b already evaluated. Equality stays outside the chain.
+.Lchain:
+    mov r12,rax
+    mov r13d,offset and_operator
+    mov r15,r14
+    jmp .Lguard_rhs
+.Lchain_prec:
+    save
+    mov r12,r15
+    mov edi,4
+    jmp .Lbegin_prec
 
 # For a strict comparison the largest left endpoint must be smaller
 # than the smallest right endpoint. Reverse operands for greater-than.

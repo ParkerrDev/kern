@@ -55,9 +55,20 @@ Use braces to group a sequence of immutable `let name = value;` and `prove claim
 | `x:int`, `x:nat` | Mathematical integer or nonnegative integer in proofs and definitions |
 | `[3,5,7]` | Local move-only array of 1 to 256 integers |
 
-Use `i64`, `bool` or a declared enum for explicit runtime return types. The operators from weakest to strongest are `||`, `&&`, equality `== !=`, comparisons `< <= > >=`, addition and subtraction, multiplication and division `* / %`, then unary `!` and `-`. Binary operators associate left. Boolean operators short-circuit. Signed division truncates toward zero. The remainder has the dividend's sign. A zero divisor or unrepresentable runtime quotient fails verification even for remainder. Arithmetic in a specification uses mathematical integers. Decimal literals must fit i64.
+Use `i64`, `bool` or a declared enum for explicit runtime return types. The operators from weakest to strongest are `||`, `&&`, equality `== !=`, comparisons `< <= > >=`, addition and subtraction, multiplication and division `* / %`, then unary `!` and `-`. Binary operators associate left, except for chains of ordered comparisons in pure expressions. Boolean operators short-circuit. Signed division truncates toward zero. The remainder has the dividend's sign. A zero divisor or unrepresentable runtime quotient fails verification even for remainder. Arithmetic in a specification uses mathematical integers. Decimal literals must fit i64.
 
 An executable accepts one signed decimal per parameter of `main`, from zero to 32 parameters. Each must be an unrestricted i64. The result must also be i64. An invalid argument list, invalid digit or range error exits with status 64. Success writes a decimal and newline to standard output.
+
+### Chained comparisons
+
+In pure functions, contracts and laws, write `lo <= x < hi` to check a half-open interval. Each operand runs once, from left to right. A false comparison skips every remaining operand. Each later operand must be safe when the earlier comparisons hold.
+
+```kern
+fn main(x) = if 0 < x <= 10/x { 1 } else { 0 }
+law small(x) = (main(x)==1) == (1 <= x <= 3)
+```
+
+The first comparison protects the division. Changing it to `0 <= x` admits zero and produces E31. You can mix `<`, `<=`, `>` and `>=`. Equality applies to the resulting Boolean. Parentheses around a comparison end the chain. Each additional link consumes a level of the expression nesting limit. Task expressions still use explicit conjunctions.
 
 ## Integer record layouts
 
@@ -148,7 +159,7 @@ For pure programs, use the optional order checker to avoid launching an external
 
 The first command requires every obligation to be settled locally. The second allows fallback to Z3. The third writes the full script for independent replay. The default proof path stays unchanged.
 
-The [checker](../src/order.s) reads the compiler's own script. It supports integer inputs, signed i64 literals, comparisons, Boolean combinations, conditional expressions, min, max and calls with integer arguments. With `n` symbolic inputs it puts `n` fresh positions in each gap between successive distinct literals and at both ends of the number line. The signed limits count as literals. Any assignment can put at most `n` distinct inputs in a gap. Mapping each distinct input to its position preserves ties, the order of comparisons and the selected branches. This also covers unbounded `:int` inputs beyond i64. See the [Lean proof](../proofs/Order.lean).
+The [checker](../src/order.s) reads the compiler's own script. It supports integer inputs, signed i64 literals, comparisons, Boolean combinations, conditional expressions, min, max, median and calls with integer arguments. With `n` symbolic inputs it puts `n` fresh positions in each gap between successive distinct literals and at both ends of the number line. The signed limits count as literals. Any assignment can put at most `n` distinct inputs in a gap. Mapping each distinct input to its position preserves ties, the order of comparisons and the selected branches. This also covers unbounded `:int` inputs beyond i64. See the [Lean proof](../proofs/Order.lean).
 
 Extra positions can make a proof inconclusive. For example, the order model leaves room between 0 and 1 even though no integer lies there. To prove existence, Kern uses actual signed values, including literals and their representable neighbors. For strict law challenges it tries a single consistent replacement for all calls at a time, either a constant or a function returning 1 when the first argument is zero and 0 otherwise. A failed witness search is inconclusive.
 
@@ -340,7 +351,7 @@ This sensitivity test only asks whether the proposition rules out some behavior.
 
 ## Resilient expressions
 
-`min(a,b)` and `max(a,b)` evaluate two integers left to right exactly once and use signed conditional moves. Known ranges propagate through both operations. An earlier user declaration of the same name takes precedence.
+`min(a,b)` and `max(a,b)` evaluate two integers left to right exactly once and use signed conditional moves. Known ranges propagate through both operations. `median(a,b,c)` returns the middle of three integers, including ties. The compiler evaluates each argument once in source order and uses comparisons and conditional moves to avoid overflow. With known input ranges, it takes the median of the lower bounds and the median of the upper bounds. An earlier user declaration of the same name takes precedence. See the [sensor example](../examples/sensors.kn) and [token and executable measurements](compact.json).
 
 Use `keep name = expression;` for a triplicated integer, Boolean or enum local, and `watch condition;` for an assertion that must both pass verification and execute at runtime. The [fault model](resilience.md) covers their costs, exit codes and limitations. `kern audit` checks a compiled executable's integrity without running it.
 

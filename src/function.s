@@ -452,11 +452,17 @@ invoke_fn:
     mov rdi,r9
     mov esi,offset max_name
     call streq
-    jne missing
+    jne .Ltry_median
     mov ebx,1
     jmp extremum
 1:  xor ebx,ebx
     jmp extremum
+.Ltry_median:
+    mov rdi,r9
+    mov esi,offset median_name
+    call streq
+    jne missing
+    jmp median_expr
 .Ldeclared:
     mov rbx,rax
     cmp qword ptr [rbx+F_KIND],FN
@@ -912,3 +918,69 @@ extremum:
 4:  mov [rax+LO],r8
     mov [rax+HI],r9
 5:  done
+
+str median_name, "v_median"
+str median_term, "(k_median "
+# Clamp rdx between the lesser and greater of rax and rcx. The same
+# branchless body serves interval bounds, order evaluation and x86 code.
+median_word:
+    mov rsi,rax
+    cmp rax,rcx
+    cmovg rsi,rcx
+    cmovl rax,rcx
+    cmp rax,rdx
+    cmovg rax,rdx
+    cmp rax,rsi
+    cmovl rax,rsi
+median_word_end:
+    ret
+
+.macro median_bound field
+    mov rax,[r12+\field]
+    mov rcx,[r13+\field]
+    mov rdx,[r14+\field]
+    call median_word
+    mov [rbx+\field],rax
+.endm
+
+median_expr:
+    want 40
+    call expr
+    call is_int
+    mov r12,rax
+    call push_result
+    want 44
+    call expr
+    call is_int
+    mov r13,rax
+    call push_result
+    want 44
+    call expr
+    call is_int
+    mov r14,rax
+    want 41
+    cmp qword ptr [arm_target],0
+    jne 1f
+    # Runtime arguments are in reverse order. Median is symmetric.
+    emit 0x59,0x5a
+    mov esi,offset median_word
+    mov ecx,median_word_end-median_word
+    call append_code
+    jmp 2f
+1:  arm MEDIAN
+2:  mov r8,[r12]
+    mov r9,[r13]
+    mov r10,[r14]
+    cat rax,median_term,r8,space,r9,space,r10,shut
+    call integer
+    mov rbx,rax
+    # Median is monotone in each of the three arguments.
+    mov rcx,[r12+KNOWN]
+    and rcx,[r13+KNOWN]
+    and rcx,[r14+KNOWN]
+    jz 3f
+    median_bound LO
+    median_bound HI
+    mov qword ptr [rbx+KNOWN],1
+3:  mov rax,rbx
+    done

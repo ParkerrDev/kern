@@ -1,5 +1,6 @@
 """Compare native refutations and witnesses to the original Z3 path."""
 from pathlib import Path
+from itertools import product
 import random
 import shutil
 import subprocess
@@ -89,6 +90,57 @@ class Order(unittest.TestCase):
         self.compare("fn diff(x,y)=if x>y {y} else {x}\nfn main(y,x)=diff(y,x)\n"
                      "law same(x,y)=main(x,y)==max(x,y)", "E34")
         self.compare("fn main(x,y)=if x<y {y} else {x}\nlaw left(y,x)=main(x,y)==x", "E34")
+
+    def test_chains_and_medians(self):
+        for left, right in product(("<", ">", "<=", ">="), repeat=2):
+            self.compare(f"law pair(a:int,b:int,c:int) = a{left}b{right}c == (a{left}b && b{right}c)")
+        self.compare("law zigzag(a,b,c,d)=a<b>=c>d == (a<b && b>=c && c>d)")
+        self.compare("fn main(a,b,c)=median(a,b,c)",
+                     laws="law center(a,b,c)=main(a,b,c)==min(max(a,b),max(min(a,b),c))")
+        self.compare("law bounds(a:int,b:int,c:int)=min(a,b)<=median(a,b,c)<=max(a,b)")
+        self.compare("law wrong(a,b,c)=min(a,b)<median(a,b,c)<=max(a,b)", "E34")
+        self.compare("fn main(x)=x", "E52", laws="law empty(x)=x<=main(x)<=x || main(x)!=x")
+        self.compare("fn median(a,b,c)=max(max(a,b),c)\nfn main(x)=median(x,1,3)\nlaw user(x)=main(x)==max(x,3)")
+
+    def test_chain_guards_and_types(self):
+        for source, error in [
+            ("fn main(x)=if 0<=x<10/x {1} else {0}", b"E31"),
+            ("fn main(x)=if 0<x<x+1 {1} else {0}", b"E30"),
+            ("fn main(x)=if (0<x)<1 {1} else {0}", b"E12"),
+            ("fn main(x)=if 0<x<true {1} else {0}", b"E12"),
+            ("fn main(x)=median(x,false,3)", b"E10"),
+            ("fn main(x)=median(x,x,0)+1", b"E30"),
+            ("fn main(x)=if x" + "<x"*140 + " {1} else {0}", b"E01"),
+        ]:
+            self.src.write_text(source)
+            status, _, err = invoke(ROOT/"kern", "check", self.src)
+            self.assertEqual(status, 1, source)
+            self.assertIn(error, err, source)
+        self.src.write_text("fn main(x)=median(x,1,2)+1")
+        self.assertEqual(invoke(ROOT/"kern", "check", self.src, "--no-solver")[0], 0)
+
+    def test_native_chains(self):
+        # A false prefix must skip the division. The final addition must
+        # still see a balanced word stack on every early exit.
+        for source, cases in [
+            ("fn main(x)=7 + if 0<x<=10/x<11 {1} else {0}",
+             [((x,), 7+int(0<x<=10//x<11)) for x in (LO,-1,0,1,2,3,4,10,HI)]),
+            ("fn mid(a,b,c)=median(a,b,c)\n"
+             "fn main(a,b,c)=if a<=mid(a,b,c)<c>=b || a==c {mid(a,b,c)} else {a}",
+             [((a,b,c), m if a<=m<c>=b or a==c else a)
+              for a,b,c in product((LO,-1,0,1,HI), repeat=3) for m in [sorted((a,b,c))[1]]]),
+        ]:
+            self.src.write_text(source)
+            for tool, target in TARGETS:
+                status, _, err = invoke(tool, "build", self.src, *target, "-o", self.out)
+                self.assertEqual(status, 0, err)
+                if target and not shutil.which("qemu-aarch64-static"):
+                    continue
+                prefix = ["qemu-aarch64-static"] if target else []
+                for args, expected in cases:
+                    with self.subTest(target=target, args=args):
+                        self.assertEqual(invoke(*prefix, self.out, *map(str, args)),
+                                         (0, f"{expected}\n".encode(), b""))
 
     def test_fallback(self):
         # Integer spacing needs Z3. Adjacent literals can have a gap in

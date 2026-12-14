@@ -96,6 +96,39 @@ def holds (env : ι → Int) : Formula ι → Prop
   | .neg p => ¬ holds env p
   | .conj p q => holds env p ∧ holds env q
 
+/- A median uses only selections, so the finite refutation argument below
+   also applies to nested medians. The native paths receive c, b, a. -/
+def smaller (a b : Term ι) : Term ι := .select a b a b
+def larger (a b : Term ι) : Term ι := .select a b b a
+def middle (a b c : Term ι) : Term ι :=
+  larger (smaller a b) (smaller (larger a b) c)
+
+def median (a b c : Int) : Int := max (min a b) (min (max a b) c)
+
+theorem middle_value (env : ι → Int) (a b c : Term ι) :
+    value env (middle a b c) = median (value env a) (value env b) (value env c) := by
+  have lo (p q : Term ι) : value env (smaller p q) = min (value env p) (value env q) := by
+    simp only [smaller, value]
+    split <;> omega
+  have hi (p q : Term ι) : value env (larger p q) = max (value env p) (value env q) := by
+    simp only [larger, value]
+    split <;> omega
+  simp only [middle, median, lo, hi]
+
+theorem reverse_arguments (a b c : Int) : median c b a = median a b c := by
+  unfold median
+  omega
+
+theorem median_monotone {a b c x y z : Int} (ax : a ≤ x) (by' : b ≤ y) (cz : c ≤ z) :
+    median a b c ≤ median x y z := by
+  unfold median
+  omega
+
+theorem one_outlier (a b c : Int) :
+    min a b ≤ median a b c ∧ median a b c ≤ max a b := by
+  unfold median
+  omega
+
 theorem invariant (env image : ι → Int)
     (same : ∀ i j, image i < image j ↔ env i < env j) (p : Formula ι) :
     holds image p ↔ holds env p := by

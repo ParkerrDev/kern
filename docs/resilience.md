@@ -16,8 +16,8 @@ A bit flip in a stored executable, a corrupted local and an unusual sensor readi
 
 ```kern
 fn main(a,b,c) = {
-  keep m = max(min(a,b),min(max(a,b),c));
-  watch min(a,b) <= m && m <= max(a,b);
+  keep m = median(a,b,c);
+  watch min(a,b) <= m <= max(a,b);
   m
 }
 ```
@@ -27,6 +27,8 @@ fn main(a,b,c) = {
 The copies are adjacent in the same stack frame. A fault in the initial computation, a register, the address, the instruction stream or multiple replicas can defeat the scheme. Kern does not protect all memory automatically, and the model assumes the comparison and repair instructions execute correctly. Only scalar locals may use `keep`.
 
 `watch condition;` first requires a proof of the Boolean condition on every reachable fault-free execution. It also runs that condition at the chosen point. In contrast, `prove condition;` has no runtime cost. A watch cannot authorize an uncertain operation by assuming a condition. Use an explicit branch for recoverable input errors. Both monitoring forms, `keep` and `watch`, are excluded from raw functions and proof-only expressions.
+
+The [order proof](../proofs/Order.lean) shows why a single outlier cannot move the median beyond the other two inputs. It checks the selection formula, reversed argument order and monotonicity used to propagate intervals. The proof assumes correct instruction selection. The [differential tests](../tests/order.py) separately run the emitted code on x86-64 and under AArch64 emulation.
 
 ## Outliers
 

@@ -36,6 +36,8 @@ op_POP:
 op_SWAP:
     mov x1,x0
     ldr x0,[x28],#8
+op_MIDDLE:
+    mov x0,x1
 op_TEST:
     cmp x0,#0
 // Skip over one patched B instruction when the condition is false.
@@ -59,6 +61,15 @@ op_MIN:
     csel x0,x0,x1,le
 op_MAX:
     csel x0,x0,x1,ge
+op_MEDIAN:
+    ldp x1,x2,[x28],#16
+    cmp x0,x1
+    csel x3,x0,x1,lt
+    csel x0,x0,x1,ge
+    cmp x0,x2
+    csel x0,x0,x2,le
+    cmp x0,x3
+    csel x0,x0,x3,ge
 
 // Keep SP aligned. x28 is Kern's private word stack, x29 the frame base.
 // The compiler inserts MOVZ x2, #words between ENTER and FRAME.
