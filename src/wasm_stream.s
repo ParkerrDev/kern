@@ -34,7 +34,6 @@ ws_literal_length: .quad 0
     mov edx,\arity
     mov [w_meta+rax+8],edx
     mov dword ptr [w_meta+rax+12],\locals
-    mov byte ptr [w_types+rdx],1
 .endm
 .macro ws_end
     call w_end
@@ -466,8 +465,8 @@ ws_copy_checked:
 
 # Copy [rsi,r8) into the published module, replacing each staged call
 # with opcode 0x10 and the shortest unsigned LEB for its function index.
-# An export with no Kern callers takes the seal directly in its body.
-# Its successful returns release the seal after evaluating the result.
+# Reuse a complete leaf rewrite when available. Other public bodies
+# take the seal on entry and release it after evaluating the result.
 ws_publish_body:
     xor r10d,r10d
     cmp qword ptr [w_state],0
@@ -475,13 +474,17 @@ ws_publish_body:
     mov rax,rbx
     sub rax,offset w_meta
     shr rax,4
+    test byte ptr [wl_mode+rax],2
+    jnz wl_copy
     bt qword ptr [w_export_seen],rax
     jnc 1f
     mov r10d,1
     push rsi
     call ws_enter
     pop rsi
-1:  mov r9,[ws_first]
+1:
+ws_raw_body:
+    mov r9,[ws_first]
 .Lws_site:
     test r9,r9
     jz .Lws_remainder
@@ -528,8 +531,8 @@ ws_no_vector:
 ws_chunks_usage:
     error "E08 --chunks requires --target wasm32 --io --stream and proc chunk() or proc chunk(n) with buf input"
 
-# The optional i32 after the error slot seals the instance before
-# entering user code. A successful method or nonempty step reopens it.
+# The optional i32 after the error slot blocks calls after a fault.
+# The general path sets it on entry and clears it on success.
 ws_seal_index:
     mov rax,[ws_errors]
     add eax,5
@@ -788,6 +791,9 @@ w_stream_finish:
 1:
 .Lws_code:
     call w_code
+    mov rax,[wl_next]
+    cmp rax,[wl_stop]
+    jne stream_policy
     mov rax,[ws_range_at]
     cmp rax,[ws_range_size]
     jne stream_policy
@@ -814,7 +820,7 @@ ws_methods:
     test qword ptr [ws_needed],(1<<3)|(1<<4)|(1<<6)|(1<<7)|(1<<23)
     jz 1f
     error "E70 wasm32 task libraries have no input or output descriptors"
-1:
+1:  call wl_plan
 w_adapters:
     xor ebp,ebp
 .Lws_method:
@@ -822,7 +828,14 @@ w_adapters:
     jae .Lws_methods_done
     mov rbx,[w_export_names+rbp*8]
     mov rax,[rbx+F_CODE]
+    test byte ptr [wl_mode+rax],2
+    jz 1f
     cmp dword ptr [w_i32_index+rbp*4],0
+    je .Lws_next_method
+    inc eax
+    mov [w_i32_index+rbp*4],eax
+    jmp .Lws_next_method
+1:  cmp dword ptr [w_i32_index+rbp*4],0
     jne .Lws_number
     cmp qword ptr [w_state],0
     je .Lws_next_method
@@ -838,8 +851,8 @@ w_adapters:
     ws_begin [rbx+F_COUNT],1
     add edx,W_ARITIES
     mov [w_meta+rax+8],edx
-    mov byte ptr [w_types+rdx],1
     mov rax,[w_count]
+    inc eax
     mov [w_i32_index+rbp*4],eax
     cmp qword ptr [w_state],0
     je 1f
@@ -1075,5 +1088,6 @@ w_task_short:
     wb 0x04,0x7e,0x42,1,0x05     # true || rhs
     ret
 
+.include "src/wasm_leaf.s"
 .include "src/wasm_task.s"
 .include "src/wasm_float.s"

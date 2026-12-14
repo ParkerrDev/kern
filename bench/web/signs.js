@@ -1,6 +1,6 @@
 // Independent input, oracle, output and history checks for both widths.
 // Only the dispatch loop runs inside the timer.
-async function measure({files, rust, methods, labels, copies, count, rounds, reverse}) {
+async function measure({files, rust, methods, base, labels, copies, count, rounds, reverse}) {
   const decode = text => Uint8Array.from(atob(text), c=>c.charCodeAt(0))
   let seed
   function random() {
@@ -56,12 +56,12 @@ async function measure({files, rust, methods, labels, copies, count, rounds, rev
       apps[name] = Object.fromEntries(methods.map(m=>[m,api[key === 'Rust' ? rust[width][m] : m]]))
     }
     // Use distinct JS call sites, including for the duplicate instances.
-    const {Kern:k,'3f69ee1':p,C:c,'C++':cpp,Zig:z,AssemblyScript:a,Rust:r,'Kern B':kb,'Old B':pb} = apps
+    const {Kern:k,[base]:p,C:c,'C++':cpp,Zig:z,AssemblyScript:a,Rust:r,'Kern B':kb,'Old B':pb} = apps
     const fixed = width === 'i32' ? {
-      Kern:x=>k.push(x),'3f69ee1':x=>p.push(x),C:x=>c.push(x),'C++':x=>cpp.push(x),Zig:x=>z.push(x),
+      Kern:x=>k.push(x),[base]:x=>p.push(x),C:x=>c.push(x),'C++':x=>cpp.push(x),Zig:x=>z.push(x),
       AssemblyScript:x=>a.push(x),Rust:x=>r.push(x),'Kern B':x=>kb.push(x),'Old B':x=>pb.push(x),
     } : {
-      Kern:x=>k.push(x),'3f69ee1':x=>p.push(x),C:x=>c.push(x),'C++':x=>cpp.push(x),Zig:x=>z.push(x),
+      Kern:x=>k.push(x),[base]:x=>p.push(x),C:x=>c.push(x),'C++':x=>cpp.push(x),Zig:x=>z.push(x),
       AssemblyScript:x=>a.push(x),Rust:x=>r.push(x),'Kern B':x=>kb.push(x),'Old B':x=>pb.push(x),
     }
     for (const name of names) {

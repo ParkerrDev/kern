@@ -17,13 +17,21 @@ from footprint import instructions
 
 RESULT = OUT / "signs"
 BASE = "3f69ee1"
-PREVIOUS = "5d35b8ad61d0d6f482d7ea8c83cfd2dd11c7509919bf198e246774c8dd666f37"
+SIGNED = "3d3ecec"
+DIGESTS = {
+    "5d35b8ad61d0d6f482d7ea8c83cfd2dd11c7509919bf198e246774c8dd666f37": BASE,
+    "526c421061c009c2a0a25c86e186e60a60d18ef23441930cdc40c475100037df": SIGNED,
+}
 WIDTHS = {"i32": (NUMBERS, "rolling-i32.wasm"), "i64": (HERE, "rolling.wasm")}
 PEERS = ("C", "C++", "Zig", "AssemblyScript", "Rust")
-PROGRAMS = ("Kern", BASE, *PEERS)
-COPIES = {**{k: k for k in PROGRAMS}, "Kern B": "Kern", "Old B": BASE}
 MODES = ("shared", "fixed", "wasm")
-LABELS = [f"{width} {mode} {name}" for width in WIDTHS for mode in MODES for name in COPIES]
+
+
+def schedule(base):
+    programs = ("Kern", base, *PEERS)
+    copies = {**{k: k for k in programs}, "Kern B": "Kern", "Old B": base}
+    labels = [f"{width} {mode} {name}" for width in WIDTHS for mode in MODES for name in copies]
+    return programs, copies, labels
 
 
 def fingerprints():
@@ -46,8 +54,10 @@ def driver(width):
 
 
 def build(previous):
-    if sha256(previous.read_bytes()).hexdigest() != PREVIOUS:
-        raise ValueError(f"Expected the SDK from {BASE}")
+    base = DIGESTS.get(sha256(previous.read_bytes()).hexdigest())
+    if base is None:
+        raise ValueError(f"Expected the SDK from {BASE} or {SIGNED}")
+    programs, copies, labels = schedule(base)
     RESULT.mkdir(exist_ok=True, parents=True)
     modules, payload, rust = {}, {}, {}
     versions = None
@@ -58,21 +68,21 @@ def build(previous):
         versions = tools
         with ZipFile(previous) as archive:
             raw = archive.read("kern-web/" + member)
-        old = directory / f"{BASE}.wasm"
+        old = directory / f"{base}.wasm"
         old.write_bytes(raw)
         run("wasm-validate", old)
         wat = run("wasm2wat", old)
         old.with_suffix(".wat").write_text(wat + "\n")
         old.with_suffix(".dis").write_text(run("wasm-objdump", "-d", old) + "\n")
         count = wat.count("\n  (func ")
-        current[BASE] = dict(**identity(raw), functions=count, optimized=instructions(old, count, True),
+        current[base] = dict(**identity(raw), functions=count, optimized=instructions(old, count, True),
                              no_inlining=instructions(old, count, False))
         loop = driver(width)
-        modules[width] = {key: current[key] for key in PROGRAMS}
+        modules[width] = {key: current[key] for key in programs}
         modules[width]["loop"] = identity(loop.read_bytes())
-        paths = {key: directory / f"{key}.wasm" for key in PROGRAMS}
+        paths = {key: directory / f"{key}.wasm" for key in programs}
         payload[width] = {k: base64.b64encode(p.read_bytes()).decode() for k, p in {**paths, "loop": loop}.items()}
-    return modules, versions, dict(files=payload, rust=rust, methods=METHODS, labels=LABELS, copies=COPIES,
+    return modules, versions, dict(files=payload, rust=rust, methods=METHODS, base=base, labels=labels, copies=copies,
                                    count=COUNT, rounds=ROUNDS)
 
 
@@ -91,19 +101,22 @@ def main():
     sys.path.insert(0, str(Path.cwd()))
     from evaluation.observe import Capture
     from evaluation.observe.report import audit
-    path = RESULT / ("reverse.json" if args.reverse else "forward.json")
+    study = "signs" if inputs["base"] == BASE else "leaf"
+    directory = OUT / study
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / ("reverse.json" if args.reverse else "forward.json")
     inputs["reverse"] = args.reverse
     log = path.with_suffix(".host.json")
     results = {}
     with Capture(log, exclude=[args.cpu]) as session:
         os.sched_setaffinity(0, [args.cpu])
-        with session.trial("web", "signs", int(args.reverse)):
+        with session.trial("web", study, int(args.reverse)):
             for name in (ENGINES[::-1] if args.reverse else ENGINES):
                 results[name] = measure(name, inputs, "signs.js")
                 samples = results[name]["samples"]
                 for width in WIDTHS:
                     print(name, width, {k: round(median(samples[f"{width} wasm {k}"]), 3)
-                                        for k in COPIES}, flush=True)
+                                        for k in inputs["copies"]}, flush=True)
     host = audit(log)
     conditions = {k: host[k] for k in ("samples", "risks", "gaps", "review", "acceptance")}
     conditions.update(observer=host["observer"]["affinity"], profile=host["initial"]["profile"],

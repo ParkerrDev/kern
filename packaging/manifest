@@ -98,6 +98,7 @@ source src/task_workers.s
 source src/verify.s
 source src/wasm.s
 source src/wasm_float.s
+source src/wasm_leaf.s
 source src/wasm_ops.inc
 source src/wasm_simd.s
 source src/wasm_stack.s

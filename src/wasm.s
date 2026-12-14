@@ -22,7 +22,7 @@ wasm_target: .quad 0
 w_state: .quad 0
 w_export_count: .quad 0
 w_export_names: .skip F_MAX*8
-# Nonzero for NAME:i32, then the index of the generated adapter.
+# Nonzero for NAME:i32, then one plus the index of the public body.
 w_i32_index: .skip F_MAX*4
 w_i32_count: .quad 0
 w_export_seen: .skip F_MAX/8
@@ -185,7 +185,6 @@ wasm_begin:
     mov rcx,[rbx+F_COUNT]
     mov [w_meta+rax+8],ecx
     mov [w_arity],rcx
-    mov byte ptr [w_types+rcx],1
     mov qword ptr [w_temps],0
     mov qword ptr [w_active],1
     ret
@@ -801,7 +800,10 @@ w_resolve_exports:
     jae .Lexport_type
     bts qword ptr [w_export_seen],rax
     jc .Lexport_duplicate
-    mov [w_export_names+r12*8],rbx
+    cmp dword ptr [w_i32_index+r12*4],0
+    je 1f
+    mov byte ptr [wl_mode+rax],1
+1:  mov [w_export_names+r12*8],rbx
     inc r12
     jmp .Lresolve_next
 .Lresolved:
@@ -873,7 +875,20 @@ wasm_finish:
     done
 
 w_signatures:
+    # An entry can replace its original word signature. Collect the
+    # final keys once, so no unused original type reaches the module.
     xor ebx,ebx
+1:  cmp rbx,[w_count]
+    jae 2f
+    mov rax,rbx
+    shl rax,4
+    mov eax,[w_meta+rax+8]
+    cmp eax,W_ARITIES*2
+    jae large
+    mov byte ptr [w_types+rax],1
+    inc ebx
+    jmp 1b
+2:  xor ebx,ebx
     xor r12d,r12d
 1:  cmp byte ptr [w_types+rbx],0
     je 2f
@@ -1006,8 +1021,8 @@ w_exports:
     xor eax,eax                  # function export
     call w_byte
     mov eax,[w_i32_index+rbx*4]
-    test eax,eax
-    jnz 6f
+    sub eax,1
+    jnc 6f
     mov rax,[r8+F_CODE]
 6:  call w_unsigned
     inc rbx

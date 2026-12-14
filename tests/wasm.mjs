@@ -254,6 +254,87 @@ function signedGuards() {
   console.log(checked,'checked signed add and subtract comparisons passed')
 }
 
+function leafEntries() {
+  function methods(source, names) {
+    const code = compile(program(source), ['--io',...exportsFor(...names)])
+    const module = new WebAssembly.Module(code)
+    return () => new WebAssembly.Instance(module).exports
+  }
+  function wat() {
+    run('wasm2wat',[dir+'/test.wasm','-o',dir+'/test.wat'])
+    return readFileSync(dir+'/test.wat','utf8')
+  }
+  for (const suffix of ['',':i32']) {
+    methods('docs/web/rolling.kn',['reset','recent','push'].map(k=>k+suffix))
+    if (!process.env.KERN_WABT) continue
+    const push = wat().split('  (func (;1;)')[0]
+    assert.doesNotMatch(push,/\bcall\b/)
+    assert.equal(push.match(/global\.set 5/g)?.length,1)
+    assert.equal(push.match(/unreachable/g)?.length,1)
+    assert.match(push,/br_if 0[\s\S]+return\s+end\s+i32.const 1\s+global.set 5\s+unreachable/)
+  }
+
+  // Interleave cached and ordinary bodies, including a helper with an error slot.
+  const source = `task {var n; words cells[4]; buf b[1];
+    proc writeAt(i,x){n=x;cells[i]=x;return cells[i];}
+    proc quotient(x){n=11;return 10/x;}
+    proc inc(x){n=x+1;return n;}
+    proc digit(x){b[0]=x;try let v=parse64(b,0,1) else {return 0-errno();}return v;}
+    proc more(x){n=x+1;return n;}
+    proc remainder(x){n=16;return 17%x;}
+    proc small(x){if x<0{return -64;}return x;}
+    proc larger(x){if x<0{return 64;}return x;}
+    proc readback(){return n;}
+    proc zero(){return 0;}
+    proc main(){return 0;}}`
+  const names = ['zero:i32','readback','larger:i32','small:i32','remainder:i32',
+                 'more','digit','inc:i32','quotient','writeAt:i32']
+  const fresh = methods(source,names)
+  if (process.env.KERN_WABT) {
+    const code = wat()
+    assert.match(code,/global\.get 6\s+br_if 0/)
+    const bodies = code.split('  (func (;').slice(1)
+    assert.match(bodies[1],/global\.set 6[\s\S]*i64\.div_s/)
+    assert.match(bodies[5],/i64\.rem_s/)
+    const wrapper = code.match(/\(export "remainder" \(func (\d+)\)\)/)[1]
+    assert.match(bodies[wrapper],/global\.set 6[\s\S]*call 5\b/)
+  }
+  const ok = fresh()
+  assert.equal(ok.writeAt(3,-2147483648),-2147483648)
+  assert.equal(ok.readback(),-2147483648n)
+  assert.equal(ok.quotient(-2n),-5n)
+  assert.equal(ok.remainder(4),1)
+  assert.equal(ok.small(-1),-64)
+  assert.equal(ok.larger(-1),64)
+  assert.equal(ok.digit(65n),-22n)
+  assert.equal(ok.digit(56n),8n)
+  assert.equal(ok.zero(),0)
+  for (const fault of [f=>f.writeAt(-1,1),f=>f.writeAt(4,1),f=>f.writeAt(2147483647,1),
+       f=>f.inc(2147483647),f=>f.more(hi),f=>f.quotient(0n),f=>f.remainder(0),f=>f.digit(256n)]) {
+    const f = fresh()
+    assert.throws(()=>fault(f),WebAssembly.RuntimeError)
+    for (const retry of [()=>f.writeAt(1,3),f.readback,()=>f.quotient(2n),()=>f.inc(1),
+                         ()=>f.digit(48n),()=>f.small(-1),f.zero]) {
+      assert.throws(retry,WebAssembly.RuntimeError)
+    }
+    assert.equal(fresh().readback(),0n)
+  }
+
+  // Exceed both the single body limit and the aggregate cache. A later
+  // method can still fit after an earlier one took the ordinary adapter.
+  const many = Array.from({length:129},(_,i)=>'rep'+i)
+  const procs = many.map((name,i)=>`proc ${name}(x){var a=x;
+    ${'a=bit(a,63);'.repeat(i ? 300 : 720)}return a;}`)
+  const api = methods('task {'+procs.join('\n')+'proc main(){return 0;}}',
+                      many.map(k=>k+':i32').reverse())()
+  for (const k of many) assert.equal(api[k](-1),63)
+  if (process.env.KERN_WABT) {
+    const code = wat()
+    assert.match(code,/\(export "rep1" \(func 1\)\)/)
+    for (const i of [0,128]) assert.ok(!code.includes(`(export "rep${i}" (func ${i}))`))
+  }
+}
+
 async function taskLibraries() {
   const args = (...names) => ['--io',...exportsFor(...names)]
   const load = (body, ...names) => loadKernLibrary(compile(program(body), args(...names)))
@@ -867,6 +948,7 @@ async function vectorBatches() {
 try {
   privateRanges()
   signedGuards()
+  leafEntries()
   await taskLibraries()
   await libraries()
   await vectorBatches()

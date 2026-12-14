@@ -218,7 +218,7 @@ def number_tables(table, runtimes, rebuilt=False):
     headers = ["Run", *methods, "Kern vs fastest Wasm peer"]
     return [
         "## JavaScript Number calls",
-        "These measurements use the compiler at `3f69ee1`. See [signed overflow comparisons](#signed-overflow-comparisons) "
+        "These measurements use the compiler at `3f69ee1`. See [direct task entries](#direct-task-entries) "
         "for the current build.",
         f"Median milliseconds for {COUNT:,} events on {versions}. Each schedule retains {ROUNDS} rounds "
         "after three warmups. The pooled rows use every sample from both schedules.",
