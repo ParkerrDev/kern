@@ -1142,6 +1142,69 @@ op_TSUM_DONE:
 5:  lsr x0,x3,#32
 6:
 .endm
+op_TROWARGS:
+    mov x1,x28
+op_TROWCLEAN:
+    add x28,x28,#72
+
+// Same stack record and preflight as tx_get32s. A valid strided
+// source fits at most 2^27 keys, so the output size fits in 64 bits.
+op_TGET32S:
+    mov x10,x0
+    ldp x13,x14,[x1]
+    cmp x13,#0
+    b.le .Lquery_bad
+    cmp x13,x14,asr #2
+    b.gt .Lquery_bad
+    ldp x15,x2,[x1,#16]
+    ldp x3,x11,[x1,#32]
+    subs x3,x3,x2
+    b.lo .Lquery_bad
+    ldp x0,x4,[x1,#48]
+    cmp x0,x4
+    b.hi .Lquery_bad
+    tbnz x15,#63,.Lquery_bad
+    cbz x15,.Lquery_return
+    subs x3,x3,x13,lsl #2
+    b.lo .Lquery_bad
+    sub x5,x15,#1
+    umulh x6,x5,x14
+    cbnz x6,.Lquery_bad
+    mul x5,x5,x14
+    cmp x5,x3
+    b.hi .Lquery_bad
+    sub x14,x14,x13,lsl #2
+    mul x5,x15,x13
+    add x5,x5,x5,lsl #2
+    add x17,x0,x5
+    cmp x17,x4
+    b.hi .Lquery_bad
+    ldr x12,[x1,#64]
+    add x12,x12,x0
+    add x11,x11,x2
+.Lquery_row:
+    mov x16,x13
+.Lquery_key:
+    ldr w2,[x11],#4
+    mov x0,x10
+    ta_probe32 -2
+    cmp x0,#0
+    cset w2,ge
+    csel w3,w0,wzr,ge
+    strb w2,[x12],#1
+    str w3,[x12],#4
+    subs x16,x16,#1
+    b.ne .Lquery_key
+    add x11,x11,x14
+    subs x15,x15,#1
+    b.ne .Lquery_row
+    mov x0,x17
+.Lquery_return:
+    ret
+.Lquery_bad:
+    mov x0,#-22
+    ret
+
 op_TGET32:
     lsr x4,x2,#32
     cbnz x4,8f

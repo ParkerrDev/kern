@@ -27501,7 +27501,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "98d7a60541db4f0f42d03e49025c327eac354a7e38765aa5d06c99403a7e663f"
+      "sha256": "6934d5b8ede514ef4ae69157dd3dd10bfcebae4e75732ee686d30028433a0165"
     },
     "network": {
       "label": "Transfer client limits",
@@ -27831,7 +27831,7 @@
     "namesTests": {
       "label": "Visibility, capacity and cross-target name checks",
       "path": "tests/names.py",
-      "sha256": "5e398acea9d8c08122520f7f5df5d80b7a97381889077b423f757f25203edf1c"
+      "sha256": "475631ba3a33a44d5ac3c9a6a9c1e5b734e2d85b8ded3260188c7ca90fd1deb5"
     },
     "namesAsm": {
       "label": "Scope and lexer test harness",
@@ -28906,12 +28906,12 @@
     "mapTests": {
       "label": "Map operations and borrow checks",
       "path": "tests/maps.py",
-      "sha256": "217ddc120fb3861c72f2903aa1bd7418087e99da9576b12df8223697f5a2bcfa"
+      "sha256": "d3f945927d6e260e1d21dd0ff628e53684828ef96b12e4df69a6242cab1b23a0"
     },
     "mapGuard": {
       "label": "Protected map storage",
       "path": "tests/maps.c",
-      "sha256": "cf998c3729460ea6a4250f33f87b930591e269bc2221ce9b60ef5489488b016d"
+      "sha256": "aa4c27e916e04e0fdbd0f6da3fad81df2d337a8fba235b3eaa6c848461e94481"
     },
     "mapExample": {
       "label": "Count 32-bit words",
@@ -29006,7 +29006,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "de2709ddd38ea0743c0e49e8918c300a18815521c5f81ec8d3d92482e5a15c39"
+      "sha256": "8b6cd9d1d3efda83692e54be04c3bb6502833e8fad76e4319b19704529350149"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -29016,7 +29016,7 @@
     "sliceArm": {
       "label": "AArch64 slice routines",
       "path": "native/task/arm.s",
-      "sha256": "5a7ae636803fc2dc71a95f735a8f84480dc15564ff10baa9599d7966e44109a5"
+      "sha256": "b1b06b8e813a66f94e96ae94aebaabe41cb9f7160b28ce7c4d4354294df5c149"
     },
     "microFold": {
       "label": "Earlier CPU operation receipts",
@@ -29381,7 +29381,7 @@
     "layoutChecker": {
       "label": "Record declarations and reflection",
       "path": "src/layout.s",
-      "sha256": "b86d7b8faf78a746a3abbf178518b725681fdb2c2a644587fd052feeafdc3d8f"
+      "sha256": "59174172126206f1ca24beb07cd599ca17a6c94f1ad58ce670653724b81e4827"
     },
     "layoutNative": {
       "label": "Checked record loads and stores",
@@ -29666,7 +29666,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "de2709ddd38ea0743c0e49e8918c300a18815521c5f81ec8d3d92482e5a15c39"
+      "sha256": "8b6cd9d1d3efda83692e54be04c3bb6502833e8fad76e4319b19704529350149"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",

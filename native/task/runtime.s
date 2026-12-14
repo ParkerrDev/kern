@@ -1231,6 +1231,243 @@ tx_default32:
 tx_default32_end:
 .purgem tx_probe32
 
+# Advance after a mismatch. Stop at the original slot on a full cycle.
+# Compare four keys at once, bounded by both the physical end and the
+# cycle. Recheck the first equal or zero key to resolve occupancy.
+.macro tx_advance32 key,home,left,bits,base,slot,full
+    inc eax
+    and eax,esi
+    cmp eax,\home
+    je \full
+    lea \left,[rsi+1]
+    cmovb \left,\home
+    sub \left,eax
+    cmp \left,4
+    jb \slot
+    movd xmm2,\key
+    pshufd xmm2,xmm2,0
+    pxor xmm3,xmm3
+.Lfour\@:
+    movdqu xmm0,[rdi+rax*8+\base]
+    movdqu xmm1,[rdi+rax*8+\base+16]
+    shufps xmm0,xmm1,0x88
+    movdqa xmm1,xmm0
+    pcmpeqd xmm0,xmm2
+    pcmpeqd xmm1,xmm3
+    por xmm0,xmm1
+    movmskps \bits,xmm0
+    test \bits,\bits
+    jnz .Lcandidate\@
+    add eax,4
+    sub \left,4
+    cmp \left,4
+    jae .Lfour\@
+    and eax,esi
+    cmp eax,\home
+    jne \slot
+    jmp \full
+.Lcandidate\@:
+    bsf \bits,\bits
+    add eax,\bits
+    jmp \slot
+.endm
+
+# get32s gets a pointer to nine task stack words in reverse argument
+# order. Check the whole input and output envelopes before any access.
+# The input bound proves rows*width <= capacity/4, including padded rows.
+tx_get32s:
+    mov r8,[rsi]                     # keys per row
+    test r8,r8
+    jle .Lquery_bad
+    mov r9,[rsi+8]                   # stride
+    mov rax,r9
+    sar rax,2
+    cmp r8,rax
+    jg .Lquery_bad
+    mov rdx,[rsi+24]                 # source start
+    mov rcx,[rsi+32]
+    sub rcx,rdx
+    jb .Lquery_bad
+    mov rax,[rsi+48]                 # destination start
+    cmp rax,[rsi+56]
+    ja .Lquery_bad
+    mov r11,[rsi+16]                 # rows
+    test r11,r11
+    js .Lquery_bad
+    jz .Lquery_return
+    lea r10,[r8*4]
+    sub rcx,r10
+    jb .Lquery_bad
+    lea rax,[r11-1]
+    imul rax,r9
+    jo .Lquery_bad
+    cmp rax,rcx
+    ja .Lquery_bad
+    sub r9,r10                       # padding between rows
+    mov r10,r8
+    imul r10,r11
+    lea r10,[r10+r10*4]
+    add r10,[rsi+48]
+    cmp r10,[rsi+56]
+    ja .Lquery_bad
+    push rbx
+    push rbp
+    push r12
+    push r13
+    push r14
+    mov rbx,[rsi+40]
+    add rbx,rdx
+    mov rbp,[rsi+64]
+    add rbp,[rsi+48]
+    mov r12,r11
+    mov r13,r8
+    mov r14,r9
+    mov esi,[rdi]
+    test esi,esi
+    jz .Lquery_empty
+    dec esi
+    cmp dword ptr [rdi+12],0
+    jne .Lquery_displaced
+    # Outside a probe chain a zero key must live at home if present.
+    # The only possible false match is key zero against an empty slot.
+    # Replace the comparison word by 1 exactly for query=0, tag=0.
+    mov r9d,1
+    sub r9d,[rdi+4]
+    xor r8d,r8d
+    test r14,r14
+    jnz .Lquery_pick
+    imul r13,r12
+    mov r12d,1
+# Reuse adjacent pairs only after comparing both keys. The map
+# is read-only and the previous ten output bytes belong to this call.
+.Lquery_pick:
+    test r13b,1
+    jnz .Lquery_row
+    shr r13,1
+    mov r11,r13
+    jmp .Lquery_compute
+.Lquery_same:
+    movq xmm0,[rbp-10]
+    movzx ecx,word ptr [rbp-2]
+.Lquery_repeat:
+    movq [rbp],xmm0
+    mov [rbp+8],cx
+    add rbx,8
+    add rbp,10
+    dec r11
+    jnz 1f
+    add rbx,r14
+    dec r12
+    jz .Lquery_done
+    mov r11,r13
+1:  cmp rax,[rbx]
+    je .Lquery_repeat
+    jmp .Lquery_compute
+.Lquery_pairs:
+    mov r11,r13
+.Lquery_pair:
+    movq rax,xmm3
+    cmp rax,[rbx]
+    je .Lquery_same
+.Lquery_compute:
+    movq xmm3,[rbx]
+    .macro tx_home off
+    mov edx,[rbx+4*\off]
+    mov eax,edx
+    and eax,esi
+    mov rax,[rdi+rax*8+16]
+    mov rcx,rax
+    shr rcx,32
+    cmp edx,r9d
+    cmovb eax,r9d
+    cmp eax,edx
+    sete byte ptr [rbp+5*\off]
+    cmovne ecx,r8d
+    mov [rbp+5*\off+1],ecx
+    .endm
+    tx_home 0
+    tx_home 1
+    add rbx,8
+    add rbp,10
+    dec r11
+    jnz .Lquery_pair
+    add rbx,r14
+    dec r12
+    jnz .Lquery_pairs
+    jmp .Lquery_done
+.Lquery_row:
+    mov r11,r13
+.Lquery_direct:
+    tx_home 0
+    .purgem tx_home
+    add rbx,4
+    add rbp,5
+    dec r11
+    jnz .Lquery_direct
+    add rbx,r14
+    dec r12
+    jnz .Lquery_row
+    jmp .Lquery_done
+
+.Lquery_displaced:
+    mov r11,r13
+.Lquery_probe:
+    mov edx,[rbx]
+    mov eax,edx
+    and eax,esi
+    mov r8d,eax
+    # Keep the common path to a single load. On each collision
+    # advance at most to the start, even in a full table.
+.Lquery_slot:
+    mov rcx,[rdi+rax*8+16]
+    test rcx,rcx
+    jz .Lquery_tag
+.Lquery_match:
+    cmp ecx,edx
+    je .Lquery_hit
+    tx_advance32 edx,r8d,r9d,ecx,16,.Lquery_slot,.Lquery_miss
+.Lquery_tag:
+    lea r9d,[rax+1]
+    cmp [rdi+4],r9d
+    je .Lquery_match
+.Lquery_miss:
+    xor ecx,ecx
+    mov byte ptr [rbp],0
+    jmp .Lquery_result
+.Lquery_hit:
+    shr rcx,32
+    mov byte ptr [rbp],1
+.Lquery_result:
+    mov [rbp+1],ecx
+    add rbx,4
+    add rbp,5
+    dec r11
+    jnz .Lquery_probe
+    add rbx,r14
+    dec r12
+    jnz .Lquery_displaced
+    jmp .Lquery_done
+.Lquery_empty:
+    mov rdi,rbp
+    mov rcx,r13
+    imul rcx,r12
+    lea rcx,[rcx+rcx*4]
+    xor eax,eax
+    rep stosb
+.Lquery_done:
+    pop r14
+    pop r13
+    pop r12
+    pop rbp
+    pop rbx
+    mov rax,r10
+.Lquery_return:
+    ret
+.Lquery_bad:
+    mov rax,-22
+    ret
+tx_get32s_end:
+
 tx_count32:
     mov eax,[rdi+8]
     ret
@@ -1332,6 +1569,8 @@ tx_put32s:
     jnz .Lrows_home
 .Lrows_ready:
     push rbx
+    push r12
+    push r13
     mov ebx,[rdi+4]
     dec ebx
     mov r9d,[rdi+8]
@@ -1357,16 +1596,16 @@ tx_put32s:
     jmp 1b
 4:  cmp [rdi+rax*8],r8d
     je 3b
-    inc eax
-    and eax,esi
-    cmp eax,r11d
-    jne 2b
+    tx_advance32 r8d,r11d,r12d,r13d,0,2b,.Lrows_full
+.Lrows_full:
     mov rax,-28
     jmp 6f
 5:  xor eax,eax
 6:  inc ebx
     mov [rdi-12],ebx
     mov [rdi-8],r9d
+    pop r13
+    pop r12
     pop rbx
     ret
 8:  xor eax,eax
@@ -1374,6 +1613,7 @@ tx_put32s:
 9:  mov rax,-22
     ret
 tx_put32s_end:
+.purgem tx_advance32
 
 # Inactive slots are always zero. Clear the old active range even when
 # shrinking so a later growth cannot restore an old key.

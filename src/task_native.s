@@ -28,6 +28,7 @@ t_parse64: .quad 0
 t_parse64s: .quad 0
 t_radix64: .quad 0
 t_get32: .quad 0
+t_get32s: .quad 0
 t_count32: .quad 0
 t_put32: .quad 0
 t_put32s: .quad 0
@@ -697,6 +698,8 @@ t_map_address:
     emit 0x49,0x8d,0xbf
     mov rax,[rbx+F_CODE]
     call imm32
+    cmp r12,T_GET32S
+    je 2f
     cmp r12,T_PUT32
     jb 2f
     emit 0xbe
@@ -706,6 +709,8 @@ t_map_address:
 1:  mov rax,[rbx+F_CODE]
     call arm_literal
     arm TMAPBASE
+    cmp r12,T_GET32S
+    je 2f
     cmp r12,T_PUT32
     jb 2f
     mov rax,[rbx+F_COUNT]
@@ -716,7 +721,11 @@ t_map_address:
 t_map_call:
     call t_map_address
     push rbp
-    cmp r12,T_GET32
+    cmp r12,T_GET32S
+    jne 1f
+    dual TROWARGS,0x48,0x89,0xe6      # mov rsi,rsp
+    jmp .Ladapter_get32s
+1:  cmp r12,T_GET32
     je .Ladapter_get32
     cmp r12,T_COUNT32
     je .Ladapter_count32
@@ -726,6 +735,10 @@ t_map_call:
     je .Ladapter_put32s
     jmp .Ladapter_reset32
 
+byte_helper get32s,TGET32S,.Lqueries_cleanup
+.Lqueries_cleanup:
+    dual TROWCLEAN,0x48,0x83,0xc4,72
+    jmp .Ladapter_check
 byte_helper get32,TGET32
 byte_helper count32,TCOUNT32
 byte_helper put32,TPUT32

@@ -1,0 +1,9 @@
+  proc lookup(start,n) {
+    var capacity=512;
+    while capacity<n/8 { capacity=capacity*2; }
+    reset32(records,capacity);
+    put32s(records,left,start,n/16,16);
+    if n==0 { used=0; return 0; }
+    used=get32s(records,reply,0,left,start+8,n/16,16,2);
+    return 0;
+  }

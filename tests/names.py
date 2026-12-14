@@ -16,7 +16,9 @@ entries meta target say fail warn try errno bit put net secret bearer copybytes 
 rfindbyte countbyte findbytes dirmeta childdir shl shr ushr i64 u64 bor bxor bnot wrap_add
 wrap_sub wrap_mul load64 store64 f32 f64 from_bits32 from_bits64 to_bits isfinite isnan
 sqrt putnum workers ordered pool offer poll cmpbytes sum64 wrap_sum64 get32 count32 put32
-reset32 map32 parse64 bitcast_i64 bitcast_u64 parse64s load32 store32 put32s radix64 sadbytes utf8""".split()
+reset32 map32 parse64 bitcast_i64 bitcast_u64 parse64s load32 store32 put32s radix64 sadbytes utf8
+spawn reap kill waitfds monotonic getenv create seek sync lock resize rename unlink mkdir
+json jsonmap jsonwrite get32s""".split()
 
 
 def record(action, value, word=""):
@@ -81,7 +83,7 @@ class Names(unittest.TestCase):
         self.out = self.folder / "product"
 
     def test_record_stream(self):
-        self.assertEqual((len(CORE), len(TASK)), (24, 81))
+        self.assertEqual((len(CORE), len(TASK)), (24, 99))
         (self.folder/"cases.bin").write_bytes(b"".join(tokens()) + b"".join(scopes()) + b"\0")
         for step in [["as", "--64", "-I", ROOT, ROOT/"tests/names.s", "-o", "test.o"],
                      ["ld", "-e", "name_test", "test.o", "-o", self.out], [self.out]]:

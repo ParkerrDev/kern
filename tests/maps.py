@@ -16,6 +16,7 @@ task {
   buf events:Change[8192];
   map32 m[128];
   buf packed[8];
+  buf answer[5];
   proc event(i) {
     let k=events[i].a;
     let v=events[i].b;
@@ -35,7 +36,8 @@ task {
     return count32(m);
   }
   proc main() {
-    if argc()==2 {reset32(m,len(m)); put32s(m,packed,0,1,8); put32(m,1,0); number(1,get32(m,1));}
+    if argc()==2 {reset32(m,len(m)); put32s(m,packed,0,1,8); put32(m,1,0); number(1,get32(m,1));
+      number(1,get32s(m,answer,0,packed,0,1,4,1));}
     var n=0;
     while n<len(events)*Change.size {
       let size=read(0,events,n,len(events)*Change.size-n);
@@ -104,7 +106,7 @@ def workload():
 
 
 def protect(work,arch,runner,images):
-    names = ("get32","count32","put32","reset32","put32s")
+    names = ("get32","count32","put32","reset32","put32s","get32s")
     arm = arch=="aarch64"
     clang = ["clang","--target="+arch+"-linux-gnu","-c"]
     def run(*args):
@@ -123,6 +125,8 @@ def protect(work,arch,runner,images):
             block = src.split(f"tx_{name}:")[1].split(f"tx_{name}_end:")[0]
             if name=="get32":
                 block = src[src.index(".macro tx_probe32"):src.index("tx_get32:")]+block
+            if name in ("get32s","put32s"):
+                block = src[src.index(".macro tx_advance32"):src.index(".endm",src.index(".macro tx_advance32"))+5]+block
             (work/"block.s").write_text(".intel_syntax noprefix\n.text\n"+block)
             run("as","--64","block.s","-o","block.o")
             run("llvm-objcopy","-O","binary","-j",".text","block.o","block.bin")
@@ -182,6 +186,72 @@ def language(work,arch,runner,opt):
         require(symbols[k]==(kind,"u32 => u32",4),(k,symbols[k]))
 
 
+def queries(work,arch,runner,opt):
+    def compile_body(body,error=None):
+        src = "task {map32 m[16]; buf a[64]; buf b[64]; proc main(){"
+        return compile_task(work,arch,src+body+"return 0;}}",opt,error)
+
+    for err,body in (
+        (b"E74","number(1,get32s(m,a,0,a,1,1,4,1));"),
+        (b"E74","borrow var w=b {number(1,get32s(m,w,0,w,1,1,4,1));}"),
+        (b"E97","borrow x=a {number(1,get32s(m,x,0,b,0,1,4,1));}"),
+        (b"E96","borrow var x=b {number(1,get32s(m,a,0,b,0,1,4,1)); x[0]=1;}"),
+        (b"E96","borrow var x=m {number(1,get32s(m,a,0,b,0,1,4,1)); put32(x,0,1);}"),
+        (b"E74","number(1,get32s(m,m,0,b,0,1,4,1));"),
+        (b"E74","number(1,get32s(m,a,0,m,0,1,4,1));"),
+        (b"E10","number(1,get32s(m,a,0,b,0,1,4,1u));"),
+        (b"E78","try get32s(m,a,0,b,0,1,4,1) else {return 1;}")):
+        compile_body(body,err)
+    execute([compile_body("number(1,get32s(m,a,0,b,0,1,4,0));")],runner,None)
+    steps = """layout Row { get32s:u8 }
+    task {map32 m[16];buf a[25];buf b[24];buf row:Row[1];
+      proc mark(n) {number(1,n); return n;}
+      proc main(){
+        row[0].get32s=7;
+        a[1]=99;
+        put32(m,0,4294967295);
+        try let bad=get32s(m,a,1,b,0,5,4,1) else {
+          number(1,errno()); number(1,a[1]);
+          borrow r=m {borrow var w=a {borrow s=b {
+            try let end=get32s(r,w,mark(1),s,mark(2),mark(2),mark(9),mark(2))
+              else {return 3;}
+            number(1,end);number(1,load32(w,17));
+          }}}
+          number(1,get32s(m,a,25,b,24,0,4,1)+row[0].get32s);
+          return 0;
+        }
+        return bad;
+      }}"""
+    execute([compile_task(work,arch,steps,opt)],runner,b"22991229221429496729532")
+
+    # Vary both widths and strides. Unaligned queries, clustered keys,
+    # misses, zero values and upper-half values share the same fixture.
+    rng = random.Random(8765)
+    src = ["task {map32 m[64];buf a[4000];buf b[4000];proc main(){"]
+    data = bytearray(rng.randbytes(4000))
+    expected = bytearray()
+    src.append("if read(0,b,0,4000)!=4000 {return 1;}")
+    for i in range(0,4000-3,4):
+        struct.pack_into("<I",data,i,rng.choice([0,MAX,1,31,53,63,127,191,255,319,383,447,511]))
+    for keys in ([64,1,31,MAX],[0,1,31,53,MAX],[0]+[63+64*i for i in range(63)]):
+        src.append("reset32(m,64);")
+        values = {k:rng.getrandbits(32) if k else 0 for k in keys}
+        for k,v in values.items():
+            src.append(f"put32(m,{k},{v});")
+        for width in range(1,10):
+            for pad in (0,4,3):
+                stride = 4*width+pad
+                start = int(pad==3)
+                src.append(f"let end{len(src)}=get32s(m,a,1,b,{start},37,{stride},{width});")
+                src.append(f"write(1,a,1,end{len(src)-1}-1);")
+                for i in range(37):
+                    for j in range(width):
+                        key, = struct.unpack_from("<I",data,start+i*stride+4*j)
+                        expected.extend(struct.pack("<BI",key in values,values.get(key,0)))
+    src.append("return 0;}}")
+    execute([compile_task(work,arch,"".join(src),opt)],runner,bytes(expected),data)
+
+
 def example(work,arch,runner,opt):
     exe = compile_task(work,arch,(ROOT/"examples/count32.kn").read_text(),opt)
     for data,code,out,err in (
@@ -203,9 +273,10 @@ def test_maps(work):
             images.append(path.read_bytes())
             execute([path],runner,expected,data)
             language(work,arch,runner,opt)
+            queries(work,arch,runner,opt)
             example(work,arch,runner,opt)
         protect(work,arch,runner,images)
-        print(arch,"8192 map operations per profile, ownership, counts and 13 guarded capacities passed")
+        print(arch,"8192 map operations per profile, 14985 bulk lookups, ownership and guarded capacities passed")
 
 
 if __name__=="__main__":

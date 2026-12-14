@@ -340,9 +340,10 @@ Keys and stored values are `i64` expressions in the range 0 through 4,294,967,29
 | `put32s(visits, data, start, count, stride);` | Insert records from a byte buffer in order. Later values replace earlier ones. |
 | `get32(visits, key)` | Return the stored value as an `i64`. A missing key is an error. |
 | `get32(visits, key, fallback)` | Return the value on a hit and the fallback on a miss. |
+| `get32s(visits, out, at, data, start, rows, stride, width)` | Append packed lookup results and return the next byte offset. |
 | `reset32(visits, slots);` | Clear all entries and set the active capacity to a positive power of two at most `len(visits)`. |
 
-The header holds four 32-bit fields. They track the active capacity, the position of key zero, the number of entries and whether any key was displaced. Until the first displacement, a nonzero key can be found or ruled out at its starting slot. Once a key moves, queries use bounded linear probing until reset. Zero always uses the tagged search.
+The header holds four 32-bit fields. They track the active capacity, the position of key zero, the number of entries and whether any key was displaced. Until the first displacement, a nonzero key can be found or ruled out at its starting slot. Once a key moves, queries use bounded linear probing until reset. The tag distinguishes a stored zero key and value from an empty slot.
 
 The active capacity starts at the declared limit. Each probe examines at most that many slots, starting at the low bits of the key and wrapping around. Colliding keys can make individual operations linear in the active capacity. There is no individual deletion. A reset clears the old active range, so growing a smaller map cannot uncover stale entries.
 
@@ -355,6 +356,17 @@ The [join example](../examples/join32.kn) reads a count, key/value pairs and que
 The three `i64` arguments run once from left to right. The start offset must be in `0..len(data)` inclusive, count must be nonnegative and stride at least eight. For a nonempty batch the last full pair must fit. The limit is buffer capacity. Check the actual number of input bytes separately when using `read`. An empty batch does nothing.
 
 Use `try put32s(index, data, 4, rows, 8) else { return errno(); }` to distinguish two failures. Invalid ranges (22) leave the whole map unchanged. A new key in a full map (28) stops the batch before that record and keeps the successful prefix, including any replacements. The batch requires exclusive access to the map and read access to the source.
+
+For a batch of queries, each row starts at `start + i * stride` and contains `width` consecutive unsigned little-endian four-byte keys. A stream of individual keys uses stride 4 and width 1. Two keys after a four-byte header in each 12-byte record use start 4, stride 12 and width 2.
+
+```kern
+try let end = get32s(index, out, 0, data, 4, rows, 12, 2) else { return errno(); }
+write(1, out, 0, end);
+```
+
+The result for each key takes five bytes in row order. A hit writes 1 and the four-byte little-endian value, even if the value is zero. A miss writes five zeros. The result is `at + rows * width * 5`. The map and input require read access. The output requires write access to a distinct allocation. Scalar arguments are `i64` and run once from left to right.
+
+Both offsets may reach their respective capacities for an empty batch. Rows must be nonnegative, width must be positive and stride must hold at least one complete row. All keys and all output bytes must fit. A range error (22) leaves the output unchanged. Check the actual input length separately when processing a partial read.
 
 A [shared borrow](#borrowing-task-storage) permits length, count and lookup. Use an exclusive `borrow var` to insert or reset through an alias. These rules also cover calls that access the original map.
 

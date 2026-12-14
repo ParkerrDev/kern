@@ -121,8 +121,9 @@
 .equ T_JSON,395
 .equ T_JSONMAP,396
 .equ T_JSONWRITE,397
-.equ T_GLOBAL,398
-.equ T_RECORD,399
+.equ T_GET32S,398
+.equ T_GLOBAL,399
+.equ T_RECORD,400
 .equ UWORD,2
 .equ F32,3
 .equ F64,4
@@ -209,6 +210,7 @@ keywords:
     .byte 0
 .Lkeys_g:
     keyword T_GET32,get32
+    keyword T_GET32S,get32s
     keyword T_GETENV,getenv
     .byte 0
 .Lkeys_h:
@@ -1044,6 +1046,8 @@ t_statement:
     je 2f
     cmp r12,T_RESET32
     je 2f
+    cmp r12,T_GET32S
+    je 4f
     cmp r12,T_GET32
     je 4f
     cmp r12,T_SUM64

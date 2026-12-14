@@ -356,6 +356,8 @@ t_atom:
     je .Lta_num
     cmp r12,T_SADBYTES
     je .Lta_builtin
+    cmp r12,T_GET32S
+    je .Lta_builtin
     cmp r12,T_UTF8
     je .Lta_builtin
     cmp r12,T_PARSE64S
@@ -953,6 +955,8 @@ t_try_builtin:
     jb 8f
     cmp r12,T_WRAP_SUM64
     jbe 1f
+    cmp r12,T_GET32S
+    je .Ltb_map
     cmp r12,T_PUT32S
     je .Ltb_map
     cmp r12,T_RESET32
@@ -1204,6 +1208,8 @@ t_map_operation:
     mov rbx,rax
     cmp qword ptr [rbx+T_KIND],T_MAP32
     jne task_map
+    cmp r12,T_GET32S
+    je .Lmap_queries
     cmp r12,T_PUT32
     jae 1f
     call t_access_read
@@ -1245,6 +1251,43 @@ t_map_operation:
     jmp 3f
 4:  dual TKEY32,0x48,0x89,0xc2
 3:  want 41
+    jmp t_map_call
+
+# Pack two buffer descriptors and five checked scalars on the task
+# stack. Preserve the map binding and the underlying allocation id on
+# the compiler stack while compiling nested argument expressions.
+.Lmap_queries:
+    call t_access_read
+    push rbx
+    want 44
+    call t_lookup
+    mov rbx,rax
+    cmp qword ptr [rbx+T_KIND],T_BUF
+    jne task_buffer
+    call t_access_write
+    push qword ptr [rbx+T_STORAGE]
+    call t_buf_args
+    want 44
+    call t_int
+    call push_result
+    want 44
+    call t_lookup
+    mov rbx,rax
+    cmp qword ptr [rbx+T_KIND],T_BUF
+    jne task_buffer
+    call t_access_read
+    pop rax
+    cmp rax,[rbx+T_STORAGE]
+    jne 1f
+    error "E74 get32s requires distinct input and output buffers"
+1:  call t_buf_args
+    .rept 4
+        want 44
+        call t_int
+        call push_result
+    .endr
+    want 41
+    pop rbx
     jmp t_map_call
 
 # Evaluate source, start, count and stride in order. The two hidden

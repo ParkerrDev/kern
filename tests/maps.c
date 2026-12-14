@@ -127,6 +127,89 @@ static int bulk(void) {
     return 0;
 }
 
+// Pin the beginning and end of both spans against inaccessible pages.
+// Compare every returned value, including zero, to the scalar helper.
+static Byte target[3*PAGE] __attribute__((aligned(PAGE)));
+extern long get32s(Byte *, const Word *);
+
+static int limits(Byte *t, Byte *stop, Byte *end) {
+    Word a[]={1,4,0,4,4,(Word)stop,5,5,(Word)end};
+    if (get32s(t,a)!=5) return 42;
+    // Both pointers are inaccessible. An invalid envelope must fail
+    // before starting even the first row, including a zero-row call.
+    const Word bad[][6]={
+        {1,4,0,5,0,5},{1,4,0,0,6,5},{0,4,0,0,0,5},{2,7,0,0,0,5},
+        {1,~0UL,1,0,0,5},{1,4,~0UL,0,0,5},{1,4,1,~0UL,0,5},{1,4,1,0,~0UL,5},
+        {1,4,1,1,0,5},{1,4,1,0,1,5},{1,4,1,0,0,4},
+        {1,4,(1UL<<62)+1,0,0,5},{1,1UL<<62,5,0,0,25},
+        {1UL<<62,4,1,0,0,5},{~0UL,4,0,0,0,5}
+    };
+    for (Word i=0; i<sizeof bad/sizeof *bad; ++i) {
+        for (Word j=0; j<4; ++j) a[j]=bad[i][j];
+        a[6]=bad[i][4]; a[7]=bad[i][5];
+        if (get32s(t,a)!=-22) return 43;
+    }
+    return 0;
+}
+
+static int spans(Byte *t, Word mask) {
+    for (Word keys=1; keys<=9; ++keys) {
+        for (Word pad=0; pad<=3; ++pad) {
+            Word stride=4*keys+pad, rows=17, size=rows*stride-pad, n=5*rows*keys;
+            Byte *s=pad&1 ? source+PAGE : source+2*PAGE-size;
+            Byte *d=pad&2 ? target+PAGE : target+2*PAGE-n;
+            for (Word i=0; i<n; ++i) d[i]=0xad;
+            for (Word i=0; i<rows; ++i) {
+                for (Word j=0; j<keys; ++j) {
+                    Word k=i<4 ? 0 : i<7 ? mask : (i*keys+j)*(mask+1)+mask;
+                    if (i==16) k=~0UL;
+                    for (Word z=0; z<4; ++z) s[i*stride+j*4+z]=(Byte)(k>>(8*z));
+                }
+            }
+            Word a[]={keys,stride,rows,0,size,(Word)s,0,n,(Word)d};
+            if (get32s(t,a)!=(long)n) return 44;
+            for (Word i=0; i<rows*keys; ++i) {
+                Word k=0;
+                for (Word z=0; z<4; ++z) k|=(Word)s[i/keys*stride+i%keys*4+z]<<(8*z);
+                long v=get32(t,mask+1,k);
+                if (d[5*i]!=(v>=0)) return 45;
+                Word value=v<0 ? 0 : (Word)v;
+                for (Word z=0; z<4; ++z)
+                    if (d[5*i+1+z]!=(Byte)(value>>(8*z))) return 46;
+            }
+        }
+    }
+    return 0;
+}
+
+static int queries(void) {
+    if (protect(target,PAGE,0) || protect(target+2*PAGE,PAGE,0)) return 47;
+    for (Word n=1; n<=128; n*=2) {
+        Byte *t=mem+PAGE-16-8*n;
+        for (Byte *p=t; p<mem+PAGE; ++p) *p=0;
+        int status=limits(t,source+2*PAGE,target+2*PAGE);
+        if (status || (status=spans(t,n-1))) return status;
+        if (put32(t,n,n-1,~0U)) return 48;
+        if ((status=spans(t,n-1))) return status;
+        if (n>1 && put32(t,n,0,0)) return 49;
+        if ((status=spans(t,n-1))) return status;
+        // Fill with one long wrapped cluster through the batch writer.
+        Byte *s=source+PAGE;
+        for (Word i=1; i<=n; ++i) little(s+(i-1)*8,(i<<32)|(i*n-1));
+        if (reset32(t,n,n) || put32s(t,n,s,n*8,0,n,8) || count32(t,n)!=(long)n) return 50;
+        if ((status=spans(t,n-1))) return status;
+        for (Word i=1; i<=n; ++i) {
+            if (get32(t,n,i*n-1)!=(long)i) return 51;
+            little(s+(i-1)*8,((i+1)<<32)|(i*n-1));
+        }
+        if (put32s(t,n,s,n*8,0,n,8) || put32s(t,n,s,8,0,1,8)) return 52;
+        little(s,0);
+        if (put32s(t,n,s,8,0,1,8)!=(n==1 ? 0 : -28)) return 53;
+        if ((status=spans(t,n-1))) return status;
+    }
+    return 0;
+}
+
 int check(void) {
     if (protect(mem+PAGE,PAGE,0)) return 1;
     for (Word slots=1; slots<=4096; slots*=2) {
@@ -134,6 +217,8 @@ int check(void) {
         if (status) return status;
     }
     int status=rows();
+    if (status) return status;
+    status=queries();
     if (status) return status;
     status=bulk();
     return status ? status : direct();
