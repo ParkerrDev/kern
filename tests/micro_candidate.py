@@ -125,14 +125,14 @@ with tempfile.TemporaryDirectory(dir=PROJECT/"build") as tmp:
             "has_separator reads mask_window digit_order ascii_order groups refines first_error success"),
     })
     replay_model(Path(tmp), "ByteScan", {
-        "": "pending provisional",
-        "propext": "absent filter",
+        "": "raced provisional",
+        "propext": "absent filter pending",
         "propext, Quot.sound": "combined nibbles before_xgetbv maximum publish resume_probe",
         "propext, Classical.choice, Quot.sound": (
             "first_bit arm_offset x86_offset ordered bounds prefix_len alignment rewind "
             "long_result result_range before_avx resolve first_group after_prefix restart_result "
             "double_group final_group narrow_start narrow_result narrow_group narrow_tail "
-            "private_byte dispatch"),
+            "private_byte dispatch required_bits"),
     })
     replay_model(Path(tmp), "ByteCopy", {
         "propext, Classical.choice, Quot.sound":

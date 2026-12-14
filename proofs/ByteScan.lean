@@ -112,6 +112,15 @@ theorem result_range (xs : List Byte) (start width fuel : Nat) (n : Byte) :
   rw [ordered,Nat.add_lt_add_iff_left,List.idxOf_lt_length_iff]
   exact ⟨Nat.le_add_right _ _,Nat.add_le_add_left List.idxOf_le_length _,Iff.rfl⟩
 
+/- The shared x86 check tests the required bits in the complement.
+   The low-byte tests use masks with no bits above bit seven. -/
+theorem required_bits (x mask : Register) :
+    (~~~x) &&& mask = 0 ↔ x &&& mask = mask := by
+  constructor <;> intro h <;> apply BitVec.eq_of_getLsbD_eq <;> intro i hi <;>
+    have bit := congrArg (fun r : Register => r.getLsbD i) h <;>
+    simp only [BitVec.getLsbD_and, BitVec.getLsbD_not, decide_eq_true hi] at bit ⊢ <;>
+    cases hx : x.getLsbD i <;> cases hm : mask.getLsbD i <;> simp_all
+
 def vectorState (maxLeaf : Nat) (features : Register) : Prop :=
   7 ≤ maxLeaf ∧ features &&& 0x18000000 = 0x18000000
 
@@ -257,26 +266,34 @@ def avxReady (leaf : Nat) (f state : Register) :=
   vectorState leaf f ∧ state &&& 6 = 6
 
 def validCache (wide avx : Prop) (b : Byte) :=
-  b = 0 ∨ b = 3 ∨ b = 1 ∨ (b = 2 ∧ wide) ∨ (b = 4 ∧ avx)
+  b = 0 ∨ b = 3 ∨ b = 6 ∨ b = 1 ∨ (b = 2 ∧ wide) ∨ (b = 4 ∧ avx)
 
 theorem publish (wide avx : Prop) [Decidable wide] (b : Byte) (ok : validCache wide avx b) :
-    validCache wide avx (if b = 0 ∨ b = 3 ∨ b = 4 then (if wide then 2 else 1) else b) := by
-  by_cases cold : b = 0 ∨ b = 3 ∨ b = 4
+    validCache wide avx (if b = 0 ∨ b = 3 ∨ b = 6 ∨ b = 4 then (if wide then 2 else 1) else b) := by
+  by_cases cold : b = 0 ∨ b = 3 ∨ b = 6 ∨ b = 4
   · rw [ite_eq_left cold]
     by_cases h : wide <;> simp [validCache,h]
   · rw [ite_eq_right cold]
     exact ok
 
 theorem pending (wide avx : Prop) (b : Byte) (ok : validCache wide avx b) :
-    validCache wide avx (if b = 0 then 3 else b) := by
+    validCache wide avx (if b = 0 ∨ b = 3 then b + 3 else b) := by
   split
-  · exact Or.inr (Or.inl rfl)
+  · rename_i h
+    rcases h with rfl | rfl <;> simp [validCache]
   · exact ok
 
+/- Only the observed pending byte may advance. A competing publication
+   makes the compare-and-exchange fail and leaves that publication intact. -/
+theorem raced (seen live : Byte) (done : live = 1 ∨ live = 2 ∨ live = 4)
+    (defer : seen = 0 ∨ seen = 3) :
+    (if live = seen then seen + 3 else live) = live := by
+  rcases done with rfl | rfl | rfl <;> rcases defer with rfl | rfl <;> decide
+
 theorem provisional (wide avx : Prop) (b : Byte) (ok : validCache wide avx b) (checked : avx) :
-    validCache wide avx (if b = 0 ∨ b = 3 then 4 else b) := by
+    validCache wide avx (if b = 0 ∨ b = 3 ∨ b = 6 then 4 else b) := by
   split
-  · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl,checked⟩)))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl,checked⟩))))
   · exact ok
 
 theorem resume_probe (leaf : Nat) (f state ext : Register) (b : Byte)

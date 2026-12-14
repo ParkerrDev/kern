@@ -220,7 +220,8 @@ static int long_searches(void) {
     if (scan(base,size,0,255,4)!=255 || *state) return 30;
     if (scan(base,size,0,256,3)!=0 || *state) return 31;
     if (scan_impl(base,size,0,size,4,(Byte *)0)!=size || *state) return 32;
-    if (scan(base,size,0,256,4)!=256 || *state!=3) return 107;
+    for (Byte step=3;step<=6;step+=3)
+        if (scan(base,size,0,256,4)!=256 || *state!=step) return 107;
     if (scan(base,size,0,256,4)!=256 || (*state!=1 && *state!=2)) return 33;
     if (state[-1]!=83 || protect(dispatch,PAGE,1)) return 34;
     // A repeated call must load the established choice without writing it.
@@ -286,7 +287,10 @@ static int scan_cutoff(void) {
         Byte decision=dispatch[PAGE-1], fresh=n<8192 ? 3 : decision;
         if (scan_impl(base,off+n,off,n+1,42,&state)!=~0UL || state) return 101;
         if (scan_impl(base,off+n,off,n,42,&state)!=off+n || state!=fresh) return 102;
-        if (scan_impl(base,off+n,off,n,42,&state)!=off+n || state!=decision) return 103;
+        for (Byte step=6;step<=6;step+=3)
+            if (scan_impl(base,off+n,off,n,42,&state)!=off+n ||
+                state!=(n<8192 ? step : decision)) return 103;
+        if (scan_impl(base,off+n,off,n,42,&state)!=off+n || state!=decision) return 114;
         const Word positions[]={63,64,65,127,128,n-65,n-64,n-63,n-17,n-16,n-15,n-1};
         for (Word i=0;i<sizeof positions/sizeof *positions;++i) {
             Word at=positions[i];
@@ -389,14 +393,32 @@ static int compare_state(Byte *x, Byte *y) {
     if (!equal(compare_impl(x,PAGE,0,y,PAGE,0,PAGE,&state),~0UL) || state) return 44;
     y[63]=0;
     if (!equal(compare_impl(x,PAGE,0,y,PAGE,0,PAGE,(Byte *)0),0) || state) return 45;
-    if (!equal(compare_impl(x,PAGE,0,y,PAGE,0,256,&state),0) || state!=3 ||
-        scan_impl(x,PAGE,0,PAGE,255,&state)!=PAGE || state!=dispatch[PAGE-1]) return 46;
+    // Short scans and comparisons share the pending count. Neither
+    // early answers nor rejected slices may advance it.
+    for (Byte step=3;step<=6;step+=3) {
+        if (!equal(compare_impl(x,PAGE,0,y,PAGE,0,256,&state),0) || state!=step) return 46;
+        if (scan_impl(x,PAGE,0,PAGE,0,&state) || state!=step) return 115;
+        if (compare_impl(x,PAGE,0,y,PAGE,0,PAGE+1,&state).status!=-1 || state!=step) return 116;
+        Byte pending=state;
+        if (scan_impl(x,PAGE,0,8192,255,&pending)!=8192 || pending!=dispatch[PAGE-1]) return 117;
+        pending=state;
+        if (!equal(compare_impl(x,PAGE,0,y,PAGE,0,8192,&pending),0) ||
+            pending!=vector_class) return 118;
+        pending=state;
+        if (scan_impl(x,PAGE,0,8191,255,&pending)!=8191 ||
+            pending!=(step==6 ? dispatch[PAGE-1] : step+3)) return 119;
+    }
+    if (scan_impl(x,PAGE,0,PAGE,255,&state)!=PAGE || state!=dispatch[PAGE-1]) return 120;
+    if (scan_impl(x,PAGE,0,8191,255,&state)!=8191 || state!=dispatch[PAGE-1]) return 121;
     for (Word n=8191; n<=8193; ++n) {
         state=0;
         if (!equal(compare_impl(x,PAGE,0,y,PAGE,0,n,&state),0) ||
             state!=3) return 80;
+        for (Byte step=6;step<=6;step+=3)
+            if (!equal(compare_impl(x,PAGE,0,y,PAGE,0,n,&state),0) ||
+                state!=(n<8192 ? step : vector_class)) return 81;
         if (!equal(compare_impl(x,PAGE,0,y,PAGE,0,n,&state),0) ||
-            state!=(n<8192 ? dispatch[PAGE-1] : vector_class)) return 81;
+            state!=(n<8192 ? dispatch[PAGE-1] : vector_class)) return 122;
     }
 #else
     (void)x;

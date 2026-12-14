@@ -599,20 +599,20 @@ tx_copybytes_end:
     jb \fail
     mov eax,1
     cpuid
-    and ecx,0x18000000
-    cmp ecx,0x18000000
+    not ecx
+    test ecx,0x18000000
     jne \fail
     xor ecx,ecx
     xgetbv
-    and eax,6
-    cmp eax,6
+    not eax
+    test al,6
     jne \fail
 .endm
 .macro tx_require_avx2 fail
     mov eax,7
     xor ecx,ecx
     cpuid
-    test ebx,32
+    test bl,32
     jz \fail
 .endm
 .macro tx_classify out,resume=0
@@ -680,14 +680,14 @@ tx_findbyte:
     cmp rcx,192
     jb .Lfb_tail
     # A private zero-initialized task byte caches the feature decision.
-    # Zero or absent can defer a small scan. Three requests a full
-    # probe and four only needs leaf 7. On a miss EDX is zero until
+    # Multiples of three count deferred comparisons and searches.
+    # Four needs only leaf 7. On a miss EDX is zero until
     # we load the byte, including the path without storage.
     test r9,r9
     jz .Lfb_wait
     movzx edx,byte ptr [r9]
     cmp edx,3
-    jae .Lfb_detect
+    jae .Lfb_wait
     test edx,edx
     jz .Lfb_wait
 .Lfb_dispatch:
@@ -852,16 +852,19 @@ tx_findbyte:
     jmp .Lfb_dispatch
 
 .Lfb_wait:
-    # RCX excludes the first 64 bytes. Below 8 KiB keep this scan
-    # narrow. Only a zero byte can become pending, so a concurrent
-    # completed classification cannot be overwritten.
+    # Finish a partial probe immediately. Otherwise keep the first
+    # two short calls narrow. RCX excludes the first 64 bytes.
+    cmp edx,4
+    je .Lfb_detect
+    cmp edx,6
+    jae .Lfb_detect
     cmp rcx,8192-64
     jae .Lfb_detect
     test r9,r9
     jz .Lfb_narrow
     mov r11,rax
-    xor eax,eax
-    mov dl,3
+    mov eax,edx
+    add edx,3
     lock cmpxchg byte ptr [r9],dl
     mov rax,r11
     jmp .Lfb_narrow
@@ -1486,12 +1489,14 @@ tx_cmpbytes:
     jae .Lcmp_bulk_prefix
     test r11,r11
     jz .Lcmp_narrow
-    # Publish only if another caller has not completed detection.
-    mov cl,3
+    # Only advance the value we observed. Another caller may have
+    # already completed a probe or consumed part of the allowance.
+.Lcmp_defer:
+    lea ecx,[rax+3]
     lock cmpxchg byte ptr [r11],cl
     jmp .Lcmp_narrow
 .Lcmp_dispatch:
-    cmp eax,2
+    cmp al,2
     jne .Lcmp_narrow
 # After an equal head, the final window suffices whenever the
 # windows meet or overlap. RSI is now the distance between bases.
@@ -1665,24 +1670,30 @@ tx_cmpbytes:
     # A pending comparison has no feature information yet. Class
     # four certifies leaf 7 exists and AVX state is enabled by the OS.
     cmp eax,4
-    jne .Lcmp_detect
+    je .Lcmp_resume
+    cmp eax,6
+    jae .Lcmp_detect
+    cmp r10,8192
+    jb .Lcmp_defer
+    jmp .Lcmp_detect
+.Lcmp_resume:
     cmp r10,8192
     jae .Lcmp_avx
     push rbx
 .Lcmp_leaf7:
     tx_require_avx2 .Lcmp_plain
-    mov eax,2
+    mov al,2
     jmp .Lcmp_publish
 .Lcmp_plain:
-    mov eax,1
+    mov al,1
 .Lcmp_publish:
     pop rbx
     xor edx,edx
     test r11,r11
-    jz .Lcmp_dispatch
+    jz 1f
     mov ecx,eax
     xchg byte ptr [r11],cl
-    jmp .Lcmp_dispatch
+1:  jmp .Lcmp_dispatch
 .Lcmp_detect:
     push rbx
     tx_require_avx .Lcmp_plain
@@ -1699,8 +1710,10 @@ tx_cmpbytes:
     movzx eax,byte ptr [r11]
     test eax,eax
     jz .Lcmp_stage
-    cmp eax,3
-    jne .Lcmp_avx
+    cmp al,4
+    je .Lcmp_avx
+    cmp al,3
+    jb .Lcmp_avx
 .Lcmp_stage:
     mov cl,4
     lock cmpxchg byte ptr [r11],cl

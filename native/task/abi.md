@@ -354,8 +354,13 @@ at the validated slice boundary.
 With 256 through 131,071 bytes and no cached decision, a first comparison
 uses SSE2. If storage is available, a locked compare-and-exchange can
 change zero to three, marking a pending probe. This cannot overwrite
-another thread's completed decision. The next qualifying comparison
-or search begins detection.
+another thread's completed decision. A second comparison below 8,192
+bytes with a pending byte of three uses SSE2 and tries to change three
+to six. Six requests detection on the next qualifying call. A comparison
+of at least 8,192 bytes with either pending value probes immediately.
+Calls without storage cannot record progress.
+The [two-field study](../../evaluation/micro/two_fields.md) reports
+both the gains for pairs of calls and the costs in longer batches.
 
 For at least 131,072 bytes with a zero or absent feature byte,
 the first comparison continues through 21 triples before detection.
@@ -367,7 +372,7 @@ by the fallback without changing the end of either slice.
 
 When detecting features with at least 8,192 bytes left, stop once
 basic leaf 7, AVX, OSXSAVE and the XMM and YMM state are confirmed.
-A locked compare-and-exchange can change zero or three to four.
+A locked compare-and-exchange can change zero, three or six to four.
 Four permits AVX bitwise operations. The next qualifying search or
 comparison below 8,192 bytes checks the AVX2 bit in leaf 7 and
 publishes a completed decision. Long comparisons can reuse four.
@@ -410,13 +415,12 @@ the 512 MiB mapping is full and the helper cannot cache a decision.
 For fewer than 16 bytes, search one byte at a time. Otherwise, start
 with SSE2. If the slice contains at least 256 bytes and the first
 64 bytes have no match, consult the feature byte. One selects SSE2 and
-two selects AVX2. Three means a search or comparison deferred detection.
-It triggers a full probe. Four means a comparison already verified AVX
-and the OS state. Only the leaf 7 query remains. With zero or no
-storage, probe immediately at
-8,192 bytes or more. Below that threshold, continue with SSE2 and
-atomically change zero to three if a byte is available. A concurrent
-completed decision is preserved.
+two selects AVX2. Four records the AVX and OS checks, so only the
+leaf 7 query remains. With zero, three or no storage, a search shorter
+than 8,192 bytes stays on SSE2. A locked compare-and-exchange can
+advance zero to three or three to six. Six or a longer search starts
+detection. Both helpers share this count. A concurrent decision
+always survives a failed update.
 
 On the SSE2 path for at least 256 bytes, round the cursor down to a
 16-byte boundary inside the checked prefix. Test 64 bytes per group.
