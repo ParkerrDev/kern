@@ -13,6 +13,7 @@ from pixels import CACHED, COLUMNS, CONTROL, CURRENT, DIRECT, NARROW, SHAPES, SM
 from pixels import PRIOR, REPEATED, SPANS, SPAN_PASSES
 from pixels import CACHED_BASE, OLDER, PACKED, QUOTIENTS
 from pixels import LANES, LANE_BASE, PAIRED, PRECEDING
+from pixels import BATCHED, LOOPS, LOOP_BASE, SINGLES
 
 # These studies predate the second Rust entry in the timing harness.
 SPAN_JS = "655dd1606d952acabc915e8f0dc90df884e981d531dd0313b85c9cdc7afa810d"
@@ -54,15 +55,19 @@ def check_code(modules, names, directory, rebuilt):
             raise ValueError(f"Rebuilt frame module differs for {name}")
 
 
-def columns(table, runtimes, previous, rebuilt, narrow=False, spans=False, quotients=False, lanes=False):
+def columns(table, runtimes, previous, rebuilt, narrow=False, spans=False, quotients=False, lanes=False, loops=False):
     rows, paired_rows, spreads = [], [], []
     risks = set()
     reference = None
     prefix = f"history/{NARROW}/" if narrow else ""
-    files = fingerprints(True, narrow=narrow, spans=spans, quotients=quotients, lanes=lanes)
-    if not (lanes or quotients):
+    files = fingerprints(True, narrow=narrow, spans=spans, quotients=quotients, lanes=lanes, loops=loops)
+    if not (loops or lanes or quotients):
         files["bench/web/pixels.js"] = SPAN_JS
-    if lanes:
+    if loops:
+        names, stem, directory = BATCHED, "loops", LOOPS
+        rivals = (*PEERS, *SINGLES, *PRECEDING, *OLDER)
+    elif lanes:
+        files["bench/web/pixels.py"] = "9ff4ff4622706cf90f7ec095a9c27fa6629c49248bda713495bf860ce6df9186"
         names, stem, directory = PAIRED, "lanes", LANES
         rivals = (*PEERS, *PRECEDING, *OLDER)
     elif quotients:
@@ -82,7 +87,7 @@ def columns(table, runtimes, previous, rebuilt, narrow=False, spans=False, quoti
             "da8b25a872d1982c46d512bace6ee14a4d1af0c326609555b6214deb576d2f74")
     labels = [*names, CONTROL]
     for shape, (width, height) in (SHAPES if narrow else WIDE_SHAPES).items():
-        passes = SPAN_PASSES[shape] if lanes or spans or quotients else LONG
+        passes = SPAN_PASSES[shape] if loops or lanes or spans or quotients else LONG
         runs = [read(f"{prefix}{stem}-{shape}-{side}.json") for side in ("forward", "reverse")]
         if reference is None:
             reference = runs[0]
@@ -108,13 +113,19 @@ def columns(table, runtimes, previous, rebuilt, narrow=False, spans=False, quoti
                 spread.append(f"{median(values[:11])/passes:.4f} to {median(values[11:])/passes:.4f}")
             spreads.append([*label, ", ".join(peers), *spread])
     check_code(modules, names, directory, rebuilt)
-    if lanes:
+    if loops:
+        prior = read("lanes-scene-forward.json")["modules"]
+        if (modules[LOOP_BASE] != prior["Kern SIMD"] or
+                any(modules["Lane " + key] != prior[key] for key in PEERS) or
+                any(modules[key] != prior[key] for key in (*PRECEDING, *OLDER))):
+            raise ValueError("Four-vector comparison lost a previous build")
+        check_sdk(modules["Kern SIMD"], "ripples-simd.wasm")
+    elif lanes:
         prior = read("quotients-scene-forward.json")["modules"]
         if (modules[LANE_BASE] != prior["Kern SIMD"] or
                 any(modules["Quotient " + key] != prior[key] for key in PEERS) or
                 any(modules[key] != prior[key] for key in OLDER)):
             raise ValueError("Paired lane comparison lost a previous build")
-        check_sdk(modules["Kern SIMD"], "ripples-simd.wasm")
     elif quotients:
         prior = read("spans-scene-forward.json")["modules"]
         if modules[CACHED_BASE] != prior["Kern SIMD"] or any(
@@ -133,7 +144,13 @@ def columns(table, runtimes, previous, rebuilt, narrow=False, spans=False, quoti
     sizes = [[name, r["bytes"], r["functions"], r["optimized"], r["no_inlining"]]
              for name, r in modules.items()]
     engines = ", ".join(title+" "+reference["engines"][key]["version"] for key, title in runtimes.items())
-    if lanes:
+    if loops:
+        title, label = "Four-vector results", "loop"
+        introduction = (f"Kern SIMD and five peers process up to 16 pixels per step and reuse the final row. "
+                        f"{LOOP_BASE} and the Lane entries process four pixels per step. The Quotient and Span "
+                        "entries retain two earlier loops. All 20 peer builds compete for the lowest median.")
+        block = f"{LONG} frames ({SPAN_PASSES['panorama']} at 48,000 × 8)"
+    elif lanes:
         title, label = "Paired lane results", "lane"
         introduction = (f"Kern SIMD and five hand-written peers use paired halfwords and a byte table. "
                         f"{LANE_BASE} and the Quotient entries use the preceding algorithm. The Span entries "
@@ -267,6 +284,7 @@ def tables(table, runtimes, rebuilt):
     sizes = [[name, r["bytes"], r["functions"], r["optimized"], r["no_inlining"]]
              for name, r in reference["modules"].items()]
     return [
+        *columns(table, runtimes, reference["modules"], rebuilt, loops=True),
         *columns(table, runtimes, reference["modules"], rebuilt, lanes=True),
         *columns(table, runtimes, reference["modules"], rebuilt, quotients=True),
         *columns(table, runtimes, reference["modules"], rebuilt, spans=True),

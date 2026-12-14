@@ -293,9 +293,13 @@ wp_store:
     call wp_combine
     wb 0xfd,0x0b,2,0
     ret
-wp_row:
-    cmp qword ptr [wp_result],0
-    je .Lwp_done
+# Keep the direct path out of this loop. Every cached group consumes
+# its word before writing it, even when the last row aliases the cache.
+wp_render:
+    wb 0x03,0x40
+    mov r13d,1
+    call wr_stage
+    call wq_rows
     mov r8,[wp_low+WP_ROW]
     call wr_get
     wp_keep_low
@@ -303,6 +307,13 @@ wp_row:
     call wr_get
     call wp_combine
     wc_local 0x21,-1
+    call wr_reuse
+    cmp dword ptr [wr_prefix],0
+    je 1f
+    call wr_repeat
+1:  call wr_suffix
+    call w_render_tail
+    wb 0x0f
     ret
 wp_combine:
     wb 0x41
@@ -313,7 +324,9 @@ wp_combine:
 wp_group:
     wc_local 0x20,-4
     wc_local 0x20,WC_CURSOR
-    wb 0xfd,0,2,0
+    wb 0xfd,0,2
+    mov eax,r14d
+    call w_byte
     wc_local 0x20,-1
     wb 0xfd,0xae,1,0x41
     mov eax,[wp_low+WP_SHIFT]
@@ -324,3 +337,49 @@ wp_group:
     wc_local 0x20,-2
     wb 0xfd,0xba,1
     jmp .Lwr_set
+
+# Bound code growth. Only short mixed expressions qualify for four
+# independent groups. Larger ones keep a single vector per iteration.
+wp_batch:
+    mov ebx,offset wg_nodes
+    xor ecx,ecx
+1:  cmp dword ptr [rbx+WG_USES],0
+    je 3f
+    movzx eax,byte ptr [rbx+WR_STAGE]
+    cmp eax,3
+    je 2f
+    cmp eax,5
+    jne 3f
+2:  inc ecx
+    cmp ecx,8
+    ja wr_remainder
+3:  add rbx,WG_SIZE
+    cmp rbx,[wr_stop]
+    jb 1b
+    call wp_room
+    wb 0x04,0x40,0x03,0x40
+    xor r14d,r14d
+4:  call wr_mixed
+    add r14d,16
+    cmp r14d,64
+    jb 4b
+    w_pixel_local 0x20,2
+    wb 0x41,0xc0,0,0x6a
+    w_pixel_local 0x21,2
+    wc_local 0x20,WC_CURSOR
+    wb 0x41,0xc0,0,0x6a
+    wc_local 0x21,WC_CURSOR
+    call wp_room
+    wb 0x0d,0,0x0b,0x0b
+    wc_local 0x20,WC_CURSOR
+    wc_local 0x20,WC_END
+    wb 0x49,0x04,0x40
+    call wr_remainder
+    wb 0x0b
+    ret
+
+wp_room:
+    wc_local 0x20,WC_END
+    wc_local 0x20,WC_CURSOR
+    wb 0x6b,0x41,0xc0,0,0x4f
+    ret

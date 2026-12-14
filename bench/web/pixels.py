@@ -39,6 +39,9 @@ WIDE_SHAPES = {**SHAPES, "panorama": (48000, 8)}
 
 
 SPANS = OUT / "spans"
+LOOPS = OUT / "loops"
+LOOP_BASE = "15bc956"
+LOOP_WAT = SRC / "history" / LOOP_BASE / "ripples-simd.wat"
 LANES = OUT / "lanes"
 LANE_BASE = "7f138ba"
 LANE_WAT = SRC / "history" / LANE_BASE / "ripples-simd.wat"
@@ -49,26 +52,31 @@ OLDER = tuple("Span " + name for name in PEERS)
 PACKED = ("Kern SIMD", CACHED_BASE, *PEERS, *OLDER)
 PRECEDING = tuple("Quotient " + name for name in PEERS)
 PAIRED = ("Kern SIMD", LANE_BASE, *PEERS, *PRECEDING, *OLDER)
+SINGLES = tuple("Lane " + name for name in PEERS)
+BATCHED = ("Kern SIMD", LOOP_BASE, *PEERS, *SINGLES, *PRECEDING, *OLDER)
 PRIOR = "2ecd748"
 PRIOR_WAT = SRC / "history" / PRIOR / "ripples-simd.wat"
 REPEATED = ("Kern SIMD", PRIOR, *PEERS, "Column AS")
 SPAN_PASSES = {key: 600 if key == "panorama" else LONG for key in WIDE_SHAPES}
 
 
-def fingerprints(columns=False, narrow=False, spans=False, quotients=False, lanes=False):
+def fingerprints(columns=False, narrow=False, spans=False, quotients=False, lanes=False, loops=False):
     paths = [KERN, RUST, PREVIOUS, SRC / "bench.py", SRC / "build.py", SRC / "events.py",
              SRC / "footprint.py", SRC / "rows.py"]
     paths += [SRC / f"pixels.{ext}" for ext in ("py", "js", "c", "ts", "zig")]
     if columns:
         paths.extend((LOOP, RUST.with_name("columns.rs")))
         paths.extend(SRC / f"columns.{ext}" for ext in ("c", "ts", "zig"))
-    if lanes:
+    if loops:
+        paths.extend((LOOP_WAT, RUST.with_name("loops.rs")))
+        paths.extend(SRC / f"loops.{ext}" for ext in ("c", "ts", "zig"))
+    if lanes or loops:
         paths.extend((LANE_WAT, RUST.with_name("lanes.rs")))
         paths.extend(SRC / f"lanes.{ext}" for ext in ("c", "ts", "zig"))
-    if quotients or lanes:
+    if quotients or lanes or loops:
         paths.extend((CACHED_WAT, RUST.with_name("packed.rs")))
         paths.extend(SRC / f"packed.{ext}" for ext in ("c", "ts", "zig"))
-    if spans or quotients or lanes:
+    if spans or quotients or lanes or loops:
         paths.extend((PRIOR_WAT, RUST.with_name("spans.rs")))
         paths.extend(SRC / f"spans.{ext}" for ext in ("c", "ts", "zig"))
     result = {str(p): identity(p.read_bytes())["sha256"] for p in paths}
@@ -125,8 +133,10 @@ def earlier(directory, label, stem):
     return rust
 
 
-def build(columns=False, narrow=False, spans=False, quotients=False, lanes=False):
-    if lanes:
+def build(columns=False, narrow=False, spans=False, quotients=False, lanes=False, loops=False):
+    if loops:
+        directory, names, stem = LOOPS, BATCHED, "loops"
+    elif lanes:
         directory, names, stem = LANES, PAIRED, "lanes"
     elif quotients:
         directory, names, stem = QUOTIENTS, PACKED, "packed"
@@ -141,14 +151,19 @@ def build(columns=False, narrow=False, spans=False, quotients=False, lanes=False
                 ("clang", "clang++", "rustc", "wasm-ld", "wasm2wat", "asc", "node")}
     versions["zig"] = run("zig", "version")
     rust = peers(directory, stem)
-    if lanes or quotients:
+    if loops or lanes or quotients:
         # Every previous peer can still win the new comparison.
         rust = {"Rust": rust, "Span Rust": earlier(directory, "Span", "spans")}
-        if lanes:
+        if loops or lanes:
             rust["Quotient Rust"] = earlier(directory, "Quotient", "packed")
-            run("wat2wasm", LANE_WAT, "-o", directory / f"{LANE_BASE}.wasm")
+        if loops:
+            rust["Lane Rust"] = earlier(directory, "Lane", "lanes")
+            run("wat2wasm", LOOP_WAT, "-o", directory / f"{LOOP_BASE}.wasm")
             run("./kern", "build", KERN, "--target", "wasm32", "--batch", "--simd",
                 "-o", directory / "Kern SIMD.wasm")
+        elif lanes:
+            run("wat2wasm", LANE_WAT, "-o", directory / f"{LANE_BASE}.wasm")
+            run("wat2wasm", LOOP_WAT, "-o", directory / "Kern SIMD.wasm")
         else:
             run("wat2wasm", CACHED_WAT, "-o", directory / f"{CACHED_BASE}.wasm")
             run("wat2wasm", LANE_WAT, "-o", directory / "Kern SIMD.wasm")
@@ -181,10 +196,12 @@ def build(columns=False, narrow=False, spans=False, quotients=False, lanes=False
         functions = bodies(wat)
         if (name not in (BASE, "Kern scalar")) != any("i32x4.mul" in f for f in functions):
             raise ValueError(f"Review packed frame loop in {name}")
-        if lanes and name in ("Kern SIMD", *PEERS):
+        if (loops or lanes) and name in ("Kern SIMD", *PEERS):
             if "i8x16.swizzle" not in wat or "i32x4.dot_i16x8_s" not in wat:
                 raise ValueError(f"Missing table lookup or dot product in {name}")
-        if (columns or spans or quotients or lanes) and name in ("Kern SIMD", *PEERS):
+            if loops and wat.count("i32x4.dot_i16x8_s") < 4:
+                raise ValueError(f"Missing grouped loop in {name}")
+        if (columns or spans or quotients or lanes or loops) and name in ("Kern SIMD", *PEERS):
             if not re.search(r"\bv128\.load\b", wat) or "i16x8.sub_sat_u" not in wat:
                 raise ValueError(f"Missing column reuse or saturated subtraction in {name}")
         data = path.read_bytes()
@@ -194,7 +211,9 @@ def build(columns=False, narrow=False, spans=False, quotients=False, lanes=False
         files[name] = base64.b64encode(data).decode()
     files[CONTROL] = files["Kern SIMD"]
     others = (*PEERS, "Column AS") if spans else (*PEERS, "Direct AS") if columns else PEERS
-    if lanes:
+    if loops:
+        others = (*PEERS, *SINGLES, *PRECEDING, *OLDER)
+    elif lanes:
         others = (*PEERS, *PRECEDING, *OLDER)
     elif quotients:
         others = (*PEERS, *OLDER)
@@ -212,6 +231,7 @@ def main():
     mode.add_argument("--columns", choices=WIDE_SHAPES, help="replay the earlier 128 KiB comparison")
     mode.add_argument("--spans", choices=WIDE_SHAPES, help="replay the constant span comparison")
     mode.add_argument("--quotients", choices=WIDE_SHAPES, help="compare packed quotients and prior spans")
+    mode.add_argument("--loops", choices=WIDE_SHAPES, help="compare four-vector loops and all three prior sets")
     mode.add_argument("--lanes", choices=WIDE_SHAPES, help="compare paired 16-bit indices and both prior fields")
     args = cli.parse_args()
     if args.build:
@@ -221,9 +241,10 @@ def main():
         build(spans=True)
         build(quotients=True)
         build(lanes=True)
+        build(loops=True)
         return
-    shape = args.lanes or args.quotients or args.spans or args.columns
-    mode = dict(spans=bool(args.spans), quotients=bool(args.quotients), lanes=bool(args.lanes))
+    shape = args.loops or args.lanes or args.quotients or args.spans or args.columns
+    mode = dict(spans=bool(args.spans), quotients=bool(args.quotients), lanes=bool(args.lanes), loops=bool(args.loops))
     modules, versions, inputs = build(bool(args.columns), **mode)
     if args.cpu not in os.sched_getaffinity(0):
         cli.error("Supply an available --cpu")
@@ -238,7 +259,8 @@ def main():
     elif args.long:
         inputs["passes"] = LONG
         side = "long-" + side
-    directory = LANES if args.lanes else QUOTIENTS if args.quotients else SPANS if args.spans else COLUMNS
+    directory = LOOPS if args.loops else LANES if args.lanes else QUOTIENTS if args.quotients else (
+        SPANS if args.spans else COLUMNS)
     path = (directory if shape else HERE) / f"{side}.json"
     inputs["reverse"] = args.reverse
     log = path.with_suffix(".host.json")

@@ -115,3 +115,40 @@ The [scene](loop-probe-scene.json) uses 960 × 400 and 180 frames per block. The
 For the scene in WebKit, changing the row boundaries alone left the pooled median unchanged. Expanding to four groups reduced it by 21.7%. That variant was 1.8% slower in Node and 4.0% slower in Chromium. Eight groups cost more code and did not improve the WebKit median. In the panorama even the simple Prefix variant reduced all four medians. The gap between the two identical Node instances there was 2.2%. CPU and I/O pressure and increased throttle counters limit the precision of these local timings.
 
 Run `python3 bench/web/loop_probe.py --cpu 27` and again with `--panorama`, substituting an available CPU. Results go to `build/web-bench/loop-probe/`. Run [check_loop_probe.py](check_loop_probe.py) with Python from the repository root to reassemble the variants and check both published records, including their schedules, source hashes and output counts. These probes compare Kern variants only.
+
+## Four vectors and the last row
+
+The [compiler](../../src/wasm_lanes.s) produces the exact bytes of Four in the [probe](#how-many-groups-to-process-at-once) for this shader. One row is available as scratch space because every load at a given offset precedes the store to that same offset. Across earlier rows the output ends before the cache. On the final row the output cursor equals the cache cursor. The [bounds proof](../../proofs/WasmChunks.lean) covers these byte offsets for groups of four and one. A long expression with more than eight active mixed nodes keeps the single-vector loop.
+
+The new module is 2,738 bytes, up 577. The V8 optimized code grew from 6,860 to 9,492 bytes. The [C and C++](loops.c), [AssemblyScript](loops.ts) and [Zig](loops.zig) sources load four groups in order before continuing with any leftover vectors. [Rust](../rust/examples/loops.rs) uses fixed-size chunks for the first rows and consumes the final row in place one group at a time. These are independent implementations of the same formula. The harness retains all 15 prior peer builds and includes setup, scratch writes and full output in each timed call.
+
+REA validated the six distinct modules below with zero imports. C and C++ shared one binary. The [raw record](loops-scene-forward.json) maps names to full SHA-256 digests. The inspection IDs are from separate local static checks.
+
+| Binary | Exports | Inspection ID |
+| --- | ---: | --- |
+| Kern SIMD | 4 | `ev_c7009f036364faff24d8d0fd276d75d23c407aa50b74eb8395cb7522b57ca65c` |
+| 15bc956 | 4 | `ev_12aa51bb57d0b8ab5512b36e6b8a89793789712ff441e5b5312bf9ae5be5eb35` |
+| C and C++ | 2 | `ev_41fdabe8e17ab16b46d447faad22cfd420001d3ec396c557cbacf5bde97ca575` |
+| Rust | 2 | `ev_ba69fff440dc850f267b657eb1ac74c5c43fcd328bf700ff91ed444eda24156b` |
+| Zig | 2 | `ev_ac246c3062f79e16e5383c665fb670672b4d75171a73841669b9629894c7fe57` |
+| AssemblyScript | 2 | `ev_e1d128363cfeeaf6a948c4456e6add57a7e9aef1f0b7e1cb96c17f68fe1c134a` |
+
+Kern's Wasm has four dot products at `0x645`, `0x687`, `0x6c9` and `0x70b` plus the remainder at `0x773`. AssemblyScript has the same pattern starting at `0x2d1`. The compiler assembly and Wasm for C, C++ and Zig each contain five dot products. Rust contains ten. In V8's optimized x86-64 code, Kern keeps the mask, table and weights in vector registers. AssemblyScript materializes the mask and weights with a move to a general register, a transfer to a vector register and a broadcast using `vpunpcklqdq`. Both use `vpaddusb` and `vpshufb` before the dot product.
+
+WebKit's optimizing compiler kept the table, mask, weights and intensity cap in vector registers across the four groups in both captured Kern loops. The earlier compile rebuilt the cap with four instructions per group and one earlier on-stack replacement compile reloaded two vectors from the stack. AssemblyScript also kept its constants in registers. Both new loops set up the shift count of nine separately for each group. One Kern compile still loaded a scalar bound from the stack after each 64-byte step. That is a difference to investigate. These dumps do not explain the entire 2,400 × 160 gap.
+
+Run `python3 bench/web/pixels.py --build` and `python3 bench/web/columns_webkit.py --loops` to inspect the output under `build/web-bench/loops/`. The [static inspection commands](#reproduce) work on these files too. The machine code captures come from separate runs. They do not establish which tier ran during each timed block. Firefox code and other CPU architectures remain unexamined here.
+
+## A scalar build that the solver declined
+
+The first long-expression test multiplied a pixel value by successive odd numbers and XORed each product with the row. Both the archived 15bc956 compiler and the four-vector build stopped with `E38 solver returned unknown or malformed evidence` for the scalar and SIMD commands on this host. This happens before a frame can be compared. The solver outcome can depend on the machine and its load. No timing or correctness result for this input is included.
+
+```sh
+cat > build/loop-failure.kn <<'KERN'
+fn main(x,y,t) = { let a=clamp(x,0,95); let b=clamp(y,0,95); let phase=clamp(t,-2147483648,2147483647); let u=bit((a*a+b*b)/16+phase,31); let v=bit(((a+7)*(a+7)+(b+3)*(b+3))/32,31); let i=max(0,4-min(u,32-u)); let j=max(0,4-min(32-v,v)); bxor(bxor((bxor((bxor((bxor((bxor((bxor((bxor((bxor((bxor((2*i+j)*3,b))*5,b))*7,b))*9,b))*11,b))*13,b))*15,b))*17,b))*19,b),0) }
+KERN
+./kern build build/loop-failure.kn --target wasm32 --batch -o build/fail-scalar.wasm
+./kern build build/loop-failure.kn --target wasm32 --batch --simd -o build/fail-vector.wasm
+```
+
+The [long-expression regression test](../../tests/wasm.mjs) uses nine masked row values instead. That checks the limit on code growth with an expression that compiles on this machine. It leaves the solver checks in place.

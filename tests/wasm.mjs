@@ -1732,22 +1732,27 @@ async function quotientFrames() {
 // Exercise the general table rule independently of the demo's constants.
 // Only the packed path may use the final row as a single combined cache.
 async function pairedFrames() {
-  function pair({d=16,e=32,p=32,q=p,r=4,s=r,l=2,h=1,extra='0',reverse=false,far=false}={}) {
+  function pair({d=16,e=32,p=32,q=p,r=4,s=r,l=2,h=1,extra='0',reverse=false,far=false,long=false}={}) {
     const terms = [l===1 ? 'i' : l+'*i',h===1 ? 'j' : h+'*j']
     if (reverse) terms.reverse()
+    let sum = terms.join('+')
+    if (long) {
+      for (let n=1;n<=9;n++) sum = `bxor(${sum},bit(b,${n}))`
+    }
     const y = far ? '(b*b+1000000000)' : 'b*b'
     return 'fn main(x,y,t) = { let a=clamp(x,0,95); let b=clamp(y,0,95); ' +
       'let phase=clamp(t,-2147483648,2147483647); ' +
       `let u=bit((a*a+${y})/${d}+phase,${p-1}); ` +
       `let v=bit(((a+7)*(a+7)+(b+3)*(b+3))/${e},${q-1}); ` +
       `let i=max(0,${r}-min(u,${p}-u)); let j=max(0,${s}-min(${q}-v,v)); ` +
-      `bxor(${terms.join('+')},${extra}) }`
+      `bxor(${sum},${extra}) }`
   }
   const cases = [
     [{},true], [{l:1,h:3,reverse:true},true], [{r:8,p:16},true],
     [{r:1,p:4,d:2,e:4},true], [{r:7,p:256,d:128,e:2,l:32767},true],
     [{r:3,p:64,d:512,e:128,far:true},true],
     [{d:768,e:12,r:5},true], [{d:32,e:768,reverse:true},true],
+    [{long:true},true],
     [{r:9},false], [{r:5,p:8},false], [{p:30},false], [{q:16},false],
     [{r:4,s:3},false], [{p:512},false], [{h:32768},false],
     [{d:2048},false], [{e:2048},false], [{extra:'u'},false],
@@ -1764,11 +1769,15 @@ async function pairedFrames() {
       const body = wat.slice(wat.lastIndexOf('(func (;'))
       assert.equal(body.includes('i8x16.swizzle'),packed,source)
       assert.equal(body.includes('i32x4.dot_i16x8_s'),packed,source)
-      if (packed) assert.equal(body.match(/v128\.load\b/g)?.length,1,source)
+      if (packed) {
+        const offsets = [...body.matchAll(/v128\.load\b(?: offset=(\d+))?/g)].map(m=>Number(m[1] ?? 0))
+        assert.deepEqual(offsets,options.long ? [0] : [0,16,32,48,0],source)
+      }
     }
     const {memory,render} = vector.instance.exports
     const words = new Uint32Array(memory.buffer)
-    for (const [width,height] of [[4,8],[6,8],[7,9],[93,101],[107,115],[16,7],[119,8]]) {
+    for (const [width,height] of [[4,8],[6,8],[7,9],[15,8],[16,8],[19,9],[20,8],[25,8],[30,8],
+                                  [31,9],[32,8],[33,9],[93,101],[107,115],[16,7],[119,8]]) {
       for (const t of [-2147483648n,-1n,0n,7n,2147483647n,1n<<40n]) {
         const count = width*height
         words.fill(0x8123abcd)
@@ -1790,6 +1799,7 @@ async function columnFrames() {
     ['docs/web/ripples.kn',1,true,true],
     [head+'bxor(a*a+1,bxor(b,t)) }',1,false,false],
     [head+'bxor(bxor(a*a+1,b),bxor((a+1)*(a+1),bxor(b,t))) }',2,false,false],
+    [head.replace('x,0,65535','x,0,95')+'bxor(bxor(a*a+1,b),bxor((a+1)*(a+1),bxor(b,t))) }',2,false,false],
     [head+'let s=a*a+1; bxor(bxor(a,y),bxor(b+s,bxor(b+s+1,bxor(t,b+(s+1))))) }',0,false,false],
     [head+'bxor(max(0,a-b),t) }',0,false,true],
     [head+'bxor(max(b-a,0),t) }',0,false,true],
@@ -1808,8 +1818,12 @@ async function columnFrames() {
     if (process.env.KERN_WABT) {
       const wat = run('wasm2wat',[dir+'/test.wasm'])
       const body = wat.slice(wat.lastIndexOf('(func (;'))
-      assert.equal(body.match(/v128\.load\b/g)?.length ?? 0,columns,source)
-      if (columns) assert.ok(body.includes(`i32.const ${32768/columns}\n`),source)
+      const loads = source === 'docs/web/ripples.kn' ? 5 : columns
+      assert.equal(body.match(/v128\.load\b/g)?.length ?? 0,loads,source)
+      if (columns) {
+        const end = vector.arity + 3
+        assert.ok(body.includes(`local.get ${end}\n    i32.const ${32768/columns}\n    i32.le_u`),source)
+      }
       assert.equal(body.includes('i32x4.shl'),bias,source)
       assert.equal(body.includes('i16x8.sub_sat_u'),saturate,source)
     }
@@ -1820,8 +1834,9 @@ async function columnFrames() {
     const shapes = [[3,8],[4,7],[4,8],[5,8],[6,9],[7,10],[32,8],[9,65],[13,17]]
     if (columns) {
       const limit = 32768/columns
+      if (columns===2) shapes.push([32771,8])
       shapes.push([2047,8],[2048,8],[2049,8],[4095,9],[4096,8],[4097,9],
-                  [limit-1,8],[limit,8],[limit+1,9],[limit,words.length/limit])
+                  [limit-1,8],[limit,8],[limit+1,9],[limit+3,8],[limit+4,8],[limit,words.length/limit])
     }
     for (const [width,height] of shapes) {
       for (const t of [-2147483648n,-1n,53n,2147483647n,1n<<32n]) {

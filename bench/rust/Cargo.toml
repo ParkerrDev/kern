@@ -53,3 +53,7 @@ crate-type = ["rlib"]
 [[example]]
 name = "lanes"
 crate-type = ["rlib"]
+
+[[example]]
+name = "loops"
+crate-type = ["rlib"]

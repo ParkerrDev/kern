@@ -381,6 +381,27 @@ theorem columnCache (pages width height x y saved index : Nat)
   dsimp
   omega
 
+/- The paired loop processes either one or four vectors. At every
+   displacement the final row reads exactly the vector it replaces.
+   The next unread address and the suffix stay outside that store. -/
+theorem pairedRow (pages width height stopX x groups lane : Nat)
+    (pageLimit : pages ≤ 32767) (fits : width * height ≤ pages * 16384)
+    (active : 8 ≤ height) (short : stopX ≤ width) (limit : stopX ≤ 32768)
+    (size : groups = 1 ∨ groups = 4) (full : x + 4 * groups ≤ stopX)
+    (inside : lane < groups) :
+    let base := (height - 1) * width
+    let cursor := 4 * (base + x)
+    let stop := 4 * (base + stopX)
+    4 * ((height - 1) * width + (x + 4 * lane)) = cursor + 16 * lane ∧
+    cursor + 16 * lane + 16 = cursor + 16 * (lane + 1) ∧
+    cursor + 16 * (lane + 1) ≤ cursor + 16 * groups ∧
+    cursor + 16 * groups ≤ stop ∧ stop ≤ pages * 65536 ∧
+    stop - 4 * base ≤ 131072 ∧ 16 * lane ≤ 48 ∧ pages * 65536 < 2^31 := by
+  have last := Nat.mul_le_mul_right width (show height - 1 + 1 ≤ height by omega)
+  rw [Nat.add_mul, Nat.one_mul, Nat.mul_comm height width] at last
+  dsimp
+  omega
+
 /- Fix the other arguments of a pixel expression. A pure node can
    stop varying once all of its operands (including a select test)
    have stopped. A missing operand can be modeled by a constant. -/

@@ -1382,6 +1382,13 @@ w_render:
     wb 0x03,0x40,0x41,0
     w_pixel_local 0x21,0
     call wr_row
+    call w_render_tail
+    wb 0x0b
+    w_close
+    ret
+
+# Both the direct and cached row loops finish any scalar pixels here.
+w_render_tail:
     wb 0x03,0x40
     w_pixel_local 0x20,2
     w_pixel_local 0x20,0
@@ -1413,8 +1420,7 @@ w_render:
 1:  w_pixel_local 0x20,1
     wb 0x41,1,0x6a
     w_pixel_local 0x22,1
-    wb 0x20,1,0x49,0x0d,0,0x0b,0x0b
-    w_close
+    wb 0x20,1,0x49,0x0d,0,0x0b
     ret
 
 w_bitwise:

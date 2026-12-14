@@ -1034,11 +1034,12 @@ wr_next_lanes:
     w_pixel_local 0x21,4
     ret
 
-# The final one or two rows hold the saved vectors until those rows
-# are rendered normally. Their scalar suffix bytes are never read.
+# Count only complete vectors in the computed prefix against the
+# scratch limit. The stride between saved rows is still the full width.
 wr_prepare_columns:
     wb 0x20,1,0x41,8,0x4f           # height >= 8
-    wb 0x20,0,0x41
+    w_pixel_local 0x20,3
+    wb 0x41
     mov eax,32768
     cmp dword ptr [wr_saved],1
     je 1f
@@ -1068,7 +1069,10 @@ wr_prepare_columns:
     call wr_transfer
     call wr_next_lanes
     call wr_step
-    wb 0x0b
+    cmp qword ptr [wp_result],0
+    je 2f
+    call wp_render
+2:  wb 0x0b
     ret
 
 # r13d is 2 during setup (store) and 3 during reuse (load).
@@ -1108,28 +1112,49 @@ wr_cached_row:
     wc_local 0x20,WC_ROWS
     wb 0x49,0x04,0x40
     call wq_rows
-    call wp_row
+    call wr_reuse
+    wb 0x05
+    ret
+
+wr_reuse:
     wc_local 0x20,WC_BASE
     wc_local 0x21,WC_CURSOR
+    cmp qword ptr [wp_result],0
+    je 1f
+    call wp_batch
+    jmp 2f
+1:  call wr_remainder
+2:  w_pixel_local 0x20,3
+    w_pixel_local 0x21,0
+    ret
+
+wr_remainder:
+    xor r14d,r14d
     wb 0x03,0x40
+    call wr_mixed
+    call wr_advance
+    jmp wr_step
+
+# r14d is the fixed byte displacement for both the load and store.
+wr_mixed:
     mov r13d,3
     call wr_transfer
     mov r13d,5
     call wr_stage
     mov r13d,3
-    call wr_draw
-    call wr_step
-    w_pixel_local 0x20,3
-    w_pixel_local 0x21,0
-    wb 0x05
-    ret
-
-wr_draw:
+wr_color:
     call wr_stage
     w_pixel_local 0x20,2
     mov r8,[wr_result]
     call wr_get
-    wb 0xfd,0x0b,2,0
+    wb 0xfd,0x0b,2
+    mov eax,r14d
+    jmp w_byte
+
+wr_draw:
+    xor r14d,r14d
+    call wr_color
+wr_advance:
     w_pixel_local 0x20,2
     wb 0x41,16,0x6a
     w_pixel_local 0x21,2
@@ -1238,6 +1263,8 @@ wr_row:
     call wr_stage
     cmp dword ptr [wr_saved],0
     je 4f
+    cmp qword ptr [wp_result],0
+    jne 4f
     call wr_cached_row
 4:  cmp dword ptr [wg_nodes+WG_USES],0
     je 2f
@@ -1255,14 +1282,18 @@ wr_row:
     wb 0x49,0x0d,0,0x0b
     cmp dword ptr [wr_saved],0
     je 4f
+    cmp qword ptr [wp_result],0
+    jne 4f
     wb 0x0b
 4:  cmp dword ptr [wr_prefix],0
     je 5f
     call wr_repeat
 5:  wb 0x0b
+    call wr_suffix
+    done
+wr_suffix:
     w_pixel_local 0x20,0
     wb 0x20,0,0x49,0x04,0x40      # scalar suffix, possibly the whole row
-    done
 1:  ret
 
 wr_get:
