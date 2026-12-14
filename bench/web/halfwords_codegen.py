@@ -37,9 +37,15 @@ if __name__ == "__main__":
     group.add_argument("--radii", action="store_true", help="compare signed distances with table lookups")
     group.add_argument("--groups", action="store_true", help="inspect partial and full groups of cached columns")
     group.add_argument("--repeated", action="store_true", help="inspect matched row reuse across six compilers")
+    group.add_argument("--tiles", action="store_true", help="inspect row expressions and copy limits")
+    group.add_argument("--broadcast", action="store_true", help="compare scalar and vector row calculations")
     args = cli.parse_args()
-    both_tiers = args.stack or args.palette or args.six or args.suffix or args.radii or args.groups or args.repeated
-    if args.repeated:
+    both_tiers = args.stack or args.palette or args.six or args.suffix or args.radii or args.groups or args.repeated or args.tiles or args.broadcast
+    if args.broadcast:
+        from broadcast import HERE, NAMES, PEERS, SRC, modules
+    elif args.tiles:
+        from tiles import HERE, NAMES, PEERS, SRC, modules
+    elif args.repeated:
         from repeated import HERE, NAMES, PEERS, SRC, modules
     elif args.groups:
         from groups import HERE, NAMES, PEERS, SRC, modules
@@ -62,7 +68,7 @@ if __name__ == "__main__":
         from swizzle import HERE, NAMES, PEERS, SRC, modules
     else:
         from halfwords import HERE, NAMES, PEERS, SRC, modules
-    if args.six or args.suffix or args.radii or args.repeated:
+    if args.six or args.suffix or args.radii or args.repeated or args.broadcast:
         files, hashes, entries = modules()
     else:
         files, hashes = modules()

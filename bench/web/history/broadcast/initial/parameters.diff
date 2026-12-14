@@ -1,0 +1,12 @@
+--- a/src/wasm_simd.s
++++ b/src/wasm_simd.s
+@@ -959,3 +959,3 @@
+-.macro wq_arith op,scalar,vector
+-    .if \op
+-        wb \scalar
++.macro wq_arith scalar,word_op,lane_op
++    .if \scalar
++        wb \word_op
+@@ -963 +963 @@
+-        wb 0xfd,\vector,1
++        wb 0xfd,\lane_op,1

@@ -371,6 +371,8 @@ The [ripple shader](web/ripples.kn) reuses both horizontal squared distances. Fo
 
 The [paired SIMD pass](../src/wasm_lanes.s) can combine two periodic heights of the form `max(0,r-min(v,period-v))` when each index comes from a masked shift or a cached quotient. The period must be the same power of two from 2 through 32,768. Each shift and its index width must fit together in 16 bits. The radii and weights can differ. Each must fit in a positive signed halfword.
 
+All four pixels in a vector share the same row. When only the paired lookup needs those row values, Slop can [compute them once](../bench/web/broadcast.md) with scalar 32-bit operations. It packs the results in a single word and broadcasts it to the four lanes. The compiler checks that the computed rows stay within the lower bound of a vertical clamp before dropping it. A varying bound, a separate use of the row in the final color or an unsupported operation can keep the vector calculation.
+
 One saved word carries both column terms. The two halfwords wrap independently on addition. Portable SIMD uses a signed right shift to measure position relative to the nearest peak. For a period of 32, indices 15, 16 and 31 become 15, −16 and −1. The absolute values are the distances 15, 16 and 1. An unsigned saturating subtraction computes each height. A signed dot product then combines the two heights with their weights.
 
 With `--relaxed-simd`, Slop can instead use a single 16-byte table for both peaks when the period is at most 32 and the radii are equal, at most eight and at most half the period. Otherwise it uses the same arithmetic as portable SIMD. See the [comparison](../bench/web/radii.md) and [arithmetic proofs](../proofs/WasmDivision.lean).

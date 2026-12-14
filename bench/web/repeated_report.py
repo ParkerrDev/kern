@@ -1,10 +1,9 @@
-"""Verify the five repeated-row trials and the two live SDK renderers."""
+"""Verify the five repeated-row trials from bd3e111."""
 import argparse
 from hashlib import sha256
 import json
 from pathlib import Path
 
-from events_report import check_sdk
 from repeated import BASE, MODES, NAMES, ORDERS, PASSES, ROUNDS, SHAPES, SRC, modules, sources
 from six import COPIES, versions
 from six_report import analyze, table
@@ -79,12 +78,6 @@ def published():
     expected = tables(ARCHIVE, hashes, scene["sources"], scene["tools"], scene["entries"])
     if any(t not in doc for t in expected) or "\n".join(code_rows(ARCHIVE,NAMES,hashes)) not in doc:
         raise ValueError("The repeated-row tables changed")
-    if sha256(Path("docs/web/ripples-simd.wasm").read_bytes()).hexdigest() != hashes["Slop portable"]:
-        raise ValueError("The web demo differs from the timed portable renderer")
-    check_sdk(dict(bytes=2666, functions=3, optimized=9320, no_inlining=8332,
-                   sha256=hashes["Slop portable"]), "ripples-simd.wasm")
-    check_sdk(dict(bytes=2679, functions=3, optimized=9336, no_inlining=8396,
-                   sha256=hashes["Slop relaxed"]), "ripples-relaxed.wasm")
 
 
 if __name__ == "__main__":

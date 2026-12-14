@@ -1875,22 +1875,37 @@ async function relaxedChoices() {
 // Only the packed path may use the final row as a single combined cache.
 async function pairedFrames() {
   function pair({d=16,e=32,p=32,q=p,r=4,s=r,l=2,h=1,extra='0',reverse=false,far=false,
-                 long=false,color,limit=95}={}) {
+                 long=false,color,limit=95,row,offset='phase'}={}) {
     const terms = [l===1 ? 'i' : l+'*i',h===1 ? 'j' : h+'*j']
     if (reverse) terms.reverse()
     let sum = terms.join('+')
     if (long) {
       for (let n=1;n<=9;n++) sum = `bxor(${sum},bit(b,${n}))`
     }
-    const y = far ? '(b*b+1000000000)' : 'b*b'
+    const y = row ?? (far ? '(b*b+1000000000)' : 'b*b')
     return `fn main(x,y,t) = { let a=clamp(x,0,${limit}); let b=clamp(y,0,95); ` +
       'let phase=clamp(t,-2147483648,2147483647); ' +
-      `let u=bit((a*a+${y})/${d}+phase,${p-1}); ` +
+      `let u=bit((a*a+${y})/${d}+${offset},${p-1}); ` +
       `let v=bit(((a+7)*(a+7)+(b+3)*(b+3))/${e},${q-1}); ` +
       `let i=max(0,${r}-min(u,${p}-u)); let j=max(0,${s}-min(${q}-v,v)); ` +
       (color ? `let z=${sum}; ${color} }` : `bxor(${sum},${extra}) }`)
   }
+  const rowSum = n => '(' + Array(n).fill('b').join('+') + ')'
   const cases = [
+    // Only the cached dot consumes these rows. Arithmetic wraps in
+    // the low word, with the shift count and both offsets preserved.
+    [{offset:'bit(bxor(b,phase),127)',broadcast:true},true],
+    [{offset:'bit(bor(b,phase),511)',broadcast:true},true],
+    [{row:'max(b,0)*max(b,0)',broadcast:true},true],
+    [{row:'b*b/4',broadcast:true},true],
+    [{d:768,e:12,reverse:true,broadcast:true},true],
+    // Bounds disagree, the bound varies, or the final color needs b.
+    [{row:'min(b,31)',broadcast:false},true],
+    [{row:'min(b,clamp(t,0,95))',broadcast:false},true],
+    [{row:'max(0,b-7)',broadcast:false},true],
+    [{color:'bxor(z,b)',broadcast:false},true,true],
+    // Four other operations leave room for twenty additions.
+    [{row:rowSum(21),broadcast:true},true], [{row:rowSum(22),broadcast:false},true],
     [{},true], [{l:1,h:3,reverse:true},true], [{r:8,p:16},true],
     [{r:1,p:4,d:2,e:4},true], [{r:7,p:256,d:128,e:2,l:32767},true],
     [{r:3,p:64,d:512,e:128,far:true},true],
@@ -1954,6 +1969,9 @@ async function pairedFrames() {
         assert.equal(body.includes('i16x8.abs'),packed && !relaxed,source)
         assert.equal(body.includes('i8x16.relaxed_swizzle'),relaxed,source)
         assert.equal(body.includes('i32x4.dot_i16x8_s'),packed,source)
+        if (options.broadcast !== undefined) {
+          assert.equal(/i32\.or\s+i32x4\.splat/.test(body),options.broadcast,source)
+        }
         if (packed) {
           const offsets = [...body.matchAll(/v128\.load\b(?: offset=(\d+))?/g)].map(m=>Number(m[1] ?? 0))
           assert.deepEqual(offsets,options.long ? [0] : [0,16,32,48,0],source)

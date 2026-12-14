@@ -431,6 +431,29 @@ theorem prefixMinimum (x stopX : Nat) (b : Int) (inside : x < stopX)
     (lower : (stopX : Int) - 1 ≤ b) : min (x : Int) b = x := by
   omega
 
+/- Each supported operation on an i32x4 row is pointwise. A shift's
+   count and any frame constants are also uniform across the lanes.
+   Shared nodes can be read again at their already established value. -/
+inductive RowExpr where
+  | input (slot : Nat)
+  | binary (op : BitVec 32 → BitVec 32 → BitVec 32) (a b : RowExpr)
+
+def RowExpr.word (get : Nat → BitVec 32) : RowExpr → BitVec 32
+  | .input slot => get slot
+  | .binary op a b => op (a.word get) (b.word get)
+
+def RowExpr.lanes (get : Nat → Fin 4 → BitVec 32) : RowExpr → Fin 4 → BitVec 32
+  | .input slot => get slot
+  | .binary op a b => fun i => op (a.lanes get i) (b.lanes get i)
+
+theorem broadcastRow (e : RowExpr) (get : Nat → Fin 4 → BitVec 32)
+    (uniform : ∀ slot i, get slot i = get slot 0) (lane : Fin 4) :
+    e.lanes get lane = e.word (fun slot => get slot 0) := by
+  induction e with
+  | input slot => exact uniform slot lane
+  | binary op a b left right =>
+    simp only [RowExpr.lanes, RowExpr.word, left, right]
+
 /- The last evaluated lane is in the steady region even if its
    beginning is not aligned to a group boundary. -/
 theorem spanSeed (f : Nat → Int) (start x : Nat) (fixed : steady f start)

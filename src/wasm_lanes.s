@@ -344,6 +344,11 @@ wp_store:
 # its word before writing it, even when the last row aliases the cache.
 wp_render:
     wb 0x03,0x40
+    cmp dword ptr [wbr_count],0
+    je 3f
+    call wbr_rows
+    jmp 4f
+3:
     mov r13d,1
     call wr_stage
     call wq_rows
@@ -353,7 +358,7 @@ wp_render:
     mov r8,[wp_high+WP_ROW]
     call wr_get
     call wp_combine
-    wc_local 0x21,-1
+4:  wc_local 0x21,-1
     call wr_reuse
     cmp dword ptr [wr_prefix],0
     je 1f
@@ -620,3 +625,138 @@ wp_room:
     wc_local 0x20,WC_CURSOR
     wb 0x6b,0x41,0xc0,0,0x4f
     ret
+
+# Every lane of a row value is identical. For a cached dot with no
+# further row consumers, evaluate the row in i32 and splat the packed
+# word once. Keep vector slots for the direct path and frame values.
+.section .bss
+wbr_count: .long 0
+.section .rodata
+wbr_ops:
+    .byte 0xae,0x6a, 0xb1,0x6b, 0xb5,0x6c, 0x4e,0x71
+    .byte 0x50,0x72, 0x51,0x73, 0xac,0x75, 0xad,0x76
+wbr_end:
+.text
+
+# WR_STEADY and WR_INPUTS are dead after extent and column planning.
+# Reuse them for the scalar local index and opcode. Ignore any partial
+# plan on rejection. At most seven steps and WR_LIMIT nodes are scanned.
+wbr_plan:
+    cmp qword ptr [wp_top],0
+    je .Lwbr_done
+    mov esi,offset wp_steps
+1:  cmp rsi,[wp_top]
+    jae 2f
+    mov r8,[rsi]
+    cmp byte ptr [r8+WR_STAGE],0
+    jne .Lwbr_done
+    add esi,16
+    jmp 1b
+2:  xor r15d,r15d
+    mov ebx,offset wg_nodes
+.Lwbr_node:
+    cmp byte ptr [rbx+WR_STAGE],1
+    jne .Lwbr_next
+    cmp dword ptr [rbx+WG_USES],0
+    je .Lwbr_next
+    mov byte ptr [rbx+WR_INPUTS],0
+    cmp byte ptr [rbx+WG_OP],0
+    je .Lwbr_y
+    call wr_row_min
+    jc .Lwbr_y
+    mov al,[rbx+WR_CODE]
+    mov esi,offset wbr_ops
+3:  cmp al,[rsi]
+    je 4f
+    add esi,2
+    cmp esi,offset wbr_end
+    jb 3b
+    ret
+4:  cmp r15d,24
+    jae .Lwbr_done
+    mov al,[rsi+1]
+    mov [rbx+WR_INPUTS],al
+    mov eax,[rbp+8]
+    add eax,[wr_count]
+    lea eax,[rax+r15+9]           # after 4 pixel and 5 cache locals
+    inc r15d
+    jmp .Lwbr_set
+.Lwbr_y:
+    mov eax,[rbp+8]
+    inc eax
+.Lwbr_set:
+    mov [rbx+WR_STEADY],eax
+.Lwbr_next:
+    add rbx,WG_SIZE
+    cmp rbx,[wr_stop]
+    jb .Lwbr_node
+    mov [wbr_count],r15d
+.Lwbr_done:
+    ret
+
+wbr_get:
+    cmp byte ptr [r8+WG_OP],0x42
+    jne 1f
+    wb 0x41
+    movsxd rax,dword ptr [r8+WG_BITS]
+    jmp w_signed
+1:  cmp byte ptr [r8+WR_STAGE],0
+    jne 2f
+    call wr_get
+    wb 0xfd,0x1b,0                # lane zero of a frame invariant
+    ret
+2:  wb 0x20
+    mov eax,[r8+WR_SLOT]          # follow any forwarded clamp
+    sub eax,[wg_nodes+WR_SLOT]
+    imul eax,WG_SIZE
+    mov eax,[wg_nodes+rax+WR_STEADY]
+    jmp w_unsigned
+
+wbr_rows:
+    mov ebx,offset wg_nodes
+1:  cmp byte ptr [rbx+WR_STAGE],1
+    jne 3f
+    cmp dword ptr [rbx+WG_USES],0
+    je 3f
+    cmp byte ptr [rbx+WR_INPUTS],0
+    je 3f
+    mov r8,[rbx+WG_LEFT]
+    call wbr_get
+    mov r8,[rbx+WG_RIGHT]
+    call wbr_get
+    cmp byte ptr [rbx+WR_BIAS],0
+    je 2f
+    wb 0x41
+    mov al,[rbx+WR_BIAS]
+    call w_byte
+    wb 0x74
+2:  mov al,[rbx+WR_INPUTS]
+    call w_byte
+    wb 0x21
+    mov eax,[rbx+WR_STEADY]
+    call w_unsigned
+3:  add rbx,WG_SIZE
+    cmp rbx,[wr_stop]
+    jb 1b
+    mov r8,[wp_low+WP_ROW]
+    call wbr_term
+    wb 0x41
+    mov eax,[wp_left]
+    call w_byte
+    wb 0x74,0x41,0xff,0xff,3,0x71
+    mov r8,[wp_high+WP_ROW]
+    call wbr_term
+    wb 0x41
+    mov eax,[wp_right]
+    call w_byte
+    wb 0x74,0x72,0xfd,0x11        # high half, or, splat
+    ret
+
+wbr_term:
+    mov r12d,offset wq_plans
+1:  cmp r12,[wq_end]
+    jae wbr_get
+    cmp r8,[r12+WQ_SUM]
+    je wbr_quotient
+    add r12,WQ_SIZE
+    jmp 1b

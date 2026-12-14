@@ -1374,7 +1374,10 @@ w_render:
     wb 0x7b
     cmp dword ptr [wr_saved],0
     je 2f
-    wb 5,0x7f                    # column cache cursors and bounds
+    mov eax,[wbr_count]
+    add eax,5                    # cache cursors, bounds and scalar row values
+    call w_unsigned
+    wb 0x7f
     jmp 2f
 1:  wb 1,3,0x7f                  # x, y, destination
 2:  wb 0x20,0,0x45,0x20,1,0x45,0x72,0x04,0x40,0x0f,0x0b

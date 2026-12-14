@@ -184,6 +184,7 @@ wr_prefix: .long 0
 wr_lines: .long 0
 .text
 wr_plan:
+    mov dword ptr [wbr_count],0
     mov qword ptr [wr_count],0
     mov qword ptr [wr_cells],0
     mov dword ptr [wr_saved],0
@@ -251,6 +252,7 @@ wr_plan:
     call wr_columns
     call wq_plan
     call wp_plan
+    call wbr_plan
 .Lwr_leave:
     pop rdi
     done
@@ -283,6 +285,21 @@ wr_axis_min:
     cmp ecx,[r8+WR_SLOT]
     jne wr_reject
 1:  stc
+    ret
+
+# wr_begin_rows limits y to wr_lines-1 inside guarded vector paths.
+# The minimum of the bound must cover the entire computed interval.
+wr_row_min:
+    mov eax,[wr_lines]
+    test eax,eax
+    jz wr_reject
+    mov edx,offset wg_nodes+WG_SIZE
+    call wr_axis_min
+    jnc wr_reject
+    dec eax
+    cmp rax,[r9+WR_MIN]
+    jg wr_reject
+    stc
     ret
 
 # Reuse the decoded byte length after parsing. From WR_STEADY on,
@@ -936,19 +953,30 @@ wq_offset:
 
 # Emit P(t) for a saved column or for a row. Reuse the original
 # multiplier and shifts. Prefer a shift when B-D is a power of two.
-wq_pack:
-    call wr_get
-    call wr_get
+# The same reciprocal, residue correction and optional offset are
+# used for vectors and for scalar rows. The scalar form reads lane
+# zero of each broadcast input and keeps the same low 32 bits.
+.macro wq_arith op,scalar,vector
+    .if \op
+        wb \scalar
+    .else
+        wb 0xfd,\vector,1
+    .endif
+.endm
+.macro wq_emit prefix,get,scalar
+\prefix\()_pack:
+    call \get
+    call \get
     mov r9,[r12+WQ_MUL]
     mov r8,[r9+WG_LEFT]
     cmp r8,[r12+WQ_SUM]
     je 1f
-    call wq_shr
+    call \prefix\()_shr
 1:  mov r8,[r9+WG_RIGHT]
-    call wr_get
-    wb 0xfd,0xb5,1
+    call \get
+    wq_arith \scalar,0x6c,0xb5
     mov r8,[r12+WQ_DIV]
-    call wq_shr
+    call \prefix\()_shr
     mov r9d,[r12+WQ_GAP]
     lea eax,[r9-1]
     test eax,r9d
@@ -958,25 +986,55 @@ wq_pack:
     wb 0x41
     bsf eax,r9d
     call w_byte
-    wb 0xfd,0xab,1
+    wq_arith \scalar,0x74,0xab
     jmp 3f
-2:  call wq_gap
-    wb 0xfd,0xb5,1
-3:  wb 0xfd,0xae,1
+2:  call \prefix\()_gap
+    wq_arith \scalar,0x6c,0xb5
+3:  wq_arith \scalar,0x6a,0xae
     ret
-wq_gap:
+\prefix\()_gap:
     wb 0x41
     mov eax,[r12+WQ_GAP]
     call w_signed
-    wb 0xfd,0x11
+    .if !\scalar
+        wb 0xfd,0x11
+    .endif
     ret
-wq_shr:
+\prefix\()_shr:
     wb 0x41
     mov r8,[r8+WG_RIGHT]
     mov eax,[r8+WG_BITS]
     call w_byte
-    wb 0xfd,0xad,1
+    wq_arith \scalar,0x76,0xad
     ret
+\prefix\()_quotient:
+    mov r8,[r12+WQ_ROW]
+    call \prefix\()_pack
+    call \prefix\()_gap
+    wq_arith \scalar,0x6a,0xae
+    mov r9,[r12+WQ_OUT]
+    cmp r9,[r12+WQ_DIV]
+    je 4f
+    mov r8,[r9+WG_RIGHT]
+    call \get
+    wb 0x41
+    mov eax,[r12+WQ_SHIFT]
+    call w_byte
+    wq_arith \scalar,0x74,0xab
+    .if \scalar
+        cmp byte ptr [r9+WR_CODE],0xb1
+        sete al
+        add al,0x6a
+        call w_byte
+    .else
+        wb 0xfd
+        movzx eax,byte ptr [r9+WR_CODE]
+        call w_unsigned
+    .endif
+4:  ret
+.endm
+wq_emit wq,wr_get,0
+wq_emit wbr,wbr_get,1
 
 wq_store:
     mov r12d,offset wq_plans
@@ -994,22 +1052,8 @@ wq_rows:
     mov r12d,offset wq_plans
 1:  cmp r12,[wq_end]
     jae 3f
-    mov r8,[r12+WQ_ROW]
-    call wq_pack
-    call wq_gap
-    wb 0xfd,0xae,1
-    mov r9,[r12+WQ_OUT]
-    cmp r9,[r12+WQ_DIV]
-    je 2f
-    mov r8,[r9+WG_RIGHT]
-    call wr_get
-    wb 0x41
-    mov eax,[r12+WQ_SHIFT]
-    call w_byte
-    wb 0xfd,0xab,1,0xfd
-    movzx eax,byte ptr [r9+WR_CODE]
-    call w_unsigned
-2:  wb 0x21
+    call wq_quotient
+    wb 0x21
     mov r8,[r12+WQ_SUM]
     mov eax,[r8+WR_SLOT]
     call w_unsigned
@@ -1405,6 +1449,13 @@ wr_stage:
     add r12,WQ_SIZE
     jmp 3b
 .Lwr_normal:
+    cmp r13d,1
+    jne 3f
+    call wr_row_min
+    jnc 2f
+    call wr_get
+    jmp .Lwr_set
+3:
     # A completed vector never passes prefix-1. Drop min(x,b) here
     # only if b is at least that large throughout the prefix. Keep
     # the result slot so cache transfers and aliases still work.

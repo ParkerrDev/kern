@@ -1,0 +1,61 @@
+{
+  "machine": "x86_64",
+  "node": "v26.14.0",
+  "v8": "14.6.202.34-node.58",
+  "modules": {
+    "Prior": {
+      "sha256": "3ecc70915b2995d3ef1eeac8ce0ff3ba340f018c6537560cc514158e70f3298b",
+      "bytes": 2666,
+      "liftoff": 6904,
+      "turbofan": 9320
+    },
+    "Clamp": {
+      "sha256": "972ed89a01bbac9b0e104c1c282dc83af31feb2342448f097d2f8a57adbeccbf",
+      "bytes": 2661,
+      "liftoff": 6900,
+      "turbofan": 9260
+    },
+    "Scalar": {
+      "sha256": "7ec9a2be38d83b662d11b2e5a7d6033dfef12164d50917e572fff2798cb8a7c6",
+      "bytes": 2613,
+      "liftoff": 6768,
+      "turbofan": 8876
+    },
+    "Double": {
+      "sha256": "bc09c249e1c15849c6cdf2e20af7e7334ac2e093a8827c2baefec4f14933ea18",
+      "bytes": 2682,
+      "liftoff": 6944,
+      "turbofan": 9344
+    },
+    "2 KiB": {
+      "sha256": "4715077fae74a6df6c67fa67369abd7b6e309c715381c4fbf1ae450cccc74a3f",
+      "bytes": 2679,
+      "liftoff": 6944,
+      "turbofan": 9344
+    },
+    "8 KiB": {
+      "sha256": "ea8e790394079e249d8ba5fcb9032d9f0f719526f17354e0c54f3a627f30580f",
+      "bytes": 2680,
+      "liftoff": 6944,
+      "turbofan": 9344
+    },
+    "32 KiB": {
+      "sha256": "b9223e62ee804915837065aad2b063c3363ae420a171591c8ff937f0ba0d5c32",
+      "bytes": 2680,
+      "liftoff": 6944,
+      "turbofan": 9344
+    },
+    "128 KiB": {
+      "sha256": "ca7283e4da1fa7efe02d988b7c6c076ed30883dd9382021d718fece0ab652cba",
+      "bytes": 2680,
+      "liftoff": 6944,
+      "turbofan": 9344
+    },
+    "Combined": {
+      "sha256": "422abb34f95f6eed59c10754581252f14325d770b772a516bf3017325ed86e4c",
+      "bytes": 2627,
+      "liftoff": 6804,
+      "turbofan": 8936
+    }
+  }
+}
