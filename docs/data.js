@@ -7,17 +7,18 @@ const kernData = {
       "GCC": 100512,
       "GCC -O2": 34976,
       "GCC -fno-inline": 71840,
-      "Kern": 42514,
-      "Previous": 77514,
-      "Rust": 493368
+      "Kern": 17683,
+      "Previous": 42514,
+      "Rust": 493368,
+      "Rust -O2": 371512
     },
     "BS-BUILD-0070": {
       "Clang": 1050800,
       "Clang -fno-inline": 612528,
       "GCC": 858272,
       "GCC -fno-inline": 612512,
-      "Kern": 420514,
-      "Previous": 770514,
+      "Kern": 172088,
+      "Previous": 420514,
       "Rust": 1357368
     },
     "BS-BUILD-0074": {
@@ -25,8 +26,8 @@ const kernData = {
       "Clang -fno-inline": 6011056,
       "GCC": 8509600,
       "GCC -fno-inline": 6011040,
-      "Kern": 4200514,
-      "Previous": 7700514,
+      "Kern": 1716148,
+      "Previous": 4200514,
       "Rust": 9997368
     }
   },
@@ -35,99 +36,103 @@ const kernData = {
       "BS-BUILD-0066": [
         [
           "Kern",
-          0.133
+          0.178
         ],
         [
           "Prior Kern",
-          0.147
-        ],
-        [
-          "Clang -O2",
-          0.246
+          0.192
         ],
         [
           "GCC -O2",
-          0.259
+          0.381
+        ],
+        [
+          "Clang -O2",
+          0.385
         ],
         [
           "Clang -fno-inline",
-          0.264
-        ],
-        [
-          "Clang",
-          0.285
+          0.388
         ],
         [
           "GCC -fno-inline",
-          0.292
+          0.416
+        ],
+        [
+          "Clang",
+          0.426
         ],
         [
           "GCC",
-          0.335
+          0.463
+        ],
+        [
+          "Rust -O2",
+          0.526
         ],
         [
           "Rust",
-          0.455
+          0.64
         ]
       ],
       "BS-BUILD-0070": [
         [
           "Kern",
-          0.224
+          0.215
         ],
         [
           "Prior Kern",
-          0.315
+          0.311
         ],
         [
           "Clang -fno-inline",
-          0.324
-        ],
-        [
-          "Clang",
-          0.583
+          0.488
         ],
         [
           "GCC -fno-inline",
-          0.662
+          0.826
+        ],
+        [
+          "Clang",
+          0.867
         ],
         [
           "GCC",
-          1.006
+          1.259
         ],
         [
           "Rust",
-          1.372
+          1.661
         ]
       ],
       "BS-BUILD-0074": [
         [
-          "Clang -fno-inline",
-          0.845
-        ],
-        [
           "Kern",
-          2.769
+          0.568
         ],
         [
-          "GCC -fno-inline",
-          4.455
-        ],
-        [
-          "Clang",
-          4.72
+          "Clang -fno-inline",
+          1.294
         ],
         [
           "Prior Kern",
-          6.688
+          3.456
+        ],
+        [
+          "GCC -fno-inline",
+          4.773
+        ],
+        [
+          "Clang",
+          6.193
         ],
         [
           "GCC",
-          7.64
+          8.787
         ],
         [
           "Rust",
-          10.587
+          11.597
         ]
       ]
     },
@@ -135,39 +140,43 @@ const kernData = {
       "BS-BUILD-0066": [
         [
           "Kern",
-          556
+          548
         ],
         [
           "Prior Kern",
-          556
-        ],
-        [
-          "Clang -O2",
-          1804
-        ],
-        [
-          "Clang -fno-inline",
-          1804
-        ],
-        [
-          "Clang",
-          1804
-        ],
-        [
-          "GCC -O2",
-          1804
-        ],
-        [
-          "GCC -fno-inline",
-          1804
+          548
         ],
         [
           "GCC",
-          1804
+          1812
+        ],
+        [
+          "Clang -O2",
+          1832
+        ],
+        [
+          "GCC -O2",
+          1836
+        ],
+        [
+          "Clang",
+          1844
+        ],
+        [
+          "Clang -fno-inline",
+          1868
+        ],
+        [
+          "GCC -fno-inline",
+          1868
+        ],
+        [
+          "Rust -O2",
+          2068
         ],
         [
           "Rust",
-          2088
+          2348
         ]
       ],
       "BS-BUILD-0070": [
@@ -177,57 +186,57 @@ const kernData = {
         ],
         [
           "Prior Kern",
-          756
+          560
         ],
         [
           "Clang -fno-inline",
-          2080
+          2276
         ],
         [
           "GCC -fno-inline",
-          2092
-        ],
-        [
-          "Clang",
-          2556
+          2296
         ],
         [
           "GCC",
-          2580
+          2596
+        ],
+        [
+          "Clang",
+          2852
         ],
         [
           "Rust",
-          2844
+          3100
         ]
       ],
       "BS-BUILD-0074": [
         [
           "Kern",
-          4104
-        ],
-        [
-          "GCC -fno-inline",
-          4912
-        ],
-        [
-          "Clang -fno-inline",
-          4920
+          1548
         ],
         [
           "Prior Kern",
-          7460
+          4104
+        ],
+        [
+          "Clang -fno-inline",
+          5108
+        ],
+        [
+          "GCC -fno-inline",
+          5124
         ],
         [
           "GCC",
-          8572
+          8656
         ],
         [
           "Clang",
-          11184
+          11360
         ],
         [
           "Rust",
-          11352
+          11660
         ]
       ]
     },
@@ -235,31 +244,31 @@ const kernData = {
       "BS-BUILD-0066": [
         [
           "Kern",
-          0.836
+          1.626
         ],
         [
           "Prior Kern",
-          0.85
+          1.64
         ]
       ],
       "BS-BUILD-0070": [
         [
           "Kern",
-          7.048
+          13.715
         ],
         [
           "Prior Kern",
-          7.127
+          13.817
         ]
       ],
       "BS-BUILD-0074": [
         [
           "Kern",
-          75.484
+          139.374
         ],
         [
           "Prior Kern",
-          76.028
+          141.224
         ]
       ]
     }

@@ -17,7 +17,7 @@ from evaluation.blood import frontier, sharing, search_limits, widths, workers
 from evaluation.cli.site import summarize as cli_results
 from evaluation.proof_tasks import addition, list_cost, set_cost
 from evaluation.stats.timings import rank
-from evaluation.builds import chains, chain_process, chain_verify, order, scale, scale_verify, selection, session, startup
+from evaluation.builds import chains, chain_process, chain_verify, order, registers, scale, scale_verify, selection, session, startup
 from evaluation.micro import compare, decimals, footprint, lex_batch, map_workloads, ordering, scan_batch
 
 
@@ -413,7 +413,12 @@ def main():
     if sha256(selected).hexdigest() != "824c7d344cc17b05cf3c4b27e497ee6381fce748d26b79397761fc2a7405f472":
         raise ValueError("Changed paired selection measurements")
     trial = json.loads(selected)
-    process_plots, selection_table = process_rows(selection.analyze(trial)["cells"])
+    _, selection_table = process_rows(selection.analyze(trial)["cells"])
+    packed = registers.REPORT.read_bytes()
+    if sha256(packed).hexdigest() != "6715cfd652925d15dd7c21c92dc63ac9a8dec2d22133120edea78a79423913d0":
+        raise ValueError("Changed register measurements")
+    trial = json.loads(packed)
+    process_plots, register_table = process_rows(registers.analyze(trial)["cells"])
     launch_sizes = {key: {name: image["bytes"] for name, image in row.items()}
                     for key, row in trial["images"].items()}
     _, _, scale_table = scale_times(scale.REPORT, scale_verify)
@@ -480,6 +485,7 @@ def main():
                          (Path("docs/chain-process.csv"), process_table),
                          (Path("docs/chain-startup.csv"), startup_table),
                          (Path("docs/chain-select.csv"), selection_table),
+                         (Path("docs/chain-registers.csv"), register_table),
                          (Path("docs/order-builds.csv"), order_table),
                          (Path("docs/session-results.csv"), timings), (Path("docs/worker-limits.csv"), sweep)):
         if "--check" in sys.argv:

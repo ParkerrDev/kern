@@ -463,7 +463,7 @@
           <div>
             <div class="label">Compiler and runtime</div>
             <h2 id="scale-title">Build at scale.</h2>
-            <p>Each function checks a different key and passes its result to the previous function. Compare build time, execution time, memory and file size. The four CLI tools have separate build timings.</p>
+            <p>Each function checks one key and passes its result to the previous function. Kern now keeps that value in a register and groups up to 32 checks in execution order. The four CLI tools have separate build timings.</p>
             <label for="scale-case">Program</label>
             <div class="selectbox">
               <select id="scale-case">
@@ -488,7 +488,7 @@
                 <svg class="i down"><use href="#arrow"/></svg>
               </div>
             </div>
-            <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/proofs/TailCall.lean">Read the stack proof<svg class="i"><use href="#external"/></svg></a>
+            <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/verification.md#register-calls">How register calls are verified<svg class="i"><use href="#external"/></svg></a>
           </div>
           <div class="plot">
             <div class="plot-head"><strong id="scale-heading">100,000 functions</strong><span id="scale-caption">Start to exit · ms</span></div>
@@ -505,7 +505,7 @@
                 <p class="caption">File sizes exclude external libraries. The network module (KTM) still needs its host.</p>
               </details>
             </div>
-            <p class="caption">30 paired trials on one shared Linux x86-64 machine. Each build wrote a new file. Dependencies were ready before timing began. <a href="https://github.com/ParkerrDev/kern/blob/master/docs/measurements.md#launch-time-and-memory">Method</a> · <a href="chain-select.csv" download>Latest results (CSV)</a> · <a href="chain-builds.csv" download>Earlier builds</a> · <a href="chain-startup.csv" download>Startup checks</a> · <a href="chain-process.csv" download>Earlier launches</a> · <a href="scale-builds.csv" download>Earlier trial</a></p>
+            <p class="caption">30 paired trials on one shared Linux x86-64 machine. Each build wrote a new file. Dependencies were ready before timing began. <a href="https://github.com/ParkerrDev/kern/blob/master/docs/measurements.md#launch-time-and-memory">Method</a> · <a href="chain-registers.csv" download>Latest results (CSV)</a> · <a href="chain-select.csv" download>Conditional moves</a> · <a href="chain-builds.csv" download>Earlier builds</a> · <a href="chain-startup.csv" download>Startup checks</a> · <a href="chain-process.csv" download>Earlier launches</a> · <a href="scale-builds.csv" download>Earlier trial</a></p>
           </div>
         </section>
 

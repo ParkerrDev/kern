@@ -425,15 +425,15 @@ function drawScale() {
       ? n => n.toLocaleString("en-US") : n => n.toFixed(3);
     drawBars($("scale-bars"), rows, Math.max(...rows.map(row => row[1])), display);
     const notes = {
-      build_ms: "Kern replaced branches with conditional moves. Both compilers built each chain 30 times. We checked every output byte.",
+      build_ms: "30 fresh builds per version. Prior Kern transferred arguments on the stack. Both versions checked the same source, and we verified every output byte.",
       build: "These earlier builds used unoptimized C and Rust. We checked every key." +
         (choice === "BS-BUILD-0074" ? " Prior Kern rejected this file. Clang warned about stack use even with a higher limit." : ""),
       ms: "Median of 30 launches through exit. Both Kern versions check the full executable at startup.",
       kib: "Median peak resident memory over 30 launches, measured with Linux wait4.",
       bytes: "File sizes exclude shared libraries. The programs use different runtimes and linkage."
     };
-    const flags = " ¹ Inlining disabled with -O2 -fno-inline. Rows without flags use development builds for C and Rust.";
-    const missing = choice === "BS-BUILD-0066" ? "" : " GCC and Clang both exceeded 210 seconds with ordinary -O2.";
+    const flags = " ¹ Inlining disabled with -O2 -fno-inline. Plain C and Rust rows use development builds.";
+    const missing = choice === "BS-BUILD-0066" ? "" : " GCC, Clang and Rust exceeded 210 seconds with ordinary -O2.";
     $("scale-note").textContent = notes[metric] + (["ms", "kib", "bytes"].includes(metric) ? flags + missing : "");
   } else {
     drawTimingPairs($("scale-results"), rows, "Prior", "Now", {}, "Tool");

@@ -42,6 +42,38 @@ python3 -B -c 'from bench import matched as m; import json; print(m.build_interv
 
 ## Launch time and memory
 
+### Register calls in key lookups
+
+The [latest run](chain-registers.csv) compares [register calls](https://github.com/ParkerrDev/kern/commit/fdd6028) with [the previous compiler](https://github.com/ParkerrDev/kern/commit/b33935c) on the same high-level programs. The compiler keeps the argument in a register and puts groups of up to 32 comparisons in execution order. The 100,000-function program contains 100,000 comparisons and 3,124 jumps between groups. Its executable shrank from 4,200,514 to 1,716,148 bytes. Both versions check the whole file at startup.
+
+| Functions | Build, ms | Prior build, ms | Launch, ms | Prior launch, ms | Peak RSS, KiB | Prior peak RSS, KiB |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 1.626 | 1.640 | 0.178 | 0.192 | 548 | 548 |
+| 10,000 | 13.715 | 13.817 | 0.215 | 0.311 | 544 | 560 |
+| 100,000 | 139.374 | 141.224 | 0.568 | 3.456 | 1,548 | 4,104 |
+
+Kern used 0.163 times the previous launch time at the largest size (simultaneous 95% interval 0.150 to 0.176). Its build time ratio was 0.992 (0.974 to 1.011). None of the three build comparisons resolves a change in compilation speed. At 1,000 functions the launch comparison against prior Kern is also inconclusive.
+
+The table below gives median time in milliseconds from process creation through exit, including one input and one printed answer. Every case ran on one logical CPU of a shared Intel Core i9-14900HX with Linux x86-64. Each median is the 15th of 30 ordered measurements after two warmups. The [raw archive](../bench/chain-registers.json) contains the input, order, tool versions, executable hashes, 720 measured launches and 180 measured builds. Compare ratios within a run. Background activity and CPU placement differed between runs.
+
+| Compiler and flags | 1,000 functions | 10,000 functions | 100,000 functions |
+| --- | ---: | ---: | ---: |
+| Kern | 0.178 | 0.215 | 0.568 |
+| Clang `-O2` | 0.385 | Build timed out | Build timed out |
+| GCC `-O2` | 0.381 | Build timed out | Build timed out |
+| Rust `-O2` | 0.526 | Build timed out | Build timed out |
+| Clang `-O2 -fno-inline` | 0.388 | 0.488 | 1.294 |
+| GCC `-O2 -fno-inline` | 0.416 | 0.826 | 4.773 |
+| Clang development | 0.426 | 0.867 | 6.193 |
+| GCC development | 0.463 | 1.259 | 8.787 |
+| Rust development | 0.640 | 1.661 | 11.597 |
+
+At 100,000 functions Clang with inlining disabled was the fastest peer measured. Kern took 0.447 times as long in paired blocks (0.429 to 0.464) and used 1,548 versus 5,108 KiB of peak resident memory. At 1,000 functions, ordinary optimized Clang, GCC and Rust all completed. Their executable sizes were 30,896, 34,976 and 371,512 bytes, respectively, compared with 17,683 bytes for Kern.
+
+The optimized Rust builds used rustc 1.99.0 with optimization level 2, one code generation unit, stripped symbols and a prepared dependency. Each had a time limit of 210 seconds, 4 GiB of address space, a 256 MiB stack and 512 MiB worker stacks. The development and C executables match the earlier comparison byte for byte. Four missing C builds come from that trial. Two optimized Rust builds exceeded the time limit in this one. No timeout counts as a win. Startup overhead matters on this artificial workload, which cannot establish a general runtime or memory ranking.
+
+The [register driver](../evaluation/builds/registers.py) checks all 111,000 comparisons, replacement values and group exits against the generated sources. It verifies the old code separately. The [proof](verification.md#register-calls) covers the order and result of a chain under the stated instruction model. The benchmark does not run external proof search.
+
 ### Conditional moves in key lookups
 
 Kern can select between small integer literals and values already read by the comparison. For these simple comparisons the x86-64 compiler emits a conditional move. It keeps branches when evaluating the other arm could change the result or raise an error. The source programs are unchanged.
@@ -71,9 +103,9 @@ Clang with inlining disabled was fastest on the largest program. Kern took 3.286
 
 Each optimized C build had a wall-clock limit of 210 seconds, 3 GiB of address space and a 192 MiB stack. The timeouts leave four missing results. They do not count as wins. The separate runs with inlining disabled kept function boundaries available to the optimizer. Both optimized C profiles used stripped executables. The development builds used the [earlier study's settings](chain-builds.csv) and matched the archived binaries byte for byte. Linkage and runtime support differ across toolchains.
 
-### How to reproduce the comparison
+### How to reproduce both comparisons
 
-The [measurement driver](../evaluation/builds/selection.py) rebuilds each Kern executable with the integrated check for integer bounds and no external solver. The trials compare the [conditional moves](https://github.com/ParkerrDev/kern/commit/83e13d0) against [the previous compiler](https://github.com/ParkerrDev/kern/commit/e8926ea). Each pair ran in a shuffled order on one logical CPU. Every timed build started a new process with no output file. Before recording a time, the driver checked the exit status. After timing, it checked the complete output file against the initial build.
+The earlier [measurement driver](../evaluation/builds/selection.py) rebuilds each Kern executable with the integrated check for integer bounds and no external solver. The trials compare the [conditional moves](https://github.com/ParkerrDev/kern/commit/83e13d0) against [the previous compiler](https://github.com/ParkerrDev/kern/commit/e8926ea). Each pair ran in a shuffled order on one logical CPU. Every timed build started a new process with no output file. Before recording a time, the driver checked the exit status. After timing, it checked the complete output file against the initial build.
 
 For the two Kern versions, Rust, GCC and Clang, each launch includes process creation, argument parsing, every function in the chain, printing one result and exit. Kern also checks the whole executable on startup. The timer measures elapsed time and peak resident memory with Linux `wait4`. Each implementation receives the same argument in a paired block. Seven checks per executable include the signed endpoints and values inside and outside the key set. Every timed answer must match. The [raw record](../bench/chain-select.json) includes both warmups and all 30 measured blocks, their order, arguments, file hashes and configuration.
 
@@ -84,7 +116,7 @@ Run from a full clone on x86-64 Linux with the same tools as the [chain builds](
 ```sh
 mkdir -p build
 work=$(mktemp -d "$PWD/build/select.XXXXXXXX")
-for rev in e8926ea 83e13d0; do
+for rev in e8926ea 83e13d0 b33935c fdd6028; do
   mkdir "$work/$rev"
   git archive "$rev" | tar -xf - -C "$work/$rev"
   make -C "$work/$rev" kern
@@ -103,9 +135,14 @@ done
 python3 -B -m evaluation.builds.selection --collect "$work/peers" \
   --current "$work/83e13d0/kern" --prior "$work/e8926ea/kern" \
   --optimized "$work" --out "$work/selection.json"
+python3 -B -m evaluation.builds.registers --prepare-rust "$work" \
+  --library bench/rust/target/release/deps/libanyhow-686742d1c8b7bb63.rlib
+python3 -B -m evaluation.builds.registers --collect "$work/peers" \
+  --current "$work/fdd6028/kern" --prior "$work/b33935c/kern" \
+  --optimized "$work" --rust "$work" --out "$work/registers.json"
 ```
 
-To recalculate the intervals from the published measurements without compiling anything, run `python3 -B -m evaluation.builds.selection`. The intervals are simultaneous across the paired build, launch and memory comparisons. A ratio below one favors the newer Kern build. An interval crossing one leaves the comparison unresolved. Background activity, the small number of blocks and the artificial shape of this program limit what the results establish.
+To recalculate the intervals from the published measurements without compiling anything, run `python3 -B -m evaluation.builds.registers` for the latest run or `python3 -B -m evaluation.builds.selection` for the previous one. The intervals are simultaneous across the paired build, launch and memory comparisons. A ratio below one favors the newer Kern build. An interval crossing one leaves the comparison unresolved. Background activity, the small number of blocks and the artificial shape of this program limit what the results establish.
 
 ### Previous startup trial
 

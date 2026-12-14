@@ -99,14 +99,14 @@ class Pilot(unittest.TestCase):
     def test_launch_study(self):
         data = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
         fields = {"ms": "wall_ns", "kib": "maxrss_kib", "build_ms": "build_ns"}
-        for study in ("chain-startup", "chain-select"):
+        for study in ("chain-startup", "chain-select", "chain-registers"):
             archive = json.loads(Path(f"bench/{study}.json").read_bytes())
             self.assertFalse(archive["plan"]["scored"])
             with Path(f"docs/{study}.csv").open() as stream:
                 rows = list(csv.DictReader(stream))
             cases = {(k, p, m) for k, group in archive["images"].items() for p in group if p != "Kern"
                      for m in ("ms", "kib")}
-            if study == "chain-select":
+            if study != "chain-startup":
                 cases.update((k, "Previous", "build_ms") for k in archive["images"])
             self.assertEqual(len(rows), len(cases))
             for row in rows:
@@ -123,7 +123,7 @@ class Pilot(unittest.TestCase):
                     if unit != "kib":
                         value = round(value/1e6, 3)
                     self.assertEqual(float(row[column]), value)
-                    if study == "chain-select":
+                    if study == "chain-registers":
                         chart = dict(data["process"][unit][case])
                         self.assertEqual(chart["Prior Kern" if name == "Previous" else name], value)
                         self.assertEqual(data["launchSizes"][case][name], archive["images"][case][name]["bytes"])
@@ -149,10 +149,8 @@ class Pilot(unittest.TestCase):
                 registers.inspect(changed, 1000, source)
 
     def test_selection_archive(self):
-        from copy import deepcopy
         sys.path.insert(0, ".")
-        from evaluation.builds import selection
-        raw = json.loads(selection.REPORT.read_bytes())
+        from evaluation.builds import registers, selection
         for change in [
             lambda d: d["runs"].pop(),
             lambda d: d["runs"][-1]["measurements"]["Kern"].update(output="0"*64),
@@ -162,10 +160,11 @@ class Pilot(unittest.TestCase):
             lambda d: d["images"]["BS-BUILD-0070"].pop("GCC"),
             lambda d: d.update(plan=dict(d["plan"], scored=True)),
         ]:
-            changed = deepcopy(raw)
-            change(changed)
-            with self.assertRaises(ValueError):
-                selection.analyze(changed)
+            for driver in (selection, registers):
+                changed = json.loads(driver.REPORT.read_bytes())
+                change(changed)
+                with self.assertRaises(ValueError):
+                    driver.analyze(changed)
 
     def test_no_free_failure(self):
         fail = dict(brief=12, source=8, passed=False)
@@ -517,6 +516,8 @@ class Pilot(unittest.TestCase):
         page.feed(Path("docs/index.html").read_text())
         self.assertIn("scale-builds.csv", page.links)
         self.assertIn("chain-builds.csv", page.links)
+        self.assertIn("chain-registers.csv", page.links)
+        self.assertIn("chain-select.csv", page.links)
         options = ["BS-BUILD-0074", "BS-BUILD-0070", "BS-BUILD-0066", "fast", "optimized"]
         self.assertEqual(page.options["scale-case"], options)
         data = Path("docs/data.js").read_text().removeprefix("const kernData = ").removesuffix(";\n")
