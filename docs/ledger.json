@@ -29919,7 +29919,7 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "a9d1027103983bd55877bb473de035d52cd9d6fbeb2513835b56e1e56aa7faaf"
+      "sha256": "f2da30091253fdd7447e28c8234c2570e1bfccf7de08fea36242e6a78ef6e7ba"
     },
     "task": {
       "label": "Task and I/O rules",
@@ -31694,7 +31694,7 @@
     "distance": {
       "label": "Levenshtein regression",
       "path": "evaluation/distance/README.md",
-      "sha256": "f36571a7ab36f732d6dab5f0b30f8fa0730da76a2b76b33cb46396b19e16111d"
+      "sha256": "e3883785d6f31616a65cc455996a1f180dc25f22a22741246ba3b07de45988eb"
     },
     "distanceBuilds": {
       "label": "Exploratory warm builds of 15 programs",
@@ -31714,7 +31714,7 @@
     "tableRepair": {
       "label": "Stored table fault trials",
       "path": "bench/recovery/README.md",
-      "sha256": "0efa4359fa381a077fab92506e398265ca155856e77af539371b271b1aec0d08"
+      "sha256": "3fad7fb55f57c8bf8506862ab9f479a82ef306963438f85a4857643977843bb2"
     },
     "tableRepairModel": {
       "label": "KTB1 correction and detection proof",
@@ -31774,7 +31774,7 @@
     "wordReport": {
       "label": "Bitwise proof checks and timing limits",
       "path": "docs/word-checks.md",
-      "sha256": "afcf5386a384d36a3fcb7d30041c9b595bd129dd1824f2f9eae836af0852c92a"
+      "sha256": "438a800a4c1b4962b1700ac5f58d4fdcab2f688e1d6115c2dac7bb12a73181e1"
     },
     "wordTrials": {
       "label": "Fresh proof checks with verdicts",

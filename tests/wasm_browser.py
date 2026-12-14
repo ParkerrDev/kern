@@ -566,7 +566,11 @@ def check_offline_shader(browser, file, binaries, selected):
         page.wait_for_function("document.querySelector('output').textContent.includes('ms compute')")
         assert page.evaluate("""name => {
           const links = [...document.querySelectorAll('a[download][href^="data:application/wasm"]')]
-          return document.documentElement.scrollWidth <= innerWidth && links.length === 2 &&
+          const home = document.querySelector('a.brand')
+          const sdk = document.querySelector('a[download][href$="/slop-web.zip"]')
+          return home?.href === 'https://slop-lang.org/' &&
+            sdk?.href === 'https://slop-lang.org/downloads/slop-web.zip' &&
+            document.documentElement.scrollWidth <= innerWidth && links.length === 2 &&
             requests.length === 1 && requests[0] === links.find(a => a.download === name).href
         }""", selected)
         # Both theme declarations and styles must survive offline bundling.
