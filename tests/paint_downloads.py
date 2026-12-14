@@ -112,16 +112,24 @@ class PaintDownloads(unittest.TestCase):
             files[scene] = (DOCS / scene).read_bytes()
             self.assertEqual(digest(files[scene]), cases[case]["input_sha256"])
             hashes.append(cases[case]["rgba_sha256"])
-        files["blur.krs"] = (DOCS / "blur.krs").read_bytes()
-        demo, filtered = json.loads(corpus)["blur"]["demo"]
-        self.assertEqual(files["blur.krs"], bytes.fromhex(demo))
-        hashes.append(filtered)
+        batches = json.loads(corpus)
+        for name in ("blur", "images"):
+            demo, expected = batches[name]["demo"]
+            files[name + ".krs"] = (DOCS / (name + ".krs")).read_bytes()
+            self.assertEqual(files[name + ".krs"], bytes.fromhex(demo))
+            hashes.append(expected)
         common = {
+            "image_frames": 28,
+            "image_pixels": 2494,
+            "image_device_clips": 28,
+            "image_rejections": 34,
+            "image_last_texel": "e902e2d2",
+            "image_demo_sha256": batches["images"]["demo"][1],
             "blur_frames": 15,
             "blur_pixels": 5231,
             "blur_device_clips": 15,
             "blur_rejections": 9,
-            "blur_demo_sha256": filtered,
+            "blur_demo_sha256": batches["blur"]["demo"][1],
             "revision": REVISION,
             "execution": "native",
             "fixture_sha256": digest(frames),

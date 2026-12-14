@@ -770,14 +770,20 @@
           <img src="paint.png" loading="lazy" width="720" height="256" alt="The Kern mark as an outline, a triangle mesh and a shaded green icon">
           <figcaption class="caption">Kern drew this frame from 51 Rune records. All 184,320 pixels matched Rune on each of the six targets. <a href="paint.krs" download>Download the scene</a> · <a href="https://github.com/ParkerrDev/kern/tree/master/rune/paint#replay-the-kern-mark">Replay it</a></figcaption>
         </figure>
-        <p class="caption">On each target, the renderer matched 149 Rune frames (580,136 pixels) and rejected 68 malformed or over-budget inputs. <a href="https://github.com/ParkerrDev/kern/actions/runs/49243660179">Native runs</a> · <a href="paint-replay.json">Results by target</a></p>
+        <p class="caption">On each target, the renderer matched 149 Rune frames (580,136 pixels) and rejected 102 malformed or over-budget inputs. <a href="https://github.com/ParkerrDev/kern/actions/runs/49245912076">Native runs</a> · <a href="paint-replay.json">Results by target</a></p>
         <details id="paint-downloads">
           <summary>Download the Rune renderer</summary>
-          <p class="caption">Render all three scenes from the command line. Each ZIP includes the program, Kern source, scenes and expected pixel hashes. These experimental builds have no publisher signature.</p>
+          <p class="caption">Render all four scenes from the command line. Each ZIP includes the program, Kern source, scenes and expected pixel hashes. These experimental builds have no publisher signature.</p>
           <div><span>Linux</span><a href="downloads/paint/paint-x86_64-linux.zip" download aria-label="Download Paint for Linux x86-64">x86-64</a><a href="downloads/paint/paint-aarch64-linux.zip" download aria-label="Download Paint for Linux ARM64">ARM64</a></div>
           <div><span>macOS</span><a href="downloads/paint/paint-x86_64-macos.zip" download aria-label="Download Paint for macOS x86-64">x86-64</a><a href="downloads/paint/paint-aarch64-macos.zip" download aria-label="Download Paint for macOS ARM64">ARM64</a></div>
           <div><span>Windows</span><a href="downloads/paint/paint-x86_64-windows.zip" download aria-label="Download Paint for Windows x86-64">x86-64</a><a href="downloads/paint/paint-aarch64-windows.zip" download aria-label="Download Paint for Windows ARM64">ARM64</a></div>
           <p class="caption"><a href="downloads/paint/SHA256SUMS">SHA-256 hashes</a> · <a href="https://github.com/ParkerrDev/kern/tree/master/rune/paint#desktop-executables">Build from source</a></p>
+        </details>
+        <details id="image-demo">
+          <summary>Compare three ways to scale one image</summary>
+          <img src="images.png" loading="lazy" width="720" height="256" alt="A 16 by 16 Kern icon enlarged with sharp pixels, smoothed, then tiled with mirrored edges">
+          <p class="caption">Kern drew all three views from the same 1,024 bytes. The first picks the nearest pixel. The second blends four neighbors. The third mirrors the icon at each tile edge. <a href="images.krs" download>Download the scene</a></p>
+          <p class="caption">All six CPU builds matched 28 independently calculated image scenes. In a separate test, Kern matched Rune’s shader within tolerance on 41 of 59 scenes on NVIDIA and 57 on Intel. A shader variant passed all 59 on both GPUs. <a href="https://github.com/ParkerrDev/kern/tree/master/rune/paint#gpu-comparison">What changed</a> · <a href="image-gpu.json">Original results</a> · <a href="image-variant.json">Variant results</a></p>
         </details>
         <details id="blur-demo">
           <summary>See Gaussian blur at three settings</summary>
