@@ -64,14 +64,13 @@ def request(case):
 def plan(revision=REVISION, *, fresh=False):
     require(revision in ("gather","probe","lanes","radix",REVISION),"unknown map study")
     require(not fresh or revision==REVISION,"cannot recollect a prior study")
-    script = ROOT if fresh else ROOT/"history"/revision
     sources = ("map_workloads.py","measure.py","generate.py","oracle.py","../stats/timings.py")
     if fresh:
         sources += ("rebuild.py",)
     return dict(**compare.MARKERS,revision=revision,records=ROWS,seed=SEED,blocks=BLOCKS,
                 warmups=WARMUPS,programs=list(PROGRAMS),modes=list(MODES),
                 fixtures={case:request(case)[2] for case in CASES},
-                sources={p:digest(((script if p=="map_workloads.py" else ROOT)/p).read_bytes()) for p in sources})
+                sources=compare.study_sources(sources, fresh, {"map_workloads.py": revision}))
 
 
 def schedule():

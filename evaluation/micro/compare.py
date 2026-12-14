@@ -13,6 +13,7 @@ from . import ROOT, answer, canonical, catalog, digest, fixture, manifest
 from . import images, measure
 from .candidate import MARKERS, PROJECT
 from .probes import extra
+from ..builds.archive import recorded_input
 from ..contract import require
 from ..stats.timings import ratios
 
@@ -42,19 +43,43 @@ def requests():
     return recipes,vectors,checks
 
 
-def plan(revision=images.CURRENT):
+def study_sources(files, fresh, archived):
+    """Keep archived plan identities separate from each fresh measurement."""
+    def content(name):
+        if not fresh and name == "../stats/timings.py":
+            return recorded_input("evaluation/stats/timings.py")
+        if not fresh and name in archived:
+            return (ROOT/"history"/archived[name]/name).read_bytes()
+        return (ROOT/name).read_bytes()
+
+    return {name: digest(content(name)) for name in files}
+
+
+def live_collector(scripts):
+    # Outside the repository both a copied archive and a fresh trial can
+    # occur. Select the collector first, then require the complete plan.
+    return scripts.get("compare.py") == digest(Path(__file__).read_bytes())
+
+
+def plan(revision=images.CURRENT, *, fresh=False):
+    require(not fresh or revision == images.CURRENT, "cannot recollect a prior study")
     files = ("compare.py","images.py","measure.py","probes.py","../stats/timings.py")
     recipes,_,checks = requests()
     probes = [[v.operation,digest(v.packet),digest(out)] for k,(v,out) in checks.items()
               if k.startswith("extra/")]
-    def script(name):
-        directory = ROOT/"history"/revision if revision!=images.CURRENT and name in ("compare.py","images.py") else ROOT
-        return digest((directory/name).read_bytes())
+    inputs = images.inputs(revision)
+    if not fresh:
+        path = "bench/rust/Cargo.toml"
+        require(path in inputs, "missing Rust manifest")
+        inputs[path] = digest(recorded_input(path))
+    # The same collector was used from decimal through edges.
+    archived = {"compare.py": "lex"} if revision == images.CURRENT else {
+        "compare.py": revision, "images.py": revision}
     return dict(**MARKERS, blocks=BLOCKS, warmups=WARMUPS, seed=SEED, recipes=recipes,
                 programs=list(images.SOURCES),modes=list(images.MODES),cases=list(CORE),
                 flags=dict(kern=images.KERN,c=images.C,cargo=images.CARGO),
-                scripts={s:script(s) for s in files},
-                inputs=images.inputs(revision),probes=digest(canonical(probes)))
+                scripts=study_sources(files, fresh, archived),
+                inputs=inputs,probes=digest(canonical(probes)))
 
 
 def schedule():
@@ -93,7 +118,7 @@ def host():
 def collect(work):
     info = host()
     require((info["os"],info["machine"])==("Linux","x86_64"), "requires Linux x86-64")
-    spec = plan()
+    spec = plan(fresh=True)
     tools = images.tool_info()
     programs = {mode:{n:images.build(work,mode,n) for n in images.SOURCES} for mode in images.MODES}
     built = images.describe(programs)
@@ -104,7 +129,7 @@ def collect(work):
         item,out = requests()[1][key]
         trials = [dict(name=n,**measure.trial(programs[mode][n],item,out,mode=="prepared")) for n in names]
         rows.append(dict(block=block,mode=mode,case=key,trials=trials))
-    require(info==host() and spec==plan() and built==images.describe(programs) and tools==images.tool_info(),
+    require(info==host() and spec==plan(fresh=True) and built==images.describe(programs) and tools==images.tool_info(),
             "collection inputs changed")
     return dict(plan=spec,host=info,tools=tools,images=built,checks=checks,rows=rows)
 
@@ -152,7 +177,8 @@ def duration(trial,name,mode,wanted):
 
 
 def cells(record, frozen=True, revision=images.CURRENT):
-    require(canonical(record["plan"])==canonical(plan(revision)), "changed comparison plan")
+    fresh = not frozen and live_collector(record["plan"]["scripts"])
+    require(canonical(record["plan"])==canonical(plan(revision, fresh=fresh)), "changed comparison plan")
     require(record["host"]["machine"]=="x86_64" and record["host"]["os"]=="Linux","wrong platform")
     validate_images(record,frozen,revision)
     require(record["checks"]==preflight(),"incomplete oracle replay")
@@ -182,7 +208,7 @@ def read(directory=BENCH, *, revision=images.CURRENT):
     estimates_name = f"micro-{revision}-intervals.json"
     raw = (directory/raw_name).read_bytes()
     record = json.loads(gzip.decompress(raw))
-    paired = cells(record,directory==BENCH,revision)
+    paired = cells(record,directory.resolve()==BENCH,revision)
     summary = json.loads((directory/estimates_name).read_bytes())
     require(canonical(summary)==canonical(estimates(paired,raw)),"stale CPU intervals")
     return record,summary

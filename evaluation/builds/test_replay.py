@@ -10,8 +10,9 @@ from evaluation.builds import archive, identities, prior_compiler, replay
 
 
 class Replay(unittest.TestCase):
-    def test_changed_utility_rejected_before_staging(self):
-        for name in ("utilities/lls.kn", "utilities/lgrep.kn", "utilities/lfind.kn"):
+    def test_changed_archive_rejected_before_staging(self):
+        self.assertEqual(archive.ARCHIVED.keys(), archive.PINS.keys())
+        for name in archive.ARCHIVED:
             with self.subTest(name=name):
                 data = archive.recorded_input(name)
                 with patch.object(archive, "read", return_value=data + b"\n"):

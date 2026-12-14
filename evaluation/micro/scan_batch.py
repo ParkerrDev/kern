@@ -45,9 +45,13 @@ def source(name,revision):
     return ROOT/name
 
 
-def plan(revision=REVISION):
+def plan(revision=REVISION, *, fresh=False):
+    require(not fresh or revision == REVISION, "cannot recollect a prior study")
     require(revision in ("seek",REVISION),"unknown scan trial")
     sources = ["scan_batch.c","scan_batch.py","compare.py","../stats/timings.py",f"history/{revision}-images.json"]
+    archived = {"scan_batch.py": revision, "compare.py": "lex"}
+    if revision == "seek":
+        archived["scan_batch.c"] = revision
     cases = {}
     for n in LENGTHS:
         for pos in POSITIONS:
@@ -55,7 +59,7 @@ def plan(revision=REVISION):
             cases[f"{n}/{pos}"] = dict(hash=digest(data),needle=key,calls=calls,index=index)
     return dict(**compare.MARKERS,blocks=BLOCKS,warmups=WARMUPS,seed=SEED,cases=cases,
                 flags=FLAGS,programs=list(PROGRAMS),
-                sources={p:digest(source(p,revision).read_bytes()) for p in sources})
+                sources=compare.study_sources(sources, fresh, archived))
 
 
 def schedule():
@@ -113,8 +117,8 @@ def build(work,revision=REVISION):
                 libc=digest(libc.read_bytes()))
 
 
-def validate(record,pins,revision=REVISION):
-    require(canonical(record["plan"])==canonical(plan(revision)),"scan plan changed")
+def validate(record,pins,revision=REVISION, *, fresh=False):
+    require(canonical(record["plan"])==canonical(plan(revision, fresh=fresh)),"scan plan changed")
     require(canonical(record["build"])==canonical(pins),"different scan binaries")
     host = record["host"]
     require(host["os"]=="Linux" and host["machine"]=="x86_64" and
@@ -145,7 +149,7 @@ def validate(record,pins,revision=REVISION):
 
 def collect(work):
     work.mkdir(parents=True)
-    report = dict(plan=plan(),host=compare.host(),build=build(work),rows=[])
+    report = dict(plan=plan(fresh=True),host=compare.host(),build=build(work),rows=[])
     fn = ctypes.CDLL(str(work/"batch.so")).batch
     word = ctypes.c_uint64
     fn.argtypes = [word,ctypes.c_void_p,word,word,word,word,word]
@@ -165,7 +169,7 @@ def collect(work):
             trials.append([name,elapsed,done,index+offset])
         report["rows"].append([i,n,pos,offset,trials])
     require(report["host"]==compare.host(),"host changed")
-    pairs = validate(report,report["build"])
+    pairs = validate(report,report["build"],fresh=True)
     raw = gzip.compress(canonical(report),mtime=0)
     (work/RAW).write_bytes(raw)
     (work/SUMMARY).write_text(json.dumps(compare.estimates(pairs,raw),indent=2,allow_nan=False)+"\n")
@@ -178,7 +182,9 @@ def replay(directory=BENCH,revision=REVISION):
     record = json.loads(gzip.decompress(data))
     pins = json.loads(((ROOT/"history" if directory==BENCH else directory)/f"{revision}-batch.json").read_bytes())
     table = json.loads((directory/f"{revision}-batch-intervals.json").read_bytes())
-    require(canonical(table)==canonical(compare.estimates(validate(record,pins,revision),data)),"bad scan estimates")
+    fresh = directory.resolve() != BENCH and compare.live_collector(record["plan"]["sources"])
+    pairs = validate(record,pins,revision,fresh=fresh)
+    require(canonical(table)==canonical(compare.estimates(pairs,data)),"bad scan estimates")
     return record,table
 
 

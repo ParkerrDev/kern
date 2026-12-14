@@ -3,7 +3,7 @@ from copy import deepcopy
 import json
 import unittest
 
-from evaluation.proof_tasks import digest
+from evaluation.proof_tasks import ROOT, digest
 from evaluation.proof_tasks.set_cost import REPORT, analyze, changes, inputs, modules
 from evaluation.proof_tasks.sets import EXAMPLE, verify
 
@@ -28,7 +28,12 @@ class SetCosts(unittest.TestCase):
     def test_rebuild_driver(self):
         fresh = inputs(fresh=True)
         self.assertNotEqual(fresh["set_cost.py"],self.data["inputs"]["set_cost.py"])
-        self.assertEqual(fresh, self.data["inputs"] | {"set_cost.py":fresh["set_cost.py"]})
+        current = ("set_cost.py", "../stats/timings.py")
+        live = {name: digest((ROOT/name).read_bytes()) for name in current}
+        self.assertEqual(fresh, self.data["inputs"] | live)
+        for name in current:
+            with self.subTest(path=name), self.assertRaisesRegex(ValueError, "different harness"):
+                analyze(dict(self.data, inputs=self.data["inputs"] | {name: live[name]}))
         with self.assertRaises(ValueError):
             analyze(self.data,fresh=True)
         with self.assertRaises(ValueError):

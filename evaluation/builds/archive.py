@@ -1,14 +1,18 @@
-"""Utility inputs shared by the recorded build and command-line studies."""
+"""Pinned inputs for the recorded build, proof and command-line studies."""
 from . import read, sha
 
-# These measured sources include the fallback returns once required after fail().
+# Keep the inputs used at collection time even as the live tools evolve.
 ARCHIVED = {
+    "bench/rust/Cargo.toml": "evaluation/builds/history/order-Cargo.toml",
+    "evaluation/stats/timings.py": "evaluation/builds/history/order-timings.py",
     "utilities/lls.kn": "evaluation/builds/history/startup-lls.kn",
     "utilities/lgrep.kn": "evaluation/blood/archive/pool/lgrep.kn",
     "utilities/lfind.kn": "evaluation/blood/archive/pool/lfind.kn",
     "evaluation/cli/records.kn": "evaluation/cli/archive/records.kn",
 }
 PINS = {
+    "bench/rust/Cargo.toml": "04870add538de3d0cef6b740bd34b88caf06f3c34a7fe32ff75a080fba71a90b",
+    "evaluation/stats/timings.py": "f0be1087fa4aa3f3b26f75e13024f77d43b4c78c8c1d85ac2b505c45a26a3566",
     "utilities/lls.kn": "025605ffcf284fb923be9a15b4875f94dcb5e7187c6a99bf18782e4885d8022a",
     "utilities/lgrep.kn": "f879d62938d82e3ca8e884ff17a3a449f1081ee8ef072342c837563754f43aaa",
     "utilities/lfind.kn": "6cb4da6aac8e94cb39be005b2557780a49be68be7707ed368b44f70d1fb40ee3",

@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import tempfile
 
+from evaluation.builds.archive import recorded_input
 from evaluation.builds.prior_compiler import build
 from evaluation.stats import positive, require
 from evaluation.stats.timings import ratios
@@ -65,10 +66,15 @@ def schedule():
 def inputs(*, fresh=False):
     files = ("set_cost.py","sets.py","SetBridge.lean.inc","naturals.py","sequences.py",
              "addition.py","__init__.py","../stats/timings.py","../distance/measure.c")
-    hashes = {p:digest((ROOT/p).read_bytes()) for p in files}
-    if not fresh:
-        hashes["set_cost.py"] = digest((ROOT/"history/bits/set_cost.py").read_bytes())
-    return hashes
+
+    def source(path):
+        if not fresh and path == "set_cost.py":
+            return (ROOT/"history/bits/set_cost.py").read_bytes()
+        if not fresh and path == "../stats/timings.py":
+            return recorded_input("evaluation/stats/timings.py")
+        return (ROOT/path).read_bytes()
+
+    return {p:digest(source(p)) for p in files}
 
 
 def check_probe(key,index,bad,row):

@@ -96,6 +96,12 @@ GUIDES = {
     "lexPrograms": ("Earlier CPU build inventory", "bench/micro-lex-programs.csv"),
     "lexResults": ("Earlier CPU table", "bench/micro-lex-results.csv"),
     "lexComparisons": ("Earlier comparison table", "bench/lex-batch-results.csv"),
+    "studyPins": ("Checksums for archived measurement inputs", "evaluation/builds/archive.py"),
+    "studyTimings": ("Original paired timing analysis", "evaluation/builds/history/order-timings.py"),
+    "studyCargo": ("Rust manifest at collection time", "evaluation/builds/history/order-Cargo.toml"),
+    "studyTests": ("Reject changes to archived inputs", "evaluation/builds/test_replay.py"),
+    "studyScan": ("Original byte search collector", "evaluation/micro/history/lanes/scan_batch.py"),
+    "studyCompare": ("Original byte comparison collector", "evaluation/micro/history/edges/lex_batch.py"),
     "orderArchive": ("Original strict build collector", "evaluation/builds/history/order-pilot.py"),
     "orderWorkspace": ("Parallel builds before overlapping comparisons", "evaluation/builds/history/order-workspace.json"),
     "orderBudget": ("Contract change before overlapping comparisons", "evaluation/builds/history/order-contract-change.json"),
@@ -596,7 +602,9 @@ FIELD_RULES = ["fieldModel", "fieldTests", "fieldExample"]
 DECIMAL_RULES = [*FIELD_RULES, "decimalModel", "decimalTests", "decimalExample"]
 WRITEBACK = ["owedExample", "owedModel", "owedTests", "borrowChecker"]
 RADIX = ["radixModel", "radixExample", "radixTests"]
-MICRO_RUNS = ["tailsCPU", "namesCPU", "edgesCPU", "edgesPins", "edgesBatchPins", "edgesTrials", "edgesTimes", "edgesBench", "edgesRaw",
+STUDY_INPUTS = ["studyPins", "studyTimings", "studyTests"]
+MICRO_RUNS = [*STUDY_INPUTS, "studyCargo", "studyScan", "studyCompare",
+              "tailsCPU", "namesCPU", "edgesCPU", "edgesPins", "edgesBatchPins", "edgesTrials", "edgesTimes", "edgesBench", "edgesRaw",
               "lexBatchArchive", "lexPrograms", "lexResults", "lexComparisons",
               "orderCPU", "bitsCPU", "bitsRebuild", "lexSortDriver", "lexMapDriver", "lexFieldDriver", "lexModel", "lexRunner", "lexHarness", "lexTests", "lexTrials", "lexTimes",
               "lexTable", "lexBatchPins", "lexPins", "microRadix", "radixBench", "radixTrials",
@@ -653,9 +661,10 @@ SCALE_BUILD = ["tailModel", "tailTests", "registerChainModel", "registerChainTes
                "registerChainDriver", "registerChainRaw", "registerChainTable", "chainDriver", "chainOracle", "chainReplay", "chainTests",
                "startupDriver", "startupRaw", "startupTable", "startupApps", "startupProfile", "startupX86", "startupARM", "startupCPU",
                "chainRaw", "chainTable", "namesScale", "namesModel", "namesTests", "namesAsm", "scaleDriver", "scaleReplay", "scaleTests", "scaleRaw", "scaleTable"]
-ORDER_BUILD = [*ORDER_RULES, "orderArchive", "orderDriver", "orderAudit", "orderRuns", "orderTable"]
+ORDER_BUILD = [*ORDER_RULES, *STUDY_INPUTS, "studyCargo",
+               "orderArchive", "orderDriver", "orderAudit", "orderRuns", "orderTable"]
 SET_RULES = ["setExample", "setModel", "setTests", "setBridge", "setReplay", "setAudit"]
-SET_MEASURES = ["setBend", "setArchive", "setCosts", "setReject", "setRuns", "setTable"]
+SET_MEASURES = [*STUDY_INPUTS, "setBend", "setArchive", "setCosts", "setReject", "setRuns", "setTable"]
 LIST_MEASURES = ["seqBend", "seqCosts", "seqRuns"]
 
 SUITES = {

@@ -14,6 +14,7 @@ import time
 from evaluation.stats import positive, require
 from evaluation.stats.timings import ratios
 from . import HERE, ROOT
+from .archive import recorded_input
 from .prior_compiler import build as build_prior
 
 REPORT = ROOT/"bench/order-builds.json"
@@ -69,8 +70,15 @@ def command(case,engine):
 def inputs(*, fresh=False):
     paths = [RUST,"bench/rust/Cargo.lock","bench/rust/Cargo.toml","evaluation/builds/order.py",
              "evaluation/stats/timings.py",*(f for pair in CASES.values() for f in pair)]
-    driver = Path(__file__) if fresh else HERE/"history/order-pilot.py"
-    return {p:digest((driver if p=="evaluation/builds/order.py" else ROOT/p).read_bytes()) for p in paths}
+
+    def source(path):
+        if fresh:
+            return (ROOT/path).read_bytes()
+        if path == "evaluation/builds/order.py":
+            return (HERE/"history/order-pilot.py").read_bytes()
+        return recorded_input(path)
+
+    return {p:digest(source(p)) for p in paths}
 
 
 def validate(row,case):

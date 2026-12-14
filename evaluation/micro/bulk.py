@@ -101,7 +101,7 @@ def schedule(seed):
 def plan(seed):
     scripts = ("bulk.py", "bulk.kn", "map_workloads.py", "generate.py", "oracle.py",
                "candidate.py", "../observe/__init__.py", "../observe/report.py", "../stats/timings.py")
-    cpu = compare.plan()
+    cpu = compare.plan(fresh=True)
     basis = {key: cpu[key] for key in ("flags", "inputs", "scripts", "recipes", "probes")}
     return dict(**MARKERS, seed=seed, blocks=BLOCKS, warmups=WARMUPS, programs=list(PROGRAMS),
                 cpu_suite=basis, candidate=digest(source().encode()),

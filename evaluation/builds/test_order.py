@@ -27,6 +27,11 @@ class OrderBuilds(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"source changed"):
             order.analyze(self.data, fresh=True)
         fresh = dict(self.data, inputs=order.inputs(fresh=True))
+        for path in ("bench/rust/Cargo.toml", "evaluation/stats/timings.py"):
+            live = order.digest((order.ROOT/path).read_bytes())
+            self.assertEqual(fresh["inputs"][path], live)
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, "source changed"):
+                order.analyze(dict(self.data, inputs=self.data["inputs"] | {path: live}))
         with self.assertRaisesRegex(ValueError,"source changed"):
             order.analyze(fresh)
         self.assertEqual(order.analyze(fresh, fresh=True), order.analyze(self.data))

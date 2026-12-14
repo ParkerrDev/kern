@@ -55,7 +55,6 @@ def request(name):
 def plan(revision=REVISION, *, fresh=False):
     require(revision in ("decimal","fields","seek","gather","probe","lanes","radix",REVISION),"unknown field-width study")
     require(not fresh or revision==REVISION,"cannot recollect a prior study")
-    script = ROOT if fresh else ROOT/"history"/revision
     fixtures = {}
     for name in CASES:
         item,output,size = request(name)
@@ -65,7 +64,7 @@ def plan(revision=REVISION, *, fresh=False):
         sources += ("rebuild.py",)
     return dict(**compare.MARKERS,revision=revision,fields=ROWS,seed=SEED,blocks=BLOCKS,
                 warmups=WARMUPS,fixtures=fixtures,programs=list(PROGRAMS),modes=list(MODES),
-                sources={p:digest(((script if p=="decimals.py" else ROOT)/p).read_bytes()) for p in sources})
+                sources=compare.study_sources(sources, fresh, {"decimals.py": revision}))
 
 
 def schedule():
