@@ -11,6 +11,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from bench import matched
 from evaluation.blood import frontier, sharing, search_limits, widths, workers
 from evaluation.cli.site import summarize as cli_results
 from evaluation.proof_tasks import addition, list_cost, set_cost
@@ -411,8 +412,16 @@ def main():
     induction, comparison = proof_checks(addition)
     sequences, lists = proof_checks(list_cost)
     sets, set_table = proof_checks(set_cost)
+    recorded = matched.REPORT.read_bytes()
+    if sha256(recorded).hexdigest() != "aa3ab2e28f8e66c5facf1e500bca11a1ede9633993e7ee284b56f4976be74fff":
+        raise ValueError("Changed three-program measurements")
+    programs = json.loads(recorded)
+    costs = matched.build_intervals(programs)["cells"]
+    strict = {key: [round(v, 2) for v in (cell["ratio"], *cell["simultaneous95"])]
+              for key, cell in costs.items()}
     result = {"launchSizes": launch_sizes, "process": process_plots, "scale": scale_plots, "scaleSizes": scale_sizes, "orders": orders, "induction": induction, "sets": sets, "sequences": sequences, "sessions": sessions,
-              "checks": recorded_checks(), "metrics": metrics(), "utilities": utilities,
+              "checks": recorded_checks(), "metrics": metrics(), "matched": matched.summarize(programs),
+              "strictBuilds": strict, "utilities": utilities,
               "cpuPrograms": footprint.chart(), "patternPrograms": footprint.chart("lex"),
               "cpu": cpu, "decimal": fields, "queries": queries, "sorting": sorting,
               "scans": scans, "comparisons": comparisons,

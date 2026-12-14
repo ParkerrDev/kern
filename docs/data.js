@@ -904,6 +904,241 @@ const kernData = {
       "between": 22
     }
   },
+  "matched": {
+    "clamp": {
+      "Kern": {
+        "process": 158.111,
+        "rss": 16,
+        "build": 0.236113,
+        "bytes": 580
+      },
+      "Strict": {
+        "process": 161.094,
+        "rss": 16,
+        "build": 0.251745,
+        "bytes": 580
+      },
+      "C": {
+        "process": 363.775,
+        "rss": 1984,
+        "build": 23.243426,
+        "bytes": 14496
+      },
+      "Clang": {
+        "process": 386.499,
+        "rss": 1988,
+        "build": 33.077779,
+        "bytes": 14512
+      },
+      "C++": {
+        "process": 834.286,
+        "rss": 4204,
+        "build": 153.151327,
+        "bytes": 14480
+      },
+      "Rust": {
+        "process": 497.234,
+        "rss": 2352,
+        "build": 99.232312,
+        "bytes": 371592
+      },
+      "Go": {
+        "process": 677.57,
+        "rss": 2036,
+        "build": 57.951093,
+        "bytes": 1601698
+      },
+      "ASM x86-64": {
+        "process": 345.198,
+        "rss": 1988,
+        "build": 9.08091,
+        "bytes": 14480
+      },
+      "Python": {
+        "process": 7973.522,
+        "rss": 10056
+      },
+      "Ruby": {
+        "process": 24048.118,
+        "rss": 13344
+      },
+      "Lua": {
+        "process": 504.545,
+        "rss": 2676
+      }
+    },
+    "median": {
+      "Kern": {
+        "process": 159.431,
+        "rss": 16,
+        "build": 0.22385,
+        "bytes": 588
+      },
+      "Strict": {
+        "process": 152.824,
+        "rss": 20,
+        "build": 0.260551,
+        "bytes": 588
+      },
+      "C": {
+        "process": 363.645,
+        "rss": 1988,
+        "build": 22.911339,
+        "bytes": 14480
+      },
+      "Clang": {
+        "process": 387.047,
+        "rss": 1988,
+        "build": 32.442151,
+        "bytes": 14496
+      },
+      "C++": {
+        "process": 841.063,
+        "rss": 4212,
+        "build": 127.413626,
+        "bytes": 14480
+      },
+      "Rust": {
+        "process": 496.388,
+        "rss": 2356,
+        "build": 99.801845,
+        "bytes": 371376
+      },
+      "Go": {
+        "process": 683.13,
+        "rss": 2036,
+        "build": 56.368415,
+        "bytes": 1601698
+      },
+      "ASM x86-64": {
+        "process": 347.107,
+        "rss": 1988,
+        "build": 8.976518,
+        "bytes": 14480
+      },
+      "Python": {
+        "process": 8066.387,
+        "rss": 10052
+      },
+      "Ruby": {
+        "process": 24017.395,
+        "rss": 13352
+      },
+      "Lua": {
+        "process": 490.847,
+        "rss": 2680
+      }
+    },
+    "between": {
+      "Kern": {
+        "process": 157.813,
+        "rss": 16,
+        "build": 0.242374,
+        "bytes": 596
+      },
+      "Strict": {
+        "process": 156.187,
+        "rss": 16,
+        "build": 0.321007,
+        "bytes": 596
+      },
+      "C": {
+        "process": 361.024,
+        "rss": 1988,
+        "build": 22.757649,
+        "bytes": 14480
+      },
+      "Clang": {
+        "process": 388.618,
+        "rss": 1988,
+        "build": 32.867936,
+        "bytes": 14496
+      },
+      "C++": {
+        "process": 833.792,
+        "rss": 4208,
+        "build": 46.333916,
+        "bytes": 14480
+      },
+      "Rust": {
+        "process": 495.005,
+        "rss": 2352,
+        "build": 98.517011,
+        "bytes": 371376
+      },
+      "Go": {
+        "process": 681.046,
+        "rss": 2040,
+        "build": 57.296519,
+        "bytes": 1601698
+      },
+      "ASM x86-64": {
+        "process": 355.059,
+        "rss": 1988,
+        "build": 8.960063,
+        "bytes": 14480
+      },
+      "Python": {
+        "process": 7632.569,
+        "rss": 9996
+      },
+      "Ruby": {
+        "process": 23712.693,
+        "rss": 13344
+      },
+      "Lua": {
+        "process": 492.837,
+        "rss": 2684
+      }
+    }
+  },
+  "strictBuilds": {
+    "between/C": [
+      69.92,
+      66.87,
+      72.72
+    ],
+    "between/Clang": [
+      101.35,
+      97.23,
+      105.82
+    ],
+    "between/Rust": [
+      302.91,
+      290.01,
+      315.66
+    ],
+    "clamp/C": [
+      89.77,
+      78.66,
+      98.52
+    ],
+    "clamp/Clang": [
+      126.69,
+      112.47,
+      137.87
+    ],
+    "clamp/Rust": [
+      374.68,
+      329.16,
+      409.37
+    ],
+    "median/C": [
+      84.66,
+      79.8,
+      89.44
+    ],
+    "median/Clang": [
+      121.14,
+      114.43,
+      127.8
+    ],
+    "median/Rust": [
+      362.78,
+      342.59,
+      383.17
+    ]
+  },
   "utilities": {
     "literal": {
       "Kern": {

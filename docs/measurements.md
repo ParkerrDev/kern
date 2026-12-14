@@ -2,6 +2,44 @@
 
 See the [20-program Levenshtein run](../evaluation/distance/README.md#full-field) and [command-line benchmarks](../evaluation/cli/README.md) for the inputs and scope of the homepage charts.
 
+## Three programs
+
+The [source study](tokens.md) counts the complete submissions. This follow-up builds or runs those same files for 11 configurations, including the same C programs with two compilers. Each configuration passed all 112 cases. The three functions do very little work. These results say more about tool startup, linking and process overhead than about sustained throughput.
+
+| Program | Kern build | Strict build | GCC build | Clang build | Rust build | Strict ELF |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Clamp | 0.236 ms | 0.252 ms | 23.243 ms | 33.078 ms | 99.232 ms | 580 B |
+| Median | 0.224 ms | 0.261 ms | 22.911 ms | 32.442 ms | 99.802 ms | 588 B |
+| Interval membership | 0.242 ms | 0.321 ms | 22.758 ms | 32.868 ms | 98.517 ms | 596 B |
+
+These are medians of 31 measured blocks after two warmups. The [driver](../bench/matched.py) shuffles all 33 combinations within each block. Each build starts with a new output directory. The [raw record](../bench/matched.json) includes the execution order, tool versions, build settings, source hashes, program hashes, sizes and individual readings. Kern strict checked one exact law per program with the built-in order checker and external solvers disabled. It produced the same executable bytes as regular Kern in each case.
+
+### How much longer did the other compilers take?
+
+Each entry divides the other compiler's elapsed time by strict Kern's time in the same block. The geometric mean of those 31 ratios differs from dividing the two medians. Parentheses give simultaneous 95% intervals across all nine comparisons. The [paired analysis](../evaluation/stats/timings.py) resamples log ratios 10,000 times with seed 20261212 and applies a Bonferroni correction. The intervals describe this shared host and assume independent blocks. They cannot remove background load or differences in the amount of work each tool performs.
+
+| Program | GCC / strict Kern | Clang / strict Kern | rustc / strict Kern |
+| --- | ---: | ---: | ---: |
+| Clamp | 89.77 (78.66 to 98.52) | 126.69 (112.47 to 137.87) | 374.68 (329.16 to 409.37) |
+| Median | 84.66 (79.80 to 89.44) | 121.14 (114.43 to 127.80) | 362.78 (342.59 to 383.17) |
+| Interval membership | 69.92 (66.87 to 72.72) | 101.35 (97.23 to 105.82) | 302.91 (290.01 to 315.66) |
+
+These three Rust comparisons cleared the 100× build target locally. The [larger build studies](../evaluation/builds/README.md) exercise different programs and compiler profiles. No language-wide speed ratio follows from these observations.
+
+### Run conditions
+
+The test used one logical CPU on a shared Intel Core i9-14900HX running Linux x86-64. A low-priority process timed each command from `posix_spawn` through blocking `waitpid`, then checked the status and output. Commands included compiler startup and linking. Rust used an optimized build and a prepared `anyhow` dependency. Go used a warm build cache and one worker. GCC and Clang used `-O2`. GCC linked the assembly submissions against libc. Python, Ruby and Lua have launch and memory results only. File sizes exclude installed libraries. The tools differ in validation, startup, runtime support and optimization.
+
+The first artifact per task and implementation ran the complete input set. Later builds had to produce byte-identical files. Every timed launch had to print the exact answer followed by a newline. The timed inputs were `42`, `73 9 42` and `9 42 73`. Timings include a write to a temporary file. Seven separate [memory observations](../bench/resident.py) used a full pipe to read resident memory at the first output write. This includes shared pages and can miss a higher peak.
+
+With the [Kern revision](https://github.com/ParkerrDev/kern/commit/4448379) used here, install the [benchmark dependencies](../Makefile), place the listed tools on PATH and choose an available CPU. The run used CPU 10. A new run writes to `build/matched.json`. It leaves the published observations intact.
+
+```sh
+make kern
+nice -n 15 taskset -c 10 .venv/bin/python -B bench/matched.py
+python3 -B -c 'from bench import matched as m; import json; print(m.build_intervals(json.loads(m.REPORT.read_bytes())))'
+```
+
 ## Launch time and memory
 
 The latest [launch trial](chain-startup.csv) uses the same GCC, Clang and Rust executables as the [chain build trial](chain-builds.csv). Each program visits every function in the chain. The timer includes process creation, input parsing, the chain, output and exit. Kern also checks its executable at startup. See [file integrity](resilience.md#file-integrity).

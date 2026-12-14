@@ -26,9 +26,12 @@ const standings = (() => {
     measures("Programs", "Source", entries(data.metrics), [
       ["clamp", "tokens", "tokens"], ["median", "tokens", "tokens"], ["between", "tokens", "tokens"]
     ]);
-    measures("Programs", "Clamp", entries(data.metrics), [
+    const performance = [
       ["process", "time", "us"], ["rss", "memory", "KiB"], ["build", "build", "ms"], ["bytes", "bytes", "B"]
-    ]);
+    ];
+    measures("Programs", "Original clamp", entries(data.metrics), performance);
+    for (const [task, runs] of entries(data.matched))
+      measures("Programs", task, entries(runs), performance);
     for (const task of ["induction", "sequences", "sets"]) {
       const proofs = data[task].results.map(([name, wall, tokens, cpu, rss]) => [name, {wall, tokens, cpu, rss}]);
       measures("Proofs", task, proofs, [

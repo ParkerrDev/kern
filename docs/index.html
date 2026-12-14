@@ -102,6 +102,17 @@
             <svg class="i down"><use href="#arrow"/></svg>
           </div>
           <div id="peer-shortcuts" role="group" aria-label="Quick comparisons"></div>
+          <div id="pair-task-options" hidden>
+            <label for="pair-task">Program</label>
+            <div class="selectbox">
+              <select id="pair-task">
+                <option value="clamp">Clamp</option>
+                <option value="median">Median</option>
+                <option value="between">Interval membership</option>
+              </select>
+              <svg class="i down"><use href="#arrow"/></svg>
+            </div>
+          </div>
           <div id="pair-options" hidden>
             <label for="pair-measure">Command-line measure</label>
             <div class="selectbox">
@@ -263,7 +274,7 @@
                 <option value="median">Median</option>
                 <option value="between">Interval membership</option>
               </optgroup>
-              <optgroup label="Clamp only">
+              <optgroup label="Time, memory and size">
                 <option value="build" selected>Compile time</option>
                 <option value="process">Launch through exit</option>
                 <option value="bytes">Executable size</option>
@@ -304,6 +315,18 @@
               </optgroup>
             </select>
             <svg class="i down"><use href="#arrow"/></svg>
+          </div>
+          <div id="program-task-options" hidden>
+            <label for="program-task">Program</label>
+            <div class="selectbox">
+              <select id="program-task">
+                <option value="clamp">Clamp</option>
+                <option value="median">Median</option>
+                <option value="between">Interval membership</option>
+                <option value="original">Original clamp study</option>
+              </select>
+              <svg class="i down"><use href="#arrow"/></svg>
+            </div>
           </div>
           <div id="cpu-options" hidden>
             <label for="cpu-peer">Compare Kern with</label>

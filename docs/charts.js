@@ -75,9 +75,13 @@
     add(words + " words", rows, "cpu", "rss");
   }
   const clamp = Object.entries(kernData.metrics).map(([name, v]) => [name === "Strict" ? "Kern strict" : name, v]);
-  add("Clamp", clamp, "process", "rss");
-  add("Clamp", clamp, "build", "process");
-  add("Clamp", clamp, "build", "bytes");
+  for (const [key, label] of [["clamp", "Clamp"], ["median", "Median"], ["between", "Interval membership"], ["original", "Original clamp"]]) {
+    const rows = key === "original" ? clamp : Object.entries(kernData.matched[key])
+      .map(([name, v]) => [name === "Strict" ? "Kern strict" : name, v]);
+    add(label, rows, "process", "rss");
+    add(label, rows, "build", "process");
+    add(label, rows, "build", "bytes");
+  }
   const programs = Object.values(raceData.oriented.cases).map(v => [v.name, {...v, ...v.large}]);
   add("Pair direction", programs, "ms", "tokens");
   add("Pair direction", programs, "build", "bytes");

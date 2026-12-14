@@ -96,9 +96,11 @@
 // runtimes and compiler configurations separate in the selector.
 (() => {
   const peer = document.getElementById("peer");
+  const program = $("pair-task");
   const measure = document.getElementById("pair-measure");
   const options = document.getElementById("pair-options");
   const query = new URLSearchParams(location.search);
+  if (Object.hasOwn(kernData.matched, query.get("program"))) program.value = query.get("program");
   if (["cpu", "rss"].includes(query.get("measure"))) measure.value = query.get("measure");
   const body = document.querySelector("#paired tbody");
   const field = Object.values(raceData.field.cases);
@@ -135,7 +137,8 @@
   const covered = {
     All: names,
     Tokens: new Set(Object.keys(kernData.metrics)),
-    Clamp: new Set(Object.keys(kernData.metrics).filter(name => Number.isFinite(kernData.metrics[name].process))),
+    Clamp: new Set([...Object.keys(kernData.metrics).filter(name => Number.isFinite(kernData.metrics[name].process)),
+      ...Object.keys(kernData.matched.clamp)]),
     "Word pairs": new Set(field.map(row => row.name)),
     "Command line": new Set(Object.values({...kernData.utilities, ...kernData.cli}).flatMap(Object.keys)),
     Proofs: new Set(proofs.flatMap(([key]) => kernData[key].results.map(row => row[0])))
@@ -194,6 +197,9 @@
     for (const button of shortcuts.children) button.setAttribute("aria-pressed", button.value === name);
     for (const link of directory.children) link.setAttribute("aria-current", link.dataset.name === name);
     const scores = kernData.metrics[name];
+    const runs = kernData.matched[program.value];
+    const hasRun = Object.hasOwn(runs, name);
+    $("pair-task-options").hidden = !hasRun;
     const impl = field.find(row => row.name === name);
     const notes = [];
     body.replaceChildren();
@@ -204,8 +210,20 @@
         ["result", "Tokens / pass"], ["build", "Clamp build"], ["process", "Clamp run"],
         ["rss", "Clamp memory"], ["bytes", "Clamp binary"]]) {
         const [unit, digits] = measures[key];
-        add(label, unit ? "https://github.com/ParkerrDev/kern/blob/master/docs/measurements.md#original-clamp-benchmark-pilot" : "https://github.com/ParkerrDev/kern/blob/master/docs/tokens.md",
-          kernData.metrics.Kern[key], scores[key], unit, digits);
+        const recent = unit && hasRun;
+        const data = recent ? runs : kernData.metrics;
+        const guide = recent ? "measurements.md#three-programs" :
+          unit ? "measurements.md#original-clamp-benchmark-pilot" : "tokens.md";
+        const title = recent ? label.replace("Clamp", program.selectedOptions[0].text) : label;
+        add(title, "https://github.com/ParkerrDev/kern/blob/master/docs/" + guide,
+          data.Kern[key], data[name][key], unit, digits);
+      }
+      if (hasRun) {
+        add(program.selectedOptions[0].text + " tokens", "https://github.com/ParkerrDev/kern/blob/master/docs/tokens.md",
+          kernData.metrics.Kern[program.value], scores[program.value], "", 0);
+        notes.push("Memory is sampled at the first output write.");
+        if (name === "C") notes.push("C uses GCC. See More benchmarks for Clang.");
+        if (name === "ASM x86-64") notes.push("Assembly calls libc for input and output.");
       }
       if (name === "Cobalt") notes.push("Cobalt uses co 0.7.1 with LLVM 16.");
       if (name === "HolyC") notes.push("HolyC uses the Linux hcc port.");
@@ -252,6 +270,8 @@
     if (location.protocol === "https:" || location.protocol === "http:") {
       const url = new URL(location.href);
       url.searchParams.set("compare", peer.value);
+      if ($("pair-task-options").hidden || program.value === "clamp") url.searchParams.delete("program");
+      else url.searchParams.set("program", program.value);
       if (options.hidden || measure.value === "wall") url.searchParams.delete("measure");
       else url.searchParams.set("measure", measure.value);
       url.hash = "compare";
@@ -260,6 +280,7 @@
   }
   peer.addEventListener("change", update);
   measure.addEventListener("change", update);
+  program.addEventListener("change", update);
   compare();
   document.getElementById("compare").hidden = false;
 })();

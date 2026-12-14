@@ -230,6 +230,10 @@ function showCPU(choice) {
 
 function showMetric() {
   const choice = $("metric").value;
+  const task = $("program-task");
+  const physical = ["build", "process", "bytes", "rss"].includes(choice);
+  $("program-task-options").hidden = !physical;
+  const runs = physical && kernData.matched[task.value];
   $("cpu-programs").hidden = $("cpu-options").hidden = !choice.startsWith("cpu-");
   $("scan-download").hidden = !kernData.scans[choice];
   $("compare-options").hidden = !choice.startsWith("compare-");
@@ -266,16 +270,21 @@ function showMetric() {
   const [unit, decimals, description] = (tools ? utilityMeasures : measures)[metric];
   const tokens = unit === "";
   const format = new Intl.NumberFormat("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-  const rows = Object.entries(sweep ? limits : (tools || kernData.metrics))
+  const rows = Object.entries(sweep ? limits : (tools || runs || kernData.metrics))
     .filter(([, scores]) => Number.isFinite(scores[metric]));
   if (!sweep) rows.sort((a, b) => a[1][metric] - b[1][metric]);
   const max = Math.max(...rows.map(([, scores]) => scores[metric]));
   $("method").textContent = description;
+  if (runs && metric === "build")
+    $("method").textContent = "Median of 31 fresh output builds, including compiler startup and linking. Dependencies and caches were prepared. Kern strict checks a separate law.";
+  if (runs && metric === "process")
+    $("method").textContent = "Median of 31 launches through exit, including input parsing and output. These short runs mainly measure process startup.";
   const limitGuide = ["files", "paths", "jpg", "links"].includes(choice) ? "worker-limits" : "search-worker-limits";
   const guide = tools ? "blood.md#" + (sweep ? limitGuide : "work-sharing") : (tokens ? "tokens.md" : "measurements.md");
-  $("method-link").href = "https://github.com/ParkerrDev/kern/blob/master/docs/" + guide;
+  $("method-link").href = "https://github.com/ParkerrDev/kern/blob/master/docs/" + (runs ? "measurements.md#three-programs" : guide);
   $("plot-title").textContent = $("metric").selectedOptions[0].textContent +
-    (tools ? " · " + $("utility-measure").selectedOptions[0].textContent : "");
+    (tools ? " · " + $("utility-measure").selectedOptions[0].textContent :
+      physical ? " · " + task.selectedOptions[0].textContent : "");
   drawBars($("bars"), rows.map(([name, scores]) => [name, scores[metric]]), max,
     score => format.format(score) + unit);
   if (tools) {
@@ -290,6 +299,16 @@ function showMetric() {
       " · Shared Linux x86-64 host. " + mode + capture + missing;
     return;
   }
+  if (runs) {
+    const [ratio, low, high] = kernData.strictBuilds[task.value + "/Rust"];
+    const timing = metric === "build" ? "On this program, rustc took " + ratio.toFixed(1) +
+      "× as long as Kern strict to build. Paired geometric mean, simultaneous 95% interval " +
+      low.toFixed(1) + "× to " + high.toFixed(1) + "×. " : "";
+    $("scope").textContent = timing + "One shared Linux x86-64 laptop. C uses GCC. Clang builds the same C source. Assembly uses libc. " +
+      (metric === "rss" ? "Seven separate reads at output." :
+       metric === "build" || metric === "bytes" ? "Scripts have no separate build or executable." : "Every answer was checked.");
+    return;
+  }
   $("scope").textContent = tokens
     ? "o200k_base · Three small CLI tasks, 112 cases per implementation. Counts submitted text only. No model usage logs."
     : "Clamp only · Intel Core i9-14900HX · Linux x86-64. Strict uses a longer clamp with contracts. " +
@@ -299,6 +318,7 @@ function showMetric() {
 $("cpu-peer").addEventListener("change", showMetric);
 $("cpu-size").addEventListener("change", showMetric);
 $("compare-position").addEventListener("change", showMetric);
+$("program-task").addEventListener("change", showMetric);
 $("metric").addEventListener("change", showMetric);
 $("utility-measure").addEventListener("change", showMetric);
 showCheck();

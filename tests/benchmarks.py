@@ -49,6 +49,53 @@ class Pilot(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(len(ENCODING.encode(Path(path).read_bytes().decode())), expected)
 
+    def test_matched_programs(self):
+        from copy import deepcopy
+        import matched
+        raw = json.loads(matched.REPORT.read_bytes())
+        summaries = matched.summarize(raw)
+        data = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        self.assertEqual(summaries, data["matched"])
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        intervals = matched.build_intervals(raw)
+        self.assertEqual(intervals["family_size"], 9)
+        for key, cell in intervals["cells"].items():
+            self.assertEqual(data["strictBuilds"][key],
+                             [round(v, 2) for v in (cell["ratio"], *cell["simultaneous95"])])
+        page = Page()
+        page.feed(Path("docs/index.html").read_text())
+        self.assertEqual(page.options["program-task"], [*matched.CASES, "original"])
+        self.assertEqual(page.options["pair-task"], list(matched.CASES))
+        self.assertEqual(len(raw["runs"]), 33 * 3 * 11)
+        for task, group in summaries.items():
+            self.assertEqual(raw["images"][task]["Kern"], raw["images"][task]["Strict"])
+            self.assertEqual(raw["sources"][task]["C"], raw["sources"][task]["Clang"])
+            for name, row in group.items():
+                trials = [r for r in raw["runs"] if r[1:3] == [task, name] and r[0] >= 0]
+                self.assertEqual(len(trials), 31)
+                self.assertEqual(median(r[4] for r in trials)/1000, row["process"])
+                self.assertEqual(median(r[5] for r in trials[:7]), row["rss"])
+                if name in matched.SCRIPTS:
+                    self.assertEqual(set(row), {"process", "rss"})
+                else:
+                    self.assertEqual(median(r[3] for r in trials)/1e6, row["build"])
+                    self.assertEqual(row["bytes"], raw["images"][task][name]["bytes"])
+        for change in [
+            lambda d: d["runs"].pop(),
+            lambda d: d["runs"].reverse(),
+            lambda d: d["runs"][70].__setitem__(5, None),
+            lambda d: d["runs"][-1].__setitem__(4, 0),
+            lambda d: d["commands"]["Strict"].remove("--strict"),
+            lambda d: d["images"]["median"].pop("Rust"),
+            lambda d: d["sources"]["clamp"]["Kern"].clear(),
+            lambda d: d.update(scored=True),
+        ]:
+            changed = deepcopy(raw)
+            change(changed)
+            with self.assertRaises(ValueError):
+                matched.summarize(changed)
+
     def test_launch_study(self):
         archive = json.loads(Path("bench/chain-startup.json").read_bytes())
         self.assertFalse(archive["plan"]["scored"])

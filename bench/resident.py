@@ -6,7 +6,7 @@ import subprocess
 import time
 
 
-def at_output(cmd):
+def at_output(cmd, expected=b"42\n"):
     read_end, write_end = os.pipe()
     with os.fdopen(read_end, "rb", buffering=0) as reader, os.fdopen(write_end, "wb", buffering=0) as writer:
         capacity = fcntl.fcntl(write_end, fcntl.F_GETPIPE_SZ)
@@ -35,6 +35,6 @@ def at_output(cmd):
                 if reader.read(capacity) != bytes(capacity):
                     process.kill()
                     raise RuntimeError("unexpected pipe contents")
-            if process.wait(timeout=5) or reader.read() != b"42\n":
+            if process.wait(timeout=5) or reader.read() != expected:
                 raise RuntimeError(cmd)
             return rss
