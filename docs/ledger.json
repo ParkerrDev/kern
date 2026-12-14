@@ -27513,7 +27513,7 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "8951deac9365a97760e3dc2c13e143f150b565ac372ebe063d2ec12c7f999138"
+      "sha256": "7953c256f2cc12a8ae8d1fa75441ea1d227e64c598a560609d50a9b1700fd1d2"
     },
     "task": {
       "label": "Task and I/O rules",
@@ -27533,7 +27533,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "0784772a03ed91aea7928dc5007e43ea61059c6342e5d314f5bf1cce9a3585f8"
+      "sha256": "e4c963a1826185abed2cf4eab1209b3d07fa8ef6c1c9a6496dba80cac2d076dc"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -29253,7 +29253,7 @@
     "leanReplay": {
       "label": "Lean certificate replay and axiom checks",
       "path": "tools/lean_replay.py",
-      "sha256": "2509332ef7a4c90c3e094adfdb42f72cc7b7ab8ee289758785e3c73750d73f42"
+      "sha256": "61c130b2f3e03fb6fdf4593e00c2df538ac8b3797871a602350378a0155e15d3"
     },
     "moduleCheck": {
       "label": "Independent word module checker",

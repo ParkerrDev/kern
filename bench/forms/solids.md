@@ -14,7 +14,7 @@ in 30. The JSON inputs used 55 fewer bytes.
 | JSON construction | 7,287 | 4,781 | 4,781 | 4,770 |
 | OBJ triangles | 68,050 | 45,217 | 45,217 | 32,327 |
 | JSON triangles | 57,906 | 35,153 | 35,153 | 35,419 |
-| Generated Lean certificates | 167,652 | 86,203 | 85,883 | 75,960 |
+| Generated Lean certificates | 93,482 | 44,143 | 43,823 | 48,789 |
 
 [Download the 448 records](../../docs/solid-mesh.csv) or inspect the
 [inputs and checks](../solid_mesh.py). Each row includes a SHA-256 digest
@@ -58,7 +58,20 @@ of the compiler. JSON used fewer tokens than OBJ on all 64 meshes for
 ## Generated proof
 
 The driver verifies [one Lean certificate](../../docs/proofs/Panel.lean)
-per mesh against a fresh build of [Geometry](../../proofs/Geometry.lean).
+per mesh against fresh builds of [Geometry](../../proofs/Geometry.lean)
+and [Triangulation](../../proofs/Triangulation.lean). Lean derives the
+ring and cut sequence from the exported arrays and replays the first
+available ear at each step. This removes the duplicate ring and cuts,
+the list of diagonals and the permutation masks. The writer also omits
+spaces between numbers.
+
+At revision `b6f9ab5` the 64 generated proofs used 86,203 tokens on
+`o200k_base`. The current files use 44,143, a 48.8% reduction. Every
+certificate shrank on all three tokenizers. All 384 construction and
+mesh rows, including their hashes, stayed identical. The 508-triangle
+case fell from 11,260 to 5,132 tokens. Replaying the extra geometry
+checks adds computation.
+
 The count includes the complete generated Lean files, including the
 decoded arrays. It excludes the shared proof library, compiler and
 exporter. Local proof checking does not require sending those files to

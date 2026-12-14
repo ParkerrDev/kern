@@ -122,21 +122,55 @@ volume directly from the faces, even when the vertices and faces arrive
 in a different order. Import returns the canonical solid, so a fresh
 export can use different diagonals or indices.
 
-The optional proof requires Kern's exact vertex and face order. The
-[Lean model](../proofs/Geometry.lean) checks the decoded arrays, coordinate
-and index bounds, cap pairs, wall order, doubled area and determinant sum.
-Opposite internal edges cancel. For each integer point away from vertex
-heights and triangle edge lines, Lean proves that the number of cap
-triangles containing the point equals the boundary winding number.
-The volume identity holds for any horizontal shift of the upper ring.
-The certificate concerns the numbers after parsing. The OBJ decoder,
-the check for a simple outline and the compiler implementation remain
-outside the proof.
+## What the certificate proves
+
+The optional proof requires Kern's exact vertex and face order. Lean
+takes the first half of the decoded vertices as the lower ring and
+recovers the cuts from the lower cap indices. It checks the upper ring,
+the paired caps, both triangles on each wall, the coordinate and index
+bounds and the determinant sum in [Geometry](../proofs/Geometry.lean).
+A horizontal shift of the upper ring leaves the volume unchanged.
+
+[Triangulation](../proofs/Triangulation.lean) checks the normalized ring
+and runs its own model of the compiler's algorithm.
+
+1. Vertices are distinct, the smallest (x,y) pair comes first and edges
+   can meet only at their shared ends. The intersection theorem uses
+   exact rational parameters, including both endpoints.
+2. Starting at the first surviving corner, find the first counterclockwise
+   triangle with no other live corner inside or on its boundary. Remove
+   its middle corner and start again. The ordered triangle list must
+   equal the exported cap. Even a valid square split along the other
+   diagonal fails this check.
+3. Each removal replaces two boundary edges with one diagonal. Lean
+   proves that the diagonal occurs in opposite directions on the two
+   triangles meeting there. For every pair of triangles, a separating
+   edge puts their interiors on opposite sides.
+4. For every rational point, at most one triangle contains it strictly.
+   To count a point on a boundary, Lean applies a consistent half-open
+   rule. It breaks ties to the right, then upward. The resulting count
+   is zero or one and equals the outline's winding number. A point on
+   an internal diagonal counts once.
+
+The model proves that clipping succeeds on every strictly convex
+counterclockwise outline of at least three points. Here every triple
+in order makes a positive turn. On concave outlines the proof checks
+the completed sequence. Proving that every valid concave outline has a
+successful run remains open.
+
+These theorems concern the decoded arrays. The file parser, raw profile
+normalization and correspondence between assembly instructions and the
+model remain outside the proof. Each Lean invocation has a 60-second
+timeout and a 2,048 MiB memory setting. A failed replay produces no
+certificate. Files from the earlier `Geometry.Certified` format establish
+the original bounds, balance and volume claims. Regenerate them to get
+the stronger `Geometry.Verified` theorem.
 
 Run `make geometry-test` for [64 round trips](../tests/native_geometry.py)
 on x86-64 Linux and emulated ARM64 Linux, [reader tests](../tests/forms_solid.py)
 and [proof checks](../tests/mesh_proofs.py). The latter include a 128-corner
-mesh with 508 triangles and altered claims that Lean must reject.
+mesh with 508 triangles, [crossing and boundary cases](../tests/TriangulationCases.lean)
+and altered claims that Lean must reject.
 Run `make wasm-test` with Node to compare the [WebAssembly stream](../tests/wasm_stream.mjs)
 with native output for the panel, ten fixtures and both size limits. Each
 program must also reject a buffer one byte too short without returning

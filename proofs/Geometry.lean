@@ -330,7 +330,7 @@ def regular (p : Point) (t : Triangle) :=
   (t.1.2-p.2 ≠ 0 ∧ t.2.1.2-p.2 ≠ 0 ∧ t.2.2.2-p.2 ≠ 0) ∧
   turn t.1 t.2.1 p ≠ 0 ∧ turn t.2.1 t.2.2 p ≠ 0 ∧ turn t.2.2 t.1 p ≠ 0
 
-private theorem jumpSum (x y z u v w : Int)
+theorem jumpSum (x y z u v w : Int)
     (hx : x ≠ 0) (hy : y ≠ 0) (hz : z ≠ 0)
     (hu : u ≠ 0) (hv : v ≠ 0) (hw : w ≠ 0)
     (positive : 0 < u+v+w) (cancel : u*z + v*x + w*y = 0) :
@@ -465,6 +465,33 @@ theorem shufflePerm (ms : List Nat) (xs : List Arc) : xs.Perm (shuffle ms xs) :=
   | nil => exact .refl _
   | cons m ms ih => exact (bucketPerm xs m).trans (ih _)
 
+theorem certifyBalanced (s : Extrusion) (ring : List Point) (cuts : List Face)
+    (vertices : List Vertex) (faces : List Face) (a whole half : Nat)
+    (sizes : 3 ≤ ring.length ∧ ring.length ≤ 128 ∧ cuts.length+2 = ring.length ∧ 0 < s.height)
+    (vs : vertices = ring.map (lo s) ++ ring.map (hi s))
+    (fs : faces = indices ring.length cuts)
+    (bounds : faces.all (fun f => decide (inRange vertices.length f)) = true)
+    (base : cuts.all (fun f => decide (inRange ring.length f)) = true)
+    (coords : vertices.all (fun v => decide (validVertex v)) = true)
+    (topology : Balanced ring (cuts.map (liftFace ring)))
+    (pos : ∀ t ∈ cuts.map (liftFace ring), 0 < twice t)
+    (measure : area ring = a ∧ 0 < a ∧ a ≤ 8000000000000 ∧ whole < 2^63 ∧ half ≤ 1)
+    (product : (a : Int)*s.height = 2*whole + half)
+    (total : (faces.map (determinant vertices)).sum = 3*(a : Int)*s.height) :
+    Certified s ring cuts vertices faces a whole half := by
+  obtain ⟨areaEq, lower, upper, fits, remainder⟩ := measure
+  refine ⟨sizes, vs, fs, ?_, ?_, ?_, topology, pos, areaEq, lower, upper, fits, remainder, ?_, ?_, ?_⟩
+  · exact fun f mem => of_decide_eq_true (List.all_eq_true.mp bounds f mem)
+  · exact fun f mem => of_decide_eq_true (List.all_eq_true.mp base f mem)
+  · exact fun v mem => of_decide_eq_true (List.all_eq_true.mp coords v mem)
+  · rw [total, Int.mul_assoc, product]
+    omega
+  · rw [volume s topology, areaEq, product]
+    omega
+  · exact fun p => winding p topology pos
+
+/- Compatibility with the first exported files. For new certificates
+   Triangulation derives balance by replaying each ear selection. -/
 theorem certify (s : Extrusion) (ring : List Point) (cuts : List Face) (ds : List Arc) (masks : List Nat)
     (vertices : List Vertex) (faces : List Face) (a whole half : Nat)
     (sizes : 3 ≤ ring.length ∧ ring.length ≤ 128 ∧ cuts.length+2 = ring.length ∧ 0 < s.height)
@@ -484,16 +511,8 @@ theorem certify (s : Extrusion) (ring : List Point) (cuts : List Face) (ds : Lis
   have topology : Balanced ring ts :=
     ⟨ds, (shufflePerm masks _).trans (List.Perm.of_eq edges)⟩
   have pos (t) (mem : t ∈ ts) := of_decide_eq_true (List.all_eq_true.mp turns t mem)
-  obtain ⟨areaEq, lower, upper, fits, remainder⟩ := measure
-  refine ⟨sizes, vs, fs, ?_, ?_, ?_, topology, pos, areaEq, lower, upper, fits, remainder, ?_, ?_, ?_⟩
-  · exact fun f mem => of_decide_eq_true (List.all_eq_true.mp bounds f mem)
-  · exact fun f mem => of_decide_eq_true (List.all_eq_true.mp base f mem)
-  · exact fun v mem => of_decide_eq_true (List.all_eq_true.mp coords v mem)
-  · rw [total, Int.mul_assoc, product]
-    omega
-  · rw [volume s topology, areaEq, product]
-    omega
-  · exact fun p => winding p topology pos
+  exact certifyBalanced s ring cuts vertices faces a whole half sizes vs fs bounds base coords
+    topology pos measure product total
 
 end Geometry
 #print axioms Geometry.certify

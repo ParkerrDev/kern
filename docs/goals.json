@@ -91,9 +91,9 @@
     "id": "SOLID",
     "goal": "Share geometry between 2D drawings and 3D models with precise units, transformations and topology.",
     "evidence": "forms/solid.md",
-    "remaining": "Prove the outline checks and triangulation algorithm correct for every supported input. Measure edit costs and compare held-out constructions with independent modelers. Extend to curves, assemblies and surface formats.",
+    "remaining": "Prove clipping always succeeds on valid concave outlines and connect the assembly and raw input normalization to the Lean model. Measure edit costs and compare held-out constructions with independent modelers. Extend to curves, assemblies and surface formats.",
     "status": "OPEN",
-    "progress": "Kern checks triangles and exposes exact volume to laws. All 64 solids round-tripped on x86-64 Linux and emulated ARM64 Linux and passed Lean replay. Factoring placement cut editable Kern inputs from 6,012 to 4,734 tokens on o200k_base. Compact JSON used 4,781. Mesh and proof costs are separate."
+    "progress": "All 64 solids round-tripped on x86-64 Linux and emulated ARM64 Linux. Lean checked each outline, cut order, non-overlap, coverage and volume. Strictly convex outlines always triangulate in the model. The 64 proof files shrank 48.8% to 44,143 tokens on o200k_base. Editable Kern used 4,734 and compact JSON used 4,781."
   },
   {
     "id": "PATHS",

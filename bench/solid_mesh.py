@@ -11,8 +11,8 @@ from pathlib import Path
 
 from bench.recount import ENCODINGS
 from forms import mesh, solid
-from forms.mesh_proof import certificate
-from tools.lean_replay import PROOFS, check
+from forms.mesh_proof import MODULES, THEOREMS, certificate
+from tools.lean_replay import prepare, verify
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "docs/solid-mesh.csv"
@@ -114,10 +114,7 @@ def representations(work, task, raw):
     if solid.from_obj(obj) != shape or mesh.parse_obj(obj) != numbers:
         raise ValueError("decoded mesh changed")
     proof = certificate(obj, shape)
-    (work/"Certificate.lean").write_text(proof)
-    lines = check(work, "Certificate")
-    if "'checkedMesh' depends on axioms: [propext, Classical.choice, Quot.sound]" not in lines:
-        raise ValueError("unexpected proof dependencies")
+    verify(work, proof, THEOREMS)
     return (("original", "Kern", prior), ("original", "JSON", old_recipe),
             ("construction", "Kern", body), ("construction", "JSON", recipe),
             ("mesh", "OBJ", obj.removesuffix("\n")), ("mesh", "JSON", indexed),
@@ -139,8 +136,7 @@ def report():
         raise ValueError("expected 64 solids")
     with tempfile.TemporaryDirectory() as folder:
         work = Path(folder)
-        (work/"Geometry.lean").write_bytes((PROOFS/"Geometry.lean").read_bytes())
-        check(work, "Geometry", compile_module=True)
+        prepare(work, MODULES)
         for name, raw in cases.items():
             for stage, fmt, text in representations(work, task, raw):
                 data = text.encode()

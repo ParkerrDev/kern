@@ -8,7 +8,7 @@ from fractions import Fraction
 from pathlib import Path
 
 from forms import mesh, mesh_proof, solid
-from tools.lean_replay import PROOFS, check
+from tools.lean_replay import PROOFS, check, prepare, verify
 
 ROOT = PROOFS.parent
 PANEL = ROOT / "docs/proofs/Panel.lean"
@@ -77,26 +77,46 @@ class Import(unittest.TestCase):
 
 
 class Proof(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        cls.work = Path(tmp.name)
+        prepare(cls.work, mesh_proof.MODULES)
+
+    def test_boundary_cases(self):
+        file = "TriangulationCases.lean"
+        (self.work/file).write_bytes((ROOT/"tests"/file).read_bytes())
+        lines = check(self.work, "TriangulationCases")
+        self.assertIn("'Geometry.triangulate_iff' depends on axioms: [propext, Quot.sound]", lines)
+        for theorem in ("convexComplete", "verify"):
+            line = f"'Geometry.{theorem}' depends on axioms: [propext, Classical.choice, Quot.sound]"
+            self.assertIn(line, lines)
+
     def test_replay(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            work = Path(tmp)
-            (work/"Geometry.lean").write_bytes((PROOFS/"Geometry.lean").read_bytes())
-            check(work, "Geometry", compile_module=True)
-            file = work/"Certificate.lean"
-            panel = PANEL.read_text()
-            for text in [panel, *(mesh_proof.certificate(solid.obj(s), s) for s in (
-                    solid.parse("cube 2000000 at -1000000 -1000000 -1000000"),
-                    solid.parse("wedge 9 5 3 at -8 -99 -1234 tilt -44 12"),
-                    solid.extrude(tuple((i, i*i) for i in range(128)), 5)))]:
-                file.write_text(text)
-                self.assertIn("'checkedMesh' depends on axioms: [propext, Classical.choice, Quot.sound]",
-                              check(work, "Certificate"))
-            for old, new in (("78 156 0", "78 155 0"), ("78 156 0", "78 156 1"),
-                             ("((0, 0), 4)", "((0, 0), 3)"), ("(11, 6, 7)", "(11, 7, 6)"),
-                             ("(11, 6, 7)", "(12, 6, 7)"), ("((5, 3), (0, 6))", "((5, 3), (0, 5))"),
-                             ("2605, 1686", "2604, 1686")):
-                with self.subTest(new=new):
-                    self.assertIn(old, panel)
-                    file.write_text(panel.replace(old, new, 1))
-                    with self.assertRaisesRegex(ValueError, "decide"):
-                        check(work, "Certificate")
+        verify(self.work, PANEL.read_text(), mesh_proof.THEOREMS)
+        for shape in (solid.parse("cube 2000000 at -1000000 -1000000 -1000000"),
+                      solid.parse("wedge 9 5 3 at -8 -99 -1234 tilt -44 12"),
+                      solid.extrude(tuple((i, i*i) for i in range(128)), 5)):
+            text = mesh_proof.certificate(solid.obj(shape), shape)
+            verify(self.work, text, mesh_proof.THEOREMS)
+
+    def test_changed_claims(self):
+        panel = PANEL.read_text()
+        for old, new in (("78 156 0", "78 155 0"), ("78 156 0", "78 156 1"),
+                         ("((0,0),4)", "((0,0),3)"), ("(11,6,7)", "(11,7,6)"),
+                         ("(11,6,7)", "(12,6,7)"), ("((5,3),0)", "((5,2),0)"),
+                         ("⟨0,4,(0,0)⟩", "⟨0,4,(1,0)⟩")):
+            with self.subTest(new=new):
+                self.assertIn(old, panel)
+                with self.assertRaisesRegex(ValueError, "decide"):
+                    verify(self.work, panel.replace(old, new, 1), mesh_proof.THEOREMS)
+
+    def test_alternate_diagonal_rejected_by_lean(self):
+        cube = solid.parse("cube 2")
+        text = mesh_proof.certificate(solid.obj(cube), cube)
+        original = "(1,0,3),(7,4,5),(3,2,1),(5,6,7)"
+        other = "(2,1,0),(4,5,6),(3,2,0),(4,6,7)"
+        self.assertIn(original, text)
+        with self.assertRaisesRegex(ValueError, "replay .*baseRing"):
+            verify(self.work, text.replace(original, other), mesh_proof.THEOREMS)
