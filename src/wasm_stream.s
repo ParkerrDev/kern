@@ -707,6 +707,7 @@ w_stream_finish:
     mov r13,[w_state]             # extra void start function for named tasks
     mov r14,[w_count]
     add r14,r13
+    add r14,[w_rows]
     mov edi,offset image
     mov qword ptr [w_bound],offset image_end
     wb 0,97,115,109,1,0,0,0
@@ -915,7 +916,10 @@ w_adapters:
 ws_private_memory:
     wb 5
     w_open
-    wb 1,1
+    mov rax,[w_batch]
+    inc eax
+    call w_byte
+    wb 1
     mov rbx,[t_bytes]
     add rbx,[ws_table_bytes]
     add rbx,65535
@@ -924,7 +928,10 @@ ws_private_memory:
     call w_unsigned
     mov rax,rbx
     call w_unsigned
-    w_close
+    cmp qword ptr [w_batch],0
+    je 1f
+    wb 1,1,0xff,0xff,1            # only memory 1 is growable and public
+1:  w_close
     ret
 
 # Start runs after active data initialization, before any export can be

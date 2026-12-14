@@ -38,11 +38,18 @@ def compile_examples(work):
         source = ROOT / "docs/web" / (name + ".kn")
         files[source.name] = source.read_bytes()
         flags = ["--io"] if name == "rolling" else []
-        for suffix in (("", ":i32") if name == "rolling" else ("",)):
-            library = work / (name + suffix.replace(":", "-") + ".wasm")
-            exports = [arg for method in methods for arg in ("--export", method + suffix)]
+        variants = {"": methods}
+        if name == "rolling":
+            variants["-i32"] = tuple(method + ":i32" for method in methods)
+            variants["-batch"] = variants["-i32"]
+        else:
+            variants["-batch"] = ("rgba", "luma:i32", "mix:i32")
+        for suffix, names in variants.items():
+            library = work / (name + suffix + ".wasm")
+            exports = [arg for method in names for arg in ("--export", method)]
+            batch = ["--batch"] if suffix == "-batch" else []
             subprocess.run([ROOT / "kern", "build", source, "--target", "wasm32",
-                            *flags, *exports, "-o", library], cwd=ROOT, check=True, timeout=30)
+                            *flags, *batch, *exports, "-o", library], cwd=ROOT, check=True, timeout=30)
             files[library.name] = library.read_bytes()
     template = (ROOT / "tools/web_rolling.html").read_text()
     binary = base64.b64encode(files["rolling-i32.wasm"]).decode()

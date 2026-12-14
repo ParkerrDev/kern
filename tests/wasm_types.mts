@@ -71,6 +71,14 @@ background.open()
 import { loadKernLibrary } from '../docs/web/library.mjs'
 
 const colors = await loadKernLibrary('./colors.wasm')
+const batchRGBA = colors.bindMap('rgba', 4)
+const packed: BigInt64Array = batchRGBA.map(new BigInt64Array(8))
+const batchLuma = colors.bindMapI32('luma', 3)
+const shades: Int32Array = batchLuma.prepareMap(2).run()
+// @ts-expect-error Number batches cannot take i64 input
+batchLuma.map(packed)
+// @ts-expect-error Full-width batches require BigInt64Array
+batchRGBA.map(shades)
 const rgba = colors.bind('rgba', 4)
 const pixel: bigint = rgba(8, 10n, 12, 255)
 const empty: bigint = colors.bind('empty', 0)()

@@ -29,6 +29,7 @@ w_export_seen: .skip F_MAX/8
 w_lookup: .skip 1027
 .balign 8
 w_batch: .quad 0
+w_rows: .quad 0                   # one map per explicit export in batch builds
 w_simd: .quad 0
 w_chunks: .quad 0
 ws_chunk_index: .quad 0
@@ -71,9 +72,8 @@ wasm_profile:
     cmp qword ptr [allow_io],0
     je .Lwasm_chunks
     # Named tasks share the checked stream subset, without descriptors.
-    mov rax,[w_batch]
-    or rax,[w_chunks]
-    jnz w_export_usage
+    cmp qword ptr [w_chunks],0
+    jne w_export_usage
     mov qword ptr [w_state],1
     mov qword ptr [stream_mode],1
 .Lwasm_chunks:
@@ -87,7 +87,11 @@ wasm_profile:
     or rax,[symbols_base]
     jnz ws_chunks_usage
 .Lwasm_profile:
-    cmp qword ptr [w_simd],0
+    cmp qword ptr [w_batch],0
+    je 1f
+    mov rax,[w_export_count]
+    mov [w_rows],rax
+1:  cmp qword ptr [w_simd],0
     je 3f
     cmp qword ptr [wasm_target],0
     je w_simd_usage
@@ -110,6 +114,8 @@ wasm_profile:
     or rax,[mapping]
     cmp qword ptr [stream_mode],0
     je 4f
+    cmp qword ptr [w_state],0
+    jne 5f
     or rax,[w_batch]
     jmp 5f
 4:
@@ -837,7 +843,7 @@ w_resolve_exports:
     jmp fail
 
 # rbp = main arity, r15 = main index, r12 = distinct scalar signatures,
-# r13 = number of extra exports with bodies, r14 = total function count.
+# r13 = start or main helpers, r14 = total functions including named maps.
 wasm_finish:
     cmp qword ptr [task_mode],0
     jne w_stream_finish
@@ -852,8 +858,8 @@ wasm_finish:
     jnz 1f
     cmp qword ptr [w_export_count],0
     je .Lneed_main
-    cmp qword ptr [w_batch],0
-    jne .Lneed_main
+    cmp qword ptr [w_simd],0
+    jne w_simd_usage
     xor r13d,r13d
     jmp 2f
 .Lneed_main:
@@ -868,6 +874,7 @@ wasm_finish:
     inc r13
 2:  mov r14,[w_count]
     add r14,r13
+    add r14,[w_rows]
     mov edi,offset image
     mov qword ptr [w_bound],offset image_end
     wb 0,97,115,109,1,0,0,0
@@ -903,8 +910,13 @@ w_signatures:
     jb 1b
     wb 1
     w_open
-    lea rax,[r12+r13]
-    call w_byte
+    mov rax,r12
+    add rax,[w_state]            # start
+    add rax,[w_batch]            # all maps share one signature
+    cmp r13,2
+    jb 1f
+    inc rax                      # render
+1:  call w_byte
     xor ebx,ebx
 3:  cmp byte ptr [w_types+rbx],0
     je 4f
@@ -926,13 +938,12 @@ w_signatures:
 4:  inc ebx
     cmp ebx,W_ARITIES*2
     jb 3b
-    test r13,r13
-    jz 5f
     cmp qword ptr [w_state],0
     je 6f
     wb 0x60,0,0                 # start() -> void
-    jmp 5f
-6:  wb 0x60,1,0x7f,0            # map(count)
+6:  cmp qword ptr [w_batch],0
+    je 5f
+    wb 0x60,1,0x7f,0            # map(count)
     cmp r13,2
     jb 5f
     wb 0x60
@@ -968,39 +979,47 @@ w_declarations:
     cmp rbx,[w_count]
     jb 1b
     mov rax,r12
-2:  cmp rbx,r14
-    jae 3f
+    mov rcx,r13
+2:  test rcx,rcx
+    jz 3f
     call w_byte
     inc eax
-    inc rbx
+    dec rcx
     jmp 2b
-3:  w_close
+3:  mov rax,r12
+    add rax,[w_state]
+    mov rcx,[w_rows]
+    call w_repeat_type
+    w_close
     ret
 w_exports:
     cmp qword ptr [w_state],0
     jne 1f
-    test r13,r13
-    jz 1f
+    cmp qword ptr [w_batch],0
+    je 1f
     # 1 initial page. The maximum keeps checked byte offsets below 2 GiB.
     wb 5,6,1,1,1,0xff,0xff,1
 1:  wb 7
     w_open
     mov rax,[w_export_count]
+    add rax,[w_rows]
+    add rax,[w_batch]            # public scratch memory
     cmp qword ptr [entry],0
     je 2f
-    inc rax
-    test r13,r13
-    jz 2f
     lea rax,[rax+r13+1]
 2:  call w_unsigned
     cmp qword ptr [entry],0
-    je 3f
+    je 2f
     wb 4,'m','a','i','n',0
     mov rax,r15
     call w_unsigned
-    test r13,r13
-    jz 3f
-    wb 6,'m','e','m','o','r','y',2,0
+2:  cmp qword ptr [w_batch],0
+    je 3f
+    wb 6,'m','e','m','o','r','y',2
+    mov rax,[w_state]
+    call w_byte
+    cmp qword ptr [entry],0
+    je 3f
     wb 3,'m','a','p',0
     mov rax,[w_count]
     call w_unsigned
@@ -1013,10 +1032,7 @@ w_exports:
 3:  xor ebx,ebx
 4:  cmp rbx,[w_export_count]
     jae 5f
-    mov r8,[w_export_names+rbx*8]
-    mov r9,[r8]
-    add r9,2                     # omit v_
-    call name_length
+    call w_export_identifier
     mov ecx,edx
     mov eax,edx
     call w_unsigned
@@ -1024,14 +1040,28 @@ w_exports:
     call w_copy
     xor eax,eax                  # function export
     call w_byte
-    mov eax,[w_i32_index+rbx*4]
-    sub eax,1
-    jnc 6f
-    mov rax,[r8+F_CODE]
-6:  call w_unsigned
+    call w_public_index
+    call w_unsigned
     inc rbx
     jmp 4b
-5:  w_close
+5:  xor ebx,ebx
+6:  cmp rbx,[w_rows]
+    jae 7f
+    call w_export_identifier
+    mov r10d,edx
+    lea eax,[rdx+4]
+    call w_unsigned
+    wb 'm','a','p','.'           # map. cannot collide with source identifiers
+    mov rsi,r9
+    mov ecx,r10d
+    call w_copy
+    wb 0
+    lea rax,[rbx+r13]
+    add rax,[w_count]
+    call w_unsigned
+    inc rbx
+    jmp 6b
+7:  w_close
     # JS exposes function arity but no portable type information.
     # List NUL-terminated public names only for the Number interface.
     cmp qword ptr [w_i32_count],0
@@ -1042,10 +1072,7 @@ w_exports:
     xor ebx,ebx
 1:  cmp dword ptr [w_i32_index+rbx*4],0
     je 2f
-    mov r8,[w_export_names+rbx*8]
-    mov r9,[r8]
-    add r9,2
-    call name_length
+    call w_export_identifier
     lea ecx,[rdx+1]
     mov rsi,r9
     call w_copy
@@ -1054,6 +1081,21 @@ w_exports:
     jb 1b
     w_close
 3:  ret
+w_export_identifier:
+    mov r8,[w_export_names+rbx*8]
+    mov r9,[r8]
+    add r9,2                     # omit v_
+    jmp name_length
+
+# rbx is an export ordinal and r8 its descriptor. Bind batches to the
+# same checked public entry, including adapters for internal callers.
+w_public_index:
+    mov eax,[w_i32_index+rbx*4]
+    sub eax,1
+    jnc 1f
+    mov rax,[r8+F_CODE]
+1:  ret
+
 w_code:
     wb 10
     w_open
@@ -1087,35 +1129,128 @@ w_code:
     je 5f
     call ws_start
     jmp 4f
-5:  call w_map
+5:  push r12
+    push r13
+    mov r13,[w_simd]
+    mov r12d,8
+    call w_map
+    pop r13
+    pop r12
     cmp r13,2
     jb 4f
     call w_render
-4:  w_close
+4:  call w_named_maps
+    w_close
+    ret
+
+w_named_maps:
+    save
+    xor r13d,r13d               # only main opts into vector lowering
+    xor ebx,ebx
+1:  cmp rbx,[w_rows]
+    jae 3f
+    mov r8,[w_export_names+rbx*8]
+    mov rbp,[r8+F_COUNT]
+    call w_public_index
+    mov r15,rax
+    mov r12d,8
+    cmp dword ptr [w_i32_index+rbx*4],0
+    je 2f
+    mov r12d,4
+2:  push rbx
+    cmp rbp,1
+    jne 4f
+    call w_unary_map
+    jmp 5f
+4:  call w_map
+5:  pop rbx
+    inc rbx
+    jmp 1b
+3:  done
+
+# Encode a naturally aligned load or store. Bit 6 introduces a memory
+# index in the memarg. Task rows always use memory 1, never memory 0.
+w_map_memarg:
+    cmp r12d,8
+    jne 1f
+    inc eax                      # i32 opcode to i64
+1:  call w_byte
+    bsf eax,r12d                 # log2(word bytes), always 2 or 3
+    cmp qword ptr [w_state],0
+    je w_byte
+    or al,0x40
+    call w_byte
+    wb 1
     ret
 
 # Check the full region before any store. Count is unsigned, so a
 # negative JS i32 is also rejected. Input rows are packed from byte 0.
 # Writing the result prefix in place never reaches a future row.
-w_map:
-    w_open
-    cmp qword ptr [w_simd],0
-    je .Lscalar_map
-    call w_vector_locals
-    jmp .Lmap_size
-.Lscalar_map:
-    wb 1,2,0x7f                  # source and destination byte offsets
-.Lmap_size:
-    wb 0x20,0,0x45,0x04,0x40,0x0f,0x0b
-    wb 0x20,0,0x3f,0,0x41,13,0x74   # count, memory.size << 13
+w_map_region:
+    cmp qword ptr [w_state],0
+    je 1f
+    wb 0x23
+    call ws_seal_index
+    wb 4,0x40,0,0x0b             # even a zero-row call must respect a fault
+1:  wb 0x20,0,0x45,0x04,0x40,0x0f,0x0b
+    wb 0x20,0,0x3f
+    mov rax,[w_state]
+    call w_byte
+    wb 0x41
+    bsf ecx,r12d
+    mov eax,16
+    sub eax,ecx
+    call w_byte
+    wb 0x74                      # capacity in words, before arity division
     cmp rbp,1
     jbe 1f
     wb 0x41
     mov rax,rbp
     call w_signed
     wb 0x6e                     # i32.div_u
-1:  wb 0x4b,0x04,0x40,0,0x0b
-    cmp qword ptr [w_simd],0
+1:  wb 0x4b,0x04,0x40
+    cmp qword ptr [w_state],0
+    je 1f
+    wb 0x41,1,0x24               # invalid raw extent closes a task
+    call ws_seal_index
+1:  wb 0,0x0b
+    ret
+
+# A named unary export overwrites exactly the word it just read. After
+# the capacity check, the byte end fits i32. Carry only one cursor.
+w_unary_map:
+    w_open
+    wb 1,1,0x7f
+    call w_map_region
+    wb 0x20,0,0x41
+    bsf eax,r12d
+    call w_byte
+    wb 0x74,0x21,0,0x03,0x40,0x20,1,0x20,1
+    mov eax,0x28
+    call w_map_memarg
+    wb 0,0x10
+    mov rax,r15
+    call w_unsigned
+    mov eax,0x36
+    call w_map_memarg
+    wb 0,0x20,1,0x41
+    mov rax,r12
+    call w_byte
+    wb 0x6a,0x22,1,0x20,0,0x49,0x0d,0,0x0b,0x0b
+    w_close
+    ret
+
+w_map:
+    w_open
+    test r13,r13
+    je .Lscalar_map
+    call w_vector_locals
+    jmp .Lmap_size
+.Lscalar_map:
+    wb 1,2,0x7f                  # source and destination byte offsets
+.Lmap_size:
+    call w_map_region
+    test r13,r13
     je .Lmap_tail
     call w_vector_loop
 .Lmap_tail:
@@ -1123,22 +1258,31 @@ w_map:
     xor ebx,ebx
 2:  cmp rbx,rbp
     jae 3f
-    wb 0x20,1,0x29,3
-    lea rax,[rbx*8]
+    wb 0x20,1
+    mov eax,0x28
+    call w_map_memarg
+    mov rax,rbx
+    imul rax,r12
     call w_unsigned
     inc ebx
     jmp 2b
 3:  wb 0x10
     mov rax,r15
     call w_unsigned
-    wb 0x37,3,0
+    mov eax,0x36
+    call w_map_memarg
+    wb 0
     test rbp,rbp
     jz 4f
     wb 0x20,1,0x41
-    lea rax,[rbp*8]
+    mov rax,rbp
+    imul rax,r12
     call w_signed
     wb 0x6a,0x21,1
-4:  wb 0x20,2,0x41,8,0x6a,0x21,2
+4:  wb 0x20,2,0x41
+    mov rax,r12
+    call w_byte
+    wb 0x6a,0x21,2
     wb 0x20,0,0x41,1,0x6b,0x22,0,0x0d,0,0x0b,0x0b
     w_close
     ret

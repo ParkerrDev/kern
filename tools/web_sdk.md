@@ -48,6 +48,39 @@ windowSum.bind('reset', 0)()
 
 Run `kern build rolling.kn --target wasm32 --io --export push --export recent --export reset -o rolling.wasm` to rebuild. The task keeps its memory private. Its `main` runs once and must return zero. A trap closes the instance. Use `await loadKernLibrary(windowSum.module)` for fresh state. The rolling example accepts unsigned 16-bit samples, returns a signed BigInt sum and reads ages 0 through 63, newest first.
 
+## Batch a named export
+
+Add `--batch` to a library build. Each requested function or procedure gets a loop that calls the same checked entry once per row, in order. The SDK includes both examples.
+
+```sh
+kern build colors.kn --target wasm32 --batch \
+  --export rgba --export luma:i32 --export mix:i32 -o colors-batch.wasm
+kern build rolling.kn --target wasm32 --io --batch \
+  --export push:i32 --export recent:i32 --export reset:i32 -o rolling-batch.wasm
+```
+
+```js
+import { loadKernLibrary, supportsKernTaskBatches } from './library.mjs'
+
+const colors = await loadKernLibrary('./colors-batch.wasm')
+const luma = colors.bindMapI32('luma', 3)
+const shades = luma.map(Int32Array.of(255, 0, 0, 0, 0, 255)) // 77, 29
+const rgba = colors.bindMap('rgba', 4)
+const pixel = rgba.map(BigInt64Array.of(24n, 128n, 255n, 255n)) // 0xffff8018n
+
+const bulk = supportsKernTaskBatches()
+const meter = await loadKernLibrary(bulk ? './rolling-batch.wasm' : './rolling-i32.wasm')
+const input = Int32Array.of(5, 7, -1, 3)
+const push = meter.bindI32('push', 1)
+const sums = bulk ? meter.bindMapI32('push', 1).map(input) : input.map(x => push(x))
+console.log(sums) // Int32Array [5, 12, -1, 15]
+console.log(meter.bindI32('recent', 1)(0)) // 3
+```
+
+`map` copies the rows and returns an independent result. Supply the count explicitly for a zero-argument method, for example `meter.bindMapI32('reset', 0).map(new Int32Array(), 2)` on the batch build. To reuse storage, call `const block = luma.prepareMap(2)`, fill `block.input` with six signed integers and read the two results from `block.run()`. Every method on one instance shares this scratch space. Copy any borrowed results before refilling it. Prepare again after memory grows.
+
+Only batched tasks require WebAssembly multi-memory. The public buffer is separate from the private task state and tables. The SDK rejects wrong widths, incomplete rows and oversized counts before entering Wasm. A raw extent error traps before the first row. A trap during a row can leave a completed prefix in scratch memory. The SDK throws and a faulted task stays closed, including for empty batches. Create a fresh instance to recover.
+
 ## Count newline bytes
 
 Keep `kern.mjs`, `worker.mjs` and `kern.d.mts` together. Serve the files with your application. Use `application/wasm` for the modules and a JavaScript content type for the bindings. In a browser module, choose a scalar or vector implementation automatically.

@@ -29,6 +29,12 @@ def schedule(reverse, labels):
     return result[3:]
 
 
+def before_batches(files):
+    loader = SRC / "history/63022c6/library.mjs"
+    files["docs/web/library.mjs"] = identity(loader.read_bytes())["sha256"]
+    return files
+
+
 def archived(files):
     # The i64 runs predate the new build mode and the width-aware loader.
     files["bench/web/events.py"] = "60937747acd77e072ff7e6d7c11ddb416daf9d4d1f4f6d8deca4c884790a43f1"
@@ -88,7 +94,7 @@ def validate(runs, rebuilt):
     check_runs(runs, list(LABELS), COUNT, runs[0], modules, archived(sources()))
 
 
-def check_runs(runs, labels, count, reference, modules, fingerprints):
+def check_runs(runs, labels, count, reference, modules, fingerprints, *, allow_zero=False):
     for reverse, run in enumerate(runs):
         if (run["reverse"] is not bool(reverse) or run["sources"] != fingerprints or
                 run["modules"] != modules or run.get("versions") != reference.get("versions") or
@@ -102,7 +108,8 @@ def check_runs(runs, labels, count, reference, modules, fingerprints):
                     list(engine["samples"]) != labels):
                 raise ValueError(f"Missing or unmatched event checks in {name}")
             for label, times in engine["samples"].items():
-                if len(times) != ROUNDS or any(type(t) not in (float, int) or not isfinite(t) or t <= 0 for t in times):
+                if len(times) != ROUNDS or any(type(t) not in (float, int) or not isfinite(t) or
+                                               t < 0 or (t == 0 and not allow_zero) for t in times):
                     raise ValueError(f"Invalid event times in {name} for {label}")
 
 
@@ -194,7 +201,7 @@ def number_tables(table, runtimes, rebuilt=False):
     modules = check_code(runs, NUMBER_MODULES, NUMBERS, rebuilt)
     check_previous(modules["Kern"], "i32")
     check_previous(modules["Kern i64"], "i64")
-    check_runs(runs, list(NUMBER_LABELS), COUNT, runs[0], modules, sources(True))
+    check_runs(runs, list(NUMBER_LABELS), COUNT, runs[0], modules, before_batches(sources(True)))
     versions = ", ".join(f'{runtimes[k]} {v["version"]}' for k, v in runs[0]["engines"].items())
     risks = sorted({risk for run in runs for risk in run["conditions"]["risks"]})
     methods = ("Kern", *PEERS, "JavaScript")

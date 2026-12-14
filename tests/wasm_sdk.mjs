@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { loadKern, loadKernStream, supportsKernSIMD } from './kern.mjs'
-import { loadKernLibrary } from './library.mjs'
+import { loadKernLibrary, supportsKernTaskBatches } from './library.mjs'
 import { loadKernChunks } from './chunks.mjs'
 
 const read = name => readFile(new URL(name, import.meta.url))
@@ -27,6 +27,21 @@ assert.equal(colors.bind('luma',3)(255,0,0), 77n)
 assert.equal(colors.bind('mix',3)(0,255,128), 128n)
 assert.throws(() => colors.bind('channel',1), TypeError)
 
+const packed = await loadKernLibrary(await read('colors-batch.wasm'))
+assert.deepEqual(WebAssembly.Module.imports(packed.module), [])
+assert.deepEqual([...packed.bindMapI32('luma',3).map(Int32Array.of(255,0,0,0,0,255))],[77,29])
+assert.deepEqual([...packed.bindMap('rgba',4).map(BigInt64Array.of(24n,128n,255n,255n))],[0xffff8018n])
+assert.deepEqual([...packed.bindMapI32('mix',3).map(Int32Array.of(0,255,128))],[128])
+if (supportsKernTaskBatches()) {
+  const bulk = await loadKernLibrary(await read('rolling-batch.wasm'))
+  assert.deepEqual(WebAssembly.Module.imports(bulk.module), [])
+  const sums = bulk.bindMapI32('push',1).map(Int32Array.of(5,7,-1,3))
+  const readback = bulk.bindMapI32('recent',1).prepareMap(3)
+  readback.input.set([0,1,2])
+  assert.deepEqual([...readback.run()],[3,7,5])
+  assert.deepEqual([...sums],[5,12,-1,15])
+  assert.equal(bulk.bindI32('reset',0)(),0)
+}
 const rolling = await loadKernLibrary(await read('rolling.wasm'))
 assert.deepEqual(WebAssembly.Module.imports(rolling.module), [])
 assert.deepEqual(Object.keys(rolling.instance.exports), ['push','recent','reset'])

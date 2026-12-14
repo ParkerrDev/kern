@@ -2,7 +2,7 @@
 from statistics import median
 
 from counter_memory import identity
-from events_report import check_runs, check_sdk, paired
+from events_report import before_batches, check_runs, check_sdk, paired
 from normalize_report import read
 from signs import BASE, COUNT, LEAF, MODES, PEERS, RESULT, SIGNED, STUDIES, WIDTHS, fingerprints, schedule
 
@@ -18,7 +18,9 @@ HEADINGS = {
 
 def validate(runs, rebuilt, base):
     programs, _, labels = schedule(base)
-    files = fingerprints()
+    files = before_batches(fingerprints())
+    # The measured SDK had 16 modules, before the two batch examples.
+    files["bench/web/footprint.py"] = "2d4257483d8d35e5dac056ae2cb1fcd3836e3ec486a36f1cca8b60daa6ecaae8"
     if base == BASE:
         # The first schedules predate selection of the baseline by archive hash.
         files["bench/web/signs.py"] = "ee2576c9815009f5b69245a13272d1923866094918fd31af07c46845a61f3614"

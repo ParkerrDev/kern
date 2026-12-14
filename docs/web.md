@@ -8,7 +8,7 @@ Compile checked Kern functions, [stateful procedures](#keep-state-between-events
 
 [Download the SDK](downloads/kern-web.zip) · [SHA-256](downloads/kern-web.sha256)
 
-Extract the archive and open `kern-web.html` to run the shader offline. The SDK includes JavaScript and TypeScript bindings, original Kern sources, sixteen compiled modules and four offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
+Extract the archive and open `kern-web.html` to run the shader offline. The SDK includes JavaScript and TypeScript bindings, original Kern sources, eighteen compiled modules and four offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
 
 To rebuild, run `python3 tools/web_sdk.py` from the checkout with Node and the solver installed. The build verifies the extracted archive before replacing `build/kern-web.zip`. Add `--check` to compare against the repository copy or `--stage` to refresh the local files in `docs/downloads`.
 
@@ -66,7 +66,7 @@ console.log(luma(255, 0, 0)) // 77n
 
 The wrapper checks the name and arity at bind time and each argument at call time. The same module works in Node with `await readFile('build/colors.wasm')`. For direct BigInt calls use `colors.instance.exports.mix(0n, 255n, 128n)`. Supply trusted Kern modules. The wrapper cannot verify arbitrary Wasm signatures.
 
-- A pure library can omit `main`. If present, `main` is always public. Only `main` drives `--batch`, its SIMD variant and the existing worker API. The names `main`, `memory`, `map` and `render` are reserved.
+- A pure library can omit `main`. If present, `main` is always public. `--batch` maps [each named export](#batch-a-named-export). Only `main` drives rendering, the SIMD row loop and the existing worker API. The names `main`, `memory`, `map` and `render` are reserved.
 - Both `check` and `build` require unrestricted i64 parameters and an i64 result for each named `fn`. Helpers with `req`, refined parameters or other types remain private. Unknown and duplicate names fail before publication.
 - Use contracts, inline laws or `--laws` to check a library. The `--spec` and `--strict` checks target only `main` and cannot be combined with `--export`.
 
@@ -119,7 +119,7 @@ reset()
 
 - Declare signed i64 procedures with up to 32 arguments and an i64 result. Only the requested names are public. The same reserved names apply as for a pure library. Private procedures can use other task types.
 - End the task with `proc main()`. Wasm runs it once during instantiation, after loading constant tables. A trap or a nonzero status rejects instantiation. No caller can invoke it again.
-- The compiler sizes private memory for declared storage and tables. The module imports nothing and exposes no memory. `--io` selects the task language. Descriptor operations such as `read`, `write`, `number` and `byte` are rejected. Use `--simd` with a supported vector operation. Keep `--batch`, `--stream` and `--chunks` for their own interfaces.
+- The compiler sizes private memory for declared storage and tables. The module imports nothing. A batch build exposes only a separate scratch memory. `--io` selects the task language. Descriptor operations such as `read`, `write`, `number` and `byte` are rejected. Use `--simd` with a supported vector operation. The stream and chunk interfaces are separate builds.
 - A trap during a method closes every entry point, including a user-defined reset. Instantiate the module again to recover. A caught task error or a normal return, including a negative result, permits the next call. The SDK rejects invalid argument counts and values before entering Wasm. The default exports take and return BigInts when called directly.
 - A synchronous call runs on the calling thread. Use a worker for expensive or potentially unbounded work. [Compare one call per event with buffering many events](../bench/web#rolling-sum).
 
@@ -134,6 +134,39 @@ The rolling sum also rejects readings outside 0 through 65535 before updating th
 A replacement such as `total = total - values[cursor] + x` followed by `values[cursor] = x` preserves the difference between the total and the sum of the cells. The [compiler](../src/wasm_balance.s) uses that fact even if a reset leaves old samples in the array. With 64 cells holding at most 65535 each, the sum is at most 4,194,240. After zeroing the total, its difference from the sum lies between −4,194,240 and zero. Removing one reading and inserting its replacement therefore keep the intermediate and final totals within signed 32-bit range.
 
 The optimization requires an exact match for both statements, the same proven index, a bounded input and a single nonzero assignment to the total. The compiler checks all array writers, including aliases. A separate procedure may change the cells if it has no calls to other procedures and ends by zeroing the total before its only return. An unknown writer, an excessive bound or a different index keeps runtime checks. The [Lean proof](../proofs/WasmSigned.lean) covers the arithmetic given these conditions. The [tests](../bench/web/check_balance.mjs) check the compiler against the previous compiler and a BigInt model. See [the measured costs](../bench/web#private-totals).
+
+## Batch a named export
+
+Add `--batch` to a library build. Each requested function or procedure gets a loop that calls the same checked entry once per row, in order. The SDK includes both examples.
+
+```sh
+./kern build docs/web/colors.kn --target wasm32 --batch \
+  --export rgba --export luma:i32 --export mix:i32 -o build/colors-batch.wasm
+./kern build docs/web/rolling.kn --target wasm32 --io --batch \
+  --export push:i32 --export recent:i32 --export reset:i32 -o build/rolling-batch.wasm
+```
+
+```js
+import { loadKernLibrary, supportsKernTaskBatches } from './library.mjs'
+
+const colors = await loadKernLibrary('./colors-batch.wasm')
+const luma = colors.bindMapI32('luma', 3)
+const shades = luma.map(Int32Array.of(255, 0, 0, 0, 0, 255)) // 77, 29
+const rgba = colors.bindMap('rgba', 4)
+const pixel = rgba.map(BigInt64Array.of(24n, 128n, 255n, 255n)) // 0xffff8018n
+
+const bulk = supportsKernTaskBatches()
+const meter = await loadKernLibrary(bulk ? './rolling-batch.wasm' : './rolling-i32.wasm')
+const input = Int32Array.of(5, 7, -1, 3)
+const push = meter.bindI32('push', 1)
+const sums = bulk ? meter.bindMapI32('push', 1).map(input) : input.map(x => push(x))
+console.log(sums) // Int32Array [5, 12, -1, 15]
+console.log(meter.bindI32('recent', 1)(0)) // 3
+```
+
+`map` copies the rows and returns an independent result. Supply the count explicitly for a zero-argument method, for example `meter.bindMapI32('reset', 0).map(new Int32Array(), 2)` on the batch build. To reuse storage, call `const block = luma.prepareMap(2)`, fill `block.input` with six signed integers and read the two results from `block.run()`. Every method on one instance shares this scratch space. Copy any borrowed results before refilling it. Prepare again after memory grows.
+
+Only batched tasks require WebAssembly multi-memory. The public buffer is separate from the private task state and tables. The SDK rejects wrong widths, incomplete rows and oversized counts before entering Wasm. A raw extent error traps before the first row. A trap during a row can leave a completed prefix in scratch memory. The SDK throws and a faulted task stays closed, including for empty batches. Create a fresh instance to recover.
 
 ## Process many rows
 
@@ -437,16 +470,17 @@ The [compiler](../src/wasm_stream.s) can forward a final `write(1,input,start,co
 
 ## Batch ABI
 
-For pure functions `--batch` adds linear memory. Memory starts at one 64 KiB page and can grow to 32,767 pages. The caller grows it before invoking the raw exports. The wrapper handles this automatically.
+`--batch` adds public scratch memory at index 0 in pure modules and index 1 in tasks. Memory starts at one 64 KiB page and can grow to 32,767 pages. The caller grows it before invoking the raw exports. The wrapper handles this automatically.
 
 | Export | Input and output |
 | --- | --- |
 | `main(...i64) → i64` | Same checked function as a scalar build. |
 | `memory` | Little-endian scratch space from byte zero. No Kern tables, private arrays or call frames are stored here. |
 | `map(count: i32)` | Read `count` interleaved rows, each containing one i64 per parameter. Write `count` consecutive i64 results in place from byte zero. Reserve `8 × count × max(1, arity)` bytes. |
-| `render(width: i32, height: i32, ...i64)` | Available for two or more parameters. Call `main(x,y,...uniforms)` in row order, storing the low 32 bits as red, green, blue, alpha. Reserve `4 × width × height` bytes. |
+| `map.NAME(count: i32)` | Same packing as `map`. Reserve `width × count × max(1, arity)` bytes at offset 0. Width is 4 for `NAME:i32` and 8 otherwise. Each row produces one result of that width. |
+| `render(width: i32, height: i32, ...i64)` | Available for a pure `main` with two or more parameters. Call `main(x,y,...uniforms)` in row order, storing the low 32 bits as red, green, blue, alpha. Reserve `4 × width × height` bytes. |
 
-The raw loops treat sizes as unsigned i32. A zero extent does no work. Oversize requests trap before any write. The helper rejects nonpositive image dimensions. Very long folds or large images can occupy an entire thread. Budget work on the host.
+The [row bounds proof](../proofs/WasmChunks.lean) checks that the output prefix cannot overwrite unread rows and byte offsets fit below 2 GiB after the capacity check. The raw loops treat sizes as unsigned i32. A zero extent does no work. Oversize requests trap before any write. The helper rejects nonpositive image dimensions. Very long folds or large images can occupy an entire thread. Budget work on the host.
 
 ## Scope and verification
 

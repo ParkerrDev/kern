@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { loadKernLibrary } from '../docs/web/library.mjs'
+import { loadKernLibrary, supportsKernTaskBatches } from '../docs/web/library.mjs'
 import { loadKern, supportsKernSIMD } from '../docs/web/kern.mjs'
 
 const dir = mkdtempSync('build/wasm-')
@@ -512,6 +512,13 @@ async function taskLibraries() {
     proc main(){return 0;}}`
   for (const mode of [[],['--simd']]) {
     const code = compile(program(parser),[...args('filter','digit','last'),...mode])
+    if (supportsKernTaskBatches()) {
+      const bulk = await loadKernLibrary(compile(program(parser),
+        [...args('filter','digit:i32','last'),...mode,'--batch']))
+      assert.deepEqual([...bulk.bindMap('filter',0).map(new BigInt64Array(),2)],[127n,127n])
+      assert.deepEqual([...bulk.bindMapI32('digit',1).map(Int32Array.of(65,57))],[-22,9])
+      assert.equal(bulk.bind('last',0)(),127n)
+    }
     const f = (await loadKernLibrary(code)).instance.exports
     assert.equal(f.filter(),127n)
     assert.equal(f.digit(65n),-22n)
@@ -529,12 +536,21 @@ async function taskLibraries() {
   const many = await load('task {'+procs+' proc main(){return method129()-129;}}',...names.slice().reverse())
   for (const [i,name] of names.entries()) assert.equal(many.bind(name,0)(),BigInt(i))
 
+  if (supportsKernTaskBatches()) {
+    const code = compile(program('task {'+procs+' proc main(){return method129()-129;}}'),
+      ['--batch',...args(...names.slice().reverse())])
+    const maps = await loadKernLibrary(code)
+    for (const [i,name] of names.entries()) {
+      assert.deepEqual([...maps.bindMap(name,0).prepareMap(2).run()],[BigInt(i),BigInt(i)])
+    }
+  }
+
   const valid = 'task {proc f(){return 0;}proc main(){return 0;}}'
   const named = [...target,...args('f')]
   for (const name of ['f','main','memory','map','render','missing']) {
     rejectExport(valid,'E08',[...named,...exportsFor(name)])
   }
-  for (const option of ['--batch','--stream','--chunks','--simd','--raw']) {
+  for (const option of ['--stream','--chunks','--simd','--raw']) {
     rejectExport(valid,'E08',[...named,option])
   }
   for (const member of ['var f;', 'buf f[8];','proc f(x:u64){return bitcast_i64(x);}',
@@ -549,6 +565,97 @@ async function taskLibraries() {
   }
   rejectExport(valid.replace('proc main','proc unused(){return 0;}proc main'),'E16',named)
   console.log('Stateful Wasm exports, private storage, initializers and fault isolation passed')
+}
+
+async function namedBatches() {
+  const trap = WebAssembly.RuntimeError
+  const flags = ['--batch',...exportsFor('rgba','luma:i32','mix')]
+  run('./kern',['check','docs/web/colors.kn',...target,...flags])
+  const colors = await loadKernLibrary(compile('docs/web/colors.kn',flags))
+  const gray = colors.bindMapI32('luma',3)
+  assert.equal(colors.instance.exports.main,undefined)
+  assert.deepEqual([...gray.map(Int32Array.of(255,0,0,0,255,0))],[77,149])
+  assert.deepEqual([...colors.bindMap('rgba',4).map(BigInt64Array.of(0n,0n,0n,255n))],[0xff000000n])
+  assert.throws(()=>gray.map(Int32Array.of(1,2)),TypeError)
+  assert.throws(()=>colors.instance.exports['map.luma'](5462),trap)
+  assert.equal(gray.map(new Int32Array(3*5461)).length,5461)
+  const plain = await loadKernLibrary(compile('docs/web/colors.kn',flags.slice(1)))
+  assert.throws(()=>plain.bindMap('mix',3),TypeError)
+
+  if (!supportsKernTaskBatches()) {
+    console.log('No multi-memory, skipping batched tasks')
+    return
+  }
+  const args = ['--io','--batch',...exportsFor('push:i32','recent','reset:i32')]
+  const file = 'docs/web/rolling.kn'
+  run('./kern',['check',file,...target,...args])
+  const lib = await loadKernLibrary(compile(file,args))
+  const api = lib.instance.exports
+  assert.deepEqual(WebAssembly.Module.imports(lib.module),[])
+  assert.deepEqual(Object.keys(api),['memory','push','recent','reset','map.push','map.recent','map.reset'])
+  assert.throws(()=>lib.bind('map.push',1),TypeError)
+  assert.throws(()=>lib.bindMap('push',1),TypeError)
+  assert.throws(()=>lib.bindMapI32('recent',1),TypeError)
+  assert.throws(()=>lib.bindMapI32('push',2),TypeError)
+  const push = lib.bindMapI32('push',1), recent = lib.bindMap('recent',1)
+  for (const count of [-1,0.25,NaN,Infinity,2**29,2**32]) {
+    assert.throws(()=>push.prepareMap(count),RangeError)
+  }
+  for (const input of [null,[9],Uint32Array.of(9),BigInt64Array.of(9n)]) {
+    assert.throws(()=>push.map(input),TypeError)
+  }
+  assert.throws(()=>push.map(Int32Array.of(9),2),TypeError)
+  const saved = push.map(Int32Array.of(7,8,-1,65536,9))
+  assert.deepEqual([...saved],[7,15,-1,-1,24])
+  const borrowed = push.prepareMap(16384)
+  borrowed.input.fill(1)
+  assert.equal(borrowed.run().at(-1),64)
+  const ages = recent.prepareMap(8193)
+  assert.throws(()=>borrowed.run(),/grew/)
+  ages.input.fill(63n)
+  assert.ok(ages.run().every(x=>x===1n))
+  new Uint8Array(api.memory.buffer).fill(255)
+  assert.equal(api.push(5),68)
+  assert.deepEqual([...recent.map(BigInt64Array.of(0n,1n,63n,64n))],[5n,1n,1n,-1n])
+  assert.deepEqual([...saved],[7,15,-1,-1,24])
+  assert.deepEqual([...lib.bindMapI32('reset',0).map(new Int32Array(),3)],[0,0,0])
+  assert.equal(api.recent(0n),0n)
+
+  for (const [key,n] of [['push',-1],['push',16385],['recent',8193],['reset',16385]]) {
+    const app = new WebAssembly.Instance(lib.module).exports
+    const words = new Int32Array(app.memory.buffer)
+    words.fill(18)
+    assert.throws(()=>app['map.'+key](n),trap)
+    assert.ok(words.every(x=>x===18))
+    assert.throws(()=>app.reset(),trap)
+    assert.throws(()=>app['map.push'](0),trap)
+  }
+  const source = `list tags { 9 8 7 6 5 4 3 2 1 0 }
+    task {var value;buf b[70000];
+      proc bump(x){value=x+1;return value;}
+      proc sum(x,y){return bump(x)+y;}
+      proc index(n){return b[n];}
+      proc divide(n){return value/n;}
+      proc main(){b[69999]=tags[2];return bump(-1);}}`
+  const code = compile(program(source),['--io','--batch',...exportsFor('sum','bump:i32','index','divide')])
+  const mod = new WebAssembly.Module(code)
+  for (const [name,bad] of [['sum',[hi,1n]],['index',[70000n]],['divide',[0n]]]) {
+    const task = await loadKernLibrary(mod)
+    const ok = task.bindMap('sum',2)
+    assert.deepEqual([...ok.map(BigInt64Array.of(2147483647n,0n,5n,6n))],[2147483648n,12n])
+    assert.equal(task.bind('index',1)(69999),7n)
+    assert.throws(()=>task.bindMap(name,bad.length).map(BigInt64Array.from(bad)),trap)
+    assert.throws(()=>ok.prepareMap(0).run(),trap)
+    assert.throws(()=>task.bindI32('bump',1)(1),trap)
+  }
+  const fresh = await loadKernLibrary(mod)
+  const rows = fresh.bindMapI32('bump',1).prepareMap(3)
+  rows.input.set([2,2147483647,5])
+  assert.throws(()=>rows.run(),trap)
+  assert.deepEqual([...rows.input],[3,2147483647,5])
+  assert.throws(()=>fresh.instance.exports.index(0n),trap)
+  assert.throws(()=>rows.run(),trap)
+  console.log('Named Wasm batches, private memory, growth and fault closure passed')
 }
 
 async function numberExports() {
@@ -574,6 +681,7 @@ async function numberExports() {
     for (const name of ['above','below']) assert.throws(lib.bindI32(name,0),WebAssembly.RuntimeError)
     assert.equal(lib.bind('full',1)(hi),hi)
     if (options.length) {
+      assert.deepEqual([...lib.bindMap('main',2).map(BigInt64Array.of(3n,5n))],[5n])
       const kernel = await loadKern(lib.module)
       assert.deepEqual([...kernel.map(BigInt64Array.of(lo,hi,0n,-1n))],[hi,0n])
     }
@@ -596,6 +704,14 @@ async function numberExports() {
     const narrow = all.bindI32('small'+n,n)
     const wide = all.bind('wide'+n,n)
     assert.equal(BigInt(narrow(...values)),wide(...values))
+    for (const [fn, rows, Type] of [[narrow,all.bindMapI32('small'+n,n),Int32Array],
+                                    [wide,all.bindMap('wide'+n,n),BigInt64Array]]) {
+      const cast = Type === Int32Array ? Number : BigInt
+      const cases = [values,...values.map((_,i)=>values.map((x,j)=>i===j ? 1000+i : x))]
+      const input = Type.from(cases.flat(),cast)
+      assert.deepEqual([...rows.map(input,cases.length)],cases.map(row=>fn(...row)))
+      assert.deepEqual([...input],cases.flat().map(cast))
+    }
     for (let i=0;i<n;i++) {
       const one = values.slice()
       one[i] = 2147483647
@@ -623,6 +739,16 @@ async function numberExports() {
   const sum = (await loadKernLibrary(compile(file,['--io',...exportsFor('sum:i32')]))).bindI32('sum',32)
   assert.throws(()=>sum(...params),RangeError)
   assert.equal(sum(...params.map((_,i)=>i)),496)
+  if (supportsKernTaskBatches()) {
+    const flags = ['--io','--batch',...exportsFor('sum:i32')]
+    const many = await loadKernLibrary(compile(file,flags))
+    const block = many.bindMapI32('sum',32).prepareMap(512)
+    block.input.set(Int32Array.from({length:16384},(_,i)=>i))
+    const results = block.run()
+    assert.ok(results.every((x,i)=>x===i*1024+496))
+    assert.throws(()=>many.instance.exports['map.sum'](513),WebAssembly.RuntimeError)
+    assert.throws(()=>block.run(),WebAssembly.RuntimeError)
+  }
 
   for (const name of ['id','id:i32','main:i32','memory:i32','map:i32','render:i32','id:u32','id:i32:i32',':i32']) {
     rejectExport('fn id(x) = x','E08',[...target,...exportsFor('id:i32',name)])
@@ -700,7 +826,7 @@ async function libraries() {
     rejectExport(restricted,'E08',[...target,...exportsFor('ok',name)])
   }
   const named = [...target,...exportsFor('ok')]
-  rejectExport(restricted,'E05',[...named,'--batch'])
+  rejectExport(restricted,'E08',[...named,'--batch','--simd'])
   rejectExport(restricted,'E08',exportsFor('ok'))
   rejectExport(restricted,'E08',[...named,'--io','--stream'])
   rejectExport(restricted,'E08',[...named,'--spec','examples/specs/clamp.kn'])
@@ -1044,6 +1170,7 @@ try {
   leafEntries()
   privateTotals()
   await taskLibraries()
+  await namedBatches()
   await libraries()
   await vectorBatches()
   await language()

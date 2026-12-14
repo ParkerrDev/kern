@@ -313,4 +313,21 @@ theorem slotIncrement (x : BitVec 64) (k bound : Nat) (literal : k < 2^63)
     (bound ≤ (2^64 - 1) - k → x.toNat + k < 2^64) := by
   omega
 
+/- Packed maps count rows before multiplying by their stride. Use a
+   stride of one word for a zero-argument function's output. -/
+theorem packedRows (pages width arity count row : Nat)
+    (pageLimit : pages ≤ 32767) (word : width = 4 ∨ width = 8)
+    (fits : count ≤ (pages * 65536 / width) / max 1 arity)
+    (current : row < count) :
+    (row + 1) * width ≤ (row + 1) * max 1 arity * width ∧
+    (row + 1) * max 1 arity * width ≤ count * max 1 arity * width ∧
+    count * max 1 arity * width ≤ pages * 65536 ∧ pages * 65536 < 2^31 := by
+  have one : 1 ≤ max 1 arity := by omega
+  have outputs := Nat.mul_le_mul_left (row + 1) one
+  rw [Nat.mul_one] at outputs
+  have rows := (Nat.le_div_iff_mul_le one).mp fits
+  have bytes := (Nat.le_div_iff_mul_le (by omega : 0 < width)).mp rows
+  exact ⟨Nat.mul_le_mul_right width outputs,
+    Nat.mul_le_mul_right width (Nat.mul_le_mul_right _ current), bytes, by omega⟩
+
 end WasmChunks

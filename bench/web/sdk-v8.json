@@ -78,6 +78,12 @@
       }
     },
     "current": {
+      "colors-batch.wasm": {
+        "sha256": "72299dbded96bbfac89d44e8f6210641ac71958c2b71c563f129f7229ad53ec3",
+        "functions": 9,
+        "instruction_bytes": 2096,
+        "no_inlining": 1584
+      },
       "colors.wasm": {
         "sha256": "c9bea83349b84a2633f0acb24cc1abc0006cf0da5bf1520b209880def5e90212",
         "functions": 4,
@@ -137,6 +143,12 @@
         "functions": 3,
         "instruction_bytes": 1092,
         "no_inlining": 1092
+      },
+      "rolling-batch.wasm": {
+        "sha256": "b2351872d24cea15353b4d72a96adfec6c6a73ad691027c2acfc51a1c39952f2",
+        "functions": 9,
+        "instruction_bytes": 3076,
+        "no_inlining": 1704
       },
       "rolling-i32.wasm": {
         "sha256": "08107d5577053d1f65822f467c041bf49fee4801c1c3fe851b1329847019ce4a",

@@ -175,6 +175,33 @@ def test_library(page, output):
     }""", list(output.read_bytes()))
 
 
+def test_batches(page):
+    with ZipFile(ROOT / "downloads/kern-web.zip") as sdk:
+        programs = [list(sdk.read(f"kern-web/{name}-batch.wasm")) for name in ("colors", "rolling")]
+    assert page.evaluate("""async ([colors,rolling]) => {
+      const {loadKernLibrary,supportsKernTaskBatches} = await import('./library.mjs')
+      const lib = await loadKernLibrary(new Uint8Array(colors))
+      const rgba = lib.bindMap('rgba',4).map(BigInt64Array.of(24n,128n,255n,255n))
+      const gray = lib.bindMapI32('luma',3).map(Int32Array.of(255,0,0,0,0,255))
+      if (rgba[0] !== 0xffff8018n || gray.join() !== '77,29') return false
+      if (!supportsKernTaskBatches()) return !WebAssembly.validate(new Uint8Array(rolling))
+      const app = await loadKernLibrary(new Uint8Array(rolling))
+      const push = app.bindMapI32('push',1)
+      const saved = push.map(Int32Array.of(5,7,-1,3))
+      const block = push.prepareMap(16385)
+      block.input.fill(1)
+      if (block.run().at(-1) !== 64 || saved.join() !== '5,12,-1,15') return false
+      block.input.fill(255)
+      if (app.bindI32('push',1)(5) !== 68) return false
+      const read = app.bindMapI32('recent',1)
+      if (read.map(Int32Array.of(0,1,63,64)).join() !== '5,1,1,-1') return false
+      const api = app.instance.exports
+      try { api['map.push'](-1); return false } catch (e) { if (!(e instanceof WebAssembly.RuntimeError)) throw e }
+      try { api.reset() } catch (e) { return e instanceof WebAssembly.RuntimeError }
+      return false
+    }""", programs)
+
+
 def test_rolling(page, output):
     subprocess.run(["./kern", "build", "docs/web/rolling.kn", "--target", "wasm32", "--io",
                     "--export", "push", "--export", "recent", "--export", "reset", "-o", output], check=True)
@@ -279,6 +306,7 @@ def test_vector(page):
         output = Path(tmp) / "median.wasm"
         test_library(page, output)
         test_rolling(page, output)
+        test_batches(page)
         test_method_faults(page, output)
         test_chunks(page, output)
         subprocess.run(["./kern", "build", "bench/median.kn", "--target", "wasm32",
