@@ -10,6 +10,11 @@ typedef unsigned long Word;
 typedef long Copy(Byte *, Word, Word, Byte *, Word, Word, Word);
 extern Copy previous_copy, current_copy;
 enum { LIMIT = 1048576 };
+#ifndef SOURCES
+#define SOURCES LIMIT+64,LIMIT+7,16,20
+#define DESTINATIONS 16,3,20,16
+#define MARGIN 64
+#endif
 static Byte data[3*LIMIT] __attribute__((aligned(4096)));
 
 static long checked_move(Byte *d, Word cap, Word dst, Byte *s, Word size, Word src, Word n) {
@@ -22,16 +27,17 @@ static Byte pattern(Word i) {
     return (Byte)(37*i+(i>>5)+(i>>12));
 }
 
-// For overlapping shifts, follow the four-byte stride back to the initial
+// For overlapping shifts, follow the shift distance back to the initial
 // buffer. A byte outside the destination never moves on subsequent calls.
 static int check(Word n, Word dst, Word src, Word count) {
-    for (Word i=0;i<n+64;i++) {
+    for (Word i=0;i<n+MARGIN;i++) {
         Word from=i;
         if (i>=dst && i-dst<n) {
             if (src>=LIMIT) from=src+(i-dst);
             else {
-                Word steps=1+(src<dst ? i-dst : dst+n-1-i)/4;
-                Word delta=4*(steps<count ? steps : count);
+                Word stride=dst>src ? dst-src : src-dst;
+                Word steps=1+(src<dst ? i-dst : dst+n-1-i)/stride;
+                Word delta=stride*(steps<count ? steps : count);
                 from=src<dst ? i-delta : i+delta;
             }
         }
@@ -51,13 +57,16 @@ static Word now(void) {
 
 int main(void) {
     Copy *f[]={current_copy, previous_copy, checked_move};
-    const Word starts[]={LIMIT+64,LIMIT+7,16,20}, ends[]={16,3,20,16};
+    const Word starts[]={SOURCES}, ends[]={DESTINATIONS};
+    _Static_assert(sizeof starts==sizeof ends, "layout count");
     Word block,n,kind,id;
     int fields;
     while ((fields=scanf("%lu%lu%lu%lu",&block,&n,&kind,&id))==4) {
-        if (!n || n>LIMIT || kind>=4 || id>=3) return 1;
+        if (!n || n>LIMIT || kind>=sizeof starts/sizeof *starts || id>=3) return 1;
         Word src=starts[kind],dst=ends[kind],loops=(n<4096 ? LIMIT/2 : 4*LIMIT)/n;
-        for (Word i=0;i<n+64;i++) data[i]=pattern(i);
+        if (dst>MARGIN || src==dst || src>sizeof data-n ||
+            (src<LIMIT && src>MARGIN)) return 1;
+        for (Word i=0;i<n+MARGIN;i++) data[i]=pattern(i);
         if (src>=LIMIT)
             for (Word i=src;i<src+n;i++) data[i]=pattern(i);
         if (f[id](data,sizeof data,dst,data,sizeof data,src,n) || !check(n,dst,src,1)) return 2;

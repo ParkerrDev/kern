@@ -135,7 +135,7 @@ with tempfile.TemporaryDirectory(dir=PROJECT/"build") as tmp:
     })
     replay_model(Path(tmp), "ByteCopy", {
         "propext, Classical.choice, Quot.sound":
-            "forward backward increasing decreasing early pages page_step alignment window window_step ends middle reverseWindow groupOrder alignedGroups",
+            "forward backward increasing decreasing early pages page_step alignment window window_step ends middle reverseWindow groupOrder alignedGroups forwardLimit closeGap sameLane",
     })
     replay_model(Path(tmp), "ByteOrder", {
         "propext": "self earlier",

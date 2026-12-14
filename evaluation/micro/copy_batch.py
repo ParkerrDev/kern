@@ -27,9 +27,37 @@ FLAGS = ("-std=c17", "-O3", "-Werror", "-Wall", "-Wextra", "-fno-builtin-memmove
          "-Wl,-z,noexecstack")
 
 
-def schedule(seed):
+# Each entry pairs the low offset with the distance between the ranges.
+SHIFTS = {
+    "shifts": ((73, 144, 233, 373, 472, 513, 606, 806, 1477, 2189, 3711, 8051, 8191),
+               ((5, 1), (0, 7), (15, 16), (2, 31), (16, 32), (0, 63))),
+    "boundaries": ((157, 166, 177, 187, 190, 193, 211, 238, 263, 386, 575, 588, 695),
+                   ((1, 8), (19, 29), (5, 32), (12, 60), (4, 96), (9, 145))),
+    "offsets": ((252, 342, 366, 446, 462, 465, 481, 577, 583, 660, 669, 734, 747),
+                ((23, 17), (29, 37), (1, 64), (14, 85), (11, 160), (6, 224))),
+    "lanes": ((319, 321, 351, 383, 419, 448, 497, 544, 573, 640, 663, 721, 756),
+              ((0, 32), (9, 64), (17, 96), (31, 128), (7, 33), (3, 127))),
+}
+
+
+def layout(family):
+    if family == "standard":
+        return SIZES, KINDS, FLAGS
+    require(family in SHIFTS, "unknown copy family")
+    sizes, shifts = SHIFTS[family]
+    pairs = [(pad, pad+gap) for pad, gap in shifts]
+    pairs += [(d, s) for s, d in pairs]
+    names = tuple(("up" if d>s else "down")+str(abs(d-s)) for s, d in pairs)
+    starts, ends = zip(*pairs)
+    flags = ("-DSOURCES="+",".join(map(str, starts)), "-DDESTINATIONS="+",".join(map(str, ends)),
+             "-DMARGIN="+str(max(starts)))
+    return sizes, names, FLAGS+flags
+
+
+def schedule(seed, family="standard"):
+    sizes, kinds, _ = layout(family)
     rng = random.Random(seed)
-    cases = list(itertools.product(SIZES, range(len(KINDS))))
+    cases = list(itertools.product(sizes, range(len(kinds))))
     orders = list(itertools.permutations(range(len(PROGRAMS))))
     by_case = {}
     for case in cases:
@@ -45,21 +73,31 @@ CONTROLS = {
                 "4751338097269db36c0714e8fee35697eba842400f2de447c1b909409e0a89fa"),
     "bfb2988": ("309ac7cb36026c1d38580a042519c74d4276f9071fec62659311e2d4f6ad4124",
                 "135e48fa114b58017014b064940f94cbb26afdbc704d1ffca89ab216208add83"),
+    "9f24799": ("2871ace92c48ed36052613ba280221ef3472314bc8c41bece78a8f4b0e00df15",
+                "2975fad84f5f26b4ad06d3f705dc98ebf3aee349935a482323c9687d168f739a"),
 }
 
 
-def plan(seed, control="edges"):
+def plan(seed, control="edges", family="standard", offset=0):
+    require(type(offset) is int and 0<=offset<64, "invalid code offset")
+    sizes, kinds, flags = layout(family)
     require(control=="edges" or control in CONTROLS, "unknown copy control")
     sources = ("copy_batch.py", "copy_batch.c", "history/edges-images.json",
                "images.py", "../stats/timings.py", "../../native/task/runtime.s")
-    return dict(seed=seed, control=control, warmups=WARMUPS, blocks=BLOCKS, sizes=list(SIZES), kinds=list(KINDS),
-                programs=list(PROGRAMS), flags=list(FLAGS),
+    return dict(seed=seed, control=control, warmups=WARMUPS, blocks=BLOCKS,
+                family=family, offset=offset, sizes=list(sizes), kinds=list(kinds),
+                programs=list(PROGRAMS), flags=list(flags),
                 sources={s: digest((ROOT/s).read_bytes()) for s in sources})
 
 
 def extract(work, source, name, image):
     text = (source/"native/task/runtime.s").read_text()
     region = text[text.index("tx_copybytes:"):text.index("tx_copybytes_end:")]
+    # Archived runtimes inline the range checks. Newer ones share the
+    # macro with copyrows, whose instructions must stay out of this image.
+    if ".macro copy_spans" in text:
+        start = text.index(".macro copy_spans")
+        region = text[start:text.index(".endm", start)] + ".endm\n" + region
     (work/"copy.s").write_text(".intel_syntax noprefix\n.text\n"+region)
     subprocess.run(["as", "--64", "copy.s", "-o", "copy.o"], cwd=work, check=True, timeout=15)
     subprocess.run(["objcopy", "-O", "binary", "-j", ".text", "copy.o", name+".bin"],
@@ -99,21 +137,28 @@ def retained(folder, prior):
     return control, code
 
 
-def build(folder, prior=None):
+def build(folder, prior=None, family="standard", offset=0):
+    _, _, flags = layout(family)
+    require(type(offset) is int and 0<=offset<64, "invalid code offset")
     control, previous_code = ("edges", archived(folder)) if prior is None else retained(folder, prior)
     assembly = [".intel_syntax noprefix", ".text"]
     current = images.build(folder, "process", "Kern").read_bytes()
     current_code = extract(folder, PROJECT, "current_copy", current)
     require(previous_code!=current_code, "identical helpers")
     for name in ("current_copy", "previous_copy"):
-        assembly += [".p2align 6", ".global "+name, name+":", "mov r10,[rsp+8]",
+        assembly += [".p2align 6", f".fill {offset},1,0x90", ".global "+name, name+":", "mov r10,[rsp+8]",
                      f"lea r11,[rip+{name}_hint]", f'.incbin "{name}.bin"']
     assembly += [".bss", ".balign 8", "current_copy_hint: .quad 0", "previous_copy_hint: .quad 0"]
     (folder/"helpers.s").write_text("\n".join(assembly)+"\n")
     # Give the object a stable name in the executable's local symbol table.
     subprocess.run(["as", "--64", "helpers.s", "-o", "helpers.o"], cwd=folder, check=True, timeout=15)
-    subprocess.run(["clang", *FLAGS, ROOT/"copy_batch.c", "helpers.o", "-o", "batch"],
+    subprocess.run(["clang", *flags, ROOT/"copy_batch.c", "helpers.o", "-o", "batch"],
                    cwd=folder, check=True, timeout=30)
+    symbols = subprocess.check_output(["nm", "batch"], cwd=folder, text=True, timeout=15)
+    binary = (folder/"batch").read_bytes()
+    for name, code in (("current_copy", current_code), ("previous_copy", previous_code)):
+        positions = [int(row.split()[0], 16)%64 for row in symbols.splitlines() if row.endswith(" T "+name)]
+        require(positions==[offset] and binary.count(code)==1, "wrong copy helper or placement")
     return control
 
 
@@ -123,29 +168,30 @@ def identity(folder):
     return {name: digest((folder/name).read_bytes()) for name in names}
 
 
-def collect(folder, cpu, seed, prior=None):
+def collect(folder, cpu, seed, prior=None, family="standard", offset=0):
     require(cpu in os.sched_getaffinity(0), "CPU outside affinity")
     folder.mkdir(parents=True)
-    control = build(folder, prior)
-    spec = plan(seed, control)
+    control = build(folder, prior, family, offset)
+    spec = plan(seed, control, family, offset)
     builds = identity(folder)
-    data = "".join(f"{b} {n} {k} {i}\n" for b, n, k, order in schedule(seed) for i in order)
-    tools = {t: digest(Path(shutil.which(t)).read_bytes()) for t in ("clang", "as", "ld", "objcopy")}
+    data = "".join(f"{b} {n} {k} {i}\n" for b, n, k, order in schedule(seed, family) for i in order)
+    tools = {t: digest(Path(shutil.which(t)).read_bytes()) for t in ("clang", "as", "ld", "objcopy", "nm")}
     with Capture(folder/"host.json", exclude=[cpu]) as capture:
         os.sched_setaffinity(0, {cpu})
         capture.metadata.update(plan=spec, images=builds, tools=tools, host=compare.host())
         with capture.trial("copy", "batch", 0):
             run = subprocess.run([folder/"batch"], input=data.encode(), capture_output=True,
                                  check=True, timeout=180)
-        require(not run.stderr and builds==identity(folder) and spec==plan(seed, control), "changed batch")
+        require(not run.stderr and builds==identity(folder) and spec==plan(seed, control, family, offset), "changed batch")
         (folder/"samples.txt").write_bytes(run.stdout)
         capture.metadata["samples"] = digest(run.stdout)
 
 
-def pairs(seed, lines):
+def pairs(seed, lines, family="standard"):
+    _, kinds, _ = layout(family)
     rows = iter(lines)
     cells = {}
-    for block, n, kind, order in schedule(seed):
+    for block, n, kind, order in schedule(seed, family):
         elapsed = {}
         count = (524288 if n<4096 else 4194304)//n
         for i in order:
@@ -155,7 +201,7 @@ def pairs(seed, lines):
             elapsed[i] = row[-1]/count
         if block>=WARMUPS:
             for peer in (1, 2):
-                key = f"{n}/{KINDS[kind]}/{PROGRAMS[peer]}"
+                key = f"{n}/{kinds[kind]}/{PROGRAMS[peer]}"
                 first = "candidate" if order.index(0)<order.index(peer) else "baseline"
                 cells.setdefault(key, []).append(dict(block=str(block-WARMUPS), first=first,
                     candidate=elapsed[0], baseline=elapsed[peer], candidate_ok=True, baseline_ok=True))
@@ -174,16 +220,18 @@ def summarize(folder):
             and len(host["affinity"])==1 and host["affinity"]==record["observer"]["target_cpus"],
             "wrong platform or incomplete capture")
     control = meta["plan"]["control"]
+    family, offset = meta["plan"]["family"], meta["plan"]["offset"]
+    sizes, kinds, _ = layout(family)
     if control!="edges":
         image = (folder/"previous/process/Kern/program").read_bytes()
         code = (folder/"previous_copy.bin").read_bytes()
         require(retained_name(image, code)==control, "changed control")
-    require(meta["plan"]==plan(seed, control) and meta["images"]==identity(folder)
+    require(meta["plan"]==plan(seed, control, family, offset) and meta["images"]==identity(folder)
             and meta["samples"]==digest(raw), "changed inputs or results")
-    expected = [f"{n}/{k}/{p}" for n in SIZES for k in KINDS for p in PROGRAMS[1:]]
+    expected = [f"{n}/{k}/{p}" for n in sizes for k in kinds for p in PROGRAMS[1:]]
     return dict(**MARKERS, host_sha256=digest((folder/"host.json").read_bytes()),
                 risks=record["risks"], gaps=record["gaps"], units="ns/call",
-                **ratios(pairs(seed, raw.splitlines()), expected, core=False))
+                **ratios(pairs(seed, raw.splitlines(), family), expected, core=False))
 
 
 def main():
@@ -192,15 +240,17 @@ def main():
     action.add_argument("--out", type=Path)
     action.add_argument("--replay", type=Path)
     parser.add_argument("--cpu", type=int)
-    parser.add_argument("--previous", type=Path, help="retained copy batch for f33782d, bfb2988")
+    parser.add_argument("--previous", type=Path, help="retained copy batch for "+", ".join(CONTROLS))
+    parser.add_argument("--family", choices=("standard", *SHIFTS))
+    parser.add_argument("--offset", type=int, help="adapter entry offset modulo 64")
     parser.add_argument("--seed", type=int, default=20261214)
     args = parser.parse_args()
     if args.out:
         if args.cpu is None:
             parser.error("collection requires --cpu")
-        collect(args.out, args.cpu, args.seed, args.previous)
-    elif args.previous:
-        parser.error("--previous is only used for collection")
+        collect(args.out, args.cpu, args.seed, args.previous, args.family or "standard", args.offset or 0)
+    elif args.previous or args.family or args.offset is not None:
+        parser.error("replay uses the recorded control, family and offset")
     folder = args.out or args.replay
     report = summarize(folder)
     path = folder/"intervals.json"

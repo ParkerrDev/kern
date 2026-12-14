@@ -43,7 +43,7 @@ def analyze(folder):
     require(batch.summarize(folder)==original, "replay failed")
     meta = audit(folder/"host.json")["metadata"]
     rows = (folder/"samples.txt").read_bytes().splitlines()
-    cells = batch.pairs(meta["plan"]["seed"], rows)
+    cells = batch.pairs(meta["plan"]["seed"], rows, meta["plan"]["family"])
     result = estimates(cells, list(original["cells"]))
     for key, row in result["cells"].items():
         require(row["ratio"]==original["cells"][key]["ratio"], "changed estimate")

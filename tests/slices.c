@@ -433,7 +433,7 @@ static int moves(void) {
     if (copy_hint || shift(base,PAGE,0,PAGE)) return 71;
     Word offset=copy_hint;
     if (offset>>32 || shift(base,0,1,31) || shift(base,1,0,8192) ||
-        shift(base,1,0,32) || shift(base,1,0,128) || shift(base,1,0,512) ||
+        shift(base,1,0,34) || shift(base,1,0,128) || shift(base,1,0,512) ||
         shift(base,0,1,128) || shift(base,0,1,767) ||
         copy_plain(base,512,1,base,512,0,257) || copy_hint!=offset) return 77;
     // Check dispatch on both sides of each tail boundary.
@@ -444,6 +444,25 @@ static int moves(void) {
             copy_hint!=(offset|(charged<<32))) return 80;
     }
     copy_hint=offset;
+    // Count both directions below the probe threshold. Reset every
+    // 256 lengths so even two eligible copies stay below 512 KiB.
+    const Word gaps[]={1,30,31,32,33,63,64,65,96,145,160,224};
+    for (Word j=0; j<sizeof gaps/sizeof *gaps; ++j) {
+        Word d=gaps[j];
+        charged=0;
+        for (Word n=32; n<768; ++n) {
+            if (n%256==0) {
+                charged=0;
+                copy_hint=offset;
+            }
+            int eligible=n<=d+32 || (d%32==0 && n>=192) || (d>=32 && n>=576);
+            if (eligible || (n>=512 && n%64>=32)) charged+=n;
+            if (shift(base,d,0,n) || copy_hint!=(offset|(charged<<32))) return 81;
+            if (eligible || n<128) charged+=n;
+            if (shift(base,0,d,n) || copy_hint!=(offset|(charged<<32))) return 82;
+        }
+        copy_hint=offset;
+    }
     // Stay 64 bytes below the threshold, then cross it in two steps.
     for (Word i=1; i<=64; ++i) {
         if (shift(base,3,0,8191) || copy_hint!=(offset|((i*8191)<<32))) return 78;
@@ -472,7 +491,7 @@ static int moves(void) {
     for (Word i=0; i<sizeof sizes/sizeof *sizes; ++i) {
         Word n=sizes[i];
         // Vary the distance through adjacency and a one-byte overlap.
-        Word dist[]={1,17,63,64,65,4095,n-1,n,n+3};
+        Word dist[]={1,17,31,32,33,63,64,65,96,4095,n-1,n,n+3};
         for (Word j=0; j<sizeof dist/sizeof *dist; ++j) {
             Word d=dist[j];
             if (shift(base,0,d,n) || shift(base,d,0,n) ||

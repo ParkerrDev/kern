@@ -121,8 +121,8 @@ to low. Otherwise copy forward.
 
 Each block loads all its source bytes before its first store. AArch64
 copies groups of 16 bytes and a scalar tail in either direction. On x86-64
-a higher overlapping destination uses 64-byte SSE2 groups for copies
-of 32 through 511 bytes. The baseline path otherwise uses 128-byte
+short right shifts can use descending 64-byte SSE2 groups and a tail.
+The baseline path otherwise uses 128-byte
 SSE2 groups for copies of 128 through 767 bytes and for longer
 overlaps. For long overlaps it first aligns the destination by copying
 up to 15 bytes at the starting end.
@@ -145,14 +145,27 @@ the copy and repeats 4,096 bytes earlier while inside the range. This can
 resolve page faults before the full copy. A repeated offset skips the
 early stores. The full copy always runs regardless of the hint.
 
-The high 32 bits count bytes in copies of 32 through 8,191 bytes between different
-addresses. For overlaps with a lower destination, lengths 128 through
-767 bypass the counter and any cached AVX decision. Overlaps with a
-higher destination bypass both from 32 through 511 bytes. From 512
-through 767 they also bypass both when the length modulo 64 is less
-than 32, leaving a short tail after the SSE2 groups. At a cumulative
-512 KiB the helper checks CPUID leaf 1
-for AVX and OSXSAVE, then checks XCR0 for both XMM and YMM state.
+The high 32 bits count eligible bytes for copies of 32 through 8,191
+bytes between different addresses. Disjoint ranges in this interval
+always count. Overlaps of 768 bytes or more also count. For shorter
+overlaps in this interval the first matching rule applies.
+
+| Condition | Action |
+| --- | --- |
+| Overlap of at most 32 bytes | Count the copy |
+| Length at least 192 and address difference a multiple of 32 | Count the copy |
+| Length at least 576 and addresses at least 32 bytes apart | Count the copy |
+| Lower destination and length below 128 | Count the copy |
+| Higher destination, length at least 512 and remainder modulo 64 at least 32 | Count the copy |
+| Other overlap | Bypass both the counter and cached AVX decision |
+
+When the address difference is a multiple of 32, aligning stores also
+aligns the loads. To check the distance in either direction the helper
+adds 31 to the unsigned difference. A value through 62 means the two
+addresses are less than a vector apart.
+
+At a cumulative 512 KiB the helper checks CPUID leaf 1 for AVX and
+OSXSAVE, then checks XCR0 for both XMM and YMM state.
 The high half then stays at -2 for the baseline path or -1 for AVX. A null pointer
 always takes the baseline. No feature check runs for a stream or pool.
 

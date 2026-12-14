@@ -152,4 +152,23 @@ theorem alignedGroups (n peel : Nat) (large : 256 < n) (gap : peel < 32) :
   dsimp only
   omega
 
+/- The forward loop compares the next destination with the saved
+   suffix. The test holds exactly for the groups still to copy. -/
+theorem forwardLimit (dst n peel done : Nat) :
+    let groups := (n - 128 - peel + 127) / 128
+    dst + peel + done*128 < dst + n - 128 ↔ done < groups := by
+  dsimp only
+  omega
+
+/- Subtraction followed by an add wraps modulo the word size. The
+   checked source and destination each have at least 32 bytes left. -/
+theorem closeGap (dst src : Nat) (hd : dst+32 ≤ 2^64) (hs : src+32 ≤ 2^64) :
+    (dst + 2^64 - src + 31) % (2^64) ≤ 62 ↔
+      dst < src+32 ∧ src < dst+32 := by
+  omega
+
+theorem sameLane (dst src : Nat) (hs : src < 2^64) :
+    (dst + 2^64 - src) % 32 = 0 ↔ dst % 32 = src % 32 := by
+  omega
+
 end ByteCopy

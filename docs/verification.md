@@ -234,13 +234,20 @@ and that restoring the saved low vector completes the copy. For AVX,
 the saved 128-byte window. The `ends` and
 `middle` prove that restoring two saved windows covers the copy, including
 their intersection. `alignedGroups` bounds the last group after rounding
-the interior up to a multiple of 128 bytes. The model assumes nonwrapping
+the interior up to a multiple of 128 bytes. `forwardLimit` proves that
+the next destination lies below the saved suffix exactly while another
+group remains. `sameLane` relates the low five bits of the address
+difference to equal alignment modulo 32. `closeGap` proves the wrapped
+distance test for checked addresses with at least 32 bytes remaining.
+The model assumes nonwrapping
 addresses, valid ranges and a
 complete read of each block before its first store.
 
 The [guarded tests](../tests/slices.c) check the emitted helpers against
 the original byte pattern in both directions, including one-byte shifts and copies at
-the 64 KiB threshold. The [compiler tests](../tests/slices.py) check
+the 64 KiB threshold. The x86-64 cases check the dispatch count for both
+directions at every length from 32 through 767, with gaps on either
+side of a full vector. The [compiler tests](../tests/slices.py) check
 when the x86-64 caller supplies a [private word](../native/task/abi.md#byte-copies).
 These tests connect the model to selected executions. The proof does
 not cover machine instructions, the private word or page fault behavior.

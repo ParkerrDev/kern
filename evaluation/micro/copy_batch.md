@@ -26,12 +26,35 @@ python3 -B -m evaluation.micro.copy_intervals build/copies
 ```
 
 Use `--previous PATH` to compare against a retained batch directory
-from the SSE2 implementation in `f33782d` or the first AVX implementation
-in `bfb2988`. The runner identifies the control by its pair of pinned
+from `f33782d` (SSE2), `bfb2988` (first AVX path) or `9f24799`
+(descending groups). The runner identifies the control by its pair of pinned
 CPU image and helper hashes, requires exactly one copy of the helper
 in the image, and copies both into the new result. Replay
 requires only the new directory. The warm batches amortize dispatch
 across calls and do not measure short-lived tasks separately.
+
+Use `--family` to select a workload at collection time. The default
+`standard` measures the four original layouts. Each other family tests
+13 lengths at six distances in both directions. The source and destination
+offsets are compiled into the C harness and recorded in the plan.
+
+| Family | Length range in bytes | Distances in bytes |
+| --- | --- | --- |
+| `shifts` | 73 to 8,191 | 1, 7, 16, 31, 32, 63 |
+| `lanes` | 319 to 756 | 32, 64, 96, 128, 33, 127 |
+| `boundaries` | 157 to 695 | 8, 29, 32, 60, 96, 145 |
+| `offsets` | 252 to 747 | 17, 37, 64, 85, 160, 224 |
+
+Set `--offset` from 0 through 63 to vary the placement of both adapter
+entries within a 64-byte block. The runner checks the actual entry
+addresses and the two helper sequences in the linked batch executable.
+Replay reads the saved family, placement and control. Use the same
+runner and runtime revision that recorded the data.
+
+```sh
+python3 -B -m evaluation.micro.copy_batch --out build/shifted --cpu 10 --seed 547013 --family shifts --offset 17
+python3 -B -m evaluation.micro.copy_intervals build/shifted
+```
 
 Repeat the last command to verify the saved `simultaneous.json`. The
 [first analysis](../stats/timings.py) writes raw paired estimates and
@@ -39,7 +62,7 @@ pointwise intervals in `intervals.json`. It leaves simultaneous intervals
 empty when its 10,000 draws cannot support the family size.
 [The second analysis](copy_intervals.py) replays the first and resamples
 112,000 samples of complete blocks with replacement, preserving the pairing across
-all 280 comparisons. Both analyses require the same point estimates.
+all 280 standard comparisons or 312 comparisons in one shift family. Both analyses require the same point estimates.
 The final interval uses two-sided nearest ranks with a Bonferroni
 correction for 95% coverage within one run. The extreme tails each have
 only ten expected draws. Dependence between blocks and system load
@@ -47,7 +70,7 @@ can affect the estimates. There is no joint guarantee across runs.
 
 ## What is timed
 
-Each block shuffles 35 lengths and four layouts. At each length, two
+Each standard block shuffles 35 lengths and four layouts. At each length, two
 layouts use disjoint ranges at different alignments and two shift by
 four bytes, one in each direction. Six warmup blocks cover all orders
 of the three implementations. Each of the six orders appears ten times

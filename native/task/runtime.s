@@ -171,23 +171,45 @@ tx_copyrows_end:
 
 tx_copybytes:
     copy_spans
-    cmp rdi,rsi
-    je .Lcopy_done
+    mov rdx,rdi
+    sub rdx,rsi
+    jz .Lcopy_same
     # Keep the biased length in RAX for the second range test.
     # Short overlaps can bypass feature dispatch in either direction.
     lea rax,[r10-32]
     cmp rax,768-32
     jae .Lcopy_class
-    mov rdx,rdi
-    sub rdx,rsi
+    # A multiple of 32 makes both vector streams align. At 576 bytes
+    # also consider unequal offsets at least one vector apart. Adding
+    # 31 maps the signed differences from -31 through 31 to 0..62.
+    test dl,31
+    jz .Lcopy_check_length
+    cmp eax,576-32
+    jb .Lcopy_overlap
+    lea r8,[rdx+31]
+    cmp r8,62
+    jbe .Lcopy_overlap
+.Lcopy_check_length:
+    cmp eax,192-32
+    jae .Lcopy_class
+.Lcopy_overlap:
+    # A gap below length minus 32 means more than one vector overlaps.
+    # Otherwise dispatch as usual. Both paths recheck the full length
+    # when selecting the copy direction.
     mov rcx,r10
-    cmp rdx,r10
+    cmp rdx,rax
     jb .Lcopy_right
     neg rdx
-    cmp rdx,r10
+    cmp rdx,rax
     jae .Lcopy_class
     cmp ecx,128
     jae .Lcopy_forward
+    jmp .Lcopy_class
+.Lcopy_same:
+    xor eax,eax
+    ret
+4:  mov rax,-1
+    ret
 .Lcopy_class:
     # Only repeated short and medium copies pay for feature detection.
     # The low four private bytes hold a task-relative destination.
@@ -199,7 +221,96 @@ tx_copybytes:
     jz .Lcopy_plain
     mov eax,[r11+4]
     cmp eax,-1
-    je .Lcopy_wide
+    jne .Lcopy_probe
+.Lcopy_wide:
+    # Through 256 bytes the first and last groups cover the range.
+    # Snapshot both groups before any store, including partial overlaps.
+    cmp r10,256
+    ja .Lcopy_middle
+    mov ecx,r10d
+    vmovdqu ymm0,[rsi]
+    vmovdqu ymm4,[rsi+rcx-32]
+    cmp rcx,64
+    jbe .Lcopy_one
+    vmovdqu ymm1,[rsi+32]
+    vmovdqu ymm5,[rsi+rcx-64]
+    cmp rcx,128
+    jbe .Lcopy_two
+    vmovdqu ymm2,[rsi+64]
+    vmovdqu ymm3,[rsi+96]
+    vmovdqu ymm6,[rsi+rcx-96]
+    vmovdqu ymm7,[rsi+rcx-128]
+    # Store the low group first, then the high group from the end.
+    vmovdqu [rdi],ymm0
+    vmovdqu [rdi+32],ymm1
+    vmovdqu [rdi+64],ymm2
+    vmovdqu [rdi+96],ymm3
+    vmovdqu [rdi+rcx-32],ymm4
+    vmovdqu [rdi+rcx-64],ymm5
+    vmovdqu [rdi+rcx-96],ymm6
+    vmovdqu [rdi+rcx-128],ymm7
+    jmp .Lcopy_wide_done
+.Lcopy_two:
+    vmovdqu [rdi+32],ymm1
+    vmovdqu [rdi+rcx-64],ymm5
+.Lcopy_one:
+    vmovdqu [rdi],ymm0
+    vmovdqu [rdi+rcx-32],ymm4
+.Lcopy_wide_done:
+    vzeroupper
+    xor eax,eax
+    ret
+
+.Lcopy_middle:
+    mov rdx,rdi
+    sub rdx,rsi
+    cmp rdx,r10
+    jb .Lcopy_from_end
+    # Save the unaligned 32-byte front and the last 128 bytes.
+    vmovdqu ymm8,[rsi]
+    lea r9,[rdi+r10-128]
+    lea r8,[rdi+31]
+    and r8,-32
+    jmp .Lcopy_saved
+.Lcopy_from_end:
+    vmovdqu ymm8,[rsi+r10-32]
+    mov r9,rdi
+    lea r8,[rdi+r10-128]
+    and r8,-32
+    lea rdi,[rdi+r10-32]
+.Lcopy_saved:
+    mov rax,r9
+    sub rax,rdx
+    vmovdqu ymm4,[rax]
+    vmovdqu ymm5,[rax+32]
+    vmovdqu ymm6,[rax+64]
+    vmovdqu ymm7,[rax+96]
+    mov rsi,r8
+    sub rsi,rdx
+    # The saved 128-byte window is above the first forward group
+    # or below the first backward group. Their order selects the loop.
+    cmp r9,r8
+    jb .Lcopy_desc
+.Lcopy_vectors:
+    .irp lane,0,1,2,3
+        vmovdqu ymm\lane,[rsi+32*\lane]
+    .endr
+    .irp lane,0,1,2,3
+        vmovdqa [r8+32*\lane],ymm\lane
+    .endr
+    # Stop once the next destination reaches the saved suffix.
+    sub rsi,-128
+    sub r8,-128
+    cmp r8,r9
+    jb .Lcopy_vectors
+.Lcopy_edges:
+    vmovdqu [r9],ymm4
+    vmovdqu [r9+32],ymm5
+    vmovdqu [r9+64],ymm6
+    vmovdqu [r9+96],ymm7
+    vmovdqu [rdi],ymm8
+    jmp .Lcopy_wide_done
+.Lcopy_probe:
     test eax,eax
     js .Lcopy_plain
     add eax,r10d
@@ -220,88 +331,8 @@ tx_copybytes:
     cmp eax,6
     jne .Lcopy_plain
     mov dword ptr [r11+4],-1
-.Lcopy_wide:
-    # Through 256 bytes the first and last groups cover the range.
-    # Snapshot both groups before any store, including partial overlaps.
-    cmp r10,256
-    ja .Lcopy_middle
-    vmovdqu ymm0,[rsi]
-    vmovdqu ymm4,[rsi+r10-32]
-    cmp r10,64
-    jbe .Lcopy_one
-    vmovdqu ymm1,[rsi+32]
-    vmovdqu ymm5,[rsi+r10-64]
-    cmp r10,128
-    jbe .Lcopy_two
-    vmovdqu ymm2,[rsi+64]
-    vmovdqu ymm3,[rsi+96]
-    vmovdqu ymm6,[rsi+r10-96]
-    vmovdqu ymm7,[rsi+r10-128]
-    vmovdqu [rdi+64],ymm2
-    vmovdqu [rdi+96],ymm3
-    vmovdqu [rdi+r10-96],ymm6
-    vmovdqu [rdi+r10-128],ymm7
-.Lcopy_two:
-    vmovdqu [rdi+32],ymm1
-    vmovdqu [rdi+r10-64],ymm5
-.Lcopy_one:
-    vmovdqu [rdi],ymm0
-    vmovdqu [rdi+r10-32],ymm4
-.Lcopy_wide_done:
-    vzeroupper
-    xor eax,eax
-    ret
+    jmp .Lcopy_wide
 
-.Lcopy_middle:
-    mov rdx,rdi
-    sub rdx,rsi
-    cmp rdx,r10
-    jb .Lcopy_from_end
-    # Save the unaligned 32-byte front and the last 128 bytes.
-    vmovdqu ymm8,[rsi]
-    lea r9,[rdi+r10-128]
-    lea r8,[rdi+31]
-    and r8,-32
-    mov ecx,128
-    jmp .Lcopy_saved
-.Lcopy_from_end:
-    vmovdqu ymm8,[rsi+r10-32]
-    mov r9,rdi
-    lea r8,[rdi+r10-128]
-    and r8,-32
-    lea rdi,[rdi+r10-32]
-.Lcopy_saved:
-    mov rax,r9
-    sub rax,rdx
-    vmovdqu ymm4,[rax]
-    vmovdqu ymm5,[rax+32]
-    vmovdqu ymm6,[rax+64]
-    vmovdqu ymm7,[rax+96]
-    mov rsi,r8
-    sub rsi,rdx
-    # The saved 128-byte window is above the first forward group
-    # or below the first backward group. Their order selects the loop.
-    mov rax,r9
-    sub rax,r8
-    jb .Lcopy_desc
-.Lcopy_vectors:
-    .irp lane,0,1,2,3
-        vmovdqu ymm\lane,[rsi+32*\lane]
-    .endr
-    .irp lane,0,1,2,3
-        vmovdqa [r8+32*\lane],ymm\lane
-    .endr
-    add rsi,rcx
-    add r8,rcx
-    sub rax,128
-    ja .Lcopy_vectors
-.Lcopy_edges:
-    vmovdqu [r9],ymm4
-    vmovdqu [r9+32],ymm5
-    vmovdqu [r9+64],ymm6
-    vmovdqu [r9+96],ymm7
-    vmovdqu [rdi],ymm8
-    jmp .Lcopy_wide_done
 .Lcopy_plain:
     mov rcx,r10
     mov rdx,rdi
@@ -338,9 +369,6 @@ tx_copybytes:
     rep movsb
 .Lcopy_done:
     xor eax,eax
-    ret
-
-4:  mov rax,-1
     ret
 
     # Lower overlapping destination. Peel up to 15 bytes to align stores.

@@ -1,6 +1,8 @@
 """Check the randomized design, batch accounting and result reconstruction."""
 from collections import Counter
 from pathlib import Path
+import platform
+import shutil
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
@@ -33,6 +35,43 @@ class Copies(TestCase):
         with self.assertRaises(ValueError):
             copies.plan(3, "unknown")
 
+    def test_layout(self):
+        for family in copies.SHIFTS:
+            plan = copies.plan(3, family=family, offset=17)
+            sizes, names, flags = copies.layout(family)
+            self.assertEqual(plan["offset"], 17)
+            self.assertEqual(plan["family"], family)
+            self.assertEqual(len(set(names)), 12)
+            self.assertEqual(len(set(sizes)), 13)
+            sources, targets, margin = [option.split("=")[1] for option in flags[-3:]]
+            for label, s, d in zip(names, map(int, sources.split(",")),
+                                   map(int, targets.split(",")), strict=True):
+                self.assertLessEqual(max(s, d), int(margin))
+                self.assertLess(abs(d-s), min(sizes))
+                self.assertEqual(label, ("up" if d>s else "down")+str(abs(d-s)))
+        for offset in (-1, 64, False):
+            with self.assertRaises(ValueError):
+                copies.plan(3, offset=offset)
+        with self.assertRaises(ValueError):
+            copies.plan(3, family="unknown")
+
+    def test_shared_spans(self):
+        if (platform.system() != "Linux" or platform.machine() != "x86_64" or
+                not all(shutil.which(t) for t in ("as", "objcopy"))):
+            self.skipTest("requires the native x86-64 assembler and objcopy")
+        with TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            source = work/"native/task/runtime.s"
+            source.parent.mkdir(parents=True)
+            expected = b"\x90"*65+b"\xc3"
+            for macro, body in (("", ".fill 65,1,0x90"),
+                                (".macro copy_spans\n.fill 65,1,0x90\n.endm\n", "copy_spans")):
+                source.write_text(macro+"tx_copyrows:\nint3\ntx_copybytes:\n    "+body+
+                                  "\n    ret\ntx_copybytes_end:\n")
+                self.assertEqual(copies.extract(work, work, "helper", b"prefix"+expected), expected)
+                with self.assertRaises(ValueError):
+                    copies.extract(work, work, "helper", expected*2)
+
     def test_orders(self):
         counts = {}
         for b, n, k, order in copies.schedule(8812):
@@ -64,6 +103,18 @@ class Copies(TestCase):
             row[field] = "-1"
             with self.assertRaises(ValueError):
                 copies.pairs(76, rows[:-1]+[" ".join(row)])
+
+    @patch.object(copies, "BLOCKS", 6)
+    def test_shift_schedule(self):
+        for family in copies.SHIFTS:
+            rows = []
+            for b, n, k, order in copies.schedule(76, family):
+                count = (524288 if n<4096 else 4194304)//n
+                rows.extend(f"{b} {n} {k} {i} {count} {(i+1)*count}" for i in order)
+            cells = copies.pairs(76, rows, family)
+            self.assertEqual(len(cells), 312)
+            with self.assertRaises(ValueError):
+                copies.pairs(76, rows, "standard")
 
     def test_interval_arithmetic(self):
         try:
