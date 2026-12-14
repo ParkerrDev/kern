@@ -1,0 +1,21 @@
+include "rules.kn"
+include "unicode_rules.kn"
+include "compositions.kn"
+include "layout.kn"
+layout FontSource { face:i32, first:i32, count:i32, missing:i32 }
+layout FontGlyph { glyph:i32, width:u32, x:u32, y:u32 }
+task {
+  include "storage.kn"
+  include "unicode_storage.kn"
+  include "sfnt.kn"
+  include "cmap.kn"
+  include "features.kn"
+  include "substitute.kn"
+  include "position.kn"
+  include "measure.kn"
+  include "stream.kn"
+  include "normalize.kn"
+  include "marks.kn"
+  include "runs.kn"
+  include "unicode_driver.kn"
+}

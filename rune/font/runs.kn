@@ -1,0 +1,151 @@
+  proc unicode_run_item(i,index) {
+    let at = unicode_start[index];
+    let c = font_text[at];
+    font_clusters[i].start = at;
+    font_clusters[i].stop = unicode_start[index+1];
+    font_clusters[i].glyph = unicode_gid[at];
+    font_clusters[i].kind = 0;
+    font_clusters[i].soft = 0;
+    if c == 10 { font_clusters[i].kind = 2; }
+    if c == 32 { font_clusters[i].kind = 1; }
+    if at > 0 && c != 10 && c != 32 && (font_text[at-1] == 32 || font_text[at-1] == 45) {
+      font_clusters[i].soft = 1;
+    }
+    return 0;
+  }
+
+  proc unicode_save(i,n,scale:f32,cell:f32) {
+    let at = font_clusters[i].start;
+    let end = font_clusters[i].stop;
+    let gid = font_clusters[i].glyph;
+    let k = unicode_output;
+    let first = unicode_used;
+    let c = unicode_scalar(at);
+    var width = f32(0);
+    var missing = 0;
+    if gid == 0 && c != 10 {
+      width = f32(font_u16(font_table(3)))*scale;
+      missing = 1;
+    }
+    if gid != 0 && unicode_class(c) == 0 { width = font_width(i,n,scale,cell); }
+    if width > f32(131071) { fail("invalid font advance"); }
+    if c != 10 { unicode_emit(gid,width,f32(0),f32(0)); }
+    if unicode_mark_count[at] > 0 {
+      var advance = font_advance(gid);
+      if i+1 < n && font_clusters[i+1].glyph != 0 && font_table(7) != 0 {
+        advance = advance+font_adjust(gid,font_clusters[i+1].glyph);
+      }
+      unicode_place(at,gid,advance,scale);
+    }
+    unicode_clusters[k].start = at;
+    unicode_clusters[k].stop = end;
+    unicode_clusters[k].glyph = gid;
+    unicode_clusters[k].width = i64(to_bits(width));
+    unicode_clusters[k].advance = font_round(f64(width)*f64(16384));
+    unicode_clusters[k].kind = font_clusters[i].kind;
+    unicode_clusters[k].soft = font_clusters[i].soft;
+    unicode_sources[k].face = font_face;
+    unicode_sources[k].first = first;
+    unicode_sources[k].count = unicode_used-first;
+    unicode_sources[k].missing = missing;
+    unicode_total = unicode_total+width;
+    unicode_output = k+1;
+    return 0;
+  }
+
+  proc unicode_script(at) {
+    let c = unicode_scalar(at);
+    if (c >= 880 && c <= 1023) || (c >= 7936 && c <= 8191) { return 1; }
+    if c >= 1024 && c <= 1327 { return 2; }
+    if c >= 13312 { return 3; }
+    return 0;
+  }
+
+  proc unicode_run(start,count,size:f32,cell:f32) {
+    font_face = unicode_face_at[start];
+    let at = unicode_start[start];
+    let script = unicode_script(at);
+    var n = 1;
+    # Never consume a marked base inside a ligature.
+    while start+n < count && unicode_face_at[start+n] == font_face &&
+          unicode_script(unicode_start[start+n]) == script &&
+          unicode_mark_count[unicode_start[start+n]] == 0 &&
+          unicode_mark_count[at] == 0 {
+      n = n+1;
+    }
+    var i = 0;
+    while i < n {
+      unicode_run_item(i,start+i);
+      i = i+1;
+    }
+    let scale = size/f32(font_u16(font_table(0)+18));
+    var shaped = n;
+    if script == 0 && font_table(6) != 0 { shaped = font_substitute(n); }
+    i = 0;
+    while i < shaped {
+      unicode_save(i,shaped,scale,cell);
+      i = i+1;
+    }
+    return start+n;
+  }
+
+  # A strict one-family ASCII run can use the original shaping path directly.
+  proc unicode_ascii(faces) {
+    font_measure(faces);
+    let n = font_metrics[0].count;
+    var i = 0;
+    while i < n {
+      let gid = font_clusters[i].glyph;
+      unicode_sources[i].face = font_face;
+      unicode_sources[i].first = unicode_used;
+      unicode_sources[i].count = 0;
+      unicode_sources[i].missing = 0;
+      if gid != 0 {
+        let w = from_bits32(u64(font_clusters[i].width));
+        unicode_emit(gid,w,f32(0),f32(0));
+        unicode_sources[i].count = 1;
+      }
+      i = i+1;
+    }
+    unicode_output = n;
+    return 0;
+  }
+
+  proc unicode_measure(faces,families,strict) {
+    let size = from_bits32(u64(font_request[0].pixels));
+    let mono = font_request[0].mono;
+    let length = font_request[0].length;
+    if !isfinite(size) || size < f32(1) || size > f32(1024) || mono < 0 || mono > 1 ||
+       length < 0 || length > len(font_text) || families < 1 || families > 8 ||
+       strict < 0 || strict > 1 { fail("invalid unicode request"); }
+    var cell = f32(0);
+    font_face = unicode_faces[0];
+    if mono == 1 { cell = font_cell(size); }
+    font_budget = 2000000;
+    unicode_output = 0;
+    unicode_used = 0;
+    unicode_total = f32(0);
+    if families == 1 && strict == 1 {
+      var ascii = 0;
+      while ascii < length && font_text[ascii] < 128 { ascii = ascii+1; }
+      if ascii == length { return unicode_ascii(faces); }
+    }
+    let count = unicode_decode(length,families,strict);
+    var i = 0;
+    while i < count { i = unicode_run(i,count,size,cell); }
+    i = 0;
+    while i < unicode_output {
+      font_clusters[i].start = unicode_clusters[i].start;
+      font_clusters[i].stop = unicode_clusters[i].stop;
+      font_clusters[i].glyph = unicode_clusters[i].glyph;
+      font_clusters[i].width = unicode_clusters[i].width;
+      font_clusters[i].advance = unicode_clusters[i].advance;
+      font_clusters[i].kind = unicode_clusters[i].kind;
+      font_clusters[i].soft = unicode_clusters[i].soft;
+      i = i+1;
+    }
+    font_metrics[0].count = unicode_output;
+    font_metrics[0].width = i64(to_bits(unicode_total));
+    font_face = unicode_faces[0];
+    return 0;
+  }

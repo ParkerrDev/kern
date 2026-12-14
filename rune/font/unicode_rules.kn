@@ -1,0 +1,13 @@
+# Keep the earliest complete face. A partial mapping never separates a mark.
+fn font_candidate(previous,candidate,covered,needed) =
+  if previous < -1 || previous > 7 || candidate < 0 || candidate > 7 ||
+     needed < 1 || needed > 8 || covered < 0 || covered > needed { -2 }
+  else { if previous == -1 && covered == needed { candidate } else { previous } }
+
+# TrueType glyph zero has its own metric. It never denotes an ordinary mapping.
+fn font_missing(strict,base,marks) =
+  if strict == 0 && base == 0 && marks == 0 { 1 } else { 0 }
+
+# Equal combining classes block composition. A lower class may be crossed.
+fn font_can_join(previous,current) =
+  int(0 <= previous < current <= 255)

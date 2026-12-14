@@ -1,0 +1,56 @@
+  proc unicode_family_list(faces,n) {
+    let first = font_request[0].first;
+    let count = font_request[0].faces;
+    var i = 1;
+    while i < n {
+      font_request[0].first = font_read_size();
+      font_request[0].faces = font_read_size();
+      font_select(faces);
+      unicode_faces[i] = font_face;
+      i = i+1;
+    }
+    font_request[0].first = first;
+    font_request[0].faces = count;
+    font_select(faces);
+    unicode_faces[0] = font_face;
+    return 0;
+  }
+
+  proc main() {
+    let faces = font_load();
+    font_face = 0;
+    while font_face < faces {
+      unicode_mark_features();
+      font_face = font_face+1;
+    }
+    var rows = 0;
+    while rows <= 131072 {
+      var pos = read(0,font_request,0,FontRequest.size);
+      if pos == 0 { return 0; }
+      if rows == 131072 { fail("font request limit"); }
+      while pos < FontRequest.size {
+        let got = read(0,font_request,pos,FontRequest.size-pos);
+        if got == 0 { fail("short font request"); }
+        pos = pos+got;
+      }
+      let strict = font_read_size();
+      let extra = font_read_size();
+      if extra < 0 || extra > 7 { fail("invalid font fallback count"); }
+      unicode_family_list(faces,extra+1);
+      let n = font_request[0].length;
+      if n < 0 || n > len(font_text) { fail("invalid font text length"); }
+      pos = 0;
+      while pos < n {
+        let got = read(0,font_text,pos,n-pos);
+        if got == 0 { fail("short font text"); }
+        pos = pos+got;
+      }
+      unicode_measure(faces,extra+1,strict);
+      write(1,font_metrics,0,FontMetrics.size);
+      write(1,font_clusters,0,unicode_output*FontCluster.size);
+      write(1,unicode_sources,0,unicode_output*FontSource.size);
+      write(1,unicode_glyphs,0,unicode_used*FontGlyph.size);
+      rows = rows+1;
+    }
+    return 0;
+  }

@@ -1,0 +1,8 @@
+law coverage(p,f,c,n) = {
+  let r = main(0,p,f,c,n);
+  if -1<=p<=7 && 0<=f<=7 && 1<=n<=8 && 0<=c<=n {
+    if p>=0 { r==p } else { if n==c { r==f } else { r == -1 } }
+  } else { r == -2 }
+}
+law missing(s,g,m) = main(1,s,g,m,0) == int(min(s,min(g,m))==0 && max(s,max(g,m))==0)
+law blocked(p,c) = main(2,p,c,0,0) == int(p>=0 && c>p && c<256)

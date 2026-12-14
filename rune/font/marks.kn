@@ -1,0 +1,107 @@
+  # Resolve Latin default mark and mkmk lookups separately from pair positioning.
+  proc unicode_mark_features() {
+    if font_table(7) == 0 { return 0; }
+    let lang = font_language();
+    if lang == 0 { return 0; }
+    let features = font_offset(font_lo,font_lo+6);
+    let n = font_u16(lang+4);
+    var i = 0;
+    var size = 0;
+    while i < n {
+      let id = font_u16(lang+6+2*i);
+      let rec = features+2+6*id;
+      let tag = font_u32(rec);
+      if tag == 1835102827 || tag == 1835756907 {
+        let feature = font_offset(features,rec+4);
+        let count = font_u16(feature+2);
+        if size+count > 16 { fail("font mark lookup limit"); }
+        var j = 0;
+        while j < count {
+          let p = font_lookup_at(font_u16(feature+4+2*j));
+          let kind = font_u16(p);
+          if kind != 4 && kind != 6 { fail("unsupported mark lookup"); }
+          unicode_mark_lookups[font_face*16+size] = p;
+          size = size+1;
+          j = j+1;
+        }
+      }
+      i = i+1;
+    }
+    unicode_mark_sizes[font_face] = size;
+    return 0;
+  }
+
+  # GPOS mark-to-base and mark-to-mark format 1 share these array layouts.
+  proc unicode_anchor(p,base,mark) {
+    if font_u16(p) != 1 { fail("unsupported mark format"); }
+    let mi = font_coverage(p,mark);
+    if mi < 0 { return 0; }
+    let bi = font_find(font_offset(p,p+4),base,0);
+    if bi < 0 { return 0; }
+    let classes = font_u16(p+6);
+    let marks = font_offset(p,p+8);
+    let bases = font_offset(p,p+10);
+    if mi >= font_u16(marks) || bi >= font_u16(bases) { fail("invalid mark coverage"); }
+    let record = marks+2+4*mi;
+    let category = font_u16(record);
+    if category >= classes { fail("invalid mark class"); }
+    let offset = font_u16(bases+2+2*(bi*classes+category));
+    if offset == 0 { return 0; }
+    let base_anchor = bases+offset;
+    let mark_anchor = font_offset(marks,record+2);
+    if font_u16(base_anchor) != 1 || font_u16(mark_anchor) != 1 { fail("unsupported mark anchor"); }
+    unicode_x = unicode_x+font_i16(base_anchor+2)-font_i16(mark_anchor+2);
+    unicode_y = unicode_y+font_i16(mark_anchor+4)-font_i16(base_anchor+4);
+    return 1;
+  }
+
+  proc unicode_attach(kind,base,mark) {
+    let table_start = font_table(7);
+    if table_start == 0 { return 0; }
+    var i = 0;
+    while i < unicode_mark_sizes[font_face] {
+      let lookup = unicode_mark_lookups[font_face*16+i];
+      if font_u16(lookup) == kind {
+        let n = font_u16(lookup+4);
+        var j = 0;
+        while j < n {
+          font_step();
+          let p = font_offset(lookup,lookup+6+2*j);
+          if unicode_anchor(p,base,mark) == 1 { return 1; }
+          j = j+1;
+        }
+      }
+      i = i+1;
+    }
+    return 0;
+  }
+
+  proc unicode_emit(gid,width:f32,x:f32,y:f32) {
+    let i = unicode_used;
+    if i >= len(unicode_glyphs) { fail("font glyph limit"); }
+    unicode_glyphs[i].glyph = gid;
+    unicode_glyphs[i].width = i64(to_bits(width));
+    unicode_glyphs[i].x = i64(to_bits(x));
+    unicode_glyphs[i].y = i64(to_bits(y));
+    unicode_used = i+1;
+    return 0;
+  }
+
+  proc unicode_place(at,base,advance,scale:f32) {
+    var j = 0;
+    var previous = 0;
+    unicode_x = 0;
+    unicode_y = 0;
+    while j < unicode_mark_count[at] {
+      let gid = unicode_marks[at+j];
+      if previous == 0 || unicode_attach(6,previous,gid) == 0 {
+        unicode_x = 0;
+        unicode_y = 0;
+        if unicode_attach(4,base,gid) == 1 { unicode_x = unicode_x-advance; }
+      }
+      unicode_emit(gid,f32(0),f32(unicode_x)*scale,f32(unicode_y)*scale);
+      previous = gid;
+      j = j+1;
+    }
+    return 0;
+  }

@@ -1,0 +1,4 @@
+fn main(op,a,b,c,d) =
+  if op == 0 { font_candidate(a,b,c,d) } else {
+    if op == 1 { font_missing(a,b,c) } else { font_can_join(a,b) }
+  }

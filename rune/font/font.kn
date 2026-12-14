@@ -9,4 +9,5 @@ task {
   include "position.kn"
   include "measure.kn"
   include "stream.kn"
+  include "driver.kn"
 }

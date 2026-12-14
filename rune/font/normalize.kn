@@ -1,0 +1,156 @@
+  proc unicode_key(i) {
+    if i < 256 { return font_pairs0_key[i]; }
+    if i < 512 { return font_pairs1_key[i-256]; }
+    if i < 768 { return font_pairs2_key[i-512]; }
+    return font_pairs3_key[i-768];
+  }
+
+  proc unicode_result(i) {
+    if i < 256 { return font_pairs0_scalar[i]; }
+    if i < 512 { return font_pairs1_scalar[i-256]; }
+    if i < 768 { return font_pairs2_scalar[i-512]; }
+    return font_pairs3_scalar[i-768];
+  }
+
+  proc unicode_pair(base,mark) {
+    let key = base*2048+mark;
+    var lo = 0;
+    var hi = 768+len(font_pairs3);
+    while lo < hi {
+      let mid = (lo+hi)/2;
+      let candidate = unicode_key(mid);
+      if key == candidate { return unicode_result(mid); }
+      if key < candidate { hi = mid; } else { lo = mid+1; }
+    }
+    return 0;
+  }
+
+  # This entry accepts ordinary letters in the three supported scripts,
+  # common punctuation and Han scalars. No joining or reordering scripts.
+  proc unicode_base(c) {
+    if c == 10 || (c >= 32 && c <= 126) || (c >= 160 && c <= 591 && c != 173) ||
+       (c >= 880 && c <= 1153) || (c >= 1162 && c <= 1327) ||
+       (c >= 7680 && c <= 8191) || (c >= 8208 && c <= 8213) ||
+       (c >= 8216 && c <= 8223) || c == 8226 || c == 8230 || c == 8364 ||
+       (c >= 13312 && c <= 19903) || (c >= 19968 && c <= 40959) ||
+       (c >= 131072 && c <= 173791) { return 1; }
+    return 0;
+  }
+
+  proc unicode_scalar(i) {
+    let b = font_text[i];
+    if b < 128 { return b; }
+    if b < 224 { return (b%32)*64+font_text[i+1]%64; }
+    if b < 240 { return (b%16)*4096+(font_text[i+1]%64)*64+font_text[i+2]%64; }
+    return (b%8)*262144+(font_text[i+1]%64)*4096+(font_text[i+2]%64)*64+font_text[i+3]%64;
+  }
+
+  proc unicode_class(c) {
+    if c >= 768 && c <= 788 { return 230; }
+    if c == 795 { return 216; }
+    if c == 803 || c == 804 || c == 805 || c == 806 || (c >= 809 && c <= 819) { return 220; }
+    if c == 807 || c == 808 { return 202; }
+    if c == 834 { return 230; }
+    if c == 837 { return 240; }
+    return 0;
+  }
+
+  proc unicode_insert(c,category,n) {
+    if n >= 7 { fail("font mark limit"); }
+    var j = n;
+    while j > 0 && unicode_classes[j-1] > category {
+      unicode_codes[j] = unicode_codes[j-1];
+      unicode_classes[j] = unicode_classes[j-1];
+      j = j-1;
+    }
+    unicode_classes[j] = category;
+    unicode_codes[j] = c;
+    return 0;
+  }
+
+  proc unicode_map(c) {
+    let gid = font_lookup(c);
+    if gid >= font_glyphs[font_face] { fail("invalid font glyph"); }
+    return gid;
+  }
+
+  # Try canonical composition only when this face contains the result.
+  # Each failed trial is overwritten at the same byte index by the next face.
+  proc unicode_try(at,base,n) {
+    var c = base;
+    var gid = unicode_map(c);
+    var previous = 0;
+    var kept = 0;
+    var covered = 0;
+    var i = 0;
+    while i < n {
+      let mark = unicode_codes[i];
+      let category = unicode_classes[i];
+      var composed = 0;
+      if font_can_join(previous,category) == 1 {
+        let pair = unicode_pair(c,mark);
+        if pair != 0 {
+          composed = unicode_map(pair);
+          if composed != 0 { c = pair; }
+        }
+      }
+      if composed != 0 { gid = composed; } else {
+        previous = category;
+        unicode_marks[at+kept] = unicode_map(mark);
+        if unicode_marks[at+kept] != 0 { covered = covered+1; }
+        kept = kept+1;
+      }
+      i = i+1;
+    }
+    unicode_gid[at] = gid;
+    unicode_mark_count[at] = kept;
+    if gid != 0 { covered = covered+1; }
+    return covered;
+  }
+
+  proc unicode_choose(at,base,n,faces,strict) {
+    if base == 10 && n == 0 {
+      unicode_gid[at] = 0;
+      unicode_mark_count[at] = 0;
+      return unicode_faces[0];
+    }
+    var i = 0;
+    var selected = -1;
+    while i < faces && selected == -1 {
+      font_face = unicode_faces[i];
+      let covered = unicode_try(at,base,n);
+      selected = font_candidate(selected,font_face,covered,unicode_mark_count[at]+1);
+      i = i+1;
+    }
+    if selected >= 0 { return selected; }
+    if font_missing(strict,unicode_gid[at],n) == 0 { fail("missing glyph"); }
+    return unicode_faces[0];
+  }
+
+  proc unicode_decode(length,faces,strict) {
+    if utf8(font_text,0,length) != length { fail("invalid font utf8"); }
+    var i = 0;
+    var count = 0;
+    while i < length {
+      let at = i;
+      let c = unicode_scalar(i);
+      if unicode_base(c) == 0 && unicode_class(c) == 0 { fail("unsupported shaping"); }
+      i = i+1;
+      if c >= 128 { i = i+1; }
+      if c >= 2048 { i = i+1; }
+      if c >= 65536 { i = i+1; }
+      var marks = 0;
+      while i < length && unicode_class(unicode_scalar(i)) != 0 {
+        if c == 10 || c == 32 || unicode_class(c) != 0 { fail("unsupported mark base"); }
+        let mark = unicode_scalar(i);
+        unicode_insert(mark,unicode_class(mark),marks);
+        marks = marks+1;
+        i = i+2;
+      }
+      unicode_start[count] = at;
+      unicode_face_at[count] = unicode_choose(at,c,marks,faces,strict);
+      count = count+1;
+    }
+    unicode_start[count] = length;
+    return count;
+  }

@@ -4,6 +4,9 @@
 TrueType files. The caller chooses which faces make up each family. The
 task returns the selected face, unscaled vertical metrics, glyph IDs,
 UTF-8 byte ranges and advances. It needs no font service or rasterizer.
+Use [unicode.kn](unicode.kn) for [combining marks and ordered fallback](unicode.md).
+It adds per-cluster face information and per-glyph positions in a separate
+stream format. The interface below still describes font.kn.
 
 ## Shape and wrap
 
