@@ -11,8 +11,8 @@ from counter_memory import identity
 from normalize import HERE, OLD, ROUNDS, SRC, fingerprints, payload
 
 COPIES = {"new A": "Kern SIMD", "old A": OLD, "old B": OLD, "new B": "Kern SIMD"}
-ENGINES = ("firefox", "webkit")
-CASES = {"binary": 16, "dense": 32}
+ENGINES = ("node", "chromium", "firefox", "webkit")
+CASES = {"lf": 32, "crlf": 16, "binary": 16, "dense": 32}
 
 
 def sources():

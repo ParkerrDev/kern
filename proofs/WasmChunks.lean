@@ -219,4 +219,30 @@ theorem controlBounds (tables storage mask : Nat)
     storage ≤ tables - 2048 + mask * 8 ∧ tables - 2048 + mask * 8 + 8 ≤ tables := by
   omega
 
+/- A final write may borrow a slice of input when no previous output was
+   emitted. Otherwise the whole reply occupies the ordinary output region.
+   A zero input length always selects the ordinary region for main. -/
+theorem sliceRegions (base capacity storage start n prior quota pages : Nat)
+    (buffer : base + capacity ≤ storage) (slice : start + n ≤ capacity)
+    (room : prior + n ≤ quota) (available : storage + quota ≤ pages * 65536)
+    (endLimit : storage ≤ limit) (quotaLimit : quota ≤ limit) :
+    base + start + n ≤ storage ∧
+    storage + prior + n ≤ pages * 65536 ∧
+    (storage + prior = storage ↔ prior = 0) ∧
+    (base + start + n) - n = base + start ∧
+    (storage + prior + n) - (prior + n) = storage ∧
+    base + start ≤ limit ∧ prior + n ≤ limit := by
+  omega
+
+/- A successful nonempty slice packs its offset and byte count into a
+   positive signed word. The host extracts both without loss. -/
+theorem sliceResult (offset count : Nat) (pos : 0 < count)
+    (address : offset ≤ limit) (length : count ≤ limit) :
+    let result := offset * 2^32 + count
+    0 < result ∧ result < 2^63 ∧
+    result / 2^32 = offset ∧ result % 2^32 = count := by
+  unfold limit at *
+  dsimp
+  omega
+
 end WasmChunks

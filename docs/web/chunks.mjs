@@ -15,6 +15,10 @@ function open(module, { chunkSize, outputLimit }) {
   const offset = task.inputOffset.value
   const direct = task.outputOffset?.value
   const capacity = task.inputCapacity?.value
+  const slices = task.stepSlice !== undefined
+  if (slices && (typeof task.stepSlice !== 'function' || task.stepSlice.length !== 2 || direct === undefined)) {
+    throw new TypeError('Invalid Kern slice interface')
+  }
   if (!Number.isSafeInteger(offset) || offset < 80 || offset > maxStep || task.step.length !== 2) {
     throw new TypeError('Invalid Kern step interface')
   }
@@ -27,7 +31,11 @@ function open(module, { chunkSize, outputLimit }) {
   const extra = pages - task.memory.buffer.byteLength / 65536
   if (extra > 0) task.memory.grow(extra)
   const memoryBytes = task.memory.buffer.byteLength
-  task = { step: task.step, input: new Uint8Array(task.memory.buffer, offset, chunkSize) }
+  task = {
+    step: slices ? task.stepSlice : task.step,
+    input: new Uint8Array(task.memory.buffer, offset, chunkSize),
+    bytes: new Uint8Array(task.memory.buffer),
+  }
   const limit = BigInt(outputLimit)
   const full = BigInt(chunkSize)
 
@@ -55,12 +63,19 @@ function open(module, { chunkSize, outputLimit }) {
       task = current
       return null
     }
+    let start = direct ?? (offset + n)
+    if (slices && typeof count === 'bigint' && count > 0n) {
+      start = Number(count >> 32n)
+      count &= 0xffffffffn
+      const withinInput = !last && start >= offset && start + Number(count) <= offset + capacity
+      if (!count || (start !== direct && !withinInput)) throw new TypeError('Invalid Kern output slice')
+    }
     if (typeof count !== 'bigint' || count < -255n || count > limit) {
       throw new TypeError('Invalid Kern step result')
     }
     if (count < 0n) return { status: Number(-count), fault: false, output: new Uint8Array() }
     const output = count === 0n ? new Uint8Array() :
-      new Uint8Array(current.input.buffer, direct ?? (offset + n), Number(count)).slice()
+      current.bytes.slice(start, start + Number(count))
     if (!last) task = current
     return { status: 0, fault: false, output }
   }

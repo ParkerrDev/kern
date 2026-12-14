@@ -62,6 +62,18 @@ popcntl rax,rcx
 
 The SIMD module grew from 1,915 to 3,361 bytes (950 to 1,241 gzipped). The optimized instruction region without inlining fell from 5,260 to 3,676 bytes. The scalar module fell from 1,511 to 1,032 bytes. [Lean](../../proofs/WasmChunks.lean) checks the group boundary rule, the lengths, store bounds, control offsets and the relation to CRLF conversion. [Tests](../../tests/wasm_dropbefore.mjs) check the emitted controls and outputs. The model does not prove the generated machine code.
 
+## Returning an input slice
+
+The [AssemblyScript converter](normalize.ts) led the [previous Node LF comparison](history/d008075/normalize-forward.json). Its Wasm tested vectors for CR and stored blocks containing no CR directly into the destination. In the optimized x86-64 loop V8 used `vmovdqu`, `vpcmpeqb`, `vpmovmskb` and a conditional vector store. The [previous Kern module](history/d008075/normalize.wat) left an unchanged prefix in place, then used `memory.copy` for the output. The SDK copied those bytes again so callers could keep the result across steps.
+
+The [linker](../../src/wasm_stream.s) checks the recorded boundaries of the last adapter call, the literal zero and the final return. Only a direct chunk ending with a write and an unconditional zero return can receive the extra entry. A later mutation, a nested return or a computed status prevents this optimization. The ordinary `step` wrapper still requests a fixed output address. A nonempty `stepSlice` instead sets the input cursor to the direct input base. In either case a read sees zero available bytes. At EOF both wrappers select fixed output, even if `main` calls `chunk`.
+
+The [final write helper](../../tools/wasm_ops.py) checks descriptor, slice and quota at full width. It forwards the source address only when its base equals the offered input cursor and the output cursor still equals the storage end. Otherwise it executes the checked copy. The [V8 dump](normalize-v8.json) records optimized instruction sizes. In the no-inlining run, function 8 compared the two addresses and tested both flags. A taken branch at offset `0x79` jumped to `0xf5`, skipping the copy call at `0xcf`. The output cursor and remaining quota still advance by the same count.
+
+The [SDK](../../docs/web/chunks.mjs) validates the packed offset and count, then copies the selected range from a cached view of linear memory. [Tests](../../tests/wasm_chunks.mjs) check output ownership, raw entry interleaving, untouched fixed output, earlier writes, mutation, invalid ranges and malformed replies. [Lean](../../proofs/WasmChunks.lean) proves the region bounds and the arithmetic behind the packed result. The proofs cover the model. Compiler lowering and engine behavior are tested separately.
+
+Both converter modules grew 94 bytes. SIMD grew from 3,361 to 3,455 bytes, or 1,241 to 1,312 bytes gzipped. Its V8 instruction region with inlining disabled grew from 3,676 to 3,912 bytes. The other 12 Wasm files in the SDK remained byte-identical.
+
 ## Signed remainder
 
 [The Kern source](remainder.kn) computes `x % 32`. [C and C++](kernels.c), [Rust](../rust/src/lib.rs), [Zig](kernels.zig) and [AssemblyScript](kernels.ts) all produced the same [41-byte module](history/0f89b78/remainder.wat) as the previous compiler. A timing lead between those six copies cannot identify a better implementation.

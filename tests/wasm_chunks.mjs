@@ -23,7 +23,7 @@ function command(tool, args, input, expected = 0) {
   return result
 }
 
-async function build(code, simd = false) {
+async function build(code, simd = false, slice = false) {
   writeFileSync(file,code+'\n')
   const args = [file,...flags,...(simd ? ['--simd'] : [])]
   command('./kern',['check',...args])
@@ -32,7 +32,7 @@ async function build(code, simd = false) {
   const task = await loadKernChunks(readFileSync(path))
   assert.deepEqual(WebAssembly.Module.imports(task.module),[])
   const extra = code.includes('proc chunk(n)') ? ['inputCapacity','outputOffset'] : []
-  assert.deepEqual(WebAssembly.Module.exports(task.module).map(x=>x.name),['memory','inputOffset',...extra,'step'])
+  assert.deepEqual(WebAssembly.Module.exports(task.module).map(x=>x.name),['memory','inputOffset',...extra,'step',...(slice?['stepSlice']:[])])
   await assert.rejects(loadKernStream(task.module),TypeError)
   return task
 }
@@ -117,6 +117,111 @@ async function contracts() {
   }
 }
 
+async function slices() {
+  const emit = (body,main='return 0;') =>
+    'task {buf input[8];'+(body.includes('other')?'buf other[8];':'')+
+    'proc chunk(n){if n>len(input) {return 1;}'+body+'}proc main(){'+main+'}}'
+  const write = 'write(1,input,1,n-1);'
+  const code = emit(`
+    if input[0]==0 { byte(1,17); }
+    if input[0]==1 { write(1,input,0,1); }
+    if input[0]==2 { return 23; }
+    if read(0,other,0,8)!=0 { return 19; }
+    ${write}return 0;`, 'let status=chunk(3);input[1]=88;byte(1,9);return status;')
+  const app = await build(code,false,true)
+  const raw = new WebAssembly.Instance(app.module).exports
+  const {memory,step,stepSlice} = raw
+  const src = raw.inputOffset.value, dst = raw.outputOffset.value
+  const view = new Uint8Array(memory.buffer)
+  const pack = (at,n) => (BigInt(at)<<32n) | BigInt(n)
+  for (const bad of [-1n,9n,1n<<32n]) {
+    assert.throws(()=>stepSlice(bad,8n),WebAssembly.RuntimeError)
+  }
+  for (const bad of [-1n,536870913n,1n<<32n]) {
+    assert.throws(()=>stepSlice(3n,bad),WebAssembly.RuntimeError)
+  }
+  view.set([8,4,5],src)
+  view.fill(222,dst,dst+8)
+  assert.equal(stepSlice(3n,2n),pack(src+1,2))
+  assert.deepEqual([...view.slice(dst,dst+8)],Array(8).fill(222))
+  assert.equal(step(3n,2n),2n)
+  assert.deepEqual([...view.slice(dst,dst+2)],[4,5])
+  assert.equal(stepSlice(1n,0n),0n)
+  for (const first of [0,1]) {
+    view[src]=first
+    assert.equal(stepSlice(3n,3n),pack(dst,3))
+    assert.deepEqual([...view.slice(dst,dst+3)],[first||17,4,5])
+  }
+  view[src]=8
+  assert.equal(stepSlice(0n,3n),pack(dst,3))
+  assert.deepEqual([...view.slice(dst,dst+3)],[4,5,9])
+  assert.throws(()=>step(1n,8n),WebAssembly.RuntimeError)
+  assert.throws(()=>stepSlice(1n,8n),WebAssembly.RuntimeError)
+
+  const saved = app.open({outputLimit:8})
+  const data = Uint8Array.of(8,4,5)
+  const got = saved.push(data)
+  data.fill(91)
+  assert.deepEqual(saved.consume(data),ok(Uint8Array.of(91,91)))
+  assert.deepEqual(got,ok(Uint8Array.of(4,5)))
+  assert.deepEqual(saved.finish(),ok(Uint8Array.of(91,91,9)))
+  assert.deepEqual(app.open().push(bytes(2)),{status:23,fault:false,output:empty})
+  const short = app.open({outputLimit:1})
+  assert.deepEqual(short.push(data),fault)
+  assert.throws(()=>short.finish(),/closed/)
+  for (const args of ['2,input,0,n','1,input,-1,n','1,input,4294967296,0',
+      '1,input,1,8','1,input,8,4294967296']) {
+    const invalid = await build(emit('write('+args+');return 0;'),false,true)
+    const raw = new WebAssembly.Instance(invalid.module).exports
+    assert.throws(()=>raw.stepSlice(1n,8n),WebAssembly.RuntimeError)
+    assert.throws(()=>raw.step(1n,8n),WebAssembly.RuntimeError)
+    assert.deepEqual(invalid.open().push(bytes(5)),fault)
+  }
+
+  // Forwarding a write before later mutation would publish the wrong bytes.
+  for (const body of [write+'input[1]=77;return 0;', 'if n>1 {'+write+'return 0;}return 0;',
+      'var i=0;while i<1 {'+write+'i=i+1;}return 0;', write+'return 9;']) {
+    const normal = await build(emit(body))
+    const result = normal.open().push(Uint8Array.of(8,4,5))
+    assert.deepEqual(result, body.endsWith('9;') ?
+      {status:9,fault:false,output:empty} : ok(Uint8Array.of(4,5)))
+  }
+  const other = await build(emit('other[2]=99;write(1,other,2,1);return 0;'),false,true)
+  const fixed = new WebAssembly.Instance(other.module).exports
+  assert.equal(fixed.stepSlice(1n,1n),pack(fixed.outputOffset.value,1))
+  assert.deepEqual(other.open().push(bytes(4)),ok(bytes(99)))
+}
+
+async function rejectedSlices() {
+  if (!process.env.KERN_WABT) return
+  const wat = dir + '/result.wat'
+  async function stub(result, signature='i64 i64') {
+    writeFileSync(wat,`(module
+      (memory (export "memory") 1)
+      (global (export "inputOffset") i32 (i32.const 80))
+      (global (export "inputCapacity") i32 (i32.const 8))
+      (global (export "outputOffset") i32 (i32.const 128))
+      (func (export "step") (param i64 i64) (result i64) i64.const 0)
+      (func (export "stepSlice") (param ${signature}) (result i64) i64.const ${result}))`)
+    command('wat2wasm',[wat,'-o',path])
+    return loadKernChunks(readFileSync(path))
+  }
+  const wrong = await stub(0,'i64')
+  assert.throws(()=>wrong.open(),/slice interface/)
+  // Reject empty packed results, access outside either region, quota
+  // violations, invalid statuses and references to input after EOF.
+  for (const [start,n] of [[80,0],[0,1],[79,2],[87,2],[90,1],[129,1],[128,9],[128,0xffffffff]]) {
+    const bad = await stub((BigInt(start)<<32n) | BigInt(n))
+    const session = bad.open({outputLimit:8})
+    assert.throws(()=>session.push(bytes(1)),TypeError)
+    assert.throws(()=>session.finish(),/closed/)
+  }
+  const status = await stub(-256)
+  assert.throws(()=>status.open().push(bytes(1)),TypeError)
+  const eof = await stub((80n<<32n) | 1n)
+  assert.throws(()=>eof.open().finish(),TypeError)
+}
+
 async function differential() {
   let comparisons=0
   const lengths = [1,2,3,7,15,16,17,63,64,65,127,255,256,513,1023,4093,65535,65536,65537]
@@ -128,7 +233,7 @@ async function differential() {
     command('./kern',['build','examples/'+name+'.kn','--io','-o',dir+'/native'])
     assert.deepEqual(command(dir+'/native',[],bytes).stdout,expected)
     for (const vector of [false,true]) {
-      const app = await build(source(name),vector)
+      const app = await build(source(name),vector,name==='normalize')
       for (const n of lengths) {
         const session = app.open({chunkSize:n,outputLimit:Math.max(8,n+1)})
         const results = []
@@ -168,7 +273,7 @@ async function differential() {
 async function normalizeEdges() {
   const full = new Uint8Array(65536).fill(120)
   for (const vector of [false,true]) {
-    const app = await build(source('normalize'),vector)
+    const app = await build(source('normalize'),vector,true)
     const session = app.open({outputLimit:65537})
     assert.equal(session.memoryBytes,196608)
     assert.deepEqual(session.push(bytes(13)),ok(empty))
@@ -243,7 +348,7 @@ async function capacity() {
 }
 
 async function pipes() {
-  const normalize = await build(source('normalize'))
+  const normalize = await build(source('normalize'),false,true)
   const options = {chunkSize:2,outputLimit:3}
   let pulls=0, resolveWrite
   const input = new ReadableStream({pull(c) {
@@ -310,6 +415,8 @@ async function pipes() {
 
 try {
   await contracts()
+  await slices()
+  await rejectedSlices()
   await differential()
   await normalizeEdges()
   await capacity()

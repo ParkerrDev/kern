@@ -1,7 +1,7 @@
 # Standalone stream modules share the checked task parser. All procedure
 # parameters, slots and results are i64 words, including IEEE encodings.
-# The linker emits private helpers only when called. Only the stream
-# wrapper is exported. Globals 0..3 hold input/output cursors and quotas.
+# The linker emits private helpers only when called. The stream wrappers
+# share the input and output cursors and quotas in globals 0..3.
 # Global 4 is the storage end. Optional globals follow in order for signed
 # errors, the chunk session seal and the direct input buffer's base and size.
 .bss
@@ -10,7 +10,12 @@ ws_last_list: .quad 0
 ws_first: .quad 0
 ws_last: .quad 0
 ws_needed: .quad 0
-ws_indices: .skip (TA_DROPBEFORE+1)*4
+# Linker-only variant of write for a direct chunk's final statement.
+.equ WS_TAIL_WRITE,TA_DROPBEFORE+1
+ws_writes: .quad 0
+ws_slice: .quad 0
+ws_indices: .skip (WS_TAIL_WRITE+1)*4
+.balign 8
 ws_pack_table: .quad 0
 ws_vectors: .quad 0
 ws_errors: .quad 0
@@ -166,8 +171,10 @@ w_stream_adapter:
     jz w_task_positive
     ret
 1:  cmp eax,4                      # write
-    je w_drop
-    cmp eax,16                     # copybytes
+    jne 4f
+    inc qword ptr [ws_writes]
+    jmp w_drop
+4:  cmp eax,16                     # copybytes
     je w_drop
     cmp eax,6
     je w_drop
@@ -185,6 +192,40 @@ w_stream_adapter:
     wb 0x23,5
     ws_trap
 3:  ret
+
+# Called at a final return. Require the actual last call site, the
+# complete literal operand and the top-level return to be consecutive.
+# No later user code may overwrite the bytes between write and step exit.
+ws_tail_write:
+    cmp qword ptr [ws_direct_cap],0
+    je 1f
+    mov rax,[w_count]
+    cmp rax,[ws_chunk_index]
+    jne 1f
+    mov rcx,[ws_last]
+    shl rax,4
+    cmp rcx,[w_meta+rax]
+    jb 1f
+    lea rax,[rcx+9]                # staged call, drop, i64.const 0, return
+    cmp rax,rdi
+    jne 1f
+    cmp byte ptr [rcx],4
+    jne 1f
+    lea rax,[rcx+6]
+    cmp rax,[w_atom_start]
+    jne 1f
+    add rax,2
+    cmp rax,[w_atom_end]
+    jne 1f
+    cmp dword ptr [rcx+5],0x0f00421a  # drop, i64.const 0, return
+    jne 1f
+    mov byte ptr [rcx],WS_TAIL_WRITE
+    mov qword ptr [ws_slice],1
+    bts qword ptr [ws_needed],WS_TAIL_WRITE
+    cmp qword ptr [ws_writes],1
+    jne 1f
+    btr qword ptr [ws_needed],4
+1:  ret
 
 # Emit each requested helper once, after all user procedures and the
 # public entry point. Descriptors hold the adapter, arity and two
@@ -246,7 +287,7 @@ ws_publish_body:
     mov al,0x10
     call w_byte
     movzx eax,byte ptr [r9]
-    cmp eax,TA_DROPBEFORE
+    cmp eax,WS_TAIL_WRITE
     ja stream_policy
     mov eax,[ws_indices+rax*4]
     call w_unsigned
@@ -291,8 +332,12 @@ w_stream_finish:
 1:
     mov rdi,[code_end]
     mov r15,[w_count]
-    ws_begin 2,1
-    cmp qword ptr [w_chunks],0
+    cmp qword ptr [ws_slice],0
+    je 1f
+    ws_begin 3                     # third word selects direct input or normal output
+    jmp 2f
+1:  ws_begin 2,1
+2:  cmp qword ptr [w_chunks],0
     je .Lws_one_shot
     cmp qword ptr [ws_chunk_index],-1
     je ws_chunks_usage
@@ -340,12 +385,22 @@ w_stream_finish:
     call ws_init_tables
 .Lws_io:
     cmp qword ptr [ws_direct_cap],0
-    je 1f
+    je .Lws_reader
     # A direct step receives the valid byte count in its argument.
     # Reads see EOF and the output starts after all private storage.
-    wb 0x23,4,0xad,0x24,0,0x23,0,0x24,2,0x20,1,0x24,3
+    cmp qword ptr [ws_slice],0
+    je 1f
+    # Only stepSlice on nonempty input offers its buffer to the final
+    # write. Both cursors are valid for a zero-length read at EOF.
+    wb 0x23,4,0xad
+    mov rax,[ws_direct_base]
+    call w_const
+    wb 0x20,2,0x50,0x1b,0x24,0
+    wb 0x23,4,0xad,0x24,2,0x20,1,0x24,3
     jmp .Lws_dispatch
-1:
+1:  wb 0x23,4,0xad,0x24,0,0x23,0,0x24,2,0x20,1,0x24,3
+    jmp .Lws_dispatch
+.Lws_reader:
     wb 0x23,4,0xad,0x24,0,0x20,0,0x24,1
     wb 0x23,0,0x20,0,0x7c,0x24,2,0x20,1,0x24,3
     cmp qword ptr [w_chunks],0
@@ -385,6 +440,25 @@ w_stream_finish:
     # A negative result is -status. A nonnegative result is byte count.
     wb 0x20,1,0x23,3,0x7d,0x42,0,0x20,2,0x7d,0x20,2,0x50,0x1b
     ws_end
+    cmp qword ptr [ws_slice],0
+    je .Lws_link
+    # Keep step's fixed destination. stepSlice returns the slice's
+    # offset in the upper word for positive counts. Errors stay negative.
+    ws_begin 2
+    wb 0x20,0,0x20,1,0x42,0,0x10
+    mov rax,r15
+    call w_unsigned
+    ws_end
+    ws_begin 2
+    wb 0x20,0,0x20,1,0x20,0,0x10
+    mov rax,r15
+    call w_unsigned
+    wb 0x22,0,0x42,0,0x55,0x04,0x7e   # if result > 0
+    wb 0x23,2,0x20,0,0x7d,0x42,32,0x86,0x20,0,0x84
+    wb 0x05,0x20,0,0x0b
+    ws_end
+    inc r15
+.Lws_link:
     call ws_link
     xor r13d,r13d
     mov r14,[w_count]
@@ -435,7 +509,10 @@ w_stream_finish:
     w_open
     cmp qword ptr [ws_direct_cap],0
     je .Lws_buffered
-    wb 5,6,'m','e','m','o','r','y',2,0
+    mov rax,[ws_slice]
+    add eax,5
+    call w_byte
+    wb 6,'m','e','m','o','r','y',2,0
     wb 11,'i','n','p','u','t','O','f','f','s','e','t',3
     mov rax,[ws_errors]
     add eax,6
@@ -458,7 +535,12 @@ w_stream_finish:
 .Lws_export_entry:
     mov rax,r15
     call w_unsigned
-    w_close
+    cmp qword ptr [ws_slice],0
+    je 1f
+    wb 9,'s','t','e','p','S','l','i','c','e',0
+    lea rax,[r15+1]
+    call w_unsigned
+1:  w_close
     cmp qword ptr [ws_table_bytes],0
     je 1f
     wb 12,1,1                              # data count for memory.init

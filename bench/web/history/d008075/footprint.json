@@ -1,0 +1,144 @@
+{
+  "a1c4c40": {
+    "bytes": 232037,
+    "sha256": "1b3f265ca924ffb7e84f796cf0e347d98e0c16d4f16a7238c3ac359d5fb23e8d",
+    "modules": {
+      "count-vector.wasm": {
+        "bytes": 1227,
+        "gzip": 701,
+        "sha256": "358376281da47f7334d0931e9e0ffdb1eaf0337c059e91d160d3a99f580098f2"
+      },
+      "count.wasm": {
+        "bytes": 950,
+        "gzip": 551,
+        "sha256": "25e5a5f4e59842915aa45bcd25f4dc1ba44dc59de1b556d5896a45663d074628"
+      },
+      "linecount-chunks-vector.wasm": {
+        "bytes": 1345,
+        "gzip": 781,
+        "sha256": "bb4efc087406c2bc6a76c92c83558c3e17562221ae4a7a1f2ecb85dbbd58ba41"
+      },
+      "linecount-chunks.wasm": {
+        "bytes": 1068,
+        "gzip": 628,
+        "sha256": "6579920d367fd773e952183049fb0f17058b883a4297147b44bf2aa8d8c6dd30"
+      },
+      "normalize-chunks.wasm": {
+        "bytes": 919,
+        "gzip": 541,
+        "sha256": "d813bf9c7056345a1ac7dc13855b85254659395dc4ed6ae2708b74bf4bc60964"
+      },
+      "paint-compact.wasm": {
+        "bytes": 64395,
+        "gzip": 19880,
+        "sha256": "df727222083eb7744f5df72e41c8c9b70aa71c3d2f6c76cd7a4ddda1a6c8e967"
+      },
+      "paint.wasm": {
+        "bytes": 64412,
+        "gzip": 19893,
+        "sha256": "51ea9065152dc0cd6de7a4c7d3dc599855323c51b23c2f54e0e79aa7d4f335a7"
+      },
+      "ripples.wasm": {
+        "bytes": 507,
+        "gzip": 378,
+        "sha256": "90da61b87b9675a35565532f9f6c3fcaa2272b0c17122be5784458d573d78274"
+      },
+      "utf8-chunks-vector.wasm": {
+        "bytes": 1469,
+        "gzip": 774,
+        "sha256": "0cd2fd005e8580f60d804e04e92d30f7a65a9a37273853f85a084369a3b08d93"
+      },
+      "utf8-chunks.wasm": {
+        "bytes": 1437,
+        "gzip": 756,
+        "sha256": "e28d216d238daf17fe2230b19cfac1be8c0f707bd31763078e2768fd93182c63"
+      },
+      "utf8-vector.wasm": {
+        "bytes": 1433,
+        "gzip": 748,
+        "sha256": "b2e57372ffecc7b0524d2bf14e52bace1b95d0014afc01f7ad7e2134ad23cacb"
+      },
+      "utf8.wasm": {
+        "bytes": 1401,
+        "gzip": 731,
+        "sha256": "6fc9ac9ae1eb26bc919258d020ded377c29c1237117a13613b3d5815b29f31a8"
+      }
+    }
+  },
+  "current": {
+    "bytes": 235242,
+    "sha256": "fd768cf3de5f3afe072a36c4a3772b8721826ff941aafb11753c8bd61ef4b03a",
+    "modules": {
+      "colors.wasm": {
+        "bytes": 211,
+        "gzip": 178,
+        "sha256": "c9bea83349b84a2633f0acb24cc1abc0006cf0da5bf1520b209880def5e90212"
+      },
+      "count-vector.wasm": {
+        "bytes": 1160,
+        "gzip": 676,
+        "sha256": "3334ffc971871483b168f27681114f85b4aab4cf25c5d9899a0887b657b55864"
+      },
+      "count.wasm": {
+        "bytes": 875,
+        "gzip": 517,
+        "sha256": "28ea9d76837905558f119a60b885ed35b16b726d1f7d9a205e72ea5eb7d03b86"
+      },
+      "linecount-chunks-vector.wasm": {
+        "bytes": 1274,
+        "gzip": 749,
+        "sha256": "e3606967bef31ca5ae706d28168639d28bf3e18962109ba2a3a95634bd8f2ed2"
+      },
+      "linecount-chunks.wasm": {
+        "bytes": 989,
+        "gzip": 591,
+        "sha256": "71916e7702282bbfc523adb5d4e07eff28f123e7197fd76ec22136b18cc5040d"
+      },
+      "normalize-chunks-vector.wasm": {
+        "bytes": 3361,
+        "gzip": 1241,
+        "sha256": "2451b5032baf5490524b7599fd8bf143146444d8a850bc4771ceecefa2c07f56"
+      },
+      "normalize-chunks.wasm": {
+        "bytes": 1032,
+        "gzip": 639,
+        "sha256": "8d58fc46f2605ee6aee684ec99430184a82d14e38a9ac1dfbf5cc3eea706360d"
+      },
+      "paint-compact.wasm": {
+        "bytes": 63247,
+        "gzip": 19738,
+        "sha256": "a58e1d0d1cff4d3d33149f886f5bec7a9fffac6fe79a58f2695169b53e146d55"
+      },
+      "paint.wasm": {
+        "bytes": 63264,
+        "gzip": 19753,
+        "sha256": "db37fd29276f4118e3c825a31506f889a7170d5b6c71e4fcf2b3f6f7ec40d54f"
+      },
+      "ripples.wasm": {
+        "bytes": 507,
+        "gzip": 378,
+        "sha256": "90da61b87b9675a35565532f9f6c3fcaa2272b0c17122be5784458d573d78274"
+      },
+      "utf8-chunks-vector.wasm": {
+        "bytes": 1377,
+        "gzip": 745,
+        "sha256": "0ee9db5686f2a0406502d083a11b30be29c278da8b839896ba6f669f0be5e4dc"
+      },
+      "utf8-chunks.wasm": {
+        "bytes": 1345,
+        "gzip": 728,
+        "sha256": "4795ab64cfa38081e4e0b03384a3efef3678163e92fa9312aced31265fcbb33c"
+      },
+      "utf8-vector.wasm": {
+        "bytes": 1341,
+        "gzip": 719,
+        "sha256": "c421da85bc3f09156bcb22645c03d105934776e5d1fa0be5a713d27f895f7dec"
+      },
+      "utf8.wasm": {
+        "bytes": 1309,
+        "gzip": 702,
+        "sha256": "949eb083bced8cc11da17a9a65ef25824620710dc93edfde7452612ff71f3aab"
+      }
+    }
+  }
+}

@@ -499,12 +499,27 @@ READ = f"""
     global.get $available local.get $n i64.sub global.set $available
     local.get $n"""
 
-WRITE = f"""
+
+def write(tail):
+    copy = """
+    global.get $out i32.wrap_i64
+    local.get $a local.get $i i64.add i32.wrap_i64 local.get $n i32.wrap_i64 memory.copy"""
+    if tail:
+        # Only the direct input can be forwarded, and only if it accounts
+        # for the entire output. The ordinary entry sets input to storage end.
+        copy = f"""
+    local.get $a global.get $input i64.eq
+    global.get $out global.get $end i64.extend_i32_u i64.eq i32.and
+    if
+      local.get $a local.get $i i64.add global.set $out
+    else
+      {copy}
+    end"""
+    return f"""
     {invalid()}
     local.get $fd i64.const 1 i64.ne i32.or
     local.get $n global.get $space i64.gt_u i32.or if unreachable end
-    global.get $out i32.wrap_i64
-    local.get $a local.get $i i64.add i32.wrap_i64 local.get $n i32.wrap_i64 memory.copy
+    {copy}
     global.get $out local.get $n i64.add global.set $out
     global.get $space local.get $n i64.sub global.set $space
     i64.const 0"""
@@ -631,7 +646,7 @@ def helpers():
     one = "a acap i n"
     two = "a acap i b bcap j n"
     yield 3, "fd " + one, READ, None
-    yield 4, "fd " + one, WRITE, None
+    yield 4, "fd " + one, write(False), None
     yield 6, "fd v", output(True, False), None
     yield 7, "fd v", BYTE, None
     yield 16, two, COPY, None
@@ -648,6 +663,7 @@ def helpers():
     yield 34, two, pair(True, False), pair(True, True)
     yield 35, one, utf8(False), utf8(True)
     yield 53, one + " x y", dropbefore(False), dropbefore(True)
+    yield 54, "fd " + one, write(True), None
 
 
 def word(stream):

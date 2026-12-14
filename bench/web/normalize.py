@@ -15,7 +15,7 @@ from count_matched import ENGINES
 from counter_memory import identity
 
 HERE = OUT / "normalize"
-OLD = "f4e7df9"
+OLD = "d008075"
 BASELINE = SRC / "history" / OLD / "normalize.wat"
 RUST = Path("bench/rust/examples/normalize.rs")
 KERN = Path("examples/normalize.kn")

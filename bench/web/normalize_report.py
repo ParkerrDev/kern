@@ -12,6 +12,10 @@ from normalize import BASELINE, CASES, ENGINES, HERE, LABELS, OLD, ROUNDS, edges
 ALL = (*LABELS, "JavaScript")
 FIRST = "4118124"
 PAIR = "c43dc7b"
+COMPACT = "f4e7df9"
+BASELINES = {None: OLD, OLD: COMPACT, COMPACT: PAIR, PAIR: FIRST}
+COMPACT_BUILDER = "df5616a57fb730a00004f3c7da843af7ea33e0a1cc91e4c9f0b7456bf71bbbc1"
+COMPACT_CONTROL = "961620233e93902e9fefd6ba2273e5b3a44802e07c6b77370214f348bd39a6e6"
 EARLY_CASES = {**CASES, "dense": 2}
 PAIR_BUILDER = "22a23cdb1735c0f47648fa7b9f012485019ae5e65b249b461008310d56f99830"
 PAIR_CONTROL = "399349e5aa577954c551f9c963a14ff014e7a17d0312d5c72a5add10072f8cb3"
@@ -120,27 +124,31 @@ def check_modules(modules, rebuilt, labels, revision):
             raise ValueError("Converter differs from SDK")
 
 
+def archived_sdk():
+    return identity((SRC / HISTORY / "chunks.mjs").read_bytes())["sha256"]
+
+
 def sources_at(revision):
     sources = fingerprints()
     if revision:
         sources.pop(str(BASELINE))
-        source = SRC / HISTORY / "normalize.kn"
-        sources["examples/normalize.kn"] = identity(source.read_bytes())["sha256"]
-        if revision == PAIR:
-            sources[str(SRC / "normalize.py")] = FIRST_BUILDER
-            baseline = SRC / "history" / FIRST / "normalize.kn"
-        else:
-            sources[str(SRC / "normalize.py")] = PAIR_BUILDER
-            baseline = SRC / "history" / PAIR / "normalize.wat"
-        sources[str(baseline)] = identity(baseline.read_bytes())["sha256"]
+        sources["docs/web/chunks.mjs"] = archived_sdk()
+        if revision in (PAIR, COMPACT):
+            source = SRC / "history" / COMPACT / "normalize.kn"
+            sources["examples/normalize.kn"] = identity(source.read_bytes())["sha256"]
+        builders = {PAIR: FIRST_BUILDER, COMPACT: PAIR_BUILDER, OLD: COMPACT_BUILDER}
+        sources[str(SRC / "normalize.py")] = builders[revision]
+        baseline = SRC / "history" / BASELINES[revision]
+        source = baseline / ("normalize.kn" if revision == PAIR else "normalize.wat")
+        sources[str(source)] = identity(source.read_bytes())["sha256"]
     return sources
 
 
 def validate(runs, rebuilt=False, *, revision=None):
     if len(runs) != 2:
         raise ValueError("Expected both conversion schedules")
-    baseline = {None: OLD, OLD: PAIR, PAIR: FIRST}[revision]
-    cases = EARLY_CASES if revision else CASES
+    baseline = BASELINES[revision]
+    cases = EARLY_CASES if revision in (PAIR, COMPACT) else CASES
     labels = tuple(baseline if k == OLD else k for k in ALL)
     check_modules(runs[0]["modules"], rebuilt, labels[:-1], revision)
     prior = read("records-normal.json")
@@ -168,11 +176,16 @@ def check_host(run, reverse, engines):
         raise ValueError("Unexpected conversion engine order")
 
 
-def check_control(run, reference, reverse, *, archive=False):
-    sources = {**sources_at(OLD), "normalize_control.py": PAIR_CONTROL} if archive else control.sources()
-    copies = {k: PAIR if archive and v == OLD else v for k, v in control.COPIES.items()}
-    cases = {**control.CASES, "dense": 8} if archive else control.CASES
-    check_host(run, reverse, control.ENGINES)
+def check_control(run, reference, reverse, *, revision=None):
+    sources = control.sources()
+    engines, cases = control.ENGINES, control.CASES
+    if revision:
+        builder = {COMPACT: PAIR_CONTROL, OLD: COMPACT_CONTROL}[revision]
+        sources = {**sources_at(revision), "normalize_control.py": builder}
+        engines = ("firefox", "webkit")
+        cases = {"binary": 16, "dense": 8 if revision == COMPACT else 32}
+    copies = {k: BASELINES[revision] if v == OLD else v for k, v in control.COPIES.items()}
+    check_host(run, reverse, engines)
     if (run["reverse"] is not reverse or run["sources"] != sources
             or run["copies"] != copies or set(run["modules"]) != set(copies.values())):
         raise ValueError("Changed normalization control")
@@ -185,18 +198,25 @@ def check_control(run, reference, reverse, *, archive=False):
         check_engine(engine, schedule, reference["engines"][name]["version"], labels, cases)
 
 
-def control_table(table, runtimes, reference):
-    rows = []
+def control_tables(table, runtimes, reference):
+    rows, pooled = [], {}
     for direction in ("forward", "reverse"):
         run = read(f"normalize-control-{direction}.json")
         check_control(run, reference, direction == "reverse")
         for name in control.ENGINES:
             for mode, mib in control.CASES.items():
                 samples = run["engines"][name]["cases"][mode]["samples"]
-                values = [median(samples[k]) for k in control.COPIES]
-                rows.append([runtimes[name], f"{TITLES[mode]} {mib} MiB", direction,
-                             *(f"{v:.3f}" for v in values)])
-    return table(["Engine", "Input", "Order", *control.COPIES], rows)
+                key = runtimes[name], f"{TITLES[mode]} {mib} MiB"
+                pair = pooled.setdefault(key, {"Kern SIMD": [], OLD: []})
+                for label, module in control.COPIES.items():
+                    pair[module].extend(samples[label])
+                rows.append([*key, direction, *(f"{median(samples[k]):.3f}" for k in control.COPIES)])
+    yield table(["Engine", "Input", "Order", *control.COPIES], rows)
+    yield ("Pooled median milliseconds for 44 observations per version. "
+           "Each pool contains both copy labels in both orders. The same input tiles repeat.")
+    yield table(["Engine", "Input", "Kern SIMD", OLD], [
+        [*key, f"{median(pair['Kern SIMD']):.3f}", f"{median(pair[OLD]):.3f}"]
+        for key, pair in pooled.items()])
 
 
 def compare(times):
@@ -207,20 +227,25 @@ def compare(times):
 
 def tables(table, runtimes, rebuilt=False):
     paths = ("normalize-forward.json", "normalize-reverse.json")
-    earlier = [read(f"history/{PAIR}/" + name) for name in paths]
-    previous = [read(HISTORY + name) for name in paths]
-    runs = [read(name) for name in paths]
-    validate(earlier, revision=PAIR)
-    validate(previous, revision=OLD)
+    runs = [read(path) for path in paths]
     validate(runs, rebuilt)
-    for i, direction in enumerate(("forward", "reverse")):
-        check_control(read(HISTORY + f"normalize-control-{direction}.json"), previous[0], bool(i), archive=True)
-    for old, new, baseline in ((earlier, previous, PAIR), (previous, runs, OLD)):
+    studies = {None: runs[0]["modules"]}
+    for revision in (PAIR, COMPACT, OLD):
+        prefix = f"history/{revision}/"
+        archive = [read(prefix + path) for path in paths]
+        validate(archive, revision=revision)
+        studies[revision] = archive[0]["modules"]
+        if revision in (COMPACT, OLD):
+            for i, direction in enumerate(("forward", "reverse")):
+                trial = read(prefix + f"normalize-control-{direction}.json")
+                check_control(trial, archive[0], bool(i), revision=revision)
+    for revision in (COMPACT, OLD, None):
+        baseline = BASELINES[revision]
         for label in ("Kern SIMD", *LABELS[3:]):
             key = baseline if label == "Kern SIMD" else label
-            if old[0]["modules"][label] != new[0]["modules"][key]:
+            if studies[baseline][label] != studies[revision][key]:
                 raise ValueError(f"Changed comparison module {label}")
-    if earlier[0]["modules"]["Kern"] != previous[0]["modules"]["Kern"]:
+    if studies[PAIR]["Kern"] != studies[COMPACT]["Kern"]:
         raise ValueError("Unexpected scalar change during pair search optimization")
     yield "## Streaming line endings"
     yield ("Milliseconds from a compiled module to the last owned output. Each cell is a median of "
@@ -260,7 +285,7 @@ def tables(table, runtimes, rebuilt=False):
     yield "### Longer converter controls"
     yield ("Median milliseconds over 11 rounds. Each version occupies two slots with identical Wasm. "
            "The input repeats the same tile four times as often. Each call starts a fresh instance.")
-    yield control_table(table, runtimes, runs[0])
+    yield from control_tables(table, runtimes, runs[0])
     yield "### Converter startup and memory"
     yield ("First-use milliseconds in forward / reverse order, including compilation for Wasm, "
            "instantiation and one 64 KiB input through EOF. These are single observations. "

@@ -600,14 +600,17 @@ def transport(rebuilt):
             table(["Browser", "Local", "Clone", "Transfer", "Buffer Blob", "Stream chunks", "Send Blob"], rows)]
 
 
-def check_file_trial(data, previous, current, rebuilt):
+def check_file_trial(data, previous, current, rebuilt, *, archived=False):
     wasm = LABELS if current else tuple(label for label in LABELS if label != "Kern consume")
     if previous:
         wasm = tuple(label for label in wasm if label != "Kern read")
     block = data["fixture"]["block"]
     calls = data["fixture"]["bytes"] // block
     if current:
-        if data["sources"] != file_hashes():
+        sources = file_hashes()
+        if archived:
+            sources["chunks.mjs"] = normalize_report.archived_sdk()
+        if data["sources"] != sources:
             raise ValueError("File runner or SDK changed")
         same_binary(data["modules"]["Kern consume"], data["modules"]["Kern SIMD"])
     labels = (*wasm, "JavaScript")
@@ -664,13 +667,18 @@ def file_tables(rebuilt):
     for name, module in data["modules"].items():
         if not name.startswith("Kern") and control["modules"][name] != module:
             raise ValueError(f"Changed {name} file implementation between counter runs")
-    for trial in (first, previous, prior, control, control_small, data, small):
-        expected = dict(fixture, block=4096) if trial is small or trial is control_small else fixture
+    last = read(normalize_report.HISTORY + "files.json")
+    last_small = read(normalize_report.HISTORY + "files-4k.json")
+    if last["modules"] != data["modules"] or last_small["modules"] != small["modules"]:
+        raise ValueError("Changed file counter during slice optimization")
+    for trial in (first, previous, prior, control, control_small, last, last_small, data, small):
+        is_small = trial is small or trial is control_small or trial is last_small
+        expected = dict(fixture, block=4096) if is_small else fixture
         if trial["fixture"] != expected or trial["versions"] != reference["versions"]:
             raise ValueError("Changed file input or toolchain")
         current = trial is data or trial is small
-        check_file_trial(trial, trial is first, current or trial is control or trial is control_small,
-                         rebuilt and current)
+        archived = trial is control or trial is control_small or trial is last or trial is last_small
+        check_file_trial(trial, trial is first, current or archived, rebuilt and current, archived=archived)
         for key in RUNTIMES:
             if trial["engines"][key]["version"] != reference["engines"][key]["version"]:
                 raise ValueError(f"Changed engine in file trial for {key}")
@@ -793,12 +801,14 @@ def footprint():
     measured = json.loads((archive / "footprint.json").read_text())["current"]["modules"]
     saved = json.loads((archive / "sdk-v8.json").read_text())["runs"]["current"]
     before = normalize_report.read(f"history/{normalize_report.FIRST}/footprint.json")["current"]["modules"]
-    last = normalize_report.read(normalize_report.HISTORY + "footprint.json")["current"]["modules"]
+    compact = normalize_report.read(normalize_report.HISTORY + "footprint.json")["current"]["modules"]
+    last = normalize_report.read(f"history/{normalize_report.COMPACT}/footprint.json")["current"]["modules"]
     pair = normalize_report.read(f"history/{normalize_report.PAIR}/footprint.json")["current"]["modules"]
-    require_keys(current, last)
-    for name in last:
-        if name not in ("normalize-chunks.wasm", "normalize-chunks-vector.wasm") and last[name] != current[name]:
-            raise ValueError(f"Unexpected change in {name} during compaction")
+    for a, b in ((last, compact), (compact, current)):
+        require_keys(a, b)
+        for name in a:
+            if name not in ("normalize-chunks.wasm", "normalize-chunks-vector.wasm") and a[name] != b[name]:
+                raise ValueError(f"Unexpected change in {name} during converter optimization")
     require_keys(last, pair.keys() | {"colors.wasm"})
     for name in pair:
         if name != "normalize-chunks-vector.wasm" and pair[name] != last[name]:
@@ -919,6 +929,6 @@ if __name__ == "__main__":
     elif expected != raw:
         raise SystemExit("Results changed. Review them and run python3 bench/web/report.py --write")
     print("Verified 4 runtimes, 6 languages, 7 scalar tasks, 1 shared renderer, 4 SIMD pairs, "
-          "90 builds, 186 first calls, 14 SDK modules, 13736 conversion checks, 2240 paint checks, 6264 transport checks, "
-          "21240 file counts, six byte count sizes, 40 allocation controls, 3420 paired rounds, "
+          "90 builds, 186 first calls, 14 SDK modules, 19872 conversion checks, 2240 paint checks, 6264 transport checks, "
+          "27720 file counts, six byte count sizes, 40 allocation controls, 3420 paired rounds, "
           "1008 matched rounds and 24 record trials")

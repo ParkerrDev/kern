@@ -364,6 +364,12 @@ The `--chunks` module exports `step(inputLength, outputLimit)` in place of `run`
 
 Write the payload at `inputOffset.value`. For the reader entry, output follows the actual input. For direct input, honor `inputCapacity.value` and use `outputOffset.value` after all task storage and tables. Reserve memory for both regions before calling. The [Lean model](../proofs/WasmChunks.lean) checks the region arithmetic, cursor bounds and invariance of line counts under partitioning.
 
+Some direct-input modules also export `stepSlice(inputLength, outputLimit)`. The SDK selects it automatically and always returns independently owned bytes. Raw callers can keep using `step` with its fixed output location. Both functions share one session, including status, quota checks and the final seal.
+
+The optional entry uses the same arguments. Zero means no output and a negative result is the negated task status. For a positive result, the high 32 bits hold the byte offset and the low 32 bits hold the byte count. The entire slice lies either in the declared input buffer or at the ordinary output offset. Copy it before changing memory or invoking another step. Keep reserving the full output region, even when a particular result uses input storage.
+
+The [compiler](../src/wasm_stream.s) can forward a final `write(1,input,start,count);` immediately followed by `return 0;` in `chunk(n)`. Earlier output, another source buffer and end-of-file processing use the normal output area. In the [line ending converter](../examples/normalize.kn), a pending CR sometimes adds an output byte before the final write. That step takes the copy path.
+
 ## Batch ABI
 
 For pure functions `--batch` adds linear memory. Memory starts at one 64 KiB page and can grow to 32,767 pages. The caller grows it before invoking the raw exports. The wrapper handles this automatically.

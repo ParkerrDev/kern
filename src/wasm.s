@@ -179,6 +179,7 @@ w_finish:
     # void if already has an unreachable continuation in its parent.
     cmp rdi,[ws_return_end]
     jne 4f
+    call ws_tail_write
     dec rdi
     jmp 4f
 3:

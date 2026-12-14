@@ -97,6 +97,31 @@ class CounterTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             normalize_report.validate(runs, revision=normalize_report.OLD)
 
+    def test_archived_sdk(self):
+        for revision in (normalize_report.OLD, normalize_report.COMPACT, normalize_report.PAIR):
+            runs = [read(f"history/{revision}/normalize-{mode}.json") for mode in ("forward", "reverse")]
+            normalize_report.validate(runs, revision=revision)
+            runs[0]["sources"]["docs/web/chunks.mjs"] = "0" * 64
+            with self.assertRaises(ValueError):
+                normalize_report.validate(runs, revision=revision)
+
+    def test_long_control_coverage(self):
+        reference = read("normalize-forward.json")
+        run = read("normalize-control-forward.json")
+        for field in ("runtime", "fixture", "copy", "answer"):
+            bad = deepcopy(run)
+            engine = bad["engines"]["node"]
+            if field == "runtime":
+                del bad["engines"]["node"]
+            if field == "fixture":
+                del engine["cases"]["lf"]
+            if field == "copy":
+                engine["cases"]["crlf"]["samples"]["new B"].pop()
+            if field == "answer":
+                engine["verified"] -= 1
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                normalize_report.check_control(bad, reference, False)
+
     def test_conversion_controls(self):
         reference = read("normalize-forward.json")
         run = read("normalize-control-reverse.json")
