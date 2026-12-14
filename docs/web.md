@@ -65,7 +65,9 @@ make solver
 make wasm
 ```
 
-That builds [ripples.kn](web/ripples.kn) into `build/ripples.wasm`. The postcondition requires an opaque 32-bit pixel. The interactive example supplies the center and phase as extra arguments. The host owns the DOM, animation clock and input events. Kern computes the pixels.
+To open the demo offline, run `python3 tools/web_demo.py` and open `build/kern-web.html`. The file embeds the Wasm module and works without a server.
+
+The build target compiles [ripples.kn](web/ripples.kn) into `build/ripples.wasm`. The postcondition requires an opaque 32-bit pixel. The interactive example supplies the center and phase as extra arguments. The host owns the DOM, animation clock and input events. Kern computes the pixels.
 
 ```js
 const kernel = await loadKern('./ripples.wasm')
