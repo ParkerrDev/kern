@@ -90,3 +90,82 @@
   for (const tab of tabs) tab.onclick = () => draw(tab.dataset.suite);
   draw("search");
 })();
+
+// Compare only implementations that ran the same task. Keep distinct
+// runtimes and compiler configurations separate in the selector.
+(() => {
+  const peer = document.getElementById("peer");
+  const body = document.querySelector("#paired tbody");
+  const field = Object.values(raceData.field.cases);
+  const names = new Set([...Object.keys(kernData.metrics), ...field.map(row => row.name), "Blood"]);
+  names.delete("Kern");
+  names.delete("Strict");
+  const labels = {Zero: "Zero-lang", ObjC: "Objective-C", "ASM x86-64": "Assembly (x86-64)"};
+  for (const name of [...names].sort((a, b) => a.localeCompare(b))) {
+    peer.add(new Option(labels[name] || name, name));
+  }
+  const requested = new URLSearchParams(location.search).get("compare");
+  peer.value = names.has(requested) ? requested : "Python";
+
+  function add(label, path, a, b, unit, digits) {
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return;
+    const row = body.insertRow();
+    const heading = document.createElement("th");
+    heading.scope = "row";
+    const link = document.createElement("a");
+    link.href = path;
+    link.textContent = label;
+    heading.append(link);
+    row.append(heading);
+    for (const n of [a, b]) {
+      const text = n.toLocaleString("en-US", {maximumFractionDigits: digits, minimumFractionDigits: digits});
+      row.insertCell().textContent = text + unit;
+    }
+  }
+
+  function compare() {
+    const name = peer.value;
+    const scores = kernData.metrics[name];
+    const impl = field.find(row => row.name === name);
+    const notes = [];
+    body.replaceChildren();
+    document.getElementById("peer-title").textContent = labels[name] || name;
+    if (scores) {
+      for (const [key, label] of [["program", "Tokens / program"], ["task", "Tokens / task"],
+        ["result", "Tokens / pass"], ["build", "Clamp build"], ["process", "Clamp run"],
+        ["rss", "Clamp memory"], ["bytes", "Clamp binary"]]) {
+        const [unit, digits] = measures[key];
+        add(label, unit ? "https://github.com/ParkerrDev/kern/blob/master/docs/measurements.md#original-clamp-benchmark-pilot" : "https://github.com/ParkerrDev/kern/blob/master/docs/tokens.md",
+          kernData.metrics.Kern[key], scores[key], unit, digits);
+      }
+      notes.push("Both submissions passed all 112 cases across three programs. Task and pass counts include the brief. Prompts beyond that brief and agent retries were unmeasured.");
+    }
+    if (impl) {
+      for (const key of ["large", "small"]) {
+        add(raceData.field[key].pairs.toLocaleString("en-US") + " word pairs", "levenshtein-field.csv",
+          raceData.field.cases.kern[key].ms, impl[key].ms, " ms", 2);
+      }
+      notes.push("Word pairs use three runs per implementation.");
+    }
+    for (const [key, label] of [["literal", "Literal search"], ["empty", "Find empty files"],
+      ["apparent", "Disk usage"], ["project", "Filter JSON"], ["sum", "Sum a column"]]) {
+      const task = kernData.cli[key] || kernData.utilities[key];
+      if (task[name]) add(label, "cli.csv", task.Kern.wall, task[name].wall, " ms", 2);
+    }
+    if (kernData.cli.empty[name] || kernData.cli.apparent[name]) {
+      notes.push("CLI rows sample one task per shared group. See Everyday tasks for full results and tool differences.");
+    }
+    document.getElementById("pair-note").textContent = notes.join(" ");
+  }
+  peer.addEventListener("change", () => {
+    compare();
+    if (location.protocol === "https:" || location.protocol === "http:") {
+      const url = new URL(location.href);
+      url.searchParams.set("compare", peer.value);
+      url.hash = "compare";
+      history.replaceState(history.state, "", url);
+    }
+  });
+  compare();
+  document.getElementById("compare").hidden = false;
+})();

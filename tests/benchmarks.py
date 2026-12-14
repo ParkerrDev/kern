@@ -36,6 +36,29 @@ class Page(HTMLParser):
 
 
 class Pilot(unittest.TestCase):
+    def test_launch_study(self):
+        archive = json.loads(Path("bench/chain-startup.json").read_bytes())
+        self.assertFalse(archive["plan"]["scored"])
+        data = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        with Path("docs/chain-startup.csv").open() as stream:
+            rows = list(csv.DictReader(stream))
+        self.assertEqual(len(rows), 24)
+        for row in rows:
+            case, unit = row["case"], row["metric"]
+            runs = [r["measurements"] for r in archive["runs"] if r["case"] == case and r["block"] >= 0]
+            self.assertEqual((len(runs), row["scored"]), (30, "False"))
+            chart = dict(data["process"][unit][case])
+            for name, column in [("Kern", "kern_median"), (row["baseline"], "baseline_median")]:
+                values = [r[name] for r in runs]
+                # The paired benchmark uses the nearest-rank 50th percentile.
+                field = "wall_ns" if unit == "ms" else "maxrss_kib"
+                value = sorted(r[field] for r in values)[14]
+                if unit == "ms":
+                    value = round(value/1e6, 3)
+                self.assertEqual(float(row[column]), value)
+                self.assertEqual(chart["Prior Kern" if name == "Previous" else name], value)
+                self.assertEqual(data["launchSizes"][case][name], archive["images"][case][name]["bytes"])
+
     def test_no_free_failure(self):
         fail = dict(brief=12, source=8, passed=False)
         self.assertIsNone(score([fail])["result"])
@@ -467,6 +490,12 @@ class Pilot(unittest.TestCase):
         for link in page.links:
             if link.startswith("#"):
                 self.assertIn(link[1:], page.ids)
+            elif link.startswith("?compare="):
+                name, sep, anchor = link.removeprefix("?compare=").partition("#")
+                self.assertEqual((sep, anchor), ("#", "compare"))
+                self.assertIn(anchor, page.ids)
+                with Path("docs/cli.csv").open() as stream:
+                    self.assertIn(name, {r["implementation"] for r in csv.DictReader(stream)})
             elif link.startswith(repo):
                 if "/master/" in link:
                     self.assertTrue(Path(link.split("/master/")[1].split("#")[0]).exists(), link)

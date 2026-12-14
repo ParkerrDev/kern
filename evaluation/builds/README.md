@@ -2,6 +2,18 @@
 
 [plans.json](plans.json) accounts for all 80 [catalog templates](../catalog/benchmark_suites.json). The runner exercises all four utilities in three states. It also starts the three standalone tools from source and changes a proof in the HTTP client. Both profiles run in each supported state. All 32 controls are local development exercises. Independent profile approval, performance scores and M1 status remain open. The other 48 cells retain their IDs, parameters and blockers.
 
+## Startup integrity checks
+
+The [launch study](startup.py) compares the current pure x86-64 entry point with the [preceding compiler](history/tails-development.json). The [old source patch](history/tails-source.patch) and [old package lock](history/tails-kern.lock) preserve the previous compiler. The 64 utility build observations and eight cross-target transitions use the same application images as before. Each [fresh comparison](../evidence/startup/profile-tools.json) records which target ran under emulation.
+
+Run the following from the repository root. The first two commands verify the archive and rebuild the previous compiler. To collect new measurements, supply the original chain trial directory with its hash-matched binaries. A new output path protects the existing measurements.
+
+```sh
+python3 -B -m evaluation.builds.startup
+python3 -B -m evaluation.builds.prior_compiler --tails build/kern-before-startup
+python3 -B -m evaluation.builds.startup --collect build/tails/collection --out build/startup-local.json
+```
+
 ## Reproduce
 
 Run from the repository root as a regular user on Linux x86-64. Use Python 3.11 or newer, a kernel with pidfd support, GNU as and ld, system OpenSSL and glibc link inputs, and IPv4 and IPv6 loopback. The HTTP workload needs the pinned Z3 executable beside the compiler under `.venv/bin/z3`. The [offline package](../../packaging/README.md) supports that layout.

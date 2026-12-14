@@ -2,7 +2,23 @@
 
 See the [20-program Levenshtein run](../evaluation/distance/README.md#full-field) and [command-line benchmarks](../evaluation/cli/README.md) for the inputs and scope of the homepage charts.
 
+## Launch time and memory
+
+The latest [launch trial](chain-startup.csv) uses the same GCC, Clang and Rust executables as the [chain build trial](chain-builds.csv). Each program visits every function in the chain. The timer includes process creation, input parsing, the chain, output and exit. Kern also checks its executable at startup. See [file integrity](resilience.md#file-integrity).
+
+| Functions | Kern (ms) | Prior Kern (ms) | Clang (ms) | GCC (ms) | Rust (ms) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 0.142 | 0.617 | 0.282 | 0.299 | 0.430 |
+| 10,000 | 0.315 | 5.016 | 0.557 | 0.952 | 1.310 |
+| 100,000 | 5.768 | 54.854 | 4.314 | 7.512 | 10.063 |
+
+Each cell is the nearest-rank median (15th of 30 ordered launches) after two warmups on a shared Linux x86-64 laptop. Runtime inputs and order are paired. For 100,000 functions the estimated Kern to Clang time ratio is 1.179 with a simultaneous 95% interval of 0.998 to 1.373. That interval includes equality. Peak resident memory was 7,460 KiB for Kern and 7,456 KiB for prior Kern. The verifier adds 66 bytes to each x86-64 pure executable.
+
+The [driver](../evaluation/builds/startup.py) compares the emitted function bytes with those of the previously checked image, audits the new file and checks every timed answer. The [raw runs](../bench/chain-startup.json) include order, inputs and executable identities. The C and Rust compilers used unoptimized development builds. The comparison does not establish performance against optimized production builds.
+
 ## Build scaling
+
+Build figures below come from earlier compilers. The site's build chart uses the [later tail-call trial](chain-builds.csv) through 100,000 functions. In that trial Kern built the largest program in 87.601 ms. The paired Rust to Kern ratio was 88.99 with a simultaneous 95% interval of 64.02 to 98.70. This fell short of the 100× target. The launch trial above reuses those binaries for its baselines and rebuilds Kern with the updated verifier. [Earlier launch figures](chain-process.csv) remain available for reproduction.
 
 On 2026-12-13 Kern built a chain of 10,000 functions in a median 17.183 ms. The previous compiler stopped at declaration 2,049. The [name index](verification.md#name-lookup) replaces a linear scan and packs argument types by arity. A one-argument function uses 200 bytes of metadata, down from 416. The larger capacity increases the x86-64 compiler's zero-initialized static reservation from 64,987,688 to 79,012,424 bytes. Resident memory depends on which pages the process touches.
 

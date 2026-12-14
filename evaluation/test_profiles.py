@@ -40,6 +40,7 @@ class Profiles(unittest.TestCase):
         self.check_profiles("edges", "order")
         self.check_profiles("names", "edges")
         self.check_profiles("tails", "names")
+        self.check_profiles("startup", "tails")
 
     def check_profiles(self, version, previous):
         reports = list(summarize(EVIDENCE/version))
@@ -81,6 +82,7 @@ class Profiles(unittest.TestCase):
                 self.assertEqual(current, artifacts(EVIDENCE/"edges"))
                 self.assertEqual(current, artifacts(EVIDENCE/"names"))
                 self.assertEqual(current, artifacts(EVIDENCE/"tails"))
+                self.assertEqual(current, artifacts(EVIDENCE/"startup"))
                 self.assertEqual(current, artifacts(EVIDENCE/"scan-initial"))
                 self.assertEqual(current.keys(), actual.keys())
                 changed = {key for key in actual if actual[key] != current[key]}
@@ -245,7 +247,8 @@ class Profiles(unittest.TestCase):
         self.check_applications(EVIDENCE/"order", "order", "history/order-development")
         self.check_applications(EVIDENCE/"edges", "edges", "history/edges-development")
         self.check_applications(EVIDENCE/"names", "names", "history/names-development")
-        self.check_applications(EVIDENCE/"tails", "tails", "development")
+        self.check_applications(EVIDENCE/"tails", "tails", "history/tails-development")
+        self.check_applications(EVIDENCE/"startup", "startup", "development")
 
     def check_applications(self, directory, family, build):
         from evaluation.profile_tools import FLAGS, MARKERS, ROOT, TARGETS, TOOLS
@@ -273,7 +276,7 @@ class Profiles(unittest.TestCase):
                     path = ROOT/"evaluation/blood/archive/lfind-root.kn"
                 if tool == "lfind" and directory in (EVIDENCE/"seq",EVIDENCE/"frontier"):
                     path = ROOT/"evaluation/blood/archive/frontier/lfind.kn"
-                if tool == "lfetch" and family not in ("owed","radix","lex","bits","order","edges","names","tails"):
+                if tool == "lfetch" and family not in ("owed","radix","lex","bits","order","edges","names","tails","startup"):
                     path = ROOT/"evaluation/builds/history/lanes-lfetch.kn"
                 self.assertEqual(data["source_sha256"], digest(path.read_bytes()))
                 self.assertEqual(data["oracle_sha256"], digest((ROOT/f"tests/{tool}.py").read_bytes()))

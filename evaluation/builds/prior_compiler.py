@@ -78,6 +78,9 @@ CROSS = {
     "names": ("09830030d188435c9619b39b3f7625493021e8c519e0c3b0acfdcf7507759c24",
              "ee7dca82718d0b8e4e22af16c576028203dd7162088afa52875e11254cf0b3f2",
              "d2fa638c2d7e239c43996cc07ffebaa5dcc3af4afe09587e99058d88bca2ff39"),
+    "tails": ("a6e2254bc09816f1994a10c5210448621701698268a7b3323e8596ee1557f227",
+              "fb81f694ac18c00efcec209a9ba5d6c8af4b90c73135e5a3b49b85c2088170b6",
+              "0e63bc800766221edafc41e5d1eecb37cae2080bc9ccb5f139c049363c3ad966"),
 }
 
 
@@ -259,6 +262,7 @@ if __name__ == "__main__":
     parser.add_argument("--order",action="store_true",help="rebuild the compiler before overlapping comparison windows")
     parser.add_argument("--edges",action="store_true",help="rebuild the compiler before indexed name resolution")
     parser.add_argument("--names",action="store_true",help="rebuild the compiler before tail calls")
+    parser.add_argument("--tails",action="store_true",help="rebuild before CRC dispatch at startup")
     parser.add_argument("--cross",action="store_true",help="include the prior ARM templates")
     options = vars(parser.parse_args())
     print(build(options.pop("output"), **options))

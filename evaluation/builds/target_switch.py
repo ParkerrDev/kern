@@ -13,7 +13,7 @@ from evaluation.public_run import MARKERS
 from . import CHECKS, HERE, LOCK, NETWORK, PROFILES, ROOT, canonical, checked, oracle, read, sha, source
 from .runner import crc32c
 
-CONTROL = HERE.parent / "evidence/tails/profile-tools.json"
+CONTROL = HERE.parent / "evidence/startup/profile-tools.json"
 REPORT = HERE / "target-switch.json"
 ARCHES = ("x86_64", "aarch64", "x86_64")
 LOCATE = ROOT / "build/kern-locate"

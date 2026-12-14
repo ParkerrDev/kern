@@ -1,0 +1,88 @@
+--- a/src/integrity.s
++++ b/src/integrity.s
+@@ -44 +44 @@ audit_image:
+-    call host_checksum
++    crc32c
+--- a/src/map.s
++++ b/src/map.s
+@@ -35 +35 @@ map_input:
+-    call host_checksum
++    crc32c
+@@ -88 +88 @@ map_publish:
+-    call host_checksum
++    crc32c
+--- a/src/native.s
++++ b/src/native.s
+@@ -85,34 +84,0 @@ literal:
+-# Share the same position-independent verifier between the compiler and
+-# pure x86-64 images. Select on the executing CPU, never the build CPU.
+-# Consume only complete words, then 0 to 7 bytes up to the fixed end.
+-.macro checked_crc
+-    push rbx
+-    mov eax,1
+-    cpuid
+-    pop rbx
+-    bt ecx,20                     # SSE4.2
+-    jnc .Lportable\@
+-    mov eax,-1
+-    mov rcx,rdi
+-    sub rcx,rsi
+-    shr rcx,3
+-    jz .Ltail\@
+-.Lword\@:
+-    crc32 rax,qword ptr [rsi]
+-    add rsi,8
+-    dec rcx
+-    jnz .Lword\@
+-.Ltail\@:
+-    cmp rsi,rdi
+-    jae .Linvert\@
+-    crc32 eax,byte ptr [rsi]
+-    inc rsi
+-    jmp .Ltail\@
+-.Linvert\@:
+-    not eax
+-    jmp .Lverified\@
+-.Lportable\@:
+-    crc32c
+-.Lverified\@:
+-.endm
+-
+@@ -125 +91 @@ base_fixup: .long 0
+-    checked_crc
++    crc32c
+@@ -246,0 +213,2 @@ seal_image:
++# Compiler only. Preserve the portable startup verifier in every ELF.
++# Process complete words in address order without crossing the end.
+@@ -248,4 +216,24 @@ host_checksum:
+-.ifdef SCALAR_CRC
+-    crc32c
+-.else
+-    checked_crc
++.ifndef SCALAR_CRC
++    push rbx
++    mov eax,1
++    cpuid
++    pop rbx
++    bt ecx,20                     # SSE4.2
++    jnc .Lhost_bits
++    mov eax,-1
++    mov rcx,rdi
++    sub rcx,rsi
++    shr rcx,3
++    jz .Lhost_tail
++1:  crc32 rax,qword ptr [rsi]
++    add rsi,8
++    dec rcx
++    jnz 1b
++.Lhost_tail:
++    cmp rsi,rdi
++    jae 1f
++    crc32 eax,byte ptr [rsi]
++    inc rsi
++    jmp .Lhost_tail
++1:  not eax
++    ret
+@@ -252,0 +241,2 @@ host_checksum:
++.Lhost_bits:
++    crc32c

@@ -161,7 +161,8 @@ class Control(unittest.TestCase):
         self.check_compiler("order", "order", "history/order-development", utility_run=False)
         self.check_compiler("edges", "edges", "history/edges-development", utility_run=False)
         self.check_compiler("names", "names", "history/names-development", utility_run=False)
-        self.check_compiler("tails", "tails", "development", utility_run=False)
+        self.check_compiler("tails", "tails", "history/tails-development", utility_run=False)
+        self.check_compiler("startup", "startup", "development", utility_run=False)
         reports = [json.loads((PUBLIC.parent / f"evidence/micro-{rev}.json").read_bytes())
                    for rev in ("pool", "fold")]
         for old, current in zip(*reports, strict=True):

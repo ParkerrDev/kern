@@ -41,7 +41,7 @@ audit_image:
     cmp dword ptr [rdi-4],0x314e524b
     jne bad_image
     mov esi,offset image
-    crc32c
+    call host_checksum
     cmp eax,[rdi]
     jne bad_image
     mov edi,offset intact

@@ -82,13 +82,47 @@ literal:
     mov [rdi],rax
     add qword ptr [code_end],8
 1:  ret
+# Share the same position-independent verifier between the compiler and
+# pure x86-64 images. Select on the executing CPU, never the build CPU.
+# Consume only complete words, then 0 to 7 bytes up to the fixed end.
+.macro checked_crc
+    push rbx
+    mov eax,1
+    cpuid
+    pop rbx
+    bt ecx,20                     # SSE4.2
+    jnc .Lportable\@
+    mov eax,-1
+    mov rcx,rdi
+    sub rcx,rsi
+    shr rcx,3
+    jz .Ltail\@
+.Lword\@:
+    crc32 rax,qword ptr [rsi]
+    add rsi,8
+    dec rcx
+    jnz .Lword\@
+.Ltail\@:
+    cmp rsi,rdi
+    jae .Linvert\@
+    crc32 eax,byte ptr [rsi]
+    inc rsi
+    jmp .Ltail\@
+.Linvert\@:
+    not eax
+    jmp .Lverified\@
+.Lportable\@:
+    crc32c
+.Lverified\@:
+.endm
+
 # Fixed displacements include the checker itself. A damaged length field
 # in the ELF header never controls the checksum loop.
 entry_check:
     .byte 0x48,0x8d,0x35
 base_fixup: .long 0
     lea rdi,[rip+stub_end]
-    crc32c
+    checked_crc
     cmp eax,[rdi]
     je parse_args
     mov edi,65
@@ -210,36 +244,12 @@ seal_image:
     call host_checksum
     jmp imm32
 
-# Compiler only. Preserve the portable startup verifier in every ELF.
-# Process complete words in address order without crossing the end.
 host_checksum:
-.ifndef SCALAR_CRC
-    push rbx
-    mov eax,1
-    cpuid
-    pop rbx
-    bt ecx,20                     # SSE4.2
-    jnc .Lhost_bits
-    mov eax,-1
-    mov rcx,rdi
-    sub rcx,rsi
-    shr rcx,3
-    jz .Lhost_tail
-1:  crc32 rax,qword ptr [rsi]
-    add rsi,8
-    dec rcx
-    jnz 1b
-.Lhost_tail:
-    cmp rsi,rdi
-    jae 1f
-    crc32 eax,byte ptr [rsi]
-    inc rsi
-    jmp .Lhost_tail
-1:  not eax
-    ret
-.endif
-.Lhost_bits:
+.ifdef SCALAR_CRC
     crc32c
+.else
+    checked_crc
+.endif
     ret
 
 # Embedded instruction vocabulary, one instruction per asm expression.

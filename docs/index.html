@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0d0c">
-  <title>Kern · A systems language with proofs</title>
-  <meta name="description" content="Kern checks program properties before it emits native code for x86-64 and AArch64 Linux. Try a proof and explore the benchmarks.">
+  <title>Kern · The perfect programming language for Agents</title>
+  <meta name="description" content="Kern is a systems language for AI agents. Try a proof, compare source tokens and explore native performance on Linux.">
   <link rel="icon" href="mark.svg">
   <link rel="stylesheet" href="site.css">
   <script defer src="data.js"></script>
@@ -38,8 +38,8 @@
     <div class="hero container">
       <div class="intro">
         <div class="eyebrow"><i></i>Experimental <b>/</b> Linux x86-64 + ARM64</div>
-        <h1>Prove it before<br>it runs<span>.</span></h1>
-        <p>Kern is a systems language with built-in proofs. Write laws alongside your code. If a proof fails, the build stops.</p>
+        <h1>The perfect programming language for <span>Agents.</span></h1>
+        <p>An AI agent writes a function and the laws it must obey. Kern checks those laws before it builds a native executable.</p>
         <div class="actions">
           <a class="primary" href="#start">Get started<svg class="i"><use href="#arrow"/></svg></a>
           <a href="#example">Try a proof<svg class="i down"><use href="#arrow"/></svg></a>
@@ -86,9 +86,29 @@
     </section>
 
     <div class="container" id="benchmarks">
-      <section class="split" id="distance" aria-labelledby="distance-title">
+      <section id="compare" class="split" aria-labelledby="compare-title" hidden>
         <div>
           <div class="label">Benchmarks</div>
+          <h2 id="compare-title">Compare languages.</h2>
+          <p>Our targets are the speed of assembly, the brevity of Python and the safety of Rust. See how much code each task takes and how it runs.</p>
+          <label for="peer">Compare Kern with</label>
+          <div class="selectbox">
+            <select id="peer"></select>
+            <svg class="i down"><use href="#arrow"/></svg>
+          </div>
+          <p class="caption">Only shared tasks appear. These local runs compare specific programs on one Linux laptop. <a href="#coverage">See coverage</a></p>
+        </div>
+        <div aria-live="polite">
+          <table id="paired">
+            <thead><tr><th scope="col">Measure</th><th scope="col">Kern</th><th id="peer-title" scope="col"></th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <p id="pair-note" class="caption"></p>
+        </div>
+      </section>
+      <section class="split" id="distance" aria-labelledby="distance-title">
+        <div>
+          <div class="label">Word pairs</div>
           <h2 id="distance-title">Levenshtein distance.</h2>
           <p>How many edits turn one word into another? Each program answers that question for every pair in the same list.</p>
           <div class="switch" role="group" aria-label="Word list">
@@ -300,8 +320,8 @@
       <details id="coverage">
         <summary>Which languages were measured?</summary>
         <p><a href="#distance">Word pairs</a> include Kern, Rust, C, C++, Objective-C, Swift, Go, Zig, x86-64 assembly, Mk, CleverLang, JavaScript, PHP, Python and Ruby. Some have multiple implementations.</p>
-        <p><a href="#tools">Command-line tasks</a> include Kern, Blood, Rust, Go and C. The available Blood tools cover these tasks. A matching word-pair executable was unavailable.</p>
-        <p><a href="#programs">Small programs and proofs</a> also include Lean, Bend, Zero and Lua. We have no comparable runs for Mojo, HolyC, Haskell, D, Dart, Elixir, Julia, R or Cobalt. Ruby on Rails would need a web workload.</p>
+        <p><a href="#tools">Command-line tasks</a> include Kern, <a href="?compare=Blood#compare">Blood</a>, <a href="?compare=Rust#compare">Rust</a>, <a href="?compare=Go#compare">Go</a> and <a href="?compare=C#compare">C</a>. Each task lists the tools that produced matching output.</p>
+        <p><a href="#programs">Small programs and proofs</a> also include Lean, Bend, Zero-lang and Lua. We have no comparable runs for Mojo, HolyC, Haskell, D, Dart, Elixir, Julia, R or Cobalt. Ruby on Rails would need a web workload.</p>
       </details>
       <details id="studies">
         <summary>Compiler benchmarks</summary>
@@ -350,7 +370,7 @@
                 <p class="caption">File sizes exclude external libraries. The network module (KTM) still needs its host.</p>
               </details>
             </div>
-            <p class="caption">30 paired trials on one shared Linux x86-64 machine. Builds started with an absent output and prepared dependencies. Local results only. <a href="https://github.com/ParkerrDev/kern/blob/master/docs/measurements.md#build-scaling">Method</a> · <a href="chain-builds.csv" download>Build CSV</a> · <a href="chain-process.csv" download>Process CSV</a> · <a href="scale-builds.csv" download>Earlier trial</a></p>
+            <p class="caption">30 paired trials on one shared Linux x86-64 machine. Builds started with an absent output and prepared dependencies. Local results only. <a href="https://github.com/ParkerrDev/kern/blob/master/docs/measurements.md#launch-time-and-memory">Method</a> · <a href="chain-builds.csv" download>Build CSV</a> · <a href="chain-startup.csv" download>Launch CSV</a> · <a href="chain-process.csv" download>Earlier launches</a> · <a href="scale-builds.csv" download>Earlier trial</a></p>
           </div>
         </section>
 
@@ -408,7 +428,7 @@
       <div>
         <div class="label">Design notes</div>
         <h2>Where the <br>checks end.</h2>
-        <p>Kern is an experiment. You can inspect the assembly, rerun the proofs and change a byte to see what fails.</p>
+        <p>A proof covers the rule the agent wrote. The clamp example shows how a weak rule can miss a wrong answer.</p>
       </div>
       <div class="details">
         <details open>
@@ -417,13 +437,18 @@
           <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/verification.md">Proofs and assumptions<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details>
+          <summary>How does Kern protect memory?</summary>
+          <p>In pure functions, the compiler checks array indices and rejects a second use after a move. Tasks use separate borrowing rules and runtime checks. The compiler and runtime still need independent review.</p>
+          <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/security.md">Memory rules<svg class="i"><use href="#external"/></svg></a>
+        </details>
+        <details>
           <summary>What if a bit flips?</summary>
           <p><code>keep</code> stores three copies of a local value. Two matching copies can repair one damaged word. Two matching wrong copies can win the vote. A separate checksum checks the executable for accidental changes.</p>
           <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/resilience.md">Fault tests and sensor examples<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details>
           <summary>Can I write assembly?</summary>
-          <p>Yes. Raw functions accept a small set of mnemonics and arbitrary machine bytes. You must opt in with <code>--raw</code>. Those instructions can access the entire process. Strict mode rejects them.</p>
+          <p>Yes. An agent can port a single function to a processor with a small set of mnemonics or literal machine bytes. You must opt in with <code>--raw</code>. Kern cannot prove those instructions safe. They can access the entire process. Strict mode rejects them.</p>
           <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/language.md#native-instructions">Native instructions<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details>

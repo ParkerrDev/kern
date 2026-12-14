@@ -406,14 +406,20 @@ class Receipts(unittest.TestCase):
             "61cabc5bdb6cd1a2359dfd6e5603b2d5b0d84f83e3f448bcb7b8689b4ad891b5")
 
     def test_tail_transition(self):
-        self.check_library_transition("names", names_sources, "names", REPORT,
+        previous = json.loads((HERE/"history/tails-development.json").read_bytes())
+        self.check_library_transition("names", names_sources, "names", previous,
             "db3cacfbcdd64f893d1602a02ccdd3d8b5d2871febffba3f0cdf3f44d1b3b135")
+
+    def test_startup_transition(self):
+        from evaluation.builds.prior_compiler import inputs
+        self.check_library_transition("tails", lambda: inputs("tails"), "tails", REPORT,
+            "ffa4425af4cf74423f1d056ccb36bafdd9d2f1fb55298949c5e84653d1c71a61")
 
     def check_library_transition(self, revision, sources, cpu_trial, after, digest):
         lock = HERE/f"history/{revision}-plans.json"
         self.assertEqual(sha(lock.read_bytes()), digest)
         raw = (HERE/f"history/{revision}-development.json").read_bytes()
-        current_client = revision in ("owed","radix","lex","bits","order","edges","names")
+        current_client = revision in ("owed","radix","lex","bits","order","edges","names","tails")
         with patch.object(cold,"inputs",sources):
             if current_client:
                 meta, plans = expand()

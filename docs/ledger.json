@@ -1852,6 +1852,14 @@
           "chainOracle",
           "chainReplay",
           "chainTests",
+          "startupDriver",
+          "startupRaw",
+          "startupTable",
+          "startupApps",
+          "startupProfile",
+          "startupX86",
+          "startupARM",
+          "startupCPU",
           "chainRaw",
           "chainTable",
           "namesScale",
@@ -2265,6 +2273,14 @@
           "chainOracle",
           "chainReplay",
           "chainTests",
+          "startupDriver",
+          "startupRaw",
+          "startupTable",
+          "startupApps",
+          "startupProfile",
+          "startupX86",
+          "startupARM",
+          "startupCPU",
           "chainRaw",
           "chainTable",
           "namesScale",
@@ -2409,6 +2425,14 @@
           "chainOracle",
           "chainReplay",
           "chainTests",
+          "startupDriver",
+          "startupRaw",
+          "startupTable",
+          "startupApps",
+          "startupProfile",
+          "startupX86",
+          "startupARM",
+          "startupCPU",
           "chainRaw",
           "chainTable",
           "namesScale",
@@ -8119,6 +8143,14 @@
           "chainOracle",
           "chainReplay",
           "chainTests",
+          "startupDriver",
+          "startupRaw",
+          "startupTable",
+          "startupApps",
+          "startupProfile",
+          "startupX86",
+          "startupARM",
+          "startupCPU",
           "chainRaw",
           "chainTable",
           "namesScale",
@@ -8268,6 +8300,14 @@
           "chainOracle",
           "chainReplay",
           "chainTests",
+          "startupDriver",
+          "startupRaw",
+          "startupTable",
+          "startupApps",
+          "startupProfile",
+          "startupX86",
+          "startupARM",
+          "startupCPU",
           "chainRaw",
           "chainTable",
           "namesScale",
@@ -8417,6 +8457,14 @@
           "chainOracle",
           "chainReplay",
           "chainTests",
+          "startupDriver",
+          "startupRaw",
+          "startupTable",
+          "startupApps",
+          "startupProfile",
+          "startupX86",
+          "startupARM",
+          "startupCPU",
           "chainRaw",
           "chainTable",
           "namesScale",
@@ -27055,7 +27103,7 @@
     "workspaceRun": {
       "label": "Four utilities under four worker limits",
       "path": "evaluation/builds/workspace.json",
-      "sha256": "5d0636cb14049cf79b57311a5068d07b94685ec6c8325252ec5fee93f220bfae"
+      "sha256": "82844cd122bf8cc49b5ccebcf76e2d408ddf515a61427b34886c61f248d0755a"
     },
     "workspaceJobs": {
       "label": "Bounded build scheduler and validation",
@@ -27065,22 +27113,22 @@
     "workspaceTests": {
       "label": "Parallel build replay and mutations",
       "path": "evaluation/builds/test_workspace.py",
-      "sha256": "11264dba2f5e16564265bb959525b5a6b7f6b481dd5d5c3ba66fbe637a5998ef"
+      "sha256": "334b7eb12df6ae11feb7f68a6b7dfe661913109481e6fcfc08fbd26f0d4e71ff"
     },
     "switchRun": {
       "label": "Eight CLI target changes under emulation",
       "path": "evaluation/builds/target-switch.json",
-      "sha256": "07b13dbb107c3e25e4046bb62665583c6bb9cc5e32f0f676356012019e8fa990"
+      "sha256": "419ee7c39f77e03dc15c1a8c5f821ba7a673b60630997a4d162382f516e6dba7"
     },
     "switchTests": {
       "label": "Target, map and behavior checks",
       "path": "evaluation/builds/target_switch.py",
-      "sha256": "6a2eaf33dc90594b95a9b96d1f2151f62241b8e63a094d1de8f02409fccb742f"
+      "sha256": "5d9067bd3516f33dc0cb440b36f63cd31601c7142d9be237d5ee9c7a6ae7f45f"
     },
     "build": {
       "label": "Build plans and gaps",
       "path": "evaluation/builds/README.md",
-      "sha256": "ea6f9c89907b9c7b1b328bb10d52292f233658691419cdc9d47d1f9f1f696c0a"
+      "sha256": "c992017677b88fa11e66e3bd8ce43e819d37fb419127cd6548439b392f613252"
     },
     "micro": {
       "label": "Kernel oracles",
@@ -27147,6 +27195,26 @@
       "path": "tests/direct_map.py",
       "sha256": "c178696b2ebe68dd9c814a8b4cc4519b723a23783d29b8e582fa3de604496e19"
     },
+    "startupProfile": {
+      "label": "Fast and optimized task controls with startup dispatch",
+      "path": "evaluation/evidence/startup.json",
+      "sha256": "41ff8bb03e89ae99862e2eb79aae264e7aee0d2f8efb0ac3c3cfe5c571b1cd3f"
+    },
+    "startupX86": {
+      "label": "Numerical controls with startup dispatch",
+      "path": "evaluation/numeric/startup-x86_64.json",
+      "sha256": "b10ffca444a0f5aa84022661fb9cfac29e7db4662676e73b2ab4b05895796c5d"
+    },
+    "startupARM": {
+      "label": "Numerical controls under QEMU with startup dispatch",
+      "path": "evaluation/numeric/startup-aarch64-qemu.json",
+      "sha256": "57c468ee1dda93cbd3a6ce4a86297f24530c9d498f2038d2d3823570dc06c23d"
+    },
+    "startupCPU": {
+      "label": "CPU replies with startup dispatch",
+      "path": "evaluation/evidence/micro-startup.json",
+      "sha256": "4357608825b58819e4f7c1ab38cef0713a1b5f41528b1801cd6e51d9ba99e1c8"
+    },
     "tailsProfile": {
       "label": "Tail call compiler checks",
       "path": "evaluation/evidence/tails.json",
@@ -27180,7 +27248,27 @@
     "tailTests": {
       "label": "Frame transfer, scope and stack controls",
       "path": "tests/tails.py",
-      "sha256": "972c28cd0cfd0007111b9b30ff514d2efc50218c0288511ed3538c6b5b0072df"
+      "sha256": "001b631346b0b36e2125fb5639b673e3f9ff9d8148760426ca6458188c0f7e29"
+    },
+    "startupDriver": {
+      "label": "Launch protocol and image checks",
+      "path": "evaluation/builds/startup.py",
+      "sha256": "c6cbc73aec7f14b97ea7b5a1d19507c956e445037e2b1ec1763f395acc888576"
+    },
+    "startupRaw": {
+      "label": "Matched launches with startup integrity checks",
+      "path": "bench/chain-startup.json",
+      "sha256": "ae4699a473b8d0ee950c1138f071a765a9df0a49a72247cdf965d0317d7780b6"
+    },
+    "startupTable": {
+      "label": "Launch timings and peak memory",
+      "path": "docs/chain-startup.csv",
+      "sha256": "804318b90487a90a0282ec71b91895abde02d13ff688160d1b92c60b52c034db"
+    },
+    "startupApps": {
+      "label": "Four tools after the startup update",
+      "path": "evaluation/evidence/startup/profile-tools.json",
+      "sha256": "62a3fe6b1b19f9047e62f056b7f426f9c01e32a4089e663d5b41d89e86fbdd70"
     },
     "chainDriver": {
       "label": "Deep dependency compiler trials",
@@ -27195,12 +27283,12 @@
     "chainReplay": {
       "label": "Matched compiler trial validation",
       "path": "evaluation/builds/chain_verify.py",
-      "sha256": "5de790dc9b413baf50a576c340679aee2254f61f55b81d8a3f29c0206e662434"
+      "sha256": "e21c63392e71be67238195b8b0226298e06eee8f4b6a0baa9def0ba97ef0f8e3"
     },
     "chainTests": {
       "label": "Dependency chain controls on both targets",
       "path": "evaluation/builds/test_chains.py",
-      "sha256": "e5a9cbe2068c3fc966177daf11dd1bd41cb741d7fb4c14cd5c5c7aa411b43c5e"
+      "sha256": "a7aaf6df13382109bfb03bc78cde835b168d881eea35f01314b691096ca18475"
     },
     "chainRaw": {
       "label": "Development compiler trials through 100,000 functions",
@@ -28780,12 +28868,12 @@
     "depTests": {
       "label": "Assembly comparison and trace rejection tests",
       "path": "evaluation/builds/test_dependency.py",
-      "sha256": "78e8508ca667ae491f116e5e63153548899de33f8d5a6a6485fe48d6eb432cf8"
+      "sha256": "70fdd17460add39ee957619bcc879b75f267e173af399e168745157a435d27d2"
     },
     "depRuns": {
       "label": "Dependency update in both build profiles",
       "path": "evaluation/builds/dependency-update.json",
-      "sha256": "f5025670e3c1f9579f54142e180f01dc49e89be388c9b263f416a7ea27c21a3d"
+      "sha256": "b2a842c2a11c58efb41a7eef54d2922f81f7729357c29a828df2a275eff82bee"
     },
     "budgetChange": {
       "label": "HTTP budget contract change",
@@ -28805,7 +28893,7 @@
     "budgetRuns": {
       "label": "Two profiles before and after a contract change",
       "path": "evaluation/builds/contract-change.json",
-      "sha256": "9c6d27f9014d19e5f91de92b8b060fc7633062959ebc5ada3a3e71b17ae64d9e"
+      "sha256": "449ae7c98110f31366d9dc9b56a009ad2b9496017fd14661f9f14618bc6af891"
     },
     "proofEdit": {
       "label": "HTTP proof-only change",
@@ -29175,7 +29263,7 @@
     "profileBuilds": {
       "label": "Two profiles across four utilities",
       "path": "evaluation/builds/development.json",
-      "sha256": "a6e2254bc09816f1994a10c5210448621701698268a7b3323e8596ee1557f227"
+      "sha256": "3e6bc6a637a5ca1fe2801aaae9b7d99428da322c4aed08926efcc9c74832496b"
     },
     "profileRace": {
       "label": "Task profiles on paired distance runs",

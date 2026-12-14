@@ -226,6 +226,26 @@ fn main(x)=joined(bound(smaller(x,3)))
         self.src.write_bytes(source+b"b")
         run(ROOT/"kern", "check", self.src, error="E01")
 
+    def test_startup_checksum_on_both_cpu_paths(self):
+        # Use full-width literals to cycle through all trailing byte counts.
+        tails = set()
+        for n in range(8):
+            self.src.write_text("".join(f"fn f{i}()=4294967296\n" for i in range(n)) + "fn main(x)=x")
+            data, _, _ = self.program("x86_64")
+            tails.add((len(data) - 4) % 8)
+            self.assertEqual(crc32c(data[:-4]), int.from_bytes(data[-4:], "little"))
+            for cpu in ("max,-sse4.2", "max,+sse4.2"):
+                cmd = ["qemu-x86_64-static", "-cpu", cpu, self.out, "-29"]
+                self.out.write_bytes(data)
+                self.assertEqual(run(*cmd), b"-29\n")
+                for pos in (176, len(data) - 5, len(data) - 1):
+                    damaged = bytearray(data)
+                    damaged[pos] ^= 1
+                    self.out.write_bytes(damaged)
+                    result = subprocess.run(cmd, capture_output=True, timeout=10)
+                    self.assertEqual((result.returncode, result.stdout), (65, b""))
+        self.assertEqual(tails, set(range(8)))
+
     def test_checksum_paths(self):
         scalar = self.work / "scalar"
         obj = self.work / "scalar.o"

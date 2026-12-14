@@ -2,7 +2,13 @@
 
 [Website](https://parkerrdev.github.io/kern/) · [Acceptance ledger](https://parkerrdev.github.io/kern/status.html) · [Language guide](docs/language.md) · [Examples](examples) · [Benchmarks](docs/measurements.md) · [Token counts](docs/tokens.md)
 
-Kern is an experimental systems language for x86-64 and AArch64 Linux. Its compiler and runtime are written entirely in assembly. It emits position-independent ELF executables directly for pure functions and local tasks. Network tasks link an assembly host against glibc and OpenSSL. Compiled programs never need the proof solver. Pure programs use the stack. Tasks also reserve bounded storage from Linux.
+Kern is an experimental systems language for AI agents. An agent writes a compact program and the laws it must obey. Kern checks those laws before it builds a native executable for x86-64 or AArch64 Linux.
+
+The targets are the speed of assembly, the brevity of Python and the safety of Rust. [Compare languages](https://parkerrdev.github.io/kern/#compare) or inspect [the measured limits](docs/measurements.md). The token pilot counts source and task briefs. Measuring the full cost of a correct result also requires [agent usage records](evaluation/agents).
+
+The compiler and runtime are written in assembly. Agents can use [raw instructions](docs/language.md#native-instructions) explicitly. Raw functions fall outside the proof system and strict builds reject them.
+
+Kern emits position-independent ELF executables directly for pure functions and local tasks. Network tasks link an assembly host against glibc and OpenSSL. Compiled programs never need the proof solver. Pure programs use the stack. Tasks also reserve bounded storage from Linux.
 
 ```kern
 fn clamp(x,lo,hi) req lo <= hi

@@ -15,7 +15,7 @@ from evaluation.blood import frontier, sharing, search_limits, widths, workers
 from evaluation.cli.site import summarize as cli_results
 from evaluation.proof_tasks import addition, list_cost, set_cost
 from evaluation.stats.timings import rank
-from evaluation.builds import chains, chain_process, chain_verify, order, scale, scale_verify, session
+from evaluation.builds import chains, chain_process, chain_verify, order, scale, scale_verify, session, startup
 from evaluation.micro import compare, decimals, footprint, lex_batch, map_workloads, ordering, scan_batch
 
 
@@ -299,6 +299,10 @@ def process_times():
     raw = json.loads(chain_process.REPORT.read_bytes())
     builds = json.loads(chains.REPORT.read_bytes())
     cells = chain_process.analyze(raw, builds)["cells"]
+    return process_rows(cells)
+
+
+def process_rows(cells):
     table = io.StringIO()
     writer = csv.writer(table, lineterminator="\n")
     writer.writerow(["case", "baseline", "metric", "blocks", "baseline_median", "kern_median",
@@ -369,7 +373,12 @@ def main():
     utilities, table = workers.site(workers.LANES, workers.LANES_INTERVALS,
                                    ordered=True, revision="lanes")
     limits, sweep = worker_limits()
-    process_plots, process_table = process_times()
+    _, process_table = process_times()
+    trial = json.loads(startup.REPORT.read_bytes())
+    cells = startup.analyze(trial, json.loads(chains.REPORT.read_bytes()))["cells"]
+    process_plots, startup_table = process_rows(cells)
+    launch_sizes = {key: {name: image["bytes"] for name, image in row.items()}
+                    for key, row in trial["images"].items()}
     _, _, scale_table = scale_times(scale.REPORT, scale_verify)
     scale_plots, scale_sizes, chain_table = scale_times(chains.REPORT, chain_verify)
     orders, order_table = order_times()
@@ -391,7 +400,7 @@ def main():
     induction, comparison = proof_checks(addition)
     sequences, lists = proof_checks(list_cost)
     sets, set_table = proof_checks(set_cost)
-    result = {"process": process_plots, "scale": scale_plots, "scaleSizes": scale_sizes, "orders": orders, "induction": induction, "sets": sets, "sequences": sequences, "sessions": sessions,
+    result = {"launchSizes": launch_sizes, "process": process_plots, "scale": scale_plots, "scaleSizes": scale_sizes, "orders": orders, "induction": induction, "sets": sets, "sequences": sequences, "sessions": sessions,
               "checks": recorded_checks(), "metrics": metrics(), "utilities": utilities,
               "cpuPrograms": footprint.chart(), "patternPrograms": footprint.chart("lex"),
               "cpu": cpu, "decimal": fields, "queries": queries, "sorting": sorting,
@@ -411,6 +420,7 @@ def main():
                          (Path("docs/scale-builds.csv"), scale_table),
                          (Path("docs/chain-builds.csv"), chain_table),
                          (Path("docs/chain-process.csv"), process_table),
+                         (Path("docs/chain-startup.csv"), startup_table),
                          (Path("docs/order-builds.csv"), order_table),
                          (Path("docs/session-results.csv"), timings), (Path("docs/worker-limits.csv"), sweep)):
         if "--check" in sys.argv:

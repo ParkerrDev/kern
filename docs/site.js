@@ -351,7 +351,7 @@ function drawScale() {
     kib: "Peak RSS · KiB", bytes: "ELF · bytes"};
   $("scale-caption").textContent = captions[metric];
   const speed = metric === "ms" || metric === "kib";
-  const files = kernData.scaleSizes[choice];
+  const files = (speed || metric === "bytes" ? kernData.launchSizes : kernData.scaleSizes)[choice];
   const rows = metric === "bytes"
     ? Object.entries(files).map(([name, size]) => [name === "Previous" ? "Prior Kern" : name, size])
         .sort((a, b) => a[1] - b[1])
@@ -365,7 +365,7 @@ function drawScale() {
   for (const [name] of rows) {
     const key = chain ? choice : name + "/" + choice;
     const tool = chain ? (name === "Prior Kern" ? "Previous" : name) : "Kern";
-    const bytes = kernData.scaleSizes[key][tool];
+    const bytes = (chain ? files : kernData.scaleSizes[key])[tool];
     const tr = document.createElement("tr");
     for (const text of [name, name === "lfetch" ? "KTM" : "ELF", bytes.toLocaleString("en-US")]) {
       const td = document.createElement("td");
@@ -380,13 +380,15 @@ function drawScale() {
     drawBars($("scale-bars"), rows, Math.max(...rows.map(row => row[1])), display);
     const notes = {
       build: "Every key checked. Rust and C used development builds with optimization off.",
-      ms: "Median for one invocation, including startup and output. Kern checks the whole file at startup.",
-      kib: "Median peak resident memory of one process, as reported by Linux wait4.",
+      ms: "Nearest-rank median of 30 launches, including startup and output. Kern checks the whole file at startup.",
+      kib: "Nearest-rank median of peak resident memory per process, as reported by Linux wait4.",
       bytes: "File sizes exclude shared libraries. The programs use different runtimes and linkage."
     };
     const large = choice === "BS-BUILD-0074";
     const stack = large && metric === "build" ? " Compilers ran with larger stack limits. Clang warned about stack use." : "";
-    $("scale-note").textContent = notes[metric] + (large ? " Prior Kern rejected this file." : "") + stack;
+    $("scale-note").textContent = notes[metric] +
+      (metric === "build" ? " Build timings predate the startup update." + (large ? " Prior Kern rejected this file." : "")
+        : " Prior Kern uses the original byte-by-byte check. Both versions check the entire image.") + stack;
   } else {
     drawTimingPairs($("scale-results"), rows, "Prior", "Now", {}, "Tool");
     $("scale-note").textContent = "Both Kern compilers wrote identical bytes. The lfetch time ends when the network module is ready, before linking.";

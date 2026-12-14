@@ -1,0 +1,3093 @@
+[
+  {
+    "scored": false,
+    "purpose": "public-development",
+    "status": "NOT_RUN",
+    "host": "x86_64",
+    "target": "x86_64",
+    "emulated": false,
+    "args": [
+      "build",
+      "evaluation/micro/kernels.kn",
+      "--io",
+      "--no-solver",
+      "--target",
+      "x86_64",
+      "--opt"
+    ],
+    "hashes": {
+      "kern-cross": "1f5f04980db1f14fcdf6466dd928411b325eac909e01eb7b50fd299c9435e368",
+      "kernels.kn": "55f8f6fd4501dcd2dc38050b943c663b4271dea86f3bd3e2c0b87cf32ddf5d68",
+      "kernels": "e4a34d49f51694e474f20db49bc852a75b1ba7d96ea85c77ea678610774caf9f",
+      "candidate.py": "88de7f96f76614cc8880639938e401f62dfb135eb29c893735ea2191cf7d63a7"
+    },
+    "bytes": 9888,
+    "cases": [
+      {
+        "id": "BS-MICRO-0001",
+        "recipe_sha256": "83619cfeb0abf7bce808e4fe8ef3c8d584a88142cef4a29d84296153cb4c87ee",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "byte_scan",
+            "input": {
+              "bytes": 112,
+              "sha256": "f502a183ac80d16bad2b8e93917b0115c309ef984ae5cc94cb0abd521e5bb559"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "b644fae8b586bfb28267b2599131b9a64d4f6f3ecd75e907476fcf0a9eadf2f4"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "byte_scan",
+            "input": {
+              "bytes": 112,
+              "sha256": "dcbadefca3e9239c1075b6bdda9a5c9c425adc902cce6c4be71c7ecd44c98e08"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "b644fae8b586bfb28267b2599131b9a64d4f6f3ecd75e907476fcf0a9eadf2f4"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0002",
+        "recipe_sha256": "920243f45fbfc4d658e5eedbecf9b2e01ea77eaeb808246c72eacf804dc31cc2",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "byte_scan",
+            "input": {
+              "bytes": 4144,
+              "sha256": "6894ca846a7125aca5fc43c22d07ac55f4702d0ebbd2337ddb988092e51b5e94"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "eab5477f9e4ec121592c904f5b873210bc15fe5d81c8e878387c0fabcab52a40"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "byte_scan",
+            "input": {
+              "bytes": 4144,
+              "sha256": "5919853407b78789e57b357577b8887855261994585e5142d710e857d74f0793"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "eab5477f9e4ec121592c904f5b873210bc15fe5d81c8e878387c0fabcab52a40"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0003",
+        "recipe_sha256": "63df161712ceaefad38d3dfcba4cc8b0adc84c96158cfb1e1d81fa075fc2ecd8",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "byte_scan",
+            "input": {
+              "bytes": 1048624,
+              "sha256": "b6a54364cc67950bf5a2efa74d30980f0eb0f5f3b119be650f339e212b9b23d9"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "395633ce7f2b3bda90032e30a504fd3da5398168bf041957f6bc0da04eee4b09"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "byte_scan",
+            "input": {
+              "bytes": 1048624,
+              "sha256": "5064de2c170b728ecf7efae45da35a0faf1b39b6cfd89cf69e214f7805ff1773"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "395633ce7f2b3bda90032e30a504fd3da5398168bf041957f6bc0da04eee4b09"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0004",
+        "recipe_sha256": "e974185a7a9faf131057c5f0bdd75dcaeef7314912a794af6fcc0c366c1f7fdd",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "byte_copy",
+            "input": {
+              "bytes": 176,
+              "sha256": "1e8f04bda5f65c4e2612b49c743c08691916f88ea6dbeb1161945ed25f07233d"
+            },
+            "output": {
+              "bytes": 129,
+              "sha256": "f7ae2c63d13bbe55f67b8c1078233c985903e602cc295f643eaf6db3e116b0d4"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "byte_copy",
+            "input": {
+              "bytes": 176,
+              "sha256": "6d2b7afd86b07166b7f8be58cee8ee6aa633714b374d2755f3ded4d9101414b5"
+            },
+            "output": {
+              "bytes": 129,
+              "sha256": "c81abccb62e0e3118d7eb05db383c5ff1ea3bbe6e009b9c5fae7f377107b3f14"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0005",
+        "recipe_sha256": "68bc410302b4090b4378f74e4324a4093bb39e550d64125802146f085ec0f975",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "byte_copy",
+            "input": {
+              "bytes": 8240,
+              "sha256": "bb68d7defa15ae56c480a6dad923da08b7c9c5b347ea1236c19aa5cf8a394318"
+            },
+            "output": {
+              "bytes": 8193,
+              "sha256": "b85502639fff40ee2ed303d9157b468ebeeb5e64204945c371a55453917c27f0"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "byte_copy",
+            "input": {
+              "bytes": 8240,
+              "sha256": "5f5d231782698d99c1391d2d0c638089222e127e4fff1bd9cb203d5e1e949441"
+            },
+            "output": {
+              "bytes": 8193,
+              "sha256": "d28ff9900864d388c4f9a5b608353d90c2c11948bb1588134145c7d4778f68b5"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0006",
+        "recipe_sha256": "6c21f6c1b879233070bb1d3ee09af7c7625dc6500c25fddd8b70a60d8b2f08c6",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "byte_copy",
+            "input": {
+              "bytes": 2097200,
+              "sha256": "88ee8c96d5abfc4c944d65558831425d4b662ea08b261a3a55a07411e299b61b"
+            },
+            "output": {
+              "bytes": 2097153,
+              "sha256": "8e7436f03b5c661283f3ff02a2b1e287172ab101e8514c3ba1f354cc7f6e7068"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "byte_copy",
+            "input": {
+              "bytes": 2097200,
+              "sha256": "4222ba2def30c76eca4271846fdfe32e2c7b2d43a75152ff5e1a104b2f4ab8cc"
+            },
+            "output": {
+              "bytes": 2097153,
+              "sha256": "1aacfa2c1d53a2b0c517080ce6cbf392e5c16acfd2bcbd56e29d565c5d86aef9"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0007",
+        "recipe_sha256": "4db5bbd52bf8432b3c9d43f3ae74245aa1bc43c1928ef71ff5478b22d2300b58",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "byte_compare",
+            "input": {
+              "bytes": 176,
+              "sha256": "27b8bc20a306e98ceb7ee6a392fad6ced4f3d84b57b4c4dcb2a0935a153179db"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "51b09ceccfbec44595dd4241e6e2a693d279b72c899c8f60ec63524fe58b1d4f"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "byte_compare",
+            "input": {
+              "bytes": 176,
+              "sha256": "296d553a3b48c0dcc50373600bc3849327a9155727be6e52cf502a342b1e84ed"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "9def0fa72f2e47121f76669bb34e840056e33b7cb205287c2e7b765bf6ff0a07"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0008",
+        "recipe_sha256": "717f1be7cff9d9316d6cdc14aaf293e9189cd20944ca174d4a51e78982d93de5",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "byte_compare",
+            "input": {
+              "bytes": 8240,
+              "sha256": "0149eeb897797811c6ffe5bd7130cd2287c90c4c40e057247c1abe1695d059db"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "51b09ceccfbec44595dd4241e6e2a693d279b72c899c8f60ec63524fe58b1d4f"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "byte_compare",
+            "input": {
+              "bytes": 8240,
+              "sha256": "06af2e3afd3e08bd7d5b069a8cc1c1d66f8be2f934a52d6c059d6a418a16c259"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "9def0fa72f2e47121f76669bb34e840056e33b7cb205287c2e7b765bf6ff0a07"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0009",
+        "recipe_sha256": "2b62200eae0dc2750d78d87ad6a648f87c05d7d698d4e7b71f7ae3bea6f6271f",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "byte_compare",
+            "input": {
+              "bytes": 2097200,
+              "sha256": "1fa8d317bf53f0a1a7f350f3d7ecb4bffcbcac6a463f72d8d3b2b9828f816f2e"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "51b09ceccfbec44595dd4241e6e2a693d279b72c899c8f60ec63524fe58b1d4f"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "byte_compare",
+            "input": {
+              "bytes": 2097200,
+              "sha256": "2b136f5bb1b6cda6965ad3b75443a8b364f44f921ac73b4b94cd005239ef2755"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "9def0fa72f2e47121f76669bb34e840056e33b7cb205287c2e7b765bf6ff0a07"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0010",
+        "recipe_sha256": "878979afa41c7cf236be20a60044652620e788f3e3097ee76dfca633210a04fc",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 112,
+              "sha256": "aab2e92c5f3c2efeaa8dc5cc42e3f778aa7d9203d0acd6ce640bd5c3d27dc2cc"
+            },
+            "output": {
+              "bytes": 33,
+              "sha256": "89d8a45674f254af0c0718590203b8c9212732a71a2a192f7fc95e454620b794"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 112,
+              "sha256": "578d64c30d42822ba7ef47bc4194d1b1c3aec6f20e02bfd900e796a969007027"
+            },
+            "output": {
+              "bytes": 33,
+              "sha256": "b37c171647a7d5ef323fa4c610bcfebeb135c45af3342fc99c4f55a0c3da7c7a"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0011",
+        "recipe_sha256": "9150dca555892ca63077d060c87b79e44c83cf398e1fc069ce6649fc30566676",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 4144,
+              "sha256": "91ea789e44cfaebe726375f6ce3b6f9155db4f3039f3141ab13574ffb305ee71"
+            },
+            "output": {
+              "bytes": 2049,
+              "sha256": "84b9eac66be423723ccba777494822c16349055ecf91aada16cd6ecd95dd84af"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 4144,
+              "sha256": "bd8946787824ed72fd7f8a58ad91f860f47620709d90e81305de1a571c89c941"
+            },
+            "output": {
+              "bytes": 2049,
+              "sha256": "66a51e8c8d30fa081d2c856321b4391c49aae74d8a243982a67328bb3c9d83f6"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0012",
+        "recipe_sha256": "c34f0f7096736ad8897fccb74402e302e4532f47f9888752ac594fb22487ec32",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 1048624,
+              "sha256": "a19d8860987158c9be21f02946c638312d7e12fb7ba95c98cc3a3191dc2f5ebc"
+            },
+            "output": {
+              "bytes": 524289,
+              "sha256": "d776a0542142ec8bb6923a3fbd5f482e9167703e437cbd79c7efbb824c0be0fe"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 1048624,
+              "sha256": "cd855b7ea9fa5273b12813bc80605d9caadde041d4c035731d0d2dae746dc113"
+            },
+            "output": {
+              "bytes": 524289,
+              "sha256": "8209bf1423a8eda467db5c633e30aad1907c422466f301096936c61ee9e98e02"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0013",
+        "recipe_sha256": "a856790fe9fdd49a03c8e12bd0673499e6d39900bdfd72b53c1cf92ebedc96e7",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "checked_add_loop",
+            "input": {
+              "bytes": 112,
+              "sha256": "0ae477aa33bdb586aeaffe3548f375a1aef248d5307fffd6ef0e780c193ea558"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "8a5eba6b3a2f0292c2c2241c60db33ffd3c593a4d9a3f6a9865e38608739d81e"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "checked_add_loop",
+            "input": {
+              "bytes": 112,
+              "sha256": "71123ffffaee0d3e8dc399728c0aa21e3376e3fadaa7b779afdd2f344d355643"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "8a5eba6b3a2f0292c2c2241c60db33ffd3c593a4d9a3f6a9865e38608739d81e"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0014",
+        "recipe_sha256": "a4a3d175804ea27a6e0ab2b174153e0bfc54868fbd058f7130b3ee6b1437e7b5",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "checked_add_loop",
+            "input": {
+              "bytes": 4144,
+              "sha256": "4da0f32738c36bade1c1b76fd7feaa298744d8fbccf5d3070fc9f37b9c40fc9f"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "f2be34ff3021e4228a500ba7eb7afb424681aa910f035573ee12b48fe0603aac"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "checked_add_loop",
+            "input": {
+              "bytes": 4144,
+              "sha256": "aeaaae8ee79848d1f2c1f4d9c547f2e9bcd4ea4c2614e0b5a730fcf9a6e3dcc5"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "f2be34ff3021e4228a500ba7eb7afb424681aa910f035573ee12b48fe0603aac"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0015",
+        "recipe_sha256": "eed253108db00a6946f01edad981b63a32ba325418eb62cfadd5ce55b494aa81",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "checked_add_loop",
+            "input": {
+              "bytes": 1048624,
+              "sha256": "30db46800d988341b6c8e3588d3eba2985f27ea2c627c4f9d956497194f0fe8a"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "51a3813fd0c508fc4f9f043fafc42407a44924084a010eb42308ff8121276d3b"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "checked_add_loop",
+            "input": {
+              "bytes": 1048624,
+              "sha256": "8d3317f317de750c6b51a228a48f881c00aad7ec527530202aaa42d9179d2abd"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "51a3813fd0c508fc4f9f043fafc42407a44924084a010eb42308ff8121276d3b"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0016",
+        "recipe_sha256": "e86bbe84e66f0c5891aaed55a51b2c568e4af19e5999635356ce35849dd878ac",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "modular_add_loop",
+            "input": {
+              "bytes": 112,
+              "sha256": "8c16ca8cf477533e47505db915cefe32db631a4c802f53c68c87200929cfffd9"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "fd22771d90fa96620287eaad8bb769f4dd206d4b08071a360ada20602979189f"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "modular_add_loop",
+            "input": {
+              "bytes": 112,
+              "sha256": "3857ac90787e8adc241511854654b336aa7a4315fe86837ee455939cd370d5c8"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "fd22771d90fa96620287eaad8bb769f4dd206d4b08071a360ada20602979189f"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0017",
+        "recipe_sha256": "da0ffdb5b90a29dde63f4408e2cbc2bdae3ab9036425fee340670fe353ef1b45",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "modular_add_loop",
+            "input": {
+              "bytes": 4144,
+              "sha256": "a5bfb1c85e0047bcf2e9c20440ab386bac11fd4cc7324d27e80b112e4d7cf591"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "d9318f2f814a1952d14d2286b713c8d912b35e7878b2f9779d2fec06e6196c74"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "modular_add_loop",
+            "input": {
+              "bytes": 4144,
+              "sha256": "941df158799fe6128803a5fe5e54e839f714d80c7635b10d9a91074a29ee2448"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "d9318f2f814a1952d14d2286b713c8d912b35e7878b2f9779d2fec06e6196c74"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0018",
+        "recipe_sha256": "22e087523bf6318e8cb7a8a0ca233890ee8dc72c0e87a61d8026a0571c1e04fc",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "modular_add_loop",
+            "input": {
+              "bytes": 1048624,
+              "sha256": "f9f96bda6fc7ce164da5200a3ae60ffa677c4706035b480702a2c2fff57ca01a"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "39b5d325f9a95e9aaade2d27de9763bddf10455c067cd94ecdc17120c98d800c"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "modular_add_loop",
+            "input": {
+              "bytes": 1048624,
+              "sha256": "a3cdc3be842d3b1814672969805b8be577cd6d2eada85ed2bd2e816fdbb6cc75"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "39b5d325f9a95e9aaade2d27de9763bddf10455c067cd94ecdc17120c98d800c"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0019",
+        "recipe_sha256": "8cb8708ba14362a3b60c384dfea112d3de2ad1384c8263eb8ff139014f3cbb80",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "stable_sort",
+            "input": {
+              "bytes": 112,
+              "sha256": "6821a8652bb80f67500242474619ad21aa4d865fd27c38c339d1fd8d64933ed6"
+            },
+            "output": {
+              "bytes": 65,
+              "sha256": "3b21c144e4c5bae7af0ef52c99cfa5c58fb356c7a8aefd3c39ee593c59f43862"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "stable_sort",
+            "input": {
+              "bytes": 112,
+              "sha256": "50bddaa1410434e4433ea36fe25e5eedee05c20c2fbdcbd9dc4fb5525e177b9c"
+            },
+            "output": {
+              "bytes": 65,
+              "sha256": "1ff98b94b491635a6bfc72693df46677a2a8153c16597017dac2ca2918ad8a1b"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0020",
+        "recipe_sha256": "58abeabd85c45d40a13b633167ac26c45f311b29e2fe23406435e40310e88d2e",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "stable_sort",
+            "input": {
+              "bytes": 4144,
+              "sha256": "9562949e952df1767018b2b822de63df7e44a0a0cd8ab0c9f4c4cd9da45aed90"
+            },
+            "output": {
+              "bytes": 4097,
+              "sha256": "fe5ab507bd34159c574e9df882494e2bb1978cbff538f557d62a2eb42eea8cde"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "stable_sort",
+            "input": {
+              "bytes": 4144,
+              "sha256": "23ea9fb75a1da793811c4e2d2210aaaea154998d02ab2c63056eead0d98bfe5b"
+            },
+            "output": {
+              "bytes": 4097,
+              "sha256": "f781c6ce5b8c75fe4988ab580139ffb959ec9e1bc00a13271df6369ac76e3014"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0021",
+        "recipe_sha256": "e50f152747190588abd8adcc1daf18100a1feb55e77207a5ee24e393f2b656e8",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "stable_sort",
+            "input": {
+              "bytes": 1048624,
+              "sha256": "f0ec48950fe4578a916d926dd83d02efbab8eaf1eeba016564fdf60168b04e1f"
+            },
+            "output": {
+              "bytes": 1048577,
+              "sha256": "9b7f94b53cb7ca19d843c76b74324dfd747ea990fcb27b88e2901d5d9aaea938"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "stable_sort",
+            "input": {
+              "bytes": 1048624,
+              "sha256": "3b014eed0218582a836e644b18d4b20ee59b01a73dc97bff84ca523c6e2e314b"
+            },
+            "output": {
+              "bytes": 1048577,
+              "sha256": "734464c5c1bb89aa853d87cedd17b9fb7888f1b0641ef8727ef77d299e605d9b"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0022",
+        "recipe_sha256": "d4650855e2bde461a76d70e5bfee2861029cb70d5aab8841d76705daff88bb2c",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "hash_map_lookup",
+            "input": {
+              "bytes": 112,
+              "sha256": "be5e5e1ce3c2161775c659610e82ca0bc3050b13aa6c9e561512035b104b0e16"
+            },
+            "output": {
+              "bytes": 41,
+              "sha256": "065bdb25d090f88ee5c61a569378defa72aaeb293a1d07ad36a0b0107f045bf5"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "hash_map_lookup",
+            "input": {
+              "bytes": 112,
+              "sha256": "128a41d500cea30c13f8f627762370914d435d64e79c21d7f1dc01f576802fed"
+            },
+            "output": {
+              "bytes": 41,
+              "sha256": "ef78eab8a7c8f7bf5225f203a32b0a6f111cf39e59d043c2aaf492a4fd5656a0"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0023",
+        "recipe_sha256": "21b74ac50e7b67641d647d768914b524a419c22becd3c8435a3be5533e941c78",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "hash_map_lookup",
+            "input": {
+              "bytes": 4144,
+              "sha256": "4fcf1a88b6e64ee7a0f5655b1645ff9f0b7752c4950e8607f09f89dcb6b9c405"
+            },
+            "output": {
+              "bytes": 2561,
+              "sha256": "7ab44da7cea463e938ec60c8185d6a855cd3cc0fcea9f2903a7fdae9b7d34d06"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "hash_map_lookup",
+            "input": {
+              "bytes": 4144,
+              "sha256": "595d49950969bd102ddb804c5afcf2de0d43236fb1ac97935ca1b356831701c2"
+            },
+            "output": {
+              "bytes": 2561,
+              "sha256": "7a6bb26f03178c8bb6d8ce1270d5e5d6d7aaefb79d44edd938fcbcd7131e5aae"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0024",
+        "recipe_sha256": "7dd261798a71b29f2c136c2c9fc4a02f1b57497e8f7611e7f55d27c192b060ba",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "hash_map_lookup",
+            "input": {
+              "bytes": 1048624,
+              "sha256": "9702d901c78e4b3e25730af1448037156a212b5b097c4d73215c9b9cb3c6da08"
+            },
+            "output": {
+              "bytes": 655361,
+              "sha256": "28a766dcaa94339819c42b7515533e5b65de80eaf52b08d99a5ea323c3c579c0"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "hash_map_lookup",
+            "input": {
+              "bytes": 1048624,
+              "sha256": "a6572b7c119a46a2637dd4449ab220faa18a887e8641cb78a0bfed07211fc315"
+            },
+            "output": {
+              "bytes": 655361,
+              "sha256": "4457275b141cf1e178bf2668fedea0909baa19b64bedd5eb273b8c6f53393fd3"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0025",
+        "recipe_sha256": "76ecbf2af9fd4cdd6e67d9bc2adcd9201e53172f8ffe536e3bd41fe34c70e180",
+        "rows": [
+          {
+            "label": "byte_scan",
+            "operation": "byte_scan",
+            "input": {
+              "bytes": 113,
+              "sha256": "28cbbe0bd3b645825a91276f2c6beef0af9fe2b3fa21f4ca71bc18e36776c5aa"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "b644fae8b586bfb28267b2599131b9a64d4f6f3ecd75e907476fcf0a9eadf2f4"
+            },
+            "exit": 0
+          },
+          {
+            "label": "byte_copy",
+            "operation": "byte_copy",
+            "input": {
+              "bytes": 178,
+              "sha256": "81f5ffd86697012fac7867cc864e694efbebb1de0ea2e134a6f6bb723f0c0fa1"
+            },
+            "output": {
+              "bytes": 131,
+              "sha256": "4092739dae2a6b55df194eaa728f6abbd03067db1a89a17d1483fb45da484424"
+            },
+            "exit": 0
+          },
+          {
+            "label": "byte_compare",
+            "operation": "byte_compare",
+            "input": {
+              "bytes": 178,
+              "sha256": "cbd302096c2671560f62ad1c8f2ed54847360072263e6a6e8bcd801686bf33e8"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "9def0fa72f2e47121f76669bb34e840056e33b7cb205287c2e7b765bf6ff0a07"
+            },
+            "exit": 0
+          },
+          {
+            "label": "integer_parse",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 113,
+              "sha256": "93adf86e037c95740858329f5a9f6ac4d8fa3df0803ffee300c418eceb6830cf"
+            },
+            "output": {
+              "bytes": 33,
+              "sha256": "ee705dc7e4361110d4273a5fb309f32afa94afd379e1e67313b80ea5724ba199"
+            },
+            "exit": 0
+          },
+          {
+            "label": "checked_add_loop",
+            "operation": "checked_add_loop",
+            "input": {
+              "bytes": 113,
+              "sha256": "8b3ea3bed9d81171dd6a45bdeea051c87ae513196f823517f2f1f1de056cfd9e"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "203ab3e4bfd02e24cc3518e3a1d420c3aac3e498e44f1e0d9e58ad416cb94c49"
+            },
+            "exit": 0
+          },
+          {
+            "label": "modular_add_loop",
+            "operation": "modular_add_loop",
+            "input": {
+              "bytes": 113,
+              "sha256": "9e64793590e25dba1abd053a7b394345ca1c854b77427556ad11d9aba411728f"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "030bb9e844507ee1d426b84cc679767b621f6a9d14146e1c7c8822202b8d4c4e"
+            },
+            "exit": 0
+          },
+          {
+            "label": "stable_sort",
+            "operation": "stable_sort",
+            "input": {
+              "bytes": 113,
+              "sha256": "0f80016f1063bb90a097d36a73cbbe229d1c8579e5eec5cd78df6f0bec1f9638"
+            },
+            "output": {
+              "bytes": 65,
+              "sha256": "6d446e3358404315de5ab430b75d1f973ce17c66038aa8e097a9f14eaf0495b4"
+            },
+            "exit": 0
+          },
+          {
+            "label": "hash_map_lookup",
+            "operation": "hash_map_lookup",
+            "input": {
+              "bytes": 113,
+              "sha256": "68c39dbdde51e5634f332b82512f8614bb7ad25159c95cb7234437b62c169894"
+            },
+            "output": {
+              "bytes": 41,
+              "sha256": "05ba9db02bc991027fb4e9f3efc5d511af7bf45e26b1dd71ddc9e3103a9389f3"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0026",
+        "recipe_sha256": "7c3d5eccde4b2dc57fe521c1517194a5088263911fe098483b5e97dff4914543",
+        "rows": [
+          {
+            "label": "byte_scan",
+            "operation": "byte_scan",
+            "input": {
+              "bytes": 48,
+              "sha256": "923a6449439d38d5683bc42586c05f6c36be0d488a776f90ade267731b77cdf3"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "3e7077fd2f66d689e0cee6a7cf5b37bf2dca7c979af356d0a31cbc5c85605c7d"
+            },
+            "exit": 0
+          },
+          {
+            "label": "byte_copy",
+            "operation": "byte_copy",
+            "input": {
+              "bytes": 48,
+              "sha256": "923a6449439d38d5683bc42586c05f6c36be0d488a776f90ade267731b77cdf3"
+            },
+            "output": {
+              "bytes": 1,
+              "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+            },
+            "exit": 0
+          },
+          {
+            "label": "byte_compare",
+            "operation": "byte_compare",
+            "input": {
+              "bytes": 48,
+              "sha256": "923a6449439d38d5683bc42586c05f6c36be0d488a776f90ade267731b77cdf3"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "3e7077fd2f66d689e0cee6a7cf5b37bf2dca7c979af356d0a31cbc5c85605c7d"
+            },
+            "exit": 0
+          },
+          {
+            "label": "integer_parse",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 48,
+              "sha256": "923a6449439d38d5683bc42586c05f6c36be0d488a776f90ade267731b77cdf3"
+            },
+            "output": {
+              "bytes": 1,
+              "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+            },
+            "exit": 0
+          },
+          {
+            "label": "checked_add_loop",
+            "operation": "checked_add_loop",
+            "input": {
+              "bytes": 48,
+              "sha256": "923a6449439d38d5683bc42586c05f6c36be0d488a776f90ade267731b77cdf3"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "3e7077fd2f66d689e0cee6a7cf5b37bf2dca7c979af356d0a31cbc5c85605c7d"
+            },
+            "exit": 0
+          },
+          {
+            "label": "modular_add_loop",
+            "operation": "modular_add_loop",
+            "input": {
+              "bytes": 48,
+              "sha256": "923a6449439d38d5683bc42586c05f6c36be0d488a776f90ade267731b77cdf3"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "3e7077fd2f66d689e0cee6a7cf5b37bf2dca7c979af356d0a31cbc5c85605c7d"
+            },
+            "exit": 0
+          },
+          {
+            "label": "stable_sort",
+            "operation": "stable_sort",
+            "input": {
+              "bytes": 48,
+              "sha256": "923a6449439d38d5683bc42586c05f6c36be0d488a776f90ade267731b77cdf3"
+            },
+            "output": {
+              "bytes": 1,
+              "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+            },
+            "exit": 0
+          },
+          {
+            "label": "hash_map_lookup",
+            "operation": "hash_map_lookup",
+            "input": {
+              "bytes": 48,
+              "sha256": "923a6449439d38d5683bc42586c05f6c36be0d488a776f90ade267731b77cdf3"
+            },
+            "output": {
+              "bytes": 1,
+              "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+            },
+            "exit": 0
+          },
+          {
+            "label": "short-source",
+            "operation": "byte_scan",
+            "input": {
+              "bytes": 48,
+              "sha256": "9c634a9dad8ae0715466935de5c5c2ed24952996d9d926de3de86820acab8961"
+            },
+            "output": {
+              "bytes": 1,
+              "sha256": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a"
+            },
+            "exit": 0
+          },
+          {
+            "label": "short-destination",
+            "operation": "byte_copy",
+            "input": {
+              "bytes": 49,
+              "sha256": "ac78bfef8a87c01e16901f7054532c16b095647ec40fe013a912cf2c6f152e2c"
+            },
+            "output": {
+              "bytes": 1,
+              "sha256": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0027",
+        "recipe_sha256": "c63f371bd115b8240f6014456791b22de7b6cf49c82331c66b0c172d0c73ad55",
+        "rows": [
+          {
+            "label": "byte_scan",
+            "operation": "byte_scan",
+            "input": {
+              "bytes": 49,
+              "sha256": "ecc78cf5f7a0af98ba2eb9a77243d16a61aef23655f8f8415eb70e361110212f"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "3e7077fd2f66d689e0cee6a7cf5b37bf2dca7c979af356d0a31cbc5c85605c7d"
+            },
+            "exit": 0
+          },
+          {
+            "label": "byte_copy",
+            "operation": "byte_copy",
+            "input": {
+              "bytes": 50,
+              "sha256": "beeee249780bb966a8340c9775c2a6eed0de2b88c2a5a1b78a753788ce786ce3"
+            },
+            "output": {
+              "bytes": 3,
+              "sha256": "3c3a447f99160babd152a18d6d6e82485c7156e7ed0d3eb88880f91e9a8c5b62"
+            },
+            "exit": 0
+          },
+          {
+            "label": "byte_compare",
+            "operation": "byte_compare",
+            "input": {
+              "bytes": 50,
+              "sha256": "eb9a5f167906cab14a7fa3f111d95ac55202dcbf186511a7245404712344d601"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "9def0fa72f2e47121f76669bb34e840056e33b7cb205287c2e7b765bf6ff0a07"
+            },
+            "exit": 0
+          },
+          {
+            "label": "integer_parse",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 64,
+              "sha256": "0fa765fea6bd7b543457eaa8548c42a9942ed665be736355a283564d0da17a3a"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "801d18554ffcdadb4e580e7aa8d69a8f2f335b498f715233db0bc48e27d19050"
+            },
+            "exit": 0
+          },
+          {
+            "label": "checked_add_loop",
+            "operation": "checked_add_loop",
+            "input": {
+              "bytes": 56,
+              "sha256": "bbc4b2060993a7505027617d14a61d04a97068d29aa044782a34c6a986d67e26"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "27e18ba255c8f7f37eb3188b8fb103a9c59ca4c6658356a9f5eedf77842d6067"
+            },
+            "exit": 0
+          },
+          {
+            "label": "modular_add_loop",
+            "operation": "modular_add_loop",
+            "input": {
+              "bytes": 56,
+              "sha256": "2ca981f620e5b0bfcf23055dfeb410c77f700d23c4dde22cc957d966802b1e46"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "f997950a5704aef18f8595b30a34f95ec2489f8855ca7874d7b953fe03a1afab"
+            },
+            "exit": 0
+          },
+          {
+            "label": "stable_sort",
+            "operation": "stable_sort",
+            "input": {
+              "bytes": 56,
+              "sha256": "7341193227800598fc12540caf043e6e6fed3d6f64d67964f75e2d0abdea13ee"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "0ff51692de68dcf86efd783d0e58e3403ed35512a42b3713832aedf38fc08d5d"
+            },
+            "exit": 0
+          },
+          {
+            "label": "hash_map_lookup",
+            "operation": "hash_map_lookup",
+            "input": {
+              "bytes": 64,
+              "sha256": "fb605794f63acdb1e426133fe278adc12f8f944344e01907c7b99c19bd6a73db"
+            },
+            "output": {
+              "bytes": 11,
+              "sha256": "d8ca77b882171054451ac5cb5100216816af2d69a887731f4377d19b29c4c817"
+            },
+            "exit": 0
+          },
+          {
+            "label": "invalid",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 51,
+              "sha256": "76ff5f5ab5e8ca931750bf2c150b8986d244f65e367a54932508b33e3526bcc2"
+            },
+            "output": {
+              "bytes": 1,
+              "sha256": "dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986"
+            },
+            "exit": 0
+          },
+          {
+            "label": "unterminated",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 49,
+              "sha256": "fd5683856c5a62948dde9aceee52f9ff5b98a46b3eef236469309573b16da3d7"
+            },
+            "output": {
+              "bytes": 1,
+              "sha256": "dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986"
+            },
+            "exit": 0
+          },
+          {
+            "label": "empty-field",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 49,
+              "sha256": "95e13ec93fb039a3c52aa9150f11b5bb1fb5d206deb35749987ea85a52f98cda"
+            },
+            "output": {
+              "bytes": 1,
+              "sha256": "dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986"
+            },
+            "exit": 0
+          },
+          {
+            "label": "embedded-zero",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 51,
+              "sha256": "4614f4e93134c6ec23bc8c784b3fc05dd56ae950a9e84a45ad1354158e447601"
+            },
+            "output": {
+              "bytes": 1,
+              "sha256": "dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986"
+            },
+            "exit": 0
+          },
+          {
+            "label": "positive-overflow",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 68,
+              "sha256": "a62cb26f2f39539047df982cdb7f162a90d6186a1847fc9872ccec9192584f0f"
+            },
+            "output": {
+              "bytes": 1,
+              "sha256": "084fed08b978af4d7d196a7446a86b58009e636b611db16211b65a9aadff29c5"
+            },
+            "exit": 0
+          },
+          {
+            "label": "negative-overflow",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 69,
+              "sha256": "b3400f8adc4ae649f8ce78cdb3fe4951d4acd622335a2c7056fe54a773a45ff9"
+            },
+            "output": {
+              "bytes": 1,
+              "sha256": "084fed08b978af4d7d196a7446a86b58009e636b611db16211b65a9aadff29c5"
+            },
+            "exit": 0
+          },
+          {
+            "label": "min",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 69,
+              "sha256": "506a7dbad0a48831994c8abb4eff7531b66b5d73c36966697064b620c141926e"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "48401ecdba5b6638dd0370022e34312192974b83b7afec0f05bce84adaf971d6"
+            },
+            "exit": 0
+          },
+          {
+            "label": "max",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 68,
+              "sha256": "ddc21940240c4a9cbfc464ad5b796717df7eef8946197edf3ba8c8ed1917cafa"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "23884545d0fa2eb0a6cba876d226dd8ca9bfa988c0001d657632aeefe58438ef"
+            },
+            "exit": 0
+          },
+          {
+            "label": "overflow",
+            "operation": "checked_add_loop",
+            "input": {
+              "bytes": 72,
+              "sha256": "83e682df073d355330b8b31315f4e8a66b07b4c9a49b0225a16d17e01705305b"
+            },
+            "output": {
+              "bytes": 1,
+              "sha256": "084fed08b978af4d7d196a7446a86b58009e636b611db16211b65a9aadff29c5"
+            },
+            "exit": 0
+          },
+          {
+            "label": "underflow",
+            "operation": "checked_add_loop",
+            "input": {
+              "bytes": 72,
+              "sha256": "adbd7d7d6230498d38a982fccae29188cdf2d5852260f0643d4c088bb2104928"
+            },
+            "output": {
+              "bytes": 1,
+              "sha256": "084fed08b978af4d7d196a7446a86b58009e636b611db16211b65a9aadff29c5"
+            },
+            "exit": 0
+          },
+          {
+            "label": "truncated-word",
+            "operation": "checked_add_loop",
+            "input": {
+              "bytes": 55,
+              "sha256": "5c1719db7f96a94188439f9a87e0a2cad93eae3ebe97915cbb16895a2049e726"
+            },
+            "output": {
+              "bytes": 1,
+              "sha256": "e52d9c508c502347344d8c07ad91cbd6068afc75ff6292f062a09ca381c89e71"
+            },
+            "exit": 0
+          },
+          {
+            "label": "truncated-record",
+            "operation": "hash_map_lookup",
+            "input": {
+              "bytes": 56,
+              "sha256": "9feb81201885351e47a01599bee9f8dd66c713d4a8fac7449af8f2227c9b9ce0"
+            },
+            "output": {
+              "bytes": 1,
+              "sha256": "e52d9c508c502347344d8c07ad91cbd6068afc75ff6292f062a09ca381c89e71"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0028",
+        "recipe_sha256": "acdece6203d219cdb69f8fb7b0bb347555b93c1dd8a5b52dd11ee269929e3f86",
+        "rows": [
+          {
+            "label": "byte_scan",
+            "operation": "byte_scan",
+            "input": {
+              "bytes": 112,
+              "sha256": "32bc6fa6f1283793eb79e5891df04ef51fd560999b70ee3650955b094799266a"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "3e7077fd2f66d689e0cee6a7cf5b37bf2dca7c979af356d0a31cbc5c85605c7d"
+            },
+            "exit": 0
+          },
+          {
+            "label": "byte_copy",
+            "operation": "byte_copy",
+            "input": {
+              "bytes": 176,
+              "sha256": "46b170bc4ab956c8379d864d3448b69a40ee367a402f78f9a5aee718c8cfa5b5"
+            },
+            "output": {
+              "bytes": 129,
+              "sha256": "c278fb0a865951033947651286c3d643c21dc75f57d77b56ecc7ab9cf0e2fb60"
+            },
+            "exit": 0
+          },
+          {
+            "label": "byte_compare",
+            "operation": "byte_compare",
+            "input": {
+              "bytes": 176,
+              "sha256": "727a8021de3786040e5d2d500d18369b31b2a6ee40f2b6630a76a437d238bce1"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "3e7077fd2f66d689e0cee6a7cf5b37bf2dca7c979af356d0a31cbc5c85605c7d"
+            },
+            "exit": 0
+          },
+          {
+            "label": "integer_parse",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 112,
+              "sha256": "eaddc4c38c2054708851d5a65b073ceef7ec72f6742ba5b5711071b061123fc2"
+            },
+            "output": {
+              "bytes": 33,
+              "sha256": "a0a3361371c5a03324085a80e16ddca8ac80b013b90f69ad2d980bbd07ec105e"
+            },
+            "exit": 0
+          },
+          {
+            "label": "checked_add_loop",
+            "operation": "checked_add_loop",
+            "input": {
+              "bytes": 112,
+              "sha256": "d71b225ea0ee42b61fd26c5577eb0801b70d2de0ac7e2ae1c44d6a63b57fad10"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "ca186fa087343a71de535535b4347d0a949d6944f16d716405caccdfa1760a79"
+            },
+            "exit": 0
+          },
+          {
+            "label": "modular_add_loop",
+            "operation": "modular_add_loop",
+            "input": {
+              "bytes": 112,
+              "sha256": "d71b225ea0ee42b61fd26c5577eb0801b70d2de0ac7e2ae1c44d6a63b57fad10"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "ca186fa087343a71de535535b4347d0a949d6944f16d716405caccdfa1760a79"
+            },
+            "exit": 0
+          },
+          {
+            "label": "stable_sort",
+            "operation": "stable_sort",
+            "input": {
+              "bytes": 112,
+              "sha256": "787f7221c804077d57965a4d2fbeebe470c6052a6fd0022135097713e824f293"
+            },
+            "output": {
+              "bytes": 65,
+              "sha256": "27bc4ae6265e83fe14783fef3902416233fd55da48d53f4fefd2d4cda9779424"
+            },
+            "exit": 0
+          },
+          {
+            "label": "hash_map_lookup",
+            "operation": "hash_map_lookup",
+            "input": {
+              "bytes": 112,
+              "sha256": "c213e99af3b6bb77a637d0219988a9360d1fe04534ccc1c65569b10e71aec642"
+            },
+            "output": {
+              "bytes": 41,
+              "sha256": "2a932c86170341318c6f1fbf313ab68c4b66fad1a586527e8f83db3408471108"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0029",
+        "recipe_sha256": "a91a7ce1f05e16d73857bf54363b2c6a0a122b7a5df4f1a8363b06bf9fdd4818",
+        "rows": [
+          {
+            "label": "byte_scan",
+            "operation": "byte_scan",
+            "input": {
+              "bytes": 112,
+              "sha256": "ea1deee6818f0a39ca03052216ef2210c7012dc6f3a69d6a881a4d0ce22fa32b"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "cf7ca0dfd6a68469d1897444e7703880301ca76da0ace2f7ac3abf1eb4d9be68"
+            },
+            "exit": 0
+          },
+          {
+            "label": "byte_copy",
+            "operation": "byte_copy",
+            "input": {
+              "bytes": 176,
+              "sha256": "0a7d40b8dbd30b4362e83edec66f876327c5d2eecdaf7b74ed0a5e87ebe8c8fb"
+            },
+            "output": {
+              "bytes": 129,
+              "sha256": "572c616ac4c15c82baed82e412e00d3c024cbd00131920e949b6c6f2cb9daa45"
+            },
+            "exit": 0
+          },
+          {
+            "label": "byte_compare",
+            "operation": "byte_compare",
+            "input": {
+              "bytes": 176,
+              "sha256": "dee54ff73488d03499c52f5e8f50fc2cc5e08c94964601da33592b0578f86691"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "9def0fa72f2e47121f76669bb34e840056e33b7cb205287c2e7b765bf6ff0a07"
+            },
+            "exit": 0
+          },
+          {
+            "label": "integer_parse",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 112,
+              "sha256": "53805e2085dd50fa19143128cf61a26dc2183192f1aa5c72eb153dd5b6e30e21"
+            },
+            "output": {
+              "bytes": 33,
+              "sha256": "88a882feb395e6789cefe394a89242239182d1966f2216990a643a33a6249f92"
+            },
+            "exit": 0
+          },
+          {
+            "label": "checked_add_loop",
+            "operation": "checked_add_loop",
+            "input": {
+              "bytes": 112,
+              "sha256": "85be9e18f6cf2e96ce5791e500c24a2f5bd9c10e03df7fa2a25c8402550d776f"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "3a61d6fe8211220e5ea3faebbc5c08129837670fb9559ae58701c52c64964634"
+            },
+            "exit": 0
+          },
+          {
+            "label": "modular_add_loop",
+            "operation": "modular_add_loop",
+            "input": {
+              "bytes": 112,
+              "sha256": "85be9e18f6cf2e96ce5791e500c24a2f5bd9c10e03df7fa2a25c8402550d776f"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "3a61d6fe8211220e5ea3faebbc5c08129837670fb9559ae58701c52c64964634"
+            },
+            "exit": 0
+          },
+          {
+            "label": "stable_sort",
+            "operation": "stable_sort",
+            "input": {
+              "bytes": 112,
+              "sha256": "fa329ada3727b9652f7e894051266ce5775a4207d2c24b3ce7a842c1ece265e1"
+            },
+            "output": {
+              "bytes": 65,
+              "sha256": "4d7e9eef67948e7df8dd62f5d0c42d7a47751734fbb64d0defd05da94822af15"
+            },
+            "exit": 0
+          },
+          {
+            "label": "hash_map_lookup",
+            "operation": "hash_map_lookup",
+            "input": {
+              "bytes": 112,
+              "sha256": "f2edfe46f905fb0596ceabd3ffe1d50f378a76acad50cda2496e30bb852a294c"
+            },
+            "output": {
+              "bytes": 41,
+              "sha256": "05ba9db02bc991027fb4e9f3efc5d511af7bf45e26b1dd71ddc9e3103a9389f3"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0030",
+        "recipe_sha256": "c8a785e1531cd1bc0549dce52e35f8d91899aee40d571348e026c9e8d7ef15ca",
+        "rows": [
+          {
+            "label": "collision",
+            "operation": "hash_map_lookup",
+            "input": {
+              "bytes": 4144,
+              "sha256": "2f94ed80a0ba47dcd606d04e15d0006d52d52e51438a2818b69e7a970781b91c"
+            },
+            "output": {
+              "bytes": 2561,
+              "sha256": "3bd7a030740a840767dffbd257a6fd7d0afd497b65876b9f14b39fb5ce00aed3"
+            },
+            "exit": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "scored": false,
+    "purpose": "public-development",
+    "status": "NOT_RUN",
+    "host": "x86_64",
+    "target": "aarch64",
+    "emulated": true,
+    "args": [
+      "build",
+      "evaluation/micro/kernels.kn",
+      "--io",
+      "--no-solver",
+      "--target",
+      "aarch64",
+      "--opt"
+    ],
+    "hashes": {
+      "kern-cross": "1f5f04980db1f14fcdf6466dd928411b325eac909e01eb7b50fd299c9435e368",
+      "qemu-aarch64-static": "5f121cfacc42941b514cd5050818c7ea4b70f2d65d4b44122da56a02fb731457",
+      "kernels.kn": "55f8f6fd4501dcd2dc38050b943c663b4271dea86f3bd3e2c0b87cf32ddf5d68",
+      "kernels": "6da3940b5ccb3dfdabdcaaf7da376d0fba90e3d39984939ef2050c7ea8544b1a",
+      "candidate.py": "88de7f96f76614cc8880639938e401f62dfb135eb29c893735ea2191cf7d63a7"
+    },
+    "bytes": 9576,
+    "cases": [
+      {
+        "id": "BS-MICRO-0001",
+        "recipe_sha256": "83619cfeb0abf7bce808e4fe8ef3c8d584a88142cef4a29d84296153cb4c87ee",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "byte_scan",
+            "input": {
+              "bytes": 112,
+              "sha256": "f502a183ac80d16bad2b8e93917b0115c309ef984ae5cc94cb0abd521e5bb559"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "b644fae8b586bfb28267b2599131b9a64d4f6f3ecd75e907476fcf0a9eadf2f4"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "byte_scan",
+            "input": {
+              "bytes": 112,
+              "sha256": "dcbadefca3e9239c1075b6bdda9a5c9c425adc902cce6c4be71c7ecd44c98e08"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "b644fae8b586bfb28267b2599131b9a64d4f6f3ecd75e907476fcf0a9eadf2f4"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0002",
+        "recipe_sha256": "920243f45fbfc4d658e5eedbecf9b2e01ea77eaeb808246c72eacf804dc31cc2",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "byte_scan",
+            "input": {
+              "bytes": 4144,
+              "sha256": "6894ca846a7125aca5fc43c22d07ac55f4702d0ebbd2337ddb988092e51b5e94"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "eab5477f9e4ec121592c904f5b873210bc15fe5d81c8e878387c0fabcab52a40"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "byte_scan",
+            "input": {
+              "bytes": 4144,
+              "sha256": "5919853407b78789e57b357577b8887855261994585e5142d710e857d74f0793"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "eab5477f9e4ec121592c904f5b873210bc15fe5d81c8e878387c0fabcab52a40"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0003",
+        "recipe_sha256": "63df161712ceaefad38d3dfcba4cc8b0adc84c96158cfb1e1d81fa075fc2ecd8",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "byte_scan",
+            "input": {
+              "bytes": 1048624,
+              "sha256": "b6a54364cc67950bf5a2efa74d30980f0eb0f5f3b119be650f339e212b9b23d9"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "395633ce7f2b3bda90032e30a504fd3da5398168bf041957f6bc0da04eee4b09"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "byte_scan",
+            "input": {
+              "bytes": 1048624,
+              "sha256": "5064de2c170b728ecf7efae45da35a0faf1b39b6cfd89cf69e214f7805ff1773"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "395633ce7f2b3bda90032e30a504fd3da5398168bf041957f6bc0da04eee4b09"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0004",
+        "recipe_sha256": "e974185a7a9faf131057c5f0bdd75dcaeef7314912a794af6fcc0c366c1f7fdd",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "byte_copy",
+            "input": {
+              "bytes": 176,
+              "sha256": "1e8f04bda5f65c4e2612b49c743c08691916f88ea6dbeb1161945ed25f07233d"
+            },
+            "output": {
+              "bytes": 129,
+              "sha256": "f7ae2c63d13bbe55f67b8c1078233c985903e602cc295f643eaf6db3e116b0d4"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "byte_copy",
+            "input": {
+              "bytes": 176,
+              "sha256": "6d2b7afd86b07166b7f8be58cee8ee6aa633714b374d2755f3ded4d9101414b5"
+            },
+            "output": {
+              "bytes": 129,
+              "sha256": "c81abccb62e0e3118d7eb05db383c5ff1ea3bbe6e009b9c5fae7f377107b3f14"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0005",
+        "recipe_sha256": "68bc410302b4090b4378f74e4324a4093bb39e550d64125802146f085ec0f975",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "byte_copy",
+            "input": {
+              "bytes": 8240,
+              "sha256": "bb68d7defa15ae56c480a6dad923da08b7c9c5b347ea1236c19aa5cf8a394318"
+            },
+            "output": {
+              "bytes": 8193,
+              "sha256": "b85502639fff40ee2ed303d9157b468ebeeb5e64204945c371a55453917c27f0"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "byte_copy",
+            "input": {
+              "bytes": 8240,
+              "sha256": "5f5d231782698d99c1391d2d0c638089222e127e4fff1bd9cb203d5e1e949441"
+            },
+            "output": {
+              "bytes": 8193,
+              "sha256": "d28ff9900864d388c4f9a5b608353d90c2c11948bb1588134145c7d4778f68b5"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0006",
+        "recipe_sha256": "6c21f6c1b879233070bb1d3ee09af7c7625dc6500c25fddd8b70a60d8b2f08c6",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "byte_copy",
+            "input": {
+              "bytes": 2097200,
+              "sha256": "88ee8c96d5abfc4c944d65558831425d4b662ea08b261a3a55a07411e299b61b"
+            },
+            "output": {
+              "bytes": 2097153,
+              "sha256": "8e7436f03b5c661283f3ff02a2b1e287172ab101e8514c3ba1f354cc7f6e7068"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "byte_copy",
+            "input": {
+              "bytes": 2097200,
+              "sha256": "4222ba2def30c76eca4271846fdfe32e2c7b2d43a75152ff5e1a104b2f4ab8cc"
+            },
+            "output": {
+              "bytes": 2097153,
+              "sha256": "1aacfa2c1d53a2b0c517080ce6cbf392e5c16acfd2bcbd56e29d565c5d86aef9"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0007",
+        "recipe_sha256": "4db5bbd52bf8432b3c9d43f3ae74245aa1bc43c1928ef71ff5478b22d2300b58",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "byte_compare",
+            "input": {
+              "bytes": 176,
+              "sha256": "27b8bc20a306e98ceb7ee6a392fad6ced4f3d84b57b4c4dcb2a0935a153179db"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "51b09ceccfbec44595dd4241e6e2a693d279b72c899c8f60ec63524fe58b1d4f"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "byte_compare",
+            "input": {
+              "bytes": 176,
+              "sha256": "296d553a3b48c0dcc50373600bc3849327a9155727be6e52cf502a342b1e84ed"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "9def0fa72f2e47121f76669bb34e840056e33b7cb205287c2e7b765bf6ff0a07"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0008",
+        "recipe_sha256": "717f1be7cff9d9316d6cdc14aaf293e9189cd20944ca174d4a51e78982d93de5",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "byte_compare",
+            "input": {
+              "bytes": 8240,
+              "sha256": "0149eeb897797811c6ffe5bd7130cd2287c90c4c40e057247c1abe1695d059db"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "51b09ceccfbec44595dd4241e6e2a693d279b72c899c8f60ec63524fe58b1d4f"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "byte_compare",
+            "input": {
+              "bytes": 8240,
+              "sha256": "06af2e3afd3e08bd7d5b069a8cc1c1d66f8be2f934a52d6c059d6a418a16c259"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "9def0fa72f2e47121f76669bb34e840056e33b7cb205287c2e7b765bf6ff0a07"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0009",
+        "recipe_sha256": "2b62200eae0dc2750d78d87ad6a648f87c05d7d698d4e7b71f7ae3bea6f6271f",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "byte_compare",
+            "input": {
+              "bytes": 2097200,
+              "sha256": "1fa8d317bf53f0a1a7f350f3d7ecb4bffcbcac6a463f72d8d3b2b9828f816f2e"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "51b09ceccfbec44595dd4241e6e2a693d279b72c899c8f60ec63524fe58b1d4f"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "byte_compare",
+            "input": {
+              "bytes": 2097200,
+              "sha256": "2b136f5bb1b6cda6965ad3b75443a8b364f44f921ac73b4b94cd005239ef2755"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "9def0fa72f2e47121f76669bb34e840056e33b7cb205287c2e7b765bf6ff0a07"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0010",
+        "recipe_sha256": "878979afa41c7cf236be20a60044652620e788f3e3097ee76dfca633210a04fc",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 112,
+              "sha256": "aab2e92c5f3c2efeaa8dc5cc42e3f778aa7d9203d0acd6ce640bd5c3d27dc2cc"
+            },
+            "output": {
+              "bytes": 33,
+              "sha256": "89d8a45674f254af0c0718590203b8c9212732a71a2a192f7fc95e454620b794"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 112,
+              "sha256": "578d64c30d42822ba7ef47bc4194d1b1c3aec6f20e02bfd900e796a969007027"
+            },
+            "output": {
+              "bytes": 33,
+              "sha256": "b37c171647a7d5ef323fa4c610bcfebeb135c45af3342fc99c4f55a0c3da7c7a"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0011",
+        "recipe_sha256": "9150dca555892ca63077d060c87b79e44c83cf398e1fc069ce6649fc30566676",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 4144,
+              "sha256": "91ea789e44cfaebe726375f6ce3b6f9155db4f3039f3141ab13574ffb305ee71"
+            },
+            "output": {
+              "bytes": 2049,
+              "sha256": "84b9eac66be423723ccba777494822c16349055ecf91aada16cd6ecd95dd84af"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 4144,
+              "sha256": "bd8946787824ed72fd7f8a58ad91f860f47620709d90e81305de1a571c89c941"
+            },
+            "output": {
+              "bytes": 2049,
+              "sha256": "66a51e8c8d30fa081d2c856321b4391c49aae74d8a243982a67328bb3c9d83f6"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0012",
+        "recipe_sha256": "c34f0f7096736ad8897fccb74402e302e4532f47f9888752ac594fb22487ec32",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 1048624,
+              "sha256": "a19d8860987158c9be21f02946c638312d7e12fb7ba95c98cc3a3191dc2f5ebc"
+            },
+            "output": {
+              "bytes": 524289,
+              "sha256": "d776a0542142ec8bb6923a3fbd5f482e9167703e437cbd79c7efbb824c0be0fe"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 1048624,
+              "sha256": "cd855b7ea9fa5273b12813bc80605d9caadde041d4c035731d0d2dae746dc113"
+            },
+            "output": {
+              "bytes": 524289,
+              "sha256": "8209bf1423a8eda467db5c633e30aad1907c422466f301096936c61ee9e98e02"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0013",
+        "recipe_sha256": "a856790fe9fdd49a03c8e12bd0673499e6d39900bdfd72b53c1cf92ebedc96e7",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "checked_add_loop",
+            "input": {
+              "bytes": 112,
+              "sha256": "0ae477aa33bdb586aeaffe3548f375a1aef248d5307fffd6ef0e780c193ea558"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "8a5eba6b3a2f0292c2c2241c60db33ffd3c593a4d9a3f6a9865e38608739d81e"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "checked_add_loop",
+            "input": {
+              "bytes": 112,
+              "sha256": "71123ffffaee0d3e8dc399728c0aa21e3376e3fadaa7b779afdd2f344d355643"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "8a5eba6b3a2f0292c2c2241c60db33ffd3c593a4d9a3f6a9865e38608739d81e"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0014",
+        "recipe_sha256": "a4a3d175804ea27a6e0ab2b174153e0bfc54868fbd058f7130b3ee6b1437e7b5",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "checked_add_loop",
+            "input": {
+              "bytes": 4144,
+              "sha256": "4da0f32738c36bade1c1b76fd7feaa298744d8fbccf5d3070fc9f37b9c40fc9f"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "f2be34ff3021e4228a500ba7eb7afb424681aa910f035573ee12b48fe0603aac"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "checked_add_loop",
+            "input": {
+              "bytes": 4144,
+              "sha256": "aeaaae8ee79848d1f2c1f4d9c547f2e9bcd4ea4c2614e0b5a730fcf9a6e3dcc5"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "f2be34ff3021e4228a500ba7eb7afb424681aa910f035573ee12b48fe0603aac"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0015",
+        "recipe_sha256": "eed253108db00a6946f01edad981b63a32ba325418eb62cfadd5ce55b494aa81",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "checked_add_loop",
+            "input": {
+              "bytes": 1048624,
+              "sha256": "30db46800d988341b6c8e3588d3eba2985f27ea2c627c4f9d956497194f0fe8a"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "51a3813fd0c508fc4f9f043fafc42407a44924084a010eb42308ff8121276d3b"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "checked_add_loop",
+            "input": {
+              "bytes": 1048624,
+              "sha256": "8d3317f317de750c6b51a228a48f881c00aad7ec527530202aaa42d9179d2abd"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "51a3813fd0c508fc4f9f043fafc42407a44924084a010eb42308ff8121276d3b"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0016",
+        "recipe_sha256": "e86bbe84e66f0c5891aaed55a51b2c568e4af19e5999635356ce35849dd878ac",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "modular_add_loop",
+            "input": {
+              "bytes": 112,
+              "sha256": "8c16ca8cf477533e47505db915cefe32db631a4c802f53c68c87200929cfffd9"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "fd22771d90fa96620287eaad8bb769f4dd206d4b08071a360ada20602979189f"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "modular_add_loop",
+            "input": {
+              "bytes": 112,
+              "sha256": "3857ac90787e8adc241511854654b336aa7a4315fe86837ee455939cd370d5c8"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "fd22771d90fa96620287eaad8bb769f4dd206d4b08071a360ada20602979189f"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0017",
+        "recipe_sha256": "da0ffdb5b90a29dde63f4408e2cbc2bdae3ab9036425fee340670fe353ef1b45",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "modular_add_loop",
+            "input": {
+              "bytes": 4144,
+              "sha256": "a5bfb1c85e0047bcf2e9c20440ab386bac11fd4cc7324d27e80b112e4d7cf591"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "d9318f2f814a1952d14d2286b713c8d912b35e7878b2f9779d2fec06e6196c74"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "modular_add_loop",
+            "input": {
+              "bytes": 4144,
+              "sha256": "941df158799fe6128803a5fe5e54e839f714d80c7635b10d9a91074a29ee2448"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "d9318f2f814a1952d14d2286b713c8d912b35e7878b2f9779d2fec06e6196c74"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0018",
+        "recipe_sha256": "22e087523bf6318e8cb7a8a0ca233890ee8dc72c0e87a61d8026a0571c1e04fc",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "modular_add_loop",
+            "input": {
+              "bytes": 1048624,
+              "sha256": "f9f96bda6fc7ce164da5200a3ae60ffa677c4706035b480702a2c2fff57ca01a"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "39b5d325f9a95e9aaade2d27de9763bddf10455c067cd94ecdc17120c98d800c"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "modular_add_loop",
+            "input": {
+              "bytes": 1048624,
+              "sha256": "a3cdc3be842d3b1814672969805b8be577cd6d2eada85ed2bd2e816fdbb6cc75"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "39b5d325f9a95e9aaade2d27de9763bddf10455c067cd94ecdc17120c98d800c"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0019",
+        "recipe_sha256": "8cb8708ba14362a3b60c384dfea112d3de2ad1384c8263eb8ff139014f3cbb80",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "stable_sort",
+            "input": {
+              "bytes": 112,
+              "sha256": "6821a8652bb80f67500242474619ad21aa4d865fd27c38c339d1fd8d64933ed6"
+            },
+            "output": {
+              "bytes": 65,
+              "sha256": "3b21c144e4c5bae7af0ef52c99cfa5c58fb356c7a8aefd3c39ee593c59f43862"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "stable_sort",
+            "input": {
+              "bytes": 112,
+              "sha256": "50bddaa1410434e4433ea36fe25e5eedee05c20c2fbdcbd9dc4fb5525e177b9c"
+            },
+            "output": {
+              "bytes": 65,
+              "sha256": "1ff98b94b491635a6bfc72693df46677a2a8153c16597017dac2ca2918ad8a1b"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0020",
+        "recipe_sha256": "58abeabd85c45d40a13b633167ac26c45f311b29e2fe23406435e40310e88d2e",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "stable_sort",
+            "input": {
+              "bytes": 4144,
+              "sha256": "9562949e952df1767018b2b822de63df7e44a0a0cd8ab0c9f4c4cd9da45aed90"
+            },
+            "output": {
+              "bytes": 4097,
+              "sha256": "fe5ab507bd34159c574e9df882494e2bb1978cbff538f557d62a2eb42eea8cde"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "stable_sort",
+            "input": {
+              "bytes": 4144,
+              "sha256": "23ea9fb75a1da793811c4e2d2210aaaea154998d02ab2c63056eead0d98bfe5b"
+            },
+            "output": {
+              "bytes": 4097,
+              "sha256": "f781c6ce5b8c75fe4988ab580139ffb959ec9e1bc00a13271df6369ac76e3014"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0021",
+        "recipe_sha256": "e50f152747190588abd8adcc1daf18100a1feb55e77207a5ee24e393f2b656e8",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "stable_sort",
+            "input": {
+              "bytes": 1048624,
+              "sha256": "f0ec48950fe4578a916d926dd83d02efbab8eaf1eeba016564fdf60168b04e1f"
+            },
+            "output": {
+              "bytes": 1048577,
+              "sha256": "9b7f94b53cb7ca19d843c76b74324dfd747ea990fcb27b88e2901d5d9aaea938"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "stable_sort",
+            "input": {
+              "bytes": 1048624,
+              "sha256": "3b014eed0218582a836e644b18d4b20ee59b01a73dc97bff84ca523c6e2e314b"
+            },
+            "output": {
+              "bytes": 1048577,
+              "sha256": "734464c5c1bb89aa853d87cedd17b9fb7888f1b0641ef8727ef77d299e605d9b"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0022",
+        "recipe_sha256": "d4650855e2bde461a76d70e5bfee2861029cb70d5aab8841d76705daff88bb2c",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "hash_map_lookup",
+            "input": {
+              "bytes": 112,
+              "sha256": "be5e5e1ce3c2161775c659610e82ca0bc3050b13aa6c9e561512035b104b0e16"
+            },
+            "output": {
+              "bytes": 41,
+              "sha256": "065bdb25d090f88ee5c61a569378defa72aaeb293a1d07ad36a0b0107f045bf5"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "hash_map_lookup",
+            "input": {
+              "bytes": 112,
+              "sha256": "128a41d500cea30c13f8f627762370914d435d64e79c21d7f1dc01f576802fed"
+            },
+            "output": {
+              "bytes": 41,
+              "sha256": "ef78eab8a7c8f7bf5225f203a32b0a6f111cf39e59d043c2aaf492a4fd5656a0"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0023",
+        "recipe_sha256": "21b74ac50e7b67641d647d768914b524a419c22becd3c8435a3be5533e941c78",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "hash_map_lookup",
+            "input": {
+              "bytes": 4144,
+              "sha256": "4fcf1a88b6e64ee7a0f5655b1645ff9f0b7752c4950e8607f09f89dcb6b9c405"
+            },
+            "output": {
+              "bytes": 2561,
+              "sha256": "7ab44da7cea463e938ec60c8185d6a855cd3cc0fcea9f2903a7fdae9b7d34d06"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "hash_map_lookup",
+            "input": {
+              "bytes": 4144,
+              "sha256": "595d49950969bd102ddb804c5afcf2de0d43236fb1ac97935ca1b356831701c2"
+            },
+            "output": {
+              "bytes": 2561,
+              "sha256": "7a6bb26f03178c8bb6d8ce1270d5e5d6d7aaefb79d44edd938fcbcd7131e5aae"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0024",
+        "recipe_sha256": "7dd261798a71b29f2c136c2c9fc4a02f1b57497e8f7611e7f55d27c192b060ba",
+        "rows": [
+          {
+            "label": "base",
+            "operation": "hash_map_lookup",
+            "input": {
+              "bytes": 1048624,
+              "sha256": "9702d901c78e4b3e25730af1448037156a212b5b097c4d73215c9b9cb3c6da08"
+            },
+            "output": {
+              "bytes": 655361,
+              "sha256": "28a766dcaa94339819c42b7515533e5b65de80eaf52b08d99a5ea323c3c579c0"
+            },
+            "exit": 0
+          },
+          {
+            "label": "transform",
+            "operation": "hash_map_lookup",
+            "input": {
+              "bytes": 1048624,
+              "sha256": "a6572b7c119a46a2637dd4449ab220faa18a887e8641cb78a0bfed07211fc315"
+            },
+            "output": {
+              "bytes": 655361,
+              "sha256": "4457275b141cf1e178bf2668fedea0909baa19b64bedd5eb273b8c6f53393fd3"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0025",
+        "recipe_sha256": "76ecbf2af9fd4cdd6e67d9bc2adcd9201e53172f8ffe536e3bd41fe34c70e180",
+        "rows": [
+          {
+            "label": "byte_scan",
+            "operation": "byte_scan",
+            "input": {
+              "bytes": 113,
+              "sha256": "28cbbe0bd3b645825a91276f2c6beef0af9fe2b3fa21f4ca71bc18e36776c5aa"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "b644fae8b586bfb28267b2599131b9a64d4f6f3ecd75e907476fcf0a9eadf2f4"
+            },
+            "exit": 0
+          },
+          {
+            "label": "byte_copy",
+            "operation": "byte_copy",
+            "input": {
+              "bytes": 178,
+              "sha256": "81f5ffd86697012fac7867cc864e694efbebb1de0ea2e134a6f6bb723f0c0fa1"
+            },
+            "output": {
+              "bytes": 131,
+              "sha256": "4092739dae2a6b55df194eaa728f6abbd03067db1a89a17d1483fb45da484424"
+            },
+            "exit": 0
+          },
+          {
+            "label": "byte_compare",
+            "operation": "byte_compare",
+            "input": {
+              "bytes": 178,
+              "sha256": "cbd302096c2671560f62ad1c8f2ed54847360072263e6a6e8bcd801686bf33e8"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "9def0fa72f2e47121f76669bb34e840056e33b7cb205287c2e7b765bf6ff0a07"
+            },
+            "exit": 0
+          },
+          {
+            "label": "integer_parse",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 113,
+              "sha256": "93adf86e037c95740858329f5a9f6ac4d8fa3df0803ffee300c418eceb6830cf"
+            },
+            "output": {
+              "bytes": 33,
+              "sha256": "ee705dc7e4361110d4273a5fb309f32afa94afd379e1e67313b80ea5724ba199"
+            },
+            "exit": 0
+          },
+          {
+            "label": "checked_add_loop",
+            "operation": "checked_add_loop",
+            "input": {
+              "bytes": 113,
+              "sha256": "8b3ea3bed9d81171dd6a45bdeea051c87ae513196f823517f2f1f1de056cfd9e"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "203ab3e4bfd02e24cc3518e3a1d420c3aac3e498e44f1e0d9e58ad416cb94c49"
+            },
+            "exit": 0
+          },
+          {
+            "label": "modular_add_loop",
+            "operation": "modular_add_loop",
+            "input": {
+              "bytes": 113,
+              "sha256": "9e64793590e25dba1abd053a7b394345ca1c854b77427556ad11d9aba411728f"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "030bb9e844507ee1d426b84cc679767b621f6a9d14146e1c7c8822202b8d4c4e"
+            },
+            "exit": 0
+          },
+          {
+            "label": "stable_sort",
+            "operation": "stable_sort",
+            "input": {
+              "bytes": 113,
+              "sha256": "0f80016f1063bb90a097d36a73cbbe229d1c8579e5eec5cd78df6f0bec1f9638"
+            },
+            "output": {
+              "bytes": 65,
+              "sha256": "6d446e3358404315de5ab430b75d1f973ce17c66038aa8e097a9f14eaf0495b4"
+            },
+            "exit": 0
+          },
+          {
+            "label": "hash_map_lookup",
+            "operation": "hash_map_lookup",
+            "input": {
+              "bytes": 113,
+              "sha256": "68c39dbdde51e5634f332b82512f8614bb7ad25159c95cb7234437b62c169894"
+            },
+            "output": {
+              "bytes": 41,
+              "sha256": "05ba9db02bc991027fb4e9f3efc5d511af7bf45e26b1dd71ddc9e3103a9389f3"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0026",
+        "recipe_sha256": "7c3d5eccde4b2dc57fe521c1517194a5088263911fe098483b5e97dff4914543",
+        "rows": [
+          {
+            "label": "byte_scan",
+            "operation": "byte_scan",
+            "input": {
+              "bytes": 48,
+              "sha256": "923a6449439d38d5683bc42586c05f6c36be0d488a776f90ade267731b77cdf3"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "3e7077fd2f66d689e0cee6a7cf5b37bf2dca7c979af356d0a31cbc5c85605c7d"
+            },
+            "exit": 0
+          },
+          {
+            "label": "byte_copy",
+            "operation": "byte_copy",
+            "input": {
+              "bytes": 48,
+              "sha256": "923a6449439d38d5683bc42586c05f6c36be0d488a776f90ade267731b77cdf3"
+            },
+            "output": {
+              "bytes": 1,
+              "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+            },
+            "exit": 0
+          },
+          {
+            "label": "byte_compare",
+            "operation": "byte_compare",
+            "input": {
+              "bytes": 48,
+              "sha256": "923a6449439d38d5683bc42586c05f6c36be0d488a776f90ade267731b77cdf3"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "3e7077fd2f66d689e0cee6a7cf5b37bf2dca7c979af356d0a31cbc5c85605c7d"
+            },
+            "exit": 0
+          },
+          {
+            "label": "integer_parse",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 48,
+              "sha256": "923a6449439d38d5683bc42586c05f6c36be0d488a776f90ade267731b77cdf3"
+            },
+            "output": {
+              "bytes": 1,
+              "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+            },
+            "exit": 0
+          },
+          {
+            "label": "checked_add_loop",
+            "operation": "checked_add_loop",
+            "input": {
+              "bytes": 48,
+              "sha256": "923a6449439d38d5683bc42586c05f6c36be0d488a776f90ade267731b77cdf3"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "3e7077fd2f66d689e0cee6a7cf5b37bf2dca7c979af356d0a31cbc5c85605c7d"
+            },
+            "exit": 0
+          },
+          {
+            "label": "modular_add_loop",
+            "operation": "modular_add_loop",
+            "input": {
+              "bytes": 48,
+              "sha256": "923a6449439d38d5683bc42586c05f6c36be0d488a776f90ade267731b77cdf3"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "3e7077fd2f66d689e0cee6a7cf5b37bf2dca7c979af356d0a31cbc5c85605c7d"
+            },
+            "exit": 0
+          },
+          {
+            "label": "stable_sort",
+            "operation": "stable_sort",
+            "input": {
+              "bytes": 48,
+              "sha256": "923a6449439d38d5683bc42586c05f6c36be0d488a776f90ade267731b77cdf3"
+            },
+            "output": {
+              "bytes": 1,
+              "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+            },
+            "exit": 0
+          },
+          {
+            "label": "hash_map_lookup",
+            "operation": "hash_map_lookup",
+            "input": {
+              "bytes": 48,
+              "sha256": "923a6449439d38d5683bc42586c05f6c36be0d488a776f90ade267731b77cdf3"
+            },
+            "output": {
+              "bytes": 1,
+              "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+            },
+            "exit": 0
+          },
+          {
+            "label": "short-source",
+            "operation": "byte_scan",
+            "input": {
+              "bytes": 48,
+              "sha256": "9c634a9dad8ae0715466935de5c5c2ed24952996d9d926de3de86820acab8961"
+            },
+            "output": {
+              "bytes": 1,
+              "sha256": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a"
+            },
+            "exit": 0
+          },
+          {
+            "label": "short-destination",
+            "operation": "byte_copy",
+            "input": {
+              "bytes": 49,
+              "sha256": "ac78bfef8a87c01e16901f7054532c16b095647ec40fe013a912cf2c6f152e2c"
+            },
+            "output": {
+              "bytes": 1,
+              "sha256": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0027",
+        "recipe_sha256": "c63f371bd115b8240f6014456791b22de7b6cf49c82331c66b0c172d0c73ad55",
+        "rows": [
+          {
+            "label": "byte_scan",
+            "operation": "byte_scan",
+            "input": {
+              "bytes": 49,
+              "sha256": "ecc78cf5f7a0af98ba2eb9a77243d16a61aef23655f8f8415eb70e361110212f"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "3e7077fd2f66d689e0cee6a7cf5b37bf2dca7c979af356d0a31cbc5c85605c7d"
+            },
+            "exit": 0
+          },
+          {
+            "label": "byte_copy",
+            "operation": "byte_copy",
+            "input": {
+              "bytes": 50,
+              "sha256": "beeee249780bb966a8340c9775c2a6eed0de2b88c2a5a1b78a753788ce786ce3"
+            },
+            "output": {
+              "bytes": 3,
+              "sha256": "3c3a447f99160babd152a18d6d6e82485c7156e7ed0d3eb88880f91e9a8c5b62"
+            },
+            "exit": 0
+          },
+          {
+            "label": "byte_compare",
+            "operation": "byte_compare",
+            "input": {
+              "bytes": 50,
+              "sha256": "eb9a5f167906cab14a7fa3f111d95ac55202dcbf186511a7245404712344d601"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "9def0fa72f2e47121f76669bb34e840056e33b7cb205287c2e7b765bf6ff0a07"
+            },
+            "exit": 0
+          },
+          {
+            "label": "integer_parse",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 64,
+              "sha256": "0fa765fea6bd7b543457eaa8548c42a9942ed665be736355a283564d0da17a3a"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "801d18554ffcdadb4e580e7aa8d69a8f2f335b498f715233db0bc48e27d19050"
+            },
+            "exit": 0
+          },
+          {
+            "label": "checked_add_loop",
+            "operation": "checked_add_loop",
+            "input": {
+              "bytes": 56,
+              "sha256": "bbc4b2060993a7505027617d14a61d04a97068d29aa044782a34c6a986d67e26"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "27e18ba255c8f7f37eb3188b8fb103a9c59ca4c6658356a9f5eedf77842d6067"
+            },
+            "exit": 0
+          },
+          {
+            "label": "modular_add_loop",
+            "operation": "modular_add_loop",
+            "input": {
+              "bytes": 56,
+              "sha256": "2ca981f620e5b0bfcf23055dfeb410c77f700d23c4dde22cc957d966802b1e46"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "f997950a5704aef18f8595b30a34f95ec2489f8855ca7874d7b953fe03a1afab"
+            },
+            "exit": 0
+          },
+          {
+            "label": "stable_sort",
+            "operation": "stable_sort",
+            "input": {
+              "bytes": 56,
+              "sha256": "7341193227800598fc12540caf043e6e6fed3d6f64d67964f75e2d0abdea13ee"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "0ff51692de68dcf86efd783d0e58e3403ed35512a42b3713832aedf38fc08d5d"
+            },
+            "exit": 0
+          },
+          {
+            "label": "hash_map_lookup",
+            "operation": "hash_map_lookup",
+            "input": {
+              "bytes": 64,
+              "sha256": "fb605794f63acdb1e426133fe278adc12f8f944344e01907c7b99c19bd6a73db"
+            },
+            "output": {
+              "bytes": 11,
+              "sha256": "d8ca77b882171054451ac5cb5100216816af2d69a887731f4377d19b29c4c817"
+            },
+            "exit": 0
+          },
+          {
+            "label": "invalid",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 51,
+              "sha256": "76ff5f5ab5e8ca931750bf2c150b8986d244f65e367a54932508b33e3526bcc2"
+            },
+            "output": {
+              "bytes": 1,
+              "sha256": "dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986"
+            },
+            "exit": 0
+          },
+          {
+            "label": "unterminated",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 49,
+              "sha256": "fd5683856c5a62948dde9aceee52f9ff5b98a46b3eef236469309573b16da3d7"
+            },
+            "output": {
+              "bytes": 1,
+              "sha256": "dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986"
+            },
+            "exit": 0
+          },
+          {
+            "label": "empty-field",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 49,
+              "sha256": "95e13ec93fb039a3c52aa9150f11b5bb1fb5d206deb35749987ea85a52f98cda"
+            },
+            "output": {
+              "bytes": 1,
+              "sha256": "dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986"
+            },
+            "exit": 0
+          },
+          {
+            "label": "embedded-zero",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 51,
+              "sha256": "4614f4e93134c6ec23bc8c784b3fc05dd56ae950a9e84a45ad1354158e447601"
+            },
+            "output": {
+              "bytes": 1,
+              "sha256": "dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986"
+            },
+            "exit": 0
+          },
+          {
+            "label": "positive-overflow",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 68,
+              "sha256": "a62cb26f2f39539047df982cdb7f162a90d6186a1847fc9872ccec9192584f0f"
+            },
+            "output": {
+              "bytes": 1,
+              "sha256": "084fed08b978af4d7d196a7446a86b58009e636b611db16211b65a9aadff29c5"
+            },
+            "exit": 0
+          },
+          {
+            "label": "negative-overflow",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 69,
+              "sha256": "b3400f8adc4ae649f8ce78cdb3fe4951d4acd622335a2c7056fe54a773a45ff9"
+            },
+            "output": {
+              "bytes": 1,
+              "sha256": "084fed08b978af4d7d196a7446a86b58009e636b611db16211b65a9aadff29c5"
+            },
+            "exit": 0
+          },
+          {
+            "label": "min",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 69,
+              "sha256": "506a7dbad0a48831994c8abb4eff7531b66b5d73c36966697064b620c141926e"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "48401ecdba5b6638dd0370022e34312192974b83b7afec0f05bce84adaf971d6"
+            },
+            "exit": 0
+          },
+          {
+            "label": "max",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 68,
+              "sha256": "ddc21940240c4a9cbfc464ad5b796717df7eef8946197edf3ba8c8ed1917cafa"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "23884545d0fa2eb0a6cba876d226dd8ca9bfa988c0001d657632aeefe58438ef"
+            },
+            "exit": 0
+          },
+          {
+            "label": "overflow",
+            "operation": "checked_add_loop",
+            "input": {
+              "bytes": 72,
+              "sha256": "83e682df073d355330b8b31315f4e8a66b07b4c9a49b0225a16d17e01705305b"
+            },
+            "output": {
+              "bytes": 1,
+              "sha256": "084fed08b978af4d7d196a7446a86b58009e636b611db16211b65a9aadff29c5"
+            },
+            "exit": 0
+          },
+          {
+            "label": "underflow",
+            "operation": "checked_add_loop",
+            "input": {
+              "bytes": 72,
+              "sha256": "adbd7d7d6230498d38a982fccae29188cdf2d5852260f0643d4c088bb2104928"
+            },
+            "output": {
+              "bytes": 1,
+              "sha256": "084fed08b978af4d7d196a7446a86b58009e636b611db16211b65a9aadff29c5"
+            },
+            "exit": 0
+          },
+          {
+            "label": "truncated-word",
+            "operation": "checked_add_loop",
+            "input": {
+              "bytes": 55,
+              "sha256": "5c1719db7f96a94188439f9a87e0a2cad93eae3ebe97915cbb16895a2049e726"
+            },
+            "output": {
+              "bytes": 1,
+              "sha256": "e52d9c508c502347344d8c07ad91cbd6068afc75ff6292f062a09ca381c89e71"
+            },
+            "exit": 0
+          },
+          {
+            "label": "truncated-record",
+            "operation": "hash_map_lookup",
+            "input": {
+              "bytes": 56,
+              "sha256": "9feb81201885351e47a01599bee9f8dd66c713d4a8fac7449af8f2227c9b9ce0"
+            },
+            "output": {
+              "bytes": 1,
+              "sha256": "e52d9c508c502347344d8c07ad91cbd6068afc75ff6292f062a09ca381c89e71"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0028",
+        "recipe_sha256": "acdece6203d219cdb69f8fb7b0bb347555b93c1dd8a5b52dd11ee269929e3f86",
+        "rows": [
+          {
+            "label": "byte_scan",
+            "operation": "byte_scan",
+            "input": {
+              "bytes": 112,
+              "sha256": "32bc6fa6f1283793eb79e5891df04ef51fd560999b70ee3650955b094799266a"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "3e7077fd2f66d689e0cee6a7cf5b37bf2dca7c979af356d0a31cbc5c85605c7d"
+            },
+            "exit": 0
+          },
+          {
+            "label": "byte_copy",
+            "operation": "byte_copy",
+            "input": {
+              "bytes": 176,
+              "sha256": "46b170bc4ab956c8379d864d3448b69a40ee367a402f78f9a5aee718c8cfa5b5"
+            },
+            "output": {
+              "bytes": 129,
+              "sha256": "c278fb0a865951033947651286c3d643c21dc75f57d77b56ecc7ab9cf0e2fb60"
+            },
+            "exit": 0
+          },
+          {
+            "label": "byte_compare",
+            "operation": "byte_compare",
+            "input": {
+              "bytes": 176,
+              "sha256": "727a8021de3786040e5d2d500d18369b31b2a6ee40f2b6630a76a437d238bce1"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "3e7077fd2f66d689e0cee6a7cf5b37bf2dca7c979af356d0a31cbc5c85605c7d"
+            },
+            "exit": 0
+          },
+          {
+            "label": "integer_parse",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 112,
+              "sha256": "eaddc4c38c2054708851d5a65b073ceef7ec72f6742ba5b5711071b061123fc2"
+            },
+            "output": {
+              "bytes": 33,
+              "sha256": "a0a3361371c5a03324085a80e16ddca8ac80b013b90f69ad2d980bbd07ec105e"
+            },
+            "exit": 0
+          },
+          {
+            "label": "checked_add_loop",
+            "operation": "checked_add_loop",
+            "input": {
+              "bytes": 112,
+              "sha256": "d71b225ea0ee42b61fd26c5577eb0801b70d2de0ac7e2ae1c44d6a63b57fad10"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "ca186fa087343a71de535535b4347d0a949d6944f16d716405caccdfa1760a79"
+            },
+            "exit": 0
+          },
+          {
+            "label": "modular_add_loop",
+            "operation": "modular_add_loop",
+            "input": {
+              "bytes": 112,
+              "sha256": "d71b225ea0ee42b61fd26c5577eb0801b70d2de0ac7e2ae1c44d6a63b57fad10"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "ca186fa087343a71de535535b4347d0a949d6944f16d716405caccdfa1760a79"
+            },
+            "exit": 0
+          },
+          {
+            "label": "stable_sort",
+            "operation": "stable_sort",
+            "input": {
+              "bytes": 112,
+              "sha256": "787f7221c804077d57965a4d2fbeebe470c6052a6fd0022135097713e824f293"
+            },
+            "output": {
+              "bytes": 65,
+              "sha256": "27bc4ae6265e83fe14783fef3902416233fd55da48d53f4fefd2d4cda9779424"
+            },
+            "exit": 0
+          },
+          {
+            "label": "hash_map_lookup",
+            "operation": "hash_map_lookup",
+            "input": {
+              "bytes": 112,
+              "sha256": "c213e99af3b6bb77a637d0219988a9360d1fe04534ccc1c65569b10e71aec642"
+            },
+            "output": {
+              "bytes": 41,
+              "sha256": "2a932c86170341318c6f1fbf313ab68c4b66fad1a586527e8f83db3408471108"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0029",
+        "recipe_sha256": "a91a7ce1f05e16d73857bf54363b2c6a0a122b7a5df4f1a8363b06bf9fdd4818",
+        "rows": [
+          {
+            "label": "byte_scan",
+            "operation": "byte_scan",
+            "input": {
+              "bytes": 112,
+              "sha256": "ea1deee6818f0a39ca03052216ef2210c7012dc6f3a69d6a881a4d0ce22fa32b"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "cf7ca0dfd6a68469d1897444e7703880301ca76da0ace2f7ac3abf1eb4d9be68"
+            },
+            "exit": 0
+          },
+          {
+            "label": "byte_copy",
+            "operation": "byte_copy",
+            "input": {
+              "bytes": 176,
+              "sha256": "0a7d40b8dbd30b4362e83edec66f876327c5d2eecdaf7b74ed0a5e87ebe8c8fb"
+            },
+            "output": {
+              "bytes": 129,
+              "sha256": "572c616ac4c15c82baed82e412e00d3c024cbd00131920e949b6c6f2cb9daa45"
+            },
+            "exit": 0
+          },
+          {
+            "label": "byte_compare",
+            "operation": "byte_compare",
+            "input": {
+              "bytes": 176,
+              "sha256": "dee54ff73488d03499c52f5e8f50fc2cc5e08c94964601da33592b0578f86691"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "9def0fa72f2e47121f76669bb34e840056e33b7cb205287c2e7b765bf6ff0a07"
+            },
+            "exit": 0
+          },
+          {
+            "label": "integer_parse",
+            "operation": "integer_parse",
+            "input": {
+              "bytes": 112,
+              "sha256": "53805e2085dd50fa19143128cf61a26dc2183192f1aa5c72eb153dd5b6e30e21"
+            },
+            "output": {
+              "bytes": 33,
+              "sha256": "88a882feb395e6789cefe394a89242239182d1966f2216990a643a33a6249f92"
+            },
+            "exit": 0
+          },
+          {
+            "label": "checked_add_loop",
+            "operation": "checked_add_loop",
+            "input": {
+              "bytes": 112,
+              "sha256": "85be9e18f6cf2e96ce5791e500c24a2f5bd9c10e03df7fa2a25c8402550d776f"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "3a61d6fe8211220e5ea3faebbc5c08129837670fb9559ae58701c52c64964634"
+            },
+            "exit": 0
+          },
+          {
+            "label": "modular_add_loop",
+            "operation": "modular_add_loop",
+            "input": {
+              "bytes": 112,
+              "sha256": "85be9e18f6cf2e96ce5791e500c24a2f5bd9c10e03df7fa2a25c8402550d776f"
+            },
+            "output": {
+              "bytes": 9,
+              "sha256": "3a61d6fe8211220e5ea3faebbc5c08129837670fb9559ae58701c52c64964634"
+            },
+            "exit": 0
+          },
+          {
+            "label": "stable_sort",
+            "operation": "stable_sort",
+            "input": {
+              "bytes": 112,
+              "sha256": "fa329ada3727b9652f7e894051266ce5775a4207d2c24b3ce7a842c1ece265e1"
+            },
+            "output": {
+              "bytes": 65,
+              "sha256": "4d7e9eef67948e7df8dd62f5d0c42d7a47751734fbb64d0defd05da94822af15"
+            },
+            "exit": 0
+          },
+          {
+            "label": "hash_map_lookup",
+            "operation": "hash_map_lookup",
+            "input": {
+              "bytes": 112,
+              "sha256": "f2edfe46f905fb0596ceabd3ffe1d50f378a76acad50cda2496e30bb852a294c"
+            },
+            "output": {
+              "bytes": 41,
+              "sha256": "05ba9db02bc991027fb4e9f3efc5d511af7bf45e26b1dd71ddc9e3103a9389f3"
+            },
+            "exit": 0
+          }
+        ]
+      },
+      {
+        "id": "BS-MICRO-0030",
+        "recipe_sha256": "c8a785e1531cd1bc0549dce52e35f8d91899aee40d571348e026c9e8d7ef15ca",
+        "rows": [
+          {
+            "label": "collision",
+            "operation": "hash_map_lookup",
+            "input": {
+              "bytes": 4144,
+              "sha256": "2f94ed80a0ba47dcd606d04e15d0006d52d52e51438a2818b69e7a970781b91c"
+            },
+            "output": {
+              "bytes": 2561,
+              "sha256": "3bd7a030740a840767dffbd257a6fd7d0afd497b65876b9f14b39fb5ce00aed3"
+            },
+            "exit": 0
+          }
+        ]
+      }
+    ]
+  }
+]

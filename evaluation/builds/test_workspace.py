@@ -37,6 +37,7 @@ class Workspace(unittest.TestCase):
         self.check_previous("order","bca68f1bdee695b6d11f9da9cf57671decb755ff5786843709eb9f9e550a70f8")
         self.check_previous("edges","2181e1d68051b53570b0730dd3658d2e7ffa7125b3b702046f07888c91312eb5")
         self.check_previous("names","8fe7ad513de99de95656b074a1c3f4307f7b726dec6763e660bb21aa33868639")
+        self.check_previous("tails", "5d0636cb14049cf79b57311a5068d07b94685ec6c8325252ec5fee93f220bfae")
 
     def check_previous(self, revision, fingerprint):
         history = w.HERE/"history"
@@ -56,7 +57,7 @@ class Workspace(unittest.TestCase):
         for a,b in zip(record["runs"],self.record["runs"],strict=True):
             self.assertEqual(a["evidence"]["link_inputs"],b["evidence"]["link_inputs"])
             old,new = a["evidence"]["oracles"],b["evidence"]["oracles"]
-            for name in (() if revision in ("lanes","owed","radix","lex","bits","order","edges","names") else ("lfind","lgrep")):
+            for name in (() if revision in ("lanes","owed","radix","lex","bits","order","edges","names","tails") else ("lfind","lgrep")):
                 self.assertNotEqual(old[name]["binary_sha256"],new[name]["binary_sha256"])
                 old[name]["binary_sha256"] = new[name]["binary_sha256"]
             self.assertEqual(old,new)

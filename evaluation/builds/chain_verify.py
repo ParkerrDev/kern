@@ -38,7 +38,13 @@ def environment(data):
 
 
 def validate(data, jobs):
+    # The saved timing run used the compiler before startup dispatch.
+    # Bind that exact trace and still verify all unchanged utility outputs.
+    trace = (chains.HERE / "history/tails-development.json").read_bytes()
+    require(sha(trace) == "a6e2254bc09816f1994a10c5210448621701698268a7b3323e8596ee1557f227",
+            "chain compiler trace changed")
     refs = chains.references()
+    refs["Kern"] = json.loads(trace)["compiler_sha256"]
     for engine in ("Kern", "Previous"):
         require(data["tools"][engine]["sha256"] == refs[engine], "compiler mismatch")
     require(set(data["receipts"]) == set(scale.COUNTS.values()), "missing oracle set")

@@ -32,7 +32,7 @@ map_input:
     mov rax,rdi
     sub rax,rsi
     mov [r8+8],rax
-    crc32c
+    call host_checksum
     mov [r8+16],eax
     mov rsi,rdi
 1:  ret
@@ -85,7 +85,7 @@ map_publish:
     add r15,56
     mov rsi,r14
     lea rdi,[r14+r15-8]
-    crc32c
+    call host_checksum
     mov [rdi],eax
     mov eax,2
     mov rdi,r13

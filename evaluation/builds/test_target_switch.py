@@ -75,7 +75,8 @@ class TargetSwitch(unittest.TestCase):
                 ("bits","5ffb013cc2079075de7216370f65b1f43c436e89eb75ce17609cbf5fdd06e6f2"),
                 ("order","a72d82301cb6d25e396d857f43e6f40111ad015d8dfc8939076ce17962c558f7"),
                 ("edges","561c08bc54e59d0cb3b4dd6c69d6e90d9bf0632c682106664dca103349d1f352"),
-                ("names","a8492d25d6895242477568890767626e6e3cd05d76151c4f5d7ab46e95f557e8")):
+                ("names","a8492d25d6895242477568890767626e6e3cd05d76151c4f5d7ab46e95f557e8"),
+                ("tails","07b13dbb107c3e25e4046bb62665583c6bb9cc5e32f0f676356012019e8fa990")):
             archived_raw = (archive/f"{revision}-target-switch.json").read_bytes()
             self.assertEqual(switch.sha(archived_raw),digest)
             report = json.loads(archived_raw)

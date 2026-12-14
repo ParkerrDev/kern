@@ -47,7 +47,7 @@ nav .i, .textlink .i { width: 14px; height: 14px }
 .eyebrow i, .dot { display: block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent) }
 .eyebrow b { color: #636960; font-weight: 400 }
 h1, h2 { font-weight: 600; text-wrap: balance; margin: 0; letter-spacing: -.066em }
-h1 { font-size: clamp(58px, 7.05vw, 93px); line-height: 1; margin: 27px 0 }
+h1 { font-size: clamp(46px, 5.55vw, 72px); line-height: 1.02; margin: 27px 0 }
 h1 span, .label, code strong, .source em { color: var(--accent) }
 p { font-size: 17px; color: var(--soft); line-height: 1.6; margin: 0 0 15px; text-wrap: pretty }
 .intro p { font-size: clamp(17px, 1.47vw, 20px); max-width: 445px; line-height: 1.55; margin-bottom: 35px }
@@ -154,7 +154,7 @@ footer .brand { margin-right: auto; font-size: 23px }
 @media (max-width: 990px) {
   .container { width: 90% }
   .hero { padding-block: 72px 92px }
-  h1 { font-size: 7vw }
+  h1 { font-size: 5.55vw }
   .split { grid-template-columns: 38fr 57fr; gap: 5% }
   .intro p { max-width: 370px }
   code, pre { font-size: 14px }
@@ -172,7 +172,7 @@ footer .brand { margin-right: auto; font-size: 23px }
   .hero, .split { grid-template-columns: 1fr; gap: 35px; padding-block: 63px }
   .hero { padding-block: 55px 10px; gap: 12px }
   .art { width: 100%; margin: 0 }
-  h1 { font-size: clamp(44px, 11.7vw, 76px); margin: 22px 0 }
+  h1 { font-size: clamp(36px, 10.7vw, 66px); margin: 22px 0 }
   h2 { font-size: clamp(37px, 9vw, 48px); margin: 17px 0 }
   h2 br { display: none }
   .intro p, .split > div:first-child { max-width: none }
@@ -322,4 +322,24 @@ footer .brand { margin-right: auto; font-size: 23px }
   .lane { margin-inline: 8px }
   .lane i::before { width: 14px; height: 14px }
   #workloads td { font-size: 11px }
+}
+
+#compare { align-items: start }
+#compare .caption a, #paired a { text-underline-offset: 3px; text-decoration: underline; text-decoration-color: #505950 }
+#compare a:hover { color: var(--accent) }
+#paired { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 15px }
+#paired tr { border-bottom: 1px solid var(--line) }
+#paired th, #paired td { text-align: right; padding: 12px 0; overflow-wrap: anywhere }
+#paired th:first-child { text-align: left; width: 46% }
+#paired tbody th { font-weight: 400; color: #c8cec8 }
+#paired td { font: 14px/1.5 var(--mono); font-variant-numeric: tabular-nums }
+#paired tr > :nth-child(2) { color: var(--accent) }
+@media (max-width: 990px) {
+  #paired { font-size: 14px }
+  #paired td { font-size: 12px }
+  #paired th:first-child { width: 40% }
+}
+@media (max-width: 420px) {
+  #paired { font-size: 13px }
+  #paired td { font-size: 11px }
 }

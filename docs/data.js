@@ -1,82 +1,109 @@
 const kernData = {
+  "launchSizes": {
+    "BS-BUILD-0066": {
+      "Clang": 112816,
+      "GCC": 100512,
+      "Kern": 77514,
+      "Previous": 77448,
+      "Rust": 493368
+    },
+    "BS-BUILD-0070": {
+      "Clang": 1050800,
+      "GCC": 858272,
+      "Kern": 770514,
+      "Previous": 770448,
+      "Rust": 1357368
+    },
+    "BS-BUILD-0074": {
+      "Clang": 10410160,
+      "GCC": 8509600,
+      "Kern": 7700514,
+      "Previous": 7700448,
+      "Rust": 9997368
+    }
+  },
   "process": {
     "ms": {
       "BS-BUILD-0066": [
         [
-          "GCC",
-          0.533
+          "Kern",
+          0.142
         ],
         [
           "Clang",
-          0.537
+          0.282
+        ],
+        [
+          "GCC",
+          0.299
         ],
         [
           "Rust",
-          0.74
-        ],
-        [
-          "Kern",
-          1.287
+          0.43
         ],
         [
           "Prior Kern",
-          1.378
+          0.617
         ]
       ],
       "BS-BUILD-0070": [
         [
-          "GCC",
-          0.926
+          "Kern",
+          0.315
         ],
         [
           "Clang",
-          1.04
+          0.557
+        ],
+        [
+          "GCC",
+          0.952
         ],
         [
           "Rust",
-          1.265
-        ],
-        [
-          "Kern",
-          10.695
+          1.31
         ],
         [
           "Prior Kern",
-          11.618
+          5.016
         ]
       ],
       "BS-BUILD-0074": [
         [
-          "GCC",
-          4.508
-        ],
-        [
           "Clang",
-          5.441
-        ],
-        [
-          "Rust",
-          5.897
+          4.314
         ],
         [
           "Kern",
-          105.922
+          5.768
+        ],
+        [
+          "GCC",
+          7.512
+        ],
+        [
+          "Rust",
+          10.063
+        ],
+        [
+          "Prior Kern",
+          54.854
         ]
       ]
     },
     "kib": {
       "BS-BUILD-0066": [
         [
+          "Kern",
+          548
+        ],
+        [
           "Prior Kern",
           548
         ],
         [
-          "Kern",
-          556
-        ],
-        [
           "GCC",
-          1812
+          1828
         ],
         [
           "Clang",
@@ -94,15 +121,15 @@ const kernData = {
         ],
         [
           "Prior Kern",
-          1044
+          756
         ],
         [
           "GCC",
-          2592
+          2612
         ],
         [
           "Clang",
-          2868
+          2840
         ],
         [
           "Rust",
@@ -111,12 +138,16 @@ const kernData = {
       ],
       "BS-BUILD-0074": [
         [
-          "Kern",
+          "Prior Kern",
           7456
         ],
         [
+          "Kern",
+          7460
+        ],
+        [
           "GCC",
-          8656
+          8820
         ],
         [
           "Clang",
@@ -124,7 +155,7 @@ const kernData = {
         ],
         [
           "Rust",
-          11704
+          11656
         ]
       ]
     }

@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from evaluation.builds import ROOT, chain_verify, chains, scale
+from evaluation.builds import ROOT, chain_verify, chains, scale, startup
 
 
 class Chains(unittest.TestCase):
@@ -17,6 +17,15 @@ class Chains(unittest.TestCase):
         del study["receipts"][chains.LARGE]["Kern"]
         with self.assertRaisesRegex(ValueError, "incomplete program checks"):
             chain_verify.validate(study, jobs)
+
+    def test_startup_trial(self):
+        raw = json.loads(startup.REPORT.read_bytes())
+        builds = json.loads(chains.REPORT.read_bytes())
+        self.assertEqual(len(startup.analyze(raw, builds)["cells"]), 24)
+        row = raw["runs"][0]["measurements"]["Kern"]
+        row["output"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "wrong answer"):
+            startup.analyze(raw, builds)
 
     def test_both_targets(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -35,6 +35,10 @@ GUIDES = {
     "mapTimes": ("Forty map comparisons", "bench/lex-queries-intervals.json"),
     "directModel": ("Displacement and direct lookup", "proofs/DirectMap.lean"),
     "directTests": ("Map transitions, shifts and masks", "tests/direct_map.py"),
+    "startupProfile": ("Fast and optimized task controls with startup dispatch", "evaluation/evidence/startup.json"),
+    "startupX86": ("Numerical controls with startup dispatch", "evaluation/numeric/startup-x86_64.json"),
+    "startupARM": ("Numerical controls under QEMU with startup dispatch", "evaluation/numeric/startup-aarch64-qemu.json"),
+    "startupCPU": ("CPU replies with startup dispatch", "evaluation/evidence/micro-startup.json"),
     "tailsProfile": ("Tail call compiler checks", "evaluation/evidence/tails.json"),
     "tailsApps": ("Four tools after tail calls", "evaluation/evidence/tails/profile-tools.json"),
     "tailsX86": ("Numerical checks after tail calls", "evaluation/numeric/tails-x86_64.json"),
@@ -42,6 +46,10 @@ GUIDES = {
     "tailsCPU": ("CPU replies after tail calls", "evaluation/evidence/micro-tails.json"),
     "tailModel": ("Argument slots and stack peaks", "proofs/TailCall.lean"),
     "tailTests": ("Frame transfer, scope and stack controls", "tests/tails.py"),
+    "startupDriver": ("Launch protocol and image checks", "evaluation/builds/startup.py"),
+    "startupRaw": ("Matched launches with startup integrity checks", "bench/chain-startup.json"),
+    "startupTable": ("Launch timings and peak memory", "docs/chain-startup.csv"),
+    "startupApps": ("Four tools after the startup update", "evaluation/evidence/startup/profile-tools.json"),
     "chainDriver": ("Deep dependency compiler trials", "evaluation/builds/chains.py"),
     "chainOracle": ("Exhaustive dependency checks", "evaluation/builds/chain_oracle.py"),
     "chainReplay": ("Matched compiler trial validation", "evaluation/builds/chain_verify.py"),
@@ -559,6 +567,7 @@ LIST_RULES = ["seqExample", "seqParser", "seqTests", "seqModel", "seqReplay", "s
 PAIR_RUNS = ["pairRace", "pairStudy", "pairSource", "pairModel", "pairTests"]
 ORDER_RULES = ["orderSource", "orderModel", "orderTests", "orderCrosscheck"]
 SCALE_BUILD = ["tailModel", "tailTests", "chainDriver", "chainOracle", "chainReplay", "chainTests",
+               "startupDriver", "startupRaw", "startupTable", "startupApps", "startupProfile", "startupX86", "startupARM", "startupCPU",
                "chainRaw", "chainTable", "namesScale", "namesModel", "namesTests", "namesAsm", "scaleDriver", "scaleReplay", "scaleTests", "scaleRaw", "scaleTable"]
 ORDER_BUILD = [*ORDER_RULES, "orderArchive", "orderDriver", "orderAudit", "orderRuns", "orderTable"]
 SET_RULES = ["setExample", "setModel", "setTests", "setBridge", "setReplay", "setAudit"]

@@ -31,6 +31,7 @@ class DependencyUpdate(unittest.TestCase):
     def test_earlier_builds(self):
         self.check_transition("edges", "4637095b7b0962af11153138beeb5343e7b6b68ade78aab1c0fa5256e61a90ba")
         self.check_transition("names", "917312cfad5884224a8848f83d70f42ba51f1415ca56f25669212558fc735fba")
+        self.check_transition("tails", "f5025670e3c1f9579f54142e180f01dc49e89be388c9b263f416a7ea27c21a3d")
 
     def check_transition(self, revision, pin):
         history = dep.REPORT.parent / "history"
