@@ -19,6 +19,7 @@ from evaluation.blood import frontier, sharing, search_limits, widths, workers
 from evaluation.cli.site import summarize as cli_results
 from evaluation.cli.scorecard import summarize as blood_results
 from evaluation.cli.disk import followups as blood_followups
+from evaluation.cli.listing import comparisons as listing_comparisons
 from evaluation.proof_tasks import addition, list_cost, set_cost
 from evaluation.stats.timings import rank
 from evaluation.builds import chains, chain_process, chain_verify, order, registers, scale, scale_verify, selection, session, startup
@@ -520,6 +521,7 @@ def main():
     result["cli"], cli_table = cli_results(utilities)
     result["blood"], blood_table = blood_results()
     result["bloodFollowups"], followups = blood_followups()
+    result["bloodListing"] = listing_comparisons()
     result["compact"] = {}
     for task, row in json.loads(Path("docs/compact.json").read_bytes())["programs"].items():
         for record in row.values():

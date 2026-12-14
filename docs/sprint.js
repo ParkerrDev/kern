@@ -8,6 +8,19 @@
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const baseline = slopData.blood;
   const studies = slopData.bloodFollowups;
+  function listing(key, label, what) {
+    const rows = studies["listing-" + key];
+    const {count, rounds, sooner, wall} = slopData.bloodListing["listing-" + key];
+    return {
+      rows, rounds, labels: ["lfind", label, "Earlier build"],
+      summary: () => {
+        const lead = wall[1] < 1 ? "The adjusted interval favors SlopLang." :
+          wall[0] > 1 ? "The adjusted interval favors Blood." : "The adjusted interval leaves the lead uncertain.";
+        return "Both tools returned " + count.toLocaleString("en-US") + " " + what +
+          ". SlopLang finished sooner in " + sooner + " of " + rounds + " rounds. " + lead;
+      },
+    };
+  }
   const changes = {
     apparent: {
       rows: studies.apparent, rounds: 60,
@@ -16,36 +29,18 @@
       summary: (drop, cpu) => "A second worker cut the time to add up 3,725 file sizes by " +
         drop + "%. CPU time rose " + cpu + "%. Blood also printed the path.",
     },
-    suffix: {
-      rows: studies["listing-suffix"], rounds: 30,
-      labels: ["lfind", "bfd", "Earlier build"],
-      summary: () => "Both tools found the same 13,680 numbered Rust files. SlopLang finished ahead of Blood in 19 of 30 rounds. Its earlier build had the lowest median.",
-    },
     matching: {
       rows: baseline.matching, rounds: 9,
       labels: ["lgrep", "bgrep"],
       summary: () => "Both tools search for the same text and print the names of the files that contain it.",
     },
-    paths: {
-      rows: studies["listing-paths"], rounds: 30,
-      labels: ["lfind", "bfd -H -I", "Earlier build"],
-      summary: drop => "SlopLang listed 395,600 paths " + drop + "% sooner than its earlier build. Blood had the lower median with these flags. The gap varied across rounds.",
-    },
-    unrestricted: {
-      rows: studies["listing-unrestricted"], rounds: 30,
-      labels: ["lfind", "bfd -u", "Earlier build"],
-      summary: () => "The same 395,600 paths as the other all-path run. SlopLang had the lower median here. The two runs disagree on which tool finishes sooner.",
-    },
-    default: {
-      rows: studies["listing-default"], rounds: 30,
-      labels: ["lfind", "bfd", "Earlier build"],
-      summary: drop => "SlopLang listed 385,040 visible paths " + drop + "% sooner than its earlier build. Blood finished first in 18 of 30 rounds.",
-    },
-    empty: {
-      rows: studies["listing-empty"], rounds: 30,
-      labels: ["lfind", "bfd", "Earlier build"],
-      summary: drop => "Both tools found 16,400 empty files. SlopLang cut its median time by " + drop + "% and finished ahead of Blood in 20 of 30 rounds. The lead remains uncertain.",
-    },
+    paths: listing("paths", "bfd -H -I", "paths"),
+    unrestricted: listing("unrestricted", "bfd -u", "paths"),
+    default: listing("default", "bfd", "visible paths"),
+    empty: listing("empty", "bfd", "empty files"),
+    jpg: listing("jpg", "bfd", "JPEG files"),
+    links: listing("links", "bfd", "symbolic links"),
+    suffix: listing("suffix", "bfd", "numbered Rust files"),
   };
 
   const comparisons = Object.values(baseline);

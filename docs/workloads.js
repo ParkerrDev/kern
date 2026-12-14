@@ -291,9 +291,15 @@ const workloadGroups = (() => {
     }
     if (!options.hidden) {
       if (followups) {
-        const series = rows.slice(0, 7).map(([key]) => slopData.bloodFollowups[key]);
-        const lower = series.filter(row => row.SlopLang[metric] < row.Blood[metric]).length;
-        notes.push("SlopLang had the lower median in " + lower + " of the seven latest file queries over 30 rounds. Both all-path commands return the same paths. Only links and numbered Rust files showed clear elapsed-time wins after adjusting for multiple comparisons. The earlier .rs study is separate.");
+        const queries = Object.keys(slopData.bloodListing);
+        const lower = queries.filter(key => {
+          const row = slopData.bloodFollowups[key];
+          return row.SlopLang[metric] < row.Blood[metric];
+        }).length;
+        const clear = queries.filter(key => slopData.bloodListing[key][metric][1] < 1).length;
+        notes.push("SlopLang had the lower median in " + lower + " of the seven latest file queries over 30 rounds. " +
+          "After adjusting for 42 comparisons, the 95% intervals favored SlopLang in " + clear +
+          " of seven for this metric. Both all-path commands return the same paths. The earlier .rs study is separate.");
         notes.push("Disk usage used 60 rounds on 3,725 regular files. The same SlopLang result appears beside four Blood settings. Only Blood’s JSON mode also ranks entries. All three studies ran on a shared Linux laptop.");
       } else if (name === "Blood") {
         const cases = Object.values(slopData.blood);

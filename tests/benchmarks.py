@@ -758,6 +758,42 @@ class Pilot(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "wrong source"):
                 suffix.sources(Path(folder), wrong, wrong)
 
+    def test_blood_batch_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import listing
+        data = json.loads(Path("bench/cli-batches.json").read_bytes())
+        earlier = json.loads(Path("bench/cli-listing.json").read_bytes())
+        self.assertEqual(data["compiler"], "97a2621241072d79122449e3fa90c8bb3e2f5a5179114a5e2275544830f451a3")
+        for key in ("commands", "fixture", "rounds", "seed", "warmup", "columns", "cpus"):
+            self.assertEqual(data[key], earlier[key])
+        self.assertEqual(data["sources"]["previous"], earlier["sources"]["lfind"])
+        medians, intervals = listing.summarize(data)
+        self.assertEqual(data["medians"], medians)
+        self.assertEqual(data["intervals"], intervals)
+        self.assertEqual(intervals["family_size"], 42)
+        self.assertEqual(sum(len(row) for block in data["samples"] for row in block.values()), 672)
+        self.assertGreater(data["observation"]["samples"], 0)
+        self.assertRegex(data["observation"]["sha256"], r"^[a-f0-9]{64}$")
+        public = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        self.assertEqual(public["bloodListing"], listing.comparisons())
+        for key, row in medians.items():
+            name = "listing-" + key
+            self.assertEqual(public["bloodFollowups"][name], row)
+            summary = public["bloodListing"][name]
+            self.assertEqual(summary["count"], data["fixture"][key]["count"])
+            blocks = data["samples"][data["warmup"]:]
+            self.assertEqual(summary["rounds"], len(blocks))
+            self.assertEqual(summary["sooner"], sum(
+                block[key]["SlopLang"][0] < block[key]["Blood"][0] for block in blocks))
+            for field, unit in zip(("wall", "cpu", "rss"), data["columns"], strict=True):
+                self.assertEqual(summary[field], intervals["cells"][key + "/Blood/" + unit]["simultaneous95"])
+        for bad in ({"revision": listing.FIRST}, {"compiler": "invalid"},
+                    {"sources": earlier["sources"]}, {"binaries": earlier["binaries"]},
+                    {"fixture": {**data["fixture"], "jpg": dict(count=16000, sha256="0" * 64)}}):
+            with self.assertRaises(ValueError):
+                listing.checked({**data, **bad})
+
     def test_disk_study(self):
         sys.path.insert(0, ".")
         self.addCleanup(sys.path.pop, 0)

@@ -154,7 +154,9 @@ def followups():
     writer = csv.writer(sheet, lineterminator="\n")
     writer.writerow(["workload", "program", "rounds", "median_ms", "median_cpu_ms",
                      "median_peak_rss_kib", "executable_bytes"])
-    traversal = json.loads(Path("bench/cli-listing.json").read_bytes())
+    traversal = json.loads(Path("bench/cli-batches.json").read_bytes())
+    if traversal["revision"] != listing.BATCH:
+        raise ValueError("wrong traversal study")
     scores = listing.checked(traversal)
     if scores != traversal["medians"]:
         raise ValueError("changed traversal medians")

@@ -15,6 +15,18 @@ from evaluation.cli import measure, paths, scorecard
 from evaluation.stats.timings import ratios
 
 PRIOR = "00ab5ee9848df2f39ccaa03012e55b1d923cfeec"
+FIRST = "54e79ac1f1fe88df0f4ea6020956e98c7aa47482"
+BATCH = "f044f8636b2a8f31c23ab22080b9005939283065"
+# Compiler DWARF includes the build directory. Record its digest, but
+# pin the inputs and the exact timed executables across checkouts.
+PAIRS = {
+    FIRST: (PRIOR, "cf3167bca9eb10fdd3744dc93c2c56f0e1af29f34bcc27b1bc4347e59fe63a53",
+            ["79201ed0e29420f7a1acd8e2611d63559e0d45eeb040803a20391919857e7533", 43116],
+            ["e16017ff18cc303db5d2169ba107de16ff2fe9f45359dd0990e303305a263d52", 40087]),
+    BATCH: (FIRST, "db4f96d3188e60f6ae39955cff1a4626b7b66c0b7741fb7ccb92814c1822f3a0",
+            ["9e731b689fb51f5e3a14ca900b33529ca152fa41ef379cb4ac73d9dfba26711b", 43313],
+            ["0f064ba45045bf7949693ace17c3bc863e80a0696ba13c475d1ce6f4ca276af7", 43020]),
+}
 SOURCE = Path("utilities/lfind.kn")
 TIMER = Path("evaluation/distance/measure.c")
 ROUNDS = 30
@@ -92,11 +104,17 @@ def orders():
 
 def validate(data):
     baseline = json.loads(scorecard.FILES.read_bytes())
-    prior = json.loads(Path("bench/cli-suffix.json").read_bytes())
+    if data.get("revision") not in PAIRS:
+        raise ValueError("unknown traversal revision")
+    parent, source, exe, previous = PAIRS[data["revision"]]
+    old = PAIRS[parent][1] if parent in PAIRS else json.loads(
+        Path("bench/cli-suffix.json").read_bytes())["sources"]["lfind"]
     if (data["rounds"] != ROUNDS or data["warmup"] != paths.WARMUP or data["acceptance"] != "NOT_RUN"
             or data["commands"] != commands() or tuple(data["columns"]) != UNITS
             or data["seed"] != measure.SEED or len(set(data["cpus"])) != 2
-            or data["sources"]["previous"] != prior["sources"]["lfind"]
+            or data["sources"] != dict(lfind=source, previous=old, timer=search.digest(TIMER))
+            or not re.fullmatch("[a-f0-9]{64}", data["compiler"]) or data["binaries"]["lfind"] != exe
+            or data["binaries"]["previous"] != previous
             or any(data["binaries"][k] != baseline["binaries"][k] for k in ("bfd", "measure"))
             or set(data["fixture"]) != set(KEYS)
             or [data["fixture"][k]["count"] for k in KEYS] != [395600, 16000, 4000, 385040, 395600, 13680, 16400]
@@ -126,24 +144,41 @@ def summarize(data):
     return medians, ratios(family, list(family), False)
 
 
-def collect(folder, compiler, previous):
+def comparisons():
+    """Small per-query summaries for the interactive comparison and replay."""
+    data = json.loads(Path("bench/cli-batches.json").read_bytes())
+    if data["revision"] != BATCH or checked(data) != data["medians"]:
+        raise ValueError("wrong traversal study or changed medians")
+    rows = {}
+    for key in KEYS:
+        times = [block[key] for block in data["samples"][data["warmup"]:]]
+        row = dict(count=data["fixture"][key]["count"], rounds=len(times),
+                   sooner=sum(t["SlopLang"][0] < t["Blood"][0] for t in times))
+        for metric, unit in zip(("wall", "cpu", "rss"), UNITS, strict=True):
+            row[metric] = data["intervals"]["cells"][f"{key}/Blood/{unit}"]["simultaneous95"]
+        rows["listing-" + key] = row
+    return rows
+
+
+def collect(folder, compiler, previous, revision=BATCH, source=None):
     cpus = sorted(os.sched_getaffinity(0))
     if len(cpus) != 2:
         raise ValueError("pin the runner to two CPUs")
-    old = folder / "previous.kn"
-    old.write_bytes(previous.read_bytes() if previous else subprocess.check_output(
-        ["git", "show", PRIOR + ":" + str(SOURCE)]))
+    current, old = folder / "lfind.kn", folder / "previous.kn"
+    for out, path, rev in ((current, source, revision), (old, previous, PAIRS[revision][0])):
+        out.write_bytes(path.read_bytes() if path else subprocess.check_output(
+            ["git", "show", rev + ":" + str(SOURCE)]))
     tools = {"bfd": measure.TOOLS["bfd"], "measure": folder / "measure",
              "lfind": folder / "lfind", "previous": folder / "previous"}
-    pins = {p: search.digest(p) for p in (SOURCE, old, TIMER, compiler)}
+    pins = {p: search.digest(p) for p in (current, old, TIMER, compiler)}
     subprocess.run(["cc", "-O2", TIMER, "-o", tools["measure"]], check=True)
-    for key, path in (("lfind", SOURCE), ("previous", old)):
+    for key, path in (("lfind", current), ("previous", old)):
         subprocess.run([compiler, "build", path, "--io", "--workers", "--opt", "-o", tools[key]], check=True)
     pins.update({p: search.digest(p) for p in tools.values()})
     root = search.WORK / "big"
-    data = dict(acceptance="NOT_RUN", rounds=ROUNDS, warmup=paths.WARMUP, seed=measure.SEED, cpus=cpus,
+    data = dict(revision=revision, acceptance="NOT_RUN", rounds=ROUNDS, warmup=paths.WARMUP, seed=measure.SEED, cpus=cpus,
                 columns=UNITS, commands=commands(), fixture=fixture(root), samples=[], compiler=pins[compiler],
-                sources={"lfind": pins[SOURCE], "previous": pins[old], "timer": pins[TIMER]},
+                sources={"lfind": pins[current], "previous": pins[old], "timer": pins[TIMER]},
                 binaries={k: [pins[p], p.stat().st_size] for k, p in tools.items()})
     validate(data)
     box = ["bwrap", *search.SANDBOX, "--setenv", "HOME", "/", "--setenv", "PATH", "/usr/bin",
@@ -171,13 +206,16 @@ def collect(folder, compiler, previous):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--compiler", type=Path, default=Path("slop"))
+    parser.add_argument("--first", action="store_true", help="replay the original seven queries")
+    parser.add_argument("--source", type=Path, help="pinned candidate for a shallow checkout")
     parser.add_argument("--previous", type=Path, help="pinned lfind.kn for a shallow checkout")
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     if args.output.exists():
         raise SystemExit("choose a fresh output file")
     with tempfile.TemporaryDirectory(dir="build") as work:
-        study = collect(Path(work), args.compiler.resolve(), args.previous)
+        study = collect(Path(work), args.compiler.resolve(), args.previous,
+                        FIRST if args.first else BATCH, args.source)
     with args.output.open("x") as out:
         json.dump(study, out, separators=(",", ":"))
         out.write("\n")

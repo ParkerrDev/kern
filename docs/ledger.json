@@ -33857,7 +33857,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "77bde03a0138daab66e0c5b9918d02ba0dd61fe31ce3630280b1918434386a76"
+      "sha256": "423dfbd097dac6061c0922b45a823cb605c01337e8bbfb9701d92fd1f7a15070"
     },
     "bloodResults": {
       "label": "Medians for 24 command variants",
@@ -33887,22 +33887,27 @@
     "bloodDiskRunner": {
       "label": "Disk usage replay",
       "path": "evaluation/cli/disk.py",
-      "sha256": "0a4897bcb3191ffe7cb14473d7c656aaeaf6f53486638a23408758c6964c860c"
+      "sha256": "d6c5a9daa73a93956713f1d10e4034f4714df01910b93d8f458d8fdc991a89e2"
     },
     "bloodListing": {
-      "label": "Seven file queries, 30 paired rounds each",
+      "label": "Earlier seven queries with 4 KiB writes",
       "path": "bench/cli-listing.json",
       "sha256": "66c2a22810e56c3d3c4ea3bb3af88a8cbe4c14befdb24fabf2504a8234c0c05a"
+    },
+    "bloodBatches": {
+      "label": "Seven file queries with coordinated writes, 30 rounds each",
+      "path": "bench/cli-batches.json",
+      "sha256": "d9b545f9b3b9e9cfb77dea212d53f866db2f3e94555b8cf361a744d9b284bfd3"
     },
     "bloodListingRunner": {
       "label": "Independent path scan and replay",
       "path": "evaluation/cli/listing.py",
-      "sha256": "a5300eb9442e74c3a6a289fffdfabc58c9aeac662473667beeabb324f045a992"
+      "sha256": "597e58e496e7b6182f52953375364e44c96415955c16b007ddf3d50980036ca8"
     },
     "bloodFollowups": {
       "label": "Search and disk follow-up medians",
       "path": "docs/blood-followups.csv",
-      "sha256": "927ab7ec7f20ca6bff4113dd58680e427510482ecd474e810801ba9836ece9f9"
+      "sha256": "4b39ccbd0c2882d25c6e3b224bccc68c2d95c86074e353339b7b120204d092cc"
     },
     "jobSum": {
       "label": "Checked addition of worker results",

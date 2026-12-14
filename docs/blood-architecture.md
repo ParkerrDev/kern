@@ -8,9 +8,33 @@ On one shared Linux laptop SlopLang had the lower median elapsed time in 18 of 2
 
 ## Seven directory queries
 
-[Compare the follow-ups](https://slop-lang.org/?compare=Blood&rows=followups#compare) · [Download medians](blood-followups.csv) · [Samples and intervals](../bench/cli-listing.json) · [Replay](../evaluation/cli/README.md#seven-directory-queries)
+[Compare the follow-ups](https://slop-lang.org/?compare=Blood&rows=followups#compare) · [Download medians](blood-followups.csv) · [Samples and intervals](../bench/cli-batches.json) · [Replay](../evaluation/cli/README.md#seven-directory-queries)
 
-The [new walker](https://github.com/ParkerrDev/slop-lang/blob/54e79ac1f1fe88df0f4ea6020956e98c7aa47482/utilities/lfind.kn) had lower median elapsed time in five of seven command variants. Median CPU time and per-process peak RSS were lower in all seven. Blood still finished sooner on visible paths and on one way of listing all paths. Only the link and numbered Rust file queries had simultaneous 95% elapsed-time intervals wholly below one.
+SlopLang recorded lower median elapsed time, CPU time and per-process peak RSS than Blood in **all seven directory queries**. The adjusted 95% intervals support an elapsed-time lead on three commands, visible paths and both all-path runs. The other four elapsed comparisons remain inconclusive. The intervals favor SlopLang on CPU time and peak RSS for every query. These results cover bfd on one fixture. The original 24-command comparison above remains a separate study.
+
+| Query | Paths | SlopLang (ms) | Blood (ms) | Earlier SlopLang (ms) | SlopLang faster than Blood | Paired elapsed ratio and simultaneous 95% interval |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Visible paths | 385,040 | 213.93 | 241.59 | 234.97 | 25/30 | 0.896 (0.844 to 0.957) |
+| All paths, -H -I | 395,600 | 213.09 | 230.47 | 229.87 | 22/30 | 0.930 (0.874 to 0.986) |
+| All paths, -u | 395,600 | 214.50 | 232.00 | 227.63 | 24/30 | 0.923 (0.876 to 0.975) |
+| Empty files | 16,400 | 326.19 | 337.42 | 340.99 | 22/30 | 0.972 (0.926 to 1.027) |
+| JPEG files | 16,000 | 215.13 | 218.19 | 217.10 | 19/30 | 1.000 (0.962 to 1.036) |
+| Symbolic links | 4,000 | 204.75 | 217.63 | 203.41 | 21/30 | 0.934 (0.861 to 1.006) |
+| Numbered Rust files | 13,680 | 219.71 | 232.86 | 219.09 | 20/30 | 0.952 (0.890 to 1.019) |
+
+**Costs against the previous walker.** Both versions were rebuilt with the same compiler. SlopLang’s executable grew by 293 bytes to 43,313 bytes. The previous walker had lower elapsed medians for links and numbered Rust files, lower CPU medians for links and empty files, and lower peak RSS on four queries. The adjusted intervals support improvements over the previous walker in elapsed and CPU time for the three high-output commands. All other changes against that walker remain uncertain.
+
+**How the output changed.** [Blood’s bfd design](https://blood-lang.org/bfd) locks stdout once per 64 KiB flush. That suggested a way to cut the number of writes without splitting records between producers. The [walker](https://github.com/ParkerrDev/slop-lang/blob/f044f8636b2a8f31c23ab22080b9005939283065/utilities/lfind.kn) now accumulates complete paths in 64 KiB batches. Workers take turns during a [checked write](tasks.md#sharing-work), including the short final batch. A lock on a private pipe coordinates just that worker group. The kernel releases it if a worker exits. The parent checks every worker’s status and reports failure if one dies. The walker also reuses each directory’s prefix test across all its chunks. The [Lean checks](../proofs/Traversal.md#streaming-leaves-in-parallel) cover the prefix rule, visit multiplicity and output bounds. The [runtime tests](../tests/pool.py) cover interleaving and worker failure.
+
+**How to read the rows.** Each all-path row uses the same SlopLang command and a different set of Blood flags. They return identical records. The table gives ordinary medians and the geometric mean of paired SlopLang/Blood ratios. A ratio below one favors SlopLang. The 10,000-draw bootstrap assumes independent rounds and adjusts for all 42 comparisons across seven commands, two peers and three measures. Peak RSS covers one process. It cannot establish memory use across all workers.
+
+**Scope.** The [runner](../evaluation/cli/listing.py) checked all 672 launches against an independent scan and the archived output digests. Both SlopLang builds used the same compiler. A clean rebuild from the published revision included a concurrent WebAssembly update and produced both measured Linux executables byte for byte. Blood bfd 0.1.2 and SlopLang each used two workers on a warm synthetic tree on two logical CPUs. The host observer recorded 219 samples. CPU pressure and increased throttling were present. Hidden-name filtering on this tree covers a subset of Blood's ignore behavior. Repeat on quiet machines, real ignore rules and cold storage before drawing broader conclusions.
+
+### Earlier replay with 4 KiB writes
+
+[Original samples](../bench/cli-listing.json) · [Replay instructions](../evaluation/cli/README.md#seven-directory-queries)
+
+The [earlier walker](https://github.com/ParkerrDev/slop-lang/blob/54e79ac1f1fe88df0f4ea6020956e98c7aa47482/utilities/lfind.kn) had lower median elapsed time in five of seven command variants. Median CPU time and per-process peak RSS were lower in all seven. Blood still finished sooner on visible paths and on one way of listing all paths. Only the link and numbered Rust file queries had simultaneous 95% elapsed-time intervals wholly below one.
 
 | Query | Paths | SlopLang (ms) | Blood (ms) | Earlier SlopLang (ms) | SlopLang faster than Blood | Paired elapsed ratio and simultaneous 95% interval |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -22,11 +46,7 @@ The [new walker](https://github.com/ParkerrDev/slop-lang/blob/54e79ac1f1fe88df0f
 | Symbolic links | 4,000 | 216.74 | 229.76 | 218.30 | 23/30 | 0.931 (0.871 to 0.988) |
 | Numbered Rust files | 13,680 | 234.96 | 261.41 | 230.72 | 19/30 | 0.943 (0.893 to 0.994) |
 
-**Why the two all-path rows disagree.** The identical SlopLang command ran independently against two sets of Blood flags. Both produced the same paths. Their different rankings show how much the result can vary. The table gives ordinary medians and the geometric mean of paired SlopLang/Blood ratios. The 10,000-draw bootstrap assumes independent rounds and adjusts for all 42 comparisons across seven commands, two peers and three measures. The CPU interval includes one for visible paths. A process peak cannot establish memory use across all workers.
-
-**What the walker does differently.** Workers can transfer unvisited root directories. For simple conjunctions, a worker checks an ordinary file or link directly in the directory buffer, checks a component-prefix filter once per parent and writes complete records in batches up to 4,096 bytes. Size tests still read metadata. Complex expressions keep the original evaluator. The [pipepool operation](tasks.md#sharing-work) avoids a relay copy on eligible pipes. Trials with forced CPU placement and a different relay did not give consistent improvements. The final version leaves placement to the operating system. The [Lean checks](../proofs/Traversal.md#streaming-leaves-in-parallel) cover the prefix rule, visit multiplicity and output bounds.
-
-**Costs and limits.** The executable grew from 40,087 to 43,116 bytes. The earlier SlopLang walker had lower elapsed medians on JPEG and numbered Rust files. The [runner](../evaluation/cli/listing.py) checked all 672 launches against an independent scan and the archived output digests. Both SlopLang builds used the same compiler. Blood bfd 0.1.2 and SlopLang each used two workers on a warm synthetic tree on two logical CPUs. The host observer recorded CPU pressure, I/O pressure and increased throttling over 236 observations. Hidden-name filtering on this tree covers a subset of Blood's ignore behavior. Repeat on quiet machines, real ignore rules and cold storage before drawing broader conclusions.
+In that study the executable grew from 40,087 to 43,116 bytes and the host recorded CPU pressure, I/O pressure and increased throttling. The two all-path commands disagreed on the faster tool. Compare versions within the same run. The compiler and background load changed between studies.
 
 ## Follow-up on disk usage
 

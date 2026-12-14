@@ -104,18 +104,18 @@ Both SlopLang programs use the same compiler with `--io --opt`. Only the new one
 
 ### Seven directory queries
 
-[Results](../../docs/blood-architecture.md#seven-directory-queries) · [Raw rounds and intervals](../../bench/cli-listing.json) · [Runner](listing.py)
+[Results](../../docs/blood-architecture.md#seven-directory-queries) · [64 KiB batches](../../bench/cli-batches.json) · [Earlier 4 KiB batches](../../bench/cli-listing.json) · [Runner](listing.py)
 
-Use the same large tree and bfd binary as in the original comparison. Use the commands below from the checkout with the published results. They reconstruct the [measured compiler](https://github.com/ParkerrDev/slop-lang/tree/54e79ac1f1fe88df0f4ea6020956e98c7aa47482) independently of later releases.
+Use the same large tree and bfd binary as in the original comparison. Run these commands from the checkout containing the published studies. Build the compiler independently from the revision that produced the results.
 
 ```sh
 mkdir -p build/listing-replay/compiler
-git archive 54e79ac Makefile src native | tar -xf - -C build/listing-replay/compiler
+git archive f044f86 Makefile src native | tar -xf - -C build/listing-replay/compiler
 make -j1 -C build/listing-replay/compiler slop
 taskset -c 22,23 python3 -B -m evaluation.observe run -o build/listing-replay/results.host.json -- \
   python3 -B -m evaluation.cli.listing --compiler build/listing-replay/compiler/slop build/listing-replay/results.json
 ```
 
-Substitute two available logical CPUs. Use the walker from that same revision. The runner gets the previous walker from `00ab5ee` or accepts its source with `--previous`. It compiles both with `--io --workers --opt` and checks the timer, peer, prior source, expected counts and output digests. A separate no-follow scan derives the seven path multisets before timing and again afterwards. The line-based test tree excludes line breaks. Checking removes an optional leading `./` and terminal directory slash and sorts the records. Repeated records count separately.
+Substitute two available logical CPUs. The runner checks out the two source files in a temporary directory and builds both with the same compiler and `--io --workers --opt`. The [coordinated walker](https://github.com/ParkerrDev/slop-lang/tree/f044f8636b2a8f31c23ab22080b9005939283065) runs beside the [earlier walker](https://github.com/ParkerrDev/slop-lang/tree/54e79ac1f1fe88df0f4ea6020956e98c7aa47482). To replay the earlier study, build the compiler from `54e79ac`, pass `--first` and choose fresh output paths. That pair uses `54e79ac` and `00ab5ee`. For shallow checkouts, supply the corresponding files with `--source` and `--previous`. The runner records the compiler digest and requires identical sources, timed executable hashes and lengths, timer, expected counts and sorted path hashes. The compiler itself carries the build directory in its debug information. The measured compiler was built before a concurrent WebAssembly change was incorporated. A clean build of `f044f86` reproduced both measured Linux binaries byte for byte. It checks every result against an independent scan of the tree. Checking removes an optional leading `./` and terminal directory slash and sorts the records. Repeated records count separately.
 
 Each round shuffles the seven queries, then the three commands per query. Two warmups precede 30 measured rounds. The timer covers launch through exit with stdout piped. Checking follows each launch outside the timed interval. The two all-path rows have different Blood flags, identical SlopLang commands and independent samples. Keep the host report with the results. The published copy adds the revision, the host report digest, sample count, risks and gaps. Private process traces stay local.
