@@ -1,0 +1,266 @@
+  # Rune's layer transform and sampling rules, crates/rune-ref/src/{layer,lib}.rs.
+  # Copyright (c) 2026 Anomaly. MIT license in rune/LICENSE.
+  # CPU records before KRS2 keep the original clip radii in border.
+  # The internal turn selector never appears as a wire layer mode.
+  proc layer_mode() {
+    if native_turn != 0 && field(19) == f32(0) && field(13) != f32(0) {
+      return 2;
+    }
+    return i64(field(19));
+  }
+
+  proc map_abs(x: f64): f64 {
+    if x < f64(0) {
+      return -x;
+    }
+    return x;
+  }
+
+  proc map_singular(det: f64, scale: f64) {
+    if !isfinite(det) || !isfinite(scale) {
+      return 1;
+    }
+    var norm = scale;
+    if norm < f64(1) {
+      norm = f64(1);
+    }
+    if map_abs(det) <= (f64(1) / f64(1000000000000)) * norm {
+      return 1;
+    }
+    return 0;
+  }
+
+  proc map_affine(a: f64, b: f64, tx: f64, c: f64, d: f64, ty: f64) {
+    let det = a * d - b * c;
+    if map_singular(det, a * a + b * b + c * c + d * d) != 0 {
+      return 0;
+    }
+    map_det = det;
+    let k = f64(1) / det;
+    let ia = d * k;
+    let ib = -b * k;
+    let ic = -c * k;
+    let id = a * k;
+    map_matrix[9] = ia;
+    map_matrix[10] = ib;
+    map_matrix[11] = -(ia * tx + ib * ty);
+    map_matrix[12] = ic;
+    map_matrix[13] = id;
+    map_matrix[14] = -(ic * tx + id * ty);
+    var i = 9;
+    while i < 15 {
+      if !isfinite(f32(map_matrix[i])) {
+        return 0;
+      }
+      i = i + 1;
+    }
+    return 1;
+  }
+
+  proc map_projective(a: f64, b: f64, c: f64, d: f64, e: f64, f: f64, g: f64,
+    h: f64, i: f64) {
+    let ca = e * i - f * h;
+    let cb = f * g - d * i;
+    let cc = d * h - e * g;
+    let u = a * ca;
+    let v = b * cb;
+    let w = c * cc;
+    let det = u + v + w;
+    if map_singular(det, map_abs(u) + map_abs(v) + map_abs(w)) != 0 {
+      return 0;
+    }
+    let k = f64(1) / det;
+    map_matrix[9] = ca * k;
+    map_matrix[10] = (c * h - b * i) * k;
+    map_matrix[11] = (b * f - c * e) * k;
+    map_matrix[12] = cb * k;
+    map_matrix[13] = (a * i - c * g) * k;
+    map_matrix[14] = (c * d - a * f) * k;
+    map_matrix[15] = cc * k;
+    map_matrix[16] = (b * g - a * h) * k;
+    map_matrix[17] = (a * e - b * d) * k;
+    var j = 9;
+    while j < 18 {
+      if !isfinite(map_matrix[j]) {
+        return 0;
+      }
+      j = j + 1;
+    }
+    return 1;
+  }
+
+  proc prepare_map(mode) {
+    if mode == 2 {
+      map_sine = turn_value(field(13), 0);
+      map_cosine = turn_value(field(13), 1);
+      return 1;
+    }
+    if mode != 3 && mode != 5 {
+      return 1;
+    }
+    map_matrix[0] = f64(field(12));
+    map_matrix[1] = f64(field(13));
+    map_matrix[2] = f64(field(20));
+    map_matrix[3] = f64(field(14));
+    map_matrix[4] = f64(field(15));
+    map_matrix[5] = f64(field(21));
+    if mode == 3 {
+      return map_affine(map_matrix[0], map_matrix[1], map_matrix[2], map_matrix[3],
+        map_matrix[4], map_matrix[5]);
+    }
+    map_matrix[6] = f64(field(8));
+    map_matrix[7] = f64(field(9));
+    map_matrix[8] = f64(field(10));
+    return map_projective(map_matrix[0], map_matrix[1], map_matrix[2], map_matrix[3],
+      map_matrix[4], map_matrix[5], map_matrix[6], map_matrix[7], map_matrix[8]);
+  }
+
+  proc map_row(row, x: f64, y: f64): f64 {
+    return map_matrix[row] * x + map_matrix[row + 1] * y + map_matrix[row + 2];
+  }
+
+  # Point sampling and transformed bounds have different rounding rules.
+  # The affine sample subtracts translation before dividing in binary64.
+  proc map_point(mode, x: f32, y: f32) {
+    if mode == 5 {
+      let w = map_row(15, f64(x), f64(y));
+      if !isfinite(w) || w <= f64(1) / f64(1000000) {
+        return 0;
+      }
+      map_x = f32(map_row(9, f64(x), f64(y)) / w);
+      map_y = f32(map_row(12, f64(x), f64(y)) / w);
+      if !isfinite(map_x) || !isfinite(map_y) {
+        return 0;
+      }
+      return 1;
+    }
+    if mode == 3 {
+      let dx = f64(x) - map_matrix[2];
+      let dy = f64(y) - map_matrix[5];
+      map_x = f32((map_matrix[4] * dx - map_matrix[1] * dy) / map_det);
+      map_y = f32((-map_matrix[3] * dx + map_matrix[0] * dy) / map_det);
+      return 1;
+    }
+    if mode == 2 {
+      let dx = x - field(14);
+      let dy = y - field(15);
+      map_x = field(14) + map_cosine * dx + map_sine * dy;
+      map_y = field(15) + map_cosine * dy - map_sine * dx;
+      return 1;
+    }
+    map_x = x;
+    map_y = y;
+    return 1;
+  }
+
+  proc map_include(x: f32, y: f32) {
+    map_left = fmin(map_left, x);
+    map_top = fmin(map_top, y);
+    map_right = fmax(map_right, x);
+    map_bottom = fmax(map_bottom, y);
+    return 1;
+  }
+
+  proc map_corner(mode, inverse, x: f32, y: f32) {
+    if mode == 2 {
+      let dx = x - field(14);
+      let dy = y - field(15);
+      var sn = map_sine;
+      if inverse != 0 {
+        sn = -sn;
+      }
+      return map_include(field(14) + map_cosine * dx - sn * dy, field(15) + sn * dx + map_cosine * dy);
+    }
+    var base = 0;
+    if inverse != 0 {
+      base = 9;
+    }
+    return map_include(f32(map_matrix[base]) * x + f32(map_matrix[base + 1]) * y + f32(map_matrix[base
+      + 2]), f32(map_matrix[base + 3]) * x + f32(map_matrix[base + 4]) * y + f32(map_matrix[base
+      + 5]));
+  }
+
+  proc map_clamp(v: f64): f32 {
+    if v < -f64(10000000) {
+      return -f32(10000000);
+    }
+    if v > f64(10000000) {
+      return f32(10000000);
+    }
+    return f32(v);
+  }
+
+  proc map_project(base, x: f64, y: f64) {
+    var w = map_row(base + 6, x, y);
+    let eps = f64(1) / f64(1000000);
+    if w < eps {
+      w = eps;
+    }
+    let px = map_clamp(map_row(base, x, y) / w);
+    let py = map_clamp(map_row(base + 3, x, y) / w);
+    if !isfinite(px) || !isfinite(py) {
+      return 0;
+    }
+    return map_include(px, py);
+  }
+
+  # Clip the four directed edges against the camera plane before dividing.
+  # Accumulating bounds immediately avoids a second clipped-polygon buffer.
+  proc map_edge(base, x0: f64, y0: f64, x1: f64, y1: f64) {
+    let eps = f64(1) / f64(1000000);
+    let w0 = map_row(base + 6, x0, y0);
+    let w1 = map_row(base + 6, x1, y1);
+    if (w0 >= eps) != (w1 >= eps) {
+      var k = (eps - w0) / (w1 - w0);
+      if k < f64(0) {
+        k = f64(0);
+      }
+      if k > f64(1) {
+        k = f64(1);
+      }
+      if map_project(base, x0 + (x1 - x0) * k, y0 + (y1 - y0) * k) == 0 {
+        return 0;
+      }
+    }
+    if w1 >= eps {
+      return map_project(base, x1, y1);
+    }
+    return 1;
+  }
+
+  proc map_bounds(mode, inverse, l: f32, t: f32, r: f32, b: f32) {
+    if mode != 2 && mode != 3 && mode != 5 {
+      map_left = l;
+      map_top = t;
+      map_right = r;
+      map_bottom = b;
+      return 1;
+    }
+    map_left = word(2139095040);
+    map_top = map_left;
+    map_right = -map_left;
+    map_bottom = -map_left;
+    if mode == 5 {
+      if !isfinite(l) || !isfinite(t) || !isfinite(r) || !isfinite(b) {
+        return 0;
+      }
+      var base = 0;
+      if inverse != 0 {
+        base = 9;
+      }
+      if map_edge(base, f64(l), f64(b), f64(l), f64(t)) == 0 || map_edge(base,
+        f64(l), f64(t), f64(r), f64(t)) == 0 || map_edge(base, f64(r), f64(t),
+        f64(r), f64(b)) == 0 || map_edge(base, f64(r), f64(b), f64(l), f64(b)) == 0 {
+        return 0;
+      }
+      if map_right < map_left {
+        return 0;
+      }
+      return 1;
+    }
+    if map_corner(mode, inverse, l, t) == 0 || map_corner(mode, inverse,
+      r, t) == 0 || map_corner(mode, inverse, l, b) == 0 {
+      return 0;
+    }
+    return map_corner(mode, inverse, r, b);
+  }

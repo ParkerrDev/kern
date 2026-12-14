@@ -12,10 +12,25 @@
     return b;
   }
 
-  # Root pixels use four bytes. Each isolated layer occupies one MiB
-  # for at most 65,536 pixels with four binary32 channels per pixel.
+  proc charge(w, h) {
+    if w < 0 || h < 0 || pixel_work + w * h > 134217728 {
+      return 1;
+    }
+    pixel_work = pixel_work + w * h;
+    return 0;
+  }
+
+  # The root is addressed in screen coordinates. A layer owns a
+  # contiguous rectangle whose origin may lie outside the viewport.
+  proc pixel_at(surface, x, y) {
+    if surface == 0 {
+      return 4 * (y * xhi[0] + x);
+    }
+    return 4 * ((y - ylo[surface]) * (xhi[surface] - xlo[surface]) + x - xlo[surface]);
+  }
+
   proc location(surface, at) {
-    return (surface - 1) * 1048576 + (at - tile_origin) * 4;
+    return pool_start[surface] * 16 + at * 4;
   }
 
   proc channel(at): f32 {
@@ -71,12 +86,16 @@
     return 1;
   }
 
-  proc open_layer(width, offset) {
-    if layer_depth >= 16 || field(18) != f32(0) || (field(16) != f32(0) && field(16) != f32(1)) {
+  proc valid_layer() {
+    if field(18) != f32(0) || (field(16) != f32(0) && field(16) != f32(1)) {
       return 1;
     }
     let cached = field(19) == f32(1);
-    if !cached && field(19) != f32(0) {
+    let mode = field(19);
+    if !cached && mode != f32(0) && mode != f32(3) && mode != f32(5) {
+      return 1;
+    }
+    if native_turn != 0 && mode == f32(0) && field(12) != f32(0) {
       return 1;
     }
     if cached {
@@ -94,12 +113,19 @@
       if field(6) < f32(0) || field(7) < field(6) {
         return 1;
       }
+    }
+    if native_turn == 0 && mode != f32(3) && mode != f32(5) {
       let low = fmin(fmin(field(12), field(13)), fmin(field(14), field(15)));
       let high = fmax(fmax(field(12), field(13)), fmax(field(14), field(15)));
       if low < f32(0) && high > f32(0) {
         return 1;
       }
     }
+    return 0;
+  }
+
+  proc open_layer(offset) {
+    let cached = field(19) == f32(1);
     let parent = layer_depth;
     layer_depth = layer_depth + 1;
     opener[layer_depth] = offset;
@@ -107,32 +133,45 @@
     ylo[layer_depth] = imax(ylo[parent], i64(floor32(field(25))));
     xhi[layer_depth] = imin(xhi[parent], -i64(floor32(-field(26))));
     yhi[layer_depth] = imin(yhi[parent], -i64(floor32(-field(27))));
-    if !cached && additive[plane[parent]] == 0 && field(11) == f32(1) && field(16) == f32(0)
-      && clip_rounded == 0 && field(7) == f32(0) && scissor() == 1 {
+    if layer_mode() == 0 && additive[plane[parent]] == 0 && field(11) == f32(1)
+      && field(16) == f32(0) && clip_rounded == 0 && field(7) == f32(0) && scissor() == 1 {
       plane[layer_depth] = plane[parent];
       return 0;
     }
-    if cached {
-      xlo[layer_depth] = imax(xlo[layer_depth], i64(floor32(field(0))));
-      ylo[layer_depth] = imax(ylo[layer_depth], i64(floor32(field(1))));
-      xhi[layer_depth] = imin(xhi[layer_depth], -i64(floor32(-(field(0) + field(2)))));
-      yhi[layer_depth] = imin(yhi[layer_depth], -i64(floor32(-(field(1) + field(3)))));
-    }
-    plane[layer_depth] = layer_depth;
-    additive[layer_depth] = i64(field(16));
-    if field(11) == f32(0) {
-      yhi[layer_depth] = ylo[layer_depth];
-    }
-    var y = ylo[layer_depth];
-    while y < yhi[layer_depth] {
-      var x = xlo[layer_depth];
-      while x < xhi[layer_depth] {
-        let pos = location(layer_depth, 4 * (y * width + x));
-        store64(linear, pos, 0u);
-        store64(linear, pos + 8, 0u);
-        x = x + 1;
+    let d = layer_depth;
+    if mapped != 0 {
+      let pos = offset / 8;
+      xlo[d] = i64(word(load32(targets, pos)));
+      ylo[d] = i64(word(load32(targets, pos + 4)));
+      xhi[d] = i64(word(load32(targets, pos + 8)));
+      yhi[d] = i64(word(load32(targets, pos + 12)));
+    } else {
+      if cached {
+        xlo[d] = imax(xlo[d], i64(floor32(field(0))));
+        ylo[d] = imax(ylo[d], i64(floor32(field(1))));
+        xhi[d] = imin(xhi[d], -i64(floor32(-(field(0) + field(2)))));
+        yhi[d] = imin(yhi[d], -i64(floor32(-(field(1) + field(3)))));
       }
-      y = y + 1;
+    }
+    plane[d] = d;
+    additive[d] = i64(field(16));
+    pool_start[d] = used_pixels;
+    if field(11) == f32(0) || xhi[parent] <= xlo[parent] || yhi[parent] <= ylo[parent]
+      || xhi[d] <= xlo[d] || yhi[d] <= ylo[d] {
+      yhi[d] = ylo[d];
+      return 0;
+    }
+    let w = xhi[d] - xlo[d];
+    let h = yhi[d] - ylo[d];
+    if used_pixels + w * h > 1048576 || charge(w, h) != 0 {
+      return 1;
+    }
+    used_pixels = used_pixels + w * h;
+    var cursor = pool_start[d] * 16;
+    while cursor < used_pixels * 16 {
+      store64(linear, cursor, 0u);
+      store64(linear, cursor + 8, 0u);
+      cursor = cursor + 16;
     }
     return 0;
   }
@@ -156,40 +195,125 @@
     return v;
   }
 
-  proc close_layer(width) {
-    if layer_depth == 0 {
-      return 1;
+  proc tap(d, x, y) {
+    if x < xlo[d] || y < ylo[d] || x >= xhi[d] || y >= yhi[d] {
+      return -1;
     }
-    let child = layer_depth;
-    layer_depth = layer_depth - 1;
-    if plane[child] != child {
+    return location(d, pixel_at(d, x, y));
+  }
+
+  proc fetch(pos, k, plus): f32 {
+    if pos < 0 {
+      return f32(0);
+    }
+    return resolved(pos + k, plus);
+  }
+
+  proc bilinear(a, b, c, d, k, plus, fx: f32, fy: f32): f32 {
+    let top = lerp(fetch(a, k, plus), fetch(b, k, plus), fx);
+    let bottom = lerp(fetch(c, k, plus), fetch(d, k, plus), fx);
+    return lerp(top, bottom, fy);
+  }
+
+  proc project_pixel(d, mode, x, y, px: f32, py: f32, cov: f32) {
+    if map_point(mode, px, py) == 0 {
       return 0;
     }
-    copybytes(packet, 0, group_data, opener[child], 128);
+    let half = f32(1) / f32(2);
+    let u = map_x - f32(xlo[d]) - half;
+    let v = map_y - f32(ylo[d]) - half;
+    if u <= -f32(1) || v <= -f32(1) || u >= f32(xhi[d] - xlo[d]) || v >= f32(yhi[d] - ylo[d]) {
+      return 0;
+    }
+    let i = xlo[d] + i64(floor32(u));
+    let j = ylo[d] + i64(floor32(v));
+    let fx = u - floor32(u);
+    let fy = v - floor32(v);
+    let a = tap(d, i, j);
+    let b = tap(d, i + 1, j);
+    let c = tap(d, i, j + 1);
+    let e = tap(d, i + 1, j + 1);
+    let plus = additive[d];
+    let alpha = bilinear(a, b, c, e, 12, plus, fx, fy);
+    if alpha <= f32(0) {
+      return 0;
+    }
+    return blend(pixel_at(plane[layer_depth], x, y), bilinear(a, b, c, e,
+      0, plus, fx, fy) * cov, bilinear(a, b, c, e, 4, plus, fx, fy) * cov,
+      bilinear(a, b, c, e, 8, plus, fx, fy) * cov, alpha * cov);
+  }
+
+  proc composite_pixel(d, mode, x, y) {
+    let half = f32(1) / f32(2);
+    let px = f32(x) + half;
+    let py = f32(y) + half;
+    let cov = field(11) * (clip_coverage(px, py) * layer_hole(px, py));
+    if cov <= f32(0) {
+      return 0;
+    }
+    if mode >= 2 {
+      return project_pixel(d, mode, x, y, px, py, cov);
+    }
+    let pos = location(d, pixel_at(d, x, y));
+    let plus = additive[d];
+    return blend(pixel_at(plane[layer_depth], x, y), resolved(pos, plus) * cov,
+      resolved(pos + 4, plus) * cov, resolved(pos + 8, plus) * cov, resolved(pos + 12,
+      plus) * cov);
+  }
+
+  proc resolve_layer(d) {
+    if yhi[d] <= ylo[d] {
+      return 0;
+    }
+    copybytes(packet, 0, group_data, opener[d], 128);
     if prepare_clip() != 0 {
       return 1;
     }
-    let half = f32(1) / f32(2);
-    let plus = additive[child];
-    var y = ylo[child];
-    while y < yhi[child] {
-      let py = f32(y) + half;
-      var x = xlo[child];
-      while x < xhi[child] {
-        let at = 4 * (y * width + x);
-        let pos = location(child, at);
-        let a = resolved(pos + 12, plus);
-        if a > f32(0) {
-          let px = f32(x) + half;
-          let cov = field(11) * (clip_coverage(px, py) * layer_hole(px, py));
-          if cov > f32(0) && blend(at, resolved(pos, plus) * cov, resolved(pos + 4,
-            plus) * cov, resolved(pos + 8, plus) * cov, a * cov) != 0 {
-            return 1;
-          }
+    let mode = layer_mode();
+    let p = layer_depth;
+    var l = imax(xlo[d], xlo[p]);
+    var t = imax(ylo[d], ylo[p]);
+    var r = imin(xhi[d], xhi[p]);
+    var b = imin(yhi[d], yhi[p]);
+    if mode >= 2 {
+      if prepare_map(mode) == 0 || map_bounds(mode, 0, f32(xlo[d] - 1), f32(ylo[d] - 1),
+        f32(xhi[d] + 1), f32(yhi[d] + 1)) == 0 {
+        return 0;
+      }
+      l = i64(floor32(fmax(f32(xlo[p]), fmin(f32(xhi[p]), map_left))));
+      t = i64(floor32(fmax(f32(ylo[p]), fmin(f32(yhi[p]), map_top))));
+      r = -i64(floor32(-fmin(f32(xhi[p]), fmax(f32(xlo[p]), map_right))));
+      b = -i64(floor32(-fmin(f32(yhi[p]), fmax(f32(ylo[p]), map_bottom))));
+    }
+    if l >= r || t >= b {
+      return 0;
+    }
+    if charge(r - l, b - t) != 0 {
+      return 1;
+    }
+    while t < b {
+      var x = l;
+      while x < r {
+        if composite_pixel(d, mode, x, t) != 0 {
+          return 1;
         }
         x = x + 1;
       }
-      y = y + 1;
+      t = t + 1;
     }
     return 0;
+  }
+
+  proc close_layer() {
+    if layer_depth == 0 {
+      return 1;
+    }
+    let d = layer_depth;
+    layer_depth = d - 1;
+    if plane[d] != d {
+      return 0;
+    }
+    let result = resolve_layer(d);
+    used_pixels = pool_start[d];
+    return result;
   }

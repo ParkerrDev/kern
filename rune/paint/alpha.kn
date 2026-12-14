@@ -11,6 +11,9 @@
   # Adding 2^23 gives binary32 unit spacing. At a half-integer where
   # nearest-even rounded down, Rune's positive roundf rounds up.
   proc alpha_byte(v: f32) {
+    if isnan(v) {
+      return 0;
+    }
     let scaled = saturate(v) * f32(255);
     let bias = f32(8388608);
     let n = (scaled + bias) - bias;

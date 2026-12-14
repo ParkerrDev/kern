@@ -1,0 +1,4 @@
+  var ink_left: f32;
+  var ink_top: f32;
+  var ink_right: f32;
+  var ink_bottom: f32;

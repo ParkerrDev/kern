@@ -45,7 +45,7 @@
       clip);
   }
 
-  proc render(width, height, kind) {
+  proc render(kind) {
     if kind == 12 {
       return 0;
     }
@@ -77,23 +77,30 @@
       turn_cos = turn_value(field(16), 1);
       # Test a turned glyph in its own coordinate frame. Its clip
       # remains in screen coordinates.
-      left = f32(0);
-      top = f32(0);
-      right = f32(width);
-      bottom = f32(height);
+      left = f32(xlo[layer_depth]);
+      top = f32(ylo[layer_depth]);
+      right = f32(xhi[layer_depth]);
+      bottom = f32(yhi[layer_depth]);
     }
-    let start = imax(first_center(left, width), xlo[layer_depth]);
-    let end = imin(first_center(right, width), xhi[layer_depth]);
-    var y = imax(first_center(top, height), ylo[layer_depth]);
-    let stop = imin(first_center(bottom, height), yhi[layer_depth]);
+    let d = layer_depth;
+    let start = first_center(left, xlo[d], xhi[d]);
+    let end = first_center(right, xlo[d], xhi[d]);
+    var y = first_center(top, ylo[d], yhi[d]);
+    let stop = first_center(bottom, ylo[d], yhi[d]);
+    if start >= end || y >= stop {
+      return 0;
+    }
+    if charge(end - start, stop - y) != 0 {
+      return 1;
+    }
     while y < stop {
       let py = f32(y) + half;
       var x = start;
       while x < end {
         let px = f32(x) + half;
         let clip = clip_coverage(px, py);
-        if clip > f32(0) && pixel(4 * (y * width + x), kind, px, py, w * half,
-          h * half, clip) != 0 {
+        if clip > f32(0) && pixel(pixel_at(plane[d], x, y), kind, px, py,
+          w * half, h * half, clip) != 0 {
           return 1;
         }
         x = x + 1;

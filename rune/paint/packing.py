@@ -71,6 +71,14 @@ def pack_clip(primitive, *, cpu=False):
     for i, width in enumerate(widths):
         delta = f(clip[i] - origin[i])
         half, offset = _edge(width, delta if i < 2 else -delta, cpu)
+        # Rune checks scissor eligibility before packing. Reserve negative
+        # zero for nonzero CPU layer widths that round to zero in binary16.
+        if (
+            cpu
+            and primitive.get("params", ZERO)[1] == 8
+            and half in (b"\0\0", b"\0\x80")
+        ):
+            half = b"\0\x80" if width else b"\0\0"
         halves.extend(half)
         offsets |= offset << (8 * i)
     return (*struct.unpack("<II", halves), offsets, _radii(clip, radii))

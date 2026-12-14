@@ -48,9 +48,9 @@ def record(t):
     )
 
 
-def execute(cmd, data, expected, label, status=0):
+def execute(cmd, data, expected, label, status=0, *, timeout=10):
     result = subprocess.run(
-        cmd, input=data, capture_output=True, check=False, timeout=10
+        cmd, input=data, capture_output=True, check=False, timeout=timeout
     )
     if result.returncode != status or result.stderr:
         raise AssertionError((cmd, label, result.returncode, result.stderr))

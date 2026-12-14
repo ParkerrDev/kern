@@ -16,7 +16,7 @@ from rune.paint.build import build, unit
 from rune.paint.capture import REVISION
 from rune.paint.demo import scene as mark
 from rune.paint.scene import HEADER, RECORD, pack
-from rune.paint.scenes import scenes, strips
+from rune.paint.scenes import ZERO, _paint, _scene, scenes, strips
 from rune.paint.test_coverage import execute
 
 
@@ -32,9 +32,23 @@ def rejects(corpus):
     yield pack(dict(limited, primitives=records[:-1]))
     yield pack(dict(limited, primitives=records[1:]))
     yield pack(dict(limited, primitives=[records[0], *records, records[-1]]))
-    for field, value in [(16, 0.5), (18, 1), (19, 3), (19, 5), (7, -1), (6, 2)]:
+    for field, value in [(16, 0.5), (18, 1), (19, 2), (19, 4), (7, -1), (6, 2)]:
         packet = pack(limited)
         yield damaged(packet, HEADER.size + 1 + 4 * field, "f", value)
+    turn = corpus["layer-turn-quarter"]
+    at = HEADER.size + len(turn["atlas"]["data"])
+    for field, value in [
+        (12, 1),
+        (13, float("nan")),
+        (14, 1000001),
+        (15, float("inf")),
+    ]:
+        yield damaged(pack(turn), at + 4 * field, "f", value)
+    project = corpus["layer-project-horizon"]
+    for field, value in [(8, float("inf")), (11, 1.125), (19, 3.125)]:
+        yield damaged(pack(project), at + 4 * field, "f", value)
+    yield arena_case(corpus, 1025)
+    yield arena_case(corpus, 1024, nested=True)
     packet = pack(corpus["raised-card"])
     for length in (0, 4, 12, 16, 39, 40, 41, 64, len(packet) - 1):
         yield packet[:length]
@@ -60,6 +74,7 @@ def rejects(corpus):
         (4, 23, -1),
         (5, 5, float("inf")),
         (10, 20, 0),
+        (10, 21, 0),
         (11, 22, -1),
     ]:
         data = pack(by_kind[kind])
@@ -72,6 +87,78 @@ def rejects(corpus):
         (124, 0x4B800000),
     ]:
         yield damaged(data, len(data) - RECORD.size + offset, "I", value)
+
+
+def arena_case(corpus, width, *, nested=False):
+    # One output pixel sees a very large source. All four neighbors of
+    # its inverse sample land on the two-by-two white square.
+    scene = corpus["layer-affine-identity"]
+    first, ink, _, end = scene["primitives"]
+    layer = dict(
+        first,
+        rect=[0, 0, width, 1024],
+        border=[1 / 2048, 0, 0, 1 / 1024],
+        uv=[0.25, 0, 0, 0],
+        clip=[0, 0, 1, 1],
+    )
+    square = dict(
+        ink,
+        rect=[511, 511, 2, 2],
+        fill=[1] * 4,
+        radii=[0] * 4,
+        border=[0] * 4,
+        clip=[0, 0, 2048, 1024],
+    )
+    items = [square]
+    if nested:
+        items = [dict(first, rect=[0, 0, 1, 1]), end, *items]
+    return pack(
+        dict(scene, width=1, height=1, clear=[0] * 4, primitives=[layer, *items, end])
+    )
+
+
+def work_boundary(cmd):
+    # Every layer clears w*h texels and resolves one destination pixel.
+    # 127*1024² + 8191*128 + 128 reaches the exact frame work cap.
+    def layer(w, h):
+        return _paint(
+            8,
+            (0, 0, w, h),
+            params=(0, 0, 3),
+            border=(1 / 8192, 0, 0, 1 / 8192),
+            fill=(0, 0, 0, 1),
+            clip=(0, 0, 1, 1),
+        )
+
+    end = _paint(9, ZERO, params=(0, 0, 0), fill=ZERO, border=ZERO)
+    items = [layer(1024, 1024), end] * 127 + [layer(8191, 128), end]
+    scene = _scene(*items, size=(1, 1))
+    execute(cmd, pack(scene), bytes(4), "exact pixel budget", timeout=60)
+    scene["clear"] = [0, 0, 0, 1]
+    execute(cmd, pack(scene), b"", "one extra pixel", 64, timeout=60)
+
+
+def invalid_turns(corpus):
+    scene = corpus["layer-turn-quarter"]
+    turn, ink, *tail = scene["primitives"]
+    for bad in (
+        dict(turn, turn=[0, 2, 2]),
+        dict(turn, turn=[1, 2]),
+        dict(turn, turn=[-1e-50, 1, 2]),
+        dict(turn, turn=[True, 1, 2]),
+        dict(turn, turn=[0.5, False, 1]),
+        dict(turn, turn=[1, 2, 1000001]),
+        dict(turn, uv=[float("nan"), 0, 0, 0]),
+        dict(turn, border=[1, -1, 0, 0]),
+        dict(turn, params=[0, 8, 0, 1]),
+        dict(turn, params=[0, 8, 0, 2], turn=None),
+        dict(ink, turn=[1, 2, 3]),
+    ):
+        try:
+            pack(dict(scene, primitives=[bad, ink, *tail]))
+        except ValueError:
+            continue
+        raise AssertionError(("adapter accepted invalid turn", bad))
 
 
 def offset_checks(cmd, square):
@@ -115,26 +202,28 @@ def atlas_corner(cmd, square):
 
 def test_scenes():
     fixture = json.loads((HERE / "frames.json").read_text())
-    corpus = dict(scenes(), strips=strips(), mark=mark())
+    corpus = dict(scenes(), strips=strips(), mark=mark(), transforms=mark(True))
     if fixture["revision"] != REVISION or corpus.keys() != fixture["cases"].keys():
         raise AssertionError("recapture the scene corpus")
+    invalid_turns(corpus)
     for arch, runner in TARGETS:
         with TemporaryDirectory() as tmp:
             path = Path(tmp) / "paint"
             build(unit(), arch, path)
             cmd = [*runner, path]
             native = 0
+            demos = {"mark": "paint.krs", "transforms": "transforms.krs"}
             for name, scene in corpus.items():
                 packet = pack(scene)
                 expected = fixture["cases"][name]
                 if hashlib.sha256(packet).hexdigest() != expected["input_sha256"]:
                     raise AssertionError((name, "input changed"))
                 if (
-                    name == "mark"
-                    and packet != (HERE.parents[1] / "docs" / "paint.krs").read_bytes()
+                    name in demos
+                    and packet != (HERE.parents[1] / "docs" / demos[name]).read_bytes()
                 ):
-                    raise AssertionError("published demo scene changed")
-                if name in {"strips", "mark"}:
+                    raise AssertionError((name, "published demo scene changed"))
+                if "rgba_sha256" in expected:
                     rgba = subprocess.check_output(cmd, input=packet, timeout=15)
                     if hashlib.sha256(rgba).hexdigest() != expected["rgba_sha256"]:
                         raise AssertionError((arch, name, "frame digest mismatch"))
@@ -145,6 +234,8 @@ def test_scenes():
                 if instance[4:] == packet[4:] and name != "effect-on-canvas":
                     execute(cmd, instance, rgba, (name, "instance"))
                     native += 1
+            execute(cmd, arena_case(corpus, 1024), b"\xff" * 4, "full layer arena")
+            work_boundary(cmd)
             offset_checks(cmd, corpus["square"])
             atlas_corner(cmd, corpus["square"])
             for i, packet in enumerate(rejects(corpus)):

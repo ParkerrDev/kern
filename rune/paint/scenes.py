@@ -243,6 +243,10 @@ def scenes():
         yield name, _scene(item, size=(6, 6))
 
     yield "clear", _scene(clear=INK)
+    yield (
+        "tiny-dashes",
+        _scene(_paint(10, params=(1, 0, 1), uv=(1e-38, 1e-38, 0, 0)), clear=INK),
+    )
     # The CPU renderer ignores effect marks. Its pixel inspector reports
     # an unsupported shader if the query intersects the effect's bounds.
     marker = _paint(12, (12, 9, 1, 1), border=(65535, 12345, 0, 0))
@@ -287,6 +291,7 @@ def scenes():
     )
 
     yield from layers()
+    yield from transforms()
 
 
 def layers():
@@ -328,6 +333,8 @@ def layers():
         ("round", group(clip_radii=CORNERS)),
         ("fractional", group(clip=(0.125, 1.625, 6.75, 6.125))),
         ("fade", group(fade=(2, -3, 3, 1))),
+        ("negative-zero", group(fade=(-0.0, 0, 0, 0))),
+        ("tiny-fade", group(fade=(1e-9, 0, 0, 0))),
     ]:
         yield "layer-" + name, _scene(scope, blue, red, blue, end, clear=INK)
     yield "layer-empty", _scene(halves, end, red, clear=INK)
@@ -368,4 +375,174 @@ def strips():
     mid = _paint(0, (61.5, 254.75, 128, 257), fill=RED, clip=canvas)
     return _scene(
         a, top, b, mid, mid, low, end, end, a, low, end, top, size=canvas[2:], clear=INK
+    )
+
+
+def transforms():
+    """Compare transformed layer composites with Rune's complete frame."""
+
+    def turn(angle, pivot=(4.25, 3.5), *, alpha=1, plus=0, **extra):
+        return _paint(
+            8,
+            ZERO,
+            params=(plus, 0, 0),
+            fill=(0, 0, 0, alpha),
+            border=ZERO,
+            turn=(angle, *pivot),
+            **extra,
+        )
+
+    def affine(matrix, offset=(0, 0), *, alpha=1, plus=0, **extra):
+        return _paint(
+            8,
+            ZERO,
+            params=(plus, 0, 3),
+            fill=(0, 0, 0, alpha),
+            border=matrix,
+            uv=(*offset, 0, 0),
+            **extra,
+        )
+
+    def project(matrix, *, alpha=1, plus=0, **extra):
+        a, b, tx, c, d, ty, g, h, i = matrix
+        return _paint(
+            8,
+            ZERO,
+            params=(plus, 0, 5),
+            fill=(g, h, i, alpha),
+            border=(a, b, c, d),
+            uv=(tx, ty, 0, 0),
+            **extra,
+        )
+
+    end = _paint(9, ZERO, params=(0, 0, 0), fill=ZERO, border=ZERO)
+    wide = (-16, -16, 24, 24)
+    blue = _paint(0, (0.25, 0.875, 6.5, 3.75), radii=CORNERS, clip=wide)
+    red = _paint(0, (3.625, 2.25, 3.5, 5.125), radii=SMOOTH, fill=RED, clip=wide)
+    origin = _paint(0, (-2.5, -1.375, 4.75, 3.5), fill=GREEN, clip=wide)
+    rotated = turn(-0.53125)
+    pivot = (4.5, 4)
+    plus = turn(0.375, plus=1, alpha=0.75)
+    slant = affine((1, 0.375, -0.25, 0.875), (-0.5, 1.625))
+    tilt = project((1.25, 0, 0.25, 0.125, 1.125, -0.5, 0.0625, -0.03125, 1))
+    for name, scope in [
+        ("turn-quarter", turn(math.pi / 2, pivot)),
+        ("turn-negative", rotated),
+        ("turn-half", turn(math.pi, pivot)),
+        ("turn-remote-pivot", turn(0.25, (-2.75, 1))),
+        (
+            "turn-fractional-clip",
+            turn(0.625, alpha=0.6875, clip=(1.125, 0.5, 7.75, 6.25)),
+        ),
+        ("turn-fade", turn(-0.25, fade=(2, -1, 3, 0), clip_radii=SMOOTH)),
+        ("turn-hole", turn(0.875, radii=(4, 3, 0.75, 2.5))),
+        ("affine-identity", affine((1, 0, 0, 1))),
+        ("affine-subpixel", affine((1, 0, 0, 1), (0.5, -0.25))),
+        ("affine-reflect", affine((-1, 0, 0, 1), (9, 0))),
+        ("affine-axis-swap", affine((0, 1, 1, 0))),
+        ("affine-shrink", affine((0.5, 0, 0, 0.375), (3, 1))),
+        ("affine-shear", slant),
+        ("affine-magnify", affine((1.875, -0.125, 0.25, 1.25), (-1.5, -2.25))),
+        ("affine-clipped", affine((0.875, 0, -0.25, 1), (0, 1), clip_radii=CORNERS)),
+        ("affine-singular", affine((1, 2, 0.5, 1))),
+        ("project-tilt", tilt),
+        ("project-shear", project((1, 0.375, -0.5, -0.25, 0.875, 1.625, 0, 0, 1))),
+        ("project-reflect", project((-1, 0, 8, 0, 1, 0, -0.03125, 0.0625, 1))),
+        (
+            "project-fade",
+            project(
+                (1, 0, 1, 0, 1, 1, 0.125, 0.0625, 1),
+                alpha=0.625,
+                fade=(2, 1.5, 2, -3),
+                clip_radii=CORNERS,
+            ),
+        ),
+        ("project-singular", project((1, 1, 0, 1, 1, 0, 0.125, 0, 1))),
+        ("project-behind", project((-1, 0, 0, 0, -1, 0, 0, 0, -1))),
+        # The source straddles w=0. Its projected bounds require polygon clipping.
+        ("project-horizon", project((1, 0, 0, 0, 1, 0, -0.25, 0, 1))),
+        ("project-corner", project((0.5, 0, 0, 0, 0.5, 0, -0.078125, -0.078125, 1))),
+        ("project-inverse-horizon", project((1, 0, 0, 0, 1, 0, 0.25, 0, 1))),
+    ]:
+        yield "layer-" + name, _scene(scope, blue, red, end, clear=INK)
+
+    # A tiny affine still samples the origin at the central pixel. A scaled
+    # identity homography projects all source points to their original positions.
+    for name, scale in (("below", 0.99e-6), ("above", 1.01e-6)):
+        scope = affine((scale, 0, 0, scale), (4.5, 3.5))
+        yield "layer-affine-cutoff-" + name, _scene(scope, origin, end)
+    for name, scale in (("below", 0.99e-4), ("above", 1.01e-4)):
+        scope = project((scale, 0, 0, 0, scale, 0, 0, 0, scale))
+        yield "layer-project-cutoff-" + name, _scene(scope, blue, red, end)
+
+    rounded = _paint(8, ZERO, params=(0, 0, 0), fill=(0, 0, 0, 1), border=CORNERS)
+    yield "layer-legacy-radii", _scene(rounded, blue, red, end, clear=INK)
+    yield (
+        "layer-turn-radii",
+        _scene(
+            dict(rounded, turn=[0.25, 4, 3], uv=[-1, 0, 55, 0]),
+            blue,
+            red,
+            end,
+            clear=INK,
+        ),
+    )
+    yield (
+        "layer-turn-depth",
+        _scene(
+            *([rotated, slant, tilt, rounded] * 4), blue, red, *([end] * 16), clear=INK
+        ),
+    )
+    yield "layer-turn-plus", _scene(plus, blue, red, blue, end, clear=INK)
+    yield (
+        "layer-affine-plus",
+        _scene(affine((1, 0, 0, 1), (0.5, 0.5), plus=1), red, red, blue, end),
+    )
+    yield (
+        "layer-project-plus",
+        _scene(project((1, 0, 1, 0, 1, 0, 0.0625, 0, 1), plus=1), blue, blue, red, end),
+    )
+    yield "layer-negative-source", _scene(affine((1, 0, 0, 1), (4, 3)), origin, end)
+    yield "layer-turn-negative-source", _scene(turn(math.pi / 2, (0, 3)), origin, end)
+    glyph = _paint(
+        2, (-1.625, -1.25, 4, 6), params=(0.375, 0, 0.75), uv=(0, 0, 5, 5), clip=wide
+    )
+    yield "layer-turn-glyph", _scene(turn(-0.6875, (4.5, 0)), glyph, end, clear=RED)
+
+    # Rune stores a turn and a cache on separate openers.
+    cache = _paint(
+        8,
+        (1.25, 0.75, 4.5, 5),
+        params=(0, 0, 1),
+        fill=(0, 0, 0, 1),
+        border=ZERO,
+        radii=(13, 5, 2, 40),
+        uv=(123, 0, 0, 0),
+    )
+    scissor = _paint(
+        8, ZERO, params=(0, 0, 0), fill=(0, 0, 0, 1), border=ZERO, clip=(1, 1, 6, 6)
+    )
+    yield "layer-turn-cached", _scene(rotated, cache, blue, red, end, end)
+    yield "layer-cached-turn", _scene(cache, rotated, blue, red, end, end)
+    yield "layer-scissor-turn", _scene(scissor, plus, blue, red, end, end)
+    yield "layer-turn-scissor", _scene(plus, scissor, blue, red, end, end)
+    yield "layer-turn-nested", _scene(rotated, blue, turn(1.25, (4, 5)), red, end, end)
+    yield (
+        "layer-project-affine-turn",
+        _scene(tilt, red, slant, blue, plus, red, blue, end, end, end),
+    )
+    yield (
+        "layer-turn-reuse",
+        _scene(tilt, blue, end, rotated, red, end, slant, origin, end),
+    )
+
+    # A 257-pixel row leaves 255 whole rows in the original strip buffer.
+    # Both sides of the boundary sample texels from the other side.
+    canvas = (0, 0, 257, 268)
+    scope = turn(0.1875, (128, 255), clip=canvas)
+    top = _paint(0, (70, 249, 118, 6), clip=canvas)
+    bottom = _paint(0, (70, 255, 118, 6), fill=RED, clip=canvas)
+    yield (
+        "layer-turn-strips",
+        _scene(scope, top, bottom, end, size=canvas[2:], clear=INK),
     )

@@ -7,21 +7,37 @@ import sys
 from pathlib import Path
 
 from .packing import pack_clip
+from .srgb import f
 
 HEADER = struct.Struct("<4s5I4f")
 RECORD = struct.Struct("<28f4I")
 FIELDS = ("rect", "radii", "fill", "border", "params", "uv", "clip")
 
 
-def record(primitive, *, cpu=True):
-    if primitive.get("turn") is not None:
-        raise ValueError("layer transforms require a compositor")
-    values = []
-    for name in FIELDS:
-        field = primitive[name]
-        if len(field) != 4:
-            raise ValueError(f"expected four {name} values")
-        values.extend(field)
+def components(vector, size, name):
+    if len(vector) != size or any(
+        type(x) not in (int, float) or not abs(x) <= 1e6 for x in vector
+    ):
+        raise ValueError(f"expected {size} bounded numeric {name} values")
+    return tuple(map(f, vector))
+
+
+def record(primitive, *, cpu=True, native_turn=False):
+    turn = primitive.get("turn")
+    values = [v for name in FIELDS for v in components(primitive[name], 4, name)]
+    plain = values[17] == 8 and values[19] == 0
+    if values[17] == 8 and values[19] not in (3, 5):
+        if values[19] not in (0, 1) or min(values[12:16]) < 0 < max(values[12:16]):
+            raise ValueError("invalid layer mode or mixed clip curves")
+        if native_turn:
+            if primitive.get("clip_radii") is None:
+                primitive = dict(primitive, clip_radii=values[12:16])
+            values[12:16] = [0] * 4
+    if turn is not None:
+        angle, x, y = components(turn, 3, "turn")
+        if not plain or angle == 0:
+            raise ValueError("expected a nonzero angle and pivot on a plain layer")
+        values[12:16] = [0, angle, x, y]
     return RECORD.pack(*values, *pack_clip(primitive, cpu=cpu))
 
 
@@ -40,11 +56,13 @@ def pack(scene, *, cpu=True):
     aw, ah = atlas["width"], atlas["height"]
     if not (1 <= aw <= 2048 and 1 <= ah <= 2048 and len(atlas["data"]) == aw * ah):
         raise ValueError("invalid atlas dimensions or data length")
-    header = HEADER.pack(
-        b"KRS1" if cpu else b"KRI1", w, h, count, aw, ah, *scene["clear"]
-    )
+    native_turn = not cpu or any(p.get("turn") is not None for p in primitives)
+    tag = b"KRI1" if not cpu else (b"KRS2" if native_turn else b"KRS1")
+    header = HEADER.pack(tag, w, h, count, aw, ah, *scene["clear"])
     return (
-        header + bytes(atlas["data"]) + b"".join(record(p, cpu=cpu) for p in primitives)
+        header
+        + bytes(atlas["data"])
+        + b"".join(record(p, cpu=cpu, native_turn=native_turn) for p in primitives)
     )
 
 

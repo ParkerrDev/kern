@@ -21,7 +21,12 @@ def capture(binary):
         file = Path(tmp) / "scene.json"
         renderer = Path(tmp) / "paint"
         build(unit(), "x86_64", renderer)
-        for name, scene in [*scenes(), ("strips", strips()), ("mark", mark())]:
+        for name, scene in [
+            *scenes(),
+            ("strips", strips()),
+            ("mark", mark()),
+            ("transforms", mark(True)),
+        ]:
             file.write_text(json.dumps(scene, allow_nan=False))
             packet = pack(scene)
             # Pixel reports are incomplete inside isolated layers and effects.
@@ -29,7 +34,9 @@ def capture(binary):
             if name.startswith("layer-") or name in {
                 "strips",
                 "effect-on-canvas",
+                "tiny-dashes",
                 "mark",
+                "transforms",
             }:
                 rgba = subprocess.check_output([renderer], input=packet, timeout=15)
             else:
@@ -37,11 +44,14 @@ def capture(binary):
                 for y in range(scene["height"]):
                     for x in range(scene["width"]):
                         rgba.extend(inspect(binary, file, x, y)["resolved_rgba"])
-            verify_frame(binary, file, rgba)
+            try:
+                verify_frame(binary, file, rgba)
+            except ValueError as error:
+                raise ValueError(f"full-frame mismatch in {name}") from error
             if name in cases:
                 raise ValueError(f"duplicate case {name}")
             cases[name] = {"input_sha256": hashlib.sha256(packet).hexdigest()}
-            if name in {"strips", "mark"}:
+            if len(rgba) > 4096:
                 cases[name]["rgba_sha256"] = hashlib.sha256(rgba).hexdigest()
             else:
                 cases[name]["rgba"] = rgba.hex()

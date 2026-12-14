@@ -21,12 +21,14 @@ theorem headerWord (tagged : Bool) (i : Nat) (word : i < (if tagged then 10 else
     4*i + 4 ≤ header tagged ∧ header tagged ≤ 128 := by
   cases tagged <;> simp [header] at * <;> omega
 
-/- KRS1 and KRI1 cannot be untagged viewport widths. The
+/- KRS1, KRS2 and KRI1 cannot be untagged viewport widths. The
    second receive reuses the packet buffer starting at byte zero. -/
 theorem tagDistinct (w : Nat) (width : w ≤ 4096) :
     75 + 256*82 + 65536*83 + 16777216*49 = 827544139 ∧
     75 + 256*82 + 65536*73 + 16777216*49 = 826888779 ∧
-    w ≠ 827544139 ∧ w ≠ 826888779 := by omega
+    75 + 256*82 + 65536*83 + 16777216*50 = 844321355 ∧
+    827544139 ≠ 826888779 ∧ 844321355 ≠ 827544139 ∧ 844321355 ≠ 826888779 ∧
+    w ≠ 844321355 ∧ w ≠ 827544139 ∧ w ≠ 826888779 := by omega
 
 theorem headerChunk (i : Nat) (valid : i < 10) :
     (i < 3 ∧ 4*i + 4 ≤ 12) ∨
@@ -256,7 +258,7 @@ theorem borderBounds (edge fill ring under hide : Int)
   exact Int.le_trans total (by grind)
 
 /- The renderer replays the same group in strips of whole rows. Its
-   largest possible pixel offset fits a single plane at every width.
+   largest possible pixel offset fits the strip budget at every width.
    The final strip may end early. Bounds are exclusive on the right. -/
 theorem stripRows (width : Nat) (pos : 0 < width) (cap : width ≤ 4096) :
     0 < 65536 / width ∧ 65536 / width * width ≤ 65536 :=
@@ -272,17 +274,132 @@ theorem stripPixel (w top x y : Nat) (column : x < w) (first : top ≤ y)
   have c := Nat.div_mul_le_self 65536 w
   omega
 
-def planeAddress (plane pixel : Nat) := (plane-1)*1048576 + pixel*16
+/- A local layer has a signed world-space origin. The arena cursor p
+   counts pixels before this allocation. Root frame storage is separate.
+   Arithmetic here starts after validating bounds and the area limit. -/
+structure Plane where
+  left : Int
+  top : Int
+  width : Nat
+  height : Nat
 
-theorem planeAccess (p i : Nat) (live : 1 ≤ p ∧ p ≤ 16) (valid : i < 65536) :
-    (p-1)*1048576 ≤ planeAddress p i ∧ planeAddress p i + 16 ≤ p*1048576 ∧
-    p*1048576 ≤ 16777216 := by
+def Plane.area (s : Plane) := s.width * s.height
+
+def Plane.contains (s : Plane) (x y : Int) : Prop :=
+  s.left ≤ x ∧ x < s.left + s.width ∧ s.top ≤ y ∧ y < s.top + s.height
+
+instance (s : Plane) (x y : Int) : Decidable (s.contains x y) := by
+  unfold Plane.contains
+  infer_instance
+
+def planeAddress (p : Nat) (s : Plane) (x y : Int) : Int :=
+  16 * (p + (y - s.top) * s.width + (x - s.left))
+
+/- Before testing the arena budget the dimension product is evaluated
+   on the entire permitted range of mapped edges, from -2^23 to 2^23. -/
+theorem areaCheck (w h charged : Nat) (width : w ≤ 2^24) (height : h ≤ 2^24)
+    (prior : charged ≤ 134217728) : charged + w*h < 2^63 := by
+  have product := Nat.mul_le_mul width height
+  omega
+
+def pixelAt (s : Plane) (x y : Int) : Int :=
+  4 * ((y - s.top) * s.width + x - s.left)
+
+theorem location (p : Nat) (s : Plane) (x y : Int) :
+    ↑p * 16 + pixelAt s x y * 4 = planeAddress p s x y := by
+  unfold pixelAt planeAddress
+  omega
+
+theorem planeAccess (p : Nat) (s : Plane) (x y : Int)
+    (fits : p + s.area ≤ 1048576) (valid : s.contains x y) :
+    16 * (p : Int) ≤ planeAddress p s x y ∧
+    planeAddress p s x y + 16 ≤ 16 * (↑(p + s.area) : Int) ∧
+    16 * (↑(p + s.area) : Int) ≤ 16777216 := by
+  unfold Plane.contains at valid
+  have row : 0 ≤ y - s.top := by omega
+  have next : y - s.top + 1 ≤ s.height := by omega
+  have lo := Int.mul_nonneg row (Int.natCast_nonneg s.width)
+  have hi := Int.mul_le_mul_of_nonneg_right next (Int.natCast_nonneg s.width)
+  rw [Int.add_mul, Int.one_mul, Int.mul_comm (↑s.height : Int)] at hi
+  have area : (↑s.area : Int) = (s.width : Int) * s.height := by
+    simp [Plane.area]
   unfold planeAddress
   omega
 
-theorem separatePlanes (p q i j : Nat) (pLive : 1 ≤ p) (nested : p < q)
-    (valid : i < 65536) : planeAddress p i + 16 ≤ planeAddress q j := by
-  unfold planeAddress
+theorem pixelIntermediate (p : Nat) (s : Plane) (x y : Int)
+    (origin : -(2^23) ≤ s.left ∧ s.left ≤ 2^23)
+    (fits : p + s.area ≤ 1048576) (valid : s.contains x y) :
+    let partialRow := (y - s.top) * s.width + x
+    (-(2^63) ≤ partialRow) ∧ partialRow < 2^63 ∧
+    0 ≤ pixelAt s x y ∧ pixelAt s x y * 4 < 16777216 := by
+  have bounds := planeAccess p s x y fits valid
+  have eq := location p s x y
+  dsimp
+  unfold pixelAt at *
+  omega
+
+theorem clearStep (p area i : Nat) (fits : p + area ≤ 1048576) (current : i < area) :
+    let cursor := 16 * (p+i)
+    16*p ≤ cursor ∧ cursor+8+8 ≤ 16*(p+area) ∧ cursor+16 ≤ 16777216 ∧
+    cursor+16 = 16*(p+(i+1)) := by
+  dsimp
+  omega
+
+/- Live, isolated allocations in stack order, newest first. Inline
+   layers reuse an existing plane and take no space on this stack. -/
+def occupied (stack : List Plane) : Nat := (stack.map Plane.area).sum
+
+theorem pushPop (stack : List Plane) (s : Plane) (fits : occupied stack + s.area ≤ 1048576) :
+    occupied (s :: stack) = occupied stack + s.area ∧ occupied (s :: stack) ≤ 1048576 ∧
+    occupied (s :: stack) - s.area = occupied stack := by
+  simp [occupied] at *
+  omega
+
+/- The new plane starts past every ancestor, including ancestors below
+   other live planes. Their texels occupy disjoint 16-byte ranges. -/
+theorem separatePlanes (above below : List Plane) (s child : Plane) (x y u v : Int)
+    (fits : occupied (above ++ s :: below) + child.area ≤ 1048576)
+    (parentHit : s.contains x y) (childHit : child.contains u v) :
+    planeAddress (occupied below) s x y + 16 ≤
+      planeAddress (occupied (above ++ s :: below)) child u v := by
+  have order : occupied below + s.area ≤ occupied (above ++ s :: below) := by
+    simp [occupied, List.sum_append]
+    omega
+  have parent := planeAccess (occupied below) s x y (by omega) parentHit
+  have current := planeAccess _ child u v fits childHit
+  omega
+
+def guardedTap (p : Nat) (s : Plane) (x y : Int) : Int :=
+  if s.contains x y then planeAddress p s x y else -1
+
+/- Each of four bilinear taps either produces the transparent sentinel
+   or allows all four channel reads within the same live allocation.
+   The sign check precedes adding the channel offset in fetch. -/
+theorem bilinearAccess (p : Nat) (s : Plane) (x y : Int) (dx dy : Fin 2) (k : Fin 4)
+    (fits : p + s.area ≤ 1048576) :
+    let u := x + ↑dx.val
+    let v := y + ↑dy.val
+    let pos := guardedTap p s u v
+    let byte := pos + 4 * (k.val : Int)
+    (¬s.contains u v ∧ pos = -1) ∨
+    (s.contains u v ∧ 0 ≤ pos ∧ 16 * (p : Int) ≤ byte ∧
+     byte + 4 ≤ 16 * (↑(p + s.area) : Int) ∧ byte + 4 ≤ 16777216) := by
+  by_cases hit : s.contains (x + ↑dx.val) (y + ↑dy.val)
+  · have safe := planeAccess p s _ _ fits hit
+    simp [guardedTap, hit]
+    omega
+  · simp [guardedTap, hit]
+
+def planOffset (i : Nat) := (128 * i) / 8
+
+theorem planEntry (i : Nat) (valid : i < 65536) :
+    planOffset i = 16 * i ∧ planOffset i + 16 ≤ 1048576 := by
+  unfold planOffset
+  omega
+
+theorem planSeparation (i j : Nat) (ordered : i < j) :
+    planOffset i + 16 ≤ planOffset j := by
+  unfold planOffset
   omega
 
 theorem groupOffset (i count : Nat) (cap : count ≤ 65536) (live : i < count) :

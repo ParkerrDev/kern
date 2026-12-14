@@ -23,15 +23,21 @@ def unit(outline=None):
   var turn_sin:f32;
   var turn_cos:f32;
   var cpu_clip;
-""" + (HERE / "clip_storage.kn").read_text() + (HERE / "surfaces.kn").read_text()
+""" + "".join(
+            (HERE / (name + ".kn")).read_text()
+            for name in ("clip_storage", "surfaces", "map_storage", "ink_storage")
+        )
         files = (
             "scalars",
             "distance",
             "clip",
+            "trig",
+            "transform",
+            "footprint",
+            "plan",
             "composite",
             "shadow",
             "power",
-            "trig",
             "boxes",
             "glyph",
             "strokes",

@@ -30,7 +30,7 @@ For [Rune CPU scenes](https://github.com/anomalyco/rune/tree/6310d14246e7dc3955f
 
 | Bytes | Meaning |
 | --- | --- |
-| 0 to 3 | ASCII `KRS1` for CPU reference clips or `KRI1` for device clips |
+| 0 to 3 | ASCII `KRS1` or `KRS2` for CPU reference clips, or `KRI1` for device clips |
 | 4 to 23 | Five unsigned 32-bit integers giving width, height, record count, atlas width and atlas height |
 | 24 to 39 | Four binary32 values giving premultiplied linear RGBA for the clear color |
 | From 40 | One byte per atlas texel in row order, then exactly the declared number of 128-byte records |
@@ -43,12 +43,30 @@ Atlas dimensions are 1 through 2,048 on each axis. A single zero byte represents
 | 1, 3 | [Outer and inset shadows](shadow.kn), including holes, band windows and signed spread |
 | 2 | [Glyph masks](glyph.kn) with direct or bilinear sampling, rotation, a coverage exponent and transparent out-of-atlas reads |
 | 5, 6, 10 | [Strokes, dashed rings and text decoration](strokes.kn) and [triangles](coverage.kn) with per-edge smoothing |
-| 8, 9 | [Untransformed layer scopes](composite.kn) with clipping, opacity, additive blending, cutouts and cached bounds |
+| 8, 9 | [Layer scopes](composite.kn) with clipping, opacity, additive blending, cutouts and cached bounds |
 | 12 | Empty effect slots, following the reference renderer. No custom shader runs. |
 
-A [group](instances.kn) can nest 16 levels. A simple opaque scissor draws into its parent. Other layers store linear binary32 channels until composition. Each strip contains at most 65,536 pixels, so the renderer reserves 16 MiB for these surfaces regardless of canvas size. The remaining large reservations are 64 MiB for output, 8 MiB for group records and 4 MiB for the atlas. These are address-space limits. Resident memory depends on the pages touched. Cached bounds constrain drawing within a frame. There is no persistent cache between frames.
+### Transformed layers
 
-The renderer rejects unsupported kind tags and layer modes, including affine and perspective transforms. The JSON adapter rejects layer turns. Other gaps include blur on layers, images, external effects, GPU execution, input provenance, full application rendering and exact behavior at every floating-point boundary. Record checks cover the Kern input contract. A malformed JSON scene may fail at a different step than upstream.
+![Rotation, shear and perspective applied to the same Kern mark](../../docs/transforms.png)
+
+The [second scene](../../docs/transforms.krs) contains 39 records. The same triangles, shadow and gradient pass through three different [maps](transform.kn). To regenerate and compare the published files, use the executable from the first example.
+
+```sh
+python3 -B -m rune.paint.demo --transforms > build/transforms.json
+python3 -B -m rune.paint.scene build/transforms.json > build/transforms.krs
+cmp docs/transforms.krs build/transforms.krs
+build/paint-scene < build/transforms.krs > build/transforms.rgba
+magick docs/transforms.png -depth 8 rgba:- | cmp - build/transforms.rgba
+```
+
+A plain layer with a turn uses Rune's [native layout](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-paint/src/instance.rs#L392-L398). Its border contains zero, the clockwise angle in radians and the two pivot coordinates. The adapter selects `KRS2` for CPU scenes with turns. In `KRS2` and `KRI1`, plain layer clip radii live in the packed clip word. Older `KRS1` streams may repeat them in the border. Mode 3 carries an affine transform and mode 5 carries a homography. Mode 2 is reserved for shaders and rejected.
+
+The [planner](plan.kn) maps the visible frame into each child's coordinates, then combines the [primitive bounds](footprint.kn) as it closes each group. The compositor samples the four nearest texels in linear light. It uses transparent black outside the source and applies additive saturation before interpolation. Singular transforms and samples behind the camera contribute nothing. A simple opaque scissor can draw directly into its parent. CPU layer fades retain the distinction between exact zero and a nonzero width that rounds to binary16 zero. The latter uses the negative zero bit pattern to prevent an incorrect scissor shortcut.
+
+A [group](instances.kn) can nest 16 levels. Groups without transforms replay in strips of at most 65,536 pixels. A transformed group can sample across strip boundaries, so all its live surfaces must fit together in 1,048,576 pixels of linear RGBA (16 MiB). Closing a layer releases its space for the next sibling. The renderer rejects planned edges outside ±8,388,608 and caps clearing, shading and composition at 134,217,728 pixel visits per frame. Other address-space reservations include 64 MiB for output, 8 MiB for group records, 4 MiB for the atlas and 1 MiB for plans. Resident memory depends on the pages touched.
+
+Cached bounds constrain drawing within one frame. Remaining gaps include persistent caching, larger transformed groups, blur on layers, images, external effects, GPU execution, input provenance, full application rendering and exact behavior at every floating-point boundary. Record checks cover the Kern input contract. A malformed JSON scene may fail at a different step than upstream.
 
 ### Compare with Rune
 
@@ -58,15 +76,16 @@ lean -j1 -DwarningAsError=true proofs/Scene.lean
 uv run --with blake3==1.0.8 python -B -m rune.paint.capture_scenes .research/rune > build/frames.json
 cmp rune/paint/frames.json build/frames.json
 uv run --with blake3==1.0.8 python -B -m rune.paint.compare_scenes .research/rune
+uv run --with blake3==1.0.8 python -B -m rune.paint.compare_scenes .research/rune --layers
 ```
 
-The [offline suite](test_scenes.py) matched 99 scenes on x86-64 Linux and emulated ARM64 Linux, including a depth-16 group and a 257 by 516 canvas spanning three strips. It also replays 93 matching layouts through the device clip path, exercises both offset scales, reads the last texel of a 2,048 by 2,048 atlas and rejects 49 malformed streams without emitting a partial frame.
+The [offline suite](test_scenes.py) matched 149 scenes on x86-64 Linux and emulated ARM64 Linux, including a depth-16 group and a 257 by 516 canvas spanning three strips. It also replays 138 matching layouts through the device clip path, exercises both offset scales, reads the last texel of a 2,048 by 2,048 atlas and rejects 59 malformed or over-budget streams without emitting a partial frame. A separate boundary check accepts exactly 134,217,728 pixel visits and rejects one more when the clear color changes.
 
-The [capture](capture_scenes.py) checks every frame against the BLAKE3 digest printed by the pinned Rune executable. For 81 scenes it also reconstructs the bytes from Rune's pixel reports. That inspector cannot resolve all effects or isolated layers. For those scenes and the two large frames, capture uses Kern bytes only after matching the independent full-frame digest. The [fixture](frames.json) stores the exact stream hash and either RGBA bytes or a SHA-256 digest of the large frame.
+The [capture](capture_scenes.py) checks every frame against the BLAKE3 digest printed by the pinned Rune executable. For 81 scenes it also reconstructs the bytes from Rune's pixel reports. The inspector disagrees with the full renderer on a tiny dash period and cannot resolve all effects or isolated layers. For those scenes and larger frames, capture uses Kern bytes only after matching the independent full-frame digest. The [fixture](frames.json) stores the exact stream hash and either RGBA bytes or a SHA-256 digest of the large frame.
 
-The [separate generated comparison](compare_scenes.py) uses Rune's own `--seed` and `--save`. Both targets matched seeds 0 through 255, a total of 1,048,576 pixels per target. This generator exercises kinds 0 through 4. These checks measure agreement on fixed inputs, without timing or scoring the languages.
+The [separate generated comparison](compare_scenes.py) uses Rune's own `--seed` and `--save`. Both targets matched seeds 0 through 255, a total of 1,048,576 pixels per target. The generator exercises kinds 0 through 4. With `--layers`, the harness wraps those same inputs in one to three layers and invokes Rune again. Both targets matched all 256 new full-frame digests across 171 rotations, 171 affine transforms and 169 perspective transforms. These checks measure agreement on fixed inputs, without timing or scoring the languages.
 
-[Lean](../../proofs/Scene.lean) checks packet and atlas address ranges, work buffers, strip progress, isolation between planes and arithmetic bounds for clipping and borders. The models assume validated dimensions and exact arithmetic for the normalized products. They leave the correspondence to binary32 instructions, the full compositor and system calls open. The [distance](distance.kn), [shadow](shadow.kn), [power](power.kn) and [trigonometric](trig.kn) routines adapt the relevant numerical paths from Rust libm 0.2.16. Each file retains its source notice.
+[Lean](../../proofs/Scene.lean) checks packet and atlas address ranges, work buffers, strip progress, signed layer origins, isolation between live allocations, four guarded bilinear reads and arithmetic bounds for clipping and borders. The models assume validated dimensions and exact arithmetic for the normalized products. They leave the correspondence to binary32 instructions, the full compositor and system calls open. The [distance](distance.kn), [shadow](shadow.kn), [power](power.kn) and [trigonometric](trig.kn) routines adapt the relevant numerical paths from Rust libm 0.2.16. Each file retains its source notice.
 
 ## Render a frame
 

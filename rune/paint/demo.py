@@ -1,5 +1,6 @@
 """Build the site's three views of Kern's mark from a single triangulation."""
 
+import argparse
 import json
 
 from forms.solid import extrude
@@ -44,12 +45,12 @@ def wire(a, b, outer):
     )
 
 
-def contour(stage, points):
+def contour(stage, points, x_origin):
     mesh = extrude(points, 1)
 
     def at(i):
         x, y, _ = mesh.vertices[i]
-        return 40 + 240 * stage + 4 * x, 48 + 4 * y
+        return x_origin + 4 * x, 48 + 4 * y
 
     edges = {}
     for face in mesh.faces:
@@ -83,10 +84,40 @@ def contour(stage, points):
                 )
 
 
-def scene():
+def projection(column):
+    # Keep each transform centered on its icon in device pixels.
+    cx, cy = 120 + 240 * column, 128
+    box = (cx - 80, cy - 80, 160, 160)
+    if column == 0:
+        return paint(8, box, params=(0, 0, 0), fill=(0, 0, 0, 1), turn=(-0.375, cx, cy))
+    if column == 1:
+        return _paint(
+            8,
+            box,
+            clip=VIEW,
+            params=(0, 0, 3),
+            fill=(0, 0, 0, 1),
+            border=(1, -0.3125, 0, 1),
+            uv=(0.3125 * cy, 0, 0, 0),
+        )
+    g, h = 1 / 448, -1 / 1024
+    i = 1 - g * cx - h * cy
+    a, b, c, d = 0.85, -0.1, 0.1, 0.88
+    matrix = (a + cx * g, b + cx * h, c + cy * g, d + cy * h)
+    shift = (cx * i - a * cx - b * cy, cy * i - c * cx - d * cy, 0, 0)
+    return _paint(
+        8, box, clip=VIEW, params=(0, 0, 5), fill=(g, h, i, 1), border=matrix, uv=shift
+    )
+
+
+def scene(transformed=False):
     ink = []
-    for stage in range(3):
-        x = 40 + 240 * stage
+    end = paint(9, ZERO, fill=ZERO, params=(0, 0, 0))
+    for column in range(3):
+        x = 40 + 240 * column
+        stage = 2 if transformed else column
+        if transformed:
+            ink.append(projection(column))
         rect = (x, 48, 160, 160)
         if stage < 2:
             ink.append(
@@ -122,11 +153,15 @@ def scene():
             )
             ink.append(paint(4, rect, fill=color("ddffa8"), uv=color("ade758")))
         for points in POLYGONS:
-            ink.extend(contour(stage, points))
+            ink.extend(contour(stage, points, x))
         if stage == 2:
-            ink.append(paint(9, ZERO, fill=ZERO, params=(0, 0, 0)))
+            ink.append(end)
+        if transformed:
+            ink.append(end)
     return _scene(*ink, size=SIZE, clear=color("111610"))
 
 
 if __name__ == "__main__":
-    print(json.dumps(scene(), indent=2))
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--transforms", action="store_true")
+    print(json.dumps(scene(cli.parse_args().transforms), indent=2))

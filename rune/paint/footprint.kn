@@ -1,0 +1,52 @@
+  # Primitive bounds for a parent layer, following rune-ref/src/layer.rs.
+  # Copyright (c) 2026 Anomaly. MIT license in rune/LICENSE.
+  proc footprint(kind) {
+    let x = field(0);
+    let y = field(1);
+    let w = field(2);
+    let h = field(3);
+    var left = x;
+    var top = y;
+    var right = x + w;
+    var bottom = y + h;
+    if kind == 2 {
+      let radians = field(16);
+      if radians != f32(0) {
+        let sn = fabs(turn_value(radians, 0));
+        let cs = fabs(turn_value(radians, 1));
+        let span_x = cs * w + sn * h;
+        let span_y = sn * w + cs * h;
+        left = x + (w - span_x) / f32(2);
+        top = y + (h - span_y) / f32(2);
+        right = left + span_x;
+        bottom = top + span_y;
+      }
+    } else {
+      var grow = f32(1);
+      if kind == 0 || kind == 4 || kind == 10 || kind == 11 {
+        grow = grow + field(18) * f32(2);
+      }
+      if kind == 1 {
+        grow = grow + field(18) * f32(3);
+      }
+      if kind == 12 {
+        grow = grow + field(18);
+      }
+      left = x - grow;
+      top = y - grow;
+      # Round x+w before growing. Quad sampling rounds the padded span instead.
+      right = right + grow;
+      bottom = bottom + grow;
+      if (kind == 0 || kind == 1) && field(22) < f32(0) {
+        left = fmax(left, x + field(20));
+        top = fmax(top, y + field(21));
+        right = fmax(fmin(right, x - field(22)), left);
+        bottom = fmax(fmin(bottom, y + field(23)), top);
+      }
+    }
+    ink_left = fmax(left, clip_bounds[0]);
+    ink_top = fmax(top, clip_bounds[1]);
+    ink_right = fmin(right, clip_bounds[2]);
+    ink_bottom = fmin(bottom, clip_bounds[3]);
+    return 0;
+  }

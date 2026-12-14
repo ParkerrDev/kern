@@ -1,0 +1,12 @@
+  var map_x: f32;
+  var map_y: f32;
+  var map_left: f32;
+  var map_top: f32;
+  var map_right: f32;
+  var map_bottom: f32;
+  var map_sine: f32;
+  var map_cosine: f32;
+  var map_det: f64;
+
+  # Forward and inverse row-major matrices for the current layer.
+  words map_matrix: f64[18];

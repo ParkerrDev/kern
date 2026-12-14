@@ -19,7 +19,7 @@
     "id": "SPEED",
     "goal": "Beat C build and execution time, target 100 times Rust build speed and explore 10,000 times Rust feedback speed.",
     "evidence": "docs/measurements.md",
-    "remaining": "Compare cold, warm and incremental work with equal obligations. Measure check latency separately. Include solver time, linking, startup, binary size and peak memory. Report losses on each task.",
+    "remaining": "Compare cold, warm and incremental work with equal obligations. Measure check latency separately. Include solver time, linking, startup, binary size and peak memory. Test the exploratory 10,000 times Python runtime target on equivalent tasks. Report losses on each task.",
     "status": "OPEN",
     "progress": "The public studies measure builds, launches, executable sizes and runtime. The small program pilot and the larger build studies cover different workloads."
   },
@@ -99,15 +99,15 @@
     "id": "RUNE",
     "goal": "Rewrite all of Rune in Kern and match the public behavior of every workspace member.",
     "evidence": "rune/README.md",
-    "remaining": "Verify the complete API, application lifecycle, rendering, accessibility, editing, device services, tools and examples against the pinned source. Track host code separately.",
+    "remaining": "Verify every workspace member against the pinned source. Extend the CPU renderer to images, layer blur and custom effects. Check GPU behavior, application lifecycle, accessibility, editing, device services, tools and examples. Track host code separately.",
     "status": "OPEN",
-    "progress": "The Lights and Todo examples run on GTK, AppKit and Win32. Todo matches 44 settled scenarios captured from upstream Rune. On x86-64 Linux and emulated ARM64 Linux, Kern matched 256 frames from Rune’s generator, covering 1,048,576 pixels per target. Separate tests cover nested layers, shadows, glyphs, gradients, strokes, triangles and two clip encodings. Library tests cover keyboard focus, pointer capture, gestures and parts of layout, drawing, input composition, line justification and texture caching."
+    "progress": "The Lights and Todo examples run on GTK, AppKit and Win32. Todo matches 44 settled scenarios captured from upstream Rune. On x86-64 Linux and emulated ARM64 Linux, Kern matched 256 frames from Rune’s generator, covering 1,048,576 pixels per target. Both targets also matched all 256 versions with one to three layers of rotation, affine or perspective transforms. Another 149 scenes cover individual effects, nested layers and two replayable examples. The renderer rejected 59 malformed or over-budget streams without emitting partial output. Library tests cover keyboard focus, pointer capture, gestures and parts of layout, drawing, input composition, line justification and texture caching."
   },
   {
     "id": "PORTS",
     "goal": "Support native development and application delivery on Windows, Linux and macOS across hardware families.",
     "evidence": "rune/README.md",
-    "remaining": "Extend the desktop examples to full compilers, task runtimes, general window support and packaging. Exercise real pointer, keyboard and assistive input on every OS. Test real devices, OS versions, CPU extensions and GPU families separately.",
+    "remaining": "Bring bounded task input and output to Windows and macOS so the same renderer can run there. Extend the desktop examples to full compilers, general window support and packaging. Exercise real pointer, keyboard and assistive input on every OS. Test real devices, OS versions, CPU extensions and GPU families separately.",
     "status": "OPEN",
     "progress": "Five console programs and the Lights and Todo apps passed native checks on x86-64 and ARM64 for Linux, macOS and Windows. The application checks run without a display. Interactive testing covers Linux. Paired Linux measurements compare the per-call integrity check in both apps on both CPUs."
   }
