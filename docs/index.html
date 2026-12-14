@@ -625,7 +625,7 @@
         <div class="label">Native applications</div>
         <h2 id="ports-title">One spec, six builds.</h2>
         <p>An agent can change the instructions for a different CPU while keeping the same rule for the result.</p>
-        <p>Two Rune apps and seven console programs ran on all six targets. The compiler runs on x86&#8209;64 Linux.</p>
+        <p>Two Rune apps, seven console programs and the Rune CPU renderer ran on all six targets. The compiler runs on x86&#8209;64 Linux.</p>
         <label for="port-program">Compare executable sizes</label>
         <div class="selectbox">
           <select id="port-program">
@@ -661,12 +661,21 @@
         <a class="textlink" href="https://github.com/ParkerrDev/kern/tree/master/native/desktop">Build console programs<svg class="i"><use href="#external"/></svg></a>
         <figure id="paint">
           <img src="paint.png" loading="lazy" width="720" height="256" alt="The Kern mark as an outline, a triangle mesh and a shaded green icon">
-          <figcaption class="caption">Kern drew this frame from 51 Rune records. All 184,320 pixels matched Rune on x86-64 Linux and emulated ARM64 Linux. <a href="paint.krs" download>Download the scene</a> · <a href="https://github.com/ParkerrDev/kern/tree/master/rune/paint#replay-the-kern-mark">Replay it</a></figcaption>
+          <figcaption class="caption">Kern drew this frame from 51 Rune records. All 184,320 pixels matched Rune on each of the six targets. <a href="paint.krs" download>Download the scene</a> · <a href="https://github.com/ParkerrDev/kern/tree/master/rune/paint#replay-the-kern-mark">Replay it</a></figcaption>
         </figure>
+        <p class="caption">On each target, the renderer matched 149 Rune frames (580,136 pixels) and rejected 59 malformed inputs. <a href="https://github.com/ParkerrDev/kern/actions/runs/49239745673">Native runs</a> · <a href="paint-replay.json">Results by target</a></p>
+        <details id="paint-downloads">
+          <summary>Download the Rune renderer</summary>
+          <p class="caption">Render both scenes from the command line. Each ZIP includes the program, Kern source, scenes and expected pixel hashes. These experimental builds have no publisher signature.</p>
+          <div><span>Linux</span><a href="downloads/paint/paint-x86_64-linux.zip" download aria-label="Download Paint for Linux x86-64">x86-64</a><a href="downloads/paint/paint-aarch64-linux.zip" download aria-label="Download Paint for Linux ARM64">ARM64</a></div>
+          <div><span>macOS</span><a href="downloads/paint/paint-x86_64-macos.zip" download aria-label="Download Paint for macOS x86-64">x86-64</a><a href="downloads/paint/paint-aarch64-macos.zip" download aria-label="Download Paint for macOS ARM64">ARM64</a></div>
+          <div><span>Windows</span><a href="downloads/paint/paint-x86_64-windows.zip" download aria-label="Download Paint for Windows x86-64">x86-64</a><a href="downloads/paint/paint-aarch64-windows.zip" download aria-label="Download Paint for Windows ARM64">ARM64</a></div>
+          <p class="caption"><a href="downloads/paint/SHA256SUMS">SHA-256 hashes</a> · <a href="https://github.com/ParkerrDev/kern/tree/master/rune/paint#desktop-executables">Build from source</a></p>
+        </details>
         <details id="transforms">
           <summary>See rotation, shear and perspective</summary>
           <img src="transforms.png" loading="lazy" width="720" height="256" alt="The same Kern icon rotated left, sheared to the right and projected in perspective">
-          <p class="caption">Kern transformed the same drawing three ways. Both Linux targets matched Rune on this frame and on 256 scenes with up to three transformed layers. <a href="transforms.krs" download>Download the scene</a> · <a href="https://github.com/ParkerrDev/kern/tree/master/rune/paint#transformed-layers">Check the pixels</a></p>
+          <p class="caption">Kern transformed the same drawing three ways. All six targets matched Rune on this frame. A separate Linux test covered 256 scenes with up to three transformed layers. <a href="transforms.krs" download>Download the scene</a> · <a href="https://github.com/ParkerrDev/kern/tree/master/rune/paint#transformed-layers">Check the pixels</a></p>
         </details>
       </div>
       <div>
