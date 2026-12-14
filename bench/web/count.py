@@ -10,6 +10,7 @@ from statistics import median
 
 from bench import measure
 from build import OUT, SRC, run
+from counter_memory import prepare, sources
 
 DIR = OUT / "count"
 
@@ -93,6 +94,17 @@ def isolate(label, source, export):
                  original_sha256=hashlib.sha256(original.read_bytes()).hexdigest()))
 
 
+def build_counters():
+    DIR.mkdir(parents=True, exist_ok=True)
+    versions, exports = compile_peers()
+    peers, modules, drivers = {}, {}, {}
+    for label, (source, export) in exports.items():
+        peers[label], modules[label] = isolate(label, source, export)
+        raw, drivers[label] = prepare(DIR / f"{label}.driver.wasm")
+        peers[label]["driver"] = encoded(raw)
+    return versions, peers, modules, drivers
+
+
 def main():
     cli = argparse.ArgumentParser()
     cli.add_argument("--engines", nargs="+", default=["node"],
@@ -101,18 +113,18 @@ def main():
     cli.add_argument("--vary-alignment", action="store_true",
                      help="run four additional sizes rotating all 16 start offsets")
     cli.add_argument("--output", type=Path)
+    cli.add_argument("--reverse", action="store_true", help="reverse construction, keep timing order")
+    cli.add_argument("--occupied", type=int, choices=range(33), default=0,
+                     help="number of live 18-page memories allocated before the common input")
     args = cli.parse_args()
     if args.rounds < 1:
         cli.error("Supply at least one round")
-    DIR.mkdir(parents=True, exist_ok=True)
-    versions, exports = compile_peers()
-    peers, modules = {}, {}
-    for label, (source, export) in exports.items():
-        peers[label], modules[label] = isolate(label, source, export)
+    versions, peers, modules, drivers = build_counters()
     data = dict(machine=platform.machine(), system=platform.system(), versions=versions,
-                modules=modules, engines={})
+                modules=modules, drivers=drivers, sources=sources(), engines={})
     for engine in args.engines:
-        result = measure(engine, dict(peers=peers, rounds=args.rounds, vary=args.vary_alignment), "count.js")
+        result = measure(engine, dict(peers=peers, rounds=args.rounds, vary=args.vary_alignment,
+                                     layout="common", reverse=args.reverse, occupied=args.occupied), "count.js")
         data["engines"][engine] = result
         for size, row in result["samples"].items():
             print(engine, size, {k: round(median(v), 2) for k, v in row.items()}, flush=True)

@@ -1,0 +1,59 @@
+"""Regression tests for the counter's module, schedule and input controls."""
+from copy import deepcopy
+import unittest
+from unittest.mock import patch
+
+from counter_memory import MAGIC, imported, verify_pair
+from report import allocation_tables, check_layout, read
+
+# Minimal count-like module with the same section order as the actual drivers.
+# Two functions return their i32 argument. Memory has index zero.
+DRIVER = MAGIC + bytes.fromhex(
+    "01 06 01 60 01 7f 01 7f 03 03 02 00 00 05 03 01 00 12 "
+    "07 0a 01 06 6d656d6f7279 02 00 0a 0b 02 04 00 20 00 0b 04 00 20 00 0b"
+)
+
+
+class CounterTests(unittest.TestCase):
+    def test_same_instructions(self):
+        adapted = imported(DRIVER)
+        self.assertEqual(len(adapted), len(DRIVER) + 13)
+        self.assertEqual(verify_pair(DRIVER, adapted)["code"]["bytes"], 13)
+        with self.assertRaises(ValueError):
+            verify_pair(DRIVER, adapted[:-2] + bytes([1, 11]))
+
+    def test_unexpected_layout(self):
+        for module in (DRIVER[:-1], DRIVER + b"\0", imported(DRIVER),
+                       DRIVER.replace(b"\x05\x03\x01\x00\x12", b"\x05\x03\x01\x00\x01"),
+                       MAGIC + bytes.fromhex("01 80 80 80 80 80 00")):
+            with self.assertRaises(ValueError):
+                imported(module)
+
+    def test_instance_count(self):
+        data = read("count.json")
+        trial = data["engines"]["webkit"]
+        check_layout(trial, data["modules"])
+        trial["allocation"]["memories"] += 1
+        with self.assertRaises(ValueError):
+            check_layout(trial, data["modules"])
+
+    def test_invalid_control(self):
+        sample = read("allocation.json")
+        counts = read("count.json")
+        for action in ("schedule", "construction", "identity", "missing"):
+            case = deepcopy(sample)
+            trial = case["engines"]["webkit"]["reversed"]
+            if action == "schedule":
+                trial["order"]["4093"][0].reverse()
+            if action == "construction":
+                trial["allocation"]["construction"].reverse()
+            if action == "identity":
+                case["drivers"]["C aligned"]["code"]["sha256"] = "0" * 64
+            if action == "missing":
+                trial["samples"]["1048576"]["Kern SIMD 1"].pop()
+            with patch("report.read", return_value=case), self.assertRaises(ValueError):
+                allocation_tables(counts)
+
+
+if __name__ == "__main__":
+    unittest.main()

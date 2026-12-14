@@ -1,12 +1,20 @@
 // Measure the scan in already resident memory. Keep each result so every
 // timed invocation can be checked outside the clock interval.
-async function measure({ peers, rounds, vary = false }) {
+async function measure({ peers, rounds, vary = false, layout = 'private', reverse = false, occupied = 0 }) {
+  if (!['private','common','separate'].includes(layout) || !Number.isInteger(occupied) ||
+      occupied < 0 || occupied > 32) throw Error('Invalid input layout')
   const pointer = vary ? 65536 : 65539, length = 1 << 20
   const blocks = vary ? {64: 524288, 1021: 131072, 65536: 4096, 524309: 512}
                       : {4093: 65536, [length]: 256}
   const mask = vary ? 15 : 0
   const bytes = new Uint8Array(length)
   const names = Object.keys(peers)
+  const construction = reverse ? names.slice().reverse() : names.slice()
+  const allocate = () => new WebAssembly.Memory({initial:18})
+  const held = Array.from({length:occupied}, allocate)
+  const input = layout === 'common' ? allocate() : null
+  const memories = new Set()
+  const drivers = {}
   const functions = {}, samples = {}, order = {}, passes = {}
   const startSeed = vary ? 0x5ec1b9d3 : 0x41424344
   let seed = startSeed, checks = 0
@@ -41,10 +49,24 @@ async function measure({ peers, rounds, vary = false }) {
   for (const size of Object.keys(blocks)) {
     histograms[size] = Array.from({ length: mask + 1 }, (_, i) => histogram(Number(size), i))
   }
+  // Keep the measured instances alive. Allocate them before any of the
+  // temporary modules used to validate original exports. Never change
+  // the order of timed calls when reversing the order of allocation.
+  for (const name of construction) {
+    const module = load(peers[name].driver)
+    const memory = layout === 'separate' ? allocate() : input
+    const driver = new WebAssembly.Instance(module, memory ? {bench:{input:memory}} : {}).exports
+    if ((memory && driver.memory !== memory) || driver.memory.buffer.byteLength !== 18*65536) {
+      throw Error('Unexpected driver memory')
+    }
+    memories.add(driver.memory)
+    drivers[name] = driver
+  }
+  if (memories.size !== (input ? 1 : names.length)) throw Error('Input allocation count')
   for (const name of names) {
     const item = peers[name]
     const original = load(item.original), stream = item.export === 'run'
-    const driver = new WebAssembly.Instance(load(item.driver)).exports
+    const driver = drivers[name]
     fill(driver.memory, pointer, length)
     const direct = stream ? null : new WebAssembly.Instance(original).exports
     if (direct) fill(direct.memory, pointer, length)
@@ -105,7 +127,15 @@ async function measure({ peers, rounds, vary = false }) {
       }
     }
   }
-  return { rounds, checks, validationChecks, passes, order, samples, pointer, mask, startSeed }
+  for (const memory of memories) {
+    const buffer = new Uint8Array(memory.buffer, pointer, length)
+    if (memory.buffer.byteLength !== 18*65536 || buffer.some((v,i) => v !== bytes[i])) {
+      throw Error('Counter modified the input')
+    }
+  }
+  if (held.some(m => m.buffer.byteLength !== 18*65536)) throw Error('Prior allocation changed')
+  const allocation = {layout, construction, memories:memories.size, occupied:held.length}
+  return { rounds, checks, validationChecks, passes, order, samples, pointer, mask, startSeed, allocation }
 }
 
 if (typeof process !== 'undefined') {

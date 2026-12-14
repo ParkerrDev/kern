@@ -8,6 +8,8 @@ from pathlib import Path
 from statistics import median
 
 from build import CASES, OUT, SRC
+from allocation import COPIES, LAYOUTS, groups, LABELS as CONTROLS
+from counter_memory import verify_pair, sources as counter_sources
 from files import LABELS, hashes as file_hashes
 from footprint import BASE, verify as verify_sdk
 from paired import BEFORE, TASKS
@@ -17,6 +19,7 @@ LANGUAGES = ("Kern", "C", "C++", "Rust", "Zig", "AssemblyScript")
 RUNTIMES = dict(node="Node", chromium="Chromium", firefox="Firefox", webkit="WebKit")
 START = "<!-- web results -->"
 END = "<!-- end web results -->"
+PRIVATE = "fa835b3"
 
 
 def read(name):
@@ -88,7 +91,37 @@ def costs(identities):
             table(["Language", "Median µs", "Range µs", "Exported memory bytes"], cold_rows)]
 
 
-def count_trial(file, rebuilt, *, legacy=False, vary=False):
+def check_input(drivers, data, rebuilt):
+    if data["sources"] != counter_sources():
+        raise ValueError("Counter harness changed")
+    require_keys(drivers, data["modules"])
+    for label, driver in drivers.items():
+        module = data["modules"][label]
+        for item in (driver, driver["code"]):
+            if item["bytes"] <= 0 or not re.fullmatch("[0-9a-f]{64}", item["sha256"]):
+                raise ValueError(f"Invalid driver identity for {label}")
+        if driver["bytes"] != module["bytes"] + 13 or driver["code"]["bytes"] >= module["bytes"]:
+            raise ValueError(f"Invalid import size for {label}")
+        if rebuilt:
+            base = OUT / "count" / f"{label}.driver.wasm"
+            common = base.with_suffix(".input.wasm")
+            same_binary(module, dict(bytes=base.stat().st_size,
+                                     sha256=hashlib.sha256(base.read_bytes()).hexdigest()))
+            if driver != verify_pair(base.read_bytes(), common.read_bytes()):
+                raise ValueError(f"Changed input driver for {label}")
+
+
+def check_layout(trial, names, layout="common", reverse=False, occupied=0):
+    order = list(names)
+    if reverse:
+        order.reverse()
+    expected = dict(layout=layout, construction=order, occupied=occupied,
+                    memories=1 if layout == "common" else len(order))
+    if trial["allocation"] != expected:
+        raise ValueError("Changed allocation order or memory layout")
+
+
+def count_trial(file, rebuilt, *, legacy=False, vary=False, common=False):
     data = read(file)
     variants = ("", " SIMD", " wide") if legacy else ("", " SIMD", " wide", " aligned")
     labels = ["Kern", "Kern SIMD", *(base + v for base in ("C", "C++") for v in variants),
@@ -99,7 +132,11 @@ def count_trial(file, rebuilt, *, legacy=False, vary=False):
     inputs = (65536, 15, 0x5ec1b9d3) if vary else (65539, 0, 0x41424344)
     require_keys(data["engines"], RUNTIMES)
     require_keys(data["modules"], labels)
+    if common:
+        check_input(data["drivers"], data, rebuilt)
     for engine, trial in data["engines"].items():
+        if common:
+            check_layout(trial, data["modules"])
         if not legacy and (trial["pointer"], trial["mask"], trial["startSeed"]) != inputs:
             raise ValueError(f"Wrong byte count input in {engine}")
         if (trial["rounds"], trial["validationChecks"], trial["passes"]) != (15, validation, passes):
@@ -125,9 +162,57 @@ def count_trial(file, rebuilt, *, legacy=False, vary=False):
     return labels, data
 
 
+def allocation_tables(reference):
+    control = read("allocation.json")
+    require_keys(control["engines"], RUNTIMES)
+    if control["copies"] != COPIES:
+        raise ValueError("Expected eight copies of each control")
+    for field in ("versions", "system", "machine", "sources"):
+        if control[field] != reference[field]:
+            raise ValueError(f"Changed {field} in allocation study")
+    for field in ("drivers", "modules"):
+        if control[field] != {k: reference[field][k] for k in CONTROLS}:
+            raise ValueError(f"Changed {field} in allocation study")
+    samples = []
+    for key, title in RUNTIMES.items():
+        trials = control["engines"][key]
+        require_keys(trials, LAYOUTS)
+        fixed = reference["engines"][key]
+        for layout, settings in LAYOUTS.items():
+            trial = trials[layout]
+            check_layout(trial, COPIES, *settings)
+            for attr in ("version", "rounds", "passes", "pointer", "mask", "startSeed"):
+                if trial[attr] != fixed[attr]:
+                    raise ValueError(f"Different {attr} in allocation study")
+            if trial["validationChecks"] != 12832 or trial["checks"] != 12832 + 18*16*sum(fixed["passes"].values()):
+                raise ValueError("Incomplete allocation checks")
+            if trial["order"] != trials["common"]["order"]:
+                raise ValueError("Allocation study changed timing order")
+            require_keys(trial["order"], fixed["passes"])
+            require_keys(trial["samples"], fixed["passes"])
+            for size, results in trial["samples"].items():
+                order = trial["order"][size]
+                if len(order) != 15 or any(sorted(block) != sorted(COPIES) for block in order):
+                    raise ValueError("Incomplete allocation rounds")
+                require_keys(results, COPIES)
+                for name, values in results.items():
+                    check(dict(control["drivers"][COPIES[name]], ms=values), 15)
+            samples.append([title, layout, *(f"{v:.3f}" for name in CONTROLS
+                             for v in groups(trial, "1048576", name))])
+    return ["## Does allocation order matter?",
+            "Median milliseconds per 256 calls on 1 MiB. Each half contains four copies of each "
+            "implementation, with 15 rounds per copy. First and last refer to construction order. "
+            "All five runs use the same timed order. [Both sizes and every round](allocation.json).",
+            table(["Engine", "Layout", "Kern first", "Kern last", "C first", "C last"], samples)]
+
+
 def counts(rebuilt):
-    labels, final = count_trial("count.json", rebuilt)
-    _, varied = count_trial("count-offsets.json", rebuilt, vary=True)
+    labels, final = count_trial("count.json", rebuilt, common=True)
+    _, varied = count_trial("count-offsets.json", rebuilt, vary=True, common=True)
+    _, private = count_trial(f"history/{PRIVATE}/count.json", False)
+    _, rotating = count_trial(f"history/{PRIVATE}/count-offsets.json", False, vary=True)
+    if final["drivers"] != varied["drivers"]:
+        raise ValueError("Input drivers changed between counter runs")
     _, prior = count_trial(f"history/{BASE}/count.json", False)
     _, prior_offsets = count_trial(f"history/{BASE}/count-offsets.json", False, vary=True)
     _, previous = count_trial(f"history/{BEFORE}/count.json", False)
@@ -136,6 +221,8 @@ def counts(rebuilt):
     _, first = count_trial("count-first.json", False, legacy=True)
     _, busy = count_trial("count-contention.json", False, legacy=True)
     for field in ("modules", "versions", "system", "machine"):
+        if not private[field] == rotating[field] == final[field]:
+            raise ValueError(f"Changed {field} in memory comparison")
         if (busy[field] != paired[field] or varied[field] != final[field] or
                 offsets[field] != previous[field] or prior_offsets[field] != prior[field]):
             raise ValueError(f"Byte counter repeat changed {field}")
@@ -147,7 +234,7 @@ def counts(rebuilt):
             raise ValueError(f"Changed {label} module between linker trials")
     for key in RUNTIMES:
         if any(other["engines"][key]["version"] != final["engines"][key]["version"]
-               for other in (busy, first, paired, varied, previous, offsets, prior, prior_offsets)):
+               for other in (busy, first, paired, varied, previous, offsets, prior, prior_offsets, private, rotating)):
             raise ValueError(f"Different {key} versions across byte count runs")
         if busy["engines"][key]["order"] != paired["engines"][key]["order"]:
             raise ValueError(f"Different run order in {key}")
@@ -161,18 +248,25 @@ def counts(rebuilt):
               paired["modules"][label]["sha256"] != final["modules"][label]["sha256"]):
             raise ValueError(f"The {label} byte counter changed between runs")
     summaries = []
-    for revision, runs in ((BASE, (prior, prior_offsets)), ("Current", (final, varied))):
+    for revision, runs in ((BASE, (prior, prior_offsets)), (PRIVATE, (private, rotating)),
+                           ("Common input", (final, varied))):
         for key, title in RUNTIMES.items():
-            pairs = [(median(rows["Kern SIMD"]), min(median(v) for n,v in rows.items()
-                                                    if not n.startswith("Kern")))
+            # Chromium can report the same timer tick as 3.699999999 and
+            # 3.700000003. Compare at the precision printed in the tables.
+            pairs = [(round(median(rows["Kern SIMD"]), 3), min(round(median(v), 3) for n,v in rows.items()
+                                                               if not n.startswith("Kern")))
                      for run in runs for rows in run["engines"][key]["samples"].values()]
             summaries.append([revision, title, sum(x < y for x,y in pairs),
                               sum(x == y for x,y in pairs), sum(x > y for x,y in pairs)])
         rows = summaries[-len(RUNTIMES):]
         summaries.append([revision, "Total", *(sum(col) for col in list(zip(*rows))[2:])])
     return ["## Repeating the same byte counters",
-            "Each row compares six size medians to the best peer median. All timed drivers were identical across runs.",
+            "Each row compares six size medians to the best peer median. The two earlier runs allocated "
+            "a private memory for each driver. Only the last run gives all drivers the same memory. "
+            "The Wasm function bodies are identical across all three. Times are rounded to the "
+            "nearest microsecond before comparison so floating point residue cannot decide a tie.",
             table(["Run", "Engine", "Faster", "Equal", "Slower"], summaries),
+            *allocation_tables(final),
             *count_tables(final, labels, "fixed start"), *count_tables(varied, labels, "rotating starts")]
 
 
@@ -181,10 +275,10 @@ def count_tables(data, labels, mode):
         rows = []
         for label in labels:
             module = data["modules"][label]
-            row = [label, "yes" if module["vector"] else "no", module["bytes"]]
+            row = [label, "yes" if module["vector"] else "no", data["drivers"][label]["bytes"]]
             for key in RUNTIMES:
                 samples = data["engines"][key]["samples"][size][label]
-                row.append(f"{median(samples):.2f}")
+                row.append(f"{median(samples):.3f}")
             rows.append(row)
         yield f"## Byte count at {int(size):,} bytes, {mode}"
         yield f"Median milliseconds for {passes:,} calls. Lower is faster."
@@ -586,4 +680,4 @@ if __name__ == "__main__":
         raise SystemExit("Results changed. Review them and run python3 bench/web/report.py --write")
     print("Verified 4 runtimes, 6 languages, 7 scalar tasks, 1 shared renderer, 4 SIMD pairs, "
           "90 builds, 186 first calls, 12 SDK modules, 2240 paint checks, 4968 transport checks, "
-          "14760 file counts, six byte count sizes and 1260 paired rounds")
+          "14760 file counts, six byte count sizes, 20 allocation controls and 1260 paired rounds")
