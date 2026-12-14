@@ -79,6 +79,45 @@ correction for 95% coverage within one run. The extreme tails each have
 only ten expected draws. Dependence between blocks and system load
 can affect the estimates. There is no joint guarantee across runs.
 
+## Check for placement effects
+
+Run the [placement check](copy_positions.py) with two saved batches
+from the same revision, machine, CPU, toolchain, control and grid.
+Choose different seeds and different entry offsets for the two runs.
+Keep both original directories for replay.
+
+```sh
+python3 -B -m evaluation.micro.copy_batch --out build/copies-a --family bursts --cpu 10 --seed 159783 --offset 21
+python3 -B -m evaluation.micro.copy_batch --out build/copies-b --family bursts --cpu 10 --seed 283579 --offset 53
+python3 -B -m evaluation.micro.copy_positions build/copies-a build/copies-b --cpu 10 --out build/positions
+python3 -B -m evaluation.micro.copy_positions build/copies-a build/copies-b --cpu 10 --replay build/positions
+```
+
+The same implementation can time differently in the two adapter
+positions. For each original batch the check runs two fresh schedules.
+
+* `swapped` puts the previous code first and the current code second.
+  The input schedule and output records map back to logical program
+  names. Each ratio still divides current time by control time.
+* `identical` puts the current code in both positions. In this run
+  `Previous` means a second copy of the same code. Its ratio compares
+  the first position with the second.
+
+The check compares the linked bytes and symbol addresses for the two
+adapters, both hint words, the shared data and the checked libc wrapper.
+It stops if either helper no longer fits without moving a symbol. These
+are addresses in the executable. The operating system can relocate it.
+
+The `summary` in `positions.json` only calls a result faster or slower
+if all four original and swapped simultaneous intervals agree. If the
+identical helpers also differ in the same direction on both runs,
+both comparisons at that layout stay open. Every other inconclusive
+case stays open too. This conservative screen can flag placement or
+other repeatable bias. Passing it does not rule out bias. The report
+keeps all six sets of estimates and host warnings. The same 95%
+correction applies within each run, with no joint guarantee across
+runs or grids. Results are unscored.
+
 ## What is timed
 
 Each standard block shuffles 35 lengths and four layouts. At each length, two
@@ -88,7 +127,8 @@ of the three implementations. Each of the six orders appears ten times
 in the 60 measured blocks for each length and layout.
 
 The [harness](copy_batch.c) initializes the input and checks one call,
-then times a batch of calls with the same addresses. The count is
+then times a batch of calls with the same addresses. Except for the
+fixed 4,096 calls in `bursts`, the count is
 512 KiB divided by the length for lengths below 4 KiB, or 4 MiB divided
 by the length otherwise, rounded down. Each timed loop includes the
 indirect calls and status checks. Dividing the elapsed monotonic
