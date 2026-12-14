@@ -28440,7 +28440,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "25241c1807f9652104aefcd7038fe74b6b56acd5151788f3eab4885228128587"
+      "sha256": "32557a8d609196b3bcc9cd76b76cc60db86d27576603d53797fe94a468a883ce"
     },
     "network": {
       "label": "Transfer client limits",
@@ -28770,7 +28770,7 @@
     "namesTests": {
       "label": "Visibility, capacity and cross-target name checks",
       "path": "tests/names.py",
-      "sha256": "475631ba3a33a44d5ac3c9a6a9c1e5b734e2d85b8ded3260188c7ca90fd1deb5"
+      "sha256": "542cff672ace353a3ea8ba0d8377006a4c3dbfe846eb7d3323e20e1bede57fe1"
     },
     "namesAsm": {
       "label": "Scope and lexer test harness",
@@ -29975,7 +29975,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "053f827697ff95fc75e7f19e184fdebceb377b905759140eaebc6d7f848d9cc6"
+      "sha256": "97c3687022822153bd7cdaf6783434cb572d9f31923b255bab77912afabc20d3"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -29985,7 +29985,7 @@
     "sliceArm": {
       "label": "AArch64 slice routines",
       "path": "native/task/arm.s",
-      "sha256": "6c32c375431e74444961f4390a0b6122fd1dcc1177311bddcade07c4cb57d928"
+      "sha256": "8a078d06965f05c0cf1632a52247f98acf6145fd786568b3922441f311feb950"
     },
     "microFold": {
       "label": "Earlier CPU operation receipts",
@@ -30550,7 +30550,7 @@
     "layoutChecker": {
       "label": "Record declarations and reflection",
       "path": "src/layout.s",
-      "sha256": "d35c13fe8836d750ae5e5a5b1a160c7f2485647a023d8b999a501eab5e8f061c"
+      "sha256": "3500a8e375b85b8858aeb63a2bdfd48072137b230988e06083bbce659c6f20a1"
     },
     "layoutNative": {
       "label": "Checked record loads and stores",
@@ -30835,7 +30835,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "053f827697ff95fc75e7f19e184fdebceb377b905759140eaebc6d7f848d9cc6"
+      "sha256": "97c3687022822153bd7cdaf6783434cb572d9f31923b255bab77912afabc20d3"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",
