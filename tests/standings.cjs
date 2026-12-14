@@ -66,8 +66,12 @@ for (const {field} of contests) {
 for (const dataset of [slopRace, ...Object.values(slopRace).filter(d => d.cases)])
   for (const {name} of Object.values(dataset.cases)) assert.ok(languages.marks[languages.mark(name)], name);
 for (const icon of Object.values(languages.marks)) {
-  const file = typeof icon === "number" ? path.join(docs, "race-icons.png") : path.join(docs, "logos", icon);
+  const file = typeof icon === "number" ? path.join(docs, "race-icons.png") : path.join(docs, "logos", icon.split("?")[0]);
   assert.ok(fs.statSync(file).size > 0);
+  if (icon === languages.marks.Slop) {
+    const digest = require("node:crypto").createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+    assert.equal(icon, "../mark.svg?v=" + digest.slice(0, 12));
+  }
 }
 
 // Two C implementations share one vote. Missing peers do not collect losses.

@@ -13,7 +13,7 @@ label { margin: 0; min-width: 0 }
 select, input {
   display: block; appearance: auto; width: 100%; margin-top: 11px; padding: 12px;
   height: 52px; font: 16px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
-  color: var(--ink); background: #171b18; border-radius: 11px; border: 1px solid #3a4139
+  color: var(--ink); background: #1b1821; border-radius: 11px; border: 1px solid #413b4a
 }
 .ledgerbar, .downloads { display: flex; flex-wrap: wrap; gap: 12px 20px }
 .ledgerbar { justify-content: space-between; padding-block: 10px 20px; font-size: 14px; color: var(--soft) }

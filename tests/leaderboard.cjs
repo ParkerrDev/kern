@@ -71,7 +71,7 @@ for(const s of catalog) {
     assert.ok(n>0 && Number.isFinite(n));
     const mark = languages.marks[languages.mark(languages.present(name.split(" · ")[0]))];
     assert.ok(mark,name);
-    if (typeof mark==="string") assert.ok(fs.existsSync(path.join(docs,"logos",mark)),mark);
+    if (typeof mark==="string") assert.ok(fs.existsSync(path.join(docs,"logos",mark.split("?")[0])),mark);
   }
 }
 console.log("Checked trials, index, resampling, frontier and",seen.size,"comparisons");

@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b0d0c">
+  <meta name="theme-color" content="#0d0c10">
   <title>Slop · The perfect programming language for AI agents</title>
   <meta name="description" content="AI agents use Slop to write programs, prove what they do and search for improvements. Explore real examples with code, data, proofs and 3D shapes in one language.">
-  <link rel="icon" href="mark.svg">
-  <link rel="stylesheet" href="site.css?v=8174a3079bfa">
+  <link rel="icon" href="mark.svg?v=c6c509dcbb09">
+  <link rel="stylesheet" href="site.css?v=13a4e703522f">
   <script defer src="data.js"></script>
   <script defer src="race-data.js"></script>
-  <script defer src="race.js"></script>
-  <script defer src="languages.js"></script>
+  <script defer src="race.js?v=7f72e6da6155"></script>
+  <script defer src="languages.js?v=28acf68c7eeb"></script>
   <script defer src="measurements.js"></script>
   <script defer src="player.js"></script>
   <script defer src="site.js"></script>
@@ -32,7 +32,7 @@
     <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
   </svg>
   <header class="container">
-    <a class="brand" href="#top"><img src="mark.svg" alt="" width="32" height="32">Slop</a>
+    <a class="brand" href="#top"><img src="mark.svg?v=c6c509dcbb09" alt="" width="32" height="32">Slop</a>
     <nav aria-label="Main">
       <a href="status.html">Status</a>
       <a href="#benchmarks">Benchmarks</a>
@@ -55,7 +55,7 @@
           <a href="#example">Try a proof<svg class="i down"><use href="#arrow"/></svg></a>
         </div>
       </div>
-      <div class="art" aria-hidden="true"><img src="die.svg" width="640" height="540" alt=""></div>
+      <div class="art" aria-hidden="true"><img src="die.svg?v=0fef76278676" width="640" height="540" alt=""></div>
     </div>
 
     <section class="container split" id="example">
@@ -70,7 +70,7 @@
       <div>
         <div class="panel" id="demo">
           <div class="bar">
-            <div class="file"><img src="mark.svg" width="18" height="18" alt="">clamp.kn</div>
+            <div class="file"><img src="mark.svg?v=c6c509dcbb09" width="18" height="18" alt="">clamp.kn</div>
             <div class="switch" role="group" aria-label="Upper cap">
               <button data-cap="99" aria-pressed="false">99</button>
               <button data-cap="100" aria-pressed="true">100</button>
@@ -108,7 +108,7 @@
       <div>
         <div class="panel" id="cart-example">
           <div class="bar">
-            <div class="file"><img src="mark.svg" width="18" height="18" alt="">cart.kn</div>
+            <div class="file"><img src="mark.svg?v=c6c509dcbb09" width="18" height="18" alt="">cart.kn</div>
             <div class="switch" role="group" aria-label="Cart budget">
               <button data-budget="40" aria-pressed="false">$40</button>
               <button data-budget="50" aria-pressed="true">$50</button>
@@ -144,7 +144,7 @@
         <div>
           <div class="panel search-panel">
             <div class="bar">
-              <div class="file"><img src="mark.svg" width="18" height="18" alt="">Search results</div>
+              <div class="file"><img src="mark.svg?v=c6c509dcbb09" width="18" height="18" alt="">Search results</div>
               <div class="switch" id="search-modes" role="group" aria-label="Search settings" hidden>
                 <button data-search="before" aria-pressed="false">Before</button>
                 <button data-search="after" aria-pressed="true">After</button>
@@ -223,7 +223,7 @@
           <table aria-label="Which edits stopped the build?">
             <thead>
               <tr><th scope="col">Agent edit</th>
-                <th scope="col"><img class="lang-logo" src="mark.svg" width="18" height="18" alt="">Slop</th>
+                <th scope="col"><img class="lang-logo" src="mark.svg?v=c6c509dcbb09" width="18" height="18" alt="">Slop</th>
                 <th scope="col"><img class="lang-logo" data-mark="Rust" src="logos/rust.svg" width="18" height="18" alt="">Rust</th></tr>
             </thead>
             <tbody>
@@ -321,7 +321,7 @@
             </div>
           </div>
           <div class="bench-links"><a href="?compare=Blood#compare">Slop vs Blood</a><a href="leaderboard.html">Leaderboard</a><a href="#pareto">Pareto frontier</a><a href="#distance">Race</a></div>
-          <p class="caption">Green marks the best measured value. Ties stay neutral. Only shared tasks appear. These local runs compare specific programs on one Linux laptop.</p>
+          <p class="caption">Purple marks the best measured value. Ties stay neutral. Only shared tasks appear. These local runs compare specific programs on one Linux laptop.</p>
         </div>
         <div aria-live="polite">
           <table id="paired">
@@ -1089,7 +1089,7 @@
       </div>
       <div>
         <div class="panel" id="desktop-panel">
-          <div class="bar"><div class="file"><img src="mark.svg" width="18" height="18" alt=""><span id="port-name">Lights app</span></div><span>File size in bytes</span></div>
+          <div class="bar"><div class="file"><img src="mark.svg?v=c6c509dcbb09" width="18" height="18" alt=""><span id="port-name">Lights app</span></div><span>File size in bytes</span></div>
           <table aria-label="Executable sizes by operating system and CPU">
             <thead><tr><th scope="col">Target</th><th scope="col">x86-64</th><th scope="col">ARM64</th></tr></thead>
             <tbody id="port-results" aria-live="polite"></tbody>
@@ -1236,7 +1236,7 @@ make slop &amp;&amp;
     </section>
   </main>
   <footer class="container">
-    <a class="brand" href="#top"><img src="mark.svg" alt="" width="28" height="28">Slop</a>
+    <a class="brand" href="#top"><img src="mark.svg?v=c6c509dcbb09" alt="" width="28" height="28">Slop</a>
     <a href="https://github.com/ParkerrDev/slop-lang/blob/master/docs/tasks.md">CLI tools</a>
     <a href="https://github.com/ParkerrDev/slop-lang/tree/master/src">Compiler</a>
     <a href="status.html">Status</a>

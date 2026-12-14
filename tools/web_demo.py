@@ -1,6 +1,7 @@
 """Bundle the reviewed Slop web example for use without an HTTP server."""
 import base64
 from pathlib import Path
+import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,6 +16,8 @@ def data(file, mime):
 def bundle():
     # This is a fixed template, not a general-purpose asset inliner.
     page = (WEB / "index.html").read_text()
+    # Inlined assets do not need the site's cache keys.
+    page = re.sub(r'\?v=[0-9a-f]{12}(?=")', '', page)
     for path in ("../site.css", "web.css"):
         link = f'<link rel="stylesheet" href="{path}">'
         page = page.replace(link, "<style>" + (WEB / path).read_text() + "</style>")

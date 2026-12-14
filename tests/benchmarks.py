@@ -886,16 +886,30 @@ class Pilot(unittest.TestCase):
         self.assertIn("loadSlop", Path("docs/web/index.html").read_text())
         self.assertIn("./slop check", Path("docs/index.html").read_text())
 
+    def test_page_assets(self):
+        # Keep the shared theme, artwork and scripts in sync across cached pages.
+        pages = {
+            "index.html": ("site.css", "mark.svg", "die.svg", "examples.js", "race.js", "languages.js"),
+            "status.html": ("site.css", "status.css", "mark.svg", "languages.js"),
+            "web/index.html": ("../site.css", "web.css", "../mark.svg"),
+            "leaderboard.html": ("leaderboard.css", "mark.svg", "languages.js"),
+        }
+        for name, assets in pages.items():
+            path = Path("docs", name)
+            page = Page()
+            page.feed(path.read_text())
+            for asset in assets:
+                digest = sha256((path.parent / asset).read_bytes()).hexdigest()[:12]
+                expected = f"{asset}?v={digest}"
+                links = [link for link in page.links if link.partition("?")[0] == asset]
+                if asset.endswith("mark.svg"):
+                    self.assertEqual(set(links), {expected}, name)
+                else:
+                    self.assertEqual(links, [expected], name)
+
     def test_page(self):
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        # Keep a cached stylesheet or script from styling a newer layout.
-        assets = ("site.css", "examples.js")
-        for name in assets:
-            digest = sha256((Path("docs") / name).read_bytes()).hexdigest()[:12]
-            expected = f"{name}?v={digest}"
-            references = [link for link in page.links if link.partition("?")[0] == name]
-            self.assertEqual(references, [expected], f"Update docs/index.html to use {expected}")
         repo = "https://github.com/ParkerrDev/slop-lang"
         raw = "https://raw.githubusercontent.com/ParkerrDev/slop-lang/master/"
         for link in page.links:
@@ -912,8 +926,8 @@ class Pilot(unittest.TestCase):
             elif link.startswith(repo):
                 if "/master/" in link:
                     self.assertTrue(Path(link.split("/master/")[1].split("#")[0]).exists(), link)
-            elif link.partition("?")[0] not in assets:
-                self.assertTrue((Path("docs") / link).is_file(), link)
+            else:
+                self.assertTrue((Path("docs") / link.partition("?")[0]).is_file(), link)
 
 
 class SceneTiming(unittest.TestCase):

@@ -1,7 +1,7 @@
 @font-face{font-family:Inter;src:url(fonts/inter-latin.woff2) format("woff2");font-weight:100 900;font-display:swap}
 *{box-sizing:border-box}
 :root{
-  --ink:#161e30;--soft:#5f6d82;--line:#dfe4ec;--pale:#f6f8fc;--blue:#2554d9;--tint:#eef3ff;
+  --ink:#161e30;--soft:#5f6d82;--line:#dfe4ec;--pale:#f6f8fc;--blue:#2554d9;--highlight:#7140b5;--tint:#eef3ff;
   font:14px/1.52 Inter,Arial,sans-serif;color:var(--ink);background:white;letter-spacing:-.012em;
   font-variant-numeric:tabular-nums;scroll-padding-top:79px;
 }
@@ -117,7 +117,7 @@ td:last-child svg{color:#8291a8}
 .score{display:grid;align-items:center;grid-template-columns:1fr 42px;gap:7px;font-weight:630}
 .score div,.track,.delta{border-radius:3px;background:#e9eef8;overflow:hidden;height:8px}
 .score i,.track i,.delta i{display:block;height:100%;background:#4b77f3;border-radius:inherit}
-.best{color:#08784f;font-weight:650}
+.best{color:var(--highlight);font-weight:650}
 .more td,.empty{padding:20px!important;color:var(--ink)!important;white-space:normal;text-align:left!important}
 .more td{background:#f7f9fe}
 .detail>div:not(.breakdown){display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
@@ -158,10 +158,10 @@ td:last-child svg{color:#8291a8}
 #plot>svg{display:block;stroke:var(--line);stroke-width:1;overflow:visible}
 #plot text{stroke:none;fill:var(--soft);font-size:11px}
 #plot text:not([text-anchor]){text-anchor:middle}
-#plot .step{stroke:#178673;stroke-width:1.8;stroke-dasharray:4 4}
+#plot .step{stroke:var(--highlight);stroke-width:1.8;stroke-dasharray:4 4}
 .dot{position:absolute;transform:translate(-50%,-50%);font-size:12px;font-weight:600;display:grid;place-items:center;width:19px;height:19px}
 .dot i{width:11px;height:11px;border-radius:50%;background:#4375f7;box-shadow:0 0 0 2px white}
-.dot.edge i{background:#108575}
+.dot.edge i{background:var(--highlight)}
 .dot:is(:hover,:focus,.picked) i{box-shadow:0 0 0 4px #4774e936}
 .dot span{position:absolute;transform:translate(-50%,-50%);pointer-events:none;text-shadow:0 1px white,1px 0 white,-1px 0 white,0 -1px white}
 .dot.picked{z-index:1}
