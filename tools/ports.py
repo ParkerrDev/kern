@@ -73,7 +73,7 @@ def applications(work):
     source, spec = digest(compose(work)), digest(SPEC)
     folder = Path("docs/downloads/lights")
     sums = folder / "SHA256SUMS"
-    if digest(sums) != "07b7cae838eede0a8a5fdd99d34d380339d4a4167c72fc2a24f32b956d6b3d096":
+    if digest(sums) != "7b7cae838eede0a8a5fdd99d34d380339d4a4167c72fc2a24f32b956d6b3d096":
         raise ValueError("Review the Lights kit hashes")
     expected = "".join(f"{digest(folder / name)}  {name}\n"
                        for name in sorted(f"lights-{key}.zip" for key in TARGETS))
