@@ -56,3 +56,11 @@ The tests use x86-64 Linux and `qemu-aarch64-static`. The kit builder links each
 python3 -B -m rune.animated.cases --check
 python3 -B -m rune.animated.gif_capture --check --image path/to/libimage-HASH.rlib
 ```
+
+## Replay the download
+
+Extract [animated.zip](https://parkerrdev.github.io/kern/downloads/animated.zip) and run `python3 -B replay.py` from the extracted directory. Use `python -B replay.py` on Windows. On Unix, if your extractor removed executable permissions, run `chmod +x */gif */timing` first. The replay selects programs for the host CPU and operating system. It requires Python 3.10 or newer and works offline.
+
+[Each native run](../../docs/animated-replay.json) matched 2,080 samples across 159 timelines, 18 GIF draws including six final holds and 37 rejections. The [workflow](https://github.com/ParkerrDev/kern/actions/runs/49264744961) tested x86-64 and ARM64 on Linux, macOS and Windows. The [archive checksum](https://parkerrdev.github.io/kern/downloads/animated.sha256) covers the programs, their Kern sources, the inputs and the replay scripts.
+
+To rebuild the archive from the extracted workflow artifact, run `python3 -B -m rune.animated.download animated-kits docs/animated-replay.json build/animated.zip`. Run `python3 -B -m unittest rune.animated.test_download` to check the published files in a checkout.
