@@ -1,0 +1,13 @@
+law valid(n,i,p,t,a,b,x,y)
+  req 0 <= p < i && 0 <= t <= 1 && 0 <= a < b <= n &&
+      (0 <= x < 128 || 192 <= x <= 255) &&
+      ((b == n && y == -1) || (b < n && (0 <= y < 128 || 192 <= y <= 255))) =
+  main(n,i,p,t,a,b,x,y) == if p > 0 { p } else { if t == 0 { 0 } else { i } }
+
+law reject(n,i,p,t,a,b,x,y)
+  req p < 0 || p >= i || t < 0 || t > 1 || a < 0 || a >= b || b > n ||
+      x < 0 || x > 255 || (128 <= x < 192) ||
+      (b == n && y != -1) || (b < n && (y < 0 || y > 255 || (128 <= y < 192))) =
+  main(n,i,p,t,a,b,x,y) == -1
+
+never revive(n,i,t,a,b,x,y) = main(n,i,-1,t,a,b,x,y) != -1

@@ -1,0 +1,19 @@
+law invalid(e, w, p, a, l, t, s, b) = (main(e, w, p, a, l, t, s, b) == -1) == (e < 0
+  || e > 2 || p < 0 || a < 0 || w < 0 || w > 1 || min(l, t) < 0 || max(l,
+  t) > 1 || min(s, b) < 0 || max(s, b) > 1)
+law end_frame(w, p, a, l, t, s, b) req 0 <= w <= 1 && p >= 0 && a >= 0 && 0 <= l <= 1
+  && 0 <= t <= 1 && 0 <= s <= 1 && 0 <= b <= 1 = {
+  let kept = main(0, w, p, a, l, t, s, b);
+  if t == 1 || l == 0 {
+    kept == t
+  } else {
+    if p >= 10 - 6 * w {
+      kept == b
+    } else {
+      kept == int(a <= 599)
+    }
+  }
+}
+law trim_and_rest(w, p, a, l, t, s, b) req 0 <= w <= 1 && p >= 0 && a >= 0
+  && 0 <= l <= 1 && 0 <= t <= 1 && 0 <= s <= 1 && 0 <= b <= 1 = main(1, w,
+  p, a, l, t, s, b) == int(s + t > 0) && main(2, w, p, a, l, t, s, b) == int(s + l == 2)

@@ -1,0 +1,1 @@
+fn main(n, t, g, s, h, k, m, f) = fit_line(n, t, g, s, h, k, m, f)

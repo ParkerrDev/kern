@@ -1,0 +1,60 @@
+law invalid(e, h, u, s, d, c, l, p, f) = {
+  let result = main(e, h, u, s, d, c, l, p, f);
+  if e < 0 || e > 3 || (h != 64 && h != 128 && h != 256 && h != 512 && h != 1024)
+    || u < 0 || u > 1024 || (e == 0 && u == 0) || (e != 0 && u > h) || (e == 3
+    && u != 0) || min(s, d) < 0 || max(s, d) > 1 || min(c, l) < 0 || max(c,
+    l) > 1 || p < 0 || p > 1 || f < 0 || f > 2 {
+    result == -1
+  } else {
+    result >= 0
+  }
+}
+
+# A changed, nonempty page uses the smallest available height that covers
+# every occupied row. Release and unchanged pages need no resize upload.
+law capacity(e, h, u, s, d, c, l, p) req main(e, h, u, s, d, c, l, p, 0) >= 0 = {
+  let n = main(e, h, u, s, d, c, l, p, 0);
+  let next = main(e, h, u, s, d, c, l, p, 1);
+  let dirty = main(e, h, u, s, d, c, l, p, 2);
+  n >= u && (n == 0 || n == 64 || n == 128 || n == 256 || n == 512 || n == 1024)
+    && 0 <= next <= 1 && (if n == h {
+    dirty == 0
+  } else {
+    next == 0 && dirty == n && (n <= 64 || n < 2 * u)
+  })
+}
+law allocation(h, u, s, d, c, l, p) req main(0, h, u, s, d, c, l, p, 0) >= 0 = (main(0,
+  h, u, s, d, c, l, p, 0) == h) == (u <= h) && main(0, h, u, s, d, c, l,
+  p, 1) == if u <= h / 2 {
+  s
+} else {
+  0
+}
+law active_trim(h, u, s, d, c, l, p) req main(1, h, u, s, d, c, l, p, 0) >= 0 = {
+  let n = main(1, h, u, s, d, c, l, p, 0);
+  let next = main(1, h, u, s, d, c, l, p, 1);
+  if d == 1 || (u > 0 && c == 0 && l + p >= 1) {
+    n == h && next == s
+  } else {
+    if u == 0 {
+      n == 0
+    } else {
+      if h == 64 || 2 * u > h {
+        n == h && next == 0
+      } else {
+        if s == 0 && (h == 128 || 4 * u > h) {
+          n == h && next == 1
+        } else {
+          n < h
+        }
+      }
+    }
+  }
+}
+law rest(h, u, s, d, c, l, p) req main(2, h, u, s, d, c, l, p, 0) >= 0 = {
+  let n = main(2, h, u, s, d, c, l, p, 0);
+  (n == 0) == (u == 0) && n <= h && (n <= 64 || n < 2 * u) && (n != h || main(2,
+    h, u, s, d, c, l, p, 1) == s)
+}
+law reset(h, s, d, c, l, p) req main(3, h, 0, s, d, c, l, p, 0) >= 0 = main(3,
+  h, 0, s, d, c, l, p, 0) == h && main(3, h, 0, s, d, c, l, p, 1) == 0

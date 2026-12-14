@@ -1,0 +1,47 @@
+law invalid(n, t, g, s, h, k, m, f) =
+  (main(n, t, g, s, h, k, m, f) == -9223372036854775808) ==
+  (n < 0 || n > 1000000000 || t <= 0 || t > 1000000000 || g < 0 || g > 10000 ||
+   min(s, h) < 0 || max(s, h) > 100000 || k < 0 || k > 1000000000 ||
+   m < 0 || m > 3 || f < 0 || f > 5)
+
+law remainder(n, t, g, s, h, k, m)
+  req 0 <= n <= 1000000000 && 1 <= t <= 1000000000 && 0 <= g <= 10000 &&
+      0 <= s <= 100000 && 0 <= h <= 100000 && 0 <= k <= 1000000000 && 0 <= m <= 3 = {
+    let short = max(0, t - n - g * s - k);
+    let over = max(0, n - t - g * h - k);
+    let flush = m == 0 && g > 0;
+    main(n, t, g, s, h, k, m, 0) == (if flush || m >= 2 { 0 } else { short }) - over &&
+    main(n, t, g, s, h, k, m, 2) == if flush && short > 0 { 1 } else { 0 }
+}
+
+law fitness(n, t, g, s, h, k, m)
+  req 0 <= n <= 1000000000 && 1 <= t <= 1000000000 && 0 <= g <= 10000 &&
+      0 <= s <= 100000 && 0 <= h <= 100000 && 0 <= k <= 1000000000 && 0 <= m <= 3 = {
+    let class = main(n, t, g, s, h, k, m, 1);
+    let d = if m >= 2 { min(0, t - n) } else { t - n };
+    (class == 0) == (2 * d < -g * h - k) &&
+    (class == 1) == (-g * h - k <= 2 * d <= g * s + k) &&
+    (class == 2) == (g * s + k < 2 * d && d <= g * s + k) &&
+    (class == 3) == (d > g * s + k)
+}
+
+law width(n, t, g, s, h, k, m)
+  req 0 <= n <= 1000000000 && 1 <= t <= 1000000000 && 0 <= g <= 10000 &&
+      0 <= s <= 100000 && 0 <= h <= 100000 && 0 <= k <= 1000000000 && 0 <= m <= 3 = {
+    let residual = main(n, t, g, s, h, k, m, 0);
+    let words = main(n, t, g, s, h, k, m, 3);
+    let letters = main(n, t, g, s, h, k, m, 4);
+    let denominator = main(n, t, g, s, h, k, m, 5);
+    let goal = if m >= 2 { min(n, t) } else { t };
+    denominator >= 1 &&
+    (n + residual) * denominator + words + letters == goal * denominator
+}
+
+law proportional(n, t, g, s, h, k, m)
+  req 0 <= n <= 1000000000 && 1 <= t <= 1000000000 && 0 <= g <= 10000 &&
+      0 <= s <= 100000 && 0 <= h <= 100000 && 0 <= k <= 1000000000 && 0 <= m <= 3 = {
+    let d = if m >= 2 { min(0, t - n) } else { t - n };
+    let budget = g * (if n > t { h } else { s }) + k;
+    main(n, t, g, s, h, k, m, 5) == max(1, budget) &&
+    main(n, t, g, s, h, k, m, 4) == max(-budget, min(budget, d)) * k
+}

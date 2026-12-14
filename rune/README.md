@@ -68,8 +68,11 @@ Each row is a piece of an upstream library. The tests exercise external laws and
 | [Paint](paint/paint.kn) | Rounded containment and premultiplied source-over |
 | [Damage](damage) | Scroll copy regions and dirty coverage |
 | [Image](image) | Whole-pixel placement at rest |
+| [Texture atlas](atlas) | Slot retention and shelf resizing during allocation, trim and reset |
 | [Scroll](scroll) | Reveal and center in a clipped vertical viewport |
 | [Text](text) | Caret offsets across one change to displayed text |
+| [Justification](justify) | Space and tracking adjustments, residual width and line fitness |
+| [Input composition](ime) | Preedit events, UTF-8 cursor boundaries and clause targets |
 | [Clipboard](clipboard) | Plain-text copy and cut plans, sanitization and multi-caret paste routing |
 | [Editing](edit) | Two-caret edits and selection snapping |
 

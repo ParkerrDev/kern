@@ -1,0 +1,89 @@
+# Age is the saturating frame difference. The caller enforces global
+# page, byte and slot limits after applying this per-slot decision.
+fn atlas_slot(event, web, page, age, live, touched, shown, busy) = if 0 <= event <= 2
+  && 0 <= web <= 1 && page >= 0 && age >= 0 && 0 <= live <= 1 && 0 <= touched <= 1
+  && 0 <= shown <= 1 && 0 <= busy <= 1 {
+  if event == 0 {
+    let limit = if web == 1 {
+      4
+    } else {
+      10
+    };
+    let warm = if page < limit {
+      age < 600
+    } else {
+      busy == 1
+    };
+    int(touched == 1 || (live == 1 && warm))
+  } else {
+    if event == 1 {
+      max(shown, touched)
+    } else {
+      min(shown, live)
+    }
+  }
+} else {
+  -1
+}
+
+fn atlas_rows(used) = if used <= 128 {
+  if used <= 64 {
+    64
+  } else {
+    128
+  }
+} else {
+  if used <= 256 {
+    256
+  } else {
+    if used <= 512 {
+      512
+    } else {
+      1024
+    }
+  }
+}
+
+# Read each field from the same snapshot. An incremental GPU patch
+# depends on the old texture until the renderer drains the queue.
+fn atlas_page(event, rows, used, sparse, held, cpu, lost, patch, field) = if 0 <= event <= 3
+  && rows == atlas_rows(rows) && 0 <= used <= 1024 && (if event == 0 {
+  used > 0
+} else {
+  used <= rows
+}) && (event != 3 || used == 0) && 0 <= sparse <= 1 && 0 <= held <= 1 && 0 <= cpu <= 1
+  && 0 <= lost <= 1 && 0 <= patch <= 1 && 0 <= field <= 2 {
+  let target = atlas_rows(used);
+  let trim = event == 1 && held == 0;
+  let release = used == 0 && (trim || event == 2);
+  let inspect = trim && used > 0 && (cpu == 1 || (lost == 0 && patch == 0));
+  let grow = event == 0 && used > rows;
+  let shrink = event == 2 || (inspect && target < rows && (4 * target <= rows
+    || sparse == 1));
+  let size = if release {
+    0
+  } else {
+    if grow || shrink {
+      target
+    } else {
+      rows
+    }
+  };
+  let armed = if size != rows || event == 3 || (event == 0 && 2 * used > rows) {
+    0
+  } else {
+    if inspect {
+      int(target < rows)
+    } else {
+      sparse
+    }
+  };
+  let fields = [size, armed, if size != rows {
+    size
+  } else {
+    0
+  }];
+  fields[field]
+} else {
+  -1
+}

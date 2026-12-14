@@ -1,0 +1,31 @@
+law idle(a,b,i,k) = main(0,a,b,i,k) == -1
+
+law plain(n,p) req n > 0 && -1 <= p <= n =
+  main(n,p,p,0,0) == 0 && main(n,p,p,0,1) == n && main(n,p,p,0,2) == 0 &&
+  main(n,p,p,1,0) == -1 && main(n,p,p,2,0) == -1
+
+law reversed(n,a,b,i,k) = main(n,a,b,i,k) == main(n,b,a,i,k)
+
+law target(n,a,b) req 0 <= a < b <= n = {
+  let i = if a == 0 { 0 } else { 1 };
+  main(n,a,b,i,0) == a && main(n,a,b,i,1) == b && main(n,a,b,i,2) == 1
+}
+
+law partition(n,a,b,i) req 0 <= a < b <= n && 0 <= i <= 2 = {
+  let last = int(a > 0) + int(b < n);
+  let start = main(n,a,b,i,0);
+  let stop = main(n,a,b,i,1);
+  if i > last {
+    start == -1 && stop == -1 && main(n,a,b,i,2) == -1
+  } else {
+    0 <= start < stop <= n &&
+    start == if i == 0 { 0 } else { main(n,a,b,i-1,1) } &&
+    (i != last || stop == n) &&
+    (main(n,a,b,i,2) == 1) == (a == start && b == stop)
+  }
+}
+
+law invalid(n,a,b,i,k)
+  req n < 0 || a > n || b > n || a < -1 || b < -1 || (a == -1) != (b == -1) ||
+      i < 0 || i > 2 || k < 0 || k > 2 =
+  main(n,a,b,i,k) == -1

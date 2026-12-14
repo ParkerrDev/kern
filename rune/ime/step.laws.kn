@@ -1,0 +1,26 @@
+law malformed(o,e,n,s,k) =
+  (main(o,e,n,s,k) == -1) ==
+  (o < 0 || e < 0 || e > 6 || n < 0 || (n > 0 && e > 1) || s < 0 || s > 1 || k < 0 || k > 2)
+
+law marked(o,n) req o >= 0 && n >= 0 =
+  main(o,0,n,0,0) == n && main(o,0,n,0,1) == 0 && main(o,0,n,0,2) == int(o != 0)
+
+law commit(o,n) req o >= 0 && n >= 0 =
+  main(o,1,n,0,0) == 0 && main(o,1,n,0,1) == 1 && main(o,1,n,0,2) == int(o != 0)
+
+law retain(o,e) req o >= 0 && 2 <= e <= 4 =
+  main(o,e,0,0,0) == o && main(o,e,0,0,1) == if o == 0 && e == 2 { 3 } else { 0 } &&
+  main(o,e,0,0,2) == 0
+
+law finish(o) req o >= 0 =
+  main(o,5,0,0,0) == 0 && main(o,5,0,0,1) == if o == 0 { 0 } else { 2 } && main(o,5,0,0,2) == 0
+
+law cancel(o) req o >= 0 =
+  main(o,6,0,0,0) == 0 && main(o,6,0,0,1) == 0 && main(o,6,0,0,2) == int(o != 0)
+
+never double_finish(o) req o >= 0 = main(main(o,5,0,0,0),5,0,0,1) != 0
+
+law secure(o,e,n) req o >= 0 && 0 <= e <= 6 && n >= 0 && (e < 2 || n == 0) =
+  main(o,e,n,1,0) == 0 && main(o,e,n,1,1) == 0 && main(o,e,n,1,2) == int(o != 0)
+
+never secret_effect(o,e,n) = main(o,e,n,1,1) > 0

@@ -1,0 +1,23 @@
+law clamp(n,p) req 0 <= n <= p = main(n,p,-1,-1,-1) == n
+
+law window(n,p,x,y,z)
+  req 0 <= p < n && 0 <= x <= 255 &&
+      ((p == 0 && y == -1) || (p > 0 && 0 <= y <= 255)) &&
+      ((p < 2 && z == -1) || (p >= 2 && 0 <= z <= 255)) = {
+    let distance = p - main(n,p,x,y,z);
+    let first = x >= 128 && x < 192;
+    let second = first && y >= 128 && y < 192;
+    distance == int(first) + int(second) + int(second && z >= 128 && z < 192)
+  }
+
+law bounded(n,p,x,y,z) =
+  main(n,p,x,y,z) == -1 || (0 <= main(n,p,x,y,z) <= min(n,p) &&
+    min(n,p)-main(n,p,x,y,z) <= 3)
+
+law reject(n,p,x,y,z) req p < 0 || n < 0 || x < -1 || y < -1 || z < -1 ||
+  x > 255 || y > 255 || z > 255 = main(n,p,x,y,z) == -1
+
+law sentinel(n,p,x,y,z)
+  req (n <= p && (x != -1 || y != -1 || z != -1)) ||
+      (p < n && (x == -1 || (p == 0) != (y == -1) || (p < 2) != (z == -1))) =
+  main(n,p,x,y,z) == -1
