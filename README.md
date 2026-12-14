@@ -109,6 +109,14 @@ Kern reports `E30` with `v_x = 9223372036854775807`. Handle that input separatel
 
 </details>
 
+## What stops a build?
+
+We tried [six edits in Kern and Rust](https://parkerrdev.github.io/kern/#safety). Three risked arithmetic errors. The others ignored an input, discarded a value or reused a live name. **Kern blocked all six by default.** Rust warned about two and built all six. With warnings denied, strict Clippy rules and shadowing checks, Rust also blocked all six. Both accepted every repair.
+
+[Try the tie breaker](https://parkerrdev.github.io/kern/#determinism) to see why a rule can still allow two winners. Kern checks for a unique answer with `--spec`. Rust with Kani caught the same ambiguity when we added a uniqueness assertion.
+
+[Reproduce the checks](bench/guardrails) · [Every result and tool version](bench/guardrails/results.md)
+
 ## Agent skills
 
 Use the [agent prompt](#give-your-agent-kern) to get started or [look up the docs and examples for a task](skills/README.md).

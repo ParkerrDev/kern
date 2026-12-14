@@ -2,6 +2,48 @@
 
 (() => {
   const get = id => document.getElementById(id);
+  const policies = document.querySelectorAll("[data-policy]");
+  const checks = document.querySelectorAll("#build-checks [data-checks]");
+  const notes = [
+    "Rust warns about unused variables. A warning still lets the build finish.",
+    "Warnings now stop the build. Arithmetic and shadowing still pass.",
+    "Our Clippy rules also flag arithmetic that could overflow or divide by zero.",
+    "Clippy also rejects a new variable that hides an existing name. Both setups now stop all six."
+  ];
+
+  function showChecks(button) {
+    const policy = Number(button.dataset.policy);
+    for (const item of policies) item.setAttribute("aria-pressed", item === button);
+    let blocked = 0;
+    for (const row of checks) {
+      const result = row.dataset.checks.split(" ")[policy];
+      row.lastElementChild.textContent = result;
+      row.classList.toggle("ahead", result !== "Blocked");
+      if (result === "Blocked") blocked++;
+    }
+    get("rust-blocked").textContent = `${blocked} of ${checks.length}`;
+    get("rust-blocked").parentElement.classList.toggle("ahead", blocked < checks.length);
+    get("policy-note").textContent = notes[policy];
+  }
+
+  for (const button of policies) button.addEventListener("click", () => showChecks(button));
+  if (policies.length) showChecks(policies[0]);
+
+  const ties = document.querySelectorAll("[data-tie]");
+  for (const button of ties) {
+    button.addEventListener("click", () => {
+      const stable = button.dataset.tie === "lower";
+      for (const item of ties) item.setAttribute("aria-pressed", item === button);
+      get("second-job").textContent = stable ? "Job 7" : "Job 12";
+      get("tie-icon").setAttribute("href", stable ? "#tick" : "#cross");
+      get("tie-demo").querySelector(".outcome").classList.toggle("error", !stable);
+      get("tie-verdict").textContent = stable ? "Proved · Same winner" : "E34 · The winner changes";
+      get("tie-detail").textContent = stable
+        ? "Job 7 wins both times. Kern proved that swapping any two jobs preserves the winner."
+        : "Reversing the order switches the winner from job 7 to job 12.";
+    });
+  }
+
   const budgets = document.querySelectorAll("[data-budget]");
   for (const button of budgets) {
     button.addEventListener("click", () => {

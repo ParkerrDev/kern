@@ -715,6 +715,32 @@ class Pilot(unittest.TestCase):
                     self.assertEqual(row[kind][target]["cases"], len(list(cases(task))))
                     self.assertEqual(chart[target][index], row[kind][target]["bytes"])
 
+    def test_build_checks(self):
+        html = Path("docs/index.html").read_text()
+        report = Path("bench/guardrails/results.md").read_text()
+        table = report.split("| --- |", 1)[1].split("## Equal priority replay")[0]
+        records = [line.strip("| ").split(" | ") for line in table.splitlines()[1:] if line.startswith("|")]
+        self.assertEqual(len(records), 20)
+        for original, repair in zip(records[:10], records[10:], strict=True):
+            self.assertEqual(repair[0], original[0] + " (fixed)")
+            self.assertLessEqual(set(repair[1:]), {"pass", "n/a"})
+        rows = re.findall(r'<tr data-checks="([^"]+)">.*?<td>(\w+)</td><td>(\w+)</td>', html)
+        self.assertEqual(len(rows), 6)
+        for (settings, kern, rust), record in zip(rows, records[:6], strict=True):
+            expected = [{"pass": "Built", "warn": "Warning"}.get(status, "Blocked")
+                        for status in record[3:7]]
+            self.assertEqual(settings.split(), expected)
+            self.assertEqual(rust, expected[0])
+            self.assertRegex(record[1], r"^E\d+$")
+            self.assertEqual(kern, "Blocked")
+        self.assertEqual([sum(row[0].split()[i] == "Blocked" for row in rows) for i in range(4)],
+                         [0, 2, 5, 6])
+        for record in records[6:10]:
+            self.assertEqual((record[1], record[3], record[7]), ("pass", "pass", "blocked"))
+        self.assertEqual((records[6][2], records[7][2], records[7][8]), ("E34", "E69", "pass"))
+        self.assertIn("| 7 then 12 | 7 | 7 |", report)
+        self.assertIn("| 12 then 7 | 12 | 7 |", report)
+
     def test_homepage_examples(self):
         base = Path("docs/examples")
         html = Path("docs/index.html").read_text()

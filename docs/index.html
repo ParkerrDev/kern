@@ -199,12 +199,85 @@
       </details>
     </section>
 
+    <section class="container split" id="safety" aria-labelledby="safety-title">
+      <div>
+        <div class="label">Safety by default</div>
+        <h2 id="safety-title">Harder to ship sloppy code.</h2>
+        <p>If an agent forgets to guard <code>x + 1</code>, Kern can stop the build and show the exact input that would overflow.</p>
+        <p>We tried six risky edits. <strong>Kern blocked all six by default.</strong> Rust warned about two and compiled all six. Both accepted every repair.</p>
+        <p>Rust matched Kern with strict Clippy settings and a ban on shadowing. Try each setting to see what it catches.</p>
+        <a class="textlink" href="https://github.com/ParkerrDev/kern/tree/master/bench/guardrails">Run the comparison<svg class="i"><use href="#external"/></svg></a>
+      </div>
+      <div>
+        <div class="panel" id="build-checks">
+          <div class="bar">
+            <span>Rust checks</span>
+            <div class="switch" role="group" aria-label="Rust build checks">
+              <button data-policy="0" aria-pressed="true">Default</button>
+              <button data-policy="1" aria-pressed="false">Deny warnings</button>
+              <button data-policy="2" aria-pressed="false">Clippy</button>
+              <button data-policy="3" aria-pressed="false">No shadowing</button>
+            </div>
+          </div>
+          <table aria-label="Which edits stopped the build?">
+            <thead>
+              <tr><th scope="col">Agent edit</th>
+                <th scope="col"><img class="lang-logo" src="mark.svg" alt="">Kern</th>
+                <th scope="col"><img class="lang-logo" data-mark="Rust" src="logos/rust.svg" alt="">Rust</th></tr>
+            </thead>
+            <tbody>
+              <tr data-checks="Built Built Blocked Blocked"><th scope="row">Add 1 at the limit</th><td>Blocked</td><td>Built</td></tr>
+              <tr data-checks="Built Built Blocked Blocked"><th scope="row">Allow division by zero</th><td>Blocked</td><td>Built</td></tr>
+              <tr data-checks="Built Built Blocked Blocked"><th scope="row">Negate the smallest integer</th><td>Blocked</td><td>Built</td></tr>
+              <tr data-checks="Warning Blocked Blocked Blocked"><th scope="row">Ignore a parameter</th><td>Blocked</td><td>Warning</td></tr>
+              <tr data-checks="Warning Blocked Blocked Blocked"><th scope="row">Discard a local value</th><td>Blocked</td><td>Warning</td></tr>
+              <tr data-checks="Built Built Built Blocked"><th scope="row">Shadow a variable</th><td>Blocked</td><td>Built</td></tr>
+            </tbody>
+            <tfoot><tr><th scope="row">Edits blocked</th><td>6 of 6</td><td id="rust-blocked">0 of 6</td></tr></tfoot>
+          </table>
+          <div id="policy-note" role="status">Rust warns about unused variables. A warning still lets the build finish.</div>
+        </div>
+        <p class="caption">Pure functions on Linux x86-64 with Z3 available to Kern. The last three edits test coding rules. This comparison doesn’t measure memory safety. <a href="https://github.com/ParkerrDev/kern/blob/master/bench/guardrails/results.md">All results and versions</a></p>
+      </div>
+    </section>
+
+    <section class="container split" id="determinism" aria-labelledby="tie-title">
+      <div>
+        <div class="label">Determinism</div>
+        <h2 id="tie-title">Who wins a tie?</h2>
+        <p>Two jobs have the same priority. If the first job wins, the result depends on arrival order. Choose the lower ID to make the winner independent of order.</p>
+        <p>What if the rule allows either job to win? Kern’s <code>--spec</code> rejects the ambiguity even when the code always picks job 7 for this pair. Rust’s Kani verifier catches it with an extra check for a unique answer.</p>
+        <a class="textlink" href="https://github.com/ParkerrDev/kern/tree/master/bench/guardrails#one-winner">See both proofs<svg class="i"><use href="#external"/></svg></a>
+      </div>
+      <div>
+        <div class="panel" id="tie-demo">
+          <div class="bar">
+            <span>Break ties by</span>
+            <div class="switch" role="group" aria-label="Tie breaker">
+              <button data-tie="first" aria-pressed="true">Arrival</button>
+              <button data-tie="lower" aria-pressed="false">Lower ID</button>
+            </div>
+          </div>
+          <div class="tie-orders">
+            <div>Arrival order</div><div>Winner</div>
+            <div><span>Job 7</span><svg class="i" aria-label="then" role="img"><use href="#arrow"/></svg><span>Job 12</span></div><strong>Job 7</strong>
+            <div><span>Job 12</span><svg class="i" aria-label="then" role="img"><use href="#arrow"/></svg><span>Job 7</span></div><strong id="second-job">Job 12</strong>
+          </div>
+          <div class="outcome error" role="status">
+            <span class="signal"><svg class="i"><use id="tie-icon" href="#cross"/></svg></span>
+            <div><strong id="tie-verdict">E34 · The winner changes</strong><div id="tie-detail">Reversing the order switches the winner from job 7 to job 12.</div></div>
+          </div>
+        </div>
+        <p class="caption">We ran both orders in both languages. Kern and Rust with Kani both proved the lower ID rule preserves the winner. This checks job selection only.</p>
+      </div>
+    </section>
+
     <div class="container" id="benchmarks">
       <section id="compare" class="split" aria-labelledby="compare-title" hidden>
         <div>
           <div class="label">Benchmarks</div>
           <h2 id="compare-title">Compare languages.</h2>
-          <p>Kern aims for assembly speed, Python brevity and Rust safety. Compare programs on the same task, then see how <a class="status-link" href="#compact">shorter code affects binary size</a>.</p>
+          <p>Kern aims for assembly speed, Python brevity and <a class="status-link" href="#safety">stricter build checks</a>. Compare programs on the same task, then see how <a class="status-link" href="#compact">shorter code affects binary size</a>.</p>
           <label for="peer">Compare Kern with</label>
           <div class="selectbox">
             <select id="peer"></select>
