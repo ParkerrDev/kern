@@ -750,7 +750,8 @@
         <h2 id="recent-title">Recent results.</h2>
         <p>The first change to Kern’s search rule helped it prove more programs. Two more rounds of tuning lost seven successful runs.</p>
         <p class="caption">These studies are exploratory. Follow the <a href="status.html">acceptance ledger</a> for milestone requirements.</p>
-        <a class="textlink" href="recent.json" download>Download results in JSON<svg class="i down"><use href="#arrow"/></svg></a>
+        <a class="textlink" href="examples/recent.kn" download>Get the results in Kern<svg class="i down"><use href="#arrow"/></svg></a>
+        <p class="caption"><a href="recent.json" download>Download JSON</a> for all peer medians and the timed module’s SHA-256.</p>
       </div>
       <div>
         <details open id="proof-search">
@@ -767,7 +768,7 @@
         </details>
         <details id="web-frames">
           <summary>WebAssembly frame times</summary>
-          <p>Moving a division out of the pixel loop brought the demo to 2,189 bytes, up 41. Across four sizes and four runtimes Kern’s median was lower than the fastest peer in 9 cases and higher in 7.</p>
+          <p>Moving a division out of the pixel loop brought the demo in build 7f138ba to 2,189 bytes, up 41. Across four sizes and four runtimes Kern’s median was lower than the fastest peer in 9 cases and higher in 7.</p>
           <table>
             <caption>960 × 400 · Median milliseconds per frame</caption>
             <thead><tr><th scope="col">Runtime</th><th scope="col">Kern</th><th scope="col">Peer</th><th scope="col">Fastest peer</th></tr></thead>
@@ -781,9 +782,27 @@
           <p>Each median covers 22 batches in two orders. The test timed rendering into memory and excluded display time. The host reported CPU pressure and throttling. A <a href="https://github.com/ParkerrDev/kern/blob/master/bench/web/spans-analysis.md#pairing-the-two-ring-calculations">separate experiment</a> tests hand-edited Wasm.</p>
           <a class="textlink" href="https://github.com/ParkerrDev/kern/tree/master/bench/web#cached-quotient-results">All sizes, peer builds and timing variation<svg class="i"><use href="#external"/></svg></a>
         </details>
+        <details id="adjacent-fields">
+          <summary>Comparing two fields on x86-64</summary>
+          <p>For short calls, Kern can now wait until the third byte operation to check which CPU features it can use. The change saved time on pairs of 4,096-byte and 8,191-byte fields. Longer sequences sometimes took more time.</p>
+          <table>
+            <caption>Cases by timing outcome · Linux x86-64</caption>
+            <thead><tr><th scope="col">Test</th><th scope="col">Faster</th><th scope="col">Unclear</th><th scope="col">Slower</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Program vs prior Kern</th><td>0</td><td>7</td><td>0</td></tr>
+              <tr><th scope="row">Program vs C and Rust</th><td>21</td><td>0</td><td>0</td></tr>
+              <tr><th scope="row">Prepared vs prior Kern</th><td>2</td><td>5</td><td>0</td></tr>
+              <tr><th scope="row">Prepared vs C and Rust</th><td>16</td><td>5</td><td>0</td></tr>
+              <tr><th scope="row">Helpers vs prior Kern</th><td>126</td><td>1,341</td><td>149</td></tr>
+              <tr><th scope="row">Helpers vs libc</th><td>25</td><td>166</td><td>1,425</td></tr>
+            </tbody>
+          </table>
+          <p>Seven widths ran against C compiled with GCC and Clang, Rust and prior Kern. Whole programs include startup. Prepared runs include pipe synchronization. The separate helper tests stress the switch between paths, with bounds checks on both sides. The host reported CPU pressure and throttling.</p>
+          <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/evaluation/micro/two_fields.md">How we timed 34,300 launches and the helpers<svg class="i"><use href="#external"/></svg></a>
+        </details>
         <details id="byte-batches">
           <summary>Native byte search and comparison</summary>
-          <p>These Linux x86-64 tests vary buffer size and where the first match or difference occurs. Each count represents one case.</p>
+          <p>These earlier Linux x86-64 tests vary buffer size and where the first match or difference occurs. Each count represents one case.</p>
           <table>
             <caption>Kern time relative to the named baseline</caption>
             <thead><tr><th scope="col">Task</th><th scope="col">Lower</th><th scope="col">Unclear</th><th scope="col">Higher</th></tr></thead>

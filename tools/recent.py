@@ -1,13 +1,13 @@
 """Build the local studies on the homepage from the same records as the reports."""
 import csv
-from hashlib import sha256
 import io
 import json
 from pathlib import Path
 from statistics import median
 from string import Template
 
-from forms import source
+from evaluation.micro import two_fields
+from forms import source, table
 from rune.rtl_nav.cases import batches as nav_batches, steps
 from rune.transport.replay import corpus
 
@@ -39,7 +39,8 @@ def proofs():
 def renderer():
     peers = ("C", "C++", "Rust", "Zig", "AssemblyScript")
     rivals = (*peers, *("Span " + name for name in peers))
-    binary = Path("docs/web/ripples-simd.wasm").read_bytes()
+    # Pin the timed artifact so updating the live SDK cannot relabel old measurements.
+    digest = "28a809957787bace1aaa54d2d4502c4a4152316306d6d3afda0ce1561345c287"
     results, risks = [], set()
     sizes = {"scene": (960, 400), "odd": (1535, 250), "wide": (2400, 160), "panorama": (48000, 8)}
     modules = None
@@ -52,8 +53,8 @@ def renderer():
             risks.update(run["conditions"]["risks"])
             if run["reverse"] != bool(reverse) or run["modules"] != modules:
                 raise ValueError(f"Unpaired {shape} renderer trials")
-            if run["modules"]["Kern SIMD"]["sha256"] != sha256(binary).hexdigest():
-                raise ValueError("The timed renderer differs from the published Wasm")
+            if run["modules"]["Kern SIMD"]["sha256"] != digest:
+                raise ValueError("The timed renderer differs from build 7f138ba")
         for engine in ("node", "chromium", "firefox", "webkit"):
             pair = [run["engines"][engine] for run in runs]
             dimensions = {(r["width"], r["height"], r["passes"]) for r in pair}
@@ -71,7 +72,8 @@ def renderer():
             results.append(dict(width=width, height=height, engine=engine, passes=passes,
                                 median_ms=times, best_peers=[n for n in rivals if times[n] == best],
                                 result="lower" if kern < best else "higher" if kern > best else "tied"))
-    return dict(bytes=len(binary), previous_bytes=modules["70e2a38"]["bytes"],
+    return dict(revision="7f138ba73cdc53751e71ff4cb99920560d285b03", sha256=digest,
+                bytes=modules["Kern SIMD"]["bytes"], previous_bytes=modules["70e2a38"]["bytes"],
                 risks=sorted(risks), cases=results)
 
 
@@ -84,6 +86,29 @@ def batches(content):
             raise ValueError("Expected an unscored time ratio interval")
         case["lower" if hi < 1 else "higher" if lo > 1 else "inconclusive"] += 1
     return result
+
+
+def adjacent_fields():
+    root = Path("evaluation/micro")
+    study = json.loads((root / "two_fields.json").read_bytes())
+    outcomes = {}
+    for mode in ("process", "prepared"):
+        for peer in two_fields.NAMES[1:]:
+            counts = outcomes.setdefault(mode, {}).setdefault(
+                "prior" if peer == "Prior" else "peers", dict(faster=0, open=0, slower=0))
+            for width in two_fields.WIDTHS:
+                key = f"{mode}/{width}/{peer}"
+                runs = study["measurements"][key]
+                verdict = two_fields.verdict(runs)
+                if len(runs) != len(two_fields.SEEDS) or verdict != study["verdicts"][key]:
+                    raise ValueError(f"Incomplete or inconsistent comparison for {key}")
+                counts[verdict] += 1
+    helpers = {key: dict(faster=0, open=0, slower=0) for key in ("prior", "libc")}
+    with (root / "byte_dispatch.csv").open() as stream:
+        for row in csv.DictReader(stream):
+            for peer, counts in helpers.items():
+                counts[row[peer]] += 1
+    return dict(**outcomes, helpers=helpers)
 
 
 def geometry():
@@ -117,10 +142,57 @@ def rune():
                 todo_o200k_base={name: int(r["o200k_base"]) for name, r in programs.items()})
 
 
+def kern_tables(data):
+    """Keep native tables numeric so the compiler can check the summary itself."""
+    def block(name, columns, values):
+        encoded = table.encode(table.Table(tuple(columns.split()), tuple(values)))
+        return "table " + name + " {\n  " + encoded.replace("\n", "\n  ") + "\n}\n"
+
+    web, playback = data["renderer"], data["rune"]
+    engines = ("node", "chromium", "firefox", "webkit")
+    yield "# Local studies. Unscored. Run ./kern check docs/examples/recent.kn\n"
+    yield "# Original, first round, fixed third round, recursive third round.\n"
+    yield block("searches", "transfer confirmation proved",
+                ((r["transfer"], r["confirmation"], sum(r.values())) for r in data["proofs"].values()))
+    yield "\n# Build 7f138ba. Median ns per frame rounded after pooling both orders.\n"
+    yield "# Engine 0 Node, 1 Chromium, 2 Firefox, 3 WebKit. Peer is the lowest competing median.\n"
+    yield block("frames", "width height engine kern_ns peer_ns",
+                ((r["width"], r["height"], engines.index(r["engine"]),
+                  round(1e6 * r["median_ms"]["Kern SIMD"]), round(1e6 * r["median_ms"][r["best_peers"][0]]))
+                 for r in web["cases"]))
+    yield "\n# Find vs glibc, find vs previous Kern, compare vs glibc, compare vs previous Kern.\n"
+    yield block("batches", "lower unclear higher",
+                ((r["lower"], r["inconclusive"], r["higher"]) for key in ("scan", "compare")
+                 for r in (data[key]["libc"], data[key]["Previous"])))
+    yield "\n# Process and prepared work vs prior Kern then GCC, Clang and Rust together.\n"
+    yield "# Last two rows isolate helpers vs prior Kern then bounds-checked libc.\n"
+    yield block("adjacent", "faster unclear slower",
+                ((r["faster"], r["open"], r["slower"]) for group in data["adjacent"].values()
+                 for r in group.values()))
+    yield "\n# One pass of playback and one text profile. Token counts use o200k_base.\n"
+    yield block("rune", "traces events layouts keys decimal quoted",
+                [(playback["traces"], playback["events"], playback["layouts_per_profile"],
+                  playback["transitions_per_profile"], playback["todo_o200k_base"]["decimal"],
+                  playback["todo_o200k_base"]["quoted"])])
+    geo = data["geometry"]
+    yield "\n# Wing coefficient in billionths. Body area in square millimeters.\n"
+    yield block("geometry", "proposals wing_genetic wing_random body_genetic body_random",
+                [(geo["proposals"], *(round(scale * geo[key][method])
+                  for key, scale in (("wing_drag", 1e9), ("body_area_m2", 1e6))
+                  for method in ("genetic", "random")))])
+    yield """
+law coverage() = len(frames)==16 && len(searches)==4 && len(batches)==4
+law first_round() = searches_proved[1]>searches_proved[0] && searches_proved[1]>searches_proved[3]
+law captions() = rune_quoted[0]<rune_decimal[0]
+"""
+
+
 def outputs(scan_csv, compare_csv):
     data = dict(scored=False, proofs=proofs(), renderer=renderer(), geometry=geometry(), rune=rune(),
+                adjacent=adjacent_fields(),
                 scan=batches(scan_csv), compare=batches(compare_csv))
     yield Path("docs/recent.json"), json.dumps(data, indent=2) + "\n"
+    yield Path("docs/examples/recent.kn"), "".join(kern_tables(data))
     path = Path("docs/index.html")
     before, rest = path.read_text().split("    <!-- recent:begin -->\n")
     _, after = rest.split("    <!-- recent:end -->")
@@ -148,6 +220,13 @@ def render(data):
             comparisons.append(f'              <tr><th scope="row">{task} vs {peer}</th>'
                                f'<td>{counts["lower"]}</td><td>{counts["inconclusive"]}</td>'
                                f'<td>{counts["higher"]}</td></tr>')
+    fields = []
+    for key, name in (("process", "Program"), ("prepared", "Prepared"), ("helpers", "Helpers")):
+        for peer, counts in data["adjacent"][key].items():
+            control = {"prior": "prior Kern", "peers": "C and Rust", "libc": "libc"}[peer]
+            fields.append(f'              <tr><th scope="row">{name} vs {control}</th>'
+                          f'<td>{counts["faster"]:,}</td><td>{counts["open"]:,}</td>'
+                          f'<td>{counts["slower"]:,}</td></tr>')
     geo = data["geometry"]
 
     def gain(metric):
@@ -155,6 +234,7 @@ def render(data):
 
     return Template(Path("tools/recent.html").read_text()).substitute(
         chart="\n".join(chart), times="\n".join(times), comparisons="\n".join(comparisons),
+        fields="\n".join(fields),
         lower=sum(c["result"] == "lower" for c in cases), higher=sum(c["result"] == "higher" for c in cases),
         byte_count=f'{web["bytes"]:,}', added=web["bytes"] - web["previous_bytes"],
         traces=data["rune"]["traces"], events=f'{data["rune"]["events"]:,}',

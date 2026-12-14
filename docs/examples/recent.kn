@@ -1,0 +1,68 @@
+# Local studies. Unscored. Run ./kern check docs/examples/recent.kn
+# Original, first round, fixed third round, recursive third round.
+table searches {
+  transfer confirmation proved
+  13 10 23
+  32 24 56
+  28 20 48
+  29 ^ 49
+}
+
+# Build 7f138ba. Median ns per frame rounded after pooling both orders.
+# Engine 0 Node, 1 Chromium, 2 Firefox, 3 WebKit. Peer is the lowest competing median.
+table frames {
+  width height engine kern_ns peer_ns
+  960 400 0 186490 282761
+  ^ ^ 1 186667 210000
+  ^ ^ 2 191667 183333
+  ^ ^ 3 208333 200000
+  1535 250 0 137307 203991
+  ^ ^ 1 147500 163750
+  ^ ^ 2 145833 141667
+  ^ ^ 3 158333 150000
+  2400 160 0 104811 148514
+  ^ ^ 1 104583 117083
+  ^ ^ 2 112500 120833
+  ^ ^ 3 116667 112500
+  48000 8 0 52386 55085
+  ^ 8 1 53500 53833
+  ^ 8 2 51667 50000
+  ^ 8 3 ^ ^
+}
+
+# Find vs glibc, find vs previous Kern, compare vs glibc, compare vs previous Kern.
+table batches {
+  lower unclear higher
+  10 2 0
+  12 0 0
+  28 6 2
+  3 28 5
+}
+
+# Process and prepared work vs prior Kern then GCC, Clang and Rust together.
+# Last two rows isolate helpers vs prior Kern then bounds-checked libc.
+table adjacent {
+  faster unclear slower
+  0 7 0
+  21 0 0
+  2 5 0
+  16 5 0
+  126 1341 149
+  25 166 1425
+}
+
+# One pass of playback and one text profile. Token counts use o200k_base.
+table rune {
+  traces events layouts keys decimal quoted
+  83 7629 441 315534 6511 6403
+}
+
+# Wing coefficient in billionths. Body area in square millimeters.
+table geometry {
+  proposals wing_genetic wing_random body_genetic body_random
+  10361 14330488 14348164 20511165 20973665
+}
+
+law coverage() = len(frames)==16 && len(searches)==4 && len(batches)==4
+law first_round() = searches_proved[1]>searches_proved[0] && searches_proved[1]>searches_proved[3]
+law captions() = rune_quoted[0]<rune_decimal[0]

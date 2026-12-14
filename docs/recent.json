@@ -19,6 +19,8 @@
     }
   },
   "renderer": {
+    "revision": "7f138ba73cdc53751e71ff4cb99920560d285b03",
+    "sha256": "28a809957787bace1aaa54d2d4502c4a4152316306d6d3afda0ce1561345c287",
     "bytes": 2189,
     "previous_bytes": 2148,
     "risks": [
@@ -433,6 +435,44 @@
     "todo_o200k_base": {
       "decimal": 6511,
       "quoted": 6403
+    }
+  },
+  "adjacent": {
+    "process": {
+      "prior": {
+        "faster": 0,
+        "open": 7,
+        "slower": 0
+      },
+      "peers": {
+        "faster": 21,
+        "open": 0,
+        "slower": 0
+      }
+    },
+    "prepared": {
+      "prior": {
+        "faster": 2,
+        "open": 5,
+        "slower": 0
+      },
+      "peers": {
+        "faster": 16,
+        "open": 5,
+        "slower": 0
+      }
+    },
+    "helpers": {
+      "prior": {
+        "faster": 126,
+        "open": 1341,
+        "slower": 149
+      },
+      "libc": {
+        "faster": 25,
+        "open": 166,
+        "slower": 1425
+      }
     }
   },
   "scan": {

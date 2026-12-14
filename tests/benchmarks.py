@@ -790,6 +790,11 @@ class Pilot(unittest.TestCase):
         self.assertEqual(results["scan"]["libc"], {"lower": 10, "inconclusive": 2, "higher": 0})
         self.assertEqual(results["compare"]["libc"], {"lower": 28, "inconclusive": 6, "higher": 2})
         self.assertEqual(results["geometry"]["proposals"], 10361)
+        fields = results["adjacent"]
+        self.assertEqual(fields["process"]["peers"], dict(faster=21, open=0, slower=0))
+        self.assertEqual(fields["prepared"]["peers"], dict(faster=16, open=5, slower=0))
+        self.assertEqual(fields["helpers"]["prior"], dict(faster=126, open=1341, slower=149))
+        self.assertEqual(fields["helpers"]["libc"], dict(faster=25, open=166, slower=1425))
         rune = results["rune"]
         self.assertEqual((rune["traces"], rune["events"]), (83, 7629))
         self.assertEqual((rune["layouts_per_profile"], rune["transitions_per_profile"]), (441, 315534))
@@ -797,6 +802,17 @@ class Pilot(unittest.TestCase):
             page = Page()
             page.feed(Path(f"docs/{name}.html").read_text())
             self.assertIn("recent.json", page.links)
+            self.assertIn("examples/recent.kn", page.links)
+
+    def test_recent_tables(self):
+        sample = Path("docs/examples/recent.kn")
+        subprocess.run(["./kern", "check", sample], capture_output=True, check=True, timeout=10)
+        with tempfile.TemporaryDirectory() as temp:
+            changed = Path(temp, "reversed.kn")
+            changed.write_text(sample.read_text().replace("rune_quoted[0]<", "rune_quoted[0]>"))
+            result = subprocess.run(["./kern", "check", changed], capture_output=True, timeout=10)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(b"E34", result.stdout + result.stderr)
 
     def test_renderer_matches_published_report(self):
         results = json.loads(Path("docs/recent.json").read_bytes())["renderer"]
