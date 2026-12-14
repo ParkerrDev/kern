@@ -1,10 +1,33 @@
-# Where SlopLang still trails Blood
+# SlopLang and Blood
 
 [Compare all 24 variants](https://slop-lang.org/?compare=Blood&rows=all#compare) · [Download the medians](blood.csv) · [Reproduce the runs](../evaluation/cli/README.md#replay-the-blood-comparison)
 
 **First priority, December 14, 2026.** Beat each released Blood tool on the same inputs, including CPU cost and memory. Extend the comparison to the language when both compilers and equivalent submissions are available.
 
-On one shared Linux laptop SlopLang had the lower median elapsed time in 18 of 24 command variants, lower CPU time in 21 and lower peak RSS in 24. Two flag combinations enumerate the same paths. The totals count both. Four SlopLang elapsed medians were within 5% of Blood's. A change in ranking between runs matters more than the color of a close cell.
+In the original study on one shared Linux laptop SlopLang had the lower median elapsed time in 18 of 24 command variants, lower CPU time in 21 and lower peak RSS in 24. Two flag combinations enumerate the same paths. The totals count both. Four SlopLang elapsed medians were within 5% of Blood's. A change in ranking between runs matters more than the color of a close cell.
+
+## Six search commands
+
+[Compare search results](https://slop-lang.org/?compare=Blood&rows=search#compare) · [Download medians](blood-search.csv) · [Samples and intervals](../bench/cli-scans.json) · [Reproduce](../evaluation/cli/README.md#six-search-commands)
+
+SlopLang had lower median elapsed time, CPU time and per-process peak RSS than **Blood bgrep 0.1.7 on all six commands**. The simultaneous 95% intervals favored SlopLang on all 18 comparisons. The three-pattern query had been nearly tied on CPU time in the original study. It now used 39.52 ms against 43.36 ms for Blood, with the same 11,594 matching lines.
+
+| Command | Output rows | SlopLang (ms) | Blood (ms) | Previous compiler (ms) | SlopLang faster than Blood | Paired elapsed ratio and simultaneous 95% interval |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Three patterns | 11,594 | 26.25 | 42.40 | 29.20 | 30/30 | 0.630 (0.612 to 0.657) |
+| Literal text | 92,382 | 36.26 | 41.83 | 38.24 | 29/30 | 0.865 (0.835 to 0.896) |
+| Matching file names | 2,551 | 12.71 | 27.11 | 12.83 | 30/30 | 0.503 (0.466 to 0.567) |
+| Per-file line counts | 3,725 | 21.86 | 36.12 | 24.04 | 30/30 | 0.624 (0.602 to 0.662) |
+| List source files | 3,725 | 3.85 | 4.64 | 3.89 | 26/30 | 0.877 (0.818 to 0.962) |
+| Search compressed files | 11,960 | 14.87 | 20.54 | 14.98 | 29/30 | 0.733 (0.713 to 0.771) |
+
+**What changed.** The [compiler](https://github.com/ParkerrDev/slop-lang/commit/924a8fa7081f69aa6be4068435daa023404a06c9) can check 32 possible substring starts at once on AVX2 hardware. It counts four vectors of bytes per step and widens the totals before any byte can overflow. The [runtime rules](../native/task/abi.md#counting-bytes-and-finding-substrings) preserve the baseline x86-64 path when AVX2 is unavailable. [Nine Lean theorems](../proofs/WideScan.lean) cover the bounds and filtering rules. [Protected-page tests](../tests/wide_scan.py) run the emitted machine bytes with three emulated CPU profiles and on the host.
+
+**What the compiler improved.** Both compiler versions built the same sources. Compared with the [previous compiler](https://github.com/ParkerrDev/slop-lang/tree/cedfee34b47dd94637b271e8939af03f6ceae6ba), elapsed time improved for literal text, per-file counts and three patterns. CPU time also improved for matching file names. All other differences against the previous compiler remain inconclusive. The optimized lgrep executable grew from 22,727 to 23,419 bytes. The lfind executable grew from 43,313 to 43,693 bytes.
+
+**What was measured.** Both sides used 3,725 source-tree files for the first five commands. SlopLang used lfind for enumeration. The compressed query used 40 separate files. SlopLang’s time includes the shell and external zstd decoder. Blood decompresses internally. The CSV lists executable sizes for the search tools alone. The [runner](../evaluation/cli/scans.py) checked the output of all 576 launches against independently reconstructed records. SlopLang also had to preserve operand order on text output.
+
+**Limits.** Thirty measured rounds followed two warmups. The paired ratio is the geometric mean of SlopLang time divided by Blood time. The bootstrap took 10,000 draws across 36 comparisons, assuming independent rounds. This was a warm run on two logical CPUs of a shared x86-64 Linux laptop. The host observer saw CPU and I/O pressure and increased throttling. RSS is the largest individual process peak. Cold storage, full process-tree memory and native ARM64 speed remain open. Each study here has its own controls. The six search rows leave the original 24-command totals unchanged.
 
 ## Seven directory queries
 

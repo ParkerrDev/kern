@@ -104,7 +104,7 @@ const workloadGroups = (() => {
   const query = new URLSearchParams(location.search);
   if (Object.hasOwn(slopData.matched, query.get("program"))) program.value = query.get("program");
   if (["cpu", "rss"].includes(query.get("measure"))) measure.value = query.get("measure");
-  if (["all", "followups"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
+  if (["all", "search", "followups"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
   const body = document.querySelector("#paired tbody");
   const field = Object.values(slopRace.field.cases);
   const names = new Set([...Object.keys(slopData.metrics), ...field.map(row => row.name), "Blood"]);
@@ -257,9 +257,14 @@ const workloadGroups = (() => {
       ["apparent", "Disk usage"], ["project", "Filter JSON"], ["sum", "Sum a column"]];
     const all = name === "Blood" && bloodRows.value === "all";
     const followups = name === "Blood" && bloodRows.value === "followups";
-    const bloodFile = followups ? "blood-followups.csv" : "blood.csv";
+    const search = name === "Blood" && bloodRows.value === "search";
+    const bloodFile = search ? "blood-search.csv" : followups ? "blood-followups.csv" : "blood.csv";
     $("blood-csv").href = bloodFile;
-    const rows = followups ? [
+    const rows = search ? [
+      ["alternatives", "Match three patterns"], ["literal", "Literal search"],
+      ["matching", "List matching files"], ["lines", "Count matching lines"],
+      ["files", "List source files"], ["compressed", "Search compressed files"]
+    ] : followups ? [
       ["listing-default", "Visible paths"], ["listing-paths", "All paths (-H -I)"],
       ["listing-unrestricted", "All paths (-u)"], ["listing-empty", "Find empty files"],
       ["listing-jpg", "JPEG files"], ["listing-links", "Symbolic links"],
@@ -275,7 +280,8 @@ const workloadGroups = (() => {
       ["empty", "Find empty files"], ["apparent", "Disk usage"], ...workloadGroups.json.rows, ...workloadGroups.text.rows
     ] : featured;
     for (const [key, label, variant = name] of rows) {
-      const task = followups ? slopData.bloodFollowups[key] :
+      const task = search ? slopData.bloodSearch.scores[key] :
+        followups ? slopData.bloodFollowups[key] :
         name === "Blood" ? slopData.blood[key] : slopData.cli[key] || slopData.utilities[key];
       if (!task[variant]) continue;
       options.hidden = false;
@@ -290,7 +296,16 @@ const workloadGroups = (() => {
       }
     }
     if (!options.hidden) {
-      if (followups) {
+      if (search) {
+        const {scores, detail} = slopData.bloodSearch;
+        const items = Object.keys(scores);
+        const lower = items.filter(key => scores[key].SlopLang[metric] < scores[key].Blood[metric]).length;
+        const clear = items.filter(key => detail[key][metric][1] < 1).length;
+        notes.push("SlopLang had the lower median in " + lower + " of six search commands over 30 rounds. " +
+          "The adjusted 95% intervals favored SlopLang in " + clear + " of six for this metric. " +
+          "Both tools used the same 3,725 source files. The compressed case used 40 separate files. " +
+          "SlopLang ran zstd in the timed pipeline. Blood handled decompression internally.");
+      } else if (followups) {
         const queries = Object.keys(slopData.bloodListing);
         const lower = queries.filter(key => {
           const row = slopData.bloodFollowups[key];

@@ -9,10 +9,16 @@
   const baseline = slopData.blood;
   const studies = slopData.bloodFollowups;
   function listing(key, label, what) {
-    const rows = studies["listing-" + key];
-    const {count, rounds, sooner, wall} = slopData.bloodListing["listing-" + key];
+    return trial(studies["listing-" + key], slopData.bloodListing["listing-" + key], "lfind", label, what);
+  }
+  function search(key, what) {
+    const {scores, detail} = slopData.bloodSearch;
+    const tool = key === "files" ? "lfind" : key === "compressed" ? "zstd + lgrep" : "lgrep";
+    return trial(scores[key], detail[key], tool, "bgrep", what);
+  }
+  function trial(rows, {count, rounds, sooner, wall}, tool, label, what) {
     return {
-      rows, rounds, labels: ["lfind", label, "Earlier build"],
+      rows, rounds, labels: [tool, label, "Earlier build"],
       summary: () => {
         const lead = wall[1] < 1 ? "The adjusted interval favors SlopLang." :
           wall[0] > 1 ? "The adjusted interval favors Blood." : "The adjusted interval leaves the lead uncertain.";
@@ -29,7 +35,13 @@
       summary: (drop, cpu) => "A second worker cut the time to add up 3,725 file sizes by " +
         drop + "%. CPU time rose " + cpu + "%. Blood also printed the path.",
     },
-    matching: {
+    literal: search("literal", "matching lines"),
+    matching: search("matching", "file names"),
+    lines: search("lines", "per-file counts"),
+    alternatives: search("alternatives", "matching lines across three patterns"),
+    files: search("files", "file names"),
+    compressed: search("compressed", "lines from 40 compressed files"),
+    original: {
       rows: baseline.matching, rounds: 9,
       labels: ["lgrep", "bgrep"],
       summary: () => "Both tools search for the same text and print the names of the files that contain it.",

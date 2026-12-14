@@ -694,7 +694,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "all", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "all", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -793,6 +793,49 @@ class Pilot(unittest.TestCase):
                     {"fixture": {**data["fixture"], "jpg": dict(count=16000, sha256="0" * 64)}}):
             with self.assertRaises(ValueError):
                 listing.checked({**data, **bad})
+
+    def test_blood_scan_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import scans
+        study = json.loads(scans.ARCHIVE.read_bytes())
+        medians, intervals = scans.summarize(study)
+        self.assertEqual(medians, study["medians"])
+        self.assertEqual(intervals, study["intervals"])
+        self.assertEqual(intervals["family_size"], 36)
+        self.assertEqual(sum(len(row) for block in study["samples"] for row in block.values()), 576)
+        self.assertEqual(sum("/Blood/" in k and cell["simultaneous95"][1] < 1
+                             for k, cell in intervals["cells"].items()), 18)
+        earlier = [k for k, v in intervals["cells"].items()
+                   if "/Previous/" in k and v["simultaneous95"][1] < 1]
+        self.assertEqual(sum(k.endswith("wall_ms") for k in earlier), 3)
+        self.assertEqual(sum(k.endswith("cpu_ms") for k in earlier), 4)
+        self.assertEqual(study["observation"]["samples"], 28)
+        self.assertIn("cpu_throttle_counter_increased", study["observation"]["risks"])
+        summary, csv_table = scans.export()
+        public = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        self.assertEqual(summary, public["bloodSearch"])
+        self.assertEqual(csv_table, Path("docs/blood-search.csv").read_text())
+        self.assertEqual(summary["scores"], medians)
+        for key in scans.KEYS:
+            row = summary["detail"][key]
+            self.assertEqual(row["count"], study["fixture"][key]["count"])
+            self.assertEqual(row["sooner"], sum(b[key]["SlopLang"][0] < b[key]["Blood"][0]
+                                                for b in study["samples"][study["warmup"]:]))
+            for field, unit in zip(("wall", "cpu", "rss"), study["columns"], strict=True):
+                self.assertEqual(row[field], intervals["cells"][key + "/Blood/" + unit]["simultaneous95"])
+        expected = dict(count=3, sha256=scans.listing.digest([b"a", b"a", b"b"]),
+                        ordered=scans.sha256(b"a\nb\na\n").hexdigest())
+        scans.verify_output(b"a\nb\na\n", "literal", "Previous", expected)
+        scans.verify_output(b"a\na\nb\n", "literal", "Blood", expected)
+        for bad in (b"a\na\nb\n", b"a\nb\na", b"a\nb\n", b"a\nb\nb\n"):
+            with self.assertRaises(ValueError):
+                scans.verify_output(bad, "literal", "SlopLang", expected)
+        for bad in ({"acceptance": "PASS"}, {"tree": ["0" * 64, 3725]}, {"zstd": "other"},
+                    {"binaries": {}}, {"samples": study["samples"][:-1]}, {"commands": {}},
+                    {"revisions": {}}, {"flags": []}, {"fixture": {}}):
+            with self.assertRaises(ValueError):
+                scans.checked({**study, **bad})
 
     def test_disk_study(self):
         sys.path.insert(0, ".")

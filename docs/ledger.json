@@ -33455,9 +33455,9 @@
       "sha256": "5cfad72627c7697825215b5594b95a4be89251393bb2270ba1db2c36b6ca1738"
     },
     "scanProfiles": {
-      "label": "Task profiles with argument scanning",
-      "path": "evaluation/evidence/scan.json",
-      "sha256": "c8299804fb22b54628dec8738c881c32937fb145018933111bf47eb058523fa0"
+      "label": "Optimized scan identity and CPU fallback",
+      "path": "tests/wide_scan.py",
+      "sha256": "415ada77aa42480abea067530988f2074b32af59692227bcb9613e31fbfb7aa4"
     },
     "scanApps": {
       "label": "CLI checks with argument scanning",
@@ -33857,7 +33857,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "423dfbd097dac6061c0922b45a823cb605c01337e8bbfb9701d92fd1f7a15070"
+      "sha256": "fbaf4db61e2c97ca2e46bf97ebeb9d111ebabd0e41c43c807a70765f9e227e23"
     },
     "bloodResults": {
       "label": "Medians for 24 command variants",
@@ -33898,6 +33898,31 @@
       "label": "Seven file queries with coordinated writes, 30 rounds each",
       "path": "bench/cli-batches.json",
       "sha256": "d9b545f9b3b9e9cfb77dea212d53f866db2f3e94555b8cf361a744d9b284bfd3"
+    },
+    "bloodSearch": {
+      "label": "Six search queries against bgrep, 30 rounds each",
+      "path": "bench/cli-scans.json",
+      "sha256": "cc610bbaf31f486cb7b87ecc74044ced3aa1327ccf5e54f38b932160aaf9f386"
+    },
+    "bloodSearchRunner": {
+      "label": "Rebuild search tools and check every output",
+      "path": "evaluation/cli/scans.py",
+      "sha256": "21ccb034d2353fc47933facdb21c8b80fd906f0ee512a4966e57b38379903bdb"
+    },
+    "bloodSearchTable": {
+      "label": "Search, file enumeration and compression medians",
+      "path": "docs/blood-search.csv",
+      "sha256": "a3dd1c6eedf389056e8e37f3662bbd61a4732017f35eee968bc9b37756fba688"
+    },
+    "scanProof": {
+      "label": "Wide byte counts and substring bounds",
+      "path": "proofs/WideScan.lean",
+      "sha256": "c8e1e29416c16e48090e160b80750fa74286690b73b5221e1542f2134ea9ebd4"
+    },
+    "scanBoundary": {
+      "label": "Protected pages for emitted scans",
+      "path": "tests/wide_scan.c",
+      "sha256": "5f1817fb4a25e6adb75118543c35f6f4044c5586af354f7b3968d38aa8aef058"
     },
     "bloodListingRunner": {
       "label": "Independent path scan and replay",

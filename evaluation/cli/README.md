@@ -102,6 +102,27 @@ taskset -c 22,23 python3 -B -m evaluation.observe run -o build/blood-replay/disk
 
 Both SlopLang programs use the same compiler with `--io --opt`. Only the new one requires `--workers`. Supply the original `usage.kn` from revision `6578959` with `--previous` when Git history is unavailable. The runner checks the serial source digest, bdu and timer, independently sums file lengths, verifies every output and rechecks inputs after timing. It retains two warmup rounds and 60 measured rounds. It reports ordinary medians and geometric means of paired ratios with 10,000 bootstrap draws and simultaneous intervals across five peers and three measures. Include the host observation when interpreting results. Process traces stay local.
 
+### Six search commands
+
+[Results](../../docs/blood-architecture.md#six-search-commands) · [Raw rounds and intervals](../../bench/cli-scans.json) · [Runner](scans.py)
+
+Prepare the same source tree and bgrep executable used for the original comparison. The script creates its own 40 compressed files. On Linux x86-64, choose two available logical CPUs and fresh output paths. Rebuild both compilers and give them the same utility sources.
+
+```sh
+mkdir -p build/search-replay/new build/search-replay/old
+git archive 924a8fa Makefile src native utilities/lgrep.kn utilities/lfind.kn | tar -xf - -C build/search-replay/new
+git archive cedfee3 Makefile src native | tar -xf - -C build/search-replay/old
+make -j1 -C build/search-replay/new slop
+make -j1 -C build/search-replay/old slop
+taskset -c 22,23 python3 -B -m evaluation.observe run -o build/search-replay/run.host.json -- \
+  python3 -B -m evaluation.cli.scans --compiler build/search-replay/new/slop \
+    --previous build/search-replay/old/slop --sources build/search-replay/new/utilities build/search-replay/run.json
+```
+
+The runner pins the timed executable bytes and lengths, compiler input programs, timer, bgrep, zstd and corpus. The compiler hashes record the local builds, which carry their build directory in debug metadata. The `@files` placeholder expands to all 3,725 paths sorted by byte value. Four commands search that explicit list. Enumeration gets the tree root. The compressed case pipes zstd into lgrep and charges both processes and the shell to SlopLang.
+
+A separate Python scan reconstructs the text matches, counts, names and compressed results. It compares all records with multiplicity and checks the exact SlopLang text output order as well. Each shuffled round runs each of the three programs once per command. The first two rounds warm the filesystem. The remaining 30 contribute to the reported medians and simultaneous intervals. Keep the observer report with each run. Public results include its digest, sample count, risks and gaps.
+
 ### Seven directory queries
 
 [Results](../../docs/blood-architecture.md#seven-directory-queries) · [64 KiB batches](../../bench/cli-batches.json) · [Earlier 4 KiB batches](../../bench/cli-listing.json) · [Runner](listing.py)
