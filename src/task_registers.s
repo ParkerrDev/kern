@@ -502,6 +502,19 @@ t_local_write:
 t_binary_shape:
     mov rcx,[rsp+8]
     mov qword ptr [rsp+8],0
+.ifndef HEAD_TEST
+    # Tag 17 carries the scalar multiplier only to choose a correction
+    # strategy in t_power_div. It conveys no range or overflow guarantee.
+    cmp dword ptr [r13],42
+    jne 2f
+    cmp r8d,8
+    jne 2f
+    mov rdx,r8
+    mov dl,17
+    mov [rsp+8],rdx
+    ret
+2:
+.endif
     cmp r8,13
     jne 1f
     cmp dword ptr [r13],43

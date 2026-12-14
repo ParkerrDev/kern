@@ -167,6 +167,23 @@ def remainders(work, arch):
             shift = bytes.fromhex("48 c1 ea")+bytes([k])+bytes.fromhex("48 39 ca")
             require(shift in opt and shift not in plain, (arch,k))
 
+    # A small multiplier can favor a branch, but x is unrestricted.
+    # Force both corrections, the wide fallback and multiplication failure.
+    for k in (9, 12, 23, 31):
+        d = (1 << k)-1
+        for c in (d >> 8, (d >> 8)+1, -3):
+            x = (d << k)//abs(c)
+            values = (-d, -1, 0, 1, d-1, d, d+1, x-1, x, x+1)
+            calls = "".join(f"number(1,f({v}));byte(1,10);" for v in values)
+            src = f"task {{proc f(x){{return x*{c}%{d};}} proc main(){{CALLS return 0;}}}}"
+            answer = "".join(f"{div(v*c,d)[1]}\n" for v in values)
+            _, opt = compare(work, arch, src.replace("CALLS", calls), answer.encode())
+            if arch=="x86_64":
+                branch = bytes.fromhex("21 c8 01 d0 39 c8 72")
+                require((branch in opt) == (1 < c <= d >> 8), (k,c))
+            if abs(c)>1:
+                compare(work, arch, src.replace("CALLS", f"number(1,f({HIGH}));"), None)
+
     edge = (LOW, -4294967296, -3, -1, 0, 1, 3, 2147483648, 4294967295, 4294967296, HIGH)
     pairs = [(x,d) for x in edge for d in edge if d and (x,d)!=(LOW,-1)]
     for j, op in enumerate("/%"):

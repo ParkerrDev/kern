@@ -613,7 +613,7 @@ See the [model](../proofs/Optimized.lean), [executable comparisons](../tests/opt
 
 With `--opt`, signed division and remainder check for zero and use 32-bit unsigned division when both operands fit. Larger or negative values retain signed semantics. The minimum integer divided by negative one still fails for either operation.
 
-For a positive literal divisor `d = 2^k - 1` with `2 ≤ k ≤ 31`, remainder can use a shift and a mask. Split the dividend into high and low parts at bit `k`. When the high part is below `d`, adding the two parts and subtracting `d` at most once gives the remainder. Negative or larger dividends take the full division path. The [arithmetic proof](../proofs/Optimized.lean) covers this identity and the width of the sum. [Differential tests](../tests/optimized.py) exercise the emitted instructions, fallback and traps.
+For a positive literal divisor `d = 2^k - 1` with `2 ≤ k ≤ 31`, remainder can use a shift and a mask. Split the dividend into high and low parts at bit `k`. When the high part is below `d`, adding the two parts and subtracting `d` at most once gives the remainder. Negative or larger dividends take the full division path. For `x*c%d` with a positive literal multiplier from 2 through `d/256`, the x86-64 optimizer favors a branch for the final correction. For a reduced input the high part is smaller than the multiplier. Both correction paths still handle arbitrary signed inputs and preserve the multiplication overflow check. The [arithmetic proof](../proofs/Optimized.lean) covers this identity and the width of the sum. [Differential tests](../tests/optimized.py) exercise the emitted instructions, fallback and traps.
 
 ### Argument scanning
 

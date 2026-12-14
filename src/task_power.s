@@ -162,32 +162,60 @@ t_power_div:
     mov [code_end],r15
     bsf rcx,rcx
     mov r8,rcx
+    # After multiplication by a small positive literal, an input in
+    # [0,d) has a small high part. Prefer a branch for the correction.
+    # This heuristic never changes the guards, even for arbitrary input.
     emit 0xb9                      # mov ecx,d
     call imm32
-    mov esi,offset .Lmask_start
+    mov edx,eax
+    shr edx,8
+    cmp dword ptr [rsp+8],17
+    jne 1f
+    mov ecx,[rsp+12]
+    dec ecx
+    cmp ecx,edx
+    jae 1f
+    mov esi,offset .Lrare_start
+    mov ecx,.Lrare_end-.Lrare_start
+    call append_code
+    mov [rdi-(.Lrare_end-.Lrare_shift)],r8b
+    mov eax,1
+    ret
+1:  mov esi,offset .Lmask_start
     mov ecx,.Lmask_end-.Lmask_start
     call append_code
     mov [rdi-(.Lmask_end-.Lmask_shift)],r8b
     mov eax,1
     ret
 .pushsection .rodata
-.Lmask_start:
+.macro mask_remainder label,rare
+\label\()_start:
     mov rdx,rax
     shr rdx,31
-.set .Lmask_shift,.-1
+.set \label\()_shift,.-1
     cmp rdx,rcx
-    jae .Lmask_full
+    jae 1f
     and eax,ecx
     add eax,edx
+    .if \rare
+    cmp eax,ecx
+    jb 2f
+    sub eax,ecx
+    .else
     mov edx,eax
     sub edx,ecx
     cmovae eax,edx
-    jmp .Lmask_end
-.Lmask_full:
+    .endif
+    jmp 2f
+1:
     cqo
     idiv rcx
     mov rax,rdx
-.Lmask_end:
+2:
+\label\()_end:
+.endm
+mask_remainder .Lmask,0
+mask_remainder .Lrare,1
 .popsection
 .Lpower_skip:
     xor eax,eax
