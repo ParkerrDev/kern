@@ -1306,6 +1306,30 @@ tx_put32s:
     cmovz eax,esi
     mov [rdi],eax
     lea esi,[rax-1]
+    # On large batches a first probe into untouched anonymous storage
+    # can fault twice, once for the zero page and again on the store.
+    # Write zero to the first capacity/256 home slots before probing.
+    # An empty map has only zero slots. Each target would be probed
+    # by this batch because count >= capacity/8 and even all distinct
+    # keys cannot fill the table before the end of this short prefix.
+    cmp r9,4096
+    jb .Lrows_ready
+    cmp dword ptr [rdi+8],0
+    jne .Lrows_ready
+    shr eax,3
+    cmp r9,rax
+    jb .Lrows_ready
+    shr eax,5
+    jz .Lrows_ready
+    mov r11,rdx
+.Lrows_home:
+    mov r9d,[r11]
+    and r9d,esi
+    mov qword ptr [rdi+r9*8+16],0
+    add r11,r10
+    dec eax
+    jnz .Lrows_home
+.Lrows_ready:
     push rbx
     mov ebx,[rdi+4]
     dec ebx

@@ -144,11 +144,13 @@ After an initial scalar prefix, a 32-byte separator mask drives conversion. Ever
 
 ## Bounded maps
 
-The compiler supplies an eight-byte aligned base in rdi or x0. The 16-byte header stores the active capacity and the slot of key zero plus one as two little-endian u32 fields, followed by a u64 count. A zero capacity denotes a fresh empty table. A zero tag means key zero is absent. Each slot stores the key in the low 32 bits and the value in the high 32 bits. A zero word is vacant exactly when the tag differs from the slot index plus one.
+The compiler supplies an eight-byte aligned base in rdi or x0. The 16-byte header stores the active capacity and the slot of key zero plus one as two little-endian u32 fields, followed by a u32 count and a u32 flag indicating a displaced entry. A zero capacity denotes a fresh empty table. A zero tag means key zero is absent. Each slot stores the key in the low 32 bits and the value in the high 32 bits. A zero word is vacant exactly when the tag differs from the slot index plus one.
 
 The private helpers return an i64 in rax or x0. Put and reset receive the declared limit in rsi or x1. Get and put take the key in rdx or x2. Put takes its value in rcx or x3. Reset takes its requested capacity in rdx or x2. Count needs only the base. Get preserves r10 or x9 so the caller can substitute a fallback on -2 after rejecting -34.
 
 Get returns the zero-extended value or -2 for a miss. Get and put reject out-of-range fields with -34. Put returns -28 for a new key in a full table. Reset returns -22 for an invalid capacity. Mutations return zero on success. Each probe stops on a hit, a vacant slot or a return to the first slot. Reset clears the previous active slots, tag and count. Slots above the old active range are already zero. The [harness](../../tests/maps.c) checks the generated helper bytes on both targets.
+
+On x86-64, `put32s` can write zero to the starting slots of a short prefix before inserting into an empty map. This can avoid a second page fault when a read of zero-filled anonymous storage precedes a write. The helper checks the complete input range first. The prefix spans `capacity/256` rows, rounded down, for batches of at least 4,096 rows and at least one eighth of the active capacity. The slots are already zero, each belongs to a key the batch will probe and the map cannot fill before the prefix ends. The ordinary insertion loop still processes every row in order.
 
 ## Checked slice return values
 

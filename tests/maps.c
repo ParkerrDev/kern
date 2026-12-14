@@ -103,6 +103,30 @@ static int direct(void) {
     return 0;
 }
 
+// End the last strided record and final map slot at protected pages.
+// Exercise fresh and occupied maps, including an all-zero first row.
+static int bulk(void) {
+    const Word n=4096, bytes=16*(n-1)+8;
+    Byte *t=mem+PAGE-16-8*n;
+    Byte *p=source+2*PAGE-bytes;
+    for (Byte *at=t; at<mem+PAGE; ++at) *at=0;
+    t[-1]=93;
+    for (Word i=0; i<n; ++i) little(p+i*16,i | ((3*i)<<32));
+    if (put32s(t,n,p,bytes-1,0,n,16)!=-22 || count32(t,n)) return 32;
+    if (put32s(t,n,p,bytes,0,n,16) || count32(t,n)!=(long)n) return 33;
+    for (Word i=0; i<n; ++i) if (get32(t,n,i)!=(long)(3*i)) return 34;
+    // Key n occupies key zero's home. A speculative clear would erase it.
+    if (reset32(t,n,n) || put32(t,n,n,79)) return 35;
+    if (put32s(t,n,p,bytes,0,n,16)!=-28 || get32(t,n,n)!=79) return 36;
+    if (get32(t,n,0)!=0 || count32(t,n)!=(long)n || get32(t,n,n-1)!=-2) return 37;
+    if (reset32(t,n,n/2) || put32s(t,n,p,bytes,0,n,16)!=-28) return 38;
+    if (count32(t,n)!=(long)n/2 || get32(t,n,n/2)!=-2 || t[-1]!=93) return 39;
+    for (Word i=0; i<n; ++i) little(p+i*16,(i<<32) | (n-1));
+    if (reset32(t,n,n) || put32s(t,n,p,bytes,0,n,16)) return 40;
+    if (count32(t,n)!=1 || get32(t,n,n-1)!=(long)n-1) return 41;
+    return 0;
+}
+
 int check(void) {
     if (protect(mem+PAGE,PAGE,0)) return 1;
     for (Word slots=1; slots<=4096; slots*=2) {
@@ -110,5 +134,7 @@ int check(void) {
         if (status) return status;
     }
     int status=rows();
+    if (status) return status;
+    status=bulk();
     return status ? status : direct();
 }
