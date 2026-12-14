@@ -20,20 +20,17 @@
     }
   }
 
-  function lane(row, duration, maximum) {
+  function lane(row, duration, maximum, winner) {
     const item = document.createElement("li");
-    const icon = document.createElement("i");
+    const icon = languages.icon(row.name);
     const name = document.createElement("span");
     const value = document.createElement("span");
     const track = document.createElement("span");
     const runner = document.createElement("i");
-    item.style.setProperty("--runner", row.color);
-    if (row.key === "kern") item.className = "kern";
-    icon.className = "language-icon";
-    icon.setAttribute("aria-hidden", "true");
-    if (row.key === "cpp") icon.textContent = "++";
-    else if (row.icon === null) icon.classList.add("mark");
-    else icon.style.backgroundPosition = "center -" + row.icon * 19 + "px";
+    const wins = row.value === winner;
+    const neutral = languages.language(row.name) === "Kern" ? "#a6afa9" : row.color;
+    item.style.setProperty("--runner", wins ? "var(--accent)" : neutral);
+    item.classList.toggle("winner", wins);
     name.textContent = row.name;
     value.textContent = row.label;
     value.className = "lane-value";
@@ -66,6 +63,7 @@
     const timed = ["ms", "cpu", "build", "buildCpu"].includes(metric.value);
     const factor = 240 / entries[0].value;
     const kern = entries.find(row => row.key === "kern");
+    const winner = languages.winner(entries.map(row => row.value));
     const pairs = data[size].pairs.toLocaleString("en-US");
     const title = distanceRace.metrics[metric.value];
     const input = ["ms", "cpu", "rss"].includes(metric.value);
@@ -75,6 +73,7 @@
     }
     el("race-heading").textContent = title + " · " + entries.length + " programs";
     el("race-result").textContent = kern.name + "  " + kern.label;
+    el("race-result").classList.toggle("winner", kern.value === winner);
     el("race-method").textContent = (input ? pairs + " word pairs. " : "") +
       (source.value === "field" ? "All 20 programs returned identical answers. Algorithms vary." :
       source.selectedOptions[0].textContent + ". Results from a separate study.");
@@ -86,7 +85,7 @@
     for (const a of animations) a.cancel();
     animations = [];
     el("lanes").replaceChildren();
-    for (const row of entries) lane(row, timed ? row.value * factor : 0, entries.at(-1).value);
+    for (const row of entries) lane(row, timed ? row.value * factor : 0, entries.at(-1).value, winner);
     playback();
   }
 

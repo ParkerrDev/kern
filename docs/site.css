@@ -111,7 +111,7 @@ select:hover { border-color: #7a8375 }
 .plot-head strong { font-size: 18px; font-weight: 550; letter-spacing: -.03em }
 .plot-head span { font-size: 13px; color: var(--soft); white-space: nowrap }
 :is(#bars, #scale-bars) { padding: 0; margin: 12px 0 0; list-style: none; font-size: 14px; color: #c8cec8 }
-:is(#bars, #scale-bars) li { display: grid; grid-template-columns: 93px 1fr 100px; gap: 12px; align-items: center; min-height: 34px }
+:is(#bars, #scale-bars) li { display: grid; grid-template-columns: 123px 1fr 100px; gap: 12px; align-items: center; min-height: 34px }
 :is(#bars, #scale-bars) .value { font: 13px var(--mono); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums }
 .track { background: #1a1e1b; border-radius: 2px; height: 9px; display: flex }
 .track i { border-radius: inherit; background: #646d65 }
@@ -122,8 +122,8 @@ select:hover { border-color: #7a8375 }
 :is(#time-ratios, #cpu-programs, #scale-files) th, :is(#time-ratios, #cpu-programs, #scale-files) td:first-child { font: 13px system-ui, sans-serif; color: var(--soft) }
 :is(#time-ratios, #cpu-programs, #scale-files) :is(th, td):first-child { text-align: left }
 #time-ratios .uncertain { color: var(--soft) }
-:is(#bars, #scale-bars) .kern { color: var(--accent); font-weight: 550 }
-.kern .track i { background: var(--accent) }
+:is(#bars, #scale-bars) .winner { color: var(--accent); font-weight: 550 }
+.winner .track i { background: var(--accent) }
 :is(#bars, #scale-bars) li.walk { padding-block: 9px; row-gap: 4px }
 .walk small { grid-column: 1 / -1; color: var(--soft); font: 12px/1.45 system-ui, sans-serif; font-variant-numeric: tabular-nums }
 .range { position: relative; height: 18px; background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat }
@@ -159,7 +159,7 @@ footer .brand { margin-right: auto; font-size: 23px }
   .intro p { max-width: 370px }
   code, pre { font-size: 14px }
   .actions { gap: 21px }
-  :is(#bars, #scale-bars) li { gap: 9px; grid-template-columns: 84px 1fr 94px }
+  :is(#bars, #scale-bars) li { gap: 9px; grid-template-columns: 110px 1fr 94px }
 }
 @media (max-width: 760px) {
   .container { width: min(89%, 550px) }
@@ -189,7 +189,7 @@ footer .brand { margin-right: auto; font-size: 23px }
   summary { font-size: 19px }
   #bars { font-size: 13px }
   :is(#bars, #scale-bars) .value { font-size: 12px }
-  :is(#bars, #scale-bars) li { gap: 7px; grid-template-columns: 77px 1fr 89px }
+  :is(#bars, #scale-bars) li { gap: 7px; grid-template-columns: 106px 1fr 89px }
   .eyebrow, .label, label { font-size: 11px }
   footer .brand { font-size: 0; gap: 0 }
 }
@@ -219,7 +219,7 @@ footer .brand { margin-right: auto; font-size: 23px }
 .timing { display: grid; grid-template-columns: 65px 1fr 76px 70px; gap: 12px; align-items: center; min-height: 42px; text-align: right }
 #order .timing { grid-template-columns: 10ch 1fr 6ch 7ch }
 .timing > :first-child { text-align: left }
-.timing > :last-child { color: var(--accent) }
+.timing span.winner { color: var(--accent) }
 .timing-key { font: 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--soft) }
 .timing-key > :nth-child(3)::before, .timing-key > :last-child::before {
   content: ""; background: currentColor; display: inline-block; width: 7px; height: 7px; margin-right: 4px
@@ -227,7 +227,7 @@ footer .brand { margin-right: auto; font-size: 23px }
 .timing-group { border-bottom: 1px solid var(--line); color: var(--soft); padding: 8px 0; font: 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif }
 .timing-track { display: grid; gap: 4px }
 .timing-track i { height: 6px; background: var(--soft); border-radius: 1px }
-.timing-track i + i { background: var(--accent) }
+.timing-track i.winner { background: var(--accent) }
 @media (max-width: 440px) {
   .timing { grid-template-columns: 51px 1fr 64px 57px; gap: 7px; font-size: 12px }
   #sessions .plot-head strong { font-size: 16px }
@@ -242,7 +242,7 @@ footer .brand { margin-right: auto; font-size: 23px }
 #distance .switch { margin-top: 8px }
 #distance .switch button { padding-inline: 16px; min-height: 40px }
 #distance .switch button:disabled { opacity: .6; cursor: default }
-#race-result { font: 500 23px/1.3 var(--mono); letter-spacing: -.04em; color: var(--accent); margin: 32px 0 10px }
+#race-result { font: 500 23px/1.3 var(--mono); letter-spacing: -.04em; margin: 32px 0 10px }
 #race-method { font-size: 15px }
 #race-options { border-block: 1px solid var(--line) }
 #race-options summary { font-size: 16px; letter-spacing: -.01em; padding: 14px 0 }
@@ -256,10 +256,7 @@ footer .brand { margin-right: auto; font-size: 23px }
 .playback button:hover, .categories button:hover { color: var(--accent) }
 #lanes { list-style: none; margin: 12px 0 0; padding: 0; font-variant-numeric: tabular-nums }
 #lanes li { display: grid; grid-template-columns: 20px 112px 85px 1fr; gap: 10px; align-items: center; min-height: 31px; color: #e2e6df }
-#lanes .kern, #workloads .kern { color: var(--accent); font-weight: 600 }
-.language-icon { background: url(race-icons.png) no-repeat center / 20px auto; height: 19px; width: 20px; border-radius: 4px; background-color: #f0f1ee }
-.language-icon.mark { background: url(mark.svg) no-repeat center / contain }
-.language-icon:not(:empty) { background: #2263a8; color: white; font: bold 13px/19px var(--mono); text-align: center }
+#lanes .winner, #workloads .winner { color: var(--accent); font-weight: 600 }
 .lane-value { font: 13px var(--mono); text-align: right; white-space: nowrap }
 .lane { margin: 0 10px 0 16px; background: #272e28; height: 1px }
 .lane i { display: block; width: 100%; height: 1px }
@@ -278,7 +275,7 @@ footer .brand { margin-right: auto; font-size: 23px }
 #workloads :is(td, th + th) { padding-left: 5% }
 #workloads td { font: 14px/1.45 var(--mono); padding-block: 13px; color: #d1d6d1 }
 #workloads td i { margin-top: 7px; display: block; height: 4px; background: #6d786f; border-radius: 1px }
-#workloads .kern i { background: var(--accent) }
+#workloads .winner i { background: var(--accent) }
 #suite-note { max-width: 85ch }
 #coverage { border-top: 1px solid var(--line); border-bottom: none }
 #coverage a { text-decoration: underline; text-underline-offset: 3px; color: var(--ink) }
@@ -333,7 +330,7 @@ footer .brand { margin-right: auto; font-size: 23px }
 #paired th:first-child { text-align: left; width: 46% }
 #paired tbody th { font-weight: 400; color: #c8cec8 }
 #paired td { font: 14px/1.5 var(--mono); font-variant-numeric: tabular-nums }
-#paired tr > :nth-child(2) { color: var(--accent) }
+#paired .winner, #race-result.winner { color: var(--accent) }
 @media (max-width: 990px) {
   #paired { font-size: 14px }
   #paired td { font-size: 12px }
@@ -343,3 +340,141 @@ footer .brand { margin-right: auto; font-size: 23px }
   #paired { font-size: 13px }
   #paired td { font-size: 11px }
 }
+
+/* Language marks and controls */
+.lang-logo { display: inline-block; width: 19px; height: 19px; margin-right: 9px; vertical-align: middle; object-fit: contain; flex: none }
+.lang-logo.sprite { background: #f0f1ee url(race-icons.png) no-repeat center / 100% 2000%; border-radius: 4px }
+.lang-logo:is([data-mark="Rust"], [data-mark="Deno"]) { filter: invert(1) }
+.lang-logo:is([data-mark="Lua"], [data-mark="Bend"], [data-mark="Lean"]) { background: #f0f2f0; border-radius: 4px; padding: 1px }
+.lang-logo[data-mark="Kern"] { filter: grayscale(1) }
+.winner .lang-logo[data-mark="Kern"] { filter: none }
+#lanes .lang-logo { margin: 0 }
+#workloads .lang-logo, #paired .lang-logo { margin-right: 6px }
+.picker { position: relative; min-width: 0; font-size: 16px; text-align: left }
+.selectbox > select[hidden] ~ svg { display: none }
+.pick-button {
+  display: flex; align-items: center; justify-content: space-between; width: 100%; text-align: left;
+  min-height: 53px; border: 1px solid #3a4139; border-radius: 12px; background: #171b18;
+  padding: 11px 17px 11px 15px; font-weight: 500; gap: 10px;
+}
+.pick-button::after { content: ""; width: 8px; height: 8px; border: solid var(--soft); border-width: 0 1.6px 1.6px 0; transform: translateY(-2px) rotate(45deg); flex: none }
+.pick-button:hover, .pick-button[aria-expanded=true] { border-color: #7b877d }
+.pick-button[aria-expanded=true]::after { transform: translateY(2px) rotate(225deg) }
+.pick-text { text-overflow: ellipsis; overflow: hidden; white-space: nowrap }
+.pick-panel {
+  position: absolute; inset: calc(100% + 6px) 0 auto; z-index: 5;
+  display: flex; flex-direction: column; padding: 6px; background: #171b18;
+  border: 1px solid #3a4139; border-radius: 14px; box-shadow: 0 18px 42px #0009;
+}
+.pick-panel.above { bottom: calc(100% + 6px); top: auto }
+.pick-search {
+  border: 1px solid #3a4139; background: var(--bg); color: var(--ink); font: inherit; border-radius: 8px;
+  padding: 9px 11px; width: 100%; flex: none; margin-bottom: 5px; appearance: none;
+}
+.pick-search:focus { outline: 0; border-color: #9dbb83 }
+.pick-options { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #545e55 transparent }
+.pick-option { cursor: pointer; border-radius: 8px; display: flex; align-items: center; padding: 9px 11px; font-size: 15px; min-height: 41px }
+.pick-option.active { background: #303831 }
+.pick-option:hover { background: #38423a }
+.pick-option[aria-selected=true]::after { content: ""; flex: none; width: 5px; height: 10px; margin: 0 7px 3px auto; border: solid var(--accent); border-width: 0 2px 2px 0; transform: rotate(45deg) }
+.pick-empty, .pick-group { padding: 10px 11px; color: var(--soft); font-size: 14px }
+.pick-group { padding-bottom: 4px; font: 11px/1.5 var(--mono); letter-spacing: .065em; text-transform: uppercase }
+
+/* Overview */
+.bench-links { display: flex; flex-wrap: wrap; gap: 5px 20px; font-size: 15px; margin-top: 20px }
+.bench-links a { text-decoration: underline; text-decoration-color: #535f54; text-underline-offset: 4px }
+#overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 7%; border-top: 1px solid var(--line); padding-block: clamp(63px, 8vw, 105px) }
+#overview section { min-width: 0; scroll-margin-top: 30px }
+#overview h2 { font-size: clamp(34px, 3.8vw, 51px) }
+#overview h2 + p { min-height: 3.2em; font-size: 16px }
+#overview label { margin-top: 24px }
+#ranking { width: 100%; margin-top: 18px; text-align: right; border-collapse: collapse; font: 13px/1.4 var(--mono); color: #e0e4df }
+#ranking :is(th, td) { font-weight: 400; padding: 7px 0; white-space: nowrap }
+#ranking th { font: 14px/1.4 system-ui, sans-serif; text-align: left }
+#ranking thead th { font-size: 13px; text-align: right; color: var(--soft) }
+#ranking :is(td, th):first-child { width: 8%; text-align: left; color: var(--soft) }
+#ranking thead th:nth-child(2) { text-align: left }
+#ranking tr { border-bottom: 1px solid var(--line) }
+#ranking tr.winner { color: var(--accent) }
+#ranking tr :nth-child(3) { width: 35% }
+#ranking tbody tr > :nth-last-child(-n+2):not(:nth-child(3)) { color: var(--soft) }
+#ranking .track { height: 5px; display: inline-flex; width: calc(100% - 7ch); vertical-align: middle; margin-right: 1ch }
+#ranking .track i { min-width: 0 }
+#scoring { margin-top: 8px; border-top: 1px solid var(--line) }
+#scoring summary { font-size: 16px; padding: 14px 0 }
+#scoring p, #point-info { font-size: 15px }
+#rank-data { text-decoration: underline; text-underline-offset: 3px }
+
+/* The line traces the boundary of the region dominated by the measured points. */
+#frontier-chart { --front: #90ceff; --other: #99a29d; margin-top: 23px; font-size: 13px; color: var(--soft) }
+.axis-head, .legend { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.axis-foot { text-align: center; margin-left: 38px }
+#scatter {
+  margin: 17px 13px 32px 44px; height: 310px; position: relative; isolation: isolate;
+  border-left: 1px solid #586059; border-bottom: 1px solid #586059;
+}
+#scatter svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+#scatter path { fill: none; stroke: var(--front); stroke-width: 1.5; vector-effect: non-scaling-stroke; opacity: .85 }
+.tick { position: absolute; font: 11px var(--mono); color: #aeb6ae; pointer-events: none }
+.tick::after { content: attr(data-value); position: absolute }
+.tick.y { width: 100%; left: 0; border-top: 1px dashed var(--line) }
+.tick.y::after { right: calc(100% + 8px); transform: translateY(-50%) }
+.tick.x { height: 100%; top: 0; border-left: 1px dashed var(--line) }
+.tick.x::after { top: calc(100% + 8px); transform: translateX(-50%) }
+.point {
+  --dot: var(--other); position: absolute; display: grid; place-items: center; width: 22px; height: 22px;
+  transform: translate(-50%, 50%); border-radius: 50%; padding: 0; z-index: 1;
+}
+.point::after, .legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; background: var(--dot); border-radius: 50%; box-shadow: 0 0 0 1.5px var(--bg) }
+.point.efficient, .legend span:first-child { --dot: var(--front) }
+.point[aria-pressed=true], .point:focus-visible, .point:hover { z-index: 2 }
+.point[aria-pressed=true]::after, .point:hover::after { box-shadow: 0 0 0 3px var(--bg), 0 0 0 4.5px var(--dot) }
+#point-tag {
+  z-index: 3; position: absolute; background: #202923; pointer-events: none; border: 1px solid #435047;
+  font-size: 13px; color: var(--ink); white-space: nowrap; padding: 3px 8px; border-radius: 6px; transform: translate(9px, -9px);
+}
+#point-tag.right { transform: translate(calc(-100% - 9px), -9px) }
+#point-tag.below { transform: translate(9px, calc(100% + 9px)) }
+#point-tag.right.below { transform: translate(calc(-100% - 9px), calc(100% + 9px)) }
+.legend { justify-content: center; gap: 22px; margin-top: 16px }
+.legend span::before { margin-right: 7px }
+.legend span { --dot: var(--other) }
+#point-detail { margin-top: 22px }
+#point-status { font-size: 19px; font-weight: 500; letter-spacing: -.025em }
+#point-values { margin-top: 8px; color: var(--ink); font: 15px/1.5 var(--mono) }
+#point-info { margin: 0 }
+#frontier-share { margin: 18px 0; font-size: 14px; color: var(--soft) }
+#frontier-share .track { height: 5px; margin-top: 8px; background: var(--line) }
+#frontier-share i { background: #90ceff }
+#scoring p a { text-decoration: underline }
+#frontier-note { border-top: 1px solid var(--line); padding-top: 14px }
+@media (max-width: 1000px) {
+  #overview { column-gap: 5% }
+  #ranking tr :nth-child(3) { width: 29% }
+  #overview h2 + p { min-height: 4.8em }
+}
+@media (max-width: 800px) {
+  #overview { grid-template-columns: minmax(0, 1fr); gap: 48px }
+  #overview h2 + p { min-height: 0 }
+  #pareto { border-top: 1px solid var(--line); padding-top: 48px }
+  #ranking tr :nth-child(3) { width: 35% }
+}
+@media (max-width: 510px) {
+  #ranking tr :nth-child(3) { width: 25% }
+  #ranking :is(td, th), #ranking thead th { font-size: 12px }
+  #ranking :is(td, th):first-child { width: 7% }
+  .lang-logo { margin-right: 5px; width: 16px; height: 16px }
+  #scatter { height: 248px }
+  #paired th .lang-logo { display: block; margin: 0 0 4px auto }
+  #paired th { vertical-align: bottom }
+  .bench-links { gap: 6px 14px; font-size: 14px }
+  .pick-text { font-size: 14px }
+}
+@media (max-width: 386px) {
+  #ranking .track { display: none }
+  #ranking tr :nth-child(3) { width: auto }
+  #ranking thead th, #ranking td { font-size: 11px }
+  #workloads .lang-logo { margin-right: 4px; width: 14px; height: 14px }
+}
+#coverage .marks { display: flex; flex-wrap: wrap; gap: 10px 24px; font-size: 14px; margin: 15px 0 }
+#coverage .marks span { white-space: nowrap }

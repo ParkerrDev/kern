@@ -136,7 +136,7 @@ class Pilot(unittest.TestCase):
             self.assertEqual((float(row["wall_ms"]), float(row["cpu_ms"]), int(row["peak_kib"]),
                               int(row["source_bytes"]), int(row["source_tokens"])),
                              (wall / 1e6, cpu, rss, len(files[name]), tokens))
-            rows.append([name, wall / 1e6, tokens])
+            rows.append([name, wall / 1e6, tokens, cpu, rss])
         self.assertEqual(checks["results"], rows)
 
     def test_pair_source_tokens(self):
@@ -475,7 +475,7 @@ class Pilot(unittest.TestCase):
             for tool, samples in case["samples"].items():
                 self.assertEqual(len(samples), measure.ROUNDS)
                 row = data["cli"][key][tool]
-                for column, field in (("wall", "ms"), ("rss", "rss")):
+                for column, field in (("wall", "ms"), ("cpu", "cpu"), ("rss", "rss")):
                     self.assertEqual(row[column], median(s[field] for s in samples))
 
     def test_field_medians(self):

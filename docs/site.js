@@ -76,7 +76,8 @@ function showRatios(choice, sweep, visible) {
     if (ambiguous) tr.className = "uncertain";
     for (const text of [name, ratio.toFixed(3), interval]) {
       const td = document.createElement("td");
-      td.textContent = text;
+      if (text === name) languages.label(td, name);
+      else td.textContent = text;
       tr.append(td);
     }
     body.append(tr);
@@ -103,7 +104,7 @@ function plotWalks(rows, list, measures, unit = "ms") {
     const point = document.createElement("i");
     const value = document.createElement("span");
     const detail = document.createElement("small");
-    li.className = hi < 1 ? "walk kern" : "walk";
+    li.className = hi < 1 ? "walk winner" : "walk";
     label.textContent = tree;
     range.className = "range";
     range.setAttribute("aria-hidden", "true");
@@ -169,7 +170,8 @@ function cpuPrograms(pattern) {
     const row = document.createElement("tr");
     for (const value of [name, format.format(tokens), format.format(bytes)]) {
       const cell = document.createElement("td");
-      cell.textContent = value;
+      if (value === name) languages.label(cell, name);
+      else cell.textContent = value;
       row.append(cell);
     }
     table.append(row);
@@ -323,14 +325,15 @@ $("copy-code").addEventListener("click", async () => {
 
 function drawBars(list, rows, max, display) {
   list.replaceChildren();
+  const winner = languages.winner(rows.map(([, score]) => score));
   for (const [name, score] of rows) {
     const li = document.createElement("li");
     const label = document.createElement("span");
     const track = document.createElement("span");
     const bar = document.createElement("i");
     const value = document.createElement("span");
-    label.textContent = name === "Strict" ? "Kern strict" : name;
-    if (name === "Strict" || name === "Kern" || name === "-j16") li.className = "kern";
+    languages.label(label, name, name === "Strict" ? "Kern strict" : name);
+    if (score === winner) li.className = "winner";
     track.className = "track";
     track.setAttribute("aria-hidden", "true");
     bar.style.width = score / max * 100 + "%";
@@ -369,7 +372,8 @@ function drawScale() {
     const tr = document.createElement("tr");
     for (const text of [name, name === "lfetch" ? "KTM" : "ELF", bytes.toLocaleString("en-US")]) {
       const td = document.createElement("td");
-      td.textContent = text;
+      if (text === name) languages.label(td, name);
+      else td.textContent = text;
       tr.append(td);
     }
     sizes.append(tr);
@@ -444,7 +448,11 @@ function drawTimingPairs(plot, rows, first, second, groups = {}, label = "Kern")
       const bar = element("i");
       bar.style.width = (100 * value / limit) + "%";
       track.append(bar);
-      pair.append(element("span", value.toFixed(3)));
+      const number = element("span", value.toFixed(3));
+      if (value === languages.winner([single, shared])) {
+        number.className = bar.className = "winner";
+      }
+      pair.append(number);
     }
     pair.setAttribute("aria-label", name + ", " + first + " " + single + " ms, " + second + " " + shared + " ms");
     plot.append(pair);
