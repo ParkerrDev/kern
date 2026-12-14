@@ -4,9 +4,9 @@
 
 ## Desktop executables
 
-[Download a renderer](https://parkerrdev.github.io/kern/#paint) and open README.txt in the extracted folder. Each ZIP includes the command-line program, its Kern source and two scenes. The [SHA-256 list](../../docs/downloads/paint/SHA256SUMS) detects download errors. These builds have no publisher signature.
+[Download a renderer](https://parkerrdev.github.io/kern/#paint) and open README.txt in the extracted folder. Each ZIP includes the command-line program, its Kern source and three scenes. The [SHA-256 list](../../docs/downloads/paint/SHA256SUMS) detects download errors. These builds have no publisher signature.
 
-On each of the [six native runners](https://github.com/ParkerrDev/kern/actions/runs/49239745673), the CPU renderer matched 149 Rune frames (580,136 pixels), reproduced 138 of them with the device clip format and rejected 59 malformed streams. Each runner also rejected a module with one flipped bit. The [results](../../docs/paint-replay.json) identify the exact executables, fixtures and source. These checks cover offscreen rendering. GPU presentation and interactive windows require separate tests.
+On each of the [six native runners](https://github.com/ParkerrDev/kern/actions/runs/49241691392), the CPU renderer matched 149 Rune frames (580,136 pixels), reproduced 138 of them with the device clip format and rejected 59 malformed streams. Each runner also matched 14 independently calculated blur scenes in both clip formats and rejected eight invalid filter streams and a module with one flipped bit. The [results](../../docs/paint-replay.json) identify the exact executables, fixtures and source. These checks cover offscreen rendering. GPU presentation and interactive windows require separate tests.
 
 Run `python3 -B tests/paint_downloads.py` to check the six published archives offline. With the workflow's extracted paint-kits folder, rebuild them using `python3 -B -m rune.paint.downloads path/to/paint-kits docs/paint-replay.json -o build/repacked`.
 
@@ -51,7 +51,7 @@ For [Rune CPU scenes](https://github.com/anomalyco/rune/tree/6310d14246e7dc3955f
 
 | Bytes | Meaning |
 | --- | --- |
-| 0 to 3 | ASCII `KRS1` or `KRS2` for CPU reference clips, or `KRI1` for device clips |
+| 0 to 3 | ASCII `KRS1` or `KRS2` for CPU reference clips, or `KRI1` for device clips. Filtered layers use `KRS3` or `KRI2` respectively |
 | 4 to 23 | Five unsigned 32-bit integers giving width, height, record count, atlas width and atlas height |
 | 24 to 39 | Four binary32 values giving premultiplied linear RGBA for the clear color |
 | From 40 | One byte per atlas texel in row order, then exactly the declared number of 128-byte records |
@@ -64,7 +64,7 @@ Atlas dimensions are 1 through 2,048 on each axis. A single zero byte represents
 | 1, 3 | [Outer and inset shadows](shadow.kn), including holes, band windows and signed spread |
 | 2 | [Glyph masks](glyph.kn) with direct or bilinear sampling, rotation, a coverage exponent and transparent out-of-atlas reads |
 | 5, 6, 10 | [Strokes, dashed rings and text decoration](strokes.kn) and [triangles](coverage.kn) with per-edge smoothing |
-| 8, 9 | [Layer scopes](composite.kn) with clipping, opacity, additive blending, cutouts and cached bounds |
+| 8, 9 | [Layer scopes](composite.kn) with clipping, opacity, additive blending, cutouts, cached bounds and [Gaussian blur](#gaussian-layer-blur) |
 | 12 | Empty effect slots, following the reference renderer. No custom shader runs. |
 
 ### Transformed layers
@@ -85,9 +85,52 @@ A plain layer with a turn uses Rune's [native layout](https://github.com/anomaly
 
 The [planner](plan.kn) maps the visible frame into each child's coordinates, then combines the [primitive bounds](footprint.kn) as it closes each group. The compositor samples the four nearest texels in linear light. It uses transparent black outside the source and applies additive saturation before interpolation. Singular transforms and samples behind the camera contribute nothing. A simple opaque scissor can draw directly into its parent. CPU layer fades retain the distinction between exact zero and a nonzero width that rounds to binary16 zero. The latter uses the negative zero bit pattern to prevent an incorrect scissor shortcut.
 
-A [group](instances.kn) can nest 16 levels. Groups without transforms replay in strips of at most 65,536 pixels. A transformed group can sample across strip boundaries, so all its live surfaces must fit together in 1,048,576 pixels of linear RGBA (16 MiB). Closing a layer releases its space for the next sibling. The renderer rejects planned edges outside ±8,388,608 and caps clearing, shading and composition at 134,217,728 pixel visits per frame. Other address-space reservations include 64 MiB for output, 8 MiB for group records, 4 MiB for the atlas and 1 MiB for plans. Resident memory depends on the pages touched.
+A [group](instances.kn) can nest 16 levels. Groups without transforms or blur replay in strips of at most 65,536 pixels. A transformed or filtered group can sample across strip boundaries, so all its live surfaces must fit together in 1,048,576 pixels of linear RGBA (16 MiB). Closing a layer releases its space for the next sibling. The renderer rejects planned edges outside ±8,388,608 and caps clearing, shading and composition at 134,217,728 pixel visits per frame. Other address-space reservations include 64 MiB for output, 8 MiB for group records, 4 MiB for the atlas and 1 MiB for plans. Resident memory depends on the pages touched.
 
-Cached bounds constrain drawing within one frame. Remaining gaps include persistent caching, larger transformed groups, blur on layers, images, external effects, GPU execution, input provenance, full application rendering and exact behavior at every floating-point boundary. Record checks cover the Kern input contract. A malformed JSON scene may fail at a different step than upstream.
+Cached bounds constrain drawing within one frame. Remaining gaps include persistent caching, larger filtered and transformed groups, backdrop blur, images, external effects, GPU presentation, input provenance, full application rendering and exact behavior at every floating-point boundary. Record checks cover the Kern input contract. A malformed JSON scene may fail at a different step than upstream.
+
+### Gaussian layer blur
+
+![The same Kern mark with no blur, 2 pixel sigma and 9 pixel sigma](../../docs/blur.png)
+
+A positive third parameter on a layer opener selects its standard deviation in device pixels. The [encoder](scene.py) selects `KRS3` for CPU clips or `KRI2` for device clips. Both use the native turn layout and preserve the 128-byte record size. Older tags continue to reject filtered layers. The filter clamps positive values to 0.001 through 64. Zero bypasses filtering.
+
+The [planner](plan.kn) retains up to three standard deviations of extra input on each side, rounded up to the next pixel. The [filter](blur.kn) works in premultiplied linear RGBA. It saturates additive source texels before mixing, samples transparent black outside the layer and applies the layer clip and opacity when it composites the filtered result. Narrow filters use a horizontal pass and a vertical pass. Wider filters first average the exact area under each reduced pixel. They compensate the Gaussian for the variance of the reduction and reconstruction, then interpolate back to the source size.
+
+The filter reuses the existing layer pool. A layer of size W by H needs room for two spans of W × H pixels while its ancestors are live. Each Gaussian pass charges one sample for the center and four for each symmetric pair of linear samples. Reduction charges the number of source texels touched and reconstruction charges four per output pixel. The [Lean model](../../proofs/Blur.lean) checks integer address bounds, separation of the two spans, tap capacity and work accounting. It assumes the modeled loop bounds and pass schedule. Floating-point rounding, generated instructions and visual agreement need separate checks.
+
+| Check | Evidence and scope |
+| --- | --- |
+| Full scenes | The [independent calculation](blur_cases.py) uses binary64 interval integrals and unpaired Gaussian sums. Each native renderer matched 4,704 RGBA8 pixels across 14 scenes in both clip formats. The cases cover nested layers, offscreen input, clipping, additive color and wide filters. |
+| Shader | Rune's [scalar reference](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-ref/src/validate.rs#L37-L41) rejects layer blur. The [comparison](compare_blur.py) runs Rune's pinned [WGSL](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-paint/shaders/layer_blur.wgsl) on a GPU with Python preparing the [uniforms](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-render/src/layer_blur.rs#L578-L644). It compares the isolated filter before clipping or final sRGB encoding. |
+| Cross-platform demo | All six builds emitted identical RGBA8 bytes for the [three marks](../../docs/blur.krs). This checks consistency across platforms. The upstream shader comparison uses separate inputs. |
+
+The [recorded run](../../docs/blur.json) used an RTX 4060 Laptop GPU through Vulkan. Across 24 inputs and 37,772 pixels the maximum absolute component error was 0.001214, rounded up. Each case had to stay within both 1/255 and 1/128 of its brightest component. Rune's shader wrote half-precision intermediate textures. Kern used binary32 throughout. This measurement covers one adapter and driver.
+
+[Three Kern laws](blur.laws.kn) require the filter to accept exactly the dimensions that fit and to place scratch immediately after the source. The [test](test_blur_laws.py) extracts the allocation guard and both addresses from the task and checks them as pure integer expressions under the caller's dimension bounds. It rejects a missing scratch reservation and a one-byte overlap. The laws cover those expressions. They assume the task reaches them with the modeled values.
+
+The [kernel sweep](test_gaussian.py) covers 9,243 positive widths, including neighbors of all 192 radius transitions. Native x86-64 Linux and emulated ARM64 Linux produced the same 292,292 taps. In this run their bytes matched a Python reference using a double-precision exponential rounded to binary32. A different exponential implementation can round differently.
+
+Run the following offline checks from the repository root.
+
+```sh
+make cross
+python3 -B rune/paint/test_blur_laws.py
+python3 -B rune/paint/test_gaussian.py
+python3 -B rune/paint/test_layer_blur.py
+python3 -B rune/paint/test_blur_probe.py
+lean -j1 -DwarningAsError=true proofs/Blur.lean
+python3 -B -m rune.paint.demo --blur > build/blur.json
+python3 -B -m rune.paint.scene build/blur.json > build/blur.krs
+cmp build/blur.krs docs/blur.krs
+```
+
+To repeat the GPU comparison, place the pinned Rune source at `.research/rune`. The probe takes little-endian width, height and additive flag as three unsigned 32-bit words, then sigma and premultiplied RGBA pixels as binary32. It emits only the filtered binary32 pixels.
+
+```sh
+python3 -B -m rune.paint.build --blur-probe -o build/blur-probe
+uv run --no-project --with wgpu==0.33.0 python -B -m rune.paint.compare_blur build/blur-probe > build/blur-results.json
+```
 
 ### Compare with Rune
 
