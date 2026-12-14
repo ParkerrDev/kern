@@ -24,6 +24,7 @@ function entry(row, report) {
   const body = node("p", "", why + " ");
   body.append(link);
   details.append(summary);
+  if (row.progress) details.append(node("p", "", row.progress));
   if (row.scope) {
     const core = row.core ? " · Core performance case" : "";
     details.append(node("p", "key", row.scope + core));
@@ -51,7 +52,7 @@ function populate(report) {
     $("download").href = $("group").value === "goals" ? "goals.json" : "ledger.json";
     const rows = report.groups[$("group").value];
     const active = rows.filter(r => (!$("state").value || r.status === $("state").value) &&
-      [r.id, r.label, r.remaining, r.scope, r.core ? "core" : ""].join(" ").toLowerCase().includes(query));
+      [r.id, r.label, r.progress, r.remaining, r.scope, r.core ? "core" : ""].join(" ").toLowerCase().includes(query));
     $("count").textContent = active.length + " of " + rows.length + " entries";
     $("entries").replaceChildren(...active.map(r => entry(r, report)));
     if (!active.length) $("entries").append(node("p", "", "No entries match these filters."));

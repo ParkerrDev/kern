@@ -347,8 +347,6 @@ footer .brand { margin-right: auto; font-size: 23px }
 .lang-logo.sprite { background: #f0f1ee url(race-icons.png) no-repeat center / 100% 2000%; border-radius: 4px }
 .lang-logo:is([data-mark="Rust"], [data-mark="Deno"]) { filter: invert(1) }
 .lang-logo:is([data-mark="Objective-C"], [data-mark="Lua"], [data-mark="Bend"], [data-mark="Lean"]) { background: #f0f2f0; border-radius: 4px; padding: 1px }
-.lang-logo[data-mark="Kern"] { filter: grayscale(1) }
-.winner .lang-logo[data-mark="Kern"] { filter: none }
 #lanes .lang-logo { margin: 0; justify-self: center }
 .lang-logo:is([data-mark="Go"], [data-mark="PHP"]) { transform: scale(1.12) }
 .lang-logo[data-mark="Blood"] { transform: scale(1.18) }
@@ -521,6 +519,11 @@ footer .brand { margin-right: auto; font-size: 23px }
 
 a.eyebrow { width: fit-content; font-size: clamp(10px, 1vw, 12px); letter-spacing: .045em; gap: 8px }
 a.eyebrow:hover { color: var(--accent) }
+#lights-downloads { border-top: 1px solid var(--line); margin-bottom: 8px }
+#lights-downloads summary { font-size: 16px; padding: 14px 0 }
+#lights-downloads div { display: grid; grid-template-columns: 1fr 76px 76px; align-items: center; font-size: 15px }
+#lights-downloads div a { text-decoration: underline; text-underline-offset: 4px; text-align: right; line-height: 44px }
+#lights-downloads div a:hover { color: var(--accent) }
 #desktop-panel { --pad: clamp(14px, 2.2vw, 26px) }
 #desktop-panel .bar { padding-inline: var(--pad); color: var(--soft); font-size: 13px }
 #desktop-panel table { width: calc(100% - 2 * var(--pad)); margin: 10px var(--pad) 14px; border-collapse: collapse }
@@ -557,6 +560,6 @@ a.eyebrow:hover { color: var(--accent) }
   nav .section-link { display: none }
 }
 @media (max-width: 480px) {
-  #form-bars li { grid-template-columns: 113px 1fr 53px; gap: 8px }
+  #form-bars li { grid-template-columns: 106px minmax(0, 1fr) 65px; gap: 8px }
   #icon-grid { grid-template-columns: repeat(6, minmax(0, 1fr)) }
 }

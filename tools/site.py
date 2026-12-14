@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from bench import matched, recount
 from forms import icon
 from tools.ports import desktop
+from tools import form_reports
 from evaluation.blood import frontier, sharing, search_limits, widths, workers
 from evaluation.cli.site import summarize as cli_results
 from evaluation.proof_tasks import addition, list_cost, set_cost
@@ -423,7 +424,9 @@ def form_sizes():
                        "SVG": item["svg"]}[row["format"]]
             if sha256(version.encode()).hexdigest() != row["sha256"]:
                 raise ValueError(f"stale icon measurement for {name}")
-    return {"encodings": recount.ENCODINGS, "cases": data, "icons": icons}
+    form_reports.optimized(data["icon"], recount.ENCODINGS)
+    return {"encodings": recount.ENCODINGS, "cases": data, "icons": icons,
+            "storage": form_reports.storage()}
 
 
 def main():

@@ -565,27 +565,30 @@
       <div>
         <div class="label">Data and geometry</div>
         <h2 id="forms-title">How many tokens?</h2>
-        <p>An agent can draw an icon and turn its outline into a 3D model. The experimental reader turns coordinates and table columns into lists that Kern checks directly.</p>
+        <p id="form-intro">An agent can draw an icon and turn its outline into a 3D model. The experimental reader turns coordinates and table columns into lists that Kern checks directly.</p>
+        <p id="storage-intro" hidden>Save a table or query result as a KTB1 file. Compare the space it takes and how long it takes to read the same data back.</p>
         <label for="form-kind">Material</label>
         <div class="selectbox">
           <select id="form-kind">
             <option value="table">Tables</option>
+            <option value="storage">Stored tables</option>
             <option value="icon">Vector icons</option>
             <option value="solid">3D solids</option>
             <option value="path">Drawing paths</option>
           </select>
           <svg class="i down"><use href="#arrow"/></svg>
         </div>
-        <label for="form-encoding">Tokenizer</label>
+        <label id="form-axis" for="form-encoding">Tokenizer</label>
         <div class="selectbox">
           <select id="form-encoding"></select>
           <svg class="i down"><use href="#arrow"/></svg>
         </div>
-        <a class="textlink" href="https://github.com/ParkerrDev/kern/tree/master/forms">Try the shared outline<svg class="i"><use href="#external"/></svg></a>
-        <p class="caption">In the panel example, native lists cut the translated program from 866 to 569 tokens (o200k_base). The agent wrote the same input. <a href="https://github.com/ParkerrDev/kern/tree/master/forms#what-reaches-the-binary">See both builds</a> · <a href="native-lists.csv" download>CSV</a></p>
+        <a class="textlink" id="storage-link" hidden href="https://github.com/ParkerrDev/kern/blob/master/forms/storage.md">Store and query a table<svg class="i"><use href="#external"/></svg></a>
+        <a class="textlink" id="outline-link" href="https://github.com/ParkerrDev/kern/tree/master/forms">Try the shared outline<svg class="i"><use href="#external"/></svg></a>
+        <p class="caption" id="list-note">In the panel example, native lists cut the translated program from 866 to 569 tokens (o200k_base). The agent wrote the same input. <a href="https://github.com/ParkerrDev/kern/tree/master/forms#what-reaches-the-binary">See both builds</a> · <a href="native-lists.csv" download>CSV</a></p>
       </div>
       <div class="plot">
-        <div class="plot-head"><strong id="form-title">Tables</strong><span>Total tokens · fewer is better</span></div>
+        <div class="plot-head"><strong id="form-title">Tables</strong><span id="form-unit">Total tokens · fewer is better</span></div>
         <div class="selectbox">
           <select id="form-case" aria-label="Example to compare"></select>
           <svg class="i down"><use href="#arrow"/></svg>
@@ -596,7 +599,8 @@
           <code id="icon-source"></code>
         </div>
         <p class="caption" id="form-note"></p>
-        <p class="caption">Kern counts the body. Kern named includes the declaration and a one-letter name. These counts exclude prompts, retries and tools. <a href="https://github.com/ParkerrDev/kern/tree/master/bench/forms">Method</a> · <a href="form-tokens.csv" download>All 66 examples</a></p>
+        <p class="caption" id="token-method">Kern counts the body. Kern named includes the declaration and a one-letter name. These counts exclude prompts, retries and tools. <a href="https://github.com/ParkerrDev/kern/tree/master/bench/forms">Method</a> · <a href="form-tokens.csv" download>All 66 examples</a> · <a href="icon-optimized.csv" download>Optimized SVG</a></p>
+        <p class="caption" id="storage-method" hidden>Every reader restored the same typed table. Times include decoding and validation in memory. Seven trials per file on one Linux machine. <a href="https://github.com/ParkerrDev/kern/blob/master/bench/forms/binary.md">Method</a> · <a href="table-storage.csv" download>Sizes</a> · <a href="table-decode.csv" download>Timings</a></p>
       </div>
     </section>
 
@@ -605,11 +609,12 @@
         <div class="label">Native applications</div>
         <h2 id="ports-title">One spec, six builds.</h2>
         <p>An agent can change the instructions for a different CPU while keeping the same rule for the result.</p>
-        <p>Five console programs passed 71 cases on each of six hosted machines. The compiler runs on x86-64 Linux.</p>
+        <p>The Lights app and five console programs ran on all six targets. The compiler runs on x86-64 Linux.</p>
         <label for="port-program">Compare executable sizes</label>
         <div class="selectbox">
           <select id="port-program">
-            <option value="lights">Rune · Lights switch</option>
+            <option value="application">Rune · Lights app</option>
+            <option value="lights">Rune · Lights console</option>
             <option value="clamp">Clamp a number</option>
             <option value="median">Median of three</option>
             <option value="interval">Interval membership</option>
@@ -617,12 +622,21 @@
           </select>
           <svg class="i down"><use href="#arrow"/></svg>
         </div>
-        <a class="textlink" href="https://github.com/ParkerrDev/kern/tree/master/native/desktop">Build for a desktop<svg class="i"><use href="#external"/></svg></a>
+        <details id="lights-downloads">
+          <summary>Download Lights</summary>
+          <p class="caption">Unsigned experimental kits. Windows includes the app. Linux and macOS require a local build with GTK 4 or Xcode command line tools.</p>
+          <div><span>Linux</span><a href="downloads/lights/lights-x86_64-linux.zip" download aria-label="Download Lights for Linux x86-64">x86-64</a><a href="downloads/lights/lights-aarch64-linux.zip" download aria-label="Download Lights for Linux ARM64">ARM64</a></div>
+          <div><span>macOS</span><a href="downloads/lights/lights-x86_64-macos.zip" download aria-label="Download Lights for macOS x86-64">x86-64</a><a href="downloads/lights/lights-aarch64-macos.zip" download aria-label="Download Lights for macOS ARM64">ARM64</a></div>
+          <div><span>Windows</span><a href="downloads/lights/lights-x86_64-windows.zip" download aria-label="Download Lights for Windows x86-64">x86-64</a><a href="downloads/lights/lights-aarch64-windows.zip" download aria-label="Download Lights for Windows ARM64">ARM64</a></div>
+          <p class="caption">Unzip the kit and follow README.txt. <a href="downloads/lights/SHA256SUMS">SHA-256 hashes</a></p>
+        </details>
+        <a class="textlink" href="https://github.com/ParkerrDev/kern/tree/master/rune#build-the-application-for-another-desktop">Build the Lights app<svg class="i"><use href="#external"/></svg></a>
+        <a class="textlink" href="https://github.com/ParkerrDev/kern/tree/master/native/desktop">Build console programs<svg class="i"><use href="#external"/></svg></a>
       </div>
       <div>
         <div class="panel" id="desktop-panel">
-          <div class="bar"><div class="file"><img src="mark.svg" width="18" height="18" alt=""><span id="port-name">lights</span></div><span>File size in bytes</span></div>
-          <table aria-label="Console executable sizes by operating system and CPU">
+          <div class="bar"><div class="file"><img src="mark.svg" width="18" height="18" alt=""><span id="port-name">Lights app</span></div><span>File size in bytes</span></div>
+          <table aria-label="Executable sizes by operating system and CPU">
             <thead><tr><th scope="col">Target</th><th scope="col">x86-64</th><th scope="col">ARM64</th></tr></thead>
             <tbody id="port-results" aria-live="polite"></tbody>
           </table>
@@ -635,8 +649,8 @@
             <p id="port-description"></p>
           </div>
         </div>
-        <p class="caption">File sizes include platform headers and alignment. Shared libraries and the Linux window are excluded. <a href="https://github.com/ParkerrDev/kern/actions/runs/49214453683">Native runs</a> · <a href="desktop-replay.json">Receipts</a> · <a href="desktop.csv" download>Download CSV</a></p>
-        <p class="caption">The <a href="https://github.com/ParkerrDev/kern/tree/master/rune">Rune rewrite</a> is in progress. The switch logic runs on all six targets. Its GTK window runs on Linux.</p>
+        <p class="caption">Executable bytes include platform headers and alignment. Shared libraries and bundle resources are excluded. <a href="https://github.com/ParkerrDev/kern/actions/runs/49214453683">Console runs</a> · <a href="desktop-replay.json">71 cases per target</a> · <a href="desktop.csv" download>Download CSV</a></p>
+        <p class="caption">The <a href="https://github.com/ParkerrDev/kern/tree/master/rune">Rune port</a> uses GTK, AppKit and Win32. <a href="https://github.com/ParkerrDev/kern/actions/runs/49219299090">All six apps</a> passed the scene test without opening a window. We tested clicks and keys in the Linux window. <a href="lights-replay.json">App receipts</a></p>
       </div>
     </section>
 

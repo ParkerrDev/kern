@@ -27,7 +27,9 @@ The result is `1`. The seven inputs are on, position, speed, event, field, x and
 
 ## Build the application for another desktop
 
-From x86-64 Linux with Clang, lld-link and llvm-dlltool, run the following from the repository root.
+[Download Lights](https://parkerrdev.github.io/kern/#ports) provides an unsigned kit for each system. The [published hashes](../docs/downloads/lights/SHA256SUMS) cover the entire ZIP, including the license and instructions. The executable sizes on the site count only the linked binaries.
+
+To prepare kits yourself on x86-64 Linux with Clang, lld-link and llvm-dlltool, run the following from the repository root.
 
 ```sh
 make solver cross
@@ -45,6 +47,8 @@ Copy the matching directory from `build/lights` to the target computer. Choose `
 The [builder](hello/kits.py) checks that all three systems get identical Kern module bytes per CPU. Linux and macOS link against their own SDKs. Windows receives a complete executable. The [replay](hello/replay.py) checks the machine and embedded module digest, then runs the application's [scene self-test](hello/selftest.h). The digest detects a mismatch with the supplied kit. It cannot authenticate a download.
 
 All six host applications [passed the native replay](https://github.com/ParkerrDev/kern/actions/runs/49219299090). The [receipts](../docs/lights-replay.json) record the exact revision, CPU, module hash and executable size. The [native workflow](../.github/workflows/lights.yml) runs without a display. It exercises the linked scene, including neighboring edge positions, keyboard and accessibility activation, 66 ticks, reduced motion and invalid state. Testing window input, graphics and assistive technology requires a separate interactive run on each system. The proof covers the Kern function. The platform adapters and [shared transition code](hello/scene.h) are trusted.
+
+To reproduce the published ZIPs, run `python3 -B tools/lights_downloads.py build/lights --check` with the kits from the recorded workflow. The build used Ubuntu 24.04 and LLVM 18. Other toolchains may produce different object files and executables.
 
 ## Library coverage
 

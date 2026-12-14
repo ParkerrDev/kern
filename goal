@@ -35,7 +35,7 @@ def main():
             print(f"{row['id']:20} {row['status']:10} {row.get('goal') or row['label']}")
             if args.id:
                 if "goal" in row:
-                    print(row["remaining"], row["evidence"], sep="\n")
+                    print(row["progress"], row["remaining"], row["evidence"], sep="\n")
                 else:
                     print(*ledger["reasons"][row["evidence"]], sep="\n")
     if args.require_complete and any(row["status"] != "PASS" for row in rows):

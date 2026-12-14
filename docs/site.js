@@ -537,13 +537,14 @@ function showDesktop() {
   const sizes = kernData.desktop.sizes[name];
   const labels = {linux: "Linux", macos: "macOS", windows: "Windows"};
   const notes = {
+    application: "The app uses the same checked switch logic on each OS for a given CPU. Drag through 66 recorded frames of motion.",
     lights: "Drag through 66 recorded frames after a click. Kern computes the spring’s position at 60 steps per second.",
     clamp: "Values below zero become zero. Values above 100 become 100. Every other input stays unchanged.",
     median: "Return the middle reading, even if two readings tie. The spec covers all signed 64-bit triples.",
     interval: "Return 1 when the middle argument lies in the closed interval from the first to the last. Reversed bounds return 0.",
     odd: "Double the input and add one with 64-bit wraparound. Each CPU uses different checked assembly and literal instruction bytes."
   };
-  $("port-name").textContent = name;
+  $("port-name").textContent = name === "application" ? "Lights app" : name;
   $("port-results").replaceChildren();
   for (const [system, label] of Object.entries(labels)) {
     const row = document.createElement("tr");
@@ -558,7 +559,7 @@ function showDesktop() {
     }
     $("port-results").append(row);
   }
-  $("spring").hidden = name !== "lights";
+  $("spring").hidden = name !== "lights" && name !== "application";
   $("port-description").textContent = notes[name];
 }
 $("port-program").addEventListener("change", showDesktop);
@@ -566,8 +567,34 @@ $("frame").addEventListener("input", showFrame);
 showDesktop();
 showFrame();
 
+function drawStorage() {
+  const {rows, columns, scores} = kernData.forms.storage[$("form-case").value];
+  const metric = $("form-encoding").selectedIndex;
+  const ranked = Object.entries(scores).map(([name, values]) => [name, values[metric]])
+    .sort((a, b) => a[1] - b[1]);
+  const display = value => metric === 0 ? value.toLocaleString("en-US") :
+    value < 1000000 ? (value / 1000).toFixed(1) + " µs" : (value / 1000000).toFixed(2) + " ms";
+  $("form-unit").textContent = metric === 0 ? "Bytes per file · fewer is better" : "Median decode time · lower is better";
+  $("form-title").textContent = rows.toLocaleString("en-US") + (rows === 1 ? " row" : " rows") +
+    " × " + columns + (columns === 1 ? " column" : " columns");
+  $("form-note").textContent = metric === 0 ?
+    "KTB1 stores Kern tables by column. File sizes include headers. The zstd and deflate rows add compression." :
+    "Pickle had the fastest median on 17 of 19 tables. KTB1’s experimental Python reader never came first. Results depend on the reader and machine.";
+  drawBars($("form-bars"), ranked, ranked.at(-1)[1], display);
+}
+
 function drawForms() {
   const kind = $("form-kind").value;
+  const stored = kind === "storage";
+  for (const id of ["storage-method", "storage-intro", "storage-link"]) $(id).hidden = !stored;
+  for (const id of ["token-method", "form-intro", "outline-link", "list-note"]) $(id).hidden = stored;
+  $("icon-example").hidden = kind !== "icon";
+  if (stored) {
+    $("forms-title").textContent = $("form-encoding").selectedIndex ? "How fast to read?" : "How much space?";
+    return drawStorage();
+  }
+  $("forms-title").textContent = "How many tokens?";
+  $("form-unit").textContent = "Total tokens · fewer is better";
   const cases = kernData.forms.cases[kind];
   const selection = $("form-case").value;
   const all = Object.values(cases);
@@ -578,7 +605,6 @@ function drawForms() {
     key, sample.reduce((total, scores) => total + scores[key][encoding], 0)
   ]).sort((a, b) => a[1] - b[1]);
   $("form-title").textContent = $("form-kind").selectedOptions[0].textContent;
-  $("icon-example").hidden = kind !== "icon";
   if (kind === "icon") {
     for (const button of $("icon-grid").children) {
       button.setAttribute("aria-pressed", button.value === selection);
@@ -591,14 +617,30 @@ function drawForms() {
   const ties = all.filter(s => s.Kern[encoding] === s.CSV?.[encoding]).length;
   $("form-note").textContent = {
     table: `Against CSV, Kern bodies used fewer tokens on ${wins} tables, tied on ${ties} and used more on ${all.length - wins - ties}. CSV gets column types separately. JSON rows stores the header once.`,
-    icon: "Each icon uses integer coordinates. We compared geometry and paint after converting to compact SVG and back. This subset excludes text and transforms.",
+    icon: "All 32 icons matched pixel for pixel at six widths in librsvg. SVGO made the SVG files smaller in bytes, but the total token count rose on all three tokenizers.",
     solid: "Kern describes a construction. OBJ lists the finished vertices and triangles. We checked the resulting meshes. An editable model and a triangle list support different operations.",
     path: "Both formats describe the same ordered moves, positions, modes and feed changes. The G-code omits unchanged axes. These drawing traces run offline."
   }[kind];
 }
 
+let tokenizer = 0;
+let storageMetric = 0;
 function pickForm() {
-  const names = Object.keys(kernData.forms.cases[$("form-kind").value]);
+  const kind = $("form-kind").value;
+  const stored = kind === "storage";
+  const metrics = stored ? ["File size", "Decode time"] : kernData.forms.encodings;
+  $("form-axis").textContent = stored ? "Measure" : "Tokenizer";
+  $("form-encoding").replaceChildren(...metrics.map(name => new Option(name, name)));
+  $("form-encoding").selectedIndex = stored ? storageMetric : tokenizer;
+  if (stored) {
+    const labels = {tokens: "Token benchmark results", desktop: "Desktop build results", series: "Sensor readings",
+      limits64: "64-bit limits and nulls", random64: "Random 64-bit integers", labels: "Part labels"};
+    $("form-case").replaceChildren(...Object.keys(kernData.forms.storage).map(key =>
+      new Option(labels[key] || key[0].toUpperCase() + key.slice(1), key)));
+    $("form-case").value = "tokens";
+    return drawForms();
+  }
+  const names = Object.keys(kernData.forms.cases[kind]);
   $("form-case").replaceChildren(new Option(`All ${names.length} examples`, ""),
     ...names.map(name => new Option(name.replaceAll("_", " "), name)));
   drawForms();
@@ -617,8 +659,11 @@ for (const [name, drawing] of Object.entries(kernData.forms.icons)) {
   });
   $("icon-grid").append(button);
 }
-$("form-encoding").replaceChildren(...kernData.forms.encodings.map(name => new Option(name, name)));
 $("form-kind").addEventListener("change", pickForm);
 $("form-case").addEventListener("change", drawForms);
-$("form-encoding").addEventListener("change", drawForms);
+$("form-encoding").addEventListener("change", event => {
+  if ($("form-kind").value === "storage") storageMetric = event.target.selectedIndex;
+  else tokenizer = event.target.selectedIndex;
+  drawForms();
+});
 pickForm();

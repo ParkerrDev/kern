@@ -13,7 +13,7 @@ Kern aims to be the perfect programming language for agents. People set the desi
 ./goal --require-complete
 ```
 
-The command reads the [current priorities](docs/goals.json) together with the [evaluation ledger](docs/ledger.json). Use an ID for scope, remaining evidence and a starting point in the repository. The last command exits with status 1 if any project goal or contract target lacks a pass. The two lists overlap, so adding them together cannot give a completion percentage.
+The command reads the [current priorities](docs/goals.json) together with the [evaluation ledger](docs/ledger.json). Use an ID to see demonstrated results, outstanding work and the relevant evidence. The status page searches both results and remaining work. The last command exits with status 1 if any project goal or contract target lacks a pass. The two lists overlap, so adding them together cannot give a completion percentage.
 
 ## What counts
 
@@ -21,7 +21,7 @@ The command reads the [current priorities](docs/goals.json) together with the [e
 - **Feedback and performance.** Measure clean and incremental builds, runtime, memory, startup and binary size under equivalent constraints. Report the slow cases. Keep the exploratory 10,000-fold feedback target separate from the 100-fold Rust build goal.
 - **Proof and resilience.** Specify accepted states and faults. Report checked properties, examples, counterexamples, the trusted code and unverified assumptions. Cover native instructions, memory, storage, correlated faults, anomalous data, release signing and key establishment separately.
 - **Cost to an agent.** Count the program, its laws, the whole task and all attempts needed for a correct result. Keep tokenizer and model versions fixed during a comparison. Compare [all registered languages](https://parkerrdev.github.io/kern/#compare), including [Blood](https://parkerrdev.github.io/kern/?compare=Blood#compare), and identify unavailable measurements.
-- **Data and design.** Compare [compact declarations](forms) with equivalent inputs using independent decoders, storage and execution tests. The [first format study](bench/forms) covers text representations of data, icons, solids and offline drawing paths.
-- **Real applications.** Match all [Rune workspace members](rune/upstream.json) and their external behavior. Test the [compiler, generated programs and windows](native/desktop) on each platform as separate capabilities.
+- **Data and design.** Compare [compact declarations](forms) with equivalent inputs using independent decoders, storage and execution tests. The [first format study](bench/forms) covers text representations of data, icons, solids and offline drawing paths. Separate studies compare [optimized SVG](bench/forms/svgo) and [binary storage and decode times](bench/forms/binary.md).
+- **Real applications.** Match all [Rune workspace members](rune/upstream.json) and their external behavior. Test the [compiler and generated programs](native/desktop), [linked applications](docs/lights-replay.json) and [window interaction](rune) on each platform as separate capabilities.
 
 The [status page](https://parkerrdev.github.io/kern/status.html#goals) separates project priorities from contract 0.1.0. Reproducing a public result does not advance the independent evaluation.
