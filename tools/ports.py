@@ -61,13 +61,17 @@ def travel(work):
                                                    "160", "116"], timeout=5)) for field in range(3))
 
     state = event((0, 0, 0), 1)
-    positions = [state[1]]
+    positions, velocities = [state[1]], [state[2]]
     for _ in range(66):
         state = event(state, 0)
         positions.append(state[1])
+        velocities.append(state[2])
+    if (positions[36] != 160000 or velocities[36] != 1 or
+            any(p != 160000 or v for p, v in zip(positions[37:], velocities[37:], strict=True))):
+        raise ValueError("Lights disagrees with the settling proof")
     if positions[0] != 0 or positions[6] != 114468 or state != (1, 160000, 0):
         raise ValueError("Lights no longer matches the reported motion")
-    return positions
+    return positions, velocities
 
 
 def applications(work):
@@ -111,7 +115,8 @@ def desktop():
         sizes = validate(table, runs, work)
         sizes["application"] = applications(work)
         sizes["todo"] = desktop_sizes()
-        return {"sizes": sizes, "travel": travel(work), "timings": timings()}
+        positions, velocities = travel(work)
+        return {"sizes": sizes, "travel": positions, "velocity": velocities, "timings": timings()}
 
 
 def rebuild(work, cpu, linked, name, source, spec):
@@ -142,7 +147,7 @@ PROOFS = {
 }
 
 
-def verify_kit(folder, word_proof=False):
+def verify_kit(folder, word_proof=False, program_proof=False):
     """Check a workflow artifact without executing any of its code."""
     table, runs = console_records()
     if (folder / "desktop.csv").read_bytes() != Path("docs/desktop.csv").read_bytes():
@@ -168,16 +173,27 @@ def verify_kit(folder, word_proof=False):
                 if key not in builds:
                     builds[key] = rebuild(work, cpu, linked, name, source, spec)
                 verify_image(image, builds[key], linked)
-                if word_proof and not linked and name in PROOFS:
+                check = (word_proof and name in PROOFS) or (program_proof and name == "lights")
+                if check and not linked:
                     module = cpu, name, True
                     if module not in builds:
                         builds[module] = rebuild(work, cpu, True, name, source, spec)
                     linux[cpu, name] = image
             print(target, len(PROGRAMS), "modules" if linked else "executables")
+        cpus = ("x86_64", "aarch64")
+        if program_proof:
+            from tools.lights_replay import check_motion
+            from tools.program_replay import verify as verify_program
+            modules = [builds[cpu, "lights", True] for cpu in cpus]
+            report = verify_program(SPEC.read_bytes(), modules,
+                                    linux_images=[linux[cpu, "lights"] for cpu in cpus])
+            check_motion(modules, report)
+            if report != json.loads(Path("docs/proofs/Lights.json").read_text()):
+                raise ValueError("published program replay differs for Lights")
+            print("lights verified both programs against the scene rule with Z3")
         if word_proof:
             from tools.word_replay import verify
             for name, (rule, proof) in PROOFS.items():
-                cpus = ("x86_64", "aarch64")
                 modules = [builds[cpu, name, True] for cpu in cpus]
                 path = work / f"{proof}.lean"
                 verify(Path(f"examples/specs/{rule}.kn").read_bytes(), modules, output=path,
@@ -191,5 +207,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=verify_kit.__doc__)
     parser.add_argument("folder", type=Path, help="unpacked desktop workflow artifact")
     parser.add_argument("--word-proof", action="store_true", help="also check all six published function proofs in Lean")
+    parser.add_argument("--program-proof", action="store_true", help="also check the Lights programs with Z3")
     args = parser.parse_args()
-    verify_kit(args.folder, args.word_proof)
+    verify_kit(args.folder, args.word_proof, args.program_proof)

@@ -61,7 +61,12 @@ def verify_linux_frame(image, module, cpu):
         raise ValueError("Linux frame differs from the checked module")
 
 
-def build(source, spec, output, target, flags=(), *, word_proof=False):
+def build(source, spec, output, target, flags=(), *, word_proof=False, program_proof=False):
+    if word_proof and program_proof:
+        raise ValueError("choose one replay model")
+    proof = word_proof or program_proof
+    if program_proof and "--no-solver" in flags:
+        raise ValueError("program replay requires Z3")
     cpu, system = TARGETS[target]
     source, spec = source.resolve(strict=True), spec.resolve(strict=True)
     output = output.absolute()
@@ -70,18 +75,22 @@ def build(source, spec, output, target, flags=(), *, word_proof=False):
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         work = Path(tmp)
         exe = work / ("program.exe" if system == "windows" else "program")
-        if word_proof:
-            from tools.word_replay import MAX_LINUX_BYTES, read, verify
-            rule = read(spec)
-        if system != "linux" or word_proof:
+        if proof:
+            from tools.module_replay import MAX_BYTES
+            if program_proof:
+                from tools.program_replay import MAX_ELF as limit, read, verify
+            else:
+                from tools.word_replay import MAX_LINUX_BYTES as limit, read, verify
+            rule = read(spec, MAX_BYTES)
+        if system != "linux" or proof:
             module, arity, entry = compile_module(work, source, spec, cpu, flags)
         if system == "linux":
             subprocess.run([ROOT / "kern-cross", "build", source, "--spec", spec, "--target", cpu,
                             *flags, "-o", exe], check=True)
-            if word_proof:
-                verify(rule, [module], cpu, linux_images=[read(exe, MAX_LINUX_BYTES)])
+            if proof:
+                verify(rule, [module], cpu, linux_images=[read(exe, limit)])
         else:
-            if word_proof:
+            if proof:
                 verify(rule, [module], cpu)
             obj = assemble_bridge(work, cpu, system, arity, len(module), entry, False)
             SYSTEMS[system].build(work, cpu, obj, exe, arity)
@@ -98,12 +107,16 @@ def main():
     parser.add_argument("-o", dest="output", type=Path, required=True)
     parser.add_argument("--order", action="store_true")
     parser.add_argument("--no-solver", action="store_true")
-    parser.add_argument("--word-proof", action="store_true",
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--program-proof", action="store_true",
+                       help="check an acyclic integer program independently with Z3")
+    group.add_argument("--word-proof", action="store_true",
                         help="require independent Lean replay of the emitted word function")
     args = parser.parse_args()
     flags = (["--order"] if args.order else []) + (["--no-solver"] if args.no_solver else [])
     try:
-        build(args.source, args.spec, args.output, args.target, flags, word_proof=args.word_proof)
+        build(args.source, args.spec, args.output, args.target, flags, word_proof=args.word_proof,
+              program_proof=args.program_proof)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         parser.exit(1, f"{exc}\n")
 

@@ -356,6 +356,15 @@ GUIDES = {
     "moduleReader": ("Module layout, operands and specification header", "tools/module_replay.py"),
     "arithmeticCheck": ("Forward branches and arithmetic decoder", "tools/arithmetic_replay.py"),
     "arithmeticProof": ("Signed operations and path bounds in Lean", "proofs/ArithmeticReplay.lean"),
+    "programDecode": ("Acyclic integer instruction decoder", "tools/program_decode.py"),
+    "programLogic": ("Independent integer specification reader", "tools/program_logic.py"),
+    "programReplay": ("Native program execution and SMT queries", "tools/program_replay.py"),
+    "programCases": ("Program replay controls and native trajectories", "tests/program_replay.py"),
+    "programGuide": ("Program replay and settling bound", "docs/program-replay.md"),
+    "lightsReport": ("Lights program and query digests", "docs/proofs/Lights.json"),
+    "lightsProof": ("Worst-case settling time for the switch", "proofs/Lights.lean"),
+    "lightsCheck": ("Event updates and kit verification", "tools/lights_replay.py"),
+    "lightsRule": ("Independent seven-input switch rule", "rune/hello/spec.kn"),
     "monitorProof": ("Protected reads, repair and refusal", "proofs/Monitor.lean"),
     "sensorProof": ("Two readings determine a bound on the answer", "proofs/SensorLaw.lean"),
     "moduleMedian": ("Protected median on both CPUs", "docs/proofs/Median.lean"),
@@ -619,7 +628,9 @@ NATURAL_RULES = ["models", "natExample", "natKernel", "natModel", "natModelTests
 LIST_RULES = ["seqExample", "seqParser", "seqTests", "seqModel", "seqReplay", "seqBridge", "seqAudit"]
 PAIR_RUNS = ["pairRace", "pairStudy", "pairSource", "pairModel", "pairTests"]
 ORDER_RULES = ["orderSource", "orderModel", "orderTests", "orderCrosscheck"]
-PORTS = [*MONITORS, "cpu", "portCode", "portLaws", "portProof", "portReplay",
+PROGRAMS = ["programDecode", "programLogic", "programReplay", "programCases", "programGuide",
+            "lightsReport", "lightsProof", "lightsCheck", "lightsRule"]
+PORTS = [*PROGRAMS, *MONITORS, "cpu", "portCode", "portLaws", "portProof", "portReplay",
          "wordProof", "wordCode", "wordExample", "bitwiseTests", "maskSpec", "maskX86", "maskArm",
          "moduleReader", "arithmeticProof", "arithmeticCheck", "moduleOdd", "moduleOddLaw",
          "moduleClamp", "moduleInterval", "moduleProof", "moduleCheck", "leanReplay", "moduleCases", "moduleReport", "moduleMask", "moduleVoter",

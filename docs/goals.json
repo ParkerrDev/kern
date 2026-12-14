@@ -45,7 +45,7 @@
     "evidence": "docs/verification.md",
     "remaining": "Extend instruction coverage, prove register and memory effects, and compare porting effort across CPUs. Keep unrestricted code outside verified claims.",
     "status": "OPEN",
-    "progress": "Eight checked instructions per CPU cover arithmetic and bitwise operations. Lean replays bitwise expressions, signed arithmetic, forward branches, protected reads and median selection against separate specifications. Six proofs matched the function bytes in 36 archived Linux, Windows and macOS executables across x86-64 and ARM64. The native instruction meanings and host code remain assumptions."
+    "progress": "Eight checked instructions per CPU cover arithmetic and bitwise operations. Lean replays bitwise expressions, signed arithmetic, forward branches, protected reads and median selection against separate specifications. Six proofs matched the function bytes in 36 archived Linux, Windows and macOS executables across x86-64 and ARM64. A separate decoder and Z3 checked the Lights program in the remaining six executables and matched the modules in six application kits. Lean proved that the modeled switch always settles in at most 37 idle updates and some moves require all 37. The decoder, solver, instruction meanings and host code remain trusted where used."
   },
   {
     "id": "SAFETY",

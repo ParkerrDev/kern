@@ -561,10 +561,14 @@ drawSession();
 function showFrame() {
   const frame = Number($("frame").value);
   const points = kernData.desktop.travel[frame] / 10000;
+  const velocity = (kernData.desktop.velocity[frame] / 10000).toFixed(4);
+  $("velocity").textContent = velocity + " pt/s";
+  $("frame-before").setAttribute("aria-current", String(frame === 36));
+  $("frame-rest").setAttribute("aria-current", String(frame === 37));
   $("frame-number").textContent = frame;
   $("travel").textContent = points.toFixed(4) + " pt";
   $("knob").style.transform = "translateX(" + points + "px)";
-  $("frame").setAttribute("aria-valuetext", `Frame ${frame} of 66, ${points} points`);
+  $("frame").setAttribute("aria-valuetext", `Frame ${frame} of 66, ${points} points, ${velocity} points per second`);
 }
 
 function showTimings(name) {
@@ -589,14 +593,19 @@ function showTimings(name) {
   }
 }
 
+function goToFrame(frame) {
+  $("frame").value = String(frame);
+  showFrame();
+}
+
 function showDesktop() {
   const name = $("port-program").value;
   const sizes = kernData.desktop.sizes[name];
   const labels = {linux: "Linux", macos: "macOS", windows: "Windows"};
   const notes = {
-    application: "The app uses the same checked switch logic on each OS for a given CPU. Drag through 66 recorded frames of motion.",
+    application: "The switch reaches 16 points at frame 33. Its velocity reaches zero at frame 37. Compare the last two updates.",
     todo: "The Linux app starts with one of three tasks done. All six builds matched the final state of 44 Rune scenarios, including edge clicks and edits to a scrolled list.",
-    lights: "Drag through 66 recorded frames after a click. Kern computes the spring’s position at 60 steps per second.",
+    lights: "Drag through the recorded motion at 60 updates per second. Even after a full throw, the switch comes to rest by frame 37.",
     clamp: "Values below zero become zero. Values above 100 become 100. Every other input stays unchanged.",
     median: "Return the middle reading, even if two readings tie. The spec covers all signed 64-bit triples.",
     interval: "Return 1 when the middle argument lies in the closed interval from the first to the last. Reversed bounds return 0.",
@@ -620,7 +629,9 @@ function showDesktop() {
     }
     $("port-results").append(row);
   }
-  $("spring").hidden = name !== "lights" && name !== "application";
+  for (const id of ["spring", "spring-speed", "motion-proof"]) {
+    $(id).hidden = name !== "lights" && name !== "application";
+  }
   $("todo-preview").hidden = name !== "todo";
   $("port-description").textContent = notes[name];
   showTimings(name);
@@ -631,6 +642,8 @@ if ([...$("port-program").options].some(option => option.value === requestedProg
 }
 $("port-program").addEventListener("change", showDesktop);
 $("frame").addEventListener("input", showFrame);
+$("frame-before").addEventListener("click", () => goToFrame(36));
+$("frame-rest").addEventListener("click", () => goToFrame(37));
 showDesktop();
 showFrame();
 

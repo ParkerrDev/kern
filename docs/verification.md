@@ -38,6 +38,10 @@ The [replay](../tests/raw_ports.py) compares mnemonic and byte encodings, checks
 
 The [x86-64](../examples/ports/odd-x86_64.kn) and [AArch64](../examples/ports/odd-aarch64.kn) ports use checked assembly to double a normalized input and literal bytes to increment it. The [certificate](proofs/Odd.lean) binds the same instruction model to both modules. [OddLaw.lean](../proofs/OddLaw.lean) proves that the result is the signed residue of `2*x+1` and cannot be even. The [replay tests](../tests/word_replay.py) check the [portable source](../examples/odd.kn) against the same specification and reject an intermediate overflow even when the final answer would agree.
 
+### A switch that reaches exact rest
+
+The [program checker](program-replay.md) decodes both native Lights modules, follows calls from the entry point and checks all nine switch fields against a separate rule. Z3 checks the integer queries. [Lights.lean](../proofs/Lights.lean) proves that after any valid event history, 37 consecutive idle updates are sufficient for exact rest. A full move still has nonzero velocity at update 36. Lean checks the recurrence separately from the decoder and solver.
+
 ### Protected reads and sensor errors
 
 If any two readings lie between 20 and 25, a third reading of a million cannot push the result above 25. [SensorLaw.lean](../proofs/SensorLaw.lean) proves this for every closed interval and all signed inputs. When two readings agree, the interval can collapse to a single value. The [certificate](proofs/Median.lean) checks the module and direct Linux function bytes on x86-64 and ARM64 against the [three pairwise bounds](../examples/specs/median.kn).

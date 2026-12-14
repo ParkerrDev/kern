@@ -29,6 +29,8 @@ Windows and macOS, foreign task runtimes and general UI bindings remain open.
 
 ## Check the build
 
+For integer programs with earlier function calls and local arrays, add `--program-proof` to require [separate symbolic execution and Z3 checks](../../docs/program-replay.md). This mode requires Z3.
+
 For one supported bitwise or arithmetic function, including the [protected sensor](../../examples/sensors.kn), add `--word-proof` to require a second check in Lean before the output changes. The [replay guide](../../docs/word-replay.md) covers the specification grammar, register and stack model, and remaining assumptions.
 
 ```sh
@@ -83,7 +85,7 @@ gh run download 49236151560 -n desktop -D build/recorded
 python3 -B -m tools.ports build/recorded
 ```
 
-With Lean 4 installed, add `--word-proof` to the last command to match the selector, voter, odd number, clamp, interval and median functions in all 36 relevant executables to the [published certificates](../../docs/word-replay.md#replay-the-published-proofs). This additional step runs on the build machine.
+With Lean 4 installed, add `--word-proof` to the last command to match the selector, voter, odd number, clamp, interval and median functions in all 36 relevant executables to the [published certificates](../../docs/word-replay.md#replay-the-published-proofs). Add `--program-proof` to check the six Lights programs with Z3 as well. Both checks run on the build machine.
 
 The [check](../../tools/ports.py) reads the artifact without executing it.
 It matches all 42 images against the [build record](../../docs/desktop.csv)

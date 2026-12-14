@@ -871,6 +871,15 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
+          "programDecode",
+          "programLogic",
+          "programReplay",
+          "programCases",
+          "programGuide",
+          "lightsReport",
+          "lightsProof",
+          "lightsCheck",
+          "lightsRule",
           "monitorProof",
           "sensorProof",
           "moduleMedian",
@@ -920,6 +929,15 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
+          "programDecode",
+          "programLogic",
+          "programReplay",
+          "programCases",
+          "programGuide",
+          "lightsReport",
+          "lightsProof",
+          "lightsCheck",
+          "lightsRule",
           "monitorProof",
           "sensorProof",
           "moduleMedian",
@@ -969,6 +987,15 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
+          "programDecode",
+          "programLogic",
+          "programReplay",
+          "programCases",
+          "programGuide",
+          "lightsReport",
+          "lightsProof",
+          "lightsCheck",
+          "lightsRule",
           "monitorProof",
           "sensorProof",
           "moduleMedian",
@@ -1018,6 +1045,15 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
+          "programDecode",
+          "programLogic",
+          "programReplay",
+          "programCases",
+          "programGuide",
+          "lightsReport",
+          "lightsProof",
+          "lightsCheck",
+          "lightsRule",
           "monitorProof",
           "sensorProof",
           "moduleMedian",
@@ -1067,6 +1103,15 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
+          "programDecode",
+          "programLogic",
+          "programReplay",
+          "programCases",
+          "programGuide",
+          "lightsReport",
+          "lightsProof",
+          "lightsCheck",
+          "lightsRule",
           "monitorProof",
           "sensorProof",
           "moduleMedian",
@@ -1116,6 +1161,15 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
+          "programDecode",
+          "programLogic",
+          "programReplay",
+          "programCases",
+          "programGuide",
+          "lightsReport",
+          "lightsProof",
+          "lightsCheck",
+          "lightsRule",
           "monitorProof",
           "sensorProof",
           "moduleMedian",
@@ -1165,6 +1219,15 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
+          "programDecode",
+          "programLogic",
+          "programReplay",
+          "programCases",
+          "programGuide",
+          "lightsReport",
+          "lightsProof",
+          "lightsCheck",
+          "lightsRule",
           "monitorProof",
           "sensorProof",
           "moduleMedian",
@@ -1214,6 +1277,15 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
+          "programDecode",
+          "programLogic",
+          "programReplay",
+          "programCases",
+          "programGuide",
+          "lightsReport",
+          "lightsProof",
+          "lightsCheck",
+          "lightsRule",
           "monitorProof",
           "sensorProof",
           "moduleMedian",
@@ -1263,6 +1335,15 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
+          "programDecode",
+          "programLogic",
+          "programReplay",
+          "programCases",
+          "programGuide",
+          "lightsReport",
+          "lightsProof",
+          "lightsCheck",
+          "lightsRule",
           "monitorProof",
           "sensorProof",
           "moduleMedian",
@@ -2615,6 +2696,15 @@
         "status": "BLOCKED",
         "evidence": "arm",
         "related": [
+          "programDecode",
+          "programLogic",
+          "programReplay",
+          "programCases",
+          "programGuide",
+          "lightsReport",
+          "lightsProof",
+          "lightsCheck",
+          "lightsRule",
           "monitorProof",
           "sensorProof",
           "moduleMedian",
@@ -6245,6 +6335,15 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
+          "programDecode",
+          "programLogic",
+          "programReplay",
+          "programCases",
+          "programGuide",
+          "lightsReport",
+          "lightsProof",
+          "lightsCheck",
+          "lightsRule",
           "monitorProof",
           "sensorProof",
           "moduleMedian",
@@ -25469,6 +25568,15 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
+          "programDecode",
+          "programLogic",
+          "programReplay",
+          "programCases",
+          "programGuide",
+          "lightsReport",
+          "lightsProof",
+          "lightsCheck",
+          "lightsRule",
           "monitorProof",
           "sensorProof",
           "moduleMedian",
@@ -25521,6 +25629,15 @@
         "status": "BLOCKED",
         "evidence": "arm",
         "related": [
+          "programDecode",
+          "programLogic",
+          "programReplay",
+          "programCases",
+          "programGuide",
+          "lightsReport",
+          "lightsProof",
+          "lightsCheck",
+          "lightsRule",
           "monitorProof",
           "sensorProof",
           "moduleMedian",
@@ -25573,6 +25690,15 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
+          "programDecode",
+          "programLogic",
+          "programReplay",
+          "programCases",
+          "programGuide",
+          "lightsReport",
+          "lightsProof",
+          "lightsCheck",
+          "lightsRule",
           "monitorProof",
           "sensorProof",
           "moduleMedian",
@@ -25625,6 +25751,15 @@
         "status": "BLOCKED",
         "evidence": "arm",
         "related": [
+          "programDecode",
+          "programLogic",
+          "programReplay",
+          "programCases",
+          "programGuide",
+          "lightsReport",
+          "lightsProof",
+          "lightsCheck",
+          "lightsRule",
           "monitorProof",
           "sensorProof",
           "moduleMedian",
@@ -25677,6 +25812,15 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
+          "programDecode",
+          "programLogic",
+          "programReplay",
+          "programCases",
+          "programGuide",
+          "lightsReport",
+          "lightsProof",
+          "lightsCheck",
+          "lightsRule",
           "monitorProof",
           "sensorProof",
           "moduleMedian",
@@ -25729,6 +25873,15 @@
         "status": "BLOCKED",
         "evidence": "arm",
         "related": [
+          "programDecode",
+          "programLogic",
+          "programReplay",
+          "programCases",
+          "programGuide",
+          "lightsReport",
+          "lightsProof",
+          "lightsCheck",
+          "lightsRule",
           "monitorProof",
           "sensorProof",
           "moduleMedian",
@@ -27816,7 +27969,7 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "50b5254a1b1e0c7d5992b416a8c72cca044b5b8a45317c131a8f046a4546d04a"
+      "sha256": "d3bad2588cd3632562b690b1f4b834afcda0f1bc6d4c562fd5a9b44178bb7234"
     },
     "task": {
       "label": "Task and I/O rules",
@@ -27836,7 +27989,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "fdfa0ce7588f910faa6d0aeeb50cfdb527f0c7f49f8e39baeba2f32812b8c201"
+      "sha256": "a734878f70d5afc1bb2391254c670f1800e9f6bef01c08ca65fab05933daf75b"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -29573,6 +29726,51 @@
       "path": "proofs/ArithmeticReplay.lean",
       "sha256": "349cce0daeef8d584878d94d03c24f31bc9d006840a882bf4a62f04f1dadd98f"
     },
+    "programDecode": {
+      "label": "Acyclic integer instruction decoder",
+      "path": "tools/program_decode.py",
+      "sha256": "2666ea7c40377a0f9d18196bb41d47f75e3c58bf77d1459b7235365cfcc02433"
+    },
+    "programLogic": {
+      "label": "Independent integer specification reader",
+      "path": "tools/program_logic.py",
+      "sha256": "9ddb6ca8c6f36a8ac8d1e668f96cb40b3833b5598d5f260156e14cc4a94c9994"
+    },
+    "programReplay": {
+      "label": "Native program execution and SMT queries",
+      "path": "tools/program_replay.py",
+      "sha256": "a19830d2012b4becb1ebbde6ce724ef8f8fe6951977d6562f3e6c017439832f4"
+    },
+    "programCases": {
+      "label": "Program replay controls and native trajectories",
+      "path": "tests/program_replay.py",
+      "sha256": "d97c76b88b218ea8a9411b96eebbae4aec2cdcbf9908af8eac4be340046fca7c"
+    },
+    "programGuide": {
+      "label": "Program replay and settling bound",
+      "path": "docs/program-replay.md",
+      "sha256": "af2f86a3f979d33a4533764084952f7587d240a77d56bffbf74f1dbd7413901b"
+    },
+    "lightsReport": {
+      "label": "Lights program and query digests",
+      "path": "docs/proofs/Lights.json",
+      "sha256": "6462e84180a7239dd20ea6e8f8f88dc03e1dfcab761a14fd0afeadbc55499fed"
+    },
+    "lightsProof": {
+      "label": "Worst-case settling time for the switch",
+      "path": "proofs/Lights.lean",
+      "sha256": "b3ae2cbba048fadcc54baab2967a9475473211a617c30dc094e3dcc4586899fb"
+    },
+    "lightsCheck": {
+      "label": "Event updates and kit verification",
+      "path": "tools/lights_replay.py",
+      "sha256": "0849715251f412e961a6440ffbe8e196748f979428010f8825941e88854b0325"
+    },
+    "lightsRule": {
+      "label": "Independent seven-input switch rule",
+      "path": "rune/hello/spec.kn",
+      "sha256": "2d2754a83984d1eb723013a35e2dd3d672d2a992976fb48783793aad42bdb538"
+    },
     "monitorProof": {
       "label": "Protected reads, repair and refusal",
       "path": "proofs/Monitor.lean",
@@ -29646,7 +29844,7 @@
     "moduleReport": {
       "label": "Word module replay and assumptions",
       "path": "docs/word-replay.md",
-      "sha256": "3cc960be9a6771450e5da09b992bcfe33bacd63141514185af90567116382e76"
+      "sha256": "2bd526297bab96f1e38059e19e28bc7ba7efb4197377b1428bd48e7fcf5ae776"
     },
     "moduleMask": {
       "label": "Selector certificate on both CPUs",

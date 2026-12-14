@@ -119,6 +119,7 @@ raw-ports-test: kern kern-cross build/kernfmt
 	python3 -B tests/word_proofs.py
 	python3 -B tests/word_models.py
 	python3 -B -m tests.word_replay
+	python3 -B -m tests.program_replay
 
 .PHONY: tail-test
 tail-test: kern kern-cross build/kernfmt build/kern-locate
@@ -347,6 +348,7 @@ site-check: kern distance-test
 	node --check docs/charts.js
 	node --check docs/picker.js
 	node tests/standings.cjs
+	node tests/spring.cjs
 	python3 tools/site.py --check
 	node --check docs/data.js
 	node --check docs/site.js

@@ -7,7 +7,7 @@
   <title>Kern · The perfect programming language for AI agents</title>
   <meta name="description" content="AI agents use Kern to write programs, prove what they do and search for improvements. Explore real examples with code, data, proofs and 3D shapes in one language.">
   <link rel="icon" href="mark.svg">
-  <link rel="stylesheet" href="site.css?v=005af54724de">
+  <link rel="stylesheet" href="site.css?v=53536fe37706">
   <script defer src="data.js"></script>
   <script defer src="race-data.js"></script>
   <script defer src="race.js"></script>
@@ -931,8 +931,14 @@
               <input type="range" id="frame" min="0" max="66" value="6" aria-label="Spring frame after activation">
               <output for="frame" id="travel">11.4468 pt</output>
             </div>
+            <div id="spring-speed">
+              <output for="frame" id="velocity">81.8637 pt/s</output>
+              <button type="button" id="frame-before" aria-controls="frame">Frame 36</button>
+              <button type="button" id="frame-rest" aria-controls="frame">Frame 37</button>
+            </div>
             <img id="todo-preview" src="todo.png" width="360" height="240" alt="Todo on Linux with the first of three tasks checked and a one-third progress bar" hidden>
             <p id="port-description"></p>
+            <a id="motion-proof" class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/program-replay.md">Why 37 frames?<svg class="i"><use href="#external"/></svg></a>
             <details id="port-timing" hidden>
               <summary>Compare Linux update times</summary>
               <p id="timing-scope"></p>
@@ -964,7 +970,7 @@
         <details id="word-replay">
           <summary>Can I check the machine code independently?</summary>
           <p>Yes. Lean checked seven examples for every input. In the sensor example, if two of three readings agree, the program returns their value even when one stored copy is wrong at each read. The copies must stay stable during each vote.</p>
-          <p>Six of the examples matched the function bytes in 36 archived Linux, macOS and Windows executables across x86-64 and ARM64. The proofs assume the instruction meanings and calling convention. They exclude the host code and operating system.</p>
+          <p>In the desktop archive, Lean certificates matched 36 executables. A separate decoder and Z3 checked the Lights program in the other six. Both checks assume the instruction meanings and calling convention. They exclude host code and the operating system.</p>
           <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/word-replay.md">Replay the proofs<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details id="word-laws">

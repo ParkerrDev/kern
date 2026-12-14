@@ -6,6 +6,8 @@ Kern handles layout, hit testing, activation, accessibility state and spring mot
 
 [Todo](todo) adds a scrolling list, row identity through edits, keyboard navigation and two animation modes. Run `make solver todo` and `./build/rune-todo` on x86-64 Linux, or [download a kit](https://parkerrdev.github.io/kern/?program=todo#ports). The [six native builds](../docs/todo-replay.json) each replayed 44 scenarios from the upstream application.
 
+The [switch proof](../docs/program-replay.md) covers both CPU families and the six downloadable kits. After the last activation, the modeled position and velocity reach exact rest within 37 idle updates. A full throw takes all 37.
+
 ## Run Lights
 
 On x86-64 Linux with GNU Make, binutils, Clang, Python 3.11+, uv, pkg-config and GTK 4 development files, run these commands from the repository root.
