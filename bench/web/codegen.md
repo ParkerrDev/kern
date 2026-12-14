@@ -89,6 +89,22 @@ The isolated SIMD driver grew from 590 to 699 bytes. V8's helper instruction reg
 
 The common driver adapts three i32 arguments to Kern's checked helper, which takes five i64 arguments including the capacity and start. The C helper already uses three i32 arguments. The adapter and the JavaScript call remain inside the timer. The [file study](files.js) also pays for copying input, per-chunk calls and returning output. No claim about file throughput follows from a faster in-memory loop.
 
+## Short fields with a known width
+
+[The record program](record.kn) counts a variable key at a variable start over 64 bytes. The previous compiler loaded five arguments and called the same 624-byte helper used by a long scan. The [new path](../../src/wasm_stream.s) recognizes a complete literal operand between 16 and 128 bytes. It checks that the declared capacity covers it. The last legal start is then capacity minus length. The program checks the unsigned 64-bit start against this limit and the unsigned key against 255 before narrowing the address. A negative argument fails the unsigned test. A partial final vector reads the last 16 bytes and discards previously counted lanes.
+
+The [proofs](../../proofs/WasmCount.lean) establish the equivalent guard and load bounds, the number of overlapping lanes to skip and the count bound. The [stream tests](../../tests/wasm_fixed.mjs) cover every width in this interval, both neighbors, unaligned starts, wide arguments, nested expressions and reborrows. These checks do not formally verify the parser or machine code.
+
+The [V8 diagnostic](records-v8.json) exercised the [batch caller](records.wat) separately from timing. V8 declined to inline the old helper into this loop. With the new compiler, V8 inlined the 116-byte probe. The optimized caller grew from 232 to 324 native bytes and contains four comparisons, masks and population counts. For example, the first group in this x86-64 trace ends with the following instructions.
+
+```asm
+c5f974c1    vpcmpeqb xmm0,xmm0,xmm1
+c579d7c8    vpmovmskb r9,xmm0
+f3450fb8c9  popcntl r9,r9
+```
+
+Clang and Zig emitted 63-byte fixed probes. The first two loads were in opposite order. V8 emitted 12 static groups in their unrolled callers. Each row still consumes only four vectors. These counts are specific to this V8 build, caller and warmup. The [six-language timings](README.md#calling-a-counter-from-javascript-or-wasm) show remaining losses. In particular, passing one row per JavaScript call still cost more than the fastest peer on this fixed-width test in all four runtimes. Multiple inline sites can also increase total module size when another site still requires the general helper.
+
 ## Reducing the cost of long scans
 
 In the [previous counter](history/9a71f46/count.wat), four byte accumulators shared a reduction. Before their combined count could exceed 255, the loop stopped, widened the lanes, extracted four scalar totals and started again. With eight vectors per iteration, that happened every 31 iterations or 3,968 bytes.

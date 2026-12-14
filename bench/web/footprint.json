@@ -66,8 +66,8 @@
     }
   },
   "current": {
-    "bytes": 231051,
-    "sha256": "e30ade40fbb875c08be378539c4f3fd7387b7421a26d690008290b0f5b48dc6c",
+    "bytes": 231058,
+    "sha256": "69e413ab0cbe97bd50153685c8f81b833a0d2dbf4c7565e12eced0f6904ebd3a",
     "modules": {
       "count-vector.wasm": {
         "bytes": 1160,

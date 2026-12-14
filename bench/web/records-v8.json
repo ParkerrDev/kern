@@ -1,0 +1,154 @@
+{
+  "node": "v26.14.0",
+  "v8": "14.6.202.34-node.58",
+  "machine": "x86_64",
+  "source": {
+    "bytes": 2170,
+    "sha256": "8e63024d2d8ce3839f939f87b1056fb1e4480d64053233326baaef350a6005cc"
+  },
+  "callers": {
+    "Kern": {
+      "driver": {
+        "bytes": 284,
+        "sha256": "423c7dfd13f9dc2e9b751bdfc0d5fe107d3a9fbe81a675c3d1b3b605ae5de677"
+      },
+      "caller": 2,
+      "instruction_bytes": 324,
+      "comparisons": 4,
+      "masks": 4,
+      "popcounts": 4
+    },
+    "C": {
+      "driver": {
+        "bytes": 224,
+        "sha256": "9c0849363be760161bde941a17e9da4f33c74e6c86783ec36bc755df7411b4ff"
+      },
+      "caller": 2,
+      "instruction_bytes": 540,
+      "comparisons": 12,
+      "masks": 12,
+      "popcounts": 12
+    },
+    "C++": {
+      "driver": {
+        "bytes": 224,
+        "sha256": "9c0849363be760161bde941a17e9da4f33c74e6c86783ec36bc755df7411b4ff"
+      },
+      "caller": 2,
+      "instruction_bytes": 540,
+      "comparisons": 12,
+      "masks": 12,
+      "popcounts": 12
+    },
+    "AssemblyScript": {
+      "driver": {
+        "bytes": 265,
+        "sha256": "d414bd57edab512b395dc0cc5623aba0e13a93584edf0bfe447dd3b60148eed9"
+      },
+      "caller": 2,
+      "instruction_bytes": 780,
+      "comparisons": 4,
+      "masks": 4,
+      "popcounts": 4
+    },
+    "Zig": {
+      "driver": {
+        "bytes": 224,
+        "sha256": "a1efa5736494f572fb32231807219333e9691aaf611fa8070f046d136e2ee4fe"
+      },
+      "caller": 2,
+      "instruction_bytes": 540,
+      "comparisons": 12,
+      "masks": 12,
+      "popcounts": 12
+    },
+    "Rust": {
+      "driver": {
+        "bytes": 610,
+        "sha256": "a5a4807e995d6637f78cd532fadad5286273875bb685cefd5cc080fa06f9a3ed"
+      },
+      "caller": 2,
+      "instruction_bytes": 208,
+      "comparisons": 0,
+      "masks": 0,
+      "popcounts": 0
+    },
+    "99c53c5": {
+      "driver": {
+        "bytes": 822,
+        "sha256": "a0b055eb3717f5a3a3f07480c09f2422ba3cbf83995c445fa40191955436a038"
+      },
+      "caller": 3,
+      "instruction_bytes": 232,
+      "comparisons": 0,
+      "masks": 0,
+      "popcounts": 0
+    },
+    "Kern variable": {
+      "driver": {
+        "bytes": 800,
+        "sha256": "d8868c6ed5d7e5c60c1242f6b946bc73d14b17c7efff2194de1013dbaca07274"
+      },
+      "caller": 2,
+      "instruction_bytes": 264,
+      "comparisons": 0,
+      "masks": 0,
+      "popcounts": 0
+    },
+    "C variable": {
+      "driver": {
+        "bytes": 1117,
+        "sha256": "25ce7466158e36608e50e382f8e96927eafcc1dc676f725ad6678d56514eb62c"
+      },
+      "caller": 2,
+      "instruction_bytes": 256,
+      "comparisons": 0,
+      "masks": 0,
+      "popcounts": 0
+    },
+    "C++ variable": {
+      "driver": {
+        "bytes": 1117,
+        "sha256": "25ce7466158e36608e50e382f8e96927eafcc1dc676f725ad6678d56514eb62c"
+      },
+      "caller": 2,
+      "instruction_bytes": 256,
+      "comparisons": 0,
+      "masks": 0,
+      "popcounts": 0
+    },
+    "AssemblyScript variable": {
+      "driver": {
+        "bytes": 256,
+        "sha256": "70d7cc7f8b36365f09a10b5654c27cb61e9f3936f1d9ad3ee6dec8bf37abddde"
+      },
+      "caller": 2,
+      "instruction_bytes": 780,
+      "comparisons": 4,
+      "masks": 4,
+      "popcounts": 4
+    },
+    "Zig variable": {
+      "driver": {
+        "bytes": 619,
+        "sha256": "97ab3463cc5707d8990e04b6aff84b1fd9fd3a9e201a5ea275952f55cfbaf549"
+      },
+      "caller": 2,
+      "instruction_bytes": 256,
+      "comparisons": 0,
+      "masks": 0,
+      "popcounts": 0
+    },
+    "Rust variable": {
+      "driver": {
+        "bytes": 424,
+        "sha256": "3d384f13a89ea0c4f5f235f22da12de9dfa4064f94511e82ff0f965ed35026c6"
+      },
+      "caller": 2,
+      "instruction_bytes": 256,
+      "comparisons": 0,
+      "masks": 0,
+      "popcounts": 0
+    }
+  }
+}

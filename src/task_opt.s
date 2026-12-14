@@ -522,6 +522,8 @@ t_opt_divide:
 # private argument stack. Require one entire sign-extended MOV, never
 # an instruction suffix. An adapter consumes arguments from memory.
 t_opt_argument:
+    cmp qword ptr [wasm_target],0
+    jne ws_argument
     cmp qword ptr [t_opt],0
     je push_result
     cmp qword ptr [arm_target],0

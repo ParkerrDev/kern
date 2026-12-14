@@ -1,0 +1,18 @@
+task {
+  buf data[262144];
+  buf results[4096];
+  proc probe(start,key){
+    return countbyte(data,start,64,key);
+  }
+  proc main(){
+    if read(0,data,0,len(data))!=len(data){return 1;}
+    var i=0;
+    while i<4096 {
+      let start=i*64;
+      results[i]=probe(start,data[start]);
+      i=i+1;
+    }
+    write(1,results,0,len(results));
+    return 0;
+  }
+}

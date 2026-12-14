@@ -11,6 +11,7 @@ from build import CASES, OUT, SRC
 from allocation import COPIES, LAYOUTS, groups, LABELS as CONTROLS
 from counter_memory import identity, prepare, verify_pair, sources as counter_sources
 import count_matched as matched
+import record_report
 from count_pair import PREVIOUS, previous_driver
 from count_control import CASES as SWAPS, SLOTS
 from files import LABELS, hashes as file_hashes
@@ -881,7 +882,8 @@ def render(rebuilt):
                         "## Scalar time in milliseconds per block", *times,
                         f"## Kern batch time in milliseconds on Node {batch['runtime']}",
                         table(["Task", "Scalar", "SIMD", "Scalar bytes", "SIMD bytes"], simd),
-                        *footprint(), *paint(rebuilt), *transport(rebuilt), *file_tables(rebuilt), *counts(rebuilt),
+                        *footprint(), *paint(rebuilt), *transport(rebuilt), *file_tables(rebuilt),
+                        *record_report.tables(table, RUNTIMES, rebuilt), *counts(rebuilt),
                         *paired_tables(), END])
 
 
@@ -901,4 +903,5 @@ if __name__ == "__main__":
         raise SystemExit("Results changed. Review them and run python3 bench/web/report.py --write")
     print("Verified 4 runtimes, 6 languages, 7 scalar tasks, 1 shared renderer, 4 SIMD pairs, "
           "90 builds, 186 first calls, 12 SDK modules, 2240 paint checks, 6264 transport checks, "
-          "21240 file counts, six byte count sizes, 40 allocation controls, 3420 paired rounds and 1008 matched rounds")
+          "21240 file counts, six byte count sizes, 40 allocation controls, 3420 paired rounds, "
+          "1008 matched rounds and 24 record trials")

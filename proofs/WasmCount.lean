@@ -1,6 +1,7 @@
 import Std
 
-/- Arithmetic obligations for the countbyte templates in tools/wasm_ops.py.
+/- Arithmetic obligations for the countbyte templates in tools/wasm_ops.py
+   and the fixed path in src/wasm_stream.s.
    The compiler and engines still have to preserve the loads, comparison
    masks, lane order and the connection between loops and slice bounds. -/
 namespace WasmCount
@@ -131,5 +132,29 @@ theorem suffixBit (bits rest lane : BitVec 32)
     ((selected >>> lane) &&& 1) =
       (if lane < rest then (bits >>> (shift + lane)) &&& 1 else 0) := by
   bv_decide
+
+/- The fixed path knows n fits the declared buffer. Compare the original
+   unsigned start against capacity - n before narrowing the address. -/
+theorem fixedGuard (capacity start n : Nat) (fits : n ≤ capacity) :
+    start ≤ capacity - n ↔ start ≤ capacity ∧ n ≤ capacity - start := by
+  omega
+
+/- The short path emits at most eight loads. Its one-byte unsigned load
+   offsets are all less than 128, including the final overlapping load. -/
+theorem fixedLoad (n cursor : Nat) (low : 16 ≤ n) (high : n ≤ 128)
+    (next : cursor < n) (aligned : cursor % 16 = 0) :
+    let offset := min cursor (n - 16)
+    let skipped := cursor + 16 - n
+    cursor / 16 < 8 ∧ offset ≤ 112 ∧ offset + 16 ≤ n ∧
+    skipped < 16 ∧ offset + skipped = cursor ∧
+    offset + 16 = min (cursor + 16) n := by
+  dsimp
+  omega
+
+theorem fixedAdvance (n cursor hits added : Nat) (prior : hits ≤ cursor)
+    (part : added ≤ min 16 (n - cursor)) (next : cursor < n) (high : n ≤ 128) :
+    hits + added ≤ min (cursor + 16) n ∧ hits + added < 2^32 ∧
+    n - (cursor + 16) < n - cursor := by
+  omega
 
 end WasmCount

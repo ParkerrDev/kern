@@ -47,6 +47,16 @@ With inputs already in memory, `consume` had a lower median in four of eight com
 - [The runner](files.js) uses the original Wasm exports. Each pass includes fresh instantiation, input copies, calls on slices up to the selected cap and finalizing the count. All Kern variants keep the running total and checked arithmetic inside Wasm. The other five Wasm languages use their compiled counters from the byte test with JavaScript adding the totals. A plain JavaScript loop runs without a Wasm copy. C and C++ produced identical binaries. The size of a browser read can vary independently of the cap.
 - A Python byte count checks every answer outside the timer. Three warmups precede 15 measured blocks with shuffled implementations. The [initial run](files-first.json) measured the reader under the label Kern SIMD before the direct path existed. The [next run](history/0f89b78/files.json) added direct input. The [earlier SDK](history/a1c4c40/files.json) predates the linker and JavaScript changes. The previous [64 KiB](history/9a71f46/files.json) and [4 KiB](history/9a71f46/files-4k.json) runs used the former SIMD loop. Each trial used CPU 2 under CPU pressure and throttling. This test cannot establish cold disk performance or a language-wide ranking.
 
+## Record study
+
+[This program](record.kn) counts occurrences of the first byte in each 64-byte record. The checked module shrank from **1,209 to 680 bytes**. [The new compiler](codegen.md#short-fields-with-a-known-width) emits four vector loads directly in the procedure. A variable length still uses the general counter.
+
+- [Full program](#counting-fixed-records-in-a-full-kern-program). Each block creates 12 fresh instances from a compiled module. It includes memory growth, copying 256 KiB in, running the task and copying 4,096 results out per instance. The timer stops before checking every byte. The two versions alternate which runs first. Node had lower medians with the change in both trials. The direction reversed in Chromium and Firefox. WebKit improved once and tied once.
+- [Calls](#calling-a-counter-from-javascript-or-wasm). The six compilers receive the same fixed width in their source, then the variable versions receive 64 at runtime or every length from 0 to 127. The [build script](records.py) extracts the probe and any required helper. It compares the disassembly after adding a common interface. The [old Kern module](history/99c53c5/record.wat) needs one helper index remapped. Kern checks the key and slice. The peers have different contracts. C and C++ produced identical binaries.
+- [One call per row](records.js) and [one call per block](records.wat) use the same instances, input memory, row order and 32-bit output array. Both include calculating the address, width and key. The rows repeat all 16 start offsets and 256 keys. The mixed case crosses those with all 128 widths twice. Independent histograms check every answer, including warmups. This compares two calling patterns. Subtracting the times would also capture differences in loop optimization and inlining.
+- [First schedule](records-normal.json) and [reversed schedule](records-reversed.json). Each workload starts a fresh process or browser. Each runtime keeps 15 shuffled blocks after three warmups per schedule. The second run reverses workload and driver order before applying the same shuffle. The full-program test always alternates calls the same way. In the [pilot](records-first.json), two Firefox samples rounded to zero. WebKit times also changed sharply after switching call targets. The pilot used half as many rows and kept the runtime across workloads. It is excluded from the tables.
+- Both runs used logical CPU 27 at low priority with the observer on CPU 26. Both saw CPU pressure and rising throttle counters. The first also recorded GPU throttling and I/O pressure. Energy coverage was incomplete. Browser clocks can round an entire sample to milliseconds. The full runs checked 5,751,963,648 answers including warmups. Host process traces stay local.
+
 ## Counting bytes
 
 The [matched comparison](#matched-reduction-in-kern-and-clang) gives C and C++ the same 504-vector grouping as Kern. Kern had the lowest median at 1 MiB in all four runtimes, in both schedules. At 64 bytes the paired Clang implementation led in Node and Chromium. AssemblyScript led in Firefox in one schedule and tied in the other. The 64-byte path skips the bulk loop in all three paired implementations.
@@ -336,6 +346,60 @@ Median milliseconds per block. Lower is faster.
 | Zig SIMD | 128 | 4.289 | 4.200 | 4.000 | 6.000 |
 | AssemblyScript SIMD | 128 | 4.415 | 4.400 | 5.000 | 6.000 |
 | JavaScript | n/a | 307.826 | 306.600 | 78.000 | 33.000 |
+
+## Counting fixed records in a full Kern program
+
+Milliseconds for 12 fresh transactions, each processing 4,096 records of 64 bytes. The columns keep both runs separate. [Protocol and results](#record-study).
+
+| Engine | 99c53c5 first | 99c53c5 second | Kern first | Kern second |
+| --- | ---: | ---: | ---: | ---: |
+| Node | 3.071 | 2.985 | 2.928 | 2.848 |
+| Chromium | 2.900 | 3.200 | 2.800 | 3.300 |
+| Firefox | 7.000 | 7.000 | 6.000 | 8.000 |
+| WebKit | 9.000 | 8.000 | 8.000 | 8.000 |
+
+## Calling a counter from JavaScript or Wasm
+
+Milliseconds per 1,048,576 answers. Each cell is the median of the 30 retained blocks. JS makes one host call per answer. Wasm makes one host call per block.
+
+### 64 bytes known at compile time
+
+| Engine | Caller | Kern | C | C++ | AssemblyScript | Zig | Rust | 99c53c5 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Node | JS | 11.865 | 11.076 | 11.082 | 13.347 | 11.083 | 16.221 | 13.907 |
+| Node | Wasm | 2.924 | 2.846 | 2.844 | 5.170 | 2.844 | 9.059 | 4.910 |
+| Chromium | JS | 12.800 | 12.600 | 13.050 | 12.650 | 12.400 | 17.800 | 14.400 |
+| Chromium | Wasm | 2.800 | 2.900 | 2.900 | 2.900 | 2.800 | 9.100 | 4.900 |
+| Firefox | JS | 10.000 | 10.000 | 9.500 | 12.000 | 9.000 | 15.500 | 13.000 |
+| Firefox | Wasm | 3.000 | 2.500 | 3.000 | 3.000 | 3.000 | 9.000 | 6.000 |
+| WebKit | JS | 20.000 | 19.000 | 19.000 | 25.000 | 19.000 | 23.000 | 21.000 |
+| WebKit | Wasm | 4.000 | 3.000 | 3.000 | 5.000 | 3.000 | 10.000 | 4.000 |
+
+### 64 bytes passed at runtime
+
+| Engine | Caller | Kern | C | C++ | AssemblyScript | Zig | Rust |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Node | JS | 13.392 | 12.101 | 12.117 | 12.657 | 13.132 | 23.420 |
+| Node | Wasm | 5.428 | 6.190 | 6.197 | 4.673 | 5.944 | 15.667 |
+| Chromium | JS | 14.400 | 13.900 | 13.600 | 14.050 | 14.300 | 23.500 |
+| Chromium | Wasm | 5.400 | 5.300 | 5.300 | 4.750 | 5.950 | 14.300 |
+| Firefox | JS | 13.000 | 13.000 | 13.000 | 11.000 | 13.000 | 23.000 |
+| Firefox | Wasm | 6.000 | 5.000 | 5.000 | 4.000 | 5.000 | 14.000 |
+| WebKit | JS | 20.000 | 20.000 | 22.500 | 24.500 | 21.000 | 28.500 |
+| WebKit | Wasm | 4.000 | 5.000 | 5.000 | 6.000 | 6.000 | 12.500 |
+
+### All lengths from 0 through 127
+
+| Engine | Caller | Kern | C | C++ | AssemblyScript | Zig | Rust |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Node | JS | 14.657 | 14.132 | 14.137 | 17.335 | 17.139 | 24.757 |
+| Node | Wasm | 7.625 | 7.496 | 7.495 | 8.828 | 10.054 | 17.740 |
+| Chromium | JS | 16.000 | 15.100 | 15.100 | 18.600 | 17.900 | 24.300 |
+| Chromium | Wasm | 7.600 | 7.300 | 7.300 | 8.900 | 9.600 | 15.600 |
+| Firefox | JS | 15.000 | 15.500 | 15.000 | 16.500 | 15.000 | 24.000 |
+| Firefox | Wasm | 7.500 | 6.000 | 6.000 | 9.000 | 8.000 | 17.000 |
+| WebKit | JS | 22.000 | 23.000 | 24.000 | 31.000 | 25.000 | 30.000 |
+| WebKit | Wasm | 7.000 | 7.000 | 7.000 | 11.000 | 9.000 | 14.000 |
 
 ## Repeating the same byte counters
 
@@ -715,6 +779,9 @@ python3 bench/web/count_pair.py --output build/web-bench/count-pair2.json
 python3 bench/web/count_pair.py --output build/web-bench/count-pair3.json
 python3 bench/web/count_control.py
 python3 bench/web/count_matched.py
+python3 bench/web/records.py --output build/web-bench/records-normal.json
+python3 bench/web/records.py --reverse --output build/web-bench/records-reversed.json
+python3 bench/web/records_native.py
 python3 bench/web/codegen.py
 python3 bench/web/transport.py
 python3 bench/web/files.py --engines node chromium firefox webkit
@@ -728,6 +795,8 @@ python3 bench/web/cost.py
 python3 bench/web/cost.py --startup --rounds 31
 python3 bench/web/report.py
 ```
+
+On Linux use `records.py --build` to rebuild the record binaries without timing them. It needs the drivers from `count.py` and `count_matched.py`. To reproduce the baseline, build the current [record source](record.kn) with the compiler at `99c53c5` and flags `--target wasm32 --io --stream --simd`. Compare its bytes with the assembled [archive](history/99c53c5/record.wat). The optional [native diagnostic](records_native.py) writes V8 disassembly and inlining traces under `build/web-bench/records`. It requires the recorded Node version to reproduce instruction counts.
 
 Run [count_matched.py](count_matched.py) after [count.py](count.py). It compiles the new Clang controls, reuses three drivers and checks the original Clang exports and all five drivers at 29 sizes and 16 offsets. It reverses the initial list before repeating the same deterministic shuffle. This exchanges Kern and C++ timing slots, exchanges the two C slots and keeps AssemblyScript in its original slot. The schedules run in opposite order on alternating runtimes. Each uses the same input protocol and independent checks as the six-language study. The published run used the observer below with CPU 27.
 

@@ -14,6 +14,8 @@ ws_indices: .skip 36*4
 ws_vectors: .quad 0
 ws_errors: .quad 0
 ws_return_end: .quad 0
+ws_length_end: .quad 0
+ws_literal_length: .quad 0
 .text
 .macro ws_begin arity,locals=0
     mov rax,[w_count]
@@ -43,10 +45,103 @@ w_stream_init:
     mov qword ptr [ws_chunk_index],-1
     ret
 
+# t_builtin passes the start of each complete integer operand in rdi.
+# countbyte is slot 18 in t_args. Its hidden extent makes the length
+# operand four and the key five. A nested call in the key can overwrite
+# this candidate, so insist on the original boundary after parsing it.
+ws_argument:
+    cmp r12,18
+    jne push_result
+    cmp r14,5
+    je .Lws_key
+    cmp r14,4
+    jne push_result
+    mov qword ptr [ws_length_end],0
+    cmp rdi,[w_atom_start]
+    jne push_result
+    mov rax,[code_end]
+    cmp rax,[w_atom_end]
+    jne push_result
+    cmp byte ptr [rdi],0x42          # i64.const
+    jne push_result
+    mov [ws_length_end],rax
+    mov rax,[w_literal_value]
+    mov [ws_literal_length],rax
+    jmp push_result
+.Lws_key:
+    cmp rdi,[ws_length_end]
+    je push_result
+    mov qword ptr [ws_length_end],0
+    jmp push_result
+
+# Count a fixed short slice in the caller. Preserve argument evaluation,
+# check the entire slice and the byte key at full width before any load.
+ws_short_count:
+    inc qword ptr [ws_vectors]
+    wt 0x21,2                       # key
+    wt 0x21,0                       # length
+    wt 0x21,1                       # start
+    wt 0x20,0
+    wb 0x7d                         # capacity - length, proven nonnegative
+    wt 0x20,1
+    wb 0x54                         # last valid start < start
+    wt 0x20,2
+    wb 0x42,0xff,1,0x56,0x72        # or key > 255
+    ws_trap
+    wt 0x20,1
+    wb 0x7c
+    wt 0x22,0                       # base + start
+    xor r11d,r11d
+    jmp .Lws_load
+.Lws_group:
+    wt 0x20,0
+.Lws_load:
+    wb 0xa7,0xfd,0,0                # wrap, v128.load align=1
+    lea rax,[r10-16]
+    cmp rax,r11
+    cmova rax,r11                   # final partial group ends at length
+    call w_byte                     # offset <= 112, one unsigned LEB byte
+    wt 0x20,2
+    wb 0xa7,0xfd,15,0xfd,35,0xfd,100 # splat, eq, bitmask
+    add r11,16
+    cmp r11,r10
+    jbe 1f
+    wb 0x41
+    mov rax,r11
+    sub rax,r10
+    call w_byte
+    wb 0x76                         # skip already counted low lanes
+1:  wb 0x69                         # popcnt
+    cmp r11,16
+    je 2f
+    wb 0x6a
+2:  cmp r11,r10
+    jb .Lws_group
+    wb 0xad
+    jmp w_invalidate
+
 # Each library call stages the adapter ID and a forward distance to
 # the next site. Distances fit in 32 bits inside the 16 MiB body area.
 # Keep the order explicit. A literal or table can contain any byte.
 w_stream_adapter:
+    cmp rax,19
+    jne .Lws_generic
+    cmp qword ptr [w_simd],0
+    je .Lws_generic
+    cmp qword ptr [ws_length_end],0
+    je .Lws_generic
+    mov r10,[ws_literal_length]
+    cmp r10,16
+    jb .Lws_generic
+    cmp r10,128
+    ja .Lws_generic
+    # t_builtin retains the buffer binding in rbx while t_int parses
+    # the three scalar arguments. t_extent emits exactly F_COUNT for it.
+    cmp qword ptr [rbx+T_KIND],T_BUF
+    jne .Lws_generic
+    cmp r10,[rbx+F_COUNT]
+    jbe ws_short_count
+.Lws_generic:
     cmp rax,35
     ja stream_policy
     bts qword ptr [ws_needed],rax

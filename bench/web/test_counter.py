@@ -3,6 +3,7 @@ from copy import deepcopy
 import unittest
 from unittest.mock import patch
 
+import record_report
 from counter_memory import MAGIC, imported, verify_pair
 from report import PREVIOUS, allocation_tables, check_layout, count_pairs, matched_tables, read
 
@@ -53,6 +54,29 @@ class CounterTests(unittest.TestCase):
                 trial["samples"]["1048576"]["Kern SIMD 1"].pop()
             with patch("report.read", return_value=case), self.assertRaises(ValueError):
                 allocation_tables(counts)
+
+    def test_invalid_record_comparison(self):
+        runs = [read(f"records-{mode}.json") for mode in record_report.ORDER]
+        for action in ("rows", "salt", "stream", "layout", "caller", "checks", "identity"):
+            case = deepcopy(runs)
+            trial = case[0]["engines"]["node"]["literal"]
+            row = trial["results"]["literal"]
+            if action == "rows":
+                trial["rows"] -= 1
+            if action == "salt":
+                row["salts"][0] ^= 1
+            if action == "stream":
+                trial["stream"]["Kern"][1] = float("nan")
+            if action == "layout":
+                row["order"][0].reverse()
+            if action == "caller":
+                del row["samples"]["Kern/wasm"]
+            if action == "checks":
+                trial["checks"] -= 1
+            if action == "identity":
+                case[0]["modules"]["Kern"]["driver"]["bytes"] -= 1
+            with self.subTest(action=action), self.assertRaises(ValueError):
+                record_report.validate(case, False)
 
     def test_invalid_matched_comparison(self):
         inputs = read("count.json"), read("count-offsets.json"), False
