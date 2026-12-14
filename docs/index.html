@@ -944,8 +944,8 @@
         </details>
         <details id="word-replay">
           <summary>Can I check the machine code independently?</summary>
-          <p>Yes, for a function built from bitwise operations. Lean checks the emitted bytes against a separate rule for every input. The selector and majority voter matched their proofs in 12 Linux, macOS and Windows executables across both CPU families.</p>
-          <p>The proof assumes the instruction meanings and calling convention. It covers the function inside each executable. The host and operating system remain outside the proof.</p>
+          <p>Yes. Lean checked five functions against separate rules for every input. One uses assembly and literal bytes to compute an odd number. The proof shows that no intermediate result overflows, even at the signed limits.</p>
+          <p>The function bytes matched 30 archived Linux, macOS and Windows executables across x86-64 and ARM64. The proofs assume the instruction meanings and calling convention. They exclude the host code and operating system.</p>
           <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/word-replay.md">Replay the proofs<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details id="word-laws">

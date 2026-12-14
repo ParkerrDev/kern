@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 from evaluation.builds.runner import crc32c
-from tools import word_replay as proof
+from tools import arithmetic_replay as arithmetic, lean_replay, word_replay as proof
 
 ROOT = Path(__file__).resolve().parents[1]
 EX = ROOT / "examples"
@@ -19,12 +19,12 @@ def seal(data):
     return data[:-4] + crc32c(data[:-4]).to_bytes(4, "little")
 
 
-def compile_pair(work, source, spec, name):
+def compile_pair(work, source, spec, name, flags=("--order", "--no-solver")):
     result = []
     for cpu in TARGETS:
         path = work / f"{name}-{cpu}.kpm"
         subprocess.run([ROOT / "kern-cross", "build", str(source).format(cpu=cpu),
-                        "--spec", spec, "--module", "--target", cpu, "--order", "--no-solver",
+                        "--spec", spec, "--module", "--target", cpu, *flags,
                         "-o", path], check=True, timeout=20)
         result.append(path)
     return result
@@ -138,6 +138,120 @@ class Replay(unittest.TestCase):
                      "spec(x)=out==x\x00", "spec(x)=out==" + "bnot(" * 49 + "x" + ")" * 49):
             with self.subTest(source=text), self.assertRaises(ValueError):
                 proof.Specification(text.encode())
+
+
+class Arithmetic(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        cls.work = Path(tmp.name)
+        cls.spec = EX / "specs/odd.kn"
+        cls.source = cls.spec.read_bytes()
+        cls.rule = arithmetic.Specification(cls.source)
+        cls.paths = compile_pair(cls.work, EX / "ports/odd-{cpu}.kn", cls.spec, "odd", ())
+        lean_replay.prepare(cls.work, ("WordProof", "WordReplay", "ArithmeticReplay"))
+
+    def test_published_proofs(self):
+        for name, cert in (("odd", "Odd"), ("clamp", "Clamp"), ("between", "Interval")):
+            spec = EX / f"specs/{name}.kn"
+            paths = self.paths if name == "odd" else compile_pair(
+                self.work, ROOT / f"bench/compact/{name}.kn", spec, name, ())
+            output = self.work / f"{cert}.lean"
+            report = proof.verify(spec.read_bytes(), [p.read_bytes() for p in paths], output=output)
+            self.assertTrue(report["verified"])
+            self.assertEqual(output.read_bytes(), (ROOT / "docs/proofs" / output.name).read_bytes())
+
+        lean_replay.check(self.work, "Odd", compile_module=True)
+        law = (ROOT / "proofs/OddLaw.lean").read_text()
+        lean_replay.verify(self.work, law, ["Kern.OddLaw.both"])
+
+    def test_shared_rule_for_distinct_instructions(self):
+        paths = compile_pair(self.work, EX / "odd.kn", self.spec, "portable", ())
+        images = [p.read_bytes() for p in (*paths, *self.paths)]
+        self.assertEqual(len(set(images)), 4)
+        self.assertTrue(proof.verify(self.source, images)["verified"])
+
+    def refuse(self, image, original, replacement):
+        before, after = bytes.fromhex(original), bytes.fromhex(replacement)
+        self.assertIn(before, image)
+        changed = seal(image.replace(before, after, 1))
+        self.assertNotEqual(changed, image)
+        return changed
+
+    def test_bad_boundaries(self):
+        for path, branch, local in zip(self.paths, ("0f842a000000", "13000014"),
+                                       ("488985f8ffffff", "220080d2a20f02cb400000f9"), strict=True):
+            image = path.read_bytes()
+            for encoded in (branch, local):
+                changed = self.refuse(image, encoded, "ff" * (len(encoded)//2))
+                with self.assertRaises(ValueError):
+                    arithmetic.decode(changed, self.rule.names)
+            with self.assertRaisesRegex(ValueError, "budget"):
+                arithmetic.decode(seal(image[:24] + bytes(8) + image[32:]), self.rule.names)
+
+    def reject_trace(self, image, source, reason, *, witness=None, rule=None):
+        proposed = arithmetic.Specification(rule or source)
+        cpu, program = arithmetic.decode(witness or image, proposed.names)
+        text = arithmetic.certificate(source, proposed, [(image, cpu, program)])
+        with self.assertRaisesRegex(ValueError, "(?s)Lean rejected Certificate: .*" + reason):
+            lean_replay.verify(self.work, text, ["checked0"])
+
+    def test_false_witnesses(self):
+        for path, branch, compare, read in zip(
+                self.paths, (("0f842a000000", "0f8429000000"), ("13000014", "12000014")),
+                (("0f9dc0", "0f9fc0"), ("e0b79f9a", "e0d79f9a")),
+                (("488b85f8ffffff", "488b85f0ffffff"),
+                 ("220080d2a20f02cb400040f9", "420080d2a20f02cb400040f9")), strict=True):
+            image = path.read_bytes()
+            # The original trace cannot justify a one-instruction change to the jump target.
+            moved = self.refuse(image, *branch)
+            self.reject_trace(moved, self.source, "matchesImage", witness=image)
+            # Independently decode a valid but wrong comparison and an uninitialized local read.
+            for change in (compare, read):
+                self.reject_trace(self.refuse(image, *change), self.source, "omega")
+        swapped = self.source.replace(b"n+4*h", b"n-4*h")
+        self.reject_trace(image, swapped, "describes", rule=self.source)
+        self.reject_trace(image, swapped, "omega")
+
+    def test_empty_clamp_interval(self):
+        # min(max(x,1),0) and clamp(x,1,0) would both compute 0 under a
+        # naive expansion. Kern requires the lower bound to be at most the upper.
+        path = self.work / "empty.kn"
+        spec = self.work / "zero.spec"
+        path.write_text("fn main(x) = min(max(x,1),0)")
+        spec.write_text("spec(x) = out == x-x")
+        image = compile_pair(self.work, path, spec, "empty", ())[0].read_bytes()
+        self.reject_trace(image, b"spec(x)=out==clamp(x,1,0)", "omega")
+
+    def test_cancelled_overflow(self):
+        # Raising the cap to INT64_MAX keeps the mathematical identity and
+        # the wrapped final answer. Its intermediate addition must still fail.
+        source, spec = self.work / "cap.kn", self.work / "cap.spec"
+        source.write_text("fn main(x)={let y=min(x,9223372036854775806); y+1-1}")
+        spec.write_text("spec(x)=out==if x<9223372036854775807{x}else{9223372036854775806}")
+        paths = compile_pair(self.work, source, spec, "cap", ())
+        images = [p.read_bytes() for p in paths]
+        self.assertTrue(proof.verify(spec.read_bytes(), images)["verified"])
+        for image, cap in zip(images, (("48b8feff", "48b8ffff"), ("c0ff9fd2", "e0ff9fd2")), strict=True):
+            self.reject_trace(self.refuse(image, *cap), b"spec(x)=out==x", "omega")
+
+    def test_bad_specifications(self):
+        for source in ("spec(x)={let y=y+1;out==x}", "spec(x)={let x=0;out==x}",
+                       "spec(x)={let v=1;out==v+z}", "spec(x)=out==01", "spec(x)=out==ifx",
+                       "spec(x)=out==2*x+1}", "spec(x)=out==x" + "+1"*60):
+            with self.subTest(source=source), self.assertRaises(ValueError):
+                arithmetic.Specification(source.encode())
+        # Bypass parsing. The proposed right-associated expression spells
+        # the same tokens as 10-3-2 and means something different.
+        text = """import ArithmeticReplay
+open Kern.ArithmeticReplay Kern.WordReplay
+example : Kern.ArithmeticReplay.describes (ascii "spec(x)=out==10-3-2") [ascii "x"]
+    (.answer (.sub (.num 10) (.sub (.num 3) (.num 2)))) = false := by decide +kernel
+example : Kern.ArithmeticReplay.describes (ascii "spec(x)={lety=1;out==y}") [ascii "x"]
+    (.bind (ascii "y") (.num 1) (.answer (.var 1))) = false := by decide +kernel
+"""
+        lean_replay.verify(self.work, text, [])
 
 
 if __name__ == "__main__":

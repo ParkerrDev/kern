@@ -32,6 +32,12 @@ The checked arithmetic forms add a separate test. The compiler decodes each enti
 
 The [replay](../tests/raw_ports.py) compares mnemonic and byte encodings, checks 280 single-bit variants of the five unary operations without executing them, and requires Lean to reject four altered raw images. It exercises 20 boundary values and 128 seeded samples on the portable, checked and unrestricted versions for both CPUs, giving 888 replies. ARM64 runs under QEMU. Run `make raw-ports-test`.
 
+### Signed instructions and forward branches
+
+[ArithmeticReplay.lean](../proofs/ArithmeticReplay.lean) re-encodes the complete KPM1 module on each CPU. It checks branch displacements, local slots and the declared temporary stack budget. Its `runs` predicate follows the selected branch for each input and requires every executed arithmetic operation to fit a signed word. The [specification](../examples/specs/odd.kn) may use wider mathematical values.
+
+The [x86-64](../examples/ports/odd-x86_64.kn) and [AArch64](../examples/ports/odd-aarch64.kn) ports use checked assembly to double a normalized input and literal bytes to increment it. The [certificate](proofs/Odd.lean) binds the same instruction model to both modules. [OddLaw.lean](../proofs/OddLaw.lean) proves that the result is the signed residue of `2*x+1` and cannot be even. The [replay tests](../tests/word_replay.py) check the [portable source](../examples/odd.kn) against the same specification and reject an intermediate overflow even when the final answer would agree.
+
 ### Bitwise instructions
 
 The [word module checker](word-replay.md) can replay a new straight-line word function independently of the compiler. [WordReplay.lean](../proofs/WordReplay.lean) relates each complete KPM1 image to an exact specification. Its `execute` theorem tracks the accumulator, second operand and bounded temporary stack through nested expressions. Its `equal` theorem lifts the finite comparison to all input words. Its `certify` theorem requires the module bytes, specification bytes and equivalence check to agree. The [tests](../tests/word_replay.py) falsify those three obligations separately. The model assumes the instruction meanings and frame convention.

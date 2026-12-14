@@ -128,16 +128,19 @@ def code : CPU → Op n → Bytes
   | .arm, .bxor => le 4 0xca010000
   | .arm, .bnot => le 4 0xaa2003e0
 
+def framed (cpu : CPU) (slots : Nat) (body : Bytes) : Bytes :=
+  match cpu with
+  | .x86 => [0x55,0x48,0x89,0xe5,0x48,0x81,0xec] ++ le 4 (8*slots) ++ body ++ [0xc9,0xc3]
+  | .arm =>
+    le 4 0xa9bf7b9d ++ le 4 0xaa1c03fd ++ le 4 (0xd2800002 + slots*32) ++ le 4 0xcb020f9c ++
+    body ++ le 4 0xaa1d03fc ++ le 4 0xa8c17b9d ++ le 4 0xd65f03c0
+
 def frame (cpu : CPU) (p : List (Op n)) : Bytes :=
-  let body := p.flatMap (code cpu)
-  let framed := [0x55,0x48,0x89,0xe5,0x48,0x81,0xec,0,0,0,0] ++ body ++ [0xc9,0xc3]
+  let full := framed cpu 0 (p.flatMap (code cpu))
   match cpu, p with
   | .x86, [.load _] =>
-    if n = 1 then [0x48,0x8b,0x44,0x24,8,0xc3] else framed
-  | .x86, _ => framed
-  | .arm, _ =>
-    le 4 0xa9bf7b9d ++ le 4 0xaa1c03fd ++ le 4 0xd2800002 ++ le 4 0xcb020f9c ++
-    body ++ le 4 0xaa1d03fc ++ le 4 0xa8c17b9d ++ le 4 0xd65f03c0
+    if n = 1 then [0x48,0x8b,0x44,0x24,8,0xc3] else full
+  | _, _ => full
 
 def shiftCRC (s : Nat) : Nat :=
   if s % 2 = 1 then (s / 2) ^^^ 0x82f63b78 else s / 2
@@ -147,14 +150,16 @@ def crcByte (s b : Nat) : Nat :=
   let four := fun x => two (two x)
   four (four (s ^^^ b))
 
-def packed (cpu : CPU) (t : Term n) : Bytes :=
+def envelope (cpu : CPU) (n slots : Nat) (body : Bytes) : Bytes :=
   let id := match cpu with | .x86 => 62 | .arm => 183
-  let body := frame cpu (program t [])
   let size := 40 + body.length
-  let stack := 336 + 8*saves t
+  let stack := 336 + 8*slots
   let bytes := [75,80,77,49] ++ le 4 id ++ le 4 n ++ le 4 32 ++ le 8 size ++ le 8 stack ++
     body ++ [75,82,78,49]
   bytes ++ le 4 (bytes.foldl crcByte 0xffffffff ^^^ 0xffffffff)
+
+def packed (cpu : CPU) (t : Term n) : Bytes :=
+  envelope cpu n (saves t) (frame cpu (program t []))
 
 /- Match the separate specification one whole token at a time.
    Whitespace is permitted between tokens, never within them. -/

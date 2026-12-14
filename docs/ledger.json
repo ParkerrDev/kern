@@ -883,6 +883,13 @@
           "maskSpec",
           "maskX86",
           "maskArm",
+          "moduleReader",
+          "arithmeticProof",
+          "arithmeticCheck",
+          "moduleOdd",
+          "moduleOddLaw",
+          "moduleClamp",
+          "moduleInterval",
           "moduleProof",
           "moduleCheck",
           "leanReplay",
@@ -917,6 +924,13 @@
           "maskSpec",
           "maskX86",
           "maskArm",
+          "moduleReader",
+          "arithmeticProof",
+          "arithmeticCheck",
+          "moduleOdd",
+          "moduleOddLaw",
+          "moduleClamp",
+          "moduleInterval",
           "moduleProof",
           "moduleCheck",
           "leanReplay",
@@ -951,6 +965,13 @@
           "maskSpec",
           "maskX86",
           "maskArm",
+          "moduleReader",
+          "arithmeticProof",
+          "arithmeticCheck",
+          "moduleOdd",
+          "moduleOddLaw",
+          "moduleClamp",
+          "moduleInterval",
           "moduleProof",
           "moduleCheck",
           "leanReplay",
@@ -985,6 +1006,13 @@
           "maskSpec",
           "maskX86",
           "maskArm",
+          "moduleReader",
+          "arithmeticProof",
+          "arithmeticCheck",
+          "moduleOdd",
+          "moduleOddLaw",
+          "moduleClamp",
+          "moduleInterval",
           "moduleProof",
           "moduleCheck",
           "leanReplay",
@@ -1019,6 +1047,13 @@
           "maskSpec",
           "maskX86",
           "maskArm",
+          "moduleReader",
+          "arithmeticProof",
+          "arithmeticCheck",
+          "moduleOdd",
+          "moduleOddLaw",
+          "moduleClamp",
+          "moduleInterval",
           "moduleProof",
           "moduleCheck",
           "leanReplay",
@@ -1053,6 +1088,13 @@
           "maskSpec",
           "maskX86",
           "maskArm",
+          "moduleReader",
+          "arithmeticProof",
+          "arithmeticCheck",
+          "moduleOdd",
+          "moduleOddLaw",
+          "moduleClamp",
+          "moduleInterval",
           "moduleProof",
           "moduleCheck",
           "leanReplay",
@@ -1087,6 +1129,13 @@
           "maskSpec",
           "maskX86",
           "maskArm",
+          "moduleReader",
+          "arithmeticProof",
+          "arithmeticCheck",
+          "moduleOdd",
+          "moduleOddLaw",
+          "moduleClamp",
+          "moduleInterval",
           "moduleProof",
           "moduleCheck",
           "leanReplay",
@@ -1121,6 +1170,13 @@
           "maskSpec",
           "maskX86",
           "maskArm",
+          "moduleReader",
+          "arithmeticProof",
+          "arithmeticCheck",
+          "moduleOdd",
+          "moduleOddLaw",
+          "moduleClamp",
+          "moduleInterval",
           "moduleProof",
           "moduleCheck",
           "leanReplay",
@@ -1155,6 +1211,13 @@
           "maskSpec",
           "maskX86",
           "maskArm",
+          "moduleReader",
+          "arithmeticProof",
+          "arithmeticCheck",
+          "moduleOdd",
+          "moduleOddLaw",
+          "moduleClamp",
+          "moduleInterval",
           "moduleProof",
           "moduleCheck",
           "leanReplay",
@@ -2484,6 +2547,13 @@
           "maskSpec",
           "maskX86",
           "maskArm",
+          "moduleReader",
+          "arithmeticProof",
+          "arithmeticCheck",
+          "moduleOdd",
+          "moduleOddLaw",
+          "moduleClamp",
+          "moduleInterval",
           "moduleProof",
           "moduleCheck",
           "leanReplay",
@@ -6091,6 +6161,13 @@
           "maskSpec",
           "maskX86",
           "maskArm",
+          "moduleReader",
+          "arithmeticProof",
+          "arithmeticCheck",
+          "moduleOdd",
+          "moduleOddLaw",
+          "moduleClamp",
+          "moduleInterval",
           "moduleProof",
           "moduleCheck",
           "leanReplay",
@@ -25284,6 +25361,13 @@
           "maskSpec",
           "maskX86",
           "maskArm",
+          "moduleReader",
+          "arithmeticProof",
+          "arithmeticCheck",
+          "moduleOdd",
+          "moduleOddLaw",
+          "moduleClamp",
+          "moduleInterval",
           "moduleProof",
           "moduleCheck",
           "leanReplay",
@@ -25321,6 +25405,13 @@
           "maskSpec",
           "maskX86",
           "maskArm",
+          "moduleReader",
+          "arithmeticProof",
+          "arithmeticCheck",
+          "moduleOdd",
+          "moduleOddLaw",
+          "moduleClamp",
+          "moduleInterval",
           "moduleProof",
           "moduleCheck",
           "leanReplay",
@@ -25358,6 +25449,13 @@
           "maskSpec",
           "maskX86",
           "maskArm",
+          "moduleReader",
+          "arithmeticProof",
+          "arithmeticCheck",
+          "moduleOdd",
+          "moduleOddLaw",
+          "moduleClamp",
+          "moduleInterval",
           "moduleProof",
           "moduleCheck",
           "leanReplay",
@@ -25395,6 +25493,13 @@
           "maskSpec",
           "maskX86",
           "maskArm",
+          "moduleReader",
+          "arithmeticProof",
+          "arithmeticCheck",
+          "moduleOdd",
+          "moduleOddLaw",
+          "moduleClamp",
+          "moduleInterval",
           "moduleProof",
           "moduleCheck",
           "leanReplay",
@@ -25432,6 +25537,13 @@
           "maskSpec",
           "maskX86",
           "maskArm",
+          "moduleReader",
+          "arithmeticProof",
+          "arithmeticCheck",
+          "moduleOdd",
+          "moduleOddLaw",
+          "moduleClamp",
+          "moduleInterval",
           "moduleProof",
           "moduleCheck",
           "leanReplay",
@@ -25469,6 +25581,13 @@
           "maskSpec",
           "maskX86",
           "maskArm",
+          "moduleReader",
+          "arithmeticProof",
+          "arithmeticCheck",
+          "moduleOdd",
+          "moduleOddLaw",
+          "moduleClamp",
+          "moduleInterval",
           "moduleProof",
           "moduleCheck",
           "leanReplay",
@@ -27513,17 +27632,17 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "7953c256f2cc12a8ae8d1fa75441ea1d227e64c598a560609d50a9b1700fd1d2"
+      "sha256": "d2adb58ec4463763a9d062f44fe8eb907b4cf310384f021a657ff2ee5d531f42"
     },
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "be634466ff029053233ab8f53e5fd3612273cc9df9f4e104ba55b4ea277b08e4"
+      "sha256": "cc49c8dd8cb9f91f28a52a94e1ab9583f8558177f5aaf507b1120a70b4c461cf"
     },
     "network": {
       "label": "Transfer client limits",
       "path": "docs/network.md",
-      "sha256": "85ecf2f9619e6ea833e127a8ba0bc250368c475303b086715a5dfa165b65f784"
+      "sha256": "936c6e9a724e0d84a27614a78e96b7283489f8777ee69bde60e7c1fd32c1c6d2"
     },
     "security": {
       "label": "Threat model",
@@ -27533,7 +27652,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "e4c963a1826185abed2cf4eab1209b3d07fa8ef6c1c9a6496dba80cac2d076dc"
+      "sha256": "115866af6265e2cb09276d4ceea660c1141474c2a727f0b4c70418ec427eb259"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -27863,7 +27982,7 @@
     "scaleReplay": {
       "label": "Build trial validation",
       "path": "evaluation/builds/scale_verify.py",
-      "sha256": "012a9f12e22139b8d71866c7fb55b3b8817f46f31a600b9b699621a66a42f663"
+      "sha256": "e2b3ba4f6eac17af63ed17db78cfa63d0401c2ce08a2e9421e59f43dd830ebae"
     },
     "scaleTests": {
       "label": "Scale controls on both targets",
@@ -29248,27 +29367,62 @@
     "moduleProof": {
       "label": "Word module replay theorem",
       "path": "proofs/WordReplay.lean",
-      "sha256": "7e1ffd961dfe242011427438732efdeedcd373b2115c1b11b32c6f7ef5b5f6ad"
+      "sha256": "9c942f1c33ae3f50ee9a0f27298e9ba0894af0046a57623f57d66b437483ad4e"
     },
     "leanReplay": {
       "label": "Lean certificate replay and axiom checks",
       "path": "tools/lean_replay.py",
       "sha256": "61c130b2f3e03fb6fdf4593e00c2df538ac8b3797871a602350378a0155e15d3"
     },
+    "moduleReader": {
+      "label": "Module layout, operands and specification header",
+      "path": "tools/module_replay.py",
+      "sha256": "f89e08cebcabf205d67bec0b525fa6f78f1bca8f50f865eb7c8c47ccfc5b5db3"
+    },
+    "arithmeticCheck": {
+      "label": "Forward branches and arithmetic decoder",
+      "path": "tools/arithmetic_replay.py",
+      "sha256": "2aa2b190557750d8475e2c8f552d29978c5611fdf926cf8f7d7c5b2ff7d27826"
+    },
+    "arithmeticProof": {
+      "label": "Signed operations and path bounds in Lean",
+      "path": "proofs/ArithmeticReplay.lean",
+      "sha256": "a2858211e77240ad65dd0a28a59a0a7b6427580a2a2dd2053a41b7cb47d39de0"
+    },
+    "moduleOdd": {
+      "label": "Checked assembly and literal increments on both CPUs",
+      "path": "docs/proofs/Odd.lean",
+      "sha256": "21909b0bc5b3675cdda917e720306566e7365d6578b7d5cb84b9ac64294cc70c"
+    },
+    "moduleOddLaw": {
+      "label": "Odd signed residue for every input",
+      "path": "proofs/OddLaw.lean",
+      "sha256": "17cb4b44b52b4b9b21c3494d70c4e77d9b7a699327af20ccb2ab653ed5588451"
+    },
+    "moduleClamp": {
+      "label": "Clamp certificate on both CPUs",
+      "path": "docs/proofs/Clamp.lean",
+      "sha256": "e2c82d18833f65645652502efffd29858bbf32ebb8a3e3931d6a64aa947a989e"
+    },
+    "moduleInterval": {
+      "label": "Interval certificate on both CPUs",
+      "path": "docs/proofs/Interval.lean",
+      "sha256": "f5d6fcdc9bb57e8024befb8098695a71e62de1eeaf0db9f7a7683aec6f33b4cb"
+    },
     "moduleCheck": {
       "label": "Independent word module checker",
       "path": "tools/word_replay.py",
-      "sha256": "cc6deac613cb9f964e493675c58c6a580a1b3f215e742ea2ca79213e5a5225f2"
+      "sha256": "16d891f7ee796fb3af4759751711d6b55ab85f11c64aafeb81576a816dee54d6"
     },
     "moduleCases": {
       "label": "Word module acceptance and rejection tests",
       "path": "tests/word_replay.py",
-      "sha256": "5036ea0c6ace6c77ed5aa72adb1a143e395e4fbd5f6e6c77baf55efced7ea32d"
+      "sha256": "352fd74c616feef6e0c07572ea95641d3046cc2a66e6b812b6c4008c442debed"
     },
     "moduleReport": {
       "label": "Word module replay and assumptions",
       "path": "docs/word-replay.md",
-      "sha256": "4d7476d2efb376b563cd9dc9928d00c9ef09c08c5c98499f59d674119c8aec24"
+      "sha256": "9ecf7b30e67d5ec54ffd8ac8dd7eb805e351b63114a633a46e586fd2c07687ff"
     },
     "moduleMask": {
       "label": "Selector certificate on both CPUs",
@@ -29593,7 +29747,7 @@
     "poolStudy": {
       "label": "Paired traversal protocol",
       "path": "evaluation/blood/sharing.py",
-      "sha256": "37bfa1b471337b100f2c3be2bd4f40ec0d3b801bc8aa19697b245765d305fd87"
+      "sha256": "ba47bc83d8a656b12036fd89a248c1360d03c4fb881d0bb1a6fc8896fbe3217b"
     },
     "poolBlood": {
       "label": "Search and traversal intervals with work sharing",
@@ -29643,7 +29797,7 @@
     "frontierSource": {
       "label": "Directory walker",
       "path": "utilities/lfind.kn",
-      "sha256": "6cb4da6aac8e94cb39be005b2557780a49be68be7707ed368b44f70d1fb40ee3"
+      "sha256": "811b1d1fffb1d2e58a36b457f8a7fbbf9eaa92d08696abf8635d2ad12b2088f9"
     },
     "scanBlood": {
       "label": "Search and traversal after argument scanning",
@@ -30058,7 +30212,7 @@
     "bloodTools": {
       "label": "Blood and Rust utility comparison",
       "path": "docs/blood.md",
-      "sha256": "2a7564797ecf622ac18338c3bcbf6134df0280f9b02d4d8f0330ec2887e0206f"
+      "sha256": "26d3a5653aabed0ea3f8c08d269a81cec85cfeb618332a98efd1ad43649faf4e"
     },
     "orderedProof": {
       "label": "Ordered search and output",
@@ -30118,12 +30272,12 @@
     "searchReplay": {
       "label": "Native search checks",
       "path": "tests/search_proofs.py",
-      "sha256": "a491c6423d5389ba6703d665aed2603edc1652e480c597a265455ef4d4d78400"
+      "sha256": "6ff14c39bc6803dd06fa4caa212ed90d181cc248cf515d0b1a0345c67d52e8f6"
     },
     "traversalReplay": {
       "label": "Traversal and cache checks",
       "path": "tests/traversal_proofs.py",
-      "sha256": "5311deff3e9bf442e49aa5c6774570636805ac8ed800b820792a8321abc4e5d0"
+      "sha256": "f535fefa2bf37150cdf76fb787071d7c851fd1d140916bb7c48f7adfdedf7f98"
     },
     "patternModel": {
       "label": "Exhaustive dispatch proof",
@@ -30183,7 +30337,7 @@
     "Search": {
       "label": "Fixed-string search model",
       "path": "proofs/Search.md",
-      "sha256": "9bb27e44fa1402619905933774f402d67d3df8b256fc96fbf249b95ecdaf3e16"
+      "sha256": "e57f565cb3e2cc561d70e95de12324fec1db9297a51ff75940291c2958126ae3"
     },
     "SearchLean": {
       "label": "Lean source",
@@ -30193,7 +30347,7 @@
     "Listing": {
       "label": "Directory selection and ordering",
       "path": "proofs/Listing.md",
-      "sha256": "f95034f64b0ad41c6d748e1c51686ed1d0365765b6b2a7649817c15505e547ee"
+      "sha256": "fe88e0cac424c272ece84da2c2dbd358250aa5e2ff7bacf1f72b712dec757596"
     },
     "ListingLean": {
       "label": "Lean source",
@@ -30203,7 +30357,7 @@
     "Traversal": {
       "label": "Traversal and symlinks",
       "path": "proofs/Traversal.md",
-      "sha256": "b28fce2c3ee63e87f0f65ecb605697405f5718bb561c5a1e1a9b8c66b8df164b"
+      "sha256": "21912893a7c9f12b4967e68330a0dd0e0354cb661a99e2aeb863cf5515a55da0"
     },
     "TraversalLean": {
       "label": "Lean source",

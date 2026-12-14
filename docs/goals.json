@@ -45,7 +45,7 @@
     "evidence": "docs/verification.md",
     "remaining": "Extend instruction coverage, prove register and memory effects, and compare porting effort across CPUs. Keep unrestricted code outside verified claims.",
     "status": "OPEN",
-    "progress": "Eight checked instructions per CPU cover arithmetic and bitwise operations. Lean can independently replay straight-line word modules against a separate specification. The voter and selector proofs matched the function bytes in 12 recorded Linux, Windows and macOS executables across x86-64 and ARM64. The native instruction meanings and host code remain assumptions."
+    "progress": "Eight checked instructions per CPU cover arithmetic and bitwise operations. Lean replays bitwise expressions, signed arithmetic, local slots and forward branches against separate specifications. Five proofs matched the function bytes in 30 archived Linux, Windows and macOS executables across x86-64 and ARM64. The native instruction meanings and host code remain assumptions."
   },
   {
     "id": "SAFETY",

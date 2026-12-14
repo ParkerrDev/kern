@@ -114,9 +114,20 @@ class Desktop(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         verify_linux_frame(altered, module, cpu)
 
+    def test_word_proof_branch_release(self):
+        self.spec = ROOT / "examples/specs/odd.kn"
+        half = 1 << 62
+        for cpu in MACHINES:
+            self.src = ROOT / f"examples/ports/odd-{cpu}.kn"
+            self.release(f"{cpu}-linux", "--word-proof")
+            prefix = ["qemu-aarch64-static"] if cpu == "aarch64" else []
+            for x in (LOW, -half-1, -half, -1, 0, half-1, half, HIGH):
+                result = int(invoke(*prefix, self.out, str(x)).stdout)
+                self.assertEqual(result, (2*x+1-LOW) % (1 << 64) + LOW)
+
     def test_unsupported_word_proof_preserves_destination(self):
-        self.src = ROOT / "bench/clamp.kn"
-        self.spec = ROOT / "examples/specs/clamp.kn"
+        # The replicated storage in the fixture is outside both replay grammars.
+        self.release("x86_64-linux", *FLAGS)
         self.out.write_bytes(b"previous")
         for target in ("x86_64-linux", "aarch64-macos", "x86_64-windows"):
             self.release(target, "--word-proof", *FLAGS, status=1)

@@ -2,39 +2,21 @@
 import argparse
 import hashlib
 import json
-import re
-import struct
 import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 
 if __package__:
+    from . import arithmetic_replay
+    from .module_replay import (LIMIT, MASK, MAX_BYTES, MAX_DEPTH, CPUS, OPS, X86,
+                                Operands, Reader, envelope, require, signed)
     from .lean_replay import replay
 else:
+    import arithmetic_replay
+    from module_replay import (LIMIT, MASK, MAX_BYTES, MAX_DEPTH, CPUS, OPS, X86,
+                               Operands, Reader, envelope, require, signed)
     from lean_replay import replay
-
-LIMIT = 1 << 63
-MASK = 2 * LIMIT - 1
-MAX_BYTES = 4096
-MAX_DEPTH = 48
-MAX_ARGS = 8
-CPUS = {62: "x86_64", 183: "aarch64"}
-OPS = {b"bit": "band", b"bor": "bor", b"bxor": "bxor", b"bnot": "bnot"}
-RESERVED = set(b"""fn law never def raw req ens let prove if else true false asm bytes
-fold in inv len keep watch both enum match out""".split())
-IDENT = rb"[a-zA-Z_][a-zA-Z_0-9]*"
-TOKEN = re.compile(rb"[ \t\r\n]*(" + IDENT + rb"|[0-9]+|==|[(),=-])")
-
-
-def require(value, message):
-    if not value:
-        raise ValueError(message)
-
-
-def signed(x):
-    x &= MASK
-    return x if x < LIMIT else x - 2 * LIMIT
 
 
 @dataclass(frozen=True)
@@ -66,38 +48,13 @@ def node(op, *args):
     return Term(op, args, depth)
 
 
-class Specification:
-    """Propose an expression. Lean separately checks its spelling against every source byte."""
-
+class Specification(Reader):
     def __init__(self, source):
-        self.source = source.rstrip(b" \t\r\n")
-        self.pos = 0
-        self.names = []
-        self.take(b"spec")
-        self.take(b"(")
-        name = self.take()
-        while name != b")":
-            require(re.fullmatch(IDENT, name) and name not in RESERVED and name not in self.names,
-                    "expected a distinct parameter name")
-            self.names.append(name)
-            require(len(self.names) <= MAX_ARGS, "too many parameters")
-            delim = self.take()
-            if delim == b")":
-                break
-            require(delim == b",", "expected a comma")
-            name = self.take()
-            require(name != b")", "trailing parameter comma")
-        for token in (b"=", b"out", b"=="):
-            self.take(token)
+        super().__init__(source)
+        self.take(b"out")
+        self.take(b"==")
         self.rule = self.expression(1)
         require(self.pos == len(self.source), "extra specification input")
-
-    def take(self, expected=None):
-        match = TOKEN.match(self.source, self.pos)
-        require(match and (expected is None or expected == match[1]),
-                f"unexpected specification token at byte {self.pos}")
-        self.pos = match.end()
-        return match[1]
 
     def expression(self, depth):
         require(depth <= MAX_DEPTH, "specification too deep")
@@ -121,75 +78,19 @@ class Specification:
         return node(OPS[token], *args)
 
 
-@dataclass(frozen=True)
-class Layout:
-    enter: bytes
-    leave: bytes
-    save: bytes
-    swap: bytes
-    operations: dict
-
-
-def layout(enter, leave, save, swap, operations):
-    return Layout(*map(bytes.fromhex, (enter, leave, save, swap)),
-                  {bytes.fromhex(k): op for k, op in zip(operations, OPS.values(), strict=True)})
-
-
-X86 = layout("554889e54881ec00000000", "c9c3", "50", "4889c158",
-             ("4821c8", "4809c8", "4831c8", "48f7d0"))
-ARM = layout("9d7bbfa9 fd031caa 020080d2 9c0f02cb",
-             "fc031daa 9d7bc1a8 c0035fd6", "808f1ff8", "e10300aa808740f8",
-             ("0000018a", "000001aa", "000001ca", "e00320aa"))
-
-
-class Body:
+class Body(Operands):
     """Reconstruct an expression from register loads and the LIFO evaluation stack."""
 
-    def __init__(self, data, cpu, arity):
-        self.data, self.pos, self.arity = data, 0, arity
-        self.layout = X86 if cpu == "x86_64" else ARM
-        self.saves = 0
-
-    def eat(self, prefix):
-        if not self.data.startswith(prefix, self.pos):
-            return False
-        self.pos += len(prefix)
-        return True
-
-    def number(self, size):
-        end = self.pos + size
-        require(end <= len(self.data), "incomplete operand")
-        x = int.from_bytes(self.data[self.pos:end], "little")
-        self.pos = end
-        return x
-
-    def load(self, offset):
-        index = self.arity + 1 - offset // 8
-        require(offset % 8 == 0 and 0 <= index < self.arity, "invalid argument displacement")
-        return Term("arg", (index,))
-
-    def x86(self):
-        if self.eat(bytes.fromhex("488b85")):
-            return self.load(self.number(4))
-        if self.eat(bytes.fromhex("48c7c0")):
-            value = self.number(4)
-            return Term("lit", (value if value < 2**31 else value + 2**64 - 2**32,))
-        require(self.eat(bytes.fromhex("48b8")), "expected a word load")
-        return Term("lit", (self.number(8),))
-
-    def arm(self):
+    def operand(self):
+        if self.layout is X86:
+            if self.eat(bytes.fromhex("488b85")):
+                return Term("arg", (self.load(self.number(4)),))
+            return Term("lit", (self.x86_literal(),))
         inst = self.number(4)
         if inst & 0xffe0001f == 0xd2800002:
             require(self.eat(bytes.fromhex("a20f028b400040f9")), "expected a frame load")
-            return self.load(((inst >> 5) & 65535) * 8)
-        require(inst & 0xffe0001f == 0xd2800000, "expected a wide move")
-        value = (inst >> 5) & 65535
-        for i in range(1, 4):
-            word = int.from_bytes(self.data[self.pos:self.pos+4], "little")
-            if word & 0xffe0001f != 0xf2800000 + (i << 21):
-                break
-            value |= ((self.number(4) >> 5) & 65535) << (16*i)
-        return Term("lit", (value,))
+            return Term("arg", (self.load(((inst >> 5) & 65535) * 8),))
+        return Term("lit", (self.arm_literal(inst),))
 
     def decode(self):
         cpu = self.layout
@@ -200,7 +101,7 @@ class Body:
         term = None
         while self.pos < len(self.data):
             if term is None:
-                term = self.x86() if cpu is X86 else self.arm()
+                term = self.operand()
             elif self.eat(cpu.leave):
                 require(not stack and self.pos == len(self.data), "unbalanced frame or trailing bytes")
                 return term
@@ -218,24 +119,9 @@ class Body:
         raise ValueError("missing function return")
 
 
-def crc32c(data):
-    state = 0xffffffff
-    for b in data:
-        state ^= b
-        for _ in range(8):
-            state = (state >> 1) ^ (0x82f63b78 if state & 1 else 0)
-    return state ^ 0xffffffff
-
-
 def decode(data, names):
-    require(40 <= len(data) <= MAX_BYTES, "expected a complete KPM1 word module")
-    magic, machine, arity, entry, length, budget = struct.unpack_from("<4sIIIQQ", data)
-    require(magic == b"KPM1" and data[-8:-4] == b"KRN1" and length == len(data),
-            "invalid KPM1 envelope")
-    require(crc32c(data[:-4]) == int.from_bytes(data[-4:], "little"), "checksum mismatch")
-    require(machine in CPUS and arity == len(names) and entry == 32, "unexpected CPU, arity or entry")
-    cpu = CPUS[machine]
-    body = Body(data[32:-8], cpu, arity)
+    cpu, budget = envelope(data, names)
+    body = Body(data[32:-8], cpu, len(names))
     term = body.decode()
     require(budget == 336 + 8 * body.saves, "unexpected stack budget")
     return cpu, term
@@ -292,17 +178,26 @@ def digest(data):
 
 def verify(source, images, target=None, output=None):
     require(len(source) <= MAX_BYTES and 1 <= len(images) <= 8, "invalid input size or module count")
-    spec = Specification(source)
-    modules = []
-    for i, image in enumerate(images):
-        cpu, term = decode(image, spec.names)
-        require(target is None or cpu == target, "wrong target CPU")
-        model = witness(spec, term)
-        if model is not None:
-            raise Mismatch(i, cpu, model)
-        modules.append((image, cpu, term))
-    text = certificate(source, spec, modules)
-    kernel(text, len(modules))
+    # Choose one model for the entire batch before attempting a proof.
+    # A failed equivalence or failed kernel check never retries another model.
+    try:
+        spec = Specification(source)
+        modules = [(data, *decode(data, spec.names)) for data in images]
+    except ValueError:
+        spec = arithmetic_replay.Specification(source)
+        modules = [(data, *arithmetic_replay.decode(data, spec.names)) for data in images]
+    require(target is None or all(cpu == target for _, cpu, _ in modules), "wrong target CPU")
+    if isinstance(spec, Specification):
+        for i, (_, cpu, term) in enumerate(modules):
+            model = witness(spec, term)
+            if model is not None:
+                raise Mismatch(i, cpu, model)
+        text = certificate(source, spec, modules)
+        kernel(text, len(modules))
+    else:
+        text = arithmetic_replay.certificate(source, spec, modules)
+        replay(text, ("WordProof", "WordReplay", "ArithmeticReplay"),
+               [f"checked{i}" for i in range(len(modules))])
     if output is not None:
         with output.open("x", encoding="utf-8") as stream:
             stream.write(text)
