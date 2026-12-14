@@ -16,7 +16,7 @@ from evaluation.blood import frontier, sharing, search_limits, widths, workers
 from evaluation.cli.site import summarize as cli_results
 from evaluation.proof_tasks import addition, list_cost, set_cost
 from evaluation.stats.timings import rank
-from evaluation.builds import chains, chain_process, chain_verify, order, scale, scale_verify, session, startup
+from evaluation.builds import chains, chain_process, chain_verify, order, scale, scale_verify, selection, session, startup
 from evaluation.micro import compare, decimals, footprint, lex_batch, map_workloads, ordering, scan_batch
 
 
@@ -338,13 +338,13 @@ def process_rows(cells):
     writer = csv.writer(table, lineterminator="\n")
     writer.writerow(["case", "baseline", "metric", "blocks", "baseline_median", "kern_median",
                      "kern_over_baseline", "family95_lower", "family95_upper", "scored"])
-    plots = {k: {} for k in ("ms", "kib")}
+    plots = {k: {} for k in ("ms", "kib", "build_ms")}
     for key, cell in cells.items():
         case, peer, unit = key.split("/")
-        field = "ms" if unit == "wall_ns" else "kib"
+        field = {"wall_ns": "ms", "maxrss_kib": "kib", "build_ns": "build_ms"}[unit]
         def convert(name):
             x = cell[name]["median"]
-            return round(x/1e6, 3) if field == "ms" else x
+            return x if field == "kib" else round(x/1e6, 3)
         prior, current = convert("baseline"), convert("candidate")
         ratios = [round(x, 4) for x in (cell["ratio"], *cell["simultaneous95"])]
         writer.writerow([case, peer, field, cell["candidate"]["n"], prior, current, *ratios, False])
@@ -407,7 +407,12 @@ def main():
     _, process_table = process_times()
     trial = json.loads(startup.REPORT.read_bytes())
     cells = startup.analyze(trial, json.loads(chains.REPORT.read_bytes()))["cells"]
-    process_plots, startup_table = process_rows(cells)
+    _, startup_table = process_rows(cells)
+    selected = selection.REPORT.read_bytes()
+    if sha256(selected).hexdigest() != "824c7d344cc17b05cf3c4b27e497ee6381fce748d26b79397761fc2a7405f472":
+        raise ValueError("Changed paired selection measurements")
+    trial = json.loads(selected)
+    process_plots, selection_table = process_rows(selection.analyze(trial)["cells"])
     launch_sizes = {key: {name: image["bytes"] for name, image in row.items()}
                     for key, row in trial["images"].items()}
     _, _, scale_table = scale_times(scale.REPORT, scale_verify)
@@ -472,6 +477,7 @@ def main():
                          (Path("docs/chain-builds.csv"), chain_table),
                          (Path("docs/chain-process.csv"), process_table),
                          (Path("docs/chain-startup.csv"), startup_table),
+                         (Path("docs/chain-select.csv"), selection_table),
                          (Path("docs/order-builds.csv"), order_table),
                          (Path("docs/session-results.csv"), timings), (Path("docs/worker-limits.csv"), sweep)):
         if "--check" in sys.argv:

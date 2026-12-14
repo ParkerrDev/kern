@@ -479,8 +479,9 @@
               <label for="scale-metric">Measure</label>
               <div class="selectbox">
                 <select id="scale-metric">
-                  <option value="build">Build time</option>
                   <option value="ms">Start to exit</option>
+                  <option value="build_ms">Build time · Kern versions</option>
+                  <option value="build">Build time · Earlier study</option>
                   <option value="kib">Peak resident memory</option>
                   <option value="bytes">Executable size</option>
                 </select>
@@ -490,7 +491,7 @@
             <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/proofs/TailCall.lean">Read the stack proof<svg class="i"><use href="#external"/></svg></a>
           </div>
           <div class="plot">
-            <div class="plot-head"><strong id="scale-heading">100,000 functions</strong><span id="scale-caption">Median build · ms</span></div>
+            <div class="plot-head"><strong id="scale-heading">100,000 functions</strong><span id="scale-caption">Start to exit · ms</span></div>
             <div aria-live="polite" aria-labelledby="scale-heading">
               <ol id="scale-bars"></ol>
               <div id="scale-results"></div>
@@ -504,7 +505,7 @@
                 <p class="caption">File sizes exclude external libraries. The network module (KTM) still needs its host.</p>
               </details>
             </div>
-            <p class="caption">30 paired trials on one shared Linux x86-64 machine. Builds started with an absent output and prepared dependencies. Local results only. <a href="https://github.com/ParkerrDev/kern/blob/master/docs/measurements.md#launch-time-and-memory">Method</a> · <a href="chain-builds.csv" download>Build CSV</a> · <a href="chain-startup.csv" download>Launch CSV</a> · <a href="chain-process.csv" download>Earlier launches</a> · <a href="scale-builds.csv" download>Earlier trial</a></p>
+            <p class="caption">30 paired trials on one shared Linux x86-64 machine. Each build wrote a new file. Dependencies were ready before timing began. <a href="https://github.com/ParkerrDev/kern/blob/master/docs/measurements.md#launch-time-and-memory">Method</a> · <a href="chain-select.csv" download>Latest results (CSV)</a> · <a href="chain-builds.csv" download>Earlier builds</a> · <a href="chain-startup.csv" download>Startup checks</a> · <a href="chain-process.csv" download>Earlier launches</a> · <a href="scale-builds.csv" download>Earlier trial</a></p>
           </div>
         </section>
 

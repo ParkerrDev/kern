@@ -2,23 +2,31 @@ const kernData = {
   "launchSizes": {
     "BS-BUILD-0066": {
       "Clang": 112816,
+      "Clang -O2": 30896,
+      "Clang -fno-inline": 71856,
       "GCC": 100512,
-      "Kern": 77514,
-      "Previous": 77448,
+      "GCC -O2": 34976,
+      "GCC -fno-inline": 71840,
+      "Kern": 42514,
+      "Previous": 77514,
       "Rust": 493368
     },
     "BS-BUILD-0070": {
       "Clang": 1050800,
+      "Clang -fno-inline": 612528,
       "GCC": 858272,
-      "Kern": 770514,
-      "Previous": 770448,
+      "GCC -fno-inline": 612512,
+      "Kern": 420514,
+      "Previous": 770514,
       "Rust": 1357368
     },
     "BS-BUILD-0074": {
       "Clang": 10410160,
+      "Clang -fno-inline": 6011056,
       "GCC": 8509600,
-      "Kern": 7700514,
-      "Previous": 7700448,
+      "GCC -fno-inline": 6011040,
+      "Kern": 4200514,
+      "Previous": 7700514,
       "Rust": 9997368
     }
   },
@@ -27,67 +35,99 @@ const kernData = {
       "BS-BUILD-0066": [
         [
           "Kern",
-          0.142
-        ],
-        [
-          "Clang",
-          0.282
-        ],
-        [
-          "GCC",
-          0.299
-        ],
-        [
-          "Rust",
-          0.43
+          0.133
         ],
         [
           "Prior Kern",
-          0.617
+          0.147
+        ],
+        [
+          "Clang -O2",
+          0.246
+        ],
+        [
+          "GCC -O2",
+          0.259
+        ],
+        [
+          "Clang -fno-inline",
+          0.264
+        ],
+        [
+          "Clang",
+          0.285
+        ],
+        [
+          "GCC -fno-inline",
+          0.292
+        ],
+        [
+          "GCC",
+          0.335
+        ],
+        [
+          "Rust",
+          0.455
         ]
       ],
       "BS-BUILD-0070": [
         [
           "Kern",
-          0.315
-        ],
-        [
-          "Clang",
-          0.557
-        ],
-        [
-          "GCC",
-          0.952
-        ],
-        [
-          "Rust",
-          1.31
+          0.224
         ],
         [
           "Prior Kern",
-          5.016
+          0.315
+        ],
+        [
+          "Clang -fno-inline",
+          0.324
+        ],
+        [
+          "Clang",
+          0.583
+        ],
+        [
+          "GCC -fno-inline",
+          0.662
+        ],
+        [
+          "GCC",
+          1.006
+        ],
+        [
+          "Rust",
+          1.372
         ]
       ],
       "BS-BUILD-0074": [
         [
-          "Clang",
-          4.314
+          "Clang -fno-inline",
+          0.845
         ],
         [
           "Kern",
-          5.768
+          2.769
         ],
         [
-          "GCC",
-          7.512
+          "GCC -fno-inline",
+          4.455
         ],
         [
-          "Rust",
-          10.063
+          "Clang",
+          4.72
         ],
         [
           "Prior Kern",
-          54.854
+          6.688
+        ],
+        [
+          "GCC",
+          7.64
+        ],
+        [
+          "Rust",
+          10.587
         ]
       ]
     },
@@ -95,67 +135,131 @@ const kernData = {
       "BS-BUILD-0066": [
         [
           "Kern",
-          548
+          556
         ],
         [
           "Prior Kern",
-          548
+          556
         ],
         [
-          "GCC",
-          1828
+          "Clang -O2",
+          1804
+        ],
+        [
+          "Clang -fno-inline",
+          1804
         ],
         [
           "Clang",
-          1848
+          1804
+        ],
+        [
+          "GCC -O2",
+          1804
+        ],
+        [
+          "GCC -fno-inline",
+          1804
+        ],
+        [
+          "GCC",
+          1804
         ],
         [
           "Rust",
-          2364
+          2088
         ]
       ],
       "BS-BUILD-0070": [
         [
           "Kern",
-          756
+          544
         ],
         [
           "Prior Kern",
           756
         ],
         [
-          "GCC",
-          2612
+          "Clang -fno-inline",
+          2080
+        ],
+        [
+          "GCC -fno-inline",
+          2092
         ],
         [
           "Clang",
-          2840
+          2556
+        ],
+        [
+          "GCC",
+          2580
         ],
         [
           "Rust",
-          3100
+          2844
         ]
       ],
       "BS-BUILD-0074": [
         [
-          "Prior Kern",
-          7456
+          "Kern",
+          4104
         ],
         [
-          "Kern",
+          "GCC -fno-inline",
+          4912
+        ],
+        [
+          "Clang -fno-inline",
+          4920
+        ],
+        [
+          "Prior Kern",
           7460
         ],
         [
           "GCC",
-          8820
+          8572
         ],
         [
           "Clang",
-          11360
+          11184
         ],
         [
           "Rust",
-          11656
+          11352
+        ]
+      ]
+    },
+    "build_ms": {
+      "BS-BUILD-0066": [
+        [
+          "Kern",
+          0.836
+        ],
+        [
+          "Prior Kern",
+          0.85
+        ]
+      ],
+      "BS-BUILD-0070": [
+        [
+          "Kern",
+          7.048
+        ],
+        [
+          "Prior Kern",
+          7.127
+        ]
+      ],
+      "BS-BUILD-0074": [
+        [
+          "Kern",
+          75.484
+        ],
+        [
+          "Prior Kern",
+          76.028
         ]
       ]
     }

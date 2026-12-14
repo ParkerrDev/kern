@@ -97,27 +97,74 @@ class Pilot(unittest.TestCase):
                 matched.summarize(changed)
 
     def test_launch_study(self):
-        archive = json.loads(Path("bench/chain-startup.json").read_bytes())
-        self.assertFalse(archive["plan"]["scored"])
         data = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
-        with Path("docs/chain-startup.csv").open() as stream:
-            rows = list(csv.DictReader(stream))
-        self.assertEqual(len(rows), 24)
-        for row in rows:
-            case, unit = row["case"], row["metric"]
-            runs = [r["measurements"] for r in archive["runs"] if r["case"] == case and r["block"] >= 0]
-            self.assertEqual((len(runs), row["scored"]), (30, "False"))
-            chart = dict(data["process"][unit][case])
-            for name, column in [("Kern", "kern_median"), (row["baseline"], "baseline_median")]:
-                values = [r[name] for r in runs]
-                # The paired benchmark uses the nearest-rank 50th percentile.
-                field = "wall_ns" if unit == "ms" else "maxrss_kib"
-                value = sorted(r[field] for r in values)[14]
-                if unit == "ms":
-                    value = round(value/1e6, 3)
-                self.assertEqual(float(row[column]), value)
-                self.assertEqual(chart["Prior Kern" if name == "Previous" else name], value)
-                self.assertEqual(data["launchSizes"][case][name], archive["images"][case][name]["bytes"])
+        fields = {"ms": "wall_ns", "kib": "maxrss_kib", "build_ms": "build_ns"}
+        for study in ("chain-startup", "chain-select"):
+            archive = json.loads(Path(f"bench/{study}.json").read_bytes())
+            self.assertFalse(archive["plan"]["scored"])
+            with Path(f"docs/{study}.csv").open() as stream:
+                rows = list(csv.DictReader(stream))
+            cases = {(k, p, m) for k, group in archive["images"].items() for p in group if p != "Kern"
+                     for m in ("ms", "kib")}
+            if study == "chain-select":
+                cases.update((k, "Previous", "build_ms") for k in archive["images"])
+            self.assertEqual(len(rows), len(cases))
+            for row in rows:
+                case, unit = row["case"], row["metric"]
+                cases.remove((case, row["baseline"], unit))
+                runs = [r for r in archive["runs"] if r["case"] == case and r["block"] >= 0]
+                self.assertEqual((len(runs), row["scored"]), (30, "False"))
+                for name, column in [("Kern", "kern_median"), (row["baseline"], "baseline_median")]:
+                    if unit == "build_ms":
+                        samples = [r["builds"][name] for r in runs]
+                    else:
+                        samples = [r["measurements"][name][fields[unit]] for r in runs]
+                    value = sorted(samples)[14]
+                    if unit != "kib":
+                        value = round(value/1e6, 3)
+                    self.assertEqual(float(row[column]), value)
+                    if study == "chain-select":
+                        chart = dict(data["process"][unit][case])
+                        self.assertEqual(chart["Prior Kern" if name == "Previous" else name], value)
+                        self.assertEqual(data["launchSizes"][case][name], archive["images"][case][name]["bytes"])
+
+    def test_selected_chain(self):
+        import subprocess
+        import tempfile
+        sys.path.insert(0, ".")
+        from evaluation.builds import scale, selection
+        source = scale.sources(1000)["kn"]
+        with tempfile.TemporaryDirectory() as tmp:
+            src, exe = Path(tmp)/"input.kn", Path(tmp)/"program"
+            src.write_bytes(source)
+            subprocess.run(["./kern", "build", src, "--no-solver", "-o", exe], check=True, timeout=10)
+            image = exe.read_bytes()
+        selection.inspect(image, 1000, source)
+        # First argument offset, key, replacement, condition, return, second tail jump and entry.
+        for offset in (190, 193, 200, 206, 208, 249, 24):
+            changed = bytearray(image)
+            changed[offset] ^= 1
+            with self.assertRaises(ValueError):
+                selection.inspect(changed, 1000, source)
+
+    def test_selection_archive(self):
+        from copy import deepcopy
+        sys.path.insert(0, ".")
+        from evaluation.builds import selection
+        raw = json.loads(selection.REPORT.read_bytes())
+        for change in [
+            lambda d: d["runs"].pop(),
+            lambda d: d["runs"][-1]["measurements"]["Kern"].update(output="0"*64),
+            lambda d: d["runs"][12]["builds"].update(Kern=0),
+            lambda d: d["runs"][39]["order"].reverse(),
+            lambda d: d["images"]["BS-BUILD-0074"]["Kern"].update(sha256="0"*64),
+            lambda d: d["images"]["BS-BUILD-0070"].pop("GCC"),
+            lambda d: d.update(plan=dict(d["plan"], scored=True)),
+        ]:
+            changed = deepcopy(raw)
+            change(changed)
+            with self.assertRaises(ValueError):
+                selection.analyze(changed)
 
     def test_no_free_failure(self):
         fail = dict(brief=12, source=8, passed=False)

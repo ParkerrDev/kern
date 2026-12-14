@@ -369,7 +369,12 @@ function drawBars(list, rows, max, display) {
     const track = document.createElement("span");
     const bar = document.createElement("i");
     const value = document.createElement("span");
-    languages.label(label, name, name === "Strict" ? "Kern strict" : name);
+    const text = name === "Strict" ? "Kern strict" : name.replace(" -fno-inline", " -O2¹");
+    languages.label(label, name, text);
+    if (name.endsWith(" -fno-inline")) {
+      label.title = name.replace(" -fno-inline", " -O2 -fno-inline");
+      label.setAttribute("aria-label", label.title);
+    }
     if (score === winner) li.className = "winner";
     track.className = "track";
     track.setAttribute("aria-hidden", "true");
@@ -385,12 +390,12 @@ function drawBars(list, rows, max, display) {
 function drawScale() {
   const choice = $("scale-case").value || "BS-BUILD-0074";
   const chain = choice.startsWith("BS-BUILD");
-  const metric = chain ? $("scale-metric").value || "build" : "build";
+  const metric = chain ? $("scale-metric").value || "ms" : "build";
   $("scale-metrics").hidden = !chain;
-  const captions = {build: "Median build · ms", ms: "Start to exit · ms",
+  const captions = {build: "Median build · ms", build_ms: "Median build · ms", ms: "Start to exit · ms",
     kib: "Peak RSS · KiB", bytes: "ELF · bytes"};
   $("scale-caption").textContent = captions[metric];
-  const speed = metric === "ms" || metric === "kib";
+  const speed = ["ms", "kib", "build_ms"].includes(metric);
   const files = (speed || metric === "bytes" ? kernData.launchSizes : kernData.scaleSizes)[choice];
   const rows = metric === "bytes"
     ? Object.entries(files).map(([name, size]) => [name === "Previous" ? "Prior Kern" : name, size])
@@ -409,7 +414,7 @@ function drawScale() {
     const tr = document.createElement("tr");
     for (const text of [name, name === "lfetch" ? "KTM" : "ELF", bytes.toLocaleString("en-US")]) {
       const td = document.createElement("td");
-      if (text === name) languages.label(td, name);
+      if (text === name) languages.label(td, name, name.replace(" -fno-inline", " -O2 -fno-inline"));
       else td.textContent = text;
       tr.append(td);
     }
@@ -420,16 +425,16 @@ function drawScale() {
       ? n => n.toLocaleString("en-US") : n => n.toFixed(3);
     drawBars($("scale-bars"), rows, Math.max(...rows.map(row => row[1])), display);
     const notes = {
-      build: "Every key checked. Rust and C used development builds with optimization off.",
-      ms: "Nearest-rank median of 30 launches, including startup and output. Kern checks the whole file at startup.",
-      kib: "Nearest-rank median of peak resident memory per process, as reported by Linux wait4.",
+      build_ms: "Kern replaced branches with conditional moves. Both compilers built each chain 30 times. We checked every output byte.",
+      build: "These earlier builds used unoptimized C and Rust. We checked every key." +
+        (choice === "BS-BUILD-0074" ? " Prior Kern rejected this file. Clang warned about stack use even with a higher limit." : ""),
+      ms: "Median of 30 launches through exit. Both Kern versions check the full executable at startup.",
+      kib: "Median peak resident memory over 30 launches, measured with Linux wait4.",
       bytes: "File sizes exclude shared libraries. The programs use different runtimes and linkage."
     };
-    const large = choice === "BS-BUILD-0074";
-    const stack = large && metric === "build" ? " Compilers ran with larger stack limits. Clang warned about stack use." : "";
-    $("scale-note").textContent = notes[metric] +
-      (metric === "build" ? " Build timings predate the startup update." + (large ? " Prior Kern rejected this file." : "")
-        : " Prior Kern uses the original byte-by-byte check. Both versions check the entire image.") + stack;
+    const flags = " ¹ Inlining disabled with -O2 -fno-inline. Rows without flags use development builds for C and Rust.";
+    const missing = choice === "BS-BUILD-0066" ? "" : " GCC and Clang both exceeded 210 seconds with ordinary -O2.";
+    $("scale-note").textContent = notes[metric] + (["ms", "kib", "bytes"].includes(metric) ? flags + missing : "");
   } else {
     drawTimingPairs($("scale-results"), rows, "Prior", "Now", {}, "Tool");
     $("scale-note").textContent = "Both Kern compilers wrote identical bytes. The lfetch time ends when the network module is ready, before linking.";

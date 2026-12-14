@@ -42,7 +42,74 @@ python3 -B -c 'from bench import matched as m; import json; print(m.build_interv
 
 ## Launch time and memory
 
-The latest [launch trial](chain-startup.csv) uses the same GCC, Clang and Rust executables as the [chain build trial](chain-builds.csv). Each program visits every function in the chain. The timer includes process creation, input parsing, the chain, output and exit. Kern also checks its executable at startup. See [file integrity](resilience.md#file-integrity).
+### Conditional moves in key lookups
+
+Kern can select between small integer literals and values already read by the comparison. For these simple comparisons the x86-64 compiler emits a conditional move. It keeps branches when evaluating the other arm could change the result or raise an error. The source programs are unchanged.
+
+In the [paired trial](chain-select.csv), the 100,000-function executable shrank from 7,700,514 to 4,200,514 bytes. Its median peak resident memory fell from 7,460 to 4,104 KiB. Time from launch to exit fell from 6.688 to 2.769 ms. The geometric mean of paired time ratios was 0.444 with a simultaneous 95% interval of 0.410 to 0.486. The build time ratio was 1.015 (0.963 to 1.080). This run leaves the effect on compilation time unresolved.
+
+| Functions | Build, ms | Prior build, ms | Launch, ms | Prior launch, ms | Peak RSS, KiB | Prior peak RSS, KiB |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 0.836 | 0.850 | 0.133 | 0.147 | 556 | 556 |
+| 10,000 | 7.048 | 7.127 | 0.224 | 0.315 | 544 | 756 |
+| 100,000 | 75.484 | 76.028 | 2.769 | 6.688 | 4,104 | 7,460 |
+
+Each cell is the 15th of 30 ordered measurements after two warmups. The trial used one logical CPU on a shared Intel Core i9-14900HX running Linux. The following table compares median time from process creation to exit in milliseconds for the same arguments.
+
+| Compiler and flags | 1,000 functions | 10,000 functions | 100,000 functions |
+| --- | ---: | ---: | ---: |
+| Kern | 0.133 | 0.224 | 2.769 |
+| Clang 23.1.5 `-O2` | 0.246 | Timed out during build | Timed out during build |
+| GCC 16.2.1 `-O2` | 0.259 | Timed out during build | Timed out during build |
+| Clang `-O2 -fno-inline` | 0.264 | 0.324 | 0.845 |
+| GCC `-O2 -fno-inline` | 0.292 | 0.662 | 4.455 |
+| Clang development | 0.285 | 0.583 | 4.720 |
+| GCC development | 0.335 | 1.006 | 7.640 |
+| Rust development | 0.455 | 1.372 | 10.587 |
+
+Clang with inlining disabled was fastest on the largest program. Kern took 3.286 times as long in paired measurements (3.063 to 3.568) and used less peak memory (4,104 versus 4,920 KiB). At 1,000 functions both ordinary optimized C executables were smaller than Kern's 42,514 bytes. Clang produced 30,896 bytes and GCC produced 34,976 bytes.
+
+Each optimized C build had a wall-clock limit of 210 seconds, 3 GiB of address space and a 192 MiB stack. The timeouts leave four missing results. They do not count as wins. The separate runs with inlining disabled kept function boundaries available to the optimizer. Both optimized C profiles used stripped executables. The development builds used the [earlier study's settings](chain-builds.csv) and matched the archived binaries byte for byte. Linkage and runtime support differ across toolchains.
+
+### How to reproduce the comparison
+
+The [measurement driver](../evaluation/builds/selection.py) rebuilds each Kern executable with the integrated check for integer bounds and no external solver. The trials compare the [conditional moves](https://github.com/ParkerrDev/kern/commit/83e13d0) against [the previous compiler](https://github.com/ParkerrDev/kern/commit/e8926ea). Each pair ran in a shuffled order on one logical CPU. Every timed build started a new process with no output file. Before recording a time, the driver checked the exit status. After timing, it checked the complete output file against the initial build.
+
+For the two Kern versions, Rust, GCC and Clang, each launch includes process creation, argument parsing, every function in the chain, printing one result and exit. Kern also checks the whole executable on startup. The timer measures elapsed time and peak resident memory with Linux `wait4`. Each implementation receives the same argument in a paired block. Seven checks per executable include the signed endpoints and values inside and outside the key set. Every timed answer must match. The [raw record](../bench/chain-select.json) includes both warmups and all 30 measured blocks, their order, arguments, file hashes and configuration.
+
+The [Lean model](../proofs/Select.lean) proves that a match produces a negative result, which cannot match a later key. With all keys from zero through `n-1` represented, any order returns `-x-1` for an input in that range and `x` otherwise. The result fits a signed word. The driver checks the constants, argument slot, condition, return and every tail jump in all 111,000 emitted functions. The model assumes the instructions have their stated semantics. This is separate from [the executable clamp proof](verification.md#independent-checks).
+
+Run from a full clone on x86-64 Linux with the same tools as the [chain builds](../bench/chain-builds.json) and GNU binutils. A clean working directory under `build` keeps any earlier measurements separate. The driver checks stripped compiler hashes and the original Rust library and development image hashes. Different toolchains can produce different bytes.
+
+```sh
+mkdir -p build
+work=$(mktemp -d "$PWD/build/select.XXXXXXXX")
+for rev in e8926ea 83e13d0; do
+  mkdir "$work/$rev"
+  git archive "$rev" | tar -xf - -C "$work/$rev"
+  make -C "$work/$rev" kern
+done
+(cd bench/rust && cargo build --locked --release)
+python3 -B -m evaluation.builds.selection --prepare-peers "$work/peers" \
+  --library bench/rust/target/release/deps/libanyhow-686742d1c8b7bb63.rlib
+for cc in gcc clang; do
+  for size in 1000 10000 100000; do
+    python3 -B -m evaluation.builds.selection --prepare-c "$cc" --size "$size" --no-inline \
+      --optimized "$work" || echo "No separate-function $cc image for $size"
+    python3 -B -m evaluation.builds.selection --prepare-c "$cc" --size "$size" \
+      --optimized "$work" || echo "No optimized $cc image for $size"
+  done
+done
+python3 -B -m evaluation.builds.selection --collect "$work/peers" \
+  --current "$work/83e13d0/kern" --prior "$work/e8926ea/kern" \
+  --optimized "$work" --out "$work/selection.json"
+```
+
+To recalculate the intervals from the published measurements without compiling anything, run `python3 -B -m evaluation.builds.selection`. The intervals are simultaneous across the paired build, launch and memory comparisons. A ratio below one favors the newer Kern build. An interval crossing one leaves the comparison unresolved. Background activity, the small number of blocks and the artificial shape of this program limit what the results establish.
+
+### Previous startup trial
+
+The earlier [launch trial](chain-startup.csv) uses the same GCC, Clang and Rust executables as the [chain build trial](chain-builds.csv). Each program visits every function in the chain. The timer includes process creation, input parsing, the chain, output and exit. Kern also checks its executable at startup. See [file integrity](resilience.md#file-integrity).
 
 | Functions | Kern (ms) | Prior Kern (ms) | Clang (ms) | GCC (ms) | Rust (ms) |
 | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -56,7 +123,7 @@ The [driver](../evaluation/builds/startup.py) compares the emitted function byte
 
 ## Build scaling
 
-Build figures below come from earlier compilers. The site's build chart uses the [later tail-call trial](chain-builds.csv) through 100,000 functions. In that trial Kern built the largest program in 87.601 ms. The paired Rust to Kern ratio was 88.99 with a simultaneous 95% interval of 64.02 to 98.70. This fell short of the 100× target. The launch trial above reuses those binaries for its baselines and rebuilds Kern with the updated verifier. [Earlier launch figures](chain-process.csv) remain available for reproduction.
+Build figures below come from earlier compilers. The site's build chart uses the [later tail-call trial](chain-builds.csv) through 100,000 functions. In that trial Kern built the largest program in 87.601 ms. The paired Rust to Kern ratio was 88.99 with a simultaneous 95% interval of 64.02 to 98.70. This fell short of the 100× target. The previous startup trial reused those binaries for its baselines and rebuilt Kern with the updated verifier. [Earlier launch figures](chain-process.csv) remain available for reproduction.
 
 On 2026-12-13 Kern built a chain of 10,000 functions in a median 17.183 ms. The previous compiler stopped at declaration 2,049. The [name index](verification.md#name-lookup) replaces a linear scan and packs argument types by arity. A one-argument function uses 200 bytes of metadata, down from 416. The larger capacity increases the x86-64 compiler's zero-initialized static reservation from 64,987,688 to 79,012,424 bytes. Resident memory depends on which pages the process touches.
 

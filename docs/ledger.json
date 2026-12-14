@@ -27129,7 +27129,7 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "0cb88fcb7f0f2da0c96f0389639fd3295c60543a13e2c966894c608f6e05a7e6"
+      "sha256": "cfdcc1efbd6c686265234d657d62bb4de9c95e850c0c4c66bbef30df86c4df37"
     },
     "task": {
       "label": "Task and I/O rules",
@@ -27144,12 +27144,12 @@
     "security": {
       "label": "Threat model",
       "path": "docs/security.md",
-      "sha256": "18028304fd2edd1dea201be2962d6434f8b963dd1a77198ea4d861b6f7a70b10"
+      "sha256": "455b06e96ef01760b806dc25aff819afef21b1640159c342b61ba84c252cd20d"
     },
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "a35312e3dd0d6da8c5b596ae21ea0bd0346ded1d24aa0e58b258c6025f9b8f05"
+      "sha256": "1210820d250b2a683d92f11f51522d1a1641aa83780b9fa2d54154d5b912af7c"
     },
     "fixture": {
       "label": "CLI fixture generation",
