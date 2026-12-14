@@ -23,6 +23,7 @@ lean -j1 -t0 -DwarningAsError=true -o build/replay/Monitor.olean proofs/Monitor.
 lean -j1 -t0 -DwarningAsError=true -o build/replay/ArithmeticReplay.olean proofs/ArithmeticReplay.lean
 lean -j1 -t0 -DwarningAsError=true docs/proofs/Clamp.lean
 lean -j1 -t0 -DwarningAsError=true docs/proofs/Interval.lean
+lean -j1 -t0 -DwarningAsError=true docs/proofs/Predict.lean
 lean -j1 -t0 -DwarningAsError=true -o build/replay/Odd.olean docs/proofs/Odd.lean
 lean -j1 -t0 -DwarningAsError=true proofs/OddLaw.lean
 lean -j1 -t0 -DwarningAsError=true docs/proofs/Protected.lean
@@ -30,7 +31,7 @@ lean -j1 -t0 -DwarningAsError=true -o build/replay/Median.olean docs/proofs/Medi
 lean -j1 -t0 -DwarningAsError=true proofs/SensorLaw.lean
 ```
 
-The [selector](proofs/Mask.lean), [voter](proofs/Voter.lean), [clamp](proofs/Clamp.lean), [interval](proofs/Interval.lean) [odd number](proofs/Odd.lean), [protected identity](proofs/Protected.lean) and [median](proofs/Median.lean) certificates each contain the specification bytes and two complete modules. The theorem `checked0` covers x86-64 and `checked1` covers AArch64. Lean prints the axioms used by each theorem. The checked files use `propext`, `Classical.choice` and `Quot.sound`.
+The [selector](proofs/Mask.lean), [voter](proofs/Voter.lean), [clamp](proofs/Clamp.lean), [interval](proofs/Interval.lean), [predictor](proofs/Predict.lean), [odd number](proofs/Odd.lean), [protected identity](proofs/Protected.lean) and [median](proofs/Median.lean) certificates each contain the specification bytes and two complete modules. The theorem `checked0` covers x86-64 and `checked1` covers AArch64. Lean prints the axioms used by each theorem. The checked files use `propext`, `Classical.choice` and `Quot.sound`.
 
 ## Check your own module
 
@@ -59,6 +60,32 @@ python3 -B -m native.desktop.build examples/mask.kn --word-proof \
 ```
 
 The output is `41`. On Linux the builder checks the function before the ELF entry stub. For a function with a vote or watch it checks a separate encoding of the same operations because the failure paths differ. Otherwise it requires the proved module body verbatim. On macOS and Windows the builder requires the complete module to appear exactly once in the linked executable. Failure preserves any existing destination.
+
+## Two-register arithmetic
+
+The [predictor](../examples/predict.kn) extends a line two samples beyond the current reading. It clamps both readings to ±1,844,674,407,370,955,161, the largest symmetric bound that keeps the result in a signed word. With opposite extremes the result has magnitude five times the bound. Increasing it by one makes the final addition unsafe.
+
+The [token test](../tests/benchmarks.py) counts the exact files with `o200k_base`. The portable function takes 56 tokens, the x86-64 source 87 and the AArch64 source 95. The shared specification adds 43 tokens. The generated two-CPU certificate costs another 2,890 tokens if included in a prompt. These are file sizes in tokens. They exclude retries and tool output.
+
+The [x86-64](../examples/ports/predict-x86_64.kn) and [AArch64](../examples/ports/predict-aarch64.kn) ports subtract the previous reading, multiply the difference by two using literal instruction bytes and add the current reading. The [rule](../examples/specs/predict.kn) gives the same result as a weighted sum. Lean checks the intermediate arithmetic for every pair of signed inputs and matches the function bytes in both Linux images. The [test](../tests/word_replay.py) changes subtraction to addition, repairs the checksum and requires the proof to fail.
+
+The [desktop test](../tests/desktop.py) builds each CPU port with `--word-proof` for Linux, Windows and macOS. It checks the Linux function frame and finds the exact portable module once in each PE and Mach-O image. Only Linux execution was tested for this example, with AArch64 under QEMU.
+
+```sh
+make cross
+for cpu in x86_64 aarch64
+do
+  src="examples/ports/predict-$cpu.kn"
+  ./kern-cross build "$src" --target "$cpu" --strict --spec examples/specs/predict.kn \
+    --module -o "build/predict-$cpu.kpm"
+  ./kern-cross build "$src" --target "$cpu" --strict --spec examples/specs/predict.kn \
+    -o "build/predict-$cpu"
+done
+python3 -B -m tools.word_replay --spec examples/specs/predict.kn \
+  --linux-image build/predict-x86_64 --linux-image build/predict-aarch64 \
+  --certificate build/Predict.lean build/predict-x86_64.kpm build/predict-aarch64.kpm
+cmp build/Predict.lean docs/proofs/Predict.lean
+```
 
 ## Signed arithmetic and branches
 

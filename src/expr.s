@@ -123,6 +123,7 @@ plus_operator:
     op 43,5,"+",0x48,0x01,0xc8
 minus_operator:
     op 45,5,"-",0x48,0x29,0xc8
+multiply_operator:
     op 42,6,"*",0x48,0x0f,0xaf,0xc1
     op 47,6,"quot",0x48,0x99,0x48,0xf7,0xf9
     op 37,6,"k_rem",0x48,0x99,0x48,0xf7,0xf9,0x48,0x89,0xd0
@@ -797,6 +798,8 @@ checked_word:
     sub rcx,rbx
     cmp qword ptr [arm_target],0
     jne .Lchecked_arm
+    cmp rcx,4
+    je word_decode
     cmp rcx,3
     jne checked_error
     cmp byte ptr [rbx],0x48

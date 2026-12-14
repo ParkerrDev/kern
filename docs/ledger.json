@@ -985,6 +985,10 @@
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
+          "modulePredict",
+          "predictRule",
+          "predictX86",
+          "predictArm",
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
@@ -1123,6 +1127,10 @@
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
+          "modulePredict",
+          "predictRule",
+          "predictX86",
+          "predictArm",
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
@@ -1261,6 +1269,10 @@
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
+          "modulePredict",
+          "predictRule",
+          "predictX86",
+          "predictArm",
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
@@ -1399,6 +1411,10 @@
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
+          "modulePredict",
+          "predictRule",
+          "predictX86",
+          "predictArm",
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
@@ -1537,6 +1553,10 @@
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
+          "modulePredict",
+          "predictRule",
+          "predictX86",
+          "predictArm",
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
@@ -1675,6 +1695,10 @@
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
+          "modulePredict",
+          "predictRule",
+          "predictX86",
+          "predictArm",
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
@@ -1813,6 +1837,10 @@
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
+          "modulePredict",
+          "predictRule",
+          "predictX86",
+          "predictArm",
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
@@ -1951,6 +1979,10 @@
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
+          "modulePredict",
+          "predictRule",
+          "predictX86",
+          "predictArm",
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
@@ -2089,6 +2121,10 @@
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
+          "modulePredict",
+          "predictRule",
+          "predictX86",
+          "predictArm",
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
@@ -3542,6 +3578,10 @@
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
+          "modulePredict",
+          "predictRule",
+          "predictX86",
+          "predictArm",
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
@@ -7292,6 +7332,10 @@
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
+          "modulePredict",
+          "predictRule",
+          "predictX86",
+          "predictArm",
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
@@ -26797,6 +26841,10 @@
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
+          "modulePredict",
+          "predictRule",
+          "predictX86",
+          "predictArm",
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
@@ -26938,6 +26986,10 @@
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
+          "modulePredict",
+          "predictRule",
+          "predictX86",
+          "predictArm",
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
@@ -27079,6 +27131,10 @@
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
+          "modulePredict",
+          "predictRule",
+          "predictX86",
+          "predictArm",
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
@@ -27220,6 +27276,10 @@
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
+          "modulePredict",
+          "predictRule",
+          "predictX86",
+          "predictArm",
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
@@ -27361,6 +27421,10 @@
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
+          "modulePredict",
+          "predictRule",
+          "predictX86",
+          "predictArm",
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
@@ -27502,6 +27566,10 @@
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
+          "modulePredict",
+          "predictRule",
+          "predictX86",
+          "predictArm",
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
@@ -29570,7 +29638,7 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "8eccacede67b4331c1915a0c928d06f44a5baa852f541d6ccd3c7371000c86b9"
+      "sha256": "963e24ddb7a734940e884ff8ac959a46d757b788d98088a0d69e55e3978e7b3d"
     },
     "task": {
       "label": "Task and I/O rules",
@@ -29590,7 +29658,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "bd232a816e6d357bc8f9706eeed5167316eb0ac276c14bf4ef6401e3e2db630e"
+      "sha256": "47a3cfc26b826be18ba2d1323f0f8a2cd33b17f31750729231e188b51a037e4e"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -31330,7 +31398,7 @@
     "bitwiseTests": {
       "label": "Bitwise instruction and proof checks",
       "path": "tests/word_proofs.py",
-      "sha256": "f7610a7d0589c009b5ee5e18c8bab0c84a173df015c3e2c3f75122b11c95e8ab"
+      "sha256": "792fb1b4d755bfdb0bdd44f2ef23fd8ff13c9fc281c841a0af1e727ece8be35d"
     },
     "moduleProof": {
       "label": "Word module replay theorem",
@@ -31847,6 +31915,26 @@
       "path": "docs/proofs/Odd.lean",
       "sha256": "21909b0bc5b3675cdda917e720306566e7365d6578b7d5cb84b9ac64294cc70c"
     },
+    "modulePredict": {
+      "label": "Two-register prediction on both CPUs",
+      "path": "docs/proofs/Predict.lean",
+      "sha256": "93560b9f5330eb23d7897b24d90653c8e4b91f489c361b86546d59ad9658b5ad"
+    },
+    "predictRule": {
+      "label": "Weighted sum for the two readings",
+      "path": "examples/specs/predict.kn",
+      "sha256": "bc11a3092ba5cd086294e3d8608e7bc97ce0ae1ea4abd71082440855dfdc70cd"
+    },
+    "predictX86": {
+      "label": "Checked x86-64 prediction",
+      "path": "examples/ports/predict-x86_64.kn",
+      "sha256": "564787634350fbdff627c6715cdcd5199d057112da3d671205f41a94e760d2f6"
+    },
+    "predictArm": {
+      "label": "Checked AArch64 prediction",
+      "path": "examples/ports/predict-aarch64.kn",
+      "sha256": "53c4f45a20cc09b43b780b4a2e48a48d6574e44febc22e9bc75dab7ef1ce2120"
+    },
     "moduleOddLaw": {
       "label": "Odd signed residue for every input",
       "path": "proofs/OddLaw.lean",
@@ -31870,12 +31958,12 @@
     "moduleCases": {
       "label": "Word module acceptance and rejection tests",
       "path": "tests/word_replay.py",
-      "sha256": "69483a8577a1c6841b8668c6b7681de0a730b33df17e613a3c308090f0f50890"
+      "sha256": "bff9fdc4df70f26d4b708725731f38e2cab0258d25ebac9febb5dcb74b18d40d"
     },
     "moduleReport": {
       "label": "Word module replay and assumptions",
       "path": "docs/word-replay.md",
-      "sha256": "2bd526297bab96f1e38059e19e28bc7ba7efb4197377b1428bd48e7fcf5ae776"
+      "sha256": "939e569a2a24e9da3a60830044e94f7fc027ec3d18dae325de1bad7f15a3c7ce"
     },
     "moduleMask": {
       "label": "Selector certificate on both CPUs",
@@ -31895,7 +31983,7 @@
     "portReplay": {
       "label": "Cross-target results and rejected mutations",
       "path": "tests/raw_ports.py",
-      "sha256": "04cc093b131c09c95f85202c6c0ea1482bb33e48cd5e9e75d189a2f7996b4664"
+      "sha256": "62fd1e367a9be730f966206cfd3825986b89d949669d46d257dee09802140df4"
     },
     "cpu": {
       "label": "CPU byte contracts",

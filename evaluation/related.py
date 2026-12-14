@@ -460,6 +460,10 @@ GUIDES = {
     "sensorLaws": ("Sensor quorum, order and exclusion", "examples/sensors.laws.kn"),
     "protectedRule": ("Identity under protected reads", "examples/specs/protected.kn"),
     "moduleOdd": ("Checked assembly and literal increments on both CPUs", "docs/proofs/Odd.lean"),
+    "modulePredict": ("Two-register prediction on both CPUs", "docs/proofs/Predict.lean"),
+    "predictRule": ("Weighted sum for the two readings", "examples/specs/predict.kn"),
+    "predictX86": ("Checked x86-64 prediction", "examples/ports/predict-x86_64.kn"),
+    "predictArm": ("Checked AArch64 prediction", "examples/ports/predict-aarch64.kn"),
     "moduleOddLaw": ("Odd signed residue for every input", "proofs/OddLaw.lean"),
     "moduleClamp": ("Clamp certificate on both CPUs", "docs/proofs/Clamp.lean"),
     "moduleInterval": ("Interval certificate on both CPUs", "docs/proofs/Interval.lean"),
@@ -736,6 +740,7 @@ PROGRAMS = ["programDecode", "programLogic", "programReplay", "programCases", "p
 PORTS = [*PROGRAMS, *MONITORS, "cpu", "portCode", "portLaws", "portProof", "portReplay",
          "wordProof", "wordCode", "wordExample", "bitwiseTests", "maskSpec", "maskX86", "maskArm",
          "moduleReader", "arithmeticProof", "arithmeticCheck", "moduleOdd", "moduleOddLaw",
+         "modulePredict", "predictRule", "predictX86", "predictArm",
          "moduleClamp", "moduleInterval", "moduleProof", "moduleCheck", "leanReplay", "moduleCases", "moduleReport", "moduleMask", "moduleVoter",
          "wordWitness", "wordModels", "wordDistinct", "wordReport", "wordTrials", "wordDriver"]
 SCALE_BUILD = ["tailModel", "tailTests", "registerChainModel", "registerChainTests",

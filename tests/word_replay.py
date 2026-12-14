@@ -177,6 +177,37 @@ class Arithmetic(unittest.TestCase):
         law = (ROOT / "proofs/OddLaw.lean").read_text()
         lean_replay.verify(self.work, law, ["Kern.OddLaw.both"])
 
+    def test_checked_prediction(self):
+        spec = EX / "specs/predict.kn"
+        source = spec.read_bytes()
+        ports = compile_pair(self.work, EX / "ports/predict-{cpu}.kn", spec, "predict", ("--strict",))
+        plain = compile_pair(self.work, EX / "predict.kn", spec, "plain", ("--strict",))
+        images = [p.read_bytes() for p in ports]
+        self.assertEqual(images, [p.read_bytes() for p in plain])
+        linux = []
+        h = (2**63-1)//5
+        bounds = (-2**63, -h-1, -h, -1, 0, 1, h, h+1, 2**63-1)
+        for cpu in TARGETS:
+            exe = self.work / f"predict-{cpu}"
+            subprocess.run([ROOT / "kern-cross", "build", EX / f"ports/{exe.name}.kn",
+                            "--strict", "--spec", spec, "--target", cpu, "-o", exe],
+                           timeout=20, check=True)
+            linux.append(exe.read_bytes())
+            prefix = [] if cpu == "x86_64" else ["qemu-aarch64-static"]
+            for x in bounds:
+                for y in bounds:
+                    result = subprocess.run([*prefix, exe, str(x), str(y)], timeout=10,
+                                            capture_output=True, check=True)
+                    expected = 3*min(h,max(-h,x)) - 2*min(h,max(-h,y))
+                    self.assertEqual(result.stdout, f"{expected}\n".encode(), (cpu, x, y))
+        output = self.work / "Predict.lean"
+        report = proof.verify(source, images, linux_images=linux, output=output)
+        self.assertTrue(report["verified"])
+        self.assertEqual(output.read_bytes(), (ROOT / "docs/proofs/Predict.lean").read_bytes())
+        # Changing subtraction to legal addition must still fail the independent rule.
+        for image, change in zip(images, (("4829c8", "4801c8"), ("000001cb", "0000018b")), strict=True):
+            self.reject_trace(self.refuse(image, *change), source, "omega")
+
     def test_monitored_certificates(self):
         for name, (spec, modules, direct) in self.kept.items():
             output = self.work / f"{name.title()}.lean"

@@ -129,7 +129,9 @@ class RawPorts(unittest.TestCase):
                     p = invoke([ROOT / "kern-cross", "check", src, "--target", arch, "--no-solver"],
                                self.work, int(bytes(changed) not in allowed))
                     if p.returncode:
-                        self.assertIn(b"E59", p.stderr)
+                        # One bit turns doubling into addition with a missing operand.
+                        add = "4801c8" if arch == "x86_64" else "0000018b"
+                        self.assertIn(b"E23" if changed.hex() == add else b"E59", p.stderr)
 
     def test_changed_bodies(self):
         # Change double to another valid operation or change the relative

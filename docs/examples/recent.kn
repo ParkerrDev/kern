@@ -8,26 +8,26 @@ table searches {
   29 ^ 49
 }
 
-# Build 15bc956. Median ns per frame rounded after pooling both orders.
+# Build 8ada99d. Median ns per frame rounded after pooling both orders.
 # Engine 0 Node, 1 Chromium, 2 Firefox, 3 WebKit. Peer is the lowest competing median.
 table frames {
   width height engine kern_ns peer_ns
-  960 400 0 106625 260530
-  ^ ^ 1 106667 147500
-  ^ ^ 2 108333 108333
-  ^ ^ 3 166667 133333
-  1535 250 0 84302 131729
-  ^ ^ 1 82500 103333
-  ^ ^ 2 83333 83333
-  ^ ^ 3 125000 108333
-  2400 160 0 67493 99846
+  960 400 0 111807 152963
+  ^ ^ 1 108333 146667
+  ^ ^ 2 ^ 108333
+  ^ ^ 3 133333 133333
+  1535 250 0 83003 111675
+  ^ ^ 1 83333 104167
+  ^ ^ 2 ^ 83333
+  ^ ^ 3 100000 100000
+  2400 160 0 67868 86586
   ^ ^ 1 67500 80833
   ^ ^ 2 66667 66667
-  ^ ^ 3 100000 83333
-  48000 8 0 51718 52346
-  ^ 8 1 50417 51083
-  ^ 8 2 50000 50000
-  ^ 8 3 56667 ^
+  ^ ^ 3 83333 75000
+  48000 8 0 44994 45457
+  ^ 8 1 46000 46333
+  ^ 8 2 45000 45000
+  ^ 8 3 ^ ^
 }
 
 # Find vs glibc, find vs previous Kern, compare vs glibc, compare vs previous Kern.

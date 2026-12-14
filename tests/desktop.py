@@ -114,6 +114,22 @@ class Desktop(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         verify_linux_frame(altered, module, cpu)
 
+    def test_word_proof_prediction_release(self):
+        self.spec = ROOT / "examples/specs/predict.kn"
+        for cpu in MACHINES:
+            self.src = ROOT / f"examples/ports/predict-{cpu}.kn"
+            invoke(KERN, "build", ROOT / "examples/predict.kn", "--target", cpu,
+                   "--strict", "--module", "--spec", self.spec, "-o", self.module)
+            portable = self.module.read_bytes()
+            for system in ("linux", "windows", "macos"):
+                with self.subTest(cpu=cpu, system=system):
+                    self.release(f"{cpu}-{system}", "--word-proof")
+                    image = self.out.read_bytes()
+                    if system == "linux":
+                        verify_linux_frame(image, portable, cpu)
+                    else:
+                        self.assertEqual(image.count(portable), 1)
+
     def test_word_proof_branch_release(self):
         self.spec = ROOT / "examples/specs/odd.kn"
         half = 1 << 62

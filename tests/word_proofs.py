@@ -19,6 +19,12 @@ OPS = {
     "aarch64": (("and x0, x0, x1", "0000018a"), ("orr x0, x0, x1", "000001aa"),
                 ("eor x0, x0, x1", "000001ca"), ("mvn x0, x0", "e00320aa")),
 }
+PAIRS = {
+    "x86_64": (("add rax, rcx", "4801c8"), ("sub rax, rcx", "4829c8"),
+               ("imul rax, rcx", "480fafc1")),
+    "aarch64": (("add x0, x0, x1", "0000018b"), ("sub x0, x0, x1", "000001cb"),
+                ("mul x0, x0, x1", "007c019b")),
+}
 NAMES = ("bit", "bor", "bxor", "bnot")
 
 
@@ -138,10 +144,35 @@ class WordProof(unittest.TestCase):
             result = invoke(self.work, *PORTS[arch], self.output, "5", "8")
             self.assertEqual(result.stdout, b"13\n")
 
+    def test_signed_pairs(self):
+        for arch, operations in PAIRS.items():
+            flags = ("--target", arch)
+            for op, (mnemonic, encoded) in zip("+-*", operations, strict=True):
+                reference = self.work / "ordinary"
+                self.src.write_text(f"fn main()=7{op}(-13)")
+                self.build(self.src, flags, reference)
+                for form, text in (("asm", mnemonic), ("bytes", encoded)):
+                    checked = f'{form}.checked(x,y) "{text}"'
+                    self.assertEqual(self.error("fn main(x,y)=" + checked, *flags), "E30")
+                    self.assertEqual(self.error(f'fn main()={form}.checked(0) "{text}"', *flags), "E23")
+                    self.assertEqual(self.error(f'fn main()={form}.checked(1,true) "{text}"', *flags), "E10")
+                    self.src.write_text(f'fn main()={form}.checked(7,-13) "{text}"')
+                    self.compare(self.src, flags, reference)
+                self.assertEqual(self.error(f'raw fn main(x)=asm(x) "{mnemonic}"', *flags, "--raw"), "E60")
+                for bad in (encoded[:-2], "00"+encoded, encoded+"00", encoded*2):
+                    self.assertIn(self.error(f'fn main()=bytes.checked(1,2) "{bad}"', *flags),
+                                  ("E59", "E64"))
+            port = EX / f"ports/predict-{arch}.kn"
+            overflow = port.read_text().replace("1844674407370955161", "1844674407370955162")
+            self.assertEqual(self.error(overflow, *flags), "E30")
+            wrong = port.read_text().replace(operations[1][0], operations[0][0])
+            self.assertEqual(self.error(wrong, *flags, "--strict", "--spec",
+                                        EX / "specs/predict.kn"), "E34")
+
     def test_instruction_boundary(self):
         for arch, operations in OPS.items():
             flags = ("--target", arch, "--no-solver")
-            allowed = {bytes.fromhex(s) for _, s in operations[:3]}
+            allowed = {bytes.fromhex(s) for _, s in operations[:3] + PAIRS[arch]}
             for original in allowed:
                 for bit in range(8 * len(original)):
                     changed = bytearray(original)

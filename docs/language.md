@@ -508,6 +508,9 @@ Use a normal expression when the same code should run on both targets. An agent 
 | `x-1` | `dec rax` | `48 ff c8` | `sub x0, x0, #1` | `00 04 00 d1` |
 | `0-x` | `neg rax` | `48 f7 d8` | `neg x0, x0` | `e0 03 00 cb` |
 | `x+x` | `add rax, rax` | `48 01 c0` | `add x0, x0, x0` | `00 00 00 8b` |
+| `x+y` | `add rax, rcx` | `48 01 c8` | `add x0, x0, x1` | `00 00 01 8b` |
+| `x-y` | `sub rax, rcx` | `48 29 c8` | `sub x0, x0, x1` | `00 00 01 cb` |
+| `x*y` | `imul rax, rcx` | `48 0f af c1` | `mul x0, x0, x1` | `00 7c 01 9b` |
 | `bit(x,y)` | `and rax, rcx` | `48 21 c8` | `and x0, x0, x1` | `00 00 01 8a` |
 | `bor(x,y)` | `or rax, rcx` | `48 09 c8` | `orr x0, x0, x1` | `00 00 01 aa` |
 | `bxor(x,y)` | `xor rax, rcx` | `48 31 c8` | `eor x0, x0, x1` | `00 00 01 ca` |
@@ -520,6 +523,8 @@ law next(x:i32) = main(x)==x+1
 ```
 
 Kern evaluates each input once, from left to right. The second input goes in `rcx` or `x1`. For example, `asm.checked(x,y) "xor rax, rcx"` and `bytes.checked(x,y) "48 31 c8"` both implement `bxor(x,y)` on x86-64. See the [x86-64](../examples/ports/vote-bits-x86_64.kn) and [ARM64](../examples/ports/vote-bits-aarch64.kn) voters. Supplying the wrong number of inputs gives E23.
+
+For a two-input arithmetic example, the [x86-64](../examples/ports/predict-x86_64.kn) and [AArch64](../examples/ports/predict-aarch64.kn) predictors compute `x+(x-y)*2`. Each clamps its inputs before subtracting. The [independent specification](../examples/specs/predict.kn) uses `3*x-2*y`. Both ports and the [portable expression](../examples/predict.kn) produce identical module bytes for a given CPU. [Replay the proof](word-replay.md#two-register-arithmetic) to check each intermediate result.
 
 The compiler checks the complete byte sequence and submits the corresponding arithmetic or bitwise proof obligation. Every path reaching the instruction must keep its result inside i64. An unrestricted increment fails with E30 at the largest signed input. An unsupported operation gives E59. Invalid hex and misaligned ARM instruction sequences retain E61 and E64. A successful check covers the register operation under the [instruction model](verification.md#two-native-ports). It does not guarantee that the operation is what the author intended. Use independent laws to catch a valid but wrong operation.
 

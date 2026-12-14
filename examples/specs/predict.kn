@@ -1,0 +1,4 @@
+spec(current,previous) = {
+  let h = 1844674407370955161;
+  out == 3*clamp(current,-h,h)-2*clamp(previous,-h,h)
+}

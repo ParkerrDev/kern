@@ -1,0 +1,7 @@
+fn main(current,previous) = {
+  let h = 1844674407370955161;
+  let x = clamp(current,-h,h);
+  let y = clamp(previous,-h,h);
+  let delta = asm.checked(x,y) "sub x0, x0, x1";
+  asm.checked(x,bytes.checked(delta,2) "00 7c 01 9b") "add x0, x0, x1"
+}

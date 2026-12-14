@@ -23,7 +23,7 @@ STRICT = ["--strict", "--laws", "statement.kn"]
 GOALS = ["consistency", "refute", "refute", "refute", "refute",
          "challenge", "consistency", "refute", "refute", "challenge"]
 REVIEW = [
-    ("src/bitwise.s", "", "", "4e4f8d9b27799058d709f6c3fbc557909f87f4281e6b6bb66d501f22f3fa3b9d"),
+    ("src/bitwise.s", "", "", "0f019372d0d1f25bdc353bdcfa3f0838678fc59c0b24a5edf22e59f0e2e9d8f6"),
     ("src/task_expr.s", "", "", "ad9330be2d4b13a877ac1c5fd10d4185aa2aec0f741eed073035c2c223cc3f23"),
     ("src/geometry.s", "", "", "0ac0679ae7575a67ab06efc73da3b36efbf7e76a6b8e1558d33478798ab6f6eb"),
     ("src/icons.s", "", "", "0aad8a1a5af2a1caa5ab1c8208605325572cbaa932fea672a18818669fd2255a"),
@@ -32,7 +32,7 @@ REVIEW = [
     ("src/queries.s", "", "", "3783b05e8f43db86b0bc9322a6d96bfc88556c02b79e7a22694e938045382175"),
     ("src/tables.s", "", "", "72ddd9f0b0fee3af6f70d6117e72412d531f3fd1e2bb450c3a217fa9f95829f8"),
     ("src/lists.s", "", "", "5fc77ba9f59ce4fc6a9ef676f32872ac254aca395d057db4f9e427996d7a3bbf"),
-    ("src/expr.s", "", "", "06087a10e1754c97c7e56bea953d7d4f131e55d2b4fc35d6b1c2ba33979b24f5"),
+    ("src/expr.s", "", "", "3b9af4b6914bc84e5eedac68259f89d9f9ee3a75464d2b589c581d9590755b06"),
     ("src/arm.s", "", "", "7b69fbabd1be0070c934d193e40328bd045310bee0113f3ba4f589437c4426dd"),
     ("src/native.s", "", "", "944a57572960387f80a9d156d655cd4daeb7d914429056c8eb139a1930d2f9f1"),
     ("src/bindings.s", "", "", "d5c0eafdd5948ca9e6283049ed1aa268638d3b01c9a47fd2e620654b87cf0371"),

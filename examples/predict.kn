@@ -1,0 +1,7 @@
+fn main(current,previous) = {
+  let h = 1844674407370955161;
+  let x = clamp(current,-h,h);
+  let y = clamp(previous,-h,h);
+  let delta = x-y;
+  x+delta*2
+}

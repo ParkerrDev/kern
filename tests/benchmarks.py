@@ -82,6 +82,9 @@ class Pilot(unittest.TestCase):
             "examples/raw.kn": 35, "examples/raw-arm.kn": 41,
             "examples/ports/odd-x86_64.kn": 72, "examples/ports/odd-aarch64.kn": 78,
             "proofs/RawPorts.lean": 2084,
+            "examples/predict.kn": 56, "examples/specs/predict.kn": 43,
+            "examples/ports/predict-x86_64.kn": 87, "examples/ports/predict-aarch64.kn": 95,
+            "docs/proofs/Predict.lean": 2890,
             "examples/vote-bits.kn": 19, "examples/vote-bits.laws.kn": 85,
             "examples/specs/vote-bits.kn": 22,
             "examples/ports/vote-bits-x86_64.kn": 58, "examples/ports/vote-bits-aarch64.kn": 68,
@@ -821,15 +824,21 @@ class Pilot(unittest.TestCase):
 
     def test_renderer_matches_published_report(self):
         results = json.loads(Path("docs/recent.json").read_bytes())["renderer"]
-        report = Path("bench/web/README.md").read_text().split("## Paired lane results\n")[1]
+        report = Path("bench/web/README.md").read_text().split("## Four-vector results\n")[1]
         table = [r.strip("| ").split(" | ") for r in report.split("###")[0].splitlines() if r.startswith("|")]
         self.assertEqual(len(results["cases"]), 16)
-        self.assertEqual([r["result"] for r in results["cases"]], ["lower", "lower", "tied", "higher"] * 4)
-        self.assertEqual(len(results["cases"][2]["best_peers"]), 4)
+        expected = ["lower", "lower", "tied", "tied"] * 4
+        expected[11] = "higher"  # WebKit, 2400 × 160
+        self.assertEqual([r["result"] for r in results["cases"]], expected)
+        self.assertEqual((results["bytes"], results["previous_bytes"]), (2738, 2161))
+        self.assertEqual(len(results["cases"][2]["best_peers"]), 6)
+        self.assertEqual(results["cases"][11]["best_peers"], ["AssemblyScript"])
+        demo = results["cases"][1]["median_ms"]
+        self.assertEqual(round(100 * (demo["Kern SIMD"] / demo["15bc956"] - 1), 1), 0.8)
         for case in results["cases"]:
-            if case["width"] != 48000 or case["engine"] not in ("node", "webkit"):
-                continue
-            self.assertGreater(case["median_ms"]["Kern SIMD"], case["median_ms"]["7f138ba"])
+            self.assertEqual(len(case["median_ms"]), 22)
+            if case["engine"] == "webkit":
+                self.assertLess(case["median_ms"]["Kern SIMD"], case["median_ms"]["15bc956"])
         for case, cells in zip(results["cases"], table[2:], strict=True):
             row = dict(zip(table[0], cells, strict=True))
             self.assertEqual(row["Size"], f'{case["width"]} × {case["height"]}')

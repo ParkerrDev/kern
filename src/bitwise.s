@@ -1,17 +1,27 @@
-# Each operation has one encoding per target. Portable calls, checked
-# mnemonics and the full-span literal decoder all use this same table.
+# Checked mnemonics and the full-span literal decoder share one table.
+# Arithmetic rows point at ordinary operators. Only the bitwise rows
+# below word_ops participate in portable named function lookup.
 .section .rodata
+.macro checked_op id, model, host, arm_text, x, a, xsize=3
+    .pushsection .rodata.word
+.Lhost_name\@: .asciz "\host"
+.Larm_name\@: .asciz "\arm_text"
+    .popsection
+    .quad \id,\model,.Lhost_name\@,.Larm_name\@
+    .long \x,\a,\xsize,4
+.endm
 .macro word_op name, smt_op, host, arm_text, x, a
     .pushsection .rodata.word
 .Lid\@: .asciz "v_\name"
 word_\name\()_prefix: .asciz "(sbv_to_int (\smt_op ((_ int_to_bv 64) "
-.Lhost_name\@: .asciz "\host"
-.Larm_name\@: .asciz "\arm_text"
     .popsection
-    .quad .Lid\@,word_\name\()_prefix,.Lhost_name\@,.Larm_name\@
-    .long \x,\a
+    checked_op .Lid\@,word_\name\()_prefix,"\host","\arm_text",\x,\a
 .endm
-.equ WORD_SIZE,40
+.equ WORD_SIZE,48
+checked_ops:
+    checked_op 0,plus_operator,"add rax, rcx","add x0, x0, x1",0xc80148,0x8b010000
+    checked_op 0,minus_operator,"sub rax, rcx","sub x0, x0, x1",0xc82948,0xcb010000
+    checked_op 0,multiply_operator,"imul rax, rcx","mul x0, x0, x1",0xc1af0f48,0x9b017c00,4
 word_ops:
     word_op bit,bvand,"and rax, rcx","and x0, x0, x1",0xc82148,0x8a010000
     word_op bor,bvor,"or rax, rcx","orr x0, x0, x1",0xc80948,0xaa010000
@@ -25,7 +35,7 @@ str word_close, ")))"
 
 # Called after the ordinary instruction vocabulary misses, checked only.
 word_assemble:
-    mov r8d,offset word_ops
+    mov r8d,offset checked_ops
     mov rdx,[arm_target]
 1:  mov rdi,[lexeme]
     mov rsi,[r8+16+rdx*8]
@@ -37,10 +47,14 @@ word_assemble:
     jmp checked_error
 
 word_emit:
+    call word_encoding
+    jmp append_code
+
+word_encoding:
     mov rdx,[arm_target]
     lea rsi,[r8+32+rdx*4]
-    lea ecx,[rdx+3]
-    jmp append_code
+    mov ecx,[r8+40+rdx*4]
+    ret
 
 # invoke_fn has already checked user declarations. The first operand is
 # saved in r14 and the optional second operand in r13.
@@ -106,26 +120,30 @@ word_arity:
     jnz arity
     ret
 
-# The caller has checked the length and the x86 REX prefix. Match every
-# remaining byte and the operand count before assigning the symbolic term.
+# Match the entire instruction, including the fourth byte of x86 IMUL.
+# Reuse the ordinary signed range proof for the arithmetic rows.
 word_decode:
-    mov rdi,rbx
-    mov ebx,offset word_ops
-1:  cmp qword ptr [arm_target],0
+    mov r10,rcx
+    mov r8d,offset checked_ops
+1:  call word_encoding
+    cmp rcx,r10
     jne 2f
-    mov ax,[rdi+1]
-    cmp ax,[rbx+33]
-    je 4f
-    jmp 3f
-2:  mov eax,[rdi]
-    cmp eax,[rbx+36]
-    je 4f
-3:  add rbx,WORD_SIZE
-    cmp rbx,offset word_end
+    mov rdi,rbx
+    repe cmpsb
+    je 3f
+2:  add r8,WORD_SIZE
+    cmp r8,offset word_end
     jb 1b
     jmp checked_error
-4:  call word_arity
-    call next
+3:  mov rbx,r8
+    call word_arity
+    cmp rbx,offset word_ops
+    jae 4f
+    mov r12,r14
+    mov r14,r13
+    mov r13,[rbx+8]
+    jmp .Lchecked_prove
+4:  call next
 word_result:
     mov byte ptr [word_used],1
     mov r8,[rbx+8]
