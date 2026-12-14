@@ -522,3 +522,46 @@ $("order-state").addEventListener("change", drawOrder);
 drawOrder();
 $("session-phase").addEventListener("change", drawSession);
 drawSession();
+
+function showFrame() {
+  const frame = Number($("frame").value);
+  const points = kernData.desktop.travel[frame] / 10000;
+  $("frame-number").textContent = frame;
+  $("travel").textContent = points.toFixed(4) + " pt";
+  $("knob").style.transform = "translateX(" + points + "px)";
+  $("frame").setAttribute("aria-valuetext", `Frame ${frame} of 66, ${points} points`);
+}
+
+function showDesktop() {
+  const name = $("port-program").value;
+  const sizes = kernData.desktop.sizes[name];
+  const labels = {linux: "Linux", macos: "macOS", windows: "Windows"};
+  const notes = {
+    lights: "Drag through 66 recorded frames after a click. Kern computes the spring’s position at 60 steps per second.",
+    clamp: "Values below zero become zero. Values above 100 become 100. Every other input stays unchanged.",
+    median: "Return the middle reading, even if two readings tie. The spec covers all signed 64-bit triples.",
+    interval: "Return 1 when the middle argument lies in the closed interval from the first to the last. Reversed bounds return 0.",
+    odd: "Double the input and add one with 64-bit wraparound. Each CPU uses different checked assembly and literal instruction bytes."
+  };
+  $("port-name").textContent = name;
+  $("port-results").replaceChildren();
+  for (const [system, label] of Object.entries(labels)) {
+    const row = document.createElement("tr");
+    const title = document.createElement("th");
+    title.scope = "row";
+    title.textContent = label;
+    row.append(title);
+    for (const cpu of ["x86_64", "aarch64"]) {
+      const cell = document.createElement("td");
+      cell.textContent = sizes[cpu + "-" + system].toLocaleString("en-US");
+      row.append(cell);
+    }
+    $("port-results").append(row);
+  }
+  $("spring").hidden = name !== "lights";
+  $("port-description").textContent = notes[name];
+}
+$("port-program").addEventListener("change", showDesktop);
+$("frame").addEventListener("input", showFrame);
+showDesktop();
+showFrame();

@@ -1,0 +1,54 @@
+{
+  "revision": "b33935cf87381940562a1baf43ab1da9077ebd38",
+  "url": "https://github.com/ParkerrDev/kern/actions/runs/49214453683",
+  "results": [
+    {
+      "target": "aarch64-linux",
+      "passed": 71,
+      "system": "7.0.0-1020-azure",
+      "cases_sha256": "c243d14a2ef94bc8dfce3a653e69cd8621f3510bbf59979521e9e5597d743470",
+      "job": 151401689118,
+      "runner": "ubuntu-24.04-arm"
+    },
+    {
+      "target": "aarch64-macos",
+      "passed": 71,
+      "system": "24.6.0",
+      "cases_sha256": "95f690e0fe54cf3099b9d06a3ffeb0c4badf52a09ae5c056d95b070c5f1a1ac8",
+      "job": 151401689124,
+      "runner": "macos-15"
+    },
+    {
+      "target": "aarch64-windows",
+      "passed": 71,
+      "system": "11",
+      "cases_sha256": "c918d91afb0cbd9f9f74a3e2d8a0de24cc3932d41d0a0550bc67efae9b0feb48",
+      "job": 151401689093,
+      "runner": "windows-11-arm"
+    },
+    {
+      "target": "x86_64-linux",
+      "passed": 71,
+      "system": "7.0.0-1018-aws",
+      "cases_sha256": "6137ca7e9eea3fe5f28faab138f821bcadc8672f6c6b5036eb3c3ecd4e8ed399",
+      "job": 151401689138,
+      "runner": "ubuntu-24.04"
+    },
+    {
+      "target": "x86_64-macos",
+      "passed": 71,
+      "system": "24.6.0",
+      "cases_sha256": "684f0f62324f34d3637f4650bd9b3b4ca362b994ab7ca4977813a6a006b9e8c0",
+      "job": 151401689089,
+      "runner": "macos-15-intel"
+    },
+    {
+      "target": "x86_64-windows",
+      "passed": 71,
+      "system": "2025Server",
+      "cases_sha256": "5435d806c86f7d5e12574e0d1e54f09e7c40dab2edde2dfeed42752e8e7aa5dc",
+      "job": 151401689103,
+      "runner": "windows-2025"
+    }
+  ]
+}

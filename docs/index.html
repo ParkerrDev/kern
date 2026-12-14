@@ -41,9 +41,9 @@
   <main id="content">
     <div class="hero container">
       <div class="intro">
-        <div class="eyebrow"><i></i>Experimental <b>/</b> Linux x86-64 + ARM64</div>
+        <a class="eyebrow" href="#ports"><i></i>Experimental <b>/</b> Linux · macOS · Windows</a>
         <h1>The perfect programming language for <span>AI agents.</span></h1>
-        <p>The AI agent is the programmer. You set the goal. Your agent writes the code, proves its claims and uses Kern’s machine-readable errors to fix mistakes.</p>
+        <p>You set the rules. Your agent writes compact code, proves the result and can tune individual operations in assembly. Kern checks each build and reports mistakes in JSON.</p>
         <div class="actions">
           <a class="primary" href="#start">Agent setup<svg class="i"><use href="#arrow"/></svg></a>
           <a href="#example">Try a proof<svg class="i down"><use href="#arrow"/></svg></a>
@@ -558,6 +558,46 @@
 
       </details>
     </div>
+
+    <section class="container split" id="ports" aria-labelledby="ports-title">
+      <div>
+        <div class="label">Native applications</div>
+        <h2 id="ports-title">One spec, six builds.</h2>
+        <p>An agent can change the instructions for a different CPU while keeping the same rule for the result.</p>
+        <p>Five console programs passed 71 cases on each of six hosted machines. The compiler runs on x86-64 Linux.</p>
+        <label for="port-program">Compare executable sizes</label>
+        <div class="selectbox">
+          <select id="port-program">
+            <option value="lights">Rune · Lights switch</option>
+            <option value="clamp">Clamp a number</option>
+            <option value="median">Median of three</option>
+            <option value="interval">Interval membership</option>
+            <option value="odd">Odd number · CPU instructions</option>
+          </select>
+          <svg class="i down"><use href="#arrow"/></svg>
+        </div>
+        <a class="textlink" href="https://github.com/ParkerrDev/kern/tree/master/native/desktop">Build for a desktop<svg class="i"><use href="#external"/></svg></a>
+      </div>
+      <div>
+        <div class="panel" id="desktop-panel">
+          <div class="bar"><div class="file"><img src="mark.svg" width="18" height="18" alt=""><span id="port-name">lights</span></div><span>File size in bytes</span></div>
+          <table aria-label="Console executable sizes by operating system and CPU">
+            <thead><tr><th scope="col">Target</th><th scope="col">x86-64</th><th scope="col">ARM64</th></tr></thead>
+            <tbody id="port-results" aria-live="polite"></tbody>
+          </table>
+          <div id="port-detail">
+            <div id="spring"><span aria-hidden="true"><i id="knob"></i></span>
+              <label for="frame">Frame <output id="frame-number" for="frame">6</output></label>
+              <input type="range" id="frame" min="0" max="66" value="6" aria-label="Spring frame after activation">
+              <output for="frame" id="travel">11.4468 pt</output>
+            </div>
+            <p id="port-description"></p>
+          </div>
+        </div>
+        <p class="caption">File sizes include platform headers and alignment. Shared libraries and the Linux window are excluded. <a href="https://github.com/ParkerrDev/kern/actions/runs/49214453683">Native runs</a> · <a href="desktop-replay.json">Receipts</a> · <a href="desktop.csv" download>Download CSV</a></p>
+        <p class="caption">The <a href="https://github.com/ParkerrDev/kern/tree/master/rune">Rune rewrite</a> is in progress. The switch logic runs on all six targets. Its GTK window runs on Linux.</p>
+      </div>
+    </section>
 
     <section class="container split" id="limits">
       <div>
