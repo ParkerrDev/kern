@@ -569,6 +569,20 @@ def check_offline_shader(browser, file, binaries, selected):
           return document.documentElement.scrollWidth <= innerWidth && links.length === 2 &&
             requests.length === 1 && requests[0] === links.find(a => a.download === name).href
         }""", selected)
+        # Both theme declarations and styles must survive offline bundling.
+        backgrounds = set()
+        for scheme in ("light", "dark"):
+            page.emulate_media(color_scheme=scheme)
+            page.wait_for_function("s => matchMedia('(prefers-color-scheme: '+s+')').matches", arg=scheme)
+            actual, declared = page.evaluate("""() => {
+              const root = getComputedStyle(document.documentElement)
+              const meta = [...document.querySelectorAll('meta[name="theme-color"]')]
+              return [root.getPropertyValue('--bg').trim(), meta.filter(m => matchMedia(m.media).matches)
+                .map(m => m.content)]
+            }""")
+            assert actual and declared == [actual]
+            backgrounds.add(actual)
+        assert len(backgrounds) == 2
         with page.expect_download() as saved:
             page.locator(f'a[download="{selected}"]').click()
         assert saved.value.suggested_filename == selected

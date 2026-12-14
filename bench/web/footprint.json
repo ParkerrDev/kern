@@ -66,8 +66,8 @@
     }
   },
   "current": {
-    "bytes": 311259,
-    "sha256": "35357463eff5a8c4219c6d8af08e058215b0c7ffdbe60182ea8f9d6c40384750",
+    "bytes": 311497,
+    "sha256": "322c48a2a8aa4d1d935099142b3b9b1e2310a41955cf9f8b9036c22acfef1d9e",
     "modules": {
       "colors-batch.wasm": {
         "bytes": 586,
