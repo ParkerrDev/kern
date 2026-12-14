@@ -152,6 +152,7 @@ overlaps in this interval the first matching rule applies.
 
 | Condition | Action |
 | --- | --- |
+| Addresses at least 128 bytes apart | Count the copy |
 | Overlap of at most 32 bytes | Count the copy |
 | Length at least 192 and address difference a multiple of 32 | Count the copy |
 | Length at least 576 and addresses at least 32 bytes apart | Count the copy |
@@ -159,10 +160,14 @@ overlaps in this interval the first matching rule applies.
 | Higher destination, length at least 512 and remainder modulo 64 at least 32 | Count the copy |
 | Other overlap | Bypass both the counter and cached AVX decision |
 
-When the address difference is a multiple of 32, aligning stores also
-aligns the loads. To check the distance in either direction the helper
-adds 31 to the unsigned difference. A value through 62 means the two
-addresses are less than a vector apart.
+At a distance of at least 128 bytes, each full group of four AVX
+stores is disjoint from the corresponding group of loads. Groups can
+still overlap other groups, so copy direction still matters. For
+overlapping spans, adding 127 to the unsigned address difference gives
+a value through 254 exactly when the distance is below 128 bytes.
+The same test with 31 and 62 checks for a gap below one vector.
+When the difference is a multiple of 32, aligning stores also aligns
+the loads.
 
 At a cumulative 512 KiB the helper checks CPUID leaf 1 for AVX and
 OSXSAVE, then checks XCR0 for both XMM and YMM state.

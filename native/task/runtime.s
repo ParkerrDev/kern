@@ -179,6 +179,12 @@ tx_copybytes:
     lea rax,[r10-32]
     cmp rax,768-32
     jae .Lcopy_class
+    # At least one full group apart, a 128-byte store group cannot
+    # overlap its own source. Map differences -127 through 127 to
+    # 0 through 254 with wrapping addition.
+    lea r8,[rdx+127]
+    cmp r8,254
+    ja .Lcopy_class
     # A multiple of 32 makes both vector streams align. At 576 bytes
     # also consider unequal offsets at least one vector apart. Adding
     # 31 maps the signed differences from -31 through 31 to 0..62.

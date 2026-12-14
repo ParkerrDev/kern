@@ -26,8 +26,8 @@ python3 -B -m evaluation.micro.copy_intervals build/copies
 ```
 
 Use `--previous PATH` to compare against a retained batch directory
-from `f33782d` (SSE2), `bfb2988` (first AVX path) or `9f24799`
-(descending groups). The runner identifies the control by its pair of pinned
+from `f33782d` (SSE2), `bfb2988` (first AVX path), `9f24799`
+(descending groups) or `fbcb60e` (vector alignment and short overlaps). The runner identifies the control by its pair of pinned
 CPU image and helper hashes, requires exactly one copy of the helper
 in the image, and copies both into the new result. Replay
 requires only the new directory. The warm batches amortize dispatch
@@ -40,6 +40,7 @@ offsets are compiled into the C harness and recorded in the plan.
 
 | Family | Length range in bytes | Distances in bytes |
 | --- | --- | --- |
+| `groups` | 195 to 568 | 127, 128, 129, 147, 181, 189 |
 | `shifts` | 73 to 8,191 | 1, 7, 16, 31, 32, 63 |
 | `lanes` | 319 to 756 | 32, 64, 96, 128, 33, 127 |
 | `boundaries` | 157 to 695 | 8, 29, 32, 60, 96, 145 |

@@ -446,7 +446,7 @@ static int moves(void) {
     copy_hint=offset;
     // Count both directions below the probe threshold. Reset every
     // 256 lengths so even two eligible copies stay below 512 KiB.
-    const Word gaps[]={1,30,31,32,33,63,64,65,96,145,160,224};
+    const Word gaps[]={1,30,31,32,33,63,64,65,96,127,128,129,145,160,224};
     for (Word j=0; j<sizeof gaps/sizeof *gaps; ++j) {
         Word d=gaps[j];
         charged=0;
@@ -455,7 +455,8 @@ static int moves(void) {
                 charged=0;
                 copy_hint=offset;
             }
-            int eligible=n<=d+32 || (d%32==0 && n>=192) || (d>=32 && n>=576);
+            int eligible=d>=128 || n<=d+32 || (d%32==0 && n>=192) ||
+                         (d>=32 && n>=576);
             if (eligible || (n>=512 && n%64>=32)) charged+=n;
             if (shift(base,d,0,n) || copy_hint!=(offset|(charged<<32))) return 81;
             if (eligible || n<128) charged+=n;
@@ -484,14 +485,14 @@ static int moves(void) {
         }
     }
     const Word sizes[]={
-        383,384,385,391,392,393,399,400,401,431,432,433,447,448,449,511,512,513,
+        161,162,187,193,255,256,257,383,384,385,391,392,393,399,400,401,431,432,433,447,448,449,511,512,513,
         767,768,769,895,896,897,1023,1024,1025,1151,1152,1153,4095,4096,4097,
         8191,8192,8193,PAGE-1,PAGE,PAGE+1,PAGE+4096,PAGE+4097
     };
     for (Word i=0; i<sizeof sizes/sizeof *sizes; ++i) {
         Word n=sizes[i];
         // Vary the distance through adjacency and a one-byte overlap.
-        Word dist[]={1,17,31,32,33,63,64,65,96,4095,n-1,n,n+3};
+        Word dist[]={1,17,31,32,33,63,64,65,96,127,128,129,145,4095,n-1,n,n+3};
         for (Word j=0; j<sizeof dist/sizeof *dist; ++j) {
             Word d=dist[j];
             if (shift(base,0,d,n) || shift(base,d,0,n) ||

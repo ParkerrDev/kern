@@ -167,6 +167,14 @@ theorem closeGap (dst src : Nat) (hd : dst+32 ≤ 2^64) (hs : src+32 ≤ 2^64) :
       dst < src+32 ∧ src < dst+32 := by
   omega
 
+/- In an overlap the distance is below the checked length in either
+   direction. This excludes a false short distance across address zero. -/
+theorem closeGroup (dst src n : Nat) (hd : dst+n ≤ 2^64) (hs : src+n ≤ 2^64)
+    (left : dst < src+n) (right : src < dst+n) :
+    (dst + 2^64 - src + 127) % (2^64) ≤ 254 ↔
+      dst < src+128 ∧ src < dst+128 := by
+  omega
+
 theorem sameLane (dst src : Nat) (hs : src < 2^64) :
     (dst + 2^64 - src) % 32 = 0 ↔ dst % 32 = src % 32 := by
   omega

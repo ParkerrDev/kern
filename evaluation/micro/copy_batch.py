@@ -29,6 +29,8 @@ FLAGS = ("-std=c17", "-O3", "-Werror", "-Wall", "-Wextra", "-fno-builtin-memmove
 
 # Each entry pairs the low offset with the distance between the ranges.
 SHIFTS = {
+    "groups": ((195, 203, 218, 227, 247, 259, 299, 343, 397, 455, 493, 537, 568),
+               ((13, 127), (10, 128), (16, 129), (27, 147), (3, 181), (12, 189))),
     "shifts": ((73, 144, 233, 373, 472, 513, 606, 806, 1477, 2189, 3711, 8051, 8191),
                ((5, 1), (0, 7), (15, 16), (2, 31), (16, 32), (0, 63))),
     "boundaries": ((157, 166, 177, 187, 190, 193, 211, 238, 263, 386, 575, 588, 695),
@@ -69,6 +71,8 @@ def schedule(seed, family="standard"):
 
 # Retained process images and the exact copy helpers in those images.
 CONTROLS = {
+    "fbcb60e": ("9e84e6743bf535f77dfd90d15ac4af06ca48ccea054d98af939823a4f9306c88",
+                "af597d5df4e45ca8309faf40c0220d550cefa8d736aafc5ce5c9b2e2a1778f07"),
     "f33782d": ("1e4efcda10944e43b9a092085e6b2ccd03202073530ebd2661bb6e9dcd81201c",
                 "4751338097269db36c0714e8fee35697eba842400f2de447c1b909409e0a89fa"),
     "bfb2988": ("309ac7cb36026c1d38580a042519c74d4276f9071fec62659311e2d4f6ad4124",

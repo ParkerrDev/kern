@@ -239,9 +239,10 @@ the next destination lies below the saved suffix exactly while another
 group remains. `sameLane` relates the low five bits of the address
 difference to equal alignment modulo 32. `closeGap` proves the wrapped
 distance test for checked addresses with at least 32 bytes remaining.
-The model assumes nonwrapping
-addresses, valid ranges and a
-complete read of each block before its first store.
+For overlapping spans, `closeGroup` proves the 128-byte distance test
+even when the length is less than one group. The model assumes
+nonwrapping addresses, valid ranges and a complete read of each block
+before its first store.
 
 The [guarded tests](../tests/slices.c) check the emitted helpers against
 the original byte pattern in both directions, including one-byte shifts and copies at
