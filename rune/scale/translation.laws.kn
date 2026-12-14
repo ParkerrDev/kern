@@ -1,0 +1,26 @@
+law invalid(p, s, policy, moving) =
+  (main(p, s, policy, moving) == -9223372036854775808) ==
+  (p < -2147483648 || p > 2147483647 || s > 7680 ||
+   policy < 0 || policy > 2 || moving < 0 || moving > 1)
+
+law unsnapped(p, s, moving)
+  req -2147483648 <= p <= 2147483647 && s <= 7680 && 0 <= moving <= 1 =
+  main(p, s, 2, moving) == p * if s > 0 { s } else { 480 }
+
+# At exact ties the signed error points away from zero.
+law settled(p, s)
+  req -2147483648 <= p <= 2147483647 && s <= 7680 = {
+  let snapped = main(p, s, 0, 0);
+  let error = snapped - main(p, s, 2, 0);
+  snapped % 4800000 == 0 &&
+  if p < 0 { -2400000 <= error < 2400000 } else { -2400000 < error <= 2400000 }
+}
+
+law precise(p, s)
+  req -2147483648 <= p <= 2147483647 && s <= 7680 = {
+  let snapped = main(p, s, 0, 1);
+  let error = snapped - main(p, s, 2, 1);
+  snapped == main(p, s, 1, 0) && snapped == main(p, s, 1, 1) &&
+  snapped % 75000 == 0 &&
+  if p < 0 { -37500 <= error < 37500 } else { -37500 < error <= 37500 }
+}

@@ -1,0 +1,19 @@
+# One straight linear-light channel and its alpha, scaled by 1000.
+# Lane 0 gives the channel, lane 1 the alpha. Round ties upward once.
+fn color_mix_premul(x, a, y, b, t, lane) =
+  if 0 <= x <= 1000 && 0 <= y <= 1000 && 0 <= a <= 1000 &&
+     0 <= b <= 1000 && 0 <= lane <= 1 {
+    if t <= 0 { if lane == 0 { x } else { a } } else {
+      if t >= 1000 { if lane == 0 { y } else { b } } else {
+        let left = (1000 - t) * a;
+        let right = t * b;
+        let weight = left + right;
+        # Rune collapses interior samples at alpha <= 0.000001.
+        if weight <= 1 { 0 } else {
+          if lane == 1 { (weight + 500) / 1000 } else {
+            (x * left + y * right + weight / 2) / weight
+          }
+        }
+      }
+    }
+  } else { -1 }

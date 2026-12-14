@@ -1,0 +1,14 @@
+fn main(n, p, a, b, c, d, e, f, g, h) = color_hex(n, p, a, b, c, d, e, f, g, h)
+
+# Independent digit oracle. Normalize ASCII case before decoding letters.
+def hex_value(c:int) = {
+  let upper = if c >= 97 { c - 32 } else { c };
+  if 65 <= upper <= 70 { upper - 65 + 10 } else {
+    if 48 <= c <= 57 { c - 48 } else { -1 }
+  }
+}
+
+def hex_byte(x:int, y:int) =
+  if hex_value(x) == -1 || hex_value(y) == -1 { -1 } else {
+    16 * hex_value(x) + hex_value(y)
+  }

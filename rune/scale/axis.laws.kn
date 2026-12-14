@@ -1,0 +1,17 @@
+law invalid(a, b, s, f) =
+  (main(a, b, s, f) == -9223372036854775808) ==
+  (min(a, b) < -2147483648 || max(a, b) > 2147483647 || s > 7680 || f < 0 || f > 2)
+
+law edges(a, b, s)
+  req -2147483648 <= a <= 2147483647 && -2147483648 <= b <= 2147483647 && s <= 7680 = {
+  let left = main(a, b, s, 0);
+  let width = main(a, b, s, 1);
+  let right = main(a, b, s, 2);
+  left == display_translation(a, s, 1, 0) &&
+  right == display_translation(max(a, b), s, 1, 0) &&
+  width >= 0 && left + width == right && (a < b || width == 0)
+}
+
+law adjacent(a, b, c, s) req -2147483648 <= a <= b <= c <= 2147483647 && s <= 7680 =
+  main(a, b, s, 0) + main(a, b, s, 1) == main(b, c, s, 0) &&
+  main(a, b, s, 1) + main(b, c, s, 1) == main(a, c, s, 1)

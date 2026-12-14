@@ -1,0 +1,24 @@
+law shape(n, p, a, b, c, d, e, f, g, h)
+  req p != 35 || (n != 4 && n != 7 && n != 9) =
+  main(n, p, a, b, c, d, e, f, g, h) == -1
+
+law shorthand(a, b, c, d, e, f, g, h) = {
+  let word = main(4, 35, a, b, c, d, e, f, g, h);
+  word == main(7, 35, a, a, b, b, c, c, 0, 0)
+}
+
+law opaque(a, b, c, d, e, f, g, h) =
+  main(7, 35, a, b, c, d, e, f, g, h) == main(9, 35, a, b, c, d, e, f, 70, 70)
+
+law channels(a, b, c, d, e, f, g, h) = {
+  let word = main(9, 35, a, b, c, d, e, f, g, h);
+  let r = hex_byte(a, b);
+  let green = hex_byte(c, d);
+  let blue = hex_byte(e, f);
+  let alpha = hex_byte(g, h);
+  if min(min(r, green), min(blue, alpha)) < 0 {
+    word == -1
+  } else {
+    word == r * 16777216 + green * 65536 + blue * 256 + alpha
+  }
+}

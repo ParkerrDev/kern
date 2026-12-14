@@ -1,0 +1,17 @@
+law distribute(c,b,i,n,s) = {
+  let result = main(c,b,i,n,s);
+  if c < 0 || c > 1114111 || (55296 <= c <= 57343) || i < 0 || i > b ||
+     (c == 10 && i == b) || n < 1 || s < 0 || s > 1 || (s == 1 && n > 1) {
+    result == -2
+  } else {
+    if b+1 == n && b > 0 { result == if c == 10 { -3 } else { i } }
+    else { result == -1 }
+  }
+}
+
+never missing_caret(c,b,i,n,s) = {
+  let target = main(c,b,i,n,s);
+  target >= 0 && target >= n
+}
+
+never secure_fanout(c,b,i,n) = n > 1 && main(c,b,i,n,1) != -2

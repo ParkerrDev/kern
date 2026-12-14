@@ -1,0 +1,15 @@
+# The host supplies normalized selections in document order. The byte
+# accumulator doubles as the test for a preceding nonempty selection.
+fn clip_copy(cut,readonly,secure,written,anchor,focus,field) =
+  if 0 <= cut <= 1 && 0 <= readonly <= 1 && 0 <= secure <= 1 &&
+     written >= 0 && anchor >= 0 && focus >= 0 && 0 <= field <= 2 {
+    if secure == 1 || (cut == 1 && readonly == 1) { -1 } else {
+      let width = max(anchor,focus) - min(anchor,focus);
+      let prefix = int(written != 0 && width != 0);
+      if written <= 9223372036854775807 - width - prefix {
+        let start = written + prefix;
+        let fields = [start + width, start, if cut == 1 { width } else { 0 }];
+        fields[field]
+      } else { -2 }
+    }
+  } else { -2 }

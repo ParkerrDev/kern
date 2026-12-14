@@ -1,0 +1,29 @@
+# Rune layout uses 10000 units per point. With 480 scale ticks per 1x,
+# each device pixel has 4800000 units and a sixty-fourth has 75000.
+fn device_units(p, scale)
+  req -2147483648 <= p <= 2147483647 && scale <= 7680 =
+  p * if scale <= 0 { 480 } else { scale }
+
+# Rune rounds both signs away from zero at a half step.
+fn subpixel(v) req -16492674416640 <= v <= 16492674416640 =
+  ((v + if v < 0 { -37500 } else { 37500 }) / 75000) * 75000
+
+fn display_translation(p, scale, policy, moving) =
+  if -2147483648 <= p <= 2147483647 && scale <= 7680 &&
+     0 <= policy <= 2 && 0 <= moving <= 1 {
+    let v = device_units(p, scale);
+    if policy == 2 { v } else {
+      if policy == 0 && moving == 0 {
+        ((v + if v < 0 { -2400000 } else { 2400000 }) / 4800000) * 4800000
+      } else { subpixel(v) }
+    }
+  } else { -9223372036854775808 }
+
+# Snap both edges. Rounding the extent separately would shift a fixed far edge.
+fn display_axis(first, last, scale, field) =
+  if -2147483648 <= first <= 2147483647 && -2147483648 <= last <= 2147483647 &&
+     scale <= 7680 && 0 <= field <= 2 {
+    let start = subpixel(device_units(first, scale));
+    let end = subpixel(device_units(max(first, last), scale));
+    if field == 0 { start } else { if field == 1 { end - start } else { end } }
+  } else { -9223372036854775808 }

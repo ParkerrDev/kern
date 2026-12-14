@@ -58,11 +58,14 @@ Each row is a piece of an upstream library. The tests exercise external laws and
 | [Focus](focus) | Tab and Shift+Tab order, roving groups, wrapping and host exits |
 | [Controls](controls) | Switch, toggle, checkbox and button activation |
 | [Accessibility](a11y) | Properties of resolved controls |
+| [Scale](scale) | Translation policies and two-edge pixel snapping in fixed point |
+| [Color](color) | Hex color parsing and premultiplied linear-light interpolation |
 | [Paint](paint/paint.kn) | Rounded containment and premultiplied source-over |
 | [Damage](damage) | Scroll copy regions and dirty coverage |
 | [Image](image) | Whole-pixel placement at rest |
 | [Scroll](scroll) | Reveal and center in a clipped vertical viewport |
 | [Text](text) | Caret offsets across one change to displayed text |
+| [Clipboard](clipboard) | Plain-text copy and cut plans, sanitization and multi-caret paste routing |
 | [Editing](edit) | Two-caret edits and selection snapping |
 
 Run `make rune-test` with Z3 and `qemu-aarch64-static` installed. The [shared harness](harness.py) builds libraries with strict public laws for x86-64 and ARM64 Linux. The integrated scene uses an exact spec. Its tests also link and call the same bridge used by GTK. They run without a window or a Rust checkout.

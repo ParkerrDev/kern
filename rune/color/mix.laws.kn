@@ -1,0 +1,27 @@
+law reject(x, a, y, b, t, i)
+  req min(min(x, y), min(a, b)) < 0 || max(max(x, y), max(a, b)) > 1000 ||
+      i < 0 || i > 1 =
+  main(x, a, y, b, t, i) == -1
+
+law endpoints(x, a, y, b, t)
+  req 0 <= x <= 1000 && 0 <= y <= 1000 && 0 <= a <= 1000 &&
+      0 <= b <= 1000 && (t <= 0 || t >= 1000) =
+  main(x, a, y, b, t, 0) == (if t <= 0 { x } else { y }) &&
+  main(x, a, y, b, t, 1) == (if t <= 0 { a } else { b })
+
+law alpha(x, a, y, b, t)
+  req 0 <= x <= 1000 && 0 <= y <= 1000 && 0 <= a <= 1000 &&
+      0 <= b <= 1000 && 0 < t < 1000 =
+  -500 < main(x, a, y, b, t, 1) * 1000 - (a * 1000 + (b - a) * t) <= 500
+
+law channel(x, a, y, b, t)
+  req 0 <= x <= 1000 && 0 <= y <= 1000 && 0 <= a <= 1000 &&
+      0 <= b <= 1000 && 0 < t < 1000 = {
+  let c = main(x, a, y, b, t, 0);
+  let w = a * 1000 + (b - a) * t;
+  let error = (c - x) * w - (y - x) * b * t;
+  if w <= 1 { c == 0 } else { -w < 2 * error <= w }
+}
+
+law fade(x, y, t) req 0 <= x <= 1000 && 0 <= y <= 1000 && 0 < t < 1000 =
+  main(x, 1000, y, 0, t, 0) == x
