@@ -8128,6 +8128,348 @@ const kernData = {
         "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 9H7L13 4V20L7 15H3ZM17 9Q20 12 17 15M20 6Q24 12 20 18\"/></svg>"
       }
     },
+    "integerQueries": {
+      "all": {
+        "brief": "Table t has integer columns id, dept, qty. Return values in source order unless sorted. Break ties by first occurrence. Return all rows.",
+        "scores": {
+          "Kern": [
+            2,
+            2,
+            2,
+            31,
+            31,
+            33
+          ],
+          "Kern named": [
+            6,
+            5,
+            6,
+            35,
+            34,
+            37
+          ],
+          "SQLite": [
+            8,
+            8,
+            8,
+            37,
+            37,
+            39
+          ]
+        },
+        "source": {
+          "Kern": "t *",
+          "Kern named": "query q{t *}",
+          "SQLite": "select * from t order by rowid"
+        }
+      },
+      "size": {
+        "brief": "Table t has integer columns id, dept, qty. Return values in source order unless sorted. Break ties by first occurrence. Count all rows.",
+        "scores": {
+          "Kern": [
+            3,
+            3,
+            3,
+            32,
+            32,
+            34
+          ],
+          "Kern named": [
+            6,
+            6,
+            7,
+            35,
+            35,
+            38
+          ],
+          "SQLite": [
+            5,
+            5,
+            6,
+            34,
+            34,
+            37
+          ]
+        },
+        "source": {
+          "Kern": "t count()",
+          "Kern named": "query q{t count()}",
+          "SQLite": "select count(*) from t"
+        }
+      },
+      "sort": {
+        "brief": "Table t has integer columns id, dept, qty. Return values in source order unless sorted. Break ties by first occurrence. Sort by quantity descending then department ascending.",
+        "scores": {
+          "Kern": [
+            6,
+            6,
+            8,
+            39,
+            39,
+            43
+          ],
+          "Kern named": [
+            10,
+            10,
+            12,
+            43,
+            43,
+            47
+          ],
+          "SQLite": [
+            12,
+            12,
+            15,
+            45,
+            45,
+            50
+          ]
+        },
+        "source": {
+          "Kern": "t * -qty +dept",
+          "Kern named": "query q{t * -qty +dept}",
+          "SQLite": "select * from t order by qty desc,dept,rowid"
+        }
+      },
+      "range": {
+        "brief": "Table t has integer columns id, dept, qty. Return values in source order unless sorted. Break ties by first occurrence. Return id and qty for quantities from -2 through 3, highest quantity first.",
+        "scores": {
+          "Kern": [
+            14,
+            14,
+            18,
+            56,
+            56,
+            62
+          ],
+          "Kern named": [
+            18,
+            18,
+            22,
+            60,
+            60,
+            66
+          ],
+          "SQLite": [
+            20,
+            20,
+            23,
+            62,
+            62,
+            67
+          ]
+        },
+        "source": {
+          "Kern": "t ?qty>=-2 ?qty<4 id qty -qty",
+          "Kern named": "query q{t ?qty>=-2 ?qty<4 id qty -qty}",
+          "SQLite": "select id,qty from t where qty between -2 and 3 order by qty desc,rowid"
+        }
+      },
+      "exclude": {
+        "brief": "Table t has integer columns id, dept, qty. Return values in source order unless sorted. Break ties by first occurrence. Return qty and dept outside department -1 where id is at most 10.",
+        "scores": {
+          "Kern": [
+            11,
+            11,
+            16,
+            52,
+            52,
+            60
+          ],
+          "Kern named": [
+            15,
+            15,
+            20,
+            56,
+            56,
+            64
+          ],
+          "SQLite": [
+            18,
+            18,
+            23,
+            59,
+            59,
+            67
+          ]
+        },
+        "source": {
+          "Kern": "t ?dept!=-1 ?id<=10 qty dept",
+          "Kern named": "query q{t ?dept!=-1 ?id<=10 qty dept}",
+          "SQLite": "select qty,dept from t where dept!=-1 and id<=10 order by rowid"
+        }
+      },
+      "match": {
+        "brief": "Table t has integer columns id, dept, qty. Return values in source order unless sorted. Break ties by first occurrence. Return department 2 rows with id above 3.",
+        "scores": {
+          "Kern": [
+            10,
+            10,
+            11,
+            46,
+            46,
+            47
+          ],
+          "Kern named": [
+            14,
+            13,
+            15,
+            50,
+            49,
+            51
+          ],
+          "SQLite": [
+            16,
+            16,
+            17,
+            52,
+            52,
+            53
+          ]
+        },
+        "source": {
+          "Kern": "t ?id>3 ?dept=2 *",
+          "Kern named": "query q{t ?id>3 ?dept=2 *}",
+          "SQLite": "select * from t where id>3 and dept=2 order by rowid"
+        }
+      },
+      "counts": {
+        "brief": "Table t has integer columns id, dept, qty. Return values in source order unless sorted. Break ties by first occurrence. Count rows and present quantities where id is negative.",
+        "scores": {
+          "Kern": [
+            11,
+            11,
+            12,
+            46,
+            46,
+            49
+          ],
+          "Kern named": [
+            14,
+            14,
+            15,
+            49,
+            49,
+            52
+          ],
+          "SQLite": [
+            14,
+            14,
+            15,
+            49,
+            49,
+            52
+          ]
+        },
+        "source": {
+          "Kern": "t ?id<0 count() count(qty)",
+          "Kern named": "query q{t ?id<0 count() count(qty)}",
+          "SQLite": "select count(*),count(qty) from t where id<0"
+        }
+      },
+      "summary": {
+        "brief": "Table t has integer columns id, dept, qty. Return values in source order unless sorted. Break ties by first occurrence. Return the sum, minimum, maximum and count of quantities, then row count.",
+        "scores": {
+          "Kern": [
+            19,
+            19,
+            23,
+            60,
+            60,
+            66
+          ],
+          "Kern named": [
+            22,
+            22,
+            27,
+            63,
+            63,
+            70
+          ],
+          "SQLite": [
+            21,
+            21,
+            26,
+            62,
+            62,
+            69
+          ]
+        },
+        "source": {
+          "Kern": "t sum(qty) min(qty) max(qty) count(qty) count()",
+          "Kern named": "query q{t sum(qty) min(qty) max(qty) count(qty) count()}",
+          "SQLite": "select sum(qty),min(qty),max(qty),count(qty),count(*) from t"
+        }
+      },
+      "departments": {
+        "brief": "Table t has integer columns id, dept, qty. Return values in source order unless sorted. Break ties by first occurrence. Return each department, total quantity and row count, highest total first.",
+        "scores": {
+          "Kern": [
+            11,
+            11,
+            15,
+            50,
+            50,
+            56
+          ],
+          "Kern named": [
+            15,
+            15,
+            19,
+            54,
+            54,
+            60
+          ],
+          "SQLite": [
+            22,
+            22,
+            28,
+            61,
+            61,
+            69
+          ]
+        },
+        "source": {
+          "Kern": "t dept sum(qty) count() -sum_qty",
+          "Kern named": "query q{t dept sum(qty) count() -sum_qty}",
+          "SQLite": "select dept,sum(qty),count(*) from t group by dept order by 2 desc,min(rowid)"
+        }
+      },
+      "groups": {
+        "brief": "Table t has integer columns id, dept, qty. Return values in source order unless sorted. Break ties by first occurrence. Group by department and quantity. Return minimum id, dept, qty, maximum id and row count. Order by count descending, dept ascending then qty descending.",
+        "scores": {
+          "Kern": [
+            17,
+            17,
+            23,
+            73,
+            73,
+            85
+          ],
+          "Kern named": [
+            21,
+            21,
+            27,
+            77,
+            77,
+            89
+          ],
+          "SQLite": [
+            29,
+            29,
+            36,
+            85,
+            85,
+            98
+          ]
+        },
+        "source": {
+          "Kern": "t min(id) dept qty max(id) count() -count +dept -qty",
+          "Kern named": "query q{t min(id) dept qty max(id) count() -count +dept -qty}",
+          "SQLite": "select min(id),dept,qty,max(id),count(*) from t group by dept,qty order by 5 desc,2,3 desc"
+        }
+      }
+    },
     "storage": {
       "single": {
         "rows": 1,

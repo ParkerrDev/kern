@@ -6,6 +6,7 @@ from pathlib import Path
 from statistics import median
 
 DIGESTS = {
+    "query-tokens.csv": "46365e6a97ddbf1909bf8d0aa4694cca4fdc7097381340f9d5c09bcabf8170e4",
     "icon-optimized.csv": "c2fa23c86bab557631f7d4d3ca0aac83e893aa97adfa60d159f300f704936293",
     "table-storage.csv": "0c5242f23aabb24cac4cd55c66d1a10cb7b622587c69cdcfd95f4534ecb2527b",
     "table-decode.csv": "85417d1b6b107230154388b65f5751b9e891865dc86dbca849b9810227b21263",
@@ -72,3 +73,19 @@ def storage():
     if any("paired" not in entry for entry in tables.values()):
         raise ValueError("incomplete reader comparisons")
     return {"storage": tables, "storedQueries": queries}
+
+
+def integer_queries(encodings):
+    result = {}
+    for row in report("query-tokens.csv"):
+        name = row["case"]
+        item = result.setdefault(name, {"brief": row["brief"], "scores": {}, "source": {}})
+        label = row["format"]
+        if label in item["scores"] or row["brief"] != item["brief"]:
+            raise ValueError(f"inconsistent query comparison for {name}")
+        item["source"][label] = row["source"]
+        item["scores"][label] = [int(row[prefix + key]) for prefix in ("", "task_") for key in encodings]
+    for name, item in result.items():
+        if set(item["scores"]) != {"Kern", "Kern named", "SQLite"}:
+            raise ValueError(f"missing query sources for {name}")
+    return result

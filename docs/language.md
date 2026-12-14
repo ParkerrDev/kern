@@ -111,6 +111,18 @@ A header names 1 to 64 columns. Each of the next 1 to 256 lines supplies one sig
 
 The [table](../examples/rates.kn) and [list](../examples/prices.kn) examples satisfy the [same independent specification](../examples/specs/prices.kn) and produce identical executable bytes on each target. Run `make table-test` for comparisons against source data, invalid rows, a 64 by 256 table, and a [Lean model](../proofs/Tables.lean) of cell placement and copying. The model assumes correctly parsed rows. Use the [forms reader](../forms/table.md) for mixed types, nulls and larger tables.
 
+### Native integer queries
+
+```kern
+query totals { rates district sum(fee) -sum_fee }
+query first { totals ?district=1 sum_fee }
+law total() = first_sum_fee[0] == 20
+```
+
+A query reads a previous integer table or query. Here the first declaration groups the rates above by district, sums the fees and sorts by decreasing total. The second selects district 1. Queries keep source order for ties and reject signed overflow at every step of a sum. A zero-row projection has no valid indices. A count over all matching rows can be zero. A sum or extremum that would return null requires the forms reader.
+
+See the [query syntax and verified example](../forms/query.md) for filters, projections, grouping, sort keys and limits. Run `make table-test` to compare 70 results with SQLite, replay the [Lean model](../proofs/Queries.lean) and check invalid programs.
+
 ### Checked bounds
 
 ```kern

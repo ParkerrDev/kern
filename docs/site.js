@@ -606,14 +606,42 @@ function drawStorage() {
   drawBars($("form-bars"), ranked, ranked.at(-1)[1], metric ? readTime : value => value.toLocaleString("en-US"));
 }
 
+function drawIntegerQuery() {
+  const {integerQueries, encodings} = kernData.forms;
+  const selected = integerQueries[$("form-case").value];
+  const samples = selected ? [selected] : Object.values(integerQueries);
+  const brief = $("include-brief").checked;
+  const index = $("form-encoding").selectedIndex + (brief ? encodings.length : 0);
+  const rows = Object.keys(samples[0].scores).map(label => [
+    label, samples.reduce((n, item) => n + item.scores[label][index], 0)
+  ]).sort((a, b) => a[1] - b[1]);
+  $("form-title").textContent = brief ? "Brief and query" : "Query only";
+  $("query-source").hidden = !selected;
+  $("query-brief").hidden = !selected;
+  if (selected) {
+    $("query-brief").textContent = selected.brief;
+    $("query-source").textContent = selected.source["Kern named"] + "\n\n" + selected.source.SQLite;
+  }
+  const differences = samples.map(({scores}) => scores["Kern named"][index] - scores.SQLite[index]);
+  const shorter = differences.filter(n => n < 0).length;
+  const equal = differences.filter(n => n === 0).length;
+  $("form-note").textContent = selected ?
+    "Both queries receive the same table. SQLite uses rowid where the task requires a stable order." :
+    `Named Kern queries used fewer tokens on ${shorter} tasks, tied on ${equal} and used more on ${samples.length - shorter - equal}. Select a task to see both queries.`;
+  drawBars($("form-bars"), rows, rows.at(-1)[1], value => value.toLocaleString("en-US"));
+}
+
 function drawForms() {
   const kind = $("form-kind").value;
   const stored = kind === "storage";
   const query = kind === "queries";
+  const integer = kind === "integer";
+  for (const id of ["integer-intro", "integer-link", "integer-method", "brief-label"]) $(id).hidden = !integer;
+  $("query-brief").hidden = true;
   for (const id of ["storage-method", "storage-intro"]) $(id).hidden = !stored;
   for (const id of ["query-method", "query-intro", "query-source"]) $(id).hidden = !query;
   $("storage-link").hidden = !stored && !query;
-  for (const id of ["token-method", "form-intro", "outline-link", "list-note"]) $(id).hidden = stored || query;
+  for (const id of ["token-method", "form-intro", "outline-link", "list-note"]) $(id).hidden = stored || query || integer;
   $("icon-example").hidden = kind !== "icon";
   if (query) return drawStoredQuery();
   if (stored) {
@@ -622,6 +650,7 @@ function drawForms() {
   }
   $("forms-title").textContent = "How many tokens?";
   $("form-unit").textContent = "Total tokens · fewer is better";
+  if (integer) return drawIntegerQuery();
   const cases = kernData.forms.cases[kind];
   const selection = $("form-case").value;
   const all = Object.values(cases);
@@ -685,6 +714,16 @@ function pickForm() {
     $("form-case").value = "tokens";
     return drawForms();
   }
+  if (kind === "integer") {
+    const labels = {all: "All rows", size: "Count all rows", sort: "Sort by quantity and department",
+      range: "Quantities from -2 to 3", exclude: "Exclude a department", match: "Match two conditions",
+      counts: "Count negative IDs", summary: "Quantity summary", departments: "Totals by department",
+      groups: "Group by department and quantity"};
+    const names = Object.keys(kernData.forms.integerQueries);
+    $("form-case").replaceChildren(new Option(`All ${names.length} queries`, ""),
+      ...names.map(name => new Option(labels[name], name)));
+    return drawForms();
+  }
   const names = Object.keys(kernData.forms.cases[kind]);
   $("form-case").replaceChildren(new Option(`All ${names.length} examples`, ""),
     ...names.map(name => new Option(name.replaceAll("_", " "), name)));
@@ -704,6 +743,7 @@ for (const [name, drawing] of Object.entries(kernData.forms.icons)) {
   });
   $("icon-grid").append(button);
 }
+$("include-brief").addEventListener("change", drawForms);
 $("form-kind").addEventListener("change", pickForm);
 $("form-case").addEventListener("change", drawForms);
 $("form-encoding").addEventListener("change", event => {

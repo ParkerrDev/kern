@@ -194,6 +194,17 @@ The [compiler](src/driver.s) and runtime are written in [assembly](src/kern.s). 
 
 For ARM64 Linux, run `make cross` on x86-64 and add `--target aarch64` to `./kern-cross build`. See the [ARM guide](native/aarch64/README.md) and [native CPU tests](native/cpu/README.md).
 
+### Query integer tables
+
+The [sales example](examples/totals.kn) filters out a refund, groups the remaining sales by district and sorts by total. Its [independent specification](examples/specs/prices.kn) requires 8, 12 and 14 for the first three indices and -1 everywhere else.
+
+```sh
+./kern build examples/totals.kn --spec examples/specs/prices.kn --order --no-solver -o build/totals
+build/totals 1
+```
+
+The program prints `12`. The compiler evaluates the query before generating code. See [query syntax](forms/query.md), [token counts against SQLite](forms/query.md#query-token-study) and the [forms reader](forms) for mixed tables, storage and geometry.
+
 ### Format and debug source
 
 Run `make fmt`, then `build/kernfmt examples/clamp.kn`. The [formatter](native/fmt) writes to standard output. `--check` detects changes without rewriting the file. Use `./kern symbols examples/clamp.kn` for [definitions and types](docs/language.md#definitions-and-types). The [GDB example](docs/language.md#debugging-a-task) shows a local value and its caller.
@@ -210,7 +221,7 @@ The [SM89 programs](native/gpu) include hand-encoded vector addition, reduction,
 
 ### Language limits
 
-Kern supports integers, Booleans, enums, local fixed arrays, contracts, arithmetic laws, bounded folds and [two parallel predicates](docs/language.md#parallel-predicates). It lacks a general heap, a source module system, shared mutable threads, general recursion and a stable ABI. See the [memory and trust model](docs/security.md) and [design references](docs/references.md).
+Kern supports integers, Booleans, enums, local fixed arrays, immutable integer tables and queries, contracts, arithmetic laws, bounded folds and [two parallel predicates](docs/language.md#parallel-predicates). It lacks a general heap, a source module system, shared mutable threads, general recursion and a stable ABI. See the [memory and trust model](docs/security.md) and [design references](docs/references.md).
 
 </details>
 

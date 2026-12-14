@@ -5,6 +5,7 @@ from html.parser import HTMLParser
 import json
 from pathlib import Path
 from statistics import median
+import subprocess
 import sys
 import unittest
 
@@ -38,6 +39,10 @@ class Page(HTMLParser):
 
 
 class Pilot(unittest.TestCase):
+    def test_query_tokens(self):
+        subprocess.run([sys.executable, "-B", "-m", "bench.query_tokens", "--check"],
+                       check=True, timeout=30)
+
     def test_port_sources(self):
         counts = {
             "examples/odd.kn": 57, "examples/odd.laws.kn": 115,

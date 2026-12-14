@@ -67,9 +67,9 @@
     "id": "DATA",
     "goal": "Give lists, typed tables, storage and database queries a compact form that works inside Kern.",
     "evidence": "forms/README.md",
-    "remaining": "Test streaming input, updates and larger independent datasets. Improve text reads and measure full process memory. Expand the CSV, JSON, JSONL and TOON study and pin the Jak grammar before comparison.",
+    "remaining": "Add native text and null handling. Test streaming input, updates and larger independent datasets. Improve text reads and measure full process memory. Expand the CSV, JSON, JSONL and TOON study and pin the Jak grammar before comparison.",
     "status": "OPEN",
-    "progress": "Kern compiles integer tables directly. Tests read all 741 numeric cells on both CPU targets. KTB1 had the lowest median decode time on 4 of 19 tables. Direct queries lowered peak Python allocations on all eight examples compared with reading the full table first. Lean checks the integer encoding, column layout and expanded size models."
+    "progress": "Kern compiles integer tables and queries directly. Tests cover 741 cells and 70 SQLite comparisons on both CPU targets. Named queries used fewer tokens than SQLite on seven of ten tasks. KTB1 had the lowest median decode time on 4 of 19 tables. Direct queries lowered peak Python allocations on all eight examples compared with reading the full table first. Lean checks models for integer encoding, column layout, expansion, checked sums and stable ordering."
   },
   {
     "id": "VECTOR",
@@ -101,7 +101,7 @@
     "evidence": "rune/README.md",
     "remaining": "Verify the complete API, application lifecycle, rendering, accessibility, editing, device services, tools and examples against the pinned source. Track host code separately.",
     "status": "OPEN",
-    "progress": "Lights shares one checked scene across GTK, AppKit and Win32. Library tests cover keyboard focus, pointer capture, gestures and parts of layout, drawing and editing."
+    "progress": "Lights shares one checked scene across GTK, AppKit and Win32. Library tests cover keyboard focus, pointer capture, gestures and parts of layout, drawing, input composition, line justification and texture caching."
   },
   {
     "id": "PORTS",

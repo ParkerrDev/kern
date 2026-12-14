@@ -426,6 +426,7 @@ def form_sizes():
                 raise ValueError(f"stale icon measurement for {name}")
     form_reports.optimized(data["icon"], recount.ENCODINGS)
     return {"encodings": recount.ENCODINGS, "cases": data, "icons": icons,
+            "integerQueries": form_reports.integer_queries(recount.ENCODINGS),
             **form_reports.storage()}
 
 

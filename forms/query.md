@@ -1,5 +1,57 @@
 # Queries
 
+## Compile an integer query
+
+Kern can evaluate a query while compiling a pure program. This example
+drops the refund, groups five sales by district and sorts the three
+totals. The second total is 12.
+
+```kern
+table sales {
+  district fee
+  2 3
+  1 8
+  2 9
+  3 14
+  1 -7
+}
+query totals { sales ?fee>=0 district sum(fee) count() +sum_fee }
+fn main(i) = if 0<=i<len(totals) {totals_sum_fee[i]} else {-1}
+law pair() = totals_count[1]==2
+```
+
+Build [the program](../examples/totals.kn) with a
+[separate specification](../examples/specs/prices.kn) that requires
+8, 12 and 14 at indices 0, 1 and 2, and -1 everywhere else.
+
+```sh
+make kern
+./kern build examples/totals.kn --spec examples/specs/prices.kn --order --no-solver -o build/totals
+build/totals 1
+```
+
+The compiler accepts a preceding [integer table](table.md#compile-an-integer-table)
+or query as input. It evaluates the filters, aggregates and sort keys
+below with signed integers. The result uses the same checked column
+reads and row counts as a table. A projection or grouped result can
+have zero rows. Its columns have length zero and no index is valid.
+A count without groups returns zero when there are no matching rows.
+An empty ungrouped sum or extremum requires null, which the native
+compiler rejects. Use the forms reader for text, nullable data or
+larger inputs.
+
+The program retains only the column read at a variable index. On each
+of six desktop targets, this example produces the same executable bytes
+as a [three-word list](../examples/prices.kn). Run `make desktop-test`
+for the comparisons. The exact specification checks the observable
+answer for every signed index. The [Lean model](../proofs/Queries.lean)
+checks signed prefix sums, filtering and stable insertion by a single
+key. It assumes correctly identified groups and comparison results.
+The parser and compiler implementation remain trusted.
+
+## Mixed tables
+
+
 The forms reader evaluates a query against one earlier table or query.
 Here, filtering out quantities below two leaves three sales. Grouping
 them by region puts north first with a total of ten.
@@ -80,7 +132,7 @@ peak Python allocations with reading all rows first.
 
 ## Limits and checks
 
-Each query body can use up to 8,192 UTF-8 bytes and 16 filters. Results
+Each query body can use up to 8,192 UTF-8 bytes and 16 filters. The native compiler counts whitespace between the braces. Results
 follow the table limits, including unique column names of up to 64
 characters. A column can appear only once in the sort order. The reader
 has no SQL passthrough, joins, writes or arbitrary expressions.
@@ -88,3 +140,47 @@ has no SQL passthrough, joins, writes or arbitrary expressions.
 Call `forms.query.evaluate(body, tables)` with a dictionary of named
 `Table` objects. Run `python3 -B -m unittest discover -s tests -p forms_query.py`
 for SQLite comparisons, limit checks and invalid queries.
+
+## Query token study
+
+The [ten tasks](../bench/query_tokens.py) start with the same three
+integer columns. One task asks for the sum and count per department,
+ordered by total quantity. Equal totals keep their first appearance
+order. SQLite uses the earliest row number to break ties.
+
+```kern
+query q{t dept sum(qty) count() -sum_qty}
+```
+
+```sql
+select dept,sum(qty),count(*) from t group by dept order by 2 desc,min(rowid)
+```
+
+| Tokenizer | Kern body | Kern named | SQLite | Brief and Kern named | Brief and SQLite |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| o200k_base | 104 | 141 | 165 | 522 | 546 |
+| cl100k_base | 104 | 139 | 165 | 520 | 546 |
+| p50k_base | 131 | 170 | 197 | 574 | 601 |
+
+Each total adds ten separately encoded queries. Kern named includes
+`query q{…}`. SQLite uses the SELECT alone. The last two columns
+add the separately encoded task brief to each query. On all three
+tokenizers the named form used fewer tokens on seven tasks, tied on
+one and used more on the row count and summary tasks. The
+[CSV](../docs/query-tokens.csv) includes the exact text, counts and
+hashes of the inputs and ordered results.
+
+The test generates seven tables of 1 to 256 rows with shuffled IDs.
+It compares every ordered result with SQLite, ignoring column names.
+On x86-64 and ARM64 the [compiler test](../tests/native_queries.py)
+compares the executable with a second build that embeds the expected
+values directly. An empty result is checked by row count. This is a
+public syntax study. It excludes data setup, prompts beyond the brief,
+tool calls, retries and execution cost. No agent attempts were measured.
+
+```sh
+make table-test
+.venv/bin/python -B -m bench.query_tokens --check
+```
+
+Use tiktoken 0.14.0 to reproduce the counts.
