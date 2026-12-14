@@ -193,6 +193,18 @@ both between groups and within each group, and swaps the two saved
 widths. Each saved group comes from the original
 input even if it overlaps an interior group.
 
+## Direct pipe output
+
+`pipepool` uses the unordered worker template. Before cloning, the parent
+tests descriptor 1 with `F_GETFL` and `F_GETPIPE_SZ`. Exactly `O_WRONLY`
+and at least 4,096 bytes of pipe capacity enable direct output. Any other
+result leaves the relay in place. Each child inherits the same decision
+at stack offset 84, between the four-byte wait status and the parent PID.
+It closes the spare writer in both modes. In direct mode it skips the
+`dup3` onto stdout. The unused relay reaches EOF when the last spare
+writer closes. The parent still releases the launch gate, joins every PID
+and checks all shared slots. Ordinary `pool` always uses the relay.
+
 ## Checked worker sums
 
 `sumjobs` uses the pool mapping and its existing launch, join and cleanup paths.

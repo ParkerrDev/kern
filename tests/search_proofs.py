@@ -14,12 +14,12 @@ from locate import crc
 
 PINS = {
     "proofs/OrderedSearch.lean": "f0eddafad9eebdfb2a5ce4839923c314f99471b4eb27e213500137378c39d21c",
-    "proofs/Traversal.lean": "40238935c07e1f04a27fbc782b5e4e4c8359375fb09a49ad00b0bfa91a97cb17",
-    "native/task/workers-x86_64.s": "af5fa555cce7127e857ef7b627ea006e00bd68de4aa53287f26cd5c9a4dafef9",
-    "native/task/workers-aarch64.s": "0029afa867c432ff35ff839c97c1af86d5c70d77092b513bbdec54eaaf52e8d7",
+    "proofs/Traversal.lean": "3847b3647e796e4effe71c0828c3b39a9b5300a28a665bbc53a544e4366c48bf",
+    "native/task/workers-x86_64.s": "0fcf63bdb5d0c45504910ef1a6b3680e3dc1c4193d9a2457fcd89fe11efb3d94",
+    "native/task/workers-aarch64.s": "7e79600d8ab89d5899555c1a4708a18f24f6e07ba1d6c4aff78ed02a02f73dc4",
     "native/task/pool-x86_64.s": "7605ac4f619c731c614e387120a60d079ffbe159bbbf1f3d52ddd43a4c324a31",
     "native/task/pool-aarch64.s": "9c20f405c32d53e3227abb40e896ea85dd86da28a673430a2151ff5ada4173f3",
-    "src/task_workers.s": "7d87c8cf7f163b76c6906b90e26a31eb122db07529d14bab76d2b72e2f21fe8e",
+    "src/task_workers.s": "9d343c347c4654728488fa12c2a3a24101afe8a560dd1d377591d25b46acd035",
     "proofs/BlockSearch.lean": "67c23e87713c8a5d2ad2f5d6cda6a1fb1a3245ec3c853e8963d1299716a2cf7a",
     "proofs/SearchBridge.lean": "5839656c45f80c0edd811603f6802963677255e350296018efbd13d35be297a4",
     "proofs/Search.lean": "88cec3e3f4bb2bf80f9f6a6530ede4558f3fe114590d93a3334e773659c55137",
@@ -406,7 +406,7 @@ def kernel(work, lean, checker, equations):
     intro = ["import OrderedSearch", "import SearchBridge", "import BlockSearch", "open Search SearchBridge", "set_option maxRecDepth 4096",
              "set_option maxHeartbeats 3000000"]
     (work/"Observed.lean").write_text("\n".join(intro+equations)+"\n")
-    counts = {"Search":53, "SearchBridge":47, "BlockSearch":15, "Traversal":75, "OrderedSearch":7, "Observed":74}
+    counts = {"Search":53, "SearchBridge":47, "BlockSearch":15, "Traversal":81, "OrderedSearch":7, "Observed":74}
     results = {name: replay(work, lean, checker, name, count) for name, count in counts.items()}
     # Deliberately wrong answers for payload, presence, a prefix link
     # and order. Require the kernel computation to refute every one.

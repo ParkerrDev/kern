@@ -1118,4 +1118,84 @@ theorem save_path (live saved pos n : Nat)
 #print axioms reserve_packet
 #print axioms save_path
 
+/-- A slash-free literal cannot cross from the parent into a child. -/
+theorem prefix_boundary (word parent name : Bytes) (clean : 47 ∉ word) :
+    word.isPrefixOf (parent ++ 47 :: name) = word.isPrefixOf parent := by
+  induction word generalizing parent with
+  | nil => simp
+  | cons c rest ih =>
+    simp only [List.mem_cons, not_or] at clean
+    cases parent with
+    | nil =>
+      have diff : c ≠ 47#8 := Ne.symm clean.1
+      simp [List.isPrefixOf_cons_cons, diff]
+    | cons x xs =>
+      simp only [List.cons_append, List.isPrefixOf_cons_cons, ih xs clean.2]
+
+def componentHit (word : Bytes) : Bytes → Bool
+  | [] => false
+  | c :: tail => (c == 47 && word.isPrefixOf tail) || componentHit word tail
+
+theorem no_separator (word name : Bytes) (clean : 47 ∉ name) :
+    componentHit word name = false := by
+  induction name with
+  | nil => rfl
+  | cons c rest ih =>
+    simp only [List.mem_cons, not_or] at clean
+    have diff : c ≠ 47#8 := Ne.symm clean.1
+    simp [componentHit, diff, ih clean.2]
+
+theorem prefix_child (word parent name : Bytes) (literal : 47 ∉ word) (ordinary : 47 ∉ name) :
+    componentHit word (parent ++ 47 :: name) =
+      (componentHit word parent || word.isPrefixOf name) := by
+  induction parent with
+  | nil =>
+    change (true && word.isPrefixOf name || componentHit word name) = (false || word.isPrefixOf name)
+    rw [no_separator word name ordinary]
+    cases word.isPrefixOf name <;> rfl
+  | cons c rest ih =>
+    rw [List.cons_append, componentHit, componentHit,
+        prefix_boundary word rest name literal, ih, Bool.or_assoc]
+
+/-- Directly emitted leaves need no stack frame, even for repeated names. -/
+theorem leaf_flatten (g : Graph) (p : Policy) (xs : List Cursor)
+    (terminal : ∀ s ∈ xs, next g p s = []) : xs.flatMap (subtree g p) = xs := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    have last := terminal x (by simp)
+    have tail := ih (fun s h => terminal s (by simp [h]))
+    rw [List.flatMap_cons, subtree_split g p x, last, tail]
+    rfl
+
+theorem stream_leaves (g : Graph) (p : Policy) (xs : List Cursor) (direct : Cursor → Bool)
+    (valid : ∀ s ∈ xs, direct s → next g p s = []) :
+    (xs.filter direct ++ (xs.filter (fun s => !direct s)).flatMap (subtree g p)).Perm
+      (xs.flatMap (subtree g p)) := by
+  have perm := (List.filter_append_perm direct xs).flatMap_right (subtree g p)
+  have leaf : ∀ s ∈ xs.filter direct, next g p s = [] := by
+    intro s h
+    obtain ⟨mem, yes⟩ := List.mem_filter.mp h
+    exact valid s mem yes
+  rw [List.flatMap_append, leaf_flatten g p _ leaf] at perm
+  exact perm
+
+theorem leaf_batch (base size queued : Nat) (fits : base + size < 4095) (used : queued ≤ 4096) :
+    let total := base + size + 2
+    let start := if total > 4096 - queued then 0 else queued
+    start + total ≤ 4096 ∧ start + base + 1 + size = start + total - 1 := by
+  dsimp only
+  rcases Decidable.em (base + size + 2 > 4096 - queued) with high | high
+  · rw [ite_eq_left high]
+    constructor <;> omega
+  · rw [ite_eq_right high]
+    constructor <;> omega
+
+#print axioms prefix_boundary
+#print axioms no_separator
+#print axioms prefix_child
+#print axioms leaf_flatten
+#print axioms stream_leaves
+#print axioms leaf_batch
+
 end Traversal

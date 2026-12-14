@@ -13,6 +13,13 @@ task(1) {
   words jump[524288];
   var count;
   var explicit;
+  var direct;
+  var delimiter;
+  var select_type;
+  var size_op;
+  var threshold;
+  var prefix;
+  var negate_prefix;
   var needs_size;
 
   var follow;
@@ -355,6 +362,39 @@ task(1) {
     return 0;
   }
 
+  # Lower simple conjunctions once. A terminal print is the only
+  # allowed action. The generic evaluator handles all other shapes.
+  proc specialize() {
+    delimiter=10;
+    prefix=-1;
+    var pc=0;
+    while pc<count {
+      let op=code[pc];
+      let value=operand[pc];
+      var ok=0;
+      if op==2 || op==4 { ok=1; }
+      if op==7 && select_type==0 { select_type=value; ok=1; }
+      if op>=8 && op<=10 && size_op==0 { size_op=op; threshold=value; ok=1; }
+      if op==16 && prefix<0 && limit[pc]>value+1 && patterns[value]==47 &&
+         findbyte(patterns,value+1,limit[pc]-value-1,47)==limit[pc] {
+        prefix=pc;
+        if pc+1<count && code[pc+1]==3 {
+          negate_prefix=1;
+          pc=pc+1;
+        }
+        ok=1;
+      }
+      if op==11 || op==12 {
+        if pc+1<count && (pc+2!=count || code[pc+1]!=2) { return 0; }
+        if op==12 { delimiter=0; }
+        ok=1;
+      }
+      if ok==0 { return 0; }
+      pc=pc+1;
+    }
+    return 1;
+  }
+
   proc arguments() {
     jobs=16;
     retain=len(handles);
@@ -416,6 +456,7 @@ task(1) {
     }
     stop=i;
     expression(i);
+    direct=specialize();
     var pc=0;
     while pc<count {
       if code[pc]==5 || code[pc]==6 { anchor(pc); }
@@ -512,9 +553,55 @@ task(1) {
     return 0;
   }
 
+  # A contains pattern of the form */literal* with a slash-free literal
+  # matches either inside the parent or at the start of this name.
+  proc starts(begin,size) {
+    let first_byte=operand[prefix]+1;
+    let width=limit[prefix]-first_byte;
+    if size<width || chunk[begin]!=patterns[first_byte] { return 0; }
+    if width==1 || findbytes(chunk,begin,width,patterns,first_byte,width)==begin { return 1; }
+    return 0;
+  }
+
+  # Only workers reorder leaves ahead of subdirectories. Size queries
+  # still need fresh metadata even when another test would reject a name.
+  # A failed speculative lookup or changed type uses ordinary traversal.
+  proc leaf(fd,begin,size,base,tag,eligible,check_prefix) {
+    if size_op!=0 {
+      try childmeta(fd,chunk,begin,size,info) else { return 0; }
+      if bit(info[0],61440)!=tag*4096 { return 0; }
+      let value=info[4];
+      if size_op==8 && value!=threshold || size_op==9 && value>=threshold ||
+         size_op==10 && value<=threshold { return 1; }
+    }
+    if eligible==0 || select_type!=0 && select_type!=tag*4096 { return 1; }
+    if check_prefix!=0 && starts(begin,size)==negate_prefix { return 1; }
+    let total=base+size+2;
+    if total>len(batch)-queued { flush(); }
+    copybytes(batch,queued,path,0,base+1);
+    copybytes(batch,queued+base+1,chunk,begin,size);
+    queued=queued+total;
+    batch[queued-1]=delimiter;
+    return 1;
+  }
+
   # Linux getdents64 has a 19-byte header. Validate record and name
   # lengths against the actual returned byte count before copying.
-  proc unpack(n,searchable) {
+  proc unpack(n,searchable,base,depth,fd) {
+    var fast=0;
+    var check_prefix=0;
+    var eligible=0;
+    if share!=0 && depth>0 && searchable!=0 && direct!=0 && base<4095 &&
+       (size_op==0 || depth<retain) {
+      fast=1;
+      path[base]=47;
+      if depth+1>=minimum { eligible=1; }
+      if prefix>=0 {
+        if contains(prefix,0,base)!=0 {
+          if negate_prefix!=0 { eligible=0; }
+        } else { check_prefix=1; }
+      }
+    }
     var pos=0;
     while pos<n {
       if n-pos<20 { flush(); warn("lfind: truncated directory record"); return 1; }
@@ -527,16 +614,17 @@ task(1) {
       if i==begin || i==end { flush(); warn("lfind: missing directory name"); return 1; }
       let size=i-begin;
       if !(chunk[begin]==46 && (size==1 || size==2 && chunk[begin+1]==46)) {
-        if size+1>len(pending)-top { flush(); warn("lfind: pending names exceed 64 MiB"); return 1; }
-        if live<len(kinds) {
-          var tag=0;
-          if searchable!=0 { tag=chunk[pos+18]; }
-          kinds[live]=tag;
+        var tag=0;
+        if searchable!=0 { tag=chunk[pos+18]; }
+        if fast==0 || tag!=8 && tag!=10 || base+size>=4095 ||
+           leaf(fd,begin,size,base,tag,eligible,check_prefix)==0 {
+          if size+1>len(pending)-top { flush(); warn("lfind: pending names exceed 64 MiB"); return 1; }
+          if live<len(kinds) { kinds[live]=tag; }
+          live=live+1;
+          pending[top]=0;
+          copybytes(pending,top+1,chunk,begin,size);
+          top=top+1+size;
         }
-        live=live+1;
-        pending[top]=0;
-        copybytes(pending,top+1,chunk,begin,size);
-        top=top+1+size;
       }
       pos=end;
     }
@@ -580,7 +668,7 @@ task(1) {
   # A probe can return 2 before it has published any results. Each
   # validated record occupies at least 20 bytes. Reserve a slot even
   # for a record that may turn out to be a leaf or a dot entry.
-  proc read_names(fd,width,searchable,probe) {
+  proc read_names(fd,width,searchable,probe,depth) {
     var consumed=0;
     while true {
       try let n=entries(fd,chunk) else {
@@ -594,7 +682,7 @@ task(1) {
         consumed=consumed+n;
         if consumed>4096 || n/20+live+deferred>len(components) { return 2; }
       }
-      if unpack(n,searchable)!=0 { diagnostic(width,0); return 1; }
+      if unpack(n,searchable,width,depth,fd)!=0 { diagnostic(width,0); return 1; }
     }
     return 0;
   }
@@ -651,7 +739,7 @@ task(1) {
 
   proc children(n,opened,depth) {
     if opened>=0 {
-      let result=read_names(opened,n,1,0);
+      let result=read_names(opened,n,1,0,depth);
       if depth<retain && top>floor[depth] {
         handles[depth]=opened+1;
       } else {
@@ -668,7 +756,7 @@ task(1) {
       diagnostic(n,errno());
       return 1;
     }
-    let status=read_names(fd,n,0,0);
+    let status=read_names(fd,n,0,0,0);
     finish(fd,n);
     return status;
   }
@@ -774,7 +862,7 @@ task(1) {
       # records independently since directory sizes are only hints.
       let prior=live;
       var status=2;
-      if info[4]<=4096 { status=read_names(opened,end,1,1); }
+      if info[4]<=4096 { status=read_names(opened,end,1,1,0); }
       finish(opened,end);
       if status==2 {
         # No result from this directory has been emitted. Discard only
@@ -786,7 +874,11 @@ task(1) {
       }
       if status!=0 { failed=1; }
     }
-    if depth>=minimum { evaluate(n,end,kind); }
+    if depth>=minimum {
+      if direct!=0 && prefix<0 && size_op==0 {
+        if select_type==0 || select_type==kind { output(n,delimiter); }
+      } else { evaluate(n,end,kind); }
+    }
     if kind!=16384 || depth>=maximum { return 0; }
     if depth>=len(floor) { flush(); warn("lfind: directory depth limit"); failed=1; return 0; }
     inodes[depth]=info[6];
@@ -799,7 +891,8 @@ task(1) {
     return 0;
   }
 
-  # Transfer one complete unvisited directory to any available worker.
+  # Wide roots share whole depth-one directories. Staged roots can
+  # share descendants too. The last sibling stays local for progress.
   # The final component offset and every ancestor identity travel with it.
   # At depth six the complete packet needs at most 4255 bytes.
   # Keep high-bit inode values local to avoid a signed conversion.
@@ -845,7 +938,8 @@ task(1) {
         }
         component=width;
         copybytes(path,width,pending,top+1,size);
-        if tag!=4 || share==0 || top==base || give(depth,width+size)==0 {
+        if tag!=4 || share==0 || top==base || deferred==0 && depth>1 ||
+           give(depth,width+size)==0 {
           if visit(depth,width+size,tag)!=0 { depth=depth+1; }
         }
       }
@@ -924,7 +1018,7 @@ task(1) {
     if amount<16 { fail("lfind: truncated work packet"); }
     let depth=i64(load64(packet,0));
     component=i64(load64(packet,8));
-    if depth<2 || depth>6 { fail("lfind: invalid work depth"); }
+    if depth<1 || depth>6 { fail("lfind: invalid work depth"); }
     let start=16+24*depth;
     let n=amount-start;
     if n>4095 || component<1 || component>=n { fail("lfind: invalid work path"); }
@@ -942,7 +1036,7 @@ task(1) {
   }
 
   proc branch(index,width) {
-    if width>1 && deferred>0 { share=1; }
+    if width>1 { share=1; }
     assigned(index,width);
     if share!=0 {
       top=0;
@@ -979,8 +1073,7 @@ task(1) {
           if limit_jobs==0 { result=0; }
           if limit_jobs>1 {
             flush();
-            if deferred>0 { result=pool(limit_jobs,branch); }
-            else { result=workers(limit_jobs,branch); }
+            result=pipepool(limit_jobs,branch);
           }
           if result<0 && deferred>0 { result=branch(0,1); }
           if result<0 {

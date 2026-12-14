@@ -52,9 +52,11 @@ t_workers:
     add qword ptr [stack_budget],32
     call t_sum_adapter
     jmp 8f
-7:  cmp r12,T_POOL
+7:  cmp r12,T_PIPEPOOL
+    je 4f
+    cmp r12,T_POOL
     jne 3f
-    or qword ptr [pool_seen],1
+4:  or qword ptr [pool_seen],1
 8:  cmp qword ptr [arm_target],0
     jne 5f
     mov esi,offset tx_pool
@@ -74,6 +76,11 @@ t_workers:
     mov esi,offset tx_ordered
     mov ecx,tx_ordered_job-tx_ordered
     jmp 4f
+3:  cmp r12,T_PIPEPOOL
+    jne 3f
+    mov esi,offset tx_pipepool
+    mov ecx,tx_pipepool_job-tx_pipepool
+    jmp 4f
 3:  mov esi,offset tx_workers
     mov ecx,tx_worker_job-tx_workers
 4:  call append_code
@@ -81,6 +88,10 @@ t_workers:
 1:  cmp r12,T_ORDERED
     jne 3f
     arm TORDERED
+    jmp 2f
+3:  cmp r12,T_PIPEPOOL
+    jne 3f
+    arm TPIPEPOOL
     jmp 2f
 3:  arm TWORK
 2:  mov rax,r13
@@ -95,7 +106,8 @@ t_workers:
     jmp 9f
 8:  arm TSUM_MERGE
     jmp 9f
-7:
+7:  cmp r12,T_PIPEPOOL
+    je 9f
     cmp r12,T_POOL
     jne 6f
 9:  cmp qword ptr [arm_target],0

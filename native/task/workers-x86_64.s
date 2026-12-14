@@ -1,5 +1,5 @@
 # A bounded snapshot group. No child shares writable memory or an fd
-# table. Only the parent writes the original stdout. Each worker reads
+# table. Only pipepool can keep the original writer. Each worker reads
 # one byte of actual group width before calling the statically bound job.
 .section .rodata
 .macro wg_close slot
@@ -9,7 +9,7 @@
 .endm
 # Ordered groups retain one private reader per live child above the
 # relay buffer. Only the parent owns those readers after startup.
-.macro wg_template ordered
+.macro wg_template ordered,direct=0
     push rbx
     push r12
     push r13
@@ -48,6 +48,25 @@
     syscall
 .else
     js .Lwg_drop_gate\@
+.if \direct
+    # Make one decision before cloning. Never mix split relay writes
+    # with direct records. Require plain O_WRONLY and a real pipe.
+    mov dword ptr [rsp+84],0
+    mov edi,1
+    mov esi,3
+    xor edx,edx
+    mov eax,72
+    syscall
+    cmp rax,1
+    jne .Lwg_mode\@
+    mov esi,1032
+    mov eax,72
+    syscall
+    cmp rax,4096
+    jl .Lwg_mode\@
+    mov dword ptr [rsp+84],1
+.Lwg_mode\@:
+.endif
     xor r12d,r12d
 .Lwg_spawn\@:
 .endif
@@ -248,6 +267,10 @@
     jmp 1b
 2:
 .endif
+.if \direct
+    cmp dword ptr [rsp+84],0
+    jne .Lwg_keep\@
+.endif
     mov edi,[rsp+12]
     mov esi,1
     xor edx,edx
@@ -255,6 +278,7 @@
     syscall
     cmp rax,1
     jne .Lwg_bad_child\@
+.Lwg_keep\@:
     wg_close 12
 1:  mov edi,[rsp]
     lea rsi,[rsp+96]
@@ -296,6 +320,9 @@ tx_worker_job:
 tx_ordered:
     wg_template 1
 tx_ordered_job:
+tx_pipepool:
+    wg_template 0,1
+tx_pipepool_job:
 .purgem wg_template
 .purgem wg_close
 .text

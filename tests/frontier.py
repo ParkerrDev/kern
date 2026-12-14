@@ -9,7 +9,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT/"utilities/lfind.kn"
 PLAN = "let limit_jobs=plan();"
-SPAWN = "result=pool(limit_jobs,branch);"
+SPAWN = "result=pipepool(limit_jobs,branch);"
 LOG = "number(2,deferred); byte(2,32); number(2,limit_jobs); byte(2,10);"
 
 
@@ -55,6 +55,13 @@ def fixtures(work):
     (work/"deep/0/21/child").mkdir()
     (work/"deep/0/21/child/end").touch()
     (work/"deep/0/9/leaf").write_bytes(b"nine")
+    for i in range(12):
+        folder = work/"records"/(str(i) if i % 2 else ".hidden"+str(i))
+        folder.mkdir(parents=True)
+        (folder/"sub").mkdir()
+        for name in (b"plain", b"prefix-a", b".hidden", b"\xff\n", b"sub/.short", b"sub/xyz"):
+            (folder/os.fsdecode(name)).write_bytes(name[:i%5])
+        (folder/"sub/link").symlink_to("../prefix-a")
 
 
 def variants(work):
@@ -62,6 +69,7 @@ def variants(work):
     require(text.count(PLAN)==text.count(SPAWN)==1, "scheduler binding changed")
     observed = text.replace(PLAN, PLAN+"\n          "+LOG)
     yield "ordinary", text
+    yield "generic", text.replace("direct=specialize();", "direct=specialize(); direct=0;")
     publish = "return offer(packet,start+n);"
     delivered = "resume(amount);"
     require(text.count(publish)==text.count(delivered)==1,"packet binding")
@@ -71,7 +79,7 @@ def variants(work):
     yield "exchange",traced
     yield "high",traced.replace("share=1;", "share=1; inodes[0]=-1;")
     yield "observed", observed
-    yield "short", observed.replace(SPAWN, "result=pool(2,branch);")
+    yield "short", observed.replace(SPAWN, "result=pipepool(2,branch);")
     yield "unavailable", observed.replace(SPAWN, "if argc()==0 { "+SPAWN+" }")
     # Repeated short reads force a rollback after several packets.
     packets = observed.replace("buf chunk[65536]", "buf chunk[192]").replace(
@@ -169,6 +177,37 @@ def exercise(work, arch, images):
             verify(execute([*runner,images["ordinary"]],Path(folder),case),case)
             count += 1
 
+    records = files(work,"records")
+    # Test both the specialized worker and the original interpreter with
+    # fresh size metadata, repeated roots, raw bytes and action placement.
+    def info(p):
+        return (work/os.fsdecode(p)).lstat()
+    def regular(p):
+        return not (work/os.fsdecode(p)).is_symlink() and (work/os.fsdecode(p)).is_file()
+    for flags, wanted in (
+        (["-path","*/pre*"], [p for p in records if b"/pre" in p]),
+        (["-path",b"*/\xff*"], [p for p in records if b"/\xff" in p]),
+        (["-path","*/.*"], [p for p in records if b"/." in p]),
+        (["!","-path","*/.*"], [p for p in records if b"/." not in p]),
+        (["-path","*/sub/.*"], [p for p in records if b"/sub/." in p]),
+        (["-mindepth","2","-maxdepth","2"], [p for p in records if p.count(b"/")==2]),
+        (["-type","l","-size","+0"], [p for p in records if p.endswith(b"/link")]),
+        (["-type","f","-size","-3c"], [p for p in records if regular(p) and info(p).st_size<3]),
+        (["-type","f","-size","0c","!","-path","*/.*"],
+         [p for p in records if regular(p) and info(p).st_size==0 and b"/." not in p]),
+        (["!","(","-type","f","-path","*/pre*",")"],
+         [p for p in records if not (regular(p) and b"/pre" in p)]),
+        (["-type","f","-print0","-size","0"], [p for p in records if regular(p)] +
+         [p for p in records if regular(p) and info(p).st_size==0]),
+    ):
+        for mode in ("ordinary","generic"):
+            walk(mode,["-j2","records","records",*flags],wanted*2)
+    args = [*runner,images["exchange"],"-j2","records","-print0"]
+    trial = subprocess.run(args,cwd=work,timeout=30,capture_output=True)
+    require(trial.returncode==0 and Counter(trial.stdout.split(b"\0"))==Counter(records+[b""]), "wide paths")
+    sent = trial.stderr.count(b"A")
+    require(sent>0 and sent==trial.stderr.count(b"a") and len(trial.stderr)==2*sent, "wide transfers")
+    count += 1
     trade = files(work,"trade")
     for mode,flags,want in (
         ("exchange",[],trade),

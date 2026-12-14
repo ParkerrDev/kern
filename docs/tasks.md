@@ -514,11 +514,11 @@ task {
 
 With four workers the program writes A, B, C and D on separate lines in any order. A smaller group prints a prefix of those letters in any order and returns 1. If no worker starts, this example exits 2.
 
-Only task `main` can call `workers(limit,job)`, `ordered(limit,job)`, [`pool(limit,job)`](#sharing-work) or [`sumjobs(limit,job)`](#checked-worker-sums). The limit is an i64 expression. Values outside 1 through 16 trap. The callback must be an earlier task procedure with two i64 parameters and an i64 result. The compiler rejects missing, repeated or unused worker authority and excludes network tasks, raw code and the pure `--parallel` split. A callback cannot launch a nested group.
+Only task `main` can call `workers(limit,job)`, `ordered(limit,job)`, [`pool(limit,job)` or `pipepool(limit,job)`](#sharing-work) or [`sumjobs(limit,job)`](#checked-worker-sums). The limit is an i64 expression. Values outside 1 through 16 trap. The callback must be an earlier task procedure with two i64 parameters and an i64 result. The compiler rejects missing, repeated or unused worker authority and excludes network tasks, raw code and the pure `--parallel` split. A callback cannot launch a nested group.
 
 The parent starts up to the requested number of processes and releases them with their actual width. Each receives a distinct zero-based index below that width. Divide the work by this value so partial startup still covers every input. For example, split a small array of length `m` at `m*i/n` and `m*(i+1)/n` using an exclusive upper bound and checked products.
 
-The three status-returning groups, `workers`, `ordered` and `pool`, use these results.
+The four status-returning groups, `workers`, `ordered`, `pool` and `pipepool`, use these results.
 
 | Result | Meaning |
 | --- | --- |
@@ -531,7 +531,7 @@ Each child starts with its own copy of the task state and descriptor table. Chan
 
 With `workers`, children send stdout through a common pipe. A single successful write of at most 4,096 bytes is contiguous in that pipe. Larger writes or multiple writes per record can interleave. There is no ordering guarantee between workers or between stdout and stderr. With `ordered`, each child has its own stdout pipe. Replacing `workers(4,job)` with `ordered(4,job)` above prints A through D in order when all four start. The parent drains each stream and checks its child in increasing index order. It forwards bytes as they arrive for that index. Pipe capacity bounds how far later children can write ahead. After a failed join or invalid callback result, the parent drains later streams without forwarding them. This lets a later child finish even when its output exceeds pipe capacity. If the output sink itself fails, the parent closes the readers. Output already forwarded stays visible. Standard error remains unordered.
 
-All four forms can wait indefinitely for a blocked child. Keep jobs independent. For example, an earlier job waiting for a later one to finish writing can deadlock when that job fills its pipe. The [worker tests](../tests/workers.py) cover these boundaries, including a simulated partial launch and a terminated child.
+Any group can wait indefinitely for a blocked child. Keep jobs independent. For example, an earlier job waiting for a later one to finish writing can deadlock when that job fills its pipe. The [worker tests](../tests/workers.py) cover these boundaries, including a simulated partial launch and a terminated child.
 
 ## Checked worker sums
 
@@ -561,7 +561,9 @@ The [disk walker](https://github.com/ParkerrDev/slop-lang/blob/master/evaluation
 
 ## Sharing work
 
-Use `pool(limit,job)` when workers can hand off small, independent jobs. It starts a group with the same limits, callback, status and unordered output as `workers`. Each call gets 16 empty slots. Each slot holds one packet of up to 8,192 bytes. Build with `--io --workers`. A task that calls `pool` must use both `offer` and `poll`. A task that calls only `sumjobs` can omit both. Either packet operation requires its counterpart and a pool or sum group (E93).
+Use `pool(limit,job)` when workers can hand off small, independent jobs. It starts a group with the same limits, callback, status and unordered output as `workers`. Each call gets 16 empty slots. Each slot holds one packet of up to 8,192 bytes. Build with `--io --workers`. Both `pool` and `pipepool` require `offer` and `poll`. A task that calls only `sumjobs` can omit both. Either packet operation requires its counterpart and a pool or sum group (E93).
+
+For producers such as [lfind](../utilities/lfind.kn), `pipepool(limit,job)` lets the children write directly to a blocking, write-only Linux stdout pipe. Use one write per complete record or batch of at most 4,096 bytes. Larger writes can interleave. A worker may see a broken pipe directly, so propagate write errors. Do not change the pipe flags during a group. Files, terminals, nonblocking pipes and failed descriptor checks use the ordinary parent relay. Job status, queue checks and launch failure handling stay the same. See the [descriptor checks](../native/task/abi.md#direct-pipe-output).
 
 * `offer(src,n)` copies the first `n` bytes of an ordinary byte buffer into a slot. The length must be an i64 between 1 and both `len(src)` and 8,192 inclusive. An invalid length traps. The result is 1 after publishing a copy and 0 if the attempt found no available slot. A read borrow suffices. You can reuse the source immediately.
 * `poll(dst)` claims a published packet, copies it to the start of `dst`, releases the slot and returns the number of bytes copied. Bytes beyond that prefix are unchanged. Use a writable byte buffer of at least 8,192 bytes (E75), or a mutable borrow of one. A return of 0 means this attempt claimed nothing. Another worker may still be producing work.

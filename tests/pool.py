@@ -1,6 +1,7 @@
 """Check real packet copies, rejected operations, group closure and worker failure."""
 from collections import Counter
 import os
+from pathlib import Path
 import resource
 import select
 import shutil
@@ -154,9 +155,67 @@ class Pool(unittest.TestCase):
         )
         for target in workers.TARGETS:
             self.build(TASK,target,("--io",),"E93")
+            self.build(TASK.replace("pool(", "pipepool("),target,("--io",),"E93")
             for left,right,code in cases:
                 self.assertEqual(TASK.count(left),1)
                 self.build(TASK.replace(left,right),target,error=code)
+                self.build(TASK.replace(left,right).replace("pool(", "pipepool("),target,error=code)
+
+    def test_pipepool_route(self):
+        # Hold a child at a read while we compare its actual output with
+        # the parent's. A relay has a different pipe identity.
+        def route(command, sink, direct):
+            with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=sink, stderr=subprocess.PIPE) as proc:
+                try:
+                    self.assertTrue(select.select([proc.stderr], [], [], 5)[0])
+                    self.assertEqual(os.read(proc.stderr.fileno(), 1), b"R")
+                    child, = Path(f"/proc/{proc.pid}/task/{proc.pid}/children").read_text().split()
+                    self.assertEqual(os.path.samefile(f"/proc/{child}/fd/1", f"/proc/{proc.pid}/fd/1"), direct)
+                    self.assertEqual(proc.communicate(b"x", timeout=5)[1], b"")
+                    self.assertEqual(proc.returncode, 0)
+                finally:
+                    if proc.poll() is None:
+                        proc.kill()
+
+        source = TASK.replace("return i/n;", "byte(2,82); return (read(0,msg,0,1)+i)/(n+1);")
+        route(self.build(source,workers.TARGETS[0]), subprocess.PIPE, False)
+        command = self.build(source.replace("pool(", "pipepool("),workers.TARGETS[0])
+        route(command, subprocess.PIPE, True)
+        with (self.work/"out").open("wb") as target:
+            route(command, target, False)
+        reader, writer = os.pipe2(os.O_NONBLOCK)
+        with os.fdopen(reader,"rb"), os.fdopen(writer,"wb") as pipe:
+            route(command, pipe, False)
+
+    def test_pipepool_records(self):
+        source = """task {
+          buf msg[8192];
+          proc job(i,n) {
+            var k=0;
+            while k<4096 { msg[k]=i; k=k+1; }
+            var frame=0;
+            while frame<17 { write(1,msg,0,4096); frame=frame+1; }
+            if i==0 && offer(msg,1)!=0 && poll(msg)!=1 { return 1; }
+            return i/n;
+          }
+          proc main() { return pipepool(8,job); }
+        }"""
+        expected = Counter({bytes([i])*4096:17 for i in range(8)})
+        for target in workers.TARGETS:
+            for flags in PROFILES:
+                cmd = self.build(source,target,flags)
+                data = self.check(cmd)
+                self.assertEqual(Counter(data[i:i+4096] for i in range(0,len(data),4096)),expected)
+                with (self.work/"saved").open("wb") as sink:
+                    self.check(cmd,stdout=sink)
+                data = (self.work/"saved").read_bytes()
+                self.assertEqual(Counter(data[i:i+4096] for i in range(0,len(data),4096)),expected)
+                with open("/dev/full","wb") as sink:
+                    trial = subprocess.run(cmd,stdout=sink,stderr=subprocess.PIPE,timeout=12)
+                    self.assertEqual(trial.returncode,2)
+                    self.assertTrue(trial.stderr and not trial.stderr.replace(workers.TRAP,b""))
+            pending = TASK.replace("pool(", "pipepool(").replace("return i/n;", "return offer(msg,1)-1+i/n;")
+            self.check(self.build(pending,target),2,workers.TRAP)
 
     def test_size_and_drain(self):
         for target in workers.TARGETS:

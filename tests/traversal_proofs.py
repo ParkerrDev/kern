@@ -14,12 +14,12 @@ import tempfile
 from listing_proofs import ROOT, CONTRACT, digest, need, run
 
 SOURCE = ROOT / "utilities/lfind.kn"
-SUBJECT = "3740c14562747397e3eff688fd0e352accbb9017fbb716f3ea3cadc6f7c6613b"
+SUBJECT = "cf3167bca9eb10fdd3744dc93c2c56f0e1af29f34bcc27b1bc4347e59fe63a53"
 LEAN = ROOT / "proofs/Traversal.lean"
 SECTIONS = {
     "LAW-013": ("0de5115a904b25e0b69fd32f160f8265ff364bf4d03259928086ba8f9df917e7",
                 ["suffix", "match_tail", "contains", "anchor", "anchored", "bracket", "step", "glob",
-                 "unpack", "read_names", "children", "ancestor",
+                 "specialize", "starts", "leaf", "unpack", "read_names", "children", "ancestor",
                  "release", "discard", "acquire", "prepare", "defer_entry", "visit", "walk",
                  "deepen", "plan", "give", "assigned", "resume", "branch", "main"]),
     "LAW-014": ("36de700feee944172ce9baea8970bf68521c7ef0e092a53a4526d062b8ceb7fd",
@@ -56,7 +56,7 @@ PROBE = """
       let operation=arg(1,item);
       if is(item,operation,"@packet") {
         let amount=read(0,chunk,0,len(chunk));
-        if unpack(amount,0)!=0 { return 1; }
+        if unpack(amount,0,0,0,0)!=0 { return 1; }
         write(1,pending,0,top);
         return 0;
       }
@@ -66,7 +66,7 @@ PROBE = """
         if is(item,operation,"@none") { enabled=0; }
         if is(item,operation,"@edge") { live=len(kinds)-3; }
         let origin=live;
-        if unpack(amount,enabled)!=0 { return 1; }
+        if unpack(amount,enabled,0,0,0)!=0 { return 1; }
         byte(1,live-origin);
         var stop_at=live;
         if stop_at>len(kinds) { stop_at=len(kinds); }
@@ -377,7 +377,7 @@ def kernel(work, lean, checker, data, bindings):
         (work/(name+".replay")).write_bytes(log)
         return used
 
-    checked = replay("Traversal", 75)
+    checked = replay("Traversal", 81)
     intro = ["import Traversal", "open Traversal", "set_option maxRecDepth 4096",
              "set_option maxHeartbeats 3000000"]
     checks = ["#check "+name for name in checked]
@@ -396,6 +396,8 @@ def kernel(work, lean, checker, data, bindings):
         "example : matchTail [47,102] [102] = true := by decide",
         "example : anchored [fun b => b == 97] [97,98] = true := by decide",
         "example : anchored [fun _ => true, fun _ => true] [97] = true := by decide",
+        "example : componentHit [46] [97,47,46,120,47,98] = false := by decide",
+        "example : componentHit [97,98] [47,97,47,98] = true := by decide",
     ]
     (work/"Rejected.lean").write_text("\n".join(intro+bad)+"\n")
     p = run(work, [lean, "-j1", "-t0", "Rejected.lean"], code=1)

@@ -7,7 +7,7 @@
     svc #0
 .endm
 // Ordered mode adds 16 private readers at offset 4192.
-.macro wg_template ordered
+.macro wg_template ordered,direct=0
     sub sp,sp,#1,lsl #12
     sub sp,sp,#(96+64*\ordered)
     mov x10,x0
@@ -42,6 +42,26 @@
     svc #0
 .else
     tbnz x0,#63,.Lwg_drop_gate\@
+.if \direct
+    // Decide once for the whole group. Check F_GETFL and F_GETPIPE_SZ.
+    str wzr,[sp,#84]
+    mov x0,#1
+    mov x1,#3
+    mov x2,#0
+    mov x8,#25
+    svc #0
+    cmp x0,#1
+    b.ne .Lwg_mode\@
+    mov x0,#1
+    mov x1,#1032
+    mov x8,#25
+    svc #0
+    cmp x0,#1,lsl #12
+    b.lt .Lwg_mode\@
+    mov w0,#1
+    str w0,[sp,#84]
+.Lwg_mode\@:
+.endif
     mov x9,#0
 .Lwg_spawn\@:
 .endif
@@ -238,6 +258,10 @@
     b 1b
 2:
 .endif
+.if \direct
+    ldr w0,[sp,#84]
+    cbnz w0,.Lwg_keep\@
+.endif
     ldr w0,[sp,#12]
     mov x1,#1
     mov x2,#0
@@ -245,6 +269,7 @@
     svc #0
     cmp x0,#1
     b.ne .Lwg_bad_child\@
+.Lwg_keep\@:
     wg_close 12
 1:  ldr w0,[sp]
     add x1,sp,#96
@@ -282,6 +307,8 @@ op_TWORK:
     wg_template 0
 op_TORDERED:
     wg_template 1
+op_TPIPEPOOL:
+    wg_template 0,1
 .purgem wg_template
 op_TWORK_OK:
     cmn x0,#1

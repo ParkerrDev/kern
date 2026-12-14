@@ -170,6 +170,8 @@ class Workers(unittest.TestCase):
             self.assertEqual(len(data),16*128*67)
             self.assertEqual(sorted((data[j],data[j+1]) for j in range(0,len(data),67)),
                              [(i,k) for i in range(16) for k in range(128)])
+            command = self.build(parcels.replace("pool(", "pipepool("),target,compiler=self.work/"kern-cross")
+            self.assertEqual(Counter(self.check(command)[::67]),Counter({i:128 for i in range(16)}))
 
     def test_ordered(self):
         src = """task {

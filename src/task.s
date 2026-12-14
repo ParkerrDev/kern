@@ -126,8 +126,9 @@
 .equ T_DROPBEFORE,400
 .equ T_CHILDMETA,401
 .equ T_SUMJOBS,402
-.equ T_GLOBAL,402
-.equ T_RECORD,403
+.equ T_PIPEPOOL,403
+.equ T_GLOBAL,404
+.equ T_RECORD,405
 .equ UWORD,2
 .equ F32,3
 .equ F64,4
@@ -276,6 +277,7 @@ keywords:
 .Lkeys_p:
     keyword T_PARSE64,parse64
     keyword T_PARSE64S,parse64s
+    keyword T_PIPEPOOL,pipepool
     keyword T_POLL,poll
     keyword T_POOL,pool
     keyword T_PROC,proc
