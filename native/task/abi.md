@@ -337,11 +337,25 @@ Incrementing a vector equality mask carries to the first zero bit.
 When it wraps to zero the vector matched. Otherwise BSF gives the
 first unequal lane.
 
-For more than 128 bytes, a matching first vector and a cached AVX2 decision allow an immediate jump to the wide path. Otherwise, continue the SSE2 prefix. Detect CPU and OS support only after 64 matching bytes and only for lengths of at least 256. The [feature decision](#forward-byte-search) can come from an earlier search or comparison. The SSE2 fallback filters groups of 64. After an equal 64-byte prefix,
+For more than 128 bytes, a matching first vector and a cached AVX2
+decision allow an immediate jump to the wide path. Otherwise, continue
+the SSE2 prefix. For lengths of at least 256, check bytes 64 through
+127 in order before advancing a pending count or detecting CPU and OS
+support. A difference here leaves the feature byte unchanged.
+
+The second group reuses the four ordered 16-byte checks for the final
+window. Only this group carries a length of at least 256 past those
+checks. A suffix has at most 128 bytes and a retry sets the length to
+zero. When both groups match, restore the original bases for dispatch.
+The [feature decision](#forward-byte-search) can come from an earlier
+search or comparison.
+
+The SSE2 fallback filters groups of 64. After an equal 64-byte prefix,
 it rounds the right cursor down to the preceding 16-byte boundary,
-including the current address if aligned. This can revisit at most
-15 equal bytes. The right operands of the four comparisons are
-aligned. The left operands use unaligned loads at the same relative
+including the current address if aligned. This can revisit up to 15
+bytes of the first group and all of the second group if checked.
+The right operands of the four comparisons are aligned. The left
+operands use unaligned loads at the same relative
 offset. Starting at 4,096 bytes, the fallback checks three consecutive
 64-byte groups per iteration while all three fit. It uses a single
 group loop for shorter slices and any full groups that remain.
@@ -361,6 +375,8 @@ of at least 8,192 bytes with either pending value probes immediately.
 Calls without storage cannot record progress.
 The [two-field study](../../evaluation/micro/two_fields.md) reports
 both the gains for pairs of calls and the costs in longer batches.
+The [prefix study](../../evaluation/micro/byte_prefix.md) measures
+earlier answers and rechecks those pairs.
 
 For at least 131,072 bytes with a zero or absent feature byte,
 the first comparison continues through 21 triples before detection.
@@ -416,14 +432,18 @@ For fewer than 16 bytes, search one byte at a time. Otherwise, start
 with SSE2. If the slice contains at least 256 bytes and the first
 64 bytes have no match, consult the feature byte. One selects SSE2 and
 two selects AVX2. Four records the AVX and OS checks, so only the
-leaf 7 query remains. With zero, three or no storage, a search shorter
+leaf 7 query remains. Unless a final choice of one or two was read,
+check bytes 64 through 127 as four ordered SSE2 vectors first.
+A hit leaves the pending count and any partial decision untouched.
+With zero, three or no storage, a search shorter
 than 8,192 bytes stays on SSE2. A locked compare-and-exchange can
 advance zero to three or three to six. Six or a longer search starts
 detection. Both helpers share this count. A concurrent decision
 always survives a failed update.
 
 On the SSE2 path for at least 256 bytes, round the cursor down to a
-16-byte boundary inside the checked prefix. Test 64 bytes per group.
+16-byte boundary inside the checked prefix of 64 or 128 bytes.
+Test 64 bytes per group.
 If a group contains a match, rescan it in address order. For any
 vectorized search that reaches the SSE2 tail, check 16-byte vectors
 up to the final window. This window ends at the slice limit. Any
@@ -436,7 +456,8 @@ readers can make the same decision independently. This assumes the OS
 exposes stable vector capabilities across the CPUs running the task.
 
 The AVX2 loop rounds the cursor down by at most 63 bytes into the
-checked prefix. It combines four masks at a time and tests the original
+checked prefix. Even a 256-byte slice has room for a full group
+after the longer prefix. It combines four masks at a time and tests the original
 masks in address order on a hit. For at least 32 KiB remaining after
 alignment it processes pairs of 128-byte groups until fewer than 256
 bytes remain. The final partial group uses the last 128 bytes of the

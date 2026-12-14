@@ -1,0 +1,222 @@
+"""Repeat the x86-64 paired helper experiment on a byte_prefix build."""
+import argparse
+import csv
+import io
+from itertools import permutations
+import os
+from pathlib import Path
+import random
+import subprocess
+import tempfile
+
+from . import ROOT, digest, images, lex_batch, scan_batch, copy_intervals, copy_positions
+from ..contract import require
+from ..observe import Capture
+from ..observe.report import audit
+
+SLOTS = {"original":(0,1,2),"swapped":(1,0,2),"identical":(0,1,2)}
+SEEDS = {"original":0,"swapped":83017,"identical":146791}
+
+
+def grid():
+    rows = {}
+    def case(label,n,p,mode,reps=1):
+        key = f"{label}/{n}/{p}"
+        require(0<=p<=n and key not in rows,"invalid condition")
+        if mode in (4,7):
+            reps = min(128,max(3,1048576//n))
+        rows[key] = (n,p,mode,reps)
+
+    for n in (256,395,651,1359,2421,4096,5711,8191,8192,8193,17861,131072):
+        for p in (87,n//2,n-1,n):
+            for mode,name in ((10,"cmp"),(11,"find")):
+                for reps in (1,2,3,4,5,8,16,128,2048):
+                    if reps<2048 or n<=8193:
+                        case(name+str(reps),n,p,mode,reps)
+            for mode,name in ((12,"cs"),(13,"sc")):
+                for reps in (1,2,3,8):
+                    case(name+str(reps),n,p,mode,reps)
+            for mode,name in enumerate(("ccsc","scsc","cctc",None,"hot","qcsc","ccdc","cold","null")):
+                if name:
+                    case(name,n,p,mode)
+    for n in (259,2045,8190,8241,33131):
+        for p in (0,25,63,64,79,80,95,96,111,112,127,128,159,193):
+            for mode,name in ((10,"edgecmp"),(11,"edgefind")):
+                for reps in (1,4,2048):
+                    case(name+str(reps),n,p,mode,reps)
+            case("edgehot",n,p,4)
+            case("edgecold",n,p,7)
+    return rows
+
+
+def schedule(slot,index):
+    rng = random.Random(762297083+871*index+SEEDS[slot])
+    rows = grid()
+    orders = list(permutations(range(3)))
+    blocks = {k:rng.sample(orders,6)+rng.sample(orders*10,60) for k in rows}
+    for block in range(-6,60):
+        for key in rng.sample(list(rows),len(rows)):
+            order = [SLOTS[slot][j] for j in blocks[key][block+6]]
+            yield block,key,(rng.randrange(64),rng.randrange(64),*rows[key],block%2,*order)
+
+
+def wrappers():
+    headers = []
+    for name in ("lex","scan"):
+        text = (ROOT/(name+"_batch.c")).read_text().split("Word batch(")[0]
+        headers.append(text.replace("current_","v0_").replace("previous_","v1_"))
+    return "\n".join(headers)+"""
+static Compare const targets[]={v0_compare,v1_compare,system_compare};
+static Scan const scans[]={v0_scan,v1_scan,system_scan};
+"""
+
+
+def build(folder,study,prior,slot,mode):
+    assembly = [".intel_syntax noprefix",".text"]
+    expected = {}
+    for i in range(2):
+        old = slot!="identical" and SLOTS[slot][i]==1
+        root = prior if old else images.PROJECT
+        image = (study/mode/("Prior" if old else "Kern")/"program").read_bytes()
+        for name,module in (("compare",lex_batch),("scan",scan_batch)):
+            label = f"v{i}_{name}"
+            module.extract(folder,root/"native/task/runtime.s",label,image)
+            blob = (folder/(label+".bin")).read_bytes()
+            expected[label] = (blob,image.index(blob)%4096)
+            if name=="compare":
+                start = image.index(blob)
+                offset = start%4096
+                require(offset>=10,"no room for register adapter")
+                assembly += [".p2align 13",f".fill {offset-10},1,0x90",".global "+label,label+":",
+                             "mov r10,[rsp+8]","mov r11,[rsp+16]"]
+                end = start+len(blob)
+            else:
+                pad = image.index(blob)-end
+                require(pad>=0 and offset+image.index(blob)-start+len(blob)<8192,"helper slot overflow")
+                assembly += [f".fill {pad},1,0x90",".global "+label,label+":"]
+            assembly.append(f'.incbin "{label}.bin"')
+    (folder/"common.h").write_text(wrappers())
+    (folder/"helpers.s").write_text("\n".join(assembly)+"\n")
+    (folder/"probe.c").write_bytes((ROOT/"prefix_batches.c").read_bytes())
+    flags = [f for f in lex_batch.FLAGS if f not in ("-shared","-fPIC")]
+    lex_batch.command(folder,"gcc",*flags,"-fno-builtin-memchr","probe.c","helpers.s","-o","probe")
+    code = (folder/"probe").read_bytes()
+    lines = subprocess.check_output(["nm","-n","probe"],cwd=folder,text=True,timeout=20)
+    symbols = {s[2]:int(s[0],16) for row in lines.splitlines() if len(s:=row.split())==3}
+    require(symbols["v1_compare"]==symbols["v0_compare"]+8192,"slot drift")
+    for label,(blob,offset) in expected.items():
+        pos = symbols[label]+(10 if label.endswith("compare") else 0)
+        require(pos%4096==offset and code[pos:pos+len(blob)]==blob,"changed helper or position")
+    return code
+
+
+def pairs(samples,plan,slot):
+    rows = iter(samples.splitlines())
+    result = {}
+    for i,(block,key,row) in enumerate(plan):
+        times = {}
+        for target in row[7:]:
+            index,actual,elapsed = map(int,next(rows,b"").split())
+            require((index,actual)==(i,target) and elapsed>0,"invalid observation")
+            times[SLOTS[slot][target]] = elapsed/row[5]
+        if block<0:
+            continue
+        group = result.setdefault(key.split("/")[0],{})
+        for peer,name in ((1,"Previous"),(2,"libc")):
+            first = "candidate" if list(times).index(0)<list(times).index(peer) else "baseline"
+            group.setdefault(key+"/"+name,[]).append(dict(block=str(block),first=first,
+                candidate=times[0],baseline=times[peer],candidate_ok=True,baseline_ok=True))
+    require(next(rows,None) is None,"unexpected observation")
+    return result
+
+
+def run(args,slot,index):
+    folder = args.folder/f"{slot}{index}"
+    if args.collect is not None:
+        folder.mkdir()
+    mode = images.MODES[index-1]
+    with tempfile.TemporaryDirectory(dir=args.folder) as tmp:
+        binary = build(Path(tmp),args.study,args.prior,slot,mode)
+    plan = list(schedule(slot,index))
+    packet = "".join(" ".join(map(str,(i,*row)))+"\n" for i,(_,_,row) in enumerate(plan)).encode()
+    spec = dict(plan=digest(packet),probe=digest(binary),runner=digest(Path(__file__).read_bytes()),
+                libc=digest(Path("/usr/lib/libc.so.6").read_bytes()))
+    if args.collect is not None:
+        path = folder/"probe"
+        path.write_bytes(binary)
+        path.chmod(0o700)
+        saved = os.sched_getaffinity(0)
+        try:
+            with Capture(folder/"host.json",exclude=[args.collect]) as capture:
+                os.sched_setaffinity(0,{args.collect})
+                with capture.trial("helpers","paired",0):
+                    data = subprocess.check_output([path],input=packet,timeout=240)
+                (folder/"samples").write_bytes(data)
+                capture.metadata.update(**spec,cpu=args.collect,samples=digest(data))
+        finally:
+            os.sched_setaffinity(0,saved)
+    data = (folder/"samples").read_bytes()
+    host = audit(folder/"host.json")
+    cpu = host["metadata"]["cpu"]
+    require(host["metadata"]==dict(**spec,cpu=cpu,samples=digest(data)),"input drift")
+    require(host["observer"]["target_cpus"]==[cpu] and host["window"]["completed"] and
+            len(host["trials"])==1 and host["trials"][0]["completed"],"incomplete capture")
+    print(slot,mode,host["risks"],host["changes"],flush=True)
+    return pairs(data,plan,slot)
+
+
+def table(groups):
+    output = io.StringIO()
+    writer = csv.writer(output,lineterminator="\n")
+    writer.writerow(["batch","bytes","first"]+[v+s for v in ("prior","libc")
+                    for s in ("","_a1","_a2","_b1","_b2")])
+    for name,runs in sorted(groups.items()):
+        summary = copy_positions.classify(runs)
+        for key in sorted(summary,key=lambda k:list(map(int,k.split("/")[1:3]))):
+            if not key.endswith("/Previous"):
+                continue
+            prefix = key.rsplit("/",1)[0]
+            row = prefix.split("/")
+            for peer in ("Previous","libc"):
+                entry = prefix+"/"+peer
+                row.append(summary[entry]["outcome"])
+                row.extend(round(r[entry]["ratio"],6) for s in ("original","swapped") for r in runs[s])
+            writer.writerow(row)
+    return output.getvalue().encode()
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("study",type=Path,help="byte_prefix program folder")
+    cli.add_argument("folder",type=Path)
+    cli.add_argument("--prior",type=Path,required=True,help="prior Kern source tree")
+    cli.add_argument("--collect",type=int,metavar="CPU")
+    args = cli.parse_args()
+    if args.collect is not None:
+        # The hot control deliberately starts with a completed AVX2 decision.
+        flags = [line.split() for line in Path("/proc/cpuinfo").read_text().splitlines()
+                 if line.startswith("flags")]
+        require(flags and all("avx2" in f for f in flags),"hot control requires AVX2")
+        require(args.collect in os.sched_getaffinity(0),"timing CPU unavailable")
+        args.folder.mkdir(parents=True)
+    tasks = [(i,slot) for slot in SLOTS for i in (1,2)]
+    random.Random(971815).shuffle(tasks)
+    results = {}
+    for i,slot in tasks:
+        rows = run(args,slot,i)
+        if args.collect is not None:
+            continue
+        for name,cells in rows.items():
+            result = copy_intervals.estimates(cells,list(cells))["cells"]
+            results.setdefault(name,{}).setdefault(slot,[None,None])[i-1] = result
+    if results:
+        data = table(results)
+        path = args.folder/"results.csv"
+        if path.exists():
+            require(data==path.read_bytes(),"changed results")
+        else:
+            path.write_bytes(data)
+
+
+if __name__=="__main__":
+    main()

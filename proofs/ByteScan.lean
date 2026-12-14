@@ -237,6 +237,24 @@ theorem narrow_result (xs : List Byte) (n : Byte) (addr fuel : Nat)
   rw [ordered]
   exact after_prefix xs n 64 _ (by omega) miss (narrow_start _ _ room).2.1
 
+/- Before classification a second 64-byte miss permits both
+   restarts. Alignment stays inside the known prefix. The first
+   complete group still fits even at the minimum eligible length. -/
+theorem second_restart (xs : List Byte) (n : Byte) (addr fuel : Nat)
+    (room : 256 ≤ xs.length) (miss : n ∉ xs.take 128) :
+    let a := 128 - (addr+128)%16
+    let b := 128 - (addr+128)%64
+    113 ≤ a ∧ (addr+a)%16 = 0 ∧ a+64 ≤ xs.length ∧
+    65 ≤ b ∧ (addr+b)%64 = 0 ∧ b+128 ≤ xs.length ∧
+    a + grouped n 64 fuel (xs.drop a) = xs.idxOf n ∧
+    b + grouped n 128 fuel (xs.drop b) = xs.idxOf n ∧
+    (8192-128 ≤ xs.length-128 ↔ 8192 ≤ xs.length) := by
+  dsimp only
+  rw [ordered, ordered]
+  refine ⟨by omega, by omega, by omega, by omega, by omega, by omega, ?_, ?_, by omega⟩
+  · exact after_prefix xs n 128 _ (by omega) miss (by omega)
+  · exact after_prefix xs n 128 _ (by omega) miss (by omega)
+
 /- A hit leaves the cursor at the start of the group for a second
    pass. A miss advances exactly 64 bytes without passing the limit. -/
 theorem narrow_group (cursor size : Nat) (large : 256 ≤ size)

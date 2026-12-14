@@ -273,7 +273,7 @@ static int long_searches(void) {
 }
 
 #ifdef __x86_64__
-// A miss in the first 64 bytes can leave a probe for a later call.
+// A miss in the first 128 bytes can leave a probe for a later call.
 // Reach both guards and check each remainder in a 64-byte group.
 static int scan_cutoff(void) {
     const Word size=3*PAGE;
@@ -297,7 +297,7 @@ static int scan_cutoff(void) {
             x[at]=x[n-1]=42;
             state=0;
             if (scan_impl(base,off+n,off,n,42,&state)!=off+at ||
-                state!=(at<64 ? 0 : fresh)) return 104;
+                state!=(at<128 ? 0 : fresh)) return 104;
             if (scan_impl(base,off+n,off,n,42,(Byte *)0)!=off+at) return 105;
             state=1;
             if (scan_impl(base,off+n,off,n,42,&state)!=off+at || state!=1) return 106;
@@ -344,12 +344,37 @@ static int vector_comparisons(Byte *left, Byte *right, Word size) {
     return 0;
 }
 
+// Every lane in the second group must return before probing or
+// consuming an allowance. Opposite later bytes test address order.
+static int second_group(Byte *left, Byte *right, Word size) {
+    const Byte states[]={0,3,6,vector_class};
+    const Word lengths[]={256,8191,8192,131072};
+    for (Word i=0;i<sizeof lengths/sizeof *lengths;++i)
+    for (Word at=64;at<128;++at) {
+        Word n=lengths[i], off=size-n;
+        Byte *x=left+off, *y=right;
+        x[at]=x[at+2]=255;
+        y[at+1]=255;
+        x[at+1]=0;
+        y[at+2]=0;
+        for (Word k=0;k<sizeof states/sizeof *states;++k) {
+            Byte b=states[k];
+            if (scan_impl(left,size,off,n,255,&b)!=off+at || b!=states[k]) return 123;
+            if (!equal(compare_impl(x,n,0,y,n,0,n,&b),1) || b!=states[k]) return 124;
+            if (!equal(compare_impl(y,n,0,x,n,0,n,&b),~0UL) || b!=states[k]) return 125;
+        }
+        x[at]=x[at+1]=x[at+2]=y[at+1]=y[at+2]=128;
+    }
+    return 0;
+}
+
 static int compare_cutoff(void) {
     const Word size=3*PAGE, threshold=131072;
     if (protect(peer,PAGE,0) || protect(peer+4*PAGE,PAGE,0)) return 100;
     Byte *left=large+PAGE, *right=peer+PAGE;
     for (Word i=0;i<size;++i) left[i]=right[i]=128;
     int result=vector_comparisons(left,right,size);
+    if (!result) result=second_group(left,right,size);
     if (result) return result;
     for (Word n=threshold-16;n<=threshold+16;++n) {
         for (int edge=0;edge<2;++edge) {
@@ -368,7 +393,7 @@ static int compare_cutoff(void) {
                 y[at]=255;
                 if (at+1<n) y[at+1]=0;
                 state=0;
-                Byte expected=at<64 ? 0 : n<threshold ? 3 : at<stop ? 0 : vector_class;
+                Byte expected=at<128 ? 0 : n<threshold ? 3 : at<stop ? 0 : vector_class;
                 if (!equal(compare_impl(x,n,0,y,n,0,n,&state),~0UL) ||
                     state!=expected) return 97;
                 if (!equal(compare_impl(y,n,0,x,n,0,n,(Byte *)0),1)) return 98;
@@ -498,7 +523,7 @@ static int mixed_lex(Byte *x, Byte *y) {
             if (!equal(compare_impl(a,PAGE,PAGE-n,b,PAGE,PAGE-n-slack,n,&state),expected))
                 return 59;
 #ifdef __x86_64__
-            if (state!=(n>=256 && i>=64 ? 3 : 0)) return 60;
+            if (state!=(n>=256 && i>=128 ? 3 : 0)) return 60;
 #endif
             if (!equal(compare(right,n,0,left,n,0,n),0UL-expected)) return 61;
             if (!equal(compare_impl(left,n,0,right,n,0,n,(Byte *)0),expected)) return 62;

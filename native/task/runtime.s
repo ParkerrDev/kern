@@ -686,13 +686,11 @@ tx_findbyte:
     test r9,r9
     jz .Lfb_wait
     movzx edx,byte ptr [r9]
-    cmp edx,3
-    jae .Lfb_wait
-    test edx,edx
-    jz .Lfb_wait
 .Lfb_dispatch:
     cmp edx,2
     je .Lfb_wide
+    cmp edx,1
+    jne .Lfb_wait
 .Lfb_narrow:
     # Align inside the known 64-byte miss. RCX holds the last legal
     # group start, including an exact fit.
@@ -852,13 +850,29 @@ tx_findbyte:
     jmp .Lfb_dispatch
 
 .Lfb_wait:
+    # With no final decision, screen the next 64 bytes before
+    # counting this call or probing. At least 192 bytes remain.
+    # Keep the observed byte in EDX and resolve hits in order.
+    .irp n,1,2,3,4
+        movdqu xmm\n,[rdi+rax+16*(\n-1)]
+    .endr
+    .irp n,1,2,3,4
+        pcmpeqb xmm\n,xmm0
+    .endr
+    .irp n,1,2,3,4
+        pmovmskb esi,xmm\n
+        test esi,esi
+        jnz .Lfb_extra_hit
+        add rax,16
+    .endr
+    sub rcx,64
     # Finish a partial probe immediately. Otherwise keep the first
-    # two short calls narrow. RCX excludes the first 64 bytes.
+    # two short calls narrow. RCX excludes the first 128 bytes.
     cmp edx,4
     je .Lfb_detect
     cmp edx,6
     jae .Lfb_detect
-    cmp rcx,8192-64
+    cmp rcx,8192-128
     jae .Lfb_detect
     test r9,r9
     jz .Lfb_narrow
@@ -868,6 +882,10 @@ tx_findbyte:
     lock cmpxchg byte ptr [r9],dl
     mov rax,r11
     jmp .Lfb_narrow
+.Lfb_extra_hit:
+    bsf esi,esi
+    add rax,rsi
+    ret
 tx_findbyte_end:
 
 # Same bounds and miss sentinel, scanning backwards from start+count.
@@ -1376,7 +1394,7 @@ tx_cmpbytes:
     tx_lex16 48
     jnz .Lcmp_fourth
     cmp r10,256
-    jae .Lcmp_choose
+    jae .Lcmp_next64
     # With the first 64 equal, lengths through 80 need just one vector.
     cmp r10,81
     jb .Lcmp_final
@@ -1395,6 +1413,12 @@ tx_cmpbytes:
 .Lcmp_equal:
     xor eax,eax
     ret
+.Lcmp_next64:
+    # Only this second prefix group carries a length of at least 256.
+    # Reuse the final window checks before updating the feature byte.
+    add rdi,64
+    add rsi,64
+    jmp .Lcmp_ordered
 .Lcmp_final64:
     # The final four vectors can overlap the verified prefix.
     lea rdi,[rdi+r10-64]
@@ -1408,7 +1432,13 @@ tx_cmpbytes:
     jnz .Lcmp_third
     tx_lex16 48
     jnz .Lcmp_fourth
-    jmp .Lcmp_equal
+    # A suffix or a retry ends here. Restore the original bases
+    # for dispatch only after both 64-byte prefix groups matched.
+    cmp r10,256
+    jb .Lcmp_equal
+    sub rdi,64
+    sub rsi,64
+    jmp .Lcmp_choose
 .purgem tx_lex16
 .Lcmp_fourth:
     add rdi,16
@@ -1665,6 +1695,7 @@ tx_cmpbytes:
 .Lcmp_group_diff:
     # Only the failing group needs another pass in address order.
     add rdi,rsi
+    xor r10d,r10d  # mark the retry as terminal
     jmp .Lcmp_ordered
 .Lcmp_classify:
     # A pending comparison has no feature information yet. Class
