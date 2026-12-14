@@ -20,6 +20,44 @@ Use `--format ktb` to store the query result as another table. Write to
 a different file from the input. A shell redirection can truncate the
 input before the query runs.
 
+## Recover one flipped bit
+
+Keep a SHA-256 digest in a trusted place when you save the table. The digest
+must describe the exact file version you want back. For example, the sales
+file exported above has this digest. The following exercise damages a copy.
+
+```sh
+python3 - <<'PYTHON'
+from pathlib import Path
+data = bytearray(Path("sales.ktb").read_bytes())
+data[0] ^= 1
+with Path("damaged.ktb").open("xb") as out:
+    out.write(data)
+PYTHON
+python3 -B -m forms recover damaged.ktb -o restored.ktb \
+  --sha256 b67b1e98abf2fbb889d47d9d365b727b3cf9eec4cd8f40c4325be8d633087471
+cmp sales.ktb restored.ktb
+python3 -B -m forms query restored.ktb 'data ?region=north sum(qty)' --format json
+```
+
+The first bit is reported as `"corrected_bit": 0`. Positions start with the
+least significant bit of the first byte. An intact file produces a checked
+copy with `"corrected_bit": null`. Ordinary reads still reject a bad checksum.
+
+Recovery uses the existing CRC to find a candidate, including damage to the
+header or checksum itself. Both the SHA-256 and the normal table checks must
+pass. If you lack a trusted digest or more than one bit changed, use a backup.
+Computing a new digest from a damaged file cannot identify the original.
+
+The tool writes a private temporary file, flushes it and creates the output
+with a hard link. Use a new name on a filesystem that supports hard links.
+The source and existing destinations stay untouched. A sudden power loss can
+interrupt publication. This command offers no crash durability guarantee.
+
+For in-memory use, `forms.recovery.recover(blob, digest)` returns `(data, bit)`
+or raises `ValueError`. See the [proof](../proofs/TableRecovery.md) and
+[measurements](../bench/recovery) for the exact limits.
+
 ## Python API
 
 ```python

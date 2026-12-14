@@ -569,6 +569,7 @@
         <h2 id="forms-title">How many tokens?</h2>
         <p id="form-intro">Kern checks <a href="https://github.com/ParkerrDev/kern/blob/master/forms/table.md#compile-an-integer-table">integer tables</a> and <a href="https://github.com/ParkerrDev/kern/blob/master/forms/query.md">queries</a> directly. An agent can turn one outline into a 3D mesh and a drawing path, then <a href="https://github.com/ParkerrDev/kern/tree/master/rune/paint#render-a-frame">render the icon</a> from the mesh. Kern can prove how their coordinates relate. A separate reader handles text and nulls.</p>
         <p id="storage-intro" hidden>Save a table or query result as a KTB1 file. Compare the space it takes and how long it takes to read the same data back.</p>
+        <p id="recovery-intro" hidden>One flipped bit stops a normal query. With the original SHA-256 digest, Kern’s Python tool can locate the bit, repair a copy and check every byte before you query it.</p>
         <p id="integer-intro" hidden>Kern can filter, group and sort integer tables at compile time. Compare ten queries with SQLite and inspect the source for each one.</p>
         <p id="query-intro" hidden>The original reader and the updated full reader build every row before running the query. The direct reader checks every column and usually keeps only the ones the query needs.</p>
         <label for="form-kind">Material</label>
@@ -578,6 +579,7 @@
             <option value="integer">Integer queries</option>
             <option value="storage">Stored tables</option>
             <option value="queries">Stored queries</option>
+            <option value="recovery">Table recovery</option>
             <option value="icon">Vector icons</option>
             <option value="solid">3D solids</option>
             <option value="path">Drawing paths</option>
@@ -591,6 +593,7 @@
         </div>
         <label id="brief-label" hidden><input type="checkbox" id="include-brief"> Include the task brief</label>
         <a class="textlink" id="integer-link" hidden href="https://github.com/ParkerrDev/kern/blob/master/forms/query.md#compile-an-integer-query">Build a verified query<svg class="i"><use href="#external"/></svg></a>
+        <a class="textlink" id="recovery-link" hidden href="https://github.com/ParkerrDev/kern/blob/master/forms/storage.md#recover-one-flipped-bit">Recover a table<svg class="i"><use href="#external"/></svg></a>
         <a class="textlink" id="storage-link" hidden href="https://github.com/ParkerrDev/kern/blob/master/forms/storage.md">Store and query a table<svg class="i"><use href="#external"/></svg></a>
         <a class="textlink" id="outline-link" href="https://github.com/ParkerrDev/kern/tree/master/forms">Try the shared outline<svg class="i"><use href="#external"/></svg></a>
         <p class="caption" id="list-note">The same panel translates to 866 tokens with local arrays, 569 with lists and 207 with native geometry (o200k_base). The agent wrote the same input each time. <a href="https://github.com/ParkerrDev/kern/tree/master/forms#what-reaches-the-binary">Compare all three builds</a> · <a href="native-lists.csv" download>CSV</a></p>
@@ -611,6 +614,7 @@
         <p class="caption" id="form-note"></p>
         <p class="caption" id="token-method">Kern counts the body. Kern named includes the declaration and a one-letter name. These counts exclude prompts, retries and tools. <a href="https://github.com/ParkerrDev/kern/tree/master/bench/forms">Method</a> · <a href="form-tokens.csv" download>All 66 examples</a> · <a href="icon-optimized.csv" download>Optimized SVG</a></p>
         <p class="caption" id="storage-method" hidden>Every reader restored the same typed table. Times include decoding and validation in memory. Seven trials per file on one Linux machine. <a href="https://github.com/ParkerrDev/kern/blob/master/bench/forms/binary.md">Method</a> · <a href="table-storage.csv" download>Sizes</a> · <a href="table-decode.csv" download>Timings</a> · <a href="table-reader.csv" download>Reader comparison</a></p>
+        <p class="caption" id="recovery-method" hidden>Each row includes the same query. The first two use intact data. The third starts with one flipped bit. Times exclude disk I/O. The Linux host reported CPU throttling. <a href="https://github.com/ParkerrDev/kern/tree/master/bench/recovery">Trials</a> · <a href="https://github.com/ParkerrDev/kern/blob/master/proofs/TableRecovery.lean">Lean proof</a> · <a href="table-recovery.json" download>Results</a></p>
         <p class="caption" id="integer-method" hidden>Each query returned the same ordered values on seven tables. Kern named includes the declaration. SQLite uses a SELECT statement. Counts exclude data, tools and retries. <a href="https://github.com/ParkerrDev/kern/blob/master/forms/query.md#query-token-study">Method</a> · <a href="query-tokens.csv" download>Download CSV</a></p>
         <p class="caption" id="query-method" hidden>All three readers returned the same rows and types. Ten timed reads and one separate memory measurement per query on Linux. <a href="https://github.com/ParkerrDev/kern/blob/master/bench/forms/binary.md#stored-queries">Method</a> · <a href="table-reader.csv" download>Download CSV</a></p>
       </div>

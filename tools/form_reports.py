@@ -1,11 +1,13 @@
 """Validate the supplemental format measurements before publishing the site."""
 import csv
 import io
+import json
 from hashlib import sha256
 from pathlib import Path
 from statistics import median
 
 DIGESTS = {
+    "table-recovery.json": "5018d295e7d056870242f49885f694ac4b78b34dd42c198a484d26754379729e",
     "query-tokens.csv": "46365e6a97ddbf1909bf8d0aa4694cca4fdc7097381340f9d5c09bcabf8170e4",
     "icon-optimized.csv": "c2fa23c86bab557631f7d4d3ca0aac83e893aa97adfa60d159f300f704936293",
     "table-storage.csv": "0c5242f23aabb24cac4cd55c66d1a10cb7b622587c69cdcfd95f4534ecb2527b",
@@ -29,6 +31,20 @@ def optimized(icons, encodings):
             scores["SVGO"] = tokens
         elif scores[row["format"]] != tokens:
             raise ValueError(f"icon baselines changed for {row['case']}")
+
+
+def recovery():
+    from bench.recovery import run
+
+    path = Path("docs/table-recovery.json")
+    saved = json.loads(path.read_bytes())
+    if (run.digest(path) != DIGESTS[path.name]
+            or run.report(run.plan(), run.HERE / "trials.csv.gz", saved["process"]) != saved):
+        raise ValueError("Repeat and review the KTB1 recovery measurements")
+    operations = ("query", "verified_query", "repair_then_query")
+    return [{"id": f["id"], "bytes": f["bytes"], "counts": f["counts"],
+             "times": [[f["ns"][op][metric] for op in operations] for metric in ("median", "p95")]}
+            for f in saved["fixtures"]]
 
 
 def storage():
@@ -72,7 +88,7 @@ def storage():
             tables[name]["paired"] = [scores[key][0] for key in ("previous", "current")]
     if any("paired" not in entry for entry in tables.values()):
         raise ValueError("incomplete reader comparisons")
-    return {"storage": tables, "storedQueries": queries}
+    return {"storage": tables, "storedQueries": queries, "recovery": recovery()}
 
 
 def integer_queries(encodings):

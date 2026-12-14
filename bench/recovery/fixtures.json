@@ -1,0 +1,34 @@
+{
+  "campaign": "ktb1-development-v1",
+  "target": "linux-x86_64-cpython",
+  "oracle": "exact-original-bytes-bit-location-and-query-json-v1",
+  "checkpoint": "immutable KTB1 bytes after storage, before query and explicit recovery",
+  "deadline_ns": 1000000000,
+  "control_pairs_per_fixture": 101,
+  "trust": "The independent original digest, expected bytes and query answer, host, reader, injector and recorder survive. Only the stored record changes.",
+  "gate": "Normal query must reject every injected fault. Every single must recover exactly. Every pair must be refused. All clean controls must return the expected answer.",
+  "single_trials": 33536,
+  "pair_trials": 111424,
+  "fixtures": [
+    {
+      "id": "ids", "bytes": 17, "sha256": "a34b2c658dba0524b6f3335eab9b7963f8baacc5878ae3f135f85a730925f6f9",
+      "source": "id\n0\n1\n2", "query": "data sum(id)", "answer": [{"sum_id": 3}],
+      "singles": 136, "pairs": 9180
+    },
+    {
+      "id": "sales", "bytes": 46, "sha256": "b67b1e98abf2fbb889d47d9d365b727b3cf9eec4cd8f40c4325be8d633087471",
+      "source": "id region qty\n1 north 3\n2 ^ 7\n3 south 8", "query": "data ?region=north sum(qty)", "answer": [{"sum_qty": 10}],
+      "singles": 368, "pairs": 67528
+    },
+    {
+      "id": "tags", "bytes": 33, "sha256": "f21fd17c991b2da0f1a0a0d83ab48880e9314aafdd8adc52529d9c78d0689074",
+      "source": "id tag\n-2 ~\n0 \"東京\"\n1 \"\"\n7 \"東京\"", "query": "data ?tag=\"東京\" sum(id)", "answer": [{"sum_id": 7}],
+      "singles": 264, "pairs": 34716
+    },
+    {
+      "id": "page", "bytes": 4096, "sha256": "4fd10bac7f4d2ec90b41e89e7c160d58139aecfd300af5a1de345a7407efecf1",
+      "source": "text\n", "append_q": 4078, "query": "data count(text)", "answer": [{"count_text": 1}],
+      "singles": 32768, "pairs": 0
+    }
+  ]
+}

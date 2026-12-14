@@ -2247,6 +2247,8 @@
         "related": [
           "fault",
           "Recovery",
+          "tableRepair",
+          "tableRepairModel",
           "quorum",
           "quorumTests",
           "quorumExample"
@@ -2463,6 +2465,8 @@
         "related": [
           "fault",
           "numeric",
+          "tableRepair",
+          "tableRepairModel",
           "quorum",
           "quorumTests",
           "quorumExample"
@@ -5863,7 +5867,9 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
-          "fault"
+          "fault",
+          "tableRepair",
+          "tableRepairModel"
         ]
       },
       {
@@ -24904,6 +24910,8 @@
         "related": [
           "Recovery",
           "fault",
+          "tableRepair",
+          "tableRepairModel",
           "quorum",
           "quorumTests",
           "quorumExample"
@@ -24921,6 +24929,8 @@
         "related": [
           "Recovery",
           "fault",
+          "tableRepair",
+          "tableRepairModel",
           "quorum",
           "quorumTests",
           "quorumExample"
@@ -26379,6 +26389,8 @@
         "related": [
           "Recovery",
           "fault",
+          "tableRepair",
+          "tableRepairModel",
           "quorum",
           "quorumTests",
           "quorumExample"
@@ -26393,6 +26405,8 @@
         "related": [
           "Recovery",
           "fault",
+          "tableRepair",
+          "tableRepairModel",
           "quorum",
           "quorumTests",
           "quorumExample"
@@ -27174,7 +27188,7 @@
     "security": {
       "label": "Threat model",
       "path": "docs/security.md",
-      "sha256": "ee4b2e1df24b453295d04ac41b51d0037ecb6db9ae53d03b7ce8622517889396"
+      "sha256": "32cbccd3c993194132c50f974276040ba081847e3fc0c900a9d109574835f5ea"
     },
     "verification": {
       "label": "Verification scope",
@@ -28790,6 +28804,16 @@
       "label": "Finite fault campaigns",
       "path": "evaluation/faults/README.md",
       "sha256": "b75319518beb689d5f72c6e94ece26ae30755130dc532efb27166604bb954a47"
+    },
+    "tableRepair": {
+      "label": "Stored table fault trials",
+      "path": "bench/recovery/README.md",
+      "sha256": "bd0f2f77d2a893168ee9309d5bb381a7add4ddafd9d8696bf06f375d0ada09f0"
+    },
+    "tableRepairModel": {
+      "label": "KTB1 correction and detection proof",
+      "path": "proofs/TableRecovery.lean",
+      "sha256": "c1a8ffcf358a38d892585f18c09077f06f6b84408985ade3dc80f616bfbc6336"
     },
     "quorum": {
       "label": "Four-copy local voting model",

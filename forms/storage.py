@@ -299,12 +299,16 @@ class _Scan(NamedTuple):
         return zip(*self.values, strict=True)
 
 
-def _scan(data: bytes, needed=None) -> _Scan:
+def _syndrome(data: bytes) -> int:
     if type(data) is not bytes or not 13 <= len(data) <= MAX_FILE:
         raise ValueError("invalid KTB1 file size or type")
-    body = memoryview(data)[:-4]
-    if crc32(body) != int.from_bytes(data[-4:], "little"):
+    return crc32(memoryview(data)[:-4]) ^ int.from_bytes(data[-4:], "little")
+
+
+def _scan(data: bytes, needed=None) -> _Scan:
+    if _syndrome(data):
         raise ValueError("table checksum mismatch")
+    body = memoryview(data)[:-4]
     reader = _Reader(body)
     if reader.take(4) != MAGIC:
         raise ValueError("unsupported table version")

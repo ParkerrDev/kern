@@ -1,0 +1,251 @@
+{
+  "campaign": "ktb1-development-v1",
+  "scope": "Development only. No M1 score.",
+  "target": "linux-x86_64-cpython",
+  "checkpoint": "immutable KTB1 bytes after storage, before query and explicit recovery",
+  "trust": "The independent original digest, expected bytes and query answer, host, reader, injector and recorder survive. Only the stored record changes.",
+  "deadline_ns": 1000000000,
+  "manifest_sha256": "cd2841039fc8a09d6d29a26e92180304c757063a7b35dba7377f667f8ec52398",
+  "trials_sha256": "62f690bc7141b50c46365a113a5ab109360ca8a6f48c67332e01687757ca6278",
+  "source_sha256": {
+    "forms/storage.py": "a9151014947bfb0125afd7022d7b0d76676c78dbe405eee894596d0a9006380f",
+    "forms/recovery.py": "f28cf17d0f0d8d7f950f0cbc16f48d13a015206c38b72ab967c35ea69d44331e",
+    "forms/query.py": "262cb4a80315da4baeda280ae847313b9b2dd3a37571931a7cdf0c69e8736831",
+    "forms/table.py": "37de49767eace0c820f967b2811ce9c9aea4563252829cd88a65b19609c46ae8",
+    "bench/recovery/run.py": "dd72ef6b1d39f0c0efbda0127517659f12ae2f1826da90d51df0f621afc1cbec"
+  },
+  "process": {
+    "elapsed_ns": 2917940633,
+    "cpu_time_ns": 2908360242,
+    "peak_resident_bytes": 25944064,
+    "python": "3.14.10",
+    "kernel": "7.3.6-17-omarchy",
+    "executable_sha256": "2f02aa4f93265e0ad19d8ffaaef9703d515921c14474a451b8e2d83c583ca233"
+  },
+  "external_digest_bytes_per_file": 32,
+  "clean_pairs": 404,
+  "attempted": 144960,
+  "activated": 144960,
+  "unactivated": 0,
+  "query_rejections": 144960,
+  "corrected": 33536,
+  "refused": 111424,
+  "masked": 0,
+  "silent_wrong": 0,
+  "false_alarms": 0,
+  "contract_violations": 0,
+  "timeouts": 0,
+  "harness_failures": 0,
+  "acknowledged_data_loss_bytes": 0,
+  "fixtures": [
+    {
+      "id": "ids",
+      "bytes": 17,
+      "sha256": "a34b2c658dba0524b6f3335eab9b7963f8baacc5878ae3f135f85a730925f6f9",
+      "counts": {
+        "ok": 101,
+        "corrected": 136,
+        "refused": 9180
+      },
+      "ns": {
+        "query": {
+          "min": 13945,
+          "median": 15279,
+          "p95": 16692,
+          "max": 54265
+        },
+        "verified_query": {
+          "min": 19635,
+          "median": 21552,
+          "p95": 22757,
+          "max": 78869
+        },
+        "paired_overhead": {
+          "min": 716,
+          "median": 6099,
+          "p95": 7456,
+          "max": 24604
+        },
+        "detect": {
+          "min": 1713,
+          "median": 2326.0,
+          "p95": 2803,
+          "max": 43635
+        },
+        "repair": {
+          "min": 6318,
+          "median": 7369.5,
+          "p95": 8579,
+          "max": 783309
+        },
+        "repair_then_query": {
+          "min": 20006,
+          "median": 22871.0,
+          "p95": 26727,
+          "max": 808422
+        },
+        "refuse_pair": {
+          "min": 1143,
+          "median": 1604.0,
+          "p95": 1927,
+          "max": 18138
+        }
+      }
+    },
+    {
+      "id": "sales",
+      "bytes": 46,
+      "sha256": "b67b1e98abf2fbb889d47d9d365b727b3cf9eec4cd8f40c4325be8d633087471",
+      "counts": {
+        "ok": 101,
+        "corrected": 368,
+        "refused": 67528
+      },
+      "ns": {
+        "query": {
+          "min": 32220,
+          "median": 34192,
+          "p95": 36837,
+          "max": 71056
+        },
+        "verified_query": {
+          "min": 43525,
+          "median": 45891,
+          "p95": 49413,
+          "max": 65427
+        },
+        "paired_overhead": {
+          "min": -5629,
+          "median": 11512,
+          "p95": 14115,
+          "max": 25984
+        },
+        "detect": {
+          "min": 2327,
+          "median": 3196.0,
+          "p95": 3576,
+          "max": 205023
+        },
+        "repair": {
+          "min": 11799,
+          "median": 13079.5,
+          "p95": 14012,
+          "max": 16293
+        },
+        "repair_then_query": {
+          "min": 41747,
+          "median": 44466.5,
+          "p95": 47351,
+          "max": 66694
+        },
+        "refuse_pair": {
+          "min": 1178,
+          "median": 1735.0,
+          "p95": 1955,
+          "max": 49588
+        }
+      }
+    },
+    {
+      "id": "tags",
+      "bytes": 33,
+      "sha256": "f21fd17c991b2da0f1a0a0d83ab48880e9314aafdd8adc52529d9c78d0689074",
+      "counts": {
+        "ok": 101,
+        "corrected": 264,
+        "refused": 34716
+      },
+      "ns": {
+        "query": {
+          "min": 28084,
+          "median": 29502,
+          "p95": 37170,
+          "max": 58512
+        },
+        "verified_query": {
+          "min": 37386,
+          "median": 39628,
+          "p95": 49371,
+          "max": 51686
+        },
+        "paired_overhead": {
+          "min": -9911,
+          "median": 9911,
+          "p95": 13986,
+          "max": 22605
+        },
+        "detect": {
+          "min": 2470,
+          "median": 3258.0,
+          "p95": 3602,
+          "max": 41138
+        },
+        "repair": {
+          "min": 11367,
+          "median": 12681.5,
+          "p95": 15919,
+          "max": 60151
+        },
+        "repair_then_query": {
+          "min": 43055,
+          "median": 45873.0,
+          "p95": 54885,
+          "max": 100528
+        },
+        "refuse_pair": {
+          "min": 1233,
+          "median": 1700.0,
+          "p95": 1921,
+          "max": 23059
+        }
+      }
+    },
+    {
+      "id": "page",
+      "bytes": 4096,
+      "sha256": "4fd10bac7f4d2ec90b41e89e7c160d58139aecfd300af5a1de345a7407efecf1",
+      "counts": {
+        "ok": 101,
+        "corrected": 32768
+      },
+      "ns": {
+        "query": {
+          "min": 17303,
+          "median": 18976,
+          "p95": 20245,
+          "max": 47740
+        },
+        "verified_query": {
+          "min": 30533,
+          "median": 32341,
+          "p95": 37191,
+          "max": 45742
+        },
+        "paired_overhead": {
+          "min": -5737,
+          "median": 13379,
+          "p95": 17164,
+          "max": 21391
+        },
+        "detect": {
+          "min": 4137,
+          "median": 5389.0,
+          "p95": 5923,
+          "max": 40743
+        },
+        "repair": {
+          "min": 12684,
+          "median": 16090.0,
+          "p95": 17607,
+          "max": 55986
+        },
+        "repair_then_query": {
+          "min": 28756,
+          "median": 34787.0,
+          "p95": 37636,
+          "max": 186638
+        }
+      }
+    }
+  ]
+}

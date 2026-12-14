@@ -360,7 +360,7 @@ $("copy-code").addEventListener("click", async () => {
   }, 2000);
 });
 
-function drawBars(list, rows, max, display) {
+function drawBars(list, rows, max, display, highlight = true) {
   list.replaceChildren();
   const winner = languages.winner(rows.map(([, score]) => score));
   for (const [name, score] of rows) {
@@ -375,7 +375,7 @@ function drawBars(list, rows, max, display) {
       label.title = name.replace(" -fno-inline", " -O2 -fno-inline");
       label.setAttribute("aria-label", label.title);
     }
-    if (score === winner) li.className = "winner";
+    if (highlight && score === winner) li.className = "winner";
     track.className = "track";
     track.setAttribute("aria-hidden", "true");
     bar.style.width = score / max * 100 + "%";
@@ -600,6 +600,22 @@ function readTime(ns) {
   return ns < 1000000 ? (ns / 1000).toFixed(1) + " µs" : (ns / 1000000).toFixed(2) + " ms";
 }
 
+function drawRecovery() {
+  const {bytes, counts, times} = kernData.forms.recovery[$("form-case").selectedIndex];
+  const metric = $("form-encoding").selectedIndex;
+  const labels = ["Query", "Verify + query", "Repair + query"];
+  const rows = labels.map((name, i) => [name, times[metric][i]]);
+  const pairs = counts.refused ?
+    `It refused all ${counts.refused.toLocaleString("en-US")} two-bit changes.` :
+    "Two-bit tests covered only the three smaller files.";
+  $("forms-title").textContent = "Can you recover a table?";
+  $("form-title").textContent = bytes.toLocaleString("en-US") + " bytes";
+  $("form-unit").textContent = metric ? "95th percentile · in memory" : "Median time · in memory";
+  $("form-note").textContent =
+    `The tool restored the exact file and query result in all ${counts.corrected.toLocaleString("en-US")} single-bit tests. ${pairs} Both checks passed on all ${counts.ok} intact copies.`;
+  drawBars($("form-bars"), rows, Math.max(...times[metric]), readTime, false);
+}
+
 function drawStoredQuery() {
   const sample = kernData.forms.storedQueries[$("form-case").selectedIndex];
   const metric = $("form-encoding").selectedIndex;
@@ -665,13 +681,16 @@ function drawForms() {
   const stored = kind === "storage";
   const query = kind === "queries";
   const integer = kind === "integer";
+  const recovery = kind === "recovery";
+  for (const id of ["recovery-intro", "recovery-link", "recovery-method"]) $(id).hidden = !recovery;
   for (const id of ["integer-intro", "integer-link", "integer-method", "brief-label"]) $(id).hidden = !integer;
   $("query-brief").hidden = true;
   for (const id of ["storage-method", "storage-intro"]) $(id).hidden = !stored;
   for (const id of ["query-method", "query-intro", "query-source"]) $(id).hidden = !query;
   $("storage-link").hidden = !stored && !query;
-  for (const id of ["token-method", "form-intro", "outline-link", "list-note"]) $(id).hidden = stored || query || integer;
+  for (const id of ["token-method", "form-intro", "outline-link", "list-note"]) $(id).hidden = stored || query || integer || recovery;
   $("icon-example").hidden = kind !== "icon";
+  if (recovery) return drawRecovery();
   if (query) return drawStoredQuery();
   if (stored) {
     $("forms-title").textContent = $("form-encoding").selectedIndex ? "How fast to read?" : "How much space?";
@@ -711,14 +730,23 @@ function drawForms() {
 let tokenizer = 0;
 let storageMetric = 0;
 let queryMetric = 0;
+let recoveryMetric = 0;
 function pickForm() {
   const kind = $("form-kind").value;
   const stored = kind === "storage";
   const query = kind === "queries";
-  const metrics = query ? ["Query time", "Peak allocation"] :
+  const recovery = kind === "recovery";
+  const metrics = recovery ? ["Median time", "95th percentile"] : query ? ["Query time", "Peak allocation"] :
     stored ? ["File size", "Decode time"] : kernData.forms.encodings;
-  $("form-axis").textContent = stored || query ? "Measure" : "Tokenizer";
+  $("form-axis").textContent = stored || query || recovery ? "Measure" : "Tokenizer";
   $("form-encoding").replaceChildren(...metrics.map(name => new Option(name, name)));
+  if (recovery) {
+    const examples = {ids: "Three integers", sales: "Sales by region", tags: "Unicode and nulls", page: "4 KiB table"};
+    $("form-encoding").selectedIndex = recoveryMetric;
+    $("form-case").replaceChildren(...kernData.forms.recovery.map(({id}) => new Option(examples[id], id)));
+    $("form-case").value = "sales";
+    return drawForms();
+  }
   $("form-encoding").selectedIndex = query ? queryMetric : stored ? storageMetric : tokenizer;
   if (query) {
     const names = {
@@ -778,7 +806,10 @@ $("form-case").addEventListener("change", drawForms);
 $("form-encoding").addEventListener("change", event => {
   if ($("form-kind").value === "storage") storageMetric = event.target.selectedIndex;
   else if ($("form-kind").value === "queries") queryMetric = event.target.selectedIndex;
+  else if ($("form-kind").value === "recovery") recoveryMetric = event.target.selectedIndex;
   else tokenizer = event.target.selectedIndex;
   drawForms();
 });
+const material = new URLSearchParams(location.search).get("material");
+if ([...$("form-kind").options].some(option => option.value === material)) $("form-kind").value = material;
 pickForm();

@@ -45,7 +45,7 @@
     "evidence": "docs/security.md",
     "remaining": "Test lifetimes, aliasing, data rot, bit flips, correlated faults and anomalous readings. State what can be repaired, detected or missed. Verify the cost of every protection.",
     "status": "OPEN",
-    "progress": "The compiler checks slice bounds and borrowing in supported operations. The fault suite rejected every single-bit change in a 542-byte test image. Emulated Linux bridges rejected all 293,008 individual bit flips across four Rune modules. Lean proves single-bit detection under the CRC instruction model."
+    "progress": "The compiler checks slice bounds and borrowing in supported operations. The fault suite rejected every single-bit change in a 542-byte test image. Emulated Linux bridges rejected all 293,008 individual bit flips across four Rune modules. Lean proves single-bit detection under the CRC instruction model. With an independent digest, the Python table tool recovered all 33,536 single-bit changes on four files and refused 111,424 two-bit changes on three. Lean proves exact one-bit repair and two-bit detection for the KTB1 CRC model."
   },
   {
     "id": "POSTQUANTUM",

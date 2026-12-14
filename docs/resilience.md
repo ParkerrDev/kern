@@ -6,12 +6,23 @@ A bit flip in a stored executable, a corrupted local and an unusual sensor readi
 | --- | --- | --- |
 | Changed executable bytes | `kern audit` checks size, marker and CRC-32C | Exit 1 with E48 on detected damage |
 | Loaded image differs from its stored checksum | Entry code recomputes CRC-32C before parsing arguments | Exit 65 when the check runs and detects a mismatch |
+| One flipped bit in a KTB1 file | [Explicit recovery](../forms/storage.md#recover-one-flipped-bit) with a separately saved SHA-256 | Verify a new copy or refuse the operation |
 | One corrupted replica of a `keep` scalar | Compare three full 64-bit words on read | Return the matching value and repair the outlier |
 | Two wrong words in a `keep[4]` scalar | Require three of the four words to agree | Exit 66, including when the wrong words match each other |
 | No two replicas agree | Refuse the read | Exit 66 |
 | A proven `watch` predicate evaluates to anything other than true | Retained runtime comparison | Exit 67 |
 | One arbitrary reading among three | [Median](../examples/sensors.kn) | A result between the other two readings |
 | A new reading far from a baseline | [Deviation policy](../examples/anomaly.kn) | Return a flag or an invalid-input status |
+
+## A stored table
+
+The Python reader checks KTB1 before running a query. In a [development
+run](../bench/recovery) it rejected all 144,960 injected changes. With the
+original digest, the recovery command restored all 33,536 single-bit cases
+across four files. The three smaller files covered 111,424 distinct pairs.
+Every pair was refused. [Lean](../proofs/TableRecovery.md) checks the
+single-bit search and two-bit rejection in the reflected IEEE CRC-32 model.
+The executable and desktop bridge use a different polynomial.
 
 ## A protected scalar
 

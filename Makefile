@@ -45,10 +45,11 @@ geometry-test: kern kern-cross build/kernfmt
 table-test: kern kern-cross build/kernfmt
 	PYTHONPATH=. python3 -B tests/native_tables.py
 	PYTHONPATH=. python3 -B tests/native_queries.py
-	python3 -B -m unittest tests.forms_table tests.forms_storage tests.forms_scan tests.forms_query tests.forms_persistence
+	python3 -B -m unittest tests.forms_table tests.forms_storage tests.forms_scan tests.forms_query tests.forms_persistence tests.forms_recovery
 	lean -j1 -DwarningAsError=true proofs/Tables.lean
 	lean -j1 -DwarningAsError=true proofs/Queries.lean
 	lean -j1 -DwarningAsError=true proofs/TableStorage.lean
+	lean -j1 -DwarningAsError=true proofs/TableRecovery.lean
 
 .PHONY: list-test
 list-test: kern kern-cross build/kernfmt

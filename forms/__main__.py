@@ -34,9 +34,14 @@ def export(asset, output):
     return result if isinstance(result, bytes) else result.encode("utf-8")
 
 
-def query_file(args):
+def stored_file(args):
     with args.source.open("rb") as stream:
         data = stream.read(storage.MAX_FILE + 1)
+    if args.action == "recover":
+        from .recovery import recover_to
+        bit = recover_to(data, args.sha256, args.output)
+        print(json.dumps({"output": str(args.output), "corrected_bit": bit}))
+        return
     result = query.evaluate_stored(args.expression, data)
     sys.stdout.buffer.write(export(Asset("query", result), args.format))
 
@@ -74,10 +79,14 @@ def main():
     parser.add_argument("source", type=Path)
     parser.add_argument("expression", nargs="?", default="data *")
     parser.add_argument("--format", choices=TABLE_FORMATS, default="kern")
+    parser = actions.add_parser("recover", help="recover one flipped bit in a KTB1 file")
+    parser.add_argument("source", type=Path)
+    parser.add_argument("--sha256", required=True, help="trusted digest of the original file")
+    parser.add_argument("-o", dest="output", type=Path, required=True, help="new copy")
     args = cli.parse_args()
     try:
-        if args.action == "query":
-            return query_file(args)
+        if args.action in ("query", "recover"):
+            return stored_file(args)
         assets, code = read(args.source)
         if args.action == "export":
             if args.name not in assets:
