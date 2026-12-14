@@ -5,9 +5,9 @@
 For programs with command-line arguments, files and byte streams, see [Kern tasks](tasks.md). A task build uses `kern build FILE --io`. Add `--workers` for [bounded process groups](tasks.md#worker-groups) with optional [work sharing](tasks.md#sharing-work) or `--net` for a network task. These two options are mutually exclusive. The following rules describe pure programs.
 
 ```text
-kern check FILE [--laws FILE] [--strict] [--order] [--no-solver] [--raw|--parallel]
-kern build FILE [--laws FILE] [--strict] [--order] [--no-solver] [--raw|--parallel] [-o PATH]
-kern smt FILE [--laws FILE] [--strict] [--raw|--parallel]
+kern check FILE [--laws FILE [--strict] | --spec FILE] [--order] [--no-solver] [--raw|--parallel]
+kern build FILE [--laws FILE [--strict] | --spec FILE] [--order] [--no-solver] [--raw|--parallel] [-o PATH]
+kern smt FILE [--laws FILE [--strict] | --spec FILE] [--raw|--parallel]
 kern assumptions FILE [--target x86_64|aarch64]
 kern check|symbols|smt|build FILE --policy FILE [--target x86_64|aarch64]
 kern session
@@ -161,6 +161,28 @@ fn increment(x) req x < 9223372036854775807 ens out == x+1 = {
 
 `req` constrains callers. The verifier checks satisfiability of explicit requirements in the current logical model. `ens` refers to the result via `out`. In each branch, the verifier knows which condition was taken. A requirement on `main` is forbidden because command-line input is untrusted.
 
+### Exact output specifications
+
+Use a separate `--spec FILE` when every input should have one correct answer. For example, a program that stops at 99 satisfies a range of 0 through 100. The [clamp specification](../examples/specs/clamp.kn) requires it to return 100 on input 100.
+
+```kern
+spec(x) = out == clamp(x,0,100)
+```
+
+```sh
+./kern --json check bench/compact/clamp.kn --spec examples/specs/clamp.kn
+./kern build examples/sensors.kn --spec examples/specs/median.kn --order --no-solver -o build/middle
+./build/middle 11 7 9
+```
+
+The second specification pins the median between **each** pair of readings. The executable prints `9`. The specification never calls the median implementation.
+
+Write one Boolean `spec` with the same number of unrestricted i64 inputs as `main`. Names are local and arguments match by position. Use the implicit i64 `out` for a candidate result. All inputs and `out` must be used. A specification can use built-ins, mathematical arithmetic and local bindings. It cannot import names from the implementation, call `main`, assume axioms or narrow inputs with `req`. Keep the specification under separate review. A precise requirement can still describe the wrong behavior.
+
+Kern proves that the result fits, satisfies the relation (E34 on failure) and is the only signed word satisfying it (E69 if another answer works). A failed solver query reports a model. On E34, `v_out` is the forbidden result. On E69, it is a different permitted result. Use `--json` to read these diagnostics. A timeout or an unresolved proof cannot publish an executable.
+
+Use `--strict --laws` for properties such as monotonicity that relate multiple calls. [Law coverage](law-coverage.md) can help inspect existing laws. `--spec` implies strict checking and replaces the external laws option. It excludes tasks and unchecked raw code. Both [checked CPU ports](../examples/ports) and the [portable implementation](../examples/odd.kn) satisfy the [same arithmetic specification](../examples/specs/odd.kn). See [what this proves](verification.md#exact-output-specifications).
+
 ### Integer order proofs
 
 For pure programs, use the optional order checker to avoid launching an external solver for small comparison proofs. The same flags work with `kern-cross`.
@@ -173,7 +195,7 @@ For pure programs, use the optional order checker to avoid launching an external
 
 The first command requires every obligation to be settled locally. The second allows fallback to Z3. The third writes the full script for independent replay. The default proof path stays unchanged.
 
-The [checker](../src/order.s) reads the compiler's own script. It supports integer inputs, signed i64 literals, comparisons, Boolean combinations, conditional expressions, min, max, median and calls with integer arguments. With `n` symbolic inputs it puts `n` fresh positions in each gap between successive distinct literals and at both ends of the number line. The signed limits count as literals. Any assignment can put at most `n` distinct inputs in a gap. Mapping each distinct input to its position preserves ties, the order of comparisons and the selected branches. This also covers unbounded `:int` inputs beyond i64. See the [Lean proof](../proofs/Order.lean).
+The [checker](../src/order.s) reads the compiler's own script. It supports integer inputs, signed i64 literals, comparisons, Boolean combinations, conditional expressions, min, max, median and calls with integer arguments. With `n` symbolic inputs, the checker spaces the literals, including both signed limits, at multiples of `2^n`. For each new input it halves the spacing and tries a position below the smallest rank, a tie at each earlier rank and a position immediately above each earlier rank. This covers every order and preserves the selected branches, even for unbounded `:int` inputs beyond i64. The [Lean proof](../proofs/Order.lean) also bounds every generated rank below 6,400.
 
 Extra positions can make a proof inconclusive. For example, the order model leaves room between 0 and 1 even though no integer lies there. To prove existence, Kern uses actual signed values, including literals and their representable neighbors. For strict law challenges it tries a single consistent replacement for all calls at a time, either a constant or a function returning 1 when the first argument is zero and 0 otherwise. A failed witness search is inconclusive.
 

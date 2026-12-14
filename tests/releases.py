@@ -20,7 +20,7 @@ class Release(unittest.TestCase):
         self.env = os.environ.copy()
         # Sub-makes must never inherit a user's release keys or destination.
         for name in ("MAKEFLAGS", "MAKEOVERRIDES", "MFLAGS", "GNUMAKEFLAGS", "MAKEFILES",
-                     "ARTIFACT", "SEAL_TARGET", "SIGN_KEY", "VERIFY_KEY", "SOURCE", "LAWS"):
+                     "ARTIFACT", "SEAL_TARGET", "SIGN_KEY", "VERIFY_KEY", "SOURCE", "LAWS", "SPEC"):
             self.env.pop(name, None)
         self.keys("test")
 
@@ -49,6 +49,22 @@ class Release(unittest.TestCase):
         with self.file.open("ab") as out:
             out.write(b"x")
         self.recipe("authenticate", reject=True)
+
+    def test_exact_specification_before_signing(self):
+        for arch in TARGETS:
+            self.recipe("seal", arch, SOURCE=f"examples/ports/odd-{arch}.kn",
+                        SPEC="examples/specs/odd.kn")
+            self.recipe("authenticate", arch)
+        before = self.file.read_bytes(), self.sig.read_bytes()
+        weak = self.work / "weak relation.kn"
+        weak.write_text("spec(x)=out==x || 0<=out<=100\n")
+        for options in (dict(SPEC=weak), dict(SPEC=""), dict(SPEC=self.work / "absent"),
+                        dict(SPEC="examples/specs/odd.kn"),
+                        dict(SPEC="examples/specs/clamp.kn", LAWS="examples/laws.kn")):
+            with self.subTest(options=options):
+                self.recipe("seal", reject=True, **options)
+                self.assertEqual((self.file.read_bytes(), self.sig.read_bytes()), before)
+        self.recipe("authenticate", "aarch64")
 
     def test_portable_law_and_machine_identity(self):
         self.keys("other")

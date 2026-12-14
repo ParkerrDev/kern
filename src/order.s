@@ -536,11 +536,11 @@ o_apply:
     pop r12
     ret
 
-# Refutations use a superset of integer orderings. For n free variables,
-# put n fresh positions in every gap, also before the minimum and after the
-# maximum. Every assignment embeds by ranking its distinct values per gap.
-# Equalities, comparisons, fits and branch selection commute with this map.
-# Extra positions between adjacent literals can only force solver fallback.
+# Start literals at positive multiples of 2^n. Insert inputs from n-1
+# down to 0. At digit i all earlier ranks are multiples of 2^(i+1).
+# Try 2^i below all ranks, then each existing rank and that rank + 2^i.
+# This covers ties and every open interval. Even an interval between
+# adjacent integers is included, which may force a solver fallback.
 o_check:
     save
     mov rbp,rdi
@@ -554,14 +554,14 @@ o_check:
     lea r11,[rax+1]
     test rbp,rbp
     jnz .Lo_concrete
-    lea r8,[rbx+1]
+    mov ecx,ebx
+    mov r8d,1
+    shl r8,cl
     mov r12,[o_nlit]
-    imul r12,r8
-    add r12,rbx
     mov edi,offset o_literals
     mov rcx,[o_nlit]
 1:  mov r9,[rdi+16]
-    mov rax,rbx
+    mov rax,r8
     mov esi,offset o_literals
     mov rdx,[o_nlit]
 2:  cmp r9,[rsi+16]
@@ -607,9 +607,13 @@ o_check:
     test rbx,rbx
     jz .Lo_trial
 1:  mov qword ptr [o_choices+rcx*8],0
-    mov eax,ecx
-    shl eax,4
-    mov qword ptr [o_inputs+rax],0
+    mov edi,ecx
+    shl edi,4
+    xor eax,eax
+    test rbp,rbp
+    setz al
+    shl rax,cl
+    mov [o_inputs+rdi],rax
     inc ecx
     cmp rcx,rbx
     jb 1b
@@ -638,15 +642,48 @@ o_assert:
     je .Lo_exhausted
     mov rdx,[o_choices+rcx*8]
     inc rdx
+    test rbp,rbp
+    jz .Lo_rank_digit
     xor eax,eax
     cmp rdx,r12
     cmove rdx,rax
-    mov [o_choices+rcx*8],rdx
-    mov rax,rdx
-    test rbp,rbp
-    jz 1f
     mov rax,[o_domain+rdx*8]
-1:  mov edi,ecx
+    jmp .Lo_digit_store
+
+# Input zero changes fastest. Its reset value is independent of all
+# slower digits. There are k literals and n-1-i slower inputs at digit i.
+.Lo_rank_digit:
+    lea rax,[r12+rbx-1]
+    sub rax,rcx
+    add rax,rax
+    cmp rdx,rax
+    ja .Lo_carry_rank
+    lea r8,[rdx-1]
+    shr r8,1
+    cmp r8,r12
+    jae .Lo_slower
+    lea r8,[r8+r8*2]
+    mov rax,[o_literals+r8*8]
+    jmp .Lo_tie
+.Lo_slower:
+    sub r8,r12
+    lea r8,[r8+rcx+1]
+    shl r8,4
+    mov rax,[o_inputs+r8]
+.Lo_tie:
+    test dl,1
+    jnz .Lo_digit_store
+    mov r8d,1
+    shl r8,cl
+    add rax,r8
+    jmp .Lo_digit_store
+.Lo_carry_rank:
+    xor edx,edx
+    mov eax,1
+    shl rax,cl
+.Lo_digit_store:
+    mov [o_choices+rcx*8],rdx
+    mov edi,ecx
     shl edi,4
     mov [o_inputs+rdi],rax
     test rdx,rdx

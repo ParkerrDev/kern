@@ -62,6 +62,12 @@ printf 'fn main(x) = x+1\n' > build/bad.kn
 
 Kern reports `E30` with `v_x = 9223372036854775807` in the solver model. Specify how to handle that input with an explicit branch.
 
+Use an [exact output specification](docs/language.md#exact-output-specifications) to require one permitted result per input. A range check alone lets an agent cap the result at 99. This command catches that mistake and also rejects a rule that allows two answers.
+
+```sh
+./kern --json check bench/compact/clamp.kn --spec examples/specs/clamp.kn
+```
+
 Check whether existing laws permit two answers for the same input with [law coverage](docs/law-coverage.md). The checker prints a JSON witness and identifies which laws apply. It also reports inputs that no law covers.
 
 ## Format and debug source

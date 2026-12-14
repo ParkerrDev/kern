@@ -27614,12 +27614,12 @@
     "orderSource": {
       "label": "Integer order checker",
       "path": "src/order.s",
-      "sha256": "f541060b828a6c5d1b0573064496ade5b0969199cc7c4b93cdda5cc2737fd7c1"
+      "sha256": "622e860f33a8e9fa0d56ec77dd3f6d2a3723f778c8f8461b2e1c870dbef0a926"
     },
     "orderModel": {
       "label": "Finite order model and coverage proof",
       "path": "proofs/Order.lean",
-      "sha256": "cd5d4e38aef774573bd8297be17738bfcfc888c6c20fd066a8cf6b3ba4d19bf9"
+      "sha256": "dd0cf24af52125131eaff3770380b7b323eab5872fe12faff056ca8479401f38"
     },
     "orderCrosscheck": {
       "label": "Seeded order proofs compared with Z3",
@@ -27629,7 +27629,7 @@
     "orderTests": {
       "label": "Comparison proofs and rejection tests",
       "path": "tests/order.py",
-      "sha256": "eb5e7a1fb0fa255468508a06c2f45943e8ecaa9d447fe4a11aa6df900fb91141"
+      "sha256": "7dcfedbe9d50304ac897662470a55557c26a8818927a312adfb8c2d269c7b21c"
     },
     "orderDriver": {
       "label": "Strict build comparison",

@@ -13,6 +13,14 @@ The symbolic model uses unbounded integers and explicit range obligations before
 
 [Pattern matching](../src/match.s) tracks each enum by declaration identity. The solver sees an integer constrained to the declared range for each enum parameter. A match adds the selected tag equality to the enclosing path while checking an arm. The symbolic result uses a chain of conditional expressions. Native code compares the result register without re-evaluating the subject. Both paths omit the last comparison after the compiler has checked coverage and uniqueness. A task uses the same coverage check and native dispatch, with no logical model for its effects.
 
+## Exact output specifications
+
+For every input tuple `x` and every signed word `y`, the [specification checker](../src/challenge.s) proves `spec(x, y) ↔ y = main(x)`. A separate range obligation rules out a mathematical result with no machine representation. The compiler checks the relation's own safety before introducing any summaries about the call. In particular, an implementation cannot change the meaning of a built-in by defining a helper with the same name.
+
+[Specification.lean](../proofs/Specification.lean) proves existence and uniqueness, rules out ambiguous specifications and shows that two functions passing the same specification agree everywhere. This is a theorem about the logical obligations. It assumes correct translation of the implementation and the relation. It leaves code generation, correct execution, hardware faults and the intent of the requirement outside its scope.
+
+Run `make spec-test`. The [tests](../tests/spec.py) compare executable bytes with and without specifications on both CPUs, check a faulty clamp accepted by range and stability laws, and require counterexamples for ambiguous answers. They also cover fold summaries, programmer-defined names, failed publication, proof sessions and the emitted SMT transcript.
+
 ## Two native ports
 
 [RawPorts.lean](../proofs/RawPorts.lean) reads the function bodies from two freshly built ELF files. Its decoder accepts a pair of unary register operations inside fixed frames with an exact call displacement. Each port must decode to a doubling followed by an increment. The theorem covers every signed 64-bit input, including both endpoints. It proves that the modeled result is odd, fits in a signed word and agrees with the three mathematical cases in the [Kern specification](../examples/odd.laws.kn). Kern checks those laws independently on the [portable implementation](../examples/odd.kn).

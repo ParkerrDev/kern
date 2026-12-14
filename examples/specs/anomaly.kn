@@ -1,0 +1,12 @@
+spec(a,b,c,x) = {
+  let lo = -2147483648;
+  let hi = 2147483647;
+  let m = median(a,b,c);
+  let da = if a < m { m-a } else { a-m };
+  let db = if b < m { m-b } else { b-m };
+  let dc = if c < m { m-c } else { c-m };
+  let limit = 3*median(da,db,dc);
+  out == if lo<=a<=hi && lo<=b<=hi && lo<=c<=hi && lo<=x<=hi {
+    int(x < m-limit || x > m+limit)
+  } else { -1 }
+}

@@ -39,40 +39,160 @@ theorem strict (xs : List Int) {x y : Int} (mem : x ∈ xs) (h : x < y) :
 theorem room (xs : List Int) {x : Int} (mem : x ∈ xs) : below xs x < xs.length :=
   Nat.lt_of_lt_of_le (strict xs mem (show x < x+1 by omega)) (bounded xs _)
 
-def base (n : Nat) (cs : List Int) (v : Int) : Nat :=
-  below cs v * (n + 1)
+/- Each digit either starts below every prior rank, ties a prior rank,
+   or sits one step above it. The tail changes more slowly. -/
+def choice (prior : List Nat) (step c : Nat) : Prop :=
+  c = step ∨ ∃ a ∈ prior, c = a ∨ c = a + step
 
-def rank (cs xs : List Int) (v : Int) : Nat :=
-  base xs.length cs v + if v ∈ cs then xs.length else below xs v
+def trial (lits : List Nat) : Nat → List Nat → Prop
+  | _, [] => True
+  | step, c :: rest => trial lits (2*step) rest ∧ choice (rest ++ lits) step c
 
-def size (cs : List Int) (n : Nat) := cs.length * (n + 1) + n
+def literal (cs : List Int) (scale : Nat) (v : Int) :=
+  (below cs v + 1) * scale
 
-theorem inRange (cs xs : List Int) {x : Int} (mem : x ∈ xs) :
-    rank cs xs x < size cs xs.length := by
-  have h := Nat.mul_le_mul_right (xs.length+1) (bounded cs x)
-  unfold rank size base
-  split
-  · next hc =>
-      have := Nat.mul_le_mul_right (xs.length+1) (room cs hc)
-      rw [Nat.succ_mul] at this
+/- Even a sequence of insertions after the current maximum stays below
+   the next unused literal rank. In the compiler the cap is 25 * 256. -/
+theorem bounded_trial (lits xs : List Nat) (step cap : Nat)
+    (floor : 2^xs.length * step ≤ cap)
+    (limit : ∀ c ∈ lits, c + 2^xs.length * step ≤ cap)
+    (run : trial lits step xs) : ∀ c ∈ xs, c + step ≤ cap := by
+  induction xs generalizing step with
+  | nil => simp
+  | cons c xs ih =>
+    rw [List.length_cons, Nat.pow_succ, Nat.mul_assoc] at limit floor
+    have rest := ih (2*step) floor limit run.1
+    have lower : 2*step ≤ 2^xs.length * (2*step) :=
+      Nat.le_mul_of_pos_left _ (Nat.pow_pos (by decide))
+    intro v mem
+    rcases List.mem_cons.mp mem with rfl | mem
+    · rcases run.2 with first | ⟨a, ma, loc⟩
+      · omega
+      rcases List.mem_append.mp ma with ma | ma
+      · have := rest a ma
+        omega
+      have := limit a ma
       omega
-  · have := room xs mem
+    have := rest v mem
     omega
 
-theorem preserves (cs xs : List Int) {x y : Int}
-    (mx : x ∈ cs ∨ x ∈ xs) (h : x < y) : rank cs xs x < rank cs xs y := by
-  have hb := Nat.mul_le_mul_right (xs.length+1) (mono cs h)
-  unfold rank base
-  by_cases hc : x ∈ cs
-  · have := Nat.mul_le_mul_right (xs.length+1) (strict cs hc h)
-    rw [Nat.succ_mul] at this
-    simp only [ite_eq_left hc]
+theorem machine_limit (cs : List Int) (xs : List Nat)
+    (nc : cs.length ≤ 24) (nx : xs.length ≤ 8)
+    (run : trial (cs.map (literal cs (2^xs.length))) 1 xs) :
+    ∀ c ∈ xs, c + 1 ≤ 6400 := by
+  have scale : 2^xs.length ≤ 256 := Nat.pow_le_pow_right (by decide) nx
+  apply bounded_trial _ _ _ _ (by omega) _ run
+  intro v mv
+  obtain ⟨x, hx, rfl⟩ := List.mem_map.mp mv
+  have rank := room cs hx
+  have := Nat.mul_le_mul (show below cs x + 1 ≤ 24 by omega) scale
+  unfold literal
+  omega
+
+def spaced (xs : List Int) (code : Int → Nat) (step : Nat) : Prop :=
+  (∀ x ∈ xs, step ≤ code x) ∧
+  (∀ x ∈ xs, ∀ y ∈ xs, x < y → code x + step ≤ code y)
+
+theorem predecessor (xs : List Int) (x : Int) :
+    (∀ a ∈ xs, x ≤ a) ∨ (∃ a ∈ xs, a < x ∧ ∀ b ∈ xs, b < x → b ≤ a) := by
+  induction xs with
+  | nil => exact .inl (by simp)
+  | cons y ys ih =>
+    simp only [List.mem_cons, forall_eq_or_imp]
+    rcases ih with none | ⟨a, mem, lt, greatest⟩
+    · by_cases h : x ≤ y
+      · exact .inl ⟨h, none⟩
+      exact .inr ⟨y, .inl rfl, by omega, fun _ => Int.le_refl _,
+        fun b hb _ => by have := none b hb; omega⟩
+    · by_cases h : a < y ∧ y < x
+      · exact .inr ⟨y, .inl rfl, h.2, fun _ => Int.le_refl _,
+          fun b hb l => by have := greatest b hb l; omega⟩
+      exact .inr ⟨a, .inr mem, lt, by omega, greatest⟩
+
+theorem extend {xs : List Int} {code : Int → Nat} {s : Nat}
+    (h : spaced xs code (2*s)) (x : Int) :
+    ∃ f, spaced (x :: xs) f s ∧ (∀ y ∈ xs, f y = code y) ∧
+      choice (xs.map code) s (f x) := by
+  by_cases seen : x ∈ xs
+  · have mem (y : Int) (hy : y ∈ x :: xs) : y ∈ xs := by
+      rcases List.mem_cons.mp hy with rfl | hy
+      · exact seen
+      exact hy
+    refine ⟨code, ⟨?_, ?_⟩, fun _ _ => rfl, .inr ⟨_, List.mem_map_of_mem seen, .inl rfl⟩⟩
+    · intro y hy
+      have := h.1 y (mem y hy)
+      omega
+    intro a ha b hb lt
+    have := h.2 a (mem a ha) b (mem b hb) lt
     omega
-  · have mem := mx.resolve_left hc
-    have := room xs mem
-    have := strict xs mem h
-    simp only [ite_eq_right hc]
-    split <;> omega
+  have slot : ∃ c, choice (xs.map code) s c ∧ s ≤ c ∧
+      (∀ b ∈ xs, b < x → code b + s ≤ c) ∧ (∀ b ∈ xs, x < b → c + s ≤ code b) := by
+    rcases predecessor xs x with none | ⟨a, ma, lt, greatest⟩
+    · refine ⟨s, .inl rfl, Nat.le_refl _, ?_, ?_⟩
+      · intro b mb _
+        have := none b mb
+        omega
+      intro b mb _
+      have := h.1 b mb
+      omega
+    refine ⟨code a + s, .inr ⟨_, List.mem_map_of_mem ma, .inr rfl⟩, by omega, ?_, ?_⟩
+    · intro b mb l
+      rcases Int.lt_or_eq_of_le (greatest b mb l) with less | rfl
+      · have := h.2 b mb a ma less
+        omega
+      exact Nat.le_refl _
+    intro b mb l
+    have := h.2 a ma b mb (Int.lt_trans lt l)
+    omega
+  obtain ⟨c, hc, low, left, right⟩ := slot
+  let f (y : Int) := if y = x then c else code y
+  have fx : f x = c := ite_eq_left rfl
+  have old (y : Int) (m : y ∈ xs) : f y = code y :=
+    ite_eq_right (fun (e : y = x) => seen (e ▸ m))
+  refine ⟨f, ⟨?_, ?_⟩, old, fx.symm ▸ hc⟩
+  · intro y my
+    rcases List.mem_cons.mp my with rfl | my
+    · exact fx.symm ▸ low
+    rw [old y my]
+    have := h.1 y my
+    omega
+  intro a ma b mb lt
+  rcases List.mem_cons.mp ma with rfl | ha <;> rcases List.mem_cons.mp mb with rfl | hb
+  · omega
+  · rw [fx, old b hb]
+    exact right b hb lt
+  · rw [old a ha, fx]
+    exact left a ha lt
+  rw [old a ha, old b hb]
+  have := h.2 a ha b hb lt
+  omega
+
+theorem covered (cs xs : List Int) (step : Nat) :
+    ∃ code, spaced (xs ++ cs) code step ∧
+      (∀ c ∈ cs, code c = literal cs (2^xs.length * step) c) ∧
+      trial (cs.map code) step (xs.map code) := by
+  induction xs generalizing step with
+  | nil =>
+    refine ⟨literal cs step, ⟨?_, ?_⟩, by simp, trivial⟩
+    · intro x _
+      simp only [literal, Nat.succ_mul]
+      omega
+    intro x hx y _ lt
+    have bound := Nat.mul_le_mul_right step (Nat.succ_le_succ (strict cs hx lt))
+    unfold literal
+    rw [Nat.succ_mul (below cs x + 1)] at bound
+    exact bound
+  | cons x xs ih =>
+    obtain ⟨code, h, lits, checked⟩ := ih (2*step)
+    obtain ⟨f, good, old, hc⟩ := extend h x
+    have keep (c : Int) (m : c ∈ cs) := old c (List.mem_append_right _ m)
+    have tail (y : Int) (m : y ∈ xs) := old y (List.mem_append_left _ m)
+    refine ⟨f, good, ?_, ?_⟩
+    · intro c m
+      rw [keep c m, lits c m, List.length_cons, Nat.pow_succ, Nat.mul_assoc]
+    simp only [List.map_cons, trial, List.map_congr_left keep, List.map_congr_left tail]
+    rw [List.map_append] at hc
+    exact ⟨checked, hc⟩
 
 /- Comparison and selection suffice for min, max and ordered branches.
    Negation and conjunction suffice for all Boolean combinations. -/
@@ -164,41 +284,41 @@ abbrev Slot (cs : List Int) (n : Nat) := Fin cs.length ⊕ Fin n
 def original (cs : List Int) {n : Nat} (args : Fin n → Int) : Slot cs n → Int :=
   Sum.elim cs.get args
 
-def abstractEnv (cs : List Int) {n : Nat} (args : Fin n → Fin (size cs n)) : Slot cs n → Int :=
-  Sum.elim (fun i => ↑(base n cs (cs.get i) + n)) (fun i => ↑(args i).val)
+def abstractEnv (cs : List Int) {n : Nat} (args : Fin n → Nat) : Slot cs n → Int :=
+  Sum.elim (fun i => ↑(literal cs (2^n) (cs.get i))) (fun i => ↑(args i))
 
 theorem refutation (cs : List Int) {n : Nat} (p : Formula (Slot cs n))
-    (checked : ∀ args, ¬ holds (abstractEnv cs args) p) :
+    (checked : ∀ args : Fin n → Nat, trial (cs.map (literal cs (2^n))) 1 (List.ofFn args) →
+      ¬ holds (abstractEnv cs args) p) :
     ∀ env, ¬ holds (original cs env) p := by
   intro env counterexample
   let xs := List.ofFn env
+  obtain ⟨code, h, lits, run⟩ := covered cs xs 1
   have len : xs.length = n := List.length_ofFn
-  have mem (i : Fin n) : env i ∈ xs := List.mem_ofFn.mpr ⟨i, rfl⟩
-  let ranks : Fin n → Fin (size cs n) := fun i =>
-    ⟨rank cs xs (env i), by simpa only [len] using inRange cs xs (mem i)⟩
-  have slot (i : Slot cs n) : original cs env i ∈ cs ∨ original cs env i ∈ xs := by
+  rw [len, Nat.mul_one] at lits
+  rw [List.map_congr_left lits, List.map_ofFn] at run
+  have slot (i : Slot cs n) : original cs env i ∈ xs ++ cs := by
     cases i with
-    | inl k => exact Or.inl (List.get_mem cs k)
-    | inr k => exact Or.inr (mem k)
+    | inl k => exact List.mem_append_right _ (List.get_mem cs k)
+    | inr k => exact List.mem_append_left _ (List.mem_ofFn.mpr ⟨k, rfl⟩)
   have image (i : Slot cs n) :
-      abstractEnv cs ranks i = ↑(rank cs xs (original cs env i)) := by
+      abstractEnv cs (code ∘ env) i = ↑(code (original cs env i)) := by
     cases i with
-    | inl k => simp [abstractEnv, original, rank, len]
+    | inl k => exact congrArg Int.ofNat (lits _ (List.get_mem cs k)).symm
     | inr k => rfl
-  apply checked ranks
+  apply checked _ run
   refine (invariant _ _ ?_ p).mpr counterexample
   intro i j
   rw [image, image, Int.ofNat_lt]
   constructor
-  · intro h
-    by_cases e : original cs env i = original cs env j
-    · rw [e] at h
+  · intro less
+    rcases Int.lt_trichotomy (original cs env i) (original cs env j) with lt | eq | gt
+    · exact lt
+    · rw [eq] at less
       omega
-    · by_cases hn : original cs env i < original cs env j
-      · exact hn
-      have := preserves cs xs (slot j) (y := original cs env i) (by omega)
-      omega
-  · exact preserves cs xs (slot i)
+    have := h.2 _ (slot j) _ (slot i) gt
+    omega
+  exact h.2 _ (slot i) _ (slot j)
 
 /- Existential challenges use one interpretation throughout the formula.
    A total function of the first argument also defines a total function

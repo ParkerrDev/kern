@@ -1,0 +1,5 @@
+spec(x) = {
+  let h = 4611686018427387904;
+  let n = 2*x+1;
+  out == if x < -h { n+4*h } else { if x >= h { n-4*h } else { n } }
+}

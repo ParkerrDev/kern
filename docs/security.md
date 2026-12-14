@@ -34,7 +34,7 @@ A pure executable has one read/execute load segment, a read/write stack request 
 
 ## Post-quantum release signatures
 
-The optional release workflow uses [OpenSSL's ML-DSA-65 implementation](https://docs.openssl.org/3.5/man7/EVP_SIGNATURE-ML-DSA/), a signature parameter set from [NIST FIPS 204](https://csrc.nist.gov/pubs/fips/204/final). The release target builds from source with strict external laws, excludes raw mode, audits the resulting ELF and checks its CPU header. It signs those bytes and verifies the signature against a supplied public key before moving either file to the destination.
+The optional release workflow uses [OpenSSL's ML-DSA-65 implementation](https://docs.openssl.org/3.5/man7/EVP_SIGNATURE-ML-DSA/), a signature parameter set from [NIST FIPS 204](https://csrc.nist.gov/pubs/fips/204/final). The release target builds from source with strict external laws or an exact specification, excludes raw mode, audits the resulting ELF and checks its CPU header. It signs those bytes and verifies the signature against a supplied public key before moving either file to the destination.
 
 ```sh
 make pq-test
@@ -43,6 +43,8 @@ make seal SOURCE=examples/clamp.kn LAWS=examples/laws.kn \
   ARTIFACT=build/release
 make authenticate VERIFY_KEY=/trusted/public.pem ARTIFACT=build/release
 ```
+
+Use `SPEC=examples/specs/clamp.kn` in place of `LAWS=examples/laws.kn` to require one correct output per input. An empty specification path or two supplied contracts stops signing. The signature covers the executable bytes. Review and preserve the specification separately.
 
 `SEAL_TARGET` defaults to `x86_64`. Set it to `aarch64` on both commands for an ARM64 release. This example uses the [checked ARM64 port](../examples/ports/odd-aarch64.kn) and the same [law](../examples/odd.laws.kn) as the [x86-64 port](../examples/ports/odd-x86_64.kn).
 

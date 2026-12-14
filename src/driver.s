@@ -15,7 +15,7 @@ str laws_, "--laws"
 str default_out, "a.out"
 str ok, "checked\n"
 str warning, "warning: raw code is outside verification\n"
-str usage, "kern [--json] check|smt|symbols|build|assumptions FILE [--policy FILE] [--target x86_64|aarch64] [--laws FILE] [--strict] [--order] [--no-solver] [--parallel|--raw|--io [--opt] [--net|--workers]] [--map] [-o PATH]\nkern [--json] audit EXECUTABLE\nkern session\n"
+str usage, "kern [--json] check|smt|symbols|build|assumptions FILE [--policy FILE] [--target x86_64|aarch64] [--laws FILE [--strict]|--spec FILE] [--order] [--no-solver] [--parallel|--raw|--io [--opt] [--net|--workers]] [--map] [-o PATH]\nkern [--json] audit EXECUTABLE\nkern session\n"
 str tmp_suffix, ".kern-tmp"
 .bss
 no_solver: .quad 0
@@ -173,6 +173,8 @@ _start:
     mov esi,offset strict_opt
     call streq
     jne 4f
+    cmp qword ptr [strict_mode],SPEC_MODE
+    je .Lopt
     mov qword ptr [strict_mode],1
     jmp .Lopt
 4:  cmp r13,r12
@@ -215,7 +217,13 @@ _start:
     mov rdi,r14
     mov esi,offset laws_
     call streq
+    je .Lset_laws
+    mov rdi,r14
+    mov esi,offset spec_opt
+    call streq
     jne 2f
+    mov qword ptr [strict_mode],SPEC_MODE
+.Lset_laws:
     cmp qword ptr [lawsfile],0
     jne help
     mov [lawsfile],r15
@@ -307,6 +315,8 @@ help:
     jz 1f
     mov [filename],rax
     mov qword ptr [laws_only],1
+    cmp qword ptr [strict_mode],SPEC_MODE
+    je 5f
     cmp qword ptr [strict_mode],0
     je 5f
     call declare_alternative
@@ -461,6 +471,10 @@ compile_file:
     call next
     cmp qword ptr [tok],0
     je bad_decl
+    cmp qword ptr [laws_only],0
+    je .Ldeclarations
+    cmp qword ptr [strict_mode],SPEC_MODE
+    je check_spec
 .Ldeclarations:
     cmp qword ptr [tok],ID
     jne 3f

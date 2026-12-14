@@ -25,7 +25,12 @@ proofs: kern
 	lean proofs/Clamp.lean
 	BEND_NO_TELEMETRY=1 bend proofs/Ownership.bend --verdict
 
-verify: test mutation pq-test machine-proof micro-test order-test names-test tail-test raw-ports-test quorum-test
+verify: test mutation pq-test machine-proof micro-test order-test names-test tail-test raw-ports-test quorum-test spec-test
+
+.PHONY: spec-test
+spec-test: kern kern-cross
+	PYTHONPATH=. python3 -B tests/spec.py
+	lean -j1 -DwarningAsError=true proofs/Specification.lean
 
 .PHONY: quorum-test
 quorum-test: kern kern-cross
@@ -49,7 +54,7 @@ names-test: kern kern-cross
 .PHONY: order-test
 order-test: kern kern-cross
 	PYTHONPATH=. python3 -B tests/order.py
-	lean proofs/Order.lean
+	lean -j1 -DwarningAsError=true proofs/Order.lean
 
 bench: kern solver
 	uv pip install tiktoken==0.14.0
@@ -57,9 +62,14 @@ bench: kern solver
 	.venv/bin/python bench/measure.py
 
 # Release operations are external to the compiler. The signing target has
-# no way to forward --raw and always compiles against a separate laws file.
+# no way to forward --raw and requires separate laws or an exact specification.
 SOURCE ?= examples/clamp.kn
+ifeq ($(origin SPEC),undefined)
 LAWS ?= examples/laws.kn
+else
+LAWS ?=
+export SPEC
+endif
 ARTIFACT ?= build/release
 SEAL_TARGET ?= x86_64
 export SOURCE LAWS ARTIFACT SIGN_KEY VERIFY_KEY SEAL_TARGET
@@ -83,8 +93,12 @@ seal: kern $(if $(filter aarch64,$(SEAL_TARGET)),kern-cross)
 	@set -eu; umask 077; \
 	$(release_target); \
 	test -n "$$SIGN_KEY" && test -n "$$VERIFY_KEY" || { echo 'set SIGN_KEY and VERIFY_KEY'; exit 1; }; \
+	if test '$(origin SPEC)' != undefined; then \
+	  test -n "$$SPEC" && test -z "$$LAWS" || { echo 'set one of SPEC or LAWS' >&2; exit 1; }; \
+	  set -- --spec "$$SPEC"; \
+	else set -- --laws "$$LAWS" --strict; fi; \
 	work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
-	"$$compiler" build "$$SOURCE" --target "$$SEAL_TARGET" --laws "$$LAWS" --strict -o "$$work/program"; \
+	"$$compiler" build "$$SOURCE" --target "$$SEAL_TARGET" "$$@" -o "$$work/program"; \
 	./kern audit "$$work/program"; \
 	$(release_header); \
 	openssl pkey -pubin -in "$$VERIFY_KEY" -noout -text_pub | grep -Fxq 'ML-DSA-65 Public-Key:'; \

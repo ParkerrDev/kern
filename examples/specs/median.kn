@@ -1,0 +1,4 @@
+spec(a,b,c) =
+  min(a,b) <= out <= max(a,b) &&
+  min(a,c) <= out <= max(a,c) &&
+  min(b,c) <= out <= max(b,c)

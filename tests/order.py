@@ -70,6 +70,32 @@ class Order(unittest.TestCase):
         self.compare(f"law lower(x:int)=x>={LO}", "E34")
         self.compare(f"law above(x:int) req x>{HI} = x>0", incomplete=True)
 
+    def test_every_order_around_zero(self):
+        # Any weak ordering of a,b,c and 0 has a representative here.
+        # Each witness refutes one "never". Check a twin contradiction
+        # as well so global fallback cannot make this test pass.
+        names = ("a", "b", "c", "0")
+        orders = set()
+        for values in product(range(-3, 4), repeat=3):
+            ranked = sorted(zip((*values, 0), names))
+            terms = [a + ("==" if x == y else "<") + b
+                     for (x, a), (y, b) in zip(ranked, ranked[1:])]
+            orders.add(" && ".join(terms))
+        self.assertEqual(len(orders), 75)
+        for statement in sorted(orders):
+            with self.subTest(statement=statement):
+                self.src.write_text(f"never missing(a:int,b:int,c:int)={statement}")
+                status, _, err = invoke(ROOT/"kern", "check", self.src)
+                self.assertEqual(status, 1)
+                self.assertIn(b"E35", err)
+                for tool, target in TARGETS:
+                    status, _, err = invoke(tool, "check", self.src, *target, *LOCAL)
+                    self.assertEqual(status, 1)
+                    self.assertIn(b"E47", err)
+                self.src.write_text(f"never impossible(a:int,b:int,c:int)=({statement}) && !({statement})")
+                for tool, target in TARGETS:
+                    self.assertEqual(invoke(tool, "check", self.src, *target, *LOCAL)[0], 0)
+
     def test_contracts_and_witnesses(self):
         self.compare("fn main(x)=x\nlaw ok(x) req x>30 && x<40 = main(x)>20")
         self.compare("fn main(x)=x\nlaw bad(x) req x>30 && x<31 = main(x)>20", "E37")
