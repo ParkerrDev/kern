@@ -1,0 +1,21 @@
+# Pixel centers use half units. Compare both sides in the same canonical
+# edge direction so adjacent triangles cannot both claim a diagonal.
+fn owns(x, y, ax, ay, bx, by, side): bool req 0 <= x < 2048 && 0 <= y < 2048
+  && 0 <= ax <= 2048 && 0 <= ay <= 2048 && 0 <= bx <= 2048 && 0 <= by <= 2048 = {
+  let v = (bx - ax) * (2 * y + 1 - 2 * ay) - (by - ay) * (2 * x + 1 - 2 * ax);
+  if ax > bx || (ax == bx && ay > by) {
+    (side < 0) == (v <= 0)
+  } else {
+    (side > 0) == (v >= 0)
+  }
+}
+
+fn triangle(x, y, ax, ay, bx, by, cx, cy) = if 0 <= x < 2048 && 0 <= y < 2048
+  && 0 <= ax <= 2048 && 0 <= ay <= 2048 && 0 <= bx <= 2048 && 0 <= by <= 2048
+  && 0 <= cx <= 2048 && 0 <= cy <= 2048 {
+  let s = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+  int(owns(x, y, ax, ay, bx, by, s) && owns(x, y, bx, by, cx, cy, s) && owns(x,
+    y, cx, cy, ax, ay, s))
+} else {
+  -1
+}

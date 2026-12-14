@@ -1,0 +1,38 @@
+law valid(x, y, a, b, c, d, e, f) = (main(x, y, a, b, c, d, e, f) == -1) != (0 <= x < 2048
+  && 0 <= y < 2048 && 0 <= a <= 2048 && 0 <= b <= 2048 && 0 <= c <= 2048
+  && 0 <= d <= 2048 && 0 <= e <= 2048 && 0 <= f <= 2048)
+law mask(x, y, a, b, c, d, e, f) req 0 <= x < 2048 && 0 <= y < 2048 && 0 <= a <= 2048
+  && 0 <= b <= 2048 && 0 <= c <= 2048 && 0 <= d <= 2048 && 0 <= e <= 2048
+  && 0 <= f <= 2048 = 0 <= main(x, y, a, b, c, d, e, f) <= 1
+law seam(x, y, n) req 0 <= x < n <= 2048 && 0 <= y < n = main(x, y, 0, 0,
+  n, 0, n, n) == int(x > y) && main(x, y, n, n, 0, n, 0, 0) == int(x <= y)
+
+# Orient each edge from the lexicographically smaller vertex. A sample
+# on the edge belongs to the triangle whose opposite vertex is positive.
+law coverage(x, y, a, b, c, d, e, f) req 0 <= x < 2048 && 0 <= y < 2048 && 0 <= a <= 2048
+  && 0 <= b <= 2048 && 0 <= c <= 2048 && 0 <= d <= 2048 && 0 <= e <= 2048
+  && 0 <= f <= 2048 = {
+  let u = 2 * x + 1;
+  let v = 2 * y + 1;
+  let ab = if a < c || (a == c && b <= d) {
+    1
+  } else {
+    -1
+  };
+  let bc = if c < e || (c == e && d <= f) {
+    1
+  } else {
+    -1
+  };
+  let ca = if e < a || (e == a && f <= b) {
+    1
+  } else {
+    -1
+  };
+  let s = a * d - b * c + c * f - d * e + e * b - f * a;
+  let p = (c - a) * v - (d - b) * u + 2 * (a * d - b * c);
+  let q = (e - c) * v - (f - d) * u + 2 * (c * f - d * e);
+  let r = (a - e) * v - (b - f) * u + 2 * (e * b - f * a);
+  main(x, y, a, b, c, d, e, f) == int(((ab * s > 0) == (ab * p >= 0)) && ((bc * s > 0) == (bc * q
+    >= 0)) && ((ca * s > 0) == (ca * r >= 0)))
+}

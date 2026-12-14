@@ -101,7 +101,7 @@
     "evidence": "rune/README.md",
     "remaining": "Verify the complete API, application lifecycle, rendering, accessibility, editing, device services, tools and examples against the pinned source. Track host code separately.",
     "status": "OPEN",
-    "progress": "The Lights and Todo examples run on GTK, AppKit and Win32. Todo matches 44 settled scenarios captured from upstream Rune. Library tests cover keyboard focus, pointer capture, gestures and parts of layout, drawing, input composition, line justification and texture caching."
+    "progress": "The Lights and Todo examples run on GTK, AppKit and Win32. Todo matches 44 settled scenarios captured from upstream Rune. Kern matched the Rune CPU renderer on 864 hard-edge triangle samples per Linux target. Library tests cover keyboard focus, pointer capture, gestures and parts of layout, drawing, input composition, line justification and texture caching."
   },
   {
     "id": "PORTS",

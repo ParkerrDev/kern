@@ -1,5 +1,6 @@
 """Call the linked Kern bridge without invoking any desktop OS services."""
 from pathlib import Path
+import json
 import struct
 import sys
 import tempfile
@@ -136,6 +137,16 @@ class DesktopABI(unittest.TestCase):
         self.exercise(ROOT / "examples/prices.kn", ROOT / "examples/specs/prices.kn",
                       [((i,), value) for i, value in [(LOW, -1), (-1, -1), (0, 8), (1, 12),
                                                       (2, 14), (3, -1), (HIGH, -1)]], flags=())
+
+    def test_rune_panel(self):
+        paint = ROOT / "rune/paint"
+        rows = json.loads((paint / "triangles.json").read_text())["cases"]["panel"]["owners"]
+        cases = [((x, y), int(hit != ".")) for y, row in enumerate(rows) for x, hit in enumerate(row)]
+        cases.extend([((2047, 2047), 0), ((2048, 0), -1), ((0, -1), -1)])
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "panel.kn"
+            source.write_bytes((paint / "triangle.kn").read_bytes() + (paint / "panel.kn").read_bytes())
+            self.exercise(source, paint / "panel.spec.kn", cases, flags=())
 
     def test_argument_order(self):
         self.exercise(ROOT / "bench/compact/between.kn", ROOT / "examples/specs/between.kn",

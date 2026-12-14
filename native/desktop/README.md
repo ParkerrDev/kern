@@ -37,8 +37,9 @@ python3 -B build/desktop/x86_64-linux/replay.py
 
 The first command needs the Python Unicorn package. It checks the file
 formats and CPU IDs, rejection of incompatible modes, corruption detection
-and the calling convention, including 200 emulated bridge calls. The
-[prices example](../../examples/prices.kn) reads a relocated immutable list.
+and the calling convention, including 512 emulated bridge calls. The
+[Rune panel](../../rune/paint) accounts for 300 coverage calls and 12
+corruption checks. The [prices example](../../examples/prices.kn) reads a relocated immutable list.
 An emulated call starts at the bridge, without a Windows or macOS loader.
 
 The second command builds each of five programs twice in separate output
