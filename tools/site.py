@@ -65,7 +65,7 @@ def proof_checks(study):
         ns, cpu, peak = (rank(sorted(t[field] for t in trials), 50) for field in ("ns","cpu_ms","peak_kib"))
         image = report["images"][name]
         writer.writerow([name, ns / 1e6, cpu, peak, image["tokens"], image["bytes"]])
-        results.append([name, ns / 1e6, image["tokens"]])
+        results.append([name, ns / 1e6, image["tokens"], cpu, peak])
     checks = []
     if study is set_cost:
         filename = "union.kn"

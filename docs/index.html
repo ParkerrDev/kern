@@ -11,9 +11,13 @@
   <script defer src="data.js"></script>
   <script defer src="race-data.js"></script>
   <script defer src="race.js"></script>
+  <script defer src="languages.js"></script>
   <script defer src="player.js"></script>
   <script defer src="site.js"></script>
   <script defer src="workloads.js"></script>
+  <script defer src="standings.js"></script>
+  <script defer src="charts.js"></script>
+  <script defer src="picker.js"></script>
 </head>
 <body id="top">
   <a class="skip" href="#content">Skip to content</a>
@@ -96,16 +100,64 @@
             <select id="peer"></select>
             <svg class="i down"><use href="#arrow"/></svg>
           </div>
-          <p class="caption">Only shared tasks appear. These local runs compare specific programs on one Linux laptop. <a href="#coverage">See coverage</a></p>
+          <div class="bench-links"><a href="#leaderboard">Leaderboard</a><a href="#pareto">Pareto frontier</a><a href="#distance">Race</a></div>
+          <p class="caption">Green marks the best measured value. Ties stay neutral. Only shared tasks appear. These local runs compare specific programs on one Linux laptop. <a href="#coverage">See coverage</a></p>
         </div>
         <div aria-live="polite">
           <table id="paired">
-            <thead><tr><th scope="col">Measure</th><th scope="col">Kern</th><th id="peer-title" scope="col"></th></tr></thead>
+            <thead><tr><th scope="col">Measure</th><th id="kern-title" scope="col">Kern</th><th id="peer-title" scope="col"></th></tr></thead>
             <tbody></tbody>
           </table>
           <p id="pair-note" class="caption"></p>
         </div>
       </section>
+      <div id="overview">
+        <section id="leaderboard" aria-labelledby="rank-title">
+          <div class="label">Overall results</div>
+          <h2 id="rank-title">Leaderboard.</h2>
+          <p>Higher scores mean more wins on shared tests. Each language has a different mix of results.</p>
+          <label for="objective">Rank by</label>
+          <select id="objective"><option value="all">All objectives</option></select>
+          <table id="ranking" aria-labelledby="rank-title">
+            <thead><tr><th scope="col">#</th><th scope="col">Language</th><th scope="col">Score / 100</th><th scope="col" id="rank-coverage">Goals</th><th scope="col">Tests</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <p class="caption" id="rank-count" role="status"></p>
+          <details id="scoring">
+            <summary>How scores work</summary>
+            <p>Each test compares one measurement on the same task. A lower value earns one point against each slower or larger result. A tie earns half. The score is the percentage of available points.</p>
+            <p>We average variants within each language, including JavaScript runtimes and C compilers. We then average across peers, tests within each family, families within each goal, and finally measured goals. Each goal has equal weight. Missing measurements earn no wins or losses.</p>
+            <p>Tests include programs, word pairs, command-line tools, proofs, CPU operations and large builds. Earlier word-pair studies count alongside recent ones. Prior-version controls, standalone library calls and Kern-only experiments stay separate.</p>
+            <p>These local experiments use different algorithms and guarantees. Scores are exploratory and separate from the <a href="status.html">acceptance ledger</a>. Safety, proof strength and agent retries have no comparable scores yet.</p>
+            <a class="textlink" id="rank-data" download="kern-leaderboard.csv">Download measurements (CSV)</a>
+          </details>
+        </section>
+        <section id="pareto" aria-labelledby="pareto-title">
+          <div class="label">Trade-offs</div>
+          <h2 id="pareto-title">Pareto frontier.</h2>
+          <p>A program is on the frontier if no other program improves one measure without making the other worse.</p>
+          <label for="tradeoff">Workload and measures</label>
+          <select id="tradeoff"></select>
+          <div id="frontier-chart">
+            <div class="axis-head"><span id="vertical"></span><span>Lower left is better</span></div>
+            <div id="scatter" role="group" aria-label="Program measurements"></div>
+            <div class="axis-foot" id="horizontal"></div>
+            <div class="legend"><span>On frontier</span><span>Other programs</span></div>
+          </div>
+          <label for="point">Inspect a program</label>
+          <select id="point"></select>
+          <div id="point-detail" role="status">
+            <strong id="point-status"></strong>
+            <p id="point-values"></p>
+            <p id="point-info"></p>
+            <div id="frontier-share">
+              <span id="frontier-count"></span>
+              <span class="track" aria-hidden="true"><i></i></span>
+            </div>
+          </div>
+          <p class="caption" id="frontier-note"></p>
+        </section>
+      </div>
       <section class="split" id="distance" aria-labelledby="distance-title">
         <div>
           <div class="label">Word pairs</div>
@@ -321,7 +373,7 @@
         <summary>Which languages were measured?</summary>
         <p><a href="#distance">Word pairs</a> include Kern, Rust, C, C++, Objective-C, Swift, Go, Zig, x86-64 assembly, Mk, CleverLang, JavaScript, PHP, Python and Ruby. Some have multiple implementations.</p>
         <p><a href="#tools">Command-line tasks</a> include Kern, <a href="?compare=Blood#compare">Blood</a>, <a href="?compare=Rust#compare">Rust</a>, <a href="?compare=Go#compare">Go</a> and <a href="?compare=C#compare">C</a>. Each task lists the tools that produced matching output.</p>
-        <p><a href="#programs">Small programs and proofs</a> also include Lean, Bend, Zero-lang and Lua. We have no comparable runs for Mojo, HolyC, Haskell, D, Dart, Elixir, Julia, R or Cobalt. Ruby on Rails would need a web workload.</p>
+        <p><a href="#programs">Small programs and proofs</a> also include Lean, Bend, Zero-lang and Lua. The following projects have no comparable results yet. Ruby on Rails would need a web workload.</p>
       </details>
       <details id="studies">
         <summary>Compiler benchmarks</summary>

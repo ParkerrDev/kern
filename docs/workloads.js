@@ -67,19 +67,20 @@
     headings.forEach(label => {
       const cell = document.createElement("th");
       cell.scope = "col";
-      cell.textContent = label;
+      languages.label(cell, label);
       head.append(cell);
     });
     for (const [name, values, units] of rows) {
       const tr = table.tBodies[0].insertRow();
       const label = document.createElement("th");
       label.scope = "row";
-      label.textContent = name;
+      languages.label(label, name);
       tr.append(label);
       values.forEach((n, i) => {
         const cell = tr.insertCell();
-        const max = disk ? Math.max(...rows.map(row => row[1][i])) : Math.max(...values);
-        if (disk ? name === "Kern" : group.columns[i] === "Kern") cell.className = "kern";
+        const field = disk ? rows.map(row => row[1][i]) : values;
+        const max = Math.max(...field);
+        if (n === languages.winner(field)) cell.className = "winner";
         cell.textContent = format(n, units[i]);
         const bar = document.createElement("i");
         bar.style.width = n / max * 100 + "%";
@@ -119,7 +120,9 @@
     row.append(heading);
     for (const n of [a, b]) {
       const text = n.toLocaleString("en-US", {maximumFractionDigits: digits, minimumFractionDigits: digits});
-      row.insertCell().textContent = text + unit;
+      const cell = row.insertCell();
+      cell.textContent = text + unit;
+      if (n === languages.winner([a, b])) cell.className = "winner";
     }
   }
 
@@ -129,7 +132,8 @@
     const impl = field.find(row => row.name === name);
     const notes = [];
     body.replaceChildren();
-    document.getElementById("peer-title").textContent = labels[name] || name;
+    languages.label(document.getElementById("kern-title"), "Kern");
+    languages.label(document.getElementById("peer-title"), name, labels[name] || name);
     if (scores) {
       for (const [key, label] of [["program", "Tokens / program"], ["task", "Tokens / task"],
         ["result", "Tokens / pass"], ["build", "Clamp build"], ["process", "Clamp run"],
@@ -168,4 +172,18 @@
   });
   compare();
   document.getElementById("compare").hidden = false;
+})();
+
+// Keep the inventory useful even for languages without a runnable fixture.
+(() => {
+  const candidates = ["Mojo", "HolyC", "Haskell", "D", "Dart", "Elixir", "Julia", "R", "Cobalt", "Rails"];
+  const marks = document.createElement("div");
+  marks.className = "marks";
+  for (const name of candidates) {
+    if (kernData.metrics[name]) continue;
+    const item = document.createElement("span");
+    languages.label(item, name, name === "Rails" ? "Ruby on Rails" : name);
+    marks.append(item);
+  }
+  $("coverage").append(marks);
 })();

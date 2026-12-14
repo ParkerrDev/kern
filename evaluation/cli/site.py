@@ -25,17 +25,18 @@ def summarize(utilities):
                 raise ValueError(f"Incomplete samples for {key}/{tool}")
             data[key][tool] = {
                 "wall": median(s["ms"] for s in samples),
+                "cpu": median(s["cpu"] for s in samples),
                 "rss": median(s["rss"] for s in samples),
             }
     out = io.StringIO()
     sheet = csv.writer(out, lineterminator="\n")
     sheet.writerow(
-        ["workload", "implementation", "rounds", "median_ms", "peak_rss_median_kib", "binary_bytes"]
+        ["workload", "implementation", "rounds", "median_ms", "peak_rss_median_kib", "binary_bytes", "median_cpu_ms"]
     )
     for key, case in utilities.items():
         for tool in ("Kern", "Rust", "Blood"):
-            sheet.writerow([key, tool, 30, case[tool]["wall"], "", case[tool]["bytes"]])
+            sheet.writerow([key, tool, 30, case[tool]["wall"], "", case[tool]["bytes"], case[tool]["cpu"]])
     for key, case in data.items():
         for tool, row in case.items():
-            sheet.writerow([key, tool, report["rounds"], row["wall"], row["rss"], ""])
+            sheet.writerow([key, tool, report["rounds"], row["wall"], row["rss"], "", row["cpu"]])
     return data, out.getvalue()

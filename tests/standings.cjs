@@ -1,0 +1,73 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const docs = path.resolve(__dirname, "../docs");
+const code = ["languages", "data", "race-data", "standings"]
+  .map(name => fs.readFileSync(path.join(docs, name + ".js"), "utf8")).join("\n");
+const {languages, kernData, raceData, standings} = vm.runInNewContext(
+  code + "\n;({languages, kernData, raceData, standings})"
+);
+assert.equal(languages.winner([null, 8, 3]), 3);
+assert.equal(languages.winner([3, 3, 8]), null);
+assert.equal(languages.winner([null, 8]), null);
+assert.equal(languages.winner([3.002, 3.001]), 3.001);
+assert.equal(languages.language("Rust -j1"), "Rust");
+assert.equal(languages.language("Bun Compiled"), "JavaScript");
+assert.equal(languages.language("Strict"), "Kern");
+assert.equal(languages.language("GCC"), "C");
+
+const contests = standings.collect(kernData, raceData);
+const board = standings.rank(contests);
+const measured = new Set([...Object.keys(kernData.metrics), "Blood",
+  ...Object.values(raceData.field.cases).map(v => v.name)].map(languages.language));
+assert.deepEqual(new Set(board.map(row => row.name)), measured);
+assert.deepEqual(new Set(contests.map(c => c.objective)), new Set(Object.keys(standings.objectives)));
+assert.ok(contests.length > 500);
+for (const row of board) {
+  assert.ok(row.coverage > 0 && row.coverage <= Object.keys(standings.objectives).length);
+  assert.ok(row.count >= row.coverage);
+  assert.ok(row.score >= 0 && row.score <= 100);
+}
+for (const {field} of contests) {
+  const points = standings.points(field);
+  assert.ok(points.size > 1);
+  assert.ok(Math.abs([...points.values()].reduce((a, b) => a + b, 0) - points.size / 2) < 1e-10);
+  for (const [name, value] of field) {
+    assert.ok(Number.isFinite(value) && value > 0);
+    assert.ok(languages.marks[languages.mark(name)], name);
+  }
+}
+for (const dataset of [raceData, ...Object.values(raceData).filter(d => d.cases)])
+  for (const {name} of Object.values(dataset.cases)) assert.ok(languages.marks[languages.mark(name)], name);
+for (const icon of Object.values(languages.marks)) {
+  const file = typeof icon === "number" ? path.join(docs, "race-icons.png") : path.join(docs, "logos", icon);
+  assert.ok(fs.statSync(file).size > 0);
+}
+
+// Two C implementations share one vote. Missing peers do not collect losses.
+const sample = [
+  {objective: "build", family: "a", field: [["Kern", 2], ["GCC", 1], ["Clang", 3], ["Rust", 2]]},
+  {objective: "time", family: "a", field: [["Kern", 4], ["C", 5]]},
+  {objective: "time", family: "a", field: [["Kern", 4], ["C", 5]]},
+  {objective: "time", family: "b", field: [["Kern", 6], ["C", 5]]}
+];
+const tied = standings.rank(sample);
+assert.ok(tied.every(row => row.score === 50 && row.rank === 1));
+assert.equal(tied.find(row => row.name === "Rust").coverage, 1);
+assert.equal(standings.rank(sample, "time").length, 2);
+
+const points = standings.pareto([
+  {name: "A", x: 1, y: 3}, {name: "B", x: 2, y: 2}, {name: "C", x: 2, y: 2},
+  {name: "D", x: 2, y: 3}, {name: "E", x: 1, y: null}, {name: "F", x: NaN, y: 1}
+]);
+assert.equal(points.length, 4);
+assert.equal(points.filter(point => !point.better.length).length, 3);
+assert.equal(points[3].better.length, 3);
+assert.equal(points[1].beaten, 1);
+const field = Object.values(raceData.field.cases).map(({name, large}) => ({name, x: large.ms, y: large.rss}));
+const frontier = standings.pareto(field).filter(p => !p.better.length);
+assert.deepEqual(new Set(frontier.map(row => row.name)), new Set(["Kern", "Mk scalar"]));
+console.log("Checked language marks, unique wins, coverage, weights, ties and Pareto dominance.");
