@@ -312,6 +312,14 @@ never fixed(x)=main(x,1)==x
 
 Run `./kern check examples/toggle.kn`. Change the 1 in the last line to 0 and the compiler reports E35. It gives a concrete counterexample with `x = 0`. See the [recorded checks](word-checks.md) and [interactive example](https://parkerrdev.github.io/kern/#word-laws).
 
+What if the mask can be any nonzero word? In [distinct.kn](../examples/distinct.kn), `req m!=0` requires at least one set bit somewhere in the mask. That bit changes in the output. The next law says two different inputs stay different when both use the same mask.
+
+```kern
+fn main(x,m)=bxor(x,m)
+never fixed(x,m) req m!=0 = main(x,m)==x
+law inject(x,y,m) req x!=y = main(x,m)!=main(y,m)
+```
+
 This [function](../examples/vote-bits.kn) reads three copies of a word. At each bit, the two matching copies determine the result.
 
 ```kern
@@ -331,7 +339,9 @@ make kern cross
 
 The [checker](../src/bitwise.s) evaluates all 64 bit positions in parallel. With at most eight input slots it needs at most 256 assignments per pass. Constants retain their bit patterns. To prove a disequality it suffices to find one position where the two words cannot agree under the premises. For equality constraints such as `bit(x,15)==5 && bit(x,240)==160`, the checker can select different assignments at different bit positions. It rechecks the assembled 64-bit values against the complete query before accepting a witness or reporting a counterexample.
 
-The automatic path requires established word bounds and a word operation in a live proof. It handles equality, conjunction and restricted implications. A whole-word inequality in a premise cannot be assumed to hold at every bit. Unsupported scripts and budget exhaustion fall back to the original solver script, which may time out with E38. Use `--order --no-solver` to require local checking. The faster `--no-solver` path alone skips the proof transcript and reports E47 for outstanding queries.
+The automatic path requires established word bounds and a word operation in a live proof. It handles equality, conjunction and restricted implications. A premise can contain one whole-word inequality alongside equalities. When checking a disequality goal, the checker tries to make the outputs equal while satisfying the premise. It needs an admissible assignment at every bit and at least one position where the premise's operands differ.
+
+Multiple inequalities in the premises, unsupported scripts and budget exhaustion fall back to the original solver script, which may time out with E38. Use `--order --no-solver` to require local checking. The faster `--no-solver` path alone skips the proof transcript and reports E47 for outstanding queries.
 
 ### Natural induction
 

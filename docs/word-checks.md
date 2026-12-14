@@ -16,13 +16,26 @@ XOR cancels when applied twice with the same mask. With mask 1 the low bit alway
 
 A single position where equality is impossible can prove that two words must differ. Conversely, different positions may need different input assignments. Consider `bit(x,15)==5 && bit(x,240)==160`. The low byte must be 165. Kern assembles a candidate from the bits of admissible assignments, then evaluates all the original assertions again on whole signed words. A failure of a bitwise approximation alone cannot justify a counterexample. A strict challenge still requires one consistent alternative implementation.
 
-[Lean](../proofs/WordWitness.lean) checks the feasibility and inequality rules on top of [the word model](../proofs/WordProof.lean). The argument assumes 64-bit inputs and only decomposes supported conjunctions. It does not establish correctness of the assembly verifier. Kern requires evidence that each symbolic input fits before using the word rule. Unsupported formulas and exhausted budgets keep the original solver path. A whole-word inequality in a premise, symbolic arithmetic or a mixed script may still require Z3. The [language reference](language.md#bitwise-laws) describes the flags.
+Run `./kern check examples/distinct.kn` to check [three laws](../examples/distinct.kn) with a single inequality in the premises. In the first, a nonzero mask must change its input. Try to make the output equal the input. This forces the mask to zero at every position. There is no position left to satisfy `m!=0`. In contrast, if only the low eight bits of the output have to match, a mask of 256 works.
+
+[Lean](../proofs/WordWitness.lean) checks the feasibility and inequality rules on top of [the word model](../proofs/WordProof.lean). The argument assumes 64-bit inputs and only decomposes supported conjunctions. It does not establish correctness of the assembly verifier. Kern requires evidence that each symbolic input fits before using the word rule. Unsupported formulas and exhausted budgets keep the original solver path. Multiple inequalities in the premises, symbolic arithmetic or a mixed script may still require Z3. The [language reference](language.md#bitwise-laws) describes the flags.
 
 ## Independent checks
 
-The [differential test](../tests/word_models.py) generates 192 laws and a separate quantifier-free bit-vector formulation for each. It uses native bit-vector terms in Z3, avoiding the integer conversions in Kern's SMT output. The solver found 86 valid claims and 106 with counterexamples. Kern agreed on both CPU targets. The test bound the input variables in the independent queries to all 212 reported counterexamples. Every bound query remained satisfiable. The test also checks the signed endpoints, an incorrect output specification, an unconstraining law, unchanged output after failure and byte-for-byte fallback scripts. These are public development cases.
+The [differential test](../tests/word_models.py) generates 320 laws and a separate quantifier-free bit-vector formulation for each. It uses native bit-vector terms in Z3, avoiding the integer conversions in Kern's SMT output. Kern agreed on both CPU targets.
+
+| Claims | Valid | False | Counterexamples replayed across both targets |
+| --- | ---: | ---: | ---: |
+| Generated expressions with equality premises | 86 | 106 | 212 |
+| One possible differing bit, preserved or discarded | 64 | 64 | 128 |
+
+The second group covers every bit including the sign bit. Each pair forces two words to differ at exactly one position. A mask that keeps that position preserves the difference after XOR. A mask that drops it produces equal results. The test fixed the inputs of the independent queries to all 340 reported counterexamples. Every bound query remained satisfiable. The test also checks the signed endpoints, an incorrect output specification, an unconstraining law, unchanged output after failure and byte-for-byte fallback scripts. These are public development cases.
+
+The same test separates the laws in `distinct.kn` from the function. Portable XOR, a checked mnemonic and checked instruction bytes produced identical executables within each target. Applying the sign-bit mask to 42 returned −9223372036854775766 on native x86-64 and emulated AArch64. Substituting the allowed OR instruction violated the first law on both targets. The test rechecked that each reported mask was nonzero and left the input unchanged under OR.
 
 ## Timing and outcomes
+
+These measurements cover the [initial automatic checker](https://github.com/ParkerrDev/kern/commit/158983c68b09ebb5b44e411554a9594c5939b104). They predate the extension for a single inequality in the premises.
 
 The [baseline](https://github.com/ParkerrDev/kern/commit/b9d703c8137767f57f607119a39fa44b8f2cffe1) and the compiler with automatic word checks used the same inputs and Z3 5.5.0. Each cell gives the verdict and median elapsed milliseconds, with the minimum and maximum in parentheses. Five pairs ran per row with alternating order. Each sample starts a fresh compiler process and checks a file. It includes startup, any solver processes and diagnostics. The default mode passes no proof flags beyond the law or specification. Local mode adds `--order --no-solver`.
 

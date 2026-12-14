@@ -146,8 +146,14 @@ word_result:
 # Validate the expanded query before enumeration. A premise has to
 # project to true at every bit whenever it holds on whole words. A
 # goal must hold if all its projections are true. Each slot tracks
-# guaranteed input bounds in bits 8..15 and a positive-only flag in bit 63.
-# An implication may be a goal, but cannot serve as a premise.
+# guaranteed input bounds in bits 8..15. Bit 63 marks a formula that
+# needs special handling as a premise. One asserted inequality can
+# require a difference at some position, never at every position.
+.pushsection .bss
+.balign 8
+o_guard_bits: .quad 0
+o_guard_seen: .byte 0
+.popsection
 o_word_check:
     sub [o_work],r11
     jc o_fallback
@@ -164,6 +170,8 @@ o_word_check:
     cmp [r12+O_SIZE+24],r12
     jne o_fallback
 .Lw_start:
+    mov qword ptr [o_guard_bits],-1
+    mov byte ptr [o_guard_seen],0
     xor r8d,r8d
     mov r13d,offset o_code
 .Lw_scan:
@@ -199,9 +207,42 @@ o_word_check:
     je .Lw_if
     cmp edx,offset o_assert
     jne o_fallback
-    cmp qword ptr [rdi],0
-    jl o_fallback
     or r8b,[rdi+1]
+    cmp qword ptr [rdi],0
+    jge .Lw_assert
+    # Follow the unique marked branch of a conjunction. Reject any
+    # implication, second inequality or unsupported negation. Save the
+    # difference mask separately and weaken this leaf to true for the
+    # per-position test. No operation in the replay program changes.
+    cmp qword ptr [o_guard_bits],-1
+    jne o_fallback
+    mov qword ptr [o_guard_bits],0
+.Lw_seek:
+    cmp rdi,offset o_code
+    jb o_fallback
+    cmp qword ptr [rdi+16],offset o_and
+    jne .Lw_guard
+    mov rsi,[rdi+32]
+    mov rdi,[rdi+24]
+    cmp qword ptr [rdi],0
+    jge 1f
+    cmp qword ptr [rsi],0
+    jl o_fallback
+    jmp .Lw_seek
+1:  mov rdi,rsi
+    jmp .Lw_seek
+.Lw_guard:
+    mov ecx,offset .Lw_guard_xor
+    cmp qword ptr [rdi+16],offset o_ne
+    je 1f
+    cmp qword ptr [rdi+16],offset o_not
+    jne o_fallback
+    mov rsi,[rdi+24]
+    cmp qword ptr [rsi+16],offset o_eq
+    jne o_fallback
+    mov ecx,offset .Lw_guard_not
+1:  mov [rdi+40],rcx
+.Lw_assert:
     mov ecx,offset .Lw_premise
     jmp .Lw_slot
 .Lw_fits:
@@ -219,16 +260,15 @@ o_word_check:
     mov ecx,offset .Lw_equal
     jmp .Lw_slot
 .Lw_ne:
-    # Differing at every bit suffices for inequality. It is not
-    # necessary, so never let this projection restrict an input.
+    # Differing at every bit suffices for a goal. As a premise this
+    # needs the separate single-position witness above.
     cmp qword ptr [rdi+8],0
     jne o_fallback
     bts rax,63
     mov ecx,offset .Lw_xor
     jmp .Lw_slot
 .Lw_negated:
-    # A never claim reverses equality or inequality. Only the
-    # normalized equality can constrain an input in a premise.
+    # A never claim reverses equality or inequality.
     cmp rdi,offset o_code
     jb o_fallback
     cmp qword ptr [rdi+16],offset o_ne
@@ -313,6 +353,13 @@ o_word_check:
 .Lw_xor:
     xor rax,[rsi]
     jmp .Lw_store
+.Lw_guard_xor:
+    xor rax,[rsi]
+    jmp .Lw_record
+.Lw_guard_not:
+    not rax
+.Lw_record:
+    mov [o_guard_bits],rax
 .Lw_all:
     mov rax,-1
 .Lw_store:
@@ -381,6 +428,17 @@ o_word_check:
     and r10,rax
 .Lw_pick:
     mov rdx,[rdi]
+    cmp ebp,O_REPLAY
+    je 1f
+    # Consistency and the opposite of a disequality both require a
+    # complete equality assignment. Prefer a differing guard bit over
+    # an arbitrary assignment wherever it is eligible.
+    mov rdx,[o_guard_bits]
+    test rdx,r10
+    jz 6f
+    mov byte ptr [o_guard_seen],1
+6:  not rdx
+1:
     and rdx,r8
     not rdx
     and rdx,r10
@@ -408,6 +466,9 @@ o_word_check:
 .Lw_complete:
     cmp ebp,O_DIFFERENT
     jne 6f
+    # No equality-compatible row let the guard differ anywhere.
+    cmp byte ptr [o_guard_seen],0
+    je .Lw_proved
     mov ebp,O_REPLAY
 6:  sub [o_work],r11
     jc .Lw_refuse

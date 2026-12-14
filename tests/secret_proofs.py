@@ -12,7 +12,7 @@ import tempfile
 from listing_proofs import ROOT, CONTRACT, digest, need, run
 
 PINS = {
-    "src/bitwise.s": "c4f0961e6898b5a8873c0d510242af07c69a0f36a6c98804568c0f2c3749af6f",
+    "src/bitwise.s": "4e4f8d9b27799058d709f6c3fbc557909f87f4281e6b6bb66d501f22f3fa3b9d",
     "src/geometry.s": "f748803f04a924990d974d4adc27ff10243211aeea40b3cd5912a4543cffe039",
     "src/icons.s": "0aad8a1a5af2a1caa5ab1c8208605325572cbaa932fea672a18818669fd2255a",
     "src/mesh.s": "dd290d98ab12c1d73f2eadd846d2aa10bff5eb57f147da35518ab3422fe55c2a",
@@ -49,9 +49,9 @@ PINS = {
     "src/task_borrow.s": "733d9571bd090bb81fbe437cd898af6da5b1e75d0539056d39a95a559008c911",
     "src/task_expr.s": "75fb404c5386f8b43ddf88e2e826b1c42587de448a62d46d1e713853a0bbc3d5",
     "src/task_word.s": "e3bb29ee8b1657b72ad4701278f41887b0ee9d6c06d7b906cc886f2b77166601",
-    "src/task_registers.s": "731ec9d118d71117241ce79891121053682bbe4f6f94f53cdde40243c80ae48d",
+    "src/task_registers.s": "de207519474820ae1625e5b76fc88b2f7622e453daaf55aadc17d1936538f2bd",
     "src/task_opt.s": "9d161050332b5a01002bc372c0bf3d40d5840ed4d9651e1a7f2f3b28d7a082c9",
-    "src/task_power.s": "416cbbb60622cce957b45a44740b6b2744afe1cee9ab457ea68f32ac425b2ff0",
+    "src/task_power.s": "ffd8c6ca8fb65ebb84fc5c65f8a1a00c7583ffb99bd4b774cdd54e37f15cbe96",
     "src/task_shift.s": "ada443481769232d215fa0cb1629bde6d2f2fbb00623348e58aed7161aae0490",
     "src/task_stream.s": "5d75a83d19d646f5a9add4ef6b45cb1c7816e39f256ad3b124a5a747bb2160a5",
     "src/task_vector.s": "ddcdf202ca984ad801bd5ea8173cb915b0f9443c9553b27d5007504559eadf28",

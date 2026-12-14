@@ -885,6 +885,7 @@
           "maskArm",
           "wordWitness",
           "wordModels",
+          "wordDistinct",
           "wordReport",
           "wordTrials",
           "wordDriver"
@@ -911,6 +912,7 @@
           "maskArm",
           "wordWitness",
           "wordModels",
+          "wordDistinct",
           "wordReport",
           "wordTrials",
           "wordDriver"
@@ -937,6 +939,7 @@
           "maskArm",
           "wordWitness",
           "wordModels",
+          "wordDistinct",
           "wordReport",
           "wordTrials",
           "wordDriver"
@@ -963,6 +966,7 @@
           "maskArm",
           "wordWitness",
           "wordModels",
+          "wordDistinct",
           "wordReport",
           "wordTrials",
           "wordDriver"
@@ -989,6 +993,7 @@
           "maskArm",
           "wordWitness",
           "wordModels",
+          "wordDistinct",
           "wordReport",
           "wordTrials",
           "wordDriver"
@@ -1015,6 +1020,7 @@
           "maskArm",
           "wordWitness",
           "wordModels",
+          "wordDistinct",
           "wordReport",
           "wordTrials",
           "wordDriver"
@@ -1041,6 +1047,7 @@
           "maskArm",
           "wordWitness",
           "wordModels",
+          "wordDistinct",
           "wordReport",
           "wordTrials",
           "wordDriver"
@@ -1067,6 +1074,7 @@
           "maskArm",
           "wordWitness",
           "wordModels",
+          "wordDistinct",
           "wordReport",
           "wordTrials",
           "wordDriver"
@@ -1093,6 +1101,7 @@
           "maskArm",
           "wordWitness",
           "wordModels",
+          "wordDistinct",
           "wordReport",
           "wordTrials",
           "wordDriver"
@@ -2414,6 +2423,7 @@
           "maskArm",
           "wordWitness",
           "wordModels",
+          "wordDistinct",
           "wordReport",
           "wordTrials",
           "wordDriver"
@@ -6013,6 +6023,7 @@
           "maskArm",
           "wordWitness",
           "wordModels",
+          "wordDistinct",
           "wordReport",
           "wordTrials",
           "wordDriver"
@@ -25198,6 +25209,7 @@
           "maskArm",
           "wordWitness",
           "wordModels",
+          "wordDistinct",
           "wordReport",
           "wordTrials",
           "wordDriver"
@@ -25227,6 +25239,7 @@
           "maskArm",
           "wordWitness",
           "wordModels",
+          "wordDistinct",
           "wordReport",
           "wordTrials",
           "wordDriver"
@@ -25256,6 +25269,7 @@
           "maskArm",
           "wordWitness",
           "wordModels",
+          "wordDistinct",
           "wordReport",
           "wordTrials",
           "wordDriver"
@@ -25285,6 +25299,7 @@
           "maskArm",
           "wordWitness",
           "wordModels",
+          "wordDistinct",
           "wordReport",
           "wordTrials",
           "wordDriver"
@@ -25314,6 +25329,7 @@
           "maskArm",
           "wordWitness",
           "wordModels",
+          "wordDistinct",
           "wordReport",
           "wordTrials",
           "wordDriver"
@@ -25343,6 +25359,7 @@
           "maskArm",
           "wordWitness",
           "wordModels",
+          "wordDistinct",
           "wordReport",
           "wordTrials",
           "wordDriver"
@@ -27377,7 +27394,7 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "cfc1b827edcad42d1c118c0d622872b9edfd4da537c41b7fa3e4cd7ed610fb92"
+      "sha256": "1c175c664d75de94f2e342ff751905167e86a599ebd05990d4ff1666fe795246"
     },
     "task": {
       "label": "Task and I/O rules",
@@ -27397,7 +27414,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "e1140c1026530ec4df791ef242af1a4fe0b05523cc0a59a23e23428cba299c18"
+      "sha256": "8ab68f90e9f9b4b380c30bc1793b4355c174a4a3d4af5135f8685e23a030396c"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -29062,17 +29079,17 @@
     "wordWitness": {
       "label": "Bitwise feasibility and disequality proofs",
       "path": "proofs/WordWitness.lean",
-      "sha256": "c218e16b9faa4cb65e6bb9d3e7b4281f07337c848d1a727f83f6f1e88b56e8ca"
+      "sha256": "06721c59785ab8178f993667d99ca3ba14c22486e831fc38e62b33af2bcb2d5f"
     },
     "wordModels": {
       "label": "Independent bit-vector queries and counterexamples",
       "path": "tests/word_models.py",
-      "sha256": "0c295a9be0461ef2116047d15008199c7778a27bcb7e54cc918705a32e6b2169"
+      "sha256": "98e82589c2790a27db4b0de98f2066d75bb17f480a77004b275c003adace5f9a"
     },
     "wordReport": {
       "label": "Bitwise proof checks and timing limits",
       "path": "docs/word-checks.md",
-      "sha256": "e5521066e18475c952931e46819aa703d6abc8ed494d73cdb8ad1579c245255f"
+      "sha256": "5ab393a3191a599c43f4b807f2b817eb9dd5956e3ccef938c066a7103fec69b0"
     },
     "wordTrials": {
       "label": "Fresh proof checks with verdicts",
@@ -29098,6 +29115,11 @@
       "label": "Majority laws and shared faults",
       "path": "examples/vote-bits.laws.kn",
       "sha256": "2bdbd3b644a7d47568e8d374370f826dd056791040424b25afd31139091759ce"
+    },
+    "wordDistinct": {
+      "label": "Nonzero masks and unequal inputs",
+      "path": "examples/distinct.kn",
+      "sha256": "1c7b933545f25da367f31c6c34621a9a470a1a29bfe853c9732132440dace87e"
     },
     "wordTest": {
       "label": "Native unsigned checks",
