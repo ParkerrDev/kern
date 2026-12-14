@@ -1,0 +1,4 @@
+fn main(op,a,b,c,d,e) =
+  if op==0 { line_basis(a,b,c) } else {
+    if op==1 { line_fixed(a,b,c,d,e) } else { line_freeze(a,b) }
+  }

@@ -1,0 +1,10 @@
+law bounds(b,l,h) = {
+  let x = main(0,b,l,h,0,0);
+  if b < 0 || min(l,h) < -1 || (h != -1 && h < l) { x == -1 }
+  else { x >= 0 && x >= l && (h == -1 || x <= h) &&
+         (x >= b || x == h) && (x <= b || x == l) }
+}
+law flexible(d,b,x,g,s) =
+  (main(1,d,b,x,g,s) == 0) ==
+  ((g != 0 || s != 0) && ((d < 0 && b >= x) || (d > 0 && b <= x)))
+law progress(t,c) = main(2,t,c,0,0,0) == int(t == 0 || t*c > 0)

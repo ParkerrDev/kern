@@ -1,0 +1,12 @@
+# The leaf has no intrinsic minimum. -1 means automatic.
+fn line_basis(b,lo,hi) =
+  if b < 0 || lo < -1 || hi < -1 || (hi >= 0 && lo > hi) { -1 }
+  else { max(lo, if hi < 0 { b } else { min(b,hi) }) }
+
+# direction is the sign of available minus hypothetical space.
+fn line_fixed(direction,b,fit,grow,shrink) =
+  int(direction == 0 || (grow == 0 && shrink == 0) ||
+      (direction > 0 && b > fit) || (direction < 0 && b < fit))
+
+fn line_freeze(total,change) =
+  int(total == 0 || (total < 0 && change < 0) || (total > 0 && change > 0))

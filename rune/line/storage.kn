@@ -1,0 +1,7 @@
+  buf line_header: Line[1];
+  buf line_items: Child[4096];
+  buf line_boxes: Box[4096];
+  words line_size:f32[4096];
+  words line_locked[4096];
+  words line_change[4096];
+  words line_weight:f32[4096];

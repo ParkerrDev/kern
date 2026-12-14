@@ -1,0 +1,130 @@
+  proc line_sign(value:f32) {
+    if value > f32(0) { return 1; }
+    if value < f32(0) { return -1; }
+    return 0;
+  }
+
+  proc line_length(value):f32 {
+    return f32(value) / f32(64);
+  }
+
+  proc line_margins(i):f32 {
+    return line_length(line_items[i].before) + line_length(line_items[i].after);
+  }
+
+  proc line_prepare(n, width:f32, gaps:f32) {
+    var sum = f32(0);
+    var i = 0;
+    while i < n {
+      let fit = line_basis(line_items[i].basis,line_items[i].low,line_items[i].high);
+      if fit < 0 || line_items[i].grow < 0 || line_items[i].shrink < 0 ||
+         line_items[i].before < 0 || line_items[i].after < 0 { fail("invalid flex child"); }
+      line_size[i] = line_length(fit);
+      sum = sum + (line_size[i] + line_margins(i));
+      i = i + 1;
+    }
+    let direction = line_sign(width - (gaps + sum));
+    i = 0;
+    while i < n {
+      let b = line_items[i].basis;
+      let g = line_items[i].grow;
+      let s = line_items[i].shrink;
+      let fit = line_basis(b,line_items[i].low,line_items[i].high);
+      line_locked[i] = line_fixed(direction,b,fit,g,s);
+      if direction > 0 {
+        line_weight[i] = f32(g) / f32(1024);
+      } else {
+        line_weight[i] = line_length(b) * (f32(s) / f32(1024));
+      }
+      i = i + 1;
+    }
+    return direction;
+  }
+
+  proc line_distribute(n, space:f32, weight:f32) {
+    var total = f32(0);
+    var i = 0;
+    while i < n {
+      if line_locked[i] == 0 {
+        var wanted = line_size[i];
+        if space != f32(0) && weight > f32(0) {
+          wanted = line_length(line_items[i].basis) + space * (line_weight[i] / weight);
+        }
+        let lo = line_length(line_items[i].low);
+        let hi = line_length(line_items[i].high);
+        var actual = wanted;
+        if actual < lo { actual = lo; }
+        if actual < f32(0) { actual = f32(0); }
+        if hi >= f32(0) && actual > hi { actual = hi; }
+        line_size[i] = actual;
+        line_change[i] = line_sign(actual - wanted);
+        total = total + (actual - wanted);
+      }
+      i = i + 1;
+    }
+    let sign = line_sign(total);
+    var left = 0;
+    i = 0;
+    while i < n {
+      if line_locked[i] == 0 {
+        line_locked[i] = line_freeze(sign,line_change[i]);
+        left = left + 1 - line_locked[i];
+      }
+      i = i + 1;
+    }
+    return left;
+  }
+
+  proc line_resolve(n, width:f32, gaps:f32, direction) {
+    var initial = f32(0);
+    var pass = 0;
+    while pass < n {
+      var used = f32(0);
+      var factors = f32(0);
+      var weight = f32(0);
+      var i = 0;
+      while i < n {
+        var size = line_size[i];
+        if line_locked[i] == 0 {
+          size = line_length(line_items[i].basis);
+          var factor = line_items[i].grow;
+          if direction < 0 { factor = line_items[i].shrink; }
+          factors = factors + f32(factor) / f32(1024);
+          weight = weight + line_weight[i];
+        }
+        used = used + (size + line_margins(i));
+        i = i + 1;
+      }
+      var space = width - (gaps + used);
+      if pass == 0 { initial = space; }
+      if factors < f32(1) {
+        # Taffy subtracts the gaps here as well as in used space.
+        let part = initial * factors - gaps;
+        if (direction > 0 && part < space) || (direction < 0 && part > space) {
+          space = part;
+        }
+      }
+      if line_distribute(n,space,weight) == 0 { return 0; }
+      pass = pass + 1;
+    }
+    fail("flex pass limit");
+  }
+
+  proc line_solve(n, width, gap) {
+    if n < 1 || n > len(line_items) || width < 0 || gap < 0 { fail("invalid flex line"); }
+    let gaps = line_length(gap) * f32(n - 1);
+    let direction = line_prepare(n,line_length(width),gaps);
+    if direction != 0 { line_resolve(n,line_length(width),gaps,direction); }
+    var i = 0;
+    var offset = f32(0);
+    var skip = f32(0);
+    while i < n {
+      let x = offset + skip + line_length(line_items[i].before);
+      line_boxes[i].extent = i64(to_bits(line_size[i]));
+      line_boxes[i].origin = i64(to_bits(x));
+      offset = offset + (skip + line_margins(i) + line_size[i]);
+      skip = line_length(gap);
+      i = i + 1;
+    }
+    return 0;
+  }
