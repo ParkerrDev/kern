@@ -24,6 +24,49 @@ class Tasks(unittest.TestCase):
         return run(["./kern-cross", "build", self.src, "--target", target, *flags, "-o",
                     self.program], expected)
 
+    def test_task_checksum(self):
+        # Both CPU profiles must check the same bytes, including all tail lengths.
+        for size in range(1, 9):
+            message = "A"*size
+            source = 'task {proc main(){say("'+message+'"); return 0;}}'
+            self.compile(source, "x86_64", ["--io", "--opt"])
+            image = self.program.read_bytes()
+            for cpu in ("qemu64,-sse4.2", "max"):
+                command = ["qemu-x86_64-static", "-cpu", cpu, self.program]
+                self.program.write_bytes(image)
+                self.assertEqual(run(command).stdout, message.encode()+b"\n")
+                damaged = bytearray(image)
+                damaged[-5] ^= 1
+                self.program.write_bytes(damaged)
+                self.assertEqual(run(command, 65).stdout, b"")
+
+    def test_candidate(self):
+        # Use a seed and byte patterns outside the timed random streams.
+        from math import gcd, isqrt
+        from itertools import pairwise
+
+        source = Path("evaluation/leaderboard/candidate.kn").read_text()
+        seed = 0
+        n = 1000000+seed
+        prime = bytearray([1])*(n+1)
+        for p in range(2, isqrt(n)+1):
+            if prime[p]:
+                prime[p*p::p] = bytes(len(range(p*p, n+1, p)))
+        expected = [seed, seed*pow(48271, 3000000, 2147483647)%2147483647,
+                    sum(gcd(i+seed, 360360) for i in range(1, 150001)), sum(prime[2:])]
+        data = b"\xff\0"*(1<<19)
+        for arch, prefix in (("x86_64", []), ("aarch64", ["qemu-aarch64-static"])):
+            for flags in ([], ["--opt"]):
+                self.compile(source, arch, ["--io", *flags])
+                for mode, value in enumerate(expected):
+                    result = run([*prefix, self.program, str(mode), str(seed)])
+                    self.assertEqual(result.stdout, f"{value}\n".encode())
+                for stream in (data, data[:-1]):
+                    result = subprocess.run([*prefix, self.program, "4", "7"], input=stream,
+                                            timeout=10, capture_output=True, check=True)
+                    total = sum(abs(a-b) for a,b in pairwise(b"\x07"+stream)) if stream==data else -1
+                    self.assertEqual(result.stdout, f"{total}\n".encode())
+
     def test_rejected(self):
         valid = 'task {proc main(){return 0;}}'
         net = 'task net {buf b[4]; proc main(){'

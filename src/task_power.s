@@ -45,6 +45,19 @@ t_power_div:
     sar rax,32
     cmp rax,-1
     je .Lpower_skip
+    # Signed i64 remainder by a positive 2^k-1, 2 <= k <= 31.
+    cmp rax,3
+    jl 4f
+    lea rcx,[rax+1]
+    test rcx,rax
+    jnz 4f
+    cmp dword ptr [r13],37
+    jne 4f
+    cmp qword ptr [t_opt],0
+    je 4f
+    cmp qword ptr [arm_target],0
+    je .Lpower_mask
+4:
     xor edx,edx
     test rax,rax
     jns 1f
@@ -142,6 +155,40 @@ t_power_div:
     call literal
 1:  mov eax,1
     ret
+# Write n = hi * 2^k + lo. When hi < d, hi + lo is at most
+# 2*d-1, fits u32 and needs at most one subtraction. The logical
+# shift sends negative and large dividends to ordinary signed IDIV.
+.Lpower_mask:
+    mov [code_end],r15
+    bsf rcx,rcx
+    mov r8,rcx
+    emit 0xb9                      # mov ecx,d
+    call imm32
+    mov esi,offset .Lmask_start
+    mov ecx,.Lmask_end-.Lmask_start
+    call append_code
+    mov [rdi-(.Lmask_end-.Lmask_shift)],r8b
+    mov eax,1
+    ret
+.pushsection .rodata
+.Lmask_start:
+    mov rdx,rax
+    shr rdx,31
+.set .Lmask_shift,.-1
+    cmp rdx,rcx
+    jae .Lmask_full
+    and eax,ecx
+    add eax,edx
+    mov edx,eax
+    sub edx,ecx
+    cmovae eax,edx
+    jmp .Lmask_end
+.Lmask_full:
+    cqo
+    idiv rcx
+    mov rax,rdx
+.Lmask_end:
+.popsection
 .Lpower_skip:
     xor eax,eax
     ret

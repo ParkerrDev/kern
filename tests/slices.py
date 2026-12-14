@@ -15,6 +15,7 @@ PROGRAM = """task {
   proc main() {
     if argc()==2 {
       number(1,cmpbytes(a,0,b,0,0));
+      number(1,sadbytes(a,0,b,0,0));
       number(1,sum64(a,0,0));
       number(1,wrap_sum64(a,0,0));
       number(1,parse64(a,0,1));
@@ -27,6 +28,7 @@ PROGRAM = """task {
       try let z=sum64(x,at(1),at(64)) else { return errno(); }
       number(1,z); byte(1,10);
       number(1,cmpbytes(x,at(0),x,at(1),at(64))); byte(1,10);
+      number(1,sadbytes(x,at(0),x,at(1),at(64))); byte(1,10);
       number(1,wrap_sum64(x,1,64)); byte(1,10);
     }
     store64(a,1,9223372036854775808u);
@@ -37,7 +39,7 @@ PROGRAM = """task {
     number(1,n); return 9;
   }
 }"""
-EXPECTED = b"164-75\n0164-1\n18446744073709551541\n-9223372036854775808\n75"
+EXPECTED = b"164-75\n0164-1\n0164510\n18446744073709551541\n-9223372036854775808\n75"
 FIELDS = """layout Item { sum64:i64, cmpbytes:u8, wrap_sum64:u64 }
 task {
   buf row:Item[1];
@@ -71,6 +73,10 @@ sort_words:
     jmp block6
 scan_impl:
     jmp block5
+sad_impl:
+    mov r10,[rsp+8]
+    call block7
+    jmp status
 compare_impl:
     mov r10,[rsp+8]
     mov r11,[rsp+16]
@@ -106,6 +112,10 @@ sort_words:
     b block6
 scan_impl:
     b block5
+sad_impl:
+    mov x16,x30
+    bl block7
+    b status
 compare_impl:
     mov x16,x30
     bl block0
@@ -134,13 +144,13 @@ status:
 
 def protected(work,arch,runner,images):
     arm = arch=="aarch64"
-    names = ("cmpbytes","sum64","wrap_sum64","parse64","parse64s","findbyte","radix64")
+    names = ("cmpbytes","sum64","wrap_sum64","parse64","parse64s","findbyte","radix64","sadbytes")
     if arm:
         blocks = template_blocks(work,["T"+name.upper() for name in names])
     else:
         code = (ROOT/"native/task/runtime.s").read_text()
     clang = ["clang","--target="+arch+"-linux-gnu","-c"]
-    entry = ".text\n.global _start, protect, compare_impl, checked, modular, decimal, fields, scan_impl, sort_words\n"+ENTRY[arch]
+    entry = ".text\n.global _start, protect, compare_impl, checked, modular, decimal, fields, scan_impl, sort_words, sad_impl\n"+ENTRY[arch]
 
     def run(*args):
         subprocess.run(args,cwd=work,timeout=30,check=True)
@@ -257,10 +267,13 @@ def checks(work,arch,runner):
         images.append(path.read_bytes())
         execute([compile_task(work,arch,FIELDS,opt)],runner,b"-5870")
         for code in (
+            "task {words a[16];proc main(){number(1,sadbytes(a,0,a,0,8));return 0;}}",
             "task {words a[16];proc main(){number(1,sum64(a,0,8));return 0;}}",
             "layout Item {tag:u8} task {buf a:Item[8];proc main(){number(1,wrap_sum64(a,0,8));return 0;}}"):
             compile_task(work,arch,code,opt,b"E74")
         for body in ("number(1,cmpbytes(a,17,b,0,0));","number(1,cmpbytes(a,1,b,9,8));",
+                     "number(1,sadbytes(a,-1,b,0,0));","number(1,sadbytes(a,1,b,0,16));",
+                     "number(1,sadbytes(a,0,b,16,1));","number(1,sadbytes(a,0,b,0,-1));",
                      "number(1,wrap_sum64(a,0,15));","number(1,sum64(a,-1,8));",
                      "try let n=sum64(a,0,7) else {return 0;} number(1,n);",
                      "try let n=sum64(a,16,8) else {return 0;} number(1,n);",
@@ -274,6 +287,8 @@ def checks(work,arch,runner):
             (b"E78","try let n=sum64(a,0,8) else {number(1,1);} number(1,n);"),
             (b"E10","number(1,sum64(a,0u,8));"),
             (b"E10","number(1,sum64(a,true,8));"),
+            (b"E10","number(1,sadbytes(a,0,a,0,8u));"),
+            (b"E96","borrow var w=a { w[0]=1; number(1,sadbytes(w,0,a,0,8)); }"),
             (b"E10","number(1,cmpbytes(a,0,a,1==2,8));"),
             (b"E10","number(1,cmpbytes(a,0,a,0,8u));"),
             (b"E12","number(1,wrap_sum64(a,0,8)+1);"),

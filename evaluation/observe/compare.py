@@ -14,7 +14,7 @@ def matched(data, host, peer):
     if type(n) is not int or not 15 <= n <= 1000:
         raise ValueError("invalid block count")
     check_sample(data, n)
-    if peer == "Kern" or peer not in data["entries"]:
+    if peer == "Kern" or (peer != "all" and peer not in data["entries"]):
         raise ValueError("choose a different implementation from the measured field")
     if not host["window"]["completed"] or host["observer"]["target_cpus"] != [data["cpu"]]:
         raise ValueError("wrong CPU or incomplete trial")
@@ -36,8 +36,19 @@ def matched(data, host, peer):
             trial["peak_kib"],
         ] != [block, data["tasks"][task], name, wall, cpu, rss]:
             raise ValueError("raw measurement disagrees with the timed job")
-        if block >= 0 and name in (peer, "Kern"):
+        if block >= 0:
             field[block, task, name] = (position, row)
+    if peer == "all":
+        return {
+            f"{name}/{key}": rows
+            for name in data["entries"] if name != "Kern"
+            for key, rows in pairs(data, field, name).items()
+        }
+    return pairs(data, field, peer)
+
+
+def pairs(data, field, peer):
+    n = data["rounds"]
     cells = {}
     for i, task in enumerate(data["tasks"]):
         for j, unit in enumerate(("wall_ms", "cpu_ms", "peak_kib"), 3):
@@ -74,7 +85,7 @@ def compare(path, peer):
         risks=host["risks"],
         gaps=host["gaps"],
         review=host["review"],
-        sources={k: data["entries"][k] for k in ("Kern", peer)},
+        sources=data["entries"] if peer == "all" else {k: data["entries"][k] for k in ("Kern", peer)},
         direction="Kern cost divided by peer cost",
         median_ratios={
             k: median(t["candidate"] for t in rows) / median(t["baseline"] for t in rows)
@@ -84,7 +95,7 @@ def compare(path, peer):
     result["paired_geometric"] = ratios(cells, list(cells), False) if data["rounds"] >= 30 else None
     result["limits"] = (
         "Conditional on one build, host, and fixed input mix. Repeated seeds and machine drift "
-        "can correlate blocks. No correction across separate peer selections. "
+        "can correlate blocks. Simultaneous intervals cover only the selected comparison family. "
         "Below 30 paired blocks only medians are shown."
     )
     return result

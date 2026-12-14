@@ -521,6 +521,44 @@ op_TDIGITS:
 9:  mov x0,#-1
     ret
 
+// Same read-only ranges and status as TCMPBYTES. UADDLV sums each
+// block into 16 bits (maximum 4080). The full sum needs 37 bits.
+op_TSADBYTES:
+    subs x1,x1,x2
+    b.lo 9f
+    cmp x6,x1
+    b.hi 9f
+    subs x4,x4,x5
+    b.lo 9f
+    cmp x6,x4
+    b.hi 9f
+    add x2,x0,x2
+    add x3,x3,x5
+    mov w1,#0
+    mov x0,#0
+    cmp x6,#16
+    b.lo 2f
+1:  ldr q0,[x2],#16
+    ldr q1,[x3],#16
+    uabd v0.16b,v0.16b,v1.16b
+    uaddlv h0,v0.16b
+    umov w4,v0.h[0]
+    add x0,x0,x4
+    sub x6,x6,#16
+    cmp x6,#16
+    b.hs 1b
+2:  cbz x6,4f
+3:  ldrb w4,[x2],#1
+    ldrb w5,[x3],#1
+    subs w4,w4,w5
+    cneg w4,w4,mi
+    add x0,x0,x4
+    subs x6,x6,#1
+    b.ne 3b
+4:  ret
+9:  mov w1,#-1
+    ret
+
 // x0..x2 and x3..x5 are base, capacity, start. x6 is the byte count.
 // The 64-byte filter only skips equal blocks. Rescan the first
 // unequal block in memory order, including an unaligned final tail.

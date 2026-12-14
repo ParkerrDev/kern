@@ -115,6 +115,11 @@ class Counters(unittest.TestCase):
         family = matched(data, host, "C")
         self.assertEqual(len(family), 15)
         self.assertTrue(all(len(v) == 15 for v in family.values()))
+        all_peers = matched(data, host, "all")
+        self.assertEqual(len(all_peers), 150)
+        for name in data["entries"].keys() - {"Kern"}:
+            for key, rows in matched(data, host, name).items():
+                self.assertEqual(rows, all_peers[name + "/" + key])
         jobs[0]["completed"] = False
         with self.assertRaises(ValueError):
             matched(data, host, "C")

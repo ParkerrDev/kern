@@ -8,6 +8,7 @@ static Byte a[2*PAGE] __attribute__((aligned(PAGE)));
 static Byte b[2*PAGE] __attribute__((aligned(PAGE)));
 extern long protect(Byte *, long, long);
 extern Reply compare_impl(Byte *, Word, Word, Byte *, Word, Word, Word, Byte *);
+extern Reply sad_impl(Byte *, Word, Word, Byte *, Word, Word, Word);
 extern Reply checked(Byte *, Word, Word, Word);
 extern Reply modular(Byte *, Word, Word, Word);
 extern Word scan_impl(Byte *, Word, Word, Word, Word, Byte *);
@@ -334,6 +335,34 @@ static int wide_lex(Byte *x, Byte *y, int right) {
     return 0;
 }
 
+// End each slice directly before an inaccessible page. Sweep both
+// directions and every vector tail, including overlapping slices.
+static int differences(Byte *x, Byte *y) {
+    if (sad_impl(x,0,0,y,0,0,1).status!=-1 ||
+        sad_impl(x,1,0,y,0,0,1).status!=-1 ||
+        sad_impl(x,1,~0UL,y,1,0,0).status!=-1 ||
+        sad_impl(x,1,0,y,1,~0UL,0).status!=-1 ||
+        sad_impl(x,1,0,y,1,0,~0UL).status!=-1) return 63;
+    for (int n=0; n<=513; ++n) {
+        Word expected=0, adjacent=0;
+        for (int i=1; i<=n; ++i) {
+            x[-i]=(Byte)(i*71);
+            y[-i]=(Byte)(i*29);
+            int d=x[-i]-y[-i];
+            expected+=d<0 ? -d : d;
+            if (i>1) {
+                d=x[-i]-x[1-i];
+                adjacent+=d<0 ? -d : d;
+            }
+        }
+        if (!equal(sad_impl(a,PAGE,PAGE-n,b,PAGE,PAGE-n,n),expected) ||
+            !equal(sad_impl(y-n,n,0,x-n,n,0,n),expected) ||
+            !equal(sad_impl(x-n,n,0,x-n,n,0,n),0)) return 64;
+        if (n && !equal(sad_impl(x-n,n,0,x-n,n,1,n-1),adjacent)) return 65;
+    }
+    return 0;
+}
+
 int check(void) {
     int large_result=long_searches();
     if (large_result) return large_result;
@@ -343,6 +372,8 @@ int check(void) {
     if (readonly) return readonly;
     if (protect(a+PAGE,PAGE,0) || protect(b+PAGE,PAGE,0)) return 1;
     Byte *x = a+PAGE, *y = b+PAGE;
+    int sad=differences(x,y);
+    if (sad) return sad;
     if (sort_words(y,8,0,x,7,0,1,8)!=-22 || sort_words(y,7,0,x,8,0,1,8)!=-22 ||
         sort_words(y,8,0,x,8,0,1,0)!=-22 || sort_words(y,8,0,x,8,0,1,9)!=-22 ||
         sort_words(y,8,0,x,8,0,1UL<<61,1)!=-22 || sort_words(y,8,0,x,8,~0UL,0,1)!=-22 ||

@@ -152,16 +152,21 @@ Get returns the zero-extended value or -2 for a miss. Get and put reject out-of-
 
 ## Checked slice return values
 
-These three helpers are emitted once each on first use. They are separate from the startup table. Their private calling convention expands each immutable buffer argument to a base and capacity. All offsets and counts are in bytes. Both architectures validate by subtracting the start from capacity with an unsigned underflow check, then comparing the count with the remainder. Neither sum accepts a trailing partial word.
+These four helpers are emitted once each on first use. They are separate from the startup table. Their private calling convention expands each immutable buffer argument to a base and capacity. All offsets and counts are in bytes. Both architectures validate by subtracting the start from capacity with an unsigned underflow check, then comparing the count with the remainder. Neither sum accepts a trailing partial word.
 
 | Operation | x86-64 inputs in order | AArch64 inputs in order |
 | --- | --- | --- |
 | Compare | rdi, rsi, rdx, rcx, r8, r9, r10, r11 | x0 through x6 |
-| Sum | rdi, rsi, rdx, rcx | x0 through x3 |
+| Absolute byte differences | rdi, rsi, rdx, rcx, r8, r9, r10 | x0 through x6 |
+| Word sum | rdi, rsi, rdx, rcx | x0 through x3 |
 
-The compare inputs are two triples (base, capacity, offset) and one shared count. On x86-64, r11 also supplies a pointer to the same private feature byte used by `findbyte`, or zero when the mapping is full. The sums take one triple and a count. Results occupy rax or x0. The signed 32-bit status in edx or w1 is zero for success, -1 for malformed slices and 1 for signed overflow. A malformed slice always branches to the task error handler. The value register is unspecified on that path. Signed overflow puts -75 in the value register. A handler can expose 75 through `errno()`. Without a handler overflow stops the task. The caller saves the value to its local slot without disturbing status, so a legitimate negative total is unambiguous.
+The compare inputs are two triples (base, capacity, offset) and one shared count. On x86-64, r11 also supplies a pointer to the same private feature byte used by `findbyte`, or zero when the mapping is full. The word sums take one triple and a count. Results occupy rax or x0. The signed 32-bit status in edx or w1 is zero for success, -1 for malformed slices and 1 for signed overflow. A malformed slice always branches to the task error handler. The value register is unspecified on that path. Signed overflow puts -75 in the value register. A handler can expose 75 through `errno()`. Without a handler overflow stops the task. The caller saves the value to its local slot without disturbing status, so a legitimate negative total is unambiguous.
 
 SSE2 uses volatile xmm0 through xmm4, AVX2 uses ymm0 through ymm5, and NEON uses v0 through v7. All vector accesses stay inside the requested slice. Signed addition checks the overflow flag after every word. Modular addition can regroup eight lanes and then add a scalar tail. The [guarded tests](../../tests/slices.py) verify that the instructions under test appear exactly once per image in both profiles.
+
+## Absolute byte differences
+
+`sadbytes` uses the same two triples and shared count as comparison. It needs no feature byte. The x86-64 helper applies SSE2 `psadbw` to complete 16-byte blocks and accumulates two 64-bit sums. AArch64 uses `uabd` and `uaddlv` with a maximum block total of 4,080. Both handle the last 0 through 15 pairs individually. The task storage limit of 2^29 bytes bounds the total by 255 times 2^29, below 2^37. Neither slice is modified.
 
 ## Byte comparison
 

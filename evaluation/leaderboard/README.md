@@ -63,6 +63,20 @@ nice -n 15 uv run --no-project --with tiktoken==0.14.0 python evaluation/leaderb
 
 Outside a Git checkout the runner uses the compiler digest as its version. Check `kern_sha256` before comparing builds. Debug paths can affect binary hashes. The first run may download Cargo dependencies and tokenizer data. Report new samples separately with the host, flags and any changes. Never merge blocks across machines.
 
+### Test the optimized Kern candidate
+
+Run a separate development comparison with the same field, flags, shuffle, inputs, timer and output oracle. Keep the historical files unchanged.
+
+```sh
+nice -n 15 uv run --no-project --with tiktoken==0.14.0 python evaluation/leaderboard/run.py --candidate --cpu 10 --rounds 63 build/candidate.json
+python3 -m evaluation.observe compare build/candidate.json --peer all > build/candidate-pairs.json
+python3 -m evaluation.observe report build/candidate.json.host.json
+```
+
+The [candidate](candidate.kn) starts Euclid with the larger operand and stores only odd candidates in the sieve. Index `j` represents `2*j+1`. It counts 2 separately and marks odd multiples starting at the square of each prime. For the stream it stores the seed before the first input byte and sums the differences between overlapping slices with [sadbytes](../../native/task/abi.md#absolute-byte-differences). The recurrence still executes all three million steps.
+
+These changes combine a different program with compiler improvements. To isolate the compiler, run the same command without `--candidate` on each revision with a fresh output name. The comparison covers the supplied implementations. Giving peers the same sieve representation and vector operations could change the result. Inspect `entries.Kern.source` and the compiler digest in each record.
+
 ## Why a result can mislead
 
 - **Correctness.** The runner checks exit status and exact output against a separate Python calculation, including modular exponentiation and bulk prime marking. A failed job aborts the run. A passing sample says nothing about inputs beyond these fixtures. The [SPEC run rules](https://www.spec.org/cpu2017/Docs/runrules.html) and [Are We Fast Yet?](https://github.com/smarr/are-we-fast-yet) illustrate why validation and equivalent work matter.

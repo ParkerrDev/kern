@@ -50,4 +50,17 @@ theorem independent (s mem : Nat → BitVec 64) (src dst idx : Nat)
   funext i
   by_cases h : i = dst <;> simp [put, h, distinct, double]
 
+/- For d = 2^k-1, the shift and mask give n = hi*(d+1)+lo.
+   The unsigned guard hi < d makes a single subtraction sufficient. -/
+theorem maskRemainder (hi lo d : Nat) (small : hi < d) (low : lo ≤ d)
+    (width : d < 2^31) :
+    hi + lo < 2^32 ∧
+    (hi * (d + 1) + lo) % d = if hi + lo < d then hi + lo else hi + lo - d := by
+  constructor
+  · omega
+  rw [Nat.mul_add, Nat.mul_one, Nat.add_assoc, Nat.add_comm (hi * d), Nat.add_mul_mod_self_right]
+  split
+  · exact Nat.mod_eq_of_lt (by omega)
+  · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
+
 end Optimized

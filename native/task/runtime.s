@@ -38,7 +38,7 @@ tx_start:
     .long 0
     mov r12,rsi
     lea rdi,[rip+tx_finish]
-    crc32c
+    checked_crc
     cmp eax,[rdi]
     je 1f
     mov edi,65
@@ -666,6 +666,54 @@ tx_argscan:
 9:  mov rax,-7
     ret
 tx_argscan_end:
+
+# Two read-only slices with the cmpbytes ABI. Each of the two SSE2
+# lanes accumulates at most 255 * 2^28. No padding or alignment required.
+tx_sadbytes:
+    sub rsi,rdx
+    jb 9f
+    cmp r10,rsi
+    ja 9f
+    sub r8,r9
+    jb 9f
+    cmp r10,r8
+    ja 9f
+    add rdi,rdx
+    lea rsi,[rcx+r9]
+    xor eax,eax
+    cmp r10,16
+    jb 2f
+    pxor xmm2,xmm2
+1:  movdqu xmm0,[rdi]
+    movdqu xmm1,[rsi]
+    psadbw xmm0,xmm1
+    paddq xmm2,xmm0
+    add rdi,16
+    add rsi,16
+    sub r10,16
+    cmp r10,16
+    jae 1b
+    pshufd xmm0,xmm2,0x4e
+    paddq xmm2,xmm0
+    movq rax,xmm2
+2:  test r10,r10
+    jz 4f
+3:  movzx ecx,byte ptr [rdi]
+    movzx edx,byte ptr [rsi]
+    sub ecx,edx
+    mov edx,ecx
+    neg edx
+    cmovs edx,ecx
+    add rax,rdx
+    inc rdi
+    inc rsi
+    dec r10
+    jnz 3b
+4:  xor edx,edx
+    ret
+9:  mov edx,-1
+    ret
+tx_sadbytes_end:
 
 # New read-only slices return all 64 result bits and a separate status.
 # rdi, rsi, rdx and rcx, r8, r9 each hold base, capacity, start.

@@ -212,7 +212,7 @@ layout_path:
     xor r12d,r12d
 1:  cmp qword ptr [tok],T_BUF
     jb 2f
-    cmp qword ptr [tok],T_RADIX64
+    cmp qword ptr [tok],T_SADBYTES
     ja 2f
     mov qword ptr [tok],ID
 2:  call name

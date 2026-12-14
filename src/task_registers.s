@@ -4,6 +4,7 @@
 # are authoritative for promoted locals. Keep a write-through control.
 .bss
 t_mirrors: .quad 0
+t_argv_used: .quad 0
 .ifndef MIRROR_FRAME
 # Each bucket stores the end cursor of the last identifier with that hash.
 # Collisions can only prolong lifetimes. Only the first ten entries are
@@ -139,7 +140,19 @@ t_classify:
     jne 1b
 6:
 .endif
-    # Adapter calls, try, inline I/O and the direct x86 shift using RSI.
+.ifndef HEAD_TEST
+    # Only adapters with a matching transfer in t_builtin qualify.
+    cmp qword ptr [t_opt],0
+    je 6f
+    cmp eax,T_READ
+    je 1b
+    cmp eax,T_COUNTBYTE
+    je 1b
+    cmp eax,T_SADBYTES
+    je 1b
+6:
+.endif
+    # Other adapter calls, try, inline I/O and the direct x86 shift using RSI.
     cmp eax,T_ARGC
     jae 8f
 .ifdef LEAF_ONLY
@@ -162,7 +175,16 @@ t_classify:
 .ifndef BASE_LOOPS
     cmp r15d,6
     jbe 6f
-    inc r13d
+    # The second x86 bank borrows R13 and R14. A call to an earlier
+    # procedure may need the network adapter or the original argv, even
+    # through other callees. Keep both registers intact in that case.
+    cmp qword ptr [arm_target],0
+    jne 5f
+    cmp qword ptr [t_argv_used],0
+    jne 6f
+    cmp qword ptr [allow_net],0
+    jne 6f
+5:  inc r13d
 .endif
 6:  mov [t_mirrors],r13
 8:  mov [heap],r12

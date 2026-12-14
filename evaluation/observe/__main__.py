@@ -43,7 +43,7 @@ def main():
     commands = parser.add_subparsers(required=True, dest="mode")
     paired = commands.add_parser("compare")
     paired.add_argument("file", type=Path)
-    paired.add_argument("--peer", required=True)
+    paired.add_argument("--peer", required=True, help="a language name or all for a single comparison family")
     report = commands.add_parser("report")
     report.add_argument("file", type=Path)
     details = report.add_mutually_exclusive_group()

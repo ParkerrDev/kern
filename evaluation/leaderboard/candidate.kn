@@ -1,0 +1,63 @@
+task {
+  buf data[1048577];
+  buf option[1];
+
+  proc sieve(n) {
+    let size=(n+1)/2;
+    var p=3;
+    while p*p<=n {
+      if data[p/2]==0 {
+        var j=p*p/2;
+        while j<size { data[j]=1; j=j+p; }
+      }
+      p=p+2;
+    }
+    return 1+countbyte(data,1,size-1,0);
+  }
+
+  proc solve(mode,seed) {
+    if mode==0 { return seed; }
+    if mode==1 {
+      var x=seed;
+      var i=0;
+      while i<3000000 {
+        x=x*48271%2147483647;
+        i=i+1;
+      }
+      return x;
+    }
+    if mode==2 {
+      var out=0;
+      var i=1;
+      while i<=150000 {
+        var a=360360;
+        var b=i+seed;
+        while b!=0 {
+          let r=a%b;
+          a=b;
+          b=r;
+        }
+        out=out+a;
+        i=i+1;
+      }
+      return out;
+    }
+    if mode==3 { return sieve(1000000+seed); }
+    data[0]=seed;
+    var used=1;
+    while used<len(data) {
+      let n=read(0,data,used,len(data)-used);
+      if n==0 { return -1; }
+      used=used+n;
+    }
+    return sadbytes(data,0,data,1,used-1);
+  }
+  proc main() {
+    if arg(1,option)!=1 { return 1; }
+    let mode=option[0]-48;
+    if arg(2,option)!=1 { return 1; }
+    number(1,solve(mode,option[0]-48));
+    byte(1,10);
+    return 0;
+  }
+}

@@ -424,13 +424,11 @@ t_opt_bind:
     or [r8-6],dl
     jmp .Lopt_yes
 
-# A word store with a single, literal RHS cannot perform an effect or
+# A store with a single, literal RHS cannot perform an effect or
 # trap before the destination check. Match the complete RHS. Reuse the
 # ordinary late guard and the same index encoding as a variable store.
 t_opt_constant_store:
 .ifndef LEAF_ONLY
-    cmp qword ptr [rbx+T_KIND],T_WORDS
-    jne 3f
     cmp qword ptr [arm_target],0
     jne 2f
     lea rax,[r15+7]
@@ -441,7 +439,21 @@ t_opt_constant_store:
     cmp byte ptr [r15+2],0xc0
     jne 3f
     mov eax,[r15+3]
+    cmp qword ptr [rbx+T_KIND],T_WORDS
+    je 1f
+    cmp eax,255
+    ja 3f                           # keep the ordinary checked failure
     push rax
+    mov [code_end],r15
+    call t_index_guard
+    emit 0x41,0xc6,0x84,0x07        # mov byte ptr [r15+index+disp32],imm8
+    call .Lindex_word
+    pop rax
+    emit 0
+    mov [rdi-1],al
+    stc
+    ret
+1:  push rax
     mov [code_end],r15
     call t_index_guard
     emit 0x49,0xc7,0x84,0xc7
@@ -450,7 +462,9 @@ t_opt_constant_store:
     call imm32
     stc
     ret
-2:  lea rax,[r15+4]
+2:  cmp qword ptr [rbx+T_KIND],T_WORDS
+    jne 3f
+    lea rax,[r15+4]
     cmp rax,[code_end]
     jne 3f
     cmp dword ptr [r15],0xd2800000 # movz x0,#0
@@ -465,3 +479,73 @@ t_opt_constant_store:
 .endif
 3:  clc
     ret
+
+
+# The zero check has already passed. DIV on nonnegative u32 inputs
+# returns the signed result in EAX and EDX, both zero extended. Clear
+# EDX again to break the dependency on the width test. Only MIN / -1
+# can overflow IDIV. Negation detects it for both quotient and remainder.
+t_opt_divide:
+    mov esi,offset .Ldivide_start
+    mov ecx,.Ldivide_end-.Ldivide_start
+    call append_code
+    call t_reject
+    cmp dword ptr [r13],47
+    je 1f
+    emit 0x48,0x89,0xd0            # mov rax,rdx
+1:  ret
+
+.pushsection .rodata
+.Ldivide_start:
+    mov rdx,rax
+    or rdx,rcx
+    shr rdx,32
+    jnz .Ldivide_wide
+    xor edx,edx
+    div ecx
+    jmp .Ldivide_done
+.Ldivide_wide:
+    cmp rcx,-1
+    je .Ldivide_neg
+    cqo
+    idiv rcx
+    jmp .Ldivide_done
+.Ldivide_neg:
+    xor edx,edx
+    neg rax
+    .byte 0x0f,0x80                # jo task error
+.Ldivide_end:
+.set .Ldivide_done,.+4
+.popsection
+
+# A complete signed literal or static length can go straight onto the
+# private argument stack. Require one entire sign-extended MOV, never
+# an instruction suffix. An adapter consumes arguments from memory.
+t_opt_argument:
+    cmp qword ptr [t_opt],0
+    je push_result
+    cmp qword ptr [arm_target],0
+    jne push_result
+    cmp r8,7
+    je 1f
+    cmp r8d,8
+    jne push_result
+1:  lea rax,[rdi+7]
+    cmp rax,[code_end]
+    jne push_result
+    mov eax,[rdi]
+    and eax,0xffffff
+    cmp eax,0xc0c748
+    jne push_result
+    mov [code_end],rdi
+    mov eax,[rdi+3]
+t_push_constant:
+    add qword ptr [stack_budget],8
+    movsx ecx,al
+    cmp ecx,eax
+    jne 1f
+    emit 0x6a,0
+    mov [rdi-1],al
+    ret
+1:  emit 0x68
+    jmp imm32

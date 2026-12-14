@@ -184,6 +184,13 @@ t_prec:
 .Lte_div:
     dual TDIVNZ,0x48,0x85,0xc9,0x0f,0x84
     call t_reject
+    cmp qword ptr [t_opt],0
+    je 4f
+    cmp qword ptr [arm_target],0
+    jne 4f
+    call t_opt_divide
+    jmp .Lte_more
+4:
     # Check MIN / -1 even when only the remainder was requested.
     dual TDIVOK,0x48,0x83,0xf9,0xff,0x75,0x13,0x48,0xba,0,0,0,0,0,0,0,0x80,0x48,0x39,0xd0,0x0f,0x84
     call t_reject
@@ -229,8 +236,10 @@ t_prec:
     cmp qword ptr [t_mirrors],0
     je .Lte_swap
     cmp r14d,6
+    jne 1f
+    cmp qword ptr [t_opt],0
     je .Lte_swap
-    cmp byte ptr [r15],0x50
+1:  cmp byte ptr [r15],0x50
     jne .Lte_swap
     mov eax,[r15]
     shr eax,8
@@ -245,7 +254,12 @@ t_prec:
     jmp .Lte_swap
 2:  mov [r15],eax
     dec qword ptr [code_end]
-    cmp r14d,4
+    cmp r14d,6
+    jne 5f
+    # Read the complete right atom into RCX without spilling RAX.
+    or byte ptr [r15+2],1
+    jmp .Lte_paired
+5:  cmp r14d,4
     ja 3f
     mov byte ptr [r15+1],0x39     # cmp rax,rN
     jmp .Lte_setcc
@@ -318,6 +332,8 @@ t_atom:
     je .Lta_id
     cmp r12,NUM
     je .Lta_num
+    cmp r12,T_SADBYTES
+    je .Lta_builtin
     cmp r12,T_PARSE64S
     je .Lta_builtin
     cmp r12,T_PARSE64
@@ -768,6 +784,7 @@ t_args:
     .asciz "rii"                   # signed decimal field
     .asciz "biriii"                # terminated fields into a distinct byte buffer
     .asciz "biciii"                # sorted output and a distinct mutable input
+    .asciz "ririi"                 # sum of absolute byte differences
 .text
 t_builtin:
     save
@@ -821,7 +838,17 @@ t_try_builtin:
     call t_fs_init
 .Ltb_start:
     mov r12,[tok]
-    cmp r12,T_RADIX64
+    cmp r12,T_ARGC
+    je 5f
+    cmp r12,T_ARG
+    jne 6f
+5:  mov qword ptr [t_argv_used],1
+6:
+    cmp r12,T_SADBYTES
+    jne 6f
+    mov r12d,33
+    jmp 7f
+6:  cmp r12,T_RADIX64
     jne 6f
     mov r12d,32
     jmp 7f
@@ -938,8 +965,10 @@ t_try_builtin:
     jmp .Ltb_loop
 8:  cmp r15d,105
     jne 2f
+    push [code_end]
     call t_int
-    call push_result
+    pop rdi
+    call t_opt_argument
     jmp .Ltb_loop
 2:  inc r14
     cmp r15d,115
@@ -951,6 +980,8 @@ t_try_builtin:
     # second buffer is read-only for parse64s and writable for radix64.
     cmp r12,31
     jb .Ltb_kind
+    cmp r12,32
+    ja .Ltb_kind
     cmp r15d,'b'
     jne .Ltb_source
     push qword ptr [rbx+T_STORAGE]
@@ -1010,9 +1041,38 @@ t_try_builtin:
     cmp rdi,8
     jb 1f
     inc rdi
-1:  mov rsi,r14
+1:
+.ifndef HEAD_TEST
+    # Save only after all operands (including nested calls) are on the
+    # private stack. None of these adapters needs the incoming argv
+    # register. The adapter itself cannot recursively compile expressions.
+    cmp qword ptr [t_mirrors],0
+    je 2f
+    cmp edi,T_READ-T_ARGC
+    je 4f
+    cmp edi,19                     # countbyte
+    je 4f
+    cmp edi,34                     # sadbytes
+    jne 2f
+4:  push rdi
+    xor esi,esi
+    call t_transfer
+    pop rdi
+    push [t_mirrors]
+    mov qword ptr [t_mirrors],0
+    mov rsi,r14
     mov edx,ebp
     call t_adapter
+    pop [t_mirrors]
+    mov esi,1
+    call t_transfer
+    jmp 3f
+2:
+.endif
+    mov rsi,r14
+    mov edx,ebp
+    call t_adapter
+3:
     xor eax,eax
     cmp r12,29
     jne 1f

@@ -5,6 +5,7 @@ import struct
 import subprocess
 import tempfile
 
+from evaluation.conformance.arithmetic import div
 from call_registers import TARGETS, replay_model
 from loop_registers import HIGH, LOW, ROOT, TRAP, compile_pair, execute, require
 
@@ -118,6 +119,79 @@ def registers(work, arch):
     compare(work, arch, program, b".980")
 
 
+def adapters(work, arch):
+    runner = dict(TARGETS)[arch]
+    source = """task {
+  buf b[32];
+  proc stream(n) {
+    var i=0;
+    var z=0;
+    let a=3; let c=5; let d=7; let e=11; let f=13; let g=17; let h=19; let j=23;
+    while i<n {
+      let got=read(0,b,i,read(0,b,31,1));
+      if got==0 {return -1;}
+      z=z+a+c+d+e+f+g+h+j+b[i]+b[31];
+      i=i+1;
+    }
+    return z;
+  }
+  proc main(){ number(1,stream(4)); return 0; }
+}"""
+    images = compile_pair(work, arch, source, profiles=True)
+    execute(images, runner, str(sum(b"abcdefgh")+4*98).encode(), b"abcdefgh")
+    execute(images, runner, b"-1", b"abc")
+    step = bytes.fromhex("49 ff c0" if arch=="x86_64" else "29 05 00 91")
+    require(step in images[-1].read_bytes() and step not in images[0].read_bytes(), arch)
+    # The final local would occupy the incoming argv register on x86.
+    nested = source.replace("proc stream", "proc args(){return argc();} proc stream")
+    nested = nested.replace("z=z+a", "z=z+args()+a")
+    execute(compile_pair(work, arch, nested, profiles=True), runner,
+            str(sum(b"abcdefgh")+4*99).encode(), b"abcdefgh")
+    sums = source.replace("z=z+a", "z=z+countbyte(b,0,i+1,98)+sadbytes(b,i,b,31,1)+a")
+    execute(compile_pair(work, arch, sums, profiles=True), runner,
+            str(sum(b"abcdefgh")+4*100).encode(), b"abcdefgh")
+
+
+def remainders(work, arch):
+    # The mask reduction is only valid below (2^k-1)*2^k. Check the
+    # largest fast input, both sides of the branch and negative residues.
+    for k in range(2, 32):
+        d = (1 << k)-1
+        limit = d << k
+        values = (LOW, -d-1, -d, -1, 0, d-1, d, d+1, 2*d, limit-1, limit, limit+1, HIGH)
+        calls = "".join(f"number(1,f({x}));byte(1,10);" for x in values)
+        program = f"task {{proc f(x){{return x%{d};}} proc main(){{{calls}return 0;}}}}"
+        expected = "".join(f"{div(x,d)[1]}\n" for x in values)
+        plain, opt = compare(work, arch, program, expected.encode())
+        if arch=="x86_64":
+            shift = bytes.fromhex("48 c1 ea")+bytes([k])+bytes.fromhex("48 39 ca")
+            require(shift in opt and shift not in plain, (arch,k))
+
+    edge = (LOW, -4294967296, -3, -1, 0, 1, 3, 2147483648, 4294967295, 4294967296, HIGH)
+    pairs = [(x,d) for x in edge for d in edge if d and (x,d)!=(LOW,-1)]
+    for j, op in enumerate("/%"):
+        calls = "".join(f"number(1,f({x},{d}));byte(1,10);" for x,d in pairs)
+        body = "var a=x; var b=y; while true {return a"+op+"b;} return 0;"
+        source = "task {proc f(x,y){"+body+"} proc main(){CALLS return 0;}}"
+        expected = "".join(f"{div(x,d)[j]}\n" for x,d in pairs)
+        compare(work, arch, source.replace("CALLS", calls), expected.encode())
+        for d in (0,-1):
+            compare(work, arch, source.replace("CALLS", f"number(1,f({LOW},{d}));"), None)
+
+
+def byte_stores(work, arch):
+    for i,v in ((0,0),(1,255),(1,256),(1,-1),(2,1),(-1,5)):
+        source = f"""task {{ buf b[2];
+          proc f(k){{var i=k; while true {{ b[i]={v}; return b[i]; }} return 0;}}
+          proc main(){{number(1,f({i}));return 0;}}
+        }}"""
+        want = str(v).encode() if 0 <= i < 2 and 0 <= v <= 255 else None
+        plain, opt = compare(work, arch, source, want)
+        if arch=="x86_64" and want:
+            store = bytes.fromhex("43 c6 84 07")
+            require(store in opt and store not in plain, (i,v))
+
+
 def far(work, arch):
     if arch != "aarch64":
         return
@@ -135,11 +209,11 @@ if __name__ == "__main__":
         work = Path(temp)
         replay_model(work, "Optimized", {
             "propext, Classical.choice, Quot.sound":"indexGuard",
-            "propext, Quot.sound":"immediate branch19 branch14 independent",
+            "propext, Quot.sound":"immediate branch19 branch14 independent maskRemainder",
             "propext":"double", "":"invert",
         })
         options(work)
         for arch, _ in TARGETS:
-            for test in (immediates, indices, encodings, registers, far):
+            for test in (adapters, remainders, byte_stores, immediates, indices, encodings, registers, far):
                 test(work, arch)
                 print(arch, test.__name__, "passed")

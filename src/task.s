@@ -102,8 +102,9 @@
 .equ T_STORE32,376
 .equ T_PUT32S,377
 .equ T_RADIX64,378
-.equ T_GLOBAL,379
-.equ T_RECORD,380
+.equ T_SADBYTES,379
+.equ T_GLOBAL,380
+.equ T_RECORD,381
 .equ UWORD,2
 .equ F32,3
 .equ F64,4
@@ -252,6 +253,7 @@ keywords:
     keyword T_RFINDBYTE,rfindbyte
     .byte 0
 .Lkeys_s:
+    keyword T_SADBYTES,sadbytes
     keyword T_SAY,say
     keyword T_SECRET,secret
     keyword T_SHL,shl

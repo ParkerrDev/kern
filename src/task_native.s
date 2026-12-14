@@ -14,6 +14,7 @@ t_rfindbyte: .quad 0
 t_countbyte: .quad 0
 t_findbytes: .quad 0
 t_cmpbytes: .quad 0
+t_sadbytes: .quad 0
 t_sum64: .quad 0
 t_wrap_sum64: .quad 0
 t_parse64: .quad 0
@@ -281,7 +282,11 @@ t_buf_args:
     dual TPTR,0x48,0x89,0xd0
     call push_result
     call t_extent
-    call literal
+    cmp qword ptr [t_opt],0
+    je 1f
+    cmp qword ptr [arm_target],0
+    je t_push_constant             # validated byte extent <= 2^29
+1:  call literal
     jmp push_result
 
 # Index is unsigned-checked for both loads and stores. Length is a
@@ -415,6 +420,8 @@ t_adapter:
     je .Ladapter_parse64s
     cmp edi,33
     je .Ladapter_radix64
+    cmp edi,34
+    je .Ladapter_sadbytes
     cmp edi,26
     jb 1f
     call t_pool_operation
@@ -614,6 +621,7 @@ byte_helper put32,TPUT32
 byte_helper put32s,TPUT32S
 byte_helper radix64,TRADIX64
 byte_helper reset32,TRESET32
+byte_helper sadbytes,TSADBYTES,.Ladapter_slice
 byte_helper cmpbytes,TCMPBYTES,.Ladapter_slice,1
 byte_helper sum64,TSUM64,.Ladapter_slice
 byte_helper wrap_sum64,TWRAP_SUM64,.Ladapter_slice
