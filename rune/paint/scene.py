@@ -38,7 +38,13 @@ def record(primitive, *, cpu=True, native_turn=False):
         if not plain or angle == 0:
             raise ValueError("expected a nonzero angle and pivot on a plain layer")
         values[12:16] = [0, angle, x, y]
-    return RECORD.pack(*values, *pack_clip(primitive, cpu=cpu))
+    base = RECORD.pack(*values, *pack_clip(primitive, cpu=cpu))
+    filtered = values[17] == 13 and values[18] == 1
+    if filtered != ("matrix" in primitive):
+        raise ValueError("a backdrop matrix requires kind 13 and the filter flag")
+    if filtered:
+        return base + struct.pack("<20f", *components(primitive["matrix"], 20, "matrix"))
+    return base
 
 
 def image_bytes(images):
@@ -68,14 +74,18 @@ def pack(scene, *, cpu=True):
         raise ValueError("invalid atlas dimensions or data length")
     images = image_bytes(scene["images"]) if "images" in scene else b""
     filtered = False
+    backdrop = False
     for item in primitives:
         _, kind, sigma, _ = components(item["params"], 4, "params")
+        if kind == 13:
+            backdrop = True
         if kind == 8 and sigma > 0:
             filtered = True
         if kind == 7 and not images:
             raise ValueError("image record needs an RGBA atlas")
     native_turn = (
-        bool(images)
+        backdrop
+        or bool(images)
         or filtered
         or not cpu
         or any(p.get("turn") is not None for p in primitives)
@@ -85,6 +95,9 @@ def pack(scene, *, cpu=True):
         tag = b"KRS3" if cpu else b"KRI2"
     if images:
         tag = b"KRS4" if cpu else b"KRI3"
+    if backdrop:
+        tag = b"KRS5" if cpu else b"KRI4"
+        images = images or bytes(8)
     header = HEADER.pack(tag, w, h, count, aw, ah, *scene["clear"])
     return (
         header

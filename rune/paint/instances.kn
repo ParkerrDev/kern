@@ -16,6 +16,9 @@
     }
     image_w = load32(packet, 0);
     image_h = load32(packet, 4);
+    if allow_backdrop != 0 && image_w == 0 && image_h == 0 {
+      return 0;
+    }
     if image_w < 1 || image_w > 2048 || image_h < 1 || image_h > 2048 {
       return 1;
     }
@@ -56,7 +59,7 @@
       i = i + 1;
     }
     let tag = field(17);
-    if tag < f32(0) || tag > f32(12) || floor32(tag) != tag {
+    if tag < f32(0) || tag > f32(13) || floor32(tag) != tag {
       return 1;
     }
     let kind = i64(tag);
@@ -108,8 +111,42 @@
     if kind == 11 && (field(22) < f32(0) || (field(22) > f32(0) && field(23) <= f32(0))) {
       return 1;
     }
+    if kind == 13 {
+      if allow_backdrop == 0 || (field(18) != f32(0) && field(18) != f32(1)) || field(19) <= f32(0) {
+        return 1;
+      }
+    }
     if kind == 8 {
       return valid_layer();
+    }
+    return 0;
+  }
+
+  # Matrix payloads are indexed by record, so the planning pass can replay
+  # the original 128-byte instance layout without varying its stride.
+  proc read_record(index) {
+    if receive(128) == 0 || validate_record() != 0 {
+      return 1;
+    }
+    if field(17) != f32(13) || field(18) == f32(0) {
+      return 0;
+    }
+    let base = index * 80;
+    var used = 0;
+    while used < 80 {
+      let n = read(0, matrices, base + used, 80 - used);
+      if n == 0 {
+        return 1;
+      }
+      used = used + n;
+    }
+    var j = 0;
+    while j < 80 {
+      let v = word(load32(matrices, base + j));
+      if !isfinite(v) || fabs(v) > f32(1000000) {
+        return 1;
+      }
+      j = j + 4;
     }
     return 0;
   }
@@ -125,6 +162,9 @@
     if kind == 9 {
       return close_layer();
     }
+    if kind == 13 {
+      return backdrop(offset / 128);
+    }
     return render(kind);
   }
 
@@ -139,8 +179,11 @@
     var n = 1;
     copybytes(group_data, 0, packet, 0, 128);
     while level > 0 {
-      if n >= remaining || receive(128) == 0 || validate_record() != 0 {
+      if n >= remaining || read_record(n) != 0 {
         return 0;
+      }
+      if field(17) == f32(13) {
+        mapped = 1;
       }
       if field(17) == f32(8) {
         if layer_mode() >= 2 || field(18) > f32(0) {
@@ -226,7 +269,11 @@
     # The original triangle stream has neither a tag nor an atlas.
     cpu_clip = 1;
     # KRS4 and KRI3 add an RGBA page after the glyph atlas.
-    let rgba = width == 877875787 || width == 860443211;
+    # KRS5 and KRI4 permit backdrop records and an optional RGBA page.
+    if width == 894653003 || width == 877220427 {
+      allow_backdrop = 1;
+    }
+    let rgba = width == 877875787 || width == 860443211 || allow_backdrop != 0;
     if width == 861098571 || width == 843665995 || rgba {
       allow_blur = 1;
     }
@@ -235,7 +282,7 @@
       native_turn = 1;
     }
     if tagged {
-      if width == 826888779 || width == 843665995 || width == 860443211 {
+      if width == 826888779 || width == 843665995 || width == 860443211 || width == 877220427 {
         cpu_clip = 0;
       }
       width = height;
@@ -261,7 +308,7 @@
     yhi[0] = height;
     var i = 0;
     while i < count {
-      if receive(128) == 0 || validate_record() != 0 {
+      if read_record(0) != 0 {
         return 64;
       }
       if field(17) == f32(8) {

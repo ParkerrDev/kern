@@ -1,0 +1,132 @@
+  proc back_read(surface, at, k): f32 {
+    if surface != 0 {
+      return channel(location(surface, at) + k * 4);
+    }
+    if k == 3 {
+      return f32(frame[at + k]) / f32(255);
+    }
+    return decode(frame[at + k]);
+  }
+
+  proc back_texel(src, offset, k): f32 {
+    if src >= 0 {
+      let at = (src + offset) * 8 + k * 2;
+      return unpack_half(pyramid[at] + 256 * pyramid[at + 1]);
+    }
+    let surface = plane[layer_depth];
+    if surface == 0 {
+      return back_read(0, 4 * offset, k);
+    }
+    let x = offset % back_view[0];
+    let y = offset / back_view[0];
+    if x < xlo[surface] || y < ylo[surface] || x >= xhi[surface] || y >= yhi[surface] {
+      return f32(0);
+    }
+    return back_read(surface, pixel_at(surface, x, y), k);
+  }
+
+  proc back_sample(src, i, j, k): f32 {
+    let p = back_first[i];
+    let q = back_last[i];
+    let a = back_first[j];
+    let b = back_last[j];
+    let u = back_weight[i];
+    let top = lerp(back_texel(src, p + a, k), back_texel(src, q + a, k), u);
+    let bottom = lerp(back_texel(src, p + b, k), back_texel(src, q + b, k), u);
+    return lerp(top, bottom, back_weight[j]);
+  }
+
+  proc back_down(src, x, y, k): f32 {
+    let a = back_sample(src, x - 2, y - 2, k);
+    let b = back_sample(src, x, y - 2, k);
+    let c = back_sample(src, x + 2, y - 2, k);
+    let d = back_sample(src, x - 1, y - 1, k);
+    let e = back_sample(src, x + 1, y - 1, k);
+    let f = back_sample(src, x - 2, y, k);
+    let g = back_sample(src, x, y, k);
+    let h = back_sample(src, x + 2, y, k);
+    let i = back_sample(src, x - 1, y + 1, k);
+    let j = back_sample(src, x + 1, y + 1, k);
+    let l = back_sample(src, x - 2, y + 2, k);
+    let m = back_sample(src, x, y + 2, k);
+    let n = back_sample(src, x + 2, y + 2, k);
+    return (d + e + i + j) / f32(8) + (a + b + g + f) / f32(32)
+      + (b + c + h + g) / f32(32) + (f + g + m + l) / f32(32)
+      + (g + h + n + m) / f32(32);
+  }
+
+  proc back_up(src, x, y, k, fine): f32 {
+    let center = back_sample(src, x, y, k);
+    let edges = back_sample(src, x + 1, y, k) + back_sample(src, x - 1, y, k)
+      + back_sample(src, x, y + 1, k) + back_sample(src, x, y - 1, k);
+    let corners = back_sample(src, x + 1, y + 1, k) + back_sample(src, x - 1, y - 1, k)
+      + back_sample(src, x + 1, y - 1, k) + back_sample(src, x - 1, y + 1, k);
+    let coarse = (center * f32(4) + edges * f32(2) + corners) / f32(16);
+    if fine < 0 {
+      return coarse;
+    }
+    return lerp(back_sample(fine, x - 2, y - 2, k), coarse, back_share);
+  }
+
+  proc back_pass(level, src, dst, up, fine) {
+    var mix = 0;
+    if fine >= 0 { mix = 1; }
+    if back_axes(level, 0, up, mix) != 0 || back_axes(level, 1, up, mix) != 0 {
+      return 1;
+    }
+    let area = (back_stop[0] - back_start[0]) * (back_stop[1] - back_start[1]);
+    if charge(area, 13 - up * 4 + mix) != 0 { return 1; }
+    let width = shr(back_size[0], level);
+    var y = back_start[1];
+    while y < back_stop[1] {
+      let j = (2048 + y) * 5 + 2;
+      var x = back_start[0];
+      while x < back_stop[0] {
+        let i = x * 5 + 2;
+        let at = (dst + y * width + x) * 8;
+        var k = 0;
+        while k < 4 {
+          var v = f32(0);
+          if up == 0 {
+            v = back_down(src, i, j, k);
+          } else {
+            v = back_up(src, i, j, k, fine);
+          }
+          let bits = pack_half(v);
+          pyramid[at + k * 2] = bit(bits, 255);
+          pyramid[at + k * 2 + 1] = shr(bits, 8);
+          k = k + 1;
+        }
+        x = x + 1;
+      }
+      y = y + 1;
+    }
+    return 0;
+  }
+
+  # Only the first upward pass reads two levels. Preserve them until
+  # the variance blend is complete, then reuse the first span.
+  proc back_filter() {
+    let area = back_size[0] * back_size[1];
+    var src = -1;
+    var fine = -1;
+    var level = 0;
+    while level <= back_depth {
+      let dst = (level % 2) * area;
+      if back_pass(level, src, dst, 0, -1) != 0 { return -1; }
+      fine = src;
+      src = dst;
+      level = level + 1;
+    }
+    level = back_depth;
+    let third = area + area / 4;
+    while level > 0 {
+      level = level - 1;
+      var dst = third;
+      if src == third { dst = 0; }
+      if back_pass(level, src, dst, 1, fine) != 0 { return -1; }
+      fine = -1;
+      src = dst;
+    }
+    return src;
+  }

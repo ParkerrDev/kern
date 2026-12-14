@@ -1,0 +1,19 @@
+  var allow_backdrop;
+  buf matrices[5242880];
+  # Two full-size half-resolution spans and one quarter-size span.
+  buf pyramid[75497472];
+  var back_depth;
+  var back_share: f32;
+  words back_view[2];
+  words back_size[2];
+  words back_origin: f32[2];
+  words back_low: f32[2];
+  words back_high: f32[2];
+  words back_start[2];
+  words back_stop[2];
+  # Five offsets per coordinate on each of two axes.
+  words back_first[20480];
+  words back_last[20480];
+  words back_weight: f32[20480];
+  words back_rgba: f32[4];
+  words back_straight: f32[4];
