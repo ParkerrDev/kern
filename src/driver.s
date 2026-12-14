@@ -19,7 +19,7 @@ str laws_, "--laws"
 str default_out, "a.out"
 str ok, "checked\n"
 str warning, "warning: raw code is outside verification\n"
-str usage, "kern [--json] check|smt|symbols|build|assumptions FILE [--policy FILE] [--target x86_64|aarch64|wasm32 [--batch [--simd]]] [--laws FILE [--strict]|--spec FILE] [--order] [--no-solver] [--parallel|--raw|--io [--opt] [--net|--workers]] [--map|--module|--stream] [-o PATH]\nkern [--json] audit EXECUTABLE\nkern session\nkern synth search|refine|solve|improve|laws|design|benchmark|encode|decode|replay ...\n"
+str usage, "kern [--json] check|smt|symbols|build|assumptions FILE [--policy FILE] [--target x86_64|aarch64|wasm32 [--batch] [--simd]] [--laws FILE [--strict]|--spec FILE] [--order] [--no-solver] [--parallel|--raw|--io [--opt] [--net|--workers]] [--map|--module|--stream [--chunks]] [-o PATH]\nkern [--json] audit EXECUTABLE\nkern session\nkern synth search|refine|solve|improve|laws|design|benchmark|encode|decode|replay ...\n"
 str tmp_suffix, ".kern-tmp"
 .bss
 no_solver: .quad 0
@@ -187,6 +187,15 @@ _start:
     jmp .Lopt
 .Lnot_stream:
     mov rdi,r14
+    mov esi,offset chunks_flag
+    call streq
+    jne .Lnot_chunks
+    inc qword ptr [w_chunks]
+    cmp qword ptr [w_chunks],1
+    jne help
+    jmp .Lopt
+.Lnot_chunks:
+    mov rdi,r14
     mov esi,offset optimize_flag
     call streq
     jne .Lnot_optimize
@@ -345,6 +354,7 @@ help:
     je 9f
     mov rax,[mode]
     or rax,[wasm_target]
+    or rax,[w_chunks]
     jz help
 9:
     call wasm_profile

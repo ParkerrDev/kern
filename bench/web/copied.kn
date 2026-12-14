@@ -1,0 +1,23 @@
+# Keep the running sum in task storage. main also accepts native stdin.
+task {
+  buf data[65536];
+  buf result[8];
+  var total;
+
+  proc chunk() {
+    var n=read(0,data,0,len(data));
+    while n>0 {
+      total=total+countbyte(data,0,n,10);
+      n=read(0,data,0,len(data));
+    }
+    return 0;
+  }
+
+  proc main() {
+    let status=chunk();
+    if status!=0 { return status; }
+    store64(result,0,bitcast_u64(total));
+    write(1,result,0,8);
+    return 0;
+  }
+}

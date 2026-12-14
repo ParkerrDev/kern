@@ -39,4 +39,24 @@ If you own a whole disposable ArrayBuffer, `await worker.runTransferred(bytes, 8
 | paint-compact | One .krs packet up to 1024 × 1024, 512 × 512 atlases and 4096 records | Same RGBA format |
 | ripples | Use `loadKern` with the pure batch interface | Call `render(width, height, centerX, centerY, phase)` to obtain a pixel view |
 
+## Process files larger than memory
+
+Use `chunks.mjs` alongside `kern.mjs` and `chunk-worker.mjs`. The incremental modules reuse a fixed amount of Wasm memory per file. Each successful step can publish output immediately.
+
+```js
+import { createKernChunkWorker } from './chunks.mjs'
+
+const job = await createKernChunkWorker('./normalize-chunks.wasm')
+try {
+  const input = new Blob(['one\r\ntwo\r\n'])
+  const output = new WritableStream({ write(bytes) { console.log(bytes) } })
+  const report = await job.pipe(input, output, { chunkSize: 65536, outputLimit: 65537 })
+  if (report.status) throw Error('Normalization failed')
+} finally {
+  job.close()
+}
+```
+
+`normalize-chunks.wasm` converts CRLF to LF and preserves bare CR. `linecount-chunks.wasm` emits one eight-byte count at end of input. `utf8-chunks.wasm` validates UTF-8 across boundaries. The last two have optional `-vector.wasm` builds. A later failure cannot recall bytes already sent to a sink. For atomic output use the single-transaction SDK instead.
+
 Read [the web guide](https://github.com/ParkerrDev/kern/blob/master/docs/web.md) for the ABI, trust boundary and limits. From the Kern checkout, `python3 tools/web_sdk.py` rebuilds this archive. The SHA256SUMS file covers every other file in this directory.

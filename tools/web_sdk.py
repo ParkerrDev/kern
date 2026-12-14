@@ -35,16 +35,25 @@ def compile_examples(work):
              "kern-web.html": web_demo.bundle().encode()}
     for name, source in (("count", (ROOT / "bench/web/count.kn").read_bytes()),
                          ("utf8", (ROOT / "examples/utf8.kn").read_bytes()),
+                         ("linecount", (ROOT / "examples/linecount.kn").read_bytes()),
+                         ("normalize", (ROOT / "examples/normalize.kn").read_bytes()),
                          ("paint", renderer()[0].encode()),
                          ("paint-compact", renderer(compact=True)[0].encode())):
         src = work / (name + ".kn")
         files[src.name] = source
         src.write_bytes(source)
-        modes = ("", "-vector") if name in ("count", "utf8") else ("",)
+        modes = {
+            "count": ("", "-vector"),
+            "utf8": ("", "-vector", "-chunks", "-chunks-vector"),
+            "linecount": ("-chunks", "-chunks-vector"),
+            "normalize": ("-chunks",),
+        }.get(name, ("",))
         for suffix in modes:
             binary = work / (name + suffix + ".wasm")
             flags = ["--target", "wasm32", "--io", "--stream"]
-            if suffix:
+            if "-chunks" in suffix:
+                flags.append("--chunks")
+            if suffix.endswith("-vector"):
                 flags.append("--simd")
             subprocess.run([ROOT / "kern", "build", src, *flags, "-o", binary],
                            cwd=ROOT, check=True, timeout=30)
@@ -57,7 +66,7 @@ def compile_examples(work):
 
 def package(work):
     files = compile_examples(work)
-    for item in ("kern.mjs", "worker.mjs", "kern.d.mts"):
+    for item in ("kern.mjs", "worker.mjs", "kern.d.mts", "chunks.mjs", "chunk-worker.mjs", "chunks.d.mts"):
         files[item] = (ROOT / "docs/web" / item).read_bytes()
     files["README.md"] = (ROOT / "tools/web_sdk.md").read_bytes()
     files["check.mjs"] = (ROOT / "tests/wasm_sdk.mjs").read_bytes()

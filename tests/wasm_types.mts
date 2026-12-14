@@ -45,3 +45,22 @@ writer.write('a')
 remote.close()
 // @ts-expect-error Streams consume bytes, callers choose their text encoding
 stream.run('Kern')
+
+import { loadKernChunks, createKernChunkWorker } from '../docs/web/chunks.mjs'
+
+const incremental = await loadKernChunks(choices)
+const session = incremental.open({chunkSize: 32, outputLimit: 2})
+const part = session.push(bytes)
+const end = session.finish()
+const sink = new WritableStream<Uint8Array>()
+const stats = await incremental.pipe(file, sink, {maxInput: 512, maxOutput: 1024})
+const size: number = stats.memoryBytes
+const background = await createKernChunkWorker(incremental.module)
+await background.pipe(file.stream(), sink, {signal:new AbortController().signal})
+background.close()
+// @ts-expect-error The pipe expects a byte sink
+incremental.pipe(file, new WritableStream<string>())
+// @ts-expect-error A chunk is already encoded
+session.push('bytes')
+// @ts-expect-error Independent sessions only exist on the local path
+background.open()

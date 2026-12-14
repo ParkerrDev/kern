@@ -4,9 +4,9 @@
 # to the front of the buffer and join the next read.
 task {
   buf data[65536];
-  proc main() {
-    var kept=0;
-    var seen=0;
+  var kept;
+  var seen;
+  proc chunk() {
     var n=read(0,data,kept,len(data)-kept);
     while n>0 {
       let used=kept+n;
@@ -21,6 +21,11 @@ task {
       seen=seen+end;
       n=read(0,data,kept,len(data)-kept);
     }
+    return 0;
+  }
+  proc main() {
+    let status=chunk();
+    if status!=0 { return status; }
     if kept>0 {
       number(1,seen);
       byte(1,10);

@@ -31,6 +31,16 @@ The [runner](transport.py) loads one compiled counter in each browser. [Each blo
 
 [All 15 rounds](transport.json) keep their order and outliers. Each browser checked 432 results including three warmups. An [earlier run](transport-first.json) covered the five paths available before direct Blob support. The first attempt to add that path stopped on a WebKit read error. The table uses the complete rerun with the fallback. Both complete runs used CPU 2 with CPU pressure and throttling. This comparison measures Kern SDK choices on one laptop.
 
+## Counting lines in a file
+
+The [direct Kern program](../../examples/linecount.kn) takes one copy from a JavaScript view into a declared input buffer. The [reader variant](copied.kn) copies the same bytes again through `read`. In the [side-by-side run](files.json) the direct path needed two Wasm pages (128 KiB) instead of three (192 KiB). These are linear memory capacities. Browser buffers, code, stacks and process memory are additional.
+
+The direct version had lower resident medians than the reader in Node, Chromium and WebKit. Firefox tied. C and C++ led the resident test in Node, Chromium and Firefox. Repeated file reads had different leaders. The lowest medians came from C++ on Node, AssemblyScript on Chromium and Kern on Firefox and WebKit. Some gaps were one timer tick. In Firefox the browser changed its read sizes, yielding 289 to 644 calls per file across the measured cases. The [raw record](files.json) includes each call count.
+
+- [Build and input](files.py) uses a 16 MiB deterministic binary file containing 65,971 newline bytes. The harness verifies its digest before timing. Each engine starts with a warm file and compiled modules. The file test reads the entire file once per sample. The resident test processes the same bytes from memory four times per sample.
+- [The runner](files.js) uses the original Wasm exports. Each pass includes fresh instantiation, input copies, calls on slices up to 64 KiB and finalizing the count. Both Kern versions keep the running total and checked arithmetic inside Wasm. The other five Wasm languages use their compiled counters from the byte test with JavaScript adding the totals. A plain JavaScript loop runs without a Wasm copy. C and C++ produced identical binaries. The size of a browser read can vary independently of the 64 KiB cap.
+- A Python byte count checks every answer outside the timer. Three warmups precede 15 measured blocks with shuffled implementations. The [initial run](files-first.json) measured the reader under the label Kern SIMD before the direct path existed. The report checks that its binary stayed identical. The two runs used CPU 2 under CPU pressure and throttling. The test cannot establish cold disk performance or a language-wide ranking.
+
 ## Counting bytes
 
 Across six sizes and four runtimes, Kern SIMD had a lower median than the fastest other implementation in 12 cases, tied in two and trailed in ten. **The 64-byte input and WebKit are the clearest gaps.** Every runtime had a faster peer for 64 bytes. WebKit had a faster peer at every size. Both ties were in Firefox.
@@ -179,6 +189,36 @@ Median for four consecutive 8 MiB inputs, including computation and output. Lowe
 | Chromium 159.0.8154.58 | 11.70 | 32.50 | 13.50 | 45.90 | 67.10 | 49.40 |
 | Firefox 162.0 | 12.00 | 29.00 | 13.00 | 22.00 | 41.00 | 28.00 |
 | WebKit 27.2 | 17.00 | 23.00 | 15.00 | 72.00 | 70.00 | 72.00 |
+
+## One 16 MiB file
+
+Median milliseconds per block. Lower is faster.
+
+| Implementation | Wasm KiB | Node | Chromium | Firefox | WebKit |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Kern SIMD | 128 | 4.625 | 11.600 | 19.000 | 15.000 |
+| Kern read | 192 | 5.124 | 11.600 | 20.000 | 17.000 |
+| C aligned | 128 | 4.624 | 11.200 | 20.000 | 16.000 |
+| C++ aligned | 128 | 4.455 | 11.000 | 20.000 | 16.000 |
+| Rust | 128 | 6.603 | 12.800 | 23.000 | 18.000 |
+| Zig SIMD | 128 | 4.755 | 11.100 | 20.000 | 16.000 |
+| AssemblyScript SIMD | 128 | 4.775 | 10.700 | 20.000 | 16.000 |
+| JavaScript | n/a | 84.019 | 89.600 | 53.000 | 24.000 |
+
+## Four resident 16 MiB inputs
+
+Median milliseconds per block. Lower is faster.
+
+| Implementation | Wasm KiB | Node | Chromium | Firefox | WebKit |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Kern SIMD | 128 | 2.904 | 3.000 | 4.000 | 5.000 |
+| Kern read | 192 | 4.393 | 4.400 | 4.000 | 6.000 |
+| C aligned | 128 | 2.624 | 2.900 | 3.000 | 5.000 |
+| C++ aligned | 128 | 2.475 | 2.700 | 3.000 | 5.000 |
+| Rust | 128 | 11.016 | 9.900 | 10.000 | 13.000 |
+| Zig SIMD | 128 | 3.371 | 3.400 | 4.000 | 6.000 |
+| AssemblyScript SIMD | 128 | 3.690 | 3.900 | 4.000 | 7.000 |
+| JavaScript | n/a | 290.248 | 299.300 | 79.000 | 33.000 |
 
 ## Byte count at 4,093 bytes, fixed start
 
@@ -353,6 +393,7 @@ KERN_WABT=1 make wasm-bench
 python3 bench/web/count.py --engines node chromium firefox webkit
 python3 bench/web/count.py --vary-alignment --engines node chromium firefox webkit
 python3 bench/web/transport.py
+python3 bench/web/files.py --engines node chromium firefox webkit
 python3 bench/web/frames.py --modules build/web-bench/modules.json
 python3 bench/web/paint.py --engines node chromium firefox webkit
 node bench/web/batch.mjs > build/web-bench/batch.json

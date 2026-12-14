@@ -200,6 +200,90 @@ def transport(rebuilt):
             table(["Browser", "Local", "Clone", "Transfer", "Buffer Blob", "Stream chunks", "Send Blob"], rows)]
 
 
+FILE_LABELS = ("Kern SIMD", "Kern read", "C aligned", "C++ aligned", "Rust", "Zig SIMD",
+               "AssemblyScript SIMD", "JavaScript")
+
+
+def check_file_trial(data, previous, rebuilt):
+    wasm = FILE_LABELS[:-1]
+    if previous:
+        wasm = tuple(label for label in wasm if label != "Kern read")
+    labels = (*wasm, "JavaScript")
+    modes = ("file", "resident")
+    require_keys(data["engines"], RUNTIMES)
+    require_keys(data["modules"], wasm)
+    if data["rounds"] != 15:
+        raise ValueError("Expected 15 file rounds")
+    for key, trial in data["engines"].items():
+        if trial["checks"] != 18 * 5 * len(labels):
+            raise ValueError(f"Incomplete file checks in {key}")
+        require_keys(trial["memory"], wasm)
+        for label, size in trial["memory"].items():
+            copied = label == "Kern read" or (previous and label == "Kern SIMD")
+            if size != (3 if copied else 2) * 65536:
+                raise ValueError(f"Unexpected Wasm capacity for {label} in {key}")
+        for field in ("order", "samples", "chunks"):
+            require_keys(trial[field], modes)
+        for mode in modes:
+            order = trial["order"][mode]
+            if len(order) != 15 or any(sorted(x) != sorted(labels) for x in order):
+                raise ValueError(f"Incomplete file order in {key}")
+            require_keys(trial["samples"][mode], labels)
+            require_keys(trial["chunks"][mode], labels)
+            for label, values in trial["samples"][mode].items():
+                counts = trial["chunks"][mode][label]
+                if len(counts) != 15 or any(not isinstance(n,int) or n < 256 or
+                        n > (16 << 20) or (mode == "resident" and n != 1024) for n in counts):
+                    raise ValueError(f"Invalid chunk history for {label} in {key}")
+                if label == "JavaScript":
+                    if len(values) != 15 or not all(math.isfinite(x) and x > 0 for x in values):
+                        raise ValueError(f"Incomplete JS measurements in {key}")
+                    continue
+                if label.startswith("Kern"):
+                    binary = OUT / ("copied.wasm" if previous or label == "Kern read" else "linecount.wasm")
+                else:
+                    binary = OUT / "count" / (label.split()[0] + ".wasm")
+                check(dict(data["modules"][label], ms=values), 15, binary if rebuilt else None)
+
+
+def file_tables(rebuilt):
+    first = read("files-first.json")
+    data = read("files.json")
+    reference = read("count.json")
+    fixture = dict(bytes=16 << 20, expected=65971, block=65536,
+                   sha256="082e90ba55b4d537889c3985655591c91d7ff8be26a457882cd064bb6c859689")
+    for trial in (first, data):
+        if trial["fixture"] != fixture or trial["versions"] != reference["versions"]:
+            raise ValueError("Changed file input or toolchain")
+        check_file_trial(trial, trial is first, rebuilt)
+        for key in RUNTIMES:
+            if trial["engines"][key]["version"] != reference["engines"][key]["version"]:
+                raise ValueError(f"Changed engine in file trial for {key}")
+    for label, module in first["modules"].items():
+        current = "Kern read" if label == "Kern SIMD" else label
+        if data["modules"][current] != module:
+            raise ValueError(f"Changed {current} in file comparison")
+        if current != "Kern read" and module["sha256"] != reference["modules"][label]["original_sha256"]:
+            raise ValueError(f"Changed {current} file implementation")
+    if rebuilt:
+        raw = (OUT / "lines.dat").read_bytes()
+        if (len(raw), raw.count(b"\n"), hashlib.sha256(raw).hexdigest()) != (
+                fixture["bytes"], fixture["expected"], fixture["sha256"]):
+            raise ValueError("Rebuilt file differs from recorded input")
+    for mode, title in (("file", "One 16 MiB file"), ("resident", "Four resident 16 MiB inputs")):
+        rows = []
+        for label in FILE_LABELS:
+            capacity = data["engines"]["node"]["memory"].get(label)
+            row = [label, str(capacity // 1024) if capacity else "n/a"]
+            for key in RUNTIMES:
+                values = data["engines"][key]["samples"][mode][label]
+                row.append(f"{median(values):.3f}")
+            rows.append(row)
+        yield f"## {title}"
+        yield "Median milliseconds per block. Lower is faster."
+        yield table(["Implementation", "Wasm KiB", *RUNTIMES.values()], rows)
+
+
 def paint(rebuilt):
     data = read("paint.json")
     require_keys(data["modules"], ("paint", "linear"))
@@ -300,7 +384,7 @@ def render(rebuilt):
                         "## Scalar time in milliseconds per block", *times,
                         f"## Kern batch time in milliseconds on Node {batch['runtime']}",
                         table(["Task", "Scalar", "SIMD", "Scalar bytes", "SIMD bytes"], simd),
-                        *paint(rebuilt), *transport(rebuilt), *counts(rebuilt), END])
+                        *paint(rebuilt), *transport(rebuilt), *file_tables(rebuilt), *counts(rebuilt), END])
 
 
 if __name__ == "__main__":
@@ -318,4 +402,5 @@ if __name__ == "__main__":
     elif expected != raw:
         raise SystemExit("Results changed. Review them and run python3 bench/web/report.py --write")
     print("Verified 4 runtimes, 6 languages, 7 scalar tasks, 1 shared renderer, 4 SIMD pairs, "
-          "90 builds, 186 first calls, 2240 paint checks, 2376 transport checks and six byte count sizes")
+          "90 builds, 186 first calls, 2240 paint checks, 2376 transport checks, "
+          "5400 file counts and six byte count sizes")

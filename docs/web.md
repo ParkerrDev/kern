@@ -8,7 +8,7 @@ An agent can compile a checked Kern function or [a byte stream task](#process-a-
 
 [Download the SDK](downloads/kern-web.zip) · [SHA-256](downloads/kern-web.sha256)
 
-Extract the archive and open `kern-web.html` to run the shader offline. The SDK includes JavaScript and TypeScript bindings, original Kern sources, seven compiled modules and three offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
+Extract the archive and open `kern-web.html` to run the shader offline. The SDK includes JavaScript and TypeScript bindings, original Kern sources, twelve compiled modules and three offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
 
 To rebuild, run `python3 tools/web_sdk.py` from the checkout with Node and the solver installed. The build verifies the extracted archive before replacing `build/kern-web.zip`. Add `--check` to compare against the repository copy or `--stage` to refresh the local files in `docs/downloads`.
 
@@ -203,7 +203,53 @@ Choose the input path based on who owns the data.
 
 **Execution starts at end of input.** The SDK collects bytes in private Wasm memory. This avoids building an extra full JavaScript array, but the complete input must fit in memory. The input limit is cumulative and defaults to 512 MiB. Set a smaller limit when possible. Passing an AbortSignal keeps file reads on the caller side and cancels pending input. Use `worker.close()` to terminate running code. The [browser measurements](../bench/web#browser-input-time-in-milliseconds) separate file reads from moving bytes already in memory.
 
-### Work with text and arrays
+## Process one chunk at a time
+
+Use `--chunks` for large files and for tasks that need to produce output before the input ends. A single Wasm instance holds task state until the last step. The SDK waits for each downstream write before submitting the next step. Each new file gets a fresh instance.
+
+```sh
+./kern build examples/linecount.kn --target wasm32 --io --stream --chunks --simd -o build/linecount-chunks-vector.wasm
+./kern build examples/normalize.kn --target wasm32 --io --stream --chunks -o build/normalize-chunks.wasm
+```
+
+The [line ending converter](../examples/normalize.kn) preserves a pending carriage return between reads. A chunk can produce one extra byte when the previous chunk ended in a carriage return. Keep `chunks.mjs`, `chunk-worker.mjs` and `kern.mjs` together.
+
+```js
+import { createKernChunkWorker } from './chunks.mjs'
+
+const worker = await createKernChunkWorker('./normalize-chunks.wasm')
+try {
+  const source = new Blob(['one\r\ntwo\r\n'])
+  const sink = new WritableStream({ write(bytes) { console.log(bytes) } })
+  const result = await worker.pipe(source, sink, {
+    chunkSize: 65536, outputLimit: 65537,
+    maxInput: 2 ** 30, maxOutput: 2 ** 30,
+  })
+  if (result.status) throw Error('Conversion failed')
+  console.log(result.inputBytes, result.outputBytes, result.memoryBytes)
+} finally {
+  worker.close()
+}
+```
+
+`pipe` accepts a File, Blob or ReadableStream of bytes. Keep a submitted buffer stable until the reader is ready for more. Each input step is limited to `chunkSize`, default 64 KiB. Each output step is limited to `outputLimit`, defaulting to that size. Both have a 512 MiB ceiling. The cumulative limits `maxInput` and `maxOutput` default to the largest safe JavaScript integer. Pass `signal` to cancel between steps. Use `close()` to terminate a busy worker.
+
+The report counts successful input and output bytes, calls including the last step, and Wasm memory capacity. Host buffers and engine allocations are additional. The [capacity test](../tests/wasm_chunks.mjs) counts 512 MiB plus 64 KiB in a 128 KiB instance. See the [file comparison](../bench/web#counting-lines-in-a-file) for end-to-end times.
+
+**Each successful step can publish output.** A later nonzero status or trap cancels the source, aborts the sink and returns the status with no bytes from the failed step. Earlier output remains visible. Host errors reject the promise. Use single-use `runStream` when the whole output must succeed together.
+
+### Choose the chunk entry
+
+| Procedure | Input | Example |
+| --- | --- | --- |
+| `proc chunk()` | Use `read` until it returns zero for the current chunk. Success with unread input traps. | [UTF-8 validation](../examples/utf8.kn) |
+| `proc chunk(n)` | Declare `buf input[N]`. The host fills its first `n` bytes directly. Bytes beyond `n` may retain previous contents. `read` sees EOF. | [Line count](../examples/linecount.kn) |
+
+Both procedures return an i64 status. Zero means success. Status 1 through 255 ends the session. Task variables and buffers persist, while procedure locals start fresh. The host calls `proc main()` once at end of input to flush pending state. A native executable starts at `main`, so the examples also call `chunk` from `main` to handle native stdin.
+
+On the calling thread, `loadKernChunks(source)` provides the same `pipe` method and a manual interface. Call `const session = task.open(options)` with the per-step limits, `session.push(nonemptyBytes)` for each part and `session.finish()` once. Each result contains `status`, `fault` and an owned `output`. `session.chunkSize` reflects the declared buffer capacity. A failed push closes the session. `session.abort()` discards it.
+
+## Work with text and arrays
 
 Compile [the UTF-8 validator](../examples/utf8.kn) directly. It preserves incomplete code points between 64 KiB reads. The caller can test the exit status. The SDK discards the printed offset on failure, so tasks returning diagnostic bytes should encode the result in a successful reply.
 
@@ -247,6 +293,12 @@ Run `make wasm-proofs` with Lean to check the bounded division and [byte count a
 The task can read from descriptor 0 and write to 1. The compiler supports procedures, conditionals, loops, checked signed and unsigned words, bit operations, f32 and f64 arithmetic, byte buffers, layouts, indexed lists and overlap-safe byte copies. Trap conditions include checked integer overflow, invalid exact float conversions and writes past the budget. The module uses bulk memory operations. Native file operations, process creation, sockets, native threads, `map32` and kernel-specific system calls are outside this profile.
 
 Run `make wasm-paint` to build the complete renderer and its float probe. The [measurement script](../bench/web/paint.py) checks RGBA and raw float hashes and rejection statuses in Node and browsers.
+
+### Incremental ABI
+
+The `--chunks` module exports `step(inputLength, outputLimit)` in place of `run`. Both arguments and the result are i64. A positive length invokes `chunk`. Zero calls `main` and seals the instance. The result is a byte count or the negated status. Discard a failed or trapped instance. Never reuse one file’s instance for another file.
+
+Write the payload at `inputOffset.value`. For the reader entry, output follows the actual input. For direct input, honor `inputCapacity.value` and use `outputOffset.value` after all task storage and tables. Reserve memory for both regions before calling. The [Lean model](../proofs/WasmChunks.lean) checks the region arithmetic, cursor bounds and invariance of line counts under partitioning.
 
 ## Batch ABI
 

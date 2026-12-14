@@ -88,9 +88,69 @@ def test_readers(page, output):
     }""", list(output.read_bytes()))
 
 
+def test_chunks(page, output):
+    programs = {}
+    for name in ("normalize", "linecount", "utf8"):
+        flags = [] if name == "normalize" else ["--simd"]
+        subprocess.run(["./kern", "build", f"examples/{name}.kn", "--target", "wasm32",
+                        "--io", "--stream", "--chunks", *flags, "-o", output], check=True)
+        programs[name] = list(output.read_bytes())
+    assert page.evaluate("""async programs => {
+      const {loadKernChunks,createKernChunkWorker} = await import('./chunks.mjs')
+      const encode = s => new TextEncoder().encode(s)
+      const file = new File(['line1\\r\\nline2\\r\\nlast\\r'], 'lines')
+      for (const [name, binary] of Object.entries(programs)) {
+        const task = await loadKernChunks(new Uint8Array(binary))
+        const remote = await createKernChunkWorker(task.module)
+        const check = async app => {
+          const input = name === 'utf8' ? new Blob(['aØ水🌐']) : file
+          const parts = []
+          const result = await app.pipe(input,new WritableStream({
+            write(b) { parts.push(b) }
+          }),{chunkSize:1,outputLimit:16})
+          if (result.status || result.steps !== input.size+1 || result.inputBytes !== input.size) return false
+          const bytes = await new Blob(parts).arrayBuffer()
+          if (name === 'linecount') return new DataView(bytes).getBigUint64(0,true) === 2n
+          if (name === 'normalize') return new TextDecoder().decode(bytes) === 'line1\\nline2\\nlast\\r'
+          const bad = await app.pipe(new Blob([Uint8Array.of(240,159)]), new WritableStream(),
+                                     {chunkSize:1,outputLimit:32})
+          return !bytes.byteLength && bad.status === 1 && !bad.fault && !bad.outputBytes
+        }
+        try {
+          if (!(await Promise.all([check(task),check(remote),check(remote)])).every(Boolean)) return false
+          if (name !== 'normalize') continue
+          let sent=false, emitted=false
+          const source = new ReadableStream({pull(c) {
+            if (!sent) { sent=true; c.enqueue(encode('x')); return }
+            if (!emitted) throw Error('Read requested before sink acknowledgement')
+            c.close()
+          }},{highWaterMark:0})
+          const sink = new WritableStream({async write(b) {
+            await Promise.resolve()
+            emitted = b[0] === 120
+          }})
+          await remote.pipe(source,sink)
+          if (!emitted || source.locked || sink.locked) return false
+          const ac = new AbortController()
+          const waiting = new ReadableStream({pull() { ac.abort(Error('cancel')) }},{highWaterMark:0})
+          const failed = await remote.pipe(waiting,new WritableStream(),{signal:ac.signal})
+            .then(()=>false,e=>e.message==='cancel')
+          if (!failed || waiting.locked || !await check(remote)) return false
+          const blocked = new ReadableStream({pull() { remote.close() }},{highWaterMark:0})
+          if (!await remote.pipe(blocked,new WritableStream()).then(()=>false,()=>true)) return false
+          if (blocked.locked) return false
+        } finally {
+          remote.close()
+        }
+      }
+      return true
+    }""", programs)
+
+
 def test_vector(page):
     with tempfile.TemporaryDirectory(dir="build") as tmp:
         output = Path(tmp) / "median.wasm"
+        test_chunks(page, output)
         subprocess.run(["./kern", "build", "bench/median.kn", "--target", "wasm32",
                         "--batch", "--simd", "-o", output], check=True)
         result = page.evaluate("""async bytes => {

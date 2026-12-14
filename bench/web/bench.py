@@ -20,11 +20,11 @@ def measure(engine, payload, script="measure.js"):
         browser = getattr(p, engine).launch(executable_path=exe)
         try:
             page = browser.new_page()
-            if script in ("paint.js", "transport.js"):
+            if script in ("paint.js", "transport.js", "files.js"):
                 # A secure local origin enables module workers and SubtleCrypto.
-                # Fulfill only the two SDK files and an empty document.
+                # Fulfill only local SDK files and the fixture document.
                 files = {"https://kern.test/docs/web/" + n: Path("docs/web") / n
-                         for n in ("kern.mjs", "worker.mjs")}
+                         for n in ("kern.mjs", "worker.mjs", "chunks.mjs")}
                 origin = "https://kern.test/bench/web/index.html"
 
                 def serve(route):
@@ -38,6 +38,9 @@ def measure(engine, payload, script="measure.js"):
 
                 page.context.route("**/*", serve)
                 page.goto(origin)
+                if script == "files.js":
+                    page.set_content('<input type="file">')
+                    page.locator("input").set_input_files(Path(payload["file"]).resolve())
             page.add_script_tag(content=(SRC / script).read_text())
             return dict(version=browser.version, **page.evaluate("p => measure(p)", payload))
         finally:

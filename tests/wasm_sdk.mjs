@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { loadKern, loadKernStream, supportsKernSIMD } from './kern.mjs'
+import { loadKernChunks } from './chunks.mjs'
 
 const read = name => readFile(new URL(name, import.meta.url))
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
@@ -35,7 +36,20 @@ for (const suffix of (supportsKernSIMD() ? ['', '-vector'] : [''])) {
   const utf8 = await load('utf8' + suffix)
   assert.equal(utf8.run(data, 16).status, 0)
   assert.equal(utf8.run(Uint8Array.of(0xff), 16).status, 1)
+  const lines = await loadKernChunks(await read('linecount-chunks' + suffix + '.wasm'))
+  const session = lines.open({outputLimit:8})
+  for (const chunk of [data.subarray(0,4),data.subarray(4)]) assert.equal(session.push(chunk).status,0)
+  assert.deepEqual(session.finish(),result)
+  const text = await loadKernChunks(await read('utf8-chunks' + suffix + '.wasm'))
+  const input = new Blob(['aØ水🌐'])
+  assert.equal((await text.pipe(input,new WritableStream(),{chunkSize:1,outputLimit:16})).status,0)
 }
+const normalize = await loadKernChunks(await read('normalize-chunks.wasm'))
+const pieces = []
+const sink = new WritableStream({write(bytes) {pieces.push(bytes)}})
+const stats = await normalize.pipe(new Blob(['a\r\nb\r']),sink,{chunkSize:1,outputLimit:2})
+assert.equal(stats.status,0)
+assert.equal(await new Blob(pieces).text(),'a\nb\r')
 const scenes = JSON.parse(await read('scenes.json'))
 for (const name of ['paint', 'paint-compact']) {
   const task = await load(name)
@@ -51,5 +65,5 @@ const shader = await load('ripples', false)
 const view = shader.render(32, 16, 10, 8, 0)
 assert.equal(view.length, 2048)
 assert.equal(view[3], 255)
-console.log('Verified', manifest.length, 'files, both paint profiles, shader, byte count and UTF-8 checks.')
+console.log('Verified', manifest.length, 'files, both paint profiles, shader and streaming examples.')
 if (!supportsKernSIMD()) console.log('SIMD unavailable in this engine. Vector examples skipped.')

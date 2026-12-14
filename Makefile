@@ -24,6 +24,7 @@ wasm: kern
 wasm-test: kern
 	node tests/wasm.mjs
 	node tests/wasm_stream.mjs
+	node tests/wasm_chunks.mjs
 	@if test -n "$$KERN_WABT"; then python3 tools/wasm_ops.py --check; fi
 
 wasm-paint: kern
@@ -43,10 +44,15 @@ wasm-bench: wasm-test
 wasm-count: kern
 	python3 bench/web/count.py
 
+.PHONY: wasm-files
+wasm-files: kern
+	python3 bench/web/files.py
+
 .PHONY: wasm-proofs
 wasm-proofs:
 	lean -j1 -DwarningAsError=true proofs/WasmDivision.lean
 	lean -j1 -DwarningAsError=true proofs/WasmCount.lean
+	lean -j1 -DwarningAsError=true proofs/WasmChunks.lean
 
 .PHONY: test proofs verify bench seal authenticate pq-test
 test: kern

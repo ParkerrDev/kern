@@ -2,7 +2,8 @@
 # parameters, slots and results are i64 words, including IEEE encodings.
 # Indices 0..2 are private read, write and copy helpers. Only the stream
 # wrapper is exported. Globals 0..3 hold input/output cursors and quotas.
-# Global 4 is the input offset. Optional global 5 holds a signed operation's error.
+# Global 4 is the storage end. Optional globals follow in order for signed
+# errors, the chunk session seal and the direct input buffer's base and size.
 .bss
 ws_table_bytes: .quad 0
 ws_last_list: .quad 0
@@ -187,17 +188,39 @@ ws_link:
 2:  ret
 ws_no_vector:
     error "E08 stream SIMD requires a vector byte operation or wrap_sum64"
+ws_chunks_usage:
+    error "E08 --chunks requires --target wasm32 --io --stream and proc chunk() or proc chunk(n) with buf input"
+
+# The optional i32 after the error slot seals the instance before
+# entering user code. Only a successful nonempty step can reopen it.
+ws_seal_index:
+    mov rax,[ws_errors]
+    add eax,5
+    jmp w_byte
 
 w_stream_finish:
     save
     mov rdi,[code_end]
     mov r15,[w_count]
     ws_begin 2,1
+    cmp qword ptr [w_chunks],0
+    je .Lws_one_shot
+    cmp qword ptr [ws_chunk_index],0
+    je ws_chunks_usage
+    wb 0x23
+    call ws_seal_index
+    jmp .Lws_check_entry
+.Lws_one_shot:
     # One shot. The input cursor is nonzero for the rest of the
     # instance's life, even on a later trap during user code.
     wb 0x23,0,0x42,0,0x52
+.Lws_check_entry:
     ws_trap
+    mov rax,[ws_direct_cap]
+    test rax,rax
+    jnz 1f
     mov eax,536870912
+1:
     wb 0x20,0
     call w_const
     wb 0x56,0x20,1
@@ -205,21 +228,71 @@ w_stream_finish:
     call w_const
     wb 0x56,0x72
     ws_trap
-    # storage + input + output <= memory.size * 65536. Widen first.
-    wb 0x23,4,0xad,0x20,0,0x7c,0x20,1,0x7c
+    # Direct input already fits inside storage. Widen before adding.
+    wb 0x23,4,0xad
+    cmp qword ptr [ws_direct_cap],0
+    jne 1f
+    wb 0x20,0,0x7c
+1:  wb 0x20,1,0x7c
     wb 0x3f,0,0xad,0x42,16,0x86,0x56
     ws_trap
+    cmp qword ptr [w_chunks],0
+    je .Lws_tables
+    wb 0x41,1,0x24
+    call ws_seal_index
+    # A nonzero input cursor means the passive data was already copied.
+    cmp qword ptr [ws_table_bytes],0
+    je .Lws_io
+    wb 0x23,0,0x50,0x04,0x40
     call ws_init_tables
+    call w_end
+    jmp .Lws_io
+.Lws_tables:
+    call ws_init_tables
+.Lws_io:
+    cmp qword ptr [ws_direct_cap],0
+    je 1f
+    # A direct step receives the valid byte count in its argument.
+    # Reads see EOF and the output starts after all private storage.
+    wb 0x23,4,0xad,0x24,0,0x23,0,0x24,2,0x20,1,0x24,3
+    jmp .Lws_dispatch
+1:
     wb 0x23,4,0xad,0x24,0,0x20,0,0x24,1
     wb 0x23,0,0x20,0,0x7c,0x24,2,0x20,1,0x24,3
+    cmp qword ptr [w_chunks],0
+    je .Lws_main
+.Lws_dispatch:
+    wb 0x20,0,0x50,0x04,0x7e                  # zero length means EOF
+.Lws_main:
     wb 0x10
     lea rax,[r15-1]                            # final procedure is main
     call w_unsigned
+    cmp qword ptr [w_chunks],0
+    je .Lws_status
+    wb 0x05
+    cmp qword ptr [ws_direct_cap],0
+    je 1f
+    wb 0x20,0
+1:  wb 0x10
+    mov rax,[ws_chunk_index]
+    call w_unsigned
+    call w_end
+.Lws_status:
     wb 0x22,2
     mov eax,255
     call w_const
     wb 0x56
     ws_trap
+    cmp qword ptr [w_chunks],0
+    je .Lws_output
+    wb 0x20,2,0x50,0x04,0x40
+    # An apparently successful step must consume the entire input.
+    wb 0x23,1,0x50,0x45
+    ws_trap
+    wb 0x20,0,0x50,0x24
+    call ws_seal_index
+    call w_end
+.Lws_output:
     # A negative result is -status. A nonnegative result is byte count.
     wb 0x20,1,0x23,3,0x7d,0x42,0,0x20,2,0x7d,0x20,2,0x50,0x1b
     ws_end
@@ -235,7 +308,12 @@ w_stream_finish:
     wb 6
     w_open
     mov rax,[ws_errors]
+    add rax,[w_chunks]
     add eax,5
+    cmp qword ptr [ws_direct_cap],0
+    je 1f
+    add eax,2
+1:
     call w_byte
     .rept 4
         wb 0x7e,1,0x42,0,0x0b
@@ -249,12 +327,46 @@ w_stream_finish:
     je 1f
     wb 0x7f,1,0x41,0,0x0b
 1:
+    cmp qword ptr [w_chunks],0
+    je 1f
+    wb 0x7f,1,0x41,0,0x0b
+    cmp qword ptr [ws_direct_cap],0
+    je 1f
+    wb 0x7f,0,0x41
+    mov rax,[ws_direct_base]
+    call w_signed
+    call w_end
+    wb 0x7f,0,0x41
+    mov rax,[ws_direct_cap]
+    call w_signed
+    call w_end
+1:
     w_close
     wb 7
     w_open
+    cmp qword ptr [ws_direct_cap],0
+    je .Lws_buffered
+    wb 5,6,'m','e','m','o','r','y',2,0
+    wb 11,'i','n','p','u','t','O','f','f','s','e','t',3
+    mov rax,[ws_errors]
+    add eax,6
+    call w_byte
+    wb 13,'i','n','p','u','t','C','a','p','a','c','i','t','y',3
+    inc eax
+    call w_byte
+    wb 12,'o','u','t','p','u','t','O','f','f','s','e','t',3,4
+    jmp .Lws_export_step
+.Lws_buffered:
     wb 3,6,'m','e','m','o','r','y',2,0
     wb 11,'i','n','p','u','t','O','f','f','s','e','t',3,4
+    cmp qword ptr [w_chunks],0
+    je .Lws_export_run
+.Lws_export_step:
+    wb 4,'s','t','e','p',0
+    jmp .Lws_export_entry
+.Lws_export_run:
     wb 3,'r','u','n',0
+.Lws_export_entry:
     mov rax,r15
     call w_unsigned
     w_close

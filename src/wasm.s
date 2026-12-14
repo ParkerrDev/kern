@@ -4,11 +4,18 @@
 str target_wasm, "wasm32"
 str batch_flag, "--batch"
 str simd_flag, "--simd"
+str chunks_flag, "--chunks"
+str chunk_proc, "v_chunk"
+str chunk_input, "v_input"
 .bss
 .balign 8
 wasm_target: .quad 0
 w_batch: .quad 0
 w_simd: .quad 0
+w_chunks: .quad 0
+ws_chunk_index: .quad 0
+ws_direct_base: .quad 0
+ws_direct_cap: .quad 0
 w_active: .quad 0
 w_count: .quad 0
 w_arity: .quad 0
@@ -28,6 +35,16 @@ w_meta: .skip (F_MAX+1)*16
 w_bodies: .skip IMAGE_LIMIT
 .text
 wasm_profile:
+    cmp qword ptr [w_chunks],0
+    je .Lwasm_profile
+    cmp qword ptr [wasm_target],1
+    jne ws_chunks_usage
+    cmp qword ptr [stream_mode],1
+    jne ws_chunks_usage
+    mov rax,[show_assumptions]
+    or rax,[symbols_base]
+    jnz ws_chunks_usage
+.Lwasm_profile:
     cmp qword ptr [w_simd],0
     je 3f
     cmp qword ptr [wasm_target],0
@@ -72,6 +89,38 @@ wasm_init:
     mov qword ptr [w_bound],offset w_bodies+IMAGE_LIMIT
     ret
 wasm_begin:
+    cmp qword ptr [w_chunks],0
+    je .Lwasm_begin
+    cmp qword ptr [task_mode],0
+    je ws_chunks_usage
+    mov rdi,[rbx]
+    mov esi,offset chunk_proc
+    call streq
+    jne .Lwasm_begin
+    cmp qword ptr [rbx+T_SORT],0
+    jnz ws_chunks_usage
+    cmp qword ptr [rbx+F_COUNT],0
+    je .Lws_record_chunk
+    cmp qword ptr [rbx+F_COUNT],1
+    jne ws_chunks_usage
+    mov rax,[rbx+T_PARAMS]
+    cmp qword ptr [rax],0
+    jne ws_chunks_usage
+    mov edi,offset chunk_input
+    call t_find
+    test rax,rax
+    jz ws_chunks_usage
+    cmp qword ptr [rax+T_KIND],T_BUF
+    jne ws_chunks_usage
+    mov rcx,[rax+F_CODE]
+    mov [ws_direct_base],rcx
+    mov rcx,[rax+F_COUNT]
+    mov [ws_direct_cap],rcx
+.Lws_record_chunk:
+    mov rax,[w_count]
+    mov [ws_chunk_index],rax
+    mov qword ptr [rbx+T_USED],1
+.Lwasm_begin:
     mov rax,[w_count]
     cmp rax,F_MAX
     jae large
