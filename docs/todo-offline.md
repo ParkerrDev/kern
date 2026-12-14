@@ -13,7 +13,7 @@ diff -r queries replay
 python3 -B -m tools.todo_replay
 ```
 
-The commands read the native programs as data. They run without a network connection, a window or the Kern compiler. The first replay compares the generated reports with the recorded results, including the module and query hashes. The last command checks the reference kits and 35 Lean theorems. The reference kits are under `docs/downloads/todo`.
+The commands read the native programs as data. They run without a network connection, a window or the Kern compiler. The first replay compares the generated reports with the recorded results, including the module and query hashes. The last command checks the reference kits and 48 Lean theorems. The reference kits are under `docs/downloads/todo`.
 
 ## What to inspect
 
@@ -28,8 +28,10 @@ The report in `docs/proofs/TodoTask.json` lists the checked byte ranges in each 
 
 Of the 226 solver runs, 144 require a witness for a `domain-` case and 82 must rule out a counterexample. The two CPUs can produce identical queries. The archive contains 165 distinct query hashes. Lean proves the list, byte move, navigation and clock properties separately. In particular, splitting a valid time interval into two updates preserves the final animation and fractional remainder if nothing intervenes. The stream proof shows that a failed event stops a sequence after the successful prefix, before the next event can run.
 
+In each host, `bridge.hosts[].checksum` records the first instruction, feature probe, word and byte loops, protected length and stored checksum location. A missing path has a null offset. The decoder checks the compiled routes. In `proofs/StreamCRC.lean`, `portable_decision` checks the portable calculation against the hardware model. The theorem `burst_detected` proves that changing any bits within a single span of up to 32 bits in a valid fixed-length image makes it fail. The span can include the stored checksum. This detects a fault without correcting it or authenticating the image.
+
 ## Assumptions
 
 The stream checker accepts arbitrary signed 32-bit event words. It checks the guards before the update calls. A nonzero clock marks initialized state. The update proofs assume a consistent snapshot except at reset. The model assumes a private nonwrapping arena, separate sufficient stack, immutable code and tables, a clear x86 direction flag and the modeled instruction semantics. The clock needs room for the requested whole ticks, at most 60. Edits need room for another 15 ticks. The decoder, solver translation and correspondence with Lean remain trusted.
 
-The bridge check begins at the checksum comparison. It assumes the incoming checksum operands, saved host frame, task allocation and two disjoint, correctly mapped stream buffers. It checks the native code for both callbacks. Lean checks that copying a byte at a time or in 16-byte pairs with a byte tail has the same effect on disjoint ranges. Checksum computation, drawing, the linker, platform hosts and OS transfers remain outside these proofs. Replaying the checks does not establish that a window ran on the local device.
+The bridge check begins at the first instruction. It assumes a valid host call, truthful CPU capability reports, a task allocation and two disjoint, correctly mapped stream buffers. Hardware CRC operations follow the reflected CRC-32C model. The checker follows both callbacks. Lean checks that copying a byte at a time or in 16-byte pairs with a byte tail has the same effect on disjoint ranges. Drawing, linking, loading, platform hosts and OS transfers remain outside these proofs. Replaying the checks does not establish that a window ran on the local device.

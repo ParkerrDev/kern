@@ -132,18 +132,26 @@ def verify(task, hosts, output=None):
     return dict(cpu=cpu, task_sha256=digest(task), hosts=records, queries=queries)
 
 
-def check_lean(work):
-    lean_replay.prepare(work, ["Stream"])
-    path = "StreamNative.lean"
+def check_theorems(work, module, namespace, standard, choice):
+    path = module+".lean"
     (work / path).write_bytes((lean_replay.PROOFS / path).read_bytes())
-    lines = lean_replay.check(work, "StreamNative")
+    lines = lean_replay.check(work, module)
+    for name in (*standard, *choice):
+        allowed = "propext, Classical.choice, Quot.sound" if name in choice else "propext, Quot.sound"
+        require(f"'{namespace}.{name}' depends on axioms: [{allowed}]" in lines,
+                f"missing stream theorem or unexpected axioms for {name}")
+
+
+def check_lean(work):
+    lean_replay.prepare(work, ["Stream", "BridgeCRC"])
     standard = ("rejectedDescriptor", "rejectedWrite", "transferred")
     choice = ("sliceGuard", "rejectedSlice", "copyLane", "copyAvoidsHeader", "boundedRun",
               "Native.splitCopy", "Native.stepSize", "Native.loopCopy", "Native.implements")
-    for name in (*standard, *choice):
-        allowed = "propext, Classical.choice, Quot.sound" if name in choice else "propext, Quot.sound"
-        require(f"'KernStream.{name}' depends on axioms: [{allowed}]" in lines,
-                f"missing stream theorem or unexpected axioms for {name}")
+    check_theorems(work, "StreamNative", "KernStream", standard, choice)
+    standard = ("cursor", "mask_step", "shifts_zero")
+    choice = ("same_crc", "same_decision", "single_bit_detected", "checksum_changed", "inject_input",
+              "portable_byte", "portable_crc", "portable_decision", "residue", "burst_detected")
+    check_theorems(work, "StreamCRC", "Kern.BridgeCRC", standard, choice)
 
 
 def main():

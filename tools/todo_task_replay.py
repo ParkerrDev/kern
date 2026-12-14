@@ -101,8 +101,8 @@ def check(root, output=None):
         require(record["cpu"] == cpu, "wrong reference CPU")
         record["bridge"] = verify_bridge(task, hosts, output)
         models.append(record)
-    report = dict(scope="KSM1 events, ten updates, replies and native stream transfers from the checksum comparison",
-                  excluded=["checksum computation", "drawing", "other task code",
+    report = dict(scope="KSM1 bridge startup, checksum, native transfers, events, ten updates and replies",
+                  excluded=["platform feature implementations", "drawing", "other task code",
                             "platform host", "linker", "OS I/O"],
                   systems=list(SYSTEMS), spec_sha256=proof["spec_sha256"],
                   laws_sha256=proof["laws_sha256"], models=models)

@@ -1,60 +1,12 @@
-"""Decode the native stream bridge from the checksum comparison through both callbacks."""
+"""Decode the native stream bridge from the entry through both callbacks."""
 from dataclasses import dataclass
 import struct
 
-from .module_replay import CPUS, require
+from .module_replay import require
 from .program_decode import Decoder, signed
 from .program_replay import digest
-
-
-def text_range(host, cpu, system, start, end):
-    """Require one executable section covering the bridge and the complete module."""
-    def fields(fmt, at):
-        require(0 <= at <= len(host)-struct.calcsize("<"+fmt), "short stream host")
-        return struct.unpack_from("<"+fmt, host, at)
-
-    matches = []
-    if system == "linux":
-        require(host.startswith(b"\x7fELF\x02\x01\x01") and fields("H", 16) == (1,)
-                and CPUS.get(fields("H", 18)[0]) == cpu, "wrong ELF bridge")
-        table, = fields("Q", 40)
-        stride, count = fields("HH", 58)
-        require(stride == 64 and 1 <= count <= 64, "bad ELF section table")
-        sections = [fields("IIQQQQIIQQ", table+i*stride) for i in range(count)]
-        for i, (_, kind, flags, _, base, size, *_) in enumerate(sections):
-            if kind == 1 and flags & 6 == 6 and base <= start < end <= base+size <= len(host):
-                matches.append(base)
-                for _, rel, _, _, offset, length, _, target, _, step in sections:
-                    if target != i or rel not in (4, 9):
-                        continue
-                    # The fast Linux ARM checksum can call getauxval before the comparison.
-                    require(rel == 4 and step == length == 24 and cpu == "aarch64",
-                            "unexpected bridge relocations")
-                    pc, info = fields("QQ", offset)
-                    require(info & 0xffffffff == 283 and base+pc+4 <= start,
-                            "relocation in checked stream code")
-    elif system == "macos":
-        machine = 0x1000007 if cpu == "x86_64" else 0x100000c
-        require(fields("II", 0) == (0xfeedfacf, machine) and fields("I", 12) == (1,)
-                and fields("II", 32) == (25, 152) and fields("I", 96) == (1,), "wrong Mach-O bridge")
-        name, segment, _, size, base, _, _, reloc, flags = fields("16s16sQQIIIII", 104)
-        if (name.rstrip(b"\0") == b"__text" and segment.rstrip(b"\0") == b"__TEXT"
-                and flags & 0x80000000 and not reloc and base <= start < end <= base+size <= len(host)):
-            matches.append(base)
-    elif system == "windows":
-        pe, = fields("I", 60)
-        magic, machine, n = fields("4sHH", pe)
-        require(host.startswith(b"MZ") and magic == b"PE\0\0" and 1 <= n <= 96 and
-                machine == (0x8664 if cpu == "x86_64" else 0xaa64)
-                and fields("H", pe+24) == (0x20b,), "wrong PE bridge")
-        table = pe+24+fields("H", pe+20)[0]
-        for i in range(n):
-            name, size, _, raw, base, flags = fields("8sIIII12xI", table+40*i)
-            if (name.rstrip(b"\0") == b".text" and flags & 0x20000000 and
-                    base <= start < end <= base+min(size, raw) <= len(host)):
-                matches.append(base)
-    require(len(matches) == 1 and (start-matches[0]) % (4 if cpu == "aarch64" else 1) == 0,
-            "stream code outside executable section")
+from .stream_crc import checksum
+from .stream_image import Image
 
 
 @dataclass(frozen=True)
@@ -109,8 +61,8 @@ class Bridge(Decoder):
         return pc+signed(delta, 21)
 
     def setup(self, entry, system):
-        # Incoming flags are from the checksum comparison. Check the error
-        # status, installed recovery point and addresses, and actual task call.
+        # Compare the computed and stored words. A mismatch must skip
+        # registration and the task call and return 65 via the epilogue.
         if self.x86:
             self.expect("3b07 b841000000 7548 498927")
             fault = self.address(0)
@@ -250,7 +202,8 @@ class Bridge(Decoder):
         low = max(0, payload-512)
         require(self.data.count(marker, low, payload) == 1, "missing or ambiguous stream setup")
         start = self.pos = self.data.index(marker, low, payload)
-        text_range(self.data, cpu, system, start, payload+len(task))
+        crc = checksum(self, system, payload, len(task), start)
+        Image(self.data, cpu, crc, payload+len(task)).check(system)
         fault, read, write = self.setup(payload+entry, system)
         rd, wr = self.channels(write)
         checks = self.guards()
@@ -262,7 +215,7 @@ class Bridge(Decoder):
         require(0 <= payload-self.pos < 16 and (self.x86 or (payload-self.pos) % 4 == 0),
                 "unexpected bridge extent")
         code = self.data[read:self.pos]
-        record = dict(system=system, setup=start, fault=fault, read=read, write=write,
+        record = dict(system=system, checksum=crc, setup=start, fault=fault, read=read, write=write,
                       copy=copy, end=self.pos, payload=payload, entry=payload+entry,
                       setup_sha256=digest(self.data[start:read]), callbacks_sha256=digest(code))
         return record, code, Callbacks(rd, wr, tuple((op, errors[pc]) for op, pc in checks),

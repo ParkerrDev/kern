@@ -66,7 +66,7 @@ def main():
     parser.add_argument("--queries", type=Path, help="save twenty SMT queries in a new directory")
     args = parser.parse_args()
     report = check(args.queries)
-    print("Checked six Todo kits, both CPUs, five interaction laws and thirty-five Lean theorems.")
+    print("Checked six Todo kits, both CPUs, five interaction laws and forty-eight Lean theorems.")
     print(json.dumps(report))
 
 

@@ -62,7 +62,7 @@ The [independent checker](../../tools/stream_replay.py) reads an ELF or Mach-O b
 python3 -B -m tools.stream_replay build/todo-app/x86_64-linux/module.ksm build/todo-app/x86_64-linux/bridge.o --system linux --queries build/stream-queries
 ```
 
-For a Windows kit supply `Todo.exe` and `--system windows`. A macOS kit uses `bridge.o` and `--system macos`. The checker reads at most 1 MiB of module data and 32 MiB of host data. It verifies the registered read and write routines and the bridge call to the entry recorded in the module. The [proof boundary](../../docs/program-replay.md#checking-the-native-stream-bridge) starts at the checksum comparison. Program behavior, checksum computation, linking and OS I/O require separate evidence.
+For a Windows kit supply `Todo.exe` and `--system windows`. A macOS kit uses `bridge.o` and `--system macos`. The checker reads at most 1 MiB of module data and 32 MiB of host data. It verifies the registered read and write routines and the bridge call to the entry recorded in the module. The [checker](../../docs/program-replay.md#checking-the-native-stream-bridge) follows the saved registers, CPU feature selection and CRC-32C loops from the first instruction. Lean proves detection of any change within one span of at most 32 bits of a valid fixed-length module, including the checksum. The model trusts CPU capability reports and instruction semantics. Program behavior, linking and OS I/O require separate evidence.
 
 ## Reproduce the checks
 

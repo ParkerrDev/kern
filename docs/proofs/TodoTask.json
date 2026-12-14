@@ -1,7 +1,7 @@
 {
-  "scope": "KSM1 events, ten updates, replies and native stream transfers from the checksum comparison",
+  "scope": "KSM1 bridge startup, checksum, native transfers, events, ten updates and replies",
   "excluded": [
-    "checksum computation",
+    "platform feature implementations",
     "drawing",
     "other task code",
     "platform host",
@@ -205,6 +205,16 @@
         "hosts": [
           {
             "system": "linux",
+            "checksum": {
+              "start": 64,
+              "protected_bytes": 24172,
+              "stored_at": 24636,
+              "sha256": "9a86831ec9e5c47948408a847a61bf35df48f4289a7ad7d2443967745694d262",
+              "selection": "cpuid",
+              "probe": 106,
+              "word": 123,
+              "byte": 179
+            },
             "setup": 214,
             "fault": 272,
             "read": 316,
@@ -218,6 +228,16 @@
           },
           {
             "system": "macos",
+            "checksum": {
+              "start": 312,
+              "protected_bytes": 24172,
+              "stored_at": 24884,
+              "sha256": "9a86831ec9e5c47948408a847a61bf35df48f4289a7ad7d2443967745694d262",
+              "selection": "cpuid",
+              "probe": 354,
+              "word": 371,
+              "byte": 427
+            },
             "setup": 462,
             "fault": 520,
             "read": 564,
@@ -231,6 +251,16 @@
           },
           {
             "system": "windows",
+            "checksum": {
+              "start": 9872,
+              "protected_bytes": 24172,
+              "stored_at": 34604,
+              "sha256": "67ebf6c490f45ae699b775823ecb2561758b5e9d790680a2c45d28ccd7ef5406",
+              "selection": "cpuid",
+              "probe": 9994,
+              "word": 10011,
+              "byte": 10067
+            },
             "setup": 10102,
             "fault": 10160,
             "read": 10284,
@@ -454,6 +484,17 @@
         "hosts": [
           {
             "system": "linux",
+            "checksum": {
+              "start": 64,
+              "protected_bytes": 35612,
+              "stored_at": 36236,
+              "sha256": "285cfd8911671a0c2ec480598690014255c05c261eaa267fcc5f2c2bc6382f04",
+              "selection": "getauxval",
+              "probe": 128,
+              "target": 128,
+              "word": 164,
+              "byte": 224
+            },
             "setup": 276,
             "fault": 328,
             "read": 408,
@@ -467,6 +508,17 @@
           },
           {
             "system": "macos",
+            "checksum": {
+              "start": 312,
+              "protected_bytes": 35612,
+              "stored_at": 36420,
+              "sha256": "43fbf5923068c62bad89c920df4e4621c802bd3d70822d4f9e4b58a08f7575c5",
+              "selection": "required",
+              "probe": null,
+              "target": null,
+              "word": 396,
+              "byte": null
+            },
             "setup": 452,
             "fault": 504,
             "read": 584,
@@ -480,6 +532,17 @@
           },
           {
             "system": "windows",
+            "checksum": {
+              "start": 9248,
+              "protected_bytes": 35612,
+              "stored_at": 45420,
+              "sha256": "0375dc32fdaa5a725e194e4f0672c0428369c884c394feaffbb037d0ade78032",
+              "selection": "IsProcessorFeaturePresent",
+              "probe": 9312,
+              "target": 45424,
+              "word": 9348,
+              "byte": 9408
+            },
             "setup": 9460,
             "fault": 9512,
             "read": 9592,

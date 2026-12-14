@@ -908,6 +908,12 @@
           "todoTaskCheck",
           "todoTaskReport",
           "streamDecoder",
+          "streamImage",
+          "streamChecksum",
+          "moduleChecksum",
+          "bridgeCRC",
+          "streamCRC",
+          "todoChecksumTests",
           "streamTransfers",
           "streamBridge",
           "streamGuide",
@@ -1005,6 +1011,12 @@
           "todoTaskCheck",
           "todoTaskReport",
           "streamDecoder",
+          "streamImage",
+          "streamChecksum",
+          "moduleChecksum",
+          "bridgeCRC",
+          "streamCRC",
+          "todoChecksumTests",
           "streamTransfers",
           "streamBridge",
           "streamGuide",
@@ -1102,6 +1114,12 @@
           "todoTaskCheck",
           "todoTaskReport",
           "streamDecoder",
+          "streamImage",
+          "streamChecksum",
+          "moduleChecksum",
+          "bridgeCRC",
+          "streamCRC",
+          "todoChecksumTests",
           "streamTransfers",
           "streamBridge",
           "streamGuide",
@@ -1199,6 +1217,12 @@
           "todoTaskCheck",
           "todoTaskReport",
           "streamDecoder",
+          "streamImage",
+          "streamChecksum",
+          "moduleChecksum",
+          "bridgeCRC",
+          "streamCRC",
+          "todoChecksumTests",
           "streamTransfers",
           "streamBridge",
           "streamGuide",
@@ -1296,6 +1320,12 @@
           "todoTaskCheck",
           "todoTaskReport",
           "streamDecoder",
+          "streamImage",
+          "streamChecksum",
+          "moduleChecksum",
+          "bridgeCRC",
+          "streamCRC",
+          "todoChecksumTests",
           "streamTransfers",
           "streamBridge",
           "streamGuide",
@@ -1393,6 +1423,12 @@
           "todoTaskCheck",
           "todoTaskReport",
           "streamDecoder",
+          "streamImage",
+          "streamChecksum",
+          "moduleChecksum",
+          "bridgeCRC",
+          "streamCRC",
+          "todoChecksumTests",
           "streamTransfers",
           "streamBridge",
           "streamGuide",
@@ -1490,6 +1526,12 @@
           "todoTaskCheck",
           "todoTaskReport",
           "streamDecoder",
+          "streamImage",
+          "streamChecksum",
+          "moduleChecksum",
+          "bridgeCRC",
+          "streamCRC",
+          "todoChecksumTests",
           "streamTransfers",
           "streamBridge",
           "streamGuide",
@@ -1587,6 +1629,12 @@
           "todoTaskCheck",
           "todoTaskReport",
           "streamDecoder",
+          "streamImage",
+          "streamChecksum",
+          "moduleChecksum",
+          "bridgeCRC",
+          "streamCRC",
+          "todoChecksumTests",
           "streamTransfers",
           "streamBridge",
           "streamGuide",
@@ -1684,6 +1732,12 @@
           "todoTaskCheck",
           "todoTaskReport",
           "streamDecoder",
+          "streamImage",
+          "streamChecksum",
+          "moduleChecksum",
+          "bridgeCRC",
+          "streamCRC",
+          "todoChecksumTests",
           "streamTransfers",
           "streamBridge",
           "streamGuide",
@@ -3012,7 +3066,13 @@
           "sensorSource",
           "sensorRule",
           "sensorLaws",
-          "protectedRule"
+          "protectedRule",
+          "streamImage",
+          "streamChecksum",
+          "moduleChecksum",
+          "bridgeCRC",
+          "streamCRC",
+          "todoChecksumTests"
         ]
       },
       {
@@ -3090,6 +3150,12 @@
           "todoTaskCheck",
           "todoTaskReport",
           "streamDecoder",
+          "streamImage",
+          "streamChecksum",
+          "moduleChecksum",
+          "bridgeCRC",
+          "streamCRC",
+          "todoChecksumTests",
           "streamTransfers",
           "streamBridge",
           "streamGuide",
@@ -3328,7 +3394,13 @@
           "sensorSource",
           "sensorRule",
           "sensorLaws",
-          "protectedRule"
+          "protectedRule",
+          "streamImage",
+          "streamChecksum",
+          "moduleChecksum",
+          "bridgeCRC",
+          "streamCRC",
+          "todoChecksumTests"
         ]
       },
       {
@@ -6740,7 +6812,13 @@
         "related": [
           "fault",
           "tableRepair",
-          "tableRepairModel"
+          "tableRepairModel",
+          "streamImage",
+          "streamChecksum",
+          "moduleChecksum",
+          "bridgeCRC",
+          "streamCRC",
+          "todoChecksumTests"
         ]
       },
       {
@@ -6787,6 +6865,12 @@
           "todoTaskCheck",
           "todoTaskReport",
           "streamDecoder",
+          "streamImage",
+          "streamChecksum",
+          "moduleChecksum",
+          "bridgeCRC",
+          "streamCRC",
+          "todoChecksumTests",
           "streamTransfers",
           "streamBridge",
           "streamGuide",
@@ -26062,7 +26146,13 @@
           "sensorSource",
           "sensorRule",
           "sensorLaws",
-          "protectedRule"
+          "protectedRule",
+          "streamImage",
+          "streamChecksum",
+          "moduleChecksum",
+          "bridgeCRC",
+          "streamCRC",
+          "todoChecksumTests"
         ],
         "core": false,
         "fixture_digest": null,
@@ -26245,6 +26335,12 @@
           "todoTaskCheck",
           "todoTaskReport",
           "streamDecoder",
+          "streamImage",
+          "streamChecksum",
+          "moduleChecksum",
+          "bridgeCRC",
+          "streamCRC",
+          "todoChecksumTests",
           "streamTransfers",
           "streamBridge",
           "streamGuide",
@@ -26345,6 +26441,12 @@
           "todoTaskCheck",
           "todoTaskReport",
           "streamDecoder",
+          "streamImage",
+          "streamChecksum",
+          "moduleChecksum",
+          "bridgeCRC",
+          "streamCRC",
+          "todoChecksumTests",
           "streamTransfers",
           "streamBridge",
           "streamGuide",
@@ -26445,6 +26547,12 @@
           "todoTaskCheck",
           "todoTaskReport",
           "streamDecoder",
+          "streamImage",
+          "streamChecksum",
+          "moduleChecksum",
+          "bridgeCRC",
+          "streamCRC",
+          "todoChecksumTests",
           "streamTransfers",
           "streamBridge",
           "streamGuide",
@@ -26545,6 +26653,12 @@
           "todoTaskCheck",
           "todoTaskReport",
           "streamDecoder",
+          "streamImage",
+          "streamChecksum",
+          "moduleChecksum",
+          "bridgeCRC",
+          "streamCRC",
+          "todoChecksumTests",
           "streamTransfers",
           "streamBridge",
           "streamGuide",
@@ -26645,6 +26759,12 @@
           "todoTaskCheck",
           "todoTaskReport",
           "streamDecoder",
+          "streamImage",
+          "streamChecksum",
+          "moduleChecksum",
+          "bridgeCRC",
+          "streamCRC",
+          "todoChecksumTests",
           "streamTransfers",
           "streamBridge",
           "streamGuide",
@@ -26745,6 +26865,12 @@
           "todoTaskCheck",
           "todoTaskReport",
           "streamDecoder",
+          "streamImage",
+          "streamChecksum",
+          "moduleChecksum",
+          "bridgeCRC",
+          "streamCRC",
+          "todoChecksumTests",
           "streamTransfers",
           "streamBridge",
           "streamGuide",
@@ -28055,7 +28181,13 @@
           "sensorSource",
           "sensorRule",
           "sensorLaws",
-          "protectedRule"
+          "protectedRule",
+          "streamImage",
+          "streamChecksum",
+          "moduleChecksum",
+          "bridgeCRC",
+          "streamCRC",
+          "todoChecksumTests"
         ]
       },
       {
@@ -30653,7 +30785,7 @@
     "programGuide": {
       "label": "Native program checks and application proofs",
       "path": "docs/program-replay.md",
-      "sha256": "d5a8b9d522b298b4bd664d5bb785cfbf1b830e9222bf14c97fd6e540a3495171"
+      "sha256": "8420f4a375a7448f5d4cdffd98c8ca84a9c2cd884e19295907c122fb5386b11f"
     },
     "desktopKits": {
       "label": "Shared application archive checks",
@@ -30693,7 +30825,7 @@
     "todoCheck": {
       "label": "Todo kit and proof replay",
       "path": "tools/todo_replay.py",
-      "sha256": "a87d174a25b48250b27688de52f396d71f717b76c2044022056dc3dba12f1db1"
+      "sha256": "9f29d006a29e427d12997176c41fd0933ad0af23d77cd1fa7b54f921efeb805e"
     },
     "todoCases": {
       "label": "Altered animation tables and interaction laws",
@@ -30748,12 +30880,12 @@
     "todoBundle": {
       "label": "Build a checked archive for offline replay",
       "path": "tools/todo_bundle.py",
-      "sha256": "3288fb6800b81941a48aea06e80e6987dc2f60d14b9eb61928783289fd6f457b"
+      "sha256": "bd3e65cf1fc07ad1e634f19d27eb83e74de037e3a099ccfb7f1de11a8fed2c79"
     },
     "todoOffline": {
       "label": "Offline Todo replay instructions",
       "path": "docs/todo-offline.md",
-      "sha256": "406ee5d89b2b009b92aaade65e0564ff1facca3c3b035b87b15d34c556c4ddf5"
+      "sha256": "60a7d848133335271f2443f0671c2bc90c13c59ca5784af2c4cac2b3734b58fb"
     },
     "todoUpdate": {
       "label": "Navigation, hit tests and input routing",
@@ -30771,14 +30903,44 @@
       "sha256": "44a31f4cd0ff91d560967de3a62240d5db3d6d3079d0c56039a5944ea1ba148e"
     },
     "streamDecoder": {
-      "label": "Executable sections and native stream instructions",
+      "label": "Native stream entry, recovery and callbacks",
       "path": "tools/stream_decode.py",
-      "sha256": "1e73dfbdfdb10dd15c3e189856536b789d9e1c8ba485b1dcae7bfe14fda95e48"
+      "sha256": "0a6aa183536b1670797d50cd36c37c32d1448934632b72a144d9f7be771320df"
+    },
+    "streamImage": {
+      "label": "Host sections, symbols and feature imports",
+      "path": "tools/stream_image.py",
+      "sha256": "6068ec0c2f4f6b7280f934571183b45add6740507f9e71823c48e0891d3ffd45"
+    },
+    "streamChecksum": {
+      "label": "Native CPU selection and checksum loops",
+      "path": "tools/stream_crc.py",
+      "sha256": "3138a95d20938af727506b6095b2b4c53642ce2019cbb86077c82ad5a9bb50e3"
+    },
+    "moduleChecksum": {
+      "label": "Shared module checksum implementation",
+      "path": "native/module_crc.inc",
+      "sha256": "0546ed353ac61facac4e946b9e0daf684f1da4743b31089ddefbf173efc72a23"
+    },
+    "bridgeCRC": {
+      "label": "CRC instructions, grouping and finalization",
+      "path": "proofs/BridgeCRC.lean",
+      "sha256": "4e44b6f20e5647f648ac22881b48e5ba26c0f9f2b38ecbb3f057f7a3b22bd48a"
+    },
+    "streamCRC": {
+      "label": "Portable checksum and detection of bursts up to 32 bits",
+      "path": "proofs/StreamCRC.lean",
+      "sha256": "0b85ad531b73f111207b1994a5ac5ae18cfa5386e93eb6266fc312fa46480650"
+    },
+    "todoChecksumTests": {
+      "label": "Startup traces, damaged modules and changed feature probes",
+      "path": "rune/todo/checksum_cases.py",
+      "sha256": "3c526be2b5e1fb02522d2e813773ca956c20e826005544d83127777aa175111a"
     },
     "streamTransfers": {
       "label": "Check callback results, addresses and cursors",
       "path": "tools/stream_replay.py",
-      "sha256": "dadcf62996f206695541a48744ca934cff4a8581438eb1e35fa787b9e1f51dcc"
+      "sha256": "e725d84b5585adb54066c51e4d682b092b5eaaa301018f122cbf0837ee23f81e"
     },
     "streamBridge": {
       "label": "Native task stream bridge",
@@ -30788,7 +30950,7 @@
     "streamGuide": {
       "label": "Checking a compiled stream bridge",
       "path": "native/stream/README.md",
-      "sha256": "a5b590775583393fe1800c46421c074477ac21741bcc794b1a4569c33a6188be"
+      "sha256": "3fc5b7c6835e1c0bcba6cb0a4c0ffe5ed54feb8f7254647231e2e5c6102082cf"
     },
     "channelModel": {
       "label": "Stream extents, errors and memory updates",
@@ -30803,7 +30965,7 @@
     "todoBridgeTests": {
       "label": "Callback memory traces and altered native instructions",
       "path": "rune/todo/bridge_cases.py",
-      "sha256": "ddac0f95adce50fbf773d5534cf69b196621c4781b4eafb5245012ee780bb1e9"
+      "sha256": "a564d9d5db85eeee4bb9dfaac460582175ef75b55f88f691c8c4ced4c259d6c6"
     },
     "todoStream": {
       "label": "Native event loop and callback arguments",
@@ -30823,12 +30985,12 @@
     "todoTaskCheck": {
       "label": "Check model, events, edits and replies in six Todo task kits",
       "path": "tools/todo_task_replay.py",
-      "sha256": "5e5a78bfcddeac8b5f11378ddf09491e36e54e04048ed280dd7e88e130673cef"
+      "sha256": "baae01cd2f9c5b07f432fc1f8d040fe58dea86a050031f300ffa8e89ff1fcfb6"
     },
     "todoTaskReport": {
       "label": "Checked task code and table ranges",
       "path": "docs/proofs/TodoTask.json",
-      "sha256": "ba015c57f4b1a4b012bdbaa9f89b9088e41f46ee69421aef99b48af97fa338db"
+      "sha256": "f071385f1d9c0a458e7447fe3bf3b299ad373252f1f73b3c714069115a578f10"
     },
     "todoTaskCases": {
       "label": "Task traces, images and altered native payloads",
