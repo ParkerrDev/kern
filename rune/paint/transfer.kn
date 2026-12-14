@@ -1,0 +1,26 @@
+  proc decode(channel): f32 {
+    return from_bits32(u64(srgb_linear[channel]));
+  }
+
+  # Positive binary32 words sort in numeric order. Count the first
+  # representable values of channels 1 through 255 at or below the sample.
+  proc encode(value: f32) {
+    if isnan(value) || value <= f32(0) {
+      return 0;
+    }
+    if value >= f32(1) {
+      return 255;
+    }
+    let key = i64(to_bits(value));
+    var lo = 0;
+    var hi = len(srgb_steps);
+    while lo < hi {
+      let mid = (lo + hi) / 2;
+      if key < srgb_steps[mid] {
+        hi = mid;
+      } else {
+        lo = mid + 1;
+      }
+    }
+    return lo;
+  }

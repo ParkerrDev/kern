@@ -439,8 +439,8 @@ t_atom:
     call constructor
     mov rax,[rax+SORT]
     jmp .Lta_done
-1:  call t_resolve_value
-    mov qword ptr [rax+T_USED],1
+1:  call t_read_source
+    jc .Lta_data
     mov rbx,rax
     mov r13,[rbx+T_KIND]
     cmp r13,T_PROC
@@ -518,6 +518,46 @@ t_atom:
     call t_user
     mov rax,[rbx+T_SORT]
     jmp .Lta_done
+.Lta_data:
+    mov rbx,rax
+    cmp qword ptr [rbx+F_KIND],LIST_COUNT
+    jne 1f
+    want 40
+    cmp qword ptr [tok],41
+    jne arity
+    jmp .Lta_length
+1:  cmp qword ptr [rbx+F_KIND],LIST_READ
+    jne missing
+    mov ebp,93
+    cmp qword ptr [tok],91
+    je 2f
+    cmp qword ptr [tok],40
+    jne missing
+    mov ebp,41
+2:  call next
+    cmp qword ptr [tok],41
+    je arity
+    call t_int
+    cmp qword ptr [tok],44
+    je arity
+    mov edi,ebp
+    call expect
+    # Unsigned comparison rejects negative indices. A zero-row
+    # projection always traps. Evaluate the index exactly once.
+    mov rax,[rbx+F_COUNT]
+    cmp qword ptr [arm_target],0
+    jne 3f
+    emit 0x48,0x3d
+    call imm32
+    emit 0x0f,0x83
+    jmp 4f
+3:  mov ecx,0xd2800003
+    call arm_immediate
+    arm TREAD
+4:  call t_reject
+    mov r15,rbx
+    call list_load
+    jmp .Lta_int
 .Lta_num:
     xor edi,edi
     call number
@@ -587,8 +627,16 @@ t_atom:
 .Lta_len:
     call next
     want 40
-    call t_lookup
-    cmp qword ptr [rax+T_KIND],T_MAP32
+    call name
+    call t_read_source
+    mov rbx,rax
+    jnc 2f
+    cmp qword ptr [rbx+F_KIND],TABLE_KIND
+    je .Lta_length
+    cmp qword ptr [rbx+F_KIND],LIST_READ
+    jne missing
+    jmp .Lta_length
+2:  cmp qword ptr [rax+T_KIND],T_MAP32
     je 1f
     cmp qword ptr [rax+T_KIND],T_RECORD
     je 1f
@@ -596,8 +644,8 @@ t_atom:
     je 1f
     cmp qword ptr [rax+T_KIND],T_WORDS
     jne task_buffer
-1:  mov rbx,rax
-    call t_access_read
+1:  call t_access_read
+.Lta_length:
     mov rax,[rbx+F_COUNT]
     call literal
     want 41
@@ -630,6 +678,27 @@ t_atom:
 .Lta_done:
     xor r8d,r8d
     done
+
+# Task bindings win over pure declarations. Only expression reads and
+# len can use the fallback (carry set). Stores, borrows, I/O buffers and
+# worker callbacks still resolve exclusively through the task namespace.
+t_read_source:
+    mov rdi,rax
+    call t_find
+    test rax,rax
+    jz 1f
+    call t_bound_name
+    cmp qword ptr [rax+T_KIND],T_SECRET
+    je task_secret
+    mov qword ptr [rax+T_USED],1
+    clc
+    ret
+1:  mov rdi,r9
+    call find_function
+    test rax,rax
+    jz missing
+    stc
+    ret
 
 t_user:
     save

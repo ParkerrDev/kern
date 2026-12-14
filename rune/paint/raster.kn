@@ -1,0 +1,49 @@
+  proc first_center(edge: f32, extent) {
+    var low = 0;
+    var high = extent;
+    while low < high {
+      let mid = (low + high) / 2;
+      if f32(mid) + f32(1) / f32(2) < edge {
+        low = mid + 1;
+      } else {
+        high = mid;
+      }
+    }
+    return low;
+  }
+
+  proc draw(width, height, left: f32, top: f32, w: f32, h: f32, x0: f32,
+    y0: f32, x1: f32, y1: f32, ax: f32, ay: f32, bx: f32, by: f32, cx: f32,
+    cy: f32, mask, red: f32, green: f32, blue: f32, opacity: f32) {
+    let half = f32(1) / f32(2);
+    let ox = left - f32(1);
+    let oy = top - f32(1);
+    let start = first_center(ox, width);
+    let stop = first_center(ox + (w + f32(2)), width);
+    var y = first_center(oy, height);
+    let bottom = first_center(oy + (h + f32(2)), height);
+    while y < bottom {
+      let py = f32(y) + half;
+      var x = start;
+      while x < stop {
+        let px = f32(x) + half;
+        let clip = saturate(px - x0 + half) * saturate(py - y0 + half) * saturate(x1 - px + half) * saturate(y1
+          - py + half);
+        if clip > f32(0) {
+          let cov = coverage(px, py, ax, ay, bx, by, cx, cy, mask);
+          let alpha = opacity * cov * clip;
+          if alpha > f32(0) {
+            let at = 4 * (y * width + x);
+            let rest = f32(1) - alpha;
+            frame[at] = encode(red * cov * clip + decode(frame[at]) * rest);
+            frame[at + 1] = encode(green * cov * clip + decode(frame[at + 1]) * rest);
+            frame[at + 2] = encode(blue * cov * clip + decode(frame[at + 2]) * rest);
+            frame[at + 3] = alpha_byte(alpha + f32(frame[at + 3]) / f32(255) * rest);
+          }
+        }
+        x = x + 1;
+      }
+      y = y + 1;
+    }
+    return 0;
+  }

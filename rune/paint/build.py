@@ -1,0 +1,75 @@
+"""Assemble the checked scene data and Kern task into one Linux executable."""
+
+import argparse
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT))
+from forms import icon, source
+
+
+def unit(outline=None):
+    assets = (HERE / "srgb.kn").read_text()
+    if outline is None:
+        capacity = 4 * 4096 * 4096
+        storage = "  buf packet[128];"
+        entry = "instances.kn"
+    else:
+        declarations, tail = source.parse(outline)
+        shape = declarations.get("outline")
+        if (
+            tail.strip()
+            or len(declarations) != 1
+            or not shape
+            or shape.kind != "icon"
+            or not shape.value.polygon
+        ):
+            raise ValueError("expected one polygon icon named outline")
+        capacity = 4 * shape.value.width * shape.value.height
+        assets += "\nicon outline {" + icon.encode(shape.value) + "}\n"
+        assets += "solid mesh { extrude outline 1 }\n"
+        storage = ""
+        entry = "outline.kn"
+    body = [
+        (HERE / name).read_text()
+        for name in ("coverage.kn", "transfer.kn", "alpha.kn", "raster.kn", entry)
+    ]
+    return "\n".join(
+        (assets, "task {", f"  buf frame[{capacity}];", storage, *body, "}", "")
+    )
+
+
+def build(text, arch, dest):
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "renderer.kn"
+        path.write_text(text)
+        subprocess.run(
+            [ROOT / "kern-cross", "build", path, "--target", arch, "--io", "-o", dest],
+            check=True,
+            timeout=30,
+        )
+        subprocess.run(
+            [ROOT / "kern-cross", "audit", dest],
+            check=True,
+            timeout=5,
+            capture_output=True,
+        )
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument(
+        "--outline", type=Path, help="Kern source declaring one icon named outline"
+    )
+    cli.add_argument("--target", choices=("x86_64", "aarch64"), default="x86_64")
+    cli.add_argument("-o", type=Path, required=True)
+    args = cli.parse_args()
+    try:
+        text = unit(args.outline.read_text() if args.outline else None)
+    except ValueError as exc:
+        cli.error(str(exc))
+    build(text, args.target, args.o)

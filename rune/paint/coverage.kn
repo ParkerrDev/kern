@@ -1,0 +1,78 @@
+  # Use the same origin for both directions of a shared edge. Reversing
+  # an already rounded determinant can change which triangle owns a sample.
+  proc cov_hard(x: f32, y: f32, ax: f32, ay: f32, bx: f32, by: f32, cx: f32,
+    cy: f32): f32 {
+    let dx = bx - ax;
+    let dy = by - ay;
+    let side = dx * (cy - ay) - dy * (cx - ax);
+    let v = dx * (y - ay) - dy * (x - ax);
+    if (side > f32(0) && v >= f32(0)) || (side <= f32(0) && v < f32(0)) {
+      return f32(1);
+    }
+    return f32(0);
+  }
+
+  proc cov_soft(x: f32, y: f32, ax: f32, ay: f32, bx: f32, by: f32, cx: f32,
+    cy: f32): f32 {
+    let dx = bx - ax;
+    let dy = by - ay;
+    let px = x - ax;
+    let py = y - ay;
+    let square = dx * dx + dy * dy;
+    # Rune bounds length and squared length separately for short edges.
+    let epsilon = f32(1) / f32(1000000);
+    var length = sqrt(square);
+    if length < epsilon {
+      length = epsilon;
+    }
+    let nx = -dy / length;
+    let ny = dx / length;
+    var d = px * nx + py * ny;
+    if (cx - ax) * nx + (cy - ay) * ny < f32(0) {
+      d = -d;
+    }
+    var divisor = square;
+    if divisor < epsilon {
+      divisor = epsilon;
+    }
+    let t = (px * dx + py * dy) / divisor;
+    if t < f32(0) || t > f32(1) {
+      if d >= f32(0) {
+        return f32(1);
+      }
+      return f32(0);
+    }
+    let v = d + f32(1) / f32(2);
+    if v < f32(0) {
+      return f32(0);
+    }
+    if v > f32(1) {
+      return f32(1);
+    }
+    return v;
+  }
+
+  proc cov_edge(x: f32, y: f32, ax: f32, ay: f32, bx: f32, by: f32, cx: f32,
+    cy: f32, soft): f32 {
+    if soft != 0 {
+      return cov_soft(x, y, ax, ay, bx, by, cx, cy);
+    }
+    if ax > bx || (ax == bx && ay > by) {
+      return cov_hard(x, y, bx, by, ax, ay, cx, cy);
+    }
+    return cov_hard(x, y, ax, ay, bx, by, cx, cy);
+  }
+
+  # x and y are sample centers. Mask bits 1, 2 and 4 smooth AB, BC and CA.
+  proc coverage(x: f32, y: f32, ax: f32, ay: f32, bx: f32, by: f32, cx: f32,
+    cy: f32, mask): f32 {
+    let ab = cov_edge(x, y, ax, ay, bx, by, cx, cy, bit(mask, 1));
+    if ab == f32(0) {
+      return f32(0);
+    }
+    let bc = cov_edge(x, y, bx, by, cx, cy, ax, ay, bit(mask, 2));
+    if bc == f32(0) {
+      return f32(0);
+    }
+    return ab * bc * cov_edge(x, y, cx, cy, ax, ay, bx, by, bit(mask, 4));
+  }

@@ -242,6 +242,12 @@ list_read:
     call literal
     jmp .Llist_value
 .Llist_dynamic:
+    call list_load
+    jmp .Llist_value
+
+# r15 is the list descriptor. Pure callers have proved the index
+# bounds. Task callers emit a runtime guard before entering this path.
+list_load:
     cmp qword ptr [r15+LIST_FIXUP],0
     jne 1f
     mov rax,[used_lists]
@@ -257,10 +263,11 @@ list_read:
     cmp qword ptr [arm_target],0
     jne 3f
     emit 0x48,0x8b,0x04,0xc1     # mov rax,[rcx+rax*8]
-    jmp .Llist_value
+    ret
 3:  xor eax,eax
     call imm32
     arm INDEX
+    ret
 .Llist_value:
     mov r9,[r14]
     cmp rbx,O_LITS-2

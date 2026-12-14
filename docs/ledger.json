@@ -27159,12 +27159,12 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "780d265d15f9f993c761ba2a3ffbecc5087523c74ef5143c301719c70276856c"
+      "sha256": "966f069972832a519c70715aeb817f39f25f91efce4c7ff943654480c5c5d866"
     },
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "d977f4015fceeff88fc0c09e3ef9a1f9e525b57fd78bdae99c2facbcfcf4ec77"
+      "sha256": "9f4c754e1e2d189ba22259ef9469b59b53b0240b41cd775b76974c631103a55e"
     },
     "network": {
       "label": "Transfer client limits",
@@ -27174,7 +27174,7 @@
     "security": {
       "label": "Threat model",
       "path": "docs/security.md",
-      "sha256": "c24bd38847dfb0658867f7b600731b29335e91a372be62f43a20f8bf8f7fa89c"
+      "sha256": "ee4b2e1df24b453295d04ac41b51d0037ecb6db9ae53d03b7ce8622517889396"
     },
     "verification": {
       "label": "Verification scope",

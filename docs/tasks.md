@@ -45,6 +45,27 @@ Place pure functions, mathematical definitions and laws before the task. Earlier
 
 The [transfer client](../utilities/lfetch.kn) uses this form twice. `charge` returns the remaining byte count or a negative sentinel before the sink call. `next_hop` returns the incremented redirect count or a negative sentinel before a redirect. Laws constrain those calculations. The caller still has to interpret the sentinel and apply the correct limits on every path.
 
+### Read immutable data
+
+```kern
+list prices{8 12 14}
+task {
+  proc main() {
+    var i=0;
+    while i<len(prices) {
+      number(1,prices[i]);
+      byte(1,10);
+      i=i+1;
+    }
+    return 0;
+  }
+}
+```
+
+The task prints one price per line. Both `prices[i]` and `prices(i)` evaluate the signed index once. A negative index or one at or beyond the length stops the task with status 2. This includes every index into an empty query result. Earlier output may already have reached the caller. In a [pure function](language.md#native-lists), the compiler also requires a proof that the index is in range.
+
+Task names take precedence. A task can read the same immutable list as a pure helper without copying its data. It cannot assign to a list, borrow it as a buffer or pass it directly to `write`. The same rules cover integer columns from tables, queries, icons, meshes and paths. Use `len` on the collection or a column, or call a generated count such as `prices_count()`. The [outline renderer](../rune/paint/outline.kn) walks triangle indices and looks up their vertex coordinates.
+
 ## Required updates
 
 Use `let value into target = expression;` when forgetting to write a result back would be a bug. In this [runnable example](../examples/writeback.kn), the first debit succeeds. The second would overdraw the balance, so it returns without changing it.

@@ -406,6 +406,7 @@ t_resolve:
     call t_find
     test rax,rax
     jz missing
+t_bound_name:
     cmp rax,[t_current]
     je missing
     # Procedure names only denote direct calls or worker callbacks.

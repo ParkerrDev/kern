@@ -23,19 +23,20 @@ STRICT = ["--strict", "--laws", "statement.kn"]
 GOALS = ["consistency", "refute", "refute", "refute", "refute",
          "challenge", "consistency", "refute", "refute", "challenge"]
 REVIEW = [
+    ("src/task_expr.s", "", "", "e5fd4a4aeb3eacec8529be37bdf3a292d59d8526553f1cc2bf6b45d6835990e4"),
     ("src/geometry.s", "", "", "f748803f04a924990d974d4adc27ff10243211aeea40b3cd5912a4543cffe039"),
     ("src/icons.s", "", "", "0aad8a1a5af2a1caa5ab1c8208605325572cbaa932fea672a18818669fd2255a"),
     ("src/mesh.s", "", "", "dd290d98ab12c1d73f2eadd846d2aa10bff5eb57f147da35518ab3422fe55c2a"),
     ("src/paths.s", "", "", "0a2ac1e75b7956862fdee01e6c55d0f6f133f6a2d0bfa34cbc94a0ddaed6e423"),
     ("src/queries.s", "", "", "3783b05e8f43db86b0bc9322a6d96bfc88556c02b79e7a22694e938045382175"),
     ("src/tables.s", "", "", "72ddd9f0b0fee3af6f70d6117e72412d531f3fd1e2bb450c3a217fa9f95829f8"),
-    ("src/lists.s", "", "", "0a6eec354a0931e94ad5eca3e053e519a8d7e310a9612d41933d9b6b1099fb13"),
+    ("src/lists.s", "", "", "3f666be43c7eabd042c27447607104ab02237544ddce930819e872f8d958dedc"),
     ("src/expr.s", "", "", "d4c777c8c2bdc1e76026f4228483e8fa000ff45693338bae19b6e84003c75d91"),
     ("src/arm.s", "", "", "1b9208d5ec9506344ee5d9968f6bdfb9bbda60d7399f642245d9e99c5d30e5b5"),
     ("src/native.s", "", "", "285f46ffd5b5063d456f000183a2e63bd0eb4872971b78068cac6c90aa010c75"),
     ("src/bindings.s", "", "", "ef3d5fd4095fb723b6c00288ef0088d9bb99e74f70b73919e8ac3150982aff48"),
     ("src/lex.s", "", "", "43e88d25d3d38a5b2e5150ae411810daf673fd9582d0aaf96b86529576f1ae0b"),
-    ("src/task.s", "", "", "da38d1b47e878aee4051af355a1df9707596b3b97b15e095b76ce9992502e235"),
+    ("src/task.s", "", "", "507e196e71bcf77f8d46b0ec540b9b0e550d009c51b5b1071e1f281690b4a3a6"),
     ("src/order.s", "", "", "826a143971ac07845d6f7b71ba5e3119361532c1d996e8aeb25023a63847dd16"),
     ("src/verify.s", "", "", "1be46ec82430e54d548f89d8b5fac8ea4db41d14e3dfe4f38e8e30a443951f96"),
     ("src/driver.s", "    # SMT inspection", "io_error:\n",
@@ -155,7 +156,7 @@ def install(tree, private, work, pin, solver):
     for program in ("kern", "kern-cross"):
         shutil.copyfile(real / program, work / program)
     failures = {}
-    for name in ("src/geometry.s", "src/icons.s", "src/mesh.s", "src/paths.s",
+    for name in ("src/task_expr.s", "src/geometry.s", "src/icons.s", "src/mesh.s", "src/paths.s",
                  "src/queries.s", "src/tables.s", "src/lists.s", "src/expr.s", "src/native.s", "src/bindings.s", "src/lex.s", "src/task.s",
                  "src/verify.s", "src/order.s", "src/driver.s", "src/layout.s", "src/match.s", "src/session.s", "src/assumptions.s", "src/function.s",
                  "src/induction.s", "src/naturals.s", "src/sequences.s", "src/symbols.s", "src/kern.s", "src/challenge.s", "src/fold.s", "src/arm.s",

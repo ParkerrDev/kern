@@ -67,7 +67,7 @@ Each row is a piece of an upstream library. The tests exercise external laws and
 | [Accessibility](a11y) | Properties of resolved controls |
 | [Scale](scale) | Translation policies and two-edge pixel snapping in fixed point |
 | [Color](color) | Hex color parsing and premultiplied linear-light interpolation |
-| [Paint](paint) | Rounded containment, premultiplied source-over and hard-edge triangle coverage checked against Rune’s CPU renderer |
+| [Paint](paint) | Rounded containment, hard edges and [antialiased triangle frames](paint#render-a-frame) with clipping, sRGB and premultiplied source-over. Tested against Rune’s CPU renderer on 71 scenes and seven icon silhouettes. |
 | [Damage](damage) | Scroll copy regions and dirty coverage |
 | [Image](image) | Whole-pixel placement at rest |
 | [Texture atlas](atlas) | Slot retention and shelf resizing during allocation, trim and reset |

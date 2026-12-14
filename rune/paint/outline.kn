@@ -1,0 +1,37 @@
+  # Only perimeter edges get soft coverage. Consecutive ring vertices
+  # include the closing pair. Cap diagonals stay hard.
+  proc outer(a, b, n) {
+    if a + 1 == b || b + 1 == a || a + n - 1 == b || b + n - 1 == a {
+      return 1;
+    }
+    return 0;
+  }
+
+  proc main() {
+    let width = outline_width();
+    let height = outline_height();
+    if width < 1 || width > 4096 || height < 1 || height > 4096 {
+      return 64;
+    }
+    let n = len(mesh) / 2;
+    if width * height * (n - 2) > 67108864 {
+      return 64;
+    }
+    var i = 1;
+    while i < 2 * (n - 2) {
+      let a = mesh_a[i];
+      let b = mesh_b[i];
+      let c = mesh_c[i];
+      let mask = outer(a, b, n) + 2 * outer(b, c, n) + 4 * outer(c, a, n);
+      let result = draw(width, height, f32(0), f32(0), f32(width), f32(height),
+        f32(0), f32(0), f32(width), f32(height), f32(mesh_x[a]), f32(mesh_y[a]),
+        f32(mesh_x[b]), f32(mesh_y[b]), f32(mesh_x[c]), f32(mesh_y[c]), mask,
+        f32(1), f32(1), f32(1), f32(1));
+      if result != 0 {
+        return result;
+      }
+      i = i + 2;
+    }
+    write(1, frame, 0, 4 * width * height);
+    return 0;
+  }

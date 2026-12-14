@@ -52,6 +52,7 @@ table-test: kern kern-cross build/kernfmt
 
 .PHONY: list-test
 list-test: kern kern-cross build/kernfmt
+	python3 -B tests/task_data.py
 	python3 -B tests/lists.py
 	lean -j1 -DwarningAsError=true proofs/Lists.lean
 
@@ -398,6 +399,7 @@ desktop-test: kern-cross
 	lean -j1 -DwarningAsError=true proofs/BridgeCRC.lean
 
 rune-test: kern-cross
+	lean -j1 -DwarningAsError=true proofs/Coverage.lean
 	python3 -B rune/test.py
 	lean -j1 -DwarningAsError=true proofs/Todo.lean
 

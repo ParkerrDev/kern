@@ -2,6 +2,58 @@
 
 [Paint](paint.kn) checks rounded rectangle containment and blends a single premultiplied channel. [Triangle](triangle.kn) computes hard-edge coverage at a pixel center. The [panel](panel.kn) takes its triangles from a Kern solid.
 
+## Render a frame
+
+Compile a polygon to an executable on x86-64 Linux. The [arrow](arrow.kn) is a 9 by 8 canvas. The program writes 288 bytes of row-major RGBA8 with no header. It needs no Python or Rust at run time.
+
+```sh
+make cross
+python3 -B -m rune.paint.build --outline rune/paint/arrow.kn -o build/arrow
+build/arrow > build/arrow.rgba
+python3 -B -m rune.paint.build -o build/triangles
+```
+
+Add `--target aarch64` to build either program for Linux ARM64. The [builder](build.py) sizes the compiled icon's frame buffer to the canvas. Give it one polygon icon named `outline`. Kern extrudes the polygon, reads the top faces from immutable mesh columns and [smooths only the perimeter](outline.kn). The output is a white silhouette. Stroke, fill color, curves and multiple contours are outside this mode.
+
+Omit `--outline` to build the stream renderer. Send one frame to `build/triangles` on standard input and close the stream. Begin with three little-endian unsigned 32-bit integers giving width, height and instance count. Each [Rune instance](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-paint/src/instance.rs#L283-L301) occupies 128 bytes. The [reader](instances.kn) accepts kind 6 triangles in draw order. It starts from transparent black.
+
+| Byte offset | Four little-endian words per field |
+| --- | --- |
+| 0 | Rectangle x, y, width, height |
+| 16 | Vertex A and B coordinates |
+| 32 | Premultiplied linear red, green, blue, alpha |
+| 48 | Premultiplied border color, unused for triangles |
+| 64 | Edge mask, kind 6, nonnegative sigma, unused exponent |
+| 80 | Vertex C coordinates and two unused words |
+| 96 | Rectangular clip left, top, right, bottom |
+| 112 | Four zero words. Fades and rounded clips are unsupported |
+
+All fields before offset 112 use finite binary32 values of magnitude at most 1,000,000. Set bits 1, 2 and 4 of the mask to smooth AB, BC and CA respectively. The [rasterizer](raster.kn) samples pixel centers, applies the clip, blends in linear space and stores sRGB color with linear alpha after each triangle.
+
+Each canvas side must be 1 through 4,096 pixels. The stream renderer reserves 64 MiB for pixels and accepts up to 65,536 instances with a combined budget of 67,108,864 canvas pixels times instances. Invalid records, truncated input or extra bytes return 64 before writing a frame. I/O failures follow [task error rules](../../docs/tasks.md).
+
+### Check the pixels
+
+```sh
+python3 -B rune/paint/test_coverage.py
+lean -j1 -DwarningAsError=true proofs/Coverage.lean
+```
+
+On x86-64 Linux and QEMU ARM64 Linux the [71 reference scenes](coverage.json) matched all 20,448 output bytes per target. Cases include every edge mask, fractional clipping, coincident vertices, short edges, overlapping colors and reversed draw order. Another 4,248 comparisons check binary32 coverage before byte rounding. The channel checks cover all 256 sRGB input bytes and three neighboring float values at each of 255 sRGB and 255 alpha transitions. The [table generator](srgb.py) uses the pinned renderer’s binary32 power calculation.
+
+All seven [single-polygon icons](../../forms/icons) matched [reference hashes](outlines.json) at 24 by 24 pixels. The comparison uses the Python solid builder to supply Rune with triangles. Edges belonging to only one top face are exterior. The Kern executable derives the same mask from neighboring vertex indices. This checks the same triangulated silhouettes in two renderers. It does not establish SVG styling equivalence.
+
+[Lean](../../proofs/Coverage.lean) checks exact hard-edge ownership, determinant bounds, normalized opacity products, source-over bounds and the half-byte correction assuming nearest rounding. It also checks that the midpoint search finds the cut in a monotone range, every channel of an in-bounds pixel lies inside the frame, and the maximum work calculation fits a signed word. The proofs leave floating-point evaluation, the sRGB tables, emitted instructions and the frame loop to testing. GPU rendering, layers and general scene replay remain open.
+
+Rebuild the fixtures from the pinned checkout with the following commands. The capture checks the bytes from individual pixel reports against the BLAKE3 digest of each complete Rune frame. It also sends decoded colors and values around each channel transition through Rune’s clear pass. The offline tests need only the committed fixtures.
+
+```sh
+uv run --with blake3==1.0.8 python -B -m rune.paint.capture_coverage .research/rune --verify-frames > build/coverage.json
+cmp rune/paint/coverage.json build/coverage.json
+uv run --with blake3==1.0.8 python -B -m rune.paint.capture_outlines .research/rune > build/outlines.json
+cmp rune/paint/outlines.json build/outlines.json
+```
+
 ## Draw the panel
 
 From the Kern root on Linux, build the two files as one compilation unit.
@@ -40,4 +92,4 @@ python3 -B rune/paint/capture.py .research/rune > build/triangles.json
 cmp rune/paint/triangles.json build/triangles.json
 ```
 
-At this revision, `cargo +1.99.1 test --locked -p rune-ref --lib` passed 14 of 15 tests on Linux x86-64, including all seven shader tests. The [blurred-layer attribution test](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-ref/src/blame_tests.rs#L291-L298) also failed in isolation. `Scene::blame_pixel` marked (10, 10) as affected by a distant blurred layer. The triangle scenes contain no layers. They use `Frame::blame` after rendering.
+At this revision, `cargo +1.99.1 test --locked -p rune-ref --lib` passed 14 of 15 tests on Linux x86-64, including all seven shader tests. The [blurred-layer attribution test](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-ref/src/blame_tests.rs#L291-L298) also failed in isolation. `Scene::blame_pixel` marked (10, 10) as affected by a distant blurred layer. The triangle scenes contain no layers. The hard-edge fixtures use `Frame::blame` after rendering.

@@ -1,0 +1,21 @@
+  proc saturate(v: f32): f32 {
+    if v <= f32(0) {
+      return f32(0);
+    }
+    if v >= f32(1) {
+      return f32(1);
+    }
+    return v;
+  }
+
+  # Adding 2^23 gives binary32 unit spacing. At a half-integer where
+  # nearest-even rounded down, Rune's positive roundf rounds up.
+  proc alpha_byte(v: f32) {
+    let scaled = saturate(v) * f32(255);
+    let bias = f32(8388608);
+    let n = (scaled + bias) - bias;
+    if scaled - n == f32(1) / f32(2) {
+      return i64(n) + 1;
+    }
+    return i64(n);
+  }
