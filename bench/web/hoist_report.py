@@ -2,11 +2,9 @@
 import argparse
 import json
 from pathlib import Path
-from statistics import median
 
-from check_halfwords import paired
 from hoist import BASE, COPIES, NAMES, SRC, modules, sources
-from swizzle_report import COMPILER, PASSES, check_trials, measurements
+from swizzle_report import COMPILER, paired_tables
 
 ARCHIVE = SRC / "history/hoist"
 EXPERIMENTS = {
@@ -25,19 +23,7 @@ def tables(folder, hashes):
     if folder.resolve() == ARCHIVE.resolve():
         inputs.update(COMPILER)
 
-    def check(data, shape, digests):
-        check_trials(data, shape, digests, inputs, NAMES)
-
-    times, counts = [], []
-    for shape, key, pooled, _ in measurements(folder, hashes, NAMES, check):
-        values = [f"{median(pooled[name])/PASSES:.5f}" for name in NAMES]
-        times.append("| " + " | ".join([shape, key, *values]) + " |")
-        scores = [paired(pooled[a], pooled[b]) for a, b in PAIRS]
-        counts.append("| " + " | ".join([shape, key, *scores]) + " |")
-    for columns, rows in ((NAMES, times), ([a+" vs "+b for a,b in PAIRS], counts)):
-        header = "| Frame | Engine | " + " | ".join(columns) + " |"
-        rule = "| --- | --- |" + " ---: |"*len(columns)
-        yield "\n".join([header, rule, *rows])
+    return paired_tables(folder, hashes, inputs, NAMES, PAIRS)
 
 
 def published():

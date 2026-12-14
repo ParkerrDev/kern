@@ -6,7 +6,7 @@ from pathlib import Path
 from statistics import median
 
 from check_halfwords import paired
-from events_report import check_sdk, schedule
+from events_report import schedule
 from swizzle import COPIES, ENGINES, NAMES, ORDERS, PASSES, ROUNDS, SHAPES, SRC, files_digest, modules
 
 ARCHIVE = SRC / "history/swizzle"
@@ -74,6 +74,22 @@ def measurements(folder, hashes, names, validate_run):
             yield shape, key, pooled, runs
 
 
+def paired_tables(folder, hashes, inputs, names, pairs):
+    def check(data, shape, digests):
+        check_trials(data, shape, digests, inputs, names)
+
+    times, counts = [], []
+    for shape, key, pooled, _ in measurements(folder, hashes, names, check):
+        values = [f"{median(pooled[name])/PASSES:.5f}" for name in names]
+        times.append("| " + " | ".join([shape, key, *values]) + " |")
+        scores = [paired(pooled[a], pooled[b]) for a, b in pairs]
+        counts.append("| " + " | ".join([shape, key, *scores]) + " |")
+    for columns, rows in ((names, times), ([a+" vs "+b for a,b in pairs], counts)):
+        header = "| Frame | Engine | " + " | ".join(columns) + " |"
+        rule = "| --- | --- |" + " ---: |"*len(columns)
+        yield "\n".join([header, rule, *rows])
+
+
 def rows(folder, hashes):
     archived = folder.resolve() == ARCHIVE.resolve()
 
@@ -95,8 +111,6 @@ def published():
     hashes = {k:portable[k] for k in NAMES[:2]}
     hashes.update({"Relaxed":RELAXED, "AS relaxed":AS_RELAXED})
     hashes.update({copy:hashes[original] for copy, original in COPIES.items()})
-    check_sdk(dict(bytes=2724, functions=3, optimized=9340, no_inlining=8356,
-                   sha256=RELAXED), "ripples-relaxed.wasm")
     if "\n".join(rows(ARCHIVE, hashes)) not in (SRC / "swizzle.md").read_text():
         raise ValueError("Relaxed swizzle comparison changed")
 

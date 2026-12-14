@@ -68,7 +68,11 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--input", type=Path, help="check a fresh frames.json file against today's SDK")
     args = cli.parse_args()
-    expected = inputs()
+    if args.input:
+        expected = inputs()
+    else:
+        published()
+        expected = json.loads((ARCHIVE / "first.json").read_text())["assets"]
     paths = {"new":args.input} if args.input else {k:ARCHIVE / f"{k}.json" for k in DIGESTS}
     for label, path in paths.items():
         print(*rows(json.loads(path.read_text()), label, expected), sep="\n")

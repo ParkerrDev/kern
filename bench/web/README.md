@@ -2,6 +2,8 @@
 
 [Build a module](../../docs/web.md) · [Run the shader](https://parkerrdev.github.io/slop-lang/web/) · [Inspect all samples](samples.json)
 
+The [stack renderer study](stack-frames.md) shows how Slop removed 76 Wasm bytes and 160 bytes of V8 baseline code from each SIMD renderer. Gzip sizes grew by 13 and 14 bytes. Optimized V8 sizes stayed the same. Frame times varied by engine, with no consistent speedup.
+
 The [constant placement study](hoist.md) moves repeated vector constants outside the loop for both languages. A hand-edited AssemblyScript shift loop led Slop's relaxed build at 960 × 400 on all four engines. At 2,400 × 160 Slop led on three engines and tied on Firefox.
 
 The [halfword study](halfwords.md) compares the portable Slop SIMD renderer with 8ada99d and two AssemblyScript builds. The median at 960 × 400 fell by 10.0% to 12.9% against 8ada99d. The matched AssemblyScript version still led on Firefox and WebKit at that size. The other languages have yet to run with this change.
@@ -24,7 +26,7 @@ The earlier shared-loop study used the **507-byte scalar module**, down from 517
 
 The [line ending converter](#conversion-study) uses 192 KiB of Wasm memory. Kern SIMD had a lower pooled median than the fastest peer in 12 of 16 cases and tied in four. C and Zig led the reverse Firefox binary run. [Longer controls](#longer-converter-controls) exposed regressions against the previous compiler on Chromium LF and Node dense input.
 
-The [offline SDK](../../docs/downloads/slop-web.zip) includes a 211-byte [color library](../../docs/web/colors.kn) with three named exports. The [rolling sum](#private-totals) keeps private state between calls. Its BigInt module is 363 bytes and its Number module is 430 bytes. The [23 Wasm files](#sdk-module-sizes) total 150,567 bytes. The 12 files at `a1c4c40` totaled 140,563 bytes. Combined [optimized machine code](#machine-code-in-the-sdk) grew from 460,532 to 496,248 bytes.
+The [offline SDK](../../docs/downloads/slop-web.zip) includes a 211-byte [color library](../../docs/web/colors.kn) with three named exports. The [rolling sum](#private-totals) keeps private state between calls. Its BigInt module is 363 bytes and its Number module is 430 bytes. The [23 Wasm files](#sdk-module-sizes) total 150,415 bytes. The 12 files at `a1c4c40` totaled 140,563 bytes. Combined [optimized machine code](#machine-code-in-the-sdk) grew from 460,532 to 496,248 bytes.
 
 ## How to read the results
 
@@ -554,8 +556,8 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 | normalize-chunks.wasm | 919 | 1126 | 207 | 541 | 702 |
 | paint-compact.wasm | 64395 | 63247 | -1148 | 19880 | 19738 |
 | paint.wasm | 64412 | 63264 | -1148 | 19893 | 19753 |
-| ripples-relaxed.wasm | 0 | 2724 | 2724 | 0 | 1284 |
-| ripples-simd.wasm | 0 | 2719 | 2719 | 0 | 1284 |
+| ripples-relaxed.wasm | 0 | 2648 | 2648 | 0 | 1298 |
+| ripples-simd.wasm | 0 | 2643 | 2643 | 0 | 1297 |
 | ripples.wasm | 507 | 507 | 0 | 378 | 378 |
 | rolling-batch.wasm | 0 | 778 | 778 | 0 | 477 |
 | rolling-i32.wasm | 0 | 430 | 430 | 0 | 314 |
@@ -567,7 +569,7 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 | vectors-batch-simd.wasm | 0 | 788 | 788 | 0 | 473 |
 | vectors-batch.wasm | 0 | 458 | 458 | 0 | 309 |
 | vectors.wasm | 0 | 241 | 241 | 0 | 195 |
-| Total | 140563 | 150567 | 10004 | 46362 | 52455 |
+| Total | 140563 | 150415 | 9852 | 46362 | 52482 |
 
 ## Machine code in the SDK
 
@@ -2774,6 +2776,11 @@ node bench/web/check_carry.mjs --opt
 python3 bench/web/unroll.py --previous "$prior/kern" --cpu 27
 python3 bench/web/unroll.py --previous "$prior/kern" --cpu 27 --reverse
 python3 bench/web/pages.py --cpu 27
+git show 581ba1a:docs/downloads/slop-web.zip > build/previous-frames.zip
+python3 bench/web/stack_frames_report.py
+python3 bench/web/stack_frames.py --cpu 27 --output build/stack-trial
+python3 bench/web/stack_frames_report.py --input build/stack-trial
+# Use checkout 581ba1a to rebuild the earlier halfword, swizzle, Q15 and constant placement studies.
 python3 bench/web/halfwords.py --cpu 27
 python3 bench/web/check_halfwords.py --input build/web-bench/halfwords
 python3 bench/web/swizzle.py --cpu 27 --output build/swizzle-trial

@@ -21,6 +21,8 @@
 .bss
 .balign 8
 wp_result: .quad 0
+wp_top: .quad 0
+wp_steps: .skip 7*16             # at most seven operations after the dot
 wp_low: .skip WP_SIZE
 wp_high: .skip WP_SIZE
 wp_extract: .long 0
@@ -28,6 +30,7 @@ wp_left: .long 0
 wp_right: .long 0
 .text
 wp_plan:
+    mov qword ptr [wp_top],0
     mov qword ptr [wp_result],0
     cmp dword ptr [wr_saved],2
     jne .Lwp_done
@@ -315,6 +318,9 @@ wp_combine:
     wb 0xfd,0xab,1,0xfd,0x50
     ret
 wp_group:
+    call wp_value
+    jmp .Lwr_set
+wp_value:
     wc_local 0x20,-3
     wc_local 0x20,WC_CURSOR
     wb 0xfd,0,2
@@ -345,7 +351,71 @@ wp_group:
 .Lwp_dot:
     wc_local 0x20,-2
     wb 0xfd,0xba,1
-    jmp .Lwr_set
+    ret
+
+# Work back from the stored color to the dot. A commutative binary
+# operation with one frame or row operand can consume the previous
+# result straight from the Wasm stack. Reject aliases, forks, biased
+# masks and noncommuting operations before emitting any instructions.
+wp_chain:
+    mov rbx,[wr_result]
+    mov edx,offset wp_steps
+1:  cmp rbx,[wp_result]
+    je 4f
+    cmp edx,offset wp_steps+7*16
+    jae .Lwp_done
+    cmp byte ptr [rbx+WR_STAGE],3
+    jne .Lwp_done
+    cmp dword ptr [rbx+WG_USES],0
+    je .Lwp_done
+    cmp byte ptr [rbx+WR_BIAS],0
+    jne .Lwp_done
+    mov al,[rbx+WR_CODE]
+    .irp op,0xae,0xb5,0xb6,0xb8,0x4e,0x50,0x51  # add, mul, min, max, and, or, xor
+        cmp al,\op
+        je 2f
+    .endr
+    ret
+2:  mov r8,[rbx+WG_LEFT]
+    mov r9,[rbx+WG_RIGHT]
+    cmp byte ptr [r8+WR_STAGE],1
+    jbe 3f
+    xchg r8,r9
+    cmp byte ptr [r8+WR_STAGE],1
+    ja .Lwp_done
+3:  mov [rdx],r8
+    mov [rdx+8],al
+    add edx,16
+    mov rbx,r9
+    jmp 1b
+4:  mov [wp_top],rdx
+    ret
+
+wp_stack:
+    w_pixel_local 0x20,2
+    call wp_value
+1:  cmp ebx,offset wp_steps
+    je 2f
+    sub ebx,16
+    mov r8,[rbx]
+    call wr_get
+    wb 0xfd
+    movzx eax,byte ptr [rbx+8]
+    call w_unsigned
+    jmp 1b
+    # Only the last vector of a complete batch or remainder can
+    # supply the repeated suffix. Preserve it without a reload.
+2:  cmp dword ptr [wr_prefix],0
+    je 3f
+    cmp r14d,r13d
+    jne 3f
+    wb 0x22
+    mov r8,[wr_result]
+    mov eax,[r8+WR_SLOT]
+    call w_unsigned
+3:  wb 0xfd,0x0b,2
+    mov eax,r14d
+    jmp w_byte
 
 # Bound code growth. Only short mixed expressions qualify for four
 # independent groups. Larger ones keep a single vector per iteration.
@@ -365,8 +435,10 @@ wp_batch:
 3:  add rbx,WG_SIZE
     cmp rbx,[wr_stop]
     jb 1b
+    call wp_chain
     call wp_room
     wb 0x04,0x40,0x03,0x40
+    mov r13d,48                   # last displacement for wp_stack
     xor r14d,r14d
 4:  call wr_mixed
     add r14d,16
@@ -383,6 +455,7 @@ wp_batch:
     wc_local 0x20,WC_CURSOR
     wc_local 0x20,WC_END
     wb 0x49,0x04,0x40
+    xor r13d,r13d                 # one vector per iteration
     call wr_remainder
     wb 0x0b
     ret

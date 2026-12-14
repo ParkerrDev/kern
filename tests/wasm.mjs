@@ -1804,7 +1804,8 @@ async function relaxedChoices() {
 // Exercise the general table rule independently of the demo's constants.
 // Only the packed path may use the final row as a single combined cache.
 async function pairedFrames() {
-  function pair({d=16,e=32,p=32,q=p,r=4,s=r,l=2,h=1,extra='0',reverse=false,far=false,long=false}={}) {
+  function pair({d=16,e=32,p=32,q=p,r=4,s=r,l=2,h=1,extra='0',reverse=false,far=false,
+                 long=false,color,limit=95}={}) {
     const terms = [l===1 ? 'i' : l+'*i',h===1 ? 'j' : h+'*j']
     if (reverse) terms.reverse()
     let sum = terms.join('+')
@@ -1812,19 +1813,27 @@ async function pairedFrames() {
       for (let n=1;n<=9;n++) sum = `bxor(${sum},bit(b,${n}))`
     }
     const y = far ? '(b*b+1000000000)' : 'b*b'
-    return 'fn main(x,y,t) = { let a=clamp(x,0,95); let b=clamp(y,0,95); ' +
+    return `fn main(x,y,t) = { let a=clamp(x,0,${limit}); let b=clamp(y,0,95); ` +
       'let phase=clamp(t,-2147483648,2147483647); ' +
       `let u=bit((a*a+${y})/${d}+phase,${p-1}); ` +
       `let v=bit(((a+7)*(a+7)+(b+3)*(b+3))/${e},${q-1}); ` +
       `let i=max(0,${r}-min(u,${p}-u)); let j=max(0,${s}-min(${q}-v,v)); ` +
-      `bxor(${sum},${extra}) }`
+      (color ? `let z=${sum}; ${color} }` : `bxor(${sum},${extra}) }`)
   }
   const cases = [
     [{},true], [{l:1,h:3,reverse:true},true], [{r:8,p:16},true],
     [{r:1,p:4,d:2,e:4},true], [{r:7,p:256,d:128,e:2,l:32767},true],
     [{r:3,p:64,d:512,e:128,far:true},true],
     [{d:768,e:12,r:5},true], [{d:32,e:768,reverse:true},true],
-    [{long:true},true],
+    [{long:true},true,false],
+    // A direct store, both operand orders, and the seven-step limit.
+    [{color:'z'},true,true], [{color:'min(7,z)*37+91'},true,true],
+    // The suffix reads the last single vector for a 92-pixel prefix.
+    [{color:'b+max(1,z)*7',limit:91},true,true],
+    [{color:'bit(bxor(bor(max(1,min(z,9))*3+5,b),7),255)'},true,true],
+    // Ordered subtraction, doubling and shared uses still need locals.
+    [{color:'b-z'},true,false], [{color:'z*2'},true,false],
+    [{color:'bxor(min(z,8),z+1)'},true,false],
     [{r:9},false], [{r:5,p:8},false], [{p:30},false], [{q:16},false],
     [{r:4,s:3},false], [{p:512},false], [{h:32768},false],
     [{d:2048},true], [{e:2048},true], [{d:2048,e:2048,far:true},true],
@@ -1833,7 +1842,7 @@ async function pairedFrames() {
     [{extra:'j'},false], [{extra:'v'},false], [{extra:'i'},false],
   ]
   let checked = 0
-  for (const [options,packed] of cases) {
+  for (const [options,packed,stack] of cases) {
     const source = pair(options)
     const file = program(source)
     const scalar = await build(file,['--batch'])
@@ -1850,6 +1859,15 @@ async function pairedFrames() {
         if (packed) {
           const offsets = [...body.matchAll(/v128\.load\b(?: offset=(\d+))?/g)].map(m=>Number(m[1] ?? 0))
           assert.deepEqual(offsets,options.long ? [0] : [0,16,32,48,0],source)
+          if (stack !== undefined) {
+            const stores = [...body.matchAll(/i32x4\.dot_i16x8_s([\s\S]*?)v128\.store/g)]
+            assert.equal(stores.length,offsets.length,source)
+            assert.ok(stores.every(m=>m[1].includes('local.set') === !stack),source)
+            if (stack) {
+              const saved = stores.map(m=>m[1].includes('local.tee'))
+              assert.deepEqual(saved,[false,false,false,true,true],source)
+            }
+          }
           const shift = 16 - Math.log2(options.p ?? 32)
           const lookup = ['i16x8.add', 'i32.const '+shift,
                           relaxed && shift===11 ? 'i16x8.shr_s' : 'i16x8.shr_u',

@@ -6,7 +6,7 @@ from math import isfinite
 from pathlib import Path
 from statistics import median
 
-from events_report import check_sdk, schedule
+from events_report import schedule
 from halfwords import ENGINES, INPUTS, NAMES, PASSES, ROUNDS, WIDE_SHAPES, modules
 
 
@@ -62,15 +62,13 @@ def published():
     records = {s:json.loads((folder / (s+".json")).read_text()) for s in WIDE_SHAPES}
     inputs = records["wide"]["sha256"]
     old = json.loads(Path("bench/web/loops-wide-forward.json").read_text())["modules"]
-    digest = sha256(Path("docs/web/ripples-simd.wasm").read_bytes()).hexdigest()
+    digest = "d4a5284d0a50425d3be40538645d5d9e60becfe1a842e86722c28266cd5d647f"
     if (list(inputs) != NAMES or inputs["Copy"] != inputs["Halfwords"] or
             inputs["8ada99d"] != old["Kern SIMD"]["sha256"] or
             inputs["AssemblyScript"] != old["AssemblyScript"]["sha256"] or
             inputs["AS halfwords"] != "d2fdcd658883744264b215e56fe56bf67cf920bebce54e7d992635d4537a2f83" or
             digest != inputs["Halfwords"]):
         raise ValueError("Unexpected matched renderer")
-    check_sdk(dict(bytes=2719, functions=3, optimized=9468, no_inlining=8548,
-                   sha256=digest), "ripples-simd.wasm")
     output = []
     for name in ("wide", "scene", "odd", "panorama"):
         data = records[name]

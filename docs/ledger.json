@@ -29827,12 +29827,12 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "d6a070aa2742e1e02d44f7862eeebb324d12435b39a9f212e66a6e9078dd2f7c"
+      "sha256": "a9d1027103983bd55877bb473de035d52cd9d6fbeb2513835b56e1e56aa7faaf"
     },
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "c572d3c4ed5f53d39e22401413ccc8cce001229dd19ec4129abfbf6d0acfaaa1"
+      "sha256": "4974e26fcffe49f6e9415df238a848c8e759ebcc311a8502d0f1cbe8795e84e2"
     },
     "network": {
       "label": "Transfer client limits",

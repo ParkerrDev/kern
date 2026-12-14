@@ -1137,6 +1137,9 @@ wr_remainder:
 
 # r14d is the fixed byte displacement for both the load and store.
 wr_mixed:
+    mov rbx,[wp_top]
+    test rbx,rbx
+    jnz wp_stack
     mov r13d,3
     call wr_transfer
     mov r13d,5
