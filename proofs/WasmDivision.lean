@@ -293,4 +293,47 @@ theorem weighted (r i j u v : Nat) (radius : r ≤ 8)
   have := Nat.mul_le_mul (bound j) right
   exact ⟨by simp [swizzle], by omega⟩
 
+private theorem heightBound (r i : Nat) : swizzle r i ≤ r := by
+  unfold swizzle
+  split <;> omega
+
+/- The first dot scales both weights. Its result is a word with a
+   nonnegative signed low halfword and a zero high halfword. -/
+theorem paletteFields (r i j u v cap f : Nat) (positive : 0 < r)
+    (fits : max (r * (u + v)) cap * f ≤ 32767) :
+    let sum := swizzle r i * u + swizzle r j * v
+    let dot := swizzle r i * (u*f) + swizzle r j * (v*f)
+    u*f ≤ 32767 ∧ v*f ≤ 32767 ∧ cap*f ≤ 32767 ∧ dot ≤ 32767 ∧
+    dot % 65536 = sum*f ∧ dot / 65536 = 0 := by
+  have bound := Nat.le_trans (Nat.mul_le_mul_right f (Nat.le_max_left _ _)) fits
+  have capBound := Nat.le_trans (Nat.mul_le_mul_right f (Nat.le_max_right _ _)) fits
+  have small := Nat.le_trans
+    (Nat.mul_le_mul_right f (Nat.le_mul_of_pos_left (u+v) positive)) bound
+  have inputs := Nat.add_le_add (Nat.mul_le_mul_right u (heightBound r i))
+    (Nat.mul_le_mul_right v (heightBound r j))
+  rw [← Nat.mul_add] at inputs
+  have total := Nat.le_trans (Nat.mul_le_mul_right f inputs) bound
+  rw [Nat.add_mul] at small total
+  dsimp only
+  rw [← Nat.mul_assoc, ← Nat.mul_assoc, Nat.add_mul]
+  omega
+
+/- A signed minimum in the two halfwords clamps the scaled sum
+   and inserts -g. Taking the low word models wrapping Wasm arithmetic.
+   The two factor identities are over the signed low words of the literals. -/
+theorem paletteColor (sum cap f g a b scale base : Int)
+    (nonneg : 0 ≤ f) (bias : 0 < g) (slope : scale = f*a) (offset : base = -g*b) :
+    (min (sum*f) (cap*f) * a + min 0 (-g) * b) % 4294967296 =
+      (base + min sum cap * scale) % 4294967296 := by
+  have clamp : min (sum*f) (cap*f) = min sum cap * f := by
+    by_cases h : sum ≤ cap
+    · have := Int.mul_le_mul_of_nonneg_right h nonneg
+      rw [show min sum cap = sum by omega]
+      omega
+    · have le : cap ≤ sum := by omega
+      have := Int.mul_le_mul_of_nonneg_right le nonneg
+      rw [show min sum cap = cap by omega]
+      omega
+  rw [clamp, show min 0 (-g) = -g by omega, slope, offset, Int.mul_assoc, Int.add_comm]
+
 end WasmDivision

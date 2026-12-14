@@ -28,8 +28,11 @@ wp_high: .skip WP_SIZE
 wp_extract: .long 0
 wp_left: .long 0
 wp_right: .long 0
+wp_cap: .long 0
+wp_color: .long 0
 .text
 wp_plan:
+    mov dword ptr [wp_cap],0
     mov qword ptr [wp_top],0
     mov qword ptr [wp_result],0
     cmp dword ptr [wr_saved],2
@@ -82,7 +85,8 @@ wp_plan:
     add rsi,WP_SCALE
 2:  cmp rsi,offset wp_high+WP_SIZE
     jb 1b
-    ret
+    call wp_chain
+    jmp wp_palette
 .Lwp_next:
     add rbx,WG_SIZE
     cmp rbx,[wr_stop]
@@ -254,6 +258,18 @@ wp_constants:
     call w_signed
     wb 0xfd,0x11
     wc_local 0x21,-2
+    cmp dword ptr [wp_cap],0
+    je .Lwp_done
+    wb 0x41
+    movsxd rax,dword ptr [wp_cap]
+    call w_signed
+    wb 0xfd,0x11
+    wc_local 0x21,-5
+    wb 0x41
+    movsxd rax,dword ptr [wp_color]
+    call w_signed
+    wb 0xfd,0x11
+    wc_local 0x21,-4
     ret
 
 # Rotate by the radius before masking. This centers the peak at r
@@ -391,9 +407,104 @@ wp_chain:
 4:  mov [wp_top],rdx
     ret
 
+# For base + scale * min(cap, sum), factor scale = f*a and base = -g*b.
+# Scale both positive dot weights by f. If f*sum and f*cap fit signed
+# halfwords, the first dot produces [f*sum, 0] in every word. A signed
+# halfword minimum with [f*cap, -g] then supplies the bias for free.
+# A second dot with [a, b] gives the original low 32 bits.
+wp_palette:
+    cmp qword ptr [wp_top],offset wp_steps+3*16
+    jne .Lwp_done
+    cmp byte ptr [wp_steps+8],0xae
+    jne .Lwp_done
+    cmp byte ptr [wp_steps+16+8],0xb5
+    jne .Lwp_done
+    cmp byte ptr [wp_steps+32+8],0xb6
+    jne .Lwp_done
+    .irp step,0,16,32
+        mov rax,[wp_steps+\step]
+        cmp byte ptr [rax+WG_OP],0x42
+        jne .Lwp_done
+    .endr
+    mov rdx,[rax+WG_BITS]          # cap
+    cmp rdx,32767
+    ja .Lwp_done
+    mov ecx,[wp_low+WP_WEIGHT]
+    add ecx,[wp_high+WP_WEIGHT]
+    imul ecx,[wp_low+WP_RADIUS]   # maximum unscaled sum, at least two
+    cmp ecx,edx
+    cmovb ecx,edx
+    mov eax,32767
+    xor edx,edx
+    div ecx
+    mov r8d,eax
+    mov rax,[wp_steps+16]
+    mov eax,[rax+WG_BITS]
+    call wp_factor
+    jnc .Lwp_done
+    mov ebx,ecx                    # f
+    movzx r11d,ax                 # a
+    mov r8d,32767
+    mov rax,[wp_steps]
+    mov eax,[rax+WG_BITS]
+    call wp_factor
+    jnc .Lwp_done
+    neg eax
+    shl eax,16
+    or eax,r11d
+    mov [wp_color],eax
+    neg ecx
+    shl ecx,16
+    mov rax,[wp_steps+32]
+    mov eax,[rax+WG_BITS]
+    imul eax,ebx
+    or ecx,eax
+    mov [wp_cap],ecx
+    .irp part,wp_low,wp_high
+        mov eax,[\part+WP_WEIGHT]
+        imul eax,ebx
+        mov [\part+WP_WEIGHT],eax
+    .endr
+    add qword ptr [wr_count],2
+    ret
+
+# Split signed eax into positive ecx <= r8d and signed eax. Try only
+# divisors up to the square root, with at most 32767 candidates.
+wp_factor:
+    cdq
+    mov r10d,edx
+    xor eax,edx
+    sub eax,edx                    # unsigned magnitude, including INT_MIN
+    mov r9d,eax
+    mov ecx,1
+1:  cmp ecx,r8d
+    ja wr_reject
+    mov eax,r9d
+    xor edx,edx
+    div ecx
+    test edx,edx
+    jne 2f
+    cmp eax,32767
+    jbe 3f
+2:  inc ecx
+    cmp ecx,eax
+    jbe 1b
+    jmp wr_reject
+3:  xor eax,r10d
+    sub eax,r10d
+    stc
+    ret
+
 wp_stack:
     w_pixel_local 0x20,2
     call wp_value
+    cmp dword ptr [wp_cap],0
+    je 1f
+    wc_local 0x20,-5
+    wb 0xfd,0x96,1                # i16x8.min_s
+    wc_local 0x20,-4
+    wb 0xfd,0xba,1                # i32x4.dot_i16x8_s
+    jmp 2f
 1:  cmp ebx,offset wp_steps
     je 2f
     sub ebx,16
@@ -420,6 +531,7 @@ wp_stack:
 # Bound code growth. Only short mixed expressions qualify for four
 # independent groups. Larger ones keep a single vector per iteration.
 wp_batch:
+    xor r13d,r13d                 # default to one vector
     mov ebx,offset wg_nodes
     xor ecx,ecx
 1:  cmp dword ptr [rbx+WG_USES],0
@@ -435,7 +547,6 @@ wp_batch:
 3:  add rbx,WG_SIZE
     cmp rbx,[wr_stop]
     jb 1b
-    call wp_chain
     call wp_room
     wb 0x04,0x40,0x03,0x40
     mov r13d,48                   # last displacement for wp_stack

@@ -1,0 +1,79 @@
+{
+  "machine": "x86_64",
+  "node": "v26.14.0",
+  "v8": "14.6.202.34-node.58",
+  "modules": {
+    "Dot": {
+      "sha256": "ca6f8d88fdb315e3115f8db30572b914257cdf68eb9134c245a505b3e2d3207a",
+      "bytes": 2643,
+      "liftoff": 6552,
+      "turbofan": 9192
+    },
+    "AS dot": {
+      "sha256": "e3d3fa740cb2fd7cb2e780998cd2f7a4404610f138a0e9fcdb75d904b9f4e38b",
+      "bytes": 2175,
+      "liftoff": 4140,
+      "turbofan": 6936
+    },
+    "Portable dot": {
+      "sha256": "1ef4a782b2256f566c08f39264d46add1c1c9a4cd1105f7f1b7409e2ea8b38ed",
+      "bytes": 2638,
+      "liftoff": 6612,
+      "turbofan": 9384
+    },
+    "AS portable dot": {
+      "sha256": "7e95457cc130dfeedec0116e3c084c82afe6db48a7a860d3545970d9ce75f9e2",
+      "bytes": 2170,
+      "liftoff": 4200,
+      "turbofan": 7128
+    },
+    "Q15 dot": {
+      "sha256": "f2420a8b2530d5ddb0f2f5b6450e132c31327351f7d382ba9f59ce8d53d405e3",
+      "bytes": 2659,
+      "liftoff": 6632,
+      "turbofan": 9404
+    },
+    "AS Q15 dot": {
+      "sha256": "1c6c3aae5113c4cd1262cbf78e92a7a5498cd9b1b8b3993d47fd3ee127f5a1c9",
+      "bytes": 2189,
+      "liftoff": 4220,
+      "turbofan": 7120
+    },
+    "Stack": {
+      "sha256": "f72720d968ba5bf7901da0af231b893d5f73692a64c297029775d40b01eec066",
+      "bytes": 2648,
+      "liftoff": 6596,
+      "turbofan": 9340
+    },
+    "AS shift": {
+      "sha256": "031723843017ea1483fa78de5e99b23986872ba3d44fe6a8582306628e03285d",
+      "bytes": 2220,
+      "liftoff": 4228,
+      "turbofan": 7192
+    },
+    "Portable": {
+      "sha256": "6dbc1ae288ecde02419e00e534b48ea04b247748a6b7bd72368bb7739baf29f5",
+      "bytes": 2643,
+      "liftoff": 6660,
+      "turbofan": 9468
+    },
+    "AS portable": {
+      "sha256": "4db049c25792280a97280103f2e6aa986833e873e20f04dc8b44d95bc69c38f0",
+      "bytes": 2215,
+      "liftoff": 4288,
+      "turbofan": 7448
+    },
+    "Stack Q15": {
+      "sha256": "26c561612775f8e68cab17715b73b2f88aeced6649f24135d2cfded32deae189",
+      "bytes": 2664,
+      "liftoff": 6660,
+      "turbofan": 9336
+    },
+    "AS all": {
+      "sha256": "6cdca2ef23ad414542673eea86aae5ec7596d2fc735a76d222fcbe6b6e965fcd",
+      "bytes": 2234,
+      "liftoff": 4308,
+      "turbofan": 7312
+    }
+  }
+}

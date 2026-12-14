@@ -2,6 +2,8 @@
 
 [Build a module](../../docs/web.md) · [Run the shader](https://parkerrdev.github.io/slop-lang/web/) · [Inspect all samples](samples.json)
 
+The [two-dot renderer study](palette.md) compares the new SIMD color calculation with the preceding SDK and matched AssemblyScript loops. Slop’s 960 × 400 median fell 13.0% to 30.0% with relaxed SIMD and 13.1% to 25.7% with portable SIMD. On this frame the AssemblyScript relaxed shift still led Slop on three engines and tied on Firefox.
+
 The [stack renderer study](stack-frames.md) shows how Slop removed 76 Wasm bytes and 160 bytes of V8 baseline code from each SIMD renderer. Gzip sizes grew by 13 and 14 bytes. Optimized V8 sizes stayed the same. Frame times varied by engine, with no consistent speedup.
 
 The [constant placement study](hoist.md) moves repeated vector constants outside the loop for both languages. A hand-edited AssemblyScript shift loop led Slop's relaxed build at 960 × 400 on all four engines. At 2,400 × 160 Slop led on three engines and tied on Firefox.
@@ -26,9 +28,9 @@ The earlier shared-loop study used the **507-byte scalar module**, down from 517
 
 The [line ending converter](#conversion-study) uses 192 KiB of Wasm memory. Kern SIMD had a lower pooled median than the fastest peer in 12 of 16 cases and tied in four. C and Zig led the reverse Firefox binary run. [Longer controls](#longer-converter-controls) exposed regressions against the previous compiler on Chromium LF and Node dense input.
 
-The [offline SDK](../../docs/downloads/slop-web.zip) includes a 211-byte [color library](../../docs/web/colors.kn) with three named exports. The [rolling sum](#private-totals) keeps private state between calls. Its BigInt module is 363 bytes and its Number module is 430 bytes. The [23 Wasm files](#sdk-module-sizes) total 150,415 bytes. The 12 files at `a1c4c40` totaled 140,563 bytes. Combined [optimized machine code](#machine-code-in-the-sdk) grew from 460,532 to 496,248 bytes.
+The [offline SDK](../../docs/downloads/slop-web.zip) includes a 211-byte [color library](../../docs/web/colors.kn) with three named exports. The [rolling sum](#private-totals) keeps private state between calls. Its BigInt module is 363 bytes and its Number module is 430 bytes. The [23 Wasm files](#sdk-module-sizes) total 150,405 bytes. The 12 files at `a1c4c40` totaled 140,563 bytes. Combined [optimized machine code](#machine-code-in-the-sdk) grew from 460,532 to 496,016 bytes.
 
-The [offline shader](../../tools/web_demo.py) embeds each renderer once. The loader reads the selected download link. Compared with `1ad167d`, the HTML shrank from 166,114 to 153,893 bytes and the SDK ZIP from 313,236 to 311,259 bytes. All 23 Wasm modules match byte for byte. The [browser checks](../../tests/wasm_browser.py) run both paths from a local file, verify the downloads and compare all 384,000 pixels with the scalar renderer.
+The [offline shader](../../tools/web_demo.py) embeds each renderer once. The loader reads the selected download link. At `8c3efa4` compared with `1ad167d`, the HTML shrank from 166,114 to 153,893 bytes and the SDK ZIP from 313,236 to 311,259 bytes. All 23 Wasm modules match byte for byte. The [browser checks](../../tests/wasm_browser.py) run both paths from a local file, verify the downloads and compare all 384,000 pixels with the scalar renderer.
 
 ## How to read the results
 
@@ -558,8 +560,8 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 | normalize-chunks.wasm | 919 | 1126 | 207 | 541 | 702 |
 | paint-compact.wasm | 64395 | 63247 | -1148 | 19880 | 19738 |
 | paint.wasm | 64412 | 63264 | -1148 | 19893 | 19753 |
-| ripples-relaxed.wasm | 0 | 2648 | 2648 | 0 | 1298 |
-| ripples-simd.wasm | 0 | 2643 | 2643 | 0 | 1297 |
+| ripples-relaxed.wasm | 0 | 2643 | 2643 | 0 | 1315 |
+| ripples-simd.wasm | 0 | 2638 | 2638 | 0 | 1316 |
 | ripples.wasm | 507 | 507 | 0 | 378 | 378 |
 | rolling-batch.wasm | 0 | 778 | 778 | 0 | 477 |
 | rolling-i32.wasm | 0 | 430 | 430 | 0 | 314 |
@@ -571,7 +573,7 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 | vectors-batch-simd.wasm | 0 | 788 | 788 | 0 | 473 |
 | vectors-batch.wasm | 0 | 458 | 458 | 0 | 309 |
 | vectors.wasm | 0 | 241 | 241 | 0 | 195 |
-| Total | 140563 | 150415 | 9852 | 46362 | 52482 |
+| Total | 140563 | 150405 | 9842 | 46362 | 52518 |
 
 ## Machine code in the SDK
 
@@ -589,8 +591,8 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | normalize-chunks.wasm | 7 | 9 | 2808 | 5136 | 2148 | 2904 |
 | paint-compact.wasm | 150 | 150 | 208852 | 208252 | 123044 | 121316 |
 | paint.wasm | 150 | 150 | 208924 | 208256 | 123044 | 121316 |
-| ripples-relaxed.wasm | 0 | 3 | 0 | 9340 | 0 | 8356 |
-| ripples-simd.wasm | 0 | 3 | 0 | 9468 | 0 | 8548 |
+| ripples-relaxed.wasm | 0 | 3 | 0 | 9192 | 0 | 8204 |
+| ripples-simd.wasm | 0 | 3 | 0 | 9384 | 0 | 8396 |
 | ripples.wasm | 3 | 3 | 1092 | 1092 | 1092 | 1092 |
 | rolling-batch.wasm | 0 | 9 | 0 | 3216 | 0 | 2108 |
 | rolling-i32.wasm | 0 | 6 | 0 | 1240 | 0 | 904 |
@@ -602,7 +604,7 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | vectors-batch-simd.wasm | 0 | 6 | 0 | 2140 | 0 | 1744 |
 | vectors-batch.wasm | 0 | 6 | 0 | 1260 | 0 | 848 |
 | vectors.wasm | 0 | 4 | 0 | 208 | 0 | 256 |
-| Total | 372 | 431 | 460532 | 496248 | 276488 | 301032 |
+| Total | 372 | 431 | 460532 | 496016 | 276488 | 300728 |
 
 ## Canvas frame delivery
 
@@ -2779,6 +2781,11 @@ python3 bench/web/unroll.py --previous "$prior/kern" --cpu 27
 python3 bench/web/unroll.py --previous "$prior/kern" --cpu 27 --reverse
 python3 bench/web/pages.py --cpu 27
 git show 581ba1a:docs/downloads/slop-web.zip > build/previous-frames.zip
+git show 5379aca:docs/downloads/slop-web.zip > build/stack-reference.zip
+python3 bench/web/palette_report.py
+python3 bench/web/palette.py --cpu 27 --output build/palette-trial
+python3 bench/web/palette_report.py --input build/palette-trial
+# Use checkout 5379aca for the original stack renderer study.
 python3 bench/web/stack_frames_report.py
 python3 bench/web/stack_frames.py --cpu 27 --output build/stack-trial
 python3 bench/web/stack_frames_report.py --input build/stack-trial

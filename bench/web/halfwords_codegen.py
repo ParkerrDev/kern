@@ -30,8 +30,12 @@ if __name__ == "__main__":
     group.add_argument("--q15", action="store_true", help="compare multiply and shift loops")
     group.add_argument("--hoist", action="store_true", help="inspect invariant vector operands")
     group.add_argument("--stack", action="store_true", help="compare local and stack renderers at both V8 tiers")
+    group.add_argument("--palette", action="store_true", help="inspect the two-dot renderer and its controls")
     args = cli.parse_args()
-    if args.stack:
+    both_tiers = args.stack or args.palette
+    if args.palette:
+        from palette import HERE, NAMES, PEERS, SRC, modules
+    elif args.stack:
         from stack_frames import HERE, NAMES, PEERS, SRC, modules
     elif args.hoist:
         from hoist import HERE, NAMES, PEERS, SRC, modules
@@ -44,7 +48,7 @@ if __name__ == "__main__":
     files, hashes = modules()
     captures = {}
     env = dict(os.environ, DEBUG="pw:browser", JSC_dumpOMGDisassembly="true", JSC_useConcurrentJIT="false")
-    for name in (NAMES[:-2] if args.stack else NAMES[:4]):
+    for name in (NAMES[:-2] if both_tiers else NAMES[:4]):
         path = HERE / (name + ".wasm")
         count = 1 if name in PEERS else 3
         size = instructions(path, count, True)
@@ -57,13 +61,13 @@ if __name__ == "__main__":
         if "Generated OMG " not in target.read_text():
             raise ValueError(f"Missing WebKit disassembly for {name}")
         length = path.stat().st_size
-        if args.stack:
+        if both_tiers:
             first = baseline(path, count)
             captures[name] = dict(sha256=hashes[name], bytes=length, liftoff=first, turbofan=size)
             print(name, length, first, size, hashes[name], flush=True)
         else:
             print(name, length, size, hashes[name], flush=True)
-    if args.stack:
+    if both_tiers:
         record = dict(machine=platform.machine(), node=run("node", "--version"),
                       v8=run("node", "-p", "process.versions.v8"), modules=captures)
         (HERE / "tiers.json").write_text(json.dumps(record, indent=2)+"\n")

@@ -4,7 +4,6 @@ from hashlib import sha256
 import json
 from pathlib import Path
 
-from events_report import check_sdk
 from stack_frames import BASE, COPIES, NAMES, SRC, modules, sources
 from swizzle_report import paired_tables
 
@@ -19,10 +18,10 @@ PAIRS = (("Portable","Halfwords"), ("Portable","AS portable"), ("Stack","Relaxed
          ("Stack Q15","Local"), ("Stack Q15","AS all"))
 
 
-def code_rows(hashes):
-    record = json.loads((ARCHIVE / "tiers.json").read_text())
+def code_rows(folder, names, hashes):
+    record = json.loads((folder / "tiers.json").read_text())
     data = record["modules"]
-    if tuple(data) != NAMES[:-2]:
+    if tuple(data) != names[:-2]:
         raise ValueError("Unexpected renderer code samples")
     for name, row in data.items():
         values = [row[key] for key in ("bytes", "liftoff", "turbofan")]
@@ -31,28 +30,27 @@ def code_rows(hashes):
         yield "| " + " | ".join([name, *map(str, values)]) + " |"
 
 
-def published():
-    for shape, digest in DIGESTS.items():
-        raw = (ARCHIVE / (shape+".json")).read_bytes()
+def verify_archive(folder, digests, names, copies, pairs, previous, controls, document):
+    for key, digest in digests.items():
+        raw = (folder / (key+".json")).read_bytes()
         if sha256(raw).hexdigest() != digest:
-            raise ValueError(f"Changed {shape} stack measurements")
-    scene = json.loads((ARCHIVE / "scene.json").read_text())
+            raise ValueError(f"Changed {key} measurements in {folder}")
+    scene = json.loads((folder / "scene.json").read_text())
     hashes = scene["sha256"]
-    previous = json.loads(BASE.read_text())["sha256"]
-    if (tuple(hashes) != NAMES or any(hashes[name] != previous[name]
-            for name in ("Relaxed", "Halfwords", "AS shift", "AS all", "Local")) or
-            any(hashes[name] != hashes[base] for name,base in COPIES.items())):
-        raise ValueError("Renderer controls differ")
-    if sha256(Path("docs/web/ripples-simd.wasm").read_bytes()).hexdigest() != hashes["Portable"]:
-        raise ValueError("The web demo differs from the timed portable renderer")
-    check_sdk(dict(bytes=2643, functions=3, optimized=9468, no_inlining=8548,
-                   sha256=hashes["Portable"]), "ripples-simd.wasm")
-    check_sdk(dict(bytes=2648, functions=3, optimized=9340, no_inlining=8356,
-                   sha256=hashes["Stack"]), "ripples-relaxed.wasm")
-    doc = (SRC / "stack-frames.md").read_text()
-    tables = paired_tables(ARCHIVE, hashes, scene["sources"], NAMES, PAIRS)
-    if "\n".join(code_rows(hashes)) not in doc or any(table not in doc for table in tables):
-        raise ValueError("Stack frame comparisons changed")
+    old = json.loads(previous.read_text())["sha256"]
+    if (tuple(hashes) != names or any(hashes[name] != old[name] for name in controls) or
+            any(hashes[name] != hashes[base] for name,base in copies.items())):
+        raise ValueError(f"Renderer controls differ in {folder}")
+    doc = document.read_text()
+    tables = paired_tables(folder, hashes, scene["sources"], names, pairs)
+    if "\n".join(code_rows(folder, names, hashes)) not in doc or any(table not in doc for table in tables):
+        raise ValueError(f"Renderer comparisons changed in {document}")
+    return hashes
+
+
+def published():
+    controls = ("Relaxed", "Halfwords", "AS shift", "AS all", "Local")
+    verify_archive(ARCHIVE, DIGESTS, NAMES, COPIES, PAIRS, BASE, controls, SRC / "stack-frames.md")
 
 
 if __name__ == "__main__":

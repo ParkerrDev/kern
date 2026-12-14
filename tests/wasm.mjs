@@ -1827,7 +1827,25 @@ async function pairedFrames() {
     [{d:768,e:12,r:5},true], [{d:32,e:768,reverse:true},true],
     [{long:true},true,false],
     // A direct store, both operand orders, and the seven-step limit.
-    [{color:'z'},true,true], [{color:'min(7,z)*37+91'},true,true],
+    [{color:'z'},true,true], [{color:'min(7,z)*37+91'},true,true,true],
+    // Factor the slope and bias only when the scaled sum fits i16.
+    [{color:'91+37*min(z,7)'},true,true,true],
+    [{color:'min(7,z)*859671+4278979851',limit:91},true,true,true],
+    [{color:'min(8,z)*(-858)+(-95122)'},true,true,true],
+    [{l:8190,color:'min(8,z)*32767+(-32767)'},true,true,true],
+    [{l:8191,color:'min(8,z)*32767+(-32767)'},true,true],
+    [{l:4094,color:'min(8,z)*65534+91'},true,true,true],
+    [{l:4095,color:'min(8,z)*65534+91'},true,true],
+    // The bias may need the final square-root candidate. Only the
+    // low 32 bits of the constants reach the output pixel.
+    [{color:'min(8,z)*32767+(-1072497001)'},true,true,true],
+    [{color:'min(8,z)*4294967333+4294967387'},true,true,true],
+    [{color:'min(8,z)*65537+11'},true,true],
+    [{color:'min(8,z)*37+65537'},true,true],
+    [{color:'min(8,z)*37+(-2147483648)'},true,true],
+    [{color:'min(8,z)*(-2147483648)+4'},true,true],
+    [{color:'min(8,z)*57+b'},true,true],
+    [{color:'min(b,z)*37+91'},true,true],
     // The suffix reads the last single vector for a 92-pixel prefix.
     [{color:'b+max(1,z)*7',limit:91},true,true],
     [{color:'bit(bxor(bor(max(1,min(z,9))*3+5,b),7),255)'},true,true],
@@ -1842,7 +1860,7 @@ async function pairedFrames() {
     [{extra:'j'},false], [{extra:'v'},false], [{extra:'i'},false],
   ]
   let checked = 0
-  for (const [options,packed,stack] of cases) {
+  for (const [options,packed,stack,palette=false] of cases) {
     const source = pair(options)
     const file = program(source)
     const scalar = await build(file,['--batch'])
@@ -1859,6 +1877,10 @@ async function pairedFrames() {
         if (packed) {
           const offsets = [...body.matchAll(/v128\.load\b(?: offset=(\d+))?/g)].map(m=>Number(m[1] ?? 0))
           assert.deepEqual(offsets,options.long ? [0] : [0,16,32,48,0],source)
+          const dots = body.match(/i32x4\.dot_i16x8_s/g) ?? []
+          const caps = body.match(/i16x8\.min_s/g) ?? []
+          assert.equal(dots.length, offsets.length*(palette ? 2 : 1),source)
+          assert.equal(caps.length, palette ? offsets.length : 0,source)
           if (stack !== undefined) {
             const stores = [...body.matchAll(/i32x4\.dot_i16x8_s([\s\S]*?)v128\.store/g)]
             assert.equal(stores.length,offsets.length,source)
