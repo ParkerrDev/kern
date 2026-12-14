@@ -298,9 +298,22 @@ whole words.
 
 Both targets return -1, 0 or 1 in unsigned lexicographic order. They validate both slices before the first load. The addresses can coincide or overlap. No instruction modifies the inputs.
 
-On x86-64 a slice shorter than eight bytes uses individual loads. For 8 to 15 bytes, compare the first word and then the last word if needed, reversing byte order before determining the sign. Longer slices check up to four 16-byte SSE2 vectors in order. A tail may overlap previously proven equal bytes. Adding one to an equality mask carries to the first zero bit. If the result wraps to zero the vector was equal, otherwise BSF identifies the first mismatch.
+On x86-64 an empty comparison touches neither slice. Below eight bytes,
+test the first byte before selecting a word width. For two or three
+bytes, a final pair covers the rest. For four through seven bytes use
+four-byte words at each end. For eight through fifteen use eight-byte
+words. A difference in the first word always wins. Zero extension lets
+all three widths share a 64-bit reversal. The unsigned greater-than
+bit minus the borrow gives the sign without an equality branch.
 
-For more than 128 bytes, a matching first vector and a cached AVX2 decision allow an immediate jump to the wide path. Otherwise, continue the SSE2 prefix. Detect CPU and OS support only after 64 matching bytes and only for lengths of at least 256. The [feature decision](#forward-byte-search) can come from an earlier search or comparison. The SSE2 fallback filters groups of 64.
+Longer slices check up to four 16-byte SSE2 vectors in order. A tail may overlap previously proven equal bytes. Adding one to an equality mask carries to the first zero bit. If the result wraps to zero the vector was equal, otherwise BSF identifies the first mismatch.
+
+For more than 128 bytes, a matching first vector and a cached AVX2 decision allow an immediate jump to the wide path. Otherwise, continue the SSE2 prefix. Detect CPU and OS support only after 64 matching bytes and only for lengths of at least 256. The [feature decision](#forward-byte-search) can come from an earlier search or comparison. The SSE2 fallback filters groups of 64. After an equal 64-byte prefix,
+it rounds the right cursor down to the preceding 16-byte boundary,
+including the current address if aligned. This can revisit at most
+15 equal bytes. The right operands of the four comparisons are
+aligned. The left operands use unaligned loads at the same relative
+offset. A failed group is compared again in address order.
 
 With 256 through 8,191 bytes and no cached decision, a first comparison
 uses SSE2. If storage is available, a locked compare-and-exchange can
@@ -311,7 +324,7 @@ can probe immediately.
 
 AVX2 checks the first 128 bytes as four 32-byte vectors. For lengths through 256, the last 128 bytes cover the rest. For 257 through 320, check 64 bytes at offset 128 before the final window. In the final window, check the first vector, the middle pair and the last vector in that order. An AND of equality masks can skip a group only if every lane matched. If it fails, inspect the original masks in address order.
 
-For longer inputs, round the left cursor down from the end of the equal 128-byte prefix to a 64-byte boundary. Keep the same relative offset for the right slice. Check one or two 128-byte groups per iteration. Skip the overlapping suffix when the last complete group already reached the end. No load crosses either checked boundary. AVX2 exits clear the upper lanes.
+For longer inputs, round the left cursor down from the end of the equal 128-byte prefix to a 64-byte boundary. Keep the same relative offset for the right slice. Check one or two 128-byte groups per iteration. Only groups starting strictly before the final 128-byte window enter the loop. An exact fit uses the suffix path once. No load crosses either checked boundary. AVX2 exits clear the upper lanes.
 
 On AArch64, test the first eight bytes when available, then filter 64-byte groups with NEON. Resolve a differing group or remainder eight bytes at a time. REV gives the earliest byte the highest significance. Fewer than eight remaining bytes use individual loads.
 

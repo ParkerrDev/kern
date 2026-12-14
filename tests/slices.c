@@ -317,6 +317,30 @@ static int readonly_lex(void) {
     return 0;
 }
 
+// Force the baseline on both sides of a guard. Each alignment must
+// preserve the earliest mismatch across a restarted group and its tail.
+static int narrow_lex(Byte *x, Byte *y, int right) {
+    const Word lengths[]={128,129,143,144,191,192,193,255,256,257,511,512,513,4095,4096,4097};
+    for (Word t=0; t<sizeof lengths/sizeof *lengths; ++t) {
+        Word n=lengths[t];
+        for (Word gap=0; gap<16; ++gap) {
+            Byte *left=right ? x-n : x, *other=right ? y-n-gap : y+gap;
+            for (Word i=0; i<n; ++i) left[i]=other[i]=(Byte)(i*173);
+            Byte state=1;
+            if (!equal(compare_impl(left,n,0,other,n,0,n,&state),0)) return 84;
+            for (Word i=n; i>0; --i) {
+                left[i-1]=(i&1) ? 0 : 255;
+                other[i-1]=128;
+                Word order=(i&1) ? ~0UL : 1;
+                if (!equal(compare_impl(left,n,0,other,n,0,n,&state),order) ||
+                    !equal(compare_impl(other,n,0,left,n,0,n,&state),0UL-order)) return 85;
+            }
+            if (state!=1) return 86;
+        }
+    }
+    return 0;
+}
+
 // Interleave virgin and already classified calls on identical inputs.
 // Move the first mismatch across the overlapping head, bridge and tail.
 static int mixed_lex(Byte *x, Byte *y) {
@@ -547,7 +571,9 @@ int check(void) {
         compare(x,255,0,y,256,0,256).status!=-1 ||
         compare(x,256,0,y,256,0,~0UL).status!=-1 ||
         !equal(compare(x,0,0,y,0,0,0),0)) return 51;
-    int cmp=mixed_lex(x,y);
+    int cmp=narrow_lex(x,y,1);
+    if (cmp) return cmp;
+    cmp=mixed_lex(x,y);
     if (cmp) return cmp;
     cmp=wide_lex(x,y,1);
     if (cmp) return cmp;
@@ -592,6 +618,8 @@ int check(void) {
     if (result) return result;
     if (protect(a,PAGE,0) || protect(x,PAGE,3) ||
         protect(b,PAGE,0) || protect(y,PAGE,3)) return 14;
+    result = narrow_lex(x,y,0);
+    if (result) return result;
     result = wide_lex(x,y,0);
     if (result) return result;
     result = sort_edges(x,y,0);

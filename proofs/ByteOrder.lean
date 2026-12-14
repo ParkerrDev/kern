@@ -344,4 +344,48 @@ theorem bulk (xs ys : List Byte) (addr fuel : Nat) (h : xs.length=ys.length)
       skip_blocks _ _ _ (earlier _ _ _ _ equal (Nat.sub_le _ _))]
   exact ⟨by omega,by omega,by omega,by omega,rfl⟩
 
+/- Unsigned comparison sets the borrow exactly when a is smaller.
+   The greater-than bit minus the borrow includes the equal case. -/
+theorem word_flags (a b : Nat) :
+    (if b < a then (1 : Int) else 0) - (if a < b then 1 else 0) = sign a b := by
+  unfold sign
+  split <;> split <;> split <;> (try split) <;> omega
+
+/- A two or three byte slice needs only its first byte and last pair.
+   Four through seven bytes use a four-byte word at each end. -/
+theorem short_words (xs ys : List Byte) (h : xs.length = ys.length)
+    (fits : 2 ≤ xs.length) (short : xs.length < 8)
+    (equal : xs.take (if xs.length < 4 then 1 else 4) =
+             ys.take (if xs.length < 4 then 1 else 4)) :
+    let w := if xs.length < 4 then 2 else 4
+    let k := xs.length-w
+    k+w=xs.length ∧ k+w=ys.length ∧
+      sign (packed (xs.drop k)) (packed (ys.drop k)) = lex xs ys := by
+  dsimp only
+  have overlap : xs.length-(if xs.length < 4 then 2 else 4) ≤
+      (if xs.length < 4 then 1 else 4) := by split <;> omega
+  rw [word_order _ _ (by simp [h]),skip_blocks _ _ _ (earlier _ _ _ _ equal overlap)]
+  split <;> exact ⟨by omega,by omega,rfl⟩
+
+/- The right-hand operand starts at a multiple of sixteen. The alignment
+   adjustment stays inside the equal prefix and leaves a full SSE2 group. -/
+theorem narrow_restart (xs ys : List Byte) (addr fuel : Nat) (h : xs.length = ys.length)
+    (long : 128 ≤ xs.length) (equal : xs.take 64 = ys.take 64) :
+    let k := 64 - (addr+64)%16
+    49 ≤ k ∧ (addr+k)%16 = 0 ∧ k+64 ≤ xs.length ∧ k+64 ≤ ys.length ∧
+      groups 16 fuel (xs.drop k) (ys.drop k) = lex xs ys := by
+  dsimp only
+  rw [ordered_groups _ _ _ _ (by simp [h]),
+      skip_blocks _ _ _ (earlier _ _ _ _ equal (Nat.sub_le _ _))]
+  exact ⟨by omega,by omega,by omega,by omega,rfl⟩
+
+/- The bulk loop admits groups only before the suffix. Once a complete
+   group reaches its start, the final window covers all remaining bytes. -/
+theorem bulk_suffix (xs ys : List Byte) (k : Nat) (h : xs.length = ys.length)
+    (before : k < xs.length-128) (reaches : xs.length-128 ≤ k+128)
+    (equal : xs.take (k+128) = ys.take (k+128)) :
+    k+128 ≤ xs.length ∧ k+128 ≤ ys.length ∧
+      groups 32 4 (xs.drop (xs.length-128)) (ys.drop (xs.length-128)) = lex xs ys := by
+  exact ⟨by omega,by omega,(final_window xs ys 128 (k+128) h (by omega) reaches equal).2.2⟩
+
 end ByteOrder

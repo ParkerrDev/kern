@@ -1284,8 +1284,8 @@ tx_cmpbytes:
     # The equality bits are one through the equal prefix. Adding
     # one carries to the first unequal byte, or wraps on equality.
 .macro tx_lex16 disp=0
-    movdqu xmm0,[rdi+\disp]
-    movdqu xmm1,[rsi+\disp]
+    movups xmm0,[rdi+\disp]
+    movups xmm1,[rsi+\disp]
     pcmpeqb xmm0,xmm1
     pmovmskb ecx,xmm0
     inc cx
@@ -1376,30 +1376,49 @@ tx_cmpbytes:
     mov edx,-1
     ret
 .Lcmp_small:
-    cmp r10,8
-    jb .Lcmp_bytes
+    cmp r10d,8
+    jb .Lcmp_short
     mov rax,[rdi]
     mov rcx,[rsi]
     cmp rax,rcx
-    jne 1f
+    jne .Lcmp_word_order
     mov rax,[rdi+r10-8]
     mov rcx,[rsi+r10-8]
-1:  bswap rax
+.Lcmp_word_order:
+    # Zero extension lets the final two-byte and four-byte words
+    # share a 64-bit reversal. SETA and MOVZX preserve the borrow.
+    # Subtract it from the greater-than bit for -1, 0 or 1.
+    bswap rax
     bswap rcx
     cmp rax,rcx
-    jne .Lcmp_order
-    jmp .Lcmp_equal
-.Lcmp_bytes:
-    test r10,r10
+    seta al
+    movzx eax,al
+    sbb rax,0
+    ret
+.Lcmp_short:
+    # For lengths below eight, test the first byte before choosing
+    # a word width. No later difference can override this one.
+    test r10d,r10d
     jz .Lcmp_equal
-    xor ecx,ecx
-1:  mov al,[rdi+rcx]
-    cmp al,[rsi+rcx]
+    mov al,[rdi]
+    cmp al,[rsi]
     jne .Lcmp_order
-    inc rcx
-    cmp rcx,r10
-    jb 1b
-    jmp .Lcmp_equal
+    cmp r10d,4
+    jb .Lcmp_bytes
+    mov eax,[rdi]
+    mov ecx,[rsi]
+    cmp eax,ecx
+    jne .Lcmp_word_order
+    mov eax,[rdi+r10-4]
+    mov ecx,[rsi+r10-4]
+    jmp .Lcmp_word_order
+.Lcmp_bytes:
+    # Only two or three bytes need the final two-byte window.
+    cmp r10d,1
+    je .Lcmp_equal
+    movzx eax,word ptr [rdi+r10-2]
+    movzx ecx,word ptr [rsi+r10-2]
+    jmp .Lcmp_word_order
 .Lcmp_choose:
     test r11,r11
     jnz .Lcmp_cached
@@ -1430,7 +1449,41 @@ tx_cmpbytes:
     tx_lex128 0,.Lcmp_mismatch
     sub rdi,-128
     cmp rdi,rcx
-    jb .Lcmp_align
+    jae .Lcmp_end
+    # Bridge a gap of up to two vectors without entering the loop.
+    # If the mask fails, one of these two vectors must differ.
+    lea rax,[rdi+64]
+    cmp rax,rcx
+    jb .Lcmp_bulk
+    vmovdqu ymm0,[rdi]
+    vmovdqu ymm1,[rdi+32]
+    vpcmpeqb ymm0,ymm0,[rdi+rsi]
+    vpcmpeqb ymm1,ymm1,[rdi+rsi+32]
+    vpand ymm4,ymm0,ymm1
+    vpmovmskb eax,ymm4
+    inc eax
+    jnz .Lcmp_mismatch
+    jmp .Lcmp_end
+.Lcmp_bulk:
+    # Round down within the known equal 128-byte prefix. Keep
+    # the group starting exactly at RCX for the suffix check.
+    and rdi,-64
+    lea r8,[rcx-128]
+    cmp rdi,r8
+    jae .Lcmp_single
+    # One or two 128-byte groups fit. Keep masks in address
+    # order so later mismatches can never change the answer.
+.Lcmp_twice:
+    sub rdi,-128
+    tx_lex128 -128,.Lcmp_prior
+.Lcmp_single:
+    tx_lex128 0,.Lcmp_mismatch
+.purgem tx_lex128
+    sub rdi,-128
+    cmp rdi,r8
+    jb .Lcmp_twice
+    cmp rdi,rcx
+    jb .Lcmp_single
 # The suffix starts 128 bytes before the checked end. Test its
 # first vector, then the middle pair, then the final vector.
 # Preserve address order even when this overlaps the head.
@@ -1452,99 +1505,63 @@ tx_cmpbytes:
     vpmovmskb ecx,ymm3
     inc ecx
     jnz .Lcmp_last
-.Lcmp_same:
     vzeroupper
     xor eax,eax
     ret
-.Lcmp_suffix_first:
-    add rsi,rdi
-    jmp .Lcmp_finish
 .Lcmp_last:
-    bsf ecx,ecx
-    vzeroupper
-    add rdi,rcx
-    movzx eax,byte ptr [rdi+96]
-    cmp al,[rdi+rsi+96]
-    jmp .Lcmp_order
-.Lcmp_align:
-    # Bridge a gap of up to two vectors without entering the loop.
-    # If the mask fails, one of these two vectors must differ.
-    lea rax,[rdi+64]
-    cmp rax,rcx
-    jb .Lcmp_bulk
-    vmovdqu ymm0,[rdi]
-    vmovdqu ymm1,[rdi+32]
-    vpcmpeqb ymm0,ymm0,[rdi+rsi]
-    vpcmpeqb ymm1,ymm1,[rdi+rsi+32]
-    vpand ymm4,ymm0,ymm1
-    vpmovmskb eax,ymm4
-    inc eax
-    jnz .Lcmp_mismatch
-    jmp .Lcmp_end
-.Lcmp_bulk:
-    # Round down within the known equal 128-byte prefix.
-    and rdi,-64
-    lea r8,[rcx-128]
-    cmp rdi,r8
-    ja .Lcmp_single
-    # One or two 128-byte groups fit. Keep masks in address
-    # order so later mismatches can never change the answer.
-.Lcmp_twice:
-    sub rdi,-128
-    tx_lex128 -128,.Lcmp_prior
-.Lcmp_single:
-    tx_lex128 0,.Lcmp_mismatch
-.purgem tx_lex128
-    sub rdi,-128
-    cmp rdi,r8
-    jbe .Lcmp_twice
-    cmp rdi,rcx
-    jbe .Lcmp_single
-    # If the last group reached the bound, do not repeat it.
-    add rdi,-128
-    cmp rdi,rcx
-    je .Lcmp_same
-    jmp .Lcmp_end
+    add rdi,96
+.Lcmp_suffix_first:
+    jmp .Lcmp_finish
 .Lcmp_prior:
-    sub rdi,128
+    add rdi,-128
 .Lcmp_mismatch:
-    add rsi,rdi
     .irp n,0,1,2
         vpmovmskb ecx,ymm\n
         inc ecx
         jnz .Lcmp_finish
         add rdi,32
-        add rsi,32
     .endr
     vpmovmskb ecx,ymm3
     inc ecx
 .Lcmp_finish:
+    # Reconstruct the right pointer once the first unequal lane is known.
+    add rsi,rdi
     vzeroupper
     jmp .Lcmp_lane
 .Lcmp_narrow:
-    add rdi,64
+    # At least 128 bytes, with the first 64 equal. Round the right
+    # cursor down within that prefix so PCMPEQB can read it directly.
+    # RDI holds the difference between bases. R8 is the last legal
+    # start of a full group, including an exact fit.
+    lea r8,[rsi+r10-64]
+    sub rdi,rsi
     add rsi,64
-    sub r10,64
-    jz .Lcmp_equal
-    cmp r10,64
-    jb .Lcmp_remainder
+    and rsi,-16
+.Lcmp_more:
     .irp n,0,1,2,3
-        movdqu xmm\n,[rdi+16*\n]
-        movdqu xmm4,[rsi+16*\n]
-        pcmpeqb xmm\n,xmm4
+        movups xmm\n,[rdi+rsi+16*\n]
+        pcmpeqb xmm\n,[rsi+16*\n]
     .endr
     pand xmm0,xmm1
     pand xmm2,xmm3
     pand xmm0,xmm2
     pmovmskb ecx,xmm0
     inc cx
-    jz .Lcmp_narrow
-    # The first difference is in this block, so resolve it in order.
-    mov r10d,64
-    jmp .Lcmp_prefix
-.Lcmp_remainder:
+    jnz .Lcmp_group_diff
+    add rsi,64
+    cmp rsi,r8
+    jbe .Lcmp_more
+    add rdi,rsi
+    lea r10,[r8+64]
+    sub r10,rsi
+    jz .Lcmp_equal
     cmp r10,16
     jb .Lcmp_final
+    jmp .Lcmp_prefix
+.Lcmp_group_diff:
+    # Only the failing group needs another pass in address order.
+    add rdi,rsi
+    mov r10d,64
     jmp .Lcmp_prefix
 .Lcmp_detect:
     push rbx
