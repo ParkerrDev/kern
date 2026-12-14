@@ -230,7 +230,7 @@ def templates(folder,name):
         raise ValueError("previous arm templates changed")
 
 
-def build(destination, *, cross=False, **flags):
+def build(destination, *, cross=False, debug_root=ROOT, **flags):
     if cross and selected_revision(flags) not in CROSS:
         raise ValueError("cross builds require a revision with pinned ARM templates")
     with tempfile.TemporaryDirectory() as name:
@@ -241,8 +241,8 @@ def build(destination, *, cross=False, **flags):
             templates(folder,version)
         flags = ["--defsym","ENABLE_ARM=1"] if cross else []
         obj = "build/cross.o" if cross else "build/kern.o"
-        # Keep the debug directory identical to an ordinary build in this checkout.
-        subprocess.run(["as", "--64", "-g", *flags, f"--debug-prefix-map={folder}={ROOT}",
+        # The default matches a local build. Replay uses a fixed DWARF directory.
+        subprocess.run(["as", "--64", "-g", *flags, f"--debug-prefix-map={folder}={debug_root}",
                         "src/kern.s", "-o", obj], cwd=folder, check=True, timeout=30)
         subprocess.run(["ld", "-z", "noexecstack", obj, "-o", "kern"],
                        cwd=folder, check=True, timeout=30)

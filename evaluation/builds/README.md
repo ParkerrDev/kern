@@ -18,9 +18,17 @@ python3 -B -m evaluation.builds.prior_compiler --tails build/kern-before-startup
 python3 -B -m evaluation.builds.startup --collect build/tails/collection --out build/startup-local.json
 ```
 
-## Reproduce
+## Replay the recorded builds
 
 Run from the repository root as a regular user on Linux x86-64. Use Python 3.11 or newer, a kernel with pidfd support, GNU as and ld, system OpenSSL and glibc link inputs, and IPv4 and IPv6 loopback. The HTTP workload needs the pinned Z3 executable beside the compiler under `.venv/bin/z3`. The [offline package](../../packaging/README.md) supports that layout.
+
+Run `python3 -B -m evaluation.builds.replay` from a newer checkout. This requires GNU make, patch and objcopy, Clang with AArch64 support, and `qemu-aarch64-static`. The command restores the recorded compiler sources and [Makefile](history/startup-Makefile) in a private temporary directory. It checks all 80 plans and 64 build observations before assembling the two compilers and running the build tests. Any mismatch stops replay. The working compilers and the recorded measurements stay unchanged.
+
+The original cross-compilers embedded the absolute build directory in their debug information. The [identity table](history/startup-compilers.json) pairs each of 17 historical executable hashes with a second build that records `.` as its directory. The [generator](identities.py) requires the original directory and toolchain. It checks the original executable against the corresponding measurement, then compares both executables after removing debug information and the build ID. Reproduce the table in that original directory with `python3 -B -m evaluation.builds.identities | cmp - evaluation/builds/history/startup-compilers.json`. Elsewhere, replay checks the original measurement hash, the full rebuilt file with a fixed directory and its stripped hash. The table still depends on the original comparison and matching tool versions.
+
+## Collect on the matching revision
+
+The commands below operate on the current source tree. Run them on [the measured revision](https://github.com/ParkerrDev/kern/commit/d350e55). A changed compiler requires a separate plan review and a fresh study. The live runner rejects a stale inventory.
 
 ```sh
 python3 -B -m evaluation.builds

@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from . import prior_compiler, replay
+from evaluation.builds import identities, prior_compiler, replay
 
 
 class Replay(unittest.TestCase):
@@ -14,6 +14,16 @@ class Replay(unittest.TestCase):
         with patch.object(Path, "read_bytes", return_value=b"truncated"):
             with self.assertRaisesRegex(ValueError, "snapshot changed"):
                 prior_compiler.startup_sources()
+
+    def test_identity_links(self):
+        for name in prior_compiler.CROSS:
+            self.assertEqual(identities.pinned(name)["recorded"], identities.recorded(name))
+        with patch.object(identities, "recorded", return_value="0"*64):
+            with self.assertRaisesRegex(ValueError, "recorded compiler changed"):
+                identities.pinned("tails")
+        with patch.object(Path, "read_bytes", return_value=b"{}"):
+            with self.assertRaisesRegex(ValueError, "identity file changed"):
+                identities.pinned("tails")
 
     def test_original_tree_and_edits(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -13,7 +13,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from evaluation.builds import cold, proof_edit, inventory
+from evaluation.builds import cold, proof_edit, inventory, identities
 
 from evaluation.builds import (CHECKS, EDITS, HERE, LOCK, ROOT, STATES, canonical, checked, digest, expand,
                                edit, project_files, read, sha, source)
@@ -454,9 +454,12 @@ class Receipts(unittest.TestCase):
                                  b[stage]["oracle"])
         with tempfile.TemporaryDirectory() as tmp:
             compiler = Path(tmp)/"kern-cross"
-            actual = build_prior(compiler, cross=True, **{revision:True})
+            expected = identities.pinned(revision)
             runs = json.loads((HERE.parent/f"evidence/micro-{cpu_trial}.json").read_bytes())
-            self.assertEqual({run["hashes"]["kern-cross"] for run in runs}, {actual})
+            self.assertEqual({run["hashes"]["kern-cross"] for run in runs}, {expected["recorded"]})
+            actual = build_prior(compiler, cross=True, debug_root=".", **{revision:True})
+            self.assertEqual(actual, expected["portable"])
+            self.assertEqual(identities.executable_digest(compiler), expected["stripped"])
             subprocess.run([compiler,"check","examples/sequences.kn","--no-solver"],
                            cwd=ROOT,capture_output=True,check=True,timeout=10)
 

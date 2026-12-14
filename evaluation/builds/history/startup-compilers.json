@@ -1,0 +1,87 @@
+{
+  "bits": {
+    "portable": "d16c2f3aec8f70fa62673262d9681cac369e9354b7a648dcc8d31283c140ad13",
+    "recorded": "a6640f0540dc5dbc9c28f1dc6ba2048e5a0b406e3b2405f60d49c4b505fcf5c5",
+    "stripped": "ddc9f24fef329300525074a8b40a85029dca65ab79181eb2bf85d3d03fde0499"
+  },
+  "decimal": {
+    "portable": "2faeaa34d386e0757681c9f4a6058086ee4c7f84ca5830b430fb1f364b3af72e",
+    "recorded": "ce2c5a6c3a710441cdcf7e43c0ebb40ef86b5afa0e168befaf036c34e24da90f",
+    "stripped": "763706a06cf06c0f62a31cc968a7b99bea4f9e9259dfd022d8643682d23af225"
+  },
+  "edges": {
+    "portable": "c364eb5a0edacfca9542ce8b278e5d4ca6f846256093d2dc4d7aace3b6f0a0a3",
+    "recorded": "f13bd24f49b86f3fbd547c225a4434e35526fb96a4a397729611e9dd4daaf43b",
+    "stripped": "2f9a4ab284458ee9500c42b7fb817381c3df8d563a83b71dc380739ec841aaa6"
+  },
+  "fields": {
+    "portable": "5ffed1f9af8e39c591cab47f903d6aff3dd6cf7a442239257067871d697a1539",
+    "recorded": "70421b5752f3e9884a305970b0daa240e45f376457b44c8b7c3830ce249c5584",
+    "stripped": "7c279d363953c7fe1a0ab291325008b736efd2f526dc67ee0c6735dddac6c373"
+  },
+  "gather": {
+    "portable": "ceeddbabde76477e0a844eda12da43c189320756ad5eb361728747ea1816788e",
+    "recorded": "02352f3ddf9b722afcc39f16583de2e05e8409ed6899b13d2aae6880acb8ef66",
+    "stripped": "a6db0550f0fcdba3c8ab021a857bd94572f170f95eb1ba5b8cf3c5101242e3f8"
+  },
+  "lanes": {
+    "portable": "80b7178ab831e7270a11ce596371fe0dea594c53fa90497d39a9fb480618ad81",
+    "recorded": "94d9a90b698e359d49f634267a47d5842707fb5cd7e44e65978f6e5df15df3dc",
+    "stripped": "d712bf025ea2ea5e251aad17413ba19cfa3569d46534c79df32d36126fd54f5c"
+  },
+  "lex": {
+    "portable": "09283b17eb3998150423ee967fa3d531b897eeddf1bf585bc5064388d792c541",
+    "recorded": "88d67d8afb99bba0d093a077061309483b29e43d228a103eb90ac1359b0700ce",
+    "stripped": "d76268a909b0be2223fcb9720609e16d5b8615918b46439fa44afa4f598220c3"
+  },
+  "maps": {
+    "portable": "75c18a249020ee5d1bfe59675c201c006135a43a91b24eee8159130ed7643447",
+    "recorded": "fce02ceff7f3ab883c2ac60cb3bb84ee5d09f74ff67758d3d02fb3036add3277",
+    "stripped": "a8c7fd39d372d2a97fc751ad845ce48adeff5e89229f4128f91ad735b3339920"
+  },
+  "names": {
+    "portable": "c33681ad8199ea6d389fa3dfb229c2d51780263442d5725fe81c5c4c29757ded",
+    "recorded": "9c0ea996581ff285e221b5b1de12b5fc35df788ddef2f05fb2db78efdb5945e0",
+    "stripped": "437f4077a0250ca08927dceda9c12acd8ce2206a57111440a92d7d248c942fa8"
+  },
+  "order": {
+    "portable": "97917a44299d8fc5743439fdca542787117d629e6cad8f4ce734e9e08d42f8ee",
+    "recorded": "9185479085c638e8eb5068d88c01e9854caa6a1ba00f633251e9ed6713e2b9a4",
+    "stripped": "54514642e235a50f537279a80928604e88cde601779aebcf3cdae67fff53aaa9"
+  },
+  "owed": {
+    "portable": "f1841294493302df15423530762bbf8eaad6a66289e878e218d785c93dd73ffd",
+    "recorded": "ad8691f6271b992c735b518c0340e65de45409a8b4e07d37cdd6c45805fd7283",
+    "stripped": "88d58c133edff7571a9e8e2bfe95ee4ccc991751152484ea5679986b30483056"
+  },
+  "pool": {
+    "portable": "b4d8e9ddcf0877b95fd8da967b826af89b711c729c0eae81e37eb212cc8a3d27",
+    "recorded": "f8ee70b28c8640f4b1f692b5b92b8622776e75ba416309ff7f0946ac01924b5b",
+    "stripped": "c6c04d3e845272941518986e9cad2297e9fc63ceeca97aea7733e056f677db91"
+  },
+  "probe": {
+    "portable": "7e3b7a669cd9a329dbd7b4fd26c4a1d396525d02486feefc7e761fe7510819b2",
+    "recorded": "50a4724a9b61aa085762a94c19774a871959f27dca39330691f096e29f2b8a4c",
+    "stripped": "f6e184d6999f10c2e1661adb4d1553304e91e83f109a6727deabe5d043c97b4d"
+  },
+  "radix": {
+    "portable": "b129a6e5648228c9f6c01d5ecb74fcc18f5eb870bfa7ec5f5d239a6ade7ec9e6",
+    "recorded": "cae072107605ce91a7badb6bec5003b7ee30c886f45786fb0fde40e937fa330d",
+    "stripped": "53cc69ea53916875144133ece385054c7b46d124a25d64c46bb298972c46e3ea"
+  },
+  "seek": {
+    "portable": "f02a031dce0fbf3679ccf70b58ae3eaf6ba9df68b6c49b294b7115e7bf92215e",
+    "recorded": "d6c33f8e5ab078c99d49f121e544cf741fabd7f356c86f03159b558f4f63cb12",
+    "stripped": "b02f450806019761ffce61579fa44f7a1a4a9683132b415820d8e0c21cdeb27d"
+  },
+  "slices": {
+    "portable": "1a364c6d6b15d13151004a5a7b5c5e2faed8ec52e418c0f5c4733684dc1e141e",
+    "recorded": "387786b5067b38bee0554c7c90eae1292311d5395ec7ca1a053851337ece296f",
+    "stripped": "8eef8062f1332bc479bc2c43d2fbd5ad4ba8b148cbbf5e679a40679adec4f5b0"
+  },
+  "tails": {
+    "portable": "144c787531c415eb58b55ea0eacbcb534722a4f6fff032ee1a664b14e432e2fa",
+    "recorded": "a6cee9db492834bbb350805dc2b407b0e3438a21212e710e33a89bb56820c820",
+    "stripped": "606807459798131ac629688c5c29779b3cd78db943051f9ba1b312672d90f328"
+  }
+}
