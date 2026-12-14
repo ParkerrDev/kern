@@ -715,6 +715,97 @@ tx_sadbytes:
     ret
 tx_sadbytes_end:
 
+# One read-only slice: rdi base, rsi capacity, rdx start, rcx length.
+# Return the absolute end of the longest well-formed UTF-8 prefix, so a
+# valid slice returns start+length. Blocks of 16 ASCII bytes are skipped
+# with SSE2. A multibyte sequence must be complete, shortest-form, below
+# U+110000 and outside the surrogates (Unicode table 3-7).
+tx_utf8:
+    sub rsi,rdx
+    jb 9f
+    cmp rcx,rsi
+    ja 9f
+    add rdi,rdx
+    mov r8,rdx
+    mov r11,rdi
+    lea r9,[rdi+rcx]
+1:  mov rax,r9
+    sub rax,rdi
+    jz 8f
+    cmp rax,16
+    jb 2f
+    movdqu xmm0,[rdi]
+    pmovmskb eax,xmm0
+    test eax,eax
+    jnz 3f
+    add rdi,16
+    jmp 1b
+3:  bsf eax,eax
+    add rdi,rax
+    jmp 4f
+2:  cmp byte ptr [rdi],0x80
+    jae 4f
+    inc rdi
+    jmp 1b
+4:  movzx eax,byte ptr [rdi]
+    mov r10,r9
+    sub r10,rdi
+    mov edx,0x80
+    mov esi,0xbf
+    cmp eax,0xc2
+    jb 8f
+    cmp eax,0xe0
+    jb 5f
+    cmp eax,0xf0
+    jb 6f
+    cmp eax,0xf4
+    ja 8f
+    mov ecx,0x90
+    cmp eax,0xf0
+    cmove edx,ecx
+    mov ecx,0x8f
+    cmp eax,0xf4
+    cmove esi,ecx
+    mov ecx,3
+    jmp 7f
+6:  mov ecx,0xa0
+    cmp eax,0xe0
+    cmove edx,ecx
+    mov ecx,0x9f
+    cmp eax,0xed
+    cmove esi,ecx
+    mov ecx,2
+    jmp 7f
+5:  mov ecx,1
+7:  cmp r10,rcx
+    jbe 8f
+    movzx eax,byte ptr [rdi+1]
+    sub eax,edx
+    sub esi,edx
+    cmp eax,esi
+    ja 8f
+    cmp ecx,2
+    jb 10f
+    movzx eax,byte ptr [rdi+2]
+    and eax,0xc0
+    cmp eax,0x80
+    jne 8f
+    cmp ecx,3
+    jb 10f
+    movzx eax,byte ptr [rdi+3]
+    and eax,0xc0
+    cmp eax,0x80
+    jne 8f
+10: lea rdi,[rdi+rcx+1]
+    jmp 1b
+8:  sub rdi,r11
+    lea rax,[rdi+r8]
+    xor edx,edx
+    ret
+9:  mov edx,-1
+    ret
+tx_utf8_end:
+
 # New read-only slices return all 64 result bits and a separate status.
 # rdi, rsi, rdx and rcx, r8, r9 each hold base, capacity, start.
 # r10 is the length and r11 the optional shared feature byte.

@@ -103,8 +103,9 @@
 .equ T_PUT32S,377
 .equ T_RADIX64,378
 .equ T_SADBYTES,379
-.equ T_GLOBAL,380
-.equ T_RECORD,381
+.equ T_UTF8,380
+.equ T_GLOBAL,381
+.equ T_RECORD,382
 .equ UWORD,2
 .equ F32,3
 .equ F64,4
@@ -272,6 +273,7 @@ keywords:
 .Lkeys_u:
     keyword T_U64,u64
     keyword T_USHR,ushr
+    keyword T_UTF8,utf8
     .byte 0
 .Lkeys_v:
     keyword T_VAR,var

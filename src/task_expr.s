@@ -334,6 +334,8 @@ t_atom:
     je .Lta_num
     cmp r12,T_SADBYTES
     je .Lta_builtin
+    cmp r12,T_UTF8
+    je .Lta_builtin
     cmp r12,T_PARSE64S
     je .Lta_builtin
     cmp r12,T_PARSE64
@@ -785,6 +787,7 @@ t_args:
     .asciz "biriii"                # terminated fields into a distinct byte buffer
     .asciz "biciii"                # sorted output and a distinct mutable input
     .asciz "ririi"                 # sum of absolute byte differences
+    .asciz "rii"                   # end of the longest UTF-8 prefix
 .text
 t_builtin:
     save
@@ -844,7 +847,11 @@ t_try_builtin:
     jne 6f
 5:  mov qword ptr [t_argv_used],1
 6:
-    cmp r12,T_SADBYTES
+    cmp r12,T_UTF8
+    jne 6f
+    mov r12d,34
+    jmp 7f
+6:  cmp r12,T_SADBYTES
     jne 6f
     mov r12d,33
     jmp 7f

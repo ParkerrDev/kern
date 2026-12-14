@@ -559,6 +559,92 @@ op_TSADBYTES:
 9:  mov w1,#-1
     ret
 
+// One read-only slice: x0 base, x1 capacity, x2 start, x3 length.
+// Same result and status as tx_utf8. UMAXV finds a 16-byte block with a
+// byte at or above 0x80, which is then checked one sequence at a time.
+op_TUTF8:
+    subs x1,x1,x2
+    b.lo 9f
+    cmp x3,x1
+    b.hi 9f
+    add x4,x0,x2
+    mov x5,x4
+    add x6,x4,x3
+1:  sub x7,x6,x4
+    cbz x7,8f
+    cmp x7,#16
+    b.lo 2f
+    ldr q0,[x4]
+    umaxv b1,v0.16b
+    umov w7,v1.b[0]
+    tbnz w7,#7,2f
+    add x4,x4,#16
+    b 1b
+2:  ldrb w7,[x4]
+    tbnz w7,#7,4f
+    add x4,x4,#1
+    b 1b
+4:  sub x3,x6,x4
+    mov w0,#0x80
+    mov w1,#0xbf
+    cmp w7,#0xc2
+    b.lo 8f
+    cmp w7,#0xe0
+    b.lo 5f
+    cmp w7,#0xf0
+    b.lo 6f
+    cmp w7,#0xf4
+    b.hi 8f
+    cmp x3,#4
+    b.lo 8f
+    cmp w7,#0xf0
+    b.ne 41f
+    mov w0,#0x90
+41: cmp w7,#0xf4
+    b.ne 42f
+    mov w1,#0x8f
+42: mov x3,#3
+    b 7f
+6:  cmp x3,#3
+    b.lo 8f
+    cmp w7,#0xe0
+    b.ne 61f
+    mov w0,#0xa0
+61: cmp w7,#0xed
+    b.ne 62f
+    mov w1,#0x9f
+62: mov x3,#2
+    b 7f
+5:  cmp x3,#2
+    b.lo 8f
+    mov x3,#1
+7:  ldrb w7,[x4,#1]
+    sub w7,w7,w0
+    sub w1,w1,w0
+    cmp w7,w1
+    b.hi 8f
+    cmp x3,#2
+    b.lo 10f
+    ldrb w7,[x4,#2]
+    and w7,w7,#0xc0
+    cmp w7,#0x80
+    b.ne 8f
+    cmp x3,#3
+    b.lo 10f
+    ldrb w7,[x4,#3]
+    and w7,w7,#0xc0
+    cmp w7,#0x80
+    b.ne 8f
+10: add x4,x4,x3
+    add x4,x4,#1
+    b 1b
+8:  sub x4,x4,x5
+    add x0,x2,x4
+    mov w1,#0
+    ret
+9:  mov w1,#-1
+    ret
+
 // x0..x2 and x3..x5 are base, capacity, start. x6 is the byte count.
 // The 64-byte filter only skips equal blocks. Rescan the first
 // unequal block in memory order, including an unaligned final tail.

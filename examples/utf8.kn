@@ -1,0 +1,31 @@
+# Check that standard input is UTF-8. Print the byte offset of the first
+# byte that is not part of a well-formed sequence and exit 1, or exit 0.
+# A read can end inside a character, so up to three unchecked bytes move
+# to the front of the buffer and join the next read.
+task {
+  buf data[65536];
+  proc main() {
+    var kept=0;
+    var seen=0;
+    var n=read(0,data,kept,len(data)-kept);
+    while n>0 {
+      let used=kept+n;
+      let end=utf8(data,0,used);
+      if used-end>3 {
+        number(1,seen+end);
+        byte(1,10);
+        return 1;
+      }
+      kept=used-end;
+      copybytes(data,0,data,end,kept);
+      seen=seen+end;
+      n=read(0,data,kept,len(data)-kept);
+    }
+    if kept>0 {
+      number(1,seen);
+      byte(1,10);
+      return 1;
+    }
+    return 0;
+  }
+}

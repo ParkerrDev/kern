@@ -1,0 +1,66 @@
+# Text
+
+Kern text is UTF-8 bytes in task storage. A task keeps text in a byte `buf` and names one piece of it with a start offset and a byte length. Command-line arguments, file and stream input, decoded string fields and table text cells all use this form, so one set of byte operations works on every source.
+
+```kern
+task {
+  buf line[4096];
+  proc main() {
+    try let n=arg(1,line) else { return errno(); }
+    if utf8(line,0,n)!=n { fail("argument is not UTF-8"); }
+    number(1,n-countbyte(line,0,n,32));
+    byte(1,10);
+    return 0;
+  }
+}
+```
+
+This prints the number of bytes in the first argument that are not spaces, after rejecting an argument that is not UTF-8.
+
+## Validate at the boundary
+
+`utf8(b,start,n)` returns the absolute offset just past the longest well-formed UTF-8 prefix of the slice. A valid slice returns `start+n`, so `utf8(b,i,n)==i+n` is the validity test. Like `findbyte`, the result is an absolute offset and can equal the capacity.
+
+| Bytes | Result with start 0 | Reason |
+| --- | --- | --- |
+| `68 c3 a9` | 3 | `hé` is valid |
+| `61 80` | 1 | A continuation byte cannot start a character |
+| `c0 80` | 0 | Overlong encoding of U+0000 |
+| `ed a0 80` | 0 | U+D800 is a surrogate |
+| `f4 90 80 80` | 0 | Above U+10FFFF |
+| `61 e6 97` | 1 | The last character is incomplete |
+
+The rules are those of Unicode table 3-7: every sequence is complete, uses its shortest form, stays below U+110000 and avoids the surrogates. The result is the same position that Rust reports as `valid_up_to` and Python as the start of a strict decoding error. The slice rules match the other byte operations. The buffer may be a shared borrow. A negative start, a start beyond the capacity or a length that does not fit stops the task. An empty slice may start at the capacity.
+
+Validate once where bytes enter the program. Afterwards a slice that starts and ends on character boundaries is valid text. A byte below 0x80 or at or above 0xC0 starts a character. Bytes from 0x80 through 0xBF continue one.
+
+### Streams
+
+A read can end inside a character. When `utf8` stops within three bytes of the end of the data read so far, those bytes may be the start of a character that the next read completes. Move them to the front of the buffer and read again. At the end of input any bytes still held are an error. The [stream checker](../examples/utf8.kn) prints the offset of the first bad byte this way and accepts arbitrary read sizes.
+
+```sh
+./kern build examples/utf8.kn --io -o build/utf8
+printf 'ab\355\240\200' | build/utf8
+```
+
+This prints 2 and exits 1.
+
+## Many text values
+
+Keep many values, such as the text cells of a table column or the strings decoded from a record stream, in one arena: append their bytes to a single `buf` and keep each value as two word slots, its start and its byte length. Use length -1 for null. Empty text has length 0 and is distinct from null. A value never needs a terminator, so text can contain any character, including U+0000 when the source allows it.
+
+## Working with text
+
+| Need | Operation |
+| --- | --- |
+| Find a byte or an ASCII character | `findbyte`, `rfindbyte`, `countbyte` |
+| Find a substring | `findbytes` |
+| Compare or sort | `cmpbytes` orders by bytes, which is also code point order for valid UTF-8 |
+| Build output | `put` for literals, `putnum` for numbers, `copybytes` for slices |
+| Count characters | Count the bytes that start a character |
+
+Each operation takes the buffer, an offset and a byte count, and checks the range before it touches memory.
+
+## Speed
+
+The helper on each target skips blocks of 16 ASCII bytes: SSE2 on x86-64 and NEON on AArch64. A byte at or above 0x80 sends that block through the sequence checks one character at a time. See the [ABI notes](../native/task/abi.md#utf-8-prefixes) and the [tests](../tests/text.py), which compare every one and two byte string, a grid of three and four byte strings and 20,000 random strings with Python's strict decoder on both targets.

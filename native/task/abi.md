@@ -164,6 +164,10 @@ The compare inputs are two triples (base, capacity, offset) and one shared count
 
 SSE2 uses volatile xmm0 through xmm4, AVX2 uses ymm0 through ymm5, and NEON uses v0 through v7. All vector accesses stay inside the requested slice. Signed addition checks the overflow flag after every word. Modular addition can regroup eight lanes and then add a scalar tail. The [guarded tests](../../tests/slices.py) verify that the instructions under test appear exactly once per image in both profiles.
 
+## UTF-8 prefixes
+
+`utf8` uses the word sum's inputs: base, capacity, start and byte count in rdi, rsi, rdx and rcx or x0 through x3. The value is the absolute end of the longest well-formed prefix. The status is 0, or -1 for a malformed slice, which stops the task. The x86-64 helper tests 16 bytes at a time with `pmovmskb` and uses xmm0. The AArch64 helper uses `umaxv` with v0 and v1. Neither reads outside the slice. A block with a byte at or above 0x80 is checked sequence by sequence against Unicode table 3-7.
+
 ## Absolute byte differences
 
 `sadbytes` uses the same two triples and shared count as comparison. It needs no feature byte. The x86-64 helper applies SSE2 `psadbw` to complete 16-byte blocks and accumulates two 64-bit sums. AArch64 uses `uabd` and `uaddlv` with a maximum block total of 4,080. Both handle the last 0 through 15 pairs individually. The task storage limit of 2^29 bytes bounds the total by 255 times 2^29, below 2^37. Neither slice is modified.

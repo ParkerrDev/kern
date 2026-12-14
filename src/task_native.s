@@ -15,6 +15,7 @@ t_countbyte: .quad 0
 t_findbytes: .quad 0
 t_cmpbytes: .quad 0
 t_sadbytes: .quad 0
+t_utf8: .quad 0
 t_sum64: .quad 0
 t_wrap_sum64: .quad 0
 t_parse64: .quad 0
@@ -422,6 +423,8 @@ t_adapter:
     je .Ladapter_radix64
     cmp edi,34
     je .Ladapter_sadbytes
+    cmp edi,35
+    je .Ladapter_utf8
     cmp edi,26
     jb 1f
     call t_pool_operation
@@ -622,6 +625,7 @@ byte_helper put32s,TPUT32S
 byte_helper radix64,TRADIX64
 byte_helper reset32,TRESET32
 byte_helper sadbytes,TSADBYTES,.Ladapter_slice
+byte_helper utf8,TUTF8,.Ladapter_slice
 byte_helper cmpbytes,TCMPBYTES,.Ladapter_slice,1
 byte_helper sum64,TSUM64,.Ladapter_slice
 byte_helper wrap_sum64,TWRAP_SUM64,.Ladapter_slice

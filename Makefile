@@ -471,6 +471,10 @@ task-test: kern kern-cross
 	python3 tests/tasks.py
 	python3 tests/task_io.py
 
+.PHONY: text-test
+text-test: kern kern-cross
+	python3 -B tests/text.py
+
 grep-test: build/lgrep build/lgrep.arm
 	python3 tests/lgrep.py build/lgrep --full
 	python3 tests/lgrep.py build/lgrep.arm --emulate --full
