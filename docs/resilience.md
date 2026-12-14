@@ -55,13 +55,33 @@ With a stable original and no new faults during the read, [the proof](../proofs/
 ## Outliers
 
 ```sh
-./kern build examples/anomaly.kn --strict --laws examples/anomaly.laws.kn -o build/anomaly
+./kern build examples/anomaly.kn --strict --laws examples/outlier.laws.kn -o build/anomaly
 ./build/anomaly 99 100 101 103
 ./build/anomaly 99 100 101 104
 ./build/anomaly 99 100 101 2147483648
 ```
 
 The three outputs are `0`, `1` and `-1`. The first three arguments form the baseline. The program computes its median, then the median absolute distance from that center. It flags the fourth argument only when its distance exceeds three times that spread. With zero spread any departure is flagged. Outside the signed 32-bit application domain it reports invalid data. The multiplier is an example policy, with no assumed noise distribution or promised false positive rate.
+
+### What can one bad reading hide?
+
+Suppose two trusted readings are 100 and 101. Whatever the third reading is, the program cannot accept a new sample below 97 or above 104. Both limits are attainable. A third reading of 99 lets 97 pass, and a third reading of 102 lets 104 pass. If the trusted readings agree, only that same value can pass.
+
+In general, for two trusted readings `a ≤ b`, an accepted sample lies in `[a - 3*(b-a), b + 3*(b-a)]`. The center must be between the two readings and the spread cannot exceed their distance. This bound assumes the program receives the two trusted readings intact and executes correctly.
+
+The [Kern laws](../examples/outlier.laws.kn) check this bound for every position of the third reading. They also specify the exact result independently of the nested median calculation. In a sorted triple, the absolute deviations are zero and the two gaps on either side of the middle reading. The smaller gap sets the spread. One law for each possible middle position and one for invalid inputs suffice to [rule out any second answer](law-coverage.md). The [Lean proof](../proofs/Outlier.lean) derives the gap formula, bound and attainable endpoints over mathematical integers. The endpoints are attainable in the program when the witnesses fit the signed 32-bit domain.
+
+The [earlier laws](../examples/anomaly.laws.kn) check several special cases. Changing the multiplier to two passes those checks but incorrectly flags 103 for the baseline 99, 100, 101. The new laws reject the change. Run the checks on x86-64 Linux with the pinned solver, Lean and `qemu-aarch64-static` installed.
+
+```sh
+make kern kern-cross
+python3 -B tests/resilience.py
+.venv/bin/python -B tests/law_coverage.py
+lean -j1 -DwarningAsError=true proofs/Outlier.lean
+python3 -B tests/outlier.py
+```
+
+The [two-target test](../tests/outlier.py) checks that the strict and ordinary binaries are byte-identical per target. Each matched the [sorting oracle](../evaluation/numeric/oracle.py) on 1,043 public readings and 33 extra threshold and tie cases, using native x86-64 and emulated ARM64. On this constructed sample the policy flagged four of eight valid extremes. Two of eleven injected errors passed, two were flagged and seven were invalid. These counts describe the [test inputs](../evaluation/numeric/generate.py) only.
 
 ## File integrity
 

@@ -46,6 +46,18 @@ class Laws(unittest.TestCase):
         self.assertEqual(witness["applicable"], [3])
         self.assertTrue(all(n % 2 for n in witness["outputs"]))
 
+    def test_outlier_policy(self):
+        program = Path("examples/anomaly.kn").read_bytes()
+        laws = Path("examples/outlier.laws.kn").read_bytes()
+        # The three middle positions and invalid branch suffice on their own.
+        result = self.check(program, laws[:laws.index(b"never far_ab")])
+        self.assertEqual(result["laws"], 4)
+        self.assertEqual(self.check(program, laws)["laws"], 7)
+        missing = laws[:laws.index(b"law invalid")]
+        witness = self.check(program, missing, "ambiguous")
+        self.assertEqual(witness["applicable"], [])
+        self.assertTrue(any(n < -2**31 or n >= 2**31 for n in witness["inputs"]))
+
     def test_range(self):
         limits = Path("examples/ceiling.laws.kn").read_bytes()
         original = Path("bench/compact/clamp.kn").read_bytes()

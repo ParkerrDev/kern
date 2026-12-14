@@ -89,7 +89,7 @@ class Resilience(unittest.TestCase):
 
     def test_anomaly_policy(self):
         run("./kern", "build", "examples/anomaly.kn", "--laws",
-            "examples/anomaly.laws.kn", "--strict", "-o", self.bin)
+            "examples/outlier.laws.kn", "--strict", "-o", self.bin)
         rng = Random(24)
         cases = [(99, 100, 101, x) for x in (96, 97, 100, 103, 104)]
         cases += [(5, 5, 5, 6), (5, 5, 5, 5), (MIN, 1, 1, 1), (1, 1, 1, MAX),
@@ -102,6 +102,18 @@ class Resilience(unittest.TestCase):
             valid = all(-2**31 <= n < 2**31 for n in case)
             expected = int(abs(x-center) > 3*mad) if valid else -1
             self.assertEqual(int(run(self.bin, *map(str, case)).stdout), expected)
+
+    def test_threshold_change(self):
+        source = Path("examples/anomaly.kn").read_text()
+        self.assertEqual(source.count("3*mad"), 1)
+        self.src.write_text(source.replace("3*mad", "2*mad"))
+        # The status range and special cases alone do not determine the threshold.
+        run("./kern", "build", self.src, "--strict", "--laws",
+            "examples/anomaly.laws.kn", "-o", self.bin)
+        self.assertEqual(run(self.bin, "99", "100", "101", "103").stdout, b"1\n")
+        p = run("./kern", "check", self.src, "--strict", "--laws",
+                "examples/outlier.laws.kn", expected=1)
+        self.assertIn(b"E34", p.stderr)
 
     def test_fold_summary_keeps_branch_guard(self):
         # The contract of count cannot be asserted for an invalid argument

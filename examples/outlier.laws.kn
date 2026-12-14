@@ -1,0 +1,19 @@
+# For an ordered triple the spread is the smaller gap beside the middle.
+law middle(a:i32,b:i32,c:i32,x:i32) req min(a,c)<=b<=max(a,c) =
+  main(a,b,c,x)==int(max(b-x,x-b)>3*min(b-min(a,c),max(a,c)-b))
+law first(a:i32,b:i32,c:i32,x:i32) req min(a,c)<=b<=max(a,c) =
+  main(b,a,c,x)==int(max(b-x,x-b)>3*min(b-min(a,c),max(a,c)-b))
+law last(a:i32,b:i32,c:i32,x:i32) req min(a,c)<=b<=max(a,c) =
+  main(a,c,b,x)==int(max(b-x,x-b)>3*min(b-min(a,c),max(a,c)-b))
+
+law invalid(a,b,c,x) req min(min(a,b),min(c,x)) < -2147483648 ||
+                           max(max(a,b),max(c,x)) > 2147483647 =
+  main(a,b,c,x)==-1
+
+# Any pair of trusted readings bounds the unflagged interval.
+never far_ab(a:i32,b:i32,c:i32,x:i32) = main(a,b,c,x)==0 &&
+  max(min(a,b)-x,x-max(a,b))>3*(max(a,b)-min(a,b))
+never far_ac(a:i32,b:i32,c:i32,x:i32) = main(a,c,b,x)==0 &&
+  max(min(a,b)-x,x-max(a,b))>3*(max(a,b)-min(a,b))
+never far_bc(a:i32,b:i32,c:i32,x:i32) = main(c,a,b,x)==0 &&
+  max(min(a,b)-x,x-max(a,b))>3*(max(a,b)-min(a,b))
