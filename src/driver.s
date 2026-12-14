@@ -136,6 +136,19 @@ _start:
     jmp .Lopt
 .Lnot_json:
     mov rdi,r14
+    mov esi,offset include_flag
+    call streq
+    jne .Lnot_include
+    cmp qword ptr [include_root],0
+    jne help
+    cmp r13,r12
+    jae help
+    mov rax,[rsp+r13*8+8]
+    mov [include_root],rax
+    inc r13
+    jmp .Lopt
+.Lnot_include:
+    mov rdi,r14
     mov esi,offset batch_flag
     call streq
     jne .Lnot_batch
@@ -627,6 +640,13 @@ compile_file:
     test rax,rax
     js io_error
     mov rdi,rax
+    cmp qword ptr [include_root],0
+    je .Lsingle_source
+    cmp qword ptr [laws_only],0
+    jne .Lsingle_source
+    call include_source
+    jmp .Lsource_ready
+.Lsingle_source:
     call protect_source
     mov esi,offset source
 1:  xor eax,eax
@@ -642,6 +662,7 @@ compile_file:
     jmp 1b
 2:  mov eax,3
     syscall
+.Lsource_ready:
     mov word ptr [rsi],0
     call map_input
     cmp qword ptr [session_page],0
@@ -756,3 +777,5 @@ check_input_path:
     jne 2f
     error "E07 output would overwrite source"
 2:  ret
+
+.include "src/include.s"
