@@ -14,6 +14,7 @@ PROGRAM = """task {
   proc at(i) { number(1,i); return i; }
   proc main() {
     if argc()==2 {
+      copybytes(a,0,b,0,0);
       number(1,cmpbytes(a,0,b,0,0));
       number(1,sadbytes(a,0,b,0,0));
       number(1,sum64(a,0,0));
@@ -67,6 +68,15 @@ protect:
     mov eax,10
     syscall
     ret
+copy_impl:
+    mov r10,[rsp+8]
+    lea r11,[rip+copy_hint]
+    jmp block8
+.global copy_plain
+copy_plain:
+    mov r10,[rsp+8]
+    xor r11d,r11d
+    jmp block8
 sort_words:
     mov r10,[rsp+8]
     mov r11,[rsp+16]
@@ -108,6 +118,8 @@ protect:
     mov x8,#226
     svc #0
     ret
+copy_impl:
+    b block8
 sort_words:
     b block6
 scan_impl:
@@ -144,13 +156,13 @@ status:
 
 def protected(work,arch,runner,images):
     arm = arch=="aarch64"
-    names = ("cmpbytes","sum64","wrap_sum64","parse64","parse64s","findbyte","radix64","sadbytes")
+    names = ("cmpbytes","sum64","wrap_sum64","parse64","parse64s","findbyte","radix64","sadbytes","copybytes")
     if arm:
         blocks = template_blocks(work,["T"+name.upper() for name in names])
     else:
         code = (ROOT/"native/task/runtime.s").read_text()
     clang = ["clang","--target="+arch+"-linux-gnu","-c"]
-    entry = ".text\n.global _start, protect, compare_impl, checked, modular, decimal, fields, scan_impl, sort_words, sad_impl\n"+ENTRY[arch]
+    entry = ".text\n.global _start, protect, compare_impl, checked, modular, decimal, fields, scan_impl, sort_words, sad_impl, copy_impl\n"+ENTRY[arch]
 
     def run(*args):
         subprocess.run(args,cwd=work,timeout=30,check=True)
@@ -219,6 +231,40 @@ def compile_task(work,arch,code,opt,error=None):
     return result
 
 
+def copy_sites(work,opt):
+    # The pool pointer and stream continuation must never share the hint.
+    job = "proc job(i,n){return i+n;}"
+    task = """task {buf a[65536];buf b[65536];JOB
+      proc main(){
+        a[0]=51; a[65535]=91;
+        copybytes(b,0,a,0,65536);
+        if b[0]!=51 || b[65535]!=91 {return 3;}
+        a[65535]=56;
+        copybytes(b,0,a,0,65536);
+        if b[65535]!=56 {return 4;}
+        GROUP
+        return 0;
+      }}"""
+    for flag in ("", "--workers", "--stream"):
+        if opt and flag=="--stream":  # Stream builds exclude --opt.
+            continue
+        workers = flag=="--workers"
+        code = task.replace("JOB",job if workers else "").replace(
+            "GROUP","if false {return workers(1,job);}" if workers else "")
+        source,exe = work/"copy.kn",work/"copy.bin"
+        source.write_text(code)
+        cmd = [ROOT/"kern-cross","build",source,"--io","--no-solver","-o",exe]
+        if flag:
+            cmd.append(flag)
+        if opt:
+            cmd.append("--opt")
+        subprocess.run(cmd,timeout=10,check=True)
+        expected = b"\x45\x31\xdb" if flag else b"\x4d\x89\xfb"
+        require(exe.read_bytes().count(expected+b"\xe8")==2, ("copy hint",opt,flag))
+        if flag!="--stream":
+            execute([exe],[],b"")
+
+
 def dispatch_layout(work,opt):
     for size in (4093,536870903,536870904):
         for order in ("cmp", "scan", "compare_first", "scan_first"):
@@ -262,6 +308,7 @@ def checks(work,arch,runner):
     for opt in (False,True):
         if arch=="x86_64":
             dispatch_layout(work,opt)
+            copy_sites(work,opt)
         path = compile_task(work,arch,PROGRAM,opt)
         execute([path],runner,EXPECTED)
         images.append(path.read_bytes())

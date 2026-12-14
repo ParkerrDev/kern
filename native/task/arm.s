@@ -243,10 +243,21 @@ op_TCOPYBYTES:
     b.ne 3b
 4:  mov x0,#0
     ret
-5:  subs x6,x6,#1
-    ldrb w1,[x3,x6]
-    strb w1,[x0,x6]
-    b.ne 5b
+5:  cbz x1,4b
+    // Copy from high to low. Read a full pair before either store.
+    add x0,x0,x6
+    add x3,x3,x6
+7:  cmp x6,#16
+    b.lo 8f
+    ldp x1,x2,[x3,#-16]!
+    stp x1,x2,[x0,#-16]!
+    sub x6,x6,#16
+    b 7b
+8:  cbz x6,4b
+9:  ldrb w1,[x3,#-1]!
+    strb w1,[x0,#-1]!
+    subs x6,x6,#1
+    b.ne 9b
     b 4b
 6:  mov x0,#-1
     ret

@@ -639,6 +639,21 @@ t_adapter:
     call patch
     mov rax,[t_\name]
 3:
+    .ifc \name,copybytes
+    # Normal tasks without workers can use the reserved pool word as
+    # a destination hint. Stream hosts and pools own their prefixes.
+    cmp qword ptr [arm_target],0
+    jne 5f
+    cmp qword ptr [stream_mode],0
+    jne 6f
+    cmp qword ptr [allow_workers],0
+    jne 6f
+    emit 0x4d,0x89,0xfb              # mov r11,r15
+    jmp 7f
+6:  emit 0x45,0x31,0xdb              # xor r11d,r11d
+7:  mov rax,[t_\name]
+5:
+    .endif
     .if \dispatch
     cmp qword ptr [arm_target],0
     jne 5f

@@ -363,9 +363,69 @@ static int differences(Byte *x, Byte *y) {
     return 0;
 }
 
+// Cover both directions of overlap and both orders of disjoint spans.
+// The entire writable interval is checked against the original pattern.
+#ifdef __x86_64__
+Word copy_hint;
+extern long copy_plain(Byte *, Word, Word, Byte *, Word, Word, Word);
+#endif
+extern long copy_impl(Byte *, Word, Word, Byte *, Word, Word, Word);
+static Byte pattern(Word i) { return (Byte)(37*i+(i>>5)+(i>>12)); }
+
+static int shift(Byte *p, Word dst, Word src, Word n) {
+    Word cap=n+(src>dst ? src : dst);
+    for (Word i=0; i<cap; ++i) p[i]=pattern(i);
+    if (copy_impl(p,cap,dst,p,cap,src,n)) return 66;
+    for (Word i=0; i<cap; ++i) {
+        Word pos=i>=dst && i-dst<n ? src+(i-dst) : i;
+        if (p[i]!=pattern(pos)) return 67;
+    }
+    return 0;
+}
+
+static int moves(void) {
+    Byte *base=large+PAGE, *end=large+4*PAGE;
+    // The preceding long scan protected the pages on either side.
+    if (copy_impl(end,0,0,end,0,0,0) ||
+        copy_impl(end,PAGE,1,end,PAGE,0,PAGE)!=-1 ||
+        copy_impl(end,PAGE,0,end,PAGE,1,PAGE)!=-1 ||
+        copy_impl(end,PAGE,~0UL,end,PAGE,0,1)!=-1 ||
+        copy_impl(end,PAGE,0,end,PAGE,~0UL,1)!=-1 ||
+        copy_impl(end,PAGE,0,end,PAGE,0,~0UL)!=-1) return 68;
+#ifdef __x86_64__
+    if (copy_hint || shift(base,PAGE,0,PAGE)) return 71;
+    Word hint=copy_hint;
+    if (!hint || shift(base,PAGE,0,PAGE) || copy_hint!=hint) return 72;
+    base[PAGE]=33;
+    if (copy_plain(base,2*PAGE,0,base,2*PAGE,PAGE,PAGE) ||
+        base[0]!=33 || copy_hint!=hint) return 73;
+#endif
+    for (Word n=0; n<=321; ++n) {
+        for (Word gap=0; gap<33; ++gap) {
+            Word pad=(gap+n)%16;
+            if (shift(base,pad,pad+gap,n) || shift(base,pad+gap,pad,n) ||
+                shift(end-n-gap,gap,0,n) || shift(end-n-gap,0,gap,n)) return 69;
+        }
+    }
+    const Word sizes[]={511,512,513,767,768,769,895,896,897,1023,1024,1025,1151,1152,1153,4095,4096,4097,PAGE-1,PAGE,PAGE+1,PAGE+4096,PAGE+4097};
+    for (Word i=0; i<sizeof sizes/sizeof *sizes; ++i) {
+        Word n=sizes[i];
+        // Vary the distance through adjacency and a one-byte overlap.
+        Word dist[]={1,17,63,64,65,4095,n-1,n,n+3};
+        for (Word j=0; j<sizeof dist/sizeof *dist; ++j) {
+            Word d=dist[j];
+            if (shift(base,0,d,n) || shift(base,d,0,n) ||
+                shift(end-n-d,0,d,n) || shift(end-n-d,d,0,n)) return 70;
+        }
+    }
+    return 0;
+}
+
 int check(void) {
     int large_result=long_searches();
     if (large_result) return large_result;
+    int copied=moves();
+    if (copied) return copied;
     int state=compare_state(a,b);
     if (state) return state;
     int readonly=readonly_lex();

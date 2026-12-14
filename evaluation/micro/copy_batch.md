@@ -1,0 +1,92 @@
+# Checked copies on reused buffers
+
+The [runner](copy_batch.py) extracts the x86-64 `copybytes` helper from
+the current compiler and the archived `edges` compiler. It requires each
+sequence to occur exactly once in its own compiled CPU program. The
+previous program must match the archived executable hash. Both use the
+same adapter for the count and private word. The third implementation
+checks both ranges before calling the system `memmove`. This experiment
+measures a helper on warm memory. The [CPU experiment](candidate.md)
+separately measures complete requests, including fresh destinations.
+
+## Reproduce
+
+Use x86-64 Linux with the native CPU suite tools. The final interval
+analysis also uses NumPy. Select an available logical CPU and a fresh
+directory for each seed. The local observer stores process names.
+Keep those traces private.
+
+```sh
+make kern cross
+python3 -B tests/slices.py
+python3 -B -m unittest evaluation.micro.test_copy_batch
+python3 -B -m evaluation.micro.copy_batch --out build/copies --cpu 10 --seed 652385
+python3 -B -m evaluation.micro.copy_batch --replay build/copies
+python3 -B -m evaluation.micro.copy_intervals build/copies
+```
+
+Repeat the last command to verify the saved `simultaneous.json`. The
+[first analysis](../stats/timings.py) writes raw paired estimates and
+pointwise intervals in `intervals.json`. It leaves simultaneous intervals
+empty when its 10,000 draws cannot support the family size.
+[The second analysis](copy_intervals.py) replays the first and resamples
+112,000 samples of complete blocks with replacement, preserving the pairing across
+all 280 comparisons. Both analyses require the same point estimates.
+The final interval uses two-sided nearest ranks with a Bonferroni
+correction for 95% coverage within one run. The extreme tails each have
+only ten expected draws. Dependence between blocks and system load
+can affect the estimates. There is no joint guarantee across runs.
+
+## What is timed
+
+Each block shuffles 35 lengths and four layouts. At each length, two
+layouts use disjoint ranges at different alignments and two shift by
+four bytes, one in each direction. Six warmup blocks cover all orders
+of the three implementations. Each of the six orders appears ten times
+in the 60 measured blocks for each length and layout.
+
+The [harness](copy_batch.c) initializes the input and checks one call,
+then times a batch of calls with the same addresses. The count is
+512 KiB divided by the length for lengths below 4 KiB, or 4 MiB divided
+by the length otherwise, rounded down. Each timed loop includes the
+indirect calls and status checks. Dividing the elapsed monotonic
+nanoseconds by the call count gives the average for that batch.
+The oracle traces each output byte back to its original position after
+all the shifts. It also checks the surrounding bytes and disjoint source.
+Any error stops the run. The [protected-page tests](../../tests/slices.c)
+exercise more alignments, gaps, capacities and invalid requests.
+
+## Local measurements on December 14, 2026
+
+On a shared Intel Core i9-14900HX, Linux CPU 10, AC power and the
+performance profile, all four runs used the same emitted helper bytes.
+The order seeds were 693482, 768294, 652385 and 794513. The first pair
+used Clang to assemble the adapter, with a varying temporary object
+name in the symbol table. The last pair used GNU as and a fixed object
+name, yielding identical full harness binaries. The two assemblers
+produced different unused alignment padding between helpers. All runs
+recorded rising throttle counters and I/O pressure. Whole-machine
+energy and native ARM performance are unknown.
+
+A lead requires the upper bound of the paired geometric time ratio
+below one in all four runs. A loss requires the lower bound above one
+in all four runs. All other outcomes stay open.
+
+| Control and layout | Leads | Open | Losses |
+| --- | ---: | ---: | ---: |
+| Earlier Kern, separate | 14 | 12 | 9 |
+| Earlier Kern, unaligned | 14 | 11 | 10 |
+| Earlier Kern, shift right | 35 | 0 | 0 |
+| Earlier Kern, shift left | 31 | 4 | 0 |
+| Checked libc, separate | 1 | 10 | 24 |
+| Checked libc, unaligned | 1 | 10 | 24 |
+| Checked libc, shift right | 3 | 10 | 22 |
+| Checked libc, shift left | 13 | 12 | 10 |
+
+At 64 KiB, a shift in either direction took about 6% of earlier Kern
+time. Against checked libc, both shifts remained open at this size.
+The 19 regressions against earlier Kern were disjoint copies from
+768 through 4,501 bytes. Paired ratios in these cells ranged from
+1.021 to 1.115 after rounding outward. The current helper occupies
+459 bytes and the archived one occupies 78 bytes. These are public
+development observations with no acceptance score.

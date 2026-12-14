@@ -127,14 +127,12 @@ tx_put_end:
 # (dst, capacity, offset, src, capacity, offset, count). Unsigned
 # comparisons exclude negatives. Check both slices before the first store.
 tx_copybytes:
-    cmp rdx,rsi
-    ja 4f
     sub rsi,rdx
+    jb 4f
     cmp r10,rsi
     ja 4f
-    cmp r9,r8
-    ja 4f
     sub r8,r9
+    jb 4f
     cmp r10,r8
     ja 4f
     add rdi,rdx
@@ -143,20 +141,133 @@ tx_copybytes:
     mov rdx,rdi
     sub rdx,rsi
     cmp rdx,rcx
-    jb 2f
+    jb .Lcopy_high
+    cmp rcx,128
+    jb .Lcopy_rep
+    cmp rcx,768
+    jb .Lcopy_forward
+    neg rdx
+    cmp rdx,rcx
+    jb .Lcopy_low
+    cmp rcx,65536
+    jb .Lcopy_rep
+    # A previous copy to the same address usually already populated
+    # its pages. The hint affects only the optional preparation loop.
+    test r11,r11
+    jz .Lcopy_rep
+    mov rax,rdi
+    sub rax,r11
+    cmp [r11],rax
+    je .Lcopy_rep
+    mov [r11],rax
+    # For large disjoint copies, resolve destination page faults before
+    # starting the string operation. Each early store has its final value.
+    mov r8,rcx
+.Lcopy_pages:
+    mov al,[rsi+r8-1]
+    mov [rdi+r8-1],al
+    sub r8,4096
+    ja .Lcopy_pages
+.Lcopy_rep:
     rep movsb
-1:  xor eax,eax
+.Lcopy_done:
+    xor eax,eax
     ret
-2:  test rdx,rdx
-    jz 1b
-    # Higher overlapping destination. Keep the direction flag clear.
+
+4:  mov rax,-1
+    ret
+
+    # Lower overlapping destination. Peel up to 15 bytes to align stores.
+.Lcopy_low:
+    mov r9,rcx
+    mov ecx,edi
+    neg ecx
+    and ecx,15
+    sub r9,rcx
+    rep movsb
+    mov rcx,r9
+.Lcopy_forward:
+    mov r8d,128
+    jmp .Lcopy_block
+
+    # Higher overlapping destination. Work down from the end with DF clear.
+.Lcopy_high:
+    test rdx,rdx
+    jz .Lcopy_done
+    cmp rcx,128
+    jb .Lcopy_tail
+    cmp rcx,768
+    jb .Lcopy_back
+    lea r8,[rdi+rcx]
+    and r8d,15
+    jz .Lcopy_back
+.Lcopy_peel:
+    dec rcx
+    mov al,[rsi+rcx]
+    mov [rdi+rcx],al
+    dec r8d
+    jnz .Lcopy_peel
+.Lcopy_back:
+    lea rsi,[rsi+rcx-128]
+    lea rdi,[rdi+rcx-128]
+    mov r8,-128
+
+    # At least 128 bytes remain on entry. Load the entire group
+    # before storing it, even if the slices differ by a single byte.
+.Lcopy_block:
+    .irp lane,0,1,2,3,4,5,6,7
+        movdqu xmm\lane,[rsi+16*\lane]
+    .endr
+    .irp lane,0,1,2,3,4,5,6,7
+        movdqu [rdi+16*\lane],xmm\lane
+    .endr
+    add rsi,r8
+    add rdi,r8
+    sub rcx,128
+    cmp rcx,128
+    jae .Lcopy_block
+    test rcx,rcx
+    jz .Lcopy_done
+    test r8d,r8d
+    js .Lcopy_restore
+    # The final vector may overlap the preceding one. Save its source
+    # before any write within the remaining forward tail.
+    cmp rcx,16
+    jb .Lcopy_rep
+    lea r9,[rdi+rcx-16]
+    movdqu xmm1,[rsi+rcx-16]
+.Lcopy_finish:
+    cmp rdi,r9
+    jae .Lcopy_last
+    movdqu xmm0,[rsi]
+    movdqu [rdi],xmm0
+    add rsi,16
+    add rdi,16
+    jmp .Lcopy_finish
+.Lcopy_last:
+    movdqu [r9],xmm1
+    jmp .Lcopy_done
+.Lcopy_restore:
+    # Recover the low ends from the next backward block and its tail.
+    add rsi,128
+    add rdi,128
+    sub rsi,rcx
+    sub rdi,rcx
+.Lcopy_tail:
+    cmp rcx,16
+    jb .Lcopy_bytes
+    sub rcx,16
+    movdqu xmm0,[rsi+rcx]
+    movdqu [rdi+rcx],xmm0
+    jmp .Lcopy_tail
+.Lcopy_bytes:
+    test rcx,rcx
+    jz .Lcopy_done
 3:  dec rcx
     mov al,[rsi+rcx]
     mov [rdi+rcx],al
     jnz 3b
-    jmp 1b
-4:  mov rax,-1
-    ret
+    jmp .Lcopy_done
 tx_copybytes_end:
 
 .macro tx_byte_range error

@@ -182,6 +182,25 @@ The [tests](../tests/slices.py) reject an off-by-one change and an incomplete ne
 
 The [native tests](../tests/slices.py) compare the template and its emitted bytes, check both ends of a guarded mapping and vary alignment, length, repeated matches and the key. QEMU runs the x86-64 helper with a baseline CPU, an AVX configuration without AVX2 and an AVX2 configuration. Translation traces check which paths were reached. The harness makes the dispatch byte read-only after initialization. A separate compiler test fills task storage through the last byte and checks two call sites in each profile. These tests complement the model. Neither establishes an instruction-level refinement theorem.
 
+### Byte copies
+
+[ByteCopy.lean](../proofs/ByteCopy.lean) models a copy as reading the
+original source for every destination byte. For any list of block sizes
+with the required sum, it proves that moving the blocks in the appropriate
+direction gives that result, even when the ranges overlap. For disjoint
+ranges, any list of early single-byte copies at valid offsets leaves the
+final result unchanged. A saved final vector can overlap the copied
+prefix if the two together cover the destination. Separate lemmas bound
+the alignment prefix, page step and final loop. The model assumes nonwrapping addresses, valid ranges and a
+complete read of each block before its first store.
+
+The [guarded tests](../tests/slices.c) check the emitted helpers against
+the original byte pattern in both directions, including one-byte shifts and copies at
+the 64 KiB threshold. The [compiler tests](../tests/slices.py) check
+when the x86-64 caller supplies a [private word](../native/task/abi.md#byte-copies).
+These tests connect the model to selected executions. The proof does
+not cover machine instructions, the private word or page fault behavior.
+
 ### Byte comparison
 
 [ByteOrder.lean](../proofs/ByteOrder.lean) adds 22 theorems to the [checked slice](tasks.md#checked-slice-operations) models. `locate` connects the carry from adding one to a fixed-width equality mask with the first different byte. `vector_order` proves that selecting that byte yields exactly the unsigned lexicographic sign. `word_order` proves the same property for a word packed most significant byte first. `ordered_groups` covers successive comparisons. `aligned`, `final_window` and `two_words` preserve the result across overlap with an earlier equal prefix.

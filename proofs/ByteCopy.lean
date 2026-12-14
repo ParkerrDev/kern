@@ -1,0 +1,103 @@
+import Init
+
+/- A block reads its entire source before its first write. The results
+   below hold for arbitrary byte values and splits, including empty ones.
+   Addresses are natural numbers in checked, nonwrapping spans. -/
+namespace ByteCopy
+
+abbrev Memory := Nat → BitVec 8
+
+def move (m : Memory) (dst src n : Nat) : Memory := fun i =>
+  if dst ≤ i ∧ i < dst+n then m (src+(i-dst)) else m i
+
+theorem forward (m : Memory) (dst src a b : Nat) (order : dst ≤ src) :
+    move (move m dst src a) (dst+a) (src+a) b = move m dst src (a+b) := by
+  funext i
+  simp only [move]
+  repeat' split
+  all_goals first | rfl | omega | congr 1 <;> omega
+
+theorem backward (m : Memory) (dst src a b : Nat) (order : src ≤ dst) :
+    move (move m (dst+a) (src+a) b) dst src a = move m dst src (a+b) := by
+  funext i
+  simp only [move]
+  repeat' split
+  all_goals first | rfl | omega | congr 1 <;> omega
+
+def low (m : Memory) (dst src : Nat) : List Nat → Memory
+  | [] => m
+  | width::rest => low (move m dst src width) (dst+width) (src+width) rest
+
+def high (m : Memory) (dst src : Nat) : List Nat → Memory
+  | [] => m
+  | width::rest => move (high m (dst+width) (src+width) rest) dst src width
+
+theorem increasing (m : Memory) (dst src : Nat) (parts : List Nat) (h : dst ≤ src) :
+    low m dst src parts = move m dst src parts.sum := by
+  induction parts generalizing m dst src with
+  | nil =>
+    funext i
+    have empty : ¬ (dst ≤ i ∧ i < dst) := by omega
+    simp [low, move, empty]
+  | cons a as ih =>
+    rw [low, ih _ _ _ (by omega), List.sum_cons, forward _ _ _ _ _ h]
+
+theorem decreasing (m : Memory) (dst src : Nat) (parts : List Nat) (h : src ≤ dst) :
+    high m dst src parts = move m dst src parts.sum := by
+  induction parts generalizing m dst src with
+  | nil =>
+    funext i
+    have empty : ¬ (dst ≤ i ∧ i < dst) := by omega
+    simp [high, move, empty]
+  | cons a as ih =>
+    rw [high, ih _ _ _ (by omega), List.sum_cons, backward _ _ _ _ _ h]
+
+/- In a disjoint copy, an early one-byte move changes neither the source
+   of the final copy nor any address outside the destination. -/
+theorem early (m : Memory) (dst src n off : Nat) (fits : off < n)
+    (apart : dst+n ≤ src ∨ src+n ≤ dst) :
+    move (move m (dst+off) (src+off) 1) dst src n = move m dst src n := by
+  funext i
+  simp only [move]
+  repeat' split
+  all_goals first | rfl | omega
+
+theorem pages (m : Memory) (dst src n : Nat) (offsets : List Nat)
+    (fits : ∀ i ∈ offsets, i < n) (apart : dst+n ≤ src ∨ src+n ≤ dst) :
+    move (offsets.foldl (fun mem i => move mem (dst+i) (src+i) 1) m) dst src n =
+      move m dst src n := by
+  induction offsets generalizing m with
+  | nil => rfl
+  | cons i is ih =>
+    simp only [List.foldl_cons]
+    rw [ih _ (fun k hk => fits k (by simp [hk])), early _ _ _ _ _ (fits i (by simp)) apart]
+
+theorem page_step (remaining n : Nat) (h : 0 < remaining) (bound : remaining ≤ n) :
+    remaining-1 < n ∧ remaining-4096 < remaining := by omega
+
+theorem alignment (dst n : Nat) (h : 768 ≤ n) :
+    let front := (16-dst%16)%16
+    let back := (dst+n)%16
+    (dst+front)%16 = 0 ∧ (dst+n-back)%16 = 0 ∧
+    128 ≤ n-front ∧ 128 ≤ n-back := by
+  dsimp only
+  omega
+
+/- The last vector can cover some of the same destination bytes as
+   the last full group. Its source was saved before the first group. -/
+def finish (original current : Memory) (dst src n : Nat) : Memory := fun i =>
+  if dst+(n-16) ≤ i ∧ i < dst+n then original (src+(n-16)+(i-(dst+(n-16))))
+  else current i
+
+theorem window (m : Memory) (dst src n prefixLen : Nat)
+    (cover : n-16 ≤ prefixLen) (bound : prefixLen ≤ n) :
+    finish m (move m dst src prefixLen) dst src n = move m dst src n := by
+  funext i
+  simp only [finish, move]
+  repeat' split
+  all_goals first | rfl | omega | congr 1 <;> omega
+
+theorem window_step (n used : Nat) (h : used < n-16) :
+    used+16 < n ∧ n-(used+16) < n-used := by omega
+
+end ByteCopy

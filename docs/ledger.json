@@ -27533,7 +27533,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "aff5531f799d1d6475abb20ae437479523d01320ba34db17ad9c5bec4ac9201b"
+      "sha256": "0784772a03ed91aea7928dc5007e43ea61059c6342e5d314f5bf1cce9a3585f8"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -28998,12 +28998,12 @@
     "sliceGuard": {
       "label": "Protected slice checks",
       "path": "tests/slices.c",
-      "sha256": "258e62ede461e925ba351d082fcf0058259901861199cbb0207ba5f0b7c8111a"
+      "sha256": "7d0d91c8f920e13c16293457adae209600a5518deddf5a1332274840bb82994d"
     },
     "sliceTests": {
       "label": "Assembly and language checks",
       "path": "tests/slices.py",
-      "sha256": "bf40dc385d593ab122bffb0b3521dfff25363ce36981f06b0a8ab700d24688f9"
+      "sha256": "a7420d12d1ba4a5fe142fe756f53cca3af29422683453124630887095fd0e7cc"
     },
     "sliceLaws": {
       "label": "Six signed range claims",
@@ -29023,7 +29023,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "8b6cd9d1d3efda83692e54be04c3bb6502833e8fad76e4319b19704529350149"
+      "sha256": "bc26ef76317798a63f4ed841ef53a6a03eee420c225b31cd39a542541f5c32ae"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -29033,7 +29033,7 @@
     "sliceArm": {
       "label": "AArch64 slice routines",
       "path": "native/task/arm.s",
-      "sha256": "b1b06b8e813a66f94e96ae94aebaabe41cb9f7160b28ce7c4d4354294df5c149"
+      "sha256": "6c32c375431e74444961f4390a0b6122fd1dcc1177311bddcade07c4cb57d928"
     },
     "microFold": {
       "label": "Earlier CPU operation receipts",
@@ -29068,7 +29068,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "9b9ec1d1b5ba4451362b210d4d6b5749028ccbdc90d07ee69c21a0184c79e041"
+      "sha256": "21cec54f0bf7ac014403ab9c6ec0a49ac9880d4d053d25d9c68c0491455765d5"
     },
     "microBench": {
       "label": "192 paired intervals",
@@ -29688,7 +29688,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "8b6cd9d1d3efda83692e54be04c3bb6502833e8fad76e4319b19704529350149"
+      "sha256": "bc26ef76317798a63f4ed841ef53a6a03eee420c225b31cd39a542541f5c32ae"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",

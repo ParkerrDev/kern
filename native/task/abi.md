@@ -94,10 +94,40 @@ It does not inject EINTR or a zero-progress kernel write. Emulation provides
 functional feedback only. The controls do not prove memory safety or the
 correctness of the compiled calling code.
 
+## Byte copies
+
+`copybytes` takes destination base, capacity and offset, source base,
+capacity and offset, and a byte count. The arguments use `rdi rsi rdx rcx
+r8 r9 r10` on x86-64 or `x0` through `x6` on AArch64. Both paths validate
+the two ranges before accessing either slice. An invalid range returns -1.
+Success returns zero. Equal addresses need no work. If the destination
+starts inside the source at a higher address, copy from high addresses
+to low. Otherwise copy forward.
+
+Each block loads all its source bytes before its first store. AArch64
+copies groups of 16 bytes and a scalar tail in either direction. For
+lengths from 128 through 767 bytes and for longer overlapping copies,
+x86-64 uses 128-byte SSE2 groups. For long overlaps it first aligns the
+destination by copying up to 15 bytes at the starting end. The backward
+tail uses 16-byte groups and individual bytes. For a forward tail of at
+least 16 bytes, save its last 16 bytes before copying earlier groups,
+then write the saved bytes last. This permits the final store to overlap
+the previous one. Shorter forward tails, short forward copies and long
+disjoint copies use `rep movsb` with the direction flag clear.
+
+On x86-64, `r11` points to the first private word of task storage or is
+zero for streams and builds with workers. For disjoint ranges of at least
+64 KiB, a nonzero pointer allows the helper to remember the destination
+offset relative to that word. On a change, it writes the final byte of
+the copy and repeats 4,096 bytes earlier while inside the range. This can
+resolve page faults before the full copy. A repeated offset skips the
+early stores. The full copy always runs regardless of the hint.
+
 ## Worker packets
 
-The first eight bytes of task storage are private to the runtime. They hold
-zero or the base of the current pool. Before starting children, the parent
+The first eight bytes of task storage are private to the runtime. In a
+build with workers they hold zero or the base of the current pool.
+Before starting children, the parent
 maps 135,168 bytes of shared anonymous read/write memory. A zero address is
 unavailable. No task operation exposes the address.
 

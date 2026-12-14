@@ -130,6 +130,10 @@ with tempfile.TemporaryDirectory(dir=PROJECT/"build") as tmp:
             "long_result result_range before_avx resolve first_group after_prefix restart_result "
             "double_group final_group private_byte dispatch"),
     })
+    replay_model(Path(tmp), "ByteCopy", {
+        "propext, Classical.choice, Quot.sound":
+            "forward backward increasing decreasing early pages page_step alignment window window_step",
+    })
     replay_model(Path(tmp), "ByteOrder", {
         "propext": "self earlier",
         "propext, Quot.sound": "pack_bound significant wide_lanes pair_lanes",
