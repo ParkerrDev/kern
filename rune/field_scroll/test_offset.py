@@ -1,6 +1,7 @@
 """Compare focus transitions, prior shifts, both flows and viewport reveals."""
 from pathlib import Path
-from rune.harness import programs
+from subprocess import run
+from rune.harness import ROOT, programs
 
 HERE = Path(__file__).parent
 INVALID = -(2**63)
@@ -17,6 +18,7 @@ def cases():
 
 
 def main():
+    run([ROOT / "kern-cross", "check", HERE / "reference.kn"], check=True, timeout=10)
     valid = list(cases())
     assert len(valid) == 360
     bad = []

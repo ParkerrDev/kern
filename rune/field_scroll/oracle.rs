@@ -63,6 +63,11 @@ fn caret_index(_: &Edit, _: &str) -> usize {
     0
 }
 
+// Kern integer tables have one spelling of zero, including RTL rest.
+fn units(value: f32) -> f32 {
+    if value == 0.0 { 0.0 } else { value * 64.0 }
+}
+
 fn shifts(out: &mut impl Write) -> io::Result<()> {
     writeln!(
         out,
@@ -102,12 +107,12 @@ fn shifts(out: &mut impl Write) -> io::Result<()> {
                         "  {} {} {} 6400 {} {} {} {} {}",
                         u8::from(focused),
                         u8::from(rtl),
-                        prev * 64.0,
+                        units(prev),
                         x * 64.0,
                         visible * 64.0,
                         stroke * 64.0,
                         u8::from(centered),
-                        offset * 64.0
+                        units(offset)
                     )?;
                 }
             }
