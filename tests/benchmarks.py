@@ -1,12 +1,15 @@
 """Guard the exploratory comparison and website against stale or misleading output."""
 import csv
 from hashlib import sha256
+from html import unescape
 from html.parser import HTMLParser
 import json
 from pathlib import Path
+import re
 from statistics import median
 import subprocess
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, "bench")
@@ -711,6 +714,47 @@ class Pilot(unittest.TestCase):
                 for target in ("x86_64", "aarch64"):
                     self.assertEqual(row[kind][target]["cases"], len(list(cases(task))))
                     self.assertEqual(chart[target][index], row[kind][target]["bytes"])
+
+    def test_homepage_examples(self):
+        base = Path("docs/examples")
+        html = Path("docs/index.html").read_text()
+        shown = html.split('<code id="cart-source">', 1)[1].split("</code>", 1)[0]
+        cart = (base / "cart.kn").read_text()
+        self.assertEqual(unescape(re.sub(r"<[^>]+>", "", shown)) + "\n", cart)
+        subprocess.run(["node", "--check", "docs/examples.js"], check=True, timeout=10)
+        for name in ("cart", "search", "measurements"):
+            subprocess.run(["./kern", "check", base / (name + ".kn"), "--order"],
+                           check=True, capture_output=True, timeout=10)
+        with tempfile.TemporaryDirectory() as temp:
+            over = Path(temp, "over.kn")
+            over.write_text(cart.replace("<= 50", "<= 40"))
+            result = subprocess.run(["./kern", "check", over, "--order"],
+                                    capture_output=True, timeout=10)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(b"E34", result.stdout + result.stderr)
+
+    def test_homepage_measurements(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from forms import source
+
+        tables, _ = source.read(Path("docs/examples/search.kn"))
+        rows = tables["trials"].value.rows
+        self.assertEqual([r[:2] for r in rows], [(i, j) for i in range(8) for j in range(901, 925)])
+        self.assertTrue(all(v in (0, 1) for r in rows for v in r[2:]))
+        transitions = [r[2:] for r in rows]
+        self.assertEqual((transitions.count((0, 1)), transitions.count((1, 0))), (46, 26))
+        for col, expected in [(2, [16, 14, 18, 0, 16, 15, 16, 4]), (3, [21, 11, 19, 0, 19, 22, 23, 4])]:
+            self.assertEqual([sum(r[col] for r in rows if r[0] == i) for i in range(8)], expected)
+
+        tables, _ = source.read(Path("docs/examples/measurements.kn"))
+        self.assertEqual(list(tables["distance"].value.rows),
+                         [(0, 102, 825, 1028), (1, 46, 736, 888), (2, 42, 737, 892)])
+        times = {(r[0], r[1]): r[3] for r in tables["runtime9"].value.rows}
+        self.assertEqual(len(times), 80)
+        ratio = median(times[9, i] / times[0, i] for i in range(40))
+        self.assertEqual(round((1 - ratio) * 100, 1), 9.6)
+        self.assertAlmostEqual(ratio, tables["runtime9_summary"].value.rows[0][2] / 1e6, delta=1e-6)
 
     def test_page(self):
         page = Page()

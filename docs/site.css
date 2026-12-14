@@ -600,3 +600,78 @@ a.eyebrow:hover { color: var(--accent) }
   #form-bars li { grid-template-columns: 106px minmax(0, 1fr) 65px; gap: 8px }
   #icon-grid { grid-template-columns: repeat(6, minmax(0, 1fr)) }
 }
+
+/* Checked examples and recorded program search. */
+#example > div:first-child, #data > div:first-child, #improve .split > div:first-child { max-width: 415px }
+#data strong, #improve strong { color: var(--ink); font-weight: 550 }
+#budget-verdict strong { color: var(--tone) }
+#budget-detail { color: #bbc1ba; font-size: 15px; margin-top: 3px }
+#cart-example .source { padding-bottom: 27px }
+#cart-example .source strong { color: var(--accent) }
+#improve { padding-bottom: clamp(56px, 6vw, 90px) }
+#improve .split { padding-bottom: clamp(32px, 4.6vw, 68px) }
+#search-modes button { padding-inline: 15px }
+.search-body { padding: 22px 26px 23px }
+.search-summary, .search-fallback, #search-key, #search-key span { display: flex; align-items: center }
+.search-summary, .search-fallback { justify-content: space-between; gap: 8px }
+.search-summary { color: var(--soft); font-size: 15px; align-items: baseline; margin-bottom: 20px }
+#solved-count { font-weight: 550; font-size: 44px; letter-spacing: -.06em; line-height: 1.1; color: var(--ink); margin-right: 3px }
+#search-change { font: 14px var(--mono); white-space: nowrap }
+#search-change.gain { color: var(--accent) }
+.search-fallback { color: var(--soft); padding-block: 8px }
+.search-task { display: grid; grid-template-columns: 144px 1fr 2ch; gap: 13px; align-items: center; font-size: 14px; color: #c4c9c5; min-height: 30px }
+.search-task > span:last-child { font: 13px var(--mono); text-align: right; color: var(--ink) }
+.search-cells { display: grid; grid-template-columns: repeat(24, 1fr); gap: clamp(2px, .3vw, 5px) }
+.search-cells i, #search-key i { display: block; background: #343b36; border-radius: 2px; aspect-ratio: 1 }
+.search-cells i.solved, #search-key span:first-child i { background: var(--accent) }
+#search-key { gap: 17px; color: var(--soft); border-top: 1px solid var(--line); margin-top: 18px; padding-top: 16px; font-size: 13px }
+#search-key span { gap: 7px }
+#search-key i { width: 10px }
+#search-key span:last-child { margin-left: auto }
+.study-notes summary { color: #b4bab4; font-size: 14px; padding-block: 15px; letter-spacing: -.01em; gap: 8px }
+.study-notes summary::after { font-size: 17px }
+.study-notes summary:hover { color: var(--accent) }
+.study-notes p { font-size: 15px; max-width: 76ch }
+.benefits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5%; border-top: 1px solid var(--line); padding-block: 38px 27px }
+.benefit-icon { width: 32px; height: 32px; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; fill: none }
+.benefits h3 { font-size: clamp(22px, 2vw, 28px); font-weight: 550; line-height: 1.18; letter-spacing: -.04em; margin: 14px 0 12px }
+.benefits p { font-size: 16px; margin: 0 }
+.measures-note { border-top: 1px solid var(--line) }
+@media (prefers-reduced-motion: no-preference) {
+  .search-cells i { transition: background-color .23s }
+}
+@media (min-width: 761px) and (max-width: 1080px) {
+  .search-task { grid-template-columns: 124px 1fr 17px; gap: 9px; font-size: 12px }
+  .search-body { padding-inline: 19px }
+  .benefits { gap: 3.5% }
+  .benefits p { font-size: 15px }
+}
+@media (max-width: 760px) {
+  #example > div:first-child, #data > div:first-child, #improve .split > div:first-child { max-width: none }
+  .benefits { grid-template-columns: 1fr; gap: 29px; padding-block: 32px }
+  .benefits article { display: grid; grid-template-columns: 28px 1fr; gap: 8px 16px }
+  .benefit-icon { width: 27px; height: 27px }
+  .benefits h3 { margin: 0 }
+  .benefits p { grid-column: 2; font-size: 15px }
+  .search-body { padding-inline: 18px }
+  #search-modes button { font-size: 13px; padding-inline: 10px }
+}
+@media (max-width: 540px) {
+  .search-body { padding: 18px 14px }
+  .search-task { grid-template-columns: minmax(0, 1fr) auto; gap: 5px; font-size: 13px; margin-top: 13px }
+  .search-cells { grid-column: 1 / -1; grid-row: 2; gap: 4px }
+  .search-cells i { aspect-ratio: auto; height: 9px }
+  .search-summary { margin-bottom: 18px; font-size: 14px }
+  #solved-count { font-size: 36px }
+  #search-change, #search-key { font-size: 12px }
+  #search-key { gap: 12px; flex-wrap: wrap }
+  #search-key span { gap: 5px }
+  #budget-detail { font-size: 14px }
+  #cart-example .source code { font-size: clamp(13px, 3.6vw, 14px) }
+}
+@media (max-width: 385px) {
+  .search-panel .file { font-size: 12px; gap: 5px }
+  #search-modes button { padding-inline: 7px; font-size: 12px }
+  #search-key { gap: 7px }
+  #cart-example .source { padding-inline: 11px }
+}

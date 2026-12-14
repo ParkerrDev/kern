@@ -40,7 +40,7 @@ function showCheck() {
   $("law").replaceChildren(kind, law.slice(kind.textContent.length));
 
   $("indicator").setAttribute("href", record.error ? "#cross" : "#tick");
-  document.querySelector(".outcome").classList.toggle("error", Boolean(record.error));
+  document.querySelector("#demo .outcome").classList.toggle("error", Boolean(record.error));
   $("outcome").textContent = record.error ? "Build blocked · " + record.error : "Proof passed";
   if (record.error === "E69") {
     $("detail").textContent = `For x = ${record.x}, both ${record.alternative} and ${record.output} are allowed. The spec must choose one.`;
@@ -734,7 +734,12 @@ function drawForms() {
     $("forms-title").textContent = $("form-encoding").selectedIndex ? "How fast to read?" : "How much space?";
     return drawStorage();
   }
-  $("forms-title").textContent = "How many tokens?";
+  $("forms-title").textContent = {
+    table: "How compact is Kern data?",
+    icon: "Draw icons in Kern.",
+    solid: "Turn outlines into 3D shapes.",
+    path: "Draw a path from an outline."
+  }[kind] || "How many tokens?";
   $("form-unit").textContent = "Total tokens · fewer is better";
   if (integer) return drawIntegerQuery();
   const cases = kernData.forms.cases[kind];

@@ -45,8 +45,24 @@ function entry(row, report) {
   return details;
 }
 
+// Kern's mixed table reader accepts bare words, quoted text and ~ for missing cells.
+function kernTable(group, rows, report) {
+  const lines = ["table " + group + " {", "  id status label scope progress remaining evidence"];
+  function cell(value) {
+    if (value == null) return "~";
+    return /^[A-Za-z_][A-Za-z0-9_.-]*$/.test(value) ? value : JSON.stringify(value);
+  }
+  for (const row of rows) {
+    const [why, path] = row.goal ? [row.remaining, row.evidence] : report.reasons[row.evidence];
+    const fields = [row.id, row.status, row.label, row.scope, row.progress, why, path];
+    lines.push("  " + fields.map(cell).join(" "));
+  }
+  return lines.join("\n") + "\n}\n";
+}
+
 function populate(report) {
   const fields = [$("group"), $("find"), $("state")];
+  const download = $("table-download");
   function render() {
     const query = $("find").value.trim().toLowerCase();
     $("download").href = $("group").value === "goals" ? "goals.json" : "ledger.json";
@@ -54,6 +70,14 @@ function populate(report) {
     const active = rows.filter(r => (!$("state").value || r.status === $("state").value) &&
       [r.id, r.label, r.progress, r.remaining, r.scope, r.core ? "core" : ""].join(" ").toLowerCase().includes(query));
     $("count").textContent = active.length + " of " + rows.length + " entries";
+    if (download.href) URL.revokeObjectURL(download.href);
+    download.hidden = !active.length;
+    if (active.length) {
+      const group = $("group").value;
+      const file = new Blob([kernTable(group, active, report)], {type: "text/plain;charset=utf-8"});
+      download.download = group + ".kn";
+      download.href = URL.createObjectURL(file);
+    }
     $("entries").replaceChildren(...active.map(r => entry(r, report)));
     if (!active.length) $("entries").append(node("p", "", "No entries match these filters."));
   }
@@ -83,5 +107,5 @@ fetch("ledger.json").then(response => {
   if (!response.ok) throw Error("Inventory unavailable");
   return response.json();
 }).then(populate).catch(() => {
-  $("count").textContent = "Couldn’t load the ledger. Reload or open the JSON.";
+  $("count").textContent = "Couldn’t load the ledger. Reload or open the full report.";
 });

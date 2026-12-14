@@ -25,7 +25,7 @@
     },
     json: {
       columns: ["Kern", "C", "Blood"],
-      intro: "Query 235,000 JSON records or build an object from 5,000 entries.",
+      intro: "Work with data from other tools. Read 235,000 JSON records or build an object from 5,000 entries.",
       note: "Kern reads a fixed field order with unescaped strings. jq and bjq are general query tools. Sorting keys leaves a single name unchanged.",
       rows: [["name", "Read names"], ["sorted", "Names with -S"], ["project", "Filter and select"],
         ["compact", "Compact JSON"], ["entries", "From entries"]]
