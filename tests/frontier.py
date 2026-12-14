@@ -108,7 +108,7 @@ def files(work, name):
 
 def glob_cases(folder):
     # The historical build replay pins the original lfind test file.
-    from lfind import Case, tree
+    from lfind import Case, files as add_files, tree
     dirs, links, regular = tree(folder)
     all_paths = dirs + links + regular
     yield Case("contains-start", ("tree", "-name", "**-fi***", "-print0"), (b"tree/a/-file",))
@@ -121,6 +121,28 @@ def glob_cases(folder):
     yield Case("contains-escaped", ("tree", "-name", r"*\**", "-print0"))
     yield Case("contains-fallback", ("tree", "-name", "*[o]p?*", "-print0"), (b"tree/copy",))
     yield Case("many-stars", ("tree", "-name", "*****", "-print0"), all_paths)
+    (folder/"names").mkdir()
+    add_files(folder, {b"names/"+name:b"" for name in (
+        b"7.rs", b"x0.rs", b"x9.rs", b"xA.rs", b"n.rs.more", b".rs", b"x*.rs",
+        b"x].rs", b"y?.rs", b"two09.rs", b"\xff0.rs", b"6a.rs", b"xy", b"a\nb")})
+    digits = (b"names/7.rs", b"names/x0.rs", b"names/x9.rs", b"names/two09.rs", b"names/\xff0.rs")
+    for label, flag, pattern, expected in (
+        ("digit", "-name", "*[0-9].rs", digits),
+        ("class-query", "-name", "***[0-9]?.rs", (b"names/two09.rs", b"names/6a.rs")),
+        ("leading-close", "-name", "*[]].rs", (b"names/x].rs",)),
+        ("quote-star", "-name", r"**\*.rs", (b"names/x*.rs",)),
+        ("quote-question", "-name", r"*\?.rs", (b"names/y?.rs",)),
+        ("inner-star", "-name", "*[0-9]*a.rs", (b"names/6a.rs",)),
+        ("negated", "-name", "*[!0-9]0.rs", (b"names/x0.rs", b"names/\xff0.rs")),
+        ("bare-star-in-class", "-name", "*[*].rs", (b"names/x*.rs",)),
+        ("whole-path", "-path", "*/[0-9].rs", (b"names/7.rs",)),
+        ("basename", "-name", "*/[0-9].rs", ()),
+        ("too-long", "-name", "*?????????????", ()),
+        ("control", "-name", "*a?b", (b"names/a\nb",)),
+    ):
+        yield Case("fixed-"+label, ("names", flag, pattern, "-print0"), expected)
+    yield Case("fixed-joins", ("names", "(", "-name", "*[0-9].rs", "-o", "-name", "*?.rs", ")",
+                              "!", "-name", "*[!0-9].rs", "-print0"), digits)
 
 
 def exercise(work, arch, images):

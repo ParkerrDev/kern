@@ -14,11 +14,12 @@ import tempfile
 from listing_proofs import ROOT, CONTRACT, digest, need, run
 
 SOURCE = ROOT / "utilities/lfind.kn"
-SUBJECT = "6a0a9cbb33d3115b0da813ce196789ab3bc5bd27089c096122c66037c9f723b9"
+SUBJECT = "3740c14562747397e3eff688fd0e352accbb9017fbb716f3ea3cadc6f7c6613b"
 LEAN = ROOT / "proofs/Traversal.lean"
 SECTIONS = {
     "LAW-013": ("0de5115a904b25e0b69fd32f160f8265ff364bf4d03259928086ba8f9df917e7",
-                ["suffix", "match_tail", "contains", "unpack", "read_names", "children", "ancestor",
+                ["suffix", "match_tail", "contains", "anchor", "anchored", "bracket", "step", "glob",
+                 "unpack", "read_names", "children", "ancestor",
                  "release", "discard", "acquire", "prepare", "defer_entry", "visit", "walk",
                  "deepen", "plan", "give", "assigned", "resume", "branch", "main"]),
     "LAW-014": ("36de700feee944172ce9baea8970bf68521c7ef0e092a53a4526d062b8ceb7fd",
@@ -376,7 +377,7 @@ def kernel(work, lean, checker, data, bindings):
         (work/(name+".replay")).write_bytes(log)
         return used
 
-    checked = replay("Traversal", 73)
+    checked = replay("Traversal", 75)
     intro = ["import Traversal", "open Traversal", "set_option maxRecDepth 4096",
              "set_option maxHeartbeats 3000000"]
     checks = ["#check "+name for name in checked]
@@ -393,6 +394,8 @@ def kernel(work, lean, checker, data, bindings):
         "example : cachedTags 3 2 true [8,10] = [8,10] := by decide",
         "example : cachedTags 3 0 false [10] = [10] := by decide",
         "example : matchTail [47,102] [102] = true := by decide",
+        "example : anchored [fun b => b == 97] [97,98] = true := by decide",
+        "example : anchored [fun _ => true, fun _ => true] [97] = true := by decide",
     ]
     (work/"Rejected.lean").write_text("\n".join(intro+bad)+"\n")
     p = run(work, [lean, "-j1", "-t0", "Rejected.lean"], code=1)

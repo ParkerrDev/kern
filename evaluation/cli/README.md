@@ -39,6 +39,8 @@ python3 -m evaluation.observe report build/records.json.host.json
 
 ## Replay the Blood comparison
 
+The 24-row table uses the walker at [d58a380](https://github.com/ParkerrDev/slop-lang/tree/d58a380f01cdaf95fd1e0ba6371df8e68c798146). A separate [30-round study](../../docs/blood-architecture.md#follow-up-on-numbered-rust-files) measures the fixed-width pattern change. Both studies use the original normalized output hashes. A fresh run with a newer compiler may produce different executables.
+
 [Architecture and remaining losses](../../docs/blood-architecture.md) · [24 command variants](../../docs/blood.csv) · [Record samples](../../bench/cli-records.json) · [File samples](../../bench/cli-paths.json)
 
 The December 14 comparison uses the same inputs and expected output digests as the earlier studies. The main comparison on the site uses this newer table. The multi-language tables retain the original matched runs.
@@ -61,3 +63,19 @@ The [file runner](paths.py) uses two warmup blocks and nine measured blocks. In 
 The same timer reports elapsed milliseconds, user plus system CPU milliseconds and Linux wait4 peak RSS in KiB, in that order. Peak RSS can reflect the largest individual worker. It does not establish total resident memory across the process tree. We observed CPU pressure, throttling and I/O pressure. These warm samples do not qualify for acceptance. CPU time and wall time can give different rankings.
 
 The [scorecard](scorecard.py) omits both warmup blocks, checks the expected output digests and recomputes each median. The streaming export checks all 90 paired comparisons before removing local paths and private trace details. Its intervals use the unrounded retained samples. SlopLang in the table is Stream in that export. The file runner also builds the previous walker with the same compiler for the empty-file control. Its source digest matches the [prior version](https://github.com/ParkerrDev/slop-lang/blob/78561c0/utilities/lfind.kn). The [initial file run](../../bench/cli-paths-initial.json) preceded the substring optimization and is kept separately. The two all-path commands have different Blood flags and identical sorted output. They are separate variants of one task.
+
+### Fixed-width pattern follow-up
+
+[Raw samples](../../bench/cli-suffix.json) · [Runner](suffix.py) · [Results and limits](../../docs/blood-architecture.md#follow-up-on-numbered-rust-files)
+
+Use the same fixtures, timer and bfd as above. Build the compiler from the original comparison so that the previous executable matches the recorded digest. Both walkers compile with that compiler and the same flags. The replay reads the prior walker from Git. With a shallow history, pass its source file with `--previous`. The runner checks that digest too.
+
+```sh
+mkdir -p build/blood-replay/compiler
+git archive d58a380f01cdaf95fd1e0ba6371df8e68c798146 Makefile src native | tar -xf - -C build/blood-replay/compiler
+make -C build/blood-replay/compiler -j1 slop
+taskset -c 22,23 python3 -B -m evaluation.observe run -o build/blood-replay/suffix.host.json -- \
+    python3 -B -m evaluation.cli.suffix --compiler build/blood-replay/compiler/slop build/blood-replay/suffix.json
+```
+
+The comparison shuffles the three commands within each of two warmup rounds and 30 measured rounds. The displayed values are medians of the measured rounds. The paired counts compare results within a round. This separate study does not replace a row in the original 24-command comparison.

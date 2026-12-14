@@ -14,7 +14,7 @@ from locate import crc
 
 PINS = {
     "proofs/OrderedSearch.lean": "f0eddafad9eebdfb2a5ce4839923c314f99471b4eb27e213500137378c39d21c",
-    "proofs/Traversal.lean": "eb3b10d5fa2e26472ca293a8a38b7a5de32a4321ecaf2faf698ee51b8935ea8e",
+    "proofs/Traversal.lean": "40238935c07e1f04a27fbc782b5e4e4c8359375fb09a49ad00b0bfa91a97cb17",
     "native/task/workers-x86_64.s": "af5fa555cce7127e857ef7b627ea006e00bd68de4aa53287f26cd5c9a4dafef9",
     "native/task/workers-aarch64.s": "0029afa867c432ff35ff839c97c1af86d5c70d77092b513bbdec54eaaf52e8d7",
     "native/task/pool-x86_64.s": "7605ac4f619c731c614e387120a60d079ffbe159bbbf1f3d52ddd43a4c324a31",
@@ -28,34 +28,34 @@ PINS = {
     "native/task/io-aarch64.s": "8da9be29937e633fd372d4f24e14f3449e48fcb7d010f5fa6e7b68049a651d03",
 }
 ARTIFACTS = {
-    "x86_64": ("72ba57f113007f00971331282c7f0136d36d2005326747db267760e6f20a0eba",
-               "0055dd4a78d54fcac42021d53f832d511049c77478ce3acebc7b34a0c1f98ec4"),
-    "aarch64": ("731a4b773b2b2536069823d922951f51f207c012d708e62529a14ef2634cc76c",
-               "a2b7e0edadd5a52755bb9753bcfc35c1e8b0cfd5300b8e0e47876c78012c5380"),
+    "x86_64": ("7ee4efd2f25e3dc4f499bc6389cb7d505616fdf57ecea7f214f3835293c324f1",
+               "a86fd66914484a4a067584cb5d830a9fa3e10298b0943fe0b7720d18980da2a1"),
+    "aarch64": ("b21052902270930ca2b9c9c7ceada8cd12847056bd2cdb9cea9f3f2b4ec54480",
+               "40b5cab85c8296cf423954400273811a5bcc4730b36e94d29c6e03cde694729b"),
 }
 MIRROR = {
-    "x86_64": ("0eaafddce38d17ebb6094e6d435ce203cfd3d68e084c9c6c4015108462687893",
-               "cd9f91ba9de18a91dbb41989377b5fa5bb54498bba32d66a85d505249a476aff"),
-    "aarch64": ("97953bd5f6c70a8d645f1aeaeae03b4ca333e8be57a329a7ec985bc917628f09",
-               "28c782dcb974bf36dab7e286ecdc907520ab7bcc2568d2e728e1cfd0fa85452b"),
+    "x86_64": ("25ced48526ae7e99afdf133aa42cabb956ee01d91979f1adf8a4bd1d51a44546",
+               "30b59b31c8c0480ed7a375bb6caceb7cc3eb3128fea80cd5a395915abe041968"),
+    "aarch64": ("7e56159ba6b158e595b74e48d2412bdf34fff0c5ddaed8feda8964fd4f66652a",
+               "3e84121caca868224dfbaf5607fea881b4e7eb6b1c966cde0c577f0d88bc2d9d"),
 }
 LEAF = {
-    "x86_64": ("e4900d2fcdfb433ca68f0749d42d090fc5f2dbc32ccbfefed341043d27254846",
-               "c15928d853bf880af7ecc1069f7bb4dff5022564a6b31b4801051279a75b5056"),
-    "aarch64": ("4ae17911d18e53809cde3b6600b1b0cd9e9690f61265d08462313b4d60428bfb",
-               "ed1326c5d001b21842f164b02202ccb6cd119456c4751b67029549750250eecf"),
+    "x86_64": ("d86b36bf58c489415e2b6f0f9c6a7a7ceda171ee2e0a364dafc8c169cda6af1d",
+               "74ac181a777a57a1e8a0baf187f29dfe6a2c256cdcfaaad93874730bfae760b5"),
+    "aarch64": ("7261f3d12d2e8f9889e59e61239bf0a14e3c1914d4a7e3b86de2daac622a68e4",
+               "f3c6a6ea277fc9550f8a9a65a8c275bd0ed2eee0e03bd3f5e2de2bb89c0d1e3b"),
 }
 HEAD = {
-    "x86_64": ("5f609f5ce47bea4d279b108d54eb53dbbeb1cda0143cb8851565bcb4c30b295c",
-               "54bfdc3aae4a22819214e6634882098378db290a8dd0c4f9c39df2ab97d154cd"),
-    "aarch64": ("8621a3d81111992c681550ae318bb1aa8645142f03607658dc6de211a2e775a0",
-               "eb7e4b5877bd5d10f143d04b772f135443fb3c62a1d3e9773e15ccafc3030f03"),
+    "x86_64": ("0978b32aa063ad380ac81ecd661e95256435f1125d5b8bada803402926efeffc",
+               "0280125da5bf5027ccf646877e49ffbc2c9df197ea431736b103c08892c0c8a4"),
+    "aarch64": ("7a2b8750bcbc6b06538e7042bd9f0c4f54b9c0b62f4c7c3ca023366a65844d73",
+               "77d3ff5620413a14d6ca61515984c237236dc4108e4d2a50ba6d76ca10fc258f"),
 }
 OPTIMIZED = {
-    "x86_64": ("632eb76e6122a871228ba42807ee4dfd4f213471516aa73c269968c66977bff8",
-               "6c04c8b1a1cc680f34366cd1fd2ea32454c02254eb8bb935e1865fc1a7ec6249"),
-    "aarch64": ("5c1bd1831acfd79af400fdac867a0f1f22aa1a6c9fe9281b663307f56f1277c0",
-               "ef42502fbcdf4108062004a53b5c7c093e95ce8ec5a74a4231eb39963c81278d"),
+    "x86_64": ("bf39d4e68b78b28f837e0a51b3a383bf5e2fa534a01da1d0ecbe5937281feaed",
+               "a28be7a41cec6bc5897d61115408d19ff6f2af378cd840638420a72538283560"),
+    "aarch64": ("af5fec790f4d7da5fa1f39c7030a873c08fb2c0a8fe2010f74e94e9ea15c5f00",
+               "f0a9073e659ba9d7c5a227e1bc3d925bb1ecfc67933b87710b9fb0eeb0bda245"),
 }
 LAWS = {
     "LAW-007": "3da7839a6d4333a026df0fa1fa934a2ded42bf235805bd768067e9921b18074a",
@@ -406,7 +406,7 @@ def kernel(work, lean, checker, equations):
     intro = ["import OrderedSearch", "import SearchBridge", "import BlockSearch", "open Search SearchBridge", "set_option maxRecDepth 4096",
              "set_option maxHeartbeats 3000000"]
     (work/"Observed.lean").write_text("\n".join(intro+equations)+"\n")
-    counts = {"Search":53, "SearchBridge":47, "BlockSearch":15, "Traversal":73, "OrderedSearch":7, "Observed":74}
+    counts = {"Search":53, "SearchBridge":47, "BlockSearch":15, "Traversal":75, "OrderedSearch":7, "Observed":74}
     results = {name: replay(work, lean, checker, name, count) for name, count in counts.items()}
     # Deliberately wrong answers for payload, presence, a prefix link
     # and order. Require the kernel computation to refute every one.

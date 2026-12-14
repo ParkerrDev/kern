@@ -30042,6 +30042,8 @@
           "bloodRunner",
           "bloodPaired",
           "bloodScorecard",
+          "bloodSuffix",
+          "bloodSuffixRunner",
           "childMetaX86",
           "childMetaArm",
           "childMetaTests"
@@ -30184,7 +30186,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "f9860e82bee1737a3fdd2814d0814f6c608b2300cffeffac89fe3cc765f6d1cf"
+      "sha256": "7d51e1db2715172d0da79859d6111e6624f04f30800ea370136e0e844aee28ba"
     },
     "network": {
       "label": "Transfer client limits",
@@ -33139,7 +33141,7 @@
     "frontierTests": {
       "label": "Subtree scheduling tests",
       "path": "tests/frontier.py",
-      "sha256": "8cc5ea71653671533471b8c7fad1a04694930d8aa033e583f87ccf05fa835b44"
+      "sha256": "ad7acdbcb0aee9cacc99cfb679ad6c9ffe0612e4ecd80e250f8943642d5d9911"
     },
     "frontierPairs": {
       "label": "Paired directory walks on six trees",
@@ -33154,7 +33156,7 @@
     "frontierSource": {
       "label": "Directory walker",
       "path": "utilities/lfind.kn",
-      "sha256": "6a0a9cbb33d3115b0da813ce196789ab3bc5bd27089c096122c66037c9f723b9"
+      "sha256": "3740c14562747397e3eff688fd0e352accbb9017fbb716f3ea3cadc6f7c6613b"
     },
     "scanBlood": {
       "label": "Search and traversal after argument scanning",
@@ -33574,7 +33576,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "8427d22ef1ce52875e099a22decacaf7b6a02248a788965a00f54a86f188d741"
+      "sha256": "ced53faa4dda968b503552b1bd724b779e00500f6e2efcf90fc9d910b3870021"
     },
     "bloodResults": {
       "label": "Medians for 24 command variants",
@@ -33585,6 +33587,16 @@
       "label": "Paired search and disk samples",
       "path": "bench/cli-paths.json",
       "sha256": "78718d033d1bc9b5471b568e17d99e4fed43f595a7bc2ab3356285b7d62878d7"
+    },
+    "bloodSuffix": {
+      "label": "Numbered Rust files, 30 paired rounds",
+      "path": "bench/cli-suffix.json",
+      "sha256": "772c3ec5ee2f00ee009ba4aa1e00c9f6960ec0b6703a5fe7a2ebde9f4ff21b1c"
+    },
+    "bloodSuffixRunner": {
+      "label": "Fixed-width pattern replay",
+      "path": "evaluation/cli/suffix.py",
+      "sha256": "dd8e88d03f937882451e70ba54861f7f7ace790b096d16ea8d258b4b5c004819"
     },
     "bloodInitial": {
       "label": "First pass before substring glob support",
@@ -33684,12 +33696,12 @@
     "searchReplay": {
       "label": "Native search checks",
       "path": "tests/search_proofs.py",
-      "sha256": "fed423715f781934d66f2a6da38a4f58e72e3474c248e65549f44aa524e88665"
+      "sha256": "41c4b74117099fe8a7244735d9bf45dcc744b47d8fe96708576041b6fc669078"
     },
     "traversalReplay": {
       "label": "Traversal and cache checks",
       "path": "tests/traversal_proofs.py",
-      "sha256": "fe64dacbf31e00f0c24251d401a7b24978aab076a1b22431ca4e6a4fa684e8ca"
+      "sha256": "f54596e927d25ec5441f1dab8290db8228de88e4c73914f5e5d8fb41d405d90a"
     },
     "patternModel": {
       "label": "Exhaustive dispatch proof",
@@ -33749,7 +33761,7 @@
     "Search": {
       "label": "Fixed-string search model",
       "path": "proofs/Search.md",
-      "sha256": "5fe1ac767684f8550497764454ff4d002f0374e268539dc60df73691c1a5f62c"
+      "sha256": "17a73ddba97946d7314140b1d2a6d32afd9d7b87ae16b59035b146a60ca654dd"
     },
     "SearchLean": {
       "label": "Lean source",
@@ -33769,12 +33781,12 @@
     "Traversal": {
       "label": "Traversal and symlinks",
       "path": "proofs/Traversal.md",
-      "sha256": "a86524c3192092a2898d28736b073b6ee599972ea0fd7ae2d1f8d13b548d1175"
+      "sha256": "d8b66acc716500fa1c8fe0063bfe60096b856980b69fadefe9db21449f133bf5"
     },
     "TraversalLean": {
       "label": "Lean source",
       "path": "proofs/Traversal.lean",
-      "sha256": "eb3b10d5fa2e26472ca293a8a38b7a5de32a4321ecaf2faf698ee51b8935ea8e"
+      "sha256": "40238935c07e1f04a27fbc782b5e4e4c8359375fb09a49ad00b0bfa91a97cb17"
     },
     "Framing": {
       "label": "HTTP framing and credential routing",

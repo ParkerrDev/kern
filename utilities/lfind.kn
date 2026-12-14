@@ -191,7 +191,8 @@ task(1) {
   # Operator codes are also precedences. Zero marks a left parenthesis.
   # 1 OR, 2 AND, 3 NOT, 4 true, 5 name, 6 path, 7 type,
   # 8 exact size, 9 smaller, 10 larger, 11 print, 12 print0,
-  # 13 basename suffix, 14 path suffix, 15 basename contains, 16 path contains.
+  # 13 basename suffix, 14 path suffix, 15 basename contains, 16 path contains,
+  # 17 fixed-width basename glob suffix, 18 fixed-width path glob suffix.
   proc emit(op,value,end) {
     if count>=len(code) { fail("lfind: expression too large"); }
     code[count]=op;
@@ -327,6 +328,33 @@ task(1) {
     return 0;
   }
 
+  # Once the parser has resolved every jump, its subtree starts are
+  # dead. Reuse one slot per glob to hold its fixed suffix width.
+  # A byte class, a question mark and an escaped byte each take one
+  # byte of input. An interior star still needs the general matcher.
+  proc anchor(pc) {
+    let end=limit[pc];
+    var start=operand[pc];
+    while start<end && patterns[start]==42 { start=start+1; }
+    if start==operand[pc] { return 0; }
+    var p=start;
+    var width=0;
+    while p<end {
+      let c=patterns[p];
+      if c==42 { return 0; }
+      if c==91 { p=bracket(p,end,-1); }
+      else {
+        if c==92 { p=p+1; }
+        p=p+1;
+      }
+      width=width+1;
+    }
+    first[pc]=width;
+    operand[pc]=start;
+    code[pc]=code[pc]+12;
+    return 0;
+  }
+
   proc arguments() {
     jobs=16;
     retain=len(handles);
@@ -388,6 +416,11 @@ task(1) {
     }
     stop=i;
     expression(i);
+    var pc=0;
+    while pc<count {
+      if code[pc]==5 || code[pc]==6 { anchor(pc); }
+      pc=pc+1;
+    }
     return 0;
   }
 
@@ -425,11 +458,17 @@ task(1) {
     return 0;
   }
 
+  proc anchored(pc,left,right) {
+    let width=first[pc];
+    if width>right-left { return 0; }
+    return glob(operand[pc],limit[pc],right-width,right);
+  }
+
   proc test(pc,n,end,kind) {
     let op=code[pc];
     let value=operand[pc];
     if op==4 { return 1; }
-    if op==5 || op==13 || op==15 {
+    if op==5 || op==13 || op==15 || op==17 {
       var begin=component;
       if begin==0 && end>1 {
         let slash=rfindbyte(path,0,end,47);
@@ -437,11 +476,13 @@ task(1) {
       }
       if op==13 { return match_tail(pc,begin,end); }
       if op==15 { return contains(pc,begin,end); }
+      if op==17 { return anchored(pc,begin,end); }
       return glob(value,limit[pc],begin,end);
     }
     if op==6 { return glob(value,limit[pc],0,n); }
     if op==14 { return match_tail(pc,0,n); }
     if op==16 { return contains(pc,0,n); }
+    if op==18 { return anchored(pc,0,n); }
     if op==7 && kind==value { return 1; }
     if op==8 && info[4]==value { return 1; }
     if op==9 && info[4]<value { return 1; }

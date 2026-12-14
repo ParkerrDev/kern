@@ -6,11 +6,27 @@
 
 On one shared Linux laptop SlopLang had the lower median elapsed time in 18 of 24 command variants, lower CPU time in 21 and lower peak RSS in 24. Two flag combinations enumerate the same paths. The totals count both. Four SlopLang elapsed medians were within 5% of Blood's. A change in ranking between runs matters more than the color of a close cell.
 
-## Where to spend the next millisecond
+## Follow-up on numbered Rust files
+
+For `*[0-9].rs`, a match must start its last four bytes with a digit. The new walker computes the width once and tests only those four bytes. The same rule applies to any fixed sequence of byte classes, question marks, escaped bytes and literals after leading stars. A second variable-length part still uses the original matcher.
+
+The [follow-up](../bench/cli-suffix.json) reran the same 395,600-entry tree on two CPUs. The [runner](../evaluation/cli/suffix.py) shuffled all three tools in each round. All 96 launches, including two warmup rounds, matched the expected output digest.
+
+| Program | Median elapsed (ms) | Median CPU (ms) | Median peak RSS (KiB) | Executable (bytes) |
+| --- | ---: | ---: | ---: | ---: |
+| SlopLang with fixed-width matching | 253.97 | 481.35 | 542 | 40,027 |
+| Blood bfd 0.1.2 | 267.12 | 493.60 | 4,828 | 1,743,888 |
+| [Previous SlopLang](https://github.com/ParkerrDev/slop-lang/blob/d58a380f01cdaf95fd1e0ba6371df8e68c798146/utilities/lfind.kn) | 276.41 | 536.35 | 548 | 38,959 |
+
+SlopLang finished ahead of Blood in 19 of 30 measured rounds and used less CPU in 21. It used less CPU than its previous build in 29 rounds. The executable grew by 1,068 bytes. This was a shared laptop with CPU throttling and I/O contention. The small lead over Blood needs replication. The 24-row table keeps its original measurements so a later run of one workload cannot change the total.
+
+The [Lean proof](../proofs/Traversal.lean) establishes that a sequence of one-byte predicates after leading stars needs only one candidate position. The [executable tests](../tests/frontier.py) check pattern selection and fallbacks on both CPU families. The parser and generated instructions remain outside that proof.
+
+## Six slower elapsed medians in the original comparison
 
 | Command | SlopLang (ms) | Blood (ms) | First thing to measure |
 | --- | ---: | ---: | --- |
-| Find numbered Rust files | 276.48 | 235.12 | Cost of interpreting a byte class before a literal suffix |
+| Find numbered Rust files | 276.48 | 235.12 | See the separate 30-round follow-up above |
 | List all paths with -H -I | 264.65 | 237.47 | Bytes copied per path and time blocked on the output pipe |
 | List all paths with -u | 273.73 | 249.46 | Same normalized result as the row above, different Blood options |
 | List visible paths | 275.18 | 257.00 | Work on ignored subtrees and cost of testing each complete path |

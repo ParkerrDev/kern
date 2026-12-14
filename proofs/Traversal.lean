@@ -867,6 +867,40 @@ theorem match_tail_iff (pattern subject : Bytes) :
   · rintro ⟨front,rfl⟩
     simp
 
+/-- One predicate per consumed byte, including a class or an escaped literal. -/
+def matchFixed : List (Byte → Bool) → Bytes → Bool
+  | [], [] => true
+  | test :: tests, b :: bs => test b && matchFixed tests bs
+  | _, _ => false
+
+theorem fixed_length (tests : List (Byte → Bool)) (subject : Bytes)
+    (hit : matchFixed tests subject = true) : subject.length = tests.length := by
+  induction tests generalizing subject with
+  | nil => cases subject <;> simp_all [matchFixed]
+  | cons test tests ih =>
+    cases subject with
+    | nil => simp [matchFixed] at hit
+    | cons b bs =>
+      simp only [matchFixed, Bool.and_eq_true] at hit
+      exact congrArg Nat.succ (ih bs hit.2)
+
+def anchored (tests : List (Byte → Bool)) (subject : Bytes) : Bool :=
+  decide (tests.length ≤ subject.length) &&
+    matchFixed tests (subject.drop (subject.length - tests.length))
+
+/-- Leading stars can consume any prefix. Only one remaining slice can fit. -/
+theorem anchored_iff (tests : List (Byte → Bool)) (subject : Bytes) :
+    anchored tests subject = true ↔
+      ∃ front rest, subject = front ++ rest ∧ matchFixed tests rest = true := by
+  simp only [anchored, Bool.and_eq_true, decide_eq_true_eq]
+  constructor
+  · rintro ⟨_, hit⟩
+    let n := subject.length - tests.length
+    exact ⟨subject.take n, subject.drop n, (List.take_append_drop n subject).symm, hit⟩
+  · rintro ⟨front, rest, rfl, hit⟩
+    rw [← fixed_length tests rest hit]
+    simp [hit]
+
 /-- A cache hit may depend on the other active frames. Each observation
     records the path, error flag and selection before descending. -/
 abbrev Hints := Cursor → List Cursor → Stack → Byte
@@ -917,6 +951,8 @@ theorem quick_trace (g : Graph) (p : Policy) (q : TypeQuery) (size : Bool) (hint
 #print axioms no_hint
 #print axioms cached_visit
 #print axioms match_tail_iff
+#print axioms fixed_length
+#print axioms anchored_iff
 #print axioms quick_steps
 #print axioms quick_trace
 

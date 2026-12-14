@@ -703,6 +703,26 @@ class Pilot(unittest.TestCase):
                                  for row in table.values()), count)
         self.assertIn("Previous", table["empty"])
 
+    def test_blood_suffix_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import scorecard, suffix
+        original = json.loads(scorecard.FILES.read_bytes())
+        latest = json.loads(Path("bench/cli-suffix.json").read_bytes())
+        self.assertEqual(latest["acceptance"], "NOT_RUN")
+        self.assertEqual(latest["warmup"], 2)
+        self.assertEqual(latest["rounds"], suffix.ROUNDS)
+        self.assertEqual(latest["sha256"], original["cases"]["suffix"]["sha256"])
+        self.assertEqual(latest["sources"]["previous"], original["sources"]["lfind"])
+        self.assertEqual(latest["compiler"], original["compiler"])
+        for old, new in (("lfind", "previous"), ("bfd", "bfd"), ("measure", "measure")):
+            self.assertEqual(latest["binaries"][new], original["binaries"][old])
+        scores = scorecard.checked(latest["samples"], suffix.NAMES, suffix.ROUNDS)
+        self.assertEqual([round(scores[k]["wall"], 2) for k in suffix.NAMES], [253.97, 267.12, 276.41])
+        for name, counts in (("Previous", [21, 29, 11]), ("Blood", [19, 21, 30])):
+            self.assertEqual([sum(row["SlopLang"][i] < row[name][i] for row in latest["samples"][2:])
+                              for i in range(3)], counts)
+
     def test_cli_groups(self):
         sys.path.insert(0, ".")
         self.addCleanup(sys.path.pop, 0)

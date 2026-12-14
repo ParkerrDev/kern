@@ -686,6 +686,8 @@ GUIDES = {
     "bloodArchitecture": ("Blood and ZeroLang design review", "docs/blood-architecture.md"),
     "bloodResults": ("Medians for 24 command variants", "docs/blood.csv"),
     "bloodPaths": ("Paired search and disk samples", "bench/cli-paths.json"),
+    "bloodSuffix": ("Numbered Rust files, 30 paired rounds", "bench/cli-suffix.json"),
+    "bloodSuffixRunner": ("Fixed-width pattern replay", "evaluation/cli/suffix.py"),
     "bloodInitial": ("First pass before substring glob support", "bench/cli-paths-initial.json"),
     "bloodRecords": ("Streaming record samples and intervals", "bench/cli-records.json"),
     "bloodRunner": ("Search and disk replay", "evaluation/cli/paths.py"),
@@ -967,6 +969,7 @@ def related(group, key, row):
         if key == "Blood":
             return ["stats", "refs", "bloodTools", "bloodArchitecture", "bloodResults", "bloodPaths",
                     "bloodInitial", "bloodRecords", "bloodRunner", "bloodPaired", "bloodScorecard",
+                    "bloodSuffix", "bloodSuffixRunner",
                     "childMetaX86", "childMetaArm", "childMetaTests"]
         if key == "ZeroLang":
             return ["stats", "refs", "bloodArchitecture"]
