@@ -601,57 +601,102 @@ const kernData = {
   "checks": [
     {
       "cap": 99,
-      "exact": false,
+      "rule": "range",
       "source": "fn main(x) = clamp(x,0,99)",
       "path": "examples/ceiling.laws.kn",
+      "error": null,
       "law": "never outside(x) = main(x)<0 || main(x)>100",
+      "x": 101,
       "output": 99,
-      "error": null
+      "alternative": null
     },
     {
       "cap": 99,
-      "exact": true,
+      "rule": "loose",
       "source": "fn main(x) = clamp(x,0,99)",
-      "path": "bench/clamp.laws.kn",
-      "law": "law bounded(x) = main(x)==if x<0 { 0 } else { if x>100 { 100 } else { x } }",
+      "path": "bench/compact/clamp.loose.kn",
+      "error": "E69",
+      "law": "spec(x) = 0<=out<=clamp(x,0,100)",
+      "x": 1,
+      "output": 1,
+      "alternative": 0
+    },
+    {
+      "cap": 99,
+      "rule": "exact",
+      "source": "fn main(x) = clamp(x,0,99)",
+      "path": "examples/specs/clamp.kn",
+      "error": "E34",
+      "law": "spec(x) = out == clamp(x,0,100)",
+      "x": 100,
       "output": 99,
-      "error": "E34"
+      "alternative": null
     },
     {
       "cap": 100,
-      "exact": false,
+      "rule": "range",
       "source": "fn main(x) = clamp(x,0,100)",
       "path": "examples/ceiling.laws.kn",
+      "error": null,
       "law": "never outside(x) = main(x)<0 || main(x)>100",
+      "x": 101,
       "output": 100,
-      "error": null
+      "alternative": null
     },
     {
       "cap": 100,
-      "exact": true,
+      "rule": "loose",
       "source": "fn main(x) = clamp(x,0,100)",
-      "path": "bench/clamp.laws.kn",
-      "law": "law bounded(x) = main(x)==if x<0 { 0 } else { if x>100 { 100 } else { x } }",
+      "path": "bench/compact/clamp.loose.kn",
+      "error": "E69",
+      "law": "spec(x) = 0<=out<=clamp(x,0,100)",
+      "x": 100,
       "output": 100,
-      "error": null
+      "alternative": 0
+    },
+    {
+      "cap": 100,
+      "rule": "exact",
+      "source": "fn main(x) = clamp(x,0,100)",
+      "path": "examples/specs/clamp.kn",
+      "error": null,
+      "law": "spec(x) = out == clamp(x,0,100)",
+      "x": 101,
+      "output": 100,
+      "alternative": null
     },
     {
       "cap": 101,
-      "exact": false,
+      "rule": "range",
       "source": "fn main(x) = clamp(x,0,101)",
       "path": "examples/ceiling.laws.kn",
+      "error": "E35",
       "law": "never outside(x) = main(x)<0 || main(x)>100",
+      "x": 101,
       "output": 101,
-      "error": "E35"
+      "alternative": null
     },
     {
       "cap": 101,
-      "exact": true,
+      "rule": "loose",
       "source": "fn main(x) = clamp(x,0,101)",
-      "path": "bench/clamp.laws.kn",
-      "law": "law bounded(x) = main(x)==if x<0 { 0 } else { if x>100 { 100 } else { x } }",
+      "path": "bench/compact/clamp.loose.kn",
+      "error": "E34",
+      "law": "spec(x) = 0<=out<=clamp(x,0,100)",
+      "x": 101,
       "output": 101,
-      "error": "E34"
+      "alternative": null
+    },
+    {
+      "cap": 101,
+      "rule": "exact",
+      "source": "fn main(x) = clamp(x,0,101)",
+      "path": "examples/specs/clamp.kn",
+      "error": "E34",
+      "law": "spec(x) = out == clamp(x,0,100)",
+      "x": 101,
+      "output": 101,
+      "alternative": null
     }
   ],
   "metrics": {

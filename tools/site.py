@@ -20,34 +20,53 @@ from evaluation.builds import chains, chain_process, chain_verify, order, scale,
 from evaluation.micro import compare, decimals, footprint, lex_batch, map_workloads, ordering, scan_batch
 
 
+def witness(model, name):
+    value = re.search(rf"\(define-fun v_{name} \(\) Int\s+(\d+)\)", model)
+    if not value:
+        raise ValueError(f"expected positive {name} or zero in the clamp counterexample")
+    return int(value[1])
+
+
 def recorded_checks():
     base = Path("bench/compact/clamp.kn").read_text().strip()
-    laws = [Path("examples/ceiling.laws.kn"), Path("bench/clamp.laws.kn")]
+    rules = {
+        "range": (Path("examples/ceiling.laws.kn"), [None, None, "E35"]),
+        "loose": (Path("bench/compact/clamp.loose.kn"), ["E69", "E69", "E34"]),
+        "exact": (Path("examples/specs/clamp.kn"), ["E34", None, "E34"]),
+    }
     checks = []
     with tempfile.TemporaryDirectory(dir="build") as tmp:
         source = Path(tmp) / "clamp.kn"
         exe = Path(tmp) / "clamp"
-        for cap in (99, 100, 101):
+        for index, cap in enumerate((99, 100, 101)):
             program = base.replace("100", str(cap))
             source.write_text(program + "\n")
             subprocess.run(["./kern", "build", source, "--no-solver", "-o", exe], check=True)
-            output = int(subprocess.check_output([exe, "101"]))
-            if output != cap:
-                raise ValueError(program)
-            for exact, path in enumerate(laws):
-                result = subprocess.run(["./kern", "check", source, "--strict", "--laws", path],
+            for rule, (path, errors) in rules.items():
+                flags = ["--strict", "--laws"] if rule == "range" else ["--spec"]
+                result = subprocess.run(["./kern", "--json", "check", source, *flags, path],
                                         capture_output=True, text=True, timeout=10)
-                code = "E34" if exact else "E35"
-                passes = cap == 100 or (not exact and cap == 99)
-                if passes:
-                    if result.returncode or result.stderr.strip() != "checked":
-                        raise ValueError(result)
-                elif (result.returncode != 1 or code not in result.stderr or
-                      not re.search(r"v_x \(\) Int\s+101\)", result.stderr)):
+                row = json.loads(result.stderr)
+                error = errors[index]
+                if result.returncode != int(bool(error)) or row.get("code") != error:
                     raise ValueError(result)
-                checks.append(dict(cap=cap, exact=bool(exact), source=program, path=str(path),
-                                   law=path.read_text().strip(), output=output,
-                                   error=None if passes else code))
+                if not error and row.get("success") is not True:
+                    raise ValueError(result)
+                x = witness(row["model"], "x") if error else 101
+                output = int(subprocess.check_output([exe, str(x)], timeout=5))
+                expected = min(x, 100)
+                candidate = witness(row["model"], "out") if error in ("E34", "E69") else None
+                if output != min(x, cap):
+                    raise ValueError(program)
+                if error == "E69" and (candidate == output or max(candidate, output) > expected):
+                    raise ValueError("ambiguous rule needs two distinct legal answers")
+                if error == "E34" and (candidate != output or output == expected):
+                    raise ValueError("example needs an actual wrong answer")
+                if error == "E35" and output <= 100:
+                    raise ValueError("example needs an out-of-range answer")
+                checks.append(dict(cap=cap, rule=rule, source=program, path=str(path), error=error,
+                                   law=path.read_text().strip(), x=x, output=output,
+                                   alternative=candidate if error == "E69" else None))
     return checks
 
 

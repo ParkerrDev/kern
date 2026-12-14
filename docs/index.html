@@ -57,9 +57,9 @@
         <div class="label">Checking agent-written code</div>
         <h2>Review the rules.</h2>
         <p>We don’t need to read every line of code anymore. So why design programming languages as if we do?</p>
-        <p>Your agent writes the code. You decide what it must guarantee. Here, every result must stay between 0 and 100.</p>
-        <p>Set the cap to 101. Kern blocks the build. Try 99. The range check passes, even though 100 becomes 99. Select <strong>Exact result</strong> to catch the mistake.</p>
-        <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/language.md#proofs">Read the proof guide<svg class="i"><use href="#external"/></svg></a>
+        <p>Your agent writes the code. You set the rules in a separate file. Here, the program should keep numbers between 0 and 100 and bring anything outside to the nearest limit.</p>
+        <p>Try a cap of 99. The range check passes, even though 100 becomes 99. <strong>Exact spec</strong> catches the bug. Switch to <strong>Loose spec</strong> to see Kern catch a mistake in the rule itself.</p>
+        <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/language.md#exact-output-specifications">Write an exact spec<svg class="i"><use href="#external"/></svg></a>
       </div>
       <div>
         <div class="panel" id="demo">
@@ -73,9 +73,10 @@
           </div>
           <div class="source">
             <pre><code id="program"><em>fn</em> main(x) = clamp(x,0,<strong>100</strong>)</code></pre>
-            <div class="rules" role="group" aria-label="Law to check">
-              <button data-rule="range" aria-pressed="true">Range only</button>
-              <button data-rule="exact" aria-pressed="false">Exact result</button>
+            <div class="rules" role="group" aria-label="Rule to check">
+              <button data-rule="range" aria-pressed="true">Range</button>
+              <button data-rule="loose" aria-pressed="false">Loose spec</button>
+              <button data-rule="exact" aria-pressed="false">Exact spec</button>
             </div>
             <pre><code id="law"><em>never</em> outside(x) =
   main(x)&lt;0 || main(x)&gt;100</code></pre>
@@ -85,7 +86,7 @@
             <div><strong id="outcome">Proof passed</strong><div id="detail">Every signed 64-bit input gives a result in [0, 100].</div></div>
           </div>
         </div>
-        <div class="caption">Six recorded compiler checks. <a href="https://github.com/ParkerrDev/kern/blob/master/tools/site.py">Reproduce them</a> · <a href="https://github.com/ParkerrDev/kern/blob/master/docs/law-coverage.md">Find gaps in a law</a></div>
+        <div class="caption">Nine recorded compiler checks. <a href="https://github.com/ParkerrDev/kern/blob/master/tools/site.py">Reproduce them</a> · <a href="https://github.com/ParkerrDev/kern/blob/master/docs/law-coverage.md">Find gaps in a law</a></div>
         <noscript>Enable JavaScript to switch examples or view <a href="https://github.com/ParkerrDev/kern/blob/master/docs/measurements.md">the measurement tables</a>.</noscript>
       </div>
     </section>

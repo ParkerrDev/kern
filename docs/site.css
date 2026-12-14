@@ -87,7 +87,7 @@ pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere }
 code, pre { font: 15px/1.7 var(--mono); letter-spacing: -.025em; color: #e0e5df }
 code strong { font-weight: 500; padding: 3px 0; background: #bdff6820; border-radius: 4px }
 .source em { font-style: normal }
-.rules { margin: 20px 0 12px; gap: 24px; border-bottom: 1px solid var(--line); width: 100% }
+.rules { margin: 20px 0 12px; gap: clamp(12px, 4vw, 24px); flex-wrap: wrap; border-bottom: 1px solid var(--line); width: 100% }
 .rules button { padding: 0; min-height: 44px; border-bottom: 2px solid transparent }
 .rules [aria-pressed="true"] { border-color: var(--accent); color: var(--ink) }
 #law { display: block; min-height: 5.1em }

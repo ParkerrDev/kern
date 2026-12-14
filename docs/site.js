@@ -4,12 +4,12 @@ const $ = id => document.getElementById(id);
 const caps = document.querySelectorAll("[data-cap]");
 const rules = document.querySelectorAll("[data-rule]");
 let cap = 100;
-let exact = false;
+let proofRule = "range";
 
 function showCheck() {
-  const record = kernData.checks.find(row => row.cap === cap && row.exact === exact);
+  const record = kernData.checks.find(row => row.cap === cap && row.rule === proofRule);
   for (const button of caps) button.setAttribute("aria-pressed", Number(button.dataset.cap) === cap);
-  for (const button of rules) button.setAttribute("aria-pressed", (button.dataset.rule === "exact") === exact);
+  for (const button of rules) button.setAttribute("aria-pressed", button.dataset.rule === proofRule);
 
   const keyword = document.createElement("em");
   const value = document.createElement("strong");
@@ -18,17 +18,19 @@ function showCheck() {
   $("program").replaceChildren(keyword, record.source.slice(2, record.source.lastIndexOf(cap)), value, ")");
   const law = record.law.replace(" = ", " =\n  ").replace(" else { if", "\n    else { if");
   const kind = document.createElement("em");
-  kind.textContent = law.split(" ")[0];
+  kind.textContent = law.split(/[ (]/)[0];
   $("law").replaceChildren(kind, law.slice(kind.textContent.length));
 
   $("indicator").setAttribute("href", record.error ? "#cross" : "#tick");
   document.querySelector(".outcome").classList.toggle("error", Boolean(record.error));
   $("outcome").textContent = record.error ? "Build blocked · " + record.error : "Proof passed";
-  if (record.error) {
-    $("detail").textContent = "For x = 101, main returns " + record.output +
-      (exact ? ". The rule requires 100." : ". The maximum allowed is 100.");
-  } else if (exact) {
-    $("detail").textContent = "The result matches the rule for every signed 64-bit input.";
+  if (record.error === "E69") {
+    $("detail").textContent = `For x = ${record.x}, both ${record.alternative} and ${record.output} are allowed. The spec must choose one.`;
+  } else if (record.error) {
+    const reason = proofRule === "exact" ? "The spec requires 100." : "The maximum allowed is 100.";
+    $("detail").textContent = `For x = ${record.x}, main returns ${record.output}. ${reason}`;
+  } else if (proofRule === "exact") {
+    $("detail").textContent = "For every signed 64-bit input, the spec allows exactly the result main returns.";
   } else if (cap === 99) {
     $("detail").textContent = "99 is in range. This rule never requires the result to reach 100.";
   } else {
@@ -41,7 +43,7 @@ for (const button of caps) button.addEventListener("click", () => {
   showCheck();
 });
 for (const button of rules) button.addEventListener("click", () => {
-  exact = button.dataset.rule === "exact";
+  proofRule = button.dataset.rule;
   showCheck();
 });
 
