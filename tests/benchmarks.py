@@ -785,6 +785,13 @@ class Pilot(unittest.TestCase):
     def test_page(self):
         page = Page()
         page.feed(Path("docs/index.html").read_text())
+        # Keep a cached stylesheet or script from styling a newer layout.
+        assets = ("site.css", "examples.js")
+        for name in assets:
+            digest = sha256((Path("docs") / name).read_bytes()).hexdigest()[:12]
+            expected = f"{name}?v={digest}"
+            references = [link for link in page.links if link.partition("?")[0] == name]
+            self.assertEqual(references, [expected], f"Update docs/index.html to use {expected}")
         repo = "https://github.com/ParkerrDev/kern"
         raw = "https://raw.githubusercontent.com/ParkerrDev/kern/master/"
         for link in page.links:
@@ -801,7 +808,7 @@ class Pilot(unittest.TestCase):
             elif link.startswith(repo):
                 if "/master/" in link:
                     self.assertTrue(Path(link.split("/master/")[1].split("#")[0]).exists(), link)
-            else:
+            elif link.partition("?")[0] not in assets:
                 self.assertTrue((Path("docs") / link).is_file(), link)
 
 
