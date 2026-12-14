@@ -8,14 +8,16 @@ from pathlib import Path
 
 from native.desktop.build import ROOT, TARGETS, build
 
-from . import icon, solid, table
-from .source import lower, read
+from . import icon, query, solid, storage, table
+from .source import Asset, lower, read
+
+TABLE_FORMATS = {"json": table.to_json, "csv": table.to_csv, "kern": table.encode, "ktb": storage.encode}
 
 
 def export(asset, output):
     value = asset.value
     if asset.kind in ("table", "query"):
-        writers = {"json": table.to_json, "csv": table.to_csv, "kern": table.encode}
+        writers = TABLE_FORMATS
     elif asset.kind == "list":
         writers = {"json": lambda n: json.dumps(n, separators=(",", ":")),
                    "kern": lambda n: " ".join(map(str, n))}
@@ -28,7 +30,15 @@ def export(asset, output):
         writers = {"gcode": path.gcode, "kern": path.encode}
     if output not in writers:
         raise ValueError(f"cannot write {asset.kind} as {output}")
-    return writers[output](value)
+    result = writers[output](value)
+    return result if isinstance(result, bytes) else result.encode("utf-8")
+
+
+def query_file(args):
+    with args.source.open("rb") as stream:
+        data = storage.decode(stream.read(storage.MAX_FILE + 1))
+    result = query.evaluate(args.expression, {"data": data})
+    sys.stdout.buffer.write(export(Asset("query", result), args.format))
 
 
 def compile_source(args, source):
@@ -59,14 +69,20 @@ def main():
             parser.add_argument("-o", type=Path, dest="output", required=True)
         if command == "export":
             parser.add_argument("name")
-            parser.add_argument("format", choices=("kern", "json", "csv", "svg", "obj", "gcode"))
+            parser.add_argument("format", choices=(*TABLE_FORMATS, "svg", "obj", "gcode"))
+    parser = actions.add_parser("query", help="query a stored KTB1 table named data")
+    parser.add_argument("source", type=Path)
+    parser.add_argument("expression", nargs="?", default="data *")
+    parser.add_argument("--format", choices=TABLE_FORMATS, default="kern")
     args = cli.parse_args()
     try:
+        if args.action == "query":
+            return query_file(args)
         assets, code = read(args.source)
         if args.action == "export":
             if args.name not in assets:
                 raise ValueError(f"unknown form {args.name}")
-            sys.stdout.buffer.write(export(assets[args.name], args.format).encode("utf-8"))
+            sys.stdout.buffer.write(export(assets[args.name], args.format))
         elif args.action == "lower":
             sys.stdout.buffer.write(lower(assets, code).encode("utf-8"))
         else:

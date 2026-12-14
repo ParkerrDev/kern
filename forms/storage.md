@@ -1,0 +1,120 @@
+# KTB1 binary tables
+
+Use KTB1 to store a [Kern table](table.md) or [query result](query.md) and
+read it back with the same names, column order, row order, types and values.
+It distinguishes null from empty text and preserves every signed 64-bit
+integer. Text keeps its exact Unicode code points. The table model accepts
+integers, text and nulls. It rejects booleans.
+
+## Store and query
+
+Run these commands from the repository root with a fresh output path.
+
+```sh
+python3 -B -m forms export forms/examples/panel.kn sales ktb > sales.ktb
+python3 -B -m forms query sales.ktb 'data ?region=north sum(qty)' --format json
+```
+
+The query reads the stored table as `data` and prints `[{"sum_qty":10}]`.
+Use `--format ktb` to store the query result as another table. Write to
+a different file from the input. A shell redirection can truncate the
+input before the query runs.
+
+## Python API
+
+```python
+from forms.storage import decode, encode
+from forms.table import parse
+
+sales = parse("region qty\nnorth 3\n^ 7\nsouth ~")
+blob = encode(sales)
+assert decode(blob) == sales
+```
+
+This experimental Python codec consumes one complete table at a time. The
+decoder takes immutable bytes and raises `ValueError` for an invalid file.
+When reading a stream, read at most `MAX_FILE + 1` bytes so an oversized
+file fails before the caller buffers it in full. The codec is outside
+Kern's proof boundary.
+
+## File layout
+
+| Part | Encoding |
+| --- | --- |
+| Version | Four ASCII bytes `KTB1` |
+| Column count | One byte |
+| Row count | Unsigned varint |
+| Columns | One block per column in declaration order |
+| Checksum | Four little-endian bytes from Python's `binascii.crc32` over all preceding bytes |
+
+Each varint stores the least significant seven bits first. The high bit
+of a byte indicates another byte follows. Use the shortest encoding and
+at most 64 value bits. The checksum detects accidental damage. A writer
+can recompute it after changing data, so use an independent signature
+when provenance matters.
+
+A column begins with a one-byte name length, the ASCII name and a tag.
+A column with zero rows or only nulls has tag 0 and ends here.
+Set bit 7 only when a column contains both
+present and missing cells. In that case a bitmap of `ceil(rows / 8)` bytes
+follows the tag. Row 0 uses the low bit of the first byte. A one marks a
+present cell. Unused high bits of the last byte must be zero.
+
+Write values in row order, skipping nulls. The low seven bits select the
+encoding for the entire column.
+
+### Integers
+
+The writer uses the shortest payload, breaking ties in the order below.
+Signed varints use ZigZag. A nonnegative integer `n` becomes `2*n`.
+A negative integer becomes `-2*n-1`.
+
+| Tag | Payload |
+| --- | --- |
+| 1 | A signed varint for each value |
+| 3 | Eight little-endian bytes per value in two's complement |
+| 4 | First value, then the difference from each preceding present value, all signed varints |
+| 5 | First value as a signed varint, then runs of equal differences |
+
+Tags 4 and 5 require at least two present values. Every difference and
+reconstructed value must fit a signed 64-bit integer. Each run stores its
+length as a positive unsigned varint and the difference as a signed varint.
+Adjacent runs must use different steps. The lengths sum to the number of
+present cells minus one. For example, the values 10, 7, 4, 1 have three
+steps of -3. Tag 5 stores `14 03 05` in hexadecimal.
+
+The reader accepts older tag 1 records even when a shorter representation
+exists. Older readers that recognize only tags 0 through 2 cannot read
+the new integer tags.
+
+### Text
+
+Tag 2 uses a dictionary that starts empty in each column. The first
+occurrence of a string is a varint of twice its UTF-8 byte length followed
+by the bytes. Append it to the dictionary, including empty text. Each
+later occurrence is a varint of `2*i+1`, where `i` is its zero-based
+dictionary index. References can only point to earlier literals.
+
+For example, the column `label` containing `a`, null, `a` and empty text
+encodes as `05 6c 61 62 65 6c 82 0d 02 61 01 00`. The bitmap `0d`
+selects rows 0, 2 and 3. The final four bytes store the first literal,
+its reference and the empty literal.
+
+The [Lean model](../proofs/TableStorage.md) proves the signed integer
+mapping, canonical varint round trips, plain column reconstruction and
+bounds for intermediate values in a delta run. The Python code and the
+rest of the file format remain outside that proof.
+
+## Limits and checks
+
+The file size is bounded by `MAX_FILE` (11,276,428 bytes). The reader checks
+the checksum before parsing the schema. It enforces the [table limits](table.md)
+before allocating columns, charges every reference against an 8 MiB text
+budget, then rechecks the expanded table including escaping and separators.
+It rejects unknown versions and tags, duplicate names, invalid bitmaps,
+overlong integers, malformed UTF-8, repeated literals and trailing bytes.
+
+Run `python3 -B -m unittest discover -s tests -p forms_storage.py` for wire
+fixtures, round trips, corruption tests and malformed files with recomputed
+checksums. The [fixtures](../tests/forms_storage.py) include all 12 examples
+from the [table benchmark](../bench/form_tables.py).

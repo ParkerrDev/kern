@@ -41,6 +41,18 @@ python3 -B -m forms export "$file" panel obj > build/panel.obj
 python3 -B -m forms export "$file" trace gcode
 ```
 
+## Save a table and query it later
+
+```sh
+python3 -B -m forms export forms/examples/panel.kn sales ktb > build/sales.ktb
+python3 -B -m forms query build/sales.ktb 'data ?region=north sum(qty)' --format json
+```
+
+The result is `[{"sum_qty":10}]`. The [binary format](storage.md) stores one
+typed table per file with a checksum. The query runs in the Python reader.
+See the [measurements](../bench/forms/binary.md) and the
+[integer encoding proofs](../proofs/TableStorage.md).
+
 ## What reaches the binary
 
 The same [panel](examples/panel.kn) previously used functions that constructed local arrays. The reader now emits declarations such as `list prices{8 12 14}`. The compiler retains one copy of the prices because the index comes from the caller. It resolves the single row of the query by constant index. The contour and mesh are used only in proofs and need no data in the executable.
