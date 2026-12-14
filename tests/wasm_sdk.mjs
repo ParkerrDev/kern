@@ -1,0 +1,47 @@
+// Run inside the extracted SDK, using only its packaged modules and Node.
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { loadKern, loadKernStream, supportsKernSIMD } from './kern.mjs'
+
+const read = name => readFile(new URL(name, import.meta.url))
+const hash = bytes => createHash('sha256').update(bytes).digest('hex')
+const manifest = (await read('SHA256SUMS')).toString().trimEnd().split('\n')
+for (const line of manifest) {
+  const [sha, name] = line.split('  ')
+  assert.equal(hash(await read(name)), sha, name)
+}
+async function load(name, stream = true) {
+  const program = await (stream ? loadKernStream : loadKern)(await read(name + '.wasm'))
+  assert.deepEqual(WebAssembly.Module.imports(program.module), [])
+  return program
+}
+
+const data = new TextEncoder().encode('one\ntwo\n')
+for (const suffix of (supportsKernSIMD() ? ['', '-vector'] : [''])) {
+  const counter = await load('count' + suffix)
+  const result = counter.run(data, 8)
+  assert.equal(result.status, 0)
+  assert.equal(new DataView(result.output.buffer).getBigUint64(0, true), 2n)
+  assert.equal(counter.run(data, 7).fault, true)
+  const utf8 = await load('utf8' + suffix)
+  assert.equal(utf8.run(data, 16).status, 0)
+  assert.equal(utf8.run(Uint8Array.of(0xff), 16).status, 1)
+}
+const scenes = JSON.parse(await read('scenes.json'))
+for (const name of ['paint', 'paint-compact']) {
+  const task = await load(name)
+  for (const [file, expected] of Object.entries(scenes)) {
+    const packet = await read(file)
+    const limit = packet.readUInt32LE(4) * packet.readUInt32LE(8) * 4
+    const result = task.run(packet, limit)
+    assert.equal(result.status, 0)
+    assert.equal(hash(result.output), expected, file)
+  }
+}
+const shader = await load('ripples', false)
+const view = shader.render(32, 16, 10, 8, 0)
+assert.equal(view.length, 2048)
+assert.equal(view[3], 255)
+console.log('Verified', manifest.length, 'files, both paint profiles, shader, byte count and UTF-8 checks.')
+if (!supportsKernSIMD()) console.log('SIMD unavailable in this engine. Vector examples skipped.')

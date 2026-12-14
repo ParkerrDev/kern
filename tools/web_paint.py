@@ -17,7 +17,7 @@ def encoded(path):
     return base64.b64encode(path.read_bytes()).decode()
 
 
-def bundle(compact=False):
+def bundle(compact=False, *, binary=None):
     profile = COMPACT if compact else FULL
     name = "paint-compact" if compact else "paint"
     page = Path(__file__).with_name("paint.html").read_text()
@@ -45,7 +45,7 @@ def bundle(compact=False):
             "new Worker(workerURL, { type: 'module' })", "new Worker(workerURL)"
         ),
         "worker": json.dumps(worker).replace("<", "\\u003c"),
-        "module": encoded(ROOT / f"build/{name}.wasm"),
+        "module": encoded(binary if binary is not None else ROOT / f"build/{name}.wasm"),
         "name": name,
         "side": str(profile.side),
         "notice": (

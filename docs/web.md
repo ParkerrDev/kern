@@ -4,6 +4,10 @@
 
 An agent can compile a checked Kern function or [a byte stream task](#process-a-byte-stream) to standalone WebAssembly. The compiler runs on x86-64 Linux. The output runs in a browser, a module worker or Node. It imports nothing. The default build exposes only `main` and needs no memory export or JavaScript library.
 
+## Build a portable SDK
+
+Run `python3 tools/web_sdk.py` from the checkout with Node and the solver installed. Open `build/kern-web.zip` for the JavaScript and TypeScript bindings, original Kern sources, seven compiled modules and three offline demos. The build verifies the extracted archive before replacing the last good copy. After extracting it elsewhere run `node check.mjs` in its folder to verify the checksums and examples again.
+
 ## Ship a function
 
 Run from the repository root. The first example needs GNU Make and binutils. The compiler’s integer order checker can discharge this specification locally.

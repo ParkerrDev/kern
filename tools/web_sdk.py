@@ -1,0 +1,86 @@
+"""Build the offline web SDK and verify the exact archive in a clean directory."""
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+
+import web_demo
+import web_paint
+
+ROOT = Path(__file__).resolve().parents[1]
+BUILD = ROOT / "build"
+sys.path.insert(0, str(ROOT))
+from rune.paint.build import renderer
+from rune.paint.kits import packets
+
+
+def scenes():
+    fixtures = json.loads((ROOT / "rune/paint/frames.json").read_bytes())["cases"]
+    data = json.loads(packets())
+    hashes = {"paint.krs": fixtures["mark"]["rgba_sha256"],
+              "transforms.krs": fixtures["transforms"]["rgba_sha256"]}
+    for name in ("blur", "images", "backdrop"):
+        hashes[name + ".krs"] = data[name]["demo"][1]
+    return hashes
+
+
+def compile_examples(work):
+    subprocess.run(["make", "wasm"], cwd=ROOT, check=True)
+    files = {"ripples.kn": (ROOT / "docs/web/ripples.kn").read_bytes(),
+             "ripples.wasm": (BUILD / "ripples.wasm").read_bytes(),
+             "kern-web.html": web_demo.bundle().encode()}
+    for name, source in (("count", (ROOT / "bench/web/count.kn").read_bytes()),
+                         ("utf8", (ROOT / "examples/utf8.kn").read_bytes()),
+                         ("paint", renderer()[0].encode()),
+                         ("paint-compact", renderer(compact=True)[0].encode())):
+        src = work / (name + ".kn")
+        files[src.name] = source
+        src.write_bytes(source)
+        modes = ("", "-vector") if name in ("count", "utf8") else ("",)
+        for suffix in modes:
+            binary = work / (name + suffix + ".wasm")
+            flags = ["--target", "wasm32", "--io", "--stream"]
+            if suffix:
+                flags.append("--simd")
+            subprocess.run([ROOT / "kern", "build", src, *flags, "-o", binary],
+                           cwd=ROOT, check=True, timeout=30)
+            files[binary.name] = binary.read_bytes()
+        if name.startswith("paint"):
+            page = web_paint.bundle(compact=name == "paint-compact", binary=binary)
+            files["kern-" + name + ".html"] = page.encode()
+    return files
+
+
+def package(work):
+    files = compile_examples(work)
+    for item in ("kern.mjs", "worker.mjs", "kern.d.mts"):
+        files[item] = (ROOT / "docs/web" / item).read_bytes()
+    files["README.md"] = (ROOT / "tools/web_sdk.md").read_bytes()
+    files["check.mjs"] = (ROOT / "tests/wasm_sdk.mjs").read_bytes()
+    hashes = scenes()
+    files["scenes.json"] = (json.dumps(hashes, indent=2) + "\n").encode()
+    for scene in hashes:
+        files[scene] = (ROOT / "docs" / scene).read_bytes()
+    files["SHA256SUMS"] = "".join(
+        f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in sorted(files.items())
+    ).encode()
+    archive = work / "kern-web.zip"
+    with ZipFile(archive, "w") as package_file:
+        for name, data in sorted(files.items()):
+            entry = ZipInfo("kern-web/" + name)
+            entry.create_system = 3
+            entry.external_attr = 0o100644 << 16
+            package_file.writestr(entry, data, compress_type=ZIP_DEFLATED, compresslevel=9)
+    with ZipFile(archive) as package_file:
+        package_file.extractall(work / "verify")
+    subprocess.run(["node", "check.mjs"], cwd=work / "verify/kern-web", check=True, timeout=90)
+    return archive.replace(BUILD / archive.name)
+
+
+if __name__ == "__main__":
+    BUILD.mkdir(exist_ok=True)
+    with TemporaryDirectory(dir=BUILD) as scratch:
+        print(package(Path(scratch)))
