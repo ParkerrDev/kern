@@ -21,8 +21,8 @@ def rows(file):
         return list(csv.DictReader(f))
 
 
-def check_sample(data):
-    if data["tasks"] != TASKS or data["rounds"] != 15 or data["warmup"] != 2:
+def check_sample(data, rounds=15):
+    if data["tasks"] != TASKS or data["rounds"] != rounds or data["warmup"] != 2:
         raise ValueError("unexpected experiment design")
     names = data["entries"]
     if set(names) != {"C", "C++", "Kern", "Rust", "Go", "Java", "Swift", "JavaScript", "Python", "Lua", "Ruby"}:
@@ -33,7 +33,7 @@ def check_sample(data):
             ("evaluation/distance/measure.c", data["timer_sha256"])]:
         if hashlib.sha256(Path(path).read_bytes()).hexdigest() != expected:
             raise ValueError(f"changed measured source {path}")
-    expected = {(block, task, name) for block in range(-2, 15) for task in range(5) for name in names}
+    expected = {(block, task, name) for block in range(-2, rounds) for task in range(5) for name in names}
     for block, task, name, wall, cpu, rss in data["runs"]:
         if not all(math.isfinite(v) and v > 0 for v in [wall, cpu, rss]):
             raise ValueError("invalid measurement")

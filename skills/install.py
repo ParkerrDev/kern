@@ -5,7 +5,7 @@ from pathlib import Path
 from shutil import copytree, ignore_patterns
 
 SOURCE = Path(__file__).resolve().parent
-SKILLS = ("kern-write", "kern-port", "kern-hardware", "kern-improve")
+SKILLS = ("kern-write", "kern-port", "kern-support-my-hardware", "kern-improve")
 
 
 def main():

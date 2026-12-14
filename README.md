@@ -98,7 +98,7 @@ Kern reports `E30` with `v_x = 9223372036854775807`. Handle that input separatel
 | --- | --- |
 | [`$kern-write`](skills/kern-write/SKILL.md) | Write a program and prove it matches a separate rule. |
 | [`$kern-port`](skills/kern-port/SKILL.md) | Port existing software and compare it with the original. |
-| [`$kern-hardware`](skills/kern-hardware/SKILL.md) | Add a hardware target and test the generated code. |
+| [`$kern-support-my-hardware`](skills/kern-support-my-hardware/SKILL.md) | Add a hardware target and test the generated code. |
 | [`$kern-improve`](skills/kern-improve/SKILL.md) | Reproduce a project problem, test a fix and contribute it upstream. |
 
 <details>
@@ -233,6 +233,8 @@ Kern supports integers, Booleans, enums, local fixed arrays, immutable integer t
 <summary><b>Benchmarks and tests</b></summary>
 
 ### Experimental measurements
+
+[Measure Kern and its host](evaluation/observe/README.md) with `python3 -m evaluation.observe self -o build/self.json` after building the compiler. Review system load, throttling, power changes and missing counters before comparing timings. The [Language Index](https://parkerrdev.github.io/kern/leaderboard.html) keeps individual workloads and source programs available for review.
 
 Kern’s [design goals](GOALS.md) include the speed of assembly, the brevity of Python and the safety of Rust. In the [original clamp study](docs/measurements.md#original-clamp-benchmark-pilot) on one Linux host, the [small program](bench/clamp.kn) compiled in a median 0.468 ms and produced a 514-byte ELF. The [longer version](examples/clamp.kn) with [strict laws](examples/laws.kn) took 9.539 ms.
 

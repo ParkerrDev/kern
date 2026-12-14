@@ -3,15 +3,19 @@ import argparse
 import datetime
 import hashlib
 import itertools
-import json
 import math
 import os
-from pathlib import Path
 import platform
 import random
 import shlex
 import subprocess
+import sys
 import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from evaluation.observe import Capture, write_report
+from evaluation.observe.report import digest as file_digest
 
 HERE = Path("evaluation/leaderboard")
 RUST = "bench/rust/src/bin/leaderboard.rs"
@@ -56,9 +60,22 @@ def build():
     }
 
 
-def main(cpu, output):
+def main(cpu, output, rounds=ROUNDS):
+    if cpu not in os.sched_getaffinity(0):
+        raise SystemExit("Choose an available logical CPU.")
     if output.exists():
         raise SystemExit("Choose an unused output path.")
+    conditions = output.with_name(output.name+".host.json")
+    with Capture(conditions, exclude=[cpu]) as observation:
+        report = measure(cpu, observation, rounds)
+    host = observation.report
+    report["host_observation"] = dict(sha256=file_digest(conditions), samples=host["samples"],
+                                      risks=host["risks"], gaps=host["gaps"], review=host["review"],
+                                      acceptance="NOT_RUN")
+    write_report(output,report)
+
+
+def measure(cpu, observation, rounds):
     import tiktoken
     os.sched_setaffinity(0, {cpu})
     rng = random.Random(SEED)
@@ -71,7 +88,7 @@ def main(cpu, output):
         subprocess.run(["cc", "-O2", launcher, "-o", meter], check=True)
         enc = tiktoken.get_encoding("o200k_base")
         report = dict(date=str(datetime.date.today()), system=platform.system(), release=platform.release(),
-                      arch=platform.machine(), cpu=cpu, nice=os.nice(0), seed=SEED, rounds=ROUNDS,
+                      arch=platform.machine(), cpu=cpu, nice=os.nice(0), seed=SEED, rounds=rounds,
                       warmup=WARMUP, tasks=TASKS, timer_sha256=digest(launcher.read_bytes()),
                       kern_sha256=digest(Path("kern").read_bytes()), tiktoken=tiktoken.__version__,
                       model=next(row.split(":")[1].strip() for row in Path("/proc/cpuinfo").read_text().splitlines()
@@ -82,9 +99,11 @@ def main(cpu, output):
             source = Path(file) if file == RUST else HERE/file
             flags = dict(dir=work, src=source)
             if compile_cmd:
-                subprocess.run(shlex.split(compile_cmd.format(**flags)), check=True, timeout=180)
+                with observation.trial("build",name,0):
+                    subprocess.run(shlex.split(compile_cmd.format(**flags)), check=True, timeout=180)
             commands[name] = shlex.split(run_cmd.format(**flags))
-            if name == "Kern" and not Path(".git").exists():
+            if name == "Kern" and (not Path(".git").exists() or subprocess.run(
+                    ["git","status","--porcelain","--","src","native","Makefile"],capture_output=True,check=True).stdout):
                 release = "sha256:" + report["kern_sha256"]
             else:
                 release = subprocess.check_output(shlex.split(version), text=True, stderr=subprocess.STDOUT).splitlines()[0]
@@ -99,26 +118,39 @@ def main(cpu, output):
             fixtures[seed] = work/f"input-{seed}"
             fixtures[seed].write_bytes(stream)
             report["inputs"][seed] = dict(sha256=digest(stream), expected=oracle(seed, stream))
-        for block in range(-WARMUP, ROUNDS):
+        observation.metadata.update(kern_sha256=report["kern_sha256"],seed=SEED,rounds=rounds,
+                                    warmup=WARMUP,entries=report["entries"],inputs=report["inputs"],
+                                    timer_sha256=report["timer_sha256"])
+        for block in range(-WARMUP, rounds):
             seed = block % 9 + 1
             jobs = list(itertools.product(range(len(TASKS)), commands))
             rng.shuffle(jobs)
             for task, name in jobs:
                 expected = report["inputs"][seed]["expected"][task]
-                with open(fixtures[seed] if task == 4 else os.devnull, "rb") as stdin:
-                    p = subprocess.run([meter, *commands[name], str(task), str(seed)], stdin=stdin,
-                                       capture_output=True, timeout=20)
-                if p.returncode or p.stdout != f"{expected}\n".encode():
-                    raise SystemExit(f"Failed {block} {task} {name} expected {expected}, got {p}")
-                wall, cpu_time, rss = p.stderr.split()
-                report["runs"].append([block,task,name,float(wall),float(cpu_time),int(rss)])
+                with observation.trial(TASKS[task],name,block) as trial:
+                    with open(fixtures[seed] if task == 4 else os.devnull, "rb") as stdin:
+                        p = subprocess.run([meter, *commands[name], str(task), str(seed)], stdin=stdin,
+                                           capture_output=True, timeout=20, check=False)
+                    if p.returncode or p.stdout != f"{expected}\n".encode():
+                        raise SystemExit(f"Failed {block} {task} {name} expected {expected}, got {p}")
+                    wall, cpu_time, rss = p.stderr.split()
+                    report["runs"].append([block,task,name,float(wall),float(cpu_time),int(rss)])
+                    trial.update(wall_ms=float(wall),cpu_ms=float(cpu_time),peak_kib=int(rss))
             print("Checked block", block, flush=True)
-        output.write_text(json.dumps(report, indent=None, sort_keys=True)+"\n")
+        for path,expected in [(Path("kern"),report["kern_sha256"]),(launcher,report["timer_sha256"]),
+                              *((Path(e["source"]),e["sha256"]) for e in report["entries"].values())]:
+            if digest(path.read_bytes())!=expected:
+                raise ValueError(f"Source or compiler changed during trial: {path}")
+        return report
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cpu", type=int, required=True)
+    parser.add_argument("--rounds", type=int, default=ROUNDS,
+                        help="15 for the website protocol, at least 30 for local paired analysis")
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
-    main(args.cpu, args.output)
+    if not 15<=args.rounds<=1000:
+        parser.error("use 15 to 1000 retained blocks")
+    main(args.cpu, args.output, args.rounds)

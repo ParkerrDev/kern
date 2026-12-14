@@ -1,11 +1,13 @@
 ---
-name: kern-hardware
+name: kern-support-my-hardware
 description: Add or validate CPU, instruction set, ABI, operating system, compiler host or GPU support for Kern. Use for code generation, runtime and device bring-up, checked instruction ports or cross-target testing. For migrating application logic use kern-port.
 ---
 
 # Bring Kern to a new target
 
 **Use [`$kern-improve`](../kern-improve/SKILL.md) alongside this skill from the start.** Load it once per project. If installed alone, read `skills/kern-improve/SKILL.md` in the trusted Kern checkout. Keep the product working on its pinned compiler while you collect slow checks, repeated workarounds and missing capabilities. As soon as a Kern problem is reproducible, test the smallest general fix separately and rerun the product tests. Follow the companion's privacy, duplicate and permission checks for automatic upstream reporting. Before delivery, account for each finding. Skip reporting when there is no verified finding.
+
+Identify the actual machine, device, toolchain and power state. Separate native, emulated and cross-compiled results. Use the companion's [repair and measurement steps](../kern-improve/SKILL.md#repair-and-measurement) whenever diagnostics repeat or you make a performance claim. Report what passed, failed, remains uncertain or has never run. Keep the evidence local unless reviewed for publication.
 
 Define the support claim first. State the compiler host, output architecture, required CPU features, OS, ABI, executable format, runtime features and device available for testing. A compiler that emits an image, a working application and a compiler running on that device are separate milestones.
 

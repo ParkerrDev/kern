@@ -1,6 +1,6 @@
 ---
 name: kern-improve
-description: Improve the Kern language, compiler, proofs, diagnostics, tools or runtime in response to a real project need. Run controlled experiments, verify regressions and automatically report reproducible public findings or submit tested fixes to ParkerrDev/kern with user authorization. Run alongside kern-write, kern-port and kern-hardware throughout product work.
+description: Improve the Kern language, compiler, proofs, diagnostics, tools or runtime in response to a real project need. Run controlled experiments, verify regressions and automatically report reproducible public findings or submit tested fixes to ParkerrDev/kern with user authorization. Run alongside kern-write, kern-port and kern-support-my-hardware throughout product work.
 ---
 
 # Improve Kern through a real project
@@ -8,6 +8,15 @@ description: Improve the Kern language, compiler, proofs, diagnostics, tools or 
 When loaded with a product skill, keep that skill in charge of the deliverable. Track issues during normal development and run a focused experiment when a finding warrants one. Never recursively invoke the parent workflow or delay a working product to manufacture a contribution.
 
 Start from one concrete failure or cost in the user's project. If the project already works, look for repeated workarounds, long proof cycles, oversized generated code or expensive agent retries. Rank them by frequency and cost, then try the most promising one. Keep a working fallback throughout.
+
+## Repair and measurement
+
+- Start with the first failing `./kern --json check`. Keep its status and stderr. For a compact next step, pipe the saved stderr into `python3 "$skill_dir/scripts/feedback.py"` where `skill_dir` contains this skill. The helper omits source paths and model contents. Inspect the full local message before editing. An empty or unreadable diagnostic is a measurement failure.
+- Change one thing. Replay the counterexample, then rerun the original test and a negative control with the same external rules. If the same diagnostic and location recur twice, stop blind retries. Minimize, inspect the relevant compiler branch and test a different hypothesis. Never weaken the specification, checks or test to save tokens.
+- On a Kern checkout with `evaluation/observe`, run `python3 -m evaluation.observe self -o build/self.json` to check the compiler, or `python3 -m evaluation.observe run -o build/trial.json -- COMMAND ARG...` around any suite. Use fresh output names. Read the repository’s `evaluation/observe/README.md`. Treat private process traces as local only. Missing sensors, load shifts, power changes, timer limits and monitoring costs belong in the result.
+- Compare the exact source revision, compiler options, algorithms, library calls and output checks for each implementation. Pin the reference source and its license. Test a general improvement on unseen inputs, keeping the prior code, regressions and failed rounds. Do not copy license-restricted code. Recheck the product separately.
+- A fast local trial is development evidence. Include raw units, sample count, spread, uncertainty, exclusions and the untested scope. Keep blocked, failed, noisy and unmeasured work distinct. Check `./goal` and the acceptance ledger before claiming a milestone. Never infer whole-machine watts from a component, or productivity from source length.
+- For agent efficiency, record attempts, recurring diagnostics, compiler calls, time to a verified fix and all available provider token counts including failed work. Report missing counts explicitly. Use the matched-task plan in `evaluation/agents/README.md` for comparative claims. A working repair fixture does not measure real agent success.
 
 ## Establish the baseline
 
@@ -51,7 +60,7 @@ grep -q '"code":"E34"' "$d/solver"
 | Contracts or proof search | `src/challenge.s`, `src/verify.s`, `src/order.s` | `make spec-test order-test` and the matching Lean proof |
 | Data declarations | `src/lists.s`, `src/tables.s`, `src/queries.s` when present, `forms/` | `make list-test table-test` |
 | Task runtime | `src/task.s`, `native/task/` | `make task-test` and relevant utility tests |
-| Instructions, targets or hosts | `$kern-hardware`, `native/` | `make raw-ports-test cross-test desktop-test` as applicable |
+| Instructions, targets or hosts | `$kern-support-my-hardware`, `native/` | `make raw-ports-test cross-test desktop-test` as applicable |
 | Application integration | `$kern-port`, `rune/` | `make rune-test` and the downstream suite |
 
 Read prerequisites before running a target. Run broader `make verify` when a shared compiler path changes and include any affected suites outside it. Record exactly what ran and what remains untested. A local experiment cannot establish an independent evaluation score.

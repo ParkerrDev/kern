@@ -1,4 +1,5 @@
 """External benchmark driver. The compiler and its build do not use Python."""
+import hashlib
 import json
 import os
 import random
@@ -12,6 +13,9 @@ from pathlib import Path
 import tiktoken
 from resident import at_output
 from toolchains import cases, commands, scripts
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from evaluation.observe import Capture
 
 wide = "--compare" in sys.argv
 rounds = 7 if wide else 15
@@ -40,7 +44,9 @@ order = [*cases, *scripts]
 compile_ms = {name: [] for name in cases}
 startup_us = {name: [] for name in order}
 rng = random.Random(77)
-with tempfile.TemporaryDirectory(dir="build") as tmp, open(os.devnull, "wb") as null:
+suite = "compare" if wide else "bench"
+host = Path(f"build/{suite}-{time.time_ns()}.host.json")
+with Capture(host) as observation, tempfile.TemporaryDirectory(dir="build") as tmp, open(os.devnull, "wb") as null:
     programs = dict(scripts)
     for name, cmd in scripts.items():
         validate(name, cmd)
@@ -51,7 +57,9 @@ with tempfile.TemporaryDirectory(dir="build") as tmp, open(os.devnull, "wb") as 
         rng.shuffle(names)
         for name in names:
             dest = f"{folder}/{name}"
-            ns = timed(commands(name, dest, folder), null.fileno())
+            with observation.trial("build", name, i-1) as trial:
+                ns = timed(commands(name, dest, folder), null.fileno())
+                trial["wall_ns"] = ns
             if i:
                 compile_ms[name].append(ns / 1e6)
             programs[name] = [dest]
@@ -60,7 +68,9 @@ with tempfile.TemporaryDirectory(dir="build") as tmp, open(os.devnull, "wb") as 
         names = order.copy()
         rng.shuffle(names)
         for name in names:
-            ns = timed([[*programs[name], "42"]], null.fileno())
+            with observation.trial("startup", name, i-1) as trial:
+                ns = timed([[*programs[name], "42"]], null.fileno())
+                trial["wall_ns"] = ns
             if i:
                 startup_us[name].append(ns / 1e3)
     print("clamp      compile ms   process us   ELF bytes    tokens    RSS KiB")
@@ -75,7 +85,9 @@ with tempfile.TemporaryDirectory(dir="build") as tmp, open(os.devnull, "wb") as 
             compile_time, size = "n/a", "n/a"
             sources = [scripts[name][1]]
         tokens = sum(len(encoding.encode(Path(f).read_text())) for f in sources)
-        readings = [at_output([*programs[name], "42"]) for _ in range(7)]
+        with observation.trial("memory",name,0) as trial:
+            readings = [at_output([*programs[name], "42"]) for _ in range(7)]
+            trial["rss_kib"] = readings
         rss = str(statistics.median(readings)) if all(readings) else "n/a"
         samples[name] = dict(build_ms=compile_ms.get(name), run_us=startup_us[name],
                              elf_bytes=int(size) if name in cases else None,
@@ -83,4 +95,7 @@ with tempfile.TemporaryDirectory(dir="build") as tmp, open(os.devnull, "wb") as 
         print(f"{name:10} {compile_time:>10} {statistics.median(startup_us[name]):11.1f}"
               f" {size:>11} {tokens:9} {rss:>10}")
     report = "build/compare.json" if wide else "build/bench.json"
-    Path(report).write_text(json.dumps(samples, indent=2) + "\n")
+    encoded = json.dumps(samples, indent=2) + "\n"
+    observation.metadata = dict(result_file=report,sha256=hashlib.sha256(encoded.encode()).hexdigest())
+Path(report).write_text(encoded)
+print(f"Conditions and trial timeline: {host}")

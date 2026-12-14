@@ -140,7 +140,7 @@
       <td class="range">${span(r.name)}</td><td>${icon("down")}</td></tr>`+(r.name===expanded?details(r):"");
     }).join("")||'<tr><td colspan="9" class="empty">No matching entry. <button id="clear">Clear search</button></td></tr>';
     if ($("clear")) $("clear").onclick = ()=>{$("filter").value="";renderTable();$("filter").focus();};
-    $("explain").innerHTML = `${matching.length} of ${names.length} entries. Ranked by ${title[sortKey].toLowerCase()}. Rank ranges use 1,000 resamples. Select a row for versions, flags and trial spread. <a href="#method">How scoring works</a>`;
+    $("explain").innerHTML = `${matching.length} of ${names.length} entries. Ranked by ${title[sortKey].toLowerCase()}. Rank ranges use 1,000 resamples. Host load was unmonitored. Select a row for versions and trial spread. <a href="#method">How scoring works</a>`;
   }
   function sortedRanks(field,k,high) {
     return new Map(field.map(r=>[r.name,1+field.filter(s=>high?s[k]>r[k]:s[k]<r[k]).length]));

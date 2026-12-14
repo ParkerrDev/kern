@@ -305,6 +305,7 @@ site-check: kern distance-test
 
 .PHONY: evaluation-check full-evaluation-check
 evaluation-check:
+	python3 -m unittest evaluation.observe.test_observe
 	python3 -m evaluation.contract
 	python3 -m evaluation.ledger --check
 	python3 -m unittest evaluation.test_control evaluation.test_schedules evaluation.test_profiles

@@ -7,6 +7,8 @@ description: Write, check, debug or prove a program in the Kern language (.kn), 
 
 **Use [`$kern-improve`](../kern-improve/SKILL.md) alongside this skill from the start.** Load it once per project. If installed alone, read `skills/kern-improve/SKILL.md` in the trusted Kern checkout. Keep the product working on its pinned compiler while you collect slow checks, repeated workarounds and missing capabilities. As soon as a Kern problem is reproducible, test the smallest general fix separately and rerun the product tests. Follow the companion's privacy, duplicate and permission checks for automatic upstream reporting. Before delivery, account for each finding. Skip reporting when there is no verified finding.
 
+Freeze the expected result. Replay counterexamples and turn each failure into a regression test. Use the companion's [repair and measurement steps](../kern-improve/SKILL.md#repair-and-measurement) whenever diagnostics repeat or you make a performance claim. Report what passed, failed, remains uncertain or has never run. Keep the evidence local unless reviewed for publication.
+
 Start with the behavior the caller needs. Keep the rule that judges the answer independent of the code that computes it.
 
 ## Use the project's compiler

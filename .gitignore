@@ -7,3 +7,5 @@
 __pycache__/
 /.research/
 /.zero/
+*.processes.jsonl.gz
+*.host.json

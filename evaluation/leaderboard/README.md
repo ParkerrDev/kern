@@ -6,7 +6,7 @@ The Kern project publishes this comparison and supplies one of the entries. The 
 
 **C led the December 13 sample** under the default weights. Kern led on startup and reported peak RSS. Python used the fewest source tokens. Dropping the byte-stream time changes the overall leader to Kern. The workload mix matters even when every number is accurate.
 
-A [second run](repeat.json) rebuilt the programs in a new directory using the same compiler sources. The Go and Swift artifacts differed by hash. The Kern compiler hash changed but its output was identical. Both runs put C first. Python and Ruby exchanged places. The first run supplies the main estimates. The table details and CSV show the repeat ranks and scores separately, recalculated with the same weights. Both runs used the same host, job order and inputs. Independent replication is still open.
+A [second run](repeat.json) rebuilt the programs in a new directory using the same compiler sources. The Go and Swift artifacts differed by hash. The Kern compiler hash changed but its output was identical. Both runs put C first. Python and Ruby exchanged places. Both historical runs predate continuous host observation. Power state, contention and throttling cannot be recovered from them. The first run supplies the main estimates. The table details and CSV show the repeat ranks and scores separately, recalculated with the same weights. Both runs used the same host, job order and inputs. Independent replication is still open.
 
 ## What counts
 
@@ -39,12 +39,14 @@ node tests/leaderboard.cjs
 
 ### Repeat the experiment
 
-Use x86-64 Linux with GNU Make and binutils, GCC, G++, Go, a JDK, Node.js, Lua, Python, Ruby, Rust with Cargo, Swift and uv. The commands in [run.py](run.py) list the exact executables. Work in a clean checkout. Select an available logical CPU in place of 10 if necessary.
+Use x86-64 Linux with Python 3.11+, GNU Make and binutils, GCC, G++, Go, a JDK, Node.js, Lua, Python, Ruby, Rust with Cargo, Swift and uv. The commands in [run.py](run.py) list the exact executables. Work in a clean checkout. Select an available logical CPU in place of 10 if necessary.
 
 ```sh
 make kern
 nice -n 15 uv run --no-project --with tiktoken==0.14.0 python evaluation/leaderboard/run.py --cpu 10 build/repeat.json
 ```
+
+New runs also create `build/repeat.json.host.json` and its private compressed process trace. The [host observer](../observe/README.md) brackets each job with samples and binds the results to their timing conditions. Keep these files local. The two public runs used the original unmonitored harness, so repeating them with the observer changes the measurement conditions. Use `--rounds 31` for local paired analysis and reserve the 15-block format for the published protocol.
 
 This uses the compiler from your checkout. To match the historical compiler, keep the experiment files from the publishing revision and build a separate copy of Kern from [34221ce](https://github.com/ParkerrDev/kern/tree/34221ce0b98feb86691e1be43211687e5d0aa04d). For example, from the repository root use an empty directory and run the experiment there.
 
@@ -52,7 +54,7 @@ This uses the compiler from your checkout. To match the historical compiler, kee
 work=$(mktemp -d)
 rev=34221ce0b98feb86691e1be43211687e5d0aa04d
 git archive "$rev" Makefile src native | tar -x -C "$work"
-git archive HEAD bench/rust evaluation/leaderboard evaluation/distance/measure.c | tar -x -C "$work"
+git archive HEAD bench/rust evaluation/leaderboard evaluation/observe evaluation/distance/measure.c | tar -x -C "$work"
 cd "$work"
 make kern
 sha256sum kern

@@ -24,7 +24,7 @@ URL = "https://github.com/ParkerrDev/kern/issues/7"
 
 class Examples(unittest.TestCase):
     def test_product_skill_includes_improvement(self):
-        for skill in ("kern-write", "kern-port", "kern-hardware"):
+        for skill in ("kern-write", "kern-port", "kern-support-my-hardware"):
             with self.subTest(skill=skill), tempfile.TemporaryDirectory() as dest:
                 subprocess.run([sys.executable, SKILLS/"install.py", "--dest", dest, skill],
                                check=True, capture_output=True)
@@ -32,8 +32,24 @@ class Examples(unittest.TestCase):
                 self.assertIn("../kern-improve/SKILL.md", (Path(dest)/skill/"SKILL.md").read_text())
                 self.assertEqual((Path(dest)/"kern-improve/scripts/report.py").read_bytes(), REPORT.read_bytes())
 
+    def test_agent_feedback(self):
+        script = SKILLS / "kern-improve/scripts/feedback.py"
+        def invoke(text):
+            return subprocess.run([sys.executable, script], input=text, capture_output=True, text=True)
+        example = dict(level="error", code="E30", line=7, model="local model", path="local path")
+        p = invoke((json.dumps(example)+"\n")*2)
+        self.assertEqual(p.returncode, 0)
+        data = json.loads(p.stdout)
+        self.assertEqual((data["errors"],data["code"],data["line"]), (2,"E30",7))
+        self.assertTrue(data["model_present"])
+        self.assertNotIn("local model",p.stdout)
+        self.assertNotIn("local path",p.stdout)
+        self.assertIn("i64",data["next"])
+        for text in ("", "broken", "{}", '{"level":"info","success":false}'):
+            self.assertNotEqual(invoke(text).returncode,0)
+
     def test_programs(self):
-        for name in ("kern-write", "kern-port", "kern-hardware", "kern-improve"):
+        for name in ("kern-write", "kern-port", "kern-support-my-hardware", "kern-improve"):
             with self.subTest(skill=name):
                 text = (SKILLS / name / "SKILL.md").read_text()
                 script, = re.findall(r"^```sh\n(.*?)^```$", text, re.M | re.S)

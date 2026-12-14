@@ -1,5 +1,7 @@
 # M0 evaluation
 
+[Observe a benchmark or measure the compiler](observe/README.md) to inspect local costs, system pressure, power state and missing data. The observer records failed commands and timing conditions separately from the acceptance ledger.
+
 **Scoring is closed.** The [ledger](../docs/ledger.json) accounts for 149 requirements, 29 targets, 24 named laws, 264 metrics, 553 cases, 17 suites, ten fault profiles and 24 comparators. Its current projection can only emit NOT_RUN and BLOCKED. Successful development tests never promote a status. Keep FAIL, PASS, INCONCLUSIVE and justified NOT_APPLICABLE outcomes in independently reviewed evidence when available. The 19 measure-only cases still require execution. Two research fault profiles remain outside M1.
 
 The [tail call compiler](evidence/tails.json) passed 657 public cases in each profile on both targets. Its [16 CLI outputs](evidence/tails/profile-tools.json), [CPU checks](evidence/micro-tails.json) and numerical checks on [x86-64](numeric/tails-x86_64.json) and [emulated AArch64](numeric/tails-aarch64-qemu.json) reproduce the previous program bytes and answers. [Stack and argument transfer tests](../tests/tails.py) exercise both backends.
