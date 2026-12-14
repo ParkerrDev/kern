@@ -12,6 +12,8 @@ def before_vectors(files):
     # The delivery study used the SDK at 3005ef5. Its recorded worker
     # messages distinguished only i64 and i32.
     for name, digest in {
+        "docs/web/kern.mjs": "69b63bb99069713db5c4fa1e8b449d53c72066440bffbf52c4ae9262756625ca",
+        "docs/web/worker.mjs": "caaf8911ea1442da87cc6e5dc0599c0da39c14cc266de9bf056f547da95f4678",
         "docs/web/library.mjs": "3f7cfac9cbe45bac4bbfa30326f9b4e193c2bdcf320e49a7f348ae07ad334236",
         "docs/web/library-worker.mjs": "28d49359b34f6d4750fa768676cc5bcd88977332aefaee2016bc730ed230dcfa",
         "bench/web/footprint.py": "4dd82b52ab25952dcc37bec524c3d13e6d8fa01495dcb5cebe54c9cb8b1b5cec",

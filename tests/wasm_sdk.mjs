@@ -200,7 +200,12 @@ assert.equal(view[3], 255)
 const selected = await loadKern({scalar:await read('ripples.wasm'), simd:await read('ripples-simd.wasm')})
 for (const [width,height] of [[1,113],[4,7],[4,8],[15,8],[16,8],[23,9],[30,8],[33,113],[1026,113],[1028,113],[1041,113],[959,113],[2048,8],[2049,8],[16384,8],[16385,8],[32771,8],[48000,8]]) {
   const args = [width,height,17,213,1023]
-  assert.deepEqual(selected.render(...args), shader.render(...args))
+  const expected = shader.render(...args)
+  assert.deepEqual(selected.render(...args), expected)
+  const prepared = selected.prepareRender(width,height)
+  assert.equal(prepared.run(17,213,1023),prepared.pixels)
+  assert.deepEqual(prepared.pixels,expected)
+  assert.deepEqual(prepared.run(55,21,9),shader.render(width,height,55,21,9))
 }
 console.log('Verified', manifest.length, 'files, color, rolling and vector libraries, both paint profiles, shader and streaming examples.')
 if (!supportsKernSIMD()) console.log('SIMD unavailable in this engine. Vector examples skipped.')

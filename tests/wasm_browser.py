@@ -539,6 +539,62 @@ def test_offline_shader(browser):
         page.close()
 
 
+def test_frame_delivery(page):
+    assert page.evaluate("""async () => {
+      const {loadKern,createKernWorker} = await import('./kern.mjs')
+      const kernel = await loadKern({scalar:'./ripples.wasm',simd:'./ripples-simd.wasm'})
+      const reference = await loadKern('./ripples.wasm')
+      const worker = await createKernWorker(kernel.module)
+      const canvas = document.createElement('canvas')
+      const ctx = canvas.getContext('2d', {willReadFrequently:true})
+      const frame = kernel.prepareRender(31,9)
+      const image = new ImageData(frame.pixels, frame.width, frame.height)
+      function check(width,height,args) {
+        const expected = reference.render(width,height,...args)
+        const rgba = ctx.getImageData(0,0,width,height).data
+        if (rgba.length !== expected.length || !rgba.every((x,i)=>x===expected[i])) {
+          throw Error('Wrong displayed frame at '+width+'x'+height)
+        }
+      }
+      async function bitmap(width,height,args,request) {
+        const value = await request
+        try {
+          if (value.width!==width || value.height!==height) throw Error('Wrong bitmap dimensions')
+          canvas.width = width
+          canvas.height = height
+          ctx.drawImage(value,0,0)
+          check(width,height,args)
+        } finally { value.close() }
+      }
+      const a = [17,8,0], b = [31,90,1n<<42n]
+      try {
+        canvas.width = 31
+        canvas.height = 9
+        for (const args of [a,b]) {
+          if (frame.run(...args)!==frame.pixels) throw Error('Reallocated pixels')
+          ctx.putImageData(image,0,0)
+          check(31,9,args)
+        }
+        const first = worker.renderBitmap(31,9,...a)
+        const second = worker.renderBitmap(31,9,...b)
+        await bitmap(31,9,b,second)
+        await bitmap(31,9,a,first)
+        await worker.render(960,400,...b)
+        await bitmap(31,9,a,worker.renderBitmap(31,9,...a))
+        for (const args of [[0,2,...a],[2,3],[31,9,1,2,1.5],[65536,65536,...a]]) {
+          if (await worker.renderBitmap(...args).then(v=>{v.close();return true},()=>false)) {
+            throw Error('Expected renderBitmap to reject invalid arguments')
+          }
+        }
+        await bitmap(1041,8,a,worker.renderBitmap(1041,8,...a))
+        const bytes = await worker.render(31,9,...b)
+        const expected = reference.render(31,9,...b)
+        if (!expected.every((x,i)=>bytes[i]===x)) return false
+      } finally { worker.close() }
+      return worker.renderBitmap(31,9,...a).then(()=>false,()=>true)
+    }""")
+
+
 def test_view(browser, width):
     errors = []
     page = browser.new_page(viewport={"width": width, "height": 980}, reduced_motion="reduce")
@@ -587,6 +643,7 @@ def test_view(browser, width):
              kernel.run(1,0,4,5,6) === values[0]
     }""")
     test_vector(page)
+    test_frame_delivery(page)
     assert result and not errors, errors
     print(browser.browser_type.name, browser.version, width, "OK")
     page.close()

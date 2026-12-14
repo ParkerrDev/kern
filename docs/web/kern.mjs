@@ -154,6 +154,14 @@ export function createKernMap(memory, run, arity, Type) {
   return { prepareMap, map, mapInto }
 }
 
+function frameSize(render, width, height) {
+  if (typeof render !== 'function') throw new TypeError('Rendering needs --batch and at least two arguments')
+  if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1) {
+    throw new RangeError('Expected positive integer dimensions')
+  }
+  return width * height * 4
+}
+
 export async function loadKern(source) {
   const module = await compileKern(source)
   const instance = await WebAssembly.instantiate(module)
@@ -166,14 +174,25 @@ export async function loadKern(source) {
     run(...args) {
       return main(...argumentsOf(args, arity))
     },
+    // One borrowed view for repeated draws. The caller can also keep a single ImageData.
+    prepareRender(width, height) {
+      const size = frameSize(render, width, height)
+      const buffer = reserve(memory, size)
+      const pixels = new Uint8ClampedArray(buffer, 0, size)
+      return {
+        width, height, pixels,
+        run(...uniforms) {
+          const args = argumentsOf(uniforms, arity - 2)
+          if (memory.buffer !== buffer) throw new Error('Memory grew, call prepareRender again')
+          render(width, height, ...args)
+          return pixels
+        },
+      }
+    },
     // Borrowed RGBA8 bytes. Copy with slice() to keep a frame.
     render(width, height, ...uniforms) {
-      if (!render) throw new TypeError('Rendering needs --batch and at least two arguments')
-      if (![width, height].every(n => Number.isSafeInteger(n) && n > 0)) {
-        throw new RangeError('Expected positive integer dimensions')
-      }
+      const size = frameSize(render, width, height)
       const args = argumentsOf(uniforms, arity - 2)
-      const size = width * height * 4
       const buffer = reserve(memory, size)
       render(width, height, ...args)
       return new Uint8ClampedArray(buffer, 0, size)
@@ -365,6 +384,7 @@ async function createWorker(source, stream) {
         return call('mapTransferred', args, [args[0].buffer])
       },
       render: (...args) => call('render', args),
+      renderBitmap: (...args) => call('renderBitmap', args),
     }
   } catch (error) {
     close()

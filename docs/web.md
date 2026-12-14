@@ -355,6 +355,44 @@ Only the low 32 bits reach the canvas. The compiler tracks ranges to ensure that
 
 `render` returns a borrowed Uint8ClampedArray. Use `pixels.slice()` before another call if you need the previous frame. A subsequent draw can overwrite it, and [memory growth](https://developer.mozilla.org/en-US/docs/WebAssembly/Reference/JavaScript_interface/Memory/grow) can detach a previous view.
 
+### Reuse a frame
+
+For an animation at a fixed size, prepare the pixel view once. The first call to `run` writes the first image. Each call returns the same borrowed array, so an `ImageData` built from it picks up the new pixels.
+
+```js
+const frame = kernel.prepareRender(canvas.width, canvas.height)
+const image = new ImageData(frame.pixels, frame.width, frame.height)
+function draw(x, y, phase) {
+  frame.run(x, y, phase)
+  context.putImageData(image, 0, 0)
+}
+draw(620, 205, 0)
+```
+
+`map`, `render` and prepared operations share the instance's scratch memory. Copy with `frame.pixels.slice()` before reusing the memory if you need a snapshot. Prepare a new frame and image after a resize or memory growth. A stale frame rejects `run` before drawing.
+
+### Receive a bitmap from a worker
+
+A worker can render into a 2D `OffscreenCanvas` and transfer an `ImageBitmap` to the caller. This requires support for `transferToImageBitmap` inside a worker. The returned bitmap belongs to the caller. Close it after drawing, or transfer ownership to a bitmap renderer. Reuse the worker across frames.
+
+```js
+import { createKernWorker } from './kern.mjs'
+
+const worker = await createKernWorker(kernel.module)
+try {
+  const bitmap = await worker.renderBitmap(canvas.width, canvas.height, 620, 205, 0)
+  try {
+    context.drawImage(bitmap, 0, 0)
+  } finally {
+    bitmap.close()
+  }
+} finally {
+  worker.close()
+}
+```
+
+The worker keeps one prepared frame and canvas for the most recent size. An unsupported bitmap request rejects without closing the worker. Use `await worker.render(width, height, ...uniforms)` for an independent array of RGBA bytes. The bitmap path goes through canvas color and alpha processing, which can change translucent colors.
+
 ## Move work off the main thread
 
 Keep [worker.mjs](web/worker.mjs) beside [kern.mjs](web/kern.mjs). Share a compiled module across workers. Each instance has separate memory. Calls return promises. The worker transfers independent output buffers back to the caller.

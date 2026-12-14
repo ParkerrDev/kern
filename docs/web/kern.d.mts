@@ -12,12 +12,22 @@ export interface KernBatch {
   run(): BigInt64Array<ArrayBuffer>
 }
 
+export interface KernFrame {
+  readonly width: number
+  readonly height: number
+  /** Borrowed RGBA scratch. The first run writes the first frame. */
+  readonly pixels: Uint8ClampedArray<ArrayBuffer>
+  /** Overwrites and returns pixels. Call prepareRender again after memory growth. */
+  run(...uniforms: KernWord[]): Uint8ClampedArray<ArrayBuffer>
+}
+
 export interface KernKernel {
   readonly module: WebAssembly.Module
   readonly instance: WebAssembly.Instance
   readonly arity: number
   run(...args: KernWord[]): bigint
   prepareMap(count: number): KernBatch
+  prepareRender(width: number, height: number): KernFrame
   map(rows: BigInt64Array, count?: number): BigInt64Array<ArrayBuffer>
   /** Write after all rows succeed. The destination length sets the row count. */
   mapInto<D extends BigInt64Array>(rows: BigInt64Array, destination: D): D
@@ -32,6 +42,8 @@ export interface KernWorker {
   /** Transfer the complete input buffer. Sending detaches it even if execution fails. */
   mapTransferred(rows: BigInt64Array<ArrayBuffer>, count?: number): Promise<BigInt64Array<ArrayBuffer>>
   render(width: number, height: number, ...args: KernWord[]): Promise<Uint8ClampedArray<ArrayBuffer>>
+  /** Requires a worker with 2D OffscreenCanvas. Close or transfer each returned bitmap. */
+  renderBitmap(width: number, height: number, ...args: KernWord[]): Promise<ImageBitmap>
   close(reason?: Error): void
 }
 

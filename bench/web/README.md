@@ -25,6 +25,40 @@ The [offline SDK](../../docs/downloads/kern-web.zip) includes a 211-byte [color 
 - [Scalar samples](samples.json) cover seven functions. Kern emits the same normalized bytes as C, C++ and Rust for the range check, division by seven and the bit mask. All six languages agree byte for byte on division by seven. Treat timing differences between identical binaries as noise.
 - [Kern batches](batch.json) compare the scalar and SIMD exports on 524,289 rows, including one leftover row. [The runner](batch.mjs) alternates order, restores the input before each call and compares all outputs afterward. It keeps 31 blocks after six warmups. SIMD lowered the medians for clamp, between and mask. The median-of-three function rose from 0.938 to 0.959 ms. Each module grew. The host reported throttling in a run with only four observations. The [earlier run](history/69a8f35/batch.json) used modules without a packed renderer.
 
+## Drawing the result
+
+The [canvas study](#canvas-frame-delivery) uses the six four-vector builds from 8ada99d. Unlike the compute-only renderer tables, the [driver](canvas.mjs) draws to a detached 2D canvas with `willReadFrequently` enabled and reads back the last frame inside the timer. Inputs change every frame. Clearing, input generation, compilation, worker startup and the comparison of all 384,000 final pixels with an independent formula happen outside timing. This measures canvas operations and a readback. It excludes display refresh and compositing.
+
+On the main thread, each peer keeps one ImageData over its resident output. The [prepared SDK frame](../../docs/web.md#reuse-a-frame) does the same and checks uniform arguments on each call. Kern tied the fastest peer in Firefox and trailed AssemblyScript in WebKit. In Chromium its pooled median was 0.4% higher than Rust's despite winning 17 of 22 paired blocks and having a lower median in each order. The two orders ran at different speeds and the identical Kern copy beat Rust on the pooled median. This result does not establish a stable ranking. Reusing a pixel view avoids creating that object on each draw. The [controls](#preparing-a-local-frame) show no consistent timing advantage.
+
+The worker comparison uses one request at a time. Bytes transfers a copy of the RGBA array for `putImageData`. Bitmap draws in the worker, transfers an ImageBitmap and uses `drawImage` on the caller before closing the bitmap. Firefox favored bytes in every block. The first WebKit worker bitmap median was 50.7344 ms. In the [five-route follow-up](bitmap.json), changing only the worker context's frequent-read hint reduced the median from 48.5 to 1.0 ms. The other two variants use `createImageBitmap` on worker pixels or on the returned bytes in the caller. The SDK uses the read hint. Bytes still had the lower WebKit median in the full rerun.
+
+Read the [forward](canvas-forward.json) and [reverse](canvas-reverse.json) records alongside the first [forward](history/canvas/forward.json) and [reverse](history/canvas/reverse.json) records. The [first worker](history/canvas/worker.mjs) and [loader](history/canvas/kern.mjs) preserve the exact inputs. The report checks the module identities, sources, two schedules, pixel counts and all samples. Host pressure and timer resolution limit precision. These measurements cover one opaque shader on one machine.
+
+Run the following at this revision with the web benchmark tools and an available CPU. Use a fresh output directory per experiment so the observer can retain its logs.
+
+```sh
+python3 bench/web/canvas.py --cpu 27
+python3 bench/web/canvas.py --cpu 27 --reverse
+python3 bench/web/bitmap_probe.py --cpu 27
+python3 bench/web/report.py
+```
+
+To repeat the first study, set up its archived bindings under the build directory. Run once per order.
+
+```sh
+mkdir -p build/first-canvas
+cp bench/web/history/canvas/*.mjs docs/web/ripples-simd.wasm build/first-canvas/
+for order in '' --reverse; do
+  PYTHONPATH=bench/web python3 -c 'import canvas as c
+c.SDK = c.Path("build/first-canvas")
+c.HERE = c.OUT / "first-canvas"
+c.main()' --cpu 27 $order
+done
+```
+
+The replay records the temporary binding paths in its source map. Compare the hashes with the corresponding original filenames.
+
 ## Four vectors per step
 
 The [paired lookup loop](../../src/wasm_lanes.s) now handles up to 16 pixels before advancing the cache and output pointers. It reads each group on the final row before replacing it with finished pixels. The scratch limit counts only the columns that need computing. At 48,000 × 8, the demo saves 4 KiB in the last row and fills the repeated color across the rest. The [probe](spans-analysis.md#how-many-groups-to-process-at-once) includes simpler variants and the slower results.
@@ -553,6 +587,62 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | vectors-batch.wasm | 0 | 6 | 0 | 1260 | 0 | 848 |
 | vectors.wasm | 0 | 4 | 0 | 208 | 0 | 256 |
 | Total | 372 | 428 | 460532 | 486932 | 276488 | 292684 |
+
+## Canvas frame delivery
+
+Median milliseconds per frame on Chromium 159.0.8154.58, Firefox 162.0, WebKit 27.2. Each block draws 32 changing 960 × 400 frames and reads back the last canvas once. Each order retains 11 blocks after three warmups. The comparison uses unrounded pooled medians. Lower is faster.
+
+| Runtime | Kern SIMD | C | C++ | Rust | Zig | AssemblyScript | Fastest peer | Kern vs peer |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Chromium | 0.4031 | 0.4453 | 0.4312 | 0.4016 | 0.4453 | 0.4406 | Rust | higher |
+| Firefox | 0.3125 | 0.3281 | 0.3125 | 0.3125 | 0.3125 | 0.3281 | C++, Rust, Zig | tied |
+| WebKit | 0.3750 | 0.3750 | 0.3750 | 0.3750 | 0.3750 | 0.3438 | AssemblyScript | higher |
+
+### Preparing a local frame
+
+Prepared and Copy reuse the pixel view and ImageData in separate instances. Fresh constructs both for every frame. Counts show faster, equal and slower blocks for Prepared.
+
+| Runtime | Prepared | Fresh | Copy | vs Fresh | vs Copy |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Chromium | 0.4031 | 0.3734 | 0.3766 | 6/0/16 | 11/1/10 |
+| Firefox | 0.3125 | 0.3125 | 0.3125 | 5/9/8 | 5/11/6 |
+| WebKit | 0.3750 | 0.3906 | 0.3750 | 10/8/4 | 4/12/6 |
+
+### Returning a frame from a worker
+
+Both paths use the same Kern module and one request per frame. Counts show faster, equal and slower blocks for the bitmap path.
+
+| Runtime | RGBA bytes | ImageBitmap | Bitmap vs bytes |
+| --- | ---: | ---: | ---: |
+| Chromium | 1.3250 | 1.3109 | 13/0/9 |
+| Firefox | 1.1094 | 2.0156 | 0/0/22 |
+| WebKit | 0.8125 | 0.8750 | 3/3/16 |
+
+Host flags include cpu_pressure_over_5pct, cpu_throttle_counter_increased, io_pressure_over_5pct. These observations lack independent acceptance.
+
+### First canvas run
+
+The first worker used a default 2D context. Each block also contained 32 frames. Only the worker canvas option changed between the two complete studies. Compare implementations within each run to account for variation over time.
+
+| Runtime | Kern SIMD | C | C++ | Rust | Zig | AssemblyScript | Kern fresh | Kern copy | Worker bytes | Worker bitmap |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Chromium | 0.3203 | 0.3562 | 0.3531 | 0.3609 | 0.3531 | 0.3641 | 0.3172 | 0.3172 | 1.0609 | 1.0453 |
+| Firefox | 0.3438 | 0.3125 | 0.3125 | 0.2812 | 0.3125 | 0.3125 | 0.3125 | 0.3125 | 1.0469 | 1.9062 |
+| WebKit | 0.3750 | 0.3750 | 0.3750 | 0.3750 | 0.3750 | 0.3438 | 0.3750 | 0.3750 | 1.1562 | 50.7344 |
+
+Host flags include cpu_pressure_over_5pct, cpu_throttle_counter_increased, gpu_throttle_observed, io_pressure_over_5pct.
+
+### Bitmap delivery alternatives
+
+The follow-up uses 8 frames per block and a new worker per route. It uses the same renderer and final readback. The smaller blocks make timer resolution more visible. Compare routes within this run.
+
+| Runtime | Bytes | Canvas | Read hint | Worker image | Main image |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Chromium | 1.2437 | 1.2500 | 1.2500 | 1.9000 | 2.6250 |
+| Firefox | 1.1250 | 2.0000 | 2.0000 | 2.0000 | 2.6250 |
+| WebKit | 1.1875 | 48.5000 | 1.0000 | 31.7500 | 15.8750 |
+
+Host flags include cpu_pressure_over_5pct, cpu_throttle_counter_increased, io_pressure_over_5pct. These observations lack independent acceptance.
 
 ## Four-vector results
 

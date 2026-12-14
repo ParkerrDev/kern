@@ -1312,8 +1312,29 @@ async function integration() {
   assert.throws(() => app.map(new BigInt64Array(4)))
   assert.throws(() => app.render(-1,1,0,0,0))
   assert.throws(() => app.render(1e9,1e9,0,0,0))
+  assert.throws(() => cap.prepareRender(1,1),TypeError)
+  for (const dims of [[0,1],[1,0],[-1,1],[1n,1],[3.5,1],[1,NaN],[65536,65536]]) {
+    assert.throws(() => app.prepareRender(...dims),RangeError)
+  }
+  const ready = app.prepareRender(31,8)
+  assert.deepEqual([ready.width,ready.height,ready.pixels.length],[31,8,31*8*4])
+  assert.ok(m.every(n => n === 19))
+  for (const args of [[0,1],[0,0,2**53],[0,1,hi+1n],[0.5,1,2],[0,0,0,0]]) {
+    assert.throws(() => ready.run(...args))
+    assert.ok(m.every(n => n === 19))
+  }
+  assert.equal(ready.run(3n,4,5),ready.pixels)
+  assert.ok(m.subarray(ready.pixels.length).every(n => n === 19))
+  const retained = ready.pixels.slice()
+  assert.equal(ready.run(63,54,17),ready.pixels)
+  assert.notDeepEqual(ready.pixels,retained)
+  assert.deepEqual(app.render(31,8,3,4,5),retained)
   const rows = BigInt64Array.from({length: 20000}, (_,i) => BigInt(i % 217))
   const got = app.map(rows)
+  const before = new Uint8Array(memory.buffer).slice()
+  assert.throws(() => ready.run(3,4,5),/prepareRender again/)
+  assert.deepEqual(new Uint8Array(memory.buffer),before)
+  assert.deepEqual(app.prepareRender(31,8).run(3,4,5),retained)
   const frame = app.render(353,202,3,4,5)
   for (let i=0; i<got.length; i++) {
     assert.equal(got[i],app.run(...rows.subarray(i*5,i*5+5)))
