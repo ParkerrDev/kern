@@ -514,6 +514,8 @@ The compiler checks the complete byte sequence and submits the corresponding ari
 
 These expressions need no raw flag and can participate in strict builds. Use the [x86-64](../examples/ports/odd-x86_64.kn) or [AArch64](../examples/ports/odd-aarch64.kn) source with the same laws.
 
+For a straight-line function made from `bit`, `bor`, `bxor`, `bnot`, arguments and signed literals, the desktop builder accepts `--word-proof`. It requires [independent Lean replay](word-replay.md) of a native module against an exact word specification before publishing the executable. Checked assembly and checked literal bytes can produce the same proof. Unsupported instructions or specifications stop this build.
+
 ```sh
 make kern cross
 ./kern build examples/ports/odd-x86_64.kn --strict --laws examples/odd.laws.kn -o build/odd

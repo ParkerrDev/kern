@@ -11,7 +11,12 @@ function showMask(mask) {
     : `42 becomes ${check.value}. The result changes for every signed 64-bit input.`;
 }
 for (const button of masks) button.addEventListener("click", () => showMask(button.dataset.mask));
-if (location.hash === "#word-laws") $("word-laws").open = true;
+function openProof() {
+  const id = location.hash.slice(1);
+  if (id === "word-laws" || id === "word-replay") $(id).open = true;
+}
+window.addEventListener("hashchange", openProof);
+openProof();
 showMask("1");
 
 const caps = document.querySelectorAll("[data-cap]");

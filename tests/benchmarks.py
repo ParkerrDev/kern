@@ -66,7 +66,8 @@ class Pilot(unittest.TestCase):
         self.assertIn(word_checks.table(report), Path("docs/word-checks.md").read_text())
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertTrue({"word-laws", "word-mask", "word-result"} <= page.ids)
+        self.assertTrue({"word-laws", "word-replay", "word-mask", "word-result"} <= page.ids)
+        self.assertIn("https://github.com/ParkerrDev/kern/blob/master/docs/word-replay.md", page.links)
         data = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
         self.assertEqual(data["wordChecks"], [
             {"mask": str(m), "value": str(42 ^ m), "code": None if m else "E35"}

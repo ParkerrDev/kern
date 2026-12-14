@@ -10,7 +10,7 @@ from pathlib import Path
 
 from bench.bridge.report import timings
 from bench.desktop import TARGETS, checks, digest, manifest, programs, proof_flags
-from native.desktop.build import verify_image
+from native.desktop.build import verify_image, verify_linux_frame
 from native.desktop.replay import PROGRAMS
 from rune.hello.build import SPEC, compose
 from tools.todo_downloads import desktop_sizes
@@ -132,8 +132,8 @@ def rebuild(work, cpu, linked, name, source, spec):
     return results[0]
 
 
-def verify_kit(folder):
-    """Read a workflow artifact as data. Only run the local compiler."""
+def verify_kit(folder, word_proof=False):
+    """Check a workflow artifact without executing any of its code."""
     table, runs = console_records()
     if (folder / "desktop.csv").read_bytes() != Path("docs/desktop.csv").read_bytes():
         raise ValueError("unexpected build record")
@@ -158,10 +158,26 @@ def verify_kit(folder):
                 if key not in builds:
                     builds[key] = rebuild(work, cpu, linked, name, source, spec)
                 verify_image(image, builds[key], linked)
+                if word_proof and not linked and name in ("mask", "vote-bits"):
+                    module = cpu, name, True
+                    if module not in builds:
+                        builds[module] = rebuild(work, cpu, True, name, source, spec)
+                    verify_linux_frame(image, builds[module], cpu)
             print(target, len(PROGRAMS), "modules" if linked else "executables")
+        if word_proof:
+            from tools.word_replay import verify
+            for name, proof in (("mask", "Mask"), ("vote-bits", "Voter")):
+                modules = [builds[cpu, name, True] for cpu in ("x86_64", "aarch64")]
+                path = work / f"{proof}.lean"
+                verify(Path(f"examples/specs/{name}.kn").read_bytes(), modules, output=path)
+                if path.read_bytes() != (Path("docs/proofs") / path.name).read_bytes():
+                    raise ValueError(f"published certificate differs for {name}")
+                print(name, "verified both word functions against the published proof")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=verify_kit.__doc__)
     parser.add_argument("folder", type=Path, help="unpacked desktop workflow artifact")
-    verify_kit(parser.parse_args().folder)
+    parser.add_argument("--word-proof", action="store_true", help="also check the voter and mask in Lean")
+    args = parser.parse_args()
+    verify_kit(args.folder, args.word_proof)

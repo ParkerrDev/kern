@@ -29,6 +29,13 @@ Windows and macOS, foreign task runtimes and general UI bindings remain open.
 
 ## Check the build
 
+For a single straight-line word function, add `--word-proof` to require a second check in Lean before the output changes. The [replay guide](../../docs/word-replay.md) covers the specification grammar, register and stack model, and remaining assumptions.
+
+```sh
+python3 -B -m native.desktop.build examples/ports/mask-aarch64.kn \
+    --spec examples/specs/mask.kn --target aarch64-macos --word-proof -o build/mask
+```
+
 ```sh
 make desktop-test
 python3 -B -m bench.desktop
@@ -75,6 +82,8 @@ with the recorded sources, the solver and the cross compiler.
 gh run download 49236151560 -n desktop -D build/recorded
 python3 -B -m tools.ports build/recorded
 ```
+
+With Lean 4 installed, add `--word-proof` to the last command to match the selector and voter in all 12 relevant executables to the [published certificates](../../docs/word-replay.md#replay-the-published-proofs). This additional step runs on the build machine.
 
 The [check](../../tools/ports.py) reads the artifact without executing it.
 It matches all 42 images against the [build record](../../docs/desktop.csv)

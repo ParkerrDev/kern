@@ -350,7 +350,13 @@ GUIDES = {
     "wordCode": ("Voter and selector function bodies on both CPUs", "proofs/WordCode.lean"),
     "wordExample": ("Majority laws and shared faults", "examples/vote-bits.laws.kn"),
     "wordDistinct": ("Nonzero masks and unequal inputs", "examples/distinct.kn"),
-    "wordTest": ("Bitwise instruction and proof checks", "tests/word_proofs.py"),
+    "bitwiseTests": ("Bitwise instruction and proof checks", "tests/word_proofs.py"),
+    "moduleProof": ("Word module replay theorem", "proofs/WordReplay.lean"),
+    "moduleCheck": ("Independent word module checker", "tools/word_replay.py"),
+    "moduleCases": ("Word module acceptance and rejection tests", "tests/word_replay.py"),
+    "moduleReport": ("Word module replay and assumptions", "docs/word-replay.md"),
+    "moduleMask": ("Selector certificate on both CPUs", "docs/proofs/Mask.lean"),
+    "moduleVoter": ("Voter certificate on both CPUs", "docs/proofs/Voter.lean"),
     "portProof": ("Decoded x86-64 and AArch64 operation pairs", "proofs/RawPorts.lean"),
     "portReplay": ("Cross-target results and rejected mutations", "tests/raw_ports.py"),
     "cpu": ("CPU byte contracts", "native/cpu/README.md"),
@@ -596,7 +602,8 @@ LIST_RULES = ["seqExample", "seqParser", "seqTests", "seqModel", "seqReplay", "s
 PAIR_RUNS = ["pairRace", "pairStudy", "pairSource", "pairModel", "pairTests"]
 ORDER_RULES = ["orderSource", "orderModel", "orderTests", "orderCrosscheck"]
 PORTS = ["cpu", "portCode", "portLaws", "portProof", "portReplay",
-         "wordProof", "wordCode", "wordExample", "wordTest", "maskSpec", "maskX86", "maskArm",
+         "wordProof", "wordCode", "wordExample", "bitwiseTests", "maskSpec", "maskX86", "maskArm",
+         "moduleProof", "moduleCheck", "moduleCases", "moduleReport", "moduleMask", "moduleVoter",
          "wordWitness", "wordModels", "wordDistinct", "wordReport", "wordTrials", "wordDriver"]
 SCALE_BUILD = ["tailModel", "tailTests", "registerChainModel", "registerChainTests",
                "registerChainDriver", "registerChainRaw", "registerChainTable", "chainDriver", "chainOracle", "chainReplay", "chainTests",
