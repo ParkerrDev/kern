@@ -320,7 +320,11 @@ static int readonly_lex(void) {
 // Force the baseline on both sides of a guard. Each alignment must
 // preserve the earliest mismatch across a restarted group and its tail.
 static int narrow_lex(Byte *x, Byte *y, int right) {
-    const Word lengths[]={128,129,143,144,191,192,193,255,256,257,511,512,513,4095,4096,4097};
+    const Word lengths[]={
+        16,17,31,32,33,47,48,49,63,64,65,79,80,81,95,96,97,127,128,129,
+        143,144,145,159,160,161,175,176,177,191,192,193,207,208,209,223,224,
+        225,239,240,241,255,256,257,511,512,513,4095,4096,4097
+    };
     for (Word t=0; t<sizeof lengths/sizeof *lengths; ++t) {
         Word n=lengths[t];
         for (Word gap=0; gap<16; ++gap) {
@@ -344,7 +348,7 @@ static int narrow_lex(Byte *x, Byte *y, int right) {
 // Interleave virgin and already classified calls on identical inputs.
 // Move the first mismatch across the overlapping head, bridge and tail.
 static int mixed_lex(Byte *x, Byte *y) {
-    for (Word n=127; n<=385; ++n) {
+    for (Word n=16; n<=385; ++n) {
         Word slack=(n*37)%64;
         Byte *left=x-n, *right=y-n-slack;
         for (Word i=0; i<n; ++i) left[i]=right[i]=(Byte)(n+29*i);

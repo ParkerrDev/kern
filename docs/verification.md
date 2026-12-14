@@ -267,7 +267,7 @@ not cover machine instructions, the private word or page fault behavior.
 
 ### Byte comparison
 
-[ByteOrder.lean](../proofs/ByteOrder.lean) adds 26 theorems to the [checked slice](tasks.md#checked-slice-operations) models. `locate` connects the carry from adding one to a fixed-width equality mask with the first different byte. `vector_order` proves that selecting that byte yields exactly the unsigned lexicographic sign. `word_order` proves the same property for a word packed most significant byte first. `ordered_groups` covers successive comparisons. `aligned`, `final_window` and `two_words` preserve the result across overlap with an earlier equal prefix.
+[ByteOrder.lean](../proofs/ByteOrder.lean) adds 29 theorems to the [checked slice](tasks.md#checked-slice-operations) models. `locate` connects the carry from adding one to a fixed-width equality mask with the first different byte. `vector_order` proves that selecting that byte yields exactly the unsigned lexicographic sign. `word_order` proves the same property for a word packed most significant byte first. `ordered_groups` covers successive comparisons. `aligned`, `final_window` and `two_words` preserve the result across overlap with an earlier equal prefix.
 
 `pair_lanes` and `probe_correct` cover paired vectors and the decision to skip an equal window. `windows` and `edges_correct` cover lengths 129 through 320, including a 64-byte middle check when the first and last 128 bytes leave a gap. For longer slices, `bulk` proves that restarting on a 64-byte boundary inside the equal prefix preserves the answer.
 
@@ -279,7 +279,14 @@ a complete group and preserves the ordering. `bulk_suffix` covers
 the transition from the last complete AVX2 group to the suffix,
 including when the group ends exactly at the start of the suffix.
 
-The [guard harness](../tests/slices.c) compares both ways around inaccessible page boundaries for every length from 194 through 833 and every possible first mismatch. Later differences can have the opposite sign. For lengths 127 through 385 the harness repeats each mismatch and equality with an empty, prefilled or absent feature cache. The forced baseline also sweeps all 16 relative alignments at both guard edges for selected lengths through 4,097. Read-only pages cover all 4,096 pairs of offsets modulo 64, with separate buffers, coincident pointers and overlap in both directions. The [compiler tests](../tests/slices.py) also vary the order of the search and comparison call sites, require one shared dispatch byte, and check the fallback for full storage. Native tests check the assembled helpers. The proofs model equality masks and byte order and assume correctly decoded operands and instructions.
+`prefix_windows` checks the SSE2 choices through 128 bytes.
+`residue_window` proves that the final window following the aligned
+loop revisits at most 31 bytes. `sse_suffix` proves that an ordered
+sequence of 16-byte comparisons in either window ends at the checked
+boundary and preserves lexicographic order when the earlier prefix
+is equal.
+
+The [guard harness](../tests/slices.c) compares both ways around inaccessible page boundaries for every length from 194 through 833 and every possible first mismatch. Later differences can have the opposite sign. For lengths 16 through 385 the harness repeats each mismatch and equality with an empty, prefilled or absent feature cache. The forced baseline also sweeps all 16 relative alignments at both guard edges for selected lengths through 4,097. Read-only pages cover all 4,096 pairs of offsets modulo 64, with separate buffers, coincident pointers and overlap in both directions. The [compiler tests](../tests/slices.py) also vary the order of the search and comparison call sites, require one shared dispatch byte, and check the fallback for full storage. Native tests check the assembled helpers. The proofs model equality masks and byte order and assume correctly decoded operands and instructions.
 
 ## Stable record sorting
 

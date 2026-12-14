@@ -318,14 +318,26 @@ words. A difference in the first word always wins. Zero extension lets
 all three widths share a 64-bit reversal. The unsigned greater-than
 bit minus the borrow gives the sign without an equality branch.
 
-Longer slices check up to four 16-byte SSE2 vectors in order. A tail may overlap previously proven equal bytes. Adding one to an equality mask carries to the first zero bit. If the result wraps to zero the vector was equal, otherwise BSF identifies the first mismatch.
+For lengths from 16 through 128, SSE2 compares the first vector,
+then selects a final window after an equal prefix. At most 32 bytes
+need the first and last 16 bytes. Through 64 bytes, compare the first
+and last 32 bytes. With 65 through 80 bytes, compare the first 64
+and last 16. With 81 through 128, compare the first and last 64.
+The final window may overlap an equal prefix. Vectors are checked
+in order, including the earlier half of the 32-byte window.
+Incrementing a vector equality mask carries to the first zero bit.
+When it wraps to zero the vector matched. Otherwise BSF gives the
+first unequal lane.
 
 For more than 128 bytes, a matching first vector and a cached AVX2 decision allow an immediate jump to the wide path. Otherwise, continue the SSE2 prefix. Detect CPU and OS support only after 64 matching bytes and only for lengths of at least 256. The [feature decision](#forward-byte-search) can come from an earlier search or comparison. The SSE2 fallback filters groups of 64. After an equal 64-byte prefix,
 it rounds the right cursor down to the preceding 16-byte boundary,
 including the current address if aligned. This can revisit at most
 15 equal bytes. The right operands of the four comparisons are
 aligned. The left operands use unaligned loads at the same relative
-offset. A failed group is compared again in address order.
+offset. A failed group is compared again in address order. After
+the last matching group, a nonempty remainder uses the smallest
+of the 16, 32 and 64 byte windows that covers it. Each window ends
+at the validated slice boundary.
 
 With 256 through 8,191 bytes and no cached decision, a first comparison
 uses SSE2. If storage is available, a locked compare-and-exchange can

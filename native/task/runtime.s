@@ -1305,10 +1305,10 @@ tx_cmpbytes:
 .Lcmp_prefix:
     tx_lex16
     jnz .Lcmp_lane
-    cmp r10,64
-    jb .Lcmp_tail
-    # Leave CPU detection lazy. For longer slices a cached AVX2
-    # decision lets us skip the remaining three SSE2 prefix checks.
+    # Match the first vector before choosing the last window.
+    # A cached AVX2 decision can still bypass the rest of the prefix.
+    cmp r10,32
+    jbe .Lcmp_final
     cmp r10,128
     jbe .Lcmp_cold
     test r11,r11
@@ -1318,43 +1318,46 @@ tx_cmpbytes:
 .Lcmp_cold:
     tx_lex16 16
     jnz .Lcmp_second
+    cmp r10,64
+    jbe .Lcmp_final32
     tx_lex16 32
     jnz .Lcmp_third
     tx_lex16 48
     jnz .Lcmp_fourth
-    cmp r10,64
-    je .Lcmp_equal
     cmp r10,256
     jae .Lcmp_choose
-    # Filter whole 64-byte groups before resolving individual lanes.
-    cmp r10,128
-    jae .Lcmp_narrow
-    cmp r10,80
+    # With the first 64 equal, lengths through 80 need just one vector.
+    cmp r10,81
     jb .Lcmp_final
-    add rdi,64
-    add rsi,64
-    sub r10,64
-    jmp .Lcmp_prefix
-.Lcmp_tail:
-    cmp r10,16
-    je .Lcmp_equal
-    cmp r10,32
-    jbe .Lcmp_final
-    add rdi,16
-    add rsi,16
-    sub r10,16
-    tx_lex16
-    jz .Lcmp_tail
-    jmp .Lcmp_lane
+    cmp r10,128
+    ja .Lcmp_narrow
+    jmp .Lcmp_final64
+.Lcmp_final32:
+    # Check the earlier vector first. Move the bases only if it differs.
+    tx_lex16 r10-32
+    jnz .Lcmp_final32_diff
 .Lcmp_final:
     lea rdi,[rdi+r10-16]
     lea rsi,[rsi+r10-16]
     tx_lex16
-.purgem tx_lex16
     jnz .Lcmp_lane
 .Lcmp_equal:
     xor eax,eax
     ret
+.Lcmp_final64:
+    # The final four vectors can overlap the verified prefix.
+    lea rdi,[rdi+r10-64]
+    lea rsi,[rsi+r10-64]
+    tx_lex16 0
+    jnz .Lcmp_lane
+    tx_lex16 16
+    jnz .Lcmp_second
+    tx_lex16 32
+    jnz .Lcmp_third
+    tx_lex16 48
+    jnz .Lcmp_fourth
+    jmp .Lcmp_equal
+.purgem tx_lex16
 .Lcmp_fourth:
     add rdi,16
     add rsi,16
@@ -1551,13 +1554,17 @@ tx_cmpbytes:
     add rsi,64
     cmp rsi,r8
     jbe .Lcmp_more
-    add rdi,rsi
+    # Cover the last 1 to 63 bytes with a window ending at the slice end.
+    # Any bytes before the cursor are already equal.
     lea r10,[r8+64]
     sub r10,rsi
     jz .Lcmp_equal
+    add rdi,rsi
     cmp r10,16
-    jb .Lcmp_final
-    jmp .Lcmp_prefix
+    jbe .Lcmp_final
+    cmp r10,32
+    jbe .Lcmp_final32
+    jmp .Lcmp_final64
 .Lcmp_group_diff:
     # Only the failing group needs another pass in address order.
     add rdi,rsi
@@ -1574,6 +1581,11 @@ tx_cmpbytes:
     mov ecx,eax
     xchg byte ptr [r11],cl
     jmp .Lcmp_dispatch
+
+.Lcmp_final32_diff:
+    lea rdi,[rdi+r10-32]
+    lea rsi,[rsi+r10-32]
+    jmp .Lcmp_lane
 tx_cmpbytes_end:
 
 # Validate byte offset and length by subtraction, including empty

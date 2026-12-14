@@ -388,4 +388,37 @@ theorem bulk_suffix (xs ys : List Byte) (k : Nat) (h : xs.length = ys.length)
       groups 32 4 (xs.drop (xs.length-128)) (ys.drop (xs.length-128)) = lex xs ys := by
   exact ⟨by omega,by omega,(final_window xs ys 128 (k+128) h (by omega) reaches equal).2.2⟩
 
+/- The first equal blocks select a final window that reaches both ends
+   of the unchecked interval, even for a one-byte remainder. -/
+theorem prefix_windows (n : Nat) (lo : 16 ≤ n) (hi : n ≤ 128) :
+    let start := if n ≤ 32 then 16 else if n ≤ 64 then 32 else 64
+    let width := if n ≤ 32 then 16 else if n ≤ 64 then 32 else if n ≤ 80 then 16 else 64
+    start ≤ n ∧ width ≤ n ∧ n - width ≤ start ∧ width % 16 = 0 := by
+  dsimp only
+  split
+  · omega
+  · split
+    · omega
+    · split <;> omega
+
+theorem residue_window (n left : Nat) (room : 128 ≤ n)
+    (nonempty : 0 < left) (short : left < 64) :
+    let width := if left ≤ 16 then 16 else if left ≤ 32 then 32 else 64
+    width ≤ n ∧ n - width ≤ n - left ∧ width - left ≤ 31 ∧ width % 16 = 0 := by
+  dsimp only
+  split
+  · omega
+  · split <;> omega
+
+theorem sse_suffix (xs ys : List Byte) (width cursor : Nat) (h : xs.length = ys.length)
+    (fits : width ≤ xs.length) (blocks : width % 16 = 0)
+    (reaches : xs.length - width ≤ cursor) (equal : xs.take cursor = ys.take cursor) :
+    let k := xs.length - width
+    k + 16*(width/16) = xs.length ∧ k + 16*(width/16) = ys.length ∧
+      groups 16 (width/16) (xs.drop k) (ys.drop k) = lex xs ys := by
+  dsimp only
+  rw [ordered_groups _ _ _ _ (by simp [h]),
+      skip_blocks _ _ _ (earlier _ _ _ _ equal reaches)]
+  exact ⟨by omega,by omega,rfl⟩
+
 end ByteOrder
