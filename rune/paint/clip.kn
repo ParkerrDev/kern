@@ -1,0 +1,118 @@
+  # Rune's packed instance clip. See rune/LICENSE and rune-paint/shaders/clip.wgsl.
+  proc clip_half(bits): f32 {
+    let magnitude = bit(bits, 32767);
+    var v = f32(magnitude) / f32(16777216);
+    if magnitude >= 1024 {
+      v = word(939524096 + magnitude * 8192);
+    }
+    if bits >= 32768 {
+      return -v;
+    }
+    return v;
+  }
+
+  proc clip_radius(packed, i): f32 {
+    # The high exponent tag selects four 7-bit lanes, including bit
+    # patterns that would be NaNs if the word were treated as a float.
+    if bit(packed, 1610612736) != 1610612736 {
+      return word(packed);
+    }
+    let q = bit(shr(packed, i * 7), 127);
+    if q == 0 {
+      return f32(0);
+    }
+    var v = f32(q) / f32(2);
+    if bit(packed, 268435456) != 0 {
+      v = f32(q) * f32(2);
+    }
+    if packed >= 2147483648 {
+      return -v;
+    }
+    return v;
+  }
+
+  proc prepare_clip() {
+    let packed = load32(packet, 124);
+    var i = 0;
+    while i < 4 {
+      let bits = packet[112 + i * 2] + 256 * packet[113 + i * 2];
+      if bit(bits, 31744) == 31744 {
+        return 1;
+      }
+      clip_widths[i] = clip_half(bits);
+      let offset = packet[120 + i];
+      if cpu_clip == 0 {
+        # Native offsets use 7 bits. Stop data would require frame uniforms.
+        if offset > 127 {
+          return 1;
+        }
+        clip_offsets[i] = f32(offset) * (f32(1) / f32(127));
+      } else {
+        clip_offsets[i] = f32(offset) / f32(255);
+      }
+      clip_bounds[i] = field(24 + i);
+      let r = clip_radius(packed, i);
+      if !isfinite(r) || fabs(r) > f32(1000000) {
+        return 1;
+      }
+      clip_radii[i] = r;
+      i = i + 1;
+    }
+    clip_rounded = packed;
+    clip_plain = 0;
+    if load64(packet, 112) == 0u && packed == 0 {
+      clip_plain = 1;
+    }
+    clip_empty = 0;
+    if cpu_clip == 0 && (clip_bounds[2] <= clip_bounds[0] || clip_bounds[3] <= clip_bounds[1]) {
+      clip_empty = 1;
+    }
+    return 0;
+  }
+
+  proc clip_ramp(d: f32, w: f32): f32 {
+    if w == f32(0) {
+      return saturate(d + f32(1) / f32(2));
+    }
+    let t = saturate(d / fabs(w));
+    if w < f32(0) {
+      return t;
+    }
+    return t * t * (f32(3) - f32(2) * t);
+  }
+
+  proc clip_edge(d: f32, i): f32 {
+    let offset = clip_offsets[i];
+    let width = clip_widths[i];
+    if offset == f32(0) {
+      return clip_ramp(d, width);
+    }
+    let hard = clip_ramp(d, f32(0));
+    if offset >= f32(1) {
+      return hard;
+    }
+    return fmin(hard, clip_ramp(d + offset * fabs(width), width));
+  }
+
+  proc clip_coverage(x: f32, y: f32): f32 {
+    if clip_empty != 0 {
+      return f32(0);
+    }
+    let left = x - clip_bounds[0];
+    let top = y - clip_bounds[1];
+    if clip_plain != 0 {
+      let half = f32(1) / f32(2);
+      return saturate(left + half) * saturate(top + half) * saturate(clip_bounds[2] - x + half) * saturate(clip_bounds[3]
+        - y + half);
+    }
+    let alpha = clip_edge(left, 0) * clip_edge(top, 1) * clip_edge(clip_bounds[2] - x,
+      2) * clip_edge(clip_bounds[3] - y, 3);
+    if clip_rounded == 0 || alpha == f32(0) {
+      return alpha;
+    }
+    let hx = (clip_bounds[2] - clip_bounds[0]) / f32(2);
+    let hy = (clip_bounds[3] - clip_bounds[1]) / f32(2);
+    let d = sd(left - hx, top - hy, hx, hy, clip_radii[0], clip_radii[1],
+      clip_radii[2], clip_radii[3]);
+    return alpha * saturate(f32(1) / f32(2) - d);
+  }

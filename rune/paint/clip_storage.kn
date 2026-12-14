@@ -1,0 +1,7 @@
+  words clip_bounds: f32[4];
+  words clip_widths: f32[4];
+  words clip_offsets: f32[4];
+  words clip_radii: f32[4];
+  var clip_rounded;
+  var clip_empty;
+  var clip_plain;

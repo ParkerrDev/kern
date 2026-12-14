@@ -1,0 +1,153 @@
+  # Nonpositive exponential for the Gaussian, adapted from FreeBSD
+  # /usr/src/lib/msun/src/e_expf.c via rust-lang/libm 0.2.16.
+  # Conversion to float by Ian Lance Taylor, Cygnus Support, ian@cygnus.com.
+  # Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+  # Developed at SunPro, a Sun Microsystems, Inc. business.
+  # Permission to use, copy, modify, and distribute this
+  # software is freely granted, provided that this notice
+  # is preserved.
+  proc shadow_exp(x: f32): f32 {
+    if x <= -word(1120924085) {
+      return f32(0);
+    }
+    if x >= -word(956301312) {
+      return f32(1) + x;
+    }
+    var k = 0;
+    if x < -word(1065686418) {
+      # Truncate the positive magnitude of the biased quotient.
+      let q = -x * word(1069066811) + f32(1) / f32(2);
+      k = i64(floor32(q));
+    } else {
+      if x < -word(1051816472) {
+        k = 1;
+      }
+    }
+    # Split log(2) keeps the high product exact.
+    let hi = x + f32(k) * word(1060205056);
+    let lo = f32(k) * word(901758606);
+    let t = hi + lo;
+    let square = t * t;
+    let c = t - square * (word(1042983567) - square * word(993350165));
+    let y = f32(1) + (t * c / (f32(2) - c) + lo + hi);
+    if k > 126 {
+      # Prescale by 2^-102 before the single subnormal rounding.
+      return y * word(209715200) * word((229 - k) * 8388608);
+    }
+    return y * word((127 - k) * 8388608);
+  }
+
+  proc shadow_erf(x: f32): f32 {
+    if x == f32(0) {
+      return f32(0);
+    }
+    let a = fabs(x);
+    let r = f32(1) + (word(1049528711) + (word(1047259928) + word(1033893654) * (a * a)) * a) * a;
+    let square = r * r;
+    let v = f32(1) - f32(1) / (square * square);
+    if x < f32(0) {
+      return -v;
+    }
+    return v;
+  }
+
+  proc shadow_reach(hx: f32, hy: f32, y: f32, radius: f32): f32 {
+    let d = fmin(hy - radius - fabs(y), f32(0));
+    return hx - radius + sqrt(fmax(radius * radius - d * d, f32(0)));
+  }
+
+  # Rune integrates four horizontal slices clipped to three standard deviations.
+  proc shadow_integral(x: f32, y: f32, hx: f32, hy: f32, sigma: f32, tl: f32,
+    tr: f32, br: f32, bl: f32): f32 {
+    let half = f32(1) / f32(2);
+    let span = f32(3) * sigma;
+    let start = fmin(fmax(-span, y - hy), y + hy);
+    let finish = fmin(fmax(span, y - hy), y + hy);
+    let step = (finish - start) / f32(4);
+    if step == f32(0) {
+      return f32(0);
+    }
+    let scale = sqrt(half) / sigma;
+    let norm = sqrt(f32(2) * word(1078530011)) * sigma;
+    let variance = f32(2) * sigma * sigma;
+    var at = start + step * half;
+    var total = f32(0);
+    var i = 0;
+    while i < 4 {
+      let ry = y - at;
+      var cl = tl;
+      var cr = tr;
+      if ry > f32(0) {
+        cl = bl;
+        cr = br;
+      }
+      let left = half + half * shadow_erf((x - shadow_reach(hx, hy, ry, cr)) * scale);
+      let right = half + half * shadow_erf((x + shadow_reach(hx, hy, ry,
+        cl)) * scale);
+      let gaussian = shadow_exp(-(at * at) / variance) / norm;
+      total = total + (right - left) * gaussian * step;
+      at = at + step;
+      i = i + 1;
+    }
+    return total;
+  }
+
+  proc shadow_box(x: f32, y: f32, hx: f32, hy: f32, tl: f32, tr: f32, br: f32,
+    bl: f32): f32 {
+    let r = corner_radius(x, y, tl, tr, br, bl);
+    if r == f32(0) {
+      # A square corner uses exact pixel overlap, including subpixel boxes.
+      let half = f32(1) / f32(2);
+      let a = saturate(fmin(hx, x + half) - fmax(-hx, x - half));
+      let b = saturate(fmin(hy, y + half) - fmax(-hy, y - half));
+      return a * b;
+    }
+    return saturate(f32(1) / f32(2) - sd(x, y, hx, hy, tl, tr, br, bl));
+  }
+
+  proc inset_cov(x: f32, y: f32, hx: f32, hy: f32): f32 {
+    return shadow_box(x, y, hx, hy, field(4), field(5), field(6), field(7));
+  }
+
+  proc shadow_radius(i, spread: f32, limit: f32): f32 {
+    return fmax(fmin(fabs(field(i)) - spread, limit), f32(0));
+  }
+
+  proc shadow_lit(x: f32, y: f32, hx: f32, hy: f32): f32 {
+    let spread = field(16);
+    let iw = fmax(hx - spread, f32(0));
+    let ih = fmax(hy - spread, f32(0));
+    let dx = x - field(20);
+    let dy = y - field(21);
+    let sigma = field(18);
+    if sigma < word(1050253722) {
+      return shadow_box(dx, dy, iw, ih, inset(field(4), spread), inset(field(5),
+        spread), inset(field(6), spread), inset(field(7), spread));
+    }
+    let m = fmin(iw, ih);
+    return shadow_integral(dx, dy, iw, ih, sigma, shadow_radius(4, spread,
+      m), shadow_radius(5, spread, m), shadow_radius(6, spread, m), shadow_radius(7,
+      spread, m));
+  }
+
+  # For inset shadows the caller multiplies fill by inset_cov first.
+  proc shadow_cov(kind, px: f32, py: f32, x: f32, y: f32, hx: f32, hy: f32): f32 {
+    if kind == 3 {
+      return f32(1) - saturate(shadow_lit(x, y, hx, hy));
+    }
+    let m = fmin(hx, hy);
+    let sigma = fmax(field(18), word(1008981770));
+    let r = shadow_radius(4, f32(0), m);
+    if field(22) > f32(0) {
+      let half = f32(1) / f32(2);
+      let hw = field(22) * half;
+      let hh = field(23) * half;
+      let dx = px - (field(0) + field(20) + hw);
+      let dy = py - (field(1) + field(21) + hh);
+      let cut = field(7);
+      let hole = saturate(half + sd(dx, dy, hw, hh, cut, cut, cut, cut));
+      return shadow_integral(x, y, hx, hy, sigma, r, r, r, r) * hole;
+    }
+    return shadow_integral(x, y, hx, hy, sigma, r, shadow_radius(5, f32(0),
+      m), shadow_radius(6, f32(0), m), shadow_radius(7, f32(0), m));
+  }

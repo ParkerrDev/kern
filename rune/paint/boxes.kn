@@ -1,0 +1,114 @@
+  proc distance(x: f32, y: f32, hx: f32, hy: f32, slope: f32): f32 {
+    return slanted(x, y, hx, hy, field(4), field(5), field(6), field(7),
+      slope);
+  }
+
+  proc inner_edge(x: f32, y: f32, hx: f32, hy: f32): f32 {
+    let half = f32(1) / f32(2);
+    let t = field(20);
+    let r = field(21);
+    let b = field(22);
+    let l = field(23);
+    return sd(x - (l - r) * half, y - (t - b) * half, fmax(hx - (r + l) * half,
+      f32(0)), fmax(hy - (t + b) * half, f32(0)), inset(field(4), fmax(t,
+      l)), inset(field(5), fmax(t, r)), inset(field(6), fmax(b, r)), inset(field(7),
+      fmax(b, l)));
+  }
+
+  proc stop_color(at, t: f32, cov: f32, clip: f32) {
+    return blend(at, lerp(field(8), field(12), t) * cov * clip, lerp(field(9),
+      field(13), t) * cov * clip, lerp(field(10), field(14), t) * cov * clip,
+      lerp(field(11), field(15), t) * cov * clip);
+  }
+
+  proc gradient(at, px: f32, py: f32, x: f32, y: f32, hx: f32, hy: f32, clip: f32) {
+    let half = f32(1) / f32(2);
+    var slope = f32(0);
+    var t = half + (x * field(20) + y * field(21));
+    if field(22) > f32(0) {
+      let dx = (px - field(0) - field(20)) / field(22);
+      let dy = (py - field(1) - field(21)) / field(23);
+      t = sqrt(dx * dx + dy * dy);
+    } else {
+      slope = field(23);
+    }
+    var a = field(16);
+    var b = field(19);
+    if a >= f32(3) * half {
+      a = a - f32(2);
+      if t < a {
+        return 0;
+      }
+    }
+    if b >= f32(3) * half {
+      b = b - f32(2);
+      if t >= b {
+        return 0;
+      }
+    }
+    var u = f32(0);
+    if b <= a + f32(1) / f32(1000000) {
+      if t >= a {
+        u = f32(1);
+      }
+    } else {
+      u = saturate((t - a) / (b - a));
+    }
+    let d = distance(x, y, hx, hy, slope);
+    return stop_color(at, u, saturate(half - d / (fmax(field(18), half) * f32(2))),
+      clip);
+  }
+
+  proc box_channel(i, t: f32, ring: f32, under: f32): f32 {
+    let fill = field(8 + i);
+    let edge = field(12 + i);
+    if t < f32(0) {
+      return edge * ring + fill * under;
+    }
+    if field(16) > f32(0) {
+      return lerp(edge, field(20 + i), t) * ring + fill * under;
+    }
+    return lerp(fill, field(20 + i), t) * under;
+  }
+
+  proc box_pixel(at, kind, py: f32, x: f32, y: f32, hx: f32, hy: f32, clip: f32) {
+    let half = f32(1) / f32(2);
+    let bw = field(16);
+    let soft = fmax(half, field(18)) * f32(2);
+    var t = -f32(1);
+    var slope = f32(0);
+    let slant = kind == 0 && field(22) == f32(0) && field(23) < f32(0);
+    if slant {
+      slope = field(20);
+    }
+    if kind == 4 {
+      t = saturate((py - field(1)) / fmax(field(3), f32(1)));
+    }
+    let d = distance(x, y, hx, hy, slope);
+    let cov = saturate(half - d / soft);
+    var under = cov;
+    var ring = f32(0);
+    if bw > f32(0) {
+      let sides = kind == 0 && !slant && field(22) >= f32(0) && (field(20) != f32(0)
+        || field(21) != f32(0) || field(22) != f32(0) || field(23) != f32(0));
+      var inside = d + bw;
+      if sides {
+        inside = inner_edge(x, y, hx, hy);
+      }
+      ring = fmax(cov - saturate(half - inside / soft), f32(0));
+      var edge = field(15);
+      if kind == 4 {
+        edge = lerp(edge, field(23), t);
+      }
+      let hide = saturate(edge / fmin(f32(1), fmax(field(19), f32(1) / f32(1000000))));
+      var pull = f32(0);
+      if !sides && hide > f32(999) / f32(1000) && (slant || field(4) != f32(0)
+        || field(5) != f32(0) || field(6) != f32(0) || field(7) != f32(0)) {
+        pull = bw * half;
+      }
+      under = saturate(half - (d + pull) / soft) * (f32(1) - hide * ring);
+    }
+    return blend(at, box_channel(0, t, ring, under) * clip, box_channel(1,
+      t, ring, under) * clip, box_channel(2, t, ring, under) * clip, box_channel(3,
+      t, ring, under) * clip);
+  }

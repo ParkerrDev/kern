@@ -16,8 +16,29 @@ def unit(outline=None):
     assets = (HERE / "srgb.kn").read_text()
     if outline is None:
         capacity = 4 * 4096 * 4096
-        storage = "  buf packet[128];"
-        entry = "instances.kn"
+        storage = """  buf packet[128];
+  buf atlas[4194304];
+  var atlas_w;
+  var atlas_h;
+  var turn_sin:f32;
+  var turn_cos:f32;
+  var cpu_clip;
+""" + (HERE / "clip_storage.kn").read_text() + (HERE / "surfaces.kn").read_text()
+        files = (
+            "scalars",
+            "distance",
+            "clip",
+            "composite",
+            "shadow",
+            "power",
+            "trig",
+            "boxes",
+            "glyph",
+            "strokes",
+            "bounds",
+            "scene",
+            "instances",
+        )
     else:
         declarations, tail = source.parse(outline)
         shape = declarations.get("outline")
@@ -33,10 +54,10 @@ def unit(outline=None):
         assets += "\nicon outline {" + icon.encode(shape.value) + "}\n"
         assets += "solid mesh { extrude outline 1 }\n"
         storage = ""
-        entry = "outline.kn"
+        files = ("outline",)
     body = [
-        (HERE / name).read_text()
-        for name in ("coverage.kn", "transfer.kn", "alpha.kn", "raster.kn", entry)
+        (HERE / (name + ".kn")).read_text()
+        for name in ("coverage", "transfer", "alpha", "raster", *files)
     ]
     return "\n".join(
         (assets, "task {", f"  buf frame[{capacity}];", storage, *body, "}", "")

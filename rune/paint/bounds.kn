@@ -1,0 +1,13 @@
+  proc first_center(edge: f32, extent) {
+    var low = 0;
+    var high = extent;
+    while low < high {
+      let mid = (low + high) / 2;
+      if f32(mid) + f32(1) / f32(2) < edge {
+        low = mid + 1;
+      } else {
+        high = mid;
+      }
+    }
+    return low;
+  }

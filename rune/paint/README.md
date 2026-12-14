@@ -2,6 +2,72 @@
 
 [Paint](paint.kn) checks rounded rectangle containment and blends a single premultiplied channel. [Triangle](triangle.kn) computes hard-edge coverage at a pixel center. The [panel](panel.kn) takes its triangles from a Kern solid.
 
+## Replay the Kern mark
+
+![Outline, triangles and finished Kern icon](../../docs/paint.png)
+
+The [example](demo.py) reads the two contours of Kern's mark as polygons. The same triangulation supplies the wire drawing, the mesh and the finished icon. The [downloadable scene](../../docs/paint.krs) contains 51 records. The Kern executable reads this file directly and writes raw RGBA8, with no window, Rust or Python runtime. From the repository root on x86-64 Linux, run
+
+```sh
+make cross
+python3 -B -m rune.paint.build -o build/paint-scene
+build/paint-scene < docs/paint.krs > build/mark.rgba
+magick -size 720x256 -depth 8 rgba:build/mark.rgba -strip png32:build/mark.png
+magick docs/paint.png -depth 8 rgba:- | cmp - build/mark.rgba
+```
+
+ImageMagick only encodes or decodes the PNG. To rebuild the stream from editable data, run
+
+```sh
+python3 -B -m rune.paint.demo > build/mark.json
+python3 -B -m rune.paint.scene build/mark.json > build/mark.krs
+cmp docs/paint.krs build/mark.krs
+```
+
+### Mixed scenes
+
+For [Rune CPU scenes](https://github.com/anomalyco/rune/tree/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-ref), the [adapter](scene.py) packs the JSON into a little-endian stream. Use `--native-clip` for the seven-bit offsets in Rune's device instance layout. This switch changes the packing and clip rules. Both paths run on the CPU.
+
+| Bytes | Meaning |
+| --- | --- |
+| 0 to 3 | ASCII `KRS1` for CPU reference clips or `KRI1` for device clips |
+| 4 to 23 | Five unsigned 32-bit integers giving width, height, record count, atlas width and atlas height |
+| 24 to 39 | Four binary32 values giving premultiplied linear RGBA for the clear color |
+| From 40 | One byte per atlas texel in row order, then exactly the declared number of 128-byte records |
+
+Atlas dimensions are 1 through 2,048 on each axis. A single zero byte represents an unused one-pixel atlas. Rectangles, colors, parameters, UV fields and clips keep Rune's [instance layout](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-paint/src/instance.rs#L283-L301). The last 16 bytes hold four binary16 fade widths, four offset bytes and a packed clip radius word. The CPU convention divides offsets by 255. The device convention multiplies by a binary32 reciprocal of 127 and reserves each high bit for stop tables. The renderer rejects those flags. The original untagged triangle protocol below still requires zero in all 16 bytes.
+
+| Kind | Kern implementation |
+| --- | --- |
+| 0, 4, 11 | [Boxes and gradients](boxes.kn) with per-side borders, slants, radial and linear stops, rounded and continuous corners |
+| 1, 3 | [Outer and inset shadows](shadow.kn), including holes, band windows and signed spread |
+| 2 | [Glyph masks](glyph.kn) with direct or bilinear sampling, rotation, a coverage exponent and transparent out-of-atlas reads |
+| 5, 6, 10 | [Strokes, dashed rings and text decoration](strokes.kn) and [triangles](coverage.kn) with per-edge smoothing |
+| 8, 9 | [Untransformed layer scopes](composite.kn) with clipping, opacity, additive blending, cutouts and cached bounds |
+| 12 | Empty effect slots, following the reference renderer. No custom shader runs. |
+
+A [group](instances.kn) can nest 16 levels. A simple opaque scissor draws into its parent. Other layers store linear binary32 channels until composition. Each strip contains at most 65,536 pixels, so the renderer reserves 16 MiB for these surfaces regardless of canvas size. The remaining large reservations are 64 MiB for output, 8 MiB for group records and 4 MiB for the atlas. These are address-space limits. Resident memory depends on the pages touched. Cached bounds constrain drawing within a frame. There is no persistent cache between frames.
+
+The renderer rejects unsupported kind tags and layer modes, including affine and perspective transforms. The JSON adapter rejects layer turns. Other gaps include blur on layers, images, external effects, GPU execution, input provenance, full application rendering and exact behavior at every floating-point boundary. Record checks cover the Kern input contract. A malformed JSON scene may fail at a different step than upstream.
+
+### Compare with Rune
+
+```sh
+python3 -B rune/paint/test_scenes.py
+lean -j1 -DwarningAsError=true proofs/Scene.lean
+uv run --with blake3==1.0.8 python -B -m rune.paint.capture_scenes .research/rune > build/frames.json
+cmp rune/paint/frames.json build/frames.json
+uv run --with blake3==1.0.8 python -B -m rune.paint.compare_scenes .research/rune
+```
+
+The [offline suite](test_scenes.py) matched 99 scenes on x86-64 Linux and emulated ARM64 Linux, including a depth-16 group and a 257 by 516 canvas spanning three strips. It also replays 93 matching layouts through the device clip path, exercises both offset scales, reads the last texel of a 2,048 by 2,048 atlas and rejects 49 malformed streams without emitting a partial frame.
+
+The [capture](capture_scenes.py) checks every frame against the BLAKE3 digest printed by the pinned Rune executable. For 81 scenes it also reconstructs the bytes from Rune's pixel reports. That inspector cannot resolve all effects or isolated layers. For those scenes and the two large frames, capture uses Kern bytes only after matching the independent full-frame digest. The [fixture](frames.json) stores the exact stream hash and either RGBA bytes or a SHA-256 digest of the large frame.
+
+The [separate generated comparison](compare_scenes.py) uses Rune's own `--seed` and `--save`. Both targets matched seeds 0 through 255, a total of 1,048,576 pixels per target. This generator exercises kinds 0 through 4. These checks measure agreement on fixed inputs, without timing or scoring the languages.
+
+[Lean](../../proofs/Scene.lean) checks packet and atlas address ranges, work buffers, strip progress, isolation between planes and arithmetic bounds for clipping and borders. The models assume validated dimensions and exact arithmetic for the normalized products. They leave the correspondence to binary32 instructions, the full compositor and system calls open. The [distance](distance.kn), [shadow](shadow.kn), [power](power.kn) and [trigonometric](trig.kn) routines adapt the relevant numerical paths from Rust libm 0.2.16. Each file retains its source notice.
+
 ## Render a frame
 
 Compile a polygon to an executable on x86-64 Linux. The [arrow](arrow.kn) is a 9 by 8 canvas. The program writes 288 bytes of row-major RGBA8 with no header. It needs no Python or Rust at run time.
@@ -15,7 +81,7 @@ python3 -B -m rune.paint.build -o build/triangles
 
 Add `--target aarch64` to build either program for Linux ARM64. The [builder](build.py) sizes the compiled icon's frame buffer to the canvas. Give it one polygon icon named `outline`. Kern extrudes the polygon, reads the top faces from immutable mesh columns and [smooths only the perimeter](outline.kn). The output is a white silhouette. Stroke, fill color, curves and multiple contours are outside this mode.
 
-Omit `--outline` to build the stream renderer. Send one frame to `build/triangles` on standard input and close the stream. Begin with three little-endian unsigned 32-bit integers giving width, height and instance count. Each [Rune instance](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-paint/src/instance.rs#L283-L301) occupies 128 bytes. The [reader](instances.kn) accepts kind 6 triangles in draw order. It starts from transparent black.
+Omit `--outline` to build the same stream renderer used above. To send an untagged triangle frame, use the following format. Send one frame to `build/triangles` on standard input and close the stream. Begin with three little-endian unsigned 32-bit integers giving width, height and instance count. Each [Rune instance](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-paint/src/instance.rs#L283-L301) occupies 128 bytes. The [reader](instances.kn) accepts only kind 6 triangles in this untagged format, in draw order. It starts from transparent black.
 
 | Byte offset | Four little-endian words per field |
 | --- | --- |
@@ -43,7 +109,7 @@ On x86-64 Linux and QEMU ARM64 Linux the [71 reference scenes](coverage.json) ma
 
 All seven [single-polygon icons](../../forms/icons) matched [reference hashes](outlines.json) at 24 by 24 pixels. The comparison uses the Python solid builder to supply Rune with triangles. Edges belonging to only one top face are exterior. The Kern executable derives the same mask from neighboring vertex indices. This checks the same triangulated silhouettes in two renderers. It does not establish SVG styling equivalence.
 
-[Lean](../../proofs/Coverage.lean) checks exact hard-edge ownership, determinant bounds, normalized opacity products, source-over bounds and the half-byte correction assuming nearest rounding. It also checks that the midpoint search finds the cut in a monotone range, every channel of an in-bounds pixel lies inside the frame, and the maximum work calculation fits a signed word. The proofs leave floating-point evaluation, the sRGB tables, emitted instructions and the frame loop to testing. GPU rendering, layers and general scene replay remain open.
+[Lean](../../proofs/Coverage.lean) checks exact hard-edge ownership, determinant bounds, normalized opacity products, source-over bounds and the half-byte correction assuming nearest rounding. It also checks that the midpoint search finds the cut in a monotone range, every channel of an in-bounds pixel lies inside the frame, and the maximum work calculation fits a signed word. The proofs leave floating-point evaluation, the sRGB tables, emitted instructions and the frame loop to testing. The mixed-scene suite above separately exercises layers.
 
 Rebuild the fixtures from the pinned checkout with the following commands. The capture checks the bytes from individual pixel reports against the BLAKE3 digest of each complete Rune frame. It also sends decoded colors and values around each channel transition through Rune’s clear pass. The offline tests need only the committed fixtures.
 

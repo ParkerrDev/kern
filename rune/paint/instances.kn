@@ -10,18 +10,14 @@
     return 1;
   }
 
-  proc field(i): f32 {
-    return from_bits32(u64(load32(packet, 4 * i)));
-  }
-
   proc valid_color(base) {
     let alpha = field(base + 3);
-    if alpha < f32(0) || alpha > f32(1) {
+    if !isfinite(alpha) || alpha < f32(0) || alpha > f32(1) {
       return 0;
     }
     var i = base;
     while i < base + 3 {
-      if field(i) < f32(0) || field(i) > alpha {
+      if !isfinite(field(i)) || field(i) < f32(0) || field(i) > alpha {
         return 0;
       }
       i = i + 1;
@@ -29,59 +25,194 @@
     return 1;
   }
 
-  # Kind 6 stores AB in radii, C in uv and the edge mask in params.x.
-  proc instance(width, height) {
+  proc instance(width, height, offset) {
     var i = 0;
     while i < 28 {
       let v = field(i);
-      if !isfinite(v) || v < -f32(1000000) || v > f32(1000000) {
+      if !isfinite(v) || fabs(v) > f32(1000000) {
         return 1;
       }
       i = i + 1;
     }
-    while i < 32 {
-      if load32(packet, i * 4) != 0 {
+    let tag = field(17);
+    if tag < f32(0) || tag > f32(12) || floor32(tag) != tag {
+      return 1;
+    }
+    let kind = i64(tag);
+    if atlas_w == 0 && (kind != 6 || load64(packet, 112) != 0u || load64(packet,
+      120) != 0u) {
+      return 1;
+    }
+    if kind == 7 {
+      return 1;
+    }
+    if field(2) < f32(0) || field(3) < f32(0) || field(18) < f32(0) {
+      return 1;
+    }
+    if kind != 6 && kind != 8 && kind != 9 && kind != 12 && (field(2) == f32(0)
+      || field(3) == f32(0)) {
+      return 1;
+    }
+    if kind != 2 && kind != 3 && field(16) < f32(0) {
+      return 1;
+    }
+    if valid_color(8) == 0 || (kind != 8 && kind != 12 && valid_color(12) == 0) {
+      return 1;
+    }
+    if kind == 1 && field(22) > f32(0) && field(23) <= f32(0) {
+      return 1;
+    }
+    if kind == 2 && (atlas_w == 0 || field(19) <= f32(0) || field(20) < f32(0)
+      || field(21) < f32(0) || field(22) < f32(0) || field(23) < f32(0)) {
+      return 1;
+    }
+    if kind == 4 && valid_color(20) == 0 {
+      return 1;
+    }
+    if kind == 6 && (field(16) > f32(7) || floor32(field(16)) != field(16)) {
+      return 1;
+    }
+    if kind == 10 && (field(20) <= f32(0) || field(21) < f32(0)) {
+      return 1;
+    }
+    if kind == 11 && (field(22) < f32(0) || (field(22) > f32(0) && field(23) <= f32(0))) {
+      return 1;
+    }
+    if prepare_clip() != 0 {
+      return 1;
+    }
+    if kind == 8 {
+      return open_layer(width, offset);
+    }
+    if kind == 9 {
+      return close_layer(width);
+    }
+    return render(width, height, kind);
+  }
+
+  # Only retain an isolated group until its matching end marker. Since
+  # untransformed composition is local to a pixel, strips can be replayed
+  # independently while keeping all intermediate channels in linear light.
+  proc render_group(width, height, remaining) {
+    var level = 1;
+    var n = 1;
+    copybytes(group_data, 0, packet, 0, 128);
+    while level > 0 {
+      if n >= remaining || receive(128) == 0 {
+        return 0;
+      }
+      if field(17) == f32(8) {
+        level = level + 1;
+        if level > 16 {
+          return 0;
+        }
+      }
+      if field(17) == f32(9) {
+        level = level - 1;
+      }
+      copybytes(group_data, n * 128, packet, 0, 128);
+      n = n + 1;
+    }
+    let rows = 65536 / width;
+    var top = 0;
+    while top < height {
+      ylo[0] = top;
+      yhi[0] = imin(height, top + rows);
+      tile_origin = 4 * width * top;
+      var offset = 0;
+      while offset < n * 128 {
+        copybytes(packet, 0, group_data, offset, 128);
+        if instance(width, height, offset) != 0 {
+          return 0;
+        }
+        offset = offset + 128;
+      }
+      if layer_depth != 0 {
+        return 0;
+      }
+      top = top + rows;
+    }
+    ylo[0] = 0;
+    yhi[0] = height;
+    return n;
+  }
+
+  proc scene_start(pixels) {
+    atlas_w = load32(packet, 4);
+    atlas_h = load32(packet, 8);
+    if atlas_w < 1 || atlas_h < 1 || atlas_w > 2048 || atlas_h > 2048 || valid_color(3) == 0 {
+      return 1;
+    }
+    let texels = atlas_w * atlas_h;
+    var i = 0;
+    while i < texels {
+      let n = read(0, atlas, i, texels - i);
+      if n == 0 {
         return 1;
       }
-      i = i + 1;
+      i = i + n;
     }
-    if field(17) != f32(6) || field(2) < f32(0) || field(3) < f32(0) {
-      return 1;
+    let clear = encode(field(3)) + 256 * encode(field(4)) + 65536 * encode(field(5)) + 16777216 * alpha_byte(field(6));
+    if clear != 0 {
+      i = 0;
+      while i < pixels {
+        store32(frame, 4 * i, clear);
+        i = i + 1;
+      }
     }
-    if field(18) < f32(0) || valid_color(8) == 0 || valid_color(12) == 0 {
-      return 1;
-    }
-    var mask = 0;
-    while mask < 8 && field(16) != f32(mask) {
-      mask = mask + 1;
-    }
-    if mask == 8 {
-      return 1;
-    }
-    return draw(width, height, field(0), field(1), field(2), field(3), field(24),
-      field(25), field(26), field(27), field(4), field(5), field(6), field(7),
-      field(20), field(21), mask, field(8), field(9), field(10), field(11));
+    return 0;
   }
 
   proc main() {
     if receive(12) == 0 {
       return 64;
     }
-    let width = load32(packet, 0);
-    let height = load32(packet, 4);
-    let count = load32(packet, 8);
+    var width = load32(packet, 0);
+    var height = load32(packet, 4);
+    var count = load32(packet, 8);
+    # KRS1 follows the CPU reference. KRI1 uses native packed clip words.
+    # The original triangle stream has neither a tag nor an atlas.
+    cpu_clip = 1;
+    let tagged = width == 827544139 || width == 826888779;
+    if tagged {
+      if width == 826888779 {
+        cpu_clip = 0;
+      }
+      width = height;
+      height = count;
+      if receive(28) == 0 {
+        return 64;
+      }
+      count = load32(packet, 0);
+    }
     if width < 1 || width > 4096 || height < 1 || height > 4096 || count > 65536 {
       return 64;
     }
     if width * height * count > 67108864 {
       return 64;
     }
+    if tagged && scene_start(width * height) != 0 {
+      return 64;
+    }
+    xhi[0] = width;
+    yhi[0] = height;
     var i = 0;
     while i < count {
-      if receive(128) == 0 || instance(width, height) != 0 {
+      if receive(128) == 0 {
         return 64;
       }
-      i = i + 1;
+      if field(17) == f32(8) {
+        let used = render_group(width, height, count - i);
+        if used == 0 {
+          return 64;
+        }
+        i = i + used;
+      } else {
+        if instance(width, height, 0) != 0 {
+          return 64;
+        }
+        i = i + 1;
+      }
     }
     if read(0, packet, 0, 1) != 0 {
       return 64;

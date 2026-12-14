@@ -1,0 +1,11 @@
+  buf group_data[8388608];
+  buf linear[16777216];
+  var layer_depth;
+  var tile_origin;
+  words plane[17];
+  words opener[17];
+  words additive[17];
+  words xlo[17];
+  words xhi[17];
+  words ylo[17];
+  words yhi[17];

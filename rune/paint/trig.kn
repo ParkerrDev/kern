@@ -1,0 +1,34 @@
+  # Adapted from FreeBSD msun k_sinf.c, k_cosf.c and e_rem_pio2f.c
+  # via rust-lang/libm 0.2.16. Float conversion by Ian Lance Taylor,
+  # Cygnus Support, ian@cygnus.com. Optimized by Bruce D. Evans.
+  # Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+  # Developed at SunPro, a Sun Microsystems, Inc. business.
+  # Permission to use, copy, modify, and distribute this
+  # software is freely granted, provided that this notice
+  # is preserved.
+  # Device turns are bounded by 10^6. A split pi/2 reduction suffices.
+  proc turn_value(turn: f32, offset): f32 {
+    if turn == f32(0) && offset == 0 {
+      return turn;
+    }
+    let v = f64(turn);
+    let bias = f64(6755399441055744);
+    let n = v * from_bits64(4603909380684499075u) + bias - bias;
+    let x = v - n * from_bits64(4609753056853098496u) - n * from_bits64(4490388670374371939u);
+    let quadrant = bit(i64(n) + offset, 3);
+    let z = x * x;
+    let w = z * z;
+    var answer = f64(0);
+    if bit(quadrant, 1) == 0 {
+      let s = z * x;
+      answer = (x + s * (from_bits64(13818544856639450231u) + z * from_bits64(4575957459108035506u)))
+        + s * w * (from_bits64(13774823483517888372u) + z * from_bits64(4523528857797215911u));
+    } else {
+      answer = ((f64(1) + z * from_bits64(13826050855977901697u)) + w * from_bits64(4586165614292580930u))
+        + (w * z) * (from_bits64(13787418999187775015u) + z * from_bits64(4537820015003324521u));
+    }
+    if quadrant >= 2 {
+      return -f32(answer);
+    }
+    return f32(answer);
+  }

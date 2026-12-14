@@ -1,0 +1,46 @@
+  proc word(n): f32 {
+    return from_bits32(u64(n));
+  }
+
+  proc field(i): f32 {
+    return word(load32(packet, 4 * i));
+  }
+
+  proc fmin(a: f32, b: f32): f32 {
+    if a < b {
+      return a;
+    }
+    return b;
+  }
+
+  proc fmax(a: f32, b: f32): f32 {
+    if a > b {
+      return a;
+    }
+    return b;
+  }
+
+  proc fabs(v: f32): f32 {
+    return word(bit(i64(to_bits(v)), 2147483647));
+  }
+
+  proc lerp(a: f32, b: f32, t: f32): f32 {
+    return a * (f32(1) - t) + b * t;
+  }
+
+  # At magnitude 2^23 every binary32 number is already integral.
+  proc floor32(v: f32): f32 {
+    let bias = f32(8388608);
+    let a = fabs(v);
+    if a >= bias {
+      return v;
+    }
+    var near = a + bias - bias;
+    if v < f32(0) {
+      near = -near;
+    }
+    if near > v {
+      return near - f32(1);
+    }
+    return near;
+  }

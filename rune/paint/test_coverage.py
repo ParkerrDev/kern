@@ -81,6 +81,10 @@ def bad_inputs(packet):
         (4096, 4096, 5),
     ]:
         yield struct.pack("<III", width, height, count)
+    for word, bits in [(28, 0x7C00), (29, 0xFC000000), (30, 0x80)]:
+        damaged = bytearray(packet)
+        struct.pack_into("<I", damaged, 12 + 4 * word, bits)
+        yield damaged
     # An invalid second instance must never publish the valid first frame.
     for field, invalid in [
         (0, float("inf")),
@@ -97,6 +101,8 @@ def bad_inputs(packet):
         (17, 7),
         (28, 1),
         (31, 1),
+        (28, float("inf")),
+        (31, 16777216),
     ]:
         second = bytearray(packet[12:])
         struct.pack_into("<f", second, 4 * field, invalid)

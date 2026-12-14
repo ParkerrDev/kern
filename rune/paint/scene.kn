@@ -1,0 +1,104 @@
+  proc fill_pixel(at, cov: f32, factor: f32, clip: f32) {
+    return blend(at, field(8) * cov * factor * clip, field(9) * cov * factor * clip,
+      field(10) * cov * factor * clip, field(11) * cov * factor * clip);
+  }
+
+  proc pixel(at, kind, px: f32, py: f32, hx: f32, hy: f32, clip: f32) {
+    let x = px - (field(0) + hx);
+    let y = py - (field(1) + hy);
+    if kind == 0 || kind == 4 {
+      return box_pixel(at, kind, py, x, y, hx, hy, clip);
+    }
+    if kind == 11 {
+      return gradient(at, px, py, x, y, hx, hy, clip);
+    }
+    if kind == 1 || kind == 3 {
+      var outer = f32(1);
+      if kind == 3 {
+        outer = inset_cov(x, y, hx, hy);
+      }
+      return fill_pixel(at, outer, shadow_cov(kind, px, py, x, y, hx, hy),
+        clip);
+    }
+    if kind == 2 {
+      return fill_pixel(at, glyph(px, py, hx, hy), f32(1), clip);
+    }
+    if kind == 5 {
+      return fill_pixel(at, segment(px, py), f32(1), clip);
+    }
+    if kind == 6 {
+      let cov = coverage(px, py, field(4), field(5), field(6), field(7),
+        field(20), field(21), i64(field(16)));
+      return fill_pixel(at, cov, f32(1), clip);
+    }
+    let u = px - field(0);
+    let v = py - field(1);
+    let half = f32(1) / f32(2);
+    if field(23) > half {
+      return fill_pixel(at, decoration(u, v), f32(1), clip);
+    }
+    let d = distance(x, y, hx, hy, f32(0));
+    let soft = fmax(half, field(18)) * f32(2);
+    let ring = saturate(half - d / soft) - saturate(half - (d + field(16)) / soft);
+    let t = saturate(v / fmax(field(3), f32(1)));
+    return stop_color(at, t, ring * ring_dash(u, v, field(2), field(3), field(16)),
+      clip);
+  }
+
+  proc render(width, height, kind) {
+    if kind == 12 {
+      return 0;
+    }
+    let half = f32(1) / f32(2);
+    let w = field(2);
+    let h = field(3);
+    var grow = f32(1) + field(18) * f32(2);
+    if kind == 1 {
+      grow = field(18) * f32(3) + f32(1);
+    }
+    if kind == 2 {
+      grow = f32(0);
+    }
+    if kind == 3 || kind == 5 || kind == 6 {
+      grow = f32(1);
+    }
+    var left = field(0) - grow;
+    var top = field(1) - grow;
+    var right = left + (w + f32(2) * grow);
+    var bottom = top + (h + f32(2) * grow);
+    if kind <= 1 && field(22) < f32(0) {
+      left = fmax(left, field(0) + field(20));
+      top = fmax(top, field(1) + field(21));
+      right = fmin(right, field(0) - field(22));
+      bottom = fmin(bottom, field(1) + field(23));
+    }
+    if kind == 2 && field(16) != f32(0) {
+      turn_sin = turn_value(field(16), 0);
+      turn_cos = turn_value(field(16), 1);
+      # Test a turned glyph in its own coordinate frame. Its clip
+      # remains in screen coordinates.
+      left = f32(0);
+      top = f32(0);
+      right = f32(width);
+      bottom = f32(height);
+    }
+    let start = imax(first_center(left, width), xlo[layer_depth]);
+    let end = imin(first_center(right, width), xhi[layer_depth]);
+    var y = imax(first_center(top, height), ylo[layer_depth]);
+    let stop = imin(first_center(bottom, height), yhi[layer_depth]);
+    while y < stop {
+      let py = f32(y) + half;
+      var x = start;
+      while x < end {
+        let px = f32(x) + half;
+        let clip = clip_coverage(px, py);
+        if clip > f32(0) && pixel(4 * (y * width + x), kind, px, py, w * half,
+          h * half, clip) != 0 {
+          return 1;
+        }
+        x = x + 1;
+      }
+      y = y + 1;
+    }
+    return 0;
+  }

@@ -1,0 +1,103 @@
+  # Adapted from FreeBSD msun e_powf.c via rust-lang/libm 0.2.16.
+  # Conversion to float by Ian Lance Taylor, Cygnus Support, ian@cygnus.com.
+  # Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+  # Developed at SunPro, a Sun Microsystems, Inc. business.
+  # Permission to use, copy, modify, and distribute this
+  # software is freely granted, provided that this notice
+  # is preserved.
+  proc high_part(x: f32): f32 {
+    return word(bit(i64(to_bits(x)), 4294963200));
+  }
+
+  # Only needed for coverage in [0, 1] and positive exponents up to 10^6.
+  proc coverage_exp(hi: f32, lo: f32): f32 {
+    let z = hi + lo;
+    if z < -f32(150) || (z == -f32(150) && lo <= z - hi) {
+      return f32(0);
+    }
+    var n = 0;
+    if fabs(z) > f32(1) / f32(2) {
+      let whole = floor32(fabs(z));
+      n = i64(whole);
+      if fabs(z) - whole >= f32(1) / f32(2) {
+        n = n + 1;
+      }
+      if z < f32(0) {
+        n = -n;
+      }
+    }
+    let upper = hi - f32(n);
+    let t = word(bit(i64(to_bits(lo + upper)), 4294934528));
+    let u = t * word(1060205056);
+    let v = (lo - (t - upper)) * word(1060205080) + t * word(901758604);
+    let a = u + v;
+    let w = v - (a - u);
+    let b = a * a;
+    let c = a - b * (word(1042983595) + b * (word(3140881249) + b * (word(948613973) + b * (word(3051219470)
+      + b * word(858897228)))));
+    let r = (a * c) / (c - f32(2)) - (w + a * w);
+    let result = f32(1) - (r - a);
+    if n < -126 {
+      return (result * word((n + 191) * 8388608)) * word(528482304);
+    }
+    return result * word((n + 127) * 8388608);
+  }
+
+  proc glyph_power(x: f32, y: f32): f32 {
+    if x == f32(0) || x == f32(1) || y == f32(1) {
+      return x;
+    }
+    if y == f32(2) {
+      return x * x;
+    }
+    if y == f32(1) / f32(2) {
+      return sqrt(x);
+    }
+    var ix = i64(to_bits(x));
+    var n = 0;
+    if ix < 8388608 {
+      ix = i64(to_bits(x * f32(16777216)));
+      n = -24;
+    }
+    n = n + shr(ix, 23) - 127;
+    let j = bit(ix, 8388607);
+    ix = j + 1065353216;
+    var bp = f32(1);
+    var shift = 0;
+    var dp_h = f32(0);
+    var dp_l = f32(0);
+    if j >= 6140887 {
+      n = n + 1;
+      ix = ix - 8388608;
+    }
+    if j > 1885297 && j < 6140887 {
+      bp = f32(3) / f32(2);
+      shift = 2097152;
+      dp_h = word(1058390016);
+      dp_l = word(902942684);
+    }
+    let ax = word(ix);
+    let diff = ax - bp;
+    let reciprocal = f32(1) / (ax + bp);
+    let s = diff * reciprocal;
+    let sh = high_part(s);
+    let th = word(i64(bor(u64(bit(shr(ix, 1), 4294963200)), 536870912u)) + 4194304 + shift);
+    let tl = ax - (th - bp);
+    let sl = reciprocal * ((diff - sh * th) - sh * tl);
+    let b = s * s;
+    let poly = b * b * (word(1058642330) + b * (word(1054567863) + b * (word(1051372203) + b * (word(1049338629)
+      + b * (word(1047278165) + b * word(1045688642))))));
+    let r = poly + sl * (sh + s);
+    let head = high_part(f32(3) + sh * sh + r);
+    let tail = r - ((head - f32(3)) - sh * sh);
+    let u = sh * head;
+    let v = sl * head + tail * s;
+    let ph = high_part(u + v);
+    let pl = v - (ph - u);
+    let zh = word(1064714240) * ph;
+    let zl = word(3103138758) * ph + pl * word(1064712271) + dp_l;
+    let t1 = high_part(zh + zl + dp_h + f32(n));
+    let t2 = zl - (((t1 - f32(n)) - dp_h) - zh);
+    let y1 = high_part(y);
+    return coverage_exp(y1 * t1, (y - y1) * t1 + y * t2);
+  }

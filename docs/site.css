@@ -521,6 +521,8 @@ a.eyebrow { width: fit-content; font-size: clamp(10px, 1vw, 12px); letter-spacin
 a.eyebrow:hover { color: var(--accent) }
 #lights-downloads { border-top: 1px solid var(--line) }
 #todo-downloads { margin-bottom: 8px }
+#paint { margin: 24px 0 0 }
+#paint img { display: block; width: 100%; max-width: 480px; height: auto; border-radius: 10px }
 #ports details summary { font-size: 16px; padding: 14px 0 }
 #ports details div { display: grid; grid-template-columns: 1fr 76px 76px; align-items: center; font-size: 15px }
 #ports details div a { text-decoration: underline; text-underline-offset: 4px; text-align: right; line-height: 44px }

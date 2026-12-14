@@ -1,3 +1,22 @@
+  proc cap(width, height, ax: f32, ay: f32, bx: f32, by: f32, cx: f32, cy: f32,
+    mask) {
+    let half = f32(1) / f32(2);
+    var y = 0;
+    while y < height {
+      var x = 0;
+      while x < width {
+        let c = coverage(f32(x) + half, f32(y) + half, ax, ay, bx, by, cx,
+          cy, mask);
+        if c > f32(0) && store_pixel(4 * (y * width + x), c, c, c, c) != 0 {
+          return 1;
+        }
+        x = x + 1;
+      }
+      y = y + 1;
+    }
+    return 0;
+  }
+
   # Only perimeter edges get soft coverage. Consecutive ring vertices
   # include the closing pair. Cap diagonals stay hard.
   proc outer(a, b, n) {
@@ -23,10 +42,8 @@
       let b = mesh_b[i];
       let c = mesh_c[i];
       let mask = outer(a, b, n) + 2 * outer(b, c, n) + 4 * outer(c, a, n);
-      let result = draw(width, height, f32(0), f32(0), f32(width), f32(height),
-        f32(0), f32(0), f32(width), f32(height), f32(mesh_x[a]), f32(mesh_y[a]),
-        f32(mesh_x[b]), f32(mesh_y[b]), f32(mesh_x[c]), f32(mesh_y[c]), mask,
-        f32(1), f32(1), f32(1), f32(1));
+      let result = cap(width, height, f32(mesh_x[a]), f32(mesh_y[a]), f32(mesh_x[b]),
+        f32(mesh_y[b]), f32(mesh_x[c]), f32(mesh_y[c]), mask);
       if result != 0 {
         return result;
       }

@@ -1,0 +1,191 @@
+  proc segment(px: f32, py: f32): f32 {
+    let half = f32(1) / f32(2);
+    let weight = fmin(field(16) * f32(2), f32(1));
+    let w = fmax(field(16), half);
+    let round = field(18) > half;
+    let ax = field(4);
+    let ay = field(5);
+    let bx = field(6) - ax;
+    let by = field(7) - ay;
+    let length = sqrt(bx * bx + by * by);
+    let x = px - ax;
+    let y = py - ay;
+    if length < f32(1) / f32(10000) {
+      if !round {
+        return f32(0);
+      }
+      return saturate(half - (sqrt(x * x + y * y) - w)) * weight;
+    }
+    let dx = bx / length;
+    let dy = by / length;
+    let along = x * dx + y * dy;
+    if round {
+      let t = fmin(length, fmax(f32(0), along));
+      let u = x - dx * t;
+      let v = y - dy * t;
+      return saturate(half - (sqrt(u * u + v * v) - w)) * weight;
+    }
+    let across = fabs(dx * y - dy * x);
+    let u = fabs(along - length * half) - length * half;
+    let v = across - w;
+    let mx = fmax(u, f32(0));
+    let my = fmax(v, f32(0));
+    let d = fmin(fmax(u, v), f32(0)) + sqrt(mx * mx + my * my);
+    return saturate(half - d) * weight;
+  }
+
+  proc dash(s: f32, total: f32): f32 {
+    let half = f32(1) / f32(2);
+    let nominal = field(20) + field(21);
+    let k = fmax(total, f32(1) / f32(1000)) / (fmax(floor32(total / nominal + half),
+      f32(1)) * nominal);
+    let period = nominal * k;
+    let extent = field(20) * k * half;
+    let a = s + field(22) * k - extent;
+    let m = a - period * floor32(a / period + half);
+    return saturate(extent - fabs(m) + half);
+  }
+
+  # Track distance clockwise around the border centerline. A corner
+  # contributes a quarter turn at its own inset radius.
+  proc ring_dash(x: f32, y: f32, w: f32, h: f32, bw: f32): f32 {
+    let half = f32(1) / f32(2);
+    let arc = word(1070141403);
+    let m = fmin(w * half, h * half);
+    let r = bw * half;
+    let tl = fmax(fmin(fabs(field(4)), m) - r, f32(0));
+    let tr = fmax(fmin(fabs(field(5)), m) - r, f32(0));
+    let br = fmax(fmin(fabs(field(6)), m) - r, f32(0));
+    let bl = fmax(fmin(fabs(field(7)), m) - r, f32(0));
+    let a = fmax(w - bw - tl - tr, f32(0));
+    let b = a + tr * arc;
+    let c = b + fmax(h - bw - tr - br, f32(0));
+    let d = c + br * arc;
+    let e = d + fmax(w - bw - br - bl, f32(0));
+    let f = e + bl * arc;
+    let g = f + fmax(h - bw - bl - tl, f32(0));
+    let total = g + tl * arc;
+    let top = x - (tl + r);
+    let right = b + y - (tr + r);
+    let bottom = d + w - (br + r) - x;
+    let left = f + h - (bl + r) - y;
+    if x > w * half {
+      if y > h * half {
+        let vx = x - (w - (br + r));
+        let vy = y - (h - (br + r));
+        if vx > f32(0) && vy > f32(0) {
+          return dash(c + angle(vy, vx) * br, total);
+        }
+        if w - x < h - y {
+          return dash(right, total);
+        }
+        return dash(bottom, total);
+      }
+      let vx = x - (w - (tr + r));
+      let vy = y - (tr + r);
+      if vx > f32(0) && vy < f32(0) {
+        return dash(a + angle(vx, -vy) * tr, total);
+      }
+      if w - x < y {
+        return dash(right, total);
+      }
+      return dash(top, total);
+    }
+    if y > h * half {
+      let vx = x - (bl + r);
+      let vy = y - (h - (bl + r));
+      if vx < f32(0) && vy > f32(0) {
+        return dash(e + angle(-vx, vy) * bl, total);
+      }
+      if x < h - y {
+        return dash(left, total);
+      }
+      return dash(bottom, total);
+    }
+    let vx = x - (tl + r);
+    let vy = y - (tl + r);
+    if vx < f32(0) && vy < f32(0) {
+      return dash(g + angle(-vy, -vx) * tl, total);
+    }
+    if x < y {
+      return dash(left, total);
+    }
+    return dash(top, total);
+  }
+
+  # Fold to the nearest quarter wave, choose one of four initial
+  # points and take the two Newton steps of the reference shader.
+  proc wave(x: f32, mid: f32, period: f32, amp: f32): f32 {
+    let half = period / f32(2);
+    let quarter = half / f32(2);
+    let k = word(1086918619) / period;
+    var u = x - period * floor32(x / period);
+    var y = mid;
+    if u >= half {
+      u = u - half;
+      y = -y;
+    }
+    if u > quarter {
+      u = half - u;
+    }
+    let hm = quarter / f32(2);
+    let d45 = amp * word(1060439283);
+    var t = f32(0);
+    var best = u * u + y * y;
+    let d1 = (hm - u) * (hm - u) + (d45 - y) * (d45 - y);
+    if d1 < best {
+      best = d1;
+      t = hm;
+    }
+    let d2 = (quarter - u) * (quarter - u) + (amp - y) * (amp - y);
+    if d2 < best {
+      best = d2;
+      t = quarter;
+    }
+    let d3 = (-hm - u) * (-hm - u) + (-d45 - y) * (-d45 - y);
+    if d3 < best {
+      t = -hm;
+    }
+    var i = 0;
+    while i < 2 {
+      let v = amp * turn_value(k * t, 0) - y;
+      let slope = amp * k * turn_value(k * t, 1);
+      t = fmax(-quarter, fmin(quarter, t - ((t - u) + v * slope) / (f32(1) + slope * slope)));
+      i = i + 1;
+    }
+    let dy = amp * turn_value(k * t, 0) - y;
+    return sqrt((t - u) * (t - u) + dy * dy);
+  }
+
+  proc decoration(x: f32, y: f32): f32 {
+    let half = f32(1) / f32(2);
+    let thick = field(16);
+    if thick <= f32(0) {
+      return f32(0);
+    }
+    let hx = saturate(fmin(field(2), x + half) - fmax(f32(0), x - half));
+    let period = fmax(field(20), f32(1));
+    let mid = y - field(3) * half;
+    let hw = thick * half;
+    let r = fmax(hw, half);
+    let weight = fmin(thick, f32(1));
+    let u = x + field(22);
+    if field(23) < f32(3) * half {
+      let dx = u - (floor32(u / period) + half) * period;
+      return saturate(half - (sqrt(dx * dx + mid * mid) - r)) * weight * hx;
+    }
+    if field(23) < f32(5) * half {
+      let span = fmax(f32(0), fmin(period, field(21)));
+      let hy = saturate(fmin(hw, mid + half) - fmax(-hw, mid - half));
+      if span >= period {
+        return hx * hy;
+      }
+      let dh = span * half;
+      let a = u - dh;
+      let m = a - period * floor32(a / period + half);
+      let cx = saturate(fmin(dh, m + half) - fmax(-dh, m - half));
+      return cx * hx * hy;
+    }
+    let depth = wave(u, mid, period, fmax(field(21), f32(0)));
+    return saturate(half - (depth - r)) * weight * hx;
+  }

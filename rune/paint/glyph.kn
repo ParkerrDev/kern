@@ -1,0 +1,52 @@
+  proc texel(x, y): f32 {
+    if x < 0 || y < 0 || x >= atlas_w || y >= atlas_h {
+      return f32(0);
+    }
+    return f32(atlas[y * atlas_w + x]) / f32(255);
+  }
+
+  proc truncate(v: f32) {
+    if v < f32(0) {
+      return -i64(floor32(-v));
+    }
+    return i64(floor32(v));
+  }
+
+  proc glyph(px: f32, py: f32, hx: f32, hy: f32): f32 {
+    let half = f32(1) / f32(2);
+    let left = field(0);
+    let top = field(1);
+    var x = px;
+    var y = py;
+    let turned = field(16) != f32(0);
+    if turned {
+      let dx = px - (left + hx);
+      let dy = py - (top + hy);
+      x = left + hx + (turn_cos * dx + turn_sin * dy);
+      y = top + hy + (turn_cos * dy - turn_sin * dx);
+    }
+    if x < left || y < top || x >= left + field(2) || y >= top + field(3) {
+      return f32(0);
+    }
+    let u = field(20);
+    let v = field(21);
+    if !turned && field(22) == f32(0) {
+      return glyph_power(texel(truncate(u + floor32(x - left)), truncate(v + floor32(y - top))),
+        field(19));
+    }
+    var w = field(22);
+    var h = field(23);
+    if w == f32(0) {
+      w = field(2);
+      h = field(3);
+    }
+    let sx = (x - left) * w / field(2) - half;
+    let sy = (y - top) * h / field(3) - half;
+    let i = truncate(u + floor32(sx));
+    let j = truncate(v + floor32(sy));
+    let fx = sx - floor32(sx);
+    let fy = sy - floor32(sy);
+    let a = lerp(texel(i, j), texel(i + 1, j), fx);
+    let b = lerp(texel(i, j + 1), texel(i + 1, j + 1), fx);
+    return glyph_power(lerp(a, b, fy), field(19));
+  }
