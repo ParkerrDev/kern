@@ -248,6 +248,24 @@ GUIDES = {
     "seekWidths": ("Earlier decimal intervals with byte search", "bench/seek-widths-intervals.json"),
     "seekWidthRaw": ("Earlier decimal trials with byte search", "bench/seek-widths.json.gz"),
     "seekWorkspace": ("Earlier parallel workspace builds", "evaluation/builds/history/seek-workspace.json"),
+    "retainedMasks": ("Slop byte comparisons and searches with retained masks", "evaluation/micro/retained.md"),
+    "maskFields": ("Four-field timings with retained masks", "evaluation/micro/history/retained/fields.json"),
+    "maskWindows": ("Moving comparison windows", "evaluation/micro/history/retained/windows.json"),
+    "maskReplay": ("Recompute the retained mask results", "evaluation/micro/mask_replay.py"),
+    "maskSamples": ("Program and helper timings with retained masks", "evaluation/micro/history/retained/samples.xz"),
+    "maskReceipts": ("Helper hashes and observed host load", "evaluation/micro/history/retained/receipts.json"),
+    "maskFresh": ("Reset the feature byte between sequences", "evaluation/micro/history/retained/fresh.csv"),
+    "maskOnce": ("One sequence per timer interval", "evaluation/micro/history/retained/once.csv"),
+    "maskRepeat": ("Four sequences sharing the feature byte", "evaluation/micro/history/retained/repeat.csv"),
+    "maskShared": ("Alternative search with a shared mask resolver", "evaluation/micro/history/retained/shared.csv"),
+    "shiftedFields": ("Four-field programs with the relocated comparison handler", "evaluation/micro/history/retained/shifted/fields.json"),
+    "shiftedWindows": ("Moving windows with the relocated comparison handler", "evaluation/micro/history/retained/shifted/windows.json"),
+    "shiftedSamples": ("Timing archive with the relocated comparison handler", "evaluation/micro/history/retained/shifted/samples.xz"),
+    "shiftedReceipts": ("Host observations with the relocated comparison handler", "evaluation/micro/history/retained/shifted/receipts.json"),
+    "shiftedFresh": ("Independent feature decisions with the relocated comparison handler", "evaluation/micro/history/retained/shifted/fresh.csv"),
+    "shiftedOnce": ("Single sequences with the relocated comparison handler", "evaluation/micro/history/retained/shifted/once.csv"),
+    "shiftedRepeat": ("Four sequences with the relocated comparison handler", "evaluation/micro/history/retained/shifted/repeat.csv"),
+    "shiftedShared": ("Second run of the alternative search body", "evaluation/micro/history/retained/shifted/shared.csv"),
     "fourFields": ("Slop on three field comparisons and one search", "evaluation/micro/four_fields.md"),
     "fieldPrograms": ("Four-field program intervals", "evaluation/micro/history/four_fields/programs.json"),
     "fieldReplay": ("Replay the program and helper trials", "evaluation/micro/field_replay.py"),
@@ -739,7 +757,7 @@ MICRO_RUNS = [*STUDY_INPUTS, "studyCargo", "studyScan", "studyCompare",
               "gatherQueries", "gatherQueryRaw", "gatherRunner",
               "mapTiming", "mapReplay", "mapTrials", "mapTimes",
               "microSeek", "microSeekRaw", "microSeekBench", "seekWidths", "seekWidthRaw",
-              "fourFields", "privateCache", "singleSearch",
+              "retainedMasks", "fourFields", "privateCache", "singleSearch",
               "seekBatch", "seekHarness", "seekPins", "seekBatchRaw", "seekBatchTimes",
               "microFields", "microFieldsRaw", "microFieldsBench", "fieldWidths", "fieldWidthRaw",
               "decimalTrial", "decimalReplay", "decimalTimes", "decimalRaw",
@@ -891,7 +909,12 @@ def related(group, key, row):
         if row["suite_id"] == "BS-MICRO" and params.get("operation") in ("byte_scan","byte_compare"):
             guides = [*SUITES["BS-MICRO"], "cachePrograms", "cacheReplay", "cacheSamples", "cacheReceipts",
                       "cacheFresh", "cacheOnce", "cacheRepeat", "cachePair", "fieldPrograms", "fieldReplay",
-                      "fieldSamples", "fieldReceipts", "fieldFresh", "fieldOnce", "fieldHold"]
+                      "fieldSamples", "fieldReceipts", "fieldFresh", "fieldOnce", "fieldHold",
+                      "maskFields", "maskReplay", "maskSamples", "maskReceipts", "maskFresh",
+                      "maskOnce", "maskRepeat", "maskShared", "shiftedFields", "shiftedSamples",
+                      "shiftedReceipts", "shiftedFresh", "shiftedOnce", "shiftedRepeat", "shiftedShared"]
+            if params["operation"] == "byte_compare":
+                guides.extend(["maskWindows", "shiftedWindows"])
             if params["operation"] == "byte_scan":
                 guides.extend(["singleTimes", "singleControls", "singleHelpers", "singleRunner",
                                "singleBatches", "repeatImages", "widerPrefix", "widerPatch"])

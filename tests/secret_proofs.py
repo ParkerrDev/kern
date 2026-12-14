@@ -28,7 +28,7 @@ PINS = {
     "src/bindings.s": "d5c0eafdd5948ca9e6283049ed1aa268638d3b01c9a47fd2e620654b87cf0371",
     "src/lex.s": "43e88d25d3d38a5b2e5150ae411810daf673fd9582d0aaf96b86529576f1ae0b",
     "src/assumptions.s": "70f68c6ef9edc22d4bacb0eebc9a1b6a00820c974d279bb38ed79476190cb8ab",
-    "src/layout.s": "3500a8e375b85b8858aeb63a2bdfd48072137b230988e06083bbce659c6f20a1",
+    "src/layout.s": "25fb4c6309a51e031db744c331f9084116e2fe4f0f5a021286fc33478195f7e1",
     "src/layout_native.s": "7af350789523fb1f463075971660816a2b64a094d2a27d4ef96e834ec0229cce",
     "src/sequences.s": "ca186238a95b4531f2fb535ac0f8797b95a7d58296c92d6764786b9ee7715d1d",
     "src/order.s": "989916ed90e6d4e2559286cf355a3057d03c403390313f532d5942d7e15b10a9",
@@ -42,13 +42,13 @@ PINS = {
     "native/task/pool-x86_64.s": "7605ac4f619c731c614e387120a60d079ffbe159bbbf1f3d52ddd43a4c324a31",
     "native/task/pool-aarch64.s": "9c20f405c32d53e3227abb40e896ea85dd86da28a673430a2151ff5ada4173f3",
     "src/task_workers.s": "a16f37c5c83df9143c348d464cdfb04c775d3697117d05b79b01a73f072c218e",
-    "native/task/runtime.s": "7817f6c742a4ee4745bfa2125c04ee19c71ed24a593672525afe272733b1e36d",
+    "native/task/runtime.s": "36a0a9098700bac5a29f5c9ed7672d4d06bc6bd7205a370b6e5172528e5a9058",
     "native/task/workers-x86_64.s": "af5fa555cce7127e857ef7b627ea006e00bd68de4aa53287f26cd5c9a4dafef9",
     "native/task/workers-aarch64.s": "0029afa867c432ff35ff839c97c1af86d5c70d77092b513bbdec54eaaf52e8d7",
     "utilities/lfetch.kn": "1d6593ae996ed169d383f080238186fd89ff200a9672ac8431e1c37210c02f9a",
-    "src/task.s": "2c9b7125237ee279f88d902af901bb7684c33c11a1ac9f4260513275ccc19e26",
+    "src/task.s": "82139d5e9749b8022ad4a72ab8e0af7a888e01d8c6b0fb2d34b682e4f0f01fdf",
     "src/task_borrow.s": "733d9571bd090bb81fbe437cd898af6da5b1e75d0539056d39a95a559008c911",
-    "src/task_expr.s": "ad9330be2d4b13a877ac1c5fd10d4185aa2aec0f741eed073035c2c223cc3f23",
+    "src/task_expr.s": "e205d391fc5ef601076edb6cfedf45b2788c6ee41070f2c5417f3d9b5095e8a6",
     "src/task_word.s": "141f33455fea508c5e03eea7cd7c2734b488ac9782ad2a7f85db90ed004574f7",
     "src/task_registers.s": "41b4b3fda0d7277615d5cb7e33d382a442e2debac259697b912df6350cfffb7e",
     "src/task_opt.s": "37a6d51053dfbe8e7e9e23db86ac0092e8895e2ed78af2e170b7a21a63f09623",
@@ -59,7 +59,7 @@ PINS = {
     "native/aarch64/templates.s": "36818365af471d2ce2e3bdabe21baf172252c58af1b4d36cb498b75034090822",
     "native/aarch64/ops.inc": "42b87e8ee8394828232ad2ab0835ffe7f97d746d499f2118008947db2739d051",
     "src/task_repeat.s": "7b15c5ef8074b88aa5b630a2fda9ec1e9c30a186bd44eb21400c1e75dd2e8584",
-    "src/task_native.s": "b58fbcc581a547cb6eb200d665c620b8dca92808757c92bd67d2ca396a8c575e",
+    "src/task_native.s": "b22e2c7b968033625bc1fa6014738793abad60cca265cc37fa427d7ecb7b1af8",
     "src/match.s": "4c737bfa32a968978a2825e38df339dae89db49e65d98693bf2fb9dca32e744e",
     "src/task_index.s": "01ac51129521f1680dabe773174dc5f53de4482be8ebc53cfe8d0da0aeb0d17d",
     "src/task_float.s": "8cb2a8e2799110cabe7769b8fd244ea27ffb8aeaf18bb0c438aaa87951d69850",
@@ -74,21 +74,21 @@ PINS = {
     "native/net/output-aarch64.s": "e633f00d2a791c488a038acdccb9414d04ad13775a42aec05eeee47ac55cb2a2",
 }
 LEAF_MODULES = {
-    "x86_64": ("bcd264df7af20a551e0f229cd9828887691282726c2e070691c9d1ff0785857d",
+    "x86_64": ("1fec641a1fd7330d357d308d06d71c7f5cadffcd1e856eb004f8e23696455423",
                "e2ea95cfd7bd4db760f097f8c55f51de35d8e7cfec95cf4b94975739df6553ad"),
-    "aarch64": ("97d481e41cfe464b88868a33177c1d73fb7762607b166701ac883d05f7696f17",
+    "aarch64": ("4930e749cdd65037fb3f6f07212db7d17dabb2d4c81ebc7b6b607190425f6318",
                 "13d00f3f7c8f0267920f362e47238d2f77b1eacb6d653883c48a111dd8589c06"),
 }
 HEAD_MODULES = {
-    "x86_64": ("c494ee0e8f397987c10a68e61ad6a85b9dc619020fe982d94cac9556bec63740",
+    "x86_64": ("811d58ddd585446eb35ae732a4b054e731ca1470dd7707e15df98a10274edab5",
                "e2ea95cfd7bd4db760f097f8c55f51de35d8e7cfec95cf4b94975739df6553ad"),
-    "aarch64": ("28a95b44e33efd05034ba1d4d64d624d9ffc7e43cb05856d317c7140b8e13e5e",
+    "aarch64": ("4dec2b4809dc6fb050672a155eae5d68bd76f674f80b16dba15ba10b81537a4d",
                 "13d00f3f7c8f0267920f362e47238d2f77b1eacb6d653883c48a111dd8589c06"),
 }
 MODULES = {
-    "x86_64": ("ec5af101459d6f80b7652e656e57a299e720c7da8e3fbf0e762642b022067dba",
+    "x86_64": ("f46e151babd658a46a8a39bb87741dea6f28df54fcc7f43a77b31b62c71b0800",
                "e2ea95cfd7bd4db760f097f8c55f51de35d8e7cfec95cf4b94975739df6553ad"),
-    "aarch64": ("7efa5e412632606b1249b06ad0dd3a592ea7ce82d7121fdb027a5444998e47f1",
+    "aarch64": ("5e55a9a0fc01e96a6019b5725667e0fbd13fce43d4212fa00fa7784c70e797ed",
                 "13d00f3f7c8f0267920f362e47238d2f77b1eacb6d653883c48a111dd8589c06"),
 }
 LAWS = {

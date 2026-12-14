@@ -225,4 +225,32 @@ theorem smallBlock (acc : Word) (words : List Word) (used : Nat)
     · omega
     · exact fun y hy => small y (List.mem_cons_of_mem _ hy)
 
+/- The first mask that differs from the neutral value determines the
+   vector number and the complete mask used to locate the byte. -/
+private def firstMask (a b c d : BitVec 16) : Nat × BitVec 16 :=
+  if a ≠ BitVec.allOnes 16 then (0,a)
+  else if b ≠ BitVec.allOnes 16 then (1,b)
+  else if c ≠ BitVec.allOnes 16 then (2,c)
+  else (3,d)
+
+theorem retained_order (a b c d : BitVec 16) :
+    firstMask a (b &&& a) c ((d &&& c) &&& (b &&& a)) = firstMask a b c d := by
+  by_cases ha : a = BitVec.allOnes 16
+  · by_cases hb : b = BitVec.allOnes 16
+    · by_cases hc : c = BitVec.allOnes 16 <;> simp only [firstMask,ha,hb,hc,BitVec.and_allOnes,ne_eq,not_true_eq_false,not_false_eq_true,ite_false,ite_true]
+    · simp only [firstMask,ha,hb,BitVec.and_allOnes,ne_eq,not_true_eq_false,not_false_eq_true,ite_false,ite_true]
+  · simp only [firstMask,ha,ne_eq,not_false_eq_true,ite_true]
+
+/- Dispatch starts 64 bytes into two verified groups. Rounding the
+   next cursor down stays in the second group or at the first new byte.
+   The 4 KiB, 8 KiB and 128 KiB comparisons retain their original cuts. -/
+theorem second_window (n address : Nat) (eligible : 256 ≤ n) :
+    let cursor := 128 - (address+128)%16
+    64 + (n-64) = n ∧ 113 ≤ cursor ∧ cursor ≤ 128 ∧ cursor + 64 ≤ n ∧
+    (∀ cut : Nat, 64 ≤ cut → (n-64 < cut-64 ↔ n < cut)) := by
+  dsimp
+  refine ⟨by omega, by omega, by omega, by omega, ?_⟩
+  intro cut h
+  omega
+
 end Slices

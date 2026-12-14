@@ -731,12 +731,13 @@ tx_findbyte:
     pcmpeqb xmm3,xmm0
     movdqa xmm4,[rsi+48]
     pcmpeqb xmm4,xmm0
-    por xmm1,xmm2
-    por xmm3,xmm4
-    por xmm1,xmm3
-    pmovmskb edx,xmm1
+    # Keep masks A, A|B, C, A|B|C|D. Earlier empty lanes drop out.
+    por xmm2,xmm1
+    por xmm4,xmm3
+    por xmm4,xmm2
+    pmovmskb edx,xmm4
     test edx,edx
-    jnz .Lfb_rescan
+    jnz .Lfb_match
     add rsi,64
     cmp rsi,rcx
     jbe 7b
@@ -744,8 +745,7 @@ tx_findbyte:
     # bounded prefix stores a slice end here, at least 8192.
     cmp r8,255
     ja .Lfb_restart
-    # Resume at a matching group or at the first unchecked byte.
-.Lfb_rescan:
+    # Resume at the first unchecked byte.
     mov rax,rsi
     sub rax,rdi
     add rcx,64
@@ -920,11 +920,21 @@ tx_findbyte:
     jb .Lfb_narrow
     lea rsi,[rdi+rax]
     # Keep the real end in R8. Check 30 aligned groups before a
-    # probe. A hit can use the shorter end for its ordered rescan.
+    # probe. A hit is resolved from the retained masks.
     lea r8,[rsi+rcx]
     lea rcx,[rsi+2048-128-64]
     and rsi,-16
     jmp 7b
+.Lfb_match:
+    mov rax,rsi
+    sub rax,rdi
+    .irp n,1,2,3
+        pmovmskb esi,xmm\n
+        test esi,esi
+        jnz .Lfb_extra_hit
+        add rax,16
+    .endr
+    mov esi,edx
 .Lfb_extra_hit:
     bsf esi,esi
     add rax,rsi
@@ -1432,9 +1442,13 @@ tx_cmpbytes:
     jbe .Lcmp_final
     cmp r10,128
     jbe .Lcmp_cold
+    # Keep the observed byte in EAX across the remaining prefix.
+    # Shared deferrals still compare it with the live value.
+    xor eax,eax
     test r11,r11
     jz .Lcmp_cold
-    cmp byte ptr [r11],2
+    movzx eax,byte ptr [r11]
+    cmp al,2
     je .Lcmp_hot
 .Lcmp_cold:
     tx_lex16 16
@@ -1484,12 +1498,11 @@ tx_cmpbytes:
     jnz .Lcmp_third
     tx_lex16 48
     jnz .Lcmp_fourth
-    # A suffix or a retry ends here. Restore the original bases
-    # for dispatch only after both 64-byte prefix groups matched.
+    # A suffix ends here. Dispatch from the second equal group.
+    # Keep 64 verified bytes for alignment and the same exclusive end.
     cmp r10,256
     jb .Lcmp_equal
-    sub rdi,64
-    sub rsi,64
+    sub r10,64
     jmp .Lcmp_choose
 .purgem tx_lex16
 .Lcmp_fourth:
@@ -1512,6 +1525,22 @@ tx_cmpbytes:
 .Lcmp_bad:
     mov edx,-1
     ret
+.Lcmp_group_diff:
+    # The masks are A, A&B, C, A&B&C&D. Only inspect a cumulative
+    # mask after all preceding vectors have matched in full.
+    add rdi,rsi
+    pmovmskb ecx,xmm0
+    inc cx
+    jnz .Lcmp_lane
+    pmovmskb ecx,xmm1
+    inc cx
+    jnz .Lcmp_second
+    pmovmskb ecx,xmm2
+    inc cx
+    jnz .Lcmp_third
+    pmovmskb ecx,xmm3
+    inc cx
+    jmp .Lcmp_fourth
 .Lcmp_small:
     cmp r10d,8
     jb .Lcmp_short
@@ -1557,17 +1586,11 @@ tx_cmpbytes:
     movzx ecx,word ptr [rsi+r10-2]
     jmp .Lcmp_word_order
 .Lcmp_choose:
-    test r11,r11
-    jz .Lcmp_wait
-    movzx eax,byte ptr [r11]
-    cmp eax,3
-    jae .Lcmp_classify
     test eax,eax
-    jnz .Lcmp_dispatch
-.Lcmp_wait:
+    jnz .Lcmp_classify
     # Delay detection on a first comparison below 128 KiB. With no
     # cache, run the same narrow path without marking a pending probe.
-    cmp r10,131072
+    cmp r10,131072-64
     jae .Lcmp_bulk_prefix
     test r11,r11
     jz .Lcmp_narrow
@@ -1672,30 +1695,31 @@ tx_cmpbytes:
         movups xmm\n,[rdi+rsi+16*\n]
         pcmpeqb xmm\n,[rsi+16*\n]
     .endr
-    pand xmm0,xmm1
-    pand xmm2,xmm3
-    pand xmm0,xmm2
-    pmovmskb ecx,xmm0
+    pand xmm1,xmm0
+    pand xmm3,xmm2
+    pand xmm3,xmm1
+    pmovmskb ecx,xmm3
     inc cx
     jnz .Lcmp_group_diff
     add rsi,64
 .endm
 .Lcmp_narrow:
-    cmp r10,4096
+    cmp r10,4096-64
     jb .Lcmp_few
     # R8 is the last legal start of three groups. RAX is zero
     # for a full narrow scan. RDI holds the distance between bases.
     lea r8,[rsi+r10-192]
     xor eax,eax
-    jmp .Lcmp_bulk_enter
-.Lcmp_bulk_prefix:
-    # With no decision yet, check 21 triples before probing.
-    # Keep the true end in RAX and stop within the first 4 KiB.
-    lea r8,[rsi+4096-192]
-    lea rax,[rsi+r10]
-.Lcmp_bulk_enter:
     sub rdi,rsi
     add rsi,64
+    jmp .Lcmp_bulk_enter
+.Lcmp_bulk_prefix:
+    # Start at the second group and keep the original 4 KiB probe
+    # window. RAX holds the true end throughout all 21 triples.
+    lea r8,[rsi+4096-64-192]
+    lea rax,[rsi+r10]
+    sub rdi,rsi
+.Lcmp_bulk_enter:
     and rsi,-16
 .Lcmp_bulk_loop:
     tx_lex64
@@ -1719,7 +1743,7 @@ tx_cmpbytes:
     sub r10,rsi
     jmp .Lcmp_detect
 .Lcmp_few:
-    # At least 128 bytes, with the first 64 equal. Round the right
+    # At least 128 bytes remain, with 64 equal. Round the right
     # cursor down within that prefix so PCMPEQB can read it directly.
     # RDI holds the difference between bases. R8 is the last legal
     # start of a full group, including an exact fit.
@@ -1744,23 +1768,20 @@ tx_cmpbytes:
     cmp r10,32
     jbe .Lcmp_final32
     jmp .Lcmp_final64
-.Lcmp_group_diff:
-    # Only the failing group needs another pass in address order.
-    add rdi,rsi
-    xor r10d,r10d  # mark the retry as terminal
-    jmp .Lcmp_ordered
 .Lcmp_classify:
+    cmp eax,3
+    jb .Lcmp_narrow
     # A pending comparison has no feature information yet. Class
     # four certifies leaf 7 exists and AVX state is enabled by the OS.
     cmp eax,4
     je .Lcmp_resume
     cmp eax,6
     jae .Lcmp_detect
-    cmp r10,8192
+    cmp r10,8192-64
     jb .Lcmp_defer
     jmp .Lcmp_detect
 .Lcmp_resume:
-    cmp r10,8192
+    cmp r10,8192-64
     jae .Lcmp_avx
     push rbx
 .Lcmp_leaf7:
@@ -1782,7 +1803,7 @@ tx_cmpbytes:
     tx_require_avx .Lcmp_plain
     # For long slices, AVX can test a whole group using bitwise
     # differences. Leave the AVX2 query to a search or shorter call.
-    cmp r10,8192
+    cmp r10,8192-64
     jb .Lcmp_leaf7
     pop rbx
     xor edx,edx

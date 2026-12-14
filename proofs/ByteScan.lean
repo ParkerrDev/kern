@@ -399,4 +399,20 @@ theorem dispatch (leaf : Nat) (f state ext : Register) (b : Byte)
   apply before_avx
   simpa [validCache,avx] using ok
 
+/- The first mask that differs from the neutral value determines the
+   vector number and the complete mask used to locate the byte. -/
+private def firstMask (a b c d : BitVec 16) : Nat × BitVec 16 :=
+  if a ≠ 0#16 then (0,a)
+  else if b ≠ 0#16 then (1,b)
+  else if c ≠ 0#16 then (2,c)
+  else (3,d)
+
+theorem retained_hit (a b c d : BitVec 16) :
+    firstMask a (b ||| a) c ((d ||| c) ||| (b ||| a)) = firstMask a b c d := by
+  by_cases ha : a = 0#16
+  · by_cases hb : b = 0#16
+    · by_cases hc : c = 0#16 <;> simp [firstMask,ha,hb,hc]
+    · simp [firstMask,ha,hb]
+  · simp [firstMask,ha]
+
 end ByteScan

@@ -215,6 +215,18 @@ make micro-test
 
 [The Lean model](../proofs/Slices.lean) reuses the checked-prefix model in Micro. It proves the subtraction guard, byte-count divisibility, bounds for individual loads, equality masks for x86 and ARM, and the reduction of four groups of sixteen lanes. An equal prefix can be skipped. The first differing byte alone decides ordering. Grouping four signed checks preserves the unbounded integer reference including failure. Regrouping eight modular lanes preserves the sequential word result. For any initial word, the sequential result equals the initial value plus the mathematical sum modulo 2^64. Starting all eight lanes at zero therefore returns the low 64 bits of the full sum.
 
+For four 16-bit masks, `retained_order` and
+[`retained_hit`](../proofs/ByteScan.lean) prove that selected AND and OR
+combinations preserve both the first decisive vector and its complete
+mask. `second_window` proves that shifting the comparison bases by
+64 preserves the end and the dispatch thresholds. After a matching
+128-byte prefix the next aligned SSE2 group can start at byte 113
+through 128. These proofs assume the masks and alignment offset as
+inputs. The [guard tests](../tests/slices.c) exercise all 64 byte
+positions and 16 alignments with competing later answers in both
+comparison directions and in search. The [timings](../evaluation/micro/retained.md)
+include earlier and later mismatches, repeated calls and code size.
+
 For modular sums, `align_prefix` bounds the prefix at three words
 and leaves a full group at the wide path threshold. `seeded` puts
 that prefix sum in one lane and proves the result for the whole list.
@@ -234,7 +246,7 @@ ordered checks to resume at the first unproven block.
 
 The [tests](../tests/slices.py) reject an off-by-one change and an incomplete negative-length test in the pure example. They also match the emitted helper bytes with the [protected-page harness](../tests/slices.c) on native x86-64 and emulated AArch64. For `findbyte`, the harness checks both edges of a protected page for every length from 1 to 257 and five needle bytes. It checks a miss and then every hit position with later hits still present. The [AArch64 harness](../tests/arm_templates.py) assembles all templates again, checks the symbols against the compiler’s offset table, and requires byte-for-byte agreement with the compiler input before extracting a routine. The example and Lean models do not establish compiler correctness, instruction decoding, physical page protection or an end-to-end theorem about a compiled task.
 
-[ByteScan.lean](../proofs/ByteScan.lean) contains 41 theorems about [forward byte search](tasks.md#byte-search), including the earlier 1,040-byte prefix. The AVX2 proofs cover a 64-byte prefix, aligned restart, paired 128-byte groups and the overlapping last group. `maximum` equates unsigned maximum with bitwise OR on equality masks. `resolve` recovers the first match from four masks in address order. `required_bits` connects a zero test on the complemented register to the required flag mask. `pending` models two deferred calls without permitting AVX2. `raced` shows why an intervening classification survives a pending update. `provisional` and `resume_probe` show that a partial decision can enable AVX and defer the leaf 7 query. `publish` and `dispatch` relate a cached AVX2 choice to the required feature bits. They assume complete byte stores and stable CPU and OS capabilities.
+[ByteScan.lean](../proofs/ByteScan.lean) contains 42 theorems about [forward byte search](tasks.md#byte-search), including the earlier 1,040-byte prefix. The AVX2 proofs cover a 64-byte prefix, aligned restart, paired 128-byte groups and the overlapping last group. `maximum` equates unsigned maximum with bitwise OR on equality masks. `resolve` recovers the first match from four masks in address order. `required_bits` connects a zero test on the complemented register to the required flag mask. `pending` models two deferred calls without permitting AVX2. `raced` shows why an intervening classification survives a pending update. `provisional` and `resume_probe` show that a partial decision can enable AVX and defer the leaf 7 query. `publish` and `dispatch` relate a cached AVX2 choice to the required feature bits. They assume complete byte stores and stable CPU and OS capabilities.
 
 For SSE2, `narrow_start` and `narrow_result` justify moving back by at most 15 bytes within the checked prefix. `narrow_group` bounds a full group and the remaining length. `narrow_tail` shows why testing the final 16 bytes returns the first match even when that window overlaps an earlier one. After two 64-byte misses, `second_restart` checks both alignments,
 the first complete group, the original first-match result and the
@@ -244,7 +256,7 @@ through 131,072 bytes. The arithmetic proof covers both constants.
 `probe_window` proves that exactly 30 aligned 64-byte groups fit the
 temporary 2 KiB limit. It bounds the first unchecked position and
 distinguishes a saved end from any valid key. `probe_hit` justifies
-using that limit when rescanning a matching group. `probe_resume`
+the earlier bounded rescan. The current code uses retained masks. `probe_resume`
 proves the alignment, bounds and first-match result for both restarts
 after a miss. The model assumes a valid slice with a representable end.
 

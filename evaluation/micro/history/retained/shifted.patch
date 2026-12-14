@@ -1,0 +1,35 @@
+--- a/native/task/runtime.s
++++ b/native/task/runtime.s
+@@ -1508,15 +1507,0 @@
+-.Lcmp_group_diff:
+-    # The masks are A, A&B, C, A&B&C&D. Only inspect a cumulative
+-    # mask after all preceding vectors have matched in full.
+-    add rdi,rsi
+-    pmovmskb ecx,xmm0
+-    inc cx
+-    jnz .Lcmp_lane
+-    pmovmskb ecx,xmm1
+-    inc cx
+-    jnz .Lcmp_second
+-    pmovmskb ecx,xmm2
+-    inc cx
+-    jnz .Lcmp_third
+-    pmovmskb ecx,xmm3
+-    inc cx
+@@ -1542,0 +1528,16 @@
++.Lcmp_group_diff:
++    # The masks are A, A&B, C, A&B&C&D. Only inspect a cumulative
++    # mask after all preceding vectors have matched in full.
++    add rdi,rsi
++    pmovmskb ecx,xmm0
++    inc cx
++    jnz .Lcmp_lane
++    pmovmskb ecx,xmm1
++    inc cx
++    jnz .Lcmp_second
++    pmovmskb ecx,xmm2
++    inc cx
++    jnz .Lcmp_third
++    pmovmskb ecx,xmm3
++    inc cx
++    jmp .Lcmp_fourth

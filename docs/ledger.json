@@ -3265,6 +3265,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -4045,6 +4046,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -6975,6 +6977,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -10519,6 +10522,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -10603,6 +10607,21 @@
           "fieldFresh",
           "fieldOnce",
           "fieldHold",
+          "maskFields",
+          "maskReplay",
+          "maskSamples",
+          "maskReceipts",
+          "maskFresh",
+          "maskOnce",
+          "maskRepeat",
+          "maskShared",
+          "shiftedFields",
+          "shiftedSamples",
+          "shiftedReceipts",
+          "shiftedFresh",
+          "shiftedOnce",
+          "shiftedRepeat",
+          "shiftedShared",
           "singleTimes",
           "singleControls",
           "singleHelpers",
@@ -10717,6 +10736,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -10801,6 +10821,21 @@
           "fieldFresh",
           "fieldOnce",
           "fieldHold",
+          "maskFields",
+          "maskReplay",
+          "maskSamples",
+          "maskReceipts",
+          "maskFresh",
+          "maskOnce",
+          "maskRepeat",
+          "maskShared",
+          "shiftedFields",
+          "shiftedSamples",
+          "shiftedReceipts",
+          "shiftedFresh",
+          "shiftedOnce",
+          "shiftedRepeat",
+          "shiftedShared",
           "singleTimes",
           "singleControls",
           "singleHelpers",
@@ -10915,6 +10950,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -10999,6 +11035,21 @@
           "fieldFresh",
           "fieldOnce",
           "fieldHold",
+          "maskFields",
+          "maskReplay",
+          "maskSamples",
+          "maskReceipts",
+          "maskFresh",
+          "maskOnce",
+          "maskRepeat",
+          "maskShared",
+          "shiftedFields",
+          "shiftedSamples",
+          "shiftedReceipts",
+          "shiftedFresh",
+          "shiftedOnce",
+          "shiftedRepeat",
+          "shiftedShared",
           "singleTimes",
           "singleControls",
           "singleHelpers",
@@ -11113,6 +11164,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -11288,6 +11340,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -11463,6 +11516,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -11638,6 +11692,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -11721,7 +11776,24 @@
           "fieldReceipts",
           "fieldFresh",
           "fieldOnce",
-          "fieldHold"
+          "fieldHold",
+          "maskFields",
+          "maskReplay",
+          "maskSamples",
+          "maskReceipts",
+          "maskFresh",
+          "maskOnce",
+          "maskRepeat",
+          "maskShared",
+          "shiftedFields",
+          "shiftedSamples",
+          "shiftedReceipts",
+          "shiftedFresh",
+          "shiftedOnce",
+          "shiftedRepeat",
+          "shiftedShared",
+          "maskWindows",
+          "shiftedWindows"
         ],
         "core": true,
         "fixture_digest": null,
@@ -11828,6 +11900,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -11911,7 +11984,24 @@
           "fieldReceipts",
           "fieldFresh",
           "fieldOnce",
-          "fieldHold"
+          "fieldHold",
+          "maskFields",
+          "maskReplay",
+          "maskSamples",
+          "maskReceipts",
+          "maskFresh",
+          "maskOnce",
+          "maskRepeat",
+          "maskShared",
+          "shiftedFields",
+          "shiftedSamples",
+          "shiftedReceipts",
+          "shiftedFresh",
+          "shiftedOnce",
+          "shiftedRepeat",
+          "shiftedShared",
+          "maskWindows",
+          "shiftedWindows"
         ],
         "core": true,
         "fixture_digest": null,
@@ -12018,6 +12108,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -12101,7 +12192,24 @@
           "fieldReceipts",
           "fieldFresh",
           "fieldOnce",
-          "fieldHold"
+          "fieldHold",
+          "maskFields",
+          "maskReplay",
+          "maskSamples",
+          "maskReceipts",
+          "maskFresh",
+          "maskOnce",
+          "maskRepeat",
+          "maskShared",
+          "shiftedFields",
+          "shiftedSamples",
+          "shiftedReceipts",
+          "shiftedFresh",
+          "shiftedOnce",
+          "shiftedRepeat",
+          "shiftedShared",
+          "maskWindows",
+          "shiftedWindows"
         ],
         "core": true,
         "fixture_digest": null,
@@ -12208,6 +12316,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -12383,6 +12492,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -12558,6 +12668,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -12733,6 +12844,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -12908,6 +13020,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -13083,6 +13196,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -13258,6 +13372,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -13433,6 +13548,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -13608,6 +13724,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -13783,6 +13900,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -13958,6 +14076,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -14133,6 +14252,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -14308,6 +14428,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -14483,6 +14604,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -14658,6 +14780,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -14833,6 +14956,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -15008,6 +15132,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -15183,6 +15308,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -15358,6 +15484,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -15533,6 +15660,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -15708,6 +15836,7 @@
           "microSeekBench",
           "seekWidths",
           "seekWidthRaw",
+          "retainedMasks",
           "fourFields",
           "privateCache",
           "singleSearch",
@@ -30070,7 +30199,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "47fc0dd93068d0fd223cd5627961294dbc8fae4c8b4575d96947f1bd23dcb96e"
+      "sha256": "ecc67f88c284bb3c91ac1e144a8d94fe5479853b0894b69e4becfdb16ebcd211"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -31267,6 +31396,96 @@
       "path": "evaluation/builds/history/seek-workspace.json",
       "sha256": "d838c5cb8173dadc1517226b863de42f89b53751746b8cf44b1c3fda743bd2e3"
     },
+    "retainedMasks": {
+      "label": "Slop byte comparisons and searches with retained masks",
+      "path": "evaluation/micro/retained.md",
+      "sha256": "6ef2a03409174f00ec615562d4e4d4c725ba980417d00545ca70bbfc18147e73"
+    },
+    "maskFields": {
+      "label": "Four-field timings with retained masks",
+      "path": "evaluation/micro/history/retained/fields.json",
+      "sha256": "1d2fae60c3c3ab90745135c40359bd152b8b764379ade54149c05b41b37cd48a"
+    },
+    "maskWindows": {
+      "label": "Moving comparison windows",
+      "path": "evaluation/micro/history/retained/windows.json",
+      "sha256": "fd0e3691cfba1908d3817804e7bbd85a8c70fe73af0a0fe51071b1bdb6baafbb"
+    },
+    "maskReplay": {
+      "label": "Recompute the retained mask results",
+      "path": "evaluation/micro/mask_replay.py",
+      "sha256": "94298fc031d377b3a85f8e1e2dd29240d3ade2140efbf83f2030f2a2b28c20ed"
+    },
+    "maskSamples": {
+      "label": "Program and helper timings with retained masks",
+      "path": "evaluation/micro/history/retained/samples.xz",
+      "sha256": "aab64200c80e70d7628844e976f42f52b70d29e685c03aaa14e48338e3dafd2c"
+    },
+    "maskReceipts": {
+      "label": "Helper hashes and observed host load",
+      "path": "evaluation/micro/history/retained/receipts.json",
+      "sha256": "654f09d6cdc5525129da6612f0288db93d56d80336287880fbd75b5934bf92de"
+    },
+    "maskFresh": {
+      "label": "Reset the feature byte between sequences",
+      "path": "evaluation/micro/history/retained/fresh.csv",
+      "sha256": "1e440c8e1f7b5865f81c5dbd5052067c1202963272112898d8df65aeb466321e"
+    },
+    "maskOnce": {
+      "label": "One sequence per timer interval",
+      "path": "evaluation/micro/history/retained/once.csv",
+      "sha256": "6fc532a7542fc10a993caca1dfb86fa1f00c35ddea9efd041a9ac510f64fed4c"
+    },
+    "maskRepeat": {
+      "label": "Four sequences sharing the feature byte",
+      "path": "evaluation/micro/history/retained/repeat.csv",
+      "sha256": "b8acb5f394f1680ec65ce50b8ba455658f33557f9f7f739fe27d76d31f857869"
+    },
+    "maskShared": {
+      "label": "Alternative search with a shared mask resolver",
+      "path": "evaluation/micro/history/retained/shared.csv",
+      "sha256": "3a93b9f9f2b58084b9ed9e09da976ef9bc5759320b5634a9fce21629ac3ff3a0"
+    },
+    "shiftedFields": {
+      "label": "Four-field programs with the relocated comparison handler",
+      "path": "evaluation/micro/history/retained/shifted/fields.json",
+      "sha256": "88a46f4f26f6fbf305b51865fbecb4580e5ff4ebcebdc01c442394869c06e890"
+    },
+    "shiftedWindows": {
+      "label": "Moving windows with the relocated comparison handler",
+      "path": "evaluation/micro/history/retained/shifted/windows.json",
+      "sha256": "1adc64e7e80f3936348b0f7e04febb471effca912e616534c685d912151a2e8c"
+    },
+    "shiftedSamples": {
+      "label": "Timing archive with the relocated comparison handler",
+      "path": "evaluation/micro/history/retained/shifted/samples.xz",
+      "sha256": "86741e74df47acb52f7d4fe1ddb7fdf165bff7d75fed379b9a55015e127eb8f5"
+    },
+    "shiftedReceipts": {
+      "label": "Host observations with the relocated comparison handler",
+      "path": "evaluation/micro/history/retained/shifted/receipts.json",
+      "sha256": "4f2a4fea08c2e216b1ff6b37cd4347fea5646128f26948a21df4ff1db3da2266"
+    },
+    "shiftedFresh": {
+      "label": "Independent feature decisions with the relocated comparison handler",
+      "path": "evaluation/micro/history/retained/shifted/fresh.csv",
+      "sha256": "70affa7f40797a65e5961d568d82ff492a160b2543f01d88e4a978afedcc4398"
+    },
+    "shiftedOnce": {
+      "label": "Single sequences with the relocated comparison handler",
+      "path": "evaluation/micro/history/retained/shifted/once.csv",
+      "sha256": "fb598b93e651e91f6cc587bf5b904baf8af43d95f4a89e97774c633e29bea68d"
+    },
+    "shiftedRepeat": {
+      "label": "Four sequences with the relocated comparison handler",
+      "path": "evaluation/micro/history/retained/shifted/repeat.csv",
+      "sha256": "3ce7b85b827339581a75e24216cc38442c93cd341793f7aa9aca8fb6dffd7d1f"
+    },
+    "shiftedShared": {
+      "label": "Second run of the alternative search body",
+      "path": "evaluation/micro/history/retained/shifted/shared.csv",
+      "sha256": "0099efe065e847ca7490d15f4531263c96a161c8c8b03ba64fb191cf4eec31b1"
+    },
     "fourFields": {
       "label": "Slop on three field comparisons and one search",
       "path": "evaluation/micro/four_fields.md",
@@ -31400,7 +31619,7 @@
     "seekModel": {
       "label": "First matching byte and feature checks",
       "path": "proofs/ByteScan.lean",
-      "sha256": "a8254005a11cf5f8d2d474d743dfc68a45ecd6dcfd065482aeb319176a0e33e9"
+      "sha256": "b9f42639ef9f965aaae2d3af219ee31d1efef609ca19d94afe50107d6dcf6608"
     },
     "seekBatch": {
       "label": "Repeated byte search study",
@@ -31690,12 +31909,12 @@
     "sliceModel": {
       "label": "Vector comparisons and word reductions",
       "path": "proofs/Slices.lean",
-      "sha256": "daceb30a1e4e2ffddd795385c60d5d7431d3bcaf04ba783e53c680db58fc95f9"
+      "sha256": "9241a708968253957bd02264d545cc9e3650fd275366bdb1f98ba16868032ce7"
     },
     "sliceGuard": {
       "label": "Protected slice checks",
       "path": "tests/slices.c",
-      "sha256": "53cd490960f733e66cac50c396f6644b4832f6b8d77ca47691a50ce63a43c4ea"
+      "sha256": "c48e7d05f4291fdc93369f6716fab204ccfce96e1515164296c531f27ec792f0"
     },
     "sliceTests": {
       "label": "Assembly and language checks",
@@ -31720,7 +31939,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "7817f6c742a4ee4745bfa2125c04ee19c71ed24a593672525afe272733b1e36d"
+      "sha256": "36a0a9098700bac5a29f5c9ed7672d4d06bc6bd7205a370b6e5172528e5a9058"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -31765,7 +31984,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "b579d9c628586fb3634fb748637abd56c02589373cb4491e060fbff27ee6f272"
+      "sha256": "447696b6e2add30e687b0e48cd94197e4a79bae288b8b55e77ce8c80a906773f"
     },
     "microBench": {
       "label": "192 paired intervals",
@@ -32980,7 +33199,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "7817f6c742a4ee4745bfa2125c04ee19c71ed24a593672525afe272733b1e36d"
+      "sha256": "36a0a9098700bac5a29f5c9ed7672d4d06bc6bd7205a370b6e5172528e5a9058"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",

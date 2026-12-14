@@ -80,7 +80,7 @@ with tempfile.TemporaryDirectory(dir=PROJECT/"build") as tmp:
     replay_model(Path(tmp), "Slices", {
         "propext": "mask_ok skip_equal first_mismatch skip_blocks fold_residue",
         "propext, Quot.sound": "within arm_lane all_lanes append_checked ordered push_total modular_correct zero_seed fold_halves seeded highBits",
-        "propext, Classical.choice, Quot.sound": "range_guard word_width x86_lane signed_correct biased smallBlock align_prefix group_plan full_group",
+        "propext, Classical.choice, Quot.sound": "range_guard word_width x86_lane signed_correct biased smallBlock align_prefix group_plan full_group retained_order second_window",
     })
     replay_model(Path(tmp), "Probing", {
         "propext": "cycle_all covers_write",
@@ -127,7 +127,7 @@ with tempfile.TemporaryDirectory(dir=PROJECT/"build") as tmp:
     replay_model(Path(tmp), "ByteScan", {
         "": "raced provisional",
         "propext": "absent filter pending exclusive_store",
-        "propext, Quot.sound": "combined nibbles before_xgetbv maximum publish resume_probe",
+        "propext, Quot.sound": "combined nibbles before_xgetbv maximum publish resume_probe retained_hit",
         "propext, Classical.choice, Quot.sound": (
             "first_bit arm_offset x86_offset ordered bounds prefix_len alignment rewind "
             "long_result result_range before_avx resolve first_group after_prefix restart_result "

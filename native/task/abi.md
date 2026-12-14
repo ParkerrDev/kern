@@ -345,22 +345,27 @@ support. A difference here leaves the feature byte unchanged.
 
 The second group reuses the four ordered 16-byte checks for the final
 window. Only this group carries a length of at least 256 past those
-checks. A suffix has at most 128 bytes and a retry sets the length to
-zero. When both groups match, restore the original bases for dispatch.
-The [feature decision](#forward-byte-search) can come from an earlier
-search or comparison.
+checks. A suffix has at most 128 bytes. When both groups match,
+advance both bases by 64 and subtract 64 from the remaining length
+and the dispatch thresholds. The exclusive ends stay fixed. Keep the
+[feature decision](#forward-byte-search) read after the first vector.
+Shared counter updates still check that the observed byte is current.
 
-The SSE2 fallback filters groups of 64. After an equal 64-byte prefix,
-it rounds the right cursor down to the preceding 16-byte boundary,
-including the current address if aligned. This can revisit up to 15
-bytes of the first group and all of the second group if checked.
+The SSE2 fallback filters groups of 64. After an equal prefix, it
+rounds the right cursor down to a 16-byte boundary. This can revisit
+up to 15 bytes. With both prefix groups checked, the ordinary narrow
+loop starts at offset 113 through 128. The 4 KiB probe window below
+keeps its earlier start at offset 49 through 64.
 The right operands of the four comparisons are aligned. The left
 operands use unaligned loads at the same relative
 offset. Starting at 4,096 bytes, the fallback checks three consecutive
 64-byte groups per iteration while all three fit. It uses a single
 group loop for shorter slices and any full groups that remain.
-Each group has its own equality mask. The first failing group is
-compared again as four ordered 16-byte vectors. After
+For four equality masks A, B, C and D, the registers keep A, A & B,
+C and A & B & C & D. Inspect them in order on a mismatch. Each
+earlier vector must have matched in full to reach the next, so its
+ones leave the next mask unchanged. Only the final pair of unequal
+bytes needs a second load to decide the sign. After
 the last matching group, a nonempty remainder uses the smallest
 of the 16, 32 and 64 byte windows that covers it. Each window ends
 at the validated slice boundary.
@@ -404,7 +409,7 @@ On equality the comparison resumes from the last equal group
 after probing. This retains the matching 64-byte prefix required
 by the fallback without changing the end of either slice.
 
-When detecting features with at least 8,192 bytes left, stop once
+When detecting features on comparisons of at least 8,192 bytes, stop once
 basic leaf 7, AVX, OSXSAVE and the XMM and YMM state are confirmed.
 The cache can advance from zero, three or six to four.
 Four permits AVX bitwise operations. The next qualifying search or
@@ -487,7 +492,11 @@ key or zero. The splatted key stays in `xmm0` throughout.
 
 On the SSE2 path for at least 256 bytes, round the cursor down to a
 16-byte boundary inside the checked prefix. Test 64 bytes per group.
-If a group contains a match, rescan it in address order. For any
+On a hit, inspect A, A | B, C and A | B | C | D in order, using
+the four 16-byte match masks. All earlier masks must be zero.
+The first nonzero mask therefore identifies the exact vector and
+the least set bit gives its earliest match. This also resolves
+hits within the bounded scan without another memory access. For any
 vectorized search that reaches the SSE2 tail, check 16-byte vectors
 up to the final window. This window ends at the slice limit. Any
 overlap with an earlier window is already known to contain no match.

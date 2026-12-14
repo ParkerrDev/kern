@@ -448,6 +448,32 @@ static int compare_cutoff(void) {
 }
 #endif
 
+// Force SSE2. Only the earliest vector may decide the answer, even
+// when a later vector has its first differing bit in a lower lane.
+static int retained_masks(Byte *x, Byte *y) {
+#ifdef __x86_64__
+    Byte state=1;
+    for (Word i=0;i<1024;++i) x[i]=y[i]=0;
+    for (Word shift=0;shift<16;++shift) {
+        Word first=256;
+        for (Word lane=0;lane<64;++lane) {
+            Word at=first+lane, later=first+16*(lane/16+1);
+            x[at]=255;
+            y[later]=1;
+            x[later+16]=255;
+            if (!equal(compare_impl(x,1024,shift,y,1024,shift,768,&state),1) ||
+                !equal(compare_impl(y,1024,shift,x,1024,shift,768,&state),~0UL)) return 133;
+            if (scan_impl(x,1024,shift,768,255,&state)!=at || state!=1) return 134;
+            x[at]=y[later]=x[later+16]=0;
+        }
+    }
+#else
+    (void)x;
+    (void)y;
+#endif
+    return 0;
+}
+
 // Long comparisons start with the feature byte published by scan on
 // a read-only page. Exercise the reverse direction with a fresh byte.
 static int compare_state(Byte *x, Byte *y) {
@@ -821,6 +847,8 @@ int check(void) {
 #endif
     int copied=moves();
     if (copied) return copied;
+    int masks=retained_masks(a,b);
+    if (masks) return masks;
     int state=compare_state(a,b);
     if (state) return state;
     int readonly=readonly_lex();

@@ -1,0 +1,23 @@
+--- a/native/task/runtime.s
++++ b/native/task/runtime.s
+@@ -881,0 +882,7 @@
++.Lfb_match:
++    # The loop found a nonempty mask. Its retained lanes must
++    # return an answer before the pending decision is consulted.
++    mov rax,rsi
++    sub rax,rdi
++    jmp .Lfb_lanes
++
+@@ -891,0 +899 @@
++.Lfb_lanes:
+@@ -928,10 +935,0 @@
+-.Lfb_match:
+-    mov rax,rsi
+-    sub rax,rdi
+-    .irp n,1,2,3
+-        pmovmskb esi,xmm\n
+-        test esi,esi
+-        jnz .Lfb_extra_hit
+-        add rax,16
+-    .endr
+-    mov esi,edx
