@@ -10,6 +10,7 @@ import subprocess
 import sys
 
 from build import OUT, SRC, run
+from count_matched import prepare_study
 from count_pair import PREVIOUS
 from counter_memory import prepare as input_driver
 from paired import BEFORE, STUDY, TASKS, prepare
@@ -70,6 +71,11 @@ def inspect_all():
     for label, name in ((PREVIOUS, PREVIOUS), ("Kern", "Kern SIMD")):
         path = OUT / "count" / f"{name}.driver.input.wasm"
         data["common"][label] = inspect("common", label, path, drivers[label], INPUT)
+    matched = json.loads((SRC / "count-matched.json").read_text())["drivers"]
+    if prepare_study()[1] != matched:
+        raise ValueError("Rebuilt drivers differ from the matched comparison")
+    data["matched"] = {label: inspect("matched", label, OUT / "count" / f"{label}.driver.input.wasm",
+                                      expected, INPUT) for label, expected in matched.items()}
     report = dict(node=run("node", "--version"), v8=run("node", "-p", "process.versions.v8"),
                   machine=platform.machine(), tasks=data)
     (DUMP / "v8.json").write_text(json.dumps(report, indent=2) + "\n")

@@ -108,7 +108,15 @@ c5f97ec2         vmovd rdx,xmm0
 
 The short loop also returns immediately after counting a final complete group of four vectors. It retains the 256-byte threshold and all bounds checks. The [proofs](../../proofs/WasmCount.lean) cover the arithmetic, and [the tests](../../tests/wasm_stream.mjs) compare 98,304 slice counts against independent prefix sums. The full SDK counter and line-count modules each grew eight bytes. V8's optimized helper grew from [2,384 bytes](history/9a71f46/v8.json) to [2,404](v8.json).
 
-The [matched study](count_pair.py) assembles the previous driver from archived text, verifies its hash and gives both drivers the same memory. The [fresh](README.md#paired-counters-with-0-prior-memories) and [occupied](README.md#paired-counters-with-8-prior-memories) runs measure the complete change. They cannot assign separate speedups to widening, deferred extraction or the early return. The [swap test](count_control.py) adds two identical-copy controls in Firefox and WebKit. The C controls still use their original 248-vector grouping. A C implementation of the new grouping has not been measured.
+The [matched study](count_pair.py) assembles the previous driver from archived text, verifies its hash and gives both drivers the same memory. The [fresh](README.md#paired-counters-with-0-prior-memories) and [occupied](README.md#paired-counters-with-8-prior-memories) runs measure the complete change. They cannot assign separate speedups to widening, deferred extraction or the early return. The [swap test](count_control.py) adds two identical-copy controls in Firefox and WebKit. The original six-language study retains its 248-vector C and C++ controls.
+
+## Matching the Clang algorithm
+
+[This C and C++ implementation](count_matched.c) uses the same thresholds, accumulator pairs, deferred extraction and handling of partial vectors as Kern. Clang produced byte-identical drivers in the two modes. The [matched study](README.md#matched-reduction-in-kern-and-clang) keeps both copies to measure timing variation. For example, Firefox measured 6 and 7 ms per block at 4,093 bytes for identical code. Even a whole millisecond can be noise here.
+
+The [V8 traces](v8.json) show two `vpmaddubsw` instructions followed by `vpaddw` and `vpmaddwd` in both Kern and Clang. The optimized function bodies contained 32 `vpsubb` instructions in Kern and 24 in Clang. Those are static counts after loop unrolling. Each 128-byte iteration in Wasm uses eight. The matched Kern driver occupied 720 Wasm bytes and its optimized helper occupied 2,404 native bytes. Clang used 1,037 and 2,968 respectively. AssemblyScript's simpler loop used 175 and 552.
+
+At 64 bytes the bulk reduction never runs. V8 emits four loads, comparisons, bit masks and population counts for Kern's first complete group. The call also pays for converting arguments to the internal five-word interface and checking the key, start and length. Clang and AssemblyScript take three 32-bit arguments directly. The measurements include all of these differences and cannot assign a separate cost to each. The [boundary checks](count_edges.mjs) include full matches, no matches and patterned input at the end of linear memory.
 
 ## Memory allocation in WebKit
 

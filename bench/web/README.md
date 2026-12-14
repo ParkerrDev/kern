@@ -49,7 +49,11 @@ With inputs already in memory, `consume` had a lower median in four of eight com
 
 ## Counting bytes
 
-Across six sizes and four runtimes, Kern SIMD had a lower median than the fastest peer in **13 cases, tied in 10 and trailed in one**. Firefox took 5 ms at 64 bytes against 4 ms for the fastest peer. Node's 64-byte margin was 0.019 ms across 524,288 calls. A single timer tick separated WebKit's medians at 65,536 bytes. These are comparisons of observed medians on one machine.
+The [matched comparison](#matched-reduction-in-kern-and-clang) gives C and C++ the same 504-vector grouping as Kern. Kern had the lowest median at 1 MiB in all four runtimes, in both schedules. At 64 bytes the paired Clang implementation led in Node and Chromium. AssemblyScript led in Firefox in one schedule and tied in the other. The 64-byte path skips the bulk loop in all three paired implementations.
+
+[This additional run](count-matched.json) covers five drivers from four languages. It preserves the [six-language study](#repeating-the-same-byte-counters) below. It ran at low priority on CPU 27 with different call targets and a different schedule. CPU pressure, I/O pressure and increasing throttle counters limit the conclusions. Compare implementations within each study. The [machine code](codegen.md#matching-the-clang-algorithm) shows the differences that remained.
+
+In the six-language study across six sizes and four runtimes, Kern SIMD had a lower median than the fastest peer in **13 cases, tied in 10 and trailed in one**. Firefox took 5 ms at 64 bytes against 4 ms for the fastest peer. Node's 64-byte margin was 0.019 ms across 524,288 calls. A single timer tick separated WebKit's medians at 65,536 bytes. These are comparisons of observed medians on one machine.
 
 The new loop [widens pairs of byte counters](codegen.md#reducing-the-cost-of-long-scans) every 8,064 bytes and extracts the total once per slice. The [first](count-pair.json), [second](count-pair2.json) and [third](count-pair3.json) trials compare the two compilers directly, both [with a fresh allocation](#paired-counters-with-0-prior-memories) and [after eight earlier allocations](#paired-counters-with-8-prior-memories). Each result includes the caller, the checks and the loop. The two-implementation test uses fewer call targets than the full language test, so compare times only within a given test.
 
@@ -359,6 +363,37 @@ Each row compares six size medians to the best peer median. The two earlier runs
 | Current | Firefox | 1 | 4 | 1 |
 | Current | WebKit | 1 | 5 | 0 |
 | Current | Total | 13 | 10 | 1 |
+
+## Matched reduction in Kern and Clang
+
+Median milliseconds per block across two runs of 21 rounds each. The second schedule mirrors the first. C paired and C++ paired use identical bytes. Their difference gives one indication of timing noise. [All rounds and check counts](count-matched.json) include the call counts for each size.
+
+| Engine | Bytes | Kern | C aligned | AssemblyScript | C paired | C++ paired |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Node | 64 | 6.457 | 6.139 | 6.260 | 5.745 | 5.668 |
+| Node | 1,021 | 3.586 | 3.984 | 6.943 | 3.986 | 3.931 |
+| Node | 4,093 | 4.098 | 5.061 | 11.562 | 4.852 | 4.930 |
+| Node | 65,536 | 4.158 | 5.158 | 10.120 | 4.778 | 4.783 |
+| Node | 524,309 | 4.490 | 5.779 | 11.293 | 5.070 | 5.193 |
+| Node | 1,048,576 | 3.888 | 5.039 | 10.046 | 4.582 | 4.607 |
+| Chromium | 64 | 7.400 | 7.150 | 7.300 | 7.050 | 7.000 |
+| Chromium | 1,021 | 3.850 | 4.200 | 7.450 | 4.200 | 4.300 |
+| Chromium | 4,093 | 4.300 | 5.300 | 12.100 | 5.200 | 5.150 |
+| Chromium | 65,536 | 4.200 | 5.200 | 10.400 | 4.900 | 5.000 |
+| Chromium | 524,309 | 3.900 | 5.000 | 10.000 | 4.700 | 4.700 |
+| Chromium | 1,048,576 | 4.300 | 5.400 | 11.100 | 5.200 | 5.100 |
+| Firefox | 64 | 7.000 | 7.000 | 6.000 | 7.000 | 7.000 |
+| Firefox | 1,021 | 4.000 | 4.000 | 7.000 | 4.000 | 5.000 |
+| Firefox | 4,093 | 5.000 | 6.000 | 16.000 | 6.000 | 7.000 |
+| Firefox | 65,536 | 5.000 | 6.000 | 11.000 | 5.000 | 5.000 |
+| Firefox | 524,309 | 4.000 | 5.000 | 11.000 | 5.000 | 5.000 |
+| Firefox | 1,048,576 | 4.000 | 5.000 | 11.000 | 5.000 | 5.000 |
+| WebKit | 64 | 9.000 | 9.000 | 11.000 | 9.000 | 10.000 |
+| WebKit | 1,021 | 5.000 | 5.000 | 8.000 | 5.000 | 5.000 |
+| WebKit | 4,093 | 5.000 | 5.000 | 13.000 | 5.000 | 5.000 |
+| WebKit | 65,536 | 5.000 | 5.000 | 11.000 | 5.000 | 5.000 |
+| WebKit | 524,309 | 4.000 | 5.000 | 10.000 | 5.000 | 5.000 |
+| WebKit | 1,048,576 | 4.000 | 5.000 | 10.000 | 5.000 | 5.000 |
 
 ## Does allocation order matter?
 
@@ -679,6 +714,7 @@ python3 bench/web/count_pair.py
 python3 bench/web/count_pair.py --output build/web-bench/count-pair2.json
 python3 bench/web/count_pair.py --output build/web-bench/count-pair3.json
 python3 bench/web/count_control.py
+python3 bench/web/count_matched.py
 python3 bench/web/codegen.py
 python3 bench/web/transport.py
 python3 bench/web/files.py --engines node chromium firefox webkit
@@ -692,6 +728,8 @@ python3 bench/web/cost.py
 python3 bench/web/cost.py --startup --rounds 31
 python3 bench/web/report.py
 ```
+
+Run [count_matched.py](count_matched.py) after [count.py](count.py). It compiles the new Clang controls, reuses three drivers and checks the original Clang exports and all five drivers at 29 sizes and 16 offsets. It reverses the initial list before repeating the same deterministic shuffle. This exchanges Kern and C++ timing slots, exchanges the two C slots and keeps AssemblyScript in its original slot. The schedules run in opposite order on alternating runtimes. Each uses the same input protocol and independent checks as the six-language study. The published run used the observer below with CPU 27.
 
 Use `count.py --reverse` to reverse construction and `--occupied 8` to retain eight other memories. Choose a different `--output` for each diagnostic. The optional `allocation_probe.py` uses the x86-64 WebKit disassembler. Its diagnostic timings never enter the tables.
 

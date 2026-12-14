@@ -10,6 +10,7 @@ from statistics import median
 from build import CASES, OUT, SRC
 from allocation import COPIES, LAYOUTS, groups, LABELS as CONTROLS
 from counter_memory import identity, prepare, verify_pair, sources as counter_sources
+import count_matched as matched
 from count_pair import PREVIOUS, previous_driver
 from count_control import CASES as SWAPS, SLOTS
 from files import LABELS, hashes as file_hashes
@@ -317,6 +318,83 @@ def count_pair_tables(trials, names):
         yield table(["Engine", "Bytes", PREVIOUS, "Current", "Change", "Faster", "Equal", "Slower"], rows)
 
 
+def matched_tables(fixed, rotating, rebuilt):
+    data = read("count-matched.json")
+    drivers = data["drivers"]
+    require_keys(drivers, matched.PEERS)
+    require_keys(data["engines"], RUNTIMES)
+    require_keys(data["versions"], ("clang", "clang++", "wasm-ld"))
+    for name, version in data["versions"].items():
+        if version != fixed["versions"][name]:
+            raise ValueError(f"Changed matched compiler {name}")
+    if (data["sources"] != matched.fingerprints() or data["affinity"] != data["conditions"]["affinity"]
+            or len(data["affinity"]) != 1 or data["conditions"]["samples"] < 2):
+        raise ValueError("Unexpected matched counter sources or host record")
+    if any(data[key] != fixed[key] for key in ("machine", "system")):
+        raise ValueError("Different matched counter platform")
+    native = json.loads((SRC / "v8.json").read_text())["tasks"]["matched"]
+    require_keys(native, drivers)
+    for label, driver in drivers.items():
+        same_binary(native[label], driver)
+    for label in matched.PEERS[:3]:
+        if drivers[label] != fixed["drivers"][label]:
+            raise ValueError(f"Changed reference counter {label}")
+    if drivers["C paired"] != drivers["C++ paired"] or drivers["C paired"] in fixed["drivers"].values():
+        raise ValueError("Expected one new, identical pair of Clang drivers")
+    if rebuilt:
+        versions, current, _ = matched.prepare_study()
+        if current != drivers or versions != data["versions"]:
+            raise ValueError("Rebuilt matched drivers changed")
+    rows = []
+    for engine, trials in data["engines"].items():
+        require_keys(trials, matched.ORDERS)
+        by_size = {}
+        for mode, ref in (("rotating", rotating), ("fixed", fixed)):
+            source = ref["engines"][engine]
+            for order, labels in matched.ORDERS.items():
+                require_keys(trials[order], ("fixed", "rotating"))
+                check_matched_trial(trials[order][mode], labels, drivers, source)
+            for size in source["passes"]:
+                pair = [trials[key][mode] for key in matched.ORDERS]
+                mirror = dict(zip(matched.PEERS, reversed(matched.PEERS)))
+                expected = [[mirror[n] for n in row] for row in pair[0]["order"][size]]
+                if pair[1]["order"][size] != expected:
+                    raise ValueError("Timing slots did not mirror")
+                a, b = pair
+                values = [f"{median(a['samples'][size][n] + b['samples'][size][n]):.3f}"
+                          for n in matched.PEERS]
+                by_size[int(size)] = values
+        rows.extend([RUNTIMES[engine], f"{size:,}", *by_size[size]] for size in sorted(by_size))
+    return ["## Matched reduction in Kern and Clang",
+            "Median milliseconds per block across two runs of 21 rounds each. "
+            "The second schedule mirrors the first. C paired and C++ paired use identical bytes. "
+            "Their difference gives one indication of timing noise. "
+            "[All rounds and check counts](count-matched.json) include the call counts for each size.",
+            table(["Engine", "Bytes", "Kern", "C aligned", "AssemblyScript", "C paired", "C++ paired"], rows)]
+
+
+def check_matched_trial(trial, labels, drivers, source):
+    check_layout(trial, labels)
+    for field in ("version", "pointer", "mask", "startSeed", "passes"):
+        if trial[field] != source[field]:
+            raise ValueError(f"Changed matched counter {field}")
+    rounds = matched.ROUNDS
+    # Every original here is a driver, so each validation invokes the same public ABI.
+    validation = len(labels) * (1186 if source["mask"] else 802)
+    checks = validation + (rounds + 3) * len(labels) * sum(source["passes"].values())
+    if (trial["rounds"], trial["validationChecks"], trial["checks"]) != (rounds, validation, checks):
+        raise ValueError("Incomplete matched counter checks")
+    require_keys(trial["samples"], source["passes"])
+    require_keys(trial["order"], source["passes"])
+    for size, results in trial["samples"].items():
+        require_keys(results, labels)
+        order = trial["order"][size]
+        if len(order) != rounds or any(sorted(block) != sorted(labels) for block in order):
+            raise ValueError("Missing matched counter")
+        for name, values in results.items():
+            check(dict(drivers[name], ms=values), rounds)
+
+
 def counts(rebuilt):
     labels, final = count_trial("count.json", rebuilt, common=True)
     _, varied = count_trial("count-offsets.json", rebuilt, vary=True, common=True)
@@ -387,7 +465,7 @@ def counts(rebuilt):
             "changed in the last run. Times are rounded to the "
             "nearest microsecond before comparison so floating point residue cannot decide a tie.",
             table(["Run", "Engine", "Faster", "Equal", "Slower"], summaries),
-            *allocation_tables(final),
+            *matched_tables(final, varied, rebuilt), *allocation_tables(final),
             *count_pairs(final, varied, baseline, rebuilt),
             *count_tables(final, labels, "fixed start"), *count_tables(varied, labels, "rotating starts")]
 
@@ -823,4 +901,4 @@ if __name__ == "__main__":
         raise SystemExit("Results changed. Review them and run python3 bench/web/report.py --write")
     print("Verified 4 runtimes, 6 languages, 7 scalar tasks, 1 shared renderer, 4 SIMD pairs, "
           "90 builds, 186 first calls, 12 SDK modules, 2240 paint checks, 6264 transport checks, "
-          "21240 file counts, six byte count sizes, 40 allocation controls and 3420 paired rounds")
+          "21240 file counts, six byte count sizes, 40 allocation controls, 3420 paired rounds and 1008 matched rounds")

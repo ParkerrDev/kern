@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import patch
 
 from counter_memory import MAGIC, imported, verify_pair
-from report import PREVIOUS, allocation_tables, check_layout, count_pairs, read
+from report import PREVIOUS, allocation_tables, check_layout, count_pairs, matched_tables, read
 
 # Minimal count-like module with the same section order as the actual drivers.
 # Two functions return their i32 argument. Memory has index zero.
@@ -53,6 +53,29 @@ class CounterTests(unittest.TestCase):
                 trial["samples"]["1048576"]["Kern SIMD 1"].pop()
             with patch("report.read", return_value=case), self.assertRaises(ValueError):
                 allocation_tables(counts)
+
+    def test_invalid_matched_comparison(self):
+        inputs = read("count.json"), read("count-offsets.json"), False
+        sample = read("count-matched.json")
+        for action in ("code", "source", "checks", "timing", "order", "layout", "binary"):
+            case = deepcopy(sample)
+            trial = case["engines"]["firefox"]["backward"]["rotating"]
+            if action == "code":
+                case["drivers"]["C++ paired"]["code"]["bytes"] += 1
+            if action == "binary":
+                case["drivers"]["Kern SIMD"] = case["drivers"]["C paired"]
+            if action == "source":
+                case["sources"]["count_matched.c"] = "0" * 64
+            if action == "checks":
+                trial["checks"] -= 1
+            if action == "timing":
+                trial["samples"]["64"]["C aligned"].pop()
+            if action == "order":
+                trial["order"]["64"][0].reverse()
+            if action == "layout":
+                trial["allocation"]["memories"] += 1
+            with self.subTest(action=action), patch("report.read", return_value=case), self.assertRaises(ValueError):
+                matched_tables(*inputs)
 
     def test_invalid_paired_comparison(self):
         inputs = (read("count.json"), read("count-offsets.json"),
