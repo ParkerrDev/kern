@@ -12,8 +12,11 @@ if __name__ == "__main__":
     group = cli.add_mutually_exclusive_group()
     group.add_argument("--swizzle", action="store_true", help="compare portable and relaxed loops")
     group.add_argument("--q15", action="store_true", help="compare multiply and shift loops")
+    group.add_argument("--hoist", action="store_true", help="inspect invariant vector operands")
     args = cli.parse_args()
-    if args.q15:
+    if args.hoist:
+        from hoist import HERE, NAMES, PEERS, SRC, modules
+    elif args.q15:
         from q15_probe import HERE, NAMES, PEERS, SRC, modules
     elif args.swizzle:
         from swizzle import HERE, NAMES, PEERS, SRC, modules

@@ -2,6 +2,8 @@
 
 [Build a module](../../docs/web.md) · [Run the shader](https://parkerrdev.github.io/slop-lang/web/) · [Inspect all samples](samples.json)
 
+The [constant placement study](hoist.md) moves repeated vector constants outside the loop for both languages. A hand-edited AssemblyScript shift loop led Slop's relaxed build at 960 × 400 on all four engines. At 2,400 × 160 Slop led on three engines and tied on Firefox.
+
 The [halfword study](halfwords.md) compares the portable Slop SIMD renderer with 8ada99d and two AssemblyScript builds. The median at 960 × 400 fell by 10.0% to 12.9% against 8ada99d. The matched AssemblyScript version still led on Firefox and WebKit at that size. The other languages have yet to run with this change.
 
 The [relaxed SIMD study](swizzle.md) varies both module creation order and execution order. The optional Slop build improved the 960 × 400 median in Node, Chromium and Firefox but took 7.1% longer on WebKit. The SDK keeps the portable path by default.

@@ -83,7 +83,7 @@ def modules():
     return files, hashes
 
 
-def study(cpu, folder, shape, files, hashes):
+def study(cpu, folder, shape, files, hashes, *, names=NAMES, peers=PEERS, fingerprints=sources):
     sys.path.insert(0, str(Path.cwd()))
     from evaluation.observe import Capture
     from evaluation.observe.report import audit
@@ -94,8 +94,8 @@ def study(cpu, folder, shape, files, hashes):
         os.sched_setaffinity(0, [cpu])
         for tick, (side, (swap, reverse)) in enumerate(ORDERS.items()):
             results[side] = {}
-            ordered = {n:files[n] for n in (NAMES[::-1] if swap else NAMES)}
-            payload = dict(files=ordered, labels=NAMES, peers=PEERS, rust="", width=w, height=h,
+            ordered = {n:files[n] for n in (names[::-1] if swap else names)}
+            payload = dict(files=ordered, labels=names, peers=peers, rust="", width=w, height=h,
                            passes=PASSES, rounds=ROUNDS, reverse=reverse)
             for j, engine in enumerate(ENGINES[::-1] if tick % 2 else ENGINES):
                 with session.trial("web", shape, tick*len(ENGINES)+j):
@@ -104,12 +104,12 @@ def study(cpu, folder, shape, files, hashes):
                         raise ValueError(f"Unexpected {engine} creation order")
                     results[side][engine] = data
                     print(shape, side, engine, *(round(median(data["samples"][k])/PASSES, 5)
-                                                for k in NAMES), flush=True)
+                                                for k in names), flush=True)
     host = audit(log)
     conditions = {k:host[k] for k in ("samples", "risks", "gaps", "review", "acceptance")}
     versions = {tool:run(tool, "--version").splitlines()[0] for tool in ("asc","wasm2wat","wat2wasm")}
     data = dict(sha256=hashes, affinity=[cpu], conditions=conditions, engines=results,
-                sources=sources(), tools=versions)
+                sources=fingerprints(), tools=versions)
     (folder / (shape+".json")).write_text(json.dumps(data, separators=(",", ":"))+"\n")
 
 

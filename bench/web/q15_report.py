@@ -36,6 +36,8 @@ def rows(folder, hashes):
     inputs = sources()
     if folder.resolve() == ARCHIVE.resolve():
         inputs.update(COMPILER)
+        # The timing loop later gained parameters for the constant placement study.
+        inputs["bench/web/q15_probe.py"] = "b58a7ce8ec033a80668de97294f0e5d05d7c00172ae516a17385cb3abc92b04a"
 
     def check(data, shape, digests):
         check_trials(data, shape, digests, inputs, NAMES)
