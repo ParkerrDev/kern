@@ -461,8 +461,16 @@ invoke_fn:
     mov rdi,r9
     mov esi,offset median_name
     call streq
+    je median_expr
+    mov rdi,r9
+    mov esi,offset ty_int
+    call streq
+    je bool_integer
+    mov rdi,r9
+    mov esi,offset clamp_name
+    call streq
     jne missing
-    jmp median_expr
+    jmp clamp_expr
 .Ldeclared:
     mov rbx,rax
     cmp qword ptr [rbx+F_KIND],FN
@@ -869,12 +877,66 @@ bad_main:
 bad_decl:
     error "E25 expected fn, law, never, def, axiom, layout, enum, nat, seq or task"
 
+# Booleans already occupy a normalized word on both targets. Only the
+# proof term and the static type change at this explicit conversion.
+bool_integer:
+    want 40
+    call expr
+    call is_bool
+    mov r12,[rax]
+    want 41
+    cat rax,s_ite,r12,space,s_one,space,s_zero,shut
+    call integer
+    mov qword ptr [rax+KNOWN],1
+    mov qword ptr [rax+LO],0
+    mov qword ptr [rax+HI],1
+    done
+
+str clamp_name, "v_clamp"
+str ordered_term, "(<= "
+str clamp_msg, "E32 clamp requires lower <= upper"
+# Compile min(max(value, lower), upper) without repeating an argument.
+# Keep the original lower bound for the separate ordering obligation.
+clamp_expr:
+    mov ebx,1
+    call extrema_args
+    mov r14,r13
+    call extrema_result
+    mov r12,rax
+    call push_result
+    want 44
+    call expr
+    call is_int
+    mov r13,rax
+    want 41
+    cmp qword ptr [r14+KNOWN],0
+    je 1f
+    cmp qword ptr [r13+KNOWN],0
+    je 1f
+    mov rcx,[r14+HI]
+    cmp rcx,[r13+LO]
+    jle 2f
+1:  mov r8,[r14]
+    mov r9,[r13]
+    cat rax,ordered_term,r8,space,r9,shut
+    mov edi,offset clamp_msg
+    call prove
+2:  xor ebx,ebx
+    call extrema_result
+    done
+
 str min_name, "v_min"
 str max_name, "v_max"
 str min_term, "(k_min "
 str max_term, "(k_max "
 # Both extrema are monotone in both inputs. Evaluate each argument once.
 extremum:
+    call extrema_args
+    want 41
+    call extrema_result
+    done
+
+extrema_args:
     want 40
     call expr
     call is_int
@@ -884,7 +946,9 @@ extremum:
     call expr
     call is_int
     mov r13,rax
-    want 41
+    ret
+
+extrema_result:
     dual EXTREMA,0x48,0x89,0xc1,0x58,0x48,0x39,0xc8
     test ebx,ebx
     jnz 1f
@@ -917,7 +981,7 @@ extremum:
     cmovl r9,[r13+HI]
 4:  mov [rax+LO],r8
     mov [rax+HI],r9
-5:  done
+5:  ret
 
 str median_name, "v_median"
 str median_term, "(k_median "

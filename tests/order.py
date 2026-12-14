@@ -102,6 +102,28 @@ class Order(unittest.TestCase):
         self.compare("fn main(x)=x", "E52", laws="law empty(x)=x<=main(x)<=x || main(x)!=x")
         self.compare("fn median(a,b,c)=max(max(a,b),c)\nfn main(x)=median(x,1,3)\nlaw user(x)=main(x)==max(x,3)")
 
+    def test_checked_clamp_and_explicit_conversion(self):
+        self.compare("fn main(x)=clamp(x,0,100)",
+                     laws="law bounded(x)=main(x)==if x<0 {0} else {if x>100 {100} else {x}}")
+        self.compare("fn main(a,b,c)=int(a<=b<=c)",
+                     laws="law inside(a,b,c)=main(a,b,c)==if a<=b && b<=c {1} else {0}")
+        self.compare("fn main(x,y)=clamp(x,x,y)", "E32")
+        self.compare("fn main(x)=clamp(x,2,1)", "E32")
+        self.compare("fn main(x,y)=if x<=y {clamp(1,x,y)} else {clamp(1,y,x)}\n"
+                     "law middle(x,y)=main(x,y)==median(1,x,y)")
+        self.compare("law wide(x:int,y:int) req x<=y = x<=clamp(0,x,y)<=y")
+        self.compare("law wrong(x)=int(x<0)==1", "E34")
+        self.compare("fn clamp(x)=x\nfn int(x)=x\nfn main(x)=int(clamp(x))\nlaw same(x)=main(x)==x")
+        self.src.write_text("fn main(x)=clamp(x,-1,1)+int(x==0)")
+        self.assertEqual(invoke(ROOT/"kern", "check", self.src, "--no-solver")[0], 0)
+        for tool, target in TARGETS:
+            images = []
+            for body in ("clamp(x,-1,1)", "min(max(x,-1),1)"):
+                self.src.write_text(f"fn main(x)={body}")
+                self.assertEqual(invoke(tool, "build", self.src, *target, "-o", self.out)[0], 0)
+                images.append(self.out.read_bytes())
+            self.assertEqual(*images)
+
     def test_chain_guards_and_types(self):
         for source, error in [
             ("fn main(x)=if 0<=x<10/x {1} else {0}", b"E31"),
@@ -109,6 +131,12 @@ class Order(unittest.TestCase):
             ("fn main(x)=if (0<x)<1 {1} else {0}", b"E12"),
             ("fn main(x)=if 0<x<true {1} else {0}", b"E12"),
             ("fn main(x)=median(x,false,3)", b"E10"),
+            ("fn main(x)=clamp(true,x,3)", b"E10"),
+            ("fn main(x)=clamp(x,false,3)", b"E10"),
+            ("fn main(x)=clamp(x,0,true)", b"E10"),
+            ("fn main(x)=int(x)", b"E11"),
+            ("fn main(x)=int(x<=0) + 9223372036854775807", b"E30"),
+            ("fn main(x)=int(0<=x<10/x)", b"E31"),
             ("fn main(x)=median(x,x,0)+1", b"E30"),
             ("fn main(x)=if x" + "<x"*140 + " {1} else {0}", b"E01"),
         ]:
@@ -123,6 +151,10 @@ class Order(unittest.TestCase):
         # A false prefix must skip the division. The final addition must
         # still see a balanced word stack on every early exit.
         for source, cases in [
+            ("fn yes(x):bool=x>0\nfn main(x)=int(yes(x) && 0<x<=10/x)+int(!yes(x))+int(false)+int(true)",
+             [((x,), int(0<x<=10//x)+int(x<=0)+1) for x in (LO,-1,0,1,2,3,4,10,HI)]),
+            ("fn main(x,a,b)=clamp(x,min(a,b),max(a,b))",
+             [((x,a,b), sorted((x,a,b))[1]) for x,a,b in product((LO,-1,0,1,HI), repeat=3)]),
             ("fn main(x)=7 + if 0<x<=10/x<11 {1} else {0}",
              [((x,), 7+int(0<x<=10//x<11)) for x in (LO,-1,0,1,2,3,4,10,HI)]),
             ("fn mid(a,b,c)=median(a,b,c)\n"

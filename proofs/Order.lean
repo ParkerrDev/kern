@@ -129,6 +129,17 @@ theorem one_outlier (a b c : Int) :
   unfold median
   omega
 
+theorem clamp_contract (x lo hi : Int) (ordered : lo ≤ hi) :
+    let y := min (max x lo) hi
+    lo ≤ y ∧ y ≤ hi ∧ (y = x ↔ lo ≤ x ∧ x ≤ hi) ∧ y = median x lo hi := by
+  unfold median
+  omega
+
+theorem boolean_integer (p : Bool) :
+    let y : Int := if p then 1 else 0
+    0 ≤ y ∧ y ≤ 1 ∧ (y = 1 ↔ p = true) := by
+  cases p <;> decide
+
 theorem invariant (env image : ι → Int)
     (same : ∀ i j, image i < image j ↔ env i < env j) (p : Formula ι) :
     holds image p ↔ holds env p := by

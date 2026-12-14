@@ -209,7 +209,7 @@ fn main() = match (K.X) {
         # The two source trees must yield identical machine bytes. For the
         # network task compare the native KTM input to the dynamic host.
         laws = {"anomaly": "anomaly.laws.kn", "clamp": "laws.kn", "sensors": "sensors.laws.kn",
-                "shipment": "shipment.laws.kn", "slice_bounds": "slice_bounds.laws.kn"}
+                "odd": "odd.laws.kn", "shipment": "shipment.laws.kn", "slice_bounds": "slice_bounds.laws.kn"}
         for directory in ("examples", "utilities"):
             folder = ROOT / directory
             paths = sorted(folder.glob("*.kn"))

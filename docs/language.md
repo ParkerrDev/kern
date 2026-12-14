@@ -64,11 +64,25 @@ An executable accepts one signed decimal per parameter of `main`, from zero to 3
 In pure functions, contracts and laws, write `lo <= x < hi` to check a half-open interval. Each operand runs once, from left to right. A false comparison skips every remaining operand. Each later operand must be safe when the earlier comparisons hold.
 
 ```kern
-fn main(x) = if 0 < x <= 10/x { 1 } else { 0 }
+fn main(x) = int(0 < x <= 10/x)
 law small(x) = (main(x)==1) == (1 <= x <= 3)
 ```
 
 The first comparison protects the division. Changing it to `0 <= x` admits zero and produces E31. You can mix `<`, `<=`, `>` and `>=`. Equality applies to the resulting Boolean. Parentheses around a comparison end the chain. Each additional link consumes a level of the expression nesting limit. Task expressions still use explicit conjunctions.
+
+Use `int(predicate)` to turn a Boolean into an integer. False gives 0 and true gives 1. The predicate runs once. Kern checks the same conditional term as `if predicate { 1 } else { 0 }` and reuses the Boolean's existing machine word. Passing an integer to `int` is a type error.
+
+### Checked bounds
+
+```kern
+fn main(x) = clamp(x,0,100)
+law bounded(x) = 0 <= main(x) <= 100
+never lost(x) = 0 <= x <= 100 && main(x) != x
+```
+
+`clamp(x,lo,hi)` evaluates its three integer arguments once in that order. The compiler requires a proof that `lo <= hi` on every reachable path. Equal bounds are valid. Without that guarantee the call fails with E32. The executable uses the same signed comparisons as `min(max(x,lo),hi)`. The [order proofs](../proofs/Order.lean) check the range, preservation of in-range inputs and agreement with the median for ordered bounds.
+
+Both `clamp` and `int` are available in pure functions, contracts and laws. Earlier declarations of the same name take precedence.
 
 ## Integer record layouts
 

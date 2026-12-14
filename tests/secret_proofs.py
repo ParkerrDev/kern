@@ -26,7 +26,7 @@ PINS = {
     "src/order.s": "f541060b828a6c5d1b0573064496ade5b0969199cc7c4b93cdda5cc2737fd7c1",
     "src/kern.s": "47fb6f67385767da4242aefe796686337b4d7673fd0c42259cc8718e8aa02870",
     "src/symbols.s": "86123df641509c6d9452f689fd615948b2ee5b29a925675082dc281023bb17ab",
-    "src/function.s": "06c430407efce3527f95b204e988240381991ebe75ed18c3bb8852db0c8a6281",
+    "src/function.s": "ea0c14a0d67620ab0620bf4e128ce9de9cb0d7558be56992797cc6e8e7ffe969",
     "src/naturals.s": "e3a44f08f6facc6194fa71a547bb14ae596fcbd6f78140cbe346f8ff964bf115",
     "src/induction.s": "3feb466e01bd434a49109b2c2527c35b83dd6bee85dd442fc38c440afcc843e8",
     "src/driver.s": "6528a87ca2bc90e6fa2dc27f6db9df255c8390712b7fc94b27ed9a871d5ff50c",
