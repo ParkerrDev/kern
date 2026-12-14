@@ -14,7 +14,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from evaluation.observe import Capture, write_report
+from evaluation.observe import Capture, new_file, write_report
 from evaluation.observe.report import digest as file_digest
 
 HERE = Path("evaluation/leaderboard")
@@ -27,6 +27,20 @@ WARMUP = 2
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def verify_artifacts(images, archive=None):
+    """Check every original path, even if two entries shared a digest."""
+    saved = set()
+    for path, expected in images:
+        data = path.read_bytes()
+        key = digest(data)
+        if key != expected:
+            raise ValueError(f"Artifact changed during trial: {path}")
+        if archive is not None and key not in saved:
+            with new_file(archive / key) as out:
+                out.write(data)
+            saved.add(key)
 
 
 def oracle(seed, stream):
@@ -102,7 +116,8 @@ def build(candidate=False, controls=False, binary_gcd=False, strided=False, peri
     return entries
 
 
-def main(cpu, output, rounds=ROUNDS, candidate=False, controls=False, binary_gcd=False, strided=False, periodic=False, batched=False):
+def main(cpu, output, rounds=ROUNDS, candidate=False, controls=False, binary_gcd=False,
+         strided=False, periodic=False, batched=False, *, keep_artifacts=False):
     if cpu not in os.sched_getaffinity(0):
         raise SystemExit("Choose an available logical CPU.")
     if strided:
@@ -114,9 +129,17 @@ def main(cpu, output, rounds=ROUNDS, candidate=False, controls=False, binary_gcd
             raise SystemExit("The strided C controls require AVX2 on the selected CPU.")
     if output.exists():
         raise SystemExit("Choose an unused output path.")
+    archive = None
+    if keep_artifacts:
+        archive = output.with_name(output.name + ".artifacts")
+        try:
+            archive.mkdir(mode=0o700, parents=True)
+        except FileExistsError:
+            raise SystemExit(f"Artifact directory already exists: {archive}") from None
     conditions = output.with_name(output.name+".host.json")
     with Capture(conditions, exclude=[cpu]) as observation:
-        report = measure(cpu, observation, rounds, candidate, controls, binary_gcd, strided, periodic, batched)
+        report = measure(cpu, observation, rounds, candidate, controls, binary_gcd,
+                         strided, periodic, batched, archive=archive)
     host = observation.report
     report["host_observation"] = dict(sha256=file_digest(conditions), samples=host["samples"],
                                       risks=host["risks"], gaps=host["gaps"], review=host["review"],
@@ -124,7 +147,8 @@ def main(cpu, output, rounds=ROUNDS, candidate=False, controls=False, binary_gcd
     write_report(output,report)
 
 
-def measure(cpu, observation, rounds, candidate=False, controls=False, binary_gcd=False, strided=False, periodic=False, batched=False):
+def measure(cpu, observation, rounds, candidate=False, controls=False, binary_gcd=False,
+            strided=False, periodic=False, batched=False, *, archive=None):
     import tiktoken
     os.sched_setaffinity(0, {cpu})
     rng = random.Random(SEED)
@@ -139,10 +163,12 @@ def measure(cpu, observation, rounds, candidate=False, controls=False, binary_gc
         report = dict(date=str(datetime.date.today()), system=platform.system(), release=platform.release(),
                       arch=platform.machine(), cpu=cpu, nice=os.nice(0), seed=SEED, rounds=rounds,
                       warmup=WARMUP, tasks=TASKS, timer_sha256=digest(launcher.read_bytes()),
+                      meter_sha256=file_digest(meter),
                       kern_sha256=digest(Path("kern").read_bytes()), tiktoken=tiktoken.__version__,
                       model=next(row.split(":")[1].strip() for row in Path("/proc/cpuinfo").read_text().splitlines()
                                  if row.startswith("model name")), entries={}, inputs={}, runs=[],
                       columns=["block","task","language","wall_ms","cpu_ms","peak_kib"])
+        images = [(meter, report["meter_sha256"]), (Path("kern"), report["kern_sha256"])]
         commands = {}
         for name, (version, file, compile_cmd, run_cmd) in build(candidate, controls, binary_gcd, strided, periodic, batched).items():
             source = Path(file) if file == RUST else HERE/file
@@ -161,6 +187,7 @@ def measure(cpu, observation, rounds, candidate=False, controls=False, binary_gc
                                            build=compile_cmd, command=run_cmd,
                                            tokens=len(enc.encode(source.read_text())), bytes=image.stat().st_size,
                                            artifact_sha256=digest(image.read_bytes()))
+            images.append((image, report["entries"][name]["artifact_sha256"]))
         fixtures = {}
         for seed in range(1, 10):
             stream = random.Random(SEED+seed).randbytes(1048576)
@@ -169,7 +196,7 @@ def measure(cpu, observation, rounds, candidate=False, controls=False, binary_gc
             report["inputs"][seed] = dict(sha256=digest(stream), expected=oracle(seed, stream))
         observation.metadata.update(kern_sha256=report["kern_sha256"],seed=SEED,rounds=rounds,
                                     warmup=WARMUP,entries=report["entries"],inputs=report["inputs"],
-                                    timer_sha256=report["timer_sha256"])
+                                    timer_sha256=report["timer_sha256"], meter_sha256=report["meter_sha256"])
         for block in range(-WARMUP, rounds):
             seed = block % 9 + 1
             jobs = list(itertools.product(range(len(TASKS)), commands))
@@ -186,10 +213,11 @@ def measure(cpu, observation, rounds, candidate=False, controls=False, binary_gc
                     report["runs"].append([block,task,name,float(wall),float(cpu_time),int(rss)])
                     trial.update(wall_ms=float(wall),cpu_ms=float(cpu_time),peak_kib=int(rss))
             print("Checked block", block, flush=True)
-        for path,expected in [(Path("kern"),report["kern_sha256"]),(launcher,report["timer_sha256"]),
+        for path,expected in [(launcher,report["timer_sha256"]),
                               *((Path(e["source"]),e["sha256"]) for e in report["entries"].values())]:
             if digest(path.read_bytes())!=expected:
-                raise ValueError(f"Source or compiler changed during trial: {path}")
+                raise ValueError(f"Source changed during trial: {path}")
+        verify_artifacts(images, archive)
         return report
 
 
@@ -210,6 +238,8 @@ if __name__ == "__main__":
                         help="add 8-lane and 16-lane GCD controls with --strided")
     parser.add_argument("--batched", action="store_true",
                         help="include AVX2 controls that accumulate 512 blocks at a time with --periodic")
+    parser.add_argument("--keep-artifacts", action="store_true",
+                        help="save measured files by SHA-256 in a new OUTPUT.artifacts directory")
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     if args.batched and not args.periodic:
@@ -222,4 +252,5 @@ if __name__ == "__main__":
         parser.error("--binary-gcd requires --controls")
     if not 15<=args.rounds<=1000:
         parser.error("use 15 to 1000 retained blocks")
-    main(args.cpu, args.output, args.rounds, args.candidate, args.controls, args.binary_gcd, args.strided, args.periodic, args.batched)
+    main(args.cpu, args.output, args.rounds, args.candidate, args.controls, args.binary_gcd,
+         args.strided, args.periodic, args.batched, keep_artifacts=args.keep_artifacts)

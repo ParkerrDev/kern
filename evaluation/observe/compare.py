@@ -1,5 +1,6 @@
 """Matched local contrasts. Never promote development results into acceptance scores."""
 
+import re
 from statistics import median
 
 from evaluation.leaderboard.publish import check_sample
@@ -31,6 +32,13 @@ def matched(data, host, peer):
         raise ValueError("choose a different implementation from the measured field")
     if not host["window"]["completed"] or host["observer"]["target_cpus"] != [data["cpu"]]:
         raise ValueError("wrong CPU or incomplete trial")
+    # Older runs recorded only the timer source. When a binary digest
+    # exists, require it on both sides of the observation.
+    if "meter_sha256" in data or "meter_sha256" in host["metadata"]:
+        meter = data.get("meter_sha256")
+        if (not isinstance(meter, str) or not re.fullmatch("[0-9a-f]{64}", meter)
+                or meter != host["metadata"].get("meter_sha256")):
+            raise ValueError("observation mismatch for meter_sha256")
     for key in ("kern_sha256", "timer_sha256", "inputs", "entries", "rounds", "warmup", "seed"):
         if host["metadata"][key] != data[key]:
             raise ValueError(f"observation mismatch for {key}")

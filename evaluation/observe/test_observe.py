@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 from evaluation.leaderboard.publish import check_sample
-from evaluation.leaderboard.run import HERE, build, digest
+from evaluation.leaderboard.run import HERE, build, digest, verify_artifacts
 from evaluation.observe.compare import matched
 from evaluation.observe.devices import parse_drm, supplies
 from evaluation.observe.power import integrate
@@ -167,6 +167,30 @@ class Counters(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unexpected field"):
             matched(data, host, "all")
 
+    def test_artifact_retention(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            originals = [root / name for name in ("first", "second")]
+            data = b"\x7fELF\0example"
+            for path in originals:
+                path.write_bytes(data)
+            images = [(path, digest(data)) for path in originals]
+            archive = root / "saved"
+            verify_artifacts(images)
+            self.assertFalse(archive.exists())
+            verify_artifacts(images, archive)
+            saved = archive / digest(data)
+            self.assertEqual(list(archive.iterdir()), [saved])
+            self.assertEqual(saved.read_bytes(), data)
+            self.assertEqual(saved.stat().st_mode & 0o177, 0)
+            with self.assertRaises(FileExistsError):
+                verify_artifacts(images, archive)
+            originals[1].write_bytes(data + b"!")
+            with self.assertRaisesRegex(ValueError, "Artifact changed"):
+                verify_artifacts(images)
+            with self.assertRaisesRegex(ValueError, "Artifact changed"):
+                verify_artifacts(images, root / "another")
+
     def test_matched_has_no_implicit_missing_values(self):
         data = json.loads(Path("evaluation/leaderboard/results.json").read_text())
         jobs = [
@@ -181,6 +205,18 @@ class Counters(unittest.TestCase):
         self.assertTrue(all(len(v) == 15 for v in family.values()))
         all_peers = matched(data, host, "all")
         self.assertEqual(len(all_peers), 150)
+        host["metadata"] = dict(data, meter_sha256="invalid")
+        data["meter_sha256"] = "invalid"
+        with self.assertRaisesRegex(ValueError, "meter_sha256"):
+            matched(data, host, "C")
+        del data["meter_sha256"]
+        host["metadata"]["meter_sha256"] = digest(b"timer")
+        with self.assertRaisesRegex(ValueError, "meter_sha256"):
+            matched(data, host, "C")
+        data["meter_sha256"] = digest(b"other")
+        with self.assertRaisesRegex(ValueError, "meter_sha256"):
+            matched(data, host, "C")
+        data["meter_sha256"] = digest(b"timer")
         for name in data["entries"].keys() - {"Kern"}:
             for key, rows in matched(data, host, name).items():
                 self.assertEqual(rows, all_peers[name + "/" + key])

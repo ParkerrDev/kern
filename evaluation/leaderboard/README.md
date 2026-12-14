@@ -63,6 +63,22 @@ nice -n 15 uv run --no-project --with tiktoken==0.14.0 python evaluation/leaderb
 
 Outside a Git checkout the runner uses the compiler digest as its version. Check `kern_sha256` before comparing builds. Debug paths can affect binary hashes. The first run may download Cargo dependencies and tokenizer data. Report new samples separately with the host, flags and any changes. Never merge blocks across machines.
 
+### Keep the measured files
+
+Add `--keep-artifacts` to retain the actual files for inspection. For
+`build/repeat.json` the runner creates `build/repeat.json.artifacts/`.
+Each filename is a SHA-256 digest. Look up `entries[name].artifact_sha256`
+in the report to find the native executable, Java class or script.
+`kern_sha256` identifies the compiler and `meter_sha256` identifies the
+timer executable. Keep this directory local alongside the report.
+
+The runner checks every artifact again after the final timed block, even
+when retention is off. With retention on, it writes one private copy per
+distinct digest and refuses to reuse an existing directory. A fresh build
+can contain different metadata even for identical instructions. Compare
+the retained files directly when investigating that difference. Shared
+libraries and interpreters are outside this archive.
+
 ### Test the optimized Kern candidate
 
 Run a separate development comparison with the same field, flags, shuffle, inputs, timer and output oracle. Keep the historical files unchanged.
