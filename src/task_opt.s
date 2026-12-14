@@ -551,3 +551,132 @@ t_push_constant:
     ret
 1:  emit 0x68
     jmp imm32
+
+# Optimized x86-64 slice calls can prepare arguments in their final
+# registers. Match the entire argument sequence before replacing any
+# bytes, including the compiler-owned address and extent arguments.
+.section .rodata
+# RDI, RSI, RDX, RCX, R8, R9, R10. Low three bytes are the prefix
+# of LEA reg,[r15+disp32]. High byte is the MOV reg32,imm32 opcode.
+.Lslice_regs:
+    .long 0xbfbf8d49,0xbeb78d49,0xba978d49,0xb98f8d49
+    .long 0xb8878d4d,0xb98f8d4d,0xba978d4d
+.text
+t_opt_slice_args:
+    cmp qword ptr [t_opt],0
+    je .Lslice_arg_skip
+    mov rax,[arm_target]
+    or rax,[wasm_target]
+    or rax,[t_mirrors]
+    or rax,[stream_mode]
+    jnz .Lslice_arg_skip
+    # Copy and search, comparison and word reductions, SAD and UTF-8.
+    cmp r12,15
+    jb .Lslice_arg_skip
+    cmp r12,18
+    jbe .Lslice_arg_try
+    cmp r12,27
+    jb .Lslice_arg_skip
+    cmp r12,30
+    jbe .Lslice_arg_try
+    cmp r12,33
+    jb .Lslice_arg_skip
+    cmp r12,34
+    ja .Lslice_arg_skip
+.Lslice_arg_try:
+    test r14,r14
+    jz .Lslice_arg_skip
+    cmp r14,7
+    ja .Lslice_arg_skip
+    # At most seven arguments and seven output bytes apiece.
+    sub rsp,56
+    mov r10,rdi
+    mov rsi,rdi
+    mov rdi,rsp
+    xor ecx,ecx
+.Lslice_arg_next:
+    mov r8,[code_end]
+    sub r8,rsi
+    jb .Lslice_arg_fail
+    cmp r8,2
+    jb .Lslice_arg_fail
+    mov eax,[.Lslice_regs+rcx*4]
+    cmp byte ptr [rsi],0x6a
+    je .Lslice_arg_small
+    cmp r8,5
+    jb .Lslice_arg_fail
+    cmp byte ptr [rsi],0x68
+    je .Lslice_arg_large
+    cmp r8,8
+    jb .Lslice_arg_fail
+    mov edx,[rsi]
+    and edx,0xffffff
+    cmp edx,0x858b48             # mov rax,[rbp+disp32]
+    jne .Lslice_arg_base
+    cmp byte ptr [rsi+7],0x50
+    jne .Lslice_arg_fail
+    mov edx,[rsi+3]
+    add rsi,8
+    sub eax,0x020201             # LEA form to MOV reg,[rbp+disp32]
+    movsx r8d,dl
+    cmp r8d,edx
+    jne .Lslice_arg_disp
+    sub eax,0x400000             # use the same slot with signed disp8
+    mov [rdi],eax
+    mov [rdi+3],dl
+    add rdi,4
+    jmp .Lslice_arg_done
+.Lslice_arg_base:
+    cmp r8,11
+    jb .Lslice_arg_fail
+    cmp edx,0x978d49             # lea rdx,[r15+disp32]
+    jne .Lslice_arg_fail
+    cmp dword ptr [rsi+7],0x50d08948 # mov rax,rdx then push rax
+    jne .Lslice_arg_fail
+    mov edx,[rsi+3]
+    add rsi,11
+.Lslice_arg_disp:
+    mov [rdi],eax
+    add rdi,3
+    jmp .Lslice_arg_word
+.Lslice_arg_small:
+    movsx edx,byte ptr [rsi+1]
+    add rsi,2
+    jmp .Lslice_arg_const
+.Lslice_arg_large:
+    mov edx,[rsi+1]
+    add rsi,5
+.Lslice_arg_const:
+    # PUSH sign extends. A 32-bit MOV can only replace a nonnegative value.
+    test edx,edx
+    js .Lslice_arg_fail
+    cmp ecx,4
+    jb 1f
+    mov byte ptr [rdi],0x41
+    inc rdi
+1:  shr eax,24
+    stosb
+.Lslice_arg_word:
+    mov [rdi],edx
+    add rdi,4
+.Lslice_arg_done:
+    inc ecx
+    cmp rcx,r14
+    jb .Lslice_arg_next
+    cmp rsi,[code_end]
+    jne .Lslice_arg_fail
+    mov rcx,rdi
+    sub rcx,rsp
+    sub rsi,r10
+    # Keep the original argument space and conservative stack charge.
+    cmp rcx,rsi
+    ja .Lslice_arg_fail
+    mov rdi,r10
+    mov rsi,rsp
+    rep movsb
+    mov [code_end],rdi
+    xor r14d,r14d                # adapter has no remaining pops
+.Lslice_arg_fail:
+    add rsp,56
+.Lslice_arg_skip:
+    ret

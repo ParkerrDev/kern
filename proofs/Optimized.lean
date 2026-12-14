@@ -78,4 +78,33 @@ theorem pairedShift (s : Nat → BitVec 64) (src left right : Nat)
     op (shifted left) (shifted right) = op (s left) (shift (s src)) := by
   simp [put,distinct]
 
+/- Pushing left to right and popping into the argument registers
+   in reverse order delivers the original values and restores the
+   caller's stack. Values here have already been evaluated. -/
+theorem sliceArguments (xs stack : List (BitVec 64)) :
+    let pushed := xs.foldl (fun s x => x :: s) stack
+    (pushed.take xs.length).reverse = xs ∧ pushed.drop xs.length = stack := by
+  have writes (ys s : List (BitVec 64)) :
+      ys.foldl (fun st x => x :: st) s = ys.reverse ++ s := by
+    induction ys generalizing s with
+    | nil => rfl
+    | cons x ys ih => simp [ih]
+  dsimp only
+  rw [writes]
+  have h : xs.reverse.length = xs.length := List.length_reverse
+  rw [← h, List.take_left, List.drop_left, List.reverse_reverse]
+  exact ⟨rfl,rfl⟩
+
+/- A nonnegative signed 32-bit push agrees with a zero-extending
+   register write. Negative arguments stay on the original path. -/
+theorem sliceConstant (n : Nat) (limit : n < 2^31) :
+    (BitVec.ofInt 32 n).toInt = ((BitVec.ofNat 32 n).toNat : Int) := by
+  rw [BitVec.toInt_ofInt_eq_self (by decide) (by omega) (by omega),
+      BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+
+/- Both displacement forms name the same address, including -128. -/
+theorem sliceSlot (base n : Int) (lo : -128 ≤ n) (hi : n < 128) :
+    base + (BitVec.ofInt 8 n).toInt = base + (BitVec.ofInt 32 n).toInt := by
+  rw [immediate n lo hi, BitVec.toInt_ofInt_eq_self (by decide) (by omega) (by omega)]
+
 end Optimized

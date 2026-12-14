@@ -141,6 +141,79 @@ def registers(work, arch):
     compare(work, arch, program, b".980")
 
 
+def slice_arguments(work, arch):
+    source = """task {
+      buf a[257]; buf b[514];
+      proc group(x,y,n) {
+        number(1,cmpbytes(a,x,b,y,n));
+        number(1,sadbytes(a,x,b,y,n));
+        copybytes(b,y,a,x,n);
+        number(1,cmpbytes(a,x,b,y,n));
+        number(1,findbyte(b,y,n,53));
+        number(1,rfindbyte(b,y,n,53));
+        number(1,countbyte(b,y,n,53));
+        number(1,parse64(b,y,n));
+        number(1,utf8(b,y,n));
+        number(1,sum64(a,128,8));
+        number(1,wrap_sum64(a,128,8));
+        return 0;
+      }
+      proc main() {
+        a[127]=53; b[128]=51;
+        return group(127,128,1);
+      }
+    }"""
+    plain,opt = compare(work,arch,source,b"1201281281512900")
+    if arch=="x86_64":
+        # Two distinct bases and lengths, three distinct frame arguments.
+        args = bytes.fromhex("49 8d bf 08000000 be 01010000 48 8b 55 20 "
+                             "49 8d 8f 10010000 41 b8 02020000 4c 8b 4d 18 4c 8b 55 10")
+        require(opt.count(args)==3 and args not in plain, "direct slice registers")
+
+    # Effects can nest inside any of the scalar arguments. Preserve
+    # their order, including output before a failed range check.
+    task = """task {buf a[257]; buf b[514];
+      proc mark(x) {number(1,x); return x;}
+      proc main() {a[1]=42; b[2]=42;
+        number(1,cmpbytes(a,mark(1),b,mark(2),mark(3)));
+        number(1,cmpbytes(a,findbyte(a,0,4,42),b,findbyte(b,0,4,42),1));
+        return 0;
+      }}"""
+    compare(work,arch,task,b"12300")
+    compare(work,arch,task.replace("mark(3)","mark(257)"),None,b"12257")
+    for v in (-1,-128,-129,-2147483648,2147483648):
+        bad = source.replace("a,x,b,y,n",f"a,{v},b,y,n",1)
+        compare(work,arch,bad,None)
+
+    # The sixteenth local fits a short displacement. The next
+    # needs the full frame offset. Both must reference the same bytes.
+    locals_ = "".join(f"var f{i}={i};" for i in range(1,18))
+    total = "+".join(f"f{i}" for i in range(1,16))
+    far = f"""task {{ buf a[257]; buf b[514];
+      proc main() {{
+        {locals_} a[16]=73; b[17]=42;
+        number(1,cmpbytes(a,f16,b,f17,1));
+        number(1,{total}); return 0;
+      }}
+    }}"""
+    _,opt = compare(work,arch,far,b"1120")
+    if arch=="x86_64":
+        require(bytes.fromhex("48 8b 55 80") in opt and
+                bytes.fromhex("4c 8b 8d 78ffffff") in opt, "signed frame offsets")
+
+    # An outer call with effects must keep its stack even if an
+    # inner call used the direct form. Check a handled syntax error.
+    recover = """task {buf a[257];
+      proc main() {
+        a[119]=42;
+        try let n=parse64(a,findbyte(a,0,257,42),1) else {
+          number(1,errno()); return 0;
+        }
+        return n;
+      }}"""
+    compare(work,arch,recover,b"22")
+
+
 def adapters(work, arch):
     runner = dict(TARGETS)[arch]
     source = """task {
@@ -248,11 +321,11 @@ if __name__ == "__main__":
         work = Path(temp)
         replay_model(work, "Optimized", {
             "propext, Classical.choice, Quot.sound":"indexGuard",
-            "propext, Quot.sound":"immediate branch19 branch14 independent maskRemainder signedMask",
-            "propext":"double pairedShift", "":"invert",
+            "propext, Quot.sound":"immediate branch19 branch14 independent maskRemainder signedMask sliceSlot sliceConstant",
+            "propext":"double pairedShift sliceArguments", "":"invert",
         })
         options(work)
         for arch, _ in TARGETS:
-            for test in (adapters, remainders, byte_stores, immediates, masked_shift, indices, encodings, registers, far):
+            for test in (slice_arguments, adapters, remainders, byte_stores, immediates, masked_shift, indices, encodings, registers, far):
                 test(work, arch)
                 print(arch, test.__name__, "passed")

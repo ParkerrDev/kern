@@ -1088,6 +1088,8 @@ t_try_builtin:
     jmp 1b
 3:  call next
     want 40
+    # Keep the start local to this argument list across nested calls.
+    push [code_end]
     xor r14d,r14d
 .Ltb_loop:
     movzx r15d,byte ptr [r13]
@@ -1221,6 +1223,8 @@ t_try_builtin:
     jmp .Ltb_write
 .Ltb_end:
     want 41
+    pop rdi
+    call t_opt_slice_args
     cmp r12,TB_DROPBEFORE
     jae .Ltb_adapter
     cmp r12,49
