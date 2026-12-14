@@ -35,7 +35,7 @@
     "id": "WEB",
     "goal": "Make Kern a first-class web language and beat every other WebAssembly language on every benchmark.",
     "evidence": "docs/web.md",
-    "remaining": "Compare whole applications against independent implementations. Measure browser startup, peak application memory, energy and agent effort. Expand SIMD, browser interfaces, language and device coverage. Count identical output as a tie.",
+    "remaining": "Compare whole applications against independent implementations. Measure browser startup, peak application memory, energy and agent effort. Support tasks that emit output before all input arrives. Expand SIMD, browser interfaces, language and device coverage. Count identical output as a tie.",
     "status": "OPEN",
     "progress": "Checked Wasm includes SIMD batches, pixel loops, text processing and byte streams with f32 and f64. Rune Paint and its blur probe passed 560 checks per runtime in Node, Chromium, Firefox and WebKit on Linux. Lean checked bounded division and byte count arithmetic. Six languages ran seven scalar kernels, a shared shader and six byte count sizes across four runtimes. Kern SIMD byte count medians were lower than the fastest peer in 12 cases, equal in two and higher in ten. All six WebKit cases trailed. The shader has 90 verified builds and 186 first calls on Node. Results include losses, ties and host noise."
   },

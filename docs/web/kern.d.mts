@@ -42,13 +42,38 @@ export interface KernStreamResult {
   readonly output: Uint8Array<ArrayBuffer>
 }
 
+export interface KernLimits {
+  /** Maximum cumulative input in bytes. Defaults to 512 MiB. */
+  inputLimit?: number
+  /** Maximum output in bytes. Defaults to 64 MiB. */
+  outputLimit?: number
+}
+
+export interface KernReadOptions extends KernLimits {
+  /** Cancels input collection. Use worker.close() to terminate running Wasm. */
+  signal?: AbortSignal
+}
+
+export interface KernInputWriter {
+  /** Copy a chunk into this transaction. A failed write closes the writer. */
+  write(chunk: Uint8Array): void
+  /** Run once and close. */
+  finish(): KernStreamResult
+  abort(): void
+}
+
 export interface KernStream {
   readonly module: WebAssembly.Module
   run(input: Uint8Array, outputLimit?: number): KernStreamResult
+  begin(options?: KernLimits): KernInputWriter
+  runStream(input: Blob | ReadableStream<Uint8Array>, options?: KernReadOptions): Promise<KernStreamResult>
 }
 
 export interface KernStreamWorker {
   run(input: Uint8Array, outputLimit?: number): Promise<KernStreamResult>
+  /** Transfer exclusive ownership. Detaches the whole backing buffer on send. */
+  runTransferred(input: Uint8Array<ArrayBuffer>, outputLimit?: number): Promise<KernStreamResult>
+  runStream(input: Blob | ReadableStream<Uint8Array>, options?: KernReadOptions): Promise<KernStreamResult>
   close(reason?: Error): void
 }
 

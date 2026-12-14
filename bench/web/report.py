@@ -8,6 +8,7 @@ from pathlib import Path
 from statistics import median
 
 from build import CASES, OUT, SRC
+from transport import ENGINES, hashes
 
 LANGUAGES = ("Kern", "C", "C++", "Rust", "Zig", "AssemblyScript")
 RUNTIMES = dict(node="Node", chromium="Chromium", firefox="Firefox", webkit="WebKit")
@@ -163,6 +164,42 @@ def count_tables(data, labels, mode):
         yield table(["Implementation", "Vector", "Driver bytes", *RUNTIMES.values()], rows)
 
 
+def transport(rebuilt):
+    modes = ("local", "clone", "transfer", "buffer", "stream", "blob")
+    identity = read("count.json")["modules"]["Kern SIMD"]["original_sha256"]
+    rows = []
+    for current, filename in ((False, "transport-first.json"), (True, "transport.json")):
+        data = read(filename)
+        names = modes if current else modes[:-1]
+        require_keys(data["engines"], ENGINES)
+        if data["setup"] != dict(length=8 << 20, calls=4, seed=0x7b41ac53, rounds=15):
+            raise ValueError("Unexpected transport protocol")
+        if data["sha256"] != identity:
+            raise ValueError("Transport test used a different counter")
+        if current and rebuilt and data["sources"] != hashes():
+            raise ValueError("The transport benchmark or SDK changed")
+        path = OUT / "count" / "Kern SIMD.wasm" if rebuilt else None
+        for key in ENGINES:
+            trial = data["engines"][key]
+            if current and trial["sourceReads"] != (72 if key == "webkit" else 0):
+                raise ValueError(f"Review which thread read the Blob in {key}")
+            if trial["checks"] != 18 * 4 * len(names) or trial["expected"] != [32744, 32660, 32897, 32953]:
+                raise ValueError(f"Invalid transport check count or reference for {key}")
+            if len(trial["order"]) != 15 or any(sorted(x) != sorted(names) for x in trial["order"]):
+                raise ValueError(f"Missing transport measurement for {key}")
+            require_keys(trial["samples"], names)
+            row = [f"{RUNTIMES[key]} {trial['version']}"]
+            for mode in names:
+                values = trial["samples"][mode]
+                check(dict(sha256=identity, bytes=data["bytes"], ms=values), 15, path)
+                row.append(f"{median(values):.2f}")
+            if current:
+                rows.append(row)
+    return ["## Browser input time in milliseconds",
+            "Median for four consecutive 8 MiB inputs, including computation and output. Lower is faster.",
+            table(["Browser", "Local", "Clone", "Transfer", "Buffer Blob", "Stream chunks", "Send Blob"], rows)]
+
+
 def paint(rebuilt):
     data = read("paint.json")
     require_keys(data["modules"], ("paint", "linear"))
@@ -263,7 +300,7 @@ def render(rebuilt):
                         "## Scalar time in milliseconds per block", *times,
                         f"## Kern batch time in milliseconds on Node {batch['runtime']}",
                         table(["Task", "Scalar", "SIMD", "Scalar bytes", "SIMD bytes"], simd),
-                        *paint(rebuilt), *counts(rebuilt), END])
+                        *paint(rebuilt), *transport(rebuilt), *counts(rebuilt), END])
 
 
 if __name__ == "__main__":
@@ -281,4 +318,4 @@ if __name__ == "__main__":
     elif expected != raw:
         raise SystemExit("Results changed. Review them and run python3 bench/web/report.py --write")
     print("Verified 4 runtimes, 6 languages, 7 scalar tasks, 1 shared renderer, 4 SIMD pairs, "
-          "90 builds, 186 first calls, 2240 stream checks, six byte count sizes and three earlier runs")
+          "90 builds, 186 first calls, 2240 paint checks, 2376 transport checks and six byte count sizes")

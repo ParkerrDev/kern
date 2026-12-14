@@ -21,6 +21,16 @@ The checked demo module fell from **582 to 517 bytes**. It computes a 960 × 400
 
 The renderer reserves 195,536,016 bytes of address space for its buffers and tables before input and output. Resident memory was not measured. The monitor flagged CPU pressure and both CPU and GPU throttling during the run. A separate [pilot on CPU 27](paint-pilot.json) checked the same outputs without host monitoring. Both runs used low scheduling priority. The table reports the monitored run on CPU 8. No peer implementation ran this application. The six-language frame comparison below measures a separate shader.
 
+## Moving data to a worker
+
+For bytes already in memory, **transferring ownership beat cloning** in all three browsers on this host. The caller loses access to a transferred ArrayBuffer. Both paths still copy the input into Wasm memory. Running on the calling thread avoids messaging but can block the page.
+
+For a Blob, the fastest path varied. Chromium and Firefox were quickest when the caller buffered the Blob and transferred the resulting ArrayBuffer. Sending the Blob to the worker was quicker than relaying individual chunks in those two browsers. In WebKit the worker could not read the cloned Blob, so all 72 sends used the SDK fallback. WebKit took 70 ms per block for explicit chunks and 72 ms with the fallback.
+
+The [runner](transport.py) loads one compiled counter in each browser. [Each block](transport.js) times four successive 8 MiB inputs. It includes file reads for the Blob paths, worker messaging where applicable, copying into a fresh instance, execution and returning the eight-byte count. It excludes compilation, worker startup, creating the input and verifying the output. The Blob data starts in memory. This does not measure disk speed or peak memory.
+
+[All 15 rounds](transport.json) keep their order and outliers. Each browser checked 432 results including three warmups. An [earlier run](transport-first.json) covered the five paths available before direct Blob support. The first attempt to add that path stopped on a WebKit read error. The table uses the complete rerun with the fallback. Both complete runs used CPU 2 with CPU pressure and throttling. This comparison measures Kern SDK choices on one laptop.
+
 ## Counting bytes
 
 Across six sizes and four runtimes, Kern SIMD had a lower median than the fastest other implementation in 12 cases, tied in two and trailed in ten. **The 64-byte input and WebKit are the clearest gaps.** Every runtime had a faster peer for 64 bytes. WebKit had a faster peer at every size. Both ties were in Firefox.
@@ -159,6 +169,16 @@ The renderer uses 64,412 bytes (19,893 bytes gzipped). Both programs together pa
 | Chromium 159.0.8154.58 | 28.70 | 80.80 | 127.40 | 52.60 | 132.80 |
 | Firefox 162.0 | 31.00 | 91.00 | 144.00 | 63.00 | 209.00 |
 | WebKit 27.2 | 33.00 | 91.00 | 136.00 | 62.00 | 153.00 |
+
+## Browser input time in milliseconds
+
+Median for four consecutive 8 MiB inputs, including computation and output. Lower is faster.
+
+| Browser | Local | Clone | Transfer | Buffer Blob | Stream chunks | Send Blob |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Chromium 159.0.8154.58 | 11.70 | 32.50 | 13.50 | 45.90 | 67.10 | 49.40 |
+| Firefox 162.0 | 12.00 | 29.00 | 13.00 | 22.00 | 41.00 | 28.00 |
+| WebKit 27.2 | 17.00 | 23.00 | 15.00 | 72.00 | 70.00 | 72.00 |
 
 ## Byte count at 4,093 bytes, fixed start
 
@@ -332,6 +352,7 @@ make solver kern
 KERN_WABT=1 make wasm-bench
 python3 bench/web/count.py --engines node chromium firefox webkit
 python3 bench/web/count.py --vary-alignment --engines node chromium firefox webkit
+python3 bench/web/transport.py
 python3 bench/web/frames.py --modules build/web-bench/modules.json
 python3 bench/web/paint.py --engines node chromium firefox webkit
 node bench/web/batch.mjs > build/web-bench/batch.json

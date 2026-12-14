@@ -28,6 +28,20 @@ loadKernStream({ simd: './count-vector.wasm' })
 // @ts-expect-error Modules cannot be used as task inputs.
 selected.run(stream.module)
 const bytes: Uint8Array = (await remote.run(result.output)).output
+const writer = stream.begin({inputLimit: 1024, outputLimit: 16})
+writer.write(result.output)
+const local = writer.finish()
+const file = new Blob([local.output])
+await remote.runStream(file, {inputLimit: 0, outputLimit: 8})
+const counted = await remote.runStream(file.stream(), {signal: new AbortController().signal})
+const transferred = await remote.runTransferred(counted.output, 8)
+await stream.runStream(new Response(transferred.output).body!, {inputLimit: 1024})
+// @ts-expect-error Shared memory cannot be transferred
+remote.runTransferred(new Uint8Array(new SharedArrayBuffer(64)))
+// @ts-expect-error The stream must provide bytes
+stream.runStream(new ReadableStream<string>())
+// @ts-expect-error A writer only accepts byte chunks
+writer.write('a')
 remote.close()
 // @ts-expect-error Streams consume bytes, callers choose their text encoding
 stream.run('Kern')

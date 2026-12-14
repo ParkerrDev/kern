@@ -22,6 +22,72 @@ def serve(route):
     route.fulfill(path=path, content_type=TYPES.get(path.suffix))
 
 
+def test_readers(page, output):
+    assert page.evaluate("""async binary => {
+      const {loadKernStream,createKernStreamWorker} = await import('./kern.mjs')
+      const kernel = await loadKernStream(new Uint8Array(binary))
+      const worker = await createKernStreamWorker(kernel.module)
+      const options = {inputLimit: 65539, outputLimit: 8}
+      function check(result,count) {
+        if (result.fault || result.status || result.output.length !== 8 ||
+            new DataView(result.output.buffer).getBigUint64(0,true) !== BigInt(count)) {
+          throw Error('Incorrect stream count')
+        }
+      }
+      async function failure(promise, type) {
+        try { await promise } catch (error) {
+          if (error instanceof type) return
+          throw error
+        }
+        throw Error('Expected a failed read')
+      }
+      try {
+        const bytes = new Uint8Array(65539).fill(10)
+        const slice = bytes.subarray(1,4)
+        const file = new File([bytes], 'lines')
+        const [a,b,c] = await Promise.all([
+          worker.runStream(file.stream(),options),
+          worker.runStream(new Response(slice).body,options),
+          kernel.runStream(file.stream(),options),
+        ])
+        check(a, bytes.length); check(b, 3); check(c, bytes.length)
+        check(await worker.runStream(file,options), bytes.length)
+        check(await worker.runStream(file,{...options,signal:new AbortController().signal}), bytes.length)
+        await failure(worker.runStream(file,{inputLimit:3,outputLimit:8}),RangeError)
+        await failure(worker.runTransferred(slice,8),TypeError)
+        await failure(worker.runTransferred(bytes,-1),RangeError)
+        check(await worker.run(slice,8),3)
+        if (bytes.byteLength !== 65539) throw Error('Borrowed bytes detached')
+        const limited = new ReadableStream({start(c) { c.enqueue(slice); c.enqueue(bytes) }})
+        await failure(worker.runStream(limited,options),RangeError)
+        if (limited.locked) throw Error('Oversize stream still locked')
+        const fault = await worker.runStream(file.stream(),{outputLimit:7})
+        if (!fault.fault || fault.status !== 2 || fault.output.length) return false
+        const ac = new AbortController()
+        let cancelled = false
+        const blocked = new ReadableStream({
+          pull() { ac.abort(new Error('interrupted')) },
+          cancel() { cancelled = true },
+        },{highWaterMark:0})
+        await failure(worker.runStream(blocked,{...options,signal:ac.signal}),Error)
+        if (!cancelled || blocked.locked) return false
+        const sent = worker.runTransferred(bytes,8)
+        if (bytes.byteLength !== 0) throw Error('Ownership did not transfer')
+        check(await sent,65539)
+        let release
+        const waiting = new Promise(resolve => { release=resolve })
+        const hung = new ReadableStream({pull() { release() }},{highWaterMark:0})
+        const job = worker.runStream(hung,options)
+        await waiting
+        worker.close()
+        await failure(job,Error)
+        return !hung.locked
+      } finally {
+        worker.close()
+      }
+    }""", list(output.read_bytes()))
+
+
 def test_vector(page):
     with tempfile.TemporaryDirectory(dir="build") as tmp:
         output = Path(tmp) / "median.wasm"
@@ -37,6 +103,8 @@ def test_vector(page):
         for example in ("bench/web/count.kn", "examples/utf8.kn"):
             subprocess.run(["./kern", "build", example, "--target", "wasm32", "--io", "--stream",
                             "--simd", "-o", output], check=True)
+            if example.endswith("count.kn"):
+                test_readers(page, output)
             assert page.evaluate("""async ([binary, count]) => {
               const {createKernStreamWorker} = await import('./kern.mjs')
               const worker = await createKernStreamWorker(new Uint8Array(binary))

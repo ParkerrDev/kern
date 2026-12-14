@@ -167,7 +167,7 @@ From x86-64 Linux, Kern can [build console programs](native/desktop) for Linux, 
 
 | Example | What to try |
 | --- | --- |
-| [WebAssembly](docs/web.md) | [Run a Kern shader](https://parkerrdev.github.io/kern/web/) in the browser or call a checked function from JavaScript. |
+| [WebAssembly](docs/web.md) | [Run a shader](https://parkerrdev.github.io/kern/web/) or [download the SDK](docs/downloads/kern-web.zip) for files, byte streams, workers and offline demos. |
 | [Rune](rune) | [Step through a switch animation](https://parkerrdev.github.io/kern/#ports) or [try the Todo app](https://parkerrdev.github.io/kern/?program=todo#ports) on Linux, macOS or Windows. |
 | [Linux tools](utilities) | Search with `lgrep`, browse files with `lls` and `lfind`, or fetch a URL with `lfetch`. |
 | [Geometry](forms) | Compile one outline into an icon, a solid and an offline drawing path. Query their coordinates. |

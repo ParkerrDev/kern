@@ -1,4 +1,5 @@
 """Build the offline web SDK and verify the exact archive in a clean directory."""
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -80,7 +81,30 @@ def package(work):
     return archive.replace(BUILD / archive.name)
 
 
+def distribution(archive, stage):
+    folder = ROOT / "docs/downloads"
+    bundle = folder / archive.name
+    hashes = bundle.with_suffix(".sha256")
+    raw = archive.read_bytes()
+    note = f"{hashlib.sha256(raw).hexdigest()}  {archive.name}\n"
+    if stage:
+        folder.mkdir(parents=True, exist_ok=True)
+        bundle.write_bytes(raw)
+        hashes.write_text(note)
+    if bundle.read_bytes() != raw or hashes.read_text() != note:
+        raise SystemExit("Web SDK differs from the rebuilt archive. Review and run with --stage.")
+    print(note, end="")
+
+
 if __name__ == "__main__":
+    cli = argparse.ArgumentParser()
+    mode = cli.add_mutually_exclusive_group()
+    mode.add_argument("--stage", action="store_true", help="copy the verified SDK into docs/downloads")
+    mode.add_argument("--check", action="store_true", help="compare docs/downloads with a clean rebuild")
+    args = cli.parse_args()
     BUILD.mkdir(exist_ok=True)
     with TemporaryDirectory(dir=BUILD) as scratch:
-        print(package(Path(scratch)))
+        archive = package(Path(scratch))
+    print(archive)
+    if args.stage or args.check:
+        distribution(archive, args.stage)

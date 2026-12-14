@@ -4,9 +4,13 @@
 
 An agent can compile a checked Kern function or [a byte stream task](#process-a-byte-stream) to standalone WebAssembly. The compiler runs on x86-64 Linux. The output runs in a browser, a module worker or Node. It imports nothing. The default build exposes only `main` and needs no memory export or JavaScript library.
 
-## Build a portable SDK
+## Try the portable SDK
 
-Run `python3 tools/web_sdk.py` from the checkout with Node and the solver installed. Open `build/kern-web.zip` for the JavaScript and TypeScript bindings, original Kern sources, seven compiled modules and three offline demos. The build verifies the extracted archive before replacing the last good copy. After extracting it elsewhere run `node check.mjs` in its folder to verify the checksums and examples again.
+[Download the SDK](downloads/kern-web.zip) · [SHA-256](downloads/kern-web.sha256)
+
+Extract the archive and open `kern-web.html` to run the shader offline. The SDK includes JavaScript and TypeScript bindings, original Kern sources, seven compiled modules and three offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
+
+To rebuild, run `python3 tools/web_sdk.py` from the checkout with Node and the solver installed. The build verifies the extracted archive before replacing `build/kern-web.zip`. Add `--check` to compare against the repository copy or `--stage` to refresh the local files in `docs/downloads`.
 
 ## Ship a function
 
@@ -159,6 +163,45 @@ try {
 ```
 
 For synchronous execution, call `const task = await loadKernStream(source)`, then `task.run(input, outputLimit)`. In Node the source can be the bytes from `readFile`. The SDK accepts a Uint8Array input and defaults to 64 MiB of output space. Each region has a 512 MiB ceiling. A task status from 1 to 255 or a trap discards the output. A trap returns status 2 with `fault: true`. Invalid host arguments, compilation, allocation and transport failures raise exceptions. A size limit cannot bound computation time. Use a worker and `close()` to cancel outstanding work.
+
+### Read a file or response
+
+Compile the [newline counter](../bench/web/count.kn) or take both variants from the SDK. The task loops over 64 KiB reads and returns an eight-byte word.
+
+```sh
+./kern build bench/web/count.kn --target wasm32 --io --stream -o build/count.wasm
+./kern build bench/web/count.kn --target wasm32 --io --stream --simd -o build/count-vector.wasm
+```
+
+```js
+import { createKernStreamWorker } from './kern.mjs'
+
+const counter = await createKernStreamWorker({
+  scalar: './count.wasm', simd: './count-vector.wasm',
+})
+const limits = { inputLimit: 32 * 1024 * 1024, outputLimit: 8 }
+try {
+  const file = new File(['one\ntwo\n'], 'lines.txt')
+  const { output, status } = await counter.runStream(file, limits)
+  if (status) throw Error('Count failed')
+  console.log(new DataView(output.buffer).getBigUint64(0, true)) // 2n
+} finally {
+  counter.close()
+}
+```
+
+Choose the input path based on who owns the data.
+
+| Input | Operation | Ownership and copies |
+| --- | --- | --- |
+| Borrowed bytes | `worker.run(bytes, 8)` | The caller keeps its bytes. For a subarray, only the selected range goes to the worker. |
+| Disposable bytes | `worker.runTransferred(bytes, 8)` | Transfers the complete ArrayBuffer. Sending detaches every view of it, even if the task later fails. Subarrays with extra backing bytes and shared buffers are rejected. |
+| File or Blob | `worker.runStream(file, limits)` | The worker reads the file directly when supported. If the worker cannot read the cloned file, the caller sends chunks instead. |
+| Fetch response | `worker.runStream(response.body, { ...limits, signal })` | Check `response.ok` and `response.body` first. The SDK waits for the worker to accept each chunk before reading another. |
+
+`loadKernStream` also provides `runStream` in browsers and Node. For an input producer that already yields bytes, call `const writer = task.begin(limits)`, then `writer.write(chunk)` for each chunk. Call `writer.finish()` once to get the result or `writer.abort()` to discard the input. Each write copies the selected bytes immediately. A failed write closes the writer.
+
+**Execution starts at end of input.** The SDK collects bytes in private Wasm memory. This avoids building an extra full JavaScript array, but the complete input must fit in memory. The input limit is cumulative and defaults to 512 MiB. Set a smaller limit when possible. Passing an AbortSignal keeps file reads on the caller side and cancels pending input. Use `worker.close()` to terminate running code. The [browser measurements](../bench/web#browser-input-time-in-milliseconds) separate file reads from moving bytes already in memory.
 
 ### Work with text and arrays
 

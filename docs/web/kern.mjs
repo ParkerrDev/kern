@@ -99,8 +99,118 @@ export async function loadKern(source) {
   }
 }
 
-// A stream owns an instance for exactly one transaction. Copying only
-// the published prefix keeps failed writes and private storage private.
+const maxBytes = 512 * 1024 * 1024
+const defaultOutput = 64 * 1024 * 1024
+
+function limits({ inputLimit = maxBytes, outputLimit = defaultOutput } = {}) {
+  for (const size of [inputLimit, outputLimit]) {
+    if (!Number.isSafeInteger(size) || size < 0 || size > maxBytes) {
+      throw new RangeError('Stream limit must be an integer from 0 to 512 MiB')
+    }
+  }
+  return { inputLimit, outputLimit }
+}
+
+function checkChunk(bytes, remaining) {
+  if (!(bytes instanceof Uint8Array)) throw new TypeError('Expected Uint8Array input')
+  if (bytes.byteLength > remaining) throw new RangeError('Kern input limit exceeded')
+}
+
+function publish({ run, memory, inputOffset }, length, limit) {
+  let count
+  try {
+    count = run(BigInt(length), BigInt(limit))
+  } catch (error) {
+    if (!(error instanceof WebAssembly.RuntimeError)) throw error
+    return { status: 2, fault: true, output: new Uint8Array() }
+  }
+  if (typeof count !== 'bigint' || count < -255n || count > BigInt(limit)) {
+    throw new TypeError('Invalid Kern stream result')
+  }
+  if (count < 0n) return { status: Number(-count), fault: false, output: new Uint8Array() }
+  const output = new Uint8Array(memory.buffer, inputOffset.value + length, Number(count))
+  return { status: 0, fault: false, output: output.slice() }
+}
+
+// Every transaction gets private Wasm memory. Grow it as chunks arrive,
+// reacquiring the view each time. Only finish() can publish output.
+function transaction(module, { inputLimit, outputLimit }, expected = 0) {
+  let task = new WebAssembly.Instance(module).exports
+  const base = task.inputOffset.value
+  if (!Number.isSafeInteger(base) || base < 80 || base > maxBytes || task.run.length !== 2) {
+    throw new TypeError('Invalid Kern stream interface')
+  }
+  let length = 0
+  function reserve(bytes) {
+    const memory = task.memory
+    const extra = Math.ceil((base + bytes + outputLimit - memory.buffer.byteLength) / 65536)
+    if (extra > 0) memory.grow(extra)
+    return memory.buffer
+  }
+  if (expected) reserve(expected)
+  return {
+    write(chunk) {
+      if (!task) throw new Error('Kern input closed')
+      try {
+        checkChunk(chunk, inputLimit - length)
+        const end = length + chunk.byteLength
+        new Uint8Array(reserve(end), base + length, chunk.byteLength).set(chunk)
+        length = end
+      } catch (error) {
+        task = null
+        throw error
+      }
+    },
+    finish() {
+      if (!task) throw new Error('Kern input closed')
+      try {
+        if (!length) reserve(0)
+        return publish(task, length, outputLimit)
+      } finally {
+        task = null
+      }
+    },
+    abort() { task = null },
+  }
+}
+
+// Read at most one chunk ahead of the writer. Cancel the source on
+// failure without waiting on a potentially stalled producer's cleanup.
+async function readStream(input, options, begin, workerSignal) {
+  const bounds = limits(options)
+  const signals = [options?.signal, workerSignal].filter(s => s !== undefined)
+  for (const signal of signals) {
+    if (!(signal instanceof AbortSignal)) throw new TypeError('Expected an AbortSignal')
+    signal.throwIfAborted()
+  }
+  const blob = input instanceof Blob
+  if (blob && input.size > bounds.inputLimit) throw new RangeError('Kern input limit exceeded')
+  const reader = (blob ? input.stream() : input).getReader()
+  function cancel(reason) { reader.cancel(reason).catch(() => {}) }
+  function interrupt(event) { cancel(event.target.reason) }
+  for (const signal of signals) signal.addEventListener('abort', interrupt, { once: true })
+  let writer, received = 0
+  try {
+    writer = await begin(bounds, blob ? input.size : 0)
+    for (;;) {
+      for (const signal of signals) signal.throwIfAborted()
+      const { done, value } = await reader.read()
+      for (const signal of signals) signal.throwIfAborted()
+      if (done) return await writer.finish()
+      checkChunk(value, bounds.inputLimit - received)
+      received += value.byteLength
+      if (value.byteLength) await writer.write(value)
+    }
+  } catch (error) {
+    cancel(error)
+    writer?.abort()
+    throw error
+  } finally {
+    for (const signal of signals) signal.removeEventListener('abort', interrupt)
+    reader.releaseLock()
+  }
+}
+
 export async function loadKernStream(source) {
   const module = await compileKern(source)
   const exports = new Map(WebAssembly.Module.exports(module).map(x => [x.name, x.kind]))
@@ -108,41 +218,19 @@ export async function loadKernStream(source) {
       exports.get('inputOffset') !== 'global' || WebAssembly.Module.imports(module).length) {
     throw new TypeError('Expected a Kern --io --stream module')
   }
+  const begin = options => transaction(module, limits(options))
   return {
-    module,
-    run(input, outputLimit = 64 * 1024 * 1024) {
-      if (!(input instanceof Uint8Array)) throw new TypeError('Expected Uint8Array input')
-      const max = 512 * 1024 * 1024
-      if (input.byteLength > max || !Number.isSafeInteger(outputLimit) ||
-          outputLimit < 0 || outputLimit > max) {
-        throw new RangeError('Stream limit must be an integer from 0 to 512 MiB')
-      }
-      const { run, memory, inputOffset } = new WebAssembly.Instance(module).exports
-      const base = inputOffset.value
-      if (!Number.isSafeInteger(base) || base < 80 || base > max || run.length !== 2) {
-        throw new TypeError('Invalid Kern stream interface')
-      }
-      const start = base + input.byteLength
-      const pages = Math.ceil((start + outputLimit) / 65536)
-      const extra = pages - memory.buffer.byteLength / 65536
-      if (extra > 0) memory.grow(extra)
-      new Uint8Array(memory.buffer, base, input.byteLength).set(input)
-      let count
-      try {
-        count = run(BigInt(input.byteLength), BigInt(outputLimit))
-      } catch (error) {
-        if (!(error instanceof WebAssembly.RuntimeError)) throw error
-        return { status: 2, fault: true, output: new Uint8Array() }
-      }
-      if (typeof count !== 'bigint' || count < -255n || count > BigInt(outputLimit)) {
-        throw new TypeError('Invalid Kern stream result')
-      }
-      if (count < 0n) return { status: Number(-count), fault: false, output: new Uint8Array() }
-      return { status: 0, fault: false, output: new Uint8Array(memory.buffer, start, Number(count)).slice() }
+    module, begin,
+    run(input, outputLimit) {
+      checkChunk(input, maxBytes)
+      const writer = begin({ outputLimit })
+      writer.write(input)
+      return writer.finish()
     },
+    runStream: (input, options) => readStream(input, options,
+      (bounds, length) => transaction(module, bounds, length)),
   }
 }
-
 export function createKernWorker(source) {
   return createWorker(source, false)
 }
@@ -155,9 +243,10 @@ async function createWorker(source, stream) {
   const module = await compileKern(source)
   const worker = new Worker(new URL('worker.mjs', import.meta.url), { type: 'module' })
   const pending = new Map()
-  let seq = 0, closed = false
+  const lifetime = new AbortController()
   function close(reason = new Error('Kern worker closed')) {
-    closed = true
+    if (lifetime.signal.aborted) return
+    lifetime.abort(reason)
     worker.terminate()
     for (const request of pending.values()) request.reject(reason)
     pending.clear()
@@ -171,23 +260,19 @@ async function createWorker(source, stream) {
     if (error !== undefined) request.reject(new Error(error))
     else request.resolve(result)
   }
-  function call(action, args) {
+  let seq = 0
+  function call(action, args, transfer = []) {
     return new Promise((resolve, reject) => {
-      if (closed) throw new Error('Kern worker closed')
+      lifetime.signal.throwIfAborted()
       const id = ++seq
-      try {
-        worker.postMessage({ id, action, args })
-      } catch (error) {
-        pending.delete(id)
-        reject(error)
-      }
+      worker.postMessage({ id, action, args }, transfer)
       pending.set(id, { resolve, reject })
     })
   }
   try {
     if (stream) {
       await call('loadStream', [module])
-      return { close, run: (...args) => call('stream', args) }
+      return streamWorker(call, close, lifetime.signal)
     }
     const arity = await call('load', [module])
     return { arity, close,
@@ -198,5 +283,52 @@ async function createWorker(source, stream) {
   } catch (error) {
     close()
     throw error
+  }
+}
+
+function streamWorker(call, close, signal) {
+  let localBlobs = true
+  // A structured clone of a subarray would also copy every unrelated
+  // byte in its backing store. Transfer a private exact copy instead.
+  function send(action, bytes, arg) {
+    if (bytes.byteLength !== bytes.buffer.byteLength || !(bytes.buffer instanceof ArrayBuffer)) {
+      const copy = new Uint8Array(bytes)
+      return call(action, [copy, arg], [copy.buffer])
+    }
+    return call(action, [bytes, arg])
+  }
+  async function begin(bounds) {
+    const token = await call('begin', [bounds])
+    return {
+      write: chunk => send('write', chunk, token),
+      finish: () => call('finish', [token]),
+      abort() { call('abort', [token]).catch(() => {}) },
+    }
+  }
+  return {
+    close,
+    async run(input, outputLimit) {
+      checkChunk(input, maxBytes)
+      return send('stream', input, limits({ outputLimit }).outputLimit)
+    },
+    async runTransferred(input, outputLimit) {
+      checkChunk(input, maxBytes)
+      if (!(input.buffer instanceof ArrayBuffer) || input.byteLength !== input.buffer.byteLength) {
+        throw new TypeError('Transfer requires a complete ArrayBuffer')
+      }
+      return call('stream', [input, limits({ outputLimit }).outputLimit], [input.buffer])
+    },
+    async runStream(input, options) {
+      // Send an immutable file once so the worker can read it locally.
+      // Keep the reader here when the caller needs to cancel collection.
+      if (localBlobs && input instanceof Blob && options?.signal === undefined) {
+        const bounds = limits(options)
+        if (input.size > bounds.inputLimit) throw new RangeError('Kern input limit exceeded')
+        const result = await call('blob', [input, bounds])
+        if (result !== null) return result
+        localBlobs = false
+      }
+      return readStream(input, options, begin, signal)
+    },
   }
 }

@@ -27,6 +27,10 @@ try {
 
 Use `loadKernStream` in Node with bytes from `readFile`. A stream returns `{status, fault, output}`. The SDK discards all output on a nonzero status. A trap sets `fault` to true and returns status 2. Allocate a fresh transaction for each independent message. Use a worker if the computation might block the page.
 
+For a File, Blob or ReadableStream of bytes, call `await worker.runStream(input, { inputLimit: 32 << 20, outputLimit: 8 })` before closing the worker. The SDK collects the input in private Wasm memory and runs the program at end of input. A signal can cancel collection. The same method works on the object returned by `loadKernStream`.
+
+If you own a whole disposable ArrayBuffer, `await worker.runTransferred(bytes, 8)` transfers it to the worker. This detaches every view of that buffer. Use `run` to keep your bytes. Both methods copy the input into Wasm memory.
+
 | Program | Input | Output |
 | --- | --- | --- |
 | count | Bytes up to the SDK limit of 512 MiB. The task reads 64 KiB at a time. | Newline count as one little-endian 64-bit word |

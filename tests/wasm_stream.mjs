@@ -51,6 +51,68 @@ const copy = `task {
   return 0;
  }
 }`
+async function readable(stream, input) {
+  const bounds = {inputLimit:input.length, outputLimit:input.length}
+  const want = stream.run(input,input.length)
+  const writer = stream.begin(bounds)
+  const cuts = [0,1,2,65535,65536,65538,input.length]
+  for (let i=1; i<cuts.length; i++) {
+    const copy = Buffer.from(input.subarray(cuts[i-1],cuts[i]))
+    writer.write(copy)
+    copy.fill(0)
+  }
+  assert.deepEqual(writer.finish(),want)
+  assert.throws(() => writer.finish(), /closed/)
+  assert.throws(() => writer.write(blank), /closed/)
+  const cancelled = stream.begin()
+  cancelled.abort()
+  assert.throws(() => cancelled.finish(), /closed/)
+  const overflow = stream.begin(bounds)
+  overflow.write(input)
+  assert.throws(() => overflow.write(input.subarray(1,2)), RangeError)
+  assert.throws(() => overflow.finish(), /closed/)
+  for (const size of [-1,NaN,0.5,2**29+1]) {
+    assert.throws(() => stream.begin({inputLimit:size}), RangeError)
+    assert.throws(() => stream.begin({outputLimit:size}), RangeError)
+  }
+  const file = new Blob([input])
+  assert.deepEqual(await stream.runStream(file,bounds),want)
+  await assert.rejects(stream.runStream(file,{inputLimit:1}),RangeError)
+  const source = file.stream()
+  assert.deepEqual(await stream.runStream(source,bounds), want)
+  assert.equal(source.locked,false)
+  const short = await stream.runStream(new Response(file).body,{outputLimit:input.length-1})
+  assert.deepEqual(short,{status:2,fault:true,output:blank})
+  const empty = await stream.runStream(new Blob().stream(),{inputLimit:0,outputLimit:0})
+  assert.deepEqual(empty,{status:0,fault:false,output:blank})
+  let reason
+  const large = new ReadableStream({
+    start(c) { c.enqueue(input); c.enqueue(Uint8Array.of(3)) },
+    cancel(error) { reason=error },
+  })
+  await assert.rejects(stream.runStream(large,bounds), RangeError)
+  assert.ok(reason instanceof RangeError)
+  assert.equal(large.locked,false)
+  const text = new ReadableStream({start(c) { c.enqueue('hello') }})
+  await assert.rejects(stream.runStream(text,bounds), TypeError)
+  assert.equal(text.locked,false)
+  const broken = new ReadableStream({pull(c) { c.error(new Error('broken source')) }})
+  await assert.rejects(stream.runStream(broken,bounds), /broken source/)
+  assert.equal(broken.locked,false)
+  const controller = new AbortController()
+  const options = {...bounds,signal:controller.signal}
+  const pending = new ReadableStream({
+    pull() { controller.abort(new Error('cancel read')) },
+    cancel(error) { reason=error; return new Promise(() => {}) },
+  },{highWaterMark:0})
+  await assert.rejects(stream.runStream(pending,options), /cancel read/)
+  assert.equal(reason,controller.signal.reason)
+  assert.equal(pending.locked,false)
+  const untouched = file.stream()
+  await assert.rejects(stream.runStream(untouched,options), /cancel read/)
+  assert.deepEqual(await stream.runStream(untouched,bounds),want)
+}
+
 async function io() {
   const stream = await build(copy)
   for (const source of [{scalar: stream.module}, {simd: stream.module}, {scalar:null,simd:stream.module}]) {
@@ -59,6 +121,7 @@ async function io() {
   await assert.rejects(loadKern(stream.module),TypeError)
   await assert.rejects(loadKernStream(readFileSync('docs/web/ripples.wasm')),TypeError)
   const input = Uint8Array.from({length:147001}, (_,i) => i*31)
+  await readable(stream,input)
   const ok = stream.run(input,input.length)
   assert.equal(ok.status,0)
   assert.equal(ok.fault,false)

@@ -20,7 +20,7 @@ def measure(engine, payload, script="measure.js"):
         browser = getattr(p, engine).launch(executable_path=exe)
         try:
             page = browser.new_page()
-            if script == "paint.js":
+            if script in ("paint.js", "transport.js"):
                 # A secure local origin enables module workers and SubtleCrypto.
                 # Fulfill only the two SDK files and an empty document.
                 files = {"https://kern.test/docs/web/" + n: Path("docs/web") / n
