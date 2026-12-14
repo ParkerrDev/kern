@@ -34,6 +34,8 @@
     <nav aria-label="Main">
       <a href="status.html">Status</a>
       <a href="#benchmarks">Benchmarks</a>
+      <a class="section-link" href="#forms">Formats</a>
+      <a class="section-link" href="#ports">Platforms</a>
       <a href="https://github.com/ParkerrDev/kern/blob/master/docs/language.md">Guide<svg class="i"><use href="#external"/></svg></a>
       <a class="github" href="https://github.com/ParkerrDev/kern">GitHub<svg class="i"><use href="#external"/></svg></a>
     </nav>
@@ -558,6 +560,44 @@
 
       </details>
     </div>
+
+    <section class="container split" id="forms" aria-labelledby="forms-title">
+      <div>
+        <div class="label">Data and geometry</div>
+        <h2 id="forms-title">How many tokens?</h2>
+        <p>An agent can describe a table, draw an icon or turn one outline into a 3D model. The experimental reader translates these forms into Kern before checking the program.</p>
+        <label for="form-kind">Material</label>
+        <div class="selectbox">
+          <select id="form-kind">
+            <option value="table">Tables</option>
+            <option value="icon">Vector icons</option>
+            <option value="solid">3D solids</option>
+            <option value="path">Drawing paths</option>
+          </select>
+          <svg class="i down"><use href="#arrow"/></svg>
+        </div>
+        <label for="form-encoding">Tokenizer</label>
+        <div class="selectbox">
+          <select id="form-encoding"></select>
+          <svg class="i down"><use href="#arrow"/></svg>
+        </div>
+        <a class="textlink" href="https://github.com/ParkerrDev/kern/tree/master/forms">Try the shared outline<svg class="i"><use href="#external"/></svg></a>
+      </div>
+      <div class="plot">
+        <div class="plot-head"><strong id="form-title">Tables</strong><span>Total tokens · fewer is better</span></div>
+        <div class="selectbox">
+          <select id="form-case" aria-label="Example to compare"></select>
+          <svg class="i down"><use href="#arrow"/></svg>
+        </div>
+        <ul id="form-bars" aria-live="polite" aria-labelledby="form-title"></ul>
+        <div id="icon-example" hidden>
+          <div id="icon-grid" role="group" aria-label="Select a vector icon"></div>
+          <code id="icon-source"></code>
+        </div>
+        <p class="caption" id="form-note"></p>
+        <p class="caption">Kern counts the body. Kern named includes the declaration and a one-letter name. These counts exclude prompts, retries and tools. <a href="https://github.com/ParkerrDev/kern/tree/master/bench/forms">Method</a> · <a href="form-tokens.csv" download>All 66 examples</a></p>
+      </div>
+    </section>
 
     <section class="container split" id="ports" aria-labelledby="ports-title">
       <div>

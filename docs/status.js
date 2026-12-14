@@ -18,7 +18,7 @@ function entry(row, report) {
   if (row.tracks) languages.label(key, row.id);
   summary.append(key,
     node("span", "title", row.tracks ? "Idiomatic and equal-assurance tracks" : row.label), status);
-  const [why, evidence] = report.reasons[row.evidence];
+  const [why, evidence] = row.goal ? [row.remaining, row.evidence] : report.reasons[row.evidence];
   const link = node("a", "", "Evidence and scope");
   link.href = repository + evidence;
   const body = node("p", "", why + " ");
@@ -31,6 +31,7 @@ function entry(row, report) {
   if (row.tracks) details.append(node("p", "key",
     "Idiomatic " + row.tracks.idiomatic + " · Equal assurance " + row.tracks.equal_assurance));
   details.append(body);
+  if (!row.related?.length) return details;
   const reading = node("p", "", "Unscored work · ");
   row.related.forEach((id, index) => {
     const {label, path} = report.public_references[id];
@@ -47,15 +48,34 @@ function populate(report) {
   const fields = [$("group"), $("find"), $("state")];
   function render() {
     const query = $("find").value.trim().toLowerCase();
+    $("download").href = $("group").value === "goals" ? "goals.json" : "ledger.json";
     const rows = report.groups[$("group").value];
     const active = rows.filter(r => (!$("state").value || r.status === $("state").value) &&
-      [r.id, r.label, r.scope, r.core ? "core" : ""].join(" ").toLowerCase().includes(query));
+      [r.id, r.label, r.remaining, r.scope, r.core ? "core" : ""].join(" ").toLowerCase().includes(query));
     $("count").textContent = active.length + " of " + rows.length + " entries";
     $("entries").replaceChildren(...active.map(r => entry(r, report)));
     if (!active.length) $("entries").append(node("p", "", "No entries match these filters."));
   }
   fields.forEach(el => el.addEventListener("input", render));
   render();
+  function selectGoals() {
+    if (location.hash !== "#goals") return;
+    $("group").value = "goals";
+    $("find").value = $("state").value = "";
+    render();
+  }
+  fetch("goals.json").then(response => {
+    if (!response.ok) throw Error("Project goals unavailable");
+    return response.json();
+  }).then(goals => {
+    report.groups.goals = goals.map(g => ({...g, label: g.goal}));
+    $("group").querySelector('[value="goals"]').disabled = false;
+    window.addEventListener("hashchange", selectGoals);
+    document.querySelector('a[href="#goals"]').addEventListener("click", selectGoals);
+    selectGoals();
+  }).catch(() => {
+    $("count").textContent += " · Project goals unavailable";
+  });
 }
 
 fetch("ledger.json").then(response => {

@@ -565,3 +565,60 @@ $("port-program").addEventListener("change", showDesktop);
 $("frame").addEventListener("input", showFrame);
 showDesktop();
 showFrame();
+
+function drawForms() {
+  const kind = $("form-kind").value;
+  const cases = kernData.forms.cases[kind];
+  const selection = $("form-case").value;
+  const all = Object.values(cases);
+  const sample = selection ? [cases[selection]] : all;
+  const encoding = $("form-encoding").selectedIndex;
+  const formats = Object.keys(sample[0]);
+  const rows = formats.map(key => [
+    key, sample.reduce((total, scores) => total + scores[key][encoding], 0)
+  ]).sort((a, b) => a[1] - b[1]);
+  $("form-title").textContent = $("form-kind").selectedOptions[0].textContent;
+  $("icon-example").hidden = kind !== "icon";
+  if (kind === "icon") {
+    for (const button of $("icon-grid").children) {
+      button.setAttribute("aria-pressed", button.value === selection);
+    }
+    $("icon-source").textContent = selection ? "icon a{" + kernData.forms.icons[selection].body + "}" :
+      "Choose an icon to see its source.";
+  }
+  drawBars($("form-bars"), rows, rows[rows.length - 1][1], value => value.toLocaleString("en-US"));
+  const wins = all.filter(s => s.Kern[encoding] < s.CSV?.[encoding]).length;
+  const ties = all.filter(s => s.Kern[encoding] === s.CSV?.[encoding]).length;
+  $("form-note").textContent = {
+    table: `Against CSV, Kern bodies used fewer tokens on ${wins} tables, tied on ${ties} and used more on ${all.length - wins - ties}. CSV gets column types separately. JSON rows stores the header once.`,
+    icon: "Each icon uses integer coordinates. We compared geometry and paint after converting to compact SVG and back. This subset excludes text and transforms.",
+    solid: "Kern describes a construction. OBJ lists the finished vertices and triangles. We checked the resulting meshes. An editable model and a triangle list support different operations.",
+    path: "Both formats describe the same ordered moves, positions, modes and feed changes. The G-code omits unchanged axes. These drawing traces run offline."
+  }[kind];
+}
+
+function pickForm() {
+  const names = Object.keys(kernData.forms.cases[$("form-kind").value]);
+  $("form-case").replaceChildren(new Option(`All ${names.length} examples`, ""),
+    ...names.map(name => new Option(name.replaceAll("_", " "), name)));
+  drawForms();
+}
+
+for (const [name, drawing] of Object.entries(kernData.forms.icons)) {
+  const button = document.createElement("button");
+  const img = document.createElement("img");
+  img.alt = button.title = name.replaceAll("_", " ");
+  img.src = "data:image/svg+xml," + encodeURIComponent(drawing.svg);
+  button.value = name;
+  button.append(img);
+  button.addEventListener("click", () => {
+    $("form-case").value = $("form-case").value === name ? "" : name;
+    drawForms();
+  });
+  $("icon-grid").append(button);
+}
+$("form-encoding").replaceChildren(...kernData.forms.encodings.map(name => new Option(name, name)));
+$("form-kind").addEventListener("change", pickForm);
+$("form-case").addEventListener("change", drawForms);
+$("form-encoding").addEventListener("change", drawForms);
+pickForm();

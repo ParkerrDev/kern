@@ -12,6 +12,7 @@ import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from bench import matched, recount
+from forms import icon
 from tools.ports import desktop
 from evaluation.blood import frontier, sharing, search_limits, widths, workers
 from evaluation.cli.site import summarize as cli_results
@@ -401,6 +402,30 @@ def proof_times():
     return results, output.getvalue()
 
 
+def form_sizes():
+    raw = Path("docs/form-tokens.csv").read_bytes()
+    if sha256(raw).hexdigest() != "9acc17572585000d2b73ab9fe0c16b6ac3ba0b3761d971e311aca5e953dd7a6b":
+        raise ValueError("Repeat the form round trips and review the updated token counts")
+    data = {}
+    icons = {}
+    for row in csv.DictReader(io.StringIO(raw.decode())):
+        cases = data.setdefault(row["kind"], {})
+        scores = cases.setdefault(row["case"], {})
+        scores[row["format"]] = [int(row[key]) for key in recount.ENCODINGS]
+        if row["kind"] == "icon":
+            name = row["case"]
+            if name not in icons:
+                drawing = icon.from_svg(Path(f"forms/icons/{name}.svg").read_text())
+                body = icon.encode(drawing)
+                icons[name] = {"body": body, "svg": icon.svg(icon.parse(body))}
+            item = icons[name]
+            version = {"Kern": item["body"], "Kern named": "icon a{" + item["body"] + "}",
+                       "SVG": item["svg"]}[row["format"]]
+            if sha256(version.encode()).hexdigest() != row["sha256"]:
+                raise ValueError(f"stale icon measurement for {name}")
+    return {"encodings": recount.ENCODINGS, "cases": data, "icons": icons}
+
+
 def main():
     utilities, table = workers.site(workers.LANES, workers.LANES_INTERVALS,
                                    ordered=True, revision="lanes")
@@ -458,6 +483,7 @@ def main():
               "limits": limits, "walks": traversal_times(), "pairedTimes": paired_times(utilities)}
     result["tokenizers"] = recount.charts(result["metrics"])
     result["desktop"] = desktop()
+    result["forms"] = form_sizes()
     result["cli"], cli_table = cli_results(utilities)
     result["compact"] = {}
     for task, row in json.loads(Path("docs/compact.json").read_bytes())["programs"].items():

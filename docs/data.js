@@ -6452,6 +6452,1515 @@ const kernData = {
       160000
     ]
   },
+  "forms": {
+    "encodings": [
+      "o200k_base",
+      "cl100k_base",
+      "p50k_base"
+    ],
+    "cases": {
+      "table": {
+        "single": {
+          "Kern": [
+            3,
+            3,
+            3
+          ],
+          "CSV": [
+            3,
+            3,
+            3
+          ],
+          "JSON": [
+            6,
+            6,
+            7
+          ],
+          "JSON rows": [
+            7,
+            7,
+            7
+          ],
+          "JSONL": [
+            5,
+            5,
+            5
+          ],
+          "TOON": [
+            9,
+            9,
+            9
+          ],
+          "Kern named": [
+            6,
+            6,
+            7
+          ]
+        },
+        "prices": {
+          "Kern": [
+            14,
+            14,
+            12
+          ],
+          "CSV": [
+            15,
+            15,
+            17
+          ],
+          "JSON": [
+            29,
+            26,
+            31
+          ],
+          "JSON rows": [
+            22,
+            20,
+            23
+          ],
+          "JSONL": [
+            30,
+            27,
+            33
+          ],
+          "TOON": [
+            22,
+            22,
+            24
+          ],
+          "Kern named": [
+            18,
+            18,
+            16
+          ]
+        },
+        "indices": {
+          "Kern": [
+            201,
+            201,
+            201
+          ],
+          "CSV": [
+            201,
+            201,
+            201
+          ],
+          "JSON": [
+            402,
+            402,
+            403
+          ],
+          "JSON rows": [
+            205,
+            205,
+            205
+          ],
+          "JSONL": [
+            500,
+            500,
+            599
+          ],
+          "TOON": [
+            405,
+            405,
+            306
+          ],
+          "Kern named": [
+            205,
+            205,
+            205
+          ]
+        },
+        "wide": {
+          "Kern": [
+            352,
+            352,
+            228
+          ],
+          "CSV": [
+            383,
+            383,
+            383
+          ],
+          "JSON": [
+            770,
+            770,
+            771
+          ],
+          "JSON rows": [
+            387,
+            387,
+            387
+          ],
+          "JSONL": [
+            772,
+            772,
+            775
+          ],
+          "TOON": [
+            395,
+            395,
+            392
+          ],
+          "Kern named": [
+            356,
+            356,
+            232
+          ]
+        },
+        "dense": {
+          "Kern": [
+            1066,
+            1066,
+            839
+          ],
+          "CSV": [
+            1066,
+            1066,
+            1073
+          ],
+          "JSON": [
+            2305,
+            2050,
+            2051
+          ],
+          "JSON rows": [
+            1076,
+            1043,
+            1077
+          ],
+          "JSONL": [
+            2367,
+            2112,
+            2175
+          ],
+          "TOON": [
+            1164,
+            1164,
+            1142
+          ],
+          "Kern named": [
+            1070,
+            1070,
+            843
+          ]
+        },
+        "missing": {
+          "Kern": [
+            124,
+            124,
+            110
+          ],
+          "CSV": [
+            108,
+            108,
+            113
+          ],
+          "JSON": [
+            299,
+            295,
+            296
+          ],
+          "JSON rows": [
+            130,
+            130,
+            158
+          ],
+          "JSONL": [
+            321,
+            317,
+            340
+          ],
+          "TOON": [
+            177,
+            177,
+            183
+          ],
+          "Kern named": [
+            128,
+            128,
+            114
+          ]
+        },
+        "limits": {
+          "Kern": [
+            45,
+            45,
+            57
+          ],
+          "CSV": [
+            45,
+            45,
+            53
+          ],
+          "JSON": [
+            67,
+            65,
+            73
+          ],
+          "JSON rows": [
+            53,
+            53,
+            64
+          ],
+          "JSONL": [
+            69,
+            67,
+            79
+          ],
+          "TOON": [
+            60,
+            60,
+            70
+          ],
+          "Kern named": [
+            48,
+            48,
+            60
+          ]
+        },
+        "unicode": {
+          "Kern": [
+            35,
+            44,
+            52
+          ],
+          "CSV": [
+            27,
+            37,
+            41
+          ],
+          "JSON": [
+            43,
+            53,
+            57
+          ],
+          "JSON rows": [
+            34,
+            40,
+            49
+          ],
+          "JSONL": [
+            44,
+            54,
+            61
+          ],
+          "TOON": [
+            31,
+            44,
+            50
+          ],
+          "Kern named": [
+            38,
+            47,
+            55
+          ]
+        },
+        "quoting": {
+          "Kern": [
+            38,
+            38,
+            45
+          ],
+          "CSV": [
+            33,
+            33,
+            41
+          ],
+          "JSON": [
+            63,
+            63,
+            65
+          ],
+          "JSON rows": [
+            47,
+            47,
+            50
+          ],
+          "JSONL": [
+            65,
+            65,
+            73
+          ],
+          "TOON": [
+            55,
+            55,
+            57
+          ],
+          "Kern named": [
+            40,
+            40,
+            48
+          ]
+        },
+        "text": {
+          "Kern": [
+            31,
+            29,
+            39
+          ],
+          "CSV": [
+            24,
+            23,
+            26
+          ],
+          "JSON": [
+            47,
+            46,
+            46
+          ],
+          "JSON rows": [
+            37,
+            27,
+            39
+          ],
+          "JSONL": [
+            54,
+            53,
+            63
+          ],
+          "TOON": [
+            44,
+            44,
+            54
+          ],
+          "Kern named": [
+            34,
+            32,
+            42
+          ]
+        },
+        "grouped": {
+          "Kern": [
+            163,
+            163,
+            131
+          ],
+          "CSV": [
+            197,
+            197,
+            198
+          ],
+          "JSON": [
+            386,
+            386,
+            419
+          ],
+          "JSON rows": [
+            232,
+            231,
+            233
+          ],
+          "JSONL": [
+            416,
+            416,
+            479
+          ],
+          "TOON": [
+            233,
+            233,
+            235
+          ],
+          "Kern named": [
+            167,
+            167,
+            135
+          ]
+        },
+        "alternating": {
+          "Kern": [
+            152,
+            152,
+            131
+          ],
+          "CSV": [
+            197,
+            197,
+            198
+          ],
+          "JSON": [
+            386,
+            386,
+            419
+          ],
+          "JSON rows": [
+            232,
+            231,
+            233
+          ],
+          "JSONL": [
+            416,
+            416,
+            479
+          ],
+          "TOON": [
+            233,
+            233,
+            235
+          ],
+          "Kern named": [
+            156,
+            156,
+            135
+          ]
+        }
+      },
+      "icon": {
+        "add": {
+          "Kern": [
+            11,
+            11,
+            11
+          ],
+          "SVG": [
+            69,
+            68,
+            75
+          ],
+          "Kern named": [
+            15,
+            15,
+            15
+          ]
+        },
+        "archive": {
+          "Kern": [
+            25,
+            25,
+            25
+          ],
+          "SVG": [
+            84,
+            83,
+            89
+          ],
+          "Kern named": [
+            29,
+            29,
+            29
+          ]
+        },
+        "bookmark": {
+          "Kern": [
+            14,
+            14,
+            15
+          ],
+          "SVG": [
+            49,
+            48,
+            50
+          ],
+          "Kern named": [
+            18,
+            18,
+            19
+          ]
+        },
+        "check": {
+          "Kern": [
+            6,
+            6,
+            7
+          ],
+          "SVG": [
+            69,
+            68,
+            72
+          ],
+          "Kern named": [
+            10,
+            10,
+            11
+          ]
+        },
+        "cloud": {
+          "Kern": [
+            18,
+            18,
+            22
+          ],
+          "SVG": [
+            98,
+            97,
+            88
+          ],
+          "Kern named": [
+            22,
+            22,
+            26
+          ]
+        },
+        "code": {
+          "Kern": [
+            15,
+            15,
+            19
+          ],
+          "SVG": [
+            89,
+            88,
+            84
+          ],
+          "Kern named": [
+            19,
+            19,
+            23
+          ]
+        },
+        "compass": {
+          "Kern": [
+            13,
+            13,
+            15
+          ],
+          "SVG": [
+            88,
+            86,
+            90
+          ],
+          "Kern named": [
+            17,
+            17,
+            19
+          ]
+        },
+        "cube": {
+          "Kern": [
+            23,
+            24,
+            25
+          ],
+          "SVG": [
+            95,
+            95,
+            92
+          ],
+          "Kern named": [
+            27,
+            28,
+            29
+          ]
+        },
+        "document": {
+          "Kern": [
+            30,
+            31,
+            31
+          ],
+          "SVG": [
+            91,
+            91,
+            95
+          ],
+          "Kern named": [
+            34,
+            35,
+            35
+          ]
+        },
+        "download": {
+          "Kern": [
+            20,
+            20,
+            21
+          ],
+          "SVG": [
+            85,
+            84,
+            86
+          ],
+          "Kern named": [
+            24,
+            24,
+            25
+          ]
+        },
+        "eye": {
+          "Kern": [
+            17,
+            17,
+            19
+          ],
+          "SVG": [
+            92,
+            90,
+            93
+          ],
+          "Kern named": [
+            21,
+            21,
+            23
+          ]
+        },
+        "filter": {
+          "Kern": [
+            17,
+            17,
+            17
+          ],
+          "SVG": [
+            76,
+            75,
+            81
+          ],
+          "Kern named": [
+            21,
+            21,
+            21
+          ]
+        },
+        "fit": {
+          "Kern": [
+            29,
+            29,
+            29
+          ],
+          "SVG": [
+            89,
+            88,
+            93
+          ],
+          "Kern named": [
+            33,
+            33,
+            33
+          ]
+        },
+        "folder": {
+          "Kern": [
+            16,
+            16,
+            16
+          ],
+          "SVG": [
+            74,
+            73,
+            80
+          ],
+          "Kern named": [
+            20,
+            20,
+            20
+          ]
+        },
+        "heart": {
+          "Kern": [
+            26,
+            26,
+            30
+          ],
+          "SVG": [
+            91,
+            90,
+            72
+          ],
+          "Kern named": [
+            30,
+            30,
+            34
+          ]
+        },
+        "hexagon": {
+          "Kern": [
+            15,
+            15,
+            16
+          ],
+          "SVG": [
+            53,
+            52,
+            52
+          ],
+          "Kern named": [
+            19,
+            19,
+            20
+          ]
+        },
+        "home": {
+          "Kern": [
+            19,
+            19,
+            20
+          ],
+          "SVG": [
+            82,
+            81,
+            85
+          ],
+          "Kern named": [
+            23,
+            23,
+            24
+          ]
+        },
+        "layers": {
+          "Kern": [
+            18,
+            19,
+            23
+          ],
+          "SVG": [
+            97,
+            97,
+            89
+          ],
+          "Kern named": [
+            22,
+            23,
+            27
+          ]
+        },
+        "lightning": {
+          "Kern": [
+            15,
+            15,
+            16
+          ],
+          "SVG": [
+            53,
+            52,
+            52
+          ],
+          "Kern named": [
+            19,
+            19,
+            20
+          ]
+        },
+        "lock": {
+          "Kern": [
+            25,
+            25,
+            27
+          ],
+          "SVG": [
+            105,
+            103,
+            108
+          ],
+          "Kern named": [
+            29,
+            29,
+            31
+          ]
+        },
+        "more": {
+          "Kern": [
+            17,
+            17,
+            19
+          ],
+          "SVG": [
+            69,
+            66,
+            76
+          ],
+          "Kern named": [
+            21,
+            21,
+            23
+          ]
+        },
+        "pause": {
+          "Kern": [
+            21,
+            22,
+            22
+          ],
+          "SVG": [
+            53,
+            53,
+            57
+          ],
+          "Kern named": [
+            25,
+            26,
+            26
+          ]
+        },
+        "pin": {
+          "Kern": [
+            23,
+            23,
+            24
+          ],
+          "SVG": [
+            104,
+            102,
+            101
+          ],
+          "Kern named": [
+            27,
+            27,
+            28
+          ]
+        },
+        "play": {
+          "Kern": [
+            7,
+            7,
+            9
+          ],
+          "SVG": [
+            45,
+            44,
+            45
+          ],
+          "Kern named": [
+            11,
+            11,
+            13
+          ]
+        },
+        "search": {
+          "Kern": [
+            10,
+            10,
+            10
+          ],
+          "SVG": [
+            79,
+            77,
+            85
+          ],
+          "Kern named": [
+            14,
+            14,
+            14
+          ]
+        },
+        "send": {
+          "Kern": [
+            13,
+            14,
+            15
+          ],
+          "SVG": [
+            79,
+            79,
+            80
+          ],
+          "Kern named": [
+            17,
+            18,
+            19
+          ]
+        },
+        "signal": {
+          "Kern": [
+            21,
+            21,
+            22
+          ],
+          "SVG": [
+            95,
+            93,
+            96
+          ],
+          "Kern named": [
+            25,
+            25,
+            26
+          ]
+        },
+        "stop": {
+          "Kern": [
+            7,
+            7,
+            8
+          ],
+          "SVG": [
+            49,
+            48,
+            55
+          ],
+          "Kern named": [
+            11,
+            11,
+            12
+          ]
+        },
+        "sun": {
+          "Kern": [
+            42,
+            42,
+            45
+          ],
+          "SVG": [
+            127,
+            125,
+            120
+          ],
+          "Kern named": [
+            46,
+            46,
+            49
+          ]
+        },
+        "toggle": {
+          "Kern": [
+            21,
+            21,
+            21
+          ],
+          "SVG": [
+            74,
+            72,
+            81
+          ],
+          "Kern named": [
+            24,
+            24,
+            25
+          ]
+        },
+        "trend": {
+          "Kern": [
+            19,
+            19,
+            20
+          ],
+          "SVG": [
+            81,
+            80,
+            81
+          ],
+          "Kern named": [
+            22,
+            22,
+            24
+          ]
+        },
+        "volume": {
+          "Kern": [
+            30,
+            31,
+            30
+          ],
+          "SVG": [
+            99,
+            99,
+            97
+          ],
+          "Kern named": [
+            34,
+            35,
+            34
+          ]
+        }
+      },
+      "solid": {
+        "brick": {
+          "Kern": [
+            7,
+            7,
+            4
+          ],
+          "OBJ": [
+            159,
+            159,
+            99
+          ],
+          "Kern named": [
+            11,
+            11,
+            8
+          ]
+        },
+        "channel": {
+          "Kern": [
+            36,
+            36,
+            19
+          ],
+          "OBJ": [
+            351,
+            351,
+            219
+          ],
+          "Kern named": [
+            40,
+            40,
+            23
+          ]
+        },
+        "cross": {
+          "Kern": [
+            52,
+            52,
+            27
+          ],
+          "OBJ": [
+            543,
+            543,
+            339
+          ],
+          "Kern named": [
+            56,
+            56,
+            31
+          ]
+        },
+        "cube": {
+          "Kern": [
+            3,
+            3,
+            2
+          ],
+          "OBJ": [
+            159,
+            159,
+            99
+          ],
+          "Kern named": [
+            7,
+            7,
+            6
+          ]
+        },
+        "diamond": {
+          "Kern": [
+            32,
+            32,
+            21
+          ],
+          "OBJ": [
+            159,
+            159,
+            107
+          ],
+          "Kern named": [
+            36,
+            36,
+            25
+          ]
+        },
+        "house": {
+          "Kern": [
+            24,
+            24,
+            13
+          ],
+          "OBJ": [
+            207,
+            207,
+            129
+          ],
+          "Kern named": [
+            28,
+            28,
+            17
+          ]
+        },
+        "octagon": {
+          "Kern": [
+            36,
+            36,
+            19
+          ],
+          "OBJ": [
+            351,
+            351,
+            219
+          ],
+          "Kern named": [
+            40,
+            40,
+            23
+          ]
+        },
+        "slant": {
+          "Kern": [
+            19,
+            19,
+            14
+          ],
+          "OBJ": [
+            159,
+            159,
+            105
+          ],
+          "Kern named": [
+            23,
+            23,
+            18
+          ]
+        },
+        "stairs": {
+          "Kern": [
+            36,
+            36,
+            19
+          ],
+          "OBJ": [
+            351,
+            351,
+            219
+          ],
+          "Kern named": [
+            40,
+            40,
+            23
+          ]
+        },
+        "wedge": {
+          "Kern": [
+            13,
+            13,
+            9
+          ],
+          "OBJ": [
+            111,
+            111,
+            71
+          ],
+          "Kern named": [
+            17,
+            17,
+            13
+          ]
+        }
+      },
+      "path": {
+        "chevrons": {
+          "Kern": [
+            25,
+            25,
+            29
+          ],
+          "G-code": [
+            65,
+            65,
+            65
+          ],
+          "Kern named": [
+            29,
+            29,
+            33
+          ]
+        },
+        "coil": {
+          "Kern": [
+            24,
+            24,
+            29
+          ],
+          "G-code": [
+            56,
+            56,
+            56
+          ],
+          "Kern named": [
+            28,
+            28,
+            33
+          ]
+        },
+        "cross": {
+          "Kern": [
+            17,
+            17,
+            14
+          ],
+          "G-code": [
+            30,
+            30,
+            30
+          ],
+          "Kern named": [
+            21,
+            21,
+            18
+          ]
+        },
+        "grid": {
+          "Kern": [
+            77,
+            77,
+            67
+          ],
+          "G-code": [
+            124,
+            124,
+            124
+          ],
+          "Kern named": [
+            81,
+            81,
+            71
+          ]
+        },
+        "pulse": {
+          "Kern": [
+            49,
+            49,
+            44
+          ],
+          "G-code": [
+            79,
+            79,
+            79
+          ],
+          "Kern named": [
+            53,
+            53,
+            48
+          ]
+        },
+        "ribbon": {
+          "Kern": [
+            35,
+            36,
+            42
+          ],
+          "G-code": [
+            97,
+            97,
+            97
+          ],
+          "Kern named": [
+            39,
+            40,
+            46
+          ]
+        },
+        "square": {
+          "Kern": [
+            9,
+            9,
+            8
+          ],
+          "G-code": [
+            25,
+            25,
+            25
+          ],
+          "Kern named": [
+            13,
+            13,
+            12
+          ]
+        },
+        "star": {
+          "Kern": [
+            20,
+            20,
+            23
+          ],
+          "G-code": [
+            61,
+            61,
+            61
+          ],
+          "Kern named": [
+            24,
+            24,
+            27
+          ]
+        },
+        "terraces": {
+          "Kern": [
+            32,
+            32,
+            32
+          ],
+          "G-code": [
+            55,
+            55,
+            55
+          ],
+          "Kern named": [
+            36,
+            36,
+            36
+          ]
+        },
+        "triangle": {
+          "Kern": [
+            10,
+            10,
+            10
+          ],
+          "G-code": [
+            28,
+            28,
+            28
+          ],
+          "Kern named": [
+            14,
+            14,
+            14
+          ]
+        },
+        "wave": {
+          "Kern": [
+            40,
+            41,
+            37
+          ],
+          "G-code": [
+            74,
+            74,
+            74
+          ],
+          "Kern named": [
+            44,
+            45,
+            41
+          ]
+        },
+        "wireframe": {
+          "Kern": [
+            52,
+            52,
+            45
+          ],
+          "G-code": [
+            70,
+            70,
+            70
+          ],
+          "Kern named": [
+            56,
+            56,
+            49
+          ]
+        }
+      }
+    },
+    "icons": {
+      "add": {
+        "body": "!M0412H20M1204V20",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 12H20M12 4V20\"/></svg>"
+      },
+      "archive": {
+        "body": "!M0408V20H20V08M0912H15M0204H22V08H02Z",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 8V20H20V8M9 12H15M2 4H22V8H2Z\"/></svg>"
+      },
+      "bookmark": {
+        "body": "f!M0503H19V21L12160521Z",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M5 3H19V21L12 16 5 21Z\"/></svg>"
+      },
+      "check": {
+        "body": "!M031209182106",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 12 9 18 21 6\"/></svg>"
+      },
+      "cloud": {
+        "body": "!M0719C011901100610070218031811231123191819Z",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 19C1 19 1 10 6 10 7 2 18 3 18 11 23 11 23 19 18 19Z\"/></svg>"
+      },
+      "code": {
+        "body": "!M070702120717M170722121717M14041020",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 7 2 12 7 17M17 7 22 12 17 17M14 4 10 20\"/></svg>"
+      },
+      "compass": {
+        "body": "!O121210|!P0816101016081414",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M8 16 10 10 16 8 14 14Z\"/></svg>"
+      },
+      "cube": {
+        "body": "!M12022107V17L12220317V07ZM030712122107M1212V22",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22\"/></svg>"
+      },
+      "document": {
+        "body": "!M0502H14L1907V22H05ZM1402V07H19M0912H15M0916H13",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 2H14L19 7V22H5ZM14 2V7H19M9 12H15M9 16H13\"/></svg>"
+      },
+      "download": {
+        "body": "!M1203V15M071012151710M0316V20H21V16",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3V15M7 10 12 15 17 10M3 16V20H21V16\"/></svg>"
+      },
+      "eye": {
+        "body": "!M0212Q1200221212240212Z|!O121203",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2 12Q12 0 22 12 12 24 2 12Z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg>"
+      },
+      "filter": {
+        "body": "!M0304H21L1412V18L1021V12Z",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4H21L14 12V18L10 21V12Z\"/></svg>"
+      },
+      "fit": {
+        "body": "!M0309V03H09M1503H21V09M2115V21H15M0921H03V15",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15\"/></svg>"
+      },
+      "folder": {
+        "body": "!M0304H09L1207H21V19H03Z",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4H9L12 7H21V19H3Z\"/></svg>"
+      },
+      "heart": {
+        "body": "fae304a!M1221C112002140209020309021207150222032209221413201221Z",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"#ae304a\"><path d=\"M12 21C11 20 2 14 2 9 2 3 9 2 12 7 15 2 22 3 22 9 22 14 13 20 12 21Z\"/></svg>"
+      },
+      "hexagon": {
+        "body": "f!M02120703H17L22121721H07Z",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M2 12 7 3H17L22 12 17 21H7Z\"/></svg>"
+      },
+      "home": {
+        "body": "!M031112032111V21H15V14H09V21H03Z",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 11 12 3 21 11V21H15V14H9V21H3Z\"/></svg>"
+      },
+      "layers": {
+        "body": "!M0208120322081213ZM021212172212M021612212216",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2 8 12 3 22 8 12 13ZM2 12 12 17 22 12M2 16 12 21 22 16\"/></svg>"
+      },
+      "lightning": {
+        "body": "f!M14010414H10L09232009H14Z",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M14 1 4 14H10L9 23 20 9H14Z\"/></svg>"
+      },
+      "lock": {
+        "body": "!R0410161102|!M0710V07C070117011707V10M1215V17",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4\" y=\"10\" width=\"16\" height=\"11\" rx=\"2\"/><path d=\"M7 10V7C7 1 17 1 17 7V10M12 15V17\"/></svg>"
+      },
+      "more": {
+        "body": "f!O041202|f!O121202|f!O201202",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><circle cx=\"4\" cy=\"12\" r=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><circle cx=\"20\" cy=\"12\" r=\"2\"/></svg>"
+      },
+      "pause": {
+        "body": "f!M0504H10V20H05ZM1404H19V20H14Z",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M5 4H10V20H5ZM14 4H19V20H14Z\"/></svg>"
+      },
+      "pin": {
+        "body": "!M1222Q04150410C040020002010Q20151222Z|!O121003",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 22Q4 15 4 10C4 0 20 0 20 10Q20 15 12 22Z\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/></svg>"
+      },
+      "play": {
+        "body": "f!P060321120621",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M6 3 21 12 6 21Z\"/></svg>"
+      },
+      "search": {
+        "body": "!O101007|!M15152121",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"10\" cy=\"10\" r=\"7\"/><path d=\"M15 15 21 21\"/></svg>"
+      },
+      "send": {
+        "body": "!M0203221202210612ZM0612H15",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2 3 22 12 2 21 6 12ZM6 12H15\"/></svg>"
+      },
+      "signal": {
+        "body": "!M0415Q12072015M0111Q12002311|f!O121802",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M4 15Q12 7 20 15M1 11Q12 0 23 11\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"12\" cy=\"18\" r=\"2\"/></svg>"
+      },
+      "stop": {
+        "body": "f!R0404161603",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"3\"/></svg>"
+      },
+      "sun": {
+        "body": "!O121205|!M1202V04M2012H22M1220V22M0212H04M05050606M18061905M18181919M05190618",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"5\"/><path d=\"M12 2V4M20 12H22M12 20V22M2 12H4M5 5 6 6M18 6 19 5M18 18 19 19M5 19 6 18\"/></svg>"
+      },
+      "toggle": {
+        "body": "@32 20f1858d0!R0101301809|ffff!O221006",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 20\"><rect x=\"1\" y=\"1\" width=\"30\" height=\"18\" rx=\"9\" fill=\"#1858d0\"/><circle cx=\"22\" cy=\"10\" r=\"6\" fill=\"#fff\"/></svg>"
+      },
+      "trend": {
+        "body": "@32 20!M0316110817142902M2202H29V09",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 20\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 16 11 8 17 14 29 2M22 2H29V9\"/></svg>"
+      },
+      "volume": {
+        "body": "!M0309H07L1304V20L0715H03ZM1709Q20121715M2006Q24122018",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#000\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 9H7L13 4V20L7 15H3ZM17 9Q20 12 17 15M20 6Q24 12 20 18\"/></svg>"
+      }
+    }
+  },
   "cli": {
     "sum": {
       "Kern": {

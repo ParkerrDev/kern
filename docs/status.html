@@ -23,11 +23,12 @@
   <main class="container" id="content">
     <div class="eyebrow"><i></i>Contract 0.1.0 <b>/</b> M0 open</div>
     <h1>Acceptance ledger<span>.</span></h1>
-    <p>Scoring hasn’t started. The contract lists 18 targets for the first milestone and 11 separate research goals. The <a href="./#benchmarks">exploratory measurements</a> count toward neither.</p>
+    <p>Scoring hasn’t started. The contract lists 18 targets for the first milestone and 11 research targets. The <a href="#goals">project goals</a> also cover the Rune rewrite, desktop platforms and compact formats. The <a href="./#benchmarks">public measurements</a> remain exploratory.</p>
     <div class="filters">
       <label>Inventory
         <select id="group">
           <option value="targets">Targets</option>
+          <option value="goals" disabled>Project goals</option>
           <option value="comparators">Comparators</option>
           <option value="requirements">Requirements</option>
           <option value="laws">Formal laws</option>
@@ -40,7 +41,7 @@
       <label>Status
         <select id="state">
           <option value="">All states</option>
-          <option>BLOCKED</option><option>NOT_RUN</option><option>PASS</option>
+          <option>OPEN</option><option>BLOCKED</option><option>NOT_RUN</option><option>PASS</option>
           <option>FAIL</option><option>INCONCLUSIVE</option><option>NOT_APPLICABLE</option>
         </select>
       </label>
@@ -48,7 +49,7 @@
     </div>
     <div class="ledgerbar">
       <span role="status" id="count">Loading inventory…</span>
-      <a href="ledger.json" download>Download JSON</a>
+      <a href="ledger.json" download id="download">Download JSON</a>
     </div>
     <noscript>Open the JSON file above to see the complete ledger.</noscript>
     <div id="entries"></div>
