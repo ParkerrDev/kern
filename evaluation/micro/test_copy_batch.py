@@ -18,13 +18,18 @@ class Copies(TestCase):
             (path/"current_copy.bin").write_bytes(b"body")
             with self.assertRaises(ValueError):
                 copies.retained(path/"reject", path)
-            with patch.object(copies, "CONTROL_IMAGE", copies.digest(b"header-body")), \
-                 patch.object(copies, "CONTROL_CODE", copies.digest(b"body")):
-                self.assertEqual(copies.retained(path/"good", path), b"body")
+            pins = {"old": (copies.digest(b"header-body"), copies.digest(b"body")),
+                    "other": (copies.digest(b"header-tail"), copies.digest(b"tail"))}
+            with patch.dict(copies.CONTROLS, pins, clear=True):
+                self.assertEqual(copies.retained(path/"good", path), ("old", b"body"))
+                self.assertEqual(copies.retained_name(b"header-tail", b"tail"), "other")
                 self.assertEqual((path/"good/previous_copy.bin").read_bytes(), b"body")
                 (path/"current_copy.bin").write_bytes(b"tail")
                 with self.assertRaises(ValueError):
                     copies.retained(path/"reject", path)
+            with patch.dict(copies.CONTROLS, {"dup": (copies.digest(b"aa"), copies.digest(b"a"))}):
+                with self.assertRaises(ValueError):
+                    copies.retained_name(b"aa", b"a")
         with self.assertRaises(ValueError):
             copies.plan(3, "unknown")
 

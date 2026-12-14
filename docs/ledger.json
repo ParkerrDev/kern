@@ -27836,7 +27836,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "a3c5d41f86571abb843f5c867c1c7eff1494682c4fa23a7f64ea68da3c510e22"
+      "sha256": "fdfa0ce7588f910faa6d0aeeb50cfdb527f0c7f49f8e39baeba2f32812b8c201"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -29301,7 +29301,7 @@
     "sliceGuard": {
       "label": "Protected slice checks",
       "path": "tests/slices.c",
-      "sha256": "ed912c190740d0a70b3db5887650c0e09801943cdaf6085ea748a75cd896e789"
+      "sha256": "b2ef1d21900617347f8db2214dbb26df54c6baf090247167a3dd6d0fae54b37c"
     },
     "sliceTests": {
       "label": "Assembly and language checks",
@@ -29326,7 +29326,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "e6606b379bf0de3c945ce8f9a7ace923c56e0ded888e692958be96119cb15920"
+      "sha256": "69d24cec1fa5e53ada1896111533e72f6b5ea608d0282222175d5470b7c2c729"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -29371,7 +29371,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "5b3c369e96a088cbc3b4fb2833865570b7bf5da169a96bb1b228abf1a7aabd98"
+      "sha256": "9d8b20e0b135c6de67345aeabfc971cf0573c91149b988506a4d2a1fffa7ce41"
     },
     "microBench": {
       "label": "192 paired intervals",
@@ -30066,7 +30066,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "e6606b379bf0de3c945ce8f9a7ace923c56e0ded888e692958be96119cb15920"
+      "sha256": "69d24cec1fa5e53ada1896111533e72f6b5ea608d0282222175d5470b7c2c729"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",

@@ -25,11 +25,11 @@ python3 -B -m evaluation.micro.copy_batch --replay build/copies
 python3 -B -m evaluation.micro.copy_intervals build/copies
 ```
 
-To compare directly with the SSE2 helper in `f33782d`, run the original
-collection there first. Add `--previous PATH` when collecting with the
-new compiler, where PATH is the earlier batch directory. The runner
-checks both the retained CPU image and the embedded helper against
-their pinned hashes, then copies both into the new result. Replay
+Use `--previous PATH` to compare against a retained batch directory
+from the SSE2 implementation in `f33782d` or the first AVX implementation
+in `bfb2988`. The runner identifies the control by its pair of pinned
+CPU image and helper hashes, requires exactly one copy of the helper
+in the image, and copies both into the new result. Replay
 requires only the new directory. The warm batches amortize dispatch
 across calls and do not measure short-lived tasks separately.
 

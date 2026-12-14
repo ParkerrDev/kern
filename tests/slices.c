@@ -433,8 +433,17 @@ static int moves(void) {
     if (copy_hint || shift(base,PAGE,0,PAGE)) return 71;
     Word offset=copy_hint;
     if (offset>>32 || shift(base,0,1,31) || shift(base,1,0,8192) ||
-        shift(base,1,0,128) || shift(base,0,1,767) ||
+        shift(base,1,0,32) || shift(base,1,0,128) || shift(base,1,0,512) ||
+        shift(base,0,1,128) || shift(base,0,1,767) ||
         copy_plain(base,512,1,base,512,0,257) || copy_hint!=offset) return 77;
+    // Check dispatch on both sides of each tail boundary.
+    Word charged=0;
+    for (Word n=512; n<768; ++n) {
+        if (n%64>=32) charged+=n;
+        if (shift(base,1,0,n) || shift(base,0,1,n) ||
+            copy_hint!=(offset|(charged<<32))) return 80;
+    }
+    copy_hint=offset;
     // Stay 64 bytes below the threshold, then cross it in two steps.
     for (Word i=1; i<=64; ++i) {
         if (shift(base,3,0,8191) || copy_hint!=(offset|((i*8191)<<32))) return 78;
@@ -455,7 +464,11 @@ static int moves(void) {
                 shift(end-n-gap,gap,0,n) || shift(end-n-gap,0,gap,n)) return 69;
         }
     }
-    const Word sizes[]={511,512,513,767,768,769,895,896,897,1023,1024,1025,1151,1152,1153,4095,4096,4097,8191,8192,8193,PAGE-1,PAGE,PAGE+1,PAGE+4096,PAGE+4097};
+    const Word sizes[]={
+        383,384,385,391,392,393,399,400,401,431,432,433,447,448,449,511,512,513,
+        767,768,769,895,896,897,1023,1024,1025,1151,1152,1153,4095,4096,4097,
+        8191,8192,8193,PAGE-1,PAGE,PAGE+1,PAGE+4096,PAGE+4097
+    };
     for (Word i=0; i<sizeof sizes/sizeof *sizes; ++i) {
         Word n=sizes[i];
         // Vary the distance through adjacency and a one-byte overlap.

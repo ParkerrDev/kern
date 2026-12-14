@@ -221,7 +221,11 @@ direction gives that result, even when the ranges overlap. For disjoint
 ranges, any list of early single-byte copies at valid offsets leaves the
 final result unchanged. A saved final vector can overlap the copied
 prefix if the two together cover the destination. Separate lemmas bound
-the alignment prefix, page step and final loop. For AVX, `ends` and
+the alignment prefix, page step and final loop. For descending tails,
+`reverseWindow` proves that the high vectors leave one to sixteen bytes
+and that restoring the saved low vector completes the copy. For AVX,
+`groupOrder` establishes which side of the first aligned group holds
+the saved 128-byte window. The `ends` and
 `middle` prove that restoring two saved windows covers the copy, including
 their intersection. `alignedGroups` bounds the last group after rounding
 the interior up to a multiple of 128 bytes. The model assumes nonwrapping

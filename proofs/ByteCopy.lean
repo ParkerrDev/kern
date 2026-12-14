@@ -124,6 +124,24 @@ theorem middle (m : Memory) (dst src n front back first count : Nat)
   repeat' split
   all_goals first | rfl | omega | congr 1 <;> omega
 
+/- The descending tail leaves between one and sixteen low bytes.
+   Restore the saved first vector after all complete high vectors. -/
+theorem reverseWindow (m : Memory) (dst src n : Nat) (enough : 16 ≤ n) :
+    let count := ((n-1)/16)*16
+    let first := n-count
+    0 < first ∧ first ≤ 16 ∧ first+count = n ∧
+      saved m (move m (dst+first) (src+first) count) dst src n 16 0 =
+        move m dst src n := by
+  dsimp only
+  refine ⟨by omega, by omega, by omega, ?_⟩
+  apply middle <;> omega
+
+/- Compare the saved 128-byte window with the first aligned group.
+   Each valid peel gives a strict ordering, even at the cutoff. -/
+theorem groupOrder (dst n peel : Nat) (large : 256 < n) (gap : peel < 32) :
+    dst + peel < dst + n - 128 ∧ dst < dst + n - 128 - peel := by
+  omega
+
 /- Measure from the end used to begin the loop, in either direction.
    Even the last rounded group stays inside the validated span. -/
 theorem alignedGroups (n peel : Nat) (large : 256 < n) (gap : peel < 32) :

@@ -39,13 +39,17 @@ def schedule(seed):
             yield block, n, kind, by_case[n, kind][block]
 
 
-# f33782d, the last checked-copy implementation before AVX dispatch.
-CONTROL_IMAGE = "1e4efcda10944e43b9a092085e6b2ccd03202073530ebd2661bb6e9dcd81201c"
-CONTROL_CODE = "4751338097269db36c0714e8fee35697eba842400f2de447c1b909409e0a89fa"
+# Retained process images and the exact copy helpers in those images.
+CONTROLS = {
+    "f33782d": ("1e4efcda10944e43b9a092085e6b2ccd03202073530ebd2661bb6e9dcd81201c",
+                "4751338097269db36c0714e8fee35697eba842400f2de447c1b909409e0a89fa"),
+    "bfb2988": ("309ac7cb36026c1d38580a042519c74d4276f9071fec62659311e2d4f6ad4124",
+                "135e48fa114b58017014b064940f94cbb26afdbc704d1ffca89ab216208add83"),
+}
 
 
 def plan(seed, control="edges"):
-    require(control in ("edges","f33782d"), "unknown copy control")
+    require(control=="edges" or control in CONTROLS, "unknown copy control")
     sources = ("copy_batch.py", "copy_batch.c", "history/edges-images.json",
                "images.py", "../stats/timings.py", "../../native/task/runtime.s")
     return dict(seed=seed, control=control, warmups=WARMUPS, blocks=BLOCKS, sizes=list(SIZES), kinds=list(KINDS),
@@ -77,20 +81,26 @@ def archived(folder):
         return extract(folder, Path(tmp), "previous_copy", previous)
 
 
+def retained_name(image, code):
+    pair = digest(image), digest(code)
+    matches = [key for key, pins in CONTROLS.items() if pins==pair]
+    require(len(matches)==1 and image.count(code)==1, "wrong retained control")
+    return matches[0]
+
+
 def retained(folder, prior):
     image = (prior/"process/Kern/program").read_bytes()
     code = (prior/"current_copy.bin").read_bytes()
-    require(digest(image)==CONTROL_IMAGE and digest(code)==CONTROL_CODE and image.count(code)==1,
-            "wrong retained control")
+    control = retained_name(image, code)
     path = folder/"previous/process/Kern/program"
     path.parent.mkdir(parents=True)
     path.write_bytes(image)
     (folder/"previous_copy.bin").write_bytes(code)
-    return code
+    return control, code
 
 
 def build(folder, prior=None):
-    previous_code = archived(folder) if prior is None else retained(folder, prior)
+    control, previous_code = ("edges", archived(folder)) if prior is None else retained(folder, prior)
     assembly = [".intel_syntax noprefix", ".text"]
     current = images.build(folder, "process", "Kern").read_bytes()
     current_code = extract(folder, PROJECT, "current_copy", current)
@@ -104,6 +114,7 @@ def build(folder, prior=None):
     subprocess.run(["as", "--64", "helpers.s", "-o", "helpers.o"], cwd=folder, check=True, timeout=15)
     subprocess.run(["clang", *FLAGS, ROOT/"copy_batch.c", "helpers.o", "-o", "batch"],
                    cwd=folder, check=True, timeout=30)
+    return control
 
 
 def identity(folder):
@@ -115,9 +126,8 @@ def identity(folder):
 def collect(folder, cpu, seed, prior=None):
     require(cpu in os.sched_getaffinity(0), "CPU outside affinity")
     folder.mkdir(parents=True)
-    control = "edges" if prior is None else "f33782d"
+    control = build(folder, prior)
     spec = plan(seed, control)
-    build(folder, prior)
     builds = identity(folder)
     data = "".join(f"{b} {n} {k} {i}\n" for b, n, k, order in schedule(seed) for i in order)
     tools = {t: digest(Path(shutil.which(t)).read_bytes()) for t in ("clang", "as", "ld", "objcopy")}
@@ -164,9 +174,10 @@ def summarize(folder):
             and len(host["affinity"])==1 and host["affinity"]==record["observer"]["target_cpus"],
             "wrong platform or incomplete capture")
     control = meta["plan"]["control"]
-    if control=="f33782d":
-        require(meta["images"]["previous/process/Kern/program"]==CONTROL_IMAGE
-                and meta["images"]["previous_copy.bin"]==CONTROL_CODE, "changed control")
+    if control!="edges":
+        image = (folder/"previous/process/Kern/program").read_bytes()
+        code = (folder/"previous_copy.bin").read_bytes()
+        require(retained_name(image, code)==control, "changed control")
     require(meta["plan"]==plan(seed, control) and meta["images"]==identity(folder)
             and meta["samples"]==digest(raw), "changed inputs or results")
     expected = [f"{n}/{k}/{p}" for n in SIZES for k in KINDS for p in PROGRAMS[1:]]
@@ -181,7 +192,7 @@ def main():
     action.add_argument("--out", type=Path)
     action.add_argument("--replay", type=Path)
     parser.add_argument("--cpu", type=int)
-    parser.add_argument("--previous", type=Path, help="retained f33782d copy batch directory")
+    parser.add_argument("--previous", type=Path, help="retained copy batch for f33782d, bfb2988")
     parser.add_argument("--seed", type=int, default=20261214)
     args = parser.parse_args()
     if args.out:

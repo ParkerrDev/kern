@@ -139,24 +139,26 @@ tx_copybytes:
     lea rsi,[rcx+r9]
     cmp rdi,rsi
     je .Lcopy_done
-    # The 128-byte SSE2 loop avoids extra stores on short overlaps.
-    lea rax,[r10-128]
-    cmp rax,768-128
+    # Keep the biased length in RAX for the second range test.
+    # Short overlaps can bypass feature dispatch in either direction.
+    lea rax,[r10-32]
+    cmp rax,768-32
     jae .Lcopy_class
     mov rdx,rdi
     sub rdx,rsi
     mov rcx,r10
     cmp rdx,r10
-    jb .Lcopy_back
+    jb .Lcopy_right
     neg rdx
     cmp rdx,r10
-    jb .Lcopy_forward
+    jae .Lcopy_class
+    cmp ecx,128
+    jae .Lcopy_forward
 .Lcopy_class:
     # Only repeated short and medium copies pay for feature detection.
     # The low four private bytes hold a task-relative destination.
     # The high half counts eligible bytes until 512 KiB. The final
     # signed values are -2 for SSE2 and -1 for AVX. No workers share it.
-    lea rax,[r10-32]
     cmp rax,8192-32
     jae .Lcopy_plain
     test r11,r11
@@ -233,7 +235,6 @@ tx_copybytes:
     mov r9,rdi
     lea r8,[rdi+r10-128]
     and r8,-32
-    mov rcx,-128
     lea rdi,[rdi+r10-32]
 .Lcopy_saved:
     mov rax,r9
@@ -244,11 +245,11 @@ tx_copybytes:
     vmovdqu ymm7,[rax+96]
     mov rsi,r8
     sub rsi,rdx
+    # The saved 128-byte window is above the first forward group
+    # or below the first backward group. Their order selects the loop.
     mov rax,r9
     sub rax,r8
-    cqo
-    xor rax,rdx
-    sub rax,rdx
+    jb .Lcopy_desc
 .Lcopy_vectors:
     .irp lane,0,1,2,3
         vmovdqu ymm\lane,[rsi+32*\lane]
@@ -260,6 +261,7 @@ tx_copybytes:
     add r8,rcx
     sub rax,128
     ja .Lcopy_vectors
+.Lcopy_edges:
     vmovdqu [r9],ymm4
     vmovdqu [r9+32],ymm5
     vmovdqu [r9+64],ymm6
@@ -381,14 +383,55 @@ tx_copybytes:
     add rdi,128
     sub rsi,rcx
     sub rdi,rcx
+    # The restored tail is below 128. Only a direct entry from
+    # the initial overlap check can still need feature dispatch.
+.Lcopy_right:
+    cmp ecx,512
+    jb .Lcopy_narrow
+    # From 512 through 767 bytes the 128-byte loop can leave one
+    # 64-byte group. When the rest is below 32 bytes, at most one
+    # descending vector precedes the saved low vector. Otherwise
+    # offer the copy to the AVX path.
+    test ecx,32
+    jz .Lcopy_back
+    jmp .Lcopy_class
+.Lcopy_narrow:
+    cmp ecx,64
+    jb .Lcopy_tail
+.Lcopy_short_back:
+    sub ecx,64
+    .irp lane,3,2,1,0
+        movdqu xmm\lane,[rsi+rcx+16*\lane]
+    .endr
+    .irp lane,3,2,1,0
+        movdqu [rdi+rcx+16*\lane],xmm\lane
+    .endr
+    cmp ecx,64
+    jae .Lcopy_short_back
 .Lcopy_tail:
     cmp rcx,16
     jb .Lcopy_bytes
+    # Save the low vector before a descending store can cover it.
+    # Stop when at most 16 bytes remain, including an exact group.
+    movdqu xmm1,[rsi]
+.Lcopy_tail_move:
     sub rcx,16
+    jbe .Lcopy_tail_first
     movdqu xmm0,[rsi+rcx]
     movdqu [rdi+rcx],xmm0
-    jmp .Lcopy_tail
+    jmp .Lcopy_tail_move
+.Lcopy_tail_first:
+    movdqu [rdi],xmm1
+    jmp .Lcopy_done
 .Lcopy_bytes:
+    cmp ecx,8
+    jb .Lcopy_few
+    mov rax,[rsi]
+    mov rdx,[rsi+rcx-8]
+    mov [rdi],rax
+    mov [rdi+rcx-8],rdx
+    jmp .Lcopy_done
+.Lcopy_few:
     test rcx,rcx
     jz .Lcopy_done
 3:  dec rcx
@@ -396,6 +439,20 @@ tx_copybytes:
     mov [rdi+rcx],al
     jnz 3b
     jmp .Lcopy_done
+
+    # Descend inside each AVX group as well as between groups.
+.Lcopy_desc:
+    .irp lane,3,2,1,0
+        vmovdqu ymm\lane,[rsi+32*\lane]
+    .endr
+    .irp lane,3,2,1,0
+        vmovdqa [r8+32*\lane],ymm\lane
+    .endr
+    add rsi,-128
+    add r8,-128
+    cmp r8,r9
+    ja .Lcopy_desc
+    jmp .Lcopy_edges
 tx_copybytes_end:
 
 .macro tx_byte_range error

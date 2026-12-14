@@ -105,15 +105,22 @@ starts inside the source at a higher address, copy from high addresses
 to low. Otherwise copy forward.
 
 Each block loads all its source bytes before its first store. AArch64
-copies groups of 16 bytes and a scalar tail in either direction. For
-lengths from 128 through 767 bytes and for longer overlapping copies,
-the baseline x86-64 path uses 128-byte SSE2 groups. For long overlaps it first aligns the
-destination by copying up to 15 bytes at the starting end. The backward
-tail uses 16-byte groups and individual bytes. For a forward tail of at
-least 16 bytes, save its last 16 bytes before copying earlier groups,
-then write the saved bytes last. This permits the final store to overlap
-the previous one. Shorter forward tails, short forward copies and long
-disjoint copies use `rep movsb` with the direction flag clear.
+copies groups of 16 bytes and a scalar tail in either direction. On x86-64
+a higher overlapping destination uses 64-byte SSE2 groups for copies
+of 32 through 511 bytes. The baseline path otherwise uses 128-byte
+SSE2 groups for copies of 128 through 767 bytes and for longer
+overlaps. For long overlaps it first aligns the destination by copying
+up to 15 bytes at the starting end.
+
+A descending 128-byte loop can leave another 64-byte group. To finish
+a backward copy, save the first 16 bytes when available, move full
+vectors down to the low end and restore the saved vector. For 8
+through 15 remaining bytes, snapshot both eight-byte ends. Shorter
+tails use individual bytes. For a forward tail of at least 16 bytes,
+save its last 16 bytes before moving earlier groups, then write the
+saved bytes last. Either saved vector can overlap the previous store.
+Shorter forward tails, short forward copies and long disjoint copies
+use `rep movsb` with the direction flag clear.
 
 On x86-64, `r11` points to the first private word of task storage or is
 zero for streams and builds with workers. For disjoint ranges of at least
@@ -124,9 +131,12 @@ resolve page faults before the full copy. A repeated offset skips the
 early stores. The full copy always runs regardless of the hint.
 
 The high 32 bits count bytes in copies of 32 through 8,191 bytes between different
-addresses, excluding overlapping ranges of 128 through 767 bytes.
-Those overlaps go straight to the SSE2 loop. At a cumulative 512 KiB
-the helper checks CPUID leaf 1
+addresses. For overlaps with a lower destination, lengths 128 through
+767 bypass the counter and any cached AVX decision. Overlaps with a
+higher destination bypass both from 32 through 511 bytes. From 512
+through 767 they also bypass both when the length modulo 64 is less
+than 32, leaving a short tail after the SSE2 groups. At a cumulative
+512 KiB the helper checks CPUID leaf 1
 for AVX and OSXSAVE, then checks XCR0 for both XMM and YMM state.
 The high half then stays at -2 for the baseline path or -1 for AVX. A null pointer
 always takes the baseline. No feature check runs for a stream or pool.
@@ -136,7 +146,8 @@ before returning. Through 256 bytes it saves one, two or four vectors
 from each end before writing either end. For longer copies it saves the
 first 32 bytes and the last 128 bytes, then copies aligned groups of
 128 bytes forward. A higher overlapping destination reverses the order
-and swaps the two saved widths. Each saved group comes from the original
+both between groups and within each group, and swaps the two saved
+widths. Each saved group comes from the original
 input even if it overlaps an interior group.
 
 ## Worker packets
