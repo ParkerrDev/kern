@@ -907,6 +907,10 @@
           "todoOffline",
           "todoTaskCheck",
           "todoTaskReport",
+          "todoDispatch",
+          "todoStream",
+          "todoSequence",
+          "todoStreamTests",
           "todoTaskCases",
           "monitorProof",
           "sensorProof",
@@ -993,6 +997,10 @@
           "todoOffline",
           "todoTaskCheck",
           "todoTaskReport",
+          "todoDispatch",
+          "todoStream",
+          "todoSequence",
+          "todoStreamTests",
           "todoTaskCases",
           "monitorProof",
           "sensorProof",
@@ -1079,6 +1087,10 @@
           "todoOffline",
           "todoTaskCheck",
           "todoTaskReport",
+          "todoDispatch",
+          "todoStream",
+          "todoSequence",
+          "todoStreamTests",
           "todoTaskCases",
           "monitorProof",
           "sensorProof",
@@ -1165,6 +1177,10 @@
           "todoOffline",
           "todoTaskCheck",
           "todoTaskReport",
+          "todoDispatch",
+          "todoStream",
+          "todoSequence",
+          "todoStreamTests",
           "todoTaskCases",
           "monitorProof",
           "sensorProof",
@@ -1251,6 +1267,10 @@
           "todoOffline",
           "todoTaskCheck",
           "todoTaskReport",
+          "todoDispatch",
+          "todoStream",
+          "todoSequence",
+          "todoStreamTests",
           "todoTaskCases",
           "monitorProof",
           "sensorProof",
@@ -1337,6 +1357,10 @@
           "todoOffline",
           "todoTaskCheck",
           "todoTaskReport",
+          "todoDispatch",
+          "todoStream",
+          "todoSequence",
+          "todoStreamTests",
           "todoTaskCases",
           "monitorProof",
           "sensorProof",
@@ -1423,6 +1447,10 @@
           "todoOffline",
           "todoTaskCheck",
           "todoTaskReport",
+          "todoDispatch",
+          "todoStream",
+          "todoSequence",
+          "todoStreamTests",
           "todoTaskCases",
           "monitorProof",
           "sensorProof",
@@ -1509,6 +1537,10 @@
           "todoOffline",
           "todoTaskCheck",
           "todoTaskReport",
+          "todoDispatch",
+          "todoStream",
+          "todoSequence",
+          "todoStreamTests",
           "todoTaskCases",
           "monitorProof",
           "sensorProof",
@@ -1595,6 +1627,10 @@
           "todoOffline",
           "todoTaskCheck",
           "todoTaskReport",
+          "todoDispatch",
+          "todoStream",
+          "todoSequence",
+          "todoStreamTests",
           "todoTaskCases",
           "monitorProof",
           "sensorProof",
@@ -2990,6 +3026,10 @@
           "todoOffline",
           "todoTaskCheck",
           "todoTaskReport",
+          "todoDispatch",
+          "todoStream",
+          "todoSequence",
+          "todoStreamTests",
           "todoTaskCases",
           "monitorProof",
           "sensorProof",
@@ -6676,6 +6716,10 @@
           "todoOffline",
           "todoTaskCheck",
           "todoTaskReport",
+          "todoDispatch",
+          "todoStream",
+          "todoSequence",
+          "todoStreamTests",
           "todoTaskCases",
           "monitorProof",
           "sensorProof",
@@ -26123,6 +26167,10 @@
           "todoOffline",
           "todoTaskCheck",
           "todoTaskReport",
+          "todoDispatch",
+          "todoStream",
+          "todoSequence",
+          "todoStreamTests",
           "todoTaskCases",
           "monitorProof",
           "sensorProof",
@@ -26212,6 +26260,10 @@
           "todoOffline",
           "todoTaskCheck",
           "todoTaskReport",
+          "todoDispatch",
+          "todoStream",
+          "todoSequence",
+          "todoStreamTests",
           "todoTaskCases",
           "monitorProof",
           "sensorProof",
@@ -26301,6 +26353,10 @@
           "todoOffline",
           "todoTaskCheck",
           "todoTaskReport",
+          "todoDispatch",
+          "todoStream",
+          "todoSequence",
+          "todoStreamTests",
           "todoTaskCases",
           "monitorProof",
           "sensorProof",
@@ -26390,6 +26446,10 @@
           "todoOffline",
           "todoTaskCheck",
           "todoTaskReport",
+          "todoDispatch",
+          "todoStream",
+          "todoSequence",
+          "todoStreamTests",
           "todoTaskCases",
           "monitorProof",
           "sensorProof",
@@ -26479,6 +26539,10 @@
           "todoOffline",
           "todoTaskCheck",
           "todoTaskReport",
+          "todoDispatch",
+          "todoStream",
+          "todoSequence",
+          "todoStreamTests",
           "todoTaskCases",
           "monitorProof",
           "sensorProof",
@@ -26568,6 +26632,10 @@
           "todoOffline",
           "todoTaskCheck",
           "todoTaskReport",
+          "todoDispatch",
+          "todoStream",
+          "todoSequence",
+          "todoStreamTests",
           "todoTaskCases",
           "monitorProof",
           "sensorProof",
@@ -30466,7 +30534,7 @@
     "programGuide": {
       "label": "Native program checks and application proofs",
       "path": "docs/program-replay.md",
-      "sha256": "67858aa858c3a4fce6ceb987f9d03d191f3b3ff11485f35c1b948113b0264ff3"
+      "sha256": "0e1daeb98de600333040bdd5ffd585b7328126fcf37e8fe96878c030cde2f26f"
     },
     "desktopKits": {
       "label": "Shared application archive checks",
@@ -30506,7 +30574,7 @@
     "todoCheck": {
       "label": "Todo kit and proof replay",
       "path": "tools/todo_replay.py",
-      "sha256": "d3f685272ce89aded1cea73613449c55d11f112f5351e4a2110cc7668247761c"
+      "sha256": "0f8862d7bf9a5f34904a383c45f6b309aaeb04aa1048c52177214e3bea6cc986"
     },
     "todoCases": {
       "label": "Altered animation tables and interaction laws",
@@ -30521,7 +30589,7 @@
     "todoDecoder": {
       "label": "Native Todo task instructions and call targets",
       "path": "tools/task_decode.py",
-      "sha256": "f4070e7b2b60961acdffefddf3df07325d36ea1f651fc2c81091c0f48bb68e70"
+      "sha256": "9b251fc8f8182c6fbe0a144fe9db490662e9902b1819997fac49e87662540c31"
     },
     "todoExecution": {
       "label": "Symbolic execution of task procedures",
@@ -30561,12 +30629,12 @@
     "todoBundle": {
       "label": "Build a checked archive for offline replay",
       "path": "tools/todo_bundle.py",
-      "sha256": "bc27848f6bc28b616bd14f7a8896f85e9d32d2aab3091a9e2327f31dbbee3dbf"
+      "sha256": "76c94e38a9063c2bbd92a3860ad7f04fd4da1bdfa406348a65245bb4d58cebec"
     },
     "todoOffline": {
       "label": "Offline Todo replay instructions",
       "path": "docs/todo-offline.md",
-      "sha256": "195a1a460b2ee82b41e008d1712554ad3567ed2d11865a1c3c803592473411fb"
+      "sha256": "b0fd771ab7c83f4fc6612b56d7e4b2f595456e966a64b9da690d125033ead93c"
     },
     "todoUpdate": {
       "label": "Navigation, hit tests and input routing",
@@ -30578,20 +30646,40 @@
       "path": "tools/todo_edits.py",
       "sha256": "df0ba3a21a7d46efa1db83d20ba61a8a9ba4733e8a07481fd896d1a82af68c05"
     },
+    "todoDispatch": {
+      "label": "Event validation and packed replies",
+      "path": "tools/todo_dispatch.py",
+      "sha256": "44a31f4cd0ff91d560967de3a62240d5db3d6d3079d0c56039a5944ea1ba148e"
+    },
+    "todoStream": {
+      "label": "Native event loop and stream callbacks",
+      "path": "tools/todo_stream.py",
+      "sha256": "5bb9e50e56489f41ef5812ef135a1d772abd1c82e54f0bcacd87e5fc9fde45d8"
+    },
+    "todoSequence": {
+      "label": "Successful event prefixes and the first failure",
+      "path": "proofs/TodoStream.lean",
+      "sha256": "da9f88edd49affebecbf867185babb8acee09cf747fa7062115d2b7abb6349d1"
+    },
+    "todoStreamTests": {
+      "label": "Emulated stream transfers and changed event code",
+      "path": "rune/todo/stream_cases.py",
+      "sha256": "6307da3b7474bbd9705f20694f91db88a9474c597c5c44d6a7d1e0582fd7a3b8"
+    },
     "todoTaskCheck": {
-      "label": "Check model, input and edit code in six Todo task kits",
+      "label": "Check model, events, edits and replies in six Todo task kits",
       "path": "tools/todo_task_replay.py",
-      "sha256": "14b2fabb4689b34a22eab9b8066e9d0321b422abbab016f7dcd282a340a7c4ca"
+      "sha256": "d15de7edcb0f7a48ef99fb3fb4c21e8a3c4168b116d64a4bceae16f9be3d83a2"
     },
     "todoTaskReport": {
       "label": "Checked task code and table ranges",
       "path": "docs/proofs/TodoTask.json",
-      "sha256": "4e65596828b11a4ddc37769a5090b090431f7968e4b29940aa361fac40d88179"
+      "sha256": "ae8f488c757dc4ed8fc4e572fb30eb307fb2027895aaaa4d9ffa11640590e26e"
     },
     "todoTaskCases": {
       "label": "Task traces, images and altered native payloads",
       "path": "rune/todo/test_app.py",
-      "sha256": "1d8df9c957c5bb8268e971682d5bf64f416d197067bb069a952f5587685c5817"
+      "sha256": "fd026510b53f0be5cdefeff3a3f9bfb366a5c222f129038e5d168b9ece17f7ec"
     },
     "todoView": {
       "label": "Todo operations",

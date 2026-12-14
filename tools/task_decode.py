@@ -35,6 +35,7 @@ class TaskDecoder(Decoder):
         self.pos = self.region.reject
         self.expect("41ff6708" if self.x86 else "500740f900021fd6")
         self.copies = []
+        self.zero_args = {self.region.cancel}
 
     def sequence(self, encoding):
         return self.eat(bytes.fromhex(encoding))
@@ -94,6 +95,8 @@ class TaskDecoder(Decoder):
         self.expect("498d940f")
         base = extend(self.number(4), 32)
         if not store:
+            if self.sequence("486302"):
+                return "field_i32", base, stride, count, 4
             self.expect("8b02")
             return "field", base, stride, count, 4
         if self.sequence("4863c8"):
@@ -177,7 +180,7 @@ class TaskDecoder(Decoder):
             return "jump", self.target()
         if self.sequence("e8"):
             target = self.target(True)
-            if target == self.region.cancel:
+            if target in self.zero_args:
                 return "call", target, 0
             self.expect("4881c4")
             size = self.number(4)
@@ -202,6 +205,8 @@ class TaskDecoder(Decoder):
         stride = self.arm_const(3)
         self.expect("2208039b")
         if not store:
+            if self.sequence("400080b9"):
+                return "field_i32", base, stride, count, 4
             self.expect("400040b9")
             return "field", base, stride, count, 4
         if self.sequence("037c4093"):
@@ -271,7 +276,7 @@ class TaskDecoder(Decoder):
             return "jump", self.target()
         if word >> 26 == 37:
             target = self.target(True)
-            if target == self.region.cancel:
+            if target in self.zero_args:
                 return "call", target, 0
             adjust = self.number(4)
             require(adjust & 0xffc01fff == 0x9100039c, "bad ARM task cleanup")

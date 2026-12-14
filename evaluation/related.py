@@ -389,7 +389,11 @@ GUIDES = {
     "todoOffline": ("Offline Todo replay instructions", "docs/todo-offline.md"),
     "todoUpdate": ("Navigation, hit tests and input routing", "tools/todo_update.py"),
     "todoEdits": ("Check all row positions and edit effects", "tools/todo_edits.py"),
-    "todoTaskCheck": ("Check model, input and edit code in six Todo task kits", "tools/todo_task_replay.py"),
+    "todoDispatch": ("Event validation and packed replies", "tools/todo_dispatch.py"),
+    "todoStream": ("Native event loop and stream callbacks", "tools/todo_stream.py"),
+    "todoSequence": ("Successful event prefixes and the first failure", "proofs/TodoStream.lean"),
+    "todoStreamTests": ("Emulated stream transfers and changed event code", "rune/todo/stream_cases.py"),
+    "todoTaskCheck": ("Check model, events, edits and replies in six Todo task kits", "tools/todo_task_replay.py"),
     "todoTaskReport": ("Checked task code and table ranges", "docs/proofs/TodoTask.json"),
     "todoTaskCases": ("Task traces, images and altered native payloads", "rune/todo/test_app.py"),
     "todoView": ("Todo operations", "rune/todo/view.kn"),
@@ -671,7 +675,7 @@ PROGRAMS = ["programDecode", "programLogic", "programReplay", "programCases", "p
             "todoRule", "todoLaws", "todoNative", "todoDecoder", "todoEdits",
             "todoExecution", "todoPointer", "todoUpdate", "todoReset", "todoMotion", "todoBounds",
             "todoClock", "todoIntervals", "todoBundle", "todoOffline", "todoTaskCheck", "todoTaskReport",
-            "todoTaskCases"]
+            "todoDispatch", "todoStream", "todoSequence", "todoStreamTests", "todoTaskCases"]
 PORTS = [*PROGRAMS, *MONITORS, "cpu", "portCode", "portLaws", "portProof", "portReplay",
          "wordProof", "wordCode", "wordExample", "bitwiseTests", "maskSpec", "maskX86", "maskArm",
          "moduleReader", "arithmeticProof", "arithmeticCheck", "moduleOdd", "moduleOddLaw",

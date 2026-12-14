@@ -1,8 +1,7 @@
 {
-  "scope": "KSM1 model and all ten Todo updates under the integer, memory and bounded loop model",
+  "scope": "KSM1 event framing, dispatch, ten updates and replies under the integer, memory and stream callback model",
   "excluded": [
-    "dispatch",
-    "stream I/O",
+    "stream callback implementations",
     "drawing",
     "other task code",
     "host",
@@ -140,6 +139,64 @@
           "x86_64-update-navigation.smt2": "181030e878826aa1bdbf228bfb55542037d9929b62dde09e9a26ea606e0ed78e",
           "x86_64-update-invariant.smt2": "60e31189654840d014afaa3af3f804461519dae9ac4e9e0dad7dfa5cfa738c54"
         }
+      },
+      "reply": {
+        "entry": 20690,
+        "end": 21642,
+        "safety_checks": 14,
+        "pure_steps": 0,
+        "stack_bytes": 64,
+        "queries": {
+          "x86_64-reply-domain-empty.smt2": "1feefa35626e4411c589a7d5fdab5b3e46a3f03d2814b9786d80fe36b312e076",
+          "x86_64-reply-domain-limit.smt2": "fb4974152f10104f65e8b81f6bd955ffb03ad0aef8cce04b5dfaaa5b5843be09",
+          "x86_64-reply-domain-clipped.smt2": "d943d17491cb7a0c81470f90150bc39927f24887228eccbbaf61712c7f7d039c",
+          "x86_64-reply-domain-full.smt2": "ab38298cc8e12c49254c346584ed2ae4b74abda1cfc1c0caffda7bb692c04002",
+          "x86_64-reply-domain-unsigned.smt2": "02488a32987f25c498580ed7c399d24d248122ba91b739b2a2f325fb0a885dfb",
+          "x86_64-reply-safety.smt2": "69f11e0b59bdec927fab4f86dfe55d0ec95d77c35cd2513ce26c2ac8d32c6c38",
+          "x86_64-reply-header.smt2": "666600fa40f8fe0d55a759e9599581f28cc88ad53ec92f2dc6d550e75ee8c657",
+          "x86_64-reply-output.smt2": "cc6b29f2e37313f3d10efdf1d124c81c24d0ecf1b2bdea784ff0d8f964b94174"
+        }
+      },
+      "dispatch": {
+        "entry": 21642,
+        "end": 22585,
+        "draw_entry": 18288,
+        "safety_checks": 3,
+        "pure_steps": 0,
+        "stack_bytes": 1352,
+        "queries": {
+          "x86_64-dispatch-domain-uninitialized.smt2": "3cb50740c8d825fa548039402a5cc10a3a858d254df5ab1675dac5d2c9e26579",
+          "x86_64-dispatch-domain-reset.smt2": "e667f39a6e6fe585e07ebcd9aa3674f3b9f8e8cc331dd8b65a8d40743142f098",
+          "x86_64-dispatch-domain-wheel.smt2": "7b5e40ecae8b7f5848c8b7e2103d002ab0e78fee82f38166cf8409910a34d3ea",
+          "x86_64-dispatch-domain-error.smt2": "f08de64293ce740c8e99f2e985acdef6cd9024a7502086181944cbd7beab034b",
+          "x86_64-dispatch-domain-draw.smt2": "9114ab81f57476156a719d2c565210670c1842cefd9662fa325baae45bc07278",
+          "x86_64-dispatch-domain-empty.smt2": "41d02f232a314dac983c0037c28dc3f4f6fb28ff870168dc4f6d16b15cf7c904",
+          "x86_64-dispatch-domain-full.smt2": "f22450ac6567dec7abf1fcd1030a278184114927fd711158aaf5c6a0ecb08a07",
+          "x86_64-dispatch-safety.smt2": "600a43c594ca072ede681ccecdaa9ce69f7494c2042bed98c886ae33807eb118",
+          "x86_64-dispatch-routing.smt2": "f0c0d44a0c195497629829192f5b71b8c68d13dd0bd089eb0a1b7752446bf556",
+          "x86_64-dispatch-effects.smt2": "4dc0258df460ec12651c0b4b1f66bdf115e7ed30bbeed8b389f138bccb65fe64"
+        }
+      },
+      "stream": {
+        "entry": 22585,
+        "loop": 22693,
+        "end": 23038,
+        "safety_checks": 16,
+        "stack_bytes": 1416,
+        "queries": {
+          "x86_64-first-domain-empty.smt2": "27940cb5959fc7cdb04600bc181e6b487cacab27362fc116adfa06ec45c07e50",
+          "x86_64-first-domain-short.smt2": "9dd57cec8203cb2b68c1fe40f1eca96454eb0e495613e7d288c4c6d2d81fdb94",
+          "x86_64-first-domain-more.smt2": "83e604242dd579660a4a93b96683661f0f141ed0702e6c33be1beb1532e1159e",
+          "x86_64-first-domain-stop.smt2": "876e51aff37d5bd864abd3a82ba654215e30217cfb1aebeb4f967b0c72350999",
+          "x86_64-first-safety.smt2": "1f6a3aef3ed14b11f74a7ce1ea2e407d750ca32f549237d6d1fb026ed090ed1b",
+          "x86_64-first-framing.smt2": "9c3ef0fa080523b695cde9abaebc56e65c9e912ed2c7747e76d0b9c0d76473ec",
+          "x86_64-later-domain-empty.smt2": "a67f586e67de9bc2d56c8cc5aa1cc4394f00807881895411e4723f18f49089c3",
+          "x86_64-later-domain-short.smt2": "68bfb7cadaff77ca54fd6cf86c7b50c351aebfe6892a87c6a97dfa2279e81442",
+          "x86_64-later-domain-more.smt2": "051ba85d0d39b17114245d46de2d6a58b724eeecd38062223e2d761d85b17a14",
+          "x86_64-later-domain-stop.smt2": "c76c0320e330c554a8112c143f1fd65e096a3a4234587cc276b194c9f1d6e43a",
+          "x86_64-later-safety.smt2": "db9106d8b2cb7ff1820fadc7d4f8d465b8e61a6074a182b19cd3042e81d5e98e",
+          "x86_64-later-framing.smt2": "4be341ebd59dbce5ff9ef3656355504a0ff26c3f08f6b8a2894d7bcaec5cd6d5"
+        }
       }
     },
     {
@@ -265,6 +322,64 @@
           "aarch64-update-routing.smt2": "fc6b38303a83280637b1ae4f1e7cf58c72e2f664a5625e0c14dc5714a79eaead",
           "aarch64-update-navigation.smt2": "19edb63ba91042f16481a3c93449273901b46341531f2a3b3fe6e22d8ad643bc",
           "aarch64-update-invariant.smt2": "c32e613639a465c91ea52c63b28edc812334df9ef3e3ccf8df738356c7b6b2f3"
+        }
+      },
+      "reply": {
+        "entry": 30748,
+        "end": 32084,
+        "safety_checks": 14,
+        "pure_steps": 0,
+        "stack_bytes": 64,
+        "queries": {
+          "aarch64-reply-domain-empty.smt2": "a73fa75be1d0c429764af54dc5cb5589fd0443f19358e0522551e3b7158d5eef",
+          "aarch64-reply-domain-limit.smt2": "64bb64c46baaaecbbea41a321e6a70b5a6c390f46d13d17609d862ef8ac4cdfd",
+          "aarch64-reply-domain-clipped.smt2": "79599e2d5b6a60798d08adb96405247ade04ac2a8cfefca27c001c2a1861a1ef",
+          "aarch64-reply-domain-full.smt2": "359d510c54b679bcea2400c7c3fa8d0e45e8b597e7968e207ca33c0603b95704",
+          "aarch64-reply-domain-unsigned.smt2": "221f17f5076c8ea6a80b04faffd3709ac50d01d5ba5aa42584f0a92b2a21cc41",
+          "aarch64-reply-safety.smt2": "70c0e340ca831b49ae9261ccdb06d89c17db67a2c153ca403f85ed9d97378185",
+          "aarch64-reply-header.smt2": "5f51ab627de7da30fe8546a403b66b371fe85506e5781cdf60c960a741275f7b",
+          "aarch64-reply-output.smt2": "8c8deaf3c9f1854cff82f2146922053533557c720744e1201750e143b15e2f16"
+        }
+      },
+      "dispatch": {
+        "entry": 32084,
+        "end": 33788,
+        "draw_entry": 27228,
+        "safety_checks": 3,
+        "pure_steps": 0,
+        "stack_bytes": 1352,
+        "queries": {
+          "aarch64-dispatch-domain-uninitialized.smt2": "17bfc45a44968b28ec2d484bce6518282cbf2f30cd8aee2139249738d21ad2fd",
+          "aarch64-dispatch-domain-reset.smt2": "173b2c4a4477017c4098b9cfe8af0a9655d54bc30a3ddcf37d35797c473ec2df",
+          "aarch64-dispatch-domain-wheel.smt2": "b6a3920c72b18df2144dd898360d4d9d6fb6c8f311b11d641a70cb1834e3cda0",
+          "aarch64-dispatch-domain-error.smt2": "5ec67223e50caf5bba80a05c2c4804d9c44d7202c55fa0245b58ded56d07262e",
+          "aarch64-dispatch-domain-draw.smt2": "5cdfe624ea3745b7366f9d71b466cb60cb9ca5bc6633e875bdca28c461bb47c7",
+          "aarch64-dispatch-domain-empty.smt2": "ca7481a7ca0f685a7630a887170cbccb7104eee2058d47f971a065e0a4c6889d",
+          "aarch64-dispatch-domain-full.smt2": "20a4bd21e1cbf071df8b4e85948f6d873fbbc51e0d92dafcbd7c3ff38d7df1e7",
+          "aarch64-dispatch-safety.smt2": "279a772f9387bfa016187b091927bacc97e1f297474264fe1f94ba2894a814ed",
+          "aarch64-dispatch-routing.smt2": "862514edc9d792351585efa85b6c640dec949d7e8c466e6a2a8d2e30b176ec5a",
+          "aarch64-dispatch-effects.smt2": "003894e56546e9133b31827c76560922ba09801e23b74452b079618da744dbd1"
+        }
+      },
+      "stream": {
+        "entry": 33788,
+        "loop": 33964,
+        "end": 34476,
+        "safety_checks": 16,
+        "stack_bytes": 1416,
+        "queries": {
+          "aarch64-first-domain-empty.smt2": "5c87a68a8c589f2c1c1bad12533d2188a33cf571ec1b060d27bd6afcd68f831d",
+          "aarch64-first-domain-short.smt2": "13559327b2a4c4dc38147fccf3c9072b9555d7c2f097174633f9c626b48a51d1",
+          "aarch64-first-domain-more.smt2": "bca52e18b80e2819e8c357dac742a69bd086c6797d42dabc4cb7df08aa4e8abc",
+          "aarch64-first-domain-stop.smt2": "933f3fc9e26c6f889405fbcc8f051782b27b3d22195a568cecd2bf69ffe9789a",
+          "aarch64-first-safety.smt2": "2c18d625fe7061bda1577c7470f3c290c74029ea272daf1198e3b36c129c7764",
+          "aarch64-first-framing.smt2": "1e8253c8f33a4ae28f1490156783c9c2a5e273e03eb34d489eb9ad1d94250059",
+          "aarch64-later-domain-empty.smt2": "6ab187f6504a7f5f5fae820cc70bb1eec76b03cf6ad40cf26841a472058493b4",
+          "aarch64-later-domain-short.smt2": "72ab9ae153513bb8f60f758089a1b198da842f7f9e91c8de4ceb52b00fee1681",
+          "aarch64-later-domain-more.smt2": "7ff854790022dbd81339917204fd0141cc03de680ecbcf51cc123cb9e1925d22",
+          "aarch64-later-domain-stop.smt2": "3442c08f25f201055c7058f2a2da70296a4866ee3692dae9da949320d5348a46",
+          "aarch64-later-safety.smt2": "fb2b56993ec9679d51334102c0db1f66846d58d95150027a04fcfc3227508862",
+          "aarch64-later-framing.smt2": "bbe94a7167d189d412b7b299647535ee96bdf4d081cec45b9adaa6f279f2c6cf"
         }
       }
     }

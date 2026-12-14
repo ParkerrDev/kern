@@ -144,7 +144,25 @@ For an interval of `us` microseconds and incoming fraction `carry`, the native c
 
 [Lean](../proofs/TodoClock.lean) proves that the loop preserves a valid state given the checked single-step conditions, stops only at rest or at the tick budget, and gives the same animation state and remainder when an interval is split without intervening input. The [clock tests](../rune/todo/clock_cases.py) compare every byte after eight resets and 112 clock calls in emulation. They reject 16 structural changes and find counterexamples for 20 valid encodings, including an altered time scale and a branch that used to fall outside the proof.
 
-The combined replay runs 130 solver queries across both CPUs. [Offline instructions](todo-offline.md) give the breakdown and replay steps. Build an archive from a new set of six kits with the following command.
+### Checking Todo events and replies
+
+A request contains four little-endian signed 32-bit words. The [stream checker](../tools/todo_stream.py) follows each module from its entry address. It checks the read arguments, signed loads, call to `dispatch`, returned status and loop edge. The first read and each later read have different rules.
+
+| Bytes read | First read | After a successful event |
+| --- | --- | --- |
+| 0 | Return 64 | Return 0 |
+| 1 through 15 | Return 64 without loading any event fields | Same |
+| 16 | Dispatch the four words in order | Same |
+
+A nonzero status ends the loop before another read. [Lean](../proofs/TodoStream.lean) proves this rule after any successful prefix in the stream model. A partial final event fails even if every complete event succeeded. Earlier events can already have changed the allocation and output. Discard both after an error.
+
+The [dispatch checker](../tools/todo_dispatch.py) starts with arbitrary event words. It checks the operation number, animation bit, initialization guard, mode, wheel, keyboard and clock ranges. Invalid events must return 64 without writing `Info`, calling a handler or sending bytes. Operations 0 through 9 set the carry to zero and the hit result to -1 before calling `update`. Only success reaches `reply`. Operation 10 passes control to the drawing entry. Operation 11 sends all live rows without a header.
+
+The reply proof starts from the snapshot after an update. It checks the twelve stores to the 56-byte header, including the unsigned serial number and the result of the motion test. The hit result and carry stay in place. The first `min(count, 12)` rows follow the header, each taking 16 bytes. This limits the reply to 248 bytes. A separate row dump can reach 1,048,576 bytes. Both paths skip the row write when the list is empty.
+
+[Stream tests](../rune/todo/stream_cases.py) run 108 cases across both CPUs, including all short read lengths, the maximum list size and callback failures. The checker rejects 18 malformed instruction sequences and finds counterexamples for 32 changes that still decode. It accepts both forms of the sample guard, `count > 12` and `count >= 13`. These tests recompute the module checksum after changing the code.
+
+The combined replay runs 190 solver queries across both CPUs. [Offline instructions](todo-offline.md) give the breakdown and replay steps. Build an archive from a new set of six kits with the following command.
 
 ```sh
 python3 -B -m tools.todo_bundle build/todo-app -o build/kern-todo.zip
@@ -154,9 +172,9 @@ The [packer](../tools/todo_bundle.py) compares kit input hashes and source, copi
 
 ### Input assumptions
 
-The [edit assumptions](#checking-a-native-todo-edit) still apply. Reset takes a mode bit and allows arbitrary previous state. Other operations require a consistent snapshot. Live keys are below the next key. The starting focus is -1 or a current slot and hover is a bit. Scroll deltas are within 3,000,000 points of zero. Keyboard steps are -1, 0 or 1. Direct slots and coordinates can be any signed 64-bit values. Clock events accept 0 to 1,000,000 microseconds and a fraction from 0 to 999,999. The positive signed clock needs room for all requested whole ticks.
+The [edit assumptions](#checking-a-native-todo-edit) still apply. Reset takes a mode bit and allows arbitrary previous state. Other operations require a consistent snapshot. Live keys are below the next key. The starting focus is -1 or a current slot and hover is a bit. Scroll deltas are within 3,000,000 points of zero. Keyboard steps are -1, 0 or 1. Direct calls to `update` accept signed 64-bit slots and coordinates. The stream supplies signed 32-bit values. Clock events accept 0 to 1,000,000 microseconds and a fraction from 0 to 999,999. The positive signed clock needs room for all requested whole ticks.
 
-The checks start at `update`. Validation in `dispatch`, event delivery, stream I/O, drawing and the platform hosts remain outside the proof. The instruction model, decoder, solver translation and correspondence with Lean remain trusted.
+A zero clock marks a fresh allocation. The stream checks assume a nonwrapping private allocation and disjoint streams. A read copies the available prefix up to the requested size. A successful write copies its entire slice. The checker verifies the branch to the fault handler for negative callback results. The [callbacks](../native/stream/bridge.S) themselves, platform event delivery, drawing and platform hosts remain outside the proof. The reported stack usage covers the checked task calls, excluding the drawing body and host code. The instruction model, decoder, solver translation and correspondence with Lean remain trusted.
 
 ### Checking a native Todo edit
 

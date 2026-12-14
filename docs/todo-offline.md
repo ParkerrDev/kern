@@ -1,6 +1,6 @@
 # Verify Todo without a Kern compiler
 
-The archive contains six application kits, six reference kits, the native code checkers, 130 solver queries and the Lean sources. The checksums detect changes against the enclosed list. They are unsigned. Use a trusted copy of the archive.
+The archive contains six application kits, six reference kits, the native code checkers, 190 solver queries and the Lean sources. The checksums detect changes against the enclosed list. They are unsigned. Use a trusted copy of the archive.
 
 ## Replay
 
@@ -13,7 +13,7 @@ diff -r queries replay
 python3 -B -m tools.todo_replay
 ```
 
-The commands read the native programs as data. They run without a network connection, a window or the Kern compiler. The first replay compares the generated reports with the recorded results, including the module and query hashes. The last command checks the reference kits and 19 Lean theorems. The reference kits are under `docs/downloads/todo`.
+The commands read the native programs as data. They run without a network connection, a window or the Kern compiler. The first replay compares the generated reports with the recorded results, including the module and query hashes. The last command checks the reference kits and 23 Lean theorems. The reference kits are under `docs/downloads/todo`.
 
 ## What to inspect
 
@@ -23,9 +23,10 @@ The report in `docs/proofs/TodoTask.json` lists the checked byte ranges in each 
 * Each CPU has 11 edit queries and 11 pointer queries. A release must follow the original key and button or leave the rows alone.
 * Five reset queries per CPU check initialization in both modes from arbitrary old memory. Nine clock queries check the motion predicate, a single animation step and preservation of its input bounds.
 * The 19 update queries per CPU cover all ten operations, including their arguments, keyboard navigation, scrolling, the time split and the signed hit result.
+* Per CPU, 12 stream queries check the first read and later reads separately. Ten dispatch queries cover input validation, call arguments, status codes and full row dumps. Eight reply queries check the 56-byte header and the sample of up to 12 rows.
 
-Queries named `domain-` require witnesses. The other queries search for counterexamples. Lean proves the list, byte move, navigation and clock properties separately. In particular, splitting a valid time interval into two updates preserves the final animation and fractional remainder if nothing intervenes.
+Of the 190 solver runs, 120 require a witness for a `domain-` case and 70 must rule out a counterexample. The two CPUs can produce identical queries. The archive contains 147 distinct query hashes. Lean proves the list, byte move, navigation and clock properties separately. In particular, splitting a valid time interval into two updates preserves the final animation and fractional remainder if nothing intervenes. The stream proof shows that a failed event stops a sequence after the successful prefix, before the next event can run.
 
 ## Assumptions
 
-An update starts with valid arguments and, except at reset, consistent task state. The model assumes a private nonwrapping arena, separate sufficient stack, immutable code and tables, a clear x86 direction flag and the modeled instruction semantics. The clock needs room for the requested whole ticks, at most 60. Edits need room for another 15 ticks. The decoder, solver translation and correspondence with Lean remain trusted. Dispatch, stream I/O, drawing, the linker and platform hosts remain outside these proofs. Replaying the checks does not establish that a window ran on the local device.
+The stream checker accepts arbitrary signed 32-bit event words. It checks the guards before the update calls. A nonzero clock marks initialized state. The update proofs assume a consistent snapshot except at reset. The model assumes a private nonwrapping arena, separate sufficient stack, immutable code and tables, a clear x86 direction flag and the modeled instruction semantics. The clock needs room for the requested whole ticks, at most 60. Edits need room for another 15 ticks. The decoder, solver translation and correspondence with Lean remain trusted. The checker follows the native code to the stream callbacks. It assumes a read copies the available prefix up to the requested size and a successful write copies the whole slice. A negative callback result must branch to the fault handler. The callbacks themselves, drawing, the linker and platform hosts remain outside these proofs. Replaying the checks does not establish that a window ran on the local device.

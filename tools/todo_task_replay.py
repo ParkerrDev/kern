@@ -1,4 +1,4 @@
-"""Check the model, native input routing and edits in all six Todo kits."""
+"""Check the model, native events, edits and replies in all six Todo kits."""
 import argparse
 import json
 from pathlib import Path
@@ -14,6 +14,8 @@ from .todo_pointer import verify as verify_pointer
 from .todo_reset import verify as verify_reset
 from .todo_clock import verify as verify_clock
 from .todo_update import verify as verify_update
+from .todo_dispatch import verify_dispatch, verify_reply
+from .todo_stream import verify as verify_stream
 
 REPORT = ROOT / "docs/proofs/TodoTask.json"
 SYSTEMS = ("linux", "macos", "windows")
@@ -61,7 +63,11 @@ def match(task, reference, output=None):
     pointer = record["pointer"] = verify_pointer(task, model, edit, output)
     reset = record["reset"] = verify_reset(task, model, output)
     clock = record["clock"] = verify_clock(task, model, output)
-    record["update"] = verify_update(task, model, edit, pointer, reset, clock, output)
+    update = record["update"] = verify_update(task, model, edit, pointer, reset, clock, output)
+    reply = record["reply"] = verify_reply(task, model, clock, output)
+    dispatch = record["dispatch"] = verify_dispatch(task, model, update, reply, output)
+    record["stream"] = verify_stream(task, model, dispatch, output)
+    require(record["stream"]["end"] <= record["tables_start"], "stream overlaps model tables")
     return record
 
 
@@ -88,8 +94,8 @@ def check(root, output=None):
         record = match(task, ref, output=output)
         require(record["cpu"] == cpu, "wrong reference CPU")
         models.append(record)
-    report = dict(scope="KSM1 model and all ten Todo updates under the integer, memory and bounded loop model",
-                  excluded=["dispatch", "stream I/O", "drawing",
+    report = dict(scope="KSM1 event framing, dispatch, ten updates and replies under the integer, memory and stream callback model",
+                  excluded=["stream callback implementations", "drawing",
                             "other task code", "host", "linker"],
                   systems=list(SYSTEMS), spec_sha256=proof["spec_sha256"],
                   laws_sha256=proof["laws_sha256"], models=models)
