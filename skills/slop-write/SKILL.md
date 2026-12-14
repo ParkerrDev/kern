@@ -13,7 +13,7 @@ Start with the behavior the caller needs. Keep the rule that judges the answer i
 
 ## Use the project's compiler
 
-Find the project's pinned Slop checkout. For a new project without one, clone `https://github.com/ParkerrDev/slop.git` at `master` into a separate directory. From its root, record `git rev-parse HEAD` and `git status --short`. Check `docs/language.md`, `examples/` and the Makefile there before using a feature. Resolve version differences in favor of the project's pin.
+Find the project's pinned Slop checkout. For a new project without one, clone `https://github.com/ParkerrDev/slop-lang.git` at `master` into a separate directory. From its root, record `git rev-parse HEAD` and `git status --short`. Check `docs/language.md`, `examples/` and the Makefile there before using a feature. Resolve version differences in favor of the project's pin.
 
 Build with `make slop` on x86-64 Linux with GNU Make and binutils. Run commands there with absolute paths for files in another project. A Windows, macOS or Arm output target does not imply a native compiler there.
 

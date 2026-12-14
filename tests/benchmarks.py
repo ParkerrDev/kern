@@ -70,7 +70,7 @@ class Pilot(unittest.TestCase):
         page = Page()
         page.feed(Path("docs/index.html").read_text())
         self.assertTrue({"word-laws", "word-replay", "word-mask", "word-result"} <= page.ids)
-        self.assertIn("https://github.com/ParkerrDev/slop/blob/master/docs/word-replay.md", page.links)
+        self.assertIn("https://github.com/ParkerrDev/slop-lang/blob/master/docs/word-replay.md", page.links)
         data = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
         self.assertEqual(data["wordChecks"], [
             {"mask": str(m), "value": str(42 ^ m), "code": None if m else "E35"}
@@ -867,8 +867,8 @@ class Pilot(unittest.TestCase):
             expected = f"{name}?v={digest}"
             references = [link for link in page.links if link.partition("?")[0] == name]
             self.assertEqual(references, [expected], f"Update docs/index.html to use {expected}")
-        repo = "https://github.com/ParkerrDev/slop"
-        raw = "https://raw.githubusercontent.com/ParkerrDev/slop/master/"
+        repo = "https://github.com/ParkerrDev/slop-lang"
+        raw = "https://raw.githubusercontent.com/ParkerrDev/slop-lang/master/"
         for link in page.links:
             if link.startswith("#"):
                 self.assertIn(link[1:], page.ids)

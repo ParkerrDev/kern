@@ -1,6 +1,6 @@
 # WebAssembly measurements
 
-[Build a module](../../docs/web.md) · [Run the shader](https://parkerrdev.github.io/kern/web/) · [Inspect all samples](samples.json)
+[Build a module](../../docs/web.md) · [Run the shader](https://parkerrdev.github.io/slop-lang/web/) · [Inspect all samples](samples.json)
 
 The [SIMD renderer](#four-vector-results) took **0.108 to 0.133 ms** per 960 × 400 frame across four runtimes, excluding display. Against the lowest peer median for each of 16 runtime and size combinations, Kern recorded **eight leads, seven ties and one loss**. AssemblyScript led at 2,400 × 160 on WebKit. On the widest frame, Kern's median fell 8.5% to 18.2% against 15bc956 on the same inputs.
 

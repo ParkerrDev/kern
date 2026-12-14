@@ -1,6 +1,6 @@
 # Levenshtein distance
 
-[Interactive results](https://parkerrdev.github.io/kern/#distance) · [Medians](../../docs/levenshtein-words.csv) · [Samples and intervals](../../bench/distance-words.json) · [Build samples](../../bench/distance-word-builds.json) · [Kern source](blocks.kn)
+[Interactive results](https://parkerrdev.github.io/slop-lang/#distance) · [Medians](../../docs/levenshtein-words.csv) · [Samples and intervals](../../bench/distance-words.json) · [Build samples](../../bench/distance-word-builds.json) · [Kern source](blocks.kn)
 
 How many single-byte insertions, deletions and substitutions turn one word into another? Each program reads ASCII words from argv and prints one decimal distance per line, in input order for every pair of indices i < j. The checker computes Myers bit vectors with unbounded Python integers. Before timing the new word programs, a second implementation uses the [Wagner-Fischer recurrence](distance.kn) to check the full output on both lists. Every timed program must match the complete byte stream. Failed commands, missing samples and mismatched output stop the run.
 

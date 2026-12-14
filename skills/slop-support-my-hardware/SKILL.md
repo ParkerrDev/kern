@@ -11,7 +11,7 @@ Identify the actual machine, device, toolchain and power state. Separate native,
 
 Define the support claim first. State the compiler host, output architecture, required CPU features, OS, ABI, executable format, runtime features and device available for testing. A compiler that emits an image, a working application and a compiler running on that device are separate milestones.
 
-Use a trusted checkout of `https://github.com/ParkerrDev/slop.git`. Record `git rev-parse HEAD` and `git status --short`. Compare the requested target with `./goal PORTS`, `./goal NATIVE`, the Makefile and `.github/workflows/` at that revision. For an older project pin, reproduce there and develop upstream changes separately on current `master`.
+Use a trusted checkout of `https://github.com/ParkerrDev/slop-lang.git`. Record `git rev-parse HEAD` and `git status --short`. Compare the requested target with `./goal PORTS`, `./goal NATIVE`, the Makefile and `.github/workflows/` at that revision. For an older project pin, reproduce there and develop upstream changes separately on current `master`.
 
 ## Reproduce a known target first
 

@@ -733,7 +733,7 @@ Use repeated `-e` or `-f` for an OR set. Use `-i` for folding and `-v` to invert
 
 [Public executable checks](../tests/lgrep.py) and [streaming checks](../tests/streaming.py) cover the utility. The [Lean model and replay](../proofs/Search.md) relate both matchers to fixed-string selection, check decimal rendering and compare observed streams and cache contents on two targets. The general connection from compiled code to these models remains open, including descriptor errors and partial output.
 
-[Native run 49007964201](https://github.com/ParkerrDev/slop/actions/runs/49007964201) checked the same 122 focused cases and 57 public search recipes on both targets. [Receipts](../evaluation/evidence/grep-49007964201) include program hashes and expected and observed stream digests. The run predates the repair to the independent hard-link fixture. Reproduce its exact harness at commit `fcd5520`. Neither these results nor the reference proofs award M1 credit.
+[Native run 49007964201](https://github.com/ParkerrDev/slop-lang/actions/runs/49007964201) checked the same 122 focused cases and 57 public search recipes on both targets. [Receipts](../evaluation/evidence/grep-49007964201) include program hashes and expected and observed stream digests. The run predates the repair to the independent hard-link fixture. Reproduce its exact harness at commit `fcd5520`. Neither these results nor the reference proofs award M1 credit.
 
 ## Directories and traversal
 
@@ -932,7 +932,7 @@ See the [arithmetic model and its limits](verification.md), [CPU operations](../
 
 ## Native development evidence
 
-[Run 49010276730](https://github.com/ParkerrDev/slop/actions/runs/49010276730) exercised all four utilities on Linux x86-64 and ARM64 at revision `1df5bba`. [Per-target reports](../evaluation/evidence/native-cli-49010276730) contain program hashes, focused checks, dynamic library information and public search recipes. Each target ran 506 focused utility checks, three deadline scenarios and four TLS controls. The workflow used shared machines.
+[Run 49010276730](https://github.com/ParkerrDev/slop-lang/actions/runs/49010276730) exercised all four utilities on Linux x86-64 and ARM64 at revision `1df5bba`. [Per-target reports](../evaluation/evidence/native-cli-49010276730) contain program hashes, focused checks, dynamic library information and public search recipes. Each target ran 506 focused utility checks, three deadline scenarios and four TLS controls. The workflow used shared machines.
 
 [Local x86-64 receipts](../evaluation/evidence/cli-public-v1) cover all 170 public CLI recipes. The network fixtures used disposable test certificates. These developer runs have no acceptance authority. They do not resolve the withheld tests, source proofs, M0 freeze or dedicated hardware gates.
 

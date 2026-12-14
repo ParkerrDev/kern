@@ -14,7 +14,7 @@ The nine lightweight tests validate the historical receipt and reject mutations,
 
 ## Replay from local inputs
 
-The source snapshot is [219665f](https://github.com/ParkerrDev/kern/commit/219665f7ab4c6ba1cae1a41f32005f0d8c364d98). Its package lock is `2214d5dcedbb57809daee2c31e2324b62d48b9e5932e24230d6bb4fc7b420937`. Later changes to the compiler, installation recipe or documentation do not modify this evidence. Keep the current checkout for the evaluation code and extract the historical inputs to a separate directory.
+The source snapshot is [219665f](https://github.com/ParkerrDev/slop-lang/commit/219665f7ab4c6ba1cae1a41f32005f0d8c364d98). Its package lock is `2214d5dcedbb57809daee2c31e2324b62d48b9e5932e24230d6bb4fc7b420937`. Later changes to the compiler, installation recipe or documentation do not modify this evidence. Keep the current checkout for the evaluation code and extract the historical inputs to a separate directory.
 
 ```sh
 set -eu

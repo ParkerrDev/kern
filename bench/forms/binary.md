@@ -111,7 +111,7 @@ PYTHONHASHSEED=0 nice -n 12 taskset -c 8 build/binary-venv/bin/python -B -m benc
 ## Reader comparison
 
 The [paired benchmark](../table_reader.py) reads the same bytes in one
-process with the [original reader](https://github.com/ParkerrDev/kern/tree/dd98abb29abcf831d55ceec0543a6d2db925126e/forms)
+process with the [original reader](https://github.com/ParkerrDev/slop-lang/tree/dd98abb29abcf831d55ceec0543a6d2db925126e/forms)
 and the current reader. It checks the original files against pinned hashes
 before importing them. Each reader gets an untimed correctness check and
 a separate memory run. Ten timing rounds alternate forward and reverse

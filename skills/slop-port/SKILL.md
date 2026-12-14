@@ -14,7 +14,7 @@ Keep the original runnable until its replacement passes the same checks. Make th
 ## Freeze the reference
 
 1. Record the source revision, build options, dependency versions, supported systems and test command. Preserve licenses and fixtures. Run the original tests first and record existing failures.
-2. Locate the project's Slop checkout or clone `https://github.com/ParkerrDev/slop.git` at `master` separately. Record `git rev-parse HEAD` and local changes there. Use its `docs/language.md`, `docs/tasks.md` and Makefile. Build from the Slop root on x86-64 Linux with GNU Make and binutils. Keep the source project and compiler pins independent.
+2. Locate the project's Slop checkout or clone `https://github.com/ParkerrDev/slop-lang.git` at `master` separately. Record `git rev-parse HEAD` and local changes there. Use its `docs/language.md`, `docs/tasks.md` and Makefile. Build from the Slop root on x86-64 Linux with GNU Make and binutils. Keep the source project and compiler pins independent.
 3. Map each public operation to its inputs, result, state changes, errors and side effects. Mark what will run in Slop, what needs a host and what remains open. For a large rewrite, pick the smallest path that exercises the riskiest boundary. Continue slice by slice through the requested scope.
 
 ## Choose a boundary

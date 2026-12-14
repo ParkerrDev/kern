@@ -150,7 +150,7 @@ function showWalks(rows) {
   $("utility-intro").textContent = "On narrow trees, busy workers can pass unvisited directories to other workers. The previous walker fixed each assignment before launch.";
   $("plot-title").textContent = $("metric").selectedOptions[0].textContent;
   $("method").textContent = "Each dot compares the new walker with the previous one. Left of center means less time. The line shows the simultaneous 95% interval. An interval crossing the center leaves the result open.";
-  $("method-link").href = "https://github.com/ParkerrDev/slop/blob/master/docs/blood.md#comparing-work-sharing";
+  $("method-link").href = "https://github.com/ParkerrDev/slop-lang/blob/master/docs/blood.md#comparing-work-sharing";
   $("scope").textContent = "Median milliseconds, previous → new. Ratios use the geometric mean of 30 paired runs on a shared x86-64 Linux host. Both views use the same log scale centered on 1×. Library uses the 3,725-file corpus. The other five trees are synthetic.";
   plotWalks(rows, $("bars"), slopData.walks);
 }
@@ -164,7 +164,7 @@ function showComparison(choice) {
   $("utility-intro").textContent = "Each batch compares two warm buffers many times. The addresses vary independently between rounds. Each call checks both ranges and returns the order of the first unequal bytes.";
   $("plot-title").textContent = "Slop / " + peer + " · " + position.selectedOptions[0].textContent;
   $("method").textContent = "Left of center favors Slop. Right favors " + peer + ". A line that touches the center leaves the difference unresolved. Timings include the call and result check.";
-  $("method-link").href = "https://github.com/ParkerrDev/slop/blob/master/evaluation/micro/candidate.md#repeated-byte-comparison";
+  $("method-link").href = "https://github.com/ParkerrDev/slop-lang/blob/master/evaluation/micro/candidate.md#repeated-byte-comparison";
   $("scope").textContent = "Median nanoseconds per call, " + peer + " → Slop. Dots show geometric mean ratios across 30 paired blocks on shared Linux x86-64. All 72 simultaneous 95% intervals use the same log scale centered on 1×.";
   plotWalks(rows, $("bars"), slopData.comparisons, "ns");
 }
@@ -176,7 +176,7 @@ function showScans(choice) {
   $("utility-intro").textContent = "Each batch starts with an empty feature cache. Long searches fill it on demand. Repeated calls use the same warm buffer. The first match is at byte four (early), at the last byte, or absent. The starting alignment varies by round.";
   $("plot-title").textContent = "Byte search · Slop / " + peer;
   $("method").textContent = "Each dot shows Slop time divided by " + peer + " time. Left of center favors Slop. A simultaneous 95% interval crossing the center leaves the result open.";
-  $("method-link").href = "https://github.com/ParkerrDev/slop/blob/master/evaluation/micro/candidate.md#repeated-byte-search";
+  $("method-link").href = "https://github.com/ParkerrDev/slop-lang/blob/master/evaluation/micro/candidate.md#repeated-byte-search";
   $("scope").textContent = "Median nanoseconds per call, " + peer + " → Slop. Each call includes a bounds check and result check. Ratios use geometric means over 30 paired blocks on shared Linux x86-64. Both charts share a log scale centered at 1×.";
   plotWalks(slopData.scans[choice], $("bars"), slopData.scans, "ns");
 }
@@ -238,7 +238,7 @@ function showCPU(choice) {
   $("plot-title").replaceChildren(languages.icon("Slop"), "Slop / ", languages.icon(peer.value),
     name + " · " + size.selectedOptions[0].textContent);
   $("method").textContent = "Dots show Slop time divided by " + name + " time. Left of center favors Slop. Each line shows a simultaneous 95% interval. If it touches the center, the result is inconclusive.";
-  $("method-link").href = "https://github.com/ParkerrDev/slop/blob/master/evaluation/micro/candidate.md#" +
+  $("method-link").href = "https://github.com/ParkerrDev/slop-lang/blob/master/evaluation/micro/candidate.md#" +
     (input ? input.anchor : "paired-cpu-comparison");
   if (input) $("utility-intro").textContent += " " + input.detail +
     " This study used the earlier compiler pair. Program sizes below match those builds.";
@@ -275,7 +275,7 @@ function showMetric() {
     const rows = slopData[choice].results.map(([name, ms]) => [name, ms]).sort((a,b) => a[1]-b[1]);
     $("plot-title").textContent = $("metric").selectedOptions[0].textContent;
     $("method").textContent = "Time to start the tool and check the example. The tools provide different guarantees.";
-    $("method-link").href = "https://github.com/ParkerrDev/slop/tree/master/evaluation/proof_tasks";
+    $("method-link").href = "https://github.com/ParkerrDev/slop-lang/tree/master/evaluation/proof_tasks";
     $("scope").textContent = "30 runs on Linux x86-64. Each number is the 15th smallest time.";
     drawBars($("bars"), rows, rows.at(-1)[1], n => n.toFixed(3) + " ms");
     return;
@@ -312,7 +312,7 @@ function showMetric() {
     $("method").textContent = "Median of 31 launches through exit, including input parsing and output. These short runs mainly measure process startup.";
   const limitGuide = ["files", "paths", "jpg", "links"].includes(choice) ? "worker-limits" : "search-worker-limits";
   const guide = tools ? "blood.md#" + (sweep ? limitGuide : "work-sharing") : (tokens ? "tokens.md" : "measurements.md");
-  $("method-link").href = "https://github.com/ParkerrDev/slop/blob/master/docs/" + (runs ? "measurements.md#three-programs" : guide);
+  $("method-link").href = "https://github.com/ParkerrDev/slop-lang/blob/master/docs/" + (runs ? "measurements.md#three-programs" : guide);
   $("plot-title").textContent = $("metric").selectedOptions[0].textContent +
     (tools ? " · " + $("utility-measure").selectedOptions[0].textContent :
       physical ? " · " + task.selectedOptions[0].textContent : "");

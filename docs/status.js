@@ -1,6 +1,6 @@
 "use strict";
 const $ = name => document.getElementById(name);
-const repository = "https://github.com/ParkerrDev/slop/blob/master/";
+const repository = "https://github.com/ParkerrDev/slop-lang/blob/master/";
 
 function node(tag, cls, text) {
   const el = document.createElement(tag);

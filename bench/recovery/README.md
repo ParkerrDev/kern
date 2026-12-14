@@ -14,7 +14,7 @@ incorrect success.
 | Unicode and nulls | 33 | 264 | 34,716 | 14.4 µs | 12.9 µs |
 | One page | 4,096 | 32,768 | Outside scope | 17.6 µs | 12.4 µs |
 
-[Plot the timings](https://parkerrdev.github.io/kern/?material=recovery#forms)
+[Plot the timings](https://parkerrdev.github.io/slop-lang/?material=recovery#forms)
 or inspect the [summary](../../docs/table-recovery.json) and
 [compressed CSV](trials.csv.gz). Each CSV row names the file, operation,
 positions, outcome and times in nanoseconds.

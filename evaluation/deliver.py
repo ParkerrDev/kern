@@ -99,7 +99,7 @@ def archive(arch, files, *, project="kern"):
 
 def slop_archive(arch, files):
     # Retain all binary images and original receipts, including the source revision.
-    note = files["README.txt"].replace(b"ParkerrDev/kern/", b"ParkerrDev/slop/")
+    note = files["README.txt"].replace(b"ParkerrDev/kern/", b"ParkerrDev/slop-lang/")
     return archive(arch, {**files, "README.txt": b"Slop\n\n" + note}, project="slop")
 
 

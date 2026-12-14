@@ -26,7 +26,7 @@ For display-free checks or a Linux PNG of the timed scene, run these commands.
 
 Use the [task build instructions](app) for the current source on all six targets. The published kits below preserve the earlier version with row storage and display list construction in C. They serve as the reference for the new task.
 
-Choose a [download](https://parkerrdev.github.io/kern/?program=todo#ports) for x86-64 or ARM64 and compare the ZIP with [SHA256SUMS](../../docs/downloads/todo/SHA256SUMS). These experimental kits are unsigned. Matching a checksum detects a change relative to that list. It cannot establish the publisher's identity.
+Choose a [download](https://parkerrdev.github.io/slop-lang/?program=todo#ports) for x86-64 or ARM64 and compare the ZIP with [SHA256SUMS](../../docs/downloads/todo/SHA256SUMS). These experimental kits are unsigned. Matching a checksum detects a change relative to that list. It cannot establish the publisher's identity.
 
 Extract the archive. In its directory, use Python 3 to check the inputs and run the linked scene without a window. On Linux and macOS the first replay also links the application locally.
 
@@ -44,7 +44,7 @@ python3 -B -m rune.todo.kits -o build/todo
 python3 -B -m tools.todo_downloads build/todo --check
 ```
 
-The last command compares all six kits with the published archives. The [recorded build](https://github.com/ParkerrDev/kern/actions/runs/49228231673) used Ubuntu 24.04 and LLVM 18. Other toolchains can produce different bytes. The [results](../../docs/todo-replay.json) include the executable sizes after linking on each target. ZIP size, shared libraries and bundle resources are separate. Each CPU uses identical Kern module bytes across the three operating systems.
+The last command compares all six kits with the published archives. The [recorded build](https://github.com/ParkerrDev/slop-lang/actions/runs/49228231673) used Ubuntu 24.04 and LLVM 18. Other toolchains can produce different bytes. The [results](../../docs/todo-replay.json) include the executable sizes after linking on each target. ZIP size, shared libraries and bundle resources are separate. Each CPU uses identical Kern module bytes across the three operating systems.
 
 ## What the published kit tests establish
 

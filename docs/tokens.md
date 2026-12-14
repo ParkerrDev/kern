@@ -31,7 +31,7 @@ This is a comparison of three small submissions per language. It has no model us
 
 With o200k_base the three plain Slop files totaled 38 tokens, one fewer than Julia. Slop used fewer on clamp. Julia used fewer on median and between. The difference is sensitive to formatting and the choice of these three small programs. Adding the separate Slop laws raises the total to 122. Only the Strict row includes those laws.
 
-We used the public tasks while developing the language. The original [clamp](../bench/clamp.kn), [median](../bench/median.kn) and [interval check](../bench/between.kn) totaled 56 tokens. The [previous pilot](https://github.com/ParkerrDev/slop/blob/0cf8ef9/docs/tokens.md) used 47. The latest version uses [checked bounds](../bench/compact/clamp.kn) and an [explicit Boolean conversion](../bench/compact/between.kn). Each has the same external law as its original. We reran all 112 cases for each Slop row and kept the recorded peer submissions and outcomes. The [five-program study](compact.json) separately compares the original and shorter forms on two CPU targets.
+We used the public tasks while developing the language. The original [clamp](../bench/clamp.kn), [median](../bench/median.kn) and [interval check](../bench/between.kn) totaled 56 tokens. The [previous pilot](https://github.com/ParkerrDev/slop-lang/blob/0cf8ef9/docs/tokens.md) used 47. The latest version uses [checked bounds](../bench/compact/clamp.kn) and an [explicit Boolean conversion](../bench/compact/between.kn). Each has the same external law as its original. We reran all 112 cases for each Slop row and kept the recorded peer submissions and outcomes. The [five-program study](compact.json) separately compares the original and shorter forms on two CPU targets.
 
 ## How the tokenizer changes the result
 
@@ -39,9 +39,9 @@ The one-token lead depends on the tokenizer. Each column below counts exactly th
 
 | Tokenizer | Slop | Julia | Python | Slop strict |
 | --- | ---: | ---: | ---: | ---: |
-| [o200k_base](https://parkerrdev.github.io/slop/?compare=Julia#compare) | 38 | 39 | 64 | 122 |
-| [cl100k_base](https://parkerrdev.github.io/slop/?compare=Julia&encoding=cl100k_base#compare) | 38 | 37 | 64 | 122 |
-| [p50k_base](https://parkerrdev.github.io/slop/?compare=Julia&encoding=p50k_base#compare) | 55 | 49 | 85 | 163 |
+| [o200k_base](https://parkerrdev.github.io/slop-lang/?compare=Julia#compare) | 38 | 39 | 64 | 122 |
+| [cl100k_base](https://parkerrdev.github.io/slop-lang/?compare=Julia&encoding=cl100k_base#compare) | 38 | 37 | 64 | 122 |
+| [p50k_base](https://parkerrdev.github.io/slop-lang/?compare=Julia&encoding=p50k_base#compare) | 55 | 49 | 85 | 163 |
 
 [Download all counts](tokenizers.csv) for 24 submissions per task. The site lets you switch tokenizers in the direct comparison and program chart. The leaderboard and other studies keep their original counts. Tokenizers split the same text into different units. These are alternative measurements of the same 72 submissions, so they do not increase the number of tasks tested.
 
@@ -54,7 +54,7 @@ cmp docs/tokenizers.csv build/recount.csv
 
 ## Reproduction
 
-The [original group](../bench/tokens.json) and [additional implementations](../bench/peer-tokens.json) use identical briefs, counters and test inputs. Both reports include the files, SHA-256 digests, test counts and outcomes. The newer Slop sources ran on [this compiler](https://github.com/ParkerrDev/slop/commit/e70ac67). Timing results in the [clamp pilot](measurements.md#original-clamp-benchmark-pilot) come from earlier builds.
+The [original group](../bench/tokens.json) and [additional implementations](../bench/peer-tokens.json) use identical briefs, counters and test inputs. Both reports include the files, SHA-256 digests, test counts and outcomes. The newer Slop sources ran on [this compiler](https://github.com/ParkerrDev/slop-lang/commit/e70ac67). Timing results in the [clamp pilot](measurements.md#original-clamp-benchmark-pilot) come from earlier builds.
 
 Run `make tokens` for the original group using the [comparison toolchains](measurements.md#reproduction). For the additional group, run these commands from the repository root on x86-64 Linux.
 

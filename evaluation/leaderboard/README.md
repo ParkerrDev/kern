@@ -1,6 +1,6 @@
 # Language Index
 
-[Open the leaderboard](https://parkerrdev.github.io/kern/leaderboard.html) · [First run](results.json) · [Repeat](repeat.json) · [Scoring code](../../docs/index-math.js) · [Experiment](run.py)
+[Open the leaderboard](https://parkerrdev.github.io/slop-lang/leaderboard.html) · [First run](results.json) · [Repeat](repeat.json) · [Scoring code](../../docs/index-math.js) · [Experiment](run.py)
 
 The Kern project publishes this comparison and supplies one of the entries. The core question is narrow. Which of these programs makes the best tradeoff for short, single-CPU command-line jobs on this machine?
 
@@ -48,7 +48,7 @@ nice -n 15 uv run --no-project --with tiktoken==0.14.0 python evaluation/leaderb
 
 New runs also create `build/repeat.json.host.json` and its private compressed process trace. The [host observer](../observe/README.md) brackets each job with samples and binds the results to their timing conditions. Keep these files local. The two public runs used the original unmonitored harness, so repeating them with the observer changes the measurement conditions. Use `--rounds 31` for local paired analysis and reserve the 15-block format for the published protocol.
 
-This uses the compiler from your checkout. To match the historical compiler, keep the experiment files from the publishing revision and build a separate copy of Kern from [34221ce](https://github.com/ParkerrDev/kern/tree/34221ce0b98feb86691e1be43211687e5d0aa04d). For example, from the repository root use an empty directory and run the experiment there.
+This uses the compiler from your checkout. To match the historical compiler, keep the experiment files from the publishing revision and build a separate copy of Kern from [34221ce](https://github.com/ParkerrDev/slop-lang/tree/34221ce0b98feb86691e1be43211687e5d0aa04d). For example, from the repository root use an empty directory and run the experiment there.
 
 ```sh
 work=$(mktemp -d)

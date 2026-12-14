@@ -1,4 +1,4 @@
-[![Slop](docs/slop.svg)](https://parkerrdev.github.io/slop/)
+[![Slop](docs/slop.svg)](https://parkerrdev.github.io/slop-lang/)
 
 # Slop
 
@@ -8,7 +8,7 @@ Slop gives agents one language for data, programs, proofs and geometry. An agent
 
 [What Slop aims to replace](docs/direction.md) · [What runs today](#what-runs-today)
 
-[Try a proof](https://parkerrdev.github.io/slop/#example) · [Slop for the web](docs/web.md) · [Language guide](docs/language.md) · [Agent skills](#agent-skills) · [Benchmarks](https://parkerrdev.github.io/slop/#compare)
+[Try a proof](https://parkerrdev.github.io/slop-lang/#example) · [Slop for the web](docs/web.md) · [Language guide](docs/language.md) · [Agent skills](#agent-skills) · [Benchmarks](https://parkerrdev.github.io/slop-lang/#compare)
 
 ## Give your agent Slop
 
@@ -17,7 +17,7 @@ Copy this prompt and add your task. The [skill guide](skills/README.md) connects
 ```text
 Use Slop for this task. Read skills/README.md in the project's Slop checkout. If it's missing, fetch the guide here.
 
-https://raw.githubusercontent.com/ParkerrDev/slop/master/skills/README.md
+https://raw.githubusercontent.com/ParkerrDev/slop-lang/master/skills/README.md
 
 Read the linked SKILL.md files for slop-improve and any skills the task needs (slop-write, slop-synthesize, slop-port or slop-support-my-hardware). Use examples that match the project's Slop version. Run the checks and report what passed, failed or went untested.
 ```
@@ -27,8 +27,8 @@ Read the linked SKILL.md files for slop-improve and any skills the task needs (s
 On **x86-64 Linux** with Git, Python 3, GNU Make and GNU binutils, these commands install all five [agent skills](#agent-skills) for Codex and run a small program. Skip the installer line to use the skills directly from the checkout.
 
 ```sh
-git clone --depth 1 https://github.com/ParkerrDev/slop.git &&
-cd slop &&
+git clone --depth 1 https://github.com/ParkerrDev/slop-lang.git &&
+cd slop-lang &&
 python3 skills/install.py &&
 make slop &&
 ./slop check bench/clamp.kn --no-solver &&
@@ -142,9 +142,9 @@ For a different problem, [define the mesh](examples/synthesis/geometry/ring.kn) 
 
 ## What stops a build?
 
-We tried [six edits in Slop and Rust](https://parkerrdev.github.io/slop/#safety). Three risked arithmetic errors. The others ignored an input, discarded a value or reused a live name. **Slop blocked all six by default.** Rust warned about two and built all six. With warnings denied, strict Clippy rules and shadowing checks, Rust also blocked all six. Both accepted every repair.
+We tried [six edits in Slop and Rust](https://parkerrdev.github.io/slop-lang/#safety). Three risked arithmetic errors. The others ignored an input, discarded a value or reused a live name. **Slop blocked all six by default.** Rust warned about two and built all six. With warnings denied, strict Clippy rules and shadowing checks, Rust also blocked all six. Both accepted every repair.
 
-[Try the tie breaker](https://parkerrdev.github.io/slop/#determinism) to see why a rule can still allow two winners. Slop checks for a unique answer with `--spec`. Rust with Kani caught the same ambiguity when we added a uniqueness assertion.
+[Try the tie breaker](https://parkerrdev.github.io/slop-lang/#determinism) to see why a rule can still allow two winners. Slop checks for a unique answer with `--spec`. Rust with Kani caught the same ambiguity when we added a uniqueness assertion.
 
 [Reproduce the checks](bench/guardrails) · [Every result and tool version](bench/guardrails/results.md)
 
@@ -183,8 +183,8 @@ From x86-64 Linux, Slop can [build console programs](native/desktop) for Linux, 
 
 | Example | What to try |
 | --- | --- |
-| [WebAssembly](docs/web.md) | [Run a shader](https://parkerrdev.github.io/slop/web/) or [download the SDK](docs/downloads/slop-web.zip) for files, byte streams, workers and offline demos. |
-| [Rune](rune) | [Step through a switch animation](https://parkerrdev.github.io/slop/#ports) or [try the Todo app](https://parkerrdev.github.io/slop/?program=todo#ports) on Linux, macOS or Windows. |
+| [WebAssembly](docs/web.md) | [Run a shader](https://parkerrdev.github.io/slop-lang/web/) or [download the SDK](docs/downloads/slop-web.zip) for files, byte streams, workers and offline demos. |
+| [Rune](rune) | [Step through a switch animation](https://parkerrdev.github.io/slop-lang/#ports) or [try the Todo app](https://parkerrdev.github.io/slop-lang/?program=todo#ports) on Linux, macOS or Windows. |
 | [Linux tools](utilities) | Search with `lgrep`, browse files with `lls` and `lfind`, or fetch a URL with `lfetch`. |
 | [Geometry](forms) | Compile one outline into an icon, a solid and an offline drawing path. Query their coordinates. |
 | [Sensors](examples/sensors.kn) | Take the median of three readings and protect it against a bit flip. |
@@ -205,7 +205,7 @@ Run `make rune-test` for the library and application tests and the Lean list pro
 
 ### Linux tools
 
-Download the experimental bundle for [x86-64](https://parkerrdev.github.io/slop/downloads/slop-linux-x86_64.tar.gz) or [ARM64](https://parkerrdev.github.io/slop/downloads/slop-linux-aarch64.tar.gz). Each includes all four tools and their native test reports. The bundles are unsigned. Check the [SHA-256 hashes](docs/downloads/slop-linux.sha256) and [source revision](evaluation/evidence/conformance-49016310363).
+Download the experimental bundle for [x86-64](https://parkerrdev.github.io/slop-lang/downloads/slop-linux-x86_64.tar.gz) or [ARM64](https://parkerrdev.github.io/slop-lang/downloads/slop-linux-aarch64.tar.gz). Each includes all four tools and their native test reports. The bundles are unsigned. Check the [SHA-256 hashes](docs/downloads/slop-linux.sha256) and [source revision](evaluation/evidence/conformance-49016310363).
 
 To build all four, install glibc 2.34 or newer and the OpenSSL development libraries, then run `make solver` and `make utilities`.
 
@@ -294,13 +294,13 @@ Slop supports integers, Booleans, enums, local fixed arrays, immutable integer t
 
 ### Experimental measurements
 
-[Measure Slop and its host](evaluation/observe/README.md) with `python3 -m evaluation.observe self -o build/self.json` after building the compiler. Review system load, throttling, power changes and missing counters before comparing timings. The [Language Index](https://parkerrdev.github.io/slop/leaderboard.html) keeps individual workloads and source programs available for review.
+[Measure Slop and its host](evaluation/observe/README.md) with `python3 -m evaluation.observe self -o build/self.json` after building the compiler. Review system load, throttling, power changes and missing counters before comparing timings. The [Language Index](https://parkerrdev.github.io/slop-lang/leaderboard.html) keeps individual workloads and source programs available for review.
 
 Slop’s [design goals](GOALS.md) include the speed of assembly, the brevity of Python and the safety of Rust. In the [original clamp study](docs/measurements.md#original-clamp-benchmark-pilot) on one Linux host, the [small program](bench/clamp.kn) compiled in a median 0.468 ms and produced a 514-byte ELF. The [longer version](examples/clamp.kn) with [strict laws](examples/laws.kn) took 9.539 ms.
 
 The [token study](docs/tokens.md) counts source and task briefs for three tasks in 13 languages, including tokens per passing submission. Counting reasoning and retries requires [agent usage records](evaluation/agents).
 
-[M0 remains open](evaluation/README.md). M1 requires four complete tools on two native CPUs, verified laws, hardware tests and independent evaluation. The [acceptance ledger](https://parkerrdev.github.io/slop/status.html) records no M1 or stretch passes. The [measurements](docs/measurements.md) are experimental.
+[M0 remains open](evaluation/README.md). M1 requires four complete tools on two native CPUs, verified laws, hardware tests and independent evaluation. The [acceptance ledger](https://parkerrdev.github.io/slop-lang/status.html) records no M1 or stretch passes. The [measurements](docs/measurements.md) are experimental.
 
 ### Reproduce the checks
 

@@ -217,11 +217,11 @@
         const guide = recent ? "measurements.md#three-programs" :
           unit ? "measurements.md#original-clamp-benchmark-pilot" : "tokens.md";
         const title = recent ? label.replace("Clamp", program.selectedOptions[0].text) : label;
-        add(title, "https://github.com/ParkerrDev/slop/blob/master/docs/" + guide,
+        add(title, "https://github.com/ParkerrDev/slop-lang/blob/master/docs/" + guide,
           data.Slop[key], data[name][key], unit, digits);
       }
       if (hasRun) {
-        add(program.selectedOptions[0].text + " tokens", "https://github.com/ParkerrDev/slop/blob/master/docs/tokens.md",
+        add(program.selectedOptions[0].text + " tokens", "https://github.com/ParkerrDev/slop-lang/blob/master/docs/tokens.md",
           counts.Slop[program.value], scores[program.value], "", 0);
         notes.push("Memory is sampled at the first output write.");
         if (name === "C") notes.push("C uses GCC. See More benchmarks for Clang.");

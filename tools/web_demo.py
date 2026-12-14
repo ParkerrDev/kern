@@ -20,8 +20,8 @@ def bundle():
         page = page.replace(link, "<style>" + (WEB / path).read_text() + "</style>")
     for path in ("../mark.svg", "../logos/github.svg"):
         page = page.replace(f'"{path}"', f'"{data(WEB / path, "image/svg+xml")}"')
-    page = page.replace('href="../"', 'href="https://parkerrdev.github.io/slop/"')
-    page = page.replace('href="../downloads/', 'href="https://parkerrdev.github.io/slop/downloads/')
+    page = page.replace('href="../"', 'href="https://parkerrdev.github.io/slop-lang/"')
+    page = page.replace('href="../downloads/', 'href="https://parkerrdev.github.io/slop-lang/downloads/')
     for name, mime in (("ripples.kn", "text/plain"),
                        ("ripples.wasm", "application/wasm"), ("ripples-simd.wasm", "application/wasm")):
         page = page.replace(f'href="{name}" download',

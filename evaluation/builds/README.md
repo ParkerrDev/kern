@@ -4,9 +4,9 @@
 
 ## Startup integrity checks
 
-The [launch study](startup.py) compares the [CRC32C release](https://github.com/ParkerrDev/kern/commit/ee83945) on x86-64 with the [preceding compiler](history/tails-development.json). The [old source patch](history/tails-source.patch) and [old package lock](history/tails-kern.lock) preserve the previous compiler. The 64 utility build observations and eight cross-target transitions use the same application images as before. Each [fresh comparison](../evidence/startup/profile-tools.json) records which target ran under emulation.
+The [launch study](startup.py) compares the [CRC32C release](https://github.com/ParkerrDev/slop-lang/commit/ee83945) on x86-64 with the [preceding compiler](history/tails-development.json). The [old source patch](history/tails-source.patch) and [old package lock](history/tails-kern.lock) preserve the previous compiler. The 64 utility build observations and eight cross-target transitions use the same application images as before. Each [fresh comparison](../evidence/startup/profile-tools.json) records which target ran under emulation.
 
-The [source snapshot](history/startup-source.json.gz) contains the 56 UTF-8 assembly and include files under `src/`, `native/task/` and `native/aarch64/` in that release's [package lock](https://github.com/ParkerrDev/kern/blob/ee83945/packaging/kern.lock). It is a compressed JSON object keyed by relative path. Check the compressed digest before decoding. The historical reverse patches start from that tree. Each patch still has to reproduce the corresponding locked sources.
+The [source snapshot](history/startup-source.json.gz) contains the 56 UTF-8 assembly and include files under `src/`, `native/task/` and `native/aarch64/` in that release's [package lock](https://github.com/ParkerrDev/slop-lang/blob/ee83945/packaging/kern.lock). It is a compressed JSON object keyed by relative path. Check the compressed digest before decoding. The historical reverse patches start from that tree. Each patch still has to reproduce the corresponding locked sources.
 
 The [chart replay](replay.py) places those inputs and the build harness in a temporary directory. A separate interpreter validates the original 80 plans and rebuilds the project descriptions for both scale reports. It never substitutes this snapshot for the live inputs when collecting a new build. Run `python3 -B -m unittest evaluation.builds.test_replay` to check corruption detection and rejection of changed bootstrap inputs.
 
@@ -28,7 +28,7 @@ The original cross-compilers embedded the absolute build directory in their debu
 
 ## Collect on the matching revision
 
-The commands below operate on the current source tree. Run them on [the measured revision](https://github.com/ParkerrDev/kern/commit/d350e55). A changed compiler requires a separate plan review and a fresh study. The live runner rejects a stale inventory.
+The commands below operate on the current source tree. Run them on [the measured revision](https://github.com/ParkerrDev/slop-lang/commit/d350e55). A changed compiler requires a separate plan review and a fresh study. The live runner rejects a stale inventory.
 
 ```sh
 python3 -B -m evaluation.builds

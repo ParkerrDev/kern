@@ -22,8 +22,8 @@ BASE = "1" * 40
 FIX = "2" * 40
 ISSUE = ["--key", "example-check", "--title", "example check", "--revision", BASE]
 PR = [*ISSUE, "--head", "contributor:fix/check", "--tested", FIX]
-REPO = "repos/ParkerrDev/slop"
-URL = "https://github.com/ParkerrDev/slop/issues/7"
+REPO = "repos/ParkerrDev/slop-lang"
+URL = "https://github.com/ParkerrDev/slop-lang/issues/7"
 
 
 class Examples(unittest.TestCase):
@@ -31,7 +31,7 @@ class Examples(unittest.TestCase):
         readme = (ROOT / "README.md").read_text()
         site = (ROOT / "docs/index.html").read_text()
         guide = (SKILLS / "README.md").read_text()
-        guide_url = "https://raw.githubusercontent.com/ParkerrDev/slop/master/skills/README.md"
+        guide_url = "https://raw.githubusercontent.com/ParkerrDev/slop-lang/master/skills/README.md"
         for tag, name, required in (("div", "agent-prompt", guide_url),
                                     ("code", "commands", "python3 skills/install.py")):
             block = re.search(fr'<{tag} id="{name}">(.*?)</{tag}>', site, re.S)
@@ -203,7 +203,7 @@ class Reports(unittest.TestCase):
         item = {"title": "example check", "number": 7, "state": "open"}
         self.invoke([*PR, "--publish"], [{"sha": BASE}, {"commit": {"sha": FIX}},
                                         [[item]], {"html_url": URL.replace("issues", "pull")}])
-        self.assertEqual(self.calls[1][0], ["repos/contributor/slop/branches/fix/check"])
+        self.assertEqual(self.calls[1][0], ["repos/contributor/slop-lang/branches/fix/check"])
         cmd, body = self.calls[-1]
         self.assertEqual(cmd, [REPO + "/pulls", "--method", "POST", "--input", "-"])
         data = json.loads(body)

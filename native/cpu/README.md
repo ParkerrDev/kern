@@ -24,7 +24,7 @@ The test binds each function's symbol address to a unique executable segment, ex
 
 ## Native replay
 
-[Workflow 49005071284](https://github.com/ParkerrDev/kern/actions/runs/49005071284) executed revision `0830f32c93ad068f6f34e60b42e2404a69453851` on both Linux architectures. Both [receipts](../../evaluation/evidence/cpu-49005071284) retain the complete six leaf regions and the per-vector output digests. Each target processed 76 vectors, including invalid requests handled by the adapter. The complete executables and disassembly were uploaded to the run with 14-day retention.
+[Workflow 49005071284](https://github.com/ParkerrDev/slop-lang/actions/runs/49005071284) executed revision `0830f32c93ad068f6f34e60b42e2404a69453851` on both Linux architectures. Both [receipts](../../evaluation/evidence/cpu-49005071284) retain the complete six leaf regions and the per-vector output digests. Each target processed 76 vectors, including invalid requests handled by the adapter. The complete executables and disassembly were uploaded to the run with 14-day retention.
 
 Run `python3 tests/machine.py` to reproduce the [restricted Lean model](../../proofs/Native.lean) on the saved regions. To recheck extraction as well, download the run's artifacts into a new directory and supply it via `--artifacts DIR`. The checker compares both ELF hashes and address mappings before extracting. It never runs the downloaded executables.
 

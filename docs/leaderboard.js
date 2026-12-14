@@ -12,7 +12,7 @@
   const names = rows.map(r=>r.name);
   const url = new URL(location.href);
   const query = url.searchParams;
-  const blob = "https://github.com/ParkerrDev/slop/blob/master/";
+  const blob = "https://github.com/ParkerrDev/slop-lang/blob/master/";
   const icon = name => `<svg aria-hidden="true"><use href="#${name}"/></svg>`;
   const safe = s => String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
   const runtime = {C:"GCC", "C++":"G++", Java:"OpenJDK", JavaScript:"Node.js", Slop:"Native", Rust:"rustc",
@@ -420,7 +420,7 @@
   $("all-data").onclick=()=>csv("benchmark-explorer.csv",[
     ["study","workload","metric","implementation","value","unit","source","scope"],
     ...catalog.flatMap(s=>s.rows.map(([name,n])=>[s.area,s.task,s.metric,name,n,s.unit,
-      new URL(s.file,"https://parkerrdev.github.io/slop/").href,s.note]))
+      new URL(s.file,"https://parkerrdev.github.io/slop-lang/").href,s.note]))
   ]);
   let notice;
   $("share").onclick=async()=>{

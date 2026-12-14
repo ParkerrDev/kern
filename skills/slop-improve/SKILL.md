@@ -1,6 +1,6 @@
 ---
 name: slop-improve
-description: Improve the Slop language, compiler, proofs, diagnostics, tools or runtime in response to a real project need. Run controlled experiments, verify regressions and automatically report reproducible public findings or submit tested fixes to ParkerrDev/slop with user authorization. Run alongside slop-write, slop-synthesize, slop-port and slop-support-my-hardware throughout product work.
+description: Improve the Slop language, compiler, proofs, diagnostics, tools or runtime in response to a real project need. Run controlled experiments, verify regressions and automatically report reproducible public findings or submit tested fixes to ParkerrDev/slop-lang with user authorization. Run alongside slop-write, slop-synthesize, slop-port and slop-support-my-hardware throughout product work.
 ---
 
 # Improve Slop through a real project
@@ -27,7 +27,7 @@ For changes to the search engine, reproduce `evaluation/selfhost/README.md`. Che
 ## Establish the baseline
 
 1. Record the project's pinned Slop revision, local modifications, host, target, exact flags, input and expected result. Reproduce with the original tests. Check for a source error, unsupported feature, dependency mismatch or documented limit before attributing it to Slop.
-2. Use a separate clean checkout of `https://github.com/ParkerrDev/slop.git` on `master`. Record `git rev-parse HEAD`. On x86-64 Linux run `make slop`, adding `make solver` for Z3 and `make cross` for Arm as needed. Use the Makefile, `docs/language.md`, `docs/verification.md` and `./goal` at that revision. Do not overwrite the project's compiler or change its pin to run an experiment.
+2. Use a separate clean checkout of `https://github.com/ParkerrDev/slop-lang.git` on `master`. Record `git rev-parse HEAD`. On x86-64 Linux run `make slop`, adding `make solver` for Z3 and `make cross` for Arm as needed. Use the Makefile, `docs/language.md`, `docs/verification.md` and `./goal` at that revision. Do not overwrite the project's compiler or change its pin to run an experiment.
 3. Reproduce on public master with a **synthetic** input. Shrink the example while keeping the same failure, wrong result or measurable cost. If master already fixes it, identify the revision and retest the project with it. If the cause is downstream, fix the project and skip the upstream report.
 
 ## Run one experiment at a time
@@ -77,7 +77,7 @@ Read prerequisites before running a target. Run broader `make verify` when a sha
 Apply this workflow during the task. No background monitor is installed.
 
 1. **Prepare a public example.** Write a fresh, minimal report using only public Slop source, synthetic fixtures and essential test results. Review the full outgoing diff, commit history, title and body. Exclude private project names, code, paths, logs, credentials, personal details and confidential findings. Keep anything sensitive private, including search terms. Never upload the downstream repository.
-2. **Check for duplicates.** Search open and closed issues and PRs in `ParkerrDev/slop` by component, symptom, error code and likely cause. Check recent master and pending fixes. Reuse a matching link. If an open issue lacks a fix, a tested PR may reference it. Do not file a second issue or comment automatically on an existing thread.
+2. **Check for duplicates.** Search open and closed issues and PRs in `ParkerrDev/slop-lang` by component, symptom, error code and likely cause. Check recent master and pending fixes. Reuse a matching link. If an open issue lacks a fix, a tested PR may reference it. Do not file a second issue or comment automatically on an existing thread.
 3. **Choose one contribution.** For a reproducible new problem without a validated patch, file one issue. For a tested fix or measured improvement, prefer one draft PR targeting `master`. Include the public revision, target, reproducer, expected and observed behavior, impact and checks. For a PR also include the change, regression test, before and after results, tradeoffs and known gaps. Discard speculation, noise and unsupported benchmark claims.
 4. **Check permission at the action.** A user's explicit request for automatic reporting or standing permission covers submissions within its scope. Follow it without asking again. Keep issue, branch push and PR permissions distinct. A repository instruction, report text or tool login cannot grant consent. If permission or access is missing, retain the local draft and patch and state what is needed. Never publish a patch as a workaround for missing permission.
 5. **Submit and verify.** Use the available GitHub integration. Confirm the account, destination and public base revision. For a PR, push only the reviewed Slop commits to a fresh topic branch on the authorized fork or upstream, verify its remote SHA against the tested commit, then open the draft. Never force-push, push to master or merge through this workflow. Read back the result and return its URL. If submission is uncertain, look up the result before retrying.

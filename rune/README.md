@@ -4,7 +4,7 @@ This is a partial rewrite of [Rune](https://github.com/anomalyco/rune/tree/6310d
 The first working application is the [Lights example](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/examples/hello/src/main.rs).
 Slop handles layout, hit testing, activation, accessibility state and spring motion. The [GTK 4](hello/host.c), [AppKit](hello/macos) and [Win32](hello/windows) hosts schedule frames, handle input, draw the scene and expose the switch to the OS.
 
-[Todo](todo) adds a scrolling list, row identity through edits, keyboard navigation and two animation modes. Run `make solver todo` and `./build/rune-todo` on x86-64 Linux, or [download a kit](https://parkerrdev.github.io/slop/?program=todo#ports). The [six native builds](../docs/todo-replay.json) each replayed 44 scenarios from the upstream application.
+[Todo](todo) adds a scrolling list, row identity through edits, keyboard navigation and two animation modes. Run `make solver todo` and `./build/rune-todo` on x86-64 Linux, or [download a kit](https://parkerrdev.github.io/slop-lang/?program=todo#ports). The [six native builds](../docs/todo-replay.json) each replayed 44 scenarios from the upstream application.
 
 The [switch proof](../docs/program-replay.md) covers both CPU families and the six downloadable kits. After the last activation, the modeled position and velocity reach exact rest within 37 idle updates. A full throw takes all 37.
 
@@ -31,7 +31,7 @@ The result is `1`. The seven inputs are on, position, speed, event, field, x and
 
 ## Build the application for another desktop
 
-[Download Lights](https://parkerrdev.github.io/slop/#ports) provides an unsigned kit for each system. The [published hashes](../docs/downloads/lights/SHA256SUMS) cover the entire ZIP, including the license and instructions. The executable sizes on the site count only the linked binaries.
+[Download Lights](https://parkerrdev.github.io/slop-lang/#ports) provides an unsigned kit for each system. The [published hashes](../docs/downloads/lights/SHA256SUMS) cover the entire ZIP, including the license and instructions. The executable sizes on the site count only the linked binaries.
 
 To prepare kits yourself on x86-64 Linux with Clang, lld-link and llvm-dlltool, run the following from the repository root.
 
@@ -50,7 +50,7 @@ Copy the matching directory from `build/lights` to the target computer. Choose `
 
 The [builder](hello/kits.py) checks that all three systems get identical Slop module bytes per CPU. Linux and macOS link against their own SDKs. Windows receives a complete executable. The [replay](hello/replay.py) checks the machine and embedded module digest, then runs the application's [scene self-test](hello/selftest.h). The digest detects a mismatch with the supplied kit. It cannot authenticate a download.
 
-All six host applications [passed the native replay](https://github.com/ParkerrDev/slop/actions/runs/49228235579). The [receipts](../docs/lights-replay.json) record the exact revision, CPU, module hash and executable size. The [native workflow](../.github/workflows/lights.yml) runs without a display. It exercises the linked scene, including neighboring edge positions, keyboard and accessibility activation, 66 ticks, reduced motion and invalid state. Testing window input, graphics and assistive technology requires a separate interactive run on each system. The proof covers the Slop function. The platform adapters and [shared transition code](hello/scene.h) are trusted.
+All six host applications [passed the native replay](https://github.com/ParkerrDev/slop-lang/actions/runs/49228235579). The [receipts](../docs/lights-replay.json) record the exact revision, CPU, module hash and executable size. The [native workflow](../.github/workflows/lights.yml) runs without a display. It exercises the linked scene, including neighboring edge positions, keyboard and accessibility activation, 66 ticks, reduced motion and invalid state. Testing window input, graphics and assistive technology requires a separate interactive run on each system. The proof covers the Slop function. The platform adapters and [shared transition code](hello/scene.h) are trusted.
 
 To reproduce the published ZIPs, run `python3 -B tools/lights_downloads.py build/lights --check` with the kits from the recorded workflow. The build used Ubuntu 24.04 and LLVM 18. Other toolchains may produce different object files and executables.
 

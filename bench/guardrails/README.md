@@ -1,6 +1,6 @@
 # What stops a build?
 
-We picked ten small edits to pure functions. Each has a repair. The [recorded results](results.md) cover the two compilers, stricter Rust lint settings and Rust proofs with Kani. The [homepage](https://parkerrdev.github.io/kern/#safety) shows the six build checks separately from the examples that require written rules.
+We picked ten small edits to pure functions. Each has a repair. The [recorded results](results.md) cover the two compilers, stricter Rust lint settings and Rust proofs with Kani. The [homepage](https://parkerrdev.github.io/slop-lang/#safety) shows the six build checks separately from the examples that require written rules.
 
 ## Six edits with no external rules
 
@@ -51,7 +51,7 @@ The last two edits lower a required cap from 100 to 99 and exclude an inclusive 
 
 ## Replay
 
-Use x86-64 Linux with Git, Python 3.10+, GNU Make, GNU binutils, uv, Rust with Clippy, and the [standalone Kani verifier](https://model-checking.github.io/kani/install-guide.html). See the [record](results.md) for versions. The recorded compiler came from [this revision](https://github.com/ParkerrDev/kern/commit/69856b741dd4cbbdd8a4e8d8729eb76810da8442). Keep the benchmark files from the current checkout.
+Use x86-64 Linux with Git, Python 3.10+, GNU Make, GNU binutils, uv, Rust with Clippy, and the [standalone Kani verifier](https://model-checking.github.io/kani/install-guide.html). See the [record](results.md) for versions. The recorded compiler came from [this revision](https://github.com/ParkerrDev/slop-lang/commit/69856b741dd4cbbdd8a4e8d8729eb76810da8442). Keep the benchmark files from the current checkout.
 
 ```sh
 make kern solver

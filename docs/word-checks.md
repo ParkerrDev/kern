@@ -1,6 +1,6 @@
 # Bitwise proofs on the ordinary check path
 
-[Try the masks](https://parkerrdev.github.io/slop/#word-laws) or run `./slop check examples/toggle.kn`.
+[Try the masks](https://parkerrdev.github.io/slop-lang/#word-laws) or run `./slop check examples/toggle.kn`.
 
 ```slop
 fn main(x,p)=bxor(x,p)
@@ -35,9 +35,9 @@ The same test separates the laws in `distinct.kn` from the function. Portable XO
 
 ## Timing and outcomes
 
-These measurements cover the [initial automatic checker](https://github.com/ParkerrDev/slop/commit/158983c68b09ebb5b44e411554a9594c5939b104). They predate the extension for a single inequality in the premises.
+These measurements cover the [initial automatic checker](https://github.com/ParkerrDev/slop-lang/commit/158983c68b09ebb5b44e411554a9594c5939b104). They predate the extension for a single inequality in the premises.
 
-The [baseline](https://github.com/ParkerrDev/slop/commit/b9d703c8137767f57f607119a39fa44b8f2cffe1) and the compiler with automatic word checks used the same inputs and Z3 5.5.0. Each cell gives the verdict and median elapsed milliseconds, with the minimum and maximum in parentheses. Five pairs ran per row with alternating order. Each sample starts a fresh compiler process and checks a file. It includes startup, any solver processes and diagnostics. The default mode passes no proof flags beyond the law or specification. Local mode adds `--order --no-solver`.
+The [baseline](https://github.com/ParkerrDev/slop-lang/commit/b9d703c8137767f57f607119a39fa44b8f2cffe1) and the compiler with automatic word checks used the same inputs and Z3 5.5.0. Each cell gives the verdict and median elapsed milliseconds, with the minimum and maximum in parentheses. Five pairs ran per row with alternating order. Each sample starts a fresh compiler process and checks a file. It includes startup, any solver processes and diagnostics. The default mode passes no proof flags beyond the law or specification. Local mode adds `--order --no-solver`.
 
 | Check | Mode | Before, ms | After, ms |
 | --- | --- | ---: | ---: |
@@ -63,7 +63,7 @@ On x86-64 Linux with the [build dependencies](../README.md), prepare a separate 
 ```sh
 make slop cross solver
 make raw-ports-test
-git clone https://github.com/ParkerrDev/slop.git build/baseline
+git clone https://github.com/ParkerrDev/slop-lang.git build/baseline
 git -C build/baseline checkout --detach b9d703c8137767f57f607119a39fa44b8f2cffe1
 make -C build/baseline slop solver
 python3 -B -m evaluation.observe run --cpu 10 -o build/words.host.json -- \

@@ -75,7 +75,7 @@ libraries. They measure neither memory use nor speed.
 
 ## Rebuild the native replay
 
-The [recorded run](https://github.com/ParkerrDev/slop/actions/runs/49236151560)
+The [recorded run](https://github.com/ParkerrDev/slop-lang/actions/runs/49236151560)
 used Clang and LLD 18.1.3. It ran 105 cases on each of six native targets.
 While the artifact is available, run the following from the repository root
 with the recorded sources, the solver and the cross compiler.

@@ -48,7 +48,7 @@ The checked call `try net(operation,buffer,a,b) else { return errno(); }` requir
 
 For a cross build use `make build/lfetch.arm ARM_LIB=/path/to/aarch64-linux-gnu/lib` with Clang, LLD, AArch64 glibc and OpenSSL 3. The [native workflow](../.github/workflows/targets.yml) instead links the compiled ARM module on Linux ARM64. See the [fixture guide](../evaluation/fixtures/README.md) for the limits of public checks.
 
-[Run 49011557069](https://github.com/ParkerrDev/slop/actions/runs/49011557069) compared TLS 1.2 and 1.3 negotiation reports with local servers on both native architectures. [Receipts](../evaluation/evidence/tls-49011557069) include the four utility hashes, provider dependencies and observed negotiation fields. The servers used temporary test certificates. No independent acceptance or post-quantum result follows.
+[Run 49011557069](https://github.com/ParkerrDev/slop-lang/actions/runs/49011557069) compared TLS 1.2 and 1.3 negotiation reports with local servers on both native architectures. [Receipts](../evaluation/evidence/tls-49011557069) include the four utility hashes, provider dependencies and observed negotiation fields. The servers used temporary test certificates. No independent acceptance or post-quantum result follows.
 
 ## Bearer input
 

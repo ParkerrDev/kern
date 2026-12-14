@@ -6,7 +6,7 @@ import re
 import subprocess
 import sys
 
-REPO = "repos/ParkerrDev/slop"
+REPO = "repos/ParkerrDev/slop-lang"
 SHA = r"[0-9a-f]{40}"
 
 
@@ -70,7 +70,7 @@ def main():
 
     if github(f"{REPO}/commits/master")["sha"] != args.revision:
         sys.exit("Slop master moved. Recheck the finding against its new revision.")
-    if args.head and github(f"repos/{owner}/slop/branches/{branch}")["commit"]["sha"] != args.tested:
+    if args.head and github(f"repos/{owner}/slop-lang/branches/{branch}")["commit"]["sha"] != args.tested:
         sys.exit("The remote branch differs from the tested commit. No report sent.")
 
     # This endpoint includes pull requests and closed reports.

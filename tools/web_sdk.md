@@ -218,4 +218,4 @@ try {
 
 With a local session, `session.consume(bytes)` returns `null` only for success without output. All errors and nonempty output return the same result as `session.push(bytes)`. Always check `session.finish()` for a final result. Both versions of `pipe` handle this automatically.
 
-Read [the web guide](https://github.com/ParkerrDev/slop/blob/master/docs/web.md) for the ABI, trust boundary and limits. From the Slop checkout, `python3 tools/web_sdk.py` rebuilds this archive. The SHA256SUMS file covers every other file in this directory.
+Read [the web guide](https://github.com/ParkerrDev/slop-lang/blob/master/docs/web.md) for the ABI, trust boundary and limits. From the Slop checkout, `python3 tools/web_sdk.py` rebuilds this archive. The SHA256SUMS file covers every other file in this directory.

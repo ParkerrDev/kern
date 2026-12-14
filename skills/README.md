@@ -12,7 +12,7 @@ Read [slop-improve](slop-improve/SKILL.md) once, then open the skill and referen
 
 ## Check the compiler
 
-Use the project's pinned Slop checkout and its docs. For a new project, run `git clone --depth 1 https://github.com/ParkerrDev/slop.git` in a fresh directory and enter `slop`.
+Use the project's pinned Slop checkout and its docs. For a new project, run `git clone --depth 1 https://github.com/ParkerrDev/slop-lang.git` in a fresh directory and enter `slop-lang`.
 
 From the checkout root on x86-64 Linux with GNU Make and GNU binutils, check [clamp](../bench/clamp.kn) against its [spec](../examples/specs/clamp.kn) without an external solver.
 
