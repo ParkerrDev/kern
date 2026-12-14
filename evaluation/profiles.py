@@ -17,10 +17,26 @@ FLAGS = {"fast": (), "optimized": ("--opt",)}
 TARGETS = {"x86_64": "kern", "aarch64": "kern-cross"}
 
 
-def cases(profile):
+# These selections predate rejection of statements after an unconditional
+# exit. Reconstruct only the two affected recipes from their original text.
+# A fresh run always uses the live fixtures, including the error controls.
+ARCHIVE = {
+    "fast": "a4cf367c19de565e0fd4ddb87e167069f6d32ad33897ca0acd846e490ee1ca15",
+    "optimized": "2c168e29e3ec54f977810728b11ca28cec6e26eeca450019b7e8c16e51313c7a",
+}
+EXIT_SOURCES = {
+    "io-admission/error/direct": 'task {  proc main(){ fail("halt"); return 0; } }\n',
+    "io-admission/error/helper": 'task { proc action(){fail("halt"); return 0;} proc main(){ action(); return 0; } }\n',
+}
+
+
+def cases(profile, *, archived=False):
     for case in fixtures():
         recipe = case["recipe"]
         if "--io" in recipe["flags"]:
+            if archived and recipe["rule"] in EXIT_SOURCES:
+                source = EXIT_SOURCES[recipe["rule"]]
+                recipe = dict(recipe, source=source, source_sha256=digest(source.encode()))
             recipe = dict(recipe, flags=[*recipe["flags"], *FLAGS[profile]])
             yield dict(case, recipe=recipe, fixture_sha256=digest(canonical(recipe)))
 
@@ -75,10 +91,13 @@ def check_case(row, case, env):
 
 
 def verify(data, target, profile):
-    expected = list(cases(profile))
     lines = data.splitlines(keepends=True)
+    require(len(lines) >= 2, "incomplete profile")
+    header = json.loads(lines[0])
+    require(isinstance(header, dict), "invalid profile header")
+    expected = list(cases(profile, archived=header.get("selection_sha256") == ARCHIVE[profile]))
     require(len(lines) == len(expected)+2, "incomplete profile")
-    rows = list(map(json.loads, lines))
+    rows = [header, *map(json.loads, lines[1:])]
     require(all(canonical(r)+b"\n" == line for r,line in zip(rows,lines,strict=True)), "changed encoding")
     header, *rows, end = rows
     env = header["environment"]
@@ -117,6 +136,8 @@ def summarize(directory):
         for profile in FLAGS:
             raw = gzip.decompress((directory/f"profiles-{target}-{profile}.jsonl.gz").read_bytes())
             envs[profile], reports[profile], images[profile] = verify(raw, target, profile)
+        require(len({r["selection_sha256"] == ARCHIVE[p] for p, r in reports.items()}) == 1,
+                "different input generations across profiles")
         env = envs["fast"]
         require(env == envs["optimized"] and images["fast"].keys() == images["optimized"].keys(),
                 "profile environment or build selection changed")

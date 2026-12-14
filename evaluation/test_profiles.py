@@ -4,8 +4,10 @@ import gzip
 import json
 import unittest
 
+from evaluation.builds.archive import recorded_input
+from evaluation.conformance.bundle import selection
 from evaluation.contract import canonical, digest
-from evaluation.profiles import EVIDENCE, cases, check_case, summarize, verify
+from evaluation.profiles import ARCHIVE, EVIDENCE, EXIT_SOURCES, cases, check_case, summarize, verify
 
 
 class Profiles(unittest.TestCase):
@@ -177,13 +179,26 @@ class Profiles(unittest.TestCase):
             recipe = dict(base["recipe"], flags=[*base["recipe"]["flags"], "--opt"])
             self.assertEqual(opt, dict(base, recipe=recipe, fixture_sha256=digest(canonical(recipe))))
 
+    def test_exit_recipe_history(self):
+        for profile in ARCHIVE:
+            live = list(cases(profile))
+            saved = list(cases(profile, archived=True))
+            self.assertEqual(selection(saved), ARCHIVE[profile])
+            changes = [(x["recipe"], y["recipe"]) for x, y in zip(live, saved, strict=True) if x != y]
+            self.assertCountEqual([x["rule"] for x, _ in changes], EXIT_SOURCES)
+            for current, old in changes:
+                source = old["source"].replace('fail("halt"); return 0;', 'fail("halt");')
+                self.assertEqual(current, dict(old, source=source, source_sha256=digest(source.encode())))
+
     def test_resealed_omission(self):
         data = gzip.decompress((EVIDENCE/"profiles-x86_64-optimized.jsonl.gz").read_bytes())
         header, *rows, end = map(json.loads, data.splitlines())
-        for change in ("selection", "omit", "flags", "wrong case", "target"):
+        for change in ("selection", "omit", "flags", "wrong case", "target", "live selection"):
             h, r, e = deepcopy((header, rows, end))
             if change == "selection":
                 h["selection_sha256"] = "0"*64
+            if change == "live selection":
+                h["selection_sha256"] = selection(list(cases("optimized")))
             if change == "omit":
                 r.pop()
             if change == "flags":
@@ -200,7 +215,7 @@ class Profiles(unittest.TestCase):
     def test_replies(self):
         data = gzip.decompress((EVIDENCE/"profiles-aarch64-optimized.jsonl.gz").read_bytes())
         header, *rows, _ = map(json.loads, data.splitlines())
-        expected = list(cases("optimized"))
+        expected = list(cases("optimized", archived=True))
         for change in ("diagnostic", "trap", "workers", "streams", "erasure", "stdout"):
             for row, case in zip(rows, expected, strict=True):
                 r = deepcopy(row)
@@ -278,7 +293,7 @@ class Profiles(unittest.TestCase):
                     path = ROOT/"evaluation/blood/archive/frontier/lfind.kn"
                 if tool == "lfetch" and family not in ("owed","radix","lex","bits","order","edges","names","tails","startup"):
                     path = ROOT/"evaluation/builds/history/lanes-lfetch.kn"
-                self.assertEqual(data["source_sha256"], digest(path.read_bytes()))
+                self.assertEqual(data["source_sha256"], digest(recorded_input(path.relative_to(ROOT).as_posix())))
                 self.assertEqual(data["oracle_sha256"], digest((ROOT/f"tests/{tool}.py").read_bytes()))
                 result = data["result"]
                 self.assertEqual(result["mode"], "host" if arch == "x86_64" else "supplemental_emulation")
