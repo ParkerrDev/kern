@@ -1,7 +1,9 @@
 .PHONY: all solver clean
 all: kern
 
-kern: $(wildcard src/*.s) src/crc.inc native/task/runtime.s native/task/float-x86_64.s native/task/workers-x86_64.s native/task/pool-x86_64.s native/task/io-x86_64.s native/task/fs-x86_64.s native/aarch64/ops.inc
+COMPILER_SOURCES := $(wildcard src/*.s) src/crc.inc native/task/runtime.s native/task/float-x86_64.s native/task/workers-x86_64.s native/task/pool-x86_64.s native/task/io-x86_64.s native/task/fs-x86_64.s native/aarch64/ops.inc
+
+kern: $(COMPILER_SOURCES)
 	mkdir -p build
 	as --64 -g src/kern.s -o build/kern.o
 	ld -z noexecstack build/kern.o -o kern
@@ -345,42 +347,34 @@ build/arm-templates.bin: native/aarch64/templates.s native/task/arm.s native/tas
 	LC_ALL=C readelf -rW build/arm-templates.o | grep -Fxq 'There are no relocations in this file.'
 	objcopy -I elf64-little -O binary --only-section=.text build/arm-templates.o $@
 
-kern-cross: $(wildcard src/*.s) src/crc.inc native/task/runtime.s native/task/float-x86_64.s native/task/workers-x86_64.s native/task/pool-x86_64.s native/task/io-x86_64.s native/task/fs-x86_64.s build/arm-templates.bin
+kern-cross: $(COMPILER_SOURCES) build/arm-templates.bin
 	as --64 -g --defsym ENABLE_ARM=1 src/kern.s -o build/cross.o
 	ld -z noexecstack build/cross.o -o $@
 
-# Differential control, internal to the tests and local measurements.
-build/kern-stream: kern-cross
-	as --64 --defsym ENABLE_ARM=1 --defsym FIXED_STREAM=1 src/kern.s -o build/stream.o
-	ld -z noexecstack build/stream.o -o $@
+# Replay the same compiler with one optimization disabled.
+build/kern-stream: private PROFILE := FIXED_STREAM
+build/kern-vector: private PROFILE := FIXED_SHIFT
+build/kern-scalar: private PROFILE := SCALAR_ONLY
+build/kern-frame: private PROFILE := FRAME_ONLY
+build/kern-mirror: private PROFILE := MIRROR_FRAME
+build/kern-head: private PROFILE := HEAD_TEST
+build/kern-leaf: private PROFILE := LEAF_ONLY
+build/kern-narrow: private PROFILE := BASE_LOOPS
+CONTROL_NAMES := stream vector scalar frame mirror head leaf narrow
+$(addprefix build/kern-,$(CONTROL_NAMES)): build/kern-%: kern-cross
+	as --64 --defsym ENABLE_ARM=1 --defsym $(PROFILE)=1 src/kern.s -o build/$*.o
+	ld -z noexecstack build/$*.o -o $@
 
-build/kern-vector: kern-cross
-	as --64 --defsym ENABLE_ARM=1 --defsym FIXED_SHIFT=1 src/kern.s -o build/vector.o
-	ld -z noexecstack build/vector.o -o $@
+.PHONY: desktop-test rune-test hello
+desktop-test: kern-cross
+	PYTHONPATH=. python3 -B tests/desktop.py
+	PYTHONPATH=. python3 -B tests/desktop_abi.py
 
-build/kern-scalar: kern-cross
-	as --64 --defsym ENABLE_ARM=1 --defsym SCALAR_ONLY=1 src/kern.s -o build/scalar.o
-	ld -z noexecstack build/scalar.o -o $@
+rune-test: kern-cross
+	python3 -B rune/test.py
 
-build/kern-frame: kern-cross
-	as --64 --defsym ENABLE_ARM=1 --defsym FRAME_ONLY=1 src/kern.s -o build/frame.o
-	ld -z noexecstack build/frame.o -o $@
-
-build/kern-mirror: kern-cross
-	as --64 --defsym ENABLE_ARM=1 --defsym MIRROR_FRAME=1 src/kern.s -o build/mirror.o
-	ld -z noexecstack build/mirror.o -o $@
-
-build/kern-head: kern-cross
-	as --64 --defsym ENABLE_ARM=1 --defsym HEAD_TEST=1 src/kern.s -o build/head.o
-	ld -z noexecstack build/head.o -o $@
-
-build/kern-leaf: kern-cross
-	as --64 --defsym ENABLE_ARM=1 --defsym LEAF_ONLY=1 src/kern.s -o build/leaf.o
-	ld -z noexecstack build/leaf.o -o $@
-
-build/kern-narrow: kern-cross
-	as --64 --defsym ENABLE_ARM=1 --defsym BASE_LOOPS=1 src/kern.s -o build/narrow.o
-	ld -z noexecstack build/narrow.o -o $@
+hello: kern-cross
+	python3 -B -m rune.hello.build
 
 .PHONY: worker-test
 worker-test: kern-cross build/lfind build/lfind.arm

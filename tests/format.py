@@ -208,16 +208,21 @@ fn main() = match (K.X) {
     def test_native_bytes(self):
         # The two source trees must yield identical machine bytes. For the
         # network task compare the native KTM input to the dynamic host.
-        laws = {"anomaly": "anomaly.laws.kn", "clamp": "laws.kn", "sensors": "sensors.laws.kn",
-                "odd": "odd.laws.kn", "shipment": "shipment.laws.kn", "slice_bounds": "slice_bounds.laws.kn"}
+        aliases = {"laws.kn": "clamp", "ceiling.laws.kn": "clamp", "outlier.laws.kn": "anomaly"}
         for directory in ("examples", "utilities"):
             folder = ROOT / directory
             paths = sorted(folder.glob("*.kn"))
+            laws = {}
+            programs = []
             for path in paths:
                 (self.folder / path.name).write_bytes(command(FMT, path).stdout)
-            for path in paths:
-                if path.name in laws.values() or path.name == "ceiling.laws.kn":
-                    continue
+                if path.name == "laws.kn" or path.name.endswith(".laws.kn"):
+                    owner = aliases.get(path.name, path.name.removesuffix(".laws.kn"))
+                    self.assertIn(folder / (owner + ".kn"), paths, f"unpaired laws in {path}")
+                    laws.setdefault(owner, []).append(path.name)
+                else:
+                    programs.append(path)
+            for path in programs:
                 if path.stem in ("induction", "sequences", "sets"):
                     for p in (path, self.folder / path.name):
                         command(ROOT / "kern", "check", p, "--no-solver")
@@ -245,10 +250,9 @@ fn main() = match (K.X) {
                         flags.append("--raw")
                     elif path.stem == "parallel":
                         flags.append("--parallel")
-                    with self.subTest(path=path.name, target=target):
-                        self.compare_bytes(path, target, flags, laws.get(path.stem))
-                        if path.stem == "clamp":
-                            self.compare_bytes(path, target, flags, "ceiling.laws.kn")
+                    for law in laws.get(path.stem, [None]):
+                        with self.subTest(path=path.name, target=target, law=law):
+                            self.compare_bytes(path, target, flags, law)
 
     def compare_bytes(self, path, target, flags, law):
         compiler = ROOT / ("kern" if target == "x86_64" else "kern-cross")

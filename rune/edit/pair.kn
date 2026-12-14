@@ -1,0 +1,37 @@
+# Two directed selections receive the same UTF-8 text. The caller supplies
+# scalar boundaries and reads all seven fields from the same snapshot.
+fn edit_pair(size, anchor, focus, other_anchor, other_focus, inserted, field) =
+  if 0 <= size && 0 <= anchor && 0 <= focus && 0 <= other_anchor &&
+     0 <= other_focus && 0 <= inserted && 0 <= field <= 6 {
+    let a = min(size,anchor);
+    let b = min(size,focus);
+    let c = min(size,other_anchor);
+    let d = min(size,other_focus);
+    let left = min(a,b);
+    let right = max(a,b);
+    let start = min(c,d);
+    let stop = max(c,d);
+    let first = min(left,start);
+    let last = max(right,stop);
+
+    # A caret on either edge joins a selection. Two abutting ranges stay separate.
+    let distance = max(left,start) - min(right,stop);
+    let joined = distance < 0 || (distance == 0 && (a == b || c == d));
+    let gap = max(0,distance);
+    let kept = first + gap + (size - last);
+    let extra = if joined { 0 } else { inserted };
+    if inserted <= 9223372036854775807 - kept && extra <= 9223372036854775807 - kept - inserted {
+      let lo = if joined { first } else { left };
+      let hi = if joined { last } else { right };
+      let early = first + inserted;
+      let late = early + gap + extra;
+      let fields = [2 - int(joined),
+                    if a <= b { lo } else { hi },
+                    if a <= b { hi } else { lo },
+                    kept + inserted + extra,
+                    if left <= start { early } else { late },
+                    if left <= start { late } else { early },
+                    1 + int(late != early)];
+      fields[field]
+    } else { -1 }
+  } else { -1 }

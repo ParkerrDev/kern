@@ -1,0 +1,29 @@
+# Rune headless controls with the default keyboard bindings.
+# kind     0 switch, 1 toggle, 2 checkbox, 3 button
+# checked  0 off, 1 on, 2 mixed (checkbox only, underlying value off)
+# disabled and aria_disabled are 0 or 1. Only a button accepts aria_disabled.
+# event    0 idle, 1 click, 2 Space, 3 Enter. Keys target the focused control.
+# field    0 focusable, 1 activates, 2 next checked state, 3 interactive,
+#          4 press on Return, 5 role (0 switch, 1 button, 2 checkbox)
+# Read each field from the same input. Invalid requests return -1.
+fn control(kind, checked, disabled, aria_disabled, event, field) = {
+  let checkbox = kind == 2;
+  let button = kind == 3;
+  let state_ok = 0 <= checked <= 1 || (checkbox && checked == 2);
+  let aria_ok = aria_disabled == 0 || (button && aria_disabled == 1);
+  if 0 <= kind <= 3 && state_ok && 0 <= disabled <= 1 && aria_ok &&
+     0 <= event <= 3 && 0 <= field <= 5 {
+    let focusable = disabled == 0;
+    let interactive = focusable && aria_disabled == 0;
+    let on_return = interactive && !checkbox;
+    let activates = (interactive && (event == 1 || event == 2)) || (on_return && event == 3);
+    # Rune delegates state to the handler. Mirror the headless test's toggle
+    # handlers, clearing mixed on activation. Button presses leave state intact.
+    let next = if activates && !button { int(checked != 1) } else { checked };
+    let role = if kind == 0 { 0 } else { if checkbox { 2 } else { 1 } };
+    let result = [int(focusable), int(activates), next, int(interactive), int(on_return), role];
+    result[field]
+  } else {
+    -1
+  }
+}

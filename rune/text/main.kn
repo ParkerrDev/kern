@@ -1,0 +1,2 @@
+fn main(size, start, stop, shown, position, mode) =
+  display_offset(size, start, stop, shown, position, mode)

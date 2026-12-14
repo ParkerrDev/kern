@@ -1,0 +1,40 @@
+law invalid(r, c, f, g, p) =
+  (main(r, c, f, g, p) == -1) ==
+  (r < 0 || r > 13 || c < 0 || c > 3 || f < 0 || f > 1 ||
+   g < 0 || g > 1 || p < 0 || p > 6)
+
+# A switch such as Lights, a checkbox, or a menu item exposes checked.
+# A button exposes pressed instead. Both surface the same native toggle.
+law controls(r, c, f, g)
+  req 0 <= r <= 6 && 0 <= c <= 3 && 0 <= f <= 1 && 0 <= g <= 1 = {
+  let state = if r == 3 && c == 3 { f } else { c };
+  main(r, c, f, g, 0) == if r == 1 { 3 } else { state } &&
+  main(r, c, f, g, 1) == if r == 1 { c } else { 3 } &&
+  main(r, c, f, g, 2) == 3 && main(r, c, f, g, 3) == state &&
+  main(r, c, f, g, 4) == 3
+}
+
+# A tree item may be checked and selected independently.
+law tree(c, f, g) req 0 <= c <= 3 && 0 <= f <= 1 && 0 <= g <= 1 =
+  main(7, c, f, g, 0) == c && main(7, c, f, g, 1) == 3 &&
+  main(7, c, f, g, 2) == f && main(7, c, f, g, 3) == c &&
+  main(7, c, f, g, 4) == if g == 0 && f == 0 { 3 } else { f }
+
+# Tabs and options never toggle. An explicit checked value wins over focus.
+law selection(r, c, f, g)
+  req 8 <= r <= 9 && 0 <= c <= 3 && 0 <= f <= 1 && 0 <= g <= 1 = {
+  let selected = if c == 3 { f } else { int(c == 1) };
+  main(r, c, f, g, 0) == 3 && main(r, c, f, g, 1) == 3 &&
+  main(r, c, f, g, 2) == selected && main(r, c, f, g, 3) == 3 &&
+  main(r, c, f, g, 4) == if c == 3 && f == 0 && g == 0 { 3 } else { selected }
+}
+
+# Range controls and comboboxes have no web checked attribute.
+law others(r, c, f, g, p)
+  req 10 <= r <= 13 && 0 <= c <= 3 && 0 <= f <= 1 && 0 <= g <= 1 && 0 <= p <= 4 =
+  main(r, c, f, g, p) == if p == 3 { c } else { 3 }
+
+law traits(r, c, f, g)
+  req 0 <= r <= 13 && 0 <= c <= 3 && 0 <= f <= 1 && 0 <= g <= 1 =
+  main(r, c, f, g, 5) == int(r < 7 || r == 8 || r == 9) &&
+  main(r, c, f, g, 6) == int(r == 0 || r == 5 || r == 6 || r == 7 || r == 8 || r == 9)

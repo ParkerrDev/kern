@@ -1,0 +1,34 @@
+# ScrollBlit positions are unsigned device pixels. Source and destination
+# occupy distinct textures of the same size, so their coordinates may overlap.
+fn scroll_strip(w, h, sx, sy, x, y, width, height, slot, field) =
+  if 0 < width <= w <= 4294967295 && 0 < height <= h <= 4294967295 &&
+     0 <= sx <= w - width && 0 <= x <= w - width &&
+     0 <= sy <= h - height && 0 <= y <= h - height &&
+     (sx != x || sy != y) && 0 <= slot <= 3 && 0 <= field <= 4 {
+    let end_x = x + width;
+    let end_y = y + height;
+    let bottom = int(y > 0);
+    let left = bottom + int(end_y < h);
+    let right = left + int(x > 0);
+    let count = right + int(end_x < w);
+    if field == 4 { count } else {
+      if slot >= count { 0 } else {
+        let strips = [0, 0, w, y,
+                      0, end_y, w, h - end_y,
+                      0, y, x, height,
+                      end_x, y, w - end_x, height];
+        let side = int(slot >= bottom) + int(slot >= left) + int(slot >= right);
+        strips[4 * side + field]
+      }
+    }
+  } else { -1 }
+
+# A single dirty rectangle must cover the complete strip to omit its copy.
+# Dirty rectangles may extend past the texture, strips cannot.
+fn strip_covered(sx, sy, sw, sh, dx, dy, dw, dh) =
+  if 0 < sw <= 4294967295 && 0 < sh <= 4294967295 &&
+     0 <= sx <= 4294967295 - sw && 0 <= sy <= 4294967295 - sh &&
+     0 <= dx <= 4294967295 && 0 <= dy <= 4294967295 &&
+     0 <= dw <= 4294967295 && 0 <= dh <= 4294967295 {
+    int(dx <= sx && dy <= sy && sx + sw <= dx + dw && sy + sh <= dy + dh)
+  } else { -1 }

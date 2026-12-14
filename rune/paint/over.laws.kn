@@ -1,0 +1,13 @@
+law invalid(s, a, d) =
+  (main(s, a, d) == -1) == (s < 0 || s > a || a > 255 || d < 0 || d > 255)
+
+law transparent(d) req 0 <= d <= 255 = main(0, 0, d) == d
+law opaque(s, d) req 0 <= s <= 255 && 0 <= d <= 255 = main(s, 255, d) == s
+
+# Less than half a byte of error uniquely specifies round-to-nearest.
+law nearest(s, a, d) req 0 <= s <= a <= 255 && 0 <= d <= 255 =
+  -127 <= 255 * (main(s, a, d) - s - d) + a * d <= 127
+
+# Repeated composition keeps colors valid for the next layer.
+law premultiplied(s, a, d, b) req 0 <= s <= a <= 255 && 0 <= d <= b <= 255 =
+  0 <= main(s, a, d) <= main(a, a, b) <= 255

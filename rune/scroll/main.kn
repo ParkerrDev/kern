@@ -1,0 +1,4 @@
+fn main(mode, offset, top, height, content, viewport, margin,
+        visible_top, visible_end, cover) =
+  scroll_reveal(mode, offset, top, height, content, viewport, margin,
+                visible_top, visible_end, cover)

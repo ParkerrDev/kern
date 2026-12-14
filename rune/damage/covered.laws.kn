@@ -1,0 +1,11 @@
+law covered(sx, sy, sw, sh, dx, dy, dw, dh) = {
+  let result = main(sx, sy, sw, sh, dx, dy, dw, dh);
+  if min(sx, sy) < 0 || min(sw, sh) < 1 || max(sx + sw, sy + sh) > 4294967295 ||
+     min(min(dx, dy), min(dw, dh)) < 0 || max(max(dx, dy), max(dw, dh)) > 4294967295 {
+    result == -1
+  } else {
+    let last_x = sx + sw - 1;
+    let last_y = sy + sh - 1;
+    result == int(0 <= sx - dx <= last_x - dx < dw && 0 <= sy - dy <= last_y - dy < dh)
+  }
+}

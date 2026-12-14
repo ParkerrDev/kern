@@ -1,0 +1,38 @@
+law bounds(p, g, a, l, h, u, v, b, m, k, w, z, i) = {
+  let size = main(p, g, a, l, h, u, v, b, m, k, w, z, i);
+  if p < 0 || g < 0 || max(p, g) > 16777215 || i < 0 || i > 1 ||
+     l < 0 || m < 0 || max(h, k) > 16777215 || a < l || a > h || b < m || b > k ||
+     min(min(u, v), min(w, z)) < 0 || max(max(u, v), max(w, z)) > 2047 {
+    size == -1
+  } else { if i == 0 { l <= size <= h } else { m <= size <= k } }
+}
+
+# A gap or overflow survives only when neither child can move any farther.
+law fit(p, g, a, l, h, u, v, b, m, k, w, z)
+  req 0 <= p <= 16777215 && 0 <= g <= 16777215 &&
+      0 <= l <= a <= h <= 16777215 && 0 <= m <= b <= k <= 16777215 &&
+      0 <= u <= 2047 && 0 <= v <= 2047 && 0 <= w <= 2047 && 0 <= z <= 2047 = {
+  let x = main(p, g, a, l, h, u, v, b, m, k, w, z, 0);
+  let y = main(p, g, a, l, h, u, v, b, m, k, w, z, 1);
+  let used = x + g + y;
+  (used >= p || ((u == 0 || x == h) && (w == 0 || y == k))) &&
+  (used <= p || ((v == 0 || x == l) && (z == 0 || y == m))) &&
+  (x <= a || (u > 0 && used <= p)) && (x >= a || (v > 0 && used >= p)) &&
+  (y <= b || (w > 0 && used <= p)) && (y >= b || (z > 0 && used >= p))
+}
+
+# Moving a unit from one child to the other cannot improve the weighted split.
+# The first child takes the extra unit at an exact tie.
+law split(p, g, a, l, h, u, v, b, m, k, w, z)
+  req 0 <= p <= 16777215 && 0 <= g <= 16777215 &&
+      0 <= l <= a <= h <= 16777215 && 0 <= m <= b <= k <= 16777215 &&
+      0 <= u <= 2047 && 0 <= v <= 2047 && 0 <= w <= 2047 && 0 <= z <= 2047 = {
+  let x = main(p, g, a, l, h, u, v, b, m, k, w, z, 0);
+  let y = main(p, g, a, l, h, u, v, b, m, k, w, z, 1);
+  let wa = if p > a + g + b { u } else { v * a };
+  let wb = if p > a + g + b { w } else { z * b };
+  let delta = 2 * (x * (wa + wb) - (a * wb + (x + y - b) * wa));
+  wa == 0 || wb == 0 ||
+    ((delta <= wa + wb || x == l || y == k) &&
+     (delta > -(wa + wb) || x == h || y == m))
+}

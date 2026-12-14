@@ -1,0 +1,36 @@
+# Rune DisplayMap over one normalized span. All positions count UTF-8 bytes.
+# The model range [start, stop) draws 'shown' bytes starting at 'start'.
+# 0, 1 map model to display, preferring the leading or trailing edge.
+# 2, 3 map display to model with the same biases. 3 also steps forward.
+# 4 picks the nearer model edge. 5 steps backward through a replacement.
+fn display_offset(size, start, stop, shown, position, mode) =
+  if 0 <= start <= stop <= size && 0 <= shown && 0 <= position &&
+     0 <= mode <= 5 && shown <= 9223372036854775807 - (size - (stop - start)) {
+    let to_display = mode <= 1;
+    let display_stop = start + shown;
+    let display_size = display_stop + (size - stop);
+    let p = min(position, if to_display { size } else { display_size });
+    let source_end = if to_display { stop } else { display_stop };
+    let target_end = if to_display { display_stop } else { stop };
+
+    # At an insertion or a concealment both source edges coincide.
+    if p < start || (p == start && start < source_end) {
+      p
+    } else {
+      if p > source_end || (p == source_end && start < source_end) {
+        target_end + (p - source_end)
+      } else {
+        let trailing = mode == 1 || mode == 3 ||
+                       (mode == 4 && p - start >= source_end - p);
+        # Backward motion still lands after a collapsed concealed span.
+        let collapsed_step = mode == 5 && start == source_end;
+        if trailing || collapsed_step {
+          target_end
+        } else {
+          start
+        }
+      }
+    }
+  } else {
+    -1
+  }

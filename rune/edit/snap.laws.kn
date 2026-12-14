@@ -1,0 +1,21 @@
+law malformed(n,l,r,p,q) =
+  (main(n,l,r,p,q) == -1) == (l < 0 || r < l || n < r || p < 0 || q < 0)
+
+law outside(n,l,r,p,q)
+  req 0 <= l <= r <= n && p >= 0 && q >= 0 && (p <= l || p >= r) =
+  main(n,l,r,p,q) == min(n,p)
+
+law caret(n,l,r,p)
+  req 0 <= l < p < r <= n =
+  main(n,l,r,p,p) == if p*2 < l+r { l } else { r }
+
+law expand(n,l,r,p,q)
+  req 0 <= l < p < r <= n && q >= 0 && p != q =
+  main(n,l,r,p,q) == if p < q { l } else { r }
+
+law stable(n,l,r,p,q)
+  req 0 <= l <= r <= n && p >= 0 && q >= 0 = {
+    let a = main(n,l,r,p,q);
+    let b = main(n,l,r,q,p);
+    main(n,l,r,a,b) == a && (a <= l || r <= a)
+}

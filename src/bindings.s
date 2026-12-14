@@ -252,26 +252,16 @@ variable:
     cmp qword ptr [arm_target],0
     je 3f
     call arm_address
-    cmp qword ptr [r12+B_KEEP],4
-    je .Larm_four
-    arm VOTE
-    mov rax,r13
-    done
-.Larm_four:
-    arm VOTE4
-    mov rax,r13
-    done
-3:
-    emit 0x48,0x8d,0x95
+    jmp 4f
+3:  emit 0x48,0x8d,0x95
     call imm32
-    mov esi,offset read_triple
-    mov ecx,read_triple_end-read_triple
-    cmp qword ptr [r12+B_KEEP],4
-    jne 4f
-    mov esi,offset read_four
-    mov ecx,read_four_end-read_four
-4:
-    call append_code
+4:  cmp qword ptr [r12+B_KEEP],4
+    je .Lfour
+    call emit_vote
+    mov rax,r13
+    done
+.Lfour:
+    call emit_vote4
     mov rax,r13
     done
 2:
@@ -414,15 +404,32 @@ array_literal:
     mov [rax+LO],rdx
     done
 
-read_triple:
-    recover_word
-read_triple_end:
-read_four:
-    recover_four
-read_four_end:
-watch_code:
-    watch_bool
-watch_end:
+# A monitor has one decision tree per ISA. Only the failure exit varies.
+.macro monitor name,armop,body
+emit_\name:
+    cmp qword ptr [arm_target],0
+    jne 1f
+    mov esi,offset .Lnative\@
+    mov ecx,.Lmodule\@-.Lnative\@
+    cmp qword ptr [module_mode],0
+    je append_code
+    mov esi,offset .Lmodule\@
+    mov ecx,.Lend\@-.Lmodule\@
+    jmp append_code
+1:  mov esi,arm_\armop
+    cmp qword ptr [module_mode],0
+    je arm_emit
+    mov esi,arm_MODULE_\armop
+    jmp arm_emit
+.Lnative\@:
+    \body
+.Lmodule\@:
+    \body 1
+.Lend\@:
+.endm
+monitor vote,VOTE,recover_word
+monitor vote4,VOTE4,recover_four
+monitor watch,WATCH,watch_bool
 str watch_msg, "E49 watch can fail on a valid execution"
 bad_monitor:
     error "E50 keep and watch require safe runtime code and scalar values"
@@ -517,15 +524,7 @@ block:
     mov rax,[rax]
     mov edi,offset watch_msg
     call prove
-    cmp qword ptr [arm_target],0
-    je 1f
-    arm WATCH
-    jmp 2f
-1:
-    mov esi,offset watch_code
-    mov ecx,watch_end-watch_code
-    call append_code
-2:
+    call emit_watch
     want 59
     jmp .Lstmt
 .Lproof:

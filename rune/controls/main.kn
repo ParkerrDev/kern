@@ -1,0 +1,2 @@
+fn main(kind, checked, disabled, aria_disabled, event, field) =
+  control(kind, checked, disabled, aria_disabled, event, field)

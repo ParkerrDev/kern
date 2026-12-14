@@ -45,9 +45,21 @@ str range_msg, "E39 argument can exceed i64"
 .bss
 guard: .quad 0
 nqueries: .quad 0
-queries: .skip 40*32768
+.equ Q_LINE,8
+.equ Q_FILE,16
+.equ Q_POLARITY,24
+.equ Q_PREFIX,32
+.equ Q_SIZE,40
+.equ Q_LIMIT,32768
+.equ ANSWER_LIMIT,1048576
+.equ SAT_LINE,0x0a746173
+.equ SAT_WIDTH,4
+.equ UNSAT_HEAD,0x61736e75
+.equ UNSAT_TAIL,0x0a74
+.equ UNSAT_WIDTH,6
+queries: .skip Q_SIZE*Q_LIMIT
 answer_end: .quad 0
-answer: .skip 1048577
+answer: .skip ANSWER_LIMIT+1
 solverfile: .skip 8192
 status: .quad 0
 .text
@@ -69,19 +81,19 @@ consistent:
     mov ecx,1
 record:
     mov r8,[nqueries]
-    cmp r8,32768
+    cmp r8,Q_LIMIT
     jae large
     inc qword ptr [nqueries]
-    imul r8,r8,40
+    imul r8,r8,Q_SIZE
     add r8,offset queries
     mov [r8],rdi
     mov r9,[last_line]
-    mov [r8+8],r9
+    mov [r8+Q_LINE],r9
     mov r9,[filename]
-    mov [r8+16],r9
-    mov [r8+24],rcx
+    mov [r8+Q_FILE],r9
+    mov [r8+Q_POLARITY],rcx
     mov r9,[script_end]
-    mov [r8+32],r9
+    mov [r8+Q_PREFIX],r9
     ret
 
 str memname, "kern"
@@ -165,7 +177,7 @@ solve:
     mov r14,offset answer
 .Lanswer_more:
     mov rsi,r14
-    mov edx,offset answer+1048576
+    mov edx,offset answer+ANSWER_LIMIT
     sub rdx,rsi
     jz solver_error
     xor eax,eax
@@ -232,24 +244,24 @@ verify:
 .Lread:
     mov rdx,[answer_end]
     sub rdx,r12
-    cmp rdx,4
+    cmp rdx,SAT_WIDTH
     jb .Lunknown
     xor eax,eax
-    cmp dword ptr [r12],0x0a746173
+    cmp dword ptr [r12],SAT_LINE
     jne 1f
-    add r12,4
+    add r12,SAT_WIDTH
     inc eax
     jmp 2f
-1:  cmp rdx,6
+1:  cmp rdx,UNSAT_WIDTH
     jb .Lunknown
-    cmp dword ptr [r12],0x61736e75
+    cmp dword ptr [r12],UNSAT_HEAD
     jne .Lunknown
-    cmp word ptr [r12+4],0x0a74
+    cmp word ptr [r12+4],UNSAT_TAIL
     jne .Lunknown
-    add r12,6
-2:  cmp rax,[r13+24]
+    add r12,UNSAT_WIDTH
+2:  cmp rax,[r13+Q_POLARITY]
     jne .Lwrong
-    add r13,40
+    add r13,Q_SIZE
     dec r14
     jnz .Lread
     cmp r12,[answer_end]
@@ -259,7 +271,7 @@ verify:
 .Lwrong:
     test eax,eax
     jz .Lreport
-    mov rax,[r13+32]
+    mov rax,[r13+Q_PREFIX]
     mov [script_end],rax
     write_smt test_model
     call solve
@@ -274,9 +286,9 @@ verify:
 .Lunknown:
     mov qword ptr [r13],offset guard_msg
 .Lreport:
-    mov rax,[r13+8]
+    mov rax,[r13+Q_LINE]
     mov [here],rax
-    mov rax,[r13+16]
+    mov rax,[r13+Q_FILE]
     mov [filename],rax
     mov rdi,[r13]
     jmp fail

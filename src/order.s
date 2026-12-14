@@ -239,10 +239,10 @@ o_command:
     cmp rax,[nqueries]
     jae o_fallback
     inc qword ptr [o_query]
-    imul rax,rax,40
-    cmp r15,[queries+rax+32]
+    imul rax,rax,Q_SIZE
+    cmp r15,[queries+rax+Q_PREFIX]
     jne o_fallback
-    mov rdi,[queries+rax+24]
+    mov rdi,[queries+rax+Q_POLARITY]
     cmp rdi,1
     ja o_fallback
     call o_check

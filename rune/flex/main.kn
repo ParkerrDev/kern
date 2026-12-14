@@ -1,0 +1,2 @@
+fn main(parent, gap, a, amin, amax, ag, ash, b, bmin, bmax, bg, bsh, index) =
+  flex_pair(parent, gap, a, amin, amax, ag, ash, b, bmin, bmax, bg, bsh, index)

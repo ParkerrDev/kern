@@ -97,7 +97,8 @@ op_GUARD:
     isb
 op_INDEX:
     ldr x0,[x2,x0,lsl #3]
-op_VOTE4:
+.macro monitors module,prefix=
+op_\prefix\()VOTE4:
     ldp x0,x1,[x2]
     ldp x3,x4,[x2,#16]
     cmp x0,x1
@@ -118,11 +119,15 @@ op_VOTE4:
     stp x0,x0,[x2,#16]
     b 4f
 3:  mov x0,#66
+    .if \module
+    br x27
+    .else
     mov x8,#93
     svc #0
     brk #0
+    .endif
 4:
-op_VOTE:
+op_\prefix\()VOTE:
     ldp x0,x1,[x2]
     ldr x3,[x2,#16]
     cmp x0,x1
@@ -136,18 +141,29 @@ op_VOTE:
     str x0,[x2,#16]
     b 3f
 2:  mov x0,#66
+    .if \module
+    br x27
+    .else
     mov x8,#93
     svc #0
     brk #0
+    .endif
 3:
-op_WATCH:
+op_\prefix\()WATCH:
     cmp x0,#1
     b.eq 1f
     mov x0,#67
+    .if \module
+    br x27
+    .else
     mov x8,#93
     svc #0
     brk #0
+    .endif
 1:
+.endm
+monitors 0
+monitors 1,MODULE_
 op_LOOP:
     ldr x1,[x2]
     cmp x0,x1

@@ -1,0 +1,1 @@
+fn main(on,p,v,e,f,x,y) = lights(on,p,v,e,f,x,y)

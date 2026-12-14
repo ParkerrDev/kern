@@ -1,0 +1,41 @@
+# n model bytes, a..b replaced by w display bytes. Proof arithmetic is unbounded.
+
+law malformed(n, a, b, w, p, k) =
+  (main(n, a, b, w, p, k) == -1) ==
+  (a < 0 || b < a || n < b || w < 0 || p < 0 || k < 0 || k > 5 ||
+   n - b + a + w > 9223372036854775807)
+
+# Leading and trailing selection endpoints include partially selected replacements.
+# For an empty source range they bracket the inserted bytes.
+law endpoints(n, a, b, w, p)
+  req 0 <= a <= b <= n && w >= 0 && n - b + a + w <= 9223372036854775807 && p >= 0 = {
+    let m = min(n, p);
+    let shifted = m + w - (b - a);
+    main(n, a, b, w, p, 0) == if m <= a { m } else { if m < b { a } else { shifted } } &&
+    main(n, a, b, w, p, 1) == if m >= b { shifted } else { if m > a { a + w } else { m } }
+}
+
+# Swapping the old and new span lengths maps the displayed selection back.
+law inverse_bias(n, a, b, w, p, k)
+  req 0 <= a <= b <= n && w >= 0 && n - b + a + w <= 9223372036854775807 &&
+      p >= 0 && 0 <= k <= 1 =
+  main(n, a, b, w, p, k + 2) == main(n - b + a + w, a, a + w, b - a, p, k)
+
+# Ties go to the trailing edge. A backward step also uses that edge on concealment.
+law hit_test(n, a, b, w, p)
+  req 0 <= a <= b <= n && w >= 0 && n - b + a + w <= 9223372036854775807 && p >= 0 = {
+    let left = main(n, a, b, w, p, 2);
+    let right = main(n, a, b, w, p, 3);
+    main(n, a, b, w, p, 4) == if 2 * (p - a) < w { left } else { right } &&
+    main(n, a, b, w, p, 5) == if a < p < a + w { left } else { right }
+}
+
+law ordered(n, a, b, w, p, q, k)
+  req 0 <= a <= b <= n && w >= 0 && n - b + a + w <= 9223372036854775807 &&
+      0 <= p <= q && 0 <= k <= 5 =
+  0 <= main(n, a, b, w, p, k) <= main(n, a, b, w, q, k) <=
+    if k < 2 { n - b + a + w } else { n }
+
+law conceal_round_trip(n, a, b, p, k)
+  req 0 <= a <= b <= n && 0 <= p <= n - (b - a) && 2 <= k <= 5 =
+  main(n, a, b, 0, main(n, a, b, 0, p, k), 0) == p

@@ -1,0 +1,34 @@
+# Project a resolved Rune control into one web or AccessKit property.
+# Roles 0 switch, 1 button and 2 checkbox match control's role result.
+# 3 radio, 4 menuitem, 5 menuitemcheckbox, 6 menuitemradio, 7 treeitem,
+# 8 tab, 9 option, 10 slider, 11 combobox, 12 scrollbar, 13 spinbutton.
+# States are 0 false, 1 true, 2 mixed, 3 absent. Invalid queries return -1.
+fn a11y(role, checked, focus_selected, grouped, field) = {
+  if 0 <= role <= 13 && 0 <= checked <= 3 && 0 <= focus_selected <= 1 &&
+     0 <= grouped <= 1 && 0 <= field <= 6 {
+    let value = if role == 3 && checked == 3 { focus_selected } else { checked };
+    let selection = role == 8 || role == 9;
+    let selectable = role == 7 || selection;
+    let override = selection && checked != 3;
+    let selected = if override { int(checked == 1) } else { focus_selected };
+
+    # Web controls always report selection if selectable. A native item
+    # outside a focus group can omit selection until explicitly selected.
+    let web_checked = if role <= 7 && role != 1 { value } else { 3 };
+    let web_pressed = if role == 1 { value } else { 3 };
+    let web_selected = if selectable { selected } else { 3 };
+    let toggled = if selection { 3 } else { value };
+    let native_selected = if override || grouped == 1 || focus_selected == 1 {
+      web_selected
+    } else { 3 };
+
+    # Rune's leaf_control and named_from_content role traits.
+    let leaf = role <= 9 && role != 7;
+    let content = role == 0 || 5 <= role <= 9;
+    let properties = [web_checked, web_pressed, web_selected, toggled,
+                      native_selected, int(leaf), int(content)];
+    properties[field]
+  } else {
+    -1
+  }
+}

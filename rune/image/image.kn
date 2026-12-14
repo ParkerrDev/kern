@@ -1,0 +1,31 @@
+# Place one axis of a Rune surface at rest. Swap the two pairs of dimensions
+# for the vertical axis. Dimensions are whole device pixels and source texels.
+# mode    0 Fit, 1 Fill, 2 Stretch, 3 unscaled
+# anchor  0 Start, 1 Center, 2 End
+# field   0 offset, 1 extent (device px), 2 crop start, 3 crop end (1/65536 texel)
+# Invalid input returns -1.
+fn image_axis(mode, frame, cross, source, other, anchor, field) =
+  if 0 <= mode <= 3 && 0 <= anchor <= 2 && 0 <= field <= 3 &&
+     1 <= frame <= 65536 && 1 <= cross <= 65536 &&
+     1 <= source <= 65536 && 1 <= other <= 65536 {
+    # Fit at the cross-axis scale, suppressing any gap under one pixel.
+    let projected = cross * source;
+    let extent = if mode == 3 { min(frame, source) } else {
+      if mode == 0 && projected <= (frame - 1) * other {
+        clamp((projected + other / 2) / other, 1, frame)
+      } else { frame }
+    };
+    # Fill crops the source instead. Even the smallest visible strip
+    # (one texel across 65536 pixels) occupies a full subtexel.
+    let whole = source * 65536;
+    let visible = if mode == 1 {
+      clamp((frame * other * 65536 + cross / 2) / cross, 1, whole)
+    } else {
+      if mode == 3 { extent * 65536 } else { whole }
+    };
+    # Snap size first, then distribute the remainder. Ties round up.
+    let offset = ((frame - extent) * anchor + 1) / 2;
+    let start = ((whole - visible) * anchor + 1) / 2;
+    let fields = [offset, extent, start, start + visible];
+    fields[field]
+  } else { -1 }

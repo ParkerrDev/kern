@@ -1,0 +1,24 @@
+# Inflexible child with a definite cross size and automatic main size.
+# basis and main_min accept -1 for auto. Axis 0 gives width, 1 height.
+fn flex_aspect(row, content, cross, cross_min, cross_max, cross_inset,
+               main_min, main_max, main_inset, rw, rh, basis, scrollable, axis) =
+  if 0 <= row <= 1 && 0 <= content <= 1 && 0 <= scrollable <= 1 && 0 <= axis <= 1 &&
+     0 <= cross <= 16777215 && 0 <= cross_min <= cross_max <= 16777215 &&
+     -1 <= main_min <= main_max <= 16777215 && main_max >= 0 &&
+     0 <= cross_inset <= 16777215 && 0 <= main_inset <= 16777215 &&
+     1 <= rw <= 65535 && 1 <= rh <= 65535 && -1 <= basis <= 16777215 {
+    # A border box cannot shrink below its padding and border, even if a
+    # smaller maximum was requested. A content box adds insets after transfer.
+    let extent = max((1 - content) * cross_inset, clamp(cross, cross_min, cross_max));
+    if axis == row { extent + content * cross_inset } else {
+      let num = if row == 1 { rw } else { rh };
+      let den = if row == 1 { rh } else { rw };
+      let transferred = (extent * num + den / 2) / den;
+      let requested = if basis < 0 { transferred } else { basis };
+      let floor = if main_min >= 0 { main_min } else {
+        if scrollable == 0 { min(transferred, main_max) } else { 0 }
+      };
+      let size = clamp(requested, floor, main_max);
+      max(main_inset, size + content * main_inset)
+    }
+  } else { -1 }

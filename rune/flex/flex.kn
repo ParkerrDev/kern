@@ -1,0 +1,26 @@
+# One flex line, two children. Each basis already fits its own min and max.
+# Use the same unit for every length. Index 0 or 1 selects the child.
+fn flex_pair(parent, gap, a, amin, amax, ag, ash, b, bmin, bmax, bg, bsh, index) =
+  if 0 <= parent <= 16777215 && 0 <= gap <= 16777215 &&
+     0 <= amin <= a <= amax <= 16777215 && 0 <= bmin <= b <= bmax <= 16777215 &&
+     0 <= ag <= 2047 && 0 <= bg <= 2047 && 0 <= ash <= 2047 && 0 <= bsh <= 2047 &&
+     0 <= index <= 1 {
+    let room = parent - gap;
+    let grow = room > a + b;
+    let aw = if grow { ag } else { a * ash };
+    let bw = if grow { bg } else { b * bsh };
+    let alo = if !grow && ash > 0 { amin } else { a };
+    let blo = if !grow && bsh > 0 { bmin } else { b };
+    let ahi = if grow && ag > 0 { amax } else { a };
+    let bhi = if grow && bg > 0 { bmax } else { b };
+    let span = clamp(room, alo + blo, ahi + bhi);
+    # Both children must fit. If one hits a bound its peer gets the remainder.
+    let low = max(alo, span - bhi);
+    let high = min(ahi, span - blo);
+    let weight = aw + bw;
+    let ideal = if weight == 0 { a } else {
+      (a * bw + (span - b) * aw + weight / 2) / weight
+    };
+    let first = clamp(ideal, low, high);
+    if index == 0 { first } else { span - first }
+  } else { -1 }

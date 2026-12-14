@@ -1,0 +1,36 @@
+# Valid offsets stay inside the full layout's scroll range, even when
+# a keyboard leaves only part of the viewport visible.
+law bounds(q, o, t, h, c, v, m, a, b, k) = {
+  let result = main(q, o, t, h, c, v, m, a, b, k);
+  if q < 0 || q > 2 || t < 0 || h < 1 || t + h > c || c > 2147483647 ||
+     v < 1 || v > 2147483647 || o < 0 || o > max(c - v, 0) ||
+     m < 0 || m > 2147483647 || k < 0 || k > v {
+    result == -1
+  } else { 0 <= result <= max(c - v, 0) }
+}
+
+# Describe movement by the gaps around the row at its current position.
+# Covering both edges or clearing both edges needs no motion.
+law movement(q, o, t, h, c, v, m, a, b, k)
+  req 0 <= q <= 2 && 0 <= t && 0 < h && t + h <= c <= 2147483647 &&
+      1 <= v <= 2147483647 && 0 <= o <= max(0, c - v) &&
+      0 <= m <= 2147483647 && 0 <= k <= v = {
+  let clipped = a < b && b > 0 && a < v;
+  let above = t - o - if clipped { max(k, a) } else { k };
+  let below = (if clipped { min(b, v) } else { v }) - (t - o + h);
+  let room = min(2 * m, max(0, above + below));
+  let up = 2 * above - room;
+  let down = 2 * below - room;
+  let delta = if up < 0 && down > 0 { up } else {
+    if down < 0 && up > 0 { -down } else { 0 }
+  };
+  # A half point of motion or less after clamping counts as visible.
+  let still = (delta >= -1 || o == 0) && (delta <= 1 || o == max(0, c - v));
+  let change = if q == 0 { delta } else {
+    if q == 2 && still { 0 } else { min(above - below, 2 * above) }
+  };
+  let result = main(q, o, t, h, c, v, m, a, b, k);
+  let moved = 2 * (result - o);
+  (moved <= change || result == 0) &&
+  (change <= moved + 1 || result == max(0, c - v))
+}

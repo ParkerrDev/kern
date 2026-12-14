@@ -2,7 +2,7 @@
 
 [Website](https://parkerrdev.github.io/kern/) · [Acceptance ledger](https://parkerrdev.github.io/kern/status.html) · [Language guide](docs/language.md) · [Examples](examples) · [Benchmarks](docs/measurements.md) · [Token counts](docs/tokens.md)
 
-Kern is an experimental systems language built for AI agents. The agent is the programmer. Humans set the goal and review the rules. The agent writes compact code, runs the compiler and uses [JSON diagnostics](docs/language.md#diagnostics-and-offsets) to fix mistakes. Kern checks the stated laws before it builds a native executable for x86-64 or AArch64 Linux.
+Kern is an experimental systems language built for AI agents. The agent is the programmer. Humans set the goal and review the rules. The agent writes compact code, runs the compiler and uses [JSON diagnostics](docs/language.md#diagnostics-and-offsets) to fix mistakes. Kern checks the stated laws before it builds a native executable. The compiler runs on x86-64 Linux. A [desktop builder](native/desktop) also targets Windows and macOS for pure console programs.
 
 The targets are the speed of assembly, the brevity of Python and the safety of Rust. [Compare languages](https://parkerrdev.github.io/kern/#compare) or inspect [the measured limits](docs/measurements.md). The token pilot counts source and task briefs. Measuring the full cost of a correct result also requires [agent usage records](evaluation/agents).
 
@@ -69,6 +69,12 @@ Use an [exact output specification](docs/language.md#exact-output-specifications
 ```
 
 Check whether existing laws permit two answers for the same input with [law coverage](docs/law-coverage.md). The checker prints a JSON witness and identifies which laws apply. It also reports inputs that no law covers.
+
+## Run a desktop example
+
+The [Rune port](rune) starts with the Lights switch. Its Kern functions compute layout, pointer hits, activation, accessible state and spring motion. With Clang and GTK 4 development files on x86-64 Linux, run `make solver hello` followed by `./build/rune-hello`. Use Space, Return or the pointer to toggle the switch.
+
+Run `make rune-test` for the library tests and `python3 -B -m bench.desktop` after `make cross` for [five console programs on six targets](native/desktop). The console builds include the switch logic. The graphical host currently uses GTK on Linux.
 
 ## Format and debug source
 

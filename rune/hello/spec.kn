@@ -1,0 +1,23 @@
+spec(on,p,v,e,f,x,y) = {
+  let valid = 0<=on<=1 && 0<=p<=160000 && -2000000<=v<=2000000 &&
+    -640<=201*p+8*v<=32160640 && 0<=e<=4 && 0<=f<=8;
+  let dx = 2*x+1-clamp(2*x+1,304,336);
+  let dy = 2*y+1-232;
+  let hit = dx*dx+dy*dy<=484;
+  let tap = e==1 && hit || 2<=e<=4;
+  let target = 160000*on;
+  let offset = p-target;
+  let position = target+(933315589590*offset+10963062814*v)/1000000000000;
+  let velocity = (382251948050*v-6924869951690*offset)/1000000000000;
+  if !valid { out == -9223372036854775808 } else {
+    (f != 0 || out == if tap { 1-on } else { on }) &&
+    (f != 1 || out == if e==0 { position } else { p }) &&
+    (f != 2 || out == if e==0 { velocity } else { v }) &&
+    (f != 3 || out == 1410000) &&
+    (f != 4 || out == 1051250) &&
+    (f != 5 || out == p+20000) &&
+    (f != 6 || out == int(hit)) &&
+    (f != 7 || out == on) &&
+    (f != 8 || out == target)
+  }
+}

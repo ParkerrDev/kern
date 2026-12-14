@@ -1,0 +1,9 @@
+# A display transformation is atomic in the model. Its displayed width
+# does not affect how a model caret snaps, so use equal byte widths here.
+fn edit_snap(size,start,stop,endpoint,opposite) =
+  if 0 <= start <= stop <= size && 0 <= endpoint && 0 <= opposite {
+    let p = min(size,endpoint);
+    let q = min(size,opposite);
+    let bias = if p == q { 4 } else { int(p > q) };
+    display_offset(size,start,stop,stop-start,p,bias)
+  } else { -1 }

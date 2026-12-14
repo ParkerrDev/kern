@@ -8,10 +8,12 @@ namespace Session
 
 abbrev Words := List Nat
 
+def flagCount : Nat := 11
+
 structure Batch where
   subject : Words
   laws : Words
-  flags : {xs : Words // xs.length = 11}
+  flags : {xs : Words // xs.length = flagCount}
   script : Words
   queries : Words
 

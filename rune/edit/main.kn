@@ -1,0 +1,1 @@
+fn main(n,a,b,c,d,w,k) = edit_pair(n,a,b,c,d,w,k)

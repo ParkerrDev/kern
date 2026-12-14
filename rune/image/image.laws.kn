@@ -1,0 +1,64 @@
+law invalid(m, w, h, s, t, a, f)
+  req m < 0 || m > 3 || min(w, h) < 1 || min(s, t) < 1 ||
+      max(w, h) > 65536 || max(s, t) > 65536 || a < 0 || a > 2 || f < 0 || f > 3 =
+  main(m, w, h, s, t, a, f) == -1
+
+# The destination stays inside the frame. The source window stays nonempty.
+law bounds(m, w, h, s, t, a)
+  req 0 <= m <= 3 && 1 <= w <= 65536 && 1 <= h <= 65536 &&
+      1 <= s <= 65536 && 1 <= t <= 65536 && 0 <= a <= 2 = {
+  let left = main(m, w, h, s, t, a, 0);
+  let width = main(m, w, h, s, t, a, 1);
+  0 <= left < left + width <= w &&
+  0 <= main(m, w, h, s, t, a, 2) < main(m, w, h, s, t, a, 3) <= 65536 * s
+}
+
+# Start and End leave one margin empty. Center assigns the odd unit to the left.
+law anchors(m, w, h, s, t, a)
+  req 0 <= m <= 3 && 1 <= w <= 65536 && 1 <= h <= 65536 &&
+      1 <= s <= 65536 && 1 <= t <= 65536 && 0 <= a <= 2 = {
+  let left = main(m, w, h, s, t, a, 0);
+  let right = w - left - main(m, w, h, s, t, a, 1);
+  let begin = main(m, w, h, s, t, a, 2);
+  let end = s * 65536 - main(m, w, h, s, t, a, 3);
+  if a == 0 { left == 0 && begin == 0 } else {
+    if a == 2 { right == 0 && end == 0 }
+    else { 0 <= left - right <= 1 && 0 <= begin - end <= 1 }
+  }
+}
+
+law unscaled(w, h, s, t, a)
+  req 1 <= w <= 65536 && 1 <= h <= 65536 && 1 <= s <= 65536 &&
+      1 <= t <= 65536 && 0 <= a <= 2 = {
+  let width = main(3, w, h, s, t, a, 1);
+  width == min(w, s) &&
+  main(3, w, h, s, t, a, 3) - main(3, w, h, s, t, a, 2) == 65536 * width
+}
+
+# Fit and Stretch show the whole image. Fill and Stretch cover the frame.
+law complete(m, w, h, s, t, a)
+  req 0 <= m <= 2 && 1 <= w <= 65536 && 1 <= h <= 65536 &&
+      1 <= s <= 65536 && 1 <= t <= 65536 && 0 <= a <= 2 =
+  (m == 1 || (main(m, w, h, s, t, a, 2) == 0 && main(m, w, h, s, t, a, 3) == s * 65536)) &&
+  (m == 0 || main(m, w, h, s, t, a, 1) == w)
+
+# A gap under one pixel disappears. Otherwise the nearest whole pixel wins
+# (ties upward), with a minimum of one pixel for a thin image.
+law fit(w, h, s, t, a)
+  req 1 <= w <= 65536 && 1 <= h <= 65536 && 1 <= s <= 65536 &&
+      1 <= t <= 65536 && 0 <= a <= 2 = {
+  let width = main(0, w, h, s, t, a, 1);
+  if w * t - h * s < t { width == w } else {
+    let error = 2 * (width * t - h * s);
+    error > -t && (error <= t || width == 1)
+  }
+}
+
+# Fill crops only the long dimension. The window spans the closest number
+# of subtexels to the exact visible length, with half-way ties upward.
+law fill(w, h, s, t, a)
+  req 1 <= w <= 65536 && 1 <= h <= 65536 && 1 <= s <= 65536 &&
+      1 <= t <= 65536 && 0 <= a <= 2 = {
+  let span = main(1, w, h, s, t, a, 3) - main(1, w, h, s, t, a, 2);
+  -h < 2 * (span * h - 65536 * min(w * t, s * h)) <= h
+}

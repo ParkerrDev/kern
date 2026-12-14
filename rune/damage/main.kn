@@ -1,0 +1,2 @@
+fn main(w, h, sx, sy, x, y, width, height, slot, field) =
+  scroll_strip(w, h, sx, sy, x, y, width, height, slot, field)

@@ -14,10 +14,25 @@ s_hit:     .asciz "hit"
 .balign 8
 s_results: .quad s_noproof,s_recheck,s_miss,s_hit
 
-# Two length-prefixed source units, exact SMT, up to 32768 requests
-# of 32 bytes each, plus the fixed header and remaining length words.
+# Derive capacity and serialization from one ordered set of fields.
+.macro profile_words write
+    .irp field,arm_target,strict_mode,allow_parallel,allow_raw,allow_io,allow_net,allow_workers,no_solver,t_opt,nqueries
+        .if \write
+            mov rax,[\field]
+            stosq
+        .else
+            .set KEY_FLAGS,KEY_FLAGS+1
+        .endif
+    .endr
+.endm
+.set KEY_FLAGS,1                # policy presence precedes the fields
+profile_words 0
+.equ KEY_HEADER,8*(KEY_FLAGS+2)
+.if KEY_HEADER > 128
+    .error "session profile exceeds reserved header"
+.endif
 .equ SOURCE_KEY,2*(SOURCE_LIMIT+8)
-.equ KEY_MAX,SOURCE_KEY+SCRIPT_LIMIT+32768*32+128
+.equ KEY_MAX,SOURCE_KEY+SCRIPT_LIMIT+Q_LIMIT*32+128
 .equ C_LENGTH,0
 .equ C_INVERSE,8
 .equ C_RESULT,16
@@ -293,12 +308,12 @@ session_capture:
 session_context:
     mov rdi,[session_end]
     mov rdx,[nqueries]
-    cmp rdx,32768
+    cmp rdx,Q_LIMIT
     ja large
     shl rdx,5
     add rdx,[script_end]
     sub rdx,offset script
-    lea rdx,[rdi+rdx+104]         # empty laws, policy, nine options, count, script length
+    lea rdx,[rdi+rdx+KEY_HEADER]
     sub rdx,[session_key]
     cmp rdx,KEY_MAX
     ja large
@@ -309,10 +324,7 @@ session_context:
 1:  cmp qword ptr [policy_path],0
     setne al
     stosq                         # manifest verified afresh before lookup
-    .irp field,arm_target,strict_mode,allow_parallel,allow_raw,allow_io,allow_net,allow_workers,no_solver,t_opt,nqueries
-        mov rax,[\field]
-        stosq
-    .endr
+    profile_words 1
     mov rax,[script_end]
     sub rax,offset script
     stosq
@@ -323,14 +335,14 @@ session_context:
     mov esi,offset queries
 1:  mov rax,[rsi]                 # diagnostic identity
     stosq
-    mov rax,[rsi+8]               # line number
+    mov rax,[rsi+Q_LINE]               # line number
     stosq
-    mov rax,[rsi+24]              # expected polarity
+    mov rax,[rsi+Q_POLARITY]              # expected polarity
     stosq
-    mov rax,[rsi+32]              # script prefix through the check
+    mov rax,[rsi+Q_PREFIX]              # script prefix through the check
     sub rax,offset script
     stosq
-    add rsi,40
+    add rsi,Q_SIZE
     dec rcx
     jnz 1b
     sub rdi,[session_key]

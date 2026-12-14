@@ -7,6 +7,7 @@ For programs with command-line arguments, files and byte streams, see [Kern task
 ```text
 kern check FILE [--laws FILE [--strict] | --spec FILE] [--order] [--no-solver] [--raw|--parallel]
 kern build FILE [--laws FILE [--strict] | --spec FILE] [--order] [--no-solver] [--raw|--parallel] [-o PATH]
+kern build FILE --spec FILE --module [--order] [--no-solver] [-o PATH]
 kern smt FILE [--laws FILE [--strict] | --spec FILE] [--raw|--parallel]
 kern assumptions FILE [--target x86_64|aarch64]
 kern check|symbols|smt|build FILE --policy FILE [--target x86_64|aarch64]
@@ -19,6 +20,8 @@ kern audit EXECUTABLE
 `--no-solver` refuses a build with outstanding obligations. `--laws` appends a separately maintained file of laws and impossibility claims. At least one claim must reference a program function. Keep this file under separate review when delegating implementation changes. A weak law can still permit a wrong program.
 
 Use `--target x86_64` (the default) or `--target aarch64` with the [cross-compiler](../native/aarch64/README.md). It emits code directly for either Linux target.
+
+Use `--module` with an exact spec to emit a pure native function for a host application. The output is a KPM1 file with a checked entry offset, stack bound and CRC32C. Run `kern audit` on the module before linking. Modules exclude raw code, tasks, parallel execution, source maps and sessions. The [desktop builder](../native/desktop) supplies command-line hosts for Windows and macOS. The [Rune example](../rune) calls the same interface from GTK.
 
 Use [compiler sessions](session.md) for repeated checks and builds from one trusted client. The default commands stay independent and never read previous proof results.
 

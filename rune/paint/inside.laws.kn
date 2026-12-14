@@ -1,0 +1,24 @@
+law invalid(x, y, w, h, r) =
+  (main(x, y, w, h, r) == -1) ==
+  (w <= 0 || h <= 0 || r < 0 || w > 1000000 || h > 1000000 || r > 1000000)
+
+law outside(x, y, w, h, r)
+  req 1 <= w <= 1000000 && 1 <= h <= 1000000 && 0 <= r <= 1000000 &&
+      (x < 0 || y < 0 || x >= w || y >= h) =
+  main(x, y, w, h, r) == 0
+
+# It suffices to characterize the upper left quarter.
+law mirror(x, y, w, h, r)
+  req 0 <= x < w <= 1000000 && 0 <= y < h <= 1000000 && 0 <= r <= 1000000 =
+  main(x, y, w, h, r) == main(w - x - 1, y, w, h, r) &&
+  main(x, y, w, h, r) == main(x, h - y - 1, w, h, r)
+
+# Project centers in that quarter onto the inset rectangle.
+law quadrant(x, y, w, h, r)
+  req 1 <= 2 * x + 1 <= w <= 1000000 && 1 <= 2 * y + 1 <= h <= 1000000 &&
+      0 <= r <= 1000000 = {
+  let d = min(2 * r, min(w, h));
+  let u = min(2 * x + 1 - d, 0);
+  let v = min(2 * y + 1 - d, 0);
+  main(x, y, w, h, r) == int(u * u + v * v <= d * d)
+}

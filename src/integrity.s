@@ -29,6 +29,31 @@ audit_image:
     syscall
     mov rcx,rsi
     sub rcx,offset image
+    cmp rcx,41
+    jb bad_image
+    cmp dword ptr [image],0x314d504b
+    jne .Laudit_elf
+    cmp rcx,[image+16]
+    jne bad_image
+    cmp dword ptr [image+8],32
+    ja bad_image
+    cmp qword ptr [image+24],1048576
+    ja bad_image
+    mov eax,[image+12]
+    cmp eax,32
+    jb bad_image
+    lea rdx,[rcx-8]
+    cmp rax,rdx
+    jae bad_image
+    cmp dword ptr [image+4],62
+    je .Laudit_crc
+    cmp dword ptr [image+4],183
+    jne bad_image
+    or eax,ecx
+    test al,3
+    jnz bad_image
+    jmp .Laudit_crc
+.Laudit_elf:
     cmp rcx,184
     jb bad_image
     cmp dword ptr [image],0x464c457f
@@ -37,6 +62,7 @@ audit_image:
     jne bad_image
     cmp rcx,[image+104]
     jne bad_image
+.Laudit_crc:
     lea rdi,[rsi-4]
     cmp dword ptr [rdi-4],0x314e524b
     jne bad_image

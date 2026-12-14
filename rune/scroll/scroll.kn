@@ -1,0 +1,34 @@
+# One measured row in a vertical viewport. Geometry is in whole view points.
+# mode 0 reveals, 1 centers, 2 centers unless already visible.
+# The visible band and sticky cover are relative to the viewport's top.
+fn scroll_reveal(mode, offset, top, height, content, viewport, margin,
+                 visible_top, visible_end, cover) = {
+  if 0 <= mode <= 2 && 0 < viewport <= 2147483647 &&
+     0 < content <= 2147483647 && 0 <= offset <= max(0, content - viewport) &&
+     0 <= top < content && 0 < height <= content - top &&
+     0 <= margin <= 2147483647 && 0 <= cover <= viewport {
+    # An empty intersection leaves the whole viewport available.
+    let start = max(0, visible_top);
+    let end = min(viewport, visible_end);
+    let upper = max(cover, if start < end { start } else { 0 });
+    let lower = if start < end { end } else { viewport };
+
+    # Use half points until the final offset so odd gaps split exactly.
+    let spare = max(0, lower - upper - height);
+    let padding = min(2 * margin, spare);
+    let first = 2 * (top - upper) - padding;
+    let last = 2 * (top + height - lower) + padding;
+    let here = 2 * offset;
+    # A tall row covering the band must stay put on a repeated request.
+    let target = if first <= here <= last { here } else {
+      if first < here { first } else { max(here, last) }
+    };
+    let limit = 2 * max(0, content - viewport);
+    let reveal = clamp(target, 0, limit);
+    let center = clamp(2 * (top - upper) - spare, 0, limit);
+    if mode == 0 { reveal / 2 } else {
+      if mode == 2 && here - 1 <= reveal <= here + 1 { offset }
+      else { center / 2 }
+    }
+  } else { -1 }
+}

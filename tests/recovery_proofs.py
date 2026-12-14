@@ -29,18 +29,20 @@ PINS = {
     "evaluation/faults/records.py": "d5e294fcbc298492d6d0ca7dc951a8f24c4d7e4041c41cb749e8ed9433464791",
     "evaluation/faults/observe.py": "e97b712d62c63dc505bd54f82c50d27006d1c14ad3a528b8697dc840ca2cd542",
     "evaluation/faults/campaign.py": "974dd81ad6c836488fe6f806f8ac5b84ae87df01f930c671d71c642fa742ade1",
-    "src/redundancy.s": "db4fb0c4be7844723eb27210c7729291c60f88e7b5d356d81fd67c435a579f65",
+    "src/redundancy.s": "49fde6d808c4bcc04a5196c118602172cc3911724f544f2c4e82b7a03df1a7dd",
     "tests/faults.s": "5d62516864be041ee5f29adb43b26b7e1c843869f418f4efd20683e8cbcab1b5",
 }
 SITES = [
+    ("src/bindings.s", b".macro monitor ", b"str watch_msg,",
+     "f70093e3f73d5680574fa84bd071235329309a60f1ea8b4dbadcd900f6ac2db4"),
     ("src/bindings.s", b"    cmp qword ptr [r12+B_KEEP]", b"    mov rax,r13\n    done\n2:",
-     "7c25438aa8f1a2e248e8d65c88c389a9da600f9d3570e78fea9816fc48d1a65f"),
+     "3b68b855445519c775a5c33264d987910db90aca65bfb7a8c46c75a671a63324"),
     ("src/bindings.s", b"    cmp qword ptr [tok],KEEP", b"    want 59",
      "a630e4035d03f3840a0e31007ad106047b11cc9360f68f22f98dd338f921ff13"),
     ("src/bindings.s", b".Lwatch:\n    call monitor_context", b"    want 59",
-     "afc63390ebbf73d6510908fb7f0068700ca7136336edc215be63c68fa9366cf8"),
-    ("native/aarch64/templates.s", b"op_VOTE4:", b"op_LOOP:",
-     "9d48b261e32775b8a530dbcdfc6e99b361e7b62f19b5a3b90ad2c0005cc1a541"),
+     "6c657fdcc6980641178aa9b4f4c2128d8c6e66c82521cfb326e1c2d0146fdbe2"),
+    ("native/aarch64/templates.s", b".macro monitors ", b"op_LOOP:",
+     "80e70e1c899257f6843e23112fc1ce447b5270574e7778bd7b60dd4f5ce7ed18"),
 ]
 PLAN = "4122fe93e9d8c7bf7fd7a82292b8c07c49d5716ed4c11bb93b81f3308dc16c8b"
 SAMPLE = b"fn main(x) = { keep v=x; v }\n"

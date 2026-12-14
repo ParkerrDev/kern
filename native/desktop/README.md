@@ -1,0 +1,92 @@
+# Desktop executables
+
+Build on x86-64 Linux. The same Kern [program](../../examples/sensors.kn)
+and [exact specification](../../examples/specs/median.kn) can produce six
+console executables. Each takes three signed decimal arguments and prints
+the median. The compiler and solver run on the build machine.
+
+```sh
+make solver cross
+python3 -B -m native.desktop.build examples/sensors.kn \
+    --spec examples/specs/median.kn --target aarch64-macos -o build/median
+```
+
+Choose a target from the table. Use a filename ending in `.exe` on Windows.
+After copying the result to its destination, run `./median 6 2 3` or
+`.\median.exe 6 2 3` to print `3`.
+
+| System | Intel or AMD | Arm | Output and dependencies |
+| --- | --- | --- | --- |
+| Linux | `x86_64-linux` | `aarch64-linux` | Direct ELF, Linux system calls |
+| macOS | `x86_64-macos` | `aarch64-macos` | Mach-O for macOS 11 or later, libSystem |
+| Windows | `x86_64-windows` | `aarch64-windows` | PE32+ console application, kernel32 |
+
+Use GNU Make and binutils, Python 3.11 or later, Clang and LLVM tools
+(`ld64.lld`, `lld-link`, `llvm-dlltool`). The repository supplies the small
+import declarations in [macos](macos) and [windows](windows). These helpers
+are experimental and currently run from a source checkout. Compiling on
+Windows and macOS, foreign task runtimes and general UI bindings remain open.
+
+## Check the build
+
+```sh
+make desktop-test
+python3 -B -m bench.desktop
+python3 -B build/desktop/x86_64-linux/replay.py
+```
+
+The first command needs the Python Unicorn package. It checks the file
+formats and CPU IDs, rejection of incompatible modes, corruption detection
+and the calling convention, including 160 emulated bridge calls.
+An emulated call starts at the bridge, without a Windows or macOS loader.
+
+The second command builds each of five programs twice in separate output
+locations, compares the bytes, records the source, specification, image
+and case file hashes in `build/desktop/desktop.csv`, and runs the Linux
+images. ARM64 Linux uses `qemu-aarch64-static`. Use `--build-only` to
+defer execution. The [native replay workflow](../../.github/workflows/desktop.yml)
+takes each directory to its matching OS and CPU. On the target, run
+`python3 -B replay.py` or `python -B replay.py` from that directory.
+Keep the CSV in the parent directory to check the case file against the build.
+
+Each replay checks 36 results and 35 invalid requests, including both
+signed endpoints, misplaced signs, bad arity and numbers outside i64.
+It checks standard output, standard error and exit status. A successful
+run prints a JSON receipt with the OS release and case file hash. Compare
+the hash before associating it with a particular build. File sizes include
+headers, alignment, host code and any embedded signature, excluding shared
+libraries. They measure neither memory use nor speed.
+
+## What the proof covers
+
+The [driver](build.py) uses `kern-cross build --spec`. On Windows and
+macOS it adds `--module`, audits the result, links a C argument parser
+and an [assembly bridge](bridge.S), and checks that the exact module occurs
+once in the finished file. The destination changes only after a successful
+build. The module requires a pure main function with an exact output spec.
+Checked instructions can appear in that function. Raw code, tasks, parallel
+execution, source maps and compiler sessions are excluded.
+
+A KPM1 file contains a 32-byte little-endian header, native code, the four
+bytes `KRN1` and a CRC32C of all preceding bytes. The header carries a
+four-byte magic, three 32-bit values (ELF machine ID, arity, byte offset
+of main) and two 64-bit values (total file length and stack bound).
+The maximum arity is 32 and the stack bound is 1 MiB. The bridge accepts
+a pointer to the argument words and a pointer to the output word.
+It checks the CRC on every call and writes the output only on success.
+
+| Exit | Meaning |
+| ---: | --- |
+| 0 | One result followed by a newline |
+| 64 | Wrong arity or invalid decimal input |
+| 65 | Integrity check failed |
+| 66 | Insufficient agreement between protected copies |
+| 67 | A watched value disagreed with its independent check |
+
+The proof concerns the Kern function. Trust still extends to the compiler,
+solver, bridge, stack allocation, linker, OS and console code. Windows
+commits the full stack budget plus 64 KiB at startup. The macOS linker
+adds an ad hoc signature with no publisher identity. CRC32C only covers
+the module in these hosts. An attacker who can replace the host or the
+module can replace the checksum too. The [ELF signing process](../../docs/security.md)
+does not authenticate these foreign executables.

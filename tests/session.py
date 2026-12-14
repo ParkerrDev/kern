@@ -13,7 +13,7 @@ import tempfile
 import unittest
 
 from evaluation.conformance.cache import frame
-from recheck_proofs import load_region, run
+from recheck_proofs import image_symbols, load_region, run
 
 ROOT = Path(__file__).resolve().parents[1]
 IDENTITY = b"fn main(x) = x\nlaw same(x) = main(x) == x\n"
@@ -89,14 +89,15 @@ class Session(unittest.TestCase):
             return bool(events)
         return opened
 
-    def test_session_key_capacity(self):
-        source = (ROOT/"src/session.s").read_text().split("session_context:\n", 1)[1]
-        options = re.search(r"\.irp field,([^\n]+)", source)[1].split(",")
-        self.assertEqual(options, ["arm_target", "strict_mode", "allow_parallel", "allow_raw",
-                                   "allow_io", "allow_net", "allow_workers", "no_solver", "t_opt", "nqueries"])
-        # Allow one missing laws length, the policy bit, and the script length.
-        self.assertIn(f"lea rdx,[rdi+rdx+{8*(len(options)+3)}]", source)
-        self.assertIn(f"xs.length = {len(options)+1}", (ROOT/"proofs/Session.lean").read_text())
+    def test_session_cannot_publish_modules(self):
+        self.laws.write_text("spec(x)=out==x")
+        flags = ("--spec", self.laws.name)
+        with session(self.tool, self.work) as p:
+            self.assertEqual(request(p, *self.build, *flags), "miss")
+            image = self.output.read_bytes()
+            request(p, *self.build, *flags, "--module", error="E51")
+            self.assertEqual(self.output.read_bytes(), image)
+            self.assertFalse(self.output.with_name("program.kern-tmp").exists())
 
     def test_task_profile_is_part_of_session_identity(self):
         self.src.write_text("fn id(x)=x\nlaw same(x)=id(x)==x\n"
@@ -234,6 +235,10 @@ class Session(unittest.TestCase):
         symbols = ("session_verify", "nqueries", "session_page", "session_solver",
                    "verify", "session_provider", "session_context", "session_key")
         for program in ("kern", "kern-cross"):
+            layout = image_symbols(ROOT/program)
+            self.assertEqual(layout["KEY_HEADER"], 8*(layout["KEY_FLAGS"]+2))
+            self.assertLessEqual(layout["KEY_HEADER"], 128)
+            claims.append(f"example : Session.flagCount = {layout['KEY_FLAGS']} := by rfl")
             region, data = load_region(ROOT/program, symbols, 268)
             address = ", ".join(map(str, region["symbols"].values()))
             lhs = f"Session.routine ⟨{address}⟩"

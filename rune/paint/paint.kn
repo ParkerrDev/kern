@@ -1,0 +1,21 @@
+# Circular corners, one integer radius. Use the positive box extents and
+# magnitude limit from rune-ref Scene::validate. Invalid shapes return -1.
+# Test the pixel center (x + 0.5, y + 0.5) relative to the top left.
+fn inside(x, y, w, h, r) =
+  if 1 <= w <= 1000000 && 1 <= h <= 1000000 && 0 <= r <= 1000000 {
+    if 0 <= x < w && 0 <= y < h {
+      # Half-pixel units retain an exact radius when an odd side limits it.
+      let d = min(2 * r, min(w, h));
+      let dx = max(0, d - 1 - 2 * min(x, w - 1 - x));
+      let dy = max(0, d - 1 - 2 * min(y, h - 1 - y));
+      int(dx * dx + dy * dy <= d * d)
+    } else { 0 }
+  } else { -1 }
+
+# Normal source-over on one premultiplied byte channel, including alpha.
+# Use over(alpha, alpha, dst_alpha) for the output alpha. Division by 255
+# has no half-way ties. Reject non-bytes and source channels above alpha.
+fn over(src, alpha, dst) =
+  if 0 <= src <= alpha <= 255 && 0 <= dst <= 255 {
+    src + (dst * (255 - alpha) + 127) / 255
+  } else { -1 }

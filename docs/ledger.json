@@ -27129,7 +27129,7 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "cfdcc1efbd6c686265234d657d62bb4de9c95e850c0c4c66bbef30df86c4df37"
+      "sha256": "3fef9366255d0d6946ce30af13023d448267abd89c8092e30f1e30711fecea6a"
     },
     "task": {
       "label": "Task and I/O rules",
@@ -27144,7 +27144,7 @@
     "security": {
       "label": "Threat model",
       "path": "docs/security.md",
-      "sha256": "455b06e96ef01760b806dc25aff819afef21b1640159c342b61ba84c252cd20d"
+      "sha256": "c24bd38847dfb0658867f7b600731b29335e91a372be62f43a20f8bf8f7fa89c"
     },
     "verification": {
       "label": "Verification scope",
@@ -27614,7 +27614,7 @@
     "orderSource": {
       "label": "Integer order checker",
       "path": "src/order.s",
-      "sha256": "622e860f33a8e9fa0d56ec77dd3f6d2a3723f778c8f8461b2e1c870dbef0a926"
+      "sha256": "b233c46235c7a5cb6accf858214277f1cb59401f4f9d4c30c2e466a1e9748a47"
     },
     "orderModel": {
       "label": "Finite order model and coverage proof",
@@ -28809,7 +28809,7 @@
     "wordTest": {
       "label": "Native unsigned checks",
       "path": "tests/unsigned.py",
-      "sha256": "f12426bcb15d3385133507b10ff06bc441eee3c3748af54085ae5f273da2a108"
+      "sha256": "a01ea7d9187e872c37003451b25dbf0ad172fc095b02a22d1f9852ea069bae76"
     },
     "scalarX86": {
       "label": "All 16 numerical templates on x86-64",
@@ -28914,17 +28914,17 @@
     "sessionChecker": {
       "label": "Session verifier and cache policy",
       "path": "src/session.s",
-      "sha256": "3abca243f4ad0694d12c6deb49daa531d9b2e8687b41e035aa6808fa019a1f8e"
+      "sha256": "169ac0131367a26efb29de49020cdbc2823b195dfc0c3afbe4ee57642acd8fa9"
     },
     "sessionModel": {
       "label": "Session provenance and invalidation",
       "path": "proofs/Session.lean",
-      "sha256": "ee74a960574a6ff56646b53241d5570afad1d553211cd974086ccbb8aa7066fe"
+      "sha256": "00590ad29ef66a2ffeda3c7e8f90ee348fb48626ff924f19823257e0d82f61f9"
     },
     "sessionTests": {
       "label": "Solver activity and cache fault tests",
       "path": "tests/session.py",
-      "sha256": "26dd1d2ea025146792932076ea0a60ee73827a40aeed74550e542a1fa3b270e5"
+      "sha256": "d7796afaf2d7c4e0b9abc36a4303733e26e0d12fe613eee3f20f3f04ce52221c"
     },
     "sessionRun": {
       "label": "48 public cache cases per target",
@@ -29174,7 +29174,7 @@
     "scanArm": {
       "label": "Native AArch64 task helpers",
       "path": "native/aarch64/templates.s",
-      "sha256": "f904610182b31f256d7a394ca08ec82231aa8432c9d25b0b6c5ac0ed3c534f6a"
+      "sha256": "5950f8b6dcf4aa3660a48fc7cb962adfb2123dafe59801fb0e11c86c9085c107"
     },
     "seqExample": {
       "label": "Reverse, map and append in Kern",

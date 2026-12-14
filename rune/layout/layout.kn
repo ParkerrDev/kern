@@ -1,0 +1,35 @@
+# Positions along one axis, relative to the parent. Use the same units throughout.
+# Hello uses 10000 units per point. Lengths fit signed 32 bits, sums use i64.
+fn layout_lengths(parent, a, b, c): bool =
+  0 <= parent <= 2147483647 && 0 <= a <= 2147483647 &&
+  0 <= b <= 2147483647 && 0 <= c <= 2147483647
+
+# Center the final measured extent, even when larger than its parent.
+# An odd difference rounds the start toward zero.
+fn centered(parent, extent) req parent >= 0 && extent >= 0 =
+  (parent - extent) / 2
+
+# Main axis of a centered row or column with two measured children.
+fn pair_start(parent, first, gap, second, index)
+  req layout_lengths(parent, first, gap, second) && 0 <= index <= 1 = {
+  let start = centered(parent, first + gap + second);
+  if index == 0 { start } else { start + first + gap }
+}
+
+# Rune GridTrack::new(first, 1), new(second, 1), fixed(fixed), with no gaps.
+# Fit as closely as possible to equal shares while respecting both minima.
+# The second track receives any odd unit. An undersized parent overflows.
+fn grid_start(parent, first, second, fixed, index)
+  req layout_lengths(parent, first, second, fixed) && 0 <= index <= 2 = {
+  let span = max(parent - fixed, first + second);
+  if index == 0 { 0 } else {
+    if index == 1 { clamp(span / 2, first, span - second) } else { span }
+  }
+}
+
+fn grid_size(parent, first, second, fixed, index)
+  req layout_lengths(parent, first, second, fixed) && 0 <= index <= 2 =
+  if index == 2 { fixed } else {
+    grid_start(parent, first, second, fixed, index + 1) -
+    grid_start(parent, first, second, fixed, index)
+  }

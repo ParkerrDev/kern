@@ -16,6 +16,13 @@ header:
 header_end:
 .bss
 stack_budget: .quad 0
+module_mode: .quad 0
+str module_flag, "--module"
+.section .rodata
+module_header:
+    .ascii "KPM1"
+    .zero 28
+module_header_end:
 .text
 # Charge each temporary push once. Each loop iteration balances its
 # pushes. Pure functions combine these bounds along actual call paths.
@@ -25,11 +32,17 @@ push_result:
     add qword ptr [stack_budget],8
     dual PUSH,0x50
 1:  ret
+module_usage:
+    error "E51 --module requires a standalone pure build with --spec and no --map"
 init_native:
     mov qword ptr [stack_budget],320
+    mov qword ptr [code_end],offset image
     mov esi,offset header
     mov ecx,header_end-header
-    mov qword ptr [code_end],offset image
+    cmp qword ptr [module_mode],0
+    je append_code
+    mov esi,offset module_header
+    mov ecx,module_header_end-module_header
 append_code:
     cmp qword ptr [ghost],0
     jne 1f
@@ -203,12 +216,36 @@ main_fixup: .long 0
     syscall
     .ascii "KRN1"
 stub_end:
+# A pure module has no OS entry stub. Internal calls remain PC-relative.
+# The host supplies an argument stack and a fault continuation.
+finish_module:
+    mov eax,62
+    cmp qword ptr [arm_target],0
+    je 1f
+    mov eax,183
+1:  mov [image+4],eax
+    mov eax,[r8+F_COUNT]
+    mov [image+8],eax
+    mov rax,[r8+F_CODE]
+    sub rax,offset image
+    mov [image+12],eax
+    mov rax,[stack_budget]
+    mov [image+24],rax
+    mov eax,0x314e524b
+    call imm32
+    mov rax,[code_end]
+    sub rax,offset image
+    add rax,4
+    mov [image+16],rax
+    jmp checksum_image
 finish_native:
     mov r8,[entry]
     test r8,r8
     jnz 1f
     error "E05 build requires fn main"
-1:  mov r9,[code_end]
+1:  cmp qword ptr [module_mode],0
+    jne finish_module
+    mov r9,[code_end]
     cmp qword ptr [arm_target],0
     jne arm_finish
     mov rax,r9
@@ -239,6 +276,7 @@ seal_image:
     add rax,4
     mov [image+96],rax
     mov [image+104],rax
+checksum_image:
     mov esi,offset image
     mov rdi,[code_end]
     call host_checksum

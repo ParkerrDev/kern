@@ -25,24 +25,24 @@ GOALS = ["consistency", "refute", "refute", "refute", "refute",
 REVIEW = [
     ("src/expr.s", "", "", "0ad9f2ed604e72c6859a87087337c65ba0e1227104a462e699fb172c61afaabc"),
     ("src/arm.s", "", "", "1b9208d5ec9506344ee5d9968f6bdfb9bbda60d7399f642245d9e99c5d30e5b5"),
-    ("src/native.s", "", "", "7e92036fa5db9c42b92e9dc1082daa47f71bd24bc8fcd56d3713a36a3637f075"),
-    ("src/bindings.s", "", "", "bd4450d517f585b29d574b9df78dbaa202f1ad7e97d0fa3ec8c36a71cf75897f"),
+    ("src/native.s", "", "", "285f46ffd5b5063d456f000183a2e63bd0eb4872971b78068cac6c90aa010c75"),
+    ("src/bindings.s", "", "", "d252380480fd11338dcbd5093255c84aa46fd5349cfa6cb2f5b984ed7987013e"),
     ("src/lex.s", "", "", "43e88d25d3d38a5b2e5150ae411810daf673fd9582d0aaf96b86529576f1ae0b"),
     ("src/task.s", "", "", "da38d1b47e878aee4051af355a1df9707596b3b97b15e095b76ce9992502e235"),
-    ("src/order.s", "", "", "622e860f33a8e9fa0d56ec77dd3f6d2a3723f778c8f8461b2e1c870dbef0a926"),
-    ("src/verify.s", "", "", "da1e89a09286731431d1b3c3266f9a7ee53ea21d5bf07970bea9c73325dd1f24"),
+    ("src/order.s", "", "", "b233c46235c7a5cb6accf858214277f1cb59401f4f9d4c30c2e466a1e9748a47"),
+    ("src/verify.s", "", "", "1be46ec82430e54d548f89d8b5fac8ea4db41d14e3dfe4f38e8e30a443951f96"),
     ("src/driver.s", "    # SMT inspection", "io_error:\n",
-     "6461e958403b71b6003b23a0ee6ad83bea0e1ee8d3b3e1e4d8b052af9b0705c9"),
+     "04f8591af11898bec2d1e9a87d34c694e1790c506191c5e881d06f0e514b326c"),
     ("src/driver.s", "compile_file:\n", "# Compare the open source",
      "ce224082895a8fd24fa97ee569531dc1b2bb4bf304975b88a63e70e1f5396711"),
     ("src/function.s", ".Llaw:\n", ".Lcertified:\n",
      "1379a54cfdf96449722a72ec493b55d869044db32af4d14c6eb7f3a085531620"),
     ("src/layout.s", "", "", "c74eeb9b1331834f7d8ff5140835d829511eeca8599f0ea70399abd2e00b4945"),
     ("src/match.s", "", "", "7314fdde751bc4741a13e7909afe6fe6705b4b5cd97ea34a94b2053dd98c730a"),
-    ("src/session.s", "", "", "3abca243f4ad0694d12c6deb49daa531d9b2e8687b41e035aa6808fa019a1f8e"),
+    ("src/session.s", "", "", "169ac0131367a26efb29de49020cdbc2823b195dfc0c3afbe4ee57642acd8fa9"),
     ("src/assumptions.s", "", "", "48b6cc5543976d6b0d42e7da318fca89bd036b51e256736867efd3184db8f7da"),
     ("src/function.s", "", "", "ea0c14a0d67620ab0620bf4e128ce9de9cb0d7558be56992797cc6e8e7ffe969"),
-    ("src/driver.s", "", "", "b5f766b96dbb391e377134f4446eb1db43609ba39b9cdfe77d2a99136899a3d3"),
+    ("src/driver.s", "", "", "91752f6dfcc8c638703a3f2ce2e818ad620b309599c761fae907ff60ad24c85f"),
     ("src/naturals.s", "", "", "e3a44f08f6facc6194fa71a547bb14ae596fcbd6f78140cbe346f8ff964bf115"),
     ("src/induction.s", "", "", "3feb466e01bd434a49109b2c2527c35b83dd6bee85dd442fc38c440afcc843e8"),
     ("src/sequences.s", "", "", "ca186238a95b4531f2fb535ac0f8797b95a7d58296c92d6764786b9ee7715d1d"),
@@ -186,12 +186,17 @@ def install(tree, private, work, pin, solver):
         observer=digest(monitor.read_bytes()), fault_provider=digest(injected.read_bytes()))
 
 
-def load_region(file, keys, width):
+def image_symbols(file):
     symbols = {}
     for line in run(file.parent, "nm", file).stdout.decode().splitlines():
         parts = line.split()
         if len(parts) == 3:
             symbols[parts[2]] = int(parts[0], 16)
+    return symbols
+
+
+def load_region(file, keys, width):
+    symbols = image_symbols(file)
     addresses = [symbols[k] for k in keys]
     raw = file.read_bytes()
     need(raw[:6] == b"\x7fELF\x02\x01" and struct.unpack_from("<HH", raw, 16) == (2, 62),
@@ -215,23 +220,14 @@ def image_region(file):
     return load_region(file, keys, 147)
 
 
-def assembly_profile():
-    text = (ROOT / "src/verify.s").read_text()
-    def extract(pattern):
-        values = re.findall(pattern, text, re.MULTILINE)
-        need(len(values) == 1, (pattern, values))
-        return int(values[0], 0)
-    def operand(fragment, width):
-        return list(extract(fragment).to_bytes(width, "little"))
-    sat = operand(r"cmp dword ptr \[r12\],(0x[0-9a-f]+)\n    jne 1f", 4)
-    unsat = operand(r"cmp dword ptr \[r12\],(0x[0-9a-f]+)\n    jne .Lunknown", 4)
-    unsat += operand(r"cmp word ptr \[r12\+4\],(0x[0-9a-f]+)", 2)
-    widths = [int(x) for x in re.findall(r"add r12,(\d+)", text)]
-    offset = extract(r"cmp rax,\[r13\+(\d+)\]")
-    stride = extract(r"add r13,(\d+)")
-    maximum = extract(r"cmp r8,(\d+)")
-    capacity = extract(r"mov edx,offset answer\+(\d+)")
-    return [sat, unsat, *widths, offset, stride, maximum, capacity]
+def assembly_profile(file):
+    symbols = image_symbols(file)
+    def operand(key, size):
+        return list(symbols[key].to_bytes(size, "little"))
+    sat = operand("SAT_LINE", 4)
+    unsat = operand("UNSAT_HEAD", 4) + operand("UNSAT_TAIL", 2)
+    fields = ("SAT_WIDTH", "UNSAT_WIDTH", "Q_POLARITY", "Q_SIZE", "Q_LIMIT", "ANSWER_LIMIT")
+    return [sat, unsat, *(symbols[name] for name in fields)]
 
 
 def row(seq):
@@ -392,7 +388,8 @@ def replay(work, lean, checker):
     for name in names:
         need(f"'Recheck.{name}'" in log, name)
     header = ["import Recheck", "open Recheck"]
-    actual = assembly_profile()
+    actual = assembly_profile(work / "kern")
+    need(actual == assembly_profile(work / "kern-cross"), "compiler proof profiles diverged")
     source = [f"def extracted : Format := {row(actual)}",
               "theorem linked : extracted = profile := by rfl"]
     bad, regions = [], {}

@@ -1,0 +1,37 @@
+law inputs(r, c, x, l, h, i, m, k, j, w, t, b, s, a) = {
+  let size = main(r, c, x, l, h, i, m, k, j, w, t, b, s, a);
+  if min(min(r, c), min(s, a)) < 0 || max(max(r, c), max(s, a)) > 1 ||
+     min(w, t) < 1 || max(w, t) > 65535 || m < -1 || b < -1 ||
+     l > h || m > k || min(min(i, j), min(x, min(l, k))) < 0 ||
+     max(max(i, j), max(max(x, b), max(h, k))) > 16777215 {
+    size == -1
+  } else {
+    if a == r {
+      size >= i && l <= size - c * i && (size == i || size - c * i <= h)
+    } else {
+      size >= j && m <= size - c * j && (size == j || size - c * j <= k)
+    }
+  }
+}
+
+# A size that moved away from the requested length must be at a constraint.
+law transfer(r, c, x, l, h, i, m, k, j, w, t, b, s)
+  req 0 <= r <= 1 && 0 <= c <= 1 && 0 <= s <= 1 &&
+      0 <= x <= 16777215 && 0 <= l <= h <= 16777215 &&
+      -1 <= m <= k <= 16777215 && k >= 0 && -1 <= b <= 16777215 &&
+      0 <= i <= 16777215 && 0 <= j <= 16777215 &&
+      1 <= w <= 65535 && 1 <= t <= 65535 = {
+  let cross = main(r, c, x, l, h, i, m, k, j, w, t, b, s, r) - i * c;
+  let size = main(r, c, x, l, h, i, m, k, j, w, t, b, s, 1 - r) - j * c;
+  let num = if r == 1 { w } else { t };
+  let den = if r == 1 { t } else { w };
+  let error = 2 * (size * den - cross * num);
+  let bottom = size == m || size + j * c == j;
+  let top = size >= k;
+  let automatic = m == -1 && s == 0;
+  (cross <= x || cross == l || cross + i * c == i) &&
+  (cross >= x || cross >= h) &&
+  (b < 0 || size >= b || top) &&
+  (b >= 0 && !automatic || error > -den || top) &&
+  (bottom || (b >= 0 && size <= b) || ((b < 0 || automatic) && error <= den))
+}

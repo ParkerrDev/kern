@@ -1,0 +1,2 @@
+fn main(role, checked, focus_selected, grouped, field) =
+  a11y(role, checked, focus_selected, grouped, field)

@@ -1,0 +1,19 @@
+# Lights switch, 320 by 200 points. Coordinates from the mouse are whole
+# points, layout and motion are in ten-thousandths of a point.
+fn lights(on, pos, speed, event, field, x, y) =
+  if 0 <= on <= 1 && spring_state(pos, speed) && 0 <= event <= 4 && 0 <= field <= 8 {
+    let left = centered(3200000,380000);
+    let top = pair_start(2000000,162500,160000,220000,1);
+    let hit = if 0 <= x < 320 && 0 <= y < 200 {
+      inside(x-left/10000,y-top/10000,38,22,11)
+    } else { 0 };
+    let action = if event == 1 { hit } else { if event == 4 { 1 } else { event } };
+    let next = control(0,on,0,0,action,2);
+    let target = on * 160000;
+    let px = if event == 0 { spring(pos,speed,target,0) } else { pos };
+    let vel = if event == 0 { spring(pos,speed,target,1) } else { speed };
+    let values = [next,px,vel,left,top,20000+pos,hit,a11y(0,on,0,0,0),target];
+    values[field]
+  } else {
+    -9223372036854775808
+  }

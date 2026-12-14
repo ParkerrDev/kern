@@ -15,7 +15,7 @@ str laws_, "--laws"
 str default_out, "a.out"
 str ok, "checked\n"
 str warning, "warning: raw code is outside verification\n"
-str usage, "kern [--json] check|smt|symbols|build|assumptions FILE [--policy FILE] [--target x86_64|aarch64] [--laws FILE [--strict]|--spec FILE] [--order] [--no-solver] [--parallel|--raw|--io [--opt] [--net|--workers]] [--map] [-o PATH]\nkern [--json] audit EXECUTABLE\nkern session\n"
+str usage, "kern [--json] check|smt|symbols|build|assumptions FILE [--policy FILE] [--target x86_64|aarch64] [--laws FILE [--strict]|--spec FILE] [--order] [--no-solver] [--parallel|--raw|--io [--opt] [--net|--workers]] [--map|--module] [-o PATH]\nkern [--json] audit EXECUTABLE\nkern session\n"
 str tmp_suffix, ".kern-tmp"
 .bss
 no_solver: .quad 0
@@ -111,6 +111,17 @@ _start:
     jne help
     jmp .Lopt
 .Lnot_map:
+    mov rdi,r14
+    mov esi,offset module_flag
+    call streq
+    jne .Lnot_module
+    cmp qword ptr [mode],1
+    jne help
+    inc qword ptr [module_mode]
+    cmp qword ptr [module_mode],1
+    jne help
+    jmp .Lopt
+.Lnot_module:
     mov rdi,r14
     mov esi,offset optimize_flag
     call streq
@@ -245,6 +256,16 @@ help:
     call say
     jmp bad_exit
 .Lcompile:
+    cmp qword ptr [module_mode],0
+    je .Lprofile
+    cmp qword ptr [strict_mode],SPEC_MODE
+    jne module_usage
+    mov rax,[allow_io]
+    or rax,[allow_parallel]
+    or rax,[mapping]
+    or rax,[session_page]
+    jnz module_usage
+.Lprofile:
     mov rax,[show_assumptions]
     or rax,[policy_path]
     jz 6f
@@ -357,9 +378,9 @@ help:
     je 3f
     cmp qword ptr [nqueries],0
     je 3f
-    mov rax,[queries+8]
+    mov rax,[queries+Q_LINE]
     mov [here],rax
-    mov rax,[queries+16]
+    mov rax,[queries+Q_FILE]
     mov [filename],rax
     error "E47 unresolved obligation needs the external solver"
 3:  cmp qword ptr [session_page],0

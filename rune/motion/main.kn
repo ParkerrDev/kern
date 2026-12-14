@@ -1,0 +1,6 @@
+fn main(position, velocity, target, component) =
+  spring(position, velocity, target, component)
+
+# A nonnegative integer that vanishes exactly at rest.
+def spring_error(x:int, v:int, t:int) =
+  25 * max(x - t, t - x) + max(v + 25 * (x - t), 25 * (t - x) - v)

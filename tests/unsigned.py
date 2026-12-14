@@ -108,7 +108,6 @@ def requests():
                 reply.extend(struct.pack("<Q",value)+f"{value}\n".encode())
             else:
                 failures.append(raw)
-        # Run isolated failing processes. Always include both domain endpoints.
         if failures:
             errors.extend([failures[0],failures[-1],*rng.sample(failures,min(len(failures),14))])
     return bytes(data),bytes(reply),list(dict.fromkeys(errors))

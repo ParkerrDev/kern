@@ -1,0 +1,35 @@
+# Every invalid code and unsupported combination fails, for all i64 inputs.
+law invalid(k, s, d, a, e, f) =
+  (main(k, s, d, a, e, f) == -1) ==
+  (k < 0 || k > 3 || s < 0 || s > 2 || (s == 2 && k != 2) ||
+   d < 0 || d > 1 || a < 0 || a > 1 || (a == 1 && k != 3) ||
+   e < 0 || e > 3 || f < 0 || f > 5)
+
+# Disabled controls retain their state but cannot receive focus or activation.
+law disabled(k, s, e) req 0 <= k <= 3 && 0 <= s <= 1 && 0 <= e <= 3 =
+  main(k, s, 1, 0, e, 0) == 0 && main(k, s, 1, 0, e, 1) == 0 &&
+  main(k, s, 1, 0, e, 2) == s && main(k, s, 1, 0, e, 3) == 0 &&
+  main(k, s, 1, 0, e, 4) == 0
+
+# ARIA-disabled buttons stay in the focus order unless also disabled.
+law pending(s, d, e) req 0 <= s <= 1 && 0 <= d <= 1 && 0 <= e <= 3 =
+  main(3, s, d, 1, e, 0) == 1 - d && main(3, s, d, 1, e, 1) == 0 &&
+  main(3, s, d, 1, e, 2) == s && main(3, s, d, 1, e, 3) == 0 &&
+  main(3, s, d, 1, e, 4) == 0
+
+law press(k, s, e) req (k == 0 || k == 1 || k == 3) && 0 <= s <= 1 && 0 <= e <= 3 =
+  main(k, s, 0, 0, e, 0) == 1 && main(k, s, 0, 0, e, 1) == int(e != 0) &&
+  main(k, s, 0, 0, e, 2) == if k == 3 || e == 0 { s } else { 1 - s } &&
+  main(k, s, 0, 0, e, 3) == 1 && main(k, s, 0, 0, e, 4) == 1
+
+# Enter leaves checkboxes alone. Click and Space clear mixed to checked.
+law checkbox(s, d, e) req 0 <= s <= 2 && 0 <= d <= 1 && 0 <= e <= 3 =
+  main(2, s, d, 0, e, 0) == 1 - d &&
+  main(2, s, d, 0, e, 1) == int(d == 0 && 1 <= e <= 2) &&
+  main(2, s, d, 0, e, 2) == if d == 1 || e == 0 || e == 3 { s } else { int(s != 1) } &&
+  main(2, s, d, 0, e, 3) == 1 - d && main(2, s, d, 0, e, 4) == 0
+
+law role(k, s, d, a, e)
+  req 0 <= k <= 3 && (0 <= s <= 1 || (s == 2 && k == 2)) &&
+      0 <= d <= 1 && (a == 0 || (a == 1 && k == 3)) && 0 <= e <= 3 =
+  main(k, s, d, a, e, 5) == if k == 1 || k == 3 { 1 } else { k }

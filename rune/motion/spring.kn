@@ -1,0 +1,23 @@
+# Rune motion::SNAPPY, 60 Hz. Travel and speed use 10000 units per pt and pt/s.
+# For a critical spring the virtual point x + v/omega eases toward the target.
+# Bound it too, using omega ~= 201/8 and 80 speed units of rounding slack.
+fn spring_state(x, v): bool =
+  0 <= x <= 160000 && -2000000 <= v <= 2000000 &&
+  -640 <= 201 * x + 8 * v <= 32160640
+
+# Component 0 returns position, 1 returns velocity. Use one input state for both.
+# Invalid state, target or component returns i64 min.
+# With w = 2*pi/0.25 and t = 1/60, apply exp(-w*t) times
+# [[1+w*t, t], [-w*w*t, 1-w*t]] to (position - target, velocity).
+# Round coefficients to 12 places. Truncate residuals toward rest.
+fn spring(position, velocity, target, component) =
+  if spring_state(position, velocity) && 0 <= target <= 160000 && 0 <= component <= 1 {
+    let offset = position - target;
+    if component == 0 {
+      target + (933315589590 * offset + 10963062814 * velocity) / 1000000000000
+    } else {
+      (382251948050 * velocity - 6924869951690 * offset) / 1000000000000
+    }
+  } else {
+    -9223372036854775808
+  }

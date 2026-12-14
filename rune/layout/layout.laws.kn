@@ -1,0 +1,33 @@
+# The two margins differ by at most one unit, with the remainder at the end.
+law center(p, x) req 0 <= p <= 2147483647 && 0 <= x <= 2147483647 =
+  p - x - 2 * main(0, p, x, 0, 0, 0) == (p - x) % 2
+
+law pair(p, a, gap, b) req layout_lengths(p, a, gap, b) = {
+  let start = main(1, p, a, gap, b, 0);
+  let next = main(1, p, a, gap, b, 1);
+  next - start == a + gap && p - next - b - start == (p - a - gap - b) % 2
+}
+
+# Conserve the parent's extent unless the declared minima force overflow.
+law tracks(p, a, b, f) req layout_lengths(p, a, b, f) =
+  main(2, p, a, b, f, 0) >= a && main(2, p, a, b, f, 1) >= b &&
+  main(2, p, a, b, f, 2) == f &&
+  main(2, p, a, b, f, 0) + main(2, p, a, b, f, 1) + f == max(p, a + b + f)
+
+# Only a minimum may force a track above its equal share.
+law fractions(p, a, b, f) req layout_lengths(p, a, b, f) = {
+  let x = main(2, p, a, b, f, 0);
+  let y = main(2, p, a, b, f, 1);
+  (x <= y || x == a) && (y <= x + 1 || y == b)
+}
+
+law adjacent(p, a, b, f) req layout_lengths(p, a, b, f) =
+  main(3, p, a, b, f, 0) == 0 &&
+  main(3, p, a, b, f, 1) == main(2, p, a, b, f, 0) &&
+  main(3, p, a, b, f, 2) == main(3, p, a, b, f, 1) + main(2, p, a, b, f, 1)
+
+law invalid(q, p, a, b, c, i) =
+  (main(q, p, a, b, c, i) == -9223372036854775808) ==
+  (min(min(p, a), min(b, c)) < 0 || max(max(p, a), max(b, c)) > 2147483647 ||
+   q < 0 || q > 3 || i < 0 || i > 2 || (q == 1 && i == 2) ||
+   (q == 0 && (b != 0 || c != 0 || i != 0)))

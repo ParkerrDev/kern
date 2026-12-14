@@ -1,6 +1,18 @@
+.macro monitor_failure code,module
+    .if \module
+    mov eax,\code
+    jmp r15
+    .else
+    mov edi,\code
+    mov eax,60
+    syscall
+    ud2
+    .endif
+.endm
+
 # rdx addresses the three adjacent copies of a kept local.
 # Full-word voting corrects one arbitrary bad word. No pair means no result.
-.macro recover_word
+.macro recover_word module=0
     mov rax,[rdx]
     mov rcx,[rdx+8]
     mov r8,[rdx+16]
@@ -22,16 +34,13 @@
     mov [rdx],rax
     jmp .Ldone\@
 .Lno_pair\@:
-    mov edi,66
-    mov eax,60
-    syscall
-    ud2
+    monitor_failure 66,\module
 .Ldone\@:
 .endm
 
 # If the first pair disagrees, the last two must agree with each other
 # and one of the first two. Refuse any split without three equal words.
-.macro recover_four
+.macro recover_four module=0
     mov rax,[rdx]
     mov rcx,[rdx+8]
     mov r8,[rdx+16]
@@ -57,19 +66,13 @@
     mov [rdx+24],rax
     jmp .Ldone\@
 .Lrefuse\@:
-    mov edi,66
-    mov eax,60
-    syscall
-    ud2
+    monitor_failure 66,\module
 .Ldone\@:
 .endm
 
-.macro watch_bool
+.macro watch_bool module=0
     cmp rax,1
     je .Lpass\@
-    mov edi,67
-    mov eax,60
-    syscall
-    ud2
+    monitor_failure 67,\module
 .Lpass\@:
 .endm

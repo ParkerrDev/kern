@@ -1,0 +1,14 @@
+# Each query returns one coordinate or size. Invalid requests return i64 min.
+fn main(query, parent, a, b, c, index) = {
+  let single = query == 0 && b == 0 && c == 0 && index == 0;
+  let pair = query == 1 && 0 <= index <= 1;
+  let grid = 2 <= query <= 3 && 0 <= index <= 2;
+  if layout_lengths(parent, a, b, c) && (single || pair || grid) {
+    if single { centered(parent, a) } else {
+      if pair { pair_start(parent, a, b, c, index) } else {
+        if query == 2 { grid_size(parent, a, b, c, index) }
+        else { grid_start(parent, a, b, c, index) }
+      }
+    }
+  } else { -9223372036854775808 }
+}

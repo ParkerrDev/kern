@@ -1,0 +1,23 @@
+law rest(x) req 0 <= x <= 160000 = main(x, 0, x, 0) == x && main(x, 0, x, 1) == 0
+
+law launch(x, t) req 0 <= x < t <= 160000 =
+  x < main(x, 0, t, 0) <= t && main(x, 0, t, 1) > 0
+
+law reverse(x, t) req 0 <= t < x <= 160000 =
+  t <= main(x, 0, t, 0) < x && main(x, 0, t, 1) < 0
+
+# Any new target in the track is admissible after this step.
+law retarget(x, v, t) req spring_state(x, v) && 0 <= t <= 160000 =
+  spring_state(main(x, v, t, 0), main(x, v, t, 1))
+
+law reject(x, v, t, c) req !spring_state(x, v) || t < 0 || t > 160000 || c < 0 || c > 1 =
+  main(x, v, t, c) == -9223372036854775808
+
+# A fixed target reaches exact rest within 250 frames.
+# The initial error is at most 10000000 and 10000000 * (15/16)^250 < 1.
+law decay(x, v, t) req spring_state(x, v) && 0 <= t <= 160000 =
+  16 * spring_error(main(x, v, t, 0), main(x, v, t, 1), t) <= 15 * spring_error(x, v, t)
+
+law mirror(x, v, t) req spring_state(x, v) && 0 <= t <= 160000 =
+  main(160000 - x, -v, 160000 - t, 0) == 160000 - main(x, v, t, 0) &&
+  main(160000 - x, -v, 160000 - t, 1) == -main(x, v, t, 1)
