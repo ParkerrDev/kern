@@ -1,6 +1,7 @@
 """Check the exact x86-64 selection template and the guarded fallbacks."""
 from itertools import product
 import operator
+import os
 from pathlib import Path
 import struct
 import subprocess
@@ -117,6 +118,41 @@ class Select(unittest.TestCase):
                 self.result(answer, value)
         self.assertIn(JZ, self.build("fn main(x,y)=if x>2 {y} else {x}"))
         self.result(HI, 3, HI)
+
+    def test_lean_images(self):
+        root = Path(__file__).resolve().parents[1]
+        folder = self.src.parent
+        sources = {name: f"fn main(x,y)=if x{op}y {{-2147483648}} else {{x}}"
+                   for name, op in zip(("eq", "ne", "lt", "ge", "le", "gt"), OPS, strict=True)}
+        sources["max"] = "fn main(x,y)=if x>=y {x} else {y}"
+        sources["node"] = "fn main(x)=if x==65535 {-65536} else {x}"
+        for name, source in sources.items():
+            self.build(source, "--no-solver")
+            self.exe.rename(folder / name)
+        lean = ["lean", "-j1", "-DwarningAsError=true"]
+        run(*lean, "-o", folder / "Select.olean", "proofs/Select.lean")
+
+        def proof():
+            return subprocess.run([*lean, root / "proofs/SelectImage.lean"], cwd=folder,
+                                  env=dict(os.environ, LEAN_PATH=str(folder)),
+                                  capture_output=True, timeout=45)
+
+        checked = proof()
+        self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
+        self.assertNotIn(b"sorryAx", checked.stdout)
+        for name in ("signed", "inverted", "node"):
+            self.assertIn(f"'Select.{name}' depends on axioms".encode(), checked.stdout)
+        # The Lean decoder ignores the checksum. Invert a valid condition
+        # code and require the result theorem itself to fail.
+        path = folder / "eq"
+        image = bytearray(path.read_bytes())
+        cc = int.from_bytes(image[24:32], "little") - 4
+        self.assertEqual(image[cc], 0x44)
+        image[cc] = 0x45
+        path.write_bytes(image)
+        changed = proof()
+        self.assertNotEqual(changed.returncode, 0)
+        self.assertIn(b"type mismatch", (changed.stdout + changed.stderr).lower())
 
     def test_contract_and_map(self):
         text = "fn main(x,y)=if x>=y {x} else {y}"

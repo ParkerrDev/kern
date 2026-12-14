@@ -70,6 +70,42 @@ theorem compactOffset (d : Int) (lo : -128 ≤ d) (hi : d < 128) :
     (if d % 256 < 128 then d % 256 else d % 256 - 256) = d := by
   split <;> omega
 
+/- The launch study chains one equality test per key. A successful match
+   produces a negative result, outside the domain of every later key. -/
+def chain : List Int → Int → Int
+  | [], x => x
+  | k :: ks, x => chain ks (if holds x k .eq then -k-1 else x)
+
+theorem chainResult (keys : List Int) (valid : ∀ k ∈ keys, 0 ≤ k) (x : Int) :
+    chain keys x = if x ∈ keys then -x-1 else x := by
+  induction keys generalizing x with
+  | nil => simp [chain]
+  | cons k ks ih =>
+    have hk := valid k (by simp)
+    have tail : ∀ z ∈ ks, 0 ≤ z := fun z hz => valid z (by simp [hz])
+    have miss : -k-1 ∉ ks := by
+      intro hin
+      have := tail _ hin
+      omega
+    by_cases h : x = k
+    · subst x
+      simp [chain, holds, ih tail, miss]
+    · simp [chain, holds, h, ih tail]
+
+theorem completeChain (keys : List Int) (n : Nat)
+    (covers : ∀ k : Int, k ∈ keys ↔ 0 ≤ k ∧ k < n) (x : Int) :
+    chain keys x = if 0 ≤ x ∧ x < n then -x-1 else x := by
+  simp only [chainResult keys (fun k h => ((covers k).mp h).1), covers x]
+
+theorem inRange {keys : List Int} {n : Nat}
+    (covers : ∀ k : Int, k ∈ keys ↔ 0 ≤ k ∧ k < n)
+    (x : Int) (lo : -9223372036854775808 ≤ x) (hi : x ≤ 9223372036854775807) :
+    -9223372036854775808 ≤ chain keys x ∧ chain keys x ≤ 9223372036854775807 := by
+  rw [completeChain keys n covers]
+  split <;> omega
+
+#print axioms inRange
+#print axioms completeChain
 #print axioms cachedResult
 #print axioms compactOffset
 
