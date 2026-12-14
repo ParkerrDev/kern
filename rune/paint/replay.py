@@ -12,6 +12,7 @@ from pathlib import Path
 COUNTS = (149, 138, 59)
 BLUR_COUNTS = (15, 9)
 IMAGE_COUNTS = (28, 34)
+BACKDROP_COUNTS = (17, 23)
 
 
 def embedded(image, expected):
@@ -49,9 +50,11 @@ def replay_cases(command, kind, batch, tags, counts):
         pixels += w * h
         if data[:4] != tags[0]:
             raise ValueError(f"unexpected tag for {name}")
-        for tag in tags:
+        if isinstance(expected, str):
+            expected = [expected] * len(tags)
+        for tag, digest in zip(tags, expected, strict=True):
             rgba = check(command, name, tag + data[4:])
-            if len(rgba) != 4 * w * h or sha256(rgba).hexdigest() != expected:
+            if len(rgba) != 4 * w * h or sha256(rgba).hexdigest() != digest:
                 raise AssertionError(f"wrong {kind} pixels for {name} using {tag!r}")
     for i, packet in enumerate(invalid):
         check(command, f"invalid {kind} {i}", bytes.fromhex(packet), 64)
@@ -70,6 +73,12 @@ def replay_cases(command, kind, batch, tags, counts):
 
 def replay_blur(command, blur):
     return replay_cases(command, "blur", blur, (b"KRS3", b"KRI2"), BLUR_COUNTS)
+
+
+def replay_backdrop(command, backdrop):
+    return replay_cases(
+        command, "backdrop", backdrop, (b"KRS5", b"KRI4"), BACKDROP_COUNTS
+    )
 
 
 def replay_images(command, images):
@@ -172,6 +181,7 @@ def replay(root, qemu=False):
     return {
         **replay_blur(command, packets["blur"]),
         **replay_images(command, packets["images"]),
+        **replay_backdrop(command, packets["backdrop"]),
         "target": target,
         "execution": "qemu" if qemu else "native",
         "machine": machine,

@@ -1,0 +1,51 @@
+  proc back_srgb(v: f32): f32 {
+    let x = fabs(v);
+    if x <= f32(31308) / f32(10000000) {
+      return v * (f32(1292) / f32(100));
+    }
+    let y = f32(1055) / f32(1000) * glyph_power(x, f32(5) / f32(12)) - f32(55) / f32(1000);
+    if v < f32(0) { return -y; }
+    return y;
+  }
+
+  proc back_linear(v: f32): f32 {
+    if v <= f32(4045) / f32(100000) {
+      return v / (f32(1292) / f32(100));
+    }
+    return glyph_power((v + f32(55) / f32(1000)) / (f32(1055) / f32(1000)), f32(12) / f32(5));
+  }
+
+  # Rows act on straight sRGB. The bias also applies at zero alpha.
+  proc back_color(index) {
+    let a = saturate(back_rgba[3]);
+    var k = 0;
+    while k < 4 {
+      back_straight[k] = f32(0);
+      if a > f32(1) / f32(1000000) {
+        if k == 3 {
+          back_straight[k] = a;
+        } else {
+          back_straight[k] = back_srgb(back_rgba[k] / a);
+        }
+      }
+      k = k + 1;
+    }
+    var row = 0;
+    while row < 4 {
+      let at = index * 80 + row * 20;
+      var sum = f32(0);
+      k = 0;
+      while k < 4 {
+        sum = sum + back_straight[k] * word(load32(matrices, at + 4 * k));
+        k = k + 1;
+      }
+      back_rgba[row] = saturate(sum + word(load32(matrices, at + 16)));
+      row = row + 1;
+    }
+    k = 0;
+    while k < 3 {
+      back_rgba[k] = back_linear(back_rgba[k]) * back_rgba[3];
+      k = k + 1;
+    }
+    return 0;
+  }

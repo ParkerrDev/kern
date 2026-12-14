@@ -110,12 +110,12 @@ def projection(column):
     )
 
 
-def scene(transformed=False, *, blurred=False):
+def _marks(*, transformed=False, blurred=False, finished=False):
     ink = []
     end = paint(9, ZERO, fill=ZERO, params=(0, 0, 0))
     for column in range(3):
         x = 40 + 240 * column
-        stage = 2 if transformed or blurred else column
+        stage = 2 if transformed or blurred or finished else column
         if transformed:
             ink.append(projection(column))
         rect = (x, 48, 160, 160)
@@ -162,6 +162,35 @@ def scene(transformed=False, *, blurred=False):
             ink.append(end)
         if transformed or blurred:
             ink.append(end)
+    return ink
+
+
+def scene(transformed=False, *, blurred=False):
+    ink = _marks(transformed=transformed, blurred=blurred)
+    return _scene(*ink, size=SIZE, clear=color("111610"))
+
+
+def backdrop():
+    """Cover the lower half of each finished mark with a frosted pane."""
+    ink = _marks(finished=True)
+    for column, sigma in enumerate((1.58, 4.53, 9.62)):
+        pane = (24 + 240 * column, 128, 192, 96)
+        corners = (24,) * 4
+        ink.append(
+            paint(13, pane, radii=corners, fill=(0, 0, 0, 1), params=(sigma, 0, 1))
+        )
+        ink.append(
+            _paint(
+                4,
+                pane,
+                radii=corners,
+                clip=VIEW,
+                fill=ZERO,
+                border=(0.5,) * 4,
+                uv=(0.0625,) * 4,
+                params=(1, 0, 1),
+            )
+        )
     return _scene(*ink, size=SIZE, clear=color("111610"))
 
 
@@ -211,6 +240,12 @@ if __name__ == "__main__":
     style.add_argument("--transforms", action="store_true")
     style.add_argument("--blur", action="store_true")
     style.add_argument("--images", action="store_true")
+    style.add_argument("--backdrop", action="store_true")
     args = cli.parse_args()
-    frame = images() if args.images else scene(args.transforms, blurred=args.blur)
+    if args.images:
+        frame = images()
+    elif args.backdrop:
+        frame = backdrop()
+    else:
+        frame = scene(args.transforms, blurred=args.blur)
     print(json.dumps(frame, indent=2))

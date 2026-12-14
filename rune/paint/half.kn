@@ -1,0 +1,45 @@
+  # Rgba16Float storage. Rune's CPU pyramid truncates toward zero.
+  # Canonical NaNs follow Kern's binary32 interface.
+  proc rounded_half(x: f32, nearest) {
+    let encoding = i64(to_bits(x));
+    let sign = bit(shr(encoding, 16), 32768);
+    let magnitude = bit(encoding, 2147483647);
+    let exponent = shr(magnitude, 23);
+    if exponent == 255 {
+      if magnitude == 2139095040 {
+        return sign + 31744;
+      }
+      return 32256;
+    }
+    if exponent > 142 {
+      return sign + 31743 + nearest;
+    }
+    if exponent < 102 {
+      return sign;
+    }
+    var integer = magnitude - 939524096;
+    var shift = 13;
+    if exponent < 113 {
+      # Subnormals share one exponent and include the implicit leading bit.
+      integer = 8388608 + bit(magnitude, 8388607);
+      shift = 126 - exponent;
+    }
+    if nearest != 0 {
+      # At a tie, carry into the retained bits only when the low bit is odd.
+      let odd = bit(shr(integer, shift), 1);
+      integer = integer + shl(1, shift - 1) - 1 + odd;
+    }
+    return sign + shr(integer, shift);
+  }
+
+  proc pack_half(x: f32) {
+    return rounded_half(x, 0);
+  }
+
+
+  proc unpack_half(bits): f32 {
+    if bit(bits, 31744) == 31744 {
+      return word(shl(bit(bits, 32768), 16) + 2139095040 + bit(bits, 1023) * 8192);
+    }
+    return clip_half(bits);
+  }

@@ -8,13 +8,14 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from native.stream import build, link
+from rune.paint.backdrop_cases import cases as backdrop_cases
 from rune.paint.blur_cases import cases as blur_cases
 from rune.paint.build import HERE, ROOT, SCENE_LIMIT, unit
 from rune.paint.capture import REVISION
-from rune.paint.demo import images
+from rune.paint.demo import backdrop, images
 from rune.paint.demo import scene as mark
 from rune.paint.image_cases import cases as image_cases
-from rune.paint.replay import BLUR_COUNTS, COUNTS, IMAGE_COUNTS
+from rune.paint.replay import BACKDROP_COUNTS, BLUR_COUNTS, COUNTS, IMAGE_COUNTS
 from rune.paint.scene import HEADER, RECORD, pack
 from rune.paint.scenes import scenes, strips
 from rune.paint.test_scenes import damaged, rejects
@@ -116,6 +117,34 @@ def image_packets():
     return {"checks": checks, "demo": (demo.hex(), frame), "invalid": invalid}
 
 
+def backdrop_packets():
+    from rune.paint.test_backdrop import invalid
+
+    cpu, device = backdrop_cases(), backdrop_cases(device=True)
+    if cpu.keys() != device.keys():
+        raise ValueError("backdrop modes have different cases")
+    checks = {}
+    for name, (scene, rgba) in cpu.items():
+        other, native = device[name]
+        packet = pack(scene)
+        if packet[:4] != b"KRS5" or pack(other, cpu=False) != b"KRI4" + packet[4:]:
+            raise ValueError(f"unexpected backdrop encoding for {name}")
+        # The two capture modes clamp the first reduction at different edges.
+        checks[name] = (packet.hex(), [sha256(p).hexdigest() for p in (rgba, native)])
+    if not any(a != b for _, (a, b) in checks.values()):
+        raise ValueError("missing backdrop edge distinction")
+    rejected = [data.hex() for data in invalid().values()]
+    if len(set(rejected)) != len(rejected):
+        raise ValueError("duplicate backdrop rejection")
+    if (len(checks), len(rejected)) != BACKDROP_COUNTS:
+        raise ValueError("unexpected backdrop case counts")
+    demo = pack(backdrop())
+    if demo != (ROOT / "docs/backdrop.krs").read_bytes():
+        raise ValueError("changed published backdrop scene")
+    frame = "bd1304e4bf11d16318a2d0da470ddc05c7edd697babc44034ac5628f2796ae03"
+    return {"checks": checks, "demo": (demo.hex(), frame), "invalid": rejected}
+
+
 def packets():
     fixture = json.loads((HERE / "frames.json").read_bytes())
     corpus = dict(scenes(), strips=strips(), mark=mark(), transforms=mark(True))
@@ -148,6 +177,7 @@ def packets():
             "invalid": invalid,
             "blur": filters(),
             "images": image_packets(),
+            "backdrop": backdrop_packets(),
         },
         sort_keys=True,
     )

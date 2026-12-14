@@ -12,8 +12,8 @@ sys.path.insert(0, str(ROOT))
 from forms import icon, source
 from native.stream import build as streams
 
-# Header, glyph atlas, RGBA dimensions and texels, then fixed-size records.
-SCENE_LIMIT = 40 + (1 << 22) + 8 + (1 << 24) + 65536 * 128
+# Header, glyph atlas, RGBA dimensions and texels, records and optional matrices.
+SCENE_LIMIT = 40 + (1 << 22) + 8 + (1 << 24) + 65536 * (128 + 80)
 
 
 def renderer(outline=None):
@@ -36,6 +36,7 @@ def renderer(outline=None):
                 "clip_storage",
                 "surfaces",
                 "blur_storage",
+                "backdrop_storage",
                 "map_storage",
                 "ink_storage",
             )
@@ -44,6 +45,7 @@ def renderer(outline=None):
             "scalars",
             "distance",
             "clip",
+            "half",
             "trig",
             "transform",
             "footprint",
@@ -59,6 +61,10 @@ def renderer(outline=None):
             "strokes",
             "bounds",
             "image",
+            "backdrop_plan",
+            "backdrop_filter",
+            "backdrop_color",
+            "backdrop",
             "scene",
             "instances",
         )
