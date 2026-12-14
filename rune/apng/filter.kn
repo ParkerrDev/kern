@@ -1,0 +1,107 @@
+  proc png_distance(d) {
+    if d < 0 { return -d; }
+    return d;
+  }
+
+  proc png_paeth(left, above, corner) {
+    let dl = png_distance(above - corner);
+    let da = png_distance(left - corner);
+    let dc = png_distance(left + above - 2 * corner);
+    if dl <= da && dl <= dc { return left; }
+    if da <= dc { return above; }
+    return corner;
+  }
+
+  proc png_row(start, stride) {
+    let kind = inflated[start];
+    if kind == 0 { return 0; }
+    var i = start + 1;
+    while i < start + stride {
+      var left = 0;
+      var above = 0;
+      var corner = 0;
+      if i >= start + 5 { left = inflated[i - 4]; }
+      if start != 0 {
+        above = inflated[i - stride];
+        if i >= start + 5 { corner = inflated[i - stride - 4]; }
+      }
+      var prediction = left;
+      if kind == 2 { prediction = above; }
+      if kind == 3 { prediction = (left + above) / 2; }
+      if kind == 4 { prediction = png_paeth(left, above, corner); }
+      inflated[i] = bit(inflated[i] + prediction, 255);
+      i = i + 1;
+    }
+    return 0;
+  }
+
+  # image 0.25.10 truncates the binary32 result when converting back to RGBA8.
+  proc png_channel(v: f32) {
+    let scaled = v * f32(255);
+    let bias = f32(8388608);
+    let rounded = (scaled + bias) - bias;
+    if rounded > scaled { return i64(rounded) - 1; }
+    return i64(rounded);
+  }
+
+  proc png_over(src, dst) {
+    let alpha = inflated[src + 3];
+    if alpha == 0 { return 0; }
+    if alpha == 255 {
+      store32(canvas, dst, load32(inflated, src));
+      return 0;
+    }
+    let fg = f32(alpha) / f32(255);
+    let bg = f32(canvas[dst + 3]) / f32(255);
+    let opacity = bg + fg - bg * fg;
+    var channel = 0;
+    while channel < 3 {
+      let a = f32(inflated[src + channel]) / f32(255) * fg;
+      let b = f32(canvas[dst + channel]) / f32(255) * bg;
+      canvas[dst + channel] = png_channel((a + b * (f32(1) - fg)) / opacity);
+      channel = channel + 1;
+    }
+    canvas[dst + 3] = png_channel(opacity);
+    return 0;
+  }
+
+  proc apng_draw(n, x, y, w, h, blend, dispose, remaining) {
+    if screen_w < 1 || screen_w > 2048 || screen_h < 1 || screen_h > 2048 { return 64; }
+    if 4 * screen_w * screen_h > len(canvas) || x < 0 || y < 0 { return 64; }
+    if w < 1 || h < 1 || w > screen_w - x || h > screen_h - y { return 64; }
+    if blend < 0 || blend > 1 || dispose < 0 || dispose > 2 || remaining < 0 { return 64; }
+    let stride = 1 + 4 * w;
+    if n != stride * h || n > len(inflated) { return 64; }
+    var off = 0;
+    while off < n {
+      if inflated[off] > 4 { return 64; }
+      off = off + stride;
+    }
+
+    # Earlier frames contribute their post-disposal state. Previous leaves the
+    # incoming canvas untouched. Background clears only the frame rectangle.
+    if remaining != 0 && dispose == 2 { return 0; }
+    var row = 0;
+    while row < h {
+      let src = row * stride + 1;
+      let dst = 4 * ((y + row) * screen_w + x);
+      var i = 0;
+      if remaining != 0 && dispose == 1 {
+        while i < 4 * w {
+          store32(canvas, dst + i, 0);
+          i = i + 4;
+        }
+      } else {
+        png_row(src - 1, stride);
+        if blend == 0 { copybytes(canvas, dst, inflated, src, 4 * w); }
+        else {
+          while i < 4 * w {
+            png_over(src + i, dst + i);
+            i = i + 4;
+          }
+        }
+      }
+      row = row + 1;
+    }
+    return 0;
+  }

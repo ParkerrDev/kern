@@ -1,0 +1,41 @@
+  # image 0.25.10 snapshots the displayed rectangle before Background
+  # clears it. Only overlapping Previous rectangles need those pixels.
+  proc rune_draw(n, x, y, w, h, blend, dispose, remaining) {
+    if remaining == 0 || dispose == 0 {
+      saved_w = 0;
+      return apng_draw(n, x, y, w, h, blend, dispose, remaining);
+    }
+    if dispose == 1 {
+      if apng_draw(n, x, y, w, h, blend, dispose, 0) != 0 { return 64; }
+      saved_x = x;
+      saved_y = y;
+      saved_w = w;
+      saved_h = h;
+      var row = y;
+      while row < y + h {
+        let dst = 4 * (row * screen_w + x);
+        copybytes(saved, dst, canvas, dst, 4 * w);
+        var i = 0;
+        while i < 4 * w {
+          store32(canvas, dst + i, 0);
+          i = i + 4;
+        }
+        row = row + 1;
+      }
+      return 0;
+    }
+    if apng_draw(n, x, y, w, h, blend, dispose, remaining) != 0 { return 64; }
+    var left = x;
+    if left < saved_x { left = saved_x; }
+    var right = x + w;
+    if right > saved_x + saved_w { right = saved_x + saved_w; }
+    if left >= right { return 0; }
+    var row = y;
+    if row < saved_y { row = saved_y; }
+    while row < y + h && row < saved_y + saved_h {
+      let dst = 4 * (row * screen_w + left);
+      copybytes(canvas, dst, saved, dst, 4 * (right - left));
+      row = row + 1;
+    }
+    return 0;
+  }
