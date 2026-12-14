@@ -4,15 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0d0c">
-  <title>Kern · The language above assembly</title>
-  <meta name="description" content="Kern is the language above assembly. Agents write assembly in it safely and efficiently, and their code is held to four guarantees: formally verified, bit-safe, memory-safe and quantum-safe. Every number on this page is measured and reproducible.">
+  <title>Kern · A systems language with proofs</title>
+  <meta name="description" content="Kern checks program properties before it emits native code for x86-64 and AArch64 Linux. Explore the assembly compiler, try a counterexample and reproduce the benchmarks.">
   <link rel="icon" href="mark.svg">
   <link rel="stylesheet" href="site.css">
   <script defer src="data.js"></script>
   <script defer src="site.js"></script>
-  <script defer src="race-data.js"></script>
-  <script defer src="race.js"></script>
-  <script defer src="player.js"></script>
 </head>
 <body id="top">
   <a class="skip" href="#content">Skip to content</a>
@@ -27,10 +24,8 @@
   <header class="container">
     <a class="brand" href="#top"><img src="mark.svg" alt="" width="32" height="32">Kern</a>
     <nav aria-label="Main">
-      <a href="#guarantees">Guarantees</a>
-      <a href="#versus">Compare</a>
-      <a href="#advantages">Results</a>
       <a href="status.html">Status</a>
+      <a href="#benchmarks">Benchmarks</a>
       <a href="https://github.com/ParkerrDev/kern/blob/master/docs/language.md">Guide<svg class="i"><use href="#external"/></svg></a>
       <a class="github" href="https://github.com/ParkerrDev/kern">GitHub<svg class="i"><use href="#external"/></svg></a>
     </nav>
@@ -38,169 +33,20 @@
   <main id="content">
     <div class="hero container">
       <div class="intro">
-        <div class="eyebrow"><i></i>Built for AI agents <b>/</b> x86-64 + ARM64</div>
-        <h1>The language above assembly<span>.</span></h1>
-        <p>Agents now do the porting work we used to hand to compilers. Kern lets them write assembly for each processor safely and efficiently, and holds the result to four guarantees: formally verified, bit-safe, memory-safe and quantum-safe.</p>
+        <div class="eyebrow"><i></i>Experimental <b>/</b> Linux x86-64 + ARM64</div>
+        <h1>Prove it before<br>it runs<span>.</span></h1>
+        <p>Kern is a systems language with a compiler written entirely in assembly. Write laws alongside your code. If a proof fails, the build stops.</p>
         <div class="actions">
           <a class="primary" href="#start">Get started<svg class="i"><use href="#arrow"/></svg></a>
-          <a href="#guarantees">Where each stands<svg class="i down"><use href="#arrow"/></svg></a>
+          <a href="#example">Try a proof<svg class="i down"><use href="#arrow"/></svg></a>
         </div>
       </div>
-      <figure class="isa" aria-labelledby="isa-title">
-        <div class="panel">
-          <div class="bar">
-            <div class="file"><span class="dot"></span><span id="isa-title">One contract, two processors</span></div>
-            <div class="switch" role="group" aria-label="Operation">
-              <button data-op="scan" aria-pressed="true">Scan</button>
-              <button data-op="add" aria-pressed="false">Add</button>
-              <button data-op="copy" aria-pressed="false">Copy</button>
-            </div>
-          </div>
-          <div class="contract"><span class="label">Contract</span><code id="isa-law">scan(p, n, b): the first i &lt; n with p[i] = b, else n. Reads at most n bytes.</code></div>
-          <div class="targets">
-            <div><span class="label">x86-64</span><pre><code id="isa-x86">  xor  eax, eax
-next:
-  cmp  rax, rsi
-  jae  done
-  cmp  byte ptr [rdi+rax], dl
-  je   done
-  inc  rax
-  jmp  next
-done:
-  ret</code></pre></div>
-            <div><span class="label">ARM64</span><pre><code id="isa-arm">  mov  x3, 0
-next:
-  cmp  x3, x1
-  b.hs done
-  ldrb w4, [x0, x3]
-  cmp  w4, w2
-  b.eq done
-  add  x3, x3, 1
-  b    next
-done:
-  mov  x0, x3
-  ret</code></pre></div>
-          </div>
-          <div class="outcome" role="status">
-            <span class="signal"><svg class="i"><use href="#tick"/></svg></span>
-            <div><strong>Both proved in Lean</strong><div>The proof reads the bytes extracted from each executable. Flip any bit and it stops checking. 76 test vectors ran natively on each processor.</div></div>
-          </div>
-        </div>
-        <figcaption class="caption">Hand-written <a href="https://github.com/ParkerrDev/kern/tree/master/native/cpu">reference routines</a> and their <a href="https://github.com/ParkerrDev/kern/blob/master/proofs/Native.lean">Lean model</a>. The model assumes each instruction block's meaning. There is no full ISA proof yet.</figcaption>
-      </figure>
+      <div class="art" aria-hidden="true"><img src="die.svg" width="640" height="540" alt=""></div>
     </div>
-
-    <section class="container" id="guarantees" aria-labelledby="guarantees-title">
-      <div class="label">The goal</div>
-      <h2 id="guarantees-title">Five promises.<br> Where each one stands.</h2>
-      <p class="intro">Each row says what Kern does today and what is still open. None of the five is finished, and the page says so.</p>
-      <ol class="promises">
-        <li>
-          <div class="name"><span class="label">1</span><strong>Assembly, efficiently</strong></div>
-          <p class="today">A <code>raw fn</code> holds <code>asm</code> mnemonics or exact <code>bytes</code>. Kern writes the executable around them with no assembler or linker. The Levenshtein loop takes 318 tokens in Kern and 574 in hand-written x86-64, and builds in 0.58 ms against 57 ms.</p>
-          <p class="open"><span>Open</span> Raw blocks run unchecked. Hand-written assembly still runs the simplest loop faster.</p>
-        </li>
-        <li>
-          <div class="name"><span class="label">2</span><strong>Formally verified</strong></div>
-          <p class="today">Laws (<code>req</code>, <code>ens</code>, <code>law</code>, <code>never</code>) are proved at every build, by Z3 or by built-in checkers that do induction in under a millisecond. Kern's own native routines are proved in Lean from the bytes extracted from each executable, on x86-64 and ARM64.</p>
-          <p class="open"><span>Open</span> Raw functions can't take part in proofs yet. The Lean model assumes each instruction block's meaning, and the compiler itself is trusted.</p>
-        </li>
-        <li>
-          <div class="name"><span class="label">3</span><strong>Bit-safe</strong></div>
-          <p class="today">Executables check their own CRC-32C before reading an argument and stop on damage. A <code>keep</code> value is stored three times and voted on each read, which repairs any change to one copy. That was tested against all 192 single-bit flips of a stored word, and the vote is proved in Lean.</p>
-          <p class="open"><span>Open</span> Registers, the instruction stream and two identical faults are not covered. Only scalar locals can use <code>keep</code>.</p>
-        </li>
-        <li>
-          <div class="name"><span class="label">4</span><strong>Memory-safe</strong></div>
-          <p class="today">The safe language has checked arithmetic and checked bounds. Lengths and frame offsets are fixed in the instructions, where a safe program cannot write them, and stack use is bounded at 1 MiB at compile time. Lean checks the index and slot lemmas.</p>
-          <p class="open"><span>Open</span> No independent audit yet. Raw code is outside the safe fragment.</p>
-        </li>
-        <li>
-          <div class="name"><span class="label">5</span><strong>Quantum-safe</strong></div>
-          <p class="today">Release builds are signed with ML-DSA-65 (NIST FIPS 204) and the signature is checked before publishing. The harness replays 648 NIST test vectors across ML-KEM, ML-DSA and SLH-DSA.</p>
-          <p class="open"><span>Open</span> The HTTPS client has no post-quantum key exchange, and there is no constant-time guarantee for application code.</p>
-        </li>
-      </ol>
-      <p class="caption"><a href="https://github.com/ParkerrDev/kern/blob/master/docs/security.md">Security boundary</a> · <a href="https://github.com/ParkerrDev/kern/blob/master/docs/resilience.md">Fault tolerance</a> · <a href="https://github.com/ParkerrDev/kern/blob/master/evaluation/pq/README.md">Post-quantum checks</a></p>
-    </section>
-
-    <section class="container split" id="agents" aria-labelledby="agents-title">
-      <div>
-        <div class="label">Why agents</div>
-        <h2 id="agents-title">Porting is<br> cheap now. Trust isn't.</h2>
-        <p>Compilers made one program run everywhere because rewriting it for each chip took people months. An agent can write a version for each chip in minutes. What it can't do alone is prove that every version means the same thing.</p>
-        <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/language.md">Read the language guide<svg class="i"><use href="#external"/></svg></a>
-      </div>
-      <div>
-        <ol class="steps">
-          <li><span class="label">1 · State it once</span><strong>Laws are the spec</strong><p><code>req</code>, <code>ens</code>, <code>law</code> and <code>never</code> say what must hold for every input. They sit beside the code, in the same file.</p></li>
-          <li><span class="label">2 · Write it per chip</span><strong>Down to raw bytes</strong><p>Portable Kern compiles to x86-64 and ARM64. Where it matters, <code>asm</code> and <code>bytes</code> put exact instructions in the same file.</p></li>
-          <li><span class="label">3 · Check, then ship</span><strong>Counterexamples as feedback</strong><p>A broken law stops the build and names an input that breaks it, with JSON diagnostics. A rebuild with laws takes about 9 ms.</p></li>
-        </ol>
-        <ul class="gives">
-          <li><svg class="i"><use href="#tick"/></svg>Native ELF written directly. No assembler, linker or C runtime.</li>
-          <li><svg class="i"><use href="#tick"/></svg>Short source: 1,106 tokens for a task that takes Rust 2,444.</li>
-          <li><svg class="i"><use href="#tick"/></svg>JSON diagnostics and source maps an agent can act on.</li>
-          <li><svg class="i"><use href="#tick"/></svg>Checked arithmetic, bounds and explicit I/O permission by default.</li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="container" id="advantages" aria-labelledby="advantages-title">
-      <div class="label">Measured results</div>
-      <h2 id="advantages-title">Every advantage,<br> with its rival.</h2>
-      <ul class="tiles">
-        <li><span class="label">Build</span><strong>88 ms</strong><p>to build 100,000 functions. Rust took 8.2 s, Clang 5.0 s, GCC 23.5 s.</p><a href="#scale">89× faster than Rust</a></li>
-        <li><span class="label">Proofs</span><strong>0.83 ms</strong><p>to check four addition laws by induction. Lean took 242 ms, Bend 176 ms.</p><a href="#induction">115 tokens against Lean's 310</a></li>
-        <li><span class="label">Search tools</span><strong>7 of 8</strong><p>Blood's own grep and find benchmarks won by Kern. Ripgrep and fd lost all 8.</p><a href="https://github.com/ParkerrDev/kern/blob/master/docs/blood.md">Paired 95% intervals</a></li>
-        <li><span class="label">Runtime</span><strong>9.90 ms</strong><p>for 3,828 Levenshtein pairs. C took 10.28 ms, Rust 10.15 ms.</p><a href="#distance">Watch the race</a></li>
-        <li><span class="label">Memory</span><strong>416 KiB</strong><p>of sampled memory for a single-worker literal search. Blood used 6,501 KiB, ripgrep 6,083 KiB.</p><a href="#benchmarks">15× less than Blood</a></li>
-        <li><span class="label">Size</span><strong>21 KB</strong><p>for the grep tool. Blood's bgrep is 3.1 MB and ripgrep is 4.3 MB.</p><a href="#benchmarks">145× smaller than bgrep</a></li>
-        <li><span class="label">Tokens</span><strong>1,106</strong><p>for the eight-operation task. C took 1,829 and Rust 2,444.</p><a href="#benchmarks">55% fewer than Rust</a></li>
-        <li><span class="label">Targets</span><strong>0.48 ms</strong><p>to build raw x86-64 into a 515-byte executable. ARM64 takes 0.41 ms and 648 bytes.</p><a href="#assembly">Assembly in the language</a></li>
-      </ul>
-      <div class="losses">
-        <span class="label">Where Kern still loses</span>
-        <ul>
-          <li>The 100,000-function program runs in 106 ms against Rust's 5.9 ms, because Kern checks the whole executable at startup.</li>
-          <li>On the simplest Levenshtein loop, hand-written assembly (302 ms) and C (195 ms) beat Kern (462 ms).</li>
-          <li>Build speed misses our 100× target over Rust. Agent accuracy trials and independent review haven't run yet.</li>
-        </ul>
-      </div>
-      <p class="caption">Local medians on one shared Intel Core i9-14900HX, Linux x86-64. Every output was checked before its time counted. None of this qualifies for the <a href="status.html">M1 acceptance gates</a>.</p>
-    </section>
-
-    <section class="container" id="versus" aria-labelledby="versus-title">
-      <div class="label">Head to head</div>
-      <h2 id="versus-title">Kern against Blood,<br> and everyone else.</h2>
-      <div class="duel">
-        <div>
-          <h3>Kern vs Blood</h3>
-          <p>Blood's compiler isn't public yet; its README says it is forthcoming. So we ran Blood's own published tools, <code>bgrep</code> and <code>bfd</code>, on their own benchmarks, against Kern's <code>lgrep</code> and <code>lfind</code> and Rust's ripgrep and fd. Shorter bars are better.</p>
-          <div class="switch" role="group" aria-label="Measure">
-            <button data-duel="wall" aria-pressed="true">Time</button>
-            <button data-duel="pss" aria-pressed="false">Memory</button>
-          </div>
-          <dl class="duel-sum">
-            <div><dt>Workloads won</dt><dd><b>7</b> of 8</dd></div>
-            <div><dt>Executable</dt><dd><b>21 KB</b> vs 3.1 MB</dd></div>
-          </dl>
-        </div>
-        <div class="duel-chart" id="duel-chart" aria-live="polite"></div>
-      </div>
-      <p class="caption">Medians of 30 shuffled blocks per workload. 7 of 8 time intervals favor Kern at simultaneous 95%; file listing includes equality. Memory is sampled proportional set size across all workers. <a href="https://github.com/ParkerrDev/kern/blob/master/docs/blood.md">Full method and raw samples</a>.</p>
-
-      <div class="matrix-head">
-        <h3>Every language, same three programs</h3>
-        <p>Clamp, median and interval membership, written in each language and checked against the same 112 cases. Green marks the best result in each column. Select a heading to sort.</p>
-      </div>
-      <div class="matrix-wrap"><table class="matrix" id="matrix"></table></div>
-      <p class="caption">Tokens are o200k_base. Build is the median of seven warm builds, run time the median of 50 launches including startup. Memory is resident at first output. Interpreted languages have no build or executable. Blood has no entry because its compiler is not available to measure.</p>
-    </section>
 
     <section class="container split" id="example">
       <div>
-        <div class="label">Laws</div>
+        <div class="label">The language</div>
         <h2>What can a <br>law catch?</h2>
         <p>This program should keep a number between 0 and 100. Set the cap to 101 and Kern finds an input that breaks the rule.</p>
         <p>Now try 99. The range still holds. Switch to the exact rule to see why that matters.</p>
@@ -235,52 +81,12 @@ done:
       </div>
     </section>
 
-    <section class="container split" id="assembly" aria-labelledby="assembly-title">
-      <div>
-        <div class="label">Assembly in the language</div>
-        <h2 id="assembly-title">Raw instructions,<br> same file.</h2>
-        <p>A <code>raw fn</code> holds exact instructions for one processor. <code>asm</code> takes a mnemonic and <code>bytes</code> takes machine code. Kern writes the rest of the executable around them, so there is no assembler, linker or build script.</p>
-        <p>Raw code is opt-in with <code>--raw</code>. Kern can't check it yet, so the build warns and strict builds reject it. Raw functions can't take part in proofs.</p>
-        <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/language.md#native-instructions">Native instructions<svg class="i"><use href="#external"/></svg></a>
-      </div>
-      <div>
-        <div class="panel">
-          <div class="bar">
-            <div class="file"><span class="dot"></span><span id="raw-file">raw.kn</span></div>
-            <div class="switch" role="group" aria-label="Processor">
-              <button data-raw="x86" aria-pressed="true">x86-64</button>
-              <button data-raw="arm" aria-pressed="false">ARM64</button>
-            </div>
-          </div>
-          <div class="source"><pre><code id="raw-program"><em>raw fn</em> twice(x) = asm(x) <strong>"add rax, rax"</strong>
-<em>raw fn</em> main(x) = bytes(twice(x)) <strong>"48 ff c0"</strong></code></pre></div>
-          <div class="outcome" role="status">
-            <span class="signal"><svg class="i"><use href="#tick"/></svg></span>
-            <div><strong id="raw-result">./raw 21 prints 43</strong><div id="raw-detail">Built in 0.48 ms into a 515-byte executable. Doubles the input, then adds one.</div></div>
-          </div>
-        </div>
-        <table class="versus">
-          <caption>Same Levenshtein loop, Kern against hand-written x86-64</caption>
-          <thead><tr><th scope="col"></th><th scope="col">Kern</th><th scope="col">Assembly</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">Source tokens</th><td class="win">318</td><td>574</td></tr>
-            <tr><th scope="row">Build</th><td class="win">0.58 ms</td><td>57 ms</td></tr>
-            <tr><th scope="row">Executable</th><td class="win">2,134 B</td><td>14,496 B</td></tr>
-            <tr><th scope="row">Processors</th><td class="win">2</td><td>1</td></tr>
-            <tr><th scope="row">Run, 3,828 pairs</th><td>462 ms</td><td class="win">302 ms</td></tr>
-          </tbody>
-        </table>
-        <p class="caption">Both programs gave identical answers. The assembly build uses an assembler and linker. Run times are the paired-loop medians from the <a href="#distance">Levenshtein race</a>.</p>
-      </div>
-    </section>
-
     <section class="container split" id="benchmarks">
       <div>
-        <div class="label">Benchmark explorer</div>
-        <h2>Every chart,<br> every rival.</h2>
-        <p id="bench-intro">Compare 13 languages on small programs, run through eight CPU operations, or explore searches and directory walks in Kern, Blood and Rust. Kern strict checks a separate file of laws. See the <a class="status-link" href="status.html">acceptance ledger</a> for M1.</p>
-        <p id="utility-intro" hidden></p>
-        <label for="metric">Benchmark</label>
+        <div class="label">Exploratory benchmarks</div>
+        <h2>How much <br>does it take?</h2>
+        <p>These small examples compare 13 languages on one Linux machine. See the <a class="status-link" href="status.html">acceptance ledger</a> for M1. Kern includes decimal input and output. The strict version also checks a separate file of laws.</p>
+        <label for="metric">Measure</label>
         <div class="selectbox">
           <select id="metric">
             <optgroup label="Three programs">
@@ -294,374 +100,16 @@ done:
               <option value="bytes">Executable size</option>
               <option value="rss">Resident memory at output</option>
             </optgroup>
-            <optgroup label="CPU operations">
-              <option value="cpu-prepared">Prepared inputs</option>
-              <option value="cpu-process">Whole process</option>
-            </optgroup>
-            <optgroup label="Repeated byte comparison">
-              <option value="compare-Previous">Compare with previous Kern</option>
-              <option value="compare-libc">Compare with glibc memcmp</option>
-            </optgroup>
-            <optgroup label="Repeated byte search">
-              <option value="scan-Previous">Against previous Kern</option>
-              <option value="scan-libc">Against glibc memchr</option>
-            </optgroup>
-            <optgroup label="Kern directory scheduling">
-              <option value="walk-wall">Elapsed time by tree</option>
-              <option value="walk-cpu">CPU time by tree</option>
-            </optgroup>
-            <optgroup label="File search">
-              <option value="literal">Literal matches</option>
-              <option value="matching">Matching filenames</option>
-              <option value="lines">Count matching lines</option>
-              <option value="alternatives">Three search terms</option>
-            </optgroup>
-            <optgroup label="Directory walks">
-              <option value="files">List regular files</option>
-              <option value="paths">All paths</option>
-              <option value="jpg">JPEG files</option>
-              <option value="links">Symbolic links</option>
-            </optgroup>
           </select>
           <svg class="i down"><use href="#arrow"/></svg>
         </div>
-        <div id="cpu-options" hidden>
-          <label for="cpu-peer">Compare Kern with</label>
-          <div class="selectbox">
-            <select id="cpu-peer">
-              <option value="Rust">Rust</option>
-              <option value="GCC">C (GCC)</option>
-              <option value="Clang">C (Clang)</option>
-              <option value="Previous">Previous Kern</option>
-            </select>
-            <svg class="i down"><use href="#arrow"/></svg>
-          </div>
-          <label for="cpu-size">Input set</label>
-          <div class="selectbox">
-            <select id="cpu-size">
-              <option value="1048576">1 MiB</option>
-              <option value="4096">4 KiB</option>
-              <option value="64">64 bytes</option>
-              <option value="sorting">Stable sort by key pattern</option>
-              <option value="queries">Map queries by pattern</option>
-              <option value="decimal">Decimal fields by width</option>
-            </select>
-            <svg class="i down"><use href="#arrow"/></svg>
-          </div>
-          <a id="cpu-download" class="textlink" href="cpu-results.csv" download>Download CPU results (CSV)<svg class="i"><use href="#external"/></svg></a>
-          <a id="sorting-download" class="textlink" href="sort-keys.csv" download hidden>Download sort results (CSV)<svg class="i"><use href="#external"/></svg></a>
-          <a id="queries-download" class="textlink" href="map-queries.csv" download hidden>Download map results (CSV)<svg class="i"><use href="#external"/></svg></a>
-          <a id="decimal-download" class="textlink" href="decimal-widths.csv" download hidden>Download parsing results (CSV)<svg class="i"><use href="#external"/></svg></a>
-        </div>
-        <div id="utility-options" hidden>
-          <label for="utility-measure">Measure</label>
-          <div class="selectbox">
-            <select id="utility-measure">
-              <option value="wall">Elapsed time</option>
-              <option value="cpu">Total CPU time</option>
-              <option value="pss">Proportional memory</option>
-              <option value="rss">Resident memory</option>
-              <option value="bytes">Executable size</option>
-              <optgroup id="limit-options" label="Kern worker limits">
-                <option value="wall-limit">Elapsed time by worker limit</option>
-                <option value="cpu-limit">CPU time by worker limit</option>
-              </optgroup>
-            </select>
-            <svg class="i down"><use href="#arrow"/></svg>
-          </div>
-          <a id="utility-csv" class="textlink" href="utility-results.csv" download><span>Download utility results (CSV)</span><svg class="i"><use href="#external"/></svg></a>
-        </div>
-        <div id="compare-options" hidden>
-          <label for="compare-position">First difference</label>
-          <div class="selectbox">
-            <select id="compare-position">
-              <option value="equal">Equal buffers</option>
-              <option value="early">Fourth byte</option>
-              <option value="middle">Middle byte</option>
-              <option value="last">Last byte</option>
-            </select>
-            <svg class="i down"><use href="#arrow"/></svg>
-          </div>
-          <a class="textlink" href="compare-batches.csv" download>Download byte comparisons (CSV)<svg class="i"><use href="#external"/></svg></a>
-        </div>
-        <a id="scan-download" class="textlink" href="scan-batches.csv" download hidden>Download byte searches (CSV)<svg class="i"><use href="#external"/></svg></a>
         <p id="method"></p>
-        <a class="textlink" href="#distance">Watch the Levenshtein race<svg class="i down"><use href="#arrow"/></svg></a><br>
         <a class="textlink" id="method-link" href="https://github.com/ParkerrDev/kern/blob/master/docs/tokens.md">Method and raw data<svg class="i"><use href="#external"/></svg></a>
       </div>
       <div class="plot">
         <div class="plot-head"><strong id="plot-title">Tokens per program</strong><span>Lower is better</span></div>
-        <ol id="bars" aria-labelledby="plot-title" aria-live="polite"></ol>
+        <ol id="bars" aria-labelledby="plot-title"></ol>
         <p class="caption" id="scope"></p>
-        <details id="cpu-programs" hidden>
-          <summary>Source and executable sizes</summary>
-          <table>
-            <thead><tr><th>Program</th><th>Source tokens</th><th>ELF bytes</th></tr></thead>
-            <tbody id="cpu-rows"></tbody>
-          </table>
-          <p class="caption">Each file implements all eight operations. Counts use o200k_base on the exact source, including comments. The formatted Kern source uses <span id="cpu-formatted"></span> tokens. Counts exclude prompts and repairs. Executable sizes exclude shared libraries. The two C builds use the same source.</p>
-          <a class="textlink" id="cpu-sizes" href="cpu-programs.csv" download>Download program sizes (CSV)<svg class="i"><use href="#external"/></svg></a>
-          <a class="textlink" id="pattern-sizes" href="pattern-programs.csv" download hidden>Download program sizes (CSV)<svg class="i"><use href="#external"/></svg></a>
-        </details>
-        <details id="time-ratios" hidden>
-          <summary>Paired time ratios</summary>
-          <table>
-            <thead><tr><th>Baseline</th><th>Ratio</th><th>95% interval</th></tr></thead>
-            <tbody id="ratio-rows"></tbody>
-          </table>
-          <p class="caption" id="ratio-note"></p>
-        </details>
-      </div>
-    </section>
-
-    <section class="container split" id="scale" aria-labelledby="scale-title">
-      <div>
-        <div class="label">Compiler and runtime</div>
-        <h2 id="scale-title">100,000 functions</h2>
-        <p>Each function checks a different key and passes its result to the previous function. Compare build time, execution time, memory and file size. The four CLI tools have separate build timings.</p>
-        <label for="scale-case">Program</label>
-        <div class="selectbox">
-          <select id="scale-case">
-            <option value="BS-BUILD-0074">100,000 functions</option>
-            <option value="BS-BUILD-0070">10,000 functions</option>
-            <option value="BS-BUILD-0066">1,000 functions</option>
-            <option value="fast">CLI tools · Fast build</option>
-            <option value="optimized">CLI tools · Optimized build</option>
-          </select>
-          <svg class="i down"><use href="#arrow"/></svg>
-        </div>
-        <div id="scale-metrics">
-          <label for="scale-metric">Measure</label>
-          <div class="selectbox">
-            <select id="scale-metric">
-              <option value="build">Build time</option>
-              <option value="ms">Start to exit</option>
-              <option value="kib">Peak resident memory</option>
-              <option value="bytes">Executable size</option>
-            </select>
-            <svg class="i down"><use href="#arrow"/></svg>
-          </div>
-        </div>
-        <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/proofs/TailCall.lean">Read the stack proof<svg class="i"><use href="#external"/></svg></a>
-      </div>
-      <div class="plot">
-        <div class="plot-head"><strong id="scale-heading">100,000 functions</strong><span id="scale-caption">Median build · ms</span></div>
-        <div aria-live="polite" aria-labelledby="scale-heading">
-          <ol id="scale-bars"></ol>
-          <div id="scale-results"></div>
-          <p class="caption" id="scale-note"></p>
-          <details id="scale-files">
-            <summary>Output sizes</summary>
-            <table>
-              <thead><tr><th id="scale-unit">Compiler</th><th>File</th><th>Bytes</th></tr></thead>
-              <tbody id="scale-sizes"></tbody>
-            </table>
-            <p class="caption">File sizes exclude external libraries. The network module (KTM) still needs its host.</p>
-          </details>
-        </div>
-        <p class="caption">30 paired trials on one shared Linux x86-64 machine. Builds started with an absent output and prepared dependencies. Local results only. <a href="https://github.com/ParkerrDev/kern/blob/master/docs/measurements.md#build-scaling">Method</a> · <a href="chain-builds.csv" download>Build CSV</a> · <a href="chain-process.csv" download>Process CSV</a> · <a href="scale-builds.csv" download>Earlier trial</a></p>
-      </div>
-    </section>
-
-    <section class="container split" id="order" aria-labelledby="order-title">
-      <div>
-        <div class="label">Strict builds</div>
-        <h2 id="order-title">Same laws,<br> two checkers</h2>
-        <p>Build the same program with Z3 or check the comparisons inside Kern. Both paths must prove every claim before writing the executable.</p>
-        <label for="order-state">Output file</label>
-        <div class="selectbox">
-          <select id="order-state">
-            <option value="empty">Create a new file</option>
-            <option value="existing">Replace an existing file</option>
-          </select>
-          <svg class="i down"><use href="#arrow"/></svg>
-        </div>
-        <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/language.md#integer-order-proofs">Try the order checker<svg class="i"><use href="#external"/></svg></a>
-      </div>
-      <div class="plot">
-        <div class="plot-head"><strong id="order-heading">New executable</strong><span>Median build · ms</span></div>
-        <div id="order-results" aria-live="polite" aria-labelledby="order-heading"></div>
-        <p class="caption" id="order-note"></p>
-        <p class="caption">30 paired trials per program on Linux x86-64. Each Kern pair produced identical bytes. Each build started a new process with dependencies already installed. <a href="https://github.com/ParkerrDev/kern/blob/master/docs/measurements.md#strict-builds">Method</a> · <a href="order-builds.csv" download>Download CSV</a></p>
-      </div>
-    </section>
-
-    <section class="container split" id="sessions" aria-labelledby="sessions-title">
-      <div>
-        <div class="label">Proof reuse</div>
-        <h2 id="sessions-title">When does a<br> session help?</h2>
-        <p>Check a file, then build it unchanged. A session can reuse a successful solver check. The last three programs need no solver, so they show what the session itself costs.</p>
-        <label for="session-phase">Measure</label>
-        <div class="selectbox">
-          <select id="session-phase">
-            <option value="pair">Check and build</option>
-            <option value="check">First check</option>
-            <option value="build">Following build</option>
-          </select>
-          <svg class="i down"><use href="#arrow"/></svg>
-        </div>
-        <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/session.md">Use a compiler session<svg class="i"><use href="#external"/></svg></a>
-      </div>
-      <div class="plot">
-        <div class="plot-head"><strong id="session-heading">Check and build</strong><span>Median time · ms</span></div>
-        <div id="session-results" aria-live="polite" aria-labelledby="session-heading"></div>
-        <p class="caption" id="session-note"></p>
-        <p class="caption">30 paired trials per program on Linux x86-64. The pairs produced identical bytes. The lfetch measurement ends at the module, before linking. <a href="https://github.com/ParkerrDev/kern/blob/master/evaluation/builds/README.md#compiler-sessions">Method</a> · <a href="session-results.csv" download>Download CSV</a></p>
-      </div>
-    </section>
-
-    <section class="container split" id="distance" aria-labelledby="distance-title">
-      <div>
-        <div class="label">Levenshtein distance</div>
-        <h2 id="distance-title">How fast is<br> each run?</h2>
-        <p>Count the edits that turn one word into another. Every program gets the same words. We check every answer before counting the time.</p>
-        <label for="race-source">Workload</label>
-        <div class="selectbox">
-          <select id="race-source">
-            <optgroup label="64 columns per word · 30 runs">
-              <option value="words-large">88 words · u64</option>
-              <option value="words-small">72 words · u64</option>
-            </optgroup>
-            <optgroup label="Choose the cheaper direction · 30 runs">
-              <option value="oriented-large">88 words · pair direction</option>
-              <option value="oriented-small">72 words · pair direction</option>
-            </optgroup>
-            <optgroup label="Argument scanning · 30 runs">
-              <option value="scan-large">88 words · argument scanning</option>
-              <option value="scan-small">72 words · argument scanning</option>
-            </optgroup>
-            <optgroup label="Loop checks · 30 runs">
-              <option value="stream-large">88 words · loop checks</option>
-              <option value="stream-small">72 words · loop checks</option>
-            </optgroup>
-            <optgroup label="Checked SIMD · 30 runs">
-              <option value="vector-large">88 words · checked SIMD</option>
-              <option value="vector-small">72 words · checked SIMD</option>
-            </optgroup>
-            <optgroup label="Optimized profile · 30 runs">
-              <option value="optimized-large">88 words · optimized profile</option>
-              <option value="optimized-small">72 words · optimized profile</option>
-            </optgroup>
-            <optgroup label="Loop rotation · 30 runs">
-              <option value="rotation-large">88 words · loop rotation</option>
-              <option value="rotation-small">72 words · loop rotation</option>
-            </optgroup>
-            <optgroup label="Registers across calls · 30 runs">
-              <option value="calls-large">88 words · registers across calls</option>
-              <option value="calls-small">72 words · registers across calls</option>
-            </optgroup>
-            <optgroup label="Register reuse · 30 runs">
-              <option value="registers-large">88 words · register reuse</option>
-              <option value="registers-small">72 words · register reuse</option>
-            </optgroup>
-            <optgroup label="Output buffering · 30 runs">
-              <option value="focus-large">88 words · output buffering</option>
-              <option value="focus-small">72 words · output buffering</option>
-            </optgroup>
-            <optgroup label="Loop registers · 30 runs">
-              <option value="paired-large">88 words · loop registers</option>
-              <option value="paired-small">72 words · loop registers</option>
-            </optgroup>
-            <optgroup label="Earlier race · 3 runs">
-              <option value="large">88 words · 3,828 pairs</option>
-              <option value="small">72 words · 2,556 pairs</option>
-            </optgroup>
-            <optgroup label="Reference videos only">
-              <option value="cleverClip">CleverLang video</option>
-              <option value="mkClip">Mk video</option>
-              <option value="asmClip">Assembly video</option>
-            </optgroup>
-          </select>
-          <svg class="i down"><use href="#arrow"/></svg>
-        </div>
-        <label for="race-metric">Measure</label>
-        <div class="selectbox">
-          <select id="race-metric">
-            <option value="ms">Wall time</option>
-            <option value="cpu">CPU time</option>
-            <option value="rss">Peak memory</option>
-            <option value="build">Build time</option>
-            <option value="buildCpu">Build CPU time</option>
-            <option value="buildRss">Peak build memory</option>
-            <option value="bytes">Executable size</option>
-            <option value="tokens">Source tokens</option>
-          </select>
-          <svg class="i down"><use href="#arrow"/></svg>
-        </div>
-        <div id="race-result" role="status"></div>
-        <p id="race-method"></p>
-        <a id="race-video" class="textlink" href="levenshtein-words.mp4" download>88 words · MP4<svg class="i down"><use href="#arrow"/></svg></a>
-        <a id="race-csv" class="textlink" href="levenshtein-words.csv" download>Results · CSV<svg class="i down"><use href="#arrow"/></svg></a>
-        <br>
-        <a class="textlink" href="https://github.com/ParkerrDev/kern/tree/master/evaluation/distance">Method, code and samples<svg class="i"><use href="#external"/></svg></a>
-      </div>
-      <div>
-        <div class="bar race-top">
-          <strong id="race-heading">Local measurements</strong>
-          <div class="switch" role="group" aria-label="View">
-            <button id="view-race" aria-pressed="true">Race</button>
-            <button id="view-table" aria-pressed="false">Table</button>
-          </div>
-        </div>
-        <div id="race-player" class="panel">
-          <canvas id="race-canvas" width="1080" height="1350" role="img" aria-label="Levenshtein distance race. Choose Table for all values."></canvas>
-          <div class="race-controls">
-            <button id="race-toggle" aria-label="Play"><svg class="i" viewBox="0 0 24 24"><path id="race-glyph" d="M6 4v16l13-8Z"/></svg></button>
-            <button id="race-reset" title="Restart" aria-label="Restart"><svg class="i" viewBox="0 0 24 24"><path d="M3 4v6h6M3.4 10a9 9 0 1 1 1 7"/></svg></button>
-            <input type="range" id="race-time" min="0" max="16" step="0.01" value="0" aria-label="Race time in seconds">
-            <select id="race-rate" title="Playback speed" aria-label="Playback speed">
-              <option value="0.1">0.1×</option>
-              <option value="0.25">0.25×</option>
-              <option value="0.5">0.5×</option>
-              <option value="1" selected>1×</option>
-              <option value="2">2×</option>
-            </select>
-          </div>
-        </div>
-        <table id="race-table" aria-labelledby="race-heading" hidden>
-          <thead><tr><th scope="col">Implementation</th><th scope="col" id="race-unit"></th><th scope="col" id="race-ratio">÷ Kern</th></tr></thead>
-          <tbody></tbody>
-        </table>
-        <p class="caption" id="race-caption"></p>
-        <noscript><a class="textlink" href="levenshtein-words.mp4">Play the 16-second race</a></noscript>
-      </div>
-    </section>
-
-    <section class="container split" id="induction" aria-labelledby="induction-title">
-      <div>
-        <div class="label">Induction</div>
-        <div class="rules" role="group" aria-label="Proof example">
-          <button data-proof="induction" aria-pressed="true">Addition</button>
-          <button data-proof="sequences" aria-pressed="false">Lists</button>
-          <button data-proof="sets" aria-pressed="false">Sets</button>
-        </div>
-        <h2 id="induction-title">What does zero add?</h2>
-        <p id="proof-intro"></p>
-        <p id="proof-prompt"></p>
-        <a class="textlink" id="proof-link" href="https://github.com/ParkerrDev/kern/blob/master/examples/induction.kn">Read the proofs<svg class="i"><use href="#external"/></svg></a>
-      </div>
-      <div>
-        <div class="panel">
-          <div class="bar">
-            <div class="file"><span class="dot"></span><span id="proof-file">zero.kn</span></div>
-            <div class="switch" role="group" aria-label="Right side of the equation">
-              <button data-rhs="x" aria-pressed="true">x</button>
-              <button data-rhs="succ(x)" aria-pressed="false">succ(x)</button>
-              <button data-rhs="0" aria-pressed="false">0</button>
-            </div>
-          </div>
-          <div class="source"><pre><code id="nat-program"></code></pre></div>
-          <div class="outcome" id="nat-result" role="status">
-            <span class="signal"><svg class="i"><use id="nat-icon" href="#tick"/></svg></span>
-            <div><strong id="nat-verdict"></strong><div id="nat-detail"></div></div>
-          </div>
-        </div>
-        <table id="proof-times">
-          <caption id="proof-caption">Checking four addition laws</caption>
-          <thead><tr><th scope="col">Checker</th><th scope="col">Median time</th><th scope="col">Source tokens</th></tr></thead>
-          <tbody id="proof-rows"></tbody>
-        </table>
-        <p class="caption">Each choice shows a recorded check. The table covers the complete module, with 30 measured launches per checker on a shared x86-64 Linux host. Time includes startup. Tokens count source only. <a id="proof-method" href="https://github.com/ParkerrDev/kern/blob/master/evaluation/proof_tasks/README.md#addition-in-three-languages">Method</a> · <a id="proof-csv" href="proof-addition.csv" download>Download CSV</a></p>
       </div>
     </section>
 
@@ -669,18 +117,13 @@ done:
       <div>
         <div class="label">Design notes</div>
         <h2>Where the <br>checks end.</h2>
-        <p>Kern is an experiment. You or your agent can inspect the assembly, rerun the proofs and change a byte to see what fails.</p>
+        <p>Kern is an experiment. You can inspect the assembly, rerun the proofs and change a byte to see what fails.</p>
       </div>
       <div class="details">
         <details open>
           <summary>What has been proved?</summary>
-          <p>Kern checks induction over natural numbers and finite lists without a solver. Lean replays the translated laws, checks arithmetic rules and array bounds, then reads the emitted clamp instructions to prove their result under a restricted decoder. Bend checks a model of array ownership. The full compiler and operating system are still trusted.</p>
+          <p>Lean checks arithmetic rules and array bounds, then reads the emitted clamp instructions to prove their result under a restricted decoder. Bend checks a model of array ownership. The full compiler and operating system are still trusted.</p>
           <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/verification.md">Proofs and assumptions<svg class="i"><use href="#external"/></svg></a>
-        </details>
-        <details>
-          <summary>Can Kern read a C structure?</summary>
-          <p>A <code>layout</code> describes fixed-width integers and nested records. Kern computes the offsets and checks each field access. We checked 32 layouts against C on Linux x86-64 and emulated AArch64. Kern cannot call arbitrary C functions yet.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/language.md#integer-record-layouts">Inspect a 24-byte record<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details>
           <summary>What if a bit flips?</summary>
@@ -688,8 +131,8 @@ done:
           <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/resilience.md">Fault tests and sensor examples<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details>
-          <summary>How safe is raw assembly?</summary>
-          <p>Not checked yet. Raw functions accept a small set of mnemonics and arbitrary machine bytes, and they can touch the entire process. You opt in with <code>--raw</code>, the build warns, and strict mode rejects them. Kern's own native routines are held to Lean models and tested on both processors. Checking raw blocks against laws is the next milestone.</p>
+          <summary>Can I write assembly?</summary>
+          <p>Yes. Raw functions accept a small set of mnemonics and arbitrary machine bytes. You must opt in with <code>--raw</code>. Those instructions can access the entire process. Strict mode rejects them.</p>
           <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/language.md#native-instructions">Native instructions<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details>
@@ -705,7 +148,7 @@ done:
         <h2>Build Kern.</h2>
         <p>On x86-64 Linux, start with Git, GNU Make and GNU binutils. This example prints <code>100</code> without an external solver.</p>
         <a class="textlink" href="https://github.com/ParkerrDev/kern#build-and-run">Install the proof tools<svg class="i"><use href="#external"/></svg></a>
-        <p>The unsigned Linux bundles contain the four tools from revision <code>d117ab5</code>. Build from source for the latest search and traversal changes. Download for <a href="downloads/kern-linux-x86_64.tar.gz" download>x86-64</a> or <a href="downloads/kern-linux-aarch64.tar.gz" download>ARM64</a>. Check the <a href="downloads/SHA256SUMS">SHA-256 hashes</a> and <a href="https://github.com/ParkerrDev/kern/tree/master/evaluation/evidence/conformance-49016310363">native test results</a>.</p>
+        <p>Try the four command-line tools on Linux. Download an unsigned experimental build for <a href="downloads/kern-linux-x86_64.tar.gz" download>x86-64</a> or <a href="downloads/kern-linux-aarch64.tar.gz" download>ARM64</a>. Check the <a href="downloads/SHA256SUMS">SHA-256 hashes</a> and <a href="https://github.com/ParkerrDev/kern/tree/master/evaluation/evidence/conformance-49016310363">native test results</a>.</p>
       </div>
       <div class="panel shell">
         <div class="bar">

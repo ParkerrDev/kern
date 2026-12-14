@@ -1,4 +1,0 @@
-checker,wall_ms,cpu_ms,peak_kib,source_tokens,source_bytes
-Kern,0.826472,0.63,556,115,313
-Lean,242.112715,257.885,492788,310,886
-Bend,175.564968,482.733,115104,542,1266

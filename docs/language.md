@@ -2,15 +2,12 @@
 
 ## Commands
 
-For programs with command-line arguments, files and byte streams, see [Kern tasks](tasks.md). A task build uses `kern build FILE --io`. Add `--workers` for [bounded process groups](tasks.md#worker-groups) with optional [work sharing](tasks.md#sharing-work) or `--net` for a network task. These two options are mutually exclusive. The following rules describe pure programs.
+For programs with command-line arguments, files and byte streams, see [Kern tasks](tasks.md). The following rules describe pure programs.
 
 ```text
-kern check FILE [--laws FILE] [--strict] [--order] [--no-solver] [--raw|--parallel]
-kern build FILE [--laws FILE] [--strict] [--order] [--no-solver] [--raw|--parallel] [-o PATH]
+kern check FILE [--laws FILE] [--strict] [--no-solver] [--raw|--parallel]
+kern build FILE [--laws FILE] [--strict] [--no-solver] [--raw|--parallel] [-o PATH]
 kern smt FILE [--laws FILE] [--strict] [--raw|--parallel]
-kern assumptions FILE [--target x86_64|aarch64]
-kern check|symbols|smt|build FILE --policy FILE [--target x86_64|aarch64]
-kern session
 kern audit EXECUTABLE
 ```
 
@@ -19,18 +16,6 @@ kern audit EXECUTABLE
 `--no-solver` refuses a build with outstanding obligations. `--laws` appends a separately maintained file of laws and impossibility claims. At least one claim must reference a program function. Keep this file under separate review when delegating implementation changes. A weak law can still permit a wrong program.
 
 Use `--target x86_64` (the default) or `--target aarch64` with the [cross-compiler](../native/aarch64/README.md). It emits code directly for either Linux target.
-
-Use [compiler sessions](session.md) for repeated checks and builds from one trusted client. The default commands stay independent and never read previous proof results.
-
-## Name lookup
-
-Functions, definitions, axioms and laws share a table with natural number and sequence declarations. Each name becomes visible after its body has been checked. A function can call earlier functions. A call to itself or a later declaration gives E17. Inductive proofs have their own rules for recursion.
-
-Parameters and local bindings stay visible until their scope ends. An inner binding cannot hide a live one (E15). Sibling branches may reuse the same spelling. Task helpers and local variables use a separate table. Task keywords such as `read` remain available as names in pure functions.
-
-The compiler accepts up to 131,072 entries in the declaration table and 4,096 simultaneously live entries in each binding table. The 8 MiB source limit per file, identifier length of 1,024 bytes and other [storage limits](security.md) still apply. E01 reports exhausted capacity. Each declaration consumes its header and actual parameter types in a shared 32 MiB table. Wide signatures can fill the table before the count limit.
-
-A pure function can return another function's result directly. When the target needs at most as many argument slots, Kern evaluates all arguments from left to right, reuses the incoming slots and jumps to the target after restoring the frame. The [stack check](verification.md#tail-calls) still counts any nested calls that computed those arguments. Recursion remains disallowed.
 
 ## Values and expressions
 
@@ -51,71 +36,12 @@ Use braces to group a sequence of immutable `let name = value;` and `prove claim
 | `i64` | Default runtime integer |
 | `x:u8`, `x:i32` | Parameter with a narrower required range, stored as i64 |
 | `bool` | Exactly `true` or `false` |
-| `enum Phase { Queued, Sent }` | A named type with two values, `Phase.Queued` and `Phase.Sent` |
 | `x:int`, `x:nat` | Mathematical integer or nonnegative integer in proofs and definitions |
 | `[3,5,7]` | Local move-only array of 1 to 256 integers |
 
-Use `i64`, `bool` or a declared enum for explicit runtime return types. The operators from weakest to strongest are `||`, `&&`, equality `== !=`, comparisons `< <= > >=`, addition and subtraction, multiplication and division `* / %`, then unary `!` and `-`. Binary operators associate left. Boolean operators short-circuit. Signed division truncates toward zero. The remainder has the dividend's sign. A zero divisor or unrepresentable runtime quotient fails verification even for remainder. Arithmetic in a specification uses mathematical integers. Decimal literals must fit i64.
+Use `i64` or `bool` for explicit runtime return types. The operators from weakest to strongest are `||`, `&&`, equality `== !=`, comparisons `< <= > >=`, addition and subtraction, multiplication and division `* / %`, then unary `!` and `-`. Binary operators associate left. Boolean operators short-circuit. Signed division truncates toward zero. The remainder has the dividend's sign. A zero divisor or unrepresentable runtime quotient fails verification even for remainder. Arithmetic in a specification uses mathematical integers. Decimal literals must fit i64.
 
 An executable accepts one signed decimal per parameter of `main`, from zero to 32 parameters. Each must be an unrestricted i64. The result must also be i64. An invalid argument list, invalid digit or range error exits with status 64. Success writes a decimal and newline to standard output.
-
-## Integer record layouts
-
-Use a layout to give names and types to fields of a binary record. The compiler computes byte offsets, total size and alignment. These properties are integer constants in functions, laws and tasks.
-
-```kern
-layout Stamp { source: u16, tick: u64 }
-layout Sample { stamp: Stamp, delta: i32 }
-
-fn main() = Sample.size
-law format() = Sample.align == 8 && Sample.size == 24 &&
-  Sample.offset(stamp.tick) == 8 && Sample.offset(delta) == 16
-```
-
-On both supported Linux targets this matches a C structure with a nested pair of `uint16_t` and `uint64_t`, followed by `int32_t`. A change to field order or width can invalidate the law.
-
-| Sample byte range | Contents |
-| --- | --- |
-| 0 to 1 | `stamp.source` |
-| 2 to 7 | Padding |
-| 8 to 15 | `stamp.tick` |
-| 16 to 19 | `delta` |
-| 20 to 23 | Tail padding |
-
-The [compiler](../src/layout.s) places fields in declaration order at the first available multiple of the field alignment. Signed and unsigned integers of 8, 16, 32 and 64 bits have alignment equal to their byte width. A nested layout contributes its full size including padding. The record alignment is the largest field alignment. Size rounds up to a multiple of that alignment, which also determines the array stride. Both targets use little-endian bytes and two's complement signed integers. Every integer bit pattern is valid. No byte swapping occurs. Decode a different wire order explicitly using bytes.
-
-Declare a layout before using it. Names must be distinct from enums, built-in types, task keywords and other layouts. Use 1 to 64 uniquely named fields, each an integer or earlier layout. A compilation accepts up to 256 layouts, each at most 512 MiB. Pointers, unions, packing, bit fields and recursive types have no representation here. Layouts describe [task buffers](tasks.md#record-buffers). A pure function can reason about the format, but cannot take a buffer as input. Arbitrary calls to foreign functions and passing records by value remain unsupported.
-
-## Enums and exhaustive matches
-
-```kern
-enum Result { Missing, Found, Invalid }
-
-fn status(r: Result) = match r {
-  Found: 0,
-  Missing: 1,
-  Invalid: 2
-}
-
-law success(r: Result) = (status(r) == 0) == (r == Result.Found)
-fn main() = status(Result.Invalid)
-```
-
-Add `Cancelled` to the declaration. Kern refuses to build and reports `E87 match is missing case Cancelled`. Adding `Cancelled: 3` to the match restores the proof. Each declared case must appear exactly once, even in an unreachable expression. There is no wildcard. Repeating a case gives `E86`. An unknown variant or a pattern from another type gives `E84`.
-
-The subject runs once. Only the selected expression runs. All arms must produce the same scalar type. Inside a match, `Found` and `Result.Found` name the same pattern. In ordinary expressions use the qualified constructor. A Boolean subject takes the two patterns `true` and `false`. For example, `match x == 0 { true: 0, false: 10/x }` proves the divisor is nonzero on the division path.
-
-Declare each enum before use. Types occupy their own namespace. An enum has 1 to 64 distinct names without payloads. A unit can declare up to 256 enums. Enum values are copyable. Equality and inequality require the same declared type even if two enums share all their variant names. There is no arithmetic, ordering, integer conversion or array indexing on tags. Pure functions and mathematical definitions can accept and return enums. Raw function signatures and the command-line entry point cannot use them.
-
-The [shipment example](../examples/shipment.kn) matches a phase and an event. Its [separate laws](../examples/shipment.laws.kn) check the visible effect of packing, dispatching and cancelling. With the proof solver installed, run
-
-```sh
-./kern build examples/shipment.kn --strict --laws examples/shipment.laws.kn -o build/shipment
-build/shipment 1 0
-build/shipment 1 1
-```
-
-The first shipment departs and prints `2`. Cancelling the second one prints `3`.
 
 ## Proofs
 
@@ -134,142 +60,7 @@ fn increment(x) req x < 9223372036854775807 ens out == x+1 = {
 }
 ```
 
-`req` constrains callers. The verifier checks satisfiability of explicit requirements in the current logical model. `ens` refers to the result via `out`. In each branch, the verifier knows which condition was taken. A requirement on `main` is forbidden because command-line input is untrusted.
-
-### Integer order proofs
-
-For pure programs, use the optional order checker to avoid launching an external solver for small comparison proofs. The same flags work with `kern-cross`.
-
-```sh
-./kern check examples/clamp.kn --laws examples/laws.kn --strict --order --no-solver
-./kern build examples/clamp.kn --laws examples/laws.kn --strict --order -o build/clamp
-./kern smt examples/clamp.kn --laws examples/laws.kn --strict > build/clamp.smt2
-```
-
-The first command requires every obligation to be settled locally. The second allows fallback to Z3. The third writes the full script for independent replay. The default proof path stays unchanged.
-
-The [checker](../src/order.s) reads the compiler's own script. It supports integer inputs, signed i64 literals, comparisons, Boolean combinations, conditional expressions, min, max and calls with integer arguments. With `n` symbolic inputs it puts `n` fresh positions in each gap between successive distinct literals and at both ends of the number line. The signed limits count as literals. Any assignment can put at most `n` distinct inputs in a gap. Mapping each distinct input to its position preserves ties, the order of comparisons and the selected branches. This also covers unbounded `:int` inputs beyond i64. See the [Lean proof](../proofs/Order.lean).
-
-Extra positions can make a proof inconclusive. For example, the order model leaves room between 0 and 1 even though no integer lies there. To prove existence, Kern uses actual signed values, including literals and their representable neighbors. For strict law challenges it tries a single consistent replacement for all calls at a time, either a constant or a function returning 1 when the first argument is zero and 0 otherwise. A failed witness search is inconclusive.
-
-An unsupported operation, unsuccessful check or exhausted budget sends the entire original script to the ordinary proof path. With `--no-solver` an unresolved script gets E47. Omit that flag to see Z3's usual diagnostics and counterexamples. Limits include a 64 KiB script, eight input slots, 24 distinct literals including the signed endpoints, 2,048 live instructions, 16,384 parsed terms and four million units of evaluation work. Sessions, task programs, raw code, symbol extraction and assumption policies keep their usual proof paths.
-
-Run `make order-test` for the boundary cases, executable comparisons and Lean model. Run `python3 -B tests/order_differential.py` after building both compilers for 480 seeded programs. The [differential test](../tests/order_differential.py) checks Z3 against the complete path and requires both targets to agree on local acceptance. Of 40 programs accepted by Z3, 39 passed locally and one required fallback. All 440 rejected programs were refused locally. These are development checks on public inputs.
-
-### Natural induction
-
-A `nat` block contains equations over unbounded natural numbers. The compiler checks them directly in both compiler profiles. Run `./kern check examples/induction.kn --no-solver` to check the [addition proofs](../examples/induction.kn).
-
-```kern
-nat {
-  rec plus(x,y) = y | succ(prev)
-  law right_zero(x) = plus(x,0) == x by x
-  law right_step(x,y) = plus(x,succ(y)) == succ(plus(x,y)) by x
-  law commutative(x,y) = plus(x,y) == plus(y,x) by x
-    using right_zero(y), right_step(y,x)
-}
-```
-
-* `rec` recurses on the first argument. Before the vertical bar is the result at zero. After the bar, the first parameter denotes the predecessor and `prev` denotes the result for that predecessor with all other arguments unchanged. So `plus(0,y)` is `y` and `plus(succ(x),y)` is `succ(plus(x,y))`.
-* `def` names a nonrecursive term. Terms may use the parameters, literals from 0 through 255, `succ(t)` and calls to earlier natural definitions. The literal limit concerns spelling only. A variable has no fixed bit width. Names cannot shadow earlier declarations. Every parameter must contribute to the declaration.
-* `law` universally quantifies the parameters. With no `by`, the two sides must reduce to identical terms. With `by x`, Kern checks zero and then a successor using the law at the predecessor. All other parameters stay fixed.
-* `using` applies earlier proved equations from left to right at the exact arguments listed. For a proof by induction, occurrences of the induction variable in these arguments refer to zero in the base case and the predecessor in the step. In the last law above, `right_zero(y)` handles the base case and `right_step(y,x)` handles the step.
-
-Changing the right side of `right_zero` to `succ(x)` fails at zero (E55). Changing it to `0` passes at zero and fails on the successor (E56). E54 means that direct reduction failed. E53 means a resource limit was reached. A failed reduction can leave a true equation unresolved.
-
-Use up to 16 parameters, 32 explicit law instances per proof and 256 nested parser or evaluator frames. The checker has 32,768 distinct terms and 1,048,576 units of work per invocation. Parsing terms, evaluating terms, applying definitions and probing the term table spend this budget.
-
-The block can precede a function or task and contributes no executable bytes. Natural definitions and laws share the file's declaration names. They remain separate from runtime expressions, ordinary SMT expressions and external `--laws` files. This keeps the new rules out of the trusted assumptions for executable contracts. `symbols` reports natural types and `assumptions` lists the proved laws with empty dependencies. `smt` rejects a unit containing a natural block with E29. See [the checking rules](verification.md#natural-equality) and the [Lean replay](../evaluation/proof_tasks/README.md#addition-in-three-languages).
-
-### List induction
-
-A `seq` block proves equations about finite lists. Try `./kern check examples/sequences.kn --no-solver` with the [complete example](../examples/sequences.kn).
-
-```kern
-seq {
-  rec map(xs:[A],f:A>B) = nil(B) | cons(f(head),prev)
-  law map_length(xs:[A],f:A>B) = len(map(xs,f)) == len(xs) by xs
-}
-```
-
-Each uppercase letter from `A` to `Z` stands for an arbitrary element type. Use `[A]` for a list of those elements, `A>B` for an arbitrary total function from `A` to `B`, and `nat` for a natural number. Write a type on every parameter. Kern infers the result from the first expression. Type letters keep their identity across declarations. Passing a `[B]` to a parameter declared `[A]` fails with E57.
-
-* `nil(A)` constructs the empty list of type `[A]`. `cons(x,xs)` adds one element at the front. `len` gives zero on the empty list and the successor of the tail length on a nonempty list. The value of `f(x)` stays symbolic.
-* Use `def` for a nonrecursive expression. A `rec` definition splits on its first parameter, which must be a list. Left of the bar, that parameter is empty. Right of the bar, `head` denotes the first element, the parameter denotes the remaining list and `prev` is the answer for that tail with all other parameters unchanged. Both branches must have the same type. Definitions can use earlier `nat` and `seq` declarations. A `nat` block can only use natural declarations.
-* Without `by`, a law must reduce to identical terms. With `by xs`, Kern first checks the empty case. Then it assumes the equation on an arbitrary tail and checks the equation for that tail with a fresh element prepended. The induction variable can be any list parameter used in the equation. E58 rejects recursion or induction on another type.
-* A `using` clause supplies earlier laws at explicit arguments. In the step, Kern installs the tail equation before processing these instances in order. A hint mentioning `head` applies only in that step. For example, `rev_last(rev(xs),head)` moves the final element to the front when proving that reversing twice restores the list. A hint cannot introduce a new assumption or hide an unused parameter.
-
-Change the right side of `map_length` to `1` and the empty case fails with E55. Change it to `0` and the nonempty case fails with E56. E54 reports an unresolved direct equality. E53 reports exhaustion of the [shared natural and list budgets](#natural-induction).
-
-List proofs have no runtime representation. They cannot justify a machine operation or appear in an external `--laws` file. Use `symbols` to inspect the inferred types and `assumptions` to check dependencies. SMT export fails with E29. See the [verification boundary](verification.md#list-equality).
-
-### Paired recursion
-
-A `seq` block can compare two lists or walk a list and a natural number together. The [set example](../examples/sets.kn) treats a finite list of Booleans as a set of positions, starting at zero. Missing bits read as false.
-
-```kern
-seq {
-  zip union(xs:[bool],ys:[bool]) = ys | cons(head,xs) | cons(head || peer,prev)
-  zip member(xs:[bool],i:nat) = false | head | prev
-
-  law idempotent(xs:[bool]) = union(xs,xs) == xs by xs
-  law membership(xs:[bool],ys:[bool],i:nat) =
-    member(union(xs,ys),i) == member(xs,i) || member(ys,i) by xs,ys,i
-}
-```
-
-`zip` is a recursive definition with three branches in order. The first parameter must be a list. The second must be another list or a natural number.
-
-| Input | Bindings |
-| --- | --- |
-| Empty first list | Both parameters retain their input values. No head exists. |
-| Nonempty first list and empty second list or zero index | `head` is the first element. The first name now means the tail. The second parameter is still empty or zero. |
-| Both can advance | The first name means the tail and `head` is the removed element. The second name means its tail or predecessor. For a second list, `peer` is its removed element. `prev` denotes the recursive answer on the smaller arguments. |
-
-All branches return the same sort. Extra arguments remain fixed. Only the last branch can use `prev`. A `zip` declaration reserves `peer` even when the second parameter is a natural number. Neither `head` nor `peer` is an index. For example, the middle branch of `member` looks up index zero, so it returns the current head.
-
-Use `bool`, `[bool]` and `nil(bool)` for Booleans, lists and the empty bit list. Function types such as `A>bool` are allowed. The operators `!`, `&&` and `||` bind in that order, strongest first. Both operands are checked. The checker simplifies constants, repeated operands and double negation. Parentheses group a term. More involved identities may need case analysis.
-
-```kern
-seq {
-  law complement(p:bool,q:bool) = !(p || q) == !p && !q cases p,q
-}
-```
-
-`cases` checks every combination without an induction hypothesis. Each selected Boolean takes both values, each natural is zero or a successor, and each list is empty or has a fresh head and tail. Each name must be a distinct parameter. The same case splits can follow the first list in `by xs,ys,i`. Only `xs` is the induction variable. Each split adds two choices in both the empty and nonempty checks.
-
-In the induction step, the hypothesis uses the tail of `xs` and the tails or predecessors of every split parameter that advances. A zero, empty list or selected Boolean stays fixed. This is valid because the tail equation holds for every choice of the other parameters. Hints use these same bindings before the checker reconstructs the nonempty lists and successors for the goal. The checker never shares a hypothesis between branches. All combinations draw from the [same checking budget](#natural-induction). A failed reduction can mean that a true equation needs more information.
-
-### Conditional laws
-
-The [digit example](../examples/digit.kn) clamps a number to the range 0 through 9. It leaves every digit unchanged. Clamping 12 changes the input, so the identity law needs a premise. The output bounds hold for every input.
-
-```text
-axiom nonnegative(x) = x >= 0
-axiom digit(x) = nonnegative(x) && x <= 9
-law unchanged(x) assuming digit(x) = clamp(x) == x
-never carries(x) assuming digit(x) = clamp(x) + 1 > 10
-law bounded(x) = clamp(x) >= 0 && clamp(x) <= 9
-```
-
-An `axiom` names a Boolean hypothesis with typed parameters. Each predicate must be satisfiable somewhere in its parameter domain. Only a later axiom body or the `assuming` clause of a `law` or `never` may reference it. Choose either `req` or `assuming` for the clause. The latter must reference at least one axiom. The checker requires the entire premise to be satisfiable and checks the conclusion for every input satisfying that premise. An unused hypothesis cannot authorize a later claim or a runtime operation.
-
-```sh
-./kern assumptions examples/digit.kn > build/digit.review.json
-python3 -m json.tool build/digit.review.json
-```
-
-Inspect the source and dependency lists. After approval, keep the original file under separate control. For this local example, use that file directly.
-
-```sh
-./kern check examples/digit.kn --policy build/digit.review.json
-./kern build examples/digit.kn --policy build/digit.review.json -o build/digit
-./build/digit 12
-```
-
-The executable prints `9`. In the report, `unchanged` and `carries` each name `digit` directly. Their closures include `nonnegative` and `digit`. The closure of `bounded` is empty. The dependency lists include every syntactic reference, even a negated term or a call on an unreachable path. Inspect the predicate expression to see which condition actually holds.
-
-The checker accepts up to 64 such declarations in one pure file. These declarations require a reviewed policy for `check`, `build`, `symbols` and `smt`. Use the same target for review and build. Changes to source bytes, including formatting and comments, require a new review. E99 reports policy or scope errors. E37 rejects impossible predicates and premises. E34 and E35 identify failed conclusions. A policy cannot be combined with raw code, tasks, parallel predicates, external laws or strict release builds. See the [logic and trust boundary](verification.md#conditional-proof-rules).
+`req` constrains callers. The solver checks satisfiability of explicit requirements in the current logical model. `ens` refers to the result via `out`. In each branch, the verifier knows which condition was taken. A requirement on `main` is forbidden because command-line input is untrusted.
 
 ## Iteration
 
@@ -290,7 +81,7 @@ fn main(n) = {
 }
 ```
 
-`len(b)` and `b[n]` are shared reads. Moving the whole array invalidates the old binding. Array moves in conditional or repeated contexts are rejected conservatively. Arrays cannot cross a function boundary. Pure arrays have no writable references or pointer conversions. Tasks support [lexical borrowing of global storage](tasks.md#borrowing-task-storage).
+`len(b)` and `b[n]` are shared reads. Moving the whole array invalidates the old binding. Array moves in conditional or repeated contexts are rejected conservatively. Arrays cannot cross a function boundary. Safe code has no pointer conversions or writable references.
 
 ## Parallel predicates
 
@@ -331,7 +122,7 @@ This sensitivity test only asks whether the proposition rules out some behavior.
 
 `min(a,b)` and `max(a,b)` evaluate two integers left to right exactly once and use signed conditional moves. Known ranges propagate through both operations. An earlier user declaration of the same name takes precedence.
 
-Use `keep name = expression;` for a triplicated integer, Boolean or enum local, and `watch condition;` for an assertion that must both pass verification and execute at runtime. The [fault model](resilience.md) covers their costs, exit codes and limitations. `kern audit` checks a compiled executable's integrity without running it.
+Use `keep name = expression;` for a triplicated integer or Boolean local, and `watch condition;` for an assertion that must both pass verification and execute at runtime. The [fault model](resilience.md) covers their costs, exit codes and limitations. `kern audit` checks a compiled executable's integrity without running it.
 
 ## Diagnostics and offsets
 
@@ -357,9 +148,9 @@ The sidecar binds the program source and artifact with CRC-32C. Use signed manif
 The compiler checks the complete unit before writing newline-delimited JSON definitions to stdout. It reports diagnostics on stderr in the same format as `--json check`. Discard the result on any nonzero exit, including a stream error. Each invocation starts fresh. Use the same source, compiler, target, law files and authority flags as the build.
 
 * `path`, `byte` and `line` identify the first byte of the declared name. Bytes count from zero, lines from one. Paths use the diagnostic byte encoding.
-* `name`, `owner` and `kind` identify declarations. Top-level owners are null. Nested blocks can reuse a name in separate scopes. Key rows by path and byte position. The compiler emits rows as scopes close. Task aliases use the kinds `borrow` and `borrow var` with their procedure as owner. They inherit the element type and count of their source and have no separate runtime location.
-* `type` records a result, parameter, binding or element type. `count` gives arity for callable declarations and length for arrays, word stores and buffers. A `layout` reports its field count. A `field` reports its layout in `owner` and its declared type in `type`. An `enum` reports its variant count. Each `variant` names its enum in `owner` and `type`. Other declarations have count zero. An array holds i64 elements.
-* For a `field`, `offset` gives the byte offset within its immediate layout, including zero. For a function or procedure it gives the entry relative to the image. `frame` is a signed byte displacement from the frame base after the prologue. For a [promoted task local](tasks.md#native-loop-lowering), `register` names its target register and `frame` is null. Inspect that register only after initialization and through the last use. Another local can reuse it even within the same block. The symbol list gives no precise instruction ranges. Other symbols have a null `register`. All three fields can be null. Proof-only bindings have no runtime location. Moved array metadata gives no single readable scalar slot. For `keep`, the offset points at the lowest-addressed replica. Read all three words to inspect a vote.
+* `name`, `owner` and `kind` identify declarations. Top-level owners are null. Nested blocks can reuse a name in separate scopes. Key rows by path and byte position. The compiler emits rows as scopes close.
+* `type` records a result, parameter, binding or element type. `count` gives arity for callable declarations and length for arrays, word stores and byte buffers. Other declarations have count zero. An array holds i64 elements.
+* `offset` gives an executable entry relative to the image. `frame` is a signed byte displacement from the frame base after the prologue. Both can be null. Proof-only bindings have no runtime location. Moved array metadata gives no single readable scalar slot. For `keep`, the offset points at the lowest-addressed replica. Read all three words to inspect a vote.
 
 This is a declaration index. It does not resolve arbitrary references or provide variable lifetime ranges. A stack slot is meaningful only inside its declaration's live range after initialization. Indexing reserves up to 131,072 records and extra identifier storage. Exhausting those limits fails the query.
 

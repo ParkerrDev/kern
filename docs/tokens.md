@@ -34,7 +34,3 @@ Clamp accepts signed 64-bit arguments. Median and between take three nonnegative
 Kern supplies decimal I/O through its entry point. Other languages handle that work differently. The Rust examples use checked argument handling. Several shorter fixtures assume valid arguments. Strict uses the plain Kern functions plus one external law per program. The [timing pilot](measurements.md) uses a longer, parameterized strict implementation.
 
 This pilot excludes build files, dependencies, tool calls, context, hidden reasoning, repairs, abandoned attempts and verification effort. The governed study requires a separate accounting of every assigned run, all participating agents, source, specifications, configuration, proof and dependency closure under multiple pinned tokenizers. A reference solution's length alone cannot establish that study's result.
-
-## Eight CPU operations in one executable
-
-The [eight-operation task](../evaluation/micro/candidate.md#program-size) uses [stream parsing](tasks.md#decimal-streams) and [stable record sorting](tasks.md#stable-record-sorting). Moving the sort into a checked operation reduced the task from [1,559 tokens](../bench/micro-lanes-programs.csv) to 1,106. Formatting Kern raises that to 1,287 with identical executables. The Rust file took 2,444 and the shared C file took 1,829. The [inventory](cpu-programs.csv) includes source hashes. Counts exclude runtime and library implementations, prompts and retries. An agent-efficiency comparison needs complete independent attempt histories.
