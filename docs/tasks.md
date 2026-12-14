@@ -514,9 +514,11 @@ task {
 
 With four workers the program writes A, B, C and D on separate lines in any order. A smaller group prints a prefix of those letters in any order and returns 1. If no worker starts, this example exits 2.
 
-Only task `main` can call `workers(limit,job)`, `ordered(limit,job)` or [`pool(limit,job)`](#sharing-work). The limit is an i64 expression. Values outside 1 through 16 trap. The callback must be an earlier task procedure with two i64 parameters and an i64 result. The compiler rejects missing, repeated or unused worker authority and excludes network tasks, raw code and the pure `--parallel` split. A callback cannot launch a nested group.
+Only task `main` can call `workers(limit,job)`, `ordered(limit,job)`, [`pool(limit,job)`](#sharing-work) or [`sumjobs(limit,job)`](#checked-worker-sums). The limit is an i64 expression. Values outside 1 through 16 trap. The callback must be an earlier task procedure with two i64 parameters and an i64 result. The compiler rejects missing, repeated or unused worker authority and excludes network tasks, raw code and the pure `--parallel` split. A callback cannot launch a nested group.
 
 The parent starts up to the requested number of processes and releases them with their actual width. Each receives a distinct zero-based index below that width. Divide the work by this value so partial startup still covers every input. For example, split a small array of length `m` at `m*i/n` and `m*(i+1)/n` using an exclusive upper bound and checked products.
+
+The three status-returning groups, `workers`, `ordered` and `pool`, use these results.
 
 | Result | Meaning |
 | --- | --- |
@@ -529,11 +531,37 @@ Each child starts with its own copy of the task state and descriptor table. Chan
 
 With `workers`, children send stdout through a common pipe. A single successful write of at most 4,096 bytes is contiguous in that pipe. Larger writes or multiple writes per record can interleave. There is no ordering guarantee between workers or between stdout and stderr. With `ordered`, each child has its own stdout pipe. Replacing `workers(4,job)` with `ordered(4,job)` above prints A through D in order when all four start. The parent drains each stream and checks its child in increasing index order. It forwards bytes as they arrive for that index. Pipe capacity bounds how far later children can write ahead. After a failed join or invalid callback result, the parent drains later streams without forwarding them. This lets a later child finish even when its output exceeds pipe capacity. If the output sink itself fails, the parent closes the readers. Output already forwarded stays visible. Standard error remains unordered.
 
-All three forms can wait indefinitely for a blocked child. Keep jobs independent. For example, an earlier job waiting for a later one to finish writing can deadlock when that job fills its pipe. The [worker tests](../tests/workers.py) cover these boundaries, including a simulated partial launch and a terminated child.
+All four forms can wait indefinitely for a blocked child. Keep jobs independent. For example, an earlier job waiting for a later one to finish writing can deadlock when that job fills its pipe. The [worker tests](../tests/workers.py) cover these boundaries, including a simulated partial launch and a terminated child.
+
+## Checked worker sums
+
+Use `sumjobs(limit,job)` when each job returns a nonnegative i64 count. This example computes the sum of the integers from 1 through 100. It works even when only one worker starts.
+
+```slop
+task {
+  proc subtotal(i,n) {
+    var k=i+1;
+    var result=0;
+    while k<=100 { result=result+k; k=k+n; }
+    return result;
+  }
+  proc main() {
+    var total=sumjobs(2,subtotal);
+    if total<0 { total=subtotal(0,1); }
+    number(1,total);
+    byte(1,10);
+    return 0;
+  }
+}
+```
+
+As with `workers`, compile with `--io --workers`. The result is `-1` only when no job started. A negative callback result, a sum above 9,223,372,036,854,775,807, a failed join or unread packets trap the task. Output from a callback can already be visible. Print the final result in the parent after the sum succeeds.
+
+The [disk walker](https://github.com/ParkerrDev/slop-lang/blob/master/evaluation/cli/usage.kn) assigns disjoint directory ranges according to the actual group width. Workers offer additional directories and drain the queue before returning their private totals. The parent adds the unsplit prefix once. The [arithmetic proof](../proofs/JobSum.lean) covers slot separation, overflow and order. The [runtime tests](../tests/pool.py) exercise both native instruction sets.
 
 ## Sharing work
 
-Use `pool(limit,job)` when workers can hand off small, independent jobs. It starts a group with the same limits, callback, status and unordered output as `workers`. Each call gets 16 empty slots. Each slot holds one packet of up to 8,192 bytes. Build with `--io --workers`. Using any of `pool`, `offer` or `poll` requires all three in the same task (E93).
+Use `pool(limit,job)` when workers can hand off small, independent jobs. It starts a group with the same limits, callback, status and unordered output as `workers`. Each call gets 16 empty slots. Each slot holds one packet of up to 8,192 bytes. Build with `--io --workers`. A task that calls `pool` must use both `offer` and `poll`. A task that calls only `sumjobs` can omit both. Either packet operation requires its counterpart and a pool or sum group (E93).
 
 * `offer(src,n)` copies the first `n` bytes of an ordinary byte buffer into a slot. The length must be an i64 between 1 and both `len(src)` and 8,192 inclusive. An invalid length traps. The result is 1 after publishing a copy and 0 if the attempt found no available slot. A read borrow suffices. You can reuse the source immediately.
 * `poll(dst)` claims a published packet, copies it to the start of `dst`, releases the slot and returns the number of bytes copied. Bytes beyond that prefix are unchanged. Use a writable byte buffer of at least 8,192 bytes (E75), or a mutable borrow of one. A return of 0 means this attempt claimed nothing. Another worker may still be producing work.

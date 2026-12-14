@@ -453,4 +453,34 @@ op_SREAD:
 op_SWRITE:
     ldr x16,[x26,#24]
     blr x16
+// The callback uses the existing argument slots on x28. Preserve the
+// original index and the worker trampoline return address across BL.
+op_TSUM_ARGS:
+    ldr x9,[x28,#8]
+    stp x9,x30,[sp,#-16]!
+op_TSUM_SAVE:
+    ldp x9,x30,[sp],#16
+    tbnz x0,#63,1f
+    ldr x10,[x26]
+    add x10,x10,#1024
+    add x10,x10,x9,lsl #3
+    stlr x0,[x10]
+    mov x0,#0
+    ret
+1:  mov x0,#2
+    ret
+op_TSUM_MERGE:
+    cbnz x0,3f
+    ldr x9,[x26]
+    add x9,x9,#1024
+    mov x10,#16
+1:  ldar x11,[x9]
+    adds x0,x0,x11
+    b.vs 2f
+    add x9,x9,#8
+    subs x10,x10,#1
+    b.ne 1b
+    b 3f
+2:  mov x0,#-2
+3:
 op_END:

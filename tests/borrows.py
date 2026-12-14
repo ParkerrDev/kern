@@ -237,7 +237,7 @@ class Borrowing(TaskCase):
 
     def test_worker_callbacks(self):
         for arch in TARGETS:
-            for kind in ("workers", "ordered"):
+            for kind in ("workers", "ordered", "sumjobs"):
                 job = """proc inspect(){return data[0];}
                          proc job(i,n){if i+inspect()>=n {return 1;} return 0;}"""
                 text = task("buf data[1];", "borrow x=data {number(1,x[0]+"+kind+"(2,job));}", job)

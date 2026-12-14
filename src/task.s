@@ -125,6 +125,7 @@
 .equ T_COPYROWS,399
 .equ T_DROPBEFORE,400
 .equ T_CHILDMETA,401
+.equ T_SUMJOBS,402
 .equ T_GLOBAL,402
 .equ T_RECORD,403
 .equ UWORD,2
@@ -310,6 +311,7 @@ keywords:
     keyword T_STORE32,store32
     keyword T_STORE64,store64
     keyword T_SUM64,sum64
+    keyword T_SUMJOBS,sumjobs
     keyword T_SYNC,sync
     .byte 0
 .Lkeys_t:
@@ -713,7 +715,15 @@ task_parse:
     mov rax,[pool_seen]
     test eax,eax
     je 2f
-    cmp eax,7
+    # Sum groups can run without packets. If the task uses either
+    # packet operation it must still provide both producer and drain.
+    cmp eax,8
+    je 2f
+    test eax,8
+    jz 3f
+    and eax,7
+    or eax,1
+3:  cmp eax,7
     jne pool_policy
 2:  mov edi,offset t_symbols
     call t_unwind

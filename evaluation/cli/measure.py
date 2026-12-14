@@ -47,7 +47,7 @@ def prepare():
     for name in ("records", "usage", "lgrep", "lfind"):
         src = "utilities" if name.startswith("l") else "evaluation/cli"
         TOOLS[name] = BASE / name
-        workers = ["--workers"] if name.startswith("l") else []
+        workers = [] if name == "records" else ["--workers"]
         subprocess.run(
             ["./kern", "build", f"{src}/{name}.kn", "--io", *workers, "--opt", "-o", BASE / name],
             check=True,

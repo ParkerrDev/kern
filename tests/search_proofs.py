@@ -19,7 +19,7 @@ PINS = {
     "native/task/workers-aarch64.s": "0029afa867c432ff35ff839c97c1af86d5c70d77092b513bbdec54eaaf52e8d7",
     "native/task/pool-x86_64.s": "7605ac4f619c731c614e387120a60d079ffbe159bbbf1f3d52ddd43a4c324a31",
     "native/task/pool-aarch64.s": "9c20f405c32d53e3227abb40e896ea85dd86da28a673430a2151ff5ada4173f3",
-    "src/task_workers.s": "a16f37c5c83df9143c348d464cdfb04c775d3697117d05b79b01a73f072c218e",
+    "src/task_workers.s": "7d87c8cf7f163b76c6906b90e26a31eb122db07529d14bab76d2b72e2f21fe8e",
     "proofs/BlockSearch.lean": "67c23e87713c8a5d2ad2f5d6cda6a1fb1a3245ec3c853e8963d1299716a2cf7a",
     "proofs/SearchBridge.lean": "5839656c45f80c0edd811603f6802963677255e350296018efbd13d35be297a4",
     "proofs/Search.lean": "88cec3e3f4bb2bf80f9f6a6530ede4558f3fe114590d93a3334e773659c55137",

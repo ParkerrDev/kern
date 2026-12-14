@@ -160,6 +160,9 @@ class Workers(unittest.TestCase):
             self.assertEqual(sorted(self.check(command)),list(b"AB"))
             command = self.build(src.replace("workers(","ordered("),target,compiler=self.work/"kern-cross")
             self.assertEqual(self.check(command),b"AB")
+            reduction = program(job="return n*100+i;", result="number(1,sumjobs(4,job)); return 0;")
+            command = self.build(reduction,target,compiler=self.work/"kern-cross")
+            self.assertEqual(self.check(command),b"401")
             parcels = (ROOT/"examples/pool.kn").read_text().replace(
                 "var origin=i;", "if width!=2 {return 1;} var origin=i;")
             command = self.build(parcels,target,compiler=self.work/"kern-cross")
@@ -246,6 +249,7 @@ class Workers(unittest.TestCase):
 
     def test_killed_child(self):
         self.check_killed_child("workers(4,job)", b"ABCD", 4)
+        self.check_killed_child("sumjobs(4,job)", b"ABCD", 4)
 
     def test_killed_ordered_child(self):
         # Seeing B means the first child has already been drained and

@@ -1,5 +1,6 @@
 """Check real packet copies, rejected operations, group closure and worker failure."""
 from collections import Counter
+import os
 import resource
 import select
 import shutil
@@ -29,12 +30,112 @@ class Pool(unittest.TestCase):
     check = workers.Workers.check
 
     def test_model(self):
+        replay_model(self.work,"JobSum",{
+            "propext, Quot.sound":"inside disjoint exact_sum different_orders unused_slots combine",
+        })
         replay_model(self.work,"Pool",{
             "":"writer_only reader_only claim_exact fits_receiver",
             "propext":"capacity_preserved split_reads chunk_result transfer_result",
             "propext, Quot.sound":"balance no_loss same_multiplicity header_inside headers_separate "
                                   "packets_separate within_map job_fits transfer_bounds packet_roundtrip copy_offsets",
         })
+
+    def test_sumjobs(self):
+        for target in workers.TARGETS:
+            for flags in PROFILES:
+                for n in (1, 2, 3, 16):
+                    source = workers.program(job="return (i+1)*n+4294967296;",
+                                             result=f"number(1,sumjobs({n},job)); return 0;")
+                    value = n*4294967296 + n*n*(n+1)//2
+                    self.assertEqual(self.check(self.build(source,target,flags)),str(value).encode())
+                # A fresh group must never read an earlier group's slots.
+                source = workers.program(job="return i+n;",
+                    result="number(1,sumjobs(4,job)*100+sumjobs(1,job)); return 0;")
+                self.assertEqual(self.check(self.build(source,target,flags)),b"2201")
+                source = workers.program(job="return (n-1)*i*9223372036854775807;",
+                    result="number(1,sumjobs(2,job)); return 0;")
+                self.assertEqual(self.check(self.build(source,target,flags)),b"9223372036854775807")
+
+    def test_sum_failures(self):
+        for target in workers.TARGETS:
+            for flags in PROFILES:
+                for bound, value in (("0","i+n"), ("17","i+n"), ("2","i-n"),
+                                     ("2","4611686018427387904+i/n"), ("2","i+n-3")):
+                    source = workers.program(job="return "+value+";",
+                        result=f"number(1,sumjobs({bound},job)); return 0;")
+                    self.assertEqual(self.check(self.build(source,target,flags),2,workers.TRAP),b"")
+        unavailable = workers.program(job="byte(1,65+i); return n;",
+            result="number(1,sumjobs(2,job)); return 0;")
+        limit = lambda: resource.setrlimit(resource.RLIMIT_NOFILE,(4,4))
+        self.assertEqual(self.check(self.build(unavailable,workers.TARGETS[0]),preexec_fn=limit),b"-1")
+
+    def test_sum_packets(self):
+        task = TASK.replace("return pool(1,job);", "number(1,sumjobs(1,job)); return 0;")
+        task = task.replace("return i/n;", "return 255+i/n;")
+        for target in workers.TARGETS:
+            self.assertEqual(self.check(self.build(task,target)),b"255")
+            pending = task.replace("msg[0]=0;", "if i<n { return 42; } msg[0]=0;")
+            self.assertEqual(self.check(self.build(pending,target),2,workers.TRAP),b"")
+            self.build(task.replace("poll(msg)", "1"),target,error="E93")
+            self.build(task.replace("offer(msg,1)", "1"),target,error="E93")
+            self.build(task,target,("--io",),"E93")
+            self.build(task.replace("sumjobs(1,", "sumjobs(true,"),target,error="E10")
+            simple = workers.program(result="return sumjobs(2,job);")
+            self.build(simple.replace("job(i,n)", "job(i,n:u64)").replace("/n;", "/i64(n);"),
+                       target,error="E94")
+            self.build(simple.replace("return (i+1)/n;", "return sumjobs(n,job)+i;"),target,error="E93")
+
+    def test_disk_totals(self):
+        source = (workers.ROOT/"evaluation/cli/usage.kn").read_text()
+        root = self.work/"input"
+        root.mkdir()
+        (root/"prefix").write_bytes(b"abc")
+        single = root/"single"
+        single.mkdir()
+        (single/"alone").write_bytes(b"1234567")
+        single_total = 10
+        for target in workers.TARGETS:
+            cmd = self.build(source,target,PROFILES[1])
+            self.assertEqual(self.check([*cmd,root]),b"10\n")
+
+        # Two jobs start below a common prefix. The largest branch can
+        # fill every queue slot. Include empty directories and raw bytes.
+        left = single/"left"
+        left.mkdir()
+        (single/"empty").mkdir()
+        expected = single_total
+        for index in range(40):
+            leaf = left/str(index)/"deep"
+            leaf.mkdir(parents=True)
+            width = index**2
+            (leaf/os.fsdecode(b"a\n\xff")).write_bytes(b"x"*width)
+            expected += width
+        with (left/"sparse").open("wb") as stream:
+            expected += stream.truncate(2**32+123)
+        oracle = f"{expected}\n".encode()
+        for target in workers.TARGETS:
+            for flags in PROFILES:
+                cmd = self.build(source,target,flags)
+                self.assertEqual(self.check([*cmd,root]),oracle)
+            # Unknown directory types must still work via childmeta.
+            unknown = source.replace("block[i+18]==4", "block[i+18]==255")
+            self.assertNotEqual(unknown,source)
+            fallback = self.build(unknown,target,PROFILES[1])
+            self.assertEqual(self.check([*fallback,root]),oracle)
+            cmd = self.build(source,target,PROFILES[1])
+            for make in (os.symlink,os.link):
+                link = left/"7"/"bad"
+                make(left/"sparse",link)
+                try:
+                    result = subprocess.run([*cmd,root],capture_output=True,timeout=12)
+                    self.assertNotEqual(result.returncode,0)
+                    self.assertEqual(result.stdout,b"")
+                finally:
+                    link.unlink()
+        cmd = self.build(source,workers.TARGETS[0],PROFILES[1])
+        # Four descriptors leave enough room to walk but no worker gate.
+        limit = lambda: resource.setrlimit(resource.RLIMIT_NOFILE,(4,4))
+        self.assertEqual(self.check([*cmd,root],preexec_fn=limit),oracle)
 
     def test_policy(self):
         cases = (

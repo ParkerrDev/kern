@@ -397,6 +397,8 @@ t_atom:
     je .Lta_builtin
     cmp r12,T_POOL
     je 6f
+    cmp r12,T_SUMJOBS
+    je 6f
     cmp r12,T_WORKERS
     je 6f
     cmp r12,T_ORDERED

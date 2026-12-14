@@ -193,6 +193,27 @@ both between groups and within each group, and swaps the two saved
 widths. Each saved group comes from the original
 input even if it overlaps an interior group.
 
+## Checked worker sums
+
+`sumjobs` uses the pool mapping and its existing launch, join and cleanup paths.
+Each child invokes the callback with the actual group width and its assigned
+index. The [x86-64 adapter](../../src/task_workers.s) copies both arguments
+before calling. The [AArch64 adapter](../aarch64/templates.s) saves the index
+and link register separately from the task argument stack.
+
+A nonnegative result goes into one aligned word at `1024 + 8*index`. Each
+child owns exactly one such word. Unstarted slots in the fresh anonymous
+mapping remain zero. A negative result takes the invalid callback path.
+Only after successful joins does the parent add all 16 words, checking
+signed overflow after each addition. AArch64 uses release stores and
+acquire loads. The x86-64 loop visits slots in reverse order. The final
+packet check and unmap can still reject the result.
+
+[JobSum](../../proofs/JobSum.lean) models disjoint offsets and addition
+of completed nonnegative totals. The proof assumes the supplied list
+represents the finished jobs. It does not verify OS calls, instructions
+or the assignment of input work to those jobs.
+
 ## Worker packets
 
 The first eight bytes of task storage are private to the runtime. In a

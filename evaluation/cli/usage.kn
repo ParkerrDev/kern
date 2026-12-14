@@ -1,17 +1,23 @@
-# Apparent bytes of a tree of ordinary files and directories, no hard links.
+# Apparent bytes of ordinary files on a stable tree without hard links.
 task(1) {
-  buf path[4096];
+  buf path[8192];
   buf stack[4194304];
   buf block[65536];
   words info[10];
   var top;
+  var pending;
+  var floor;
+  var sharing;
   var total;
 
   proc push(n) {
+    if sharing!=0 && top>floor && offer(path,n)!=0 { return 0; }
+    if n+2>len(stack)-top { return 1; }
     copybytes(stack,top,path,0,n);
     stack[top+n]=n%256;
     stack[top+n+1]=n/256;
     top=top+n+2;
+    pending=pending+1;
     return 0;
   }
 
@@ -27,10 +33,17 @@ task(1) {
       let width=last-at;
       if !(block[at]==46 && (width==1 || width==2 && block[at+1]==46)) {
         if n+width>4095 { return 1; }
-        try childmeta(fd,block,at,width,info) else { return 1; }
-        if bit(info[0],61440)==16384 {
+        # An actual no-follow directory open still checks every directory.
+        var directory=block[i+18]==4;
+        if directory {
+          if findbyte(block,at,width,47)!=last { return 1; }
+        } else {
+          try childmeta(fd,block,at,width,info) else { return 1; }
+          directory=bit(info[0],61440)==16384;
+        }
+        if directory {
           copybytes(path,n,block,at,width);
-          push(n+width);
+          if push(n+width)!=0 { return 1; }
         } else {
           if bit(info[0],61440)!=32768 || info[1]!=1 { return 1; }
           total=total+info[4];
@@ -41,27 +54,76 @@ task(1) {
     return 0;
   }
 
-  proc main() {
-    let root=arg(1,path);
-    try meta(path,root,0,info) else { return 1; }
-    if bit(info[0],61440)!=16384 { return 1; }
-    push(root);
-    while top>0 {
-      let n=stack[top-2]+256*stack[top-1];
-      top=top-2-n;
-      copybytes(path,0,stack,top,n);
-      try let fd=dir(path,n,0) else { return 1; }
-      path[n]=47;
-      var more=1;
-      while more==1 {
-        try let size=entries(fd,block) else { return 1; }
-        if size==0 { more=0; } else {
-          if scan(fd,n+1,size)!=0 { return 1; }
-        }
-      }
-      try close(fd) else { return 1; }
+  proc visit(n) {
+    if n<1 || n>4095 { return 1; }
+    try let fd=dir(path,n,0) else { return 1; }
+    path[n]=47;
+    var done=0;
+    var error=0;
+    while done==0 && error==0 {
+      try let size=entries(fd,block) else { return 1; }
+      if size==0 { done=1; } else { error=scan(fd,n+1,size); }
     }
-    number(1,total);
+    try close(fd) else { return 1; }
+    return error;
+  }
+
+  proc previous(end) {
+    return end-2-stack[end-2]-256*stack[end-1];
+  }
+
+  proc nextdir() {
+    let end=top;
+    top=previous(end);
+    pending=pending-1;
+    let n=end-top-2;
+    copybytes(path,0,stack,top,n);
+    return visit(n);
+  }
+
+  # Each job owns a slice of complete directory names. Unused stack
+  # space above the slice is private after the process split.
+  proc subtotal(index,width) {
+    let lo=pending*index/width;
+    let hi=pending*(index+1)/width;
+    while pending>hi { top=previous(top); pending=pending-1; }
+    floor=top;
+    var i=hi;
+    while i>lo { floor=previous(floor); i=i-1; }
+    if width>1 { sharing=1; }
+    var more=1;
+    while more==1 {
+      while top>floor {
+        if nextdir()!=0 { return -1; }
+      }
+      let n=poll(path);
+      if n==0 { more=0; }
+      else {
+        if visit(n)!=0 { return -1; }
+      }
+    }
+    return total;
+  }
+
+  proc main() {
+    var root=arg(1,path);
+    if root>4095 { return 1; }
+    while root>1 && path[root-1]==47 { root=root-1; }
+    if visit(root)!=0 { return 1; }
+    while pending==1 {
+      if nextdir()!=0 { return 1; }
+    }
+    # Root files and any unsplit prefix were already counted once.
+    # Children see only the work that remains in the stack.
+    let prefix=total;
+    total=0;
+    var rest=0;
+    if pending>1 {
+      rest=sumjobs(2,subtotal);
+      if rest<0 { rest=subtotal(0,1); }
+    }
+    if rest<0 { return 1; }
+    number(1,prefix+rest);
     byte(1,10);
     return 0;
   }

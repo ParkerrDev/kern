@@ -62,8 +62,7 @@ def setup(folder, compiler, reference):
     subprocess.run(["cc", "-O2", "evaluation/distance/measure.c", "-o", tools["measure"]], check=True)
     for name, path in sources.items():
         tools[name] = folder / name
-        workers = [] if name == "usage" else ["--workers"]
-        subprocess.run([compiler, "build", path, "--io", *workers, "--opt", "-o", tools[name]], check=True)
+        subprocess.run([compiler, "build", path, "--io", "--workers", "--opt", "-o", tools[name]], check=True)
     pins = {name: reference["tools"][name] for name in TOOLS}
     pins["measure"] = reference["files"]["measure"]
     if any(search.digest(tools[k]) != v for k, v in pins.items()):

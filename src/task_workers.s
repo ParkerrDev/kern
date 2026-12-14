@@ -8,7 +8,7 @@ workers_seen: .quad 0
 pool_capacity:
     error "E75 poll needs a writable buffer of at least 8192 bytes"
 pool_policy:
-    error "E93 pool requires offer and poll in the same task"
+    error "E93 pool needs offer and poll together, sumjobs permits both or neither"
 workers_policy:
     error "E93 worker groups require --io --workers and a group in non-network task main"
 workers_signature:
@@ -45,10 +45,17 @@ t_workers:
     cmp r12,T_ORDERED
     jne 3f
     add qword ptr [stack_budget],64
-3:  cmp r12,T_POOL
+3:  mov r13,[rbx+F_CODE]
+    cmp r12,T_SUMJOBS
+    jne 7f
+    or qword ptr [pool_seen],8
+    add qword ptr [stack_budget],32
+    call t_sum_adapter
+    jmp 8f
+7:  cmp r12,T_POOL
     jne 3f
     or qword ptr [pool_seen],1
-    cmp qword ptr [arm_target],0
+8:  cmp qword ptr [arm_target],0
     jne 5f
     mov esi,offset tx_pool
     mov ecx,tx_pool_end-tx_pool
@@ -76,11 +83,22 @@ t_workers:
     arm TORDERED
     jmp 2f
 3:  arm TWORK
-2:  mov rax,[rbx+F_CODE]
+2:  mov rax,r13
     call t_jump
+    cmp r12,T_SUMJOBS
+    jne 7f
+    cmp qword ptr [arm_target],0
+    jne 8f
+    mov esi,offset tx_sum_merge
+    mov ecx,tx_sum_end-tx_sum_merge
+    call append_code
+    jmp 9f
+8:  arm TSUM_MERGE
+    jmp 9f
+7:
     cmp r12,T_POOL
     jne 6f
-    cmp qword ptr [arm_target],0
+9:  cmp qword ptr [arm_target],0
     jne 4f
     mov esi,offset tx_pool_end
     mov ecx,tx_pool_ops-tx_pool_end
@@ -93,6 +111,57 @@ t_workers:
     call t_reject
     xor eax,eax
     ret
+
+# Reuse the pool's launch gate, exact joins, packet checks and cleanup.
+# The main process jumps over this adapter. Every child enters it once
+# with the usual (index,width) arguments. Return the adapter PC in r13.
+t_sum_adapter:
+    dual JMP,0xe9
+    call t_hole
+    push rax
+    mov r13,[code_end]
+    # x86 copies index then width before the inner call.
+    dual TSUM_ARGS,0xff,0x74,0x24,0x10,0xff,0x74,0x24,0x10
+    mov rax,[rbx+F_CODE]
+    call t_direct_call
+    cmp qword ptr [arm_target],0
+    jne 1f
+    mov esi,offset tx_sum_save
+    mov ecx,tx_sum_merge-tx_sum_save
+    call append_code
+    jmp 2f
+1:  arm TSUM_SAVE
+2:  pop rdi
+    jmp patch
+
+.pushsection .rodata
+tx_sum_save:
+    add rsp,16
+    test rax,rax
+    js 1f
+    mov rcx,[rsp+16]
+    mov rdi,[r15]
+    mov [rdi+1024+rcx*8],rax
+    xor eax,eax
+    ret
+1:  mov eax,2
+    ret
+tx_sum_merge:
+    # Skip failed groups. The fresh shared mapping supplies zeros in
+    # unused slots on a partial launch. Never return a truncated sum.
+    test rax,rax
+    jnz 3f
+    mov rdi,[r15]
+    mov ecx,16
+1:  add rax,[rdi+1016+rcx*8]
+    jo 2f
+    dec ecx
+    jnz 1b
+    jmp 3f
+2:  mov rax,-2
+3:
+tx_sum_end:
+.popsection
 
 # The two operations are emitted at first use behind a jump. Calls use
 # ordinary buffer checks, hidden capacity and the standard adapter ABI.

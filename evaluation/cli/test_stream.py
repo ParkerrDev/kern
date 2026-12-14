@@ -133,7 +133,7 @@ class Stream(unittest.TestCase):
             (root / "child" / "a b").write_bytes(b"abc")
             (root / "f").write_bytes(b"12")
             target = Path(tmp) / "usage"
-            subprocess.run(["./kern", "build", "evaluation/cli/usage.kn", "--io", "--opt", "-o", target],
+            subprocess.run(["./kern", "build", "evaluation/cli/usage.kn", "--io", "--workers", "--opt", "-o", target],
                            check=True)
             self.assertEqual(subprocess.check_output([target, root]), b"5\n")
             link = root / "link"
