@@ -445,6 +445,9 @@ str watch_msg, "E49 watch can fail on a valid execution"
 bad_monitor:
     error "E50 keep and watch require safe runtime code and scalar values"
 monitor_context:
+    # Native monitor failures use a different continuation from KSM1.
+    cmp qword ptr [stream_mode],0
+    jne stream_policy
     cmp qword ptr [ghost],0
     jne bad_monitor
     cmp qword ptr [raw_fn],0

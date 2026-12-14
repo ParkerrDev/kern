@@ -91,6 +91,26 @@ class Lists(unittest.TestCase):
             self.build("list v{4} fn main()={let v=[7,8]; v[1]+v(0)+len(v)+v_count()}", cpu)
             self.verify(cpu, [], 15)
 
+    def test_quoted_bytes(self):
+        text = 'list s{"é #}" 0 // }\n "a\\" 34 -2}'
+        values = [*"é #}".encode(), 0, 97, 92, 34, -2]
+        numbers = "list s{" + " ".join(map(str, values)) + "}"
+        tail = " fn main(i)=if 0<=i<len(s){s[i]}else{-1} law quote()=main(8)==34"
+        for cpu in CPUS:
+            expected = self.build(numbers + tail, cpu)
+            self.assertEqual(self.build(text + tail, cpu), expected)
+            for i, value in enumerate(values):
+                self.verify(cpu, [i], value)
+            self.build('list s{"'+'é'*128+'"} fn main()=s[255]', cpu)
+            self.verify(cpu, [], 169)
+        for body in ('""', '"a"0', '0"a"', '"a""b"'):
+            self.reject("list s{"+body+"}", "E02")
+        self.reject('list s{"'+'a'*255+'é"}', "E01")
+        self.reject('list s{"a\nb"}', "E04")
+        self.src.write_text(text + tail)
+        formatted = run("build/kernfmt", self.src)
+        self.assertEqual(self.build(formatted.decode(), "x86_64"), self.build(numbers + tail, "x86_64"))
+
     def test_errors(self):
         for body in ("", "0 -0", "02", "1,2", "1-2", "1 - 2", "true", "+1", "2*3"):
             self.reject(f"list x{{{body}}} fn main()=0", "E02")

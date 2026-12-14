@@ -32,10 +32,7 @@ STREAM:
 #endif
     sub rsp,8
     stmxcsr [rsp]
-    lea rsi,[rip+Lpayload]
-    lea rdi,[rsi+KERN_BYTES-4]
-    crc32c
-    cmp eax,[rdi]
+#include "../module_crc.inc"
     mov eax,65
     jne Ldone
     mov [r15],rsp
@@ -150,29 +147,7 @@ Linvalid:
     mrs x2,fpsr
     stp x1,x2,[sp,#-16]!
     mov x26,x0
-    adr x1,Lpayload
-    movz w5,#((KERN_BYTES-4) & 65535)
-    movk w5,#((KERN_BYTES-4) >> 16),lsl #16
-    add x5,x1,x5
-    mov w0,#-1
-    movz w4,#0x3b78
-    movk w4,#0x82f6,lsl #16
-Lbyte:
-    ldrb w2,[x1],#1
-    eor w0,w0,w2
-    mov w3,#8
-Lbit:
-    and w2,w0,#1
-    neg w2,w2
-    and w2,w2,w4
-    eor w0,w2,w0,lsr #1
-    subs w3,w3,#1
-    b.ne Lbit
-    cmp x1,x5
-    b.lo Lbyte
-    mvn w0,w0
-    ldr w1,[x5]
-    cmp w0,w1
+#include "../module_crc.inc"
     mov w0,#65
     b.ne Ldone
     mov x28,sp

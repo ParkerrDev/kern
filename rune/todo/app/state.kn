@@ -1,0 +1,244 @@
+list captions {
+  "Write the view" 0 "Run it headless" 0 "Ship it" 0 "Todo " 0
+  "Remove" 0 "Add a todo" 0 "Timed curves" 0
+}
+list starts {0 15 31 39 45 52 63}
+
+fn background()=1184532 # 121314
+fn card()=1842464 # 1c1d20
+fn ink()=15724786 # eff0f2
+fn muted()=10659242 # a2a5aa
+fn track()=2500392 # 262728
+fn off()=3158067 # 303033
+fn blue()=4428535 # 4392f7
+fn on_press()=7186682 # 6da8fa
+fn off_press()=4869201 # 4a4c51
+
+# Persistent task. The host supplies an independent allocation for each window.
+layout Row { id:u32, checked:u32, born:i64 }
+layout Exit { row:Row, top:i64, until:i64 }
+layout Event { op:i32, x:i32, y:i32, animate:i32 }
+layout Info {
+  count:i32, completed:i32, serial:u32, timed:i32, offset:i32, focus:i32,
+  held:i32, hover:i32, pos:i32, velocity:i32, active:i32, result:i32,
+  carry:i32, keyboard:i32
+}
+
+task {
+  buf event:Event[1];
+  buf info:Info[1];
+  buf rows:Row[65536];
+  buf exits:Exit[16];
+  buf canvas[7684];
+  var count;
+  var completed;
+  var serial;
+  var timed;
+  var offset;
+  var focus;
+  var keyboard;
+  var held;
+  var held_key;
+  var hover;
+  var pos;
+  var velocity;
+  var goal_pos;
+  var origin;
+  var bar_frame;
+  var pressed;
+  var size;
+  var press_from;
+  var press_frame;
+  var now;
+  var busy;
+  var cursor;
+  var items;
+
+  proc initialize(mode) {
+    count=3;
+    completed=1;
+    serial=3;
+    timed=mode;
+    offset=0;
+    focus=-1;
+    keyboard=0;
+    held=-1;
+    held_key=-1;
+    hover=0;
+    velocity=0;
+    goal_pos=progress(3,1);
+    pos=goal_pos;
+    origin=pos;
+    bar_frame=15;
+    pressed=-1;
+    size=0;
+    press_from=0;
+    press_frame=15;
+    now=15;
+    busy=0;
+    cursor=0;
+    var i=0;
+    while i<16 {
+      exits[i].until=0;
+      i=i+1;
+    }
+    i=0;
+    while i<3 {
+      rows[i].id=i;
+      rows[i].checked=0;
+      rows[i].born=0;
+      i=i+1;
+    }
+    rows[0].checked=1;
+    return 0;
+  }
+
+  proc identity(slot) {
+    if slot<0 || slot>2*count+1 { return -1; }
+    if slot>=2*count { return -2-slot%2; }
+    return rows[slot/2].id;
+  }
+
+  proc retarget(animate) {
+    let goal=progress(count,completed);
+    if animate==0 {
+      pos=goal;
+      goal_pos=goal;
+      velocity=0;
+      bar_frame=15;
+    } else {
+      if goal!=goal_pos || timed!=0 {
+        origin=pos;
+        goal_pos=goal;
+        bar_frame=0;
+        if timed!=0 { velocity=0; }
+      }
+    }
+    return 0;
+  }
+
+  proc remove_row(i,n,animate) {
+    if animate!=0 && timed!=0 {
+      busy=now+15;
+      exits[cursor].row.id=rows[i].id;
+      exits[cursor].row.checked=rows[i].checked;
+      exits[cursor].top=scene(10,count,offset,i,0,0,0);
+      exits[cursor].until=busy;
+      cursor=(cursor+1)%16;
+    }
+    var j=i;
+    while j<n {
+      rows[j].id=rows[j+1].id;
+      rows[j].checked=rows[j+1].checked;
+      rows[j].born=rows[j+1].born;
+      j=j+1;
+    }
+    return 0;
+  }
+
+  proc activate(slot,animate) {
+    if slot<0 || slot>2*count+1 { return 0; }
+    let i=slot/2;
+    var mark=0;
+    if i<count { mark=rows[i].checked; }
+    # Read every field before committing this edit.
+    let n=model(0,count,completed,serial,timed,slot,mark);
+    if n<0 { return 0; }
+    let done=model(1,count,completed,serial,timed,slot,mark);
+    let next=model(2,count,completed,serial,timed,slot,mark);
+    let mode=model(3,count,completed,serial,timed,slot,mark);
+    let flag=model(4,count,completed,serial,timed,slot,mark);
+    let dest=after_focus(count,slot);
+    var y=scroll(count,offset,n,0);
+    if keyboard!=0 { y=reveal(n,y,dest); }
+    if y<0 || dest<0 || dest>2*n+1 || done<0 || next<0 || mode<0 || flag<0 { return 2; }
+    if n>count {
+      rows[count].id=serial;
+      rows[count].checked=0;
+      rows[count].born=0;
+      if animate!=0 && timed!=0 {
+        rows[count].born=now;
+        busy=now+15;
+      }
+    } else {
+      if n<count { remove_row(i,n,animate); } else {
+        if i<n { rows[i].checked=flag; }
+      }
+    }
+    count=n;
+    completed=done;
+    serial=next;
+    timed=mode;
+    focus=dest;
+    offset=y;
+    return retarget(animate);
+  }
+
+  proc highlight(slot,animate) {
+    hover=0;
+    if slot>=0 { hover=1; pressed=slot; }
+    press_from=size;
+    if animate!=0 && timed!=0 {
+      press_frame=0;
+    } else {
+      press_frame=15;
+      size=hover*10000;
+    }
+    return 0;
+  }
+
+  proc cancel() {
+    held=-1;
+    pressed=-1;
+    press_frame=15;
+    size=0;
+    hover=0;
+    return 0;
+  }
+
+  proc pointer(op,x,y,animate) {
+    let slot=hit(count,offset,x,y);
+    if op==1 {
+      held=slot;
+      held_key=identity(slot);
+      keyboard=0;
+      if slot>=0 { focus=slot; }
+      return highlight(slot,animate);
+    }
+    let dest=release(held,held_key,slot,identity(slot));
+    if op==2 {
+      if held>=0 && ((hover==0 && dest>=0) || (hover!=0 && dest<0)) {
+        highlight(dest,animate);
+      }
+      return 0;
+    }
+    held=-1;
+    highlight(-1,animate);
+    if activate(dest,animate)!=0 { return 2; }
+    if dest>=0 && dest%2==0 { pressed=focus; } else { cancel(); }
+    return 0;
+  }
+
+  proc moving() {
+    if pos!=goal_pos || velocity!=0 || now<busy || press_frame<15 { return 1; }
+    return 0;
+  }
+
+  proc tick() {
+    now=now+1;
+    if pos!=goal_pos || velocity!=0 {
+      if timed!=0 {
+        if bar_frame<15 { bar_frame=bar_frame+1; }
+        pos=tween(14,bar_frame,origin,goal_pos);
+      } else {
+        let p=spring(12,pos,velocity,goal_pos);
+        velocity=spring(13,pos,velocity,goal_pos);
+        pos=p;
+      }
+    }
+    if press_frame<15 {
+      press_frame=press_frame+1;
+      size=tween(18-hover,press_frame,press_from,hover*10000);
+    }
+    return 0;
+  }

@@ -77,7 +77,7 @@ class Streams(unittest.TestCase):
             "task {proc main(){number(1,4);return 0;}}",
             "task {buf b[1];proc main(){return open(b,1);}}",
             "task {buf b[1];proc main(){try let d=open(b,1) else {return 2;}return d;}}",
-            "fn id(x)=x task {proc main(){return id(1);}}",
+            "fn id(x)={keep y=x; y} task {proc main(){return id(1);}}",
         ]:
             self.src.write_text(source)
             with self.subTest(source=source):
@@ -85,6 +85,44 @@ class Streams(unittest.TestCase):
                 self.assertEqual(result.returncode, 1)
                 self.assertIn(b"E70", result.stderr)
                 self.assertEqual(self.out.read_bytes(), b"keep")
+
+    def test_checked_helpers(self):
+        # The list, the callee with a domain and the law are pure. Only
+        # the total entry may cross from task code into that call chain.
+        src = """list prices{8 12 14}
+        fn at(i) req 0<=i<3 = prices[i]
+        fn cost(i) = if 0<=i<3 {at(i)} else {0}
+        fn price(i) = 2*cost(i)
+        law top(i) = price(i)<=28
+        task {
+          buf data[1];
+          proc main() {
+            if read(0,data,0,1)!=1 {return 64;}
+            data[0]=price(data[0]);
+            write(1,data,0,1);
+            return 0;
+          }
+        }"""
+        self.src.write_text(src)
+        for cpu, prefix in (("x86_64", []), ("aarch64", ["qemu-aarch64-static"])):
+            build.build(self.src, self.out, cpu + "-linux")
+            for x, expected in enumerate([16, 24, 28, 0]):
+                result = run(*prefix, self.out, data=bytes([x]))
+                self.assertEqual((result.returncode, result.stdout), (0, bytes([expected])))
+        before = self.out.read_bytes()
+        for text, extra, code in [
+            (src.replace("price(data[0])", "at(data[0])"), [], b"E17"),
+            (src.replace("<=28", "<28"), [], b"E34"),
+            (src.replace("price(data[0])", "cost(data[0])"), [], b"E16"),
+            (src.replace("at(i)}", "at(i+1)}"), [], b"E32"),
+            (src, ["--no-solver"], b"E47"),
+            (src, ["--target", "wasm32"], b"E70"),
+        ]:
+            self.src.write_text(text)
+            rejected = run(KERN, "build", self.src, "--io", "--stream", *extra, "-o", self.out)
+            self.assertEqual(rejected.returncode, 1)
+            self.assertIn(code, rejected.stderr)
+            self.assertEqual(self.out.read_bytes(), before)
 
     def test_module_header(self):
         for cpu in build.CPUS:

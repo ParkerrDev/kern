@@ -24,7 +24,8 @@
 .equ F_LEFT,144
 .equ F_RIGHT,152
 .equ F_NEXT,160
-.equ F_INDEX,168
+.equ F_CALLED,168                 # referenced by an earlier checked runtime call
+.equ F_INDEX,176
 .equ F_TYPES,F_INDEX+IDX_SIZE
 .equ F_BOUND,F_TYPES+32*8
 .equ F_MAX,131072
@@ -331,6 +332,9 @@ begin_frame:
 remember_call:
     cmp qword ptr [ghost],0
     jne 2f
+    # A task can reach earlier helpers through later verified functions.
+    # A reference in a law or precondition does not count.
+    mov qword ptr [rbx+F_CALLED],1
     mov rax,[last_callee]
     test rax,rax
     jz 1f

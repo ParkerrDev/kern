@@ -1,6 +1,6 @@
 # Rune Todo
 
-This port of [Rune's Todo example](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/examples/todo/src/main.rs) runs on Linux, macOS and Windows. Kern computes row changes, hit testing, keyboard focus, scrolling and animation. The hosts store rows and draw a 360 by 240 point scene.
+This port of [Rune's Todo example](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/examples/todo/src/main.rs) runs on Linux, macOS and Windows. Kern computes row changes, hit testing, keyboard focus, scrolling and animation. In the [current source build](app), a Kern task stores the rows and assembles each frame. The platform hosts translate input and paint the resulting 360 by 240 point scene.
 
 <img src="../../docs/todo.png" width="360" height="240" alt="The Linux Todo window starts with one of three tasks checked.">
 
@@ -24,6 +24,8 @@ For display-free checks or a Linux PNG of the timed scene, run these commands.
 
 ## Run on another desktop
 
+Use the [task build instructions](app) for the current source on all six targets. The published kits below preserve the earlier version with row storage and display list construction in C. They serve as the reference for the new task.
+
 Choose a [download](https://parkerrdev.github.io/kern/?program=todo#ports) for x86-64 or ARM64 and compare the ZIP with [SHA256SUMS](../../docs/downloads/todo/SHA256SUMS). These experimental kits are unsigned. Matching a checksum detects a change relative to that list. It cannot establish the publisher's identity.
 
 Extract the archive. In its directory, use Python 3 to check the inputs and run the linked scene without a window. On Linux and macOS the first replay also links the application locally.
@@ -44,7 +46,7 @@ python3 -B -m tools.todo_downloads build/todo --check
 
 The last command compares all six kits with the published archives. The [recorded build](https://github.com/ParkerrDev/kern/actions/runs/49228231673) used Ubuntu 24.04 and LLVM 18. Other toolchains can produce different bytes. The [results](../../docs/todo-replay.json) include the executable sizes after linking on each target. ZIP size, shared libraries and bundle resources are separate. Each CPU uses identical Kern module bytes across the three operating systems.
 
-## What the tests establish
+## What the published kit tests establish
 
 [The Kern function](view.kn) takes an operation and six arguments. For an edit the arguments are row count, completed count, next ID, timing mode, control slot and the selected row's checked bit. Slot `2*i` toggles row `i`, and `2*i+1` removes it. The last pair adds a row and switches timing mode. The host reads all five output fields from the same snapshot before applying an edit.
 
@@ -63,6 +65,6 @@ python3 -B -m rune.todo.reference "$RUNE" "$out/debug/todo"
 
 ## Remaining differences
 
-[GTK](host.c), [AppKit](host.m), [Win32](windows.c), [row storage](scene.h) and [painting](draw.h) remain trusted. Interactive mouse and keyboard checks cover the x86-64 Linux window. Native replay on all six targets runs without a display. Full OS accessibility trees and interactive checks on the other platforms remain open.
+Both versions trust [GTK](host.c), [AppKit](host.m) and [Win32](windows.c). The published kits also trust the C [row storage](scene.h) and [display list](draw.h). Interactive mouse and keyboard checks cover the x86-64 Linux window. The published kits passed native replay on all six targets without a display. The new task still needs that full native replay. Full OS accessibility trees and interactive checks on the other platforms remain open.
 
 The list holds up to 65,536 active rows and stops allocating when the next 32-bit ID reaches 4,294,967,295. Rendering uses whole points and available system fonts. Row positions change immediately. Timed mode retains up to 16 fading exits behind surviving rows and approximates press scaling. Matching the recorded state does not establish pixel or frame equivalence.

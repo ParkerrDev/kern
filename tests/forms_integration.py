@@ -23,6 +23,15 @@ def run(*args, ok=True):
 
 
 class Forms(unittest.TestCase):
+    def test_list_text(self):
+        text = 'list msg{"á #//}" 0 # }\n "x\\" 34 -1} fn main()=msg[0]'
+        cells, tail = source.parse(text)
+        self.assertEqual(cells["msg"].value, (*"á #//}".encode(), 0, 120, 92, 34, -1))
+        self.assertEqual(source.parse(source.lower(cells, tail))[0], cells)
+        for bad in ('""', '"a""b"', '1"a"', '"a"1', '"a\nb"', '"'+'é'*129+'"'):
+            with self.subTest(body=bad), self.assertRaises(ValueError):
+                source.parse("list msg{" + bad + "}")
+
     def test_boundary(self):
         program = 'fn main() = { let n=2; n }'
         assets, rest = source.parse('// forms\ntable t{k\n"one}two\\"{"}\n' + program)

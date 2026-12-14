@@ -99,6 +99,8 @@ Build the [example](../examples/prices.kn) against its [independent specificatio
 
 Declare lists before use. [Tasks](tasks.md#read-immutable-data) can read them with runtime bounds checks. Separate decimal words with whitespace. Zero is written `0`. Keep a minus sign next to its digits. The compiler reserves `prices` and `prices_count` as function names. The forms reader uses the equivalent calls `prices(i)` and `prices_count()`. Local bindings take precedence for brackets and `len`. Lists cannot be moved into variables or modified. They are separate from mathematical sequences.
 
+A nonempty quoted run contributes one integer per source byte. For example, `list label{"OK" 0}` and `list label{79 75 0}` are identical. Write the terminator explicitly if needed. In UTF-8, `"é"` contributes 195 and 169. Backslashes are literal. Use decimal values for a double quote (34) or a control byte such as a newline (10). The 256-element limit applies after expansion.
+
 Both CPU backends check bounds again before indexed loads. The compiler emits each dynamically read list once in the read-only image, and emits no table for proof-only reads. The [Lean model](../proofs/Lists.lean) checks lookup by repeated stores, the unsigned guard, word boundaries and address arithmetic. It assumes correct parsing, instruction semantics and a readable image. Run `make list-test` to replay it alongside executable tests.
 
 ### Native integer tables

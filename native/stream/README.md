@@ -28,7 +28,7 @@ A read on descriptor 0 can return fewer bytes than requested. At EOF it returns 
 
 Returning zero publishes the buffered bytes. Status 1 through 255 discards the output. A checked task fault, invalid return status, excessive input or host I/O error returns 2. A module checksum mismatch returns 65. An OS error during the final write can leave a prefix on the destination. Task execution time is unbounded.
 
-The initial profile accepts procedures, task storage, immutable data, arithmetic, `copybytes`, `read` and `write`. It excludes imported pure functions, argument and file access, formatted output, signal handling, networking, worker pools, raw instructions and optimized task lowering. Verification of [pure desktop modules](../desktop) remains a separate path.
+Native streams accept procedures, task storage, immutable data, arithmetic, `copybytes`, `read`, `write` and [checked pure helpers](../../docs/tasks.md). They exclude `keep`, `watch`, argument and file access, formatted output, signal handling, networking, worker pools, raw instructions and optimized task lowering. Verification of [pure desktop modules](../desktop) remains a separate path.
 
 ## Module and host boundary
 
@@ -50,7 +50,9 @@ The [builder](build.py) compiles trusted source, audits the generated module and
 | 32 | Position-independent code and immutable tables |
 | Final 8 | Four bytes `KRN1` followed by CRC-32C over all preceding bytes |
 
-The [bridge](bridge.S) checks the embedded module before entering it. The first four storage words hold the stack recovery point and the fault, read and write entry addresses. The next six words describe the input and output regions as pointer, limit and cursor triples. Compiled user storage starts at byte 80. Both normal and fault returns restore the saved host stack, nonvolatile registers and floating-point controls. The bridge assumes fresh, disjoint regions with trustworthy sizes and valid addresses.
+The [bridge](bridge.S) checks the embedded module before entering it. The first four storage words hold the stack recovery point and the fault, read and write entry addresses. The next six words describe the input and output regions as pointer, limit and cursor triples. Compiled user storage starts at byte 80. Both normal and fault returns restore the saved host stack, nonvolatile registers and floating-point controls. The bridge assumes disjoint regions with trustworthy sizes and valid addresses. The command-line host allocates fresh storage. An embedding such as [Todo](../../rune/todo/app) can retain the same arena across successful calls to the same module. Start with a zeroed allocation, replace both stream descriptors and reset both cursors before each call. Discard state on failure. A failed task may already have changed its private data.
+
+The [checksum routine](../module_crc.inc) is shared with the desktop bridge. The command-line host uses the portable implementation. Todo enables CPU instructions when supported and checks the full module on every entry. This check covers the embedded bytes. It does not authenticate the host or protect mutable storage.
 
 ## Reproduce the checks
 

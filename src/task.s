@@ -489,12 +489,18 @@ t_helpers:
     jae 5f
     cmp qword ptr [rbx+F_KIND],FN
     jne 4f
-    cmp qword ptr [stream_mode],0
+    cmp qword ptr [wasm_target],0
     jne stream_policy
-    cmp qword ptr [rbx+F_NARROW],0
-    jne task_import
     cmp qword ptr [rbx+F_RAW],0
     jne task_policy
+    cmp qword ptr [rbx+F_NARROW],0
+    je .Lt_export
+    # A checked caller has discharged the precondition. Do not expose
+    # this callee to the task, whose arguments have no such proof.
+    cmp qword ptr [rbx+F_CALLED],0
+    je task_import
+    jmp 4f
+.Lt_export:
     mov rcx,[rbx+F_COUNT]
 2:  test rcx,rcx
     jz 3f
@@ -507,6 +513,8 @@ t_helpers:
 3:  mov rdi,[rbx]
     mov esi,T_PROC
     call t_add
+    mov rcx,[rbx+F_CALLED]
+    mov [rax+T_USED],rcx
     mov rcx,[rbx+F_CODE]
     mov [rax+F_CODE],rcx
     lea rcx,[rbx+F_TYPES]

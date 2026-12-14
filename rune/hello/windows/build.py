@@ -28,7 +28,7 @@ def libraries(work, machine, extra=""):
         yield library
 
 
-def link_host(cpu, work, source, bridge, exe):
+def link_host(cpu, work, source, bridge, exe, *, module="module.kpm"):
     dll_machine, machine = MACHINES[cpu]
     host = work / "windows.obj"
     subprocess.run(["clang", "-target", f"{cpu}-pc-windows-msvc", "-std=c11", "-O2",
@@ -37,7 +37,7 @@ def link_host(cpu, work, source, bridge, exe):
     subprocess.run(["lld-link", f"/machine:{machine}", "/subsystem:windows", "/entry:start",
                     "/nodefaultlib", "/timestamp:0", "/threads:1", "/stack:2097152,1114112",
                     f"/out:{exe}", host, bridge, *libraries(work, dll_machine, source.read_text())], check=True)
-    if exe.read_bytes().count((work / "module.kpm").read_bytes()) != 1:
+    if exe.read_bytes().count((work / module).read_bytes()) != 1:
         raise ValueError("link changed the embedded module")
 
 

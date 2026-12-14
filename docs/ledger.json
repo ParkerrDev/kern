@@ -28122,12 +28122,12 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "a8ad78e2142cb60ea91b256264d93dc887ff1a4ef901676418e0034ad08f92fa"
+      "sha256": "55e60f44d63c240d5ce0ff3fe06a78555dbd711fdd8819f30627cb1f1e760cfc"
     },
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "cc49c8dd8cb9f91f28a52a94e1ab9583f8558177f5aaf507b1120a70b4c461cf"
+      "sha256": "1124f7ecc668b8748ebde3b40e68c59dc5e3f99e7fe90e93c3ba54751bb6f8a9"
     },
     "network": {
       "label": "Transfer client limits",
@@ -30177,7 +30177,7 @@
     "layoutChecker": {
       "label": "Record declarations and reflection",
       "path": "src/layout.s",
-      "sha256": "59174172126206f1ca24beb07cd599ca17a6c94f1ad58ce670653724b81e4827"
+      "sha256": "eb8d0e2f1bf73a27b639d9e98b515a09a784f1230c0967f590b4caa0963b1bd3"
     },
     "layoutNative": {
       "label": "Checked record loads and stores",
@@ -30667,7 +30667,7 @@
     "profileBackend": {
       "label": "Optimized task backend",
       "path": "src/task_opt.s",
-      "sha256": "9d161050332b5a01002bc372c0bf3d40d5840ed4d9651e1a7f2f3b28d7a082c9"
+      "sha256": "37a6d51053dfbe8e7e9e23db86ac0092e8895e2ed78af2e170b7a21a63f09623"
     },
     "profileRun": {
       "label": "Task cases for both profiles",

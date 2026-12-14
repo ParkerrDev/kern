@@ -1,0 +1,85 @@
+  proc update(op,x,y,animate) {
+    if op==0 { return initialize(x); }
+    if op<=3 { return pointer(op,x,y,animate); }
+    if op==4 { return cancel(); }
+    if op==5 {
+      cancel();
+      offset=scroll(count,offset,count,x);
+    }
+    if op==6 {
+      cancel();
+      keyboard=1;
+      if x==0 { return activate(focus,animate); }
+      focus=tab(count,focus,x);
+      offset=reveal(count,offset,focus);
+    }
+    if op==7 {
+      let elapsed=60*x+y;
+      var left=elapsed/1000000;
+      while left>0 && moving()!=0 {
+        tick();
+        left=left-1;
+      }
+      info[0].carry=elapsed%1000000;
+    }
+    if op==8 { info[0].result=hit(count,offset,x,y); }
+    if op==9 { return activate(x,animate); }
+    return 0;
+  }
+
+  # The window needs motion, pointer capture and the tick fraction.
+  # Include a bounded row sample for the original platform self-tests.
+  proc reply() {
+    info[0].count=count;
+    info[0].completed=completed;
+    info[0].serial=serial;
+    info[0].timed=timed;
+    info[0].offset=offset;
+    info[0].focus=focus;
+    info[0].held=held;
+    info[0].hover=hover;
+    info[0].pos=pos;
+    info[0].velocity=velocity;
+    info[0].active=moving();
+    info[0].keyboard=keyboard;
+    write(1,info,0,Info.size);
+    var sample=count;
+    if sample>12 { sample=12; }
+    if sample>0 { write(1,rows,0,sample*Row.size); }
+    return 0;
+  }
+
+  proc dispatch(op,x,y,animate) {
+    if op<0 || op>11 || animate<0 || animate>1 { return 64; }
+    if op==0 {
+      if x<0 || x>1 { return 64; }
+    } else {
+      if now==0 { return 64; }
+    }
+    if op==5 && (x< -3000000 || x>3000000) { return 64; }
+    if op==6 && (x< -1 || x>1) { return 64; }
+    if op==7 && (x<0 || x>1000000 || y<0 || y>=1000000) { return 64; }
+    if op==10 { return draw(); }
+    if op==11 {
+      if count>0 { write(1,rows,0,count*Row.size); }
+      return 0;
+    }
+    info[0].carry=0;
+    info[0].result=-1;
+    let status=update(op,x,y,animate);
+    if status!=0 { return status; }
+    return reply();
+  }
+
+  proc main() {
+    var n=read(0,event,0,Event.size);
+    if n==0 { return 64; }
+    while n>0 {
+      if n!=Event.size { return 64; }
+      let status=dispatch(event[0].op,event[0].x,event[0].y,event[0].animate);
+      if status!=0 { return status; }
+      n=read(0,event,0,Event.size);
+    }
+    return 0;
+  }
+}

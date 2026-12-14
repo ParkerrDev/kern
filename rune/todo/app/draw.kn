@@ -1,0 +1,131 @@
+  # One Canvas item has seven 32-bit fields and 32 bytes for its text.
+  proc emit(kind,x,y,w,h,r,color) {
+    let i=4+60*items;
+    store32(canvas,i,kind);
+    store32(canvas,i+4,bit(x,4294967295));
+    store32(canvas,i+8,bit(y,4294967295));
+    store32(canvas,i+12,w);
+    store32(canvas,i+16,h);
+    store32(canvas,i+20,r);
+    store32(canvas,i+24,color);
+    store64(canvas,i+28,0u);
+    store64(canvas,i+36,0u);
+    store64(canvas,i+44,0u);
+    store64(canvas,i+52,0u);
+    items=items+1;
+    return 0;
+  }
+
+  proc label(kind,x,y,w,color,title,num) {
+    var i=32+60*items;
+    emit(kind,x,y,w,16,0,color);
+    var j=starts[title];
+    while captions[j]!=0 {
+      canvas[i]=captions[j];
+      i=i+1;
+      j=j+1;
+    }
+    if num>0 {
+      var place=1;
+      while place<=num/10 { place=place*10; }
+      while place>0 {
+        canvas[i]=48+num/place%10;
+        i=i+1;
+        place=place/10;
+      }
+    }
+    return 0;
+  }
+
+  proc fade(color,alpha) {
+    var result=0;
+    var shift=0;
+    while shift<24 {
+      let c=bit(shr(color,shift),255);
+      let bg=bit(shr(background(),shift),255);
+      result=result+shl(bg+(c-bg)*alpha/10000,shift);
+      shift=shift+8;
+    }
+    return result;
+  }
+
+  proc draw_row(id,checked,top,alpha,slot) {
+    var title=id;
+    var num=0;
+    if id>=3 { title=3; num=id+1; }
+    var radius=8;
+    var check=off();
+    var color=ink();
+    if checked!=0 { check=blue(); color=muted(); }
+    if slot>=0 && pressed==slot {
+      if timed!=0 && size>=6250 { radius=7; }
+      if size!=0 {
+        check=off_press();
+        if checked!=0 { check=on_press(); }
+      }
+    }
+    emit(0,24,top,312,36,6,fade(card(),alpha));
+    if slot>=0 && keyboard!=0 && focus==slot {
+      emit(0,32,top+6,24,24,12,blue());
+      emit(0,34,top+8,20,20,10,card());
+    }
+    emit(0,44-radius,top+18-radius,2*radius,2*radius,radius,fade(check,alpha));
+    label(1,64,top+10,202,fade(color,alpha),title,num);
+    label(2,278,top+10,46,fade(muted(),alpha),4,0);
+    if slot>=0 && keyboard!=0 && focus==slot+1 {
+      emit(0,278,top+28,46,2,1,blue());
+    }
+    return 0;
+  }
+
+  proc draw_list(bar) {
+    emit(3,24,40,312,149,0,0);
+    var i=0;
+    while i<16 {
+      if exits[i].until>now {
+        let frame=15-(exits[i].until-now);
+        let alpha=tween(16,frame,10000,0);
+        if alpha!=0 {
+          draw_row(exits[i].row.id,exits[i].row.checked,exits[i].top,alpha,-2);
+        }
+      }
+      i=i+1;
+    }
+    i=offset/40;
+    while i<count && 40+40*i-offset<bar-12 {
+      let y=scene(10,count,offset,i,0,0,0);
+      let age=now-rows[i].born;
+      var opacity=10000;
+      if age<15 { opacity=tween(15,age,0,10000); }
+      draw_row(rows[i].id,rows[i].checked,y,opacity,2*i);
+      i=i+1;
+    }
+    emit(4,0,0,0,0,0,0);
+    return 0;
+  }
+
+  proc draw() {
+    items=0;
+    emit(0,0,0,360,240,0,background());
+    emit(0,24,24,312,4,2,track());
+    var width=(pos+500)/1000;
+    if width>312 { width=312; }
+    if width>0 { emit(0,24,24,width,4,2,blue()); }
+    let bar=scene(11,count,0,0,0,0,0);
+    draw_list(bar);
+    var x=24;
+    if pressed==2*count && size>=5000 { x=25; }
+    var add=muted();
+    if count<65536 && serial<4294967295 { add=blue(); }
+    var curves=muted();
+    if timed!=0 { curves=blue(); }
+    label(2,x,bar,63,add,5,0);
+    label(2,258,bar,78,curves,6,0);
+    if keyboard!=0 && focus>=2*count {
+      if focus==2*count { emit(0,24,bar+17,63,2,1,blue()); }
+      else { emit(0,258,bar+17,78,2,1,blue()); }
+    }
+    store32(canvas,0,items);
+    write(1,canvas,0,4+60*items);
+    return 0;
+  }

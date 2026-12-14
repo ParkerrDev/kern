@@ -52,17 +52,36 @@ def _relation(asset):
     raise ValueError("expected a table, query or coordinate source")
 
 
+# Native list quotes are raw byte runs. Table strings have different
+# escaping rules, so skip comments and find the closing brace here.
+LIST_ITEM = re.compile(r'"([^"\x00-\x1f]{1,256})"|0|-?[1-9][0-9]{0,18}')
+LIST_SPACE = re.compile(r'(?:[ \t\r\n]+|(?:#|//)[^\n]*)+')
+
+
+def _list(text, pos):
+    values = []
+    while True:
+        space = LIST_SPACE.match(text, pos)
+        if space:
+            pos = space.end()
+        if text.startswith("}", pos) and values:
+            return tuple(values), pos
+        item = LIST_ITEM.match(text, pos)
+        if not item or (values and not space):
+            raise ValueError("expected a separated integer or quoted byte run")
+        if item[1] is None:
+            value = int(item[0])
+            if not -(1 << 63) <= value < (1 << 63):
+                raise ValueError("list value outside signed 64 bits")
+            values.append(value)
+        else:
+            values.extend(item[1].encode("utf-8"))
+        if len(values) > MAX_SLOTS:
+            raise ValueError("expected 1 to 256 list elements")
+        pos = item.end()
+
+
 def _parse(kind, body, assets):
-    if kind == "list":
-        words = body.split(maxsplit=MAX_SLOTS)
-        if not 1 <= len(words) <= MAX_SLOTS:
-            raise ValueError("expected 1 to 256 integers")
-        if any(len(word) > 20 or not table.NUMBER.fullmatch(word) for word in words):
-            raise ValueError("invalid integer list")
-        values = tuple(map(int, words))
-        if any(not -(1 << 63) <= n < (1 << 63) for n in values):
-            raise ValueError("list value outside signed 64 bits")
-        return values
     profile = {"solid": EXTRUSION, "path": TRACE}.get(kind)
     if profile and (match := profile.fullmatch(body)):
         source = assets.get(match[1])
@@ -101,9 +120,13 @@ def parse(text):
         try:
             if len(assets) >= MAX_FORMS or name in assets:
                 raise ValueError("too many forms or duplicate name")
-            end = _end(text, match.end())
-            body = text[match.end():end].strip(" \r\n\t")
-            value = _parse(kind, body, assets)
+            if kind == "list":
+                value, end = _list(text, match.end())
+                body = ""
+            else:
+                end = _end(text, match.end())
+                body = text[match.end():end].strip(" \r\n\t")
+                value = _parse(kind, body, assets)
             if isinstance(value, table.Table):
                 cells += len(value.columns)*len(value.rows)
                 if cells > table.MAX_CELLS:

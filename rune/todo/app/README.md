@@ -1,0 +1,54 @@
+# Todo in a Kern task
+
+A click enters Kern as four integers. [State](state.kn) applies the edit to a keyed list, [drawing](draw.kn) prepares a frame and [events](events.kn) writes the reply. GTK, AppKit and Win32 still own the window, input devices, clock, fonts and painting. Each window has a separate task allocation.
+
+## Build and run
+
+For a local x86-64 Linux build, follow [Try it](../README.md#try-it). To prepare all six targets from x86-64 Linux, install the compiler prerequisites, Clang, lld-link and llvm-dlltool. Run these commands from the repository root with a fresh output directory.
+
+```sh
+make solver cross
+python3 -B -m rune.todo.app.build -o build/todo-app
+```
+
+For one target, append an option such as `--target aarch64-macos`. Copy the corresponding directory to the target machine. Use a trusted copy. The input hashes detect changes relative to the included manifest. The kits are unsigned.
+
+| Platform | Run the scene tests without a display | Launch |
+| --- | --- | --- |
+| Linux with Clang, pkg-config and GTK 4 development files | `python3 -B replay.py` | `./todo` |
+| macOS with Xcode command line tools | `python3 -B replay.py` | `open Todo.app` |
+| Windows | `python -B replay.py` | `.\Todo.exe` |
+
+The first replay links the application on Linux and macOS. Windows includes the linked executable. Replay checks that the executable contains one exact copy of the task and runs the [scene tests](../selftest.h).
+
+## What crosses the boundary
+
+The [adapter](draw.h) sends one event per call to the [native stream bridge](../../../native/stream). It resets the descriptors and retains the task data between successful calls. The same module can read a sequence of events in one call. Each request has four little-endian 32-bit signed words `op x y animate`. Set unused fields to zero and choose 0 or 1 for animation. Initialize before any other event.
+
+| Operation | Input |
+| --- | --- |
+| 0 | Initial mode in x, 0 for spring or 1 for timed |
+| 1, 2, 3 | Press, drag or release at (x, y) |
+| 4 | Cancel the press |
+| 5 | Scroll by x points, up to 3,000,000 in either direction |
+| 6 | Move keyboard focus by x, either -1 or 1, or activate with 0 |
+| 7 | Advance by x microseconds (0 to 1,000,000) with fractional tick remainder y (0 to 999,999) |
+| 8 | Hit test at (x, y) |
+| 9 | Activate control x |
+| 10 | Request the drawing commands |
+| 11 | Read all active rows |
+
+Operations 0 through 9 return the 56-byte `Info` record and the first 12 rows or fewer. The [layouts](state.kn) specify every field. Each row takes 16 bytes. Operation 10 returns a 32-bit count and up to 128 commands of 60 bytes each. Operation 11 returns exactly the active rows, without a header. An invalid operation, truncated event or out-of-range mode returns status 64. Discard the allocation and output on failure.
+
+## Checks and limits
+
+```sh
+python3 -B -m unittest rune.todo.test_app rune.todo.test_todo
+.venv/bin/python -B -m bench.todo_text --check
+```
+
+The local suite uses GTK 4, Unicorn and qemu-aarch64-static. The [comparison](../test_app.py) links the original x86-64 Linux kit to a reference driver. Both Linux task builds matched its 1,180,804 reply bytes over 2,114 requests, including 750 frames. On x86-64 Linux the suite compares both initial PNGs against the published kit using the same GTK build and fonts. A separate test fills all 65,536 rows and checks one additional insertion. Tests also exercise both Windows executables and both macOS bridges under emulation. The [workflow](../../../.github/workflows/todo.yml) runs the linked applications on each native platform. Native results from the earlier kits apply only to those kits.
+
+The [builder](build.py) checks the [pure model](../view.kn) against its external specification and [interaction laws](../interaction.laws.kn) on each CPU. It renames that entry to `scene`, compiles the same functions and laws with the task and audits the emitted KSM1 module. The independent [machine code checks](../../../docs/program-replay.md#todo-focus-and-selection) cover the published KPM1 modules. The new mutable storage, event loop, KSM1 bytes and platform hosts still require independent proofs.
+
+The [token comparison](../../../docs/todo-text.csv) uses tiktoken 0.14.0 and checks that decimal and quoted captions produce identical module bytes on each CPU. With `o200k_base`, the caption list shrank from 160 to 52 tokens. The whole program went from 6,555 to 6,447 tokens. These are source counts for this app. They exclude prompts, retries and tool output.

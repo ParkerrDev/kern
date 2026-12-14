@@ -42,9 +42,30 @@ list_declaration:
 .Llist_element:
     cmp r12d,256
     jae large
+    cmp qword ptr [tok],STRING
+    je .Llist_text
     call list_number
     call list_store
     inc r12
+    jmp .Llist_more
+.Llist_text:
+    # Quote a run of byte values. The literal reader is also used by
+    # decimal elements so proofs and both CPUs see the same list.
+    call list_separator
+    mov r14,[lexeme]
+    cmp byte ptr [r14],0
+    je list_syntax
+1:  cmp r12d,256
+    jae large
+    movzx eax,byte ptr [r14]
+    call literal_value
+    call list_store
+    inc r12
+    inc r14
+    cmp byte ptr [r14],0
+    jne 1b
+    call next
+.Llist_more:
     cmp qword ptr [tok],125
     jne .Llist_element
     call next
@@ -93,16 +114,20 @@ list_number:
     jne 2f
     cmp byte ptr [rax+1],0
     jne list_syntax
-2:  mov rax,[cursor]
+2:  call list_separator
+    jmp number
+list_separator:
+    mov rax,[cursor]
     cmp byte ptr [rax],32
-    jbe number
+    jbe 1f
     cmp byte ptr [rax],'}'
-    je number
+    je 1f
     cmp byte ptr [rax],'#'
-    je number
+    je 1f
     cmp word ptr [rax],0x2f2f
-    je number
+    je 1f
     jmp list_syntax
+1:  ret
 list_store:
     mov rdx,[rax]
     mov [list_terms+r12*8],rdx
