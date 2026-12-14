@@ -113,6 +113,17 @@
               <svg class="i down"><use href="#arrow"/></svg>
             </div>
           </div>
+          <div id="pair-encoding-options" hidden>
+            <label for="pair-encoding">Tokenizer</label>
+            <div class="selectbox">
+              <select id="pair-encoding">
+                <option value="o200k_base">o200k_base</option>
+                <option value="cl100k_base">cl100k_base</option>
+                <option value="p50k_base">p50k_base</option>
+              </select>
+              <svg class="i down"><use href="#arrow"/></svg>
+            </div>
+          </div>
           <div id="pair-options" hidden>
             <label for="pair-measure">Command-line measure</label>
             <div class="selectbox">
@@ -145,7 +156,7 @@
         <section id="leaderboard" aria-labelledby="rank-title">
           <div class="label">Overall results</div>
           <h2 id="rank-title">Leaderboard.</h2>
-          <p>Higher scores mean more wins on shared tests. Each language has a different mix of results.</p>
+          <p>Higher scores mean more wins on shared tests. Each language has a different mix of results. Rankings use o200k_base for source tokens.</p>
           <label for="objective">Rank by</label>
           <select id="objective"><option value="all">All objectives</option></select>
           <table id="ranking" aria-labelledby="rank-title">
@@ -310,6 +321,17 @@
             </select>
             <svg class="i down"><use href="#arrow"/></svg>
           </div>
+          <div id="encoding-options" hidden>
+            <label for="encoding">Tokenizer</label>
+            <div class="selectbox">
+              <select id="encoding">
+                <option value="o200k_base">o200k_base</option>
+                <option value="cl100k_base">cl100k_base</option>
+                <option value="p50k_base">p50k_base</option>
+              </select>
+              <svg class="i down"><use href="#arrow"/></svg>
+            </div>
+          </div>
           <div id="program-task-options" hidden>
             <label for="program-task">Program</label>
             <div class="selectbox">
@@ -383,6 +405,7 @@
           </div>
           <a id="scan-download" class="textlink" href="scan-batches.csv" download hidden>Download byte searches (CSV)<svg class="i"><use href="#external"/></svg></a>
           <p id="method"></p>
+          <p class="caption" id="recount" hidden>The same three programs take 38 tokens in Kern and 39 in Julia with o200k_base. Julia uses fewer with both other tokenizers. <a href="tokenizers.csv" download>Download counts (CSV)</a></p>
           <a class="textlink" id="method-link" href="https://github.com/ParkerrDev/kern/blob/master/docs/tokens.md">Method and raw data<svg class="i"><use href="#external"/></svg></a>
         </div>
         <div class="plot">

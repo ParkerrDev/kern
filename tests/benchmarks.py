@@ -164,6 +164,30 @@ class Pilot(unittest.TestCase):
                 self.assertEqual(score(list(row["tasks"].values())),
                                  {key: value for key, value in row.items() if key != "tasks"})
 
+    def test_tokenizer_recount(self):
+        import recount
+        page = Page()
+        page.feed(Path("docs/index.html").read_text())
+        for menu in ("encoding", "pair-encoding"):
+            self.assertEqual(tuple(page.options[menu]), recount.ENCODINGS)
+        self.assertIn("tokenizers.csv", page.links)
+        self.assertEqual(recount.REPORT.read_bytes(), recount.recount().encode())
+        data = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        self.assertEqual(recount.charts(data["metrics"]), data["tokenizers"])
+        for name, rows in {"o200k_base": data["metrics"], **data["tokenizers"]}.items():
+            self.assertEqual(set(rows), set(data["metrics"]))
+            first = min(rows, key=lambda label: rows[label]["program"])
+            self.assertEqual(first, "Kern" if name == "o200k_base" else "Julia")
+            with recount.REPORT.open() as table:
+                records = [r for r in csv.DictReader(table) if r["encoding"] == name]
+            for label, summary in rows.items():
+                trials = [dict(source=int(r["source_tokens"]), brief=int(r["brief_tokens"]), passed=True)
+                          for r in records if r["implementation"] == label]
+                self.assertEqual(len(trials), 3)
+                costs = score(trials)
+                for key in ("program", "task", "result"):
+                    self.assertEqual(summary[key], costs[key])
+
     def test_induction(self):
         sys.path.insert(0, ".")
         self.addCleanup(sys.path.pop, 0)

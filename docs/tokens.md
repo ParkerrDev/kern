@@ -29,9 +29,28 @@ This is a comparison of three small submissions per language. It has no model us
 | [ASM x86-64](../bench/median.s) | 138 | 243 | 201 | 194.0 | 231.7 | 231.7 | 3/3 |
 | [Bend](../bench/median.bend) | 255 | 198 | 199 | 217.3 | 255.0 | 255.0 | 3/3 |
 
-The three plain Kern files totaled 38 tokens, one fewer than Julia. Kern used fewer on clamp. Julia used fewer on median and between. The difference is sensitive to formatting and the choice of these three small programs. Adding the separate Kern laws raises the total to 122. Only the Strict row includes those laws.
+With o200k_base the three plain Kern files totaled 38 tokens, one fewer than Julia. Kern used fewer on clamp. Julia used fewer on median and between. The difference is sensitive to formatting and the choice of these three small programs. Adding the separate Kern laws raises the total to 122. Only the Strict row includes those laws.
 
 We used the public tasks while developing the language. The original [clamp](../bench/clamp.kn), [median](../bench/median.kn) and [interval check](../bench/between.kn) totaled 56 tokens. The [previous pilot](https://github.com/ParkerrDev/kern/blob/0cf8ef9/docs/tokens.md) used 47. The latest version uses [checked bounds](../bench/compact/clamp.kn) and an [explicit Boolean conversion](../bench/compact/between.kn). Each has the same external law as its original. We reran all 112 cases for each Kern row and kept the recorded peer submissions and outcomes. The [five-program study](compact.json) separately compares the original and shorter forms on two CPU targets.
+
+## How the tokenizer changes the result
+
+The one-token lead depends on the tokenizer. Each column below counts exactly the same files. Each number is the total across the three programs, excluding the briefs. Kern strict also includes the three external law files.
+
+| Tokenizer | Kern | Julia | Python | Kern strict |
+| --- | ---: | ---: | ---: | ---: |
+| [o200k_base](https://parkerrdev.github.io/kern/?compare=Julia#compare) | 38 | 39 | 64 | 122 |
+| [cl100k_base](https://parkerrdev.github.io/kern/?compare=Julia&encoding=cl100k_base#compare) | 38 | 37 | 64 | 122 |
+| [p50k_base](https://parkerrdev.github.io/kern/?compare=Julia&encoding=p50k_base#compare) | 55 | 49 | 85 | 163 |
+
+[Download all counts](tokenizers.csv) for 24 submissions per task. The site lets you switch tokenizers in the direct comparison and program chart. The leaderboard and other studies keep their original counts. Tokenizers split the same text into different units. These are alternative measurements of the same 72 submissions, so they do not increase the number of tasks tested.
+
+The [recount script](../bench/recount.py) verifies each file hash, recounts the shared briefs and reuses the original execution verdicts. The first run may download the vocabularies. Compare the output with the published data from the project root.
+
+```sh
+uv run --no-project --with tiktoken==0.14.0 python bench/recount.py > build/recount.csv
+cmp docs/tokenizers.csv build/recount.csv
+```
 
 ## Reproduction
 

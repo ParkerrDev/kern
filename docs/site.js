@@ -228,9 +228,20 @@ function showCPU(choice) {
   plotWalks(rows, $("bars"), family, "µs");
 }
 
+const requestedEncoding = new URLSearchParams(location.search).get("encoding");
+if (Object.hasOwn(kernData.tokenizers, requestedEncoding)) {
+  $("encoding").value = requestedEncoding;
+  $("metric").value = "program";
+}
+
+function tokenScores() {
+  return kernData.tokenizers[$("encoding").value] || kernData.metrics;
+}
+
 function showMetric() {
   const choice = $("metric").value;
   const task = $("program-task");
+  $("encoding-options").hidden = $("recount").hidden = measures[choice]?.[0] !== "";
   const physical = ["build", "process", "bytes", "rss"].includes(choice);
   $("program-task-options").hidden = !physical;
   const runs = physical && kernData.matched[task.value];
@@ -270,7 +281,7 @@ function showMetric() {
   const [unit, decimals, description] = (tools ? utilityMeasures : measures)[metric];
   const tokens = unit === "";
   const format = new Intl.NumberFormat("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-  const rows = Object.entries(sweep ? limits : (tools || runs || kernData.metrics))
+  const rows = Object.entries(sweep ? limits : (tools || runs || (tokens ? tokenScores() : kernData.metrics)))
     .filter(([, scores]) => Number.isFinite(scores[metric]));
   if (!sweep) rows.sort((a, b) => a[1][metric] - b[1][metric]);
   const max = Math.max(...rows.map(([, scores]) => scores[metric]));
@@ -310,7 +321,7 @@ function showMetric() {
     return;
   }
   $("scope").textContent = tokens
-    ? "o200k_base · Three small CLI tasks, 112 cases per implementation. Counts submitted text only. No model usage logs."
+    ? $("encoding").value + " · Three small CLI tasks, 112 cases per implementation. Counts submitted text only. No model usage logs."
     : "Clamp only · Intel Core i9-14900HX · Linux x86-64. Strict uses a longer clamp with contracts. " +
       (metric === "build" || metric === "bytes" ? "Interpreted scripts have no separate build or executable." : "");
 }

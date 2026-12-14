@@ -11,7 +11,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from bench import matched
+from bench import matched, recount
 from evaluation.blood import frontier, sharing, search_limits, widths, workers
 from evaluation.cli.site import summarize as cli_results
 from evaluation.proof_tasks import addition, list_cost, set_cost
@@ -426,6 +426,7 @@ def main():
               "cpu": cpu, "decimal": fields, "queries": queries, "sorting": sorting,
               "scans": scans, "comparisons": comparisons,
               "limits": limits, "walks": traversal_times(), "pairedTimes": paired_times(utilities)}
+    result["tokenizers"] = recount.charts(result["metrics"])
     result["cli"], cli_table = cli_results(utilities)
     result["compact"] = {}
     for task, row in json.loads(Path("docs/compact.json").read_bytes())["programs"].items():

@@ -5791,6 +5791,396 @@ const kernData = {
       }
     }
   },
+  "tokenizers": {
+    "cl100k_base": {
+      "Kern": {
+        "clamp": 12,
+        "median": 12,
+        "between": 14,
+        "program": 12.666666666666666,
+        "task": 50.333333333333336,
+        "result": 50.333333333333336
+      },
+      "C": {
+        "clamp": 111,
+        "median": 109,
+        "between": 81,
+        "program": 100.33333333333333,
+        "task": 138.0,
+        "result": 138.0
+      },
+      "C++": {
+        "clamp": 125,
+        "median": 102,
+        "between": 87,
+        "program": 104.66666666666667,
+        "task": 142.33333333333334,
+        "result": 142.33333333333334
+      },
+      "Rust": {
+        "clamp": 96,
+        "median": 130,
+        "between": 133,
+        "program": 119.66666666666667,
+        "task": 157.33333333333334,
+        "result": 157.33333333333334
+      },
+      "Strict": {
+        "clamp": 43,
+        "median": 36,
+        "between": 43,
+        "program": 40.666666666666664,
+        "task": 78.33333333333333,
+        "result": 78.33333333333333
+      },
+      "Bend": {
+        "clamp": 254,
+        "median": 197,
+        "between": 198,
+        "program": 216.33333333333334,
+        "task": 254.0,
+        "result": 254.0
+      },
+      "Go": {
+        "clamp": 80,
+        "median": 86,
+        "between": 97,
+        "program": 87.66666666666667,
+        "task": 125.33333333333333,
+        "result": 125.33333333333333
+      },
+      "Lean": {
+        "clamp": 58,
+        "median": 63,
+        "between": 63,
+        "program": 61.333333333333336,
+        "task": 99.0,
+        "result": 99.0
+      },
+      "Swift": {
+        "clamp": 42,
+        "median": 22,
+        "between": 50,
+        "program": 38.0,
+        "task": 75.66666666666667,
+        "result": 75.66666666666667
+      },
+      "Zig": {
+        "clamp": 130,
+        "median": 162,
+        "between": 156,
+        "program": 149.33333333333334,
+        "task": 187.0,
+        "result": 187.0
+      },
+      "Zero": {
+        "clamp": 115,
+        "median": 231,
+        "between": 169,
+        "program": 171.66666666666666,
+        "task": 209.33333333333334,
+        "result": 209.33333333333334
+      },
+      "Python": {
+        "clamp": 22,
+        "median": 17,
+        "between": 25,
+        "program": 21.333333333333332,
+        "task": 59.0,
+        "result": 59.0
+      },
+      "Ruby": {
+        "clamp": 18,
+        "median": 12,
+        "between": 28,
+        "program": 19.333333333333332,
+        "task": 57.0,
+        "result": 57.0
+      },
+      "Lua": {
+        "clamp": 25,
+        "median": 30,
+        "between": 37,
+        "program": 30.666666666666668,
+        "task": 68.33333333333333,
+        "result": 68.33333333333333
+      },
+      "ASM x86-64": {
+        "clamp": 138,
+        "median": 243,
+        "between": 201,
+        "program": 194.0,
+        "task": 231.66666666666666,
+        "result": 231.66666666666666
+      },
+      "Cobalt": {
+        "clamp": 146,
+        "median": 188,
+        "between": 125,
+        "program": 153.0,
+        "task": 190.66666666666666,
+        "result": 190.66666666666666
+      },
+      "D": {
+        "clamp": 28,
+        "median": 30,
+        "between": 34,
+        "program": 30.666666666666668,
+        "task": 68.33333333333333,
+        "result": 68.33333333333333
+      },
+      "Dart": {
+        "clamp": 23,
+        "median": 24,
+        "between": 42,
+        "program": 29.666666666666668,
+        "task": 67.33333333333333,
+        "result": 67.33333333333333
+      },
+      "Elixir": {
+        "clamp": 24,
+        "median": 27,
+        "between": 38,
+        "program": 29.666666666666668,
+        "task": 67.33333333333333,
+        "result": 67.33333333333333
+      },
+      "Haskell": {
+        "clamp": 32,
+        "median": 34,
+        "between": 38,
+        "program": 34.666666666666664,
+        "task": 72.33333333333333,
+        "result": 72.33333333333333
+      },
+      "HolyC": {
+        "clamp": 63,
+        "median": 98,
+        "between": 59,
+        "program": 73.33333333333333,
+        "task": 111.0,
+        "result": 111.0
+      },
+      "Julia": {
+        "clamp": 16,
+        "median": 10,
+        "between": 11,
+        "program": 12.333333333333334,
+        "task": 50.0,
+        "result": 50.0
+      },
+      "Mojo": {
+        "clamp": 27,
+        "median": 60,
+        "between": 60,
+        "program": 49.0,
+        "task": 86.66666666666667,
+        "result": 86.66666666666667
+      },
+      "R": {
+        "clamp": 25,
+        "median": 19,
+        "between": 22,
+        "program": 22.0,
+        "task": 59.666666666666664,
+        "result": 59.666666666666664
+      }
+    },
+    "p50k_base": {
+      "Kern": {
+        "clamp": 15,
+        "median": 19,
+        "between": 21,
+        "program": 18.333333333333332,
+        "task": 54.333333333333336,
+        "result": 54.333333333333336
+      },
+      "C": {
+        "clamp": 135,
+        "median": 137,
+        "between": 108,
+        "program": 126.66666666666667,
+        "task": 162.66666666666666,
+        "result": 162.66666666666666
+      },
+      "C++": {
+        "clamp": 157,
+        "median": 136,
+        "between": 114,
+        "program": 135.66666666666666,
+        "task": 171.66666666666666,
+        "result": 171.66666666666666
+      },
+      "Rust": {
+        "clamp": 124,
+        "median": 167,
+        "between": 165,
+        "program": 152.0,
+        "task": 188.0,
+        "result": 188.0
+      },
+      "Strict": {
+        "clamp": 48,
+        "median": 57,
+        "between": 58,
+        "program": 54.333333333333336,
+        "task": 90.33333333333333,
+        "result": 90.33333333333333
+      },
+      "Bend": {
+        "clamp": 319,
+        "median": 252,
+        "between": 257,
+        "program": 276.0,
+        "task": 312.0,
+        "result": 312.0
+      },
+      "Go": {
+        "clamp": 118,
+        "median": 141,
+        "between": 156,
+        "program": 138.33333333333334,
+        "task": 174.33333333333334,
+        "result": 174.33333333333334
+      },
+      "Lean": {
+        "clamp": 58,
+        "median": 66,
+        "between": 65,
+        "program": 63.0,
+        "task": 99.0,
+        "result": 99.0
+      },
+      "Swift": {
+        "clamp": 54,
+        "median": 33,
+        "between": 57,
+        "program": 48.0,
+        "task": 84.0,
+        "result": 84.0
+      },
+      "Zig": {
+        "clamp": 154,
+        "median": 191,
+        "between": 183,
+        "program": 176.0,
+        "task": 212.0,
+        "result": 212.0
+      },
+      "Zero": {
+        "clamp": 159,
+        "median": 313,
+        "between": 227,
+        "program": 233.0,
+        "task": 269.0,
+        "result": 269.0
+      },
+      "Python": {
+        "clamp": 28,
+        "median": 24,
+        "between": 33,
+        "program": 28.333333333333332,
+        "task": 64.33333333333333,
+        "result": 64.33333333333333
+      },
+      "Ruby": {
+        "clamp": 22,
+        "median": 17,
+        "between": 33,
+        "program": 24.0,
+        "task": 60.0,
+        "result": 60.0
+      },
+      "Lua": {
+        "clamp": 33,
+        "median": 41,
+        "between": 44,
+        "program": 39.333333333333336,
+        "task": 75.33333333333333,
+        "result": 75.33333333333333
+      },
+      "ASM x86-64": {
+        "clamp": 164,
+        "median": 275,
+        "between": 235,
+        "program": 224.66666666666666,
+        "task": 260.6666666666667,
+        "result": 260.6666666666667
+      },
+      "Cobalt": {
+        "clamp": 165,
+        "median": 219,
+        "between": 150,
+        "program": 178.0,
+        "task": 214.0,
+        "result": 214.0
+      },
+      "D": {
+        "clamp": 35,
+        "median": 39,
+        "between": 41,
+        "program": 38.333333333333336,
+        "task": 74.33333333333333,
+        "result": 74.33333333333333
+      },
+      "Dart": {
+        "clamp": 32,
+        "median": 34,
+        "between": 51,
+        "program": 39.0,
+        "task": 75.0,
+        "result": 75.0
+      },
+      "Elixir": {
+        "clamp": 37,
+        "median": 44,
+        "between": 51,
+        "program": 44.0,
+        "task": 80.0,
+        "result": 80.0
+      },
+      "Haskell": {
+        "clamp": 32,
+        "median": 38,
+        "between": 45,
+        "program": 38.333333333333336,
+        "task": 74.33333333333333,
+        "result": 74.33333333333333
+      },
+      "HolyC": {
+        "clamp": 73,
+        "median": 119,
+        "between": 77,
+        "program": 89.66666666666667,
+        "task": 125.66666666666667,
+        "result": 125.66666666666667
+      },
+      "Julia": {
+        "clamp": 19,
+        "median": 15,
+        "between": 15,
+        "program": 16.333333333333332,
+        "task": 52.333333333333336,
+        "result": 52.333333333333336
+      },
+      "Mojo": {
+        "clamp": 36,
+        "median": 78,
+        "between": 72,
+        "program": 62.0,
+        "task": 98.0,
+        "result": 98.0
+      },
+      "R": {
+        "clamp": 33,
+        "median": 28,
+        "between": 34,
+        "program": 31.666666666666668,
+        "task": 67.66666666666667,
+        "result": 67.66666666666667
+      }
+    }
+  },
   "cli": {
     "sum": {
       "Kern": {

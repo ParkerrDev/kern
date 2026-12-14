@@ -196,7 +196,9 @@
     const name = peer.value;
     for (const button of shortcuts.children) button.setAttribute("aria-pressed", button.value === name);
     for (const link of directory.children) link.setAttribute("aria-current", link.dataset.name === name);
-    const scores = kernData.metrics[name];
+    const counts = tokenScores();
+    const scores = counts[name];
+    $("pair-encoding-options").hidden = !scores;
     const runs = kernData.matched[program.value];
     const hasRun = Object.hasOwn(runs, name);
     $("pair-task-options").hidden = !hasRun;
@@ -211,7 +213,7 @@
         ["rss", "Clamp memory"], ["bytes", "Clamp binary"]]) {
         const [unit, digits] = measures[key];
         const recent = unit && hasRun;
-        const data = recent ? runs : kernData.metrics;
+        const data = recent ? runs : unit ? kernData.metrics : counts;
         const guide = recent ? "measurements.md#three-programs" :
           unit ? "measurements.md#original-clamp-benchmark-pilot" : "tokens.md";
         const title = recent ? label.replace("Clamp", program.selectedOptions[0].text) : label;
@@ -220,14 +222,14 @@
       }
       if (hasRun) {
         add(program.selectedOptions[0].text + " tokens", "https://github.com/ParkerrDev/kern/blob/master/docs/tokens.md",
-          kernData.metrics.Kern[program.value], scores[program.value], "", 0);
+          counts.Kern[program.value], scores[program.value], "", 0);
         notes.push("Memory is sampled at the first output write.");
         if (name === "C") notes.push("C uses GCC. See More benchmarks for Clang.");
         if (name === "ASM x86-64") notes.push("Assembly calls libc for input and output.");
       }
       if (name === "Cobalt") notes.push("Cobalt uses co 0.7.1 with LLVM 16.");
       if (name === "HolyC") notes.push("HolyC uses the Linux hcc port.");
-      notes.push("Both submissions passed all 112 cases across three programs. Task and pass counts include the brief. Prompts beyond that brief and agent retries were unmeasured.");
+      notes.push($("encoding").value + " counts source tokens. Both submissions passed all 112 cases across three programs. Task and pass counts include the brief. Prompts beyond that brief and agent retries were unmeasured.");
     }
     if (covered.Proofs.has(name)) {
       for (const [key, file, label] of proofs) {
@@ -277,6 +279,25 @@
       url.hash = "compare";
       history.replaceState(history.state, "", url);
     }
+  }
+  const chart = $("encoding");
+  const pair = $("pair-encoding");
+  pair.value = chart.value;
+  for (const control of [pair, chart]) {
+    control.addEventListener("change", () => {
+      const other = control === chart ? pair : chart;
+      if (control.value === other.value) return;
+      other.value = control.value;
+      other.dispatchEvent(new Event("change"));
+      showMetric();
+      compare();
+      if (location.protocol === "https:" || location.protocol === "http:") {
+        const url = new URL(location.href);
+        if (control.value === "o200k_base") url.searchParams.delete("encoding");
+        else url.searchParams.set("encoding", control.value);
+        history.replaceState(history.state, "", url);
+      }
+    });
   }
   peer.addEventListener("change", update);
   measure.addEventListener("change", update);
