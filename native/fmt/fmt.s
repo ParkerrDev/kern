@@ -60,6 +60,7 @@ names:
     keyword AXIOM, axiom
     keyword AXIOM, layout
     keyword AXIOM, list
+    keyword AXIOM, table
     keyword ASSUMING, assuming
     keyword PROC, proc
     keyword ELSE, else
@@ -76,7 +77,7 @@ column_start:  .skip 8
 after_comment: .skip 4
 saw_lf:        .skip 4
 in_task:       .skip 4
-in_list:       .skip 4
+data_kind:       .skip 4
 source:        .skip MAX_SOURCE+8
 output:        .skip MAX_SOURCE
 delimiters:    .skip MAX_SOURCE
@@ -172,7 +173,7 @@ _start:
     call spacing
     cmp r15d,'}'
     jne 1f
-    mov dword ptr [in_list],0
+    mov dword ptr [data_kind],0
 1:
     mov dword ptr [after_comment],0
     mov r14d,r15d
@@ -336,7 +337,7 @@ token:
     je .Lprefix
     cmp r15d,'-'
     jne .Lreturn
-    cmp dword ptr [in_list],0
+    cmp dword ptr [data_kind],0
     jne .Lprefix
     cmp r14d,WORD
     je .Lreturn
@@ -479,11 +480,19 @@ token:
     .endr
     ret
 .Laxiom_decl:
-    cmp edx,4
+    cmp edx,5
+    jne 2f
+    cmp dword ptr [rbx],0x6c626174
+    jne 1f
+    cmp byte ptr [rbx+4],'e'
+    jne 1f
+    mov dword ptr [data_kind],2
+    jmp 1f
+2:  cmp edx,4
     jne 1f
     cmp dword ptr [rbx],0x7473696c
     jne 1f
-    mov dword ptr [in_list],1
+    mov dword ptr [data_kind],1
 1:
     mov r15d,DECL
     ret
@@ -569,6 +578,18 @@ spacing:
     cmp r14d,'{'
     je line
 
+    # A table row is a physical source line. Wrapping or joining
+    # columns changes the data, including the meaning of each caret.
+    cmp dword ptr [data_kind],2
+    jne 2f
+    cmp dword ptr [stack_size],0
+    je 2f
+    cmp dword ptr [saw_lf],0
+    jne line
+    cmp r14d,PREFIX
+    je .Lunary
+    jmp space
+2:
     # A pure declaration need not be separated by a semicolon.
     cmp r15d,FUNCTION
     jne 1f
@@ -646,7 +667,7 @@ spacing:
     sub rax,[column_start]
     cmp rax,72
     jb space
-    cmp dword ptr [in_list],0
+    cmp dword ptr [data_kind],0
     jne line
     cmp r15d,LOGIC
     je continuation

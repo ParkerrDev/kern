@@ -11,7 +11,27 @@ pears 2
 ^ ~
 ```
 
-This is an experimental Python reader. From the repository root, load the
+## Compile an integer table
+
+The compiler reads tables of up to 64 columns and 256 rows directly. All
+cells must resolve to signed integers. The [example](../examples/rates.kn)
+copies a district with `^` and selects a fee by row. From the repository root
+run the following commands on x86-64 Linux with GNU binutils.
+
+```sh
+make kern
+./kern build examples/rates.kn --spec examples/specs/prices.kn --order --no-solver -o build/rates
+build/rates 1
+```
+
+The result is 12. Kern rejects unguarded lookups. See the [language rules](../docs/language.md#native-integer-tables)
+for the names and bounds. The [native tests](../tests/native_tables.py)
+check all 741 cells in the four numeric tables from the [token study](../docs/form-tokens.csv)
+on Linux x86-64 and emulated ARM64. The eight remaining examples contain text or nulls.
+
+## Mixed types and larger tables
+
+The experimental Python reader handles the broader format. Load the
 four rows into a fresh in-memory SQLite database and total each item.
 
 ```python

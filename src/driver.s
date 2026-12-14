@@ -514,6 +514,12 @@ compile_file:
     jmp 4f
 6:
     mov rdi,[lexeme]
+    mov esi,offset table_name
+    call streq
+    jne 8f
+    call table_declaration
+    jmp 4f
+8:  mov rdi,[lexeme]
     mov esi,offset list_name
     call streq
     jne 7f

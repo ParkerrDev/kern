@@ -27,13 +27,18 @@ proofs: kern
 	lean proofs/Clamp.lean
 	BEND_NO_TELEMETRY=1 bend proofs/Ownership.bend --verdict
 
-verify: test mutation select-test pq-test machine-proof micro-test order-test names-test tail-test raw-ports-test quorum-test spec-test list-test
+verify: test mutation select-test pq-test machine-proof micro-test order-test names-test tail-test raw-ports-test quorum-test spec-test list-test table-test
 
 .PHONY: select-test
 select-test: kern build/kern-locate
 	python3 -B tests/select_word.py
 	python3 -B tests/register_chain.py
 	lean -j1 -DwarningAsError=true proofs/Select.lean
+
+.PHONY: table-test
+table-test: kern kern-cross build/kernfmt
+	PYTHONPATH=. python3 -B tests/native_tables.py
+	lean -j1 -DwarningAsError=true proofs/Tables.lean
 
 .PHONY: list-test
 list-test: kern kern-cross build/kernfmt

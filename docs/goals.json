@@ -69,7 +69,7 @@
     "evidence": "forms/README.md",
     "remaining": "Test streaming, larger independent datasets, updates and selective queries. Improve decode time. Expand the CSV, JSON, JSONL and TOON study and pin the Jak grammar before comparison.",
     "status": "OPEN",
-    "progress": "KTB1 stores typed tables and query results. A 19-table study compares file sizes and decode times. Lean proves properties of the integer encoding model."
+    "progress": "Kern compiles integer tables directly. Tests read all 741 numeric cells on both CPU targets. KTB1 stores typed tables and query results. A 19-table study compares file sizes and decode times. Lean checks the integer encoding and column layout models."
   },
   {
     "id": "VECTOR",

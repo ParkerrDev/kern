@@ -143,13 +143,23 @@ def lower(assets, code):
     names = set()
     size = len(code.encode("utf-8"))
     for name, asset in assets.items():
+        numeric = (asset.kind == "table" and 0 < len(asset.value.rows) <= MAX_SLOTS
+                   and all(type(cell) is int for row in asset.value.rows for cell in row))
+        if numeric:
+            if name in names:
+                raise ValueError(f"duplicate generated function {name}")
+            names.add(name)
         for suffix, value in _fields(asset):
             fn = name + ("_" + suffix if suffix else "")
             for symbol in (fn,) if type(value) is int else (fn, f"{fn}_count"):
                 if symbol in names:
                     raise ValueError(f"duplicate generated function {symbol}")
                 names.add(symbol)
-            if type(value) is int:
+            if numeric:
+                if suffix != "rows":
+                    continue
+                source = f"table {name}{{{table.encode(asset.value)}}}\n"
+            elif type(value) is int:
                 source = f"fn {fn}() = {value}\n"
             else:
                 cells = " ".join(map(str, value))

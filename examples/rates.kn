@@ -1,0 +1,14 @@
+table rates {
+  district fee
+  1 8
+  ^ 12
+  2 14
+}
+
+fn main(i) = if 0 <= i < len(rates) {
+  rates_fee[i]
+} else {
+  -1
+}
+law repeated() = rates_district(0) == rates_district(1)
+law aligned() = rates_rows() == len(rates_fee)

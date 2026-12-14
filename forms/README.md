@@ -13,7 +13,7 @@ law shared(i) req 0<=i<outline_points() =
   outline_x(i)==trace_x(i) && outline_y(i)==trace_y(i)
 ```
 
-Kern compiles [integer lists](../docs/language.md#native-lists) directly. An experimental Python reader handles the other five declarations at the start of a file. It evaluates queries, builds geometry and emits numeric columns as native lists and sizes as scalar functions. The frontend, input decoders and exporters remain trusted. For example, the law above compares coordinates after translation. It cannot establish that the original outline was drawn correctly.
+Kern compiles [integer lists](../docs/language.md#native-lists) and [numeric tables](../docs/language.md#native-integer-tables) directly. An experimental Python reader handles mixed tables, queries, icons, solids and drawing paths at the start of a file. It evaluates queries, builds geometry and emits numeric columns as native lists and sizes as scalar functions. The frontend, input decoders and exporters remain trusted. For example, the law above compares coordinates after translation. It cannot establish that the original outline was drawn correctly.
 
 ## Try the integrated example
 

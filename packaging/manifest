@@ -67,6 +67,7 @@ source src/redundancy.s
 source src/sequences.s
 source src/session.s
 source src/symbols.s
+source src/tables.s
 source src/task.s
 source src/task_borrow.s
 source src/task_expr.s

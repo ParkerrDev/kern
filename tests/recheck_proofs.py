@@ -23,7 +23,8 @@ STRICT = ["--strict", "--laws", "statement.kn"]
 GOALS = ["consistency", "refute", "refute", "refute", "refute",
          "challenge", "consistency", "refute", "refute", "challenge"]
 REVIEW = [
-    ("src/lists.s", "", "", "017ec7bf5e064825425810b887526cc9eea02d1dfe19844921986781675eb585"),
+    ("src/tables.s", "", "", "5753c5cf3492602d553e5eba4f6b0523c0962531898977dfd941b858fb6f1848"),
+    ("src/lists.s", "", "", "9bc0983f46dee35f08c94d7cf7da495fd71b35b11d15eb46ef47914dcdb7d5f6"),
     ("src/expr.s", "", "", "0ad9f2ed604e72c6859a87087337c65ba0e1227104a462e699fb172c61afaabc"),
     ("src/arm.s", "", "", "1b9208d5ec9506344ee5d9968f6bdfb9bbda60d7399f642245d9e99c5d30e5b5"),
     ("src/native.s", "", "", "285f46ffd5b5063d456f000183a2e63bd0eb4872971b78068cac6c90aa010c75"),
@@ -35,20 +36,20 @@ REVIEW = [
     ("src/driver.s", "    # SMT inspection", "io_error:\n",
      "d83a448b1eb4c369ef3e558f9dfcc6c796da87e4ca2f9a578dd909b3905bcd49"),
     ("src/driver.s", "compile_file:\n", "# Compare the open source",
-     "099815402a7ef52a0ed6a1e285ce90622dab23ee36a583bcf59fadde3b644e48"),
+     "3e25a02454e58bb8ef19bdd65fcd2842593d9f87ab1d1934063e3d022d4eda77"),
     ("src/function.s", ".Llaw:\n", ".Lcertified:\n",
      "1379a54cfdf96449722a72ec493b55d869044db32af4d14c6eb7f3a085531620"),
     ("src/layout.s", "", "", "c74eeb9b1331834f7d8ff5140835d829511eeca8599f0ea70399abd2e00b4945"),
     ("src/match.s", "", "", "7314fdde751bc4741a13e7909afe6fe6705b4b5cd97ea34a94b2053dd98c730a"),
     ("src/session.s", "", "", "169ac0131367a26efb29de49020cdbc2823b195dfc0c3afbe4ee57642acd8fa9"),
     ("src/assumptions.s", "", "", "48b6cc5543976d6b0d42e7da318fca89bd036b51e256736867efd3184db8f7da"),
-    ("src/function.s", "", "", "503b8ac2ee0e6d009f7d7fe349d445b884ea541f7db163d7de637f4b16277808"),
-    ("src/driver.s", "", "", "712959f6cb1612212aa2e6de3c9d0d430570e7caddf865a8c65ed684a62c2c92"),
+    ("src/function.s", "", "", "896e8d2d935e4d988201f4eaf0550bc854ba6eb66befe9f0f9270e1ab328ad29"),
+    ("src/driver.s", "", "", "72e297d3bd8f57a6808b1574dfe91acc11d6cd2ef09440b9d948338a2fcc70ed"),
     ("src/naturals.s", "", "", "e3a44f08f6facc6194fa71a547bb14ae596fcbd6f78140cbe346f8ff964bf115"),
     ("src/induction.s", "", "", "3feb466e01bd434a49109b2c2527c35b83dd6bee85dd442fc38c440afcc843e8"),
     ("src/sequences.s", "", "", "ca186238a95b4531f2fb535ac0f8797b95a7d58296c92d6764786b9ee7715d1d"),
     ("src/symbols.s", "", "", "a0dd681826807f0b4c2d72478f98cabe9afc8ea96a4164e74b618eceb73f1599"),
-    ("src/kern.s", "", "", "02904d2c6e7c94e9b41baedc914b529084fa8cd6ec586b091e730b49d6f19f6d"),
+    ("src/kern.s", "", "", "41a4a5d1f4c3080f50c2d52208f84b654e4db0a5b083c04e947dc3f4836a5d89"),
     ("src/challenge.s", "", "", "139b070e785f01a11cacf5bb3d835c7b7bb55847f62b34045e3ed6da10046ede"),
     ("packaging/package.sh", "check_lock() {", "check_tools() {",
      "ec6bb0607c1c1b842c0ea4cbe244d101ef83831d8bdfa85b6a79df556bec8277"),
@@ -149,7 +150,7 @@ def install(tree, private, work, pin, solver):
     for program in ("kern", "kern-cross"):
         shutil.copyfile(real / program, work / program)
     failures = {}
-    for name in ("src/lists.s", "src/expr.s", "src/native.s", "src/bindings.s", "src/lex.s", "src/task.s",
+    for name in ("src/tables.s", "src/lists.s", "src/expr.s", "src/native.s", "src/bindings.s", "src/lex.s", "src/task.s",
                  "src/verify.s", "src/order.s", "src/driver.s", "src/layout.s", "src/match.s", "src/session.s", "src/assumptions.s", "src/function.s",
                  "src/induction.s", "src/naturals.s", "src/sequences.s", "src/symbols.s", "src/kern.s", "src/challenge.s", "src/fold.s", "src/arm.s",
                  "native/aarch64/templates.s", "native/task/runtime.s", str(MANIFEST)):

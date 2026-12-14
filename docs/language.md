@@ -92,6 +92,25 @@ Declare lists before use in pure code. Separate decimal words with whitespace. Z
 
 Both CPU backends check bounds again before indexed loads. The compiler emits each dynamically read list once in the read-only image, and emits no table for proof-only reads. The [Lean model](../proofs/Lists.lean) checks lookup by repeated stores, the unsigned guard, word boundaries and address arithmetic. It assumes correct parsing, instruction semantics and a readable image. Run `make list-test` to replay it alongside executable tests.
 
+### Native integer tables
+
+```kern
+table rates {
+  district fee
+  1 8
+  ^ 12
+  2 14
+}
+fn main(i) = if 0<=i<len(rates) {rates_fee[i]} else {-1}
+law repeated() = rates_district(0)==rates_district(1)
+```
+
+A header names 1 to 64 columns. Each of the next 1 to 256 lines supplies one signed integer per column. A caret copies the value immediately above it in that column. Blank lines inside the rows, incomplete records and a caret in the first row are errors. Use lowercase ASCII names beginning with a letter, followed by letters, digits or underscores, at most 64 bytes in total.
+
+`len(rates)` and `rates_rows()` return the number of rows. Each column is a native list, so `rates_fee[1]` and `rates_fee(1)` both yield 12. The table name, its row count, every qualified column and its count must be distinct in the declaration namespace. For instance, a column named `rows` would conflict with the row count.
+
+The [table](../examples/rates.kn) and [list](../examples/prices.kn) examples satisfy the [same independent specification](../examples/specs/prices.kn) and produce identical executable bytes on each target. Run `make table-test` for comparisons against source data, invalid rows, a 64 by 256 table, and a [Lean model](../proofs/Tables.lean) of cell placement and copying. The model assumes correctly parsed rows. Use the [forms reader](../forms/table.md) for mixed types, nulls and larger tables.
+
 ### Checked bounds
 
 ```kern

@@ -33,18 +33,47 @@ list_declaration:
     cat r15,r13,list_suffix
     mov rax,[heap]
     mov [decl_heap],rax
-    mov rbx,[current]
-    call declaration_room
-    mov [rbx],r13
-    mov qword ptr [rbx+F_KIND],LIST_READ
-    mov rdi,r13
-    prepare_name f_root,rbx,F_INDEX
+    call begin_list
     want 123
     mov qword ptr [ghost],1
     xor r12d,r12d
 .Llist_element:
     cmp r12d,256
     jae large
+    call list_number
+    call list_store
+    inc r12
+    cmp qword ptr [tok],125
+    jne .Llist_element
+    call next
+    mov [rbx+F_COUNT],r12
+    call list_definition
+    cmp qword ptr [symbols_base],0
+    je 3f
+    call symbol_begin
+    mov qword ptr [r12+S_KIND],offset sym_list
+    mov rax,[rbx+F_COUNT]
+    mov [r12+S_COUNT],rax
+    mov r12,rax
+3:  lea rax,[rbx+F_TYPES+r12*8]
+    call publish_function
+    call publish_count
+finish_data:
+    call release_terms
+    cmp qword ptr [tok],59
+    jne 4f
+    call next
+4:  done
+# r13 names a list, r15 names its count and r12 is the current index.
+begin_list:
+    mov rbx,[current]
+    call declaration_room
+    mov [rbx],r13
+    mov qword ptr [rbx+F_KIND],LIST_READ
+    mov rdi,r13
+    prepare_name f_root,rbx,F_INDEX
+    ret
+list_number:
     xor edi,edi
     cmp qword ptr [tok],45
     jne 1f
@@ -65,7 +94,10 @@ list_declaration:
 2:  mov rax,[cursor]
     cmp byte ptr [rax],45
     je list_syntax
-    call number
+    cmp byte ptr [rax],94
+    je list_syntax
+    jmp number
+list_store:
     mov rdx,[rax]
     mov [list_terms+r12*8],rdx
     lea rdi,[rbx+F_TYPES+r12*8]
@@ -73,21 +105,8 @@ list_declaration:
     ja large
     mov rdx,[rax+LO]
     mov [rdi],rdx
-    inc r12
-    cmp qword ptr [tok],125
-    jne .Llist_element
-    call next
-    mov [rbx+F_COUNT],r12
-    call list_definition
-    cmp qword ptr [symbols_base],0
-    je 3f
-    call symbol_begin
-    mov qword ptr [r12+S_KIND],offset sym_list
-    mov rax,[rbx+F_COUNT]
-    mov [r12+S_COUNT],rax
-    mov r12,rax
-3:  lea rax,[rbx+F_TYPES+r12*8]
-    call publish_function
+    ret
+publish_count:
     mov rbx,[current]
     call declaration_room
     mov [rbx],r15
@@ -96,12 +115,8 @@ list_declaration:
     mov rdi,r15
     prepare_name f_root,rbx,F_INDEX
     lea rax,[rbx+F_TYPES]
-    call publish_function
-    call release_terms
-    cmp qword ptr [tok],59
-    jne 4f
-    call next
-4:  done
+    jmp publish_function
+
 list_syntax:
     error "E02 expected a nonempty list of space-separated i64 literals"
 
@@ -148,24 +163,29 @@ list_definition:
 
 # Locals retain precedence in len(a) and a[i]. The function forms
 # a_count() and a(i) always resolve in the declaration namespace.
-find_list:
+find_collection:
     mov rdi,r9
     call find_function
     test rax,rax
     jz missing
-    cmp qword ptr [rax+F_KIND],LIST_READ
-    jne missing
     mov rbx,rax
     ret
 list_length:
-    call find_list
+    call find_collection
+    cmp qword ptr [rbx+F_KIND],TABLE_KIND
+    je 1f
+    cmp qword ptr [rbx+F_KIND],LIST_READ
+    jne missing
+1:
     want 41
     mov r12,[rbx+F_COUNT]
     jmp known_length
 list_subscript:
     cmp qword ptr [tok],91
     jne missing
-    call find_list
+    call find_collection
+    cmp qword ptr [rbx+F_KIND],LIST_READ
+    jne missing
     mov ebp,93
     jmp .Llist_index
 list_count:
@@ -194,6 +214,7 @@ list_read:
     mov edi,ebp
     call expect
     call check_index
+    xor ebp,ebp
     cmp qword ptr [ghost],0
     jne .Llist_value
     cmp qword ptr [r14+KNOWN],0
@@ -205,6 +226,8 @@ list_read:
     jae .Llist_dynamic
     # Keep evaluation of the index, including any monitored reads.
     mov rax,[r15+F_TYPES+rax*8]
+    mov r12,rax
+    mov ebp,1
     call literal
     jmp .Llist_value
 .Llist_dynamic:
@@ -235,6 +258,12 @@ list_read:
     jmp 2f
 1:  cat rax,select_,list_smt,r13,space,r9,shut
 2:  call integer
+    test ebp,ebp
+    jz 1f
+    mov [rax+KNOWN],rbp
+    mov [rax+LO],r12
+    mov [rax+HI],r12
+1:
     done
 
 # Append each dynamically indexed table once, after executable bodies

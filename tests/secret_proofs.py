@@ -12,7 +12,8 @@ import tempfile
 from listing_proofs import ROOT, CONTRACT, digest, need, run
 
 PINS = {
-    "src/lists.s": "017ec7bf5e064825425810b887526cc9eea02d1dfe19844921986781675eb585",
+    "src/tables.s": "5753c5cf3492602d553e5eba4f6b0523c0962531898977dfd941b858fb6f1848",
+    "src/lists.s": "9bc0983f46dee35f08c94d7cf7da495fd71b35b11d15eb46ef47914dcdb7d5f6",
     "src/verify.s": "1be46ec82430e54d548f89d8b5fac8ea4db41d14e3dfe4f38e8e30a443951f96",
     "src/session.s": "169ac0131367a26efb29de49020cdbc2823b195dfc0c3afbe4ee57642acd8fa9",
     "src/native.s": "285f46ffd5b5063d456f000183a2e63bd0eb4872971b78068cac6c90aa010c75",
@@ -25,12 +26,12 @@ PINS = {
     "src/layout_native.s": "9787484a1c432526f2b18aa61aa5f1d5b2dece72749ce4569ef34fa2455ae8ed",
     "src/sequences.s": "ca186238a95b4531f2fb535ac0f8797b95a7d58296c92d6764786b9ee7715d1d",
     "src/order.s": "d422eccef5946ade6991d4aa6d58fb1b02b4fbe3ac12f83f264df587998764c6",
-    "src/kern.s": "02904d2c6e7c94e9b41baedc914b529084fa8cd6ec586b091e730b49d6f19f6d",
+    "src/kern.s": "41a4a5d1f4c3080f50c2d52208f84b654e4db0a5b083c04e947dc3f4836a5d89",
     "src/symbols.s": "a0dd681826807f0b4c2d72478f98cabe9afc8ea96a4164e74b618eceb73f1599",
-    "src/function.s": "503b8ac2ee0e6d009f7d7fe349d445b884ea541f7db163d7de637f4b16277808",
+    "src/function.s": "896e8d2d935e4d988201f4eaf0550bc854ba6eb66befe9f0f9270e1ab328ad29",
     "src/naturals.s": "e3a44f08f6facc6194fa71a547bb14ae596fcbd6f78140cbe346f8ff964bf115",
     "src/induction.s": "3feb466e01bd434a49109b2c2527c35b83dd6bee85dd442fc38c440afcc843e8",
-    "src/driver.s": "712959f6cb1612212aa2e6de3c9d0d430570e7caddf865a8c65ed684a62c2c92",
+    "src/driver.s": "72e297d3bd8f57a6808b1574dfe91acc11d6cd2ef09440b9d948338a2fcc70ed",
     "native/task/pool-x86_64.s": "7605ac4f619c731c614e387120a60d079ffbe159bbbf1f3d52ddd43a4c324a31",
     "native/task/pool-aarch64.s": "9c20f405c32d53e3227abb40e896ea85dd86da28a673430a2151ff5ada4173f3",
     "src/task_workers.s": "a16f37c5c83df9143c348d464cdfb04c775d3697117d05b79b01a73f072c218e",
