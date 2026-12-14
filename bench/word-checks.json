@@ -1,0 +1,619 @@
+{
+  "cpu": [
+    10
+  ],
+  "compiler_sha256": {
+    "before": "ae55aa7b98daeab4a05573980779816f3d525d89768a2d91f16945659c6162d3",
+    "after": "646c4cb11c167b23f53b67e63f269c66fb34a63b379617d8cd3e49db46b1f166"
+  },
+  "solver_sha256": "da6ff4e0768c4deb4fff02b9feb77d7f0a300fcef85dccb96dff896330e874fa",
+  "files": {
+    "examples/toggle.kn": "8a322667b70bf0702127d0d1f5f7ef74575d30473daea6321ed09de84dc52bc5",
+    "examples/vote-bits.kn": "6561c2a01b623f8eb403ac1aaba5a920b026d23313d0d38915fc8ec30ab3c95d",
+    "examples/vote-bits.laws.kn": "2bdbd3b644a7d47568e8d374370f826dd056791040424b25afd31139091759ce",
+    "examples/specs/vote-bits.kn": "920eafcc183502f89337ee0c878cf7d99fcadf541b411c1840f3c8f48e713417",
+    "examples/mask.kn": "9c5d3f1ee866ff891b8af386c3e064b479f0c6a8c240de9d7df88c75931b75f5",
+    "examples/specs/mask.kn": "5364921f7c20b9d396cd461b3fd2f8cafc826ca23c2b727f4134b3fe8691aab6",
+    "bench/clamp.kn": "3368f6f077fb252d8eebda1ee70e2ffd53ebb3dc7c8ac6d68cb894befbd45671",
+    "examples/specs/clamp.kn": "26454d989275b5af6841e228adcd1da00ca024189c4f424c3ef6c247ee4da003"
+  },
+  "cases": {
+    "toggle": [
+      "examples/toggle.kn"
+    ],
+    "faults": [
+      "examples/vote-bits.kn",
+      "--strict",
+      "--laws",
+      "examples/vote-bits.laws.kn"
+    ],
+    "majority": [
+      "examples/vote-bits.kn",
+      "--spec",
+      "examples/specs/vote-bits.kn"
+    ],
+    "selector": [
+      "examples/mask.kn",
+      "--spec",
+      "examples/specs/mask.kn"
+    ],
+    "control": [
+      "bench/clamp.kn",
+      "--spec",
+      "examples/specs/clamp.kn"
+    ]
+  },
+  "modes": {
+    "default": [],
+    "local": [
+      "--order",
+      "--no-solver"
+    ]
+  },
+  "columns": [
+    "wall_ns",
+    "result"
+  ],
+  "rounds": [
+    {
+      "toggle": {
+        "default": {
+          "before": [
+            6103671004,
+            "E38"
+          ],
+          "after": [
+            1387972,
+            "verified"
+          ]
+        },
+        "local": {
+          "before": [
+            1301551,
+            "E47"
+          ],
+          "after": [
+            1281541,
+            "verified"
+          ]
+        }
+      },
+      "faults": {
+        "default": {
+          "after": [
+            1304918,
+            "verified"
+          ],
+          "before": [
+            15553791888,
+            "E38"
+          ]
+        },
+        "local": {
+          "after": [
+            1354886,
+            "verified"
+          ],
+          "before": [
+            1262867,
+            "verified"
+          ]
+        }
+      },
+      "majority": {
+        "default": {
+          "before": [
+            8730058001,
+            "E38"
+          ],
+          "after": [
+            1333292,
+            "verified"
+          ]
+        },
+        "local": {
+          "before": [
+            1256821,
+            "verified"
+          ],
+          "after": [
+            1239334,
+            "verified"
+          ]
+        }
+      },
+      "selector": {
+        "default": {
+          "after": [
+            1188994,
+            "verified"
+          ],
+          "before": [
+            6372224750,
+            "E38"
+          ]
+        },
+        "local": {
+          "after": [
+            1285247,
+            "verified"
+          ],
+          "before": [
+            1229516,
+            "verified"
+          ]
+        }
+      },
+      "control": {
+        "default": {
+          "before": [
+            7976577,
+            "verified"
+          ],
+          "after": [
+            7535105,
+            "verified"
+          ]
+        },
+        "local": {
+          "before": [
+            1252056,
+            "verified"
+          ],
+          "after": [
+            2652829,
+            "verified"
+          ]
+        }
+      }
+    },
+    {
+      "toggle": {
+        "default": {
+          "after": [
+            1234477,
+            "verified"
+          ],
+          "before": [
+            6094857140,
+            "E38"
+          ]
+        },
+        "local": {
+          "after": [
+            1267814,
+            "verified"
+          ],
+          "before": [
+            1221642,
+            "E47"
+          ]
+        }
+      },
+      "faults": {
+        "default": {
+          "before": [
+            15808923105,
+            "E38"
+          ],
+          "after": [
+            1333184,
+            "verified"
+          ]
+        },
+        "local": {
+          "before": [
+            1261626,
+            "verified"
+          ],
+          "after": [
+            1239300,
+            "verified"
+          ]
+        }
+      },
+      "majority": {
+        "default": {
+          "after": [
+            1227060,
+            "verified"
+          ],
+          "before": [
+            8936073711,
+            "E38"
+          ]
+        },
+        "local": {
+          "after": [
+            1280941,
+            "verified"
+          ],
+          "before": [
+            1229929,
+            "verified"
+          ]
+        }
+      },
+      "selector": {
+        "default": {
+          "before": [
+            6353868905,
+            "E38"
+          ],
+          "after": [
+            1332074,
+            "verified"
+          ]
+        },
+        "local": {
+          "before": [
+            1324311,
+            "verified"
+          ],
+          "after": [
+            1727806,
+            "verified"
+          ]
+        }
+      },
+      "control": {
+        "default": {
+          "after": [
+            9644329,
+            "verified"
+          ],
+          "before": [
+            10001961,
+            "verified"
+          ]
+        },
+        "local": {
+          "after": [
+            1304582,
+            "verified"
+          ],
+          "before": [
+            1301276,
+            "verified"
+          ]
+        }
+      }
+    },
+    {
+      "toggle": {
+        "default": {
+          "before": [
+            6104358137,
+            "E38"
+          ],
+          "after": [
+            1271864,
+            "verified"
+          ]
+        },
+        "local": {
+          "before": [
+            1283603,
+            "E47"
+          ],
+          "after": [
+            1210966,
+            "verified"
+          ]
+        }
+      },
+      "faults": {
+        "default": {
+          "after": [
+            1241620,
+            "verified"
+          ],
+          "before": [
+            16084674268,
+            "E38"
+          ]
+        },
+        "local": {
+          "after": [
+            1312986,
+            "verified"
+          ],
+          "before": [
+            1271770,
+            "verified"
+          ]
+        }
+      },
+      "majority": {
+        "default": {
+          "before": [
+            9837084460,
+            "E38"
+          ],
+          "after": [
+            1320964,
+            "verified"
+          ]
+        },
+        "local": {
+          "before": [
+            1286464,
+            "verified"
+          ],
+          "after": [
+            1316106,
+            "verified"
+          ]
+        }
+      },
+      "selector": {
+        "default": {
+          "after": [
+            1290459,
+            "verified"
+          ],
+          "before": [
+            6392992430,
+            "E38"
+          ]
+        },
+        "local": {
+          "after": [
+            1447046,
+            "verified"
+          ],
+          "before": [
+            1558722,
+            "verified"
+          ]
+        }
+      },
+      "control": {
+        "default": {
+          "before": [
+            8590467,
+            "verified"
+          ],
+          "after": [
+            10980007,
+            "verified"
+          ]
+        },
+        "local": {
+          "before": [
+            1306251,
+            "verified"
+          ],
+          "after": [
+            1283791,
+            "verified"
+          ]
+        }
+      }
+    },
+    {
+      "toggle": {
+        "default": {
+          "after": [
+            1274909,
+            "verified"
+          ],
+          "before": [
+            6105081515,
+            "E38"
+          ]
+        },
+        "local": {
+          "after": [
+            1268839,
+            "verified"
+          ],
+          "before": [
+            1238248,
+            "E47"
+          ]
+        }
+      },
+      "faults": {
+        "default": {
+          "before": [
+            15602021631,
+            "E38"
+          ],
+          "after": [
+            1320399,
+            "verified"
+          ]
+        },
+        "local": {
+          "before": [
+            1279715,
+            "verified"
+          ],
+          "after": [
+            1249897,
+            "verified"
+          ]
+        }
+      },
+      "majority": {
+        "default": {
+          "after": [
+            1256046,
+            "verified"
+          ],
+          "before": [
+            9048301504,
+            "E38"
+          ]
+        },
+        "local": {
+          "after": [
+            1300236,
+            "verified"
+          ],
+          "before": [
+            1334844,
+            "verified"
+          ]
+        }
+      },
+      "selector": {
+        "default": {
+          "before": [
+            6387125009,
+            "E38"
+          ],
+          "after": [
+            1309042,
+            "verified"
+          ]
+        },
+        "local": {
+          "before": [
+            1221997,
+            "verified"
+          ],
+          "after": [
+            1203748,
+            "verified"
+          ]
+        }
+      },
+      "control": {
+        "default": {
+          "after": [
+            8248645,
+            "verified"
+          ],
+          "before": [
+            7587429,
+            "verified"
+          ]
+        },
+        "local": {
+          "after": [
+            1295284,
+            "verified"
+          ],
+          "before": [
+            1242331,
+            "verified"
+          ]
+        }
+      }
+    },
+    {
+      "toggle": {
+        "default": {
+          "before": [
+            6094196228,
+            "E38"
+          ],
+          "after": [
+            1276234,
+            "verified"
+          ]
+        },
+        "local": {
+          "before": [
+            1262916,
+            "E47"
+          ],
+          "after": [
+            1211747,
+            "verified"
+          ]
+        }
+      },
+      "faults": {
+        "default": {
+          "after": [
+            1237460,
+            "verified"
+          ],
+          "before": [
+            15699571904,
+            "E38"
+          ]
+        },
+        "local": {
+          "after": [
+            1355343,
+            "verified"
+          ],
+          "before": [
+            1322105,
+            "verified"
+          ]
+        }
+      },
+      "majority": {
+        "default": {
+          "before": [
+            9315461363,
+            "E38"
+          ],
+          "after": [
+            1282174,
+            "verified"
+          ]
+        },
+        "local": {
+          "before": [
+            1257041,
+            "verified"
+          ],
+          "after": [
+            1209506,
+            "verified"
+          ]
+        }
+      },
+      "selector": {
+        "default": {
+          "after": [
+            1211371,
+            "verified"
+          ],
+          "before": [
+            6377301505,
+            "E38"
+          ]
+        },
+        "local": {
+          "after": [
+            1340511,
+            "verified"
+          ],
+          "before": [
+            1268199,
+            "verified"
+          ]
+        }
+      },
+      "control": {
+        "default": {
+          "before": [
+            9266171,
+            "verified"
+          ],
+          "after": [
+            9172077,
+            "verified"
+          ]
+        },
+        "local": {
+          "before": [
+            1355738,
+            "verified"
+          ],
+          "after": [
+            1260066,
+            "verified"
+          ]
+        }
+      }
+    }
+  ]
+}

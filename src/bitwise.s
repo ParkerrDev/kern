@@ -127,6 +127,7 @@ word_decode:
 4:  call word_arity
     call next
 word_result:
+    mov byte ptr [word_used],1
     mov r8,[rbx+8]
     mov r9,[r14]
     test r13,r13
@@ -150,6 +151,9 @@ word_result:
 o_word_check:
     sub [o_work],r11
     jc o_fallback
+    mov r12,r14
+    cmp ebp,O_REQUIRE
+    je .Lw_start
     cmp r14,offset o_code+2*O_SIZE
     jb o_fallback
     lea r12,[r14-2*O_SIZE]
@@ -159,6 +163,7 @@ o_word_check:
     jne o_fallback
     cmp [r12+O_SIZE+24],r12
     jne o_fallback
+.Lw_start:
     xor r8d,r8d
     mov r13d,offset o_code
 .Lw_scan:
@@ -222,13 +227,16 @@ o_word_check:
     mov ecx,offset .Lw_xor
     jmp .Lw_slot
 .Lw_negated:
-    # A never claim against inequality expands to not(distinct x y).
-    # Only this exact shape reduces back to ordinary integer equality.
+    # A never claim reverses equality or inequality. Only the
+    # normalized equality can constrain an input in a premise.
     cmp rdi,offset o_code
     jb o_fallback
     cmp qword ptr [rdi+16],offset o_ne
+    je 1f
+    cmp qword ptr [rdi+16],offset o_eq
     jne o_fallback
-    mov ecx,offset .Lw_not
+    bts rax,63
+1:  mov ecx,offset .Lw_not
     jmp .Lw_slot
 .Lw_both:
     mov rax,[rdi]
@@ -261,6 +269,7 @@ o_word_check:
     add rdi,24
     dec ecx
     jnz 1b
+    xor r8d,r8d
     mov qword ptr [o_true],-1
 .Lw_trial:
     sub [o_work],r11
@@ -312,15 +321,162 @@ o_word_check:
     add r13,O_SIZE
     jmp .Lw_eval
 .Lw_result:
+    mov edi,offset o_true
+    cmp ebp,O_REQUIRE
+    je .Lw_pick
     mov rdi,[r12+24]
+    test ebp,ebp
+    jnz .Lw_collect
     not r10
     or r10,[rdi]
     cmp r10,-1
-    jne .Lw_refuse
+    jne .Lw_failed
     test r9d,r9d
     jnz .Lw_trial
+.Lw_proved:
     mov qword ptr [o_true],1
-    done
+    cmp qword ptr [o_first_word],0
+    je 1f
+    mov byte ptr [o_proved_word],1
+1:  done
 .Lw_refuse:
     mov qword ptr [o_true],1
     jmp o_fallback
+
+# A failed projection alone proves nothing. Assemble a candidate by
+# choosing one admissible row at each position. Replay the whole
+# candidate before reporting a counterexample or accepting a requirement.
+.Lw_failed:
+    cmp qword ptr [o_first_word],0
+    je .Lw_refuse
+    mov ebp,O_REPLAY
+    xor r8d,r8d
+    mov ecx,ebx
+    mov r9d,1
+    shl r9d,cl
+    jmp .Lw_trial
+.Lw_collect:
+    # Accumulate the path and spec antecedents as well as the premises.
+    cmp rdi,offset o_code
+    jb .Lw_pick
+    cmp qword ptr [rdi+16],offset o_implies
+    jne .Lw_leaf
+    mov rsi,[rdi+24]
+    and r10,[rsi]
+    mov rdi,[rdi+32]
+    jmp .Lw_collect
+.Lw_leaf:
+    # To disprove a whole-word inequality the operands must agree
+    # everywhere. A position with no admissible equality proves it.
+    cmp qword ptr [rdi+16],offset o_ne
+    je 1f
+    cmp qword ptr [rdi+16],offset o_not
+    jne .Lw_pick
+    mov rsi,[rdi+24]
+    cmp qword ptr [rsi+16],offset o_eq
+    jne .Lw_pick
+1:  mov ebp,O_DIFFERENT
+    mov rax,[rdi]
+    not rax
+    and r10,rax
+.Lw_pick:
+    mov rdx,[rdi]
+    and rdx,r8
+    not rdx
+    and rdx,r10
+    or r8,r10
+    # Fill unassigned positions. A failing bit takes priority over any
+    # previous choice. Each input uses the same mask for this row.
+    xor ecx,ecx
+    mov edi,offset o_inputs
+2:  cmp ecx,ebx
+    je 3f
+    mov rax,[o_choices+rcx*8]
+    xor rax,[rdi]
+    and rax,rdx
+    xor [o_choices+rcx*8],rax
+    add rdi,16
+    inc ecx
+    jmp 2b
+3:  test r9d,r9d
+    jnz .Lw_trial
+    cmp r8,-1
+    je .Lw_complete
+    cmp ebp,O_DIFFERENT
+    je .Lw_proved
+    jmp .Lw_refuse
+.Lw_complete:
+    cmp ebp,O_DIFFERENT
+    jne 6f
+    mov ebp,O_REPLAY
+6:  sub [o_work],r11
+    jc .Lw_refuse
+    # Replay the entire original query on signed words. A failed
+    # assertion abandons this attempt, including for disequality.
+    mov qword ptr [o_true],1
+    xor ecx,ecx
+    mov edi,offset o_inputs
+4:  cmp ecx,ebx
+    je 5f
+    mov rax,[o_choices+rcx*8]
+    mov [rdi],rax
+    add rdi,16
+    inc ecx
+    jmp 4b
+5:  mov r13d,offset o_code
+    jmp .Lo_eval
+
+# Render the concrete inputs in the usual model syntax. The local
+# script is at most 64 KiB. Use its unused tail for at most eight
+# definitions, each with a name of at most 128 bytes and one i64.
+str o_model_open, "(\n"
+str o_model_line, "  (define-fun "
+str o_model_sort, " () Int "
+o_word_model:
+    cmp qword ptr [no_solver],0
+    jne o_fallback
+    mov rdi,[script_end]
+    inc rdi
+    mov r12,rdi
+    parts o_model_open
+    xor ebp,ebp
+1:  cmp rbp,rbx
+    je 4f
+    parts o_model_line
+    mov eax,ebp
+    shl eax,4
+    mov rsi,[o_global+rax+8]
+    mov rcx,[rsi+8]
+    mov rsi,[rsi]
+    rep movsb
+    parts o_model_sort
+    mov r13,[o_choices+rbp*8]
+    mov rax,r13
+    test rax,rax
+    jns 2f
+    parts s_neg
+    neg rax
+2:  mov r14,rdi
+    mov rdi,rax
+    call decimal
+    mov rsi,rdi
+    mov rdi,r14
+    call copy
+    test r13,r13
+    jns 5f
+    parts shut
+5:  parts end1
+    inc rbp
+    jmp 1b
+4:  parts end1
+    cmp qword ptr [json_mode],0
+    je 6f
+    mov [countermodel],r12
+    jmp 7f
+6:  mov rdi,r12
+    call say
+7:  mov r13,[o_query]
+    dec r13
+    imul r13,r13,Q_SIZE
+    add r13,offset queries
+    jmp .Lreport

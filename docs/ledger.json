@@ -882,7 +882,12 @@
           "wordTest",
           "maskSpec",
           "maskX86",
-          "maskArm"
+          "maskArm",
+          "wordWitness",
+          "wordModels",
+          "wordReport",
+          "wordTrials",
+          "wordDriver"
         ]
       },
       {
@@ -903,7 +908,12 @@
           "wordTest",
           "maskSpec",
           "maskX86",
-          "maskArm"
+          "maskArm",
+          "wordWitness",
+          "wordModels",
+          "wordReport",
+          "wordTrials",
+          "wordDriver"
         ]
       },
       {
@@ -924,7 +934,12 @@
           "wordTest",
           "maskSpec",
           "maskX86",
-          "maskArm"
+          "maskArm",
+          "wordWitness",
+          "wordModels",
+          "wordReport",
+          "wordTrials",
+          "wordDriver"
         ]
       },
       {
@@ -945,7 +960,12 @@
           "wordTest",
           "maskSpec",
           "maskX86",
-          "maskArm"
+          "maskArm",
+          "wordWitness",
+          "wordModels",
+          "wordReport",
+          "wordTrials",
+          "wordDriver"
         ]
       },
       {
@@ -966,7 +986,12 @@
           "wordTest",
           "maskSpec",
           "maskX86",
-          "maskArm"
+          "maskArm",
+          "wordWitness",
+          "wordModels",
+          "wordReport",
+          "wordTrials",
+          "wordDriver"
         ]
       },
       {
@@ -987,7 +1012,12 @@
           "wordTest",
           "maskSpec",
           "maskX86",
-          "maskArm"
+          "maskArm",
+          "wordWitness",
+          "wordModels",
+          "wordReport",
+          "wordTrials",
+          "wordDriver"
         ]
       },
       {
@@ -1008,7 +1038,12 @@
           "wordTest",
           "maskSpec",
           "maskX86",
-          "maskArm"
+          "maskArm",
+          "wordWitness",
+          "wordModels",
+          "wordReport",
+          "wordTrials",
+          "wordDriver"
         ]
       },
       {
@@ -1029,7 +1064,12 @@
           "wordTest",
           "maskSpec",
           "maskX86",
-          "maskArm"
+          "maskArm",
+          "wordWitness",
+          "wordModels",
+          "wordReport",
+          "wordTrials",
+          "wordDriver"
         ]
       },
       {
@@ -1050,7 +1090,12 @@
           "wordTest",
           "maskSpec",
           "maskX86",
-          "maskArm"
+          "maskArm",
+          "wordWitness",
+          "wordModels",
+          "wordReport",
+          "wordTrials",
+          "wordDriver"
         ]
       },
       {
@@ -2366,7 +2411,12 @@
           "wordTest",
           "maskSpec",
           "maskX86",
-          "maskArm"
+          "maskArm",
+          "wordWitness",
+          "wordModels",
+          "wordReport",
+          "wordTrials",
+          "wordDriver"
         ]
       },
       {
@@ -5960,7 +6010,12 @@
           "wordTest",
           "maskSpec",
           "maskX86",
-          "maskArm"
+          "maskArm",
+          "wordWitness",
+          "wordModels",
+          "wordReport",
+          "wordTrials",
+          "wordDriver"
         ]
       },
       {
@@ -25140,7 +25195,12 @@
           "wordTest",
           "maskSpec",
           "maskX86",
-          "maskArm"
+          "maskArm",
+          "wordWitness",
+          "wordModels",
+          "wordReport",
+          "wordTrials",
+          "wordDriver"
         ],
         "core": false,
         "fixture_digest": null,
@@ -25164,7 +25224,12 @@
           "wordTest",
           "maskSpec",
           "maskX86",
-          "maskArm"
+          "maskArm",
+          "wordWitness",
+          "wordModels",
+          "wordReport",
+          "wordTrials",
+          "wordDriver"
         ],
         "core": false,
         "fixture_digest": null,
@@ -25188,7 +25253,12 @@
           "wordTest",
           "maskSpec",
           "maskX86",
-          "maskArm"
+          "maskArm",
+          "wordWitness",
+          "wordModels",
+          "wordReport",
+          "wordTrials",
+          "wordDriver"
         ],
         "core": false,
         "fixture_digest": null,
@@ -25212,7 +25282,12 @@
           "wordTest",
           "maskSpec",
           "maskX86",
-          "maskArm"
+          "maskArm",
+          "wordWitness",
+          "wordModels",
+          "wordReport",
+          "wordTrials",
+          "wordDriver"
         ],
         "core": false,
         "fixture_digest": null,
@@ -25236,7 +25311,12 @@
           "wordTest",
           "maskSpec",
           "maskX86",
-          "maskArm"
+          "maskArm",
+          "wordWitness",
+          "wordModels",
+          "wordReport",
+          "wordTrials",
+          "wordDriver"
         ],
         "core": false,
         "fixture_digest": null,
@@ -25260,7 +25340,12 @@
           "wordTest",
           "maskSpec",
           "maskX86",
-          "maskArm"
+          "maskArm",
+          "wordWitness",
+          "wordModels",
+          "wordReport",
+          "wordTrials",
+          "wordDriver"
         ],
         "core": false,
         "fixture_digest": null,
@@ -27292,7 +27377,7 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "62fc8e4ed0998333bc4dd7dc7fe1d9250cde560c1be5f4d596650c020702ae14"
+      "sha256": "cfc1b827edcad42d1c118c0d622872b9edfd4da537c41b7fa3e4cd7ed610fb92"
     },
     "task": {
       "label": "Task and I/O rules",
@@ -27312,7 +27397,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "c1b5eb5919dbdab63c65501dc7595f2eb242bc9afcff4f37ec47bcf789ff71f4"
+      "sha256": "e1140c1026530ec4df791ef242af1a4fe0b05523cc0a59a23e23428cba299c18"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -27802,7 +27887,7 @@
     "orderSource": {
       "label": "Integer order checker",
       "path": "src/order.s",
-      "sha256": "bf4111708169ead86707dd375f469ac61bec57553e09ed639fc6b45cb8d4f5f8"
+      "sha256": "c633a46fca22356ddaf2609dcb9da4a00401dd0aa611eae15737c34f84ecda51"
     },
     "orderModel": {
       "label": "Finite order model and coverage proof",
@@ -28973,6 +29058,31 @@
       "label": "Portable bit selection contract",
       "path": "examples/specs/mask.kn",
       "sha256": "5364921f7c20b9d396cd461b3fd2f8cafc826ca23c2b727f4134b3fe8691aab6"
+    },
+    "wordWitness": {
+      "label": "Bitwise feasibility and disequality proofs",
+      "path": "proofs/WordWitness.lean",
+      "sha256": "c218e16b9faa4cb65e6bb9d3e7b4281f07337c848d1a727f83f6f1e88b56e8ca"
+    },
+    "wordModels": {
+      "label": "Independent bit-vector queries and counterexamples",
+      "path": "tests/word_models.py",
+      "sha256": "0c295a9be0461ef2116047d15008199c7778a27bcb7e54cc918705a32e6b2169"
+    },
+    "wordReport": {
+      "label": "Bitwise proof checks and timing limits",
+      "path": "docs/word-checks.md",
+      "sha256": "e5521066e18475c952931e46819aa703d6abc8ed494d73cdb8ad1579c245255f"
+    },
+    "wordTrials": {
+      "label": "Fresh proof checks with verdicts",
+      "path": "bench/word-checks.json",
+      "sha256": "6a9bac87ec1eb0b4af42baa52d9594dd78730ac14086de812b60fd6a98e70c5e"
+    },
+    "wordDriver": {
+      "label": "Word check timing driver",
+      "path": "bench/word_checks.py",
+      "sha256": "a32ff9ae657c866aace05ccf6c4142ec62430798a7a2fd88b2e8b61dbc135016"
     },
     "wordProof": {
       "label": "Bitwise proof rule and disjoint fault recovery",

@@ -30,6 +30,33 @@ def witness(model, name):
     return int(value[1])
 
 
+def recorded_words():
+    base = Path("examples/toggle.kn").read_text()
+    records = []
+    with tempfile.TemporaryDirectory(dir="build") as tmp:
+        source = Path(tmp) / "toggle.kn"
+        exe = Path(tmp) / "toggle"
+        subprocess.run(["./kern", "build", "examples/toggle.kn", "--order", "--no-solver",
+                        "-o", exe], timeout=5, check=True)
+        for mask in (0, 1, 5, -(1 << 63)):
+            source.write_text(base.replace("main(x,1)", f"main(x,{mask})"))
+            result = subprocess.run(["./kern", "--json", "check", source], capture_output=True,
+                                    timeout=5, check=False)
+            event = json.loads(result.stderr)
+            if result.returncode != int(mask == 0) or result.stdout:
+                raise ValueError(f"unexpected toggle result for {mask}")
+            if mask == 0:
+                if event["code"] != "E35" or event["line"] != 3 or witness(event["model"], "x") != 0:
+                    raise ValueError("missing counterexample to a zero mask")
+            elif not event["success"]:
+                raise ValueError("expected a proof for a nonzero mask")
+            value = subprocess.check_output([exe, "42", str(mask)], timeout=5).decode().strip()
+            if value != str(42 ^ mask):
+                raise ValueError("toggle disagrees with XOR")
+            records.append(dict(mask=str(mask), value=value, code=event.get("code")))
+    return records
+
+
 def recorded_checks():
     base = Path("bench/compact/clamp.kn").read_text().strip()
     rules = {
@@ -479,7 +506,7 @@ def main():
     strict = {key: [round(v, 2) for v in (cell["ratio"], *cell["simultaneous95"])]
               for key, cell in costs.items()}
     result = {"launchSizes": launch_sizes, "process": process_plots, "scale": scale_plots, "scaleSizes": scale_sizes, "orders": orders, "induction": induction, "sets": sets, "sequences": sequences, "sessions": sessions,
-              "checks": recorded_checks(), "metrics": metrics(), "matched": matched.summarize(programs),
+              "checks": recorded_checks(), "wordChecks": recorded_words(), "metrics": metrics(), "matched": matched.summarize(programs),
               "strictBuilds": strict, "utilities": utilities,
               "cpuPrograms": footprint.chart(), "patternPrograms": footprint.chart("lex"),
               "cpu": cpu, "decimal": fields, "queries": queries, "sorting": sorting,

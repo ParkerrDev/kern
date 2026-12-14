@@ -90,6 +90,8 @@ make solver
 
 The programs print `100` and `5050`. The [sum example](examples/sum.kn) proves a property at every step of a loop.
 
+Try `./kern check examples/toggle.kn` to prove that applying the same XOR mask twice restores the input and that flipping the low bit always changes it. These [bitwise checks](docs/word-checks.md) run locally by default.
+
 [Law coverage](docs/law-coverage.md) finds missing cases and rules that allow two answers. An [exact output specification](docs/language.md#exact-output-specifications) requires a unique result.
 
 ```sh

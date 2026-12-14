@@ -1,4 +1,4 @@
-# Optional decision procedure for the compiler's order-only SMT fragment.
+# Finite word equations by default, integer ranks only with --order.
 # Read the original script monotonically, expanding first-order definitions
 # into typed straight-line code. On any mismatch, abandon the entire attempt.
 # No solver answers, query records, session state or script bytes are changed.
@@ -29,6 +29,12 @@ o_models: .quad 0
 o_witness: .quad 0
 o_arity: .quad 0
 o_first_word: .quad 0
+word_used: .byte 0
+o_proved_word: .byte 0
+.balign 8
+.equ O_REPLAY,2
+.equ O_REQUIRE,3
+.equ O_DIFFERENT,4
 o_code: .skip O_SIZE*O_CODES
 .data
 o_false: .quad 0,1
@@ -156,7 +162,12 @@ o_command:
     mov rax,[o_query]
     cmp rax,[nqueries]
     jne o_fallback
-    mov eax,1
+    # An unused definition must not change the default proof path.
+    cmp qword ptr [order_enabled],0
+    jne 1f
+    cmp byte ptr [o_proved_word],0
+    je o_fallback
+1:  mov eax,1
     done
 .Lo_push:
     mov rax,[o_scopes]
@@ -247,6 +258,7 @@ o_command:
     imul rax,rax,Q_SIZE
     cmp r15,[queries+rax+Q_PREFIX]
     jne o_fallback
+    mov rsi,[queries+rax]
     mov rdi,[queries+rax+Q_POLARITY]
     cmp rdi,1
     ja o_fallback
@@ -649,11 +661,23 @@ o_check:
     div rcx
     lea r11,[rax+1]
     test rbp,rbp
-    jnz .Lo_concrete
-    # Bitwise operations do not preserve rank. Never try the order
+    jz 1f
+    # A strict challenge needs one actual interpretation of Uv_main.
+    # Only a consistency query can take the word-premise shortcut.
+    cmp rsi,offset vacuous_msg
+    jne .Lo_concrete
+    cmp qword ptr [o_first_word],0
+    je .Lo_concrete
+    mov ebp,O_REQUIRE
+    jmp o_word_check
+1:  # Bitwise operations do not preserve rank. Never try the order
     # enumeration with these instructions in the current query.
     cmp qword ptr [o_first_word],0
     jne o_word_check
+    # A word script also contains preconditions such as fits(x).
+    # Apply the same bounded rule to those, never an implicit rank proof.
+    cmp qword ptr [order_enabled],0
+    je o_word_check
     mov ecx,ebx
     mov r8d,1
     shl r8,cl
@@ -736,6 +760,8 @@ o_check:
 o_assert:
     test rax,rax
     jnz .Lo_next
+    cmp ebp,O_REPLAY
+    jae o_fallback
     xor ecx,ecx
 .Lo_advance:
     cmp rcx,rbx
@@ -803,6 +829,8 @@ o_assert:
     inc qword ptr [o_models]
     jmp .Lo_reset
 .Lo_model:
+    cmp ebp,O_REPLAY
+    je o_word_model
     test rbp,rbp
     jnz .Lo_checked
     # A refutation trial can land strictly between consecutive integers.

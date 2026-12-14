@@ -1,0 +1,215 @@
+"""Compare default proofs and their counterexamples with native bit-vector queries."""
+import json
+import random
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+from collections import Counter
+from dataclasses import dataclass
+from pathlib import Path
+
+from word_proofs import EX, LIMIT, LOCAL, PORTS, ROOT, invoke
+
+MODEL = re.compile(r"\(define-fun v_(\w+) \(\) Int (?:\(- (\d+)\)|(\d+))\)")
+NAMES = ("x", "y", "z")
+FULL = 2*LIMIT-1
+
+
+@dataclass(frozen=True)
+class Term:
+    code: str
+    bv: str
+
+
+def literal(value):
+    return Term(str(value), f"#x{value & FULL:016x}")
+
+
+def term(op, *inputs):
+    code = ",".join(t.code for t in inputs)
+    args = " ".join(t.bv for t in inputs)
+    names = {"bit": "bvand", "bor": "bvor", "bxor": "bvxor", "bnot": "bvnot"}
+    return Term(f"{op}({code})", f"({names[op]} {args})")
+
+
+def generated():
+    rng = random.Random(67903)
+    x, y, z = [Term(key, key) for key in NAMES]
+
+    def circuit(depth):
+        if not depth:
+            return rng.choice([x, y, z, literal(rng.randrange(-LIMIT, LIMIT))])
+        op = rng.choice(["bit", "bor", "bxor", "bnot"])
+        return term(op, *(circuit(depth-1) for _ in range(1 if op == "bnot" else 2)))
+
+    for i in range(192):
+        # Give the precondition a model. The forced bits need not coincide
+        # with any literal, its neighbors or any small signed integer.
+        mask = rng.randrange(-LIMIT, LIMIT)
+        value = rng.randrange(-LIMIT, LIMIT) & mask
+        req = term("bit", x, literal(mask))
+        a = circuit(2)
+        b = circuit(2)
+        bit = literal(1 << (i % 64) if i % 64 != 63 else -LIMIT)
+        lhs, rhs = [
+            (term("bxor", a, b), term("bxor", b, a)),
+            (term("bor", a, b), term("bit", a, b)),
+            (a, term("bxor", a, bit)),
+            (term("bit", x, literal(mask)), literal(value)),
+            (term("bxor", x, y), z),
+            (term("bnot", term("bit", a, b)), term("bor", term("bnot", a), term("bnot", b))),
+        ][i % 6]
+        kind = "law" if i//6 % 2 else "never"
+        op = "==" if i//12 % 2 else "!="
+        source = (f"{kind} test(x,y,z) req {req.code}=={value} && bit(y,255)==10 && bit(z,15)==7"
+                  f" = {lhs.code}{op}{rhs.code}\n")
+        refute = "distinct" if (op == "==") == (kind == "law") else "="
+        claim = (f"(assert (= {req.bv} {literal(value).bv}))\n"
+                 "(assert (= (bvand y (_ bv255 64)) (_ bv10 64)))\n"
+                 "(assert (= (bvand z (_ bv15 64)) (_ bv7 64)))\n"
+                 f"(assert ({refute} {lhs.bv} {rhs.bv}))\n")
+        yield source, claim, "E34" if kind == "law" else "E35"
+
+
+def solve(queries):
+    # Deliberately bypass Kern's Int / BitVec encoding and its parser.
+    script = "(set-logic QF_BV)\n"
+    script += "".join(f"(declare-const {key} (_ BitVec 64))\n" for key in NAMES)
+    script += "".join(f"(push)\n{q}(check-sat)\n(pop)\n" for q in queries)
+    solver = ROOT / ".venv/bin/z3"
+    cmd = [solver if solver.is_file() else "z3", "-in"]
+    result = subprocess.run(cmd, input=script, text=True, capture_output=True,
+                            check=True, timeout=30)
+    if result.stderr:
+        raise AssertionError(result.stderr)
+    return result.stdout.splitlines()
+
+
+def parse_model(text):
+    found = MODEL.findall(text)
+    if MODEL.sub("", text).split() != ["(", ")"]:
+        raise AssertionError(text)
+    values = {key: -int(negative) if negative else int(positive)
+              for key, negative, positive in found}
+    if len(found) != len(values) or not all(-LIMIT <= v < LIMIT for v in values.values()):
+        raise AssertionError(text)
+    return values
+
+
+class WordModels(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        cls.work = Path(tmp.name)
+        cls.src = cls.work / "source.kn"
+        cls.cross = cls.work / "kern-cross"
+        shutil.copy2(ROOT / "kern-cross", cls.cross)
+        # A local success must never depend on a silent solver fallback.
+        solver = cls.work / ".venv/bin/z3"
+        solver.parent.mkdir(parents=True)
+        solver.write_text("#!/bin/sh\ncat > forwarded.smt2\nexit 1\n")
+        solver.chmod(0o755)
+        cls.forwarded = cls.work / "forwarded.smt2"
+
+    def check(self, source, *args, status=0):
+        self.src.write_text(source)
+        self.forwarded.unlink(missing_ok=True)
+        result = invoke(self.work, self.cross, "--json", "check", self.src, *args, status=status)
+        self.assertFalse(self.forwarded.exists(), source)
+        return json.loads(result.stderr)
+
+    def test_bitvector_oracle(self):
+        cases = list(generated())
+        results = solve([q for _, q, _ in cases])
+        self.assertEqual(len(results), len(cases))
+        self.assertEqual(set(results), {"sat", "unsat"})
+        models = []
+        for (source, query, error), verdict in zip(cases, results, strict=True):
+            for cpu in PORTS:
+                event = self.check(source, "--target", cpu, status=int(verdict == "sat"))
+                if verdict == "unsat":
+                    self.assertTrue(event["success"])
+                    continue
+                self.assertEqual(event["code"], error)
+                values = parse_model(event["model"])
+                self.assertEqual(set(values), set(NAMES))
+                models.append(query + "".join(f"(assert (= {k} {literal(v).bv}))\n"
+                                              for k, v in values.items()))
+        self.assertEqual(solve(models), ["sat"] * len(models))
+        print("QF_BV", dict(Counter(results)), "replayed models", len(models))
+
+    def test_default_sources(self):
+        for cpu in PORTS:
+            for name in ("vote-bits", "mask"):
+                for path in (EX / f"{name}.kn", EX / f"ports/{name}-{cpu}.kn"):
+                    flags = ("--target", cpu, "--spec", EX / f"specs/{name}.kn")
+                    for mode in ((), LOCAL):
+                        self.check(path.read_text(), *flags, *mode)
+            self.check((EX / "vote-bits.kn").read_text(), "--strict", "--laws",
+                       EX / "vote-bits.laws.kn", "--target", cpu)
+        self.check((EX / "toggle.kn").read_text())
+        self.check("law bits(x) req bit(x,15)==5 && bit(x,240)==160 = bit(x,255)==165")
+        self.check("law high(x)=bxor(x,-9223372036854775808)!=x")
+        self.check("never same(x)=bxor(x,1)==x")
+        self.check("law low(x) req bit(x,1)==1 = bxor(x,0)!=0")
+
+    def test_signed_models(self):
+        for value in (-LIMIT, -1, 0, 1, 165, LIMIT-1):
+            src = f"law a(x) req bit(x,-1)=={value} = x!={value}"
+            err = self.check(src, status=1)
+            self.assertEqual(err["code"], "E34")
+            self.assertEqual(parse_model(err["model"]), {"x": value})
+        err = self.check("never bad(x)=bxor(x,0)==x", status=1)
+        self.assertEqual(err["code"], "E35")
+        self.assertEqual(parse_model(self.check("law bad()=bxor(0,1)==0", status=1)["model"]), {})
+
+    def test_spec_failure_is_real(self):
+        self.src.write_text("fn main(a,b,m)=bor(bit(a,m),bit(b,m))")
+        spec = EX / "specs/mask.kn"
+        output = self.work / "published"
+        output.write_bytes(b"old")
+        for cpu in PORTS:
+            result = invoke(self.work, self.cross, "--json", "build", self.src, "--spec", spec,
+                            "--target", cpu, "-o", output, status=1)
+            event = json.loads(result.stderr)
+            self.assertEqual((event["code"], event["path"], event["line"]), ("E34", str(spec), 1))
+            self.assertEqual(output.read_bytes(), b"old")
+            vals = parse_model(event["model"])
+            a, b, m, out = (vals[k] for k in ("a", "b", "m", "out"))
+            self.assertEqual(out, (a & m) | (b & m))
+            self.assertNotEqual(out, b ^ ((a ^ b) & m))
+
+    def test_full_fallback(self):
+        for source in [
+            "fn unused(x)=bxor(x,0) law ordinary(x)=x==x",
+            "law ordinary(x)=x==x",
+            "law outside(x:int)=bxor(x,0)==x",
+            "law weak(x) req bxor(x,0)!=0 = x==-1",
+            "law disjunction(x)=bxor(x,0)==0 || x==-1",
+            "law vacuous(x) req bit(x,0)==1 = bxor(x,x)==0",
+            "law correct(x)=bxor(x,0)==x law later(x)=x<5",
+            "law many(a,b,c,d,e,f,g,h,i) req b==c && d==e && f==g && g==h = bxor(a,i)==bxor(i,a)",
+            # Failure of a bit projection for this conjunction is spurious.
+            "law combined(x)=bxor(x,1)!=x && bxor(x,0)==x",
+        ]:
+            self.src.write_text(source)
+            self.forwarded.unlink(missing_ok=True)
+            script = invoke(self.work, self.cross, "smt", self.src).stdout
+            failed = invoke(self.work, self.cross, "--json", "check", self.src, status=1)
+            self.assertEqual(json.loads(failed.stderr)["code"], "E40", source)
+            self.assertEqual(self.forwarded.read_bytes(), script)
+
+    def test_strict_challenge(self):
+        self.src.write_text("fn main(x)=bxor(x,1)")
+        laws = self.work / "weak.kn"
+        laws.write_text("law hollow(x)=main(x)==main(x)")
+        failed = invoke(self.work, ROOT / "kern", "--json", "check", self.src,
+                        "--strict", "--laws", laws, status=1)
+        self.assertEqual(json.loads(failed.stderr)["code"], "E52")
+
+
+if __name__ == "__main__":
+    unittest.main()

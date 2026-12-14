@@ -286,7 +286,7 @@ For pure programs, use the optional order checker to avoid launching an external
 ./kern smt examples/clamp.kn --laws examples/laws.kn --strict > build/clamp.smt2
 ```
 
-The first command requires every obligation to be settled locally. The second allows fallback to Z3. The third writes the full script for independent replay. The default proof path stays unchanged.
+The first command requires every obligation to be settled locally. The second allows fallback to Z3. The third writes the full script for independent replay. Only `--order` enables the integer rank search. The [bitwise checker](#bitwise-laws) also runs on ordinary standalone checks.
 
 The [checker](../src/order.s) reads the compiler's own script. It supports integer inputs, signed i64 literals, comparisons, Boolean combinations, conditional expressions, min, max, median and calls with integer arguments. It folds sums, differences and products of concrete signed literals if every intermediate result fits in i64. Symbolic arithmetic and overflow require fallback. With `n` symbolic inputs, the checker spaces the literals, including both signed limits, at multiples of `2^n`. For each new input it halves the spacing and tries a position below the smallest rank, a tie at each earlier rank and a position immediately above each earlier rank. This covers every order and preserves the selected branches, even for unbounded `:int` inputs beyond i64. The [Lean proof](../proofs/Order.lean) also bounds every generated rank below 6,400.
 
@@ -296,11 +296,21 @@ Lists of up to 22 words use a chain of equality tests in the proof script. A lis
 
 To prove existence, Kern uses actual signed values, including literals and their representable neighbors. For strict law challenges it tries a single consistent replacement for all calls at a time, either a constant or a function returning 1 when the first argument is zero and 0 otherwise. A failed witness search is inconclusive.
 
-An unsupported operation, unsuccessful check or exhausted budget sends the entire original script to the ordinary proof path. With `--no-solver` an unresolved script gets E47. Omit that flag to see Z3's usual diagnostics and counterexamples. Limits include a 64 KiB script, eight input slots, 24 distinct literals including the signed endpoints, 2,048 live instructions, 16,384 parsed terms and four million units of evaluation work. Sessions, task programs, raw code, symbol extraction and assumption policies keep their usual proof paths.
+An unsupported operation, unsuccessful check or exhausted budget sends the entire original script to the ordinary proof path. With `--no-solver` an unresolved script gets E47. Without that flag, a concrete word counterexample can be reported directly. An inconclusive check falls back to Z3. Limits include a 64 KiB script, eight input slots, 24 distinct literals including the signed endpoints, 2,048 live instructions, 16,384 parsed terms and four million units of evaluation work. Sessions, task programs, raw code, symbol extraction and assumption policies keep their usual proof paths.
 
 Run `make order-test` for the boundary cases, executable comparisons and Lean model. Run `python3 -B tests/order_differential.py` after building both compilers for 480 seeded programs. The [differential test](../tests/order_differential.py) checks Z3 against the complete path and requires both targets to agree on local acceptance. Of 40 programs accepted by Z3, 39 passed locally and one required fallback. All 440 rejected programs were refused locally. These are development checks on public inputs.
 
 ### Bitwise laws
+
+Ordinary `kern check` and `kern build` try a local proof for supported word equations. For example, XOR with the same mask twice restores the original value. A mask of 1 must change the value on the first application.
+
+```kern
+fn main(x,p)=bxor(x,p)
+law undo(x,p)=main(main(x,p),p)==x
+never fixed(x)=main(x,1)==x
+```
+
+Run `./kern check examples/toggle.kn`. Change the 1 in the last line to 0 and the compiler reports E35. It gives a concrete counterexample with `x = 0`. See the [recorded checks](word-checks.md) and [interactive example](https://parkerrdev.github.io/kern/#word-laws).
 
 This [function](../examples/vote-bits.kn) reads three copies of a word. At each bit, the two matching copies determine the result.
 
@@ -314,12 +324,14 @@ For example, 43, 40 and 46 differ from 42 in three separate positions. The resul
 
 ```sh
 make kern cross
-./kern check examples/vote-bits.kn --strict --laws examples/vote-bits.laws.kn --order --no-solver
+./kern check examples/vote-bits.kn --strict --laws examples/vote-bits.laws.kn
 ./kern-cross build examples/ports/vote-bits-x86_64.kn --order --no-solver --spec examples/specs/vote-bits.kn -o build/repaired
 ./build/repaired 43 40 46
 ```
 
-With `--order`, the [local checker](../src/bitwise.s) handles word equations separately from integer order. Each result bit depends only on the corresponding input bits. For up to eight input slots, Kern tries at most 256 assignments to those bits, testing all 64 positions in parallel. Constants keep their original bit patterns. The checker requires word bounds and supports equality, conjunction and restricted implications. A whole-word inequality in a premise cannot be assumed to hold at every bit. Unsupported cases take the ordinary fallback path. The default solver can time out with E38 on mixed integer and bit-vector formulas. Use `--order --no-solver` to require a local proof.
+The [checker](../src/bitwise.s) evaluates all 64 bit positions in parallel. With at most eight input slots it needs at most 256 assignments per pass. Constants retain their bit patterns. To prove a disequality it suffices to find one position where the two words cannot agree under the premises. For equality constraints such as `bit(x,15)==5 && bit(x,240)==160`, the checker can select different assignments at different bit positions. It rechecks the assembled 64-bit values against the complete query before accepting a witness or reporting a counterexample.
+
+The automatic path requires established word bounds and a word operation in a live proof. It handles equality, conjunction and restricted implications. A whole-word inequality in a premise cannot be assumed to hold at every bit. Unsupported scripts and budget exhaustion fall back to the original solver script, which may time out with E38. Use `--order --no-solver` to require local checking. The faster `--no-solver` path alone skips the proof transcript and reports E47 for outstanding queries.
 
 ### Natural induction
 

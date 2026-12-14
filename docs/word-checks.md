@@ -1,0 +1,61 @@
+# Bitwise proofs on the ordinary check path
+
+[Try the masks](https://parkerrdev.github.io/kern/#word-laws) or run `./kern check examples/toggle.kn`.
+
+```kern
+fn main(x,p)=bxor(x,p)
+law undo(x,p)=main(main(x,p),p)==x
+never fixed(x)=main(x,1)==x
+```
+
+XOR cancels when applied twice with the same mask. With mask 1 the low bit always changes. Replace 1 with 0 in the last line and the compiler reports E35 with a concrete input of 0. The original involution law still holds.
+
+## What the compiler checks
+
+[The driver](../src/driver.s) tries [word equations](../src/bitwise.s) on standalone pure programs that use bitwise operations. Each output bit depends on the same bit of each input. One assignment to those input bits checks all 64 positions in parallel. Eight input slots give at most 256 assignments per pass. Constants keep their original bit patterns.
+
+A single position where equality is impossible can prove that two words must differ. Conversely, different positions may need different input assignments. Consider `bit(x,15)==5 && bit(x,240)==160`. The low byte must be 165. Kern assembles a candidate from the bits of admissible assignments, then evaluates all the original assertions again on whole signed words. A failure of a bitwise approximation alone cannot justify a counterexample. A strict challenge still requires one consistent alternative implementation.
+
+[Lean](../proofs/WordWitness.lean) checks the feasibility and inequality rules on top of [the word model](../proofs/WordProof.lean). The argument assumes 64-bit inputs and only decomposes supported conjunctions. It does not establish correctness of the assembly verifier. Kern requires evidence that each symbolic input fits before using the word rule. Unsupported formulas and exhausted budgets keep the original solver path. A whole-word inequality in a premise, symbolic arithmetic or a mixed script may still require Z3. The [language reference](language.md#bitwise-laws) describes the flags.
+
+## Independent checks
+
+The [differential test](../tests/word_models.py) generates 192 laws and a separate quantifier-free bit-vector formulation for each. It uses native bit-vector terms in Z3, avoiding the integer conversions in Kern's SMT output. The solver found 86 valid claims and 106 with counterexamples. Kern agreed on both CPU targets. The test bound the input variables in the independent queries to all 212 reported counterexamples. Every bound query remained satisfiable. The test also checks the signed endpoints, an incorrect output specification, an unconstraining law, unchanged output after failure and byte-for-byte fallback scripts. These are public development cases.
+
+## Timing and outcomes
+
+The [baseline](https://github.com/ParkerrDev/kern/commit/b9d703c8137767f57f607119a39fa44b8f2cffe1) and the compiler with automatic word checks used the same inputs and Z3 5.5.0. Each cell gives the verdict and median elapsed milliseconds, with the minimum and maximum in parentheses. Five pairs ran per row with alternating order. Each sample starts a fresh compiler process and checks a file. It includes startup, any solver processes and diagnostics. The default mode passes no proof flags beyond the law or specification. Local mode adds `--order --no-solver`.
+
+| Check | Mode | Before, ms | After, ms |
+| --- | --- | ---: | ---: |
+| toggle | default | E38 6,103.671 (6,094.196 to 6,105.082) | verified 1.275 (1.234 to 1.388) |
+| toggle | local | E47 1.263 (1.222 to 1.302) | verified 1.268 (1.211 to 1.282) |
+| faults | default | E38 15,699.572 (15,553.792 to 16,084.674) | verified 1.305 (1.237 to 1.333) |
+| faults | local | verified 1.272 (1.262 to 1.322) | verified 1.313 (1.239 to 1.355) |
+| majority | default | E38 9,048.302 (8,730.058 to 9,837.084) | verified 1.282 (1.227 to 1.333) |
+| majority | local | verified 1.257 (1.230 to 1.335) | verified 1.281 (1.210 to 1.316) |
+| selector | default | E38 6,377.302 (6,353.869 to 6,392.992) | verified 1.290 (1.189 to 1.332) |
+| selector | local | verified 1.268 (1.222 to 1.559) | verified 1.341 (1.204 to 1.728) |
+| control | default | verified 8.590 (7.587 to 10.002) | verified 9.172 (7.535 to 10.980) |
+| control | local | verified 1.301 (1.242 to 1.356) | verified 1.295 (1.260 to 2.653) |
+
+Toggle tests cancellation and a one-bit change. Faults checks the [strict recovery laws](../examples/vote-bits.laws.kn). Majority and selector use [exact](../examples/specs/vote-bits.kn) [specifications](../examples/specs/mask.kn). The [clamp control](../bench/clamp.kn) has no bitwise operations. E38 means the solver did not supply a usable verdict. E47 means local checking left an outstanding obligation. Neither counts as verification, so no speedup ratio is assigned to those pairs.
+
+The [100 raw observations](../bench/word-checks.json) retain elapsed nanoseconds, outcomes, CPU affinity and input digests. The host was a shared Intel Core i9-14900HX running x86-64 Linux. The observer sampled 190 times and flagged CPU and I/O pressure, a rising CPU throttle counter and GPU throttling. Five samples per cell give little information about tails. The clamp intervals overlap. This run cannot establish a general performance advantage, a latency guarantee, agent productivity or an acceptance score.
+
+## Reproduce
+
+On x86-64 Linux with the [build dependencies](../README.md), prepare a separate checkout of the baseline. Run the driver from the new checkout so both compilers see the same files. Pick an available CPU if 10 is unavailable.
+
+```sh
+make kern cross solver
+make raw-ports-test
+git clone https://github.com/ParkerrDev/kern.git build/baseline
+git -C build/baseline checkout --detach b9d703c8137767f57f607119a39fa44b8f2cffe1
+make -C build/baseline kern solver
+python3 -B -m evaluation.observe run --cpu 10 -o build/words.host.json -- \
+  python3 -B -m bench.word_checks build/baseline/kern ./kern build/words.json
+python3 -B -m evaluation.observe report build/words.host.json
+```
+
+The [driver](../bench/word_checks.py) refuses identical compiler images or different solver images. It retains failed checks. The [observer](../evaluation/observe) records local host conditions separately. Keep process traces private.

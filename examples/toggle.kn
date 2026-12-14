@@ -1,0 +1,3 @@
+fn main(x,p)=bxor(x,p)
+law undo(x,p)=main(main(x,p),p)==x
+never fixed(x)=main(x,1)==x

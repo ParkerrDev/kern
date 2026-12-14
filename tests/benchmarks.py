@@ -45,6 +45,33 @@ class Pilot(unittest.TestCase):
         subprocess.run([sys.executable, "-B", "-m", "bench.query_tokens", "--check"],
                        check=True, timeout=30)
 
+    def test_word_checks(self):
+        import word_checks
+
+        report = json.loads(Path("bench/word-checks.json").read_bytes())
+        self.assertEqual(report["cases"], word_checks.CASES)
+        self.assertEqual(report["modes"], word_checks.MODES)
+        self.assertEqual(report["files"], word_checks.files())
+        self.assertEqual(len(report["rounds"]), 5)
+        for block in report["rounds"]:
+            for name, modes in block.items():
+                for mode, pair in modes.items():
+                    old = "verified"
+                    if name != "control" and mode == "default":
+                        old = "E38"
+                    elif name == "toggle":
+                        old = "E47"
+                    self.assertEqual(pair["before"][1], old)
+                    self.assertEqual(pair["after"][1], "verified")
+        self.assertIn(word_checks.table(report), Path("docs/word-checks.md").read_text())
+        page = Page()
+        page.feed(Path("docs/index.html").read_text())
+        self.assertTrue({"word-laws", "word-mask", "word-result"} <= page.ids)
+        data = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        self.assertEqual(data["wordChecks"], [
+            {"mask": str(m), "value": str(42 ^ m), "code": None if m else "E35"}
+            for m in (0, 1, 5, -(1 << 63))])
+
     def test_port_sources(self):
         counts = {
             "examples/odd.kn": 57, "examples/odd.laws.kn": 115,
