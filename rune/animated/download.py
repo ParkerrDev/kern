@@ -7,13 +7,16 @@ from tempfile import TemporaryDirectory
 
 from native.stream.build import CPUS, HEADER, TARGETS
 from rune import bundle
+from rune.apng import build as png_build
+from rune.apng import cases as png_cases
+from rune.apng import replay_apng
 
-from .build import HERE, source
+from .build import HERE
 from .capture import REVISION
 from .cases import write_cases
-from .kits import PROGRAMS
+from .kits import PROGRAMS, sources
 
-COMMON = ("protocol.py", "replay.py", "cases.json")
+COMMON = ("protocol.py", "replay.py")
 STATS = {
     "timelines": 159,
     "samples": 2080,
@@ -23,18 +26,24 @@ STATS = {
 }
 
 
-def shared():
+def shared(*, apng=False):
+    names = replay_apng.PROGRAMS if apng else PROGRAMS
+    code = sources()
     with TemporaryDirectory() as tmp:
-        corpus = Path(tmp) / "cases.json"
-        write_cases(corpus)
-        return {
-            "timing.kn": source().encode(),
-            "gif.kn": source(gif=True).encode(),
-            "LICENSE": (HERE.parent / "LICENSE").read_bytes(),
-            "cases.json": corpus.read_bytes(),
-            "protocol.py": (HERE / "protocol.py").read_bytes(),
-            "replay.py": (HERE / "replay.py").read_bytes(),
-        }
+        corpus = Path(tmp) / ("apng.json" if apng else "cases.json")
+        if apng:
+            png_cases.write_cases(corpus)
+        else:
+            write_cases(corpus)
+        files = {name: (HERE / name).read_bytes() for name in COMMON}
+        files[corpus.name] = corpus.read_bytes()
+        if apng:
+            files["replay_apng.py"] = (png_build.HERE / "replay_apng.py").read_bytes()
+        inputs = tuple(files)
+        files["LICENSE"] = (HERE.parent / "LICENSE").read_bytes()
+        for name in names:
+            files[f"{name}.kn"] = code[name].encode()
+        return files, inputs, names
 
 
 def embedded(image, cpu):
@@ -52,16 +61,17 @@ def embedded(image, cpu):
     return image[pos : pos + size]
 
 
-def verify(report, files):
+def verify(report, files, *, apng=False):
     rows = bundle.receipts(report, REVISION)
-    common = shared()
+    common, inputs, programs = shared(apng=apng)
+    stats = replay_apng.STATS if apng else STATS
     if any(files[name] != data for name, data in common.items()):
         raise ValueError("changed replay, corpus or source")
     names = set(common)
     modules = {}
     for target, (cpu, system) in TARGETS.items():
-        hashes = {name: bundle.digest(common[name]) for name in COMMON}
-        for name in PROGRAMS:
+        hashes = {name: bundle.digest(common[name]) for name in inputs}
+        for name in programs:
             exe = name + (".exe" if system == "windows" else "")
             path = f"{target}/{exe}"
             names.add(path)
@@ -71,23 +81,23 @@ def verify(report, files):
             if modules.setdefault((cpu, name), module) != module:
                 raise ValueError(f"changed {name} module for {target}")
             hashes[exe] = bundle.digest(image)
-        if rows[target]["files"] != hashes or rows[target]["stats"] != STATS:
+        if rows[target]["files"] != hashes or rows[target]["stats"] != stats:
             raise ValueError(f"wrong receipt for {target}")
     if names != files.keys():
         raise ValueError("unexpected archive member")
 
 
-def package(folder, receipts, output):
-    files = shared()
+def package(folder, receipts, output, *, apng=False):
+    files, inputs, programs = shared(apng=apng)
     for target, (_, system) in TARGETS.items():
         kit = folder / target
-        if any((kit / name).read_bytes() != files[name] for name in COMMON):
+        if any((kit / name).read_bytes() != files[name] for name in inputs):
             raise ValueError(f"replay changed on {target}")
-        for name in PROGRAMS:
+        for name in programs:
             exe = name + (".exe" if system == "windows" else "")
             files[f"{target}/{exe}"] = (kit / exe).read_bytes()
-    verify(json.loads(receipts.read_bytes()), files)
-    bundle.write(output, files, PROGRAMS)
+    verify(json.loads(receipts.read_bytes()), files, apng=apng)
+    bundle.write(output, files, programs)
 
 
 if __name__ == "__main__":
@@ -95,5 +105,6 @@ if __name__ == "__main__":
     cli.add_argument("kits", type=Path)
     cli.add_argument("receipts", type=Path)
     cli.add_argument("archive", type=Path)
+    cli.add_argument("--apng", action="store_true")
     args = cli.parse_args()
-    package(args.kits, args.receipts, args.archive)
+    package(args.kits, args.receipts, args.archive, apng=args.apng)

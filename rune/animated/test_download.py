@@ -7,29 +7,34 @@ from pathlib import Path
 from zipfile import ZipFile
 
 from rune.animated.download import PROGRAMS, verify
+from rune.apng.replay_apng import PROGRAMS as PNG_PROGRAMS
 from rune.bundle import digest
 
 DOCS = Path(__file__).resolve().parents[2] / "docs"
-ARCHIVE = DOCS / "downloads/animated.zip"
 
 
 class Download(unittest.TestCase):
+    name = "animated"
+    apng = False
+    programs = PROGRAMS
+
     @classmethod
     def setUpClass(cls):
-        cls.report = json.loads((DOCS / "animated-replay.json").read_bytes())
-        with ZipFile(ARCHIVE) as archive:
+        cls.archive = DOCS / "downloads" / f"{cls.name}.zip"
+        cls.report = json.loads((DOCS / f"{cls.name}-replay.json").read_bytes())
+        with ZipFile(cls.archive) as archive:
             cls.files = {i.filename: archive.read(i) for i in archive.infolist()}
 
     def test_download(self):
         self.assertEqual(
-            ARCHIVE.with_suffix(".sha256").read_text(),
-            f"{digest(ARCHIVE.read_bytes())}  animated.zip\n",
+            self.archive.with_suffix(".sha256").read_text(),
+            f"{digest(self.archive.read_bytes())}  {self.archive.name}\n",
         )
-        verify(self.report, self.files)
-        with ZipFile(ARCHIVE) as archive:
+        verify(self.report, self.files, apng=self.apng)
+        with ZipFile(self.archive) as archive:
             self.assertEqual(len(archive.infolist()), len(self.files))
             for item in archive.infolist():
-                executable = Path(item.filename).name in PROGRAMS
+                executable = Path(item.filename).name in self.programs
                 self.assertEqual(
                     item.external_attr >> 16, 0o100755 if executable else 0o100644
                 )
@@ -44,14 +49,20 @@ class Download(unittest.TestCase):
             report = deepcopy(self.report)
             report["results"][0][key] = value
             with self.subTest(key=key), self.assertRaises(ValueError):
-                verify(report, self.files)
+                verify(report, self.files, apng=self.apng)
 
     def test_damaged_programs_and_inputs(self):
         for name, data in self.files.items():
             changed = self.files.copy()
             changed[name] = data[:-1] + bytes([data[-1] ^ 1])
             with self.subTest(name=name), self.assertRaises(ValueError):
-                verify(self.report, changed)
+                verify(self.report, changed, apng=self.apng)
+
+
+class ApngDownload(Download):
+    name = "apng"
+    apng = True
+    programs = PNG_PROGRAMS
 
 
 if __name__ == "__main__":
