@@ -25,7 +25,12 @@ proofs: kern
 	lean proofs/Clamp.lean
 	BEND_NO_TELEMETRY=1 bend proofs/Ownership.bend --verdict
 
-verify: test mutation pq-test machine-proof micro-test order-test names-test tail-test raw-ports-test
+verify: test mutation pq-test machine-proof micro-test order-test names-test tail-test raw-ports-test quorum-test
+
+.PHONY: quorum-test
+quorum-test: kern kern-cross
+	lean -j1 -DwarningAsError=true proofs/Quorum.lean
+	python3 -B tests/quorum.py
 
 .PHONY: raw-ports-test
 raw-ports-test: kern kern-cross build/kernfmt

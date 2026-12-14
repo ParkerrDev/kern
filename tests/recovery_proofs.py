@@ -29,18 +29,18 @@ PINS = {
     "evaluation/faults/records.py": "d5e294fcbc298492d6d0ca7dc951a8f24c4d7e4041c41cb749e8ed9433464791",
     "evaluation/faults/observe.py": "e97b712d62c63dc505bd54f82c50d27006d1c14ad3a528b8697dc840ca2cd542",
     "evaluation/faults/campaign.py": "974dd81ad6c836488fe6f806f8ac5b84ae87df01f930c671d71c642fa742ade1",
-    "src/redundancy.s": "0d71c7f12a617e4684bc91309b302ab0eab49f185d258f784193029069d610f5",
+    "src/redundancy.s": "db4fb0c4be7844723eb27210c7729291c60f88e7b5d356d81fd67c435a579f65",
     "tests/faults.s": "5d62516864be041ee5f29adb43b26b7e1c843869f418f4efd20683e8cbcab1b5",
 }
 SITES = [
     ("src/bindings.s", b"    cmp qword ptr [r12+B_KEEP]", b"    mov rax,r13\n    done\n2:",
-     "ea5c62f43f130983609df479f81436146cf409d3baaa666a968e49423fb2c012"),
-    ("src/bindings.s", b".Llocal:\n    call next", b"    want 59",
-     "c3d3e3d7f711260464d37ff781d03fdd64bf3878a50b45b741dcab4d0a095280"),
+     "7c25438aa8f1a2e248e8d65c88c389a9da600f9d3570e78fea9816fc48d1a65f"),
+    ("src/bindings.s", b"    cmp qword ptr [tok],KEEP", b"    want 59",
+     "a630e4035d03f3840a0e31007ad106047b11cc9360f68f22f98dd338f921ff13"),
     ("src/bindings.s", b".Lwatch:\n    call monitor_context", b"    want 59",
      "afc63390ebbf73d6510908fb7f0068700ca7136336edc215be63c68fa9366cf8"),
-    ("native/aarch64/templates.s", b"op_VOTE:", b"op_LOOP:",
-     "c0278c132e008d372777678f05e2101addc0598fd2430d5a7a85e410dc9fe0eb"),
+    ("native/aarch64/templates.s", b"op_VOTE4:", b"op_LOOP:",
+     "9d48b261e32775b8a530dbcdfc6e99b361e7b62f19b5a3b90ad2c0005cc1a541"),
 ]
 PLAN = "4122fe93e9d8c7bf7fd7a82292b8c07c49d5716ed4c11bb93b81f3308dc16c8b"
 SAMPLE = b"fn main(x) = { keep v=x; v }\n"
@@ -275,20 +275,20 @@ _start:
     xor eax,eax
     xor edi,edi
     mov rsi,rsp
-    mov edx,40
+    mov edx,{request}
     syscall
-    cmp eax,40
+    cmp eax,{request}
     jne unexpected
     lea rdx,[rsp+8]
     {setup}
     .incbin "observed.bin"
-    mov [rsp+40],rax
+    mov [rsp+{request}],rax
     mov eax,1
     mov edi,1
     mov rsi,rsp
-    mov edx,48
+    mov edx,{reply}
     syscall
-    cmp eax,48
+    cmp eax,{reply}
     jne unexpected
     xor edi,edi
     jmp done
@@ -308,21 +308,21 @@ _start:
     sub sp,sp,#64
     mov x0,#0
     mov x1,sp
-    mov x2,#40
+    mov x2,#{request}
     mov x8,#63
     svc #0
-    cmp x0,#40
+    cmp x0,#{request}
     b.ne unexpected
     add x2,sp,#8
     {setup}
     .incbin "observed.bin"
-    str x0,[sp,#40]
+    str x0,[sp,#{request}]
     mov x0,#1
     mov x1,sp
-    mov x2,#48
+    mov x2,#{reply}
     mov x8,#64
     svc #0
-    cmp x0,#48
+    cmp x0,#{reply}
     b.ne unexpected
     mov x0,#0
     b done
@@ -424,9 +424,13 @@ def vote_inputs():
         yield "no-pair", values, None
 
 
-def make_probe(directory, arch, code, setup=""):
+def make_probe(directory, arch, code, setup="", *, copies=3):
     (directory / "observed.bin").write_bytes(code)
-    (directory / "probe.s").write_text((AMD if arch == "x86_64" else ARM).format(setup=setup))
+    need(copies in (3, 4), "unexpected replica count")
+    # One sentinel on each side of the copies, then the returned word.
+    size = 8 * (copies + 2)
+    template = AMD if arch == "x86_64" else ARM
+    (directory / "probe.s").write_text(template.format(setup=setup, request=size, reply=size + 8))
     emulator = []
     if arch == "x86_64":
         run(directory, "as", "--64", "probe.s", "-o", "probe.o")

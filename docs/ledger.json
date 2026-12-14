@@ -2241,7 +2241,10 @@
         "evidence": "pending",
         "related": [
           "fault",
-          "Recovery"
+          "Recovery",
+          "quorum",
+          "quorumTests",
+          "quorumExample"
         ]
       },
       {
@@ -2449,7 +2452,10 @@
         "evidence": "pending",
         "related": [
           "fault",
-          "numeric"
+          "numeric",
+          "quorum",
+          "quorumTests",
+          "quorumExample"
         ]
       },
       {
@@ -24867,7 +24873,10 @@
         "evidence": "pending",
         "related": [
           "Recovery",
-          "fault"
+          "fault",
+          "quorum",
+          "quorumTests",
+          "quorumExample"
         ],
         "core": false,
         "fixture_digest": null,
@@ -24881,7 +24890,10 @@
         "evidence": "pending",
         "related": [
           "Recovery",
-          "fault"
+          "fault",
+          "quorum",
+          "quorumTests",
+          "quorumExample"
         ],
         "core": false,
         "fixture_digest": null,
@@ -26336,7 +26348,10 @@
         "evidence": "pending",
         "related": [
           "Recovery",
-          "fault"
+          "fault",
+          "quorum",
+          "quorumTests",
+          "quorumExample"
         ]
       },
       {
@@ -26347,7 +26362,10 @@
         "evidence": "pending",
         "related": [
           "Recovery",
-          "fault"
+          "fault",
+          "quorum",
+          "quorumTests",
+          "quorumExample"
         ]
       },
       {
@@ -27111,7 +27129,7 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "b3d5615cedd8224def30b3b3feb905e5b1520ea1a6c891c3e13386a72dc2636b"
+      "sha256": "0cb88fcb7f0f2da0c96f0389639fd3295c60543a13e2c966894c608f6e05a7e6"
     },
     "task": {
       "label": "Task and I/O rules",
@@ -27131,7 +27149,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "d21a0c4448ae20a84803048e1f40c7a1f4ac72789666f365eb1578c17c3837ea"
+      "sha256": "a35312e3dd0d6da8c5b596ae21ea0bd0346ded1d24aa0e58b258c6025f9b8f05"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -28718,6 +28736,21 @@
       "path": "evaluation/faults/README.md",
       "sha256": "b75319518beb689d5f72c6e94ece26ae30755130dc532efb27166604bb954a47"
     },
+    "quorum": {
+      "label": "Four-copy local voting model",
+      "path": "proofs/Quorum.lean",
+      "sha256": "c4c1b7a1012e274a7fc4ad8ef1fbe4c498cab2a063d1472a3bbd72d040be361a"
+    },
+    "quorumTests": {
+      "label": "Emitted voting instructions and repair tests",
+      "path": "tests/quorum.py",
+      "sha256": "a86b372626d57ad575de2a7b0f6e925fb77434458c15978d979c0691b423f29f"
+    },
+    "quorumExample": {
+      "label": "Protected integer and Boolean",
+      "path": "examples/protected.kn",
+      "sha256": "e3aec663e54022b18aed5edf1dc5764956bec06dc1ebf76447695b910941024d"
+    },
     "portCode": {
       "label": "Portable signed wraparound",
       "path": "examples/odd.kn",
@@ -29141,7 +29174,7 @@
     "scanArm": {
       "label": "Native AArch64 task helpers",
       "path": "native/aarch64/templates.s",
-      "sha256": "763734832d85ea9a2f3c803db5086200c8303e5f367eb7ef9efd951be40c6163"
+      "sha256": "f904610182b31f256d7a394ca08ec82231aa8432c9d25b0b6c5ac0ed3c534f6a"
     },
     "seqExample": {
       "label": "Reverse, map and append in Kern",

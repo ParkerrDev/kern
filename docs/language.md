@@ -395,7 +395,9 @@ This sensitivity test only asks whether the proposition rules out some behavior.
 
 `min(a,b)` and `max(a,b)` evaluate two integers left to right exactly once and use signed conditional moves. Known ranges propagate through both operations. `median(a,b,c)` returns the middle of three integers, including ties. The compiler evaluates each argument once in source order and uses comparisons and conditional moves to avoid overflow. With known input ranges, it takes the median of the lower bounds and the median of the upper bounds. An earlier user declaration of the same name takes precedence. See the [sensor example](../examples/sensors.kn) and [token and executable measurements](compact.json).
 
-Use `keep name = expression;` for a triplicated integer, Boolean or enum local, and `watch condition;` for an assertion that must both pass verification and execute at runtime. The [fault model](resilience.md) covers their costs, exit codes and limitations. `kern audit` checks a compiled executable's integrity without running it.
+Use `keep name = expression;` for a triplicated integer, Boolean or enum local. Each read requires two copies to agree. Use `keep[4] name = expression;` to require agreement from three of four copies. Both forms evaluate the initializer once, repair a single damaged copy on read and exit with status 66 if too few words match. With two damaged copies, only the four-copy form guarantees refusal even if the two wrong words match. Other copy counts are rejected. See the [protected local example](../examples/protected.kn).
+
+`watch condition;` is an assertion that must both pass verification and execute at runtime. The [fault model](resilience.md) covers costs, exit codes and limitations. `kern audit` checks a compiled executable's integrity without running it.
 
 ## Diagnostics and offsets
 

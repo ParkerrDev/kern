@@ -1,0 +1,8 @@
+# Three matching copies are required on each read.
+fn main(x) = {
+  keep[4] saved = x;
+  keep[4] positive = saved > 0;
+  watch positive == (saved > 0);
+  saved
+}
+law identity(x) = main(x) == x

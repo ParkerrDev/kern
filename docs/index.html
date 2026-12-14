@@ -535,7 +535,8 @@
         </details>
         <details>
           <summary>What if a bit flips?</summary>
-          <p><code>keep</code> stores three copies of a local value. Two matching copies repair one damaged word. Two identical errors can win the vote. In the tested example, <code>watch v == x</code> stops the program if the vote differs from the original input. This depends on <code>x</code> staying intact. A separate checksum covers the executable.</p>
+          <p><code>keep</code> stores three copies of a local value and repairs one damaged word. Two identical errors can win that vote. With <code>keep[4]</code>, three words must agree. Two damaged copies stop the program even if both contain the same error.</p>
+          <p>In the tested example, <code>watch v == x</code> also stops the program if the vote differs from an intact original input. A separate checksum covers the executable.</p>
           <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/resilience.md">Fault tests and sensor examples<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details>

@@ -326,6 +326,9 @@ GUIDES = {
     "distanceBuilds": ("Exploratory warm builds of 15 programs", "bench/distance-word-builds.json"),
     "pq": ("Provider and vector controls", "evaluation/pq/README.md"),
     "fault": ("Finite fault campaigns", "evaluation/faults/README.md"),
+    "quorum": ("Four-copy local voting model", "proofs/Quorum.lean"),
+    "quorumTests": ("Emitted voting instructions and repair tests", "tests/quorum.py"),
+    "quorumExample": ("Protected integer and Boolean", "examples/protected.kn"),
     "portCode": ("Portable signed wraparound", "examples/odd.kn"),
     "portLaws": ("Three arithmetic ranges and an impossible result", "examples/odd.laws.kn"),
     "portProof": ("Decoded x86-64 and AArch64 operation pairs", "proofs/RawPorts.lean"),
@@ -517,6 +520,7 @@ LAWS = {
     "Secrets": ("Opaque bearer credentials", (21, 22)),
     "Recovery": ("Record and word recovery", (23, 24)),
 }
+QUORUM = ["quorum", "quorumTests", "quorumExample"]
 POOL_RULES = ["poolModel", "poolTests", "poolExample", "poolCompiler", "poolX86", "poolARM"]
 SLICE_RULES = ["seekModel", "sliceModel", "sliceBounds", "sliceLaws", "sliceTests", "sliceGuard",
                "sliceHost", "sliceArm", "armBlocks", "sliceSum"]
@@ -593,11 +597,11 @@ for key, tool in zip(("BS-GREP", "BS-LS", "BS-FIND", "BS-HTTP"), ("lgrep", "lls"
 
 TARGETS = {
     "M1-CONFORM": ["tailsProfile", "namesProfile", "edgesProfile", "orderProfile", "bitsProfile", "lexProfile", "lexModel", "radixProfile", *RADIX, "owedProfile", "lanesProfile", "probeProfile", "gatherProfile", "seekProfile", "fieldProfile", "decimalProfile", *DECIMAL_RULES, "mapProfile", *MAP_RULES, "sliceProfile", "poolProfiles", *POOL_RULES, "seqProfiles", "conform", "native", "scanProfiles", "natProfiles", "streamRun", "vectorRun", "profileRun", "borrowRun", "boundsRun", "axiomRun", "sessionRun", "layoutRun", "divisionRun"], "M1-VERIFY": [*ORDER_RULES, *SET_RULES, "lexModel", *RADIX, "verification", "models", "natKernel", "natModel", "natModelTests", "natReplay", "axiomModel", "axiomRun", "sessionModel"],
-    "M1-TOOLS": ["tailsApps", "namesApps", "edgesApps", "orderApps", "bitsApps", "lexApps", "radixApps", "owedApps", "lanesApps", "probeApps", "gatherApps", "seekApps", "fieldApps", "decimalApps", "mapApps", "sliceApps", "poolApps", *POOL_RUNS, "seqApps", "switchRun", "frontierApps", "frontierBlood", "frontierPairs", "scanBlood", "native", "fixture", "scanApps", "natApps", "streamApps", "vectorApps", "profileApps"], "M1-REPRO": ["dev", "artifact"], "M1-FAULT": ["fault", "Recovery"],
+    "M1-TOOLS": ["tailsApps", "namesApps", "edgesApps", "orderApps", "bitsApps", "lexApps", "radixApps", "owedApps", "lanesApps", "probeApps", "gatherApps", "seekApps", "fieldApps", "decimalApps", "mapApps", "sliceApps", "poolApps", *POOL_RUNS, "seqApps", "switchRun", "frontierApps", "frontierBlood", "frontierPairs", "scanBlood", "native", "fixture", "scanApps", "natApps", "streamApps", "vectorApps", "profileApps"], "M1-REPRO": ["dev", "artifact"], "M1-FAULT": ["fault", "Recovery", *QUORUM],
     "M1-PQ": ["pq"], "M1-GPU": ["gpuControls", "sm89"], "M1-FUZZ": ["fuzz"], "M1-ASM": PORTS,
     "M1-RUN": [*MICRO_RUNS, *POOL_RUNS, *PAIR_RUNS, "frontierPairs", "frontierBlood", "scanBlood", "scanRace", "scanArg", "scanModel", "scanTests", "scanGuard", "scanRun", "scanArm", "natDistance", "streamRace", "streamModel", "streamTests", "streamBackend", "shiftBackend", "vectorRace", "vectorModel", "vectorTests", "vectorBackend", "profileModel", "profileTests", "profileBackend", "rotationModel", "rotation", "rotationTests", "distanceTests", "callModel", "callTests", "profileRace", "rotationRun", "callRun", "reuseModel", "reuseTests", "registerRun", "microTask", "microRun", "loopModel", "loopTest", "indices", "scalarModel", "distance", "outputFocus", "stats"], "M1-MEM": ["poolBlood", "pairRace", "scanBlood", "scanRace", "streamRace", "vectorRace", "profileTools", "rotationTools", "callTools", "profileRace", "rotationRun", "callRun", "stats"], "M1-SIZE": ["tailsApps", "namesApps", "edgesApps", "orderApps", "bitsApps", "lexApps", "radixApps", "owedApps", "lanesApps", "probeApps", "gatherApps", "seekApps", "fieldApps", "decimalApps", "mapApps", "sliceApps", "microSizes", "microFootprint", "poolApps", "poolBlood", "pairRace", "scanBlood", "scanRace", "scanApps", "native", "streamApps", "streamRace", "vectorApps", "vectorRace", "profileApps", "profileTools", "rotationTools", "callTools", "profileRace", "rotationRun", "callRun", "registerRun", "registerTools"], "M1-START": ["dev"],
     "X-STRICTNESS": [*WRITEBACK, "conform", "semantics", "borrowModel", "borrowTests"], "X-DOMINANCE": ["refs", "stats"],
-    "X-C-RUNTIME": [*MICRO_RUNS, "microRun", *POOL_RUNS, *PAIR_RUNS, "scanRace", "micro", "microTask", "distance", "profileRace", "rotationRun", "callRun", "registerRun", "stats"], "X-RESILIENCE": ["fault", "numeric"],
+    "X-C-RUNTIME": [*MICRO_RUNS, "microRun", *POOL_RUNS, *PAIR_RUNS, "scanRace", "micro", "microTask", "distance", "profileRace", "rotationRun", "callRun", "registerRun", "stats"], "X-RESILIENCE": ["fault", "numeric", *QUORUM],
     "X-MEMORY": ["tailsApps", "namesApps", "edgesApps", "orderApps", "bitsApps", "lexApps", "radixApps", "owedApps", "lanesApps", "probeApps", "gatherApps", "seekApps", "fieldApps", "decimalApps", "mapApps", "sliceApps", *UTILITY_REPEAT, "poolApps", "poolBlood", "pairRace", "stats", "refs", "frontierBlood", "frontierApps"], "X-PROOF": [*ORDER_RULES, "pairSource", "pairTests", "pairModel", "verification", "models", "natRuns", "natReplay", *LIST_RULES, *LIST_MEASURES, *SET_RULES, *SET_MEASURES],
     **{key: ["agent", "stats"] for key in ["M1-AGENT", "M1-ATTACK", "X-SLOP100", "X-TOKENS"]},
     **{key: ["build", "profileBuilds", "stats"] for key in ["M1-NOOP", "M1-EDIT", "X-COMP100-COLD"]},
@@ -700,7 +704,7 @@ def related(group, key, row):
             return related("faults", params["fault_profile_id"], {})
         return SUITES[row["suite_id"]]
     if group == "faults":
-        return {"FLT-001": ["Recovery", "fault"], "FLT-002": ["Recovery", "fault"],
+        return {"FLT-001": ["Recovery", "fault", *QUORUM], "FLT-002": ["Recovery", "fault", *QUORUM],
                 "FLT-007": ["Recheck", "fault"], "FLT-010": ["numeric", "fault"]}.get(key, ["fault"])
     if group == "requirements":
         return TOPICS.get(key, TOPICS[key.split("-")[0]])

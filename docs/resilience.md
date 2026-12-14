@@ -7,6 +7,7 @@ A bit flip in a stored executable, a corrupted local and an unusual sensor readi
 | Changed executable bytes | `kern audit` checks size, marker and CRC-32C | Exit 1 with E48 on detected damage |
 | Loaded image differs from its stored checksum | Entry code recomputes CRC-32C before parsing arguments | Exit 65 when the check runs and detects a mismatch |
 | One corrupted replica of a `keep` scalar | Compare three full 64-bit words on read | Return the matching value and repair the outlier |
+| Two wrong words in a `keep[4]` scalar | Require three of the four words to agree | Exit 66, including when the wrong words match each other |
 | No two replicas agree | Refuse the read | Exit 66 |
 | A proven `watch` predicate evaluates to anything other than true | Retained runtime comparison | Exit 67 |
 | One arbitrary reading among three | [Median](../examples/sensors.kn) | A result between the other two readings |
@@ -29,6 +30,21 @@ The copies are adjacent in the same stack frame. A fault in the initial computat
 `watch condition;` first requires a proof of the Boolean condition on every reachable fault-free execution. It also runs that condition at the chosen point. In contrast, `prove condition;` has no runtime cost. A watch cannot authorize an uncertain operation by assuming a condition. Use an explicit branch for recoverable input errors. Both monitoring forms, `keep` and `watch`, are excluded from raw functions and proof-only expressions.
 
 The [order proof](../proofs/Order.lean) shows why a single outlier cannot move the median beyond the other two inputs. It checks the selection formula, reversed argument order and monotonicity used to propagate intervals. The proof assumes correct instruction selection. The [differential tests](../tests/order.py) separately run the emitted code on x86-64 and under AArch64 emulation.
+
+### Refusing a split vote
+
+```kern
+fn main(x) = {
+  keep[4] saved = x;
+  saved
+}
+```
+
+`keep[4]` reserves 32 bytes. Each read requires three identical words. With one wrong copy the voter returns the original and restores every slot. If exactly two copies differ from the original, the program exits with status 66 before using the value. This includes two identical errors. Multiple bit flips confined to one copy count as one damaged word. Three identical wrong words can defeat this check.
+
+The [Lean model](../proofs/Quorum.lean) checks the decision for arbitrary 64-bit words. It assumes a stable read and correct comparisons, stores and control flow. The compiler and instruction decoding remain trusted.
+
+The [native tests](../tests/quorum.py) extract the voter from a strict build and check the initialization and voter bytes before running them in a test harness. On each target, 256 single-bit changes, 12 two-copy ties and 256 input patterns check the result, repaired storage and adjacent sentinels on success, or exit 66 with no output on refusal. The tests use native x86-64 and emulated ARM64. Run `make quorum-test` to repeat them. The [example](../examples/protected.kn) also protects a Boolean.
 
 ### Checking the vote against a separate input
 

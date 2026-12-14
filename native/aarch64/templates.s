@@ -97,6 +97,31 @@ op_GUARD:
     isb
 op_INDEX:
     ldr x0,[x2,x0,lsl #3]
+op_VOTE4:
+    ldp x0,x1,[x2]
+    ldp x3,x4,[x2,#16]
+    cmp x0,x1
+    b.ne 1f
+    cmp x0,x3
+    b.eq 2f
+    cmp x0,x4
+    b.eq 2f
+    b 3f
+1:  cmp x3,x4
+    b.ne 3f
+    cmp x0,x3
+    b.eq 2f
+    cmp x1,x3
+    b.ne 3f
+    mov x0,x3
+2:  stp x0,x0,[x2]
+    stp x0,x0,[x2,#16]
+    b 4f
+3:  mov x0,#66
+    mov x8,#93
+    svc #0
+    brk #0
+4:
 op_VOTE:
     ldp x0,x1,[x2]
     ldr x3,[x2,#16]

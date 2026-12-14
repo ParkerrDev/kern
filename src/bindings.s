@@ -252,7 +252,13 @@ variable:
     cmp qword ptr [arm_target],0
     je 3f
     call arm_address
+    cmp qword ptr [r12+B_KEEP],4
+    je .Larm_four
     arm VOTE
+    mov rax,r13
+    done
+.Larm_four:
+    arm VOTE4
     mov rax,r13
     done
 3:
@@ -260,6 +266,11 @@ variable:
     call imm32
     mov esi,offset read_triple
     mov ecx,read_triple_end-read_triple
+    cmp qword ptr [r12+B_KEEP],4
+    jne 4f
+    mov esi,offset read_four
+    mov ecx,read_four_end-read_four
+4:
     call append_code
     mov rax,r13
     done
@@ -406,6 +417,9 @@ array_literal:
 read_triple:
     recover_word
 read_triple_end:
+read_four:
+    recover_four
+read_four_end:
 watch_code:
     watch_bool
 watch_end:
@@ -431,13 +445,28 @@ block:
     cmp qword ptr [tok],KEEP
     jne 2f
     call monitor_context
-    inc ebx
-    jmp .Llocal
+    mov ebx,3
+    call next
+    cmp qword ptr [tok],91
+    jne .Llocal_name
+    call next
+    cmp qword ptr [tok],NUM
+    jne .Lreplica_count
+    mov r8,[lexeme]
+    cmp word ptr [r8],52           # exactly "4" and its terminator
+    jne .Lreplica_count
+    call next
+    want 93
+    mov ebx,4
+    jmp .Llocal_name
+.Lreplica_count:
+    error "E50 use keep or keep[4] for a protected scalar"
 2:
     cmp qword ptr [tok],LET
     jne .Lresult
 .Llocal:
     call next
+.Llocal_name:
     call name
     mov r13,rax
     want 61
@@ -450,6 +479,11 @@ block:
     jae 4f
     cmp qword ptr [rax+SORT],1
     ja bad_monitor
+4:
+    cmp ebx,4
+    jne 4f
+    call slot
+    call store_slot
 4:
     call slot
     call store_slot
