@@ -37,7 +37,29 @@ fn mask(out: &mut impl Write, fonts: &TextSystem, glyph: &GlyphQuad) -> Result<(
     Ok(())
 }
 
+// Device-pixel offsets relative to Todo's integer display records. The
+// 36-point row centers a 16.25-point title and a 15-point Remove label.
+// Right-aligned label widths in Rune's layout are on a 1/64-device-pixel grid.
+fn origin(text: &str, phase: f32, mode: &str, scale: f32, width: f32) -> [f32; 2] {
+    if mode == "0" {
+        return [phase, 0.0];
+    }
+    let measured = rune_text::text_width(width);
+    match text {
+        "Remove" => [46.0 * scale - measured, 0.5 * scale],
+        "Timed curves" => [78.0 * scale - measured, 0.0],
+        "Add a todo" => [0.0, 0.0],
+        _ => [phase, -0.125 * scale],
+    }
+}
+
 fn main() -> Result<()> {
+    let mode = std::env::var("TODO_SCALE")?;
+    ensure!(
+        matches!(mode.as_str(), "0" | "1" | "2"),
+        "bad capture scale"
+    );
+    let scale = if mode == "2" { 2.0 } else { 1.0 };
     let config = FontConfig::new()
         .system_fonts(false)
         .families("Inter", "IBM Plex Mono")
@@ -52,19 +74,26 @@ fn main() -> Result<()> {
     for text in std::env::args().skip(1).take(512) {
         ensure!(text.is_ascii() && text.len() < 32, "unexpected caption");
         let style = match text.as_str() {
+            _ if matches!(text.as_bytes(), [b'4'..=b'7', b':', ..]) => type_::LABEL,
             "Remove" | "Add a todo" | "Timed curves" => type_::LABEL,
             _ => type_::BODY,
         };
-        let origin = match text.as_bytes() {
-            [phase @ b'0'..=b'3', b':', ..] => f32::from(phase.abs_diff(b'0')) / 4.0,
+        let phase = match text.as_bytes() {
+            [phase @ b'0'..=b'7', b':', ..] => f32::from(phase.abs_diff(b'0') % 4) / 4.0,
             _ => 0.0,
         };
         let content = text.split_once(':').map_or(text.as_str(), |(_, run)| run);
         let width = fonts
-            .layout_rich(content, &[], style, 1.0, None)
+            .layout_rich(content, &[], style, scale, None)
             .full_width();
         glyphs.clear();
-        fonts.glyphs(content, style, 1.0, [origin, 0.0], &mut glyphs);
+        fonts.glyphs(
+            content,
+            style,
+            scale,
+            origin(content, phase, &mode, scale, width),
+            &mut glyphs,
+        );
         ensure!(glyphs.len() <= text.len(), "unexpected glyph expansion");
         writeln!(out, "{} {}", glyphs.len(), width.to_bits())?;
         for glyph in &glyphs {

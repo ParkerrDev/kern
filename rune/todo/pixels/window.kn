@@ -1,0 +1,45 @@
+  # Rune's Todo theme in unorm space before quantization. See the first
+  # RCB1 frame from the upstream CPU capture. The track and unchecked circles use
+  # premultiplied white at 8.5 percent opacity.
+  proc tint(r,g,b,power) {
+    ink_red=word(r);
+    ink_green=word(g);
+    ink_blue=word(b);
+    exponent=word(power);
+    return 0;
+  }
+
+  proc window_color(rgb) {
+    packed=4278190080+rgb;
+    opacity=f32(1);
+    if rgb==track() || rgb==off() {
+      opacity=word(1034818683);
+      return tint(1034818683,1034818683,1034818683,1065353216);
+    }
+    if rgb==background() { return tint(1032761162,1033231949,1034199937,1065353216); }
+    if rgb==card() { return tint(1038236025,1038858771,1040139243,1065353216); }
+    if rgb==muted() { return tint(1059235733,1059401828,1059742500,1063633888); }
+    if rgb==ink() { return tint(1064300287,1064367372,1064504743,1062689225); }
+    if rgb==accent() { return tint(1048967346,1058174112,1064853195,1063983872); }
+    ink_red=f32(shr(rgb,16))/f32(255);
+    ink_green=f32(bit(shr(rgb,8),255))/f32(255);
+    ink_blue=f32(bit(rgb,255))/f32(255);
+    exponent=f32(1);
+    return 0;
+  }
+
+  # Convert the premultiplied fragment to byte steps, ties to even.
+  # The remaining destination contribution has odd denominator 255.
+  proc steps(channel: f32) {
+    let bias=f32(12582912);
+    return i64((channel*f32(255)+bias)-bias);
+  }
+
+  proc over_pixel(at,a: f32) {
+    let remain=255-steps(opacity*a);
+    frame[at]=steps(ink_blue*a)+(frame[at]*remain+127)/255;
+    frame[at+1]=steps(ink_green*a)+(frame[at+1]*remain+127)/255;
+    frame[at+2]=steps(ink_red*a)+(frame[at+2]*remain+127)/255;
+    frame[at+3]=255;
+    return 0;
+  }

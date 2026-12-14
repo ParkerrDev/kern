@@ -1,29 +1,40 @@
-/* Both arenas live for the lifetime of this single-window host. No system
-   text or geometry calls are needed between the two stream invocations. */
+/* Each single-window application retains two independent stream arenas. */
 #include "pixel_storage.h"
 static Clock raster[(PIXEL_STORAGE+7)/8];
-static unsigned char bgra[WIDTH*HEIGHT*4];
+static unsigned char bgra[WIDTH*HEIGHT*4*4];
+static struct {
+    unsigned tag, progress;
+    Canvas list;
+} request;
+_Static_assert(sizeof(request) == sizeof(Canvas)+8, "window packet layout");
 extern int kern_pixels(Clock *);
 
-static void render(Todo *s, Canvas *list)
+static unsigned render(Todo *s, int scale)
 {
-    draw_scene(list, s);
-    if (list->count > 93)
+    if (scale != 1 && scale != 2)
         failed();
-    Clock n = 4 + sizeof(Draw)*list->count;
-    raster[4] = (Clock)list;
+    draw_scene(&request.list, s);
+    if (request.list.count > 93)
+        failed();
+    /* RT1X or RT2X in little-endian order, then thousandths of a point. */
+    request.tag = scale == 2 ? 0x58325452u : 0x58315452u;
+    request.progress = s->pos < 0 ? 0 : s->pos > 312000 ? 312000 : s->pos;
+    Clock n = 12 + sizeof(Draw)*request.list.count;
+    unsigned bytes = WIDTH*HEIGHT*4*scale*scale;
+    raster[4] = (Clock)&request;
     raster[5] = n;
     raster[6] = 0;
     raster[7] = (Clock)bgra;
-    raster[8] = sizeof bgra;
+    raster[8] = bytes;
     raster[9] = 0;
     int status = kern_pixels(raster);
     raster[4] = raster[7] = 0;
-    if (status || raster[6] != n || raster[9] != sizeof bgra)
+    if (status || raster[6] != n || raster[9] != bytes)
         failed();
+    return bytes;
 }
 
-/* Quick display-free check for installed kits. Full frame tests use BLAKE3. */
+/* Display-free replay also switches back to 1x on the same arena. */
 static int pixel_test(Todo *s, Canvas *list)
 {
     int status = selftest(s, list);
@@ -31,12 +42,16 @@ static int pixel_test(Todo *s, Canvas *list)
         return status;
     for (int timed = 0; timed < 2; ++timed) {
         initialize(s, timed);
-        render(s, list);
-        unsigned hash = 2166136261u;
-        for (unsigned i = 0; i < sizeof bgra; ++i)
-            hash = (hash ^ bgra[i])*16777619u;
-        if (hash != (timed ? 0x1e1706f3u : 0xce07703fu))
-            return 66;
+        for (int scale = 1; scale <= 2; ++scale) {
+            unsigned n = render(s, scale);
+            unsigned hash = 2166136261u;
+            for (unsigned i = 0; i < n; ++i)
+                hash = (hash ^ bgra[i])*16777619u;
+            unsigned expected = scale == 1 ? (timed ? 0xa7965dcbu : 0x18180c9bu)
+                                            : (timed ? 0x4826a451u : 0x26392e8bu);
+            if (hash != expected)
+                return 66;
+        }
     }
     return 0;
 }

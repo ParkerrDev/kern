@@ -393,6 +393,10 @@ GUIDES = {
     "canvasLoops": ("Check decimal, color and row loops", "tools/canvas_loops.py"),
     "canvasChecks": ("Display record, geometry and output proofs", "tools/todo_canvas.py"),
     "todoPixels": ("Build and check the optional Todo renderer", "rune/todo/pixels/README.md"),
+    "windowPaint": ("Todo window color and coverage rules", "rune/todo/pixels/window.kn"),
+    "windowCapture": ("Capture the original Rune Todo application", "rune/todo/pixels/snapshots.py"),
+    "windowFrames": ("88 settled upstream Todo frames at two scales", "rune/todo/pixels/snapshots.json"),
+    "windowMasks": ("Measure isolated glyphs independently of Todo", "rune/todo/pixels/capture.py"),
     "pixelReader": ("Validate complete Todo drawing replies", "rune/todo/pixels/canvas.kn"),
     "pixelPainter": ("Render clipped boxes and phased Inter masks", "rune/todo/pixels/paint.kn"),
     "pixelBounds": ("Todo record, pen, mask and frame bounds", "proofs/TodoPixels.lean"),
@@ -703,6 +707,7 @@ PROGRAMS = ["programDecode", "programLogic", "programReplay", "programCases", "p
             "todoClock", "todoIntervals", "todoBundle", "todoOffline", "todoTaskCheck", "todoTaskReport",
             "streamDecoder", *STREAM_CRC, "streamTransfers", "streamBridge", "streamGuide", "channelModel",
             "streamLoops", "todoBridgeTests", "canvasDecoder", "canvasLoops", "canvasChecks",
+            "windowPaint", "windowCapture", "windowFrames", "windowMasks",
             "todoPixels", "pixelReader", "pixelPainter", "pixelBounds", "pixelOracle", "pixelFrames", "pixelTests",
             "canvasBound", "canvasTests", "todoDispatch", "todoStream", "todoSequence", "todoStreamTests", "todoTaskCases"]
 PORTS = [*PROGRAMS, *MONITORS, "cpu", "portCode", "portLaws", "portProof", "portReplay",

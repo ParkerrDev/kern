@@ -1,4 +1,4 @@
-"""Compare complete native Todo frames to independent scalar reference hashes."""
+"""Compare complete native Todo frames to the Rune app and scalar reference hashes."""
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -9,15 +9,17 @@ import tempfile
 import unittest
 
 from blake3 import blake3
-from PIL import Image
 
 from native.stream import build as stream
 from rune.hello.windows.test import replay as windows
 from rune.todo.app import replay
 from rune.todo.checksum_cases import ARENA, machine
+from rune.todo.reference import CASES, RECORD
+from rune.todo.stream_cases import event
 from rune.todo.test_app import oracle, run
 from tests import desktop_abi as abi
-from .build import FRAME, MAX_INPUT
+from .build import FRAME, INPUT_CAP, MAX_INPUT, OUTPUT_CAP
+from .snapshots import SNAPSHOTS, digest, scenarios
 from .reference import DRAW, FRAMES, ITEM, REVISION, cases, traces
 
 
@@ -56,6 +58,23 @@ def malformed(full):
         yield canvas(bg, ITEM.pack(1, 64, 50, 202, 16, 0, 0, text))
 
 
+def window_input(command, mode, taps):
+    # Each tap lasts 30 ms, followed by 970 ms at rest. Thread the tick
+    # remainder through the clock just as the window host does.
+    message = event(0, int(mode == "timed"), 0, 0)
+    for x, y in taps:
+        message += event(1, x, y, 1) + event(7, 30000, 0, 0)
+        message += event(3, x, y, 1) + event(7, 970000, 800000, 0)
+    reply = run(command, message + DRAW)
+    p = 0
+    for _ in range(len(message)//16):
+        info = struct.unpack_from("<14i", reply, p)
+        p += 56 + 16*min(12, info[0])
+    if info[10] or info[12]:
+        raise ValueError("expected settled rows with no fractional carry")
+    return struct.pack("<I", info[8]) + reply[p:]
+
+
 class Pixels(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -67,11 +86,12 @@ class Pixels(unittest.TestCase):
                         "-o", cls.kits], check=True, timeout=90)
         cls.canvases = dict(cases(oracle(cls.work)))
         cls.hashes = json.loads(FRAMES.read_bytes())
+        cls.window = json.loads(SNAPSHOTS.read_bytes())
         cls.commands = {}
         for cpu in stream.CPUS:
             root = cls.kits / f"{cpu}-linux"
             for name, module, cap, limit in (("todo", "module", 65536, 65536),
-                                             ("pixels", "pixels", MAX_INPUT+1, FRAME)):
+                                             ("pixels", "pixels", INPUT_CAP, OUTPUT_CAP)):
                 exe = cls.work / f"{cpu}-{name}"
                 stream.build(root / (name+".kn"), exe, cpu+"-linux",
                              input_limit=cap, output_limit=limit)
@@ -98,10 +118,49 @@ class Pixels(unittest.TestCase):
         self.assertEqual(len(frame), FRAME)
         self.assertEqual(blake3(rgba(frame)).hexdigest(), self.hashes["frames"][name]["rgba_blake3"])
 
+    def test_application_snapshots(self):
+        self.assertEqual(self.window["revision"], REVISION)
+        self.assertEqual(self.window["source_sha256"], json.loads(RECORD.read_bytes())["source_sha256"])
+        taps_hash = sha256(json.dumps(CASES, separators=(",", ":")).encode()).hexdigest()
+        self.assertEqual(taps_hash, self.window["taps_sha256"])
+        hashes = self.window["rgba_sha256"]
+        self.assertEqual(set(hashes), {name for name, *_ in scenarios()})
+        for cpu in stream.CPUS:
+            replies = {}
+            for case, scale, mode, taps in scenarios():
+                with self.subTest(cpu=cpu, case=case):
+                    key = mode, tuple(taps)
+                    if key not in replies:
+                        replies[key] = window_input(self.commands[cpu, "todo"], mode, taps)
+                    packet = f"RT{scale}X".encode() + replies[key]
+                    bgra = run(self.commands[cpu, "pixels"], packet)
+                    self.assertEqual(len(bgra), FRAME*scale*scale)
+                    self.assertEqual(sha256(rgba(bgra)).hexdigest(), hashes[case])
+
+    def test_window_boundary(self):
+        bg = ITEM.pack(0, 0, 0, 360, 240, 0, 0x121314, b"")
+        track = ITEM.pack(0, 24, 24, 312, 4, 2, 0x262728, b"")
+        for cpu in stream.CPUS:
+            cmd = self.commands[cpu, "pixels"]
+            def bar(v):
+                return run(cmd, struct.pack("<4sII", b"RT2X", v, 2)+bg+track)
+            before, after = bar(249), bar(250)
+            self.assertEqual(len(before), OUTPUT_CAP)
+            self.assertEqual(after, bar(499))
+            self.assertEqual([i//4 for i in range(0, len(after), 4) if after[i:i+4] != before[i:i+4]],
+                             [720*j+48 for j in range(48, 56)])
+
     def test_bad_input(self):
         self.assertEqual(len(self.canvases["crowded"]), MAX_INPUT)
         for cpu in stream.CPUS:
-            for i, data in enumerate(malformed(self.canvases["crowded"])):
+            full = self.canvases["crowded"]
+            bad = list(malformed(full))
+            tag = b"RT2X"
+            prefix = tag+struct.pack("<I", 52000)
+            bad.extend([tag, tag+bytes(4), b"RT3X"+bytes(4)+full, prefix+full+b"x",
+                        tag+struct.pack("<I", 312001)+full, tag+bytes(4)+full,
+                        prefix+full[:28]+struct.pack("<I", 0x262728)+full[32:]])
+            for i, data in enumerate(bad):
                 with self.subTest(cpu=cpu, case=i):
                     p = subprocess.run(self.commands[cpu, "pixels"], input=data,
                                        capture_output=True, timeout=8)
@@ -111,15 +170,10 @@ class Pixels(unittest.TestCase):
         kit = self.kits / "x86_64-linux"
         self.assertIn("pixels_sha256", replay.replay(kit))
         exe = kit / "todo"
-        for mode, name in (("default", "initial"), ("timed", "timed")):
-            png = self.work / (name+".png")
+        for mode in ("default", "timed"):
+            png = self.work / (mode+".png")
             subprocess.run([exe, "--scene", mode, "--snap", png], check=True, timeout=10)
-            with Image.open(png) as image:
-                self.assertEqual(image.size, (720, 480))
-                frame = run(self.commands["x86_64", "pixels"], self.canvases[name])
-                original = Image.frombytes("RGBA", (360, 240), bytes(rgba(frame)))
-                expected = original.resize(image.size, Image.Resampling.NEAREST)
-                self.assertTrue(image.convert("RGBA").tobytes() == expected.tobytes())
+            self.assertEqual(digest(png, 2), self.window["rgba_sha256"][f"2-{mode}-initial"])
         changed = self.work / "damaged"
         changed.write_bytes(damaged(exe.read_bytes(), (kit / "pixels.ksm").read_bytes()))
         changed.chmod(0o700)
@@ -152,17 +206,22 @@ class Pixels(unittest.TestCase):
             code = obj[start:obj.index(task, start)+len(task)]
             self.macos_call(cpu, code, task, FRAME, 0)
             self.macos_call(cpu, code, task, FRAME-1, 2)
+            self.macos_call(cpu, code, task, OUTPUT_CAP, 0, window=True)
+            self.macos_call(cpu, code, task, OUTPUT_CAP-1, 2, window=True)
             self.macos_call(cpu, damaged(code, task), task, FRAME, 65)
 
-    def macos_call(self, cpu, code, task, cap, status):
+    def macos_call(self, cpu, code, task, cap, status, window=False):
         size, = struct.unpack_from("<I", task, 8)
         vm, reg, pc, sp, saved = machine(cpu, "macos", code, size)
         page = abi.PAGE
         vm.mem_map(abi.INPUT+page, page, abi.RW)
-        vm.mem_map(abi.OUTPUT+page, FRAME//page*page, abi.RW)
+        length = OUTPUT_CAP if window else FRAME
+        vm.mem_map(abi.OUTPUT+page, length//page*page, abi.RW)
         data = self.canvases["crowded"]
+        if window:
+            data = b"RT2X"+window_input(self.commands[cpu, "todo"], "timed", CASES["overflow"])
         vm.mem_write(abi.INPUT, data)
-        poison = b"\xa5"*(FRAME+16)
+        poison = b"\xa5"*(length+16)
         vm.mem_write(abi.OUTPUT, poison)
         vm.mem_write(ARENA+32, struct.pack("<6Q", abi.INPUT, len(data), 0, abi.OUTPUT+8, cap, 0))
         before = [vm.reg_read(reg(r)) for r in saved]
@@ -176,10 +235,14 @@ class Pixels(unittest.TestCase):
         consumed, = struct.unpack("<Q", vm.mem_read(ARENA+48, 8))
         written, = struct.unpack("<Q", vm.mem_read(ARENA+72, 8))
         self.assertEqual(consumed, 0 if status == 65 else len(data))
-        self.assertEqual(written, 0 if status else FRAME)
+        self.assertEqual(written, 0 if status else length)
         out = vm.mem_read(abi.OUTPUT, len(poison))
         if status:
             self.assertTrue(out == poison)
         else:
             self.assertEqual(out[:8]+out[-8:], poison[:16])
-            self.assert_frame("crowded", out[8:-8])
+            if window:
+                digest_value = sha256(rgba(out[8:-8])).hexdigest()
+                self.assertEqual(digest_value, self.window["rgba_sha256"]["2-timed-overflow"])
+            else:
+                self.assert_frame("crowded", out[8:-8])

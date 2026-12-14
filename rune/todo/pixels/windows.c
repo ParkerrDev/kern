@@ -4,6 +4,6 @@ static void draw(Handle target)
     static const BitmapHeader header = {
         .size = sizeof(BitmapHeader), .width = WIDTH, .height = -HEIGHT, .planes = 1, .bits = 32
     };
-    render(&scene, &display);
+    render(&scene, 1);
     SetDIBitsToDevice(target, 0, 0, WIDTH, HEIGHT, 0, 0, 0, HEIGHT, bgra, &header, 0);
 }

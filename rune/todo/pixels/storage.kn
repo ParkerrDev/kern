@@ -1,7 +1,7 @@
-# One complete canvas in, one opaque 360 by 240 BGRA frame out.
+# One complete canvas in, one opaque 360 by 240 or 720 by 480 BGRA frame out.
 task {
-  buf canvas[5585];
-  buf frame[345600];
+  buf canvas[5593];
+  buf frame[1382400];
   var left;
   var top;
   var right;
@@ -10,3 +10,9 @@ task {
   var ink_red: f32;
   var ink_green: f32;
   var ink_blue: f32;
+  var profile;
+  var scale;
+  var stride;
+  var progress_milli;
+  var opacity: f32;
+  var exponent: f32;

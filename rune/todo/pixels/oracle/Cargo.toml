@@ -33,3 +33,7 @@ allow_attributes_without_reason = "warn"
 dbg_macro = "warn"
 print_stdout = "warn"
 print_stderr = "warn"
+
+[[bin]]
+name = "todo-probe"
+path = "probe.rs"

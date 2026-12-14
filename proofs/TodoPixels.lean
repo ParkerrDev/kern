@@ -4,13 +4,15 @@ namespace Kern.Todo.Pixels
 
 /- Arithmetic for the canvas reader. The last byte is a sentinel for
    oversized input, even if the stream has more data after it. -/
-theorem countBound (bytes count : Nat) (lo : 64 ≤ bytes) (hi : bytes ≤ 5584)
-    (exactSize : bytes = 4 + 60 * count) :
-    1 ≤ count ∧ count ≤ 93 ∧ bytes < 5585 := by omega
+theorem countBound (bytes count header : Nat) (form : header = 0 ∨ header = 8)
+    (lo : 64 ≤ bytes) (hi : bytes ≤ 5592) (cap : count ≤ 93)
+    (exactSize : bytes = header + 4 + 60 * count) :
+    1 ≤ count ∧ bytes ≤ header + 5584 ∧ bytes < 5593 := by omega
 
-theorem recordBound (count i : Nat) (cap : count ≤ 93) (valid : i < count) :
-    let p := 4 + 60 * i
-    p + 28 + 32 ≤ 4 + 60 * count ∧ p + 59 < 5584 := by
+theorem recordBound (count i header : Nat) (form : header = 0 ∨ header = 8)
+    (cap : count ≤ 93) (valid : i < count) :
+    let p := header + 4 + 60 * i
+    p + 28 + 32 ≤ header + 4 + 60 * count ∧ p + 59 < 5592 := by
   dsimp
   omega
 
@@ -28,31 +30,55 @@ theorem advance (pen delta width : Int) (base : 70824 ≤ pen)
     0 ≤ pen + delta ∧ pen < pen + delta + width ∧
     pen + delta + width ≤ pen + 17719 := by omega
 
-theorem digitQuad (last digit pen : Nat) (prev : last < 10) (valid : digit < 10) :
-    10 * last + digit < 100 ∧ 60 + 4 * digit + ((pen + 260) / 512) % 4 < 100 := by omega
+theorem digitQuad (last digit pen start : Nat) (prev : last < 10) (valid : digit < 10)
+    (mode : start = 60 ∨ start = 190) :
+    10 * last + digit < 100 ∧ start + 4 * digit + ((pen + 260) / 512) % 4 < 230 := by omega
 
-/- An encoded mask stores the starting sample followed by two four-bit
+theorem captionSlot (profile title : Nat) (mode : profile ≤ 2) (valid : title < 7) :
+    7 * profile + title < 21 := by omega
+
+/- An encoded mask stores the starting sample followed by two five-bit
    dimensions minus one. Both the builder and the proofs use inclusive
-   dimensions from 1 to 16. -/
-theorem unpack (base w h : Nat) (width : 1 ≤ w ∧ w ≤ 16) (height : 1 ≤ h ∧ h ≤ 16) :
-    let m := base * 256 + (w-1)*16 + (h-1)
-    m / 256 = base ∧ m / 16 % 16 + 1 = w ∧ m % 16 + 1 = h := by
+   dimensions from 1 to 32. -/
+theorem unpack (base w h : Nat) (width : 1 ≤ w ∧ w ≤ 32) (height : 1 ≤ h ∧ h ≤ 32) :
+    let m := base * 1024 + (w-1)*32 + (h-1)
+    m / 1024 = base ∧ m / 32 % 32 + 1 = w ∧ m % 32 + 1 = h := by
   dsimp
   omega
 
-theorem sample (base w h x y : Nat) (bounds : base + w*h ≤ 9668)
+theorem sample (base w h x y : Nat) (bounds : base + w*h ≤ 38758)
     (col : x < w) (row : y < h) :
     let k := base + w*y + x
-    k < 9668 ∧ k / 7 < 1382 ∧ 8 * (k % 7) + 7 < 56 := by
+    k < 38758 ∧ k / 7 < 5537 ∧ 8 * (k % 7) + 7 < 56 := by
   have full := Nat.mul_le_mul_left w row
   rw [Nat.mul_succ] at full
   dsimp
   omega
 
-theorem chunk (i : Nat) (bound : i < 1382) :
-    (i < 256) ∨ (256 ≤ i ∧ i - 256 < 256) ∨ (512 ≤ i ∧ i - 512 < 256) ∨
-    (768 ≤ i ∧ i - 768 < 256) ∨ (1024 ≤ i ∧ i - 1024 < 256) ∨
-    (1280 ≤ i ∧ i - 1280 < 102) := by omega
+theorem chunk (i : Nat) (bound : i < 5537) :
+    i / 256 < 22 ∧ i % 256 < 256 ∧
+    i - 256 * (i / 256) = i % 256 ∧ (5376 ≤ i → i - 5376 < 161) := by omega
+
+/- Exact bounds after converting a premultiplied source to bytes. The
+   residual error of the integer division is strictly below half a step. -/
+theorem composite (src dst alpha : Nat) (premul : src ≤ alpha)
+    (opacity : alpha ≤ 255) (byte : dst ≤ 255) :
+    let numerator := dst * (255 - alpha)
+    let tail := (numerator + 127) / 255
+    src + tail ≤ 255 ∧ 255 * tail ≤ numerator + 127 ∧
+      numerator ≤ 255 * tail + 127 ∧ (alpha = 255 → src + tail = src) := by
+  have limited := Nat.mul_le_mul_right (255 - alpha) byte
+  dsimp
+  refine ⟨by omega, by omega, by omega, ?_⟩
+  intro full
+  simp [full]
+
+theorem barWidth (p : Nat) (inside : p ≤ 312000) :
+    let unit := (p + 500) / 1000
+    let double := (2 * p + 500) / 1000
+    unit ≤ 312 ∧ double ≤ 624 ∧
+    (unit = 0 ∧ double = 1 ↔ 250 ≤ p ∧ p < 500) ∧
+    double ≤ 2 * unit + 1 ∧ 2 * unit ≤ double + 1 := by dsimp; omega
 
 /- Even fully offscreen signed coordinates are safe before clipping.
    The same intersection is used for boxes and for individual glyphs. -/
@@ -74,5 +100,51 @@ theorem opaqueBackground (p : Nat) (inside : p < 345600) :
     ∃ x y lane : Nat, x < 360 ∧ y < 240 ∧ lane < 4 ∧
       p = 4 * (360*y + x) + lane := by
   exact ⟨p / 4 % 360, p / 1440, p % 4, by omega⟩
+
+theorem doubleFrame (x y : Int) (col : 0 ≤ x ∧ x < 720) (row : 0 ≤ y ∧ y < 480) :
+    let atByte := 4 * (720*y + x)
+    0 ≤ atByte ∧ atByte + 3 < 1382400 := by
+  dsimp
+  omega
+
+theorem doubleBackground (p : Nat) (inside : p < 1382400) :
+    ∃ x y lane : Nat, x < 720 ∧ y < 480 ∧ lane < 4 ∧
+      p = 4 * (720*y + x) + lane := by
+  exact ⟨p / 4 % 720, p / 2880, p % 4, by omega⟩
+
+/- clear_frame starts with one four-byte pixel. The source of every
+   copy is entirely to the left of its destination, including the last
+   partial copy. Propagate the byte-level invariant through one step. -/
+theorem clearStep (ready total : Nat) (seed : 4 ≤ ready) (more : ready < total)
+    (whole : ready % 4 = 0) (size : total % 4 = 0) :
+    let n := min ready (total-ready)
+    0 < n ∧ n ≤ ready ∧ ready+n ≤ total ∧ (ready+n) % 4 = 0 ∧
+      (ready+n = 2*ready ∨ ready+n = total) := by
+  dsimp
+  rw [Nat.min_def]
+  split <;> omega
+
+theorem clearPrefix (memory pixel : Nat → Nat) (ready n : Nat)
+    (source : n ≤ ready) (whole : ready % 4 = 0)
+    (prior : ∀ i, i < ready → memory i = pixel (i % 4)) :
+    ∀ j, j < ready+n →
+      (if j < ready then memory j else memory (j-ready)) = pixel (j % 4) := by
+  intro j bound
+  split
+  next h => exact prior j h
+  next h =>
+    rw [prior (j-ready) (by omega)]
+    congr 1
+    omega
+
+def covered (total : Nat) : Nat → Nat
+  | 0 => 4
+  | k+1 =>
+    let prior := covered total k
+    prior + min prior (total-prior)
+
+theorem clearCount :
+    covered 345600 16 < 345600 ∧ covered 345600 17 = 345600 ∧
+    covered 1382400 18 < 1382400 ∧ covered 1382400 19 = 1382400 := by decide
 
 end Kern.Todo.Pixels
