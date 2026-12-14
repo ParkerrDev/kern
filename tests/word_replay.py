@@ -114,6 +114,53 @@ class Replay(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, f"(?s)Lean rejected Certificate.*{rejected}.*is false"):
                 proof.kernel(text, 1)
 
+    def test_stack_rejects_changed_encoder(self):
+        # Rebuild the encoder in isolation. Its own byte comparison would
+        # accept modules made with these changes. The decoder must disagree.
+        work = self.work / "changed"
+        work.mkdir()
+        lean_replay.prepare(work, ("WordProof",))
+        source = (lean_replay.PROOFS / "WordReplay.lean").read_text()
+        changes = (
+            ("8*(n+1-i.val)", "8*(n+2-i.val)"),           # one slot higher
+            ("(n+1-i.val)*32", "(n-i.val)*32"),           # one slot lower
+            (".x86, .save => [0x50]", ".x86, .save => []"),
+            ("0xf8408780", "0xf8410780"),                 # pop 16 bytes
+            ("0x24,8,0xc3", "0x24,16,0xc3"),              # short identity
+            ("0xa8c17b9d", "0xa8c17b9c"),                 # restore into X28
+        )
+        for old, new in changes:
+            self.assertEqual(source.count(old), 1, old)
+            source = source.replace(old, new)
+        (work / "WordReplay.lean").write_text(source)
+        lean_replay.check(work, "WordReplay", compile_module=True)
+        lean_replay.prepare(work, ("WordStack",))
+        lean_replay.verify(work, """import WordStack
+open Kern.WordReplay Slop.WordStack
+example : matchesOp (n := 3) .x86 (.load 1) = false := by decide +kernel
+example : matchesOp (n := 3) .arm (.load 1) = false := by decide +kernel
+example : matchesOp (n := 2) .x86 .save = false := by decide +kernel
+example : matchesOp (n := 2) .arm .swap = false := by decide +kernel
+example : frame (n := 1) .x86 [.load 0] ≠ layout (n := 1) .x86 [.load 0] := by decide +kernel
+example : accepts (n := 0) .arm [.literal 1] = false := by decide +kernel
+example : accepts (n := 0) .x86 [.literal 1] = true := by decide +kernel
+""", [])
+
+    def test_stack_access_boundaries(self):
+        lean_replay.replay("""import WordStack
+open Slop.WordStack
+def f : Frame 2 := ⟨1, 1, by decide, by decide⟩
+def r : Registers := ⟨7, 13, 1, fun j => BitVec.ofNat 64 j⟩
+example : (step f r (.read 1)).isNone := by decide +kernel
+example : (step f r (.read 4)).isNone := by decide +kernel
+example : (step f r .swap).isNone := by decide +kernel
+example : (step f {r with sp := 0} .push).isNone := by decide +kernel
+example : (run f .x86 r [[0x50], [0x50]]).isNone := by decide +kernel
+example : (decode .x86 [0x48,0x8b,0x85,17,0,0,0]).isNone := by decide +kernel
+example : (decode .arm [0,0,0x80,0xd2,0,0,0xc0,0xf2]).isNone := by decide +kernel
+example : (decode .x86 [0x48,0xc7,0xc0,256,0,0,0]).isNone := by decide +kernel
+""", proof.BITWISE_MODULES, [])
+
     def test_bad_files(self):
         for path in self.paths:
             data = path.read_bytes()

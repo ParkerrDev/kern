@@ -90,6 +90,7 @@ class Pilot(unittest.TestCase):
             "examples/ports/vote-bits-x86_64.kn": 58, "examples/ports/vote-bits-aarch64.kn": 68,
             "examples/mask.kn": 18, "examples/specs/mask.kn": 20,
             "examples/ports/mask-x86_64.kn": 54, "examples/ports/mask-aarch64.kn": 63,
+            "docs/proofs/Mask.lean": 1326, "docs/proofs/Voter.lean": 1492,
             "proofs/WordProof.lean": 2656, "proofs/WordCode.lean": 1036,
         }
         for path, expected in counts.items():

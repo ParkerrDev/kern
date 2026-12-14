@@ -17,6 +17,7 @@ mkdir -p build/replay
 export LEAN_PATH="$PWD/build/replay"
 lean -j1 -t0 -DwarningAsError=true -o build/replay/WordProof.olean proofs/WordProof.lean
 lean -j1 -t0 -DwarningAsError=true -o build/replay/WordReplay.olean proofs/WordReplay.lean
+lean -j1 -t0 -DwarningAsError=true -o build/replay/WordStack.olean proofs/WordStack.lean
 lean -j1 -t0 -DwarningAsError=true docs/proofs/Mask.lean
 lean -j1 -t0 -DwarningAsError=true docs/proofs/Voter.lean
 lean -j1 -t0 -DwarningAsError=true -o build/replay/Monitor.olean proofs/Monitor.lean
@@ -74,7 +75,7 @@ For every initial register file, memory and choice of clobbered flags, Lean prov
 * `arithmetic` transfers any postcondition of the signed replay step to the resulting registers when the mathematical result fits in a signed word. This range check rules out silent wraparound.
 * `bitwise` shows that the resulting registers and temporary stack match the word replay step for every input bit pattern.
 
-After building the four proof dependencies above, run `lean -j1 -t0 -DwarningAsError=true proofs/InstructionEffects.lean` with the same `LEAN_PATH`. To compare the compiler with Clang's integrated assembler and replay both Slop spellings, use the checkout's compiler, solver, Lean, Clang and GNU binutils on x86-64 Linux.
+After building the proof dependencies above, run `lean -j1 -t0 -DwarningAsError=true proofs/InstructionEffects.lean` with the same `LEAN_PATH`. To compare the compiler with Clang's integrated assembler and replay both Slop spellings, use the checkout's compiler, solver, Lean, Clang and GNU binutils on x86-64 Linux.
 
 ```sh
 make cross solver
@@ -83,7 +84,28 @@ python3 -B -m unittest tests.word_replay.Arithmetic.test_instruction_effects
 
 The [test](../tests/instruction_effects.py) builds 44 modules with inputs 7 and 13, using just 7 for unary operations. It compares assembly and literal source for each encoding, checks the literal bytes against LLVM and asks Lean to compare each complete module with its expected frame. Six controls change the destination, use the first input twice, select a memory operand or shift an operand. Slop rejects all six in the two-input expression. Lean models the changed register results where supported and refuses the memory and shifted forms.
 
-These are proofs about normal execution in a small instruction model. The model assumes a valid instruction fetch and does not cover the stack operations used to evaluate inputs, hardware faults or unrestricted assembly.
+These register proofs begin with the operands in registers. They assume normal instruction fetch and exclude hardware faults and unrestricted assembly.
+
+## Bitwise stack frames
+
+For `spec(a,b,m)`, the caller pushes `a`, then `b`, then `m`. In a regular frame, the saved frame pointer and return address take the first two words. The selector reads `m` at byte offset 16, `b` at 24 and `a` at 32. Loading `b` in place of `m` would stay inside the argument area and still give the wrong answer.
+
+The selector and voter certificates require `stack0` on x86-64 and `stack1` on ARM64. [WordStack.lean](../proofs/WordStack.lean) checks the frame bytes and decodes each proposed instruction sequence independently of the encoder. It checks signed and wide constants, argument displacements, saves, restores and bitwise operations. It also checks the six-byte x86-64 identity function, which reads its argument directly above the return address.
+
+For arbitrary input words and initial memory, Lean proves that the modeled call returns the specified result, preserves all arguments and restores the previous frame pointer and return address. The stack cursor returns to the argument area. On x86-64 this cursor is RSP. On ARM64 it is the private X28 register. The frame, arguments and temporary words fit the module's declared byte budget. Writes cannot alter memory outside that region. Popped words may retain old values.
+
+The model uses aligned eight-byte cells with room for the frame and arguments in the 64-bit address space. It starts with supplied input values and a return address. It does not verify the host code that obtains them. Signed arithmetic and branches still use a separate replay model.
+
+The [tests](../tests/word_replay.py) rebuild a copy of the encoder with six changes. They shift the argument on both CPUs, omit a save, pop two words instead of one, move the identity load and restore a different register. The independent checks detect all six. Run them with `python3 -B -m unittest tests.word_replay.Replay` after `make cross`.
+
+The [token test](../tests/benchmarks.py) counts each file separately with `o200k_base`. The two-CPU certificate includes both modules and the specification. An agent can check it locally without putting the generated file in its prompt.
+
+| Program | Portable source | Separate specification | Generated certificate |
+| --- | ---: | ---: | ---: |
+| Selector | 18 | 20 | 1,326 |
+| Voter | 19 | 22 | 1,492 |
+
+These counts exclude the shared Lean libraries, retries and tool output.
 
 ## Two-register arithmetic
 

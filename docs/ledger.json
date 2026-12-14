@@ -992,6 +992,9 @@
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
+          "wordStack",
+          "registerEffects",
+          "registerChecks",
           "moduleCheck",
           "leanReplay",
           "moduleCases",
@@ -1134,6 +1137,9 @@
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
+          "wordStack",
+          "registerEffects",
+          "registerChecks",
           "moduleCheck",
           "leanReplay",
           "moduleCases",
@@ -1276,6 +1282,9 @@
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
+          "wordStack",
+          "registerEffects",
+          "registerChecks",
           "moduleCheck",
           "leanReplay",
           "moduleCases",
@@ -1418,6 +1427,9 @@
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
+          "wordStack",
+          "registerEffects",
+          "registerChecks",
           "moduleCheck",
           "leanReplay",
           "moduleCases",
@@ -1560,6 +1572,9 @@
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
+          "wordStack",
+          "registerEffects",
+          "registerChecks",
           "moduleCheck",
           "leanReplay",
           "moduleCases",
@@ -1702,6 +1717,9 @@
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
+          "wordStack",
+          "registerEffects",
+          "registerChecks",
           "moduleCheck",
           "leanReplay",
           "moduleCases",
@@ -1844,6 +1862,9 @@
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
+          "wordStack",
+          "registerEffects",
+          "registerChecks",
           "moduleCheck",
           "leanReplay",
           "moduleCases",
@@ -1986,6 +2007,9 @@
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
+          "wordStack",
+          "registerEffects",
+          "registerChecks",
           "moduleCheck",
           "leanReplay",
           "moduleCases",
@@ -2128,6 +2152,9 @@
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
+          "wordStack",
+          "registerEffects",
+          "registerChecks",
           "moduleCheck",
           "leanReplay",
           "moduleCases",
@@ -3586,6 +3613,9 @@
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
+          "wordStack",
+          "registerEffects",
+          "registerChecks",
           "moduleCheck",
           "leanReplay",
           "moduleCases",
@@ -7342,6 +7372,9 @@
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
+          "wordStack",
+          "registerEffects",
+          "registerChecks",
           "moduleCheck",
           "leanReplay",
           "moduleCases",
@@ -26905,6 +26938,9 @@
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
+          "wordStack",
+          "registerEffects",
+          "registerChecks",
           "moduleCheck",
           "leanReplay",
           "moduleCases",
@@ -27050,6 +27086,9 @@
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
+          "wordStack",
+          "registerEffects",
+          "registerChecks",
           "moduleCheck",
           "leanReplay",
           "moduleCases",
@@ -27195,6 +27234,9 @@
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
+          "wordStack",
+          "registerEffects",
+          "registerChecks",
           "moduleCheck",
           "leanReplay",
           "moduleCases",
@@ -27340,6 +27382,9 @@
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
+          "wordStack",
+          "registerEffects",
+          "registerChecks",
           "moduleCheck",
           "leanReplay",
           "moduleCases",
@@ -27485,6 +27530,9 @@
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
+          "wordStack",
+          "registerEffects",
+          "registerChecks",
           "moduleCheck",
           "leanReplay",
           "moduleCases",
@@ -27630,6 +27678,9 @@
           "moduleClamp",
           "moduleInterval",
           "moduleProof",
+          "wordStack",
+          "registerEffects",
+          "registerChecks",
           "moduleCheck",
           "leanReplay",
           "moduleCases",
@@ -29715,7 +29766,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "580f9a4c59e12a9dbe2efc529e341b85e67c692b81cd70d270cf920807e6c5b0"
+      "sha256": "bb890ef9634c48035423a9a06b37f818d0738faa441a012909982c62724cf395"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -31507,6 +31558,21 @@
       "path": "proofs/WordReplay.lean",
       "sha256": "9c942f1c33ae3f50ee9a0f27298e9ba0894af0046a57623f57d66b437483ad4e"
     },
+    "wordStack": {
+      "label": "Bitwise arguments, bounded stack writes and return addresses",
+      "path": "proofs/WordStack.lean",
+      "sha256": "bea3ad068473232bb2fd79ca8f93421925514e97ea4347708dacb1f80cc6ac12"
+    },
+    "registerEffects": {
+      "label": "Register and memory effects of 22 instruction encodings",
+      "path": "proofs/InstructionEffects.lean",
+      "sha256": "360b9c04cf0c884d9f05611c68cbed70ed0d3046a73bdfc7e303caa38e721d50"
+    },
+    "registerChecks": {
+      "label": "Compare assembly and literal bytes with LLVM",
+      "path": "tests/instruction_effects.py",
+      "sha256": "4a2df1896c035ffad918ea3172394547f3f5647e67a6410538e7e9ac5573155f"
+    },
     "leanReplay": {
       "label": "Lean certificate replay and axiom checks",
       "path": "tools/lean_replay.py",
@@ -32055,27 +32121,27 @@
     "moduleCheck": {
       "label": "Independent word module checker",
       "path": "tools/word_replay.py",
-      "sha256": "98afa4cfd1cbe1400560f901ad6810d2bb983eddc78df02788ae905c68788f06"
+      "sha256": "0cd727cbf073b232c506f5df8cf647c65abe5f2f20501a3ae8742050f1116238"
     },
     "moduleCases": {
       "label": "Word module acceptance and rejection tests",
       "path": "tests/word_replay.py",
-      "sha256": "a8b2148c1f1e74529e04c4100a9314c1f6339f1f5bbb951a5598bf05805ecea9"
+      "sha256": "3a4818bb807f159afb7b05fe65a30e51d6f4a279f2a1d9fe122c79b726b72873"
     },
     "moduleReport": {
       "label": "Word module replay and assumptions",
       "path": "docs/word-replay.md",
-      "sha256": "dc1c1c038ad9ba2c9cb92cc1c8c5d9b646dc91ad51bea6f010a6e2dc954bec67"
+      "sha256": "95ca13b7379793f872ad85714ca6352f3b0c472c0c07bf4465ab7d2594aced5e"
     },
     "moduleMask": {
       "label": "Selector certificate on both CPUs",
       "path": "docs/proofs/Mask.lean",
-      "sha256": "0f3a0d1ce6812898c0712ba773453c3a56a2587f0b781c9a5b6e951a5f86a8e2"
+      "sha256": "7b17cf01956d8a459886c8661d56813043ffdf8c7d1b0dc28f49c2072df2e4ad"
     },
     "moduleVoter": {
       "label": "Voter certificate on both CPUs",
       "path": "docs/proofs/Voter.lean",
-      "sha256": "7fb2ef91579f5f9e0d768ed5796af83c1a0988601e4f71ba6f74d7ce7c354ef7"
+      "sha256": "12a42a4573f611402fc1ed5650f44893e7281f21377a909ffc2ccfa244d06582"
     },
     "portProof": {
       "label": "Decoded x86-64 and AArch64 operation pairs",

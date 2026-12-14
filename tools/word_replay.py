@@ -147,7 +147,7 @@ def certificate(source, spec, modules):
     # No path, identifier or fragment of source is inserted as Lean code.
     n = len(spec.names)
     lines = [
-        "import WordReplay", "open Kern.WordReplay Kern.WordProof",
+        "import WordStack", "open Kern.WordReplay Kern.WordProof",
         "set_option maxRecDepth 16384", "set_option maxHeartbeats 4000000",
         f"def source : Bytes := {list(source)}",
         f"def names : List Bytes := {[list(s) for s in spec.names]}",
@@ -164,12 +164,19 @@ def certificate(source, spec, modules):
             "  · decide +kernel",
             "  · decide +kernel",
             f"#print axioms checked{i}",
+            f"theorem stack{i} : Slop.WordStack.Secured {arch} image{i} source names body{i} rule :=",
+            f"  Slop.WordStack.certifyStack checked{i} (by decide +kernel) (by decide +kernel)",
+            f"#print axioms stack{i}",
         ]
     return "\n".join(lines) + "\n"
 
 
+BITWISE_MODULES = ("WordProof", "WordReplay", "WordStack")
+
+
 def kernel(text, count):
-    replay(text, ("WordProof", "WordReplay"), [f"checked{i}" for i in range(count)])
+    theorems = [f"{name}{i}" for i in range(count) for name in ("checked", "stack")]
+    replay(text, BITWISE_MODULES, theorems)
 
 
 def digest(data):
