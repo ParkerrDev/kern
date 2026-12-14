@@ -139,11 +139,12 @@ with tempfile.TemporaryDirectory(dir=PROJECT/"build") as tmp:
     })
     replay_model(Path(tmp), "ByteOrder", {
         "propext": "self earlier",
-        "propext, Quot.sound": "pack_bound significant wide_lanes pair_lanes word_flags",
+        "propext, Quot.sound": "pack_bound significant wide_lanes pair_lanes word_flags before_probe",
         "propext, Classical.choice, Quot.sound": (
             "carries locate all_equal order_at word_order selected vector_order unequal "
             "ordered_groups aligned final_window two_words probe_correct windows edges_correct bulk "
-            "short_words narrow_restart bulk_suffix prefix_windows residue_window sse_suffix"),
+            "short_words narrow_restart bulk_suffix prefix_windows residue_window sse_suffix "
+            "narrow_batch probe_restart narrow_retry"),
     })
     replay_model(Path(tmp), "Radix", {
         "": "digit_bound copy",

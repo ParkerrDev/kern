@@ -29267,7 +29267,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "8cc0581630dacaaa9bea49720fc2827844b9533923b70bd6d24e40fc4e86b7b6"
+      "sha256": "6f2567ebebfc3b14470a17b5874b198659bc0e35ceca000cf4f67439c9fe8613"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -29962,7 +29962,7 @@
     "lexModel": {
       "label": "First mismatch, masks, word order and overlap",
       "path": "proofs/ByteOrder.lean",
-      "sha256": "bf91a798da8f9f20739bb2f1911e463b2768626101d4de35646c0382ee503f30"
+      "sha256": "f50f8c96b9f368df98ae22de76d9f74ed22993c54b51ecfe99593045b5dc25c8"
     },
     "lexRunner": {
       "label": "Repeated byte comparison runner",
@@ -30762,7 +30762,7 @@
     "sliceGuard": {
       "label": "Protected slice checks",
       "path": "tests/slices.c",
-      "sha256": "e9e74e9b9e3a031d8378ac5f39ddfafb71952f03db798265c794e108c51ffa12"
+      "sha256": "2063eb412817fbc42bd012e89d972693813ca2ba42af72be481994114a75c39d"
     },
     "sliceTests": {
       "label": "Assembly and language checks",
@@ -30787,7 +30787,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "f8960dff167c6910c4a1b76209c8b46c494ff511545db4d24ce7e77334e2a16a"
+      "sha256": "a543092e0b01ca1428b532a95434722d471300641217e5a03ac3ffd890d03259"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -30832,7 +30832,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "9c747c3e99a0c863ac80b13d4be75171317ce630b5a94b10ed5b7c9587f29055"
+      "sha256": "02148cc6f39edc6f94829a0f31634b24e7815a4d770a328773c8eeb0b49b2d69"
     },
     "microBench": {
       "label": "192 paired intervals",
@@ -31902,7 +31902,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "f8960dff167c6910c4a1b76209c8b46c494ff511545db4d24ce7e77334e2a16a"
+      "sha256": "a543092e0b01ca1428b532a95434722d471300641217e5a03ac3ffd890d03259"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",

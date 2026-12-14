@@ -334,17 +334,28 @@ it rounds the right cursor down to the preceding 16-byte boundary,
 including the current address if aligned. This can revisit at most
 15 equal bytes. The right operands of the four comparisons are
 aligned. The left operands use unaligned loads at the same relative
-offset. A failed group is compared again in address order. After
+offset. Starting at 4,096 bytes, the fallback checks three consecutive
+64-byte groups per iteration while all three fit. It uses a single
+group loop for shorter slices and any full groups that remain.
+Each group has its own equality mask. The first failing group is
+compared again as four ordered 16-byte vectors. After
 the last matching group, a nonempty remainder uses the smallest
 of the 16, 32 and 64 byte windows that covers it. Each window ends
 at the validated slice boundary.
 
-With 256 through 8,191 bytes and no cached decision, a first comparison
+With 256 through 131,071 bytes and no cached decision, a first comparison
 uses SSE2. If storage is available, a locked compare-and-exchange can
 change zero to three, marking a pending probe. This cannot overwrite
 another thread's completed decision. The next qualifying comparison
-or search detects the features. At 8,192 bytes and above a comparison
-can probe immediately.
+or search detects the features.
+
+For at least 131,072 bytes with a zero or absent feature byte,
+the first comparison continues through 21 triples before detection.
+Depending on alignment this covers 4,081 through 4,096 bytes from
+the original start. A mismatch here leaves the byte untouched.
+On equality the comparison resumes from the last equal group
+after probing. This retains the matching 64-byte prefix required
+by the fallback without changing the end of either slice.
 
 AVX2 checks the first 128 bytes as four 32-byte vectors. For lengths through 256, the last 128 bytes cover the rest. For 257 through 320, check 64 bytes at offset 128 before the final window. In the final window, check the first vector, the middle pair and the last vector in that order. An AND of equality masks can skip a group only if every lane matched. If it fails, inspect the original masks in address order.
 

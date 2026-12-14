@@ -1302,7 +1302,6 @@ tx_cmpbytes:
     inc eax
     jnz \resolve
 .endm
-.Lcmp_prefix:
     tx_lex16
     jnz .Lcmp_lane
     # Match the first vector before choosing the last window.
@@ -1330,7 +1329,7 @@ tx_cmpbytes:
     cmp r10,81
     jb .Lcmp_final
     cmp r10,128
-    ja .Lcmp_narrow
+    ja .Lcmp_few
     jmp .Lcmp_final64
 .Lcmp_final32:
     # Check the earlier vector first. Move the bases only if it differs.
@@ -1348,6 +1347,7 @@ tx_cmpbytes:
     # The final four vectors can overlap the verified prefix.
     lea rdi,[rdi+r10-64]
     lea rsi,[rsi+r10-64]
+.Lcmp_ordered:
     tx_lex16 0
     jnz .Lcmp_lane
     tx_lex16 16
@@ -1424,20 +1424,20 @@ tx_cmpbytes:
     jmp .Lcmp_word_order
 .Lcmp_choose:
     test r11,r11
-    jnz .Lcmp_cached
-    cmp r10,8192
-    jb .Lcmp_narrow
-    jmp .Lcmp_detect
-.Lcmp_cached:
+    jz .Lcmp_wait
     movzx eax,byte ptr [r11]
     cmp eax,3
     je .Lcmp_detect
     test eax,eax
     jnz .Lcmp_dispatch
-    # A short first call can finish in SSE2 for the cost of a CPU probe.
-    # Mark it pending without overwriting a concurrently published class.
-    cmp r10,8192
-    jae .Lcmp_detect
+.Lcmp_wait:
+    # Delay detection on a first comparison below 128 KiB. With no
+    # cache, run the same narrow path without marking a pending probe.
+    cmp r10,131072
+    jae .Lcmp_bulk_prefix
+    test r11,r11
+    jz .Lcmp_narrow
+    # Publish only if another caller has not completed detection.
     mov cl,3
     lock cmpxchg byte ptr [r11],cl
     jmp .Lcmp_narrow
@@ -1531,16 +1531,7 @@ tx_cmpbytes:
     add rsi,rdi
     vzeroupper
     jmp .Lcmp_lane
-.Lcmp_narrow:
-    # At least 128 bytes, with the first 64 equal. Round the right
-    # cursor down within that prefix so PCMPEQB can read it directly.
-    # RDI holds the difference between bases. R8 is the last legal
-    # start of a full group, including an exact fit.
-    lea r8,[rsi+r10-64]
-    sub rdi,rsi
-    add rsi,64
-    and rsi,-16
-.Lcmp_more:
+.macro tx_lex64
     .irp n,0,1,2,3
         movups xmm\n,[rdi+rsi+16*\n]
         pcmpeqb xmm\n,[rsi+16*\n]
@@ -1552,8 +1543,60 @@ tx_cmpbytes:
     inc cx
     jnz .Lcmp_group_diff
     add rsi,64
+.endm
+.Lcmp_narrow:
+    cmp r10,4096
+    jb .Lcmp_few
+    # R8 is the last legal start of three groups. RAX is zero
+    # for a full narrow scan. RDI holds the distance between bases.
+    lea r8,[rsi+r10-192]
+    xor eax,eax
+    jmp .Lcmp_bulk_enter
+.Lcmp_bulk_prefix:
+    # With no decision yet, check 21 triples before probing.
+    # Keep the true end in RAX and stop within the first 4 KiB.
+    lea r8,[rsi+4096-192]
+    lea rax,[rsi+r10]
+.Lcmp_bulk_enter:
+    sub rdi,rsi
+    add rsi,64
+    and rsi,-16
+.Lcmp_bulk_loop:
+    tx_lex64
+    tx_lex64
+    tx_lex64
+    cmp rsi,r8
+    jbe .Lcmp_bulk_loop
+    test rax,rax
+    jnz .Lcmp_bulk_rest
+    # Change the last legal triple start to the last single start.
+    sub r8,-128
     cmp rsi,r8
     jbe .Lcmp_more
+    jmp .Lcmp_res
+.Lcmp_bulk_rest:
+    # Restart at the last matching group. The narrow path relies on
+    # a verified 64-byte prefix even when the probe rules out AVX2.
+    sub rsi,64
+    add rdi,rsi
+    mov r10,rax
+    sub r10,rsi
+    jmp .Lcmp_detect
+.Lcmp_few:
+    # At least 128 bytes, with the first 64 equal. Round the right
+    # cursor down within that prefix so PCMPEQB can read it directly.
+    # RDI holds the difference between bases. R8 is the last legal
+    # start of a full group, including an exact fit.
+    lea r8,[rsi+r10-64]
+    sub rdi,rsi
+    add rsi,64
+    and rsi,-16
+.Lcmp_more:
+    tx_lex64
+    cmp rsi,r8
+    jbe .Lcmp_more
+.purgem tx_lex64
+.Lcmp_res:
     # Cover the last 1 to 63 bytes with a window ending at the slice end.
     # Any bytes before the cursor are already equal.
     lea r10,[r8+64]
@@ -1568,8 +1611,7 @@ tx_cmpbytes:
 .Lcmp_group_diff:
     # Only the failing group needs another pass in address order.
     add rdi,rsi
-    mov r10d,64
-    jmp .Lcmp_prefix
+    jmp .Lcmp_ordered
 .Lcmp_detect:
     push rbx
     tx_classify eax

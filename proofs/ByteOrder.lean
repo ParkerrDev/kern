@@ -421,4 +421,59 @@ theorem sse_suffix (xs ys : List Byte) (width cursor : Nat) (h : xs.length = ys.
       skip_blocks _ _ _ (earlier _ _ _ _ equal reaches)]
   exact ⟨by omega,by omega,rfl⟩
 
+/- R8 names the last start that fits three groups. After the last
+   triple, a single group fits exactly when the cursor is at most
+   R8 + 128. -/
+theorem narrow_batch (n cursor : Nat) (room : 192 ≤ n)
+    (fits : cursor ≤ n-192) :
+    cursor + 192 ≤ n ∧
+    (∀ i, i < 3 → cursor + i*64 + 64 ≤ n) ∧
+    (cursor + 192 ≤ n-192 ↔ cursor + 384 ≤ n) ∧
+    n-192+128 = n-64 ∧
+    (n-192 < cursor+192 → n-(cursor+192) < 192) := by
+  refine ⟨by omega, ?_, by omega, by omega, by omega⟩
+  intro i hi
+  omega
+
+/- The right cursor is rounded down after the first 64 bytes.
+   Exactly 21 triples fit inside the initial 4 KiB. Reusing the
+   final equal group leaves a valid prefix for either CPU class. -/
+theorem before_probe (addr n : Nat) (large : 131072 ≤ n) :
+    let k := 64 - (addr+64)%16
+    let stop := k + 21*192
+    (∀ i, i < 21 → k + i*192 ≤ 4096-192) ∧
+    4096-192 < stop ∧ 4081 ≤ stop ∧ stop ≤ 4096 ∧
+    stop-64 + 64 = stop ∧ 4096 ≤ n-(stop-64) ∧
+    (stop-64) + (n-(stop-64)) = n := by
+  dsimp only
+  refine ⟨?_, by omega, by omega, by omega, by omega, by omega, by omega⟩
+  intro i hi
+  omega
+
+theorem probe_restart (xs ys : List Byte) (stop : Nat) (h : xs.length = ys.length)
+    (lo : 64 ≤ stop) (hi : stop ≤ xs.length)
+    (equal : xs.take stop = ys.take stop) :
+    let start := stop - 64
+    (xs.drop start).take 64 = (ys.drop start).take 64 ∧
+    start + (xs.drop start).length = ys.length ∧
+    lex (xs.drop start) (ys.drop start) = lex xs ys := by
+  dsimp only
+  have same := congrArg (List.drop (stop-64)) equal
+  rw [List.drop_take,List.drop_take] at same
+  have len : stop - (stop - 64) = 64 := by omega
+  rw [len] at same
+  exact ⟨same, by simp only [List.length_drop] <;> omega,
+    skip_blocks _ _ _ (earlier _ _ _ _ equal (Nat.sub_le _ _))⟩
+
+/- A nonmatching block is scanned again as four ordered vectors.
+   Later blocks cannot override its first differing byte. -/
+theorem narrow_retry (xs ys : List Byte) (k : Nat) (h : xs.length = ys.length)
+    (equal : xs.take k = ys.take k)
+    (diff : (xs.drop k).take 64 ≠ (ys.drop k).take 64) :
+    groups 16 4 ((xs.drop k).take 64) ((ys.drop k).take 64) = lex xs ys := by
+  have same : ((xs.drop k).take 64).length = ((ys.drop k).take 64).length := by simp [h]
+  have first := unequal _ _ ((xs.drop k).drop 64) ((ys.drop k).drop 64) same diff
+  rw [List.take_append_drop,List.take_append_drop,skip_blocks _ _ _ equal] at first
+  rw [ordered_groups _ _ _ _ same, first]
+
 end ByteOrder

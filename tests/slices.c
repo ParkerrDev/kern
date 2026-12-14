@@ -270,6 +270,47 @@ static int long_searches(void) {
     return 0;
 }
 
+#ifdef __x86_64__
+// Reuse the protected scan region and put the other operand between
+// its own guards. Test both the first and the already classified call.
+static Byte peer[5*PAGE] __attribute__((aligned(PAGE)));
+static int compare_cutoff(void) {
+    const Word size=3*PAGE, threshold=131072;
+    if (protect(peer,PAGE,0) || protect(peer+4*PAGE,PAGE,0)) return 100;
+    Byte *left=large+PAGE, *right=peer+PAGE;
+    for (Word i=0;i<size;++i) left[i]=right[i]=128;
+    for (Word n=threshold-16;n<=threshold+16;++n) {
+        for (int edge=0;edge<2;++edge) {
+            Byte *x=left+(edge ? size-n : 0), *y=right+(edge ? size-n : 0);
+            Byte state=0;
+            if (compare_impl(x,n,0,y,n,0,n+1,&state).status!=-1 || state) return 94;
+            if (!equal(compare_impl(x,n,0,y,n,0,n,&state),0) ||
+                state!=(n<threshold ? 3 : dispatch[PAGE-1])) return 95;
+            if (!equal(compare_impl(x,n,0,y,n,0,n,&state),0) ||
+                state!=dispatch[PAGE-1]) return 96;
+            Word stop=4096-((Word)y & 15);
+            const Word positions[]={63,64,127,128,191,192,255,256,447,448,
+                stop-193,stop-128,stop-65,stop-64,stop-1,stop,stop+1,n-193,n-65,n-1};
+            for (Word i=0;i<sizeof positions/sizeof *positions;++i) {
+                Word at=positions[i];
+                y[at]=255;
+                if (at+1<n) y[at+1]=0;
+                state=0;
+                Byte expected=at<64 ? 0 : n<threshold ? 3 : at<stop ? 0 : dispatch[PAGE-1];
+                if (!equal(compare_impl(x,n,0,y,n,0,n,&state),~0UL) ||
+                    state!=expected) return 97;
+                if (!equal(compare_impl(y,n,0,x,n,0,n,(Byte *)0),1)) return 98;
+                state=1;
+                if (!equal(compare_impl(x,n,0,y,n,0,n,&state),~0UL) || state!=1) return 99;
+                y[at]=128;
+                if (at+1<n) y[at+1]=128;
+            }
+        }
+    }
+    return 0;
+}
+#endif
+
 // Long comparisons start with the feature byte published by scan on
 // a read-only page. Exercise the reverse direction with a fresh byte.
 static int compare_state(Byte *x, Byte *y) {
@@ -285,7 +326,7 @@ static int compare_state(Byte *x, Byte *y) {
     for (Word n=8191; n<=8193; ++n) {
         state=0;
         if (!equal(compare_impl(x,PAGE,0,y,PAGE,0,n,&state),0) ||
-            state!=(n<8192 ? 3 : dispatch[PAGE-1])) return 80;
+            state!=3) return 80;
         if (!equal(compare_impl(x,PAGE,0,y,PAGE,0,n,&state),0) ||
             state!=dispatch[PAGE-1]) return 81;
     }
@@ -323,7 +364,8 @@ static int narrow_lex(Byte *x, Byte *y, int right) {
     const Word lengths[]={
         16,17,31,32,33,47,48,49,63,64,65,79,80,81,95,96,97,127,128,129,
         143,144,145,159,160,161,175,176,177,191,192,193,207,208,209,223,224,
-        225,239,240,241,255,256,257,511,512,513,4095,4096,4097
+        225,239,240,241,255,256,257,319,320,321,383,384,385,447,448,449,
+        511,512,513,639,640,641,4095,4096,4097
     };
     for (Word t=0; t<sizeof lengths/sizeof *lengths; ++t) {
         Word n=lengths[t];
@@ -600,6 +642,10 @@ int check(void) {
     if (long_result) return long_result;
     int large_result=long_searches();
     if (large_result) return large_result;
+#ifdef __x86_64__
+    int cutoff=compare_cutoff();
+    if (cutoff) return cutoff;
+#endif
     int copied=moves();
     if (copied) return copied;
     int state=compare_state(a,b);
