@@ -442,8 +442,16 @@ tries to advance the shared count to three or six. A concurrent
 decision survives a failed update. Without storage, use the same
 search path without changing the count.
 
-The first two qualifying searches stay on SSE2 below 8,192 bytes.
-For longer slices, align the cursor down inside the checked prefix
+The normal threshold for the first two qualifying searches is 8,192
+bytes. With `--opt`, a standalone x86-64 task that can execute at most
+one search may use a threshold of 131,073 bytes instead. The compiler
+changes just the length comparison before sealing the executable.
+The [single-search study](../../evaluation/micro/single_search.md)
+covers the choice of threshold and its limits. This optimization leaves
+a cached CPU decision and the shared count rules unchanged.
+
+Below the selected threshold, stay on SSE2. At or above it, align
+the cursor down inside the checked prefix
 and test 30 more groups of 64 bytes using the SSE2 loop. The first
 unchecked offset is 2,048 minus the low four bits of the slice address.
 A hit here consumes one allowance but skips detection. An empty

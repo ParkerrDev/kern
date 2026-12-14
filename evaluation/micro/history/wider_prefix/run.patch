@@ -1,0 +1,28 @@
+--- a/evaluation/micro/prefix_batches.py
++++ b/evaluation/micro/prefix_batches.py
+@@ -60,0 +61,8 @@
++        for n in (8191,8192,8359,26831,131072):
++            for p in (2047,2048,2081,2203,2971,3509,4001,*range(4080,4097),4191,n-1,n):
++                for reps in (1,2,3,4,16,128,2048):
++                    if reps<2048 or p<5000:
++                        case("wide"+str(reps),n,p,11,reps)
++                case("widecs",n,p,12)
++                case("widesc",n,p,13)
++                case("widenull",n,p,8)
+@@ -65 +73 @@
+-    seed = 169408123 if window else 762297083
++    seed = 64201037 if window else 762297083
+@@ -217 +225 @@
+-    random.Random(340861 if args.window else 971815).shuffle(tasks)
++    random.Random(651109 if args.window else 971815).shuffle(tasks)
+--- a/native/task/runtime.s
++++ b/native/task/runtime.s
+@@ -888 +888 @@
+-    # Keep the real end in R8. Check 30 aligned groups before a
++    # Keep the real end in R8. Check 62 aligned groups before a
+@@ -891 +891 @@
+-    lea rcx,[rsi+2048-128-64]
++    lea rcx,[rsi+4096-128-64]
+@@ -899 +899 @@
+-    # All 30 masks were empty, so EDX is zero for a full probe.
++    # All 62 masks were empty, so EDX is zero for a full probe.

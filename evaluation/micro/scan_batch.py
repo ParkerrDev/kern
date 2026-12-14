@@ -74,12 +74,13 @@ def command(work,*args):
     subprocess.run(args,cwd=work,check=True,timeout=60)
 
 
-def extract(work,source,name,program):
+def extract(work,source,name,program,*,single=False):
     text = source.read_text()
     begin = text.index(".macro tx_byte_range")
     end = text.index("tx_findbyte_end:",begin)
     (work/"scan.s").write_text(".intel_syntax noprefix\n.text\n"+text[begin:end])
-    command(work,"as","--64","scan.s","-o","scan.o")
+    flags = ["--defsym","TX_SINGLE_SEARCH=1"] if single else []
+    command(work,"as","--64",*flags,"scan.s","-o","scan.o")
     command(work,"objcopy","-O","binary","-j",".text","scan.o",name+".bin")
     raw = (work/(name+".bin")).read_bytes()
     require(len(raw)>64 and program.count(raw)==1,"scan absent or duplicated in program")

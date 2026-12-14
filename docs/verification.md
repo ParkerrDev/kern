@@ -230,7 +230,9 @@ The [tests](../tests/slices.py) reject an off-by-one change and an incomplete ne
 
 For SSE2, `narrow_start` and `narrow_result` justify moving back by at most 15 bytes within the checked prefix. `narrow_group` bounds a full group and the remaining length. `narrow_tail` shows why testing the final 16 bytes returns the first match even when that window overlaps an earlier one. After two 64-byte misses, `second_restart` checks both alignments,
 the first complete group, the original first-match result and the
-8 KiB threshold after advancing the cursor.
+two thresholds after advancing the cursor. The default is 8,192 bytes.
+For an eligible standalone task, the compiler can delay the probe
+through 131,072 bytes. The arithmetic proof covers both constants.
 `probe_window` proves that exactly 30 aligned 64-byte groups fit the
 temporary 2 KiB limit. It bounds the first unchecked position and
 distinguishes a saved end from any valid key. `probe_hit` justifies
@@ -238,11 +240,26 @@ using that limit when rescanning a matching group. `probe_resume`
 proves the alignment, bounds and first-match result for both restarts
 after a miss. The model assumes a valid slice with a representable end.
 
+The [compiler](../src/task_native.s) uses the fact that task
+procedures can only call earlier procedures. A second direct or
+transitive search use in any procedure disqualifies the task.
+The [parser](../src/task.s) also rejects specialization if a search
+can reach a loop back edge, including from the condition. An arm
+that always returns cannot reach that edge. Its search remains in
+the procedure summary. Workers, streams and network modules keep
+the normal threshold. This analysis is conservative. The Lean
+model does not prove that the parser computes the summary correctly.
+
+The [compiler tests](../tests/slices.py) check both emitted variants,
+nested loops, calls through earlier procedures, worker callbacks
+and the exported symbol kinds. The [measurements](../evaluation/micro/single_search.md)
+include matched executables for tasks that repeat the search.
+
 The [guard tests](../tests/slices.c)
 exercise every lane of the second group with pending and partial
 feature decisions. They test hits before, at and after the
 extended prefix, including zero and 255 as keys, with a later competing
-match and no storage. They also exercise all 64 group remainders at 256 bytes and around the 8 KiB probe threshold. They check invalid ranges, missing storage, mixed calls through the third eligible operation, and competing matches.
+match and no storage. They also exercise all 64 group remainders at 256 bytes and around each probe threshold. They check invalid ranges, missing storage, mixed calls through the third eligible operation, and competing matches.
 
 The [native tests](../tests/slices.py) compare the template and its emitted bytes, check both ends of a guarded mapping and vary alignment, length, repeated matches and the key. QEMU runs the x86-64 helper with a baseline CPU, an AVX configuration without AVX2 and an AVX2 configuration. Translation traces check which paths were reached. The harness makes the dispatch byte read-only after initialization. A separate compiler test fills task storage through the last byte and checks two call sites in each profile. These tests complement the model. Neither establishes an instruction-level refinement theorem.
 

@@ -1,5 +1,6 @@
 """Checked byte comparisons and signed or modular word reductions on both targets."""
 from pathlib import Path
+import json
 import subprocess
 import shutil
 import tempfile
@@ -154,7 +155,7 @@ status:
 }
 
 
-def protected(work,arch,runner,images):
+def protected(work,arch,runner,images,single=False):
     arm = arch=="aarch64"
     names = ("cmpbytes","sum64","wrap_sum64","parse64","parse64s","findbyte","radix64","sadbytes","copybytes")
     if arm:
@@ -180,14 +181,16 @@ def protected(work,arch,runner,images):
                 macro = ".macro copy_spans" if name == "copybytes" else ".macro tx_word_slice"
                 header += macro+code.split(macro)[1].split(".endm")[0]+".endm\n"
             (work/"slice.s").write_text(header+".text\n"+block+"\n")
-            run("as","--64","slice.s","-o","slice.o")
+            flags = ["--defsym","TX_SINGLE_SEARCH=1"] if single else []
+            run("as","--64",*flags,"slice.s","-o","slice.o")
             run("llvm-objcopy","-O","binary","-j",".text","slice.o",f"{i}.bin")
             raw = (work/f"{i}.bin").read_bytes()
         require(len(raw)>40 and all(blob.count(raw)==1 for blob in images),(arch,name,"helper identity"))
         entry += f'block{i}:\n.incbin "{i}.bin"\n'
     (work/"entry.s").write_text(entry)
     run(*clang,"entry.s","-o","entry.o")
-    run(*clang,"-ffreestanding","-fno-stack-protector","-O2","-Wall","-Wextra","-Werror",
+    flags = ["-DTX_SINGLE_SEARCH"] if single else []
+    run(*clang,*flags,"-ffreestanding","-fno-stack-protector","-O2","-Wall","-Wextra","-Werror",
         ROOT/"tests/slices.c","-o","check.o")
     run("ld.lld","-static","-z","noexecstack","entry.o","check.o","-o","guard")
     run(*runner,"./guard")
@@ -267,6 +270,44 @@ def copy_sites(work,opt):
         require(exe.read_bytes().count(expected+b"\xe8")==2, ("copy hint",opt,flag))
         if flag!="--stream":
             execute([exe],[],b"")
+
+
+def search_paths(work,normal,single):
+    # Both templates have already run against the protected pages.
+    # Distinguish early exits from paths reaching either loop back edge.
+    emit = "findbyte(a,0,len(a),255)"
+    chain = "proc f(){return "+emit+";} proc g(){return f();}"
+    cases = [
+        ("","return "+emit+";",True),
+        ("","return "+emit+"+"+emit+";",False),
+        (chain,"return g();",True),
+        (chain,"return g()+g();",False),
+        (chain,"return g()+f();",False),
+        (chain+"proc h(){return f();}","return h()+g();",False),
+        (chain,"var i=0; while i<4 {i=i+g();} return i;",False),
+        (chain,"var i=0; while g()>i {i=i+1;} return i;",False),
+        (chain,"var i=0; while i<4 {let n=g(); if i==1 {return n;} i=i+1;} return i;",False),
+        (chain,"var i=0; while i<4 {if i==1 {let n=g(); return n;} i=i+1;} return i;",True),
+        (chain,"var i=1; while i>0 {if i==1 {return i;} else {i=i+g();}} return i;",False),
+        (chain,"var i=0; while i<4 {if i==1 {var j=0; while j<4 {j=j+g();} return j;} i=i+1;} return i;",False),
+        (chain,"let n=g(); var i=0; while i<2 {i=i+1;} return n+i;",True),
+    ]
+    require(normal!=single,"missing scan specialization")
+    for procs,body,once in cases:
+        code = "task {buf a[131073];"+procs+" proc main(){"+body+"}}"
+        for opt in (False,True):
+            blob = compile_task(work,"x86_64",code,opt).read_bytes()
+            wanted = int(opt and once)
+            require((blob.count(normal),blob.count(single))==(1-wanted,wanted),(body,opt))
+    rows = subprocess.check_output([ROOT/"slop-cross","symbols",work/"test.kn","--io","--no-solver"],timeout=10)
+    procedures = {r["name"] for r in map(json.loads,rows.splitlines()) if r["kind"]=="proc"}
+    require(procedures=={"main","f","g"},"search metadata changed symbol kind")
+    task = "task {buf a[8192];proc job(i,n){return "+emit+"+i+n;} proc main(){return workers(1,job);}}"
+    source,exe = work/"workers.kn",work/"workers"
+    source.write_text(task)
+    subprocess.run([ROOT/"slop-cross","build",source,"--io","--workers","--opt","--no-solver",
+                    "-o",exe],timeout=10,check=True)
+    require(exe.read_bytes().count(normal)==1,"worker search must allow repeated calls")
 
 
 def dispatch_layout(work,opt):
@@ -351,7 +392,14 @@ def checks(work,arch,runner):
             (b"E96","borrow var w=a { w[0]=1; number(1,cmpbytes(w,0,a,0,8)); }")):
             code = "task {buf a[16];proc main(){"+body+"return 0;}}"
             compile_task(work,arch,code,opt,error)
-    protected(work,arch,runner,images)
+    if arch=="x86_64":
+        require(len(images)==2,"missing scan profile")
+        protected(work,arch,runner,images[:1])
+        normal = (work/"5.bin").read_bytes()
+        protected(work,arch,runner,images[1:],single=True)
+        search_paths(work,normal,(work/"5.bin").read_bytes())
+    else:
+        protected(work,arch,runner,images)
     print(arch,"slice types, errors, status, evaluation order and protected pages passed",flush=True)
 
 

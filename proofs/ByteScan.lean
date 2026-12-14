@@ -248,10 +248,11 @@ theorem second_restart (xs : List Byte) (n : Byte) (addr fuel : Nat)
     65 ≤ b ∧ (addr+b)%64 = 0 ∧ b+128 ≤ xs.length ∧
     a + grouped n 64 fuel (xs.drop a) = xs.idxOf n ∧
     b + grouped n 128 fuel (xs.drop b) = xs.idxOf n ∧
-    (8192-128 ≤ xs.length-128 ↔ 8192 ≤ xs.length) := by
+    (8192-128 ≤ xs.length-128 ↔ 8192 ≤ xs.length) ∧
+    (131073-128 ≤ xs.length-128 ↔ 131072 < xs.length) := by
   dsimp only
   rw [ordered, ordered]
-  refine ⟨by omega, by omega, by omega, by omega, by omega, by omega, ?_, ?_, by omega⟩
+  refine ⟨by omega, by omega, by omega, by omega, by omega, by omega, ?_, ?_, by omega, by omega⟩
   · exact after_prefix xs n 128 _ (by omega) miss (by omega)
   · exact after_prefix xs n 128 _ (by omega) miss (by omega)
 

@@ -61,10 +61,23 @@ def grid(window=False):
     return rows
 
 
-def schedule(slot,index,window=False):
+def single_grid():
+    # Only tasks that cannot repeat a search can use the higher cutoff.
+    # One search may still share the feature byte with many comparisons.
+    rows = {}
+    for n in (8191,8192,8193,14253,23785,32768,65536,93053,131071,131072,131073,196609,524288):
+        for p in sorted({125,2033,2047,2048,2081,2971,4080,4096,n//2,n-1,n}):
+            for mode,label in ((11,"scan"),(8,"null"),(12,"cs"),(13,"sc"),(0,"ccsc")):
+                rows[f"{label}/{n}/{p}"] = (n,p,mode,1)
+    return rows
+
+
+def schedule(slot,index,window=False,single=False):
     seed = 169408123 if window else 762297083
+    if single:
+        seed = 34156711
     rng = random.Random(seed+871*index+SEEDS[slot])
-    rows = grid(window)
+    rows = single_grid() if single else grid(window)
     orders = list(permutations(range(3)))
     blocks = {k:rng.sample(orders,6)+rng.sample(orders*10,60) for k in rows}
     for block in range(-6,60):
@@ -84,7 +97,7 @@ static Scan const scans[]={v0_scan,v1_scan,system_scan};
 """
 
 
-def build(folder,study,prior,slot,mode):
+def build(folder,study,prior,slot,mode,single=False):
     assembly = [".intel_syntax noprefix",".text"]
     expected = {}
     for i in range(2):
@@ -93,7 +106,8 @@ def build(folder,study,prior,slot,mode):
         image = (study/mode/("Prior" if old else "Kern")/"program").read_bytes()
         for name,module in (("compare",lex_batch),("scan",scan_batch)):
             label = f"v{i}_{name}"
-            module.extract(folder,root/"native/task/runtime.s",label,image)
+            options = {"single":True} if name=="scan" and single and not old else {}
+            module.extract(folder,root/"native/task/runtime.s",label,image,**options)
             blob = (folder/(label+".bin")).read_bytes()
             expected[label] = (blob,image.index(blob)%4096)
             if name=="compare":
@@ -149,8 +163,8 @@ def run(args,slot,index):
         folder.mkdir()
     mode = images.MODES[index-1]
     with tempfile.TemporaryDirectory(dir=args.folder) as tmp:
-        binary = build(Path(tmp),args.study,args.prior,slot,mode)
-    plan = list(schedule(slot,index,args.window))
+        binary = build(Path(tmp),args.study,args.prior,slot,mode,args.single)
+    plan = list(schedule(slot,index,args.window,args.single))
     packet = "".join(" ".join(map(str,(i,*row)))+"\n" for i,(_,_,row) in enumerate(plan)).encode()
     spec = dict(plan=digest(packet),probe=digest(binary),runner=digest(Path(__file__).read_bytes()),
                 libc=digest(Path("/usr/lib/libc.so.6").read_bytes()))
@@ -204,7 +218,9 @@ def main():
     cli.add_argument("folder",type=Path)
     cli.add_argument("--prior",type=Path,required=True,help="prior Kern source tree")
     cli.add_argument("--collect",type=int,metavar="CPU")
-    cli.add_argument("--window",action="store_true",help="also measure the long-search transition")
+    extra = cli.add_mutually_exclusive_group()
+    extra.add_argument("--single",action="store_true",help="one search per task, including mixed calls")
+    extra.add_argument("--window",action="store_true",help="also measure the long-search transition")
     args = cli.parse_args()
     if args.collect is not None:
         # The hot control deliberately starts with a completed AVX2 decision.
@@ -214,7 +230,8 @@ def main():
         require(args.collect in os.sched_getaffinity(0),"timing CPU unavailable")
         args.folder.mkdir(parents=True)
     tasks = [(i,slot) for slot in SLOTS for i in (1,2)]
-    random.Random(340861 if args.window else 971815).shuffle(tasks)
+    seed = 340861 if args.window else 971815
+    random.Random(825211 if args.single else seed).shuffle(tasks)
     results = {}
     for i,slot in tasks:
         rows = run(args,slot,i)

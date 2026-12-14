@@ -142,6 +142,9 @@
 # so the let can also carry its pending block depth.
 .equ T_UPDATE,T_PARAMS
 .equ T_DUE,T_LOANS
+# A procedure is not storage. Its zero-initialized loan slot
+# records whether it can perform a forward search or call one.
+.equ T_SEARCH,T_LOANS
 # A local let cannot be a storage loan. Clear the private state pointer
 # before exporting the symbol so it never appears to be a borrow.
 .equ T_STATE,T_PERMISSION
@@ -345,6 +348,8 @@ allow_net: .quad 0
 t_net_op: .quad 0
 t_has_secret: .quad 0
 t_current: .quad 0
+t_live_searches: .quad 0
+t_repeat_search: .quad 0
 t_root: .quad 0
 t_top: .quad 0
 t_symbols: .skip 4096*T_SIZE
@@ -786,6 +791,7 @@ t_procedure:
 # Return 1 if no path can reach the next statement, 0 otherwise.
 t_block:
     save
+    mov rbp,[t_live_searches]
     mov r14,[t_state_count]
     call t_clear_bounds
     inc qword ptr [nesting]
@@ -807,7 +813,12 @@ t_block:
     call t_unwind
     dec qword ptr [nesting]
     mov [t_state_count],r14
-    mov rax,r13
+    # An arm that always exits cannot reach an enclosing back edge.
+    # Its calls still count towards the procedure summary.
+    test r13,r13
+    jz 3f
+    mov [t_live_searches],rbp
+3:  mov rax,r13
     done
 
 # One byte per live deferred let. Bit 0 represents a path without a
@@ -862,7 +873,10 @@ t_loop_block:
     mov [t_loop_floor],rax
     call t_block
     pop [t_loop_floor]
-    ret
+    cmp rbp,[t_live_searches]
+    je 1f
+    mov qword ptr [t_repeat_search],1
+1:  ret
 
 t_statement:
     save
@@ -1284,6 +1298,8 @@ t_statement:
     mov [rax+F_CODE],r14
     jmp .Lt_done
 .Lt_loop:
+    # Include a call in the guard as well as in the loop body.
+    mov rbp,[t_live_searches]
     web task_loop
     mov r13,[code_end]
     call t_condition

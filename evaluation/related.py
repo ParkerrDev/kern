@@ -248,6 +248,15 @@ GUIDES = {
     "seekWidths": ("Earlier decimal intervals with byte search", "bench/seek-widths-intervals.json"),
     "seekWidthRaw": ("Earlier decimal trials with byte search", "bench/seek-widths.json.gz"),
     "seekWorkspace": ("Earlier parallel workspace builds", "evaluation/builds/history/seek-workspace.json"),
+    "singleSearch": ("One byte search per Slop process", "evaluation/micro/single_search.md"),
+    "singleTimes": ("Single search intervals against prior Slop, C and Rust", "evaluation/micro/single_search.json"),
+    "singleControls": ("Fresh search inputs and duplicate binaries", "evaluation/micro/single_controls.json"),
+    "singleHelpers": ("Single search intervals against prior Slop and libc", "evaluation/micro/single_batches.csv"),
+    "singleRunner": ("Single search program runner", "evaluation/micro/single_search.py"),
+    "singleBatches": ("Single and repeated search helper runner", "evaluation/micro/prefix_batches.py"),
+    "repeatImages": ("Repeated search binary comparisons", "evaluation/micro/repeated_search.py"),
+    "widerPrefix": ("Rejected 4 KiB search prefix", "evaluation/micro/wider_prefix.csv"),
+    "widerPatch": ("Reproduce the rejected prefix", "evaluation/micro/history/wider_prefix/run.patch"),
     "seekModel": ("First matching byte and feature checks", "proofs/ByteScan.lean"),
     "seekBatch": ("Repeated byte search study", "evaluation/micro/history/seek/scan_batch.py"),
     "seekHarness": ("Checked calls to native scan helpers", "evaluation/micro/history/seek/scan_batch.c"),
@@ -691,6 +700,7 @@ MICRO_RUNS = [*STUDY_INPUTS, "studyCargo", "studyScan", "studyCompare",
               "gatherQueries", "gatherQueryRaw", "gatherRunner",
               "mapTiming", "mapReplay", "mapTrials", "mapTimes",
               "microSeek", "microSeekRaw", "microSeekBench", "seekWidths", "seekWidthRaw",
+              "singleSearch",
               "seekBatch", "seekHarness", "seekPins", "seekBatchRaw", "seekBatchTimes",
               "microFields", "microFieldsRaw", "microFieldsBench", "fieldWidths", "fieldWidthRaw",
               "decimalTrial", "decimalReplay", "decimalTimes", "decimalRaw",
@@ -836,6 +846,9 @@ def related(group, key, row):
             return [*SUITES["BS-BUILD"], "workspaceRun", "namesWorkspace", "edgesWorkspace", "orderWorkspace", "bitsWorkspace", "lexWorkspace", "radixWorkspace", "owedWorkspace", "lanesWorkspace", "probeWorkspace", "gatherWorkspace", "seekWorkspace", "workspaceJobs", "workspaceTests"]
         if row["suite_id"] == "BS-BUILD" and params.get("build_state") == "target_switch":
             return [*SUITES["BS-BUILD"], "switchRun", "switchTests"]
+        if row["suite_id"] == "BS-MICRO" and params.get("operation") == "byte_scan":
+            return [*SUITES["BS-MICRO"], "singleTimes", "singleControls", "singleHelpers", "singleRunner",
+                    "singleBatches", "repeatImages", "widerPrefix", "widerPatch"]
         if key == "BS-NUM-0007":
             return [*SUITES["BS-NUM"], "task", "unsigned", "wordTest", "wordX86", "wordArm"]
         if "BS-NUM-0009" <= key <= "BS-NUM-0014":

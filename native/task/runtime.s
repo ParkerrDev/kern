@@ -882,7 +882,15 @@ tx_findbyte:
     lock cmpxchg byte ptr [r9],dl
     mov rax,r11
 .Lfb_span:
+    # For an optimized task with at most one search, the compiler
+    # can replace this immediate before sealing the executable.
+    .equ TX_ONCE_LIMIT,131073-128
+.ifdef TX_SINGLE_SEARCH
+    cmp rcx,TX_ONCE_LIMIT
+.else
     cmp rcx,8192-128
+.endif
+    .set tx_search_limit,.-4
     jb .Lfb_narrow
     lea rsi,[rdi+rax]
     # Keep the real end in R8. Check 30 aligned groups before a

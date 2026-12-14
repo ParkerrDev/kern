@@ -349,7 +349,7 @@ def example_cases(tmp):
 def manual_case(tmp):
     section = (ROOT / "docs" / "tasks.md").read_text().split("## File changes\n", 1)[1]
     source = os.path.join(tmp, "notes.kn")
-    Path(source).write_text(section.split("```kern\n", 1)[1].split("```", 1)[0])
+    Path(source).write_text(section.split("```slop\n", 1)[1].split("```", 1)[0])
     notes = os.path.join(tmp, "notes")
     r = build(source, notes, "--io", "--files")
     if r.returncode != 0:

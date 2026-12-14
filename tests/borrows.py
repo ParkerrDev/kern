@@ -321,7 +321,7 @@ class Borrowing(TaskCase):
 
     def test_manual(self):
         section = (ROOT/"docs/tasks.md").read_text().split("## Borrowing task storage\n", 1)[1]
-        src = section.split("```kern\n", 1)[1].split("```", 1)[0]
+        src = section.split("```slop\n", 1)[1].split("```", 1)[0]
         for arch in TARGETS:
             self.build(src, arch)
             for arg in (b"", b"Example", b"X"*64):

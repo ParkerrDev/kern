@@ -242,7 +242,36 @@ t_fs_init:
 3:
     ret
 
+# Task calls go only to earlier procedures. A second direct or
+# transitive use in any one procedure rules out specialization.
+t_note_search:
+    mov rcx,[t_current]
+    inc qword ptr [t_live_searches]
+    cmp qword ptr [rcx+T_SEARCH],0
+    je 1f
+    mov qword ptr [t_repeat_search],1
+1:  mov qword ptr [rcx+T_SEARCH],1
+    ret
+
+# Only a standalone, single-entry task with no worker callbacks.
+# The instruction and its displacement are from the same template.
+t_search_limit:
+    mov rax,[t_findbyte]
+    test rax,rax
+    jz 1f
+    cmp qword ptr [t_opt],0
+    je 1f
+    mov rcx,[t_repeat_search]
+    or rcx,[arm_target]
+    or rcx,[stream_mode]
+    or rcx,[allow_net]
+    or rcx,[allow_workers]
+    jnz 1f
+    mov dword ptr [rax+tx_search_limit-tx_findbyte],TX_ONCE_LIMIT
+1:  ret
+
 task_finish:
+    call t_search_limit
     call t_float_entry
     cmp qword ptr [stream_mode],0
     jne stream_finish
@@ -363,7 +392,10 @@ t_frame:
 
 # rbx points to the callee. The caller owns the argument slots.
 t_proc_call:
-    cmp qword ptr [wasm_target],0
+    cmp qword ptr [rbx+T_SEARCH],0
+    je 6f
+    call t_note_search
+6:  cmp qword ptr [wasm_target],0
     je 5f
     web call
     ret
@@ -706,6 +738,9 @@ t_adapter:
 
 .macro byte_helper name,op=,finish=.Ladapter_check,dispatch=0
 .Ladapter_\name:
+    .ifc \name,findbyte
+    call t_note_search
+    .endif
     mov edi,offset t_\name
     mov rax,[rdi]
     test rax,rax

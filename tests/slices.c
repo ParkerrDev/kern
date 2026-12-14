@@ -275,23 +275,28 @@ static int long_searches(void) {
 #ifdef __x86_64__
 // A miss in the first 128 bytes can leave a probe for a later call.
 // Reach both guards and check each remainder in a 64-byte group.
+#ifdef TX_SINGLE_SEARCH
+enum { SCAN_LIMIT = 131073 };
+#else
+enum { SCAN_LIMIT = 8192 };
+#endif
 static int scan_cutoff(void) {
     const Word size=3*PAGE;
     Byte *base=large+PAGE;
-    const Word starts[]={256,8192-64,8192};
+    const Word starts[]={256,SCAN_LIMIT-64,SCAN_LIMIT};
     for (Word j=0;j<sizeof starts/sizeof *starts;++j)
     for (Word n=starts[j];n<starts[j]+64;++n)
     for (int edge=0;edge<2;++edge) {
         Word off=edge ? size-n : 0;
         Byte *x=base+off, state=0;
-        Byte decision=dispatch[PAGE-1], fresh=n<8192 ? 3 : decision;
+        Byte decision=dispatch[PAGE-1], fresh=n<SCAN_LIMIT ? 3 : decision;
         if (scan_impl(base,off+n,off,n+1,42,&state)!=~0UL || state) return 101;
         if (scan_impl(base,off+n,off,n,42,&state)!=off+n || state!=fresh) return 102;
         for (Byte step=6;step<=6;step+=3)
             if (scan_impl(base,off+n,off,n,42,&state)!=off+n ||
-                state!=(n<8192 ? step : decision)) return 103;
+                state!=(n<SCAN_LIMIT ? step : decision)) return 103;
         if (scan_impl(base,off+n,off,n,42,&state)!=off+n || state!=decision) return 114;
-        Word stop=n<8192 ? n : 2048-((Word)x & 15);
+        Word stop=n<SCAN_LIMIT ? n : 2048-((Word)x & 15);
         const Word positions[]={63,64,65,127,128,129,191,192,
             stop-65,stop-64,stop-1,n-65,n-64,n-63,n-17,n-16,n-15,n-1};
         for (Word i=0;i<sizeof positions/sizeof *positions;++i) {
@@ -315,7 +320,7 @@ static int scan_prefix(void) {
     const Word size=3*PAGE;
     Byte *base=large+PAGE, decision=dispatch[PAGE-1];
     for (Word i=0;i<64;++i) {
-        Word n=8192+i, off=size-n;
+        Word n=SCAN_LIMIT+i, off=size-n;
         Byte *x=base+off;
         Word stop=2048-((Word)x & 15);
         const Word positions[]={128,stop-129,stop-64,stop-1,stop,stop+1,stop+127,n-1};
@@ -453,7 +458,8 @@ static int compare_state(Byte *x, Byte *y) {
         if (scan_impl(x,PAGE,0,PAGE,0,&state) || state!=step) return 115;
         if (compare_impl(x,PAGE,0,y,PAGE,0,PAGE+1,&state).status!=-1 || state!=step) return 116;
         Byte pending=state;
-        if (scan_impl(x,PAGE,0,8192,255,&pending)!=8192 || pending!=dispatch[PAGE-1]) return 117;
+        Byte expected=8192<SCAN_LIMIT && step==3 ? 6 : dispatch[PAGE-1];
+        if (scan_impl(x,PAGE,0,8192,255,&pending)!=8192 || pending!=expected) return 117;
         pending=state;
         if (!equal(compare_impl(x,PAGE,0,y,PAGE,0,8192,&pending),0) ||
             pending!=vector_class) return 118;
