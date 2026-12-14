@@ -45,7 +45,7 @@ function entry(row, report) {
   return details;
 }
 
-// Slop's mixed table reader accepts bare words, quoted text and ~ for missing cells.
+// SlopLang's mixed table reader accepts bare words, quoted text and ~ for missing cells.
 function slopTable(group, rows, report) {
   const lines = ["table " + group + " {", "  id status label scope progress remaining evidence"];
   function cell(value) {

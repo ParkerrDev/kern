@@ -360,6 +360,7 @@ site-check: kern distance-test
 	node --check docs/data.js
 	node --check docs/measurements.js
 	node --check docs/site.js
+	node --check docs/search.js
 	node --check docs/status.js
 	.venv/bin/python tests/benchmarks.py
 

@@ -19,7 +19,7 @@
       tr.insertCell().textContent = row.rank;
       const title = document.createElement("th");
       title.scope = "row";
-      languages.label(title, row.name, row.name === "Zero" ? "Zero-lang" : row.name);
+      languages.label(title, row.name, row.name === "Zero" ? "ZeroLang" : row.name);
       tr.append(title);
       const cell = tr.insertCell();
       const track = document.createElement("span");
@@ -74,10 +74,10 @@
     add(words + " words", rows, "ms", "rss");
     add(words + " words", rows, "cpu", "rss");
   }
-  const clamp = Object.entries(slopData.metrics).map(([name, v]) => [name === "Strict" ? "Slop strict" : name, v]);
+  const clamp = Object.entries(slopData.metrics).map(([name, v]) => [name === "Strict" ? "SlopLang strict" : name, v]);
   for (const [key, label] of [["clamp", "Clamp"], ["median", "Median"], ["between", "Interval membership"], ["original", "Original clamp"]]) {
     const rows = key === "original" ? clamp : Object.entries(slopData.matched[key])
-      .map(([name, v]) => [name === "Strict" ? "Slop strict" : name, v]);
+      .map(([name, v]) => [name === "Strict" ? "SlopLang strict" : name, v]);
     add(label, rows, "process", "rss");
     add(label, rows, "build", "process");
     add(label, rows, "build", "bytes");
@@ -172,7 +172,7 @@
     const rows = view.field.slice().sort((a, b) => a.x - b.x || a.y - b.y);
     point.replaceChildren(...rows.map(row => new Option(row.name, row.name)));
     point.value = rows.find(row => row.name === last)?.name ??
-      rows.find(row => row.name === "Slop")?.name ?? rows[0].name;
+      rows.find(row => row.name === "SlopLang")?.name ?? rows[0].name;
     plot.replaceChildren();
     const x = axis("x", view.x);
     const y = axis("y", view.y);

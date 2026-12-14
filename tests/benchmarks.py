@@ -881,6 +881,7 @@ class Pilot(unittest.TestCase):
         for name in ("index.html", "web/index.html", "status.html", "leaderboard.html"):
             html = Path("docs", name).read_text()
             self.assertNotIn("ParkerrDev/kern", html)
+            self.assertIn(">SlopLang</a>", html)
             self.assertNotRegex(html, r">[^<]*\bKern\b")
         for asset in ("slop.svg", "die.svg", "mark.svg"):
             self.assertNotIn("kern", Path("docs", asset).read_text().lower())
@@ -890,10 +891,11 @@ class Pilot(unittest.TestCase):
     def test_page_assets(self):
         # Keep the shared theme, artwork and scripts in sync across cached pages.
         pages = {
-            "index.html": ("site.css", "mark.svg", "die.svg", "examples.js", "race.js", "languages.js"),
-            "status.html": ("site.css", "status.css", "mark.svg", "languages.js"),
+            "index.html": ("site.css", "mark.svg", "examples.js", "race.js", "languages.js",
+                           "player.js", "site.js", "workloads.js", "standings.js", "charts.js", "search.js"),
+            "status.html": ("site.css", "status.css", "mark.svg", "languages.js", "status.js"),
             "web/index.html": ("../site.css", "web.css", "../mark.svg"),
-            "leaderboard.html": ("leaderboard.css", "mark.svg", "languages.js"),
+            "leaderboard.html": ("leaderboard.css", "mark.svg", "languages.js", "leaderboard.js"),
         }
         for name, assets in pages.items():
             path = Path("docs", name)

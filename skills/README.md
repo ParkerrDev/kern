@@ -1,4 +1,4 @@
-# Slop for agents
+# SlopLang for agents
 
 Read [slop-improve](slop-improve/SKILL.md) once, then open the skill and references for your task. Use the files directly in this session. Resolve links relative to this guide.
 
@@ -8,11 +8,11 @@ Read [slop-improve](slop-improve/SKILL.md) once, then open the skill and referen
 | Synthesize a function or 3D shape in the foreground or background | [slop-synthesize](slop-synthesize/SKILL.md) | [Search runner](slop-synthesize/scripts/run.py), [example rule](../examples/specs/clamp.kn), [geometry](../synthesis/geometry.md) |
 | Port existing software | [slop-port](slop-port/SKILL.md) | [Task programs and I/O](../docs/tasks.md), [Rune port](../rune/README.md) |
 | Add or test a hardware target | [slop-support-my-hardware](slop-support-my-hardware/SKILL.md) | [Targets](../native/desktop/README.md), [target tests](../tests/targets.py) |
-| Improve Slop itself | [slop-improve](slop-improve/SKILL.md) | [Diagnostics](../docs/language.md#diagnostics-and-offsets), [verification](../docs/verification.md), [measurement](../evaluation/observe/README.md) |
+| Improve SlopLang itself | [slop-improve](slop-improve/SKILL.md) | [Diagnostics](../docs/language.md#diagnostics-and-offsets), [verification](../docs/verification.md), [measurement](../evaluation/observe/README.md) |
 
 ## Check the compiler
 
-Use the project's pinned Slop checkout and its docs. For a new project, run `git clone --depth 1 https://github.com/ParkerrDev/slop-lang.git` in a fresh directory and enter `slop-lang`.
+Use the project's pinned SlopLang checkout and its docs. For a new project, run `git clone --depth 1 https://github.com/ParkerrDev/slop-lang.git` in a fresh directory and enter `slop-lang`.
 
 From the checkout root on x86-64 Linux with GNU Make and GNU binutils, check [clamp](../bench/clamp.kn) against its [spec](../examples/specs/clamp.kn) without an external solver.
 

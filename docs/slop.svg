@@ -1,24 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="title desc">
-  <title id="title">Slop</title>
+  <title id="title">SlopLang</title>
   <desc id="desc">The clamp function leaves values from 0 to 100 unchanged. The graph levels off at 100. Input 145 gives 100.</desc>
   <defs>
     <clipPath id="frame"><rect width="1200" height="360" rx="24"/></clipPath>
     <radialGradient id="light" cx=".83" cy=".37" r=".57">
-      <stop stop-color="#312047"/>
-      <stop offset="1" stop-color="#0d0c10"/>
+      <stop stop-color="#25371d"/>
+      <stop offset="1" stop-color="#0b0d0c"/>
     </radialGradient>
     <linearGradient id="fade">
-      <stop stop-color="#0d0c10"/>
-      <stop offset=".47" stop-color="#0d0c10"/>
-      <stop offset=".62" stop-color="#0d0c10" stop-opacity="0"/>
+      <stop stop-color="#0b0d0c"/>
+      <stop offset=".47" stop-color="#0b0d0c"/>
+      <stop offset=".62" stop-color="#0b0d0c" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="area" x2="0" y2="1">
-      <stop stop-color="#b787ff" stop-opacity=".2"/>
-      <stop offset="1" stop-color="#b787ff" stop-opacity="0"/>
+      <stop stop-color="#bbff64" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#bbff64" stop-opacity="0"/>
     </linearGradient>
     <pattern id="grid" x="68" y="34" width="50" height="50" patternUnits="userSpaceOnUse">
-      <path d="M0 0H50M0 0V50" stroke="#d5b4ff" stroke-opacity=".14" stroke-width="2"/>
-      <circle cx="0" cy="0" r="3" fill="#cfadfa" fill-opacity=".5"/>
+      <path d="M0 0H50M0 0V50" stroke="#c9ff9b" stroke-opacity=".14" stroke-width="2"/>
+      <circle cx="0" cy="0" r="3" fill="#bded90" fill-opacity=".5"/>
     </pattern>
     <path id="clamp" d="M564 284H768L968 84H1200"/>
     <filter id="glow" x="-.1" y="-.2" width="1.2" height="1.4">
@@ -29,28 +29,23 @@
     <rect width="1200" height="360" fill="url(#light)"/>
     <path fill="url(#grid)" fill-rule="evenodd" d="M0 0H1200V360H0zM688 68H748V100H688ZM750 295H786V335H750ZM936 295H1092V335H936Z"/>
     <path fill="url(#area)" d="M768 284L968 84H1200V284Z"/>
-    <path d="M768 0V284M568 284H1200" fill="none" stroke="#dcc8f7" stroke-opacity=".35" stroke-width="2"/>
-    <path d="M768 84H968M968 84V284" fill="none" stroke="#c4b4d8" stroke-opacity=".55" stroke-width="2" stroke-dasharray="5 7"/>
-    <path d="M1058 84V284" stroke="#c4a1ff" stroke-dasharray="5 7" stroke-width="2"/>
-    <g fill="none" stroke="#c4a1ff">
+    <path d="M768 0V284M568 284H1200" fill="none" stroke="#c5eab5" stroke-opacity=".35" stroke-width="2"/>
+    <path d="M768 84H968M968 84V284" fill="none" stroke="#b7c8ad" stroke-opacity=".55" stroke-width="2" stroke-dasharray="5 7"/>
+    <path d="M1058 84V284" stroke="#c4fb74" stroke-dasharray="5 7" stroke-width="2"/>
+    <g fill="none" stroke="#c4fb74">
       <use href="#clamp" stroke-width="12" opacity=".45" filter="url(#glow)"/>
       <use href="#clamp" stroke-width="5"/>
-      <circle cx="1058" cy="84" r="20" fill="#c4a1ff" fill-opacity=".16" stroke-opacity=".6" stroke-width="2"/>
-      <circle cx="1058" cy="84" r="9" fill="#c4a1ff" stroke="#1d142b" stroke-width="4"/>
+      <circle cx="1058" cy="84" r="20" fill="#c4fb74" fill-opacity=".16" stroke-opacity=".6" stroke-width="2"/>
+      <circle cx="1058" cy="84" r="9" fill="#c4fb74" stroke="#182011" stroke-width="4"/>
     </g>
     <rect width="1200" height="360" fill="url(#fade)"/>
-    <g font-family="monospace" font-size="26" text-anchor="middle" fill="#dbd4e5">
+    <g font-family="monospace" font-size="26" text-anchor="middle" fill="#d1dace">
       <text x="718" y="93">100</text>
       <text x="768" y="325">0</text>
       <text x="968" y="325">100</text>
-      <text x="1058" y="325" fill="#c4a1ff">145</text>
+      <text x="1058" y="325" fill="#c4fb74">145</text>
     </g>
-    <g transform="translate(80 82)" fill="#f6f5f8" fill-rule="evenodd">
-      <path transform="translate(57 60) scale(.82)" fill="#c4a1ff" d="M-44-73H70L45-40H-32V-17H41L70 12V44L41 73H-70L-45 40H32V17H-41L-70-12V-47Z"/>
-      <path d="M134 0h29v120h-29z"/>
-      <path d="M225 27c29 0 48 18 48 48s-19 48-48 48-48-18-48-48 19-48 48-48zm0 24c-12 0-19 8-19 24s7 24 19 24 19-8 19-24-7-24-19-24z"/>
-      <path d="M287 30h27v11c6-9 16-14 29-14 24 0 41 18 41 48s-17 48-41 48c-12 0-22-4-28-12v40h-28zm48 21c-12 0-20 9-20 24s8 24 20 24 20-9 20-24-8-24-20-24z"/>
-    </g>
-    <text x="80" y="269" font-family="monospace" font-size="27" fill="#ebe7f1"><tspan fill="#c4a1ff">fn</tspan> main(x) = min(max(x,<tspan fill="#c4a1ff">0</tspan>),<tspan fill="#c4a1ff">100</tspan>)</text>
+    <text x="74" y="194" font-family="Georgia,serif" font-size="114" letter-spacing="-5" fill="#f4f6f3">Slop<tspan fill="#c4fb74">Lang</tspan></text>
+    <text x="80" y="269" font-family="monospace" font-size="27" fill="#e6eae4"><tspan fill="#c4fb74">fn</tspan> main(x) = min(max(x,<tspan fill="#c4fb74">0</tspan>),<tspan fill="#c4fb74">100</tspan>)</text>
   </g>
 </svg>

@@ -6,11 +6,11 @@
   <title>Language Index · Programming language benchmarks</title>
   <meta name="description" content="Rank programming language implementations on shared workloads. Change the weights, inspect individual runs and compare independent benchmark suites.">
   <link rel="icon" href="index-mark.svg">
-  <link rel="stylesheet" href="leaderboard.css?v=dbb3c0a4d329">
-  <script defer src="languages.js?v=28acf68c7eeb"></script>
+  <link rel="stylesheet" href="leaderboard.css?v=9823399c818e">
+  <script defer src="languages.js?v=f04a01580036"></script>
   <script defer src="index-math.js"></script>
   <script defer src="leaderboard-data.js"></script>
-  <script defer src="leaderboard.js"></script>
+  <script defer src="leaderboard.js?v=88d57c5e4b56"></script>
 </head>
 <body>
 <a href="#ranking" class="skip">Skip to rankings</a>
@@ -32,7 +32,7 @@
       <a href="#ranking" aria-current="location">Rankings</a><a href="#compare">Compare</a>
       <a href="#benchmarks">Benchmarks</a><a href="#method">Methodology</a>
     </nav>
-    <div class="project"><a href="./"><img src="mark.svg?v=c6c509dcbb09" alt="" width="20" height="20">Slop</a>
+    <div class="project"><a href="./"><img src="mark.svg?v=17d745e0a704" alt="" width="20" height="20">SlopLang</a>
       <a href="https://github.com/ParkerrDev/slop-lang/tree/master/evaluation/leaderboard" aria-label="Source on GitHub"><img src="logos/github.svg" alt="" width="21" height="21"></a>
     </div>
   </div>
@@ -43,7 +43,7 @@
     <div class="intro split">
       <div>
         <h1>Programming language leaderboard</h1>
-        <p id="subtitle">One shared test suite on Linux x86-64. Published by the Slop project.</p>
+        <p id="subtitle">One shared test suite on Linux x86-64. Published by the SlopLang project.</p>
       </div>
       <div class="actions">
         <button id="share" class="btn"><svg><use href="#link"/></svg><span>Share</span></button>
@@ -94,7 +94,7 @@
   </section>
   <section id="method">
     <h2>How the rankings work</h2>
-    <p>The Slop project wrote the core suite and competes in it. The results describe these programs on this hardware. They have no independent replication yet.</p>
+    <p>The SlopLang project wrote the core suite and competes in it. The results describe these programs on this hardware. They have no independent replication yet.</p>
     <div id="method-facts"></div>
     <p><b>Missing host data.</b> Both published runs predate continuous monitoring. We cannot tell how background load, throttling or power changes affected their timings. <a href="https://github.com/ParkerrDev/slop-lang/tree/master/evaluation/observe">What new runs record</a></p>
     <details open>
@@ -116,7 +116,7 @@
       </ul>
       <p>Every process must exit successfully and match exact output bytes. The harness stops if one fails. Seeds cycle from 1 to 9. Shuffling the order within each block spreads machine drift across entries. Each implementation was built once per run. Two warmup blocks preceded 15 retained blocks. All timed samples are fresh processes. A warm file cache does not give a fresh VM a warmed-up JIT.</p>
       <p><b>Repeat check.</b> We rebuilt the programs and repeated all 825 timed trials on the same host. The inputs and order stayed fixed. Go and Swift produced different artifact hashes. Select a row or download the ranking to compare both scores at your chosen weights. The charts, rank ranges and task comparisons use the first run alone. <a href="https://github.com/ParkerrDev/slop-lang/blob/master/evaluation/leaderboard/repeat.json">Repeat trials</a></p>
-      <p>C++ compiles the C program in C++20 mode. Lua uses a table for the sieve. Rust includes checked arithmetic and bounded loops. Java and Node may use runtime threads on the assigned logical CPU. Slop uses its optimized task backend. None of these examples demonstrates general language safety. Select a table row for flags and samples.</p>
+      <p>C++ compiles the C program in C++20 mode. Lua uses a table for the sieve. Rust includes checked arithmetic and bounded loops. Java and Node may use runtime threads on the assigned logical CPU. SlopLang uses its optimized task backend. None of these examples demonstrates general language safety. Select a table row for flags and samples.</p>
       <p><a href="https://github.com/ParkerrDev/slop-lang/tree/master/evaluation/leaderboard">Programs and reproduction</a> · <a href="https://github.com/ParkerrDev/slop-lang/blob/master/evaluation/leaderboard/results.json">All trials and hashes</a> · <a href="https://github.com/ParkerrDev/slop-lang/blob/master/evaluation/distance/measure.c">Timer</a></p>
     </details>
     <details>
@@ -131,13 +131,13 @@
     </details>
     <details>
       <summary>Other studies and corrections</summary>
-      <p>Use the <a href="#benchmarks">explorer</a> to cross-check results. The <a href="https://github.com/attractivechaos/plb2/blob/1181b3b83fea52ee85a66548845f8bf92e33fb67/README.md#table">PLB2 study by attractivechaos</a> uses an Apple M1 and older toolchains. Its 34 entries include alternative runtimes. No PLB2 row contributes to the Linux score. The remaining studies come from the Slop repository and have their own controls.</p>
+      <p>Use the <a href="#benchmarks">explorer</a> to cross-check results. The <a href="https://github.com/attractivechaos/plb2/blob/1181b3b83fea52ee85a66548845f8bf92e33fb67/README.md#table">PLB2 study by attractivechaos</a> uses an Apple M1 and older toolchains. Its 34 entries include alternative runtimes. No PLB2 row contributes to the Linux score. The remaining studies come from the SlopLang repository and have their own controls.</p>
       <p><a href="https://github.com/ParkerrDev/slop-lang/blob/master/docs/measurements.md">Compiler measurements</a> · <a href="https://github.com/ParkerrDev/slop-lang/blob/master/docs/tokens.md">Token counts</a> · <a href="https://github.com/ParkerrDev/slop-lang/tree/master/evaluation/cli">CLI tools</a> · <a href="https://github.com/ParkerrDev/slop-lang/tree/master/evaluation/distance">Edit distance</a> · <a href="https://github.com/ParkerrDev/slop-lang/tree/master/evaluation/micro">CPU operations</a></p>
       <p>Found an unfair implementation? <a href="https://github.com/ParkerrDev/slop-lang/issues">Report a correction</a> with the source, toolchain, flags, test input and complete results, including failures.</p>
     </details>
   </section>
 </main>
-<footer class="wrap split"><a href="./"><img src="mark.svg?v=c6c509dcbb09" alt="" width="20" height="20">Published by Slop</a><a href="#ranking">Back to top <svg><use href="#up"/></svg></a></footer>
+<footer class="wrap split"><a href="./"><img src="mark.svg?v=17d745e0a704" alt="" width="20" height="20">Published by SlopLang</a><a href="#ranking">Back to top <svg><use href="#up"/></svg></a></footer>
 <div id="toast" role="status" hidden></div>
 </body>
 </html>

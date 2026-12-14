@@ -1,8 +1,8 @@
-# Slop for the web
+# SlopLang for the web
 
-[Run the live demo](https://parkerrdev.github.io/slop-lang/web/) · [Slop source](web/ripples.kn) · [JavaScript bindings](web/slop.mjs) · [Measurements](../bench/web)
+[Run the live demo](https://parkerrdev.github.io/slop-lang/web/) · [SlopLang source](web/ripples.kn) · [JavaScript bindings](web/slop.mjs) · [Measurements](../bench/web)
 
-Compile checked Slop functions, [stateful procedures](#keep-state-between-events) or [a byte stream task](#process-a-byte-stream) to standalone WebAssembly. The compiler runs on x86-64 Linux. The output runs in a browser, a module worker or Node. It imports nothing. The default build exposes only `main` and needs no memory export or JavaScript library.
+Compile checked SlopLang functions, [stateful procedures](#keep-state-between-events) or [a byte stream task](#process-a-byte-stream) to standalone WebAssembly. The compiler runs on x86-64 Linux. The output runs in a browser, a module worker or Node. It imports nothing. The default build exposes only `main` and needs no memory export or JavaScript library.
 
 Import the public API from `slop.mjs`. Keep all the SDK’s `.mjs` files in the same directory. Older imports from `kern.mjs`, `library.mjs` and `chunks.mjs` still work. Both APIs share the same implementation and Wasm formats.
 
@@ -10,7 +10,7 @@ Import the public API from `slop.mjs`. Keep all the SDK’s `.mjs` files in the 
 
 [Download the SDK](downloads/slop-web.zip) · [SHA-256](downloads/slop-web.sha256)
 
-Extract the archive and open `slop-web.html` to run the shader offline. The SDK includes JavaScript and TypeScript bindings, original Slop sources, 23 compiled modules and four offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
+Extract the archive and open `slop-web.html` to run the shader offline. The SDK includes JavaScript and TypeScript bindings, original SlopLang sources, 23 compiled modules and four offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
 
 To rebuild, run `python3 tools/web_sdk.py` from the checkout with Node and the solver installed. The build verifies the extracted archive before replacing `build/slop-web.zip`. Add `--check` to compare against the repository copy or `--stage` to refresh the local files in `docs/downloads`.
 
@@ -66,7 +66,7 @@ console.log(rgba(24, green, 255, 255)) // 0xffff8018n in little-endian RGBA orde
 console.log(luma(255, 0, 0)) // 77n
 ```
 
-The wrapper checks the name and arity at bind time and each argument at call time. The same module works in Node with `await readFile('build/colors.wasm')`. For direct BigInt calls use `colors.instance.exports.mix(0n, 255n, 128n)`. Supply trusted Slop modules. The wrapper cannot verify arbitrary Wasm signatures.
+The wrapper checks the name and arity at bind time and each argument at call time. The same module works in Node with `await readFile('build/colors.wasm')`. For direct BigInt calls use `colors.instance.exports.mix(0n, 255n, 128n)`. Supply trusted SlopLang modules. The wrapper cannot verify arbitrary Wasm signatures.
 
 - A pure library can omit `main`. If present, `main` is always public. `--batch` maps [each named export](#batch-a-named-export). Only `main` drives rendering, the SIMD row loop and `createSlopWorker`. Use [a library worker](#run-a-library-in-a-worker) for named exports. The names `main`, `memory`, `map` and `render` are reserved.
 - Both `check` and `build` require unrestricted i64 parameters and an i64 result for each named `fn`. Helpers with `req`, refined parameters or other types remain private. Unknown and duplicate names fail before publication.
@@ -170,7 +170,7 @@ reset()
 - A trap during a method closes every entry point, including a user-defined reset. Instantiate the module again to recover. A caught task error or a normal return, including a negative result, permits the next call. The SDK rejects invalid argument counts and values before entering Wasm. The default exports take and return BigInts when called directly.
 - A synchronous call runs on the calling thread. Use a worker for expensive or potentially unbounded work. [Compare one call per event with buffering many events](../bench/web#rolling-sum).
 
-A short method with no callers inside Slop can use a [direct entry](../src/wasm_leaf.s). The compiler checks that all possible faults pass through explicit guards and that nothing can call back into the instance. The method reads the seal on entry and closes it on the shared failure path. Arithmetic and result width checks that can still fail use the same path. Methods with loops, calls or potentially trapping division keep the ordinary protection that closes the instance before running the body and reopens it after success. See the [measurements for both interfaces](../bench/web#direct-task-entries).
+A short method with no callers inside SlopLang can use a [direct entry](../src/wasm_leaf.s). The compiler checks that all possible faults pass through explicit guards and that nothing can call back into the instance. The method reads the seal on entry and closes it on the shared failure path. Arithmetic and result width checks that can still fail use the same path. Methods with loops, calls or potentially trapping division keep the ordinary protection that closes the instance before running the body and reopens it after success. See the [measurements for both interfaces](../bench/web#direct-task-entries).
 
 The [Lean model](../proofs/WasmSigned.lean) proves that a direct Number entry produces the same result and private state as a full-width method followed by a checked conversion, or closes the instance on the same fault. This includes early returns of signed constants encoded in one byte. The proof assumes complete guards and correct instruction decoding. The [differential check](../bench/web/check_ranges.mjs) tests the compiler and the [browser tests](../tests/wasm_browser.py) retry every method after a fault.
 
@@ -344,7 +344,7 @@ make wasm
 
 To open the demo offline, run `python3 tools/web_demo.py` and open `build/slop-web.html`. The file embeds both Wasm modules and works without a server.
 
-The build target compiles [ripples.kn](web/ripples.kn) into `build/ripples.wasm` and `build/ripples-simd.wasm`. The postcondition requires an opaque 32-bit pixel. The interactive example supplies the center and phase as extra arguments. The host owns the DOM, animation clock and input events. Slop computes the pixels.
+The build target compiles [ripples.kn](web/ripples.kn) into `build/ripples.wasm` and `build/ripples-simd.wasm`. The postcondition requires an opaque 32-bit pixel. The interactive example supplies the center and phase as extra arguments. The host owns the DOM, animation clock and input events. SlopLang computes the pixels.
 
 ```js
 const kernel = await loadSlop({
@@ -361,7 +361,7 @@ A pure `--batch --simd` build can pack four consecutive pixels into one 16-byte 
 
 If every part of a pixel expression becomes constant after some column, the compiler can fill the rest of each row with the last computed color. For example, `min(x,1023)` stops changing at column 1,023. A second use of the raw `x` can prevent this optimization. For a variable limit such as `min(x,b)`, the compiler checks both the upper bound of `b` and the column where `b` itself stops changing.
 
-Slop computes complete groups through the first constant pixel, then broadcasts the last lane when at least four more pixels remain. The final store ends exactly at the row boundary and can overlap earlier copies of that same color. No additional buffer is required.
+SlopLang computes complete groups through the first constant pixel, then broadcasts the last lane when at least four more pixels remain. The final store ends exactly at the row boundary and can overlap earlier copies of that same color. No additional buffer is required.
 
 When a pixel formula repeats work on the same column across many rows, the compiler can save one or two vectors per group in the last one or two rows of the destination. The cache needs at least eight rows and one complete vector. Its 128 KiB limit counts only saved columns. That permits up to 16,384 computed pixels per row for two vectors or 32,768 for one. Repeated colors and scalar tails consume no cache space. The distance between two saved rows still equals the full output stride. Ordinary cached expressions compute the final rows directly.
 
@@ -455,9 +455,9 @@ try {
 
 To run a complete example offline, run `python3 tools/web_paint.py` and open `build/slop-paint.html`. Pick one of five scenes or open a local Rune Paint packet. A worker computes the image, including geometry, transforms, Gaussian blur, texture sampling and backdrop filters. The page can save a PNG and download the actual Wasm binary. The elapsed time covers one worker round trip after compilation.
 
-For a smaller memory budget, run `python3 tools/web_paint.py --compact` and open `build/slop-paint-compact.html`. The compact module reserves 15,836,304 bytes before input and output, compared with 195,536,016 in the full build. This is the WebAssembly input offset. The host and browser need additional memory. The [compact limits](../rune/paint#smaller-devices) apply to uploaded scenes. The [browser tests](../tests/wasm_paint.py) check both pages against the five bundled reference images and the five [Slop site scenes](../rune/paint/test_mark.py) in Chromium, Firefox and WebKit on Linux. To try one, open [slop-paint.krs](slop-paint.krs) in either page and compare it with [the published image](slop-paint.png).
+For a smaller memory budget, run `python3 tools/web_paint.py --compact` and open `build/slop-paint-compact.html`. The compact module reserves 15,836,304 bytes before input and output, compared with 195,536,016 in the full build. This is the WebAssembly input offset. The host and browser need additional memory. The [compact limits](../rune/paint#smaller-devices) apply to uploaded scenes. The [browser tests](../tests/wasm_paint.py) check both pages against the five bundled reference images and the five [SlopLang site scenes](../rune/paint/test_mark.py) in Chromium, Firefox and WebKit on Linux. To try one, open [slop-paint.krs](slop-paint.krs) in either page and compare it with [the published image](slop-paint.png).
 
-Use the same task source as a native stream program. Slop checks types, buffers and ownership before emitting Wasm. For example, save this as `copy.kn`.
+Use the same task source as a native stream program. SlopLang checks types, buffers and ownership before emitting Wasm. For example, save this as `copy.kn`.
 
 ```slop
 task {
@@ -487,7 +487,7 @@ const worker = await createSlopStreamWorker('./copy.wasm')
 try {
   const input = new TextEncoder().encode('hello')
   const { output, status, fault } = await worker.run(input, input.length)
-  if (status) throw Error(fault ? 'Slop trapped' : `Task exited with ${status}`)
+  if (status) throw Error(fault ? 'SlopLang trapped' : `Task exited with ${status}`)
   console.log(new TextDecoder().decode(output)) // hello
 } finally {
   worker.close()
@@ -595,11 +595,11 @@ const session = task.open({ outputLimit: 8 })
 const text = new TextEncoder()
 for (const bytes of [text.encode('one\n'), text.encode('two\n')]) {
   const result = session.consume(bytes)
-  if (result?.status) throw Error('Slop step failed')
+  if (result?.status) throw Error('SlopLang step failed')
   if (result?.output.length) throw Error('Unexpected early count')
 }
 const last = session.finish()
-if (last.status) throw Error('Slop finish failed')
+if (last.status) throw Error('SlopLang finish failed')
 if (last.output.length !== 8) throw Error('Missing count')
 console.log(new DataView(last.output.buffer, last.output.byteOffset, 8).getBigUint64(0, true)) // 2n
 ```
@@ -678,7 +678,7 @@ The [compiler](../src/wasm_stream.s) can forward a final `write(1,input,start,co
 | Export | Input and output |
 | --- | --- |
 | `main(...i64) → i64` | Same checked function as a scalar build. |
-| `memory` | Little-endian scratch space from byte zero. No Slop tables, private arrays or call frames are stored here. |
+| `memory` | Little-endian scratch space from byte zero. No SlopLang tables, private arrays or call frames are stored here. |
 | `map(count: i32)` | Read `count` interleaved rows, each containing one i64 per parameter. Write `count` consecutive i64 results in place from byte zero. Reserve `8 × count × max(1, arity)` bytes. |
 | `map.NAME(count: i32)` | Same packing as `map`. Reserve `width × count × max(1, arity)` bytes at offset 0. Width is 4 for `NAME:i32` or `NAME:f32` and 8 for `NAME:f64` or the default i64. Each row produces one result of that width. |
 | `render(width: i32, height: i32, ...i64)` | Available for a pure `main` with two or more parameters. Write the low 32 bits of each `main(x,y,...uniforms)` result in row order as red, green, blue, alpha. The renderer may use space within the frame for temporary values. Reserve `4 × width × height` bytes. |
@@ -687,7 +687,7 @@ The [row bounds proof](../proofs/WasmChunks.lean) checks that the output prefix 
 
 ## Scope and verification
 
-The [binary emitter](../src/wasm.s) shares Slop’s parser, ownership checks, arithmetic checks, laws, specs, assumptions and solver policy. It emits [Wasm instructions](https://webassembly.github.io/spec/core/binary/instructions.html) directly. Rejected builds preserve the old file. Specify `--target wasm32` when generating an assumption policy so a native policy cannot stand in for a Wasm one.
+The [binary emitter](../src/wasm.s) shares SlopLang’s parser, ownership checks, arithmetic checks, laws, specs, assumptions and solver policy. It emits [Wasm instructions](https://webassembly.github.io/spec/core/binary/instructions.html) directly. Rejected builds preserve the old file. Specify `--target wasm32` when generating an assumption policy so a native policy cannot stand in for a Wasm one.
 
 The [stack scheduler](../src/wasm_stack.s) removes unnecessary temporaries in short straight-line functions. Calls, control flow, monitors and potentially trapping operations retain their original order. For division by a positive literal, the compiler can replace division with multiplication and a logical shift when the input bounds prove the product fits and the quotient is exact. Run `lean proofs/WasmDivision.lean` to check [the arithmetic rule](../proofs/WasmDivision.lean) and the example for division by 768. This proof assumes the compiler supplies correct bounds and emits the stated operations.
 

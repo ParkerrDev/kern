@@ -1,6 +1,6 @@
 # One language for agents
 
-An agent should be able to start with a shape, state a law about its dimensions, search for a program and inspect the evidence in Slop. Each step should produce something the next step can use directly.
+An agent should be able to start with a shape, state a law about its dimensions, search for a program and inspect the evidence in SlopLang. Each step should produce something the next step can use directly.
 
 Consider a panel cut from a polygon. The [source](../examples/synthesis/profile.kn) defines an outline, a solid, a drawing path and a query over the mesh. A law checks the thickness. Three pure functions expose coordinates and a target value to the [search engine](../synthesis/engine.kn).
 
@@ -20,7 +20,7 @@ The last program reads a table from the run, checks three laws and counts instru
 
 A replacement needs to handle a real workload, reproduce the required semantics, expose the failure cases and measure the cost. These are the current boundaries.
 
-| Work | Available in Slop | Next evidence needed |
+| Work | Available in SlopLang | Next evidence needed |
 | --- | --- | --- |
 | Data carried in JSON, TOON or XML | [Lists, tables and queries](language.md#native-lists), reusable from code and laws | Native text, nested records and variants, explicit missing values, schema evolution and checked round trips through independent readers |
 | Proofs written in Lean | [Laws, counterexamples, induction](language.md#natural-induction), exact output specifications and local order and bitwise checks | Larger proof libraries and independently replayable proofs for the compiler itself. Some checks still call Z3. Lean checks several compiler models. |
@@ -30,12 +30,12 @@ A replacement needs to handle a real workload, reproduce the required semantics,
 | Graphics and 3D languages | [Icons, solids, meshes and paths](language.md#native-geometry) whose coordinates participate in queries and laws | Curves, transforms, materials, assemblies and geometry tolerances checked against independent implementations |
 | Program generation | [Genetic operators and evaluation](../synthesis) over pure integer functions, source reconstruction and proof gates | Typed operations for collections, control flow and geometry, with explicit resource bounds and evidence from unseen tasks |
 
-## Rules for extending Slop
+## Rules for extending SlopLang
 
 1. **Make the declaration useful on its own.** A table of observations should compile, support queries and supply examples to search. A standalone data file grants no I/O permission.
 2. **Give each value one meaning.** Reading, evaluating, proving and generating code must agree on shape, precision, overflow and exceptional cases. Version compact encodings when those meanings change.
 3. **Keep the judge independent.** Freeze the evaluation metric, examples and specification before a search. Mutations can change the candidate. They cannot change its acceptance conditions.
-4. **Keep external formats at the boundary.** Preserve compatibility with existing software through explicit imports and exports. Use Slop declarations for new internal artifacts so the same compiler can check and use them.
+4. **Keep external formats at the boundary.** Preserve compatibility with existing software through explicit imports and exports. Use SlopLang declarations for new internal artifacts so the same compiler can check and use them.
 5. **Measure the whole job.** Include conversion, checking, compilation, execution, memory, bytes, tokens, failed attempts and host conditions. Keep example fits separate from proofs and from independently reproduced results.
 
-The compiler still has an assembly implementation. Python currently coordinates synthesis files and subprocesses. The [native engine](../synthesis/engine.kn) performs selection, mutation, crossover, evaluation and archiving. Extending the checked language and moving more of the toolchain into Slop are separate pieces of work.
+The compiler still has an assembly implementation. Python currently coordinates synthesis files and subprocesses. The [native engine](../synthesis/engine.kn) performs selection, mutation, crossover, evaluation and archiving. Extending the checked language and moving more of the toolchain into SlopLang are separate pieces of work.

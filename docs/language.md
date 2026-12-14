@@ -1,8 +1,8 @@
-# Writing Slop
+# Writing SlopLang
 
 ## Commands
 
-For programs with command-line arguments, files and byte streams, see [Slop tasks](tasks.md). A task build uses `slop build FILE --io`. Add `--workers` for [bounded process groups](tasks.md#worker-groups) with optional [work sharing](tasks.md#sharing-work) or `--net` for a network task. These two options are mutually exclusive. The following rules describe pure programs.
+For programs with command-line arguments, files and byte streams, see [SlopLang tasks](tasks.md). A task build uses `slop build FILE --io`. Add `--workers` for [bounded process groups](tasks.md#worker-groups) with optional [work sharing](tasks.md#sharing-work) or `--net` for a network task. These two options are mutually exclusive. The following rules describe pure programs.
 
 ```text
 slop check FILE [--laws FILE [--strict] | --spec FILE] [--order] [--no-solver] [--raw|--parallel]
@@ -18,7 +18,7 @@ slop audit EXECUTABLE
 slop synth search|encode|decode|replay ...
 ```
 
-[Synthesis](../synthesis) searches a bounded subset of pure Slop using 16-bit instruction tokens. The emitted source builds with the standard compiler. Provide a separate specification to check correctness beyond the supplied rows. The [graph synthesis frontend](../synthesis/evolution.md) accepts sketches with typed holes and emits complete Slop expressions.
+[Synthesis](../synthesis) searches a bounded subset of pure SlopLang using 16-bit instruction tokens. The emitted source builds with the standard compiler. Provide a separate specification to check correctness beyond the supplied rows. The [graph synthesis frontend](../synthesis/evolution.md) accepts sketches with typed holes and emits complete SlopLang expressions.
 
 `check` accepts a library or a file of mathematical declarations. `build` also requires an entry point. The default destination is `a.out`. An existing executable stays in place if verification fails. `smt` prints the generated SMT-LIB for inspection without running the solver or certifying the program. The output includes symbolic obligations and law queries. Locally discharged arithmetic bounds need no queries.
 
@@ -40,7 +40,7 @@ Parameters and local bindings stay visible until their scope ends. An inner bind
 
 The compiler accepts up to 131,072 entries in the declaration table and 4,096 simultaneously live entries in each binding table. The 8 MiB source limit per file, identifier length of 1,024 bytes and other [storage limits](security.md) still apply. E01 reports exhausted capacity. Each declaration consumes its header and actual parameter types in a shared 32 MiB table. Wide signatures can fill the table before the count limit.
 
-A pure function can return another function's result directly. When the target needs at most as many argument slots, Slop evaluates all arguments from left to right, reuses the incoming slots and jumps to the target after restoring the frame. The [stack check](verification.md#tail-calls) still counts any nested calls that computed those arguments. Recursion remains disallowed.
+A pure function can return another function's result directly. When the target needs at most as many argument slots, SlopLang evaluates all arguments from left to right, reuses the incoming slots and jumps to the target after restoring the frame. The [stack check](verification.md#tail-calls) still counts any nested calls that computed those arguments. Recursion remains disallowed.
 
 On x86-64 a pure function such as `fn cap(x)=if x>100 {100} else {x}` can pass its result straight to the next function in a register. The compiler can combine consecutive calls without changing how an agent writes the function, its preconditions or its laws. See [register calls](verification.md#register-calls).
 
@@ -72,7 +72,7 @@ Use `i64`, `bool` or a declared enum for explicit runtime return types. The oper
 
 An executable accepts one signed decimal per parameter of `main`, from zero to 32 parameters. Each must be an unrestricted i64. The result must also be i64. An invalid argument list, invalid digit or range error exits with status 64. Success writes a decimal and newline to standard output.
 
-In pure expressions, `bit(x,y)` computes bitwise AND, `bor(x,y)` OR, `bxor(x,y)` XOR and `bnot(x)` the complement. Each takes signed 64-bit words and returns the signed interpretation of the 64 result bits. For example, `bnot(0)` is `-1`. Even in a law, Slop must establish that each operand fits i64 before converting it to bits. A previously declared function with one of these names takes precedence. See [bitwise laws](#bitwise-laws) and [native instructions](#native-instructions).
+In pure expressions, `bit(x,y)` computes bitwise AND, `bor(x,y)` OR, `bxor(x,y)` XOR and `bnot(x)` the complement. Each takes signed 64-bit words and returns the signed interpretation of the 64 result bits. For example, `bnot(0)` is `-1`. Even in a law, SlopLang must establish that each operand fits i64 before converting it to bits. A previously declared function with one of these names takes precedence. See [bitwise laws](#bitwise-laws) and [native instructions](#native-instructions).
 
 ### Chained comparisons
 
@@ -85,7 +85,7 @@ law small(x) = (main(x)==1) == (1 <= x <= 3)
 
 The first comparison protects the division. Changing it to `0 <= x` admits zero and produces E31. You can mix `<`, `<=`, `>` and `>=`. Equality applies to the resulting Boolean. Parentheses around a comparison end the chain. Each additional link consumes a level of the expression nesting limit. Task expressions still use explicit conjunctions.
 
-Use `int(predicate)` to turn a Boolean into an integer. False gives 0 and true gives 1. The predicate runs once. Slop checks the same conditional term as `if predicate { 1 } else { 0 }` and reuses the Boolean's existing machine word. Passing an integer to `int` is a type error.
+Use `int(predicate)` to turn a Boolean into an integer. False gives 0 and true gives 1. The predicate runs once. SlopLang checks the same conditional term as `if predicate { 1 } else { 0 }` and reuses the Boolean's existing machine word. Passing an integer to `int` is a type error.
 
 ### Native lists
 
@@ -136,7 +136,7 @@ See the [query syntax and verified example](../forms/query.md) for filters, proj
 
 ### Native geometry
 
-Write an outline once. The compiler can extrude it into triangles, trace it as an offline drawing path and query the resulting coordinates. These declarations work in pure Slop programs.
+Write an outline once. The compiler can extrude it into triangles, trace it as an offline drawing path and query the resulting coordinates. These declarations work in pure SlopLang programs.
 
 ```slop
 icon outline { fP0 0 8 0 8 3 5 3 5 6 0 6 }
@@ -224,7 +224,7 @@ law success(r: Result) = (status(r) == 0) == (r == Result.Found)
 fn main() = status(Result.Invalid)
 ```
 
-Add `Cancelled` to the declaration. Slop refuses to build and reports `E87 match is missing case Cancelled`. Adding `Cancelled: 3` to the match restores the proof. Each declared case must appear exactly once, even in an unreachable expression. There is no wildcard. Repeating a case gives `E86`. An unknown variant or a pattern from another type gives `E84`.
+Add `Cancelled` to the declaration. SlopLang refuses to build and reports `E87 match is missing case Cancelled`. Adding `Cancelled: 3` to the match restores the proof. Each declared case must appear exactly once, even in an unreachable expression. There is no wildcard. Repeating a case gives `E86`. An unknown variant or a pattern from another type gives `E84`.
 
 The subject runs once. Only the selected expression runs. All arms must produce the same scalar type. Inside a match, `Found` and `Result.Found` name the same pattern. In ordinary expressions use the qualified constructor. A Boolean subject takes the two patterns `true` and `false`. For example, `match x == 0 { true: 0, false: 10/x }` proves the divisor is nonzero on the division path.
 
@@ -277,7 +277,7 @@ The second specification pins the median between **each** pair of readings. The 
 
 Write one Boolean `spec` with the same number of unrestricted i64 inputs as `main`. Names are local and arguments match by position. Use the implicit i64 `out` for a candidate result. All inputs and `out` must be used. A specification can use built-ins, mathematical arithmetic and local bindings. It cannot import names from the implementation, call `main`, assume axioms or narrow inputs with `req`. Keep the specification under separate review. A precise requirement can still describe the wrong behavior.
 
-Slop proves that the result fits, satisfies the relation (E34 on failure) and is the only signed word satisfying it (E69 if another answer works). A failed solver query reports a model. On E34, `v_out` is the forbidden result. On E69, it is a different permitted result. Use `--json` to read these diagnostics. A timeout or an unresolved proof cannot publish an executable.
+SlopLang proves that the result fits, satisfies the relation (E34 on failure) and is the only signed word satisfying it (E69 if another answer works). A failed solver query reports a model. On E34, `v_out` is the forbidden result. On E69, it is a different permitted result. Use `--json` to read these diagnostics. A timeout or an unresolved proof cannot publish an executable.
 
 Use `--strict --laws` for properties such as monotonicity that relate multiple calls. [Law coverage](law-coverage.md) can help inspect existing laws. `--spec` implies strict checking and replaces the external laws option. It excludes tasks and unchecked raw code. Both [checked CPU ports](../examples/ports) and the [portable implementation](../examples/odd.kn) satisfy the [same arithmetic specification](../examples/specs/odd.kn). See [what this proves](verification.md#exact-output-specifications).
 
@@ -295,11 +295,11 @@ The first command requires every obligation to be settled locally. The second al
 
 The [checker](../src/order.s) reads the compiler's own script. It supports integer inputs, signed i64 literals, comparisons, Boolean combinations, conditional expressions, min, max, median and calls with integer arguments. It folds sums, differences and products of concrete signed literals if every intermediate result fits in i64. Symbolic arithmetic and overflow require fallback. With `n` symbolic inputs, the checker spaces the literals, including both signed limits, at multiples of `2^n`. For each new input it halves the spacing and tries a position below the smallest rank, a tie at each earlier rank and a position immediately above each earlier rank. This covers every order and preserves the selected branches, even for unbounded `:int` inputs beyond i64. The [Lean proof](../proofs/Order.lean) also bounds every generated rank below 6,400.
 
-A trial with an input strictly between consecutive integer literals cannot represent an actual counterexample. Slop drops it after checking both bounds. Wider gaps can still make a proof inconclusive. For example, the rank search allows two distinct inputs strictly between 0 and 2.
+A trial with an input strictly between consecutive integer literals cannot represent an actual counterexample. SlopLang drops it after checking both bounds. Wider gaps can still make a proof inconclusive. For example, the rank search allows two distinct inputs strictly between 0 and 2.
 
 Lists of up to 22 words use a chain of equality tests in the proof script. A list of 23 words would need more than 24 literals just to name its indices and the signed limits. Larger lists use SMT arrays. Even small lists can need the external solver when distinct values, indices and other constants exceed the budget.
 
-To prove existence, Slop uses actual signed values, including literals and their representable neighbors. For strict law challenges it tries a single consistent replacement for all calls at a time, either a constant or a function returning 1 when the first argument is zero and 0 otherwise. A failed witness search is inconclusive.
+To prove existence, SlopLang uses actual signed values, including literals and their representable neighbors. For strict law challenges it tries a single consistent replacement for all calls at a time, either a constant or a function returning 1 when the first argument is zero and 0 otherwise. A failed witness search is inconclusive.
 
 An unsupported operation, unsuccessful check or exhausted budget sends the entire original script to the ordinary proof path. With `--no-solver` an unresolved script gets E47. Without that flag, a concrete word counterexample can be reported directly. An inconclusive check falls back to Z3. Limits include a 64 KiB script, eight input slots, 24 distinct literals including the signed endpoints, 2,048 live instructions, 16,384 parsed terms and four million units of evaluation work. Sessions, task programs, raw code, symbol extraction and assumption policies keep their usual proof paths.
 
@@ -364,7 +364,7 @@ nat {
 
 * `rec` recurses on the first argument. Before the vertical bar is the result at zero. After the bar, the first parameter denotes the predecessor and `prev` denotes the result for that predecessor with all other arguments unchanged. So `plus(0,y)` is `y` and `plus(succ(x),y)` is `succ(plus(x,y))`.
 * `def` names a nonrecursive term. Terms may use the parameters, literals from 0 through 255, `succ(t)` and calls to earlier natural definitions. The literal limit concerns spelling only. A variable has no fixed bit width. Names cannot shadow earlier declarations. Every parameter must contribute to the declaration.
-* `law` universally quantifies the parameters. With no `by`, the two sides must reduce to identical terms. With `by x`, Slop checks zero and then a successor using the law at the predecessor. All other parameters stay fixed.
+* `law` universally quantifies the parameters. With no `by`, the two sides must reduce to identical terms. With `by x`, SlopLang checks zero and then a successor using the law at the predecessor. All other parameters stay fixed.
 * `using` applies earlier proved equations from left to right at the exact arguments listed. For a proof by induction, occurrences of the induction variable in these arguments refer to zero in the base case and the predecessor in the step. In the last law above, `right_zero(y)` handles the base case and `right_step(y,x)` handles the step.
 
 Changing the right side of `right_zero` to `succ(x)` fails at zero (E55). Changing it to `0` passes at zero and fails on the successor (E56). E54 means that direct reduction failed. E53 means a resource limit was reached. A failed reduction can leave a true equation unresolved.
@@ -384,12 +384,12 @@ seq {
 }
 ```
 
-Each uppercase letter from `A` to `Z` stands for an arbitrary element type. Use `[A]` for a list of those elements, `A>B` for an arbitrary total function from `A` to `B`, and `nat` for a natural number. Write a type on every parameter. Slop infers the result from the first expression. Type letters keep their identity across declarations. Passing a `[B]` to a parameter declared `[A]` fails with E57.
+Each uppercase letter from `A` to `Z` stands for an arbitrary element type. Use `[A]` for a list of those elements, `A>B` for an arbitrary total function from `A` to `B`, and `nat` for a natural number. Write a type on every parameter. SlopLang infers the result from the first expression. Type letters keep their identity across declarations. Passing a `[B]` to a parameter declared `[A]` fails with E57.
 
 * `nil(A)` constructs the empty list of type `[A]`. `cons(x,xs)` adds one element at the front. `len` gives zero on the empty list and the successor of the tail length on a nonempty list. The value of `f(x)` stays symbolic.
 * Use `def` for a nonrecursive expression. A `rec` definition splits on its first parameter, which must be a list. Left of the bar, that parameter is empty. Right of the bar, `head` denotes the first element, the parameter denotes the remaining list and `prev` is the answer for that tail with all other parameters unchanged. Both branches must have the same type. Definitions can use earlier `nat` and `seq` declarations. A `nat` block can only use natural declarations.
-* Without `by`, a law must reduce to identical terms. With `by xs`, Slop first checks the empty case. Then it assumes the equation on an arbitrary tail and checks the equation for that tail with a fresh element prepended. The induction variable can be any list parameter used in the equation. E58 rejects recursion or induction on another type.
-* A `using` clause supplies earlier laws at explicit arguments. In the step, Slop installs the tail equation before processing these instances in order. A hint mentioning `head` applies only in that step. For example, `rev_last(rev(xs),head)` moves the final element to the front when proving that reversing twice restores the list. A hint cannot introduce a new assumption or hide an unused parameter.
+* Without `by`, a law must reduce to identical terms. With `by xs`, SlopLang first checks the empty case. Then it assumes the equation on an arbitrary tail and checks the equation for that tail with a fresh element prepended. The induction variable can be any list parameter used in the equation. E58 rejects recursion or induction on another type.
+* A `using` clause supplies earlier laws at explicit arguments. In the step, SlopLang installs the tail equation before processing these instances in order. A hint mentioning `head` applies only in that step. For example, `rev_last(rev(xs),head)` moves the final element to the front when proving that reversing twice restores the list. A hint cannot introduce a new assumption or hide an unused parameter.
 
 Change the right side of `map_length` to `1` and the empty case fails with E55. Change it to `0` and the nonempty case fails with E56. E54 reports an unresolved direct equality. E53 reports exhaustion of the [shared natural and list budgets](#natural-induction).
 
@@ -470,7 +470,7 @@ fn sum(n:u8) ens 2*out == n*(n+1) =
   fold i in n, s=0 inv 2*s == i*(i+1) { s+i+1 }
 ```
 
-A fold occupies the whole function body. The count is evaluated once and must be nonnegative. The index runs from zero to the count exclusive. The body returns the next accumulator. Slop checks the initial state, one arbitrary iteration including overflow, and the exit postcondition. At calls the verifier uses the proven postcondition for the fold result. Give it enough information to support later obligations. There is no unbounded loop or recursion.
+A fold occupies the whole function body. The count is evaluated once and must be nonnegative. The index runs from zero to the count exclusive. The body returns the next accumulator. SlopLang checks the initial state, one arbitrary iteration including overflow, and the exit postcondition. At calls the verifier uses the proven postcondition for the fold result. Give it enough information to support later obligations. There is no unbounded loop or recursion.
 
 ## Arrays
 
@@ -522,7 +522,7 @@ fn main(x) = if -2147483648 <= x <= 2147483647 { step(x) } else { 0 }
 law next(x:i32) = main(x)==x+1
 ```
 
-Slop evaluates each input once, from left to right. The second input goes in `rcx` or `x1`. For example, `asm.checked(x,y) "xor rax, rcx"` and `bytes.checked(x,y) "48 31 c8"` both implement `bxor(x,y)` on x86-64. See the [x86-64](../examples/ports/vote-bits-x86_64.kn) and [ARM64](../examples/ports/vote-bits-aarch64.kn) voters. Supplying the wrong number of inputs gives E23.
+SlopLang evaluates each input once, from left to right. The second input goes in `rcx` or `x1`. For example, `asm.checked(x,y) "xor rax, rcx"` and `bytes.checked(x,y) "48 31 c8"` both implement `bxor(x,y)` on x86-64. See the [x86-64](../examples/ports/vote-bits-x86_64.kn) and [ARM64](../examples/ports/vote-bits-aarch64.kn) voters. Supplying the wrong number of inputs gives E23.
 
 For a two-input arithmetic example, the [x86-64](../examples/ports/predict-x86_64.kn) and [AArch64](../examples/ports/predict-aarch64.kn) predictors compute `x+(x-y)*2`. Each clamps its inputs before subtracting. The [independent specification](../examples/specs/predict.kn) uses `3*x-2*y`. Both ports and the [portable expression](../examples/predict.kn) produce identical module bytes for a given CPU. [Replay the proof](word-replay.md#two-register-arithmetic) to check each intermediate result.
 
@@ -554,7 +554,7 @@ Build this example with `./slop build examples/raw.kn --raw -o build/raw`. Input
 
 ### Checking two native ports
 
-The [portable version](../examples/odd.kn) computes twice the input plus one with signed 64-bit wraparound. Slop normally rejects arithmetic that might overflow. The code makes the wrap explicit by shifting the input into the safe interval before doubling. The [external laws](../examples/odd.laws.kn) cover the lower, middle and upper ranges and rule out every even result.
+The [portable version](../examples/odd.kn) computes twice the input plus one with signed 64-bit wraparound. SlopLang normally rejects arithmetic that might overflow. The code makes the wrap explicit by shifting the input into the safe interval before doubling. The [external laws](../examples/odd.laws.kn) cover the lower, middle and upper ranges and rule out every even result.
 
 ```sh
 ./slop check examples/odd.kn --strict --laws examples/odd.laws.kn
@@ -591,7 +591,7 @@ make build/slop-locate
 build/slop-locate bench/clamp.kn build/clamp.kmap build/clamp 0xb0
 ```
 
-The [locator](../native/locate) resolves a decimal or hexadecimal file offset. Subtract the image load bias from a program counter for a direct Slop ELF. For a network module use an offset from the embedded KTM1 image and pass the original module file. Rows correspond to function declarations for pure code, and procedure declarations and statement starts for tasks. They include inlined helper and literal bytes within those spans. They carry no variable locations or exact subexpression positions. The startup code and trailer have no source line.
+The [locator](../native/locate) resolves a decimal or hexadecimal file offset. Subtract the image load bias from a program counter for a direct SlopLang ELF. For a network module use an offset from the embedded KTM1 image and pass the original module file. Rows correspond to function declarations for pure code, and procedure declarations and statement starts for tasks. They include inlined helper and literal bytes within those spans. They carry no variable locations or exact subexpression positions. The startup code and trailer have no source line.
 
 The sidecar binds the program source and artifact with CRC-32C. Use signed manifests for provenance and for dependencies such as a separate laws file. Publication uses separate renames, with the map first. A failed or interrupted build can leave an unusable map. Require build success and a matching map before debugging.
 

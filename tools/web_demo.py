@@ -1,4 +1,4 @@
-"""Bundle the reviewed Slop web example for use without an HTTP server."""
+"""Bundle the reviewed SlopLang web example for use without an HTTP server."""
 import base64
 from pathlib import Path
 import re
@@ -21,6 +21,11 @@ def bundle():
     for path in ("../site.css", "web.css"):
         link = f'<link rel="stylesheet" href="{path}">'
         page = page.replace(link, "<style>" + (WEB / path).read_text() + "</style>")
+    fonts = ROOT / "docs/fonts"
+    font = data(fonts / "inter-latin.woff2", "font/woff2")
+    license_text = (fonts / "inter-license.txt").read_text()
+    page = page.replace("url(fonts/inter-latin.woff2)", f"url({font})")
+    page = page.replace("@font-face", f"/* {license_text} */\n@font-face")
     for path in ("../mark.svg", "../logos/github.svg"):
         page = page.replace(f'"{path}"', f'"{data(WEB / path, "image/svg+xml")}"')
     page = page.replace('href="../"', 'href="https://parkerrdev.github.io/slop-lang/"')

@@ -3,16 +3,16 @@
 (() => {
   const groups = {
     search: {
-      columns: ["Slop", "Rust", "Blood"],
+      columns: ["SlopLang", "Rust", "Blood"],
       intro: "Search 3,725 source files or scan 40 compressed files.",
-      note: "Slop uses lgrep with zstd for compressed input and lfind for file listing. The other tools are ripgrep and bgrep. Binary sizes cover the search tools only.",
+      note: "SlopLang uses lgrep with zstd for compressed input and lfind for file listing. The other tools are ripgrep and bgrep. Binary sizes cover the search tools only.",
       rows: [["literal", "Find “fn ”"], ["matching", "Matching files"], ["lines", "Count lines"],
         ["files", "List files"], ["compressed", "Search .zst files"], ["literal", "Binary size", "bytes"]]
     },
     find: {
-      columns: ["Slop", "Rust", "Blood"],
+      columns: ["SlopLang", "Rust", "Blood"],
       intro: "Find paths across 395,600 files, directories and links.",
-      note: "lfind, fd and bfd returned the same paths after sorting. Slop uses a filename pattern for the numbered Rust files.",
+      note: "lfind, fd and bfd returned the same paths after sorting. SlopLang uses a filename pattern for the numbered Rust files.",
       rows: [["default", "Visible paths"], ["unrestricted", "All paths"], ["jpg", "JPEG files"],
         ["links", "Symbolic links"], ["suffix", "Digit before .rs"], ["empty", "Empty files"]]
     },
@@ -20,20 +20,20 @@
       columns: ["Program", "Time", "Peak memory"],
       intro: "Add up the sizes of 3,725 files in a directory tree.",
       note: "Apparent file size, excluding directory metadata. Each program reported the same total after normalization. Memory is the median peak per run.",
-      programs: {Slop: "Slop", Blood: "Blood · bdu", C: "C · GNU du", Go: "Go · gdu",
+      programs: {SlopLang: "SlopLang", Blood: "Blood · bdu", C: "C · GNU du", Go: "Go · gdu",
         dust: "Rust · dust", diskus: "Rust · diskus", dua: "Rust · dua"}
     },
     json: {
-      columns: ["Slop", "C", "Blood"],
+      columns: ["SlopLang", "C", "Blood"],
       intro: "Work with data from other tools. Read 235,000 JSON records or build an object from 5,000 entries.",
-      note: "Slop reads a fixed field order with unescaped strings. jq and bjq are general query tools. Sorting keys leaves a single name unchanged.",
+      note: "SlopLang reads a fixed field order with unescaped strings. jq and bjq are general query tools. Sorting keys leaves a single name unchanged.",
       rows: [["name", "Read names"], ["sorted", "Names with -S"], ["project", "Filter and select"],
         ["compact", "Compact JSON"], ["entries", "From entries"]]
     },
     text: {
-      columns: ["Slop", "C", "Blood"],
+      columns: ["SlopLang", "C", "Blood"],
       intro: "Process one million rows of comma-separated numbers.",
-      note: "Slop uses a program written for these three columns. mawk and bawk interpret the equivalent expressions.",
+      note: "SlopLang uses a program written for these three columns. mawk and bawk interpret the equivalent expressions.",
       rows: [["sum", "Sum a column"], ["first", "Print first field"], ["count", "Count by key"],
         ["regex", "Match 5xx"], ["status404", "Match 404"]]
     }
@@ -105,14 +105,14 @@
   const body = document.querySelector("#paired tbody");
   const field = Object.values(slopRace.field.cases);
   const names = new Set([...Object.keys(slopData.metrics), ...field.map(row => row.name), "Blood"]);
-  names.delete("Slop");
+  names.delete("SlopLang");
   names.delete("Strict");
-  const labels = {Zero: "Zero-lang", ObjC: "Objective-C", "ASM x86-64": "Assembly (x86-64)"};
+  const labels = {Zero: "ZeroLang", ObjC: "Objective-C", "ASM x86-64": "Assembly (x86-64)"};
   for (const name of [...names].sort((a, b) => a.localeCompare(b))) {
     peer.add(new Option(labels[name] || name, name));
   }
   const requested = languages.peerName(query);
-  peer.value = names.has(requested) ? requested : "Python";
+  peer.value = names.has(requested) ? requested : "Blood";
 
   function choose(name) {
     peer.value = name;
@@ -120,12 +120,12 @@
   }
 
   const shortcuts = $("peer-shortcuts");
-  for (const name of ["Python", "Rust", "C", "C++", "Go", "Zig", "Blood"]) {
+  for (const name of ["Blood", "Zero", "Rust", "Bend", "Lean"]) {
     if (!names.has(name)) continue;
     const button = document.createElement("button");
     button.value = name;
-    button.setAttribute("aria-label", "Compare Slop with " + name);
-    languages.label(button, name);
+    button.setAttribute("aria-label", "Compare SlopLang with " + (labels[name] || name));
+    languages.label(button, name, labels[name] || name);
     button.onclick = () => choose(name);
     shortcuts.append(button);
   }
@@ -148,7 +148,7 @@
   for (const option of peer.options) {
     const name = option.value;
     const link = document.createElement("a");
-    link.href = "?compare=" + encodeURIComponent(name) + "#compare";
+    link.href = "?compare=" + encodeURIComponent(name === "Zero" ? "ZeroLang" : name) + "#compare";
     link.dataset.name = name;
     languages.label(link, name, option.text);
     link.onclick = event => {
@@ -205,8 +205,16 @@
     const impl = field.find(row => row.name === name);
     const notes = [];
     body.replaceChildren();
-    languages.label(document.getElementById("slop-title"), "Slop");
+    languages.label(document.getElementById("slop-title"), "SlopLang");
     languages.label(document.getElementById("peer-title"), name, labels[name] || name);
+    if (name === "Zero") notes.push("The clamp test used ZeroLang 0.3.4 with its tiny profile. The ZeroLang projection was imported before each build.");
+    if (covered.Proofs.has(name)) {
+      for (const [key, file, label] of proofs) {
+        const times = new Map(slopData[key].results);
+        add(label + " proof", "proof-" + file + ".csv", times.get("SlopLang"), times.get(name), " ms", 3);
+      }
+      notes.push("Proof times include tool startup and exclude the separate Lean replay of SlopLang’s proofs. The checkers provide different guarantees.");
+    }
     if (scores) {
       for (const [key, label] of [["program", "Tokens / program"], ["task", "Tokens / task"],
         ["result", "Tokens / pass"], ["build", "Clamp build"], ["process", "Clamp run"],
@@ -218,11 +226,11 @@
           unit ? "measurements.md#original-clamp-benchmark-pilot" : "tokens.md";
         const title = recent ? label.replace("Clamp", program.selectedOptions[0].text) : label;
         add(title, "https://github.com/ParkerrDev/slop-lang/blob/master/docs/" + guide,
-          data.Slop[key], data[name][key], unit, digits);
+          data.SlopLang[key], data[name][key], unit, digits);
       }
       if (hasRun) {
         add(program.selectedOptions[0].text + " tokens", "https://github.com/ParkerrDev/slop-lang/blob/master/docs/tokens.md",
-          counts.Slop[program.value], scores[program.value], "", 0);
+          counts.SlopLang[program.value], scores[program.value], "", 0);
         notes.push("Memory is sampled at the first output write.");
         if (name === "C") notes.push("C uses GCC. See More benchmarks for Clang.");
         if (name === "ASM x86-64") notes.push("Assembly calls libc for input and output.");
@@ -230,13 +238,6 @@
       if (name === "Cobalt") notes.push("Cobalt uses co 0.7.1 with LLVM 16.");
       if (name === "HolyC") notes.push("HolyC uses the Linux hcc port.");
       notes.push($("encoding").value + " counts source tokens. Both submissions passed all 112 cases across three programs. Task and pass counts include the brief. Prompts beyond that brief and agent retries were unmeasured.");
-    }
-    if (covered.Proofs.has(name)) {
-      for (const [key, file, label] of proofs) {
-        const times = new Map(slopData[key].results);
-        add(label + " proof", "proof-" + file + ".csv", times.get("Slop"), times.get(name), " ms", 3);
-      }
-      notes.push("Proof times include tool startup. The checkers provide different guarantees.");
     }
     if (impl) {
       for (const key of ["large", "small"]) {
@@ -256,15 +257,15 @@
       const file = key === "literal" ? "utility-results.csv" : "cli.csv";
       const unit = memory ? " KiB" : " ms";
       const digits = memory ? 0 : 2;
-      add(label, file, task.Slop[metric], task[name][metric], unit, digits);
+      add(label, file, task.SlopLang[metric], task[name][metric], unit, digits);
       const single = task[name + " -j1"];
-      if (key === "literal" && single && task["Slop -j1"]) {
-        add("Literal search, 1 worker", file, task["Slop -j1"][metric], single[metric], unit, digits);
+      if (key === "literal" && single && task["SlopLang -j1"]) {
+        add("Literal search, 1 worker", file, task["SlopLang -j1"][metric], single[metric], unit, digits);
         notes.push("The first search uses each tool’s defaults. The second limits both to one worker.");
       }
     }
     if (!options.hidden) {
-      if (name === "Blood") notes.push("These are released tools. We have no matched Blood compiler or source token measurements.");
+      if (name === "Blood") notes.push("Blood’s bgrep, bfd, bdu, bjq and bawk are released tools. We have no matched Blood compiler or source token measurements.");
       notes.push("One task per shared command-line group. See Everyday tasks for tool differences.");
       if (metric === "cpu") notes.push("CPU time adds user and system time across workers.");
       if (memory) {
@@ -278,7 +279,7 @@
     compare();
     if (location.protocol === "https:" || location.protocol === "http:") {
       const url = new URL(location.href);
-      url.searchParams.set("compare", peer.value);
+      url.searchParams.set("compare", peer.value === "Zero" ? "ZeroLang" : peer.value);
       if ($("pair-task-options").hidden || program.value === "clamp") url.searchParams.delete("program");
       else url.searchParams.set("program", program.value);
       if (options.hidden || measure.value === "wall") url.searchParams.delete("measure");

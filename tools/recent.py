@@ -220,12 +220,12 @@ def kern_tables(data):
                 ((r["width"], engines.index(r["engine"]),
                   *(round(1e6 * r["median_ms"][key]) for key in ("Halfwords", "Relaxed", "Q15", "AS q15")))
                  for study in data["lookups"] if study["study"] == "q15" for r in study["cases"]))
-    yield "\n# Find vs glibc, find vs previous Slop, compare vs glibc, compare vs previous Slop.\n"
+    yield "\n# Find vs glibc, find vs previous SlopLang, compare vs glibc, compare vs previous SlopLang.\n"
     yield block("batches", "lower unclear higher",
                 ((r["lower"], r["inconclusive"], r["higher"]) for key in ("scan", "compare")
                  for r in (data[key]["libc"], data[key]["Previous"])))
-    yield "\n# Process and prepared work vs prior Slop then GCC, Clang and Rust together.\n"
-    yield "# Last two rows isolate helpers vs prior Slop then bounds-checked libc.\n"
+    yield "\n# Process and prepared work vs prior SlopLang then GCC, Clang and Rust together.\n"
+    yield "# Last two rows isolate helpers vs prior SlopLang then bounds-checked libc.\n"
     for study in ("adjacent", "prefix", "repeated", "single"):
         if study == "prefix":
             yield "\n# Testing the first 128 bytes. Same row order as adjacent.\n"
@@ -275,7 +275,7 @@ def timing_rows(study):
     fields = []
     for key, name in (("process", "Program"), ("prepared", "Prepared"), ("helpers", "Helpers")):
         for peer, counts in study[key].items():
-            control = {"prior": "prior Slop", "peers": "C and Rust", "libc": "libc"}[peer]
+            control = {"prior": "prior SlopLang", "peers": "C and Rust", "libc": "libc"}[peer]
             fields.append(f'              <tr><th scope="row">{name} vs {control}</th>'
                           f'<td>{counts["faster"]:,}</td><td>{counts["open"]:,}</td>'
                           f'<td>{counts["slower"]:,}</td></tr>')
@@ -299,7 +299,7 @@ def render(data):
                      f'<td>{values["Kern SIMD"]:.4f}</td><td>{values[peers[0]]:.4f}</td><td>{peer}</td></tr>')
     comparisons = []
     for key, task in (("scan", "Find"), ("compare", "Compare")):
-        for name, peer in (("libc", "glibc"), ("Previous", "Earlier Slop")):
+        for name, peer in (("libc", "glibc"), ("Previous", "Earlier SlopLang")):
             counts = data[key][name]
             comparisons.append(f'              <tr><th scope="row">{task} vs {peer}</th>'
                                f'<td>{counts["lower"]}</td><td>{counts["inconclusive"]}</td>'

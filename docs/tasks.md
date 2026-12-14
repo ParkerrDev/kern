@@ -1,4 +1,4 @@
-# Slop tasks
+# SlopLang tasks
 
 Use a task for command-line programs that work with byte streams. A task ends a compilation unit. The compiler requires explicit I/O authority and rejects raw instructions, separate laws files, SMT export and strict releases for this form. It checks any pure helpers before publishing the task. The task body has structural and dynamic checks. Its control flow and effects still require independent verification.
 
@@ -209,7 +209,7 @@ task {
 }
 ```
 
-Slop reports E77 at the first unreachable statement, even inside a borrow. It reports E72 when a procedure can reach its closing brace and E78 when an error handler can fall through. A successful `try` still continues. A `while` can run zero times and an `if` without an `else` can skip its body. Slop checks the structure of the code without evaluating conditions or following calls into other procedures.
+SlopLang reports E77 at the first unreachable statement, even inside a borrow. It reports E72 when a procedure can reach its closing brace and E78 when an error handler can fall through. A successful `try` still continues. A `while` can run zero times and an `if` without an `else` can skip its body. SlopLang checks the structure of the code without evaluating conditions or following calls into other procedures.
 
 A [pending update](#required-updates) still needs a reachable write in the same block. An early return must account for pending values with `without`. In a native command-line task, `fail` ends the process with status 2. It cannot substitute for a missing write. Stream modules reject `fail` and use return values to report errors to the host. See the [control flow model and tests](verification.md#procedure-exits).
 
@@ -480,7 +480,7 @@ The compiler emits no instructions to acquire or release a borrow. Block boundar
 
 ```sh
 ./slop build examples/borrows.kn --io -o build/lower
-build/lower "Slop 123"
+build/lower "SlopLang 123"
 make borrow-test
 ```
 
@@ -803,7 +803,7 @@ The [adapter tests](../tests/arg_scan.py) extract the actual instruction sequenc
 
 ### Checked shifts and loop versioning
 
-With `--opt`, Slop can keep loop locals in registers across `shl` on both targets. A variable left shift checks the count and reverses a shifted copy to detect overflow. On x86-64 the copy uses RDX so the sixth promoted local in RSI survives. The AArch64 sequence uses X0 through X3.
+With `--opt`, SlopLang can keep loop locals in registers across `shl` on both targets. A variable left shift checks the count and reverses a shifted copy to detect overflow. On x86-64 the copy uses RDX so the sixth promoted local in RSI survives. The AArch64 sequence uses X0 through X3.
 
 For a literal power of two with magnitude 2^k, the count n is evaluated once and compared as an unsigned word against the exclusive limit `width - k`. The width is 63 for positive signed values and 64 for unsigned or negative values. This admits the signed minimum. For example, `shl(-2,62)` succeeds and `shl(2,62)` traps. The effective count n + k is formed only after the check.
 
@@ -855,7 +855,7 @@ retains a residue below twice the modulus. The compiler chooses the smaller
 of the stride multiplier and its modular negative. Taking an even number
 of strides cancels a possible sign change.
 
-Before committing the state and counter, Slop checks all 31 adjacent
+Before committing the state and counter, SlopLang checks all 31 adjacent
 transitions in the last block using 256 bytes of charged stack space.
 A failed check restarts the original loop. The scalar loop handles the
 remaining zero to 63 iterations and every ineligible input. The
@@ -893,7 +893,7 @@ The product of the three lookups is the GCD for one input. For example,
 
 Each AVX2 iteration contributes two products to each of eight 32-bit
 sums. A product is at most 127 cubed. After at most 512 iterations,
-each sum is still below 2^31. Slop widens those sums to 64 bits before
+each sum is still below 2^31. SlopLang widens those sums to 64 bits before
 starting the next batch.
 
 The counter must be nonnegative and the last index at most 2^31 minus 1.
@@ -906,15 +906,15 @@ addition fails, execution resumes with the original state. See the
 
 ## Native loop lowering
 
-In a task procedure with a loop, up to ten locals can live in registers. Parameters stay in the frame. Worker launch, error handling and most I/O disable promotion for the procedure. Under `--opt`, plain `read`, `countbyte` and `sadbytes` can keep loop variables in registers. The caller saves them after all arguments have been evaluated and restores them after success. For x86-64 network tasks and after a procedure reads process arguments, Slop keeps the second bank free for the host context. A checked left shift also disables promotion in the default profile. Direct procedure calls and pure helper calls can keep their surrounding loops in registers. Procedures with six or fewer declarations need only the first six registers.
+In a task procedure with a loop, up to ten locals can live in registers. Parameters stay in the frame. Worker launch, error handling and most I/O disable promotion for the procedure. Under `--opt`, plain `read`, `countbyte` and `sadbytes` can keep loop variables in registers. The caller saves them after all arguments have been evaluated and restores them after success. For x86-64 network tasks and after a procedure reads process arguments, SlopLang keeps the second bank free for the host context. A checked left shift also disables promotion in the default profile. Direct procedure calls and pure helper calls can keep their surrounding loops in registers. Procedures with six or fewer declarations need only the first six registers.
 
 For a loop such as `while i<n { i=i+1; }`, the compiler can place the test after the body. An initial jump to the test still skips the body when the condition starts false. Each subsequent iteration uses one conditional branch. This requires a comparison of a local in the first six registers with another such local, a small signed constant or a parameter. A condition with a call or short-circuit operator keeps its original evaluation path. The debugger retains the source row for loop entry.
 
-Both targets can load an indexed word directly into the second operand register. Slop keeps the first bounds check, even if it moves the load, and checks bit 63 for a conversion from `u64` to `i64`. The left operand executes first. If the read or conversion fails, the consuming arithmetic operation never runs.
+Both targets can load an indexed word directly into the second operand register. SlopLang keeps the first bounds check, even if it moves the load, and checks bit 63 for a conversion from `u64` to `i64`. The left operand executes first. If the read or conversion fails, the consuming arithmetic operation never runs.
 
-For division by a constant power of two, an unsigned quotient uses a shift and the remainder uses the low bits. Signed division rounds toward zero. For example, `-77/8` evaluates to `-9` and `-77%8` to `-5`. For a negative dividend, Slop adds the divisor's magnitude minus one before shifting and subtracts that adjustment from the masked remainder. A negative divisor reverses the quotient's sign. Zero and signed `-1` retain the ordinary division checks, including the overflow check on remainder. See the [arithmetic and control flow model](../proofs/Rotation.lean) and [backend tests](../tests/rotation.py).
+For division by a constant power of two, an unsigned quotient uses a shift and the remainder uses the low bits. Signed division rounds toward zero. For example, `-77/8` evaluates to `-9` and `-77%8` to `-5`. For a negative dividend, SlopLang adds the divisor's magnitude minus one before shifting and subtracts that adjustment from the masked remainder. A negative divisor reverses the quotient's sign. Zero and signed `-1` retain the ordinary division checks, including the overflow check on remainder. See the [arithmetic and control flow model](../proofs/Rotation.lean) and [backend tests](../tests/rotation.py).
 
-For a direct call, Slop evaluates the arguments first, including any nested calls. The caller saves the allocated register slots in its private frame immediately before calling and reloads them before discarding the arguments. The callee can overwrite the entire register bank. The result travels in a separate register. The first ten slots already have frame space, so the save area adds no bytes to the stack budget. See the [caller model](../proofs/CallRegisters.lean) and [instruction tests](../tests/call_registers.py).
+For a direct call, SlopLang evaluates the arguments first, including any nested calls. The caller saves the allocated register slots in its private frame immediately before calling and reloads them before discarding the arguments. The callee can overwrite the entire register bank. The result travels in a separate register. The first ten slots already have frame space, so the save area adds no bytes to the stack budget. See the [caller model](../proofs/CallRegisters.lean) and [instruction tests](../tests/call_registers.py).
 
 The compiler scans tokens before emitting code and records the last identifier position in each of 256 hash buckets. A collision can delay reuse. After the first ten slots, a declaration can take an older slot once its initializer has finished, the scanner has passed the older name's last position and the new block is at the same or a shallower depth. This keeps an inner loop from overwriting an outer value needed on the next iteration. If no register qualifies, the local stays in the frame. The compiler still charges each local to the stack budget.
 
