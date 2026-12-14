@@ -115,6 +115,8 @@ try {
 
 To run a complete example offline, run `python3 tools/web_paint.py` and open `build/kern-paint.html`. Pick one of five scenes or open a local Rune Paint packet. A worker computes the image, including geometry, transforms, Gaussian blur, texture sampling and backdrop filters. The page can save a PNG and download the actual Wasm binary. The elapsed time covers one worker round trip after compilation.
 
+For a smaller memory budget, run `python3 tools/web_paint.py --compact` and open `build/kern-paint-compact.html`. The compact module reserves 15,836,304 bytes before input and output, compared with 195,536,016 in the full build. This is the WebAssembly input offset. The host and browser need additional memory. The [compact limits](../rune/paint#smaller-devices) apply to uploaded scenes. Both pages reproduce the five reference images in Chromium, Firefox and WebKit on Linux.
+
 Use the same task source as a native stream program. Kern checks types, buffers and ownership before emitting Wasm. For example, save this as `copy.kn`.
 
 ```kern

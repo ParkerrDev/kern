@@ -38,10 +38,10 @@
 <main>
   <header>
     <img alt="" width="28" height="28" src="data:image/svg+xml;base64,{{mark}}">Kern
-    <a id="wasm" download="paint.wasm">Download Wasm</a>
+    <a id="wasm" download="{{name}}.wasm">Download Wasm</a>
   </header>
   <h1>Rune Paint</h1>
-  <p>Pick a scene or open a local .krs file. Kern renders every pixel in a WebAssembly worker.</p>
+  <p>Pick a scene or open a local .krs file. {{notice}}</p>
   <nav aria-label="Scenes">
     <button data-key="paint" aria-pressed="true">Geometry</button>
     <button data-key="transforms" aria-pressed="false">Transforms</button>
@@ -65,6 +65,7 @@
 {{sdk}}
 const workerURL = URL.createObjectURL(new Blob([{{worker}}], { type: 'text/javascript' }))
 const packets = {{packets}}
+const side = {{side}}
 const decode = s => Uint8Array.from(atob(s), c => c.charCodeAt(0))
 const binary = decode('{{module}}')
 const find = selector => document.querySelector(selector)
@@ -92,7 +93,7 @@ async function show(key, upload) {
     if (bytes.length < 12) throw Error('Incomplete scene.')
     const header = new DataView(bytes.buffer)
     const w = header.getUint32(4, true), h = header.getUint32(8, true)
-    if (!w || !h || w > 4096 || h > 4096) throw Error('Choose a scene up to 4096 × 4096.')
+    if (!w || !h || w > side || h > side) throw Error(`Choose a scene up to ${side} × ${side}.`)
     worker ??= createKernStreamWorker(binary).catch(error => {
       worker = undefined
       throw error
