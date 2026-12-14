@@ -18,7 +18,7 @@ In [the same comparison under V8](history/9a71f46/sdk-v8.json), the total fell f
 
 ## Searching for byte sequences
 
-The [streaming converter](../../examples/normalize.kn) searches for CR followed by LF. In [C and C++](normalize.c) and [Zig](normalize.zig), two overlapping vector loads compare 16 bytes with CR and their successors with LF. A bit mask identifies every matching position. Both programs consume all the matches in a mask before loading again. Clang emitted identical Wasm for C and C++.
+The [previous streaming converter](history/f4e7df9/normalize.kn) searches for CR followed by LF. In [C and C++](normalize.c) and [Zig](normalize.zig), two overlapping vector loads compare 16 bytes with CR and their successors with LF. A bit mask identifies every matching position. Both programs consume all the matches in a mask before loading again. Clang emitted identical Wasm for C and C++.
 
 Kern applies that idea to [`findbytes`](../../tools/wasm_ops.py) for arbitrary byte sequences. Both slices are checked first. An empty pattern returns the starting position. A group needs 16 legal starts, so even the final byte of the second load is within the slice. [V8 on x86-64](normalize-v8.json) emitted these instructions for the endpoint test with inlining disabled.
 
@@ -31,7 +31,7 @@ vpmovmskb r14,xmm2
 
 For a nonzero mask, `tzcntl` selects the earliest candidate. One or two bytes need no more comparisons. For longer patterns a mismatch in the interior clears that bit and retries the next candidate. The scalar tail handles the remaining starts. Two-byte patterns use unaligned 16-bit loads there. The [Lean model](../../proofs/WasmChunks.lean) covers the load bounds, endpoint and interior rule, and chunk state. The [generated program checks](../../tests/wasm_findbytes.mjs) exercise the emitted code separately.
 
-The general helper returns one position per call. The converter copies the span before each CRLF, then resumes at the LF. After two consecutive spans shorter than eight bytes it compacts the rest in place to avoid repeated writes. This improves on the previous Kern implementation, but the [dense case](README.md#streaming-line-endings) still favors the [Rust state machine](../rust/examples/normalize.rs) in Node and Chromium. [AssemblyScript](normalize.ts) copies whole vectors with no CR and led both on LF input. The scalar build costs 1,511 bytes.
+The general helper returns one position per call. That converter copies the span before each CRLF, then resumes at the LF. After two consecutive spans shorter than eight bytes it compacts the rest in place to avoid repeated writes. This improves on the previous Kern implementation, but the [previous dense trial](history/f4e7df9/normalize-forward.json) favored the [Rust state machine](../rust/examples/normalize.rs) in Node and Chromium. [AssemblyScript](normalize.ts) copies whole vectors with no CR and led both on LF input. That scalar build cost 1,511 bytes.
 
 ### Two-byte patterns
 
@@ -39,7 +39,28 @@ The first [SIMD implementation](history/c43dc7b/normalize.wat) used the same loo
 
 In development, checking 64 first bytes before testing pairs helped LF but increased CRLF time in both Node trials. A first-byte hit made the second pass repeat work. The selected loop checks both bytes together. The [Lean bounds](../../proofs/WasmChunks.lean) include the 65th byte needed by the final load. The test suite places matches across three full groups of 64, overlaps the pattern with its input and truncates the slice just before a possible match.
 
-The [new SIMD module](normalize-v8.json) grew from 1,712 to 1,915 bytes and from 906 to 950 bytes gzipped. With inlining disabled V8 emitted three copies of the four mask tests plus one general test. Optimized instruction bytes grew from 4,508 to 5,260. This is a code size cost even if a program searches only for longer patterns. All other SDK modules stayed byte-identical.
+The [pair search module](history/f4e7df9/normalize-v8.json) grew from 1,712 to 1,915 bytes and from 906 to 950 bytes gzipped. With inlining disabled V8 emitted three copies of the four mask tests plus one general test. Optimized instruction bytes grew from 4,508 to 5,260. This is a code size cost even if a program searches only for longer patterns. All other SDK modules stayed byte-identical.
+
+## Compacting adjacent matches
+
+[Clang](normalize.c) lowered the pair loop to overlapping `v128.load` instructions, a mask, `i32.ctz` and a `memory.copy` per match. V8 selected `vpmovmskb` and `tzcntl` on x86-64. [AssemblyScript](normalize.ts) copied vectors with no CR immediately. The [Rust implementation](../rust/examples/normalize.rs) carried the previous CR, used scalar loads and checked the output iterator before a store. In Kern's previous dense loop the optimized code still checked both cursors against 65,536 and checked that each stored value fit a byte.
+
+The [new converter](../../examples/normalize.kn) uses `dropbefore` once per chunk. The [Wasm helper](../../tools/wasm_ops.py) checks the slice and both byte keys at full width. The scalar path skips eight-byte groups without the first key. The SIMD path skips groups of 64 positions without a matching pair. It then handles 16 positions at a time while at least 17 bytes remain. Each mask bit identifies the first byte of a pair to remove. The test reads the original successor even if it is also removed.
+
+For each half, eight mask bits select eight shuffle indices from a 2 KiB table. The first indices point to retained bytes in order. The upper half adds eight to each index. One `i8x16.swizzle` packs both halves. A store writes eight bytes and advances by eight minus the population count. The next store overwrites padding. Both stores end before the next unread byte, even when neither half retains anything. The scalar tail keeps the final byte, then `memory.fill` clears any remaining padding. The [linker](../../src/wasm_stream.s) adds one table after task lists only when a SIMD module uses this operation.
+
+In the [V8 run](normalize-v8.json) with inlining disabled, these x86-64 instructions appeared in the compaction path. Address calculations are omitted.
+
+```asm
+vpmovmskb rcx,xmm3
+vpshufb xmm2,xmm2,xmm15
+vmovlps [r11+rax*1],xmm2
+popcntl rax,rdi
+vmovhps [r11+r15*1],xmm2
+popcntl rax,rcx
+```
+
+The SIMD module grew from 1,915 to 3,361 bytes (950 to 1,241 gzipped). The optimized instruction region without inlining fell from 5,260 to 3,676 bytes. The scalar module fell from 1,511 to 1,032 bytes. [Lean](../../proofs/WasmChunks.lean) checks the group boundary rule, the lengths, store bounds, control offsets and the relation to CRLF conversion. [Tests](../../tests/wasm_dropbefore.mjs) check the emitted controls and outputs. The model does not prove the generated machine code.
 
 ## Signed remainder
 

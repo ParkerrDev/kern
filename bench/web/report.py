@@ -794,13 +794,18 @@ def footprint():
     saved = json.loads((archive / "sdk-v8.json").read_text())["runs"]["current"]
     before = normalize_report.read(f"history/{normalize_report.FIRST}/footprint.json")["current"]["modules"]
     last = normalize_report.read(normalize_report.HISTORY + "footprint.json")["current"]["modules"]
-    require_keys(current, last.keys() | {"colors.wasm"})
+    pair = normalize_report.read(f"history/{normalize_report.PAIR}/footprint.json")["current"]["modules"]
+    require_keys(current, last)
     for name in last:
-        if name != "normalize-chunks-vector.wasm" and last[name] != current[name]:
+        if name not in ("normalize-chunks.wasm", "normalize-chunks-vector.wasm") and last[name] != current[name]:
+            raise ValueError(f"Unexpected change in {name} during compaction")
+    require_keys(last, pair.keys() | {"colors.wasm"})
+    for name in pair:
+        if name != "normalize-chunks-vector.wasm" and pair[name] != last[name]:
             raise ValueError(f"Unexpected change in {name} during pair optimization")
     require_keys(before, measured)
     for name, row in measured.items():
-        if name != "normalize-chunks.wasm" and before[name] != last[name]:
+        if name != "normalize-chunks.wasm" and before[name] != pair[name]:
             raise ValueError(f"Unexpected change in {name} during conversion study")
         if saved[name]["sha256"] != row["sha256"]:
             raise ValueError(f"Unmatched archived V8 measurement for {name}")
@@ -914,6 +919,6 @@ if __name__ == "__main__":
     elif expected != raw:
         raise SystemExit("Results changed. Review them and run python3 bench/web/report.py --write")
     print("Verified 4 runtimes, 6 languages, 7 scalar tasks, 1 shared renderer, 4 SIMD pairs, "
-          "90 builds, 186 first calls, 14 SDK modules, 8992 conversion checks, 2240 paint checks, 6264 transport checks, "
+          "90 builds, 186 first calls, 14 SDK modules, 13736 conversion checks, 2240 paint checks, 6264 transport checks, "
           "21240 file counts, six byte count sizes, 40 allocation controls, 3420 paired rounds, "
           "1008 matched rounds and 24 record trials")

@@ -15,13 +15,13 @@ from count_matched import ENGINES
 from counter_memory import identity
 
 HERE = OUT / "normalize"
-OLD = "c43dc7b"
+OLD = "f4e7df9"
 BASELINE = SRC / "history" / OLD / "normalize.wat"
 RUST = Path("bench/rust/examples/normalize.rs")
 KERN = Path("examples/normalize.kn")
 SDK = Path("docs/web")
 LABELS = ("Kern SIMD", "Kern", OLD, "C", "C++", "Zig", "AssemblyScript", "Rust")
-CASES = {"lf": 8, "crlf": 4, "binary": 4, "dense": 2}
+CASES = {"lf": 8, "crlf": 4, "binary": 4, "dense": 8}
 ROUNDS = 11
 FILES = [SRC / f"normalize.{ext}" for ext in ("py", "js", "c", "zig", "ts")] + [
     RUST, KERN, BASELINE, SRC / "bench.py",

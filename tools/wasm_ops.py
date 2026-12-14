@@ -1,6 +1,6 @@
 """Rebuild stream primitives with WABT. End users only need the checked-in include.
 
-Each template is a leaf. No imported functions, external calls or data.
+Each template is a leaf. Only dropbefore needs a private shuffle table.
 Use full-width unsigned bounds before computing any i32 address. The
 Wasm stream ABI limits all internal storage to 512 MiB.
 """
@@ -516,6 +516,116 @@ COPY = f"""
     i64.const 0"""
 
 
+def shuffle_controls():
+    # Entry m starts with the ordered indices of the clear bits of m.
+    # The unused bytes are overwritten by later groups or the suffix fill.
+    for mask in range(256):
+        keep = [i for i in range(8) if not (mask & (1 << i))]
+        yield bytes(keep).ljust(8, b"\0")
+
+
+def dropbefore(vector):
+    lanes = """
+    (local $table i32) (local $mask i32) (local $low i32) (local $high i32)
+    (local $first v128) (local $second v128) (local $block v128) (local $packed v128)
+    """ if vector else "(local $key i64) (local $word i64)"
+    groups = """
+    global.get $end i32.const 2048 i32.sub local.set $table
+    local.get $x i32.wrap_i64 i8x16.splat local.set $first
+    local.get $y i32.wrap_i64 i8x16.splat local.set $second
+
+    ;; Leave an unmodified prefix in place. A group of 64 tests reads 65 bytes.
+    block $found
+      loop $skip
+        local.get $stop local.get $ap i32.sub i32.const 65 i32.lt_u br_if $found
+        local.get $ap v128.load offset=0 align=1 local.get $first i8x16.eq
+        local.get $ap v128.load offset=1 align=1 local.get $second i8x16.eq v128.and
+        local.get $ap v128.load offset=16 align=1 local.get $first i8x16.eq
+        local.get $ap v128.load offset=17 align=1 local.get $second i8x16.eq v128.and v128.or
+        local.get $ap v128.load offset=32 align=1 local.get $first i8x16.eq
+        local.get $ap v128.load offset=33 align=1 local.get $second i8x16.eq v128.and v128.or
+        local.get $ap v128.load offset=48 align=1 local.get $first i8x16.eq
+        local.get $ap v128.load offset=49 align=1 local.get $second i8x16.eq v128.and v128.or
+        v128.any_true br_if $found
+        local.get $ap i32.const 64 i32.add local.set $ap
+        br $skip
+      end
+    end
+    local.get $ap local.set $dest
+    block $tail
+      loop $scan
+        ;; Sixteen tests need seventeen readable bytes, including a
+        ;; successor for lane 15. No store can reach that successor.
+        local.get $stop local.get $ap i32.sub i32.const 16 i32.le_u br_if $tail
+        local.get $ap v128.load align=1 local.tee $block local.get $first i8x16.eq
+        local.get $ap v128.load offset=1 align=1 local.get $second i8x16.eq
+        v128.and i8x16.bitmask local.tee $mask
+        if
+          local.get $mask i32.const 255 i32.and local.set $low
+          local.get $mask i32.const 8 i32.shr_u local.set $high
+          local.get $block
+          local.get $table local.get $high i32.const 3 i32.shl i32.add
+          local.get $table local.get $low i32.const 3 i32.shl i32.add v128.load64_zero
+          v128.load64_lane 1
+          v128.const i64x2 0 0x0808080808080808 i8x16.add
+          i8x16.swizzle local.set $packed
+          local.get $dest local.get $packed v128.store64_lane align=1 0
+          local.get $dest i32.const 8 i32.add local.get $low i32.popcnt i32.sub
+          local.tee $dest local.get $packed v128.store64_lane align=1 1
+          local.get $dest i32.const 8 i32.add local.get $high i32.popcnt i32.sub local.set $dest
+        else
+          local.get $dest local.get $ap i32.ne if
+            local.get $dest local.get $block v128.store align=1
+          end
+          local.get $dest i32.const 16 i32.add local.set $dest
+        end
+        local.get $ap i32.const 16 i32.add local.set $ap
+        br $scan
+      end
+    end""" if vector else """
+    ;; Reject groups with no first byte via the zero-byte test. This
+    ;; preflight stops at the first possible match, before any stores.
+    local.get $x i64.const 0x0101010101010101 i64.mul local.set $key
+    block $maybe
+      loop $skip
+        local.get $stop local.get $ap i32.sub i32.const 8 i32.lt_u br_if $maybe
+        local.get $ap i64.load align=1 local.get $key i64.xor local.tee $word
+        i64.const 0x0101010101010101 i64.sub
+        local.get $word i64.const -1 i64.xor i64.and
+        i64.const 0x8080808080808080 i64.and i64.eqz i32.eqz br_if $maybe
+        local.get $ap i32.const 8 i32.add local.set $ap
+        br $skip
+      end
+    end
+    local.get $ap local.set $dest"""
+    return f"""
+    (local $ap i32) (local $dest i32) (local $base i32) (local $stop i32) (local $b i32)
+    {lanes}
+    {bounds()}
+    local.get $x local.get $y i64.or i64.const 255 i64.gt_u if unreachable end
+    local.get $ap local.set $base
+    local.get $ap local.get $n i32.wrap_i64 i32.add local.set $stop
+    {groups}
+    block $done
+      loop $byte
+        local.get $ap local.get $stop i32.ge_u br_if $done
+        local.get $ap i32.load8_u local.set $b
+        local.get $ap i32.const 1 i32.add local.set $ap
+        local.get $b local.get $x i32.wrap_i64 i32.eq
+        local.get $ap local.get $stop i32.lt_u i32.and if
+          local.get $ap i32.load8_u local.get $y i32.wrap_i64 i32.eq br_if $byte
+        end
+        local.get $dest local.get $b i32.store8
+        local.get $dest i32.const 1 i32.add local.set $dest
+        br $byte
+      end
+    end
+    local.get $dest local.get $stop i32.ne if
+      local.get $dest i32.const 0 local.get $stop local.get $dest i32.sub memory.fill
+    end
+    local.get $dest local.get $base i32.sub i64.extend_i32_u"""
+
+
 def helpers():
     # Adapter indices follow t_builtin. The last field is the optional SIMD body.
     one = "a acap i n"
@@ -537,6 +647,7 @@ def helpers():
     yield 31, one, decimal(), None
     yield 34, two, pair(True, False), pair(True, True)
     yield 35, one, utf8(False), utf8(True)
+    yield 53, one + " x y", dropbefore(False), dropbefore(True)
 
 
 def word(stream):
@@ -557,7 +668,7 @@ def compile_body(path, params, text):
         (global $available (mut i64) i64.const 0)
         (global $out (mut i64) i64.const 0)
         (global $space (mut i64) i64.const 0)
-        (global i32 i32.const 0)
+        (global $end i32 i32.const 0)
         (global $error (mut i32) i32.const 0)
         (func {args} (result i64) {text}))""")
     binary = path.with_suffix(".wasm")
@@ -579,9 +690,14 @@ def compile_body(path, params, text):
 
 def generate(path):
     lines = ["# Stream helper bodies. Rebuild with python3 tools/wasm_ops.py.", ".pushsection .rodata"]
+    lines.append("ws_pack:")
+    table = b"".join(shuffle_controls())
+    for i in range(0, len(table), 32):
+        lines.append("    .byte " + ",".join(map(str, table[i:i+32])))
+    lines.append(".equ ws_pack_size,.-ws_pack")
     descriptors = {}
     for index, args, plain, simd in helpers():
-        if not 0 <= index < 36 or index in descriptors or len(args.split()) > 32:
+        if not 0 <= index < 64 or index in descriptors or len(args.split()) > 32:
             raise ValueError(f"Invalid stream helper {index}")
         for key, text in (("op", plain), ("vec", simd)):
             if not text:

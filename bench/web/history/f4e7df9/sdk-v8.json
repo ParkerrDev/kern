@@ -1,0 +1,167 @@
+{
+  "machine": "x86_64",
+  "node": "v26.14.0",
+  "v8": "14.6.202.34-node.58",
+  "runs": {
+    "a1c4c40": {
+      "count-vector.wasm": {
+        "sha256": "358376281da47f7334d0931e9e0ffdb1eaf0337c059e91d160d3a99f580098f2",
+        "functions": 6,
+        "instruction_bytes": 4628,
+        "no_inlining": 3956
+      },
+      "count.wasm": {
+        "sha256": "25e5a5f4e59842915aa45bcd25f4dc1ba44dc59de1b556d5896a45663d074628",
+        "functions": 6,
+        "instruction_bytes": 3380,
+        "no_inlining": 2708
+      },
+      "linecount-chunks-vector.wasm": {
+        "sha256": "bb4efc087406c2bc6a76c92c83558c3e17562221ae4a7a1f2ecb85dbbd58ba41",
+        "functions": 7,
+        "instruction_bytes": 5032,
+        "no_inlining": 4044
+      },
+      "linecount-chunks.wasm": {
+        "sha256": "6579920d367fd773e952183049fb0f17058b883a4297147b44bf2aa8d8c6dd30",
+        "functions": 7,
+        "instruction_bytes": 3784,
+        "no_inlining": 2796
+      },
+      "normalize-chunks.wasm": {
+        "sha256": "d813bf9c7056345a1ac7dc13855b85254659395dc4ed6ae2708b74bf4bc60964",
+        "functions": 7,
+        "instruction_bytes": 2808,
+        "no_inlining": 2148
+      },
+      "paint-compact.wasm": {
+        "sha256": "df727222083eb7744f5df72e41c8c9b70aa71c3d2f6c76cd7a4ddda1a6c8e967",
+        "functions": 150,
+        "instruction_bytes": 208852,
+        "no_inlining": 123044
+      },
+      "paint.wasm": {
+        "sha256": "51ea9065152dc0cd6de7a4c7d3dc599855323c51b23c2f54e0e79aa7d4f335a7",
+        "functions": 150,
+        "instruction_bytes": 208924,
+        "no_inlining": 123044
+      },
+      "ripples.wasm": {
+        "sha256": "90da61b87b9675a35565532f9f6c3fcaa2272b0c17122be5784458d573d78274",
+        "functions": 3,
+        "instruction_bytes": 1092,
+        "no_inlining": 1092
+      },
+      "utf8-chunks-vector.wasm": {
+        "sha256": "0cd2fd005e8580f60d804e04e92d30f7a65a9a37273853f85a084369a3b08d93",
+        "functions": 9,
+        "instruction_bytes": 5868,
+        "no_inlining": 3468
+      },
+      "utf8-chunks.wasm": {
+        "sha256": "e28d216d238daf17fe2230b19cfac1be8c0f707bd31763078e2768fd93182c63",
+        "functions": 9,
+        "instruction_bytes": 5832,
+        "no_inlining": 3432
+      },
+      "utf8-vector.wasm": {
+        "sha256": "b2e57372ffecc7b0524d2bf14e52bace1b95d0014afc01f7ad7e2134ad23cacb",
+        "functions": 9,
+        "instruction_bytes": 5184,
+        "no_inlining": 3396
+      },
+      "utf8.wasm": {
+        "sha256": "6fc9ac9ae1eb26bc919258d020ded377c29c1237117a13613b3d5815b29f31a8",
+        "functions": 9,
+        "instruction_bytes": 5148,
+        "no_inlining": 3360
+      }
+    },
+    "current": {
+      "colors.wasm": {
+        "sha256": "c9bea83349b84a2633f0acb24cc1abc0006cf0da5bf1520b209880def5e90212",
+        "functions": 4,
+        "instruction_bytes": 420,
+        "no_inlining": 496
+      },
+      "count-vector.wasm": {
+        "sha256": "3334ffc971871483b168f27681114f85b4aab4cf25c5d9899a0887b657b55864",
+        "functions": 5,
+        "instruction_bytes": 4360,
+        "no_inlining": 3692
+      },
+      "count.wasm": {
+        "sha256": "28ea9d76837905558f119a60b885ed35b16b726d1f7d9a205e72ea5eb7d03b86",
+        "functions": 5,
+        "instruction_bytes": 3092,
+        "no_inlining": 2424
+      },
+      "linecount-chunks-vector.wasm": {
+        "sha256": "e3606967bef31ca5ae706d28168639d28bf3e18962109ba2a3a95634bd8f2ed2",
+        "functions": 6,
+        "instruction_bytes": 4768,
+        "no_inlining": 3784
+      },
+      "linecount-chunks.wasm": {
+        "sha256": "71916e7702282bbfc523adb5d4e07eff28f123e7197fd76ec22136b18cc5040d",
+        "functions": 6,
+        "instruction_bytes": 3500,
+        "no_inlining": 2516
+      },
+      "normalize-chunks-vector.wasm": {
+        "sha256": "e14333e292c165b4f4cfc85661734715e119b34a93f77555e2ec0b55993b0235",
+        "functions": 8,
+        "instruction_bytes": 7804,
+        "no_inlining": 5260
+      },
+      "normalize-chunks.wasm": {
+        "sha256": "9be27792e767e94acc6b4e22950d4665ab104d4f9347303a7374197d771cd776",
+        "functions": 8,
+        "instruction_bytes": 5760,
+        "no_inlining": 3616
+      },
+      "paint-compact.wasm": {
+        "sha256": "a58e1d0d1cff4d3d33149f886f5bec7a9fffac6fe79a58f2695169b53e146d55",
+        "functions": 150,
+        "instruction_bytes": 208252,
+        "no_inlining": 121316
+      },
+      "paint.wasm": {
+        "sha256": "db37fd29276f4118e3c825a31506f889a7170d5b6c71e4fcf2b3f6f7ec40d54f",
+        "functions": 150,
+        "instruction_bytes": 208256,
+        "no_inlining": 121316
+      },
+      "ripples.wasm": {
+        "sha256": "90da61b87b9675a35565532f9f6c3fcaa2272b0c17122be5784458d573d78274",
+        "functions": 3,
+        "instruction_bytes": 1092,
+        "no_inlining": 1092
+      },
+      "utf8-chunks-vector.wasm": {
+        "sha256": "0ee9db5686f2a0406502d083a11b30be29c278da8b839896ba6f669f0be5e4dc",
+        "functions": 8,
+        "instruction_bytes": 5552,
+        "no_inlining": 3148
+      },
+      "utf8-chunks.wasm": {
+        "sha256": "4795ab64cfa38081e4e0b03384a3efef3678163e92fa9312aced31265fcbb33c",
+        "functions": 8,
+        "instruction_bytes": 5516,
+        "no_inlining": 3112
+      },
+      "utf8-vector.wasm": {
+        "sha256": "c421da85bc3f09156bcb22645c03d105934776e5d1fa0be5a713d27f895f7dec",
+        "functions": 8,
+        "instruction_bytes": 5408,
+        "no_inlining": 3076
+      },
+      "utf8.wasm": {
+        "sha256": "949eb083bced8cc11da17a9a65ef25824620710dc93edfde7452612ff71f3aab",
+        "functions": 8,
+        "instruction_bytes": 5372,
+        "no_inlining": 3040
+      }
+    }
+  }
+}

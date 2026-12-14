@@ -109,16 +109,16 @@
         "no_inlining": 2516
       },
       "normalize-chunks-vector.wasm": {
-        "sha256": "e14333e292c165b4f4cfc85661734715e119b34a93f77555e2ec0b55993b0235",
-        "functions": 8,
-        "instruction_bytes": 7804,
-        "no_inlining": 5260
+        "sha256": "2451b5032baf5490524b7599fd8bf143146444d8a850bc4771ceecefa2c07f56",
+        "functions": 7,
+        "instruction_bytes": 4808,
+        "no_inlining": 3676
       },
       "normalize-chunks.wasm": {
-        "sha256": "9be27792e767e94acc6b4e22950d4665ab104d4f9347303a7374197d771cd776",
-        "functions": 8,
-        "instruction_bytes": 5760,
-        "no_inlining": 3616
+        "sha256": "8d58fc46f2605ee6aee684ec99430184a82d14e38a9ac1dfbf5cc3eea706360d",
+        "functions": 7,
+        "instruction_bytes": 4496,
+        "no_inlining": 2672
       },
       "paint-compact.wasm": {
         "sha256": "a58e1d0d1cff4d3d33149f886f5bec7a9fffac6fe79a58f2695169b53e146d55",

@@ -10,7 +10,8 @@ ws_last_list: .quad 0
 ws_first: .quad 0
 ws_last: .quad 0
 ws_needed: .quad 0
-ws_indices: .skip 36*4
+ws_indices: .skip (TA_DROPBEFORE+1)*4
+ws_pack_table: .quad 0
 ws_vectors: .quad 0
 ws_errors: .quad 0
 ws_return_end: .quad 0
@@ -142,7 +143,7 @@ w_stream_adapter:
     cmp r10,[rbx+F_COUNT]
     jbe ws_short_count
 .Lws_generic:
-    cmp rax,35
+    cmp rax,TA_DROPBEFORE
     ja stream_policy
     bts qword ptr [ws_needed],rax
     mov rcx,[ws_last]
@@ -245,7 +246,7 @@ ws_publish_body:
     mov al,0x10
     call w_byte
     movzx eax,byte ptr [r9]
-    cmp eax,35
+    cmp eax,TA_DROPBEFORE
     ja stream_policy
     mov eax,[ws_indices+rax*4]
     call w_unsigned
@@ -275,6 +276,19 @@ ws_seal_index:
 
 w_stream_finish:
     save
+    # Place the SIMD shuffle controls after all task lists. Global 4
+    # points just beyond this table, even for direct-input chunks.
+    cmp qword ptr [w_simd],0
+    je 1f
+    bt qword ptr [ws_needed],TA_DROPBEFORE
+    jnc 1f
+    add qword ptr [ws_table_bytes],ws_pack_size
+    mov rax,[t_bytes]
+    add rax,[ws_table_bytes]
+    cmp rax,536870912
+    ja large
+    mov qword ptr [ws_pack_table],1
+1:
     mov rdi,[code_end]
     mov r15,[w_count]
     ws_begin 2,1
@@ -503,14 +517,16 @@ ws_init_tables:
     wb 0xfc,8,0,0,0xfc,9,0
 1:  ret
 ws_data:
-    mov rbx,[used_lists]
-    test rbx,rbx
-    jz 2f
+    cmp qword ptr [ws_table_bytes],0
+    je 2f
     wb 11
     w_open
     wb 1,1
     mov rax,[ws_table_bytes]
     call w_unsigned
+    mov rbx,[used_lists]
+    test rbx,rbx
+    jz 3f
 1:  mov rcx,[rbx+F_COUNT]
     shl rcx,3
     lea rsi,[rbx+F_TYPES]
@@ -518,7 +534,12 @@ ws_data:
     mov rbx,[rbx+LIST_LINK]
     test rbx,rbx
     jnz 1b
-    w_close
+3:  cmp qword ptr [ws_pack_table],0
+    je 4f
+    mov esi,offset ws_pack
+    mov ecx,ws_pack_size
+    call w_copy
+4:  w_close
 2:  ret
 
 w_task_return:

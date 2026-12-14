@@ -798,6 +798,38 @@ tx_countbyte:
     ret
 tx_countbyte_end:
 
+# Check both byte keys and the entire slice before modifying any byte.
+# Reads stay ahead of writes. Clear only the unused suffix of the slice.
+tx_dropbefore:
+    tx_byte_range 6f
+    cmp r9,255
+    ja 6f
+    add rdi,rdx
+    xor eax,eax
+    xor edx,edx
+1:  cmp rdx,rcx
+    jae 4f
+    movzx esi,byte ptr [rdi+rdx]
+    inc rdx
+    cmp sil,r8b
+    jne 3f
+    cmp rdx,rcx
+    jae 3f
+    cmp [rdi+rdx],r9b
+    je 1b
+3:  mov [rdi+rax],sil
+    inc rax
+    jmp 1b
+4:  cmp rdx,rax
+    jbe 5f
+    dec rdx
+    mov byte ptr [rdi+rdx],0
+    jmp 4b
+5:  ret
+6:  mov rax,-1
+    ret
+tx_dropbefore_end:
+
 # Two independent (base, capacity, start, count) slices. rdx is the
 # exclusive end of legal candidate starts. Every vector lane fits the
 # complete needle. Test first, middle and final bytes together, then

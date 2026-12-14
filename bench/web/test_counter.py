@@ -89,13 +89,13 @@ class CounterTests(unittest.TestCase):
     def test_conversion_history(self):
         runs = [read(normalize_report.HISTORY + f"normalize-{mode}.json")
                 for mode in ("forward", "reverse")]
-        normalize_report.validate(runs, archive=True)
+        normalize_report.validate(runs, revision=normalize_report.OLD)
         with self.assertRaises(ValueError):
             normalize_report.validate(runs)
         for run in runs:
             run["modules"]["Kern SIMD"]["sha256"] = "0" * 64
         with self.assertRaises(ValueError):
-            normalize_report.validate(runs, archive=True)
+            normalize_report.validate(runs, revision=normalize_report.OLD)
 
     def test_conversion_controls(self):
         reference = read("normalize-forward.json")

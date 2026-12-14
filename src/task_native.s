@@ -19,6 +19,7 @@ t_findbyte: .quad 0
 t_dispatch: .quad 0
 t_rfindbyte: .quad 0
 t_countbyte: .quad 0
+t_dropbefore: .quad 0
 t_findbytes: .quad 0
 t_cmpbytes: .quad 0
 t_sadbytes: .quad 0
@@ -496,6 +497,8 @@ t_adapter:
 5:  pop rdi
     cmp edi,T_COPYROWS
     je .Ladapter_copyrows
+    cmp edi,TA_DROPBEFORE
+    je .Ladapter_dropbefore
     cmp qword ptr [stream_mode],0
     je .Ladapter_regular
     cmp edi,16
@@ -700,6 +703,7 @@ byte_helper copyrows,TCOPYBYTES
 byte_helper findbyte,TFINDBYTE,.Ladapter_check,1
 byte_helper rfindbyte,TRFINDBYTE
 byte_helper countbyte,TCOUNTBYTE
+byte_helper dropbefore,TDROPBEFORE
 byte_helper findbytes,TFINDBYTES
 # No address or count is live across evaluation of a task expression.
 # Only the modifying operations need the declared capacity.

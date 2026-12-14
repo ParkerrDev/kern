@@ -381,6 +381,39 @@ op_TCOUNTBYTE:
 5:  mov x0,#-1
     ret
 
+// Test adjacency in the original slice. The output never overtakes
+// the input, including runs where both keys are the same byte.
+op_TDROPBEFORE:
+    ta_byte_range 6f
+    cmp x5,#255
+    b.hi 6f
+    add x0,x0,x2
+    mov x1,#0
+    mov x2,#0
+1:  cmp x2,x3
+    b.hs 4f
+    ldrb w6,[x0,x2]
+    add x2,x2,#1
+    cmp w6,w4
+    b.ne 3f
+    cmp x2,x3
+    b.hs 3f
+    ldrb w7,[x0,x2]
+    cmp w7,w5
+    b.eq 1b
+3:  strb w6,[x0,x1]
+    add x1,x1,#1
+    b 1b
+4:  cmp x2,x1
+    b.ls 5f
+    sub x2,x2,#1
+    strb wzr,[x0,x2]
+    b 4b
+5:  mov x0,x1
+    ret
+6:  mov x0,#-1
+    ret
+
 // Validate both slices, even for a zero-width or oversize needle.
 // Check eight possible starts per word, then verify in forward order.
 op_TFINDBYTES:

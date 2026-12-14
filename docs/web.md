@@ -329,11 +329,14 @@ The compiler includes only the helpers a task calls. Every operation validates t
 | `utf8` | Absolute end of the valid prefix. Optional SIMD for ASCII blocks. |
 | `wrap_sum64` | Modular little-endian sum. Optional SIMD. |
 | `findbytes` | First matching byte sequence. Optional SIMD. |
+| `dropbefore` | Remove the first byte of each matching pair in place. Optional SIMD. |
 | `copybytes` | Overlap-safe copying. |
 | `parse64`, `sum64` | Checked decimal parsing and signed reduction. `try let` handles format and overflow errors. Invalid slices trap. |
 | `putnum`, `number`, `byte` | Format into a buffer or write decimal numbers and bytes to descriptor 1. |
 
 Stream `--simd` requires at least one vector operation. An unsupported request fails with E08. Vector loads support unaligned inputs. The [counter](../bench/web/count.kn) uses the same source for both variants. The [helper definitions](../tools/wasm_ops.py) compile to a checked-in include, so ordinary builds need no external Wasm tools. Run `python3 tools/wasm_ops.py --check` with WABT to reproduce it.
+
+Use `let kept=dropbefore(input,0,n,13,10);` to convert CRLF pairs within a single slice. Only the first `kept` bytes hold the result. The operation clears the vacated bytes. A final CR needs the next chunk, so the [streaming example](../examples/normalize.kn) holds it back before calling the helper. The SIMD version reserves 2,048 bytes of the 512 MiB storage budget for a shared shuffle table. [Differential tests](../tests/wasm_dropbefore.mjs) check complete buffers, equal keys, invalid inputs and table initialization.
 
 With `--simd`, `findbytes` tests the endpoints of 16 possible matches together. For two-byte patterns with at least 64 possible starts, the loop tests four groups in order and stops at the first matching group. For longer patterns it checks interior bytes before accepting a match. The scalar tail handles fewer than 16 candidates. Both slices must be valid even for an empty pattern, which matches at the starting offset. [Tests](../tests/wasm_findbytes.mjs) cover overlapping slices, alignment and failures. The [Lean model](../proofs/WasmChunks.lean) checks the load bounds and the converter’s chunk boundary rule.
 

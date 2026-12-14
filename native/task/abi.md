@@ -295,6 +295,15 @@ For longer inputs, round the left cursor down from the end of the equal 128-byte
 
 On AArch64, test the first eight bytes when available, then filter 64-byte groups with NEON. Resolve a differing group or remainder eight bytes at a time. REV gives the earliest byte the highest significance. Fewer than eight remaining bytes use individual loads.
 
+## Adjacent byte removal
+
+The `dropbefore` leaf takes (base, capacity, start, length, first, second)
+in the first six integer argument registers. It returns -1 for a bad slice
+or a non-byte key before any store. On success it returns the retained
+byte count. The input cursor advances by one per test, including a match.
+The output cursor advances only for a retained byte. A final pass clears
+the vacated suffix without writing beyond the selected slice.
+
 ## Forward byte search
 
 The separate `findbyte` leaf takes (base, capacity, start, length, key)

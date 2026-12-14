@@ -12,7 +12,7 @@ from normalize import HERE, OLD, ROUNDS, SRC, fingerprints, payload
 
 COPIES = {"new A": "Kern SIMD", "old A": OLD, "old B": OLD, "new B": "Kern SIMD"}
 ENGINES = ("firefox", "webkit")
-CASES = {"binary": 16, "dense": 8}
+CASES = {"binary": 16, "dense": 32}
 
 
 def sources():

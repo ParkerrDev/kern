@@ -177,4 +177,46 @@ theorem finishLines (p : Bool) (xs : List UInt8) :
       simp [held]
     · simp [h, held]
 
+/- The last lane of a group tests the first byte of the next group.
+   Each decision reads the original successor, even for equal keys. -/
+def pack (x y : UInt8) (after : Option UInt8) : List UInt8 → List UInt8
+  | [] => []
+  | b :: bs =>
+    (if b = x ∧ (bs.head?.or after) = some y then [] else [b]) ++ pack x y after bs
+
+theorem packAppend (x y : UInt8) (after : Option UInt8) (left right : List UInt8) :
+    pack x y after (left ++ right) =
+      pack x y (right.head?.or after) left ++ pack x y after right := by
+  induction left with
+  | nil => simp [pack]
+  | cons b bs ih =>
+    simp only [List.cons_append, pack, ih, List.append_assoc]
+    cases bs <;> simp
+
+theorem packLength (x y : UInt8) (after : Option UInt8) (xs : List UInt8) :
+    (pack x y after xs).length ≤ xs.length := by
+  induction xs with
+  | nil => simp [pack]
+  | cons b bs ih =>
+    simp only [pack, List.length_append, List.length_cons]
+    split <;> simp <;> omega
+
+theorem packLines (xs : List UInt8) : pack 13 10 none xs = normalize xs := by
+  induction xs with
+  | nil => rfl
+  | cons b bs ih => cases bs <;> simp_all [pack, normalize]
+
+/- Each half stores eight physical bytes but advances only by its
+   retained count. Neither store reaches the next unread byte. -/
+theorem packBounds (dst src stop low high : Nat) (behind : dst ≤ src)
+    (room : src + 17 ≤ stop) (lo : low ≤ 8) (hi : high ≤ 8) :
+    dst + 8 ≤ src + 16 ∧ dst + low + 8 ≤ src + 16 ∧
+    dst + low + high ≤ src + 16 ∧ src + 16 < stop := by
+  omega
+
+theorem controlBounds (tables storage mask : Nat)
+    (space : storage + 2048 ≤ tables) (byte : mask < 256) :
+    storage ≤ tables - 2048 + mask * 8 ∧ tables - 2048 + mask * 8 + 8 ≤ tables := by
+  omega
+
 end WasmChunks

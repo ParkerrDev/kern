@@ -371,6 +371,8 @@ t_atom:
     je .Lta_id
     cmp r12,NUM
     je .Lta_num
+    cmp r12,T_DROPBEFORE
+    je .Lta_builtin
     cmp r12,T_SADBYTES
     je .Lta_builtin
     cmp r12,T_GET32S
@@ -804,6 +806,9 @@ t_user:
 # buffer, b needs a writable byte buffer, w needs writable words.
 # Only explicit read operands may accept a shared borrow.
 .section .rodata
+# Adapter slot 8 is reserved for ignorepipe during task startup.
+.equ TB_DROPBEFORE,52
+.equ TA_DROPBEFORE,TB_DROPBEFORE+1
 t_args:
     .asciz ""
     .asciz "ib"
@@ -857,6 +862,7 @@ t_args:
     .asciz "qbvrii"                # json(rows,text,cursor,src,start,n)
     .asciz "qbvrii"                # jsonmap(rows,text,cursor,src,start,n)
     .asciz "bipir"                 # jsonwrite(out,at,rows,row,text)
+    .asciz "biiii"                 # dropbefore(buf,start,n,value,next)
 .text
 t_builtin:
     save
@@ -910,6 +916,11 @@ t_try_builtin:
     call t_fs_init
 .Ltb_start:
     mov r12,[tok]
+    cmp r12,T_DROPBEFORE
+    jne 1f
+    mov r12d,TB_DROPBEFORE
+    jmp .Ltb_signature
+1:
     cmp qword ptr [wasm_target],0
     je 4f
     cmp r12,T_READ
@@ -1042,7 +1053,9 @@ t_try_builtin:
     jmp 7f
 8:
     sub r12,T_ARGC
-7:  mov r13,offset t_args
+7:
+.Ltb_signature:
+    mov r13,offset t_args
     mov rcx,r12
 1:  test rcx,rcx
     jz 3f
@@ -1121,6 +1134,8 @@ t_try_builtin:
     je task_overlap
     error "E74 radix64 requires distinct output and work buffers"
 .Ltb_kind:
+    cmp r12,TB_DROPBEFORE
+    je 1f
     cmp r12,49
     jb 1f
     call t_json_operand
@@ -1184,8 +1199,11 @@ t_try_builtin:
     jmp .Ltb_write
 .Ltb_end:
     want 41
+    cmp r12,TB_DROPBEFORE
+    je .Ltb_adapter
     cmp r12,49
     jae .Ltb_record_json
+.Ltb_adapter:
     mov rdi,r12
     cmp rdi,8
     jb 1f

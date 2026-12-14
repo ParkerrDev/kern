@@ -11,6 +11,10 @@ from normalize import BASELINE, CASES, ENGINES, HERE, LABELS, OLD, ROUNDS, edges
 
 ALL = (*LABELS, "JavaScript")
 FIRST = "4118124"
+PAIR = "c43dc7b"
+EARLY_CASES = {**CASES, "dense": 2}
+PAIR_BUILDER = "22a23cdb1735c0f47648fa7b9f012485019ae5e65b249b461008310d56f99830"
+PAIR_CONTROL = "399349e5aa577954c551f9c963a14ff014e7a17d0312d5c72a5add10072f8cb3"
 HISTORY = f"history/{OLD}/"
 # Hash of the original build script at c43dc7b. The harness and peers are unchanged.
 FIRST_BUILDER = "51ee187be6aabce2a855a65a088cd12c12ebe4577ac369abd68efd3a5501cae9"
@@ -80,9 +84,9 @@ def check_engine(engine, schedule, version, labels, cases=CASES):
                 raise ValueError("Invalid elapsed time")
 
 
-def check_modules(modules, rebuilt, labels, archive):
-    prefix = HISTORY if archive else ""
-    baseline = FIRST if archive else OLD
+def check_modules(modules, rebuilt, labels, revision):
+    prefix = f"history/{revision}/" if revision else ""
+    baseline = labels[2]
     native = read(prefix + "normalize-v8.json")
     sdk_code = read(prefix + "sdk-v8.json")
     old_code = read(f"history/{baseline}/sdk-v8.json")
@@ -106,7 +110,7 @@ def check_modules(modules, rebuilt, labels, archive):
             raise ValueError("Rebuilt converter differs from timing input")
         if name not in labels[:3]:
             continue
-        if row["simd"] is not (name in ("Kern SIMD", OLD)):
+        if row["simd"] is not (name == "Kern SIMD" or (name == baseline and baseline != FIRST)):
             raise ValueError("Unexpected Kern SIMD variant")
         file = "normalize-chunks" + ("-vector" if row["simd"] else "") + ".wasm"
         record = (prior if name == baseline else sdk)[file]
@@ -116,31 +120,43 @@ def check_modules(modules, rebuilt, labels, archive):
             raise ValueError("Converter differs from SDK")
 
 
-def validate(runs, rebuilt=False, *, archive=False):
+def sources_at(revision):
+    sources = fingerprints()
+    if revision:
+        sources.pop(str(BASELINE))
+        source = SRC / HISTORY / "normalize.kn"
+        sources["examples/normalize.kn"] = identity(source.read_bytes())["sha256"]
+        if revision == PAIR:
+            sources[str(SRC / "normalize.py")] = FIRST_BUILDER
+            baseline = SRC / "history" / FIRST / "normalize.kn"
+        else:
+            sources[str(SRC / "normalize.py")] = PAIR_BUILDER
+            baseline = SRC / "history" / PAIR / "normalize.wat"
+        sources[str(baseline)] = identity(baseline.read_bytes())["sha256"]
+    return sources
+
+
+def validate(runs, rebuilt=False, *, revision=None):
     if len(runs) != 2:
         raise ValueError("Expected both conversion schedules")
-    labels = tuple(FIRST if archive and k == OLD else k for k in ALL)
-    check_modules(runs[0]["modules"], rebuilt, labels[:-1], archive)
+    baseline = {None: OLD, OLD: PAIR, PAIR: FIRST}[revision]
+    cases = EARLY_CASES if revision else CASES
+    labels = tuple(baseline if k == OLD else k for k in ALL)
+    check_modules(runs[0]["modules"], rebuilt, labels[:-1], revision)
     prior = read("records-normal.json")
     versions = prior["versions"].copy()
-    sources = fingerprints()
-    if archive:
-        # The first comparison built the older scalar program from Kern.
-        # The new comparison assembles the exact previous SIMD module.
+    sources = sources_at(revision)
+    if revision == PAIR:
         versions.pop("wat2wasm")
-        sources.pop(str(BASELINE))
-        sources[str(SRC / "normalize.py")] = FIRST_BUILDER
-        source = SRC / "history" / FIRST / "normalize.kn"
-        sources[str(source)] = identity(source.read_bytes())["sha256"]
     for i, run in enumerate(runs):
         if run["sources"] != sources or run["modules"] != runs[0]["modules"]:
             raise ValueError("Changed source or unmatched modules")
         if run["versions"] != versions or run["reverse"] is not bool(i):
             raise ValueError("Changed toolchain or direction")
         check_host(run, i, ENGINES)
-        schedule = order(i, labels)
+        schedule = order(i, labels, cases)
         for name, engine in run["engines"].items():
-            check_engine(engine, schedule, prior["engines"][name]["literal"]["version"], labels)
+            check_engine(engine, schedule, prior["engines"][name]["literal"]["version"], labels, cases)
 
 
 def check_host(run, reverse, engines):
@@ -152,18 +168,21 @@ def check_host(run, reverse, engines):
         raise ValueError("Unexpected conversion engine order")
 
 
-def check_control(run, reference, reverse):
+def check_control(run, reference, reverse, *, archive=False):
+    sources = {**sources_at(OLD), "normalize_control.py": PAIR_CONTROL} if archive else control.sources()
+    copies = {k: PAIR if archive and v == OLD else v for k, v in control.COPIES.items()}
+    cases = {**control.CASES, "dense": 8} if archive else control.CASES
     check_host(run, reverse, control.ENGINES)
-    if (run["reverse"] is not reverse or run["sources"] != control.sources()
-            or run["copies"] != control.COPIES or set(run["modules"]) != set(control.COPIES.values())):
+    if (run["reverse"] is not reverse or run["sources"] != sources
+            or run["copies"] != copies or set(run["modules"]) != set(copies.values())):
         raise ValueError("Changed normalization control")
     for name, row in run["modules"].items():
         if row != {k: reference["modules"][name][k] for k in ("bytes", "sha256")}:
             raise ValueError("Unexpected normalization binary")
     labels = tuple(control.COPIES)
-    schedule = order(reverse, labels, control.CASES)
+    schedule = order(reverse, labels, cases)
     for name, engine in run["engines"].items():
-        check_engine(engine, schedule, reference["engines"][name]["version"], labels, control.CASES)
+        check_engine(engine, schedule, reference["engines"][name]["version"], labels, cases)
 
 
 def control_table(table, runtimes, reference):
@@ -188,16 +207,21 @@ def compare(times):
 
 def tables(table, runtimes, rebuilt=False):
     paths = ("normalize-forward.json", "normalize-reverse.json")
+    earlier = [read(f"history/{PAIR}/" + name) for name in paths]
     previous = [read(HISTORY + name) for name in paths]
-    validate(previous, archive=True)
     runs = [read(name) for name in paths]
-    for label in LABELS:
-        if label == "Kern SIMD":
-            continue
-        earlier = "Kern SIMD" if label == OLD else label
-        if runs[0]["modules"][label] != previous[0]["modules"][earlier]:
-            raise ValueError(f"Changed comparison module {label}")
+    validate(earlier, revision=PAIR)
+    validate(previous, revision=OLD)
     validate(runs, rebuilt)
+    for i, direction in enumerate(("forward", "reverse")):
+        check_control(read(HISTORY + f"normalize-control-{direction}.json"), previous[0], bool(i), archive=True)
+    for old, new, baseline in ((earlier, previous, PAIR), (previous, runs, OLD)):
+        for label in ("Kern SIMD", *LABELS[3:]):
+            key = baseline if label == "Kern SIMD" else label
+            if old[0]["modules"][label] != new[0]["modules"][key]:
+                raise ValueError(f"Changed comparison module {label}")
+    if earlier[0]["modules"]["Kern"] != previous[0]["modules"]["Kern"]:
+        raise ValueError("Unexpected scalar change during pair search optimization")
     yield "## Streaming line endings"
     yield ("Milliseconds from a compiled module to the last owned output. Each cell is a median of "
            f"22 complete conversions. The previous SIMD version is `{OLD}`. "

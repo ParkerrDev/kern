@@ -123,8 +123,9 @@
 .equ T_JSONWRITE,397
 .equ T_GET32S,398
 .equ T_COPYROWS,399
-.equ T_GLOBAL,400
-.equ T_RECORD,401
+.equ T_DROPBEFORE,400
+.equ T_GLOBAL,401
+.equ T_RECORD,402
 .equ UWORD,2
 .equ F32,3
 .equ F64,4
@@ -190,6 +191,7 @@ keywords:
     keyword DEF,def
     keyword T_DIR,dir
     keyword T_DIRMETA,dirmeta
+    keyword T_DROPBEFORE,dropbefore
     .byte 0
 .Lkeys_e:
     keyword ELSE,else
