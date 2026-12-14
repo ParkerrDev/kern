@@ -15,15 +15,15 @@ async function initialize(module) {
   })
 }
 
-function invoke(action, name, number, args) {
+function invoke(action, name, kind, args) {
   const key = action + ':' + name
   let fn = bindings.get(key)
   if (!fn) {
     const arity = library.instance.exports[name]?.length
     if (action === 'run') {
-      fn = (number ? library.bindI32 : library.bind)(name, arity)
+      fn = library['bind' + kind](name, arity)
     } else if (action === 'map') {
-      const batch = (number ? library.bindMapI32 : library.bindMap)(name, arity)
+      const batch = library['bindMap' + kind](name, arity)
       fn = (rows, count) => mapWorkerRows(batch, arity, rows, count)
     } else {
       throw new TypeError('Unknown Kern library operation')
@@ -33,9 +33,9 @@ function invoke(action, name, number, args) {
   return fn(...args)
 }
 
-async function receive({ id, action, name, number, args }) {
+async function receive({ id, action, name, kind, args }) {
   try {
-    const result = action === 'load' ? await initialize(args[0]) : invoke(action, name, number, args)
+    const result = action === 'load' ? await initialize(args[0]) : invoke(action, name, kind, args)
     port.postMessage({ id, result }, ArrayBuffer.isView(result) ? [result.buffer] : [])
   } catch (error) {
     const kind = error instanceof WebAssembly.RuntimeError ? 'trap' :

@@ -10,6 +10,7 @@ from events_report import check_runs, paired, schedule
 from footprint import ARCHIVE
 from normalize_report import check_host, read
 import pages
+from prior_sdk import before_vectors
 
 
 def builds(names):
@@ -19,11 +20,11 @@ def builds(names):
 
 def validate():
     runs = [read(f"delivery-{side}.json") for side in ("forward", "reverse")]
-    check_runs(runs, delivery.LABELS, COUNT, runs[0], builds(delivery.NAMES), delivery.sources())
+    check_runs(runs, delivery.LABELS, COUNT, runs[0], builds(delivery.NAMES), before_vectors(delivery.sources()))
     with ZipFile(ARCHIVE) as sdk:
         for name in delivery.BINDINGS:
             if (SDK / name).read_bytes() != sdk.read("kern-web/" + name):
-                raise ValueError(f"Measured binding differs from the SDK for {name}")
+                raise ValueError(f"Current binding differs from the SDK for {name}")
     return runs
 
 

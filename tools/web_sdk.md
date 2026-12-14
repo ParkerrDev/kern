@@ -21,6 +21,29 @@ console.log(luma(255, 0, 0)) // 77n
 
 Each binding checks the expected arity and accepts safe integers or signed 64-bit BigInts. Results are BigInts. To rebuild with the Linux compiler and solver, run `kern build colors.kn --target wasm32 --export rgba --export luma --export mix -o colors.wasm`. The helper `channel` stays private.
 
+## Measure distances
+
+The three `vectors` modules compute `sqrt(x*x + y*y)` with f32 or f64 arithmetic. Load the scalar library when task batches are unavailable. The loader automatically selects SIMD when given both batch modules.
+
+```js
+import { loadKernLibrary, supportsKernTaskBatches } from './library.mjs'
+
+const bulk = supportsKernTaskBatches()
+const vectors = await loadKernLibrary(bulk ? {
+  scalar: './vectors-batch.wasm',
+  simd: './vectors-batch-simd.wasm',
+} : './vectors.wasm')
+console.log(vectors.bindF64('length64', 2)(3, 4)) // 5
+if (bulk) {
+  const length = vectors.bindMapF32('length32', 2)
+  console.log(length.map(Float32Array.of(3, 4, 5, 12))) // Float32Array [5, 13]
+}
+```
+
+Use `bindF32` or `bindF64` for Numbers and `bindMapF32` or `bindMapF64` for matching float arrays. Workers accept the same bindings. The f32 entry rounds inputs to single precision. Infinities and NaNs are valid floating-point values. Large coordinates can overflow when squared.
+
+Rebuild with `kern build vectors.kn --target wasm32 --io --export length32:f32 --export length64:f64 -o vectors.wasm`. Add `--batch` for the packed version and `--batch --simd` for vector instructions. Keep the `kern.f32` and `kern.f64` custom sections for the loader.
+
 ## Keep state between calls
 
 Open **kern-rolling.html** offline. Drag the slider or use the arrow keys to change the sample. The chart shows the last 64 values in the same Wasm instance. It embeds `rolling-i32.wasm`. To use its signed 32-bit Number interface in your own code, bind each method once.
@@ -79,7 +102,7 @@ console.log(meter.bindI32('recent', 1)(0)) // 3
 
 `map` returns an independent result. For a method with no arguments, pass an explicit row count, as in `meter.bindMapI32('reset', 0).map(new Int32Array(), 2)`. For ordinary external arrays above 512 KiB of packed rows, the SDK processes whole rows in blocks of at most 128 KiB. The result still holds every row in order. Shared input and views into the instance's own memory use a single full batch.
 
-Use `mapInto` to reuse an output array. Its length sets the row count, including for zero arguments. Use the same signed array type for both arguments.
+Use `mapInto` to reuse an output array. Its length sets the row count, including for zero arguments. Use the same typed array class for both arguments.
 
 ```js
 const pixels = Int32Array.of(255, 0, 0, 0, 0, 255)
@@ -117,7 +140,7 @@ try {
 }
 ```
 
-Bind with `bind`, `bindI32`, `bindMap` or `bindMapI32` as on a local library. A wrong name, arity or width throws when binding. Calls return promises and execute in submission order. Each worker has separate state. Use `job.module` to start another worker without recompiling. Batch tasks require WebAssembly multi-memory.
+Use the same scalar and batch bindings as on a local library, including the floating-point bindings. A wrong name, arity or type throws when binding. Calls return promises and execute in submission order. Each worker has separate state. Use `job.module` to start another worker without recompiling. Batch tasks require WebAssembly multi-memory.
 
 - `map(rows)` snapshots just the supplied view. You can reuse the input immediately.
 - `mapTransferred(rows)` needs a view covering a complete transferable ArrayBuffer. Sending detaches every view of it, even if a later row traps. With one argument per row the worker reuses that buffer for output. For either method, pass an explicit count when mapping a zero-argument export.

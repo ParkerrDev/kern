@@ -330,4 +330,22 @@ theorem packedRows (pages width arity count row : Nat)
   exact ⟨Nat.mul_le_mul_right width outputs,
     Nat.mul_le_mul_right width (Nat.mul_le_mul_right _ current), bytes, by omega⟩
 
+/- w_float_map loads all of a complete group before storing one v128.
+   The end cursors equal those of the scalar tail at its next row.
+   No store reaches the first unread row, including for a unary map. -/
+theorem packedFloatGroup (pages width lanes arity count row : Nat)
+    (pageLimit : pages ≤ 32767)
+    (layout : (width = 4 ∧ lanes = 4) ∨ (width = 8 ∧ lanes = 2))
+    (fields : arity = 1 ∨ arity = 2)
+    (fits : count ≤ (pages * 65536 / width) / max 1 arity)
+    (full : row + lanes ≤ count) :
+    row * width + 16 = (row + lanes) * width ∧
+    row * arity * width + arity * 16 = (row + lanes) * arity * width ∧
+    row * width + 16 ≤ row * arity * width + arity * 16 ∧
+    row * arity * width + arity * 16 ≤ pages * 65536 ∧ pages * 65536 < 2^31 := by
+  have bounds := packedRows pages width arity count (row + lanes - 1)
+    pageLimit (by omega) fits (by omega)
+  rcases layout with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+    rcases fields with rfl | rfl <;> simp at bounds ⊢ <;> omega
+
 end WasmChunks

@@ -2,7 +2,7 @@
 # to remain on the operand stack. No operation can distinguish a NaN's
 # payload until to_bits. Canonicalize there and at raw memory boundaries.
 .bss
-wf_end: .quad 0
+wf_bits_end: .quad 0
 wf_kind: .quad 0
 .section .rodata
 wf_ops:
@@ -34,11 +34,11 @@ w_task_float_left:
 wf_decode:
     # If the previous instruction was the matching bit reinterpretation
     # emitted here, remove the pair. Never search inside immediates.
-    cmp rdi,[wf_end]
+    cmp rdi,[wf_bits_end]
     jne 2f
     cmp r9,[wf_kind]
     jne 2f
-    mov qword ptr [wf_end],0
+    mov qword ptr [wf_bits_end],0
     lea rdi,[rdi+r9-2]
     ret
 2:
@@ -55,7 +55,7 @@ wf_encode:
     jmp 2f
 1:  wb 0xbd
 2:  mov [wf_kind],r9
-    mov [wf_end],rdi
+    mov [wf_bits_end],rdi
     ret
 wf_canonical:
     wt 0x21,0
@@ -147,4 +147,233 @@ w_task_float:
     call w_byte
     ws_trap
     wt 0x20,1
+    ret
+
+# A public, uncalled, straight-line expression may use native parameters
+# throughout. Accept only reads of the declared arguments with their exact
+# decode, same-width nontrapping operators and a single final encode. No
+# private state or callback is reachable, so only check the seal on entry.
+# Do not commit any metadata until the whole typed expression matches.
+wl_float:
+    cmp dword ptr [rbx+12],0
+    jne .Lwl_skip
+    mov r12d,offset image
+    lea rax,[r12+3]
+    cmp r13,rax
+    jb .Lwl_skip
+    cmp byte ptr [r13-1],0x0b
+    jne .Lwl_skip
+    mov r8d,[rbx+8]                # arity and index of the float temporary
+    wb 1,1                         # one local group, one temporary
+    cmp ebp,4
+    jne 1f
+    sub r13,3
+    cmp word ptr [r13],0xadbc      # i32.reinterpret_f32, i64.extend_i32_u
+    jne .Lwl_skip
+    wb 0x7d
+    jmp 2f
+1:  sub r13,2
+    cmp byte ptr [r13],0xbd        # i64.reinterpret_f64
+    jne .Lwl_skip
+    wb 0x7c
+2:  wb 0x23
+    call ws_seal_index
+    ws_trap
+    cmp ebp,4
+    jne 1f
+    wb 0x43,0,0,0xc0,0x7f
+    jmp 2f
+1:  wb 0x44,0,0,0,0,0,0,0xf8,0x7f
+2:  xor r10d,r10d                  # float stack depth, ignoring canonical NaN
+.Lwlf_op:
+    cmp r12,r13
+    je .Lwlf_done
+    ja .Lwl_skip
+    movzx eax,byte ptr [r12]
+    inc r12
+    cmp al,0x20
+    je .Lwlf_read
+    test r10d,r10d
+    jz .Lwl_skip
+    mov edx,eax
+    cmp ebp,4
+    je 1f
+    sub edx,14                    # align f64 opcodes with their f32 counterparts
+1:  cmp edx,0x8c                  # neg
+    je .Lwlf_emit
+    cmp edx,0x91                  # sqrt
+    je .Lwlf_emit
+    sub edx,0x92                  # add, sub, mul, div
+    cmp edx,3
+    ja .Lwl_skip
+    dec r10d
+    jz .Lwl_skip
+.Lwlf_emit:
+    call w_byte
+    jmp .Lwlf_op
+.Lwlf_read:
+    lea rdx,[r12+2]
+    cmp rdx,r13
+    ja .Lwl_skip
+    movzx eax,byte ptr [r12]
+    cmp eax,r8d
+    jae .Lwl_skip
+    cmp ebp,4
+    jne 1f
+    cmp rdx,r13
+    je .Lwl_skip
+    cmp word ptr [r12+1],0xbea7   # i32.wrap_i64, f32.reinterpret_i32
+    jne .Lwl_skip
+    inc rdx
+    jmp 2f
+1:  cmp byte ptr [r12+1],0xbf     # f64.reinterpret_i64
+    jne .Lwl_skip
+2:  mov r12,rdx
+    inc r10d
+    wb 0x20
+    call w_byte
+    jmp .Lwlf_op
+.Lwlf_done:
+    cmp r10d,1
+    jne .Lwl_skip
+    # select(canonical, value, value != value) preserves signed zero,
+    # infinities and subnormals without a round trip through integer bits.
+    mov rax,[w_simd]
+    and rax,[w_batch]
+    jz 1f
+    lea eax,[r8-1]
+    cmp eax,1
+    ja 1f
+    or byte ptr [wl_mode+r14],16   # only unary and binary packed rows
+    inc qword ptr [ws_vectors]
+1:  mov eax,r8d
+    wb 0x22
+    call w_byte
+    .rept 2
+        wb 0x20
+        call w_byte
+    .endr
+    cmp ebp,4
+    jne 1f
+    wb 0x5c
+    add r8d,2*W_ARITIES
+    jmp 2f
+1:  wb 0x62
+    add r8d,3*W_ARITIES
+2:  wb 0x1b,0x0b
+    mov [rbx+8],r8d
+    mov dword ptr [rbx+12],-1     # cached bytes contain the float local group
+    jmp wl_save
+
+# The direct scalar entry has already excluded calls, observable state,
+# faulting conversions and control flow. Each lane evaluates one row in
+# the original order. Load a whole group before storing its 16-byte result.
+# Locals 0..2 are the ordinary scalar tail's count, input and output cursors.
+w_float_map:
+    w_open
+    wb 2,2,0x7f,3,0x7b
+    call w_map_region
+    mov r11d,4
+    cmp r12d,4
+    je 1f
+    mov r11d,2
+1:  wb 0x02,0x40,0x20,0,0x41
+    mov eax,r11d
+    call w_byte
+    wb 0x49,0x0d,0,0x03,0x40
+    wb 0x20,1,0xfd,0,0x44,1,0,0x21,3
+    cmp ebp,2
+    jne 1f
+    wb 0x20,1,0xfd,0,0x44,1,16,0x21,4
+    call w_float_split
+1:  wb 0x20,2
+    call w_float_lanes
+    wb 0xfd,0x0b,0x44,1,0
+    wb 0x20,1,0x41
+    mov eax,ebp
+    shl eax,4
+    call w_byte
+    wb 0x6a,0x21,1,0x20,2,0x41,16,0x6a,0x21,2
+    wb 0x20,0,0x41
+    mov eax,r11d
+    call w_byte
+    wb 0x6b,0x22,0,0x41
+    call w_byte
+    wb 0x4f,0x0d,0,0x0b,0x0b
+    wb 0x20,0,0x45,0x04,0x40,0x0f,0x0b
+    jmp .Lmap_tail
+
+# Deinterleave (x,y) pairs without changing the public row format.
+w_float_split:
+    wb 0x20,3,0x20,4,0xfd,0x0d
+    cmp r12d,4
+    jne 1f
+    wb 0,1,2,3,8,9,10,11,16,17,18,19,24,25,26,27
+    wb 0x21,5,0x20,3,0x20,4,0xfd,0x0d
+    wb 4,5,6,7,12,13,14,15,20,21,22,23,28,29,30,31
+    jmp 2f
+1:  wb 0,1,2,3,4,5,6,7,16,17,18,19,20,21,22,23
+    wb 0x21,5,0x20,3,0x20,4,0xfd,0x0d
+    wb 8,9,10,11,12,13,14,15,24,25,26,27,28,29,30,31
+2:  wb 0x21,4,0x20,5,0x21,3
+    ret
+
+# wl_copy retained the validated scalar entry in the cache. Skip its
+# local group (3), seal check (6) and NaN literal (1 + width), then
+# translate the expression up to the final tee, gets, ne, select and end.
+w_float_lanes:
+    mov rax,r15
+    shl rax,4
+    mov r9,[w_meta+rax]
+    mov r10d,[r9-4]
+    lea r10,[r9+r10-9]
+    lea r9,[r9+r12+10]
+    cmp r12d,4
+    jne 1f
+    wb 0x43,0,0,0xc0,0x7f,0xfd,0x13
+    jmp .Lwfv_next
+1:  wb 0x44,0,0,0,0,0,0,0xf8,0x7f,0xfd,0x14
+.Lwfv_next:
+    cmp r9,r10
+    ja stream_policy
+    je .Lwfv_result
+    movzx eax,byte ptr [r9]
+    inc r9
+    cmp al,0x20
+    je .Lwfv_read
+    cmp r12d,4
+    jne 1f
+    mov r8d,0xe1
+    jmp 2f
+1:  sub eax,14
+    mov r8d,0xed
+2:  cmp eax,0x8c                  # neg
+    je 3f
+    sub eax,0x91                  # sqrt, add, sub, mul, div
+    cmp eax,4
+    ja stream_policy
+    lea r8d,[r8+rax+2]
+3:  wb 0xfd
+    mov eax,r8d
+    call w_unsigned
+    jmp .Lwfv_next
+.Lwfv_read:
+    cmp r9,r10
+    jae stream_policy
+    movzx eax,byte ptr [r9]
+    inc r9
+    cmp eax,ebp
+    jae stream_policy
+    add eax,3
+    wb 0x20
+    call w_byte
+    jmp .Lwfv_next
+.Lwfv_result:
+    wb 0x22,5,0x20,5,0x20,5,0xfd
+    mov eax,0x42
+    cmp r12d,4
+    je 1f
+    mov eax,0x48
+1:  call w_byte
+    wb 0xfd,0x52                  # canonicalize NaN lanes with bitselect
     ret

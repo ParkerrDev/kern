@@ -39,7 +39,8 @@ def verify():
         raise ValueError("SDK identity or size changed")
     old, new = (data[key]["modules"] for key in (BASE, "current"))
     additions = {"normalize-chunks-vector.wasm", "colors.wasm", "rolling.wasm", "rolling-i32.wasm",
-                 "colors-batch.wasm", "rolling-batch.wasm"}
+                 "colors-batch.wasm", "rolling-batch.wasm", "vectors.wasm", "vectors-batch.wasm",
+                 "vectors-batch-simd.wasm"}
     if old.keys() | additions != new.keys():
         raise ValueError("Review the SDK module set")
     return old, new

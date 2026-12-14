@@ -1,0 +1,29 @@
+#ifdef __cplusplus
+extern "C"
+#endif
+int batch@width@(@real@ *items, unsigned count) {
+    if (count > 2097152) return -1;
+    unsigned i = 0;
+    // SIMD
+    for (; i + @lanes@ <= count; i += @lanes@) {
+        const v128_t a = wasm_v128_load(items + 2*i);
+        const v128_t b = wasm_v128_load(items + 2*i + @lanes@);
+        const v128_t x = wasm_i@width@x@lanes@_shuffle(a, b, @even@);
+        const v128_t y = wasm_i@width@x@lanes@_shuffle(a, b, @odd@);
+        const v128_t xx = wasm_@vec@_mul(x, x);
+        const v128_t yy = wasm_@vec@_mul(y, y);
+        const v128_t value = wasm_@vec@_sqrt(wasm_@vec@_add(xx, yy));
+        const v128_t nan = wasm_@vec@_splat(__builtin_nan@suffix@(""));
+        wasm_v128_store(items + i, wasm_v128_bitselect(nan, value, wasm_@vec@_ne(value, value)));
+    }
+    // Tail
+    for (; i < count; ++i) {
+        const @real@ x = items[2*i], y = items[2*i+1];
+        const @real@ value = __builtin_sqrt@suffix@(x*x + y*y);
+        __UINT@width@_TYPE__ bits;
+        __builtin_memcpy(&bits, &value, sizeof bits);
+        if ((bits & @mask@) > @inf@) bits = @nan@;
+        __builtin_memcpy(items+i, &bits, sizeof bits);
+    }
+    return 0;
+}

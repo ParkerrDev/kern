@@ -34,20 +34,26 @@ def compile_examples(work):
     files = {"ripples.kn": (ROOT / "docs/web/ripples.kn").read_bytes(),
              "ripples.wasm": (BUILD / "ripples.wasm").read_bytes(),
              "kern-web.html": web_demo.bundle().encode()}
-    for name, methods in (("colors", ("rgba", "luma", "mix")), ("rolling", ("push", "recent", "reset"))):
+    for name, methods in (("colors", ("rgba", "luma", "mix")), ("rolling", ("push", "recent", "reset")),
+                          ("vectors", ("length32:f32", "length64:f64"))):
         source = ROOT / "docs/web" / (name + ".kn")
         files[source.name] = source.read_bytes()
-        flags = ["--io"] if name == "rolling" else []
+        flags = [] if name == "colors" else ["--io"]
         variants = {"": methods}
         if name == "rolling":
             variants["-i32"] = tuple(method + ":i32" for method in methods)
             variants["-batch"] = variants["-i32"]
-        else:
+        elif name == "colors":
             variants["-batch"] = ("rgba", "luma:i32", "mix:i32")
+        else:
+            variants["-batch"] = methods
+            variants["-batch-simd"] = methods
         for suffix, names in variants.items():
             library = work / (name + suffix + ".wasm")
             exports = [arg for method in names for arg in ("--export", method)]
-            batch = ["--batch"] if suffix == "-batch" else []
+            batch = ["--batch"] if suffix.startswith("-batch") else []
+            if suffix.endswith("-simd"):
+                batch.append("--simd")
             subprocess.run([ROOT / "kern", "build", source, "--target", "wasm32",
                             *flags, *batch, *exports, "-o", library], cwd=ROOT, check=True, timeout=30)
             files[library.name] = library.read_bytes()

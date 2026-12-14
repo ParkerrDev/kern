@@ -1,0 +1,24 @@
+export function batch@width@(at: usize, count: u32): i32 {
+  if (count > 2097152) return -1
+  let src = at
+  let i: u32 = 0
+  // SIMD
+  for (; i + @lanes@ <= count; i += @lanes@) {
+    const a = v128.load(src), b = v128.load(src, 16)
+    const x = @vec@.shuffle(a, b, @even@), y = @vec@.shuffle(a, b, @odd@)
+    const value = @vec@.sqrt(@vec@.add(@vec@.mul(x,x), @vec@.mul(y,y)))
+    v128.store(at, v128.bitselect(@vec@.splat(<f@width@>NaN), value, @vec@.ne(value,value)))
+    src += 32
+    at += 16
+  }
+  // Tail
+  for (; i < count; i++) {
+    const x = load<f@width@>(src)
+    const y = load<f@width@>(src, sizeof<f@width@>())
+    const value = sqrt<f@width@>(x*x + y*y)
+    store<f@width@>(at, value != value ? <f@width@>NaN : value)
+    src += 2 * sizeof<f@width@>()
+    at += sizeof<f@width@>()
+  }
+  return 0
+}

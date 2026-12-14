@@ -123,3 +123,18 @@ send(1, 2)
 const wideSum: bigint = send(1)
 // @ts-expect-error One sample per call
 push(1, 2)
+
+const vectors = await loadKernLibrary('./vectors-batch.wasm')
+const distance: number = vectors.bindF64('length64', 2)(0.25, 1)
+const lengths: Float32Array = vectors.bindMapF32('length32', 2).map(Float32Array.of(3,4))
+const vectorsWorker = await createKernLibraryWorker(vectors.module)
+const norm: number = await vectorsWorker.bindF32('length32', 2)(3,4)
+const norms: Float64Array<ArrayBuffer> =
+  await vectorsWorker.bindMapF64('length64', 2).mapTransferred(Float64Array.of(3,4))
+// @ts-expect-error f32 rejects signed integer storage of the same width
+vectors.bindMapF32('length32', 2).map(Int32Array.of(3,4))
+// @ts-expect-error A float scalar requires Numbers
+vectorsWorker.bindF64('length64', 2)(3, 4n)
+// @ts-expect-error Transferring a shared float array would detach shared memory
+vectorsWorker.bindMapF32('length32', 2).mapTransferred(new Float32Array(new SharedArrayBuffer(8)))
+vectorsWorker.close()

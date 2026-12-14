@@ -18,6 +18,8 @@ wf_end:
 wf_try:
     cmp qword ptr [w_state],0
     je .Lwf_no
+    cmp byte ptr [w_map_float],0
+    jne .Lwf_no
     test byte ptr [wl_mode+r15],2
     jz .Lwf_no
     mov rax,[w_rows]

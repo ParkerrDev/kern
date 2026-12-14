@@ -6,7 +6,7 @@ str w_export_flag, "--export"
 str w_unknown, "E08 unknown wasm32 function at --export number "
 str w_reserved, "E08 reserved wasm32 export name "
 str w_duplicate, "E08 duplicate wasm32 export "
-str w_wrong_proc, "E24 wasm32 task export requires proc with i64 parameters and an i64 result, rejected "
+str w_wrong_proc, "E24 wasm32 task export requires matching proc parameters and result (i64 by default, f32 or f64 with suffix), rejected "
 str w_wrong_type, "E24 wasm32 export requires fn with unrestricted i64 parameters and an i64 result, rejected "
 str w_map_name, "v_map"
 str w_render_name, "v_render"
@@ -22,9 +22,12 @@ wasm_target: .quad 0
 w_state: .quad 0
 w_export_count: .quad 0
 w_export_names: .skip F_MAX*8
-# Nonzero for NAME:i32, then one plus the index of the public body.
-w_i32_index: .skip F_MAX*4
-w_i32_count: .quad 0
+# One plus the function index when the public entry differs from F_CODE.
+w_wrapper: .skip F_MAX*4
+w_abi_mask: .quad 0
+w_abi: .skip F_MAX               # 0 i64, 1 i32, 2 f32, 3 f64 by export ordinal
+w_map_float: .byte 0             # offset from integer load/store opcode
+.balign 8
 w_export_seen: .skip F_MAX/8
 w_lookup: .skip 1027
 .balign 8
@@ -48,9 +51,18 @@ w_pair: .quad 0
 w_cmp_begin: .quad 0
 w_cmp_end: .quad 0
 w_short_pos: .quad 0
-# Keys 0..32 are word signatures. Keys 33..65 use signed i32.
+.section .rodata
+# All three tables use w_abi order (i64, i32, f32, f64).
+w_valtypes: .byte 0x7e,0x7f,0x7d,0x7c
+w_leaf_modes: .byte 0,1,4,8
+w_widths: .byte 8,4,4,8
+w_suffixes: .ascii ":i32:f32:f64"
+.bss
+# Keys are ABI * 33 + arity. The one-based type ids fit a byte, but
+# indices from 128 up need two bytes in the WebAssembly output.
 .equ W_ARITIES,33
-w_types: .skip W_ARITIES*2
+.equ W_SIGNATURES,W_ARITIES*4
+w_types: .skip W_SIGNATURES
 .balign 8
 # Body start, parameter count, additional local count. One sentinel.
 w_meta: .skip (F_MAX+1)*16
@@ -760,16 +772,21 @@ w_resolve_exports:
 1:  cmp byte ptr [r9+rdx],0
     je 2f
     inc edx
-    cmp edx,1028                 # identifier plus optional :i32
+    cmp edx,1028                 # identifier plus optional suffix
     jbe 1b
     jmp .Lexport_unknown
 2:  cmp edx,4
     jbe 3f
-    cmp dword ptr [r9+rdx-4],0x3233693a
-    jne 3f
-    sub edx,4
-    mov dword ptr [w_i32_index+r12*4],1
-    inc qword ptr [w_i32_count]
+    mov eax,[r9+rdx-4]
+    mov ecx,3
+1:  cmp eax,[w_suffixes+rcx*4-4]
+    je 2f
+    dec ecx
+    jnz 1b
+    jmp 3f
+2:  sub edx,4
+    mov [w_abi+r12],cl
+    bts qword ptr [w_abi_mask],rcx
 3:  cmp edx,1024
     ja .Lexport_unknown
     mov word ptr [w_lookup],0x5f76
@@ -791,6 +808,8 @@ w_resolve_exports:
     test rax,rax
     jz .Lexport_unknown
     mov rbx,rax
+    cmp byte ptr [w_abi+r12],1
+    ja .Lexport_type
     call word_entry
     jne .Lexport_type
     jmp .Lexport_index
@@ -801,14 +820,19 @@ w_resolve_exports:
     mov rbx,rax
     cmp qword ptr [rbx+T_KIND],T_PROC
     jne .Lexport_proc_type
-    cmp qword ptr [rbx+T_SORT],0
+    movzx eax,byte ptr [w_abi+r12]
+    xor r8d,r8d                   # i32 adapters also require signed words
+    cmp eax,2
+    jb 1f
+    lea r8d,[rax+F32-2]
+1:  cmp [rbx+T_SORT],r8
     jne .Lexport_proc_type
     mov rcx,[rbx+F_COUNT]
     mov rdx,[rbx+T_PARAMS]
 1:  test rcx,rcx
     jz 2f
     dec rcx
-    cmp qword ptr [rdx+rcx*8],0
+    cmp [rdx+rcx*8],r8
     jne .Lexport_proc_type
     jmp 1b
 2:  mov qword ptr [rbx+T_USED],1
@@ -818,10 +842,10 @@ w_resolve_exports:
     jae .Lexport_type
     bts qword ptr [w_export_seen],rax
     jc .Lexport_duplicate
-    cmp dword ptr [w_i32_index+r12*4],0
-    je 1f
-    mov byte ptr [wl_mode+rax],1
-1:  mov [w_export_names+r12*8],rbx
+    movzx ecx,byte ptr [w_abi+r12]
+    mov cl,[w_leaf_modes+rcx]
+    mov [wl_mode+rax],cl
+    mov [w_export_names+r12*8],rbx
     inc r12
     jmp .Lresolve_next
 .Lresolved:
@@ -857,7 +881,7 @@ wasm_finish:
     jne w_stream_finish
     save
     call w_resolve_exports
-    cmp qword ptr [w_i32_count],0
+    cmp qword ptr [w_abi_mask],0
     je 1f
     mov rdi,[code_end]
     call w_adapters
@@ -902,7 +926,7 @@ w_signatures:
     mov rax,rbx
     shl rax,4
     mov eax,[w_meta+rax+8]
-    cmp eax,W_ARITIES*2
+    cmp eax,W_SIGNATURES
     jae large
     mov byte ptr [w_types+rax],1
     inc ebx
@@ -914,7 +938,7 @@ w_signatures:
     inc r12
     mov [w_types+rbx],r12b
 2:  inc ebx
-    cmp ebx,W_ARITIES*2
+    cmp ebx,W_SIGNATURES
     jb 1b
     wb 1
     w_open
@@ -924,27 +948,26 @@ w_signatures:
     cmp r13,2
     jb 1f
     inc rax                      # render
-1:  call w_byte
+1:  call w_unsigned
     xor ebx,ebx
 3:  cmp byte ptr [w_types+rbx],0
     je 4f
     wb 0x60
-    cmp ebx,W_ARITIES
-    jae 7f
     mov eax,ebx
+    xor edx,edx
+    mov ecx,W_ARITIES
+    div ecx
+    mov r9b,[w_valtypes+rax]
+    mov eax,edx
     call w_byte
-    mov ecx,ebx
-    call w_words
-    wb 1,0x7e
-    jmp 4f
-7:  lea eax,[rbx-W_ARITIES]
-    call w_byte
-    mov ecx,eax
-    mov al,0x7f
+    mov ecx,edx
+    mov al,r9b
     call w_repeat_type
-    wb 1,0x7f
+    wb 1
+    mov al,r9b
+    call w_byte
 4:  inc ebx
-    cmp ebx,W_ARITIES*2
+    cmp ebx,W_SIGNATURES
     jb 3b
     cmp qword ptr [w_state],0
     je 6f
@@ -980,24 +1003,28 @@ w_declarations:
 1:  mov rax,rbx
     shl rax,4
     mov eax,[w_meta+rax+8]
-    mov al,[w_types+rax]
-    dec al
-    call w_byte
+    movzx eax,byte ptr [w_types+rax]
+    dec eax
+    call w_unsigned
     inc rbx
     cmp rbx,[w_count]
     jb 1b
-    mov rax,r12
-    mov rcx,r13
-2:  test rcx,rcx
-    jz 3f
-    call w_byte
-    inc eax
-    dec rcx
+    xor ebx,ebx
+2:  cmp rbx,r13
+    jae 3f
+    lea rax,[r12+rbx]
+    call w_unsigned
+    inc ebx
     jmp 2b
-3:  mov rax,r12
+3:  mov rcx,[w_rows]
+4:  test rcx,rcx
+    jz 5f
+    mov rax,r12
     add rax,[w_state]
-    mov rcx,[w_rows]
-    call w_repeat_type
+    call w_unsigned
+    dec rcx
+    jmp 4b
+5:
     w_close
     ret
 w_exports:
@@ -1071,15 +1098,19 @@ w_exports:
     jmp 6b
 7:  w_close
     # JS exposes function arity but no portable type information.
-    # List NUL-terminated public names only for the Number interface.
-    cmp qword ptr [w_i32_count],0
-    je 3f
+    # Emit one list of NUL-terminated names per non-default ABI in use.
+    mov r11d,1
+4:  bt qword ptr [w_abi_mask],r11
+    jnc 3f
     wb 0
     w_open
-    wb 8,'k','e','r','n','.','i','3','2'
+    wb 8,'k','e','r','n','.'
+    lea rsi,[w_suffixes+r11*4-3]
+    mov ecx,3
+    call w_copy
     xor ebx,ebx
-1:  cmp dword ptr [w_i32_index+rbx*4],0
-    je 2f
+1:  cmp [w_abi+rbx],r11b
+    jne 2f
     call w_export_identifier
     lea ecx,[rdx+1]
     mov rsi,r9
@@ -1088,7 +1119,10 @@ w_exports:
     cmp rbx,[w_export_count]
     jb 1b
     w_close
-3:  ret
+3:  inc r11d
+    cmp r11d,4
+    jb 4b
+    ret
 w_export_identifier:
     mov r8,[w_export_names+rbx*8]
     mov r9,[r8]
@@ -1098,7 +1132,7 @@ w_export_identifier:
 # rbx is an export ordinal and r8 its descriptor. Bind batches to the
 # same checked public entry, including adapters for internal callers.
 w_public_index:
-    mov eax,[w_i32_index+rbx*4]
+    mov eax,[w_wrapper+rbx*4]
     sub eax,1
     jnc 1f
     mov rax,[r8+F_CODE]
@@ -1153,7 +1187,7 @@ w_code:
 
 w_named_maps:
     save
-    xor r13d,r13d               # only main opts into vector lowering
+    xor r13d,r13d               # named maps have a separate float SIMD path
     xor ebx,ebx
 1:  cmp rbx,[w_rows]
     jae 3f
@@ -1161,12 +1195,16 @@ w_named_maps:
     mov rbp,[r8+F_COUNT]
     call w_public_index
     mov r15,rax
-    mov r12d,8
-    cmp dword ptr [w_i32_index+rbx*4],0
-    je 2f
-    mov r12d,4
-2:  push rbx
-    call wf_try
+    movzx eax,byte ptr [w_abi+rbx]
+    movzx r12d,byte ptr [w_widths+rax]
+    and al,2
+    mov [w_map_float],al
+    push rbx
+    test byte ptr [wl_mode+r15],16
+    jz 6f
+    call w_float_map
+    jmp 5f
+6:  call wf_try
     jc 5f
     cmp rbp,1
     jne 4f
@@ -1181,6 +1219,7 @@ w_named_maps:
 # Encode a naturally aligned load or store. Bit 6 introduces a memory
 # index in the memarg. Task rows always use memory 1, never memory 0.
 w_map_memarg:
+    add al,[w_map_float]
     cmp r12d,8
     jne 1f
     inc eax                      # i32 opcode to i64

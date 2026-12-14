@@ -16,20 +16,51 @@ function i32(value) {
   throw new RangeError('Expected a signed 32-bit integer Number')
 }
 
-function numberExports(module) {
-  const narrow = new Set()
-  for (const bytes of WebAssembly.Module.customSections(module, 'kern.i32')) {
-    const names = new TextDecoder('utf-8', {fatal:true}).decode(bytes)
-    for (const name of names.split('\0')) if (name) narrow.add(name)
-  }
-  return narrow
+function float(value) {
+  if (typeof value !== 'number') throw new TypeError('Expected a floating-point Number')
+  return value
 }
 
-function checkMethod(narrow, name, arity, number, actual) {
+const types = {
+  '':  { Type: BigInt64Array, check: word },
+  I32: { Type: Int32Array, check: i32 },
+  F32: { Type: Float32Array, check: float },
+  F64: { Type: Float64Array, check: float },
+}
+
+function signatures(module) {
+  const kinds = new Map()
+  for (const kind of ['I32', 'F32', 'F64']) {
+    for (const bytes of WebAssembly.Module.customSections(module, 'kern.' + kind.toLowerCase())) {
+      const names = new TextDecoder('utf-8', {fatal:true}).decode(bytes)
+      for (const name of names.split('\0')) {
+        if (!name) continue
+        if (kinds.has(name)) throw new TypeError('Duplicate Kern function signature')
+        kinds.set(name, kind)
+      }
+    }
+  }
+  return kinds
+}
+
+function checkMethod(kinds, name, arity, kind, actual) {
   if (typeof name !== 'string' || name.startsWith('map.') || name === 'map' || name === 'render' ||
       actual === undefined) throw new TypeError('Missing Kern function export')
   if (arity !== actual) throw new TypeError('Unexpected Kern function arity')
-  if (narrow.has(name) !== number) throw new TypeError('Unexpected Kern function width')
+  if ((kinds.get(name) ?? '') !== kind) throw new TypeError('Unexpected Kern function type')
+}
+
+function bindings(scalar, batch) {
+  return {
+    bind: (name, arity) => scalar(name, arity, ''),
+    bindI32: (name, arity) => scalar(name, arity, 'I32'),
+    bindF32: (name, arity) => scalar(name, arity, 'F32'),
+    bindF64: (name, arity) => scalar(name, arity, 'F64'),
+    bindMap: (name, arity) => batch(name, arity, ''),
+    bindMapI32: (name, arity) => batch(name, arity, 'I32'),
+    bindMapF32: (name, arity) => batch(name, arity, 'F32'),
+    bindMapF64: (name, arity) => batch(name, arity, 'F64'),
+  }
 }
 
 // Bind once so the name lookup and signature check stay outside hot loops.
@@ -42,47 +73,37 @@ export async function loadKernLibrary(source) {
     throw new TypeError('Expected a Kern library')
   }
 
-  const narrow = numberExports(module)
-  function lookup(name, arity, number) {
+  const kinds = signatures(module)
+  function lookup(name, arity, kind) {
     const fn = typeof name === 'string' && Object.hasOwn(api, name) ? api[name] : undefined
-    checkMethod(narrow, name, arity, number, typeof fn === 'function' ? fn.length : undefined)
+    checkMethod(kinds, name, arity, kind, typeof fn === 'function' ? fn.length : undefined)
     return fn
   }
-  function bind(name, arity) {
-    const fn = lookup(name, arity, false)
-    // A single event value needs neither a rest array nor a mapped copy.
+  function scalar(name, arity, kind) {
+    const fn = lookup(name, arity, kind)
+    const { check } = types[kind]
+    // Avoid allocating argument arrays in the common event and sample paths.
     if (arity === 1) return function (value) {
       if (arguments.length !== 1) throw new TypeError('Incorrect Kern argument count')
-      return fn(word(value))
+      return fn(check(value))
+    }
+    if (arity === 2) return function (x, y) {
+      if (arguments.length !== 2) throw new TypeError('Incorrect Kern argument count')
+      return fn(check(x), check(y))
     }
     return (...args) => {
       if (args.length !== arity) throw new TypeError('Incorrect Kern argument count')
-      return fn(...args.map(word))
+      return fn(...args.map(check))
     }
   }
-  function bindI32(name, arity) {
-    const fn = lookup(name, arity, true)
-    if (arity === 1) return function (value) {
-      if (arguments.length !== 1) throw new TypeError('Incorrect Kern argument count')
-      return fn(i32(value))
-    }
-    return (...args) => {
-      if (args.length !== arity) throw new TypeError('Incorrect Kern argument count')
-      return fn(...args.map(i32))
-    }
-  }
-  function batch(name, arity, Type) {
-    lookup(name, arity, Type === Int32Array)
+  function batch(name, arity, kind) {
+    lookup(name, arity, kind)
     const memory = api.memory
     const run = api[name === 'main' ? 'map' : 'map.' + name]
     if (!memory || typeof run !== 'function') throw new TypeError('Build with --batch to map rows')
-    return createKernMap(memory, run, arity, Type)
+    return createKernMap(memory, run, arity, types[kind].Type)
   }
-  return {
-    module, instance, bind, bindI32,
-    bindMap: (name, arity) => batch(name, arity, BigInt64Array),
-    bindMapI32: (name, arity) => batch(name, arity, Int32Array),
-  }
+  return { module, instance, ...bindings(scalar, batch) }
 }
 
 async function startLibraryWorker() {
@@ -102,7 +123,7 @@ async function startLibraryWorker() {
 // on the worker, so subsequent messages observe all preceding state changes.
 export async function createKernLibraryWorker(source) {
   const module = await compileKern(source)
-  const narrow = numberExports(module)
+  const kinds = signatures(module)
   const worker = await startLibraryWorker()
   const pending = new Map()
   let stopped, sequence = 0
@@ -133,49 +154,43 @@ export async function createKernLibraryWorker(source) {
     worker.onmessageerror = unreadable
     worker.onerror = event => close(new Error(event.message || 'Kern library worker failed'))
   }
-  function call(action, name, number, args, transfer = []) {
+  function call(action, name, kind, args, transfer = []) {
     return new Promise((resolve, reject) => {
       if (stopped) throw stopped
       const id = ++sequence
-      worker.postMessage({ id, action, name, number, args }, transfer)
+      worker.postMessage({ id, action, name, kind, args }, transfer)
       pending.set(id, { resolve, reject })
     })
   }
 
   let methods
   try {
-    methods = new Map(await call('load', '', false, [module]))
+    methods = new Map(await call('load', '', '', [module]))
   } catch (error) {
     close()
     throw error
   }
-  function scalar(name, arity, number) {
-    checkMethod(narrow, name, arity, number, methods.get(name)?.arity)
+  function scalar(name, arity, kind) {
+    checkMethod(kinds, name, arity, kind, methods.get(name)?.arity)
     return async (...args) => {
       if (args.length !== arity) throw new TypeError('Incorrect Kern argument count')
-      return call('run', name, number, args.map(number ? i32 : word))
+      return call('run', name, kind, args.map(types[kind].check))
     }
   }
-  function batch(name, arity, number) {
+  function batch(name, arity, kind) {
     const method = methods.get(name)
-    checkMethod(narrow, name, arity, number, method?.arity)
+    checkMethod(kinds, name, arity, kind, method?.arity)
     if (!method.batch) throw new TypeError('Build with --batch to map rows')
-    const Type = number ? Int32Array : BigInt64Array
+    const { Type } = types[kind]
     async function send(input, count, transfer) {
       if (stopped) throw stopped
       const args = workerRows(Type, input, count, arity, transfer)
-      return call('map', name, number, args, [args[0].buffer])
+      return call('map', name, kind, args, [args[0].buffer])
     }
     return {
       map: (input, count) => send(input, count, false),
       mapTransferred: (input, count) => send(input, count, true),
     }
   }
-  return {
-    module, close,
-    bind: (name, arity) => scalar(name, arity, false),
-    bindI32: (name, arity) => scalar(name, arity, true),
-    bindMap: (name, arity) => batch(name, arity, false),
-    bindMapI32: (name, arity) => batch(name, arity, true),
-  }
+  return { module, close, ...bindings(scalar, batch) }
 }

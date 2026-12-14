@@ -19,6 +19,23 @@ async function load(name, stream = true) {
   return program
 }
 
+const vectors = await loadKernLibrary(await read('vectors.wasm'))
+assert.equal(vectors.bindF32('length32',2)(3,4),5)
+assert.equal(vectors.bindF64('length64',2)(5,12),13)
+assert.throws(()=>vectors.bindI32('length32',2), TypeError)
+if (supportsKernTaskBatches()) {
+  const coords = await loadKernLibrary({ scalar: await read('vectors-batch.wasm'),
+                                         simd: await read('vectors-batch-simd.wasm') })
+  assert.deepEqual(coords.bindMapF64('length64',2).map(Float64Array.of(3,4,5,12)),Float64Array.of(5,13))
+  const job = await createKernLibraryWorker(coords.module)
+  try {
+    const points = Float32Array.of(3,4,8,15)
+    const results = await job.bindMapF32('length32',2).mapTransferred(points)
+    assert.equal(points.byteLength,0)
+    assert.deepEqual(results,Float32Array.of(5,17))
+  } finally { job.close() }
+}
+
 const colors = await loadKernLibrary(await read('colors.wasm'))
 assert.deepEqual(WebAssembly.Module.imports(colors.module), [])
 assert.deepEqual(Object.keys(colors.instance.exports), ['rgba','luma','mix'])
@@ -180,5 +197,5 @@ const shader = await load('ripples', false)
 const view = shader.render(32, 16, 10, 8, 0)
 assert.equal(view.length, 2048)
 assert.equal(view[3], 255)
-console.log('Verified', manifest.length, 'files, color and rolling libraries, both paint profiles, shader and streaming examples.')
+console.log('Verified', manifest.length, 'files, color, rolling and vector libraries, both paint profiles, shader and streaming examples.')
 if (!supportsKernSIMD()) console.log('SIMD unavailable in this engine. Vector examples skipped.')

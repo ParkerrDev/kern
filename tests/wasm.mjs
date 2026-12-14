@@ -976,8 +976,188 @@ async function numberExports() {
                'E24',[...target,'--io',...exportsFor('f:i32')])
 }
 
+async function vectorExports() {
+  const flags = [...target,'--io','--batch','--simd',...exportsFor('work:f64')]
+  for (const body of [
+    'proc work(x:f64):f64{return f64(i64(x));}',
+    'proc work(x:f64,y:f64,z:f64):f64{return x+y+z;}',
+    'var saved:f64;proc work(x:f64):f64{saved=x;return saved;}',
+    'proc work(x:f64):f64{return -x;}proc main(){return i64(work(f64(0)));}',
+  ]) {
+    const init = body.includes('proc main') ? '' : 'proc main(){return 0;}'
+    rejectExport('task {'+body+init+'}', 'E08', flags)
+  }
+  if (!supportsKernTaskBatches() || !supportsKernSIMD()) return
+  for (const [width,Type,Bits] of [[32,Float32Array,Uint32Array],[64,Float64Array,BigUint64Array]]) {
+    const sort = 'f'+width
+    const text = `task {
+      proc root(x:${sort}):${sort}{return -sqrt(x);}
+      proc pair(x:${sort},y:${sort}):${sort}{return (x-y)*(x+y)/y;}
+      proc keepFirst(x:${sort},y:${sort}):${sort}{if x<y {return x;}return y;}
+      proc bad(x:${sort}):${sort}{return ${sort}(i64(x));}
+      proc main(){return 0;}
+    }`
+    const options = ['--io','--batch',...exportsFor(...['root','pair','keepFirst','bad'].map(k=>k+':'+sort))]
+    const file = program(text)
+    const base = await loadKernLibrary(compile(file,options))
+    const fast = await loadKernLibrary(compile(file,[...options,'--simd','--opt']))
+    if (process.env.KERN_WABT) {
+      const wat = run('wasm2wat',[dir+'/test.wasm'])
+      assert.ok(wat.includes(sort+(width===32 ? 'x4' : 'x2')+'.sqrt'))
+      assert.equal((wat.match(/v128\.store/g) ?? []).length,2)
+    }
+    const method = 'bindMapF'+width
+    for (const [name,n] of [['root',1],['pair',2],['keepFirst',2]]) {
+      const scalar = base[method](name,n), vector = fast[method](name,n)
+      const cap = 65536/Type.BYTES_PER_ELEMENT/n
+      const input = new Type(cap*n)
+      const bits = new Uint32Array(input.buffer)
+      let seed = 0xab7823
+      for (let i=0;i<bits.length;i++) {
+        seed ^= seed<<13
+        seed ^= seed>>>17
+        seed ^= seed<<5
+        bits[i] = seed
+      }
+      input.set([-0,0,NaN,Infinity,-Infinity,Number.MIN_VALUE,2**-149,-1,1,2,3,5])
+      for (const count of [0,1,2,3,4,5,6,7,8,9,31,32,33,cap-1,cap]) {
+        const rows = input.subarray(0,n*count)
+        assert.deepEqual(new Bits(vector.map(rows).buffer),new Bits(scalar.map(rows).buffer))
+      }
+    }
+    const api = fast.instance.exports
+    const mem = new Uint8Array(api.memory.buffer)
+    mem.fill(0xa5)
+    assert.throws(()=>api['map.pair'](mem.length/(2*Type.BYTES_PER_ELEMENT)+1),WebAssembly.RuntimeError)
+    assert.ok(mem.every(v=>v===0xa5))
+    for (const call of [()=>api.root(4),()=>api['map.root'](0),()=>api['map.pair'](4)]) {
+      assert.throws(call,WebAssembly.RuntimeError)
+    }
+    const fresh = new WebAssembly.Instance(fast.module).exports
+    assert.throws(()=>fresh.bad(0.5),WebAssembly.RuntimeError)
+    assert.throws(()=>fresh['map.pair'](4),WebAssembly.RuntimeError)
+  }
+  console.log('Floating-point SIMD rows matched scalar bits for both widths, tails and full pages')
+}
+
+async function floatingExports() {
+  const source = program(`task {
+    var saved:f32;
+    proc record(x:f32):f32{saved=x;return saved;}
+    proc last():f32{return saved;}
+    proc asbits(){return bitcast_i64(to_bits(saved));}
+    proc same(x:f64):f64{return x;}
+    proc exact(x:f64):f64{return f64(i64(x));}
+    proc scale(x:f32,y:f32):f32{return record(x*y);}
+    proc root(x:f64):f64{return sqrt(x);}
+    proc ticks(){return 7;}
+    proc main(){saved=f32(3);return 0;}
+  }`)
+  const opts = ['--io',...exportsFor('record:f32','last:f32','asbits','same:f64','exact:f64',
+    'scale:f32','root:f64','ticks:i32')]
+  run('./kern',['check',source,...target,...opts])
+  const trap = WebAssembly.RuntimeError
+  for (const flags of [[],...(supportsKernTaskBatches() ? [['--batch'],['--batch','--opt']] : [])]) {
+    const app = await loadKernLibrary(compile(source,[...opts,...flags]))
+    const record = app.bindF32('record',1), last = app.bindF32('last',0), same = app.bindF64('same',1)
+    assert.equal(last(),3)
+    assert.equal(app.bindI32('ticks',0)(),7)
+    assert.equal(app.bindF32('scale',2)(0.1,3),Math.fround(Math.fround(0.1)*3))
+    assert.equal(last(),Math.fround(Math.fround(0.1)*3))
+    for (const bad of [1n,'1',null,undefined,true,{},new Number(1)]) {
+      assert.throws(()=>record(bad),TypeError)
+      assert.throws(()=>same(bad),TypeError)
+    }
+    assert.throws(()=>same(),TypeError)
+    assert.throws(()=>last(0),TypeError)
+    for (const bind of [app.bind,app.bindI32,app.bindF64]) assert.throws(()=>bind('record',1),TypeError)
+    assert.throws(()=>app.bindF32('same',1),TypeError)
+    assert.throws(()=>app.bindF32('record',0),TypeError)
+    for (const x of [0,-0,1/3,2**-149,Number.MIN_VALUE,Number.MAX_VALUE,Infinity,-Infinity,NaN]) {
+      assert.equal(record(x),Math.fround(x))
+      assert.equal(last(),Math.fround(x))
+      assert.equal(same(x),x)
+    }
+    assert.equal(app.bind('asbits',0)(),0x7fc00000n)
+    const worker = await createKernLibraryWorker(app.module)
+    try {
+      assert.throws(()=>worker.bindI32('record',1),TypeError)
+      assert.equal(await worker.bindF32('record',1)(0.1),Math.fround(0.1))
+      await assert.rejects(worker.bindF64('same',1)(1n),TypeError)
+      assert.equal(await worker.bindF64('same',1)(-0),-0)
+      if (flags.length) {
+        const scale = worker.bindMapF32('scale',2)
+        const input = Float32Array.of(3,4,-0,5)
+        await assert.rejects(scale.mapTransferred(new Int32Array(input.buffer)),TypeError)
+        const output = await scale.mapTransferred(input)
+        assert.equal(input.byteLength,0)
+        assert.deepEqual(output,Float32Array.of(12,-0))
+        assert.equal(await worker.bindF32('last',0)(),-0)
+        const root = worker.bindMapF64('root',1)
+        assert.deepEqual(await root.map(Float64Array.of(-1,9,-0)),Float64Array.of(NaN,3,-0))
+      }
+      await assert.rejects(worker.bindF64('exact',1)(0.25),trap)
+      await assert.rejects(worker.bindF32('last',0)(),trap)
+    } finally { worker.close() }
+    if (!flags.length) {
+      assert.throws(()=>app.bindMapF64('root',1),TypeError)
+      assert.throws(()=>app.bindF64('exact',1)(NaN),trap)
+    } else {
+      const single = app.bindMapF32('record',1)
+      assert.throws(()=>single.map(Int32Array.of(0)),TypeError)
+      assert.throws(()=>app.bindMapF32('same',1),TypeError)
+      const singleBits = Uint32Array.of(0xff812345,0x80000000,1,0xff800000)
+      const out = single.map(new Float32Array(singleBits.buffer))
+      assert.deepEqual(new Uint32Array(out.buffer),Uint32Array.of(0x7fc00000,0x80000000,1,0xff800000))
+      const block = app.bindMapF64('same',1).prepareMap(2)
+      new BigUint64Array(block.input.buffer,0,2).set([0xfff0000000000001n,1n])
+      assert.deepEqual(new BigUint64Array(block.run().buffer,0,2),BigUint64Array.of(0x7ff8000000000000n,1n))
+      const dest = Float64Array.of(9,9)
+      assert.throws(()=>app.bindMapF64('exact',1).mapInto(Float64Array.of(1,0.5),dest),trap)
+      assert.deepEqual(dest,Float64Array.of(9,9))
+      assert.throws(()=>block.run(),trap)
+      assert.throws(()=>app.instance.exports['map.record'](0),trap)
+    }
+    for (const call of [last,()=>same(0),app.bind('asbits',0),app.bindI32('ticks',0)]) assert.throws(call,trap)
+  }
+
+  // Include all 132 scalar signatures, then the start and map types.
+  const members = [], names = [], cases = []
+  for (const [prefix,kind,Type] of [['wide','',BigInt64Array],['small','I32',Int32Array],
+      ['single','F32',Float32Array],['double','F64',Float64Array]]) {
+    const sort = kind.startsWith('F') ? ':' + kind.toLowerCase() : ''
+    for (let n=0;n<=32;n++) {
+      const name = prefix+n, args = Array.from({length:n},(_,i)=>'x'+i)
+      const expr = args.join('+') || (sort ? sort.slice(1)+'(0)' : '0')
+      members.push('proc '+name+'('+args.map(x=>x+sort)+')'+sort+'{return '+expr+';}')
+      names.push(name+(kind ? ':'+kind.toLowerCase() : ''))
+      cases.push({name,kind,Type,n})
+    }
+  }
+  const full = program('task {'+members.join('\n')+'proc main(){return 0;}}')
+  const batch = supportsKernTaskBatches()
+  const all = await loadKernLibrary(compile(full,['--io',...(batch ? ['--batch'] : []),...exportsFor(...names)]))
+  for (const {name,kind,Type,n} of cases) {
+    const cast = kind ? Number : BigInt
+    const values = Type.from({length:n},(_,i)=>cast(i+1))
+    const expected = cast(n*(n+1)/2)
+    assert.equal(all['bind'+kind](name,n)(...values),expected)
+    if (batch) assert.deepEqual([...all['bindMap'+kind](name,n).map(values,1)],[expected])
+  }
+
+  for (const [type,member] of [['f32','proc f(x:f32):f64{return f64(x);}'],
+      ['f64','proc f(x:f32):f64{return f64(x);}'],['f64','proc f(x,y:f64):f64{return f64(x)+y;}'],
+      ['f32','proc f(x){return x;}'],['i32','proc f(x:f32):f32{return x;}']]) {
+    rejectExport('task {'+member+'proc main(){return 0;}}','E24',[...target,'--io',...exportsFor('f:'+type)])
+  }
+  rejectExport('fn f(x) = x','E24',[...target,...exportsFor('f:f32')])
+  console.log('Floating-point exports, all scalar signatures, canonical NaNs and fault isolation passed')
+}
+
 async function libraries() {
   await numberExports()
+  await floatingExports()
+  await vectorExports()
   const flags = exportsFor('mix','luma','rgba')
   const file = 'docs/web/colors.kn'
   run('./kern', ['check', file, ...flags, ...target])

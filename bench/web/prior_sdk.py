@@ -8,7 +8,21 @@ LOADERS = {
 }
 
 
+def before_vectors(files):
+    # The delivery study used the SDK at 3005ef5. Its recorded worker
+    # messages distinguished only i64 and i32.
+    for name, digest in {
+        "docs/web/library.mjs": "3f7cfac9cbe45bac4bbfa30326f9b4e193c2bdcf320e49a7f348ae07ad334236",
+        "docs/web/library-worker.mjs": "28d49359b34f6d4750fa768676cc5bcd88977332aefaee2016bc730ed230dcfa",
+        "bench/web/footprint.py": "4dd82b52ab25952dcc37bec524c3d13e6d8fa01495dcb5cebe54c9cb8b1b5cec",
+    }.items():
+        if name in files:
+            files[name] = digest
+    return files
+
+
 def before_library_workers(files):
+    before_vectors(files)
     # The array and unrolling studies used these exact loaders at 80fc298.
     files["docs/web/kern.mjs"] = "1c2cc00fc04201fa54abde84078c2b86faa8a9207e220b19ccf2efe7d91e5d41"
     files["docs/web/library.mjs"] = "e804beb9ce92c4e2b63d823949bd3748be509780925896d794f0da1d467ee44f"
@@ -16,6 +30,7 @@ def before_library_workers(files):
 
 
 def before_arrays(files):
+    before_vectors(files)
     for name, digest in LOADERS.items():
         for key in (name, str(Path("docs/web") / name)):
             if key in files:

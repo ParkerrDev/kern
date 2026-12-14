@@ -1,0 +1,18 @@
+#[must_use]
+pub extern "C" fn batch@width@(items: &mut [f@width@; 4_194_304], count: usize) -> i32 {
+    if count > items.len() / 2 {
+        return -1;
+    }
+    for i in 0..count {
+        let Some([x, y]) = items.as_chunks::<2>().0.get(i).copied() else {
+            return -1;
+        };
+        let Some(out) = items.get_mut(i) else {
+            return -1;
+        };
+        let value = (x * x + y * y).sqrt();
+        let bits = value.to_bits();
+        *out = f@width@::from_bits(if bits & @mask@ > @inf@ { @nan@ } else { bits });
+    }
+    0
+}

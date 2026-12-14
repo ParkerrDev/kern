@@ -10,7 +10,7 @@ The checked demo module is **507 bytes**, down from 517. It computed a 960 × 40
 
 The [line ending converter](#conversion-study) uses 192 KiB of Wasm memory. Kern SIMD had a lower pooled median than the fastest peer in 12 of 16 cases and tied in four. C and Zig led the reverse Firefox binary run. [Longer controls](#longer-converter-controls) exposed regressions against the previous compiler on Chromium LF and Node dense input.
 
-The [offline SDK](../../docs/downloads/kern-web.zip) includes a 211-byte [color library](../../docs/web/colors.kn) with three named exports. The [rolling sum](#private-totals) keeps private state between calls. Its BigInt module is 363 bytes and its Number module is 430 bytes. The [18 Wasm files](#sdk-module-sizes) total 143,637 bytes. The 12 files at `a1c4c40` totaled 140,563 bytes. Combined [optimized machine code](#machine-code-in-the-sdk) grew from 460,532 to 473,832 bytes.
+The [offline SDK](../../docs/downloads/kern-web.zip) includes a 211-byte [color library](../../docs/web/colors.kn) with three named exports. The [rolling sum](#private-totals) keeps private state between calls. Its BigInt module is 363 bytes and its Number module is 430 bytes. The [21 Wasm files](#sdk-module-sizes) total 145,124 bytes. The 12 files at `a1c4c40` totaled 140,563 bytes. Combined [optimized machine code](#machine-code-in-the-sdk) grew from 460,532 to 477,440 bytes.
 
 ## How to read the results
 
@@ -19,13 +19,23 @@ The [offline SDK](../../docs/downloads/kern-web.zip) includes a 211-byte [color 
 - [Scalar samples](samples.json) cover seven functions. Kern emits the same normalized bytes as C, C++ and Rust for the range check, division by seven and the bit mask. All six languages agree byte for byte on division by seven. Treat timing differences between identical binaries as noise.
 - [Kern batches](batch.json) compare the scalar and SIMD exports on 524,289 rows, including one leftover row. [The runner](batch.mjs) alternates order, restores the input before each call and compares all outputs afterward. It keeps 31 blocks after six warmups. SIMD lowered each observed median and increased the size of each module. This short run had three host observations and a rising throttle counter.
 
+## Floating-point coordinates
+
+The [vector library](../../docs/web/vectors.kn) computes `sqrt(x*x + y*y)` on interleaved pairs. The [builder](vectors.py) compiles the [C and C++](vectors.c.in), [Rust](vectors.rs.in), [Zig](vectors.zig.in) and [AssemblyScript](vectors.ts.in) loops with and without SIMD. Rust uses automatic vectorization. The other peers include explicit vector loops and scalar tails. All SIMD binaries contain both packed square-root instructions. The [runner](vectors.js) checks complete outputs against a JavaScript reference with rounding after each single-precision operation. It includes signed zeros, nonfinite inputs, subnormals, overflowing squares and a signaling NaN. Each implementation must return canonical NaN bits.
+
+Kern's [SIMD median](#packed-vector-lengths) was lower than its direct scalar median at f32 in every engine. At f64 they tied in Firefox and WebKit. Against the fastest SIMD peer at each width, Kern had lower medians in Node, tied in Chromium and WebKit and trailed C++ in Firefox. C and C++ produced identical binaries yet differed by as much as a millisecond in Firefox. Small differences here cannot establish a ranking. These are two precisions of one computation. They exclude copying, worker dispatch and compilation.
+
+The [direct entry](../../src/wasm_float.s) replaces repeated bit conversions with typed parameter reads. A single comparison canonicalizes the final result. The packed loop deinterleaves two loads, computes four f32 or two f64 lengths and selects canonical NaNs with a vector mask. The V8 dump shows packed multiplies, adds and square roots. Clang tested the input to the square root for nonnegativity while computing the result. A paired Node pilot of that approach in Kern showed differences within the variation between duplicate instances. Kern keeps the simpler test on the output.
+
+The [forward](vectors-forward.json) and [reverse](vectors-reverse.json) runs retain all samples, schedules, versions, source hashes, binary identities and host flags. Run `python3 bench/web/vectors.py --build` to inspect generated sources, disassembly, compiler assembly where available, and optimized V8 code under `build/web-bench/vectors/`.
+
 ## Processing readings in a worker
 
 The [library worker](../../docs/web.md#run-a-library-in-a-worker) keeps a task alive between requests. The [worker timings](#worker-round-trips) cover one round trip with 4,194,304 signed 64-bit readings. Copy snapshots the caller's input and returns an independent result. Move transfers the entire buffer to the worker and transfers it back with the results. Only move lets the worker consume the caller's array. Both paths process the received array through 128 KiB of Wasm scratch in blocks, then return the worker's array. There is still a copy in each direction between JavaScript and Wasm.
 
 The [runner](delivery.mjs) times input handling, dispatch, the checked batch, output copying and message delivery on one CPU. Compilation, worker startup, reset, verification and filling the move buffer are outside timing. Each worker receives the same [input](readings.mjs). Every trial checks that the reference input is intact, all outputs match the integer model and the last 64 readings are correct. Move also checks that sending detached the original buffer. The [forward](delivery-forward.json) and [reverse](delivery-reverse.json) schedules reverse engine order, worker creation and each shuffled round.
 
-The [builder](delivery.py) checks each module against the [unrolling study](#unrolling-short-task-loops). The worker client and message handling are identical across all seven builds. For the five source loops it redirects the worker's library import to a [small adapter](delivery-peer.mjs) for the peer pointer and count signatures. The adapter reserves 32 MiB above static data for the fixed array references used by Zig and Rust. It passes only one block at a time. This comparison uses valid inputs. Kern also keeps task state private and enforces closure on faults.
+The worker measurements used the SDK from `3005ef5`. The [builder](delivery.py) checks each module against the [unrolling study](#unrolling-short-task-loops). The worker client and message handling are identical across all seven builds. For the five source loops it redirects the worker's library import to a [small adapter](delivery-peer.mjs) for the peer pointer and count signatures. The adapter reserves 32 MiB above static data for the fixed array references used by Zig and Rust. It passes only one block at a time. This comparison uses valid inputs. Kern also keeps task state private and enforces closure on faults.
 
 For both ownership choices the grouped build had a lower median than the fastest peer in Chromium and Firefox, tied in WebKit and lost to Zig in Node. Zig's [source](events.zig) and [loop](carry.zig.in) compile to an unsigned range test and a masked cursor increment. Its compiler assembly hoists the loads of the total and cursor, while V8 keeps both stores inside the 504-byte optimized loop. The grouped Kern loop keeps both in locals. This evidence alone does not explain the worker timing gap. The [two schedules](#worker-schedules) also disagree on whether grouping helps Node copy time.
 
@@ -389,7 +399,10 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 | utf8-chunks.wasm | 1437 | 1345 | -92 | 756 | 728 |
 | utf8-vector.wasm | 1433 | 1341 | -92 | 748 | 719 |
 | utf8.wasm | 1401 | 1309 | -92 | 731 | 702 |
-| Total | 140563 | 143637 | 3074 | 46362 | 48910 |
+| vectors-batch-simd.wasm | 0 | 788 | 788 | 0 | 473 |
+| vectors-batch.wasm | 0 | 458 | 458 | 0 | 309 |
+| vectors.wasm | 0 | 241 | 241 | 0 | 195 |
+| Total | 140563 | 145124 | 4561 | 46362 | 49887 |
 
 ## Machine code in the SDK
 
@@ -415,7 +428,70 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | utf8-chunks.wasm | 9 | 8 | 5832 | 5516 | 3432 | 3112 |
 | utf8-vector.wasm | 9 | 8 | 5184 | 5408 | 3396 | 3076 |
 | utf8.wasm | 9 | 8 | 5148 | 5372 | 3360 | 3040 |
-| Total | 372 | 409 | 460532 | 473832 | 276488 | 281280 |
+| vectors-batch-simd.wasm | 0 | 6 | 0 | 2140 | 0 | 1744 |
+| vectors-batch.wasm | 0 | 6 | 0 | 1260 | 0 | 848 |
+| vectors.wasm | 0 | 4 | 0 | 208 | 0 | 256 |
+| Total | 372 | 425 | 460532 | 477440 | 276488 | 284128 |
+
+## Packed vector lengths
+
+Median milliseconds for 2,097,152 resident pairs per call, lower is faster. Engines were Node v26.14.0, Chromium 159.0.8154.58, Firefox 162.0, WebKit 27.2. Each cell includes 11 samples in each order after three warmups. Input staging and checking every output bit are outside the timer.
+
+| Width | Engine | Loop | Kern | C | C++ | Rust | Zig | AssemblyScript |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| f32 | Node | Scalar | 3.893 | 3.943 | 3.888 | 3.964 | 3.932 | 3.91 |
+| f32 | Node | SIMD | 2.57 | 2.716 | 2.603 | 2.8 | 2.656 | 2.595 |
+| f32 | Chromium | Scalar | 3.95 | 3.95 | 3.9 | 4.05 | 3.9 | 3.9 |
+| f32 | Chromium | SIMD | 2.6 | 2.65 | 2.6 | 2.75 | 2.6 | 2.7 |
+| f32 | Firefox | Scalar | 4.0 | 4.0 | 4.0 | 4.0 | 4.0 | 4.0 |
+| f32 | Firefox | SIMD | 2.5 | 3.0 | 2.0 | 3.0 | 3.0 | 2.5 |
+| f32 | WebKit | Scalar | 4.0 | 4.0 | 4.0 | 4.0 | 4.0 | 4.0 |
+| f32 | WebKit | SIMD | 3.0 | 3.0 | 3.0 | 3.0 | 3.0 | 3.0 |
+| f64 | Node | Scalar | 6.68 | 6.698 | 6.772 | 6.698 | 6.738 | 6.823 |
+| f64 | Node | SIMD | 6.594 | 6.673 | 6.764 | 6.72 | 6.685 | 6.696 |
+| f64 | Chromium | Scalar | 6.7 | 6.85 | 6.75 | 6.75 | 6.65 | 6.7 |
+| f64 | Chromium | SIMD | 6.6 | 6.7 | 6.6 | 6.7 | 6.7 | 6.6 |
+| f64 | Firefox | Scalar | 7.0 | 7.0 | 7.0 | 7.0 | 7.0 | 7.0 |
+| f64 | Firefox | SIMD | 7.0 | 7.0 | 6.0 | 7.0 | 7.0 | 7.0 |
+| f64 | WebKit | Scalar | 7.0 | 7.0 | 7.0 | 7.0 | 7.0 | 7.0 |
+| f64 | WebKit | SIMD | 7.0 | 7.0 | 7.0 | 7.0 | 7.0 | 7.0 |
+
+### Direct and guarded calls
+
+The guarded control calls both procedures during initialization to preserve their internal word signatures. All timed calls use the same floating-point batch interface. The final columns count faster, equal and slower rounds in matched order.
+
+| Width | Engine | Guarded | Direct | SIMD | Direct vs guarded | SIMD vs direct |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| f32 | Node | 4.32 | 3.893 | 2.57 | 21/0/1 | 22/0/0 |
+| f32 | Chromium | 4.3 | 3.95 | 2.6 | 22/0/0 | 22/0/0 |
+| f32 | Firefox | 7.0 | 4.0 | 2.5 | 22/0/0 | 22/0/0 |
+| f32 | WebKit | 5.0 | 4.0 | 3.0 | 12/10/0 | 22/0/0 |
+| f64 | Node | 6.849 | 6.68 | 6.594 | 16/0/6 | 15/0/7 |
+| f64 | Chromium | 6.8 | 6.7 | 6.6 | 16/1/5 | 10/4/8 |
+| f64 | Firefox | 7.0 | 7.0 | 7.0 | 3/12/7 | 10/8/4 |
+| f64 | WebKit | 7.0 | 7.0 | 7.0 | 2/13/7 | 6/14/2 |
+
+### Vector module sizes
+
+Each module contains both widths. Kern also exports the scalar procedures and keeps a private task memory. V8 counts cover optimized instructions for the whole module.
+
+| Build | Wasm bytes | Functions | V8 bytes | No inlining |
+| --- | ---: | ---: | ---: | ---: |
+| Kern | 458 | 6 | 1260 | 848 |
+| Guarded | 608 | 8 | 1876 | 1264 |
+| C | 325 | 2 | 892 | 892 |
+| C++ | 325 | 2 | 892 | 892 |
+| Rust | 749 | 2 | 1024 | 1024 |
+| Zig | 318 | 2 | 988 | 988 |
+| AssemblyScript | 269 | 2 | 948 | 948 |
+| Kern SIMD | 788 | 6 | 2140 | 1744 |
+| C SIMD | 768 | 2 | 2196 | 2196 |
+| C++ SIMD | 768 | 2 | 2196 | 2196 |
+| Rust SIMD | 843 | 2 | 2576 | 2576 |
+| Zig SIMD | 802 | 2 | 2600 | 2600 |
+| AssemblyScript SIMD | 567 | 2 | 1932 | 1932 |
+
+Host flags include cpu_pressure_over_5pct, cpu_throttle_counter_increased, gpu_throttle_observed, io_pressure_over_5pct. These observations lack independent acceptance.
 
 ## Worker round trips
 
@@ -1843,6 +1919,8 @@ node bench/web/check_carry.mjs --opt
 python3 bench/web/unroll.py --previous "$prior/kern" --cpu 27
 python3 bench/web/unroll.py --previous "$prior/kern" --cpu 27 --reverse
 python3 bench/web/pages.py --cpu 27
+python3 bench/web/vectors.py --cpu 27
+python3 bench/web/vectors.py --cpu 27 --reverse
 python3 bench/web/delivery.py --cpu 27
 python3 bench/web/delivery.py --cpu 27 --reverse
 python3 bench/web/carry.py --previous "$prior/kern" --cpu 27

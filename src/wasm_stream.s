@@ -543,7 +543,7 @@ ws_raw_body:
     jb stream_policy
     jmp ws_copy_checked
 ws_no_vector:
-    error "E08 stream SIMD requires a vector byte operation or wrap_sum64"
+    error "E08 task SIMD requires a vector byte operation, wrap_sum64 or an eligible floating-point batch"
 ws_chunks_usage:
     error "E08 --chunks requires --target wasm32 --io --stream and proc chunk() or proc chunk(n) with buf input"
 
@@ -847,12 +847,12 @@ w_adapters:
     mov rax,[rbx+F_CODE]
     test byte ptr [wl_mode+rax],2
     jz 1f
-    cmp dword ptr [w_i32_index+rbp*4],0
+    cmp byte ptr [w_abi+rbp],0
     je .Lws_next_method
     inc eax
-    mov [w_i32_index+rbp*4],eax
+    mov [w_wrapper+rbp*4],eax
     jmp .Lws_next_method
-1:  cmp dword ptr [w_i32_index+rbp*4],0
+1:  cmp byte ptr [w_abi+rbp],0
     jne .Lws_number
     cmp qword ptr [w_state],0
     je .Lws_next_method
@@ -866,11 +866,13 @@ w_adapters:
     # stays sealed through the narrowing check, even after a mutation.
     btr qword ptr [w_export_seen],rax
     ws_begin [rbx+F_COUNT],1
-    add edx,W_ARITIES
+    movzx ecx,byte ptr [w_abi+rbp]
+    imul ecx,ecx,W_ARITIES
+    add edx,ecx
     mov [w_meta+rax+8],edx
     mov rax,[w_count]
     inc eax
-    mov [w_i32_index+rbp*4],eax
+    mov [w_wrapper+rbp*4],eax
     cmp qword ptr [w_state],0
     je 1f
 .Lws_guard:
@@ -880,14 +882,24 @@ w_adapters:
     jae 3f
     wb 0x20
     call w_byte
-    cmp dword ptr [w_i32_index+rbp*4],0
-    je 4f
+    cmp byte ptr [w_abi+rbp],1
+    jb 4f
+    ja .Lws_float_arg
     wb 0xac                      # i64.extend_i32_s
 4:  inc eax
     jmp 2b
+.Lws_float_arg:
+    # Internal task calls carry raw bits in one word per argument.
+    cmp byte ptr [w_abi+rbp],2
+    jne 1f
+    wb 0xbc,0xad                 # i32.reinterpret_f32, i64.extend_i32_u
+    jmp 4b
+1:  wb 0xbd                      # i64.reinterpret_f64
+    jmp 4b
 3:  call w_call
-    cmp dword ptr [w_i32_index+rbp*4],0
-    je 5f
+    cmp byte ptr [w_abi+rbp],1
+    jb 5f
+    ja .Lws_float_result
     mov rax,[rbx+F_COUNT]        # the one extra local holds the i64 result
     wb 0x22
     call w_byte
@@ -900,6 +912,16 @@ w_adapters:
     wb 0xa7
     cmp qword ptr [w_state],0
     je 6f
+    jmp 7f
+.Lws_float_result:
+    # A caller can inspect raw batch memory. Normalize NaNs just as
+    # to_bits does, including for identity functions and signed NaNs.
+    movzx r9d,byte ptr [w_abi+rbp]
+    sub r9d,2
+    mov rax,[rbx+F_COUNT]
+    mov [w_arity],rax
+    call wf_canonical
+    call wf_decode
     jmp 7f
 5:  mov rax,[w_count]
     mov [rbx+F_CODE],rax

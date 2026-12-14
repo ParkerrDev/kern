@@ -8,7 +8,7 @@ Compile checked Kern functions, [stateful procedures](#keep-state-between-events
 
 [Download the SDK](downloads/kern-web.zip) · [SHA-256](downloads/kern-web.sha256)
 
-Extract the archive and open `kern-web.html` to run the shader offline. The SDK includes JavaScript and TypeScript bindings, original Kern sources, eighteen compiled modules and four offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
+Extract the archive and open `kern-web.html` to run the shader offline. The SDK includes JavaScript and TypeScript bindings, original Kern sources, 21 compiled modules and four offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
 
 To rebuild, run `python3 tools/web_sdk.py` from the checkout with Node and the solver installed. The build verifies the extracted archive before replacing `build/kern-web.zip`. Add `--check` to compare against the repository copy or `--stage` to refresh the local files in `docs/downloads`.
 
@@ -91,6 +91,51 @@ console.log(push(8), push(11), meter.bindI32('recent', 1)(1)) // 8 19 8
 
 The compiler sign-extends inputs to i64. All internal calls, arithmetic and safety checks keep their original semantics. An out-of-range result traps before returning to JavaScript. A trap closes a stateful instance. Instantiate the module again to start with fresh state. Use the default BigInt interface when you need the full signed 64-bit range. [See the costs of both interfaces](../bench/web#signed-overflow-comparisons).
 
+## Pass floating-point coordinates
+
+The [vector example](web/vectors.kn) evaluates `sqrt(x*x + y*y)` at two precisions. Use `--export NAME:f32` or `--export NAME:f64` with `--io`. The suffix must match every parameter and the result of that procedure. Separate exports in one library can use different types.
+
+```sh
+./kern build docs/web/vectors.kn --target wasm32 --io \
+  --export length32:f32 --export length64:f64 -o build/vectors.wasm
+./kern build docs/web/vectors.kn --target wasm32 --io --batch \
+  --export length32:f32 --export length64:f64 -o build/vectors-batch.wasm
+./kern build docs/web/vectors.kn --target wasm32 --io --batch --simd \
+  --export length32:f32 --export length64:f64 -o build/vectors-batch-simd.wasm
+```
+
+In a browser, put the SDK files together and use the following module. In Node, pass bytes from `readFile` for each URL.
+
+```js
+import { loadKernLibrary, supportsKernTaskBatches } from './library.mjs'
+
+const bulk = supportsKernTaskBatches()
+const vectors = await loadKernLibrary(bulk ? {
+  scalar: './vectors-batch.wasm',
+  simd: './vectors-batch-simd.wasm',
+} : './vectors.wasm')
+const length = vectors.bindF64('length64', 2)
+console.log(length(3, 4)) // 5
+
+const xy = Float32Array.of(3, 4, 5, 12, 8, 15)
+const single = vectors.bindF32('length32', 2)
+const distances = bulk
+  ? vectors.bindMapF32('length32', 2).map(xy)
+  : Float32Array.from([0, 2, 4], i => single(xy[i], xy[i+1]))
+console.log(distances) // Float32Array [5, 13, 17]
+```
+
+| Procedure | Scalar binding | Batch binding | Row and result storage |
+| --- | --- | --- | --- |
+| `NAME:f32` | `bindF32` | `bindMapF32` | `Float32Array` |
+| `NAME:f64` | `bindF64` | `bindMapF64` | `Float64Array` |
+
+Both scalar bindings accept JavaScript Numbers, including infinities, signed zero and NaN. Wasm rounds each f32 input on entry. The example squares each component at the chosen precision, so large coordinates can overflow even when the final distance would fit. A NaN result has the canonical bit pattern `0x7fc00000` or `0x7ff8000000000000` in packed memory. Keep the `kern.f32`, `kern.f64` and `kern.i32` custom sections when distributing a library. The loader uses these names to check the requested binding.
+
+The [compiler](../src/wasm_float.s) keeps arguments as floating-point values on the Wasm stack for straight-line expressions made of parameter reads, negation, square root and the four basic arithmetic operations. This path requires a complete match and no internal callers. Procedures with calls, mutable state, branches or exact conversions keep a checked adapter. Both paths reject calls after a task fault.
+
+With `--batch --simd`, an eligible unary or binary expression runs on four f32 rows or two f64 rows at a time. Binary inputs remain interleaved. The loop loads an entire group before writing its results, then sends any leftover rows through the scalar method. Other exports keep their usual behavior. E08 rejects a SIMD request if the module has no supported vector operation. See [the measured vector lengths](../bench/web#packed-vector-lengths) for the cost of both precisions.
+
 ## Keep state between events
 
 The [rolling sum](web/rolling.kn) keeps the last 64 samples in a private ring. Open `kern-rolling.html` from the SDK and move the slider. Each input event updates the sum, and the chart reads back the history. The page works offline.
@@ -117,7 +162,7 @@ reset()
 
 `push` accepts samples from 0 through 65535. It returns the new sum, or `-1n` without changing the window for a value outside that range. `recent(0)` reads the newest sample. Ages 0 through 63 read zero until filled. An invalid age returns `-1n`.
 
-- Declare signed i64 procedures with up to 32 arguments and an i64 result. Only the requested names are public. The same reserved names apply as for a pure library. Private procedures can use other task types.
+- Declare up to 32 arguments per procedure. The default and `:i32` interfaces require i64 parameters and an i64 result. The [floating-point interfaces](#pass-floating-point-coordinates) require matching f32 or f64 types. Only the requested names are public. The same reserved names apply as for a pure library. Private procedures can use other task types.
 - End the task with `proc main()`. Wasm runs it once during instantiation, after loading constant tables. A trap or a nonzero status rejects instantiation. No caller can invoke it again.
 - The compiler sizes private memory for declared storage and tables. The module imports nothing. A batch build exposes only a separate scratch memory. `--io` selects the task language. Descriptor operations such as `read`, `write`, `number` and `byte` are rejected. Use `--simd` with a supported vector operation. The stream and chunk interfaces are separate builds.
 - A trap during a method closes every entry point, including a user-defined reset. Instantiate the module again to recover. A caught task error or a normal return, including a negative result, permits the next call. The SDK rejects invalid argument counts and values before entering Wasm. The default exports take and return BigInts when called directly.
@@ -137,7 +182,7 @@ The optimization requires an exact match for both statements, the same proven in
 
 ## Batch a named export
 
-Add `--batch` to a library build. Each requested function or procedure gets a loop that calls the same checked entry once per row, in order. The SDK includes both examples.
+Add `--batch` to a library build. Each requested function or procedure gets a loop that preserves the results and state changes of calling the checked entry once per row, in order. The SDK includes both examples.
 
 ```sh
 ./kern build docs/web/colors.kn --target wasm32 --batch \
@@ -166,7 +211,7 @@ console.log(meter.bindI32('recent', 1)(0)) // 3
 
 `map` returns an independent result. For a method with no arguments, pass an explicit row count, as in `meter.bindMapI32('reset', 0).map(new Int32Array(), 2)`. For ordinary external arrays above 512 KiB of packed rows, the SDK processes whole rows in blocks of at most 128 KiB. The result still holds every row in order. Shared input and views into the instance's own memory use a single full batch.
 
-Use `mapInto` to reuse an output array. Its length sets the row count, including for zero arguments. Use the same signed array type for both arguments.
+Use `mapInto` to reuse an output array. Its length sets the row count, including for zero arguments. Use the same typed array class for both arguments.
 
 ```js
 const pixels = Int32Array.of(255, 0, 0, 0, 0, 255)
@@ -221,7 +266,7 @@ try {
 }
 ```
 
-Bind with `bind`, `bindI32`, `bindMap` or `bindMapI32` as on a local library. A wrong name, arity or width throws when binding. Calls return promises and execute in submission order. Each worker has separate state. Use `job.module` to start another worker without recompiling. Batch tasks require WebAssembly multi-memory.
+Workers support the same scalar and batch bindings as a local library, including `bindF32`, `bindF64`, `bindMapF32` and `bindMapF64`. A wrong name, arity or type throws when binding. Calls return promises and execute in submission order. Each worker has separate state. Use `job.module` to start another worker without recompiling. Batch tasks require WebAssembly multi-memory.
 
 - `map(rows)` snapshots just the supplied view. You can reuse the input immediately.
 - `mapTransferred(rows)` needs a view covering a complete transferable ArrayBuffer. Sending detaches every view of it, even if a later row traps. With one argument per row the worker reuses that buffer for output. For either method, pass an explicit count when mapping a zero-argument export.
@@ -540,10 +585,10 @@ The [compiler](../src/wasm_stream.s) can forward a final `write(1,input,start,co
 | `main(...i64) → i64` | Same checked function as a scalar build. |
 | `memory` | Little-endian scratch space from byte zero. No Kern tables, private arrays or call frames are stored here. |
 | `map(count: i32)` | Read `count` interleaved rows, each containing one i64 per parameter. Write `count` consecutive i64 results in place from byte zero. Reserve `8 × count × max(1, arity)` bytes. |
-| `map.NAME(count: i32)` | Same packing as `map`. Reserve `width × count × max(1, arity)` bytes at offset 0. Width is 4 for `NAME:i32` and 8 otherwise. Each row produces one result of that width. |
+| `map.NAME(count: i32)` | Same packing as `map`. Reserve `width × count × max(1, arity)` bytes at offset 0. Width is 4 for `NAME:i32` or `NAME:f32` and 8 for `NAME:f64` or the default i64. Each row produces one result of that width. |
 | `render(width: i32, height: i32, ...i64)` | Available for a pure `main` with two or more parameters. Call `main(x,y,...uniforms)` in row order, storing the low 32 bits as red, green, blue, alpha. Reserve `4 × width × height` bytes. |
 
-The [row bounds proof](../proofs/WasmChunks.lean) checks that the output prefix cannot overwrite unread rows and byte offsets fit below 2 GiB after the capacity check. The raw loops treat sizes as unsigned i32. A zero extent does no work. Oversize requests trap before any write. The helper rejects nonpositive image dimensions. Very long folds or large images can occupy an entire thread. Budget work on the host.
+The [row bounds proof](../proofs/WasmChunks.lean) checks that the output prefix cannot overwrite unread rows and byte offsets fit below 2 GiB after the capacity check. The `packedFloatGroup` theorem checks that one full SIMD group advances both byte cursors to the scalar tail’s next row without touching unread input. It assumes all group loads precede the store. The raw loops treat sizes as unsigned i32. A zero extent does no work. Oversize requests trap before any write. The helper rejects nonpositive image dimensions. Very long folds or large images can occupy an entire thread. Budget work on the host.
 
 ## Scope and verification
 
@@ -552,7 +597,7 @@ The [binary emitter](../src/wasm.s) shares Kern’s parser, ownership checks, ar
 The [stack scheduler](../src/wasm_stack.s) removes unnecessary temporaries in short straight-line functions. Calls, control flow, monitors and potentially trapping operations retain their original order. For division by a positive literal, the compiler can replace division with multiplication and a logical shift when the input bounds prove the product fits and the quotient is exact. Run `lean proofs/WasmDivision.lean` to check [the arithmetic rule](../proofs/WasmDivision.lean) and the example for division by 768. This proof assumes the compiler supplies correct bounds and emits the stated operations.
 
 - Pure i64 arithmetic, bitwise functions, signed division and remainder, Boolean short-circuiting, helpers, enums, matches, watches, folds, arrays, lists, tables, queries and geometry work within the existing [language limits](language.md).
-- E08 rejects machine code, `keep` and native-only flags. Task streams and pure functions have separate interfaces. Only pure builds accept `--batch` and proof specifications. Browser APIs live in host code. This target has no WASI runtime, direct DOM bindings or browser-hosted compiler.
+- E08 rejects machine code, `keep` and native-only flags. Task streams and pure functions have separate interfaces. Pure builds and named task libraries accept `--batch`. Proof specifications require a pure build. Browser APIs live in host code. This target has no WASI runtime, direct DOM bindings or browser-hosted compiler.
 - Proofs cover the stated source properties. The emitter, batch loops, JavaScript and browser remain trusted. Wasm validation, byte comparisons and differential tests check implementations. They do not constitute a proof of compiler correctness. Native ELF audit and CRC claims do not apply to a Wasm file.
 - Use `make wasm-test` with Node and the solver. `KERN_WABT=1 make wasm-test` also checks output with WABT. With WABT and Chromium installed, run `uv run --no-project --with playwright make wasm-browser`. Set `KERN_WEB_ENGINES=chromium,firefox,webkit` with all three installed. Tests exercise real browser APIs without a server.
 - Run `tsc --strict --noEmit --target es2022 --module nodenext tests/wasm_types.mts` to check the TypeScript example and `python3 bench/web/report.py` to validate the published sample tables.

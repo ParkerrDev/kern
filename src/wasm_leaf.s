@@ -10,7 +10,7 @@
 .equ WL_LIMIT,4096
 .bss
 .balign 8
-wl_mode: .skip F_MAX             # bit 0: Number ABI, bit 1: cached body
+wl_mode: .skip F_MAX             # bit 0: i32, 1: cached, 2/3: f32/f64, 4: float SIMD
 wl_next: .quad 0
 wl_stop: .quad 0
 wl_cache: .skip 262144
@@ -53,8 +53,12 @@ wl_plan:
     add rdi,16
     mov qword ptr [w_bound],offset wl_end
     push r15
-    call wl_lower
-    pop r15
+    cmp ebp,4
+    jb 1f
+    call wl_float
+    jmp 2f
+1:  call wl_lower
+2:  pop r15
 .Lwl_next:
     inc r14
     add rbx,16
@@ -262,6 +266,7 @@ wl_lower:
     wb 0x0f,0x0b,0x41,1,0x24
     call ws_seal_index
     wb 0,0x0b
+wl_save:
     mov rsi,[wl_next]
     mov rax,[ws_first]
     mov [rsi],rax

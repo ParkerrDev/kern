@@ -185,6 +185,24 @@
         "functions": 8,
         "instruction_bytes": 5372,
         "no_inlining": 3040
+      },
+      "vectors-batch-simd.wasm": {
+        "sha256": "cd1140f9aecb6c1fe8fc4d28ba7261346cdda051a0bdfd1c9ccdc53145ec6b9f",
+        "functions": 6,
+        "instruction_bytes": 2140,
+        "no_inlining": 1744
+      },
+      "vectors-batch.wasm": {
+        "sha256": "fdb75b89ece6654609001002d00c6f22a9a523e51ac3a0cc12bc9e50c8c897cd",
+        "functions": 6,
+        "instruction_bytes": 1260,
+        "no_inlining": 848
+      },
+      "vectors.wasm": {
+        "sha256": "1cec51b835789af36463a1d5bb91b2f464bed3fdfd3469ca23847fc483f7eb97",
+        "functions": 4,
+        "instruction_bytes": 208,
+        "no_inlining": 256
       }
     }
   }

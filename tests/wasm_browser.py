@@ -175,6 +175,35 @@ def test_library(page, output):
     }""", list(output.read_bytes()))
 
 
+def test_float_library(page):
+    with ZipFile(ROOT / "downloads/kern-web.zip") as sdk:
+        programs = [list(sdk.read(f"kern-web/vectors{name}.wasm")) for name in ("", "-batch", "-batch-simd")]
+    assert page.evaluate("""async ([scalar,batch,simd]) => {
+      const {loadKernLibrary,createKernLibraryWorker,supportsKernTaskBatches} = await import('./library.mjs')
+      const bulk = supportsKernTaskBatches()
+      const lib = await loadKernLibrary(bulk ? {scalar:new Uint8Array(batch), simd:new Uint8Array(simd)}
+                                            : new Uint8Array(scalar))
+      if (lib.bindF32('length32',2)(3,4) !== 5 || lib.bindF64('length64',2)(5,12) !== 13) return false
+      const job = await createKernLibraryWorker(lib.module)
+      try {
+        if (await job.bindF32('length32',2)(3,4) !== 5) return false
+        if (!Number.isNaN(await job.bindF64('length64',2)(NaN,1))) return false
+        if (!bulk) return !WebAssembly.validate(new Uint8Array(batch))
+        for (const [kind,Type] of [['F32',Float32Array],['F64',Float64Array]]) {
+          const key = 'bindMap'+kind, name = 'length'+kind.slice(1)
+          const rows = new Type(2*65537)
+          for (let i=0;i<rows.length;i+=2) { rows[i]=3; rows[i+1]=4 }
+          const output = lib[key](name,2).map(rows)
+          if (!(output instanceof Type) || output.length !== 65537 || !output.every(v=>v===5)) return false
+          const moved = await job[key](name,2).mapTransferred(rows)
+          if (rows.byteLength || !(moved instanceof Type) || moved.length !== 65537 ||
+              !moved.every(v=>v===5)) return false
+        }
+        return true
+      } finally { job.close() }
+    }""", programs)
+
+
 def test_batches(page):
     with ZipFile(ROOT / "downloads/kern-web.zip") as sdk:
         programs = [list(sdk.read(f"kern-web/{name}-batch.wasm")) for name in ("colors", "rolling")]
@@ -433,6 +462,7 @@ def test_vector(page):
         output = Path(tmp) / "median.wasm"
         test_library(page, output)
         test_rolling(page, output)
+        test_float_library(page)
         test_batches(page)
         test_worker_arrays(page, output)
         test_method_faults(page, output)
