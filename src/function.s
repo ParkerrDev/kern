@@ -970,21 +970,9 @@ declaration:
     mov esi,offset main_name
     call streq
     jne .Lstart
-    cmp r12,FN
+    call word_entry
     jne bad_main
-    cmp qword ptr [rbx+F_RET],0
-    jne bad_main
-    cmp qword ptr [rbx+F_NARROW],0
-    jne bad_main
-    mov rcx,[rbx+F_COUNT]
-    test rcx,rcx
-    jz 1f
-2:  dec rcx
-    cmp qword ptr [rbx+F_TYPES+rcx*8],0
-    jne bad_main
-    test rcx,rcx
-    jnz 2b
-1:  mov [entry],rbx
+    mov [entry],rbx
 .Lstart:
     cmp r12,FN
     jne .Lpure
@@ -1127,6 +1115,23 @@ declaration:
     jne 1f
     call next
 1:  done
+# ZF if any tuple of host i64 values is valid. Both main and named
+# Wasm exports must exclude refinements, explicit req and non-word types.
+word_entry:
+    cmp qword ptr [rbx+F_KIND],FN
+    jne 2f
+    mov rcx,[rbx+F_RET]
+    or rcx,[rbx+F_NARROW]
+    jne 2f
+    mov rcx,[rbx+F_COUNT]
+    test rcx,rcx
+    jz 2f
+1:  dec rcx
+    cmp qword ptr [rbx+F_TYPES+rcx*8],0
+    jne 2f
+    test rcx,rcx
+    jnz 1b
+2:  ret
 bad_main:
     error "E24 main requires unrestricted i64 parameters and an i64 result"
 bad_decl:

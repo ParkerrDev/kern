@@ -4,6 +4,23 @@ Open **kern-paint.html** to render a scene, open **kern-paint-compact.html** for
 
 Run `node check.mjs` to check the packaged programs. The examples include source and compiled WebAssembly. Each module imports nothing. The compiler is a separate Linux tool.
 
+## Call several functions from one module
+
+Serve `colors.wasm`, `library.mjs` and `kern.mjs` together. In Node, pass bytes from `readFile` in place of the URL. Keep the adjacent declaration files for TypeScript.
+
+```js
+import { loadKernLibrary } from './library.mjs'
+
+const colors = await loadKernLibrary('./colors.wasm')
+const rgba = colors.bind('rgba', 4)
+const mix = colors.bind('mix', 3)
+const luma = colors.bind('luma', 3)
+console.log(rgba(24, mix(0, 255, 128), 255, 255)) // 0xffff8018n
+console.log(luma(255, 0, 0)) // 77n
+```
+
+Each binding checks the expected arity and accepts safe integers or signed 64-bit BigInts. Results are BigInts. To rebuild with the Linux compiler and solver, run `kern build colors.kn --target wasm32 --export rgba --export luma --export mix -o colors.wasm`. The helper `channel` stays private.
+
 ## Count newline bytes
 
 Keep `kern.mjs`, `worker.mjs` and `kern.d.mts` together. Serve the files with your application. Use `application/wasm` for the modules and a JavaScript content type for the bindings. In a browser module, choose a scalar or vector implementation automatically.

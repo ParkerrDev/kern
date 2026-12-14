@@ -154,9 +154,30 @@ def test_chunks(page, output):
     }""", programs)
 
 
+def test_library(page, output):
+    subprocess.run(["./kern", "build", "docs/web/colors.kn", "--target", "wasm32",
+                    "--export", "rgba", "--export", "luma", "--export", "mix", "-o", output], check=True)
+    assert page.evaluate("""async bytes => {
+      const {loadKernLibrary} = await import('./library.mjs')
+      const response = new Response(new Uint8Array(bytes), {headers:{'Content-Type':'application/wasm'}})
+      const colors = await loadKernLibrary(response)
+      const rgba = colors.bind('rgba',4)
+      const luma = colors.bind('luma',3)
+      const mix = colors.bind('mix',3)
+      if (colors.instance.exports.channel || colors.instance.exports.main) return false
+      for (let i = 0; i < 256; i++) {
+        if (luma(i,i,i) !== BigInt(i) || mix(0n,255,i) !== BigInt(i)) return false
+        if (rgba(i,0,0,255) !== 0xff000000n + BigInt(i)) return false
+      }
+      try { mix(0,255,1n<<63n) } catch (e) { return e instanceof RangeError }
+      return false
+    }""", list(output.read_bytes()))
+
+
 def test_vector(page):
     with tempfile.TemporaryDirectory(dir="build") as tmp:
         output = Path(tmp) / "median.wasm"
+        test_library(page, output)
         test_chunks(page, output)
         subprocess.run(["./kern", "build", "bench/median.kn", "--target", "wasm32",
                         "--batch", "--simd", "-o", output], check=True)

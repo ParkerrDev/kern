@@ -66,9 +66,14 @@
     }
   },
   "current": {
-    "bytes": 232847,
-    "sha256": "dab94abc12c2b267a940ce19eb05a3d5c712b0cb1a61f15e3a32df5e8acc2f18",
+    "bytes": 235380,
+    "sha256": "fd4dfcfc20110d925635afb424607a7b3641e671f7c39b2fc845ef56855f26cc",
     "modules": {
+      "colors.wasm": {
+        "bytes": 211,
+        "gzip": 178,
+        "sha256": "c9bea83349b84a2633f0acb24cc1abc0006cf0da5bf1520b209880def5e90212"
+      },
       "count-vector.wasm": {
         "bytes": 1160,
         "gzip": 676,

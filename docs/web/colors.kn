@@ -1,0 +1,17 @@
+# Canvas channels are bytes. Round each weighted sum to the nearest byte.
+fn channel(x) ens 0 <= out <= 255 = clamp(x,0,255)
+
+fn rgba(r,g,b,a) ens 0 <= out <= 4294967295 =
+  channel(r) + 256*channel(g) + 65536*channel(b) + 16777216*channel(a)
+
+fn luma(r,g,b) ens 0 <= out <= 255 =
+  (77*channel(r) + 150*channel(g) + 29*channel(b) + 128) / 256
+
+fn mix(x,y,weight) ens 0 <= out <= 255 = {
+  let t = channel(weight);
+  (channel(x)*(255-t) + channel(y)*t + 127) / 255
+}
+
+law gray(x:u8) = luma(x,x,x) == x
+law first(x:u8,y:u8) = mix(x,y,0) == x
+law last(x:u8,y:u8) = mix(x,y,255) == y

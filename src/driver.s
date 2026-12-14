@@ -19,7 +19,7 @@ str laws_, "--laws"
 str default_out, "a.out"
 str ok, "checked\n"
 str warning, "warning: raw code is outside verification\n"
-str usage, "kern [--json] check|smt|symbols|build|assumptions FILE [--policy FILE] [--target x86_64|aarch64|wasm32 [--batch] [--simd]] [--laws FILE [--strict]|--spec FILE] [--order] [--no-solver] [--parallel|--raw|--io [--opt] [--net|--workers]] [--map|--module|--stream [--chunks]] [-o PATH]\nkern [--json] audit EXECUTABLE\nkern session\nkern synth search|refine|solve|improve|laws|design|benchmark|encode|decode|replay ...\n"
+str usage, "kern [--json] check|smt|symbols|build|assumptions FILE [--policy FILE] [--target x86_64|aarch64|wasm32 [--export NAME]... [--batch] [--simd]] [--laws FILE [--strict]|--spec FILE] [--order] [--no-solver] [--parallel|--raw|--io [--opt] [--net|--workers]] [--map|--module|--stream [--chunks]] [-o PATH]\nkern [--json] audit EXECUTABLE\nkern session\nkern synth search|refine|solve|improve|laws|design|benchmark|encode|decode|replay ...\n"
 str tmp_suffix, ".kern-tmp"
 .bss
 no_solver: .quad 0
@@ -293,6 +293,17 @@ _start:
     mov r15,[rsp+r13*8+8]
     inc r13
     mov rdi,r14
+    mov esi,offset w_export_flag
+    call streq
+    jne .Lnot_export
+    mov rax,[w_export_count]
+    cmp rax,F_MAX
+    jae large
+    mov [w_export_names+rax*8],r15
+    inc qword ptr [w_export_count]
+    jmp .Lopt
+.Lnot_export:
+    mov rdi,r14
     mov esi,offset target_
     call streq
     jne .Lnot_target
@@ -553,6 +564,7 @@ help:
     cmp qword ptr [wasm_target],0
     je .Lpublish_checks
     mov rax,[w_simd]
+    or rax,[w_export_count]
     or rax,[stream_mode]
     test rax,rax
     je .Lpublish_checks

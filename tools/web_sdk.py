@@ -33,6 +33,13 @@ def compile_examples(work):
     files = {"ripples.kn": (ROOT / "docs/web/ripples.kn").read_bytes(),
              "ripples.wasm": (BUILD / "ripples.wasm").read_bytes(),
              "kern-web.html": web_demo.bundle().encode()}
+    colors = ROOT / "docs/web/colors.kn"
+    library = work / "colors.wasm"
+    subprocess.run([ROOT / "kern", "build", colors, "--target", "wasm32",
+                    "--export", "rgba", "--export", "luma", "--export", "mix", "-o", library],
+                   cwd=ROOT, check=True, timeout=30)
+    files[colors.name] = colors.read_bytes()
+    files[library.name] = library.read_bytes()
     for name, source in (("count", (ROOT / "bench/web/count.kn").read_bytes()),
                          ("utf8", (ROOT / "examples/utf8.kn").read_bytes()),
                          ("linecount", (ROOT / "examples/linecount.kn").read_bytes()),
@@ -66,7 +73,8 @@ def compile_examples(work):
 
 def package(work):
     files = compile_examples(work)
-    for item in ("kern.mjs", "worker.mjs", "kern.d.mts", "chunks.mjs", "chunk-worker.mjs", "chunks.d.mts"):
+    for item in ("kern.mjs", "worker.mjs", "kern.d.mts", "library.mjs", "library.d.mts",
+                 "chunks.mjs", "chunk-worker.mjs", "chunks.d.mts"):
         files[item] = (ROOT / "docs/web" / item).read_bytes()
     files["README.md"] = (ROOT / "tools/web_sdk.md").read_bytes()
     files["check.mjs"] = (ROOT / "tests/wasm_sdk.mjs").read_bytes()

@@ -10,7 +10,7 @@ The checked demo module is **507 bytes**, down from 517. It computed a 960 × 40
 
 The [line ending converter](#conversion-study) still uses 192 KiB of Wasm memory. With the same Kern program, the new two-byte search had lower pooled medians in ten of 16 cases and tied in six. Other implementations led in nine. The [paired results](#paired-converter-results) show how often individual rounds went the other way.
 
-The [offline SDK](../../docs/downloads/kern-web.zip) now includes both scalar and SIMD converters. The [13 Wasm files](#sdk-module-sizes) total 140,114 bytes. The 12 files at `a1c4c40` totaled 140,563 bytes. Combined [optimized machine code](#machine-code-in-the-sdk) grew from 460,532 to 468,732 bytes.
+The [offline SDK](../../docs/downloads/kern-web.zip) includes a 211-byte [color library](../../docs/web/colors.kn) with three named exports. The [14 Wasm files](#sdk-module-sizes) total 140,325 bytes. The 12 files at `a1c4c40` totaled 140,563 bytes. Combined [optimized machine code](#machine-code-in-the-sdk) grew from 460,532 to 469,152 bytes.
 
 ## How to read the results
 
@@ -220,6 +220,7 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 
 | Module | a1c4c40 | Current | Change | Previous gzip | Current gzip |
 | --- | ---: | ---: | ---: | ---: | ---: |
+| colors.wasm | 0 | 211 | 211 | 0 | 178 |
 | count-vector.wasm | 1227 | 1160 | -67 | 701 | 676 |
 | count.wasm | 950 | 875 | -75 | 551 | 517 |
 | linecount-chunks-vector.wasm | 1345 | 1274 | -71 | 781 | 749 |
@@ -233,7 +234,7 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 | utf8-chunks.wasm | 1437 | 1345 | -92 | 756 | 728 |
 | utf8-vector.wasm | 1433 | 1341 | -92 | 748 | 719 |
 | utf8.wasm | 1401 | 1309 | -92 | 731 | 702 |
-| Total | 140563 | 140114 | -449 | 46362 | 47042 |
+| Total | 140563 | 140325 | -238 | 46362 | 47220 |
 
 ## Machine code in the SDK
 
@@ -241,6 +242,7 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 
 | Module | Functions before | After | Bytes before | After | No inlining before | After |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| colors.wasm | 0 | 4 | 0 | 420 | 0 | 496 |
 | count-vector.wasm | 6 | 5 | 4628 | 4360 | 3956 | 3692 |
 | count.wasm | 6 | 5 | 3380 | 3092 | 2708 | 2424 |
 | linecount-chunks-vector.wasm | 7 | 6 | 5032 | 4768 | 4044 | 3784 |
@@ -254,7 +256,7 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | utf8-chunks.wasm | 9 | 8 | 5832 | 5516 | 3432 | 3112 |
 | utf8-vector.wasm | 9 | 8 | 5184 | 5408 | 3396 | 3076 |
 | utf8.wasm | 9 | 8 | 5148 | 5372 | 3360 | 3040 |
-| Total | 372 | 373 | 460532 | 468732 | 276488 | 277392 |
+| Total | 372 | 377 | 460532 | 469152 | 276488 | 277888 |
 
 ## Rune Paint worker round trips in milliseconds
 

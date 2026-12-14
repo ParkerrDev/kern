@@ -78,6 +78,12 @@
       }
     },
     "current": {
+      "colors.wasm": {
+        "sha256": "c9bea83349b84a2633f0acb24cc1abc0006cf0da5bf1520b209880def5e90212",
+        "functions": 4,
+        "instruction_bytes": 420,
+        "no_inlining": 496
+      },
       "count-vector.wasm": {
         "sha256": "3334ffc971871483b168f27681114f85b4aab4cf25c5d9899a0887b657b55864",
         "functions": 5,

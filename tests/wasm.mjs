@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { loadKernLibrary } from '../docs/web/library.mjs'
 import { loadKern, supportsKernSIMD } from '../docs/web/kern.mjs'
 
 const dir = mkdtempSync('build/wasm-')
@@ -18,14 +19,17 @@ function program(text) {
   writeFileSync(dir + '/case.kn', text + '\n')
   return dir + '/case.kn'
 }
-async function build(file, args = []) {
+function compile(file, args) {
   const path = dir + '/test.wasm'
   run('./kern', ['build', file, ...target, ...args, '-o', path])
   assert.equal(statSync(path).mode & 0o111, 0)
   const bytes = readFileSync(path)
   assert.ok(WebAssembly.validate(bytes))
   if (process.env.KERN_WABT) run('wasm-validate', [path])
-  const kernel = await loadKern(bytes)
+  return bytes
+}
+async function build(file, args = []) {
+  const kernel = await loadKern(compile(file, args))
   assert.deepEqual(WebAssembly.Module.imports(kernel.module), [])
   return kernel
 }
@@ -54,6 +58,97 @@ function reject(source, code, args = target) {
   assert.equal(p.status, 1, source)
   assert.equal(JSON.parse(p.stderr.trim().split('\n')[0]).code, code, p.stderr)
   assert.equal(readFileSync(path, 'utf8'), 'untouched')
+}
+function exportsFor(...names) {
+  return names.flatMap(name => ['--export', name])
+}
+function rejectExport(source, code, flags) {
+  const file = program(source)
+  reject(file, code, flags)
+  const check = spawnSync('./kern', ['--json', 'check', file, ...flags], {encoding:'utf8', timeout:30000})
+  assert.equal(check.status, 1, flags.join(' '))
+  assert.equal(JSON.parse(check.stderr.trim()).code, code, check.stderr)
+}
+async function libraries() {
+  const flags = exportsFor('mix','luma','rgba')
+  const file = 'docs/web/colors.kn'
+  run('./kern', ['check', file, ...flags, ...target])
+  const laws = dir + '/library.laws.kn'
+  writeFileSync(laws, 'law red() = rgba(255,0,0,0) == 255')
+  const bytes = compile(file, [...flags, '--laws', laws])
+  const colors = await loadKernLibrary(bytes)
+  assert.deepEqual(WebAssembly.Module.imports(colors.module), [])
+  assert.deepEqual(Object.keys(colors.instance.exports), ['mix','luma','rgba'])
+  assert.deepEqual(compile(file, flags), bytes)
+  const mix = colors.bind('mix',3)
+  const rgba = colors.bind('rgba',4)
+  const luma = colors.bind('luma',3)
+  const byte = n => n < 0n ? 0n : n > 255n ? 255n : n
+  const test = [...edges,127n,128n,254n,255n,256n]
+  for (const x of test) for (const y of test) for (const z of test) {
+    const [r,g,b] = [x,y,z].map(byte)
+    assert.equal(rgba(x,y,z,255), 0xff000000n | (b<<16n) | (g<<8n) | r)
+    assert.equal(luma(x,y,z), (77n*r+150n*g+29n*b+128n)>>8n)
+    assert.equal(mix(x,y,z), BigInt(Math.round(Number(r) + Number(b)*Number(g-r)/255)))
+  }
+  for (const name of ['channel','missing','constructor','toString','__proto__']) {
+    assert.throws(() => colors.bind(name,1), TypeError)
+  }
+  assert.throws(() => colors.bind('mix',2), TypeError)
+  assert.throws(() => mix(0,1), TypeError)
+  assert.throws(() => mix(0,1,2,3), TypeError)
+  for (const bad of [1.5,'2',NaN,2**53,lo-1n,hi+1n]) assert.throws(() => mix(0,1,bad),RangeError)
+  await assert.rejects(loadKern(bytes), /main/)
+  await assert.rejects(loadKernLibrary(compile('bench/web/count.kn',['--io','--stream'])),TypeError)
+
+  // Exercise multi-byte lengths, counts and indices, and JS object property names.
+  const names = Array.from({length:130}, (_,i) => 'f' + i)
+  names.push('v_' + 'x'.repeat(1022), 'then', 'constructor', '__proto__')
+  const many = program(names.map((name,i) => 'fn ' + name + '() = ' + i).join('\n'))
+  const lib = await loadKernLibrary(compile(many, [...exportsFor(...names.slice().reverse()), '--no-solver']))
+  assert.deepEqual(Object.keys(lib.instance.exports),names.slice().reverse())
+  for (const [i,name] of names.entries()) assert.equal(lib.bind(name,0)(),BigInt(i))
+  rejectExport(many,'E08',[...target,...exportsFor(...names, 'f129')])
+
+  const combined = program('fn id(x) = x fn main(x,y) = max(x,y)')
+  for (const batch of [[],['--batch'],['--batch','--simd']]) {
+    const kernel = await build(combined,[...batch,...exportsFor('id')])
+    const extra = await loadKernLibrary(kernel.module)
+    assert.equal(extra.bind('id',1)(lo),lo)
+    assert.equal(extra.bind('main',2)(lo,hi),hi)
+    if (batch.length) {
+      assert.deepEqual([...kernel.map(BigInt64Array.of(3n,4n,hi,lo,0n,0n))],[4n,hi,0n])
+      for (const name of ['map','render','memory']) assert.throws(() => extra.bind(name,1),TypeError)
+    }
+  }
+  const restricted = program([
+    'fn limited(x) req x != 0 = 1/x', 'fn boolArg(x:bool) = int(x)', 'fn boolResult(x):bool = x == 0',
+    'fn octet(x:u8) = x', 'fn small(x:i32) = x', 'enum Side { Left, Right }',
+    'fn side(x:Side) = int(x == Side.Left)', 'fn which():Side = Side.Left',
+    'def word(x) = x', 'law reflexive(x) = x == x', 'list items { 1 2 }', 'fn ok(x) = x',
+  ].join('\n'))
+  for (const name of ['limited','boolArg','boolResult','octet','small','side','which','word','reflexive','items']) {
+    rejectExport(restricted,'E24',[...target,...exportsFor('ok',name)])
+  }
+  for (const name of ['main','map','render','memory','missing','v_ok','ok','']) {
+    rejectExport(restricted,'E08',[...target,...exportsFor('ok',name)])
+  }
+  const named = [...target,...exportsFor('ok')]
+  rejectExport(restricted,'E05',[...named,'--batch'])
+  rejectExport(restricted,'E08',exportsFor('ok'))
+  rejectExport(restricted,'E08',[...named,'--io','--stream'])
+  rejectExport(restricted,'E08',[...named,'--spec','examples/specs/clamp.kn'])
+  rejectExport('fn ok(x) = x+1','E30',named)
+  rejectExport('fn ok(x) = 1/x','E31',named)
+  const wrong = 'fn ok(x) = x law wrong(x) = ok(x) != x'
+  rejectExport(wrong,'E47',[...named,'--no-solver'])
+  rejectExport(wrong,'E34',named)
+  for (const command of ['smt','symbols','assumptions']) {
+    const p = spawnSync('./kern',['--json',command,file,...target,...flags],{encoding:'utf8',timeout:30000})
+    assert.equal(p.status,1)
+    assert.equal(JSON.parse(p.stderr).code,'E08')
+  }
+  console.log('Named exports matched',test.length**3,'color inputs and',names.length,'zero-argument functions')
 }
 async function language() {
   const one = edges.map(x => [x])
@@ -378,6 +473,7 @@ async function vectorBatches() {
 }
 
 try {
+  await libraries()
   await vectorBatches()
   await language()
   await boundaries()

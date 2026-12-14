@@ -157,6 +157,18 @@ class Session(unittest.TestCase):
             request(p, *args, "--strict", error="E52")
             self.assertEqual(request(p, *self.check), "none")
 
+    def test_wasm_exports_checked_again_on_proof_hit(self):
+        self.src.write_text("fn one(x) = x fn two(x) = x fn narrow(x:u8) = x law same(x) = one(x) == x")
+        args = (*self.build, "--target", "wasm32", "--export")
+        with session(self.tool, self.work) as p:
+            self.assertEqual(request(p, *args, "one"), "miss")
+            first = self.output.read_bytes()
+            self.assertEqual(request(p, *args, "two"), "hit")
+            second = self.output.read_bytes()
+            self.assertNotEqual(first, second)
+            request(p, *args, "narrow", error="E24")
+            self.assertEqual(self.output.read_bytes(), second)
+
     def test_target_and_solver_transitions(self):
         # Keep the source and solver queries identical through every change.
         # The first request must run the solver. Only its repeat can reuse it.

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { loadKern, loadKernStream, supportsKernSIMD } from './kern.mjs'
+import { loadKernLibrary } from './library.mjs'
 import { loadKernChunks } from './chunks.mjs'
 
 const read = name => readFile(new URL(name, import.meta.url))
@@ -17,6 +18,14 @@ async function load(name, stream = true) {
   assert.deepEqual(WebAssembly.Module.imports(program.module), [])
   return program
 }
+
+const colors = await loadKernLibrary(await read('colors.wasm'))
+assert.deepEqual(WebAssembly.Module.imports(colors.module), [])
+assert.deepEqual(Object.keys(colors.instance.exports), ['rgba','luma','mix'])
+assert.equal(colors.bind('rgba',4)(24,128,255,255), 0xffff8018n)
+assert.equal(colors.bind('luma',3)(255,0,0), 77n)
+assert.equal(colors.bind('mix',3)(0,255,128), 128n)
+assert.throws(() => colors.bind('channel',1), TypeError)
 
 const data = new TextEncoder().encode('one\ntwo\n')
 for (const suffix of (supportsKernSIMD() ? ['', '-vector'] : [''])) {
@@ -72,5 +81,5 @@ const shader = await load('ripples', false)
 const view = shader.render(32, 16, 10, 8, 0)
 assert.equal(view.length, 2048)
 assert.equal(view[3], 255)
-console.log('Verified', manifest.length, 'files, both paint profiles, shader and streaming examples.')
+console.log('Verified', manifest.length, 'files, color library, both paint profiles, shader and streaming examples.')
 if (!supportsKernSIMD()) console.log('SIMD unavailable in this engine. Vector examples skipped.')

@@ -2,6 +2,14 @@
 # on the operand stack. Arguments stay in source order, including calls.
 # No host imports, writable static data, native stubs or runtime linker.
 str target_wasm, "wasm32"
+str w_export_flag, "--export"
+str w_unknown, "E08 unknown wasm32 function at --export number "
+str w_reserved, "E08 reserved wasm32 export name "
+str w_duplicate, "E08 duplicate wasm32 export "
+str w_wrong_type, "E24 wasm32 export requires fn with unrestricted i64 parameters and an i64 result, rejected "
+str w_map_name, "v_map"
+str w_render_name, "v_render"
+str w_memory_name, "v_memory"
 str batch_flag, "--batch"
 str simd_flag, "--simd"
 str chunks_flag, "--chunks"
@@ -10,6 +18,11 @@ str chunk_input, "v_input"
 .bss
 .balign 8
 wasm_target: .quad 0
+w_export_count: .quad 0
+w_export_names: .skip F_MAX*8
+w_export_seen: .skip F_MAX/8
+w_lookup: .skip 1027
+.balign 8
 w_batch: .quad 0
 w_simd: .quad 0
 w_chunks: .quad 0
@@ -34,7 +47,21 @@ w_types: .skip 33
 w_meta: .skip (F_MAX+1)*16
 w_bodies: .skip IMAGE_LIMIT
 .text
+w_export_usage:
+    error "E08 --export requires a pure wasm32 check or build without --strict or --spec"
 wasm_profile:
+    cmp qword ptr [w_export_count],0
+    je .Lwasm_chunks
+    cmp qword ptr [wasm_target],1
+    jne w_export_usage
+    cmp qword ptr [mode],1
+    ja w_export_usage
+    mov rax,[stream_mode]
+    or rax,[show_assumptions]
+    or rax,[symbols_base]
+    or rax,[strict_mode]
+    jnz w_export_usage
+.Lwasm_chunks:
     cmp qword ptr [w_chunks],0
     je .Lwasm_profile
     cmp qword ptr [wasm_target],1
@@ -664,15 +691,84 @@ w_index:
     call w_copy
 .endm
 
+# Resolve explicit names in command order after verification. Replace
+# argv pointers with descriptors. The symbol table uses a v_ prefix.
+w_resolve_exports:
+    save
+    xor r12d,r12d
+.Lresolve_next:
+    cmp r12,[w_export_count]
+    jae .Lresolved
+    mov r9,[w_export_names+r12*8]
+    call name_length
+    cmp edx,1024
+    ja .Lexport_unknown
+    mov word ptr [w_lookup],0x5f76
+    mov edi,offset w_lookup+2
+    mov rsi,r9
+    lea ecx,[rdx+1]
+    rep movsb
+    .irp reserved,main_name,w_map_name,w_render_name,w_memory_name
+        mov edi,offset w_lookup
+        mov esi,offset \reserved
+        call streq
+        je .Lexport_reserved
+    .endr
+    mov edi,offset w_lookup
+    call find_function
+    test rax,rax
+    jz .Lexport_unknown
+    mov rbx,rax
+    call word_entry
+    jne .Lexport_type
+    mov rax,[rbx+F_CODE]
+    cmp rax,[w_count]
+    jae .Lexport_type
+    bts qword ptr [w_export_seen],rax
+    jc .Lexport_duplicate
+    mov [w_export_names+r12*8],rbx
+    inc r12
+    jmp .Lresolve_next
+.Lresolved:
+    done
+.Lexport_unknown:
+    # Do not echo arbitrary command line bytes in terminal diagnostics.
+    lea rdi,[r12+1]
+    call decimal
+    mov r8,rdi
+    cat rax,w_unknown,r8
+    mov rdi,rax
+    jmp fail
+.Lexport_reserved:
+    mov eax,offset w_reserved
+    jmp .Lexport_error
+.Lexport_duplicate:
+    mov eax,offset w_duplicate
+    jmp .Lexport_error
+.Lexport_type:
+    mov eax,offset w_wrong_type
+.Lexport_error:
+    cat rax,rax,w_lookup+2
+    mov rdi,rax
+    jmp fail
+
 # rbp = main arity, r15 = main index, r12 = distinct scalar signatures,
 # r13 = number of extra exports with bodies, r14 = total function count.
 wasm_finish:
     cmp qword ptr [task_mode],0
     jne w_stream_finish
     save
+    call w_resolve_exports
     mov rax,[entry]
     test rax,rax
     jnz 1f
+    cmp qword ptr [w_export_count],0
+    je .Lneed_main
+    cmp qword ptr [w_batch],0
+    jne .Lneed_main
+    xor r13d,r13d
+    jmp 2f
+.Lneed_main:
     error "E05 build requires fn main"
 1:  mov r15,[rax+F_CODE]
     mov rbp,[rax+F_COUNT]
@@ -772,11 +868,16 @@ w_exports:
     wb 5,6,1,1,1,0xff,0xff,1
 1:  wb 7
     w_open
-    mov eax,1
+    mov rax,[w_export_count]
+    cmp qword ptr [entry],0
+    je 2f
+    inc rax
     test r13,r13
     jz 2f
-    lea rax,[r13+2]
-2:  call w_byte
+    lea rax,[rax+r13+1]
+2:  call w_unsigned
+    cmp qword ptr [entry],0
+    je 3f
     wb 4,'m','a','i','n',0
     mov rax,r15
     call w_unsigned
@@ -792,7 +893,25 @@ w_exports:
     mov rax,[w_count]
     inc rax
     call w_unsigned
-3:  w_close
+3:  xor ebx,ebx
+4:  cmp rbx,[w_export_count]
+    jae 5f
+    mov r8,[w_export_names+rbx*8]
+    mov r9,[r8]
+    add r9,2                     # omit v_
+    call name_length
+    mov ecx,edx
+    mov eax,edx
+    call w_unsigned
+    mov rsi,r9
+    call w_copy
+    xor eax,eax                  # function export
+    call w_byte
+    mov rax,[r8+F_CODE]
+    call w_unsigned
+    inc rbx
+    jmp 4b
+5:  w_close
     ret
 w_code:
     wb 10

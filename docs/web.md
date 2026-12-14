@@ -2,13 +2,13 @@
 
 [Run the live demo](https://parkerrdev.github.io/kern/web/) · [Kern source](web/ripples.kn) · [JavaScript bindings](web/kern.mjs) · [Measurements](../bench/web)
 
-An agent can compile a checked Kern function or [a byte stream task](#process-a-byte-stream) to standalone WebAssembly. The compiler runs on x86-64 Linux. The output runs in a browser, a module worker or Node. It imports nothing. The default build exposes only `main` and needs no memory export or JavaScript library.
+Compile checked Kern functions or [a byte stream task](#process-a-byte-stream) to standalone WebAssembly. The compiler runs on x86-64 Linux. The output runs in a browser, a module worker or Node. It imports nothing. The default build exposes only `main` and needs no memory export or JavaScript library.
 
 ## Try the portable SDK
 
 [Download the SDK](downloads/kern-web.zip) · [SHA-256](downloads/kern-web.sha256)
 
-Extract the archive and open `kern-web.html` to run the shader offline. The SDK includes JavaScript and TypeScript bindings, original Kern sources, thirteen compiled modules and three offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
+Extract the archive and open `kern-web.html` to run the shader offline. The SDK includes JavaScript and TypeScript bindings, original Kern sources, fourteen compiled modules and three offline demos. Run `node check.mjs` in the extracted folder to verify the checksums and examples.
 
 To rebuild, run `python3 tools/web_sdk.py` from the checkout with Node and the solver installed. The build verifies the extracted archive before replacing `build/kern-web.zip`. Add `--check` to compare against the repository copy or `--stage` to refresh the local files in `docs/downloads`.
 
@@ -40,6 +40,35 @@ console.log(cap.run(-7)) // 0n
 In Node, pass `await readFile('build/cap.wasm')` from `node:fs/promises` to `loadKern`. It also accepts a Response, a compiled WebAssembly.Module, a typed array or an ArrayBuffer. Supply modules you trust. For TypeScript, keep [kern.d.mts](web/kern.d.mts) beside the JavaScript file.
 
 Raw `main` takes 0 to 32 signed 64-bit arguments and returns a signed 64-bit result. JavaScript uses BigInt at this boundary. The wrapper checks arity and rejects out-of-range BigInts, fractions and unsafe Numbers before calling Wasm. Direct calls follow JavaScript’s Wasm conversions, including wrapping. A helper with an input precondition stays private.
+
+## Ship a library
+
+Use one `--export NAME` per public function. The [color library](web/colors.kn) packs canvas pixels, estimates luma and blends two channels. It shares a private helper that clamps signed inputs to bytes. This example needs the solver.
+
+```sh
+./kern build docs/web/colors.kn --target wasm32 \
+  --export rgba --export luma --export mix -o build/colors.wasm
+```
+
+Serve `colors.wasm`, [library.mjs](web/library.mjs) and [kern.mjs](web/kern.mjs) together. All three are in the SDK. Bind a function once with its expected argument count. TypeScript uses the count to check calls via [library.d.mts](web/library.d.mts).
+
+```js
+import { loadKernLibrary } from './library.mjs'
+
+const colors = await loadKernLibrary('./colors.wasm')
+const rgba = colors.bind('rgba', 4)
+const mix = colors.bind('mix', 3)
+const luma = colors.bind('luma', 3)
+const green = mix(0, 255, 128)
+console.log(rgba(24, green, 255, 255)) // 0xffff8018n in little-endian RGBA order
+console.log(luma(255, 0, 0)) // 77n
+```
+
+The wrapper checks the name and arity at bind time and each argument at call time. The same module works in Node with `await readFile('build/colors.wasm')`. For direct BigInt calls use `colors.instance.exports.mix(0n, 255n, 128n)`. Supply trusted Kern modules. The wrapper cannot verify arbitrary Wasm signatures.
+
+- A library can omit `main`. If present, `main` is always public. Only `main` drives `--batch`, its SIMD variant and the existing worker API. The names `main`, `memory`, `map` and `render` are reserved.
+- Both `check` and `build` require unrestricted i64 parameters and an i64 result for each named `fn`. Helpers with `req`, refined parameters or other types remain private. Unknown and duplicate names fail before publication.
+- Use contracts, inline laws or `--laws` to check a library. The `--spec` and `--strict` checks target only `main` and cannot be combined with `--export`. Named exports apply only to pure wasm32 programs.
 
 ## Process many rows
 

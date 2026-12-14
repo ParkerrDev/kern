@@ -794,7 +794,7 @@ def footprint():
     saved = json.loads((archive / "sdk-v8.json").read_text())["runs"]["current"]
     before = normalize_report.read(f"history/{normalize_report.FIRST}/footprint.json")["current"]["modules"]
     last = normalize_report.read(normalize_report.HISTORY + "footprint.json")["current"]["modules"]
-    require_keys(last, current)
+    require_keys(current, last.keys() | {"colors.wasm"})
     for name in last:
         if name != "normalize-chunks-vector.wasm" and last[name] != current[name]:
             raise ValueError(f"Unexpected change in {name} during pair optimization")
@@ -914,6 +914,6 @@ if __name__ == "__main__":
     elif expected != raw:
         raise SystemExit("Results changed. Review them and run python3 bench/web/report.py --write")
     print("Verified 4 runtimes, 6 languages, 7 scalar tasks, 1 shared renderer, 4 SIMD pairs, "
-          "90 builds, 186 first calls, 13 SDK modules, 8992 conversion checks, 2240 paint checks, 6264 transport checks, "
+          "90 builds, 186 first calls, 14 SDK modules, 8992 conversion checks, 2240 paint checks, 6264 transport checks, "
           "21240 file counts, six byte count sizes, 40 allocation controls, 3420 paired rounds, "
           "1008 matched rounds and 24 record trials")

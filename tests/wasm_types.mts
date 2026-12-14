@@ -67,3 +67,14 @@ incremental.pipe(file, new WritableStream<string>())
 session.push('bytes')
 // @ts-expect-error Independent sessions only exist on the local path
 background.open()
+
+import { loadKernLibrary } from '../docs/web/library.mjs'
+
+const colors = await loadKernLibrary('./colors.wasm')
+const rgba = colors.bind('rgba', 4)
+const pixel: bigint = rgba(8, 10n, 12, 255)
+const empty: bigint = colors.bind('empty', 0)()
+// @ts-expect-error The selected export takes four words
+rgba(1, 2, 3)
+// @ts-expect-error The checked wrapper rejects strings
+rgba(1, 2, 3, '4')
