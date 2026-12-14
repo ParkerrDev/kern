@@ -1,8 +1,9 @@
 # Pair periodic triangular functions in the column cache. Each has
 #   v = ((column + row) >> k) & (period-1)
 #   value = weight * max(0, radius - min(v,period-v)).
-# The terms may use different shifts and weights. A shared byte table
-# gives both heights. The adjacent signed halfword dot gives their sum.
+# The terms may use different shifts, radii and weights. A signed
+# shift and absolute value give both distances on the circle. Each
+# unsigned saturating subtraction yields a nonnegative signed height.
 # Only replace private intermediate values in the cached path.
 .equ WP_COL,0
 .equ WP_ROW,8
@@ -28,10 +29,12 @@ wp_high: .skip WP_SIZE
 wp_extract: .long 0
 wp_left: .long 0
 wp_right: .long 0
+wp_table: .long 0
 wp_cap: .long 0
 wp_color: .long 0
 .text
 wp_plan:
+    mov dword ptr [wp_table],0
     mov dword ptr [wp_cap],0
     mov qword ptr [wp_top],0
     mov qword ptr [wp_result],0
@@ -51,8 +54,8 @@ wp_plan:
     mov r12d,offset wp_high
     call wp_term
     jnc .Lwp_next
-    mov rax,[wp_low+WP_PERIOD]
-    cmp rax,[wp_high+WP_PERIOD]    # period and radius
+    mov eax,[wp_low+WP_PERIOD]
+    cmp eax,[wp_high+WP_PERIOD]    # shared shift count
     jne .Lwp_next
     mov r8,[wp_low+WP_COL]
     mov r9,[wp_high+WP_COL]
@@ -75,7 +78,8 @@ wp_plan:
     mov [wp_right],edx
     mov [wp_result],rbx
     mov dword ptr [wr_saved],1
-    add qword ptr [wr_count],3     # table, weights, row
+    add qword ptr [wr_count],3     # radii or table, weights, row
+    call wp_lookup
     mov esi,offset wp_low+WP_SCALE
 1:  mov r8,[rsi]
     mov byte ptr [r8+WR_STAGE],6
@@ -92,6 +96,25 @@ wp_plan:
     cmp rbx,[wr_stop]
     jb .Lwp_try
 .Lwp_done:
+    ret
+
+# The rotated lookup is useful when relaxed SIMD permits one byte
+# shuffle. Both halves must share a table and the peak must fit.
+wp_lookup:
+    cmp qword ptr [w_relaxed],0
+    je .Lwp_done
+    mov eax,[wp_low+WP_PERIOD]
+    cmp eax,32
+    ja .Lwp_done
+    mov edx,[wp_low+WP_RADIUS]
+    cmp edx,[wp_high+WP_RADIUS]
+    jne .Lwp_done
+    cmp edx,8
+    ja .Lwp_done
+    add edx,edx
+    cmp edx,eax
+    ja .Lwp_done
+    mov dword ptr [wp_table],1
     ret
 
 # An unscaled term and a multiply by two both reuse the original
@@ -127,7 +150,7 @@ wp_term:
     jne wr_reject
     mov rax,[r9+WG_BITS]
     dec rax
-    cmp rax,7
+    cmp rax,32766
     ja wr_reject
     inc eax
     mov [r12+WP_RADIUS],eax
@@ -165,11 +188,9 @@ wp_term:
     cmp byte ptr [r9+WG_OP],0x42
     jne wr_reject
     mov rax,[r9+WG_BITS]
-    cmp rax,256
+    cmp rax,32768                 # at most 15 signed index bits
     ja wr_reject
-    mov edx,[r12+WP_RADIUS]
-    add edx,edx
-    cmp eax,edx
+    cmp eax,2
     jb wr_reject
     mov [r12+WP_PERIOD],eax
     lea edx,[rax-1]
@@ -231,12 +252,22 @@ wp_term:
     stc
     ret
 
-# A radius r in [1,8] gives the table 0,1,...,r,...,1,0.
-# The high byte of each index is zero and selects byte zero.
-# Standard swizzle also returns zero for every index past 15.
+# With signed distances, the first operand is a pair of radii.
+# The relaxed lookup instead takes a triangular table starting at
+# zero. The high byte of every index selects zero or is out of range.
 wp_constants:
     cmp qword ptr [wp_result],0
     je .Lwp_done
+    cmp dword ptr [wp_table],0
+    jne .Lwp_heights
+    wb 0x41
+    mov eax,[wp_high+WP_RADIUS]
+    shl eax,16
+    or eax,[wp_low+WP_RADIUS]
+    call w_signed
+    wb 0xfd,0x11
+    jmp .Lwp_ready
+.Lwp_heights:
     wb 0xfd,0x0c
     mov r8d,[wp_low+WP_RADIUS]
     xor ecx,ecx
@@ -250,6 +281,7 @@ wp_constants:
     inc ecx
     cmp ecx,16
     jb 1b
+.Lwp_ready:
     wc_local 0x21,-3
     wb 0x41
     mov eax,[wp_high+WP_WEIGHT]
@@ -278,12 +310,15 @@ wp_constants:
     mov r8,[\part+WP_COL]
     mov eax,[r8+WR_SLOT]
     call wq_store
+    cmp dword ptr [wp_table],0
+    je .Lwp_plain\@
     wb 0x41
     mov eax,[\part+WP_RADIUS]
     mov ecx,[\part+WP_SHIFT]
     shl eax,cl
     call w_signed
     wb 0xfd,0x11,0xfd,0xae,1
+.Lwp_plain\@:
 .endm
 .macro wp_keep_low
     mov eax,[wp_left]
@@ -350,10 +385,9 @@ wp_value:
     # For a period of 32, sign-extend the top five bits. Indices
     # 16..31 become 240..255, and the high byte is zero or 255.
     # For smaller periods keep the unsigned shift to retain all peaks.
-    cmp qword ptr [w_relaxed],0
-    je .Lwp_standard
+    cmp dword ptr [wp_table],0
+    je .Lwp_distance
     cmp dword ptr [wp_low+WP_PERIOD],32
-    ja .Lwp_standard
     jb .Lwp_small
     wb 0xfd,0x8c,1                # i16x8.shr_s
     jmp .Lwp_relaxed
@@ -362,8 +396,12 @@ wp_value:
 .Lwp_relaxed:
     wb 0xfd,0x80,2                # i8x16.relaxed_swizzle
     jmp .Lwp_dot
-.Lwp_standard:
-    wb 0xfd,0x8d,1,0xfd,0x0e     # i16x8.shr_u, i8x16.swizzle
+.Lwp_distance:
+    # A signed n-bit index represents v below the midpoint and
+    # v-period from the midpoint onwards. Its absolute value is
+    # min(v,period-v), including the exact halfway point.
+    wb 0xfd,0x8c,1,0xfd,0x80,1   # i16x8.shr_s, i16x8.abs
+    wb 0xfd,0x93,1                # i16x8.sub_sat_u
 .Lwp_dot:
     wc_local 0x20,-2
     wb 0xfd,0xba,1
@@ -430,8 +468,10 @@ wp_palette:
     cmp rdx,32767
     ja .Lwp_done
     mov ecx,[wp_low+WP_WEIGHT]
-    add ecx,[wp_high+WP_WEIGHT]
-    imul ecx,[wp_low+WP_RADIUS]   # maximum unscaled sum, at least two
+    imul ecx,[wp_low+WP_RADIUS]
+    mov eax,[wp_high+WP_WEIGHT]
+    imul eax,[wp_high+WP_RADIUS]
+    add ecx,eax                    # 2 through 2 * 32767^2
     cmp ecx,edx
     cmovb ecx,edx
     mov eax,32767

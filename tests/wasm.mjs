@@ -1860,8 +1860,16 @@ async function pairedFrames() {
     // Ordered subtraction, doubling and shared uses still need locals.
     [{color:'b-z'},true,false], [{color:'z*2'},true,false],
     [{color:'bxor(min(z,8),z+1)'},true,false],
-    [{r:9},false], [{r:5,p:8},false], [{p:30},false], [{q:16},false],
-    [{r:4,s:3},false], [{p:512},false], [{h:32768},false],
+    // Signed distance permits different radii and peaks wider than half a period.
+    [{r:9},true], [{r:5,p:8},true], [{p:30},false], [{q:16},false],
+    [{r:4,s:3},true], [{r:2,s:13,reverse:true},true], [{p:512},true], [{h:32768},false],
+    [{r:7,s:3,l:2,h:5,color:'min(z,19)*65534+91'},true,true,true],
+    [{r:1,s:32767,l:1,color:'min(z,19)*65534+91'},true,true],
+    [{r:32767,s:32767,l:32767,h:32767},true],
+    [{r:32768},false], [{s:32768},false], [{p:65536,d:2,e:2},false],
+    [{p:32768,d:2,e:2,r:16384,s:20000,far:true},true],
+    [{p:16384,d:4,e:2,r:8192,s:8191,reverse:true},true],
+    [{p:512,d:256,e:2,r:20},false],
     [{d:2048},true], [{e:2048},true], [{d:2048,e:2048,far:true},true],
     [{r:1,p:2,d:32768,e:32768},false], [{r:1,p:4,d:16384,e:16384},true], [{r:8,p:256,d:256,e:256,far:true},true],
     [{d:4096},false], [{e:4096},false], [{extra:'u'},false],
@@ -1875,11 +1883,13 @@ async function pairedFrames() {
     const modes = supportsKernRelaxedSIMD() ? ['--simd','--relaxed-simd'] : ['--simd']
     for (const mode of modes) {
       const vector = await build(file,['--batch',mode])
-      const relaxed = mode === '--relaxed-simd' && packed && (options.p ?? 32) <= 32
+      const {p=32,r=4,s=r} = options
+      const relaxed = mode === '--relaxed-simd' && packed && p<=32 && 2*r<=p && r===s && r<=8
       if (process.env.KERN_WABT) {
         const wat = run('wasm2wat',[dir+'/test.wasm'])
         const body = wat.slice(wat.lastIndexOf('(func (;'))
-        assert.equal(body.includes('i8x16.swizzle'),packed && !relaxed,source)
+        assert.equal(body.includes('i8x16.swizzle'),false,source)
+        assert.equal(body.includes('i16x8.abs'),packed && !relaxed,source)
         assert.equal(body.includes('i8x16.relaxed_swizzle'),relaxed,source)
         assert.equal(body.includes('i32x4.dot_i16x8_s'),packed,source)
         if (packed) {
@@ -1900,8 +1910,8 @@ async function pairedFrames() {
           }
           const shift = 16 - Math.log2(options.p ?? 32)
           const lookup = ['i16x8.add', 'i32.const '+shift,
-                          relaxed && shift===11 ? 'i16x8.shr_s' : 'i16x8.shr_u',
-                          relaxed ? 'i8x16.relaxed_swizzle' : 'i8x16.swizzle']
+                          relaxed && p<32 ? 'i16x8.shr_u' : 'i16x8.shr_s',
+                          ...(relaxed ? ['i8x16.relaxed_swizzle'] : ['i16x8.abs','i16x8.sub_sat_u'])]
           assert.equal(body.trim().split(/\s+/).join(' ').split(lookup.join(' ')).length-1,
                        offsets.length,source)
         }
@@ -1923,6 +1933,40 @@ async function pairedFrames() {
     }
   }
   console.log(`${checked} pixels matched across paired lookups, signed weights and carry boundaries`)
+}
+
+// At the largest supported period, the first two rows exercise every
+// 16-bit sum. The odd stride permutes each half and y flips the high bit.
+async function distanceFrames() {
+  const width = 32768, height = 8
+  let checked = 0
+  for (let n=1; n<=15; n++) {
+    const p = 2**n
+    const source = `fn main(x,y,t) = {
+      let a=clamp(x,0,32767);
+      let b=clamp(y,0,1)*32768+clamp(t,0,1);
+      let c=32767-a;
+      let u=bit((a*3+17+b)/2,${p-1});
+      let v=bit((c*3+17+b)/2,${p-1});
+      let i=max(0,32767-min(u,${p}-u));
+      let j=max(0,16383-min(${p}-v,v));
+      32767*i+32766*j }`
+    const file = program(source)
+    const scalar = await build(file,['--batch'])
+    const vector = await build(file,['--batch','--simd'])
+    if (process.env.KERN_WABT) {
+      const wat = run('wasm2wat',[dir+'/test.wasm'])
+      // At period two the distance is the index itself.
+      assert.equal(wat.includes('i16x8.abs'),n>1,source)
+      assert.ok(wat.includes('i16x8.sub_sat_u'),source)
+      assert.ok(!wat.includes('swizzle'),source)
+    }
+    const actual = vector.render(width,height,0n)
+    const expected = scalar.render(width,height,0n)
+    assert.deepEqual(actual,expected,source)
+    checked += width*height
+  }
+  console.log(`${checked} pixels matched across 15 signed index widths`)
 }
 
 async function columnFrames() {
@@ -2050,6 +2094,7 @@ try {
   await quotientFrames()
   await relaxedChoices()
   await pairedFrames()
+  await distanceFrames()
   await constantSpans()
   await language()
   await boundaries()

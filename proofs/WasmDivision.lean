@@ -237,6 +237,59 @@ theorem rotate (x y a n r : Nat) (fits : a+n ≤ 32) :
       show x + r*2^a + y = x + y + r*2^a by omega, slice _ _ _ fits,
       Nat.add_mul_div_right _ _ (Nat.two_pow_pos _), Nat.mod_add_mod]
 
+/- The arithmetic shift of a 16-bit lane is floor division of its
+   signed representative. For a power-of-two period 2*h, the scale s
+   is 2^(16-n), so h*s = 32768. The sign change at the halfway
+   point gives exactly the distance to the nearer end of the period. -/
+theorem signedDistance (x h s r : Nat) (lane : x < 65536)
+    (positive : 0 < s) (half : h*s = 32768) (width : h ≤ 16384) :
+    let signed : Int := if x < 32768 then x else (x : Int) - 65536
+    let d := (signed / (s : Int)).natAbs
+    let v := x / s
+    d ≤ 16384 ∧ d = min v (2*h-v) ∧ r-d = r-min v (2*h-v) := by
+  have full : 2*h*s = 65536 := by rw [Nat.mul_assoc, half]
+  have small : x / s < 2*h := (Nat.div_lt_iff_lt_mul positive).mpr (by omega)
+  have first : x / s < h ↔ x < 32768 := by rw [Nat.div_lt_iff_lt_mul positive, half]
+  dsimp only
+  split
+  · rw [← Int.natCast_ediv, Int.natAbs_natCast]
+    omega
+  · have product : ((2*h : Nat) : Int) * (s : Int) = 65536 := by
+      rw [← Int.natCast_mul, full]
+      rfl
+    rw [← product, Int.sub_mul_ediv_right _ _ (by omega), ← Int.natCast_ediv]
+    omega
+
+theorem distanceIndex (x y k n r : Nat) (positive : 0 < n) (bits : n ≤ 15)
+    (fits : k+n ≤ 16) :
+    let lane : Nat := (alignField x k n + alignField y k n) % 2^16
+    let signed : Int := if lane < 32768 then (lane : Int) else (lane : Int) - 65536
+    let v := ((x+y) >>> k) % 2^n
+    r - (signed / ((2^(16-n) : Nat) : Int)).natAbs = r - min v (2^n-v) := by
+  have half : 2^(n-1) * 2^(16-n) = (32768 : Nat) := by
+    rw [← Nat.pow_add, show n-1+(16-n) = 15 by omega]
+  have short : 2^(n-1) ≤ (16384 : Nat) :=
+    Nat.pow_le_pow_right (by decide) (show n-1 ≤ 14 by omega)
+  have period : 2 * 2^(n-1) = (2^n : Nat) := by
+    rw [Nat.mul_comm, ← Nat.pow_succ, show (n-1).succ = n by omega]
+  have index := halfwordIndex x y k n fits
+  rw [Nat.shiftRight_eq_div_pow] at index
+  have eq := (signedDistance ((alignField x k n + alignField y k n) % 2^16)
+    _ _ r (by omega) (Nat.two_pow_pos _) half short).2.2
+  rw [period, index] at eq
+  exact eq
+
+/- The two radii need not agree. Both heights are in the signed i16
+   range, and two maximal products still fit in a signed i32. -/
+theorem weightedDistances (a b r s u v : Nat)
+    (low : r ≤ 32767) (high : s ≤ 32767) (left : u ≤ 32767) (right : v ≤ 32767) :
+    (r-a)*u + (s-b)*v ≤ r*u + s*v ∧ r*u + s*v ≤ 2147483647 := by
+  refine ⟨Nat.add_le_add (Nat.mul_le_mul_right _ (Nat.sub_le _ _))
+    (Nat.mul_le_mul_right _ (Nat.sub_le _ _)), ?_⟩
+  have lo := Nat.mul_le_mul low left
+  have hi := Nat.mul_le_mul high right
+  omega
+
 def swizzle (r i : Nat) := if i < 16 then min i (2*r-i) else 0
 
 /- Both permitted relaxed swizzles agree at 0..15 and 128..255.
@@ -299,24 +352,32 @@ private theorem heightBound (r i : Nat) : swizzle r i ≤ r := by
 
 /- The first dot scales both weights. Its result is a word with a
    nonnegative signed low halfword and a zero high halfword. -/
+theorem radiusPalette (r s i j u v cap f : Nat) (positive : 0 < r)
+    (other : 0 < s) (low : i ≤ r) (high : j ≤ s)
+    (fits : max (r*u + s*v) cap * f ≤ 32767) :
+    let sum := i * u + j * v
+    let dot := i * (u*f) + j * (v*f)
+    u*f ≤ 32767 ∧ v*f ≤ 32767 ∧ cap*f ≤ 32767 ∧ dot ≤ 32767 ∧
+    dot % 65536 = sum*f ∧ dot / 65536 = 0 := by
+  have bound := Nat.le_trans (Nat.mul_le_mul_right f (Nat.le_max_left _ _)) fits
+  have capBound := Nat.le_trans (Nat.mul_le_mul_right f (Nat.le_max_right _ _)) fits
+  have small := Nat.le_trans (Nat.mul_le_mul_right f
+    (Nat.add_le_add (Nat.le_mul_of_pos_left u positive) (Nat.le_mul_of_pos_left v other))) bound
+  have inputs := Nat.add_le_add (Nat.mul_le_mul_right u low) (Nat.mul_le_mul_right v high)
+  have total := Nat.le_trans (Nat.mul_le_mul_right f inputs) bound
+  rw [Nat.add_mul] at small total
+  dsimp only
+  rw [← Nat.mul_assoc, ← Nat.mul_assoc, Nat.add_mul]
+  omega
+
 theorem paletteFields (r i j u v cap f : Nat) (positive : 0 < r)
     (fits : max (r * (u + v)) cap * f ≤ 32767) :
     let sum := swizzle r i * u + swizzle r j * v
     let dot := swizzle r i * (u*f) + swizzle r j * (v*f)
     u*f ≤ 32767 ∧ v*f ≤ 32767 ∧ cap*f ≤ 32767 ∧ dot ≤ 32767 ∧
     dot % 65536 = sum*f ∧ dot / 65536 = 0 := by
-  have bound := Nat.le_trans (Nat.mul_le_mul_right f (Nat.le_max_left _ _)) fits
-  have capBound := Nat.le_trans (Nat.mul_le_mul_right f (Nat.le_max_right _ _)) fits
-  have small := Nat.le_trans
-    (Nat.mul_le_mul_right f (Nat.le_mul_of_pos_left (u+v) positive)) bound
-  have inputs := Nat.add_le_add (Nat.mul_le_mul_right u (heightBound r i))
-    (Nat.mul_le_mul_right v (heightBound r j))
-  rw [← Nat.mul_add] at inputs
-  have total := Nat.le_trans (Nat.mul_le_mul_right f inputs) bound
-  rw [Nat.add_mul] at small total
-  dsimp only
-  rw [← Nat.mul_assoc, ← Nat.mul_assoc, Nat.add_mul]
-  omega
+  rw [Nat.mul_add] at fits
+  exact radiusPalette r r _ _ u v cap f positive positive (heightBound r i) (heightBound r j) fits
 
 /- A signed minimum in the two halfwords clamps the scaled sum
    and inserts -g. Taking the low word models wrapping Wasm arithmetic.

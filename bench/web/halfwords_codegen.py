@@ -34,9 +34,12 @@ if __name__ == "__main__":
     group.add_argument("--palette", action="store_true", help="inspect the two-dot renderer and its controls")
     group.add_argument("--six", action="store_true", help="inspect matched SIMD loops from six languages")
     group.add_argument("--suffix", action="store_true", help="inspect the compiled suffix loop and controls")
+    group.add_argument("--radii", action="store_true", help="compare signed distances with table lookups")
     args = cli.parse_args()
-    both_tiers = args.stack or args.palette or args.six or args.suffix
-    if args.suffix:
+    both_tiers = args.stack or args.palette or args.six or args.suffix or args.radii
+    if args.radii:
+        from radii import HERE, NAMES, PEERS, SRC, modules
+    elif args.suffix:
         from six import HOSTED as PEERS
         from suffix import HERE, NAMES, SRC, modules
     elif args.six:
@@ -53,7 +56,7 @@ if __name__ == "__main__":
         from swizzle import HERE, NAMES, PEERS, SRC, modules
     else:
         from halfwords import HERE, NAMES, PEERS, SRC, modules
-    if args.six or args.suffix:
+    if args.six or args.suffix or args.radii:
         files, hashes, entries = modules()
     else:
         files, hashes = modules()

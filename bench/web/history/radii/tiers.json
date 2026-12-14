@@ -1,0 +1,103 @@
+{
+  "machine": "x86_64",
+  "node": "v26.14.0",
+  "v8": "14.6.202.34-node.58",
+  "modules": {
+    "Slop distance": {
+      "sha256": "df8f870061009d45fec6d070b14217aa31ce4acfa778dc3a6f6be040b67d3fbb",
+      "bytes": 2570,
+      "liftoff": 6544,
+      "turbofan": 8864
+    },
+    "C distance": {
+      "sha256": "a2e7acd150bb815ce6a8fef27c401edbee3a4281e9168613ae503991717ff532",
+      "bytes": 4093,
+      "liftoff": 8756,
+      "turbofan": 15664
+    },
+    "C++ distance": {
+      "sha256": "a2e7acd150bb815ce6a8fef27c401edbee3a4281e9168613ae503991717ff532",
+      "bytes": 4093,
+      "liftoff": 8756,
+      "turbofan": 15664
+    },
+    "Rust distance": {
+      "sha256": "a856d8be28bd22120e681cf2971af5b5abcb63a2da4b3e8f717d74383a41d08c",
+      "bytes": 3841,
+      "liftoff": 8860,
+      "turbofan": 9000
+    },
+    "Zig distance": {
+      "sha256": "218dc673366e0e12d78ea489314c13a88c3fb0c09b6373d3e9c4ca0898312a9d",
+      "bytes": 3791,
+      "liftoff": 8484,
+      "turbofan": 10144
+    },
+    "AssemblyScript distance": {
+      "sha256": "fcee1566ee1871e5a9f548a609882c62c96c8648ffe2f147ea300115127c10d8",
+      "bytes": 2388,
+      "liftoff": 4164,
+      "turbofan": 6396
+    },
+    "Hoisted distance": {
+      "sha256": "0356eae435029878612f32347758f434e9678760f7e7f908bd06f7c96ee22503",
+      "bytes": 2148,
+      "liftoff": 4100,
+      "turbofan": 6872
+    },
+    "Slop lookup": {
+      "sha256": "256e8ef985ca52766b356939f68c43061ca88ea0c9069bb5eae59f6f1916415b",
+      "bytes": 2578,
+      "liftoff": 6640,
+      "turbofan": 9072
+    },
+    "C lookup": {
+      "sha256": "e55dfe6d43d91d135d92088c1daab6a324a21c96398720907d28c581d5cf05b1",
+      "bytes": 4115,
+      "liftoff": 8868,
+      "turbofan": 16112
+    },
+    "C++ lookup": {
+      "sha256": "e55dfe6d43d91d135d92088c1daab6a324a21c96398720907d28c581d5cf05b1",
+      "bytes": 4115,
+      "liftoff": 8868,
+      "turbofan": 16112
+    },
+    "Rust lookup": {
+      "sha256": "ad0f598cbaaf347864b4bcb44907c69d40be2d33dd9f4a2a09b6b9b19becc720",
+      "bytes": 3843,
+      "liftoff": 9028,
+      "turbofan": 9448
+    },
+    "Zig lookup": {
+      "sha256": "3ebf690ea7ff04cd78362e3265021efa516cacf4301197051db7a3fff8426c63",
+      "bytes": 3813,
+      "liftoff": 8596,
+      "turbofan": 10400
+    },
+    "AssemblyScript lookup": {
+      "sha256": "95d4ba75182a14f224ed259d68bb5a3becba7158308ed36e69192eead8b518d9",
+      "bytes": 2410,
+      "liftoff": 4300,
+      "turbofan": 6716
+    },
+    "Hoisted lookup": {
+      "sha256": "7e95457cc130dfeedec0116e3c084c82afe6db48a7a860d3545970d9ce75f9e2",
+      "bytes": 2170,
+      "liftoff": 4200,
+      "turbofan": 7128
+    },
+    "Slop relaxed": {
+      "sha256": "a24e5c15dc95a15409bf713a01efd1ad3dab9f99b2697ffe6a86092b24e68222",
+      "bytes": 2583,
+      "liftoff": 6576,
+      "turbofan": 8880
+    },
+    "Hoisted relaxed": {
+      "sha256": "e3d3fa740cb2fd7cb2e780998cd2f7a4404610f138a0e9fcdb75d904b9f4e38b",
+      "bytes": 2175,
+      "liftoff": 4140,
+      "turbofan": 6936
+    }
+  }
+}

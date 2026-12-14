@@ -187,9 +187,11 @@ If you own a whole disposable ArrayBuffer, `await worker.runTransferred(bytes, 8
 | paint-compact | One .krs packet up to 1024 × 1024, 512 × 512 atlases and 4096 records | Same RGBA format |
 | ripples | Use `loadSlop({ scalar: './ripples.wasm', simd: './ripples-simd.wasm' })` | Call `render(width, height, centerX, centerY, phase)` to obtain a pixel view |
 
-The browser loads one shader based on SIMD support. The SIMD variant computes four pixels at a time. The shader clamps the column at 1,023, so at widths of 1,028 pixels or more, the SIMD loop repeats the last color for the rest of each row. Shorter rows can end with up to three scalar pixels. On frames at least eight rows tall and four pixels wide, it can save both horizontal terms in the last output row. This takes one word per computed column, at most 4 KiB even on wider frames. Each load supplies both ripple indices for four pixels. The loop handles 16 pixels per step when possible. It reads each saved vector before writing the corresponding final pixels over it. The renderer uses a 16-byte lookup table for their intensities. Both files use the same interface and need only four bytes per pixel. Copy the view with `slice()` to keep it across calls.
+The browser loads one shader based on SIMD support. The SIMD variant computes four pixels at a time. The shader clamps the column at 1,023. Starting at width 1,025, the loop repeats the last color through the end of the row. It stores eight pixels at a time, then up to seven individual pixels. Shorter rows can end with up to three scalar calls.
 
-The optional third file uses a relaxed SIMD instruction with exact results for these indices. Keep both fallbacks. `supportsSlopRelaxedSIMD()` checks engine support. Benchmark your target devices before opting in. The offline demo uses portable SIMD.
+On frames at least eight rows tall and four pixels wide, Slop can save both horizontal terms in the last output row. This takes one word per computed column, at most 4 KiB. Each load supplies both ripple indices for four pixels. The loop handles 16 pixels per step when possible. It reads each saved vector before writing the corresponding final pixels over it. Portable SIMD computes each intensity by subtracting the absolute distance from the peak radius and clamping at zero. Both files use the same interface and need only four bytes per pixel. Copy the view with `slice()` to keep it across calls.
+
+The optional third file uses a relaxed SIMD lookup in a 16-byte table. It gives the same intensities for every index the shader produces. Keep both fallbacks. `supportsSlopRelaxedSIMD()` checks engine support. Benchmark your target devices before opting in. The offline demo uses portable SIMD.
 
 ```js
 import { loadSlop } from './slop.mjs'

@@ -1,4 +1,4 @@
-"""Check the compiled suffix loops, controls, SDK payloads and all paired timings."""
+"""Check the compiled suffix loops, controls, historical SDK hashes and all paired timings."""
 import argparse
 from hashlib import sha256
 import json
@@ -6,7 +6,6 @@ from pathlib import Path
 from statistics import median
 
 from check_halfwords import paired
-from events_report import check_sdk
 from six import COPIES, MODES, versions
 from six_report import analyze, compare, table, tally
 from stack_frames_report import code_rows
@@ -97,12 +96,6 @@ def published():
     expected = tables(ARCHIVE, hashes, scene["sources"], scene["tools"], scene["entries"])
     if any(item not in doc for item in expected) or "\n".join(code_rows(ARCHIVE, NAMES, hashes)) not in doc:
         raise ValueError("The suffix comparison tables changed")
-    if sha256(Path("docs/web/ripples-simd.wasm").read_bytes()).hexdigest() != hashes["Slop portable"]:
-        raise ValueError("The web demo differs from the timed portable renderer")
-    check_sdk(dict(bytes=2578, functions=3, optimized=9072, no_inlining=8112,
-                   sha256=hashes["Slop portable"]), "ripples-simd.wasm")
-    check_sdk(dict(bytes=2583, functions=3, optimized=8880, no_inlining=7920,
-                   sha256=hashes["Slop relaxed"]), "ripples-relaxed.wasm")
 
 
 if __name__ == "__main__":
