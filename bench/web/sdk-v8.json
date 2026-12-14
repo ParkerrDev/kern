@@ -145,10 +145,10 @@
         "no_inlining": 1092
       },
       "rolling-batch.wasm": {
-        "sha256": "b2351872d24cea15353b4d72a96adfec6c6a73ad691027c2acfc51a1c39952f2",
+        "sha256": "a441ae329a3cac32758cb3869be5c0d80e9e807fc24275e64984d7d0fb8ba18c",
         "functions": 9,
-        "instruction_bytes": 3076,
-        "no_inlining": 1704
+        "instruction_bytes": 3216,
+        "no_inlining": 2108
       },
       "rolling-i32.wasm": {
         "sha256": "08107d5577053d1f65822f467c041bf49fee4801c1c3fe851b1329847019ce4a",

@@ -84,7 +84,33 @@ wl_copy:
     cmp rax,[wl_stop]
     ja stream_policy
     mov [wl_next],rax
+    # The linker has consumed this body's range. Keep the checked entry
+    # for the optional batch pass, which runs after all scalar bodies.
+    mov [rbx],rsi
     jmp w_copy
+
+# Shared whitelist of nontrapping operations without immediates.
+.macro wl_numeric emit,skip
+    cmp al,0x45
+    jb \skip
+    cmp al,0x6c
+    jbe \emit
+    cmp al,0x71
+    jb \skip
+    cmp al,0x7e
+    jbe \emit
+    cmp al,0x83
+    jb \skip
+    cmp al,0x8a
+    jbe \emit
+    cmp al,0xa7
+    je \emit
+    cmp al,0xac
+    je \emit
+    cmp al,0xad
+    je \emit
+    jmp \skip
+.endm
 
 # Decode only instructions produced by the task emitter. Fixed private
 # memory covers all declared storage. The linker has retained each access
@@ -127,24 +153,7 @@ wl_lower:
     jb .Lwl_skip
     cmp al,0x42
     jbe .Lwl_imm
-    cmp al,0x45
-    jb .Lwl_skip
-    cmp al,0x6c
-    jbe .Lwl_emit
-    cmp al,0x71
-    jb .Lwl_skip
-    cmp al,0x7e
-    jbe .Lwl_emit
-    cmp al,0x83
-    jb .Lwl_skip
-    cmp al,0x8a
-    jbe .Lwl_emit
-    cmp al,0xa7
-    je .Lwl_emit
-    cmp al,0xac
-    je .Lwl_emit
-    cmp al,0xad
-    je .Lwl_emit
+    wl_numeric .Lwl_emit,.Lwl_skip
 .Lwl_skip:
     ret
 

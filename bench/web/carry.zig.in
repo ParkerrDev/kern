@@ -1,0 +1,5 @@
+export fn batch(items: *[4194304]i64, count: usize) i32 {
+    if (count > items.len) return -1;
+    for (items[0..count]) |*item| item.* = push(item.*);
+    return 0;
+}

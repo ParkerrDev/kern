@@ -205,4 +205,68 @@ theorem checked (a b c : BitVec 64) (cap : Nat) (wide : cap < 2^63)
 
 end Balance
 
+/- A cached row may represent private scalars with locals, keeping the
+   remaining memory in place. Observe every result before a fault and
+   the final state only on success. No imports can observe mid-call state. -/
+namespace Batch
+
+variable {Row State Cache Value : Type}
+
+def run (step : Row → State → Option (State × Value)) :
+    List Row → State → List Value × Option State
+  | [], s => ([], some s)
+  | x :: xs, s =>
+    match step x s with
+    | none => ([], none)
+    | some (next, y) =>
+      let (out, last) := run step xs next
+      (y :: out, last)
+
+def publish (decode : Cache → State) (obs : List Value × Option Cache) :=
+  (obs.1, obs.2.map decode)
+
+/- The per-row hypothesis covers the bytecode translation, including
+   guard order, fresh temporaries, and result width. It is checked
+   independently against the compiler. No row may call another method. -/
+theorem carry (scalar : Row → State → Option (State × Value))
+    (cached : Row → Cache → Option (Cache × Value)) (decode : Cache → State)
+    (translated : ∀ x c, scalar x (decode c) =
+      (cached x c).map (fun pair => (decode pair.1, pair.2)))
+    (rows : List Row) (c : Cache) :
+    run scalar rows (decode c) = publish decode (run cached rows c) := by
+  induction rows generalizing c with
+  | nil => rfl
+  | cons x rows ih =>
+    simp only [run, translated]
+    cases h : cached x c with
+    | none => rfl
+    | some p =>
+      rcases p with ⟨next, value⟩
+      simp [ih, publish]
+
+/- Even write-only slots must start with their current values. An
+   early return can bypass the store on every row. -/
+def commit (writes : Fin 4 → Bool) (old cached : Fin 4 → BitVec 64) (i : Fin 4) :=
+  if writes i then cached i else old i
+
+theorem unchanged (writes : Fin 4 → Bool) (old : Fin 4 → BitVec 64) :
+    commit writes old old = old := by
+  funext i
+  simp [commit]
+
+def storeSlot (state : Fin 4 → BitVec 64) (slot : Fin 4) (v : BitVec 64) (i : Fin 4) :=
+  if i = slot then v else state i
+
+theorem update (writes : Fin 4 → Bool) (old cached : Fin 4 → BitVec 64)
+    (slot : Fin 4) (tracked : writes slot = true) (v : BitVec 64) :
+    commit writes old (storeSlot cached slot v) =
+      storeSlot (commit writes old cached) slot v := by
+  funext i
+  by_cases h : i = slot
+  · subst i
+    simp [commit, storeSlot, tracked]
+  · simp [commit, storeSlot, h]
+
+end Batch
+
 end WasmSigned

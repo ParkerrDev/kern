@@ -567,6 +567,72 @@ async function taskLibraries() {
   console.log('Stateful Wasm exports, private storage, initializers and fault isolation passed')
 }
 
+async function carriedScalars() {
+  if (!supportsKernTaskBatches()) return
+  const source = `task {
+    var sum; var marker; var step; var seen; words data[64];
+    proc last(){return marker;}
+    proc value(){return sum;}
+    proc tick(){sum=sum+step;return sum;}
+    proc pair(x,y){if x<0 {return -1;} sum=sum+x;marker=y;return sum;}
+    proc putAt(i,x){seen=seen+1;data[i]=x;return seen;}
+    proc slot(i){return data[i];}
+    proc by(x){sum=sum+100/x;return sum;}
+    proc nested(x){return tick()+x;}
+    proc bump(){seen=seen+1;return seen;}
+    proc main(){step=3;marker=77;return 0;}
+  }`
+  const names = ['pair:i32','putAt','slot','last','value','tick','by','nested','bump']
+  const file = program(source)
+  const flags = ['--io','--batch',...exportsFor(...names)]
+  const code = compile(file,flags)
+  assert.deepEqual(compile(file,flags),code)
+  if (process.env.KERN_WABT) {
+    const wat = run('wasm2wat',[dir+'/test.wasm'])
+    const bodies = wat.split(/(?=^  \(func )/m)
+    for (const name of names.map(s=>s.split(':')[0])) {
+      const id = wat.split('(export "map.'+name+'" (func ')[1].split(')')[0]
+      const fn = bodies.find(b=>b.startsWith('  (func (;'+id+';)'))
+      const cached = ['pair','putAt','bump'].includes(name)
+      assert.equal(!fn.includes('call '),cached,name)
+      if (cached) {
+        const loop = fn.slice(fn.indexOf('    loop '),fn.lastIndexOf('      br_if '))
+        assert.ok(loop.length>0)
+        assert.doesNotMatch(loop,/global\.(get|set)/)
+      }
+    }
+  }
+  const lib = await loadKernLibrary(code)
+  const map = lib.bindMapI32('pair',2)
+  // A write-only field still retains its value if all rows reject.
+  assert.deepEqual([...map.map(Int32Array.of(-3,4,-2,5))],[-1,-1])
+  const api = lib.instance.exports
+  assert.equal(api.last(),77n)
+  assert.deepEqual([...map.map(Int32Array.of(2,3,4,5,-1,9))],[2,6,-1])
+  assert.equal(api.last(),5n)
+  assert.equal(api.tick(),9n)
+  assert.deepEqual([...lib.bindMap('bump',0).prepareMap(3).run()],[1n,2n,3n])
+  assert.equal(api.putAt(0n,4n),4n)
+  const put = lib.bindMap('putAt',2)
+  assert.deepEqual([...put.map(BigInt64Array.of(0n,hi,1n,lo))],[5n,6n])
+  assert.equal(api.slot(0n),hi)
+  assert.equal(api.slot(1n),lo)
+  const trap = WebAssembly.RuntimeError
+  const partial = put.prepareMap(3)
+  partial.input.set([2n,7n,64n,8n,3n,9n])
+  assert.throws(()=>partial.run(),trap)
+  assert.deepEqual([...partial.input],[7n,7n,64n,8n,3n,9n])
+  assert.throws(()=>api.value(),trap)
+  assert.throws(()=>map.prepareMap(0).run(),trap)
+  const second = await loadKernLibrary(lib.module)
+  const narrow = second.bindMapI32('pair',2).prepareMap(3)
+  narrow.input.set([6,8,2147483647,3,9,10])
+  assert.throws(()=>narrow.run(),trap)
+  assert.deepEqual([...narrow.input],[6,8,2147483647,3,9,10])
+  assert.throws(()=>second.instance.exports.last(),trap)
+  console.log('Batch scalar caching, write-only state, fallback calls and faults passed')
+}
+
 async function namedBatches() {
   const trap = WebAssembly.RuntimeError
   const flags = ['--batch',...exportsFor('rgba','luma:i32','mix')]
@@ -1171,6 +1237,7 @@ try {
   privateTotals()
   await taskLibraries()
   await namedBatches()
+  await carriedScalars()
   await libraries()
   await vectorBatches()
   await language()

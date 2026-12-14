@@ -301,6 +301,30 @@ def test_method_faults(page, output):
     }""", list(output.read_bytes()))
 
 
+    if page.evaluate("async () => (await import('./library.mjs')).supportsKernTaskBatches()"):
+        subprocess.run(["./kern", "build", source, "--target", "wasm32", "--io", "--batch",
+                        *flags, "-o", output], check=True)
+        assert page.evaluate("""async bytes => {
+          const {loadKernLibrary} = await import('./library.mjs')
+          const module = await WebAssembly.compile(new Uint8Array(bytes))
+          function traps(f) {
+            try { f() } catch (error) { return error instanceof WebAssembly.RuntimeError }
+            return false
+          }
+          for (const name of ['add','at']) {
+            const app = await loadKernLibrary(module)
+            const api = app.instance.exports
+            const add = app.bindMapI32('add',1)
+            if (add.map(Int32Array.of(2,3,4)).join() !== '2,5,9' || api.readback() !== 9n) return false
+            const block = app.bindMapI32(name,name === 'add' ? 1 : 2).prepareMap(3)
+            block.input.set(name === 'add' ? [1,2147483647,2] : [0,27,4,31,2,19])
+            if (!traps(block.run) || block.input[0] !== (name === 'add' ? 10 : 27)) return false
+            if (!traps(api.reset) || !traps(api.readback) || !traps(add.prepareMap(0).run)) return false
+          }
+          return true
+        }""", list(output.read_bytes()))
+
+
 def test_vector(page):
     with tempfile.TemporaryDirectory(dir="build") as tmp:
         output = Path(tmp) / "median.wasm"

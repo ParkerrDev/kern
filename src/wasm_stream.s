@@ -1114,5 +1114,6 @@ w_task_short:
 
 .include "src/wasm_balance.s"
 .include "src/wasm_leaf.s"
+.include "src/wasm_batch.s"
 .include "src/wasm_task.s"
 .include "src/wasm_float.s"

@@ -2,7 +2,8 @@
 from statistics import median
 
 from counter_memory import identity
-from events_report import check_runs, check_sdk, paired
+from carry import BASE, HERE as CARRY
+from events_report import check_runs, paired
 from normalize_report import read
 from rows import COPIES, COUNT, EVENT_COUNT, HERE, LABELS, MODES, NAMES, PEERS, WIDTHS, fingerprints
 
@@ -12,6 +13,8 @@ def validate(rebuilt):
     pilot = [read(f"rows-pilot-{side}.json") for side in ("forward", "reverse")]
     modules = runs[0]["modules"]
     inputs = fingerprints()
+    # The historical driver predates the compiler-optimized peer loops.
+    inputs["bench/web/rows.js"] = "ac05e98a9cae63c24b1700d7e98c603c545971aa7f6901898eabdb0741052d78"
     check_runs(runs, LABELS, COUNT, runs[0], modules, inputs)
     inputs["bench/web/rows.py"] = "29d1705e34717178c3e026f616a30bc828b6fc1148415f27e7b48e561cb6320e"
     check_runs(pilot, LABELS, EVENT_COUNT, runs[0], modules, inputs, allow_zero=True)
@@ -32,10 +35,10 @@ def validate(rebuilt):
             if any(type(row[k]) is not int or row[k] < 1
                    for k in ("bytes", "functions", "optimized", "no_inlining")):
                 raise ValueError("Missing batch code measurements")
-            path = HERE / width / (key + ".wasm")
+            path = CARRY / width / f"{BASE}.wasm" if key == "Kern" else HERE / width / (key + ".wasm")
             if rebuilt and identity(path.read_bytes()) != {k: row[k] for k in ("bytes", "sha256")}:
                 raise ValueError(f"Unmatched {width} batch module for {key}")
-    check_sdk(modules["i32"]["Kern"], "rolling-batch.wasm")
+    # The carry comparison checks both old modules against the reference here.
     return runs
 
 
@@ -60,6 +63,7 @@ def tables(table, runtimes, rebuilt=False):
                                      paired(pooled, "Kern", "scalar"), paired(pooled, "Kern B", "scalar")])
     return [
         "## Named batch results",
+        f"These runs used the SDK at `{BASE}`. The new [batch comparison](#private-scalars-across-rows) retains both binaries.",
         f"Median milliseconds for {COUNT:,} rows on {versions}. Prepared times start with resident input. "
         "Copy includes both input transfer and a fresh output array. A and B use the same Kern bytes. "
         "The last columns compare each against the lowest peer median at the displayed precision.",

@@ -1158,6 +1158,8 @@ w_named_maps:
     je 2f
     mov r12d,4
 2:  push rbx
+    call wf_try
+    jc 5f
     cmp rbp,1
     jne 4f
     call w_unary_map

@@ -1,6 +1,6 @@
 // A prepared sample times the Wasm loop on resident input. A copied
 // sample starts with a typed array and ends with a new, owned result.
-async function measure({files, library, labels, count, rounds, reverse}) {
+async function measure({files, library, labels, count, rounds, reverse, sourceLoops, rust}) {
   const {loadKernLibrary, supportsKernTaskBatches} = await import(library)
   if (!supportsKernTaskBatches()) throw Error('Two memories required')
   let seed
@@ -40,6 +40,32 @@ async function measure({files, library, labels, count, rounds, reverse}) {
     }
     return {Type,cast,input,verify}
   }
+  // In the source-loop comparison every program gets the same raw typed
+  // array wrapper. Grow the single-memory peers past all static storage.
+  function rawCases(module, width, name, f) {
+    const exports = new WebAssembly.Instance(module).exports
+    const symbols = name === 'Rust loop' ? rust[width] : {}
+    const api = {memory:exports.memory, reset:exports[symbols.reset ?? 'reset'],
+                 recent:exports[symbols.recent ?? 'recent']}
+    const source = sourceLoops.includes(name)
+    // Zig and Rust take references to a full fixed-size array.
+    if (count > 4194304) throw RangeError('Batch exceeds the peer buffer')
+    const pages = 4194304*f.Type.BYTES_PER_ELEMENT/65536
+    const base = source ? api.memory.grow(pages)*65536 : 0
+    if (!source) api.memory.grow(pages-1)
+    const input = new f.Type(api.memory.buffer,base,count)
+    const batch = source ? exports[symbols.batch ?? 'batch'] : exports['map.push']
+    const invoke = source ? () => {
+      if (batch(base,count) !== 0) throw Error(name+' rejected valid extent')
+    } : () => batch(count)
+    const prepared = {input,run() { invoke(); return input }}
+    cases[width+' prepared '+name] = {f,api,prepared,run:prepared.run}
+    cases[width+' copy '+name] = {f,api,run() {
+      input.set(f.input)
+      invoke()
+      return input.slice()
+    }}
+  }
   const cases = {}
   for (const [width, programs] of Object.entries(files)) {
     const wide = width === 'i64'
@@ -47,9 +73,14 @@ async function measure({files, library, labels, count, rounds, reverse}) {
     const modules = Object.fromEntries(Object.entries(programs).map(([key,bytes])=>
       [key,new WebAssembly.Module(Uint8Array.from(atob(bytes), c=>c.charCodeAt(0)))]))
     modules['Kern B'] = modules.Kern
+    if (sourceLoops) modules['Old B'] = modules['206e386']
     const names = Object.keys(modules)
     if (reverse) names.reverse()
     for (const name of names) {
+      if (sourceLoops) {
+        rawCases(modules[name],width,name,f)
+        continue
+      }
       const app = await loadKernLibrary(modules[name])
       const api = app.instance.exports
       const batch = (wide ? app.bindMap : app.bindMapI32)('push',1)

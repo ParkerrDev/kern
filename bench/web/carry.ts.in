@@ -1,0 +1,8 @@
+export function batch(at: usize, count: u32): i32 {
+  if (count > 4194304) return -1
+  for (let i: u32 = 0; i < count; i++) {
+    store<i64>(at, push(load<i64>(at)))
+    at += sizeof<i64>()
+  }
+  return 0
+}

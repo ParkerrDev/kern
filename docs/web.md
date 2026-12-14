@@ -168,6 +168,10 @@ console.log(meter.bindI32('recent', 1)(0)) // 3
 
 Only batched tasks require WebAssembly multi-memory. The public buffer is separate from the private task state and tables. The SDK rejects wrong widths, incomplete rows and oversized counts before entering Wasm. A raw extent error traps before the first row. A trap during a row can leave a completed prefix in scratch memory. The SDK throws and a faulted task stays closed, including for empty batches. Create a fresh instance to recover.
 
+For a short method that reads and updates private scalars, the [batch compiler](../src/wasm_batch.s) can keep those values in Wasm locals throughout the loop. It loads the current values before the first row, including any field that an early return could leave untouched. On success it writes the changed fields back once. The task is closed throughout the loop, so a failed check leaves it closed. Array updates still happen in row order. Scalar calls and later batches see the same state after a successful batch.
+
+This path requires a guarded, call-free method of at most 192 encoded bytes with at most 32 additional locals. The compiler checks that every temporary read follows an assignment in that row. An unrecognized instruction, a call or a loop inside the method keeps the ordinary per-row call. The [Lean model](../proofs/WasmSigned.lean) covers final state and the output prefix on a fault, assuming each translated row matches its checked call. The [differential tests](../bench/web/check_carry.mjs) exercise that assumption against the previous compiler and an integer model. See [the batch measurements](../bench/web#private-scalars-across-rows).
+
 ## Process many rows
 
 ```sh

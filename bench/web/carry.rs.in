@@ -1,0 +1,10 @@
+#[must_use]
+pub extern "C" fn batch(items: &mut [i64; 4_194_304], count: usize) -> i32 {
+    let Some(rows) = items.get_mut(..count) else {
+        return -1;
+    };
+    for item in rows {
+        *item = push(*item);
+    }
+    0
+}

@@ -1,0 +1,8 @@
+#ifdef __cplusplus
+extern "C"
+#endif
+int batch(word *__restrict items, unsigned count) {
+    if (count > 4194304) return -1;
+    for (unsigned i = 0; i < count; ++i) items[i] = push(items[i]);
+    return 0;
+}
