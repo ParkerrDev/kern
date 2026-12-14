@@ -871,7 +871,11 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
-          "cpu"
+          "cpu",
+          "portCode",
+          "portLaws",
+          "portProof",
+          "portReplay"
         ]
       },
       {
@@ -881,7 +885,11 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
-          "cpu"
+          "cpu",
+          "portCode",
+          "portLaws",
+          "portProof",
+          "portReplay"
         ]
       },
       {
@@ -891,7 +899,11 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
-          "cpu"
+          "cpu",
+          "portCode",
+          "portLaws",
+          "portProof",
+          "portReplay"
         ]
       },
       {
@@ -901,7 +913,11 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
-          "cpu"
+          "cpu",
+          "portCode",
+          "portLaws",
+          "portProof",
+          "portReplay"
         ]
       },
       {
@@ -911,7 +927,11 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
-          "cpu"
+          "cpu",
+          "portCode",
+          "portLaws",
+          "portProof",
+          "portReplay"
         ]
       },
       {
@@ -921,7 +941,11 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
-          "cpu"
+          "cpu",
+          "portCode",
+          "portLaws",
+          "portProof",
+          "portReplay"
         ]
       },
       {
@@ -931,7 +955,11 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
-          "cpu"
+          "cpu",
+          "portCode",
+          "portLaws",
+          "portProof",
+          "portReplay"
         ]
       },
       {
@@ -941,7 +969,11 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
-          "cpu"
+          "cpu",
+          "portCode",
+          "portLaws",
+          "portProof",
+          "portReplay"
         ]
       },
       {
@@ -951,7 +983,11 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
-          "cpu"
+          "cpu",
+          "portCode",
+          "portLaws",
+          "portProof",
+          "portReplay"
         ]
       },
       {
@@ -2246,7 +2282,11 @@
         "status": "BLOCKED",
         "evidence": "arm",
         "related": [
-          "cpu"
+          "cpu",
+          "portCode",
+          "portLaws",
+          "portProof",
+          "portReplay"
         ]
       },
       {
@@ -5812,7 +5852,11 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
-          "cpu"
+          "cpu",
+          "portCode",
+          "portLaws",
+          "portProof",
+          "portReplay"
         ]
       },
       {
@@ -24956,7 +25000,11 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
-          "cpu"
+          "cpu",
+          "portCode",
+          "portLaws",
+          "portProof",
+          "portReplay"
         ],
         "core": false,
         "fixture_digest": null,
@@ -24969,7 +25017,11 @@
         "status": "BLOCKED",
         "evidence": "arm",
         "related": [
-          "cpu"
+          "cpu",
+          "portCode",
+          "portLaws",
+          "portProof",
+          "portReplay"
         ],
         "core": false,
         "fixture_digest": null,
@@ -24982,7 +25034,11 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
-          "cpu"
+          "cpu",
+          "portCode",
+          "portLaws",
+          "portProof",
+          "portReplay"
         ],
         "core": false,
         "fixture_digest": null,
@@ -24995,7 +25051,11 @@
         "status": "BLOCKED",
         "evidence": "arm",
         "related": [
-          "cpu"
+          "cpu",
+          "portCode",
+          "portLaws",
+          "portProof",
+          "portReplay"
         ],
         "core": false,
         "fixture_digest": null,
@@ -25008,7 +25068,11 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
-          "cpu"
+          "cpu",
+          "portCode",
+          "portLaws",
+          "portProof",
+          "portReplay"
         ],
         "core": false,
         "fixture_digest": null,
@@ -25021,7 +25085,11 @@
         "status": "BLOCKED",
         "evidence": "arm",
         "related": [
-          "cpu"
+          "cpu",
+          "portCode",
+          "portLaws",
+          "portProof",
+          "portReplay"
         ],
         "core": false,
         "fixture_digest": null,
@@ -27043,7 +27111,7 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "142a98194e4ee5dde70be8f3297d8043b1450a76b2f77f354dfee085c8bfbf00"
+      "sha256": "80dff9769ca58a8f1c644671794227ad89648714776c1376fd9b51d76aa9f6a9"
     },
     "task": {
       "label": "Task and I/O rules",
@@ -27063,7 +27131,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "01cf709c23322fb3d04f183c5493270522a0c92738c78433df3856241ce39f5c"
+      "sha256": "059c85dcd6249d31bf196cc805ccaeefebf9bc44bd170f495b576a0d80d9e729"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -28649,6 +28717,26 @@
       "label": "Finite fault campaigns",
       "path": "evaluation/faults/README.md",
       "sha256": "b75319518beb689d5f72c6e94ece26ae30755130dc532efb27166604bb954a47"
+    },
+    "portCode": {
+      "label": "Portable signed wraparound",
+      "path": "examples/odd.kn",
+      "sha256": "58c91cbbf445c157eba1b81aab420314d27abe3162eb1e1960461851aae13cc6"
+    },
+    "portLaws": {
+      "label": "Three arithmetic ranges and an impossible result",
+      "path": "examples/odd.laws.kn",
+      "sha256": "a11b5a015b1e60f0900b9265316ab7255067ebb609e12c0eaa7edce5a504e097"
+    },
+    "portProof": {
+      "label": "Decoded x86-64 and AArch64 operation pairs",
+      "path": "proofs/RawPorts.lean",
+      "sha256": "a6a106cc1567afcfa38b2f2375caac0e65e92b40b7078dce712fcd4f6b587a88"
+    },
+    "portReplay": {
+      "label": "Cross-target results and rejected mutations",
+      "path": "tests/raw_ports.py",
+      "sha256": "bf5f03498130385f8987c9f0ac326bce2fbe1f08c8601138a9303f3b420b7dd9"
     },
     "cpu": {
       "label": "CPU byte contracts",

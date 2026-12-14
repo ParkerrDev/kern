@@ -36,6 +36,16 @@ class Page(HTMLParser):
 
 
 class Pilot(unittest.TestCase):
+    def test_port_sources(self):
+        counts = {
+            "examples/odd.kn": 57, "examples/odd.laws.kn": 115,
+            "examples/raw.kn": 35, "examples/raw-arm.kn": 41,
+            "proofs/RawPorts.lean": 1575,
+        }
+        for path, expected in counts.items():
+            with self.subTest(path=path):
+                self.assertEqual(len(ENCODING.encode(Path(path).read_bytes().decode())), expected)
+
     def test_launch_study(self):
         archive = json.loads(Path("bench/chain-startup.json").read_bytes())
         self.assertFalse(archive["plan"]["scored"])

@@ -317,6 +317,17 @@ Build this example with `./kern build examples/raw.kn --raw -o build/raw`. Input
 
 `asm` accepts one exact target-specific spelling from the instruction table in [native.s](../src/native.s). `bytes` accepts arbitrary pairs of hexadecimal digits separated by optional spaces. There is no assembler subprocess, relocation processing or CPU feature check. Running such a program grants the inserted instructions the process's full authority.
 
+### Checking two native ports
+
+The [portable version](../examples/odd.kn) computes twice the input plus one with signed 64-bit wraparound. Kern normally rejects arithmetic that might overflow. The code makes the wrap explicit by shifting the input into the safe interval before doubling. The [external laws](../examples/odd.laws.kn) cover the lower, middle and upper ranges and rule out every even result.
+
+```sh
+./kern check examples/odd.kn --strict --laws examples/odd.laws.kn
+make raw-ports-test
+```
+
+The second command checks [x86-64](../examples/raw.kn) and [AArch64](../examples/raw-arm.kn) versions with Lean, then compares both with the portable program. It needs Lean, the local solver and qemu-aarch64-static on x86-64 Linux. Read [which bytes the proof covers](verification.md#two-native-ports) before reusing it. Strict builds still reject raw functions.
+
 ## Strict external laws
 
 ```sh

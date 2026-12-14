@@ -21,6 +21,12 @@ This is a comparison of three small submissions per language. It has no model us
 
 The first three columns count source tokens. Each language name links to its median program. The [machine-readable report](../bench/tokens.json) lists each file, SHA-256 digest, literal brief, test count and outcome. Reproduce it with `make tokens` using the [comparison toolchains](measurements.md#reproduction). Missing optional commands are reported and excluded from the local run. The output goes to `build/tokens.json`.
 
+## One portable program and two native ports
+
+All three programs double a signed word and add one with wraparound. A single [Kern file](../examples/odd.kn) uses 57 source tokens on both targets. The two raw versions use 35 for [x86-64](../examples/raw.kn) and 41 for [AArch64](../examples/raw-arm.kn), or 76 across both. Each individual raw port is shorter. The portable file saves 19 tokens when maintaining both targets.
+
+These counts use o200k_base on each exact file. The [separate Kern laws](../examples/odd.laws.kn) add 115 tokens. The [Lean checker and theorems](../proofs/RawPorts.lean) for both native ports use 1,575 tokens. The proof scopes differ. Counts exclude the test runner, toolchains, prompts and repairs. See the [checks and assumptions](verification.md#two-native-ports).
+
 ## Counting
 
 The [driver](../bench/tokens.py) encodes each complete file separately with tiktoken 0.14.0 and o200k_base, including whitespace. It adds any separate law file. The task column also counts the shared brief once per submission. The last cost column divides the sum charged to all submissions, including failures, by the number passing all their cases. With zero passes the ratio is undefined. Here every submission passed, so the last two costs agree.

@@ -449,7 +449,8 @@
         <details>
           <summary>Can an agent write assembly?</summary>
           <p>Yes. An agent can port a single function to a processor with a small set of mnemonics or literal machine bytes. This requires <code>--raw</code>. Kern cannot prove those instructions safe. They can access the entire process. Strict mode rejects them.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/language.md#native-instructions">Native instructions<svg class="i"><use href="#external"/></svg></a>
+          <p>For one example, Lean reads the compiled functions for both processors and checks that they return the same odd number for every signed 64-bit input.</p>
+          <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/language.md#checking-two-native-ports">Check both ports<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details>
           <summary>What does post-quantum signing cover?</summary>

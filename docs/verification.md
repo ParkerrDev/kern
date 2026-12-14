@@ -13,6 +13,14 @@ The symbolic model uses unbounded integers and explicit range obligations before
 
 [Pattern matching](../src/match.s) tracks each enum by declaration identity. The solver sees an integer constrained to the declared range for each enum parameter. A match adds the selected tag equality to the enclosing path while checking an arm. The symbolic result uses a chain of conditional expressions. Native code compares the result register without re-evaluating the subject. Both paths omit the last comparison after the compiler has checked coverage and uniqueness. A task uses the same coverage check and native dispatch, with no logical model for its effects.
 
+## Two native ports
+
+[RawPorts.lean](../proofs/RawPorts.lean) reads the function bodies from two freshly built ELF files. Its decoder accepts a pair of unary register operations inside fixed frames with an exact call displacement. Each port must decode to a doubling followed by an increment. The theorem covers every signed 64-bit input, including both endpoints. It proves that the modeled result is odd, fits in a signed word and agrees with the three mathematical cases in the [Kern specification](../examples/odd.laws.kn). Kern checks those laws independently on the [portable implementation](../examples/odd.kn).
+
+The two proof systems use separate statements of the same formula. The proof assumes the meaning of each register operation, argument loading, frame setup, calls and returns. It excludes the loader, startup code and I/O. It establishes no general memory guarantee for raw functions. Unknown instruction encodings and changes to the expected call or frame bytes fail this check.
+
+The [replay](../tests/raw_ports.py) requires the Lean proof to reject four changed images without executing them. It then exercises 20 boundary values and 128 seeded samples on all four executables, for 592 replies. ARM64 runs under QEMU. Run `make raw-ports-test`.
+
 ## Tail calls
 
 For each executable pure function, [the compiler](../src/function.s) retains the largest stack bound among earlier calls, the final call's target, its exact result object and its native byte range. Only a direct return of that result at the end of the emitted body can reuse the caller's slots. Raw functions, calls with more parameters than the caller, branches with a pending join and computations after a call keep an ordinary return. Ghost calls never supply a native target.

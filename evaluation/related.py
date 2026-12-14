@@ -326,6 +326,10 @@ GUIDES = {
     "distanceBuilds": ("Exploratory warm builds of 15 programs", "bench/distance-word-builds.json"),
     "pq": ("Provider and vector controls", "evaluation/pq/README.md"),
     "fault": ("Finite fault campaigns", "evaluation/faults/README.md"),
+    "portCode": ("Portable signed wraparound", "examples/odd.kn"),
+    "portLaws": ("Three arithmetic ranges and an impossible result", "examples/odd.laws.kn"),
+    "portProof": ("Decoded x86-64 and AArch64 operation pairs", "proofs/RawPorts.lean"),
+    "portReplay": ("Cross-target results and rejected mutations", "tests/raw_ports.py"),
     "cpu": ("CPU byte contracts", "native/cpu/README.md"),
     "gpuControls": ("Physical GPU controls", "native/gpu/README.md"),
     "sm89": ("SM89 observations", "evaluation/evidence/sm89/receipt.json"),
@@ -566,6 +570,7 @@ NATURAL_RULES = ["models", "natExample", "natKernel", "natModel", "natModelTests
 LIST_RULES = ["seqExample", "seqParser", "seqTests", "seqModel", "seqReplay", "seqBridge", "seqAudit"]
 PAIR_RUNS = ["pairRace", "pairStudy", "pairSource", "pairModel", "pairTests"]
 ORDER_RULES = ["orderSource", "orderModel", "orderTests", "orderCrosscheck"]
+PORTS = ["cpu", "portCode", "portLaws", "portProof", "portReplay"]
 SCALE_BUILD = ["tailModel", "tailTests", "chainDriver", "chainOracle", "chainReplay", "chainTests",
                "startupDriver", "startupRaw", "startupTable", "startupApps", "startupProfile", "startupX86", "startupARM", "startupCPU",
                "chainRaw", "chainTable", "namesScale", "namesModel", "namesTests", "namesAsm", "scaleDriver", "scaleReplay", "scaleTests", "scaleRaw", "scaleTable"]
@@ -579,7 +584,7 @@ SUITES = {
     "BS-GREP": [*UTILITY_REPEAT, "Search", "fixture", "bloodTools", "profileTools", "rotationTools", "callTools", "registerTools", "orderedIntervals", "orderedLimits", "orderedProof", "workerTests", "workerIntervals"], "BS-LS": ["Listing", "fixture"],
     "BS-FIND": [*POOL_RULES, *POOL_RUNS, "poolApps", "Traversal", "frontierSource", "frontierTests", "frontierPairs", "frontierApps", "frontierBlood", "fixture", "bloodTools", "profileTools", "rotationTools", "callTools", "registerTools", "orderedIntervals", "workerIntervals", "workerLimits", "workerTests"], "BS-HTTP": ["network", "fixture"],
     "BS-AGENT": ["agent", "stats"], "BS-ATTACK": ["agent", "stats"], "BS-CONFORM": ["tailsProfile", "namesProfile", "edgesProfile", "orderProfile", "bitsProfile", "lexProfile", "lexModel", "radixProfile", *RADIX, "owedProfile", "lanesProfile", "probeProfile", "gatherProfile", "seekProfile", "fieldProfile", "decimalProfile", *DECIMAL_RULES, "mapProfile", *MAP_RULES, "sliceProfile", "conform", "native"],
-    "BS-PQ": ["pq", "security"], "BS-FAULT": ["fault"], "BS-ASM": ["cpu"],
+    "BS-PQ": ["pq", "security"], "BS-FAULT": ["fault"], "BS-ASM": PORTS,
     "BS-FUZZ": ["fuzz"], "BS-TOOL": ["dev"], "BS-NUM": ["tailsX86", "tailsARM", "namesX86", "namesARM", "edgesX86", "edgesARM", "orderX86", "orderARM", "bitsX86", "bitsARM", "lexX86", "lexARM", "radixX86", "radixARM", "owedX86", "owedARM", "lanesX86", "lanesARM", "probeX86", "probeARM", "gatherX86", "gatherARM", "seekX86", "seekARM", "fieldX86", "fieldARM", "decimalX86", "decimalARM", "mapX86", "mapARM", "sliceX86", "sliceARM", "seqX86", "seqARM", "numeric", "scalarX86", "scalarArm"], "BS-GPU": ["gpuControls", "sm89"],
 }
 for key, tool in zip(("BS-GREP", "BS-LS", "BS-FIND", "BS-HTTP"), ("lgrep", "lls", "lfind", "lfetch")):
@@ -589,7 +594,7 @@ for key, tool in zip(("BS-GREP", "BS-LS", "BS-FIND", "BS-HTTP"), ("lgrep", "lls"
 TARGETS = {
     "M1-CONFORM": ["tailsProfile", "namesProfile", "edgesProfile", "orderProfile", "bitsProfile", "lexProfile", "lexModel", "radixProfile", *RADIX, "owedProfile", "lanesProfile", "probeProfile", "gatherProfile", "seekProfile", "fieldProfile", "decimalProfile", *DECIMAL_RULES, "mapProfile", *MAP_RULES, "sliceProfile", "poolProfiles", *POOL_RULES, "seqProfiles", "conform", "native", "scanProfiles", "natProfiles", "streamRun", "vectorRun", "profileRun", "borrowRun", "boundsRun", "axiomRun", "sessionRun", "layoutRun", "divisionRun"], "M1-VERIFY": [*ORDER_RULES, *SET_RULES, "lexModel", *RADIX, "verification", "models", "natKernel", "natModel", "natModelTests", "natReplay", "axiomModel", "axiomRun", "sessionModel"],
     "M1-TOOLS": ["tailsApps", "namesApps", "edgesApps", "orderApps", "bitsApps", "lexApps", "radixApps", "owedApps", "lanesApps", "probeApps", "gatherApps", "seekApps", "fieldApps", "decimalApps", "mapApps", "sliceApps", "poolApps", *POOL_RUNS, "seqApps", "switchRun", "frontierApps", "frontierBlood", "frontierPairs", "scanBlood", "native", "fixture", "scanApps", "natApps", "streamApps", "vectorApps", "profileApps"], "M1-REPRO": ["dev", "artifact"], "M1-FAULT": ["fault", "Recovery"],
-    "M1-PQ": ["pq"], "M1-GPU": ["gpuControls", "sm89"], "M1-FUZZ": ["fuzz"], "M1-ASM": ["cpu"],
+    "M1-PQ": ["pq"], "M1-GPU": ["gpuControls", "sm89"], "M1-FUZZ": ["fuzz"], "M1-ASM": PORTS,
     "M1-RUN": [*MICRO_RUNS, *POOL_RUNS, *PAIR_RUNS, "frontierPairs", "frontierBlood", "scanBlood", "scanRace", "scanArg", "scanModel", "scanTests", "scanGuard", "scanRun", "scanArm", "natDistance", "streamRace", "streamModel", "streamTests", "streamBackend", "shiftBackend", "vectorRace", "vectorModel", "vectorTests", "vectorBackend", "profileModel", "profileTests", "profileBackend", "rotationModel", "rotation", "rotationTests", "distanceTests", "callModel", "callTests", "profileRace", "rotationRun", "callRun", "reuseModel", "reuseTests", "registerRun", "microTask", "microRun", "loopModel", "loopTest", "indices", "scalarModel", "distance", "outputFocus", "stats"], "M1-MEM": ["poolBlood", "pairRace", "scanBlood", "scanRace", "streamRace", "vectorRace", "profileTools", "rotationTools", "callTools", "profileRace", "rotationRun", "callRun", "stats"], "M1-SIZE": ["tailsApps", "namesApps", "edgesApps", "orderApps", "bitsApps", "lexApps", "radixApps", "owedApps", "lanesApps", "probeApps", "gatherApps", "seekApps", "fieldApps", "decimalApps", "mapApps", "sliceApps", "microSizes", "microFootprint", "poolApps", "poolBlood", "pairRace", "scanBlood", "scanRace", "scanApps", "native", "streamApps", "streamRace", "vectorApps", "vectorRace", "profileApps", "profileTools", "rotationTools", "callTools", "profileRace", "rotationRun", "callRun", "registerRun", "registerTools"], "M1-START": ["dev"],
     "X-STRICTNESS": [*WRITEBACK, "conform", "semantics", "borrowModel", "borrowTests"], "X-DOMINANCE": ["refs", "stats"],
     "X-C-RUNTIME": [*MICRO_RUNS, "microRun", *POOL_RUNS, *PAIR_RUNS, "scanRace", "micro", "microTask", "distance", "profileRace", "rotationRun", "callRun", "registerRun", "stats"], "X-RESILIENCE": ["fault", "numeric"],
@@ -606,7 +611,7 @@ TOPICS = {
     "SEM-003": ["semantics", "streamModel", "streamTests", "vectorModel", "vectorTests", "profileModel", "profileTests", "power", "rotationModel", "rotationTests", "divisionRun", "task", "numeric", "shiftModel", "shiftReplay", "unsigned", "wordTest"],
     "GOV": ["records"], "BEN": ["stats", "records"], "SEM": ["semantics", "task"],
     "SAF": ["conform", "Foundations"], "EFF": ["task"], "PRF": ["verification"],
-    "AGT": ["agent"], "ASM": ["cpu"], "GPU": ["gpuControls"], "SEC": ["security", "pq"], "RES": ["fault"],
+    "AGT": ["agent"], "ASM": PORTS, "GPU": ["gpuControls"], "SEC": ["security", "pq"], "RES": ["fault"],
     "TOOL": ["dev"], "UTL": ["fixture", "native"], "SRC": ["refs"],
     "SEC-002": ["Secrets"], "SEC-009": ["Secrets"], "RES-005": ["Recovery"],
     "PRF-001": ["verification", "semantics", "natKernel", "axiomModel", "axiomExample"],

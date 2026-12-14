@@ -25,7 +25,11 @@ proofs: kern
 	lean proofs/Clamp.lean
 	BEND_NO_TELEMETRY=1 bend proofs/Ownership.bend --verdict
 
-verify: test mutation pq-test machine-proof micro-test order-test names-test tail-test
+verify: test mutation pq-test machine-proof micro-test order-test names-test tail-test raw-ports-test
+
+.PHONY: raw-ports-test
+raw-ports-test: kern kern-cross
+	python3 -B tests/raw_ports.py
 
 .PHONY: tail-test
 tail-test: kern kern-cross build/kernfmt build/kern-locate
