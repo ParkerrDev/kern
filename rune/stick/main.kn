@@ -1,0 +1,5 @@
+fn main(o,a,b,c,d,e,f,g,h) =
+  if o == 0 { stick_candidate(a,b,c,d) } else {
+  if o == 1 { stick_settle(a,b,c,d,e,f,g,h) } else {
+  if o == 2 { stick_far(a,b,c) } else {
+  if o == 3 { stick_follows(a,b,c) } else { -1 } } } }

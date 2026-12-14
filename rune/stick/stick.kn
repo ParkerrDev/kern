@@ -1,0 +1,51 @@
+# Lengths are 1/64 point within 2^40. Invalid requests give -1.
+fn stick_len(v):bool = 0 <= v <= 1099511627776
+fn stick_bit(v):bool = 0 <= v <= 1
+
+# Whether a row can anchor its viewport: drawn, its bottom more than half a
+# point below the view's top and its top above the view's bottom. top is the
+# row's offset in the content and offset the viewport's scroll offset
+# before the change. The anchor is the first such row in order; when a
+# commit removes it, the next one that survived, up to eight.
+fn stick_candidate(top, height, offset, viewport) =
+  if -1099511627776 <= top <= 1099511627776 && stick_len(height) && stick_len(offset) &&
+     stick_len(viewport) {
+    int(height > 0 && top + height > offset + 32 && top < offset + viewport)
+  } else { -1 }
+
+# Whether a viewport at rest follows its end: stick_bottom, within half a
+# point of it. Use it on mount (a stick_bottom viewport opens at its end)
+# and after the reader or the app scrolls it.
+fn stick_follows(stick, offset, max) =
+  if stick_bit(stick) && stick_len(max) && 0 <= offset <= max {
+    int(stick == 1 && offset >= max - 32)
+  } else { -1 }
+
+# Where a vertical scroll viewport settles after a commit changes its
+# content, and whether it follows its end afterwards. stick and anchor are 1
+# for stick_bottom and scroll_anchor, follows is the viewport's state before
+# the commit and offset where it stood. new_max is the new content height
+# less the viewport, never below 0. found is 1 when an anchor candidate
+# survived the commit and shift is its new top less its old top.
+# Fields: 0 the offset, 1 follows, 2 whether Rune's layout springs decide
+# instead between field 0 not following and new_max following.
+fn stick_settle(stick, anchor, follows, offset, new_max, found, shift, field) =
+  if stick_bit(stick) && stick_bit(anchor) && stick_bit(follows) && follows <= stick &&
+     stick_len(offset) && stick_len(new_max) && stick_bit(found) && 0 <= field <= 2 &&
+     -1099511627776 <= shift <= 1099511627776 && (found == 1 || shift == 0) {
+    let holds = anchor == 1 && offset > 32 && found == 1;
+    let moved = clamp(offset + (if holds { shift } else { 0 }), 0, new_max);
+    let shrunk = stick == 1 && follows == 0 && offset > new_max;
+    let snap = stick == 1 && follows == 0 && holds && offset <= new_max && moved >= new_max - 32;
+    let fields = [if follows == 1 || snap { new_max } else { moved },
+                  int(follows == 1 || snap || (shrunk && holds && moved == new_max && offset - new_max > 32)),
+                  int(shrunk && holds && (moved < new_max || shift != 0))];
+    fields[field]
+  } else { -1 }
+
+# Rune's tail gap report (on_scroll_tail_gap): 1 when the offset stands
+# more than margin above the end.
+fn stick_far(offset, max, margin) =
+  if stick_len(max) && 0 <= offset <= max && stick_len(margin) {
+    int(max - offset > margin)
+  } else { -1 }
