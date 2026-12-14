@@ -1,4 +1,4 @@
-// The same runner is evaluated by Node, Chromium and Firefox.
+// The same runner is evaluated by Node and the requested browsers.
 async function measure({ tasks, rounds, passes }) {
   let state = 0x4b65726e
   function next() {

@@ -29,7 +29,7 @@ const cap = await loadKern('./cap.wasm')
 console.log(cap.run(-7)) // 0n
 ```
 
-In Node, pass `await readFile('build/cap.wasm')` from `node:fs/promises` to `loadKern`. It also accepts a Response, a compiled WebAssembly.Module, a typed array or an ArrayBuffer. Supply modules you trust.
+In Node, pass `await readFile('build/cap.wasm')` from `node:fs/promises` to `loadKern`. It also accepts a Response, a compiled WebAssembly.Module, a typed array or an ArrayBuffer. Supply modules you trust. For TypeScript, keep [kern.d.mts](web/kern.d.mts) beside the JavaScript file.
 
 Raw `main` takes 0 to 32 signed 64-bit arguments and returns a signed 64-bit result. JavaScript uses BigInt at this boundary. The wrapper checks arity and rejects out-of-range BigInts, fractions and unsafe Numbers before calling Wasm. Direct calls follow JavaScript’s Wasm conversions, including wrapping. A helper with an input precondition stays private.
 
@@ -46,7 +46,17 @@ const rows = BigInt64Array.of(8n, 2n, 5n, 9n, 0n, -3n)
 console.log(median.map(rows)) // BigInt64Array [5n, 0n]
 ```
 
-`map` computes every row inside Wasm. The helper copies inputs in and returns an independent result array. For zero-argument programs pass an empty array and an explicit row count. To avoid copies, write to the exported memory and call `instance.exports.map(count)` directly.
+`map` computes every row inside Wasm. The helper copies inputs in and returns an independent result array. For zero-argument programs pass an empty array and an explicit row count.
+
+To skip both copies, fill a batch in Wasm memory. A hot loop can refill the same input and call `run()` repeatedly.
+
+```js
+const batch = median.prepareMap(2)
+batch.input.set([8n, 2n, 5n, 9n, 0n, -3n])
+const values = batch.run() // 5n, 0n
+```
+
+The output overwrites the input prefix. All batches and frames on one instance share the same scratch space. Keep a copy with `values.slice()` if you need it across writes. If memory grows, call `prepareMap` again. The previous batch will reject a call with a stale buffer.
 
 ## Use two lanes at a time
 
@@ -56,7 +66,13 @@ console.log(median.map(rows)) // BigInt64Array [5n, 0n]
 
 In a SIMD-capable engine the same `map` API now processes two rows at a time using 128-bit vectors. One remaining row uses the scalar function. Empty batches return immediately. `main` and `render` keep their scalar behavior.
 
-The SIMD compiler accepts straight-line kernels with at least one parameter. It supports constants, locals, normalized comparisons, select, min, max, median, bitwise operations, addition, subtraction and multiplication. Calls, loops, arbitrary branches, indexing, shifts, division and remainder instructions are outside this subset. Some scalar expressions simplify before this check. E08 means the requested vector kernel could not be built. For an engine without Wasm SIMD, build a second file without `--simd` and choose the compatible module on the host.
+The SIMD compiler accepts straight-line kernels with at least one parameter. It supports constants, locals, normalized comparisons, select, min, max, median, bitwise operations, addition, subtraction, multiplication and constant logical right shifts. Calls, loops, arbitrary branches, indexing and any remaining division or remainder instructions are outside this subset. Some scalar expressions simplify before this check, including the divisions in [ripples.kn](web/ripples.kn). E08 means the requested vector kernel could not be built.
+
+Build a scalar and a vector version with the same interface. `loadKern`, `compileKern` and `createKernWorker` check engine support before fetching one file. A malformed or unavailable file still raises an error. Use `supportsKernSIMD()` to query the capability directly.
+
+```js
+const selected = await loadKern({ scalar: './median.wasm', simd: './median2.wasm' })
+```
 
 ## Render a canvas
 
@@ -112,9 +128,12 @@ The raw loops treat sizes as unsigned i32. A zero extent does no work. Oversize 
 
 The [binary emitter](../src/wasm.s) shares Kern’s parser, ownership checks, arithmetic checks, laws, specs, assumptions and solver policy. It emits [Wasm instructions](https://webassembly.github.io/spec/core/binary/instructions.html) directly. Rejected builds preserve the old file. Specify `--target wasm32` when generating an assumption policy so a native policy cannot stand in for a Wasm one.
 
+The [stack scheduler](../src/wasm_stack.s) removes unnecessary temporaries in short straight-line functions. Calls, control flow, monitors and potentially trapping operations retain their original order. For division by a positive literal, the compiler can replace division with multiplication and a logical shift when the input bounds prove the product fits and the quotient is exact. Run `lean proofs/WasmDivision.lean` to check [the arithmetic rule](../proofs/WasmDivision.lean) and the example for division by 768. This proof assumes the compiler supplies correct bounds and emits the stated operations.
+
 - Pure i64 arithmetic, bitwise functions, signed division and remainder, Boolean short-circuiting, helpers, enums, matches, watches, folds, arrays, lists, tables, queries and geometry work within the existing [language limits](language.md).
 - E08 rejects machine code, `keep` and native-only flags. Task I/O, native threads, raw instructions, native modules and address maps have no Wasm lowering here. Browser APIs live in host code. This target has no WASI runtime, DOM bindings, floating-point task support or browser-hosted compiler.
 - Proofs cover the stated source properties. The emitter, batch loops, JavaScript and browser remain trusted. Wasm validation, byte comparisons and differential tests check implementations. They do not constitute a proof of compiler correctness. Native ELF audit and CRC claims do not apply to a Wasm file.
-- Use `make wasm-test` with Node and the solver. `KERN_WABT=1 make wasm-test` also checks output with WABT. To exercise a local Chromium installation, run `uv run --no-project --with playwright python tests/wasm_browser.py`. Set `KERN_WEB_ENGINES=chromium,firefox` with both engines installed. Tests intercept local files and exercise real browser APIs without a server.
+- Use `make wasm-test` with Node and the solver. `KERN_WABT=1 make wasm-test` also checks output with WABT. To exercise a local Chromium installation, run `uv run --no-project --with playwright python tests/wasm_browser.py`. Set `KERN_WEB_ENGINES=chromium,firefox,webkit` with all three installed. Tests intercept local files and exercise real browser APIs without a server.
+- Run `tsc --strict --noEmit --target es2022 --module nodenext tests/wasm_types.mts` to check the TypeScript example and `python3 bench/web/report.py` to validate the published sample tables.
 
 Run `./goal WEB` for remaining work. [The public study](../bench/web) reports overlaps, slow cases and measurement limits.

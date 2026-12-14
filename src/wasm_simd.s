@@ -1,7 +1,7 @@
 # Pair consecutive rows of a pure scalar kernel. The caller explicitly
 # selects SIMD. Refuse any instruction without a lane-wise equivalent.
 w_simd_usage:
-    error "E08 --simd requires --target wasm32 --batch and a straight-line integer kernel without calls, division or shifts"
+    error "E08 --simd requires --target wasm32 --batch and a straight-line integer kernel without calls, remaining division or variable shifts"
 
 w_vector_locals:
     test rbp,rbp
@@ -116,6 +116,23 @@ w_vector_body:
     jnz 1b
     mov rcx,r9
     sub rcx,rsi
+    # A constant logical shift takes one scalar i32 count for both lanes.
+    # All compiler-emitted shifts have counts in [0,63].
+    cmp rcx,2
+    jne 2f
+    cmp byte ptr [rsi+1],63
+    ja 2f
+    cmp r9,r10
+    jae 2f
+    cmp byte ptr [r9],0x88
+    jne 2f
+    mov al,[rsi+1]
+    wb 0x41
+    call w_byte
+    wb 0xfd,0xcd,1                # i64x2.shr_u
+    inc r9
+    jmp .Llane_step
+2:
     call w_copy
     wb 0xfd,0x12                  # i64x2.splat
     jmp .Llane_step

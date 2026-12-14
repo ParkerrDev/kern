@@ -37,7 +37,7 @@
     "evidence": "docs/web.md",
     "remaining": "Measure complete applications, build times, startup, memory, energy and agent effort. Expand language and device coverage. Extend SIMD coverage and test web platform interfaces and large workloads. Count identical output as a tie.",
     "status": "OPEN",
-    "progress": "The compiler emits pure Wasm modules with optional SIMD, batch and pixel loops. Chromium and Firefox ran the interactive demo and worker. Seven public kernels have correctness checks against five other languages. The comparison includes ties and host noise."
+    "progress": "The compiler emits checked standalone modules with SIMD, reusable batches and pixel loops. The demo and worker passed in Chromium, Firefox and WebKit on Linux. Lean verified the bounded division rule. Four runtimes measured seven scalar kernels and a full-frame renderer against five other languages. The data includes losses, ties and host noise."
   },
   {
     "id": "NATIVE",

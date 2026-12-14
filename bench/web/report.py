@@ -1,0 +1,127 @@
+"""Regenerate or check the published tables. Never select runs or drop outliers."""
+import argparse
+import hashlib
+import json
+import math
+import re
+from pathlib import Path
+from statistics import median
+
+from build import CASES, OUT, SRC
+
+LANGUAGES = ("Kern", "C", "C++", "Rust", "Zig", "AssemblyScript")
+RUNTIMES = dict(node="Node", chromium="Chromium", firefox="Firefox", webkit="WebKit")
+START = "<!-- web results -->"
+END = "<!-- end web results -->"
+
+
+def read(name):
+    data = json.loads((SRC / name).read_text())
+    if "conditions" not in data or data.get("missing"):
+        raise ValueError(f"Missing host or compiler coverage in {name}")
+    return data
+
+
+def require_keys(mapping, keys):
+    if set(mapping) != set(keys):
+        raise ValueError(f"Unexpected coverage {list(mapping)}. Expected {list(keys)}")
+
+
+def check(row, rounds, path=None):
+    if len(row["ms"]) != rounds or not all(math.isfinite(x) and x > 0 for x in row["ms"]):
+        raise ValueError(f"Missing or invalid measurement in {row}")
+    if not re.fullmatch("[0-9a-f]{64}", row["sha256"]) or row["bytes"] <= 0:
+        raise ValueError("Invalid module identity")
+    if path:
+        code = path.read_bytes()
+        if len(code) != row["bytes"] or hashlib.sha256(code).hexdigest() != row["sha256"]:
+            raise ValueError(f"Rebuilt bytes differ from the recorded module in {path}")
+
+
+def table(labels, rows):
+    def line(values):
+        return "| " + " | ".join(map(str, values)) + " |"
+    return "\n".join([line(labels), line(["---"] + ["---:"] * (len(labels)-1)),
+                      *[line(row) for row in rows]])
+
+
+def render(rebuilt):
+    kernels = read("samples.json")
+    frames = read("frames.json")
+    batch = read("batch.json")
+    if kernels["versions"] != frames["versions"]:
+        raise ValueError("Compiler versions changed between suites")
+    for suite in (kernels, frames):
+        require_keys(suite["engines"], RUNTIMES)
+    sizes, times, full = [], [], []
+    identities = {}
+    for key, name in RUNTIMES.items():
+        trial = kernels["engines"][key]
+        frame = frames["engines"][key]
+        if (trial["rows"], trial["passes"], trial["rounds"]) != (32768, 768, 15):
+            raise ValueError(f"Unexpected scalar protocol in {key}")
+        if (frame["width"], frame["height"], frame["passes"], frame["rounds"]) != (960, 400, 12, 15):
+            raise ValueError(f"Unexpected renderer protocol in {key}")
+        if trial["version"] != frame["version"]:
+            raise ValueError(f"Engine version changed in {key}")
+        require_keys(trial["samples"], CASES)
+        observations = []
+        for task in CASES:
+            peers = trial["samples"][task]
+            require_keys(peers, LANGUAGES)
+            for lang in LANGUAGES:
+                row = peers[lang]
+                check(row, 15, OUT / f"{task}-{lang}.driver.leaf.wasm" if rebuilt else None)
+                identity = (row["bytes"], row["sha256"])
+                if identities.setdefault((task, lang), identity) != identity:
+                    raise ValueError(f"Different {lang} {task} module in {key}")
+            if key == "node":
+                sizes.append([task.capitalize(), *[peers[i]["bytes"] for i in LANGUAGES]])
+            observations.append([task.capitalize(), *[f"{median(peers[i]['ms']):.3f}" for i in LANGUAGES]])
+        times.extend([f"### {name} {trial['version']}", table(["Task", *LANGUAGES], observations)])
+        require_keys(frame["samples"], LANGUAGES)
+        values = [name]
+        for lang in LANGUAGES:
+            row = frame["samples"][lang]
+            path = OUT / f"frame-{lang}.wasm" if rebuilt else None
+            check(row, 15, Path("docs/web/ripples.wasm") if lang == "Kern" else path)
+            if row["leaf"] != identities["ripples", lang][1] or row["memoryBytes"] != 1572864:
+                raise ValueError(f"Unexpected {lang} shader or memory in {key}")
+            if identities.setdefault(("frame", lang), row["sha256"]) != row["sha256"]:
+                raise ValueError(f"Different {lang} renderer in {key}")
+            values.append(f"{median(row['ms']) / frame['passes']:.3f}")
+        full.append(values)
+    require_keys(batch["tasks"], ["clamp", "median", "between", "mask"])
+    if (batch["rounds"], batch["rows"]) != (31, 524289):
+        raise ValueError("Unexpected SIMD protocol")
+    simd = []
+    for task, peers in batch["tasks"].items():
+        require_keys(peers, ["scalar", "simd"])
+        for variant, row in peers.items():
+            check(row, 31, OUT / f"{task}.{variant}.wasm" if rebuilt else None)
+        pair = (peers["scalar"], peers["simd"])
+        simd.append([task.capitalize(), *[f"{median(v['ms']):.3f}" for v in pair],
+                     *[v["bytes"] for v in pair]])
+    return "\n\n".join([START, "## Frame compute time in milliseconds",
+                        table(["Runtime", *LANGUAGES], full),
+                        "## Normalized module size in bytes", table(["Task", *LANGUAGES], sizes),
+                        "## Scalar time in milliseconds per block", *times,
+                        f"## Kern batch time in milliseconds on Node {batch['runtime']}",
+                        table(["Task", "Scalar", "SIMD", "Scalar bytes", "SIMD bytes"], simd), END])
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser()
+    cli.add_argument("--write", action="store_true")
+    cli.add_argument("--rebuilt", action="store_true", help="also compare freshly built module bytes")
+    args = cli.parse_args()
+    doc = SRC / "README.md"
+    raw = doc.read_text()
+    before, rest = raw.split(START)
+    _, after = rest.split(END)
+    expected = before + render(args.rebuilt) + after
+    if args.write:
+        doc.write_text(expected)
+    elif expected != raw:
+        raise SystemExit("Results changed. Review them and run python3 bench/web/report.py --write")
+    print("Verified 4 runtimes, 6 languages, 7 scalar tasks, 1 renderer and 4 SIMD pairs")

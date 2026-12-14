@@ -34,6 +34,18 @@ def test_vector(page):
           return Array.from(kernel.map(input), Number)
         }""", list(output.read_bytes()))
         assert result == [7, 0, 7]
+        subprocess.run(["./kern", "build", "docs/web/ripples.kn", "--target", "wasm32",
+                        "--batch", "--simd", "-o", output], check=True)
+        assert page.evaluate("""async bytes => {
+          const {loadKern, supportsKernSIMD} = await import('./kern.mjs')
+          const shader = await loadKern({scalar: './ripples.wasm', simd: new Uint8Array(bytes)})
+          const batch = shader.prepareMap(7333)
+          for (let i = 0; i < batch.input.length; i++) batch.input[i] = BigInt(i * 31 % 1024)
+          const expected = batch.input.slice()
+          const out = batch.run()
+          return supportsKernSIMD() && out.buffer === batch.input.buffer &&
+            out.every((v,i) => v === shader.run(...expected.subarray(i*5, i*5+5)))
+        }""", list(output.read_bytes()))
 
 
 def test_view(browser, width):
@@ -70,10 +82,11 @@ def test_view(browser, width):
         worker.run(1,0,4,5,6), worker.map(rows), worker.render(2,2,4,5,6)
       ])
       const failed = await worker.run(1).then(() => false, () => true)
+      const cloneError = await worker.run(() => {}).then(() => false, () => true)
       const recovered = await worker.run(0,1,4,5,6)
       worker.close()
       const closed = await worker.run(1,0,4,5,6).then(() => false, () => true)
-      return failed && closed && recovered === values[1] && batch[0] === values[0] &&
+      return failed && cloneError && closed && recovered === values[1] && batch[0] === values[0] &&
              word === values[0] && frame.length === 16 && frame[4] === rgba[4] &&
              values[0] === BigInt(view.getUint32(4,true)) &&
              values[1] === BigInt(view.getUint32(3840,true)) &&

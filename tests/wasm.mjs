@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { loadKern } from '../docs/web/kern.mjs'
+import { loadKern, supportsKernSIMD } from '../docs/web/kern.mjs'
 
 const dir = mkdtempSync('build/wasm-')
 const target = ['--target', 'wasm32']
@@ -225,6 +225,83 @@ async function boundaries() {
 }
 
 
+async function preparedBatches() {
+  const scalar = await build('bench/median.kn', ['--batch'])
+  const simd = await build('bench/median.kn', ['--batch','--simd'])
+  const options = { scalar: scalar.module, simd: simd.module }
+  assert.ok(supportsKernSIMD())
+  const kernel = await loadKern(options)
+  assert.equal(kernel.module, simd.module)
+  const validate = WebAssembly.validate
+  try {
+    WebAssembly.validate = () => false
+    assert.equal((await loadKern(options)).module, scalar.module)
+  } finally {
+    WebAssembly.validate = validate
+  }
+  await assert.rejects(loadKern({...options, simd: new Uint8Array()}), WebAssembly.CompileError)
+  for (const n of [-1,1.5,2**31,2**53]) assert.throws(() => kernel.prepareMap(n), RangeError)
+  assert.equal(kernel.prepareMap(0).run().length, 0)
+  const batch = kernel.prepareMap(3)
+  const original = BigInt64Array.of(0n,9n,6n,hi,lo,-1n,3n,2n,1n)
+  const saved = kernel.map(original)
+  batch.input.set(original)
+  const out = batch.run()
+  assert.equal(out.buffer, batch.input.buffer)
+  assert.deepEqual(out, BigInt64Array.of(6n,-1n,2n))
+  batch.input.fill(5n)
+  assert.equal(batch.run(), out)
+  assert.deepEqual([...out], [5n,5n,5n])
+  assert.deepEqual([...saved], [6n,-1n,2n])
+  kernel.prepareMap(9000)
+  assert.throws(() => batch.run(), /prepareMap/)
+  const fixed = await build(program('fn main() = 42'), ['--batch'])
+  assert.deepEqual([...fixed.prepareMap(3).run()], [42n,42n,42n])
+}
+
+async function scheduledValues() {
+  const one = edges.map(x => [x])
+  await compare('fn main(x) = { let u = clamp(x,-99,99); let v = u*u; max(u,v)-min(u,v) }', one)
+  await compare('fn main(x) = { let u = clamp(x,0,127)+1024; u+bit(u-31,31) }', one)
+  await compare('fn main(x) = { let u = clamp(x,0,127)+1024; bit(u-31,31) }', one)
+  await compare('fn main(x) = { let u = clamp(x,0,127)+1024; bit(u-31,1025) }', one)
+  await compare(`fn main(x) = { let u=bxor(x,${hi}); bor(bit(u,${lo}),bit(x,${hi})) }`, one)
+  const direct = 'fn main(x) = bnot(bxor(x,500001))'
+  const aliases = 'fn main(x) = { let u=bxor(x,500001); let v=u; bnot(v) }'
+  await build(program(direct))
+  const plain = readFileSync(dir + '/test.wasm')
+  await build(program(aliases))
+  assert.deepEqual(readFileSync(dir + '/test.wasm'), plain)
+
+  // These references overlap, so the pass must abandon the rewrite
+  // without corrupting the original body when it runs out of slots.
+  const names = Array.from({length:68}, (_,i) => 'u'+i)
+  const defs = names.map((name,i) => `let ${name}=bxor(x,${i});`).join('\n')
+  const fold = op => names.reduce((a,b) => `${op}(${a},${b})`)
+  await compare(`fn main(x) = { ${defs} bxor(${fold('bor')},${fold('bit')}) }`, one)
+}
+
+async function constantQuotients() {
+  let rows = 0
+  for (const d of [1n,2n,3n,7n,11n,31n,257n,768n,65537n,2147483647n,hi]) {
+    const max = 65535n
+    const input = BigInt64Array.from({length:Number(max)+2}, (_,i) => BigInt(i)-1n)
+    const source = program(`fn main(x) = clamp(x,0,${max})/${d}`)
+    const kernel = await build(source,['--batch'])
+    const actual = kernel.map(input)
+    for (let i=0; i<actual.length; i++) {
+      assert.equal(actual[i], (input[i]<0n ? 0n : input[i])/d)
+    }
+    rows += actual.length
+    assert.equal(kernel.run(hi),max/d)
+    const wide = await build(program(`fn main(x) = max(0,x)/${d}`))
+    for (const n of [...edges, d-1n, d, hi-hi%d, hi-hi%d-1n]) {
+      assert.equal(wide.run(n), (n<0n ? 0n : n)/d)
+    }
+  }
+  console.log(`${rows} bounded quotients matched BigInt`)
+}
+
 async function vectorBatches() {
   const args = [...target, '--batch', '--simd']
   let rows = 0
@@ -233,6 +310,9 @@ async function vectorBatches() {
   for (const source of [
     'bench/clamp.kn', 'bench/median.kn', 'bench/between.kn',
     'examples/mask.kn', 'examples/vote-bits.kn',
+    'docs/web/ripples.kn',
+    'fn main(x) = clamp(x,0,65535)/7',
+    'fn main(x) = max(x,0)/4611686018427387904',
     'fn main(a,b,c) = median(a,b,c)',
     'fn main(a,b,c) = int(a != b || b > c)',
     'fn main(a,b,c) = int(!(a==c) && a>=b)',
@@ -270,6 +350,9 @@ try {
   await vectorBatches()
   await language()
   await boundaries()
+  await preparedBatches()
+  await scheduledValues()
+  await constantQuotients()
   await generated()
   await integration()
 } finally {

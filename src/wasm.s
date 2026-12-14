@@ -75,8 +75,6 @@ wasm_begin:
     mov qword ptr [w_active],1
     ret
 w_finish:
-    call w_reuse
-    call w_end
     mov rax,[w_count]
     shl rax,4
     mov rcx,[framesize]
@@ -86,6 +84,10 @@ w_finish:
     jmp 2f
 1:  mov rcx,[w_temps]
 2:  mov [w_meta+rax+12],ecx
+    call w_schedule
+    call w_end
+    mov rax,[w_count]
+    shl rax,4
     mov [w_meta+rax+16],rdi
     inc qword ptr [w_count]
     mov qword ptr [w_active],0
@@ -268,11 +270,55 @@ w_division:
     call w_const
     wb 0x88
     jmp w_invalidate
-2:  mov al,[w_ops+r8]
+2:  cmp r8,9
+    je w_reciprocal
+    mov al,[w_ops+r8]
     inc al                      # both operands nonnegative
     jmp w_byte
 1:  mov al,[w_ops+r8]
     jmp w_byte
+
+# Divide an interval-checked nonnegative word by a positive constant d.
+# Let m = ceil(2^k / d), e = m*d - 2^k. If hi*e < 2^k, the rounding
+# error for every input is below 1/d and cannot change the quotient.
+# Also prove hi*m fits the unsigned word before emitting a multiply.
+w_reciprocal:
+    mov r9,rax
+    mov r10,[r12+HI]
+    bsr rcx,r9
+    mov r11d,1
+    shl r11,cl
+.Lrecip_try:
+    mov rax,r11
+    xor edx,edx
+    div r9
+    lea r8,[rax+1]               # d is not a power of two
+    mov rax,r9
+    sub rax,rdx
+    mul r10
+    test rdx,rdx
+    jnz .Lrecip_next
+    cmp rax,r11
+    jb .Lrecip_check
+.Lrecip_next:
+    shl r11,1
+    jnz .Lrecip_try
+.Lrecip_fallback:
+    mov al,0x80                  # i64.div_u
+    jmp w_byte
+.Lrecip_check:
+    mov rax,r8
+    mul r10
+    test rdx,rdx
+    jnz .Lrecip_fallback
+    mov rdi,rsi
+    mov rax,r8
+    call w_const
+    wb 0x7e
+    bsf rax,r11
+    call w_const
+    wb 0x88
+    jmp w_invalidate
 w_middle:
     wt 0x20,0
     ret
@@ -785,106 +831,7 @@ w_bitwise:
     inc al
     jmp w_byte
 
-# Reuse dead parameters for scratch locals in straight-line functions.
-# First prove all indices fit one byte, and collect every parameter read
-# from the first scratch write onward. Only then repeat the same walk to
-# rename locals. Unknown instructions leave the entire function intact.
-.bss
-w_rename: .skip 3
-.text
-w_reuse:
-    cmp qword ptr [framesize],0
-    jne .Lreuse_done
-    cmp qword ptr [w_temps],0
-    je .Lreuse_done
-    mov rcx,[w_arity]
-    cmp rcx,[w_temps]
-    jb .Lreuse_done
-    mov r9,1
-    shl r9,cl
-    dec r9
-    xor r10d,r10d                 # first write
-    xor r11d,r11d                 # rewrite pass
-    mov rax,[w_count]
-    shl rax,4
-    mov rsi,[w_meta+rax]
-.Lreuse_scan:
-    cmp rsi,rdi
-    jae .Lreuse_ready
-    lodsb
-    cmp al,0x42
-    je .Lreuse_literal
-    cmp al,0x20
-    jb .Lreuse_select
-    cmp al,0x22
-    jbe .Lreuse_local
-    cmp al,0xad
-    je .Lreuse_scan
-    cmp al,0x50
-    jb .Lreuse_done
-    cmp al,0x5a
-    jbe .Lreuse_scan
-    cmp al,0x7c
-    jb .Lreuse_done
-    cmp al,0x85
-    jbe .Lreuse_scan
-    ret
-.Lreuse_select:
-    cmp al,0x1b
-    je .Lreuse_scan
-    ret
-.Lreuse_literal:
-    cmp rsi,rdi
-    jae .Lreuse_done
-    lodsb
-    test al,al
-    js .Lreuse_literal
-    jmp .Lreuse_scan
-.Lreuse_local:
-    cmp rsi,rdi
-    jae .Lreuse_done
-    movzx edx,byte ptr [rsi]
-    inc rsi
-    cmp rdx,rcx
-    jae .Lreuse_temp
-    cmp al,0x20
-    jne .Lreuse_done
-    test r10,r10
-    jz .Lreuse_scan
-    btr r9,rdx
-    jmp .Lreuse_scan
-.Lreuse_temp:
-    sub rdx,rcx
-    cmp rdx,[w_temps]
-    jae .Lreuse_done
-    test r11,r11
-    jnz 1f
-    test r10,r10
-    jnz .Lreuse_scan
-    cmp al,0x20
-    je .Lreuse_done
-    lea r10,[rsi-2]
-    jmp .Lreuse_scan
-1:  mov al,[w_rename+rdx]
-    mov [rsi-1],al
-    jmp .Lreuse_scan
-.Lreuse_ready:
-    test r11,r11
-    jnz 2f
-    test r10,r10
-    jz .Lreuse_done
-1:  bsf rax,r9
-    jz .Lreuse_done
-    btr r9,rax
-    mov [w_rename+r11],al
-    inc r11
-    cmp r11,[w_temps]
-    jb 1b
-    mov rsi,r10
-    jmp .Lreuse_scan
-2:  mov qword ptr [w_temps],0
-.Lreuse_done:
-    ret
+.include "src/wasm_stack.s"
 
 # (x & m) | (y & ~m) = ((x ^ y) & m) ^ y, independently in each bit.
 # r11 marks the start of this call. Require exactly four local.get

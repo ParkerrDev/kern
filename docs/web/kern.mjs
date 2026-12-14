@@ -1,6 +1,16 @@
+// (module (func (result v128) i64.const 0 i64x2.splat))
+export function supportsKernSIMD() {
+  return WebAssembly.validate(Uint8Array.of(
+    0,97,115,109,1,0,0,0, 1,5,1,96,0,1,123, 3,2,1,0, 10,8,1,6,0,66,0,253,18,11
+  ))
+}
+
 // Use from a browser, a module worker, or Node. Cache the compiled
 // module and instantiate it once per worker for independent memory.
 export async function compileKern(source) {
+  if (source && typeof source === 'object' && 'scalar' in source && 'simd' in source) {
+    source = supportsKernSIMD() ? source.simd : source.scalar
+  }
   if (source instanceof WebAssembly.Module) return source
   if (source instanceof ArrayBuffer || ArrayBuffer.isView(source)) {
     return WebAssembly.compile(source)
@@ -38,8 +48,24 @@ export async function loadKern(source) {
     return memory.buffer
   }
 
+  function prepareMap(count) {
+    if (!map) throw new TypeError('Build with --batch to map rows')
+    if (!Number.isSafeInteger(count) || count < 0) throw new RangeError('Invalid row count')
+    const buffer = reserve(Math.max(1, arity) * count * 8)
+    const input = new BigInt64Array(buffer, 0, arity * count)
+    const output = new BigInt64Array(buffer, 0, count)
+    return {
+      input,
+      run() {
+        if (memory.buffer !== buffer) throw new Error('Memory grew, call prepareMap again')
+        map(count)
+        return output
+      },
+    }
+  }
+
   return {
-    module, instance, arity,
+    module, instance, arity, prepareMap,
     run(...args) {
       return main(...argumentsOf(args, arity))
     },
@@ -51,10 +77,9 @@ export async function loadKern(source) {
           count < 0 || rows.length !== arity * count) {
         throw new TypeError(`Expected complete BigInt64Array rows of width ${arity}`)
       }
-      const buffer = reserve(Math.max(rows.length, count) * 8)
-      new BigInt64Array(buffer).set(rows)
-      map(count)
-      return new BigInt64Array(buffer, 0, count).slice()
+      const batch = prepareMap(count)
+      batch.input.set(rows)
+      return batch.run().slice()
     },
     // Borrowed RGBA8 bytes. Copy with slice() to keep a frame.
     render(width, height, ...uniforms) {
@@ -95,7 +120,12 @@ export async function createKernWorker(source) {
     return new Promise((resolve, reject) => {
       if (closed) throw new Error('Kern worker closed')
       const id = ++seq
-      worker.postMessage({ id, action, args })
+      try {
+        worker.postMessage({ id, action, args })
+      } catch (error) {
+        pending.delete(id)
+        reject(error)
+      }
       pending.set(id, { resolve, reject })
     })
   }

@@ -9,9 +9,9 @@ import subprocess
 from build import OUT, SRC, build, run
 
 
-def measure(engine, payload):
+def measure(engine, payload, script="measure.js"):
     if engine == "node":
-        result = subprocess.run(["node", SRC / "measure.js"], check=True, text=True,
+        result = subprocess.run(["node", SRC / script], check=True, text=True,
                                 input=json.dumps(payload), stdout=subprocess.PIPE)
         return dict(version=run("node", "--version"), **json.loads(result.stdout))
     from playwright.sync_api import sync_playwright
@@ -20,7 +20,7 @@ def measure(engine, payload):
         browser = getattr(p, engine).launch(executable_path=exe)
         try:
             page = browser.new_page()
-            page.add_script_tag(content=(SRC / "measure.js").read_text())
+            page.add_script_tag(content=(SRC / script).read_text())
             return dict(version=browser.version, **page.evaluate("p => measure(p)", payload))
         finally:
             browser.close()
