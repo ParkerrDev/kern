@@ -114,7 +114,9 @@ and_operator:
     op 62,4,">",0x48,0x39,0xc8,0x0f,0x9f,0xc0,0x0f,0xb6,0xc0
     op K_LE,4,"<=",0x48,0x39,0xc8,0x0f,0x9e,0xc0,0x0f,0xb6,0xc0
     op K_GE,4,">=",0x48,0x39,0xc8,0x0f,0x9d,0xc0,0x0f,0xb6,0xc0
+plus_operator:
     op 43,5,"+",0x48,0x01,0xc8
+minus_operator:
     op 45,5,"-",0x48,0x29,0xc8
     op 42,6,"*",0x48,0x0f,0xaf,0xc1
     op 47,6,"quot",0x48,0x99,0x48,0xf7,0xf9
@@ -503,23 +505,41 @@ atom:
     call array_literal
     done
 .Lraw:
-    cmp qword ptr [raw_fn],0
-    je raw_error
     cmp qword ptr [ghost],0
     jne raw_error
+    mov r15,[here]
     call next
+    cmp qword ptr [tok],46
+    je .Lchecked
+    cmp qword ptr [raw_fn],0
+    je raw_error
+    jmp .Linstruction
+.Lchecked:
+    cmp qword ptr [raw_fn],0
+    jne checked_error
+    call next
+    call name
+    mov rdi,rax
+    mov esi,offset checked_name
+    call streq
+    jne checked_error
+.Linstruction:
     want 40
     call expr
     call is_int
+    mov r14,rax
     want 41
     cmp qword ptr [tok],STRING
     jne bad_hex
+    mov rbx,[code_end]
     cmp r12,ASM
     jne 1f
     call assemble
     jmp 2f
 1:  call hex_bytes
-2:  call next
+2:  cmp qword ptr [raw_fn],0
+    je checked_word
+    call next
     call opaque
     done
 .Lif:
@@ -562,4 +582,81 @@ atom:
     cat rax,s_ite,r12,space,r8,space,r9,shut
     mov rdx,rbx
     call value
+    done
+
+str checked_name, "v_checked"
+str s_one, "1"
+checked_error:
+    error "E59 expected one checked increment, decrement, negation or doubling instruction"
+
+# Decode the entire emitted span, after both the mnemonic and literal
+# paths. No other instruction, prefix or suffix may inherit a model.
+# r14 is the single evaluated input. Only the result and flags change.
+checked_word:
+    mov rcx,[code_end]
+    sub rcx,rbx
+    cmp qword ptr [arm_target],0
+    jne .Lchecked_arm
+    cmp rcx,3
+    jne checked_error
+    cmp byte ptr [rbx],0x48
+    jne checked_error
+    movzx eax,word ptr [rbx+1]
+    cmp eax,0xc0ff
+    je .Lchecked_inc
+    cmp eax,0xc8ff
+    je .Lchecked_dec
+    cmp eax,0xd8f7
+    je .Lchecked_neg
+    cmp eax,0xc001
+    je .Lchecked_double
+    jmp checked_error
+.Lchecked_arm:
+    cmp rcx,4
+    jne checked_error
+    mov eax,[rbx]
+    cmp eax,0x91000400
+    je .Lchecked_inc
+    cmp eax,0xd1000400
+    je .Lchecked_dec
+    cmp eax,0xcb0003e0
+    je .Lchecked_neg
+    cmp eax,0x8b000000
+    jne checked_error
+.Lchecked_double:
+    mov r12,r14
+    mov r13d,offset plus_operator
+    jmp .Lchecked_prove
+.Lchecked_neg:
+    mov eax,offset s_zero
+    call integer
+    mov qword ptr [rax+KNOWN],1
+    mov qword ptr [rax+LO],0
+    mov qword ptr [rax+HI],0
+    mov r12,rax
+    mov r13d,offset minus_operator
+    jmp .Lchecked_prove
+.Lchecked_inc:
+    mov r13d,offset plus_operator
+    jmp .Lchecked_one
+.Lchecked_dec:
+    mov r13d,offset minus_operator
+.Lchecked_one:
+    mov r12,r14
+    mov eax,offset s_one
+    call integer
+    mov qword ptr [rax+KNOWN],1
+    mov qword ptr [rax+LO],1
+    mov qword ptr [rax+HI],1
+    mov r14,rax
+.Lchecked_prove:
+    mov r8,[r13+8]
+    mov r9,[r12]
+    mov r10,[r14]
+    cat rax,r8,r9,space,r10,shut
+    mov [last_line],r15
+    call arithmetic
+    mov r12,rax
+    call next
+    mov rax,r12
     done

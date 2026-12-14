@@ -40,7 +40,8 @@ class Pilot(unittest.TestCase):
         counts = {
             "examples/odd.kn": 57, "examples/odd.laws.kn": 115,
             "examples/raw.kn": 35, "examples/raw-arm.kn": 41,
-            "proofs/RawPorts.lean": 1575,
+            "examples/ports/odd-x86_64.kn": 72, "examples/ports/odd-aarch64.kn": 78,
+            "proofs/RawPorts.lean": 2058,
         }
         for path, expected in counts.items():
             with self.subTest(path=path):

@@ -279,6 +279,8 @@ instructions:
     ins "nop",0x90
     .byte 0
 arm_instructions:
+    ins "add x0, x0, #1",0x00,0x04,0x00,0x91
+    ins "sub x0, x0, #1",0x00,0x04,0x00,0xd1
     ins "add x0, x0, x0",0x00,0x00,0x00,0x8b
     ins "neg x0, x0",0xe0,0x03,0x00,0xcb
     ins "rev x0, x0",0x00,0x0c,0xc0,0xda
@@ -301,6 +303,8 @@ assemble:
     lea r8,[r8+rax+1]
     cmp byte ptr [r8],0
     jne 1b
+    cmp qword ptr [raw_fn],0
+    je checked_error
     error "E60 unsupported mnemonic, use bytes for arbitrary instructions"
 3:  movzx ecx,byte ptr [rsi]
     inc rsi

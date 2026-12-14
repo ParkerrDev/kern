@@ -319,6 +319,34 @@ The [x86-64 emitter](../src/parallel.s) and [AArch64 templates](../native/aarch6
 
 ## Native instructions
 
+Use a normal expression when the same code should run on both targets. An agent specializing a function can use `asm.checked` or `bytes.checked` in an executable pure expression. Both spellings must encode exactly one instruction in this table for the selected CPU.
+
+| Result | x86-64 assembly | Bytes | AArch64 assembly | Bytes |
+| --- | --- | --- | --- | --- |
+| `x+1` | `inc rax` | `48 ff c0` | `add x0, x0, #1` | `00 04 00 91` |
+| `x-1` | `dec rax` | `48 ff c8` | `sub x0, x0, #1` | `00 04 00 d1` |
+| `0-x` | `neg rax` | `48 f7 d8` | `neg x0, x0` | `e0 03 00 cb` |
+| `x+x` | `add rax, rax` | `48 01 c0` | `add x0, x0, x0` | `00 00 00 8b` |
+
+```kern
+fn step(x:i32) = asm.checked(x) "inc rax"
+fn main(x) = if -2147483648 <= x <= 2147483647 { step(x) } else { 0 }
+law next(x:i32) = main(x)==x+1
+```
+
+The compiler evaluates the input once, checks the complete byte sequence and submits the corresponding signed arithmetic obligation. Every path reaching the instruction must keep its result inside i64. An unrestricted increment fails with E30 at the largest signed input. An unsupported operation gives E59. Invalid hex and misaligned ARM instruction sequences retain E61 and E64. A successful check covers the register operation under the [instruction model](verification.md#two-native-ports). It does not guarantee that the operation is what the author intended. Use independent laws to catch a valid but wrong operation.
+
+These expressions need no raw flag and can participate in strict builds. Use the [x86-64](../examples/ports/odd-x86_64.kn) or [AArch64](../examples/ports/odd-aarch64.kn) source with the same laws.
+
+```sh
+make kern cross
+./kern build examples/ports/odd-x86_64.kn --strict --laws examples/odd.laws.kn -o build/odd
+./kern-cross build examples/ports/odd-aarch64.kn --target aarch64 --strict --laws examples/odd.laws.kn -o build/odd-arm
+./build/odd 21
+```
+
+### Unrestricted raw functions
+
 ```kern
 raw fn twice(x) = asm(x) "add rax, rax"
 raw fn main(x) = bytes(twice(x)) "48 ff c0"

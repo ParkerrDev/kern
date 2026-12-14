@@ -77,7 +77,7 @@ str end32, " 2147483647))"
 str nat_, "(<= 0 "
 str both_, "(and "
 raw_error:
-    error "E62 assembly requires raw fn and --raw, never proof context"
+    error "E62 use .checked in a function body or raw fn with --raw for unchecked code"
 declaration_room:
     cmp qword ptr [f_count],F_MAX
     jae large

@@ -19,7 +19,9 @@ The symbolic model uses unbounded integers and explicit range obligations before
 
 The two proof systems use separate statements of the same formula. The proof assumes the meaning of each register operation, argument loading, frame setup, calls and returns. It excludes the loader, startup code and I/O. It establishes no general memory guarantee for raw functions. Unknown instruction encodings and changes to the expected call or frame bytes fail this check.
 
-The [replay](../tests/raw_ports.py) requires the Lean proof to reject four changed images without executing them. It then exercises 20 boundary values and 128 seeded samples on all four executables, for 592 replies. ARM64 runs under QEMU. Run `make raw-ports-test`.
+The checked forms add a separate test. The compiler decodes each entire emitted instruction and applies the same interval and symbolic arithmetic rules as a high-level expression. Lean reads two additional test executables containing all four checked operations. It verifies their frames, register encodings and order, then proves that the modeled signed machine result equals the mathematical result whenever that result fits in i64. The proof assumes instruction semantics. It does not verify the compiler decoder for every possible byte string.
+
+The [replay](../tests/raw_ports.py) compares mnemonic and byte encodings, checks 224 single-bit variants without executing them, and requires Lean to reject four altered raw images. It exercises 20 boundary values and 128 seeded samples on the portable, checked and unrestricted versions for both CPUs, giving 888 replies. ARM64 runs under QEMU. Run `make raw-ports-test`.
 
 ## Tail calls
 

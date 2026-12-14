@@ -25,7 +25,7 @@ The first three columns count source tokens. Each language name links to its med
 
 All three programs double a signed word and add one with wraparound. A single [Kern file](../examples/odd.kn) uses 57 source tokens on both targets. The two raw versions use 35 for [x86-64](../examples/raw.kn) and 41 for [AArch64](../examples/raw-arm.kn), or 76 across both. Each individual raw port is shorter. The portable file saves 19 tokens when maintaining both targets.
 
-These counts use o200k_base on each exact file. The [separate Kern laws](../examples/odd.laws.kn) add 115 tokens. The [Lean checker and theorems](../proofs/RawPorts.lean) for both native ports use 1,575 tokens. The proof scopes differ. Counts exclude the test runner, toolchains, prompts and repairs. See the [checks and assumptions](verification.md#two-native-ports).
+These counts use o200k_base on each exact file. The [separate Kern laws](../examples/odd.laws.kn) add 115 tokens. The [Lean checker and theorems](../proofs/RawPorts.lean) for both native ports use 2,058 tokens, including the checks for all four register operations. The checked ports use [72 tokens on x86-64](../examples/ports/odd-x86_64.kn) and [78 on AArch64](../examples/ports/odd-aarch64.kn). Both include the same range adjustment as the portable version. The proof scopes differ. Counts exclude the test runner, toolchains, prompts and repairs. See the [checks and assumptions](verification.md#two-native-ports).
 
 ## Counting
 

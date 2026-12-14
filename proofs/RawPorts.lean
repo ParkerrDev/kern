@@ -22,7 +22,7 @@ def x86 : Bytes := rawBodies "build/raw-x86_64" machine 62 entry 235
 def arm : Bytes := rawBodies "build/raw-aarch64" machine 183 entry 284
 
 inductive Op where
-  | double | increment | negate
+  | double | increment | decrement | negate
   deriving DecidableEq
 
 def signed (x : Int) : Int :=
@@ -31,17 +31,20 @@ def signed (x : Int) : Int :=
 def applyOp (x : Int) : Op → Int
   | .double => signed (x+x)
   | .increment => signed (x+1)
+  | .decrement => signed (x-1)
   | .negate => signed (-x)
 
 def decodeX : Bytes → Option Op
   | [0x48, 0x01, 0xc0] => some .double
   | [0x48, 0xff, 0xc0] => some .increment
+  | [0x48, 0xff, 0xc8] => some .decrement
   | [0x48, 0xf7, 0xd8] => some .negate
   | _ => none
 
 def decodeA : Bytes → Option Op
   | [0, 0, 0, 0x8b] => some .double
   | [0, 4, 0, 0x91] => some .increment
+  | [0, 4, 0, 0xd1] => some .decrement
   | [0xe0, 3, 0, 0xcb] => some .negate
   | _ => none
 
@@ -113,4 +116,42 @@ theorem correct (x : Int) (lo : -9223372036854775808 ≤ x) (hi : x < 9223372036
 
 #print axioms ports
 #print axioms correct
+
+/- Four single-instruction functions with i32 inputs followed by an
+   identity entry point. Check the complete frames and ARM trailer. -/
+def checkedX : Bytes := rawBodies "build/checked-x86_64" machine 62 entry 288
+def checkedA : Bytes := rawBodies "build/checked-aarch64" machine 183 entry 400
+
+def decodeChecked (l : Layout) (code trailer : Bytes) : Nat → Option (List Op)
+  | 0 => do
+    guard (code == l.loadArg ++ l.ret ++ trailer)
+    return []
+  | n+1 => do
+    let op := (code.drop l.loadArg.length).take l.width
+    let frame := l.loadArg ++ op ++ l.ret
+    guard (code.take frame.length == frame)
+    return (← l.decode op) :: (← decodeChecked l (code.drop frame.length) trailer n)
+
+def expected : List Op := [.increment, .decrement, .negate, .double]
+
+set_option maxRecDepth 4096 in
+theorem checkedPorts :
+    decodeChecked xLayout checkedX [] 4 = some expected ∧
+    decodeChecked aLayout checkedA [1,0,0,0,0x60,1,0,0] 4 = some expected := by
+  decide
+
+def model (x : Int) : Op → Int
+  | .increment => x+1
+  | .decrement => x-1
+  | .negate => 0-x
+  | .double => x+x
+
+theorem exactResult (x : Int) (op : Op)
+    (lo : -9223372036854775808 ≤ model x op)
+    (hi : model x op < 9223372036854775808) :
+    applyOp x op = model x op := by
+  cases op <;> simp only [model, applyOp, signed] at * <;> omega
+
+#print axioms checkedPorts
+#print axioms exactResult
 end RawPorts

@@ -1,0 +1,5 @@
+fn main(x) = {
+  let h = 4611686018427387904;
+  let y = if x < -h { x+h+h } else { if x >= h { x-h-h } else { x } };
+  bytes.checked(asm.checked(y) "add rax, rax") "48 ff c0"
+}

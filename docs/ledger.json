@@ -27111,7 +27111,7 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "387dc9ff46fe787b47a4a6d1d5b23fcd93bde59d643dde619fc0a6ab7f249dec"
+      "sha256": "faa95da4711dca2d9452e6f38ef40a53de31a523f2f9f051f6f23c10d43f4196"
     },
     "task": {
       "label": "Task and I/O rules",
@@ -27131,7 +27131,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "059c85dcd6249d31bf196cc805ccaeefebf9bc44bd170f495b576a0d80d9e729"
+      "sha256": "da7d8a1bdffd8834f3716f7549b61487a09ee666f3a11b7105b3f9229387cbf8"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -28731,12 +28731,12 @@
     "portProof": {
       "label": "Decoded x86-64 and AArch64 operation pairs",
       "path": "proofs/RawPorts.lean",
-      "sha256": "a6a106cc1567afcfa38b2f2375caac0e65e92b40b7078dce712fcd4f6b587a88"
+      "sha256": "d64241211498fd507a540f1ca597bf4488f2d154a7bef190fb7e8e77a101cac8"
     },
     "portReplay": {
       "label": "Cross-target results and rejected mutations",
       "path": "tests/raw_ports.py",
-      "sha256": "bf5f03498130385f8987c9f0ac326bce2fbe1f08c8601138a9303f3b420b7dd9"
+      "sha256": "1e2fc7e7a1aeba29b4995aece1ea251306bf61d8bd45b2b1d587159f12deadc8"
     },
     "cpu": {
       "label": "CPU byte contracts",

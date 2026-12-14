@@ -6,7 +6,7 @@ Kern is an experimental systems language built for AI agents. The agent is the p
 
 The targets are the speed of assembly, the brevity of Python and the safety of Rust. [Compare languages](https://parkerrdev.github.io/kern/#compare) or inspect [the measured limits](docs/measurements.md). The token pilot counts source and task briefs. Measuring the full cost of a correct result also requires [agent usage records](evaluation/agents).
 
-The compiler and runtime are written in assembly. Agents can use [raw instructions](docs/language.md#native-instructions) explicitly. Raw functions fall outside the proof system and strict builds reject them.
+An agent can keep the whole program in high-level Kern or specialize one operation for a CPU. [Checked instructions](docs/language.md#native-instructions) accept four register operations as assembly or literal bytes on each target. Kern checks the encoding and proves the result fits. Strict builds reject unrestricted raw functions. The compiler and runtime are written in assembly.
 
 Kern emits position-independent ELF executables directly for pure functions and local tasks. Network tasks link an assembly host against glibc and OpenSSL. Compiled programs never need the proof solver. Pure programs use the stack. Tasks also reserve bounded storage from Linux.
 
