@@ -61,11 +61,11 @@ BOUNDS = """task {
 }
 """
 
-PROPS = ("alphabetic", "lowercase", "uppercase", "white_space", "numeric")
+PROPS = ("alphabetic", "lowercase", "uppercase", "cased", "case_ignorable", "white_space", "numeric")
 
 # Code points with each property in the Unicode 17.0.0 data files.
-PROP_COUNTS = {"alphabetic": 147421, "lowercase": 2595, "uppercase": 2006,
-               "white_space": 25, "numeric": 1924}
+PROP_COUNTS = {"alphabetic": 147421, "lowercase": 2595, "uppercase": 2006, "cased": 4632,
+               "case_ignorable": 2794, "white_space": 25, "numeric": 1924}
 
 WHITE_SPACE = set(range(9, 14)) | {32, 133, 160, 5760} | set(range(8192, 8203)) | {
     8232, 8233, 8239, 8287, 12288}
@@ -80,6 +80,9 @@ PROP_FACTS = [
     ("uppercase", 0x2160, True), ("uppercase", 0x24B6, True), ("uppercase", 0x1F130, True),
     ("uppercase", 0x1C5, False), ("numeric", 0x2160, True), ("numeric", 0xBD, True),
     ("numeric", 0x11DE0, True), ("white_space", 0x200B, False), ("white_space", 0x180E, False),
+    ("cased", 0x1C5, True), ("cased", 0xAA, True), ("cased", 0x31, False), ("cased", 0x295, False),
+    ("case_ignorable", 0x2E, True), ("case_ignorable", 0x3A, True), ("case_ignorable", 0x27, True),
+    ("case_ignorable", 0x300, True), ("case_ignorable", 0x61, False), ("case_ignorable", 0x2C, False),
 ]
 
 # Prints each run of code points with property PROP as "first last".
@@ -278,6 +281,10 @@ task {
         self.assertLessEqual({c for c, cat in enumerate(categories) if cat == "Lu"}, sets["uppercase"])
         small = {c for c, cat in enumerate(categories) if cat == "Ll"} - ({0x295} if newer else set())
         self.assertLessEqual(small, sets["lowercase"])
+        self.assertEqual(sets["cased"], sets["lowercase"] | sets["uppercase"] | {
+            c for c, cat in enumerate(categories) if cat == "Lt"})
+        marks = {c for c, cat in enumerate(categories) if cat in ("Mn", "Me", "Cf", "Lm", "Sk")}
+        self.assertLessEqual(marks, sets["case_ignorable"])
         for name, code, want in PROP_FACTS:
             self.assertEqual(code in sets[name], want, (name, hex(code)))
 

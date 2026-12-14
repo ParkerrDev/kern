@@ -89,10 +89,12 @@ Each file in [`text/props`](../text/props) holds one Unicode 17.0.0 property as 
 | `alphabetic.kn` | `is_alphabetic(c)` | the Alphabetic property: letters, letter numbers such as `Ⅳ` and marks such as U+0345 |
 | `lowercase.kn` | `is_lowercase(c)` | the Lowercase property, which includes `ª` and `ⅰ` |
 | `uppercase.kn` | `is_uppercase(c)` | the Uppercase property, which includes `Ⅰ` and `Ⓐ` |
+| `cased.kn` | `is_cased(c)` | the Cased property: lowercase, uppercase and titlecase letters |
+| `case_ignorable.kn` | `is_case_ignorable(c)` | the Case_Ignorable property: marks, format characters, modifiers and `.`, `:` and `'` |
 | `numeric.kn` | `is_numeric(c)` | general categories Nd, Nl and No, so `٣`, `Ⅳ` and `½` |
 | `white_space.kn` | `is_white_space(c)` | the White_Space property: 25 code points |
 
-These are the definitions Rust's `char` methods of the same names use. A character is alphanumeric when `is_alphabetic(c) || is_numeric(c)`. Titlecase letters such as `ǅ` are neither lowercase nor uppercase. Each function is a search over the code points where the property changes, so it compiles to at most 11 comparisons with constants and needs no index proofs. A program must call every helper it includes, so the properties live in separate files.
+These are the definitions Rust's `char` methods of the same names use. Cased and Case_Ignorable decide the one context rule of full lowercasing: a capital sigma becomes a final `ς` when a cased letter comes before it and none after it, with case-ignorable characters skipped on both sides. A character is alphanumeric when `is_alphabetic(c) || is_numeric(c)`. Titlecase letters such as `ǅ` are neither lowercase nor uppercase. Each function is a search over the code points where the property changes, so it compiles to at most 11 comparisons with constants and needs no index proofs. A program must call every helper it includes, so the properties live in separate files.
 
 ```sh
 cat text/props/numeric.kn > build/numeric.kn

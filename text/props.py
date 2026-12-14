@@ -19,6 +19,8 @@ PROPERTIES = {
     "alphabetic": ("DerivedCoreProperties.txt", "Alphabetic", "the Alphabetic property"),
     "lowercase": ("DerivedCoreProperties.txt", "Lowercase", "the Lowercase property"),
     "uppercase": ("DerivedCoreProperties.txt", "Uppercase", "the Uppercase property"),
+    "cased": ("DerivedCoreProperties.txt", "Cased", "the Cased property"),
+    "case_ignorable": ("DerivedCoreProperties.txt", "Case_Ignorable", "the Case_Ignorable property"),
     "white_space": ("PropList.txt", "White_Space", "the White_Space property"),
     "numeric": ("UnicodeData.txt", ("Nd", "Nl", "No"), "general category Nd, Nl or No"),
 }
