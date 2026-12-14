@@ -6,6 +6,7 @@ import sys
 import tempfile
 
 from . import CHECKS, HERE, PINS, ROOT, SOLVER_SHA, project_files, read, sha
+from .archive import recorded_input
 from .prior_compiler import startup_sources
 
 
@@ -27,7 +28,7 @@ def stage(root):
     for path in paths | archive.keys():
         file = root/path
         file.parent.mkdir(exist_ok=True, parents=True)
-        file.write_bytes(archive[path].encode() if path in archive else read(path))
+        file.write_bytes(archive[path].encode() if path in archive else recorded_input(path))
 
 
 def projects():

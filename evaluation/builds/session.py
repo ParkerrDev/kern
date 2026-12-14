@@ -11,6 +11,7 @@ import subprocess
 import tempfile
 import time
 
+from evaluation.builds.archive import recorded_input
 from evaluation.conformance.cache import frame
 from evaluation.conformance.offline import validate as validate_image
 from evaluation.contract import canonical, digest, require
@@ -142,11 +143,13 @@ def validate(report):
         runner = runner.parent/"history/session-original.py"
     require(report["inputs"]["runner"] == digest(runner.read_bytes()), "runner identity")
     for path in {p for case in CASES.values() for p in case if p.endswith(".kn")}:
-        original = old and path == "utilities/lfind.kn"
-        file = ROOT/"evaluation/blood/archive/lfind-root.kn" if original else ROOT/path
-        if old and path == "utilities/lfetch.kn":
-            file = ROOT/"evaluation/builds/history/lanes-lfetch.kn"
-        require(report["inputs"][path] == digest(file.read_bytes()), "source identity")
+        source = path
+        if old and path == "utilities/lfind.kn":
+            source = "evaluation/blood/archive/lfind-root.kn"
+        elif old and path == "utilities/lfetch.kn":
+            source = "evaluation/builds/history/lanes-lfetch.kn"
+        content = recorded_input(source) if old else (ROOT/source).read_bytes()
+        require(report["inputs"][path] == digest(content), "source identity")
     images = {}
     for row, (block, name, first) in zip(report["observations"], plan(), strict=True):
         require((row["block"],row["name"],row["first"])==(block,name,first), "order")

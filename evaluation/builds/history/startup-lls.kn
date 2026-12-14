@@ -1,0 +1,502 @@
+task(1) {
+  # Store NUL-terminated byte names once. Each active directory owns a
+  # contiguous suffix of the arena until its last child has been visited.
+  buf names[134217728];
+  words order[4194304];
+  words scratch[4194304];
+  var used;
+  var count;
+  buf packet[65536];
+  buf path[2097152];
+  buf link[65536];
+  words info[10];
+
+  # Frame zero contains the command operands. Frames are popped in DFS
+  # order. A component is at least one byte and a separator costs another.
+  words stops[2049];
+  words marks[2049];
+  words cursors[2049];
+  words lengths[2049];
+  words inodes[2049];
+  words majors[2049];
+  words minors[2049];
+
+  var hidden;
+  var detail;
+  var recursive;
+  var zero;
+  var sections;
+  var printed;
+  var status;
+  buf encoded[524288];
+  buf mode_text[11];
+
+  proc problem(parent) {
+    if parent==0 { status=2; }
+    if status==0 { status=1; }
+    return 0;
+  }
+
+  proc option(c) {
+    if c==49 { return 0; }              # 1
+    if c==97 { hidden=2; return 0; }    # a
+    if c==65 { hidden=1; return 0; }    # A
+    if c==108 || c==110 { detail=1; return 0; } # l or n
+    if c==82 { recursive=1; return 0; }         # R
+    fail("lls: unsupported option");
+    return 0;
+  }
+
+  proc operand(n) {
+    if n==0 || n>4095 {
+      warn("lls: empty operand or path longer than 4095 bytes");
+      problem(0);
+      return 0;
+    }
+    if count>=len(order) || used+n>=len(names) {
+      fail("lls: operand storage exhausted");
+    }
+    order[count]=used;
+    count=count+1;
+    var i=0;
+    while i<n {
+      names[used+i]=path[i];
+      i=i+1;
+    }
+    names[used+n]=0;
+    used=used+n+1;
+    return 0;
+  }
+
+  proc arguments() {
+    # Fixed offsets 0 and 2 are reserved for synthetic dot entries.
+    names[0]=46;
+    names[2]=46;
+    names[3]=46;
+    used=5;
+    var flags=1;
+    var i=1;
+    while i<argc() {
+      let n=arg(i,path);
+      if flags!=0 && n>1 && path[0]==45 {
+        if is(path,n,"--help") {
+          say("Usage: lls [-1aAlnR] [--zero] [--] [FILE...]");
+          say("Sort names by unsigned bytes. -A includes hidden names. -a adds . and ..");
+          say("-1 lists one per line. Control, non-ASCII and backslash bytes use lowercase \xhh.");
+          say("-l and -n show mode, links, uid, gid, size, Unix seconds, name and link target.");
+          say("-R visits sorted directories. A symlink operand is listed. A link ending in / is rejected.");
+          say("Linux resolves operand ancestors normally. Live changes can yield partial listings.");
+          say("--zero uses raw NUL-delimited names, with paths for -R or multiple operands.");
+          say("In long zero mode each symlink target is a separate NUL field after its row.");
+          say("Limits: 4095-byte paths, 2048 levels, 4194304 active names, 128 MiB name arena.");
+          say("Exit 0 for success, 1 for a partial listing, 2 for an option or operand error.");
+          return 1;
+        }
+        if is(path,n,"--version") { say("lls 0.1.0"); return 1; }
+        if is(path,n,"--") {
+          flags=0;
+        } else {
+          if is(path,n,"--zero") {
+            zero=1;
+          } else {
+            var j=1;
+            while j<n {
+              option(path[j]);
+              j=j+1;
+            }
+          }
+        }
+      } else {
+        operand(n);
+      }
+      i=i+1;
+    }
+    if count==0 && status==0 {
+      order[0]=0;
+      count=1;
+    }
+    if count>1 || recursive!=0 { sections=1; }
+    return 0;
+  }
+
+  # Unsigned byte order. The terminator orders a prefix before its extensions.
+  proc before(a,b) {
+    var i=0;
+    while names[a+i]==names[b+i] {
+      if names[a+i]==0 { return 1; }
+      i=i+1;
+    }
+    if names[a+i]<names[b+i] { return 1; }
+    return 0;
+  }
+
+  proc merge(begin,mid,end) {
+    var a=begin;
+    var b=mid;
+    var i=begin;
+    while i<end {
+      if b==end || (a<mid && before(order[a],order[b])!=0) {
+        scratch[i]=order[a];
+        a=a+1;
+      } else {
+        scratch[i]=order[b];
+        b=b+1;
+      }
+      i=i+1;
+    }
+    i=begin;
+    while i<end {
+      order[i]=scratch[i];
+      i=i+1;
+    }
+    return 0;
+  }
+
+  proc sort(begin,end) {
+    var width=1;
+    while width<end-begin {
+      var i=begin;
+      while i+width<end {
+        var stop=i+2*width;
+        if stop>end { stop=end; }
+        merge(i,i+width,stop);
+        i=stop;
+      }
+      width=width*2;
+    }
+    return 0;
+  }
+
+  proc remember(begin,end) {
+    let n=end-begin;
+    if packet[begin]==46 {
+      # Ignore both real dot entries. -a synthesizes each exactly once.
+      if hidden==0 || n==1 || (n==2 && packet[begin+1]==46) { return 0; }
+    }
+    if count==len(order) || used+n>=len(names) {
+      warn("lls: directory storage exhausted");
+      return 1;
+    }
+    order[count]=used;
+    count=count+1;
+    var i=0;
+    while i<n {
+      names[used+i]=packet[begin+i];
+      i=i+1;
+    }
+    names[used+n]=0;
+    used=used+n+1;
+    return 0;
+  }
+
+  # Linux getdents64 on little-endian targets. Validate each record before
+  # advancing and stop at the first NUL inside it, never in the next one.
+  proc decode(n) {
+    var pos=0;
+    while pos<n {
+      if n-pos<20 { warn("lls: short directory record"); return 1; }
+      let width=packet[pos+16]+256*packet[pos+17];
+      if width<20 || width%8!=0 || width>n-pos {
+        warn("lls: invalid directory record size");
+        return 1;
+      }
+      let first=pos+19;
+      var end=first;
+      while end<pos+width && packet[end]!=0 {
+        if packet[end]==47 { warn("lls: invalid directory component"); return 1; }
+        end=end+1;
+      }
+      if end==first || end==pos+width {
+        warn("lls: empty or unterminated directory name");
+        return 1;
+      }
+      if remember(first,end)!=0 { return 1; }
+      pos=pos+width;
+    }
+    return 0;
+  }
+
+  proc collect(fd) {
+    if hidden==2 {
+      if count+2>len(order) { warn("lls: no room for dot entries"); return 1; }
+      order[count]=0;
+      order[count+1]=2;
+      count=count+2;
+    }
+    var left=1;
+    while left>0 {
+      try let n=entries(fd,packet) else {
+        warn("lls: directory read failed");
+        return 1;
+      }
+      left=n;
+      if decode(n)!=0 { return 1; }
+    }
+    return 0;
+  }
+
+  # The parent prefix remains intact so siblings only replace the suffix.
+  proc join(parent,offset) {
+    var pos=parent;
+    if pos>0 && path[pos-1]!=47 {
+      path[pos]=47;
+      pos=pos+1;
+    }
+    var i=0;
+    while names[offset+i]!=0 {
+      path[pos+i]=names[offset+i];
+      i=i+1;
+    }
+    return pos+i;
+  }
+
+  # On Linux a trailing slash makes the final component an intermediate
+  # lookup, so even a no-follow open could expand a symlink. Keep the
+  # supplied bytes for display and require a real directory for this form.
+  proc lookup(n) {
+    var width=n;
+    while width>1 && path[width-1]==47 { width=width-1; }
+    return width;
+  }
+
+  proc hex(digit) {
+    if digit<10 { return digit+48; }
+    return digit+87;
+  }
+
+  proc text(fd,begin,end,symlink) {
+    if zero!=0 && fd==1 {
+      if symlink!=0 {
+        write(fd,link,begin,end-begin);
+      } else {
+        write(fd,path,begin,end-begin);
+      }
+      return 0;
+    }
+    var i=begin;
+    var outsize=0;
+    while i<end {
+      var c=0;
+      if symlink!=0 { c=link[i]; } else { c=path[i]; }
+      if c>=32 && c<127 && c!=92 {
+        encoded[outsize]=c;
+        outsize=outsize+1;
+      } else {
+        encoded[outsize]=92;
+        encoded[outsize+1]=120;
+        encoded[outsize+2]=hex(c/16);
+        encoded[outsize+3]=hex(c%16);
+        outsize=outsize+4;
+      }
+      i=i+1;
+    }
+    write(fd,encoded,0,outsize);
+    return 0;
+  }
+
+  proc diagnostic(n,code) {
+    text(2,0,n,0);
+    byte(2,58);
+    byte(2,32);
+    number(2,code);
+    byte(2,10);
+    return 0;
+  }
+
+  proc kind(mode) {
+    let bits=bit(mode,61440);
+    if bits==32768 { return 45; } # regular
+    if bits==16384 { return 100; }
+    if bits==40960 { return 108; }
+    if bits==4096  { return 112; }
+    if bits==8192  { return 99; }
+    if bits==24576 { return 98; }
+    if bits==49152 { return 115; }
+    return 63;
+  }
+
+  proc triple(pos,rights,special,symbol) {
+    mode_text[pos]=45;
+    mode_text[pos+1]=45;
+    mode_text[pos+2]=45;
+    if bit(rights,4)!=0 { mode_text[pos]=114; }
+    if bit(rights,2)!=0 { mode_text[pos+1]=119; }
+    if special!=0 {
+      if bit(rights,1)!=0 {
+        mode_text[pos+2]=symbol;
+      } else {
+        mode_text[pos+2]=symbol-32;
+      }
+    } else {
+      if bit(rights,1)!=0 { mode_text[pos+2]=120; }
+    }
+    return 0;
+  }
+
+  proc fields() {
+    let mode=info[0];
+    mode_text[0]=kind(mode);
+    triple(1,mode/64,bit(mode,2048),115);
+    triple(4,mode/8,bit(mode,1024),115);
+    triple(7,mode,bit(mode,512),116);
+    mode_text[10]=32;
+    write(1,mode_text,0,11);
+    var i=1;
+    while i<=5 {
+      number(1,info[i]);
+      byte(1,32);
+      i=i+1;
+    }
+    return 0;
+  }
+
+  proc render(level,index) {
+    let offset=order[index];
+    let parent=lengths[level];
+    let n=join(parent,offset);
+    var target_size=0;
+    if level==0 || detail!=0 || recursive!=0 {
+      let width=lookup(n);
+      try meta(path,width,0,info) else {
+        let code=errno();
+        warn("lls: cannot read metadata");
+        diagnostic(n,code);
+        return 1;
+      }
+      if width<n && bit(info[0],61440)!=16384 {
+        warn("lls: trailing slash requires a non-symlink directory");
+        return 1;
+      }
+      if bit(info[0],61440)==16384 {
+        # Negative offsets identify directories to visit after this entire
+        # frame is printed. Offsets 0 and 2 in real directories are special.
+        if level==0 || (recursive!=0 && offset>=5) {
+          order[index]=-1-offset;
+          if level==0 { return 0; }
+        }
+      }
+      if detail!=0 && bit(info[0],61440)==40960 {
+        try let size=target(path,n,link) else {
+          let code=errno();
+          warn("lls: cannot read symbolic link");
+          diagnostic(n,code);
+          return 1;
+        }
+        if size==0 || size>=len(link) {
+          warn("lls: empty or truncated symbolic link");
+          return 1;
+        }
+        target_size=size;
+      }
+    }
+    if detail!=0 { fields(); }
+    var start=parent;
+    if start>0 && path[start-1]!=47 { start=start+1; }
+    if zero!=0 && sections!=0 { start=0; }
+    text(1,start,n,0);
+    if target_size>0 {
+      if zero!=0 {
+        byte(1,0);
+      } else {
+        byte(1,32);
+        byte(1,45);
+        byte(1,62);
+        byte(1,32);
+      }
+      text(1,0,target_size,1);
+    }
+    if zero!=0 { byte(1,0); } else { byte(1,10); }
+    printed=1;
+    return 0;
+  }
+
+  proc frame(level,begin,n) {
+    stops[level]=count;
+    marks[level]=used;
+    cursors[level]=begin;
+    lengths[level]=n;
+    sort(begin,count);
+    if level>0 && sections!=0 && zero==0 {
+      if printed!=0 { byte(1,10); }
+      text(1,0,n,0);
+      byte(1,58);
+      byte(1,10);
+      printed=1;
+    }
+    var i=begin;
+    while i<count {
+      if render(level,i)!=0 { problem(level); }
+      i=i+1;
+    }
+    return 0;
+  }
+
+  proc descend(parent,offset) {
+    let level=parent+1;
+    if level>=len(stops) { warn("lls: directory depth exceeded"); return 1; }
+    let n=join(lengths[parent],offset);
+    let width=lookup(n);
+    try meta(path,width,0,info) else {
+      let code=errno();
+      warn("lls: cannot inspect directory");
+      diagnostic(n,code);
+      return 1;
+    }
+    if bit(info[0],61440)!=16384 {
+      warn("lls: directory changed during enumeration");
+      return 1;
+    }
+    var i=1;
+    while i<level {
+      if inodes[i]==info[6] && majors[i]==info[7] && minors[i]==info[8] {
+        warn("lls: directory cycle");
+        return 1;
+      }
+      i=i+1;
+    }
+    inodes[level]=info[6];
+    majors[level]=info[7];
+    minors[level]=info[8];
+    try let fd=dir(path,width,0) else {
+      let code=errno();
+      warn("lls: cannot open directory");
+      diagnostic(n,code);
+      return 1;
+    }
+    let begin=count;
+    let result=collect(fd);
+    try close(fd) else {
+      let code=errno();
+      warn("lls: cannot close directory");
+      diagnostic(n,code);
+      return 1;
+    }
+    if result!=0 { return 1; }
+    frame(level,begin,n);
+    return 0;
+  }
+
+  proc main() {
+    if arguments()!=0 { return 0; }
+    frame(0,0,0);
+    var level=0;
+    while level>=0 {
+      let index=cursors[level];
+      if index==stops[level] {
+        level=level-1;
+      } else {
+        cursors[level]=index+1;
+        if order[index]<0 {
+          used=marks[level];
+          count=stops[level];
+          if descend(level,-1-order[index])!=0 {
+            problem(level);
+          } else {
+            level=level+1;
+          }
+        }
+      }
+    }
+    return status;
+  }
+}

@@ -37,7 +37,7 @@ REVIEW = [
     ("src/native.s", "", "", "65f64ee205ca1bc0ac677e94c331942a258097c9240b822f3adc44e5c56c902a"),
     ("src/bindings.s", "", "", "ef3d5fd4095fb723b6c00288ef0088d9bb99e74f70b73919e8ac3150982aff48"),
     ("src/lex.s", "", "", "43e88d25d3d38a5b2e5150ae411810daf673fd9582d0aaf96b86529576f1ae0b"),
-    ("src/task.s", "", "", "9b6143066868100815031080859e85430231c8b72ba0c9231d21218b3a5cf2bc"),
+    ("src/task.s", "", "", "52be5ba4eb3428ac3066c4c2a415406ab88745477464c72612445b3881a442e0"),
     ("src/order.s", "", "", "c633a46fca22356ddaf2609dcb9da4a00401dd0aa611eae15737c34f84ecda51"),
     ("src/verify.s", "", "", "1be46ec82430e54d548f89d8b5fac8ea4db41d14e3dfe4f38e8e30a443951f96"),
     ("src/driver.s", "    # SMT inspection", "io_error:\n",

@@ -7,11 +7,14 @@ from hashlib import sha256
 from pathlib import Path
 from statistics import median
 
+from evaluation.builds.archive import PINS, recorded_input
+
 
 def summarize(utilities):
     report = json.loads(Path("bench/cli.json").read_text())
     for path, digest in report["source"].items():
-        if sha256(Path(path).read_bytes()).hexdigest() != digest:
+        data = recorded_input(path) if digest == PINS.get(path) else Path(path).read_bytes()
+        if sha256(data).hexdigest() != digest:
             raise ValueError(f"CLI fixture source changed: {path}")
     data = {}
     if report["rounds"] != 7 or utilities.keys() & report["cases"].keys():

@@ -45,7 +45,7 @@ PINS = {
     "native/task/workers-x86_64.s": "af5fa555cce7127e857ef7b627ea006e00bd68de4aa53287f26cd5c9a4dafef9",
     "native/task/workers-aarch64.s": "0029afa867c432ff35ff839c97c1af86d5c70d77092b513bbdec54eaaf52e8d7",
     "utilities/lfetch.kn": "1d6593ae996ed169d383f080238186fd89ff200a9672ac8431e1c37210c02f9a",
-    "src/task.s": "9b6143066868100815031080859e85430231c8b72ba0c9231d21218b3a5cf2bc",
+    "src/task.s": "52be5ba4eb3428ac3066c4c2a415406ab88745477464c72612445b3881a442e0",
     "src/task_borrow.s": "733d9571bd090bb81fbe437cd898af6da5b1e75d0539056d39a95a559008c911",
     "src/task_expr.s": "e5fd4a4aeb3eacec8529be37bdf3a292d59d8526553f1cc2bf6b45d6835990e4",
     "src/task_word.s": "e3bb29ee8b1657b72ad4701278f41887b0ee9d6c06d7b906cc886f2b77166601",

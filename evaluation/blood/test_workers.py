@@ -158,8 +158,8 @@ class WorkerComparison(unittest.TestCase):
         header = json.loads(w.LANES.read_bytes().splitlines()[0])
         with self.assertRaises(ValueError):
             w.check_header(header,ordered=True,revision=revision)
-        prior = w.historical_assembly(revision) if revision in ("owed","radix","lex","bits","order","edges","names") else {}
-        inputs = {name:prior.get(name,w.p.digest(w.p.ROOT/name)) for name in header["inputs"] if name!="kern"}
+        prior = w.historical_assembly(revision)
+        inputs = {name:prior.get(name,digest) for name,digest in header["inputs"].items()}
         data = json.loads((w.p.ROOT/f"evaluation/evidence/{revision}/profile-tools.json").read_bytes())
         for row in data:
             if row["target"]=="x86_64" and row["tool"] in ("lgrep","lfind"):
@@ -191,7 +191,7 @@ class WorkerComparison(unittest.TestCase):
         header = json.loads(w.SEEK.read_bytes().splitlines()[0])
         with self.assertRaisesRegex(ValueError,"compiler"):
             w.check_header(header,ordered=True,revision="gather")
-        inputs = {k:w.p.digest(w.p.ROOT/k) for k in header["inputs"]}
+        inputs = header["inputs"]
         previous = w.historical_assembly("probe")
         prior = {k:previous.get(k,v) for k,v in inputs.items()}
         prior["kern"] = w.POOL_COMPILERS["probe"]
@@ -228,7 +228,7 @@ class WorkerComparison(unittest.TestCase):
         old = json.loads(w.POOL.read_bytes().splitlines()[0])
         with self.assertRaisesRegex(ValueError,"compiler"):
             w.check_header(old,ordered=True,revision="slices")
-        for name in ("src/task.s","src/task_native.s","src/task_expr.s"):
+        for name in ("src/task.s","src/task_native.s","src/task_expr.s","utilities/lfind.kn","utilities/lgrep.kn"):
             changed = old | {"inputs":old["inputs"] | {name:w.p.digest(w.p.ROOT/name)}}
             with self.subTest(name=name), self.assertRaisesRegex(ValueError,"source changed"):
                 w.check_header(changed,ordered=True,revision="pool")
@@ -244,10 +244,8 @@ class WorkerComparison(unittest.TestCase):
             # application images against each separate public build trace.
             builds = json.loads((current/f"builds/{trace}.json").read_bytes())
             apps = json.loads((current/f"evidence/{revision}/profile-tools.json").read_bytes())
-            inputs = {name:w.p.digest(current.parent/name) for name in header["inputs"] if name != "kern"}
-            if revision in ("maps","decimal","fields"):
-                prior = w.historical_assembly(revision)
-                inputs.update({k:prior[k] for k in inputs if k.startswith(("src/", "native/"))})
+            prior = w.historical_assembly(revision)
+            inputs = {name:prior.get(name,digest) for name,digest in header["inputs"].items()}
             inputs["kern"] = builds["compiler_sha256"]
             binaries = {r["tool"]:r["profiles"]["optimized"]["result"]["binary_sha256"]
                         for r in apps if r["target"]=="x86_64"}

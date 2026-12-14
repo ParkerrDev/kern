@@ -338,7 +338,7 @@ task_policy:
 task_syntax:
     error "E71 invalid task statement or expression"
 task_return:
-    error "E72 procedure needs a final return"
+    error "E72 procedure can reach the end without returning"
 task_readonly:
     error "E73 cannot assign to this binding"
 task_map:
@@ -354,9 +354,9 @@ task_size:
 task_main:
     error "E76 last procedure must be main()"
 task_order:
-    error "E77 control flow after return"
+    error "E77 unreachable statement after return or fail"
 task_handler:
-    error "E78 try needs a checked operation and a returning error block"
+    error "E78 try needs a checked operation and an error block that returns or fails"
 task_net:
     error "E79 task net requires --io --net and a linked network host"
 task_import:
@@ -715,6 +715,7 @@ t_procedure:
     call t_unwind
     done
 
+# Return 1 if no path can reach the next statement, 0 otherwise.
 t_block:
     save
     call t_clear_bounds
@@ -969,6 +970,9 @@ t_statement:
     cmp r12,T_FAIL
     jne .Lt_semi
     dual TEXIT,0xbf,2,0,0,0,0xb8,231,0,0,0,0x0f,5,0x0f,0x0b
+    want 59
+    mov eax,1
+    done
 .Lt_semi:
     want 59
 .Lt_done:
@@ -1111,15 +1115,21 @@ t_statement:
     je 1f
     call t_fold_update
     jmp .Lt_done
-2:
+2:  mov r13,rax
+    # Only a then arm that falls through needs to jump past the else.
+    test r13d,r13d
+    jnz 3f
     dual JMP,0xe9
     call t_hole
     mov r15,rax
-    mov rdi,r14
+3:  mov rdi,r14
     call patch
     call next
     call t_block
     mov r14,r15
+    test r13d,r13d
+    jz 1f
+    done
 1:  mov rdi,r14
     call patch
     jmp .Lt_done

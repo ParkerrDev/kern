@@ -962,6 +962,12 @@ never fixed(x)=
           <p class="caption">Four recorded compiler checks. <a href="https://github.com/ParkerrDev/kern/blob/master/docs/word-checks.md">Proofs and timings</a> · <a href="https://github.com/ParkerrDev/kern/blob/master/examples/toggle.kn">Source</a></p>
         </details>
         <details>
+          <summary>Can a task skip a required update?</summary>
+          <p>When an agent stages an update, Kern requires a write in the same block. An early return must name the update it abandons. If both branches exit, Kern rejects a write after them and points to the unreachable line.</p>
+          <p>Lean checked the branch rules in a model. The compiler tests exercise all four paths through 81 small programs on x86-64 and emulated ARM64.</p>
+          <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/verification.md#procedure-exits">Control flow tests and proof limits<svg class="i"><use href="#external"/></svg></a>
+        </details>
+        <details>
           <summary>How does Kern protect memory?</summary>
           <p>In pure functions, the compiler checks array indices and rejects a second use after a move. Tasks use separate borrowing rules and runtime checks. The compiler and runtime still need independent review.</p>
           <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/security.md">Memory rules<svg class="i"><use href="#external"/></svg></a>

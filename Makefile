@@ -340,6 +340,7 @@ micro-test: kern-cross
 borrow-test: kern kern-cross
 	python3 -B tests/writeback.py
 	python3 -B tests/borrows.py
+	lean -j1 -DwarningAsError=true proofs/TaskFlow.lean
 
 machine-proof: kern kern-cross build/kern-scalar build/kern-vector build/kern-stream build/kern-frame build/kern-narrow build/kern-mirror build/kern-leaf build/kern-head borrow-test
 	python3 tests/machine.py
@@ -459,6 +460,7 @@ build/lgrep.arm: kern-cross utilities/lgrep.kn
 
 task-test: kern kern-cross
 	python3 tests/tasks.py
+	python3 -B tests/task_flow.py
 	python3 tests/task_io.py
 
 grep-test: build/lgrep build/lgrep.arm

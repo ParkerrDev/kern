@@ -13,7 +13,7 @@
     "evidence": "evaluation/agents/README.md",
     "remaining": "Run the independent paired trials. Compare equivalent code, withheld tests and misuse cases. An agent must not be able to weaken a separately maintained specification to get a pass.",
     "status": "OPEN",
-    "progress": "The compiler checks implementations against separate specifications and can flag rules that allow two answers. The agent accounting tests use synthetic attempts."
+    "progress": "The compiler checks implementations against separate specifications and can flag rules that allow two answers. Tasks reject unreachable statements after both branches exit, including writes that would otherwise satisfy a pending update. The agent accounting tests use synthetic attempts."
   },
   {
     "id": "SPEED",

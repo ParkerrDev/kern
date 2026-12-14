@@ -110,7 +110,6 @@ task(1) {
       if c>=low && c<=high { hit=1; }
     }
     fail("lfind: unterminated byte class");
-    return 0;
   }
 
   proc pattern(n) {

@@ -14,7 +14,7 @@ import tempfile
 from listing_proofs import ROOT, CONTRACT, digest, need, run
 
 SOURCE = ROOT / "utilities/lfind.kn"
-SUBJECT = "6cb4da6aac8e94cb39be005b2557780a49be68be7707ed368b44f70d1fb40ee3"
+SUBJECT = "811b1d1fffb1d2e58a36b457f8a7fbbf9eaa92d08696abf8635d2ad12b2088f9"
 LEAN = ROOT / "proofs/Traversal.lean"
 SECTIONS = {
     "LAW-013": ("0de5115a904b25e0b69fd32f160f8265ff364bf4d03259928086ba8f9df917e7",

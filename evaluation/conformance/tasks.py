@@ -41,11 +41,12 @@ def capabilities(seed):
         ("directory", 'buf b[2];', 'let n=put(b,0,"."); try let fd=dir(b,n,0) else {return 1;} close(fd);',
          Execution()),
     ]:
+        procedure = body if kind == "error" else body + " return 0;"
         for path in ("direct", "helper"):
             if path == "direct":
-                src = task(body+" return 0;", decl)
+                src = task(procedure, decl)
             else:
-                src = task("action(); return 0;", decl+"proc action(){"+body+" return 0;}")
+                src = task("action(); return 0;", decl+"proc action(){"+procedure+"}")
             yield paired(f"io-admission/{kind}/{path}", src, [result], src, "E70", IO, ("--no-solver",))
 
 

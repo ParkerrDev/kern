@@ -27,7 +27,7 @@ task {
   }
 
   proc decimal(start,end) {
-    try let n=parse64(data,start,end-start) else { fail("bad number"); return 0; }
+    try let n=parse64(data,start,end-start) else { fail("bad number"); }
     return n;
   }
 

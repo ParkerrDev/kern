@@ -15,7 +15,7 @@ from . import frontier, published as p, workers as w
 
 REPORT = w.BENCH/"traversal-pool.json"
 PLAN = dict(scored=False, seed=893433, warmup=3, blocks=30)
-SOURCES = {"baseline":w.PRIOR/"lfind.kn", "candidate":p.ROOT/"utilities/lfind.kn"}
+SOURCES = {"baseline":w.PRIOR/"lfind.kn", "candidate":w.POOL_ARCHIVE/"lfind.kn"}
 
 
 def schedule():
@@ -25,11 +25,8 @@ def schedule():
             yield block,tree,rng.sample(list(SOURCES),2)
 
 
-ARCHIVE = Path(__file__).parent/"archive/pool"
-
-
 def header(archived=False):
-    directory = ARCHIVE if archived else Path(__file__).parent
+    directory = w.POOL_ARCHIVE if archived else Path(__file__).parent
     images = {}
     for key,archive,revision in (("baseline",w.FRONTIER,"frontier"),("candidate",w.POOL,"pool")):
         with archive.open("rb") as f:
@@ -42,7 +39,7 @@ def header(archived=False):
 
 
 def analyze(record):
-    archived = record["plan"]["runner"] == p.digest(ARCHIVE/"sharing.py")
+    archived = record["plan"]["runner"] == p.digest(w.POOL_ARCHIVE/"sharing.py")
     require(record["plan"]==header(archived) and record["plan"]["scored"] is False, "changed comparison")
     require(sorted(set(record["affinity"])) == record["affinity"] and record["affinity"] and
             record["cpu"] and record["kernel"], "missing machine information")

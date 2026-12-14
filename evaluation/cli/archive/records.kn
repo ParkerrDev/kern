@@ -1,0 +1,135 @@
+# Fixed-schema UTF-8 subset used by the CLI fixtures. One record per line,
+# unsigned decimal fields, no embedded quotes, escapes or quoted commas.
+task {
+  buf data[33554432];
+  buf out[33554432];
+  buf option[32];
+  words counts[1000];
+  var pos;
+  var total;
+
+  proc append(start,end) {
+    copybytes(out,pos,data,start,end-start);
+    pos=pos+end-start;
+    return 0;
+  }
+
+  proc add(c) {
+    out[pos]=c;
+    pos=pos+1;
+    return 0;
+  }
+
+  proc next(start,end,c) {
+    let at=findbyte(data,start,end-start,c);
+    if at==end { fail("missing delimiter"); }
+    return at+1;
+  }
+
+  proc decimal(start,end) {
+    try let n=parse64(data,start,end-start) else { fail("bad number"); return 0; }
+    return n;
+  }
+
+  proc csv(start,end,mode) {
+    let second=next(start,end,44);
+    if mode==1 { append(start,second-1); add(10); return 0; }
+    if mode==2 {
+      let key=decimal(start,second-1);
+      counts[key]=counts[key]+1;
+      return 0;
+    }
+    let third=next(second,end,44);
+    if mode==0 { total=total+decimal(third,end); return 0; }
+    # Match ^5[0-9][0-9]$ or the literal 404 in the status field.
+    if third-second==4 {
+      if mode==3 && data[second]==53 && data[second+1]>=48 && data[second+1]<=57 &&
+          data[second+2]>=48 && data[second+2]<=57 {
+        append(start,end+1);
+      }
+      if mode==4 && data[second]==52 && data[second+1]==48 && data[second+2]==52 {
+        append(start,end+1);
+      }
+    }
+    return 0;
+  }
+
+  proc compact(start,end) {
+    var i=start;
+    var quoted=0;
+    while i<end {
+      let c=data[i];
+      if c==34 { quoted=1-quoted; }
+      if quoted==1 || c!=32 { add(c); }
+      i=i+1;
+    }
+    add(10);
+    return 0;
+  }
+
+  proc jsonrow(start,end,mode) {
+    # Objects have fields user (id, name), status, path and ms, in that order.
+    if mode==7 { compact(start,end); return 0; }
+    let id=next(next(start,end,58),end,58)+1;
+    let comma=next(id,end,44);
+    let name=next(next(comma,end,58),end,34);
+    let last=next(name,end,34);
+    if mode==5 { append(name,last-1); add(10); return 0; }
+    let status=next(last,end,58)+1;
+    let path=next(status,end,44);
+    if decimal(status,path-1)>=400 {
+      add(123); add(34); pos=put(out,pos,"id"); add(34); add(58);
+      append(id,comma-1); add(44); compact(path,end);
+    }
+    return 0;
+  }
+
+  proc entries_json(end) {
+    var i=1;
+    add(123);
+    while i<end && data[i]!=93 {
+      let key=next(i,end,58)+1;
+      let comma=next(key,end,44);
+      let value=next(comma,end,58)+1;
+      let after=next(value,end,125);
+      if i>1 { add(44); }
+      append(key,comma-1); add(58); append(value,after-1);
+      i=after;
+      if i<end && data[i]==44 { i=i+1; }
+    }
+    add(125); add(10);
+    return 0;
+  }
+
+  proc main() {
+    if argc()!=2 || arg(1,option)!=1 { return 2; }
+    let mode=option[0]-48;
+    if mode<0 || mode>8 { return 2; }
+    var n=0;
+    var got=read(0,data,0,len(data));
+    while got>0 {
+      n=n+got;
+      if n==len(data) { fail("fixture too large"); }
+      got=read(0,data,n,len(data)-n);
+    }
+    var at=0;
+    if mode==8 { entries_json(n); at=n; }
+    while at<n {
+      let end=next(at,n,10)-1;
+      if mode<5 { csv(at,end,mode); } else { jsonrow(at,end,mode); }
+      at=end+1;
+    }
+    if mode==0 { pos=putnum(out,0,total); add(10); }
+    if mode==2 {
+      var k=0;
+      while k<len(counts) {
+        if counts[k]>0 {
+          pos=putnum(out,pos,k); add(32); pos=putnum(out,pos,counts[k]); add(10);
+        }
+        k=k+1;
+      }
+    }
+    write(1,out,0,pos);
+    return 0;
+  }
+}

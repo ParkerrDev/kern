@@ -1,0 +1,936 @@
+task(1) {
+  # A finite argv expression compiles once to postfix instructions.
+  # Branch targets allow action predicates to short circuit.
+  buf item[2097152];
+  buf patterns[8388608];
+  var used;
+  buf operators[262144];
+  var stacked;
+  buf code[524288];
+  words operand[524288];
+  words limit[524288];
+  words first[524288];
+  words jump[524288];
+  var count;
+  var explicit;
+  var needs_size;
+
+  var follow;
+  var jobs;
+  var minimum;
+  var maximum;
+  var roots;
+  var stop;
+  var failed;
+
+  # Only active ancestors matter for cycles. The next child name is
+  # popped from the end of pending. A small optional descriptor cache
+  # can be discarded without losing the position of any frame.
+  buf path[2097152];
+  buf escaped[16384];
+  words info[10];
+  buf chunk[65536];
+  buf pending[67108864];
+  buf batch[4096];
+  var queued;
+  var top;
+  # Cache one type per pending name, independently of its raw bytes.
+  # Beyond the cache use full lookup until the stack shrinks again.
+  buf kinds[65536];
+  var live;
+  words cuts[65537];
+
+  # A narrow root can expose one more level before splitting the work.
+  # The argument parser has finished with item. Each of 512 paths uses
+  # at most 4095 of its bytes. cuts holds offsets in this packed list.
+  var staging;
+  var deferred;
+  words components[512];
+  buf levels[512];
+  buf hints[512];
+  words saved_inodes[512];
+  words saved_majors[512];
+  words saved_minors[512];
+  var component;
+  buf packet[8192];
+  var share;
+  words handles[16];
+  var retain;
+  words floor[4096];
+  words widths[4096];
+  words inodes[4096];
+  words majors[4096];
+  words minors[4096];
+
+  proc decimal(begin,end) {
+    if begin>=end { fail("lfind: expected a decimal number"); }
+    var i=begin;
+    var value=0;
+    while i<end {
+      let digit=item[i]-48;
+      if digit<0 || digit>9 { fail("lfind: expected a decimal number"); }
+      if value>922337203685477580 || value==922337203685477580 && digit>7 {
+        fail("lfind: number exceeds signed 64-bit range");
+      }
+      value=value*10+digit;
+      i=i+1;
+    }
+    return value;
+  }
+
+  # With c=-1 validate the entire class. Otherwise return the next
+  # pattern position on a hit or zero on a miss. A leading ] is literal.
+  proc bracket(begin,end,c) {
+    var i=begin+1;
+    var negate=0;
+    if i<end && (patterns[i]==33 || patterns[i]==94) {
+      negate=1;
+      i=i+1;
+    }
+    let start=i;
+    var hit=0;
+    while i<end {
+      if patterns[i]==93 && i>start {
+        if c<0 || hit!=negate { return i+1; }
+        return 0;
+      }
+      if patterns[i]==92 { i=i+1; }
+      if i>=end { fail("lfind: missing escaped byte in class"); }
+      let low=patterns[i];
+      var high=low;
+      i=i+1;
+      if i+1<end && patterns[i]==45 && patterns[i+1]!=93 {
+        i=i+1;
+        if patterns[i]==92 { i=i+1; }
+        if i>=end { fail("lfind: missing end of byte range"); }
+        high=patterns[i];
+        if high<low { fail("lfind: descending byte range"); }
+        i=i+1;
+      }
+      if c>=low && c<=high { hit=1; }
+    }
+    fail("lfind: unterminated byte class");
+    return 0;
+  }
+
+  proc pattern(n) {
+    if n>len(patterns)-used { fail("lfind: patterns exceed 8 MiB"); }
+    copybytes(patterns,used,item,0,n);
+    var i=used;
+    used=used+n;
+    while i<used {
+      if patterns[i]==91 {
+        i=bracket(i,used,-1);
+      } else {
+        if patterns[i]==92 {
+          i=i+1;
+          if i>=used { fail("lfind: trailing escape in glob"); }
+        }
+        i=i+1;
+      }
+    }
+    return 0;
+  }
+
+  # Consecutive leading stars match an arbitrary prefix. Only compile
+  # a suffix instruction if every remaining byte is literal.
+  proc suffix(begin,end) {
+    var left=begin;
+    while left<end && patterns[left]==42 { left=left+1; }
+    if left==begin { return -1; }
+    var i=left;
+    while i<end {
+      let c=patterns[i];
+      if c==42 || c==63 || c==91 || c==92 { return -1; }
+      i=i+1;
+    }
+    return left;
+  }
+
+  proc step(p,end,c) {
+    if p>=end { return 0; }
+    let a=patterns[p];
+    if a==91 { return bracket(p,end,c); }
+    if a==92 {
+      if patterns[p+1]==c { return p+2; }
+      return 0;
+    }
+    if a==63 || a==c { return p+1; }
+    return 0;
+  }
+
+  # Match the whole byte slice. A mismatch extends the latest star by
+  # one byte and retries its suffix. No recursion or exponential stack.
+  proc glob(begin,end,left,right) {
+    var p=begin;
+    var i=left;
+    var retry=0;
+    var matched=left;
+    while i<right {
+      if p<end && patterns[p]==42 {
+        p=p+1;
+        retry=p;
+        matched=i;
+      } else {
+        let next=step(p,end,path[i]);
+        if next>0 {
+          p=next;
+          i=i+1;
+        } else {
+          if retry==0 { return 0; }
+          matched=matched+1;
+          i=matched;
+          p=retry;
+        }
+      }
+    }
+    while p<end && patterns[p]==42 { p=p+1; }
+    if p==end { return 1; }
+    return 0;
+  }
+
+  # Operator codes are also precedences. Zero marks a left parenthesis.
+  # 1 OR, 2 AND, 3 NOT, 4 true, 5 name, 6 path, 7 type,
+  # 8 exact size, 9 smaller, 10 larger, 11 print, 12 print0,
+  # 13 basename suffix, 14 path suffix.
+  proc emit(op,value,end) {
+    if count>=len(code) { fail("lfind: expression too large"); }
+    code[count]=op;
+    operand[count]=value;
+    limit[count]=end;
+    first[count]=count;
+    if op==3 { first[count]=first[count-1]; }
+    if op==1 || op==2 {
+      let left=first[count-1]-1;
+      first[count]=first[left];
+      jump[left]=count;
+    }
+    count=count+1;
+    return 0;
+  }
+
+  proc push(op) {
+    if stacked>=len(operators) { fail("lfind: too many operators"); }
+    operators[stacked]=op;
+    stacked=stacked+1;
+    return 0;
+  }
+
+  proc reduce(rank) {
+    while stacked>0 && operators[stacked-1]>=rank {
+      stacked=stacked-1;
+      emit(operators[stacked],0,0);
+    }
+    return 0;
+  }
+
+  proc combine(op) {
+    reduce(op);
+    push(op);
+    return 0;
+  }
+
+  proc size_test(n) {
+    var begin=0;
+    var end=n;
+    var op=8;
+    if n>0 && item[0]==43 { op=10; begin=1; }
+    if n>0 && item[0]==45 { op=9; begin=1; }
+    if end>0 && item[end-1]==99 { end=end-1; }
+    emit(op,decimal(begin,end),0);
+    return 0;
+  }
+
+  proc primary(i,n) {
+    if is(item,n,"-print") || is(item,n,"-print0") {
+      explicit=1;
+      if is(item,n,"-print") { emit(11,0,0); } else { emit(12,0,0); }
+      return i+1;
+    }
+    let by_name=is(item,n,"-name");
+    let by_path=is(item,n,"-path");
+    let by_type=is(item,n,"-type");
+    let by_size=is(item,n,"-size");
+    let min_flag=is(item,n,"-mindepth");
+    let max_flag=is(item,n,"-maxdepth");
+    if !by_name && !by_path && !by_type && !by_size && !min_flag && !max_flag {
+      fail("lfind: unsupported option or expression");
+    }
+    if i+1>=argc() { fail("lfind: missing predicate argument"); }
+    let width=arg(i+1,item);
+    if by_name || by_path {
+      let begin=used;
+      pattern(width);
+      let tail=suffix(begin,used);
+      if tail>=0 {
+        if by_name { emit(13,tail,used); } else { emit(14,tail,used); }
+      } else {
+        if by_name { emit(5,begin,used); } else { emit(6,begin,used); }
+      }
+    }
+    if by_type {
+      var kind=0;
+      if is(item,width,"f") { kind=32768; }
+      if is(item,width,"d") { kind=16384; }
+      if is(item,width,"l") { kind=40960; }
+      if kind==0 { fail("lfind: expected type f, d or l"); }
+      emit(7,kind,0);
+    }
+    if by_size { needs_size=1; size_test(width); }
+    if min_flag || max_flag {
+      let depth=decimal(0,width);
+      if min_flag { minimum=depth; } else { maximum=depth; }
+      emit(4,0,0);
+    }
+    return i+2;
+  }
+
+  proc expression(begin) {
+    if begin==argc() { emit(4,0,0); return 0; }
+    var i=begin;
+    var complete=0;
+    while i<argc() {
+      let n=arg(i,item);
+      let conjunction=is(item,n,"-a") || is(item,n,"-and");
+      let disjunction=is(item,n,"-o") || is(item,n,"-or");
+      if conjunction || disjunction || is(item,n,")") {
+        if complete==0 { fail("lfind: missing left expression"); }
+        if conjunction || disjunction {
+          if conjunction { combine(2); } else { combine(1); }
+          complete=0;
+        } else {
+          reduce(1);
+          if stacked==0 { fail("lfind: extra closing parenthesis"); }
+          stacked=stacked-1;
+        }
+        i=i+1;
+      } else {
+        if complete!=0 { combine(2); }
+        complete=0;
+        if is(item,n,"(") || is(item,n,"!") || is(item,n,"-not") {
+          if is(item,n,"(") { push(0); } else { push(3); }
+          i=i+1;
+        } else {
+          i=primary(i,n);
+          complete=1;
+        }
+      }
+    }
+    if complete==0 { fail("lfind: incomplete expression"); }
+    reduce(1);
+    if stacked!=0 { fail("lfind: missing closing parenthesis"); }
+    return 0;
+  }
+
+  proc arguments() {
+    jobs=16;
+    retain=len(handles);
+    maximum=9223372036854775807;
+    var i=1;
+    var force=0;
+    var options=1;
+    while i<argc() && options!=0 {
+      let n=arg(i,item);
+      if is(item,n,"--help") {
+        say("Usage: lfind [-jN] [-P|-L] [--] [ROOT...] [EXPRESSION]");
+        say("Default root is . at depth 0. -P reports links. -L follows them.");
+        say("-jN permits 1 to 16 workers for independent subtrees. -j1 walks serially.");
+        say("Ancestor cycles are errors. Dangling links are tested as links.");
+        say("Root lookup ignores trailing slashes for link policy. Intermediate components use Linux lookup.");
+        say("-mindepth N and -maxdepth N set global output and descent bounds.");
+        say("-name GLOB tests the basename. -path GLOB tests the entire path.");
+        say("Globs use *, ?, byte classes [a-z] or [!abc], and backslash escapes.");
+        say("-type f|d|l tests files, directories or links.");
+        say("-size N[c], -N[c] or +N[c] tests exact, fewer or more bytes.");
+        say("Use ( ), !, -a and -o in decreasing precedence. Adjacent tests mean AND.");
+        say("Actions -print and -print0 return true. Default action is -print.");
+        say("Use -print0 for lossless paths. A newline can occur in a filename.");
+        say("Traversal order is unspecified. Live changes can produce partial results.");
+        say("Limits: 4095 path bytes, 64 MiB of pending names, 8 MiB of globs.");
+        say("At most 262144 stacked operators and 524288 expression instructions.");
+        say("Exit 0 for success, 1 for traversal or I/O failure, 2 for usage.");
+        return 1;
+      }
+      if is(item,n,"--version") { say("lfind 0.1.0"); return 1; }
+      if n>=2 && item[0]==45 && item[1]==106 {
+        jobs=decimal(2,n);
+        if jobs==0 || jobs>16 { fail("lfind: expected -j1 through -j16"); }
+        i=i+1;
+      } else {
+        if is(item,n,"-P") || is(item,n,"-L") {
+          if is(item,n,"-P") { follow=0; } else { follow=1; }
+          i=i+1;
+        } else {
+          if is(item,n,"--") {
+            force=1;
+            i=i+1;
+            if i==argc() { fail("lfind: missing root after --"); }
+          }
+          options=0;
+        }
+      }
+    }
+    roots=i;
+    var scanning=1;
+    while i<argc() && scanning!=0 {
+      let n=arg(i,item);
+      if force==0 && (n>1 && item[0]==45 || is(item,n,"!") || is(item,n,"(") || is(item,n,")")) {
+        scanning=0;
+      } else {
+        force=0;
+        i=i+1;
+      }
+    }
+    stop=i;
+    expression(i);
+    return 0;
+  }
+
+  proc flush() {
+    if queued!=0 {
+      write(1,batch,0,queued);
+      queued=0;
+    }
+    return 0;
+  }
+
+  proc output(n,separator) {
+    # Each path with its terminator fits in a single Linux PIPE_BUF.
+    if n+1>len(batch)-queued { flush(); }
+    copybytes(batch,queued,path,0,n);
+    queued=queued+n;
+    batch[queued]=separator;
+    queued=queued+1;
+    return 0;
+  }
+
+  proc match_tail(pc,left,right) {
+    let start=operand[pc];
+    let width=limit[pc]-start;
+    if width>right-left { return 0; }
+    let pos=right-width;
+    if findbytes(path,pos,width,patterns,start,width)==pos { return 1; }
+    return 0;
+  }
+
+  proc test(pc,n,end,kind) {
+    let op=code[pc];
+    let value=operand[pc];
+    if op==4 { return 1; }
+    if op==5 || op==13 {
+      var begin=component;
+      if begin==0 && end>1 {
+        let slash=rfindbyte(path,0,end,47);
+        if slash<end { begin=slash+1; }
+      }
+      if op==13 { return match_tail(pc,begin,end); }
+      return glob(value,limit[pc],begin,end);
+    }
+    if op==6 { return glob(value,limit[pc],0,n); }
+    if op==14 { return match_tail(pc,0,n); }
+    if op==7 && kind==value { return 1; }
+    if op==8 && info[4]==value { return 1; }
+    if op==9 && info[4]<value { return 1; }
+    if op==10 && info[4]>value { return 1; }
+    if op==11 { output(n,10); return 1; }
+    if op==12 { output(n,0); return 1; }
+    return 0;
+  }
+
+  proc evaluate(n,end,kind) {
+    var pc=0;
+    var result=0;
+    while pc<count {
+      let op=code[pc];
+      if op>3 { result=test(pc,n,end,kind); }
+      if op==3 { result=1-result; }
+      # A binary instruction is a join. The last evaluated operand
+      # determines its truth. Jump to the join to test its parent gate.
+      let gate=jump[pc];
+      if gate!=0 && (code[gate]==1 && result!=0 || code[gate]==2 && result==0) {
+        pc=gate;
+      } else {
+        pc=pc+1;
+      }
+    }
+    if result!=0 && explicit==0 { output(n,10); }
+    return 0;
+  }
+
+  # Linux getdents64 has a 19-byte header. Validate record and name
+  # lengths against the actual returned byte count before copying.
+  proc unpack(n,searchable) {
+    var pos=0;
+    while pos<n {
+      if n-pos<20 { flush(); warn("lfind: truncated directory record"); return 1; }
+      let width=chunk[pos+16]+256*chunk[pos+17];
+      if width<20 || width>n-pos { flush(); warn("lfind: invalid directory record"); return 1; }
+      let begin=pos+19;
+      let end=pos+width;
+      let i=findbyte(chunk,begin,end-begin,0);
+      if findbyte(chunk,begin,i-begin,47)!=i { flush(); warn("lfind: invalid directory name"); return 1; }
+      if i==begin || i==end { flush(); warn("lfind: missing directory name"); return 1; }
+      let size=i-begin;
+      if !(chunk[begin]==46 && (size==1 || size==2 && chunk[begin+1]==46)) {
+        if size+1>len(pending)-top { flush(); warn("lfind: pending names exceed 64 MiB"); return 1; }
+        if live<len(kinds) {
+          var tag=0;
+          if searchable!=0 { tag=chunk[pos+18]; }
+          kinds[live]=tag;
+        }
+        live=live+1;
+        pending[top]=0;
+        copybytes(pending,top+1,chunk,begin,size);
+        top=top+1+size;
+      }
+      pos=end;
+    }
+    return 0;
+  }
+
+  proc hex(d) {
+    if d<10 { return d+48; }
+    return d+87;
+  }
+
+  # Control bytes must not inject new lines or terminal commands into a
+  # diagnostic. All callers checked the Linux path bound before lookup.
+  proc diagnostic(n,reason) {
+    var i=0;
+    var width=0;
+    while i<n {
+      let c=path[i];
+      if c<32 || c>126 || c==92 {
+        escaped[width]=92;
+        escaped[width+1]=120;
+        escaped[width+2]=hex(c/16);
+        escaped[width+3]=hex(c%16);
+        width=width+4;
+      } else {
+        escaped[width]=c;
+        width=width+1;
+      }
+      i=i+1;
+    }
+    write(2,escaped,0,width);
+    if reason!=0 {
+      byte(2,58);
+      byte(2,32);
+      number(2,reason);
+    }
+    byte(2,10);
+    return 0;
+  }
+
+  # A probe can return 2 before it has published any results. Each
+  # validated record occupies at least 20 bytes. Reserve a slot even
+  # for a record that may turn out to be a leaf or a dot entry.
+  proc read_names(fd,width,searchable,probe) {
+    var consumed=0;
+    while true {
+      try let n=entries(fd,chunk) else {
+        flush();
+        warn("lfind: directory read failed");
+        diagnostic(width,errno());
+        return 1;
+      }
+      if n==0 { return 0; }
+      if probe!=0 {
+        consumed=consumed+n;
+        if consumed>4096 || n/20+live+deferred>len(components) { return 2; }
+      }
+      if unpack(n,searchable)!=0 { diagnostic(width,0); return 1; }
+    }
+    return 0;
+  }
+
+  proc finish(fd,n) {
+    try close(fd) else {
+      flush();
+      warn("lfind: cannot close directory");
+      diagnostic(n,errno());
+      failed=1;
+      return 0;
+    }
+    return 0;
+  }
+
+  proc release(depth) {
+    if depth<len(handles) && handles[depth]!=0 {
+      finish(handles[depth]-1,widths[depth]);
+      handles[depth]=0;
+    }
+    return 0;
+  }
+
+  proc discard() {
+    while retain>0 {
+      retain=retain-1;
+      release(retain);
+    }
+    return 0;
+  }
+
+  proc acquire(n,depth) {
+    if depth>0 && depth<=retain && handles[depth-1]!=0 {
+      try let child=childdir(handles[depth-1]-1,path,component,n-component) else {
+        return -1;
+      }
+      return child;
+    }
+    try let fd=dir(path,n,0) else { return -1; }
+    return fd;
+  }
+
+  # A lookup of "." on the open directory checks search permission
+  # and obtains the identity for cycle detection in one operation.
+  proc prepare(n,depth) {
+    let fd=acquire(n,depth);
+    if fd<0 { return -1; }
+    try dirmeta(fd,info) else {
+      finish(fd,n);
+      return -1;
+    }
+    return fd;
+  }
+
+  proc children(n,opened,depth) {
+    if opened>=0 {
+      let result=read_names(opened,n,1,0);
+      if depth<retain && top>floor[depth] {
+        handles[depth]=opened+1;
+      } else {
+        finish(opened,n);
+      }
+      return result;
+    }
+    # This also handles EMFILE from a speculative open. Free all
+    # optional descriptors before retrying the original path lookup.
+    if depth>0 && retain>0 { discard(); }
+    try let fd=dir(path,n,follow) else {
+      flush();
+      warn("lfind: cannot open directory");
+      diagnostic(n,errno());
+      return 1;
+    }
+    let status=read_names(fd,n,0,0);
+    finish(fd,n);
+    return status;
+  }
+
+  proc inspect(n) {
+    try meta(path,n,follow,info) else {
+      let reason=errno();
+      # A missing link target can still be classified as a link.
+      if follow!=0 && (reason==2 || reason==20) {
+        try meta(path,n,0,info) else {
+          flush();
+          warn("lfind: missing path");
+          diagnostic(n,errno());
+          return 1;
+        }
+        if bit(info[0],61440)==40960 { return 0; }
+      }
+      if reason==40 {
+        flush();
+        warn("lfind: symlink cycle or link limit");
+      } else {
+        flush();
+        warn("lfind: cannot inspect path");
+      }
+      diagnostic(n,reason);
+      return 1;
+    }
+    return 0;
+  }
+
+  proc ancestor(depth) {
+    var i=0;
+    while i<depth {
+      if inodes[i]==info[6] && majors[i]==info[7] && minors[i]==info[8] { return 1; }
+      i=i+1;
+    }
+    return 0;
+  }
+
+  # Save an entire unvisited subtree. All jobs share the original
+  # root identity. At depth two also restore the immediate parent.
+  proc defer_entry(n,depth,tag) {
+    let i=deferred;
+    let pos=cuts[i];
+    copybytes(item,pos,path,0,n);
+    cuts[i+1]=pos+n;
+    components[i]=component;
+    levels[i]=depth;
+    hints[i]=tag;
+    saved_inodes[i]=inodes[1];
+    saved_majors[i]=majors[1];
+    saved_minors[i]=minors[1];
+    deferred=i+1;
+    return 0;
+  }
+
+  # Return one if a frame with pending children was pushed.
+  proc visit(depth,n,tag) {
+    if n>4095 { flush(); warn("lfind: path exceeds 4095 bytes"); failed=1; return 0; }
+    # DT_REG and DT_LNK cannot add a child frame in physical mode.
+    if tag==8 || tag==10 {
+      if depth>=minimum { evaluate(n,n,tag*4096); }
+      return 0;
+    }
+    if staging!=0 && (depth==2 || tag!=4 || staging==2) { return defer_entry(n,depth,tag); }
+    var end=n;
+    while end>1 && path[end-1]==47 { end=end-1; }
+    var opened=-1;
+    if follow==0 && needs_size==0 && depth<maximum && depth<len(floor) && (depth==0 || tag==4) {
+      opened=prepare(end,depth);
+    }
+    if staging!=0 && opened<0 { return defer_entry(n,depth,tag); }
+    if opened<0 && inspect(end)!=0 { failed=1; return 0; }
+    let kind=bit(info[0],61440);
+    if n>end && kind!=16384 && kind!=40960 {
+      flush();
+      warn("lfind: trailing slash requires directory");
+      diagnostic(n,0);
+      failed=1;
+      return 0;
+    }
+    if kind==16384 && ancestor(depth)!=0 {
+      if opened>=0 { finish(opened,end); }
+      flush();
+      warn("lfind: directory cycle");
+      diagnostic(n,0);
+      failed=1;
+      return 0;
+    }
+    let begin=top;
+    if staging!=0 && kind==16384 {
+      # A large reported size can skip the probe. Bound the actual
+      # records independently since directory sizes are only hints.
+      let prior=live;
+      var status=2;
+      if info[4]<=4096 { status=read_names(opened,end,1,1); }
+      finish(opened,end);
+      if status==2 {
+        # No result from this directory has been emitted. Discard only
+        # its tentative children and queue this and later subtrees whole.
+        top=begin;
+        live=prior;
+        staging=2;
+        return defer_entry(n,depth,tag);
+      }
+      if status!=0 { failed=1; }
+    }
+    if depth>=minimum { evaluate(n,end,kind); }
+    if kind!=16384 || depth>=maximum { return 0; }
+    if depth>=len(floor) { flush(); warn("lfind: directory depth limit"); failed=1; return 0; }
+    inodes[depth]=info[6];
+    majors[depth]=info[7];
+    minors[depth]=info[8];
+    widths[depth]=n;
+    floor[depth]=begin;
+    if staging==0 && children(end,opened,depth)!=0 { failed=1; }
+    if top>floor[depth] { return 1; }
+    return 0;
+  }
+
+  # Transfer one complete unvisited directory to any available worker.
+  # The final component offset and every ancestor identity travel with it.
+  # At depth six the complete packet needs at most 4255 bytes.
+  # Keep high-bit inode values local to avoid a signed conversion.
+  proc give(depth,n) {
+    if depth>6 || depth>=maximum || n>4095 { return 0; }
+    store64(packet,0,u64(depth));
+    store64(packet,8,u64(component));
+    var i=0;
+    while i<depth {
+      let p=16+i*24;
+      if inodes[i]<0 { return 0; }
+      store64(packet,p,u64(inodes[i]));
+      store64(packet,p+8,u64(majors[i]));
+      store64(packet,p+16,u64(minors[i]));
+      i=i+1;
+    }
+    let start=16+24*depth;
+    copybytes(packet,start,path,0,n);
+    return offer(packet,start+n);
+  }
+
+  # A resumed subtree stops at its own frame, before the saved
+  # ancestors. Older frames may belong to a different deferred job.
+  proc walk(start) {
+    var depth=start;
+    while depth>=start {
+      let parent=depth-1;
+      if top==floor[parent] {
+        release(parent);
+        depth=parent;
+      } else {
+        let end=top;
+        let base=floor[parent];
+        top=rfindbyte(pending,base,end-base,0);
+        let size=end-top-1;
+        live=live-1;
+        var tag=0;
+        if live<len(kinds) { tag=kinds[live]; }
+        var width=widths[parent];
+        if path[width-1]!=47 {
+          path[width]=47;
+          width=width+1;
+        }
+        component=width;
+        copybytes(path,width,pending,top+1,size);
+        if tag!=4 || share==0 || top==base || give(depth,width+size)==0 {
+          if visit(depth,width+size,tag)!=0 { depth=depth+1; }
+        }
+      }
+    }
+    return 0;
+  }
+
+  # Expand small directory listings when the root offers at most two
+  # entries per requested worker. Aim for eight subtrees per process.
+  # Preserve the original fanout if a probe exceeded its limits.
+  proc deepen(branches) {
+    cuts[0]=0;
+    staging=1;
+    walk(1);
+    var budget=(deferred+7)/8;
+    if staging==2 && budget<branches { budget=branches; }
+    staging=0;
+    if budget>deferred { budget=deferred; }
+    if budget>jobs { budget=jobs; }
+    # New subtrees remain available after the initial partition.
+    if budget>8 { budget=8; }
+    return budget;
+  }
+
+  proc plan() {
+    if jobs==1 || live>len(kinds) || follow!=0 || needs_size!=0 { return 1; }
+    var i=0;
+    var branches=0;
+    while i<live {
+      if kinds[i]==4 { branches=branches+1; }
+      i=i+1;
+    }
+    if branches>0 && live<=jobs*2 && maximum>2 { return deepen(branches); }
+    if branches<4 { return 1; }
+    cuts[live]=top;
+    while i>0 {
+      i=i-1;
+      cuts[i]=rfindbyte(pending,0,cuts[i+1],0);
+    }
+    if jobs<branches { return jobs; }
+    return branches;
+  }
+
+  # Divide by the actual group width, including a short launch. Each
+  # worker gets either a slice of saved paths or a slice of root names.
+  proc assigned(index,width) {
+    if deferred>0 {
+      var i=deferred*index/width;
+      let end=deferred*(index+1)/width;
+      while i<end {
+        let pos=cuts[i];
+        let n=cuts[i+1]-pos;
+        copybytes(path,0,item,pos,n);
+        component=components[i];
+        inodes[1]=saved_inodes[i];
+        majors[1]=saved_majors[i];
+        minors[1]=saved_minors[i];
+        let depth=levels[i];
+        if visit(depth,n,hints[i])!=0 { walk(depth+1); }
+        i=i+1;
+      }
+      return 0;
+    }
+    let low=live*index/width;
+    let high=live*(index+1)/width;
+    floor[0]=cuts[low];
+    top=cuts[high];
+    live=high;
+    walk(1);
+    return 0;
+  }
+
+  # A poll handles one complete directory. Resume from the saved chain,
+  # never from another worker's descriptors or pending name stack.
+  proc resume(amount) {
+    if amount<16 { fail("lfind: truncated work packet"); }
+    let depth=i64(load64(packet,0));
+    component=i64(load64(packet,8));
+    if depth<2 || depth>6 { fail("lfind: invalid work depth"); }
+    let start=16+24*depth;
+    let n=amount-start;
+    if n>4095 || component<1 || component>=n { fail("lfind: invalid work path"); }
+    var i=0;
+    while i<depth {
+      let p=16+i*24;
+      inodes[i]=i64(load64(packet,p));
+      majors[i]=i64(load64(packet,p+8));
+      minors[i]=i64(load64(packet,p+16));
+      i=i+1;
+    }
+    copybytes(path,0,packet,start,n);
+    if visit(depth,n,4)!=0 { walk(depth+1); }
+    return 0;
+  }
+
+  proc branch(index,width) {
+    if width>1 && deferred>0 { share=1; }
+    assigned(index,width);
+    if share!=0 {
+      top=0;
+      live=0;
+      var amount=poll(packet);
+      while amount!=0 {
+        resume(amount);
+        amount=poll(packet);
+      }
+    }
+    flush();
+    return failed;
+  }
+
+  proc main() {
+    if arguments()!=0 { return 0; }
+    var i=roots;
+    var end=stop;
+    if roots==stop { end=i+1; }
+    while i<end {
+      var n=1;
+      if roots==stop { path[0]=46; }
+      else { n=arg(i,path); }
+      if n==0 {
+        flush();
+        warn("lfind: empty root path");
+        failed=1;
+      } else {
+        component=0;
+        if visit(0,n,0)!=0 {
+          deferred=0;
+          let limit_jobs=plan();
+          var result=-1;
+          if limit_jobs==0 { result=0; }
+          if limit_jobs>1 {
+            flush();
+            if deferred>0 { result=pool(limit_jobs,branch); }
+            else { result=workers(limit_jobs,branch); }
+          }
+          if result<0 && deferred>0 { result=branch(0,1); }
+          if result<0 {
+            walk(1);
+          } else {
+            if result!=0 { failed=1; }
+            release(0);
+            top=0;
+            live=0;
+          }
+        }
+      }
+      i=i+1;
+    }
+    flush();
+    return failed;
+  }
+}

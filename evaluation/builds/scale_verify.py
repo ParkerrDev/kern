@@ -6,8 +6,8 @@ import re
 
 from evaluation.stats import load, require
 from evaluation.stats.timings import ratios
-from . import replay
-from . import ROOT, sha
+from . import archive, replay
+from . import sha, source
 from . import scale as s
 
 CAPACITY = {
@@ -38,7 +38,7 @@ def inputs(data, workloads):
     library = data["library"]
     artifact(library)
     require(re.fullmatch(r"libanyhow-[a-f0-9]+\.rlib", library["name"]), "library name")
-    require(data["sources"] == {a: s.describe((ROOT/f"utilities/{a}.kn").read_bytes()) for a in s.APPS},
+    require(data["sources"] == {a: s.describe(archive.recorded_input(source(a))) for a in s.APPS},
             "utility source changed")
     jobs = workloads(library["name"])
     require(data["jobs"] == jobs and set(data["images"]) == set(jobs), "workload mismatch")

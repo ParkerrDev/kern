@@ -89,6 +89,7 @@ def check_samples(side):
 
 GROUP_SOURCES = {"src/task_workers.s", "utilities/lgrep.kn", "native/task/workers-x86_64.s"}
 GROUP_ARCHIVE = p.ROOT/"evaluation/blood/archive/groups"
+POOL_ARCHIVE = GROUP_ARCHIVE.parent/"pool"
 
 
 @cache
@@ -174,15 +175,20 @@ def check_header(h, ordered=False, revision=None):
         source = p.ROOT/name
         if name == "src/task_workers.s" and ordered and revision not in POOL_COMPILERS:
             source = PRIOR/source.name
-        if name == "utilities/lfind.kn" and revision == "frontier":
-            source = PRIOR/source.name
-        if name == "utilities/lfind.kn" and revision not in ("frontier", *POOL_COMPILERS):
-            source = INITIAL_WALK if revision == 'frontier-initial' else ROOT_WALK
+        if name == "utilities/lfind.kn":
+            if revision in POOL_COMPILERS:
+                source = POOL_ARCHIVE/source.name
+            elif revision == "frontier":
+                source = PRIOR/source.name
+            else:
+                source = INITIAL_WALK if revision == 'frontier-initial' else ROOT_WALK
+        if ordered and name == "utilities/lgrep.kn":
+            source = POOL_ARCHIVE/source.name
         if ordered and revision is None and name == "native/task/workers-x86_64.s":
             source = GROUP_ARCHIVE.parent/"ordered"/source.name
         if not ordered and name in GROUP_SOURCES:
             source = GROUP_ARCHIVE/source.name
-        if revision in ("pool","slices","maps","decimal","fields","seek","gather","probe","lanes","owed","radix","lex","bits","order","edges","names") and name.startswith(("src/", "native/")):
+        if revision in POOL_COMPILERS and name.startswith(("src/", "native/")):
             actual = historical_assembly(revision)[name]
         else:
             actual = p.digest(source)

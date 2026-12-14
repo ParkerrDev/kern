@@ -127,7 +127,7 @@ On the library tree, work sharing reduced elapsed time by 23.1% and raised total
 | Flat | 2.23 | 2.15 | 0.863 [0.804, 0.921] | 5.88 | 4.60 | 0.743 [0.713, 0.774] |
 | Broad | 3.07 | 3.07 | 1.008 [0.955, 1.071] | 18.35 | 18.48 | 1.017 [0.980, 1.056] |
 
-The [pair runner](../evaluation/blood/sharing.py) compiles the [previous source](../evaluation/blood/archive/frontier/lfind.kn) and [current source](../utilities/lfind.kn) with the same optimized compiler. Each image must match its own archived utility executable. This measures the combined change in worker limit and transfers. The [six trees](#comparing-the-two-walkers) range from the 3,725-file library to synthetic skewed, flat and broad layouts.
+The [pair runner](../evaluation/blood/sharing.py) compiles the [previous source](../evaluation/blood/archive/frontier/lfind.kn) and [pool source](../evaluation/blood/archive/pool/lfind.kn) with the same optimized compiler. Each image must match its own archived utility executable. This measures the combined change in worker limit and transfers. The [six trees](#comparing-the-two-walkers) range from the 3,725-file library to synthetic skewed, flat and broad layouts.
 
 The [396 launches](../bench/traversal-pool.json) use three warmup pairs and 30 timed pairs per tree. Seed 893433 shuffles both tree order and the order within each pair. Every launch checks the exit status and sorted path multiset. Times include launch, pipe draining and exit. Milliseconds are medians. Ratios compare new to old using paired geometric means with simultaneous 95% intervals across all 12 comparisons. The comparison runs directly on the host. The utility experiment above uses a sandbox, so compare times within each experiment.
 
