@@ -1,4 +1,5 @@
-"""UTF-8 validation of byte slices in tasks, on both targets.
+"""UTF-8 validation of byte slices in tasks, on both targets, and the
+Unicode case tables and character properties in text/.
 
 The reference is Python's strict UTF-8 decoder: the result of
 utf8(b,start,n) must equal start plus the position of the first byte the
@@ -55,6 +56,56 @@ BOUNDS = """task {
     if argc()==2 { number(1,utf8(data,-1,1)); }
     if argc()==3 { number(1,utf8(data,1,8)); }
     if argc()==4 { number(1,utf8(data,9,0)); }
+    return 0;
+  }
+}
+"""
+
+PROPS = ("alphabetic", "lowercase", "uppercase", "white_space", "numeric")
+
+# Code points with each property in the Unicode 17.0.0 data files.
+PROP_COUNTS = {"alphabetic": 147421, "lowercase": 2595, "uppercase": 2006,
+               "white_space": 25, "numeric": 1924}
+
+WHITE_SPACE = set(range(9, 14)) | {32, 133, 160, 5760} | set(range(8192, 8203)) | {
+    8232, 8233, 8239, 8287, 12288}
+
+# Members through Other_Alphabetic, Other_Lowercase and Other_Uppercase,
+# and titlecase letters, which are neither lowercase nor uppercase.
+PROP_FACTS = [
+    ("alphabetic", 0x345, True), ("alphabetic", 0xE31, True), ("alphabetic", 0x2160, True),
+    ("alphabetic", 0x24B6, True), ("alphabetic", 0x300, False), ("alphabetic", 0x5F, False),
+    ("lowercase", 0xAA, True), ("lowercase", 0x345, True), ("lowercase", 0x2170, True),
+    ("lowercase", 0x1C5, False), ("lowercase", 0x295, False),
+    ("uppercase", 0x2160, True), ("uppercase", 0x24B6, True), ("uppercase", 0x1F130, True),
+    ("uppercase", 0x1C5, False), ("numeric", 0x2160, True), ("numeric", 0xBD, True),
+    ("numeric", 0x11DE0, True), ("white_space", 0x200B, False), ("white_space", 0x180E, False),
+]
+
+# Prints each run of code points with property PROP as "first last".
+DUMP = """task {
+  buf out[1048576];
+  proc main() {
+    var o=0;
+    var c=0;
+    var inside=0;
+    while c<=1114112 {
+      var now=0;
+      if c<1114112 && is_PROP(c) { now=1; }
+      if now!=inside {
+        if now==1 {
+          o=putnum(out,o,c);
+          out[o]=32;
+        } else {
+          o=putnum(out,o,c-1);
+          out[o]=10;
+        }
+        o=o+1;
+        inside=now;
+      }
+      c=c+1;
+    }
+    write(1,out,0,o);
     return 0;
   }
 }
@@ -194,6 +245,51 @@ task {
         result = subprocess.run([sys.executable, "-B", ROOT / "text/case.py", *files],
                                 capture_output=True, check=True)
         self.assertEqual(result.stdout, (ROOT / "text/case.kn").read_bytes())
+
+    def test_props_match_unicode(self):
+        sets = {}
+        for target, compiler, runner in TARGETS:
+            with self.subTest(target=target), tempfile.TemporaryDirectory() as tmp:
+                for name in PROPS:
+                    source = (ROOT / f"text/props/{name}.kn").read_text() + DUMP.replace("PROP", name)
+                    program = build(compiler, target, source, Path(tmp), name)
+                    result = subprocess.run(runner + [program], capture_output=True, timeout=300)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    found = set()
+                    for line in result.stdout.decode().splitlines():
+                        first, last = map(int, line.split())
+                        found.update(range(first, last + 1))
+                    if name in sets:
+                        self.assertEqual(found, sets[name], name)
+                    sets[name] = found
+        for name, count in PROP_COUNTS.items():
+            self.assertEqual(len(sets[name]), count, name)
+        self.assertEqual(sets["white_space"], WHITE_SPACE)
+        # Python 3.14 has Unicode 16.0. Unicode 17.0 adds these numbers and
+        # makes U+0295 a Lo letter instead of Ll.
+        numeric_17 = set(range(0x11DE0, 0x11DEA)) | set(range(0x16FF4, 0x16FF7))
+        self.assertIn(unicodedata.unidata_version, ("16.0.0", "17.0.0"))
+        newer = unicodedata.unidata_version == "16.0.0"
+        categories = [unicodedata.category(chr(c)) for c in range(0x110000)]
+        numeric = {c for c, cat in enumerate(categories) if cat in ("Nd", "Nl", "No")}
+        self.assertEqual(sets["numeric"], numeric | numeric_17 if newer else numeric)
+        letters = {c for c, cat in enumerate(categories) if cat[0] == "L" or cat == "Nl"}
+        self.assertLessEqual(letters, sets["alphabetic"])
+        self.assertLessEqual({c for c, cat in enumerate(categories) if cat == "Lu"}, sets["uppercase"])
+        small = {c for c, cat in enumerate(categories) if cat == "Ll"} - ({0x295} if newer else set())
+        self.assertLessEqual(small, sets["lowercase"])
+        for name, code, want in PROP_FACTS:
+            self.assertEqual(code in sets[name], want, (name, hex(code)))
+
+    def test_props_regenerate(self):
+        folder = os.environ.get("KERN_UCD")
+        if not folder:
+            self.skipTest("set KERN_UCD to a folder with the Unicode 17.0.0 data files")
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run([sys.executable, "-B", ROOT / "text/props.py", folder, tmp], check=True)
+            for name in PROPS:
+                self.assertEqual((Path(tmp) / f"{name}.kn").read_bytes(),
+                                 (ROOT / f"text/props/{name}.kn").read_bytes(), name)
 
 
 if __name__ == "__main__":

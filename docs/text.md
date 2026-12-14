@@ -80,6 +80,29 @@ build/case | head -3
 
 The first line is `65:65/97`: `A` uppercases to itself and lowercases to `a`.
 
+## Character properties
+
+Each file in [`text/props`](../text/props) holds one Unicode 17.0.0 property as one pure function of a code point. Append the files a program uses before it, and call the functions from pure code or a task.
+
+| File | Function | True for |
+| --- | --- | --- |
+| `alphabetic.kn` | `is_alphabetic(c)` | the Alphabetic property: letters, letter numbers such as `Ⅳ` and marks such as U+0345 |
+| `lowercase.kn` | `is_lowercase(c)` | the Lowercase property, which includes `ª` and `ⅰ` |
+| `uppercase.kn` | `is_uppercase(c)` | the Uppercase property, which includes `Ⅰ` and `Ⓐ` |
+| `numeric.kn` | `is_numeric(c)` | general categories Nd, Nl and No, so `٣`, `Ⅳ` and `½` |
+| `white_space.kn` | `is_white_space(c)` | the White_Space property: 25 code points |
+
+These are the definitions Rust's `char` methods of the same names use. A character is alphanumeric when `is_alphabetic(c) || is_numeric(c)`. Titlecase letters such as `ǅ` are neither lowercase nor uppercase. Each function is a search over the code points where the property changes, so it compiles to at most 11 comparisons with constants and needs no index proofs. A program must call every helper it includes, so the properties live in separate files.
+
+```sh
+cat text/props/numeric.kn > build/numeric.kn
+echo 'fn main(c) = if is_numeric(c) { 1 } else { 0 }' >> build/numeric.kn
+./kern build build/numeric.kn -o build/numeric
+build/numeric 1633
+```
+
+This prints `1`: U+0661 is the Arabic-Indic digit one. The [test](../tests/text.py) runs every code point through each function on both targets. It checks the count of members, compares `is_numeric` with Python's categories and checks that every letter Python knows has the matching property. Regenerate the files with [`text/props.py`](../text/props.py) from the Unicode data files.
+
 ## Speed
 
 The helper on each target skips blocks of 16 ASCII bytes: SSE2 on x86-64 and NEON on AArch64. A byte at or above 0x80 sends that block through the sequence checks one character at a time. See the [ABI notes](../native/task/abi.md#utf-8-prefixes) and the [tests](../tests/text.py), which compare every one and two byte string, a grid of three and four byte strings and 20,000 random strings with Python's strict decoder on both targets.
