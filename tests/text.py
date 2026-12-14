@@ -9,7 +9,9 @@ import random
 import struct
 import subprocess
 import sys
+import os
 import tempfile
+import unicodedata
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -158,6 +160,40 @@ task {
                     end = prefix(text)
                     want = (0, b"") if end == len(text) else (1, f"{end}\n".encode())
                     self.assertEqual((result.returncode, result.stdout), want, len(text))
+
+    def test_case_tables_match_unicode(self):
+        # Unicode 17.0 added these case pairs. Python 3.14 still has 16.0.
+        pairs = [(0xA7CE, 0xA7CF), (0xA7D2, 0xA7D3), (0xA7D4, 0xA7D5)]
+        pairs += [(0x16EA0 + i, 0x16EBB + i) for i in range(25)]
+        self.assertIn(unicodedata.unidata_version, ("16.0.0", "17.0.0"))
+        newer = unicodedata.unidata_version == "16.0.0"
+        upper = {small: big for big, small in pairs} if newer else {}
+        lower = {big: small for big, small in pairs} if newer else {}
+        lines = []
+        for c in range(0x110000):
+            if 0xD800 <= c < 0xE000:
+                continue
+            u = [upper[c]] if c in upper else [ord(x) for x in chr(c).upper()]
+            l = [lower[c]] if c in lower else [ord(x) for x in chr(c).lower()]
+            if u != [c] or l != [c]:
+                lines.append(f"{c}:{' '.join(map(str, u))}/{' '.join(map(str, l))}")
+        want = "\n".join(lines) + "\n"
+        source = (ROOT / "text/case.kn").read_text() + (ROOT / "text/case_check.kn").read_text()
+        for target, compiler, runner in TARGETS:
+            with self.subTest(target=target), tempfile.TemporaryDirectory() as tmp:
+                program = build(compiler, target, source, Path(tmp), "case")
+                result = subprocess.run(runner + [program], capture_output=True, timeout=300)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.decode(), want)
+
+    def test_case_tables_regenerate(self):
+        folder = os.environ.get("KERN_UCD")
+        if not folder:
+            self.skipTest("set KERN_UCD to a folder with the Unicode 17.0.0 data files")
+        files = [Path(folder) / name for name in ("UnicodeData.txt", "SpecialCasing.txt")]
+        result = subprocess.run([sys.executable, "-B", ROOT / "text/case.py", *files],
+                                capture_output=True, check=True)
+        self.assertEqual(result.stdout, (ROOT / "text/case.kn").read_bytes())
 
 
 if __name__ == "__main__":

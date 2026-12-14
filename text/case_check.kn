@@ -1,0 +1,86 @@
+# Print every code point whose case mapping changes it, using text/case.kn:
+# "c:u1 u2 u3/l1 l2" with each list ending at its last code point.
+task {
+  buf out[65536];
+  var o;
+
+  # Uppercase of c: a code point, or -1-row for a row of upper_more.
+  proc upper(c) {
+    var lo=0;
+    var hi=len(upper_more);
+    while lo<hi {
+      let mid=(lo+hi)/2;
+      if upper_more_code[mid]<c { lo=mid+1; } else { hi=mid; }
+    }
+    if lo<len(upper_more) && upper_more_code[lo]==c { return -1-lo; }
+    lo=0;
+    hi=len(upper_runs);
+    while lo<hi {
+      let mid=(lo+hi)/2;
+      if upper_runs_first[mid]<=c { lo=mid+1; } else { hi=mid; }
+    }
+    if lo==0 { return c; }
+    let r=lo-1;
+    if c<=upper_runs_last[r] && (c-upper_runs_first[r])%upper_runs_step[r]==0 {
+      return c+upper_runs_delta[r];
+    }
+    return c;
+  }
+
+  # Lowercase of c: a code point, or -1-row for a row of lower_more.
+  proc lower(c) {
+    var lo=0;
+    var hi=len(lower_more);
+    while lo<hi {
+      let mid=(lo+hi)/2;
+      if lower_more_code[mid]<c { lo=mid+1; } else { hi=mid; }
+    }
+    if lo<len(lower_more) && lower_more_code[lo]==c { return -1-lo; }
+    lo=0;
+    hi=len(lower_runs);
+    while lo<hi {
+      let mid=(lo+hi)/2;
+      if lower_runs_first[mid]<=c { lo=mid+1; } else { hi=mid; }
+    }
+    if lo==0 { return c; }
+    let r=lo-1;
+    if c<=lower_runs_last[r] && (c-lower_runs_first[r])%lower_runs_step[r]==0 {
+      return c+lower_runs_delta[r];
+    }
+    return c;
+  }
+
+  proc num(x) {
+    o=putnum(out,o,x);
+    return 0;
+  }
+
+  proc list(a,b,c) {
+    num(a);
+    if b!=0 { out[o]=32; o=o+1; num(b); }
+    if c!=0 { out[o]=32; o=o+1; num(c); }
+    return 0;
+  }
+
+  proc main() {
+    var c=0;
+    while c<1114112 {
+      if c<55296 || c>57343 {
+        let u=upper(c);
+        let l=lower(c);
+        if u!=c || l!=c {
+          num(c);
+          out[o]=58; o=o+1;
+          if u<0 { list(upper_more_a[-1-u],upper_more_b[-1-u],upper_more_c[-1-u]); } else { num(u); }
+          out[o]=47; o=o+1;
+          if l<0 { list(lower_more_a[-1-l],lower_more_b[-1-l],lower_more_c[-1-l]); } else { num(l); }
+          out[o]=10; o=o+1;
+          if o>60000 { write(1,out,0,o); o=0; }
+        }
+      }
+      c=c+1;
+    }
+    write(1,out,0,o);
+    return 0;
+  }
+}

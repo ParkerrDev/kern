@@ -61,6 +61,25 @@ Keep many values, such as the text cells of a table column or the strings decode
 
 Each operation takes the buffer, an offset and a byte count, and checks the range before it touches memory.
 
+## Case mapping
+
+[`text/case.kn`](../text/case.kn) holds Unicode 17.0.0 case mapping as four [native tables](language.md#native-integer-tables). Append the declarations before a program that needs them. A task reads them without copying, and a program that uses only uppercase emits no lowercase data.
+
+| Table | Columns | Meaning |
+| --- | --- | --- |
+| `upper_runs`, `lower_runs` | `first last step delta` | Code points `first`, `first+step` and so on through `last` map to the code point plus `delta` |
+| `upper_more`, `lower_more` | `code a b c` | `code` maps to two or three code points, ending at the first 0 |
+
+Both kinds of table are sorted, so a binary search finds a code point in at most nine steps. Check the `_more` table first. A code point in neither table maps to itself. The mapping is the full, unconditional one, so `ß` uppercases to `SS` and `İ` lowercases to `i` followed by U+0307. Language-specific and context-dependent rules, such as Lithuanian dots or a final sigma, are left to the program. [`text/case_check.kn`](../text/case_check.kn) contains `upper` and `lower` procedures to copy. It prints every code point that changes. The [test](../tests/text.py) compares that list with Python's mapping on both targets. Regenerate the tables with [`text/case.py`](../text/case.py) from the Unicode data files.
+
+```sh
+cat text/case.kn text/case_check.kn > build/case.kn
+./kern build build/case.kn --io -o build/case
+build/case | head -3
+```
+
+The first line is `65:65/97`: `A` uppercases to itself and lowercases to `a`.
+
 ## Speed
 
 The helper on each target skips blocks of 16 ASCII bytes: SSE2 on x86-64 and NEON on AArch64. A byte at or above 0x80 sends that block through the sequence checks one character at a time. See the [ABI notes](../native/task/abi.md#utf-8-prefixes) and the [tests](../tests/text.py), which compare every one and two byte string, a grid of three and four byte strings and 20,000 random strings with Python's strict decoder on both targets.
