@@ -38,9 +38,9 @@ SITES = [
     ("src/bindings.s", b"    cmp qword ptr [r12+B_KEEP]", b"    mov rax,r13\n    done\n2:",
      "3b68b855445519c775a5c33264d987910db90aca65bfb7a8c46c75a671a63324"),
     ("src/bindings.s", b"    cmp qword ptr [tok],KEEP", b"    want 59",
-     "a630e4035d03f3840a0e31007ad106047b11cc9360f68f22f98dd338f921ff13"),
+     "60884ac31c3e9a04c96613cf549476333c789c62862bb17e160d6f2d3883f24f"),
     ("src/bindings.s", b".Lwatch:\n    call monitor_context", b"    want 59",
-     "6c657fdcc6980641178aa9b4f4c2128d8c6e66c82521cfb326e1c2d0146fdbe2"),
+     "6e84a956a639baa84fc1dff3e5cceb644f4c79be86abf687dd806499fe4cb688"),
     ("native/aarch64/templates.s", b".macro monitors ", b"op_LOOP:",
      "80e70e1c899257f6843e23112fc1ce447b5270574e7778bd7b60dd4f5ce7ed18"),
 ]

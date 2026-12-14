@@ -6,6 +6,7 @@ from dataclasses import dataclass
 LIMIT = 1 << 63
 MASK = 2 * LIMIT - 1
 MAX_BYTES = 4096
+MAX_LINUX_BYTES = 16384
 MAX_DEPTH = 48
 MAX_ARGS = 8
 CPUS = {62: "x86_64", 183: "aarch64"}
@@ -13,7 +14,7 @@ OPS = {b"bit": "band", b"bor": "bor", b"bxor": "bxor", b"bnot": "bnot"}
 RESERVED = set(b"""fn law never def raw req ens let prove if else true false asm bytes
 fold in inv len keep watch both enum match out""".split())
 IDENT = rb"[a-zA-Z_][a-zA-Z_0-9]*"
-TOKEN = re.compile(rb"[ \t\r\n]*(" + IDENT + rb"|[0-9]+|==|!=|<=|>=|[(){};,=<>+*-])")
+TOKEN = re.compile(rb"[ \t\r\n]*(" + IDENT + rb"|[0-9]+|==|!=|<=|>=|&&|[(){};,=<>+*-])")
 
 
 def require(value, message):
@@ -119,6 +120,7 @@ class Operands:
             value |= ((self.number(4) >> 5) & 65535) << (16*i)
         return value
 
+
 def crc32c(data):
     state = 0xffffffff
     for b in data:
@@ -136,3 +138,15 @@ def envelope(data, names):
     require(crc32c(data[:-4]) == int.from_bytes(data[-4:], "little"), "checksum mismatch")
     require(machine in CPUS and arity == len(names) and entry == 32, "unexpected CPU, arity or entry")
     return CPUS[machine], budget
+
+
+def linux_frame(image, module, cpu):
+    """Extract the direct ELF body up to the entry stub, excluding ARM metadata."""
+    require(176 < len(image) <= MAX_LINUX_BYTES and image[:6] == b"\x7fELF\x02\x01" and
+            CPUS.get(int.from_bytes(image[18:20], "little")) == cpu, "unexpected Linux image")
+    entry = int.from_bytes(image[24:32], "little")
+    trailer = module[8:12] + struct.pack("<I", 176) if cpu == "aarch64" else b""
+    end = entry - len(trailer)
+    require(176 < end <= entry < len(image) and image[end:entry] == trailer,
+            "unexpected Linux entry or metadata")
+    return image[176:end]

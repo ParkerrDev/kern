@@ -125,8 +125,20 @@ class Desktop(unittest.TestCase):
                 result = int(invoke(*prefix, self.out, str(x)).stdout)
                 self.assertEqual(result, (2*x+1-LOW) % (1 << 64) + LOW)
 
+    def test_monitored_release(self):
+        for filename, rule, inputs, answer in (
+                ("sensors", "median", (LOW, HIGH, -7), -7),
+                ("protected", "protected", (HIGH,), HIGH)):
+            self.src = ROOT / f"examples/{filename}.kn"
+            self.spec = ROOT / f"examples/specs/{rule}.kn"
+            for cpu in MACHINES:
+                self.release(f"{cpu}-linux", "--word-proof")
+                prefix = ["qemu-aarch64-static"] if cpu == "aarch64" else []
+                self.assertEqual(int(invoke(*prefix, self.out, *map(str, inputs)).stdout), answer)
+
     def test_unsupported_word_proof_preserves_destination(self):
-        # The replicated storage in the fixture is outside both replay grammars.
+        # Calls are still outside the replay grammar.
+        self.src.write_text("fn identity(x) = x fn main(x) = identity(x)")
         self.release("x86_64-linux", *FLAGS)
         self.out.write_bytes(b"previous")
         for target in ("x86_64-linux", "aarch64-macos", "x86_64-windows"):

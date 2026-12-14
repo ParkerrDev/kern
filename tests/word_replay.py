@@ -150,7 +150,18 @@ class Arithmetic(unittest.TestCase):
         cls.source = cls.spec.read_bytes()
         cls.rule = arithmetic.Specification(cls.source)
         cls.paths = compile_pair(cls.work, EX / "ports/odd-{cpu}.kn", cls.spec, "odd", ())
-        lean_replay.prepare(cls.work, ("WordProof", "WordReplay", "ArithmeticReplay"))
+        lean_replay.prepare(cls.work, proof.ARITHMETIC_MODULES)
+        cls.kept = {}
+        for name, filename in (("median", "sensors"), ("protected", "protected")):
+            rule, source = EX / f"specs/{name}.kn", EX / f"{filename}.kn"
+            modules = compile_pair(cls.work, source, rule, name, ())
+            direct = []
+            for cpu in TARGETS:
+                path = cls.work / f"{name}-{cpu}"
+                subprocess.run([ROOT / "kern-cross", "build", source, "--spec", rule,
+                                "--target", cpu, "-o", path], check=True, timeout=15)
+                direct.append(path)
+            cls.kept[name] = (rule, modules, direct)
 
     def test_published_proofs(self):
         for name, cert in (("odd", "Odd"), ("clamp", "Clamp"), ("between", "Interval")):
@@ -165,6 +176,75 @@ class Arithmetic(unittest.TestCase):
         lean_replay.check(self.work, "Odd", compile_module=True)
         law = (ROOT / "proofs/OddLaw.lean").read_text()
         lean_replay.verify(self.work, law, ["Kern.OddLaw.both"])
+
+    def test_monitored_certificates(self):
+        for name, (spec, modules, direct) in self.kept.items():
+            output = self.work / f"{name.title()}.lean"
+            cli = [*COMMAND, "--spec", spec, "--certificate", output]
+            for path in direct:
+                cli += ["--linux-image", path]
+            result = subprocess.run([*cli, *modules], capture_output=True, timeout=60)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            rows = json.loads(result.stdout)["modules"]
+            for row, path in zip(rows, direct, strict=True):
+                self.assertEqual(row["linux_sha256"], proof.digest(path.read_bytes()))
+            self.assertEqual(output.read_bytes(), (ROOT / "docs/proofs" / output.name).read_bytes())
+
+        lean_replay.check(self.work, "Median", compile_module=True)
+        law = (ROOT / "proofs/SensorLaw.lean").read_text()
+        lean_replay.verify(self.work, law, ["Kern.SensorLaw.sensor", "Kern.SensorLaw.agreement"])
+
+    def test_monitor_mutations(self):
+        spec, modules, direct = self.kept["protected"]
+        source = spec.read_bytes()
+        rule = arithmetic.Specification(source)
+        for module, path, store, failure in zip(
+                modules, direct, (("48894218", "48894210"), ("400001a9", "400000a9")),
+                (("bf42000000", "bf43000000"), ("400880d2", "600880d2")), strict=True):
+            original = module.read_bytes()
+            # A modified voter still has a recognizable prefix and a valid CRC.
+            changed = self.refuse(original, *store)
+            self.reject_trace(changed, source, "matchesImage")
+            # A valid KPM1 proof cannot vouch for a changed Linux failure exit.
+            cpu, program = arithmetic.decode(original, rule.names)
+            frame = proof.linux_frame(path.read_bytes(), original, cpu)
+            self.assertNotEqual(frame, original[32:-8])
+            first, second = map(bytes.fromhex, failure)
+            altered = frame.replace(first, second, 1)
+            self.assertNotEqual(altered, frame)
+            text = arithmetic.certificate(source, rule, [(original, cpu, program)], [altered])
+            with self.assertRaisesRegex(ValueError, "(?s)Lean rejected Certificate.*frame.*is false"):
+                lean_replay.verify(self.work, text, ["checked0", "linux0"])
+        images = [p.read_bytes() for p in modules]
+        for paths in (direct[:1], direct[::-1]):
+            with self.assertRaisesRegex(ValueError, "one Linux image|unexpected Linux image"):
+                proof.verify(source, images, linux_images=[p.read_bytes() for p in paths])
+
+    def test_monitor_operands(self):
+        spec, modules, _ = self.kept["protected"]
+        for module, move, end, slot in zip(
+                modules, ("4889c8", "e00301aa"), (2, 12),
+                (("488d95e0ffffff", "488d95e8ffffff"),
+                 ("820080d2a20f02cb400440a9", "620080d2a20f02cb400440a9")), strict=True):
+            data = module.read_bytes()
+            with self.assertRaisesRegex(ValueError, "protected words outside frame"):
+                arithmetic.decode(self.refuse(data, *slot), [b"x"])
+            # RCX or X1 keeps the second observed word. Returning it after
+            # the final repair is correct in healthy runs only.
+            offset = len(data) - 8 - end
+            altered = bytearray(data[:offset] + bytes.fromhex(move) + data[offset:])
+            altered[16:24] = len(altered).to_bytes(8, "little")
+            self.reject_trace(seal(bytes(altered)), spec.read_bytes(), "omega")
+
+    def test_range_uniqueness(self):
+        # All medians pass these two bounds, but other answers can pass too.
+        _, modules, _ = self.kept["median"]
+        loose = b"spec(a,b,c)=min(a,b)<=out<=max(a,b) && min(a,c)<=out<=max(a,c)"
+        self.reject_trace(modules[0].read_bytes(), loose, "grind")
+        with self.assertRaises(ValueError):
+            arithmetic.Specification(loose + b" && ")
+        with self.assertRaisesRegex(ValueError, "too many output ranges"):
+            arithmetic.Specification(loose + b" && a<=out<=b"*31)
 
     def test_shared_rule_for_distinct_instructions(self):
         paths = compile_pair(self.work, EX / "odd.kn", self.spec, "portable", ())

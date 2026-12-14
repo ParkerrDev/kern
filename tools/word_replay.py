@@ -9,13 +9,13 @@ from pathlib import Path
 
 if __package__:
     from . import arithmetic_replay
-    from .module_replay import (LIMIT, MASK, MAX_BYTES, MAX_DEPTH, CPUS, OPS, X86,
-                                Operands, Reader, envelope, require, signed)
+    from .module_replay import (LIMIT, MASK, MAX_BYTES, MAX_DEPTH, MAX_LINUX_BYTES, CPUS, OPS, X86,
+                                Operands, Reader, envelope, linux_frame, require, signed)
     from .lean_replay import replay
 else:
     import arithmetic_replay
-    from module_replay import (LIMIT, MASK, MAX_BYTES, MAX_DEPTH, CPUS, OPS, X86,
-                               Operands, Reader, envelope, require, signed)
+    from module_replay import (LIMIT, MASK, MAX_BYTES, MAX_DEPTH, MAX_LINUX_BYTES, CPUS, OPS, X86,
+                               Operands, Reader, envelope, linux_frame, require, signed)
     from lean_replay import replay
 
 
@@ -176,7 +176,10 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def verify(source, images, target=None, output=None):
+ARITHMETIC_MODULES = ("WordProof", "WordReplay", "Monitor", "ArithmeticReplay")
+
+
+def verify(source, images, target=None, output=None, *, linux_images=None):
     require(len(source) <= MAX_BYTES and 1 <= len(images) <= 8, "invalid input size or module count")
     # Choose one model for the entire batch before attempting a proof.
     # A failed equivalence or failed kernel check never retries another model.
@@ -187,6 +190,15 @@ def verify(source, images, target=None, output=None):
         spec = arithmetic_replay.Specification(source)
         modules = [(data, *arithmetic_replay.decode(data, spec.names)) for data in images]
     require(target is None or all(cpu == target for _, cpu, _ in modules), "wrong target CPU")
+    frames = None
+    if linux_images is not None:
+        require(len(linux_images) == len(modules), "expected one Linux image per module")
+        frames = [linux_frame(image, data, cpu) for image, (data, cpu, _) in
+                  zip(linux_images, modules, strict=True)]
+        if isinstance(spec, Specification) or not any(p.monitored for _, _, p in modules):
+            require(all(frame == data[32:-8] for frame, (data, _, _) in
+                        zip(frames, modules, strict=True)), "Linux frame differs from the checked module")
+            frames = None
     if isinstance(spec, Specification):
         for i, (_, cpu, term) in enumerate(modules):
             model = witness(spec, term)
@@ -195,19 +207,25 @@ def verify(source, images, target=None, output=None):
         text = certificate(source, spec, modules)
         kernel(text, len(modules))
     else:
-        text = arithmetic_replay.certificate(source, spec, modules)
-        replay(text, ("WordProof", "WordReplay", "ArithmeticReplay"),
-               [f"checked{i}" for i in range(len(modules))])
+        text = arithmetic_replay.certificate(source, spec, modules, frames)
+        theorems = [f"checked{i}" for i in range(len(modules))]
+        if frames is not None:
+            theorems.extend(f"linux{i}" for i in range(len(modules)))
+        replay(text, ARITHMETIC_MODULES, theorems)
     if output is not None:
         with output.open("x", encoding="utf-8") as stream:
             stream.write(text)
+    records = [{"cpu": cpu, "sha256": digest(image)} for image, cpu, _ in modules]
+    if linux_images is not None:
+        for record, image in zip(records, linux_images, strict=True):
+            record["linux_sha256"] = digest(image)
     return {"verified": True, "scope": "KPM1 word function", "spec_sha256": digest(source),
-            "modules": [{"cpu": cpu, "sha256": digest(image)} for image, cpu, _ in modules]}
+            "modules": records}
 
 
-def read(path):
+def read(path, limit=MAX_BYTES):
     with path.open("rb") as stream:
-        return stream.read(MAX_BYTES + 1)
+        return stream.read(limit + 1)
 
 
 def main():
@@ -215,12 +233,18 @@ def main():
     parser.add_argument("modules", type=Path, nargs="+")
     parser.add_argument("--spec", type=Path, required=True)
     parser.add_argument("--target", choices=CPUS.values())
+    parser.add_argument("--linux-image", type=Path, action="append",
+                        help="also check one direct Linux function per module, in module order")
     parser.add_argument("--certificate", type=Path, help="write a new Lean proof file after checking")
     args = parser.parse_args()
     try:
         require(len(args.modules) <= 8, "expected at most eight modules")
+        if args.linux_image:
+            require(len(args.linux_image) == len(args.modules), "expected one Linux image per module")
         report = verify(read(args.spec), [read(path) for path in args.modules],
-                        args.target, args.certificate)
+                        args.target, args.certificate,
+                        linux_images=([read(p, MAX_LINUX_BYTES) for p in args.linux_image]
+                                      if args.linux_image else None))
     except (ValueError, OSError, subprocess.TimeoutExpired) as exc:
         report = {"verified": False, "error": str(exc)}
         if isinstance(exc, Mismatch):

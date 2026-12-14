@@ -950,8 +950,8 @@
         </details>
         <details id="word-replay">
           <summary>Can I check the machine code independently?</summary>
-          <p>Yes. Lean checked five functions against separate rules for every input. One uses assembly and literal bytes to compute an odd number. The proof shows that no intermediate result overflows, even at the signed limits.</p>
-          <p>The function bytes matched 30 archived Linux, macOS and Windows executables across x86-64 and ARM64. The proofs assume the instruction meanings and calling convention. They exclude the host code and operating system.</p>
+          <p>Yes. Lean checked seven examples for every input. In the sensor example, if two of three readings agree, the program returns their value even when one stored copy is wrong at each read. The copies must stay stable during each vote.</p>
+          <p>Six of the examples matched the function bytes in 36 archived Linux, macOS and Windows executables across x86-64 and ARM64. The proofs assume the instruction meanings and calling convention. They exclude the host code and operating system.</p>
           <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/word-replay.md">Replay the proofs<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details id="word-laws">

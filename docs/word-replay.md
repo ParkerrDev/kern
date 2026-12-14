@@ -19,14 +19,18 @@ lean -j1 -t0 -DwarningAsError=true -o build/replay/WordProof.olean proofs/WordPr
 lean -j1 -t0 -DwarningAsError=true -o build/replay/WordReplay.olean proofs/WordReplay.lean
 lean -j1 -t0 -DwarningAsError=true docs/proofs/Mask.lean
 lean -j1 -t0 -DwarningAsError=true docs/proofs/Voter.lean
+lean -j1 -t0 -DwarningAsError=true -o build/replay/Monitor.olean proofs/Monitor.lean
 lean -j1 -t0 -DwarningAsError=true -o build/replay/ArithmeticReplay.olean proofs/ArithmeticReplay.lean
 lean -j1 -t0 -DwarningAsError=true docs/proofs/Clamp.lean
 lean -j1 -t0 -DwarningAsError=true docs/proofs/Interval.lean
 lean -j1 -t0 -DwarningAsError=true -o build/replay/Odd.olean docs/proofs/Odd.lean
 lean -j1 -t0 -DwarningAsError=true proofs/OddLaw.lean
+lean -j1 -t0 -DwarningAsError=true docs/proofs/Protected.lean
+lean -j1 -t0 -DwarningAsError=true -o build/replay/Median.olean docs/proofs/Median.lean
+lean -j1 -t0 -DwarningAsError=true proofs/SensorLaw.lean
 ```
 
-The [selector](proofs/Mask.lean), [voter](proofs/Voter.lean), [clamp](proofs/Clamp.lean), [interval](proofs/Interval.lean) and [odd number](proofs/Odd.lean) certificates each contain the specification bytes and two complete modules. The theorem `checked0` covers x86-64 and `checked1` covers AArch64. Lean prints the axioms used by each theorem. The checked files use `propext`, `Classical.choice` and `Quot.sound`.
+The [selector](proofs/Mask.lean), [voter](proofs/Voter.lean), [clamp](proofs/Clamp.lean), [interval](proofs/Interval.lean) [odd number](proofs/Odd.lean), [protected identity](proofs/Protected.lean) and [median](proofs/Median.lean) certificates each contain the specification bytes and two complete modules. The theorem `checked0` covers x86-64 and `checked1` covers AArch64. Lean prints the axioms used by each theorem. The checked files use `propext`, `Classical.choice` and `Quot.sound`.
 
 ## Check your own module
 
@@ -54,7 +58,7 @@ python3 -B -m native.desktop.build examples/mask.kn --word-proof \
 ./build/selector 43 40 1
 ```
 
-The output is `41`. On Linux the builder compares the complete function before the ELF entry stub with the proved module body. On macOS and Windows the builder requires the complete module to appear exactly once in the linked executable. Failure preserves any existing destination.
+The output is `41`. On Linux the builder checks the function before the ELF entry stub. For a function with a vote or watch it checks a separate encoding of the same operations because the failure paths differ. Otherwise it requires the proved module body verbatim. On macOS and Windows the builder requires the complete module to appear exactly once in the linked executable. Failure preserves any existing destination.
 
 ## Signed arithmetic and branches
 
@@ -77,13 +81,52 @@ The [decoder](../tools/arithmetic_replay.py) proposes a structured program. [Lea
 
 The proof checks every input and arbitrary initial accumulator and operand registers. A local must be written before it can be loaded. Each push must fit, every restore needs a saved value and the final stack must be empty. On every executed path, every arithmetic result must fit the signed range. A test raises a cap by one so that `y+1-1` overflows only at the largest input. The final answer would still equal `y` under wrapping arithmetic. Lean rejects the addition on both CPUs.
 
+## Protected reads
+
+The [sensor function](../examples/sensors.kn) takes three signed readings. Its [rule](../examples/specs/median.kn) gives the interval between each pair. Only the median lies in all three intervals. Lean must show that no second signed word satisfies the same bounds. Dropping the last pair allows every answer from 1 to 2 on inputs 1, 2, 3. The checker rejects that weaker rule.
+
+```kern
+spec(a,b,c) =
+  min(a,b) <= out <= max(a,b) &&
+  min(a,c) <= out <= max(a,c) &&
+  min(b,c) <= out <= max(b,c)
+```
+
+[SensorLaw.lean](../proofs/SensorLaw.lean) proves that any two readings inside a closed interval keep the answer inside it. When they agree, their value is the only possible answer. The third reading can be any signed word. Independently, one stored copy may be wrong at each protected read.
+
+```sh
+make cross
+for cpu in x86_64 aarch64
+do
+  ./kern-cross build examples/sensors.kn --target "$cpu" \
+    --spec examples/specs/median.kn --module -o "build/median-$cpu.kpm"
+  ./kern-cross build examples/sensors.kn --target "$cpu" \
+    --spec examples/specs/median.kn -o "build/median-$cpu"
+done
+python3 -B -m tools.word_replay --spec examples/specs/median.kn \
+  --linux-image build/median-x86_64 --linux-image build/median-aarch64 \
+  --certificate build/MedianProof.lean build/median-x86_64.kpm build/median-aarch64.kpm
+cmp build/MedianProof.lean docs/proofs/Median.lean
+```
+
+Pass one `--linux-image` per module in the same order. For the median and [four-copy identity](../examples/protected.kn), `linux0` and `linux1` require the direct Linux function bytes and the certified module to encode the same program. A failing vote reports 66. A failed `watch` reports 67. The module branches to its host continuation, while the Linux version requests process exit. The proof checks both encodings and their different jump distances.
+
+[Monitor.lean](../proofs/Monitor.lean) uses the same action list for voting and encoding the instructions. A successful read must restore all copies. The second operand register may still contain the damaged word. The proof follows the rest of the computation for every possible value of that register.
+
+| Storage | Required agreement | If exactly two copies are wrong |
+| --- | --- | --- |
+| `keep` | Two of three | Matching errors win. Three different words stop the program. |
+| `keep[4]` | Three of four | The vote stops, including when both wrong words agree. |
+
+The function proofs assume at most one wrong copy per read, a stable snapshot during the vote and reliable repair stores. A fresh fault can affect a different word on the next read. The refusal and matching-error theorems describe individual votes outside that assumption.
+
 ## What qualifies
 
-- A batch contains one or more modules for one specification and one instruction model. Each KPM1 module has one function starting at byte 32. Calls, loops, tasks, replicated storage, arbitrary jumps and unrestricted assembly fall outside both models.
+- A batch contains one or more modules for one specification and one instruction model. Each KPM1 module has one function starting at byte 32. Calls, loops, tasks, arbitrary jumps and unrestricted assembly fall outside both models.
 - The bitwise model accepts arguments, signed literals, `bit`, `bor`, `bxor` and `bnot` in straight-line expressions. It recognizes the short x86-64 identity function too.
-- The signed model accepts the encodings in [ArithmeticReplay.lean](../proofs/ArithmeticReplay.lean) for argument loads, up to 64 local slots initialized in order, signed comparisons, conditional min and max, structured forward branches, negation, addition, subtraction, multiplication, doubling, increment and decrement. Other compiler optimizations may produce unsupported encodings.
-- Use `spec(a,b)=out==EXPRESSION` with distinct ASCII names and canonical signed decimal literals. Signed rules also allow a block with up to 64 initial `let` bindings, parentheses, unary minus, `+`, `-`, `*`, `if` with a single comparison, `clamp(x,lo,hi)` with proven ordered bounds and `int(a<=b<=c)`. The checker matches tokens, scope and operator precedence. Specification arithmetic uses mathematical integers. Proof automation uses Lean's linear integer arithmetic tactic, so nonlinear identities may need a different proof.
-- Each invocation accepts at most eight modules, eight parameters and 4,096 bytes per input file. Expression and branch nesting are limited to 48 levels. Timeouts and exhausted Lean budgets fail the check. Kern's local bitwise proof path also counts `out` toward its eight-slot limit.
+- The signed model accepts the encodings in [ArithmeticReplay.lean](../proofs/ArithmeticReplay.lean) for argument loads, up to 64 local slots initialized in order, signed comparisons, conditional min and max, median selection, three-copy and four-copy reads, watches, structured forward branches, negation, addition, subtraction, multiplication, doubling, increment and decrement. Other compiler optimizations may produce unsupported encodings.
+- Use `spec(a,b)=out==EXPRESSION` with distinct ASCII names and canonical signed decimal literals. Signed rules also allow a block with up to 64 initial `let` bindings, parentheses, unary minus, `+`, `-`, `*`, `if` with a single comparison, `min`, `max`, `clamp(x,lo,hi)` with proven ordered bounds and `int(a<=b<=c)`. Instead of equality, a signed rule can give one to 32 ranges of the form `lo<=out<=hi` joined by `&&`. The checker matches tokens, scope and operator precedence. Specification arithmetic uses mathematical integers. Proof automation uses Lean's linear integer arithmetic tactic, so nonlinear identities may need a different proof.
+- Each invocation accepts at most eight modules, eight parameters and 4,096 bytes per specification or module. Each optional Linux image may contain up to 16,384 bytes. Expression and branch nesting are limited to 48 levels. Timeouts and exhausted Lean budgets fail the check. Kern's local bitwise proof path also counts `out` toward its eight-slot limit.
 
 ## Bitwise equivalence
 
@@ -97,10 +140,10 @@ The execution theorem starts with arbitrary accumulator and operand registers. A
 
 ## What remains trusted
 
-Both proofs assume the modeled instruction meanings, valid argument and stack storage, and the calling convention. It omits hardware faults, flags, instruction timing, physical addresses, the bridge, startup code, console I/O, linker, loader and OS. The file reader and proof invocation connect a certificate to the files a caller selected. The checksum detects corruption and supplies no publisher identity.
+These proofs assume the modeled instruction meanings, valid argument and stack storage, and the calling convention. They exclude faults outside the protected snapshots, including damage to instructions, registers, unrelated stack cells and addresses. They also exclude a separate model of flags, instruction timing, the bridge, startup code, console I/O, linker, loader and OS. The file reader and proof invocation connect a certificate to the files a caller selected. The checksum detects corruption and supplies no publisher identity.
 
 ## Native evidence
 
-The [recorded desktop run](https://github.com/ParkerrDev/kern/actions/runs/49236151560) executed 17 cases each for the selector and voter, 15 each for the clamp and odd number, and 13 for the interval on each of six native targets. The [receipts](desktop-replay.json) and [hashes](desktop.csv) cover the whole seven-program kit. A later offline replay matched the five certificates to the function bytes in all 30 corresponding executables. The median and Lights programs remain outside this check. This was a check of archived files. The original run predates the independent checker.
+The [recorded desktop run](https://github.com/ParkerrDev/kern/actions/runs/49236151560) executed 17 cases each for the selector and voter, 15 each for the clamp and odd number, and 13 each for the interval and median on each of six native targets. The [receipts](desktop-replay.json) and [hashes](desktop.csv) cover the whole seven-program kit. A later offline replay matched six certificates to the function bytes in all 36 corresponding executables. The six Lights executables use multiple functions and remain outside this check. The four-copy example is separate from the archive. This was a check of archived files. The original run predates the independent checker.
 
-With the unpacked artifact, run `python3 -B -m tools.ports build/recorded --word-proof` from the checkout. The [archive check](../tools/ports.py) verifies all 42 executable digests and all six case files before finishing the proof comparison. See the [download instructions](../native/desktop/README.md#rebuild-the-native-replay). The hosted artifact may expire. The five certificates above remain independently replayable. These public checks do not count as acceptance runs.
+With the unpacked artifact, run `python3 -B -m tools.ports build/recorded --word-proof` from the checkout. The [archive check](../tools/ports.py) verifies all 42 executable digests and all six case files before finishing the proof comparison. See the [download instructions](../native/desktop/README.md#rebuild-the-native-replay). The hosted artifact may expire. The seven certificates above remain independently replayable. These public checks do not count as acceptance runs.

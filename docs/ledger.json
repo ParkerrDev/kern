@@ -871,6 +871,14 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
+          "monitorProof",
+          "sensorProof",
+          "moduleMedian",
+          "moduleProtected",
+          "sensorSource",
+          "sensorRule",
+          "sensorLaws",
+          "protectedRule",
           "cpu",
           "portCode",
           "portLaws",
@@ -912,6 +920,14 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
+          "monitorProof",
+          "sensorProof",
+          "moduleMedian",
+          "moduleProtected",
+          "sensorSource",
+          "sensorRule",
+          "sensorLaws",
+          "protectedRule",
           "cpu",
           "portCode",
           "portLaws",
@@ -953,6 +969,14 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
+          "monitorProof",
+          "sensorProof",
+          "moduleMedian",
+          "moduleProtected",
+          "sensorSource",
+          "sensorRule",
+          "sensorLaws",
+          "protectedRule",
           "cpu",
           "portCode",
           "portLaws",
@@ -994,6 +1018,14 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
+          "monitorProof",
+          "sensorProof",
+          "moduleMedian",
+          "moduleProtected",
+          "sensorSource",
+          "sensorRule",
+          "sensorLaws",
+          "protectedRule",
           "cpu",
           "portCode",
           "portLaws",
@@ -1035,6 +1067,14 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
+          "monitorProof",
+          "sensorProof",
+          "moduleMedian",
+          "moduleProtected",
+          "sensorSource",
+          "sensorRule",
+          "sensorLaws",
+          "protectedRule",
           "cpu",
           "portCode",
           "portLaws",
@@ -1076,6 +1116,14 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
+          "monitorProof",
+          "sensorProof",
+          "moduleMedian",
+          "moduleProtected",
+          "sensorSource",
+          "sensorRule",
+          "sensorLaws",
+          "protectedRule",
           "cpu",
           "portCode",
           "portLaws",
@@ -1117,6 +1165,14 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
+          "monitorProof",
+          "sensorProof",
+          "moduleMedian",
+          "moduleProtected",
+          "sensorSource",
+          "sensorRule",
+          "sensorLaws",
+          "protectedRule",
           "cpu",
           "portCode",
           "portLaws",
@@ -1158,6 +1214,14 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
+          "monitorProof",
+          "sensorProof",
+          "moduleMedian",
+          "moduleProtected",
+          "sensorSource",
+          "sensorRule",
+          "sensorLaws",
+          "protectedRule",
           "cpu",
           "portCode",
           "portLaws",
@@ -1199,6 +1263,14 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
+          "monitorProof",
+          "sensorProof",
+          "moduleMedian",
+          "moduleProtected",
+          "sensorSource",
+          "sensorRule",
+          "sensorLaws",
+          "protectedRule",
           "cpu",
           "portCode",
           "portLaws",
@@ -2494,7 +2566,15 @@
           "tableRepairModel",
           "quorum",
           "quorumTests",
-          "quorumExample"
+          "quorumExample",
+          "monitorProof",
+          "sensorProof",
+          "moduleMedian",
+          "moduleProtected",
+          "sensorSource",
+          "sensorRule",
+          "sensorLaws",
+          "protectedRule"
         ]
       },
       {
@@ -2535,6 +2615,14 @@
         "status": "BLOCKED",
         "evidence": "arm",
         "related": [
+          "monitorProof",
+          "sensorProof",
+          "moduleMedian",
+          "moduleProtected",
+          "sensorSource",
+          "sensorRule",
+          "sensorLaws",
+          "protectedRule",
           "cpu",
           "portCode",
           "portLaws",
@@ -2739,7 +2827,15 @@
           "tableRepairModel",
           "quorum",
           "quorumTests",
-          "quorumExample"
+          "quorumExample",
+          "monitorProof",
+          "sensorProof",
+          "moduleMedian",
+          "moduleProtected",
+          "sensorSource",
+          "sensorRule",
+          "sensorLaws",
+          "protectedRule"
         ]
       },
       {
@@ -6149,6 +6245,14 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
+          "monitorProof",
+          "sensorProof",
+          "moduleMedian",
+          "moduleProtected",
+          "sensorSource",
+          "sensorRule",
+          "sensorLaws",
+          "protectedRule",
           "cpu",
           "portCode",
           "portLaws",
@@ -25211,7 +25315,15 @@
           "tableRepairModel",
           "quorum",
           "quorumTests",
-          "quorumExample"
+          "quorumExample",
+          "monitorProof",
+          "sensorProof",
+          "moduleMedian",
+          "moduleProtected",
+          "sensorSource",
+          "sensorRule",
+          "sensorLaws",
+          "protectedRule"
         ],
         "core": false,
         "fixture_digest": null,
@@ -25230,7 +25342,15 @@
           "tableRepairModel",
           "quorum",
           "quorumTests",
-          "quorumExample"
+          "quorumExample",
+          "monitorProof",
+          "sensorProof",
+          "moduleMedian",
+          "moduleProtected",
+          "sensorSource",
+          "sensorRule",
+          "sensorLaws",
+          "protectedRule"
         ],
         "core": false,
         "fixture_digest": null,
@@ -25349,6 +25469,14 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
+          "monitorProof",
+          "sensorProof",
+          "moduleMedian",
+          "moduleProtected",
+          "sensorSource",
+          "sensorRule",
+          "sensorLaws",
+          "protectedRule",
           "cpu",
           "portCode",
           "portLaws",
@@ -25393,6 +25521,14 @@
         "status": "BLOCKED",
         "evidence": "arm",
         "related": [
+          "monitorProof",
+          "sensorProof",
+          "moduleMedian",
+          "moduleProtected",
+          "sensorSource",
+          "sensorRule",
+          "sensorLaws",
+          "protectedRule",
           "cpu",
           "portCode",
           "portLaws",
@@ -25437,6 +25573,14 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
+          "monitorProof",
+          "sensorProof",
+          "moduleMedian",
+          "moduleProtected",
+          "sensorSource",
+          "sensorRule",
+          "sensorLaws",
+          "protectedRule",
           "cpu",
           "portCode",
           "portLaws",
@@ -25481,6 +25625,14 @@
         "status": "BLOCKED",
         "evidence": "arm",
         "related": [
+          "monitorProof",
+          "sensorProof",
+          "moduleMedian",
+          "moduleProtected",
+          "sensorSource",
+          "sensorRule",
+          "sensorLaws",
+          "protectedRule",
           "cpu",
           "portCode",
           "portLaws",
@@ -25525,6 +25677,14 @@
         "status": "NOT_RUN",
         "evidence": "pending",
         "related": [
+          "monitorProof",
+          "sensorProof",
+          "moduleMedian",
+          "moduleProtected",
+          "sensorSource",
+          "sensorRule",
+          "sensorLaws",
+          "protectedRule",
           "cpu",
           "portCode",
           "portLaws",
@@ -25569,6 +25729,14 @@
         "status": "BLOCKED",
         "evidence": "arm",
         "related": [
+          "monitorProof",
+          "sensorProof",
+          "moduleMedian",
+          "moduleProtected",
+          "sensorSource",
+          "sensorRule",
+          "sensorLaws",
+          "protectedRule",
           "cpu",
           "portCode",
           "portLaws",
@@ -26852,7 +27020,15 @@
           "tableRepairModel",
           "quorum",
           "quorumTests",
-          "quorumExample"
+          "quorumExample",
+          "monitorProof",
+          "sensorProof",
+          "moduleMedian",
+          "moduleProtected",
+          "sensorSource",
+          "sensorRule",
+          "sensorLaws",
+          "protectedRule"
         ]
       },
       {
@@ -26868,7 +27044,15 @@
           "tableRepairModel",
           "quorum",
           "quorumTests",
-          "quorumExample"
+          "quorumExample",
+          "monitorProof",
+          "sensorProof",
+          "moduleMedian",
+          "moduleProtected",
+          "sensorSource",
+          "sensorRule",
+          "sensorLaws",
+          "protectedRule"
         ]
       },
       {
@@ -27632,7 +27816,7 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "d2adb58ec4463763a9d062f44fe8eb907b4cf310384f021a657ff2ee5d531f42"
+      "sha256": "50b5254a1b1e0c7d5992b416a8c72cca044b5b8a45317c131a8f046a4546d04a"
     },
     "task": {
       "label": "Task and I/O rules",
@@ -27652,7 +27836,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "b333247557be3bba23edcbe468eb77aba1974fe43ec617e4fe0c736f22a03714"
+      "sha256": "a3c5d41f86571abb843f5c867c1c7eff1494682c4fa23a7f64ea68da3c510e22"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -29377,17 +29561,57 @@
     "moduleReader": {
       "label": "Module layout, operands and specification header",
       "path": "tools/module_replay.py",
-      "sha256": "f89e08cebcabf205d67bec0b525fa6f78f1bca8f50f865eb7c8c47ccfc5b5db3"
+      "sha256": "7d0460f8fc2de336b2a1fb3ac70958787bb4fb327ea091aeb20643022e4e21da"
     },
     "arithmeticCheck": {
       "label": "Forward branches and arithmetic decoder",
       "path": "tools/arithmetic_replay.py",
-      "sha256": "2aa2b190557750d8475e2c8f552d29978c5611fdf926cf8f7d7c5b2ff7d27826"
+      "sha256": "a62fbcc931afdbab341dbd9ffb6e60cbcf984802943e9e924591e1050ea1b983"
     },
     "arithmeticProof": {
       "label": "Signed operations and path bounds in Lean",
       "path": "proofs/ArithmeticReplay.lean",
-      "sha256": "a2858211e77240ad65dd0a28a59a0a7b6427580a2a2dd2053a41b7cb47d39de0"
+      "sha256": "349cce0daeef8d584878d94d03c24f31bc9d006840a882bf4a62f04f1dadd98f"
+    },
+    "monitorProof": {
+      "label": "Protected reads, repair and refusal",
+      "path": "proofs/Monitor.lean",
+      "sha256": "56d445c3dd82cf429cdcb6552c32cdb211fc6024dc31c032e35fbf8ebb81b0ed"
+    },
+    "sensorProof": {
+      "label": "Two readings determine a bound on the answer",
+      "path": "proofs/SensorLaw.lean",
+      "sha256": "350717cc1c7880754a7a449674c09c5ac62d0b7a8e0027fbe709572579892d8f"
+    },
+    "moduleMedian": {
+      "label": "Protected median on both CPUs",
+      "path": "docs/proofs/Median.lean",
+      "sha256": "c96ef4925e6bdf13dfbdb81715a37c6401bf593c196e26890e7d56c371321959"
+    },
+    "moduleProtected": {
+      "label": "Four-copy identity on both CPUs",
+      "path": "docs/proofs/Protected.lean",
+      "sha256": "2226a697b3111a5379de8e535a9d5ab0764018419143715a11a14bd410903fe9"
+    },
+    "sensorSource": {
+      "label": "Protected median program",
+      "path": "examples/sensors.kn",
+      "sha256": "f7a5457c2b978d14ca32d0aedc787de7cce210270c1b48b58dbfe5d21e1a1b44"
+    },
+    "sensorRule": {
+      "label": "Pairwise bounds for the median",
+      "path": "examples/specs/median.kn",
+      "sha256": "cd78a0e57a9120dc62687348a46ebc547547ce0ec94fd9ebb33dc27b1c658f59"
+    },
+    "sensorLaws": {
+      "label": "Sensor quorum, order and exclusion",
+      "path": "examples/sensors.laws.kn",
+      "sha256": "6e0bcbe5f82ece4d393945aa3876ebf0b121c5e1b8f4312cfbd62d97df094690"
+    },
+    "protectedRule": {
+      "label": "Identity under protected reads",
+      "path": "examples/specs/protected.kn",
+      "sha256": "ee6d126c07dcbdd3090e4413a071e712df2caaa70a6af08edb64ca62843d1f54"
     },
     "moduleOdd": {
       "label": "Checked assembly and literal increments on both CPUs",
@@ -29397,7 +29621,7 @@
     "moduleOddLaw": {
       "label": "Odd signed residue for every input",
       "path": "proofs/OddLaw.lean",
-      "sha256": "17cb4b44b52b4b9b21c3494d70c4e77d9b7a699327af20ccb2ab653ed5588451"
+      "sha256": "ad3f8e931e3b5489ae36c02a0e3876a604b4e952fc166d6fe7b9b0147fa74cf3"
     },
     "moduleClamp": {
       "label": "Clamp certificate on both CPUs",
@@ -29412,17 +29636,17 @@
     "moduleCheck": {
       "label": "Independent word module checker",
       "path": "tools/word_replay.py",
-      "sha256": "16d891f7ee796fb3af4759751711d6b55ab85f11c64aafeb81576a816dee54d6"
+      "sha256": "98afa4cfd1cbe1400560f901ad6810d2bb983eddc78df02788ae905c68788f06"
     },
     "moduleCases": {
       "label": "Word module acceptance and rejection tests",
       "path": "tests/word_replay.py",
-      "sha256": "352fd74c616feef6e0c07572ea95641d3046cc2a66e6b812b6c4008c442debed"
+      "sha256": "69483a8577a1c6841b8668c6b7681de0a730b33df17e613a3c308090f0f50890"
     },
     "moduleReport": {
       "label": "Word module replay and assumptions",
       "path": "docs/word-replay.md",
-      "sha256": "9ecf7b30e67d5ec54ffd8ac8dd7eb805e351b63114a633a46e586fd2c07687ff"
+      "sha256": "3cc960be9a6771450e5da09b992bcfe33bacd63141514185af90567116382e76"
     },
     "moduleMask": {
       "label": "Selector certificate on both CPUs",

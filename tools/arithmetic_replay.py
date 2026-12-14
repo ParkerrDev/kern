@@ -29,14 +29,32 @@ class Specification(word.Reader):
                 self.scope.append(name)
                 self.take(b";")
             require(bindings, "expected a local definition")
-        self.take(b"out")
-        self.take(b"==")
-        self.rule = f"(.answer {self.expression()})"
+        self.ranged = self.peek() != b"out"
+        if not self.ranged:
+            self.take()
+            self.take(b"==")
+            self.rule = f"(.answer {self.expression()})"
+        else:
+            self.rule = self.ranges()
         if bindings:
             self.take(b"}")
         require(self.pos == len(self.source), "extra specification input")
         for name, value in reversed(bindings):
             self.rule = f"(.bind {list(name)} {value} {self.rule})"
+
+    def ranges(self):
+        pairs = []
+        while True:
+            low = self.expression()
+            self.take(b"<=")
+            self.take(b"out")
+            self.take(b"<=")
+            high = self.expression()
+            pairs.append(f"({low}, {high})")
+            require(len(pairs) <= 32, "too many output ranges")
+            if self.peek() != b"&&":
+                return "(.ranges [" + ", ".join(pairs) + "])"
+            self.take()
 
     def peek(self):
         match = word.TOKEN.match(self.source, self.pos)
@@ -83,6 +101,13 @@ class Specification(word.Reader):
             no = self.expression(depth)
             self.take(b"}")
             return f"(.choose .{COMPARE[rel]} {left} {right} {yes} {no})"
+        if token in (b"min", b"max"):
+            self.take(b"(")
+            x = self.expression(depth)
+            self.take(b",")
+            y = self.expression(depth)
+            self.take(b")")
+            return f"(.{'min' if token == b'min' else 'max'} {x} {y})"
         require(token in (b"clamp", b"int"), "expected a signed integer expression")
         separator, op = (b",", "clamp") if token == b"clamp" else (b"<=", "between")
         self.take(b"(")
@@ -100,6 +125,8 @@ def instructions(table):
 
 
 X86 = instructions({
+    "595a4889c64839c8480f4ff1480f4cc14839d0480f4fc24839f0480f4cc6": "median",
+    "4883f8017408b84300000041ffe7": "watch",
     "4889c8": "middle",
     "48f7d8": "neg", "4801c0": "twice", "48ffc0": "inc", "48ffc8": "dec",
     "4801c8": "add", "4829c8": "sub", "480fafc1": "mul",
@@ -108,6 +135,8 @@ X86 = instructions({
        for cc, rel in zip("cefd45", COMPARE.values(), strict=True)}
 })
 ARM = instructions({
+    "810bc1a81f0001eb03b0819a00a0819a1f0002eb00d0829a1f0003eb00a0839a": "median",
+    "1f0400f160000054600880d260031fd6": "watch",
     "e00301aa": "middle",
     "e00300cb": "neg", "0000008b": "twice", "00040091": "inc", "000400d1": "dec",
     "0000018b": "add", "000001cb": "sub", "007c019b": "mul",
@@ -120,6 +149,7 @@ ARM = instructions({
 class Decoder(word.Operands):
     def __init__(self, data, cpu, arity):
         super().__init__(data, cpu, arity)
+        self.monitored = False
         self.x = self.layout is word.X86
         self.ops = X86 if self.x else ARM
         if self.x:
@@ -147,6 +177,23 @@ class Decoder(word.Operands):
         require(0 <= index < self.slots, "invalid local slot")
         return f".{'store' if store else 'load'} {index}"
 
+    def vote(self, displacement):
+        # A signature proposes the instruction count. Lean checks all
+        # comparisons, destinations, repair stores and the failure exit.
+        options = (("488b02488b4a084c8b42104839c8750b", 59, "three", 3),
+                   ("488b02488b4a084c8b42104839c8750d", 73, "four", 4)) if self.x else (
+                   ("400440a9430840f9", 56, "three", 3),
+                   ("400440a9431041a9", 84, "four", 4))
+        for signature, size, kind, count in options:
+            if self.data.startswith(bytes.fromhex(signature), self.pos):
+                index = -displacement // 8 - 1
+                require(displacement % 8 == 0 and count-1 <= index < self.slots,
+                        "protected words outside frame")
+                self.monitored = True
+                self.pos += size
+                return f".vote .{kind} {index}"
+        raise ValueError("expected a three or four word vote")
+
     def op(self):
         if self.eat(self.layout.save):
             self.saves += 1
@@ -155,8 +202,11 @@ class Decoder(word.Operands):
             return ".swap"
         for encoding, op in self.ops.items():
             if self.eat(encoding):
+                self.monitored |= op == ".watch"
                 return op
         if self.x:
+            if self.eat(bytes.fromhex("488d95")):
+                return self.vote(self.number(4) - 2**32)
             store = self.eat(bytes.fromhex("488985"))
             if store or self.eat(bytes.fromhex("488b85")):
                 offset = self.number(4)
@@ -175,7 +225,8 @@ class Decoder(word.Operands):
         else:
             require(self.eat(bytes.fromhex("a20f028b")), "expected frame address")
         store = self.eat(bytes.fromhex("400000f9"))
-        require(store or self.eat(bytes.fromhex("400040f9")), "expected load or store")
+        if not store and not self.eat(bytes.fromhex("400040f9")):
+            return self.vote(offset)
         return self.memory(offset, store)
 
     def jump(self):
@@ -214,7 +265,7 @@ def decode(data, names):
     return cpu, program
 
 
-def certificate(source, spec, modules):
+def certificate(source, spec, modules, linux_bodies=None):
     lines = [
         "import ArithmeticReplay", "open Kern.ArithmeticReplay", "open Kern.WordReplay (Bytes)",
         "set_option maxRecDepth 16384", "set_option maxHeartbeats 4000000",
@@ -224,6 +275,10 @@ def certificate(source, spec, modules):
         "attribute [local simp] rule runs pushes step write result eval fits meaningful defined",
         "theorem specification : describes source names rule = true := by decide +kernel",
     ]
+    if any(program.monitored for _, _, program in modules):
+        lines.append("attribute [local simp] replicated Kern.Monitor.read_iff Kern.Monitor.needed")
+    if spec.ranged:
+        lines.append("attribute [local simp] allowed Int.min_def Int.max_def")
     proofs = {}
     n = len(spec.names)
     for i, (image, cpu, program) in enumerate(modules):
@@ -238,8 +293,7 @@ def certificate(source, spec, modules):
                 *(f"  have h{j} := domain {j} (by decide)" for j in range(n)),
                 f"  simp [body{i}] at *",
                 "  all_goals try simp [selectIf]",
-                "  all_goals repeat' split",
-                "  all_goals omega",
+                *(["  all_goals grind"] if spec.ranged else ["  all_goals repeat' split", "  all_goals omega"]),
             ]
         j = proofs[key]
         lines += [
@@ -248,4 +302,12 @@ def certificate(source, spec, modules):
             f"  ⟨by decide +kernel, specification, correct{j}⟩",
             f"#print axioms checked{i}",
         ]
+        if linux_bodies is not None:
+            lines += [
+                f"def linuxBody{i} : Bytes := {list(linux_bodies[i])}",
+                f"theorem linux{i} : LinuxCertified {arch} image{i} linuxBody{i} source names "
+                f"{program.slots} body{j} rule :=",
+                f"  ⟨checked{i}, by decide +kernel⟩",
+                f"#print axioms linux{i}",
+            ]
     return "\n".join(lines) + "\n"

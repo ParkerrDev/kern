@@ -55,15 +55,9 @@ def verify_image(image, expected, linked):
 
 
 def verify_linux_frame(image, module, cpu):
-    # Linux uses a direct ELF launcher. Compare the whole function before
-    # the entry point, including the frame and return. The ARM launcher
-    # has two additional metadata words immediately before its entry.
-    if (len(image) < 176 or image[:6] != b"\x7fELF\x02\x01" or
-            int.from_bytes(image[18:20], "little") != CPUS[cpu]):
-        raise ValueError("unexpected Linux image")
-    entry = int.from_bytes(image[24:32], "little")
-    trailer = module[8:12] + struct.pack("<I", 176) if cpu == "aarch64" else b""
-    if not 176 < entry < len(image) or image[176:entry] != module[32:-8] + trailer:
+    """For functions without failure exits the two bodies must be identical."""
+    from tools.module_replay import linux_frame
+    if linux_frame(image, module, cpu) != module[32:-8]:
         raise ValueError("Linux frame differs from the checked module")
 
 
@@ -77,18 +71,18 @@ def build(source, spec, output, target, flags=(), *, word_proof=False):
         work = Path(tmp)
         exe = work / ("program.exe" if system == "windows" else "program")
         if word_proof:
-            from tools.word_replay import read, verify
+            from tools.word_replay import MAX_LINUX_BYTES, read, verify
             rule = read(spec)
         if system != "linux" or word_proof:
             module, arity, entry = compile_module(work, source, spec, cpu, flags)
-        if word_proof:
-            verify(rule, [module], cpu)
         if system == "linux":
             subprocess.run([ROOT / "kern-cross", "build", source, "--spec", spec, "--target", cpu,
                             *flags, "-o", exe], check=True)
             if word_proof:
-                verify_linux_frame(exe.read_bytes(), module, cpu)
+                verify(rule, [module], cpu, linux_images=[read(exe, MAX_LINUX_BYTES)])
         else:
+            if word_proof:
+                verify(rule, [module], cpu)
             obj = assemble_bridge(work, cpu, system, arity, len(module), entry, False)
             SYSTEMS[system].build(work, cpu, obj, exe, arity)
             verify_image(exe.read_bytes(), module, linked=True)

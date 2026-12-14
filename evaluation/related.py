@@ -356,6 +356,14 @@ GUIDES = {
     "moduleReader": ("Module layout, operands and specification header", "tools/module_replay.py"),
     "arithmeticCheck": ("Forward branches and arithmetic decoder", "tools/arithmetic_replay.py"),
     "arithmeticProof": ("Signed operations and path bounds in Lean", "proofs/ArithmeticReplay.lean"),
+    "monitorProof": ("Protected reads, repair and refusal", "proofs/Monitor.lean"),
+    "sensorProof": ("Two readings determine a bound on the answer", "proofs/SensorLaw.lean"),
+    "moduleMedian": ("Protected median on both CPUs", "docs/proofs/Median.lean"),
+    "moduleProtected": ("Four-copy identity on both CPUs", "docs/proofs/Protected.lean"),
+    "sensorSource": ("Protected median program", "examples/sensors.kn"),
+    "sensorRule": ("Pairwise bounds for the median", "examples/specs/median.kn"),
+    "sensorLaws": ("Sensor quorum, order and exclusion", "examples/sensors.laws.kn"),
+    "protectedRule": ("Identity under protected reads", "examples/specs/protected.kn"),
     "moduleOdd": ("Checked assembly and literal increments on both CPUs", "docs/proofs/Odd.lean"),
     "moduleOddLaw": ("Odd signed residue for every input", "proofs/OddLaw.lean"),
     "moduleClamp": ("Clamp certificate on both CPUs", "docs/proofs/Clamp.lean"),
@@ -554,7 +562,9 @@ LAWS = {
     "Secrets": ("Opaque bearer credentials", (21, 22)),
     "Recovery": ("Record and word recovery", (23, 24)),
 }
-QUORUM = ["quorum", "quorumTests", "quorumExample"]
+MONITORS = ["monitorProof", "sensorProof", "moduleMedian", "moduleProtected",
+            "sensorSource", "sensorRule", "sensorLaws", "protectedRule"]
+QUORUM = ["quorum", "quorumTests", "quorumExample", *MONITORS]
 TABLE_REPAIR = ["tableRepair", "tableRepairModel"]
 POOL_RULES = ["poolModel", "poolTests", "poolExample", "poolCompiler", "poolX86", "poolARM"]
 SLICE_RULES = ["seekModel", "sliceModel", "sliceBounds", "sliceLaws", "sliceTests", "sliceGuard",
@@ -609,7 +619,7 @@ NATURAL_RULES = ["models", "natExample", "natKernel", "natModel", "natModelTests
 LIST_RULES = ["seqExample", "seqParser", "seqTests", "seqModel", "seqReplay", "seqBridge", "seqAudit"]
 PAIR_RUNS = ["pairRace", "pairStudy", "pairSource", "pairModel", "pairTests"]
 ORDER_RULES = ["orderSource", "orderModel", "orderTests", "orderCrosscheck"]
-PORTS = ["cpu", "portCode", "portLaws", "portProof", "portReplay",
+PORTS = [*MONITORS, "cpu", "portCode", "portLaws", "portProof", "portReplay",
          "wordProof", "wordCode", "wordExample", "bitwiseTests", "maskSpec", "maskX86", "maskArm",
          "moduleReader", "arithmeticProof", "arithmeticCheck", "moduleOdd", "moduleOddLaw",
          "moduleClamp", "moduleInterval", "moduleProof", "moduleCheck", "leanReplay", "moduleCases", "moduleReport", "moduleMask", "moduleVoter",

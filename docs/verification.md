@@ -38,6 +38,14 @@ The [replay](../tests/raw_ports.py) compares mnemonic and byte encodings, checks
 
 The [x86-64](../examples/ports/odd-x86_64.kn) and [AArch64](../examples/ports/odd-aarch64.kn) ports use checked assembly to double a normalized input and literal bytes to increment it. The [certificate](proofs/Odd.lean) binds the same instruction model to both modules. [OddLaw.lean](../proofs/OddLaw.lean) proves that the result is the signed residue of `2*x+1` and cannot be even. The [replay tests](../tests/word_replay.py) check the [portable source](../examples/odd.kn) against the same specification and reject an intermediate overflow even when the final answer would agree.
 
+### Protected reads and sensor errors
+
+If any two readings lie between 20 and 25, a third reading of a million cannot push the result above 25. [SensorLaw.lean](../proofs/SensorLaw.lean) proves this for every closed interval and all signed inputs. When two readings agree, the interval can collapse to a single value. The [certificate](proofs/Median.lean) checks the module and direct Linux function bytes on x86-64 and ARM64 against the [three pairwise bounds](../examples/specs/median.kn).
+
+The [sensor](../examples/sensors.kn) stores three copies of the median. [Monitor.lean](../proofs/Monitor.lean) models the voting instructions, branch distances, repair stores and refusal paths. One arbitrary word can be wrong at each protected read. Observations must stay stable during a vote and the repair writes must succeed. With three copies, two equal wrong words can win. The [four-copy example](../examples/protected.kn) protects an integer and a Boolean. Its [certificate](proofs/Protected.lean) checks identity for every signed input under the same one-fault assumption. A separate theorem shows that a vote with exactly two correct copies out of four stops with status 66.
+
+The [replay guide](word-replay.md#protected-reads) describes the instruction assumptions. The [tests](../tests/word_replay.py) alter stores, refusal code, slot addresses, register use and the independent rule. Each change must fail replay.
+
 ### Bitwise instructions
 
 The [word module checker](word-replay.md) can replay a new straight-line word function independently of the compiler. [WordReplay.lean](../proofs/WordReplay.lean) relates each complete KPM1 image to an exact specification. Its `execute` theorem tracks the accumulator, second operand and bounded temporary stack through nested expressions. Its `equal` theorem lifts the finite comparison to all input words. Its `certify` theorem requires the module bytes, specification bytes and equivalence check to agree. The [tests](../tests/word_replay.py) falsify those three obligations separately. The model assumes the instruction meanings and frame convention.

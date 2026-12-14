@@ -10,7 +10,7 @@ from pathlib import Path
 
 from bench.bridge.report import timings
 from bench.desktop import TARGETS, checks, digest, manifest, programs, proof_flags
-from native.desktop.build import verify_image, verify_linux_frame
+from native.desktop.build import verify_image
 from native.desktop.replay import PROGRAMS
 from rune.hello.build import SPEC, compose
 from tools.todo_downloads import desktop_sizes
@@ -138,6 +138,7 @@ PROOFS = {
     "odd": ("odd", "Odd"),
     "clamp": ("clamp", "Clamp"),
     "interval": ("between", "Interval"),
+    "median": ("median", "Median"),
 }
 
 
@@ -150,7 +151,7 @@ def verify_kit(folder, word_proof=False):
         work = Path(tmp)
         validate(table, runs, work)
         images = {(r["target"], r["program"]): r["sha256"] for r in table}
-        builds = {}
+        builds, linux = {}, {}
         for receipt in runs:
             target = receipt["target"]
             cpu, system = TARGETS[target]
@@ -171,14 +172,16 @@ def verify_kit(folder, word_proof=False):
                     module = cpu, name, True
                     if module not in builds:
                         builds[module] = rebuild(work, cpu, True, name, source, spec)
-                    verify_linux_frame(image, builds[module], cpu)
+                    linux[cpu, name] = image
             print(target, len(PROGRAMS), "modules" if linked else "executables")
         if word_proof:
             from tools.word_replay import verify
             for name, (rule, proof) in PROOFS.items():
-                modules = [builds[cpu, name, True] for cpu in ("x86_64", "aarch64")]
+                cpus = ("x86_64", "aarch64")
+                modules = [builds[cpu, name, True] for cpu in cpus]
                 path = work / f"{proof}.lean"
-                verify(Path(f"examples/specs/{rule}.kn").read_bytes(), modules, output=path)
+                verify(Path(f"examples/specs/{rule}.kn").read_bytes(), modules, output=path,
+                       linux_images=[linux[cpu, name] for cpu in cpus])
                 if path.read_bytes() != (Path("docs/proofs") / path.name).read_bytes():
                     raise ValueError(f"published certificate differs for {name}")
                 print(name, "verified both word functions against the published proof")
@@ -187,6 +190,6 @@ def verify_kit(folder, word_proof=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=verify_kit.__doc__)
     parser.add_argument("folder", type=Path, help="unpacked desktop workflow artifact")
-    parser.add_argument("--word-proof", action="store_true", help="also check all five published function proofs in Lean")
+    parser.add_argument("--word-proof", action="store_true", help="also check all six published function proofs in Lean")
     args = parser.parse_args()
     verify_kit(args.folder, args.word_proof)
