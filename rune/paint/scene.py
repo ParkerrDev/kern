@@ -41,6 +41,16 @@ def record(primitive, *, cpu=True, native_turn=False):
     return RECORD.pack(*values, *pack_clip(primitive, cpu=cpu))
 
 
+def image_bytes(images):
+    w, h = images["width"], images["height"]
+    if not (type(w) is int and type(h) is int and 1 <= w <= 2048 and 1 <= h <= 2048):
+        raise ValueError("invalid image atlas dimensions")
+    data = images["data"]
+    if len(data) != 4 * w * h:
+        raise ValueError("invalid image atlas data length")
+    return struct.pack("<II", w, h) + bytes(data)
+
+
 def pack(scene, *, cpu=True):
     w, h = scene["width"], scene["height"]
     primitives = scene["primitives"]
@@ -56,22 +66,30 @@ def pack(scene, *, cpu=True):
     aw, ah = atlas["width"], atlas["height"]
     if not (1 <= aw <= 2048 and 1 <= ah <= 2048 and len(atlas["data"]) == aw * ah):
         raise ValueError("invalid atlas dimensions or data length")
+    images = image_bytes(scene["images"]) if "images" in scene else b""
     filtered = False
     for item in primitives:
         _, kind, sigma, _ = components(item["params"], 4, "params")
         if kind == 8 and sigma > 0:
             filtered = True
-            break
+        if kind == 7 and not images:
+            raise ValueError("image record needs an RGBA atlas")
     native_turn = (
-        filtered or not cpu or any(p.get("turn") is not None for p in primitives)
+        bool(images)
+        or filtered
+        or not cpu
+        or any(p.get("turn") is not None for p in primitives)
     )
     tag = b"KRI1" if not cpu else (b"KRS2" if native_turn else b"KRS1")
     if filtered:
         tag = b"KRS3" if cpu else b"KRI2"
+    if images:
+        tag = b"KRS4" if cpu else b"KRI3"
     header = HEADER.pack(tag, w, h, count, aw, ah, *scene["clear"])
     return (
         header
         + bytes(atlas["data"])
+        + images
         + b"".join(record(p, cpu=cpu, native_turn=native_turn) for p in primitives)
     )
 

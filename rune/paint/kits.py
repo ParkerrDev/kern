@@ -9,11 +9,13 @@ from tempfile import TemporaryDirectory
 
 from native.stream import build, link
 from rune.paint.blur_cases import cases as blur_cases
-from rune.paint.build import HERE, ROOT, unit
+from rune.paint.build import HERE, ROOT, SCENE_LIMIT, unit
 from rune.paint.capture import REVISION
+from rune.paint.demo import images
 from rune.paint.demo import scene as mark
-from rune.paint.replay import BLUR_COUNTS, COUNTS
-from rune.paint.scene import pack
+from rune.paint.image_cases import cases as image_cases
+from rune.paint.replay import BLUR_COUNTS, COUNTS, IMAGE_COUNTS
+from rune.paint.scene import HEADER, RECORD, pack
 from rune.paint.scenes import scenes, strips
 from rune.paint.test_scenes import damaged, rejects
 
@@ -57,6 +59,63 @@ def filters():
     return {"checks": checks, "demo": (demo.hex(), frame), "invalid": invalid}
 
 
+def image_rejects(scene):
+    sample = pack(scene)
+    offset = HEADER.size + len(scene["atlas"]["data"])
+    record = len(sample) - RECORD.size
+    for tag in (b"KRS1", b"KRS2", b"KRS3", b"KRI1", b"KRI2"):
+        yield tag + sample[4:offset] + sample[record:]
+    for cut in (offset, offset + 7, record - 1, len(sample) - 1):
+        yield sample[:cut]
+    yield sample + b"x"
+    for axis in (0, 4):
+        for size in (0, 2049, 0xFFFFFFFF):
+            yield damaged(sample, offset + axis, "I", size)
+    for index, value in (
+        (18, -1),
+        (18, 256),
+        (18, 1.5),
+        (19, -1),
+        (19, 5),
+        (19, 0.25),
+        (20, -1),
+        (21, -1),
+        (20, 0.125),
+        (21, 0.125),
+        (22, 0),
+        (23, 0),
+        (22, 0.75),
+        (23, 0.75),
+        (22, scene["images"]["width"]),
+        (23, scene["images"]["height"]),
+    ):
+        yield damaged(sample, record + 4 * index, "f", value)
+    # A failure in a later primitive must discard the earlier image as well.
+    yield damaged(sample, 12, "I", 2) + damaged(sample[record:], 88, "f", 0)
+    # The tiny period overflows the binary32 texture coordinate before wrapping.
+    tiled = damaged(sample, record + 19 * 4, "f", 3)
+    tiled = damaged(tiled, record + 15 * 4, "f", 1)
+    yield damaged(tiled, record + 14 * 4, "f", 1.3e-38)
+
+
+def image_packets():
+    corpus = image_cases()
+    checks = {}
+    for name, (scene, expected) in corpus.items():
+        cpu, device = pack(scene), pack(scene, cpu=False)
+        if cpu[:4] != b"KRS4" or device != b"KRI3" + cpu[4:]:
+            raise ValueError(f"unexpected image encoding for {name}")
+        checks[name] = (cpu.hex(), sha256(expected).hexdigest())
+    invalid = [data.hex() for data in image_rejects(corpus["image-nearest"][0])]
+    if (len(checks), len(invalid)) != IMAGE_COUNTS:
+        raise ValueError("unexpected image case counts")
+    demo = pack(images())
+    if demo != (ROOT / "docs/images.krs").read_bytes():
+        raise ValueError("changed published image scene")
+    frame = "de68c3f39608116887cecc327b26bfb038ce89444e588639e65c58f03f43fbca"
+    return {"checks": checks, "demo": (demo.hex(), frame), "invalid": invalid}
+
+
 def packets():
     fixture = json.loads((HERE / "frames.json").read_bytes())
     corpus = dict(scenes(), strips=strips(), mark=mark(), transforms=mark(True))
@@ -83,7 +142,13 @@ def packets():
     if (len(inputs), len(clips), len(invalid)) != COUNTS:
         raise ValueError("unexpected Rune paint case counts")
     return json.dumps(
-        {"inputs": inputs, "clips": clips, "invalid": invalid, "blur": filters()},
+        {
+            "inputs": inputs,
+            "clips": clips,
+            "invalid": invalid,
+            "blur": filters(),
+            "images": image_packets(),
+        },
         sort_keys=True,
     )
 
@@ -95,11 +160,11 @@ def prepare(folder, target, cases):
     source = folder / "paint.kn"
     source.write_text(unit())
     exe = folder / ("paint" + suffix)
-    build.build(source, exe, target)
+    build.build(source, exe, target, input_limit=SCENE_LIMIT)
     with TemporaryDirectory(dir=folder.parent) as tmp:
         work = Path(tmp)
         second = work / exe.name
-        build.build(source, second, target)
+        build.build(source, second, target, input_limit=SCENE_LIMIT)
         if second.read_bytes() != exe.read_bytes():
             raise ValueError(f"nonreproducible executable for {target}")
         data, storage, entry = build.module(work, source, cpu)
@@ -114,7 +179,7 @@ def prepare(folder, target, cases):
         obj = build.assemble(work, cpu, system, storage, entry, len(data))
         bad = folder / ("paint-crc" + suffix)
         link.build(
-            work, cpu, system, obj, bad, storage, build.INPUT_LIMIT, build.OUTPUT_LIMIT
+            work, cpu, system, obj, bad, storage, SCENE_LIMIT, build.OUTPUT_LIMIT
         )
         if bad.read_bytes().count(damaged) != 1:
             raise ValueError(f"changed CRC control in {target}")

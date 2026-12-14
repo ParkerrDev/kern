@@ -1,0 +1,20 @@
+# Tap 4 checks the header and slot alone, before a zero extent could
+# make the wrap precondition impossible to satisfy.
+law slot(aw,ah,u,v,w,h) =
+  (main(aw,ah,u,v,w,h,0,0,0,0,4) == 0) ==
+  (1 <= aw <= 2048 && 1 <= ah <= 2048 &&
+   0 <= u && 0 <= v && 1 <= w && 1 <= h && u + w <= aw && v + h <= ah)
+
+# x0, x1, y0 and y1 are the slot-local results of wrapping each tap.
+law valid(aw,ah,u,v,w,h,x0,x1,y0,y1,tap) req 0 <= tap < 4 =
+  (main(aw,ah,u,v,w,h,x0,x1,y0,y1,tap) >= 0) ==
+  (main(aw,ah,u,v,w,h,0,0,0,0,4) == 0 &&
+   0 <= x0 < w && 0 <= x1 < w && 0 <= y0 < h && 0 <= y1 < h)
+
+law address(aw,ah,u,v,w,h,x0,x1,y0,y1,tap) req 0 <= tap < 4 = {
+  let offset = main(aw,ah,u,v,w,h,x0,x1,y0,y1,tap);
+  let x = u + (if tap == 0 || tap == 2 { x0 } else { x1 });
+  let y = v + (if tap < 2 { y0 } else { y1 });
+  offset == -1 || (u <= x < u + w && v <= y < v + h &&
+    offset == 4 * (y * aw + x) && 0 <= offset && offset + 3 < 4 * aw * ah <= 16777216)
+}

@@ -10,6 +10,27 @@
     return 1;
   }
 
+  proc read_images() {
+    if receive(8) == 0 {
+      return 1;
+    }
+    image_w = load32(packet, 0);
+    image_h = load32(packet, 4);
+    if image_w < 1 || image_w > 2048 || image_h < 1 || image_h > 2048 {
+      return 1;
+    }
+    let size = 4 * image_w * image_h;
+    var i = 0;
+    while i < size {
+      let n = read(0, images, i, size - i);
+      if n == 0 {
+        return 1;
+      }
+      i = i + n;
+    }
+    return 0;
+  }
+
   proc valid_color(base) {
     let alpha = field(base + 3);
     if !isfinite(alpha) || alpha < f32(0) || alpha > f32(1) {
@@ -43,7 +64,7 @@
       120) != 0u) {
       return 1;
     }
-    if kind == 7 {
+    if kind == 7 && valid_image() == 0 {
       return 1;
     }
     if field(2) < f32(0) || field(3) < f32(0) || field(18) < f32(0) {
@@ -65,7 +86,7 @@
         return 1;
       }
     }
-    if kind != 8 && kind != 12 && valid_color(12) == 0 {
+    if kind != 7 && kind != 8 && kind != 12 && valid_color(12) == 0 {
       return 1;
     }
     if kind == 1 && field(22) > f32(0) && field(23) <= f32(0) {
@@ -204,8 +225,9 @@
     # KRS1 follows the CPU reference. KRI1 uses native packed clip words.
     # The original triangle stream has neither a tag nor an atlas.
     cpu_clip = 1;
-    # KRS3 and KRI2 opt into filtered layers and the native turn layout.
-    if width == 861098571 || width == 843665995 {
+    # KRS4 and KRI3 add an RGBA page after the glyph atlas.
+    let rgba = width == 877875787 || width == 860443211;
+    if width == 861098571 || width == 843665995 || rgba {
       allow_blur = 1;
     }
     let tagged = width == 827544139 || width == 826888779 || width == 844321355 || allow_blur != 0;
@@ -213,7 +235,7 @@
       native_turn = 1;
     }
     if tagged {
-      if width == 826888779 || width == 843665995 {
+      if width == 826888779 || width == 843665995 || width == 860443211 {
         cpu_clip = 0;
       }
       width = height;
@@ -230,6 +252,9 @@
       return 64;
     }
     if tagged && scene_start(width * height) != 0 {
+      return 64;
+    }
+    if rgba && read_images() != 0 {
       return 64;
     }
     xhi[0] = width;

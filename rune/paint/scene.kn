@@ -9,6 +9,10 @@
     if kind == 0 || kind == 4 {
       return box_pixel(at, kind, py, x, y, hx, hy, clip);
     }
+    if kind == 7 {
+      let cov = saturate(f32(1) / f32(2) - distance(x, y, hx, hy, f32(0)));
+      return image_pixel(at, px, py, cov, clip);
+    }
     if kind == 11 {
       return gradient(at, px, py, x, y, hx, hy, clip);
     }
@@ -59,7 +63,7 @@
     if kind == 2 {
       grow = f32(0);
     }
-    if kind == 3 || kind == 5 || kind == 6 {
+    if kind == 3 || kind == 5 || kind == 6 || kind == 7 {
       grow = f32(1);
     }
     var left = field(0) - grow;

@@ -165,10 +165,52 @@ def scene(transformed=False, *, blurred=False):
     return _scene(*ink, size=SIZE, clear=color("111610"))
 
 
+def images():
+    """Magnify and tile one 16 by 16 RGBA sprite."""
+    pixels = []
+    for y in range(16):
+        for x in range(16):
+            stem = 3 <= x < 6
+            arm = 7 <= x and 0 <= x - 6 - abs(2 * y - 15) // 2 < 3
+            if 3 <= y < 13 and (stem or arm):
+                pixels.extend((16, 19, 14, 255))
+            else:
+                pixels.extend((221 - 3 * y, 255 - 2 * y, 168 - 5 * y, 255))
+    ink = []
+    for i, (flags, mode) in enumerate(((4, 0), (0, 1), (4, 4))):
+        x = 40 + 240 * i
+        ink.append(
+            paint(
+                1,
+                (x, 57, 160, 160),
+                radii=(36,) * 4,
+                fill=(0, 0, 0, 0.75),
+                params=(0, 9, 1),
+            )
+        )
+        ink.append(
+            _paint(
+                7,
+                (x, 48, 160, 160),
+                radii=(36,) * 4,
+                clip=VIEW,
+                uv=(0, 0, 16, 16),
+                border=(x, 48, 80, 80),
+                params=(0, flags, mode),
+                fill=(0, 0, 0, 1),
+            )
+        )
+    frame = _scene(*ink, size=SIZE, clear=color("111610"))
+    frame["images"] = {"width": 16, "height": 16, "data": pixels}
+    return frame
+
+
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     style = cli.add_mutually_exclusive_group()
     style.add_argument("--transforms", action="store_true")
     style.add_argument("--blur", action="store_true")
+    style.add_argument("--images", action="store_true")
     args = cli.parse_args()
-    print(json.dumps(scene(args.transforms, blurred=args.blur), indent=2))
+    frame = images() if args.images else scene(args.transforms, blurred=args.blur)
+    print(json.dumps(frame, indent=2))

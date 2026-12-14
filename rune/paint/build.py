@@ -12,6 +12,9 @@ sys.path.insert(0, str(ROOT))
 from forms import icon, source
 from native.stream import build as streams
 
+# Header, glyph atlas, RGBA dimensions and texels, then fixed-size records.
+SCENE_LIMIT = 40 + (1 << 22) + 8 + (1 << 24) + 65536 * 128
+
 
 def renderer(outline=None):
     assets = (HERE / "srgb.kn").read_text()
@@ -19,6 +22,9 @@ def renderer(outline=None):
         capacity = 4 * 4096 * 4096
         storage = """  buf packet[128];
   buf atlas[4194304];
+  buf images[16777216];
+  var image_w;
+  var image_h;
   var atlas_w;
   var atlas_h;
   var turn_sin:f32;
@@ -52,6 +58,7 @@ def renderer(outline=None):
             "glyph",
             "strokes",
             "bounds",
+            "image",
             "scene",
             "instances",
         )
@@ -101,12 +108,16 @@ def unit(outline=None):
     return renderer(outline)[0]
 
 
-def build(text, arch, dest, *, output_limit=streams.OUTPUT_LIMIT):
+def build(
+    text, arch, dest, *, input_limit=SCENE_LIMIT, output_limit=streams.OUTPUT_LIMIT
+):
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "renderer.kn"
         path.write_text(text)
         if arch in streams.TARGETS:
-            streams.build(path, dest, arch, output_limit=output_limit)
+            streams.build(
+                path, dest, arch, input_limit=input_limit, output_limit=output_limit
+            )
             return
         subprocess.run(
             [ROOT / "kern-cross", "build", path, "--target", arch, "--io", "-o", dest],
@@ -138,12 +149,16 @@ if __name__ == "__main__":
     cli.add_argument("-o", type=Path, required=True)
     args = cli.parse_args()
     try:
+        limit = streams.INPUT_LIMIT
         if args.blur_probe:
-            text, capacity = blur_probe(), 524288 * 16
+            text, capacity = blur_probe(), 1 << 24
+            limit = capacity + 16
         else:
+            if not args.outline:
+                limit = SCENE_LIMIT
             text, capacity = renderer(
                 args.outline.read_text() if args.outline else None
             )
     except ValueError as exc:
         cli.error(str(exc))
-    build(text, args.target, args.o, output_limit=capacity)
+    build(text, args.target, args.o, input_limit=limit, output_limit=capacity)
