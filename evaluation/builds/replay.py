@@ -10,7 +10,7 @@ from .prior_compiler import startup_sources
 
 
 def stage(root):
-    paths = {"packaging/manifest", "bench/clamp.c", "bench/rust/src/main.rs"}
+    paths = {"bench/clamp.c", "bench/rust/src/main.rs"}
     for program in CHECKS:
         paths.update(project_files(program))
     paths.update(f"evaluation/catalog/{name}" for name in PINS)
@@ -19,7 +19,11 @@ def stage(root):
         "__init__.py", "__main__.py", "runner.py", "trace.py", "verify.py", "cold.py",
         "proof_edit.py", "lfetch.smt2", "plans.json", "scale.py", "prior_compiler.py",
     ))
+    manifest = read("evaluation/builds/history/startup-manifest")
+    if sha(manifest) != "a836ea5bbf05b4ad8ccae839436db6ed784aa4d7380e3184c7b39872206ff220":
+        raise ValueError("startup manifest changed")
     archive = startup_sources()
+    archive["packaging/manifest"] = manifest.decode()
     for path in paths | archive.keys():
         file = root/path
         file.parent.mkdir(exist_ok=True, parents=True)
