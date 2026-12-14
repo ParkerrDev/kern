@@ -64,13 +64,12 @@ class PaintDownloads(unittest.TestCase):
                 if name in files:
                     self.assertEqual(archive.read(entry), files[name], name)
             instructions = archive.read(f"{path.stem}/README.txt").decode()
-            for value in (
-                *hashes,
-                report["revision"],
-                REVISION,
-                report["url"],
-                row["target"],
-            ):
+            lines = instructions.splitlines()
+            executable = binary if binary.endswith(".exe") else "./" + binary
+            for name, expected in hashes.items():
+                self.assertIn(f"{executable} < {name}.krs > {name}.rgba", lines)
+                self.assertIn(f"{expected}  {name}.rgba", lines)
+            for value in (report["revision"], REVISION, report["url"], row["target"]):
                 self.assertIn(value, instructions)
             image = archive.read(f"{path.stem}/{binary}")
             self.assertEqual(len(image), row["bytes"])
@@ -107,18 +106,23 @@ class PaintDownloads(unittest.TestCase):
             "paint.kn": unit().encode(),
             "LICENSE": (HERE.parent / "LICENSE").read_bytes(),
         }
-        hashes = []
+        hashes = {}
         for scene, case in (("paint.krs", "mark"), ("transforms.krs", "transforms")):
             files[scene] = (DOCS / scene).read_bytes()
             self.assertEqual(digest(files[scene]), cases[case]["input_sha256"])
-            hashes.append(cases[case]["rgba_sha256"])
+            hashes[scene.removesuffix(".krs")] = cases[case]["rgba_sha256"]
         batches = json.loads(corpus)
-        for name in ("blur", "images"):
+        for name in ("blur", "images", "backdrop"):
             demo, expected = batches[name]["demo"]
             files[name + ".krs"] = (DOCS / (name + ".krs")).read_bytes()
             self.assertEqual(files[name + ".krs"], bytes.fromhex(demo))
-            hashes.append(expected)
+            hashes[name] = expected
         common = {
+            "backdrop_frames": 17,
+            "backdrop_pixels": 3228,
+            "backdrop_device_clips": 17,
+            "backdrop_rejections": 23,
+            "backdrop_demo_sha256": batches["backdrop"]["demo"][1],
             "image_frames": 28,
             "image_pixels": 2494,
             "image_device_clips": 28,

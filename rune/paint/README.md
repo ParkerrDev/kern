@@ -4,9 +4,9 @@
 
 ## Desktop executables
 
-[Download a renderer](https://parkerrdev.github.io/kern/#paint) and open README.txt in the extracted folder. Each ZIP includes the command-line program, its Kern source and four scenes. The [SHA-256 list](../../docs/downloads/paint/SHA256SUMS) detects download errors. These builds have no publisher signature.
+[Download a renderer](https://parkerrdev.github.io/kern/#paint) and open README.txt in the extracted folder. Each ZIP includes the command-line program, its Kern source and five scenes. The [SHA-256 list](../../docs/downloads/paint/SHA256SUMS) detects download errors. These builds have no publisher signature.
 
-On each of the [six native runners](https://github.com/ParkerrDev/kern/actions/runs/49245912076), the CPU renderer matched 149 Rune frames (580,136 pixels), reproduced 138 of them with the device clip format and rejected 59 malformed streams. Each runner also matched 15 blur scenes with independently calculated pixels in both clip formats and rejected nine invalid filter streams and a module with one flipped bit. Each also matched 2,494 pixels across 28 image scenes in both clip formats and rejected 34 malformed image streams. The [results](../../docs/paint-replay.json) identify the exact executables, fixtures and source. These checks cover offscreen rendering. GPU presentation and interactive windows require separate tests.
+On each of the [six native runners](https://github.com/ParkerrDev/kern/actions/runs/49249314973), the CPU renderer matched 149 Rune frames (580,136 pixels), reproduced 138 of them with the device clip format and rejected 59 malformed streams. Both clip formats matched independent calculations for 15 blur scenes, 28 image scenes and 17 backdrop scenes. Each build also rejected nine malformed blur streams, 34 malformed image streams, 23 malformed backdrop streams and a module with one flipped bit. The [results](../../docs/paint-replay.json) identify the exact executables, fixtures and source. These checks cover offscreen rendering. GPU presentation and interactive windows require separate tests.
 
 Run `python3 -B tests/paint_downloads.py` to check the six published archives offline. With the workflow's extracted paint-kits folder, rebuild them using `python3 -B -m rune.paint.downloads path/to/paint-kits docs/paint-replay.json -o build/repacked`.
 
@@ -22,6 +22,30 @@ magick docs/transforms.png -depth 8 rgba:- | cmp - build/render.rgba
 ```
 
 For fixed icons, `--outline` reserves exactly four output bytes per pixel. The desktop host reads through EOF and writes only on success. The original Linux targets `x86_64` and `aarch64` keep direct task I/O. All variants produce raw RGBA8. Run `python3 -B -m rune.paint.kits` to create a new `build/paint-kits` directory. Each folder contains two executables, the source, test cases and a standalone Python replay. One executable carries a deliberate one-bit error for the rejection check. Run `python3 -B replay.py` inside the matching folder on its target. The [workflow](../../.github/workflows/paint.yml) records the hashes and results separately for every OS and CPU.
+
+### Smaller devices
+
+Build with `--compact` to reduce the space reserved for frames, layers and filter samples. The five example scenes produce the same pixels. The compact renderer rejects scenes that exceed its limits with status 64 and no partial output.
+
+| Limit | Standard | Compact |
+| --- | ---: | ---: |
+| Width or height in pixels | 4,096 | 1,024 |
+| Glyph or image atlas side | 2,048 | 512 |
+| Records | 65,536 | 4,096 |
+| Live layer and scratch pixels | 1,048,576 | 262,144 |
+| Maximum input bytes | 34,603,056 | 2,162,736 |
+| Linux task mapping request in bytes | 195,531,856 | 15,832,144 |
+
+The [allocation study](../../docs/paint-capacity.json) measures one guest `mmap` request with QEMU user mode on x86-64 and ARM64. The compact task requested 91.9% less address space. This measures the requested mapping before page rounding. Resident memory, other host buffers and peak system memory remain unmeasured. The [replay](measure_capacity.py) also checks the five demo hashes with native x86-64 and emulated ARM64 Linux. The [boundary tests](test_compact.py) exercise maximum packets, out-of-range dimensions, record counts and the shared layer pool. The [Lean model](../../proofs/PaintCapacity.lean) proves integer buffer bounds for the two profiles under the stated dimension, span and allocation assumptions.
+
+```sh
+make cross
+python3 -B -m rune.paint.build --compact -o build/paint-small
+build/paint-small < docs/backdrop.krs > build/small.rgba
+magick docs/backdrop.png -depth 8 rgba:- | cmp - build/small.rgba
+python3 -B -m rune.paint.test_compact
+python3 -B -m rune.paint.measure_capacity
+```
 
 ## Replay the Kern mark
 
@@ -51,10 +75,10 @@ For [Rune CPU scenes](https://github.com/anomalyco/rune/tree/6310d14246e7dc3955f
 
 | Bytes | Meaning |
 | --- | --- |
-| 0 to 3 | ASCII `KRS1` or `KRS2` for CPU reference clips, or `KRI1` for device clips. Filtered layers use `KRS3` or `KRI2` respectively. Images use `KRS4` or `KRI3` |
+| 0 to 3 | ASCII `KRS1` or `KRS2` for CPU reference clips, or `KRI1` for device clips. Filtered layers use `KRS3` or `KRI2` respectively. Images use `KRS4` or `KRI3`. Backdrops use `KRS5` or `KRI4` |
 | 4 to 23 | Five unsigned 32-bit integers giving width, height, record count, atlas width and atlas height |
 | 24 to 39 | Four binary32 values giving premultiplied linear RGBA for the clear color |
-| From 40 | One byte per glyph texel in row order, the [RGBA page](#rgba-images) for image tags only, then exactly the declared number of 128-byte records |
+| From 40 | One byte per glyph texel in row order, [RGBA page](#rgba-images) dimensions and data for image or backdrop tags, then the declared number of 128-byte records with optional 80-byte backdrop matrices |
 
 Atlas dimensions are 1 through 2,048 on each axis. A single zero byte represents an unused one-pixel atlas. Rectangles, colors, parameters, UV fields and clips keep Rune's [instance layout](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-paint/src/instance.rs#L283-L301). The last 16 bytes hold four binary16 fade widths, four offset bytes and a packed clip radius word. The CPU convention divides offsets by 255. The device convention multiplies by a binary32 reciprocal of 127 and reserves each high bit for stop tables. The renderer rejects those flags. The original untagged triangle protocol below still requires zero in all 16 bytes.
 
@@ -67,6 +91,41 @@ Atlas dimensions are 1 through 2,048 on each axis. A single zero byte represents
 | 7 | [RGBA images](#rgba-images) with tint, wrapping, scaling, inversion and color conversion |
 | 8, 9 | [Layer scopes](composite.kn) with clipping, opacity, additive blending, cutouts, cached bounds and [Gaussian blur](#gaussian-layer-blur) |
 | 12 | Empty effect slots, following the reference renderer. No custom shader runs. |
+| 13 | [Backdrop blur and color matrices](#backdrop-filters) |
+
+### Backdrop filters
+
+A layer blur softens the contents of a group. A backdrop filter reads the pixels already behind a shape. Later draws stay sharp. The [example](../../docs/backdrop.krs) places a pane across the bottom half of each mark, then draws a crisp border. The three blur settings use sigma values of 1.58, 4.53 and 9.62 device pixels.
+
+![Three frosted panes blur the bottom halves of the Kern marks](../../docs/backdrop.png)
+
+The [encoder](scene.py) selects `KRS5` or `KRI4` when a scene contains kind 13. Both modes read the image page dimensions after the glyph atlas. Two zeros mean no page. A backdrop uses `params = [sigma, 13, flag, scale]`, with nonnegative sigma, a flag of 0 or 1 and positive scale. Coordinates and sigma already use device pixels. The fill alpha sets the opacity. For flag 1, supply `matrix` with 20 values. The encoder appends 80 bytes after that record, four rows of five little-endian binary32 values. Each row takes straight sRGB, alpha and a bias. The filter clamps each output to the unit interval and converts back to premultiplied linear color. A bias can give a transparent input visible color.
+
+The [plan](backdrop_plan.kn) aligns the region to the coarsest grid and chooses the blur strength by interpolating between two measured variances. [Reduction and expansion](backdrop_filter.kn) use 13 and 9 bilinear samples respectively. The first reduction in `KRS5` clamps at the continuous region boundary. In `KRI4` it clamps at the centers of the outer captured texels. Both modes use the existing linear-light renderer and truncate intermediate values toward zero in binary16. This comparison does not establish equivalence with the entire Rune CPU boot pipeline.
+
+The renderer reserves 72 MiB of address space for three reusable spans and 5 MiB for matrices. Each filter writes only the planned regions and their two-texel margins. Sampling counts toward the shared budget of 134,217,728 work units. The [Kern laws](test_backdrop_laws.py) check integer coordinates and slot bounds extracted from the sampler. [Lean](../../proofs/Backdrop.lean) checks the buffer layout, sampling margins and exact filter weights. Floating-point arithmetic and the connection between the model and every compiled instruction remain outside the proofs.
+
+The [independent model](backdrop_cases.py) computes 17 scenes covering all six depths, translucent pixels, repeated filtering, clipping and color matrices. Each mode matched all 3,228 pixels per desktop target. A [separate comparison](compare_backdrop.py) ran the pinned Rune shaders on 32 scenes per Vulkan adapter. Each input image had to survive a round trip through Kern before the test. The limits were three RGB levels, one alpha level and 0.5 root mean square error per frame on a 0 to 255 scale.
+
+| Adapter | Frames within limits | Pixels identical out of 29,912 | Largest RGB difference | Largest alpha difference | Worst frame RMS |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| NVIDIA GeForce RTX 4060 Laptop | 32/32 | 25,474 | 2 | 1 | 0.447 |
+| Intel | 32/32 | 26,318 | 1 | 1 | 0.397 |
+
+The [full report](../../docs/backdrop-gpu.json) records shader hashes, adapter details and per-frame results. The comparison covers individual screen-space captures. Rune’s batched GPU passes, projected offscreen regions and presentation on other devices still need testing.
+
+To reproduce the example and GPU comparison, use the pinned Rune checkout at `.research/rune` and the two Vulkan adapters.
+
+```sh
+make cross
+python3 -B -m rune.paint.build -o build/paint
+python3 -B -m rune.paint.demo --backdrop > build/backdrop.json
+python3 -B -m rune.paint.scene build/backdrop.json > build/backdrop.krs
+cmp docs/backdrop.krs build/backdrop.krs
+build/paint < build/backdrop.krs > build/backdrop.rgba
+magick docs/backdrop.png -depth 8 rgba:- | cmp - build/backdrop.rgba
+uv run --no-project --with wgpu==0.33.0 python -B -m rune.paint.compare_backdrop build/paint --all-vulkan
+```
 
 ### RGBA images
 
@@ -131,7 +190,7 @@ The [planner](plan.kn) maps the visible frame into each child's coordinates, the
 
 A [group](instances.kn) can nest 16 levels. Groups without transforms or blur replay in strips of at most 65,536 pixels. A transformed or filtered group can sample across strip boundaries, so all its live surfaces must fit together in 1,048,576 pixels of linear RGBA (16 MiB). Closing a layer releases its space for the next sibling. The renderer rejects planned edges outside ±8,388,608 and caps clearing, shading and composition at 134,217,728 pixel visits per frame. Other address-space reservations include 64 MiB for output, 8 MiB for group records, 4 MiB for glyphs, 16 MiB for images and 1 MiB for plans. Resident memory depends on the pages touched.
 
-Cached bounds constrain drawing within one frame. Remaining gaps include persistent caching, larger filtered and transformed groups, backdrop blur, multi-page images, external effects, GPU presentation, input provenance, full application rendering and exact behavior at every floating-point boundary. Record checks cover the Kern input contract. A malformed JSON scene may fail at a different step than upstream.
+Cached bounds constrain drawing within one frame. Remaining gaps include persistent caching, larger filtered and transformed groups, batched backdrop filters, multi-page images, external effects, GPU presentation, input provenance, full application rendering and exact behavior at every floating-point boundary. Record checks cover the Kern input contract. A malformed JSON scene may fail at a different step than upstream.
 
 ### Gaussian layer blur
 

@@ -85,7 +85,11 @@ def verify(folder, row, common, pixels, modules):
         "malformed": invalid,
         "crc_rejections": 1,
     }
-    for prefix, batch in (("blur", corpus["blur"]), ("image", corpus["images"])):
+    for prefix, batch in (
+        ("blur", corpus["blur"]),
+        ("image", corpus["images"]),
+        ("backdrop", corpus["backdrop"]),
+    ):
         expected[f"{prefix}_frames"] = len(batch["checks"])
         expected[f"{prefix}_pixels"] = sum(
             prod(unpack_from("<II", bytes.fromhex(data), 4))
@@ -125,7 +129,7 @@ def readme(target, report, frames):
     checksums = "\n".join(f"{value}  {name}.rgba" for name, value in frames.items())
     return f"""Rune paint for {target}
 
-Open {shell} in this folder and render all four scenes.
+Open {shell} in this folder and render all {len(frames)} scenes.
 
 {commands}
 {check}
@@ -168,6 +172,7 @@ def publish(kits, receipt, output):
         "transforms": cases["transforms"]["rgba_sha256"],
         "blur": corpus["blur"]["demo"][1],
         "images": corpus["images"]["demo"][1],
+        "backdrop": corpus["backdrop"]["demo"][1],
     }
     pixels = sum(
         prod(unpack_from("<II", bytes.fromhex(data), 4)) for data in inputs.values()
@@ -179,6 +184,7 @@ def publish(kits, receipt, output):
         "transforms.krs": bytes.fromhex(inputs["transforms"]),
         "blur.krs": bytes.fromhex(corpus["blur"]["demo"][0]),
         "images.krs": bytes.fromhex(corpus["images"]["demo"][0]),
+        "backdrop.krs": bytes.fromhex(corpus["backdrop"]["demo"][0]),
     }
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as tmp:

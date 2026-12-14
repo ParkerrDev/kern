@@ -11,15 +11,18 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT))
 from forms import icon, source
 from native.stream import build as streams
+from rune.paint.capacity import COMPACT, FULL, specialize
 
 # Header, glyph atlas, RGBA dimensions and texels, records and optional matrices.
-SCENE_LIMIT = 40 + (1 << 22) + 8 + (1 << 24) + 65536 * (128 + 80)
+SCENE_LIMIT = FULL.input_bytes
 
 
-def renderer(outline=None):
+def renderer(outline=None, *, compact=False):
+    if compact and outline is not None:
+        raise ValueError("fixed outlines already have exact storage")
     assets = (HERE / "srgb.kn").read_text()
     if outline is None:
-        capacity = 4 * 4096 * 4096
+        capacity = FULL.frame_bytes
         storage = """  buf packet[128];
   buf atlas[4194304];
   buf images[16777216];
@@ -91,6 +94,8 @@ def renderer(outline=None):
     text = "\n".join(
         (assets, "task {", f"  buf frame[{capacity}];", storage, *body, "}", "")
     )
+    if compact:
+        return specialize(text), COMPACT.frame_bytes
     return text, capacity
 
 
@@ -142,6 +147,11 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     source_kind = cli.add_mutually_exclusive_group()
     source_kind.add_argument(
+        "--compact",
+        action="store_true",
+        help="limit each canvas side to 1024, each atlas side to 512 and records to 4096",
+    )
+    source_kind.add_argument(
         "--blur-probe",
         action="store_true",
         help="filter raw linear RGBA for shader comparison",
@@ -161,9 +171,9 @@ if __name__ == "__main__":
             limit = capacity + 16
         else:
             if not args.outline:
-                limit = SCENE_LIMIT
+                limit = COMPACT.input_bytes if args.compact else SCENE_LIMIT
             text, capacity = renderer(
-                args.outline.read_text() if args.outline else None
+                args.outline.read_text() if args.outline else None, compact=args.compact
             )
     except ValueError as exc:
         cli.error(str(exc))
