@@ -10,6 +10,9 @@ t_fs: .quad 0
 t_proc: .quad 0
 allow_spawn: .quad 0
 spawn_seen: .quad 0
+t_files: .quad 0
+allow_files: .quad 0
+files_seen: .quad 0
 t_copybytes: .quad 0
 t_findbyte: .quad 0
 t_dispatch: .quad 0
@@ -140,6 +143,39 @@ proc_policy:
     error "E09 spawn, reap and kill need --io --spawn in a task without --net"
 proc_target:
     error "E09 process operations are not yet available on aarch64"
+
+# File changes: create, resize, rename, unlink and mkdir need --files.
+# seek, sync and lock work on descriptors and need only --io. All eight
+# use the x86-64 adapter table. AArch64 has no adapter yet and fails closed.
+t_files_init:
+    cmp qword ptr [stream_mode],0
+    jne stream_policy
+    cmp qword ptr [arm_target],0
+    jne files_target
+    cmp r12,T_CREATE
+    je 1f
+    cmp r12,T_RESIZE
+    jb 2f
+1:  cmp qword ptr [allow_files],1
+    jne files_policy
+    mov qword ptr [files_seen],1
+2:  cmp qword ptr [t_files],0
+    jne 3f
+    dual JMP,0xe9
+    call t_hole
+    push rax
+    mov rax,[code_end]
+    mov [t_files],rax
+    mov esi,offset files_begin
+    mov ecx,files_end-files_begin
+    call append_code
+    pop rdi
+    call patch
+3:  ret
+files_policy:
+    error "E09 create, resize, rename, unlink and mkdir need --io --files in a task without --net"
+files_target:
+    error "E09 file changes are not yet available on aarch64"
 
 # Copy the filesystem adapters once, behind an unconditional jump.
 # The code is shared even when the first use is in a skipped branch.
@@ -439,7 +475,12 @@ t_adapter:
     dual SWRITE,0x41,0xff,0x57,24
     jmp .Ladapter_check
 .Ladapter_regular:
-    cmp edi,36
+    cmp edi,42
+    jb 2f
+    sub edi,42
+    mov rax,[t_files]
+    jmp .Ladapter_table
+2:  cmp edi,36
     jb 1f
     sub edi,36
     mov rax,[t_proc]

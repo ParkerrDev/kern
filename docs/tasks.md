@@ -574,6 +574,48 @@ printf '/bin/sh\0-c\0echo out; sleep 9\0' | build/spawn 128 500
 
 It prints `out`, then reports `timeout` and status 265 on stderr. See the [adapter ABI](../native/task/proc.md) for exact limits and run `make proc-test`. Only x86-64 Linux has an adapter. AArch64 builds report E09.
 
+## File changes
+
+A task can create, change and remove files. Build with `--io --files`. The flag is required for `create`, `resize`, `rename`, `unlink` and `mkdir`, and an unused or repeated flag fails with E09, as does combining it with `--net`. `seek`, `sync` and `lock` work on descriptors and need only `--io`. All eight are checked operations and need the `try` form with a returning error block. `create` and `seek` bind a result. The others take no binding.
+
+```kern
+task {
+  buf name[8];
+  buf data[4096];
+  proc main() {
+    let n = put(name, 0, "notes");
+    try let fd = create(name, n, 5, 384) else { return errno(); }
+    let got = read(0, data, 0, len(data));
+    write(fd, data, 0, got);
+    try sync(fd) else { return errno(); }
+    try close(fd) else { return errno(); }
+    return 0;
+  }
+}
+```
+
+This appends one read of standard input to `notes`, creating it with mode 0600 (384) if needed, and returns only after the data reached storage.
+
+| Operation | Result |
+| --- | --- |
+| `create(path, n, how, perm)` | Open the file named by the first `n` bytes for reading and writing. The low bits of `how` say 0 the file must exist, 1 create it when missing, 2 create a new file only, 3 create it or empty it. Add 4 to append every write. `perm` is 0 through 511 for a new file, before the umask. A final symbolic link is not followed. |
+| `seek(fd, offset, whence)` | Move the offset from the start (0), the current offset (1) or the end (2). Return the new offset, so `seek(fd, 0, 2)` gives the size. |
+| `sync(fd)` | Return after the file's data and metadata reached storage. On a descriptor from `dir` it makes renames and new names in that directory durable. |
+| `lock(fd, how)` | Release (0), share (1) or hold alone (2) an advisory lock on the whole file. Add 4 to report error 11 instead of waiting. |
+| `resize(fd, size)` | Cut or extend the file. |
+| `rename(from, n, to, m)` | Replace `to` with `from` in one step on the same filesystem. |
+| `unlink(path, n)` | Remove a name that is not a directory. |
+| `mkdir(path, n, perm)` | Make one directory. |
+
+Paths cannot be empty, contain NUL or exceed 4,095 bytes. Every descriptor is close-on-exec. To replace a file so that a crash leaves either the old or the new contents, write a temporary file in the same directory, sync and close it, rename it over the target and sync the directory. The [save example](../examples/save.kn) does exactly that.
+
+```sh
+./kern build examples/save.kn --io --files -o build/save
+printf 'new text\n' | build/save doc
+```
+
+See the [adapter ABI](../native/task/files.md) for exact limits and run `make files-test`. Only x86-64 Linux has an adapter. AArch64 builds report E09.
+
 ## lfetch
 
 [HTTP transfers](network.md) use a separate network task with explicit authority, checked operation results and an assembly host.

@@ -2,13 +2,13 @@ import Recheck
 
 /- The key is modeled after reading the fixed-width little-endian words.
    Bytes are represented by their natural values. The fixed header contains
-   policy presence, nine option words and the obligation count. The script
+   policy presence, ten option words and the obligation count. The script
    and the source units are the exact snapshots, including white space. -/
 namespace Session
 
 abbrev Words := List Nat
 
-def flagCount : Nat := 11
+def flagCount : Nat := 12
 
 structure Batch where
   subject : Words

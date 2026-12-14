@@ -16,7 +16,7 @@ s_results: .quad s_noproof,s_recheck,s_miss,s_hit
 
 # Derive capacity and serialization from one ordered set of fields.
 .macro profile_words write
-    .irp field,arm_target,strict_mode,allow_parallel,allow_raw,allow_io,allow_net,allow_workers,no_solver,t_opt,nqueries
+    .irp field,arm_target,strict_mode,allow_parallel,allow_raw,allow_io,allow_net,allow_workers,allow_files,no_solver,t_opt,nqueries
         .if \write
             mov rax,[\field]
             stosq

@@ -794,6 +794,14 @@ t_args:
     .asciz "uiii"                  # waitfds(fds,n,writemask,ms)
     .asciz ""                      # monotonic()
     .asciz "rib"                   # getenv(name,n,out)
+    .asciz "riii"                  # create(path,n,how,perm)
+    .asciz "iii"                   # seek(fd,offset,whence)
+    .asciz "i"                     # sync(fd)
+    .asciz "ii"                    # lock(fd,how)
+    .asciz "ii"                    # resize(fd,size)
+    .asciz "riri"                  # rename(from,n,to,m)
+    .asciz "ri"                    # unlink(path,n)
+    .asciz "rii"                   # mkdir(path,n,perm)
 .text
 t_builtin:
     save
@@ -855,6 +863,14 @@ t_try_builtin:
     sub r12,T_SPAWN-35
     jmp 7f
 .Ltb_classic:
+    cmp r12,T_CREATE
+    jb .Ltb_older
+    cmp r12,T_MKDIR
+    ja .Ltb_older
+    call t_files_init
+    sub r12,T_CREATE-41
+    jmp 7f
+.Ltb_older:
     cmp r12,T_ARGC
     je 5f
     cmp r12,T_ARG

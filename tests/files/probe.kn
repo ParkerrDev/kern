@@ -1,0 +1,179 @@
+# Runs file operations read from standard input, one per line, and prints
+# one line for each: a value, or a negated error number. Paths and data are
+# hexadecimal so they can hold any byte. tests/task_files.py runs the same
+# lines through Python's os module and compares.
+#   c PATH HOW PERM   create         s FD OFFSET WHENCE   seek
+#   y FD              sync           l FD HOW              lock
+#   r FD SIZE         resize         n FROM TO             rename
+#   u PATH            unlink         m PATH PERM           mkdir
+#   w FD DATA         write          g FD COUNT            read (count hex)
+#   x FD              close          o PATH                open read-only
+task {
+  buf input[1048576];
+  var stop;
+  var pos;
+  buf a[8200];
+  buf b[8200];
+  buf data[65536];
+  buf out[140000];
+
+  proc show(x) {
+    number(1, x);
+    byte(1, 10);
+    return 0;
+  }
+
+  proc skip() {
+    while pos < stop && input[pos] == 32 { pos = pos + 1; }
+    return 0;
+  }
+
+  proc num() {
+    skip();
+    var sign = 1;
+    if pos < stop && input[pos] == 45 { sign = 0 - 1; pos = pos + 1; }
+    var v = 0;
+    while pos < stop && input[pos] >= 48 && input[pos] <= 57 {
+      v = v * 10 + (input[pos] - 48);
+      pos = pos + 1;
+    }
+    return v * sign;
+  }
+
+  proc nibble(c) {
+    if c >= 97 { return c - 87; }
+    return c - 48;
+  }
+
+  # Decode one hexadecimal field into a or b. A lone dash is empty.
+  proc field(into_b) {
+    skip();
+    var n = 0;
+    if pos < stop && input[pos] == 45 { pos = pos + 1; }
+    while pos + 1 < stop && input[pos] != 32 && input[pos] != 10 {
+      let v = nibble(input[pos]) * 16 + nibble(input[pos + 1]);
+      if into_b == 1 { b[n] = v; } else { a[n] = v; }
+      n = n + 1;
+      pos = pos + 2;
+    }
+    return n;
+  }
+
+  proc create_case() {
+    let n = field(0);
+    let how = num();
+    let perm = num();
+    try let fd = create(a, n, how, perm) else { return 0 - errno(); }
+    return fd;
+  }
+  proc open_case() {
+    let n = field(0);
+    try let fd = open(a, n) else { return 0 - errno(); }
+    return fd;
+  }
+  proc seek_case() {
+    let fd = num();
+    let off = num();
+    let whence = num();
+    try let at = seek(fd, off, whence) else { return 0 - errno(); }
+    return at;
+  }
+  proc sync_case() {
+    let fd = num();
+    try sync(fd) else { return 0 - errno(); }
+    return 0;
+  }
+  proc lock_case() {
+    let fd = num();
+    let how = num();
+    try lock(fd, how) else { return 0 - errno(); }
+    return 0;
+  }
+  proc resize_case() {
+    let fd = num();
+    let size = num();
+    try resize(fd, size) else { return 0 - errno(); }
+    return 0;
+  }
+  proc rename_case() {
+    let n = field(0);
+    let m = field(1);
+    try rename(a, n, b, m) else { return 0 - errno(); }
+    return 0;
+  }
+  proc unlink_case() {
+    let n = field(0);
+    try unlink(a, n) else { return 0 - errno(); }
+    return 0;
+  }
+  proc mkdir_case() {
+    let n = field(0);
+    let perm = num();
+    try mkdir(a, n, perm) else { return 0 - errno(); }
+    return 0;
+  }
+  proc write_case() {
+    let fd = num();
+    let n = field(0);
+    write(fd, a, 0, n);
+    return n;
+  }
+  proc close_case() {
+    let fd = num();
+    try close(fd) else { return 0 - errno(); }
+    return 0;
+  }
+  # Prints the count, a space and the bytes in hexadecimal.
+  proc read_case() {
+    let fd = num();
+    let want = num();
+    try let got = read(fd, data, 0, want) else { return 0 - errno(); }
+    number(1, got);
+    byte(1, 32);
+    var i = 0;
+    while i < got {
+      let hi = data[i] / 16;
+      let lo = data[i] % 16;
+      if hi < 10 { out[2 * i] = hi + 48; } else { out[2 * i] = hi + 87; }
+      if lo < 10 { out[2 * i + 1] = lo + 48; } else { out[2 * i + 1] = lo + 87; }
+      i = i + 1;
+    }
+    write(1, out, 0, 2 * got);
+    byte(1, 10);
+    return 0;
+  }
+
+  proc run(op) {
+    pos = pos + 1;
+    if op == 99 { show(create_case()); }
+    if op == 111 { show(open_case()); }
+    if op == 115 { show(seek_case()); }
+    if op == 121 { show(sync_case()); }
+    if op == 108 { show(lock_case()); }
+    if op == 114 { show(resize_case()); }
+    if op == 110 { show(rename_case()); }
+    if op == 117 { show(unlink_case()); }
+    if op == 109 { show(mkdir_case()); }
+    if op == 119 { show(write_case()); }
+    if op == 120 { show(close_case()); }
+    if op == 103 {
+      let r = read_case();
+      if r < 0 { show(r); }
+    }
+    while pos < stop && input[pos] != 10 { pos = pos + 1; }
+    pos = pos + 1;
+    return 0;
+  }
+
+  proc main() {
+    var got = read(0, input, 0, len(input));
+    while got > 0 {
+      stop = stop + got;
+      got = read(0, input, stop, len(input) - stop);
+    }
+    while pos < stop {
+      run(input[pos]);
+    }
+    return 0;
+  }
+}

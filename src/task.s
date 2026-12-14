@@ -110,8 +110,16 @@
 .equ T_WAITFDS,384
 .equ T_MONOTONIC,385
 .equ T_GETENV,386
-.equ T_GLOBAL,387
-.equ T_RECORD,388
+.equ T_CREATE,387
+.equ T_SEEK,388
+.equ T_SYNC,389
+.equ T_LOCK,390
+.equ T_RESIZE,391
+.equ T_RENAME,392
+.equ T_UNLINK,393
+.equ T_MKDIR,394
+.equ T_GLOBAL,395
+.equ T_RECORD,396
 .equ UWORD,2
 .equ F32,3
 .equ F64,4
@@ -170,6 +178,7 @@ keywords:
     keyword T_COPYBYTES,copybytes
     keyword T_COUNT32,count32
     keyword T_COUNTBYTE,countbyte
+    keyword T_CREATE,create
     .byte 0
 .Lkeys_d:
     keyword DEF,def
@@ -222,11 +231,13 @@ keywords:
     keyword LET,let
     keyword T_LOAD32,load32
     keyword T_LOAD64,load64
+    keyword T_LOCK,lock
     .byte 0
 .Lkeys_m:
     keyword T_MAP32,map32
     keyword MATCH,match
     keyword T_META,meta
+    keyword T_MKDIR,mkdir
     keyword T_MONOTONIC,monotonic
     .byte 0
 .Lkeys_n:
@@ -258,8 +269,10 @@ keywords:
     keyword RAW,raw
     keyword T_READ,read
     keyword T_REAP,reap
+    keyword T_RENAME,rename
     keyword REQ,req
     keyword T_RESET32,reset32
+    keyword T_RESIZE,resize
     keyword T_RETURN,return
     keyword T_RFINDBYTE,rfindbyte
     .byte 0
@@ -267,6 +280,7 @@ keywords:
     keyword T_SADBYTES,sadbytes
     keyword T_SAY,say
     keyword T_SECRET,secret
+    keyword T_SEEK,seek
     keyword T_SHL,shl
     keyword T_SHR,shr
     keyword T_SPAWN,spawn
@@ -274,6 +288,7 @@ keywords:
     keyword T_STORE32,store32
     keyword T_STORE64,store64
     keyword T_SUM64,sum64
+    keyword T_SYNC,sync
     .byte 0
 .Lkeys_t:
     keyword T_TARGET,target
@@ -283,6 +298,7 @@ keywords:
     .byte 0
 .Lkeys_u:
     keyword T_U64,u64
+    keyword T_UNLINK,unlink
     keyword T_USHR,ushr
     keyword T_UTF8,utf8
     .byte 0
@@ -1045,6 +1061,13 @@ t_statement:
     jb 9f
     cmp r12,T_GETENV
     jbe 4f
+    # create and seek bind a result. The other file operations do not.
+9:  cmp r12,T_CREATE
+    jb 9f
+    cmp r12,T_SEEK
+    jbe 4f
+    cmp r12,T_MKDIR
+    jbe 2f
 9:  cmp r12,T_DIR
     jb task_handler
     cmp r12,T_TARGET

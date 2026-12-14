@@ -1,0 +1,31 @@
+# Save standard input to a file in the current directory so that a crash
+# leaves either the old file or the new one, never a mix. Usage: save NAME
+# The data goes to NAME.tmp first, reaches storage, and then replaces NAME
+# in one rename. Syncing the directory makes the rename itself durable.
+task {
+  buf name[256];
+  buf temp[260];
+  buf here[1];
+  buf data[65536];
+
+  proc main() {
+    if argc() != 2 { warn("usage: save NAME"); return 64; }
+    try let n = arg(1, name) else { warn("save: name too long"); return 64; }
+    copybytes(temp, 0, name, 0, n);
+    let t = put(temp, n, ".tmp");
+    try let fd = create(temp, t, 3, 384) else { warn("save: cannot create the temporary file"); return errno(); }
+    var got = read(0, data, 0, len(data));
+    while got > 0 {
+      write(fd, data, 0, got);
+      got = read(0, data, 0, len(data));
+    }
+    try sync(fd) else { warn("save: data did not reach storage"); return errno(); }
+    try close(fd) else { return errno(); }
+    try rename(temp, t, name, n) else { warn("save: cannot replace the file"); return errno(); }
+    here[0] = 46;
+    try let dirfd = dir(here, 1, 1) else { return errno(); }
+    try sync(dirfd) else { warn("save: the rename did not reach storage"); return errno(); }
+    try close(dirfd) else { return errno(); }
+    return 0;
+  }
+}
