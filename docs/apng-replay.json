@@ -1,0 +1,139 @@
+{
+  "revision": "d04e57e7d5b6e7339d551117132c4024ceccd4ea",
+  "upstream": "6310d14246e7dc3955f74990ef5604388c18e086",
+  "url": "https://github.com/ParkerrDev/kern/actions/runs/49266018882",
+  "results": [
+    {
+      "execution": "native",
+      "files": {
+        "apng": "dfbc88839ed2b86c1ff6bf2807f2421c69aa1ada10e5bc3fbfb007853f51e615",
+        "apng.json": "a67e195d1b940b6b625e39ef0ed2080760cd265b10dd88c432eca97e3f55098e",
+        "png-disposal": "5b3afd748c4006d308c160048cb873c28ddb44ddb2226648292277a718b7e205",
+        "protocol.py": "359b8734f2eb62ccbbf7bb9b1d4c0a2cfbece4f75a37229da9d522a2a5bcd5e5",
+        "replay.py": "f64b1d5f7105985ce179979494c1a096af98e86da457f4fa1d4387e270bf4f19",
+        "replay_apng.py": "99e123a5cd9efa3f09a64d0c83b191406a0b40bbecc3bcac4e58ea463333cd0f"
+      },
+      "machine": "aarch64",
+      "revision": "6310d14246e7dc3955f74990ef5604388c18e086",
+      "stats": {
+        "draws": 34,
+        "pixels": 1480,
+        "rejected": 58,
+        "samples": 0,
+        "timelines": 0
+      },
+      "system": "7.0.0-1020-azure",
+      "target": "aarch64-linux"
+    },
+    {
+      "execution": "native",
+      "files": {
+        "apng": "3ede9ca1f5e8232cf47145e4e88133533b267ad25b0fd94fd38686bdf6da7a11",
+        "apng.json": "a67e195d1b940b6b625e39ef0ed2080760cd265b10dd88c432eca97e3f55098e",
+        "png-disposal": "175effc864fe385769c4671453b8fb41842761e8699c213aafac8713717263fa",
+        "protocol.py": "359b8734f2eb62ccbbf7bb9b1d4c0a2cfbece4f75a37229da9d522a2a5bcd5e5",
+        "replay.py": "f64b1d5f7105985ce179979494c1a096af98e86da457f4fa1d4387e270bf4f19",
+        "replay_apng.py": "99e123a5cd9efa3f09a64d0c83b191406a0b40bbecc3bcac4e58ea463333cd0f"
+      },
+      "machine": "arm64",
+      "revision": "6310d14246e7dc3955f74990ef5604388c18e086",
+      "stats": {
+        "draws": 34,
+        "pixels": 1480,
+        "rejected": 58,
+        "samples": 0,
+        "timelines": 0
+      },
+      "system": "24.6.0",
+      "target": "aarch64-macos"
+    },
+    {
+      "execution": "native",
+      "files": {
+        "apng.exe": "fadc6d5e2fdb4a75c4281e0f735999fa336a41301ff82863aa719adbf5cffd85",
+        "apng.json": "a67e195d1b940b6b625e39ef0ed2080760cd265b10dd88c432eca97e3f55098e",
+        "png-disposal.exe": "efb4421829881839ac940ec3b2d966de01c83ff4c1d0c161de148d8c152b485f",
+        "protocol.py": "359b8734f2eb62ccbbf7bb9b1d4c0a2cfbece4f75a37229da9d522a2a5bcd5e5",
+        "replay.py": "f64b1d5f7105985ce179979494c1a096af98e86da457f4fa1d4387e270bf4f19",
+        "replay_apng.py": "99e123a5cd9efa3f09a64d0c83b191406a0b40bbecc3bcac4e58ea463333cd0f"
+      },
+      "machine": "ARM64",
+      "revision": "6310d14246e7dc3955f74990ef5604388c18e086",
+      "stats": {
+        "draws": 34,
+        "pixels": 1480,
+        "rejected": 58,
+        "samples": 0,
+        "timelines": 0
+      },
+      "system": "11",
+      "target": "aarch64-windows"
+    },
+    {
+      "execution": "native",
+      "files": {
+        "apng": "8a531cbd00ed8ab2076f942814df4ffb6ee69ac178ee1a761a82a28b3a879608",
+        "apng.json": "a67e195d1b940b6b625e39ef0ed2080760cd265b10dd88c432eca97e3f55098e",
+        "png-disposal": "f962e04629e98be5ea6c97913e286256887264a6d065dc3f9b9c1cb4c1a54723",
+        "protocol.py": "359b8734f2eb62ccbbf7bb9b1d4c0a2cfbece4f75a37229da9d522a2a5bcd5e5",
+        "replay.py": "f64b1d5f7105985ce179979494c1a096af98e86da457f4fa1d4387e270bf4f19",
+        "replay_apng.py": "99e123a5cd9efa3f09a64d0c83b191406a0b40bbecc3bcac4e58ea463333cd0f"
+      },
+      "machine": "x86_64",
+      "revision": "6310d14246e7dc3955f74990ef5604388c18e086",
+      "stats": {
+        "draws": 34,
+        "pixels": 1480,
+        "rejected": 58,
+        "samples": 0,
+        "timelines": 0
+      },
+      "system": "7.0.0-1020-azure",
+      "target": "x86_64-linux"
+    },
+    {
+      "execution": "native",
+      "files": {
+        "apng": "7aa326c22492e6cb518b26a34c83bd54404a2e130c6e5641c0c807d5dff39fbd",
+        "apng.json": "a67e195d1b940b6b625e39ef0ed2080760cd265b10dd88c432eca97e3f55098e",
+        "png-disposal": "566a1e5db43d018787772427af0cf9ca6734d0ea56380cd2d73a0e33d712c5fe",
+        "protocol.py": "359b8734f2eb62ccbbf7bb9b1d4c0a2cfbece4f75a37229da9d522a2a5bcd5e5",
+        "replay.py": "f64b1d5f7105985ce179979494c1a096af98e86da457f4fa1d4387e270bf4f19",
+        "replay_apng.py": "99e123a5cd9efa3f09a64d0c83b191406a0b40bbecc3bcac4e58ea463333cd0f"
+      },
+      "machine": "x86_64",
+      "revision": "6310d14246e7dc3955f74990ef5604388c18e086",
+      "stats": {
+        "draws": 34,
+        "pixels": 1480,
+        "rejected": 58,
+        "samples": 0,
+        "timelines": 0
+      },
+      "system": "24.6.0",
+      "target": "x86_64-macos"
+    },
+    {
+      "execution": "native",
+      "files": {
+        "apng.exe": "dfff71374f99541309a9fa4bf21cbdeb8c8c2a42508385ac23cd772ed59a951b",
+        "apng.json": "a67e195d1b940b6b625e39ef0ed2080760cd265b10dd88c432eca97e3f55098e",
+        "png-disposal.exe": "7b960593a55efb7054e7fc01ec66e4159922a15e9fa2c09114ccc30f6d5a0e50",
+        "protocol.py": "359b8734f2eb62ccbbf7bb9b1d4c0a2cfbece4f75a37229da9d522a2a5bcd5e5",
+        "replay.py": "f64b1d5f7105985ce179979494c1a096af98e86da457f4fa1d4387e270bf4f19",
+        "replay_apng.py": "99e123a5cd9efa3f09a64d0c83b191406a0b40bbecc3bcac4e58ea463333cd0f"
+      },
+      "machine": "AMD64",
+      "revision": "6310d14246e7dc3955f74990ef5604388c18e086",
+      "stats": {
+        "draws": 34,
+        "pixels": 1480,
+        "rejected": 58,
+        "samples": 0,
+        "timelines": 0
+      },
+      "system": "2025Server",
+      "target": "x86_64-windows"
+    }
+  ]
+}

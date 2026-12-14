@@ -876,6 +876,12 @@
           <p class="caption">Each of six desktop builds matched Rune on 2,080 timing queries and its GIF decoder on 18 draws across 12 frames. Each rejected 37 invalid requests. A <a href="https://github.com/ParkerrDev/kern/blob/master/proofs/Animated.lean">Lean proof</a> covers the frame search for ordered end times. Decoding and clock arithmetic have separate tests.</p>
           <p class="caption"><a href="downloads/animated.zip" download>Download all six builds and replay cases</a> · <a href="downloads/animated.sha256">SHA-256</a> · <a href="https://github.com/ParkerrDev/kern/tree/master/rune/animated#replay-the-download">Run offline</a> · <a href="animated-replay.json">Results</a> · <a href="https://github.com/ParkerrDev/kern/actions/runs/49264744961">Native runs</a></p>
         </details>
+        <details id="apng-demo">
+          <summary>Should this pixel turn green or stay clear?</summary>
+          <p class="caption">An animated PNG clears a green pixel, paints it blue, then asks for its previous value. Rune’s decoder restores green. The <a href="https://github.com/ParkerrDev/kern/tree/master/rune/apng#two-different-results-for-the-same-pixel">PNG rule</a> restores the clear pixel. Kern lets you choose either behavior when you build. A <a href="https://github.com/ParkerrDev/kern/blob/master/proofs/Apng.lean">Lean proof</a> shows why saving just the cleared rectangle suffices to match Rune’s restore rule.</p>
+          <p class="caption">The default decoder matched Rune on all 17 frames from six noninterlaced RGBA8 animations. The other build differed on that one pixel. Both rejected 29 invalid or unsupported requests each on Windows, macOS and Linux, on x86-64 and ARM64.</p>
+          <p class="caption"><a href="downloads/apng.zip" download>Download both APNG decoders</a> · <a href="downloads/apng.sha256">SHA-256</a> · <a href="https://github.com/ParkerrDev/kern/tree/master/rune/apng#replay-the-download">Run offline</a> · <a href="apng-replay.json">Results</a> · <a href="https://github.com/ParkerrDev/kern/actions/runs/49266018882">Native runs</a></p>
+        </details>
         <details id="mip-demo">
           <summary>Choose an image size for each draw</summary>
           <p class="caption">Kern averages pixels in linear light before it shrinks a texture. Black and white stripes become sRGB grey 188. A fully transparent red pixel contributes no red to its neighbor.</p>

@@ -9,17 +9,20 @@ from pathlib import Path
 
 from rune.animated import cases, replay
 from rune.animated.build import compile_task
+from rune.apng import build as png_build
+from rune.apng import cases as png_cases
 from rune.harness import ROOT
 
 SCRIPT = """
 import {readFileSync} from 'node:fs'
 import {loadKernStream} from './docs/web/kern.mjs'
 const programs = {}
-for (const task of ['timing','gif']) {
+const rows = JSON.parse(readFileSync(process.argv[1]+'/cases.json'))
+for (const task of new Set(rows.map(row => row[0]))) {
   const bytes = readFileSync(process.argv[1] + '/' + task)
   programs[task] = await loadKernStream(bytes)
 }
-for (const [task, name, input] of JSON.parse(readFileSync(process.argv[1]+'/cases.json'))) {
+for (const [task, name, input] of rows) {
   const result = programs[task].run(Buffer.from(input,'base64'), 65536)
   if (result.fault) throw Error(name)
   console.log(JSON.stringify([result.status,Buffer.from(result.output).toString('base64')]))
@@ -29,16 +32,29 @@ for (const [task, name, input] of JSON.parse(readFileSync(process.argv[1]+'/case
 
 class Playback(unittest.TestCase):
     def test_web(self):
+        self.check_programs(cases, ("timing", "gif"))
+
+    def test_apng(self):
+        self.check_programs(png_cases, png_cases.PROGRAMS)
+
+    def check_programs(self, corpus, names):
         with tempfile.TemporaryDirectory() as folder:
-            for task in ("timing", "gif"):
-                compile_task(Path(folder) / task, "wasm32", gif=task == "gif")
-            cases.write_cases(Path(folder) / "cases.json")
+            for task in names:
+                if task in png_cases.PROGRAMS:
+                    png_build.compile_task(
+                        Path(folder) / task,
+                        "wasm32",
+                        png_disposal=task == "png-disposal",
+                    )
+                else:
+                    compile_task(Path(folder) / task, "wasm32", gif=task == "gif")
+            corpus.write_cases(Path(folder) / "cases.json")
             result = subprocess.check_output(
                 ["node", "--input-type=module", "-e", SCRIPT, folder],
                 cwd=ROOT,
                 timeout=60,
             )
-            for case, row in zip(cases.cases(), result.splitlines(), strict=True):
+            for case, row in zip(corpus.cases(), result.splitlines(), strict=True):
                 status, encoded = json.loads(row)
                 replay.verify(*case, b64decode(encoded, validate=True), status)
 
