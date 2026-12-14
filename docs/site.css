@@ -746,3 +746,24 @@ a.eyebrow:hover { color: var(--accent) }
   #tie-demo th .i { margin-inline: 7px }
   #tie-demo th span { width: 5em }
 }
+
+#recent p a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px }
+#recent p a:hover { color: var(--accent) }
+#recent details { container-type: inline-size }
+#recent table { width: 100%; border-collapse: collapse; font: 14px/1.5 var(--mono); text-align: right }
+#recent caption { margin-top: 16px; color: var(--soft); text-align: left; font-family: system-ui, sans-serif }
+#recent :is(th, td) { padding: 9px 0 9px 5px; border-bottom: 1px solid var(--line); font-weight: 400 }
+#recent th:first-child { padding-left: 0; text-align: left }
+#recent thead { color: var(--soft) }
+.proof-bars { padding: 0; margin-block: 23px; display: grid; gap: 14px }
+.proof-bars li { display: grid; grid-template-columns: 8em 1fr 5ch; align-items: center; gap: 12px; font-size: 15px }
+.proof-bars span { background: var(--line) }
+.proof-bars i { display: block; height: 8px; background: var(--soft) }
+.proof-bars b { justify-self: end; font: 14px var(--mono) }
+.proof-bars li:nth-child(2) i { background: var(--accent) }
+.proof-bars li:nth-child(2) b { color: var(--accent) }
+@container (max-width: 440px) {
+  #recent table { font: 13px/1.5 system-ui, sans-serif; font-variant-numeric: tabular-nums }
+  #recent :is(th, td) { overflow-wrap: anywhere }
+  .proof-bars li { gap: 8px; font-size: 14px }
+}

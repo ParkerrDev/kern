@@ -38,7 +38,7 @@ class Page(HTMLParser):
         if tag == "select":
             self.select = attrs.get("id")
             self.options[self.select] = []
-        if tag == "option" and self.select:
+        if tag == "option" and self.select and "value" in attrs:
             self.options[self.select].append(attrs["value"])
         self.links.extend(attrs[key] for key in ("href", "src") if key in attrs)
 
@@ -781,6 +781,35 @@ class Pilot(unittest.TestCase):
         ratio = median(times[9, i] / times[0, i] for i in range(40))
         self.assertEqual(round((1 - ratio) * 100, 1), 9.6)
         self.assertAlmostEqual(ratio, tables["runtime9_summary"].value.rows[0][2] / 1e6, delta=1e-6)
+
+    def test_recent_studies(self):
+        results = json.loads(Path("docs/recent.json").read_bytes())
+        self.assertIs(results["scored"], False)
+        self.assertEqual({k: sum(v.values()) for k, v in results["proofs"].items()},
+                         {"Original": 23, "First round": 56, "Third, fixed": 48, "Third, recursive": 49})
+        self.assertEqual(results["scan"]["libc"], {"lower": 10, "inconclusive": 2, "higher": 0})
+        self.assertEqual(results["compare"]["libc"], {"lower": 28, "inconclusive": 6, "higher": 2})
+        self.assertEqual(results["geometry"]["proposals"], 10361)
+        rune = results["rune"]
+        self.assertEqual((rune["traces"], rune["events"]), (83, 7629))
+        self.assertEqual((rune["layouts_per_profile"], rune["transitions_per_profile"]), (441, 315534))
+        for name in ("index", "status"):
+            page = Page()
+            page.feed(Path(f"docs/{name}.html").read_text())
+            self.assertIn("recent.json", page.links)
+
+    def test_renderer_matches_published_report(self):
+        results = json.loads(Path("docs/recent.json").read_bytes())["renderer"]
+        report = Path("bench/web/README.md").read_text().split("## Cached quotient results\n")[1]
+        table = [r.strip("| ").split(" | ") for r in report.split("###")[0].splitlines() if r.startswith("|")]
+        self.assertEqual(len(results["cases"]), 16)
+        for case, cells in zip(results["cases"], table[2:], strict=True):
+            row = dict(zip(table[0], cells, strict=True))
+            self.assertEqual(row["Size"], f'{case["width"]} × {case["height"]}')
+            self.assertEqual(row["Engine"].lower(), case["engine"])
+            for name, value in case["median_ms"].items():
+                self.assertEqual(row[name], f"{value:.4f}")
+            self.assertEqual(row["Kern SIMD vs fastest peer"], case["result"])
 
     def test_page(self):
         page = Page()

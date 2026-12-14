@@ -7,8 +7,8 @@
   <title>Acceptance ledger · Kern</title>
   <meta name="description" content="Inspect the requirements, cases and evidence behind Kern’s first milestone and research targets.">
   <link rel="icon" href="mark.svg">
-  <link rel="stylesheet" href="site.css">
-  <link rel="stylesheet" href="status.css">
+  <link rel="stylesheet" href="site.css?v=8174a3079bfa">
+  <link rel="stylesheet" href="status.css?v=3df131b136ec">
   <script defer src="languages.js"></script>
   <script defer src="status.js"></script>
 </head>
@@ -24,6 +24,15 @@
     <div class="eyebrow"><i></i>Contract 0.1.0 <b>/</b> M0 open</div>
     <h1>Acceptance ledger<span>.</span></h1>
     <p>Scoring hasn’t started. The contract lists 18 targets for the first milestone and 11 research targets. The <a href="#goals">project goals</a> also cover the Rune rewrite, desktop platforms and compact formats. The <a href="./#benchmarks">public measurements</a> remain exploratory.</p>
+    <aside class="updates" aria-labelledby="updates-title">
+      <h2 id="updates-title" class="label"><time datetime="2026-12-14">14 December 2026</time> · Local checks</h2>
+      <p>The compiler now checks that an immutable local has exactly one value on every path that reads it. The latest tests cover proof search, browser rendering, byte operations, geometry and Rune playback.</p>
+      <div class="downloads">
+        <a href="./#recent">See results and limitations</a>
+        <a href="recent.json" download>Download JSON</a>
+        <a href="https://github.com/ParkerrDev/kern/blob/master/tests/assignment.py">Assignment tests</a>
+      </div>
+    </aside>
     <div class="filters">
       <label>Inventory
         <select id="group">

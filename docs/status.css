@@ -3,6 +3,11 @@ h1 { font-size: clamp(41px, 6vw, 74px); margin-block: 24px }
 p { max-width: 675px }
 main a { text-decoration: underline; text-underline-offset: 3px; color: var(--ink) }
 main a:hover, .status { color: var(--accent) }
+.updates { margin-top: 32px; padding-block: 24px; border-block: 1px solid var(--line) }
+.updates h2 { margin: 0; line-height: 1.55 }
+.updates p { font-size: 16px; margin-block: 12px 16px }
+.updates .downloads { font-size: 15px }
+.updates + .filters { margin-top: 30px }
 .filters { display: grid; grid-template-columns: 1fr .85fr 1fr; gap: 16px; margin-block: 48px 24px }
 label { margin: 0; min-width: 0 }
 select, input {

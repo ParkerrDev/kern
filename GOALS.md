@@ -4,6 +4,8 @@ Kern aims to be the perfect programming language for agents. People set the desi
 
 ## Inspect the open work
 
+The [latest local studies](https://parkerrdev.github.io/kern/#recent) link each result to its evidence. Download the [summary](docs/recent.json) or run `make -j1 site-check` to compare the published figures with the recorded trials.
+
 ```sh
 ./goal
 ./goal DATA

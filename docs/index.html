@@ -7,7 +7,7 @@
   <title>Kern · The perfect programming language for AI agents</title>
   <meta name="description" content="AI agents use Kern to write programs, prove what they do and search for improvements. Explore real examples with code, data, proofs and 3D shapes in one language.">
   <link rel="icon" href="mark.svg">
-  <link rel="stylesheet" href="site.css?v=068e7117c898">
+  <link rel="stylesheet" href="site.css?v=8174a3079bfa">
   <script defer src="data.js"></script>
   <script defer src="race-data.js"></script>
   <script defer src="race.js"></script>
@@ -137,7 +137,7 @@
           <div class="label">Program synthesis</div>
           <h2 id="improve-title">Kern can improve itself.</h2>
           <p>Give Kern examples of what a program should do. Kern writes a few versions, tests them and combines parts of the best ones to try again.</p>
-          <p>We asked Kern to pick the settings that make this search work best. On eight new tasks, it found a solution in <strong>119 of 192 runs</strong>, up from 99 with the same number of attempts.</p>
+          <p>We asked Kern to pick the settings that make this search work best. On eight new tasks, it found a solution in <strong>119 of 192 runs</strong>, up from 99 with the same number of attempts. A <a class="status-link" href="#recent">separate study</a> tested how often Kern could prove its answers.</p>
           <a class="textlink" href="examples/search.kn" download>Get the results in Kern<svg class="i down"><use href="#arrow"/></svg></a>
         </div>
         <div>
@@ -279,7 +279,7 @@
         <div>
           <div class="label">Benchmarks</div>
           <h2 id="compare-title">Compare languages.</h2>
-          <p>Kern aims for assembly speed, Python brevity and <a class="status-link" href="#safety">stricter build checks</a>. Compare programs on the same task, then see how <a class="status-link" href="#compact">shorter code affects binary size</a>.</p>
+          <p>Compare programs on the same task, see how <a class="status-link" href="#compact">shorter code affects binary size</a> or explore <a class="status-link" href="#recent">recent results</a> for WebAssembly, native code and Rune.</p>
           <label for="peer">Compare Kern with</label>
           <div class="selectbox">
             <select id="peer"></select>
@@ -742,6 +742,76 @@
 
       </details>
     </div>
+
+    <!-- recent:begin -->
+    <section class="container split" id="recent" aria-labelledby="recent-title">
+      <div>
+        <div class="label"><time datetime="2026-12-14">14 December 2026</time> · Local studies</div>
+        <h2 id="recent-title">Recent results.</h2>
+        <p>The first change to Kern’s search rule helped it prove more programs. Two more rounds of tuning lost seven successful runs.</p>
+        <p class="caption">These studies are exploratory. Follow the <a href="status.html">acceptance ledger</a> for milestone requirements.</p>
+        <a class="textlink" href="recent.json" download>Download results in JSON<svg class="i down"><use href="#arrow"/></svg></a>
+      </div>
+      <div>
+        <details open id="proof-search">
+          <summary>How often did the search find a proof?</summary>
+          <p>Each rule tried 16 integer functions with four random seeds per function. Each run could propose up to 128 programs.</p>
+          <ul class="proof-bars" aria-label="Runs with a proof out of 64">
+            <li>Original<span aria-hidden="true"><i style="width:35.9375%"></i></span><b>23/64</b></li>
+            <li>First round<span aria-hidden="true"><i style="width:87.5%"></i></span><b>56/64</b></li>
+            <li>Third, fixed<span aria-hidden="true"><i style="width:75.0%"></i></span><b>48/64</b></li>
+            <li>Third, recursive<span aria-hidden="true"><i style="width:76.5625%"></i></span><b>49/64</b></li>
+          </ul>
+          <p>The third round needed fewer attempts in training. The first rule still won on the two test sets, even when the third round chose its own mutation order. Training cost more attempts than the first rule saved.</p>
+          <a class="textlink" href="https://github.com/ParkerrDev/kern/tree/master/evaluation/recursive">Inspect the proofs and training costs<svg class="i"><use href="#external"/></svg></a>
+        </details>
+        <details id="web-frames">
+          <summary>WebAssembly frame times</summary>
+          <p>Moving a division out of the pixel loop brought the demo to 2,189 bytes, up 41. Across four sizes and four runtimes Kern’s median was lower than the fastest peer in 9 cases and higher in 7.</p>
+          <table>
+            <caption>960 × 400 · Median milliseconds per frame</caption>
+            <thead><tr><th scope="col">Runtime</th><th scope="col">Kern</th><th scope="col">Peer</th><th scope="col">Fastest peer</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Node</th><td>0.1865</td><td>0.2828</td><td>Rust</td></tr>
+              <tr><th scope="row">Chromium</th><td>0.1867</td><td>0.2100</td><td>Zig</td></tr>
+              <tr><th scope="row">Firefox</th><td>0.1917</td><td>0.1833</td><td>Rust</td></tr>
+              <tr><th scope="row">WebKit</th><td>0.2083</td><td>0.2000</td><td>AssemblyScript</td></tr>
+            </tbody>
+          </table>
+          <p>Each median covers 22 batches in two orders. The test timed rendering into memory and excluded display time. The host reported CPU pressure and throttling. A <a href="https://github.com/ParkerrDev/kern/blob/master/bench/web/spans-analysis.md#pairing-the-two-ring-calculations">separate experiment</a> tests hand-edited Wasm.</p>
+          <a class="textlink" href="https://github.com/ParkerrDev/kern/tree/master/bench/web#cached-quotient-results">All sizes, peer builds and timing variation<svg class="i"><use href="#external"/></svg></a>
+        </details>
+        <details id="byte-batches">
+          <summary>Native byte search and comparison</summary>
+          <p>These Linux x86-64 tests vary buffer size and where the first match or difference occurs. Each count represents one case.</p>
+          <table>
+            <caption>Kern time relative to the named baseline</caption>
+            <thead><tr><th scope="col">Task</th><th scope="col">Lower</th><th scope="col">Unclear</th><th scope="col">Higher</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Find vs glibc</th><td>10</td><td>2</td><td>0</td></tr>
+              <tr><th scope="row">Find vs Earlier Kern</th><td>12</td><td>0</td><td>0</td></tr>
+              <tr><th scope="row">Compare vs glibc</th><td>28</td><td>6</td><td>2</td></tr>
+              <tr><th scope="row">Compare vs Earlier Kern</th><td>3</td><td>28</td><td>5</td></tr>
+            </tbody>
+          </table>
+          <p>Unclear means the simultaneous 95% interval for the time ratio includes one. Download the intervals for <a href="scan-batches.csv" download>search</a> or <a href="compare-batches.csv" download>comparison</a>.</p>
+          <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/evaluation/micro/candidate.md#repeated-byte-comparison">Read the method and regressions<svg class="i"><use href="#external"/></svg></a>
+        </details>
+        <details id="rune-checks">
+          <summary>Rune playback, text and keyboard input</summary>
+          <p>Playback matched 7,629 reference snapshots across 83 sequences with two ways of splitting requests. Linux ran on x86-64 and emulated Arm64. On macOS and Windows, emulation covered the linked code and excluded operating system startup and pipes.</p>
+          <p>For each text profile, the two Linux builds agreed on 441 layouts and 315,534 key transitions across hard paragraph breaks. The Rune reference covers the default mode separately. <a href="https://github.com/ParkerrDev/kern/tree/master/rune/rtl_nav#hard-paragraph-breaks">Repeat the text checks</a>.</p>
+          <p>Quoting Todo captions cut the full example from 6,511 to 6,403 tokens with o200k_base. Both spellings produced identical bytes on each CPU. <a href="todo-text.csv" download>Compare three tokenizers</a>.</p>
+          <a class="textlink" href="https://github.com/ParkerrDev/kern/tree/master/rune/transport">Replay the animation checks<svg class="i"><use href="#external"/></svg></a>
+        </details>
+        <details id="geometry-search">
+          <summary>Geometry search</summary>
+          <p>Across 10,361 proposals, Kern tested wings, bodies and frames. With five paired seeds and 512 proposals per search, genetic search lowered median modeled wing drag by 0.12% and body surface area by 2.21% against random search. The frame search checked all 121 choices.</p>
+          <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/synthesis/geometry.md#measured-study">See the models and their limits<svg class="i"><use href="#external"/></svg></a>
+        </details>
+      </div>
+    </section>
+    <!-- recent:end -->
 
     <section class="container split" id="forms" aria-labelledby="forms-title">
       <div>

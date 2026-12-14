@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from bench import matched, recount
 from forms import icon
 from tools.ports import desktop
-from tools import form_reports
+from tools import form_reports, recent
 from evaluation.blood import frontier, sharing, search_limits, widths, workers
 from evaluation.cli.site import summarize as cli_results
 from evaluation.proof_tasks import addition, list_cost, set_cost
@@ -528,7 +528,8 @@ def main():
             **{target: [r[target]["bytes"] for r in pair] for target in ("x86_64", "aarch64")},
         }
     content = "const kernData = " + json.dumps(result, indent=2) + ";\n"
-    for path, output in ((Path("docs/data.js"), content), (Path("docs/cli.csv"), cli_table), (Path("docs/cpu-results.csv"), cpu_table), (Path("docs/utility-results.csv"), table),
+    for path, output in (*recent.outputs(scan_table, compare_table),
+                         (Path("docs/data.js"), content), (Path("docs/cli.csv"), cli_table), (Path("docs/cpu-results.csv"), cpu_table), (Path("docs/utility-results.csv"), table),
                          (Path("docs/pattern-programs.csv"), Path("bench/micro-lex-programs.csv").read_text()),
                          (Path("docs/map-queries.csv"), map_table),
                          (Path("docs/sort-keys.csv"), sort_table),
