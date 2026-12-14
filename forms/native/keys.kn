@@ -1,0 +1,47 @@
+  # Column index by the name in want[0..n).
+  proc need(t,n) {
+    var c=0;
+    while c<tab_width[t] {
+      let k=tab_first[t]+c;
+      if col_name_n[k]==n && cmpbytes(arena,col_name[k],want,0,n)==0 { return k; }
+      c=c+1;
+    }
+    fail("ktb: table lacks a required column");
+  }
+
+  proc need_int(t,n) {
+    let k=need(t,n);
+    if col_tag[k]!=1 && col_tag[k]!=0 { fail("ktb: expected an integer column"); }
+    return k;
+  }
+
+  proc need_text(t,n) {
+    let k=need(t,n);
+    if col_tag[k]!=2 && col_tag[k]!=0 { fail("ktb: expected a text column"); }
+    return k;
+  }
+
+  # A key column must hold present integers in strictly increasing order.
+  proc keyed(t,k) {
+    let first=col_cells[k];
+    var i=0;
+    while i<tab_rows[t] {
+      if cl[first+i]<0 { fail("ktb: null key"); }
+      if i>0 && cv[first+i]<=cv[first+i-1] { fail("ktb: keys out of order"); }
+      i=i+1;
+    }
+    return 0;
+  }
+
+  proc find_key(t,k,key) {
+    let first=col_cells[k];
+    var low=0;
+    var high=tab_rows[t];
+    while low<high {
+      let mid=low+(high-low)/2;
+      let v=cv[first+mid];
+      if v==key { return mid; }
+      if v<key { low=mid+1; } else { high=mid; }
+    }
+    return -1;
+  }

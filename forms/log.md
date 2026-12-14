@@ -7,6 +7,8 @@ deletes. A reader replays the log over the stored tables. A crash can
 interrupt only the last append, and the reader recognizes and drops it. A
 transaction is either fully applied or not applied at all.
 
+[Native task helpers](native/README.md) read tables, replay logs and frame transactions in Kern.
+
 ## Python API
 
 ```python

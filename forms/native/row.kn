@@ -1,0 +1,9 @@
+  # Short forms for a single integer key and nullable text values.
+  proc tx_integer(v) { return tx_cell(1,v,0); }
+  proc tx_text(off,n) { return tx_cell(2,off,n); }
+
+  proc tx_row(n,width,key) {
+    tx_change(n,1,width);
+    tx_integer(key);
+    return 0;
+  }

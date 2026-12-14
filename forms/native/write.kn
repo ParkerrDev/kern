@@ -1,0 +1,89 @@
+  var tx_start;
+  var tx_count;
+  include "forms/native/log.kn"
+
+  # Leave room for the frame and a three-byte change count. Tables
+  # needed by the transaction must already be loaded.
+  proc tx_begin() {
+    tx_start=arena_used+15;
+    arena_used=tx_start;
+    tx_count=0;
+    return 0;
+  }
+
+  proc tx_byte(b) {
+    arena[arena_used]=b;
+    arena_used=arena_used+1;
+    return 0;
+  }
+
+  proc tx_var(value:u64) {
+    var v=value;
+    while v>=128u {
+      tx_byte(i64(bit(v,127u))+128);
+      v=shr(v,7);
+    }
+    tx_byte(i64(v));
+    return 0;
+  }
+
+  # A cell uses the same value and length as a decoded table.
+  proc tx_cell(tag,v,n) {
+    if n<0 { tx_byte(0); return 0; }
+    tx_byte(tag);
+    if tag==1 {
+      let bits=bitcast_u64(v);
+      tx_var(bxor(wrap_mul(bits,2u),wrap_sub(0u,shr(bits,63))));
+      return 0;
+    }
+    if tag==7 {
+      store64(arena,arena_used,bitcast_u64(v));
+      arena_used=arena_used+8;
+      return 0;
+    }
+    if tag!=2 && tag!=6 { fail("ktl: invalid cell type"); }
+    tx_var(u64(n));
+    copybytes(arena,arena_used,arena,v,n);
+    arena_used=arena_used+n;
+    return 0;
+  }
+
+  # Use want[0..n) for the name. Width zero deletes the key.
+  proc tx_change(n,keys,width) {
+    if n<1 || n>64 || keys<1 || keys>64 || width<0 || width>64 || (width>0 && width<keys) {
+      fail("ktl: invalid change dimensions");
+    }
+    tx_count=tx_count+1;
+    if tx_count>65536 { fail("ktl: too many changes"); }
+    if width==0 { tx_byte(2); } else { tx_byte(1); }
+    tx_byte(n);
+    copybytes(arena,arena_used,want,0,n);
+    arena_used=arena_used+n;
+    tx_byte(keys);
+    if width>0 { tx_byte(width); }
+    return 0;
+  }
+
+  proc tx_finish() {
+    if tx_count==0 { fail("ktl: empty transaction"); }
+    let end=arena_used;
+    var start=tx_start-1;
+    if tx_count>=128 { start=start-1; }
+    if tx_count>=16384 { start=start-1; }
+    arena_used=start;
+    tx_var(u64(tx_count));
+    arena_used=end;
+    return start;
+  }
+
+  # Validate the completed payload, optionally retaining its operations,
+  # then fill the reserved frame header immediately before it.
+  proc tx_frame(start,n,hold) {
+    if start<12 || n<1 || n>16777216 || start>len(arena)-n || lpayload(start,n,hold)!=1 {
+      fail("ktl: invalid transaction");
+    }
+    store32(arena,start-12,n);
+    store32(arena,start-8,i64(crc(start,n)));
+    store32(arena,start-4,i64(crc(start-12,8)));
+    return 0;
+  }

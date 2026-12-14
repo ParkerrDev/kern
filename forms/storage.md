@@ -6,6 +6,8 @@ It distinguishes null from empty text and preserves every signed 64-bit
 integer. Text keeps its exact Unicode code points. The binary format also carries byte strings and binary64 values.
 The text syntax accepts integers, text and nulls. Both reject booleans.
 
+[Native task helpers](native/README.md) read tables, replay logs and frame transactions in Kern.
+
 ## Store and query
 
 Run these commands from the repository root with a fresh output path.

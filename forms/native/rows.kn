@@ -1,0 +1,44 @@
+# Read a table file, apply a log from stdin and emit one KTL1 record
+# containing the final keyed rows. An empty table emits no record.
+task {
+  include "forms/native/write.kn"
+
+  proc emit_value(k,r) {
+    let a=col_cells[k]+r;
+    return tx_cell(col_tag[k],cv[a],cl[a]);
+  }
+
+  proc main() {
+    if argc()!=4 { return 64; }
+    crc_init();
+    let t=load(arg(1,path));
+    let n=arg(2,want);
+    let keys=parse64(path,0,arg(3,path));
+    let start=arena_used;
+    var got=1;
+    while got>0 {
+      if arena_used==len(arena) { fail("input too large"); }
+      got=read(0,arena,arena_used,len(arena)-arena_used);
+      arena_used=arena_used+got;
+    }
+    let valid=log_check(start,arena_used-start,1);
+    if valid>arena_used-start { fail("invalid log length"); }
+    replay(t,n,keys);
+    if tab_rows[t]==0 { return 0; }
+    tx_begin();
+    var r=0;
+    while r<tab_rows[t] {
+      tx_change(n,keys,tab_width[t]);
+      var c=0;
+      while c<tab_width[t] {
+        emit_value(tab_first[t]+c,r);
+        c=c+1;
+      }
+      r=r+1;
+    }
+    let body=tx_finish();
+    tx_frame(body,arena_used-body,0);
+    write(1,arena,body-12,arena_used-body+12);
+    return 0;
+  }
+}
