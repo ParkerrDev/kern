@@ -11,6 +11,7 @@ from unicorn import arm64_const, x86_const
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "native"))
 from desktop.build import CPUS, ROOT, SYSTEMS, module_object
+from tools.desktop_bridge import check
 
 LOW, HIGH = -(1 << 63), (1 << 63) - 1
 PAGE = 4096
@@ -43,6 +44,9 @@ def linked_bridge(work, cpu, system, source, spec, flags):
     start = image.index(module) - payload
     if start < 0 or image[start:start + 16] != raw[text:text + 16]:
         raise AssertionError("linked bridge prologue changed")
+    region = check(image, module, cpu, system)
+    if (region.start, region.payload) != (start, start + payload):
+        raise AssertionError("desktop checker and bridge object disagree on placement")
     return image[start:start + payload + len(module)], payload, arity
 
 
@@ -216,6 +220,17 @@ class DesktopABI(unittest.TestCase):
             source.write_text("fn main()=65")
             spec.write_text("spec()=out==65")
             self.exercise(source, spec, [((), 65)], flags=())
+
+    def test_checksum_branch_width(self):
+        # At 15 inputs x86's checksum rejection branch needs a rel32.
+        with tempfile.TemporaryDirectory() as tmp:
+            source, spec = Path(tmp) / "ordered.kn", Path(tmp) / "spec.kn"
+            for n in (8, 14, 15, 18):
+                names = [f"a{i}" for i in range(n)]
+                args = ",".join(names)
+                source.write_text(f"fn main({args})=int({'<='.join(names)})")
+                spec.write_text(f"spec({args})=out==int({'>='.join(reversed(names))})")
+                self.exercise(source, spec, [(tuple(range(n)), 1), (tuple(reversed(range(n))), 0)], flags=())
 
     def test_max_arity(self):
         with tempfile.TemporaryDirectory() as tmp:

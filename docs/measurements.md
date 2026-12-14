@@ -1,5 +1,7 @@
 # Measurements
 
+[SlopLang and Blood](blood-architecture.md) compares the five released tools and lists the remaining performance gaps. [Download all 24 command variants](blood.csv).
+
 See the [20-program Levenshtein run](../evaluation/distance/README.md#full-field) and [command-line benchmarks](../evaluation/cli/README.md) for the inputs and scope of the homepage charts.
 
 ## Rune scene updates

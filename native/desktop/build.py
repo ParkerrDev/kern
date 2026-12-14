@@ -1,4 +1,4 @@
-"""Build a verified pure Kern program for a desktop target from Linux."""
+"""Build a verified pure SlopLang program for a desktop target from Linux."""
 import argparse
 import struct
 import subprocess
@@ -94,11 +94,16 @@ def build(source, spec, output, target, flags=(), *,
             if proof:
                 verify(rule, [module], cpu, linux_images=[read(exe, limit)], **options)
         else:
-            if proof:
+            from tools.desktop_bridge import check
+            if program_proof:
                 verify(rule, [module], cpu, **options)
             obj = assemble_bridge(work, cpu, system, arity, len(module), entry, False)
             SYSTEMS[system].build(work, cpu, obj, exe, arity)
-            verify_image(exe.read_bytes(), module, linked=True)
+            image = exe.read_bytes()
+            if word_proof:
+                verify(rule, [module], cpu, linked_images=[image], system=system)
+            else:
+                check(image, module, cpu, system)
         exe.chmod(0o755)
         exe.replace(output)
 

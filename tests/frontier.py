@@ -54,6 +54,7 @@ def fixtures(work):
     (work/"deep/0/7/next"/os.fsdecode(b"\xff\n")).touch()
     (work/"deep/0/21/child").mkdir()
     (work/"deep/0/21/child/end").touch()
+    (work/"deep/0/9/leaf").write_bytes(b"nine")
 
 
 def variants(work):
@@ -105,6 +106,23 @@ def files(work, name):
     return [os.fsencode(f.relative_to(work)) for f in (root,*root.rglob("*"))]
 
 
+def glob_cases(folder):
+    # The historical build replay pins the original lfind test file.
+    from lfind import Case, tree
+    dirs, links, regular = tree(folder)
+    all_paths = dirs + links + regular
+    yield Case("contains-start", ("tree", "-name", "**-fi***", "-print0"), (b"tree/a/-file",))
+    yield Case("contains-end", ("tree", "-name", "*opy*", "-print0"), (b"tree/copy",))
+    yield Case("contains-name", ("tree", "-name", "*a/f*", "-print0"))
+    yield Case("contains-path", ("tree", "-path", "*/.*", "-print0"), (b"tree/.dot",))
+    yield Case("contains-cross", ("tree", "-path", "**a/d/**", "-print0"), (b"tree/a/d/f",))
+    yield Case("contains-raw", ("tree", "-name", b"*d\xff*", "-print0"), (b"tree/a/odd\xff",))
+    yield Case("contains-newline", ("tree", "-name", b"*o\nl*", "-print0"), (b"tree/b/two\nlines",))
+    yield Case("contains-escaped", ("tree", "-name", r"*\**", "-print0"))
+    yield Case("contains-fallback", ("tree", "-name", "*[o]p?*", "-print0"), (b"tree/copy",))
+    yield Case("many-stars", ("tree", "-name", "*****", "-print0"), all_paths)
+
+
 def exercise(work, arch, images):
     runner = [] if arch=="x86_64" else ["qemu-aarch64-static"]
     expected = {name: files(work,name) for name in ("deep","flat","full","wide","cycle")}
@@ -122,6 +140,12 @@ def exercise(work, arch, images):
         got = Counter(actual.stdout[:-1].split(b"\0"))
         require(got == Counter(want),(mode,args,len(got),len(want)))
         count += 1
+
+    from lfind import execute, verify
+    with tempfile.TemporaryDirectory(dir=work) as folder:
+        for case in glob_cases(Path(folder)):
+            verify(execute([*runner,images["ordinary"]],Path(folder),case),case)
+            count += 1
 
     trade = files(work,"trade")
     for mode,flags,want in (
@@ -161,7 +185,13 @@ def exercise(work, arch, images):
          deep+expected["wide"]+expected["flat"]+expected["full"]+deep)
     walk("observed",["-j1","deep"],deep,b"0 1\n")
     walk("observed",["deep","-maxdepth","2"],[f for f in deep if f.count(b"/")<=2],b"0 1\n")
-    walk("observed",["deep","(","-size","+0","-o","-size","0",")"],deep,b"0 1\n")
+    walk("observed",["deep","(","-size","+0","-o","-size","0",")"],deep,b"27 4\n")
+    empty = [p for p in deep if (work/os.fsdecode(p)).is_file()
+             and not (work/os.fsdecode(p)).is_symlink() and (work/os.fsdecode(p)).stat().st_size==0]
+    for mode in ("observed","short","unavailable","unknown"):
+        walk(mode,["deep","-type","f","-size","0c"],empty,b"27 4\n")
+        walk(mode,["deep","-type","f","-size","4c"],[b"deep/0/9/leaf"],b"27 4\n")
+    walk("observed",["-j1","deep","-type","f","-size","0c"],empty,b"0 1\n")
     walk("ancestor",["cycle"],[f for f in expected["cycle"] if not f.startswith(b"cycle/0/0")],
          b"lfind: directory cycle\ncycle/0/0\n",1)
     walk("ancestor",["cycle","deep"],[f for f in expected["cycle"] if not f.startswith(b"cycle/0/0")]+deep,

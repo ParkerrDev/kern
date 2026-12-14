@@ -1,6 +1,6 @@
 # File search and directory traversal
 
-For the five current workload groups and their inputs, see the [command-line benchmarks](../evaluation/cli/README.md). This archive covers the earlier search and traversal studies.
+For the latest results, see [SlopLang and Blood](blood-architecture.md). For the five workload groups and their inputs, see the [command-line benchmarks](../evaluation/cli/README.md). This archive covers the earlier search and traversal studies.
 
 Exploratory only. Local runs on 2026-12-12 and 2026-12-13 on a shared Intel Core i9-14900HX laptop, x86-64 Linux 7.3.6, 30 logical CPUs, with other user workloads active. These runs do not qualify for M1 or an acceptance claim. [Earlier raw observations](../bench/blood.jsonl) and [driver](../evaluation/blood/published.py) are included.
 

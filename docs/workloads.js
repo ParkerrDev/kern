@@ -1,6 +1,6 @@
 "use strict";
 
-(() => {
+const workloadGroups = (() => {
   const groups = {
     search: {
       columns: ["SlopLang", "Rust", "Blood"],
@@ -60,7 +60,7 @@
       });
     for (const tab of tabs) tab.setAttribute("aria-pressed", tab.dataset.suite === key);
     document.getElementById("suite-description").textContent = group.intro;
-    document.getElementById("suite-note").textContent = "Median times on Linux. Lower is better. " + group.note;
+    document.getElementById("suite-note").textContent = "Earlier Linux runs. See the Blood comparison for the new measurements. " + group.note;
     table.tHead.replaceChildren();
     table.tBodies[0].replaceChildren();
     const head = table.tHead.insertRow();
@@ -90,6 +90,7 @@
   }
   for (const tab of tabs) tab.onclick = () => draw(tab.dataset.suite);
   draw("search");
+  return groups;
 })();
 
 // Compare only implementations that ran the same task. Keep distinct
@@ -98,10 +99,12 @@
   const peer = document.getElementById("peer");
   const program = $("pair-task");
   const measure = document.getElementById("pair-measure");
+  const bloodRows = $("blood-rows");
   const options = document.getElementById("pair-options");
   const query = new URLSearchParams(location.search);
   if (Object.hasOwn(slopData.matched, query.get("program"))) program.value = query.get("program");
   if (["cpu", "rss"].includes(query.get("measure"))) measure.value = query.get("measure");
+  if (query.get("rows") === "all") bloodRows.value = "all";
   const body = document.querySelector("#paired tbody");
   const field = Object.values(slopRace.field.cases);
   const names = new Set([...Object.keys(slopData.metrics), ...field.map(row => row.name), "Blood"]);
@@ -207,7 +210,7 @@
     body.replaceChildren();
     languages.label(document.getElementById("slop-title"), "SlopLang");
     languages.label(document.getElementById("peer-title"), name, labels[name] || name);
-    if (name === "Zero") notes.push("The clamp test used ZeroLang 0.3.4 with its tiny profile. The ZeroLang projection was imported before each build.");
+    if (name === "Zero") notes.push("Historical compiler results. The clamp test used ZeroLang 0.3.4 with its tiny profile and imported the projection before each build. ZeroLang 0.10 takes machine code directly and needs a separate comparison.");
     if (covered.Proofs.has(name)) {
       for (const [key, file, label] of proofs) {
         const times = new Map(slopData[key].results);
@@ -248,13 +251,23 @@
     }
     const metric = measure.value;
     const memory = metric === "rss";
+    $("blood-options").hidden = name !== "Blood";
     options.hidden = true;
-    for (const [key, label] of [["literal", "Literal search"], ["empty", "Find empty files"],
-      ["apparent", "Disk usage"], ["project", "Filter JSON"], ["sum", "Sum a column"]]) {
-      const task = slopData.cli[key] || slopData.utilities[key];
+    const featured = [["literal", "Literal search"], ["empty", "Find empty files"],
+      ["apparent", "Disk usage"], ["project", "Filter JSON"], ["sum", "Sum a column"]];
+    const all = name === "Blood" && bloodRows.value === "all";
+    const rows = all ? [
+      ["literal", "Literal search"], ["matching", "Matching files"], ["lines", "Count lines"],
+      ["alternatives", "Three literals"], ["files", "List files"], ["compressed", "Search .zst files"],
+      ["default", "Visible paths"], ["unrestricted", "All paths (-u)"], ["paths", "All paths (-H -I)"],
+      ["jpg", "JPEG files"], ["links", "Symbolic links"], ["suffix", "Digit before .rs"],
+      ["empty", "Find empty files"], ["apparent", "Disk usage"], ...workloadGroups.json.rows, ...workloadGroups.text.rows
+    ] : featured;
+    for (const [key, label] of rows) {
+      const task = name === "Blood" ? slopData.blood[key] : slopData.cli[key] || slopData.utilities[key];
       if (!task[name]) continue;
       options.hidden = false;
-      const file = key === "literal" ? "utility-results.csv" : "cli.csv";
+      const file = name === "Blood" ? "blood.csv" : key === "literal" ? "utility-results.csv" : "cli.csv";
       const unit = memory ? " KiB" : " ms";
       const digits = memory ? 0 : 2;
       add(label, file, task.SlopLang[metric], task[name][metric], unit, digits);
@@ -265,12 +278,16 @@
       }
     }
     if (!options.hidden) {
-      if (name === "Blood") notes.push("Blood’s bgrep, bfd, bdu, bjq and bawk are released tools. We have no matched Blood compiler or source token measurements.");
-      notes.push("One task per shared command-line group. See Everyday tasks for tool differences.");
+      if (name === "Blood") {
+        const cases = Object.values(slopData.blood);
+        const lower = cases.filter(row => row.SlopLang[metric] < row.Blood[metric]).length;
+        notes.push("SlopLang had the lower median in " + lower + " of " + cases.length + " comparisons, including two ways to list all paths. The text and JSON programs use fixed formats. Local runs used 30 rounds for records and 9 for file tools. Close results can change with load.");
+      } else notes.push("One task per shared command-line group. See Everyday tasks for tool differences.");
       if (metric === "cpu") notes.push("CPU time adds user and system time across workers.");
       if (memory) {
         notes.push("Memory shows median peak RSS.");
-        if (slopData.utilities.literal[name]) notes.push("Literal search uses sampled process totals and may miss brief peaks.");
+        if (name === "Blood") notes.push("Peak RSS does not sum memory across workers.");
+        else if (slopData.utilities.literal[name]) notes.push("Literal search uses sampled process totals and may miss brief peaks.");
       }
     }
     document.getElementById("pair-note").textContent = notes.join(" ");
@@ -284,6 +301,8 @@
       else url.searchParams.set("program", program.value);
       if (options.hidden || measure.value === "wall") url.searchParams.delete("measure");
       else url.searchParams.set("measure", measure.value);
+      if (peer.value === "Blood" && bloodRows.value === "all") url.searchParams.set("rows", "all");
+      else url.searchParams.delete("rows");
       url.hash = "compare";
       history.replaceState(history.state, "", url);
     }
@@ -309,6 +328,7 @@
   }
   peer.addEventListener("change", update);
   measure.addEventListener("change", update);
+  bloodRows.addEventListener("change", update);
   program.addEventListener("change", update);
   compare();
   document.getElementById("compare").hidden = false;

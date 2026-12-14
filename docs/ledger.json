@@ -973,6 +973,13 @@
           "portLaws",
           "portProof",
           "portReplay",
+          "desktopBridge",
+          "desktopBuilder",
+          "desktopReplay",
+          "desktopBridgeProof",
+          "desktopBridgeArchive",
+          "desktopBridgeTests",
+          "desktopAbiTests",
           "wordProof",
           "wordCode",
           "wordExample",
@@ -1119,6 +1126,13 @@
           "portLaws",
           "portProof",
           "portReplay",
+          "desktopBridge",
+          "desktopBuilder",
+          "desktopReplay",
+          "desktopBridgeProof",
+          "desktopBridgeArchive",
+          "desktopBridgeTests",
+          "desktopAbiTests",
           "wordProof",
           "wordCode",
           "wordExample",
@@ -1265,6 +1279,13 @@
           "portLaws",
           "portProof",
           "portReplay",
+          "desktopBridge",
+          "desktopBuilder",
+          "desktopReplay",
+          "desktopBridgeProof",
+          "desktopBridgeArchive",
+          "desktopBridgeTests",
+          "desktopAbiTests",
           "wordProof",
           "wordCode",
           "wordExample",
@@ -1411,6 +1432,13 @@
           "portLaws",
           "portProof",
           "portReplay",
+          "desktopBridge",
+          "desktopBuilder",
+          "desktopReplay",
+          "desktopBridgeProof",
+          "desktopBridgeArchive",
+          "desktopBridgeTests",
+          "desktopAbiTests",
           "wordProof",
           "wordCode",
           "wordExample",
@@ -1557,6 +1585,13 @@
           "portLaws",
           "portProof",
           "portReplay",
+          "desktopBridge",
+          "desktopBuilder",
+          "desktopReplay",
+          "desktopBridgeProof",
+          "desktopBridgeArchive",
+          "desktopBridgeTests",
+          "desktopAbiTests",
           "wordProof",
           "wordCode",
           "wordExample",
@@ -1703,6 +1738,13 @@
           "portLaws",
           "portProof",
           "portReplay",
+          "desktopBridge",
+          "desktopBuilder",
+          "desktopReplay",
+          "desktopBridgeProof",
+          "desktopBridgeArchive",
+          "desktopBridgeTests",
+          "desktopAbiTests",
           "wordProof",
           "wordCode",
           "wordExample",
@@ -1849,6 +1891,13 @@
           "portLaws",
           "portProof",
           "portReplay",
+          "desktopBridge",
+          "desktopBuilder",
+          "desktopReplay",
+          "desktopBridgeProof",
+          "desktopBridgeArchive",
+          "desktopBridgeTests",
+          "desktopAbiTests",
           "wordProof",
           "wordCode",
           "wordExample",
@@ -1995,6 +2044,13 @@
           "portLaws",
           "portProof",
           "portReplay",
+          "desktopBridge",
+          "desktopBuilder",
+          "desktopReplay",
+          "desktopBridgeProof",
+          "desktopBridgeArchive",
+          "desktopBridgeTests",
+          "desktopAbiTests",
           "wordProof",
           "wordCode",
           "wordExample",
@@ -2141,6 +2197,13 @@
           "portLaws",
           "portProof",
           "portReplay",
+          "desktopBridge",
+          "desktopBuilder",
+          "desktopReplay",
+          "desktopBridgeProof",
+          "desktopBridgeArchive",
+          "desktopBridgeTests",
+          "desktopAbiTests",
           "wordProof",
           "wordCode",
           "wordExample",
@@ -3605,6 +3668,13 @@
           "portLaws",
           "portProof",
           "portReplay",
+          "desktopBridge",
+          "desktopBuilder",
+          "desktopReplay",
+          "desktopBridgeProof",
+          "desktopBridgeArchive",
+          "desktopBridgeTests",
+          "desktopAbiTests",
           "wordProof",
           "wordCode",
           "wordExample",
@@ -7369,6 +7439,13 @@
           "portLaws",
           "portProof",
           "portReplay",
+          "desktopBridge",
+          "desktopBuilder",
+          "desktopReplay",
+          "desktopBridgeProof",
+          "desktopBridgeArchive",
+          "desktopBridgeTests",
+          "desktopAbiTests",
           "wordProof",
           "wordCode",
           "wordExample",
@@ -27086,6 +27163,13 @@
           "portLaws",
           "portProof",
           "portReplay",
+          "desktopBridge",
+          "desktopBuilder",
+          "desktopReplay",
+          "desktopBridgeProof",
+          "desktopBridgeArchive",
+          "desktopBridgeTests",
+          "desktopAbiTests",
           "wordProof",
           "wordCode",
           "wordExample",
@@ -27235,6 +27319,13 @@
           "portLaws",
           "portProof",
           "portReplay",
+          "desktopBridge",
+          "desktopBuilder",
+          "desktopReplay",
+          "desktopBridgeProof",
+          "desktopBridgeArchive",
+          "desktopBridgeTests",
+          "desktopAbiTests",
           "wordProof",
           "wordCode",
           "wordExample",
@@ -27384,6 +27475,13 @@
           "portLaws",
           "portProof",
           "portReplay",
+          "desktopBridge",
+          "desktopBuilder",
+          "desktopReplay",
+          "desktopBridgeProof",
+          "desktopBridgeArchive",
+          "desktopBridgeTests",
+          "desktopAbiTests",
           "wordProof",
           "wordCode",
           "wordExample",
@@ -27533,6 +27631,13 @@
           "portLaws",
           "portProof",
           "portReplay",
+          "desktopBridge",
+          "desktopBuilder",
+          "desktopReplay",
+          "desktopBridgeProof",
+          "desktopBridgeArchive",
+          "desktopBridgeTests",
+          "desktopAbiTests",
           "wordProof",
           "wordCode",
           "wordExample",
@@ -27682,6 +27787,13 @@
           "portLaws",
           "portProof",
           "portReplay",
+          "desktopBridge",
+          "desktopBuilder",
+          "desktopReplay",
+          "desktopBridgeProof",
+          "desktopBridgeArchive",
+          "desktopBridgeTests",
+          "desktopAbiTests",
           "wordProof",
           "wordCode",
           "wordExample",
@@ -27831,6 +27943,13 @@
           "portLaws",
           "portProof",
           "portReplay",
+          "desktopBridge",
+          "desktopBuilder",
+          "desktopReplay",
+          "desktopBridgeProof",
+          "desktopBridgeArchive",
+          "desktopBridgeTests",
+          "desktopAbiTests",
           "wordProof",
           "wordCode",
           "wordExample",
@@ -29785,7 +29904,18 @@
         "related": [
           "stats",
           "refs",
-          "bloodTools"
+          "bloodTools",
+          "bloodArchitecture",
+          "bloodResults",
+          "bloodPaths",
+          "bloodInitial",
+          "bloodRecords",
+          "bloodRunner",
+          "bloodPaired",
+          "bloodScorecard",
+          "childMetaX86",
+          "childMetaArm",
+          "childMetaTests"
         ],
         "tracks": {
           "idiomatic": "BLOCKED",
@@ -29830,7 +29960,8 @@
         "evidence": "pending",
         "related": [
           "stats",
-          "refs"
+          "refs",
+          "bloodArchitecture"
         ],
         "tracks": {
           "idiomatic": "NOT_RUN",
@@ -29924,7 +30055,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "4974e26fcffe49f6e9415df238a848c8e759ebcc311a8502d0f1cbe8795e84e2"
+      "sha256": "f9860e82bee1737a3fdd2814d0814f6c608b2300cffeffac89fe3cc765f6d1cf"
     },
     "network": {
       "label": "Transfer client limits",
@@ -29939,7 +30070,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "1d8d0ec7b1a7e739c8a8a4fa00c7274d38b686d1adb206daae15e3b259e0c181"
+      "sha256": "47fc0dd93068d0fd223cd5627961294dbc8fae4c8b4575d96947f1bd23dcb96e"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -30254,7 +30385,7 @@
     "namesTests": {
       "label": "Visibility, capacity and cross-target name checks",
       "path": "tests/names.py",
-      "sha256": "542cff672ace353a3ea8ba0d8377006a4c3dbfe846eb7d3323e20e1bede57fe1"
+      "sha256": "29d05b6d05e66f72de3aa7acfc083228d7da6f4eb4304aa0c52330747fa0e923"
     },
     "namesAsm": {
       "label": "Scope and lexer test harness",
@@ -30379,7 +30510,7 @@
     "studyPins": {
       "label": "Checksums for archived measurement inputs",
       "path": "evaluation/builds/archive.py",
-      "sha256": "9a6fa3d8b074ad3607f49a29eb0a1b31e22164b9bca3512ef2735ef30a197dfb"
+      "sha256": "2b743d4d99949fbd4571098882aa68734401fce7e165bccf469d7bcad3392078"
     },
     "studyTimings": {
       "label": "Original paired timing analysis",
@@ -31821,6 +31952,41 @@
       "path": "proofs/WordStack.lean",
       "sha256": "bea3ad068473232bb2fd79ca8f93421925514e97ea4347708dacb1f80cc6ac12"
     },
+    "desktopBridge": {
+      "label": "Linked console bridge decoder",
+      "path": "tools/desktop_bridge.py",
+      "sha256": "8ed6e2e89a2a00b62d05408bf4788fb5b987bf784dd42ea1cd87d8fb511ced4d"
+    },
+    "desktopBuilder": {
+      "label": "Console release checks",
+      "path": "native/desktop/build.py",
+      "sha256": "ee1393b4d591d2e08033ecbc21b5b4c2916866d5e65ba34d3ee9eacfeb90ccb3"
+    },
+    "desktopReplay": {
+      "label": "Offline desktop replay",
+      "path": "tools/ports.py",
+      "sha256": "e5fcb975af29346dc9908c3f3ec1ac0778c161310121110e81df3349e424a45c"
+    },
+    "desktopBridgeProof": {
+      "label": "Desktop caller and argument model",
+      "path": "proofs/DesktopBridge.lean",
+      "sha256": "35006b9208d364fc2def92c17c97698058d88619ae00a8b7632d94e0101cc3a3"
+    },
+    "desktopBridgeArchive": {
+      "label": "24 linked caller certificates",
+      "path": "docs/proofs/Desktop.lean",
+      "sha256": "6e2a0c6a8c4ef896db7dcc114584d3ad31d58131938c250182250ec9dcb09b82"
+    },
+    "desktopBridgeTests": {
+      "label": "Release and instruction mutation checks",
+      "path": "tests/desktop.py",
+      "sha256": "4ba5e2f1d199ae57eb84f417034bf2ea4c545ee48966e47614b3277f47332372"
+    },
+    "desktopAbiTests": {
+      "label": "Emulated desktop calling convention checks",
+      "path": "tests/desktop_abi.py",
+      "sha256": "c9282f8d1cb964aa6743174e9414f31d96bccdc88d85bff32234a74888da974a"
+    },
     "registerEffects": {
       "label": "Register and memory effects of 22 instruction encodings",
       "path": "proofs/InstructionEffects.lean",
@@ -32384,7 +32550,7 @@
     "moduleCheck": {
       "label": "Independent word module checker",
       "path": "tools/word_replay.py",
-      "sha256": "7faf08a5f1bd82e88981a6b766436f1d213ba97b8bf10c812d961e7f831fdd18"
+      "sha256": "7dbe8343ffaab393520baa8a644b1b0ac5267d571b5afd3ec4501e3547e04457"
     },
     "moduleCases": {
       "label": "Word module acceptance and rejection tests",
@@ -32394,7 +32560,7 @@
     "moduleReport": {
       "label": "Word module replay and assumptions",
       "path": "docs/word-replay.md",
-      "sha256": "19248c3a71d430fc852f23cca1af32522c8224b18e83838702f6b59ee62f0468"
+      "sha256": "c3d4bb927e623ee287cc76b1a32a74436e1cd67650d7ba1298e21c8aa310f54d"
     },
     "moduleMask": {
       "label": "Selector certificate on both CPUs",
@@ -32509,7 +32675,7 @@
     "borrowTests": {
       "label": "Borrowing on both targets",
       "path": "tests/borrows.py",
-      "sha256": "1191ba845544735b16e13fae03b29ae307afcbb90d4ea1bd0dfe2958fe33d1d2"
+      "sha256": "7bb5f466145a704795f4d7219e59a7f48a374d23d5664b2a34e06f7f0f5844c1"
     },
     "borrowOracle": {
       "label": "Public location evaluator",
@@ -32529,7 +32695,7 @@
     "layoutChecker": {
       "label": "Record declarations and reflection",
       "path": "src/layout.s",
-      "sha256": "3500a8e375b85b8858aeb63a2bdfd48072137b230988e06083bbce659c6f20a1"
+      "sha256": "25fb4c6309a51e031db744c331f9084116e2fe4f0f5a021286fc33478195f7e1"
     },
     "layoutNative": {
       "label": "Checked record loads and stores",
@@ -32754,7 +32920,7 @@
     "frontierTests": {
       "label": "Subtree scheduling tests",
       "path": "tests/frontier.py",
-      "sha256": "a7b853c9115d66eecf477fa2310217d12c8ed5766317da8ed74eb6392717df40"
+      "sha256": "8cc5ea71653671533471b8c7fad1a04694930d8aa033e583f87ccf05fa835b44"
     },
     "frontierPairs": {
       "label": "Paired directory walks on six trees",
@@ -32769,7 +32935,7 @@
     "frontierSource": {
       "label": "Directory walker",
       "path": "utilities/lfind.kn",
-      "sha256": "811b1d1fffb1d2e58a36b457f8a7fbbf9eaa92d08696abf8635d2ad12b2088f9"
+      "sha256": "6a0a9cbb33d3115b0da813ce196789ab3bc5bd27089c096122c66037c9f723b9"
     },
     "scanBlood": {
       "label": "Search and traversal after argument scanning",
@@ -33179,12 +33345,67 @@
     "refs": {
       "label": "Source study",
       "path": "docs/references.md",
-      "sha256": "3f4d76f0f1358846425b51a5f08b14fd92a32e0dc94deb73a918e23ea74611d3"
+      "sha256": "2e261bfd17a23cdf65b11d5750f0e82a4ebd035db4ab3892fdcbfa346e614645"
     },
     "bloodTools": {
       "label": "Blood and Rust utility comparison",
       "path": "docs/blood.md",
-      "sha256": "8047962f67c8e229b90e371728d8048ebd525ace67bfd6c729ae2cc03447afba"
+      "sha256": "7ea23df24b2accf18902d736f9c0c7203701e352f07d0d3dde06928898176cd5"
+    },
+    "bloodArchitecture": {
+      "label": "Blood and ZeroLang design review",
+      "path": "docs/blood-architecture.md",
+      "sha256": "8427d22ef1ce52875e099a22decacaf7b6a02248a788965a00f54a86f188d741"
+    },
+    "bloodResults": {
+      "label": "Medians for 24 command variants",
+      "path": "docs/blood.csv",
+      "sha256": "c985398bd946706d0f6e6950a7076980a5bc52eb1979749085d58b04e22f8fb1"
+    },
+    "bloodPaths": {
+      "label": "Paired search and disk samples",
+      "path": "bench/cli-paths.json",
+      "sha256": "78718d033d1bc9b5471b568e17d99e4fed43f595a7bc2ab3356285b7d62878d7"
+    },
+    "bloodInitial": {
+      "label": "First pass before substring glob support",
+      "path": "bench/cli-paths-initial.json",
+      "sha256": "dee5cf6d65f5fbe007b00c7b8cd6f9a77f1854c1cf0cca8f90bf79ef41ff0e10"
+    },
+    "bloodRecords": {
+      "label": "Streaming record samples and intervals",
+      "path": "bench/cli-records.json",
+      "sha256": "02845e9a45ed07f2ff64ef9279d831bc6b73e0db13f607c05104cd48a099ea62"
+    },
+    "bloodRunner": {
+      "label": "Search and disk replay",
+      "path": "evaluation/cli/paths.py",
+      "sha256": "da53ce8e4c13f07fe8d594e5527a1256e77e4b2b9ff868adbf4a5fc988e19df2"
+    },
+    "bloodPaired": {
+      "label": "Streaming record replay",
+      "path": "evaluation/cli/compare.py",
+      "sha256": "dfde7da5b0fa43dbb160aed3842617a6ddf5c9fff67401440b2000f582d0e77f"
+    },
+    "bloodScorecard": {
+      "label": "Output digest and timing checks",
+      "path": "evaluation/cli/scorecard.py",
+      "sha256": "fcdee73b58606d3120e6be1801acf0db1032887791c7ea0e4c29788f4da9f0b4"
+    },
+    "childMetaX86": {
+      "label": "x86-64 filesystem operations",
+      "path": "native/task/fs-x86_64.s",
+      "sha256": "3e6118154d3f1be06b790a2df9134d18f0c35d98bf7671cdb25a101add7b43c1"
+    },
+    "childMetaArm": {
+      "label": "ARM64 filesystem operations",
+      "path": "native/task/fs-aarch64.s",
+      "sha256": "77ef8086147738a1a5d5ecd6d7730f959c92b5ab3613c0d282604fdb212e15a3"
+    },
+    "childMetaTests": {
+      "label": "Native and emulated filesystem controls",
+      "path": "tests/task_fs.py",
+      "sha256": "732d4f64ebe32009553bc8931b5e336d7f34e6af164ba04635b05ce1fa8adb27"
     },
     "orderedProof": {
       "label": "Ordered search and output",
@@ -33249,7 +33470,7 @@
     "traversalReplay": {
       "label": "Traversal and cache checks",
       "path": "tests/traversal_proofs.py",
-      "sha256": "f535fefa2bf37150cdf76fb787071d7c851fd1d140916bb7c48f7adfdedf7f98"
+      "sha256": "fe64dacbf31e00f0c24251d401a7b24978aab076a1b22431ca4e6a4fa684e8ca"
     },
     "patternModel": {
       "label": "Exhaustive dispatch proof",
@@ -33329,7 +33550,7 @@
     "Traversal": {
       "label": "Traversal and symlinks",
       "path": "proofs/Traversal.md",
-      "sha256": "2613172eb0649c7a969d33422b932b72c13ba7224f8579a345047bd87ff0dd0b"
+      "sha256": "a86524c3192092a2898d28736b073b6ee599972ea0fd7ae2d1f8d13b548d1175"
     },
     "TraversalLean": {
       "label": "Lean source",

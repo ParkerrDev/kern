@@ -9,6 +9,7 @@ ARCHIVED = {
     "utilities/lgrep.kn": "evaluation/blood/archive/pool/lgrep.kn",
     "utilities/lfind.kn": "evaluation/blood/archive/pool/lfind.kn",
     "evaluation/cli/records.kn": "evaluation/cli/archive/records.kn",
+    "evaluation/cli/usage.kn": "evaluation/cli/archive/usage.kn",
 }
 PINS = {
     "bench/rust/Cargo.toml": "04870add538de3d0cef6b740bd34b88caf06f3c34a7fe32ff75a080fba71a90b",
@@ -17,6 +18,7 @@ PINS = {
     "utilities/lgrep.kn": "f879d62938d82e3ca8e884ff17a3a449f1081ee8ef072342c837563754f43aaa",
     "utilities/lfind.kn": "6cb4da6aac8e94cb39be005b2557780a49be68be7707ed368b44f70d1fb40ee3",
     "evaluation/cli/records.kn": "9862898304f439e927d129ffae21190c2349167389000afe2062ac4d448cb0fa",
+    "evaluation/cli/usage.kn": "034beb5e521f5ce03ff67c4c5c17dc022d67c831484506226e494da23113a807",
 }
 
 

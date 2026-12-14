@@ -1,15 +1,15 @@
 # Linux task filesystem ABI
 
 Copy the half-open text range `[fs_begin, fs_end)` as a unit. It starts
-with six little-endian signed 32-bit offsets relative to `fs_begin`.
+with seven little-endian signed 32-bit offsets relative to `fs_begin`.
 Call entry `i` at `fs_begin + offset[i]`. The AArch64 table must be
 four-byte aligned. Both blobs use base integer instructions and direct
 Linux syscalls. They have no relocations.
 
-Use the [task calling convention](abi.md). The sixth argument is r9 on
-x86-64 and x5 on AArch64. Allow 4,352 bytes of stack below the callee's
-entry stack pointer for a temporary terminated path and a statx record.
-The x86-64 call instruction also pushes a return address. All six calls
+Use the [task calling convention](abi.md). Arguments six and seven use
+r9 and r10 on x86-64 or x5 and x6 on AArch64. Allow 4,352 bytes of stack
+below the callee's entry stack pointer for a temporary terminated path
+and a statx record. The x86-64 call instruction also pushes a return address. All seven calls
 return a signed 64-bit result, retry EINTR, and report errors as negative
 Linux errno values.
 
@@ -21,10 +21,11 @@ Linux errno values.
 | 3 | target(base, capacity, length, outBase, outCapacity) | Number of link target bytes written without a terminator. |
 | 4 | dirmeta(fd, wordsBase, wordCount) | Zero after a descriptor-relative dot lookup and ten metadata writes. |
 | 5 | childdir(fd, base, capacity, offset, length) | New read-only directory descriptor with close-on-exec and no-follow. |
+| 6 | childmeta(fd, base, capacity, offset, length, wordsBase, wordCount) | Zero after writing the ten metadata words for one child without following a final link. |
 
 ## Paths and links
 
-For childdir, the path starts at `offset` and spans `length` bytes inside the buffer. Reject negative offsets, offsets beyond capacity, a length beyond the remaining bytes, slash, NUL, dot and double dot with EINVAL. The lookup starts at the supplied descriptor. The final component must be a directory and cannot be a symbolic link. The caller owns the returned descriptor.
+For childdir and childmeta, the path starts at `offset` and spans `length` bytes inside the buffer. Reject negative offsets, offsets beyond capacity, a length beyond the remaining bytes, slash, NUL, dot and double dot with EINVAL. The lookup starts at the supplied descriptor. For childdir the final component must be a directory and cannot be a symbolic link. The caller owns the returned descriptor. For childmeta the output must hold at least ten words and cannot overlap the selected name. The lookup returns metadata for the child itself, including a symlink. Failures leave the destination untouched.
 
 For dir, meta and target each path is the first `length` bytes of a caller-owned buffer. Paths may
 contain arbitrary nonzero bytes. The adapters reject empty paths, embedded

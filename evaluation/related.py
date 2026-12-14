@@ -385,6 +385,13 @@ GUIDES = {
     "bitwiseTests": ("Bitwise instruction and proof checks", "tests/word_proofs.py"),
     "moduleProof": ("Word module replay theorem", "proofs/WordReplay.lean"),
     "wordStack": ("Bitwise arguments, bounded stack writes and return addresses", "proofs/WordStack.lean"),
+    "desktopBridge": ("Linked console bridge decoder", "tools/desktop_bridge.py"),
+    "desktopBuilder": ("Console release checks", "native/desktop/build.py"),
+    "desktopReplay": ("Offline desktop replay", "tools/ports.py"),
+    "desktopBridgeProof": ("Desktop caller and argument model", "proofs/DesktopBridge.lean"),
+    "desktopBridgeArchive": ("24 linked caller certificates", "docs/proofs/Desktop.lean"),
+    "desktopBridgeTests": ("Release and instruction mutation checks", "tests/desktop.py"),
+    "desktopAbiTests": ("Emulated desktop calling convention checks", "tests/desktop_abi.py"),
     "registerEffects": ("Register and memory effects of 22 instruction encodings", "proofs/InstructionEffects.lean"),
     "registerChecks": ("Compare assembly and literal bytes with LLVM", "tests/instruction_effects.py"),
     "leanReplay": ("Lean certificate replay and axiom checks", "tools/lean_replay.py"),
@@ -658,6 +665,17 @@ GUIDES = {
     "wordArm": ("Ten numerical templates under QEMU", "evaluation/numeric/words-aarch64-qemu.json"),
     "refs": ("Source study", "docs/references.md"),
     "bloodTools": ("Blood and Rust utility comparison", "docs/blood.md"),
+    "bloodArchitecture": ("Blood and ZeroLang design review", "docs/blood-architecture.md"),
+    "bloodResults": ("Medians for 24 command variants", "docs/blood.csv"),
+    "bloodPaths": ("Paired search and disk samples", "bench/cli-paths.json"),
+    "bloodInitial": ("First pass before substring glob support", "bench/cli-paths-initial.json"),
+    "bloodRecords": ("Streaming record samples and intervals", "bench/cli-records.json"),
+    "bloodRunner": ("Search and disk replay", "evaluation/cli/paths.py"),
+    "bloodPaired": ("Streaming record replay", "evaluation/cli/compare.py"),
+    "bloodScorecard": ("Output digest and timing checks", "evaluation/cli/scorecard.py"),
+    "childMetaX86": ("x86-64 filesystem operations", "native/task/fs-x86_64.s"),
+    "childMetaArm": ("ARM64 filesystem operations", "native/task/fs-aarch64.s"),
+    "childMetaTests": ("Native and emulated filesystem controls", "tests/task_fs.py"),
     "orderedProof": ("Ordered search and output", "proofs/OrderedSearch.lean"),
     "orderedIntervals": ("56 utility comparisons", "bench/blood-ordered-intervals.json"),
     "orderedLimits": ("Eight limits on four searches", "bench/blood-search-limits-intervals.json"),
@@ -769,6 +787,8 @@ PROGRAMS = ["programDecode", "programLogic", "programReplay", "programCases", "p
             "todoPixels", "pixelReader", "pixelPainter", "pixelBounds", "pixelOracle", "pixelFrames", "pixelTests",
             "canvasBound", "canvasTests", "todoDispatch", "todoStream", "todoSequence", "todoStreamTests", "todoTaskCases"]
 PORTS = [*PROGRAMS, *MONITORS, "cpu", "portCode", "portLaws", "portProof", "portReplay",
+         "desktopBridge", "desktopBuilder", "desktopReplay", "desktopBridgeProof",
+         "desktopBridgeArchive", "desktopBridgeTests", "desktopAbiTests",
          "wordProof", "wordCode", "wordExample", "bitwiseTests", "maskSpec", "maskX86", "maskArm",
          "moduleReader", "arithmeticProof", "arithmeticStack", "arithmeticCheck", "moduleOdd", "moduleOddLaw",
          "modulePredict", "predictRule", "predictX86", "predictArm",
@@ -921,9 +941,15 @@ def related(group, key, row):
     if group == "metrics":
         return METRICS[key.split("-")[1]]
     if group == "comparators":
-        if key in {"Blood", "Rust"}:
+        if key == "Blood":
+            return ["stats", "refs", "bloodTools", "bloodArchitecture", "bloodResults", "bloodPaths",
+                    "bloodInitial", "bloodRecords", "bloodRunner", "bloodPaired", "bloodScorecard",
+                    "childMetaX86", "childMetaArm", "childMetaTests"]
+        if key == "ZeroLang":
+            return ["stats", "refs", "bloodArchitecture"]
+        if key == "Rust":
             return ["stats", "refs", "bloodTools"]
         return ["stats", "refs"] if key in {"C", "C++", "Lean", "Go", "Python", "Bend", "Zig",
-                                            "Mojo", "ZeroLang", "HolyC"} else ["stats"]
+                                            "Mojo", "HolyC"} else ["stats"]
     raise ValueError("unknown inventory")
 

@@ -817,6 +817,8 @@ t_user:
 # Adapter slot 8 is reserved for ignorepipe during task startup.
 .equ TB_DROPBEFORE,52
 .equ TA_DROPBEFORE,TB_DROPBEFORE+1
+.equ TB_CHILDMETA,53
+.equ TA_CHILDMETA,TB_CHILDMETA+1
 t_args:
     .asciz ""
     .asciz "ib"
@@ -871,6 +873,7 @@ t_args:
     .asciz "qbvrii"                # jsonmap(rows,text,cursor,src,start,n)
     .asciz "bipir"                 # jsonwrite(out,at,rows,row,text)
     .asciz "biiii"                 # dropbefore(buf,start,n,value,next)
+    .asciz "iriiw"                 # childmeta(fd,path,start,n,info)
 .text
 t_builtin:
     save
@@ -916,6 +919,8 @@ t_try_builtin:
     je .Ltb_fs
     cmp qword ptr [tok],T_CHILDDIR
     je .Ltb_fs
+    cmp qword ptr [tok],T_CHILDMETA
+    je .Ltb_fs
     cmp qword ptr [tok],T_DIR
     jb .Ltb_start
     cmp qword ptr [tok],T_TARGET
@@ -924,6 +929,11 @@ t_try_builtin:
     call t_fs_init
 .Ltb_start:
     mov r12,[tok]
+    cmp r12,T_CHILDMETA
+    jne 1f
+    mov r12d,TB_CHILDMETA
+    jmp .Ltb_signature
+1:
     cmp r12,T_DROPBEFORE
     jne 1f
     mov r12d,TB_DROPBEFORE
@@ -1143,7 +1153,7 @@ t_try_builtin:
     error "E74 radix64 requires distinct output and work buffers"
 .Ltb_kind:
     cmp r12,TB_DROPBEFORE
-    je 1f
+    jae 1f
     cmp r12,49
     jb 1f
     call t_json_operand
@@ -1208,7 +1218,7 @@ t_try_builtin:
 .Ltb_end:
     want 41
     cmp r12,TB_DROPBEFORE
-    je .Ltb_adapter
+    jae .Ltb_adapter
     cmp r12,49
     jae .Ltb_record_json
 .Ltb_adapter:

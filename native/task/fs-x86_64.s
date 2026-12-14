@@ -7,6 +7,7 @@ fs_begin:
     .long .Lfs_target - fs_begin
     .long .Lfs_dirmeta - fs_begin
     .long .Lfs_childdir - fs_begin
+    .long .Lfs_childmeta - fs_begin
 
 .Lfs_invalid:
     mov rax, -22
@@ -59,9 +60,15 @@ fs_begin:
     xor ecx, ecx
     jmp .Lfs_stat
 
-# childdir(fd, base, capacity, offset, length) accepts a single
-# ordinary component. Preserve the descriptor until the openat call.
+# Both child operations require one ordinary name. childmeta also
+# receives the metadata address in r9 and its word count in r10.
+.Lfs_childmeta:
+    mov rax, r10
+    mov r10d, 332
+    jmp .Lfs_child
 .Lfs_childdir:
+    mov r10d, 257
+.Lfs_child:
     cmp rdi, 0x7fffffff
     ja .Lfs_badfd
     test rsi, rsi
@@ -78,18 +85,24 @@ fs_begin:
     mov rsi, rdx
     mov rdx, r8
     xor ecx, ecx
-    mov r10d, 257
-    jmp .Lfs_slice
+    cmp r10d, 257
+    je .Lfs_slice
+    mov r8, r9
+    mov r9, rax
+    jmp .Lfs_words
 
 .Lfs_dir:
     cmp rcx, 1
     ja .Lfs_invalid
     mov r10d, 257
-    jmp .Lfs_path
+    mov r11, -100
+    jmp .Lfs_slice
 
 .Lfs_meta:
     cmp rcx, 1
     ja .Lfs_invalid
+    mov r11, -100
+.Lfs_words:
     cmp r9, 10
     jb .Lfs_invalid
     mov rax, r9
@@ -107,6 +120,7 @@ fs_begin:
     mov r9, r8
     mov r8, rcx
     mov r10d, 267
+    mov r11, -100
 
 # r8 and r9 hold the output address and byte capacity. Keep the path read-only.
 .Lfs_output:
@@ -116,15 +130,13 @@ fs_begin:
     add rax, r9
     jc .Lfs_invalid
     cmp rax, rdi
-    jbe .Lfs_path
+    jbe .Lfs_slice
     mov rax, rdi
     add rax, rdx
     jc .Lfs_invalid
     cmp r8, rax
     jb .Lfs_invalid
 
-.Lfs_path:
-    mov r11, -100
 .Lfs_slice:
     test rdi, rdi
     jz .Lfs_invalid
@@ -161,7 +173,7 @@ fs_begin:
     cmp word ptr [rsp], 46
     je .Lfs_nul
     cmp rdx, 2
-    jne .Lfs_open
+    jne .Lfs_dispatch
     cmp word ptr [rsp], 0x2e2e
     je .Lfs_nul
 .Lfs_dispatch:

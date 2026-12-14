@@ -179,9 +179,13 @@ class Borrowing(TaskCase):
                 self.build(task("buf b[16];",body),arch,"E97" if operation in writers else None)
                 blocked = "borrow var y=b {"+operation.replace("x","b")+"}"
                 self.build(task("buf b[16];",blocked), arch, "E96")
-            for expr in ("meta(b,0,0,x)", "dirmeta(0,x)"):
+            for expr in ("meta(b,0,0,x)", "dirmeta(0,x)", "childmeta(0,b,0,1,x)"):
                 program = task("buf b[8]; words info[10];", "borrow x=info {try "+expr+" else{return 2;}}")
                 self.build(program,arch,"E97")
+            for loan, name, error in (("x=b", "x", None), ("var x=b", "b", "E96")):
+                program = task("buf b[8]; words info[10];", "borrow "+loan+" {try childmeta(0," +
+                               name+",0,1,info) else{return 2;}}")
+                self.build(program,arch,error)
             text = task("buf b[16]; buf dst[16];", """
                 borrow var m=b {store64(m,0,123u);}
                 borrow r=b {copybytes(dst,0,r,0,8);}

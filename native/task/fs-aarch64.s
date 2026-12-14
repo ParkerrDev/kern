@@ -6,6 +6,7 @@ fs_begin:
     .long .Lfs_target - fs_begin
     .long .Lfs_dirmeta - fs_begin
     .long .Lfs_childdir - fs_begin
+    .long .Lfs_childmeta - fs_begin
 
 .Lfs_invalid:
     mov x0, #-22
@@ -56,8 +57,15 @@ fs_begin:
     mov x8, #291
     b .Lfs_stat
 
-// childdir(fd, base, capacity, offset, length) takes a single component.
+// Both child operations take a single component. Keep the count of
+// metadata words in x7 until x6 is free after checking the descriptor.
+.Lfs_childmeta:
+    mov x7, x6
+    mov x8, #291
+    b .Lfs_child
 .Lfs_childdir:
+    mov x8, #56
+.Lfs_child:
     lsr x6, x0, #31
     cbnz x6, .Lfs_badfd
     cbz x1, .Lfs_invalid
@@ -70,18 +78,24 @@ fs_begin:
     sub x1, x2, x3
     mov x2, x4
     mov x3, #0
-    mov x8, #56
-    b .Lfs_slice
+    cmp x8, #56
+    b.eq .Lfs_slice
+    mov x4, x5
+    mov x5, x7
+    b .Lfs_words
 
 .Lfs_dir:
     cmp x3, #1
     b.hi .Lfs_invalid
     mov x8, #56
-    b .Lfs_path
+    mov x10, #-100
+    b .Lfs_slice
 
 .Lfs_meta:
     cmp x3, #1
     b.hi .Lfs_invalid
+    mov x10, #-100
+.Lfs_words:
     cmp x5, #10
     b.lo .Lfs_invalid
     lsr x6, x5, #60
@@ -97,6 +111,7 @@ fs_begin:
     mov x5, x4
     mov x4, x3
     mov x8, #78
+    mov x10, #-100
 
 // x4 and x5 hold the output address and byte capacity. Keep the path read-only.
 .Lfs_output:
@@ -104,14 +119,12 @@ fs_begin:
     adds x6, x4, x5
     b.cs .Lfs_invalid
     cmp x6, x0
-    b.ls .Lfs_path
+    b.ls .Lfs_slice
     adds x6, x0, x2
     b.cs .Lfs_invalid
     cmp x4, x6
     b.lo .Lfs_invalid
 
-.Lfs_path:
-    mov x10, #-100
 .Lfs_slice:
     cbz x0, .Lfs_invalid
     tbnz x1, #63, .Lfs_invalid
@@ -142,7 +155,7 @@ fs_begin:
     cmp w6, #46
     b.eq .Lfs_nul
     cmp x2, #2
-    b.ne .Lfs_open
+    b.ne .Lfs_dispatch
     mov w7, #0x2e2e
     cmp w6, w7
     b.eq .Lfs_nul

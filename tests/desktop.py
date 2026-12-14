@@ -1,4 +1,5 @@
 """Exercise desktop releases and both console hosts on Linux."""
+import json
 import os
 import struct
 import subprocess
@@ -6,12 +7,15 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from evaluation.builds.runner import crc32c
+from tools import desktop_bridge
 
 # Keep tests/native.py out of the import path for the desktop package.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "native"))
 from desktop.build import HERE, ROOT, module_object, verify_image, verify_linux_frame
+from desktop import build as builder
 
 KERN = ROOT / "kern-cross"
 RELEASE = (sys.executable, "-B", "-m", "native.desktop.build")
@@ -51,6 +55,107 @@ class Desktop(unittest.TestCase):
         ]:
             with self.subTest(image=image), self.assertRaises(ValueError):
                 verify_image(image, expected, linked)
+
+    def test_bridge_instruction_bits(self):
+        self.src = ROOT / "examples/mask.kn"
+        self.spec = ROOT / "examples/specs/mask.kn"
+        changed = 0
+        for cpu in MACHINES:
+            module = self.compile_module(cpu, arity=3)
+            for system in ("windows", "macos"):
+                self.release(f"{cpu}-{system}", *FLAGS)
+                image = self.out.read_bytes()
+                region = desktop_bridge.check(image, module, cpu, system)
+                self.assertEqual(region.call - region.arguments, 24)
+                self.assertEqual(image[region.payload:region.payload+len(module)], module)
+                for i in range(region.start, region.end):
+                    for bit in range(8):
+                        altered = bytearray(image)
+                        altered[i] ^= 1 << bit
+                        with self.assertRaises(ValueError, msg=(cpu, system, i, bit)):
+                            desktop_bridge.check(altered, module, cpu, system)
+                        changed += 1
+                for bad in (image + module, image[:region.end] + b"x" + image[region.end:],
+                            bytes(region.start) + image[region.start:]):
+                    with self.assertRaises(ValueError):
+                        desktop_bridge.check(bad, module, cpu, system)
+        self.assertEqual(changed, 5104)
+
+    def test_published_bridge_proofs(self):
+        from tools import lean_replay, word_replay
+
+        folder = ROOT / "docs/proofs"
+        text = (folder / "Desktop.lean").read_text()
+        names = ("Mask", "Voter", "Odd", "Clamp", "Interval", "Median")
+        # Each of the two OS bridges must share the bytes from the existing
+        # word certificate. Check this even without the original archive.
+        for i, arch in enumerate((".x86", ".arm")):
+            for j, name in enumerate(names):
+                word = (folder / f"{name}.lean").read_text().splitlines()
+                image = next(row for row in word if row.startswith(f"def image{i} :"))
+                idx = i*len(names) + j
+                self.assertIn(image.replace(f"image{i}", f"image{idx}"), text.splitlines())
+                for k, windows in enumerate(("true", "false")):
+                    link = idx*2 + k
+                    self.assertIn(f"theorem linked{link} : Slop.DesktopBridge.Linked {arch} "
+                                  f"{windows} bridge{link} image{idx} ", text)
+        # Alter the bridge without changing the verified module. Cover an
+        # input register, call offset, result store, restore and alignment.
+        controls = """
+open Slop.DesktopBridge
+example : checks .x86 false bridge0 image0 3 144 = false := by decide +kernel
+example : checks .x86 true (bridge0.set 113 60) image0 3 144 = false := by decide +kernel
+example : checks .x86 true (bridge0.set 120 8) image0 3 144 = false := by decide +kernel
+example : checks .arm true (bridge12.set 148 20) image6 3 192 = false := by decide +kernel
+example : checks .arm true (bridge12.set 160 0) image6 3 192 = false := by decide +kernel
+example : checks .arm false bridge13 image6 3 196 = false := by decide +kernel
+"""
+        lean_replay.replay(text + controls, (*word_replay.BITWISE_MODULES, "DesktopBridge"),
+                           [f"linked{i}" for i in range(4*len(names))])
+
+    def test_wrong_linked_call_preserves_output(self):
+        self.src = ROOT / "examples/mask.kn"
+        self.spec = ROOT / "examples/specs/mask.kn"
+        self.out.write_bytes(b"previous")
+        for cpu, system in (("x86_64", "windows"), ("aarch64", "macos")):
+            linker = builder.SYSTEMS[system]
+            build = linker.build
+
+            def redirect(work, arch, obj, exe, arity):
+                build(work, arch, obj, exe, arity)
+                image = bytearray(exe.read_bytes())
+                module = (work / "module.kpm").read_bytes()
+                region = desktop_bridge.check(image, module, arch, system)
+                image[region.call + int(arch == "x86_64")] ^= 1
+                self.assertEqual(image.count(module), 1)
+                exe.write_bytes(image)
+
+            with patch.object(linker, "build", redirect), self.assertRaisesRegex(ValueError, "desktop call"):
+                builder.build(self.src, self.spec, self.out, f"{cpu}-{system}", FLAGS, word_proof=True)
+            self.assertEqual(self.out.read_bytes(), b"previous")
+
+    def test_linked_certificate(self):
+        self.src = ROOT / "examples/mask.kn"
+        self.spec = ROOT / "examples/specs/mask.kn"
+        cmd = [sys.executable, "-B", "-m", "tools.word_replay", "--spec", self.spec]
+        modules = []
+        for cpu in MACHINES:
+            target = self.work / cpu
+            self.release(f"{cpu}-windows", *FLAGS, output=target)
+            cmd += ["--windows-image", target]
+            path = self.work / (cpu + ".kpm")
+            path.write_bytes(self.compile_module(cpu, arity=3))
+            modules.append(path)
+        proof = self.work / "Linked.lean"
+        result = invoke(*cmd, "--certificate", proof, *modules)
+        rows = json.loads(result.stdout)["modules"]
+        for i, (row, cpu) in enumerate(zip(rows, MACHINES, strict=True)):
+            self.assertEqual((row["cpu"], row["system"]), (cpu, "windows"))
+            self.assertIn(f"#print axioms linked{i}", proof.read_text())
+            self.assertLessEqual(row["bridge_end"], row["module_start"])
+        proof.unlink()
+        invoke(*cmd, "--certificate", proof, *reversed(modules), status=1)
+        self.assertFalse(proof.exists())
 
     def release(self, target, *flags, output=None, status=0):
         return invoke(*RELEASE, self.src, "--target", target, "--spec", self.spec,
@@ -161,12 +266,12 @@ class Desktop(unittest.TestCase):
             self.release(target, "--word-proof", *FLAGS, status=1)
             self.assertEqual(self.out.read_bytes(), b"previous")
 
-    def compile_module(self, cpu):
+    def compile_module(self, cpu, *, arity=1):
         invoke(KERN, "build", self.src, "--target", cpu, "--module", "--spec", self.spec,
                *FLAGS, "-o", self.module)
         data = self.checksum(self.module)
-        magic, machine, arity, entry, size, stack = struct.unpack_from("<4sIIIQQ", data)
-        self.assertEqual((magic, machine, arity, size), (b"KPM1", MACHINES[cpu][0], 1, len(data)))
+        magic, machine, count, entry, size, stack = struct.unpack_from("<4sIIIQQ", data)
+        self.assertEqual((magic, machine, count, size), (b"KPM1", MACHINES[cpu][0], arity, len(data)))
         self.assertTrue(32 <= entry < size - 8)
         self.assertTrue(0 < stack <= 1 << 20)
         if cpu == "aarch64":

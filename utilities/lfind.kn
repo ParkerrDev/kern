@@ -191,7 +191,7 @@ task(1) {
   # Operator codes are also precedences. Zero marks a left parenthesis.
   # 1 OR, 2 AND, 3 NOT, 4 true, 5 name, 6 path, 7 type,
   # 8 exact size, 9 smaller, 10 larger, 11 print, 12 print0,
-  # 13 basename suffix, 14 path suffix.
+  # 13 basename suffix, 14 path suffix, 15 basename contains, 16 path contains.
   proc emit(op,value,end) {
     if count>=len(code) { fail("lfind: expression too large"); }
     code[count]=op;
@@ -260,9 +260,15 @@ task(1) {
     if by_name || by_path {
       let begin=used;
       pattern(width);
-      let tail=suffix(begin,used);
+      var end=used;
+      while end>begin+1 && patterns[end-1]==42 { end=end-1; }
+      let tail=suffix(begin,end);
       if tail>=0 {
-        if by_name { emit(13,tail,used); } else { emit(14,tail,used); }
+        var op=13;
+        if by_path { op=14; }
+        # Only a nonempty literal can use the end offset as a miss.
+        if end<used && end>tail { op=op+2; }
+        emit(op,tail,end);
       } else {
         if by_name { emit(5,begin,used); } else { emit(6,begin,used); }
       }
@@ -412,21 +418,30 @@ task(1) {
     return 0;
   }
 
+  proc contains(pc,left,right) {
+    let start=operand[pc];
+    let width=limit[pc]-start;
+    if findbytes(path,left,right-left,patterns,start,width)<right { return 1; }
+    return 0;
+  }
+
   proc test(pc,n,end,kind) {
     let op=code[pc];
     let value=operand[pc];
     if op==4 { return 1; }
-    if op==5 || op==13 {
+    if op==5 || op==13 || op==15 {
       var begin=component;
       if begin==0 && end>1 {
         let slash=rfindbyte(path,0,end,47);
         if slash<end { begin=slash+1; }
       }
       if op==13 { return match_tail(pc,begin,end); }
+      if op==15 { return contains(pc,begin,end); }
       return glob(value,limit[pc],begin,end);
     }
     if op==6 { return glob(value,limit[pc],0,n); }
     if op==14 { return match_tail(pc,0,n); }
+    if op==16 { return contains(pc,0,n); }
     if op==7 && kind==value { return 1; }
     if op==8 && info[4]==value { return 1; }
     if op==9 && info[4]<value { return 1; }
@@ -617,7 +632,17 @@ task(1) {
     return status;
   }
 
-  proc inspect(n) {
+  proc inspect(n,depth) {
+    if follow==0 && depth>0 && depth<=retain && handles[depth-1]!=0 {
+      try childmeta(handles[depth-1]-1,path,component,n-component,info) else {
+        let reason=errno();
+        flush();
+        warn("lfind: cannot inspect path");
+        diagnostic(n,reason);
+        return 1;
+      }
+      return 0;
+    }
     try meta(path,n,follow,info) else {
       let reason=errno();
       # A missing link target can still be classified as a link.
@@ -672,8 +697,8 @@ task(1) {
   # Return one if a frame with pending children was pushed.
   proc visit(depth,n,tag) {
     if n>4095 { flush(); warn("lfind: path exceeds 4095 bytes"); failed=1; return 0; }
-    # DT_REG and DT_LNK cannot add a child frame in physical mode.
-    if tag==8 || tag==10 {
+    # A type hint can guide scheduling but never supplies the file size.
+    if needs_size==0 && (tag==8 || tag==10) {
       if depth>=minimum { evaluate(n,n,tag*4096); }
       return 0;
     }
@@ -681,11 +706,11 @@ task(1) {
     var end=n;
     while end>1 && path[end-1]==47 { end=end-1; }
     var opened=-1;
-    if follow==0 && needs_size==0 && depth<maximum && depth<len(floor) && (depth==0 || tag==4) {
+    if follow==0 && depth<maximum && depth<len(floor) && (depth==0 || tag==4) {
       opened=prepare(end,depth);
     }
     if staging!=0 && opened<0 { return defer_entry(n,depth,tag); }
-    if opened<0 && inspect(end)!=0 { failed=1; return 0; }
+    if opened<0 && inspect(end,depth)!=0 { failed=1; return 0; }
     let kind=bit(info[0],61440);
     if n>end && kind!=16384 && kind!=40960 {
       flush();
@@ -805,7 +830,7 @@ task(1) {
   }
 
   proc plan() {
-    if jobs==1 || live>len(kinds) || follow!=0 || needs_size!=0 { return 1; }
+    if jobs==1 || live>len(kinds) || follow!=0 { return 1; }
     var i=0;
     var branches=0;
     while i<live {

@@ -8,11 +8,13 @@ from dataclasses import dataclass
 from pathlib import Path
 
 if __package__:
-    from . import arithmetic_replay
+    from . import arithmetic_replay, desktop_bridge
     from .module_replay import (LIMIT, MASK, MAX_BYTES, MAX_DEPTH, MAX_LINUX_BYTES, CPUS, OPS, X86,
                                 Operands, Reader, envelope, linux_frame, require, signed)
     from .lean_replay import replay
 else:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from tools import desktop_bridge
     import arithmetic_replay
     from module_replay import (LIMIT, MASK, MAX_BYTES, MAX_DEPTH, MAX_LINUX_BYTES, CPUS, OPS, X86,
                                Operands, Reader, envelope, linux_frame, require, signed)
@@ -174,9 +176,9 @@ def certificate(source, spec, modules):
 BITWISE_MODULES = ("WordProof", "WordReplay", "WordStack")
 
 
-def kernel(text, count):
-    theorems = [f"{name}{i}" for i in range(count) for name in ("checked", "stack")]
-    replay(text, BITWISE_MODULES, theorems)
+def kernel(text, count, deps=BITWISE_MODULES, labels=("checked", "stack")):
+    theorems = [f"{name}{i}" for i in range(count) for name in labels]
+    replay(text, deps, theorems)
 
 
 def digest(data):
@@ -184,10 +186,16 @@ def digest(data):
 
 
 ARITHMETIC_MODULES = (*BITWISE_MODULES, "Monitor", "ArithmeticReplay", "ArithmeticStack")
+MAX_LINKED_BYTES = 4 << 20
 
 
-def verify(source, images, target=None, output=None, *, linux_images=None):
+def verify(source, images, target=None, output=None, *, linux_images=None, linked_images=None, system=None):
     require(len(source) <= MAX_BYTES and 1 <= len(images) <= 8, "invalid input size or module count")
+    require((linked_images is None) == (system is None), "linked images require a desktop system")
+    if linked_images is not None:
+        require(linux_images is None and system in ("windows", "macos"), "invalid linked target")
+        require(len(linked_images) == len(images), "expected one desktop image per module")
+        require(all(len(image) <= MAX_LINKED_BYTES for image in linked_images), "oversized linked image")
     # Choose one model for the entire batch before attempting a proof.
     # A failed equivalence or failed kernel check never retries another model.
     try:
@@ -206,22 +214,33 @@ def verify(source, images, target=None, output=None, *, linux_images=None):
             require(all(frame == data[32:-8] for frame, (data, _, _) in
                         zip(frames, modules, strict=True)), "Linux frame differs from the checked module")
             frames = None
+    labels = ("checked", "stack")
     if isinstance(spec, Specification):
         for i, (_, cpu, term) in enumerate(modules):
             model = witness(spec, term)
             if model is not None:
                 raise Mismatch(i, cpu, model)
         text = certificate(source, spec, modules)
-        kernel(text, len(modules))
+        deps = BITWISE_MODULES
     else:
         text = arithmetic_replay.certificate(source, spec, modules, frames)
-        labels = ("checked", "stack") if frames is None else ("checked", "stack", "linux", "linuxStack")
-        theorems = [f"{name}{i}" for i in range(len(modules)) for name in labels]
-        replay(text, ARITHMETIC_MODULES, theorems)
+        deps = ARITHMETIC_MODULES
+        if frames is not None:
+            labels += ("linux", "linuxStack")
+    records = [{"cpu": cpu, "sha256": digest(image)} for image, cpu, _ in modules]
+    if linked_images is not None:
+        deps += ("DesktopBridge",)
+        labels += ("linked",)
+        text = "import DesktopBridge\n" + text
+        for i, (image, (module, cpu, _)) in enumerate(zip(linked_images, modules, strict=True)):
+            region = desktop_bridge.check(image, module, cpu, system)
+            text += desktop_bridge.theorem(image, region, cpu, system, f"image{i}", "names.length", i)
+            records[i].update(system=system, executable_sha256=digest(image), bridge_start=region.start,
+                              bridge_end=region.end, module_start=region.payload)
+    kernel(text, len(modules), deps, labels)
     if output is not None:
         with output.open("x", encoding="utf-8") as stream:
             stream.write(text)
-    records = [{"cpu": cpu, "sha256": digest(image)} for image, cpu, _ in modules]
     if linux_images is not None:
         for record, image in zip(records, linux_images, strict=True):
             record["linux_sha256"] = digest(image)
@@ -239,16 +258,26 @@ def main():
     parser.add_argument("modules", type=Path, nargs="+")
     parser.add_argument("--spec", type=Path, required=True)
     parser.add_argument("--target", choices=CPUS.values())
-    parser.add_argument("--linux-image", type=Path, action="append",
-                        help="also check one direct Linux function per module, in module order")
+    hosts = parser.add_mutually_exclusive_group()
+    hosts.add_argument("--linux-image", type=Path, action="append",
+                       help="also check one direct Linux function per module, in module order")
+    for system in ("macos", "windows"):
+        hosts.add_argument(f"--{system}-image", type=Path, action="append",
+                           help="also check one linked executable per module, in module order")
     parser.add_argument("--certificate", type=Path, help="write a new Lean proof file after checking")
     args = parser.parse_args()
     try:
         require(len(args.modules) <= 8, "expected at most eight modules")
         if args.linux_image:
             require(len(args.linux_image) == len(args.modules), "expected one Linux image per module")
+        linked = args.macos_image or args.windows_image
+        system = None
+        if linked:
+            require(len(linked) == len(args.modules), "expected one desktop image per module")
+            system = "macos" if args.macos_image else "windows"
         report = verify(read(args.spec), [read(path) for path in args.modules],
                         args.target, args.certificate,
+                        system=system, linked_images=[read(p, MAX_LINKED_BYTES) for p in linked] if linked else None,
                         linux_images=([read(p, MAX_LINUX_BYTES) for p in args.linux_image]
                                       if args.linux_image else None))
     except (ValueError, OSError, subprocess.TimeoutExpired) as exc:

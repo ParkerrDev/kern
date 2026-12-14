@@ -147,8 +147,34 @@ PROOFS = {
 }
 
 
+def bridge_certificate(hosts, builds):
+    """Pair both linked callers with the same module used by the word proof."""
+    from tools import desktop_bridge, lean_replay
+    from tools.word_replay import BITWISE_MODULES
+
+    lines = ["import DesktopBridge", "open Kern.WordReplay (Bytes)",
+             "set_option maxRecDepth 16384", "set_option maxHeartbeats 4000000"]
+    proofs = []
+    for cpu in ("x86_64", "aarch64"):
+        for name in PROOFS:
+            module = builds[cpu, name, True]
+            arity = int.from_bytes(module[8:12], "little")
+            identifier = f"image{len(proofs)//2}"
+            lines.extend([f"/- {cpu} {name} -/", f"def {identifier} : Bytes := {list(module)}"])
+            for system in ("windows", "macos"):
+                image, region = hosts[cpu, name, system]
+                index = len(proofs)
+                lines.append(desktop_bridge.theorem(image, region, cpu, system, identifier, arity, index).rstrip())
+                proofs.append(f"linked{index}")
+    text = "\n".join(lines) + "\n"
+    lean_replay.replay(text, (*BITWISE_MODULES, "DesktopBridge"), proofs)
+    return text
+
+
 def verify_kit(folder, word_proof=False, program_proof=False):
     """Check a workflow artifact without executing any of its code."""
+    from tools import desktop_bridge
+
     table, runs = console_records()
     if (folder / "desktop.csv").read_bytes() != Path("docs/desktop.csv").read_bytes():
         raise ValueError("unexpected build record")
@@ -156,7 +182,7 @@ def verify_kit(folder, word_proof=False, program_proof=False):
         work = Path(tmp)
         validate(table, runs, work)
         images = {(r["target"], r["program"]): r["sha256"] for r in table}
-        builds, linux = {}, {}
+        builds, linux, hosts = {}, {}, {}
         for receipt in runs:
             target = receipt["target"]
             cpu, system = TARGETS[target]
@@ -172,14 +198,18 @@ def verify_kit(folder, word_proof=False, program_proof=False):
                 key = cpu, name, linked
                 if key not in builds:
                     builds[key] = rebuild(work, cpu, linked, name, source, spec)
-                verify_image(image, builds[key], linked)
+                if linked:
+                    region = desktop_bridge.check(image, builds[key], cpu, system)
+                    hosts[cpu, name, system] = image, region
+                else:
+                    verify_image(image, builds[key], linked=False)
                 check = (word_proof and name in PROOFS) or (program_proof and name == "lights")
                 if check and not linked:
                     module = cpu, name, True
                     if module not in builds:
                         builds[module] = rebuild(work, cpu, True, name, source, spec)
                     linux[cpu, name] = image
-            print(target, len(PROGRAMS), "modules" if linked else "executables")
+            print(target, len(PROGRAMS), "linked bridges and modules" if linked else "executables")
         cpus = ("x86_64", "aarch64")
         if program_proof:
             from tools.lights_replay import check_motion
@@ -193,6 +223,10 @@ def verify_kit(folder, word_proof=False, program_proof=False):
             print("lights verified both programs against the scene rule with Z3")
         if word_proof:
             from tools.word_replay import verify
+            certificate = bridge_certificate(hosts, builds)
+            if certificate != Path("docs/proofs/Desktop.lean").read_text():
+                raise ValueError("published desktop bridge certificate differs")
+            print("verified both linked callers for every published desktop word module")
             for name, (rule, proof) in PROOFS.items():
                 modules = [builds[cpu, name, True] for cpu in cpus]
                 path = work / f"{proof}.lean"

@@ -2,6 +2,10 @@
 
 SlopLang aims to be the perfect programming language for agents. People set the desired behavior and review the evidence. Agents should be able to express most work in as few tokens as a Python program, reach assembly-level performance where it matters and get stronger guarantees than Rust. Assembly and literal bytes are optional. The same independently specified behavior should hold on every supported CPU.
 
+## First priority
+
+Beat Blood on every matched benchmark. [The comparison](docs/blood-architecture.md) tracks the five available tools, the largest remaining gaps and what has to be measured once the compiler ships. Compare the current ZeroLang executable format separately from historical compiler results.
+
 ## Inspect the open work
 
 The [latest local studies](https://slop-lang.org/#recent) link each result to its evidence. Check the [summary tables](docs/examples/recent.kn) with `./slop check docs/examples/recent.kn`. The [JSON report](docs/recent.json) includes every peer median. Run `make -j1 site-check` to compare the published figures with the recorded trials.

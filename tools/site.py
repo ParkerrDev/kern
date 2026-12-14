@@ -17,6 +17,7 @@ from tools.ports import desktop
 from tools import form_reports, recent
 from evaluation.blood import frontier, sharing, search_limits, widths, workers
 from evaluation.cli.site import summarize as cli_results
+from evaluation.cli.scorecard import summarize as blood_results
 from evaluation.proof_tasks import addition, list_cost, set_cost
 from evaluation.stats.timings import rank
 from evaluation.builds import chains, chain_process, chain_verify, order, registers, scale, scale_verify, selection, session, startup
@@ -516,6 +517,7 @@ def main():
     result["desktop"] = desktop()
     result["forms"] = form_sizes()
     result["cli"], cli_table = cli_results(utilities)
+    result["blood"], blood_table = blood_results()
     result["compact"] = {}
     for task, row in json.loads(Path("docs/compact.json").read_bytes())["programs"].items():
         for record in row.values():
@@ -529,6 +531,7 @@ def main():
         }
     content = "const kernData = " + json.dumps(result, indent=2) + ";\n"
     for path, output in (*recent.outputs(scan_table, compare_table),
+                         (Path("docs/blood.csv"), blood_table),
                          (Path("docs/data.js"), content), (Path("docs/cli.csv"), cli_table), (Path("docs/cpu-results.csv"), cpu_table), (Path("docs/utility-results.csv"), table),
                          (Path("docs/pattern-programs.csv"), Path("bench/micro-lex-programs.csv").read_text()),
                          (Path("docs/map-queries.csv"), map_table),

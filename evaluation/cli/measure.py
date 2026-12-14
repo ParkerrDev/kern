@@ -53,9 +53,13 @@ def prepare():
             check=True,
         )
     records_fixtures(BASE)
+    compressed_fixtures(BASE)
+
+
+def compressed_fixtures(directory):
     for i in range(40):
         text = "".join(f"fn test{j}()\n" if j % 67 == 0 else f"let v{j} = {i};\n" for j in range(20000))
-        subprocess.run(["zstd", "-qf", "-o", BASE / f"{i:02}.zst"], input=text.encode(), check=True)
+        subprocess.run(["zstd", "-qf", "-o", directory / f"{i:02}.zst"], input=text.encode(), check=True)
 
 
 def records_fixtures(directory):

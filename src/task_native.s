@@ -620,6 +620,11 @@ t_adapter:
     dual SWRITE,0x41,0xff,0x57,24
     jmp .Ladapter_check
 .Ladapter_regular:
+    cmp edi,TA_CHILDMETA
+    jne 1f
+    mov edi,6
+    jmp .Ladapter_fs
+1:
     cmp edi,42
     jb 2f
     sub edi,42

@@ -124,8 +124,9 @@
 .equ T_GET32S,398
 .equ T_COPYROWS,399
 .equ T_DROPBEFORE,400
-.equ T_GLOBAL,401
-.equ T_RECORD,402
+.equ T_CHILDMETA,401
+.equ T_GLOBAL,402
+.equ T_RECORD,403
 .equ UWORD,2
 .equ F32,3
 .equ F64,4
@@ -187,6 +188,7 @@ keywords:
     .byte 0
 .Lkeys_c:
     keyword T_CHILDDIR,childdir
+    keyword T_CHILDMETA,childmeta
     keyword T_CLOSE,close
     keyword T_CMPBYTES,cmpbytes
     keyword T_COPYBYTES,copybytes
@@ -1224,6 +1226,8 @@ t_statement:
     cmp r12,T_META
     je 2f
     cmp r12,T_DIRMETA
+    je 2f
+    cmp r12,T_CHILDMETA
     je 2f
     cmp r12,T_ARG
     je 4f

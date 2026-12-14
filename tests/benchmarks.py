@@ -683,6 +683,26 @@ class Pilot(unittest.TestCase):
                 for metric in page.options["pair-measure"]:
                     self.assertGreater(tasks[key][peer][metric], 0)
 
+    def test_blood_scorecard(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import scorecard
+        table, csv_text = scorecard.summarize()
+        self.assertEqual(Path("docs/blood.csv").read_text(), csv_text)
+        self.assertEqual(len(table), 24)
+        data = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        self.assertEqual(data["blood"], table)
+        page = Page()
+        page.feed(Path("docs/index.html").read_text())
+        self.assertEqual(page.options["blood-rows"], ["summary", "all"])
+        script = Path("docs/workloads.js").read_text()
+        for key in table:
+            self.assertIn(f'["{key}",', script)
+        for metric, count in (("wall", 18), ("cpu", 21), ("rss", 24)):
+            self.assertEqual(sum(row["SlopLang"][metric] < row["Blood"][metric]
+                                 for row in table.values()), count)
+        self.assertIn("Previous", table["empty"])
+
     def test_cli_groups(self):
         sys.path.insert(0, ".")
         self.addCleanup(sys.path.pop, 0)

@@ -18,6 +18,8 @@ export LEAN_PATH="$PWD/build/replay"
 lean -j1 -t0 -DwarningAsError=true -o build/replay/WordProof.olean proofs/WordProof.lean
 lean -j1 -t0 -DwarningAsError=true -o build/replay/WordReplay.olean proofs/WordReplay.lean
 lean -j1 -t0 -DwarningAsError=true -o build/replay/WordStack.olean proofs/WordStack.lean
+lean -j1 -t0 -DwarningAsError=true -o build/replay/DesktopBridge.olean proofs/DesktopBridge.lean
+lean -j1 -t0 -DwarningAsError=true docs/proofs/Desktop.lean
 lean -j1 -t0 -DwarningAsError=true docs/proofs/Mask.lean
 lean -j1 -t0 -DwarningAsError=true docs/proofs/Voter.lean
 lean -j1 -t0 -DwarningAsError=true -o build/replay/Monitor.olean proofs/Monitor.lean
@@ -61,7 +63,28 @@ python3 -B -m native.desktop.build examples/mask.kn --word-proof \
 ./build/selector 43 40 1
 ```
 
-The output is `41`. On Linux the builder checks the function before the ELF entry stub. For a function with a vote or watch it checks a separate encoding of the same operations because the failure paths differ. Otherwise it requires the proved module body verbatim. On macOS and Windows the builder requires the complete module to appear exactly once in the linked executable. Failure preserves any existing destination.
+The output is `41`. On Linux the builder checks the function before the ELF entry stub. For a function with a vote or watch it checks a separate encoding of the same operations because the failure paths differ. Otherwise it requires the proved module body verbatim. On macOS and Windows the builder checks the module and its caller in the linked executable. Failure preserves any existing destination.
+
+## Linked desktop callers
+
+The selector can be correct and still return the wrong answer if its caller passes the mask in the wrong position. A second problem is a call that lands one instruction past the entry point. Both changes can leave the complete, checksummed module intact.
+
+The [bridge checker](../tools/desktop_bridge.py) locates the unique module and the preceding caller in the executable text section of a Windows PE or macOS Mach-O file. It checks the platform argument registers, checksum loop, stack setup, each input transfer, call target, result store and recovery addresses. A failed checksum must skip the call and the store. On ARM64 that path also skips the private stack allocation.
+
+With `--word-proof`, [DesktopBridge.lean](../proofs/DesktopBridge.lean) requires the exact caller bytes from entry through return. It checks the distance to the module, including alignment, and matches the module header to the target and arity. Lean proves that the modeled copies prepare the same argument stack used by the function proofs. A successful return writes one result word. Failure leaves the result untouched. A successful result of 65 and an integrity failure with status 65 remain distinct.
+
+To check a Windows file on the build machine, use the module from the selector example above. For macOS change the target suffix to `macos` and pass `--macos-image`. Repeat the image option in module order for a batch. Each linked image can be up to 4 MiB.
+
+```sh
+python3 -B -m native.desktop.build examples/ports/mask-x86_64.kn \
+  --spec examples/specs/mask.kn --target x86_64-windows --word-proof -o build/selector.exe
+python3 -B -m tools.word_replay --spec examples/specs/mask.kn \
+  --windows-image build/selector.exe --certificate build/Linked.lean build/x86_64.kpm
+```
+
+The JSON report includes the executable digest and byte offsets for the caller and module. The [published archive proof](proofs/Desktop.lean) contains 24 callers, one Windows and one macOS caller per CPU for each of six programs. The [tests](../tests/desktop.py) match their module bytes to the six word certificates. They also flip every instruction bit in the four selector callers. All 5,104 changes were rejected. The unreachable padding after the return is excluded from that count.
+
+These checks assume entry at the identified caller, the modeled instruction meanings, valid buffers and enough stack space. They do not verify the C argument parser, the path from OS startup to the caller, the loader or the physical CPU. The Linux command-line programs use a separate entry stub.
 
 ## Register and memory effects
 
@@ -124,7 +147,7 @@ The portable function takes 56 tokens, the x86-64 source 87 and the AArch64 sour
 
 The [x86-64](../examples/ports/predict-x86_64.kn) and [AArch64](../examples/ports/predict-aarch64.kn) ports subtract the previous reading, multiply the difference by two using literal instruction bytes and add the current reading. The [rule](../examples/specs/predict.kn) gives the same result as a weighted sum. Lean checks the intermediate arithmetic for every pair of signed inputs and matches the function bytes in both Linux images. The [test](../tests/word_replay.py) changes subtraction to addition, repairs the checksum and requires the proof to fail.
 
-The [desktop test](../tests/desktop.py) builds each CPU port with `--word-proof` for Linux, Windows and macOS. It checks the Linux function frame and finds the exact portable module once in each PE and Mach-O image. Only Linux execution was tested for this example, with AArch64 under QEMU.
+The [desktop test](../tests/desktop.py) builds each CPU port with `--word-proof` for Linux, Windows and macOS. It checks the Linux function frame and the caller and portable module in each PE and Mach-O image. Only Linux execution was tested for this example, with AArch64 under QEMU.
 
 ```sh
 make cross
@@ -173,7 +196,7 @@ For every input and allowed fault observation, the selected arm must leave a val
 
 The [tests](../tests/word_replay.py) check all eight argument positions and all 64 local offsets on both CPUs. They also check nested branches and empty alternatives. A separate test rebuilds the encoder with seven changes. These shift a local, turn a store into a load, reverse the protected address calculation, shorten a median pop, change two jump distances and invert a branch. Recomputing the module checksum cannot hide those changes from the stack checker.
 
-The proof uses aligned eight-byte cells, mathematical integers and the instruction meanings in the replay model. It starts with supplied inputs and a return address. Calls between functions, the platform bridge, invalid memory mappings and faults outside the protected observations remain outside its scope.
+The proof uses aligned eight-byte cells, mathematical integers and the instruction meanings in the replay model. It starts with supplied inputs and a return address. The [linked caller proof](#linked-desktop-callers) separately checks argument placement. Calls between functions, invalid memory mappings and faults outside the protected observations remain outside the signed stack proof.
 
 ## Protected reads
 
@@ -240,4 +263,4 @@ These proofs assume the modeled instruction meanings, valid argument and stack s
 
 The [recorded desktop run](https://github.com/ParkerrDev/slop-lang/actions/runs/49236151560) executed 17 cases each for the selector and voter, 15 each for the clamp and odd number, and 13 each for the interval and median on each of six native targets. The [receipts](desktop-replay.json) and [hashes](desktop.csv) cover the whole seven-program kit. A later offline replay matched six certificates to the function bytes in all 36 corresponding executables. The [program checker](program-replay.md) uses a separate decoder and Z3 to check the six Lights executables, which call multiple functions. The four-copy example is separate from the archive. This was a check of archived files. The original run predates the independent checker.
 
-With the unpacked artifact, run `python3 -B -m tools.ports build/recorded --word-proof` from the checkout. The [archive check](../tools/ports.py) verifies all 42 executable digests and all six case files before finishing the proof comparison. See the [download instructions](../native/desktop/README.md#rebuild-the-native-replay). The hosted artifact may expire. The seven certificates above remain independently replayable. These public checks do not count as acceptance runs.
+With the unpacked artifact, run `python3 -B -m tools.ports build/recorded --word-proof --program-proof` from the checkout. The [archive check](../tools/ports.py) verifies all 42 executable digests and six case files, rebuilds the programs and decodes the 28 Windows and macOS callers. Lean checks 24 of those callers against their word modules. The remaining four call Lights, which has a separate program proof. See the [download instructions](../native/desktop/README.md#rebuild-the-native-replay). The hosted artifact may expire. The published Lean certificates remain independently replayable. These public checks do not count as acceptance runs.

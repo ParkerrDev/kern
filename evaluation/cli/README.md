@@ -36,3 +36,28 @@ python3 -m evaluation.observe report build/records.json.host.json
 ```
 
 [The runner](compare.py) verifies the fixture, timer, original source and peer executable hashes against the [archive](../../bench/cli.json). It builds both Slop tasks with the same compiler and flags. Each block shuffles all 40 processes. The timer runs inside bubblewrap. Every output must match the archived digest after the original count normalization. Two warmup blocks precede the retained blocks. The report divides each streaming cost by the peer cost. The peer named Slop is the [original task](records.kn). Ratios cover 90 comparisons together, with 10,000 paired bootstrap draws and a Bonferroni correction. Repeated inputs, correlated load, output buffering and different parser coverage limit the interpretation. The private process trace stays local. The report leaves the published samples unchanged.
+
+## Replay the Blood comparison
+
+[Architecture and remaining losses](../../docs/blood-architecture.md) · [24 command variants](../../docs/blood.csv) · [Record samples](../../bench/cli-records.json) · [File samples](../../bench/cli-paths.json)
+
+The December 14 comparison uses the same inputs and expected output digests as the earlier studies. The main comparison on the site uses this newer table. The multi-language tables retain the original matched runs.
+
+On Linux, prepare the pinned tree with the [search runner](../blood/published.py) and install the tools described above. Use two available logical CPUs for the file comparison. The streaming run reserves one of them for measured programs. The example uses CPUs 22 and 23, the two efficiency cores used here. Run the commands sequentially in a new output directory.
+
+```sh
+make -j1 slop
+mkdir -p build/blood-replay
+python3 -B -m unittest evaluation.cli.test_stream
+nice -n 18 ionice -c 3 taskset -c 22,23 python3 -B -m evaluation.cli.compare \
+    --cpu 22 --rounds 30 build/blood-replay/records.json
+python3 -B -m evaluation.cli.scorecard build/blood-replay/records.json build/blood-replay/public.json
+nice -n 18 ionice -c 3 taskset -c 22,23 python3 -B -m evaluation.observe run \
+    -o build/blood-replay/paths.host.json -- python3 -B -m evaluation.cli.paths build/blood-replay/paths.json
+```
+
+The [file runner](paths.py) uses two warmup blocks and nine measured blocks. In each block it shuffles the workloads and the implementations within each workload with a fixed seed. Search and traversal permit two workers per tool. The disk programs use their own defaults under the same affinity. The compressed case includes the external zstd pipeline for SlopLang. The timed child starts inside bubblewrap. No process tracing, fixture setup, sorting or digest calculation enters its measured duration. The observer samples host conditions separately.
+
+The same timer reports elapsed milliseconds, user plus system CPU milliseconds and Linux wait4 peak RSS in KiB, in that order. Peak RSS can reflect the largest individual worker. It does not establish total resident memory across the process tree. We observed CPU pressure, throttling and I/O pressure. These warm samples do not qualify for acceptance. CPU time and wall time can give different rankings.
+
+The [scorecard](scorecard.py) omits both warmup blocks, checks the expected output digests and recomputes each median. The streaming export checks all 90 paired comparisons before removing local paths and private trace details. Its intervals use the unrounded retained samples. SlopLang in the table is Stream in that export. The file runner also builds the previous walker with the same compiler for the empty-file control. Its source digest matches the [prior version](https://github.com/ParkerrDev/slop-lang/blob/78561c0/utilities/lfind.kn). The [initial file run](../../bench/cli-paths-initial.json) preceded the substring optimization and is kept separately. The two all-path commands have different Blood flags and identical sorted output. They are separate variants of one task.

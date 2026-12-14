@@ -1,6 +1,6 @@
 # Desktop executables
 
-Build on x86-64 Linux. The same Slop [program](../../examples/sensors.kn)
+Build on x86-64 Linux. The same SlopLang [program](../../examples/sensors.kn)
 and [exact specification](../../examples/specs/median.kn) can produce six
 console executables. Each takes three signed decimal arguments and prints
 the median. The compiler and solver run on the build machine.
@@ -93,21 +93,25 @@ and the six case files against the [receipts](../../docs/desktop-replay.json).
 It regenerates the expected cases from the sources and specifications.
 On a local rebuild with Clang and LLD 23.1.5, all 14 Linux images matched
 byte for byte. Windows and macOS host executables differed across builds.
-All 28 contained exactly one copy of the corresponding rebuilt Slop module.
-The replay used checked instructions for the voter and portable Slop for
+All 28 contained exactly one copy of the corresponding rebuilt SlopLang module.
+The replay used checked instructions for the voter and portable SlopLang for
 the selector. The rebuild also checks the [portable voter](../../examples/vote-bits.kn)
 and the selector written entirely with checked bytes for
 [x86-64](../../examples/ports/mask-x86_64.kn) and [ARM64](../../examples/ports/mask-aarch64.kn).
 Their Linux executables and KPM1 modules match the replayed versions exactly.
-This check does not establish that the host calls the module correctly.
+An offline replay of these archived files checked all 28 Windows and macOS
+callers. The [Lean certificate](../../docs/proofs/Desktop.lean) covers the
+24 callers for six word programs. Lights uses a separate Z3 check.
 
 ## What the proof covers
 
 The [driver](build.py) uses `slop-cross build --spec`. On Windows and
-macOS it adds `--module`, audits the result, links a C argument parser
-and an [assembly bridge](bridge.S), and checks that the exact module occurs
-once in the finished file. The destination changes only after a successful
-build. The module requires a pure main function with an exact output spec.
+macOS it adds `--module`, audits the result and links a C argument parser
+and an [assembly bridge](bridge.S). The [checker](../../tools/desktop_bridge.py)
+requires a single copy of the module in executable code. It checks the
+bridge instructions, including the argument loads, checksum loop, call
+destination, result store and recovery paths. The destination file changes
+only after all checks pass. The module requires a pure main function with an exact output spec.
 Checked instructions can appear in that function. Raw code, tasks, parallel
 execution, source maps and compiler sessions are excluded.
 
@@ -127,8 +131,11 @@ It checks the CRC on every call and writes the output only on success.
 | 66 | Insufficient agreement between protected copies |
 | 67 | A watched value disagreed with its independent check |
 
-The proof concerns the Slop function. Trust still extends to the compiler,
-solver, bridge, stack allocation, linker, OS and console code. Windows
+With `--word-proof`, Lean also checks the linked caller bytes against the
+[argument and result model](../../docs/word-replay.md#linked-desktop-callers).
+The model assumes that execution reaches the bridge with valid buffers and
+enough stack. It leaves the host parser, the path to the bridge, OS loading
+and CPU instruction semantics outside the proof. Windows
 commits the full stack budget plus 64 KiB at startup. The macOS linker
 adds an ad hoc signature with no publisher identity. CRC32C only covers
 the module in these hosts. An attacker who can replace the host or the

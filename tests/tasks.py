@@ -171,6 +171,7 @@ class Tasks(unittest.TestCase):
                 (opaque+"copybytes(key,0,b,0,1);return 0;}}", both, "E82"),
                 (opaque+"try let d=childdir(0,key,0,1)"+tail, both, "E82"),
                 (opaque+"try dirmeta(0,key)"+tail, both, "E82"),
+                (opaque+"try childmeta(0,b,0,1,key)"+tail, both, "E82"),
                 (opaque+"return shl(key,1);}}", both, "E82"),
                 (opaque+"return ushr(1,key);}}", both, "E82"),
                 ("task {proc main(){return shr(0,true);}}", ["--io"], "E10"),
@@ -180,6 +181,9 @@ class Tasks(unittest.TestCase):
                 ("task {buf b[80];proc main(){try dirmeta(0,b)"+tail, ["--io"], "E12"),
                 ("task {words w[10];proc main(){try let x=dirmeta(0,w)"+tail, ["--io"], "E78"),
                 ("task {buf b[8];proc main(){try childdir(0,b,0,1)"+tail, ["--io"], "E78"),
+                ("task {buf b[8];words w[9];proc main(){try childmeta(0,b,0,1,w)"+tail, ["--io"], "E75"),
+                ("task {buf b[8];words w[10];proc main(){try let x=childmeta(0,b,0,1,w)"+tail, ["--io"], "E78"),
+                ("task {buf b[8];words w[10];proc main(){return childmeta(0,b,0,1,w);}}", ["--io"], "E71"),
                 ("task {words w[10];proc main(){try let d=childdir(0,w,0,1)"+tail, ["--io"], "E74"),
                 ("task {buf b[8];proc main(){return childdir(0,b,0,1);}}", ["--io"], "E71"),
                 ("task {words w[10];proc main(){return dirmeta(0,w);}}", ["--io"], "E71"),
@@ -238,11 +242,14 @@ class Tasks(unittest.TestCase):
             if false { try dirmeta(-1,w) else {return 1;} }
             let n=put(b,0,"./utilities");
             try let root=dir(b,1,0) else {return 3;}
+            try childmeta(root,b,2,n-2,w) else {return 10;}
+            if bit(w[0],61440)!=16384 {return 11;}
+            let inode=w[6];
             try let fd=childdir(root,b,2,n-2) else {return 4;}
             close(root);
             try dirmeta(fd,w) else {return 5;}
             close(fd);
-            if bit(w[0],61440)!=16384 {return 6;}
+            if bit(w[0],61440)!=16384 || w[6]!=inode {return 6;}
             try dirmeta(fd,w) else {return errno();}
             return 7;
           }

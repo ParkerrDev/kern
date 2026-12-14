@@ -10,15 +10,15 @@ import tempfile
 
 from task_io import ROOT, TOOLS, tool
 
-OPS = ("dir", "entries", "meta", "target", "dirmeta", "childdir")
+OPS = ("dir", "entries", "meta", "target", "dirmeta", "childdir", "childmeta")
 PAD = b"\xa5" * 8
 SPACE = PAD + b"\xcb" * 512 + PAD
 OUTPUT_SIZE = 16 + 4096 + len(SPACE)
-INPUT_SIZE = 56 + OUTPUT_SIZE
+INPUT_SIZE = 64 + OUTPUT_SIZE
 FILE = b"d/f\xff"
 LINK = b"filelink"
 
-# A fixed-address test executable reads six arguments and a table index from
+# A fixed-address test executable reads seven arguments and a table index from
 # a regular file. Python obtains data addresses from that executable's symbols.
 # Return the status, F_GETFD for each new fd, input bytes and guarded output.
 X86 = f"""
@@ -47,6 +47,7 @@ _start:
     mov rcx, [r10+24]
     mov r8, [r10+32]
     mov r9, [r10+40]
+    mov r10, [r10+48]
     call rax
     cmp rsp, r14
     jne bad
@@ -94,7 +95,7 @@ _start:
     cmp x0, x2
     b.ne bad
     adr x9, params
-    ldr x19, [x9, #48]
+    ldr x19, [x9, #56]
     cmp x19, #{len(OPS)-1}
     b.hi bad
     adr x16, table
@@ -103,6 +104,7 @@ _start:
     ldp x0, x1, [x9]
     ldp x2, x3, [x9, #16]
     ldp x4, x5, [x9, #32]
+    ldr x6, [x9, #48]
     blr x16
     cmp sp, x27
     b.ne bad
@@ -142,7 +144,7 @@ table:
     .incbin "fs.bin"
 .bss
 .balign 8
-params: .skip 48
+params: .skip 56
 selector: .skip 8
 result: .skip 16
 sample: .skip 4096
@@ -187,8 +189,8 @@ class Probe:
 
     def call(self, op, args, want, path=b"", changed=0, inherited=()):
         self.calls += 1
-        params = [*args, *([0] * (6 - len(args)))]
-        header = struct.pack("<6qQ16x", *params, OPS.index(op))
+        params = [*args, *([0] * (7 - len(args)))]
+        header = struct.pack("<7qQ16x", *params, OPS.index(op))
         sample = path.ljust(4096, b"\xfa")
         with tempfile.TemporaryFile() as f:
             f.write(header + sample + SPACE)
@@ -282,7 +284,7 @@ def relative(p):
     for child in (b"x", b"..more", b".hidden", b"\xff\n"):
         os.mkdir(os.fsencode(base)+b"/"+child)
     (base / "alias").symlink_to("x")
-    (base / "file").touch()
+    (base / "file").write_bytes(b"sample")
     fd = os.open(base, os.O_RDONLY | os.O_DIRECTORY)
     try:
         for child, result in [
@@ -293,6 +295,14 @@ def relative(p):
         ]:
             data = b"/.\0"+child+b"/tail"
             p.call("childdir", (fd,p.path,len(data),3,len(child)), result, data, inherited=(fd,))
+            args = (fd,p.path,len(data),3,len(child),p.out,10)
+            if result in ("directory", -20):
+                name = b"reference/" + child
+                want = p.call("meta", (p.path,len(name),len(name),0,p.out,10), 0, name, 80)
+                if p.call("childmeta", args, 0, data, 80, inherited=(fd,)) != want:
+                    raise AssertionError(f"child metadata differed for {child!r}")
+            else:
+                p.call("childmeta", args, result, data, inherited=(fd,))
         for ptr, cap, off, n, want in [
             (0, 3, 1, 1, -22), (-1, 2, 1, 1, -22), (-2, 3, 1, 1, -22),
             (p.path, -1, 0, 1, -22), (p.path, 2, -1, 1, -22), (p.path, 2, 2, 1, -22),
@@ -300,11 +310,15 @@ def relative(p):
             (p.path, 2, 2**63-1, 1, -22), (p.path, 4096, 0, 4096, -36),
         ]:
             p.call("childdir", (fd,ptr,cap,off,n), want, b"xx", inherited=(fd,))
+            p.call("childmeta", (fd,ptr,cap,off,n,p.out,10), want, b"xx", inherited=(fd,))
         for bad in (-1, 2**31, fd+2**32):
             p.call("childdir", (bad,p.path,1,0,1), -9, b"x", inherited=(fd,))
             p.call("dirmeta", (bad,p.out,10), -9, inherited=(fd,))
+            p.call("childmeta", (bad,p.path,1,0,1,p.out,10), -9, b"x", inherited=(fd,))
         for ptr, count in [(0,10), (-1,10), (p.out,-1), (p.out,9), (p.out,2**60)]:
             p.call("dirmeta", (fd,ptr,count), -22, inherited=(fd,))
+            p.call("childmeta", (fd,p.path,1,0,1,ptr,count), -22, b"x", inherited=(fd,))
+        p.call("childmeta", (fd,p.path,2,1,1,p.path,10), -22, b"xx", inherited=(fd,))
         # A renamed open directory still selects the original object.
         moved = base.rename(p.folder/"moved")
         base.mkdir()
@@ -312,11 +326,15 @@ def relative(p):
         if p.call("dirmeta", (fd,p.out,10), 0, changed=80, inherited=(fd,)) != expected:
             raise AssertionError("directory identity changed on rename")
         p.call("childdir", (fd,p.path,1,0,1), "directory", b"x", inherited=(fd,))
+        expected = p.call("meta", (p.path,10,10,0,p.out,10), 0, b"moved/file", 80)
+        if p.call("childmeta", (fd,p.path,4,0,4,p.out,10), 0, b"file", 80, inherited=(fd,)) != expected:
+            raise AssertionError("renamed parent selected a different child")
         if os.geteuid() != 0:
             moved.chmod(0o400)
             try:
                 p.call("dirmeta", (fd,p.out,10), -13, inherited=(fd,))
                 p.call("childdir", (fd,p.path,1,0,1), -13, b"x", inherited=(fd,))
+                p.call("childmeta", (fd,p.path,1,0,1,p.out,10), -13, b"x", inherited=(fd,))
             finally:
                 moved.chmod(0o700)
     finally:

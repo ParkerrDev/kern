@@ -1,0 +1,65 @@
+# Apparent bytes of a tree of ordinary files and directories, no hard links.
+task(1) {
+  buf path[4096];
+  buf stack[4194304];
+  buf block[65536];
+  words info[10];
+  var top;
+  var total;
+
+  proc push(n) {
+    copybytes(stack,top,path,0,n);
+    stack[top+n]=n%256;
+    stack[top+n+1]=n/256;
+    top=top+n+2;
+    return 0;
+  }
+
+  proc scan(n,size) {
+    var i=0;
+    while i<size {
+      if size-i<20 { return 1; }
+      let end=i+block[i+16]+block[i+17]*256;
+      if end>size || end<i+20 { return 1; }
+      let at=i+19;
+      let last=findbyte(block,at,end-at,0);
+      if last==end || last==at { return 1; }
+      let width=last-at;
+      if !(block[at]==46 && (width==1 || width==2 && block[at+1]==46)) {
+        copybytes(path,n,block,at,width);
+        try meta(path,n+width,0,info) else { return 1; }
+        if bit(info[0],61440)==16384 {
+          push(n+width);
+        } else {
+          if bit(info[0],61440)!=32768 || info[1]!=1 { return 1; }
+        }
+        if bit(info[0],61440)==32768 { total=total+info[4]; }
+      }
+      i=end;
+    }
+    return 0;
+  }
+
+  proc main() {
+    let root=arg(1,path);
+    try meta(path,root,0,info) else { return 1; }
+    if bit(info[0],61440)!=16384 { return 1; }
+    push(root);
+    while top>0 {
+      let n=stack[top-2]+256*stack[top-1];
+      top=top-2-n;
+      copybytes(path,0,stack,top,n);
+      try let fd=dir(path,n,0) else { return 1; }
+      path[n]=47;
+      var more=1;
+      while more==1 {
+        try let size=entries(fd,block) else { return 1; }
+        if size==0 { more=0; } else { scan(n+1,size); }
+      }
+      try close(fd) else { return 1; }
+    }
+    number(1,total);
+    byte(1,10);
+    return 0;
+  }
+}

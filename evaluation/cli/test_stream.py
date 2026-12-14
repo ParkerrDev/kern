@@ -112,3 +112,33 @@ class Stream(unittest.TestCase):
         original = current.replace(stop, stop + b" return 0;", 1)
         self.assertEqual(compare.sha256(current).hexdigest(), compare.RECORDS_AFTER)
         self.assertEqual(original, recorded_input("evaluation/cli/records.kn"))
+
+    def test_paired_blocks(self):
+        from evaluation.cli.scorecard import checked
+        names = ["SlopLang", "Blood"]
+        row = {name: [10, 20, 30] for name in names}
+        warm = {name: [90, 90, 90] for name in names}
+        self.assertEqual(checked([warm, warm, row], names, 1)["Blood"]["wall"], 10)
+        for bad in ({}, {"Blood": row["Blood"]}, dict(row, Blood=[1, 2]),
+                    dict(row, Blood=[0, 1, 1]), dict(row, Blood=[float("nan"), 1, 1])):
+            with self.assertRaises(ValueError):
+                checked([warm, warm, bad], names, 1)
+        with self.assertRaises(ValueError):
+            checked([warm, row], names, 1)
+
+    def test_usage_tree(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "input"
+            (root / "child").mkdir(parents=True)
+            (root / "child" / "a b").write_bytes(b"abc")
+            (root / "f").write_bytes(b"12")
+            target = Path(tmp) / "usage"
+            subprocess.run(["./kern", "build", "evaluation/cli/usage.kn", "--io", "--opt", "-o", target],
+                           check=True)
+            self.assertEqual(subprocess.check_output([target, root]), b"5\n")
+            link = root / "link"
+            for create in (link.symlink_to, link.hardlink_to):
+                create(root / "f")
+                result = subprocess.run([target, root], capture_output=True)
+                self.assertEqual((result.returncode, result.stdout), (1, b""))
+                link.unlink()

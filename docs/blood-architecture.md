@@ -1,0 +1,57 @@
+# Where SlopLang still trails Blood
+
+[Compare all 24 variants](https://slop-lang.org/?compare=Blood&rows=all#compare) · [Download the medians](blood.csv) · [Reproduce the runs](../evaluation/cli/README.md#replay-the-blood-comparison)
+
+**First priority, December 14, 2026.** Beat each released Blood tool on the same inputs, including CPU cost and memory. Extend the comparison to the language when both compilers and equivalent submissions are available.
+
+On one shared Linux laptop SlopLang had the lower median elapsed time in 18 of 24 command variants, lower CPU time in 21 and lower peak RSS in 24. Two flag combinations enumerate the same paths. The totals count both. Four SlopLang elapsed medians were within 5% of Blood's. A change in ranking between runs matters more than the color of a close cell.
+
+## Where to spend the next millisecond
+
+| Command | SlopLang (ms) | Blood (ms) | First thing to measure |
+| --- | ---: | ---: | --- |
+| Find numbered Rust files | 276.48 | 235.12 | Cost of interpreting a byte class before a literal suffix |
+| List all paths with -H -I | 264.65 | 237.47 | Bytes copied per path and time blocked on the output pipe |
+| List all paths with -u | 273.73 | 249.46 | Same normalized result as the row above, different Blood options |
+| List visible paths | 275.18 | 257.00 | Work on ignored subtrees and cost of testing each complete path |
+| Find empty files | 347.85 | 344.16 | Total metadata calls and how long the last worker ran alone |
+| Sum apparent sizes | 7.76 | 5.89 | Cost of a serial traversal against a parallel disk tool |
+
+CPU time also favored Blood for visible paths, numbered Rust files and three literal alternatives. The last difference was about 0.02 ms. Elapsed time on three alternatives favored SlopLang. For disk usage SlopLang used 7.67 ms of CPU against 10.62 ms, yet took longer to return the result. Reducing wait time and reducing work are separate problems.
+
+### What changed
+
+* A size condition used to disable every worker. [lfind](../utilities/lfind.kn) now shares directory work while still reading actual metadata for size comparisons. The previous walker, rebuilt with the same compiler, took 705.48 ms on empty files. The new one took 347.85 ms. The old and new walkers used 540 and 752 KiB of median peak RSS. The extra workers cost memory.
+* The compiler now accepts `try childmeta(fd,path,start,n,info) else { return 1; }`. Both [x86-64](../native/task/fs-x86_64.s) and [ARM64](../native/task/fs-aarch64.s) validate a single component and return ten metadata words. The [disk program](../evaluation/cli/usage.kn) reads names from the directory buffer and builds full paths only for directories. Tests compare the result with a full lookup, including a renamed parent, links, permission errors, invalid slices and overlapping storage.
+* A glob with stars surrounding a literal now compiles to one bounded substring search. This includes the hidden-path filter `*/.*`. The [first pass](../bench/cli-paths-initial.json) took 342.25 ms on visible paths, the [second](../bench/cli-paths.json) 275.18 ms. Those runs were separated in time. A paired experiment is still needed to isolate the effect of the glob change.
+* [Streaming records](../evaluation/cli/stream.kn) used less elapsed time, CPU time and peak RSS than Blood on all ten text and JSON rows. The simultaneous 95% intervals for those 30 ratios lie below one in the [paired study](../bench/cli-records.json). The program assumes fixed column and key order, known spacing and unescaped strings. The two Blood tools interpret queries. Broader formats and arbitrary queries remain open.
+
+## What Blood makes public
+
+The [pinned repository](https://github.com/anomalyco/blood/tree/5a34411bb54248d821159028fedd37de91f726ec) contains project material and no compiler or standard library source. The [language overview](https://blood-lang.org/) describes per-definition rechecking, value semantics, lexical ownership, typed service and failure requirements, and range proofs. These are published design claims. The five binaries let us test program behavior. They cannot establish compiler speed, source cost or proof strength.
+
+| Tool and version tested | Public design | Coverage still missing here |
+| --- | --- | --- |
+| [bgrep 0.1.7](https://blood-lang.org/bgrep) | Vector comparisons narrow the possible start positions of a literal. Native decompression handles Zstandard. | Regular expressions, recursive ignore rules, native decompression, cold files and real traces. SlopLang uses a separate zstd process. |
+| [bfd 0.1.2](https://blood-lang.org/bfd) | Workers can take directory work from other workers. Complete path output and literal patterns have dedicated paths. | The full option matrix, skewed real trees, expensive output destinations and cold storage. |
+| [bdu 0.1.1](https://blood-lang.org/bdu) | Directory records are consumed in batches. Linux requests selected metadata relative to the parent and can use cached attributes. | Allocated blocks, sparse files, hard-link deduplication, mount boundaries, freshness and cross-platform totals. |
+| [bjq 0.1.1](https://blood-lang.org/bjq) | Simple field chains can read bytes directly. Other expressions keep general query behavior. | Arbitrary field order and escaping, missing fields, grouping, updates, slurping, large arrays and invalid inputs. |
+| [bawk 0.1.1](https://blood-lang.org/bawk) | A plan selected from compiled operations can use a vector literal filter, a lazy DFA or a general matcher. | Five local tasks cover a subset of the advertised 18 workloads. Add field projection, substitutions, general expressions, Unicode and longer rows. |
+
+The upstream sites use several machines, tool versions and corpora. No upstream speedup enters the local scores.
+
+## What changed in ZeroLang
+
+The [old compiler example](https://github.com/vercel-labs/zerolang/tree/7e1a64d27cc37671df31c6370890bce86f5135e1) and our 0.3.4 clamp results belong to an earlier design. In [v0.10.0](https://github.com/vercel-labs/zerolang/releases/tag/v0.10.0) an agent edits executable bytes. A fixed Linux x86-64 host supplies up to 4,096 input bytes to a small scalar routine. Its 128-byte limit applies to the routine. It excludes the rest of the executable. Comparing that limit with the size of a complete SlopLang process would be misleading.
+
+The later [December 14 source snapshot](https://github.com/vercel-labs/zerolang/tree/ab1f704d1e07eb82a19530f01e5dcac7cad564c6) also contains a [second in-process decoder](https://github.com/vercel-labs/zerolang/blob/ab1f704d1e07eb82a19530f01e5dcac7cad564c6/src/verify/cross-check.ts). Its [loop analysis](https://github.com/vercel-labs/zerolang/blob/ab1f704d1e07eb82a19530f01e5dcac7cad564c6/src/verify/loops.ts) checks progress and boundedness. The [artifact contract](https://github.com/vercel-labs/zerolang/blob/ab1f704d1e07eb82a19530f01e5dcac7cad564c6/docs/artifact-contract.md) ties an edit to the original bytes and revision. The [evaluation plan](https://github.com/vercel-labs/zerolang/blob/ab1f704d1e07eb82a19530f01e5dcac7cad564c6/docs/gates.md) separates initial authoring from later changes. Passing examples and checking safe memory ranges leave functional equivalence as a separate obligation.
+
+Use two comparisons for this design. First, give each routine the same input, calling convention, byte budget and independent law. Count proof and verifier time, code bytes and cycles. Then compare complete programs on a sequence of edits, charging the envelope, checks, failed edits, retries, prompt, diagnostic and output tokens. Keep unsupported instructions and exhausted budgets visible.
+
+## Proposed SlopLang architecture
+
+1. **Check one definition at a time.** Key a result by normalized body, public contract, ownership and effect requirements, direct dependencies, target features and checker versions. A private body edit should invalidate its proof and executable bytes. A changed public law must also invalidate every dependent proof. Compare cold checks, no-op checks and single edits with an empty and a populated cache.
+2. **Compile common operations once.** Lower SlopLang tasks to bounded byte slices, typed records, explicit resources and checked reductions. Recognize literal filters, field projections and suffix classes before entering a row loop. Keep a general implementation as the differential oracle. Use the fast path only where its assumptions hold. Reject an unsupported input or resume the general implementation before any output is duplicated.
+3. **Share a directory engine.** Use the same bounded reader for listing, filtering and disk usage. Carry parent handles locally, transfer independent subtrees, combine checked per-worker totals once and coalesce complete output records. Measure syscall count, bytes copied, the slowest worker and output wait. Preserve diagnostics, hard-link behavior, link policy, ordering promises and file freshness on every path.
+4. **Keep target specialization local.** Give each routine a portable specification. Permit generated code, checked assembly and literal instructions to compete against that law. Recheck operand ranges, control flow, stack effects and the actual linked call target. A digest identifies a candidate. It cannot prove the candidate implements the law. The [desktop proof](word-replay.md#linked-desktop-callers) demonstrates a bounded part of this design.
+5. **Reject misleading wins.** Freeze inputs, peer versions, flags, tool dependencies and independent expected outputs before a run. Report wall and CPU time, process-tree memory, executable and deployment size, edit latency and tokens per accepted result independently. Repeat on quiet x86-64 and ARM64 hosts. Treat equality, unsupported rows and uncertainty as open. Nothing in these local results qualifies as independent acceptance.
