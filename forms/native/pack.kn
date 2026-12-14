@@ -1,0 +1,21 @@
+  # Shared arena output for tables and log transactions.
+  proc tx_byte(b) {
+    arena[arena_used]=b;
+    arena_used=arena_used+1;
+    return 0;
+  }
+
+  proc tx_var(value:u64) {
+    var v=value;
+    while v>=128u {
+      tx_byte(i64(bit(v,127u))+128);
+      v=shr(v,7);
+    }
+    tx_byte(i64(v));
+    return 0;
+  }
+
+  proc zigzag(v):u64 {
+    let bits=bitcast_u64(v);
+    return bxor(wrap_mul(bits,2u),wrap_sub(0u,shr(bits,63)));
+  }

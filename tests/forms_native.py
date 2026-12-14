@@ -75,6 +75,54 @@ def exercise(work):
             raise AssertionError(bad)
 
 
+def encoding(work):
+    source = work / "encode.kn"
+    source.write_text("""task {
+  include "forms/native/log.kn"
+  include "forms/native/pack.kn"
+  include "forms/native/encode.kn"
+  proc main() {
+    crc_init();
+    let t=load(arg(1,path));
+    let start=arena_used;
+    let size=read(0,arena,start,len(arena)-start);
+    arena_used=start+size;
+    if log_check(start,size,1)!=size { return 1; }
+    replay(t,put(want,0,"items"),1);
+    let at=encode_table(t);
+    write(1,arena,at,arena_used-at);
+    return 0;
+  }
+}
+""")
+    tool = work / "encode"
+    build(source, tool)
+    path = work / "input.ktb"
+
+    def check(table, changes=()):
+        path.write_bytes(encode(table))
+        data = MAGIC + record(changes) if changes else MAGIC
+        expected = apply({"items": table}, read(data).transactions, {"items": 1})
+        actual = subprocess.check_output([tool, path], input=data, timeout=5)
+        assert actual == encode(expected["items"]), table.columns
+
+    rng = Random(872)
+    columns = ("id", "span", "label", "raw", "value", "empty")
+    for count in (0, 1, 7, 8, 9, 127, 128, 129, 16385):
+        check(Table(("id", "step"), tuple((i, (i % 13) + HI - 13) for i in range(count))))
+    for values in ((LO, HI), (HI, LO), (LO, -1, HI), (HI, 0, LO),
+                   (10000, 10002, None, 10003), (1, 1, 1, 1, 0, 0, 0, 0)):
+        check(Table(("id", "number"), tuple(enumerate(values))))
+    for _ in range(100):
+        def row(i):
+            return (i, rng.choice([LO, HI, -1, 0, None, rng.randrange(1 << 62)]),
+                    rng.choice(["", "🌻", None, "x" * 128, "red", "blue"]),
+                    rng.choice([None, b"", b"\0\xff"]), rng.choice([None, -0., 0.5, float("inf")]), None)
+        base = Table(columns, tuple(row(i) for i in range(rng.randrange(40))))
+        check(base, [Put("items", 1, row(-3)), Delete("items", (1,)), Put("items", 1, row(0))])
+    check(Table(("id",), ((1,),)), [Delete("items", (1,))])
+
+
 def lookup(work):
     source = work / "select.kn"
     source.write_text('''task {
@@ -113,4 +161,5 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as folder:
         exercise(Path(folder))
         lookup(Path(folder))
+        encoding(Path(folder))
     print("native forms: KTB1, KTL1, lookup, truncations and malformed input passed")

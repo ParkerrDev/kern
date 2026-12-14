@@ -35,6 +35,35 @@ integer-key changes and integer and text cells after write.kn. As with
 local declarations, each imported task binding must be used. The lookup
 test in [forms_native.py](../../tests/forms_native.py) shows both helpers.
 
+To encode a table after reading or replaying it, include
+[pack.kn](pack.kn) and [encode.kn](encode.kn) after the reader. Omit
+pack.kn if using write.kn, which already includes it.
+
+```kern
+task {
+  include "forms/native/storage.kn"
+  include "forms/native/pack.kn"
+  include "forms/native/encode.kn"
+  proc main() {
+    crc_init();
+    let t=load(arg(1,path));
+    let start=encode_table(t);
+    write(1,arena,start,arena_used-start);
+    return 0;
+  }
+}
+```
+
+`encode_table(t)` appends one checksummed KTB1 image to the arena and
+returns its start offset. Keep room for the complete image. The encoder
+reuses dictionary scratch space, preserves binary64 bits and picks the
+shortest integer format with the same tie order as the Python encoder.
+It assumes the table came from the reader or replay. After consuming the
+image, set `arena_used=start` to reuse its space. The caller handles
+[durable replacement](../log.md#compacting). The native tests compare
+encoded bytes after replay, including empty tables, missing values,
+overflowing deltas, run lengths, dictionary references and binary data.
+
 ## Representation and limits
 
 Tables share a 160 MiB byte arena and a pool of 6291456 decoded cells.

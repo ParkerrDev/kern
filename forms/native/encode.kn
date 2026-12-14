@@ -1,0 +1,173 @@
+  # Append one KTB1 image after the live data in arena. Use after
+  # storage.kn and pack.kn, or after write.kn which includes both.
+  proc var_size(value:u64) {
+    var v=value;
+    var n=1;
+    while v>=128u { v=shr(v,7); n=n+1; }
+    return n;
+  }
+
+  # Score the four integer encodings in reference tie order. A difference
+  # outside i64 rules out both delta encodings for this column.
+  proc integer_mode(first,end,count) {
+    var plain_n=0;
+    var delta_n=0;
+    var runs_n=0;
+    var previous=0;
+    var step=0;
+    var run=0;
+    var possible=1;
+    var a=first;
+    while a<end {
+      if cl[a]>=0 {
+        let v=cv[a];
+        let n=var_size(zigzag(v));
+        if plain_n==0 {
+          delta_n=n;
+          runs_n=n;
+        } else {
+          if (previous>0 && v<-9223372036854775807-1+previous) ||
+             (previous<0 && v>9223372036854775807+previous) { possible=0; }
+          if possible==1 {
+            let d=v-previous;
+            delta_n=delta_n+var_size(zigzag(d));
+            if run>0 && step!=d {
+              runs_n=runs_n+var_size(u64(run))+var_size(zigzag(step));
+              run=0;
+            }
+            step=d;
+            run=run+1;
+          }
+        }
+        plain_n=plain_n+n;
+        previous=v;
+      }
+      a=a+1;
+    }
+    var best=plain_n;
+    var mode=1;
+    if count*8<best { mode=3; best=count*8; }
+    if possible==1 && run>0 {
+      runs_n=runs_n+var_size(u64(run))+var_size(zigzag(step));
+      if delta_n<best { mode=4; best=delta_n; }
+      if runs_n<best { mode=5; }
+    }
+    return mode;
+  }
+
+  proc encode_numbers(first,end,mode) {
+    var started=0;
+    var previous=0;
+    var step=0;
+    var run=0;
+    var a=first;
+    while a<end {
+      if cl[a]>=0 {
+        let v=cv[a];
+        if mode==3 || mode==7 {
+          store64(arena,arena_used,bitcast_u64(v));
+          arena_used=arena_used+8;
+        } else {
+          if mode==1 || started==0 { tx_var(zigzag(v)); }
+          else {
+            let d=v-previous;
+            if mode==4 { tx_var(zigzag(d)); }
+            else {
+              if run>0 && step!=d {
+                tx_var(u64(run));
+                tx_var(zigzag(step));
+                run=0;
+              }
+              step=d;
+              run=run+1;
+            }
+          }
+        }
+        started=1;
+        previous=v;
+      }
+      a=a+1;
+    }
+    if run>0 { tx_var(u64(run)); tx_var(zigzag(step)); }
+    return 0;
+  }
+
+  proc encode_literals(first,end,count) {
+    if count>len(dict_off) { fail("ktb: column exceeds reader capacity"); }
+    var size=16;
+    while size<count*2 { size=size*2; }
+    var z=0;
+    while z<size { hash_head[z]=0; z=z+1; }
+    var known=0;
+    var a=first;
+    while a<end {
+      let n=cl[a];
+      if n>=0 {
+        let off=cv[a];
+        let s=slot(off,n,size);
+        var e=hash_head[s]-1;
+        while e>=0 && (dict_len[e]!=n || cmpbytes(arena,dict_off[e],arena,off,n)!=0) {
+          e=dict_next[e]-1;
+        }
+        if e>=0 { tx_var(u64(2*e+1)); }
+        else {
+          dict_off[known]=off;
+          dict_len[known]=n;
+          dict_next[known]=hash_head[s];
+          hash_head[s]=known+1;
+          known=known+1;
+          tx_var(u64(2*n));
+          copybytes(arena,arena_used,arena,off,n);
+          arena_used=arena_used+n;
+        }
+      }
+      a=a+1;
+    }
+    return 0;
+  }
+
+  proc encode_column(k,rows) {
+    let n=col_name_n[k];
+    tx_byte(n);
+    copybytes(arena,arena_used,arena,col_name[k],n);
+    arena_used=arena_used+n;
+    let first=col_cells[k];
+    let end=first+rows;
+    var count=0;
+    var a=first;
+    while a<end {
+      if cl[a]>=0 { count=count+1; }
+      a=a+1;
+    }
+    if count==0 { return tx_byte(0); }
+    var mode=col_tag[k];
+    if mode==1 { mode=integer_mode(first,end,count); }
+    if count==rows { tx_byte(mode); }
+    else {
+      tx_byte(mode+128);
+      var i=0;
+      while i<rows {
+        if i%8==0 { tx_byte(0); }
+        if cl[first+i]>=0 { arena[arena_used-1]=arena[arena_used-1]+shl(1,i%8); }
+        i=i+1;
+      }
+    }
+    if mode==2 || mode==6 { return encode_literals(first,end,count); }
+    return encode_numbers(first,end,mode);
+  }
+
+  proc encode_table(t) {
+    if t<0 || t>=tabs_used { fail("ktb: unknown table"); }
+    let start=arena_used;
+    arena_used=put(arena,start,"KTB1");
+    tx_byte(tab_width[t]);
+    tx_var(u64(tab_rows[t]));
+    var c=0;
+    while c<tab_width[t] {
+      encode_column(tab_first[t]+c,tab_rows[t]);
+      c=c+1;
+    }
+    store32(arena,arena_used,i64(crc(start,arena_used-start)));
+    arena_used=arena_used+4;
+    return start;
+  }
