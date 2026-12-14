@@ -255,6 +255,50 @@ theorem second_restart (xs : List Byte) (n : Byte) (addr fuel : Nat)
   · exact after_prefix xs n 128 _ (by omega) miss (by omega)
   · exact after_prefix xs n 128 _ (by omega) miss (by omega)
 
+/- A fresh long search uses a temporary limit 2048 bytes from the
+   slice start. The cursor is rounded down inside the known miss. -/
+theorem probe_window (addr size : Nat) (long : 8192 ≤ size) :
+    let start := 128 - (addr+128)%16
+    let stop := start + 30*64
+    255 < addr+size ∧
+    (∀ i, start+i*64 ≤ 2048-64 ↔ i < 30) ∧
+    2033 ≤ stop ∧ stop ≤ 2048 ∧
+    (addr+size)-(addr+stop) = size-stop ∧ 128 ≤ size-stop := by
+  dsimp only
+  refine ⟨by omega, ?_, by omega, by omega, by omega, by omega⟩
+  intro i
+  omega
+
+/- A hit in a complete prefix group makes the shorter limit sufficient
+   for the ordered rescan. No match in the suffix can precede it. -/
+theorem probe_hit (xs : List Byte) (n : Byte) (cursor fuel : Nat)
+    (long : 8192 ≤ xs.length) (fits : cursor+64 ≤ 2048)
+    (miss : n ∉ xs.take cursor) (hit : n ∈ xs.take 2048) :
+    cursor + grouped n 16 fuel ((xs.take 2048).drop cursor) = xs.idxOf n := by
+  have h := List.idxOf_append (a:=n) (l₁:=xs.take 2048) (l₂:=xs.drop 2048)
+  rw [List.take_append_drop, ite_eq_left hit] at h
+  have before : n ∉ (xs.take 2048).take cursor := by
+    rwa [List.take_take,Nat.min_eq_left (by omega)]
+  rw [ordered,h]
+  exact after_prefix _ n cursor cursor (by rw [List.length_take]; omega) before (by omega)
+
+/- After 30 empty groups, the SSE2 and AVX2 loops may each align
+   within the extended miss and still test a complete group. -/
+theorem probe_resume (xs : List Byte) (n : Byte) (addr stop fuel : Nat)
+    (long : 8192 ≤ xs.length) (lo : 2033 ≤ stop) (hi : stop ≤ 2048)
+    (miss : n ∉ xs.take stop) :
+    let a := stop - (addr+stop)%16
+    let b := stop - (addr+stop)%64
+    (addr+a)%16 = 0 ∧ (addr+b)%64 = 0 ∧
+    a+64 ≤ xs.length ∧ b+128 ≤ xs.length ∧
+    a + grouped n 64 fuel (xs.drop a) = xs.idxOf n ∧
+    b + grouped n 128 fuel (xs.drop b) = xs.idxOf n := by
+  dsimp only
+  rw [ordered, ordered]
+  refine ⟨by omega, by omega, by omega, by omega, ?_, ?_⟩
+  · exact after_prefix xs n stop _ (by omega) miss (by omega)
+  · exact after_prefix xs n stop _ (by omega) miss (by omega)
+
 /- A hit leaves the cursor at the start of the group for a second
    pass. A miss advances exactly 64 bytes without passing the limit. -/
 theorem narrow_group (cursor size : Nat) (large : 256 ≤ size)

@@ -18,7 +18,7 @@ SLOTS = {"original":(0,1,2),"swapped":(1,0,2),"identical":(0,1,2)}
 SEEDS = {"original":0,"swapped":83017,"identical":146791}
 
 
-def grid():
+def grid(window=False):
     rows = {}
     def case(label,n,p,mode,reps=1):
         key = f"{label}/{n}/{p}"
@@ -46,12 +46,25 @@ def grid():
                     case(name+str(reps),n,p,mode,reps)
             case("edgehot",n,p,4)
             case("edgecold",n,p,7)
+    if window:
+        # The 30 aligned groups stop at offsets 2033 through 2048.
+        # Include both sides, all alignment-dependent transitions,
+        # the earlier cutoffs and batches beyond the pending count.
+        for n in (8191,8192,8249,23785,131072):
+            for p in (127,128,257,763,1261,1921,*range(2032,2049),2081,n-1,n):
+                for reps in (1,2,3,4,16,128,2048):
+                    if reps<2048 or p<4096:
+                        case("window"+str(reps),n,p,11,reps)
+                case("windowcs",n,p,12)
+                case("windowsc",n,p,13)
+                case("windownull",n,p,8)
     return rows
 
 
-def schedule(slot,index):
-    rng = random.Random(762297083+871*index+SEEDS[slot])
-    rows = grid()
+def schedule(slot,index,window=False):
+    seed = 169408123 if window else 762297083
+    rng = random.Random(seed+871*index+SEEDS[slot])
+    rows = grid(window)
     orders = list(permutations(range(3)))
     blocks = {k:rng.sample(orders,6)+rng.sample(orders*10,60) for k in rows}
     for block in range(-6,60):
@@ -137,7 +150,7 @@ def run(args,slot,index):
     mode = images.MODES[index-1]
     with tempfile.TemporaryDirectory(dir=args.folder) as tmp:
         binary = build(Path(tmp),args.study,args.prior,slot,mode)
-    plan = list(schedule(slot,index))
+    plan = list(schedule(slot,index,args.window))
     packet = "".join(" ".join(map(str,(i,*row)))+"\n" for i,(_,_,row) in enumerate(plan)).encode()
     spec = dict(plan=digest(packet),probe=digest(binary),runner=digest(Path(__file__).read_bytes()),
                 libc=digest(Path("/usr/lib/libc.so.6").read_bytes()))
@@ -191,6 +204,7 @@ def main():
     cli.add_argument("folder",type=Path)
     cli.add_argument("--prior",type=Path,required=True,help="prior Kern source tree")
     cli.add_argument("--collect",type=int,metavar="CPU")
+    cli.add_argument("--window",action="store_true",help="also measure the long-search transition")
     args = cli.parse_args()
     if args.collect is not None:
         # The hot control deliberately starts with a completed AVX2 decision.
@@ -200,7 +214,7 @@ def main():
         require(args.collect in os.sched_getaffinity(0),"timing CPU unavailable")
         args.folder.mkdir(parents=True)
     tasks = [(i,slot) for slot in SLOTS for i in (1,2)]
-    random.Random(971815).shuffle(tasks)
+    random.Random(340861 if args.window else 971815).shuffle(tasks)
     results = {}
     for i,slot in tasks:
         rows = run(args,slot,i)

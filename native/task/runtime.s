@@ -714,6 +714,10 @@ tx_findbyte:
     add rsi,64
     cmp rsi,rcx
     jbe 7b
+    # R8 is the validated key or zero on a full scan. Only the
+    # bounded prefix stores a slice end here, at least 8192.
+    cmp r8,255
+    ja .Lfb_restart
     # Resume at a matching group or at the first unchecked byte.
 .Lfb_rescan:
     mov rax,rsi
@@ -866,26 +870,40 @@ tx_findbyte:
         add rax,16
     .endr
     sub rcx,64
-    # Finish a partial probe immediately. Otherwise keep the first
-    # two short calls narrow. RCX excludes the first 128 bytes.
+    # Four finishes a partial probe and six has used both deferrals.
+    # Only zero and three can advance the shared count here.
     cmp edx,4
-    je .Lfb_detect
-    cmp edx,6
-    jae .Lfb_detect
-    cmp rcx,8192-128
     jae .Lfb_detect
     test r9,r9
-    jz .Lfb_narrow
+    jz .Lfb_span
     mov r11,rax
     mov eax,edx
     add edx,3
     lock cmpxchg byte ptr [r9],dl
     mov rax,r11
-    jmp .Lfb_narrow
+.Lfb_span:
+    cmp rcx,8192-128
+    jb .Lfb_narrow
+    lea rsi,[rdi+rax]
+    # Keep the real end in R8. Check 30 aligned groups before a
+    # probe. A hit can use the shorter end for its ordered rescan.
+    lea r8,[rsi+rcx]
+    lea rcx,[rsi+2048-128-64]
+    and rsi,-16
+    jmp 7b
 .Lfb_extra_hit:
     bsf esi,esi
     add rax,rsi
     ret
+.Lfb_restart:
+    # All 30 masks were empty, so EDX is zero for a full probe.
+    # Restore the remaining range and mark any SSE2 fallback as final.
+    mov rax,rsi
+    sub rax,rdi
+    mov rcx,r8
+    xor r8d,r8d
+    sub rcx,rsi
+    jmp .Lfb_detect
 tx_findbyte_end:
 
 # Same bounds and miss sentinel, scanning backwards from start+count.

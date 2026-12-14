@@ -291,16 +291,44 @@ static int scan_cutoff(void) {
             if (scan_impl(base,off+n,off,n,42,&state)!=off+n ||
                 state!=(n<8192 ? step : decision)) return 103;
         if (scan_impl(base,off+n,off,n,42,&state)!=off+n || state!=decision) return 114;
-        const Word positions[]={63,64,65,127,128,n-65,n-64,n-63,n-17,n-16,n-15,n-1};
+        Word stop=n<8192 ? n : 2048-((Word)x & 15);
+        const Word positions[]={63,64,65,127,128,129,191,192,
+            stop-65,stop-64,stop-1,n-65,n-64,n-63,n-17,n-16,n-15,n-1};
         for (Word i=0;i<sizeof positions/sizeof *positions;++i) {
             Word at=positions[i];
             x[at]=x[n-1]=42;
             state=0;
             if (scan_impl(base,off+n,off,n,42,&state)!=off+at ||
-                state!=(at<128 ? 0 : fresh)) return 104;
+                state!=(at<128 ? 0 : at<stop ? 3 : decision)) return 104;
             if (scan_impl(base,off+n,off,n,42,(Byte *)0)!=off+at) return 105;
             state=1;
             if (scan_impl(base,off+n,off,n,42,&state)!=off+at || state!=1) return 106;
+            x[at]=x[n-1]=3;
+        }
+    }
+    return 0;
+}
+
+// A long search with a pending count can finish in the aligned
+// prefix. Only the next full group or the third call requires a probe.
+static int scan_prefix(void) {
+    const Word size=3*PAGE;
+    Byte *base=large+PAGE, decision=dispatch[PAGE-1];
+    for (Word i=0;i<64;++i) {
+        Word n=8192+i, off=size-n;
+        Byte *x=base+off;
+        Word stop=2048-((Word)x & 15);
+        const Word positions[]={128,stop-129,stop-64,stop-1,stop,stop+1,stop+127,n-1};
+        for (Word k=0;k<sizeof positions/sizeof *positions;++k)
+        for (Word key=0;key<=255;key+=255) {
+            Word at=positions[k];
+            x[at]=x[n-1]=key;
+            Byte state=0;
+            for (Byte step=3;step<=9;step+=3) {
+                Byte expected=at<stop && step<9 ? step : decision;
+                if (scan_impl(base,size,off,n,key,&state)!=off+at || state!=expected) return 126;
+            }
+            if (scan_impl(base,size,off,n,key,(Byte *)0)!=off+at) return 127;
             x[at]=x[n-1]=3;
         }
     }
@@ -759,6 +787,7 @@ int check(void) {
     if (large_result) return large_result;
 #ifdef __x86_64__
     int search=scan_cutoff();
+    if (!search) search=scan_prefix();
     if (search) return search;
     int cutoff=compare_cutoff();
     if (cutoff) return cutoff;

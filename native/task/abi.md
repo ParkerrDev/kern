@@ -435,15 +435,32 @@ two selects AVX2. Four records the AVX and OS checks, so only the
 leaf 7 query remains. Unless a final choice of one or two was read,
 check bytes 64 through 127 as four ordered SSE2 vectors first.
 A hit leaves the pending count and any partial decision untouched.
-With zero, three or no storage, a search shorter
-than 8,192 bytes stays on SSE2. A locked compare-and-exchange can
-advance zero to three or three to six. Six or a longer search starts
-detection. Both helpers share this count. A concurrent decision
-always survives a failed update.
+
+After 128 misses, four finishes the partial probe and six requests
+full detection. With zero or three, a locked compare-and-exchange
+tries to advance the shared count to three or six. A concurrent
+decision survives a failed update. Without storage, use the same
+search path without changing the count.
+
+The first two qualifying searches stay on SSE2 below 8,192 bytes.
+For longer slices, align the cursor down inside the checked prefix
+and test 30 more groups of 64 bytes using the SSE2 loop. The first
+unchecked offset is 2,048 minus the low four bits of the slice address.
+A hit here consumes one allowance but skips detection. An empty
+prefix starts detection immediately. If the byte has reached six,
+the next eligible search needs only 128 misses to start detection.
+A comparison can also consume an allowance or publish a decision.
+The [long search results](../../evaluation/micro/search_window.md)
+include mixed batches and the cost of searching beyond this prefix.
+
+During the bounded scan, `r8` saves the original exclusive end,
+which exceeds 255. A completed loop restores the first unchecked
+offset and remaining length, then clears `r8` before probing.
+For a full SSE2 scan the register contains either the validated
+key or zero. The splatted key stays in `xmm0` throughout.
 
 On the SSE2 path for at least 256 bytes, round the cursor down to a
-16-byte boundary inside the checked prefix of 64 or 128 bytes.
-Test 64 bytes per group.
+16-byte boundary inside the checked prefix. Test 64 bytes per group.
 If a group contains a match, rescan it in address order. For any
 vectorized search that reaches the SSE2 tail, check 16-byte vectors
 up to the final window. This window ends at the slice limit. Any
@@ -456,8 +473,9 @@ readers can make the same decision independently. This assumes the OS
 exposes stable vector capabilities across the CPUs running the task.
 
 The AVX2 loop rounds the cursor down by at most 63 bytes into the
-checked prefix. Even a 256-byte slice has room for a full group
-after the longer prefix. It combines four masks at a time and tests the original
+checked prefix. A 256-byte slice has room for a full group after
+128 misses. A long search that completes the additional 30 groups
+has at least 6,144 bytes left. It combines four masks at a time and tests the original
 masks in address order on a hit. For at least 32 KiB remaining after
 alignment it processes pairs of 128-byte groups until fewer than 256
 bytes remain. The final partial group uses the last 128 bytes of the

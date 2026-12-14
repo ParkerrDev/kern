@@ -12,10 +12,18 @@ from ..contract import require
 from ..observe import write_report
 
 SEEDS = (8765129, 30297149)
-# Include a short slice, the last pending search, the first immediate
-# search and a longer input. A first position equal to size means absent.
+# Keep the original pairs for direct comparisons. A position at size means absent.
 CASES = ((256,64), (8191,115), (8192,73), (8192,127), (8192,128),
          (8192,8191), (32768,32), (32768,107), (32768,32768))
+
+
+# A separate search study with fresh orders. Include earlier hits,
+# the transition, the first full probe, late answers and misses.
+LONG_CASES = ((8191,128), (8192,128), (8192,515), (8193,2047), (8193,2050),
+              (15041,319), (24735,1357), (32768,1999), (32768,2256),
+              (65536,0), (65536,129), (65536,1023), (65536,2048),
+              (65536,65536), (131072,2700), (131072,131071))
+LONG_SEEDS = (59710673, 16680257)
 
 
 def payload(op, size, first):
@@ -33,8 +41,10 @@ def payload(op, size, first):
     return v,answer(op,v.packet)
 
 
-def cases():
-    data = [payload(op,n,p) for op in ("byte_scan","byte_compare") for n,p in CASES]
+def cases(window=False):
+    ops = ("byte_scan",) if window else ("byte_scan","byte_compare")
+    positions = LONG_CASES if window else CASES
+    data = [payload(op,n,p) for op in ops for n,p in positions]
     return {(m,v.label):(v,reply) for m in images.MODES for v,reply in data}
 
 
@@ -75,17 +85,19 @@ def main():
     cli.add_argument("folder",type=Path)
     cli.add_argument("--prior",type=Path,required=True)
     cli.add_argument("--collect",type=int,metavar="CPU",help="build and measure on this logical CPU")
+    cli.add_argument("--window",action="store_true",help="measure long searches with fresh orders")
     args = cli.parse_args()
-    inputs = cases()
+    inputs = cases(args.window)
+    seeds = LONG_SEEDS if args.window else SEEDS
     if args.collect is not None:
         require(args.collect in os.sched_getaffinity(0),"timing CPU unavailable")
         args.folder.mkdir(parents=True)
         build(args.folder,args.prior)
     meta = describe(args.folder,inputs,args.prior)
     if args.collect is not None:
-        for seed in SEEDS:
+        for seed in seeds:
             trials.collect(args.folder,inputs,args.collect,seed,meta)
-    runs = [trials.replay(args.folder,inputs,seed,meta) for seed in SEEDS]
+    runs = [trials.replay(args.folder,inputs,seed,meta) for seed in seeds]
     cells = {k:[r[k] for _,r in runs] for k in runs[0][1]}
     report = dict(inputs=meta,observations=[h for h,_ in runs],measurements=cells,
                   verdicts={k:trials.verdict(v) for k,v in cells.items()})
