@@ -190,6 +190,14 @@ async function generated() {
 }
 
 async function boundaries() {
+  const zero = await build('bench/web/zero.kn', ['--no-solver'])
+  assert.equal(zero.run(), 0n)
+  const binary = readFileSync(dir + '/test.wasm')
+  assert.equal(binary.length, 37)
+  if (process.env.KERN_WABT) {
+    run('wat2wasm', ['bench/web/zero.wat', '-o', dir + '/reference.wasm'])
+    assert.deepEqual(binary, readFileSync(dir + '/reference.wasm'))
+  }
   const file = 'bench/clamp.kn'
   const policy = dir + '/policy.json'
   const manifest = run('./kern', ['assumptions', file, ...target])

@@ -6,6 +6,22 @@
 
 The largest remaining size gap here is the ripple shader. The Kern function takes 357 bytes and the C function takes 293. Its median time was longer for Kern on Node and Chromium and shorter on Firefox. The host showed CPU pressure above 5% and an increase in the CPU throttle counter. The timings are exploratory. These samples have no standing in the independent evaluation.
 
+## A size limit you can reproduce
+
+[Return zero in Kern](zero.kn) and [return zero in hand-written WebAssembly](zero.wat) compile to the same 37 bytes. Run `KERN_WABT=1 make wasm-test` to compare the files and check the result. This control is separate from the seven timed programs.
+
+For a standalone, uncompressed [core module](https://webassembly.github.io/spec/core/binary/modules.html) exporting a function called `main` with zero parameters, no imports and one i64 result, the required encodings already occupy 37 bytes.
+
+| Part | Minimum bytes | Contents |
+| --- | ---: | --- |
+| Header | 8 | Magic and version |
+| Type section | 7 | One function type with an empty parameter list and one i64 result |
+| Function section | 4 | One type index |
+| Export section | 10 | One four-byte name, kind and function index |
+| Code section | 8 | One body, zero locals, `i64.const 0` and `end` |
+
+A trap would fail the result check. A shorter name or an imported function would change the interface. Under these conditions, a strict size win over every other language is impossible. The useful target here is to keep matching the minimum.
+
 ## What was measured
 
 Each cell below is a median of 15 samples in milliseconds. Lower is faster. Each sample processes 32,768 input rows 768 times, or 25,165,824 evaluations. The input buffer is reused. The shader row evaluates a single pixel per invocation, without a canvas or presentation cost.
