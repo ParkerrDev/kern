@@ -1,0 +1,22 @@
+;; The input and output halves are disjoint. The driver imports one
+;; existing export and never has access to its private state.
+(module
+  (import "host" "push" (func $push (param WORD) (result WORD)))
+  (import "host" "buffer" (memory PAGES PAGES))
+  (func (export "run") (param $bytes i32) (local $at i32)
+    loop
+      local.get $at
+      local.get $bytes
+      i32.add
+      local.get $at
+      WORD.load
+      call $push
+      WORD.store
+      local.get $at
+      i32.const STRIDE
+      i32.add
+      local.tee $at
+      local.get $bytes
+      i32.lt_u
+      br_if 0
+    end))

@@ -68,4 +68,24 @@ theorem numberResult (x : BitVec 64) :
     rw [← BitVec.signExtend_eq_setWidth_of_le x (by decide)]
     exact BitVec.toInt_ofInt_eq_self (by decide) lo hi
 
+/- The linker retains the trap and replaces only its predicate when
+   the right operand cannot have its sign bit set. -/
+theorem addNonnegative (x y : BitVec 64) (h : 0 ≤ y.toInt) :
+    (x + y).toInt < x.toInt ↔ x.saddOverflow y := by
+  have xlo := x.le_toInt
+  have xhi := BitVec.toInt_lt (x := x)
+  have yhi := BitVec.toInt_lt (x := y)
+  simp only [BitVec.toInt_add, BitVec.saddOverflow, Bool.or_eq_true, decide_eq_true_eq,
+    Int.bmod_def]
+  split <;> omega
+
+theorem subNonnegative (x y : BitVec 64) (h : 0 ≤ y.toInt) :
+    x.toInt < (x - y).toInt ↔ x.ssubOverflow y := by
+  have xlo := x.le_toInt
+  have xhi := BitVec.toInt_lt (x := x)
+  have yhi := BitVec.toInt_lt (x := y)
+  simp only [BitVec.toInt_sub, BitVec.ssubOverflow, Bool.or_eq_true, decide_eq_true_eq,
+    Int.bmod_def]
+  split <;> omega
+
 end WasmSigned

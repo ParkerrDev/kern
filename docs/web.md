@@ -89,7 +89,7 @@ console.log(push(8), push(11), meter.bindI32('recent', 1)(1)) // 8 19 8
 
 `bindI32` accepts integer Numbers from -2147483648 through 2147483647. It rejects other values before calling Wasm. Direct calls to `meter.instance.exports.push` use JavaScript's Wasm conversions, which can truncate fractions or wrap large values. Keep the `kern.i32` custom section when optimizing a module for the SDK. It lists the Number exports as NUL-terminated names. The SDK uses it to check the requested width even for zero-argument functions.
 
-The compiler sign-extends inputs to i64. All internal calls, arithmetic and safety checks keep their original semantics. An out-of-range result traps before returning to JavaScript. A trap closes a stateful instance. Instantiate the module again to start with fresh state. Use the default BigInt interface when you need the full signed 64-bit range. [See the costs of both interfaces](../bench/web#javascript-number-calls).
+The compiler sign-extends inputs to i64. All internal calls, arithmetic and safety checks keep their original semantics. An out-of-range result traps before returning to JavaScript. A trap closes a stateful instance. Instantiate the module again to start with fresh state. Use the default BigInt interface when you need the full signed 64-bit range. [See the costs of both interfaces](../bench/web#signed-overflow-comparisons).
 
 ## Keep state between events
 
@@ -124,6 +124,8 @@ reset()
 - A synchronous call runs on the calling thread. Use a worker for expensive or potentially unbounded work. [Compare one call per event with buffering many events](../bench/web#rolling-sum).
 
 The compiler can prove bounds for private scalar variables in the first four storage slots. For example, `cursor` starts at zero. Both `reset` and `bit(cursor + 1, 63)` keep it below 64. The [linker](../src/wasm_stream.s) waits for all procedures before deciding which index and addition checks it can remove. A write through an alias counts as a write to the original variable. An unknown value keeps the runtime checks. The [Lean model](../proofs/WasmChunks.lean) covers the arithmetic behind these rules. It assumes the emitter records every relevant write and matches each check to the correct operand.
+
+The rolling sum also rejects readings outside 0 through 65535 before updating the window. For signed addition and subtraction with a proven nonnegative right operand, the compiler checks whether the result moved in the wrong direction. A sum below the original value or a difference above it still traps. The linker checks all writers of a private word array, including writes through aliases. If it cannot prove the sign, it keeps the general overflow test. See the [arithmetic proofs](../proofs/WasmSigned.lean) and [paired measurements](../bench/web#signed-overflow-comparisons).
 
 ## Process many rows
 

@@ -153,6 +153,107 @@ function privateRanges() {
   console.log('Private global bounds, later writes, masks and fallback guards passed')
 }
 
+// A guarded parameter and every write to an array must justify a
+// one-sided overflow test. Unproved values keep the two-sided check.
+function signedGuards() {
+  let checked = 0
+  function library(definition, names, expected) {
+    const bytes = compile(program('task {' + definition + ' proc main(){return 0;}}'),
+                          ['--io',...exportsFor(...names)])
+    if (process.env.KERN_WABT) {
+      run('wasm2wat',[dir+'/test.wasm','-o',dir+'/test.wat'])
+      const wat = readFileSync(dir+'/test.wat','utf8')
+      assert.equal((wat.match(/i64\.xor/g) ?? []).length,expected,definition)
+    }
+    const module = new WebAssembly.Module(bytes)
+    return () => new WebAssembly.Instance(module).exports
+  }
+  function compare(fresh, x, y, right) {
+    for (const subtract of [false,true]) {
+      const api = fresh()
+      const math = subtract ? x-right : x+right
+      if (api.set) api.set(y)
+      const method = api[subtract ? 'less' : 'more']
+      const fn = () => api.set ? method(x) : method(x,y)
+      if (math < lo || math > hi) {
+        assert.throws(fn,WebAssembly.RuntimeError)
+        assert.throws(()=>api.more(0n,0n),WebAssembly.RuntimeError)
+      } else {
+        assert.equal(fn(),math)
+      }
+      checked++
+    }
+  }
+  const names = ['more','less']
+  const pair = (prefix, rhs) => `
+    proc more(a,x){${prefix}return a + ${rhs};}
+    proc less(a,x){${prefix}return a - ${rhs};}`
+  for (const [prefix,rhs,guarded,normalize] of [
+    ['if x<0 {return 0;}','x',true,x=>x<0n?null:x],
+    ['if bitcast_u64(x)>65535u {return 0;}','x',true,x=>x<0n||x>65535n?null:x],
+    ['if bitcast_u64(x)>=65536u {return 0;}','x',true,x=>x<0n||x>65535n?null:x],
+    ['if x<0 {return 0;} else { }','x',false,x=>x<0n?null:x],
+    ['if a<0 {return 0;} if x<0 {return 0;}','x',true,(x,a)=>a<0n||x<0n?null:x],
+    ['if a==0 {if x<0 {return 0;}}','x',false,(x,a)=>a===0n&&x<0n?null:x],
+    ['if x < -1 {return 0;}','x',false,x=>x< -1n?null:x],
+    ['if bitcast_u64(x)>18446744073709551614u {return 0;}','x',false,x=>x===-1n?null:x],
+    ['if x>0 {return 0;}','x',false,x=>x>0n?null:x],
+    ['if x<0 {let flag=x; if flag==0 {return 0;}}','x',false,x=>x],
+    ['','bit(x,65535)',true,x=>x&65535n],
+    ['','bit(x,-1)',false,x=>x],
+    ['','x',false,x=>x],
+  ]) {
+    const fresh = library(pair(prefix,rhs),names,guarded ? 0 : 4)
+    for (const a of edges) for (const x of [...edges,65535n,65536n]) {
+      const y = normalize(x,a)
+      if (y !== null) compare(fresh,a,x,y)
+      else assert.equal(fresh().more(a,x),0n)
+    }
+  }
+
+  for (const [body,x,value] of [
+    ['if x<0 {return 0;} data[0]=x;',1n,1n],
+    ['borrow var slot=data {slot[0]=bit(x,7);}',9n,1n],
+    ['data[0]=x;',-1n,-1n],
+    ['borrow var slot=data {slot[0]=x;}',-1n,-1n],
+    ['data[0]=0; if x<0 {data[0]=x;}',-1n,-1n],
+    ['if bitcast_u64(x)>65535u {return 0;} data[0]=x-1;',0n,-1n],
+    ['if x<0 {return 0;} data[0]=0-x;',1n,-1n],
+  ]) {
+    const fresh = library(`words data[1];
+      proc more(a){return a+data[0];}
+      proc less(a){return a-data[0];}
+      proc set(x){${body}return 0;}`,[...names,'set'],value>=0n ? 0 : 4)
+    for (const a of edges) compare(fresh,a,x,value)
+  }
+  // Once a general store is possible, guards in a different procedure
+  // prove nothing about the same parameter number or the array.
+  const later = library(`words values[1];
+    proc seed(x){if x<0 {return 0;} values[0]=x; return 1;}
+    proc adjust(x){return x+values[0];}
+    proc change(x){borrow var alias=values {alias[0]=x;} return 1;}`,
+    ['seed','adjust','change'],2)()
+  later.seed(3n)
+  assert.equal(later.adjust(4n),7n)
+  later.change(-1n)
+  assert.throws(()=>later.adjust(lo),WebAssembly.RuntimeError)
+  assert.throws(()=>later.seed(1n),WebAssembly.RuntimeError)
+
+  // Byte loads and masked global writes can never set bit 63. The
+  // optional proof table may fill up with pending word-array checks.
+  const mixed = library(`buf b[1];var m;
+    proc step(x){m=bit(x,15);b[0]=1;return x-b[0]+m;}`,['step'],0)
+  assert.equal(mixed().step(3n),5n)
+  assert.throws(()=>mixed().step(lo),WebAssembly.RuntimeError)
+  const full = library(`words w[1];
+    proc run(x){var a=x;${'a=a+w[0];'.repeat(4097)}return a;}
+    proc set(){w[0]=1;return 0;}`,['run','set'],2)()
+  full.set()
+  assert.equal(full.run(0n),4097n)
+  assert.throws(()=>full.run(hi-4096n),WebAssembly.RuntimeError)
+  console.log(checked,'checked signed add and subtract comparisons passed')
+}
+
 async function taskLibraries() {
   const args = (...names) => ['--io',...exportsFor(...names)]
   const load = (body, ...names) => loadKernLibrary(compile(program(body), args(...names)))
@@ -765,6 +866,7 @@ async function vectorBatches() {
 
 try {
   privateRanges()
+  signedGuards()
   await taskLibraries()
   await libraries()
   await vectorBatches()

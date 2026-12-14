@@ -7,6 +7,7 @@ from counter_memory import identity
 from events import BASELINE, COUNT, ENGINES, HERE, LABELS, MODULES, OLD, ROUNDS, sources
 from events import NUMBERS, NUMBER_LABELS, NUMBER_MODULES, SRC
 import events_control as control
+import signs
 from footprint import verify as sdk
 from normalize_report import check_host, read
 
@@ -48,7 +49,13 @@ def check_code(runs, expected, directory, rebuilt):
                     for k in ("bytes", "functions", "optimized", "no_inlining"))):
             raise ValueError(f"Missing code measurements for {name}")
         binary = {key: row[key] for key in ("bytes", "sha256")}
-        if rebuilt and identity((directory / f"{name}.wasm").read_bytes()) != binary:
+        # These recorded schedules predate the signed comparison lowering.
+        path = directory / f"{name}.wasm"
+        if name == "Kern":
+            path = directory / f"{signs.BASE}.wasm"
+        elif name == "Kern i64":
+            path = HERE / f"{signs.BASE}.wasm"
+        if rebuilt and identity(path.read_bytes()) != binary:
             raise ValueError(f"Rebuilt rolling sum differs for {name}")
     return modules
 
@@ -64,9 +71,14 @@ def check_sdk(module, name):
         raise ValueError("Unexpected optimized rolling sum code")
 
 
+def check_previous(module, width):
+    if module != read("signs-forward.json")["modules"][width][signs.BASE]:
+        raise ValueError(f"Previous {width} build differs from the paired comparison")
+
+
 def validate(runs, rebuilt):
     modules = check_code(runs, MODULES, HERE, rebuilt)
-    check_sdk(modules["Kern"], "rolling.wasm")
+    check_previous(modules["Kern"], "i64")
     historical = [read(f"history/{OLD}/events-{side}.json") for side in ("forward", "reverse")]
     original = archived(sources())
     del original[str(BASELINE)]
@@ -151,6 +163,8 @@ def tables(table, runtimes, rebuilt=False):
     versions = ", ".join(f'{runtimes[k]} {v["version"]}' for k, v in runs[0]["engines"].items())
     return [
         "## Rolling sum",
+        "This full-width study used the compiler at `a801805`. The same binary is the i64 baseline in the "
+        "[paired study](#signed-overflow-comparisons).",
         f"{versions}. Median milliseconds for {COUNT:,} calls. Each call receives one signed 64-bit sample "
         "and returns the sum of up to 64 valid samples. The last column compares raw Kern against the "
         "lowest Wasm peer median. C and C++ compiled to identical bytes. JavaScript uses BigInt.",
@@ -178,8 +192,8 @@ def tables(table, runtimes, rebuilt=False):
 def number_tables(table, runtimes, rebuilt=False):
     runs = [read(f"numbers-{side}.json") for side in ("forward", "reverse")]
     modules = check_code(runs, NUMBER_MODULES, NUMBERS, rebuilt)
-    check_sdk(modules["Kern"], "rolling-i32.wasm")
-    check_sdk(modules["Kern i64"], "rolling.wasm")
+    check_previous(modules["Kern"], "i32")
+    check_previous(modules["Kern i64"], "i64")
     check_runs(runs, list(NUMBER_LABELS), COUNT, runs[0], modules, sources(True))
     versions = ", ".join(f'{runtimes[k]} {v["version"]}' for k, v in runs[0]["engines"].items())
     risks = sorted({risk for run in runs for risk in run["conditions"]["risks"]})
@@ -204,6 +218,8 @@ def number_tables(table, runtimes, rebuilt=False):
     headers = ["Run", *methods, "Kern vs fastest Wasm peer"]
     return [
         "## JavaScript Number calls",
+        "These measurements use the compiler at `3f69ee1`. See [signed overflow comparisons](#signed-overflow-comparisons) "
+        "for the current build.",
         f"Median milliseconds for {COUNT:,} events on {versions}. Each schedule retains {ROUNDS} rounds "
         "after three warmups. The pooled rows use every sample from both schedules.",
         "### One shared call site",

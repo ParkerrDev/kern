@@ -146,14 +146,35 @@ w_task_binary:
     wb 0x7e
     ret
 .Lws_general:
-    wt 0x21,1
+    # A known nonnegative right operand needs just a signed comparison
+    # of the wrapped result against the left operand. Defer the decision
+    # for private storage until every possible writer has been seen.
+    mov r10d,-1
+    cmp qword ptr [w_state],0
+    je 1f
+    cmp r8,8
+    je 1f
+    cmp r12,UWORD
+    je 1f
+    mov r10,[ws_word_slot]
+    cmp rdi,[ws_word_end]
+    je 1f
+    mov r10,[ws_read_slot]
+    cmp rdi,[ws_read_end]
+    je 1f
+    call ws_rhs_max
+    mov r10d,-1
+    test rcx,rcx
+    js 1f
+    mov r10d,4
+1:  wt 0x21,1
     wt 0x22,0
     wt 0x20,1
     mov al,[w_ops+r8]
     call w_byte
-    wt 0x21,2
     cmp r8,8
     jne .Lws_add
+    wt 0x21,2
     # Product / right must recover left unless right was zero.
     wt 0x20,1
     wb 0x42,0,0x52,0x04,0x40
@@ -170,8 +191,13 @@ w_task_binary:
     call w_end
     jmp .Lws_result
 .Lws_add:
+    cmp qword ptr [w_state],0
+    je 1f
+    wt 0x22,2                    # tee the result for the check and return
+    jmp 2f
+1:  wt 0x21,2
     wt 0x20,2
-    wt 0x20,0
+2:  wt 0x20,0
     cmp r12,UWORD
     jne .Lws_signed
     mov al,0x54                  # addition wrapped if result < left
@@ -181,6 +207,7 @@ w_task_binary:
 1:  call w_byte
     jmp .Lws_test
 .Lws_signed:
+    push rdi
     # Overflow if result and left differ in sign, and either result
     # (addition) or left (subtraction) differs in sign from right.
     wb 0x85
@@ -191,6 +218,17 @@ w_task_binary:
 1:  wt 0x20,0
 2:  wt 0x20,1
     wb 0x85,0x83,0x42,0,0x53
+    pop rdx
+    cmp r10d,-1
+    je .Lws_test
+    mov eax,0x53                 # sum < left
+    cmp r8,6
+    je 1f
+    mov eax,0x55                 # difference > left
+1:  shl rax,32
+    lea rcx,[rax+r10]
+    mov rax,0x7fffffffffffffff
+    call ws_queue_range
 .Lws_test:
     ws_trap
 .Lws_result:
@@ -257,7 +295,15 @@ w_task_row_count:
     wb 0x7e                        # i64.mul
     ret
 w_task_base:
-    mov rax,[rbx+F_CODE]
+    # An adapter receiving a pointer can potentially write any element.
+    cmp qword ptr [rbx+T_KIND],T_WORDS
+    jne 1f
+    mov rax,[rbx+T_STORAGE]
+    shr rax,1
+    cmp rax,WS_WORD_SLOTS
+    jae 1f
+    mov qword ptr [ws_max+40+rax*8],-1
+1:  mov rax,[rbx+F_CODE]
     jmp w_const
 # Task libraries have no descriptors. Use the four free i64 stream
 # globals for scalars in storage slots 0..3. Aliases inherit T_STORAGE
@@ -297,9 +343,21 @@ w_task_set:
 # R11 = field kind (unsigned then signed at each width), RSI = store.
 w_task_get:
     xor esi,esi
-    jmp .Lws_buffer
+    call .Lws_buffer
+    mov eax,4                     # byte loads are zero-extended
+    cmp qword ptr [rbx+T_KIND],T_BUF
+    je 1f
+    mov rax,[rbx+T_STORAGE]
+    shr rax,1
+    cmp rax,WS_WORD_SLOTS
+    jae 2f
+    add rax,5
+1:  mov [ws_word_slot],rax
+    mov [ws_word_end],rdi
+2:  ret
 w_task_put:
     call wf_storage
+    call ws_word_write
     mov esi,1
 .Lws_buffer:
     mov r8d,1

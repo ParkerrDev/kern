@@ -10,7 +10,7 @@ The checked demo module is **507 bytes**, down from 517. It computed a 960 × 40
 
 The [line ending converter](#conversion-study) uses 192 KiB of Wasm memory. Kern SIMD had a lower pooled median than the fastest peer in 12 of 16 cases and tied in four. C and Zig led the reverse Firefox binary run. [Longer controls](#longer-converter-controls) exposed regressions against the previous compiler on Chromium LF and Node dense input.
 
-The [offline SDK](../../docs/downloads/kern-web.zip) includes a 211-byte [color library](../../docs/web/colors.kn) with three named exports. The [rolling sum](#rolling-sum) keeps private state between calls. Its BigInt module is 447 bytes and its [Number module](#javascript-number-calls) is 542 bytes. The [16 Wasm files](#sdk-module-sizes) total 142,469 bytes. The 12 files at `a1c4c40` totaled 140,563 bytes. Combined [optimized machine code](#machine-code-in-the-sdk) grew from 460,532 to 469,104 bytes.
+The [offline SDK](../../docs/downloads/kern-web.zip) includes a 211-byte [color library](../../docs/web/colors.kn) with three named exports. The [rolling sum](#signed-overflow-comparisons) keeps private state between calls. Its BigInt module is 413 bytes and its Number module is 509 bytes. The [16 Wasm files](#sdk-module-sizes) total 142,402 bytes. The 12 files at `a1c4c40` totaled 140,563 bytes. Combined [optimized machine code](#machine-code-in-the-sdk) grew from 460,532 to 469,000 bytes.
 
 ## How to read the results
 
@@ -19,7 +19,21 @@ The [offline SDK](../../docs/downloads/kern-web.zip) includes a 211-byte [color 
 - [Scalar samples](samples.json) cover seven functions. Kern emits the same normalized bytes as C, C++ and Rust for the range check, division by seven and the bit mask. All six languages agree byte for byte on division by seven. Treat timing differences between identical binaries as noise.
 - [Kern batches](batch.json) compare the scalar and SIMD exports on 524,289 rows, including one leftover row. [The runner](batch.mjs) alternates order, restores the input before each call and compares all outputs afterward. It keeps 31 blocks after six warmups. SIMD lowered each observed median and increased the size of each module. This short run had three host observations and a rising throttle counter.
 
+## Checking signed arithmetic in the rolling sum
+
+The [Kern input](../../docs/web/rolling.kn) rejects values above 65535 with an unsigned comparison. That also rejects negative values. The window starts at zero and every store writes either zero or an accepted reading. The [compiler](../../src/wasm_stream.s) can therefore use a single signed comparison after each subtraction and addition. The [Lean proofs](../../proofs/WasmSigned.lean) establish the arithmetic under the nonnegative operand assumption. The [tests](../../tests/wasm.mjs) exercise invalid guards, aliases, later writes, exhausted proof storage and arithmetic traps.
+
+The [paired run](#signed-overflow-comparisons) compares the current SDK against the same source compiled at `3f69ee1`, with five Wasm peers at each width. [Forward](signs-forward.json) and [reverse](signs-reverse.json) each have three warmups and eleven retained rounds. The second schedule reverses the engine, instance creation and per-round call orders. [The runner](signs.js) checks every output word against the sum of the last 64 accepted readings and checks all 64 retained values after each timed loop.
+
+The [Wasm driver](signs.wat.in) imports one precompiled function and calls it once per event. All implementations at a given width use the same driver bytes. It reads from the first half of its memory and writes to the second. Each callee retains its own state. These timings include Wasm calls and array access. They exclude JavaScript calls per reading. The shared and fixed JavaScript loops use the same data and output layout.
+
+The current build had a lower pooled median than the previous build in 12 of 24 cases, tied in seven and took longer in five. Against the fastest other language it tied once, in the WebKit i64 Wasm loop, and trailed in 23. Node improved in every case for both copies. Chromium's shared i64 calls took longer in 21 of 22 rounds for A and 20 of 22 for B. The apparently large Chromium i32 Wasm gain for A reversed for B. Firefox's shared i64 median rose from 29 to 32 ms for A and stayed at 28 ms for B. The [duplicate controls](#same-binary-controls), host pressure and timer resolution limit conclusions about speed.
+
+On this host V8 compiled the i32 `push` entry to 220 instruction bytes, down from 244. The full-width entry went from 216 to 192 bytes. Two compare and branch pairs replaced the sign tests with XOR and AND. The optimized code still checks the state seal and the i32 entry still checks result narrowing. Zig's entries used 84 and 92 bytes and C's used 92 and 100. The peer sources use the known range of the data to stay within their arithmetic widths. Browser machine code and other processor architectures were not measured.
+
 ## How the Number comparison works
+
+The following Number measurements used the compiler at `3f69ee1`. The paired study above includes these exact Kern modules as its previous build.
 
 [The harness](numbers.js) sends 1,048,576 signed 32-bit events and stores the result of each call in an Int32Array. It includes the signed endpoints, invalid samples and the limits of the accepted range. Outside the timer it checks every output against a fresh sum of up to 64 readings, then checks every retained sample. [Forward](numbers-forward.json) and [reverse](numbers-reverse.json) use the same inputs, reversing the engine and randomized method orders.
 
@@ -43,7 +57,7 @@ The full-width study used the [loader at a801805](history/a801805/library.mjs) a
 
 The C and Zig compilers used one unsigned range check and a mask for the ring index. The Kern example uses the same operations. AssemblyScript used mutable globals for both scalars. The [memory control](events-memory.wat) keeps the cursor and total in linear memory. The [wrapper control](events-wrapper.wat) moves these into two otherwise unused i64 globals. Both are compiler outputs from intermediate builds of the same source, retained in text form. The [6934ee7 control](history/6934ee7/rolling.wat) additionally places the guard inside each procedure that has no internal callers. Its bytes match the module in the [original forward](history/6934ee7/events-forward.json) and [reverse](history/6934ee7/events-reverse.json) runs.
 
-The current linker uses the upper bound from every write to a private scalar. The cursor starts at zero, resets to zero and otherwise receives a word masked by 63. The linker removes five redundant checks, including both array checks in `push`. The Wasm module shrank from 505 to 447 bytes. V8 compiled `push` to 216 bytes instead of 268. Its running total still has checked subtraction and addition. V8 emitted 92 bytes for Zig's `push` and 100 for C's, both using an AND with 63 for wraparound. Inspect assembly, Wasm text, byte disassembly and optimized V8 code under `build/web-bench/events` after running `python3 bench/web/events.py --build --native`. The V8 dumps describe Node on this machine.
+The linker at `a801805` used the upper bound from every write to a private scalar. The cursor starts at zero, resets to zero and otherwise receives a word masked by 63. The linker removed five redundant checks, including both array checks in `push`. The Wasm module shrank from 505 to 447 bytes. V8 compiled `push` to 216 bytes instead of 268. Its running total still has checked subtraction and addition. V8 emitted 92 bytes for Zig's `push` and 100 for C's, both using an AND with 63 for wraparound. Inspect assembly, Wasm text, byte disassembly and optimized V8 code under `build/web-bench/events` after running `python3 bench/web/events.py --build --native`. The V8 dumps describe Node on this machine.
 
 The [differential check](check_ranges.mjs) compiles 160 generated tasks twice and compares 15,360 call sequences, including attempted calls after a trap. To repeat it from a checkout with history, build the reference in an empty directory.
 
@@ -265,13 +279,13 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 | paint-compact.wasm | 64395 | 63247 | -1148 | 19880 | 19738 |
 | paint.wasm | 64412 | 63264 | -1148 | 19893 | 19753 |
 | ripples.wasm | 507 | 507 | 0 | 378 | 378 |
-| rolling-i32.wasm | 0 | 542 | 542 | 0 | 341 |
-| rolling.wasm | 0 | 447 | 447 | 0 | 294 |
+| rolling-i32.wasm | 0 | 509 | 509 | 0 | 333 |
+| rolling.wasm | 0 | 413 | 413 | 0 | 285 |
 | utf8-chunks-vector.wasm | 1469 | 1377 | -92 | 774 | 745 |
 | utf8-chunks.wasm | 1437 | 1345 | -92 | 756 | 728 |
 | utf8-vector.wasm | 1433 | 1341 | -92 | 748 | 719 |
 | utf8.wasm | 1401 | 1309 | -92 | 731 | 702 |
-| Total | 140563 | 142469 | 1906 | 46362 | 48123 |
+| Total | 140563 | 142402 | 1839 | 46362 | 48106 |
 
 ## Machine code in the SDK
 
@@ -289,15 +303,102 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | paint-compact.wasm | 150 | 150 | 208852 | 208252 | 123044 | 121316 |
 | paint.wasm | 150 | 150 | 208924 | 208256 | 123044 | 121316 |
 | ripples.wasm | 3 | 3 | 1092 | 1092 | 1092 | 1092 |
-| rolling-i32.wasm | 0 | 8 | 0 | 1688 | 0 | 1208 |
-| rolling.wasm | 0 | 6 | 0 | 1352 | 0 | 992 |
+| rolling-i32.wasm | 0 | 8 | 0 | 1620 | 0 | 1176 |
+| rolling.wasm | 0 | 6 | 0 | 1316 | 0 | 956 |
 | utf8-chunks-vector.wasm | 9 | 8 | 5868 | 5552 | 3468 | 3148 |
 | utf8-chunks.wasm | 9 | 8 | 5832 | 5516 | 3432 | 3112 |
 | utf8-vector.wasm | 9 | 8 | 5184 | 5408 | 3396 | 3076 |
 | utf8.wasm | 9 | 8 | 5148 | 5372 | 3360 | 3040 |
-| Total | 372 | 393 | 460532 | 469104 | 276488 | 278028 |
+| Total | 372 | 393 | 460532 | 469000 | 276488 | 277960 |
+
+## Signed overflow comparisons
+
+Median milliseconds for 1,048,576 events on Node v26.14.0, Chromium 159.0.8154.58, Firefox 162.0, WebKit 27.2. The shared loop calls each export from one JavaScript call site per width. Fixed uses a dedicated wrapper per target. The Wasm loop imports the same export and runs one call per event inside WebAssembly. Lower times are better.
+
+| Width | Caller | Engine | Kern | 3f69ee1 | C | C++ | Zig | AssemblyScript | Rust | Kern vs fastest peer |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| i32 | shared | Node | 9.301 | 9.453 | 8.548 | 8.486 | 8.526 | 8.759 | 9.244 | higher |
+| i32 | shared | Chromium | 11.6 | 12.85 | 10.3 | 10.85 | 10.05 | 11.2 | 12.2 | higher |
+| i32 | shared | Firefox | 11.0 | 11.0 | 10.0 | 10.0 | 10.0 | 10.0 | 11.0 | higher |
+| i32 | shared | WebKit | 52.0 | 54.5 | 52.0 | 51.0 | 53.0 | 52.5 | 51.5 | higher |
+| i32 | fixed | Node | 9.54 | 9.946 | 8.363 | 8.289 | 8.318 | 9.238 | 9.724 | higher |
+| i32 | fixed | Chromium | 12.35 | 13.4 | 11.1 | 11.25 | 11.25 | 11.8 | 12.65 | higher |
+| i32 | fixed | Firefox | 13.0 | 13.0 | 11.0 | 11.0 | 12.0 | 12.0 | 13.0 | higher |
+| i32 | fixed | WebKit | 10.0 | 10.0 | 9.0 | 9.0 | 9.0 | 9.0 | 10.0 | higher |
+| i32 | wasm | Node | 3.919 | 4.029 | 3.03 | 3.08 | 3.057 | 3.435 | 3.983 | higher |
+| i32 | wasm | Chromium | 5.7 | 7.15 | 4.15 | 4.1 | 4.0 | 4.85 | 5.3 | higher |
+| i32 | wasm | Firefox | 5.0 | 5.0 | 4.0 | 4.0 | 4.0 | 4.0 | 5.0 | higher |
+| i32 | wasm | WebKit | 4.0 | 5.0 | 3.0 | 3.0 | 3.0 | 4.0 | 4.0 | higher |
+| i64 | shared | Node | 17.575 | 18.675 | 17.079 | 17.045 | 17.309 | 17.352 | 18.773 | higher |
+| i64 | shared | Chromium | 21.1 | 21.05 | 17.0 | 17.0 | 16.65 | 21.65 | 17.6 | higher |
+| i64 | shared | Firefox | 32.0 | 29.0 | 31.5 | 29.5 | 28.0 | 27.0 | 32.0 | higher |
+| i64 | shared | WebKit | 97.0 | 96.5 | 93.5 | 94.5 | 96.0 | 97.5 | 99.0 | higher |
+| i64 | fixed | Node | 17.307 | 17.697 | 16.993 | 17.012 | 16.878 | 17.209 | 18.068 | higher |
+| i64 | fixed | Chromium | 16.3 | 16.85 | 15.8 | 15.6 | 15.9 | 16.3 | 17.0 | higher |
+| i64 | fixed | Firefox | 18.0 | 18.0 | 16.0 | 16.0 | 17.5 | 16.0 | 18.0 | higher |
+| i64 | fixed | WebKit | 47.0 | 44.5 | 47.5 | 46.0 | 45.5 | 45.5 | 47.5 | higher |
+| i64 | wasm | Node | 3.829 | 3.895 | 3.431 | 3.208 | 3.116 | 3.813 | 4.093 | higher |
+| i64 | wasm | Chromium | 4.7 | 4.65 | 3.95 | 4.0 | 4.1 | 4.8 | 4.95 | higher |
+| i64 | wasm | Firefox | 5.0 | 5.0 | 4.0 | 4.0 | 4.0 | 4.0 | 5.0 | higher |
+| i64 | wasm | WebKit | 5.0 | 5.0 | 5.0 | 5.0 | 5.0 | 5.0 | 6.0 | tied |
+
+### Same binary controls
+
+The A and B instances for each build use identical bytes. The main table uses A. Each median pools all 22 retained samples across both schedules. Counts show the current build faster, tied and slower in matched rounds against the previous build, separately for A and B.
+
+| Width | Caller | Engine | New A | New B | Old A | Old B | A paired | B paired |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| i32 | shared | Node | 9.301 | 9.299 | 9.453 | 9.452 | 15/0/7 | 18/0/4 |
+| i32 | shared | Chromium | 11.6 | 11.95 | 12.85 | 13.0 | 14/0/8 | 14/0/8 |
+| i32 | shared | Firefox | 11.0 | 10.5 | 11.0 | 11.0 | 6/8/8 | 15/6/1 |
+| i32 | shared | WebKit | 52.0 | 51.5 | 54.5 | 53.0 | 10/5/7 | 11/4/7 |
+| i32 | fixed | Node | 9.54 | 9.455 | 9.946 | 9.973 | 18/0/4 | 19/0/3 |
+| i32 | fixed | Chromium | 12.35 | 13.0 | 13.4 | 12.35 | 18/0/4 | 13/1/8 |
+| i32 | fixed | Firefox | 13.0 | 12.5 | 13.0 | 13.0 | 9/6/7 | 10/8/4 |
+| i32 | fixed | WebKit | 10.0 | 10.0 | 10.0 | 10.0 | 10/10/2 | 12/5/5 |
+| i32 | wasm | Node | 3.919 | 3.972 | 4.029 | 4.076 | 15/0/7 | 12/0/10 |
+| i32 | wasm | Chromium | 5.7 | 5.65 | 7.15 | 5.55 | 13/0/9 | 4/4/14 |
+| i32 | wasm | Firefox | 5.0 | 5.0 | 5.0 | 6.0 | 6/11/5 | 10/8/4 |
+| i32 | wasm | WebKit | 4.0 | 5.0 | 5.0 | 5.0 | 13/7/2 | 9/11/2 |
+| i64 | shared | Node | 17.575 | 17.647 | 18.675 | 18.706 | 20/0/2 | 20/0/2 |
+| i64 | shared | Chromium | 21.1 | 21.85 | 21.05 | 20.85 | 1/0/21 | 2/0/20 |
+| i64 | shared | Firefox | 32.0 | 28.0 | 29.0 | 28.0 | 7/4/11 | 11/2/9 |
+| i64 | shared | WebKit | 97.0 | 94.5 | 96.5 | 97.0 | 13/2/7 | 13/4/5 |
+| i64 | fixed | Node | 17.307 | 17.397 | 17.697 | 17.728 | 17/0/5 | 19/0/3 |
+| i64 | fixed | Chromium | 16.3 | 16.0 | 16.85 | 16.85 | 11/1/10 | 13/3/6 |
+| i64 | fixed | Firefox | 18.0 | 18.0 | 18.0 | 19.0 | 13/3/6 | 11/7/4 |
+| i64 | fixed | WebKit | 47.0 | 45.5 | 44.5 | 46.0 | 6/4/12 | 14/3/5 |
+| i64 | wasm | Node | 3.829 | 3.834 | 3.895 | 3.94 | 15/0/7 | 14/0/8 |
+| i64 | wasm | Chromium | 4.7 | 4.85 | 4.65 | 5.1 | 8/3/11 | 18/1/3 |
+| i64 | wasm | Firefox | 5.0 | 5.0 | 5.0 | 5.0 | 11/10/1 | 8/12/2 |
+| i64 | wasm | WebKit | 5.0 | 5.0 | 5.0 | 5.0 | 7/14/1 | 10/12/0 |
+
+Host flags include cpu_pressure_over_5pct, cpu_throttle_counter_increased, gpu_throttle_observed, io_pressure_over_5pct. The independent acceptance test was not run.
+
+### Code size for the paired builds
+
+Instruction counts in bytes include all defined functions compiled by V8 on this host. The separate loop modules are excluded.
+
+| Width | Program | Wasm bytes | Functions | Optimized bytes | Without inlining |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| i32 | Kern | 509 | 8 | 1620 | 1176 |
+| i32 | 3f69ee1 | 542 | 8 | 1688 | 1208 |
+| i32 | C | 268 | 3 | 328 | 328 |
+| i32 | C++ | 268 | 3 | 328 | 328 |
+| i32 | Zig | 277 | 3 | 320 | 320 |
+| i32 | AssemblyScript | 215 | 3 | 324 | 324 |
+| i32 | Rust | 385 | 3 | 400 | 400 |
+| i64 | Kern | 413 | 6 | 1316 | 956 |
+| i64 | 3f69ee1 | 447 | 6 | 1352 | 992 |
+| i64 | C | 271 | 3 | 340 | 340 |
+| i64 | C++ | 271 | 3 | 340 | 340 |
+| i64 | Zig | 280 | 3 | 332 | 332 |
+| i64 | AssemblyScript | 216 | 3 | 340 | 340 |
+| i64 | Rust | 398 | 3 | 436 | 436 |
 
 ## JavaScript Number calls
+
+These measurements use the compiler at `3f69ee1`. See [signed overflow comparisons](#signed-overflow-comparisons) for the current build.
 
 Median milliseconds for 1,048,576 events on Node v26.14.0, Chromium 159.0.8154.58, Firefox 162.0, WebKit 27.2. Each schedule retains 11 rounds after three warmups. The pooled rows use every sample from both schedules.
 
@@ -384,6 +485,8 @@ V8 instruction bytes cover all defined functions. The i64 control is the unmodif
 | Identity | 56 | 2 | 32 | 32 |
 
 ## Rolling sum
+
+This full-width study used the compiler at `a801805`. The same binary is the i64 baseline in the [paired study](#signed-overflow-comparisons).
 
 Node v26.14.0, Chromium 159.0.8154.58, Firefox 162.0, WebKit 27.2. Median milliseconds for 1,048,576 calls. Each call receives one signed 64-bit sample and returns the sum of up to 64 valid samples. The last column compares raw Kern against the lowest Wasm peer median. C and C++ compiled to identical bytes. JavaScript uses BigInt.
 
@@ -1144,6 +1247,9 @@ python3 bench/web/count_matched.py
 python3 bench/web/records.py --output build/web-bench/records-normal.json
 python3 bench/web/records.py --reverse --output build/web-bench/records-reversed.json
 python3 bench/web/records_native.py
+git show 3f69ee1:docs/downloads/kern-web.zip > build/previous-events.zip
+python3 bench/web/signs.py --previous build/previous-events.zip --cpu 27
+python3 bench/web/signs.py --previous build/previous-events.zip --cpu 27 --reverse
 python3 bench/web/events.py --native --cpu 27
 python3 bench/web/events.py --native --cpu 27 --reverse
 python3 bench/web/events.py --numbers --native --cpu 27
@@ -1169,7 +1275,7 @@ python3 bench/web/cost.py --startup --rounds 31
 python3 bench/web/report.py
 ```
 
-For the rolling sum and converter, select a permitted CPU and leave another available for observation. Timed runs save new samples and private host traces under `build/web-bench/events`, `build/web-bench/numbers` or `build/web-bench/normalize`. Run `python3 bench/web/events.py --numbers --build --native` to inspect the 32-bit builds without timing. Use `python3 bench/web/normalize.py --build` to rebuild the eight Wasm modules without timing. The [V8 inspection](normalize_native.py) checks them against the saved forward run before writing `native.json` and disassembly in that directory. Compare with [the archived diagnostic](normalize-v8.json) using the recorded Node version and architecture.
+For the rolling sum and converter, select a permitted CPU and leave another available for observation. Run `python3 bench/web/signs.py --previous build/previous-events.zip --build` to rebuild both widths, the previous binaries, peer code and Wasm drivers for `report.py --rebuilt` without timing. The older event commands measure whichever compiler is in the checkout. Use the indicated historical commits for the original experiments. Timed runs save new samples and private host traces under `build/web-bench/signs`, `build/web-bench/events`, `build/web-bench/numbers` or `build/web-bench/normalize`. Run `python3 bench/web/events.py --numbers --build --native` to inspect the 32-bit builds without timing. Use `python3 bench/web/normalize.py --build` to rebuild the eight Wasm modules without timing. The [V8 inspection](normalize_native.py) checks them against the saved forward run before writing `native.json` and disassembly in that directory. Compare with [the archived diagnostic](normalize-v8.json) using the recorded Node version and architecture.
 
 On Linux use `records.py --build` to rebuild the record binaries without timing them. It needs the drivers from `count.py` and `count_matched.py`. To reproduce the baseline, build the current [record source](record.kn) with the compiler at `99c53c5` and flags `--target wasm32 --io --stream --simd`. Compare its bytes with the assembled [archive](history/99c53c5/record.wat). The optional [native diagnostic](records_native.py) writes V8 disassembly and inlining traces under `build/web-bench/records`. It requires the recorded Node version to reproduce instruction counts.
 

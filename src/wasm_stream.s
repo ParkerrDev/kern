@@ -273,10 +273,19 @@ ws_link:
 # Private i64 globals start at zero. Every write contributes to the
 # unsigned maximum, including writes in later procedures and aliases.
 # Unrecognized values contribute UINT64_MAX. Slot 4 represents a mask
-# proved at the point of use and has no writes.
+# proved at the point of use and has no writes. Slots 5 and above
+# track private word arrays by storage identity, including loans.
+.equ WS_WORD_SLOTS,64
 .bss
 .balign 8
-ws_max: .skip 5*8
+ws_max: .skip (5+WS_WORD_SLOTS)*8
+ws_word_end: .quad 0
+ws_word_slot: .quad 0
+ws_guard_start: .quad 0
+ws_guard_body: .quad 0
+ws_guard_return: .quad 0
+ws_guard_arg: .quad 0
+ws_guard_args: .quad 0
 ws_read_end: .quad 0
 ws_read_slot: .quad 0
 ws_mask_end: .quad 0
@@ -300,21 +309,91 @@ ws_mask:
     mov [ws_mask_max],rax
     ret
 
-ws_track_write:
-    mov rax,[rbx+T_STORAGE]
-    shr rax,1
+# An immutable parameter is nonnegative after a leading rejection
+# guard. Require a complete parameter/literal pair, a single return
+# of an atom and an immediate end (never an else). No enclosing join
+# or loop can bypass this prefix. The next guard may start at that end.
+ws_guard:
+    mov qword ptr [ws_guard_body],0
+    cmp qword ptr [w_state],0
+    je 9f
+    cmp rdi,[w_cmp_end]
+    jne 9f
+    mov rax,[w_pair]
+    cmp rax,[ws_guard_start]
+    jne 9f
+    lea rcx,[rax+2]
+    cmp rcx,[w_atom_start]
+    jne 9f
+    mov rdx,[w_atom_end]
+    add rdx,2
+    cmp rdx,rdi
+    jne 9f
+    cmp byte ptr [rax],0x20          # local.get parameter
+    jne 9f
+    cmp byte ptr [rcx],0x42          # i64.const
+    jne 9f
+    movzx eax,byte ptr [rax+1]
+    cmp rax,[w_arity]
+    jae 9f
+    mov rcx,[w_literal_value]
+    mov dl,[rdi-2]
+    cmp dl,0x53                      # x < k, k >= 0
+    je 1f
+    cmp dl,0x56                      # unsigned x > k, k <= INT64_MAX
+    je 1f
+    cmp dl,0x5a                      # unsigned x >= k, k <= INT64_MAX
+    jne 9f
+1:  test rcx,rcx
+    js 9f
+    mov [ws_guard_arg],rax
+    lea rax,[rdi+1]                  # remove extend, append if and type
+    mov [ws_guard_body],rax
+9:  ret
+
+# RCX bounds the unsigned word ending here. R15 is the start of
+# the right operand. An absent proof returns the full unsigned range.
+ws_rhs_max:
     mov rcx,[ws_mask_max]
     cmp rdi,[ws_mask_end]
-    je 1f
+    je 9f
     mov rcx,-1
     cmp r15,[w_atom_start]
-    jne 1f
+    jne 9f
     cmp rdi,[w_atom_end]
-    jne 1f
+    jne 9f
     cmp byte ptr [r15],0x42
     jne 1f
     mov rcx,[w_literal_value]
-1:  cmp rcx,[ws_max+rax*8]
+    ret
+1:  cmp byte ptr [r15],0x20
+    jne 9f
+    movzx edx,byte ptr [r15+1]
+    cmp rdx,[w_arity]
+    jae 9f
+    bt qword ptr [ws_guard_args],rdx
+    jnc 9f
+    shr rcx,1
+9:  ret
+
+ws_track_write:
+    mov rax,[rbx+T_STORAGE]
+    shr rax,1
+    call ws_rhs_max
+    jmp ws_raise_max
+ws_word_write:
+    cmp qword ptr [w_state],0
+    je 2f
+    cmp qword ptr [rbx+T_KIND],T_WORDS
+    jne 2f
+    mov rax,[rbx+T_STORAGE]
+    shr rax,1
+    cmp rax,WS_WORD_SLOTS
+    jae 2f
+    add rax,5
+    call ws_rhs_max
+ws_raise_max:
+    cmp rcx,[ws_max+rax*8]
     jbe 2f
     mov [ws_max+rax*8],rcx
 2:  ret
@@ -335,7 +414,9 @@ ws_record_range:
     cmp [ws_mask_max],rax
     ja 2f
     mov ecx,4
-1:  mov rsi,[ws_range_size]
+1:
+ws_queue_range:
+    mov rsi,[ws_range_size]
     cmp rsi,WS_RANGE_LIMIT
     jae 2f
     mov [ws_ranges+rsi],rdx
@@ -359,7 +440,7 @@ ws_copy_checked:
     jb stream_policy
     cmp [ws_ranges+r11+8],rax
     ja stream_policy
-    mov rcx,[ws_ranges+r11+16]
+    mov ecx,[ws_ranges+r11+16]
     mov rcx,[ws_max+rcx*8]
     cmp rcx,[ws_ranges+r11+24]
     ja 2f
@@ -367,6 +448,14 @@ ws_copy_checked:
     sub rcx,rsi
     call w_copy
     mov rsi,[ws_ranges+r11+8]
+    # A nonzero replacement changes a signed overflow test to one
+    # comparison. Other proven spans disappear completely.
+    cmp byte ptr [ws_ranges+r11+20],0
+    je 2f
+    push rax
+    mov al,[ws_ranges+r11+20]
+    call w_byte
+    pop rax
 2:  add r11,32
     cmp r11,[ws_range_size]
     jb 1b
@@ -906,7 +995,14 @@ w_task_return:
     je 1f
     # As with adapter calls, use an explicit site, never a byte scan.
     # The largest replacement is i32.const 0, global.set seal (4 bytes).
-    mov eax,WS_RETURN
+    mov rax,[ws_guard_body]
+    cmp rax,[w_atom_start]
+    jne 2f
+    cmp rdi,[w_atom_end]
+    jne 2f
+    lea rax,[rdi+6]                 # five-byte site followed by return
+    mov [ws_guard_return],rax
+2:  mov eax,WS_RETURN
     call ws_record_site
 1:  wb 0x0f
     mov [ws_return_end],rdi
@@ -944,6 +1040,7 @@ ws_inverted:
     mov qword ptr [w_cmp_end],0
     ret
 w_task_if:
+    call ws_guard
     call ws_condition
     wb 0x04,0x40
     ret

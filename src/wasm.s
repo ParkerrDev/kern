@@ -178,6 +178,10 @@ wasm_begin:
     shl rax,4
     mov rcx,[code_end]
     mov [w_meta+rax],rcx
+    mov [ws_guard_start],rcx
+    mov qword ptr [ws_guard_body],0
+    mov qword ptr [ws_guard_return],0
+    mov qword ptr [ws_guard_args],0
     mov rcx,[rbx+F_COUNT]
     mov [w_meta+rax+8],ecx
     mov [w_arity],rcx
@@ -550,7 +554,13 @@ w_else:
     wb 0x05
     ret
 w_end:
-    wb 0x0b
+    cmp rdi,[ws_guard_return]
+    jne 1f
+    mov rcx,[ws_guard_arg]
+    bts qword ptr [ws_guard_args],rcx
+    lea rcx,[rdi+1]
+    mov [ws_guard_start],rcx
+1:  wb 0x0b
     ret
 w_drop:
     wb 0x1a
