@@ -252,4 +252,73 @@ theorem replacement (valid : Valid cap s f) (nz : k ≠ 0)
     rw [same_route tags fits]
     exact ⟨loc i k w h, by simp [commit,live], by simp [commit,retag,nz]⟩
 
+/- Each candidate contributes two set bits. With no match the bounded
+   scan returns the bit width, so its quotient is the lane count. -/
+def pairMask : List Bool → Nat
+  | [] => 0
+  | b :: rest => (if b then 3 else 0) + 4 * pairMask rest
+
+def scan : Nat → Nat → Nat
+  | 0, _ => 0
+  | n+1, x => if x%2=0 then 1 + scan n (x/2) else 0
+
+theorem lane (flags : List Bool) :
+    scan (flags.length*2) (pairMask flags) = 2 * flags.idxOf true := by
+  induction flags with
+  | nil => rfl
+  | cons b rest ih =>
+    cases b
+    · have len : (false::rest).length*2 = rest.length*2+1+1 := by simp; omega
+      rw [len,pairMask,scan]
+      simp only [Bool.false_eq_true, ↓reduceIte, Nat.zero_add]
+      rw [ite_eq_left (by omega), scan, ite_eq_left (by omega)]
+      have h : 4*pairMask rest / 2 / 2 = pairMask rest := by omega
+      rw [h,ih]
+      simp [List.idxOf_cons]
+      omega
+    · have len : (true::rest).length*2 = rest.length*2+1+1 := by simp; omega
+      rw [len,pairMask,scan]
+      simp
+      omega
+
+/- Outside the tagged slot a zero low half means an empty word.
+   A selected lane therefore stops exactly on an empty slot or hit. -/
+theorem candidate (valid : Valid cap s f) (untagged : s.tag ≠ i+1) :
+    let w := packed (s.t i)
+    (w % 2^32 = k ∨ w % 2^32 = 0) ↔ stop s.t k i = true := by
+  obtain ⟨_,_,tags,_,fits,_⟩ := valid
+  cases row : s.t i with
+  | none => simp [row,packed,stop]
+  | some entry =>
+    obtain ⟨a,b⟩ := entry
+    obtain ⟨key,val⟩ := fits i a b row
+    have nz : a ≠ 0 := by
+      intro z
+      subst a
+      exact untagged ((tags i).mpr ⟨b,row⟩)
+    simp [row,(word key val).2.1,stop,nz]
+
+theorem candidateReply (valid : Valid cap s f) (untagged : s.tag ≠ i+1)
+    (reached : slot cap s k = some i) :
+    let w := packed (s.t i)
+    (if w % 2^32 = 0 then 0 else 1) + 256*(w / 2^32) = encoded (f k) := by
+  obtain ⟨m,_,tags,_,fits,_⟩ := valid
+  rw [← packed_lookup m tags fits k]
+  unfold slot at reached
+  rw [lookup,reached]
+  cases row : s.t i with
+  | none => simp [row,encoded,vacant,packed,untagged]
+  | some entry =>
+    obtain ⟨a,b⟩ := entry
+    obtain ⟨key,val⟩ := fits i a b row
+    have nz : a ≠ 0 := by
+      intro z
+      subst a
+      exact untagged ((tags i).mpr ⟨b,row⟩)
+    have live : vacant (packed ∘ s.t) s.tag i = false := by
+      apply Bool.eq_false_iff.mpr
+      intro h
+      have none := (vacancy tags i).mp h
+      simp [row] at none
+    simp [live,row,encoded,(word key val).2.1,(word key val).2.2,nz]
 end DirectMap

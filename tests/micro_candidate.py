@@ -105,9 +105,10 @@ with tempfile.TemporaryDirectory(dir=PROJECT/"build") as tmp:
             "field_width rows_fit checked"),
     })
     replay_model(Path(tmp), "DirectMap", {
-        "propext, Quot.sound": "cleared negative skip",
+        "propext, Quot.sound": "cleared negative skip lane",
         "propext, Classical.choice, Quot.sound": (
-            "header preserve sequence one_slot correct unpack mask fields presence untouchedPair threshold replacement"),
+            "header preserve sequence one_slot correct unpack mask fields presence untouchedPair threshold replacement "
+            "candidate candidateReply"),
     })
     replay_model(Path(tmp), "Decimal", {
         "propext": "append pad",

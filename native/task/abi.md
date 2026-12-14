@@ -205,7 +205,17 @@ always resume the ordinary search from home.
 
 `get32s` takes the map base and a pointer in rsi or x1 to nine eight-byte words on the task stack. Starting at the pointer, these hold keys per row, source stride, row count, source offset, source capacity, source base, destination offset, destination capacity and destination base. The caller drops 72 bytes after the call. A valid nonempty span satisfies `(rows - 1) * stride + width * 4 <= source capacity - start`, with a checked product. Combined with `stride >= width * 4`, this bounds the total key count by the source capacity divided by four. The 512 MiB storage limit keeps the five-byte output calculation in range. The helper checks the destination before use and returns its end offset or -22.
 
-On x86-64 the direct path compares slots at home and uses the zero tag to prevent false hits. For paired lookups it can skip a prefix of misses when every destination pair already contains ten zero bytes. It checks all ten bytes even if the input pair repeats. A hit or a nonzero output byte switches to the ordinary writer at that pair. Adjacent identical pairs can reuse the preceding ten bytes because both keys match and neither input can alias the output. On a collision, `put32s` and `get32s` use SSE2 to search up to four slots at once. Each group fits before the table end and within the remaining probe cycle. The first equal or zero key returns to a scalar check, including the zero tag. AArch64 uses the bounded scalar search for each query. The [guard tests](../../tests/maps.c) run the exact helper bodies against inaccessible pages. This is test coverage of trusted code.
+On x86-64 the direct path compares slots at home and uses the zero tag to prevent false hits. For paired lookups it can skip a prefix of misses when every destination pair already contains ten zero bytes. It checks all ten bytes even if the input pair repeats. A hit or a nonzero output byte switches to the ordinary writer at that pair. Adjacent identical pairs can reuse the preceding ten bytes because both keys match and neither input can alias the output.
+
+On a collision, x86-64 uses SSE2 to search four slots per group for
+`put32s` and eight for `get32s`. Each group stays within the physical
+table and the remaining probe cycle. Insertion checks the first equal
+or zero key again. For lookup, packing the comparison masks to 16 bits
+leaves two adjacent sign bits per slot. The index of the lowest set bit
+divided by two selects the first candidate. If the tag identifies that
+slot as key zero, the scalar probe checks whether to continue. Otherwise
+a nonzero key is a hit and a zero key is empty with zero payload.
+AArch64 uses the bounded scalar search for each query. The [guard tests](../../tests/maps.c) run the exact helper bodies against inaccessible pages. This is test coverage of trusted code.
 
 ## Checked slice return values
 

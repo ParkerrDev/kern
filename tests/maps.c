@@ -226,8 +226,42 @@ static int prefix(Byte *t, Word pairs, Word pad) {
     return 0;
 }
 
+// Grow a single chain through both halves of every eight-slot group.
+// Starting near the end also forces scalar wrap and full-cycle termination.
+static int lanes(Byte *t, Word home, Word zero, Word value) {
+    const Word cap=32, width=cap+2;
+    Byte *s=source+2*PAGE-4*width, *d=target+2*PAGE-5*width;
+    Word a[]={width,4*width,1,0,4*width,(Word)s,0,5*width,(Word)d};
+    for (Byte *p=t; p<mem+PAGE; ++p) *p=0;
+    if (reset32(t,cap,cap)) return 64;
+    for (Word i=0; i<width; ++i) {
+        Word key=i==cap ? 0 : home+(i+1)*cap;
+        for (Word j=0; j<4; ++j) s[4*i+j]=(Byte)(key>>(8*j));
+    }
+    for (Word i=0; i<cap; ++i) {
+        Word key=i==zero ? 0 : home+(i+1)*cap;
+        if (put32(t,cap,key,i==zero ? value : (i&1 ? 0 : 0xffffffff))) return 65;
+        for (Word j=0; j<width*5; ++j) d[j]=0xad;
+        if (get32s(t,a)!=(long)(5*width)) return 66;
+        for (Word j=0; j<width; ++j) {
+            Word live=j==cap ? zero<=i : j<=i && j!=zero;
+            Word want=!live ? 0 : j==cap ? value : j&1 ? 0 : 0xffffffff;
+            if (d[j*5]!=live) return 67;
+            for (Word k=0; k<4; ++k)
+                if (d[5*j+1+k]!=(Byte)(want>>(8*k))) return 68;
+        }
+    }
+    return 0;
+}
+
 static int queries(void) {
     if (protect(target,PAGE,0) || protect(target+2*PAGE,PAGE,0)) return 47;
+    for (Word i=0; i<=32; ++i) {
+        Byte *t=mem+PAGE-16-8*32;
+        int r=lanes(t,0,i,0);
+        if (r || (r=lanes(t,0,i,0xffffffff))) return r;
+        if (i<32 && (r=lanes(t,i,32,0))) return r;
+    }
     for (Word pairs=2; pairs<=3; ++pairs) {
         for (Word pad=0; pad<=3; ++pad) {
             int status=prefix(mem+PAGE-16-8*8,pairs,pad);

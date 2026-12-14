@@ -1552,9 +1552,13 @@ tx_default32_end:
 .purgem tx_probe32
 
 # Advance after a mismatch. Stop at the original slot on a full cycle.
-# Compare four keys at once, bounded by both the physical end and the
-# cycle. Recheck the first equal or zero key to resolve occupancy.
-.macro tx_advance32 key,home,left,bits,base,slot,full
+# Stay within both the physical end and this probe cycle. Insertion
+# rechecks its first candidate at slot. An eight-key lookup falls
+# through on a candidate so the caller can decode its result directly.
+.macro tx_advance32 key,home,left,bits,base,slot,full,group=4
+    .if (\group != 4) && (\group != 8)
+    .error "invalid map probe width"
+    .endif
     inc eax
     and eax,esi
     cmp eax,\home
@@ -1562,12 +1566,12 @@ tx_default32_end:
     lea \left,[rsi+1]
     cmovb \left,\home
     sub \left,eax
-    cmp \left,4
+    cmp \left,\group
     jb \slot
     movd xmm2,\key
     pshufd xmm2,xmm2,0
     pxor xmm3,xmm3
-.Lfour\@:
+.Lprobe\@:
     movdqu xmm0,[rdi+rax*8+\base]
     movdqu xmm1,[rdi+rax*8+\base+16]
     shufps xmm0,xmm1,0x88
@@ -1575,21 +1579,40 @@ tx_default32_end:
     pcmpeqd xmm0,xmm2
     pcmpeqd xmm1,xmm3
     por xmm0,xmm1
+    .if \group == 8
+    movdqu xmm4,[rdi+rax*8+\base+32]
+    movdqu xmm5,[rdi+rax*8+\base+48]
+    shufps xmm4,xmm5,0x88
+    movdqa xmm5,xmm4
+    pcmpeqd xmm4,xmm2
+    pcmpeqd xmm5,xmm3
+    por xmm4,xmm5
+    # Each 0 or -1 survives signed packing. Its two byte sign bits
+    # keep slot order, so divide the first set bit index by two.
+    packssdw xmm0,xmm4
+    pmovmskb \bits,xmm0
+    .else
     movmskps \bits,xmm0
+    .endif
     test \bits,\bits
     jnz .Lcandidate\@
-    add eax,4
-    sub \left,4
-    cmp \left,4
-    jae .Lfour\@
+    add eax,\group
+    sub \left,\group
+    cmp \left,\group
+    jae .Lprobe\@
     and eax,esi
     cmp eax,\home
     jne \slot
     jmp \full
 .Lcandidate\@:
     bsf \bits,\bits
+    .if \group == 8
+    shr \bits,1
+    .endif
     add eax,\bits
+    .if \group == 4
     jmp \slot
+    .endif
 .endm
 
 # get32s gets a pointer to nine task stack words in reverse argument
@@ -1779,7 +1802,18 @@ tx_get32s:
 .Lquery_match:
     cmp ecx,edx
     je .Lquery_hit
-    tx_advance32 edx,r8d,r9d,ecx,16,.Lquery_slot,.Lquery_miss
+    tx_advance32 edx,r8d,r9d,ecx,16,.Lquery_slot,.Lquery_miss,8
+    # The lane either matched or had a zero key. Only a tagged zero
+    # requires another probe decision. Every other zero is an empty
+    # slot with zero payload, already the required value for a miss.
+    lea r9d,[rax+1]
+    cmp [rdi+4],r9d
+    je .Lquery_slot
+    mov rcx,[rdi+rax*8+16]
+    test ecx,ecx
+    setnz byte ptr [rbp]
+    shr rcx,32
+    jmp .Lquery_result
 .Lquery_tag:
     lea r9d,[rax+1]
     cmp [rdi+4],r9d
@@ -1948,8 +1982,6 @@ tx_put32s:
     cmp rdx,rcx
     je 5f
     add rdx,r10
-    # A nonzero key in the next slot can only be a replacement.
-    # On a miss or key zero, search from home to preserve insertion order.
     # A nonzero key in the next slot can only be a replacement.
     # On a miss or key zero, search from home to preserve insertion order.
     cmp dword ptr [rdi-4],0
