@@ -70,7 +70,7 @@ Each row is a piece of an upstream library. The tests exercise external laws and
 | [Paint](paint) | [Replay the Kern mark](paint#replay-the-kern-mark). The CPU renderer draws clip masks, text from an atlas, gradients, strokes, shadows, [RGBA images](paint#rgba-images), [backdrop filters](paint#backdrop-filters), [Gaussian blur](paint#gaussian-layer-blur) and [transformed layers](paint#transformed-layers). All six [native desktop runs](../docs/paint-replay.json) matched 149 Rune frames plus 15 blur scenes, 28 image scenes and 17 backdrop scenes with independently calculated pixels. Separate x86-64 Linux and emulated ARM64 Linux tests covered 256 generated frames and 256 transformed versions. |
 | [Damage](damage) | Scroll copy regions and dirty coverage |
 | [Image](image) | Whole-pixel placement at rest |
-| [Image reduction](mips) | Generate linear-light mip levels, select one for each draw and feed Paint a single page. The [six native runs](../docs/mip-replay.json) matched 88 levels and 198 selections each. |
+| [Image reduction](mips) | Generate linear-light mip levels, select one for each draw and pack the selected levels into [multiple pages](paint/pages.md). The [six native runs](../docs/mip-replay.json) matched 88 levels and 198 selections each. |
 | [Texture atlas](atlas) | Slot retention and shelf resizing during allocation, trim and reset |
 | [Scroll](scroll) | Reveal and center in a clipped vertical viewport |
 | [Text](text) | Caret offsets across one change to displayed text |
