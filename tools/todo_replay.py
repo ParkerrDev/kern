@@ -25,16 +25,25 @@ def check_focus():
                     "missing theorem or unexpected axioms")
 
 
-def check(output=None):
+def references(rule):
+    receipts = json.loads((ROOT / "docs/todo-replay.json").read_bytes())["results"]
+    return kits(ROOT / "docs/downloads/todo", receipts, rule, "todo", KIT_HASH,
+                (TODO / "view.kn").read_bytes())
+
+
+def check_native(output=None):
     rule = (TODO / "spec.kn").read_bytes()
     laws = (TODO / "interaction.laws.kn").read_bytes()
-    receipts = json.loads((ROOT / "docs/todo-replay.json").read_bytes())["results"]
-    modules = kits(ROOT / "docs/downloads/todo", receipts, rule, "todo", KIT_HASH,
-                   (TODO / "view.kn").read_bytes())
-    check_focus()
+    modules = references(rule)
     report = verify(rule, modules, laws=laws, output=output)
     expected = json.loads((ROOT / "docs/proofs/Todo.json").read_bytes())
     require(report == expected, "published Todo checks differ")
+    return report, modules
+
+
+def check(output=None):
+    check_focus()
+    report, _ = check_native(output)
     return report
 
 

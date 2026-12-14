@@ -367,6 +367,9 @@ GUIDES = {
     "todoFocus": ("Todo focus cycle, reachability and key identity", "proofs/TodoFocus.lean"),
     "todoCheck": ("Todo kit and proof replay", "tools/todo_replay.py"),
     "todoCases": ("Altered animation tables and interaction laws", "tests/todo_replay.py"),
+    "todoTaskCheck": ("Decode the model in six Todo task kits", "tools/todo_task_replay.py"),
+    "todoTaskReport": ("Checked task code and table ranges", "docs/proofs/TodoTask.json"),
+    "todoTaskCases": ("Task traces, images and altered native payloads", "rune/todo/test_app.py"),
     "todoView": ("Todo operations", "rune/todo/view.kn"),
     "todoRule": ("Independent Todo specification", "rune/todo/spec.kn"),
     "todoLaws": ("Interaction laws for the emitted entry", "rune/todo/interaction.laws.kn"),
@@ -640,7 +643,7 @@ ORDER_RULES = ["orderSource", "orderModel", "orderTests", "orderCrosscheck"]
 PROGRAMS = ["programDecode", "programLogic", "programReplay", "programCases", "programGuide",
             "lightsReport", "lightsProof", "lightsCheck", "lightsRule", "desktopKits",
             "todoReport", "todoModel", "todoFocus", "todoCheck", "todoCases", "todoView",
-            "todoRule", "todoLaws"]
+            "todoRule", "todoLaws", "todoTaskCheck", "todoTaskReport", "todoTaskCases"]
 PORTS = [*PROGRAMS, *MONITORS, "cpu", "portCode", "portLaws", "portProof", "portReplay",
          "wordProof", "wordCode", "wordExample", "bitwiseTests", "maskSpec", "maskX86", "maskArm",
          "moduleReader", "arithmeticProof", "arithmeticCheck", "moduleOdd", "moduleOddLaw",

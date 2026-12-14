@@ -23,6 +23,7 @@ jobs:
           make cross
           python3 -B -m rune.todo.kits
           python3 -B -m rune.todo.app.build -o build/todo/task
+          python3 -B -m tools.todo_task_replay build/todo/task --check
           python3 -B -m bench.bridge.stage build/todo
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

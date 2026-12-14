@@ -88,6 +88,27 @@ The [report](proofs/Todo.json) lists ten queries per CPU. The two `domain-` quer
 
 [TodoFocus.lean](../proofs/TodoFocus.lean) proves the exact period and reachability for the one-step navigation equation. It also uses the [list model](../proofs/Todo.lean) to show that after any number of later edits, neither a current row nor a footer can supply a deleted key. The correspondence between these mathematical models and the Kern laws requires review. The host must preserve the snapshot across field reads and supply the right keys. Drawing, operating system focus and event delivery remain outside the proof.
 
+### The model inside the stateful Todo app
+
+The [new app](../rune/todo/app) compiles the 14 pure functions together with a mutable task. The task moves the five animation tables and changes the instructions that address them. To check the model in all six new kits, use fresh output directories.
+
+```sh
+make solver cross
+python3 -B -m rune.todo.app.build -o build/todo-app
+python3 -B -m tools.todo_task_replay build/todo-app --check --queries build/todo-task-queries
+```
+
+The [checker](../tools/todo_task_replay.py) reruns the 20 solver queries against the pinned desktop models. It reads the new kits without running them. Each CPU must have identical KSM1 bytes in the three kits and exactly one copy in each Linux and macOS bridge object and Windows executable. The decoder follows each task's own relative addresses. The frames, instructions at each offset, control flow and loaded values must agree with the desktop model. This lets the same result apply to a call to the model entry under the same integer semantics.
+
+The [report](proofs/TodoTask.json) records byte ranges with exclusive ends. The checker accepts Todo tasks up to 64 KiB. The last eight bytes hold the trailer.
+
+| CPU | Pure code | Model entry | Five animation tables |
+| --- | --- | --- | --- |
+| x86-64 | [32, 7989) | 6590 | [23752, 24216) |
+| ARM64 | [32, 11340) | 9388 | [35160, 35624) |
+
+The model entry differs from the task entry. The check assumes a valid call, sufficient stack and immutable code and tables. It leaves open which calls the task makes, whether it supplies consistent arguments, how it stores each reply and how the platform handles it. The [app tests](../rune/todo/test_app.py) exercise those paths and require rejection of altered code and tables even after recomputing the checksum. The optional `--check` also compares the entire module hashes with the recorded build.
+
 ## Check your own laws
 
 Use `--laws` with `--program-proof` on the desktop builder or with the standalone program checker. Both require an exact `--spec`. The builder compiles against the specification first, then the independent reader checks the optional laws against the emitted entry point before installing the executable. The compiler itself takes the two files in separate invocations.
@@ -105,4 +126,4 @@ The independent reader accepts up to 16 named `law` or `never` declarations per 
 
 The instruction decoder, specification reader, execution model and Z3 are trusted for the program queries. Lean checks the mathematical motion proof separately. Matching its equations to the motion query still needs review. Both paths assume the instruction meanings, valid storage, the calling convention and a host that invokes the intended entry with a consistent state snapshot. They exclude compiler correctness in general, hardware errors, the startup routine, linker, loader, operating system and window behavior.
 
-The checker accepts at most eight modules of 16 KiB each, 64 functions, 256 slots per frame, eight entry arguments and 32,000 expanded operations. Unsupported encodings, loops, task I/O and unbounded recursion are outside this model. The [tests](../tests/program_replay.py) alter native results, indexes, control flow and metadata, recompute checksums and require rejection. The [Todo tests](../tests/todo_replay.py) change animation data, table addresses and bounds, and exercise invalid laws. Public tests and replay results are development evidence.
+The KPM1 checker accepts at most eight modules of 16 KiB each, 64 functions, 256 slots per frame, eight entry arguments and 32,000 expanded operations. Unsupported encodings, loops, task I/O and unbounded recursion are outside this model. The [tests](../tests/program_replay.py) alter native results, indexes, control flow and metadata, recompute checksums and require rejection. The [Todo tests](../tests/todo_replay.py) change animation data, table addresses and bounds, and exercise invalid laws. Public tests and replay results are development evidence.

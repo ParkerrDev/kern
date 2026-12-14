@@ -1,0 +1,42 @@
+{
+  "scope": "pure Todo model inside KSM1 under the integer instruction model",
+  "excluded": [
+    "task control flow",
+    "mutable state",
+    "host",
+    "linker"
+  ],
+  "systems": [
+    "linux",
+    "macos",
+    "windows"
+  ],
+  "spec_sha256": "7bda29c8567a3d47f7a6c78b06702c5ed64e7be8fbcb1ef4149dcc41d524ffb6",
+  "laws_sha256": "8398df2bcef73f6880b8ef83d806b0154239ae15c215f6008ebd436feecba8ce",
+  "models": [
+    {
+      "cpu": "x86_64",
+      "reference_sha256": "b9ef8a5c0dacc7e1849816b708fcebe274fcbd4e0ddc0603443a64cf03e8d0f2",
+      "task_sha256": "9404a61603546222e334787b927f26588ebc9bdc25d7d92b3b1eb502370cfef1",
+      "model_entry": 6590,
+      "code_start": 32,
+      "code_end": 7989,
+      "functions": 14,
+      "tables_start": 23752,
+      "tables_end": 24216,
+      "tables": 5
+    },
+    {
+      "cpu": "aarch64",
+      "reference_sha256": "57b949f5f1b44da24cccc6af1cc61bd0d9532848e8894d5887f88cb64f5d9da2",
+      "task_sha256": "0c8a47b91ad2ce75a934c1e7aca61a66276c4f22955c225c991525c85d33d019",
+      "model_entry": 9388,
+      "code_start": 32,
+      "code_end": 11340,
+      "functions": 14,
+      "tables_start": 35160,
+      "tables_end": 35624,
+      "tables": 5
+    }
+  ]
+}

@@ -43,12 +43,13 @@ Operations 0 through 9 return the 56-byte `Info` record and the first 12 rows or
 ## Checks and limits
 
 ```sh
+python3 -B -m tools.todo_task_replay build/todo-app --check
 python3 -B -m unittest rune.todo.test_app rune.todo.test_todo
 .venv/bin/python -B -m bench.todo_text --check
 ```
 
 The local suite uses GTK 4, Unicorn and qemu-aarch64-static. The [comparison](../test_app.py) links the original x86-64 Linux kit to a reference driver. Both Linux task builds matched its 1,180,804 reply bytes over 2,114 requests, including 750 frames. On x86-64 Linux the suite compares both initial PNGs against the published kit using the same GTK build and fonts. A separate test fills all 65,536 rows and checks one additional insertion. Tests also exercise both Windows executables and both macOS bridges under emulation. The [workflow](../../../.github/workflows/todo.yml) runs the linked applications on each native platform. Native results from the earlier kits apply only to those kits.
 
-The [builder](build.py) checks the [pure model](../view.kn) against its external specification and [interaction laws](../interaction.laws.kn) on each CPU. It renames that entry to `scene`, compiles the same functions and laws with the task and audits the emitted KSM1 module. The independent [machine code checks](../../../docs/program-replay.md#todo-focus-and-selection) cover the published KPM1 modules. The new mutable storage, event loop, KSM1 bytes and platform hosts still require independent proofs.
+The [builder](build.py) checks the [pure model](../view.kn) against its external specification and [interaction laws](../interaction.laws.kn) on each CPU. It renames that entry to `scene`, compiles the same functions and laws with the task and audits the emitted KSM1 module. The independent [machine code checks](../../../docs/program-replay.md#the-model-inside-the-stateful-todo-app) replay the desktop proofs and compare the decoded model inside all six task kits, including the relocated tables. The [report](../../../docs/proofs/TodoTask.json) identifies the checked entry and ranges. The event loop, mutable state, calls into the model and platform hosts still require independent proofs.
 
 The [token comparison](../../../docs/todo-text.csv) uses tiktoken 0.14.0 and checks that decimal and quoted captions produce identical module bytes on each CPU. With `o200k_base`, the caption list shrank from 160 to 52 tokens. The whole program went from 6,555 to 6,447 tokens. These are source counts for this app. They exclude prompts, retries and tool output.

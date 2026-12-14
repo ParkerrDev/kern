@@ -1,8 +1,10 @@
 """Replay the stateful Todo task against the original scene and the upstream captures."""
 from hashlib import sha256
 from io import BytesIO
+import json
 from pathlib import Path
 import random
+import shutil
 import struct
 import subprocess
 import sys
@@ -18,7 +20,10 @@ from rune.hello.windows.test import replay as windows
 from rune.todo.app import build, replay
 from rune.todo.reference import CASES
 from tests import desktop_abi as abi
-from tools.todo_replay import KIT_HASH
+from tests.program_replay import seal
+from tools import todo_task_replay as model
+from tools.program_decode import decode
+from tools.todo_replay import KIT_HASH, references
 
 DRAW = (10, 0, 0, 0)
 ROWS = (11, 0, 0, 0)
@@ -117,6 +122,59 @@ class App(unittest.TestCase):
             stream.build(kit / "todo.kn", exe, cpu + "-linux", input_limit=2<<20, output_limit=20<<20)
             replay.verify(kit, exe)
             cls.commands[cpu] = [exe] if cpu == "x86_64" else ["qemu-aarch64-static", exe]
+
+    def test_native_model(self):
+        report = model.check(self.kits)
+        self.assertEqual(report, json.loads(model.REPORT.read_bytes()))
+        self.assertEqual([(row["functions"], row["tables"]) for row in report["models"]],
+                         [(14, 5), (14, 5)])
+
+    def test_changed_model(self):
+        refs = references(build.SPEC.read_bytes())
+        for cpu, ref in zip(model.CPUS, refs, strict=True):
+            data = model.embedded(self.kits, cpu)
+            record = model.match(data, ref)
+            code = decode(ref, 7).functions
+            ops = [(pc, op) for fn in code.values() for pc, op in fn.code.items()]
+            literal = next(pc for pc, op in ops if op == ("lit", 0))
+            loads = {len(op[1]): pc for pc, op in ops if op[0] == "table"}
+            table = loads[13]
+            # Change a valid literal, a PC-relative load, then a table value.
+            edits = [(literal+3, 1), (table+16, 8)] if cpu == "x86_64" else [
+                (literal, 32), (table+20, 64)]
+            for pos, bit in [*edits, (record["tables_start"]+8, 1)]:
+                altered = bytearray(data)
+                altered[pos] ^= bit
+                with self.subTest(cpu=cpu, pos=pos), self.assertRaisesRegex(ValueError, "different model"):
+                    model.match(seal(bytes(altered)), ref)
+            if cpu == "aarch64":
+                # Shift the last table by one word past the end of the module.
+                altered = bytearray(data)
+                altered[loads[16]+20] ^= 64
+                with self.assertRaisesRegex(ValueError, "invalid constant table extent"):
+                    model.match(seal(bytes(altered)), ref)
+            for pos, value in [(4, 0), (8, 79), (12, record["model_entry"]),
+                               (12, record["tables_start"]), (16, 0), (24, 1)]:
+                altered = bytearray(data)
+                struct.pack_into("<I", altered, pos, value)
+                with self.subTest(cpu=cpu, pos=pos), self.assertRaises(ValueError):
+                    model.match(seal(bytes(altered)), ref)
+
+    def test_changed_hosts(self):
+        # Never run the altered hosts. Check missing and duplicate payloads.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "kits"
+            shutil.copytree(self.kits, root)
+            for cpu in model.CPUS:
+                data = model.embedded(root, cpu)
+                for os in model.SYSTEMS:
+                    file = root / f"{cpu}-{os}" / ("Todo.exe" if os == "windows" else "bridge.o")
+                    original = file.read_bytes()
+                    for changed in (original.replace(data, b""), original + data):
+                        file.write_bytes(changed)
+                        with self.assertRaisesRegex(ValueError, "task mismatch"):
+                            model.embedded(root, cpu)
+                    file.write_bytes(original)
 
     def test_trace(self):
         events = list(trace())

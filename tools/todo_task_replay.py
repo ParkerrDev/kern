@@ -1,0 +1,96 @@
+"""Match the pure functions in six stateful Todo kits to the checked desktop model."""
+import argparse
+import json
+from pathlib import Path
+import struct
+
+from .desktop_kits import CPUS
+from .module_replay import CPUS as MACHINES, crc32c, require
+from .program_decode import Decoder, MAX_STACK, decode
+from .program_replay import digest, read
+from .todo_replay import ROOT, check_native
+
+REPORT = ROOT / "docs/proofs/TodoTask.json"
+SYSTEMS = ("linux", "macos", "windows")
+MAX_TASK = 65536
+MAX_HOST = 1 << 20
+
+
+def match(task, reference):
+    """Require the same instructions, branches, calls, frames and resolved constants."""
+    model = decode(reference, 7)
+    require(40 < len(task) <= MAX_TASK, "unexpected task size")
+    magic, machine, storage, entry, length, budget = struct.unpack_from("<4sIIIQQ", task)
+    require(magic == b"KSM1" and length == len(task) and task[-8:-4] == b"KRN1",
+            "invalid task envelope")
+    require(MACHINES.get(machine) == model.cpu, "task and model CPUs differ")
+    require(crc32c(task[:-4]) == int.from_bytes(task[-4:], "little"), "task checksum mismatch")
+    require(80 <= storage <= 512 << 20 and model.budget <= budget <= MAX_STACK,
+            "invalid task storage or stack budget")
+    require(model.cpu == "x86_64" or (entry | length) % 4 == 0, "unaligned ARM task")
+
+    # Decode from the task itself, following its PC-relative loads to
+    # the relocated tables. Compare every operation and resolved value.
+    parser = Decoder(task[:-8], model.cpu)
+    for address, function in model.functions.items():
+        require(parser.pos == address, "model function moved")
+        parser.function()
+        require(parser.functions[address] == function, f"different model function at {address}")
+    require(len(parser.tables) == 5, "expected five animation tables")
+    require(parser.pos <= entry < min(parser.tables), "task entry overlaps model code or tables")
+    # The compiler places the five earlier lists last. No aliases or gaps.
+    end = len(task) - 8
+    for base, count in sorted(parser.tables.items(), reverse=True):
+        require(base + count * 8 == end, "unexpected animation table layout")
+        end = base
+    return dict(cpu=model.cpu, reference_sha256=digest(reference), task_sha256=digest(task),
+                model_entry=model.entry, code_start=32, code_end=parser.pos,
+                functions=len(parser.functions), tables_start=end, tables_end=len(task)-8,
+                tables=len(parser.tables))
+
+
+def embedded(root, cpu):
+    module = None
+    for system in SYSTEMS:
+        folder = root / f"{cpu}-{system}"
+        data = read(folder / "module.ksm", MAX_TASK)
+        require(40 < len(data) <= MAX_TASK, "invalid task length")
+        require(module is None or module == data, f"different task for {folder.name}")
+        host = read(folder / ("Todo.exe" if system == "windows" else "bridge.o"), MAX_HOST)
+        require(len(host) <= MAX_HOST and host.count(data) == 1, f"task mismatch for {folder.name}")
+        module = data
+    return module
+
+
+def check(root, output=None):
+    # Prove the reference before transferring its results. A local digest
+    # or compiler-produced manifest alone cannot establish its behavior.
+    proof, references = check_native(output)
+    models = []
+    for cpu, ref in zip(CPUS, references, strict=True):
+        record = match(embedded(root, cpu), ref)
+        require(record["cpu"] == cpu, "wrong reference CPU")
+        models.append(record)
+    report = dict(scope="pure Todo model inside KSM1 under the integer instruction model",
+                  excluded=["task control flow", "mutable state", "host", "linker"],
+                  systems=list(SYSTEMS), spec_sha256=proof["spec_sha256"],
+                  laws_sha256=proof["laws_sha256"], models=models)
+    if output is not None:
+        (output / "task.json").write_text(json.dumps(report, indent=2) + "\n")
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("kits", type=Path)
+    parser.add_argument("--queries", type=Path, help="save queries and both reports in a new directory")
+    parser.add_argument("--check", action="store_true", help="also require the recorded task digests")
+    args = parser.parse_args()
+    report = check(args.kits, args.queries)
+    if args.check:
+        require(report == json.loads(REPORT.read_bytes()), "recorded tasks differ")
+    print(json.dumps(report, indent=2))
+
+
+if __name__ == "__main__":
+    main()
