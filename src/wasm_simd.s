@@ -168,17 +168,21 @@ w_vector_body:
 
 # Pixel output observes only the low 32 bits. Compute four such values
 # together when every comparison and shift observes its full input.
-# Stages are uniform (0), constant across one row (1), or varying with
-# the column (2). No emitted operation can trap or access host state.
+# Dependency bits are row (1) and column (2). Zero means uniform,
+# three means both. The expressions never trap or access host state.
 .equ WR_LIMIT,256
 .bss
 .balign 8
 wr_count: .quad 0
 wr_stop: .quad 0
 wr_result: .quad 0
+wr_cells: .quad 0
+wr_saved: .long 0
 .text
 wr_plan:
     mov qword ptr [wr_count],0
+    mov qword ptr [wr_cells],0
+    mov dword ptr [wr_saved],0
     cmp qword ptr [w_simd],0
     je 1f
     # Reserve space for the ordinary renderer and any pending named maps.
@@ -216,6 +220,15 @@ wr_plan:
     sub r15d,[rbp+8]
     sub r15d,4
     mov [wr_count],r15
+    mov ebx,offset wg_nodes
+1:  cmp byte ptr [rbx+WG_OP],0x83
+    jne 2f
+    call wr_bias
+2:  add rbx,WG_SIZE
+    cmp rbx,r14
+    jb 1b
+    mov rdi,[rsp]
+    call wr_columns
 .Lwr_leave:
     pop rdi
     done
@@ -226,6 +239,7 @@ wr_plan:
 wr_node:
     mov byte ptr [rbx+WR_STAGE],0
     mov byte ptr [rbx+WR_CODE],0
+    mov byte ptr [rbx+WR_BIAS],0
     movzx eax,byte ptr [rbx+WG_OP]
     test al,al
     jz .Lwr_arg
@@ -236,9 +250,7 @@ wr_node:
     movzx ecx,byte ptr [r8+WR_STAGE]
     test r9,r9
     jz 1f
-    movzx edx,byte ptr [r9+WR_STAGE]
-    cmp ecx,edx
-    cmovb ecx,edx
+    or cl,[r9+WR_STAGE]
 1:  mov [rbx+WR_STAGE],cl
     cmp al,0x1b
     je wr_select
@@ -420,10 +432,8 @@ wr_shift:
 wr_select:
     mov rdx,[rbx+WG_TEST]
     mov al,[rdx+WR_STAGE]
-    cmp al,cl
-    jbe 1f
-    mov [rbx+WR_STAGE],al
-1:  mov r10,[r8+WR_MIN]
+    or [rbx+WR_STAGE],al
+    mov r10,[r8+WR_MIN]
     mov r11,[r8+WR_MAX]
     cmp [rdx+WG_LEFT],r8
     jne .Lwr_union
@@ -442,6 +452,7 @@ wr_select:
     cmp r10,[r9+WR_MAX]
     jge .Lwr_forward
     mov byte ptr [rbx+WR_CODE],0xb8
+    call wr_saturate
     cmp r10,[r9+WR_MIN]
     cmovl r10,[r9+WR_MIN]
     cmp r11,[r9+WR_MAX]
@@ -449,6 +460,8 @@ wr_select:
     jmp 2f
 .Lwr_forward:
     # A proven redundant clamp (e.g. max(x,0) on a coordinate).
+    mov al,[r8+WR_STAGE]
+    mov [rbx+WR_STAGE],al
     mov eax,[r8+WR_SLOT]
     mov [rbx+WR_SLOT],eax
     mov dword ptr [rbx+WG_USES],0
@@ -472,6 +485,301 @@ wr_select:
     cmovl r11,[r9+WR_MAX]
     jmp wr_bounds
 
+# Unsigned saturating subtraction computes max(0,a-b) for two u16
+# values per word. Each high half is zero, so the i32 result is exact.
+# Only fold a subtraction used by this select and its own comparison.
+wr_saturate:
+    cmp dword ptr [rdx+WG_USES],1
+    jne .Lsat_stop
+    mov rax,r8
+    mov rcx,r9
+    cmp byte ptr [rax+WG_OP],0x42
+    je 1f
+    xchg rax,rcx
+    cmp byte ptr [rax+WG_OP],0x42
+    jne .Lsat_stop
+1:  cmp qword ptr [rax+WG_BITS],0
+    jne .Lsat_stop
+    cmp byte ptr [rcx+WG_OP],0x7d
+    jne .Lsat_stop
+    cmp dword ptr [rcx+WG_USES],2
+    jne .Lsat_stop
+    mov rax,[rcx+WG_LEFT]
+    mov rsi,[rcx+WG_RIGHT]
+    .irp input,rax,rsi
+        cmp qword ptr [\input+WR_MIN],0
+        jl .Lsat_stop
+        cmp qword ptr [\input+WR_MAX],65535
+        jg .Lsat_stop
+    .endr
+    mov [rbx+WG_LEFT],rax
+    mov [rbx+WG_RIGHT],rsi
+    mov byte ptr [rbx+WR_CODE],0x93
+    mov dword ptr [rcx+WG_USES],0
+.Lsat_stop:
+    ret
+
+# Move a row offset through a constant shift when an outer mask discards
+# all bits that could change on overflow. For k < 32, both forms of
+# (((x+y) >> k) + t) & m agree modulo 2^(32-k). Reuse the old add's
+# slot to hold y+(t<<k), which is evaluated before any column work.
+# Never change an intermediate that is also used outside the mask.
+wr_bias:
+    mov r8,[rbx+WG_RIGHT]
+    cmp byte ptr [r8+WG_OP],0x42
+    jne .Lbias_stop
+    mov r9,[rbx+WG_LEFT]
+    cmp byte ptr [r9+WG_OP],0x7c
+    jne .Lbias_stop
+    cmp dword ptr [r9+WG_USES],1
+    jne .Lbias_stop
+    mov r10,[r9+WG_LEFT]
+    cmp byte ptr [r10+WG_OP],0x88
+    jne .Lbias_stop
+    cmp dword ptr [r10+WG_USES],1
+    jne .Lbias_stop
+    mov r11,[r10+WG_LEFT]
+    cmp byte ptr [r11+WG_OP],0x7c
+    jne .Lbias_stop
+    cmp dword ptr [r11+WG_USES],1
+    jne .Lbias_stop
+    mov rax,[r10+WG_RIGHT]
+    mov ecx,[rax+WG_BITS]
+    test ecx,ecx
+    jz .Lbias_stop
+    mov eax,0xffffffff
+    shr eax,cl
+    cmp [r8+WG_BITS],rax
+    ja .Lbias_stop
+    mov rax,[r9+WG_RIGHT]
+    cmp byte ptr [rax+WR_STAGE],1
+    ja .Lbias_stop
+    mov rdx,[r11+WG_RIGHT]
+    cmp byte ptr [rdx+WR_STAGE],1
+    jne .Lbias_stop
+    mov rax,[r11+WG_LEFT]
+    cmp byte ptr [rax+WR_STAGE],2
+    jne .Lbias_stop
+    mov [r9+WG_LEFT],rdx
+    mov [r9+WR_BIAS],cl
+    mov byte ptr [r9+WR_STAGE],1
+    mov [r11+WG_RIGHT],r9
+    mov [rbx+WG_LEFT],r10
+.Lbias_stop:
+    ret
+
+# Identify up to two column-only values consumed by mixed expressions.
+# Count slots, not nodes, because redundant clamps can forward a slot.
+# Select this pass only when each load replaces more than two operations
+# on average. Leave the ordinary loop intact for all other graphs.
+wr_columns:
+    mov rax,[wr_result]
+    cmp byte ptr [rax+WR_STAGE],3
+    jne .Lwc_stop
+    mov rax,[w_rows]
+    shl rax,10
+    lea rax,[rdi+rax+WR_LIMIT*48+4096]
+    cmp rax,[w_bound]
+    ja .Lwc_stop
+    xor esi,esi
+    xor ecx,ecx
+    xor r9d,r9d                   # independent work on the first value
+    xor r10d,r10d                 # independent work on the second value
+    mov ebx,offset wg_nodes
+.Lwc_node:
+    mov byte ptr [rbx+WR_INPUTS],3  # leave aliases in the original order
+    cmp dword ptr [rbx+WG_USES],0
+    je .Lwc_next
+    cmp byte ptr [rbx+WR_STAGE],3
+    je .Lwc_mixed
+    cmp byte ptr [rbx+WR_STAGE],2
+    jne .Lwc_next
+    cmp byte ptr [rbx+WG_OP],0
+    je .Lwc_next
+    inc esi
+    jmp .Lwc_next
+.Lwc_mixed:
+    xor r8d,r8d
+    xor edx,edx
+.Lwc_input:
+    mov rax,[rbx+WG_LEFT+rdx*8]
+    test rax,rax
+    jz .Lwc_skip
+    cmp byte ptr [rax+WR_STAGE],2
+    jb .Lwc_skip
+    je 1f
+    or r8b,[rax+WR_INPUTS]
+    jmp .Lwc_skip
+1:  mov eax,[rax+WR_SLOT]
+    cmp eax,[wr_cells]
+    je 2f
+    cmp eax,[wr_cells+4]
+    je 3f
+    cmp ecx,2
+    jae .Lwc_stop
+    mov [wr_cells+rcx*4],eax
+    inc ecx
+    cmp ecx,2
+    je 3f
+2:  or r8b,1
+    jmp .Lwc_skip
+3:  or r8b,2
+.Lwc_skip:
+    inc edx
+    cmp edx,3
+    jb .Lwc_input
+    mov [rbx+WR_INPUTS],r8b
+    cmp r8b,1
+    jne 1f
+    inc r9d
+    jmp .Lwc_next
+1:  cmp r8b,2
+    jne .Lwc_next
+    inc r10d
+.Lwc_next:
+    add rbx,WG_SIZE
+    cmp rbx,[wr_stop]
+    jb .Lwc_node
+    lea eax,[rcx+rcx]
+    cmp esi,eax
+    jbe .Lwc_stop
+    mov [wr_saved],ecx
+    # Start the longer independent chain first. Preserve topological
+    # order within both sets. Anything using both values stays last.
+    cmp r10d,r9d
+    jbe .Lwc_stop
+    mov ebx,offset wg_nodes
+1:  cmp byte ptr [rbx+WR_INPUTS],2
+    jne 2f
+    mov byte ptr [rbx+WR_STAGE],5
+2:  add rbx,WG_SIZE
+    cmp rbx,[wr_stop]
+    jb 1b
+.Lwc_stop:
+    ret
+
+# Extra locals follow the vector slots. A cache is enabled only for
+# frames with at least eight rows, at most 16 KiB of temporary values
+# and a nonempty vector prefix. The checked frame owns all those bytes.
+.equ WC_ROWS,0
+.equ WC_STRIDE,1
+.equ WC_BASE,2
+.equ WC_CURSOR,3
+.equ WC_END,4
+.macro wc_local op,n
+    wb \op
+    lea rax,[rbp+4+\n]
+    add rax,[wr_count]
+    call w_unsigned
+.endm
+
+wr_begin_lanes:
+    wb 0xfd,0x0c,0,0,0,0,1,0,0,0,2,0,0,0,3,0,0,0
+    w_pixel_local 0x21,4
+    ret
+wr_next_lanes:
+    w_pixel_local 0x20,4
+    wb 0x41,4,0xfd,0x11,0xfd,0xae,1
+    w_pixel_local 0x21,4
+    ret
+
+# The final one or two rows hold the saved vectors until those rows
+# are rendered normally. Their scalar suffix bytes are never read.
+wr_prepare_columns:
+    wb 0x20,1,0x41,8,0x4f           # height >= 8
+    wb 0x20,0,0x41
+    mov eax,4096
+    cmp dword ptr [wr_saved],1
+    je 1f
+    shr eax,1
+1:  call w_signed
+    wb 0x4d,0x71
+    w_pixel_local 0x20,3
+    wb 0x45,0x45,0x71,0x04,0x40
+    wb 0x20,0,0x41,2,0x74
+    wc_local 0x22,WC_STRIDE
+    wb 0x20,1,0x41
+    mov eax,[wr_saved]
+    call w_byte
+    wb 0x6b
+    wc_local 0x22,WC_ROWS
+    wb 0x6c
+    wc_local 0x22,WC_BASE
+    wc_local 0x22,WC_CURSOR
+    w_pixel_local 0x20,3
+    wb 0x41,2,0x74,0x6a
+    wc_local 0x21,WC_END
+    call wr_begin_lanes
+    wb 0x03,0x40
+    mov r13d,2
+    call wr_stage
+    call wr_transfer
+    call wr_next_lanes
+    call wr_step
+    wb 0x0b
+    ret
+
+# r13d is 2 during setup (store) and 3 during reuse (load).
+wr_transfer:
+    xor ebx,ebx
+1:  wc_local 0x20,WC_CURSOR
+    test ebx,ebx
+    jz 2f
+    wc_local 0x20,WC_STRIDE
+    wb 0x6a
+2:  cmp r13d,2
+    jne 3f
+    wb 0x20
+    mov eax,[wr_cells+rbx*4]
+    call w_unsigned
+    wb 0xfd,0x0b,2,0
+    jmp 4f
+3:  wb 0xfd,0,2,0,0x21
+    mov eax,[wr_cells+rbx*4]
+    call w_unsigned
+4:  inc ebx
+    cmp ebx,[wr_saved]
+    jb 1b
+    ret
+
+wr_step:
+    wc_local 0x20,WC_CURSOR
+    wb 0x41,16,0x6a
+    wc_local 0x22,WC_CURSOR
+    wc_local 0x20,WC_END
+    wb 0x49,0x0d,0,0x0b
+    ret
+
+wr_cached_row:
+    w_pixel_local 0x20,1
+    wc_local 0x20,WC_ROWS
+    wb 0x49,0x04,0x40
+    wc_local 0x20,WC_BASE
+    wc_local 0x21,WC_CURSOR
+    wb 0x03,0x40
+    mov r13d,3
+    call wr_transfer
+    mov r13d,5
+    call wr_stage
+    mov r13d,3
+    call wr_draw
+    call wr_step
+    w_pixel_local 0x20,3
+    w_pixel_local 0x21,0
+    wb 0x05
+    ret
+
+wr_draw:
+    call wr_stage
+    w_pixel_local 0x20,2
+    mov r8,[wr_result]
+    call wr_get
+    wb 0xfd,0x0b,2,0
+    w_pixel_local 0x20,2
+    wb 0x41,16,0x6a
+    w_pixel_local 0x21,2
+    ret
+
 # Set the vector end to zero on a wide uniform. The scalar loop then
 # renders the complete frame from the unmodified i64 parameters.
 wr_frame:
@@ -493,7 +801,10 @@ wr_frame:
 3:  w_pixel_local 0x21,3
     xor r13d,r13d
     call wr_stage
-    done
+    cmp dword ptr [wr_saved],0
+    je 4f
+    call wr_prepare_columns
+4:  done
 1:  ret
 
 wr_row:
@@ -504,32 +815,27 @@ wr_row:
     wb 0x04,0x40
     mov r13d,1
     call wr_stage
-    # The first graph node is x. Start a fresh lane counter each row.
-    cmp dword ptr [wg_nodes+WG_USES],0
+    cmp dword ptr [wr_saved],0
+    je 4f
+    call wr_cached_row
+4:  cmp dword ptr [wg_nodes+WG_USES],0
     je 2f
-    wb 0xfd,0x0c,0,0,0,0,1,0,0,0,2,0,0,0,3,0,0,0
-    w_pixel_local 0x21,4
+    call wr_begin_lanes
 2:  wb 0x03,0x40
-    mov r13d,2
-    call wr_stage
-    w_pixel_local 0x20,2
-    mov r8,[wr_result]
-    call wr_get
-    wb 0xfd,0x0b,2,0              # rows need only four-byte alignment
-    w_pixel_local 0x20,2
-    wb 0x41,16,0x6a
-    w_pixel_local 0x21,2
+    mov r13d,4                   # direct loop includes both column and mixed work
+    call wr_draw
     cmp dword ptr [wg_nodes+WG_USES],0
     je 3f
-    w_pixel_local 0x20,4
-    wb 0x41,4,0xfd,0x11,0xfd,0xae,1
-    w_pixel_local 0x21,4
+    call wr_next_lanes
 3:  w_pixel_local 0x20,0
     wb 0x41,4,0x6a
     w_pixel_local 0x22,0
     w_pixel_local 0x20,3
     wb 0x49,0x0d,0,0x0b,0x0b
-    w_pixel_local 0x20,0
+    cmp dword ptr [wr_saved],0
+    je 4f
+    wb 0x0b
+4:  w_pixel_local 0x20,0
     wb 0x20,0,0x49,0x04,0x40      # scalar suffix, possibly the whole row
     done
 1:  ret
@@ -545,8 +851,12 @@ wr_stage:
     mov ebx,offset wg_nodes
 .Lwr_next:
     cmp [rbx+WR_STAGE],r13b
+    je 1f
+    cmp r13d,4
     jne .Lwr_advance
-    cmp dword ptr [rbx+WG_USES],0
+    cmp byte ptr [rbx+WR_STAGE],2
+    jb .Lwr_advance
+1:  cmp dword ptr [rbx+WG_USES],0
     je .Lwr_advance
     movzx eax,byte ptr [rbx+WG_OP]
     test al,al
@@ -564,7 +874,13 @@ wr_stage:
     cmp al,0x87
     jae .Lwr_count
     call wr_get
-    mov r8,[rbx+WG_TEST]
+    cmp byte ptr [rbx+WR_BIAS],0
+    je 1f
+    wb 0x41
+    movzx eax,byte ptr [rbx+WR_BIAS]
+    call w_byte
+    wb 0xfd,0xab,1                # i32x4.shl
+1:  mov r8,[rbx+WG_TEST]
     test r8,r8
     jz .Lwr_emit
     call wr_get

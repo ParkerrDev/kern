@@ -1630,6 +1630,60 @@ async function vectorFrames() {
   console.log(`${pixels} packed and fallback pixels matched the scalar function`)
 }
 
+async function columnFrames() {
+  const head = 'fn main(x,y,t) = { let a=clamp(x,0,65535); let b=clamp(y,0,65535); '
+  const offset = 'let n=(a*a+b)/512+clamp(t,-2147483648,2147483647); '
+  const cases = [
+    ['docs/web/ripples.kn',2,true,true],
+    [head+'bxor(a*a+1,bxor(b,t)) }',1,false,false],
+    [head+'bxor(bxor(a*a+1,b),bxor((a+1)*(a+1),bxor(b,t))) }',2,false,false],
+    [head+'let s=a*a+1; bxor(bxor(a,y),bxor(b+s,bxor(b+s+1,bxor(t,b+(s+1))))) }',0,false,false],
+    [head+'bxor(max(0,a-b),t) }',0,false,true],
+    [head+'bxor(max(b-a,0),t) }',0,false,true],
+    [head+'let s=a-b; bxor(s,bxor(max(0,s),t)) }',0,false,false],
+    [head+'bxor(max(0,a-(b+1)),t) }',0,false,false],
+    [head+'bxor(max(0,(a-1)-b),t) }',0,false,false],
+    [head+offset+'bit(n,31) }',0,true,false],
+    [head+offset+'bit(n,8388608) }',0,false,false],
+    [head+offset+'bxor(bit(n,31),n) }',0,false,false],
+  ]
+  let pixels = 0
+  for (const [source,columns,bias,saturate] of cases) {
+    const file = program(source)
+    const scalar = await build(file,['--batch'])
+    const vector = await build(file,['--batch','--simd'])
+    if (process.env.KERN_WABT) {
+      const wat = run('wasm2wat',[dir+'/test.wasm'])
+      const body = wat.slice(wat.lastIndexOf('(func (;'))
+      assert.equal(body.match(/v128\.load\b/g)?.length ?? 0,columns,source)
+      assert.equal(body.includes('i32x4.shl'),bias,source)
+      assert.equal(body.includes('i16x8.sub_sat_u'),saturate,source)
+    }
+    const { memory, render } = vector.instance.exports
+    memory.grow(2)
+    const words = new Uint32Array(memory.buffer)
+    const poison = 0x71358bac
+    const shapes = [[3,8],[4,7],[4,8],[5,8],[6,9],[7,10],[32,8],[9,65],[13,17]]
+    if (columns) shapes.push([2047,8],[2048,8],[2049,8],[4095,9],[4096,8],[4097,9],[1024,48])
+    for (const [width,height] of shapes) {
+      for (const t of [-2147483648n,-1n,53n,2147483647n,1n<<32n]) {
+        const args = vector.arity === 5 ? [t,347n,1023n] : [t]
+        const end = width*height
+        words.fill(poison)
+        render(width,height,...args)
+        assert.ok(words.subarray(end).every(v=>v===poison))
+        assert.deepEqual(new Uint8ClampedArray(memory.buffer,0,end*4),
+                         scalar.render(width,height,...args), `${source} ${width}x${height} ${t}`)
+        pixels += end
+      }
+    }
+    words.fill(poison)
+    assert.throws(()=>render(1024,49,...Array(vector.arity-2).fill(1n)),WebAssembly.RuntimeError)
+    assert.ok(words.every(v=>v===poison))
+  }
+  console.log(`${pixels} pixels matched across column cache, mask and saturation boundaries`)
+}
+
 async function vectorBatches() {
   const args = [...target, '--batch', '--simd']
   let rows = 0
@@ -1686,6 +1740,7 @@ try {
   await libraries()
   await vectorBatches()
   await vectorFrames()
+  await columnFrames()
   await language()
   await boundaries()
   await preparedBatches()

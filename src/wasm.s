@@ -1361,10 +1361,18 @@ w_render:
     w_open
     cmp dword ptr [wr_count],0
     je 1f
-    wb 2,4,0x7f                  # x, y, destination, end of full groups
+    mov eax,2
+    cmp dword ptr [wr_saved],0
+    je 3f
+    inc eax
+3:  call w_byte
+    wb 4,0x7f                    # x, y, destination, end of full groups
     mov eax,[wr_count]
     call w_unsigned
     wb 0x7b
+    cmp dword ptr [wr_saved],0
+    je 2f
+    wb 5,0x7f                    # column cache cursors and bounds
     jmp 2f
 1:  wb 1,3,0x7f                  # x, y, destination
 2:  wb 0x20,0,0x45,0x20,1,0x45,0x72,0x04,0x40,0x0f,0x0b

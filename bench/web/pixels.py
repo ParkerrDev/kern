@@ -22,63 +22,84 @@ KERN = SDK / "ripples.kn"
 RUST = Path("bench/rust/examples/pixels.rs")
 PEERS = ("C", "C++", "Rust", "Zig", "AssemblyScript")
 NAMES = ("Kern SIMD", "Kern scalar", BASE, *PEERS)
-LABELS = [*NAMES, "Kern copy"]
+CONTROL = "Kern copy"
+LABELS = [*NAMES, CONTROL]
 WIDTH, HEIGHT, PASSES, LONG = 960, 400, 24, 120
+DIRECT = "56289ca"
+LOOP = SRC / "history" / DIRECT / "ripples-simd.wat"
+COLUMNS = OUT / "columns"
+SHAPES = {"scene": (960, 400), "odd": (1535, 250), "wide": (2400, 160)}
+CACHED = ("Kern SIMD", DIRECT, *PEERS, "Direct AS")
 
 
-def fingerprints():
+def fingerprints(columns=False):
     paths = [KERN, RUST, PREVIOUS, SRC / "bench.py", SRC / "build.py", SRC / "events.py",
              SRC / "footprint.py", SRC / "rows.py"]
     paths += [SRC / f"pixels.{ext}" for ext in ("py", "js", "c", "ts", "zig")]
+    if columns:
+        paths.extend((LOOP, RUST.with_name("columns.rs")))
+        paths.extend(SRC / f"columns.{ext}" for ext in ("c", "ts", "zig"))
     return {str(p): identity(p.read_bytes())["sha256"] for p in paths}
 
 
-def peers():
+def peers(directory, stem):
     for name, tool, mode in (("C", "clang", "c"), ("C++", "clang++", "c++")):
         for flag, ext in (("-S", "s"), ("-c", "o")):
             run(tool, "-x", mode, "--target=wasm32", "-ffreestanding", "-O3", "-msimd128", flag,
-                SRC / "pixels.c", "-o", HERE / f"{name}.{ext}")
-        link(HERE, name, ["frame"])
-    run("zig", "build-obj", SRC / "pixels.zig", "-target", "wasm32-freestanding", "-O", "ReleaseFast",
-        "-mcpu=baseline+simd128", "-fllvm", f"-femit-bin={HERE}/Zig.o", f"-femit-asm={HERE}/Zig.s")
-    link(HERE, "Zig", ["frame"])
-    run("asc", SRC / "pixels.ts", "--enable", "simd", "--optimize", "--noAssert", "--runtime", "stub",
-        "-o", HERE / "AssemblyScript.wasm")
-    run("rustc", "--edition=2024", "--crate-type=lib", f"--emit=obj={HERE}/Rust.o,asm={HERE}/Rust.s",
+                SRC / f"{stem}.c", "-o", directory / f"{name}.{ext}")
+        link(directory, name, ["frame"])
+    run("zig", "build-obj", SRC / f"{stem}.zig", "-target", "wasm32-freestanding", "-O", "ReleaseFast",
+        "-mcpu=baseline+simd128", "-fllvm", f"-femit-bin={directory}/Zig.o", f"-femit-asm={directory}/Zig.s")
+    link(directory, "Zig", ["frame"])
+    run("asc", SRC / f"{stem}.ts", "--enable", "simd", "--optimize", "--noAssert", "--runtime", "stub",
+        "-o", directory / "AssemblyScript.wasm")
+    run("rustc", "--edition=2024", "--crate-type=lib", f"--emit=obj={directory}/Rust.o,asm={directory}/Rust.s",
         "--target=wasm32-unknown-unknown", "-Copt-level=3", "-Ccodegen-units=1", "-Cpanic=abort",
-        "-Ctarget-feature=+simd128", "-Csymbol-mangling-version=v0", RUST)
-    symbols = run("llvm-nm", "--defined-only", "--extern-only", HERE / "Rust.o")
-    rust, = re.findall(r" T (_RNvC\w+_6pixels5frame(?:B\w+)?)$", symbols, re.M)
-    link(HERE, "Rust", [rust])
+        "-Ctarget-feature=+simd128", "-Csymbol-mangling-version=v0", RUST.with_name(stem+".rs"))
+    symbols = run("llvm-nm", "--defined-only", "--extern-only", directory / "Rust.o")
+    rust, = re.findall(rf" T (_RNvC\w+_{len(stem)}{stem}5frame(?:B\w+)?)$", symbols, re.M)
+    link(directory, "Rust", [rust])
     return rust
 
 
-def build():
-    HERE.mkdir(exist_ok=True, parents=True)
+def build(columns=False):
+    directory = COLUMNS if columns else HERE
+    names = CACHED if columns else NAMES
+    directory.mkdir(exist_ok=True, parents=True)
     versions = {tool: run(tool, "--version").splitlines()[0] for tool in
                 ("clang", "clang++", "rustc", "wasm-ld", "wasm2wat", "asc", "node")}
     versions["zig"] = run("zig", "version")
-    rust = peers()
-    run("wat2wasm", PREVIOUS, "-o", HERE / f"{BASE}.wasm")
-    for name, args in (("Kern scalar", ()), ("Kern SIMD", ("--simd",))):
-        run("./kern", "build", KERN, "--target", "wasm32", "--batch", *args, "-o", HERE / f"{name}.wasm")
+    rust = peers(directory, "columns" if columns else "pixels")
+    if columns:
+        run("wat2wasm", LOOP, "-o", directory / f"{DIRECT}.wasm")
+        run("./kern", "build", KERN, "--target", "wasm32", "--batch", "--simd", "-o", directory / "Kern SIMD.wasm")
+        run("asc", SRC / "pixels.ts", "--enable", "simd", "--optimize", "--noAssert", "--runtime", "stub",
+            "-o", directory / "Direct AS.wasm")
+    else:
+        run("wat2wasm", PREVIOUS, "-o", directory / f"{BASE}.wasm")
+        run("wat2wasm", LOOP, "-o", directory / "Kern SIMD.wasm")
+        run("./kern", "build", KERN, "--target", "wasm32", "--batch", "-o", directory / "Kern scalar.wasm")
     modules, files = {}, {}
-    for name in NAMES:
-        path = HERE / f"{name}.wasm"
+    for name in names:
+        path = directory / f"{name}.wasm"
         run("wasm-validate", path)
         wat = run("wasm2wat", path)
         path.with_suffix(".wat").write_text(wat + "\n")
         path.with_suffix(".dis").write_text(run("wasm-objdump", "-d", path) + "\n")
         functions = bodies(wat)
-        if (name == "Kern SIMD" or name in PEERS) != any("i32x4.mul" in f for f in functions):
+        if (name not in (BASE, "Kern scalar")) != any("i32x4.mul" in f for f in functions):
             raise ValueError(f"Review packed frame loop in {name}")
+        if columns and name in ("Kern SIMD", *PEERS):
+            if not re.search(r"\bv128\.load\b", wat) or "i16x8.sub_sat_u" not in wat:
+                raise ValueError(f"Missing column reuse or saturated subtraction in {name}")
         data = path.read_bytes()
         modules[name] = dict(**identity(data), functions=len(functions),
                              optimized=instructions(path, len(functions), True),
                              no_inlining=instructions(path, len(functions), False))
         files[name] = base64.b64encode(data).decode()
-    files["Kern copy"] = files["Kern SIMD"]
-    return modules, versions, dict(files=files, labels=LABELS, rust=rust, peers=PEERS, rounds=ROUNDS,
+    files[CONTROL] = files["Kern SIMD"]
+    others = (*PEERS, "Direct AS") if columns else PEERS
+    return modules, versions, dict(files=files, labels=[*names, CONTROL], rust=rust, peers=others, rounds=ROUNDS,
                                    width=WIDTH, height=HEIGHT, passes=PASSES)
 
 
@@ -88,26 +109,33 @@ def main():
     cli.add_argument("--reverse", action="store_true")
     cli.add_argument("--build", action="store_true")
     cli.add_argument("--long", action="store_true", help="time five times as many frames per block")
+    cli.add_argument("--columns", choices=SHAPES, help="compare the current compiler with hand-cached loops")
     args = cli.parse_args()
-    modules, versions, inputs = build()
     if args.build:
+        build()
+        build(True)
         return
+    modules, versions, inputs = build(bool(args.columns))
     if args.cpu not in os.sched_getaffinity(0):
         cli.error("Supply an available --cpu")
     sys.path.insert(0, str(Path.cwd()))
     from evaluation.observe import Capture
     from evaluation.observe.report import audit
     side = "reverse" if args.reverse else "forward"
-    if args.long:
+    if args.columns:
+        width, height = SHAPES[args.columns]
+        inputs.update(width=width, height=height, passes=LONG)
+        side = args.columns + "-" + side
+    elif args.long:
         inputs["passes"] = LONG
         side = "long-" + side
-    path = HERE / f"{side}.json"
+    path = (COLUMNS if args.columns else HERE) / f"{side}.json"
     inputs["reverse"] = args.reverse
     log = path.with_suffix(".host.json")
     results = {}
     with Capture(log, exclude=[args.cpu]) as session:
         os.sched_setaffinity(0, [args.cpu])
-        with session.trial("web", "pixels", int(args.reverse)):
+        with session.trial("web", args.columns or "pixels", int(args.reverse)):
             for name in (ENGINES[::-1] if args.reverse else ENGINES):
                 results[name] = measure(name, inputs, "pixels.js")
                 samples = results[name]["samples"]
@@ -117,7 +145,7 @@ def main():
     conditions.update(observer=host["observer"]["affinity"], profile=host["initial"]["profile"],
                       ac=host["initial"]["ac"])
     data = dict(modules=modules, versions=versions, reverse=args.reverse, affinity=[args.cpu],
-                conditions=conditions, sources=fingerprints(), engines=results)
+                conditions=conditions, sources=fingerprints(bool(args.columns)), engines=results)
     path.write_text(json.dumps(data, separators=(",", ":")) + "\n")
 
 

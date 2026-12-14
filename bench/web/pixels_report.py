@@ -6,6 +6,7 @@ from counter_memory import identity
 from events_report import check_runs, check_sdk, paired
 from normalize_report import read
 from pixels import BASE, HEIGHT, HERE, LABELS, LONG, NAMES, PASSES, PEERS, WIDTH, fingerprints
+from pixels import CACHED, COLUMNS, CONTROL, DIRECT, SHAPES
 
 
 def validate(rebuilt):
@@ -13,6 +14,9 @@ def validate(rebuilt):
     for prefix, size in (("", PASSES), ("long-", LONG)):
         runs = [read(f"pixels-{prefix}{side}.json") for side in ("forward", "reverse")]
         files = fingerprints()
+        # Both runs used the original direct loop and its original set of untimed probes.
+        files["bench/web/pixels.py"] = "886bafb98cf6fb71e7e1609fa8ebfbc908fda15dc04f67734a30f226375ad6d9"
+        files["bench/web/pixels.js"] = "8d0ce2c0c6207d77800d94fb3681c0be586214f529930f723c6b3e02cf26823c"
         if not prefix:
             # The short run preceded the addition of the --long option.
             files["bench/web/pixels.py"] = "dfa790c0996bace700b94b4ae0e9d814f0c5a3105a50af13ae15e82b2dc2540c"
@@ -24,17 +28,78 @@ def validate(rebuilt):
                 if (engine["width"], engine["height"], engine["passes"]) != (WIDTH, HEIGHT, size):
                     raise ValueError("Unexpected frame geometry or timing window")
         studies[size] = runs
-    if tuple(modules) != NAMES or modules["C"] != modules["C++"]:
-        raise ValueError("Unexpected frame modules or unequal controls")
-    check_sdk(modules["Kern SIMD"], "ripples-simd.wasm")
+    check_code(modules, NAMES, HERE, rebuilt)
     check_sdk(modules["Kern scalar"], "ripples.wasm")
+    return studies
+
+
+def check_code(modules, names, directory, rebuilt):
+    if tuple(modules) != names or modules["C"] != modules["C++"]:
+        raise ValueError("Unexpected frame modules or unequal controls")
     for name, row in modules.items():
         if not re.fullmatch("[a-f0-9]{64}", row["sha256"]) or any(
                 type(row[k]) is not int or row[k] < 1 for k in ("bytes", "functions", "optimized", "no_inlining")):
             raise ValueError(f"Invalid frame build identity for {name}")
-        if rebuilt and identity((HERE / f"{name}.wasm").read_bytes()) != {k: row[k] for k in ("bytes", "sha256")}:
+        if rebuilt and identity((directory / f"{name}.wasm").read_bytes()) != {k: row[k] for k in ("bytes", "sha256")}:
             raise ValueError(f"Rebuilt frame module differs for {name}")
-    return studies
+
+
+def columns(table, runtimes, previous, rebuilt):
+    rows, paired_rows, spreads = [], [], []
+    risks = set()
+    reference = None
+    labels = [*CACHED, CONTROL]
+    for shape, (width, height) in SHAPES.items():
+        runs = [read(f"columns-{shape}-{side}.json") for side in ("forward", "reverse")]
+        if reference is None:
+            reference = runs[0]
+        modules = reference["modules"]
+        check_runs(runs, labels, width*height, reference, modules, fingerprints(True))
+        for run in runs:
+            risks.update(run["conditions"]["risks"])
+            for engine in run["engines"].values():
+                if (engine["width"], engine["height"], engine["passes"]) != (width, height, LONG):
+                    raise ValueError(f"Incorrect column benchmark geometry for {shape}")
+        for key, title in runtimes.items():
+            samples = {name: [v for run in runs for v in run["engines"][key]["samples"][name]] for name in labels}
+            ms = {name: median(values)/LONG for name, values in samples.items()}
+            best = min(ms[name] for name in (*PEERS, "Direct AS"))
+            result = "lower" if ms["Kern SIMD"] < best else "higher" if ms["Kern SIMD"] > best else "tied"
+            label = [f"{width} × {height}", title]
+            rows.append([*label, *(f"{ms[name]:.4f}" for name in labels), result])
+            paired_rows.append([*label, *(paired(samples, "Kern SIMD", name) for name in labels[1:])])
+            peers = [name for name in (*PEERS, "Direct AS") if ms[name] == best]
+            spread = []
+            for name in ("Kern SIMD", peers[0]):
+                values = sorted(samples[name])
+                spread.append(f"{median(values[:11])/LONG:.4f} to {median(values[11:])/LONG:.4f}")
+            spreads.append([*label, ", ".join(peers), *spread])
+    if modules[DIRECT] != previous["Kern SIMD"] or modules["Direct AS"] != previous["AssemblyScript"]:
+        raise ValueError("Unmatched direct frame controls")
+    check_code(modules, CACHED, COLUMNS, rebuilt)
+    check_sdk(modules["Kern SIMD"], "ripples-simd.wasm")
+    sizes = [[name, r["bytes"], r["functions"], r["optimized"], r["no_inlining"]]
+             for name, r in modules.items()]
+    engines = ", ".join(title+" "+reference["engines"][key]["version"] for key, title in runtimes.items())
+    return [
+        "## Column reuse results",
+        f"Median milliseconds per frame on {engines}. Lower is faster. Each cell uses 11 blocks of {LONG} "
+        "frames in each of two orders, after three warmup blocks per order. The comparison uses unrounded "
+        "medians. Direct AS and 56289ca keep the previous loops. The copy loads identical Kern bytes. "
+        "C and C++ also share identical bytes.",
+        table(["Size", "Engine", *labels, "Kern SIMD vs fastest peer"], rows),
+        "### Paired column blocks",
+        "Counts of blocks where Kern SIMD was faster, tied or slower in the same round.",
+        table(["Size", "Engine", *labels[1:]], paired_rows),
+        "### Variation across blocks",
+        "The ranges cover the middle half of each sample, using the medians of the lower and upper 11 blocks. "
+        "For tied medians the range uses the first listed peer. These ranges are descriptive.",
+        table(["Size", "Engine", "Lowest peer median", "Kern SIMD (ms)", "Peer (ms)"], spreads),
+        "### Column code sizes",
+        "V8 instruction bytes cover the entire module, including Kern's scalar and map exports.",
+        table(["Build", "Wasm bytes", "Functions", "V8 bytes", "No inlining"], sizes),
+        f"Host flags include {', '.join(sorted(risks)) or 'none'}. These observations lack independent acceptance.",
+    ]
 
 
 def tables(table, runtimes, rebuilt):
@@ -55,7 +120,9 @@ def tables(table, runtimes, rebuilt):
     sizes = [[name, r["bytes"], r["functions"], r["optimized"], r["no_inlining"]]
              for name, r in reference["modules"].items()]
     return [
+        *columns(table, runtimes, reference["modules"], rebuilt),
         "## Packed pixel results",
+        "This earlier comparison used the direct renderer from `56289ca`.",
         f"Median milliseconds per {WIDTH} × {HEIGHT} frame on {versions}. Lower is faster. "
         "Each window pools 11 blocks from each order after three warmups per order. The last column compares "
         "unrounded medians. The copy uses identical Kern bytes in a separate instance. C and C++ also match byte for byte.",

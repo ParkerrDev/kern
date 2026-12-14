@@ -361,4 +361,51 @@ theorem pixelGroup (pages width height x y : Nat)
   rw [Nat.mul_one] at low
   omega
 
+/- A row in the rendered prefix precedes the cache. The final rows
+   can be overwritten in order once the cache is no longer read. -/
+theorem columnCache (pages width height x y saved index : Nat)
+    (pageLimit : pages ≤ 32767) (fits : width * height ≤ pages * 16384)
+    (active : y < height - saved) (slot : index < saved) (full : x + 4 ≤ width) :
+    let base := (height - saved) * width
+    let start := (height - saved + index) * width
+    4 * ((y + 1) * width) ≤ 4 * base ∧
+    base ≤ start ∧
+    4 * (start + x) + 16 ≤ 4 * (start + width) ∧
+    4 * (start + width) ≤ pages * 65536 ∧ pages * 65536 < 2^31 := by
+  have prefixEnd := Nat.mul_le_mul_right width active
+  rw [Nat.succ_eq_add_one] at prefixEnd
+  have first := Nat.mul_le_mul_right width (Nat.le_add_right (height - saved) index)
+  have last := Nat.mul_le_mul_right width
+    (show height - saved + index + 1 ≤ height by omega)
+  rw [Nat.add_mul, Nat.one_mul, Nat.mul_comm height width] at last
+  dsimp
+  omega
+
+/- Each 32-bit word holds a u16 value in its low half and zero in
+   its high half. Saturating subtraction on the two halves equals
+   a signed subtraction followed by a clamp to zero. -/
+theorem saturatedHalves (a b : Nat) (ha : a < 65536) (hb : b < 65536) :
+    ((a % 65536 - b % 65536 + 65536 * (a / 65536 - b / 65536) : Nat) : Int) =
+      max 0 ((a : Int) - b) := by
+  omega
+
+/- Model each vector addition modulo 2^32. Moving an offset to the
+   row before a logical shift preserves the bits selected by mask. -/
+theorem maskedOffset (x y t k mask : Nat) (shift : k < 32)
+    (kept : mask < 2^(32-k)) :
+    (((((x + y) % 2^32) >>> k) + t) % 2^32 &&& mask) =
+    ((((x + ((y + (t * 2^k) % 2^32) % 2^32)) % 2^32) >>> k) &&& mask) := by
+  have factor : 2^32 = 2^k * 2^(32-k) := by
+    rw [← Nat.pow_add, Nat.add_sub_of_le (by omega : k ≤ 32)]
+  have div : 2^(32-k) ∣ 2^32 := ⟨2^k, by rw [Nat.mul_comm, ← factor]⟩
+  have low (n : Nat) : n &&& mask = (n % 2^(32-k)) &&& mask := by
+    have eq := Nat.and_mod_two_pow (a := n) (b := mask) (n := 32-k)
+    rw [Nat.mod_eq_of_lt kept, Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt Nat.and_le_right kept)] at eq
+    exact eq
+  have quotient (n : Nat) : ((n % 2^32) >>> k) = (n / 2^k) % 2^(32-k) := by
+    rw [Nat.shiftRight_eq_div_pow, factor, Nat.mod_mul_right_div_self]
+  rw [Nat.add_mod_mod, ← Nat.add_assoc, Nat.add_mod_mod, quotient, quotient,
+      Nat.add_mul_div_right _ _ (Nat.two_pow_pos k)]
+  rw [low, Nat.mod_mod_of_dvd _ div, Nat.mod_add_mod]
+
 end WasmChunks

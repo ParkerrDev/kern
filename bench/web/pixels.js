@@ -2,21 +2,22 @@
 // Time the entry call and the frame computation. Check every pixel outside it.
 async function measure({files,labels,peers,rust,width,height,passes,rounds,reverse}) {
   const count = width*height
-  if (count !== 384000) throw Error('Unexpected frame capacity')
+  const capacity = 384000
+  if (count > capacity) throw Error('Unexpected frame capacity')
   const runners = new Map()
   for (const [name,raw] of Object.entries(files)) {
     const module = new WebAssembly.Module(Uint8Array.from(atob(raw), c=>c.charCodeAt(0)))
     if (WebAssembly.Module.imports(module).length) throw Error('Unexpected host dependency')
     const api = new WebAssembly.Instance(module).exports
     const peer = peers.includes(name)
-    const previous = api.memory.grow(Math.ceil(count*4/65536) - (peer ? 0 : 1))
+    const previous = api.memory.grow(Math.ceil(capacity*4/65536) - (peer ? 0 : 1))
     const base = peer ? previous*65536 : 0
-    const output = new Uint32Array(api.memory.buffer,base,count)
+    const output = new Uint32Array(api.memory.buffer,base,capacity)
     const frame = name === 'Rust' ? api[rust] : api.frame
     const run = peer ? (w,h,x,y,t)=>frame(base,w,h,x,y,t) : api.render
     runners.set(name,{output,run,peer})
   }
-  const expected = new Uint32Array(count)
+  const expected = new Uint32Array(capacity)
   function reference(w,h,x0,y0,t) {
     const clamp = v=>Math.max(0,Math.min(1023,Number(v)))
     const cx = clamp(x0), cy = clamp(y0), phase = clamp(t)
@@ -33,7 +34,7 @@ async function measure({files,labels,peers,rust,width,height,passes,rounds,rever
     }
   }
   function check(name,output) {
-    for (let i=0;i<count;i++) {
+    for (let i=0;i<capacity;i++) {
       if (output[i] !== expected[i]) throw Error(name+' wrong pixel '+i+': '+output[i]+' vs '+expected[i])
     }
   }
@@ -42,6 +43,8 @@ async function measure({files,labels,peers,rust,width,height,passes,rounds,rever
   for (const [w,h,x,y,t] of [
     [0,7,0n,0n,0n], [1,1,1n,1n,1n], [2,1051,-1n,500n,1024n],
     [3,16,0n,99n,2n], [4,7,4n,5n,6n], [1025,91,1023n,0n,1023n],
+    [4,8,1n,2n,3n], [7,9,11n,3n,0n], [2048,8,1n,2n,3n], [2049,8,1n,2n,3n],
+    [1535,250,500n,500n,511n], [2400,160,1033n,45n,600n],
     [958,400,170n,130n,333n], [959,400,-(1n<<63n),(1n<<63n)-1n,1n<<48n],
   ]) {
     reference(w,h,x,y,t)

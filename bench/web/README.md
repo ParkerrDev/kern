@@ -2,7 +2,9 @@
 
 [Build a module](../../docs/web.md) · [Run the shader](https://parkerrdev.github.io/kern/web/) · [Inspect all samples](samples.json)
 
-The [SIMD renderer](#packed-pixel-results) computed a 960 × 400 frame in 0.400 to 0.542 ms across four runtimes in the longer test. That was **5.5 to 8.6 times as fast** as the previous SIMD build, which rendered one pixel at a time. Kern had the lowest median in Node and Chromium. AssemblyScript led in Firefox and WebKit. This test excludes display.
+The [SIMD renderer](#column-reuse-results) computed the 960 × 400 demo in **0.229 to 0.267 ms** across four runtimes. Reusing two horizontal distances made the demo 1.69 to 1.95 times as fast as the previous compiler. The new version led in Node and Chromium and tied the fastest peers in Firefox and WebKit. AssemblyScript led on wider frames in the latter two browsers.
+
+The [previous SIMD renderer](#packed-pixel-results) computed a 960 × 400 frame in 0.400 to 0.542 ms across four runtimes in the longer test. That was **5.5 to 8.6 times as fast** as the previous SIMD build, which rendered one pixel at a time. Kern had the lowest median in Node and Chromium. AssemblyScript led in Firefox and WebKit. This test excludes display.
 
 The earlier shared-loop study used the **507-byte scalar module**, down from 517. It computed a 960 × 400 frame in a median of 1.67 to 1.92 ms across four runtimes, excluding display. Kern had the lowest median in Node, Chromium and Firefox. It tied Rust in WebKit. Zig recorded the lowest Firefox median for a single pixel.
 
@@ -12,7 +14,7 @@ The earlier shared-loop study used the **507-byte scalar module**, down from 517
 
 The [line ending converter](#conversion-study) uses 192 KiB of Wasm memory. Kern SIMD had a lower pooled median than the fastest peer in 12 of 16 cases and tied in four. C and Zig led the reverse Firefox binary run. [Longer controls](#longer-converter-controls) exposed regressions against the previous compiler on Chromium LF and Node dense input.
 
-The [offline SDK](../../docs/downloads/kern-web.zip) includes a 211-byte [color library](../../docs/web/colors.kn) with three named exports. The [rolling sum](#private-totals) keeps private state between calls. Its BigInt module is 363 bytes and its Number module is 430 bytes. The [22 Wasm files](#sdk-module-sizes) total 146,739 bytes. The 12 files at `a1c4c40` totaled 140,563 bytes. Combined [optimized machine code](#machine-code-in-the-sdk) grew from 460,532 to 481,620 bytes.
+The [offline SDK](../../docs/downloads/kern-web.zip) includes a 211-byte [color library](../../docs/web/colors.kn) with three named exports. The [rolling sum](#private-totals) keeps private state between calls. Its BigInt module is 363 bytes and its Number module is 430 bytes. The [22 Wasm files](#sdk-module-sizes) total 147,129 bytes. The 12 files at `a1c4c40` totaled 140,563 bytes. Combined [optimized machine code](#machine-code-in-the-sdk) grew from 460,532 to 483,160 bytes.
 
 ## How to read the results
 
@@ -21,7 +23,25 @@ The [offline SDK](../../docs/downloads/kern-web.zip) includes a 211-byte [color 
 - [Scalar samples](samples.json) cover seven functions. Kern emits the same normalized bytes as C, C++ and Rust for the range check, division by seven and the bit mask. All six languages agree byte for byte on division by seven. Treat timing differences between identical binaries as noise.
 - [Kern batches](batch.json) compare the scalar and SIMD exports on 524,289 rows, including one leftover row. [The runner](batch.mjs) alternates order, restores the input before each call and compares all outputs afterward. It keeps 31 blocks after six warmups. SIMD lowered the medians for clamp, between and mask. The median-of-three function rose from 0.938 to 0.959 ms. Each module grew. The host reported throttling in a run with only four observations. The [earlier run](history/69a8f35/batch.json) used modules without a packed renderer.
 
-## Four pixels per store
+## Reusing column values
+
+The [shader](../../docs/web/ripples.kn) computes two horizontal squared distances. Both depend on the column and the supplied center. In the previous Kern loop and the [original AssemblyScript loop](pixels.ts), WebKit's optimizing tier repeated both squares in every row. The [new pass](../../src/wasm_simd.s) separates expressions that depend on the row, the column or both. When one or two saved values replace more than two operations each on average, it temporarily stores them in the last rows of the frame. It finishes those rows with the direct loop. No memory growth or setup call is needed.
+
+The new [C and C++](columns.c), [Rust](../rust/examples/columns.rs), [Zig](columns.zig) and [AssemblyScript](columns.ts) loops use the same strategy. All five peers also move the phase into the first row term and use unsigned saturating subtraction for each ring. Each distance fits the low half of a 32-bit lane. The high halves stay zero. Optimized WebKit and V8 output includes `vpsubusw` and the cached path loads two vectors instead of repeating the squares. The Rust pilot started with the longer independent calculation. After the saturation change, the final Rust and C disassembly starts with the shift by 9. Kern starts with the longer path containing shifts by 8 and 13.
+
+The [harness](pixels.js) checks every pixel against a separate calculation. Timing includes the full call, temporary stores and final rows. A block repeats the same scene 120 times, changing the center and phase between blocks. The runner fills the destination before each block and verifies the last result, including unused capacity, after the clock stops. The [report](pixels_report.py) preserves each sample, checks identities against the previous study and ties the new binary to the SDK. The new SIMD file is 2,005 bytes, up from 1,615. The 507-byte scalar fallback is unchanged.
+
+| Frame | Purpose | Samples |
+| --- | --- | --- |
+| 960 × 400 | Published canvas, two saved rows | [Forward](columns-scene-forward.json) and [reverse](columns-scene-reverse.json) |
+| 1,535 × 250 | Three scalar pixels at the end of each row | [Forward](columns-odd-forward.json) and [reverse](columns-odd-reverse.json) |
+| 2,400 × 160 | Direct loop beyond the 16 KiB cache budget | [Forward](columns-wide-forward.json) and [reverse](columns-wide-reverse.json) |
+
+Kern improved on the previous build in all 12 comparisons. Against the lowest peer median, it led in six, tied in four and trailed in two. AssemblyScript was faster on wide frames by 0.0042 ms in Firefox and 0.0167 ms in WebKit. The identical Kern copy differed by 0.0083 ms in the same Firefox case. The [paired counts and spread](#paired-column-blocks) give context for those gaps. These measurements cover a single shader and machine. They omit compilation, canvas presentation, other architectures and other languages.
+
+Use `python3 bench/web/pixels.py --build` for both generations of frame code. Inspect `build/web-bench/columns/` for the new Wasm, WAT, disassembly, compiler assembly where available and V8 machine code. On a local WebKit build with disassembly enabled, `python3 bench/web/columns_webkit.py` captures the optimizing tier separately. Its diagnostic runs never enter the timing tables.
+
+## Four pixels per store at 56289ca
 
 The [frame test](pixels.js) calls each language's own loop on resident memory. It times 24 or 120 renders of one scene per block, changes the center and phase between blocks, and checks all 384,000 pixels after each block against a separate JavaScript calculation. Allocation, module loading, clearing, checking and drawing are outside the timer. Untimed cases include narrow rows, large coordinates, all four row remainders and uniforms outside the signed 32-bit range. C, C++, Rust, Zig and AssemblyScript have an explicit 384,000-pixel capacity. Kern checks against the current memory size. Peer output follows their initial memory. Kern starts at byte zero. All destinations are page-aligned.
 
@@ -405,7 +425,7 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 | normalize-chunks.wasm | 919 | 1126 | 207 | 541 | 702 |
 | paint-compact.wasm | 64395 | 63247 | -1148 | 19880 | 19738 |
 | paint.wasm | 64412 | 63264 | -1148 | 19893 | 19753 |
-| ripples-simd.wasm | 0 | 1615 | 1615 | 0 | 988 |
+| ripples-simd.wasm | 0 | 2005 | 2005 | 0 | 1087 |
 | ripples.wasm | 507 | 507 | 0 | 378 | 378 |
 | rolling-batch.wasm | 0 | 778 | 778 | 0 | 477 |
 | rolling-i32.wasm | 0 | 430 | 430 | 0 | 314 |
@@ -417,7 +437,7 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 | vectors-batch-simd.wasm | 0 | 788 | 788 | 0 | 473 |
 | vectors-batch.wasm | 0 | 458 | 458 | 0 | 309 |
 | vectors.wasm | 0 | 241 | 241 | 0 | 195 |
-| Total | 140563 | 146739 | 6176 | 46362 | 50875 |
+| Total | 140563 | 147129 | 6566 | 46362 | 50974 |
 
 ## Machine code in the SDK
 
@@ -435,7 +455,7 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | normalize-chunks.wasm | 7 | 9 | 2808 | 5136 | 2148 | 2904 |
 | paint-compact.wasm | 150 | 150 | 208852 | 208252 | 123044 | 121316 |
 | paint.wasm | 150 | 150 | 208924 | 208256 | 123044 | 121316 |
-| ripples-simd.wasm | 0 | 3 | 0 | 4180 | 0 | 3628 |
+| ripples-simd.wasm | 0 | 3 | 0 | 5720 | 0 | 5076 |
 | ripples.wasm | 3 | 3 | 1092 | 1092 | 1092 | 1092 |
 | rolling-batch.wasm | 0 | 9 | 0 | 3216 | 0 | 2108 |
 | rolling-i32.wasm | 0 | 6 | 0 | 1240 | 0 | 904 |
@@ -447,9 +467,85 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | vectors-batch-simd.wasm | 0 | 6 | 0 | 2140 | 0 | 1744 |
 | vectors-batch.wasm | 0 | 6 | 0 | 1260 | 0 | 848 |
 | vectors.wasm | 0 | 4 | 0 | 208 | 0 | 256 |
-| Total | 372 | 428 | 460532 | 481620 | 276488 | 287756 |
+| Total | 372 | 428 | 460532 | 483160 | 276488 | 289204 |
+
+## Column reuse results
+
+Median milliseconds per frame on Node v26.14.0, Chromium 159.0.8154.58, Firefox 162.0, WebKit 27.2. Lower is faster. Each cell uses 11 blocks of 120 frames in each of two orders, after three warmup blocks per order. The comparison uses unrounded medians. Direct AS and 56289ca keep the previous loops. The copy loads identical Kern bytes. C and C++ also share identical bytes.
+
+| Size | Engine | Kern SIMD | 56289ca | C | C++ | Rust | Zig | AssemblyScript | Direct AS | Kern copy | Kern SIMD vs fastest peer |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 960 × 400 | Node | 0.2301 | 0.3900 | 0.3606 | 0.3605 | 0.3603 | 0.3606 | 0.4256 | 0.6769 | 0.2294 | lower |
+| 960 × 400 | Chromium | 0.2292 | 0.3896 | 0.2800 | 0.2779 | 0.2892 | 0.2767 | 0.3183 | 0.5021 | 0.2292 | lower |
+| 960 × 400 | Firefox | 0.2333 | 0.3958 | 0.2833 | 0.2917 | 0.2417 | 0.2917 | 0.2333 | 0.3833 | 0.2333 | tied |
+| 960 × 400 | WebKit | 0.2667 | 0.5208 | 0.2667 | 0.2667 | 0.5083 | 0.3000 | 0.2667 | 0.5167 | 0.2667 | tied |
+| 1535 × 250 | Node | 0.2415 | 0.3944 | 0.3748 | 0.3768 | 0.3639 | 0.3690 | 0.4317 | 0.6911 | 0.2391 | lower |
+| 1535 × 250 | Chromium | 0.2467 | 0.4133 | 0.2979 | 0.2975 | 0.3071 | 0.2975 | 0.3417 | 0.5254 | 0.2458 | lower |
+| 1535 × 250 | Firefox | 0.2500 | 0.4083 | 0.3000 | 0.3000 | 0.2500 | 0.3000 | 0.2500 | 0.4083 | 0.2500 | tied |
+| 1535 × 250 | WebKit | 0.2833 | 0.5458 | 0.2833 | 0.2833 | 0.5250 | 0.3167 | 0.2833 | 0.5250 | 0.2833 | tied |
+| 2400 × 160 | Node | 0.3530 | 0.3890 | 0.5371 | 0.5367 | 0.5358 | 0.5367 | 0.5944 | 0.6755 | 0.3530 | lower |
+| 2400 × 160 | Chromium | 0.3533 | 0.3892 | 0.4392 | 0.4392 | 0.4400 | 0.4383 | 0.4650 | 0.4850 | 0.3533 | lower |
+| 2400 × 160 | Firefox | 0.3500 | 0.3917 | 0.3500 | 0.3500 | 0.3583 | 0.3500 | 0.3458 | 0.3833 | 0.3583 | higher |
+| 2400 × 160 | WebKit | 0.4333 | 0.5167 | 0.4292 | 0.4250 | 0.6667 | 0.4667 | 0.4167 | 0.5000 | 0.4292 | higher |
+
+### Paired column blocks
+
+Counts of blocks where Kern SIMD was faster, tied or slower in the same round.
+
+| Size | Engine | 56289ca | C | C++ | Rust | Zig | AssemblyScript | Direct AS | Kern copy |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 960 × 400 | Node | 22/0/0 | 22/0/0 | 22/0/0 | 22/0/0 | 22/0/0 | 22/0/0 | 22/0/0 | 8/0/14 |
+| 960 × 400 | Chromium | 22/0/0 | 22/0/0 | 22/0/0 | 22/0/0 | 22/0/0 | 22/0/0 | 22/0/0 | 14/3/5 |
+| 960 × 400 | Firefox | 22/0/0 | 22/0/0 | 21/0/1 | 11/9/2 | 21/0/1 | 10/9/3 | 22/0/0 | 6/10/6 |
+| 960 × 400 | WebKit | 22/0/0 | 10/8/4 | 9/8/5 | 22/0/0 | 20/0/2 | 10/8/4 | 22/0/0 | 9/7/6 |
+| 1535 × 250 | Node | 22/0/0 | 22/0/0 | 22/0/0 | 22/0/0 | 22/0/0 | 22/0/0 | 22/0/0 | 8/0/14 |
+| 1535 × 250 | Chromium | 22/0/0 | 22/0/0 | 22/0/0 | 22/0/0 | 22/0/0 | 22/0/0 | 22/0/0 | 11/0/11 |
+| 1535 × 250 | Firefox | 22/0/0 | 22/0/0 | 22/0/0 | 7/6/9 | 22/0/0 | 12/6/4 | 22/0/0 | 8/8/6 |
+| 1535 × 250 | WebKit | 22/0/0 | 10/9/3 | 11/6/5 | 22/0/0 | 21/0/1 | 9/9/4 | 22/0/0 | 10/9/3 |
+| 2400 × 160 | Node | 20/0/2 | 22/0/0 | 22/0/0 | 22/0/0 | 22/0/0 | 22/0/0 | 22/0/0 | 10/0/12 |
+| 2400 × 160 | Chromium | 21/0/1 | 22/0/0 | 22/0/0 | 22/0/0 | 22/0/0 | 22/0/0 | 22/0/0 | 11/2/9 |
+| 2400 × 160 | Firefox | 22/0/0 | 6/12/4 | 7/9/6 | 10/9/3 | 3/11/8 | 2/7/13 | 22/0/0 | 9/9/4 |
+| 2400 × 160 | WebKit | 22/0/0 | 2/13/7 | 4/8/10 | 22/0/0 | 22/0/0 | 0/2/20 | 22/0/0 | 0/18/4 |
+
+### Variation across blocks
+
+The ranges cover the middle half of each sample, using the medians of the lower and upper 11 blocks. For tied medians the range uses the first listed peer. These ranges are descriptive.
+
+| Size | Engine | Lowest peer median | Kern SIMD (ms) | Peer (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| 960 × 400 | Node | Rust | 0.2294 to 0.2403 | 0.3602 to 0.3614 |
+| 960 × 400 | Chromium | Zig | 0.2283 to 0.2300 | 0.2767 to 0.2850 |
+| 960 × 400 | Firefox | AssemblyScript | 0.2333 to 0.2333 | 0.2333 to 0.2417 |
+| 960 × 400 | WebKit | C, C++, AssemblyScript | 0.2667 to 0.2750 | 0.2667 to 0.2750 |
+| 1535 × 250 | Node | Rust | 0.2365 to 0.2458 | 0.3636 to 0.3729 |
+| 1535 × 250 | Chromium | C++, Zig | 0.2358 to 0.2517 | 0.2933 to 0.3100 |
+| 1535 × 250 | Firefox | Rust, AssemblyScript | 0.2417 to 0.2583 | 0.2417 to 0.2583 |
+| 1535 × 250 | WebKit | C, C++, AssemblyScript | 0.2750 to 0.2917 | 0.2833 to 0.3000 |
+| 2400 × 160 | Node | Rust | 0.3525 to 0.3566 | 0.5350 to 0.5416 |
+| 2400 × 160 | Chromium | Zig | 0.3533 to 0.3542 | 0.4383 to 0.4400 |
+| 2400 × 160 | Firefox | AssemblyScript | 0.3500 to 0.3583 | 0.3417 to 0.3500 |
+| 2400 × 160 | WebKit | AssemblyScript | 0.4250 to 0.4333 | 0.4167 to 0.4250 |
+
+### Column code sizes
+
+V8 instruction bytes cover the entire module, including Kern's scalar and map exports.
+
+| Build | Wasm bytes | Functions | V8 bytes | No inlining |
+| --- | ---: | ---: | ---: | ---: |
+| Kern SIMD | 2005 | 3 | 5720 | 5076 |
+| 56289ca | 1615 | 3 | 4180 | 3628 |
+| C | 2500 | 1 | 6816 | 6816 |
+| C++ | 2500 | 1 | 6816 | 6816 |
+| Rust | 2454 | 1 | 5468 | 5468 |
+| Zig | 2597 | 1 | 6708 | 6708 |
+| AssemblyScript | 1680 | 1 | 4484 | 4484 |
+| Direct AS | 903 | 1 | 1296 | 1296 |
+
+Host flags include cpu_pressure_over_5pct, cpu_throttle_counter_increased, gpu_throttle_observed, io_pressure_over_5pct. These observations lack independent acceptance.
 
 ## Packed pixel results
+
+This earlier comparison used the direct renderer from `56289ca`.
 
 Median milliseconds per 960 × 400 frame on Node v26.14.0, Chromium 159.0.8154.58, Firefox 162.0, WebKit 27.2. Lower is faster. Each window pools 11 blocks from each order after three warmups per order. The last column compares unrounded medians. The copy uses identical Kern bytes in a separate instance. C and C++ also match byte for byte.
 
@@ -1982,6 +2078,10 @@ node bench/web/check_carry.mjs --opt
 python3 bench/web/unroll.py --previous "$prior/kern" --cpu 27
 python3 bench/web/unroll.py --previous "$prior/kern" --cpu 27 --reverse
 python3 bench/web/pages.py --cpu 27
+for shape in scene odd wide; do
+  python3 bench/web/pixels.py --columns "$shape" --cpu 27
+  python3 bench/web/pixels.py --columns "$shape" --cpu 27 --reverse
+done
 python3 bench/web/pixels.py --cpu 27
 python3 bench/web/pixels.py --cpu 27 --reverse
 python3 bench/web/pixels.py --cpu 27 --long

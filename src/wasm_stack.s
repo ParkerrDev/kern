@@ -18,6 +18,8 @@
 .equ WR_MAX,64
 .equ WR_STAGE,72
 .equ WR_CODE,73
+.equ WR_BIAS,74
+.equ WR_INPUTS,75
 .equ WR_SLOT,76
 .equ WG_SIZE,80
 .bss

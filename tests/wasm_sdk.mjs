@@ -198,8 +198,8 @@ const view = shader.render(32, 16, 10, 8, 0)
 assert.equal(view.length, 2048)
 assert.equal(view[3], 255)
 const selected = await loadKern({scalar:await read('ripples.wasm'), simd:await read('ripples-simd.wasm')})
-for (const width of [1,4,33,1026,959]) {
-  const args = [width,113,17,213,1023]
+for (const [width,height] of [[1,113],[4,7],[4,8],[33,113],[1026,113],[959,113],[2048,8],[2049,8]]) {
+  const args = [width,height,17,213,1023]
   assert.deepEqual(selected.render(...args), shader.render(...args))
 }
 console.log('Verified', manifest.length, 'files, color, rolling and vector libraries, both paint profiles, shader and streaming examples.')

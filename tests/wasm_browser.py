@@ -506,8 +506,8 @@ def test_vector(page):
           const scalar = await loadKern('./ripples.wasm')
           const worker = await createKernWorker(shader.module)
           try {
-            for (const w of [957,958,959,960]) {
-              const args = [w,43,384,123,513]
+            for (const [w,h] of [[4,7],[4,8],[957,43],[958,43],[959,43],[960,43],[2048,8],[2049,8]]) {
+              const args = [w,h,384,123,513]
               const expected = scalar.render(...args)
               const actual = shader.render(...args)
               const other = await worker.render(...args)
