@@ -416,6 +416,7 @@ rune-test: kern-cross
 	lean -j1 -DwarningAsError=true proofs/Image.lean
 	lean -j1 -DwarningAsError=true proofs/Backdrop.lean
 	lean -j1 -DwarningAsError=true proofs/PaintCapacity.lean
+	lean -j1 -DwarningAsError=true proofs/MipChain.lean
 	python3 -B rune/test.py
 	lean -j1 -DwarningAsError=true proofs/Todo.lean
 

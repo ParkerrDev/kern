@@ -1,0 +1,108 @@
+  # Rune's first reduction uses the original straight-alpha bytes. Later
+  # levels have already been premultiplied in linear light.
+  proc box(src, dst, w, nw, nh) {
+    var y = 0;
+    while y < nh {
+      var p = src + y * w * 8;
+      var x = 0;
+      while x < nw {
+        let q = p + 4 * w;
+        let a = pixels[p + 3];
+        let b = pixels[p + 7];
+        let c = pixels[q + 3];
+        let d = pixels[q + 7];
+        let total = a + b + c + d;
+        let alpha = (total + 2) / 4;
+        let at = dst + 4 * (y * nw + x);
+        if alpha == 0 {
+          store32(pixels, at, 0);
+        } else {
+          pixels[at + 3] = alpha;
+          var k = 0;
+          while k < 3 {
+            let l = mip_linear16[pixels[p + k]];
+            let r = mip_linear16[pixels[p + k + 4]];
+            let u = mip_linear16[pixels[q + k]];
+            let v = mip_linear16[pixels[q + k + 4]];
+            var avg = (l + r + u + v + 2) / 4;
+            if src == 0 && total != 1020 {
+              avg = (l * a + r * b + u * c + v * d + 510) / 1020;
+            }
+            pixels[at + k] = encode16(avg, alpha);
+            k = k + 1;
+          }
+        }
+        x = x + 1;
+        p = p + 8;
+      }
+      y = y + 1;
+    }
+    return 0;
+  }
+
+  proc add_texel(at, src, weight: f32) {
+    let a = f32(pixels[at + 3]) / f32(255);
+    sums[3] = sums[3] + a * weight;
+    var k = 0;
+    while k < 3 {
+      var v = from_bits32(u64(mip_linear[pixels[at + k]]));
+      if src == 0 { v = v * a; }
+      sums[k] = sums[k] + v * weight;
+      k = k + 1;
+    }
+    return 0;
+  }
+
+  # Fractional pixel area includes the unmatched last row or column.
+  proc footprint(src, dst, w, h, x0: f32, x1: f32, y0: f32, y1: f32) {
+    var k = 0;
+    while k < 4 {
+      sums[k] = f32(0);
+      k = k + 1;
+    }
+    let right = smaller(w, ceiling(x1));
+    let bottom = smaller(h, ceiling(y1));
+    var sy = floor_index(y0);
+    while sy < bottom {
+      let dy = lower(f32(sy + 1), y1) - higher(f32(sy), y0);
+      var sx = floor_index(x0);
+      while sx < right {
+        let dx = lower(f32(sx + 1), x1) - higher(f32(sx), x0);
+        let at = src + 4 * (sy * w + sx);
+        if add_texel(at, src, dx * dy) != 0 { return 1; }
+        sx = sx + 1;
+      }
+      sy = sy + 1;
+    }
+    let area = (x1 - x0) * (y1 - y0);
+    let alpha = alpha_byte(sums[3] / area);
+    pixels[dst + 3] = alpha;
+    k = 0;
+    while k < 3 {
+      pixels[dst + k] = encode_float(sums[k] / area, alpha);
+      k = k + 1;
+    }
+    return 0;
+  }
+
+  proc reduce(src, dst, w, h, nw, nh) {
+    if w % 2 == 0 && h % 2 == 0 {
+      return box(src, dst, w, nw, nh);
+    }
+    var y = 0;
+    while y < nh {
+      let y0 = f32(y) * f32(h) / f32(nh);
+      let y1 = f32(y + 1) * f32(h) / f32(nh);
+      var x = 0;
+      while x < nw {
+        let x0 = f32(x) * f32(w) / f32(nw);
+        let x1 = f32(x + 1) * f32(w) / f32(nw);
+        if footprint(src, dst + 4 * (y * nw + x), w, h, x0, x1, y0, y1) != 0 {
+          return 1;
+        }
+        x = x + 1;
+      }
+      y = y + 1;
+    }
+    return 0;
+  }

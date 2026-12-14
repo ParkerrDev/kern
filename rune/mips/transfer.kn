@@ -1,0 +1,56 @@
+  # From rune-image/src/mips/srgb.rs. Each 16-code bin crosses at most
+  # one threshold. Verify that property when producing the transfer tables.
+  proc init_bins() {
+    var k = 0;
+    var bin = 0;
+    while bin < len(bins) {
+      while k < 254 && mip_up16[k] <= bin * 16 { k = k + 1; }
+      bins[bin] = k;
+      bin = bin + 1;
+    }
+    return 0;
+  }
+
+  proc encode16(linear, alpha) {
+    let v = smaller(linear, alpha * 257);
+    let k = bins[shr(v, 4)];
+    if v >= mip_up16[k] { return k + 1; }
+    return k;
+  }
+
+  proc encode_float(linear: f32, alpha) {
+    let v = lower(linear, f32(alpha) / f32(255));
+    let key = i64(to_bits(v));
+    var low = 0;
+    var high = len(mip_up);
+    while low < high {
+      let mid = (low + high) / 2;
+      if key < mip_up[mid] {
+        high = mid;
+      } else {
+        low = mid + 1;
+      }
+    }
+    return low;
+  }
+
+  proc premultiply(size) {
+    var i = 0;
+    while i < size {
+      let a = pixels[i + 3];
+      if a == 0 {
+        store32(pixels, i, 0);
+      } else {
+        if a != 255 {
+          var k = i;
+          while k < i + 3 {
+            let v = (mip_linear16[pixels[k]] * a + 127) / 255;
+            pixels[k] = encode16(v, a);
+            k = k + 1;
+          }
+        }
+      }
+      i = i + 4;
+    }
+    return 0;
+  }

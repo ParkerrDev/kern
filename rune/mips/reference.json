@@ -1,0 +1,2787 @@
+{
+  "revision": "6310d14246e7dc3955f74990ef5604388c18e086",
+  "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)",
+  "tables_sha256": "79b80c88cb084ec494532f4f0587e16c9d835e7f3cb24cca903c23791ac8b75d",
+  "cases": {
+    "single": {
+      "width": 1,
+      "height": 1,
+      "input_sha256": "aeb70d8d348dcc46c4443d5affa289688031b13e8a33a2a22eae27cd7c398e45",
+      "levels": [
+        {
+          "width": 1,
+          "height": 1,
+          "sha256": "874aa4faa6de1b6b7785891c104d9cfa1cc270794aaca575b48dab96c715a813"
+        }
+      ],
+      "selections": [
+        {
+          "filter": "linear",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            0,
+            0
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            0.125,
+            0
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            0.25,
+            0.125
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            -2.5,
+            0.0
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "NaN",
+            1.0
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "Infinity",
+            "-Infinity"
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            2,
+            2
+          ],
+          "limit": 3,
+          "level": 0,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 7,
+          "level": 0,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 0,
+          "level": 0,
+          "width": 1,
+          "height": 1
+        }
+      ]
+    },
+    "checker": {
+      "width": 2,
+      "height": 2,
+      "input_sha256": "f38d522927a4f3eebe2cc4647870653de12ad51f6937f0e49fb398a9324ec6d6",
+      "levels": [
+        {
+          "width": 2,
+          "height": 2,
+          "sha256": "f38d522927a4f3eebe2cc4647870653de12ad51f6937f0e49fb398a9324ec6d6"
+        },
+        {
+          "width": 1,
+          "height": 1,
+          "sha256": "c69cf2f983aca67a81aef4a583ae1e8d8530ef4b9bd5e07a3fe01f57172fea18"
+        }
+      ],
+      "selections": [
+        {
+          "filter": "linear",
+          "drawn": [
+            2,
+            2
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 2,
+          "height": 2
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            1.125,
+            1
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 2,
+          "height": 2
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            0.5,
+            0.25
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            -2.5,
+            0.0
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "NaN",
+            1.0
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "Infinity",
+            "-Infinity"
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 2,
+          "height": 2
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            4,
+            4
+          ],
+          "limit": 3,
+          "level": 0,
+          "width": 2,
+          "height": 2
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 2,
+          "height": 2
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 7,
+          "level": 0,
+          "width": 2,
+          "height": 2
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            2,
+            2
+          ],
+          "limit": 0,
+          "level": 1,
+          "width": 1,
+          "height": 1
+        }
+      ]
+    },
+    "hidden": {
+      "width": 2,
+      "height": 2,
+      "input_sha256": "28c7dd42ff86379abbe09955230fe55743923ae9ce8dbd47cbb848b5009bdcee",
+      "levels": [
+        {
+          "width": 2,
+          "height": 2,
+          "sha256": "b5815947f1c1f15b0becd8263eac79e272150b7e28e0a694a09b2952f12fe09f"
+        },
+        {
+          "width": 1,
+          "height": 1,
+          "sha256": "d6b33e347c7f0d63fa637788cf0615353351dc6f45dcccede7b6d8d6ddbf2bee"
+        }
+      ],
+      "selections": [
+        {
+          "filter": "linear",
+          "drawn": [
+            2,
+            2
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 2,
+          "height": 2
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            1.125,
+            1
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 2,
+          "height": 2
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            0.5,
+            0.25
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            -2.5,
+            0.0
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "NaN",
+            1.0
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "Infinity",
+            "-Infinity"
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 2,
+          "height": 2
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            4,
+            4
+          ],
+          "limit": 3,
+          "level": 0,
+          "width": 2,
+          "height": 2
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 2,
+          "height": 2
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 7,
+          "level": 0,
+          "width": 2,
+          "height": 2
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            2,
+            2
+          ],
+          "limit": 0,
+          "level": 1,
+          "width": 1,
+          "height": 1
+        }
+      ]
+    },
+    "edge": {
+      "width": 3,
+      "height": 1,
+      "input_sha256": "66843ae5761077ba7eed93ef8377e8c050533757c00dcb37bf6e1d3e0f74868d",
+      "levels": [
+        {
+          "width": 3,
+          "height": 1,
+          "sha256": "66843ae5761077ba7eed93ef8377e8c050533757c00dcb37bf6e1d3e0f74868d"
+        },
+        {
+          "width": 1,
+          "height": 1,
+          "sha256": "a0b5b5f946347615e08d9161fd1177c10bb2afd12e3900970a698164068f5ade"
+        }
+      ],
+      "selections": [
+        {
+          "filter": "linear",
+          "drawn": [
+            3,
+            1
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 3,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            1,
+            0
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            1.125,
+            0
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 3,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            0.75,
+            0.125
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            -2.5,
+            0.0
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "NaN",
+            1.0
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "Infinity",
+            "-Infinity"
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 3,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            6,
+            2
+          ],
+          "limit": 3,
+          "level": 0,
+          "width": 3,
+          "height": 1
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 3,
+          "height": 1
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 7,
+          "level": 0,
+          "width": 3,
+          "height": 1
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            3,
+            1
+          ],
+          "limit": 0,
+          "level": 1,
+          "width": 1,
+          "height": 1
+        }
+      ]
+    },
+    "clear": {
+      "width": 7,
+      "height": 5,
+      "input_sha256": "38a0deecabf851473a94fc0c8f2e754b3e85f630c92d4bc347ebc29849995808",
+      "levels": [
+        {
+          "width": 7,
+          "height": 5,
+          "sha256": "24045c10c12a89f4c11e3b88ea34558fcdf926a8c1008cd08cc33bc71407c774"
+        },
+        {
+          "width": 3,
+          "height": 2,
+          "sha256": "9d908ecfb6b256def8b49a7c504e6c889c4b0e41fe6ce3e01863dd7b61a20aa0"
+        },
+        {
+          "width": 1,
+          "height": 1,
+          "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+        }
+      ],
+      "selections": [
+        {
+          "filter": "linear",
+          "drawn": [
+            7,
+            5
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 7,
+          "height": 5
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            3,
+            2
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 3,
+          "height": 2
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            3.125,
+            2
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 7,
+          "height": 5
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            1.75,
+            0.625
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 3,
+          "height": 2
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            -2.5,
+            0.0
+          ],
+          "limit": 8192,
+          "level": 2,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "NaN",
+            1.0
+          ],
+          "limit": 8192,
+          "level": 2,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "Infinity",
+            "-Infinity"
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 7,
+          "height": 5
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            14,
+            10
+          ],
+          "limit": 3,
+          "level": 1,
+          "width": 3,
+          "height": 2
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 7,
+          "height": 5
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 7,
+          "level": 0,
+          "width": 7,
+          "height": 5
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            7,
+            5
+          ],
+          "limit": 0,
+          "level": 2,
+          "width": 1,
+          "height": 1
+        }
+      ]
+    },
+    "faint": {
+      "width": 8,
+      "height": 8,
+      "input_sha256": "5fa5c648577ff5770d3d994f0e26000d846e47e6aa3b65d2fe659557c015d9bb",
+      "levels": [
+        {
+          "width": 8,
+          "height": 8,
+          "sha256": "33623093e3cfe983faa6fb8d763b62bd97e356f58da4d3ee5738c2f0004f6f27"
+        },
+        {
+          "width": 4,
+          "height": 4,
+          "sha256": "16b8fed1e5e1f412a74a5cd3f2d517bcbb74e2597dbfc633713e3c9ff0e212ab"
+        },
+        {
+          "width": 2,
+          "height": 2,
+          "sha256": "b51acbc4046a9ced72bffca0e440fc95e2ff62844c6857b4967a0edf8e9cac8d"
+        },
+        {
+          "width": 1,
+          "height": 1,
+          "sha256": "cfa3aee76201470cb4b02ee2854135131a2c781a118399b76ff53139afbf42dc"
+        }
+      ],
+      "selections": [
+        {
+          "filter": "linear",
+          "drawn": [
+            8,
+            8
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 8,
+          "height": 8
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            4,
+            4
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 4,
+          "height": 4
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            4.125,
+            4
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 8,
+          "height": 8
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            2.0,
+            1.0
+          ],
+          "limit": 8192,
+          "level": 2,
+          "width": 2,
+          "height": 2
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            -2.5,
+            0.0
+          ],
+          "limit": 8192,
+          "level": 3,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "NaN",
+            1.0
+          ],
+          "limit": 8192,
+          "level": 3,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "Infinity",
+            "-Infinity"
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 8,
+          "height": 8
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            16,
+            16
+          ],
+          "limit": 3,
+          "level": 2,
+          "width": 2,
+          "height": 2
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 8,
+          "height": 8
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 7,
+          "level": 1,
+          "width": 4,
+          "height": 4
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            8,
+            8
+          ],
+          "limit": 0,
+          "level": 3,
+          "width": 1,
+          "height": 1
+        }
+      ]
+    },
+    "translucent": {
+      "width": 17,
+      "height": 9,
+      "input_sha256": "7a3c4f9db5856d96c7293b448d684604a9c5d05f6eedf572c68ed7309387c398",
+      "levels": [
+        {
+          "width": 17,
+          "height": 9,
+          "sha256": "9993f1dfe8ac6dfa8055a206de639f88398e53a772199ab09ad07defbc94f52c"
+        },
+        {
+          "width": 8,
+          "height": 4,
+          "sha256": "e2424d8afbc500647e56369fb20c086cee74d87d257678236b74c06d2deb8d93"
+        },
+        {
+          "width": 4,
+          "height": 2,
+          "sha256": "bba4cf2823e5c4ca13d1bace1434b189f531f079a2123d57bc115fb06a407cc4"
+        },
+        {
+          "width": 2,
+          "height": 1,
+          "sha256": "17140bd2fbe4e2a46fb55c8c581468cc007b62caf42f4e59f4fa171f4eebdf78"
+        },
+        {
+          "width": 1,
+          "height": 1,
+          "sha256": "3746abfcd6e0cb893c3d40d15f80031185fe4454ed555359bd4afb477f423483"
+        }
+      ],
+      "selections": [
+        {
+          "filter": "linear",
+          "drawn": [
+            17,
+            9
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 17,
+          "height": 9
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            8,
+            4
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 8,
+          "height": 4
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            8.125,
+            4
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 17,
+          "height": 9
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            4.25,
+            1.125
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 8,
+          "height": 4
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            -2.5,
+            0.0
+          ],
+          "limit": 8192,
+          "level": 4,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "NaN",
+            1.0
+          ],
+          "limit": 8192,
+          "level": 4,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "Infinity",
+            "-Infinity"
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 17,
+          "height": 9
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            34,
+            18
+          ],
+          "limit": 3,
+          "level": 3,
+          "width": 2,
+          "height": 1
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 17,
+          "height": 9
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 7,
+          "level": 2,
+          "width": 4,
+          "height": 2
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            17,
+            9
+          ],
+          "limit": 0,
+          "level": 4,
+          "width": 1,
+          "height": 1
+        }
+      ]
+    },
+    "almost": {
+      "width": 6,
+      "height": 4,
+      "input_sha256": "38adc23ca746fa55a9f577bbbbf02a48cf8607a42c0c698cd3ba7aaf8ef7badc",
+      "levels": [
+        {
+          "width": 6,
+          "height": 4,
+          "sha256": "38adc23ca746fa55a9f577bbbbf02a48cf8607a42c0c698cd3ba7aaf8ef7badc"
+        },
+        {
+          "width": 3,
+          "height": 2,
+          "sha256": "512bd301c15b0af9c2b3496bdf193b43109ddf2fbbba9e6589abe4dfafd74259"
+        },
+        {
+          "width": 1,
+          "height": 1,
+          "sha256": "1d16bc1f603a1c71d6a4912b1b6692a9cf19c37c98d62a9ecbabecfc6226abdc"
+        }
+      ],
+      "selections": [
+        {
+          "filter": "linear",
+          "drawn": [
+            6,
+            4
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 6,
+          "height": 4
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            3,
+            2
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 3,
+          "height": 2
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            3.125,
+            2
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 6,
+          "height": 4
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            1.5,
+            0.5
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 3,
+          "height": 2
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            -2.5,
+            0.0
+          ],
+          "limit": 8192,
+          "level": 2,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "NaN",
+            1.0
+          ],
+          "limit": 8192,
+          "level": 2,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "Infinity",
+            "-Infinity"
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 6,
+          "height": 4
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            12,
+            8
+          ],
+          "limit": 3,
+          "level": 1,
+          "width": 3,
+          "height": 2
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 6,
+          "height": 4
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 7,
+          "level": 0,
+          "width": 6,
+          "height": 4
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            6,
+            4
+          ],
+          "limit": 0,
+          "level": 2,
+          "width": 1,
+          "height": 1
+        }
+      ]
+    },
+    "opaque": {
+      "width": 16,
+      "height": 16,
+      "input_sha256": "9baf04221ae2d3f42959299fa0bc2e4b4a75939f417765116e65e1059530b131",
+      "levels": [
+        {
+          "width": 16,
+          "height": 16,
+          "sha256": "9baf04221ae2d3f42959299fa0bc2e4b4a75939f417765116e65e1059530b131"
+        },
+        {
+          "width": 8,
+          "height": 8,
+          "sha256": "9c18542854e0beddf4fe09cb2f8e106c20a151d39a9487ab34a345e4c190ed2b"
+        },
+        {
+          "width": 4,
+          "height": 4,
+          "sha256": "01e3f7363996105021da90c90bcc0b8f04aaf4176fddb6ddb8ae2d96c974aa88"
+        },
+        {
+          "width": 2,
+          "height": 2,
+          "sha256": "9d15cf5626aed3fbe04f997b958f8b737501ff34bc6c605985724a3a0423f6cb"
+        },
+        {
+          "width": 1,
+          "height": 1,
+          "sha256": "f951a4ebdbd8d7002f93df1e23f0510878238984ad5cc8ad64ba30990cae4613"
+        }
+      ],
+      "selections": [
+        {
+          "filter": "linear",
+          "drawn": [
+            16,
+            16
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 16,
+          "height": 16
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            8,
+            8
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 8,
+          "height": 8
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            8.125,
+            8
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 16,
+          "height": 16
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            4.0,
+            2.0
+          ],
+          "limit": 8192,
+          "level": 2,
+          "width": 4,
+          "height": 4
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            -2.5,
+            0.0
+          ],
+          "limit": 8192,
+          "level": 4,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "NaN",
+            1.0
+          ],
+          "limit": 8192,
+          "level": 4,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "Infinity",
+            "-Infinity"
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 16,
+          "height": 16
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            32,
+            32
+          ],
+          "limit": 3,
+          "level": 3,
+          "width": 2,
+          "height": 2
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 16,
+          "height": 16
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 7,
+          "level": 2,
+          "width": 4,
+          "height": 4
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            16,
+            16
+          ],
+          "limit": 0,
+          "level": 4,
+          "width": 1,
+          "height": 1
+        }
+      ]
+    },
+    "odd-opaque": {
+      "width": 11,
+      "height": 7,
+      "input_sha256": "463ef4b975a2bf776b4e843429f394b60c6b7daead0c6af5f55814e7b2f1228e",
+      "levels": [
+        {
+          "width": 11,
+          "height": 7,
+          "sha256": "463ef4b975a2bf776b4e843429f394b60c6b7daead0c6af5f55814e7b2f1228e"
+        },
+        {
+          "width": 5,
+          "height": 3,
+          "sha256": "570f9435eeb07af6e612aadf6fad0fb7dfd1b29d14db0237f6bdebd56078211a"
+        },
+        {
+          "width": 2,
+          "height": 1,
+          "sha256": "2ce3c60b46e5b46f98e643c2d8f3b351af6405331ee40c6eeb088231a6beb6c0"
+        },
+        {
+          "width": 1,
+          "height": 1,
+          "sha256": "855a0d7671e46e16ca772266984232b3f4fcd519a99b521360109113fff8c12a"
+        }
+      ],
+      "selections": [
+        {
+          "filter": "linear",
+          "drawn": [
+            11,
+            7
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 11,
+          "height": 7
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            5,
+            3
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 5,
+          "height": 3
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            5.125,
+            3
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 11,
+          "height": 7
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            2.75,
+            0.875
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 5,
+          "height": 3
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            -2.5,
+            0.0
+          ],
+          "limit": 8192,
+          "level": 3,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "NaN",
+            1.0
+          ],
+          "limit": 8192,
+          "level": 3,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "Infinity",
+            "-Infinity"
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 11,
+          "height": 7
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            22,
+            14
+          ],
+          "limit": 3,
+          "level": 2,
+          "width": 2,
+          "height": 1
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 11,
+          "height": 7
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 7,
+          "level": 1,
+          "width": 5,
+          "height": 3
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            11,
+            7
+          ],
+          "limit": 0,
+          "level": 3,
+          "width": 1,
+          "height": 1
+        }
+      ]
+    },
+    "odd-width": {
+      "width": 9,
+      "height": 8,
+      "input_sha256": "5889da8af693f5e5a83e4a6fc79e4320e5c8bc3a7b7ac4bdd15aeb2df6f60a28",
+      "levels": [
+        {
+          "width": 9,
+          "height": 8,
+          "sha256": "d1e389bf8db24d6a2f6d73d6e97687909f5afb07e328ca4ba0ec550e2d3272ea"
+        },
+        {
+          "width": 4,
+          "height": 4,
+          "sha256": "c47e386a59a62f4b4426e55c38b6cf70e61f2ea51c17eb736a0db3e69015b5d5"
+        },
+        {
+          "width": 2,
+          "height": 2,
+          "sha256": "4f5ccd4bd1bb3ad733715519d0412a7226fec166ac71d5634847672e36fdd4a3"
+        },
+        {
+          "width": 1,
+          "height": 1,
+          "sha256": "269d6389e192186a0fe48dd8e2f2d40d4a688351eb80c2845b094f0ddf174da7"
+        }
+      ],
+      "selections": [
+        {
+          "filter": "linear",
+          "drawn": [
+            9,
+            8
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 9,
+          "height": 8
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            4,
+            4
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 4,
+          "height": 4
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            4.125,
+            4
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 9,
+          "height": 8
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            2.25,
+            1.0
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 4,
+          "height": 4
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            -2.5,
+            0.0
+          ],
+          "limit": 8192,
+          "level": 3,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "NaN",
+            1.0
+          ],
+          "limit": 8192,
+          "level": 3,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "Infinity",
+            "-Infinity"
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 9,
+          "height": 8
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            18,
+            16
+          ],
+          "limit": 3,
+          "level": 2,
+          "width": 2,
+          "height": 2
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 9,
+          "height": 8
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 7,
+          "level": 1,
+          "width": 4,
+          "height": 4
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            9,
+            8
+          ],
+          "limit": 0,
+          "level": 3,
+          "width": 1,
+          "height": 1
+        }
+      ]
+    },
+    "odd-height": {
+      "width": 8,
+      "height": 9,
+      "input_sha256": "edceab3aa69eba695606b8b0911a503209cba7725e20e27df1b4a286b9ea97f7",
+      "levels": [
+        {
+          "width": 8,
+          "height": 9,
+          "sha256": "7b0193adedb7af4da6427338865987bf2aca9e4b54c0b50b7f120acc1ca452ef"
+        },
+        {
+          "width": 4,
+          "height": 4,
+          "sha256": "24824149bb10b8982916cd85da4d754769a161fc768860f5d583b8ea1be5689e"
+        },
+        {
+          "width": 2,
+          "height": 2,
+          "sha256": "3b2c7f419664770fc3f0ac743f5494401117ad26fea26dfcc0d33eccd29a1bea"
+        },
+        {
+          "width": 1,
+          "height": 1,
+          "sha256": "fe673dfcd0ff2f608baeed66f653ed0b237fb3649732b811d5cdf60629e30fbe"
+        }
+      ],
+      "selections": [
+        {
+          "filter": "linear",
+          "drawn": [
+            8,
+            9
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 8,
+          "height": 9
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            4,
+            4
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 4,
+          "height": 4
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            4.125,
+            4
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 8,
+          "height": 9
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            2.0,
+            1.125
+          ],
+          "limit": 8192,
+          "level": 2,
+          "width": 2,
+          "height": 2
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            -2.5,
+            0.0
+          ],
+          "limit": 8192,
+          "level": 3,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "NaN",
+            1.0
+          ],
+          "limit": 8192,
+          "level": 3,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "Infinity",
+            "-Infinity"
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 8,
+          "height": 9
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            16,
+            18
+          ],
+          "limit": 3,
+          "level": 2,
+          "width": 2,
+          "height": 2
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 8,
+          "height": 9
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 7,
+          "level": 1,
+          "width": 4,
+          "height": 4
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            8,
+            9
+          ],
+          "limit": 0,
+          "level": 3,
+          "width": 1,
+          "height": 1
+        }
+      ]
+    },
+    "portrait": {
+      "width": 1,
+      "height": 257,
+      "input_sha256": "1a26a5ad068693d4592a055aec24715a5d3062cfa872305a04b8998b8af350b5",
+      "levels": [
+        {
+          "width": 1,
+          "height": 257,
+          "sha256": "5adb18fe8e5e0327591775ea35a1d62ae4ac1edf04547be9fd1b686c5291fef0"
+        },
+        {
+          "width": 1,
+          "height": 128,
+          "sha256": "851d0fa87cb4f843315f6b9da187ff1b600378265554df980426b052a5d8aca6"
+        },
+        {
+          "width": 1,
+          "height": 64,
+          "sha256": "f18eaa73510a362ed0e03de4c79cb184f683415b179e051e0f022e3813b07fa3"
+        },
+        {
+          "width": 1,
+          "height": 32,
+          "sha256": "956395237fbbc55b49805b8960473e7174417bff56799b209d8c51e7fb0a5f8d"
+        },
+        {
+          "width": 1,
+          "height": 16,
+          "sha256": "d57873f3c7251f9eab4e4ed13c30bf5ae58b089a7bbc89f7332ab10b2897053d"
+        },
+        {
+          "width": 1,
+          "height": 8,
+          "sha256": "5cd9f80a01abede583fdf1d9c041f07f16cdb44bdb10af4c3338c386c1f6c829"
+        },
+        {
+          "width": 1,
+          "height": 4,
+          "sha256": "a5228ec8000131171ae140fb7d5c39b4e758b82374edfaa277677aae0351355e"
+        },
+        {
+          "width": 1,
+          "height": 2,
+          "sha256": "f761ea54213ccae90c3a5e6db38be14e868bad4c919671c4124146dc6e3810c0"
+        },
+        {
+          "width": 1,
+          "height": 1,
+          "sha256": "decdff542ba97fd72900dc03c31020d4ce641a276526f8ecb09d962f05f66666"
+        }
+      ],
+      "selections": [
+        {
+          "filter": "linear",
+          "drawn": [
+            1,
+            257
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 1,
+          "height": 257
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            0,
+            128
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 1,
+          "height": 128
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            0.125,
+            128
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 1,
+          "height": 128
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            0.25,
+            32.125
+          ],
+          "limit": 8192,
+          "level": 2,
+          "width": 1,
+          "height": 64
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            -2.5,
+            0.0
+          ],
+          "limit": 8192,
+          "level": 8,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "NaN",
+            1.0
+          ],
+          "limit": 8192,
+          "level": 8,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "Infinity",
+            "-Infinity"
+          ],
+          "limit": 8192,
+          "level": 8,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            2,
+            514
+          ],
+          "limit": 3,
+          "level": 7,
+          "width": 1,
+          "height": 2
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 1,
+          "height": 257
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 7,
+          "level": 6,
+          "width": 1,
+          "height": 4
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            257
+          ],
+          "limit": 0,
+          "level": 8,
+          "width": 1,
+          "height": 1
+        }
+      ]
+    },
+    "strip": {
+      "width": 1024,
+      "height": 1,
+      "input_sha256": "e5650dd8c0ce02b3eac34560c12a9d92afed14f347b53680fbea34f25f3b503e",
+      "levels": [
+        {
+          "width": 1024,
+          "height": 1,
+          "sha256": "7eb3ac13110e98eb901976d9d299fecdf3082f01ba99e38b173ee3cc628346e5"
+        },
+        {
+          "width": 512,
+          "height": 1,
+          "sha256": "d1ec39656e85f4dce3dc0d8bff0d5acd901f8524c8fcb0430acb3cb1d3acb856"
+        },
+        {
+          "width": 256,
+          "height": 1,
+          "sha256": "fd1facea635504626cfbc59a0f02aafc6030835dcca022b0ce6ff7f15e60e0db"
+        },
+        {
+          "width": 128,
+          "height": 1,
+          "sha256": "15f3e6fd1ce25b81625d7b385d3c650ba1040f15eda38c228d419e4d3a874400"
+        },
+        {
+          "width": 64,
+          "height": 1,
+          "sha256": "50d01dfd9e5335e9220b9b24fb55a390a5ff910a9651d248b7df14c71e556f18"
+        },
+        {
+          "width": 32,
+          "height": 1,
+          "sha256": "c999b3509c2c4871b6b73061b0bb1c24c31a654ff2cb99fa144d0a4b06cc7d81"
+        },
+        {
+          "width": 16,
+          "height": 1,
+          "sha256": "fba8302eea8e9d7b7800c77ec02605e44b9603ae26ac663d582b0b45ff3d5030"
+        },
+        {
+          "width": 8,
+          "height": 1,
+          "sha256": "68996b4940a2887c813e5687ff82074f704cc07d186b1654d3b1bd7d8de10f3d"
+        },
+        {
+          "width": 4,
+          "height": 1,
+          "sha256": "0d4bec91dc6c85e136456d64ba6051b81d2c497191d788f75810721acb96a4d6"
+        },
+        {
+          "width": 2,
+          "height": 1,
+          "sha256": "6f92b410130a470d97ea374dbc49a6b6e6c087c507ca2bb5564564d318889ac8"
+        },
+        {
+          "width": 1,
+          "height": 1,
+          "sha256": "3f67356fe9e2ff89699dca263f031aac726f571060cb72322dea27f4be819f87"
+        }
+      ],
+      "selections": [
+        {
+          "filter": "linear",
+          "drawn": [
+            1024,
+            1
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 1024,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            512,
+            0
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 512,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            512.125,
+            0
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 1024,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            256.0,
+            0.125
+          ],
+          "limit": 8192,
+          "level": 2,
+          "width": 256,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            -2.5,
+            0.0
+          ],
+          "limit": 8192,
+          "level": 10,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "NaN",
+            1.0
+          ],
+          "limit": 8192,
+          "level": 10,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "Infinity",
+            "-Infinity"
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 1024,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            2048,
+            2
+          ],
+          "limit": 3,
+          "level": 9,
+          "width": 2,
+          "height": 1
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 1024,
+          "height": 1
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 7,
+          "level": 8,
+          "width": 4,
+          "height": 1
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1024,
+            1
+          ],
+          "limit": 0,
+          "level": 10,
+          "width": 1,
+          "height": 1
+        }
+      ]
+    },
+    "thin": {
+      "width": 2,
+      "height": 63,
+      "input_sha256": "57d70b699195376677d6ee84c0b649019812f98a12cc090c4aeae986434e4715",
+      "levels": [
+        {
+          "width": 2,
+          "height": 63,
+          "sha256": "4395f639a5affd875711a3b891fb51dbadfd8ff4fd425d82bfc04a91cf55201d"
+        },
+        {
+          "width": 1,
+          "height": 31,
+          "sha256": "74aa2c25a9bc2cfb0ab916b0a62e3ae559ee9de348043054e88d4d2ae3f55c07"
+        },
+        {
+          "width": 1,
+          "height": 15,
+          "sha256": "ead8fb17ad9deaedcce8f3bfba30fc2b805c7be53de60590bc874149a9328899"
+        },
+        {
+          "width": 1,
+          "height": 7,
+          "sha256": "cd8ec0761d56d2063adaee28dcc23e09407314855b6715b9a58ca6445972d4a1"
+        },
+        {
+          "width": 1,
+          "height": 3,
+          "sha256": "213e0309f8640cd73319bb02f29ac76667c004c47044f1c705231d705a09d28d"
+        },
+        {
+          "width": 1,
+          "height": 1,
+          "sha256": "28013516c77660c5de36a3c6f99e88c9bb83a4fa8e79c345f75993c6e1cd1cd3"
+        }
+      ],
+      "selections": [
+        {
+          "filter": "linear",
+          "drawn": [
+            2,
+            63
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 2,
+          "height": 63
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            1,
+            31
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 1,
+          "height": 31
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            1.125,
+            31
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 2,
+          "height": 63
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            0.5,
+            7.875
+          ],
+          "limit": 8192,
+          "level": 2,
+          "width": 1,
+          "height": 15
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            -2.5,
+            0.0
+          ],
+          "limit": 8192,
+          "level": 5,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "NaN",
+            1.0
+          ],
+          "limit": 8192,
+          "level": 5,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "Infinity",
+            "-Infinity"
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 2,
+          "height": 63
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            4,
+            126
+          ],
+          "limit": 3,
+          "level": 4,
+          "width": 1,
+          "height": 3
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 2,
+          "height": 63
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 7,
+          "level": 3,
+          "width": 1,
+          "height": 7
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            2,
+            63
+          ],
+          "limit": 0,
+          "level": 5,
+          "width": 1,
+          "height": 1
+        }
+      ]
+    },
+    "ramp": {
+      "width": 16,
+      "height": 16,
+      "input_sha256": "774b4cee15b8c66ac6e1f692ef8570b52c7aedfe1631250130f7d3244ae9d994",
+      "levels": [
+        {
+          "width": 16,
+          "height": 16,
+          "sha256": "5ee0f68c464b4e7dd7650092461d91cf5b5b4f7eecf3a1bafd5fc00ecdd04d66"
+        },
+        {
+          "width": 8,
+          "height": 8,
+          "sha256": "a0d112ab671d27e42e8a1c7680b9b5049236912df1da511aded8a1670396e55b"
+        },
+        {
+          "width": 4,
+          "height": 4,
+          "sha256": "c5569d9b4c4bb77c1d7374f36c03deb01430538e3850237a44902ce4664308b4"
+        },
+        {
+          "width": 2,
+          "height": 2,
+          "sha256": "9cb4b10d011cc31bc79050fd9be5cc39f6734c2cefc1790dd3078143d3cc7036"
+        },
+        {
+          "width": 1,
+          "height": 1,
+          "sha256": "b4164b98f425ea7adf0cd4b630c696f871e48312a1366807532b6548c69d6dda"
+        }
+      ],
+      "selections": [
+        {
+          "filter": "linear",
+          "drawn": [
+            16,
+            16
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 16,
+          "height": 16
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            8,
+            8
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 8,
+          "height": 8
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            8.125,
+            8
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 16,
+          "height": 16
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            4.0,
+            2.0
+          ],
+          "limit": 8192,
+          "level": 2,
+          "width": 4,
+          "height": 4
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            -2.5,
+            0.0
+          ],
+          "limit": 8192,
+          "level": 4,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "NaN",
+            1.0
+          ],
+          "limit": 8192,
+          "level": 4,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "Infinity",
+            "-Infinity"
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 16,
+          "height": 16
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            32,
+            32
+          ],
+          "limit": 3,
+          "level": 3,
+          "width": 2,
+          "height": 2
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 16,
+          "height": 16
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 7,
+          "level": 2,
+          "width": 4,
+          "height": 4
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            16,
+            16
+          ],
+          "limit": 0,
+          "level": 4,
+          "width": 1,
+          "height": 1
+        }
+      ]
+    },
+    "lazy": {
+      "width": 256,
+      "height": 256,
+      "input_sha256": "10e1713bef72a4eb8d978d07dbe213b27d5d2403abe552336491a7845438c6fa",
+      "levels": [
+        {
+          "width": 256,
+          "height": 256,
+          "sha256": "86f1586e338ef1d3680ca4988526a38b865656a9620c140c86cea431bf3f77c9"
+        },
+        {
+          "width": 128,
+          "height": 128,
+          "sha256": "53c2adfb85f3a743f0d3fce5f65f234b449c2e47d99f4c806978021be5b7d470"
+        },
+        {
+          "width": 64,
+          "height": 64,
+          "sha256": "058ce3860f1e0864905d7f4acd9a9ae594f7b4dcc306cc5a7cf3276dab460830"
+        },
+        {
+          "width": 32,
+          "height": 32,
+          "sha256": "b1689b5d55dc50acc17856b9676ed04308bbaa4d92c9d514980edafa7ff622db"
+        },
+        {
+          "width": 16,
+          "height": 16,
+          "sha256": "6d9dec12276629e9220280235afae88b7c60dfd22d6d13a191cd8ca9390d669f"
+        },
+        {
+          "width": 8,
+          "height": 8,
+          "sha256": "8cab72aefb2e47cdfa4a209cbc1c70dc6946e546aa2f3e476714a26d4ed6d02f"
+        },
+        {
+          "width": 4,
+          "height": 4,
+          "sha256": "4daf23f206960a498b6df65caa82b2bdb2a69d7a9a90b37226913993a0520ed8"
+        },
+        {
+          "width": 2,
+          "height": 2,
+          "sha256": "04c0a1fcdce0434e8a59f56daaf4716c30f8a0818fa2252872b9e1e3f2a16c8c"
+        },
+        {
+          "width": 1,
+          "height": 1,
+          "sha256": "15d18456709e002d5b7e43a3b6e4aed47c6dbe1fa3df533f19971ce3822ff9c3"
+        }
+      ],
+      "selections": [
+        {
+          "filter": "linear",
+          "drawn": [
+            256,
+            256
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 256,
+          "height": 256
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            128,
+            128
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 128,
+          "height": 128
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            128.125,
+            128
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 256,
+          "height": 256
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            64.0,
+            32.0
+          ],
+          "limit": 8192,
+          "level": 2,
+          "width": 64,
+          "height": 64
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            -2.5,
+            0.0
+          ],
+          "limit": 8192,
+          "level": 8,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "NaN",
+            1.0
+          ],
+          "limit": 8192,
+          "level": 8,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "Infinity",
+            "-Infinity"
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 256,
+          "height": 256
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            512,
+            512
+          ],
+          "limit": 3,
+          "level": 7,
+          "width": 2,
+          "height": 2
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 256,
+          "height": 256
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 7,
+          "level": 6,
+          "width": 4,
+          "height": 4
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            256,
+            256
+          ],
+          "limit": 0,
+          "level": 8,
+          "width": 1,
+          "height": 1
+        }
+      ]
+    },
+    "eager": {
+      "width": 257,
+      "height": 257,
+      "input_sha256": "fddeb115adb9812db34578a4e30a3e047ff49d520e1f0926922b33250e5e469c",
+      "levels": [
+        {
+          "width": 257,
+          "height": 257,
+          "sha256": "8e7f0da2338618e80cc8531f15b6a505ea4a0424de610724626b904290a0e48b"
+        },
+        {
+          "width": 128,
+          "height": 128,
+          "sha256": "7b92d63654e2595935c8ea761a0a863e6e21045d2e5a2329c7dd2e2007413af6"
+        },
+        {
+          "width": 64,
+          "height": 64,
+          "sha256": "d872b2949f6674692c800af10c80a7142b591789775b137afceb6ab74a765267"
+        },
+        {
+          "width": 32,
+          "height": 32,
+          "sha256": "a7de8031707cb623a7b07034c0fc10694ae7819472c6d7f2104369ffe324e0df"
+        },
+        {
+          "width": 16,
+          "height": 16,
+          "sha256": "558183ed5c0a58419a285b923e9d05611c3da91f3fe54db93f3c4b3eb85a515c"
+        },
+        {
+          "width": 8,
+          "height": 8,
+          "sha256": "aed3c3ae9d9a1bb5152024f72b02dd8a8cacc4d88ea88fb6a446306078c3b51c"
+        },
+        {
+          "width": 4,
+          "height": 4,
+          "sha256": "e6668bc7b619ee27a3b07363744401228199dbfa5717a969c4307a0b0461869c"
+        },
+        {
+          "width": 2,
+          "height": 2,
+          "sha256": "57244d007e8a315152a208a0367724b2d34af4113e62a9d676aa9b78be7e1024"
+        },
+        {
+          "width": 1,
+          "height": 1,
+          "sha256": "46228969ddcbc2f02353d98063794f1a9aa1a9070741ad147ffeb0541f94ea87"
+        }
+      ],
+      "selections": [
+        {
+          "filter": "linear",
+          "drawn": [
+            257,
+            257
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 257,
+          "height": 257
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            128,
+            128
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 128,
+          "height": 128
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            128.125,
+            128
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 257,
+          "height": 257
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            64.25,
+            32.125
+          ],
+          "limit": 8192,
+          "level": 1,
+          "width": 128,
+          "height": 128
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            -2.5,
+            0.0
+          ],
+          "limit": 8192,
+          "level": 8,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "NaN",
+            1.0
+          ],
+          "limit": 8192,
+          "level": 8,
+          "width": 1,
+          "height": 1
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            "Infinity",
+            "-Infinity"
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 257,
+          "height": 257
+        },
+        {
+          "filter": "linear",
+          "drawn": [
+            514,
+            514
+          ],
+          "limit": 3,
+          "level": 7,
+          "width": 2,
+          "height": 2
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 8192,
+          "level": 0,
+          "width": 257,
+          "height": 257
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            1,
+            1
+          ],
+          "limit": 7,
+          "level": 6,
+          "width": 4,
+          "height": 4
+        },
+        {
+          "filter": "nearest",
+          "drawn": [
+            257,
+            257
+          ],
+          "limit": 0,
+          "level": 8,
+          "width": 1,
+          "height": 1
+        }
+      ]
+    }
+  }
+}

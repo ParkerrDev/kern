@@ -3,6 +3,7 @@
 import argparse
 import json
 import struct
+import subprocess
 import sys
 from pathlib import Path
 
@@ -43,7 +44,9 @@ def record(primitive, *, cpu=True, native_turn=False):
     if filtered != ("matrix" in primitive):
         raise ValueError("a backdrop matrix requires kind 13 and the filter flag")
     if filtered:
-        return base + struct.pack("<20f", *components(primitive["matrix"], 20, "matrix"))
+        return base + struct.pack(
+            "<20f", *components(primitive["matrix"], 20, "matrix")
+        )
     return base
 
 
@@ -60,6 +63,8 @@ def image_bytes(images):
 def pack(scene, *, cpu=True):
     w, h = scene["width"], scene["height"]
     primitives = scene["primitives"]
+    if "textures" in scene or any("texture" in item for item in primitives):
+        raise ValueError("named textures require mip preparation with --mips")
     count = len(primitives)
     if not (
         1 <= w <= 4096
@@ -113,11 +118,25 @@ if __name__ == "__main__":
     parser.add_argument(
         "--native-clip", action="store_true", help="use seven-bit Rune instance offsets"
     )
+    parser.add_argument(
+        "--mips", type=Path, help="Kern mip executable for named textures"
+    )
+    parser.add_argument(
+        "--compact", action="store_true", help="fit the compact Paint image page"
+    )
     args = parser.parse_args()
     try:
-        sys.stdout.buffer.write(
-            pack(json.loads(args.scene.read_bytes()), cpu=not args.native_clip)
-        )
+        scene = json.loads(args.scene.read_bytes())
+        if args.mips:
+            from rune.mips.scene import prepare
+
+            from .capacity import COMPACT, FULL
+
+            profile = COMPACT if args.compact else FULL
+            scene = prepare(scene, [args.mips.resolve()], profile.atlas)
+        elif args.compact:
+            parser.error("--compact requires --mips")
+        sys.stdout.buffer.write(pack(scene, cpu=not args.native_clip))
     except (
         OSError,
         TypeError,
@@ -125,5 +144,6 @@ if __name__ == "__main__":
         ValueError,
         OverflowError,
         struct.error,
+        subprocess.TimeoutExpired,
     ) as error:
         parser.error(str(error))
