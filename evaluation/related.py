@@ -383,6 +383,7 @@ GUIDES = {
     "moduleReader": ("Module layout, operands and specification header", "tools/module_replay.py"),
     "arithmeticCheck": ("Forward branches and arithmetic decoder", "tools/arithmetic_replay.py"),
     "arithmeticProof": ("Signed operations and path bounds in Lean", "proofs/ArithmeticReplay.lean"),
+    "arithmeticStack": ("Signed stack frames, branch destinations and repair writes", "proofs/ArithmeticStack.lean"),
     "programDecode": ("Acyclic integer instruction decoder", "tools/program_decode.py"),
     "programLogic": ("Independent integer specification reader", "tools/program_logic.py"),
     "programReplay": ("Native program execution and SMT queries", "tools/program_replay.py"),
@@ -761,7 +762,7 @@ PROGRAMS = ["programDecode", "programLogic", "programReplay", "programCases", "p
             "canvasBound", "canvasTests", "todoDispatch", "todoStream", "todoSequence", "todoStreamTests", "todoTaskCases"]
 PORTS = [*PROGRAMS, *MONITORS, "cpu", "portCode", "portLaws", "portProof", "portReplay",
          "wordProof", "wordCode", "wordExample", "bitwiseTests", "maskSpec", "maskX86", "maskArm",
-         "moduleReader", "arithmeticProof", "arithmeticCheck", "moduleOdd", "moduleOddLaw",
+         "moduleReader", "arithmeticProof", "arithmeticStack", "arithmeticCheck", "moduleOdd", "moduleOddLaw",
          "modulePredict", "predictRule", "predictX86", "predictArm",
          "moduleClamp", "moduleInterval", "moduleProof", "wordStack", "registerEffects", "registerChecks",
          "moduleCheck", "leanReplay", "moduleCases", "moduleReport", "moduleMask", "moduleVoter",

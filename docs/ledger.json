@@ -982,6 +982,7 @@
           "maskArm",
           "moduleReader",
           "arithmeticProof",
+          "arithmeticStack",
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
@@ -1127,6 +1128,7 @@
           "maskArm",
           "moduleReader",
           "arithmeticProof",
+          "arithmeticStack",
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
@@ -1272,6 +1274,7 @@
           "maskArm",
           "moduleReader",
           "arithmeticProof",
+          "arithmeticStack",
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
@@ -1417,6 +1420,7 @@
           "maskArm",
           "moduleReader",
           "arithmeticProof",
+          "arithmeticStack",
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
@@ -1562,6 +1566,7 @@
           "maskArm",
           "moduleReader",
           "arithmeticProof",
+          "arithmeticStack",
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
@@ -1707,6 +1712,7 @@
           "maskArm",
           "moduleReader",
           "arithmeticProof",
+          "arithmeticStack",
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
@@ -1852,6 +1858,7 @@
           "maskArm",
           "moduleReader",
           "arithmeticProof",
+          "arithmeticStack",
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
@@ -1997,6 +2004,7 @@
           "maskArm",
           "moduleReader",
           "arithmeticProof",
+          "arithmeticStack",
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
@@ -2142,6 +2150,7 @@
           "maskArm",
           "moduleReader",
           "arithmeticProof",
+          "arithmeticStack",
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
@@ -3604,6 +3613,7 @@
           "maskArm",
           "moduleReader",
           "arithmeticProof",
+          "arithmeticStack",
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
@@ -7365,6 +7375,7 @@
           "maskArm",
           "moduleReader",
           "arithmeticProof",
+          "arithmeticStack",
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
@@ -27009,6 +27020,7 @@
           "maskArm",
           "moduleReader",
           "arithmeticProof",
+          "arithmeticStack",
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
@@ -27157,6 +27169,7 @@
           "maskArm",
           "moduleReader",
           "arithmeticProof",
+          "arithmeticStack",
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
@@ -27305,6 +27318,7 @@
           "maskArm",
           "moduleReader",
           "arithmeticProof",
+          "arithmeticStack",
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
@@ -27453,6 +27467,7 @@
           "maskArm",
           "moduleReader",
           "arithmeticProof",
+          "arithmeticStack",
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
@@ -27601,6 +27616,7 @@
           "maskArm",
           "moduleReader",
           "arithmeticProof",
+          "arithmeticStack",
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
@@ -27749,6 +27765,7 @@
           "maskArm",
           "moduleReader",
           "arithmeticProof",
+          "arithmeticStack",
           "arithmeticCheck",
           "moduleOdd",
           "moduleOddLaw",
@@ -29847,7 +29864,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "6ee6ba07542aef38c90f346793a6f2ddc8813cfbedfa0bdc6162eb6cdd888ceb"
+      "sha256": "b90f7987286b9a910d906cd7cd68b8c6f6def79f389400583dfe049ab92ca120"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -31712,12 +31729,17 @@
     "arithmeticCheck": {
       "label": "Forward branches and arithmetic decoder",
       "path": "tools/arithmetic_replay.py",
-      "sha256": "a62fbcc931afdbab341dbd9ffb6e60cbcf984802943e9e924591e1050ea1b983"
+      "sha256": "c6fbddfadd889db876648b91e9d9b6e693d21796fa46dab44cf1fc95ba16398f"
     },
     "arithmeticProof": {
       "label": "Signed operations and path bounds in Lean",
       "path": "proofs/ArithmeticReplay.lean",
       "sha256": "349cce0daeef8d584878d94d03c24f31bc9d006840a882bf4a62f04f1dadd98f"
+    },
+    "arithmeticStack": {
+      "label": "Signed stack frames, branch destinations and repair writes",
+      "path": "proofs/ArithmeticStack.lean",
+      "sha256": "a4b8f479a236422301a58a9532d8209a5cd8d7758b95c5d95f82da476f03bc85"
     },
     "programDecode": {
       "label": "Acyclic integer instruction decoder",
@@ -32177,12 +32199,12 @@
     "moduleMedian": {
       "label": "Protected median on both CPUs",
       "path": "docs/proofs/Median.lean",
-      "sha256": "c96ef4925e6bdf13dfbdb81715a37c6401bf593c196e26890e7d56c371321959"
+      "sha256": "a44d3ba2d4a7a47cd3ca70d408f26af69461498d4acd224f0fbd67d7516a474e"
     },
     "moduleProtected": {
       "label": "Four-copy identity on both CPUs",
       "path": "docs/proofs/Protected.lean",
-      "sha256": "2226a697b3111a5379de8e535a9d5ab0764018419143715a11a14bd410903fe9"
+      "sha256": "76a793ca79c099cf862e10dcf7bc6ae646e1bf1fa2ace06e1f89da7d51d9179d"
     },
     "sensorSource": {
       "label": "Protected median program",
@@ -32207,12 +32229,12 @@
     "moduleOdd": {
       "label": "Checked assembly and literal increments on both CPUs",
       "path": "docs/proofs/Odd.lean",
-      "sha256": "21909b0bc5b3675cdda917e720306566e7365d6578b7d5cb84b9ac64294cc70c"
+      "sha256": "351d8d8709b66572b182a3eac210fd5e869d25eddb0f1b82acd8c317d8e75cdf"
     },
     "modulePredict": {
       "label": "Two-register prediction on both CPUs",
       "path": "docs/proofs/Predict.lean",
-      "sha256": "93560b9f5330eb23d7897b24d90653c8e4b91f489c361b86546d59ad9658b5ad"
+      "sha256": "26ab7040f3e92437460c1220a2445c9d9b606c43949305aaf2601b03d35e322c"
     },
     "predictRule": {
       "label": "Weighted sum for the two readings",
@@ -32237,27 +32259,27 @@
     "moduleClamp": {
       "label": "Clamp certificate on both CPUs",
       "path": "docs/proofs/Clamp.lean",
-      "sha256": "e2c82d18833f65645652502efffd29858bbf32ebb8a3e3931d6a64aa947a989e"
+      "sha256": "a9680abf2e90b6bfcbdd99e872af25bcb1f11924515689d3778655366265ff18"
     },
     "moduleInterval": {
       "label": "Interval certificate on both CPUs",
       "path": "docs/proofs/Interval.lean",
-      "sha256": "f5d6fcdc9bb57e8024befb8098695a71e62de1eeaf0db9f7a7683aec6f33b4cb"
+      "sha256": "dd1b0ffd325816ba612ed7d28860bbb15f9ea91c9d2b1581cd27b9c8dc84e796"
     },
     "moduleCheck": {
       "label": "Independent word module checker",
       "path": "tools/word_replay.py",
-      "sha256": "0cd727cbf073b232c506f5df8cf647c65abe5f2f20501a3ae8742050f1116238"
+      "sha256": "7faf08a5f1bd82e88981a6b766436f1d213ba97b8bf10c812d961e7f831fdd18"
     },
     "moduleCases": {
       "label": "Word module acceptance and rejection tests",
       "path": "tests/word_replay.py",
-      "sha256": "3a4818bb807f159afb7b05fe65a30e51d6f4a279f2a1d9fe122c79b726b72873"
+      "sha256": "dd5cc15208c4687ee6752672f7a86e0fc6a39803473f377ced6b8749596cfcca"
     },
     "moduleReport": {
       "label": "Word module replay and assumptions",
       "path": "docs/word-replay.md",
-      "sha256": "95ca13b7379793f872ad85714ca6352f3b0c472c0c07bf4465ab7d2594aced5e"
+      "sha256": "19248c3a71d430fc852f23cca1af32522c8224b18e83838702f6b59ee62f0468"
     },
     "moduleMask": {
       "label": "Selector certificate on both CPUs",

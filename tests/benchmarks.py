@@ -84,7 +84,14 @@ class Pilot(unittest.TestCase):
             "proofs/RawPorts.lean": 2084,
             "examples/predict.kn": 56, "examples/specs/predict.kn": 43,
             "examples/ports/predict-x86_64.kn": 87, "examples/ports/predict-aarch64.kn": 95,
-            "docs/proofs/Predict.lean": 2890,
+            "docs/proofs/Predict.lean": 2987,
+            "examples/specs/odd.kn": 60, "docs/proofs/Odd.lean": 3084,
+            "bench/compact/clamp.kn": 12, "examples/specs/clamp.kn": 13,
+            "bench/compact/between.kn": 14, "examples/specs/between.kn": 15,
+            "docs/proofs/Clamp.lean": 1203, "docs/proofs/Interval.lean": 1399,
+            "examples/sensors.kn": 46, "examples/specs/median.kn": 44,
+            "examples/protected.kn": 62, "examples/specs/protected.kn": 7,
+            "docs/proofs/Median.lean": 6105, "docs/proofs/Protected.lean": 7587,
             "examples/vote-bits.kn": 19, "examples/vote-bits.laws.kn": 85,
             "examples/specs/vote-bits.kn": 22,
             "examples/ports/vote-bits-x86_64.kn": 58, "examples/ports/vote-bits-aarch64.kn": 68,
@@ -96,6 +103,20 @@ class Pilot(unittest.TestCase):
         for path, expected in counts.items():
             with self.subTest(path=path):
                 self.assertEqual(len(ENCODING.encode(Path(path).read_bytes().decode())), expected)
+
+        guide = Path("docs/word-replay.md").read_text()
+        for label, source, spec, certificate in (
+                ("Clamp", "bench/compact/clamp", "clamp", "Clamp"),
+                ("Interval", "bench/compact/between", "between", "Interval"),
+                ("Selector", "examples/mask", "mask", "Mask"),
+                ("Voter", "examples/vote-bits", "vote-bits", "Voter"),
+                ("Predictor", "examples/predict", "predict", "Predict"),
+                ("Odd number", "examples/odd", "odd", "Odd"),
+                ("Median", "examples/sensors", "median", "Median"),
+                ("Protected identity", "examples/protected", "protected", "Protected")):
+            sizes = (counts[source + ".kn"], counts[f"examples/specs/{spec}.kn"],
+                     counts[f"docs/proofs/{certificate}.lean"])
+            self.assertIn(f"| {label} | " + " | ".join(f"{n:,}" for n in sizes) + " |", guide)
 
     def test_matched_programs(self):
         from copy import deepcopy

@@ -1,4 +1,4 @@
-import ArithmeticReplay
+import ArithmeticStack
 open Kern.ArithmeticReplay
 open Kern.WordReplay (Bytes)
 set_option maxRecDepth 16384
@@ -20,7 +20,13 @@ def image0 : Bytes := [75, 80, 77, 49, 62, 0, 0, 0, 1, 0, 0, 0, 32, 0, 0, 0, 2, 
 theorem checked0 : Certified .x86 image0 source names 2 body0 rule :=
   ⟨by decide +kernel, specification, correct0⟩
 #print axioms checked0
+theorem stack0 : Slop.ArithmeticStack.Secured .x86 image0 source names 2 body0 rule :=
+  Slop.ArithmeticStack.certifyStack checked0 (by decide +kernel)
+#print axioms stack0
 def image1 : Bytes := [75, 80, 77, 49, 183, 0, 0, 0, 1, 0, 0, 0, 32, 0, 0, 0, 144, 1, 0, 0, 0, 0, 0, 0, 144, 1, 0, 0, 0, 0, 0, 0, 157, 123, 191, 169, 253, 3, 28, 170, 66, 0, 128, 210, 156, 15, 2, 203, 0, 0, 128, 210, 0, 0, 160, 242, 0, 0, 192, 242, 0, 0, 232, 242, 34, 0, 128, 210, 162, 15, 2, 203, 64, 0, 0, 249, 66, 0, 128, 210, 162, 15, 2, 139, 64, 0, 64, 249, 128, 143, 31, 248, 34, 0, 128, 210, 162, 15, 2, 203, 64, 0, 64, 249, 224, 3, 0, 203, 225, 3, 0, 170, 128, 135, 64, 248, 31, 0, 1, 235, 224, 167, 159, 154, 31, 0, 0, 241, 65, 0, 0, 84, 19, 0, 0, 20, 66, 0, 128, 210, 162, 15, 2, 139, 64, 0, 64, 249, 128, 143, 31, 248, 34, 0, 128, 210, 162, 15, 2, 203, 64, 0, 64, 249, 225, 3, 0, 170, 128, 135, 64, 248, 0, 0, 1, 139, 128, 143, 31, 248, 34, 0, 128, 210, 162, 15, 2, 203, 64, 0, 64, 249, 225, 3, 0, 170, 128, 135, 64, 248, 0, 0, 1, 139, 36, 0, 0, 20, 66, 0, 128, 210, 162, 15, 2, 139, 64, 0, 64, 249, 128, 143, 31, 248, 34, 0, 128, 210, 162, 15, 2, 203, 64, 0, 64, 249, 225, 3, 0, 170, 128, 135, 64, 248, 31, 0, 1, 235, 224, 183, 159, 154, 31, 0, 0, 241, 65, 0, 0, 84, 19, 0, 0, 20, 66, 0, 128, 210, 162, 15, 2, 139, 64, 0, 64, 249, 128, 143, 31, 248, 34, 0, 128, 210, 162, 15, 2, 203, 64, 0, 64, 249, 225, 3, 0, 170, 128, 135, 64, 248, 0, 0, 1, 203, 128, 143, 31, 248, 34, 0, 128, 210, 162, 15, 2, 203, 64, 0, 64, 249, 225, 3, 0, 170, 128, 135, 64, 248, 0, 0, 1, 203, 4, 0, 0, 20, 66, 0, 128, 210, 162, 15, 2, 139, 64, 0, 64, 249, 66, 0, 128, 210, 162, 15, 2, 203, 64, 0, 0, 249, 66, 0, 128, 210, 162, 15, 2, 203, 64, 0, 64, 249, 0, 0, 0, 139, 0, 4, 0, 145, 252, 3, 29, 170, 157, 123, 193, 168, 192, 3, 95, 214, 75, 82, 78, 49, 51, 231, 4, 150]
 theorem checked1 : Certified .arm image1 source names 2 body0 rule :=
   ⟨by decide +kernel, specification, correct0⟩
 #print axioms checked1
+theorem stack1 : Slop.ArithmeticStack.Secured .arm image1 source names 2 body0 rule :=
+  Slop.ArithmeticStack.certifyStack checked1 (by decide +kernel)
+#print axioms stack1

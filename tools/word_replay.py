@@ -1,4 +1,4 @@
-"""Independently check KPM1 word functions against a separate Kern specification."""
+"""Independently check KPM1 word functions against a separate SlopLang specification."""
 import argparse
 import hashlib
 import json
@@ -183,7 +183,7 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-ARITHMETIC_MODULES = ("WordProof", "WordReplay", "Monitor", "ArithmeticReplay")
+ARITHMETIC_MODULES = (*BITWISE_MODULES, "Monitor", "ArithmeticReplay", "ArithmeticStack")
 
 
 def verify(source, images, target=None, output=None, *, linux_images=None):
@@ -215,9 +215,8 @@ def verify(source, images, target=None, output=None, *, linux_images=None):
         kernel(text, len(modules))
     else:
         text = arithmetic_replay.certificate(source, spec, modules, frames)
-        theorems = [f"checked{i}" for i in range(len(modules))]
-        if frames is not None:
-            theorems.extend(f"linux{i}" for i in range(len(modules)))
+        labels = ("checked", "stack") if frames is None else ("checked", "stack", "linux", "linuxStack")
+        theorems = [f"{name}{i}" for i in range(len(modules)) for name in labels]
         replay(text, ARITHMETIC_MODULES, theorems)
     if output is not None:
         with output.open("x", encoding="utf-8") as stream:

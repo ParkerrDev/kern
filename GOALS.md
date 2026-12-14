@@ -1,6 +1,6 @@
-# Slop goals
+# SlopLang goals
 
-Slop aims to be the perfect programming language for agents. People set the desired behavior and review the evidence. Agents should be able to express most work in as few tokens as a Python program, reach assembly-level performance where it matters and get stronger guarantees than Rust. Assembly and literal bytes are optional. The same independently specified behavior should hold on every supported CPU.
+SlopLang aims to be the perfect programming language for agents. People set the desired behavior and review the evidence. Agents should be able to express most work in as few tokens as a Python program, reach assembly-level performance where it matters and get stronger guarantees than Rust. Assembly and literal bytes are optional. The same independently specified behavior should hold on every supported CPU.
 
 ## Inspect the open work
 

@@ -352,6 +352,77 @@ class Arithmetic(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "budget"):
                 arithmetic.decode(seal(image[:24] + bytes(8) + image[32:]), self.rule.names)
 
+    def test_signed_stack_layouts(self):
+        # Check layout alone, including all 64 slots and both empty branch
+        # positions. Full certificates also require initialized operands.
+        lean_replay.verify(self.work, """import ArithmeticStack
+open Kern.ArithmeticReplay Slop.ArithmeticStack
+open Kern.WordReplay (CPU)
+set_option maxRecDepth 16384
+set_option maxHeartbeats 4000000
+def memoryOps : List Op :=
+  ((List.range 8).map Op.arg) ++
+    ((List.range 64).flatMap fun i => [.store i, .load i]) ++
+    [.vote .three 2, .vote .three 63, .vote .four 3, .vote .four 63,
+     .save, .swap, .median, .watch]
+def registerOps : List Op :=
+  [.lit (-(2^63)), .lit (2^63-1), .middle, .neg, .twice, .inc, .dec, .add, .sub, .mul,
+   .min, .max, .compare .lt, .compare .le, .compare .gt, .compare .ge, .compare .eq, .compare .ne]
+def allOps (cpu : CPU) : Bool :=
+  (memoryOps ++ registerOps).all fun op => opOK cpu .kpm 8 op (encode cpu .kpm 8 op)
+example : allOps .x86 := by decide +kernel
+example : allOps .arm := by decide +kernel
+def joined : Code := .branch (.step (.load 63) .done)
+  (.branch .done (.step (.load 0) .done) .done) (.step .inc .done)
+def noElse : Code := .branch (.step (.arg 7) .done) .done (.step .dec .done)
+def regions (cpu : CPU) : Bool := [joined, noElse].all fun p =>
+  moduleOK cpu 8 64 p (packed cpu 8 64 p)
+example : regions .x86 := by decide +kernel
+example : regions .arm := by decide +kernel
+""", [])
+
+    def test_signed_stack_rejects_changed_encoder(self):
+        # Rebuild both the frame and its checksum with the changed encoder.
+        # The original byte matcher then agrees with the broken implementation.
+        work = self.work / "changed-arithmetic"
+        work.mkdir()
+        for name in (*proof.BITWISE_MODULES, "Monitor"):
+            (work / f"{name}.olean").hardlink_to(self.work / f"{name}.olean")
+        source = (lean_replay.PROOFS / "ArithmeticReplay.lean").read_text()
+        changes = (
+            ("0x85] ++ le 4 (2^32 - 8*(i+1))", "0x85] ++ le 4 (2^32 - 8*(i+2))"),
+            ("if store then 0xf9000040", "if store then 0xf9400040"),
+            ("++ le 4 0xcb020fa2\n\n", "++ le 4 0x8b020fa2\n\n"),
+            ("0xa8c10b81", "0xa8c08b81"),
+            ("[0xe9] ++ le 4 distance", "[0xe9] ++ le 4 (distance+1)"),
+            ("0x14000001 + distance/4", "0x14000000 + distance/4"),
+            ("0xc0,0x0f,0x84]", "0xc0,0x0f,0x85]"),
+        )
+        for old, new in changes:
+            self.assertEqual(source.count(old), 1, old)
+            source = source.replace(old, new)
+        (work / "ArithmeticReplay.lean").write_text(source)
+        lean_replay.check(work, "ArithmeticReplay", compile_module=True)
+        lean_replay.prepare(work, ("ArithmeticStack",))
+        lean_replay.verify(work, """import ArithmeticStack
+open Kern.ArithmeticReplay Slop.ArithmeticStack
+open Kern.WordReplay (CPU)
+set_option maxRecDepth 16384
+set_option maxHeartbeats 4000000
+def caught (cpu : CPU) (p : Code) : Bool :=
+  let image := packed cpu 2 4 p
+  matchesImage cpu image 2 4 p && !moduleOK cpu 2 4 p image
+example : caught .x86 (.step (.store 0) (.step (.load 0) .done)) := by decide +kernel
+example : caught .arm (.step (.store 0) .done) := by decide +kernel
+example : caught .arm (.step (.vote .four 3) .done) := by decide +kernel
+example : caught .arm (.step .save (.step .save (.step .median .done))) := by decide +kernel
+example : jumpOK .x86 (jump .x86 8) 8 = false := by decide +kernel
+example : caught .arm (.branch (.step .inc .done) (.step .dec .done) .done) := by decide +kernel
+example : caught .x86 (.branch (.step .inc .done) .done .done) := by decide +kernel
+example : moduleOK .arm 2 4 (.step (.load 0) .done)
+    (packed .arm 2 4 (.step (.load 0) .done)) := by decide +kernel
+""", [])
+
     def reject_trace(self, image, source, reason, *, witness=None, rule=None):
         proposed = arithmetic.Specification(rule or source)
         cpu, program = arithmetic.decode(witness or image, proposed.names)

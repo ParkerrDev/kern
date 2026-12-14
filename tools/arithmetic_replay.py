@@ -267,7 +267,7 @@ def decode(data, names):
 
 def certificate(source, spec, modules, linux_bodies=None):
     lines = [
-        "import ArithmeticReplay", "open Kern.ArithmeticReplay", "open Kern.WordReplay (Bytes)",
+        "import ArithmeticStack", "open Kern.ArithmeticReplay", "open Kern.WordReplay (Bytes)",
         "set_option maxRecDepth 16384", "set_option maxHeartbeats 4000000",
         f"def source : Bytes := {list(source)}",
         f"def names : List Bytes := {[list(s) for s in spec.names]}",
@@ -301,6 +301,10 @@ def certificate(source, spec, modules, linux_bodies=None):
             f"theorem checked{i} : Certified {arch} image{i} source names {program.slots} body{j} rule :=",
             f"  ⟨by decide +kernel, specification, correct{j}⟩",
             f"#print axioms checked{i}",
+            f"theorem stack{i} : Slop.ArithmeticStack.Secured {arch} image{i} source names "
+            f"{program.slots} body{j} rule :=",
+            f"  Slop.ArithmeticStack.certifyStack checked{i} (by decide +kernel)",
+            f"#print axioms stack{i}",
         ]
         if linux_bodies is not None:
             lines += [
@@ -309,5 +313,9 @@ def certificate(source, spec, modules, linux_bodies=None):
                 f"{program.slots} body{j} rule :=",
                 f"  ⟨checked{i}, by decide +kernel⟩",
                 f"#print axioms linux{i}",
+                f"theorem linuxStack{i} : Slop.ArithmeticStack.LinuxSecured {arch} image{i} "
+                f"linuxBody{i} source names {program.slots} body{j} rule :=",
+                f"  ⟨linux{i}, stack{i}, by decide +kernel⟩",
+                f"#print axioms linuxStack{i}",
             ]
     return "\n".join(lines) + "\n"

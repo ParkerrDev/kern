@@ -10,7 +10,7 @@ The compiler starts at [driver.s](../src/driver.s). [lex.s](../src/lex.s) scans 
 4. [verify.s](../src/verify.s) submits all outstanding queries to one solver process through anonymous memory files. It reads to EOF, rejects embedded NUL bytes and responses of 1 MiB or more, checks complete verdicts and requires exact exhaustion. A counterexample triggers a replay to print a model. Unknown answers, timeouts, malformed responses and solver failure block publication. The three-second solver timeout applies per query.
 5. Successful builds publish through a temporary file. The unverified `smt` inspection command cannot publish an executable.
 
-The symbolic model uses unbounded integers and explicit range obligations before each machine operation that might overflow. It models truncating signed division, including the unrepresentable quotient case for remainder. A mathematical `def` and a straight-line function expand to logical definitions. A fold uses an abstract function constrained at each direct call by its proven postcondition. Wrappers retain these facts under the original branch guards. An incomplete summary can leave a true downstream property unprovable. Solver output is trusted, with no proof-certificate checker in Slop.
+The symbolic model uses unbounded integers and explicit range obligations before each machine operation that might overflow. It models truncating signed division, including the unrepresentable quotient case for remainder. A mathematical `def` and a straight-line function expand to logical definitions. A fold uses an abstract function constrained at each direct call by its proven postcondition. Wrappers retain these facts under the original branch guards. An incomplete summary can leave a true downstream property unprovable. Solver output is trusted, with no proof-certificate checker in SlopLang.
 
 [Pattern matching](../src/match.s) tracks each enum by declaration identity. The solver sees an integer constrained to the declared range for each enum parameter. A match adds the selected tag equality to the enclosing path while checking an arm. The symbolic result uses a chain of conditional expressions. Native code compares the result register without re-evaluating the subject. Both paths omit the last comparison after the compiler has checked coverage and uniqueness. A task uses the same coverage check and native dispatch, with no logical model for its effects.
 
@@ -24,7 +24,7 @@ Run `make spec-test`. The [tests](../tests/spec.py) compare executable bytes wit
 
 ## Two native ports
 
-[RawPorts.lean](../proofs/RawPorts.lean) reads the function bodies from two freshly built ELF files. Its decoder accepts a pair of unary register operations inside fixed frames with an exact call displacement. Each port must decode to a doubling followed by an increment. The theorem covers every signed 64-bit input, including both endpoints. It proves that the modeled result is odd, fits in a signed word and agrees with the three mathematical cases in the [Slop specification](../examples/odd.laws.kn). Slop checks those laws independently on the [portable implementation](../examples/odd.kn).
+[RawPorts.lean](../proofs/RawPorts.lean) reads the function bodies from two freshly built ELF files. Its decoder accepts a pair of unary register operations inside fixed frames with an exact call displacement. Each port must decode to a doubling followed by an increment. The theorem covers every signed 64-bit input, including both endpoints. It proves that the modeled result is odd, fits in a signed word and agrees with the three mathematical cases in the [SlopLang specification](../examples/odd.laws.kn). SlopLang checks those laws independently on the [portable implementation](../examples/odd.kn).
 
 The two proof systems use separate statements of the same formula. The proof assumes the meaning of each register operation, argument loading, frame setup, calls and returns. It excludes the loader, startup code and I/O. It establishes no general memory guarantee for raw functions. Unknown instruction encodings and changes to the expected call or frame bytes fail this check.
 
@@ -38,6 +38,8 @@ The [register proof](word-replay.md#register-and-memory-effects) connects all 22
 
 [ArithmeticReplay.lean](../proofs/ArithmeticReplay.lean) re-encodes the complete KPM1 module on each CPU. It checks branch displacements, local slots and the declared temporary stack budget. Its `runs` predicate follows the selected branch for each input and requires every executed arithmetic operation to fit a signed word. The [specification](../examples/specs/odd.kn) may use wider mathematical values.
 
+The [signed stack proof](word-replay.md#signed-stack-frames) checks the bytes against an addressed memory model on both CPUs. [ArithmeticStack.lean](../proofs/ArithmeticStack.lean) proves that the locals and temporary operands occupy separate regions, each branch reaches its continuation with a valid stack and protected reads repair only the designated cells. It checks the saved frame pointer, return address and caller memory for every execution covered by the signed replay. Linux functions with a distinct failure path require a separate frame check.
+
 The [x86-64](../examples/ports/odd-x86_64.kn) and [AArch64](../examples/ports/odd-aarch64.kn) ports use checked assembly to double a normalized input and literal bytes to increment it. The [certificate](proofs/Odd.lean) binds the same instruction model to both modules. [OddLaw.lean](../proofs/OddLaw.lean) proves that the result is the signed residue of `2*x+1` and cannot be even. The [replay tests](../tests/word_replay.py) check the [portable source](../examples/odd.kn) against the same specification and reject an intermediate overflow even when the final answer would agree.
 
 The [two-input predictor](word-replay.md#two-register-arithmetic) uses checked subtraction, multiplication and addition. Lean checked both modules against a separate [weighted sum](../examples/specs/predict.kn). The [certificate](proofs/Predict.lean) also matches the function bodies in the two Linux images. The [desktop test](../tests/desktop.py) built six executables and matched the same CPU modules in the Windows and macOS images. Runtime checks exercised 81 boundary pairs per target on x86-64 Linux and emulated AArch64 Linux. The compiler rejected a bound one unit too high, and Lean rejected a change from subtraction to addition.
@@ -46,7 +48,7 @@ The [two-input predictor](word-replay.md#two-register-arithmetic) uses checked s
 
 The [program checker](program-replay.md) decodes both native Lights modules, follows calls from the entry point and checks all nine switch fields against a separate rule. Z3 checks the integer queries. [Lights.lean](../proofs/Lights.lean) proves that after any valid event history, 37 consecutive idle updates are sufficient for exact rest. A full move still has nonzero velocity at update 36. Lean checks the recurrence separately from the decoder and solver.
 
-The [Todo replay](program-replay.md#todo-focus-and-selection) checks all 21 entry operations and five Slop laws on both native modules in the six application kits. The laws compose several calls, including the scroll offset, row position and hit test for a focused slot. Lean proves the exact Tab cycle for a fixed list and excludes reuse of deleted keys in the list model. The host must apply edits from a consistent snapshot.
+The [Todo replay](program-replay.md#todo-focus-and-selection) checks all 21 entry operations and five SlopLang laws on both native modules in the six application kits. The laws compose several calls, including the scroll offset, row position and hit test for a focused slot. Lean proves the exact Tab cycle for a fixed list and excludes reuse of deleted keys in the list model. The host must apply edits from a consistent snapshot.
 
 ### Protected reads and sensor errors
 
@@ -82,7 +84,7 @@ Let `own` include both saved words, the local frame and all temporary pushes. Le
 
 ### Register calls
 
-A pure x86-64 function with one argument can take its input in `rax` and return its result in the same register. Slop recognizes the complete native body of an identity or a conditional replacement using a signed comparison, a 32-bit threshold and a 32-bit replacement. It also recognizes those expressions passed directly to a previous register function. Locals requiring a frame, raw bodies, programs using `--io` and AArch64 keep their existing conventions. The launcher and module host continue to place the input to `main` above its return address. Internal callers skip that load. The compiler keeps the original stack estimate even when the optimized code uses less.
+A pure x86-64 function with one argument can take its input in `rax` and return its result in the same register. SlopLang recognizes the complete native body of an identity or a conditional replacement using a signed comparison, a 32-bit threshold and a 32-bit replacement. It also recognizes those expressions passed directly to a previous register function. Locals requiring a frame, raw bodies, programs using `--io` and AArch64 keep their existing conventions. The launcher and module host continue to place the input to `main` above its return address. Internal callers skip that load. The compiler keeps the original stack estimate even when the optimized code uses less.
 
 For a chain of adjacent declarations that each call the previous one, the compiler can place comparisons in execution order. It does this after 32 selectors or on reaching `main`. Earlier declarations cannot call a later function, and all calls within the reordered region are known transfers to the immediate predecessor. The compiler keeps one address per function for later calls. It also rebuilds the source map and resolves symbol offsets after placement. A later definition can call `main` but cannot put the launcher's argument load inside a group.
 
@@ -90,7 +92,7 @@ For a chain of adjacent declarations that each call the previous one, the compil
 
 ## Declaration storage
 
-Slop keeps the global names, types and proof metadata that later declarations need. After exporting solver definitions and recording editor locations it reuses local expression storage. The entry signature stays live for the strict external challenge. The standalone `--no-solver` path can omit serialization when nothing will read the transcript. Unresolved queries still fail with E47. The `smt` command, order checker and private sessions retain the transcript.
+SlopLang keeps the global names, types and proof metadata that later declarations need. After exporting solver definitions and recording editor locations it reuses local expression storage. The entry signature stays live for the strict external challenge. The standalone `--no-solver` path can omit serialization when nothing will read the transcript. Unresolved queries still fail with E47. The `smt` command, order checker and private sessions retain the transcript.
 
 ## Name lookup
 
@@ -102,7 +104,7 @@ The [assembly index](../src/bindings.s) branches at the first differing bit betw
 
 The [natural parser](../src/naturals.s) and [equality checker](../src/induction.s) check [natural equations](language.md#natural-induction) before solver dispatch. The rules use zero, successor, universal instantiation, congruence, reflexivity, symmetry, transitivity and induction on one natural number. There are no user axioms, foreign calls or unrestricted recursion inside this fragment. The only recursive result available to a step comes from the immediate predecessor. Other definitions and proof hints must already have been checked.
 
-Each case starts with new symbolic parameters and no local rewrites. Slop instantiates the listed lemmas in order. For a step it then derives one local rewrite from the induction hypothesis. It evaluates both sides with the same substitution. A recursive call reduces only when its first argument has a known constructor. At a term the newest matching ground equation rewrites once. A hash only chooses where to search. Operation, arity and every child must match before the checker treats two terms as identical. This procedure is intentionally incomplete.
+Each case starts with new symbolic parameters and no local rewrites. SlopLang instantiates the listed lemmas in order. For a step it then derives one local rewrite from the induction hypothesis. It evaluates both sides with the same substitution. A recursive call reduces only when its first argument has a known constructor. At a term the newest matching ground equation rewrites once. A hash only chooses where to search. Operation, arity and every child must match before the checker treats two terms as identical. This procedure is intentionally incomplete.
 
 The [tests](../tests/induction.py) cover substitution, wrong arguments, recursive cycles, arithmetic mutations, resource exhaustion, session isolation and erasure on both targets. A separate [translator](../evaluation/proof_tasks/naturals.py) reads the source again and reconstructs Lean proofs of the addition equations. A [bridge](../evaluation/proof_tasks/AdditionBridge.lean.inc) equates the recursive definitions and applies the translated proofs to the exact public statements. Lean rechecks that module and the axiom reports. This gives a second check of those theorems. The parser, assembly checker and erasure implementation still require a general correctness proof. A session's proof field reports SMT cache activity only. Natural equations are checked on every request.
 
@@ -254,7 +256,7 @@ the procedure summary. Workers, streams and network modules keep
 the normal threshold. This analysis is conservative. The Lean
 model does not prove that the parser computes the summary correctly.
 
-In a standalone optimized x86-64 task without workers, Slop can use
+In a standalone optimized x86-64 task without workers, SlopLang can use
 a plain store for each change to the feature byte. Given an unchanged
 byte since the read, `exclusive_store` proves that both conditional
 updates match the result of compare-and-exchange and preserve the
@@ -413,7 +415,7 @@ The [differential suite](../tests/decimal_fields.py) compares 79,004 fields per 
 
 [Stream tests](../tests/field_streams.py) compare the entire output allocation with a regular expression and Python integers for 11,306 inputs per profile and target. They include all separator bytes, unaligned destinations, mixed lengths, malformed tails and insufficient capacity. The [guard-page harness](../tests/slices.c) exercises the exact helper bytes embedded in both compiler profiles.
 
-Run `make micro-test` to check the [theorem and axiom inventory](../tests/micro_candidate.py), replay all eleven modules in the Lean kernel and test the [Slop operations](../evaluation/micro/candidate.md) on both targets. AArch64 uses QEMU.
+Run `make micro-test` to check the [theorem and axiom inventory](../tests/micro_candidate.py), replay all eleven modules in the Lean kernel and test the [SlopLang operations](../evaluation/micro/candidate.md) on both targets. AArch64 uses QEMU.
 
 ## Inspect a result
 

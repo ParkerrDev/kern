@@ -10,7 +10,7 @@ One incorrect instruction can change the answer. Replace the final OR with AND a
 
 ## Replay the published proofs
 
-From this checkout with Lean 4.34.0, run the following commands. These proofs need no Slop compiler, Python or solver.
+From this checkout with Lean 4.34.0, run the following commands. These proofs need no SlopLang compiler, Python or solver.
 
 ```sh
 mkdir -p build/replay
@@ -22,6 +22,7 @@ lean -j1 -t0 -DwarningAsError=true docs/proofs/Mask.lean
 lean -j1 -t0 -DwarningAsError=true docs/proofs/Voter.lean
 lean -j1 -t0 -DwarningAsError=true -o build/replay/Monitor.olean proofs/Monitor.lean
 lean -j1 -t0 -DwarningAsError=true -o build/replay/ArithmeticReplay.olean proofs/ArithmeticReplay.lean
+lean -j1 -t0 -DwarningAsError=true -o build/replay/ArithmeticStack.olean proofs/ArithmeticStack.lean
 lean -j1 -t0 -DwarningAsError=true docs/proofs/Clamp.lean
 lean -j1 -t0 -DwarningAsError=true docs/proofs/Interval.lean
 lean -j1 -t0 -DwarningAsError=true docs/proofs/Predict.lean
@@ -75,14 +76,14 @@ For every initial register file, memory and choice of clobbered flags, Lean prov
 * `arithmetic` transfers any postcondition of the signed replay step to the resulting registers when the mathematical result fits in a signed word. This range check rules out silent wraparound.
 * `bitwise` shows that the resulting registers and temporary stack match the word replay step for every input bit pattern.
 
-After building the proof dependencies above, run `lean -j1 -t0 -DwarningAsError=true proofs/InstructionEffects.lean` with the same `LEAN_PATH`. To compare the compiler with Clang's integrated assembler and replay both Slop spellings, use the checkout's compiler, solver, Lean, Clang and GNU binutils on x86-64 Linux.
+After building the proof dependencies above, run `lean -j1 -t0 -DwarningAsError=true proofs/InstructionEffects.lean` with the same `LEAN_PATH`. To compare the compiler with Clang's integrated assembler and replay both SlopLang spellings, use the checkout's compiler, solver, Lean, Clang and GNU binutils on x86-64 Linux.
 
 ```sh
 make cross solver
 python3 -B -m unittest tests.word_replay.Arithmetic.test_instruction_effects
 ```
 
-The [test](../tests/instruction_effects.py) builds 44 modules with inputs 7 and 13, using just 7 for unary operations. It compares assembly and literal source for each encoding, checks the literal bytes against LLVM and asks Lean to compare each complete module with its expected frame. Six controls change the destination, use the first input twice, select a memory operand or shift an operand. Slop rejects all six in the two-input expression. Lean models the changed register results where supported and refuses the memory and shifted forms.
+The [test](../tests/instruction_effects.py) builds 44 modules with inputs 7 and 13, using just 7 for unary operations. It compares assembly and literal source for each encoding, checks the literal bytes against LLVM and asks Lean to compare each complete module with its expected frame. Six controls change the destination, use the first input twice, select a memory operand or shift an operand. SlopLang rejects all six in the two-input expression. Lean models the changed register results where supported and refuses the memory and shifted forms.
 
 These register proofs begin with the operands in registers. They assume normal instruction fetch and exclude hardware faults and unrestricted assembly.
 
@@ -98,12 +99,20 @@ The model uses aligned eight-byte cells with room for the frame and arguments in
 
 The [tests](../tests/word_replay.py) rebuild a copy of the encoder with six changes. They shift the argument on both CPUs, omit a save, pop two words instead of one, move the identity load and restore a different register. The independent checks detect all six. Run them with `python3 -B -m unittest tests.word_replay.Replay` after `make cross`.
 
-The [token test](../tests/benchmarks.py) counts each file separately with `o200k_base`. The two-CPU certificate includes both modules and the specification. An agent can check it locally without putting the generated file in its prompt.
+## Certificate sizes
+
+The [token test](../tests/benchmarks.py) counts each file separately with `o200k_base`. The two-CPU certificate includes both modules and the specification. The median and protected identity certificates also include separate Linux function bytes. An agent can check these files locally without including the generated proof in its prompt.
 
 | Program | Portable source | Separate specification | Generated certificate |
 | --- | ---: | ---: | ---: |
+| Clamp | 12 | 13 | 1,203 |
+| Interval | 14 | 15 | 1,399 |
 | Selector | 18 | 20 | 1,326 |
 | Voter | 19 | 22 | 1,492 |
+| Predictor | 56 | 43 | 2,987 |
+| Odd number | 57 | 60 | 3,084 |
+| Median | 46 | 44 | 6,105 |
+| Protected identity | 62 | 7 | 7,587 |
 
 These counts exclude the shared Lean libraries, retries and tool output.
 
@@ -111,7 +120,7 @@ These counts exclude the shared Lean libraries, retries and tool output.
 
 The [predictor](../examples/predict.kn) extends a line two samples beyond the current reading. It clamps both readings to ±1,844,674,407,370,955,161, the largest symmetric bound that keeps the result in a signed word. With opposite extremes the result has magnitude five times the bound. Increasing it by one makes the final addition unsafe.
 
-The [token test](../tests/benchmarks.py) counts the exact files with `o200k_base`. The portable function takes 56 tokens, the x86-64 source 87 and the AArch64 source 95. The shared specification adds 43 tokens. The generated two-CPU certificate costs another 2,890 tokens if included in a prompt. These are file sizes in tokens. They exclude retries and tool output.
+The portable function takes 56 tokens, the x86-64 source 87 and the AArch64 source 95. The shared specification adds 43 tokens. The [table](#certificate-sizes) counts the generated proof separately.
 
 The [x86-64](../examples/ports/predict-x86_64.kn) and [AArch64](../examples/ports/predict-aarch64.kn) ports subtract the previous reading, multiply the difference by two using literal instruction bytes and add the current reading. The [rule](../examples/specs/predict.kn) gives the same result as a weighted sum. Lean checks the intermediate arithmetic for every pair of signed inputs and matches the function bytes in both Linux images. The [test](../tests/word_replay.py) changes subtraction to addition, repairs the checksum and requires the proof to fail.
 
@@ -153,6 +162,18 @@ cmp build/OddProof.lean docs/proofs/Odd.lean
 The [decoder](../tools/arithmetic_replay.py) proposes a structured program. [Lean](../proofs/ArithmeticReplay.lean) independently reconstructs the complete module, including the destinations of forward branches. Each branch skips a known number of bytes on x86-64 or four-byte instructions on ARM64. Both modules can share an execution proof when they decode to the same operations. Each still requires its own byte comparison.
 
 The proof checks every input and arbitrary initial accumulator and operand registers. A local must be written before it can be loaded. Each push must fit, every restore needs a saved value and the final stack must be empty. On every executed path, every arithmetic result must fit the signed range. A test raises a cap by one so that `y+1-1` overflows only at the largest input. The final answer would still equal `y` under wrapping arithmetic. Lean rejects the addition on both CPUs.
+
+### Signed stack frames
+
+The six signed examples require a second theorem for each CPU. [ArithmeticStack.lean](../proofs/ArithmeticStack.lean) follows the same program using addresses in one memory. The caller pushes the inputs in source order. Local zero is eight bytes below the saved frame pointer. With two locals, the first temporary belongs 24 bytes below that pointer even if the function has only initialized one local.
+
+Lean checks the frame size, load and store offsets, temporary pushes and pops, and the two words consumed by a median. It checks the exact byte spans of both branch arms, including the jump that skips an alternative. On x86-64 the displacement starts after the jump. On ARM64 the displacement includes the branch instruction itself.
+
+For every input and allowed fault observation, the selected arm must leave a valid state for the continuation. The function must return the specified result, recover the frame pointer and return address, preserve the arguments and leave memory outside its reserved region unchanged. A protected read may repair exactly three or four adjacent words. In a triple the checker proves that the neighboring fourth word keeps its original value.
+
+The [tests](../tests/word_replay.py) check all eight argument positions and all 64 local offsets on both CPUs. They also check nested branches and empty alternatives. A separate test rebuilds the encoder with seven changes. These shift a local, turn a store into a load, reverse the protected address calculation, shorten a median pop, change two jump distances and invert a branch. Recomputing the module checksum cannot hide those changes from the stack checker.
+
+The proof uses aligned eight-byte cells, mathematical integers and the instruction meanings in the replay model. It starts with supplied inputs and a return address. Calls between functions, the platform bridge, invalid memory mappings and faults outside the protected observations remain outside its scope.
 
 ## Protected reads
 
@@ -199,7 +220,7 @@ The function proofs assume at most one wrong copy per read, a stable snapshot du
 - The bitwise model accepts arguments, signed literals, `bit`, `bor`, `bxor` and `bnot` in straight-line expressions. It recognizes the short x86-64 identity function too.
 - The signed model accepts the encodings in [ArithmeticReplay.lean](../proofs/ArithmeticReplay.lean) for argument loads, up to 64 local slots initialized in order, signed comparisons, conditional min and max, median selection, three-copy and four-copy reads, watches, structured forward branches, negation, addition, subtraction, multiplication, doubling, increment and decrement. Other compiler optimizations may produce unsupported encodings.
 - Use `spec(a,b)=out==EXPRESSION` with distinct ASCII names and canonical signed decimal literals. Signed rules also allow a block with up to 64 initial `let` bindings, parentheses, unary minus, `+`, `-`, `*`, `if` with a single comparison, `min`, `max`, `clamp(x,lo,hi)` with proven ordered bounds and `int(a<=b<=c)`. Instead of equality, a signed rule can give one to 32 ranges of the form `lo<=out<=hi` joined by `&&`. The checker matches tokens, scope and operator precedence. Specification arithmetic uses mathematical integers. Proof automation uses Lean's linear integer arithmetic tactic, so nonlinear identities may need a different proof.
-- Each invocation accepts at most eight modules, eight parameters and 4,096 bytes per specification or module. Each optional Linux image may contain up to 16,384 bytes. Expression and branch nesting are limited to 48 levels. Timeouts and exhausted Lean budgets fail the check. Slop's local bitwise proof path also counts `out` toward its eight-slot limit.
+- Each invocation accepts at most eight modules, eight parameters and 4,096 bytes per specification or module. Each optional Linux image may contain up to 16,384 bytes. Expression and branch nesting are limited to 48 levels. Timeouts and exhausted Lean budgets fail the check. SlopLang's local bitwise proof path also counts `out` toward its eight-slot limit.
 
 ## Bitwise equivalence
 
