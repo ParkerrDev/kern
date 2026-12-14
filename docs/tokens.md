@@ -39,9 +39,9 @@ The one-token lead depends on the tokenizer. Each column below counts exactly th
 
 | Tokenizer | Slop | Julia | Python | Slop strict |
 | --- | ---: | ---: | ---: | ---: |
-| [o200k_base](https://parkerrdev.github.io/slop-lang/?compare=Julia#compare) | 38 | 39 | 64 | 122 |
-| [cl100k_base](https://parkerrdev.github.io/slop-lang/?compare=Julia&encoding=cl100k_base#compare) | 38 | 37 | 64 | 122 |
-| [p50k_base](https://parkerrdev.github.io/slop-lang/?compare=Julia&encoding=p50k_base#compare) | 55 | 49 | 85 | 163 |
+| [o200k_base](https://slop-lang.org/?compare=Julia#compare) | 38 | 39 | 64 | 122 |
+| [cl100k_base](https://slop-lang.org/?compare=Julia&encoding=cl100k_base#compare) | 38 | 37 | 64 | 122 |
+| [p50k_base](https://slop-lang.org/?compare=Julia&encoding=p50k_base#compare) | 55 | 49 | 85 | 163 |
 
 [Download all counts](tokenizers.csv) for 24 submissions per task. The site lets you switch tokenizers in the direct comparison and program chart. The leaderboard and other studies keep their original counts. Tokenizers split the same text into different units. These are alternative measurements of the same 72 submissions, so they do not increase the number of tasks tested.
 

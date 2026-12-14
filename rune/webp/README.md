@@ -45,8 +45,8 @@ The Linux tests use x86-64 and `qemu-aarch64-static`. The desktop kits contain t
 
 ## Replay the download
 
-Extract [webp.zip](https://parkerrdev.github.io/slop-lang/downloads/webp.zip) and run `python3 -B replay_webp.py` from its root. Use `python -B replay_webp.py` on Windows. If a Unix extractor removed the executable bits, run `chmod +x */webp` first. The replay needs Python 3.10 or newer and works offline.
+Extract [webp.zip](https://slop-lang.org/downloads/webp.zip) and run `python3 -B replay_webp.py` from its root. Use `python -B replay_webp.py` on Windows. If a Unix extractor removed the executable bits, run `chmod +x */webp` first. The replay needs Python 3.10 or newer and works offline.
 
 The [native workflow](https://github.com/ParkerrDev/slop-lang/actions/runs/49269519540) ran on x86-64 and ARM64 machines with Linux, macOS and Windows. [Each result](../../docs/webp-replay.json) covers 23 animated draws (93,019 pixels), eight stills (45,670 pixels) and 28 rejected requests. The stills use the first compressed rectangle of each animation and compare it against the original RGBA pattern.
 
-The [checksum](https://parkerrdev.github.io/slop-lang/downloads/webp.sha256) covers the whole archive. From the checkout, rebuild it from the workflow artifact with `python3 -B -m rune.animated.download --webp animated-kits docs/webp-replay.json build/webp.zip`. Run `python3 -B -m unittest rune.animated.test_download` to verify all three animation downloads.
+The [checksum](https://slop-lang.org/downloads/webp.sha256) covers the whole archive. From the checkout, rebuild it from the workflow artifact with `python3 -B -m rune.animated.download --webp animated-kits docs/webp-replay.json build/webp.zip`. Run `python3 -B -m unittest rune.animated.test_download` to verify all three animation downloads.

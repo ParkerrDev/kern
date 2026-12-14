@@ -26,7 +26,7 @@ For display-free checks or a Linux PNG of the timed scene, run these commands.
 
 Use the [task build instructions](app) for the current source on all six targets. The published kits below preserve the earlier version with row storage and display list construction in C. They serve as the reference for the new task.
 
-Choose a [download](https://parkerrdev.github.io/slop-lang/?program=todo#ports) for x86-64 or ARM64 and compare the ZIP with [SHA256SUMS](../../docs/downloads/todo/SHA256SUMS). These experimental kits are unsigned. Matching a checksum detects a change relative to that list. It cannot establish the publisher's identity.
+Choose a [download](https://slop-lang.org/?program=todo#ports) for x86-64 or ARM64 and compare the ZIP with [SHA256SUMS](../../docs/downloads/todo/SHA256SUMS). These experimental kits are unsigned. Matching a checksum detects a change relative to that list. It cannot establish the publisher's identity.
 
 Extract the archive. In its directory, use Python 3 to check the inputs and run the linked scene without a window. On Linux and macOS the first replay also links the application locally.
 

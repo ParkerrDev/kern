@@ -11,3 +11,4 @@ __pycache__/
 /.zero/
 *.processes.jsonl.gz
 *.host.json
+/.wrangler/

@@ -4,7 +4,7 @@
 
 ## Desktop executables
 
-[Download a renderer](https://parkerrdev.github.io/slop-lang/#paint) and open README.txt in the extracted folder. Each ZIP includes the command-line program, its Slop source and five scenes. The [SHA-256 list](../../docs/downloads/paint/SHA256SUMS) detects download errors. These builds have no publisher signature.
+[Download a renderer](https://slop-lang.org/#paint) and open README.txt in the extracted folder. Each ZIP includes the command-line program, its Slop source and five scenes. The [SHA-256 list](../../docs/downloads/paint/SHA256SUMS) detects download errors. These builds have no publisher signature.
 
 On each of the [six native runners](https://github.com/ParkerrDev/slop-lang/actions/runs/49249314973), the CPU renderer matched 149 Rune frames (580,136 pixels), reproduced 138 of them with the device clip format and rejected 59 malformed streams. Both clip formats matched independent calculations for 15 blur scenes, 28 image scenes and 17 backdrop scenes. Each build also rejected nine malformed blur streams, 34 malformed image streams, 23 malformed backdrop streams and a module with one flipped bit. The [results](../../docs/paint-replay.json) identify the exact executables, fixtures and source. These checks cover offscreen rendering. GPU presentation and interactive windows require separate tests.
 

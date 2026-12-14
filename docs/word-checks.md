@@ -1,6 +1,6 @@
 # Bitwise proofs on the ordinary check path
 
-[Try the masks](https://parkerrdev.github.io/slop-lang/#word-laws) or run `./slop check examples/toggle.kn`.
+[Try the masks](https://slop-lang.org/#word-laws) or run `./slop check examples/toggle.kn`.
 
 ```slop
 fn main(x,p)=bxor(x,p)

@@ -1,6 +1,6 @@
 # Tokens for data and geometry
 
-The [interactive chart](https://parkerrdev.github.io/slop-lang/#forms) covers 66 public examples. The [CSV](../../docs/form-tokens.csv) records the UTF-8 byte length, SHA-256 and three token counts for each representation. These are source costs for the listed examples. A full agent trial would also charge for the task, context, repairs, conversions and failed attempts.
+The [interactive chart](https://slop-lang.org/#forms) covers 66 public examples. The [CSV](../../docs/form-tokens.csv) records the UTF-8 byte length, SHA-256 and three token counts for each representation. These are source costs for the listed examples. A full agent trial would also charge for the task, context, repairs, conversions and failed attempts.
 
 ## Results
 

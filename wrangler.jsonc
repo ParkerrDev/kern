@@ -1,0 +1,15 @@
+{
+  "name": "slop-lang",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "slop-lang.org", "custom_domain": true },
+    { "pattern": "www.slop-lang.org", "custom_domain": true }
+  ],
+  "assets": {
+    "directory": "./docs",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  }
+}

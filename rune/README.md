@@ -4,7 +4,7 @@ This is a partial rewrite of [Rune](https://github.com/anomalyco/rune/tree/6310d
 The first working application is the [Lights example](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/examples/hello/src/main.rs).
 Slop handles layout, hit testing, activation, accessibility state and spring motion. The [GTK 4](hello/host.c), [AppKit](hello/macos) and [Win32](hello/windows) hosts schedule frames, handle input, draw the scene and expose the switch to the OS.
 
-[Todo](todo) adds a scrolling list, row identity through edits, keyboard navigation and two animation modes. Run `make solver todo` and `./build/rune-todo` on x86-64 Linux, or [download a kit](https://parkerrdev.github.io/slop-lang/?program=todo#ports). The [six native builds](../docs/todo-replay.json) each replayed 44 scenarios from the upstream application.
+[Todo](todo) adds a scrolling list, row identity through edits, keyboard navigation and two animation modes. Run `make solver todo` and `./build/rune-todo` on x86-64 Linux, or [download a kit](https://slop-lang.org/?program=todo#ports). The [six native builds](../docs/todo-replay.json) each replayed 44 scenarios from the upstream application.
 
 The [switch proof](../docs/program-replay.md) covers both CPU families and the six downloadable kits. After the last activation, the modeled position and velocity reach exact rest within 37 idle updates. A full throw takes all 37.
 
@@ -31,7 +31,7 @@ The result is `1`. The seven inputs are on, position, speed, event, field, x and
 
 ## Build the application for another desktop
 
-[Download Lights](https://parkerrdev.github.io/slop-lang/#ports) provides an unsigned kit for each system. The [published hashes](../docs/downloads/lights/SHA256SUMS) cover the entire ZIP, including the license and instructions. The executable sizes on the site count only the linked binaries.
+[Download Lights](https://slop-lang.org/#ports) provides an unsigned kit for each system. The [published hashes](../docs/downloads/lights/SHA256SUMS) cover the entire ZIP, including the license and instructions. The executable sizes on the site count only the linked binaries.
 
 To prepare kits yourself on x86-64 Linux with Clang, lld-link and llvm-dlltool, run the following from the repository root.
 

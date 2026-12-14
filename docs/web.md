@@ -1,6 +1,6 @@
 # SlopLang for the web
 
-[Run the live demo](https://parkerrdev.github.io/slop-lang/web/) · [SlopLang source](web/ripples.kn) · [JavaScript bindings](web/slop.mjs) · [Measurements](../bench/web)
+[Run the live demo](https://slop-lang.org/web/) · [SlopLang source](web/ripples.kn) · [JavaScript bindings](web/slop.mjs) · [Measurements](../bench/web)
 
 Compile checked SlopLang functions, [stateful procedures](#keep-state-between-events) or [a byte stream task](#process-a-byte-stream) to standalone WebAssembly. The compiler runs on x86-64 Linux. The output runs in a browser, a module worker or Node. It imports nothing. The default build exposes only `main` and needs no memory export or JavaScript library.
 

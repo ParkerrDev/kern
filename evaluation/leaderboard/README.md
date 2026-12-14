@@ -1,6 +1,6 @@
 # Language Index
 
-[Open the leaderboard](https://parkerrdev.github.io/slop-lang/leaderboard.html) · [First run](results.json) · [Repeat](repeat.json) · [Scoring code](../../docs/index-math.js) · [Experiment](run.py)
+[Open the leaderboard](https://slop-lang.org/leaderboard.html) · [First run](results.json) · [Repeat](repeat.json) · [Scoring code](../../docs/index-math.js) · [Experiment](run.py)
 
 The Kern project publishes this comparison and supplies one of the entries. The core question is narrow. Which of these programs makes the best tradeoff for short, single-CPU command-line jobs on this machine?
 

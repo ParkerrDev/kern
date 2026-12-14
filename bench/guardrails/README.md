@@ -1,6 +1,6 @@
 # What stops a build?
 
-We picked ten small edits to pure functions. Each has a repair. The [recorded results](results.md) cover the two compilers, stricter Rust lint settings and Rust proofs with Kani. The [homepage](https://parkerrdev.github.io/slop-lang/#safety) shows the six build checks separately from the examples that require written rules.
+We picked ten small edits to pure functions. Each has a repair. The [recorded results](results.md) cover the two compilers, stricter Rust lint settings and Rust proofs with Kani. The [homepage](https://slop-lang.org/#safety) shows the six build checks separately from the examples that require written rules.
 
 ## Six edits with no external rules
 

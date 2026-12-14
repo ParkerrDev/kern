@@ -1,6 +1,6 @@
 # WebAssembly measurements
 
-[Build a module](../../docs/web.md) · [Run the shader](https://parkerrdev.github.io/slop-lang/web/) · [Inspect all samples](samples.json)
+[Build a module](../../docs/web.md) · [Run the shader](https://slop-lang.org/web/) · [Inspect all samples](samples.json)
 
 The [two-dot renderer study](palette.md) compares the new SIMD color calculation with the preceding SDK and matched AssemblyScript loops. Slop’s 960 × 400 median fell 13.0% to 30.0% with relaxed SIMD and 13.1% to 25.7% with portable SIMD. On this frame the AssemblyScript relaxed shift still led Slop on three engines and tied on Firefox.
 

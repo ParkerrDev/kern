@@ -83,8 +83,8 @@ On each matching desktop, run `python3 -B replay_apng.py` or `python -B replay_a
 
 The published archive covers the earlier noninterlaced RGBA8 decoder. Build from source for the additional colors and Adam7.
 
-Extract [apng.zip](https://parkerrdev.github.io/slop-lang/downloads/apng.zip) and run `python3 -B replay_apng.py` in the extracted directory. Use `python -B replay_apng.py` on Windows. If a Unix extractor removed the executable bits, run `chmod +x */apng */png-disposal` first. The replay uses Python 3.10 or newer and works offline.
+Extract [apng.zip](https://slop-lang.org/downloads/apng.zip) and run `python3 -B replay_apng.py` in the extracted directory. Use `python -B replay_apng.py` on Windows. If a Unix extractor removed the executable bits, run `chmod +x */apng */png-disposal` first. The replay uses Python 3.10 or newer and works offline.
 
-The [six native runs](https://github.com/ParkerrDev/slop-lang/actions/runs/49266018882) exercised both builds. The [receipts](../../docs/apng-replay.json) count 17 draws and 29 rejections per build, giving 34 draws and 58 rejections per target. Compare the [archive checksum](https://parkerrdev.github.io/slop-lang/downloads/apng.sha256) before running the programs.
+The [six native runs](https://github.com/ParkerrDev/slop-lang/actions/runs/49266018882) exercised both builds. The [receipts](../../docs/apng-replay.json) count 17 draws and 29 rejections per build, giving 34 draws and 58 rejections per target. Compare the [archive checksum](https://slop-lang.org/downloads/apng.sha256) before running the programs.
 
 From the [release checkout](https://github.com/ParkerrDev/slop-lang/tree/d04e57e7d5b6e7339d551117132c4024ceccd4ea), run `python3 -B -m rune.animated.download --apng animated-kits docs/apng-replay.json build/apng.zip` with the extracted workflow artifact. Run `python3 -B -m unittest rune.animated.test_download` in the current tree to verify the published archives. The APNG check pins the earlier sources, replay driver and corpus to their release hashes.
