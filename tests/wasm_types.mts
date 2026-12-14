@@ -1,4 +1,4 @@
-import { compileKern, createKernWorker, loadKern } from '../docs/web/kern.mjs'
+import { compileKern, createKernWorker, loadKern, loadKernStream, createKernStreamWorker } from '../docs/web/kern.mjs'
 
 const compiled = await compileKern({scalar: './shader.wasm', simd: './vector.wasm'})
 const shader = await loadKern(compiled)
@@ -15,3 +15,11 @@ worker.close()
 shader.run('5')
 // @ts-expect-error Packed batches are signed i64 arrays
 shader.map(new Uint32Array(4))
+
+const stream = await loadKernStream('./task.wasm')
+const result = stream.run(new TextEncoder().encode('Kern'), 20)
+const remote = await createKernStreamWorker(stream.module)
+const bytes: Uint8Array = (await remote.run(result.output)).output
+remote.close()
+// @ts-expect-error Streams consume bytes, callers choose their text encoding
+stream.run('Kern')

@@ -16,6 +16,7 @@ w_temps: .quad 0
 w_bound: .quad 0
 w_atom_start: .quad 0
 w_atom_end: .quad 0
+w_literal_value: .quad 0
 w_pair: .quad 0
 w_cmp_begin: .quad 0
 w_cmp_end: .quad 0
@@ -44,16 +45,23 @@ wasm_profile:
     error "E08 --batch requires --target wasm32"
 1:  mov rax,[module_mode]
     or rax,[mapping]
+    cmp qword ptr [stream_mode],0
+    je 4f
+    or rax,[w_batch]
+    jmp 5f
+4:
     or rax,[allow_io]
-    or rax,[allow_raw]
+5:  or rax,[allow_raw]
     or rax,[allow_parallel]
     or rax,[allow_net]
     or rax,[allow_workers]
+    or rax,[allow_spawn]
+    or rax,[allow_files]
     or rax,[t_opt]
     jnz wasm_native_only
 2:  ret
 wasm_native_only:
-    error "E08 wasm32 accepts pure functions without machine code, keep, or native build options"
+    error "E08 wasm32 accepts pure functions or bounded --io --stream tasks without native options"
 
 wasm_init:
     mov qword ptr [code_end],offset w_bodies
@@ -84,8 +92,15 @@ w_finish:
     jmp 2f
 1:  mov rcx,[w_temps]
 2:  mov [w_meta+rax+12],ecx
+    cmp qword ptr [task_mode],0
+    je 3f
+    # Task procedures end in an explicit return. Trap on fallthrough.
+    xor eax,eax
+    call w_byte
+    jmp 4f
+3:
     call w_schedule
-    call w_end
+4:  call w_end
     mov rax,[w_count]
     shl rax,4
     mov [w_meta+rax+16],rdi
@@ -182,6 +197,7 @@ w_ops: .byte 0x51,0x52,0x53,0x55,0x57,0x59,0x7c,0x7d,0x7e,0x7f,0x81
 # calls, checks, array accesses or possibly trapping arithmetic.
 w_number:
     call w_atom
+    mov [w_literal_value],rax
     call w_const
     mov [w_atom_end],rdi
     ret
@@ -559,6 +575,8 @@ w_index:
 # rbp = main arity, r15 = main index, r12 = distinct scalar signatures,
 # r13 = number of extra exports with bodies, r14 = total function count.
 wasm_finish:
+    cmp qword ptr [task_mode],0
+    jne w_stream_finish
     save
     mov rax,[entry]
     test rax,rax
@@ -832,6 +850,7 @@ w_bitwise:
     jmp w_byte
 
 .include "src/wasm_stack.s"
+.include "src/wasm_stream.s"
 
 # (x & m) | (y & ~m) = ((x ^ y) & m) ^ y, independently in each bit.
 # r11 marks the start of this call. Require exactly four local.get

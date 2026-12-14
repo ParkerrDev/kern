@@ -46,6 +46,8 @@ stream_init:
     cmp qword ptr [t_status],2
     jne stream_policy
     mov qword ptr [t_bytes],80
+    cmp qword ptr [wasm_target],0
+    jne w_stream_init
     mov rax,[code_end]
     mov [t_error],rax
     dual SFAULT,0x41,0xff,0x67,8
@@ -294,6 +296,8 @@ t_hole:
     pop rax
     ret
 t_prologue:
+    cmp qword ptr [wasm_target],0
+    jne wasm_begin
     dual ENTER,0x55,0x48,0x89,0xe5,0x48,0x81,0xec
     call t_hole
     cmp qword ptr [arm_target],0
@@ -306,6 +310,11 @@ t_frame:
     add qword ptr [stack_budget],16
     cmp qword ptr [stack_budget],1048576
     ja large
+    cmp qword ptr [wasm_target],0
+    je 2f
+    web finish
+    ret
+2:
     cmp qword ptr [arm_target],0
     je 1f
     shl eax,2
@@ -315,6 +324,11 @@ t_frame:
 
 # rbx points to the callee. The caller owns the argument slots.
 t_proc_call:
+    cmp qword ptr [wasm_target],0
+    je 5f
+    web call
+    ret
+5:
 .ifndef LEAF_ONLY
     xor esi,esi
     call t_transfer
@@ -352,6 +366,7 @@ t_address:
     arm TBASE
     ret
 t_buf_args:
+    web task_base
     call t_address
     dual TPTR,0x48,0x89,0xd0
     call push_result
@@ -368,6 +383,7 @@ t_buf_args:
 # The task mapping is at most 512 MiB. Each offset therefore fits a
 # signed disp32, so x86 can combine the base and index in the access.
 t_get:
+    web task_get
     mov rax,[rbx+F_COUNT]
     cmp qword ptr [arm_target],0
     jne 1f
@@ -395,6 +411,7 @@ t_get:
 3:  arm INDEX
     ret
 t_put:
+    web task_put
     dual TPOP1,0x59
     mov rax,[rbx+F_COUNT]
     cmp qword ptr [arm_target],0
@@ -432,6 +449,12 @@ t_put:
 t_io_call:
     xor edx,edx
 t_adapter:
+    cmp qword ptr [wasm_target],0
+    je 7f
+    mov rax,rdi
+    web stream_adapter
+    ret
+7:
     call t_clobber
     push rdx
     push rdi

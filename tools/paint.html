@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rune Paint · Kern</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; color: #f2f5ee; background: #0c0e0c; font: 15px/1.45 system-ui, sans-serif }
+  main { width: min(936px, 91%); margin: auto; padding: clamp(25px, 6vh, 80px) 0 }
+  header, footer, nav, .tools { display: flex; align-items: center; gap: 14px; flex-wrap: wrap }
+  header { gap: 10px; font-size: 18px; letter-spacing: -.04em; font-weight: 650 }
+  header a { margin-left: auto; font: 13px ui-monospace, monospace; letter-spacing: 0 }
+  a, button { color: inherit; text-underline-offset: 4px; cursor: pointer }
+  h1 { margin: 1.2em 0 4px; font-size: clamp(34px, 6vw, 56px); letter-spacing: -.055em; line-height: 1.08 }
+  p, footer { margin: 0; color: #acb4a7 }
+  nav { gap: 22px; margin: 32px 0 12px; border-bottom: 1px solid #31372e }
+  button { font: inherit; font-weight: 550; border: none; padding: 9px 0; background: none }
+  nav button { color: #acb4a7; border-bottom: 2px solid transparent; margin-bottom: -1px }
+  nav [aria-pressed=true] { color: #c4fb74; border-color: currentColor }
+  button:hover, a:hover { color: #c4fb74 }
+  :focus-visible { outline: 2px solid #c4fb74; outline-offset: 3px }
+  section { display: grid; place-items: center; min-height: 125px; aspect-ratio: 720 / 256;
+    background: #111610; border: 1px solid #2e362b; border-radius: 10px; overflow: hidden }
+  canvas { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain }
+  footer { margin-top: 14px; justify-content: space-between }
+  output { font: 13px/1.5 ui-monospace, monospace; overflow-wrap: anywhere }
+  .tools { gap: 10px }
+  .tools button { font-size: 14px; color: #f2f5ee; border: 1px solid #40473d; border-radius: 7px; padding: 8px 14px }
+  .tools button:hover { border-color: #c4fb74 }
+  .tools #save { color: #111610; background: #c4fb74; border-color: transparent }
+  .tools #save:hover { background: #d4ff98 }
+  button:disabled { opacity: .45; cursor: default }
+  @media (max-width: 560px) {
+    nav { justify-content: space-between; gap: 6px; font-size: 14px }
+    footer { flex-direction: column; align-items: start }
+  }
+</style>
+<main>
+  <header>
+    <img alt="" width="28" height="28" src="data:image/svg+xml;base64,{{mark}}">Kern
+    <a id="wasm" download="paint.wasm">Download Wasm</a>
+  </header>
+  <h1>Rune Paint</h1>
+  <p>Pick a scene or open a local .krs file. Kern renders every pixel in a WebAssembly worker.</p>
+  <nav aria-label="Scenes">
+    <button data-key="paint" aria-pressed="true">Geometry</button>
+    <button data-key="transforms" aria-pressed="false">Transforms</button>
+    <button data-key="blur" aria-pressed="false">Blur</button>
+    <button data-key="images" aria-pressed="false">Images</button>
+  </nav>
+  <section aria-label="Rendered scene">
+    <canvas width="720" height="256"></canvas>
+  </section>
+  <footer>
+    <output aria-live="polite">Loading renderer…</output>
+    <div class="tools">
+      <input type="file" accept=".krs" hidden>
+      <button id="open">Open scene</button>
+      <button id="save" disabled>Save PNG</button>
+    </div>
+  </footer>
+</main>
+<script type="module">
+{{sdk}}
+const workerURL = URL.createObjectURL(new Blob([{{worker}}], { type: 'text/javascript' }))
+const packets = {{packets}}
+const decode = s => Uint8Array.from(atob(s), c => c.charCodeAt(0))
+const binary = decode('{{module}}')
+const find = selector => document.querySelector(selector)
+const canvas = find('canvas'), status = find('output'), save = find('#save')
+const scenes = document.querySelectorAll('nav button')
+const file = find('input')
+const wasm = find('#wasm')
+wasm.href = URL.createObjectURL(new Blob([binary], { type: 'application/wasm' }))
+wasm.textContent = `Wasm · ${(binary.length / 1024).toFixed(1)} KiB ↓`
+const context = canvas.getContext('2d')
+let worker, serial = 0, fileName
+
+async function show(key, upload) {
+  const id = ++serial
+  for (const button of scenes) button.setAttribute('aria-pressed', button.dataset.key === key)
+  canvas.removeAttribute('aria-label')
+  save.disabled = true
+  status.textContent = 'Rendering…'
+  context.clearRect(0, 0, canvas.width, canvas.height)
+  let timer
+  try {
+    if (upload && upload.size > 64 * 1024 * 1024) throw Error('Choose a file up to 64 MiB.')
+    const bytes = upload ? new Uint8Array(await upload.arrayBuffer()) : decode(packets[key])
+    if (id !== serial) return
+    if (bytes.length < 12) throw Error('Incomplete scene.')
+    const header = new DataView(bytes.buffer)
+    const w = header.getUint32(4, true), h = header.getUint32(8, true)
+    if (!w || !h || w > 4096 || h > 4096) throw Error('Choose a scene up to 4096 × 4096.')
+    worker ??= createKernStreamWorker(binary).catch(error => {
+      worker = undefined
+      throw error
+    })
+    const task = await worker
+    if (id !== serial) return
+    timer = setTimeout(() => {
+      worker = undefined
+      task.close(Error('Scene exceeded the 10 second limit.'))
+    }, 10000)
+    const begin = performance.now()
+    const result = await task.run(bytes, w * h * 4)
+    const ms = performance.now() - begin
+    if (id !== serial) return
+    if (result.status || result.output.length !== w * h * 4) throw Error('Kern rejected this scene.')
+    canvas.width = w
+    canvas.height = h
+    context.putImageData(new ImageData(new Uint8ClampedArray(result.output.buffer), w, h), 0, 0)
+    fileName = upload ? upload.name.replace(/\.krs$/i, '') : key
+    canvas.setAttribute('aria-label', upload ? upload.name : find('[aria-pressed=true]').textContent)
+    status.textContent = `${w} × ${h} · ${ms.toFixed(1)} ms worker round trip`
+    save.disabled = false
+  } catch (error) {
+    if (id === serial) status.textContent = error.message
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+for (const button of scenes) button.onclick = () => show(button.dataset.key)
+find('#open').onclick = () => file.click()
+file.onchange = () => {
+  if (file.files.length) show(null, file.files[0])
+  file.value = ''
+}
+save.onclick = () => {
+  const link = document.createElement('a')
+  link.download = fileName + '.png'
+  link.href = canvas.toDataURL('image/png')
+  link.click()
+}
+show('paint')
+</script>
+</html>

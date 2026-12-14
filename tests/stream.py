@@ -48,7 +48,7 @@ class Streams(unittest.TestCase):
         self.out.write_bytes(b"keep")
         for options in [
             ("--stream",),
-            flags + ("--target", "wasm32"),
+            flags + ("--target", "wasm32", "--batch"),
             *(
                 flags + (flag,)
                 for flag in (

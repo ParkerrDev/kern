@@ -111,6 +111,12 @@ t_record_read:
     want 91
     call t_int
     call t_field
+    cmp qword ptr [wasm_target],0
+    je 4f
+    web task_field_read
+    call t_field_sort
+    done
+4:
     cmp qword ptr [arm_target],0
     jne 1f
     emit 0x48,0x89,0xc1             # mov rcx,rax
@@ -134,6 +140,11 @@ t_record_write:
     call t_field_sort
     cmp rax,r13
     jne type_error
+    cmp qword ptr [wasm_target],0
+    je 4f
+    web task_field_write
+    done
+4:
     dual TPOP1,0x59
     call t_field_address
     # A narrow store is valid exactly when extending the low bits

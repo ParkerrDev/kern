@@ -84,6 +84,43 @@ def costs(identities):
             table(["Language", "Median µs", "Range µs", "Exported memory bytes"], cold_rows)]
 
 
+def paint(rebuilt):
+    data = read("paint.json")
+    require_keys(data["modules"], ("paint", "linear"))
+    require_keys(data["engines"], RUNTIMES)
+    for key, module in data["modules"].items():
+        for suffix, prefix in ((".wasm", ""), (".kn", "source_")):
+            expected = module[prefix + "sha256"]
+            size = module[prefix + "bytes"]
+            if not re.fullmatch("[0-9a-f]{64}", expected) or size <= 0:
+                raise ValueError(f"Invalid {key} identity")
+            if rebuilt:
+                raw = (OUT / (key + suffix)).read_bytes()
+                if hashlib.sha256(raw).hexdigest() != expected or len(raw) != size:
+                    raise ValueError(f"Different {key}{suffix} in rebuild")
+    scenes = ("mark", "transforms", "blur", "images")
+    rows = []
+    for key, label in RUNTIMES.items():
+        trial = data["engines"][key]
+        if (trial["checks"], trial["rejects"], trial["bytes"], trial["rounds"]) != (502, 102, 4499276, 15):
+            raise ValueError(f"Incomplete paint replay for {key}")
+        if trial["worker"] != (key != "node") or trial["storage"] != data["engines"]["node"]["storage"]:
+            raise ValueError(f"Wrong transport or memory layout for {key}")
+        require_keys(trial["samples"], scenes)
+        row = [f"{label} {trial['version']}"]
+        for name in scenes:
+            values = trial["samples"][name]
+            if len(values) != 15 or not all(math.isfinite(x) and x > 0 for x in values):
+                raise ValueError(f"Incomplete {name} replay for {key}")
+            row.append(f"{median(values):.2f}")
+        rows.append(row)
+    module = data["modules"]["paint"]
+    return ["## Rune Paint worker round trips in milliseconds",
+            f"The renderer uses {module['bytes']:,} bytes ({module['gzip']:,} bytes gzipped). "
+            "Both programs together passed 502 cases per engine. Node ran on the calling thread. Browsers used a worker.",
+            table(["Runtime", "Geometry", "Transforms", "Blur", "Images"], rows)]
+
+
 def render(rebuilt):
     kernels = read("samples.json")
     frames = read("frames.json")
@@ -146,7 +183,8 @@ def render(rebuilt):
                         "## Normalized module size in bytes", table(["Task", *LANGUAGES], sizes),
                         "## Scalar time in milliseconds per block", *times,
                         f"## Kern batch time in milliseconds on Node {batch['runtime']}",
-                        table(["Task", "Scalar", "SIMD", "Scalar bytes", "SIMD bytes"], simd), END])
+                        table(["Task", "Scalar", "SIMD", "Scalar bytes", "SIMD bytes"], simd),
+                        *paint(rebuilt), END])
 
 
 if __name__ == "__main__":
@@ -163,4 +201,5 @@ if __name__ == "__main__":
         doc.write_text(expected)
     elif expected != raw:
         raise SystemExit("Results changed. Review them and run python3 bench/web/report.py --write")
-    print("Verified 4 runtimes, 6 languages, 7 scalar tasks, 1 renderer, 4 SIMD pairs, 90 builds and 186 first calls")
+    print("Verified 4 runtimes, 6 languages, 7 scalar tasks, 1 shared renderer, 4 SIMD pairs, "
+          "90 builds, 186 first calls and 2008 Kern stream checks")

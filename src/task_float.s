@@ -10,6 +10,11 @@ t_float_emit:
     mov qword ptr [t_has_float],1
     lea esi,[rsi+rax-F32]
 t_float_piece:
+    cmp qword ptr [wasm_target],0
+    je 5f
+    web task_float
+    ret
+5:
     cmp qword ptr [arm_target],0
     jne arm_emit
     sub esi,arm_F32_EQ
@@ -84,6 +89,7 @@ t_float_unary:
     ja type_error
     cmp r12,T_BITS
     jne 1f
+    web task_bits
     mov eax,UWORD
     ret
 1:  mov rax,r13
@@ -103,6 +109,7 @@ t_float_unary:
     lea r13,[r12-T_RAW32+F32]
     cmp r13,F64
     je 1f
+    web task_width
     dual F32_WIDTH,0x48,0x89,0xc2,0x48,0xc1,0xea,32,0x0f,0x85
     call t_reject
 1:  mov eax,r13d

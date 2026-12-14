@@ -32,12 +32,32 @@ t_prec:
     call next
     cmp r14d,2
     jbe .Lte_short
+    web task_float_left
     mov r15,[code_end]
     call push_result
     lea edi,[r14+1]
     call t_prec
     cmp rax,r12
     jne type_error
+    cmp qword ptr [wasm_target],0
+    je .Lte_native
+    cmp r12,F32
+    je .Lte_float
+    cmp r12,F64
+    je .Lte_float
+    cmp r14d,3
+    je .Lte_wasm_binary
+    test eax,eax
+    jz .Lte_wasm_binary
+    cmp r12,UWORD
+    jne need_int
+.Lte_wasm_binary:
+    web task_binary
+    cmp r14d,4
+    ja .Lte_more
+    mov r12d,1
+    jmp .Lte_more
+.Lte_native:
 .ifndef HEAD_TEST
     test r12,r12
     jne 5f
@@ -205,6 +225,7 @@ t_prec:
     xor ebx,ebx
     cmp r12,1
     jne type_error
+    web task_short
     dual TEST,0x48,0x85,0xc0
     cmp r14d,1
     jne 1f
@@ -217,6 +238,7 @@ t_prec:
     call t_prec
     cmp eax,1
     jne type_error
+    web end
     mov rdi,r15
     call patch
     call t_clear_bounds
@@ -443,6 +465,7 @@ t_atom:
     want 41
     mov rax,[t_errno]
     call load_slot
+    web negate
     dual NEG,0x48,0xf7,0xd8
     jmp .Lta_int
 .Lta_match:
@@ -476,6 +499,7 @@ t_atom:
     cmp r13,T_GLOBAL
     jne 1f
     call t_access_read
+    web task_global
     call t_address
     dual LOAD,0x48,0x8b,0x02
     mov rax,[rbx+T_SORT]
@@ -562,6 +586,13 @@ t_atom:
     call expect
     # Unsigned comparison rejects negative indices. A zero-row
     # projection always traps. Evaluate the index exactly once.
+    cmp qword ptr [wasm_target],0
+    je 5f
+    mov r15,rbx
+    mov rbx,[rbx+F_COUNT]
+    web task_list
+    jmp .Lta_int
+5:
     mov rax,[rbx+F_COUNT]
     cmp qword ptr [arm_target],0
     jne 3f
@@ -613,6 +644,7 @@ t_atom:
 3:
     test eax,eax
     jnz need_int
+    web task_neg
     dual TNEG,0x48,0xf7,0xd8,0x0f,0x80
     call t_reject
     jmp .Lta_int
@@ -622,6 +654,7 @@ t_atom:
     call t_prec
     cmp eax,1
     jne type_error
+    web not
     dual NOT,0x48,0x83,0xf0,1
     mov eax,1
     jmp .Lta_done
@@ -855,6 +888,15 @@ t_try_builtin:
     call t_fs_init
 .Ltb_start:
     mov r12,[tok]
+    cmp qword ptr [wasm_target],0
+    je 4f
+    cmp r12,T_READ
+    je 4f
+    cmp r12,T_WRITE
+    je 4f
+    cmp r12,T_COPYBYTES
+    jne stream_policy
+4:
     cmp r12,T_SPAWN
     jb .Ltb_classic
     cmp r12,T_GETENV

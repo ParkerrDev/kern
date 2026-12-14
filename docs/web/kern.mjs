@@ -6,7 +6,7 @@ export function supportsKernSIMD() {
 }
 
 // Use from a browser, a module worker, or Node. Cache the compiled
-// module and instantiate it once per worker for independent memory.
+// module and keep mutable instance memory local to the caller.
 export async function compileKern(source) {
   if (source && typeof source === 'object' && 'scalar' in source && 'simd' in source) {
     source = supportsKernSIMD() ? source.simd : source.scalar
@@ -96,7 +96,59 @@ export async function loadKern(source) {
   }
 }
 
-export async function createKernWorker(source) {
+// A stream owns an instance for exactly one transaction. Copying only
+// the published prefix keeps failed writes and private storage private.
+export async function loadKernStream(source) {
+  const module = await compileKern(source)
+  const exports = new Map(WebAssembly.Module.exports(module).map(x => [x.name, x.kind]))
+  if (exports.get('run') !== 'function' || exports.get('memory') !== 'memory' ||
+      exports.get('inputOffset') !== 'global' || WebAssembly.Module.imports(module).length) {
+    throw new TypeError('Expected a Kern --io --stream module')
+  }
+  return {
+    module,
+    run(input, outputLimit = 64 * 1024 * 1024) {
+      if (!(input instanceof Uint8Array)) throw new TypeError('Expected Uint8Array input')
+      const max = 512 * 1024 * 1024
+      if (input.byteLength > max || !Number.isSafeInteger(outputLimit) ||
+          outputLimit < 0 || outputLimit > max) {
+        throw new RangeError('Stream limit must be an integer from 0 to 512 MiB')
+      }
+      const { run, memory, inputOffset } = new WebAssembly.Instance(module).exports
+      const base = inputOffset.value
+      if (!Number.isSafeInteger(base) || base < 80 || base > max || run.length !== 2) {
+        throw new TypeError('Invalid Kern stream interface')
+      }
+      const start = base + input.byteLength
+      const pages = Math.ceil((start + outputLimit) / 65536)
+      const extra = pages - memory.buffer.byteLength / 65536
+      if (extra > 0) memory.grow(extra)
+      new Uint8Array(memory.buffer, base, input.byteLength).set(input)
+      let count
+      try {
+        count = run(BigInt(input.byteLength), BigInt(outputLimit))
+      } catch (error) {
+        if (!(error instanceof WebAssembly.RuntimeError)) throw error
+        return { status: 2, fault: true, output: new Uint8Array() }
+      }
+      if (typeof count !== 'bigint' || count < -255n || count > BigInt(outputLimit)) {
+        throw new TypeError('Invalid Kern stream result')
+      }
+      if (count < 0n) return { status: Number(-count), fault: false, output: new Uint8Array() }
+      return { status: 0, fault: false, output: new Uint8Array(memory.buffer, start, Number(count)).slice() }
+    },
+  }
+}
+
+export function createKernWorker(source) {
+  return createWorker(source, false)
+}
+
+export function createKernStreamWorker(source) {
+  return createWorker(source, true)
+}
+
+async function createWorker(source, stream) {
   const module = await compileKern(source)
   const worker = new Worker(new URL('worker.mjs', import.meta.url), { type: 'module' })
   const pending = new Map()
@@ -130,6 +182,10 @@ export async function createKernWorker(source) {
     })
   }
   try {
+    if (stream) {
+      await call('loadStream', [module])
+      return { close, run: (...args) => call('stream', args) }
+    }
     const arity = await call('load', [module])
     return { arity, close,
       run: (...args) => call('run', args),

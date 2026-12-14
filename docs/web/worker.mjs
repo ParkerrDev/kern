@@ -1,6 +1,6 @@
-// One instance per worker. Structured cloning a compiled module avoids a
-// second fetch. Reply buffers belong to the caller after postMessage.
-import { loadKern } from './kern.mjs'
+// Reuse pure kernels and instantiate stream tasks per call. Structured
+// cloning a compiled module avoids a second fetch. Transfer result buffers.
+import { loadKern, loadKernStream } from './kern.mjs'
 
 let kernel
 self.onmessage = async ({ data: { id, action, args } }) => {
@@ -9,6 +9,12 @@ self.onmessage = async ({ data: { id, action, args } }) => {
     if (action === 'load') {
       kernel = await loadKern(args[0])
       result = kernel.arity
+    } else if (action === 'loadStream') {
+      kernel = await loadKernStream(args[0])
+    } else if (action === 'stream') {
+      result = kernel.run(...args)
+      self.postMessage({ id, result }, [result.output.buffer])
+      return
     } else if (action === 'run') {
       result = kernel.run(...args)
     } else if (action === 'map') {

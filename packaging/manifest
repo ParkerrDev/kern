@@ -94,8 +94,11 @@ source src/task_word.s
 source src/task_workers.s
 source src/verify.s
 source src/wasm.s
+source src/wasm_float.s
 source src/wasm_simd.s
 source src/wasm_stack.s
+source src/wasm_stream.s
+source src/wasm_task.s
 source synthesis/cli.py
 source synthesis/data.py
 source synthesis/design.kn

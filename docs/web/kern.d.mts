@@ -32,3 +32,22 @@ export function supportsKernSIMD(): boolean
 export function compileKern(source: KernSource): Promise<WebAssembly.Module>
 export function loadKern(source: KernSource): Promise<KernKernel>
 export function createKernWorker(source: KernSource): Promise<KernWorker>
+
+export interface KernStreamResult {
+  readonly status: number
+  readonly fault: boolean
+  readonly output: Uint8Array<ArrayBuffer>
+}
+
+export interface KernStream {
+  readonly module: WebAssembly.Module
+  run(input: Uint8Array, outputLimit?: number): KernStreamResult
+}
+
+export interface KernStreamWorker {
+  run(input: Uint8Array, outputLimit?: number): Promise<KernStreamResult>
+  close(reason?: Error): void
+}
+
+export function loadKernStream(source: KernInput): Promise<KernStream>
+export function createKernStreamWorker(source: KernInput): Promise<KernStreamWorker>

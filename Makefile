@@ -15,18 +15,26 @@ solver:
 clean:
 	rm -rf build kern kern-cross
 
-.PHONY: wasm wasm-test wasm-browser wasm-bench
+.PHONY: wasm wasm-test wasm-browser wasm-bench wasm-paint
 wasm: kern
 	./kern build docs/web/ripples.kn --target wasm32 --batch -o build/ripples.wasm
 
 wasm-test: kern
 	node tests/wasm.mjs
+	node tests/wasm_stream.mjs
+
+wasm-paint: kern
+	python3 -B -m rune.paint.build --target wasm32 -o build/paint.wasm
+	python3 -B -m rune.paint.build --target wasm32 --blur-probe -o build/linear.wasm
 
 wasm-browser: wasm-test
 	python3 tests/wasm_browser.py
+	python3 tests/wasm_paint.py
+	python3 bench/web/paint.py --rounds 1 --engines $$(echo "$${KERN_WEB_ENGINES:-chromium}" | tr ',' ' ')
 
 wasm-bench: wasm-test
 	python3 bench/web/bench.py
+	python3 bench/web/paint.py
 
 .PHONY: test proofs verify bench seal authenticate pq-test
 test: kern

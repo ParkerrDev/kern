@@ -13,6 +13,14 @@ The checked demo module fell from **582 to 517 bytes**. It computes a 960 × 400
 - [Scalar samples](samples.json) cover seven functions. On five, Kern produces exactly the same bytes as C, C++ and Rust. For division and remainder all six languages produce the same normalized module. Differences between timings of identical code count as noise.
 - [Kern batches](batch.json) compare the scalar and SIMD exports on 524,289 rows, including one leftover row. [The runner](batch.mjs) alternates order, restores the input before each call and compares all outputs afterward. It keeps 31 blocks after six warmups. SIMD lowered each observed median and increased the size of each module. This short run had three host observations and a rising throttle counter.
 
+## A full application in a worker
+
+[Rune Paint](../../rune/paint) runs as a checked Kern byte stream. [The runner](paint.py) compiles the renderer and a linear blur probe from source. Each runtime checks 376 scenes, 24 floating-point blur cases and 102 malformed inputs. Correct outputs must match both the byte count and SHA-256 of the existing fixtures. Malformed inputs must return status 64 without output or a trap. The largest texture test reads the last texel in a 2048 × 2048 atlas.
+
+[All samples](paint.json) include a fresh instance, memory growth, input copy and output copy. Browser runs also include posting to a worker and transferring the result back. Node calls the wrapper directly. [The timer](paint.js) excludes compilation, worker setup, hashing, decoding fixtures and displaying the image. After checking the corpus it rotates four scenes for three warmups and 15 recorded rounds, verifying each frame outside the timer. The one build time per module is diagnostic only.
+
+The renderer reserves 114,303,944 bytes of address space for its buffers and tables before input and output. Resident memory was not measured. CPU pressure and throttling increased during the run. No peer implementation ran this application. The six-language frame comparison below measures a separate shader.
+
 ## Build and startup protocol
 
 [The Linux build study](cost.py) extracts the shader and its dependencies from the same sources used for the scalar comparison. Each toolchain builds a standalone pixel function. The setup checks every original export and its common driver against 32,768 independent reference values. Each of [90 timed artifacts](cost.json) must then match its verified module by SHA-256. The normalized pixel functions match the execution study. A first attempt using Clang’s default link path changed the generated function, so the recorded run uses the same explicit wasm-ld link as the scalar study.
@@ -127,6 +135,17 @@ Both tables include the full observed time range. The unusually long samples rem
 | Between | 0.541 | 0.434 | 260 | 379 |
 | Mask | 0.525 | 0.424 | 259 | 370 |
 
+## Rune Paint worker round trips in milliseconds
+
+The renderer uses 53,527 bytes (17,055 bytes gzipped). Both programs together passed 502 cases per engine. Node ran on the calling thread. Browsers used a worker.
+
+| Runtime | Geometry | Transforms | Blur | Images |
+| --- | ---: | ---: | ---: | ---: |
+| Node v26.14.0 | 27.75 | 76.14 | 120.77 | 51.35 |
+| Chromium 159.0.8154.58 | 27.60 | 76.30 | 121.60 | 50.90 |
+| Firefox 162.0 | 26.00 | 73.00 | 118.00 | 54.00 |
+| WebKit 27.2 | 30.00 | 81.00 | 122.00 | 56.00 |
+
 <!-- end web results -->
 
 ## A size limit you can reproduce
@@ -166,6 +185,7 @@ Use the root of the repository with Node, Clang, LLD, LLVM tools, WABT and Rust 
 make solver kern
 KERN_WABT=1 make wasm-bench
 python3 bench/web/frames.py --modules build/web-bench/modules.json
+python3 bench/web/paint.py --engines node chromium firefox webkit
 node bench/web/batch.mjs > build/web-bench/batch.json
 python3 bench/web/cost.py
 python3 bench/web/cost.py --startup --rounds 31
@@ -182,7 +202,7 @@ python3 -m evaluation.observe run --cpu 8 -o build/wasm.host.json -- \
 python3 -m evaluation.observe report build/wasm.host.json
 ```
 
-Repeat with `bench/web/frames.py` and a separate host file for the renderer. To compare the rebuilt module hashes with the saved observations after running all three suites, use `python3 bench/web/report.py --rebuilt`. The default report check reads the committed observations and demo. It does not replace them with newer times.
+Repeat with `bench/web/frames.py` and `bench/web/paint.py`, using a separate host file for each. To compare the rebuilt module hashes with the saved observations after running the suites, use `python3 bench/web/report.py --rebuilt`. The default report check reads the committed observations and demo. It does not replace them with newer times.
 
 Inspect `build/web-bench/results.json` and the generated `.wat` and `.wasm` files. Rebuild without `--modules` whenever a compiler or source changes. The [host observer](../../evaluation/observe) records the run separately. The sampler cannot see every short-lived process, and this run lacked complete GPU and power telemetry.
 

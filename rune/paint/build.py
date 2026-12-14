@@ -1,4 +1,4 @@
-"""Compile the Rune paint task for Linux, macOS or Windows."""
+"""Compile the Rune paint task for Linux, macOS, Windows or WebAssembly."""
 
 import argparse
 import subprocess
@@ -114,6 +114,13 @@ def build(
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "renderer.kn"
         path.write_text(text)
+        if arch == "wasm32":
+            subprocess.run(
+                [ROOT / "kern", "build", path, "--target", arch, "--io", "--stream", "-o", dest],
+                check=True,
+                timeout=30,
+            )
+            return
         if arch in streams.TARGETS:
             streams.build(
                 path, dest, arch, input_limit=input_limit, output_limit=output_limit
@@ -144,7 +151,7 @@ if __name__ == "__main__":
         "--outline", type=Path, help="Kern source declaring one icon named outline"
     )
     cli.add_argument(
-        "--target", choices=("x86_64", "aarch64", *streams.TARGETS), default="x86_64"
+        "--target", choices=("x86_64", "aarch64", "wasm32", *streams.TARGETS), default="x86_64"
     )
     cli.add_argument("-o", type=Path, required=True)
     args = cli.parse_args()

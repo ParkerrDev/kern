@@ -103,6 +103,7 @@ t_convert:
 2:  cmp rax,r13
     je 3f
     push rax
+    web task_positive
     dual TOK,0x48,0x85,0xc0,0x0f,0x88
     call t_reject
     pop rax
@@ -177,6 +178,7 @@ t_word_op:
     jne 2f
     want 41
     dual UCOM,0x48,0xf7,0xd0
+    web task_complement
     jmp .Lword_return
 2:
 .ifdef TASK_SHIFT
@@ -206,6 +208,11 @@ t_word_op:
 3:  cmp rax,r13
     jne type_error
 4:  want 41
+    cmp qword ptr [wasm_target],0
+    je 8f
+    web task_word
+    jmp .Lword_return
+8:
     test r15,r15
     jnz t_finish_deferred
     cmp qword ptr [t_opt],0
@@ -332,6 +339,11 @@ t_buffer_word:
     jne .Lword_store
 .Lword_load:
     want 41
+    cmp qword ptr [wasm_target],0
+    je 5f
+    web task_word_load
+    jmp .Lword_access_done
+5:
     cmp qword ptr [arm_target],0
     jne 2f
     mov rax,r13
@@ -379,6 +391,11 @@ t_buffer_word:
 2:  call t_reject
 .Lword_checked:
     want 41
+    cmp qword ptr [wasm_target],0
+    je 6f
+    web task_word_store
+    jmp .Lword_access_done
+6:
     dual TPOP1,0x59
     cmp qword ptr [arm_target],0
     jne 3f

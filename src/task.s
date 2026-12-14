@@ -575,7 +575,11 @@ task_parse:
     jmp .Lt_decl
 .Lt_storage:
     cmp r12,T_MAP32
-    je 1f
+    jne 9f
+    cmp qword ptr [wasm_target],0
+    jne stream_policy
+    jmp 1f
+9:
     cmp r12,T_BUF
     jb task_syntax
     cmp r12,T_VAR
@@ -835,6 +839,7 @@ t_statement:
 1:
     want 59
     call t_bank_leave
+    web task_return
     dual LEAVE,0xc9,0xc3
     mov eax,1
     done
@@ -916,6 +921,7 @@ t_statement:
     jne type_error
     cmp r13,T_GLOBAL
     jne 1f
+    web task_set
     call t_address
     dual STORE,0x48,0x89,0x02
     jmp .Lt_semi
@@ -941,6 +947,7 @@ t_statement:
     jne need_int
     mov qword ptr [rbx+T_USED],1
     call t_user
+    web task_require_zero
     dual TZERO,0x48,0x85,0xc0,0x0f,0x85
     call t_reject
     jmp .Lt_semi
@@ -1094,6 +1101,7 @@ t_statement:
     call slot
     mov r14,rax
     call store_slot
+    web task_catch
     # A valid signed result may be negative. Its status register
     # survives the slot store, which only needs x2 on AArch64.
     cmp r12,T_PARSE64
@@ -1110,6 +1118,7 @@ t_statement:
     mov [t_errno],r14
     call t_block
     pop [t_errno]
+    web end
     test eax,eax
     jz task_handler
     mov rdi,r15
@@ -1122,8 +1131,10 @@ t_statement:
     mov [rax+F_CODE],r14
     jmp .Lt_done
 .Lt_loop:
+    web task_loop
     mov r13,[code_end]
     call t_condition
+    web task_guard
     mov r14,rax
 .ifndef HEAD_TEST
     call t_repeat_guard
@@ -1139,6 +1150,7 @@ t_statement:
 1:
 .endif
     call t_block
+    web task_repeat
     mov rax,r13
     call t_jump
     mov rdi,r14
@@ -1146,6 +1158,7 @@ t_statement:
     jmp .Lt_done
 .Lt_if:
     call t_condition
+    web task_if
     mov r14,rax
     mov rbp,rdx
     mov r15,r8
@@ -1157,6 +1170,7 @@ t_statement:
     call t_fold_update
     jmp .Lt_done
 2:
+    web else
     dual JMP,0xe9
     call t_hole
     mov r15,rax
@@ -1166,6 +1180,7 @@ t_statement:
     call t_block
     mov r14,r15
 1:  mov rdi,r14
+    web end
     call patch
     jmp .Lt_done
 t_condition:
@@ -1174,6 +1189,8 @@ t_condition:
     call t_expr
     cmp eax,1
     jne type_error
+    cmp qword ptr [wasm_target],0
+    jne t_hole
     push rdx
     push r8
     test rdx,rdx

@@ -63,6 +63,11 @@ t_place:
 # No speculative parse or byte search. Stop at the first disqualifying
 # token and restore the scanner, including the identifier arena.
 t_classify:
+    cmp qword ptr [wasm_target],0
+    je 8f
+    mov qword ptr [t_mirrors],0
+    ret
+8:
 .ifdef FRAME_ONLY
     # Internal differential build. Keep the original checked frame lowering.
     ret

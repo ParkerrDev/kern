@@ -2,7 +2,7 @@
 
 [Run the live demo](https://parkerrdev.github.io/kern/web/) · [Kern source](web/ripples.kn) · [JavaScript bindings](web/kern.mjs) · [Measurements](../bench/web)
 
-An agent can compile a checked Kern function to a standalone WebAssembly module. The compiler runs on x86-64 Linux. The output runs in a browser, a module worker or Node. It imports nothing. The default build exposes only `main` and needs no memory export or JavaScript library.
+An agent can compile a checked Kern function or [a byte stream task](#process-a-byte-stream) to standalone WebAssembly. The compiler runs on x86-64 Linux. The output runs in a browser, a module worker or Node. It imports nothing. The default build exposes only `main` and needs no memory export or JavaScript library.
 
 ## Ship a function
 
@@ -111,9 +111,64 @@ try {
 }
 ```
 
+## Process a byte stream
+
+To run a complete example offline, run `python3 tools/web_paint.py` and open `build/kern-paint.html`. Pick one of four scenes or open a local Rune Paint packet. A worker computes the image, including geometry, transforms, Gaussian blur and texture sampling. The page can save a PNG and download the actual Wasm binary. The elapsed time covers one worker round trip after compilation.
+
+Use the same task source as a native stream program. Kern checks types, buffers and ownership before emitting Wasm. For example, save this as `copy.kn`.
+
+```kern
+task {
+  buf buffer[4096];
+  proc main() {
+    var more = 1;
+    while more != 0 {
+      let n = read(0, buffer, 0, len(buffer));
+      if n == 0 { more = 0; }
+      write(1, buffer, 0, n);
+    }
+    return 0;
+  }
+}
+```
+
+```sh
+./kern check copy.kn --target wasm32 --io --stream
+./kern build copy.kn --target wasm32 --io --stream -o build/copy.wasm
+```
+
+Serve `copy.wasm` with both JavaScript files. The SDK compiles once and creates an isolated instance for every input. Give each operation a tight output limit. The host owns files, network access and the user interface.
+
+```js
+import { createKernStreamWorker } from './kern.mjs'
+const worker = await createKernStreamWorker('./copy.wasm')
+try {
+  const input = new TextEncoder().encode('hello')
+  const { output, status, fault } = await worker.run(input, input.length)
+  if (status) throw Error(fault ? 'Kern trapped' : `Task exited with ${status}`)
+  console.log(new TextDecoder().decode(output)) // hello
+} finally {
+  worker.close()
+}
+```
+
+For synchronous execution, call `const task = await loadKernStream(source)`, then `task.run(input, outputLimit)`. In Node the source can be the bytes from `readFile`. The SDK accepts a Uint8Array input and defaults to 64 MiB of output space. Each region has a 512 MiB ceiling. A task status from 1 to 255 or a trap discards the output. A trap returns status 2 with `fault: true`. Invalid host arguments, compilation, allocation and transport failures raise exceptions. A size limit cannot bound computation time. Use a worker and `close()` to cancel outstanding work.
+
+### Stream ABI
+
+`--io --stream` emits a [single-use transaction](../src/wasm_stream.s). Use the SDK for isolation. A raw host owns all bytes and can see partial writes, even after failure.
+
+1. Instantiate a fresh module with no imports. Read the immutable i32 `inputOffset.value`. Leave the preceding bytes untouched for task storage and lookup tables.
+2. Grow `memory` to fit that offset plus the input and output limits. It starts at one 64 KiB page and permits 32,767 pages. Write the complete input at the offset.
+3. Call `run(inputLength, outputLimit)` with two i64 values. The actual input length determines where output starts. On success the i64 result gives the byte count immediately following the input. A negative result encodes the negated exit status. Discard the instance after use.
+
+The task can read from descriptor 0 and write to 1. The compiler supports procedures, conditionals, loops, checked signed and unsigned words, bit operations, f32 and f64 arithmetic, byte buffers, layouts, indexed lists and overlap-safe byte copies. Trap conditions include checked integer overflow, invalid exact float conversions and writes past the budget. The module uses bulk memory operations. Native file operations, process creation, sockets, native threads, `map32` and kernel-specific system calls are outside this profile.
+
+Run `make wasm-paint` to build the complete renderer and its float probe. The [measurement script](../bench/web/paint.py) checks RGBA and raw float hashes and rejection statuses in Node and browsers.
+
 ## Batch ABI
 
-Only `--batch` adds linear memory. Memory starts at one 64 KiB page and can grow to 32,767 pages. The caller grows it before invoking the raw exports. The wrapper handles this automatically.
+For pure functions `--batch` adds linear memory. Memory starts at one 64 KiB page and can grow to 32,767 pages. The caller grows it before invoking the raw exports. The wrapper handles this automatically.
 
 | Export | Input and output |
 | --- | --- |
@@ -131,9 +186,9 @@ The [binary emitter](../src/wasm.s) shares Kern’s parser, ownership checks, ar
 The [stack scheduler](../src/wasm_stack.s) removes unnecessary temporaries in short straight-line functions. Calls, control flow, monitors and potentially trapping operations retain their original order. For division by a positive literal, the compiler can replace division with multiplication and a logical shift when the input bounds prove the product fits and the quotient is exact. Run `lean proofs/WasmDivision.lean` to check [the arithmetic rule](../proofs/WasmDivision.lean) and the example for division by 768. This proof assumes the compiler supplies correct bounds and emits the stated operations.
 
 - Pure i64 arithmetic, bitwise functions, signed division and remainder, Boolean short-circuiting, helpers, enums, matches, watches, folds, arrays, lists, tables, queries and geometry work within the existing [language limits](language.md).
-- E08 rejects machine code, `keep` and native-only flags. Task I/O, native threads, raw instructions, native modules and address maps have no Wasm lowering here. Browser APIs live in host code. This target has no WASI runtime, DOM bindings, floating-point task support or browser-hosted compiler.
+- E08 rejects machine code, `keep` and native-only flags. Task streams and pure functions have separate interfaces. Only pure builds accept `--batch`, `--simd` and proof specifications. Browser APIs live in host code. This target has no WASI runtime, direct DOM bindings or browser-hosted compiler.
 - Proofs cover the stated source properties. The emitter, batch loops, JavaScript and browser remain trusted. Wasm validation, byte comparisons and differential tests check implementations. They do not constitute a proof of compiler correctness. Native ELF audit and CRC claims do not apply to a Wasm file.
-- Use `make wasm-test` with Node and the solver. `KERN_WABT=1 make wasm-test` also checks output with WABT. To exercise a local Chromium installation, run `uv run --no-project --with playwright python tests/wasm_browser.py`. Set `KERN_WEB_ENGINES=chromium,firefox,webkit` with all three installed. Tests intercept local files and exercise real browser APIs without a server.
+- Use `make wasm-test` with Node and the solver. `KERN_WABT=1 make wasm-test` also checks output with WABT. With WABT and Chromium installed, run `uv run --no-project --with playwright make wasm-browser`. Set `KERN_WEB_ENGINES=chromium,firefox,webkit` with all three installed. Tests exercise real browser APIs without a server.
 - Run `tsc --strict --noEmit --target es2022 --module nodenext tests/wasm_types.mts` to check the TypeScript example and `python3 bench/web/report.py` to validate the published sample tables.
 
 Run `./goal WEB` for remaining work. [The public study](../bench/web) reports overlaps, slow cases and measurement limits.

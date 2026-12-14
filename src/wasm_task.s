@@ -1,0 +1,341 @@
+# Task arithmetic is checked at execution. The parser has already
+# established equal operand types. Temporaries 0..2 have no user names.
+w_task_positive:
+    wt 0x22,0
+    wb 0x42,0,0x53
+    ws_trap
+    wt 0x20,0
+    ret
+w_task_neg:
+    wt 0x22,0
+    mov rax,0x8000000000000000
+    call w_const
+    wb 0x51
+    ws_trap
+    wb 0x42,0
+    wt 0x20,0
+    wb 0x7d
+    ret
+w_task_binary:
+    mov r8,r13
+    sub r8,offset operators+64
+    shr r8,5
+    cmp r8,10
+    ja large
+    movzx eax,byte ptr [w_ops+r8]
+    cmp r8,6
+    jae .Lws_math
+    cmp r12,UWORD
+    jne 1f
+    cmp al,0x53
+    jb 1f
+    inc al
+1:  call w_byte
+    wb 0xad
+    ret
+.Lws_math:
+    cmp r8,9
+    jb .Lws_product
+    cmp r12,UWORD
+    jne 1f
+    inc al
+    jmp w_byte
+1:  cmp r8,9
+    je w_byte                   # i64.div_s traps on MIN / -1
+    # i64.rem_s does not trap on MIN % -1. Kern requires a fault.
+    wt 0x21,1
+    wt 0x22,0
+    mov rax,0x8000000000000000
+    call w_const
+    wb 0x51
+    wt 0x20,1
+    wb 0x42,127,0x51,0x71
+    ws_trap
+    wt 0x20,0
+    wt 0x20,1
+    wb 0x81
+    ret
+.Lws_product:
+    # Only use a literal when it spans the complete right expression.
+    cmp r15,[w_atom_start]
+    jne .Lws_general
+    cmp rdi,[w_atom_end]
+    jne .Lws_general
+    cmp byte ptr [r15],0x42
+    jne .Lws_general
+    mov r9,[w_literal_value]
+    cmp r8,8
+    je .Lws_scale
+    # For a fixed addend, checking the result against the original
+    # word detects overflow. Reverse the comparison for subtraction
+    # and for negative signed addends.
+    mov rdi,r15
+    test r9,r9
+    jz .Lws_noop
+    wt 0x22,0
+    mov rax,r9
+    call w_const
+    mov al,[w_ops+r8]
+    call w_byte
+    wt 0x22,2
+    wt 0x20,0
+    mov al,0x53
+    cmp r12,UWORD
+    je 1f
+    test r9,r9
+    jns 2f
+    add al,2
+    jmp 2f
+1:  inc al
+2:  cmp r8,7
+    jne 3f
+    cmp al,0x55
+    je 4f
+    add al,2
+    jmp 3f
+4:  sub al,2
+3:  call w_byte
+    jmp .Lws_test
+.Lws_noop:
+    ret
+.Lws_scale:
+    test r9,r9
+    jle .Lws_general
+    mov rdi,r15
+    cmp r9,1
+    je .Lws_noop
+    # For positive k the exact legal input interval [lo,hi] is
+    # [MIN/k,MAX/k] with truncation toward zero. Modulo subtraction
+    # reduces membership to one unsigned test, (x-lo) <= hi-lo.
+    wt 0x22,0
+    mov rax,-1
+    xor r10d,r10d
+    cmp r12,UWORD
+    je 1f
+    mov rax,0x8000000000000000
+    cqo
+    idiv r9
+    mov r10,rax
+    call w_const
+    wb 0x7d
+    mov rax,0x7fffffffffffffff
+1:  xor edx,edx
+    div r9
+    sub rax,r10
+    call w_const
+    wb 0x56
+    ws_trap
+    wt 0x20,0
+    mov rax,r9
+    call w_const
+    wb 0x7e
+    ret
+.Lws_general:
+    wt 0x21,1
+    wt 0x22,0
+    wt 0x20,1
+    mov al,[w_ops+r8]
+    call w_byte
+    wt 0x21,2
+    cmp r8,8
+    jne .Lws_add
+    # Product / right must recover left unless right was zero.
+    wt 0x20,1
+    wb 0x42,0,0x52,0x04,0x40
+    wt 0x20,2
+    wt 0x20,1
+    mov al,0x7f
+    cmp r12,UWORD
+    jne 1f
+    inc al
+1:  call w_byte
+    wt 0x20,0
+    wb 0x52
+    ws_trap
+    call w_end
+    jmp .Lws_result
+.Lws_add:
+    wt 0x20,2
+    wt 0x20,0
+    cmp r12,UWORD
+    jne .Lws_signed
+    mov al,0x54                  # addition wrapped if result < left
+    cmp r8,6
+    je 1f
+    mov al,0x56                  # subtraction wrapped if result > left
+1:  call w_byte
+    jmp .Lws_test
+.Lws_signed:
+    # Overflow if result and left differ in sign, and either result
+    # (addition) or left (subtraction) differs in sign from right.
+    wb 0x85
+    cmp r8,6
+    jne 1f
+    wt 0x20,2
+    jmp 2f
+1:  wt 0x20,0
+2:  wt 0x20,1
+    wb 0x85,0x83,0x42,0,0x53
+.Lws_test:
+    ws_trap
+.Lws_result:
+    wt 0x20,2
+    ret
+
+w_task_complement:
+    wb 0x42,127,0x85
+    ret
+w_task_word:
+    cmp r12,T_SHL
+    jb 3f
+    cmp r12,T_USHR
+    ja 3f
+    wt 0x22,1
+    wb 0x42,63,0x56
+    ws_trap
+    mov r9b,0x88
+    cmp r13,UWORD
+    je 1f
+    cmp r12,T_USHR
+    je 1f
+    mov r9b,0x87
+1:  cmp r12,T_SHL
+    je 2f
+    wt 0x20,1
+    mov al,r9b
+    jmp w_byte
+2:  # Checked left shift round-trips through a same-signedness right shift.
+    wt 0x22,0
+    wt 0x20,1
+    wb 0x86
+    wt 0x22,2
+    wt 0x20,1
+    mov al,r9b
+    call w_byte
+    wt 0x20,0
+    wb 0x52
+    ws_trap
+    jmp .Lws_result
+3:  mov al,0x83
+    cmp r12,T_BIT
+    je w_byte
+    lea rcx,[r12-T_BOR]
+    cmp rcx,5
+    ja stream_policy
+    mov al,[ws_word_ops+rcx]
+    jmp w_byte
+.section .rodata
+ws_word_ops: .byte 0x84,0x85,0,0x7c,0x7d,0x7e
+ws_loads: .byte 0x31,0x30,0x33,0x32,0x35,0x34,0x29,0x29
+ws_stores: .byte 0x3c,0x3d,0x3e,0x37
+ws_shift: .byte 56,56,48,48,32,32
+.text
+w_task_base:
+    mov rax,[rbx+F_CODE]
+    jmp w_const
+w_task_global:
+    wb 0x41,0,0x29,3
+    mov rax,[rbx+F_CODE]
+    jmp w_unsigned
+w_task_set:
+    call wf_storage
+    wt 0x21,0
+    wb 0x41,0
+    wt 0x20,0
+    wb 0x37,3
+    mov rax,[rbx+F_CODE]
+    jmp w_unsigned
+
+# R8 = stride, R9 = exclusive index limit, R10 = static displacement,
+# R11 = field kind (unsigned then signed at each width), RSI = store.
+w_task_get:
+    xor esi,esi
+    jmp .Lws_buffer
+w_task_put:
+    call wf_storage
+    mov esi,1
+.Lws_buffer:
+    mov r8d,1
+    mov r9,[rbx+F_COUNT]
+    mov r10,[rbx+F_CODE]
+    xor r11d,r11d
+    cmp qword ptr [rbx+T_KIND],T_BUF
+    je .Lws_access
+    mov r8d,8
+    mov r11d,6
+    jmp .Lws_access
+w_task_field_read:
+    xor esi,esi
+    jmp .Lws_field
+w_task_field_write:
+    mov esi,1
+.Lws_field:
+    mov r8,[rbx+T_SORT]
+    mov r8,[r8+L_SIZE]
+    mov r9,[rbx+F_COUNT]
+    mov r10,r14
+    mov r11,r12
+    jmp .Lws_access
+w_task_word_load:
+    xor esi,esi
+    jmp .Lws_word
+w_task_word_store:
+    mov esi,1
+.Lws_word:
+    mov r8d,1
+    mov r9,r13
+    mov r10,[rbx+F_CODE]
+    mov r11d,4
+    cmp r12,T_LOAD32
+    jae .Lws_access
+    mov r11d,6
+.Lws_access:
+    # Perform both target and value checks after evaluating the RHS.
+    # Store intent is preserved across wb, which overwrites RSI.
+    push rsi
+    test esi,esi
+    jz 1f
+    wt 0x21,1
+1:  wt 0x22,0
+    mov rax,r9
+    call w_const
+    wb 0x5a
+    ws_trap
+    wt 0x20,0
+    wb 0xa7
+    cmp r8,1
+    je 2f
+    wb 0x41
+    mov rax,r8
+    call w_signed
+    wb 0x6c
+2:  pop rsi
+    test esi,esi
+    jnz .Lws_store
+    mov al,[ws_loads+r11]
+    jmp .Lws_offset
+.Lws_store:
+    cmp r11,6
+    jae 1f
+    wt 0x20,1
+    movzx eax,byte ptr [ws_shift+r11]
+    call w_const
+    wb 0x86
+    movzx eax,byte ptr [ws_shift+r11]
+    call w_const
+    mov al,0x88
+    test r11b,1
+    jz 2f
+    dec al
+2:  call w_byte
+    wt 0x20,1
+    wb 0x52
+    ws_trap
+1:  wt 0x20,1
+    shr r11,1
+    mov al,[ws_stores+r11]
+.Lws_offset:
+    call w_byte
+    wb 0
+    mov rax,r10
+    jmp w_unsigned
