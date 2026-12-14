@@ -68,7 +68,7 @@
     feed.setAttribute("aria-disabled", "true");
     try {
       const repair = bank.classList.contains("broken");
-      receipt.textContent = repair ? "Adding the failed case to the examples…" : "Trying −1 on the first program…";
+      receipt.textContent = repair ? "Adding −1 as a third test…" : "Trying −1 on the first program…";
       await load();
       if (!rounds) throw new Error("unavailable");
       const [first, second, scatter] = rounds;
@@ -77,8 +77,8 @@
       await animate(breaks);
       bank.classList.toggle("broken", breaks);
       feed.firstElementChild.textContent = breaks ? "Fix the pig" : "Feed it −1";
-      if (breaks) tell("The tests used 2 and 5. The prover tried ", "−1", ". The program returned −1. The rule required 1.");
-      else tell("SlopLang tried ", "max(x, −x)", " and proved it satisfies the rule. The pig is fine.");
+      if (breaks) tell("The code just repeated its input. It said ", "−1", " was −1 steps from zero. The right answer is 1.");
+      else tell("SlopLang added a test for −1, rewrote the code and proved the fix. Now ", "−1", " gives 1.");
     } catch {
       receipt.textContent = "Couldn’t run the WebAssembly demo. Open the proof trace below to see both rounds.";
     } finally {
@@ -101,9 +101,9 @@
     close.onclick = () => dialog.close();
     dialog.onclick = e => { if (e.target === dialog) dialog.close() };
     dialog.onclose = () => { video.pause(); dialog.remove(); watch.focus() };
-    video.src = new URL("film.mp4?v=0.1.0", watch.href).href;
+    video.src = new URL("film.mp4?v=46d16552f717", watch.href).href;
     video.playsInline = video.controls = true;
-    video.setAttribute("aria-label", "A proof saves a ceramic piggy bank. Instrumental music with on-screen text.");
+    video.setAttribute("aria-label", "How SlopLang finds a bug that passed every test. One minute with music and on-screen text.");
     dialog.append(video, close);
     document.body.append(dialog);
     dialog.showModal();
