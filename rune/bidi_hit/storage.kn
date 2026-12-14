@@ -15,3 +15,6 @@
   var bh_count;
   var bh_mixed;
   var bh_tail:f64;
+  # Zero groups retain the original contiguous measured pen.
+  words bh_group[65536];
+  words bh_newline:f64[65537];

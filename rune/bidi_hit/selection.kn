@@ -25,7 +25,7 @@
     let end = origin+f64(bh_px(bh_lines[row].advance));
     var count = n;
     var newline = f64(0);
-    if b >= last { newline = f64(bh_px(bh_lines[row].newline)); }
+    if b >= last { newline = bh_newline[row]; }
     if bd_size[0].base == 1 { count = bh_interval(count,row,origin-newline,origin); }
     if a <= first && last <= b {
       count = bh_interval(count,row,origin,end);
@@ -34,6 +34,7 @@
       var x = origin;
       while j < last {
         let i = bh_visual[j];
+        if j > first && bh_group[bh_visual[j-1]] != bh_group[i] { x = f64(bh_left[i]); }
         let next = x+f64(bh_px(bh_atoms[i].width));
         if a <= i && i < b { count = bh_interval(count,row,x,next); }
         x = next;

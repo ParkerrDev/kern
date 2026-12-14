@@ -1,0 +1,4 @@
+fn main(op,i,r,u,f,k,a) =
+  if op==0 { rw_mark(i,r,u,f) } else {
+    if op==1 { rw_stop(i,r,u,f,k,a) } else { if op==2 { rw_index(i,r,u) } else { rw_round(i) } }
+  }

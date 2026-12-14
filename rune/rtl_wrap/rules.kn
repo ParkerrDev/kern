@@ -1,0 +1,12 @@
+# Width comparisons use the actual binary32 pen. Pass only the two
+# predicates needed by the existing greedy decisions.
+fn rw_mark(i,previous,used,soft) = greedy_mark(i,previous,used,soft)
+fn rw_stop(i,regular,used,fits,kind,anywhere) =
+  if fits==0 || fits==1 { greedy_break(i,regular,used,used,1-fits,kind,anywhere) }
+  else { -1 }
+
+fn rw_index(first,last,i) =
+  if 0<=first<=i<last<=4096 { i } else { -1 }
+
+# The top and the extent round positive ties up independently.
+fn rw_round(q) = if 0<=q<=2621440 { (q+2)/4 } else { -1 }

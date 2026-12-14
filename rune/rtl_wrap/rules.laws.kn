@@ -1,0 +1,13 @@
+law mark(i,r) req 0<=r<=i<=4096 = main(0,i,r,1,1,0,0)==i
+law empty(i,r) req 0<=r<=i<=4096 = main(0,i,r,0,1,0,0)==r
+law exact(i,r) req 0<=r<=i<=4096 = main(1,i,r,1,1,0,1)==0
+law space(i,r) req 0<=r<=i<=4096 = main(1,i,r,1,0,1,1)==0
+law prior(i,r) req 0<r<=i<=4096 = main(1,i,r,1,0,0,1)==r
+law forced(i) req 0<=i<=4096 = main(1,i,0,0,1,2,1)==i+1
+law emergency(i) req 0<i<=4096 = main(1,i,0,1,0,0,1)==i
+law overflow(i) req 0<=i<=4096 = main(1,i,0,1,0,0,0)==0 && main(1,i,0,0,0,0,1)==0
+law invalid(i) = main(1,i,0,1,2,0,1)==-1
+law inrow(a,b,i) req 0<=a<=i<b<=4096 = main(2,a,b,i,0,0,0)==i
+law outside(a,b,i) req i<a || i>=b = main(2,a,b,i,0,0,0)==-1
+law rounded(n) req 0<=n<=655359 = main(3,4*n+1,0,0,0,0,0)==n && main(3,4*n+2,0,0,0,0,0)==n+1
+law height(q) req 0<=q<=2621440 = 0<=main(3,q,0,0,0,0,0)<=655360

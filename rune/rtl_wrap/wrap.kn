@@ -1,0 +1,112 @@
+include "field/cluster.kn"
+include "grapheme/properties.kn"
+include "grapheme/rules.kn"
+include "grapheme/layout.kn"
+include "bidi/data.kn"
+include "bidi/rules.kn"
+include "bidi/layout.kn"
+include "font/rules.kn"
+include "rtl/data.kn"
+include "rtl/rules.kn"
+include "rtl/layout.kn"
+include "linebreak/data.kn"
+include "linebreak/rules.kn"
+include "linebreak/layout.kn"
+include "greedy/greedy.kn"
+include "bidi_hit/rules.kn"
+include "bidi_hit/layout.kn"
+include "rtl_wrap/rules.kn"
+include "rtl_wrap/layout.kn"
+layout RtlSize { amount:i32 }
+layout HitQuery { op:i32, a:u32, b:u32, width:u32 }
+layout HitCount { count:i32 }
+task {
+  buf gb_text[65536];
+  buf gb_stops: GraphemeStops[1];
+  buf rt_size: RtlSize[1];
+  buf bh_query: HitQuery[1];
+  buf bh_reply: HitCount[1];
+  buf rw_req: WrapRequest[1];
+  include "bidi/storage.kn"
+  include "rtl/scratch.kn"
+  include "linebreak/storage.kn"
+  include "bidi_hit/storage.kn"
+  include "rtl_wrap/storage.kn"
+  include "grapheme/scan.kn"
+  include "bidi/explicit.kn"
+  include "bidi/resolve.kn"
+  include "bidi/analyze.kn"
+  include "bidi/order.kn"
+  include "font/sfnt.kn"
+  include "font/cmap.kn"
+  include "font/features.kn"
+  include "font/position.kn"
+  include "rtl/script.kn"
+  include "rtl/glyph.kn"
+  include "rtl/mirror.kn"
+  include "rtl/components.kn"
+  include "rtl/bank.kn"
+  include "linebreak/lookup.kn"
+  include "linebreak/scan.kn"
+  include "bidi_hit/index.kn"
+  include "bidi_hit/cursor.kn"
+  include "bidi_hit/selection.kn"
+  include "bidi_hit/answer.kn"
+  include "rtl_wrap/metrics.kn"
+  include "rtl_wrap/paragraph.kn"
+
+  proc rw_read() {
+    let size = rw_req[0].size;
+    let queries = rw_req[0].queries;
+    if size < 0 || size > 4096 || queries < 0 || queries > 65536 { fail("invalid wrap header"); }
+    var pos = 0;
+    while pos < size {
+      let n = read(0,gb_text,pos,size-pos);
+      if n == 0 { fail("short wrap text"); }
+      pos = pos+n;
+    }
+    let status = rw_prepare(size,rw_req[0].mode,rw_req[0].version,rw_req[0].pixels,
+                            rw_req[0].width,rw_req[0].anywhere);
+    let rows = rw_reply[0].lines;
+    let atoms = rw_reply[0].atoms;
+    write(1,rw_reply,0,WrapReply.size);
+    if status == 0 {
+      write(1,bh_lines,0,rows*HitLine.size);
+      write(1,rw_rows,0,rows*WrapRow.size);
+      write(1,rw_order,0,atoms*WrapOrder.size);
+      write(1,rt_clusters,0,atoms*RtlCluster.size);
+      write(1,rt_glyphs,0,rt_used*RtlGlyph.size);
+    }
+    var i = 0;
+    while i < queries {
+      if status == 0 { bh_answer(); } else {
+        pos = 0;
+        while pos < HitQuery.size {
+          let n = read(0,bh_query,pos,HitQuery.size-pos);
+          if n == 0 { fail("short skipped query"); }
+          pos = pos+n;
+        }
+      }
+      i = i+1;
+    }
+    return 0;
+  }
+
+  proc main() {
+    rt_load();
+    var batch = 0;
+    while batch <= 4096 {
+      var pos = read(0,rw_req,0,WrapRequest.size);
+      if pos == 0 { return 0; }
+      if batch == 4096 { fail("wrap batch limit"); }
+      while pos < WrapRequest.size {
+        let n = read(0,rw_req,pos,WrapRequest.size-pos);
+        if n == 0 { fail("short wrap header"); }
+        pos = pos+n;
+      }
+      rw_read();
+      batch = batch+1;
+    }
+    return 0;
+  }
+}

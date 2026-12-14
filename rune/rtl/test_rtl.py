@@ -62,11 +62,13 @@ def glyph_mutations(folder, arch, runner, cmd):
     cases = [("بَ", 2, 16), ("بت", 2, 16)]
     clean = replay(cmd, cases, 17)
     for file, old, new, index in (("glyph", "rt_y+font_i16", "rt_y+1+font_i16", 0),
-                                  ("shape", "rt_apply(form,gid)", "rt_apply(0,gid)", 1)):
+                                  ("components", "rt_apply(form,gid)", "rt_apply(0,gid)", 1)):
         part = (HERE/f"{file}.kn").read_text()
         assert part.count(old) == 1
         source = folder/"mutant.kn"
-        source.write_text((HERE/"rtl.kn").read_text().replace(
+        driver = (HERE/"rtl.kn").read_text().replace(
+            '  include "rtl/shape.kn"', (HERE/"shape.kn").read_text())
+        source.write_text(driver.replace(
             f'  include "rtl/{file}.kn"', part.replace(old, new)))
         changed = replay(build(folder, arch, runner, source), cases, 17)
         assert changed[index][:4] == words(0) and changed[index] != clean[index]

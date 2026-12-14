@@ -65,12 +65,21 @@
   proc bh_band(y:f32) {
     var lo = 0;
     var hi = bh_count-1;
+    # Parley's direct search chooses the later of two overlapping
+    # quantized bands. Mixed text searches forward for the first.
+    if bh_mixed == 0 {
+      while lo < hi {
+        let mid = (lo+hi+1)/2;
+        if y < bh_px(bh_lines[mid].top) { hi = mid-1; } else { lo = mid; }
+      }
+      return lo;
+    }
     while lo < hi {
       let mid = (lo+hi)/2;
       if y < bh_px(bh_lines[mid].bottom) { hi = mid; } else { lo = mid+1; }
     }
     if lo > 0 && y < bh_px(bh_lines[lo].top) {
-      if bh_mixed == 0 || y-bh_px(bh_lines[lo-1].bottom) <= bh_px(bh_lines[lo].top)-y {
+      if y-bh_px(bh_lines[lo-1].bottom) <= bh_px(bh_lines[lo].top)-y {
         return lo-1;
       }
     }

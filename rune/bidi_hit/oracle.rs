@@ -49,7 +49,7 @@ fn rect(out: &mut impl Write, bb: parley::BoundingBox) -> io::Result<()> {
     Ok(())
 }
 
-fn measure(layout: &Layout<Ink>, text: &str, out: &mut impl Write) -> io::Result<()> {
+fn measure(layout: &Layout<Ink>, text: &str, out: &mut impl Write, rtl: bool) -> io::Result<()> {
     if layout.len() > 4097 {
         return Err(invalid());
     }
@@ -77,6 +77,12 @@ fn measure(layout: &Layout<Ink>, text: &str, out: &mut impl Write) -> io::Result
         ] {
             write!(out, " {}", value.to_bits())?;
         }
+        if rtl {
+            write!(out, " {}", m.baseline.to_bits())?;
+        }
+    }
+    if rtl {
+        return visual(layout, out);
     }
     for (at, _) in text.char_indices().take(4096) {
         let cl = parley::Cluster::from_byte_index(layout, at).ok_or_else(invalid)?;
@@ -142,13 +148,80 @@ fn query(
     Ok(())
 }
 
+// The optional RTL mode supplies only the two explicit test faces.
+static RTL_FACES: std::sync::OnceLock<[Vec<u8>; 2]> = std::sync::OnceLock::new();
+
+fn rtl_system() -> io::Result<TextSystem> {
+    let mut paths = std::env::args_os().skip(2);
+    let mut load = || -> io::Result<Vec<u8>> {
+        let file = std::fs::File::open(paths.next().ok_or_else(invalid)?)?;
+        let mut bytes = Vec::new();
+        file.take(4194305).read_to_end(&mut bytes)?;
+        if bytes.is_empty() || bytes.len() > 4194304 {
+            return Err(invalid());
+        }
+        Ok(bytes)
+    };
+    RTL_FACES.set([load()?, load()?]).map_err(|_| invalid())?;
+    let [arabic, inter] = RTL_FACES.get().ok_or_else(invalid)?;
+    Ok(TextSystem::new(
+        &[arabic, inter],
+        ("Noto Sans Arabic, Inter", "Inter"),
+    ))
+}
+
+fn visual(layout: &Layout<Ink>, out: &mut impl Write) -> io::Result<()> {
+    for line in layout.lines().take(4097) {
+        for run in line.runs().take(4096) {
+            let id = RTL_FACES
+                .get()
+                .ok_or_else(invalid)?
+                .iter()
+                .position(|f| f.as_slice() == run.font().data.as_ref())
+                .ok_or_else(invalid)?;
+            for cl in run.visual_clusters().take(4096) {
+                let r = cl.text_range();
+                let n = cl.glyphs().take(9).count();
+                if n > 8 {
+                    return Err(invalid());
+                }
+                write!(
+                    out,
+                    " {} {} {} {id} {} {n} {}",
+                    r.start,
+                    r.end,
+                    u8::from(cl.is_rtl()),
+                    cl.advance().to_bits(),
+                    cl.visual_offset().ok_or_else(invalid)?.to_bits()
+                )?;
+                for g in cl.glyphs().take(8) {
+                    write!(
+                        out,
+                        " {} {} {} {}",
+                        g.id,
+                        g.advance.to_bits(),
+                        g.x.to_bits(),
+                        g.y.to_bits()
+                    )?;
+                }
+            }
+        }
+    }
+    writeln!(out)
+}
+
 fn main() -> io::Result<()> {
     let mut input = io::stdin().lock();
     let mut out = io::BufWriter::new(io::stdout().lock());
-    let geometry = std::env::args().nth(1).as_deref() == Some("--measure");
     rune_text::set_system_fonts(false);
     rune_text::set_pretty_wrap(false);
-    let mut system = TextSystem::default();
+    let mode = std::env::args().nth(1);
+    let rtl = matches!(mode.as_deref(), Some("--rtl-measure" | "--rtl-query"));
+    let mut system = if rtl {
+        rtl_system()?
+    } else {
+        TextSystem::default()
+    };
     let count = number(&mut input, 4096)?;
     let mut buf = [0; 4096];
     for _ in 0..count {
@@ -159,21 +232,32 @@ fn main() -> io::Result<()> {
             _ => Direction::Rtl,
         };
         let width = u16::try_from(word(&mut input)?).map_err(|_| invalid())?;
+        let pixels = if rtl {
+            u16::try_from(word(&mut input)?).map_err(|_| invalid())?
+        } else {
+            16
+        };
+        let anywhere = rtl && number(&mut input, 1)? == 1;
         let queries = number(&mut input, 65536)?;
         let raw = buf.get_mut(..size).ok_or_else(invalid)?;
         input.read_exact(raw)?;
         let text = std::str::from_utf8(raw).map_err(|_| invalid())?;
         let options = RichLayoutOptions::new().direction(direction);
+        let options = if anywhere {
+            options.wrap_anywhere()
+        } else {
+            options
+        };
         let layout = system.layout_rich_with(
             text,
             &[],
-            TextStyle::new(16.0, 400.0),
+            TextStyle::new(f32::from(pixels), 400.0),
             1.0,
             (width != 0).then_some(f32::from(width)),
             options,
         );
-        if geometry {
-            measure(&layout, text, &mut out)?;
+        if matches!(mode.as_deref(), Some("--measure" | "--rtl-measure")) {
+            measure(&layout, text, &mut out, rtl)?;
         }
         for _ in 0..queries {
             query(&mut input, &layout, size, &mut out)?;

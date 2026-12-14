@@ -1,0 +1,60 @@
+  # The default line height is five quarters of the requested size.
+  # Quantize the cumulative top separately from each band's height.
+  proc rw_line(row,first,last,pixels,width) {
+    font_face = 0;
+    let em = font_u16(font_table(0)+18);
+    let h = font_table(2);
+    let up = font_i16(h+4);
+    let down = 0-font_i16(h+6);
+    if up <= 0 || down <= 0 { fail("invalid wrap metrics"); }
+    let ascent = (pixels*up+em/2)/em;
+    let descent = (pixels*down+em/2)/em;
+    let top = rw_round(row*pixels*5);
+    let bottom = top+rw_round(pixels*5);
+    let baseline = top+(pixels*5+4*(ascent-descent))/8;
+    let y0 = bd_min(top,baseline-ascent);
+    let y1 = bd_max(bottom,baseline+descent);
+    var advance = f32(0);
+    var spaces = f32(0);
+    var i = first;
+    while i < last {
+      let step = bh_px(bh_atoms[i].width);
+      advance = advance+step;
+      if rt_letter[i] == 32 { spaces = spaces+step; } else {
+        if rt_letter[i] != 10 { spaces = f32(0); }
+      }
+      i = i+1;
+    }
+    var newline = f64(0);
+    if last > first && rt_letter[last-1] == 10 {
+      let scale = f32(pixels)/f32(em);
+      newline = (f64(f32(up)*scale)+f64(f32(down)*scale))/f64(4);
+    }
+    if last == bd_size[0].atoms || newline > f64(0) {
+      let overflow = advance-f32(width);
+      if overflow < spaces {
+        if overflow <= f32(0) { spaces = f32(0); }
+        else { spaces = spaces-(spaces-overflow); }
+      }
+    }
+    var origin = f32(0);
+    if bd_size[0].base == 1 {
+      let free = f32(width)-advance+spaces;
+      origin = free-spaces;
+    }
+    let end = bh_start(last);
+    bd_lines[row].stop = end;
+    bh_lines[row].stop = end;
+    bh_lines[row].origin = i64(to_bits(origin));
+    bh_lines[row].advance = i64(to_bits(advance));
+    bh_lines[row].top = i64(to_bits(f32(top)));
+    bh_lines[row].bottom = i64(to_bits(f32(bottom)));
+    bh_lines[row].y0 = i64(to_bits(f32(y0)));
+    bh_lines[row].y1 = i64(to_bits(f32(y1)));
+    bh_newline[row] = newline;
+    bh_lines[row].newline = i64(to_bits(f32(newline)));
+    rw_rows[row].baseline = i64(to_bits(f32(baseline)));
+    rw_rows[row].first = first;
+    rw_rows[row].last = last;
+    return 0;
+  }

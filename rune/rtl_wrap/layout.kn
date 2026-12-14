@@ -1,0 +1,4 @@
+layout WrapRequest { size:i32, mode:i32, version:i32, pixels:i32, width:i32, anywhere:i32, queries:i32 }
+layout WrapReply { status:i32, lines:i32, atoms:i32, glyphs:i32 }
+layout WrapRow { baseline:u32, first:i32, last:i32 }
+layout WrapOrder { atom:i32, glyph:i32, x:u32 }

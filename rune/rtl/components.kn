@@ -1,0 +1,198 @@
+  # Compute both joining edges before reversing any run. The first
+  # neighbor may be a control in the current grapheme.
+  proc rt_context(i,n) {
+    var left = 0;
+    var right = 0;
+    if i > 0 { left = rt_after(rt_mask[i-1],rt_control[i-1]); }
+    if i+1 < n { right = rt_mask[i+1]; }
+    return rt_form(left,rt_mask[i],rt_after(right,rt_control[i]));
+  }
+
+  proc rt_prepare(i) {
+    let start = bd_atoms[i].start;
+    let end = bd_atoms[i].stop;
+    let c = gb_scalar(start);
+    let mirror = rt_target(c);
+    let symbol = rt_symbol(c,mirror,bd_atoms[i].level%2);
+    if symbol < 0 { return 2; }
+    # Math operators may alter end spacing in a mixed layout.
+    if c >= 8704 && c <= 8959 && bd_size[0].atoms > 1 { return 1; }
+    rt_letter[i] = symbol;
+    rt_control[i] = 0;
+    rt_mask[i] = 0;
+    rt_mark[i] = 0;
+    var pos = start+gb_size(c);
+    if (c >= 1569 && c <= 1594) || (c >= 1601 && c <= 1610) {
+      rt_mask[i] = rt_join0[c-1536];
+      while pos < end {
+        let d = gb_scalar(pos);
+        if d >= 1611 && d <= 1618 && rt_mark[i] == 0 && rt_control[i] == 0 {
+          rt_mark[i] = d;
+        } else {
+          if (d != 8204 && d != 8205) || rt_control[i] != 0 { return 3; }
+          rt_control[i] = d;
+        }
+        pos = pos+gb_size(d);
+      }
+      return 0;
+    }
+    if (c == 8204 || c == 8205) && i == 0 && pos == end && bd_size[0].atoms > 1 {
+      let next = gb_scalar(end);
+      if next < 1569 || next > 1610 { return 3; }
+      rt_mask[i] = rt_after(0,c);
+      return 0;
+    }
+    if pos != end { return 3; }
+    if mirror != 0 || c == 32 || (c >= 48 && c <= 57) || (c >= 1632 && c <= 1641) {
+      return 0;
+    }
+    return 1;
+  }
+
+  proc rt_map(i,n) {
+    let c = rt_letter[i];
+    font_face = 0;
+    let original = gb_scalar(bd_atoms[i].start);
+    var gid = font_lookup(original);
+    if gid == 0 {
+      font_face = 1;
+      gid = font_lookup(original);
+      if gid == 0 { return 2; }
+    }
+    if c != original {
+      gid = font_lookup(c);
+      if gid == 0 { return 2; }
+    }
+    rt_face[i] = font_face;
+    rt_dot[i] = 0;
+    if c >= 1569 && c <= 1610 {
+      if font_face != 0 || rt_profile == 0 { return 4; }
+      let form = rt_context(i,n);
+      if form != 0 && rt_count[form] == 0 { return 4; }
+      if font_table(6) == 0 { return 4; }
+      rt_extra = 0;
+      gid = rt_apply(6,gid);
+      gid = rt_apply(form,gid);
+      if rt_extra != 0 { rt_extra = rt_apply(form,rt_extra); }
+      gid = rt_apply(7,gid);
+      if gid == 0 { return 4; }
+      rt_dot[i] = rt_extra;
+    }
+    if c == 8204 || c == 8205 {
+      gid = font_lookup(32);
+      if gid == 0 { return 2; }
+    }
+    rt_base[i] = gid;
+    return 0;
+  }
+
+  proc rt_emit(gid,width:f32,x:f32,y:f32) {
+    if rt_used >= len(rt_glyphs) { fail("rtl glyph limit"); }
+    rt_glyphs[rt_used].glyph = gid;
+    rt_glyphs[rt_used].width = i64(to_bits(width));
+    rt_glyphs[rt_used].x = i64(to_bits(x));
+    rt_glyphs[rt_used].y = i64(to_bits(y));
+    rt_used = rt_used+1;
+    return 0;
+  }
+
+  # Parley negates the y offset before scaling. It preserves negative
+  # zero in the glyph array but inlines a lone zero-offset glyph.
+  proc rt_vertical(y,scale:f32):f32 {
+    if y == 0 { return from_bits32(u64(2147483648)); }
+    return f32(y)*scale;
+  }
+
+  proc rt_place(i,k,pixels) {
+    font_face = rt_face[i];
+    let first = rt_used;
+    let base = rt_base[i];
+    let dot = rt_dot[i];
+    let scale = f32(pixels)/f32(font_u16(font_table(0)+18));
+    rt_x = 0;
+    var units = font_advance(base);
+    if i+1 < bd_size[0].atoms && rt_letter[i+1] != 10 && rt_face[i+1] == font_face &&
+       bd_atoms[i+1].level == bd_atoms[i].level && font_table(7) != 0 {
+      if font_face == 0 { units = units+rt_adjust(base,rt_base[i+1]); }
+      else { units = units+font_adjust(base,rt_base[i+1]); }
+    }
+    let offset = rt_x;
+    if rt_letter[i] == 8204 || rt_letter[i] == 8205 { units = 0; }
+    if units < 0 { fail("invalid joining advance"); }
+    let width = f32(units)*scale;
+    if rt_control[i] != 0 {
+      let space = font_lookup(32);
+      if space == 0 { return 2; }
+      rt_emit(space,f32(0),f32(0),f32(0));
+    }
+    rt_x = offset;
+    rt_y = 0;
+    if dot != 0 {
+      if font_advance(dot) != 0 || rt_attach(4,base,dot) == 0 { return 4; }
+    }
+    let dx = rt_x;
+    let dy = rt_y;
+    if rt_mark[i] != 0 {
+      let mark = font_lookup(rt_mark[i]);
+      if mark == 0 || font_advance(mark) != 0 { return 4; }
+      if dot == 0 || rt_attach(5,dot,mark) == 0 {
+        rt_x = offset;
+        rt_y = 0;
+        if rt_attach(4,base,mark) == 0 { return 4; }
+      }
+      rt_emit(mark,f32(0),f32(rt_x)*scale,rt_vertical(rt_y,scale));
+    }
+    var y = f32(0);
+    if dot != 0 {
+      rt_emit(dot,f32(0),f32(dx)*scale,rt_vertical(dy,scale));
+      y = from_bits32(u64(2147483648));
+    }
+    if offset != 0 { y = rt_vertical(0,scale); }
+    rt_emit(base,width,f32(offset)*scale,y);
+    rt_clusters[k].start = bd_atoms[i].start;
+    rt_clusters[k].stop = bd_atoms[i].stop;
+    rt_clusters[k].rtl = bd_atoms[i].level%2;
+    rt_clusters[k].face = font_face;
+    rt_clusters[k].width = i64(to_bits(width));
+    rt_clusters[k].count = rt_used-first;
+    return 0;
+  }
+
+  proc rt_resolve(size,mode,version,hard) {
+    bd_analyze(size,mode,version);
+    let n = bd_size[0].atoms;
+    var i = 0;
+    while i < n {
+      if hard == 1 && gb_text[bd_atoms[i].start] == 10 {
+        rt_letter[i] = 10;
+        rt_control[i] = 0;
+        rt_mask[i] = 0;
+        rt_mark[i] = 0;
+      } else {
+        let status = rt_prepare(i);
+        if status != 0 { return status; }
+      }
+      i = i+1;
+    }
+    i = 0;
+    while i < n {
+      if rt_letter[i] == 10 {
+        rt_face[i] = 0;
+        rt_base[i] = 0;
+        rt_dot[i] = 0;
+      } else {
+        let status = rt_map(i,n);
+        if status != 0 { return status; }
+      }
+      i = i+1;
+    }
+    i = 0;
+    while i < n {
+      if rt_letter[i] >= 1569 && rt_letter[i] <= 1610 {
+        let status = rt_required(i,n);
+        if status != 0 { return status; }
+      }
+      i = i+1;
+    }
+    return 0;
+  }

@@ -32,43 +32,7 @@ task {
   include "rtl/mirror.kn"
   include "rtl/shape.kn"
 
-  proc rt_length() {
-    var pos = 0;
-    while pos < RtlSize.size {
-      let n = read(0,rt_size,pos,RtlSize.size-pos);
-      if n == 0 { fail("short font size"); }
-      pos = pos+n;
-    }
-    return rt_size[0].amount;
-  }
-
-  proc rt_load() {
-    if rt_length() != 2 { fail("expected two faces"); }
-    var base = 0;
-    font_face = 0;
-    while font_face < 2 {
-      let size = rt_length();
-      if size < 12 || base+size > len(font_data) { fail("invalid font size"); }
-      var pos = 0;
-      while pos < size {
-        let n = read(0,font_data,base+pos,size-pos);
-        if n == 0 { fail("short font data"); }
-        pos = pos+n;
-      }
-      font_directory(base,size);
-      font_cmap();
-      font_features(7);
-      if font_rank(400,font_weight[font_face]) != 0 { fail("expected regular face"); }
-      if font_face == 0 {
-        rt_collect(6);
-        rt_collect(7);
-        rt_profile = rt_supported();
-      }
-      font_face = font_face+1;
-      base = base+size;
-    }
-    return 0;
-  }
+  include "rtl/bank.kn"
 
   proc main() {
     rt_load();

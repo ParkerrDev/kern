@@ -56,31 +56,7 @@ task {
     return 0;
   }
 
-  proc bh_answer() {
-    var pos = 0;
-    while pos < HitQuery.size {
-      let n = read(0,bh_query,pos,HitQuery.size-pos);
-      if n == 0 { fail("short hit query"); }
-      pos = pos+n;
-    }
-    let op = bh_query[0].op;
-    let a = bh_query[0].a;
-    let b = bh_query[0].b;
-    let stroke = bh_query[0].width;
-    if op == 2 && stroke == 0 {
-      let count = bh_select(a,b);
-      bh_reply[0].count = count;
-      write(1,bh_reply,0,HitCount.size);
-      if count > 0 { write(1,bh_boxes,0,count*HitBox.size); }
-      return 0;
-    }
-    if op == 0 { bh_caret(a,b,bh_width(stroke)); } else {
-      if op != 1 { fail("invalid hit query"); }
-      bh_hit(bh_px(a),bh_px(b),bh_width(stroke));
-    }
-    write(1,bh_result,0,HitCaret.size);
-    return 0;
-  }
+  include "bidi_hit/answer.kn"
 
   proc main() {
     var batch = 0;

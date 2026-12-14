@@ -1,0 +1,115 @@
+  # Keep the font's logical clusters intact when a line starts inside
+  # a joining sequence. A forced break has no advance or ink.
+  proc rw_measure(size,mode,version,pixels) {
+    rt_used = 0;
+    font_budget = 524288;
+    let status = rt_resolve(size,mode,version,1);
+    if status != 0 { return status; }
+    var i = 0;
+    while i < size {
+      lb_text[i] = gb_text[i];
+      i = i+1;
+    }
+    let scalars = lb_analyze(size);
+    if scalars < 0 { return 5; }
+    var j = 0;
+    i = 0;
+    while i < bd_size[0].atoms {
+      if j >= scalars || lb_chars[j].start != bd_atoms[i].start { return 5; }
+      rw_first[i] = rt_used;
+      rw_soft[i] = lb_flags[j];
+      if rt_letter[i] == 10 {
+        rt_clusters[i].start = bd_atoms[i].start;
+        rt_clusters[i].stop = bd_atoms[i].stop;
+        rt_clusters[i].rtl = bd_atoms[i].level%2;
+        rt_clusters[i].face = 0;
+        rt_clusters[i].width = 0;
+        rt_clusters[i].count = 0;
+      } else {
+        let placed = rt_place(i,i,pixels);
+        if placed != 0 { return placed; }
+      }
+      bh_group[i] = 1+2*bd_atoms[i].level+rt_face[i];
+      bh_atoms[i].stop = rt_clusters[i].stop;
+      bh_atoms[i].width = rt_clusters[i].width;
+      while j < scalars && lb_chars[j].start < bh_atoms[i].stop { j = j+1; }
+      i = i+1;
+    }
+    return 0;
+  }
+
+  proc rw_breaks(n,pixels,width,anywhere) {
+    var first = 0;
+    var i = 0;
+    var regular = 0;
+    var row = 0;
+    var pen = f32(0);
+    var steps = 0;
+    while i < n {
+      steps = steps+1;
+      if steps > 3*n { fail("wrap step limit"); }
+      var used = 0;
+      if pen > f32(0) { used = 1; }
+      regular = rw_mark(i,regular,used,rw_soft[i]);
+      let next = pen+bh_px(bh_atoms[i].width);
+      var fits = 0;
+      if next <= f32(width) { fits = 1; }
+      let stop = rw_stop(i,regular,used,fits,lb_kind(rt_letter[i]),anywhere);
+      if stop == 0 {
+        pen = next;
+        i = i+1;
+      } else {
+        if stop <= first || stop > n { fail("invalid wrap progress"); }
+        rw_line(row,first,stop,pixels,width);
+        row = row+1;
+        first = stop;
+        i = first;
+        regular = 0;
+        pen = f32(0);
+      }
+    }
+    rw_line(row,first,n,pixels,width);
+    return row+1;
+  }
+
+  proc rw_prepare(size,mode,version,pixels,width,anywhere) {
+    if size < 0 || size > 4096 || pixels < 1 || pixels > 128 || width < 1 || width > 65535 ||
+       anywhere < 0 || anywhere > 1 { fail("invalid wrap request"); }
+    rw_reply[0].lines = 0;
+    rw_reply[0].atoms = 0;
+    rw_reply[0].glyphs = 0;
+    if mode < 0 || mode > 2 { fail("invalid bidi mode"); }
+    if version != 17 && version != 18 { fail("invalid grapheme profile"); }
+    if size == 0 {
+      rw_reply[0].status = 5;
+      return 5;
+    }
+    let status = rw_measure(size,mode,version,pixels);
+    rw_reply[0].status = status;
+    if status != 0 { return status; }
+    let n = bd_size[0].atoms;
+    let rows = rw_breaks(n,pixels,width,anywhere);
+    if bh_index(size,rows) != 0 {
+      rw_reply[0].status = 5;
+      return 5;
+    }
+    var row = 0;
+    while row < rows {
+      let first = rw_rows[row].first;
+      let last = rw_rows[row].last;
+      var j = first;
+      while j < last {
+        let i = rw_index(first,last,bh_visual[j]);
+        if i < 0 { fail("invalid visual order"); }
+        rw_order[j].atom = i;
+        rw_order[j].glyph = rw_first[i];
+        rw_order[j].x = i64(to_bits(bh_left[i]));
+        j = j+1;
+      }
+      row = row+1;
+    }
+    rw_reply[0].lines = rows;
+    rw_reply[0].atoms = n;
+    rw_reply[0].glyphs = rt_used;
+    return 0;
+  }
