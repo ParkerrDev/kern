@@ -18,6 +18,7 @@ from native.stream import build as stream
 from rune.hello.linux_link import link
 from rune.hello.windows.test import replay as windows
 from rune.todo.app import build, replay
+from rune.todo.bridge_cases import BridgeCases
 from rune.todo.clock_cases import ClockCases, recheck
 from rune.todo.reference import CASES
 from rune.todo.stream_cases import StreamCases
@@ -108,7 +109,7 @@ def run(cmd, data):
     return subprocess.run(cmd, input=data, capture_output=True, timeout=45, check=True).stdout
 
 
-class App(ClockCases, StreamCases, unittest.TestCase):
+class App(BridgeCases, ClockCases, StreamCases, unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         tmp = tempfile.TemporaryDirectory()
@@ -164,7 +165,8 @@ class App(ClockCases, StreamCases, unittest.TestCase):
             edit = record["edit"]
             self.assertEqual(edit["block_bytes"], 1 if record["cpu"] == "x86_64" else 16)
             for part, count in (("edit", 11), ("pointer", 11), ("reset", 5), ("clock", 9),
-                                ("update", 19), ("reply", 8), ("dispatch", 10), ("stream", 12)):
+                                ("update", 19), ("reply", 8), ("dispatch", 10), ("stream", 12),
+                                ("bridge", 18)):
                 checks = record[part]
                 self.assertEqual(len(checks["queries"]), count)
                 for path, expected in checks["queries"].items():

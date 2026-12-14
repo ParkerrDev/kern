@@ -162,7 +162,26 @@ The reply proof starts from the snapshot after an update. It checks the twelve s
 
 [Stream tests](../rune/todo/stream_cases.py) run 108 cases across both CPUs, including all short read lengths, the maximum list size and callback failures. The checker rejects 18 malformed instruction sequences and finds counterexamples for 32 changes that still decode. It accepts both forms of the sample guard, `count > 12` and `count >= 13`. These tests recompute the module checksum after changing the code.
 
-The combined replay runs 190 solver queries across both CPUs. [Offline instructions](todo-offline.md) give the breakdown and replay steps. Build an archive from a new set of six kits with the following command.
+### Checking the native stream bridge
+
+Consider an output buffer with 55 bytes left. A 56-byte header cannot fit. The write must return -28 without touching the output or advancing its cursor. If 56 bytes fit but the rows do not, the header is already in the buffer when the next write fails. The host must discard the result.
+
+The [decoder](../tools/stream_decode.py) reads the executable section in each Linux and macOS bridge object and each Windows executable. Starting at the checksum comparison, it resolves the installed fault, read and write addresses and the call to the KSM1 entry. It checks the return status test, recovery stack load, clearing of the first four words and return sequence. The [report](proofs/TodoTask.json) records file offsets under `bridge.hosts`. Each CPU has identical callback bytes on all three systems. The registration code is checked separately in each file.
+
+The [transfer checker](../tools/stream_replay.py) interprets the guards in execution order. It checks all bit patterns of the descriptor, task pointer, capacity, offset, requested length, stream pointer, limit and cursor. It compares the native carry, borrow and unsigned comparison tests against mathematical sums. A rejected call cannot reach the copy or cursor store.
+
+| First failing check | Callback result |
+| --- | --- |
+| Task slice does not fit or its end address wraps | -22 |
+| Descriptor differs from 0 for read or 1 for write | -9 |
+| Stream extent is invalid or the cursor exceeds capacity | -22 |
+| Remaining output space is too small | -28 |
+
+A successful read transfers the shorter of the request and the available input. A successful write transfers every requested byte. Both advance the selected cursor by the amount transferred. The [loop proof](../proofs/StreamNative.lean) checks that x86-64 forward byte copies and ARM64 pairs followed by single bytes implement the same [memory update](../proofs/Stream.lean) for disjoint ranges.
+
+The [bridge tests](../rune/todo/bridge_cases.py) exercise 48 sessions and 324 direct transfers in emulation across all six kits. They compare the data addresses read and written, the bytes, the cursors and the result. The checker rejects 81 changes to instruction layout and finds counterexamples for 18 changes that still decode. Selecting either operand on equality in the read-length calculation passes on both CPUs. A separate copy task uses the same checks with the portable checksum path.
+
+The combined replay runs 226 solver queries across both CPUs. [Offline instructions](todo-offline.md) give the breakdown and replay steps. Build an archive from a new set of six kits with the following command.
 
 ```sh
 python3 -B -m tools.todo_bundle build/todo-app -o build/kern-todo.zip
@@ -174,7 +193,7 @@ The [packer](../tools/todo_bundle.py) compares kit input hashes and source, copi
 
 The [edit assumptions](#checking-a-native-todo-edit) still apply. Reset takes a mode bit and allows arbitrary previous state. Other operations require a consistent snapshot. Live keys are below the next key. The starting focus is -1 or a current slot and hover is a bit. Scroll deltas are within 3,000,000 points of zero. Keyboard steps are -1, 0 or 1. Direct calls to `update` accept signed 64-bit slots and coordinates. The stream supplies signed 32-bit values. Clock events accept 0 to 1,000,000 microseconds and a fraction from 0 to 999,999. The positive signed clock needs room for all requested whole ticks.
 
-A zero clock marks a fresh allocation. The stream checks assume a nonwrapping private allocation and disjoint streams. A read copies the available prefix up to the requested size. A successful write copies its entire slice. The checker verifies the branch to the fault handler for negative callback results. The [callbacks](../native/stream/bridge.S) themselves, platform event delivery, drawing and platform hosts remain outside the proof. The reported stack usage covers the checked task calls, excluding the drawing body and host code. The instruction model, decoder, solver translation and correspondence with Lean remain trusted.
+A zero clock marks a fresh allocation. The stream checks assume a nonwrapping private allocation and disjoint streams. A read copies the available prefix up to the requested size. A successful write copies its entire slice. The checker verifies the branch to the fault handler for negative callback results. The [bridge](../native/stream/bridge.S) check assumes valid checksum operands and a saved host frame at the comparison, correctly mapped buffers with truthful extents, and unchanged instruction bytes after linking. The checksum computation, platform event delivery, drawing, platform hosts and OS I/O remain outside the proof. The reported stack usage covers the checked task calls, excluding the drawing body and host code. The instruction model, decoder, solver translation and correspondence with Lean remain trusted.
 
 ### Checking a native Todo edit
 

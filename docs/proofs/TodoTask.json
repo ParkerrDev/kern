@@ -1,11 +1,12 @@
 {
-  "scope": "KSM1 event framing, dispatch, ten updates and replies under the integer, memory and stream callback model",
+  "scope": "KSM1 events, ten updates, replies and native stream transfers from the checksum comparison",
   "excluded": [
-    "stream callback implementations",
+    "checksum computation",
     "drawing",
     "other task code",
-    "host",
-    "linker"
+    "platform host",
+    "linker",
+    "OS I/O"
   ],
   "systems": [
     "linux",
@@ -197,6 +198,71 @@
           "x86_64-later-safety.smt2": "db9106d8b2cb7ff1820fadc7d4f8d465b8e61a6074a182b19cd3042e81d5e98e",
           "x86_64-later-framing.smt2": "4be341ebd59dbce5ff9ef3656355504a0ff26c3f08f6b8a2894d7bcaec5cd6d5"
         }
+      },
+      "bridge": {
+        "cpu": "x86_64",
+        "task_sha256": "89df7834b83f75f0483ca7b5680b8187251b424a0f290e7068b9c9a7fba99ec1",
+        "hosts": [
+          {
+            "system": "linux",
+            "setup": 214,
+            "fault": 272,
+            "read": 316,
+            "write": 325,
+            "copy": 423,
+            "end": 463,
+            "payload": 464,
+            "entry": 23049,
+            "setup_sha256": "7cac7fd1abae75b447d4cb6d898b4264085966cdbecee7e3e0d63bad9a4d3972",
+            "callbacks_sha256": "30c6ea3bd34f31b56e12f6a6e5f59ecbdfd9615860662821a73a0969ca8b72d8"
+          },
+          {
+            "system": "macos",
+            "setup": 462,
+            "fault": 520,
+            "read": 564,
+            "write": 573,
+            "copy": 671,
+            "end": 711,
+            "payload": 712,
+            "entry": 23297,
+            "setup_sha256": "7cac7fd1abae75b447d4cb6d898b4264085966cdbecee7e3e0d63bad9a4d3972",
+            "callbacks_sha256": "30c6ea3bd34f31b56e12f6a6e5f59ecbdfd9615860662821a73a0969ca8b72d8"
+          },
+          {
+            "system": "windows",
+            "setup": 10102,
+            "fault": 10160,
+            "read": 10284,
+            "write": 10293,
+            "copy": 10391,
+            "end": 10431,
+            "payload": 10432,
+            "entry": 33017,
+            "setup_sha256": "6f39d24ac7fe04b27c8c38f4672136ff8f95a1faf7b7a4b4a9940c46fd6bdcfc",
+            "callbacks_sha256": "30c6ea3bd34f31b56e12f6a6e5f59ecbdfd9615860662821a73a0969ca8b72d8"
+          }
+        ],
+        "queries": {
+          "x86_64-bridge-read-domain-empty.smt2": "7cd0cd883a781023066af17f2a8f997c11ca040596570aab9f4413f59e47d479",
+          "x86_64-bridge-read-domain-exact.smt2": "435e2fb8220430a32b2525ce57e81980c6b9fc98b4a6ef0bfd7c261d04ec35cf",
+          "x86_64-bridge-read-domain-task-wrap.smt2": "6c43471e999433a548d802e6c1ddb785e175f489695f2c0e4a46e32371700542",
+          "x86_64-bridge-read-domain-stream-wrap.smt2": "644488ec9f943cc059627f3087657b47d6d00c74bedd013f55743ce7b8f49dd7",
+          "x86_64-bridge-read-domain-bad-fd.smt2": "0aa8dbd8f3132123a34e8c7ad0c3ec7a72388dc8a96829bc3ef13d75a25a1d11",
+          "x86_64-bridge-read-domain-short.smt2": "f245243a44f32a1ac5d901f06cbac9aad76382c9dd1f6ab5169cee020a9070e5",
+          "x86_64-bridge-read-failure.smt2": "1d51bb72c0e6c958f92044f5d21c0e5b16a36bc1bacd4bfe07d915a1f926fa00",
+          "x86_64-bridge-read-transfer.smt2": "711e908d761f7128f6942cf61128974bd7a0f83b4eb26f0797f2ac877dfed4c9",
+          "x86_64-bridge-read-safety.smt2": "f387c91862331e8e9c7298cee5725c297e3be561c88d139c575e96da2e464ea3",
+          "x86_64-bridge-write-domain-empty.smt2": "7f7bb19a0d87590790ff00fc35c7f344e85bcee7030d8522e90edc506563ac59",
+          "x86_64-bridge-write-domain-exact.smt2": "2ce5ea45f4ffa52f2122da4328f04bf598360a449dd3d2a95b9b0bcff90171ce",
+          "x86_64-bridge-write-domain-task-wrap.smt2": "de218572161ffa4af5c455400dd73bc6f364a6d8bdd5ab171654b9f1a26cc6e9",
+          "x86_64-bridge-write-domain-stream-wrap.smt2": "dbf6632c4b8bf896d3fc49e51f17ff7a33ec7588f5f1927380f2480dc9eb3958",
+          "x86_64-bridge-write-domain-bad-fd.smt2": "a059e82cea08dda70a0b2d04dce7af23b6b2ff2cfdfa5acc93fb557cd078c259",
+          "x86_64-bridge-write-domain-full.smt2": "151a7ab83a3f4612509021f1f18409efec132246c6b7db915ca68e27375ed521",
+          "x86_64-bridge-write-failure.smt2": "46bc7e986fe02dd1af36cd141b80d61ac52b4a40df9790b2d32a256acc20636a",
+          "x86_64-bridge-write-transfer.smt2": "73f029d63ae7e9d1fd7f4335a0b2b4e92cd424fd02150fcd5c1f85487ace495a",
+          "x86_64-bridge-write-safety.smt2": "c8f85b14896755e63ecb813ad652a48c5d9b8f509d974e2cc0f9302fa82613c0"
+        }
       }
     },
     {
@@ -380,6 +446,71 @@
           "aarch64-later-domain-stop.smt2": "3442c08f25f201055c7058f2a2da70296a4866ee3692dae9da949320d5348a46",
           "aarch64-later-safety.smt2": "fb2b56993ec9679d51334102c0db1f66846d58d95150027a04fcfc3227508862",
           "aarch64-later-framing.smt2": "bbe94a7167d189d412b7b299647535ee96bdf4d081cec45b9adaa6f279f2c6cf"
+        }
+      },
+      "bridge": {
+        "cpu": "aarch64",
+        "task_sha256": "56e8393d76c45e77035e29b6596e742c6deaaa755d4f93764a79a261a656219c",
+        "hosts": [
+          {
+            "system": "linux",
+            "setup": 276,
+            "fault": 328,
+            "read": 408,
+            "write": 420,
+            "copy": 536,
+            "end": 620,
+            "payload": 624,
+            "entry": 34412,
+            "setup_sha256": "29cb86fdd29e689bbe713e735cfec212c76410b03c50316f1d15a9c3ccf1e72b",
+            "callbacks_sha256": "645b0906797209cdce831346fe3118c6b63132c6015bbcc55cb2b3f843691762"
+          },
+          {
+            "system": "macos",
+            "setup": 452,
+            "fault": 504,
+            "read": 584,
+            "write": 596,
+            "copy": 712,
+            "end": 796,
+            "payload": 808,
+            "entry": 34596,
+            "setup_sha256": "d34598ab747e33c2105c4f499b48bc1eb6b18061cb98c6408680926c6324abca",
+            "callbacks_sha256": "645b0906797209cdce831346fe3118c6b63132c6015bbcc55cb2b3f843691762"
+          },
+          {
+            "system": "windows",
+            "setup": 9460,
+            "fault": 9512,
+            "read": 9592,
+            "write": 9604,
+            "copy": 9720,
+            "end": 9804,
+            "payload": 9808,
+            "entry": 43596,
+            "setup_sha256": "29cb86fdd29e689bbe713e735cfec212c76410b03c50316f1d15a9c3ccf1e72b",
+            "callbacks_sha256": "645b0906797209cdce831346fe3118c6b63132c6015bbcc55cb2b3f843691762"
+          }
+        ],
+        "queries": {
+          "aarch64-bridge-read-domain-empty.smt2": "7cd0cd883a781023066af17f2a8f997c11ca040596570aab9f4413f59e47d479",
+          "aarch64-bridge-read-domain-exact.smt2": "435e2fb8220430a32b2525ce57e81980c6b9fc98b4a6ef0bfd7c261d04ec35cf",
+          "aarch64-bridge-read-domain-task-wrap.smt2": "6c43471e999433a548d802e6c1ddb785e175f489695f2c0e4a46e32371700542",
+          "aarch64-bridge-read-domain-stream-wrap.smt2": "644488ec9f943cc059627f3087657b47d6d00c74bedd013f55743ce7b8f49dd7",
+          "aarch64-bridge-read-domain-bad-fd.smt2": "0aa8dbd8f3132123a34e8c7ad0c3ec7a72388dc8a96829bc3ef13d75a25a1d11",
+          "aarch64-bridge-read-domain-short.smt2": "f245243a44f32a1ac5d901f06cbac9aad76382c9dd1f6ab5169cee020a9070e5",
+          "aarch64-bridge-read-failure.smt2": "1d51bb72c0e6c958f92044f5d21c0e5b16a36bc1bacd4bfe07d915a1f926fa00",
+          "aarch64-bridge-read-transfer.smt2": "711e908d761f7128f6942cf61128974bd7a0f83b4eb26f0797f2ac877dfed4c9",
+          "aarch64-bridge-read-safety.smt2": "f387c91862331e8e9c7298cee5725c297e3be561c88d139c575e96da2e464ea3",
+          "aarch64-bridge-write-domain-empty.smt2": "7f7bb19a0d87590790ff00fc35c7f344e85bcee7030d8522e90edc506563ac59",
+          "aarch64-bridge-write-domain-exact.smt2": "2ce5ea45f4ffa52f2122da4328f04bf598360a449dd3d2a95b9b0bcff90171ce",
+          "aarch64-bridge-write-domain-task-wrap.smt2": "de218572161ffa4af5c455400dd73bc6f364a6d8bdd5ab171654b9f1a26cc6e9",
+          "aarch64-bridge-write-domain-stream-wrap.smt2": "dbf6632c4b8bf896d3fc49e51f17ff7a33ec7588f5f1927380f2480dc9eb3958",
+          "aarch64-bridge-write-domain-bad-fd.smt2": "a059e82cea08dda70a0b2d04dce7af23b6b2ff2cfdfa5acc93fb557cd078c259",
+          "aarch64-bridge-write-domain-full.smt2": "151a7ab83a3f4612509021f1f18409efec132246c6b7db915ca68e27375ed521",
+          "aarch64-bridge-write-failure.smt2": "46bc7e986fe02dd1af36cd141b80d61ac52b4a40df9790b2d32a256acc20636a",
+          "aarch64-bridge-write-transfer.smt2": "73f029d63ae7e9d1fd7f4335a0b2b4e92cd424fd02150fcd5c1f85487ace495a",
+          "aarch64-bridge-write-safety.smt2": "c8f85b14896755e63ecb813ad652a48c5d9b8f509d974e2cc0f9302fa82613c0"
         }
       }
     }

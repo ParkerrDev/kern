@@ -8,6 +8,7 @@ from .desktop_kits import CPUS
 from .module_replay import CPUS as MACHINES, crc32c, require
 from .program_decode import Decoder, MAX_STACK, decode
 from .program_replay import digest, read
+from .stream_replay import verify as verify_bridge
 from .todo_replay import ROOT, check_native
 from .todo_edits import verify as verify_edit
 from .todo_pointer import verify as verify_pointer
@@ -71,8 +72,8 @@ def match(task, reference, output=None):
     return record
 
 
-def embedded(root, cpu):
-    module = None
+def images(root, cpu):
+    module, hosts = None, {}
     for system in SYSTEMS:
         folder = root / f"{cpu}-{system}"
         data = read(folder / "module.ksm", MAX_TASK)
@@ -81,7 +82,12 @@ def embedded(root, cpu):
         host = read(folder / ("Todo.exe" if system == "windows" else "bridge.o"), MAX_HOST)
         require(len(host) <= MAX_HOST and host.count(data) == 1, f"task mismatch for {folder.name}")
         module = data
-    return module
+        hosts[system] = host
+    return module, hosts
+
+
+def embedded(root, cpu):
+    return images(root, cpu)[0]
 
 
 def check(root, output=None):
@@ -90,13 +96,14 @@ def check(root, output=None):
     proof, references = check_native(output)
     models = []
     for cpu, ref in zip(CPUS, references, strict=True):
-        task = embedded(root, cpu)
+        task, hosts = images(root, cpu)
         record = match(task, ref, output=output)
         require(record["cpu"] == cpu, "wrong reference CPU")
+        record["bridge"] = verify_bridge(task, hosts, output)
         models.append(record)
-    report = dict(scope="KSM1 event framing, dispatch, ten updates and replies under the integer, memory and stream callback model",
-                  excluded=["stream callback implementations", "drawing",
-                            "other task code", "host", "linker"],
+    report = dict(scope="KSM1 events, ten updates, replies and native stream transfers from the checksum comparison",
+                  excluded=["checksum computation", "drawing", "other task code",
+                            "platform host", "linker", "OS I/O"],
                   systems=list(SYSTEMS), spec_sha256=proof["spec_sha256"],
                   laws_sha256=proof["laws_sha256"], models=models)
     if output is not None:

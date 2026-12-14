@@ -54,6 +54,16 @@ The [bridge](bridge.S) checks the embedded module before entering it. The first 
 
 The [checksum routine](../module_crc.inc) is shared with the desktop bridge. The command-line host uses the portable implementation. Todo enables CPU instructions when supported and checks the full module on every entry. This check covers the embedded bytes. It does not authenticate the host or protect mutable storage.
 
+## Check a compiled bridge
+
+The [independent checker](../../tools/stream_replay.py) reads an ELF or Mach-O bridge object or a Windows PE executable and its embedded KSM1 module. With Python, Z3 and Lean on PATH, run it on a built kit. The query directory must be new.
+
+```sh
+python3 -B -m tools.stream_replay build/todo-app/x86_64-linux/module.ksm build/todo-app/x86_64-linux/bridge.o --system linux --queries build/stream-queries
+```
+
+For a Windows kit supply `Todo.exe` and `--system windows`. A macOS kit uses `bridge.o` and `--system macos`. The checker reads at most 1 MiB of module data and 32 MiB of host data. It verifies the registered read and write routines and the bridge call to the entry recorded in the module. The [proof boundary](../../docs/program-replay.md#checking-the-native-stream-bridge) starts at the checksum comparison. Program behavior, checksum computation, linking and OS I/O require separate evidence.
+
 ## Reproduce the checks
 
 ```sh
@@ -63,4 +73,4 @@ python3 -B build/paint-kits/x86_64-linux/replay.py
 python3 -B build/paint-kits/aarch64-linux/replay.py --qemu
 ```
 
-The test target requires Lean 4, Unicorn for Python, LLVM and `qemu-aarch64-static`. It exercises process I/O and rejection behavior on Linux, runs the linked bridge under emulation for all six targets and checks the [Lean arithmetic model](../../proofs/Stream.lean). The model assumes valid host mappings, calling conventions and byte-copy semantics. The machine instructions, compiler, program logic and OS writes need separate verification. The [native workflow](../../.github/workflows/paint.yml) runs the same [paint fixtures](../../rune/paint/frames.json) on each target without a display.
+The test target requires Lean 4, Unicorn for Python, LLVM and `qemu-aarch64-static`. It exercises process I/O and rejection behavior on Linux, runs the linked bridge under emulation for all six targets and checks the [Lean arithmetic model](../../proofs/Stream.lean). The model assumes valid host mappings and calling conventions. The [loop proof](../../proofs/StreamNative.lean) covers byte copies and 16-byte pairs with a scalar tail on disjoint ranges. The [native workflow](../../.github/workflows/paint.yml) runs the same [paint fixtures](../../rune/paint/frames.json) on each target without a display.

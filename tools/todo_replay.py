@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import tempfile
 
-from . import lean_replay
+from . import lean_replay, stream_replay
 from .desktop_kits import kits
 from .module_replay import require
 from .program_replay import verify
@@ -17,6 +17,7 @@ KIT_HASH = "93c9bf6f1f5992a3289d906b8b2e006ee6c738210e035280d891dfe2e349404b"
 def check_lean():
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
+        stream_replay.check_lean(work)
         lean_replay.prepare(work, ["Todo", "ByteCopy", "TodoRows"])
         for name in ("TodoFocus", "TodoNative", "TodoClock", "TodoStream"):
             path = f"{name}.lean"
@@ -65,7 +66,7 @@ def main():
     parser.add_argument("--queries", type=Path, help="save twenty SMT queries in a new directory")
     args = parser.parse_args()
     report = check(args.queries)
-    print("Checked six Todo kits, both CPUs, five interaction laws and twenty-three Lean theorems.")
+    print("Checked six Todo kits, both CPUs, five interaction laws and thirty-five Lean theorems.")
     print(json.dumps(report))
 
 
