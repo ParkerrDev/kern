@@ -4,7 +4,11 @@
 
 ## Startup integrity checks
 
-The [launch study](startup.py) compares the current pure x86-64 entry point with the [preceding compiler](history/tails-development.json). The [old source patch](history/tails-source.patch) and [old package lock](history/tails-kern.lock) preserve the previous compiler. The 64 utility build observations and eight cross-target transitions use the same application images as before. Each [fresh comparison](../evidence/startup/profile-tools.json) records which target ran under emulation.
+The [launch study](startup.py) compares the [CRC32C release](https://github.com/ParkerrDev/kern/commit/ee83945) on x86-64 with the [preceding compiler](history/tails-development.json). The [old source patch](history/tails-source.patch) and [old package lock](history/tails-kern.lock) preserve the previous compiler. The 64 utility build observations and eight cross-target transitions use the same application images as before. Each [fresh comparison](../evidence/startup/profile-tools.json) records which target ran under emulation.
+
+The [source snapshot](history/startup-source.json.gz) contains the 56 UTF-8 assembly and include files under `src/`, `native/task/` and `native/aarch64/` in that release's [package lock](https://github.com/ParkerrDev/kern/blob/ee83945/packaging/kern.lock). It is a compressed JSON object keyed by relative path. Check the compressed digest before decoding. The historical reverse patches start from that tree. Each patch still has to reproduce the corresponding locked sources.
+
+The [chart replay](replay.py) places those inputs and the build harness in a temporary directory. A separate interpreter validates the original 80 plans and rebuilds the project descriptions for both scale reports. It never substitutes this snapshot for the live inputs when collecting a new build. Run `python3 -B -m unittest evaluation.builds.test_replay` to check corruption detection and rejection of changed bootstrap inputs.
 
 Run the following from the repository root. The first two commands verify the archive and rebuild the previous compiler. To collect new measurements, supply the original chain trial directory with its hash-matched binaries. A new output path protects the existing measurements.
 

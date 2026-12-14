@@ -6,6 +6,7 @@ import re
 
 from evaluation.stats import load, require
 from evaluation.stats.timings import ratios
+from . import replay
 from . import chain_oracle as oracle, chains, scale, scale_verify as prior, sha
 
 
@@ -71,7 +72,7 @@ def validate(data, jobs):
                 expected["main"] = address
             require(receipt == expected, "wrong image or incomplete exhaustive check")
             warning(value["diagnostic"], case, engine)
-    require(data["projects"] == scale.projects(), "source or graph changed")
+    require(data["projects"] == replay.projects(), "source or graph changed")
 
 
 def analyze(data):

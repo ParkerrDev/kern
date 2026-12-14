@@ -22,6 +22,13 @@ CASES = catalog()
 INVENTORY = "422a4706bebffb65b1f7052b14e216df1f7302f84bd4b46c14b5be402d23f63d"
 
 
+def recorded_source(row):
+    # Both scalar and unsigned trials predate the compact anomaly program.
+    if row["id"] == "BS-NUM-0015" and row["source"] == "examples/anomaly.kn":
+        return (ROOT/"bench/compact/anomaly.original.kn").read_bytes()
+    return (ROOT/row["source"]).read_bytes()
+
+
 def cli(*args, code=0):
     completed = subprocess.run([sys.executable, "-B", "-m", "evaluation.numeric", *args],
                                cwd=ROOT, capture_output=True, timeout=90)
@@ -292,7 +299,7 @@ class Runner(unittest.TestCase):
                 self.assertEqual(row["status"],"NOT_RUN")
                 self.assertEqual(row["public_control"],"matched")
                 self.assertEqual(row["matched_rows"], row["rows"])
-                self.assertEqual(row["source_sha256"],digest((ROOT/row["source"]).read_bytes()))
+                self.assertEqual(row["source_sha256"],digest(recorded_source(row)))
                 self.assertEqual(row["fixture_sha256"],old["fixture_sha256"])
                 if "observed_sha256" in old:
                     self.assertEqual(row["observed_sha256"],old["observed_sha256"])
@@ -326,7 +333,7 @@ class Runner(unittest.TestCase):
                 self.assertEqual(row["public_control"],"matched")
                 self.assertEqual(row["matched_rows"],row["rows"])
                 self.assertEqual(row["observed_sha256"],digest(expand(case).expected))
-                self.assertEqual(row["source_sha256"],digest((ROOT/row["source"]).read_bytes()))
+                self.assertEqual(row["source_sha256"],digest(recorded_source(row)))
                 if "observed_sha256" in old:
                     self.assertEqual(row["observed_sha256"],old["observed_sha256"])
                 else:

@@ -1,11 +1,12 @@
 """Recreate the archived compilers from verified sources in a private tree."""
 import argparse
+import gzip
 import json
 from pathlib import Path
 import subprocess
 import tempfile
 
-from . import HERE, ROOT, read, sha
+from . import HERE, ROOT, sha
 
 
 def prior_sources():
@@ -187,15 +188,25 @@ def selected_revision(flags):
     return names[0] if names else None
 
 
+def startup_sources():
+    blob = (HERE/"history/startup-source.json.gz").read_bytes()
+    if sha(blob) != "a2180732ab1b0f0b6d8023b0da6c9b9001d803820c2dc1346ee8ca7ee1055ab4":
+        raise ValueError("startup source snapshot changed")
+    return json.loads(gzip.decompress(blob))
+
+
 def restore(folder, **flags):
     selected = selected_revision(flags)
     # Patches are stored in chronological order. Walk them backwards
     # until reaching the requested, independently hashed source tree.
     sources,_ = cross_inputs(next(reversed(CROSS)))
+    base = startup_sources()
+    if base.keys() != sources.keys():
+        raise ValueError("startup source inventory changed")
     for path in sources:
         target = folder/path
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(read(path))
+        target.write_bytes(base[path].encode())
     for version in reversed(CROSS):
         sources,_ = cross_inputs(version)
         rollback(folder,version,CROSS[version][2],sources)

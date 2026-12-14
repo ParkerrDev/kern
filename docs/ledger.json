@@ -27196,7 +27196,7 @@
     "build": {
       "label": "Build plans and gaps",
       "path": "evaluation/builds/README.md",
-      "sha256": "c992017677b88fa11e66e3bd8ce43e819d37fb419127cd6548439b392f613252"
+      "sha256": "cb641acb0ce40df69d34b07c04b019c7ac304fb6f04dcd528324c9dba660916d"
     },
     "micro": {
       "label": "Kernel oracles",
@@ -27351,7 +27351,7 @@
     "chainReplay": {
       "label": "Matched compiler trial validation",
       "path": "evaluation/builds/chain_verify.py",
-      "sha256": "e21c63392e71be67238195b8b0226298e06eee8f4b6a0baa9def0ba97ef0f8e3"
+      "sha256": "f7e6e3a125cd4614d2f22d08fab9498034062647c19edda9aa3736475049cc0f"
     },
     "chainTests": {
       "label": "Dependency chain controls on both targets",
@@ -27436,7 +27436,7 @@
     "scaleReplay": {
       "label": "Build trial validation",
       "path": "evaluation/builds/scale_verify.py",
-      "sha256": "e498a5c38c43b00fe8e7c39478d2c17a423c88dc3794fc92fab55de7e167a207"
+      "sha256": "012a9f12e22139b8d71866c7fb55b3b8817f46f31a600b9b699621a66a42f663"
     },
     "scaleTests": {
       "label": "Scale controls on both targets",

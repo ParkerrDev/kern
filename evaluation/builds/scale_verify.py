@@ -6,6 +6,7 @@ import re
 
 from evaluation.stats import load, require
 from evaluation.stats.timings import ratios
+from . import replay
 from . import ROOT, sha
 from . import scale as s
 
@@ -83,7 +84,7 @@ def analyze(data):
     jobs = environment(data)
     samples = pairs(data, jobs)
     validate_images(data, jobs)
-    require(data["projects"] == s.projects(), "source or graph mismatch")
+    require(data["projects"] == replay.projects(), "source or graph mismatch")
     return ratios(samples, list(samples), False)
 
 
