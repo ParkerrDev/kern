@@ -1,12 +1,9 @@
 /* Linux window for Rune hello. view.kn owns the switch and its spring. */
 #include <gtk/gtk.h>
-#include <limits.h>
+#include "selftest.h"
+#include <string.h>
 #include <stdlib.h>
 
-extern int kern_run(const long long *args, long long *result);
-
-enum Event { TICK, CLICK, SPACE, ENTER, ACTIVATE };
-enum Field { ON, POSITION, SPEED, LEFT, TOP, KNOB_X, HIT, CHECKED, TARGET };
 enum { WIDTH = 320, HEIGHT = 200, HZ = 60, UNITS = 10000 };
 enum { TRACK_W = 38, TRACK_H = 22, RADIUS = TRACK_H / 2, KNOB_RADIUS = 9 };
 /* The focus stroke extends four points. Reserve one more for fractional origins. */
@@ -15,7 +12,7 @@ enum { PAD = 5 };
 typedef struct {
     GtkDrawingArea parent;
     GtkWidget *caption;
-    long long on, position, speed;
+    Scene scene;
     double left, top;
     gint64 last_frame, remainder;
     guint tick_id, key;
@@ -25,31 +22,23 @@ typedef struct {
 typedef GtkDrawingAreaClass LightsClass;
 G_DEFINE_TYPE(Lights, lights, GTK_TYPE_DRAWING_AREA)
 
-static long long query(const Lights *s, enum Event event, enum Field field, int x, int y)
+static void failed(void)
 {
-    const long long args[] = {s->on, s->position, s->speed, event, field, x, y};
-    long long result;
-    if (kern_run(args, &result) != 0 || result == LLONG_MIN) {
-        g_printerr("Rune hello rejected event %d, field %d\n", event, field);
-        exit(EXIT_FAILURE);
-    }
-    return result;
+    g_printerr("Rune hello rejected the scene or its module\n");
+    exit(EXIT_FAILURE);
 }
 
-static void update(Lights *s, enum Event event, int x, int y)
+static long long query(const Lights *s, enum SceneField field, int x, int y)
 {
-    /* All three fields must refer to the same frame. */
-    long long on = query(s, event, ON, x, y);
-    long long position = query(s, event, POSITION, x, y);
-    long long speed = query(s, event, SPEED, x, y);
-    s->on = on;
-    s->position = position;
-    s->speed = speed;
+    long long result = scene_get(&s->scene, field, x, y);
+    if (result == SC_ERROR)
+        failed();
+    return result;
 }
 
 static void announce(Lights *s)
 {
-    long long checked = query(s, ACTIVATE, CHECKED, 0, 0);
+    long long checked = query(s, SC_CHECKED, 0, 0);
     gtk_accessible_update_state(GTK_ACCESSIBLE(s), GTK_ACCESSIBLE_STATE_CHECKED,
                                 checked ? GTK_ACCESSIBLE_TRISTATE_TRUE
                                         : GTK_ACCESSIBLE_TRISTATE_FALSE, -1);
@@ -57,7 +46,10 @@ static void announce(Lights *s)
 
 static gboolean moving(const Lights *s)
 {
-    return s->speed != 0 || s->position != query(s, ACTIVATE, TARGET, 0, 0);
+    int state = scene_moving(&s->scene);
+    if (state < 0)
+        failed();
+    return state;
 }
 
 static gboolean frame(GtkWidget *widget, GdkFrameClock *clock, gpointer data)
@@ -70,7 +62,8 @@ static gboolean frame(GtkWidget *widget, GdkFrameClock *clock, gpointer data)
     int steps = s->remainder / G_USEC_PER_SEC;
     s->remainder %= G_USEC_PER_SEC;
     for (int i = 0; i < steps && moving(s); ++i)
-        update(s, TICK, 0, 0);
+        if (scene_update(&s->scene, SC_TICK, 0, 0, 1))
+            failed();
     if (steps)
         gtk_widget_queue_draw(widget);
     if (moving(s))
@@ -79,17 +72,15 @@ static gboolean frame(GtkWidget *widget, GdkFrameClock *clock, gpointer data)
     return G_SOURCE_REMOVE;
 }
 
-static void dispatch(Lights *s, enum Event event, int x, int y)
+static void dispatch(Lights *s, enum SceneEvent event, int x, int y)
 {
     GtkWidget *widget = GTK_WIDGET(s);
-    update(s, event, x, y);
-    announce(s);
     gboolean animate;
     g_object_get(gtk_widget_get_settings(widget), "gtk-enable-animations", &animate, NULL);
-    if (!animate) {
-        s->position = query(s, ACTIVATE, TARGET, 0, 0);
-        s->speed = 0;
-    } else if (!s->tick_id) {
+    if (scene_update(&s->scene, event, x, y, animate))
+        failed();
+    announce(s);
+    if (animate && !s->tick_id && moving(s)) {
         s->last_frame = g_get_monotonic_time();
         s->remainder = 0;
         s->tick_id = gtk_widget_add_tick_callback(widget, frame, s, NULL);
@@ -111,7 +102,7 @@ static void caption(GtkDrawingArea *area, cairo_t *cr, int width, int height, gp
     cairo_set_source_rgb(cr, 0.069670, 0.073178, 0.080390);
     cairo_paint(cr);
     PangoLayout *label = gtk_widget_create_pango_layout(GTK_WIDGET(area),
-                                                        s->on ? "Lights on" : "Lights off");
+                                                        s->scene.on ? "Lights on" : "Lights off");
     PangoFontDescription *font = pango_font_description_from_string("Inter, Sans Semi-Bold 13px");
     pango_layout_set_font_description(label, font);
     pango_font_description_free(font);
@@ -145,12 +136,12 @@ static void track(GtkDrawingArea *area, cairo_t *cr, int width, int height, gpoi
         cairo_stroke(cr);
     }
     capsule(cr, RADIUS);
-    if (s->on)
+    if (s->scene.on)
         accent(cr);
     else
         cairo_set_source_rgba(cr, 1, 1, 1, 0.085);
     cairo_fill(cr);
-    double knob = (double)query(s, ACTIVATE, KNOB_X, 0, 0) / UNITS;
+    double knob = (double)query(s, SC_KNOB_X, 0, 0) / UNITS;
     cairo_arc(cr, knob + KNOB_RADIUS, RADIUS, KNOB_RADIUS, 0, 2 * G_PI);
     cairo_set_source_rgb(cr, 0.980256, 0.980256, 0.980256);
     cairo_fill(cr);
@@ -166,7 +157,7 @@ static gboolean contains(GtkWidget *widget, double x, double y)
     Lights *s = (Lights *)widget;
     if (!(x >= PAD && y >= PAD && x < PAD + TRACK_W && y < PAD + TRACK_H))
         return FALSE;
-    return query(s, ACTIVATE, HIT, (int)s->left + (int)x - PAD,
+    return query(s, SC_HIT, (int)s->left + (int)x - PAD,
                  (int)s->top + (int)y - PAD) == 1;
 }
 
@@ -195,7 +186,7 @@ static void release(GtkGestureClick *gesture, int count, double x, double y, Lig
     gboolean click = s->pressed && contains(GTK_WIDGET(s), x, y);
     cancel(GTK_GESTURE(gesture), NULL, s);
     if (click)
-        dispatch(s, CLICK, (int)s->left + (int)x - PAD, (int)s->top + (int)y - PAD);
+        dispatch(s, SC_CLICK, (int)s->left + (int)x - PAD, (int)s->top + (int)y - PAD);
 }
 
 static gboolean key_down(GtkEventControllerKey *controller, guint key, guint code,
@@ -209,7 +200,7 @@ static gboolean key_down(GtkEventControllerKey *controller, guint key, guint cod
         return FALSE;
     if (!s->key) {
         s->key = code;
-        dispatch(s, space ? SPACE : ENTER, 0, 0);
+        dispatch(s, space ? SC_SPACE : SC_ENTER, 0, 0);
     }
     return TRUE;
 }
@@ -235,7 +226,7 @@ static void state_changed(GtkWidget *widget, GtkStateFlags previous, Lights *s)
 static void activate(Lights *s, gpointer data)
 {
     (void)data;
-    dispatch(s, ACTIVATE, 0, 0);
+    dispatch(s, SC_ACTIVATE, 0, 0);
 }
 
 static void lights_class_init(LightsClass *klass)
@@ -251,8 +242,8 @@ static void lights_class_init(LightsClass *klass)
 static void lights_init(Lights *s)
 {
     GtkWidget *widget = GTK_WIDGET(s);
-    s->left = (double)query(s, ACTIVATE, LEFT, 0, 0) / UNITS;
-    s->top = (double)query(s, ACTIVATE, TOP, 0, 0) / UNITS;
+    s->left = (double)query(s, SC_LEFT, 0, 0) / UNITS;
+    s->top = (double)query(s, SC_TOP, 0, 0) / UNITS;
     gtk_widget_set_size_request(widget, TRACK_W + 2 * PAD, TRACK_H + 2 * PAD);
     gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(s), track, s, NULL);
     gtk_widget_set_focusable(widget, TRUE);
@@ -294,6 +285,8 @@ static void open_window(GtkApplication *app, gpointer data)
 
 int main(int argc, char **argv)
 {
+    if (argc == 2 && strcmp(argv[1], "--test") == 0)
+        return scene_selftest();
     GtkApplication *app = gtk_application_new("org.kern.RuneHello", G_APPLICATION_NON_UNIQUE);
     g_signal_connect(app, "activate", G_CALLBACK(open_window), NULL);
     int status = g_application_run(G_APPLICATION(app), argc, argv);

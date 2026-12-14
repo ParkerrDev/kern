@@ -1,0 +1,79 @@
+# Pack Rune's (order, tree index) pair into one signed word. This also
+# positions negative tab_index anchors, which are never stops themselves.
+fn tab_key(order, node) =
+  if -2147483648 <= order <= 2147483647 && 0 <= node <= 4294967295 {
+    let rank = if order > 0 { order } else { 2147483647 };
+    rank * 4294967296 + node
+  } else { -2 }
+
+fn tab_valid(key): bool = key == -1 || key >= 4294967296
+
+fn tab_ahead(anchor, back, key): bool =
+  anchor == -1 || (if back == 1 { key < anchor } else { key > anchor })
+
+# Keep the nearest stop ahead. Until one appears, retain the wrap target.
+fn tab_pick(anchor, back, best, stop) =
+  if !tab_valid(anchor) || !tab_valid(best) || !tab_valid(stop) || back < 0 || back > 1 { -2 }
+  else {
+    if best == -1 { stop } else {
+      if stop == -1 { best } else {
+        let ahead = tab_ahead(anchor, back, stop);
+        if ahead != tab_ahead(anchor, back, best) {
+          if ahead { stop } else { best }
+        } else { if back == 1 { max(best, stop) } else { min(best, stop) } }
+      }
+    }
+  }
+
+# Resolve keyboard policy separately from focusability and scope.
+fn tab_admit(full, app, option, input, native, keys, always, caret, list, group) =
+  if 0 <= full <= 1 && 0 <= app <= 1 && 0 <= option <= 1 && 0 <= input <= 1 &&
+     0 <= native <= 1 && 0 <= keys <= 1 && 0 <= always <= 1 &&
+     0 <= caret <= 1 && 0 <= list <= 1 && 0 <= group <= 1 {
+    int(full == 1 || app == 1 || option == 1 || input == 1 || native == 1 ||
+        keys == 1 || always == 1 || caret == 1 || list == 1 || group == 1)
+  } else { -2 }
+
+fn tab_step(anchor, back, best, order, node, eligible, admitted) = {
+  let key = tab_key(order, node);
+  if key == -2 || !(0 <= eligible <= 1 && 0 <= admitted <= 1) {
+    -2
+  } else {
+    let visit = order >= 0 && eligible == 1 && admitted == 1;
+    tab_pick(anchor, back, best, if visit { key } else { -1 })
+  }
+}
+
+fn tab_target(anchor, back, best, preserve, modal, layer, focused) =
+  if tab_valid(anchor) && tab_valid(best) && 0 <= back <= 1 &&
+     0 <= preserve <= 1 && 0 <= modal <= 1 && 0 <= layer <= 1 && 0 <= focused <= 1 {
+    let can_exit = preserve == 1 && modal == 0 && layer == 0;
+    let boundary = if best == -1 { focused == 1 } else { !tab_ahead(anchor, back, best) };
+    if can_exit && boundary { if back == 1 { -5 } else { -4 } } else {
+      if best == -1 { if modal == 1 { -3 } else { -1 } }
+      else { best % 4294967296 }
+    }
+  } else { -2 }
+
+# A roving group contributes one stop. Keep its preferred tree index
+# together with its priority, independently of the group's Tab order.
+fn tab_member(best, order, node, eligible, selected, focused) =
+  if -1 <= best < 12884901888 && -2147483648 <= order <= 2147483647 &&
+     0 <= node <= 4294967295 && 0 <= eligible <= 1 &&
+     0 <= selected <= 1 && 0 <= focused <= 1 {
+    if order < 0 || eligible == 0 { best } else {
+      let priority = if focused == 1 { 0 } else { 2 - selected };
+      let candidate = priority * 4294967296 + node;
+      if best == -1 { candidate } else { min(best, candidate) }
+    }
+  } else { -2 }
+
+# A focused negative-order member replaces the representative but keeps
+# its order. A group with no eligible nonnegative member stays out.
+fn tab_group(best, order, negative) =
+  if -1 <= best < 12884901888 && 0 <= order <= 2147483647 &&
+     -1 <= negative <= 4294967295 {
+    if best == -1 { -1 } else {
+      tab_key(order, if negative == -1 { best % 4294967296 } else { negative })
+    }
+  } else { -2 }

@@ -1,13 +1,15 @@
 """Replay the original Lights example and compare its observable state."""
-from math import exp, pi
-from pathlib import Path
 import ctypes
 import subprocess
 import tempfile
 import unittest
+from hashlib import sha256
+from math import exp, pi
+from pathlib import Path
 
 from native.desktop.build import CPUS, build, module_object
 from rune.hello.build import SPEC, compose
+from rune.hello.replay import embedded
 
 MIN = -(1 << 63)
 MAX = (1 << 63) - 1
@@ -91,12 +93,24 @@ class Hello(unittest.TestCase):
             state = step(state, 0)
         self.assertEqual(state, (1, 160000, 0))
 
+    def test_packaged_module(self):
+        module_object(self.work, self.source, SPEC, "x86_64", "linux")
+        payload = (self.work / "module.kpm").read_bytes()
+        digest = sha256(payload).hexdigest()
+        prefix = b"KPM1" + bytes(64)
+        embedded(prefix + payload + bytes(32), digest)
+        changed = bytearray(payload)
+        changed[40] ^= 1
+        for invalid in (prefix, changed, payload[:-1], payload * 2):
+            with self.assertRaises(ValueError):
+                embedded(invalid, digest)
+
     def test_wrong_layout_activation_and_motion(self):
         for field, wrong in [(3, "1400000"), (0, "int(on==0)"), (1, "p")]:
             compose(self.work, "fn main(on,p,v,e,f,x,y) = "
                     f"if f=={field} {{ {wrong} }} else {{ lights(on,p,v,e,f,x,y) }}")
             p = subprocess.run(["./kern-cross", "build", self.source, "--spec", SPEC,
-                                "--module", "-o", self.output], capture_output=True, timeout=20)
+                                "--module", "-o", self.output], check=False, capture_output=True, timeout=20)
             self.assertEqual(p.returncode, 1)
             self.assertIn(b"E34", p.stderr)
             self.assertFalse(self.output.exists())

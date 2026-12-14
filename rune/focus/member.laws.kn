@@ -1,0 +1,14 @@
+law prefer(b,t,i,e,s,f) = {
+  let r = main(b,t,i,e,s,f);
+  if b < -1 || b >= 12884901888 || t < -2147483648 || t > 2147483647 ||
+     i < 0 || i >= 4294967296 || e < 0 || e > 1 || s < 0 || s > 1 || f < 0 || f > 1 {
+    r == -2
+  } else {
+    if e == 0 || t < 0 { r == b } else {
+      let choice = if f == 1 { i } else {
+        if s == 1 { i+4294967296 } else { i+8589934592 }
+      };
+      r == if b < 0 || choice < b { choice } else { b }
+    }
+  }
+}

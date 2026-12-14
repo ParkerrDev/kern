@@ -1,0 +1,19 @@
+# Rune tab_always fixture, including its two-row roving list.
+fn main(current, back, full, preserve) =
+  if -1 <= current <= 6 {
+    let anchor = if current == -1 { -1 } else { tab_key(0,current) };
+    let field = tab_admit(full,0,0,1,0,0,0,0,0,0);
+    let button = tab_admit(full,0,0,0,0,0,0,0,0,0);
+    let always = tab_admit(full,0,0,0,0,0,1,0,0,0);
+    let row = tab_admit(full,0,0,0,0,0,0,0,1,0);
+    let text = tab_step(anchor,back,-1,0,0,1,field);
+    let ordinary = tab_step(anchor,back,text,0,1,1,button);
+    let enter = tab_step(anchor,back,ordinary,0,2,1,button);
+    let refresh = tab_step(anchor,back,enter,0,3,1,always);
+    let first = tab_member(-1,0,4,1,1,int(current == 4));
+    let choice = tab_member(first,0,5,1,0,int(current == 5));
+    let stop = if row == 1 { tab_group(choice,0,-1) } else { -1 };
+    let list = tab_pick(anchor,back,refresh,stop);
+    let close = tab_step(anchor,back,list,0,6,1,always);
+    tab_target(anchor,back,close,preserve,0,0,int(current >= 0))
+  } else { -2 }

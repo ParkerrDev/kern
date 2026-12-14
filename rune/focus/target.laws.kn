@@ -1,0 +1,18 @@
+law destination(a, d, k, p, m, l, f) = {
+  let r = main(a,d,k,p,m,l,f);
+  if (a != -1 && a < 4294967296) || (k != -1 && k < 4294967296) ||
+     d < 0 || d > 1 || p < 0 || p > 1 || m < 0 || m > 1 ||
+     l < 0 || l > 1 || f < 0 || f > 1 { r == -2 }
+  else {
+    let stay = p == 0 || m == 1 || l == 1;
+    if k == -1 {
+      if m == 1 { r == -3 } else {
+        if f == 0 || stay { r == -1 } else { r == -4 - d }
+      }
+    } else {
+      if stay || a == -1 || (d == 0 && a < k) || (d == 1 && k < a) {
+        r == k % 4294967296
+      } else { r == -4 - d }
+    }
+  }
+}

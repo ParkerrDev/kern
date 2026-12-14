@@ -1,10 +1,11 @@
 """Link the checked Lights example to a Linux GTK window."""
-from pathlib import Path
-import shlex
-import subprocess
+import shutil
 import tempfile
+from pathlib import Path
 
 from native.desktop.build import ROOT, module_object
+
+from .linux_link import link
 
 HERE = Path(__file__).resolve().parent
 SPEC = HERE / "spec.kn"
@@ -20,18 +21,22 @@ def compose(work, entry=None):
     return path
 
 
+def prepare(work, cpu):
+    work.mkdir(parents=True, exist_ok=True)
+    _, arity = module_object(work, compose(work), SPEC, cpu, "linux")
+    if arity != 7:
+        raise ValueError("expected seven arguments to the scene")
+    for name in ("host.c", "scene.h", "selftest.h"):
+        shutil.copyfile(HERE / name, work / name)
+    shutil.copyfile(HERE / "linux_link.py", work / "link.py")
+
+
 def main():
     destination = ROOT / "build/rune-hello"
-    flags = subprocess.check_output(["pkg-config", "--cflags", "--libs", "gtk4"], text=True)
     with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
         work = Path(tmp)
-        obj, arity = module_object(work, compose(work), SPEC, "x86_64", "linux")
-        if arity != 7:
-            raise ValueError("expected seven arguments to the scene")
-        stage = work / "hello"
-        subprocess.run(["clang", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
-                        HERE / "host.c", obj, *shlex.split(flags), "-lm", "-o", stage], check=True)
-        stage.replace(destination)
+        prepare(work, "x86_64")
+        link(work, destination)
     print(destination.relative_to(ROOT))
 
 

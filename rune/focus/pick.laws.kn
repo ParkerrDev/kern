@@ -1,0 +1,21 @@
+# Across a direction change, the strict successor wins first. If neither
+# candidate is ahead, preserve the first stop after a potential wrap.
+law successor(a, d, x, y) = {
+  let r = main(a, d, x, y);
+  if (a != -1 && a < 4294967296) || (x != -1 && x < 4294967296) ||
+     (y != -1 && y < 4294967296) || d < 0 || d > 1 { r == -2 }
+  else {
+    let lo = min(x,y);
+    let hi = max(x,y);
+    if lo == -1 { r == hi } else {
+      if d == 0 { r == if lo <= a < hi { hi } else { lo } }
+      else { r == if lo < a <= hi { lo } else { hi } }
+    }
+  }
+}
+
+law commutes(a, d, x, y) =
+  main(a, d, x, y) == main(a, d, y, x)
+
+law associative(a, d, x, y, z) =
+  main(a, d, main(a, d, x, y), z) == main(a, d, x, main(a, d, y, z))
