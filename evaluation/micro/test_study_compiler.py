@@ -37,9 +37,12 @@ class StudyCompiler(unittest.TestCase):
                     self.assertNotEqual(archived[key][path], fresh[key][path])
                 if study == compare:
                     manifest = "bench/rust/Cargo.toml"
-                    example = "bench/rust/examples/normalize.rs"
-                    self.assertNotIn(example, archived["inputs"])
-                    self.assertEqual(fresh["inputs"][example], digest((images.PROJECT/example).read_bytes()))
+                    examples = sorted((images.RUST/"examples").rglob("*.rs"))
+                    self.assertTrue(examples)
+                    for path in examples:
+                        example = str(path.relative_to(images.PROJECT))
+                        self.assertNotIn(example, archived["inputs"])
+                        self.assertEqual(fresh["inputs"][example], digest(path.read_bytes()))
                     self.assertEqual(archived[key]["images.py"], digest((ROOT/"history/edges/images.py").read_bytes()))
                     self.assertEqual(fresh[key]["images.py"], digest((ROOT/"images.py").read_bytes()))
                     self.assertEqual(fresh["inputs"], images.inputs())

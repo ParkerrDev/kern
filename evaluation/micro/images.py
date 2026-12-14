@@ -18,8 +18,12 @@ C = ["-std=c17", "-O3", "-Wall", "-Wextra", "-Werror"]
 CARGO = ["build", "--release", "--locked", "--offline", "--bin", "micro"]
 MODES = ("process", "prepared")
 CONFIG = ("Cargo.toml", "Cargo.lock", "clippy.toml")
+
+
 # Cargo validates explicitly declared example paths even for a single bin.
-RUST_FILES = CONFIG + ("examples/normalize.rs",)
+def rust_files():
+    examples = sorted((RUST/"examples").rglob("*.rs"))
+    return CONFIG + tuple(str(path.relative_to(RUST)) for path in examples)
 
 
 def insert(text, marker, replacement):
@@ -71,7 +75,7 @@ def sources(revision=CURRENT):
 
 def inputs(revision=CURRENT, *, fresh=True):
     roster = sources(revision)
-    rust = RUST_FILES if fresh else CONFIG
+    rust = rust_files() if fresh else CONFIG
     files = set(roster.values()) | {RUST/f for f in rust}
     pairs = {p:p for p in sorted(files)}
     # The trial hashed its candidate before the source moved to history.
@@ -96,7 +100,7 @@ def build(work, mode, label, *, revision=CURRENT, compiler=PROJECT/"kern-cross")
     output = folder/"program"
     code.write_text(source_text(src, mode))
     if label == "Rust":
-        for name in RUST_FILES:
+        for name in rust_files():
             (folder/name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(RUST/name, folder/name)
         (folder/"src/bin").mkdir(parents=True)

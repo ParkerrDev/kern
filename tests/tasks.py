@@ -24,6 +24,80 @@ class Tasks(unittest.TestCase):
         return run(["./kern-cross", "build", self.src, "--target", target, *flags, "-o",
                     self.program], expected)
 
+    def test_compact_io(self):
+        import struct
+        from task_io import extract
+
+        extract(self.src.parent.resolve(), "x86_64")
+        full = (self.src.parent / "io.bin").read_bytes()
+        offsets = struct.unpack_from("<9I", full)
+        # The signed formatter ends with a short jump to the shared flush.
+        signed = full[offsets[6]:offsets[7]-2]
+        self.assertEqual(full[offsets[7]-2], 0xeb)
+        scalar = full[offsets[1]:offsets[2]]
+        openat = bytes.fromhex("b8 01 01 00 00 0f 05")
+        self.assertEqual(full.count(openat), 1)
+        source = "task {buf b[8];proc main(){number(1,0u);return b[0];}}"
+        self.compile(source, "x86_64", ["--io"])
+        direct = self.program.read_bytes()
+        start = direct.index(full)
+        self.compile(source, "x86_64", ["--io", "--opt"])
+        small = self.program.read_bytes()
+        self.assertLess(len(small), len(direct))
+        for body in (scalar, openat, signed):
+            self.assertNotIn(body, small)
+        self.assertEqual(run([self.program]).stdout, b"0")
+        calls = """task {buf b[8];proc main(){
+            if argc()==1 {number(1,1);return open(b,1);}
+            number(1,2);return open(b,2);
+        }}"""
+        self.compile(calls, "x86_64", ["--io", "--opt"])
+        image = self.program.read_bytes()
+        self.assertNotIn(scalar, image)
+        self.assertEqual(image.count(openat), 1)
+        self.assertEqual(image.count(signed), 1)
+        entries = struct.unpack_from("<9I", image, start)
+        jump = image.index(signed) + len(signed)
+        self.assertEqual(image[jump], 0xe9)
+        target = jump + 5 + struct.unpack_from("<i", image, jump + 1)[0]
+        self.assertTrue(start + entries[7] < target < start + entries[8])
+        self.assertEqual(image[target], 0xe8)
+
+    def test_io_first_use(self):
+        source = """task {buf path[4097];buf data[16];proc main(){
+            if argc()==1 {
+                number(1,0);
+                try let probe=open(path,0) else {return errno();}
+                return probe;
+            }
+            let n=arg(1,path);
+            try let fd=open(path,n) else {return errno();}
+            let size=read(fd,data,0,16);
+            close(fd);
+            write(1,data,0,size);
+            number(1,-9223372036854775808);
+            byte(1,10);
+            number(1,18446744073709551615u);
+            if argc()==3 {number(-1,42);}
+            return 0;
+        }}"""
+        data = self.src.with_suffix(".dat")
+        data.write_bytes(b"\x00ok\n")
+        expected = data.read_bytes() + b"-9223372036854775808\n18446744073709551615"
+        for arch, runner in (("x86_64", []), ("aarch64", ["qemu-aarch64-static"])):
+            for flags in ([], ["--opt"]):
+                with self.subTest(arch=arch, flags=flags):
+                    self.compile(source, arch, ["--io", *flags])
+                    run(["./kern-cross", "audit", self.program])
+                    for args, status, output in (([], 22, b"0"), ([""], 22, b""),
+                                                 ([str(data)+"x"], 2, b""),
+                                                 (["x"*4096], 36, b""), ([data], 0, expected)):
+                        result = run([*runner, self.program, *args], status)
+                        self.assertEqual((result.stdout, result.stderr), (output, b""))
+                    failure = run([*runner, self.program, data, "badfd"], 2)
+                    self.assertEqual(failure.stdout, expected)
+                    self.assertIn(b"task failed", failure.stderr)
+
     def test_task_checksum(self):
         # Both CPU profiles must check the same bytes, including all tail lengths.
         for size in range(1, 9):

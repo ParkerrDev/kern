@@ -68,6 +68,33 @@ stream_finish:
     mov rax,[t_main]
     jmp seal_module
 
+# Scalar and fixed-shift loop controls need the same I/O as the optimizer.
+# The fixed-stream profile is the control for the argument scanner itself.
+.ifndef HEAD_TEST
+.ifndef FIXED_STREAM
+    .set .Lcompact_io,1
+.endif
+.endif
+
+.ifdef .Lcompact_io
+# Keep the complete standalone adapter table for the direct backend.
+# The compact x86 table is private to the optimizing compiler.
+.pushsection .rodata
+io_adapters tx_io_compact,0
+tx_io_compact_end:
+tx_open:
+    io_open .Lopen_invalid
+.Lopen_invalid:
+    mov rax,-22
+    ret
+tx_open_end:
+.popsection
+.bss
+t_open: .quad 0
+t_signed_output: .quad 0
+.text
+.endif
+
 task_init:
     add qword ptr [stack_budget],8192-320
     cmp qword ptr [stream_mode],0
@@ -78,15 +105,24 @@ task_init:
     cmp qword ptr [arm_target],0
     jne 1f
     mov esi,offset io_begin
-    mov ecx,tx_end-io_begin
+    mov ecx,io_end-io_begin
+.ifdef .Lcompact_io
+    cmp qword ptr [t_opt],0
+    je 2f
+    mov esi,offset tx_io_compact
+    mov ecx,tx_io_compact_end-tx_io_compact
+2:
+.endif
     call append_code
-    mov edx,tx_equal-io_begin
-    add rdx,rax
-    mov [t_equal],rdx
-    mov edx,tx_error-io_begin
+    mov rax,[code_end]
+    mov [t_equal],rax
+    mov esi,offset tx_equal
+    mov ecx,tx_end-tx_equal
+    call append_code
+    mov edx,tx_error-tx_equal
     add rdx,rax
     mov [t_error],rdx
-    mov edx,tx_status-io_begin
+    mov edx,tx_status-tx_equal
     mov ecx,[t_status]
     mov [rax+rdx],ecx
     ret
@@ -523,11 +559,17 @@ t_adapter:
     mov rax,[t_proc]
     jmp .Ladapter_table
 1:
-.ifdef TASK_SCAN
-    cmp edi,T_ARG-T_ARGC
-    jne 1f
+.ifdef .Lcompact_io
     cmp qword ptr [t_opt],0
-    jne .Ladapter_argscan
+    je 1f
+    cmp edi,T_ARG-T_ARGC
+    je .Ladapter_argscan
+    cmp qword ptr [arm_target],0
+    jne 1f
+    cmp edi,T_OPEN-T_ARGC
+    je .Ladapter_open
+    cmp edi,T_NUMBER-T_ARGC
+    je .Ladapter_signed_output
 1:
 .endif
     cmp edi,28
@@ -619,7 +661,7 @@ t_adapter:
 
 # Each operation adds one local subroutine, even when its first use is
 # in a skipped branch. Both paths join the usual negative-result check.
-.macro byte_helper name,op,finish=.Ladapter_check,dispatch=0
+.macro byte_helper name,op=,finish=.Ladapter_check,dispatch=0
 .Ladapter_\name:
     mov rax,[t_\name]
     test rax,rax
@@ -629,8 +671,10 @@ t_adapter:
     push rax
     mov rax,[code_end]
     mov [t_\name],rax
+    .ifnb \op
     cmp qword ptr [arm_target],0
     jne 1f
+    .endif
     .if \dispatch
     # All declarations precede procedures. Reserve one hidden byte
     # beyond every global, once. Full-capacity tasks need no padding.
@@ -646,8 +690,18 @@ t_adapter:
     mov esi,offset tx_\name
     mov ecx,tx_\name\()_end-tx_\name
     call append_code
+    .ifc \name,signed_output
+    # Both number and byte reserve 24 bytes. Tail-jump to the same
+    # checked flush and stack restore used by the standalone table.
+    emit 0xe9
+    mov rax,[t_io]
+    add rax,tx_compact_emit-tx_io_compact
+    call t_relative
+    .endif
+    .ifnb \op
     jmp 2f
 1:  arm \op
+    .endif
 2:  pop rdi
     call patch
     mov rax,[t_\name]
@@ -692,11 +746,13 @@ t_adapter:
     call t_call
     jmp \finish
 .endm
-.ifdef TASK_SCAN
+.ifdef .Lcompact_io
 .bss
 t_argscan: .quad 0
 .text
 byte_helper argscan,TARGSCAN
+byte_helper open
+byte_helper signed_output
 .endif
 byte_helper copybytes,TCOPYBYTES
 byte_helper copyrows,TCOPYBYTES

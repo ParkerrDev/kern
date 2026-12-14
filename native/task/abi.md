@@ -7,6 +7,14 @@ offsets. For index `i`, load the offset at `io_begin + 4*i` and add it to
 readable executable memory. Align the AArch64 copy to four bytes. These
 helpers use the base integer ISA, direct Linux syscalls, and no relocations.
 
+The standalone table always contains all nine adapters. Optimized x86-64
+tasks use a private table with the same slot numbers. They call the vector
+argument scanner directly and emit one local copy of each of `open` and
+signed `number` on first use. The three unused slots return `-EINVAL`.
+Signed output shares the checked write loop and stack cleanup with `byte`.
+The compiler jumps over each local copy so a skipped first call cannot
+change the behavior of later calls.
+
 | Target | Arguments in order | Result | Original Linux entry SP | Preserved |
 | --- | --- | --- | --- | --- |
 | x86-64 | rdi, rsi, rdx, rcx, r8 | rax | r14 | rbx, rbp, r12 through r15, rsp |

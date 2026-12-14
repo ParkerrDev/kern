@@ -30170,7 +30170,7 @@
     "bitsRebuild": {
       "label": "Archived compiler and fresh study checks",
       "path": "evaluation/micro/test_study_compiler.py",
-      "sha256": "c0e315cdf2d37487861e7b2ee2ad3a7e91ded5e7946c2717a18baeea3a735573"
+      "sha256": "9752be450e566cc0c39b81efcd062b903f71545c173e771f78ba2918bcce95e5"
     },
     "lexSortDriver": {
       "label": "Original vector comparison sort study",
@@ -32725,7 +32725,7 @@
     "searchReplay": {
       "label": "Native search checks",
       "path": "tests/search_proofs.py",
-      "sha256": "6ff14c39bc6803dd06fa4caa212ed90d181cc248cf515d0b1a0345c67d52e8f6"
+      "sha256": "fed423715f781934d66f2a6da38a4f58e72e3474c248e65549f44aa524e88665"
     },
     "traversalReplay": {
       "label": "Traversal and cache checks",

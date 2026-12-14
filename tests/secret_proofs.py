@@ -59,7 +59,7 @@ PINS = {
     "native/aarch64/templates.s": "36818365af471d2ce2e3bdabe21baf172252c58af1b4d36cb498b75034090822",
     "native/aarch64/ops.inc": "42b87e8ee8394828232ad2ab0835ffe7f97d746d499f2118008947db2739d051",
     "src/task_repeat.s": "7b15c5ef8074b88aa5b630a2fda9ec1e9c30a186bd44eb21400c1e75dd2e8584",
-    "src/task_native.s": "5f9dfe52c72d26540bca1f89c509fd5677bbca414e6eca7c14bfc72d61f654b0",
+    "src/task_native.s": "6a5514d2c2137224dfd00fce06cc7d54b78f98eba9001ab870bb0967046953af",
     "src/match.s": "4c737bfa32a968978a2825e38df339dae89db49e65d98693bf2fb9dca32e744e",
     "src/task_index.s": "01ac51129521f1680dabe773174dc5f53de4482be8ebc53cfe8d0da0aeb0d17d",
     "src/task_float.s": "8cb2a8e2799110cabe7769b8fd244ea27ffb8aeaf18bb0c438aaa87951d69850",
