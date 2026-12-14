@@ -1,0 +1,59 @@
+  # Advances are in 1/2048 pixels. Round to 1/256, then to quarters
+  # as in Rune. Adjacent digits may kern.
+  proc serial(x,y,start) {
+    var pen=prefix_width();
+    var last=-1;
+    var n=0;
+    var i=start;
+    if canvas[i]==48 { return -1; }
+    while canvas[i]!=0 {
+      let digit=canvas[i]-48;
+      if digit<0 || digit>9 || i>=start+10 { return -1; }
+      n=n*10+digit;
+      if last>=0 { pen=pen+adjust[10*last+digit]-2048; }
+      let quarter=(pen*scale+260)/512;
+      if vector==1 { outline(60+digit,x,y,f32(quarter)/f32(4)); }
+      else { glyph(digit_starts[profile]+4*digit+quarter%4,x+quarter/4,y); }
+      pen=pen+advances[digit];
+      last=digit;
+      i=i+1;
+    }
+    if n<4 || n>4294967295 { return -1; }
+    return i;
+  }
+
+  proc blank(start,end) {
+    var p=start;
+    while p<end {
+      if canvas[p]!=0 { return 0; }
+      p=p+1;
+    }
+    return 1;
+  }
+
+  proc label(kind,x,y,start) {
+    var title=0;
+    if kind==2 { title=4; }
+    while title<7 && (kind==2 || title<4) {
+      var p=start;
+      var j=starts[title];
+      while captions[j]!=0 && captions[j]==canvas[p] {
+        j=j+1;
+        p=p+1;
+      }
+      if captions[j]==0 {
+        var q=run_starts[7*profile+title];
+        let stop=q+run_sizes[title];
+        while q<stop {
+          if vector==1 { outline(run_starts[title]+q+run_sizes[title]-stop,x,y,f32(0)); }
+          else { glyph(q,x,y); }
+          q=q+1;
+        }
+        if title==3 { p=serial(x,y,p); }
+        if p<0 { return 0; }
+        return blank(p,start+32);
+      }
+      title=title+1;
+    }
+    return 0;
+  }

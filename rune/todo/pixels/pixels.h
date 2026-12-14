@@ -45,7 +45,7 @@ static unsigned frame_hash(Todo *s, int scale)
 }
 
 /* Display-free replay switches back to 1x on the same two arenas.
-   Expected hashes use BGRA from the original Rune app. */
+   The initial and interrupted checkbox hashes use the original Rune BGRA. */
 static int pixel_test(Todo *s, Canvas *list)
 {
     int status = selftest(s, list);
@@ -66,6 +66,19 @@ static int pixel_test(Todo *s, Canvas *list)
         if (frame_hash(s, 1) != (timed ? 0x582aea99u : 0xf49b3025u) ||
             frame_hash(s, 2) != (timed ? 0xe51b81ccu : 0xd5a279a6u))
             return 67;
+
+        /* These two hashes pin the Kern output at frame 20. The full
+           comparison with Rune allows one byte level per channel. */
+        initialize(s, timed);
+        int x = timed ? 36 : 300;
+        int y = timed ? 175 : 58;
+        remainder = 0;
+        down(s, x, y, 1);
+        advance(s, 150000, &remainder);
+        up(s, x, y, 1);
+        advance(s, 100000, &remainder);
+        if (frame_hash(s, 1) != (timed ? 0x78f2243du : 0x72071b21u))
+            return 68;
     }
     return 0;
 }

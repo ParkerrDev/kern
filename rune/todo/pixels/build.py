@@ -5,6 +5,7 @@ from pathlib import Path
 import tempfile
 
 from native.stream import build as stream
+from . import curves
 from .motion import weights
 from .capture import ATLAS, CAPTIONS, HERE, REVISION, WINDOW
 
@@ -98,12 +99,12 @@ def compose():
     numbers = scalars[:scalars.index("  proc field(")]
     numbers += scalars[scalars.index("  proc fmin("):scalars.index("  proc lerp(")]
     numbers += scalars[scalars.index("  proc floor32("):]
-    return "\n".join([captions, (PAINT / "srgb.kn").read_text(), *tables(), *weights(table, True),
-                      (HERE / "storage.kn").read_text(), sample_reader(), numbers,
+    return "\n".join([captions, (PAINT / "srgb.kn").read_text(), *tables(), *curves.tables(table), *weights(table, True),
+                      (HERE / "storage.kn").read_text(), sample_reader(), curves.reader(), numbers,
                       *((PAINT / s).read_text() for s in ("alpha.kn", "transfer.kn", "raster.kn", "power.kn")),
-                      (HERE / "window.kn").read_text(),
-                      (HERE / "paint.kn").read_text(), (HERE / "blend.kn").read_text(),
-                      (HERE / "canvas.kn").read_text()])
+                      *((HERE / s).read_text() for s in ("window.kn", "paint.kn", "outline.kn",
+                                                        "labels.kn", "blend.kn", "add.kn",
+                                                        "layers.kn", "canvas.kn"))])
 
 
 def main():

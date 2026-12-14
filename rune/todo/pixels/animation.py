@@ -1,5 +1,6 @@
 """Losslessly capture moving frames from the original Todo app with no Kern input."""
 import argparse
+from collections import Counter
 from hashlib import sha256
 import json
 import lzma
@@ -13,18 +14,21 @@ from PIL import Image, ImageChops
 from .snapshots import REVISION, environment, script, source_id
 
 INDEX = Path(__file__).with_name("animation.json")
-ARCHIVE = INDEX.with_suffix(".xz")
+ROWS = INDEX.with_name("reflow.json")
 FRAMES = 68
 PRESS = 6
 POINTS = {"toggle": (44, 98), "clear": (44, 58), "curves": (280, 175)}
+EDITS = {"remove": (300, 58), "middle": (300, 98), "last": (300, 138), "add": (36, 175)}
 RECT = struct.Struct("<4H")
 
 
-def cases():
+def cases(rows=False):
+    actions = EDITS if rows else POINTS
+    durations = ((9, 0.15),) if rows else ((2, 0.03), (9, 0.15))
     for scale in (1, 2):
         for mode in ("default", "timed"):
-            for action, point in POINTS.items():
-                for ticks, hold in ((2, 0.03), (9, 0.15)):
+            for action, point in actions.items():
+                for ticks, hold in durations:
                     name = f"{scale}-{mode}-{action}-{ticks}"
                     yield name, scale, mode, point, ticks, hold
 
@@ -54,13 +58,20 @@ def read_frame(folder, number, scale):
     return image.convert("RGB")
 
 
-def collect(root, code):
+def collect(root, code, rows=False):
     # Store the first frame and every distinct change from it, indexed
     # across both hold lengths. The SHA-256 includes all 68 decoded RGBA
     # frames in order, including duplicates. No candidate output is read.
     seen, traces = {}, {}
-    raw = bytearray()
-    for name, scale, mode, point, ticks, hold in cases():
+    archive = bytearray()
+    codec = lzma.LZMACompressor(preset=3)
+    checksum = sha256()
+
+    def append(data):
+        checksum.update(data)
+        archive.extend(codec.compress(data))
+
+    for name, scale, mode, point, ticks, hold in cases(rows):
         folder = root / name
         if json.loads((folder / "taps.json").read_bytes()) != taps(point, hold):
             raise ValueError("wrong motion script")
@@ -75,56 +86,70 @@ def collect(root, code):
             if key not in seen:
                 seen[key] = len(seen)
                 if i == 0:
-                    raw.extend(image.tobytes())
+                    delta = image.tobytes()
                 else:
                     rect = ImageChops.difference(image, base).getbbox()
-                    raw.extend(RECT.pack(*rect))
-                    raw.extend(ImageChops.subtract_modulo(image.crop(rect), base.crop(rect)).tobytes())
+                    append(RECT.pack(*rect))
+                    delta = ImageChops.subtract_modulo(image.crop(rect), base.crop(rect)).tobytes()
+                append(delta)
             sequence.append(seen[key])
         traces[name] = dict(point=point, hold_ms=round(1000*hold), rgba_sha256=digest.hexdigest(),
                             frames=sequence)
+    archive.extend(codec.flush())
     index = dict(revision=REVISION, source_sha256=code, fps=60, frame_count=FRAMES,
-                 press=PRESS, unique=len(seen), data_sha256=sha256(raw).hexdigest(), traces=traces)
+                 press=PRESS, unique=len(seen), data_sha256=checksum.hexdigest(), traces=traces)
     header = json.dumps({k: v for k, v in index.items() if k != "traces"}, indent=2)
-    rows = [f'    "{name}": {json.dumps(row)}' for name, row in traces.items()]
-    return header[:-2]+',\n  "traces": {\n'+',\n'.join(rows)+'\n  }\n}', raw
+    lines = [f'    "{name}": {json.dumps(row)}' for name, row in traces.items()]
+    return header[:-2]+',\n  "traces": {\n'+',\n'.join(lines)+'\n  }\n}', archive
 
 
-def load():
-    index = json.loads(INDEX.read_bytes())
+def load(rows=False):
+    path = ROWS if rows else INDEX
+    index = json.loads(path.read_bytes())
+    return index, path.with_suffix(".xz").read_bytes()
+
+
+def references(index, data, rows=False):
+    # Stream one patch at a time and release it at the last reference.
+    # The uncompressed reflow archive is much larger than the live data.
     decoder = lzma.LZMADecompressor(memlimit=64 << 20)
-    data = decoder.decompress(ARCHIVE.read_bytes(), max_length=48 << 20)
-    if not decoder.eof or decoder.unused_data or sha256(data).hexdigest() != index["data_sha256"]:
-        raise ValueError("invalid animation archive")
-    return index, memoryview(data)
+    checksum = sha256()
+    uses = Counter(k for trace in index["traces"].values() for k in trace["frames"])
 
+    def take(size):
+        nonlocal data
+        block = decoder.decompress(data, max_length=size)
+        data = b""
+        if len(block) != size:
+            raise ValueError("truncated frame data")
+        checksum.update(block)
+        return block
 
-def references(index, data):
-    # A given frame is only shared within a scale and theme. Keep the
-    # cropped differences in memory, never 68 full frames per sequence.
     library = {}
-    pos = 0
-    for name, scale, mode, point, ticks, hold in cases():
+    unique = 0
+    for name, scale, mode, point, ticks, hold in cases(rows):
         item = index["traces"][name]
         if item["point"] != list(point) or item["hold_ms"] != round(1000*hold) or len(item["frames"]) != FRAMES:
             raise ValueError("wrong trace input")
         digest = sha256()
         for i, key in enumerate(item["frames"]):
             if key not in library:
-                if key != len(library):
+                if key != unique:
                     raise ValueError("missing frame")
                 if i == 0:
                     rect = (0, 0, 360*scale, 240*scale)
                 else:
-                    rect = RECT.unpack_from(data, pos)
-                    pos += RECT.size
+                    rect = RECT.unpack(take(RECT.size))
                 x, y, r, b = rect
                 if not 0 <= x < r <= 360*scale or not 0 <= y < b <= 240*scale:
                     raise ValueError("corrupt frame rectangle")
                 size = 3*(r-x)*(b-y)
-                library[key] = (rect, data[pos:pos+size])
-                pos += size
+                library[key] = (rect, take(size))
+                unique += 1
             rect, raw = library[key]
+            uses[key] -= 1
+            if uses[key] == 0:
+                del library[key]
             x, y, r, b = rect
             patch = Image.frombytes("RGB", (r-x, b-y), raw)
             if i == 0:
@@ -139,7 +164,11 @@ def references(index, data):
             yield name, i, rgba
         if digest.hexdigest() != item["rgba_sha256"]:
             raise ValueError(f"damaged {name} frames")
-    if pos != len(data) or len(library) != index["unique"]:
+    if not decoder.eof and decoder.decompress(b"", max_length=1):
+        raise ValueError("trailing patch")
+    if not decoder.eof or decoder.unused_data or checksum.hexdigest() != index["data_sha256"]:
+        raise ValueError("invalid animation archive")
+    if library or unique != index["unique"]:
         raise ValueError("wrong frame count or trailing data")
 
 
@@ -148,20 +177,23 @@ def main():
     parser.add_argument("source", type=Path)
     parser.add_argument("binary", type=Path)
     parser.add_argument("--record", action="store_true")
+    parser.add_argument("--rows", action="store_true", help="use insertion and removal cases")
     args = parser.parse_args()
+    rows = args.rows
+    path = ROWS if rows else INDEX
     code = source_id(args.source)
     binary = args.binary.resolve(strict=True)
     with tempfile.TemporaryDirectory() as temp:
-        for name, scale, mode, point, _, hold in cases():
+        for name, scale, mode, point, _, hold in cases(rows):
             capture(binary, Path(temp) / name, mode, taps(point, hold), scale)
-        index, raw = collect(Path(temp), code)
+        index, archive = collect(Path(temp), code, rows)
     if args.record:
-        INDEX.write_text(index+"\n")
-        ARCHIVE.write_bytes(lzma.compress(raw, preset=3))
-    expected, data = load()
-    if json.loads(index) != expected or raw != data:
+        path.write_text(index+"\n")
+        path.with_suffix(".xz").write_bytes(archive)
+    expected, data = load(rows)
+    if json.loads(index) != expected:
         raise ValueError("upstream Todo animation changed")
-    print(sum(1 for _ in references(expected, data)), "original RGBA frames at", REVISION)
+    print(sum(1 for _ in references(expected, data, rows)), "original RGBA frames at", REVISION)
 
 
 if __name__ == "__main__":

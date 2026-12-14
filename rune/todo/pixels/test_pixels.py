@@ -97,12 +97,15 @@ def animated_commands(cmd, scale, mode, point, duration):
     trace.append(event(7, 66667, carry, 0))
     reply = run(cmd, b"".join(trace))
     offset = 0
+    expected = 3
     for message in trace:
         if message[0] != 10:
             info = struct.unpack_from("<14i", reply, offset)
-            if info[0] != 3:
+            if message[0] == 3 and point in animation.EDITS.values():
+                expected = 4 if point == animation.EDITS["add"] else 2
+            if info[0] != expected:
                 raise ValueError("unexpected row change")
-            offset += 56+3*16
+            offset += 56+expected*16
             continue
         count, = struct.unpack_from("<I", reply, offset)
         end = offset + 4 + count*60
@@ -192,18 +195,24 @@ class Pixels(unittest.TestCase):
                     self.assertEqual(sha256(rgba(bgra)).hexdigest(), hashes[case])
 
     def test_animations(self):
-        index, data = animation.load()
+        self.compare_motion(False)
+
+    def test_reflow(self):
+        self.compare_motion(True)
+
+    def compare_motion(self, rows):
+        index, data = animation.load(rows)
         self.assertEqual(index["revision"], REVISION)
         self.assertEqual(index["source_sha256"], self.window["source_sha256"])
         self.assertEqual((index["fps"], index["frame_count"], index["press"]), (60, 68, 6))
-        self.assertEqual(list(index["traces"]), [case[0] for case in animation.cases()])
-        self.assertEqual(len(index["traces"]), 24)
+        self.assertEqual(list(index["traces"]), [case[0] for case in animation.cases(rows)])
+        self.assertEqual(len(index["traces"]), 16 if rows else 24)
         known = None
         for cpu in stream.CPUS:
             fingerprint = sha256()
-            refs = animation.references(index, data)
-            mismatches = pixels = changed = peak = 0
-            for case, scale, mode, point, ticks, _ in animation.cases():
+            refs = animation.references(index, data, rows)
+            mismatches = pixels = changed = peak = largest = 0
+            for case, scale, mode, point, ticks, _ in animation.cases(rows):
                 frames = animated_commands(self.commands[cpu, "todo"], scale, mode, point, ticks)
                 for frame, packet in zip(range(68), frames, strict=True):
                     name, number, original = next(refs)
@@ -215,13 +224,21 @@ class Pixels(unittest.TestCase):
                     changed += count
                     mismatches += int(count != 0)
                     peak = max(peak, error)
+                    largest = max(largest, count)
                     with self.subTest(cpu=cpu, case=case, frame=frame):
                         self.assertLessEqual(error, 1)
-                        self.assertLessEqual(count, 8)
+                        self.assertLessEqual(count, 110 if rows else 8)
             if known is None:
                 known = fingerprint.digest()
             self.assertEqual(fingerprint.digest(), known)
             self.assertIsNone(next(refs, None))
+            if rows:
+                self.assertEqual(pixels, 235008000)
+                print(cpu, "row frames", 1088-mismatches, "exact,", changed,
+                      "changed pixels, peak", peak, "most pixels in a frame", largest)
+                self.assertLessEqual(mismatches, 564)
+                self.assertLessEqual(changed, 11631)
+                continue
             self.assertEqual(pixels, 352512000)
             result = (mismatches, changed, peak)
             self.assertLessEqual(mismatches, 19, result)
@@ -277,6 +294,58 @@ class Pixels(unittest.TestCase):
             for i, data in enumerate(packets):
                 with self.subTest(cpu=cpu, case=i):
                     reply = subprocess.run(self.commands[cpu, "pixels"], input=data,
+                                           capture_output=True, timeout=8)
+                    self.assertEqual((reply.returncode, reply.stdout), (64, b""))
+
+    def test_window_clock(self):
+        # Window motion continues after the scalar task has settled.
+        # Initialize again on the same arena before checking scalar time.
+        for cpu in stream.CPUS:
+            for density in (1, 2):
+                messages = []
+                for scale in (density, 0):
+                    messages.extend([event(0, 1, 0, 0), event(10, scale, 0, 0),
+                                     event(9, 6, 0, 1), event(7, 250000, 0, 0),
+                                     event(7, 450000, 0, 0)])
+                data = run(self.commands[cpu, "todo"], b"".join(messages))
+                offset = 0
+                ticks = []
+                for message in messages:
+                    if message[0] == 10:
+                        offset += 4+60*struct.unpack_from("<I", data, offset)[0]
+                        continue
+                    info = struct.unpack_from("<14i", data, offset)
+                    offset += 56+16*info[0]
+                    if message[0] == 7:
+                        ticks.append(info[10])
+                self.assertEqual(ticks, [1, 0, 0, 0])
+                self.assertEqual(offset, len(data))
+
+    def test_invalid_row_motion(self):
+        bg = ITEM.pack(0, 0, 0, 360, 240, 0, 0x121314, b"")
+        end = ITEM.pack(4, 0, 0, 0, 0, 0, 0, b"")
+
+        def clip(edge=0x431c0000, tail=b""):
+            return ITEM.pack(10, 24, 40, 312, 116, edge, 0, tail)
+
+        def row(top=0x42200000, alpha=0x3f800000, tail=b""):
+            return ITEM.pack(9, 24, 40, 312, 36, top, alpha, tail)
+
+        def add(ticks=1, span=0, text=b"Add a todo"):
+            return ITEM.pack(11, 24, 168, 63, 16, ticks, span, text)
+
+        invalid = [(row(),), (clip(),), (clip(), clip(), end), (clip(), add(), end),
+                   (clip(0), end), (clip(0x7fc00000), end), (clip(tail=b"X"), end),
+                   (add(0),), (add(16),), (add(160),), (add(span=0x7f800000),),
+                   (add(text=b"Remove"),), (add(text=b"Add a todo\0x"),)]
+        for bad in [row(0), row(0x7fc00000), row(-0x3de00000), row(alpha=0x3f800001),
+                    row(alpha=-0x00800000), row(tail=b"X"), row(tail=b"\1x")]:
+            invalid.append((clip(), bad, end))
+        for cpu in stream.CPUS:
+            for i, records in enumerate(invalid):
+                with self.subTest(cpu=cpu, case=i):
+                    packet = b"RT1X"+struct.pack("<II", 0, 1+len(records))+bg+b"".join(records)
+                    reply = subprocess.run(self.commands[cpu, "pixels"], input=packet,
                                            capture_output=True, timeout=8)
                     self.assertEqual((reply.returncode, reply.stdout), (64, b""))
 
@@ -352,15 +421,19 @@ class Pixels(unittest.TestCase):
             self.macos_call(cpu, code, task, OUTPUT_CAP, 0, window=True)
             self.macos_call(cpu, code, task, OUTPUT_CAP-1, 2, window=True)
             self.macos_call(cpu, damaged(code, task), task, FRAME, 65)
+            for mode, action in (("default", "remove"), ("timed", "add")):
+                frames = animated_commands(self.commands[cpu, "todo"], 1, mode, animation.EDITS[action], 9)
+                packet = next(data for i, data in enumerate(frames) if i == 20)
+                self.macos_call(cpu, code, task, FRAME, 0, packet=packet)
 
-    def macos_call(self, cpu, code, task, cap, status, window=False):
+    def macos_call(self, cpu, code, task, cap, status, window=False, packet=None):
         size, = struct.unpack_from("<I", task, 8)
         vm, reg, pc, sp, saved = machine(cpu, "macos", code, size)
         page = abi.PAGE
         vm.mem_map(abi.INPUT+page, page, abi.RW)
         length = OUTPUT_CAP if window else FRAME
         vm.mem_map(abi.OUTPUT+page, length//page*page, abi.RW)
-        data = self.canvases["crowded"]
+        data = packet if packet is not None else self.canvases["crowded"]
         if window:
             data = b"RT2X"+window_input(self.commands[cpu, "todo"], "timed", CASES["overflow"])
         vm.mem_write(abi.INPUT, data)
@@ -384,7 +457,10 @@ class Pixels(unittest.TestCase):
             self.assertTrue(out == poison)
         else:
             self.assertEqual(out[:8]+out[-8:], poison[:16])
-            if window:
+            if packet is not None:
+                local = run(self.commands[cpu, "pixels"], packet)
+                self.assertEqual(sha256(out[8:-8]).digest(), sha256(local).digest())
+            elif window:
                 digest_value = sha256(rgba(out[8:-8])).hexdigest()
                 self.assertEqual(digest_value, self.window["rgba_sha256"]["2-timed-overflow"])
             else:

@@ -219,4 +219,51 @@ theorem laneProduct (value distance : Nat) (bound : value ≤ 3500000000)
     (theme : distance ≤ 915000) : value * distance < 2^63 :=
   Nat.lt_of_le_of_lt (Nat.mul_le_mul bound theme) (by decide)
 
+/- A moving list carries at most one extra disappearing row. Up to
+   seven live rows, focus decoration and chrome fit in the old packet. -/
+theorem movingRecords (live chrome focus : Nat) (rows : live ≤ 7)
+    (outer : chrome ≤ 7) (keys : focus ≤ 3) :
+    4 * (live + 1) + chrome + focus ≤ 93 := by omega
+
+theorem rowTables (age phase density : Nat) (live : 1 ≤ age ∧ age ≤ 40)
+    (step : phase ≤ age) (scale : density = 1 ∨ density = 2) :
+    phase < 41 ∧ age - 1 < 41 ∧ 6 + density < 41 ∧
+    min age 11 < 12 ∧ min age 12 < 13 := by omega
+
+theorem pressBits (value : Nat) (cap : value ≤ 159) (down : value % 16 ≠ 0) :
+    1 ≤ value % 16 ∧ value % 16 ≤ 15 ∧ value / 16 ≤ 9 := by omega
+
+/- Pen records store the range of quadratic pieces, an unsigned
+   baseline, and a biased quarter-pixel x offset in one word. -/
+theorem penFields (start size x y : Nat) (edges : start + size ≤ 1869)
+    (length : size ≤ 41) (column : x < 1024) (line : y < 32) :
+    let p := (64 * start + size) * 32768 + 1024 * y + x
+    p / 2097152 = start ∧ p / 32768 % 64 = size ∧
+    p / 1024 % 32 = y ∧ p % 1024 = x ∧ p < 2^32 := by
+  dsimp
+  omega
+
+theorem movingPens (scale glyph add : Nat) (density : scale = 1 ∨ scale = 2)
+    (ordinary : glyph < 70) (pressed : 41 ≤ add ∧ add < 49) :
+    70 * (scale - 1) + glyph < 140 ∧
+    140 + 8 * (scale - 1) + add - 41 < 156 := by omega
+
+theorem curveAccess (edge coordinate : Nat) (piece : edge < 1869) (key : coordinate < 1293) :
+    2 * edge + 1 < 3738 ∧ 3738 + coordinate < 5031 := by omega
+
+/- The builder checks that every edge stays within x = 0..25 and
+   y = -6..20 from the pen. The fractional pen adds a boundary pixel. -/
+theorem windingCell (x y : Nat) (column : x < 26) (row : y < 28) :
+    4 * (y * 26 + x) + 3 < 2912 := by omega
+
+theorem savedStrip (scale x y : Nat) (density : scale = 1 ∨ scale = 2)
+    (column : x < 312 * scale) (row : y < 36 * scale + 1) :
+    4 * (y * (312 * scale) + x) + 3 < 182208 := by
+  rcases density with h | h <;> subst scale <;> omega
+
+theorem stripCopy (scale row : Nat) (density : scale = 1 ∨ scale = 2)
+    (line : row < 36 * scale + 1) :
+    (row + 1) * (4 * 312 * scale) ≤ 182208 ∧ (4 * 312 * scale) % 8 = 0 := by
+  rcases density with h | h <;> subst scale <;> omega
+
 end Kern.Todo.Pixels

@@ -136,7 +136,11 @@
         let qx=px-a+r;
         let u=fmax(qx,f32(0));
         let distance=fmin(fmax(qx,qy),f32(0))+sqrt(u*u+v*v)-r;
-        if distance<word(1056964608) { paint(4*(stride*j+i),word(1056964608)-distance); }
+        if clip_edge>=f32(j+1) && distance<= -word(1056964608) && opacity==f32(1) && packed==4278190080+card() {
+          store32(frame,4*(stride*j+i),packed);
+        } else {
+          if distance<word(1056964608) { paint(4*(stride*j+i),word(1056964608)-distance); }
+        }
         i=i+1;
       }
       j=j+1;
@@ -163,7 +167,9 @@
       let side=f32(16*scale)-f32(2)*d;
       let radius=(f32(8)-word(1059313418)*pressed)*f32(scale);
       checkbox(word(rgb),pressed,canvas[p+30]);
-      return smooth_box(x*scale-1,y*scale-1,16*scale+2,16*scale+2,d+f32(1),d+f32(1),side,side,radius);
+      let line=i64(floor32(shift_y));
+      let inset_y=d+f32(1)+(shift_y-f32(line));
+      return smooth_box(x*scale-1,y*scale+line-1,16*scale+2,16*scale+3,d+f32(1),inset_y,side,side,radius);
     }
     if kind>8 || r>31 || w==0 || w>360 { return 64; }
     caption(kind,word(rgb),r);

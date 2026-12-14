@@ -1,0 +1,85 @@
+  # The group fades after its card, text and button have been painted.
+  # Keep the old destination for just the affected strip, at most 73
+  # rows of 624 pixels. Clip the children to that strip while it is open.
+  proc save_strip(y) {
+    layer_start=high(top,y);
+    layer_end=low(bottom,y+36*scale+1);
+    top=layer_start;
+    bottom=layer_end;
+    var j=top;
+    while j<bottom {
+      let at=4*(j*stride+left);
+      let length=4*(right-left);
+      copybytes(under,(j-top)*length,frame,at,length);
+      var i=0;
+      while i<length {
+        store64(frame,at+i,0u);
+        i=i+8;
+      }
+      j=j+1;
+    }
+    return 0;
+  }
+
+  proc end_strip() {
+    if group_alpha>=f32(1) { return 0; }
+    var j=layer_start;
+    while j<layer_end {
+      let alpha=group_alpha*saturate(clip_edge-f32(j));
+      var i=left;
+      while i<right {
+        let at=4*(stride*j+i);
+        let old=4*((j-layer_start)*(right-left)+i-left);
+        let remain=255-steps(f32(frame[at+3])/f32(255)*alpha);
+        var k=0;
+        while k<3 {
+          let contribution=steps(f32(frame[at+k])/f32(255)*alpha);
+          frame[at+k]=low(255,contribution+(under[old+k]*remain+127)/255);
+          k=k+1;
+        }
+        frame[at+3]=255;
+        i=i+1;
+      }
+      j=j+1;
+    }
+    top=40*scale;
+    bottom=i64(floor32(clip_edge))+1;
+    group_alpha=f32(1);
+    return 0;
+  }
+
+  proc flow_clip(p,x,y,w,h,r,rgb) {
+    if profile==0 || x!=24 || y!=40 || w!=312 || h>149 || rgb!=0 { return 64; }
+    if r<i64(to_bits(f32(40*scale))) || r>i64(to_bits(f32(189*scale))) { return 64; }
+    if canvas[p+28]>1 || blank(p+29,p+60)==0 { return 64; }
+    clip_edge=word(r);
+    footer_shift=clip_edge-f32((40+h)*scale);
+    footer_glide=canvas[p+28];
+    left=24*scale;
+    top=40*scale;
+    right=336*scale;
+    bottom=i64(floor32(clip_edge))+1;
+    return 0;
+  }
+
+  proc flow_card(p,x,y,w,h,r,rgb) {
+    if x!=24 || y< -80 || y>230 || w!=312 || h!=36 || rgb>1065353216 { return 64; }
+    if r>i64(to_bits(f32(189*scale))) || r<i64(to_bits(f32(4*scale))) { return 64; }
+    if canvas[p+28]>1 || blank(p+29,p+60)==0 { return 64; }
+    end_strip();
+    shift_y=word(r)-f32(y*scale);
+    vector=canvas[p+28];
+    group_alpha=word(rgb);
+    let first=i64(floor32(word(r)));
+    if group_alpha<f32(1) { save_strip(first); }
+    color(card());
+    return smooth_box(x*scale,first,w*scale,h*scale+1,f32(0),word(r)-f32(first),
+                      f32(w*scale),f32(h*scale),f32(6*scale));
+  }
+
+  proc placed_box(x,y,w,h,r) {
+    if shift_y==f32(0) { return box(x,y,w,h,r); }
+    if y< -1024 || y>1024 { return 0; }
+    let first=i64(floor32(shift_y));
+    return smooth_box(x,y+first,w,h+1,f32(0),shift_y-f32(first),f32(w),f32(h),f32(r));
+  }

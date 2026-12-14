@@ -40,6 +40,7 @@
     frame[at]=steps(ink_blue*a)+(frame[at]*remain+127)/255;
     frame[at+1]=steps(ink_green*a)+(frame[at+1]*remain+127)/255;
     frame[at+2]=steps(ink_red*a)+(frame[at+2]*remain+127)/255;
-    frame[at+3]=255;
+    if group_alpha<f32(1) { frame[at+3]=255-remain+(frame[at+3]*remain+127)/255; }
+    else { frame[at+3]=255; }
     return 0;
   }

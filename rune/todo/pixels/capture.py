@@ -235,6 +235,8 @@ def main():
     single = apply_probe(binary, 1, capture(binary, assets, 1))
     double = apply_probe(binary, 2, capture(binary, assets, 2))
     extra = window(atlas, single, double)
+    from . import curves
+    curves.capture(binary, args.check)
     save(ATLAS, atlas, args.check)
     save(WINDOW, extra, args.check)
 

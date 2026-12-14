@@ -1,0 +1,58 @@
+  # The Add control scales about the centre of its 62.34375 by 15
+  # point label. Both axes release the first snap by the distance
+  # travelled by the farthest edge. The held state reshapes at 96%.
+  proc add_pose(down,up,travel: f32) {
+    let level=pressure(down,up);
+    let amount=level/f32(25);
+    zoom=f32(1)-amount;
+    let radius_x=f32(1995*scale)/f32(64);
+    let radius_y=f32(15*scale)/f32(2);
+    let dx=on_grid(radius_x*amount);
+    let dy=on_grid(radius_y*amount);
+    vector=1;
+    shift_x=dx;
+    if up!=0 {
+      shift_y= -travel;
+      if up<9 {
+        # The rect edge lands on the grid before scaling. The anchor
+        # keeps the full displacement of the centre during the glide.
+        let edge=on_grid(travel);
+        let inset_y=on_grid((radius_y+edge-travel)*amount);
+        shift_y=inset_y-edge+(edge-floor32(edge+word(1056964608)))*zoom;
+      }
+      return 0;
+    }
+    let start=word(press_down[1])/f32(25);
+    let x0=on_grid(radius_x*start);
+    let y0=on_grid(radius_y*start);
+    let left_over=saturate(f32(1)-(dx-x0));
+    let rest=settle(high(0,down-6));
+    let x=dx+(floor32(x0+word(1056964608))-x0)*left_over;
+    shift_x=x+(floor32(dx+word(1056964608))-x)*rest;
+    let y=dy-y0*left_over;
+    shift_y=y+(floor32(dy+word(1056964608))-y)*rest;
+    if down>6 {
+      held_add=1;
+      if scale==1 { shift_y=shift_y+f32(1); }
+      zoom=f32(1);
+    }
+    return 0;
+  }
+
+  proc add_label(p,x,y,w,h,r,rgb) {
+    if profile==0 || x!=24 || w!=63 || h!=16 || y<52 || y>201 { return 64; }
+    if r>159 || r%16==0 || rgb>i64(to_bits(f32(40*scale))) { return 64; }
+    if canvas[p+28]!=65 { return 64; }
+    let prior=vector;
+    let offset=shift_y;
+    color(accent());
+    add_pose(r%16,r/16,word(rgb));
+    let valid=label(2,x*scale,y*scale,p+28);
+    shift_x=f32(0);
+    shift_y=offset;
+    zoom=f32(1);
+    vector=prior;
+    held_add=0;
+    if valid==0 { return 64; }
+    return 0;
+  }

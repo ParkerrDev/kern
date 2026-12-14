@@ -1,4 +1,4 @@
-//! Export alpha masks at unit scale for Todo's two text styles.
+//! Export alpha masks and moving outlines for Todo's two text styles.
 use anyhow::{Context, Result, ensure};
 use rune_core::tok::type_;
 use rune_text::{ATLAS_SIZE, FontConfig, GlyphQuad, TextSystem};
@@ -53,13 +53,21 @@ fn origin(text: &str, phase: f32, mode: &str, scale: f32, width: f32) -> [f32; 2
     }
 }
 
-fn main() -> Result<()> {
-    let mode = std::env::var("TODO_SCALE")?;
+fn curves(out: &mut impl Write, glyph: &GlyphQuad) -> Result<()> {
+    let shape = glyph.outline.context("missing outline")?;
     ensure!(
-        matches!(mode.as_str(), "0" | "1" | "2"),
-        "bad capture scale"
+        shape.coverage == 0
+            && shape.radius == 0.0
+            && shape.hint == 0
+            && shape.zoom.to_bits() == 1.0_f32.to_bits(),
+        "unexpected outline transform"
     );
-    let scale = if mode == "2" { 2.0 } else { 1.0 };
+    let [x, y] = shape.pen;
+    writeln!(out, "{} {x} {y} {}", shape.record, shape.scale.to_bits())?;
+    Ok(())
+}
+
+fn text_system(moving: bool) -> TextSystem {
     let config = FontConfig::new()
         .system_fonts(false)
         .families("Inter", "IBM Plex Mono")
@@ -68,6 +76,30 @@ fn main() -> Result<()> {
             include_bytes!(concat!(env!("RUNE_ASSETS"), "/Inter-Medium.ttf")),
         ]);
     let mut fonts = TextSystem::with_config(config);
+    if moving {
+        fonts
+            .atlas
+            .outlines
+            .set_support(rune_text::outline::Support::Drawn);
+        fonts.set_emit(rune_text::outline::Emit::Outline);
+    }
+    fonts
+}
+
+fn main() -> Result<()> {
+    let mode = std::env::var("TODO_SCALE")?;
+    ensure!(
+        matches!(mode.as_str(), "0" | "1" | "2"),
+        "bad capture scale"
+    );
+    let scale = match (mode.as_str(), std::env::var_os("TODO_HELD").is_some()) {
+        ("2", true) => 1.92,
+        (_, true) => 0.96,
+        ("2", false) => 2.0,
+        _ => 1.0,
+    };
+    let moving = std::env::var_os("TODO_OUTLINES").is_some();
+    let mut fonts = text_system(moving);
     let mut out = BufWriter::new(std::io::stdout().lock());
     let mut glyphs = Vec::new();
     glyphs.try_reserve_exact(32)?;
@@ -97,7 +129,18 @@ fn main() -> Result<()> {
         ensure!(glyphs.len() <= text.len(), "unexpected glyph expansion");
         writeln!(out, "{} {}", glyphs.len(), width.to_bits())?;
         for glyph in &glyphs {
-            mask(&mut out, &fonts, glyph)?;
+            if moving {
+                curves(&mut out, glyph)?;
+            } else {
+                mask(&mut out, &fonts, glyph)?;
+            }
+        }
+    }
+    if moving {
+        let data = fonts.atlas.outlines.used_texels();
+        ensure!(data.len() <= 65_536, "oversized outline set");
+        for word in data.iter().take(65_536).flatten() {
+            out.write_all(&word.to_le_bytes())?;
         }
     }
     Ok(out.flush()?)

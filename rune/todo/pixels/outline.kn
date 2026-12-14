@@ -1,0 +1,119 @@
+  # Intersect a monotone quadratic with one side of the sample.
+  # The stable root uses the product of the two roots to avoid
+  # cancellation. A straight line has a zero quadratic coefficient.
+  proc cross_at(a: f32,b: f32,c: f32,end: f32,edge: f32): f32 {
+    if end>=c {
+      if edge<=c { return f32(0); }
+      if edge>=end { return f32(1); }
+    } else {
+      if edge>=c { return f32(0); }
+      if edge<=end { return f32(1); }
+    }
+    let delta=c-edge;
+    let disc=sqrt(fmax(f32(0),b*b-f32(4)*a*delta));
+    var denom=b+disc;
+    if end<c { denom=b-disc; }
+    if denom==f32(0) { return f32(0); }
+    return saturate((f32(0)-f32(2)*delta)/denom);
+  }
+
+  # Signed area is the integral of x dy with x clipped to the pixel.
+  # Split at both vertical edges. Outside, the width is constant.
+  # Inside, the integrand is cubic, so Simpson's rule is exact.
+  proc slice(x0: f32,x1: f32,x2: f32,ay: f32,by1: f32,lo: f32,hi: f32): f32 {
+    let h=half_pixel;
+    let ax=x0-f32(2)*x1+x2;
+    let bx=f32(2)*(x1-x0);
+    let u=cross_at(ax,bx,x0,x2,-h);
+    let v=cross_at(ax,bx,x0,x2,h);
+    let a=fmin(hi,fmax(lo,fmin(u,v)));
+    let b=fmin(hi,fmax(lo,fmax(u,v)));
+    var start=b;
+    var stop=hi;
+    if x2<x0 { start=lo; stop=a; }
+    let full=(stop-start)*(ay*(start+stop)+by1)*(h+h);
+    if a>=b { return full; }
+    let m=(a+b)/f32(2);
+    let left_x=((ax*a+bx)*a+x0+h)*(f32(2)*ay*a+by1);
+    let mid_x=((ax*m+bx)*m+x0+h)*(f32(2)*ay*m+by1);
+    let right_x=((ax*b+bx)*b+x0+h)*(f32(2)*ay*b+by1);
+    return full+(b-a)*(left_x+f32(4)*mid_x+right_x)/f32(6);
+  }
+
+  proc coord(packed_axis,offset): f32 {
+    return word(curve(coord_base()+bit(shr(packed_axis,offset),4095)));
+  }
+
+  # Pens are quarter pixels at rest. Each edge visits at most 28
+  # scanlines. Only samples crossing the edge need an x intersection.
+  proc accumulate(xaxis,yaxis) {
+    let x0=coord(xaxis,0);
+    let x1=coord(xaxis,12);
+    let x2=coord(xaxis,24);
+    let y0=coord(yaxis,0);
+    let y1=coord(yaxis,12);
+    let y2=coord(yaxis,24);
+    let h=half_pixel;
+    let last=low(bottom,i64(floor32(pen_y-fmin(y0,y2)*zoom))+1);
+    let end=low(right,i64(floor32(pen_x+fmax(x0,x2)*zoom))+1);
+    var j=high(top,i64(floor32(pen_y-fmax(y0,y2)*zoom)));
+    while j<last {
+      let cy=(pen_y-(f32(j)+word(1056964608)))/zoom;
+      let a=y0-cy;
+      let b=y1-cy;
+      let c=y2-cy;
+      let ay=a-f32(2)*b+c;
+      let by1=f32(2)*(b-a);
+      let u=cross_at(ay,by1,a,c,-h);
+      let v=cross_at(ay,by1,a,c,h);
+      let across=(h+h)*(fmin(h,fmax(-h,c))-fmin(h,fmax(-h,a)));
+      var i=high(first_x,left);
+      while i<end {
+        let cx=(f32(i)+word(1056964608)-pen_x)/zoom;
+        var area=across;
+        if fmin(x0,x2)-cx<h {
+          area=slice(x0-cx,x1-cx,x2-cx,ay,by1,fmin(u,v),fmax(u,v));
+        }
+        let at=4*((j-first_y)*26+i-first_x);
+        let sum=word(load32(winding,at))+area;
+        store32(winding,at,i64(to_bits(sum)));
+        i=i+1;
+      }
+      j=j+1;
+    }
+    return 0;
+  }
+
+  proc outline(index,x,y,advance: f32) {
+    var slot=70*(scale-1)+index;
+    if held_add!=0 { slot=140+8*(scale-1)+index-41; }
+    let entry=pens[slot];
+    if x< -512 || x>720 || y< -512 || y>960 { return 0; }
+    pen_x=f32(x)+shift_x+(advance+f32(bit(entry,1023)-4)/f32(4))*zoom;
+    pen_y=f32(y)+shift_y+f32(bit(shr(entry,10),31))*zoom;
+    first_x=i64(floor32(pen_x));
+    first_y=i64(floor32(pen_y))-20;
+    half_pixel=word(1056964608)/zoom;
+    var k=2*shr(entry,21);
+    let stop=k+2*bit(shr(entry,15),63);
+    while k<stop {
+      accumulate(curve(k),curve(k+1));
+      k=k+2;
+    }
+    var j=high(first_y,top);
+    while j<low(first_y+28,bottom) {
+      var i=high(first_x,left);
+      while i<low(first_x+26,right) {
+        let at=4*((j-first_y)*26+i-first_x);
+        let sum=word(load32(winding,at));
+        if sum!=f32(0) {
+          let cov=saturate(fabs(sum)/(f32(4)*half_pixel*half_pixel));
+          paint(4*(stride*j+i),glyph_power(cov,exponent));
+          store32(winding,at,0);
+        }
+        i=i+1;
+      }
+      j=j+1;
+    }
+    return 0;
+  }

@@ -1,0 +1,163 @@
+  # One list edit owns the moving clip. Keep the deleted key before
+  # compacting the rows. A subsequent edit replaces the previous glide.
+  var edited;
+  var before_count;
+  var removed;
+  var removed_id;
+  var removed_mark;
+  var removed_top;
+  var was_timed;
+
+  proc edit_begin(slot,n,animate) {
+    if n==count { return 0; }
+    edited=-60;
+    if animate==0 { return 0; }
+    edited=now;
+    before_count=count;
+    removed=slot/2;
+    was_timed=timed;
+    if n<count {
+      removed_id=rows[removed].id;
+      removed_mark=rows[removed].checked;
+      removed_top=40+40*removed-offset;
+    }
+    return 0;
+  }
+
+  proc flow_row(id,mark,y,slot,dy: f32,alpha: f32,gliding) {
+    let pos_y=f32(y*density)+dy;
+    if pos_y<=f32(4*density) || pos_y>=f32(189*density) || alpha<=f32(0) { return 0; }
+    let p=4+60*items;
+    draw_row(id,mark,y,10000,slot);
+    store32(canvas,p,9);
+    store32(canvas,p+20,i64(to_bits(pos_y)));
+    store32(canvas,p+24,i64(to_bits(alpha)));
+    canvas[p+28]=gliding;
+    return 0;
+  }
+
+  # When the scroll offset repeats, Rune eases the whole row onto
+  # the device grid over 80 ms. Another step releases that correction
+  # over one pixel. Offsets below 1/256 pixel do not affect the glyphs.
+  proc rigid_offset(height,age): f32 {
+    var previous=grid(f32(height));
+    var adjust=f32(0);
+    var origin_delta=f32(0);
+    var quiet=0;
+    var phase_tick=1;
+    while phase_tick<=age {
+      let current=grid(f32(height)*float_word(flow_spring[phase_tick]));
+      if current!=previous {
+        let distance=previous-current;
+        if distance>=f32(1) { adjust=f32(0); }
+        else { adjust=adjust*(f32(1)-distance); }
+        quiet=0;
+      } else {
+        if quiet==0 { origin_delta=adjust; }
+        let u=f32(lesser(24,5*quiet))/f32(24);
+        let ease=u*u*(f32(3)-f32(2)*u);
+        adjust=origin_delta+(snap_delta(f32(1)+current)-origin_delta)*ease;
+        quiet=quiet+1;
+      }
+      previous=current;
+      phase_tick=phase_tick+1;
+    }
+    if previous==f32(0) && adjust<f32(1)/f32(256) && adjust> -f32(1)/f32(256) { return previous; }
+    return previous+adjust;
+  }
+
+  proc flow_list(bar) {
+    if density<1 || density>2 { return 0; }
+    let age=now-edited;
+    if age<1 || age>40 { return 0; }
+    let prior=scene(11,before_count,0,0,0,0,0);
+    var height=prior-bar;
+    if height<0 { height= -height; }
+    let residual=float_word(flow_spring[age]);
+    let first=grid(f32(height)*float_word(flow_spring[1]));
+    let dist=grid(f32(height)*residual);
+    var delta=dist;
+    if first>f32(0) { delta=delta+snap_delta(first)*(dist/first); }
+    if prior<bar { delta= -delta; }
+    let edge=f32((bar-12)*density)+delta;
+    let clip=4+60*items;
+    emit(10,24,40,312,bar-52,i64(to_bits(edge)),0);
+    var glide=0;
+    # The outline path survives through the first still frame.
+    let prior_dist=grid(f32(height)*float_word(flow_spring[age-1]));
+    if delta!=half_up(delta) || (dist==f32(0) && prior_dist!=f32(0)) { glide=1; }
+    canvas[clip+28]=glide;
+    var enter=f32(1)-residual;
+    var leave=float_word(flow_leave[age]);
+    if was_timed!=0 {
+      enter=float_word(flow_in[lesser(12,age)]);
+      leave=f32(1)-float_word(flow_out[lesser(11,age)]);
+    }
+    var i=offset/40;
+    if i>0 { i=i-1; }
+    if count<before_count && removed<count && age<21 {
+      flow_row(removed_id,removed_mark,removed_top,-2,f32(0),leave,0);
+    }
+    let scroll_delta=rigid_offset(height,age);
+    var scrolling=0;
+    if scroll_delta!=half_up(scroll_delta) ||
+       (scroll_delta==f32(0) && rigid_offset(height,age-1)!=f32(0)) { scrolling=1; }
+    let last=lesser(count,i+7);
+    while i<last {
+      let y=40+40*i-offset;
+      var dy=f32(0);
+      var alpha=f32(1);
+      var moving_text=0;
+      if count>before_count {
+        if i==count-1 { alpha=enter; }
+        if offset==scroll(count,offset,count,3000000) && count>=4 {
+          dy= -scroll_delta;
+          moving_text=scrolling;
+        }
+      } else {
+        if removed==count {
+          dy=scroll_delta;
+          moving_text=scrolling;
+        } else {
+          if i>=removed {
+            dy=delta;
+            moving_text=glide;
+          }
+        }
+      }
+      flow_row(rows[i].id,rows[i].checked,y,2*i,dy,alpha,moving_text);
+      i=i+1;
+    }
+    emit(4,0,0,0,0,0,0);
+    return 1;
+  }
+
+  # When the scale returns to one, the text resumes its own vertical
+  # glide. It starts on the first tick within a pixel of full size.
+  proc add_motion(bar) {
+    if density<1 || density>2 || timed==0 || pressed!=2*count { return 0; }
+    var down=lesser(15,now-last_press);
+    var up=0;
+    if hover==0 { down=duration; up=lesser(9,press_frame); }
+    if down==0 { return 0; }
+    let age=now-edited;
+    var dist=f32(0);
+    if count>before_count && age>0 && age<=40 {
+      let height=bar-scene(11,before_count,0,0,0,0,0);
+      dist=grid(f32(height)*float_word(flow_spring[age]));
+      if up==9 {
+        if grid(f32(height)*float_word(flow_spring[age-1]))==f32(0) { return 0; }
+        let first=grid(f32(height)*float_word(flow_spring[6+density]));
+        if first>f32(0) { dist=dist+snap_delta(first)*(dist/first); }
+      } else {
+        dist=f32(height*density)*float_word(flow_spring[age]);
+      }
+    } else {
+      if up==9 { return 0; }
+    }
+    let p=4+60*(items-1);
+    store32(canvas,p,11);
+    store32(canvas,p+20,down+16*up);
+    store32(canvas,p+24,i64(to_bits(dist)));
+    return 0;
+  }

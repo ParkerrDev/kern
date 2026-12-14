@@ -14,7 +14,7 @@ python3 -B replay.py
 ./todo
 ```
 
-Use `--target aarch64-macos`, for example, to stage just one kit. Each target includes two standalone Kern sources, two stream modules, a manifest, the host and a display-free replay. Run the replay on the matching target. The Linux and macOS kits link locally with GTK 4 development files or Xcode command line tools. The Windows kit includes the unsigned Todo.exe. Replay checks both embedded modules and exercises four initial frames and four frames from an interrupted press before any window is opened.
+Use `--target aarch64-macos`, for example, to stage just one kit. Each target includes two standalone Kern sources, two stream modules, a manifest, the host and a display-free replay. Run the replay on the matching target. The Linux and macOS kits link locally with GTK 4 development files or Xcode command line tools. The Windows kit includes the unsigned Todo.exe. Replay checks both embedded modules and exercises four initial frames, four frames from an interrupted press and two frames during row edits before any window is opened.
 
 To build just the renderer from the repository root, run `python3 -B -m rune.todo.pixels.build --target x86_64-linux -o build/paint-todo`. Feed one packet on standard input. Standard output is a single top-down BGRA8 frame with opaque alpha and no image header.
 
@@ -32,21 +32,32 @@ The u32 is the task's progress bar width in thousandths of a point, clamped to 0
 
 [Painting](paint.kn) uses circular corner distances. The [window path](window.kn) converts premultiplied fragments to 8-bit values before blending. The [scalar reference path](../../paint) uses linear light and the sRGB transfer functions. Both use the same renderer task. One opaque pixel seeds the background. Copying the initialized prefix clears the frame in 17 copies at 1× or 19 at 2×.
 
-The [shared masks](glyphs.json) and [window masks](window.json) store 38,758 coverage bytes for Inter Regular at 13 points and Inter Medium at 12 points, under the [Inter license](Inter-LICENSE.txt). Four horizontal phases per digit and 12 pair adjustments let the task render new serials. It packs seven samples per word across 22 lists. The application does not load Python, Rust or installed fonts to paint a frame. The second task reserves 1,388,192 bytes on each CPU, including its frame. The host also reserves 1,382,400 bytes for the output.
+The [shared masks](glyphs.json) and [window masks](window.json) store 38,758 coverage bytes for Inter Regular at 13 points and Inter Medium at 12 points, under the [Inter license](Inter-LICENSE.txt). Four horizontal phases per digit and 12 pair adjustments let the task render new serials. It packs seven samples per word across 22 lists. The application does not load Python, Rust or installed fonts to paint a frame. The second task reserves 1,573,440 bytes on each CPU, including its frame. The host also reserves 1,382,400 bytes for the output.
 
 ## Motion between clicks
 
-The optional build [extends the event task](motion.py) with [motion state](motion.kn). The default task source and module bytes stay unchanged. For operation 10, the window sends its density in x, either 1 or 2. Zero still requests the original list for the scalar reference. The pixel task accepts the following extra records only with a window prefix.
+The optional build [extends the event task](motion.py) with [motion state](motion.kn). The default task source and module bytes stay unchanged. For operation 10, the window sends its density in x, either 1 or 2. Zero still requests the original list for the scalar reference. A window draw selects the longer row clock until reset or a scalar draw. The pixel task accepts the following extra records only with a window prefix.
 
 | Kind | Contents |
 | --- | --- |
 | 5 | An animated progress bar. Its radius field carries the binary32 width in device pixels. |
 | 6 | A checkbox. The color word carries a unit binary32 fraction. Three bytes in the text area hold the press ticks, release ticks and color mask. |
 | 7, 8 | A row title or the timing label. The color word holds the fraction and the radius field holds the mask. |
+| 9 | A row card with its top edge in device pixels, group opacity and a flag for moving text. |
+| 10 | The list clip with its animated bottom edge and a flag for moving footer text. |
+| 11 | The Add label with press and release ticks and the remaining vertical distance. |
 
 The low four mask bits identify settled lightness, chroma coordinates and alpha. Bit four selects the destination state. The [renderer](blend.kn) interpolates premultiplied OKLab channels, converts them to sRGB and adjusts glyph coverage for the current luminance. A press takes six ticks. Its release can start before those ticks finish. Both curves continue, and the drawing edges ease onto the device grid as the control stops moving.
 
-Changing a row preserves its color velocity on reversal. Row serials identify the 16 most recently animated checkboxes. A seventeenth distinct edit can evict an older transition. The timing control has a separate slot. The event task uses 1,058,128 bytes per window on both CPUs. [Lean](../../../proofs/TodoPixels.lean) verifies the two signed spring recurrences, their bounds across retargets, table indices and lane products. These arithmetic proofs do not certify the compiled window task or visual equivalence.
+Changing a row preserves its color velocity on reversal. Row serials identify the 16 most recently animated checkboxes. A seventeenth distinct edit can evict an older transition. The timing control has a separate slot. The event task uses 1,058,184 bytes per window on both CPUs. [Lean](../../../proofs/TodoPixels.lean) verifies the two signed spring recurrences, their bounds across retargets, table indices and lane products. These arithmetic proofs do not certify the compiled window task or visual equivalence.
+
+### When the list changes
+
+The [event task](flow.kn) retains the deleted row’s serial and completion state before compacting the list. For up to 40 ticks it redraws the visible rows, the list clip and the footer. Removing the middle row leaves the first row in place. Removing the last row keeps the list aligned with the shrinking viewport. Adding a fourth row grows the viewport by 33 points and scrolls the remaining seven. The [Add animation](add.kn) keeps the button’s center at full precision even as its edges round to the device grid.
+
+The [renderer](layers.kn) paints a fading card and its children together before applying opacity. The saved background fits in 73 scanlines of 624 pixels. A row with moving text uses the [Inter outlines](curves.json) exported by [Rune’s text system](oracle/glyphs.rs). The 98 shapes include the Add label held at 96% of its normal size. They contain 1,869 monotone quadratic pieces. Horizontal edges contribute no signed area.
+
+Rune uses the [Windfoil box filter](https://github.com/anomalyco/rune/blob/6310d14246e7dc3955f74990ef5604388c18e086/crates/rune-render/src/shaders/outline.wgsl) for moving glyphs. The [Kern implementation](outline.kn) clips each edge to a pixel and measures the signed area under it. The integral of x dy along a quadratic has a cubic integrand, so Simpson’s rule integrates the interior segment exactly in real arithmetic. Binary32 evaluation and 8-bit blending can still differ from the GPU. The winding buffer holds one glyph, at most 26 by 28 samples.
 
 ## Check the results
 
@@ -79,18 +90,33 @@ The [animation capture](animation.py) sends a tap to the original application an
 
 The tests compare every pixel and require opaque alpha. They allow at most eight differing pixels in any one frame, plus the limits above for the whole run. Differences occur at checkbox and bar edges. Separate interruption tests remove the preceding row, reverse a checkbox in flight and reset the scene. Those tests check state continuity without claiming upstream pixel parity for those edits.
 
+### Adding and removing rows
+
+The [row index](reflow.json) and [lossless archive](reflow.xz) cover 16 more sequences. Each starts with the original three rows and a 150 ms hold. The cases add one row or remove the first, middle or last row, in both timing modes at both scales. Each Linux build compares all 68 frames per sequence, including the hold and every repeated frame. The archive reader releases each patch after its last use and verifies both the uncompressed data and each decoded RGBA sequence.
+
+| Result per Linux CPU | Count |
+| --- | ---: |
+| Frames compared | 1,088 |
+| Byte-identical frames | 524 |
+| Frames with a difference | 564 |
+| Pixels compared | 235,008,000 |
+| Pixels with a difference | 11,631 |
+| Largest absolute difference in an 8-bit channel | 1 |
+
+A second list edit replaces the active list motion. Overlapping edits, longer scrolled lists, short holds on Add and other fonts or GPU configurations need independent frame comparisons. The desktop kits still use the original layout for hit testing during a transition.
+
 ### Other checks
 
 | Additional check | Result |
 | --- | --- |
-| Linux x86-64 and QEMU Arm64 | Each matched all 14 independent [scalar frame hashes](frames.json) and rejected 66 malformed packets without output. |
+| Linux x86-64 and QEMU Arm64 | Each matched all 14 independent [scalar frame hashes](frames.json) and rejected 86 malformed packets without output. |
 | GTK on Linux x86-64 | Both 720 by 480 snapshots matched the original application at 2×. |
-| Win32 x86-64 and Arm64 | Both PE self-tests verified eight frame checksums in Unicorn. |
-| macOS x86-64 and Arm64 | Both Mach-O rendering entries matched the 93-record scalar frame and the 2× overflow scene in Unicorn. One byte short, the output remained untouched at both sizes. |
+| Win32 x86-64 and Arm64 | Both PE self-tests verified ten frame checksums in Unicorn. |
+| macOS x86-64 and Arm64 | Both Mach-O rendering entries matched the 93-record scalar frame and the 2× overflow scene in Unicorn. They also matched Linux on an insertion and a deletion frame. With one byte too little space, the output remained untouched at both sizes. |
 | Damaged module | Native Linux x86-64 and the four Windows and macOS emulations returned 65 for a single flipped bit. |
-| [Lean](../../../proofs/TodoPixels.lean) | Bounds for packet and frame access, blending, animation indices, signed spring arithmetic and background copies. |
+| [Lean](../../../proofs/TodoPixels.lean) | Bounds for packet and frame access, blending, animation indices, signed spring arithmetic, outline and strip addresses, and background copies. |
 
-The [scalar driver](reference.py) checks painting for the same commands using the earlier published host and Rune's CPU renderer. Twelve cases follow event traces and two cover serial numbers and clipping. The Lean results cover arithmetic and copy invariants. Correctness of every emitted shader instruction, exact agreement on the 19 differing frames, animated row insertion and deletion, arbitrary editable text, platform event delivery and physical Windows and macOS presentation remain open.
+The [scalar driver](reference.py) checks painting for the same commands using the earlier published host and Rune's CPU renderer. Twelve cases follow event traces and two cover serial numbers and clipping. The Lean results cover arithmetic and copy invariants. Correctness of every emitted shader instruction, exact agreement on every moving frame, arbitrary editable text, platform event delivery and physical Windows and macOS presentation remain open.
 
 ## Reproduce the fixtures
 
@@ -105,6 +131,7 @@ cargo build --locked -j1 --manifest-path "$root/Cargo.toml" -p rune-ref --target
 cargo fetch --locked --manifest-path rune/todo/pixels/oracle/Cargo.toml
 python3 -B -m rune.todo.pixels.snapshots "$root" "$out/app/debug/todo"
 python3 -B -m rune.todo.pixels.animation "$root" "$out/app/debug/todo"
+python3 -B -m rune.todo.pixels.animation "$root" "$out/app/debug/todo" --rows
 python3 -B -m rune.todo.pixels.capture "$root" "$out/app/debug/deps" "$out/text" --check
 python3 -B -m rune.todo.pixels.reference "$root" "$out/text/debug/todo-glyphs" \
     "$out/cpu/debug/rune-ref" --check

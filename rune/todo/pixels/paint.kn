@@ -8,7 +8,12 @@
   }
 
   proc paint(at,a: f32) {
-    if profile!=0 { return over_pixel(at,saturate(a)); }
+    if profile!=0 {
+      if group_alpha>=f32(1) && clip_edge>f32(0) {
+        return over_pixel(at,saturate(a)*saturate(clip_edge-f32(at/(4*stride))));
+      }
+      return over_pixel(at,saturate(a));
+    }
     if a>=f32(1) {
       store32(frame,at,packed);
       return 0;
@@ -70,7 +75,7 @@
   proc glyph(quad,ox,oy) {
     let q=quads[quad];
     let x=ox+bit(q,255)-16;
-    let y=oy+bit(shr(q,8),255);
+    let y=oy+bit(shr(q,8),255)+i64(floor32(shift_y+word(1056964608)));
     let m=metrics[shr(q,16)];
     let base=shr(m,10);
     let w=bit(shr(m,5),31)+1;
@@ -88,64 +93,6 @@
         i=i+1;
       }
       j=j+1;
-    }
-    return 0;
-  }
-
-  # Advances are in 1/2048 pixels. Round to 1/256, then to quarters
-  # as in Rune's grayscale Skia pipeline. Adjacent digits may kern.
-  proc serial(x,y,start) {
-    var pen=prefix_width();
-    var last=-1;
-    var n=0;
-    var i=start;
-    if canvas[i]==48 { return -1; }
-    while canvas[i]!=0 {
-      let digit=canvas[i]-48;
-      if digit<0 || digit>9 || i>=start+10 { return -1; }
-      n=n*10+digit;
-      if last>=0 { pen=pen+adjust[10*last+digit]-2048; }
-      let quarter=(pen*scale+260)/512;
-      glyph(digit_starts[profile]+4*digit+quarter%4,x+quarter/4,y);
-      pen=pen+advances[digit];
-      last=digit;
-      i=i+1;
-    }
-    if n<4 || n>4294967295 { return -1; }
-    return i;
-  }
-
-  proc blank(start,end) {
-    var p=start;
-    while p<end {
-      if canvas[p]!=0 { return 0; }
-      p=p+1;
-    }
-    return 1;
-  }
-
-  proc label(kind,x,y,start) {
-    var title=0;
-    if kind==2 { title=4; }
-    while title<7 && (kind==2 || title<4) {
-      var p=start;
-      var j=starts[title];
-      while captions[j]!=0 && captions[j]==canvas[p] {
-        j=j+1;
-        p=p+1;
-      }
-      if captions[j]==0 {
-        var q=run_starts[7*profile+title];
-        let stop=q+run_sizes[title];
-        while q<stop {
-          glyph(q,x,y);
-          q=q+1;
-        }
-        if title==3 { p=serial(x,y,p); }
-        if p<0 { return 0; }
-        return blank(p,start+32);
-      }
-      title=title+1;
     }
     return 0;
   }
