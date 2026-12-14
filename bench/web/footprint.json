@@ -66,8 +66,8 @@
     }
   },
   "current": {
-    "bytes": 232803,
-    "sha256": "b30f83b48f11bd599b22b9e9e8a45e7a6fba22403a5b556b5b19594c4fc3f511",
+    "bytes": 232847,
+    "sha256": "dab94abc12c2b267a940ce19eb05a3d5c712b0cb1a61f15e3a32df5e8acc2f18",
     "modules": {
       "count-vector.wasm": {
         "bytes": 1160,
@@ -90,9 +90,9 @@
         "sha256": "71916e7702282bbfc523adb5d4e07eff28f123e7197fd76ec22136b18cc5040d"
       },
       "normalize-chunks-vector.wasm": {
-        "bytes": 1712,
-        "gzip": 906,
-        "sha256": "349e3df06226eb12f4aee287070edfe3d68f7cd397f5bc85934402de44bb52d1"
+        "bytes": 1915,
+        "gzip": 950,
+        "sha256": "e14333e292c165b4f4cfc85661734715e119b34a93f77555e2ec0b55993b0235"
       },
       "normalize-chunks.wasm": {
         "bytes": 1511,

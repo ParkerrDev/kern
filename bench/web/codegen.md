@@ -31,7 +31,15 @@ vpmovmskb r14,xmm2
 
 For a nonzero mask, `tzcntl` selects the earliest candidate. One or two bytes need no more comparisons. For longer patterns a mismatch in the interior clears that bit and retries the next candidate. The scalar tail handles the remaining starts. Two-byte patterns use unaligned 16-bit loads there. The [Lean model](../../proofs/WasmChunks.lean) covers the load bounds, endpoint and interior rule, and chunk state. The [generated program checks](../../tests/wasm_findbytes.mjs) exercise the emitted code separately.
 
-The general helper returns one position per call. The converter copies the span before each CRLF, then resumes at the LF. After two consecutive spans shorter than eight bytes it compacts the rest in place to avoid repeated writes. This improves on the previous Kern implementation, but the [dense case](README.md#streaming-line-endings) still favors the [Rust state machine](../rust/examples/normalize.rs) in Node and Chromium. [AssemblyScript](normalize.ts) copies whole vectors with no CR and led both on LF input. The new SIMD module costs 1,712 bytes, up from 831 for the previous scalar converter. The comparable new scalar build costs 1,511 bytes.
+The general helper returns one position per call. The converter copies the span before each CRLF, then resumes at the LF. After two consecutive spans shorter than eight bytes it compacts the rest in place to avoid repeated writes. This improves on the previous Kern implementation, but the [dense case](README.md#streaming-line-endings) still favors the [Rust state machine](../rust/examples/normalize.rs) in Node and Chromium. [AssemblyScript](normalize.ts) copies whole vectors with no CR and led both on LF input. The scalar build costs 1,511 bytes.
+
+### Two-byte patterns
+
+The first [SIMD implementation](history/c43dc7b/normalize.wat) used the same loop for all pattern widths. Each group added the distance to the last byte to the current address. In the new two-byte loop that distance is always one. The second `v128.load` encodes it as a constant offset. V8 used the same base and index in both loads, with a displacement of one on the second. The loop tests four groups in order. Each nonzero mask leaves the loop immediately, so a later match cannot hide an earlier one. Fewer than 64 legal starts use the existing search.
+
+In development, checking 64 first bytes before testing pairs helped LF but increased CRLF time in both Node trials. A first-byte hit made the second pass repeat work. The selected loop checks both bytes together. The [Lean bounds](../../proofs/WasmChunks.lean) include the 65th byte needed by the final load. The test suite places matches across three full groups of 64, overlaps the pattern with its input and truncates the slice just before a possible match.
+
+The [new SIMD module](normalize-v8.json) grew from 1,712 to 1,915 bytes and from 906 to 950 bytes gzipped. With inlining disabled V8 emitted three copies of the four mask tests plus one general test. Optimized instruction bytes grew from 4,508 to 5,260. This is a code size cost even if a program searches only for longer patterns. All other SDK modules stayed byte-identical.
 
 ## Signed remainder
 

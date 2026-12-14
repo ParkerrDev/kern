@@ -103,10 +103,10 @@
         "no_inlining": 2516
       },
       "normalize-chunks-vector.wasm": {
-        "sha256": "349e3df06226eb12f4aee287070edfe3d68f7cd397f5bc85934402de44bb52d1",
+        "sha256": "e14333e292c165b4f4cfc85661734715e119b34a93f77555e2ec0b55993b0235",
         "functions": 8,
-        "instruction_bytes": 6952,
-        "no_inlining": 4508
+        "instruction_bytes": 7804,
+        "no_inlining": 5260
       },
       "normalize-chunks.wasm": {
         "sha256": "9be27792e767e94acc6b4e22950d4665ab104d4f9347303a7374197d771cd776",

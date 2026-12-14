@@ -15,7 +15,8 @@ from count_matched import ENGINES
 from counter_memory import identity
 
 HERE = OUT / "normalize"
-OLD = "4118124"
+OLD = "c43dc7b"
+BASELINE = SRC / "history" / OLD / "normalize.wat"
 RUST = Path("bench/rust/examples/normalize.rs")
 KERN = Path("examples/normalize.kn")
 SDK = Path("docs/web")
@@ -23,7 +24,7 @@ LABELS = ("Kern SIMD", "Kern", OLD, "C", "C++", "Zig", "AssemblyScript", "Rust")
 CASES = {"lf": 8, "crlf": 4, "binary": 4, "dense": 2}
 ROUNDS = 11
 FILES = [SRC / f"normalize.{ext}" for ext in ("py", "js", "c", "zig", "ts")] + [
-    RUST, KERN, SRC / "history" / OLD / KERN.name, SRC / "bench.py",
+    RUST, KERN, BASELINE, SRC / "bench.py",
     SDK / "kern.mjs", SDK / "chunks.mjs"]
 
 
@@ -38,10 +39,10 @@ def link(label, symbol="normalize"):
 
 def build():
     HERE.mkdir(exist_ok=True, parents=True)
-    for label in LABELS[:3]:
-        source = SRC / "history" / OLD / KERN.name if label == OLD else KERN
+    run("wat2wasm", BASELINE, "-o", HERE / f"{OLD}.wasm")
+    for label in LABELS[:2]:
         flags = ("--simd",) if label == "Kern SIMD" else ()
-        run("./kern", "build", source, "--target", "wasm32", "--io", "--stream",
+        run("./kern", "build", KERN, "--target", "wasm32", "--io", "--stream",
             "--chunks", *flags, "-o", HERE / f"{label}.wasm")
     for label, tool, mode in (("C", "clang", "c"), ("C++", "clang++", "c++")):
         run(tool, "-x", mode, "--target=wasm32", "-msimd128", "-mbulk-memory",
@@ -71,7 +72,7 @@ def build():
         path.with_suffix(".dis").write_text(run("wasm-objdump", "-d", path) + "\n")
         modules[name] = dict(**identity(path.read_bytes()), simd="v128" in wat)
     versions = {tool: run(tool, "--version").splitlines()[0] for tool in (
-        "clang", "clang++", "llvm-nm", "rustc", "asc", "wasm-ld", "wasm2wat")}
+        "clang", "clang++", "llvm-nm", "rustc", "asc", "wasm-ld", "wasm2wat", "wat2wasm")}
     versions["zig"] = run("zig", "version")
     return modules, versions
 

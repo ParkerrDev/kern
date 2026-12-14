@@ -245,15 +245,41 @@ def pair(sad, vector):
     local.get $total"""
 
 
+def pair_search():
+    # A two-byte pattern needs no interior check. Test four groups in
+    # order, advancing only when the entire preceding group missed.
+    group = """
+              local.get $ap v128.load align=1 local.get $first i8x16.eq
+              local.get $ap v128.load offset=1 align=1 local.get $final i8x16.eq
+              v128.and i8x16.bitmask local.tee $mask br_if $pair
+              local.get $ap i32.const 16 i32.add local.set $ap"""
+    return f"""
+        local.get $span i32.const 1 i32.eq if
+          block $short
+            block $pair
+              local.get $ap i32.const 63 i32.add local.get $last i32.gt_u br_if $short
+              loop $pairs{group * 4}
+                local.get $ap i32.const 63 i32.add local.get $last i32.le_u br_if $pairs
+                local.get $ap i32.const 15 i32.add local.get $last i32.gt_u br_if $tail
+                br $short
+              end
+            end
+            local.get $ap local.get $mask i32.ctz i32.add
+            i64.extend_i32_u local.get $a i64.sub return
+          end
+        end"""
+
+
 def pattern_filter():
     # Sixteen possible starts, from ap through ap+15. Compare the
     # endpoints in parallel. For longer patterns check surviving interiors
     # in ascending order, clearing the lowest candidate after a mismatch.
-    return """
+    return f"""
       local.get $ap i32.const 15 i32.add local.get $last i32.le_u if
         local.get $width i32.wrap_i64 i32.const 1 i32.sub local.set $span
         local.get $bp v128.load8_splat local.set $first
         local.get $bp local.get $span i32.add v128.load8_splat local.set $final
+        block $tail{pair_search()}
         loop $groups
           local.get $ap v128.load align=1 local.get $first i8x16.eq
           local.get $ap local.get $span i32.add v128.load align=1 local.get $final i8x16.eq
@@ -281,7 +307,7 @@ def pattern_filter():
           end
           local.get $ap i32.const 16 i32.add local.tee $ap
           i32.const 15 i32.add local.get $last i32.le_u br_if $groups
-        end
+        end end
         local.get $ap local.get $last i32.gt_u if local.get $i local.get $n i64.add return end
       end"""
 

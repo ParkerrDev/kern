@@ -4,11 +4,16 @@ import json
 from math import isfinite
 from statistics import median
 
+import normalize_control as control
 from build import SRC
 from counter_memory import identity
-from normalize import CASES, ENGINES, HERE, LABELS, OLD, ROUNDS, edges, fingerprints, fixture, oracle
+from normalize import BASELINE, CASES, ENGINES, HERE, LABELS, OLD, ROUNDS, edges, fingerprints, fixture, oracle
 
 ALL = (*LABELS, "JavaScript")
+FIRST = "4118124"
+HISTORY = f"history/{OLD}/"
+# Hash of the original build script at c43dc7b. The harness and peers are unchanged.
+FIRST_BUILDER = "51ee187be6aabce2a855a65a088cd12c12ebe4577ac369abd68efd3a5501cae9"
 TITLES = dict(lf="LF", crlf="CRLF", binary="Binary", dense="Dense")
 
 
@@ -16,13 +21,13 @@ def read(name):
     return json.loads((SRC / name).read_text())
 
 
-def order(reverse):
+def order(reverse, labels, cases=CASES):
     state = 0x3617c3fd
     result = {}
-    for mode in (reversed(CASES) if reverse else CASES):
+    for mode in (reversed(cases) if reverse else cases):
         result[mode] = []
         for r in range(-3, ROUNDS):
-            group = list(ALL[::-1] if reverse else ALL)
+            group = list(labels[::-1] if reverse else labels)
             for i in reversed(range(1, len(group))):
                 state ^= (state << 13) & 0xffffffff
                 state ^= state >> 17
@@ -35,16 +40,16 @@ def order(reverse):
 
 
 @lru_cache
-def expected():
+def expected(cases, count):
     sizes = {}
-    for case, mib in CASES.items():
+    for case, mib in cases:
         tile = fixture(case)
         if len(tile) != 131072 or tile[0] == 10:
             raise ValueError("Fixture must repeat without creating new pairs")
         sizes[case] = (mib << 20, len(oracle(tile)) * 8 * mib)
-    checks = len(ALL) * (3 + len(CASES) * (ROUNDS + 3))
+    checks = count * (3 + len(cases) * (ROUNDS + 3))
     warm = len(oracle(fixture("crlf")[:65536])) + len(oracle(b"".join(edges())))
-    verified = len(ALL) * (warm + sum(out for _, out in sizes.values()) * (ROUNDS + 3))
+    verified = count * (warm + sum(out for _, out in sizes.values()) * (ROUNDS + 3))
     return sizes, checks, verified
 
 
@@ -52,37 +57,42 @@ def valid(v):
     return type(v) in (float, int) and isfinite(v) and v >= 0
 
 
-def check_engine(engine, schedule, version):
-    sizes, checks, verified = expected()
+def check_engine(engine, schedule, version, labels, cases=CASES):
+    sizes, checks, verified = expected(tuple(cases.items()), len(labels))
     if engine["version"] != version or (engine["checks"], engine["verified"]) != (checks, verified):
         raise ValueError("Conversion checks or runtime changed")
-    if set(engine["startup"]) != set(ALL) or not all(map(valid, engine["startup"].values())):
+    if set(engine["startup"]) != set(labels) or not all(map(valid, engine["startup"].values())):
         raise ValueError("Incomplete first-use observations")
-    memory = {label: 196608 for label in LABELS}
-    memory.update({OLD: 327680, "JavaScript": 0})
+    memory = {label: 196608 for label in labels}
+    if "JavaScript" in labels:
+        memory["JavaScript"] = 0
+    if FIRST in labels:
+        memory[FIRST] = 327680
     if engine["memory"] != memory or list(engine["cases"]) != list(schedule):
         raise ValueError("Conversion layout or workload order changed")
     for mode, row in engine["cases"].items():
         if (row["input"], row["output"]) != sizes[mode] or row["order"] != schedule[mode]:
             raise ValueError("Conversion order or size changed")
-        if set(row["samples"]) != set(ALL):
+        if set(row["samples"]) != set(labels):
             raise ValueError("Missing converter")
         for series in row["samples"].values():
             if len(series) != ROUNDS or not all(valid(v) and v > 0 for v in series):
                 raise ValueError("Invalid elapsed time")
 
 
-def check_modules(modules, rebuilt):
-    native = read("normalize-v8.json")
-    sdk_code = read("sdk-v8.json")
-    old_code = read(f"history/{OLD}/sdk-v8.json")
+def check_modules(modules, rebuilt, labels, archive):
+    prefix = HISTORY if archive else ""
+    baseline = FIRST if archive else OLD
+    native = read(prefix + "normalize-v8.json")
+    sdk_code = read(prefix + "sdk-v8.json")
+    old_code = read(f"history/{baseline}/sdk-v8.json")
     if any(native[k] != record[k] for k in ("node", "v8", "machine") for record in (sdk_code, old_code)):
         raise ValueError("Inconsistent V8 diagnostics")
-    sdk = read("footprint.json")["current"]["modules"]
-    prior = read(f"history/{OLD}/footprint.json")["current"]["modules"]
-    if set(modules) != set(LABELS) or modules["C"] != modules["C++"]:
+    sdk = read(prefix + "footprint.json")["current"]["modules"]
+    prior = read(f"history/{baseline}/footprint.json")["current"]["modules"]
+    if set(modules) != set(labels) or modules["C"] != modules["C++"]:
         raise ValueError("Missing module or changed Clang control")
-    if set(native["modules"]) != set(LABELS) or native["source"] != identity(
+    if set(native["modules"]) != set(labels) or native["source"] != identity(
             (SRC / "normalize_native.py").read_bytes()):
         raise ValueError("Incomplete normalization diagnostics")
     for name, row in modules.items():
@@ -94,41 +104,80 @@ def check_modules(modules, rebuilt):
             raise ValueError("Unexpected converter code generation")
         if rebuilt and identity((HERE / f"{name}.wasm").read_bytes()) != expected_binary:
             raise ValueError("Rebuilt converter differs from timing input")
-        if name not in LABELS[:3]:
+        if name not in labels[:3]:
             continue
-        if row["simd"] is not (name == "Kern SIMD"):
+        if row["simd"] is not (name in ("Kern SIMD", OLD)):
             raise ValueError("Unexpected Kern SIMD variant")
         file = "normalize-chunks" + ("-vector" if row["simd"] else "") + ".wasm"
-        record = (prior if name == OLD else sdk)[file]
-        code = (old_code if name == OLD else sdk_code)["runs"]["current"][file]
+        record = (prior if name == baseline else sdk)[file]
+        code = (old_code if name == baseline else sdk_code)["runs"]["current"][file]
         if any(codes[k] != code[k] for k in code if k != "instruction_bytes") or any(
                 record[k] != value for k, value in expected_binary.items()):
             raise ValueError("Converter differs from SDK")
 
 
-def validate(runs, rebuilt=False):
+def validate(runs, rebuilt=False, *, archive=False):
     if len(runs) != 2:
         raise ValueError("Expected both conversion schedules")
-    check_modules(runs[0]["modules"], rebuilt)
+    labels = tuple(FIRST if archive and k == OLD else k for k in ALL)
+    check_modules(runs[0]["modules"], rebuilt, labels[:-1], archive)
     prior = read("records-normal.json")
-    # Only the record drivers assemble WAT. Both studies disassemble Wasm.
     versions = prior["versions"].copy()
-    versions.pop("wat2wasm")
     sources = fingerprints()
+    if archive:
+        # The first comparison built the older scalar program from Kern.
+        # The new comparison assembles the exact previous SIMD module.
+        versions.pop("wat2wasm")
+        sources.pop(str(BASELINE))
+        sources[str(SRC / "normalize.py")] = FIRST_BUILDER
+        source = SRC / "history" / FIRST / "normalize.kn"
+        sources[str(source)] = identity(source.read_bytes())["sha256"]
     for i, run in enumerate(runs):
         if run["sources"] != sources or run["modules"] != runs[0]["modules"]:
             raise ValueError("Changed source or unmatched modules")
         if run["versions"] != versions or run["reverse"] is not bool(i):
             raise ValueError("Changed toolchain or direction")
-        host = run["conditions"]
-        if (host["samples"] < 2 or len(run["affinity"]) != 1 or not host["observer"]
-                or set(host["observer"]).intersection(run["affinity"]) or host["acceptance"] != "NOT_RUN"):
-            raise ValueError("Missing independent host observation")
-        if tuple(run["engines"]) != (ENGINES[::-1] if i else ENGINES):
-            raise ValueError("Unexpected conversion engine order")
-        schedule = order(i)
+        check_host(run, i, ENGINES)
+        schedule = order(i, labels)
         for name, engine in run["engines"].items():
-            check_engine(engine, schedule, prior["engines"][name]["literal"]["version"])
+            check_engine(engine, schedule, prior["engines"][name]["literal"]["version"], labels)
+
+
+def check_host(run, reverse, engines):
+    host = run["conditions"]
+    if (host["samples"] < 2 or len(run["affinity"]) != 1 or not host["observer"]
+            or set(host["observer"]).intersection(run["affinity"]) or host["acceptance"] != "NOT_RUN"):
+        raise ValueError("Missing independent host observation")
+    if tuple(run["engines"]) != (engines[::-1] if reverse else engines):
+        raise ValueError("Unexpected conversion engine order")
+
+
+def check_control(run, reference, reverse):
+    check_host(run, reverse, control.ENGINES)
+    if (run["reverse"] is not reverse or run["sources"] != control.sources()
+            or run["copies"] != control.COPIES or set(run["modules"]) != set(control.COPIES.values())):
+        raise ValueError("Changed normalization control")
+    for name, row in run["modules"].items():
+        if row != {k: reference["modules"][name][k] for k in ("bytes", "sha256")}:
+            raise ValueError("Unexpected normalization binary")
+    labels = tuple(control.COPIES)
+    schedule = order(reverse, labels, control.CASES)
+    for name, engine in run["engines"].items():
+        check_engine(engine, schedule, reference["engines"][name]["version"], labels, control.CASES)
+
+
+def control_table(table, runtimes, reference):
+    rows = []
+    for direction in ("forward", "reverse"):
+        run = read(f"normalize-control-{direction}.json")
+        check_control(run, reference, direction == "reverse")
+        for name in control.ENGINES:
+            for mode, mib in control.CASES.items():
+                samples = run["engines"][name]["cases"][mode]["samples"]
+                values = [median(samples[k]) for k in control.COPIES]
+                rows.append([runtimes[name], f"{TITLES[mode]} {mib} MiB", direction,
+                             *(f"{v:.3f}" for v in values)])
+    return table(["Engine", "Input", "Order", *control.COPIES], rows)
 
 
 def compare(times):
@@ -138,11 +187,20 @@ def compare(times):
 
 
 def tables(table, runtimes, rebuilt=False):
-    runs = [read(f"normalize-{name}.json") for name in ("forward", "reverse")]
+    paths = ("normalize-forward.json", "normalize-reverse.json")
+    previous = [read(HISTORY + name) for name in paths]
+    validate(previous, archive=True)
+    runs = [read(name) for name in paths]
+    for label in LABELS:
+        if label == "Kern SIMD":
+            continue
+        earlier = "Kern SIMD" if label == OLD else label
+        if runs[0]["modules"][label] != previous[0]["modules"][earlier]:
+            raise ValueError(f"Changed comparison module {label}")
     validate(runs, rebuilt)
     yield "## Streaming line endings"
     yield ("Milliseconds from a compiled module to the last owned output. Each cell is a median of "
-           "22 complete conversions. The previous version is `4118124`. "
+           f"22 complete conversions. The previous SIMD version is `{OLD}`. "
            "[Protocol, controls and limits](#conversion-study).")
     rows, speedups, comparisons = [], [], []
     for mode, mib in CASES.items():
@@ -161,6 +219,24 @@ def tables(table, runtimes, rebuilt=False):
            f"peer median at the displayed precision, Kern SIMD was lower in {lower} cells, tied in "
            f"{tied} and higher in {higher}. C and C++ use identical Wasm.")
     yield table(["Engine", "Input", "Forward", "Reverse", "Pooled"], comparisons)
+    yield "### Paired converter results"
+    yield ("Each cell counts rounds where the new SIMD time was lower / tied / higher than "
+           f"`{OLD}` on the same input. Times are rounded to 0.001 ms before comparing.")
+    rows = []
+    for mode in CASES:
+        for name, title in runtimes.items():
+            row = [title, TITLES[mode]]
+            for run in runs:
+                data = run["engines"][name]["cases"][mode]["samples"]
+                pairs = [(round(x, 3), round(y, 3)) for x, y in zip(data["Kern SIMD"], data[OLD])]
+                row.append(" / ".join(str(sum((x > y) - (x < y) == sign for x, y in pairs))
+                                      for sign in (-1, 0, 1)))
+            rows.append(row)
+    yield table(["Engine", "Input", "Forward", "Reverse"], rows)
+    yield "### Longer converter controls"
+    yield ("Median milliseconds over 11 rounds. Each version occupies two slots with identical Wasm. "
+           "The input repeats the same tile four times as often. Each call starts a fresh instance.")
+    yield control_table(table, runtimes, runs[0])
     yield "### Converter startup and memory"
     yield ("First-use milliseconds in forward / reverse order, including compilation for Wasm, "
            "instantiation and one 64 KiB input through EOF. These are single observations. "

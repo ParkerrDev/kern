@@ -30,6 +30,7 @@ async function compile(simd) {
     execFileSync('wasm-validate',[path])
     const wat=execFileSync('wasm2wat',[path],{encoding:'utf8'})
     assert.equal(wat.includes('i8x16.bitmask'),simd)
+    assert.equal(wat.match(/v128\.load offset=1\b/g)?.length ?? 0,simd ? 4 : 0)
     assert.ok(wat.includes('i32.load16_u'))
   }
   return loadKernChunks(readFileSync(path))
@@ -81,6 +82,30 @@ async function suite() {
       query(start,16+lane+width-1,key,width)
       data.copy(data,start+lane,key,key+width)
       query(start,96,key,width)
+    }
+  }
+  // Every position in three groups of 64 starts, and the first tail.
+  // The slice ends at the physical buffer boundary. An earlier match
+  // must win even if another mask or the scalar tail would also match.
+  const key=32
+  for (let align=0;align<16;align++) {
+    const start=256+align, n=size-start
+    for (let at=0;at<=208;at++) {
+      data.fill(13)
+      data[key+1]=10
+      data[start+at+1]=10
+      data[size-1]=10
+      query(start,n,key,2)
+      query(start,at+2,key,2)
+      query(start,at+1,key,2)
+    }
+    for (const count of [63,64,65,79,80,127,128,129,191,192,193]) {
+      data.fill(255)
+      data[key+1]=0
+      query(start,count+1,key,2)
+      data[start+count]=0
+      query(start,count+1,key,2)
+      query(start,count+1,start+count-1,2)
     }
   }
   query(size,0,size,0)

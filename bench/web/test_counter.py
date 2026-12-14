@@ -86,6 +86,35 @@ class CounterTests(unittest.TestCase):
             with self.subTest(action=action), self.assertRaises(ValueError):
                 normalize_report.validate(case)
 
+    def test_conversion_history(self):
+        runs = [read(normalize_report.HISTORY + f"normalize-{mode}.json")
+                for mode in ("forward", "reverse")]
+        normalize_report.validate(runs, archive=True)
+        with self.assertRaises(ValueError):
+            normalize_report.validate(runs)
+        for run in runs:
+            run["modules"]["Kern SIMD"]["sha256"] = "0" * 64
+        with self.assertRaises(ValueError):
+            normalize_report.validate(runs, archive=True)
+
+    def test_conversion_controls(self):
+        reference = read("normalize-forward.json")
+        run = read("normalize-control-reverse.json")
+        normalize_report.check_control(run, reference, True)
+        for field in ("copies", "modules", "order", "memory"):
+            bad = deepcopy(run)
+            engine = bad["engines"]["webkit"]
+            if field == "copies":
+                bad["copies"]["old B"] = "Kern SIMD"
+            if field == "modules":
+                bad["modules"]["Kern SIMD"]["bytes"] -= 1
+            if field == "order":
+                engine["cases"]["dense"]["order"][0].reverse()
+            if field == "memory":
+                engine["memory"]["new A"] = 0
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                normalize_report.check_control(bad, reference, True)
+
     def test_invalid_record_comparison(self):
         runs = [read(f"records-{mode}.json") for mode in record_report.ORDER]
         for action in ("rows", "salt", "stream", "layout", "caller", "checks", "identity"):

@@ -97,6 +97,25 @@ theorem patternWindow (start n width cursor lane : Nat)
   unfold limit at *
   omega
 
+/- The unrolled two-byte loop checks four consecutive groups. Every
+   successor load fits and the next cursor follows the last tested start. -/
+theorem pairWindow (start n cursor group lane : Nat)
+    (size : start + n ≤ limit) (fits : 2 ≤ n) (lower : start ≤ cursor)
+    (upper : cursor + 63 ≤ start + (n - 2))
+    (g : group < 4) (l : lane < 16) :
+    start ≤ cursor + 16 * group + lane ∧
+    cursor + 16 * group + lane + 2 ≤ start + n ∧
+    cursor + 16 * group + 1 + 16 ≤ start + n ∧
+    cursor + 16 * group + lane < cursor + 64 ∧
+    cursor + 64 + 63 < 2^32 := by
+  unfold limit at *
+  omega
+
+theorem pairCoverage (offset : Nat) (inWindow : offset < 64) :
+    offset / 16 < 4 ∧ offset % 16 < 16 ∧
+    16 * (offset / 16) + offset % 16 = offset := by
+  omega
+
 /- Successful endpoints plus equality on the interior cover the pattern,
    even for a width of one or two, when the interior is empty. -/
 theorem patternMatch (width : Nat) (same : Nat → Prop)

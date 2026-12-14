@@ -8,14 +8,14 @@
   },
   "modules": {
     "Kern SIMD": {
-      "bytes": 1712,
-      "sha256": "349e3df06226eb12f4aee287070edfe3d68f7cd397f5bc85934402de44bb52d1",
+      "bytes": 1915,
+      "sha256": "e14333e292c165b4f4cfc85661734715e119b34a93f77555e2ec0b55993b0235",
       "functions": 8,
-      "no_inlining": 4508,
-      "vpcmpeqb": 2,
-      "vpand": 1,
-      "vpmovmskb": 1,
-      "tzcntl": 2
+      "no_inlining": 5260,
+      "vpcmpeqb": 26,
+      "vpand": 13,
+      "vpmovmskb": 13,
+      "tzcntl": 6
     },
     "Kern": {
       "bytes": 1511,
@@ -27,15 +27,15 @@
       "vpmovmskb": 0,
       "tzcntl": 0
     },
-    "4118124": {
-      "bytes": 831,
-      "sha256": "f49146e6ae6f0da001958744cdacd165e5783bce76b02c567d328d75e0d5ba38",
-      "functions": 6,
-      "no_inlining": 1860,
-      "vpcmpeqb": 0,
-      "vpand": 0,
-      "vpmovmskb": 0,
-      "tzcntl": 0
+    "c43dc7b": {
+      "bytes": 1712,
+      "sha256": "349e3df06226eb12f4aee287070edfe3d68f7cd397f5bc85934402de44bb52d1",
+      "functions": 8,
+      "no_inlining": 4508,
+      "vpcmpeqb": 2,
+      "vpand": 1,
+      "vpmovmskb": 1,
+      "tzcntl": 2
     },
     "C": {
       "bytes": 511,
