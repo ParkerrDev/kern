@@ -220,6 +220,7 @@ static int long_searches(void) {
     if (scan(base,size,0,255,4)!=255 || *state) return 30;
     if (scan(base,size,0,256,3)!=0 || *state) return 31;
     if (scan_impl(base,size,0,size,4,(Byte *)0)!=size || *state) return 32;
+    if (scan(base,size,0,256,4)!=256 || *state!=3) return 107;
     if (scan(base,size,0,256,4)!=256 || (*state!=1 && *state!=2)) return 33;
     if (state[-1]!=83 || protect(dispatch,PAGE,1)) return 34;
     // A repeated call must load the established choice without writing it.
@@ -271,6 +272,37 @@ static int long_searches(void) {
 }
 
 #ifdef __x86_64__
+// A miss in the first 64 bytes can leave a probe for a later call.
+// Reach both guards and check each remainder in a 64-byte group.
+static int scan_cutoff(void) {
+    const Word size=3*PAGE;
+    Byte *base=large+PAGE;
+    const Word starts[]={256,8192-64,8192};
+    for (Word j=0;j<sizeof starts/sizeof *starts;++j)
+    for (Word n=starts[j];n<starts[j]+64;++n)
+    for (int edge=0;edge<2;++edge) {
+        Word off=edge ? size-n : 0;
+        Byte *x=base+off, state=0;
+        Byte decision=dispatch[PAGE-1], fresh=n<8192 ? 3 : decision;
+        if (scan_impl(base,off+n,off,n+1,42,&state)!=~0UL || state) return 101;
+        if (scan_impl(base,off+n,off,n,42,&state)!=off+n || state!=fresh) return 102;
+        if (scan_impl(base,off+n,off,n,42,&state)!=off+n || state!=decision) return 103;
+        const Word positions[]={63,64,65,127,128,n-65,n-64,n-63,n-17,n-16,n-15,n-1};
+        for (Word i=0;i<sizeof positions/sizeof *positions;++i) {
+            Word at=positions[i];
+            x[at]=x[n-1]=42;
+            state=0;
+            if (scan_impl(base,off+n,off,n,42,&state)!=off+at ||
+                state!=(at<64 ? 0 : fresh)) return 104;
+            if (scan_impl(base,off+n,off,n,42,(Byte *)0)!=off+at) return 105;
+            state=1;
+            if (scan_impl(base,off+n,off,n,42,&state)!=off+at || state!=1) return 106;
+            x[at]=x[n-1]=3;
+        }
+    }
+    return 0;
+}
+
 // Reuse the protected scan region and put the other operand between
 // its own guards. Test both the first and the already classified call.
 static Byte peer[5*PAGE] __attribute__((aligned(PAGE)));
@@ -643,6 +675,8 @@ int check(void) {
     int large_result=long_searches();
     if (large_result) return large_result;
 #ifdef __x86_64__
+    int search=scan_cutoff();
+    if (search) return search;
     int cutoff=compare_cutoff();
     if (cutoff) return cutoff;
 #endif

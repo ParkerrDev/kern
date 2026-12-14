@@ -669,48 +669,69 @@ tx_findbyte:
     cmp rcx,192
     jb .Lfb_tail
     # A private zero-initialized task byte caches the feature decision.
-    # A null pointer at the storage ceiling means detect on each call.
+    # Zero or absent can defer a small scan. Three requests a probe.
     test r9,r9
-    jz .Lfb_detect
+    jz .Lfb_wait
     movzx edx,byte ptr [r9]
     cmp edx,3
     je .Lfb_detect
     test edx,edx
-    jz .Lfb_detect
+    jz .Lfb_wait
 .Lfb_dispatch:
     cmp edx,2
     je .Lfb_wide
-7:  movdqu xmm1,[rdi+rax]
-    movdqu xmm2,[rdi+rax+16]
-    movdqu xmm3,[rdi+rax+32]
-    movdqu xmm4,[rdi+rax+48]
+.Lfb_narrow:
+    # Align inside the known 64-byte miss. RCX holds the last legal
+    # group start, including an exact fit.
+    lea rsi,[rdi+rax]
+    lea rcx,[rsi+rcx-64]
+    and rsi,-16
+7:  movdqa xmm1,[rsi]
     pcmpeqb xmm1,xmm0
+    movdqa xmm2,[rsi+16]
     pcmpeqb xmm2,xmm0
+    movdqa xmm3,[rsi+32]
     pcmpeqb xmm3,xmm0
+    movdqa xmm4,[rsi+48]
     pcmpeqb xmm4,xmm0
     por xmm1,xmm2
     por xmm3,xmm4
     por xmm1,xmm3
     pmovmskb edx,xmm1
     test edx,edx
-    jnz 1f
-    add rax,64
-    sub rcx,64
-    cmp rcx,64
-    jae 7b
+    jnz .Lfb_rescan
+    add rsi,64
+    cmp rsi,rcx
+    jbe 7b
+    # Resume at a matching group or at the first unchecked byte.
+.Lfb_rescan:
+    mov rax,rsi
+    sub rax,rdi
+    add rcx,64
+    sub rcx,rsi
 .Lfb_tail:
-    cmp rcx,16
-    jb 3f
+    # At least one full vector has been checked. Stop at the final
+    # window and include only previously cleared bytes in its overlap.
+    lea rcx,[rax+rcx-16]
+    cmp rax,rcx
+    jae .Lfb_final
 1:  movdqu xmm1,[rdi+rax]
     pcmpeqb xmm1,xmm0
     pmovmskb edx,xmm1
     test edx,edx
     jnz 2f
     add rax,16
-    sub rcx,16
-    cmp rcx,16
-    jae 1b
-    jmp 3f
+    cmp rax,rcx
+    jb 1b
+.Lfb_final:
+    mov rax,rcx
+    movdqu xmm1,[rdi+rax]
+    pcmpeqb xmm1,xmm0
+    pmovmskb edx,xmm1
+    test edx,edx
+    jnz 2f
+    add rax,16
+    ret
 2:  bsf edx,edx
     add rax,rdx
     ret
@@ -816,6 +837,21 @@ tx_findbyte:
     mov r10d,edx
     xchg byte ptr [r9],r10b
     jmp .Lfb_dispatch
+
+.Lfb_wait:
+    # RCX excludes the first 64 bytes. Below 8 KiB keep this scan
+    # narrow. Only a zero byte can become pending, so a concurrent
+    # completed classification cannot be overwritten.
+    cmp rcx,8192-64
+    jae .Lfb_detect
+    test r9,r9
+    jz .Lfb_narrow
+    mov r11,rax
+    xor eax,eax
+    mov dl,3
+    lock cmpxchg byte ptr [r9],dl
+    mov rax,r11
+    jmp .Lfb_narrow
 tx_findbyte_end:
 
 # Same bounds and miss sentinel, scanning backwards from start+count.

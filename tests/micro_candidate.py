@@ -131,7 +131,8 @@ with tempfile.TemporaryDirectory(dir=PROJECT/"build") as tmp:
         "propext, Classical.choice, Quot.sound": (
             "first_bit arm_offset x86_offset ordered bounds prefix_len alignment rewind "
             "long_result result_range before_avx resolve first_group after_prefix restart_result "
-            "double_group final_group private_byte dispatch"),
+            "double_group final_group narrow_start narrow_result narrow_group narrow_tail "
+            "private_byte dispatch"),
     })
     replay_model(Path(tmp), "ByteCopy", {
         "propext, Classical.choice, Quot.sound":

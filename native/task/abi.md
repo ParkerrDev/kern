@@ -381,15 +381,27 @@ crosses a slice boundary.
 
 On x86-64 the sixth argument in `r9` points to a private zero-initialized
 byte beyond all globals. No user buffer can name it. A null pointer means
-the 512 MiB mapping is full and the helper must repeat detection. The
-first 16 bytes and the next three vectors use SSE2. If the slice contains
-at least 256 bytes and this prefix has no match, load the byte. Zero means
-uninitialized, one selects SSE2 and two selects AVX2. Three means
-a comparison deferred detection. The search treats three like zero.
+the 512 MiB mapping is full and the helper cannot cache a decision.
+
+For fewer than 16 bytes, search one byte at a time. Otherwise, start
+with SSE2. If the slice contains at least 256 bytes and the first
+64 bytes have no match, consult the feature byte. One selects SSE2 and
+two selects AVX2. Three means a search or comparison deferred detection.
+It triggers a probe. With zero or no storage, probe immediately at
+8,192 bytes or more. Below that threshold, continue with SSE2 and
+atomically change zero to three if a byte is available. A concurrent
+completed decision is preserved.
+
+On the SSE2 path for at least 256 bytes, round the cursor down to a
+16-byte boundary inside the checked prefix. Test 64 bytes per group.
+If a group contains a match, rescan it in address order. For any
+vectorized search that reaches the SSE2 tail, check 16-byte vectors
+up to the final window. This window ends at the slice limit. Any
+overlap with an earlier window is already known to contain no match.
 
 The helper preserves `rbx` across CPUID. It requires basic leaf 7 and
 AVX with OSXSAVE before XGETBV, then XMM and YMM state in XCR0 and AVX2
-in leaf 7. It publishes one byte with memory XCHG. Concurrent initial
+in leaf 7. It publishes a completed decision with memory XCHG. Concurrent initial
 readers can make the same decision independently. This assumes the OS
 exposes stable vector capabilities across the CPUs running the task.
 

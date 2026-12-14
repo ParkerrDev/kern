@@ -212,6 +212,42 @@ theorem final_group (xs : List Byte) (n : Byte) (cursor : Nat)
   rw [x86_offset]
   exact ⟨few,by omega,after_prefix xs n cursor _ (by omega) miss (by omega)⟩
 
+/- After an empty 64-byte prefix, SSE2 may back up by at most 15
+   bytes. The group filter restarts only within that prefix. -/
+def narrowStart (addr : Nat) := 64 - (addr + 64) % 16
+
+theorem narrow_start (addr size : Nat) (room : 256 ≤ size) :
+    49 ≤ narrowStart addr ∧ narrowStart addr ≤ 64 ∧
+    (addr + narrowStart addr) % 16 = 0 ∧ narrowStart addr + 64 ≤ size := by
+  unfold narrowStart
+  omega
+
+theorem narrow_result (xs : List Byte) (n : Byte) (addr fuel : Nat)
+    (room : 256 ≤ xs.length) (miss : n ∉ xs.take 64) :
+    narrowStart addr + grouped n 64 fuel (xs.drop (narrowStart addr)) = xs.idxOf n := by
+  rw [ordered]
+  exact after_prefix xs n 64 _ (by omega) miss (narrow_start _ _ room).2.1
+
+/- A hit leaves the cursor at the start of the group for a second
+   pass. A miss advances exactly 64 bytes without passing the limit. -/
+theorem narrow_group (cursor size : Nat) (large : 256 ≤ size)
+    (ok : cursor ≤ size - 64) :
+    cursor + 64 ≤ size ∧ (size - 64 + 64) - cursor = size - cursor ∧
+    (size - 64 < cursor + 64 → size - (cursor + 64) < 64) := by
+  omega
+
+/- The final vector may overlap as much as a full vector if the
+   cursor is already at the limit. All overlap is known to be clear. -/
+theorem narrow_tail (xs : List Byte) (n : Byte) (cursor : Nat)
+    (room : 16 ≤ xs.length) (bound : cursor ≤ xs.length)
+    (few : xs.length - 16 ≤ cursor) (miss : n ∉ xs.take cursor) :
+    let k := cursor + (xs.length - cursor) - 16
+    k ≤ cursor ∧ k + 16 = xs.length ∧
+    k + trailing 1 n (xs.drop k) = xs.idxOf n := by
+  dsimp only
+  rw [x86_offset]
+  exact ⟨by omega, by omega, after_prefix xs n cursor _ bound miss (by omega)⟩
+
 theorem private_byte (size index : Nat) (fits : size < 2^29) (user : index < size) :
     index ≠ size ∧ size + 1 ≤ 2^29 := by omega
 
