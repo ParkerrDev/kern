@@ -194,7 +194,7 @@
   }
 
   proc zadler(at) {
-    # With at most 16,779,264 bytes the larger sum fits in 56 bits.
+    # With at most 16,781,056 bytes the larger sum fits in 56 bits.
     var a = 1;
     var b = 0;
     var i = 0;
@@ -210,7 +210,7 @@
 
   proc inflate(n, expected) {
     if n < 8 || n > len(compressed) || n > 16777216 { return 64; }
-    if expected < 0 || expected > len(inflated) || expected > 16779264 { return 64; }
+    if expected < 0 || expected > len(inflated) || expected > 16781056 { return 64; }
     let cmf = compressed[0];
     let flags = compressed[1];
     if bit(cmf, 15) != 8 || cmf >= 128 || bit(flags, 32) != 0 { return 64; }

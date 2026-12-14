@@ -12,7 +12,7 @@
     return corner;
   }
 
-  proc png_row(start, stride) {
+  proc png_row(start, stride, step, first) {
     let kind = inflated[start];
     if kind == 0 { return 0; }
     var i = start + 1;
@@ -20,10 +20,10 @@
       var left = 0;
       var above = 0;
       var corner = 0;
-      if i >= start + 5 { left = inflated[i - 4]; }
-      if start != 0 {
+      if i > start + step { left = inflated[i - step]; }
+      if start != first {
         above = inflated[i - stride];
-        if i >= start + 5 { corner = inflated[i - stride - 4]; }
+        if i > start + step { corner = inflated[i - stride - step]; }
       }
       var prediction = left;
       if kind == 2 { prediction = above; }
@@ -92,7 +92,7 @@
           i = i + 4;
         }
       } else {
-        png_row(src - 1, stride);
+        png_row(src - 1, stride, 4, 0);
         if blend == 0 { copybytes(canvas, dst, inflated, src, 4 * w); }
         else {
           while i < 4 * w {

@@ -1,0 +1,5 @@
+# Index zero scans ordinary rows. Indices one through seven are Adam7.
+list png_x  { 0  0 4 0 2 0 1 0 }
+list png_y  { 0  0 0 4 0 2 0 1 }
+list png_dx { 1  8 8 4 4 2 2 1 }
+list png_dy { 1  8 8 8 4 4 2 2 }

@@ -1,4 +1,4 @@
-"""Compile a bounded RGBA8 APNG decoder using the shared playback protocol."""
+"""Compile a bounded APNG decoder with RGBA8 output using the shared playback protocol."""
 
 import argparse
 from pathlib import Path
@@ -20,7 +20,14 @@ def source(*, png_disposal=False):
   buf result[{wire.RESULT.size + wire.MAX_FRAMES * wire.TIME.size + wire.SAMPLE.size}];
   buf canvas[{side * side * 4}];
   buf compressed[{wire.MAX_BYTES}];
-  buf inflated[{side * (4 * side + 1)}];
+  buf inflated[{side * side * 4 + 15 * side // 8}];
+  var depth;
+  var color;
+  var pixel_bits;
+  var palette;
+  var palette_size;
+  var trns;
+  var alphas;
   words crc_table[256];
   var size;
   var frames;
@@ -43,13 +50,15 @@ def source(*, png_disposal=False):
         png = (HERE / "restore.kn").read_text() + png
     return "\n".join(
         (
+            (HERE / "passes.kn").read_text(),
             storage,
             (HERE / "inflate_storage.kn").read_text(),
             f"  proc frame_limit() {{ return {wire.MAX_FRAMES}; }}",
+            f"  proc rune_pitch() {{ return {int(not png_disposal)}; }}",
             part("timeline"),
             part("scan"),
             part("read"),
-            *((HERE / f"{name}.kn").read_text() for name in ("inflate", "filter")),
+            *((HERE / f"{name}.kn").read_text() for name in ("inflate", "filter", "samples")),
             png,
             "}",
             "",
@@ -75,7 +84,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--png-disposal",
         action="store_true",
-        help="restore the canvas after a background clear",
+        help="use PNG disposal rules and the frame width for interlaced updates",
     )
     parser.add_argument("-o", type=Path, required=True)
     args = parser.parse_args()

@@ -6,12 +6,13 @@ from hashlib import sha256
 from struct import pack
 
 from rune.animated import protocol
-from rune.apng import fixtures as f
+from rune.apng import colors, fixtures as f
 from rune.apng.replay_apng import PROGRAMS
 
 
 def rejects():
     yield from f.invalid()
+    yield from colors.rejects()
     red = f.Frame(1, 1, f.raster(1, f.RED))
     blue = red._replace(stream=f.raster(1, f.BLUE))
     head = f.header(1, 1, 2)
@@ -45,7 +46,7 @@ def rejects():
     yield "short-length", head + b"\xff" * 4 + good[len(head) + 4 :]
     yield "duplicate-animation", head + head[33:] + good[len(head) :]
     yield (
-        "mode",
+        "rgb-extra-byte",
         f.SIGNATURE
         + f.chunk(b"IHDR", pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
         + good[33:],
@@ -53,7 +54,7 @@ def rejects():
     yield (
         "interlace",
         f.SIGNATURE
-        + f.chunk(b"IHDR", pack(">IIBBBBB", 1, 1, 8, 6, 0, 0, 1))
+        + f.chunk(b"IHDR", pack(">IIBBBBB", 1, 1, 8, 6, 0, 0, 2))
         + good[33:],
     )
     yield (
@@ -69,11 +70,19 @@ def rejects():
 def cases():
     refs = f.report()
     examples = (*f.examples(), f.difference())
+    by_name = {item[0]: item for item in examples}
     for task in PROGRAMS:
         for example, record in zip(
             examples, [*refs["images"], refs["overlap"]], strict=True
         ):
             name, data, w, h, times, hashes = example
+            if task == "png-disposal":
+                # Narrow interlaced updates differ in png 0.18.1. Use the
+                # equivalent ordinary image for the PNG layout policy.
+                plain = by_name[colors.plain_name(name)]
+                if plain[2:5] != (w, h, times):
+                    raise ValueError("mismatched frame layouts")
+                hashes = plain[5]
             for i, (time, digest, deadline) in enumerate(
                 zip(times, hashes, record["ends"], strict=True)
             ):

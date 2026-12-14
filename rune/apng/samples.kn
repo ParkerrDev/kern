@@ -1,0 +1,162 @@
+  proc png_format() {
+    depth = data[24];
+    color = data[25];
+    palette = 0;
+    palette_size = 0;
+    trns = 0;
+    alphas = 0;
+    if png_short(26) != 0 || data[28] > 1 { return 64; }
+    if color == 0 || color == 3 {
+      if depth != 1 && depth != 2 && depth != 4 && depth != 8 { return 64; }
+      pixel_bits = depth;
+      return 0;
+    }
+    if depth != 8 { return 64; }
+    if color == 2 { pixel_bits = 24; return 0; }
+    if color == 4 { pixel_bits = 16; return 0; }
+    if color == 6 { pixel_bits = 32; return 0; }
+    return 64;
+  }
+
+  proc png_palette(p, n) {
+    if palette != 0 || trns != 0 || color == 0 || color == 4 { return 64; }
+    if n < 3 || n > 768 || n % 3 != 0 { return 64; }
+    palette_size = n / 3;
+    if color == 3 && palette_size > shl(1, depth) { return 64; }
+    palette = p;
+    return 0;
+  }
+
+  proc png_transparent(p, n) {
+    if trns != 0 || color == 4 || color == 6 { return 64; }
+    if color == 0 {
+      if n != 2 || png_short(p) >= shl(1, depth) { return 64; }
+    }
+    if color == 2 {
+      if n != 6 || data[p] != 0 || data[p+2] != 0 || data[p+4] != 0 { return 64; }
+    }
+    if color == 3 {
+      if palette == 0 || n > palette_size { return 64; }
+      alphas = n;
+    }
+    trns = p;
+    return 0;
+  }
+
+  # Expand into the compressed buffer after checking the zlib checksum.
+  # It holds a full RGBA8 canvas. Index the palette only after range checks.
+  proc png_pixel(row, col, dst) {
+    if color == 6 {
+      store32(compressed, dst, load32(inflated, row + 4 * col));
+      return 0;
+    }
+    compressed[dst + 3] = 255;
+    if color == 2 {
+      let p = row + 3 * col;
+      copybytes(compressed, dst, inflated, p, 3);
+      if trns != 0 && inflated[p] == data[trns + 1] &&
+          inflated[p + 1] == data[trns + 3] && inflated[p + 2] == data[trns + 5] {
+        compressed[dst + 3] = 0;
+      }
+      return 0;
+    }
+    if color == 4 {
+      let p = row + 2 * col;
+      let gray = inflated[p];
+      store32(compressed, dst, gray * 65793 + inflated[p + 1] * 16777216);
+      return 0;
+    }
+    let at = col * depth;
+    let mask = shl(1, depth) - 1;
+    let value = bit(shr(inflated[row + at / 8], 8 - depth - at % 8), mask);
+    if color == 3 {
+      if value >= palette_size { return 64; }
+      copybytes(compressed, dst, data, palette + 3 * value, 3);
+      if value < alphas { compressed[dst + 3] = data[trns + value]; }
+    } else {
+      let gray = 255 * value / mask;
+      var alpha = 255;
+      if trns != 0 && value == data[trns + 1] { alpha = 0; }
+      store32(compressed, dst, gray * 65793 + alpha * 16777216);
+    }
+    return 0;
+  }
+
+  proc png_span(size_px, start, jump) {
+    if size_px <= start { return 0; }
+    return 1 + (size_px - 1 - start) / jump;
+  }
+
+  # Measure and decode using identical pass geometry. Each nonempty
+  # pass begins with an implicit all-zero previous scanline.
+  proc png_passes(w, h, decode) {
+    var pass = data[28];
+    let stop = 1 + 7 * pass;
+    var off = 0;
+    while pass < stop {
+      let cols = png_span(w, png_x[pass], png_dx[pass]);
+      let rows = png_span(h, png_y[pass], png_dy[pass]);
+      if cols > 0 && rows > 0 {
+        let stride = 1 + (cols * pixel_bits + 7) / 8;
+        let end = off + stride * rows;
+        if end > len(inflated) { return -1; }
+        if decode != 0 {
+          let first = off;
+          var y = png_y[pass];
+          while off < end {
+            if inflated[off] > 4 { return -1; }
+            png_row(off, stride, (pixel_bits + 7) / 8, first);
+            var col = 0;
+            while col < cols {
+              let x = png_x[pass] + col * png_dx[pass];
+              if png_pixel(off + 1, col, 4 * (y * w + x)) != 0 { return -1; }
+              col = col + 1;
+            }
+            off = off + stride;
+            y = y + png_dy[pass];
+          }
+        }
+        off = end;
+      }
+      pass = pass + 1;
+    }
+    return off;
+  }
+
+  # png 0.18.1 scatters interlaced subframes at the canvas pitch.
+  # image 0.25.10 reads that zero-initialized storage at the frame pitch.
+  # Emulate just the prefix it reads, without touching uninitialized gaps.
+  proc png_rows(w, h) {
+    let stride = 1 + 4 * w;
+    var gap = 0;
+    if trns == 0 && color != 4 && color != 6 { gap = 4278190080; }
+    var row = 0;
+    while row < h {
+      let dst = row * stride;
+      inflated[dst] = 0;
+      if rune_pitch() == 0 || data[28] == 0 || w == screen_w {
+        copybytes(inflated, dst + 1, compressed, 4 * row * w, 4 * w);
+      } else {
+        var col = 0;
+        while col < w {
+          let i = row * w + col;
+          let x = i % screen_w;
+          var rgba = gap;
+          if x < w { rgba = load32(compressed, 4 * (i / screen_w * w + x)); }
+          store32(inflated, dst + 1 + 4 * col, rgba);
+          col = col + 1;
+        }
+      }
+      row = row + 1;
+    }
+    return 0;
+  }
+
+  proc png_expand(w, h) {
+    let n = png_passes(w, h, 0);
+    if n < 1 || inflate(packed, n) != 0 { return 64; }
+    packed = 0;
+    if color == 6 && data[28] == 0 { return 0; }
+    if png_passes(w, h, 1) != n { return 64; }
+    return png_rows(w, h);
+  }

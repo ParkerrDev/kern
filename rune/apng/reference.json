@@ -130,6 +130,1170 @@
         0.037,
         0.056999999999999995
       ]
+    },
+    {
+      "name": "color-0-1-0-0",
+      "sha256": "b326a808e174bb4023d6a7e59084e1d6dad33f2070bb1ffea67ceb297cce9a28",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "ebd3510e98c32422d0d5e91f1d1ea606a42cd641a9cdfa083a90c5ed2a3344a0"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "76495d9a014491a4bbc77c333c2b088b58beb06639d9cecb08f263a79db5c2d2"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "76495d9a014491a4bbc77c333c2b088b58beb06639d9cecb08f263a79db5c2d2"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-0-1-0-1",
+      "sha256": "f971fe68764469f32a19fc3384d70e82b618f1fe9127ac7aba30066ffc26adaa",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "fb89b893a2c0f39f934cf982ebd105efa279d10cd4ee6443f2e8f8183f3b71d6"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "0d8fbd3f2b3a8bac0a582dd180ddb65cca0d0203a7bb0a505e40d82b3a0bd9cc"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "0d8fbd3f2b3a8bac0a582dd180ddb65cca0d0203a7bb0a505e40d82b3a0bd9cc"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-0-2-0-0",
+      "sha256": "ea57a74b0c08e0ff898cbb2fe5c97a77dc4b78878704c581c9bba91800a77e0e",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "9f021bd7091c6720a4f6ef5fc4afefa55258aa40ec32e892e96539e1ac1cc22b"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "b793083eb367b88a62cc03a87c7b9c79f5a5c0b1d6ff56df80b9770904f9be1d"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "b793083eb367b88a62cc03a87c7b9c79f5a5c0b1d6ff56df80b9770904f9be1d"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-0-2-0-1",
+      "sha256": "a93b03041369fa4894113fa389f438929698a401ac90a0391992d4ca3cc00046",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "820bef6c047dc94871d8eeeeb4c44972894ce22fcd96849957ead13d389781b5"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "68e34a918f3a33388798569388c81891ab15311d523cbd5fbc6fe7892e10609b"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "68e34a918f3a33388798569388c81891ab15311d523cbd5fbc6fe7892e10609b"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-0-4-0-0",
+      "sha256": "7bbc7116af033618ad23ffc14af5d69d5357f0de3a1af5c5cbdfa047b145239d",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "53f333a057d0e90626f737f86e2a310150197d689760be6424c10002f413a5df"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "21c103eaa14606d5158f30dee1943566951578d9dee0c01f7734363266f5c59c"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "61cc2b998a7b2b564d4aec8fcb4db9ced946c7b9aac1382c4a6914055aa6aac4"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-0-4-0-1",
+      "sha256": "0b64215a6d8a54e5f759c7e20698ef2d5623ab660e822ea357f7c0b8b60d819a",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "9969a2bee0daaa792537711510a44d8cf9ef0fc1d3d8b70159b0f494c374a46a"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "d7e321f500f429dbce9956be4e1fa0aed720f038aa028741002743c73628f94c"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "617eb5d97732dff465a60434098af95f6a9fdca794e3954a75968cd8d19a49f5"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-0-8-0-0",
+      "sha256": "e14a3db5e495b1619853138c39d2ec9a3df239f7bd2f428df7119d3d4ad64e04",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "a38a415fd0207299ebcaae3644e843285b1331a60a3ecf08c3208fd60ed2e9b7"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "ecf663a699678507f10f84e4109b434bd798130713b5a16f53e464b78f3ac3e2"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "fad208dbbcd5bd04ecfb3c6ef4351eab357c592fbb2ce1dedb15c64963c3cb14"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-0-8-0-1",
+      "sha256": "fd8643bb9ab140bf38d27f1fdea0ee5508c387ae31a983b51f897f2e3e049847",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "44608dab76bce8a91a7c44b92fea782e5d2fcb29e7293926ab1d24862ac90732"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "3f0076790becf2ac47bfca5d276029a737932ff51e2fa106874c373bd97287d7"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "7ba43dc0a58f1e0304a1f477501eb173ae87b6ee800ff2c2e8fd891191d965f7"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-2-8-0-0",
+      "sha256": "ac4fb5efc3db16450f18a70042193f3291a2ab7410e5a6de60226426289423e9",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "686ac36261c65c11f7b7d97dae70a7937d0876449b0e6b751a4e09fae6d4f98e"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "886c0474f15e15b2c59f59a77ee41f890130034763030420cc687f15dba1f16a"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "e0b6cc13fd4f0c9c5028501bc16e3bab1e091679125e27c94ab15cedd87f95a1"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-2-8-0-1",
+      "sha256": "e613d7fdd41e4f3c7b72d368ce682a7895f7d89b2df32b39676b5517f2c15c7e",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "16c4b4a4af932c96867b2e020a90bc9a48f5d8a91076d644ccc34cc7f36fbdab"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "46a1cc537223aa69c70ed4a7afbdc5f7b22e3cb86559bcdc2942f28ae3ac4c2b"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "53d7ea09989c54151aa2d149f37b4548ae9d795ca269a3eac5828a47bebdda19"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-3-1-0-0",
+      "sha256": "55acf9a508e603eec853d4ec72f6d58a9c4ec1688f65bbcba2f66f44a85ac182",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "61be6efe0c83191f052bb10c2a5fe7f960917f0aff2096c0eaf94e878f0e288b"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "2f0b8d2737b9ecfc8d352e596e92266c5f879aec10961073feb90fa83eeb1b87"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "2f0b8d2737b9ecfc8d352e596e92266c5f879aec10961073feb90fa83eeb1b87"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-3-1-0-1",
+      "sha256": "c4cc57c38ed72f0621847b4d891fbff7d8ee4e100886f08c51ec1aba214852c1",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "084885c5556b8a2c6a88068ce5342682dc05eb0a52464906475bfef65ac5483c"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "281a38b077ea5e403e5ab5ddcc169655e3ee9d8903aa5030200c3396002ab94e"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "281a38b077ea5e403e5ab5ddcc169655e3ee9d8903aa5030200c3396002ab94e"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-3-2-0-0",
+      "sha256": "4719cec4a6d70dfe40128d5300ddd95abc902d165f963bb126ca8a69ce8dbc4c",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "9c98afcc319d07b5a4778d42f2f31d401f0637004a15a72d2253f5132ff327d3"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "e2071c8be5355f323d5560048dc60c2ee2ef87a8558cee10041f3ecb16c8caed"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "e2071c8be5355f323d5560048dc60c2ee2ef87a8558cee10041f3ecb16c8caed"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-3-2-0-1",
+      "sha256": "8130e9c1d201159f094c329aa611ba7a56d6a524e27bed458cb21eb5251a0d4d",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "e5d2775cf478c7839c3fe9d075f3e9b6c130e6a1bd3249b845194f22c1936d21"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "da30a7626392529c002ab361ec09d03b6fcbc41fee2635e43f9a7c63276bb4c3"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "da30a7626392529c002ab361ec09d03b6fcbc41fee2635e43f9a7c63276bb4c3"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-3-4-0-0",
+      "sha256": "3778e86a50625b5fa9c83df7e51daae6d2e5add9365afcfc0fc9eaf9ad5f354c",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "bf0f7d76cce7b25b8aa6c2e53128eb7777959ef74d3903d2fc191d70875a47b9"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "195882b4206b1111c8672eaff274e71733e491d94243417f92d69504192fb462"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "f8b79d6d4f31315102bcb3411871657221394ed6dc9a8000f004ff26183a299e"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-3-4-0-1",
+      "sha256": "cb4771cf5c056e13853ae442ccfe8aba18e0825d9bd03ce6697a5c71e0a03e75",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "80e6ff33b6ac04c114957092d1dd98b63457edc37d703dc0c65ac61ca029ef90"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "12505dbfb8974c353344c80eaef91c01726dd0e13cdd25a356f9ea76f3cd4b76"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "457f8f65b062ad35d4b8e863f165eb37fb3ffa533e74a2eb648909c8b9075710"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-3-8-0-0",
+      "sha256": "663a421045925f23b77e0b810b19847eee6e802943b25fd6a5188556e9bbe4bd",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "9be390b40c17df79156eb4fd199a3a269b1f8a2c3c1dc9c02b2925aaeabd4df1"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "de8cd0e1b464cf18df5c684bcc4fcf2600b25848295e8e280641b2aeb8a93f88"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "4b50830ea1c2308aa0588f33d52c1eb824fd8ac9eb62d0d3bbca423df5d6b202"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-3-8-0-1",
+      "sha256": "449d35464c08044af6220674657c6221412cae116fd96da000b5d0bcced6dc22",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "07edd0a536ed38d6a18c77c373036cca43321eeff84226f0d87285bd8c5eb97d"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "eac8346112eb6908f07c3998201d05127ca77b9b2a08753520cdeb3bd0358ae6"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "bda47ff37d4359433c3eb5909ccf1294fcfc115cd341133f21357f092f676f7c"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-4-8-0-0",
+      "sha256": "a2775c4020970f9e330fb39c15130146ee9349c89c31185ebf3d1efcdbe1ddff",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "0f5ad4e4bf4f19e5c5d93048b7004239f459cf8347020aa8ee8f08ee4cc5a034"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "2a82b45e262155f8e1ba94abecfc22380c70d1e753ca4837e611bb65708d1c24"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "1edd9161a173f490ef5f18d144fa9ec2f2c8cc85a011e236ff021d0ee278a332"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-6-8-0-0",
+      "sha256": "c00cbe10fef99d918c51555baaa6bf030f91930d7fa63d1cfafbad5f185fbe04",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "8b3cfaac83320ed2609f31ec4bd4d23ee598e50931abbe5b6f1ef73056b76273"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "60286e04e4d40d29d4162110ad27e94c729c7bbd51b3b4f8f6c9b5e775f9baec"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "1ebc9d04c8b05e4d6274ed661064bac941ffa5c6c0dcc93f2a8d914de8d31659"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-0-1-1-0",
+      "sha256": "b48b125dd961d8b56d03eee38e2d6b8fa9aa98c27c1adc557099cde917f3e065",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "ebd3510e98c32422d0d5e91f1d1ea606a42cd641a9cdfa083a90c5ed2a3344a0"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "49aa279d88e3e6eeaf8b48797f4b329df557a38b8309c94d55a5af45e89730d7"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "58989089ac45baea007120efd13b18c31c69172c4e2301e47c08f867bb3dae7d"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-0-1-1-1",
+      "sha256": "0011f395ab6b7fe38a68742ab186fa25bb2694aa4e2c62e9dc0e2972c6d67caa",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "fb89b893a2c0f39f934cf982ebd105efa279d10cd4ee6443f2e8f8183f3b71d6"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "259680fc411c16e0e25f74b0eac4de71514002670d07923eb5eb6e9ec939f55e"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "1bf93f0bcbac9bdc833ed44b2d61d79a519a628380f7c9ae6565ac86b2fede51"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-0-2-1-0",
+      "sha256": "c39f67cbdbea51cde856cc7ba9c893a6a25c0478f7600e353657021debc51e50",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "9f021bd7091c6720a4f6ef5fc4afefa55258aa40ec32e892e96539e1ac1cc22b"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "ff62aab1d3887d5e641658a7293ceb479801c3fbf93b3d102b71afd745d3e3e9"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "3b26cc5d5185fac9bffc176dcee590bef9c6c7051ab7f71eff2a63f96d7ff3e0"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-0-2-1-1",
+      "sha256": "3c001bf28b0b4c2de096d7352e5133455449c19333f01073578f2b2ae175bbf3",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "820bef6c047dc94871d8eeeeb4c44972894ce22fcd96849957ead13d389781b5"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "f401db82b9435b0ba4e1f859e9fbf829778eaa91c02c45e24bab307fd2adcae2"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "1b7f68d2ffa7e6ea9cf8fba1fe6de08886be86f5ebb26e158f4bebd19a26362c"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-0-4-1-0",
+      "sha256": "ca8e2bdd9ee46ff5904613142e3734616b42b96ccfa40a11666defb83d10b541",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "53f333a057d0e90626f737f86e2a310150197d689760be6424c10002f413a5df"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "27eaddc6903ec6f2edf4ed45d69575f55e37bf9595bb91c30fa9f99431d35c0b"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "d38ef1cd1b654dc33c4c18ca4579e582a60072e5cde2f3e6dc8175b4e49f88a0"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-0-4-1-1",
+      "sha256": "02d0b523696268d5876af03e3e90382d104802144ac7cb7401fa4721c3813827",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "9969a2bee0daaa792537711510a44d8cf9ef0fc1d3d8b70159b0f494c374a46a"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "bbc94025eaa63e8932047ad711c86d277246347ed6862789c8c47cfcced0730f"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "70d8c969c6ad543890f112b10002a1c36f48b7271921de9a5cfd20753a61b078"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-0-8-1-0",
+      "sha256": "41fcfea7ab25141c9da705d0705bf35ca80fbb1c32cb3746e7ee65fd25118305",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "a38a415fd0207299ebcaae3644e843285b1331a60a3ecf08c3208fd60ed2e9b7"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "9767d005458cede1433e06f9291f2ad0fc4c35a591f37529dd9a195993df0bbf"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "27e6238a507fe1c584516ae1f376310d7cccc7944b025b8c8255d25fe5b1e7bb"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-0-8-1-1",
+      "sha256": "5f50383230e5555ef034a7ec3c983a841bb6ce6edfafa3a3638f86b2d97e0ff7",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "44608dab76bce8a91a7c44b92fea782e5d2fcb29e7293926ab1d24862ac90732"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "19e8a39c80b4e5efdf1413f3f7a7bdea60f1404aefa46bbb0c79ff7627ae0395"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "40c508b8082e8f52d9ed35481416d6d6e04193fe41057d491cd02466ec891117"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-2-8-1-0",
+      "sha256": "5eb4db81210d222627b35e88134c771c0a7ebcfcb2a2b5d294d85af3967249ce",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "686ac36261c65c11f7b7d97dae70a7937d0876449b0e6b751a4e09fae6d4f98e"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "8e672e31c9b0bf1acc83ad20c10fa886ec75cac2e8951fc686c7f101b7469d0c"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "257b99481af9321073f251bf3ad9549228901e0e7e9d4bec99852d23ab3561b3"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-2-8-1-1",
+      "sha256": "e7f4c9a582040bf6c6467583e4b8d5abdf75a91a2c006df96e1b3b935fa85067",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "16c4b4a4af932c96867b2e020a90bc9a48f5d8a91076d644ccc34cc7f36fbdab"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "e7dce27aabe3e8fd4539a01af48ac646bb20b8779972c8023a3d5b882ae508ab"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "f2a6bd45ee8d957d629f562daee90f870c97ce61b32c924874784d40a97a16fa"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-3-1-1-0",
+      "sha256": "5a715b846526991f7475927e8f82a9fe0b23451d30b1a5ca91851eb54036d6cc",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "61be6efe0c83191f052bb10c2a5fe7f960917f0aff2096c0eaf94e878f0e288b"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "0f454285fb2c7e3676a7c5ee9faadf85286a16ef5f04b681dd9c58523ef53c60"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "03a4151dd8294498baf7b9473ec4a3ec1f055154721ae7333e01e570314652bb"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-3-1-1-1",
+      "sha256": "186f55736a8ff909305ab499d6e5f20cbd46565eed578a4c46a2c2e0fc3fc38f",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "084885c5556b8a2c6a88068ce5342682dc05eb0a52464906475bfef65ac5483c"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "dff24647b320d3c785b7719770e8435b23c401a8553c837961ccfaf9c1099cd6"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "09b335b2c46daa471b9f66689be647ba96890d1dd641ad5bb6cd4546fbbbbab2"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-3-2-1-0",
+      "sha256": "226b39d1cd7e3f2d368d341ecfa73c45ce55dda390d1e72818dc5a8efb7e64ca",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "9c98afcc319d07b5a4778d42f2f31d401f0637004a15a72d2253f5132ff327d3"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "91c07d0e3bda62857fe96689778719dd07e1d31aa88439769c680da78bfbb88b"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "73c602ab4db41945fd79cac492879401719b7a18d18c86bd685a2e9dc8655a7d"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-3-2-1-1",
+      "sha256": "c1473fe99b66decce0f9f861a307fb075e561731f20e898e2b6304e449672103",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "e5d2775cf478c7839c3fe9d075f3e9b6c130e6a1bd3249b845194f22c1936d21"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "656761dc4b5d6edd96a6f99c8ea24ea38202e66ec391139aaddb1fc14a698e4f"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "a91c272e35f0e29dfec71c29649b8f9c6d359769782cdc2f0a904637a50ce065"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-3-4-1-0",
+      "sha256": "ad193f365984e244a78cb054d55cc9c94c80868b90c2263fbad13de334cd903c",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "bf0f7d76cce7b25b8aa6c2e53128eb7777959ef74d3903d2fc191d70875a47b9"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "a9cdf6fe8c1330a415f9ecdc1102ea207cb6e30379b5674ec81cff17740586f9"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "559ea7b9e2a03481555c330c68734bb0feda85abd87136e2668239ecdc89de99"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-3-4-1-1",
+      "sha256": "34d1646905ff46cfb4fab06ace777101a63dc5cc043149fcb787f75bc801cae2",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "80e6ff33b6ac04c114957092d1dd98b63457edc37d703dc0c65ac61ca029ef90"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "a8a52ee39db42230c113db8077911e812183bc8b62d65cd9fce9b0c23da4ecff"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "dbd6391bebd42dcf69f071c290754bc2e87c23a6aac39a873dc2604077752c10"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-3-8-1-0",
+      "sha256": "60d2ccde798a607aaeba045633418692a016af84954854a71a1208b2d084a6fc",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "9be390b40c17df79156eb4fd199a3a269b1f8a2c3c1dc9c02b2925aaeabd4df1"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "87e656f71056d8f0223fdda5183084a730114f6b5785ce3edddd6f09faa014a3"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "35659f303fda6980e548a736cda1449c31f499ff07fe49bcd05843af50a2c5ff"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-3-8-1-1",
+      "sha256": "a3cfabc237fe6dca4a937b7d2c79c3c1895ebc704fcb89af2945c0dff7fa1f07",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "07edd0a536ed38d6a18c77c373036cca43321eeff84226f0d87285bd8c5eb97d"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "6c04d07ffd91278752e4c4302eac2940f9a099e67312063254167c5ba155cc1e"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "b874bc29824b90bfbecef46d143fbeba57531a83d376fd0b84cdeafc3ed06a74"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-4-8-1-0",
+      "sha256": "76a7101d4d532697c8413d3ccb11c7c456872b1e209a2e42fd68fd4a0c7890ff",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "0f5ad4e4bf4f19e5c5d93048b7004239f459cf8347020aa8ee8f08ee4cc5a034"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "775f49992619dc705ea611580905fe3f2f31c94e27efa6a240ddf19aed16995b"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "4258a9e6581f49d506241eca3b8f9705347f577322271f0975baaa1dbf4dc54f"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "color-6-8-1-0",
+      "sha256": "bcc9d4efdcb589434d04df2bd9e745bc5a64be8d257d4f36107faa4f5bd9de74",
+      "width": 17,
+      "height": 15,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "8b3cfaac83320ed2609f31ec4bd4d23ee598e50931abbe5b6f1ef73056b76273"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "b1fea69c9e904fd0ca34807a3bfde9e70d31ddd1b56e982062342234db602549"
+        },
+        {
+          "start": 0.2,
+          "inside": 0.25,
+          "rgba_sha256": "5f04d3684325e0b8f163f256fbfb78850df9c5aecefa73679ef799ba1e254d0a"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2,
+        0.30000000000000004
+      ]
+    },
+    {
+      "name": "one-pass",
+      "sha256": "0a21d0d2bf82d03f92c3894c3814917dcc1d15319d5933b0be0e1f3d96dfe892",
+      "width": 1,
+      "height": 1,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "6d6789d2ced1a5589799571e24b48cf7947aeb3f208c2f8c1d3d91b0cec19e5a"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "fc95a6abeecc9f0ccce6e05a10bfdc23cfc833808bd49462269935478ba2c342"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2
+      ]
+    },
+    {
+      "name": "packed-poster",
+      "sha256": "c54534f2e9d5b04cda68a6a6dccbef37b2ad4ac91fd3bb40b40f84e5f1680ece",
+      "width": 13,
+      "height": 9,
+      "frames": [
+        {
+          "start": 0.0,
+          "inside": 0.05,
+          "rgba_sha256": "a184d9cd3ba5bdab75848a486729d638abb28c92e1648102d4b7f5c8f12b58eb"
+        },
+        {
+          "start": 0.1,
+          "inside": 0.15000000000000002,
+          "rgba_sha256": "a7528c9685244dff99159164356fbfcfa4c8f9352c242ebb007580cbf918629b"
+        }
+      ],
+      "ends": [
+        0.1,
+        0.2
+      ]
     }
   ],
   "overlap": {

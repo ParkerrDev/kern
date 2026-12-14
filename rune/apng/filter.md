@@ -6,7 +6,7 @@
 if apng_draw(n, x, y, w, h, blend, dispose, remaining) != 0 { return 64; }
 ```
 
-The canvas uses straight alpha and row-major RGBA bytes. Each side may be 1 to 2,048 pixels. The frame must fit inside it. The first `n` bytes of `inflated` contain exactly `h` rows. A row starts with a PNG filter byte (0 to 4) followed by `4 * w` bytes. Filtering operates in place, using only this frame's reconstructed rows. An invalid shape, length, filter or operation returns 64 before modifying the canvas. The caller handles file validation, decompression and cumulative work limits.
+The canvas uses straight alpha and row-major RGBA bytes. Each side may be 1 to 2,048 pixels. The frame must fit inside it. The first `n` bytes of `inflated` contain exactly `h` rows. A row starts with a PNG filter byte (0 to 4) followed by `4 * w` bytes. The [sample decoder](samples.kn) shares the inverse filter for packed rows and supplies expanded RGBA8 rows with filter zero for compositing. Filtering operates in place, using only this frame's reconstructed rows. An invalid shape, length, filter or operation returns 64 before modifying the canvas. The caller handles file validation, decompression and cumulative work limits.
 
 With `remaining = 0`, the result is the frame to display. Blend 0 replaces the rectangle, including RGB values under zero alpha. Blend 1 applies source over with the binary32 operation order and byte truncation used by Rune's image 0.25.10 dependency. For earlier frames, pass the positive distance to the selected frame. Disposal 0 keeps the draw, 1 clears the rectangle and 2 leaves the incoming canvas unchanged.
 

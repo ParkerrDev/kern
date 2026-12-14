@@ -44,6 +44,18 @@ SUITES = {
 }
 
 
+# The published six-platform receipts predate palette and Adam7 support.
+# Bind that revision to the exact released inputs, including both generated
+# task sources. All later reports must match the current source and corpus.
+APNG_RGBA8 = "d04e57e7d5b6e7339d551117132c4024ceccd4ea"
+RGBA8_INPUTS = {
+    "apng.json": "a67e195d1b940b6b625e39ef0ed2080760cd265b10dd88c432eca97e3f55098e",
+    "apng.kn": "98c88f87a6cf888435377084537c22a82ffa9d5645d4b966b20e6a50d0e42821",
+    "png-disposal.kn": "b7f0ec472ab170ba35f953d4a991837f49d44a88b1554d0799b7e834429fa8e7",
+    "replay_apng.py": "99e123a5cd9efa3f09a64d0c83b191406a0b40bbecc3bcac4e58ea463333cd0f",
+}
+
+
 def shared(suite):
     names, _, generate, filename = SUITES[suite]
     code = sources()
@@ -81,12 +93,16 @@ def verify(report, files, *, suite="animated"):
     rows = bundle.receipts(report, REVISION)
     common, inputs, programs = shared(suite)
     stats = SUITES[suite][1]
-    if any(files[name] != data for name, data in common.items()):
+    expected = {name: bundle.digest(data) for name, data in common.items()}
+    if suite == "apng" and report["revision"] == APNG_RGBA8:
+        expected.update(RGBA8_INPUTS)
+        stats = dict(timelines=0, samples=0, draws=34, pixels=1480, rejected=58)
+    if any(bundle.digest(files[name]) != value for name, value in expected.items()):
         raise ValueError("changed replay, corpus or source")
     names = set(common)
     modules = {}
     for target, (cpu, system) in TARGETS.items():
-        hashes = {name: bundle.digest(common[name]) for name in inputs}
+        hashes = {name: expected[name] for name in inputs}
         for name in programs:
             exe = name + (".exe" if system == "windows" else "")
             path = f"{target}/{exe}"

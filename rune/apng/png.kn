@@ -61,8 +61,7 @@
     if w * h > pixel_budget { return 64; }
     pixel_budget = pixel_budget - w * h;
     let n = h * (4 * w + 1);
-    if inflate(packed, n) != 0 { return 64; }
-    packed = 0;
+    if png_expand(w, h) != 0 { return 64; }
     if control == 0 || frame > wanted {
       return apng_draw(n, x, y, w, h, blend, 2, 1);
     }
@@ -76,14 +75,12 @@
     screen_w = png_word(16);
     screen_h = png_word(20);
     if screen_w < 1 || screen_w > 2048 || screen_h < 1 || screen_h > 2048 { return 64; }
-    if data[24] != 8 || data[25] != 6 || png_short(26) != 0 || data[28] != 0 { return 64; }
-    return 0;
+    return png_format();
   }
 
   proc render_png(wanted) {
     var pos = 33;
     var declared = 0;
-    var palette = 0;
     var control = 0;
     var accepts_fd = 0;
     var count = 0;
@@ -114,6 +111,7 @@
         seq = seq + 1;
       }
       if kind == 1413563465 {  # IDAT
+        if color == 3 && palette == 0 { return 64; }
         if declared == 0 || idat == 2 || append_png(p, n) != 0 { return 64; }
         idat = 1;
       }
@@ -127,11 +125,12 @@
         return draw_png(control, count - 1, wanted);
       }
       if kind == 1163152464 {  # PLTE
-        if palette != 0 || idat != 0 || n < 3 || n > 768 || n % 3 != 0 { return 64; }
-        palette = 1;
+        if idat != 0 || png_palette(p, n) != 0 { return 64; }
+      }
+      if kind == 1397641844 {  # tRNS
+        if idat != 0 || png_transparent(p, n) != 0 { return 64; }
       }
       if bit(kind, 32) == 0 && kind != 1413563465 && kind != 1163152464 { return 64; }
-      if kind == 1397641844 { return 64; }
       var j = 0;
       while j < 4 {
         let c = bit(data[pos + 4 + j], 223);

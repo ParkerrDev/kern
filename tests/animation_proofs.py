@@ -1,5 +1,6 @@
 """Replay the frame search, disposal and blending proofs, checking their assumptions."""
 
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -32,6 +33,22 @@ def reject_variants(work, model, changes):
         ):
             raise AssertionError((old, result.stdout, result.stderr))
     print(len(changes), f"faulty {model} models rejected")
+
+
+def check_pass_tables():
+    model = (ROOT / "proofs/Adam7.lean").read_text()
+    source = (ROOT / "rune/apng/passes.kn").read_text()
+    rows = []
+    for name in ("x", "y", "dx", "dy"):
+        values, = re.findall(rf"^list png_{name} +\{{([ 0-9]+)\}}$", source, re.M)
+        rows.append(tuple(map(int, values.split())))
+    actual = list(zip(*rows, strict=True))
+    body = model.split("def passes : List Pass :=", 1)[1].split("def span", 1)[0]
+    tuples = re.findall(r"\((\d+), (\d+), (\d+), (\d+)\)", body)
+    expected = [(0, 0, 1, 1), *(tuple(map(int, row)) for row in tuples)]
+    if len(actual) != 8 or actual != expected:
+        raise AssertionError("Kern scanline layout differs from the Lean model")
+    print("matched ordinary and seven Adam7 pass layouts")
 
 
 def reject_disposal(work):
@@ -72,5 +89,19 @@ if __name__ == "__main__":
                 "": "weighted",
             },
         )
+        check_pass_tables()
+        replay_model(
+            work,
+            "Adam7",
+            {
+                STANDARD: "loopBounds axis packedByte",
+                "propext": "geometry",
+                "propext, Quot.sound": "uniqueIndex coverage monoSpan sizeBound inflatedBound pitchBound",
+            },
+        )
+        reject_variants(work, "Adam7", [
+            ("a + i * s < n", "a + i * s ≤ n"),
+            ("(cols * depth + 7) / 8", "(cols * depth + 6) / 8"),
+        ])
         reject_disposal(work)
         reject_variants(work, "Webp", [("v + 127) / 255", "v + 126) / 255")])

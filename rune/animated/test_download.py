@@ -63,6 +63,11 @@ class ApngDownload(Download):
     name = "apng"
     programs = PNG_PROGRAMS
 
+    def test_new_revision_requires_current_decoder(self):
+        report = dict(self.report, revision="1" * 40)
+        with self.assertRaisesRegex(ValueError, "changed replay"):
+            verify(report, self.files, suite=self.name)
+
 
 class WebpDownload(Download):
     name = "webp"

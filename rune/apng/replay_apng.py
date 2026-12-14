@@ -14,7 +14,7 @@ else:
 
 HERE = Path(__file__).resolve().parent
 PROGRAMS = ("apng", "png-disposal")
-STATS = {"timelines": 0, "samples": 0, "draws": 34, "pixels": 1480, "rejected": 58}
+STATS = {"timelines": 0, "samples": 0, "draws": 282, "pixels": 63152, "rejected": 124}
 
 
 def replay(root, qemu=False):

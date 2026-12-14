@@ -1,4 +1,4 @@
-"""Original RGBA8 APNG fixtures with portable, bit-exact input bytes."""
+"""Original APNG fixtures with portable, bit-exact input bytes."""
 
 import json
 from hashlib import sha256
@@ -147,6 +147,10 @@ def containers():
             poster=raster(3, RED * 6),
         ),
     )
+
+    from rune.apng import colors
+
+    yield from colors.containers()
 
 
 def overlap():
