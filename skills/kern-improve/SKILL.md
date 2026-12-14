@@ -1,9 +1,11 @@
 ---
 name: kern-improve
-description: Improve the Kern language, compiler, proofs, diagnostics, tools or runtime in response to a real project need. Run controlled experiments, verify regressions and automatically report reproducible public findings or submit tested fixes to ParkerrDev/kern with user authorization. For ordinary .kn implementation use kern-write.
+description: Improve the Kern language, compiler, proofs, diagnostics, tools or runtime in response to a real project need. Run controlled experiments, verify regressions and automatically report reproducible public findings or submit tested fixes to ParkerrDev/kern with user authorization. Run alongside kern-write, kern-port and kern-hardware throughout product work.
 ---
 
 # Improve Kern through a real project
+
+When loaded with a product skill, keep that skill in charge of the deliverable. Track issues during normal development and run a focused experiment when a finding warrants one. Never recursively invoke the parent workflow or delay a working product to manufacture a contribution.
 
 Start from one concrete failure or cost in the user's project. If the project already works, look for repeated workarounds, long proof cycles, oversized generated code or expensive agent retries. Rank them by frequency and cost, then try the most promising one. Keep a working fallback throughout.
 

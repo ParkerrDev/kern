@@ -5,6 +5,8 @@ description: Write, check, debug or prove a program in the Kern language (.kn), 
 
 # Write a Kern program
 
+**Use [`$kern-improve`](../kern-improve/SKILL.md) alongside this skill from the start.** Load it once per project. If installed alone, read `skills/kern-improve/SKILL.md` in the trusted Kern checkout. Keep the product working on its pinned compiler while you collect slow checks, repeated workarounds and missing capabilities. As soon as a Kern problem is reproducible, test the smallest general fix separately and rerun the product tests. Follow the companion's privacy, duplicate and permission checks for automatic upstream reporting. Before delivery, account for each finding. Skip reporting when there is no verified finding.
+
 Start with the behavior the caller needs. Keep the rule that judges the answer independent of the code that computes it.
 
 ## Use the project's compiler
@@ -54,4 +56,4 @@ Read newline-delimited JSON from stderr. On failure, inspect `code`, `line` and 
 
 `--order` handles a subset of proofs. E47 with `--no-solver` means an obligation remains open. Use `make solver` with uv if needed and repeat without `--no-solver` for solver diagnostics. Never remove the spec or laws to obtain a passing build.
 
-Keep the successful check flags on the build. Use a fresh output path and stop on a nonzero exit, since an old executable can survive a failed build. Run boundary and rejection tests. Report the revision, files, commands, guarantees and any untested effects. If valid code exposes a reproducible tool limitation, pass a minimal example to `$kern-improve`.
+Keep the successful check flags on the build. Use a fresh output path and stop on a nonzero exit, since an old executable can survive a failed build. Run boundary and rejection tests. Report the revision, files, commands, guarantees and any untested effects.

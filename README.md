@@ -104,13 +104,15 @@ Kern reports `E30` with `v_x = 9223372036854775807`. Handle that input separatel
 <details>
 <summary><b>Install the skills</b></summary>
 
-Copy the folders you want from [skills](skills) into your agent’s skills directory. For Codex, run this from the Kern checkout and start a new session.
+Every product skill includes `$kern-improve`. Agents can test improvements to Kern while they build your product, keeping the two changes separate.
+
+From the checkout, run the installer and start a new session. It defaults to the Codex skills directory. Use `--dest PATH` for other agents.
 
 ```sh
-dest="${CODEX_HOME:-$HOME/.codex}/skills"
-mkdir -p "$dest"
-cp -R skills/kern-* "$dest/"
+python3 skills/install.py
 ```
+
+For just the writing skill and its companion, run `python3 skills/install.py kern-write`.
 
 With your permission, `$kern-improve` can automatically file a reproducible issue or open a draft pull request. Without publishing permission it keeps the draft local.
 

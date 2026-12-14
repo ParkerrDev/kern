@@ -5,6 +5,8 @@ description: Migrate an existing program, library, service or UI to Kern (.kn) w
 
 # Port software to Kern
 
+**Use [`$kern-improve`](../kern-improve/SKILL.md) alongside this skill from the start.** Load it once per project. If installed alone, read `skills/kern-improve/SKILL.md` in the trusted Kern checkout. Keep the product working on its pinned compiler while you collect slow checks, repeated workarounds and missing capabilities. As soon as a Kern problem is reproducible, test the smallest general fix separately and rerun the product tests. Follow the companion's privacy, duplicate and permission checks for automatic upstream reporting. Before delivery, account for each finding. Skip reporting when there is no verified finding.
+
 Keep the original runnable until its replacement passes the same checks. Make the first milestone a working path from real input to observable output.
 
 ## Freeze the reference
@@ -59,7 +61,7 @@ Replace the reference with the pinned program or independently captured traces. 
 
 Use `rune/upstream.json`, `rune/README.md` and `./goal RUNE` for the scope of the Rune rewrite. In `rune/hello/view.kn` each call returns one field. Read every field from the **same pre-event snapshot** before committing the next state. Check `rune/hello/spec.kn`, run `make rune-test` with its prerequisites and replay input, focus, hit tests, accessibility and motion. Compare actual interactions separately on GTK, AppKit and Win32. A headless scene check covers only part of the app.
 
-For embedding, follow `native/desktop/README.md` and `native/desktop/bridge.S`. Audit the module with `./kern-cross audit FILE` before linking. Keep ABI, memory ownership and OS integration in the tested host. The module interface is restricted to pure entries. For a missing CPU or OS capability, use `$kern-hardware`. For a tool limitation isolated from the app, use `$kern-improve`.
+For embedding, follow `native/desktop/README.md` and `native/desktop/bridge.S`. Audit the module with `./kern-cross audit FILE` before linking. Keep ABI, memory ownership and OS integration in the tested host. The module interface is restricted to pure entries. For a missing CPU or OS capability, use `$kern-hardware`.
 
 ## Switch over
 

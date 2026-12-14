@@ -5,6 +5,8 @@ description: Add or validate CPU, instruction set, ABI, operating system, compil
 
 # Bring Kern to a new target
 
+**Use [`$kern-improve`](../kern-improve/SKILL.md) alongside this skill from the start.** Load it once per project. If installed alone, read `skills/kern-improve/SKILL.md` in the trusted Kern checkout. Keep the product working on its pinned compiler while you collect slow checks, repeated workarounds and missing capabilities. As soon as a Kern problem is reproducible, test the smallest general fix separately and rerun the product tests. Follow the companion's privacy, duplicate and permission checks for automatic upstream reporting. Before delivery, account for each finding. Skip reporting when there is no verified finding.
+
 Define the support claim first. State the compiler host, output architecture, required CPU features, OS, ABI, executable format, runtime features and device available for testing. A compiler that emits an image, a working application and a compiler running on that device are separate milestones.
 
 Use a trusted checkout of `https://github.com/ParkerrDev/kern.git`. Record `git rev-parse HEAD` and `git status --short`. Compare the requested target with `./goal PORTS`, `./goal NATIVE`, the Makefile and `.github/workflows/` at that revision. For an older project pin, reproduce there and develop upstream changes separately on current `master`.
@@ -48,4 +50,4 @@ test "$(qemu-aarch64-static "$d/aarch64" -1)" = -1
 
 Run the relevant controls with their documented prerequisites. Use `make solver` for Z3, `make cross-test` for Linux, `make raw-ports-test` and `make machine-proof` for modeled instructions, `make desktop-test` for format and bridge checks, and `python3 -B -m bench.desktop --build-only` for a replay bundle. Extend `tests/targets.py` and the matching workflow when adding a real target.
 
-Test input extremes, bad arity, traps, corrupted artifacts and the portable result on both old and new targets. Keep the original test oracle independent. Record source revision, tool versions, precise CPU and OS, artifact hashes and replay results. Label each result as built, inspected, emulated or run on hardware. A checksum covers integrity, and a source proof covers its stated model. Neither proves that the emitter or device implements that model. Publish only the support level demonstrated. Use `$kern-improve` for a reproducible upstream fix or missing capability.
+Test input extremes, bad arity, traps, corrupted artifacts and the portable result on both old and new targets. Keep the original test oracle independent. Record source revision, tool versions, precise CPU and OS, artifact hashes and replay results. Label each result as built, inspected, emulated or run on hardware. A checksum covers integrity, and a source proof covers its stated model. Neither proves that the emitter or device implements that model. Publish only the support level demonstrated.

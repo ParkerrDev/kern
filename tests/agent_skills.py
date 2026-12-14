@@ -7,6 +7,7 @@ import re
 import runpy
 import subprocess
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -22,6 +23,15 @@ URL = "https://github.com/ParkerrDev/kern/issues/7"
 
 
 class Examples(unittest.TestCase):
+    def test_product_skill_includes_improvement(self):
+        for skill in ("kern-write", "kern-port", "kern-hardware"):
+            with self.subTest(skill=skill), tempfile.TemporaryDirectory() as dest:
+                subprocess.run([sys.executable, SKILLS/"install.py", "--dest", dest, skill],
+                               check=True, capture_output=True)
+                self.assertEqual({p.name for p in Path(dest).iterdir()}, {skill, "kern-improve"})
+                self.assertIn("../kern-improve/SKILL.md", (Path(dest)/skill/"SKILL.md").read_text())
+                self.assertEqual((Path(dest)/"kern-improve/scripts/report.py").read_bytes(), REPORT.read_bytes())
+
     def test_programs(self):
         for name in ("kern-write", "kern-port", "kern-hardware", "kern-improve"):
             with self.subTest(skill=name):
