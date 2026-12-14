@@ -1,0 +1,88 @@
+layout ListView { count:i64, gap:i64, leading:i64, trailing:i64, viewport:i64, offset:i64, pinned:i64, extra:i64 }
+layout Row { height:i64 }
+layout Window { camera:i64, first:i64, stop:i64, mount:i64, end:i64, before:i64, after:i64, total:i64 }
+task {
+  buf view: ListView[1];
+  buf rows: Row[262144];
+  buf window: Window[1];
+  words starts[262145];
+
+  proc index_rows(n,gap) {
+    if n < 0 || n > len(rows) || gap < 0 || gap > 2147483647 { fail("invalid list"); }
+    var i = 0;
+    starts[0] = 0;
+    while i < n {
+      let h = rows[i].height;
+      if h < 0 || h > 2147483647 { fail("invalid row"); }
+      var next = starts[i] + h;
+      if i+1 < n { next = next + gap; }
+      starts[i+1] = next;
+      i = i + 1;
+    }
+    return 0;
+  }
+
+  proc boundary(n,edge,leading,camera,viewport,extra) {
+    var low = 0;
+    var high = n;
+    while low < high {
+      let mid = (low + high) / 2;
+      var position = leading + starts[mid];
+      if edge == 0 { position = position + rows[mid].height; }
+      if virtual_skip(edge,position,camera,viewport,extra) == 1 {
+        low = mid + 1;
+      } else { high = mid; }
+    }
+    return low;
+  }
+
+  proc select_window(n,leading,trailing,viewport,offset,pinned,extra) {
+    if leading < 0 || leading > 2147483647 || trailing < 0 ||
+       trailing > 2147483647 || extra < 0 || extra > 32 { fail("invalid padding"); }
+    let total = starts[n];
+    let camera = virtual_camera(leading+total+trailing,viewport,offset,pinned);
+    if camera < 0 { fail("invalid viewport"); }
+    let first = boundary(n,0,leading,camera,viewport,0);
+    let stop = boundary(n,1,leading,camera,viewport,0);
+    let mount = boundary(n,0,leading,camera,viewport,extra);
+    let end = boundary(n,1,leading,camera,viewport,extra);
+    var after = total - starts[mount];
+    if end > mount { after = total - (starts[end-1] + rows[end-1].height); }
+    window[0].camera = camera;
+    window[0].first = first;
+    window[0].stop = stop;
+    window[0].mount = mount;
+    window[0].end = end;
+    window[0].before = starts[mount];
+    window[0].after = after;
+    window[0].total = total;
+    return 0;
+  }
+
+  proc main() {
+    var count = 0;
+    while count < 65536 {
+      var pos = read(0,view,0,ListView.size);
+      if pos == 0 { return 0; }
+      while pos < ListView.size {
+        let got = read(0,view,pos,ListView.size-pos);
+        if got == 0 { fail("short viewport"); }
+        pos = pos + got;
+      }
+      let n = view[0].count;
+      if n < 0 || n > len(rows) { fail("invalid row count"); }
+      pos = 0;
+      while pos < n*Row.size {
+        let got = read(0,rows,pos,n*Row.size-pos);
+        if got == 0 { fail("short row"); }
+        pos = pos + got;
+      }
+      index_rows(n,view[0].gap);
+      select_window(n,view[0].leading,view[0].trailing,view[0].viewport,
+                    view[0].offset,view[0].pinned,view[0].extra);
+      write(1,window,0,Window.size);
+      count = count + 1;
+    }
+    return read(0,view,0,1);
+  }
+}

@@ -1,0 +1,18 @@
+law clamp_offset(h,v,x,p) = {
+  let r = main(0,h,v,x,p,0);
+  if min(h,p)<0 || h>2251799813685247 || v<1 || v>2147483647 || p>1 { r == -1 }
+  else {
+    let limit = max(0,h-v);
+    0<=r<=limit && (r==limit || (p==0 && (r==x || (r==0 && x<0)))) &&
+    (r<=x || p==1 || r==0)
+  }
+}
+law edges(k,y,c,v,q) = {
+  let r = main(1,k,y,c,v,q);
+  if min(k,q)<0 || k>1 || q>32 || min(y,c)<0 || max(y,c)>2251799813685247 ||
+     v<1 || v>2147483647 { r == -1 }
+  else {
+    if k==0 { r == int(4*y+q*v<=4*c) }
+    else { r == int(4*y<4*(c+v)+q*v) }
+  }
+}

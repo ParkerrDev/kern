@@ -1,0 +1,16 @@
+# Extent includes both pads. A pinned list tracks its new end.
+fn virtual_camera(extent,view,offset,pinned) =
+  if 0 <= extent <= 2251799813685247 && 1 <= view <= 2147483647 && 0 <= pinned <= 1 {
+    let last = max(0,extent-view);
+    if pinned == 1 { last } else { clamp(offset,0,last) }
+  } else { -1 }
+
+# Return 1 for a row before the partition point. Compare in quarter units
+# so even a one-unit viewport can request a fractional overscan.
+fn virtual_skip(edge,position,camera,view,extra) =
+  if 0 <= edge <= 1 && 0 <= position <= 2251799813685247 &&
+     0 <= camera <= 2251799813685247 && 1 <= view <= 2147483647 && 0 <= extra <= 32 {
+    let distance = 4*(position-camera);
+    if edge == 0 { int(distance <= -view*extra) }
+    else { int(distance < view*(4+extra)) }
+  } else { -1 }
