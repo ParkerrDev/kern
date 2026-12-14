@@ -127,8 +127,9 @@
 .equ T_CHILDMETA,401
 .equ T_SUMJOBS,402
 .equ T_PIPEPOOL,403
-.equ T_GLOBAL,404
-.equ T_RECORD,405
+.equ T_WRITEBATCH,404
+.equ T_GLOBAL,405
+.equ T_RECORD,406
 .equ UWORD,2
 .equ F32,3
 .equ F64,4
@@ -343,6 +344,7 @@ keywords:
     keyword T_WRAP_SUB,wrap_sub
     keyword T_WRAP_SUM64,wrap_sum64
     keyword T_WRITE,write
+    keyword T_WRITEBATCH,writebatch
     .byte 0
 .Lkeys_x:
 .Lkeys_y:
@@ -714,7 +716,11 @@ task_parse:
     call next
     cmp qword ptr [tok],0
     jne task_syntax
-    mov rax,[pool_seen]
+    cmp qword ptr [batch_code],0
+    je 1f
+    cmp qword ptr [group_modes],1
+    jne batch_policy
+1:  mov rax,[pool_seen]
     test eax,eax
     je 2f
     # Sum groups can run without packets. If the task uses either
@@ -951,6 +957,8 @@ t_statement:
     call t_copy_rows
     jmp .Lt_semi
 .Lt_other_copy:
+    cmp r12,T_WRITEBATCH
+    je .Lt_builtin
     cmp r12,T_COPYBYTES
     je .Lt_builtin
     cmp r12,T_WRITE
@@ -1233,6 +1241,8 @@ t_statement:
     jne task_handler
     jmp 2f
 .Lt_not_write:
+    cmp r12,T_WRITEBATCH
+    je 2f
     cmp r12,T_CLOSE
     je 2f
     cmp r12,T_META

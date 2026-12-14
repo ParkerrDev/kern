@@ -7,7 +7,7 @@
     svc #0
 .endm
 // Ordered mode adds 16 private readers at offset 4192.
-.macro wg_template ordered,direct=0
+.macro wg_template ordered,direct=0,batched=0
     sub sp,sp,#1,lsl #12
     sub sp,sp,#(96+64*\ordered)
     mov x10,x0
@@ -30,7 +30,7 @@
 .Lwg_spawn\@:
 .endif
     add x0,sp,#8
-    mov x1,#0
+    mov x1,#(0x80000*\batched)
     mov x8,#59
     svc #0
 .if \ordered
@@ -61,6 +61,12 @@
     mov w0,#1
     str w0,[sp,#84]
 .Lwg_mode\@:
+.if \batched
+    // Private relay writer, beyond the packet headers and reduction slots.
+    ldr x1,[x26]
+    ldr w0,[sp,#12]
+    str w0,[x1,#1152]
+.endif
 .endif
     mov x9,#0
 .Lwg_spawn\@:
@@ -270,7 +276,9 @@
     cmp x0,#1
     b.ne .Lwg_bad_child\@
 .Lwg_keep\@:
+.if !\batched
     wg_close 12
+.endif
 1:  ldr w0,[sp]
     add x1,sp,#96
     mov x2,#1
@@ -309,8 +317,59 @@ op_TORDERED:
     wg_template 1
 op_TPIPEPOOL:
     wg_template 0,1
+op_TBATCHPOOL:
+    wg_template 0,1,1
 .purgem wg_template
 op_TWORK_OK:
     cmn x0,#1
     b.ge .+8
 .purgem wg_close
+
+// writebatch(src,capacity,count). Use a process lock on the private
+// writer, released by Linux even if the child dies during the write.
+op_TBATCH:
+    cmp x2,x1
+    b.hi .Lbatch_invalid
+    mov x4,x2
+    mov x2,x1
+    mov x1,x0
+    mov x0,#1
+    mov x3,#0
+    ldr x5,[x26]
+    cbz x5,.Lbatch_write
+    ldr w5,[x5,#1152]
+    sub sp,sp,#64
+    stp x1,x2,[sp,#32]
+    stp x5,x30,[sp,#48]
+    stp x0,xzr,[sp]
+    stp xzr,xzr,[sp,#16]
+    mov x1,#7
+    mov x2,sp
+    mov x8,#25
+1:  mov x0,x5
+    svc #0
+    cmn x0,#4
+    b.eq 1b
+    tbnz x0,#63,3f
+    mov x0,#1
+    ldp x1,x2,[sp,#32]
+    bl .Lbatch_write
+    str x0,[sp,#32]
+    mov x0,#2
+    strh w0,[sp]
+    mov x1,#6
+    mov x2,sp
+    mov x8,#25
+2:  ldr x0,[sp,#48]
+    svc #0
+    cmn x0,#4
+    b.eq 2b
+    tbnz x0,#63,3f
+    ldr x0,[sp,#32]
+3:  ldr x30,[sp,#56]
+    add sp,sp,#64
+    ret
+.Lbatch_invalid:
+    mov x0,#-22
+    ret
+.Lbatch_write:

@@ -391,7 +391,9 @@ t_atom:
     jb 8f
     cmp r12,T_COUNT32
     jbe .Lta_builtin
-8:  cmp r12,T_OFFER
+8:  cmp r12,T_WRITEBATCH
+    je .Lta_builtin
+    cmp r12,T_OFFER
     je .Lta_builtin
     cmp r12,T_POLL
     je .Lta_builtin
@@ -823,6 +825,8 @@ t_user:
 .equ TA_DROPBEFORE,TB_DROPBEFORE+1
 .equ TB_CHILDMETA,53
 .equ TA_CHILDMETA,TB_CHILDMETA+1
+.equ TB_WRITEBATCH,54
+.equ TA_WRITEBATCH,TB_WRITEBATCH+1
 t_args:
     .asciz ""
     .asciz "ib"
@@ -878,6 +882,7 @@ t_args:
     .asciz "bipir"                 # jsonwrite(out,at,rows,row,text)
     .asciz "biiii"                 # dropbefore(buf,start,n,value,next)
     .asciz "iriiw"                 # childmeta(fd,path,start,n,info)
+    .asciz "ri"                    # writebatch(src,n)
 .text
 t_builtin:
     save
@@ -933,7 +938,15 @@ t_try_builtin:
     call t_fs_init
 .Ltb_start:
     mov r12,[tok]
-    cmp r12,T_CHILDMETA
+    cmp r12,T_WRITEBATCH
+    jne 1f
+    cmp qword ptr [allow_workers],1
+    jne batch_policy
+    cmp qword ptr [wasm_target],0
+    jne batch_policy
+    mov r12d,TB_WRITEBATCH
+    jmp .Ltb_signature
+1:  cmp r12,T_CHILDMETA
     jne 1f
     mov r12d,TB_CHILDMETA
     jmp .Ltb_signature

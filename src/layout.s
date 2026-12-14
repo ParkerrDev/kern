@@ -100,7 +100,7 @@ layout_member_name:
     jbe 1f
     cmp rax,T_BUF
     jb name
-    cmp rax,T_PIPEPOOL
+    cmp rax,T_WRITEBATCH
     ja name
 1:  mov qword ptr [tok],ID
     jmp name

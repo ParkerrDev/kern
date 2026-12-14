@@ -4,7 +4,11 @@
 pool_seen: .quad 0
 allow_workers: .quad 0
 workers_seen: .quad 0
+group_modes: .quad 0
+batch_code: .quad 0
 .text
+batch_policy:
+    error "E93 writebatch requires --io --workers and exclusively pipepool groups"
 pool_capacity:
     error "E75 poll needs a writable buffer of at least 8192 bytes"
 pool_policy:
@@ -24,6 +28,11 @@ t_workers:
     je workers_policy
     call t_clobber
     mov qword ptr [workers_seen],1
+    mov eax,1
+    cmp r12,T_PIPEPOOL
+    je 1f
+    mov eax,2
+1:  or [group_modes],rax
     call next
     want 40
     call t_int
@@ -78,7 +87,12 @@ t_workers:
     jmp 4f
 3:  cmp r12,T_PIPEPOOL
     jne 3f
-    mov esi,offset tx_pipepool
+    cmp qword ptr [batch_code],0
+    je 5f
+    mov esi,offset tx_batchpool
+    mov ecx,tx_batchpool_job-tx_batchpool
+    jmp 4f
+5:  mov esi,offset tx_pipepool
     mov ecx,tx_pipepool_job-tx_pipepool
     jmp 4f
 3:  mov esi,offset tx_workers
@@ -91,7 +105,11 @@ t_workers:
     jmp 2f
 3:  cmp r12,T_PIPEPOOL
     jne 3f
-    arm TPIPEPOOL
+    cmp qword ptr [batch_code],0
+    je 5f
+    arm TBATCHPOOL
+    jmp 2f
+5:  arm TPIPEPOOL
     jmp 2f
 3:  arm TWORK
 2:  mov rax,r13
@@ -209,4 +227,31 @@ t_pool_operation:
     cmp edi,26
     je t_call
     mov rax,[pool_poll]
+    jmp t_call
+
+# All callbacks precede main. If one can use writebatch, its adapter
+# already exists when we emit each group. A use confined to main writes
+# serially. Reuse the target's checked write for the entire retry loop.
+t_batch_call:
+    cmp qword ptr [batch_code],0
+    jne 3f
+    dual JMP,0xe9
+    call t_hole
+    push rax
+    mov rax,[code_end]
+    mov [batch_code],rax
+    cmp qword ptr [arm_target],0
+    jne 1f
+    mov esi,offset tx_batch
+    mov ecx,tx_batch_write-tx_batch
+    call append_code
+    jmp 2f
+1:  arm TBATCH
+2:  mov rax,[t_io]
+    mov edx,[rax+4*(T_WRITE-T_ARGC)]
+    add rax,rdx
+    call t_jump
+    pop rdi
+    call patch
+3:  mov rax,[batch_code]
     jmp t_call

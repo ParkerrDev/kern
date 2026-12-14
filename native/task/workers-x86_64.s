@@ -9,7 +9,7 @@
 .endm
 # Ordered groups retain one private reader per live child above the
 # relay buffer. Only the parent owns those readers after startup.
-.macro wg_template ordered,direct=0
+.macro wg_template ordered,direct=0,batched=0
     push rbx
     push r12
     push r13
@@ -34,7 +34,11 @@
 .Lwg_spawn\@:
 .endif
     lea rdi,[rsp+8]
+.if \batched
+    mov esi,0x80000
+.else
     xor esi,esi
+.endif
     mov eax,293
     syscall
     test rax,rax
@@ -66,6 +70,13 @@
     jl .Lwg_mode\@
     mov dword ptr [rsp+84],1
 .Lwg_mode\@:
+.if \batched
+    # One group-private lock inode, even when stdout bypasses the relay.
+    # Packet headers end at 1024 and the reduction slots end at 1152.
+    mov rdx,[r15]
+    mov eax,[rsp+12]
+    mov [rdx+1152],eax
+.endif
 .endif
     xor r12d,r12d
 .Lwg_spawn\@:
@@ -279,7 +290,9 @@
     cmp rax,1
     jne .Lwg_bad_child\@
 .Lwg_keep\@:
+.if !\batched
     wg_close 12
+.endif
 1:  mov edi,[rsp]
     lea rsi,[rsp+96]
     mov edx,1
@@ -323,6 +336,66 @@ tx_ordered_job:
 tx_pipepool:
     wg_template 0,1
 tx_pipepool_job:
+tx_batchpool:
+    wg_template 0,1,1
+tx_batchpool_job:
 .purgem wg_template
 .purgem wg_close
+.text
+
+# writebatch(src,capacity,count). Lock across every retry, including
+# the final short batch. Process locks survive neither exit nor a crash.
+.section .rodata
+tx_batch:
+    cmp rdx,rsi
+    ja .Lbatch_invalid
+    mov r8,rdx
+    mov rdx,rsi
+    mov rsi,rdi
+    mov edi,1
+    xor ecx,ecx
+    mov rax,[r15]
+    test rax,rax
+    jz tx_batch_write
+    # Linux struct flock, F_WRLCK from SEEK_SET to EOF. The descriptor
+    # belongs to the private relay, never to the caller's output file.
+    push qword ptr [rax+1152]
+    push rsi
+    push rdx
+    push 0
+    push 0
+    push 0
+    push 1
+    mov edi,[rsp+48]
+    mov esi,7
+    mov rdx,rsp
+1:  mov eax,72
+    syscall
+    cmp rax,-4
+    je 1b
+    test rax,rax
+    js 3f
+    mov edi,1
+    mov rsi,[rsp+40]
+    mov rdx,[rsp+32]
+    xor ecx,ecx
+    call tx_batch_write
+    mov [rsp+32],rax
+    mov word ptr [rsp],2
+    mov edi,[rsp+48]
+    mov esi,6
+    mov rdx,rsp
+2:  mov eax,72
+    syscall
+    cmp rax,-4
+    je 2b
+    test rax,rax
+    js 3f
+    mov rax,[rsp+32]
+3:  add rsp,56
+    ret
+.Lbatch_invalid:
+    mov rax,-22
+    ret
+tx_batch_write:
 .text

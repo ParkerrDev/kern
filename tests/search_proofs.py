@@ -14,12 +14,12 @@ from locate import crc
 
 PINS = {
     "proofs/OrderedSearch.lean": "f0eddafad9eebdfb2a5ce4839923c314f99471b4eb27e213500137378c39d21c",
-    "proofs/Traversal.lean": "3847b3647e796e4effe71c0828c3b39a9b5300a28a665bbc53a544e4366c48bf",
-    "native/task/workers-x86_64.s": "0fcf63bdb5d0c45504910ef1a6b3680e3dc1c4193d9a2457fcd89fe11efb3d94",
-    "native/task/workers-aarch64.s": "7e79600d8ab89d5899555c1a4708a18f24f6e07ba1d6c4aff78ed02a02f73dc4",
+    "proofs/Traversal.lean": "90c311cd98f655d1db27c10788eab63aebce7017ce9e97c971d2aa1ad1feead9",
+    "native/task/workers-x86_64.s": "1ebf6388f528a9bec2aae6b69f0ddeb1a9bd2d5d5c5a81ef60eef07ebd00965c",
+    "native/task/workers-aarch64.s": "ca9303cdfdbdbd53b041a795355550ef290a2f1e07a302b59d8a01ac5390e815",
     "native/task/pool-x86_64.s": "7605ac4f619c731c614e387120a60d079ffbe159bbbf1f3d52ddd43a4c324a31",
     "native/task/pool-aarch64.s": "9c20f405c32d53e3227abb40e896ea85dd86da28a673430a2151ff5ada4173f3",
-    "src/task_workers.s": "9d343c347c4654728488fa12c2a3a24101afe8a560dd1d377591d25b46acd035",
+    "src/task_workers.s": "f9783a21127785dbb0a05134a4b7dbb8da7f466ade39ee4dac4f0b08a583a823",
     "proofs/BlockSearch.lean": "67c23e87713c8a5d2ad2f5d6cda6a1fb1a3245ec3c853e8963d1299716a2cf7a",
     "proofs/SearchBridge.lean": "5839656c45f80c0edd811603f6802963677255e350296018efbd13d35be297a4",
     "proofs/Search.lean": "88cec3e3f4bb2bf80f9f6a6530ede4558f3fe114590d93a3334e773659c55137",

@@ -20,6 +20,7 @@ task(1) {
   var threshold;
   var prefix;
   var negate_prefix;
+  var parent_match;
   var needs_size;
 
   var follow;
@@ -38,7 +39,7 @@ task(1) {
   words info[10];
   buf chunk[65536];
   buf pending[67108864];
-  buf batch[4096];
+  buf batch[65536];
   var queued;
   var top;
   # Cache one type per pending name, independently of its raw bytes.
@@ -467,14 +468,14 @@ task(1) {
 
   proc flush() {
     if queued!=0 {
-      write(1,batch,0,queued);
+      writebatch(batch,queued);
       queued=0;
     }
     return 0;
   }
 
   proc output(n,separator) {
-    # Each path with its terminator fits in a single Linux PIPE_BUF.
+    # Each batch contains only complete records, including terminators.
     if n+1>len(batch)-queued { flush(); }
     copybytes(batch,queued,path,0,n);
     queued=queued+n;
@@ -597,7 +598,7 @@ task(1) {
       path[base]=47;
       if depth+1>=minimum { eligible=1; }
       if prefix>=0 {
-        if contains(prefix,0,base)!=0 {
+        if parent_match!=0 {
           if negate_prefix!=0 { eligible=0; }
         } else { check_prefix=1; }
       }
@@ -874,9 +875,15 @@ task(1) {
       }
       if status!=0 { failed=1; }
     }
+    # Complete the parent test once, even below minimum. children reads
+    # every chunk before the next visit. Only the root can end in a slash
+    # and the root always queues its children for ordinary traversal.
+    if direct!=0 && prefix>=0 { parent_match=contains(prefix,0,n); }
     if depth>=minimum {
-      if direct!=0 && prefix<0 && size_op==0 {
-        if select_type==0 || select_type==kind { output(n,delimiter); }
+      if direct!=0 && size_op==0 {
+        if (select_type==0 || select_type==kind) && (prefix<0 || parent_match!=negate_prefix) {
+          output(n,delimiter);
+        }
       } else { evaluate(n,end,kind); }
     }
     if kind!=16384 || depth>=maximum { return 0; }

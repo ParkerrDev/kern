@@ -5,6 +5,7 @@ from pathlib import Path
 import resource
 import select
 import shutil
+import signal
 import subprocess
 import unittest
 
@@ -186,6 +187,105 @@ class Pool(unittest.TestCase):
         reader, writer = os.pipe2(os.O_NONBLOCK)
         with os.fdopen(reader,"rb"), os.fdopen(writer,"wb") as pipe:
             route(command, pipe, False)
+
+    def test_batch_records(self):
+        # More than a pipe page, followed by a short record from each
+        # producer. A single interleaved byte must change a complete run.
+        source = """task {
+          buf msg[65536];
+          proc job(i,n) {
+            var k=0;
+            while k<len(msg) { msg[k]=65+i; k=k+1; }
+            var frame=0;
+            while frame<6 { writebatch(msg,len(msg)); frame=frame+1; }
+            msg[0]=97+i;
+            writebatch(msg,1);
+            if i==0 && offer(msg,1)!=0 && poll(msg)!=1 { return 1; }
+            return i/n;
+          }
+          proc main() {
+            writebatch(msg,0);
+            let status=pipepool(8,job);
+            msg[0]=33;
+            writebatch(msg,1);
+            return status;
+          }
+        }"""
+        def check_records(data):
+            self.assertEqual(data[-1:],b"!")
+            seen = Counter()
+            pos = 0
+            while pos < len(data)-1:
+                tag = data[pos]
+                size = 1 if tag>=97 else 65536
+                self.assertEqual(data[pos:pos+size],bytes([tag])*size)
+                seen[tag] += 1
+                pos += size
+            self.assertEqual(seen,Counter({**{65+i:6 for i in range(8)},**{97+i:1 for i in range(8)}}))
+        for target in workers.TARGETS:
+            for flags in PROFILES:
+                cmd = self.build(source,target,flags)
+                check_records(self.check(cmd,pipesize=4096))
+                with (self.work/"saved").open("wb") as sink:
+                    self.check(cmd,stdout=sink)
+                check_records((self.work/"saved").read_bytes())
+                with open("/dev/full","wb") as sink:
+                    p = subprocess.run(cmd,stdout=sink,stderr=subprocess.PIPE,timeout=12)
+                    self.assertEqual(p.returncode,2)
+            self.build(source,target,("--io",),"E93")
+            self.build(source.replace("pipepool(","pool("),target,error="E93")
+            self.build(source.replace("return status;","return status+workers(1,job);"),target,error="E93")
+
+    def test_batch_bounds(self):
+        source = TASK.replace("pool(", "pipepool(").replace("return i/n;", """
+          try writebatch(msg,-1) else {
+            if errno()!=22 { return 1; }
+            try writebatch(msg,8194) else {
+              msg[0]=33;
+              writebatch(msg,1);
+              return i/n;
+            }
+            return 1;
+          }
+          return 1;""")
+        for target in workers.TARGETS:
+            for flags in PROFILES:
+                self.assertEqual(self.check(self.build(source,target,flags)),b"!")
+
+    def test_batch_owner_exit(self):
+        # The first writer is blocked in write with the lock held. Kill
+        # it and ensure peers finish, then the parent reports failure.
+        source = """task {
+          buf msg[65536];
+          proc job(i,n) {
+            if i==0 && offer(msg,1)!=0 && poll(msg)!=1 { return 1; }
+            writebatch(msg,len(msg));
+            return i/n;
+          }
+          proc main() {return pipepool(4,job);}
+        }"""
+        cmd = self.build(source,workers.TARGETS[0])
+        with subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.PIPE,pipesize=4096) as proc:
+            try:
+                self.assertTrue(select.select([proc.stdout],[],[],5)[0])
+                children = Path(f"/proc/{proc.pid}/task/{proc.pid}/children").read_text().split()
+                holders = {pid for pid in children for fd in Path(f"/proc/{pid}/fdinfo").iterdir()
+                           if "WRITE "+pid+" " in fd.read_text()}
+                self.assertEqual(len(holders),1)
+                owner = int(holders.pop())
+                fd = os.pidfd_open(owner)
+                try:
+                    os.kill(owner,signal.SIGKILL)
+                    self.assertTrue(select.select([fd],[],[],5)[0])
+                finally:
+                    os.close(fd)
+                out,err = proc.communicate(timeout=8)
+                self.assertEqual(proc.returncode,2)
+                self.assertEqual(len(out),4096+3*65536)
+                self.assertTrue(err)
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
 
     def test_pipepool_records(self):
         source = """task {

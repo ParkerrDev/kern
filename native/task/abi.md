@@ -200,10 +200,27 @@ tests descriptor 1 with `F_GETFL` and `F_GETPIPE_SZ`. Exactly `O_WRONLY`
 and at least 4,096 bytes of pipe capacity enable direct output. Any other
 result leaves the relay in place. Each child inherits the same decision
 at stack offset 84, between the four-byte wait status and the parent PID.
-It closes the spare writer in both modes. In direct mode it skips the
+Ordinary jobs close the spare writer. In direct mode the child skips the
 `dup3` onto stdout. The unused relay reaches EOF when the last spare
 writer closes. The parent still releases the launch gate, joins every PID
 and checks all shared slots. Ordinary `pool` always uses the relay.
+
+When a callback can call `writebatch`, the parent creates the relay with
+`O_CLOEXEC` and saves its writer number at byte 1152 in the shared mapping,
+after the sum slots and before the payloads. This happens before cloning.
+Each child retains that descriptor until exit. The relay reader still sees
+EOF when the last writer closes. The direct path never sends data over it.
+
+A worker takes a Linux process-associated `F_WRLCK` on the private writer
+with `F_SETLKW`, calls the checked stdout adapter, then releases the lock
+with `F_SETLK` and `F_UNLCK`, even on a write error. Both lock calls retry
+`EINTR`. The lock spans byte zero to EOF. Process ownership distinguishes
+forked children that share an open file description. Linux releases the
+lock if the process dies. The parent checks every exit status. The lock
+never applies to an external destination. Other writers have no obligation
+to cooperate. The guarantee assumes workers leave internal descriptors
+alone and use only `writebatch` on stdout. A system that rejects locking
+returns an error before that worker attempts output.
 
 ## Checked worker sums
 

@@ -1180,12 +1180,13 @@ theorem stream_leaves (g : Graph) (p : Policy) (xs : List Cursor) (direct : Curs
   rw [List.flatMap_append, leaf_flatten g p _ leaf] at perm
   exact perm
 
-theorem leaf_batch (base size queued : Nat) (fits : base + size < 4095) (used : queued ≤ 4096) :
+theorem leaf_batch (base size queued capacity : Nat) (room : 4096 ≤ capacity)
+    (fits : base + size < 4095) (used : queued ≤ capacity) :
     let total := base + size + 2
-    let start := if total > 4096 - queued then 0 else queued
-    start + total ≤ 4096 ∧ start + base + 1 + size = start + total - 1 := by
+    let start := if total > capacity - queued then 0 else queued
+    start + total ≤ capacity ∧ start + base + 1 + size = start + total - 1 := by
   dsimp only
-  rcases Decidable.em (base + size + 2 > 4096 - queued) with high | high
+  rcases Decidable.em (base + size + 2 > capacity - queued) with high | high
   · rw [ite_eq_left high]
     constructor <;> omega
   · rw [ite_eq_right high]
