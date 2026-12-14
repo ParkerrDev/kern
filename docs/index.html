@@ -7,7 +7,7 @@
   <title>Kern · The perfect programming language for AI agents</title>
   <meta name="description" content="AI agents use Kern to write programs, prove what they do and search for improvements. Explore real examples with code, data, proofs and 3D shapes in one language.">
   <link rel="icon" href="mark.svg">
-  <link rel="stylesheet" href="site.css?v=65473801ebc7">
+  <link rel="stylesheet" href="site.css?v=005af54724de">
   <script defer src="data.js"></script>
   <script defer src="race-data.js"></script>
   <script defer src="race.js"></script>
@@ -873,6 +873,17 @@
           <p class="caption">Kern averages pixels in linear light before it shrinks a texture. Black and white stripes become sRGB grey 188. A fully transparent red pixel contributes no red to its neighbor.</p>
           <p class="caption">On all six desktops, the compact reducer matched Rune byte for byte across 88 image levels and 198 size choices. Each build rejected 13 malformed inputs. <a href="mip-replay.json">Results</a> · <a href="https://github.com/ParkerrDev/kern/actions/runs/49254656239">Native runs</a></p>
           <p class="caption"><a href="downloads/mips.zip" download>Download all six builds and 18 test images</a> · <a href="downloads/mips.sha256">SHA-256</a> · <a href="https://github.com/ParkerrDev/kern/tree/master/rune/mips#replay-the-download">Run offline</a></p>
+        </details>
+        <details id="page-demo">
+          <summary>Draw from several image pages</summary>
+          <p class="caption">The full renderer accepts up to ten pages and 40 MiB of pixels per frame. The compact build accepts four pages and 4 MiB. Both matched 11 reference scenes in each clip format on all six desktops. <a href="page-replay.json">Results</a> · <a href="https://github.com/ParkerrDev/kern/actions/runs/49257954828">Native runs</a></p>
+          <p class="caption">On x86-64 Linux, we loaded three pages totaling 40 MiB and drew one pixel. Reading directly from the file avoided a second copy of the input.</p>
+          <ul id="page-rss" aria-label="Median resident memory at output">
+            <li><span>Buffered</span><span class="track" aria-hidden="true"><i style="width:100%"></i></span><span class="value">82,144 KiB</span></li>
+            <li class="winner"><span>Direct</span><span class="track" aria-hidden="true"><i style="width:50.11%"></i></span><span class="value">41,160 KiB</span></li>
+          </ul>
+          <p class="caption">Median resident memory at the first output write over seven runs. Peak memory was outside this test. <a href="page-memory.json">Samples</a> · <a href="https://github.com/ParkerrDev/kern/blob/master/rune/paint/pages.md#linux-memory-comparison">Method</a></p>
+          <p class="caption"><a href="downloads/paint-pages.zip" download>Download the multi-page renderers</a> · <a href="downloads/paint-pages.sha256">SHA-256</a> · <a href="https://github.com/ParkerrDev/kern/blob/master/rune/paint/pages.md">Run offline</a></p>
         </details>
         <details id="blur-demo">
           <summary>See Gaussian blur at three settings</summary>

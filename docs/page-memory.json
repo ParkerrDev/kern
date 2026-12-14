@@ -1,0 +1,204 @@
+{
+  "scope": "Linux smaps_rollup RSS during the first output write. One verified pixel per process. No peak or timing claim.",
+  "system": "7.3.6-17-omarchy",
+  "machine": "x86_64",
+  "programs": {
+    "paint": {
+      "sha256": "e8f1f140492285ddadffd3fa81bc28f5c22a775cbd5829b6cdb34d6d6f0ebc84",
+      "task_bytes": 220698016,
+      "exe_bytes": 168856
+    },
+    "paint-direct": {
+      "sha256": "7b4920f71f6221fc757148fe115744bc07df9d93a30c34d3d48fc226968e14ee",
+      "exe_bytes": 166734
+    },
+    "paint-small": {
+      "sha256": "e2240e1ef00f2f7102affd04f0d7c2cc80bcf81e0126e2ec254afa0f7ffb65ec",
+      "task_bytes": 18978064,
+      "exe_bytes": 168856
+    },
+    "paint-small-direct": {
+      "sha256": "5f73fffee5890c91a216778a70c0629447599ff1eb5572e35a21891937057276",
+      "exe_bytes": 166734
+    }
+  },
+  "rows": [
+    {
+      "label": "four dots",
+      "pages": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "input_sha256": "e4a785a3a24a655136e06245ba0c0301b1529c90ed19d0dc2879e8fa85c13eac",
+      "rgba": "2207c9ff",
+      "rss_kib": {
+        "paint": [
+          228,
+          228,
+          228,
+          224,
+          228,
+          224,
+          224
+        ],
+        "paint-direct": [
+          204,
+          208,
+          208,
+          208,
+          204,
+          208,
+          208
+        ],
+        "paint-small": [
+          220,
+          224,
+          220,
+          224,
+          224,
+          224,
+          224
+        ],
+        "paint-small-direct": [
+          208,
+          204,
+          208,
+          208,
+          204,
+          208,
+          208
+        ]
+      },
+      "median_kib": {
+        "paint": 228,
+        "paint-direct": 208,
+        "paint-small": 224,
+        "paint-small-direct": 208
+      }
+    },
+    {
+      "label": "four square pages",
+      "pages": [
+        [
+          512,
+          512
+        ],
+        [
+          512,
+          512
+        ],
+        [
+          512,
+          512
+        ],
+        [
+          512,
+          512
+        ]
+      ],
+      "input_sha256": "11d2cacd3784d969d04e9f48afab4cab70881bebd7086de527e8ca552424de34",
+      "rgba": "2207c9ff",
+      "rss_kib": {
+        "paint": [
+          8420,
+          8420,
+          8416,
+          8420,
+          8416,
+          8420,
+          8416
+        ],
+        "paint-direct": [
+          4300,
+          4304,
+          4300,
+          4304,
+          4304,
+          4300,
+          4304
+        ],
+        "paint-small": [
+          8412,
+          8408,
+          8412,
+          8412,
+          8412,
+          8408,
+          8412
+        ],
+        "paint-small-direct": [
+          4300,
+          4300,
+          4296,
+          4300,
+          4300,
+          4300,
+          4300
+        ]
+      },
+      "median_kib": {
+        "paint": 8420,
+        "paint-direct": 4304,
+        "paint-small": 8412,
+        "paint-small-direct": 4300
+      }
+    },
+    {
+      "label": "full budget",
+      "pages": [
+        [
+          2048,
+          2048
+        ],
+        [
+          2048,
+          2048
+        ],
+        [
+          1024,
+          2048
+        ]
+      ],
+      "input_sha256": "5e5f98e5eaa30f2c8fb6af99b4b2bf3b462ca9545d8032122e21c13b559452a0",
+      "rgba": "2107c9ff",
+      "rss_kib": {
+        "paint": [
+          82144,
+          82144,
+          82144,
+          82144,
+          82140,
+          82144,
+          82144
+        ],
+        "paint-direct": [
+          41160,
+          41164,
+          41164,
+          41160,
+          41160,
+          41160,
+          41160
+        ]
+      },
+      "median_kib": {
+        "paint": 82144,
+        "paint-direct": 41160
+      }
+    }
+  ]
+}

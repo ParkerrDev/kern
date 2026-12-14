@@ -109,9 +109,9 @@ select:hover { border-color: #7a8375 }
 .plot-head { justify-content: space-between; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--line) }
 .plot-head strong { font-size: 18px; font-weight: 550; letter-spacing: -.03em }
 .plot-head span { font-size: 13px; color: var(--soft); white-space: nowrap }
-:is(#bars, #scale-bars, #form-bars) { padding: 0; margin: 12px 0 0; list-style: none; font-size: 14px; color: #c8cec8 }
-:is(#bars, #scale-bars, #form-bars) li { display: grid; grid-template-columns: 123px 1fr 100px; gap: 12px; align-items: center; min-height: 34px }
-:is(#bars, #scale-bars, #form-bars) .value { font: 13px var(--mono); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums }
+:is(#bars, #scale-bars, #form-bars, #page-rss) { padding: 0; margin: 12px 0 0; list-style: none; font-size: 14px; color: #c8cec8 }
+:is(#bars, #scale-bars, #form-bars, #page-rss) li { display: grid; grid-template-columns: 123px 1fr 100px; gap: 12px; align-items: center; min-height: 34px }
+:is(#bars, #scale-bars, #form-bars, #page-rss) .value { font: 13px var(--mono); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums }
 .track { background: #1a1e1b; border-radius: 2px; height: 9px; display: flex }
 .track i { border-radius: inherit; background: #646d65 }
 :is(#time-ratios, #cpu-programs, #scale-files) { border: 0; margin-top: 6px }
@@ -121,9 +121,9 @@ select:hover { border-color: #7a8375 }
 :is(#time-ratios, #cpu-programs, #scale-files) th, :is(#time-ratios, #cpu-programs, #scale-files) td:first-child { font: 13px system-ui, sans-serif; color: var(--soft) }
 :is(#time-ratios, #cpu-programs, #scale-files) :is(th, td):first-child { text-align: left }
 #time-ratios .uncertain { color: var(--soft) }
-:is(#bars, #scale-bars, #form-bars) .winner { color: var(--accent); font-weight: 550 }
+:is(#bars, #scale-bars, #form-bars, #page-rss) .winner { color: var(--accent); font-weight: 550 }
 .winner .track i { background: var(--accent) }
-:is(#bars, #scale-bars, #form-bars) li.walk { padding-block: 9px; row-gap: 4px }
+:is(#bars, #scale-bars, #form-bars, #page-rss) li.walk { padding-block: 9px; row-gap: 4px }
 .walk small { grid-column: 1 / -1; color: var(--soft); font: 12px/1.45 system-ui, sans-serif; font-variant-numeric: tabular-nums }
 .range { position: relative; height: 18px; background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat }
 .range::before { content: ""; position: absolute; left: 50%; height: 100%; border-left: 1px solid var(--soft) }
@@ -175,7 +175,7 @@ footer .brand { margin-right: auto; font-size: 23px }
   .intro p { max-width: 370px }
   code, pre { font-size: 14px }
   .actions { gap: 21px }
-  :is(#bars, #scale-bars, #form-bars) li { gap: 9px; grid-template-columns: 110px 1fr 94px }
+  :is(#bars, #scale-bars, #form-bars, #page-rss) li { gap: 9px; grid-template-columns: 110px 1fr 94px }
 }
 @media (max-width: 760px) {
   .container { width: min(89%, 550px) }
@@ -204,8 +204,8 @@ footer .brand { margin-right: auto; font-size: 23px }
   .plot-head strong { font-size: 16px }
   summary { font-size: 19px }
   #bars { font-size: 13px }
-  :is(#bars, #scale-bars, #form-bars) .value { font-size: 12px }
-  :is(#bars, #scale-bars, #form-bars) li { gap: 7px; grid-template-columns: 106px 1fr 89px }
+  :is(#bars, #scale-bars, #form-bars, #page-rss) .value { font-size: 12px }
+  :is(#bars, #scale-bars, #form-bars, #page-rss) li { gap: 7px; grid-template-columns: 106px 1fr 89px }
   .eyebrow, .label, label { font-size: 11px }
   footer .brand { font-size: 0; gap: 0 }
 }

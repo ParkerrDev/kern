@@ -2,11 +2,10 @@
 
 import argparse
 import json
-import re
 from pathlib import Path
-from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from native.stream.build import CPUS, HEADER, TARGETS
+from rune import bundle
 from rune.paint.replay import embedded
 
 from .build import COMPACT, source
@@ -39,17 +38,7 @@ def expected():
 
 
 def verify(report, files):
-    if (
-        report["upstream"] != REVISION
-        or not re.fullmatch("[0-9a-f]{40}", report["revision"])
-        or not re.fullmatch(
-            r"https://github\.com/ParkerrDev/kern/actions/runs/[0-9]+", report["url"]
-        )
-    ):
-        raise ValueError("invalid workflow or revision")
-    rows = {row["target"]: row for row in report["results"]}
-    if rows.keys() != TARGETS.keys() or len(rows) != len(report["results"]):
-        raise ValueError("expected one receipt per desktop target")
+    rows = bundle.receipts(report, REVISION)
     common = shared()
     if any(files[name] != data for name, data in common.items()):
         raise ValueError("source, reference or input mismatch")
@@ -59,15 +48,11 @@ def verify(report, files):
     counts = expected()
     for target, (cpu, system) in TARGETS.items():
         row = rows[target]
-        machine = row["machine"].lower()
-        if {"arm64": "aarch64", "amd64": "x86_64"}.get(
-            machine, machine
-        ) != cpu or not row["system"]:
-            raise ValueError(f"invalid native CPU for {target}")
         exe = "mips.exe" if system == "windows" else "mips"
         binary, metadata = f"{target}/{exe}", f"{target}/kit.json"
         names.update((binary, metadata))
         image = files[binary]
+        bundle.check_target(image, target)
         module = embedded(image, row["module_sha256"])
         if (
             HEADER.unpack_from(module)[1] != CPUS[cpu]
@@ -100,18 +85,7 @@ def package(folder, receipts, output):
         for name in ("kit.json", "mips.exe" if system == "windows" else "mips"):
             files[f"{target}/{name}"] = (kit / name).read_bytes()
     verify(json.loads(receipts.read_bytes()), files)
-    output.parent.mkdir(exist_ok=True, parents=True)
-    with ZipFile(output, "x") as archive:
-        for name, data in sorted(files.items()):
-            info = ZipInfo(name)
-            info.create_system = 3
-            info.external_attr = (
-                0o100755 if name.endswith("/mips") else 0o100644
-            ) << 16
-            archive.writestr(info, data, compress_type=ZIP_DEFLATED, compresslevel=9)
-    output.with_suffix(".sha256").write_text(
-        f"{digest(output.read_bytes())}  {output.name}\n"
-    )
+    bundle.write(output, files, ("mips",))
 
 
 if __name__ == "__main__":
