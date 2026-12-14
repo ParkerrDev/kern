@@ -65,6 +65,44 @@ function checkRows(rows, count, arity) {
   }
 }
 
+// Take ownership of a full input buffer before posting any rows. A copy
+// snapshots only the requested view, including views backed by shared memory.
+export function workerRows(Type, input, count, arity, transfer) {
+  const rows = viewOf(Type, input)
+  if (count === undefined) count = arity ? rows.length / arity : 0
+  checkRows(rows, count, arity)
+  if (transfer && (!(rows.buffer instanceof ArrayBuffer) || rows.byteLength !== rows.buffer.byteLength)) {
+    throw new TypeError('Transfer requires a complete ArrayBuffer')
+  }
+  return [transfer ? rows : new Type(rows), count]
+}
+
+// A worker may overwrite a transferred unary input. Until every row
+// succeeds no caller can see any writes, including on a late fault.
+export function mapWorkerRows(batch, arity, rows, count) {
+  checkRows(rows, count, arity)
+  if (arity !== 1) return batch.map(rows, count)
+  if (rows.byteLength <= 512 * 1024) return batch.mapInto(rows, rows)
+  return mapBlocks(batch.prepareMap, rows, 1, rows)
+}
+
+function mapBlocks(prepareMap, rows, arity, result) {
+  const Type = rows.constructor
+  const width = Type.BYTES_PER_ELEMENT
+  const stride = Math.max(1, arity) * width
+  const count = result.length
+  const size = Math.floor(128 * 1024 / stride)
+  const full = prepareMap(size)
+  const tail = count % size ? prepareMap(count % size) : full
+  for (let start = 0; start < count; start += size) {
+    const part = start + size <= count ? full : tail
+    const offset = rows.byteOffset + start * arity * width
+    part.input.set(new Type(rows.buffer, offset, part.input.length))
+    result.set(part.run(), start)
+  }
+  return result
+}
+
 // Shared by main and named library exports. A prepared batch always owns
 // the full scratch range. Only independent results can use smaller blocks.
 export function createKernMap(memory, run, arity, Type) {
@@ -98,17 +136,7 @@ export function createKernMap(memory, run, arity, Type) {
       batch.input.set(rows)
       return batch.run().slice()
     }
-    const size = Math.floor(128 * 1024 / stride)
-    const full = prepareMap(size)
-    const tail = count % size ? prepareMap(count % size) : full
-    const result = new Type(count)
-    for (let start = 0; start < count; start += size) {
-      const part = start + size <= count ? full : tail
-      const offset = rows.byteOffset + start * arity * width
-      part.input.set(new Type(rows.buffer, offset, part.input.length))
-      result.set(part.run(), start)
-    }
-    return result
+    return mapBlocks(prepareMap, rows, arity, new Type(count))
   }
 
   function mapInto(input, destination) {
@@ -333,13 +361,8 @@ async function createWorker(source, stream) {
       run: (...args) => call('run', args),
       map: (...args) => call('map', args),
       async mapTransferred(input, count) {
-        const rows = viewOf(BigInt64Array, input)
-        if (count === undefined) count = arity ? rows.length / arity : 0
-        checkRows(rows, count, arity)
-        if (!(rows.buffer instanceof ArrayBuffer) || rows.byteLength !== rows.buffer.byteLength) {
-          throw new TypeError('Transfer requires a complete ArrayBuffer')
-        }
-        return call('mapTransferred', [rows, count], [rows.buffer])
+        const args = workerRows(BigInt64Array, input, count, arity, true)
+        return call('mapTransferred', args, [args[0].buffer])
       },
       render: (...args) => call('render', args),
     }

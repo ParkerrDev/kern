@@ -5,6 +5,7 @@ from arrays import LABELS, MODES, fingerprints, selected
 from carry import COUNT, EXTRA, PEERS, WIDTHS
 from events_report import check_runs, paired
 from normalize_report import read
+from prior_sdk import before_library_workers
 
 
 def validate():
@@ -13,7 +14,7 @@ def validate():
     # carry_report checks each of these modules against the rebuilt bytes.
     if runs[0]["versions"] != previous["versions"]:
         raise ValueError("Array comparison toolchain differs from the source loops")
-    check_runs(runs, LABELS, COUNT, runs[0], selected(previous["modules"]), fingerprints())
+    check_runs(runs, LABELS, COUNT, runs[0], selected(previous["modules"]), before_library_workers(fingerprints()))
     return runs
 
 

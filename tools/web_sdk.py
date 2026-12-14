@@ -88,6 +88,7 @@ def compile_examples(work):
 def package(work):
     files = compile_examples(work)
     for item in ("kern.mjs", "worker.mjs", "kern.d.mts", "library.mjs", "library.d.mts",
+                 "library-worker.mjs",
                  "chunks.mjs", "chunk-worker.mjs", "chunks.d.mts"):
         files[item] = (ROOT / "docs/web" / item).read_bytes()
     files["README.md"] = (ROOT / "tools/web_sdk.md").read_bytes()

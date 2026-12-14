@@ -208,6 +208,46 @@ def test_batches(page):
       try { api.reset() } catch (e) { return e instanceof WebAssembly.RuntimeError }
       return false
     }""", programs)
+    assert page.evaluate("""async ([colors,rolling]) => {
+      const {createKernLibraryWorker,supportsKernTaskBatches} = await import('./library.mjs')
+      const palette = await createKernLibraryWorker(new Uint8Array(colors))
+      try {
+        const luma = palette.bindMapI32('luma',3)
+        const rgb = Int32Array.of(255,0,0,0,0,255)
+        try { await luma.mapTransferred(rgb.subarray(3)); return false }
+        catch (error) { if (!(error instanceof TypeError) || rgb.length !== 6) return false }
+        const result = luma.mapTransferred(rgb)
+        if (rgb.byteLength || (await result).join() !== '77,29') return false
+        const rgba = palette.bind('rgba',4)
+        if (await rgba(24n,128,255,255) !== 0xffff8018n) return false
+      } finally {
+        palette.close()
+      }
+      if (!supportsKernTaskBatches()) return true
+      const job = await createKernLibraryWorker(new Uint8Array(rolling))
+      try {
+        const push = job.bindMapI32('push',1)
+        const read = job.bindI32('recent',1)
+        const input = new Int32Array(131075).fill(1)
+        input[32767] = 3
+        const snapshot = push.map(input)
+        input.fill(2)
+        const before = read(0)
+        const moved = push.mapTransferred(input)
+        const after = read(0)
+        const first = await snapshot
+        if (input.byteLength || first[32768] !== 66 || first.at(-1) !== 64) return false
+        if (await before !== 1 || (await moved).at(-1) !== 128 || await after !== 2) return false
+        if ((await job.bindMapI32('reset',0).map(new Int32Array(),2)).join() !== '0,0') return false
+        const stopped = new Error('done')
+        const pending = read(0)
+        job.close(stopped)
+        try { await pending } catch (error) { return error === stopped }
+        return false
+      } finally {
+        job.close()
+      }
+    }""", programs)
 
 
 def test_rolling(page, output):
@@ -320,6 +360,19 @@ def test_method_faults(page, output):
           function traps(f) {
             try { f() } catch (error) { return error instanceof WebAssembly.RuntimeError }
             return false
+          }
+          const {createKernLibraryWorker} = await import('./library.mjs')
+          const worker = await createKernLibraryWorker(module)
+          try {
+            const rows = new Int32Array(131075).fill(1)
+            rows[rows.length-1] = 2147483647
+            const call = worker.bindMapI32('add',1).mapTransferred(rows)
+            const closed = worker.bind('readback',0)()
+            const attempts = await Promise.allSettled([call,closed])
+            if (rows.byteLength || !attempts.every(a=>a.status==='rejected' &&
+                a.reason instanceof WebAssembly.RuntimeError)) return false
+          } finally {
+            worker.close()
           }
           for (const offset of [0,1,2,3,4,5,6]) {
             const lib = await loadKernLibrary(module)

@@ -6,6 +6,7 @@ from carry import BASE, COUNT, EXTRA, MODES, PEERS, WIDTHS
 from counter_memory import identity
 from events_report import check_runs, paired
 from normalize_report import read
+from prior_sdk import before_library_workers
 from unroll import COPIES, HERE, LABELS, fingerprints
 
 
@@ -13,7 +14,7 @@ def validate(rebuilt):
     runs = [read(f"unroll-{side}.json") for side in ("forward", "reverse")]
     previous = read("carry-forward.json")
     modules = runs[0]["modules"]
-    check_runs(runs, LABELS, COUNT, runs[0], modules, fingerprints())
+    check_runs(runs, LABELS, COUNT, runs[0], modules, before_library_workers(fingerprints()))
     if runs[0]["versions"] != previous["versions"] or modules.keys() != WIDTHS.keys():
         raise ValueError("Unexpected grouped build tools or widths")
     for width, records in modules.items():

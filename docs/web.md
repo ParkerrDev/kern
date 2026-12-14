@@ -66,7 +66,7 @@ console.log(luma(255, 0, 0)) // 77n
 
 The wrapper checks the name and arity at bind time and each argument at call time. The same module works in Node with `await readFile('build/colors.wasm')`. For direct BigInt calls use `colors.instance.exports.mix(0n, 255n, 128n)`. Supply trusted Kern modules. The wrapper cannot verify arbitrary Wasm signatures.
 
-- A pure library can omit `main`. If present, `main` is always public. `--batch` maps [each named export](#batch-a-named-export). Only `main` drives rendering, the SIMD row loop and the existing worker API. The names `main`, `memory`, `map` and `render` are reserved.
+- A pure library can omit `main`. If present, `main` is always public. `--batch` maps [each named export](#batch-a-named-export). Only `main` drives rendering, the SIMD row loop and `createKernWorker`. Use [a library worker](#run-a-library-in-a-worker) for named exports. The names `main`, `memory`, `map` and `render` are reserved.
 - Both `check` and `build` require unrestricted i64 parameters and an i64 result for each named `fn`. Helpers with `req`, refined parameters or other types remain private. Unknown and duplicate names fail before publication.
 - Use contracts, inline laws or `--laws` to check a library. The `--spec` and `--strict` checks target only `main` and cannot be combined with `--export`.
 
@@ -196,6 +196,38 @@ For a large batch of single-argument calls, try `--opt` and compare it with the 
 In a named task batch, `--opt` repeats an eligible row body four times before checking the loop bound. It requires the private scalar optimization above, one argument and a translated row body of at most 128 bytes. Other methods retain their ordinary loops. Rows run in order, including a final group of one to three rows. A trap still leaves only the completed prefix in scratch space and closes the task.
 
 The [timings and code sizes](../bench/web#four-rows-per-loop) show where the extra instructions help. The i32 rolling library grows from 778 to 1,144 bytes. The downloadable SDK keeps the smaller default build.
+
+## Run a library in a worker
+
+`createKernLibraryWorker` keeps one library instance in a browser module worker or a Node worker thread. Serve `library-worker.mjs`, `library.mjs` and `kern.mjs` together. In Node, pass bytes from `readFile` or a compiled module. The same worker can run named pure functions and batches from a pure library, or stateful procedures from one task.
+
+```js
+import { createKernLibraryWorker } from './library.mjs'
+
+const job = await createKernLibraryWorker('./rolling-batch.wasm')
+try {
+  const push = job.bindMapI32('push', 1)
+  const recent = job.bindI32('recent', 1)
+  let rows = Int32Array.of(5, 7, 3)
+  const pending = push.mapTransferred(rows)
+  const newest = recent(0)
+  rows = await pending
+  console.log(rows, await newest) // Int32Array [5, 12, 15], 3
+  rows.set([1, 2, 3])
+  rows = await push.mapTransferred(rows)
+  console.log(rows) // Int32Array [16, 18, 21]
+} finally {
+  job.close()
+}
+```
+
+Bind with `bind`, `bindI32`, `bindMap` or `bindMapI32` as on a local library. A wrong name, arity or width throws when binding. Calls return promises and execute in submission order. Each worker has separate state. Use `job.module` to start another worker without recompiling. Batch tasks require WebAssembly multi-memory.
+
+- `map(rows)` snapshots just the supplied view. You can reuse the input immediately.
+- `mapTransferred(rows)` needs a view covering a complete transferable ArrayBuffer. Sending detaches every view of it, even if a later row traps. With one argument per row the worker reuses that buffer for output. For either method, pass an explicit count when mapping a zero-argument export.
+- Invalid host arguments reject before execution. A task trap rejects with `WebAssembly.RuntimeError`, publishes no partial result and leaves the instance closed. Call `job.close()` to terminate a worker and reject pending work. Start a new worker to recover.
+
+See the [worker measurements](../bench/web#worker-round-trips) for the cost of keeping or transferring a 32 MiB input.
 
 ## Process many rows
 

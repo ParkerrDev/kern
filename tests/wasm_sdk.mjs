@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { loadKern, loadKernStream, supportsKernSIMD } from './kern.mjs'
-import { loadKernLibrary, supportsKernTaskBatches } from './library.mjs'
+import { createKernLibraryWorker, loadKernLibrary, supportsKernTaskBatches } from './library.mjs'
 import { loadKernChunks } from './chunks.mjs'
 
 const read = name => readFile(new URL(name, import.meta.url))
@@ -48,6 +48,51 @@ if (supportsKernTaskBatches()) {
   assert.deepEqual([...sums],[5,12,-1,15])
   assert.equal(bulk.bindI32('reset',0)(),0)
 }
+const palette = await createKernLibraryWorker(packed.module)
+try {
+  assert.throws(()=>palette.bindI32('rgba',4),TypeError)
+  assert.throws(()=>palette.bindMap('rgba',3),TypeError)
+  assert.throws(()=>palette.bindMapI32('map.luma',1),TypeError)
+  assert.throws(()=>palette.bind('toString',0),TypeError)
+  await assert.rejects(palette.bindI32('luma',3)(256,0,1.5),RangeError)
+  const pixels = palette.bindMapI32('luma',3)
+  const source = Int32Array.of(1,255,0,0,0,0,255,1)
+  const part = source.subarray(1,7)
+  const shared = new Int32Array(new SharedArrayBuffer(12))
+  shared.set([255,0,0])
+  assert.deepEqual([...await pixels.map(shared)],[77])
+  for (const bad of [source,part,shared,new Uint32Array(3)]) {
+    await assert.rejects(pixels.mapTransferred(bad),TypeError)
+    assert.ok(bad.length)
+  }
+  const rgb = part.slice()
+  await assert.rejects(pixels.mapTransferred(rgb,1),TypeError)
+  assert.deepEqual([...await pixels.map(part)],[77,29])
+  const moved = pixels.mapTransferred(rgb)
+  assert.equal(rgb.byteLength,0)
+  assert.deepEqual([...await moved],[77,29])
+  await assert.rejects(pixels.mapTransferred(rgb),TypeError)
+  assert.equal(await palette.bind('rgba',4)(24,128,255,255),0xffff8018n)
+} finally {
+  palette.close()
+}
+if (supportsKernTaskBatches()) {
+  const meter = await createKernLibraryWorker(await read('rolling-batch.wasm'))
+  try {
+    const push = meter.bindMapI32('push',1), reset = meter.bindMapI32('reset',0)
+    const input = Int32Array.of(2,3,4)
+    const first = push.mapTransferred(input)
+    const second = push.map(Int32Array.of(6))
+    assert.equal(input.length,0)
+    assert.deepEqual([...await first],[2,5,9])
+    assert.deepEqual([...await second],[15])
+    await assert.rejects(reset.mapTransferred(new Int32Array(),2**30),RangeError)
+    assert.deepEqual([...await reset.mapTransferred(new Int32Array(),3)],[0,0,0])
+    assert.equal(await meter.bindI32('recent',1)(0),0)
+  } finally {
+    meter.close()
+  }
+}
 const rolling = await loadKernLibrary(await read('rolling.wasm'))
 assert.deepEqual(WebAssembly.Module.imports(rolling.module), [])
 assert.deepEqual(Object.keys(rolling.instance.exports), ['push','recent','reset'])
@@ -59,6 +104,17 @@ assert.equal(rolling.bind('recent',1)(0), 3n)
 assert.equal((await loadKernLibrary(rolling.module)).bind('recent',1)(0), 0n)
 assert.equal(rolling.bind('reset',0)(), 0n)
 assert.equal(push(1), 1n)
+const scalarWorker = await createKernLibraryWorker(rolling.module)
+try {
+  assert.throws(()=>scalarWorker.bindMap('push',1),TypeError)
+  const accept = scalarWorker.bind('push',1)
+  await assert.rejects(accept(),TypeError)
+  await assert.rejects(accept(Number.MAX_SAFE_INTEGER+1),RangeError)
+  assert.equal(await accept(3),3n)
+} finally {
+  scalarWorker.close()
+}
+await assert.rejects(createKernLibraryWorker(await read('count.wasm')),TypeError)
 const numbers = await loadKernLibrary(await read('rolling-i32.wasm'))
 const send = numbers.bindI32('push',1)
 assert.equal(send(4),4)

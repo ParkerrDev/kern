@@ -18,6 +18,7 @@ import rows_report
 import carry_report
 import arrays_report
 import unroll_report
+import delivery_report
 from prior_sdk import before_arrays
 import record_report
 from count_pair import PREVIOUS, previous_driver
@@ -918,7 +919,8 @@ def render(rebuilt):
                         "## Scalar time in milliseconds per block", *times,
                         f"## Kern batch time in milliseconds on Node {batch['runtime']}",
                         table(["Task", "Scalar", "SIMD", "Scalar bytes", "SIMD bytes"], simd),
-                        *footprint(), *unroll_report.tables(table, RUNTIMES, rebuilt),
+                        *footprint(), *delivery_report.tables(table, RUNTIMES),
+                        *unroll_report.tables(table, RUNTIMES, rebuilt),
                         *arrays_report.tables(table, RUNTIMES),
                         *carry_report.tables(table, RUNTIMES, rebuilt),
                         *rows_report.tables(table, RUNTIMES, rebuilt),
@@ -946,7 +948,7 @@ if __name__ == "__main__":
     elif expected != raw:
         raise SystemExit("Results changed. Review them and run python3 bench/web/report.py --write")
     print("Verified 4 runtimes, 6 languages, 7 scalar tasks, 1 shared renderer, 4 SIMD pairs, "
-          "90 builds, 186 first calls, 18 SDK modules, 88 grouped rounds, 88 array rounds, 88 scalar caching rounds, 88 named batch rounds and their pilot, 88 private total rounds, 88 direct entry rounds, 88 signed comparison rounds, 88 rolling sum rounds, 88 Number rounds, "
+          "90 builds, 186 first calls, 18 SDK modules, 88 library worker rounds, 176 copy diagnostics, 88 grouped rounds, 88 array rounds, 88 scalar caching rounds, 88 named batch rounds and their pilot, 88 private total rounds, 88 direct entry rounds, 88 signed comparison rounds, 88 rolling sum rounds, 88 Number rounds, "
           "19872 conversion checks, 2240 paint checks, 6264 transport checks, "
           "27720 file counts, six byte count sizes, 40 allocation controls, 3420 paired rounds, "
           "1008 matched rounds and 24 record trials")

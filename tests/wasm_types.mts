@@ -72,8 +72,20 @@ session.push('bytes')
 // @ts-expect-error Independent sessions only exist on the local path
 background.open()
 
-import { loadKernLibrary } from '../docs/web/library.mjs'
+import { createKernLibraryWorker, loadKernLibrary } from '../docs/web/library.mjs'
 
+const backgroundColors = await createKernLibraryWorker('./colors-batch.wasm')
+const rgbaWord: bigint = await backgroundColors.bind('rgba',4)(1,2n,3,4)
+const remoteLuma = backgroundColors.bindMapI32('luma',3)
+const grayWords: Int32Array<ArrayBuffer> = await remoteLuma.mapTransferred(new Int32Array(6))
+const bgWide: BigInt64Array<ArrayBuffer> = await backgroundColors.bindMap('rgba',4).map(new BigInt64Array(4))
+// @ts-expect-error A scalar worker call must supply exactly three Numbers.
+backgroundColors.bindI32('luma',3)(0,1)
+// @ts-expect-error A shared view cannot be transferred to the worker.
+remoteLuma.mapTransferred(new Int32Array(new SharedArrayBuffer(12)))
+// @ts-expect-error i32 rows require signed Number storage.
+remoteLuma.map(new BigInt64Array(3))
+backgroundColors.close()
 const colors = await loadKernLibrary('./colors.wasm')
 const batchRGBA = colors.bindMap('rgba', 4)
 const packed: BigInt64Array = batchRGBA.map(new BigInt64Array(8))

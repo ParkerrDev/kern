@@ -28,3 +28,24 @@ export interface KernLibrary {
 }
 
 export function loadKernLibrary(source: KernSource): Promise<KernLibrary>
+
+export interface KernWorkerMap<T extends Int32Array | BigInt64Array> {
+  /** Keep the caller's rows. The worker receives a private copy. */
+  map(rows: T, count?: number): Promise<Owned<T>>
+  /** Transfer a complete buffer. A successful send detaches it even on a later trap. */
+  mapTransferred(rows: Owned<T>, count?: number): Promise<Owned<T>>
+}
+
+type Owned<T> = T extends Int32Array ? Int32Array<ArrayBuffer> : BigInt64Array<ArrayBuffer>
+
+export interface KernLibraryWorker {
+  readonly module: WebAssembly.Module
+  bind<N extends number>(name: string, arity: N): (...args: Words<N, KernWord>) => Promise<bigint>
+  bindI32<N extends number>(name: string, arity: N): (...args: Words<N, number>) => Promise<number>
+  bindMap(name: string, arity: number): KernWorkerMap<BigInt64Array>
+  bindMapI32(name: string, arity: number): KernWorkerMap<Int32Array>
+  /** Terminate the instance and reject all outstanding calls. */
+  close(reason?: Error): void
+}
+
+export function createKernLibraryWorker(source: KernSource): Promise<KernLibraryWorker>

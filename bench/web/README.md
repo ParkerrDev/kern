@@ -19,6 +19,20 @@ The [offline SDK](../../docs/downloads/kern-web.zip) includes a 211-byte [color 
 - [Scalar samples](samples.json) cover seven functions. Kern emits the same normalized bytes as C, C++ and Rust for the range check, division by seven and the bit mask. All six languages agree byte for byte on division by seven. Treat timing differences between identical binaries as noise.
 - [Kern batches](batch.json) compare the scalar and SIMD exports on 524,289 rows, including one leftover row. [The runner](batch.mjs) alternates order, restores the input before each call and compares all outputs afterward. It keeps 31 blocks after six warmups. SIMD lowered each observed median and increased the size of each module. This short run had three host observations and a rising throttle counter.
 
+## Processing readings in a worker
+
+The [library worker](../../docs/web.md#run-a-library-in-a-worker) keeps a task alive between requests. The [worker timings](#worker-round-trips) cover one round trip with 4,194,304 signed 64-bit readings. Copy snapshots the caller's input and returns an independent result. Move transfers the entire buffer to the worker and transfers it back with the results. Only move lets the worker consume the caller's array. Both paths process the received array through 128 KiB of Wasm scratch in blocks, then return the worker's array. There is still a copy in each direction between JavaScript and Wasm.
+
+The [runner](delivery.mjs) times input handling, dispatch, the checked batch, output copying and message delivery on one CPU. Compilation, worker startup, reset, verification and filling the move buffer are outside timing. Each worker receives the same [input](readings.mjs). Every trial checks that the reference input is intact, all outputs match the integer model and the last 64 readings are correct. Move also checks that sending detached the original buffer. The [forward](delivery-forward.json) and [reverse](delivery-reverse.json) schedules reverse engine order, worker creation and each shuffled round.
+
+The [builder](delivery.py) checks each module against the [unrolling study](#unrolling-short-task-loops). The worker client and message handling are identical across all seven builds. For the five source loops it redirects the worker's library import to a [small adapter](delivery-peer.mjs) for the peer pointer and count signatures. The adapter reserves 32 MiB above static data for the fixed array references used by Zig and Rust. It passes only one block at a time. This comparison uses valid inputs. Kern also keeps task state private and enforces closure on faults.
+
+For both ownership choices the grouped build had a lower median than the fastest peer in Chromium and Firefox, tied in WebKit and lost to Zig in Node. Zig's [source](events.zig) and [loop](carry.zig.in) compile to an unsigned range test and a masked cursor increment. Its compiler assembly hoists the loads of the total and cursor, while V8 keeps both stores inside the 504-byte optimized loop. The grouped Kern loop keeps both in locals. This evidence alone does not explain the worker timing gap. The [two schedules](#worker-schedules) also disagree on whether grouping helps Node copy time.
+
+A separate [Node diagnostic](#node-allocation-diagnostic) repeated the earlier [full-array copies](#four-rows-per-loop) with two instances each of the default, grouped, AssemblyScript and Zig modules. The original AssemblyScript lead did not repeat. The [driver](pages.mjs) sampled process-wide minor page faults around the input and Wasm phases together and around the fresh result allocation and copy. Across [176 retained trials](pages.json), output time had a median of 15.644 ms and Wasm time 5.074 ms. Every output phase recorded at least 8,192 minor faults. Other runtime activity can contribute to those counters. They establish neither a cost per fault nor a cause for the earlier reversal.
+
+These measurements cover warm workers and one 32 MiB unary workload. They do not test concurrent throughput, startup latency, smaller messages, 32-bit performance or the cost of producing fresh input.
+
 ## Unrolling short task loops
 
 The [optional build](../../docs/web.md#unroll-a-task-loop) repeats a checked unary row four times per loop iteration. The compiler rounds the preflighted byte end down to a multiple of four strides and runs the remaining rows individually. Branches out of a row stop at that row's result block. A trap still closes the task before it can publish more results. The [Lean model](../../proofs/WasmSigned.lean) checks the grouping arithmetic and preservation of the completed prefix, assuming the same per-row semantics.
@@ -402,6 +416,55 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | utf8-vector.wasm | 9 | 8 | 5184 | 5408 | 3396 | 3076 |
 | utf8.wasm | 9 | 8 | 5148 | 5372 | 3360 | 3040 |
 | Total | 372 | 409 | 460532 | 473832 | 276488 | 281280 |
+
+## Worker round trips
+
+Node v26.14.0, Chromium 159.0.8154.58, Firefox 162.0, WebKit 27.2. Median milliseconds for 4,194,304 i64 readings, including worker messaging. Lower is faster. Copy keeps the original input. Move transfers it. The last columns compare each Kern median with the fastest peer at the displayed precision.
+
+| Input | Engine | Default | Grouped | C | C++ | Zig | AssemblyScript | Rust | Default vs best | Grouped vs best |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| copy | Node | 30.214 | 26.97 | 31.664 | 33.184 | 25.713 | 26.87 | 37.363 | higher | higher |
+| copy | Chromium | 25.8 | 25.3 | 26.75 | 27.05 | 25.75 | 27.95 | 31.85 | higher | lower |
+| copy | Firefox | 26.0 | 24.0 | 27.5 | 28.0 | 27.0 | 28.0 | 33.0 | lower | lower |
+| copy | WebKit | 17.5 | 16.0 | 18.0 | 16.0 | 17.0 | 20.0 | 25.0 | higher | tied |
+| move | Node | 10.172 | 10.284 | 9.813 | 9.76 | 9.653 | 11.266 | 15.062 | higher | higher |
+| move | Chromium | 10.35 | 9.95 | 11.1 | 10.9 | 10.8 | 12.7 | 16.4 | lower | lower |
+| move | Firefox | 11.0 | 9.0 | 12.0 | 13.0 | 12.0 | 13.0 | 18.0 | lower | lower |
+| move | WebKit | 12.5 | 12.0 | 12.0 | 12.0 | 12.0 | 15.0 | 20.5 | higher | tied |
+
+### Worker schedules
+
+Each schedule retains eleven rounds after three warmups. Counts give lower, equal and higher times for grouped versus default in all 22 matched rounds.
+
+| Input | Engine | Forward default | Forward grouped | Reverse default | Reverse grouped | Grouped rounds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| copy | Node | 28.064 | 26.14 | 32.364 | 32.484 | 11/0/11 |
+| copy | Chromium | 26.1 | 25.9 | 24.8 | 25 | 11/0/11 |
+| copy | Firefox | 26 | 24 | 26 | 24 | 18/3/1 |
+| copy | WebKit | 18 | 16 | 17 | 16 | 16/1/5 |
+| move | Node | 10.342 | 10.444 | 10.105 | 10.258 | 9/0/13 |
+| move | Chromium | 10.4 | 10 | 10.1 | 9.8 | 17/2/3 |
+| move | Firefox | 11 | 9 | 11 | 9 | 15/4/3 |
+| move | WebKit | 12 | 12 | 13 | 11 | 12/7/3 |
+
+Host flags include cpu_pressure_over_5pct, cpu_throttle_counter_increased, io_pressure_over_5pct.
+
+### Node allocation diagnostic
+
+Medians for the original synchronous full-copy wrapper, in milliseconds. The last two columns count process-wide minor page faults before and during output allocation and copying. The median of the totals can differ from the sum of the medians.
+
+| Instance | Stage | Wasm | Output | Total | Before output | During output |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Kern | 4.048 | 4.838 | 18.023 | 26.999 | 0.0 | 8193.0 |
+| Grouped | 3.954 | 4.857 | 17.684 | 27.031 | 0.0 | 8193.0 |
+| AssemblyScript loop | 5.443 | 6.378 | 16.595 | 27.764 | 0.0 | 8193.0 |
+| Zig loop | 5.914 | 5.118 | 15.962 | 26.759 | 0.0 | 8193.0 |
+| Kern B | 3.938 | 4.881 | 18.321 | 27.207 | 0.0 | 8193.0 |
+| Grouped B | 3.955 | 4.855 | 14.402 | 23.365 | 0.0 | 8193.0 |
+| AssemblyScript loop B | 5.408 | 6.377 | 15.874 | 28.631 | 0.0 | 8193.0 |
+| Zig loop B | 5.465 | 5.085 | 15.287 | 26.567 | 0.0 | 8193.0 |
+
+Host flags include cpu_pressure_over_5pct, cpu_throttle_counter_increased.
 
 ## Four rows per loop
 
@@ -1779,6 +1842,9 @@ node bench/web/check_carry.mjs "$prior/kern"
 node bench/web/check_carry.mjs --opt
 python3 bench/web/unroll.py --previous "$prior/kern" --cpu 27
 python3 bench/web/unroll.py --previous "$prior/kern" --cpu 27 --reverse
+python3 bench/web/pages.py --cpu 27
+python3 bench/web/delivery.py --cpu 27
+python3 bench/web/delivery.py --cpu 27 --reverse
 python3 bench/web/carry.py --previous "$prior/kern" --cpu 27
 python3 bench/web/carry.py --previous "$prior/kern" --cpu 27 --reverse
 python3 bench/web/carry_copy.py --cpu 27
@@ -1814,6 +1880,8 @@ python3 bench/web/cost.py
 python3 bench/web/cost.py --startup --rounds 31
 python3 bench/web/report.py
 ```
+
+Run the worker study and Node diagnostic after building the unroll modules. Their new samples and private traces go under `build/web-bench/delivery` and `build/web-bench/unroll` respectively. The [report](delivery_report.py) checks the measured loader bytes inside the SDK. Use the bindings at `80fc298` for the original array and unroll measurements.
 
 The [array runner](arrays.py) checks the old bindings against [their recorded hashes](prior_sdk.py) before timing. The [report](arrays_report.py) checks the current loader hashes and requires the same compiler versions and module identities as the scalar caching study. Earlier measurements still refer to their original bindings. Run those experiments from the indicated revisions. New array timings and private observer traces go under `build/web-bench/arrays`.
 

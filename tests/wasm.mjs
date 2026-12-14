@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { loadKernLibrary, supportsKernTaskBatches } from '../docs/web/library.mjs'
+import { createKernLibraryWorker, loadKernLibrary, supportsKernTaskBatches } from '../docs/web/library.mjs'
 import { loadKern, supportsKernSIMD } from '../docs/web/kern.mjs'
 
 const dir = mkdtempSync('build/wasm-')
@@ -658,6 +658,47 @@ function checkGroupedFaults(module, Type, cast) {
   }
 }
 
+async function groupedWorker(module, narrow) {
+  const Type = narrow ? Int32Array : BigInt64Array
+  const cast = narrow ? Number : BigInt
+  const task = await createKernLibraryWorker(module)
+  const second = await createKernLibraryWorker(module)
+  try {
+    const add = (narrow ? task.bindMapI32 : task.bindMap)('add',1)
+    const value = task.bind('value',0)
+    const pair = task.bind('pair',2)
+    const other = second.bind('value',0)
+    assert.equal(task.module,module)
+    const count = 131075
+    const input = new Type(count).fill(cast(1))
+    const saved = add.map(input)
+    input.fill(cast(0))
+    const observed = value(), after = pair(3,4)
+    assert.ok((await saved).every((x,i)=>x===cast(i+3)))
+    assert.equal(await observed,BigInt(count+2))
+    assert.equal(await after,BigInt(count+9))
+    assert.equal(await other(),2n)
+    const limit = narrow ? 2147483647 : hi
+    input[count-1] = limit
+    const fault = add.mapTransferred(input)
+    assert.equal(input.byteLength,0)
+    const closed = value()
+    await Promise.all([fault,closed,add.map(new Type())].map(p=>assert.rejects(p,WebAssembly.RuntimeError)))
+    assert.equal(await other(),2n)
+    const stopped = new Error('cancel batch')
+    const queued = [other(),other()]
+    second.close(stopped)
+    const untouched = Type.of(cast(5))
+    const next = (narrow ? second.bindMapI32 : second.bindMap)('add',1)
+    queued.push(next.mapTransferred(untouched))
+    await Promise.all(queued.map(p=>assert.rejects(p,e=>e===stopped)))
+    assert.equal(untouched[0],cast(5))
+  } finally {
+    task.close()
+    second.close()
+  }
+}
+
 async function groupedBatches() {
   const source = `task {
     var s;
@@ -704,6 +745,7 @@ async function groupedBatches() {
       total += 3
     }
     checkGroupedFaults(apps[1].module,Type,cast)
+    await groupedWorker(apps[1].module,narrow)
   }
   console.log('Grouped and single-row task batches matched with all tail lengths')
 }
