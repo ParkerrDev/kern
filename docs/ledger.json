@@ -27399,7 +27399,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "8c38510b744beaa8dae5a5f8b83cfdc3251bbb115ad56c349a1305b9f43b3c0e"
+      "sha256": "4e09c0610b229af33fcc2c1dc84d52840ad5b2835cabce7c8df8fcc220766a3a"
     },
     "network": {
       "label": "Transfer client limits",
@@ -27729,7 +27729,7 @@
     "namesTests": {
       "label": "Visibility, capacity and cross-target name checks",
       "path": "tests/names.py",
-      "sha256": "b929752a7299b00d43be203880bab8c16bf6b057073946f5ce1b9aacf66b3ff8"
+      "sha256": "5e398acea9d8c08122520f7f5df5d80b7a97381889077b423f757f25203edf1c"
     },
     "namesAsm": {
       "label": "Scope and lexer test harness",
@@ -28809,7 +28809,7 @@
     "mapGuard": {
       "label": "Protected map storage",
       "path": "tests/maps.c",
-      "sha256": "7b7d280dc1d58d1853b5cc909b0708f8ca82c7735c20867a38d067ecc227f130"
+      "sha256": "cf998c3729460ea6a4250f33f87b930591e269bc2221ce9b60ef5489488b016d"
     },
     "mapExample": {
       "label": "Count 32-bit words",
@@ -28904,7 +28904,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "0c6036b5e1793e61d33318d09c7182f1ff425347d2d014e584aba3e36d1bb92b"
+      "sha256": "be682439d21a25beb5bb6320eeb71be6a766082665a6a92abf8b43890f0a98b7"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -28914,7 +28914,7 @@
     "sliceArm": {
       "label": "AArch64 slice routines",
       "path": "native/task/arm.s",
-      "sha256": "77ed9177a4aca496ab5f56e13e9e087e8a3bca2d81b9bf5c64964a6126d0a98b"
+      "sha256": "5a7ae636803fc2dc71a95f735a8f84480dc15564ff10baa9599d7966e44109a5"
     },
     "microFold": {
       "label": "Earlier CPU operation receipts",
@@ -29244,7 +29244,7 @@
     "layoutChecker": {
       "label": "Record declarations and reflection",
       "path": "src/layout.s",
-      "sha256": "c220b437b5c2cee2f580cca18cb807344ca85350f6a1c68850aff38dc4e7514f"
+      "sha256": "b86d7b8faf78a746a3abbf178518b725681fdb2c2a644587fd052feeafdc3d8f"
     },
     "layoutNative": {
       "label": "Checked record loads and stores",
@@ -29529,7 +29529,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "0c6036b5e1793e61d33318d09c7182f1ff425347d2d014e584aba3e36d1bb92b"
+      "sha256": "be682439d21a25beb5bb6320eeb71be6a766082665a6a92abf8b43890f0a98b7"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",
