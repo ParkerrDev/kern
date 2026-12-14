@@ -29715,7 +29715,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "f14a9c18e578c99ce563480186f45d54a7e2e4e5698d1b2380544bfcdedbb671"
+      "sha256": "580f9a4c59e12a9dbe2efc529e341b85e67c692b81cd70d270cf920807e6c5b0"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -32060,12 +32060,12 @@
     "moduleCases": {
       "label": "Word module acceptance and rejection tests",
       "path": "tests/word_replay.py",
-      "sha256": "bff9fdc4df70f26d4b708725731f38e2cab0258d25ebac9febb5dcb74b18d40d"
+      "sha256": "a8b2148c1f1e74529e04c4100a9314c1f6339f1f5bbb951a5598bf05805ecea9"
     },
     "moduleReport": {
       "label": "Word module replay and assumptions",
       "path": "docs/word-replay.md",
-      "sha256": "f604ca55ae85b69085074d903cc920e19193c395e36167f76025afd9441eac64"
+      "sha256": "dc1c1c038ad9ba2c9cb92cc1c8c5d9b646dc91ad51bea6f010a6e2dc954bec67"
     },
     "moduleMask": {
       "label": "Selector certificate on both CPUs",

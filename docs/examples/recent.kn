@@ -30,6 +30,19 @@ table frames {
   ^ 8 3 ^ ^
 }
 
+# Rounded multiply experiment only. Times in ns. Same engine order as frames.
+table lookups {
+  width engine portable relaxed q15 as_q15
+  960 0 97281 84835 104085 273775
+  ^ 1 96944 87083 103056 154028
+  ^ 2 102778 88889 105556 105556
+  ^ 3 127778 136111 108333 ^
+  2400 0 66109 60529 70029 144734
+  ^ 1 66667 61667 71389 94306
+  ^ 2 ^ 61111 69444 69444
+  ^ 3 77778 80556 ^ ^
+}
+
 # Find vs glibc, find vs previous Slop, compare vs glibc, compare vs previous Slop.
 table batches {
   lower unclear higher
@@ -71,6 +84,17 @@ table repeated {
   15 6 0
 }
 
+# One search per program. Same row order as adjacent.
+table single {
+  faster unclear slower
+  0 27 0
+  81 0 0
+  19 8 0
+  78 3 0
+  331 374 0
+  3 111 591
+}
+
 # One pass of playback and one text profile. Token counts use o200k_base.
 table rune {
   traces events layouts keys decimal quoted
@@ -91,5 +115,6 @@ table geometry {
 }
 
 law coverage() = len(frames)==16 && len(searches)==4 && len(batches)==4
+law comparisons() = len(lookups)==8 && len(single)==6 && single_unclear[0]==27
 law first_round() = searches_proved[1]>searches_proved[0] && searches_proved[1]>searches_proved[3]
 law captions() = rune_quoted[0]<rune_decimal[0]

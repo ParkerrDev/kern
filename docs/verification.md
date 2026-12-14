@@ -32,6 +32,8 @@ The checked arithmetic forms add a separate test. The compiler decodes each enti
 
 The [replay](../tests/raw_ports.py) compares mnemonic and byte encodings, checks 280 single-bit variants of the five unary operations without executing them, and requires Lean to reject four altered raw images. It exercises 20 boundary values and 128 seeded samples on the portable, checked and unrestricted versions for both CPUs, giving 888 replies. ARM64 runs under QEMU. Run `make raw-ports-test`.
 
+The [register proof](word-replay.md#register-and-memory-effects) connects all 22 encodings to the signed and bitwise replay steps. It tracks the destination register, the next instruction address, preserved flags, all other general registers and data memory. It begins after input evaluation and assumes normal execution of the modeled instructions.
+
 ### Signed instructions and forward branches
 
 [ArithmeticReplay.lean](../proofs/ArithmeticReplay.lean) re-encodes the complete KPM1 module on each CPU. It checks branch displacements, local slots and the declared temporary stack budget. Its `runs` predicate follows the selected branch for each input and requires every executed arithmetic operation to fit a signed word. The [specification](../examples/specs/odd.kn) may use wider mathematical values.

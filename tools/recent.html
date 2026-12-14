@@ -2,13 +2,46 @@
       <div>
         <div class="label"><time datetime="2026-12-14">14 December 2026</time> · Local studies</div>
         <h2 id="recent-title">Recent results.</h2>
-        <p>The first change to Slop’s search rule helped it prove more programs. Two more rounds of tuning lost seven successful runs.</p>
+        <p>Slop now has register proofs for 22 instruction encodings. A new byte search helped 19 of 27 prepared cases. The full program timings remain inconclusive.</p>
         <p class="caption">These studies are exploratory. Follow the <a href="status.html">acceptance ledger</a> for milestone requirements.</p>
         <a class="textlink" href="examples/recent.kn" download>Get the results in Slop<svg class="i down"><use href="#arrow"/></svg></a>
         <p class="caption"><a href="recent.json" download>Download JSON</a> for all peer medians and the timed module’s SHA-256.</p>
       </div>
       <div>
-        <details open id="proof-search">
+        <details open id="checked-registers">
+          <summary>What can a checked instruction change?</summary>
+          <p>All 11 operations on each CPU write the result to one register. Lean checked that the instruction leaves the other registers and data memory alone and advances to the next instruction. The proof assumes a normally executing CPU and inputs already in registers.</p>
+          <p>Each mnemonic matched LLVM assembly. Each literal spelling produced the same module. Changing the destination of an addition would overwrite the second input. Slop rejected that change on both CPUs.</p>
+          <a class="textlink" href="https://github.com/ParkerrDev/slop-lang/blob/master/docs/word-replay.md#register-and-memory-effects">Replay the proofs and six controls<svg class="i"><use href="#external"/></svg></a>
+        </details>
+        <details id="single-search">
+          <summary>One byte search per program</summary>
+          <p>When the program searches only once, Slop can delay checking which CPU features are available. The prepared test keeps the process alive. The program test includes startup.</p>
+          <table>
+            <caption>Build c41664f · Linux x86-64</caption>
+            <thead><tr><th scope="col">Test</th><th scope="col">Faster</th><th scope="col">Unclear</th><th scope="col">Slower</th></tr></thead>
+            <tbody>
+$single
+            </tbody>
+          </table>
+          <p>The comparison with C and Rust covers GCC, Clang and Rust across 27 inputs. In the separate helper test, libc won 591 of 705 comparisons. Host pressure and throttling limit these local results.</p>
+          <a class="textlink" href="https://github.com/ParkerrDev/slop-lang/blob/master/evaluation/micro/single_search.md">See inputs, repeated searches and controls<svg class="i"><use href="#external"/></svg></a>
+        </details>
+        <details id="ripple-lookups">
+          <summary>Which lookup works best in each browser?</summary>
+          <p>In the ripple demo, a rounded multiply (Q15) cut WebKit’s median frame time by 15.2% against portable SIMD. It took longer on Node, Chromium and Firefox. The SDK keeps portable SIMD as the default.</p>
+          <table>
+            <caption>960 × 400 · Median milliseconds per frame</caption>
+            <thead><tr><th scope="col">Runtime</th><th scope="col">Portable</th><th scope="col">Relaxed</th><th scope="col">Q15</th><th scope="col">AS Q15</th></tr></thead>
+            <tbody>
+$lookup_rows
+            </tbody>
+          </table>
+          <p>The first three columns of times are Slop builds. AS Q15 is the matched AssemblyScript prototype. It won 30 of 44 WebKit batches. Timings cover rendering into memory on one Linux laptop with CPU and I/O pressure.</p>
+          <a class="textlink" href="https://github.com/ParkerrDev/slop-lang/blob/master/bench/web/q15.md">Compare both sizes and all 44 batches<svg class="i"><use href="#external"/></svg></a>
+          <p class="caption"><a href="https://github.com/ParkerrDev/slop-lang/blob/master/bench/web/swizzle.md">Separate relaxed SIMD study</a> · <a href="https://github.com/ParkerrDev/slop-lang/blob/master/docs/web.md#opt-into-relaxed-simd">Choose a build for your device</a></p>
+        </details>
+        <details id="proof-search">
           <summary>How often did the search find a proof?</summary>
           <p>Each rule tried 16 integer functions with four random seeds per function. Each run could propose up to 128 programs.</p>
           <ul class="proof-bars" aria-label="Runs with a proof out of 64">

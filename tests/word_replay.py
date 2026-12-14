@@ -177,6 +177,10 @@ class Arithmetic(unittest.TestCase):
         law = (ROOT / "proofs/OddLaw.lean").read_text()
         lean_replay.verify(self.work, law, ["Kern.OddLaw.both"])
 
+    def test_instruction_effects(self):
+        from tests import instruction_effects
+        instruction_effects.check(self.work)
+
     def test_checked_prediction(self):
         spec = EX / "specs/predict.kn"
         source = spec.read_bytes()

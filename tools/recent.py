@@ -1,12 +1,13 @@
 """Build the local studies on the homepage from the same records as the reports."""
 import csv
+from hashlib import sha256
 import io
 import json
 from pathlib import Path
 from statistics import median
 from string import Template
 
-from evaluation.micro import byte_prefix, two_fields
+from evaluation.micro import byte_prefix, single_search, two_fields
 from forms import source, table
 from rune.rtl_nav.cases import batches as nav_batches, steps
 from rune.transport.replay import corpus
@@ -78,6 +79,37 @@ def renderer():
                 risks=sorted(risks), cases=results)
 
 
+def lookups():
+    """Pool only within one experiment. The two runs use different controls."""
+    pinned = {
+        "swizzle": ("2683a655f23ebd363e7b1a7a6c88d3c6c8f9c59fe3fbf66308f31104ee753715",
+                    "500cc4fa5db2ec9b22399e917ed68048803466b45f601750febafde03dea5f29"),
+        "q15": ("4b4cc6df095c26a029b9afda9a540a5122e6263225a01881ebb9b4e947a48d2a",
+                "a423d1fecf0b20aa32752b8ceab799f757b1811d8b7edd03c7b3a438d17bc538"),
+    }
+    for study, hashes in pinned.items():
+        for shape, digest in zip(("scene", "wide"), hashes, strict=True):
+            path = Path(f"bench/web/history/{study}/{shape}.json")
+            raw = path.read_bytes()
+            if sha256(raw).hexdigest() != digest:
+                raise ValueError(f"Review changed frame measurements in {path}")
+            data = json.loads(raw)
+            orders = list(data["engines"].values())
+            cases = []
+            for engine, first in orders[0].items():
+                times = {}
+                for name in data["sha256"]:
+                    runs = [block[engine] for block in orders]
+                    samples = [t / r["passes"] for r in runs for t in r["samples"][name]]
+                    if len(samples) != 44:
+                        raise ValueError(f"Incomplete {engine} trials in {path}")
+                    times[name] = median(samples)
+                cases.append(dict(engine=engine, width=first["width"], height=first["height"],
+                                  median_ms=times))
+            yield dict(study=study, shape=shape, source=str(path), sha256=data["sha256"],
+                       risks=data["conditions"]["risks"], cases=cases)
+
+
 def batches(content):
     result = {}
     for row in csv.DictReader(io.StringIO(content)):
@@ -122,7 +154,9 @@ def byte_studies():
              for size, pos in byte_prefix.CASES]
     prefix = program_counts("byte_prefix", cases)
     prefix["helpers"] = helper_counts("prefix_batches")
-    return dict(adjacent=previous, prefix=prefix,
+    single = program_counts("single_search", [f"byte_scan-{n}-{pos}" for n, pos in single_search.CASES])
+    single["helpers"] = helper_counts("single_batches")
+    return dict(adjacent=previous, prefix=prefix, single=single,
                 repeated=program_counts("prefix_two_fields", two_fields.WIDTHS))
 
 
@@ -181,17 +215,24 @@ def kern_tables(data):
                 ((r["width"], r["height"], engines.index(r["engine"]),
                   round(1e6 * r["median_ms"]["Kern SIMD"]), round(1e6 * r["median_ms"][r["best_peers"][0]]))
                  for r in web["cases"]))
+    yield "\n# Rounded multiply experiment only. Times in ns. Same engine order as frames.\n"
+    yield block("lookups", "width engine portable relaxed q15 as_q15",
+                ((r["width"], engines.index(r["engine"]),
+                  *(round(1e6 * r["median_ms"][key]) for key in ("Halfwords", "Relaxed", "Q15", "AS q15")))
+                 for study in data["lookups"] if study["study"] == "q15" for r in study["cases"]))
     yield "\n# Find vs glibc, find vs previous Slop, compare vs glibc, compare vs previous Slop.\n"
     yield block("batches", "lower unclear higher",
                 ((r["lower"], r["inconclusive"], r["higher"]) for key in ("scan", "compare")
                  for r in (data[key]["libc"], data[key]["Previous"])))
     yield "\n# Process and prepared work vs prior Slop then GCC, Clang and Rust together.\n"
     yield "# Last two rows isolate helpers vs prior Slop then bounds-checked libc.\n"
-    for study in ("adjacent", "prefix", "repeated"):
+    for study in ("adjacent", "prefix", "repeated", "single"):
         if study == "prefix":
             yield "\n# Testing the first 128 bytes. Same row order as adjacent.\n"
         if study == "repeated":
             yield "\n# Rerun on two fields. Process and prepared work only.\n"
+        if study == "single":
+            yield "\n# One search per program. Same row order as adjacent.\n"
         yield block(study, "faster unclear slower",
                     ((r["faster"], r["open"], r["slower"]) for group in data[study].values()
                      for r in group.values()))
@@ -211,13 +252,15 @@ def kern_tables(data):
                   for method in ("genetic", "random")))])
     yield """
 law coverage() = len(frames)==16 && len(searches)==4 && len(batches)==4
+law comparisons() = len(lookups)==8 && len(single)==6 && single_unclear[0]==27
 law first_round() = searches_proved[1]>searches_proved[0] && searches_proved[1]>searches_proved[3]
 law captions() = rune_quoted[0]<rune_decimal[0]
 """
 
 
 def outputs(scan_csv, compare_csv):
-    data = dict(scored=False, proofs=proofs(), renderer=renderer(), geometry=geometry(), rune=rune(),
+    data = dict(scored=False, proofs=proofs(), renderer=renderer(), lookups=list(lookups()),
+                geometry=geometry(), rune=rune(),
                 **byte_studies(),
                 scan=batches(scan_csv), compare=batches(compare_csv))
     yield Path("docs/recent.json"), json.dumps(data, indent=2) + "\n"
@@ -262,6 +305,12 @@ def render(data):
                                f'<td>{counts["lower"]}</td><td>{counts["inconclusive"]}</td>'
                                f'<td>{counts["higher"]}</td></tr>')
     geo = data["geometry"]
+    scene = next(s for s in data["lookups"] if (s["study"], s["shape"]) == ("q15", "scene"))
+    lookups_ms = []
+    for row in scene["cases"]:
+        cells = "".join(f'<td>{row["median_ms"][key]:.5f}</td>'
+                        for key in ("Halfwords", "Relaxed", "Q15", "AS q15"))
+        lookups_ms.append(f'              <tr><th scope="row">{engines[row["engine"]]}</th>{cells}</tr>')
 
     def gain(metric):
         return f'{1 - geo[metric]["genetic"] / geo[metric]["random"]:.2%}'
@@ -269,6 +318,7 @@ def render(data):
     return Template(Path("tools/recent.html").read_text()).substitute(
         chart="\n".join(chart), times="\n".join(times), comparisons="\n".join(comparisons),
         fields=timing_rows(data["adjacent"]), prefix=timing_rows(data["prefix"]),
+        single=timing_rows(data["single"]), lookup_rows="\n".join(lookups_ms),
         rerun=data["repeated"]["prepared"]["peers"]["faster"],
         lower=sum(c["result"] == "lower" for c in cases), higher=sum(c["result"] == "higher" for c in cases),
         build=web["revision"][:7], tied=sum(c["result"] == "tied" for c in cases),

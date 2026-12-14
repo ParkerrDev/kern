@@ -594,6 +594,319 @@
       }
     ]
   },
+  "lookups": [
+    {
+      "study": "swizzle",
+      "shape": "scene",
+      "source": "bench/web/history/swizzle/scene.json",
+      "sha256": {
+        "Halfwords": "d4a5284d0a50425d3be40538645d5d9e60becfe1a842e86722c28266cd5d647f",
+        "AS halfwords": "d2fdcd658883744264b215e56fe56bf67cf920bebce54e7d992635d4537a2f83",
+        "Relaxed": "486a717bd8ee309ebe4c918b49aa1985dba7fd530fa168cfc30a621c20f3ba0c",
+        "AS relaxed": "a7237b4bd832a079e57f5e0bc02780e2e2c1f31ebe5410931479c0e06efa64e7",
+        "AS copy": "a7237b4bd832a079e57f5e0bc02780e2e2c1f31ebe5410931479c0e06efa64e7",
+        "Copy": "486a717bd8ee309ebe4c918b49aa1985dba7fd530fa168cfc30a621c20f3ba0c"
+      },
+      "risks": [
+        "cpu_pressure_over_5pct",
+        "cpu_throttle_counter_increased",
+        "io_pressure_over_5pct"
+      ],
+      "cases": [
+        {
+          "engine": "node",
+          "width": 960,
+          "height": 400,
+          "median_ms": {
+            "Halfwords": 0.09358821666666649,
+            "AS halfwords": 0.23677272361111174,
+            "Relaxed": 0.08148611527777802,
+            "AS relaxed": 0.23670973472222273,
+            "AS copy": 0.23669255416666665,
+            "Copy": 0.08149575416666657
+          }
+        },
+        {
+          "engine": "chromium",
+          "width": 960,
+          "height": 400,
+          "median_ms": {
+            "Halfwords": 0.09388888888061046,
+            "AS halfwords": 0.12777777777777777,
+            "Relaxed": 0.08166666667287548,
+            "AS relaxed": 0.12055555555141634,
+            "AS copy": 0.12055555555141634,
+            "Copy": 0.08166666666252745
+          }
+        },
+        {
+          "engine": "firefox",
+          "width": 960,
+          "height": 400,
+          "median_ms": {
+            "Halfwords": 0.09444444444444444,
+            "AS halfwords": 0.09166666666666666,
+            "Relaxed": 0.08055555555555556,
+            "AS relaxed": 0.08055555555555556,
+            "AS copy": 0.08055555555555556,
+            "Copy": 0.08055555555555556
+          }
+        },
+        {
+          "engine": "webkit",
+          "width": 960,
+          "height": 400,
+          "median_ms": {
+            "Halfwords": 0.11666666666666667,
+            "AS halfwords": 0.11388888888888889,
+            "Relaxed": 0.125,
+            "AS relaxed": 0.12222222222222222,
+            "AS copy": 0.12222222222222222,
+            "Copy": 0.125
+          }
+        }
+      ]
+    },
+    {
+      "study": "swizzle",
+      "shape": "wide",
+      "source": "bench/web/history/swizzle/wide.json",
+      "sha256": {
+        "Halfwords": "d4a5284d0a50425d3be40538645d5d9e60becfe1a842e86722c28266cd5d647f",
+        "AS halfwords": "d2fdcd658883744264b215e56fe56bf67cf920bebce54e7d992635d4537a2f83",
+        "Relaxed": "486a717bd8ee309ebe4c918b49aa1985dba7fd530fa168cfc30a621c20f3ba0c",
+        "AS relaxed": "a7237b4bd832a079e57f5e0bc02780e2e2c1f31ebe5410931479c0e06efa64e7",
+        "AS copy": "a7237b4bd832a079e57f5e0bc02780e2e2c1f31ebe5410931479c0e06efa64e7",
+        "Copy": "486a717bd8ee309ebe4c918b49aa1985dba7fd530fa168cfc30a621c20f3ba0c"
+      },
+      "risks": [
+        "cpu_pressure_over_5pct",
+        "cpu_throttle_counter_increased",
+        "gpu_throttle_observed",
+        "io_pressure_over_5pct",
+        "memory_pressure_over_5pct"
+      ],
+      "cases": [
+        {
+          "engine": "node",
+          "width": 2400,
+          "height": 160,
+          "median_ms": {
+            "Halfwords": 0.06439887916666656,
+            "AS halfwords": 0.1296904569444444,
+            "Relaxed": 0.05874388888888878,
+            "AS relaxed": 0.12614441527777748,
+            "AS copy": 0.12935159166666715,
+            "Copy": 0.05704958194444443
+          }
+        },
+        {
+          "engine": "chromium",
+          "width": 2400,
+          "height": 160,
+          "median_ms": {
+            "Halfwords": 0.06222222221808301,
+            "AS halfwords": 0.07791666666873627,
+            "Relaxed": 0.057083333325054914,
+            "AS relaxed": 0.07555555555348595,
+            "AS copy": 0.075,
+            "Copy": 0.057499999987582366
+          }
+        },
+        {
+          "engine": "firefox",
+          "width": 2400,
+          "height": 160,
+          "median_ms": {
+            "Halfwords": 0.06666666666666667,
+            "AS halfwords": 0.06388888888888888,
+            "Relaxed": 0.058333333333333334,
+            "AS relaxed": 0.058333333333333334,
+            "AS copy": 0.058333333333333334,
+            "Copy": 0.058333333333333334
+          }
+        },
+        {
+          "engine": "webkit",
+          "width": 2400,
+          "height": 160,
+          "median_ms": {
+            "Halfwords": 0.075,
+            "AS halfwords": 0.075,
+            "Relaxed": 0.07777777777777778,
+            "AS relaxed": 0.07777777777777778,
+            "AS copy": 0.07777777777777778,
+            "Copy": 0.07777777777777778
+          }
+        }
+      ]
+    },
+    {
+      "study": "q15",
+      "shape": "scene",
+      "source": "bench/web/history/q15/scene.json",
+      "sha256": {
+        "Q15": "f108a3d6fe1cc71cf0709fc29a4e1d7039a26c2e77cb00e5dd16cf30c55e5e08",
+        "AS q15": "7990361a8c39863303f207342fa66e5c83371ec0e5709c1f38931193d7ec8712",
+        "Relaxed": "486a717bd8ee309ebe4c918b49aa1985dba7fd530fa168cfc30a621c20f3ba0c",
+        "AS relaxed": "a7237b4bd832a079e57f5e0bc02780e2e2c1f31ebe5410931479c0e06efa64e7",
+        "Halfwords": "d4a5284d0a50425d3be40538645d5d9e60becfe1a842e86722c28266cd5d647f",
+        "AS halfwords": "d2fdcd658883744264b215e56fe56bf67cf920bebce54e7d992635d4537a2f83",
+        "Copy": "f108a3d6fe1cc71cf0709fc29a4e1d7039a26c2e77cb00e5dd16cf30c55e5e08",
+        "AS copy": "7990361a8c39863303f207342fa66e5c83371ec0e5709c1f38931193d7ec8712"
+      },
+      "risks": [
+        "cpu_pressure_over_5pct",
+        "cpu_throttle_counter_increased",
+        "gpu_throttle_observed",
+        "io_pressure_over_5pct"
+      ],
+      "cases": [
+        {
+          "engine": "node",
+          "width": 960,
+          "height": 400,
+          "median_ms": {
+            "Q15": 0.10408476805555564,
+            "AS q15": 0.2737752708333333,
+            "Relaxed": 0.0848347124999991,
+            "AS relaxed": 0.24866708749999966,
+            "Halfwords": 0.09728111805555575,
+            "AS halfwords": 0.24534989722222286,
+            "Copy": 0.10322560833333354,
+            "AS copy": 0.27556282361111106
+          }
+        },
+        {
+          "engine": "chromium",
+          "width": 960,
+          "height": 400,
+          "median_ms": {
+            "Q15": 0.10305555554934674,
+            "AS q15": 0.1540277777860562,
+            "Relaxed": 0.08708333333747253,
+            "AS relaxed": 0.1248611111090415,
+            "Halfwords": 0.09694444445065326,
+            "AS halfwords": 0.13486111112352875,
+            "Copy": 0.10541666666459706,
+            "AS copy": 0.15319444444030522
+          }
+        },
+        {
+          "engine": "firefox",
+          "width": 960,
+          "height": 400,
+          "median_ms": {
+            "Q15": 0.10555555555555556,
+            "AS q15": 0.10555555555555556,
+            "Relaxed": 0.08888888888888889,
+            "AS relaxed": 0.08888888888888889,
+            "Halfwords": 0.10277777777777777,
+            "AS halfwords": 0.1,
+            "Copy": 0.10555555555555556,
+            "AS copy": 0.10555555555555556
+          }
+        },
+        {
+          "engine": "webkit",
+          "width": 960,
+          "height": 400,
+          "median_ms": {
+            "Q15": 0.10833333333333334,
+            "AS q15": 0.10555555555555556,
+            "Relaxed": 0.1361111111111111,
+            "AS relaxed": 0.13333333333333333,
+            "Halfwords": 0.12777777777777777,
+            "AS halfwords": 0.125,
+            "Copy": 0.10833333333333334,
+            "AS copy": 0.10555555555555556
+          }
+        }
+      ]
+    },
+    {
+      "study": "q15",
+      "shape": "wide",
+      "source": "bench/web/history/q15/wide.json",
+      "sha256": {
+        "Q15": "f108a3d6fe1cc71cf0709fc29a4e1d7039a26c2e77cb00e5dd16cf30c55e5e08",
+        "AS q15": "7990361a8c39863303f207342fa66e5c83371ec0e5709c1f38931193d7ec8712",
+        "Relaxed": "486a717bd8ee309ebe4c918b49aa1985dba7fd530fa168cfc30a621c20f3ba0c",
+        "AS relaxed": "a7237b4bd832a079e57f5e0bc02780e2e2c1f31ebe5410931479c0e06efa64e7",
+        "Halfwords": "d4a5284d0a50425d3be40538645d5d9e60becfe1a842e86722c28266cd5d647f",
+        "AS halfwords": "d2fdcd658883744264b215e56fe56bf67cf920bebce54e7d992635d4537a2f83",
+        "Copy": "f108a3d6fe1cc71cf0709fc29a4e1d7039a26c2e77cb00e5dd16cf30c55e5e08",
+        "AS copy": "7990361a8c39863303f207342fa66e5c83371ec0e5709c1f38931193d7ec8712"
+      },
+      "risks": [
+        "cpu_pressure_over_5pct",
+        "cpu_throttle_counter_increased",
+        "gpu_throttle_observed"
+      ],
+      "cases": [
+        {
+          "engine": "node",
+          "width": 2400,
+          "height": 160,
+          "median_ms": {
+            "Q15": 0.0700290819444452,
+            "AS q15": 0.14473382499999982,
+            "Relaxed": 0.0605286416666666,
+            "AS relaxed": 0.13229213194444372,
+            "Halfwords": 0.06610917916666684,
+            "AS halfwords": 0.13243191388888975,
+            "Copy": 0.06992709444444421,
+            "AS copy": 0.14450551527777755
+          }
+        },
+        {
+          "engine": "chromium",
+          "width": 2400,
+          "height": 160,
+          "median_ms": {
+            "Q15": 0.07138888889716731,
+            "AS q15": 0.09430555556383398,
+            "Relaxed": 0.06166666666459706,
+            "AS relaxed": 0.08125,
+            "Halfwords": 0.06666666666666667,
+            "AS halfwords": 0.08444444444030523,
+            "Copy": 0.07069444444237484,
+            "AS copy": 0.09305555555555556
+          }
+        },
+        {
+          "engine": "firefox",
+          "width": 2400,
+          "height": 160,
+          "median_ms": {
+            "Q15": 0.06944444444444445,
+            "AS q15": 0.06944444444444445,
+            "Relaxed": 0.06111111111111111,
+            "AS relaxed": 0.06111111111111111,
+            "Halfwords": 0.06666666666666667,
+            "AS halfwords": 0.06666666666666667,
+            "Copy": 0.06944444444444445,
+            "AS copy": 0.06666666666666667
+          }
+        },
+        {
+          "engine": "webkit",
+          "width": 2400,
+          "height": 160,
+          "median_ms": {
+            "Q15": 0.06944444444444445,
+            "AS q15": 0.06944444444444445,
+            "Relaxed": 0.08055555555555556,
+            "AS relaxed": 0.08333333333333333,
+            "Halfwords": 0.07777777777777778,
+            "AS halfwords": 0.07777777777777778,
+            "Copy": 0.06944444444444445,
+            "AS copy": 0.06944444444444445
+          }
+        }
+      ]
+    }
+  ],
   "geometry": {
     "proposals": 10361,
     "wing_drag": {
@@ -710,6 +1023,44 @@
         "faster": 268,
         "open": 747,
         "slower": 1161
+      }
+    }
+  },
+  "single": {
+    "process": {
+      "prior": {
+        "faster": 0,
+        "open": 27,
+        "slower": 0
+      },
+      "peers": {
+        "faster": 81,
+        "open": 0,
+        "slower": 0
+      }
+    },
+    "prepared": {
+      "prior": {
+        "faster": 19,
+        "open": 8,
+        "slower": 0
+      },
+      "peers": {
+        "faster": 78,
+        "open": 3,
+        "slower": 0
+      }
+    },
+    "helpers": {
+      "prior": {
+        "faster": 331,
+        "open": 374,
+        "slower": 0
+      },
+      "libc": {
+        "faster": 3,
+        "open": 111,
+        "slower": 591
       }
     }
   },

@@ -797,6 +797,12 @@ class Pilot(unittest.TestCase):
         self.assertEqual(prefix["prepared"]["peers"], dict(faster=47, open=6, slower=1))
         self.assertEqual(prefix["helpers"]["prior"], dict(faster=564, open=1588, slower=24))
         self.assertEqual(prefix["helpers"]["libc"], dict(faster=268, open=747, slower=1161))
+        single = results["single"]
+        self.assertEqual(single["process"]["prior"], dict(faster=0, open=27, slower=0))
+        self.assertEqual(single["prepared"]["prior"], dict(faster=19, open=8, slower=0))
+        self.assertEqual(single["prepared"]["peers"], dict(faster=78, open=3, slower=0))
+        self.assertEqual(single["helpers"]["prior"], dict(faster=331, open=374, slower=0))
+        self.assertEqual(single["helpers"]["libc"], dict(faster=3, open=111, slower=591))
         self.assertEqual(results["repeated"]["prepared"]["peers"], dict(faster=15, open=6, slower=0))
         fields = results["adjacent"]
         self.assertEqual(fields["process"]["peers"], dict(faster=21, open=0, slower=0))
@@ -811,6 +817,29 @@ class Pilot(unittest.TestCase):
             page.feed(Path(f"docs/{name}.html").read_text())
             self.assertIn("recent.json", page.links)
             self.assertIn("examples/recent.kn", page.links)
+
+    def test_lookup_medians_match_both_studies(self):
+        lookups = json.loads(Path("docs/recent.json").read_bytes())["lookups"]
+        self.assertEqual([(row["study"], row["shape"]) for row in lookups],
+                         [(s, f) for s in ("swizzle", "q15") for f in ("scene", "wide")])
+        for run in lookups:
+            report = Path(f'bench/web/{run["study"]}.md').read_text()
+            header = next(line for line in report.splitlines() if line.startswith("| Frame | Engine |"))
+            labels = header.strip("| ").split(" | ")[2:]
+            self.assertEqual(len(run["cases"]), 4)
+            for row in run["cases"]:
+                values = row["median_ms"]
+                names = labels[:len(values)]
+                self.assertEqual(set(names), set(values))
+                cells = [run["shape"], row["engine"], *(f"{values[k]:.5f}" for k in names)]
+                self.assertIn("| " + " | ".join(cells) + " |", report)
+                if run["study"] == "q15":
+                    for name in ("Halfwords", "Relaxed"):
+                        self.assertEqual(values["Q15"] < values[name], row["engine"] == "webkit")
+        latest = lookups[2]["cases"][-1]["median_ms"]
+        self.assertEqual(round(100 * (1 - latest["Q15"] / latest["Halfwords"]), 1), 15.2)
+        released = lookups[0]["cases"][-1]["median_ms"]
+        self.assertEqual(round(100 * (released["Relaxed"] / released["Halfwords"] - 1), 1), 7.1)
 
     def test_recent_tables(self):
         sample = Path("docs/examples/recent.kn")

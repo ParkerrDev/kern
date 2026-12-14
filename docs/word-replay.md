@@ -61,6 +61,30 @@ python3 -B -m native.desktop.build examples/mask.kn --word-proof \
 
 The output is `41`. On Linux the builder checks the function before the ELF entry stub. For a function with a vote or watch it checks a separate encoding of the same operations because the failure paths differ. Otherwise it requires the proved module body verbatim. On macOS and Windows the builder requires the complete module to appear exactly once in the linked executable. Failure preserves any existing destination.
 
+## Register and memory effects
+
+On x86-64, `48 01 c8` adds RCX to RAX. Changing the last byte to `c1` still computes a sum, but now the sum overwrites RCX. On ARM64 the analogous change switches the first byte of `00 00 01 8b` to `01`. A test of the sum alone could miss either change.
+
+[InstructionEffects.lean](../proofs/InstructionEffects.lean) decodes the register fields of the [11 checked operations](language.md#native-instructions) on each CPU. It uses the bytes from the arithmetic and bitwise replay encoders. It checks the x86 ModRM addressing mode and register direction. On ARM64 it distinguishes the zero register from the stack pointer and checks the shift fields.
+
+For every initial register file, memory and choice of clobbered flags, Lean proves four properties.
+
+* `transition` identifies the 64-bit result in RAX or X0. Both inputs are already in registers.
+* `footprint` preserves all other general registers and every byte of data memory. The instruction pointer advances by the instruction length modulo 2⁶⁴. ARM64 condition flags are unchanged. On x86-64, NOT preserves the arithmetic flags and INC and DEC preserve carry. The model permits arbitrary values for other clobbered arithmetic flags.
+* `arithmetic` transfers any postcondition of the signed replay step to the resulting registers when the mathematical result fits in a signed word. This range check rules out silent wraparound.
+* `bitwise` shows that the resulting registers and temporary stack match the word replay step for every input bit pattern.
+
+After building the four proof dependencies above, run `lean -j1 -t0 -DwarningAsError=true proofs/InstructionEffects.lean` with the same `LEAN_PATH`. To compare the compiler with Clang's integrated assembler and replay both Slop spellings, use the checkout's compiler, solver, Lean, Clang and GNU binutils on x86-64 Linux.
+
+```sh
+make cross solver
+python3 -B -m unittest tests.word_replay.Arithmetic.test_instruction_effects
+```
+
+The [test](../tests/instruction_effects.py) builds 44 modules with inputs 7 and 13, using just 7 for unary operations. It compares assembly and literal source for each encoding, checks the literal bytes against LLVM and asks Lean to compare each complete module with its expected frame. Six controls change the destination, use the first input twice, select a memory operand or shift an operand. Slop rejects all six in the two-input expression. Lean models the changed register results where supported and refuses the memory and shifted forms.
+
+These are proofs about normal execution in a small instruction model. The model assumes a valid instruction fetch and does not cover the stack operations used to evaluate inputs, hardware faults or unrestricted assembly.
+
 ## Two-register arithmetic
 
 The [predictor](../examples/predict.kn) extends a line two samples beyond the current reading. It clamps both readings to ±1,844,674,407,370,955,161, the largest symmetric bound that keeps the result in a signed word. With opposite extremes the result has magnitude five times the bound. Increasing it by one makes the final addition unsafe.
@@ -167,7 +191,7 @@ The execution theorem starts with arbitrary accumulator and operand registers. A
 
 ## What remains trusted
 
-These proofs assume the modeled instruction meanings, valid argument and stack storage, and the calling convention. They exclude faults outside the protected snapshots, including damage to instructions, registers, unrelated stack cells and addresses. They also exclude a separate model of flags, instruction timing, the bridge, startup code, console I/O, linker, loader and OS. The file reader and proof invocation connect a certificate to the files a caller selected. The checksum detects corruption and supplies no publisher identity.
+These proofs assume the modeled instruction meanings, valid argument and stack storage, and the calling convention. They exclude faults outside the protected snapshots, including damage to instructions, registers, unrelated stack cells and addresses. The register proof covers flag preservation for the checked operations. It excludes exact values of clobbered flags, instruction timing, the bridge, startup code, console I/O, linker, loader and OS. The file reader and proof invocation connect a certificate to the files a caller selected. The checksum detects corruption and supplies no publisher identity.
 
 ## Native evidence
 
