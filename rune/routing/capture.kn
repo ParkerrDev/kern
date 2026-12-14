@@ -1,0 +1,21 @@
+# A held press starts at 0 or 1. Adding 2 means outside the element.
+# 4 is cancelled. Adding 5 keeps the window leave independent of the hit.
+fn held_step(state, event) =
+  if 0 <= state <= 9 && 0 <= event <= 5 {
+    let hit = state % 5;
+    let left = if event >= 4 { event == 4 } else { state >= 5 };
+    let next = if event >= 4 { hit } else {
+      if event >= 2 || hit == 4 { 4 } else { hit % 2 + 2*event }
+    };
+    next + 5*int(left)
+  } else { -1 }
+
+# 0 inside, 1 visible press, 2 first click candidate, 3 second click,
+# 4 cancelled, 5 window left. delay is the pending touch press deadline.
+fn held_read(state, delay, field) =
+  if 0 <= state <= 9 && 0 <= delay <= 1 && 0 <= field <= 5 {
+    let inside = state < 2;
+    let values = [int(inside), int(inside && delay == 0), int(state == 0),
+                  int(state == 1), int(state % 5 == 4), int(state >= 5)];
+    values[field]
+  } else { -1 }

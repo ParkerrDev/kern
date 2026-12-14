@@ -1,0 +1,78 @@
+{
+  "revision": "8864eb251f0616cd06d04efc597d3fd0d9ccfeb4",
+  "url": "https://github.com/ParkerrDev/kern/actions/runs/49219299090",
+  "results": [
+    {
+      "target": "aarch64-linux",
+      "module_sha256": "0c990e595d33359650c3688f4e6f33c1755ba638789128e3c447bc720b3fac35",
+      "source_sha256": "be4c3a661a167fe20990274d2fbe872c54cf7f7b67aa1dc87beeabeb84cec55f",
+      "spec_sha256": "2d2754a83984d1eb723013a35e2dd3d672d2a992976fb48783793aad42bdb538",
+      "bytes": 75184,
+      "image_sha256": "83ab291bab1c2fe2c07b4ade9fd3c7268df9de6bccafce51369e8bd8582af66a",
+      "system": "7.0.0-1020-azure",
+      "scene": "passed",
+      "job": 151417083133,
+      "runner": "ubuntu-24.04-arm"
+    },
+    {
+      "target": "aarch64-macos",
+      "module_sha256": "0c990e595d33359650c3688f4e6f33c1755ba638789128e3c447bc720b3fac35",
+      "source_sha256": "be4c3a661a167fe20990274d2fbe872c54cf7f7b67aa1dc87beeabeb84cec55f",
+      "spec_sha256": "2d2754a83984d1eb723013a35e2dd3d672d2a992976fb48783793aad42bdb538",
+      "bytes": 112144,
+      "image_sha256": "75c9b18c4ba4b623edc5a50ed607301d4a7e5ac5169e728e34fc4d1365037439",
+      "system": "24.6.0",
+      "scene": "passed",
+      "job": 151417083178,
+      "runner": "macos-15"
+    },
+    {
+      "target": "aarch64-windows",
+      "module_sha256": "0c990e595d33359650c3688f4e6f33c1755ba638789128e3c447bc720b3fac35",
+      "source_sha256": "be4c3a661a167fe20990274d2fbe872c54cf7f7b67aa1dc87beeabeb84cec55f",
+      "spec_sha256": "2d2754a83984d1eb723013a35e2dd3d672d2a992976fb48783793aad42bdb538",
+      "bytes": 20992,
+      "image_sha256": "9f47be68db069c1a77c33b6a4a67123b2dff3ceaa652c4e4a98ea198e7ac9749",
+      "system": "11",
+      "scene": "passed",
+      "job": 151417083112,
+      "runner": "windows-11-arm"
+    },
+    {
+      "target": "x86_64-linux",
+      "module_sha256": "92ef5969ec540916c946b79783779503a8935913c80a96e2aa5df1b139c26222",
+      "source_sha256": "be4c3a661a167fe20990274d2fbe872c54cf7f7b67aa1dc87beeabeb84cec55f",
+      "spec_sha256": "2d2754a83984d1eb723013a35e2dd3d672d2a992976fb48783793aad42bdb538",
+      "bytes": 36808,
+      "image_sha256": "d0f35c6a848411f5e78c69eb760c168894ec166ed9e1665969eda5f84fd67d9f",
+      "system": "7.0.0-1020-azure",
+      "scene": "passed",
+      "job": 151417083084,
+      "runner": "ubuntu-24.04"
+    },
+    {
+      "target": "x86_64-macos",
+      "module_sha256": "92ef5969ec540916c946b79783779503a8935913c80a96e2aa5df1b139c26222",
+      "source_sha256": "be4c3a661a167fe20990274d2fbe872c54cf7f7b67aa1dc87beeabeb84cec55f",
+      "spec_sha256": "2d2754a83984d1eb723013a35e2dd3d672d2a992976fb48783793aad42bdb538",
+      "bytes": 68432,
+      "image_sha256": "13baa84c4166d89ec8e0ba0af0b51923d7f5e61520be7919b99b5ab056615965",
+      "system": "24.6.0",
+      "scene": "passed",
+      "job": 151417083113,
+      "runner": "macos-15-intel"
+    },
+    {
+      "target": "x86_64-windows",
+      "module_sha256": "92ef5969ec540916c946b79783779503a8935913c80a96e2aa5df1b139c26222",
+      "source_sha256": "be4c3a661a167fe20990274d2fbe872c54cf7f7b67aa1dc87beeabeb84cec55f",
+      "spec_sha256": "2d2754a83984d1eb723013a35e2dd3d672d2a992976fb48783793aad42bdb538",
+      "bytes": 20480,
+      "image_sha256": "a712d3d5eeaa0c7dde387082aaa48f09db3111478f0bbe6f2e547f3f9947575d",
+      "system": "2025Server",
+      "scene": "passed",
+      "job": 151417083145,
+      "runner": "windows-2025"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+law observable(s,d,f) = {
+  let r = main(s,d,f);
+  if s < 0 || s > 9 || d < 0 || d > 1 || f < 0 || f > 5 { r == -1 }
+  else {
+    0 <= r <= 1 && ((r == 1) ==
+      ((f == 0 && s <= 1) || (f == 1 && s <= 1 && d == 0) ||
+       (f == 2 && s == 0) || (f == 3 && s == 1) ||
+       (f == 4 && (s == 4 || s == 9)) || (f == 5 && s >= 5)))
+  }
+}
+
+law only_one_click(s,d) req 0 <= s <= 9 && 0 <= d <= 1 =
+  main(s,d,2) + main(s,d,3) == main(s,d,0)

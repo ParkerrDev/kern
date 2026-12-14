@@ -44,7 +44,7 @@ Copy the matching directory from `build/lights` to the target computer. Choose `
 
 The [builder](hello/kits.py) checks that all three systems get identical Kern module bytes per CPU. Linux and macOS link against their own SDKs. Windows receives a complete executable. The [replay](hello/replay.py) checks the machine and embedded module digest, then runs the application's [scene self-test](hello/selftest.h). The digest detects a mismatch with the supplied kit. It cannot authenticate a download.
 
-The [native workflow](../.github/workflows/lights.yml) runs without a display. It exercises the linked scene, including neighboring edge positions, keyboard and accessibility activation, 66 ticks, reduced motion and invalid state. Testing window input, graphics and assistive technology requires a separate interactive run on each system. The proof covers the Kern function. The platform adapters and [shared transition code](hello/scene.h) are trusted.
+All six host applications [passed the native replay](https://github.com/ParkerrDev/kern/actions/runs/49219299090). The [receipts](../docs/lights-replay.json) record the exact revision, CPU, module hash and executable size. The [native workflow](../.github/workflows/lights.yml) runs without a display. It exercises the linked scene, including neighboring edge positions, keyboard and accessibility activation, 66 ticks, reduced motion and invalid state. Testing window input, graphics and assistive technology requires a separate interactive run on each system. The proof covers the Kern function. The platform adapters and [shared transition code](hello/scene.h) are trusted.
 
 ## Library coverage
 
@@ -56,6 +56,7 @@ Each row is a piece of an upstream library. The tests exercise external laws and
 | [Flex](flex) | Two children with grow and shrink weights, limits and aspect transfer |
 | [Motion](motion/spring.kn) | One step of a critically damped spring with bounded rounding |
 | [Focus](focus) | Tab and Shift+Tab order, roving groups, wrapping and host exits |
+| [Routing](routing) | Press cancellation, pointer capture and gesture queues |
 | [Controls](controls) | Switch, toggle, checkbox and button activation |
 | [Accessibility](a11y) | Properties of resolved controls |
 | [Scale](scale) | Translation policies and two-edge pixel snapping in fixed point |

@@ -1,0 +1,6 @@
+law dispatch(o,p) = {
+  let r = main(o,p);
+  if o < -2 || p < 0 || p > 3 { r == -3 } else {
+    if 1 <= p <= 2 { r == o } else { r == -1 }
+  }
+}

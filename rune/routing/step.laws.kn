@@ -1,0 +1,18 @@
+law transition(s, e) = {
+  let r = main(s, e);
+  if s < 0 || s > 9 || e < 0 || e > 5 { r == -1 } else {
+    let a = if s >= 5 { s-5 } else { s };
+    let b = if r >= 5 { r-5 } else { r };
+    0 <= r <= 9 &&
+    ((r >= 5) == (e == 4 || (s >= 5 && e != 5))) &&
+    if e >= 4 { b == a } else {
+      if a == 4 || e >= 2 { b == 4 } else {
+        b <= 3 && ((b >= 2) == (e == 1)) && ((b == 1 || b == 3) == (a == 1 || a == 3))
+      }
+    }
+  }
+}
+
+law leave_return(s) req 0 <= s <= 4 = main(main(s,4),5) == s
+law cancel_sticks(s,e) req 0 <= s <= 9 && 0 <= e <= 5 =
+  held_read(main(main(s,2),e),0,4) == 1 && held_read(main(main(s,3),e),0,0) == 0

@@ -1,0 +1,16 @@
+law lock(o,p,t) = {
+  let r = main(o,p,t);
+  if o < -2 || p < 0 || p > 3 || t < -1 { r == -3 } else {
+    if p == 0 { r == if t >= 0 { t } else { -2 } } else {
+      if p == 3 { r == o } else {
+        if o == -1 { r == -1 } else {
+          if t != -1 && o != t { r == -3 } else {
+            if p == 2 { r == -1 } else { r == if t == -1 { -2 } else { o } }
+          }
+        }
+      }
+    }
+  }
+}
+law release(o) req o >= -2 = main(o,2,-1) == -1
+never steal(o,t) = o >= 0 && t >= 0 && o != t && main(o,1,t) >= 0
