@@ -27292,12 +27292,12 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "f8bb0e0d6adaf45c6caba4c54fef2ed77f7fd87f9bb72421a5aedb4990d7420b"
+      "sha256": "62fc8e4ed0998333bc4dd7dc7fe1d9250cde560c1be5f4d596650c020702ae14"
     },
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "9f4c754e1e2d189ba22259ef9469b59b53b0240b41cd775b76974c631103a55e"
+      "sha256": "730e0f2403f354beb3b084bfa4c4855cbce88ca6173cc06b87aa61b1433a8b40"
     },
     "network": {
       "label": "Transfer client limits",
@@ -27327,7 +27327,7 @@
     "artifact": {
       "label": "Package and offline installation",
       "path": "packaging/README.md",
-      "sha256": "26be88f16b0d2ea194831882bec09ac5c8ffccd0e0ee65ece4ddc56fe4a7278b"
+      "sha256": "7005cd04e762c467e45bc7e5e97dfa727492383b63e597c509be8528df9dcd6f"
     },
     "records": {
       "label": "Record checks",
@@ -27627,7 +27627,7 @@
     "namesTests": {
       "label": "Visibility, capacity and cross-target name checks",
       "path": "tests/names.py",
-      "sha256": "471233fa57c0d041da1d4100e6ef5c385f3bf81501a76259f081308ff8fb69b7"
+      "sha256": "b929752a7299b00d43be203880bab8c16bf6b057073946f5ce1b9aacf66b3ff8"
     },
     "namesAsm": {
       "label": "Scope and lexer test harness",
@@ -28777,12 +28777,12 @@
     "sliceGuard": {
       "label": "Protected slice checks",
       "path": "tests/slices.c",
-      "sha256": "443d46e829acef69eec916f14085ba408f7294c01975ac0b9420708a78df8f8b"
+      "sha256": "258e62ede461e925ba351d082fcf0058259901861199cbb0207ba5f0b7c8111a"
     },
     "sliceTests": {
       "label": "Assembly and language checks",
       "path": "tests/slices.py",
-      "sha256": "107f5163c516073dce82dfe0cd23c3be3481862693a7901f10c96aaa48de8053"
+      "sha256": "bf40dc385d593ab122bffb0b3521dfff25363ce36981f06b0a8ab700d24688f9"
     },
     "sliceLaws": {
       "label": "Six signed range claims",
@@ -28802,7 +28802,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "f10f21333d25ee581f18bd7c313b326a2931f7261ced77ea924bce0586dd704f"
+      "sha256": "0c6036b5e1793e61d33318d09c7182f1ff425347d2d014e584aba3e36d1bb92b"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -28812,7 +28812,7 @@
     "sliceArm": {
       "label": "AArch64 slice routines",
       "path": "native/task/arm.s",
-      "sha256": "ec965f20e304b440cffa3d4cf5c83c5c816e9b343f9da3bcf249cf9bc22c300f"
+      "sha256": "77ed9177a4aca496ab5f56e13e9e087e8a3bca2d81b9bf5c64964a6126d0a98b"
     },
     "microFold": {
       "label": "Earlier CPU operation receipts",
@@ -29112,7 +29112,7 @@
     "layoutChecker": {
       "label": "Record declarations and reflection",
       "path": "src/layout.s",
-      "sha256": "c74eeb9b1331834f7d8ff5140835d829511eeca8599f0ea70399abd2e00b4945"
+      "sha256": "c220b437b5c2cee2f580cca18cb807344ca85350f6a1c68850aff38dc4e7514f"
     },
     "layoutNative": {
       "label": "Checked record loads and stores",
@@ -29167,7 +29167,7 @@
     "axiomChecker": {
       "label": "Assumption scope and policy checks",
       "path": "src/assumptions.s",
-      "sha256": "48b6cc5543976d6b0d42e7da318fca89bd036b51e256736867efd3184db8f7da"
+      "sha256": "513d02ec5c737dbe449fd7c1988088b321813fa0a854b5aa188eb95e6312075e"
     },
     "axiomModel": {
       "label": "Dependency closure and conditional laws",
@@ -29397,7 +29397,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "f10f21333d25ee581f18bd7c313b326a2931f7261ced77ea924bce0586dd704f"
+      "sha256": "0c6036b5e1793e61d33318d09c7182f1ff425347d2d014e584aba3e36d1bb92b"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",
@@ -29592,17 +29592,17 @@
     "profileModel": {
       "label": "Optimization rules",
       "path": "proofs/Optimized.lean",
-      "sha256": "f22e634abbb611d69df3064e35470bc89fb9da2988908ceb0bf1896ab649a020"
+      "sha256": "f5c36ddddbf3b21c67ef8f55de58b9594933c3e378603c179e50b7da4adcc7a9"
     },
     "profileTests": {
       "label": "Profile differential checks",
       "path": "tests/optimized.py",
-      "sha256": "af79e28b81c2f6917a6c98cf220a4ba8dec20fda11279eb46558f2bc28dbef73"
+      "sha256": "da1bf35c99cb40eb16b77570e6ec30444813519ce1496d657a45f658d576ae20"
     },
     "profileBackend": {
       "label": "Optimized task backend",
       "path": "src/task_opt.s",
-      "sha256": "f2c43eeba0713542730a0ee2315e7e8f20e923627353a6474299b20e7a8443c5"
+      "sha256": "9d161050332b5a01002bc372c0bf3d40d5840ed4d9651e1a7f2f3b28d7a082c9"
     },
     "profileRun": {
       "label": "Task cases for both profiles",
@@ -29697,7 +29697,7 @@
     "power": {
       "label": "Division by constant powers of two",
       "path": "src/task_power.s",
-      "sha256": "c7dd41169910d7f2d2ffdc151f821b5fbbdbc971374359466e7e648b13968b8a"
+      "sha256": "416cbbb60622cce957b45a44740b6b2744afe1cee9ab457ea68f32ac425b2ff0"
     },
     "divisionRun": {
       "label": "104 public division cases per target",
