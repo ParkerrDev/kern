@@ -1,8 +1,34 @@
 # SlopLang and Blood
 
-[Compare all 24 variants](https://slop-lang.org/?compare=Blood&rows=all#compare) · [Download the medians](blood.csv) · [Reproduce the runs](../evaluation/cli/README.md#replay-the-blood-comparison)
+[Compare all 24 variants](https://slop-lang.org/?compare=Blood&rows=all#compare) · [Medians and intervals](blood-joint.csv) · [Raw trials](../bench/cli-joint.json) · [Reproduce](../evaluation/cli/README.md#one-build-across-all-24-commands)
 
 **First priority, December 14, 2026.** Beat each released Blood tool on the same inputs, including CPU cost and memory. Extend the comparison to the language when both compilers and equivalent submissions are available.
+
+## One build across all 24 commands
+
+The [December 14 build](https://github.com/ParkerrDev/slop-lang/tree/d9b7d5e169860794107358123017104c2cbfce23) had lower medians on all 24 commands for elapsed time, CPU time and per-process peak RSS. **The paired intervals supported 69 of those 72 leads.** Three elapsed comparisons remain inconclusive. All three search a 395,600-entry directory tree with Blood bfd 0.1.2.
+
+| Metric | Lower SlopLang median | Adjusted interval favors SlopLang | Inconclusive |
+| --- | ---: | ---: | ---: |
+| Elapsed time | 24/24 | 21/24 | 3 |
+| CPU time | 24/24 | 24/24 | 0 |
+| Peak RSS per process | 24/24 | 24/24 | 0 |
+
+| Unsettled elapsed time | SlopLang (ms) | Blood (ms) | SlopLang finished first | Paired ratio and simultaneous 95% interval |
+| --- | ---: | ---: | ---: | ---: |
+| JPEG files | 213.98 | 220.13 | 22/30 | 0.985 (0.936 to 1.044) |
+| Symbolic links | 205.41 | 220.16 | 24/30 | 0.949 (0.904 to 1.005) |
+| Digit before .rs | 218.82 | 232.70 | 24/30 | 0.950 (0.907 to 1.007) |
+
+For each command the runner shuffled the two tools and timed them consecutively, then checked their output outside the timer. It also shuffled the 24 commands in each round. Two warmup rounds and 30 measured rounds gave 1,536 launches. Every result matched an independent answer and the original output digest. The raw file retains both warmups. The median columns average the middle two values. Ratios use the geometric mean of paired SlopLang / Blood observations. Intervals use 10,000 bootstrap draws and Bonferroni correction across all 72 comparisons. A ratio below one favors SlopLang. An interval crossing one leaves the lead unresolved.
+
+These are warm runs on two logical CPUs of a shared x86-64 Linux laptop. CPU and I/O pressure rose and the processor reported throttling. Correlated rounds could make the intervals too narrow. The RSS measurement is the highest individual process peak. Total concurrent memory, cold inputs and native ARM64 need separate runs.
+
+**What the tools did.** Two directory flags produce the same paths. Text and JSON programs specialize in fixed input formats. Blood interprets general queries. SlopLang's compressed search includes Bash and zstd. Blood decompresses internally. The disk case checks the same apparent byte count. Blood also produces a ranked JSON report. The [separate summary comparison](#follow-up-on-disk-usage) measures a narrower output difference. These runs cover selected programs, leaving compiler speed, proof strength, agent cost and other published workloads open.
+
+## Original comparison and separate experiments
+
+[Original comparison](https://slop-lang.org/?compare=Blood&rows=original#compare) · [Original medians](blood.csv) · [Original method](../evaluation/cli/README.md#replay-the-blood-comparison)
 
 In the original study on one shared Linux laptop SlopLang had the lower median elapsed time in 18 of 24 command variants, lower CPU time in 21 and lower peak RSS in 24. Two flag combinations enumerate the same paths. The totals count both. Four SlopLang elapsed medians were within 5% of Blood's. A change in ranking between runs matters more than the color of a close cell.
 
@@ -104,7 +130,7 @@ The [follow-up](../bench/cli-suffix.json) reran the same 395,600-entry tree on t
 | Blood bfd 0.1.2 | 267.12 | 493.60 | 4,828 | 1,743,888 |
 | [Previous SlopLang](https://github.com/ParkerrDev/slop-lang/blob/d58a380f01cdaf95fd1e0ba6371df8e68c798146/utilities/lfind.kn) | 276.41 | 536.35 | 548 | 38,959 |
 
-SlopLang finished ahead of Blood in 19 of 30 measured rounds and used less CPU in 21. It used less CPU than its previous build in 29 rounds. The executable grew by 1,068 bytes. This was a shared laptop with CPU throttling and I/O contention. The small lead over Blood needs replication. The 24-row table keeps its original measurements so a later run of one workload cannot change the total.
+SlopLang finished ahead of Blood in 19 of 30 measured rounds and used less CPU in 21. It used less CPU than its previous build in 29 rounds. The executable grew by 1,068 bytes. This was a shared laptop with CPU throttling and I/O contention. The small lead over Blood needs replication. The original 24-row table keeps its measurements so a later run of one workload cannot change the total.
 
 The [Lean proof](../proofs/Traversal.lean) establishes that a sequence of one-byte predicates after leading stars needs only one candidate position. The [executable tests](../tests/frontier.py) check pattern selection and fallbacks on both CPU families. The parser and generated instructions remain outside that proof.
 

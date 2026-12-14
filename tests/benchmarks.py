@@ -694,7 +694,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "all", "search", "followups"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "all", "original", "search", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -836,6 +836,50 @@ class Pilot(unittest.TestCase):
                     {"revisions": {}}, {"flags": []}, {"fixture": {}}):
             with self.assertRaises(ValueError):
                 scans.checked({**study, **bad})
+
+    def test_blood_joint_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import joint, listing
+        study = json.loads(joint.ARCHIVE.read_bytes())
+        scores = joint.checked(study)
+        self.assertEqual(len(scores), 24)
+        self.assertEqual(scores, study["medians"])
+        self.assertEqual(sum(len(p) for b in study["samples"] for p in b.values()), 1536)
+        intervals = listing.intervals(study, joint.KEYS, joint.PEERS)
+        self.assertEqual(intervals, study["intervals"])
+        self.assertEqual(intervals["family_size"], 72)
+        uncertain = {k for k, cell in intervals["cells"].items() if cell["simultaneous95"][1] >= 1}
+        self.assertEqual(uncertain, {key + "/Blood/wall_ms" for key in ("jpg", "links", "suffix")})
+        self.assertTrue(all(intervals["cells"][k]["simultaneous95"][0] < 1 for k in uncertain))
+        self.assertEqual(study["observation"]["samples"], 204)
+        self.assertIn("cpu_throttle_counter_increased", study["observation"]["risks"])
+        public = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        summary, sheet = joint.export()
+        self.assertEqual(summary, public["bloodJoint"])
+        self.assertEqual(sheet, Path("docs/blood-joint.csv").read_text())
+        self.assertEqual(len(list(csv.DictReader(sheet.splitlines()))), 72)
+        page = Page()
+        page.feed(Path("docs/index.html").read_text())
+        choices = [v for v in page.options["sprint-task"] if v.startswith("joint-")]
+        self.assertCountEqual(choices, ["joint-" + k for k in scores])
+        for key, values in scores.items():
+            for field, unit in zip(("wall", "cpu", "rss"), study["columns"], strict=True):
+                self.assertLess(values["SlopLang"][field], values["Blood"][field])
+                bounds = intervals["cells"][key + "/Blood/" + unit]["simultaneous95"]
+                self.assertEqual(summary["detail"][key][field], bounds)
+        samples = study["samples"]
+        reversed_order = [dict(reversed(list(samples[0].items()))), *samples[1:]]
+        for bad in ({"acceptance": "PASS"}, {"samples": samples[1:]}, {"samples": reversed_order},
+                    {"cpus": [22, 22]}, {"flags": {}}, {"compiler": "unknown"}, {"revision": "other"},
+                    *({key: {}} for key in joint.PINS)):
+            with self.assertRaises(ValueError):
+                joint.checked({**study, **bad})
+        expected = dict(count=2, sha256=sha256(b"1 3\n2 5").hexdigest())
+        joint.verify_records(b"2 5\n1 3\n", "count", expected)
+        for bad in (b"2 5\n1 3", b"2 5\n1 3\n1 3\n", b"1 3\n1 3\n", b"2 5\r\n1 3\n"):
+            with self.assertRaises(ValueError):
+                joint.verify_records(bad, "count", expected)
 
     def test_disk_study(self):
         sys.path.insert(0, ".")

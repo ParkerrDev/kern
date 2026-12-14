@@ -96,10 +96,10 @@ def verify_output(output, expected):
         raise ValueError("wrong path multiset")
 
 
-def orders(keys=KEYS):
+def orders(keys=KEYS, names=NAMES):
     rng = random.Random(measure.SEED)
     for _ in range(ROUNDS + paths.WARMUP):
-        yield {key: rng.sample(NAMES, len(NAMES)) for key in rng.sample(keys, len(keys))}
+        yield {key: rng.sample(names, len(names)) for key in rng.sample(keys, len(keys))}
 
 
 def validate(data):
@@ -127,22 +127,22 @@ def checked(data):
     return check_blocks(data, KEYS)
 
 
-def check_blocks(data, keys):
+def check_blocks(data, keys, names=NAMES):
     actual = [[(k, list(row)) for k, row in block.items()] for block in data["samples"]]
-    if actual != [list(order.items()) for order in orders(keys)]:
+    if actual != [list(order.items()) for order in orders(keys, names)]:
         raise ValueError("changed paired trial order")
-    return {k: scorecard.checked([block[k] for block in data["samples"]], NAMES, ROUNDS) for k in keys}
+    return {k: scorecard.checked([block[k] for block in data["samples"]], names, ROUNDS) for k in keys}
 
 
 def summarize(data):
     return checked(data), intervals(data, KEYS)
 
 
-def intervals(data, keys):
+def intervals(data, keys, names=NAMES):
     family = {}
     for key in keys:
         rows = [block[key] for block in data["samples"][paths.WARMUP:]]
-        for peer in NAMES[1:]:
+        for peer in names[1:]:
             for i, unit in enumerate(UNITS):
                 family[f"{key}/{peer}/{unit}"] = [
                     dict(block=str(j), candidate=row["SlopLang"][i], baseline=row[peer][i],

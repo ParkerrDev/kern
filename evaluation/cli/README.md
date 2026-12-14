@@ -37,6 +37,27 @@ python3 -m evaluation.observe report build/records.json.host.json
 
 [The runner](compare.py) verifies the fixture, timer, original source and peer executable hashes against the [archive](../../bench/cli.json). It builds both Slop tasks with the same compiler and flags. Each block shuffles all 40 processes. The timer runs inside bubblewrap. Every output must match the archived digest after the original count normalization. Two warmup blocks precede the retained blocks. The report divides each streaming cost by the peer cost. The peer named Slop is the [original task](records.kn). Ratios cover 90 comparisons together, with 10,000 paired bootstrap draws and a Bonferroni correction. Repeated inputs, correlated load, output buffering and different parser coverage limit the interpretation. The private process trace stays local. The report leaves the published samples unchanged.
 
+## One build across all 24 commands
+
+[Comparison](../../docs/blood-architecture.md#one-build-across-all-24-commands) · [Runner](joint.py) · [Inputs, commands and samples](../../bench/cli-joint.json) · [Medians and intervals](../../docs/blood-joint.csv)
+
+Prepare the pinned Rust source tree and large directory fixture and install the five Blood programs as described under Reproduction. The joint runner uses Bash, zstd, bubblewrap, Python and a C compiler on Linux x86-64. Use two available logical CPUs and fresh output paths. From a checkout containing the runner, build the pinned compiler and programs as follows.
+
+```sh
+mkdir -p build/joint/frozen
+git archive d9b7d5e Makefile src native utilities/lgrep.kn utilities/lfind.kn evaluation/cli/stream.kn evaluation/cli/usage.kn | tar -xf - -C build/joint/frozen
+make -j1 -C build/joint/frozen slop
+nice -n 18 taskset -c 22,23 python3 -B -m evaluation.observe run -o build/joint/run.host.json -- \
+  python3 -B -m evaluation.cli.joint --frozen build/joint/frozen build/joint/run.json
+python3 -B -m evaluation.observe report build/joint/run.host.json
+```
+
+The runner compiles four programs and pins the timed executable bytes. Compiler debug information depends on the directory. The compiler hash records the local build. The runner pins the generated files, command lines, timer, peer releases, Bash and zstd, and rechecks input and tool hashes after timing. A copy of the source tree prevents the directory fixture's hard links from inflating apparent byte totals. The `@files` argument expands to the sorted list of all 3,725 file operands.
+
+Every program must return the expected records before its sample counts. Independent Python checks derive names and matches from file contents, path sets from directory entries, totals from file metadata and text and JSON results from the input rows. Directory order and the order of key counts are unspecified. Text search also checks SlopLang operand order. The earlier output digests are an additional check.
+
+The JSONL progress file includes every completed block, even warmups. Only a complete JSON report has passed all checks. Keep its observer report alongside it. The public archive includes the observer report digest, sample count, risks and gaps. Run `make -j1 site-check` to recompute all 72 paired intervals from the archived samples and compare the published results.
+
 ## Replay the Blood comparison
 
 The 24-row table uses the walker at [d58a380](https://github.com/ParkerrDev/slop-lang/tree/d58a380f01cdaf95fd1e0ba6371df8e68c798146). A separate [30-round study](../../docs/blood-architecture.md#follow-up-on-numbered-rust-files) measures the fixed-width pattern change. Both studies use the original normalized output hashes. A fresh run with a newer compiler may produce different executables.

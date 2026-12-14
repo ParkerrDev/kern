@@ -16,14 +16,18 @@
     const tool = key === "files" ? "lfind" : key === "compressed" ? "zstd + lgrep" : "lgrep";
     return trial(scores[key], detail[key], tool, "bgrep", what);
   }
-  function trial(rows, {count, rounds, sooner, wall}, tool, label, what) {
+  function trial(rows, {count, rounds, sooner, wall}, tool, label, what, key) {
     return {
       rows, rounds, labels: [tool, label, "Earlier build"],
       summary: () => {
         const lead = wall[1] < 1 ? "The adjusted interval favors SlopLang." :
           wall[0] > 1 ? "The adjusted interval favors Blood." : "The adjusted interval leaves the lead uncertain.";
-        return "Both tools returned " + count.toLocaleString("en-US") + " " + what +
-          ". SlopLang finished sooner in " + sooner + " of " + rounds + " rounds. " + lead;
+        const result = key === "apparent" ? "Both tools counted " + detail[key].bytes.toLocaleString("en-US") +
+          " bytes. Blood also ranked entries." :
+          key === "sum" ? "Both tools returned the same sum for a million rows." :
+          key === "entries" ? "Both tools built the same object from 5,000 entries." :
+          "Both tools returned " + count.toLocaleString("en-US") + " " + what + ".";
+        return result + " SlopLang finished sooner in " + sooner + " of " + rounds + " rounds. " + lead;
       },
     };
   }
@@ -55,11 +59,24 @@
     suffix: listing("suffix", "bfd", "numbered Rust files"),
   };
 
-  const comparisons = Object.values(baseline);
+  const {scores, detail} = slopData.bloodJoint;
+  const titles = {
+    literal: "matching lines", matching: "file names", lines: "per-file counts",
+    alternatives: "matches across three patterns", files: "source files", compressed: "matches in compressed files",
+    paths: "paths", unrestricted: "paths", default: "visible paths", empty: "empty files", jpg: "JPEG files",
+    links: "symbolic links", suffix: "numbered Rust files", first: "first fields", count: "key counts",
+    regex: "5xx responses", status404: "404 responses", name: "names", sorted: "names",
+    project: "filtered records", compact: "compact records"
+  };
+  for (const [key, rows] of Object.entries(scores)) {
+    const {tool, peer} = detail[key];
+    changes["joint-" + key] = trial(rows, detail[key], tool, peer, titles[key], key);
+  }
+  const comparisons = Object.values(scores);
   const wins = comparisons.filter(row => row.SlopLang.wall < row.Blood.wall).length;
-  get("sprint-tally").textContent = "In the original " + comparisons.length +
-    " command variants, SlopLang had the lower median time in " + wins + ". Blood won " +
-    (comparisons.length - wins) + ". The follow-ups are separate.";
+  const clear = Object.values(detail).filter(row => row.wall[1] < 1).length;
+  get("sprint-tally").textContent = "In the 24-command replay, SlopLang had the lower median elapsed time in " +
+    wins + ". Adjusted 95% intervals supported a lead in " + clear + ".";
 
   let frame;
   let lanes;
@@ -108,7 +125,8 @@
     get("sprint-summary").textContent = old ?
       summary(Math.round(100 * (1 - current.wall / old.wall)), Math.round(100 * (current.cpu / old.cpu - 1))) :
       summary();
-    get("sprint-note").textContent = "Median elapsed time over " + rounds +
+    get("sprint-note").textContent = (task.value.startsWith("joint-") ? "Latest replay. " : "Earlier study. ") +
+      "Median elapsed time over " + rounds +
       " rounds on one shared Linux laptop. Shorter is faster.";
     play(animate);
   }

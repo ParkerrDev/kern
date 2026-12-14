@@ -30314,6 +30314,13 @@
           "refs",
           "bloodTools",
           "bloodArchitecture",
+          "bloodJoint",
+          "bloodJointTable",
+          "bloodJointRunner",
+          "bloodSearch",
+          "bloodSearchRunner",
+          "bloodSearchTable",
+          "bloodBatches",
           "bloodResults",
           "bloodPaths",
           "bloodInitial",
@@ -34071,10 +34078,25 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "fbaf4db61e2c97ca2e46bf97ebeb9d111ebabd0e41c43c807a70765f9e227e23"
+      "sha256": "5e5c361722d9adb47592f977ceb00f5048490ae04a786b9a6524ffdbf6458b99"
+    },
+    "bloodJoint": {
+      "label": "One build across all 24 Blood commands",
+      "path": "bench/cli-joint.json",
+      "sha256": "e2ff6df8dd20fc1f7a2f139d324aa95f47f6f4f07269dc1e92f3bc5df9017016"
+    },
+    "bloodJointTable": {
+      "label": "72 paired estimates and adjusted intervals",
+      "path": "docs/blood-joint.csv",
+      "sha256": "17488985717cd41bb45335484072e13b557f1bb7fcbcda81d267602ad92c3803"
+    },
+    "bloodJointRunner": {
+      "label": "Rebuild and check all 24 commands on one CPU pair",
+      "path": "evaluation/cli/joint.py",
+      "sha256": "2d336000a2dcc2627fd16eb4305d98da1e6288760eb620077e310d1c93335f54"
     },
     "bloodResults": {
-      "label": "Medians for 24 command variants",
+      "label": "Original medians for 24 command variants",
       "path": "docs/blood.csv",
       "sha256": "c985398bd946706d0f6e6950a7076980a5bc52eb1979749085d58b04e22f8fb1"
     },
@@ -34141,7 +34163,7 @@
     "bloodListingRunner": {
       "label": "Independent path scan and replay",
       "path": "evaluation/cli/listing.py",
-      "sha256": "62d7f8f20fe1bbf4b4aa49bd1d56fb69d9acd3eddc8125f09db0e8ff699aa009"
+      "sha256": "c88581b69433ec56c4a328262e019cf3ee419d091550600f4038d79401500b81"
     },
     "bloodFollowups": {
       "label": "Search and disk follow-up medians",

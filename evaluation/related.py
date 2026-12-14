@@ -726,7 +726,10 @@ GUIDES = {
     "refs": ("Source study", "docs/references.md"),
     "bloodTools": ("Blood and Rust utility comparison", "docs/blood.md"),
     "bloodArchitecture": ("Blood and ZeroLang design review", "docs/blood-architecture.md"),
-    "bloodResults": ("Medians for 24 command variants", "docs/blood.csv"),
+    "bloodJoint": ("One build across all 24 Blood commands", "bench/cli-joint.json"),
+    "bloodJointTable": ("72 paired estimates and adjusted intervals", "docs/blood-joint.csv"),
+    "bloodJointRunner": ("Rebuild and check all 24 commands on one CPU pair", "evaluation/cli/joint.py"),
+    "bloodResults": ("Original medians for 24 command variants", "docs/blood.csv"),
     "bloodPaths": ("Paired search and disk samples", "bench/cli-paths.json"),
     "bloodSuffix": ("Numbered Rust files, 30 paired rounds", "bench/cli-suffix.json"),
     "bloodSuffixRunner": ("Fixed-width pattern replay", "evaluation/cli/suffix.py"),
@@ -1032,7 +1035,9 @@ def related(group, key, row):
         return METRICS[key.split("-")[1]]
     if group == "comparators":
         if key == "Blood":
-            return ["stats", "refs", "bloodTools", "bloodArchitecture", "bloodResults", "bloodPaths",
+            return ["stats", "refs", "bloodTools", "bloodArchitecture", "bloodJoint", "bloodJointTable",
+                    "bloodJointRunner", "bloodSearch", "bloodSearchRunner", "bloodSearchTable",
+                    "bloodBatches", "bloodResults", "bloodPaths",
                     "bloodInitial", "bloodRecords", "bloodRunner", "bloodPaired", "bloodScorecard",
                     "bloodSuffix", "bloodSuffixRunner", "bloodDisk", "bloodDiskRunner", "bloodFollowups", "jobSum",
                     "bloodListing", "bloodListingRunner",

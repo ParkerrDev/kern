@@ -104,7 +104,7 @@ const workloadGroups = (() => {
   const query = new URLSearchParams(location.search);
   if (Object.hasOwn(slopData.matched, query.get("program"))) program.value = query.get("program");
   if (["cpu", "rss"].includes(query.get("measure"))) measure.value = query.get("measure");
-  if (["all", "search", "followups"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
+  if (["all", "original", "search", "followups"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
   const body = document.querySelector("#paired tbody");
   const field = Object.values(slopRace.field.cases);
   const names = new Set([...Object.keys(slopData.metrics), ...field.map(row => row.name), "Blood"]);
@@ -177,7 +177,7 @@ const workloadGroups = (() => {
   filter("All");
   if (location.hash === "#coverage") $("coverage").open = true;
 
-  function add(label, path, a, b, unit, digits) {
+  function add(label, path, a, b, unit, digits, interval) {
     if (!Number.isFinite(a) || !Number.isFinite(b)) return;
     const row = body.insertRow();
     const heading = document.createElement("th");
@@ -185,6 +185,14 @@ const workloadGroups = (() => {
     const link = document.createElement("a");
     link.href = path;
     link.textContent = label;
+    if (interval) {
+      const [lo, hi] = interval;
+      link.title = "SlopLang / Blood, adjusted 95% interval " + lo.toFixed(3) + " to " + hi.toFixed(3);
+      if (lo <= 1 && hi >= 1) {
+        link.textContent += " †";
+        link.setAttribute("aria-label", label + ", inconclusive");
+      }
+    }
     heading.append(link);
     row.append(heading);
     for (const n of [a, b]) {
@@ -255,10 +263,13 @@ const workloadGroups = (() => {
     options.hidden = true;
     const featured = [["literal", "Literal search"], ["empty", "Find empty files"],
       ["apparent", "Disk usage"], ["project", "Filter JSON"], ["sum", "Sum a column"]];
-    const all = name === "Blood" && bloodRows.value === "all";
+    const original = name === "Blood" && bloodRows.value === "original";
+    const all = original || (name === "Blood" && bloodRows.value === "all");
     const followups = name === "Blood" && bloodRows.value === "followups";
     const search = name === "Blood" && bloodRows.value === "search";
-    const bloodFile = search ? "blood-search.csv" : followups ? "blood-followups.csv" : "blood.csv";
+    const joint = name === "Blood" && !search && !followups && !original;
+    const bloodFile = search ? "blood-search.csv" : followups ? "blood-followups.csv" :
+      original ? "blood.csv" : "blood-joint.csv";
     $("blood-csv").href = bloodFile;
     const rows = search ? [
       ["alternatives", "Match three patterns"], ["literal", "Literal search"],
@@ -280,7 +291,8 @@ const workloadGroups = (() => {
       ["empty", "Find empty files"], ["apparent", "Disk usage"], ...workloadGroups.json.rows, ...workloadGroups.text.rows
     ] : featured;
     for (const [key, label, variant = name] of rows) {
-      const task = search ? slopData.bloodSearch.scores[key] :
+      const task = joint ? slopData.bloodJoint.scores[key] :
+        search ? slopData.bloodSearch.scores[key] :
         followups ? slopData.bloodFollowups[key] :
         name === "Blood" ? slopData.blood[key] : slopData.cli[key] || slopData.utilities[key];
       if (!task[variant]) continue;
@@ -288,7 +300,8 @@ const workloadGroups = (() => {
       const file = name === "Blood" ? bloodFile : key === "literal" ? "utility-results.csv" : "cli.csv";
       const unit = memory ? " KiB" : " ms";
       const digits = memory ? 0 : 2;
-      add(label, file, task.SlopLang[metric], task[variant][metric], unit, digits);
+      const interval = joint ? slopData.bloodJoint.detail[key][metric] : null;
+      add(label, file, task.SlopLang[metric], task[variant][metric], unit, digits, interval);
       const single = task[name + " -j1"];
       if (key === "literal" && single && task["SlopLang -j1"]) {
         add("Literal search, 1 worker", file, task["SlopLang -j1"][metric], single[metric], unit, digits);
@@ -312,14 +325,25 @@ const workloadGroups = (() => {
           return row.SlopLang[metric] < row.Blood[metric];
         }).length;
         const clear = queries.filter(key => slopData.bloodListing[key][metric][1] < 1).length;
-        notes.push("SlopLang had the lower median in " + lower + " of the seven latest file queries over 30 rounds. " +
+        notes.push("SlopLang had the lower median in " + lower + " of the seven file queries over 30 rounds. " +
           "After adjusting for 42 comparisons, the 95% intervals favored SlopLang in " + clear +
           " of seven for this metric. Both all-path commands return the same paths. The earlier .rs study is separate.");
         notes.push("Disk usage used 60 rounds on 3,725 regular files. The same SlopLang result appears beside four Blood settings. Only Blood’s JSON mode also ranks entries. All three studies ran on a shared Linux laptop.");
-      } else if (name === "Blood") {
+      } else if (joint) {
+        const {scores, detail} = slopData.bloodJoint;
+        const keys = Object.keys(scores);
+        const lower = keys.filter(k => scores[k].SlopLang[metric] < scores[k].Blood[metric]).length;
+        const clear = keys.filter(k => detail[k][metric][1] < 1).length;
+        const uncertain = keys.filter(k => detail[k][metric][0] <= 1 && detail[k][metric][1] >= 1);
+        notes.push("SlopLang had the lower median in " + lower + " of " + keys.length +
+          " commands. The adjusted 95% intervals favored SlopLang in " + clear + " for this metric.");
+        if (rows.some(([key]) => uncertain.includes(key))) notes.push("† The paired result is inconclusive.");
+        notes.push("One build, 30 rounds on a shared Linux laptop. Two commands list the same paths. " +
+          "SlopLang uses fixed text and JSON formats and an external zstd decoder. Blood reports extra disk details.");
+      } else if (original) {
         const cases = Object.values(slopData.blood);
         const lower = cases.filter(row => row.SlopLang[metric] < row.Blood[metric]).length;
-        notes.push("SlopLang had the lower median in " + lower + " of " + cases.length + " comparisons, including two ways to list all paths. The text and JSON programs use fixed formats. Local runs used 30 rounds for records and 9 for file tools. Close results can change with load.");
+        notes.push("In the original study SlopLang had the lower median in " + lower + " of " + cases.length + " comparisons, including two ways to list all paths. The text and JSON programs use fixed formats. Local runs used 30 rounds for records and 9 for file tools. Close results can change with load.");
       } else notes.push("One task per shared command-line group. See Everyday tasks for tool differences.");
       if (metric === "cpu") notes.push("CPU time adds user and system time across workers.");
       if (memory) {
