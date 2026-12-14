@@ -42,18 +42,26 @@ SHIFTS = {
 }
 
 
+# Exercise the same short copies with persistent and reset dispatch state.
+# Distances can exceed the length, including both orders of disjoint spans.
+SHORT = ((6, 11, 23, 39, 57, 77, 93, 119, 132, 158, 201, 237, 250),
+         ((5, 3), (11, 23), (13, 78), (28, 153), (17, 263), (2, 511)))
+FAMILIES = ("standard", *SHIFTS, "short", "bursts")
+
+
 def layout(family):
     if family == "standard":
         return SIZES, KINDS, FLAGS
-    require(family in SHIFTS, "unknown copy family")
-    sizes, shifts = SHIFTS[family]
+    require(family in FAMILIES, "unknown copy family")
+    sizes, shifts = SHIFTS.get(family, SHORT)
     pairs = [(pad, pad+gap) for pad, gap in shifts]
     pairs += [(d, s) for s, d in pairs]
     names = tuple(("up" if d>s else "down")+str(abs(d-s)) for s, d in pairs)
     starts, ends = zip(*pairs)
     flags = ("-DSOURCES="+",".join(map(str, starts)), "-DDESTINATIONS="+",".join(map(str, ends)),
              "-DMARGIN="+str(max(starts)))
-    return sizes, names, FLAGS+flags
+    burst = ("-DCOPY_BURST=8",) if family=="bursts" else ()
+    return sizes, names, FLAGS+burst+flags
 
 
 def schedule(seed, family="standard"):
@@ -71,6 +79,8 @@ def schedule(seed, family="standard"):
 
 # Retained process images and the exact copy helpers in those images.
 CONTROLS = {
+    "1f7d9df": ("b8eeb6dcca1521d443f12e6d129ebea659e7eb43de5dd7a5e29185b1514d6375",
+                "176063f52393534ad6da1a3ecf0dec123005e083018b4b282d7b1aa6f1413ae3"),
     "fbcb60e": ("9e84e6743bf535f77dfd90d15ac4af06ca48ccea054d98af939823a4f9306c88",
                 "af597d5df4e45ca8309faf40c0220d550cefa8d736aafc5ce5c9b2e2a1778f07"),
     "f33782d": ("1e4efcda10944e43b9a092085e6b2ccd03202073530ebd2661bb6e9dcd81201c",
@@ -104,6 +114,9 @@ def extract(work, source, name, image):
         region = text[start:text.index(".endm", start)] + ".endm\n" + region
     (work/"copy.s").write_text(".intel_syntax noprefix\n.text\n"+region)
     subprocess.run(["as", "--64", "copy.s", "-o", "copy.o"], cwd=work, check=True, timeout=15)
+    # The adapter embeds raw .text. No linker will resolve absent labels.
+    missing = subprocess.check_output(["nm", "-u", "copy.o"], cwd=work, timeout=15)
+    require(not missing, "undefined symbol in copy helper")
     subprocess.run(["objcopy", "-O", "binary", "-j", ".text", "copy.o", name+".bin"],
                    cwd=work, check=True, timeout=15)
     code = (work/(name+".bin")).read_bytes()
@@ -152,6 +165,8 @@ def build(folder, prior=None, family="standard", offset=0):
     for name in ("current_copy", "previous_copy"):
         assembly += [".p2align 6", f".fill {offset},1,0x90", ".global "+name, name+":", "mov r10,[rsp+8]",
                      f"lea r11,[rip+{name}_hint]", f'.incbin "{name}.bin"']
+    if family=="bursts":
+        assembly.append(".global current_copy_hint,previous_copy_hint")
     assembly += [".bss", ".balign 8", "current_copy_hint: .quad 0", "previous_copy_hint: .quad 0"]
     (folder/"helpers.s").write_text("\n".join(assembly)+"\n")
     # Give the object a stable name in the executable's local symbol table.
@@ -197,7 +212,7 @@ def pairs(seed, lines, family="standard"):
     cells = {}
     for block, n, kind, order in schedule(seed, family):
         elapsed = {}
-        count = (524288 if n<4096 else 4194304)//n
+        count = 4096 if family=="bursts" else (524288 if n<4096 else 4194304)//n
         for i in order:
             row = list(map(int, next(rows, b"").split()))
             require(len(row)==6 and row[:5]==[block,n,kind,i,count] and row[-1]>0,
@@ -245,7 +260,7 @@ def main():
     action.add_argument("--replay", type=Path)
     parser.add_argument("--cpu", type=int)
     parser.add_argument("--previous", type=Path, help="retained copy batch for "+", ".join(CONTROLS))
-    parser.add_argument("--family", choices=("standard", *SHIFTS))
+    parser.add_argument("--family", choices=FAMILIES)
     parser.add_argument("--offset", type=int, help="adapter entry offset modulo 64")
     parser.add_argument("--seed", type=int, default=20261214)
     args = parser.parse_args()

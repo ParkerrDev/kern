@@ -27,11 +27,12 @@ python3 -B -m evaluation.micro.copy_intervals build/copies
 
 Use `--previous PATH` to compare against a retained batch directory
 from `f33782d` (SSE2), `bfb2988` (first AVX path), `9f24799`
-(descending groups) or `fbcb60e` (vector alignment and short overlaps). The runner identifies the control by its pair of pinned
+(descending groups), `fbcb60e` (vector alignment and short overlaps)
+or `1f7d9df` (128-byte separation). The runner identifies the control by
+its pair of pinned
 CPU image and helper hashes, requires exactly one copy of the helper
 in the image, and copies both into the new result. Replay
-requires only the new directory. The warm batches amortize dispatch
-across calls and do not measure short-lived tasks separately.
+requires only the new directory.
 
 Use `--family` to select a workload at collection time. The default
 `standard` measures the four original layouts. Each other family tests
@@ -40,11 +41,20 @@ offsets are compiled into the C harness and recorded in the plan.
 
 | Family | Length range in bytes | Distances in bytes |
 | --- | --- | --- |
+| `short` and `bursts` | 6 to 250 | 3, 23, 78, 153, 263, 511 |
 | `groups` | 195 to 568 | 127, 128, 129, 147, 181, 189 |
 | `shifts` | 73 to 8,191 | 1, 7, 16, 31, 32, 63 |
 | `lanes` | 319 to 756 | 32, 64, 96, 128, 33, 127 |
 | `boundaries` | 157 to 695 | 8, 29, 32, 60, 96, 145 |
 | `offsets` | 252 to 747 | 17, 37, 64, 85, 160, 224 |
+
+The `short` and `bursts` grids include both overlapping and disjoint
+spans. The default behavior keeps each private hint between calls.
+With `--family bursts`, every measured batch makes 4,096 calls and
+resets the hint before each group of eight. The libc control writes
+a separate unused word at the same frequency. The reset store is timed.
+This isolates short sequences on reused buffers. It does not measure
+process startup, cold pages or a different libc dispatch decision.
 
 Set `--offset` from 0 through 63 to vary the placement of both adapter
 entries within a 64-byte block. The runner checks the actual entry

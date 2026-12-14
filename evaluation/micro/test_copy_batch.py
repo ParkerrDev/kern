@@ -57,7 +57,7 @@ class Copies(TestCase):
 
     def test_shared_spans(self):
         if (platform.system() != "Linux" or platform.machine() != "x86_64" or
-                not all(shutil.which(t) for t in ("as", "objcopy"))):
+                not all(shutil.which(t) for t in ("as", "objcopy", "nm"))):
             self.skipTest("requires the native x86-64 assembler and objcopy")
         with TemporaryDirectory() as tmp:
             work = Path(tmp)
@@ -71,6 +71,28 @@ class Copies(TestCase):
                 self.assertEqual(copies.extract(work, work, "helper", b"prefix"+expected), expected)
                 with self.assertRaises(ValueError):
                     copies.extract(work, work, "helper", expected*2)
+
+            source.write_text("tx_copybytes:\n    .fill 65,1,0x90\n    jmp .Labsent\ntx_copybytes_end:\n")
+            with self.assertRaisesRegex(ValueError, "undefined symbol"):
+                copies.extract(work, work, "helper", expected)
+
+    def test_short_layout(self):
+        sizes, names, flags = copies.layout("short")
+        ns, kinds, burst = copies.layout("bursts")
+        self.assertEqual((sizes, names, flags[-3:]), (ns, kinds, burst[-3:]))
+        self.assertEqual(len(set(sizes)), 13)
+        self.assertEqual(len(set(names)), 12)
+        self.assertNotIn("-DCOPY_BURST=8", flags)
+        self.assertIn("-DCOPY_BURST=8", burst)
+        sources, targets, margin = [flag.split("=")[1] for flag in flags[-3:]]
+        positions = set(zip(map(int, sources.split(",")), map(int, targets.split(",")), strict=True))
+        for s, d in positions:
+            self.assertIn((d, s), positions)
+            self.assertNotEqual(s, d)
+            self.assertLessEqual(max(s, d), int(margin))
+        for n in sizes:
+            self.assertTrue(any(abs(s-d)<n for s, d in positions))
+            self.assertTrue(any(abs(s-d)>=n for s, d in positions))
 
     def test_orders(self):
         counts = {}
@@ -106,15 +128,33 @@ class Copies(TestCase):
 
     @patch.object(copies, "BLOCKS", 6)
     def test_shift_schedule(self):
-        for family in copies.SHIFTS:
+        for family in (*copies.SHIFTS, "short", "bursts"):
             rows = []
             for b, n, k, order in copies.schedule(76, family):
-                count = (524288 if n<4096 else 4194304)//n
+                count = 4096 if family=="bursts" else (524288 if n<4096 else 4194304)//n
                 rows.extend(f"{b} {n} {k} {i} {count} {(i+1)*count}" for i in order)
             cells = copies.pairs(76, rows, family)
             self.assertEqual(len(cells), 312)
             with self.assertRaises(ValueError):
                 copies.pairs(76, rows, "standard")
+            if family in ("short", "bursts"):
+                other = "bursts" if family=="short" else "short"
+                with self.assertRaises(ValueError):
+                    copies.pairs(76, rows, other)
+
+    def test_copy_bounds_match_full_sort(self):
+        try:
+            import numpy as np
+        except ImportError:
+            self.skipTest("offline copy analysis requires NumPy")
+        from evaluation.micro.copy_intervals import copy_bounds
+        from evaluation.stats.timings import bounds
+        rng = np.random.default_rng(31)
+        for size, draws in ((1, 40), (7, 291), (280, 112000), (312, 112000)):
+            values = rng.normal(size=draws)
+            values[::7] = 0
+            self.assertEqual(copy_bounds(0.25, values.copy(), size),
+                             bounds(0.25, values.tolist(), size))
 
     def test_interval_arithmetic(self):
         try:

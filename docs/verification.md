@@ -227,9 +227,11 @@ direction gives that result, even when the ranges overlap. For disjoint
 ranges, any list of early single-byte copies at valid offsets leaves the
 final result unchanged. A saved final vector can overlap the copied
 prefix if the two together cover the destination. Separate lemmas bound
-the alignment prefix, page step and final loop. For descending tails,
-`reverseWindow` proves that the high vectors leave one to sixteen bytes
-and that restoring the saved low vector completes the copy. For AVX,
+the alignment prefix, page step and final loop. For the x86-64 baseline,
+`snapshot` checks the chosen widths through 256 bytes and shows that a
+saved suffix completes the prefix even when the windows overlap.
+`forwardTail` checks the vector count, including the exact 16-byte case.
+`reverseWindow` covers the earlier descending vector loop. For AVX,
 `groupOrder` establishes which side of the first aligned group holds
 the saved 128-byte window. The `ends` and
 `middle` prove that restoring two saved windows covers the copy, including

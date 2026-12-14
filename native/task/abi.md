@@ -115,27 +115,29 @@ end, followed by individual bytes in descending order.
 capacity and offset, and a byte count. The arguments use `rdi rsi rdx rcx
 r8 r9 r10` on x86-64 or `x0` through `x6` on AArch64. Both paths validate
 the two ranges before accessing either slice. An invalid range returns -1.
-Success returns zero. Equal addresses need no work. If the destination
-starts inside the source at a higher address, copy from high addresses
-to low. Otherwise copy forward.
+Success returns zero. Equal addresses need no work. When a copy cannot
+save the entire source before writing, it moves from high addresses to
+low if the destination starts inside the source at a higher address.
+Otherwise it can proceed forward.
 
 Each block loads all its source bytes before its first store. AArch64
-copies groups of 16 bytes and a scalar tail in either direction. On x86-64
-short right shifts can use descending 64-byte SSE2 groups and a tail.
-The baseline path otherwise uses 128-byte
-SSE2 groups for copies of 128 through 767 bytes and for longer
-overlaps. For long overlaps it first aligns the destination by copying
-up to 15 bytes at the starting end.
+copies groups of 16 bytes and a scalar tail in either direction.
 
-A descending 128-byte loop can leave another 64-byte group. To finish
-a backward copy, save the first 16 bytes when available, move full
-vectors down to the low end and restore the saved vector. For 8
-through 15 remaining bytes, snapshot both eight-byte ends. Shorter
-tails use individual bytes. For a forward tail of at least 16 bytes,
-save its last 16 bytes before moving earlier groups, then write the
-saved bytes last. Either saved vector can overlap the previous store.
-Shorter forward tails, short forward copies and long disjoint copies
-use `rep movsb` with the direction flag clear.
+The x86-64 baseline can use all sixteen volatile XMM registers. Up to
+128 bytes it can load two equal windows of 1, 2, 4, 8, 16, 32 or 64
+bytes, one at each end. A one-byte copy needs only one load. For 129
+through 256 bytes with addresses at least 128 bytes apart it saves the
+last 128 bytes in XMM8 through XMM15. The 128-byte loop then runs once
+with zero stride, loading the first 128 bytes into XMM0 through XMM7
+before storing them. The saved suffix completes the copy. Any bytes
+written twice come from the same positions in the original source.
+
+Other overlapping copies use directed 128-byte groups or descending
+64-byte groups. Long overlaps first copy up to 15 bytes to align stores.
+A forward tail of at least 16 bytes saves its last vector before
+advancing in 16-byte steps. Smaller forward tails and the remainder
+after the descending groups use the same two-window rule. Long disjoint
+copies use `rep movsb` with the direction flag clear.
 
 On x86-64, `r11` points to the first private word of task storage or is
 zero for streams and builds with workers. For disjoint ranges of at least

@@ -409,16 +409,39 @@ extern long copy_plain(Byte *, Word, Word, Byte *, Word, Word, Word);
 extern long copy_impl(Byte *, Word, Word, Byte *, Word, Word, Word);
 static Byte pattern(Word i) { return (Byte)(37*i+(i>>5)+(i>>12)); }
 
-static int shift(Byte *p, Word dst, Word src, Word n) {
+typedef long Move(Byte *, Word, Word, Byte *, Word, Word, Word);
+
+static int check_move(Move *move, Byte *p, Word dst, Word src, Word n) {
     Word cap=n+(src>dst ? src : dst);
     for (Word i=0; i<cap; ++i) p[i]=pattern(i);
-    if (copy_impl(p,cap,dst,p,cap,src,n)) return 66;
+    if (move(p,cap,dst,p,cap,src,n)) return 66;
     for (Word i=0; i<cap; ++i) {
         Word pos=i>=dst && i-dst<n ? src+(i-dst) : i;
         if (p[i]!=pattern(pos)) return 67;
     }
     return 0;
 }
+
+static int shift(Byte *p, Word dst, Word src, Word n) {
+    return check_move(copy_impl,p,dst,src,n);
+}
+
+#ifdef __x86_64__
+// A null hint forces the baseline even on hosts with AVX. Place each
+// end against a guard page and compare every byte in the writable span.
+static int baseline_moves(Byte *base, Byte *end) {
+    const Word gaps[]={1,7,15,31,63,96,127,128,129,173,257};
+    for (Word n=0; n<=257; ++n) {
+        for (Word i=0; i<sizeof gaps/sizeof *gaps; ++i) {
+            Word d=gaps[i];
+            if (check_move(copy_plain,base,0,d,n) || check_move(copy_plain,base,d,0,n) ||
+                check_move(copy_plain,end-n-d,0,d,n) || check_move(copy_plain,end-n-d,d,0,n))
+                return 83;
+        }
+    }
+    return 0;
+}
+#endif
 
 static int moves(void) {
     Byte *base=large+PAGE, *end=large+4*PAGE;
@@ -430,6 +453,7 @@ static int moves(void) {
         copy_impl(end,PAGE,0,end,PAGE,~0UL,1)!=-1 ||
         copy_impl(end,PAGE,0,end,PAGE,0,~0UL)!=-1) return 68;
 #ifdef __x86_64__
+    if (baseline_moves(base,end)) return 83;
     if (copy_hint || shift(base,PAGE,0,PAGE)) return 71;
     Word offset=copy_hint;
     if (offset>>32 || shift(base,0,1,31) || shift(base,1,0,8192) ||

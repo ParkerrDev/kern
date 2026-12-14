@@ -124,6 +124,33 @@ theorem middle (m : Memory) (dst src n front back first count : Nat)
   repeat' split
   all_goals first | rfl | omega | congr 1 <;> omega
 
+/- Each nonempty baseline snapshot uses two in-bounds windows. The
+   shared 128-byte block writes the prefix before the saved suffix. -/
+theorem snapshot (m : Memory) (dst src n : Nat) (pos : 0 < n) (bound : n ≤ 256) :
+    let w := if n < 2 then 1 else if n < 4 then 2 else if n < 8 then 4
+      else if n < 16 then 8 else if n ≤ 32 then 16 else if n ≤ 64 then 32
+      else if n ≤ 128 then 64 else 128
+    w ≤ n ∧ n ≤ 2*w ∧
+      saved m (move m dst src w) dst src n 0 w = move m dst src n := by
+  dsimp only
+  have cover : ∀ w, w ≤ n → n ≤ 2*w →
+      saved m (move m dst src w) dst src n 0 w = move m dst src n := by
+    intro w fit full
+    simpa using middle m dst src n 0 w 0 w (by omega) (by omega) (by omega)
+  refine ⟨?_, ?_, cover _ ?_ ?_⟩
+  all_goals repeat' split
+  all_goals omega
+
+/- Even at exactly sixteen bytes the forward loop writes one vector
+   before restoring the saved end. Both stores have the same value. -/
+theorem forwardTail (m : Memory) (dst src n : Nat) (enough : 16 ≤ n) :
+    let count := max 1 ((n-1)/16)
+    0 < count ∧ (count-1)*16 ≤ n-16 ∧ n-16 ≤ count*16 ∧ count*16 ≤ n ∧
+      finish m (move m dst src (count*16)) dst src n = move m dst src n := by
+  dsimp only
+  refine ⟨by omega, by omega, by omega, by omega, ?_⟩
+  apply window <;> omega
+
 /- The descending tail leaves between one and sixteen low bytes.
    Restore the saved first vector after all complete high vectors. -/
 theorem reverseWindow (m : Memory) (dst src n : Nat) (enough : 16 ≤ n) :

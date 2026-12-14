@@ -341,12 +341,40 @@ tx_copybytes:
 
 .Lcopy_plain:
     mov rcx,r10
+    cmp rcx,128
+    jbe .Lcopy_small
     mov rdx,rdi
     sub rdx,rsi
+    cmp rcx,256
+    ja .Lcopy_directed
+    lea r8,[rdx+127]
+    cmp r8,254
+    jbe .Lcopy_directed
+    # For 129 to 256 bytes at least one group apart, save the suffix.
+    # A zero stride runs the shared prefix block once and leaves the
+    # destination in place. All 16 XMM registers hold original bytes.
+    lea rax,[rsi+r10]
+    .irp lane,8,9,10,11,12,13,14,15
+        movups xmm\lane,[rax-16*(\lane-7)]
+    .endr
+    xor r8d,r8d
+    mov ecx,128
+    jmp .Lcopy_block
+
+.Lcopy_block_end:
+    # Only the zero stride has a saved suffix.
+    test r8d,r8d
+    jnz .Lcopy_done
+    lea rax,[rdi+r10]
+    .irp lane,8,9,10,11,12,13,14,15
+        movups [rax-16*(\lane-7)],xmm\lane
+    .endr
+    xor eax,eax
+    ret
+
+.Lcopy_directed:
     cmp rdx,rcx
     jb .Lcopy_high
-    cmp rcx,128
-    jb .Lcopy_rep
     cmp rcx,768
     jb .Lcopy_forward
     neg rdx
@@ -392,8 +420,6 @@ tx_copybytes:
 
     # Higher overlapping destination. Work down from the end with DF clear.
 .Lcopy_high:
-    cmp rcx,128
-    jb .Lcopy_tail
     cmp rcx,768
     jb .Lcopy_back
     lea r8,[rdi+rcx]
@@ -414,99 +440,131 @@ tx_copybytes:
     # before storing it, even if the slices differ by a single byte.
 .Lcopy_block:
     .irp lane,0,1,2,3,4,5,6,7
-        movdqu xmm\lane,[rsi+16*\lane]
+        movups xmm\lane,[rsi+16*\lane]
     .endr
     .irp lane,0,1,2,3,4,5,6,7
-        movdqu [rdi+16*\lane],xmm\lane
+        movups [rdi+16*\lane],xmm\lane
     .endr
     add rsi,r8
     add rdi,r8
     sub rcx,128
-    cmp rcx,128
-    jae .Lcopy_block
-    test rcx,rcx
-    jz .Lcopy_done
+    jz .Lcopy_block_end
+    cmp rcx,127
+    ja .Lcopy_block
     test r8d,r8d
     js .Lcopy_restore
-    # The final vector may overlap the preceding one. Save its source
-    # before any write within the remaining forward tail.
-    cmp rcx,16
-    jb .Lcopy_rep
+    cmp ecx,16
+    jb .Lcopy_bytes
+    # Save the last vector before the forward stores can overwrite it.
     lea r9,[rdi+rcx-16]
-    movdqu xmm1,[rsi+rcx-16]
+    movups xmm1,[rsi+rcx-16]
 .Lcopy_finish:
-    cmp rdi,r9
-    jae .Lcopy_last
-    movdqu xmm0,[rsi]
-    movdqu [rdi],xmm0
+    movups xmm0,[rsi]
+    movups [rdi],xmm0
     add rsi,16
     add rdi,16
-    jmp .Lcopy_finish
-.Lcopy_last:
-    movdqu [r9],xmm1
-    jmp .Lcopy_done
+    cmp rdi,r9
+    jb .Lcopy_finish
+    movups [r9],xmm1
+    xor eax,eax
+    ret
+
 .Lcopy_restore:
-    # Recover the low ends from the next backward block and its tail.
-    add rsi,128
-    add rdi,128
+    # Recover the low addresses after stepping one block below the tail.
+    sub rsi,-128
+    sub rdi,-128
     sub rsi,rcx
     sub rdi,rcx
-    # The restored tail is below 128. Only a direct entry from
-    # the initial overlap check can still need feature dispatch.
+    jmp .Lcopy_narrow
+
 .Lcopy_right:
     cmp ecx,512
     jb .Lcopy_narrow
-    # From 512 through 767 bytes the 128-byte loop can leave one
-    # 64-byte group. When the rest is below 32 bytes, at most one
-    # descending vector precedes the saved low vector. Otherwise
-    # offer the copy to the AVX path.
+    # Keep 512 to 767 byte right shifts on the baseline path when
+    # the descending 64-byte groups leave fewer than 32 bytes.
     test ecx,32
     jz .Lcopy_back
     jmp .Lcopy_class
 .Lcopy_narrow:
     cmp ecx,64
-    jb .Lcopy_tail
+    jb .Lcopy_small
 .Lcopy_short_back:
     sub ecx,64
     .irp lane,3,2,1,0
-        movdqu xmm\lane,[rsi+rcx+16*\lane]
+        movups xmm\lane,[rsi+rcx+16*\lane]
     .endr
     .irp lane,3,2,1,0
-        movdqu [rdi+rcx+16*\lane],xmm\lane
+        movups [rdi+rcx+16*\lane],xmm\lane
     .endr
     cmp ecx,64
     jae .Lcopy_short_back
-.Lcopy_tail:
-    cmp rcx,16
+
+    # For 16 through 128 bytes read both ends before storing either.
+    # In the final partial group the two windows can overlap.
+.Lcopy_small:
+    cmp ecx,16
     jb .Lcopy_bytes
-    # Save the low vector before a descending store can cover it.
-    # Stop when at most 16 bytes remain, including an exact group.
-    movdqu xmm1,[rsi]
-.Lcopy_tail_move:
-    sub rcx,16
-    jbe .Lcopy_tail_first
-    movdqu xmm0,[rsi+rcx]
-    movdqu [rdi+rcx],xmm0
-    jmp .Lcopy_tail_move
-.Lcopy_tail_first:
-    movdqu [rdi],xmm1
-    jmp .Lcopy_done
+    movups xmm0,[rsi]
+    movups xmm1,[rsi+rcx-16]
+    cmp ecx,32
+    jbe .Lcopy_pair16
+    movups xmm2,[rsi+16]
+    movups xmm3,[rsi+rcx-32]
+    cmp ecx,64
+    jbe .Lcopy_pair32
+    movups xmm4,[rsi+32]
+    movups xmm5,[rsi+48]
+    movups xmm6,[rsi+rcx-48]
+    movups xmm7,[rsi+rcx-64]
+    movups [rdi+32],xmm4
+    movups [rdi+48],xmm5
+    movups [rdi+rcx-48],xmm6
+    movups [rdi+rcx-64],xmm7
+.Lcopy_pair32:
+    movups [rdi+16],xmm2
+    movups [rdi+rcx-32],xmm3
+.Lcopy_pair16:
+    movups [rdi],xmm0
+    movups [rdi+rcx-16],xmm1
+    xor eax,eax
+    ret
+
+    # Read both ends before writing even for a two-byte shift.
+    # One byte needs a single load. Zero length must touch neither span.
 .Lcopy_bytes:
     cmp ecx,8
-    jb .Lcopy_few
+    jb 6f
     mov rax,[rsi]
     mov rdx,[rsi+rcx-8]
     mov [rdi],rax
     mov [rdi+rcx-8],rdx
-    jmp .Lcopy_done
-.Lcopy_few:
-    test rcx,rcx
-    jz .Lcopy_done
-3:  dec rcx
-    mov al,[rsi+rcx]
-    mov [rdi+rcx],al
-    jnz 3b
-    jmp .Lcopy_done
+    xor eax,eax
+    ret
+6:
+    cmp ecx,4
+    jb 6f
+    mov eax,[rsi]
+    mov edx,[rsi+rcx-4]
+    mov [rdi],eax
+    mov [rdi+rcx-4],edx
+    xor eax,eax
+    ret
+6:
+    cmp ecx,2
+    jb 6f
+    mov ax,[rsi]
+    mov dx,[rsi+rcx-2]
+    mov [rdi],ax
+    mov [rdi+rcx-2],dx
+    xor eax,eax
+    ret
+6:
+    cmp ecx,1
+    jb 6f
+    mov al,[rsi]
+    mov [rdi],al
+6:  xor eax,eax
+    ret
 
     # Descend inside each AVX group as well as between groups.
 .Lcopy_desc:

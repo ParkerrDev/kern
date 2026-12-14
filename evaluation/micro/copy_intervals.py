@@ -13,6 +13,20 @@ from ..stats import timings
 DRAWS = 112000
 
 
+def copy_bounds(point, draws, family_size):
+    """Select the same four nearest ranks as timings.bounds in place."""
+    def endpoints(denominator):
+        return ((len(draws)-1)//denominator,
+                (len(draws)*(denominator-1)-1)//denominator)
+
+    pointwise = endpoints(40)
+    simultaneous = endpoints(40*family_size)
+    draws.partition(pointwise+simultaneous)
+    return dict(ratio=math.exp(point),
+                pointwise95=[math.exp(draws[i]) for i in pointwise],
+                simultaneous95=[math.exp(draws[i]) for i in simultaneous])
+
+
 def estimates(cells, keys):
     import numpy as np
 
@@ -31,7 +45,7 @@ def estimates(cells, keys):
         draws = np.einsum("ij,j->i", weights, logs, optimize=False)/batch.BLOCKS
         # Use the same nearest ranks as the ordinary paired analysis.
         point = math.fsum(logs)/batch.BLOCKS
-        result[key] = dict(**stats, **timings.bounds(point, draws.tolist(), len(keys)))
+        result[key] = dict(**stats, **copy_bounds(point, draws, len(keys)))
     return dict(cells=result, seed=timings.SEED, draws=DRAWS, family_size=len(keys),
                 direction="candidate / baseline", numpy=np.__version__,
                 correction="two-sided percentile bootstrap with Bonferroni tails")

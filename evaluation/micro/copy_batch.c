@@ -9,6 +9,10 @@ typedef unsigned char Byte;
 typedef unsigned long Word;
 typedef long Copy(Byte *, Word, Word, Byte *, Word, Word, Word);
 extern Copy previous_copy, current_copy;
+#ifdef COPY_BURST
+extern volatile Word current_copy_hint, previous_copy_hint;
+_Static_assert(COPY_BURST>0 && 4096%COPY_BURST==0, "invalid calls per burst");
+#endif
 enum { LIMIT = 1048576 };
 #ifndef SOURCES
 #define SOURCES LIMIT+64,LIMIT+7,16,20
@@ -57,6 +61,11 @@ static Word now(void) {
 
 int main(void) {
     Copy *f[]={current_copy, previous_copy, checked_move};
+#ifdef COPY_BURST
+    // The libc control pays for the same volatile store to an unused word.
+    volatile Word unused=0;
+    volatile Word *hints[]={&current_copy_hint,&previous_copy_hint,&unused};
+#endif
     const Word starts[]={SOURCES}, ends[]={DESTINATIONS};
     _Static_assert(sizeof starts==sizeof ends, "layout count");
     Word block,n,kind,id;
@@ -70,9 +79,19 @@ int main(void) {
         if (src>=LIMIT)
             for (Word i=src;i<src+n;i++) data[i]=pattern(i);
         if (f[id](data,sizeof data,dst,data,sizeof data,src,n) || !check(n,dst,src,1)) return 2;
+#ifdef COPY_BURST
+        loops=4096;
+        Word start=now();
+        for (Word i=0;i<loops;i+=COPY_BURST) {
+            *hints[id]=0;
+            for (Word j=0;j<COPY_BURST;j++)
+                if (f[id](data,sizeof data,dst,data,sizeof data,src,n)) return 3;
+        }
+#else
         Word start=now();
         for (Word i=0;i<loops;i++)
             if (f[id](data,sizeof data,dst,data,sizeof data,src,n)) return 3;
+#endif
         Word stop=now();
         if (!start || stop<=start || !check(n,dst,src,1+loops)) return 4;
         if (printf("%lu %lu %lu %lu %lu %lu\n",block,n,kind,id,loops,stop-start)<0) return 5;
