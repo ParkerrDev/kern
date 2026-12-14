@@ -1062,6 +1062,13 @@ t_statement:
     je 4f
     cmp r12,T_NET
     je 3f
+    cmp r12,T_WRITE
+    jne .Lt_not_write
+    # Stream hosts have a different write contract.
+    cmp qword ptr [stream_mode],0
+    jne task_handler
+    jmp 2f
+.Lt_not_write:
     cmp r12,T_CLOSE
     je 2f
     cmp r12,T_META

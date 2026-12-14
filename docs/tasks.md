@@ -593,6 +593,8 @@ The spec holds NUL-terminated fields: the program and its arguments. An empty fi
 
 A spawn succeeds only after exec succeeds. A missing program reports error 2 and a file without execute permission error 13. Every descriptor the task gets is close-on-exec, so later children do not inherit it. The task owns the child and must reap it. Use `monotonic` and `waitfds` to keep a deadline. A write of up to 4,096 bytes to a pipe that `waitfds` reported writable does not block.
 
+In a command-line task, `try write(fd, data, start, n) else { return errno(); }` handles write errors without a binding. For example, if a reader closes its pipe before the writer finishes, the handler receives 32 (EPIPE) and can still reap the child. A successful call wrote the whole slice. A failed call may have written a prefix. The stream module interface does not support this form.
+
 The [deadline runner](../examples/spawn.kn) reads a spec from stdin, relays both output streams as they arrive and kills the child's group when time runs out.
 
 ```sh

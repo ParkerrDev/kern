@@ -109,6 +109,34 @@ def runner_cases(runner, tmp):
     check("bad stdin kind", err, b"spawn failed\n22\n")
 
 
+def write_cases(tmp):
+    source = tmp / "write.kn"
+    target = tmp / "write"
+    program = """task {
+      buf data[8];
+      proc main() {
+        let n = put(data, 0, "abc");
+        try write(1, data, 0, n) else { return errno(); }
+        return 0;
+      }
+    }"""
+    source.write_text(program)
+    for flags in ([], ["--opt"]):
+        r = build(source, target, "--io", *flags)
+        if r.returncode:
+            sys.exit(r.stderr)
+        got = subprocess.run([target], capture_output=True, timeout=5)
+        check("successful write", (got.stdout, got.stderr, got.returncode), (b"abc", b"", 0))
+        reader, writer = os.pipe()
+        os.close(reader)
+        with os.fdopen(writer, "wb") as pipe:
+            got = subprocess.run([target], stdout=pipe, stderr=subprocess.PIPE, timeout=5)
+        check("broken pipe", (got.stderr, got.returncode), (b"", 32))
+    source.write_text(program.replace("try write", "try let size = write"))
+    r = build(source, target, "--io")
+    check("write has no binding", '"code":"E78"' in r.stderr, True)
+
+
 def policy_cases(tmp):
     source = ROOT / "examples" / "spawn.kn"
     r = build(source, tmp / "a", "--io")
@@ -151,6 +179,7 @@ def main():
                     "-22|-22|-22|-22|-22|-22|-22|-22|0|-9|-9|1|1|")
         check("probe", got.stdout.decode().replace("\n", "|"), expected)
         runner_cases(runner, tmp)
+        write_cases(tmp)
         policy_cases(tmp)
     for line in failures:
         print(line)
