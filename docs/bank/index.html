@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fff8ed">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141213">
+  <title>SlopLang · The pig is fine</title>
+  <meta name="description" content="A 33-second film about a proof, a pig and a programming language for AI agents.">
+  <meta property="og:image" content="https://slop-lang.org/bank/share.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../mark.svg?v=aa58a0476871">
+  <link rel="stylesheet" href="../site.css?v=70fc5317f9ad">
+  <style>
+    main { width: min(92vw, 96svh, 1080px); margin: 0 auto 64px }
+    .brand { width: fit-content; padding: 16px 0 }
+    video { display: block; background: #171415; width: 100%; height: auto }
+    h1 { margin: 34px 0 18px; font-size: clamp(36px, 6vw, 64px) }
+    p { max-width: 64ch }
+    p a { text-decoration: underline; text-underline-offset: 3px }
+    summary { padding: 16px 0; font-weight: 700 }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="brand" href="../"><img src="../mark.svg?v=aa58a0476871" width="30" height="30" alt="">SlopLang</a>
+    <video controls playsinline width="1080" height="810" preload="metadata" poster="cover.webp" aria-label="SlopLang film. A text version follows.">
+      <source src="film.mp4" type="video/mp4">
+    </video>
+    <h1>The pig is fine.</h1>
+    <p><a href="../#bank">Feed it −1</a> · <a href="https://github.com/ParkerrDev/slop-lang/blob/master/docs/bank/README.md">Reproduce the proof</a> · <a href="film.mp4" download="SlopLang.mp4">Download the film</a></p>
+    <details>
+      <summary>Read the film</summary>
+      <p>What if we built a language for AI agents? A gold coin worth −1 falls into a ceramic pig. The pig bursts into pink shards and green slop.</p>
+      <p>SlopLang tries to write an absolute value function. Its first program returns the input. It passes every test. Both of them. The tests used 2 and 5.</p>
+      <p>The prover finds −1. The program returns −1 and the rule requires 1. SlopLang adds that case as test number three and tries again. The new program returns the larger of x and −x from −1,000,000 through 1,000,000 and zero elsewhere. The proof passes.</p>
+      <p>SlopLang also tunes its search offline. After testing 15 settings it tried the winner on eight fresh tasks with 24 seeds apiece. At 1,500 attempts per run, 119 of 192 runs matched every example, up from 99. There were 46 new passes and 26 regressions.</p>
+      <p>In Vetro, a glass window slides across the desktop. SlopLang caps the shadow blur radius at 48. A rotating point cloud reveals the pig. Its shape came from 9,393,931 samples of a SlopLang function compiled to WebAssembly. Blender rendered the scene.</p>
+      <p>The pieces fly back together. A coin worth 1 drops in. The pig is fine.</p>
+    </details>
+  </main>
+</body>
+</html>

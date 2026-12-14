@@ -1,0 +1,5 @@
+table hints {
+  x y
+  2 2
+  5 5
+}

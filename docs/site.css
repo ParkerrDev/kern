@@ -9,15 +9,15 @@
   color-scheme: light dark;
   scroll-padding-top: 76px;
   --backdrop: #162c2245;
-  --bg: #fafafa;
+  --bg: #fff8ed;
   --paper: #fff;
-  --ink: #19181b;
-  --soft: #545258;
-  --line: #e4e3e6;
+  --ink: #171415;
+  --soft: #534b4e;
+  --line: #e7dcd3;
   --accent: #08734d;
   --accent-hover: #05593b;
-  --accent-wash: #edf8f1;
-  --border: #dddce1;
+  --accent-wash: #e7f9d4;
+  --border: #dbd0c9;
   --dots: #e7e6e9;
   --muted: #66636c;
   --inset: #eff0f2;
@@ -33,18 +33,18 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --backdrop: #0009;
-    --bg: #101312;
-    --paper: #191d1b;
-    --ink: #f2f5f3;
+    --bg: #141213;
+    --paper: #211d1f;
+    --ink: #fff7eb;
     --soft: #c1c9c5;
-    --line: #333a36;
-    --accent: #70dfa8;
+    --line: #393237;
+    --accent: #b8f961;
     --accent-hover: #93efbf;
     --accent-wash: #162f24;
-    --border: #444d48;
+    --border: #4c4248;
     --dots: #47514b;
     --muted: #acb7b1;
-    --inset: #292f2c;
+    --inset: #30292e;
     --frontier: #82bbff;
   }
   header .github img, .lang-logo[data-mark="Rust"] { filter: brightness(0) invert(1) }
@@ -71,7 +71,7 @@ header.container {
   position: sticky; top: 0; z-index: 20; width: 100%; height: 64px;
   padding-inline: max(24px, (100% - 1392px) / 2); background: var(--bg); gap: 34px;
 }
-.brand { font-size: 23px; font-weight: 640; letter-spacing: -.055em; gap: 9px; color: var(--ink) }
+.brand { font-size: 23px; font-weight: 920; font-style: italic; letter-spacing: -.07em; gap: 9px; color: var(--ink) }
 nav, footer { gap: 26px; color: var(--soft); font-size: 14px }
 nav a, footer a { min-height: 44px; gap: 5px }
 nav .i, .textlink .i { width: 14px; height: 14px }
@@ -100,26 +100,17 @@ nav .i, .textlink .i { width: 14px; height: 14px }
 #site-results { padding: 6px; max-height: 55dvh; overflow: auto; overscroll-behavior: contain }
 #site-results a { display: flex; align-items: center; padding: 11px 12px; font-size: 15px; border-radius: 7px }
 #site-results a:is(:hover,:focus-visible) { background: var(--accent-wash); color: var(--accent); outline-offset: -2px }
-.hero {
-  padding: clamp(80px, 9vw, 128px) 0 88px;
-  background: radial-gradient(ellipse 46% 48% at 50% 53%, #0f995714, transparent);
-}
-.intro { text-align: center; padding-inline: 20px }
+.hero { padding-bottom: 88px }
 .eyebrow, .label, label {
   font: 500 12px/1.35 var(--mono); letter-spacing: .11em; text-transform: uppercase;
 }
 .eyebrow { gap: 12px; color: var(--soft); letter-spacing: .085em }
 .eyebrow i { display: block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent) }
 .eyebrow b { color: #8b8791; font-weight: 400 }
-h1, h2 { font-family: var(--serif); font-weight: 400; text-wrap: balance; margin: 0; letter-spacing: -.04em }
+h1, h2 { font-family: Inter, sans-serif; font-weight: 805; text-wrap: balance; margin: 0; letter-spacing: -.064em }
 h1 { font-size: clamp(42px, 5.7vw, 68px); line-height: 1; margin: 0 auto; max-width: 850px }
 h1 span, .label, code strong, .source em { color: var(--accent) }
 p { font-size: 17px; color: var(--soft); line-height: 1.6; margin: 0 0 15px; text-wrap: pretty }
-.intro p { font-size: 20px; line-height: 1.6; letter-spacing: -.022em; max-width: 680px; margin: 24px auto 32px }
-.actions { justify-content: center; gap: 12px; font-size: 15px; font-weight: 500; letter-spacing: -.02em }
-.actions a { justify-content: center; min-height: 42px; border: 1px solid var(--border); padding: 0 21px; border-radius: 999px }
-.actions .primary { background: var(--accent); color: var(--paper); border-color: transparent }
-.primary:hover { background: var(--accent-hover) }
 .primary:active, button:active, .github:active { transform: scale(.975) }
 #example { max-width: 1120px; margin-top: 76px }
 .files { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px }
@@ -255,11 +246,7 @@ footer .brand { margin-right: auto; font-size: 23px }
   header.container { gap: 16px; padding-inline: 16px }
   #top header nav { display: none }
   body:not(#top) header nav { margin-left: auto }
-  .hero { padding: 76px 0 56px; background-size: 175% 90%; background-position: center top; background-repeat: no-repeat }
   h1 { font-size: clamp(32px, 8.8vw, 52px); line-height: 1.04 }
-  .intro p { font-size: 17px; line-height: 1.55; margin: 22px auto 28px; max-width: 495px }
-  .actions { font-size: 14px; gap: 8px; flex-wrap: wrap }
-  .actions a { padding-inline: 14px }
   #example { margin-top: 55px }
   .files pre, #demo .source { padding: 16px }
   .window { font-size: 11px; padding-inline: 12px; gap: 9px }
@@ -312,8 +299,6 @@ footer .brand { margin-right: auto; font-size: 23px }
 @media (max-width: 370px) {
   header.container { padding-inline: 10px }
   .site-tools .start-link { font-size: 12px; padding-inline: 6px }
-  .intro { padding-inline: 12px }
-  .actions a { padding-inline: 12px; font-size: 13px }
   header nav a[href="./#benchmarks"] { display: none }
   .shell .switch button { padding-inline: 6px }
   #copy-code { min-width: 40px }
@@ -876,4 +861,104 @@ a.eyebrow:hover { color: var(--accent) }
   #recent table { font: 13px/1.5 system-ui, sans-serif; font-variant-numeric: tabular-nums }
   #recent :is(th, td) { overflow-wrap: anywhere }
   .proof-bars li { gap: 8px; font-size: 14px }
+}
+
+/* The bank */
+.intro {
+  display: grid; grid-template-columns: 1fr 1fr; align-items: center;
+  padding: clamp(18px, 2.5vw, 38px) 0 clamp(44px, 5.4vw, 90px);
+  width: min(1280px, 89%);
+}
+.pitch { position: relative; z-index: 1; padding-top: 7% }
+.wordmark { display: block; width: 105%; height: auto; margin-left: -1.8%; transform: rotate(-3deg) }
+.intro h1 {
+  text-wrap: pretty; max-width: 15em; margin: .55em 0 0;
+  font-size: clamp(27px, 3.1vw, 45px); font-weight: 730; line-height: 1.04; letter-spacing: -.06em;
+}
+.intro h1 span { color: inherit; white-space: nowrap }
+.actions { gap: 24px; margin-top: clamp(22px, 2.5vw, 38px) }
+.actions a, #feed {
+  font-weight: 710; letter-spacing: -.04em; font-size: clamp(16px, 1.4vw, 20px);
+  min-height: 52px; display: flex; justify-content: center; align-items: center; gap: 10px;
+}
+#feed[hidden] { display: none }
+#feed {
+  color: #151114; background: #b8fa45; border: 2px solid #181415;
+  padding: 10px 1.3em; border-radius: 40px; box-shadow: 0 4px 0 #181415;
+  transition: box-shadow .13s, transform .13s, background .13s;
+}
+#feed .i { stroke-width: 2.4 }
+#feed:hover { background: #cafe75; transform: translateY(-2px); box-shadow: 0 6px 0 #181415 }
+#feed:active { transform: translateY(4px); box-shadow: none }
+#feed[aria-disabled=true] { cursor: wait }
+.broken #feed { background: #ff87a7 }
+#watch::before { content: none }
+#watch:hover { color: var(--accent) }
+.receipt {
+  max-width: 27em; margin: 25px 0 0; font-size: clamp(15px, 1.25vw, 18px);
+  line-height: 1.45; min-height: 3em; letter-spacing: -.025em;
+}
+.receipt code { color: var(--ink); font: 650 .96em var(--mono) }
+.toy { cursor: pointer; isolation: isolate; position: relative; aspect-ratio: 1; user-select: none; transform: rotate(8deg) }
+.toy img, .toy canvas { width: 100%; height: auto; position: absolute; inset: 0 }
+.toy::before {
+  content: ""; position: absolute; bottom: -6%; left: 16%; right: 20%; height: 9%;
+  background: radial-gradient(ellipse closest-side, #8e493b3d, transparent); transform: rotate(-8deg);
+}
+.spark { position: absolute; width: 6.4%; fill: var(--ink); pointer-events: none }
+.spark.one { left: 16%; top: 21% }
+.spark.two { right: 1%; top: 53%; width: 4.4% }
+.broken .spark, .tossing .spark { visibility: hidden }
+.broken .toy { transform: none }
+.broken #pig, .toy canvas { mask-image: radial-gradient(ellipse closest-side, black 91%, transparent) }
+.underhood { border-block: 1px solid var(--border) }
+.underhood .container { display: flex; justify-content: space-between; align-items: center; max-width: 1120px }
+.underhood a {
+  display: flex; align-items: center; justify-content: space-between; gap: .7em;
+  padding-block: 19px; font-size: clamp(14px, 1.25vw, 17px); letter-spacing: -.03em; font-weight: 600;
+}
+.underhood a::after { content: "↗"; font: 1.2em var(--mono) }
+.underhood a[href^="#"]::after { content: "↓" }
+.underhood a:hover { color: var(--accent) }
+#example h2 { margin-bottom: 10px }
+#example > p:first-of-type { margin-bottom: 26px }
+.film {
+  width: min(94vw, 113dvh, 1200px); padding: 0; border: none; overflow: visible;
+  background: #171415; color: #fff; max-height: none;
+}
+.film::backdrop { background: #0a0809e8 }
+.film video { display: block; width: 100%; aspect-ratio: 4 / 3 }
+.film button { position: absolute; right: 0; top: -46px; height: 44px; padding: 0 2px }
+html:has(.film[open]) { overflow: hidden }
+@media (prefers-color-scheme: dark) {
+  .wordmark { filter: brightness(0) invert(1) sepia(.12) }
+  .toy::before { background: radial-gradient(ellipse closest-side, #000c, transparent) }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .toy { transition: transform .25s ease-out }
+  .intro:not(.broken, .tossing) #pig { animation: bob 4.8s ease-in-out infinite }
+  .broken .toy #pig, .tossing .toy #pig { animation: none }
+  @keyframes bob { 50% { transform: translateY(-1.4%) rotate(-2deg) } }
+}
+@media (max-width: 950px) {
+  .intro { width: 92% }
+  .actions { gap: 16px }
+  #feed { padding-inline: 17px }
+  .actions a, #feed { gap: 6px; font-size: 16px; min-height: 46px }
+}
+@media (max-width: 740px) {
+  .intro { display: flex; flex-direction: column; text-align: center; padding: 16px 0 23px }
+  .pitch { display: contents }
+  .wordmark { width: min(87%, 405px); margin: 8px auto 0 }
+  .toy { order: 1; width: min(86%, 39svh, 370px); min-width: 226px; margin: 6px 0 24px }
+  .intro h1 { order: 2; font-size: clamp(24px, 6.45vw, 32px); margin: 0; max-width: 14em }
+  .actions { order: 3; margin: 21px 0 0; gap: 20px }
+  .receipt { order: 4; max-width: 26em; margin-top: 22px; padding: 0 6px; font-size: 14px }
+  .underhood .container { display: grid; grid-template-columns: 1fr 1.2fr; gap: 0 6vw; padding-block: 6px }
+  .underhood a { padding-block: 12px; gap: 2px; font-size: clamp(12px, 3.5vw, 15px) }
+}
+@media (max-width: 365px) {
+  .actions a, #feed { font-size: 14px }
+  #feed { padding-inline: 12px }
+  .actions { gap: 14px }
 }

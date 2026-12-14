@@ -1,4 +1,4 @@
-[![SlopLang](docs/slop.svg)](https://slop-lang.org/)
+[![SlopLang](docs/bank/share.png)](https://slop-lang.org/)
 
 # SlopLang
 
