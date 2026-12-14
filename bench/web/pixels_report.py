@@ -11,6 +11,11 @@ from normalize_report import check_host, read
 from pixels import BASE, HEIGHT, HERE, LABELS, LONG, NAMES, PASSES, PEERS, WIDTH, fingerprints
 from pixels import CACHED, COLUMNS, CONTROL, CURRENT, DIRECT, NARROW, SHAPES, SMALL, WIDE_SHAPES
 from pixels import PRIOR, REPEATED, SPANS, SPAN_PASSES
+from pixels import CACHED_BASE, OLDER, PACKED, QUOTIENTS
+
+# These studies predate the second Rust entry in the timing harness.
+SPAN_JS = "655dd1606d952acabc915e8f0dc90df884e981d531dd0313b85c9cdc7afa810d"
+SPAN_DRIVER = "e0ff7ec167f5d96e606816a0ec5818b534ccbef508f07f70e2fe1b6b810e24aa"
 
 
 def validate(rebuilt):
@@ -48,7 +53,7 @@ def check_code(modules, names, directory, rebuilt):
             raise ValueError(f"Rebuilt frame module differs for {name}")
 
 
-def columns(table, runtimes, previous, rebuilt, narrow=False, spans=False):
+def columns(table, runtimes, previous, rebuilt, narrow=False, spans=False, quotients=False):
     rows, paired_rows, spreads = [], [], []
     risks = set()
     reference = None
@@ -58,13 +63,20 @@ def columns(table, runtimes, previous, rebuilt, narrow=False, spans=False):
     prefix = f"history/{NARROW}/" if narrow else ""
     stem = "spans" if spans else "columns"
     files = fingerprints(True, narrow=narrow, spans=spans)
-    if narrow:
+    files["bench/web/pixels.js"] = SPAN_JS
+    if quotients:
+        names, stem = PACKED, "quotients"
+        labels, rivals = [*names, CONTROL], (*PEERS, *OLDER)
+        files = fingerprints(True, quotients=True)
+    elif spans:
+        files["bench/web/pixels.py"] = SPAN_DRIVER
+    elif narrow:
         # Before the width sweep the driver built just the 16 KiB column variant.
         files["bench/web/pixels.py"] = "e6e242facca1ea7e92a99240b722db9097c1e4500367dcd4cfed28e91d7e4eb0"
-    elif not spans:
+    else:
         files["bench/web/pixels.py"] = "da8b25a872d1982c46d512bace6ee14a4d1af0c326609555b6214deb576d2f74"
     for shape, (width, height) in (SHAPES if narrow else WIDE_SHAPES).items():
-        passes = SPAN_PASSES[shape] if spans else LONG
+        passes = SPAN_PASSES[shape] if spans or quotients else LONG
         runs = [read(f"{prefix}{stem}-{shape}-{side}.json") for side in ("forward", "reverse")]
         if reference is None:
             reference = runs[0]
@@ -89,13 +101,18 @@ def columns(table, runtimes, previous, rebuilt, narrow=False, spans=False):
                 values = sorted(samples[name])
                 spread.append(f"{median(values[:11])/passes:.4f} to {median(values[11:])/passes:.4f}")
             spreads.append([*label, ", ".join(peers), *spread])
-    directory = SPANS if spans else SMALL if narrow else COLUMNS
+    directory = QUOTIENTS if quotients else SPANS if spans else SMALL if narrow else COLUMNS
     check_code(modules, names, directory, rebuilt)
-    if spans:
+    if quotients:
+        prior = read("spans-scene-forward.json")["modules"]
+        if modules[CACHED_BASE] != prior["Kern SIMD"] or any(
+                modules["Span " + key] != prior[key] for key in PEERS):
+            raise ValueError("Packed comparison lost an earlier implementation")
+        check_sdk(modules["Kern SIMD"], "ripples-simd.wasm")
+    elif spans:
         prior = read("columns-scene-forward.json")["modules"]
         if modules[PRIOR] != prior["Kern SIMD"] or modules["Column AS"] != prior["AssemblyScript"]:
             raise ValueError("Unmatched column controls")
-        check_sdk(modules["Kern SIMD"], "ripples-simd.wasm")
     elif modules[DIRECT] != previous["Kern SIMD"] or modules["Direct AS"] != previous["AssemblyScript"]:
         raise ValueError("Unmatched direct frame controls")
     elif not narrow:
@@ -105,7 +122,13 @@ def columns(table, runtimes, previous, rebuilt, narrow=False, spans=False):
     sizes = [[name, r["bytes"], r["functions"], r["optimized"], r["no_inlining"]]
              for name, r in modules.items()]
     engines = ", ".join(title+" "+reference["engines"][key]["version"] for key, title in runtimes.items())
-    if spans:
+    if quotients:
+        title, label = "Cached quotient results", "quotient"
+        introduction = (f"Kern SIMD and five hand-written peers move the second division out of the "
+                        f"cached loop. {CACHED_BASE} and the Span entries are the earlier six builds. "
+                        "Both versions of every peer compete for the lowest median.")
+        block = f"{LONG} frames ({SPAN_PASSES['panorama']} at 48,000 × 8)"
+    elif spans:
         title, label = "Constant span results", "span"
         introduction = (f"Kern SIMD and all five peers fill the repeated suffix. {PRIOR} and Column AS "
                         "retain the earlier Kern and AssemblyScript loops.")
@@ -141,7 +164,10 @@ def span_control_tables(table, runtimes):
     labels = [*REPEATED, CONTROL]
     baseline = read("spans-scene-forward.json")
     runs = [read(f"spans-control-{side}.json") for side in ("forward", "reverse")]
-    check_runs(runs, labels, WIDTH*HEIGHT, baseline, baseline["modules"], span_control.sources())
+    files = span_control.sources()
+    files["bench/web/pixels.py"] = SPAN_DRIVER
+    files["bench/web/pixels.js"] = SPAN_JS
+    check_runs(runs, labels, WIDTH*HEIGHT, baseline, baseline["modules"], files)
     rows, counts = [], []
     for key, title in runtimes.items():
         for run in runs:
@@ -169,6 +195,7 @@ def probe_table(table, runtimes, rebuilt):
     run = read("columns-probe.json")
     check_host(run, False, probe.ENGINES)
     expected = {str(p): identity(p.read_bytes()) for p in (probe.NARROW_WAT, probe.SRC / "pixels.js")}
+    expected["bench/web/pixels.js"] = dict(bytes=3895, sha256=SPAN_JS)
     if run["sources"] != expected or list(run["modules"]) != list(probe.LIMITS):
         raise ValueError("Unexpected width probe inputs")
     if rebuilt and run["modules"] != {k: identity(v) for k, v in probe.build().items()}:
@@ -223,6 +250,7 @@ def tables(table, runtimes, rebuilt):
     sizes = [[name, r["bytes"], r["functions"], r["optimized"], r["no_inlining"]]
              for name, r in reference["modules"].items()]
     return [
+        *columns(table, runtimes, reference["modules"], rebuilt, quotients=True),
         *columns(table, runtimes, reference["modules"], rebuilt, spans=True),
         *span_control_tables(table, runtimes),
         *columns(table, runtimes, reference["modules"], rebuilt),

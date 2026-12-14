@@ -13,7 +13,8 @@ async function measure({files,labels,peers,rust,width,height,passes,rounds,rever
     const previous = api.memory.grow(Math.ceil(capacity*4/65536) - (peer ? 0 : 1))
     const base = peer ? previous*65536 : 0
     const output = new Uint32Array(api.memory.buffer,base,capacity)
-    const frame = name === 'Rust' ? api[rust] : api.frame
+    const entry = typeof rust === 'string' ? (name === 'Rust' ? rust : 'frame') : (rust[name] ?? 'frame')
+    const frame = api[entry]
     const run = peer ? (w,h,x,y,t)=>frame(base,w,h,x,y,t) : api.render
     runners.set(name,{output,run,peer})
   }

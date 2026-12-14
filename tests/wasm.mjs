@@ -1678,6 +1678,57 @@ async function constantSpans() {
   console.log(`${pixels} pixels matched across constant spans and varying suffixes`)
 }
 
+// Keep the scalar program as an independent oracle for the cache, the
+// direct rows at the bottom, narrow tails and wide uniform fallback.
+async function quotientFrames() {
+  const head = 'fn main(x,y,u) = { let t=clamp(u,-2147483648,2147483647); ' +
+    'let a=clamp(x,0,95); let b=clamp(y,0,95); let c=a*a+7; let r=b*b; '
+  // Expected cache loads, multiplies left in the cached loop, total vector left shifts.
+  const cases = [
+    ['(c+r)/5',1,0,0], ['(r+c)/7',1,0,0], ['(c+r)/30',1,0,2],
+    ['(c+r)/1001',1,0,0], ['(c+r)/512',1,0,0],
+    ['bit((c+r)/768-t,31)',1,0,3], ['bit((c+r)/768-b,31)',1,0,3],
+    ['bit((c+r)/768+t,4194303)',1,0,3], ['bit((c+r)/768-t,4194304)',1,0,2],
+    ['bxor((c+r)/768,r)',1,0,2],
+    ['let q=(c+r)/768; bxor(q,bit(q-t,31))',1,0,2],
+    ['let q=(c+r)/768-t; bxor(q,bit(q,31))',1,0,2],
+    ['bit((c+r)/768-t,31)+bit(((a+1)*(a+1)+r)/12+t,31)',2,0,6],
+    // A shared column or sum, negative summand or inexact reciprocal must stay intact.
+    ['bxor((c+r)/768,c)',1,1,0], ['let s=c+r; bxor(s/768,s)',1,1,0],
+    ['((c-8)+(r+1))/768',1,1,0], ['((c+r)*37)/256',1,1,0],
+    ['let h=max(0,c); bxor((h+r)/768,c)',0,0,0],
+  ]
+  let pixels = 0
+  for (const [expr,loads,multiplies,shifts] of cases) {
+    const at = expr.lastIndexOf(';')+1
+    const file = program(head+expr.slice(0,at)+' bxor('+expr.slice(at)+',t) }')
+    const scalar = await build(file,['--batch'])
+    const vector = await build(file,['--batch','--simd'])
+    if (process.env.KERN_WABT) {
+      const wat = run('wasm2wat',[dir+'/test.wasm'])
+      const body = wat.slice(wat.lastIndexOf('(func (;'))
+      assert.equal(body.match(/v128\.load\b/g)?.length ?? 0,loads,expr)
+      const loop = loads ? body.slice(body.indexOf('v128.load')).split('v128.store')[0] : ''
+      assert.equal(loop.match(/i32x4\.mul/g)?.length ?? 0,multiplies,expr)
+      assert.equal(body.match(/i32x4\.shl/g)?.length ?? 0,shifts,expr)
+    }
+    const { memory, render } = vector.instance.exports
+    const words = new Uint32Array(memory.buffer)
+    for (const [width,height] of [[3,9],[4,7],[4,8],[93,103],[94,104],[95,105],[113,117]]) {
+      for (const t of [-2147483648n,-1023n,0n,31n,2147483647n,1n<<40n]) {
+        words.fill(0x754132ab)
+        render(width,height,t)
+        const count = width*height
+        assert.ok(words.subarray(count).every(v=>v===0x754132ab),expr)
+        assert.deepEqual(new Uint8ClampedArray(memory.buffer,0,count*4),
+                         scalar.render(width,height,t), `${expr} ${width}x${height} ${t}`)
+        pixels += count
+      }
+    }
+  }
+  console.log(`${pixels} pixels matched across cached quotients, shared inputs and offset bounds`)
+}
+
 async function columnFrames() {
   const head = 'fn main(x,y,t) = { let a=clamp(x,0,65535); let b=clamp(y,0,65535); '
   const offset = 'let n=(a*a+b)/512+clamp(t,-2147483648,2147483647); '
@@ -1794,6 +1845,7 @@ try {
   await vectorBatches()
   await vectorFrames()
   await columnFrames()
+  await quotientFrames()
   await constantSpans()
   await language()
   await boundaries()

@@ -39,20 +39,28 @@ WIDE_SHAPES = {**SHAPES, "panorama": (48000, 8)}
 
 
 SPANS = OUT / "spans"
+QUOTIENTS = OUT / "quotients"
+CACHED_BASE = "70e2a38"
+CACHED_WAT = SRC / "history" / CACHED_BASE / "ripples-simd.wat"
+OLDER = tuple("Span " + name for name in PEERS)
+PACKED = ("Kern SIMD", CACHED_BASE, *PEERS, *OLDER)
 PRIOR = "2ecd748"
 PRIOR_WAT = SRC / "history" / PRIOR / "ripples-simd.wat"
 REPEATED = ("Kern SIMD", PRIOR, *PEERS, "Column AS")
 SPAN_PASSES = {key: 600 if key == "panorama" else LONG for key in WIDE_SHAPES}
 
 
-def fingerprints(columns=False, narrow=False, spans=False):
+def fingerprints(columns=False, narrow=False, spans=False, quotients=False):
     paths = [KERN, RUST, PREVIOUS, SRC / "bench.py", SRC / "build.py", SRC / "events.py",
              SRC / "footprint.py", SRC / "rows.py"]
     paths += [SRC / f"pixels.{ext}" for ext in ("py", "js", "c", "ts", "zig")]
     if columns:
         paths.extend((LOOP, RUST.with_name("columns.rs")))
         paths.extend(SRC / f"columns.{ext}" for ext in ("c", "ts", "zig"))
-    if spans:
+    if quotients:
+        paths.extend((CACHED_WAT, RUST.with_name("packed.rs")))
+        paths.extend(SRC / f"packed.{ext}" for ext in ("c", "ts", "zig"))
+    if spans or quotients:
         paths.extend((PRIOR_WAT, RUST.with_name("spans.rs")))
         paths.extend(SRC / f"spans.{ext}" for ext in ("c", "ts", "zig"))
     result = {str(p): identity(p.read_bytes())["sha256"] for p in paths}
@@ -100,8 +108,10 @@ def peers(directory, stem):
     return rust
 
 
-def build(columns=False, narrow=False, spans=False):
-    if spans:
+def build(columns=False, narrow=False, spans=False, quotients=False):
+    if quotients:
+        directory, names, stem = QUOTIENTS, PACKED, "packed"
+    elif spans:
         directory, names, stem = SPANS, REPEATED, "spans"
     elif columns:
         directory, names, stem = (SMALL, CACHED, "columns") if narrow else (COLUMNS, CURRENT, "columns")
@@ -112,9 +122,19 @@ def build(columns=False, narrow=False, spans=False):
                 ("clang", "clang++", "rustc", "wasm-ld", "wasm2wat", "asc", "node")}
     versions["zig"] = run("zig", "version")
     rust = peers(directory, stem)
-    if spans:
+    if quotients:
+        # Retain the entire previous field. An older peer can win even when
+        # the new algorithm is faster for the language that motivated it.
+        prior = directory / "prior"
+        prior.mkdir(exist_ok=True)
+        rust = {"Rust": rust, "Span Rust": peers(prior, "spans")}
+        for name in PEERS:
+            (directory / f"Span {name}.wasm").write_bytes((prior / f"{name}.wasm").read_bytes())
+        run("wat2wasm", CACHED_WAT, "-o", directory / f"{CACHED_BASE}.wasm")
         run("./kern", "build", KERN, "--target", "wasm32", "--batch", "--simd",
             "-o", directory / "Kern SIMD.wasm")
+    elif spans:
+        run("wat2wasm", CACHED_WAT, "-o", directory / "Kern SIMD.wasm")
         run("wat2wasm", PRIOR_WAT, "-o", directory / f"{PRIOR}.wasm")
         (directory / "columns.ts").write_bytes(expanded("ts"))
         run("asc", directory / "columns.ts", "--enable", "simd", "--optimize", "--noAssert", "--runtime", "stub",
@@ -142,7 +162,7 @@ def build(columns=False, narrow=False, spans=False):
         functions = bodies(wat)
         if (name not in (BASE, "Kern scalar")) != any("i32x4.mul" in f for f in functions):
             raise ValueError(f"Review packed frame loop in {name}")
-        if (columns or spans) and name in ("Kern SIMD", *PEERS):
+        if (columns or spans or quotients) and name in ("Kern SIMD", *PEERS):
             if not re.search(r"\bv128\.load\b", wat) or "i16x8.sub_sat_u" not in wat:
                 raise ValueError(f"Missing column reuse or saturated subtraction in {name}")
         data = path.read_bytes()
@@ -152,6 +172,8 @@ def build(columns=False, narrow=False, spans=False):
         files[name] = base64.b64encode(data).decode()
     files[CONTROL] = files["Kern SIMD"]
     others = (*PEERS, "Column AS") if spans else (*PEERS, "Direct AS") if columns else PEERS
+    if quotients:
+        others = (*PEERS, *OLDER)
     return modules, versions, dict(files=files, labels=[*names, CONTROL], rust=rust, peers=others, rounds=ROUNDS,
                                    width=WIDTH, height=HEIGHT, passes=PASSES)
 
@@ -164,16 +186,18 @@ def main():
     cli.add_argument("--long", action="store_true", help="time five times as many frames per block")
     mode = cli.add_mutually_exclusive_group()
     mode.add_argument("--columns", choices=WIDE_SHAPES, help="replay the earlier 128 KiB comparison")
-    mode.add_argument("--spans", choices=WIDE_SHAPES, help="compare the current compiler with hand-filled spans")
+    mode.add_argument("--spans", choices=WIDE_SHAPES, help="replay the constant span comparison")
+    mode.add_argument("--quotients", choices=WIDE_SHAPES, help="compare packed quotients and prior spans")
     args = cli.parse_args()
     if args.build:
         build()
         build(True, narrow=True)
         build(True)
         build(spans=True)
+        build(quotients=True)
         return
-    shape = args.spans or args.columns
-    modules, versions, inputs = build(bool(args.columns), spans=bool(args.spans))
+    shape = args.quotients or args.spans or args.columns
+    modules, versions, inputs = build(bool(args.columns), spans=bool(args.spans), quotients=bool(args.quotients))
     if args.cpu not in os.sched_getaffinity(0):
         cli.error("Supply an available --cpu")
     sys.path.insert(0, str(Path.cwd()))
@@ -182,12 +206,12 @@ def main():
     side = "reverse" if args.reverse else "forward"
     if shape:
         width, height = WIDE_SHAPES[shape]
-        inputs.update(width=width, height=height, passes=SPAN_PASSES[shape] if args.spans else LONG)
+        inputs.update(width=width, height=height, passes=SPAN_PASSES[shape] if args.spans or args.quotients else LONG)
         side = shape + "-" + side
     elif args.long:
         inputs["passes"] = LONG
         side = "long-" + side
-    path = (SPANS if args.spans else COLUMNS if args.columns else HERE) / f"{side}.json"
+    path = (QUOTIENTS if args.quotients else SPANS if args.spans else COLUMNS if args.columns else HERE) / f"{side}.json"
     inputs["reverse"] = args.reverse
     log = path.with_suffix(".host.json")
     results = {}
@@ -203,7 +227,8 @@ def main():
     conditions.update(observer=host["observer"]["affinity"], profile=host["initial"]["profile"],
                       ac=host["initial"]["ac"])
     data = dict(modules=modules, versions=versions, reverse=args.reverse, affinity=[args.cpu],
-                conditions=conditions, sources=fingerprints(bool(shape), spans=bool(args.spans)), engines=results)
+                conditions=conditions, sources=fingerprints(bool(shape), spans=bool(args.spans),
+                                                            quotients=bool(args.quotients)), engines=results)
     path.write_text(json.dumps(data, separators=(",", ":")) + "\n")
 
 

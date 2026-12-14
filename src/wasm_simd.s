@@ -242,6 +242,7 @@ wr_plan:
     jb 1b
     mov rdi,[rsp]
     call wr_columns
+    call wq_plan
 .Lwr_leave:
     pop rdi
     done
@@ -719,6 +720,274 @@ wr_columns:
 .Lwc_stop:
     ret
 
+# Move bounded division of a column plus a row out of the cached loop.
+# For D < B = 2^k, encode t = q*D+r as P(t) = t + q*(B-D).
+# The sum of the residues plus B-D carries at B exactly when it
+# reaches D before the bias. See proofs/WasmDivision.lean.
+# Each accepted chain owns a different one of the two cache slots.
+.equ WQ_COL,0
+.equ WQ_ROW,8
+.equ WQ_SUM,16
+.equ WQ_MUL,24
+.equ WQ_DIV,32
+.equ WQ_OUT,40
+.equ WQ_SHIFT,48
+.equ WQ_GAP,52
+.equ WQ_SIZE,56
+.bss
+.balign 8
+wq_plans: .skip WQ_SIZE*2
+wq_end: .quad 0
+.text
+wq_plan:
+    mov r12d,offset wq_plans
+    cmp dword ptr [wr_saved],0
+    je .Lwq_finish
+    mov ebx,offset wg_nodes
+1:  cmp byte ptr [rbx+WG_OP],0x88
+    jne 2f
+    cmp byte ptr [rbx+WR_STAGE],3
+    jb 2f
+    call wq_match
+    jnc 2f
+    add r12,WQ_SIZE
+    cmp r12,offset wq_plans+2*WQ_SIZE
+    je .Lwq_finish
+2:  add rbx,WG_SIZE
+    cmp rbx,[wr_stop]
+    jb 1b
+.Lwq_finish:
+    mov [wq_end],r12
+    ret
+
+# Match ((x+y) >> p) * m >> s, allowing p = 0 with no first shift.
+# wr_shift proved that both shifted inputs fit unsigned lanes. Reject
+# shared intermediates, forwarded column slots and signed summands.
+wq_match:
+    mov r10,[rbx+WG_LEFT]
+    cmp byte ptr [r10+WR_CODE],0xb5
+    jne wr_reject
+    cmp dword ptr [r10+WG_USES],1
+    jne wr_reject
+    mov r11,[r10+WG_LEFT]
+    xor r9d,r9d
+    cmp byte ptr [r11+WG_OP],0x88
+    jne 1f
+    cmp dword ptr [r11+WG_USES],1
+    jne wr_reject
+    mov r9,[r11+WG_RIGHT]
+    mov r9d,[r9+WG_BITS]
+    mov r11,[r11+WG_LEFT]
+1:  cmp byte ptr [r11+WG_OP],0x7c
+    jne wr_reject
+    cmp dword ptr [r11+WG_USES],1
+    jne wr_reject
+    mov rax,[r11+WG_LEFT]
+    mov rdx,[r11+WG_RIGHT]
+    cmp byte ptr [rax+WR_STAGE],2
+    je 2f
+    xchg rax,rdx
+2:  cmp byte ptr [rax+WR_STAGE],2
+    jne wr_reject
+    cmp byte ptr [rdx+WR_STAGE],1
+    jne wr_reject
+    cmp dword ptr [rax+WG_USES],1
+    jne wr_reject
+    cmp qword ptr [rax+WR_MIN],0
+    jl wr_reject
+    cmp qword ptr [rdx+WR_MIN],0
+    jl wr_reject
+    mov [r12+WQ_COL],rax
+    mov [r12+WQ_ROW],rdx
+    mov [r12+WQ_SUM],r11
+    mov [r12+WQ_MUL],r10
+    mov [r12+WQ_DIV],rbx
+
+# Recover d = ceil(2^s/m) and recheck the reciprocal on the actual
+# lane bounds. The two strict inequalities on e imply m = floor(2^s/d)+1.
+# s and p are below 32, m fits signed i32, and e < d <= 2^s.
+    mov r8,[r10+WG_RIGHT]
+    cmp byte ptr [r8+WG_OP],0x42
+    jne wr_reject
+    mov r8,[r8+WG_BITS]
+    cmp r8,2
+    jle wr_reject
+    mov rcx,[rbx+WG_RIGHT]
+    mov ecx,[rcx+WG_BITS]
+    mov esi,1
+    shl rsi,cl
+    lea rax,[rsi-1]
+    xor edx,edx
+    div r8
+    inc rax
+    imul r8,rax
+    sub r8,rsi
+    jbe wr_reject
+    cmp r8,rax
+    jae wr_reject
+    mov rdx,[r10+WG_LEFT]
+    imul r8,[rdx+WR_MAX]
+    cmp r8,rsi
+    jae wr_reject
+    mov ecx,r9d
+    shl rax,cl                    # D = d << p
+    lea rdx,[rax-1]
+    bsr rcx,rdx
+    inc ecx
+    cmp ecx,32
+    jae wr_reject
+    mov edx,1
+    shl edx,cl
+    sub edx,eax
+    mov [r12+WQ_GAP],edx
+    mov [r12+WQ_SHIFT],ecx
+    mov eax,0xffffffff
+    shr eax,cl
+    cmp [rbx+WR_MAX],rax          # packed sum plus bias fits before phase
+    ja wr_reject
+    call wq_offset
+    mov [r12+WQ_OUT],rdx
+    # Stage 6 runs only in the direct path, which still consumes
+    # unmodified values. The old sum slot holds packed y during reuse.
+    mov rax,[r12+WQ_MUL]
+1:  mov byte ptr [rax+WR_STAGE],6
+    cmp rax,[r12+WQ_SUM]
+    je 2f
+    mov rax,[rax+WG_LEFT]
+    jmp 1b
+2:  cmp rdx,rbx
+    je 3f
+    mov byte ptr [rbx+WR_STAGE],6
+3:  stc
+    ret
+
+# Fold an optional row offset only when a mask removes every bit
+# affected by wrap. Otherwise compute the full quotient as usual.
+wq_offset:
+    mov rdx,rbx
+    cmp dword ptr [rbx+WG_USES],1
+    jne .Lwq_done
+    mov rsi,rbx
+1:  add rsi,WG_SIZE
+    cmp rsi,[wr_stop]
+    jae .Lwq_done
+    cmp byte ptr [rsi+WG_OP],0x83
+    jne 1b
+    mov r8,[rsi+WG_RIGHT]
+    cmp byte ptr [r8+WG_OP],0x42
+    jne 1b
+    cmp [r8+WG_BITS],rax
+    ja 1b
+    mov r8,[rsi+WG_LEFT]
+    cmp [r8+WG_LEFT],rbx
+    jne 1b
+    cmp dword ptr [r8+WG_USES],1
+    jne .Lwq_done
+    mov cl,[r8+WG_OP]
+    and cl,0xfe
+    cmp cl,0x7c                   # add or subtract
+    jne .Lwq_done
+    mov r9,[r8+WG_RIGHT]
+    cmp byte ptr [r9+WR_STAGE],1
+    ja .Lwq_done
+    mov rdx,r8
+.Lwq_done:
+    ret
+
+# Emit P(t) for a saved column or for a row. Reuse the original
+# multiplier and shifts. Prefer a shift when B-D is a power of two.
+wq_pack:
+    call wr_get
+    call wr_get
+    mov r9,[r12+WQ_MUL]
+    mov r8,[r9+WG_LEFT]
+    cmp r8,[r12+WQ_SUM]
+    je 1f
+    call wq_shr
+1:  mov r8,[r9+WG_RIGHT]
+    call wr_get
+    wb 0xfd,0xb5,1
+    mov r8,[r12+WQ_DIV]
+    call wq_shr
+    mov r9d,[r12+WQ_GAP]
+    lea eax,[r9-1]
+    test eax,r9d
+    jnz 2f
+    cmp r9d,1
+    je 3f
+    wb 0x41
+    bsf eax,r9d
+    call w_byte
+    wb 0xfd,0xab,1
+    jmp 3f
+2:  call wq_gap
+    wb 0xfd,0xb5,1
+3:  wb 0xfd,0xae,1
+    ret
+wq_gap:
+    wb 0x41
+    mov eax,[r12+WQ_GAP]
+    call w_signed
+    wb 0xfd,0x11
+    ret
+wq_shr:
+    wb 0x41
+    mov r8,[r8+WG_RIGHT]
+    mov eax,[r8+WG_BITS]
+    call w_byte
+    wb 0xfd,0xad,1
+    ret
+
+wq_store:
+    mov r12d,offset wq_plans
+1:  cmp r12,[wq_end]
+    jae 2f
+    mov r8,[r12+WQ_COL]
+    cmp [r8+WR_SLOT],eax
+    je wq_pack
+    add r12,WQ_SIZE
+    jmp 1b
+2:  wb 0x20
+    jmp w_unsigned
+
+wq_rows:
+    mov r12d,offset wq_plans
+1:  cmp r12,[wq_end]
+    jae 3f
+    mov r8,[r12+WQ_ROW]
+    call wq_pack
+    call wq_gap
+    wb 0xfd,0xae,1
+    mov r9,[r12+WQ_OUT]
+    cmp r9,[r12+WQ_DIV]
+    je 2f
+    mov r8,[r9+WG_RIGHT]
+    call wr_get
+    wb 0x41
+    mov eax,[r12+WQ_SHIFT]
+    call w_byte
+    wb 0xfd,0xab,1,0xfd
+    movzx eax,byte ptr [r9+WR_CODE]
+    call w_unsigned
+2:  wb 0x21
+    mov r8,[r12+WQ_SUM]
+    mov eax,[r8+WR_SLOT]
+    call w_unsigned
+    add r12,WQ_SIZE
+    jmp 1b
+3:  ret
+
+wq_group:
+    mov r8,[r12+WQ_COL]
+    call wr_get
+    mov r8,[r12+WQ_SUM]
+    call wr_get
+    wb 0xfd,0xae,1,0x41
+    mov eax,[r12+WQ_SHIFT]
+    call w_byte
+    wb 0xfd,0xad,1
+    jmp .Lwr_set
+
 # Extra locals follow the vector slots. A cache is enabled only for
 # frames with at least eight rows, at most 128 KiB of temporary values
 # and a nonempty vector prefix. The checked frame owns all those bytes.
@@ -790,9 +1059,8 @@ wr_transfer:
     wb 0x6a
 2:  cmp r13d,2
     jne 3f
-    wb 0x20
     mov eax,[wr_cells+rbx*4]
-    call w_unsigned
+    call wq_store
     wb 0xfd,0x0b,2,0
     jmp 4f
 3:  wb 0xfd,0,2,0,0x21
@@ -815,6 +1083,7 @@ wr_cached_row:
     w_pixel_local 0x20,1
     wc_local 0x20,WC_ROWS
     wb 0x49,0x04,0x40
+    call wq_rows
     wc_local 0x20,WC_BASE
     wc_local 0x21,WC_CURSOR
     wb 0x03,0x40
@@ -994,6 +1263,19 @@ wr_stage:
     je .Lwr_input
     cmp al,0x42
     je .Lwr_literal
+    cmp r13d,3
+    je .Lwr_lookup
+    cmp r13d,5
+    jne .Lwr_normal
+.Lwr_lookup:
+    mov r12d,offset wq_plans
+3:  cmp r12,[wq_end]
+    jae .Lwr_normal
+    cmp [r12+WQ_OUT],rbx
+    je wq_group
+    add r12,WQ_SIZE
+    jmp 3b
+.Lwr_normal:
     # A completed vector never passes prefix-1. Drop min(x,b) here
     # only if b is at least that large throughout the prefix. Keep
     # the result slot so cache transfers and aliases still work.

@@ -1,6 +1,6 @@
 # What changed in the renderer
 
-The [primary study](README.md#constant-span-results) includes two pairs of modules. The older Kern and AssemblyScript loops compute the color for every column. The current implementations use the last computed color to finish long rows. All measurements use the same [shader](../../docs/web/ripples.kn) or an independent implementation of its formula.
+The [earlier study](README.md#constant-span-results) includes two pairs of modules. The older Kern and AssemblyScript loops compute the color for every column. The current implementations use the last computed color to finish long rows. All measurements use the same [shader](../../docs/web/ripples.kn) or an independent implementation of its formula.
 
 ## Declared interfaces
 
@@ -36,6 +36,18 @@ The instruction dumps establish what each compiler emitted in separate diagnosti
 Run `python3 bench/web/pixels.py --build` and `python3 bench/web/columns_webkit.py --spans` from the repository root with the [benchmark prerequisites](README.md). Inspect the Wasm files, `.dis` offsets, compiler assembly where available, V8 `.asm` and WebKit `.webkit.asm` files in `build/web-bench/spans/`. WebKit needs a build with optimized disassembly enabled.
 
 To repeat an interface check, run `REA_WABT_BIN_DIRECTORY=/usr/bin rea inspect-wasm-artifact FILE --json` for each file with the appropriate WABT location. Save the two complete records under the keys `left` and `right` in one JSON object, set `scope` to `both`, then run `rea compare-wasm-interfaces INPUT.json --json`. No Wasm execution is needed for this static comparison.
+
+## Compiled quotients
+
+The [current comparison](README.md#cached-quotient-results) uses the compiler's general rule in [wasm_simd.s](../../src/wasm_simd.s). It keeps the original row value available to other expressions by putting the scaled row in the old sum's slot. The cached loop can use two independent divisions. A shared column or intermediate, a negative summand, an inexact reciprocal or insufficient lane width prevents replacement. An offset outside the mask bound stays after the quotient. The [tests](../../tests/wasm.mjs) exercise both paths and compare the full output with scalar execution.
+
+REA 6.9.0 with WABT validated the new Kern, Rust, Zig, C and AssemblyScript modules and the previous Kern module with zero imports. Both Kern builds export four entries. Each peer exports two. C++ matched C byte for byte. Use the module hashes in the [timing record](quotients-scene-forward.json) to identify the files.
+
+At Wasm offsets `0x5fc` and `0x631`, Kern shifts the two sums by ten and nine. The only remaining vector multiply in the cached loop, at `0x678`, converts the combined intensity to a color. The direct path still multiplies by the reciprocal at `0x739`. The ten-bit shift appears at `0x444` in [Rust](../rust/examples/packed.rs) and `0x2d4` in [AssemblyScript](packed.ts). Rust's compiler assembly loads the second vector after doubling the first ring. Kern loads both at the start.
+
+In separate x86-64 V8 and WebKit captures the Kern cached loop has two vector shifts, two unsigned saturating subtractions and one `vpmulld`. The earlier version has three shifts and two multiplies. In the captured WebKit on-stack replacement loop, Kern loads a row stride from the stack and computes the ten-bit branch first. AssemblyScript computes the nine-bit branch first and uses scaled indexing to find the second vector. Both materialize shift counts in registers. The differences suggest experiments with scheduling and addressing. The captures cannot identify a cause for the WebKit gap or explain Firefox's timings. We have not captured Firefox machine code.
+
+Rebuild with `python3 bench/web/pixels.py --build` and capture WebKit separately with `python3 bench/web/columns_webkit.py --quotients`. Inspect `build/web-bench/quotients/` for Wasm, disassembly, compiler assembly where available, V8 and WebKit dumps. The [pilot](#moving-division-out-of-the-cached-loop) below remains separate from the timed compiler comparison.
 
 ## Moving division out of the cached loop
 

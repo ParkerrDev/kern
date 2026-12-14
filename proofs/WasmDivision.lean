@@ -67,4 +67,78 @@ example (x : Nat) (h : x ≤ 763^2 + 848^2) :
   exact splitQuotient (d := 3) (k := 8) (s := 13)
     (by decide) (by decide) (by decide) h (by decide) (by decide)
 
+/- The cached renderer decodes a candidate d from a multiplier. Check
+   the scale identity and both strict bounds again before using it. -/
+theorem recover {d s m e : Nat} (scaleEq : m*d = 2^s + e)
+    (positive : 0 < e) (small : e < d) :
+    multiplier d s = m ∧ excess d s = e := by
+  have power := Nat.two_pow_pos s
+  have product : (m-1)*d = m*d - d := by rw [Nat.sub_mul, Nat.one_mul]
+  have nonzero : m ≠ 0 := by
+    intro h
+    rw [h, Nat.zero_mul] at scaleEq
+    omega
+  have div : 2^s / d = m-1 := by
+    apply Nat.div_eq_of_lt_le
+    · omega
+    · rw [Nat.sub_add_cancel (by omega : 1 ≤ m)]
+      omega
+  have mult : multiplier d s = m := by
+    unfold multiplier
+    omega
+  have exactScale := scale (s := s) (by omega : 0 < d)
+  rw [mult] at exactScale
+  exact ⟨mult, by omega⟩
+
+def pack (t d b : Nat) := t + (t / d) * (b - d)
+
+theorem carry (x y d b : Nat) (pos : 0 < d) (wide : d ≤ b) :
+    (x%d + y%d + (b-d)) / b = (x%d + y%d) / d := by
+  have := Nat.mod_lt x pos
+  have := Nat.mod_lt y pos
+  by_cases h : x%d + y%d < d
+  · rw [Nat.div_eq_of_lt h, Nat.div_eq_of_lt (by omega : x%d + y%d + (b-d) < b)]
+  · have one : (x%d + y%d) / d = 1 := Nat.div_eq_of_lt_le (by omega) (by omega)
+    rw [one]
+    exact Nat.div_eq_of_lt_le (by omega) (by omega)
+
+theorem packedSum (x y d b : Nat) (pos : 0 < d) (wide : d ≤ b) :
+    (pack x d b + pack y d b + (b-d)) / b = (x+y) / d := by
+  have encode (t : Nat) : pack t d b = t%d + (t/d)*b := by
+    unfold pack
+    rw [Nat.mul_sub]
+    have := Nat.div_add_mod t d
+    rw [Nat.mul_comm d] at this
+    have := Nat.mul_le_mul_left (t/d) wide
+    omega
+  have raw : x+y = x%d + y%d + (x/d + y/d)*d := by
+    rw [Nat.add_mul]
+    have hx := Nat.div_add_mod x d
+    have hy := Nat.div_add_mod y d
+    rw [Nat.mul_comm d] at hx hy
+    omega
+  rw [encode, encode, show x%d + x/d*b + (y%d + y/d*b) + (b-d) =
+      x%d + y%d + (b-d) + (x/d + y/d)*b by
+        rw [Nat.add_mul]
+        omega,
+      raw, Nat.add_mul_div_right _ _ (by omega : 0 < b),
+      Nat.add_mul_div_right _ _ pos, carry x y d b pos wide]
+
+/- wr_shift established that each original reciprocal fits a word.
+   Before moving a phase, the quotient fits the remaining 32-k bits.
+   The separate maskedOffset lemma covers the optional modular offset. -/
+theorem cachedQuotient (x y d k : Nat) (pos : 0 < d) (wide : d ≤ 2^k)
+    (shift : k < 32) (fits : (x+y)/d < 2^(32-k)) :
+    (((pack x d (2^k) % 2^32 + (pack y d (2^k) + (2^k-d)) % 2^32) % 2^32) >>> k)
+      = (x+y)/d := by
+  have factor : 2^32 = 2^k * 2^(32-k) := by
+    rw [← Nat.pow_add, Nat.add_sub_of_le (by omega : k ≤ 32)]
+  rw [← Nat.add_mod, ← Nat.add_assoc, Nat.shiftRight_eq_div_pow, factor,
+      Nat.mod_mul_right_div_self, packedSum x y d _ pos wide, Nat.mod_eq_of_lt fits]
+
+example (x y : Nat) (h : x+y ≤ 763^2 + 848^2) :
+    (((pack x 768 1024 % 2^32 + (pack y 768 1024 + 256) % 2^32) % 2^32) >>> 10)
+      = (x+y)/768 := by
+  exact cachedQuotient x y 768 10 (by decide) (by decide) (by decide) (by omega)
+
 end WasmDivision
