@@ -144,4 +144,65 @@ theorem subNonnegative (x y : BitVec 64) (h : 0 ≤ y.toInt) :
     Int.bmod_def]
   split <;> omega
 
+/- Storage identities, all writers and the matching index are checked
+   by the compiler. Model the array at the selected location as two
+   arbitrary lists around one element. The reset may leave any bounded
+   contents, even if it did not clear every cell. -/
+namespace Balance
+
+def holds (capacity : Nat) (total : Int) (cells : List Nat) : Prop :=
+  -(capacity : Int) ≤ total - cells.sum ∧ total - cells.sum ≤ 0
+
+theorem bound (cells : List Nat) (m : Nat) (h : ∀ x ∈ cells, x ≤ m) :
+    cells.sum ≤ cells.length * m := by
+  induction cells with
+  | nil => simp
+  | cons x xs ih =>
+    rw [List.forall_mem_cons] at h
+    have := ih h.2
+    rw [List.sum_cons, List.length_cons, Nat.succ_mul]
+    omega
+
+theorem reset (cells : List Nat) (m : Nat) (h : ∀ x ∈ cells, x ≤ m) :
+    holds (cells.length * m) 0 cells := by
+  have := bound cells m h
+  unfold holds
+  omega
+
+theorem replace (before after : List Nat) (m old new cap : Nat) (total : Int)
+    (size : cap = (before ++ old :: after).length * m)
+    (elements : ∀ x ∈ before ++ old :: after, x ≤ m) (incoming : new ≤ m)
+    (ok : holds cap total (before ++ old :: after)) :
+    holds cap (total - old + new) (before ++ new :: after) ∧
+    (-(cap : Int) ≤ total - old ∧ total - old ≤ cap) ∧
+    (-(cap : Int) ≤ total - old + new ∧ total - old + new ≤ cap) := by
+  have next : ∀ x ∈ before ++ new :: after, x ≤ m := by
+    intro x hx
+    simp only [List.mem_append, List.mem_cons] at hx
+    rcases hx with h | rfl | h
+    · exact elements x (by simp [h])
+    · exact incoming
+    · exact elements x (by simp [h])
+  have upper := bound _ m next
+  have same : (before ++ new :: after).length * m = cap := by simp [size]
+  rw [same] at upper
+  simp only [holds, List.sum_append, List.sum_cons] at ok upper ⊢
+  omega
+
+theorem checked (a b c : BitVec 64) (cap : Nat) (wide : cap < 2^63)
+    (sub : -(cap : Int) ≤ a.toInt - b.toInt ∧ a.toInt - b.toInt ≤ cap)
+    (add : -(cap : Int) ≤ a.toInt - b.toInt + c.toInt ∧ a.toInt - b.toInt + c.toInt ≤ cap) :
+    ¬ a.ssubOverflow b ∧ ¬ (a-b).saddOverflow c ∧
+    (a-b+c).toInt = a.toInt - b.toInt + c.toInt ∧
+    (cap < 2^31 → ((a-b+c).setWidth 32).signExtend 64 = a-b+c) := by
+  have diff : (a-b).toInt = a.toInt - b.toInt := by
+    rw [BitVec.toInt_sub, Int.bmod_eq_of_le] <;> (simp <;> omega)
+  have result : (a-b+c).toInt = a.toInt - b.toInt + c.toInt := by
+    rw [BitVec.toInt_add, diff, Int.bmod_eq_of_le] <;> (simp <;> omega)
+  simp only [BitVec.ssubOverflow, BitVec.saddOverflow, Bool.or_eq_true, decide_eq_true_eq,
+    numberResult, result, diff, true_and]
+  omega
+
+end Balance
+
 end WasmSigned

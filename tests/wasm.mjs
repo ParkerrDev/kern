@@ -254,6 +254,99 @@ function signedGuards() {
   console.log(checked,'checked signed add and subtract comparisons passed')
 }
 
+function privateTotals() {
+  function buildCase({size=3, limit=7n, extra='', suffix='', stored='x', index='i',
+                      result='total', paired=true, fits=true, term='x', prefix='',
+                      parameters='x', guard=`if bitcast_u64(x)>${limit}u{return -1;}`}) {
+    const source = `task {var i;var total;var j;buf padding[192];words data[${size}];
+      proc replace(${parameters}){
+        ${guard}${prefix}
+        total=total-data[i]+${term};data[${index}]=${stored};return ${result};}
+      proc choose(k){if bitcast_u64(k)>=${size}u{return -1;}i=k;return i;}
+      proc value(){return total;}
+      ${extra}
+      proc main(){return j+padding[0];}}`
+    const names = ['value','replace'+suffix,'choose']
+    if (extra) names.unshift('other')
+    const bytes = compile(program(source),['--io',...exportsFor(...names)])
+    if (process.env.KERN_WABT) {
+      run('wasm2wat',[dir+'/test.wasm','-o',dir+'/test.wat'])
+      const body = readFileSync(dir+'/test.wat','utf8').split('  (func (;1;)')[0]
+      const moved = body.lastIndexOf('i64.store') < body.indexOf('i64.sub')
+      assert.ok(body.includes('i64.store') && body.includes('i64.sub'))
+      assert.equal(moved,paired,source)
+      if (suffix) assert.equal(body.includes('i64.ne'),!fits,source)
+    }
+    return new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports
+  }
+
+  // Reset can leave stale words. The sum may then go negative.
+  const partial = 'proc other(){data[1]=0;total=0;return 0;}'
+  for (const suffix of ['',':i32']) {
+    const cast = suffix ? Number : BigInt
+    const f = buildCase({extra:partial,suffix})
+    assert.equal(f.choose(-1n),-1n)
+    assert.equal(f.choose(3n),-1n)
+    assert.equal(f.replace(cast(8)),cast(-1))
+    assert.equal(f.replace(cast(7)),cast(7))
+    assert.equal(f.other(),0n)
+    assert.equal(f.replace(cast(0)),cast(-7))
+    assert.equal(f.value(),-7n)
+    const cells = [0,0,0]
+    let total = -7
+    for (let k=0;k<512;k++) {
+      const i = (k*k+7*k+1)%3, x = (k*17)%8
+      assert.equal(f.choose(BigInt(i)),BigInt(i))
+      total += x-cells[i]
+      cells[i] = x
+      assert.equal(f.replace(cast(x)),cast(total))
+    }
+
+    const max = suffix ? 2147483647n : hi
+    for (const over of [false,true]) {
+      const limit = max/3n+BigInt(over)
+      const g = buildCase({limit,suffix,paired:!over || !!suffix,fits:!over})
+      for (let i=0n;i<3n;i++) {
+        assert.equal(g.choose(i),i)
+        if (i === 2n && over) {
+          assert.throws(()=>g.replace(cast(limit)),WebAssembly.RuntimeError)
+          assert.throws(()=>g.value(),WebAssembly.RuntimeError)
+        } else assert.equal(g.replace(cast(limit)),cast(limit*(i+1n)))
+      }
+    }
+  }
+
+  // A full 128-bit product is needed even though each factor fits i64.
+  const huge = buildCase({size:4,limit:1n<<62n,paired:false})
+  huge.replace(1n<<62n)
+  huge.choose(1n)
+  assert.throws(()=>huge.replace(1n<<62n),WebAssembly.RuntimeError)
+  for (const code of [
+    'data[0]=0;return 0;',
+    'borrow var alias=data {alias[0]=0;}return 0;',
+    'data[0]=0;if x>0{return 0;}total=0;return 0;',
+    'data[0]=0;if x<0{total=0;}return 0;',
+    'borrow var alias=total {alias=9223372036854775807;}return 0;',
+  ]) {
+    const f = buildCase({size:1,limit:hi,paired:false,extra:`proc other(${code.includes('if x')?'x':''}){${code}}`})
+    if (code.includes('alias=total')) f.other(1n)
+    else { f.replace(hi); f.other(1n) }
+    assert.throws(()=>f.replace(1n),WebAssembly.RuntimeError,code)
+    assert.throws(()=>f.choose(0n),WebAssembly.RuntimeError)
+  }
+  buildCase({extra:'proc other(){data[1]=bit(value(),1);total=0;return 0;}',paired:false})
+  buildCase({index:'j',paired:false})
+  buildCase({parameters:'x,y',prefix:'if bitcast_u64(y)>7u{return -1;}',stored:'y',paired:false})
+  buildCase({term:'bit(x,3)',paired:false})
+  buildCase({prefix:'data[i]=0;',paired:false})
+  buildCase({guard:'if x<0{return 0;}',paired:false})
+  const params = Array.from({length:31},(_,i)=>'p'+i)
+  buildCase({parameters:[...params,'x'].join(','),suffix:':i32',prefix:params.map(p=>'j='+p+';').join('')})
+  const large = buildCase({suffix:':i32',result:'total+2147483648',fits:false})
+  assert.throws(()=>large.replace(0),WebAssembly.RuntimeError)
+  console.log('Private replacement sums, capacity boundaries and writer conflicts passed')
+}
+
 function leafEntries() {
   function methods(source, names) {
     const code = compile(program(source), ['--io',...exportsFor(...names)])
@@ -949,6 +1042,7 @@ try {
   privateRanges()
   signedGuards()
   leafEntries()
+  privateTotals()
   await taskLibraries()
   await libraries()
   await vectorBatches()

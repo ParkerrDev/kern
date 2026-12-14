@@ -139,16 +139,16 @@
         "no_inlining": 1092
       },
       "rolling-i32.wasm": {
-        "sha256": "b8afe0ccd53a78f6090bf169cce2cfd7489e96c06a16bf89aab94179f80dd90a",
+        "sha256": "08107d5577053d1f65822f467c041bf49fee4801c1c3fe851b1329847019ce4a",
         "functions": 6,
-        "instruction_bytes": 1276,
-        "no_inlining": 940
+        "instruction_bytes": 1240,
+        "no_inlining": 904
       },
       "rolling.wasm": {
-        "sha256": "8282c81ae6e17485c6a72088a7bf56066be194de5c3fc4e7865110eea73b6e00",
+        "sha256": "9d407e407f3d4d7534b3e707f3bc50304448575ed96945ead0590845ce9f389c",
         "functions": 6,
-        "instruction_bytes": 1244,
-        "no_inlining": 884
+        "instruction_bytes": 1216,
+        "no_inlining": 856
       },
       "utf8-chunks-vector.wasm": {
         "sha256": "0ee9db5686f2a0406502d083a11b30be29c278da8b839896ba6f669f0be5e4dc",

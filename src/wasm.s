@@ -189,6 +189,7 @@ wasm_begin:
     mov qword ptr [w_active],1
     ret
 w_finish:
+    call wa_finish
     mov rax,[w_count]
     shl rax,4
     mov rcx,[framesize]
@@ -290,6 +291,7 @@ w_call:
     je w_unsigned
     cmp rax,[w_count]
     jae large
+    inc qword ptr [wa_exits]
     bts qword ptr [ws_internal],rax
     jmp w_unsigned
 .macro wt opcode,index
@@ -557,6 +559,8 @@ w_end:
     jne 1f
     mov rcx,[ws_guard_arg]
     bts qword ptr [ws_guard_args],rcx
+    mov rdx,[ws_guard_limit]
+    mov [ws_arg_max+rcx*8],rdx
     lea rcx,[rdi+1]
     mov [ws_guard_start],rcx
 1:  wb 0x0b

@@ -285,6 +285,8 @@ ws_guard_body: .quad 0
 ws_guard_return: .quad 0
 ws_guard_arg: .quad 0
 ws_guard_args: .quad 0
+ws_guard_limit: .quad 0
+ws_arg_max: .skip 32*8
 ws_read_end: .quad 0
 ws_read_slot: .quad 0
 ws_mask_end: .quad 0
@@ -345,6 +347,18 @@ ws_guard:
     jne 9f
 1:  test rcx,rcx
     js 9f
+    # A signed lower bound only proves the sign. Unsigned rejection
+    # gives an inclusive upper bound for the surviving inputs.
+    cmp dl,0x53
+    jne 2f
+    mov rcx,0x7fffffffffffffff
+    jmp 3f
+2:  cmp dl,0x5a
+    jne 3f
+    test rcx,rcx
+    jz 3f
+    dec rcx
+3:  mov [ws_guard_limit],rcx
     mov [ws_guard_arg],rax
     lea rax,[rdi+1]                  # remove extend, append if and type
     mov [ws_guard_body],rax
@@ -372,12 +386,13 @@ ws_rhs_max:
     jae 9f
     bt qword ptr [ws_guard_args],rdx
     jnc 9f
-    shr rcx,1
+    mov rcx,[ws_arg_max+rdx*8]
 9:  ret
 
 ws_track_write:
     mov rax,[rbx+T_STORAGE]
     shr rax,1
+    call wa_scalar
     call ws_rhs_max
     jmp ws_raise_max
 ws_word_write:
@@ -389,6 +404,7 @@ ws_word_write:
     shr rax,1
     cmp rax,WS_WORD_SLOTS
     jae 2f
+    call wa_store
     add rax,5
     call ws_rhs_max
 ws_raise_max:
@@ -1006,6 +1022,7 @@ ws_data:
 w_task_return:
     cmp qword ptr [w_state],0
     je 1f
+    inc qword ptr [wa_exits]
     # As with adapter calls, use an explicit site, never a byte scan.
     # The largest replacement is i32.const 0, global.set seal (4 bytes).
     mov rax,[ws_guard_body]
@@ -1088,6 +1105,7 @@ w_task_short:
     wb 0x04,0x7e,0x42,1,0x05     # true || rhs
     ret
 
+.include "src/wasm_balance.s"
 .include "src/wasm_leaf.s"
 .include "src/wasm_task.s"
 .include "src/wasm_float.s"

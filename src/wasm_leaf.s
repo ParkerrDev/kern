@@ -52,7 +52,9 @@ wl_plan:
     mov rdi,[wl_next]
     add rdi,16
     mov qword ptr [w_bound],offset wl_end
+    push r15
     call wl_lower
+    pop r15
 .Lwl_next:
     inc r14
     add rbx,16
@@ -89,6 +91,8 @@ wl_copy:
 # check or proved it redundant. Reject calls, loops, division, remainder,
 # conversions that can trap, and any unrecognized instruction or branch.
 wl_lower:
+    mov qword ptr [wa_fits],-1
+    mov r15d,0             # final result still needs a width check
     wb 0x02,0x40,0x23
     call ws_seal_index
     wb 0x0d,0
@@ -111,8 +115,10 @@ wl_lower:
     jb .Lwl_skip
     cmp al,0x22
     jbe .Lwl_local
+    cmp al,0x23
+    je .Lwl_global
     cmp al,0x24
-    jbe .Lwl_imm
+    je .Lwl_imm
     cmp al,0x28
     jb .Lwl_skip
     cmp al,0x3e
@@ -141,6 +147,18 @@ wl_lower:
     je .Lwl_emit
 .Lwl_skip:
     ret
+
+.Lwl_global:
+    call wa_try
+    jc .Lwl_op
+    # Only an actual final read of the proven global can skip narrowing.
+    lea rax,[r12+2]
+    cmp rax,r13
+    jne .Lwl_imm
+    movzx eax,byte ptr [r12]
+    cmp rax,[wa_fits]
+    sete r15b
+    jmp .Lwl_imm
 
 .Lwl_local:
     cmp r12,r13
@@ -217,13 +235,15 @@ wl_lower:
     # After evaluating the final expression the first temporary is
     # dead. Reuse it to compare the wrapped, sign-extended copy.
     mov eax,[rbx+8]
+    test r15b,r15b
+    jnz 1f
     wb 0x22
     call w_byte
     wb 0xa7,0xac,0x20
     call w_byte
     wb 0x52,0x0d,0,0x20
     call w_byte
-    wb 0xa7
+1:  wb 0xa7
     add eax,W_ARITIES
     mov [rbx+8],eax
     cmp dword ptr [rbx+12],0

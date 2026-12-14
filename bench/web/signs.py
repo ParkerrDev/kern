@@ -18,7 +18,10 @@ from footprint import instructions
 RESULT = OUT / "signs"
 BASE = "3f69ee1"
 SIGNED = "3d3ecec"
+LEAF = "33f447f"
+STUDIES = {BASE: "signs", SIGNED: "leaf", LEAF: "balance"}
 DIGESTS = {
+    "da96624f775fccda76609e7ec2bbe81bf893f8ec4cf1f7f1a27701cdf59a0d57": LEAF,
     "5d35b8ad61d0d6f482d7ea8c83cfd2dd11c7509919bf198e246774c8dd666f37": BASE,
     "526c421061c009c2a0a25c86e186e60a60d18ef23441930cdc40c475100037df": SIGNED,
 }
@@ -56,7 +59,7 @@ def driver(width):
 def build(previous):
     base = DIGESTS.get(sha256(previous.read_bytes()).hexdigest())
     if base is None:
-        raise ValueError(f"Expected the SDK from {BASE} or {SIGNED}")
+        raise ValueError("Expected an SDK from " + ", ".join(STUDIES))
     programs, copies, labels = schedule(base)
     RESULT.mkdir(exist_ok=True, parents=True)
     modules, payload, rust = {}, {}, {}
@@ -101,7 +104,7 @@ def main():
     sys.path.insert(0, str(Path.cwd()))
     from evaluation.observe import Capture
     from evaluation.observe.report import audit
-    study = "signs" if inputs["base"] == BASE else "leaf"
+    study = STUDIES[inputs["base"]]
     directory = OUT / study
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / ("reverse.json" if args.reverse else "forward.json")
