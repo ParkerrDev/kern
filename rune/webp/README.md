@@ -35,8 +35,18 @@ python3 -B tests/animation_proofs.py
 python3 -B -m rune.animated.kits
 ```
 
+The [Kern laws](blend.laws.kn) check the destination weight expression taken from the compositor for all pairs of byte alphas. The check requires rounding to the nearest integer and a resulting opacity between the larger input alpha and 255. The test also requires the checker to reject four changed formulas.
+
 The Linux tests use x86-64 and `qemu-aarch64-static`. The desktop kits contain the decoder, Python replay and cases. From the matching target directory run `python3 -B replay_webp.py` or `python -B replay_webp.py` on Windows.
 
 * Run `python3 -B -m rune.webp.fixtures --check` with Pillow 13.0.0 and libwebp 1.6.0 to reproduce the eight animations. The checked-in files suffice for the regular tests.
 * Run `python3 -B -m rune.webp.capture --check --image path/to/libimage-HASH.rlib` with the [pinned Rune checkout](../animated#verify) and its image dependency built with WebP enabled. The capture also uses Rune’s timing scanner.
 * Run `python3 -B -m rune.webp.compare` with Pillow to compare 336 additional stills against the source RGBA patterns and libwebp on both Linux CPU targets.
+
+## Replay the download
+
+Extract [webp.zip](https://parkerrdev.github.io/kern/downloads/webp.zip) and run `python3 -B replay_webp.py` from its root. Use `python -B replay_webp.py` on Windows. If a Unix extractor removed the executable bits, run `chmod +x */webp` first. The replay needs Python 3.10 or newer and works offline.
+
+The [native workflow](https://github.com/ParkerrDev/kern/actions/runs/49269519540) ran on x86-64 and ARM64 machines with Linux, macOS and Windows. [Each result](../../docs/webp-replay.json) covers 23 animated draws (93,019 pixels), eight stills (45,670 pixels) and 28 rejected requests. The stills use the first compressed rectangle of each animation and compare it against the original RGBA pattern.
+
+The [checksum](https://parkerrdev.github.io/kern/downloads/webp.sha256) covers the whole archive. From the checkout, rebuild it from the workflow artifact with `python3 -B -m rune.animated.download --webp animated-kits docs/webp-replay.json build/webp.zip`. Run `python3 -B -m unittest rune.animated.test_download` to verify all three animation downloads.

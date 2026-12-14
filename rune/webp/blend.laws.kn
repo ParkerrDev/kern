@@ -1,0 +1,10 @@
+law nearest(a,d) req 0 <= a <= 255 && 0 <= d <= 255 = {
+    let b = main(a,d);
+    let error = 255*b - d*(255-a);
+    -127 <= error <= 127
+}
+
+law opacity(a,d) req 0 <= a <= 255 && 0 <= d <= 255 = {
+    let out = a + main(a,d);
+    a <= out <= 255 && d <= out && (a != 0 || out == d)
+}

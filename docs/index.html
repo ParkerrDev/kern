@@ -880,6 +880,13 @@
           <p class="caption">The default decoder matched Rune on all 17 frames from six noninterlaced RGBA8 animations. The other build differed on that one pixel. Both rejected 29 invalid or unsupported requests each on Windows, macOS and Linux, on x86-64 and ARM64.</p>
           <p class="caption"><a href="downloads/apng.zip" download>Download both APNG decoders</a> · <a href="downloads/apng.sha256">SHA-256</a> · <a href="https://github.com/ParkerrDev/kern/tree/master/rune/apng#replay-the-download">Run offline</a> · <a href="apng-replay.json">Results</a> · <a href="https://github.com/ParkerrDev/kern/actions/runs/49266018882">Native runs</a></p>
         </details>
+        <details id="webp-demo">
+          <summary>Decode a lossless WebP frame</summary>
+          <p class="caption">At 125 milliseconds, the green rectangle in the <a href="https://raw.githubusercontent.com/ParkerrDev/kern/master/rune/webp/fixtures/overlap.webp">sample WebP</a> has disappeared. Two translucent pixels take its place. Kern reads the compressed bytes, selects the frame and blends those pixels on a transparent canvas.</p>
+          <p class="caption">On all six desktop targets, Kern matched 23 frames from Rune’s decoder and the original pixels of eight stills. Each target checked 138,689 pixels and rejected 28 requests. The decoder supports lossless VP8L. Lossy VP8 remains open.</p>
+          <p class="caption">A <a href="https://github.com/ParkerrDev/kern/blob/master/proofs/Webp.lean">Lean proof</a> checks alpha rounding and channel bounds. A separate <a href="https://github.com/ParkerrDev/kern/tree/master/rune/webp#reproduce">Linux comparison</a> matched libwebp on 336 more stills on x86-64 and emulated ARM64.</p>
+          <p class="caption"><a href="downloads/webp.zip" download>Download the six WebP builds</a> · <a href="downloads/webp.sha256">SHA-256</a> · <a href="https://github.com/ParkerrDev/kern/tree/master/rune/webp#replay-the-download">Run offline</a> · <a href="webp-replay.json">Results</a> · <a href="https://github.com/ParkerrDev/kern/actions/runs/49269519540">Native runs</a></p>
+        </details>
         <details id="mip-demo">
           <summary>Choose an image size for each draw</summary>
           <p class="caption">Kern averages pixels in linear light before it shrinks a texture. Black and white stripes become sRGB grey 188. A fully transparent red pixel contributes no red to its neighbor.</p>
