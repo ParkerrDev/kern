@@ -227,11 +227,59 @@ def test_rolling(page, output):
         demo.close()
 
 
+def test_method_faults(page, output):
+    source = output.with_suffix(".kn")
+    source.write_text("""task {var total; words cells[4];
+        proc add(x){total=total+x;return total;}
+        proc at(i,x){total=x;cells[i]=x;return cells[i];}
+        proc wide(x){total=x;return total;}
+        proc ratio(x){total=1;return total/x;}
+        proc readback(){return total;}
+        proc reset(){total=0;return 0;}
+        proc main(){return reset();}}""")
+    methods = ["readback", "wide", "add:i32", "ratio", "reset:i32", "at:i32"]
+    flags = [arg for method in methods for arg in ("--export", method)]
+    subprocess.run(["./kern", "build", source, "--target", "wasm32", "--io",
+                    *flags, "-o", output], check=True)
+    assert page.evaluate("""async bytes => {
+      const {loadKernLibrary} = await import('./library.mjs')
+      const module = await WebAssembly.compile(new Uint8Array(bytes))
+      function trap(f) {
+        try { f() } catch (error) {
+          if (error instanceof WebAssembly.RuntimeError) return
+          throw error
+        }
+        throw Error('Expected a sealed method or a failing check')
+      }
+      const other = await loadKernLibrary(module)
+      const keep = other.bindI32('add',1)
+      for (const [value, fault] of [
+        [0n,f=>f.at(4,1)], [0n,f=>f.at(-1,1)], [0n,f=>f.ratio(0n)],
+        [2147483647n,f=>f.add(1)], [-2147483648n,f=>f.add(-1)],
+        [(1n<<63n)-1n,f=>f.add(1)], [-(1n<<63n),f=>f.add(-1)],
+      ]) {
+        const lib = await loadKernLibrary(module)
+        const f = lib.instance.exports
+        const add = lib.bindI32('add',1)
+        if (add(-2) !== -2 || f.readback() !== -2n || f.reset() !== 0) return false
+        for (let i=0;i<4096;i++) if (add(1) !== i+1) return false
+        if (f.wide(value) !== value || f.readback() !== value) return false
+        trap(()=>fault(f))
+        for (const retry of [f.readback,f.reset,()=>add(1),()=>f.ratio(1n),()=>f.at(0,0),()=>f.wide(0n)]) {
+          trap(retry)
+        }
+        if (keep(1) !== 1 || keep(-1) !== 0) return false
+      }
+      return true
+    }""", list(output.read_bytes()))
+
+
 def test_vector(page):
     with tempfile.TemporaryDirectory(dir="build") as tmp:
         output = Path(tmp) / "median.wasm"
         test_library(page, output)
         test_rolling(page, output)
+        test_method_faults(page, output)
         test_chunks(page, output)
         subprocess.run(["./kern", "build", "bench/median.kn", "--target", "wasm32",
                         "--batch", "--simd", "-o", output], check=True)

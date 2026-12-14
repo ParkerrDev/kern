@@ -69,14 +69,14 @@ The C and Zig compilers used one unsigned range check and a mask for the ring in
 
 The linker at `a801805` used the upper bound from every write to a private scalar. The cursor starts at zero, resets to zero and otherwise receives a word masked by 63. The linker removed five redundant checks, including both array checks in `push`. The Wasm module shrank from 505 to 447 bytes. V8 compiled `push` to 216 bytes instead of 268. Its running total still has checked subtraction and addition. V8 emitted 92 bytes for Zig's `push` and 100 for C's, both using an AND with 63 for wraparound. Inspect assembly, Wasm text, byte disassembly and optimized V8 code under `build/web-bench/events` after running `python3 bench/web/events.py --build --native`. The V8 dumps describe Node on this machine.
 
-The [differential check](check_ranges.mjs) compiles 160 generated tasks twice and compares 15,360 call sequences, including attempted calls after a trap. To repeat it from a checkout with history, build the reference in an empty directory.
+The [differential check](check_ranges.mjs) runs 160 generated tasks against the full-width compiler at `6934ee7`. For a Number method, both builds receive the same signed 32-bit input. The reference driver checks the 64-bit result against the signed 32-bit range and models a closed instance after a fault. It retries the actual exports after every fault. The default checks four combinations of export widths. Add `--all-widths` to test all 64 assignments across the six methods, for 1,228,800 four-call sequences. To repeat the full check, build the reference in an empty directory.
 
 ```sh
 make kern
 prior=$(mktemp -d build/range-ref.XXXXXXXX)
 git archive 6934ee7 | tar -x -C "$prior"
 make -C "$prior" kern
-node bench/web/check_ranges.mjs "$prior/kern"
+node bench/web/check_ranges.mjs "$prior/kern" --all-widths
 ```
 
 ## A full application in a worker

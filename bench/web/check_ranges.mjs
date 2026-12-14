@@ -6,7 +6,8 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 
 const prior = process.argv[2]
 if (!prior) throw new Error('Pass a reference compiler built at 6934ee7')
-const seeds = [0n,1n,2n,6n,7n,8n,15n,255n,256n,-1n,-7n,2n**32n,2n**62n,2n**63n-2n,2n**63n-1n,-(2n**63n)]
+const seeds = [0n,1n,2n,6n,7n,8n,15n,255n,256n,-1n,-7n,
+  -2147483649n,-2147483648n,2147483647n,2147483648n,2n**32n,2n**62n,2n**63n-2n,2n**63n-1n,-(2n**63n)]
 const exprs = ['x','x+0','x-0','x*1','bit(x,7)','bit(x,7)+0','bit(x,7)+1','bit(x,7)+x',
   'bit(x,7)-1','bit(x,3+4)','bit(x,3+5)','bit(x,7+0)','bit(x,8+0)','bit(x,5*2)','bit(x,8*1)',
   'bit(x,0+x)','bit(x,7)+bit(x,3)','bit(x+1,7)','bit(x,bit(x,7))','bit(x,bit(x,15))',
@@ -17,27 +18,46 @@ const exprs = ['x','x+0','x-0','x*1','bit(x,7)','bit(x,7)+0','bit(x,7)+1','bit(x
   'bit(x,9223372036854775807)','bit(x,63)+9223372036854775807','x+9223372036854775807']
 const names = ['fetch','place','step','sum','moveTo','masked']
 
-function compile(compiler, dir) {
+const masks = process.argv.includes('--all-widths') ?
+  Array.from({length:1<<names.length},(_,i)=>i) : [0,21,42,63]
+
+function compile(compiler, dir, narrow = new Set()) {
   const output = dir + '/case.wasm'
   execFileSync(compiler, ['build',dir+'/case.kn','--target','wasm32','--io',
-    ...names.flatMap(name=>['--export',name]),'-o',output], {timeout:30000})
+    ...names.flatMap(name=>['--export',narrow.has(name) ? name+':i32' : name]),'-o',output], {timeout:30000})
   return new WebAssembly.Module(readFileSync(output))
 }
 
-function evaluate(module, x, name) {
+function evaluate(module, x, name, narrow, reference) {
   const api = new WebAssembly.Instance(module).exports, steps = []
-  function call(fn, ...args) {
+  let sealed = false
+  function call(method, arg) {
+    if (sealed) {
+      steps.push('trap')
+      return
+    }
+    const small = narrow.has(method)
+    // Select a valid input for this signature before calling either module.
+    const input = small && arg !== undefined ? BigInt.asIntN(32,arg) : arg
     try {
-      steps.push(fn(...args))
+      const result = arg === undefined ? api[method]() :
+        api[method](small && !reference ? Number(input) : input)
+      if (reference && small) {
+        // The reference predates Number exports. Only the oracle simulates
+        // narrowing. Always call the actual module again after a fault.
+        sealed = result < -2147483648n || result > 2147483647n
+        steps.push(sealed ? 'trap' : Number(result))
+      } else steps.push(result)
     } catch (error) {
       if (!(error instanceof WebAssembly.RuntimeError)) throw error
+      sealed = reference
       steps.push('trap')
     }
   }
-  call(api.moveTo,x)
-  call(api[name],x)
-  call(api.moveTo,0n)
-  call(api.fetch)
+  call('moveTo',x)
+  call(name,x)
+  call('moveTo',0n)
+  call('fetch')
   return steps
 }
 
@@ -69,15 +89,20 @@ try {
       // Exercise every reusable global and the linear memory fallback.
       const program = fixture({expr,statement}, (j+i)%5)
       writeFileSync(dir+'/case.kn',program)
-      const before = compile(prior,dir), after = compile('./kern',dir)
+      const before = compile(prior,dir)
       programs++
-      for (const x of seeds) for (const name of names) {
-        assert.deepEqual(evaluate(after,x,name),evaluate(before,x,name),program+' '+name+' '+x)
-        comparisons++
+      for (const mask of masks) {
+        const narrow = new Set(names.filter((_,index)=>mask & (1<<index)))
+        const after = compile('./kern',dir,narrow)
+        for (const x of seeds) for (const name of names) {
+          assert.deepEqual(evaluate(after,x,name,narrow,false),evaluate(before,x,name,narrow,true),
+                           program+' '+name+' '+x+' Number exports '+[...narrow])
+          comparisons++
+        }
       }
     }
   }
-  console.log(programs,'programs',comparisons,'compared traces')
+  console.log(programs,'programs',masks.length,'width combinations',comparisons,'compared traces')
 } finally {
   rmSync(dir,{recursive:true,force:true})
 }
