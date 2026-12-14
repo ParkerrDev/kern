@@ -149,8 +149,10 @@ and runs its own model of the compiler's algorithm.
 4. For every rational point, at most one triangle contains it strictly.
    To count a point on a boundary, Lean applies a consistent half-open
    rule. It breaks ties to the right, then upward. The resulting count
-   is zero or one and equals the outline's winding number. A point on
-   an internal diagonal counts once.
+   is zero or one and equals the outline's winding number. In the
+   [square test](../tests/TriangulationCases.lean), the center lies on
+   the diagonal and counts once. The lower left corner counts once and
+   the upper right corner counts zero times.
 
 The model proves that clipping succeeds on every strictly convex
 counterclockwise outline of at least three points. Here every triple
