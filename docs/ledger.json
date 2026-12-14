@@ -27144,7 +27144,7 @@
     "security": {
       "label": "Threat model",
       "path": "docs/security.md",
-      "sha256": "08a5ca0491ab5122ab0d8802a5ebc2f59153703f3771ecb19fe2633e83197b01"
+      "sha256": "18028304fd2edd1dea201be2962d6434f8b963dd1a77198ea4d861b6f7a70b10"
     },
     "verification": {
       "label": "Verification scope",

@@ -547,7 +547,7 @@
         </details>
         <details>
           <summary>What does post-quantum signing cover?</summary>
-          <p>The optional release step signs the executable with ML-DSA-65. A trusted public key lets you check its origin and contents. Applications still need their own encryption and key management.</p>
+          <p>The optional release step signs x86-64 and ARM64 executables with ML-DSA-65. Verification checks the expected CPU and the signature against a trusted public key. Applications still need their own encryption and key management.</p>
           <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/security.md">Memory and trust model<svg class="i"><use href="#external"/></svg></a>
         </details>
       </div>

@@ -61,36 +61,49 @@ bench: kern solver
 SOURCE ?= examples/clamp.kn
 LAWS ?= examples/laws.kn
 ARTIFACT ?= build/release
-export SOURCE LAWS ARTIFACT SIGN_KEY VERIFY_KEY
+SEAL_TARGET ?= x86_64
+export SOURCE LAWS ARTIFACT SIGN_KEY VERIFY_KEY SEAL_TARGET
 
-seal: kern
+# ELF64 little-endian, version 1, System V, ET_DYN and the selected CPU.
+# Check the same private snapshot that OpenSSL signs or verifies.
+define release_target
+case "$$SEAL_TARGET" in \
+  x86_64) compiler=./kern; machine=3e00 ;; \
+  aarch64) compiler=./kern-cross; machine=b700 ;; \
+  *) echo 'SEAL_TARGET must be x86_64 or aarch64' >&2; exit 1 ;; \
+esac
+endef
+define release_header
+header=$$(od -An -tx1 -N20 -v "$$work/program" | tr -d '[:space:]'); \
+test "$$header" = "7f454c460201010000000000000000000300$$machine" || \
+  { echo "unexpected Kern ELF target for $$SEAL_TARGET" >&2; exit 1; }
+endef
+
+seal: kern $(if $(filter aarch64,$(SEAL_TARGET)),kern-cross)
 	@set -eu; umask 077; \
+	$(release_target); \
 	test -n "$$SIGN_KEY" && test -n "$$VERIFY_KEY" || { echo 'set SIGN_KEY and VERIFY_KEY'; exit 1; }; \
 	work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
-	./kern build "$$SOURCE" --laws "$$LAWS" --strict -o "$$work/program"; \
+	"$$compiler" build "$$SOURCE" --target "$$SEAL_TARGET" --laws "$$LAWS" --strict -o "$$work/program"; \
+	./kern audit "$$work/program"; \
+	$(release_header); \
 	openssl pkey -pubin -in "$$VERIFY_KEY" -noout -text_pub | grep -Fxq 'ML-DSA-65 Public-Key:'; \
 	openssl pkeyutl -sign -rawin -inkey "$$SIGN_KEY" -in "$$work/program" -out "$$work/sig"; \
 	openssl pkeyutl -verify -rawin -pubin -inkey "$$VERIFY_KEY" -in "$$work/program" -sigfile "$$work/sig"; \
 	mv -fT "$$work/program" "$$ARTIFACT"; mv -fT "$$work/sig" "$$ARTIFACT.sig"
 
 authenticate:
-	@set -eu; \
-	test -n "$$VERIFY_KEY"; \
-	openssl pkey -pubin -in "$$VERIFY_KEY" -noout -text_pub | grep -Fxq 'ML-DSA-65 Public-Key:'; \
-	openssl pkeyutl -verify -rawin -pubin -inkey "$$VERIFY_KEY" -in "$$ARTIFACT" -sigfile "$$ARTIFACT.sig"
-
-pq-test: kern
 	@set -eu; umask 077; \
+	$(release_target); \
+	test -n "$$VERIFY_KEY"; \
 	work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
-	export ARTIFACT="$$work/clamp" SIGN_KEY="$$work/private" VERIFY_KEY="$$work/public"; \
-	openssl genpkey -algorithm ML-DSA-65 -out "$$SIGN_KEY"; \
-	openssl pkey -in "$$SIGN_KEY" -pubout -out "$$VERIFY_KEY"; \
-	$(MAKE) --no-print-directory seal; \
-	$(MAKE) --no-print-directory authenticate; \
-	printf x >> "$$ARTIFACT"; \
-	if $(MAKE) --no-print-directory authenticate >/dev/null 2>&1; then echo 'accepted a modified binary'; exit 1; fi; \
-	if $(MAKE) --no-print-directory seal SOURCE=examples/raw.kn >/dev/null 2>&1; then echo 'signed raw code'; exit 1; fi; \
-	echo 'modified executable and raw build rejected'
+	cp -- "$$ARTIFACT" "$$work/program"; \
+	$(release_header); \
+	openssl pkey -pubin -in "$$VERIFY_KEY" -noout -text_pub | grep -Fxq 'ML-DSA-65 Public-Key:'; \
+	openssl pkeyutl -verify -rawin -pubin -inkey "$$VERIFY_KEY" -in "$$work/program" -sigfile "$$ARTIFACT.sig"
+
+pq-test: kern kern-cross
+	python3 -B tests/releases.py
 
 .PHONY: mutation
 mutation: proofs

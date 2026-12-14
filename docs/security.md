@@ -34,7 +34,7 @@ A pure executable has one read/execute load segment, a read/write stack request 
 
 ## Post-quantum release signatures
 
-The optional release workflow uses OpenSSL's ML-DSA-65 implementation, a signature parameter set from [NIST FIPS 204](https://csrc.nist.gov/pubs/fips/204/final). The compiler and runtime contain no custom cryptography. The release target builds from source with strict external laws, excludes raw mode, signs the resulting ELF and checks that signature against a supplied public key before publishing.
+The optional release workflow uses [OpenSSL's ML-DSA-65 implementation](https://docs.openssl.org/3.5/man7/EVP_SIGNATURE-ML-DSA/), a signature parameter set from [NIST FIPS 204](https://csrc.nist.gov/pubs/fips/204/final). The release target builds from source with strict external laws, excludes raw mode, audits the resulting ELF and checks its CPU header. It signs those bytes and verifies the signature against a supplied public key before moving either file to the destination.
 
 ```sh
 make pq-test
@@ -44,6 +44,17 @@ make seal SOURCE=examples/clamp.kn LAWS=examples/laws.kn \
 make authenticate VERIFY_KEY=/trusted/public.pem ARTIFACT=build/release
 ```
 
-The first command generates disposable test keys, rejects a modified binary and confirms the signing path rejects raw source. The other commands require your own keys. Keep the private key off untrusted build hosts and pin the public key through a trusted channel. A detached signature covers the exact executable bytes. The mechanism has no key rotation, rollback protection, trusted timestamp, automatic loader enforcement or protection against replacing the file after verification.
+`SEAL_TARGET` defaults to `x86_64`. Set it to `aarch64` on both commands for an ARM64 release. This example uses the [checked ARM64 port](../examples/ports/odd-aarch64.kn) and the same [law](../examples/odd.laws.kn) as the [x86-64 port](../examples/ports/odd-x86_64.kn).
+
+```sh
+make seal SEAL_TARGET=aarch64 SOURCE=examples/ports/odd-aarch64.kn \
+  LAWS=examples/odd.laws.kn ARTIFACT=build/odd-arm64 \
+  SIGN_KEY=/private/signing.pem VERIFY_KEY=/trusted/public.pem
+make authenticate SEAL_TARGET=aarch64 VERIFY_KEY=/trusted/public.pem ARTIFACT=build/odd-arm64
+```
+
+Authentication checks the expected ELF header and verifies a detached signature over the same temporary copy of the executable. The signature covers the CPU field. A correctly signed file for the other CPU fails the target check. The signature alone says nothing about which source, laws or compiler produced the file.
+
+`make pq-test` runs [disposable-key tests](../tests/releases.py) for both targets. The other commands require your own keys. Keep the private key off untrusted build hosts and pin the public key through a trusted channel. The two file moves are separate. An interruption can leave mismatched files, so always authenticate before deployment. The workflow has no key rotation, rollback protection, trusted timestamp, automatic loader enforcement or protection against replacing the file after verification.
 
 Signatures authenticate releases. [lfetch](network.md) uses OpenSSL for HTTPS. Its transport has no post-quantum assurance. Kern gives no constant-time guarantee or automatic upgrade of application cryptography. [NIST FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) specifies ML-KEM for key establishment, which is outside this release workflow.
