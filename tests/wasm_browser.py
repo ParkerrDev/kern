@@ -34,6 +34,25 @@ def test_vector(page):
           return Array.from(kernel.map(input), Number)
         }""", list(output.read_bytes()))
         assert result == [7, 0, 7]
+        for example in ("bench/web/count.kn", "examples/utf8.kn"):
+            subprocess.run(["./kern", "build", example, "--target", "wasm32", "--io", "--stream",
+                            "--simd", "-o", output], check=True)
+            assert page.evaluate("""async ([binary, count]) => {
+              const {createKernStreamWorker} = await import('./kern.mjs')
+              const worker = await createKernStreamWorker(new Uint8Array(binary))
+              try {
+                const input = new Uint8Array(65539).fill(10)
+                if (!count) input.set([240,144,128,128], 65535)
+                const first = await worker.run(input, 16)
+                if (first.fault || first.status) return false
+                if (count) return new DataView(first.output.buffer).getBigUint64(0, true) === 65539n
+                input[65538] = 0
+                const broken = await worker.run(input, 16)
+                return broken.status === 1 && !broken.fault && !broken.output.length
+              } finally {
+                worker.close()
+              }
+            }""", [list(output.read_bytes()), example.endswith("count.kn")])
         subprocess.run(["./kern", "build", "docs/web/ripples.kn", "--target", "wasm32",
                         "--batch", "--simd", "-o", output], check=True)
         assert page.evaluate("""async bytes => {

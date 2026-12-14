@@ -154,6 +154,39 @@ try {
 
 For synchronous execution, call `const task = await loadKernStream(source)`, then `task.run(input, outputLimit)`. In Node the source can be the bytes from `readFile`. The SDK accepts a Uint8Array input and defaults to 64 MiB of output space. Each region has a 512 MiB ceiling. A task status from 1 to 255 or a trap discards the output. A trap returns status 2 with `fault: true`. Invalid host arguments, compilation, allocation and transport failures raise exceptions. A size limit cannot bound computation time. Use a worker and `close()` to cancel outstanding work.
 
+### Work with text and arrays
+
+Compile [the UTF-8 validator](../examples/utf8.kn) directly. It preserves incomplete code points between 64 KiB reads. The caller can test the exit status. The SDK discards the printed offset on failure, so tasks returning diagnostic bytes should encode the result in a successful reply.
+
+```sh
+./kern build examples/utf8.kn --target wasm32 --io --stream -o build/text.wasm
+./kern build examples/utf8.kn --target wasm32 --io --stream --simd -o build/text-vector.wasm
+```
+
+```js
+import { loadKernStream } from './kern.mjs'
+const text = await loadKernStream({ scalar: './text.wasm', simd: './text-vector.wasm' })
+const good = text.run(new TextEncoder().encode('Δ'), 32)
+const bad = text.run(Uint8Array.of(0xc0, 0xaf), 32)
+console.log(good.status, bad.status) // 0 1
+```
+
+The compiler includes only the helpers a task calls. Every operation validates the entire slice before accessing bytes. See the [task reference](tasks.md) for exact syntax and error rules.
+
+| Operation | Stream support |
+| --- | --- |
+| `findbyte`, `rfindbyte`, `countbyte` | First, last or count of one byte. Optional SIMD. |
+| `cmpbytes`, `sadbytes` | Lexicographic comparison or summed absolute differences. Optional SIMD. |
+| `utf8` | Absolute end of the valid prefix. Optional SIMD for ASCII blocks. |
+| `wrap_sum64` | Modular little-endian sum. Optional SIMD. |
+| `findbytes`, `copybytes` | Pattern search and overlap-safe copying. |
+| `parse64`, `sum64` | Checked decimal parsing and signed reduction. `try let` handles format and overflow errors. Invalid slices trap. |
+| `putnum`, `number`, `byte` | Format into a buffer or write decimal numbers and bytes to descriptor 1. |
+
+Stream `--simd` requires at least one vector operation. An unsupported request fails with E08. Vector loads support unaligned inputs and scalar tails handle the final bytes. The [counter](../bench/web/count.kn) uses the same source for both variants. The [helper definitions](../tools/wasm_ops.py) compile to a checked-in include, so ordinary builds need no external Wasm tools. Run `python3 tools/wasm_ops.py --check` with WABT to reproduce it.
+
+Run `make wasm-proofs` with Lean to check the bounded division and [byte count arithmetic](../proofs/WasmCount.lean). The latter covers the zero-byte marker, carry bound, SIMD chunk sizes, modular lane counts, widening and final count range. The correspondence between the model and the emitted instructions still requires testing.
+
 ### Stream ABI
 
 `--io --stream` emits a [single-use transaction](../src/wasm_stream.s). Use the SDK for isolation. A raw host owns all bytes and can see partial writes, even after failure.
@@ -186,7 +219,7 @@ The [binary emitter](../src/wasm.s) shares Kern’s parser, ownership checks, ar
 The [stack scheduler](../src/wasm_stack.s) removes unnecessary temporaries in short straight-line functions. Calls, control flow, monitors and potentially trapping operations retain their original order. For division by a positive literal, the compiler can replace division with multiplication and a logical shift when the input bounds prove the product fits and the quotient is exact. Run `lean proofs/WasmDivision.lean` to check [the arithmetic rule](../proofs/WasmDivision.lean) and the example for division by 768. This proof assumes the compiler supplies correct bounds and emits the stated operations.
 
 - Pure i64 arithmetic, bitwise functions, signed division and remainder, Boolean short-circuiting, helpers, enums, matches, watches, folds, arrays, lists, tables, queries and geometry work within the existing [language limits](language.md).
-- E08 rejects machine code, `keep` and native-only flags. Task streams and pure functions have separate interfaces. Only pure builds accept `--batch`, `--simd` and proof specifications. Browser APIs live in host code. This target has no WASI runtime, direct DOM bindings or browser-hosted compiler.
+- E08 rejects machine code, `keep` and native-only flags. Task streams and pure functions have separate interfaces. Only pure builds accept `--batch` and proof specifications. Browser APIs live in host code. This target has no WASI runtime, direct DOM bindings or browser-hosted compiler.
 - Proofs cover the stated source properties. The emitter, batch loops, JavaScript and browser remain trusted. Wasm validation, byte comparisons and differential tests check implementations. They do not constitute a proof of compiler correctness. Native ELF audit and CRC claims do not apply to a Wasm file.
 - Use `make wasm-test` with Node and the solver. `KERN_WABT=1 make wasm-test` also checks output with WABT. With WABT and Chromium installed, run `uv run --no-project --with playwright make wasm-browser`. Set `KERN_WEB_ENGINES=chromium,firefox,webkit` with all three installed. Tests exercise real browser APIs without a server.
 - Run `tsc --strict --noEmit --target es2022 --module nodenext tests/wasm_types.mts` to check the TypeScript example and `python3 bench/web/report.py` to validate the published sample tables.

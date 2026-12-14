@@ -1,0 +1,52 @@
+import Std
+
+/- Arithmetic obligations for the countbyte templates in tools/wasm_ops.py.
+   The compiler and engines still have to preserve the loads, comparison
+   masks, lane order and the connection between loops and slice bounds. -/
+namespace WasmCount
+
+/- One byte in the scalar word. The masked add cannot carry into its
+    neighbor. The high bit of the result marks a nonzero XOR byte. -/
+theorem marker (x : BitVec 8) :
+    ((x &&& 127) + 127 ||| x) &&& 128 = (if x = 0 then 0 else 128) := by
+  bv_decide
+
+theorem noCarry (x : BitVec 8) :
+    (x &&& 127).toNat + 127 < 256 := by
+  have : x &&& 127 ≤ (127 : BitVec 8) := by bv_decide
+  have bound : (x &&& 127).toNat ≤ 127 := this
+  omega
+
+/- Round the remaining bytes down to 128-byte iterations. -/
+def chunk (left : Nat) := if left ≥ 3968 then 3968 else left / 128 * 128
+
+theorem bounds (left : Nat) (large : 256 ≤ left) :
+    0 < chunk left ∧ chunk left ≤ left ∧ chunk left % 128 = 0 ∧
+    chunk left / 16 ≤ 248 := by
+  unfold chunk
+  split <;> omega
+
+/- An equal byte adds 255. Four independent lane totals are combined
+    modulo 256 and negated before unsigned widening. -/
+def lane (n : Nat) := (255 * n) % 256
+
+theorem exactLane (a b c d vectors : Nat)
+    (matchesBound : a + b + c + d ≤ vectors) (limit : vectors ≤ 248) :
+    (256 - (((lane a + lane b) % 256 + (lane c + lane d) % 256) % 256)) % 256 =
+      a + b + c + d := by
+  unfold lane
+  omega
+
+theorem laneWidths (x y z w : Nat)
+    (hx : x ≤ 248) (hy : y ≤ 248) (hz : z ≤ 248) (hw : w ≤ 248) :
+    x + y < 2^16 ∧ z + w < 2^16 ∧ x + y + (z + w) < 2^32 := by
+  omega
+
+theorem totalFits (hits consumed added size : Nat)
+    (prior : hits ≤ consumed) (current : added ≤ size)
+    (capacity : consumed + size ≤ 512 * 1024 * 1024) :
+    (hits + added) % 2^32 = hits + added := by
+  apply Nat.mod_eq_of_lt
+  omega
+
+end WasmCount

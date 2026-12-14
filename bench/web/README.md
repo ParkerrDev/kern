@@ -21,6 +21,17 @@ The checked demo module fell from **582 to 517 bytes**. It computes a 960 × 400
 
 The renderer reserves 195,536,016 bytes of address space for its buffers and tables before input and output. Resident memory was not measured. The monitor flagged CPU pressure and both CPU and GPU throttling during the run. A separate [pilot on CPU 27](paint-pilot.json) checked the same outputs without host monitoring. Both runs used low scheduling priority. The table reports the monitored run on CPU 8. No peer implementation ran this application. The six-language frame comparison below measures a separate shader.
 
+## Counting bytes
+
+Kern SIMD had the lowest observed median in five of eight cases. It tied in Firefox on 4,093 bytes and trailed the wide C and C++ implementations on both WebKit inputs. A 0.01 ms gap in Node on the shorter buffer is too small to call a win. The rerun still recorded CPU and I/O pressure, rising throttle counters and one 1,818 ms WebKit sample for the plain AssemblyScript implementation.
+
+[Kern](count.kn), [C and C++](count.c), [Rust](../rust/src/lib.rs), [Zig](count.zig) and [AssemblyScript](count.ts) count a selected byte in the same unaligned input. The tables report median **milliseconds per block**. Lower is faster. Each block scans either 4,093 bytes 65,536 times or 1 MiB 256 times. These are repeated reads of resident memory. The clock includes the JavaScript calls and storing their results. It excludes loading, copying the input, building, allocating memory and verifying the answers.
+
+- [The build](count.py) isolates each compiled function in a common memory layout with an i32 entry point. Kern retains its slice and key checks and converts the arguments to i64. The Kern stream entry is tested separately with newline as the key. Driver sizes include the entry point. They do not describe complete application downloads.
+- Plain language names use ordinary source, with autovectorization enabled for C, C++, Rust and Zig. The vector column shows whether vector instructions occur in the measured body. SIMD rows use explicit vector operations. C and C++ also run a wide variant with Kern's strategy of batching at most 248 vectors before widening the lane totals. Rust uses a safe slice iterator. There is no hand-tuned Rust SIMD result in this comparison.
+- [The runner](count.js) checks originals and isolated functions against independent histograms, including empty, partial, full and all-matching buffers. It varies the key, shuffles each block, keeps 15 rounds after three warmups and verifies every timed result. Each runtime makes 15,405,274 checks, including 9,946 before timing.
+- After the [first run](count-first.json) on CPU 8, Kern began combining adjacent vector loads in pairs. A [repeat with the new code](count-contention.json) saw heavy contention on CPU 8. One Node sample took over 11 seconds. The tables use [a complete rerun on CPU 10](count.json) with identical binaries, engines and order. All three records retain every measured sample. This is a tuning study on one laptop. Background activity, throttling and coarse browser timers limit the conclusions. Identical driver bytes count as a tie.
+
 ## Build and startup protocol
 
 [The Linux build study](cost.py) extracts the shader and its dependencies from the same sources used for the scalar comparison. Each toolchain builds a standalone pixel function. The setup checks every original export and its common driver against 32,768 independent reference values. Each of [90 timed artifacts](cost.json) must then match its verified module by SHA-256. The normalized pixel functions match the execution study. A first attempt using Clang’s default link path changed the generated function, so the recorded run uses the same explicit wasm-ld link as the scalar study.
@@ -146,6 +157,42 @@ The renderer uses 64,412 bytes (19,893 bytes gzipped). Both programs together pa
 | Firefox 162.0 | 31.00 | 91.00 | 144.00 | 63.00 | 209.00 |
 | WebKit 27.2 | 33.00 | 91.00 | 136.00 | 62.00 | 153.00 |
 
+## Byte count in milliseconds per block at 4,093 bytes per call
+
+| Implementation | Vector | Driver bytes | Node | Chromium | Firefox | WebKit |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Kern | no | 422 | 17.82 | 17.80 | 21.00 | 22.00 |
+| Kern SIMD | yes | 483 | 3.24 | 3.30 | 4.00 | 8.00 |
+| C | yes | 319 | 32.02 | 25.40 | 28.00 | 31.00 |
+| C SIMD | yes | 480 | 5.83 | 5.90 | 6.00 | 9.00 |
+| C wide | yes | 769 | 3.28 | 3.40 | 4.00 | 7.00 |
+| C++ | yes | 319 | 32.45 | 25.40 | 28.00 | 32.00 |
+| C++ SIMD | yes | 480 | 5.87 | 6.00 | 6.00 | 9.00 |
+| C++ wide | yes | 769 | 3.25 | 3.40 | 4.00 | 7.00 |
+| Rust | yes | 331 | 31.92 | 25.50 | 28.00 | 37.00 |
+| Zig | yes | 333 | 49.06 | 41.90 | 27.00 | 31.00 |
+| Zig SIMD | yes | 526 | 5.83 | 5.90 | 6.00 | 9.00 |
+| AssemblyScript | no | 109 | 112.60 | 112.10 | 116.00 | 125.00 |
+| AssemblyScript SIMD | yes | 162 | 6.93 | 7.20 | 7.00 | 12.00 |
+
+## Byte count in milliseconds per block at 1,048,576 bytes per call
+
+| Implementation | Vector | Driver bytes | Node | Chromium | Firefox | WebKit |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Kern | no | 422 | 17.64 | 17.40 | 23.00 | 19.00 |
+| Kern SIMD | yes | 483 | 2.52 | 2.50 | 3.00 | 4.00 |
+| C | yes | 319 | 31.58 | 25.00 | 29.00 | 26.00 |
+| C SIMD | yes | 480 | 5.22 | 5.00 | 5.00 | 6.00 |
+| C wide | yes | 769 | 2.89 | 2.80 | 4.00 | 3.00 |
+| C++ | yes | 319 | 31.72 | 24.70 | 28.00 | 26.00 |
+| C++ SIMD | yes | 480 | 5.41 | 5.00 | 6.00 | 5.00 |
+| C++ wide | yes | 769 | 2.96 | 2.80 | 4.00 | 3.00 |
+| Rust | yes | 331 | 31.86 | 24.70 | 29.00 | 35.00 |
+| Zig | yes | 333 | 49.15 | 41.90 | 28.00 | 26.00 |
+| Zig SIMD | yes | 526 | 5.27 | 5.10 | 6.00 | 6.00 |
+| AssemblyScript | no | 109 | 115.20 | 112.40 | 122.00 | 118.00 |
+| AssemblyScript SIMD | yes | 162 | 6.69 | 6.20 | 7.00 | 9.00 |
+
 <!-- end web results -->
 
 ## A size limit you can reproduce
@@ -179,11 +226,12 @@ The recorded host was an Intel Core i9-14900HX running Linux x86-64, with the wo
 
 ## Reproduce
 
-Use the root of the repository with Node, Clang, LLD, LLVM tools, WABT and Rust with the `wasm32-unknown-unknown` standard library. Put Zig and AssemblyScript’s `asc` on PATH to include them. Missing optional languages are recorded in `missing`. A failing installed compiler aborts the comparison. The published run included both optional languages.
+Use the root of the repository with Node, Clang, LLD, LLVM tools, WABT and Rust with the `wasm32-unknown-unknown` standard library. Put Zig and AssemblyScript’s `asc` on PATH. The byte count comparison requires all six languages. The scalar suite records any missing optional languages in `missing`. A failing installed compiler aborts the comparison.
 
 ```sh
 make solver kern
 KERN_WABT=1 make wasm-bench
+python3 bench/web/count.py --engines node chromium firefox webkit
 python3 bench/web/frames.py --modules build/web-bench/modules.json
 python3 bench/web/paint.py --engines node chromium firefox webkit
 node bench/web/batch.mjs > build/web-bench/batch.json

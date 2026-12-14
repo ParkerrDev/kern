@@ -899,8 +899,26 @@ t_try_builtin:
     je 4f
     cmp r12,T_WRITE
     je 4f
+    cmp r12,T_NUMBER
+    je 4f
+    cmp r12,T_BYTE
+    je 4f
+    cmp r12,T_PUTNUM
+    je 4f
+    cmp r12,T_UTF8
+    je 4f
+    cmp r12,T_SADBYTES
+    je 4f
+    cmp r12,T_PARSE64
+    je 4f
     cmp r12,T_COPYBYTES
-    jne stream_policy
+    jb stream_policy
+    cmp r12,T_FINDBYTES
+    jbe 4f
+    cmp r12,T_CMPBYTES
+    jb stream_policy
+    cmp r12,T_WRAP_SUM64
+    ja stream_policy
 4:
     cmp r12,T_SPAWN
     jb .Ltb_classic

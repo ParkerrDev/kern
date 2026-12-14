@@ -30,9 +30,13 @@ w_bodies: .skip IMAGE_LIMIT
 wasm_profile:
     cmp qword ptr [w_simd],0
     je 3f
+    cmp qword ptr [wasm_target],0
+    je w_simd_usage
+    cmp qword ptr [stream_mode],0
+    jne 1f
     cmp qword ptr [w_batch],1
     jne w_simd_usage
-    cmp qword ptr [mode],2
+1:  cmp qword ptr [mode],2
     je w_simd_usage
     mov rax,[show_assumptions]
     or rax,[symbols_base]
@@ -710,6 +714,8 @@ w_code:
     mov ebx,offset w_meta
 1:  w_open
     mov eax,[rbx+12]
+    cmp eax,-1                    # library bodies include their local groups
+    je 3f
     test eax,eax
     jz 2f
     wb 1

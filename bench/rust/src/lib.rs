@@ -31,6 +31,12 @@ pub extern "C" fn mask(a: i64, b: i64, m: i64) -> i64 {
     (a & m) | (b & !m)
 }
 
+/// Count one byte in a bounded input slice.
+#[must_use]
+pub fn bytecount(data: &[u8], key: u8) -> usize {
+    data.iter().map(|&byte| usize::from(byte == key)).sum()
+}
+
 // Coordinates are clamped before subtraction. The largest squared
 // distance is 2 * 1023 * 1023. All operations fit even in i32.
 fn distance(x: i64, y: i64) -> i64 {

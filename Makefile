@@ -3,6 +3,8 @@ all: kern
 
 COMPILER_SOURCES := $(wildcard src/*.s) src/crc.inc native/task/runtime.s native/task/float-x86_64.s native/task/workers-x86_64.s native/task/pool-x86_64.s native/task/io-x86_64.s native/task/fs-x86_64.s native/task/proc-x86_64.s native/task/files-x86_64.s native/task/json-x86_64.s native/aarch64/ops.inc
 
+COMPILER_SOURCES += src/wasm_ops.inc
+
 kern: $(COMPILER_SOURCES)
 	mkdir -p build
 	as --64 -g src/kern.s -o build/kern.o
@@ -22,6 +24,7 @@ wasm: kern
 wasm-test: kern
 	node tests/wasm.mjs
 	node tests/wasm_stream.mjs
+	@if test -n "$$KERN_WABT"; then python3 tools/wasm_ops.py --check; fi
 
 wasm-paint: kern
 	python3 -B -m rune.paint.build --target wasm32 -o build/paint.wasm
@@ -35,6 +38,15 @@ wasm-browser: wasm-test
 wasm-bench: wasm-test
 	python3 bench/web/bench.py
 	python3 bench/web/paint.py
+
+.PHONY: wasm-count
+wasm-count: kern
+	python3 bench/web/count.py
+
+.PHONY: wasm-proofs
+wasm-proofs:
+	lean -j1 -DwarningAsError=true proofs/WasmDivision.lean
+	lean -j1 -DwarningAsError=true proofs/WasmCount.lean
 
 .PHONY: test proofs verify bench seal authenticate pq-test
 test: kern

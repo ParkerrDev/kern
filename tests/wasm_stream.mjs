@@ -16,10 +16,10 @@ function command(tool, args, status = 0, input) {
   return run
 }
 
-async function build(source) {
+async function build(source, extra=[]) {
   writeFileSync(file, source+'\n')
-  command('./kern',['check', ...flags])
-  command('./kern',['build', ...flags,'-o',binary])
+  command('./kern',['check', ...flags,...extra])
+  command('./kern',['build', ...flags,...extra,'-o',binary])
   const bytes = readFileSync(binary)
   assert.ok(WebAssembly.validate(bytes),source)
   if (process.env.KERN_WABT) command('wasm-validate',[binary])
@@ -93,7 +93,7 @@ async function io() {
   for (const flag of ['--batch','--simd','--opt','--net','--parallel','--raw','--workers','--spawn','--files']) {
     reject(copy,[flag])
   }
-  for (const stmt of ['say("oops");','close(0);','number(1,42);','byte(1,2);','fail("x");']) {
+  for (const stmt of ['say("oops");','close(0);','fail("x");']) {
     reject(`task { proc main(){ ${stmt} return 0; } }`)
   }
   reject('task {proc main(){return argc();}}')
@@ -243,12 +243,129 @@ async function floats() {
   await scalar('to_bits(f64(f32(42)))',0x4045000000000000n)
 }
 
+const encode = text => new TextEncoder().encode(text)
+
+async function compareRuns(source, rows, vector=false) {
+  const variants = [await build(source)]
+  if (vector) variants.push(await build(source,['--simd']))
+  const exe = dir+'/task'
+  command('./kern',['build',file,'--io','-o',exe])
+  for (const [bytes, answer, status=0] of rows) {
+    const want = typeof answer === 'string' ? encode(answer) : answer
+    const native = command(exe,[],status,bytes)
+    if (status===0) assert.deepEqual(new Uint8Array(native.stdout),want)
+    for (const task of variants) {
+      const actual = task.run(bytes,1024)
+      assert.deepEqual(actual,{status, fault:status===2, output:want})
+      comparisons++
+    }
+  }
+}
+
+async function scans() {
+  const code = `task {
+    buf data[8192];
+    proc main(){
+      let n=read(0,data,0,len(data));
+      let m=n-5;
+      let key=data[0];
+      number(1,findbyte(data,1,m,key));byte(1,10);
+      number(1,rfindbyte(data,1,m,key));byte(1,10);
+      number(1,countbyte(data,1,m,key));byte(1,10);
+      number(1,countbyte(data,1,m,255));byte(1,10);
+      number(1,findbytes(data,1,m,data,n-4,4));byte(1,10);
+      number(1,cmpbytes(data,1,data,4,m));byte(1,10);
+      number(1,sadbytes(data,1,data,4,m));byte(1,10);
+      number(1,wrap_sum64(data,1,m-m%8));byte(1,10);
+      return 0;
+    }
+  }`
+  const rows = []
+  for (const n of [...Array.from({length:69},(_,i)=>i),127,128,129,255,256,257,513,
+                   2047,2048,2049,3967,3968,3969,4095,4096,4097,7936,8187]) {
+    for (const k of [0,1,2,3]) {
+      const data = Buffer.alloc(n+5, k===2 ? 255 : 0)
+      if (k===1) data[0]=255
+      if (k===3) {
+        for (let i=0;i<data.length;i++) data[i]=(i*i*39+i*17+n)&255
+        data[0]=data[Math.floor(n/2)+1]
+        if (n>=4) data.copy(data,n+1,1,5)
+      }
+      const a=data.subarray(1,n+1), b=data.subarray(4,n+4)
+      const off = idx => idx<0 ? n+1 : idx+1
+      let sum=0n, sad=0
+      for (let i=0;i+8<=n;i+=8) sum+=a.readBigUInt64LE(i)
+      for (let i=0;i<n;i++) sad+=Math.abs(a[i]-b[i])
+      const expected=[off(a.indexOf(data[0])),off(a.lastIndexOf(data[0])),
+        a.filter(x=>x===data[0]).length,a.filter(x=>x===255).length,
+        off(a.indexOf(data.subarray(n+1))),Math.sign(a.compare(b)),sad,BigInt.asUintN(64,sum)]
+      rows.push([data,expected.join('\n')+'\n'])
+    }
+  }
+  await compareRuns(code,rows,true)
+  for (const expr of ['findbyte(b,8,0,256)','rfindbyte(b,-1,1,0)','countbyte(b,0,0,-1)',
+      'findbytes(b,1,0,b,9,0)','cmpbytes(b,1,b,2,7)','sadbytes(b,0,b,0,-1)',
+      'utf8(b,8,1)','sum64(b,1,8)','wrap_sum64(b,0,7)','parse64(b,8,1)','putnum(b,7,-1)']) {
+    const bad=await build(`task {buf b[8];proc main(){number(1,${expr});return 0;}}`)
+    assert.deepEqual(bad.run(blank,128),{status:2,fault:true,output:blank},expr)
+  }
+}
+
+async function textOps() {
+  const prefix = `task {buf b[256];proc main(){
+    let n=read(0,b,1,255);
+    number(1,utf8(b,1,n));return 0;
+  }}`
+  const rows=[]
+  for (const len of [0,1,14,15,16,17,31,32,63,64]) {
+    for (const hex of ['80','c0af','c1bf','f5808080','eda080','e09f80','f08f8080','f4908080',
+        'ff','c2','c241','e0a0','e1b341','f090','f09080','f0908041']) {
+      const good = encode('a'.repeat(len)+'¢ࠀ퟿𐀀'+String.fromCodePoint(0x10ffff))
+      rows.push([Buffer.concat([good,Buffer.from(hex,'hex')]),String(good.length+1)])
+    }
+    rows.push([encode('A'.repeat(len)),String(len+1)])
+  }
+  await compareRuns(prefix,rows,true)
+  await compareRuns(readFileSync('examples/utf8.kn','utf8'),[
+    [encode('Kern'),blank],[encode('☆'),blank],[Uint8Array.of(255),blank,1],
+  ],true)
+  const decimal=`task {buf b[40];proc main(){
+    let n=read(0,b,0,40);
+    try let x=parse64(b,0,n) else {number(1,errno());return 0;}
+    let pos=putnum(b,0,x);
+    write(1,b,0,pos);byte(1,10);
+    let end=putnum(b,0,bitcast_u64(x));
+    write(1,b,0,end);return 0;
+  }}`
+  await compareRuns(decimal, ['0','-0','-75','-22','0000000000000000001',String(lo),String(hi),
+      '9223372036854775808','-9223372036854775809','999999999999999999x','00000000000000000000',
+      '','-','+4',' 0','00x','4.0','3\n'].map(s=>{
+    if (!/^-?[0-9]{1,19}$/.test(s)) return [encode(s),'22']
+    const x=BigInt(s)
+    return [encode(s),x<lo||x>hi ? '75' : `${x}\n${BigInt.asUintN(64,x)}`]
+  }))
+  const sum=`task {buf b[33];proc main(){
+    let n=read(0,b,1,32);
+    try let s=sum64(b,1,n) else {number(1,errno());return 0;}
+    number(1,s);return 0;
+  }}`
+  const words = (...v)=>new Uint8Array(BigInt64Array.from(v).buffer)
+  await compareRuns(sum,[[blank,'0'],[words(-75n),'-75'],[words(lo),String(lo)],
+    [words(hi,1n,-1n),'75'],[words(lo,-1n,1n),'75'],[words(hi,lo),'-1'],[encode('x'),blank,2]])
+  for (const stmt of ['byte(1,-1);','byte(1,256);','number(2,100);','number(1,-25);byte(1,0);']) {
+    const bad = await build(`task {proc main(){${stmt} return 0;}}`)
+    assert.deepEqual(bad.run(blank,3),{status:2,fault:true,output:blank})
+  }
+}
+
 try {
   await io()
   await arithmetic()
   await boundaries()
   await storage()
   await floats()
+  await scans()
+  await textOps()
   console.log(`${builds} stream modules, ${comparisons} native and reference comparisons passed`)
 } finally {
   rmSync(dir,{recursive:true,force:true})

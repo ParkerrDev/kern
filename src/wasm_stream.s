@@ -1,10 +1,14 @@
 # Standalone stream modules share the checked task parser. All procedure
 # parameters, slots and results are i64 words, including IEEE encodings.
-# Indices 0..2 are private read, write and copy helpers. Only the final
-# wrapper is callable. Globals 0..3 hold input/output cursors and quotas.
+# Indices 0..2 are private read, write and copy helpers. Only the stream
+# wrapper is exported. Globals 0..3 hold input/output cursors and quotas.
+# Global 4 is the input offset. Optional global 5 holds a signed operation's error.
 .bss
 ws_table_bytes: .quad 0
 ws_last_list: .quad 0
+ws_calls: .skip 36*8
+ws_vectors: .quad 0
+ws_errors: .quad 0
 .text
 .macro ws_begin arity,locals=0
     mov rax,[w_count]
@@ -93,9 +97,96 @@ w_stream_adapter:
     wb 0x10,1,0x1a
     ret
 3:  cmp eax,16
-    jne stream_policy
+    jne ws_reference
     wb 0x10,2,0x1a
     ret
+
+# Relocate calls once the last user procedure has an index. The fourth
+# LEB byte leaves room for a temporary 32-bit link into the staging area.
+ws_reference:
+    cmp eax,35
+    ja stream_policy
+    mov r8d,edx
+    wb 0x10,0,0,0,0
+    mov ecx,[ws_calls+rax*8]
+    mov [rdi-4],ecx
+    lea rcx,[rdi-4]
+    sub rcx,offset w_bodies
+    mov [ws_calls+rax*8],rcx
+    cmp eax,29                     # sum64
+    je 2f
+    cmp eax,31                     # parse64
+    je 2f
+    cmp eax,6
+    je 1f
+    cmp eax,7
+    je 1f
+    cmp eax,23
+    jne 3f
+1:  jmp w_drop
+2:  mov qword ptr [ws_errors],1
+    test r8d,r8d
+    jnz 3f
+    wb 0x23,5
+    ws_trap
+3:  ret
+
+# Helper bodies have all-i64 signatures but may use mixed local groups.
+# Each carries its encoded locals and final end instruction.
+.macro ws_library index,arity,vector
+    mov rbx,[ws_calls+8*\index]
+    test rbx,rbx
+    jz .Lnext_op\@
+    ws_begin \arity,-1
+    mov r8,[w_count]
+    lea r9,[w_bodies+rbx]
+.Lfix_op\@:
+    mov ebx,[r9]
+    mov rax,r8
+    .irp k,0,1,2
+        mov cl,al
+        or cl,128
+        mov [r9+\k],cl
+        shr rax,7
+    .endr
+    mov [r9+3],al
+    lea r9,[w_bodies+rbx]
+    test ebx,ebx
+    jnz .Lfix_op\@
+    mov qword ptr [ws_calls+8*\index],0
+    mov esi,offset ws_op_\index
+    mov ecx,ws_len_\index
+    .if \vector
+        cmp qword ptr [w_simd],0
+        je .Lemit_op\@
+        inc qword ptr [ws_vectors]
+        mov esi,offset ws_vec_\index
+        mov ecx,ws_vec_len_\index
+    .endif
+.Lemit_op\@:
+    call w_copy
+    inc qword ptr [w_count]
+    mov rax,[w_count]
+    shl rax,4
+    mov [w_meta+rax],rdi
+.Lnext_op\@:
+.endm
+
+ws_link:
+    .include "src/wasm_ops.inc"
+    xor eax,eax
+1:  cmp qword ptr [ws_calls+8*rax],0
+    jne stream_policy
+    inc eax
+    cmp eax,36
+    jb 1b
+    cmp qword ptr [w_simd],0
+    je 2f
+    cmp qword ptr [ws_vectors],0
+    je ws_no_vector
+2:  ret
+ws_no_vector:
+    error "E08 stream SIMD requires a vector byte operation or wrap_sum64"
 
 w_stream_finish:
     save
@@ -132,6 +223,7 @@ w_stream_finish:
     # A negative result is -status. A nonnegative result is byte count.
     wb 0x20,1,0x23,3,0x7d,0x42,0,0x20,2,0x7d,0x20,2,0x50,0x1b
     ws_end
+    call ws_link
     xor r13d,r13d
     mov r14,[w_count]
     mov edi,offset image
@@ -142,7 +234,9 @@ w_stream_finish:
     wb 5,6,1,1,1,0xff,0xff,1
     wb 6
     w_open
-    wb 5
+    mov rax,[ws_errors]
+    add eax,5
+    call w_byte
     .rept 4
         wb 0x7e,1,0x42,0,0x0b
     .endr
@@ -151,6 +245,10 @@ w_stream_finish:
     add rax,[ws_table_bytes]
     call w_signed
     call w_end
+    cmp qword ptr [ws_errors],0
+    je 1f
+    wb 0x7f,1,0x41,0,0x0b
+1:
     w_close
     wb 7
     w_open
@@ -254,9 +352,15 @@ w_task_repeat:
     wb 0x0c,0,0x0b,0x0b
     ret
 w_task_catch:
+    cmp r12,T_SUM64
+    je 1f
+    cmp r12,T_PARSE64
+    je 1f
     mov rax,r14
     call w_load
     wb 0x42,0,0x53,0x04,0x40
+    ret
+1:  wb 0x23,5,0x04,0x40
     ret
 w_task_short:
     cmp r14d,1

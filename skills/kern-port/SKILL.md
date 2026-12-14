@@ -25,6 +25,7 @@ Keep the original runnable until its replacement passes the same checks. Make th
 | Protocol or state machine | Enum, exhaustive `match` and transition helpers, as in `examples/shipment.kn` | State and effects after every action, including rejected transitions |
 | Static data | Native `list` or `table`, as in `examples/prices.kn` and `examples/rates.kn` | Column alignment, duplicates, missing keys and bounds |
 | Files, bytes or CLI | Checked helpers followed by a bounded `task` with `--io` | Exact bytes on both streams, exit code, partial I/O and filesystem changes |
+| Browser or worker | [WebAssembly](../../docs/web.md) with `--target wasm32` for pure functions or `--target wasm32 --io --stream` for byte processing | Replay native fixtures, compare output hashes and failure statuses, test operation budgets and cancellation, measure worker transfer separately |
 | Existing desktop application | A pure `--spec FILE --module` entry, audited KPM1 module and target bridge | Calling convention, valid state, host callbacks, timing and visible results |
 
 Preserve the old language's division, remainder, overflow, encoding and error rules explicitly. Kern checks signed i64 arithmetic and truncates division toward zero. See `examples/odd.kn` for expressing intentional wraparound using in-range operations. Never silently narrow a domain or replace an error with a valid result. For larger data, recursion, foreign objects or asynchronous work, keep an adapter or implement a measured bounded equivalent and document the limit.

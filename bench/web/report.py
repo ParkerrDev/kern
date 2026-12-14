@@ -84,6 +84,72 @@ def costs(identities):
             table(["Language", "Median µs", "Range µs", "Exported memory bytes"], cold_rows)]
 
 
+def count_trial(file, rebuilt):
+    data = read(file)
+    labels = ("Kern", "Kern SIMD", "C", "C SIMD", "C wide", "C++", "C++ SIMD", "C++ wide",
+              "Rust", "Zig", "Zig SIMD", "AssemblyScript", "AssemblyScript SIMD")
+    passes = {"4093": 65536, "1048576": 256}
+    require_keys(data["engines"], RUNTIMES)
+    require_keys(data["modules"], labels)
+    for engine, trial in data["engines"].items():
+        if (trial["rounds"], trial["validationChecks"], trial["passes"]) != (15, 9946, passes):
+            raise ValueError(f"Incomplete byte count protocol in {engine}")
+        if trial["checks"] != 9946 + 18 * len(labels) * sum(passes.values()):
+            raise ValueError(f"Wrong number of byte count checks in {engine}")
+        require_keys(trial["samples"], passes)
+        require_keys(trial["order"], passes)
+        for size, rows in trial["samples"].items():
+            order = trial["order"][size]
+            if len(order) != 15 or any(sorted(block) != sorted(labels) for block in order):
+                raise ValueError(f"Missing byte count implementation in {engine}")
+            require_keys(rows, labels)
+            for name, values in rows.items():
+                module = data["modules"][name]
+                path = OUT / "count" / f"{name}.driver.wasm" if rebuilt else None
+                check(dict(module, ms=values), 15, path)
+                if rebuilt:
+                    original = name if name.startswith("Kern") else name.split()[0]
+                    binary = (OUT / "count" / f"{original}.wasm").read_bytes()
+                    if hashlib.sha256(binary).hexdigest() != module["original_sha256"]:
+                        raise ValueError(f"Changed {name} source module")
+    return labels, data
+
+
+def counts(rebuilt):
+    labels, final = count_trial("count.json", rebuilt)
+    _, first = count_trial("count-first.json", False)
+    _, busy = count_trial("count-contention.json", False)
+    for field in ("modules", "versions", "system", "machine"):
+        if busy[field] != final[field]:
+            raise ValueError(f"Byte counter repeat changed {field}")
+    for key in RUNTIMES:
+        if any(other["engines"][key]["version"] != final["engines"][key]["version"]
+               for other in (busy, first)):
+            raise ValueError(f"Different {key} versions across byte count runs")
+        if busy["engines"][key]["order"] != final["engines"][key]["order"]:
+            raise ValueError(f"Different run order in {key}")
+    if first["versions"] != final["versions"]:
+        raise ValueError("Different compilers between byte counter runs")
+    for label in labels:
+        if label != "Kern SIMD" and first["modules"][label] != final["modules"][label]:
+            raise ValueError(f"The {label} byte counter changed between runs")
+    sections = []
+    if first["modules"]["Kern SIMD"] == final["modules"]["Kern SIMD"]:
+        raise ValueError("Expected to test two different SIMD implementations")
+    for size in ("4093", "1048576"):
+        rows = []
+        for label in labels:
+            module = final["modules"][label]
+            row = [label, "yes" if module["vector"] else "no", module["bytes"]]
+            for key in RUNTIMES:
+                samples = final["engines"][key]["samples"][size][label]
+                row.append(f"{median(samples):.2f}")
+            rows.append(row)
+        sections += [f"## Byte count in milliseconds per block at {int(size):,} bytes per call",
+                     table(["Implementation", "Vector", "Driver bytes", *RUNTIMES.values()], rows)]
+    return sections
+
+
 def paint(rebuilt):
     data = read("paint.json")
     require_keys(data["modules"], ("paint", "linear"))
@@ -184,7 +250,7 @@ def render(rebuilt):
                         "## Scalar time in milliseconds per block", *times,
                         f"## Kern batch time in milliseconds on Node {batch['runtime']}",
                         table(["Task", "Scalar", "SIMD", "Scalar bytes", "SIMD bytes"], simd),
-                        *paint(rebuilt), END])
+                        *paint(rebuilt), *counts(rebuilt), END])
 
 
 if __name__ == "__main__":
@@ -202,4 +268,4 @@ if __name__ == "__main__":
     elif expected != raw:
         raise SystemExit("Results changed. Review them and run python3 bench/web/report.py --write")
     print("Verified 4 runtimes, 6 languages, 7 scalar tasks, 1 shared renderer, 4 SIMD pairs, "
-          "90 builds, 186 first calls and 2240 Kern stream checks")
+          "90 builds, 186 first calls, 2240 stream checks and three 13-implementation byte count runs")

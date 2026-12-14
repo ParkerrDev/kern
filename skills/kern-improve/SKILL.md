@@ -66,6 +66,7 @@ grep -q '"code":"E34"' "$d/solver"
 | Contracts or proof search | `src/challenge.s`, `src/verify.s`, `src/order.s` | `make spec-test order-test` and the matching Lean proof |
 | Data declarations | `src/lists.s`, `src/tables.s`, `src/queries.s` when present, `forms/` | `make list-test table-test` |
 | Task runtime | `src/task.s`, `native/task/` | `make task-test` and relevant utility tests |
+| WebAssembly | `src/wasm.s`, `tools/wasm_ops.py`, `docs/web/` | `KERN_WABT=1 make wasm-test wasm-proofs`, `make wasm-browser` and [measured workloads](../../bench/web) |
 | Instructions, targets or hosts | `$kern-support-my-hardware`, `native/` | `make raw-ports-test cross-test desktop-test` as applicable |
 | Application integration | `$kern-port`, `rune/` | `make rune-test` and the downstream suite |
 
