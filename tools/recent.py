@@ -38,14 +38,14 @@ def proofs():
 
 def renderer():
     peers = ("C", "C++", "Rust", "Zig", "AssemblyScript")
-    rivals = (*peers, *("Span " + name for name in peers))
+    rivals = tuple(prefix + name for prefix in ("", "Quotient ", "Span ") for name in peers)
     # Pin the timed artifact so updating the live SDK cannot relabel old measurements.
-    digest = "28a809957787bace1aaa54d2d4502c4a4152316306d6d3afda0ce1561345c287"
+    digest = "60b2d0252f9582c48e7cda5d2adc6e79b9297808f47e2bf95f419c8c24a914dc"
     results, risks = [], set()
     sizes = {"scene": (960, 400), "odd": (1535, 250), "wide": (2400, 160), "panorama": (48000, 8)}
     modules = None
     for shape, size in sizes.items():
-        runs = [json.loads(Path(f"bench/web/quotients-{shape}-{order}.json").read_bytes())
+        runs = [json.loads(Path(f"bench/web/lanes-{shape}-{order}.json").read_bytes())
                 for order in ("forward", "reverse")]
         if modules is None:
             modules = runs[0]["modules"]
@@ -54,7 +54,7 @@ def renderer():
             if run["reverse"] != bool(reverse) or run["modules"] != modules:
                 raise ValueError(f"Unpaired {shape} renderer trials")
             if run["modules"]["Kern SIMD"]["sha256"] != digest:
-                raise ValueError("The timed renderer differs from build 7f138ba")
+                raise ValueError("The timed renderer differs from the paired lane study")
         for engine in ("node", "chromium", "firefox", "webkit"):
             pair = [run["engines"][engine] for run in runs]
             dimensions = {(r["width"], r["height"], r["passes"]) for r in pair}
@@ -62,7 +62,7 @@ def renderer():
             if (width, height) != size or passes != (600 if shape == "panorama" else 120):
                 raise ValueError(f"Unexpected frame setup for {shape} on {engine}")
             times = {}
-            for name in ("Kern SIMD", "70e2a38", *rivals):
+            for name in ("Kern SIMD", "7f138ba", *rivals):
                 blocks = [r["samples"][name] for r in pair]
                 if any(len(block) != 11 for block in blocks):
                     raise ValueError(f"Incomplete {shape} sample for {engine} and {name}")
@@ -72,8 +72,8 @@ def renderer():
             results.append(dict(width=width, height=height, engine=engine, passes=passes,
                                 median_ms=times, best_peers=[n for n in rivals if times[n] == best],
                                 result="lower" if kern < best else "higher" if kern > best else "tied"))
-    return dict(revision="7f138ba73cdc53751e71ff4cb99920560d285b03", sha256=digest,
-                bytes=modules["Kern SIMD"]["bytes"], previous_bytes=modules["70e2a38"]["bytes"],
+    return dict(revision="15bc956a33ecf7ceb48692606da6fd8992b9caea", sha256=digest,
+                bytes=modules["Kern SIMD"]["bytes"], previous_bytes=modules["7f138ba"]["bytes"],
                 risks=sorted(risks), cases=results)
 
 
@@ -154,7 +154,7 @@ def kern_tables(data):
     yield "# Original, first round, fixed third round, recursive third round.\n"
     yield block("searches", "transfer confirmation proved",
                 ((r["transfer"], r["confirmation"], sum(r.values())) for r in data["proofs"].values()))
-    yield "\n# Build 7f138ba. Median ns per frame rounded after pooling both orders.\n"
+    yield f'\n# Build {web["revision"][:7]}. Median ns per frame rounded after pooling both orders.\n'
     yield "# Engine 0 Node, 1 Chromium, 2 Firefox, 3 WebKit. Peer is the lowest competing median.\n"
     yield block("frames", "width height engine kern_ns peer_ns",
                 ((r["width"], r["height"], engines.index(r["engine"]),
@@ -210,9 +210,10 @@ def render(data):
     engines = {"node": "Node", "chromium": "Chromium", "firefox": "Firefox", "webkit": "WebKit"}
     for case in cases[:4]:
         values = case["median_ms"]
-        peer = case["best_peers"][0]
+        peers = case["best_peers"]
+        peer = peers[0] if len(peers) == 1 else f"{len(peers)} tied"
         times.append(f'              <tr><th scope="row">{engines[case["engine"]]}</th>'
-                     f'<td>{values["Kern SIMD"]:.4f}</td><td>{values[peer]:.4f}</td><td>{peer}</td></tr>')
+                     f'<td>{values["Kern SIMD"]:.4f}</td><td>{values[peers[0]]:.4f}</td><td>{peer}</td></tr>')
     comparisons = []
     for key, task in (("scan", "Find"), ("compare", "Compare")):
         for name, peer in (("libc", "glibc"), ("Previous", "Earlier Kern")):
@@ -236,7 +237,8 @@ def render(data):
         chart="\n".join(chart), times="\n".join(times), comparisons="\n".join(comparisons),
         fields="\n".join(fields),
         lower=sum(c["result"] == "lower" for c in cases), higher=sum(c["result"] == "higher" for c in cases),
-        byte_count=f'{web["bytes"]:,}', added=web["bytes"] - web["previous_bytes"],
+        build=web["revision"][:7], tied=sum(c["result"] == "tied" for c in cases),
+        byte_count=f'{web["bytes"]:,}', saved=web["previous_bytes"] - web["bytes"],
         traces=data["rune"]["traces"], events=f'{data["rune"]["events"]:,}',
         layouts=data["rune"]["layouts_per_profile"], keys=f'{data["rune"]["transitions_per_profile"]:,}',
         decimal=f'{data["rune"]["todo_o200k_base"]["decimal"]:,}',

@@ -816,9 +816,15 @@ class Pilot(unittest.TestCase):
 
     def test_renderer_matches_published_report(self):
         results = json.loads(Path("docs/recent.json").read_bytes())["renderer"]
-        report = Path("bench/web/README.md").read_text().split("## Cached quotient results\n")[1]
+        report = Path("bench/web/README.md").read_text().split("## Paired lane results\n")[1]
         table = [r.strip("| ").split(" | ") for r in report.split("###")[0].splitlines() if r.startswith("|")]
         self.assertEqual(len(results["cases"]), 16)
+        self.assertEqual([r["result"] for r in results["cases"]], ["lower", "lower", "tied", "higher"] * 4)
+        self.assertEqual(len(results["cases"][2]["best_peers"]), 4)
+        for case in results["cases"]:
+            if case["width"] != 48000 or case["engine"] not in ("node", "webkit"):
+                continue
+            self.assertGreater(case["median_ms"]["Kern SIMD"], case["median_ms"]["7f138ba"])
         for case, cells in zip(results["cases"], table[2:], strict=True):
             row = dict(zip(table[0], cells, strict=True))
             self.assertEqual(row["Size"], f'{case["width"]} × {case["height"]}')

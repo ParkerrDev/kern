@@ -19,7 +19,7 @@ $chart
         </details>
         <details id="web-frames">
           <summary>WebAssembly frame times</summary>
-          <p>Moving a division out of the pixel loop brought the demo in build 7f138ba to $byte_count bytes, up $added. Across four sizes and four runtimes Kern’s median was lower than the fastest peer in $lower cases and higher in $higher.</p>
+          <p>Build $build stores two values in one word. This cut the demo by $saved bytes to $byte_count. Across four sizes and four runtimes, Kern’s median was lower than the fastest peer in $lower cases, tied in $tied and higher in $higher.</p>
           <table>
             <caption>960 × 400 · Median milliseconds per frame</caption>
             <thead><tr><th scope="col">Runtime</th><th scope="col">Kern</th><th scope="col">Peer</th><th scope="col">Fastest peer</th></tr></thead>
@@ -27,8 +27,9 @@ $chart
 $times
             </tbody>
           </table>
-          <p>Each median covers 22 batches in two orders. The test timed rendering into memory and excluded display time. The host reported CPU pressure and throttling. A <a href="https://github.com/ParkerrDev/kern/blob/master/bench/web/spans-analysis.md#pairing-the-two-ring-calculations">separate experiment</a> tests hand-edited Wasm.</p>
-          <a class="textlink" href="https://github.com/ParkerrDev/kern/tree/master/bench/web#cached-quotient-results">All sizes, peer builds and timing variation<svg class="i"><use href="#external"/></svg></a>
+          <p>Kern led on Node and Chromium, tied on Firefox and trailed on WebKit at all four sizes. The widest frame bypasses the cache. At 48,000 × 8, Kern also took longer than <a href="https://github.com/ParkerrDev/kern/tree/master/bench/web#cached-quotient-results">build 7f138ba</a> in Node and WebKit.</p>
+          <p>Each median covers 22 batches in two orders. The comparison uses each peer’s fastest of three builds. The test timed rendering into memory and excluded display time. The host reported CPU pressure and throttling. A <a href="https://github.com/ParkerrDev/kern/blob/master/bench/web/spans-analysis.md#pairing-the-two-ring-calculations">separate experiment</a> tests hand-edited Wasm.</p>
+          <a class="textlink" href="https://github.com/ParkerrDev/kern/tree/master/bench/web#paired-lane-results">All sizes, peer builds and timing variation<svg class="i"><use href="#external"/></svg></a>
         </details>
         <details id="adjacent-fields">
           <summary>Comparing two fields on x86-64</summary>
