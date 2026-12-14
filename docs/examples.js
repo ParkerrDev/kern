@@ -5,10 +5,10 @@
   const policies = document.querySelectorAll("[data-policy]");
   const checks = document.querySelectorAll("#build-checks [data-checks]");
   const notes = [
-    "Rust warns about unused variables. A warning still lets the build finish.",
+    "Rust warns about unused variables and lets the build finish.",
     "Warnings now stop the build. Arithmetic and shadowing still pass.",
-    "Our Clippy rules also flag arithmetic that could overflow or divide by zero.",
-    "Clippy also rejects a new variable that hides an existing name. Both setups now stop all six."
+    "Our Clippy rules also block the three arithmetic hazards.",
+    "Clippy now also blocks variables that hide an existing name."
   ];
 
   function showChecks(button) {
@@ -39,8 +39,8 @@
       get("tie-demo").querySelector(".outcome").classList.toggle("error", !stable);
       get("tie-verdict").textContent = stable ? "Proved · Same winner" : "E34 · The winner changes";
       get("tie-detail").textContent = stable
-        ? "Job 7 wins both times. Kern proved that swapping any two jobs preserves the winner."
-        : "Reversing the order switches the winner from job 7 to job 12.";
+        ? "Job 7 wins both times. Arrival order no longer matters."
+        : "The first job wins, so reversing the order changes the result.";
     });
   }
 
