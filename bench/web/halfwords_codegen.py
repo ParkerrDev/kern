@@ -9,8 +9,13 @@ from footprint import instructions
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--swizzle", action="store_true", help="compare portable and relaxed loops")
-    if cli.parse_args().swizzle:
+    group = cli.add_mutually_exclusive_group()
+    group.add_argument("--swizzle", action="store_true", help="compare portable and relaxed loops")
+    group.add_argument("--q15", action="store_true", help="compare multiply and shift loops")
+    args = cli.parse_args()
+    if args.q15:
+        from q15_probe import HERE, NAMES, PEERS, SRC, modules
+    elif args.swizzle:
         from swizzle import HERE, NAMES, PEERS, SRC, modules
     else:
         from halfwords import HERE, NAMES, PEERS, SRC, modules

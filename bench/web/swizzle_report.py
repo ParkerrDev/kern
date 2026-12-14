@@ -14,12 +14,27 @@ RELAXED = "486a717bd8ee309ebe4c918b49aa1985dba7fd530fa168cfc30a621c20f3ba0c"
 AS_RELAXED = "a7237b4bd832a079e57f5e0bc02780e2e2c1f31ebe5410931479c0e06efa64e7"
 
 
+# The two studies share an emitter. Only the command-line strings differed.
+# Rebuilt modules must still reproduce the recorded SHA-256 digests.
+COMPILER = {
+    "src/wasm_lanes.s": "94e9dc10f096216854c3b4daab288f51a058f7010cf37ab89259eb003fe3fed1",
+    "src/wasm.s": "ca38898bb3f71f5fbb188a063483b935a1f3dd79d64c6a89c351945dbfcedeed",
+    "src/session.s": "1a617f4c4249efcd68d20b64464c2cab12f0576054445b472c1738228b8ff7c1",
+    "src/driver.s": "9c1d0993c67a754ce5d433e87a9db17f4ed7aa57c820833f31a0c9e3782f1dfb",
+}
+
+
 def validate(data, shape, hashes, historical=False):
-    w, h = SHAPES[shape]
     sources = files_digest()
     if historical:
+        sources.update(COMPILER)
         # The command-line strings still used the earlier name during timing.
         sources["src/driver.s"] = "ea7cdc4afeaa7074dc43a543324e5bc35ad7985df1d2dc77c4a6a05dda51311c"
+    check_trials(data, shape, hashes, sources, NAMES)
+
+
+def check_trials(data, shape, hashes, sources, names):
+    w, h = SHAPES[shape]
     if data["sources"] != sources or data["sha256"] != hashes:
         raise ValueError(f"Changed {shape} sources or binaries")
     if data["tools"] != {"asc":"Version 0.28.9", "wasm2wat":"1.0.42", "wat2wasm":"1.0.42"}:
@@ -35,19 +50,19 @@ def validate(data, shape, hashes, historical=False):
         for key, row in engines.items():
             if (not row["version"] or row["version"] != data["engines"]["first"][key]["version"] or
                     (row["width"], row["height"], row["count"], row["passes"]) != (w, h, w*h, PASSES) or
-                    row["verified"] != w*h*len(NAMES)*(ROUNDS+3) or
-                    row["creation"] != list(NAMES[::-1] if swap else NAMES) or
-                    row["order"] != schedule(reverse, NAMES)[:ROUNDS] or tuple(row["samples"]) != NAMES or
+                    row["verified"] != w*h*len(names)*(ROUNDS+3) or
+                    row["creation"] != list(names[::-1] if swap else names) or
+                    row["order"] != schedule(reverse, names)[:ROUNDS] or tuple(row["samples"]) != names or
                     any(len(values) != ROUNDS or any(type(v) not in (int, float) or v <= 0 or
                         not isfinite(v) for v in values) for values in row["samples"].values())):
                 raise ValueError(f"Invalid observations in {shape} {side} {key}")
 
 
-def rows(folder, hashes):
+def measurements(folder, hashes, names, validate_run):
     reference = None
     for shape in SHAPES:
         data = json.loads((folder / (shape+".json")).read_text())
-        validate(data, shape, hashes, historical=folder.resolve() == ARCHIVE.resolve())
+        validate_run(data, shape, hashes)
         versions = [data["engines"]["first"][key]["version"] for key in ENGINES]
         if reference is None:
             reference = data["affinity"], versions
@@ -55,14 +70,24 @@ def rows(folder, hashes):
             raise ValueError(f"Different CPU or runtime for {shape}")
         for key in ENGINES:
             runs = {side:engines[key]["samples"] for side, engines in data["engines"].items()}
-            pooled = {name:[t for run in runs.values() for t in run[name]] for name in NAMES}
-            cells = [shape, key, *(f"{median(pooled[n])/PASSES:.5f}" for n in NAMES)]
-            for a, b in (("Relaxed","Halfwords"), ("Relaxed","AS relaxed"), ("Halfwords","AS halfwords")):
-                cells.append(paired(pooled[a], pooled[b]))
-            for swap in (False, True):
-                subset = [run for side, run in runs.items() if ORDERS[side][0] == swap]
-                cells.append(paired(*([t for run in subset for t in run[n]] for n in ("Relaxed", "AS relaxed"))))
-            yield "| " + " | ".join(cells) + " |"
+            pooled = {name:[t for run in runs.values() for t in run[name]] for name in names}
+            yield shape, key, pooled, runs
+
+
+def rows(folder, hashes):
+    archived = folder.resolve() == ARCHIVE.resolve()
+
+    def check(data, shape, digests):
+        validate(data, shape, digests, historical=archived)
+
+    for shape, key, pooled, runs in measurements(folder, hashes, NAMES, check):
+        cells = [shape, key, *(f"{median(pooled[n])/PASSES:.5f}" for n in NAMES)]
+        for a, b in (("Relaxed","Halfwords"), ("Relaxed","AS relaxed"), ("Halfwords","AS halfwords")):
+            cells.append(paired(pooled[a], pooled[b]))
+        for swap in (False, True):
+            subset = [run for side, run in runs.items() if ORDERS[side][0] == swap]
+            cells.append(paired(*([t for run in subset for t in run[n]] for n in ("Relaxed", "AS relaxed"))))
+        yield "| " + " | ".join(cells) + " |"
 
 
 def published():

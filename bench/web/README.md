@@ -6,6 +6,8 @@ The [halfword study](halfwords.md) compares the portable Slop SIMD renderer with
 
 The [relaxed SIMD study](swizzle.md) varies both module creation order and execution order. The optional Slop build improved the 960 × 400 median in Node, Chromium and Firefox but took 7.1% longer on WebKit. The SDK keeps the portable path by default.
 
+A [fixed-point multiply probe](q15.md) reduced the WebKit scene median by 20.4% against Slop's relaxed shift. It raised the corresponding median on Node, Chromium and Firefox by 18.3% to 22.7%. The experimental modules stay outside the SDK.
+
 The [8ada99d renderer](#four-vector-results) took **0.108 to 0.133 ms** per 960 × 400 frame across four runtimes, excluding display. Against the lowest peer median for each of 16 runtime and size combinations, Kern recorded **eight leads, seven ties and one loss**. AssemblyScript led at 2,400 × 160 on WebKit. On the widest frame, Kern's median fell 8.5% to 18.2% against 15bc956 on the same inputs.
 
 The [15bc956 renderer](#paired-lane-results) took **0.107 to 0.167 ms** per 960 × 400 frame across four runtimes, excluding display. The median fell 20% to 43.5% against the previous Kern build in the same runs. Across four sizes Kern had the lowest median on Node and Chromium, tied on Firefox and trailed on WebKit. That gives eight leads, four ties and four losses against the fastest peer in each case.
