@@ -221,6 +221,7 @@ site: kern
 site-check: kern distance-test
 	python3 -m evaluation.distance.site --check
 	node --check docs/player.js
+	node --check docs/workloads.js
 	python3 tools/site.py --check
 	node --check docs/data.js
 	node --check docs/site.js

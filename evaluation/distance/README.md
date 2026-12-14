@@ -1,6 +1,6 @@
 # Levenshtein distance
 
-[15-program race](../../docs/levenshtein-words.mp4) · [Interactive results](https://parkerrdev.github.io/kern/#distance) · [Medians](../../docs/levenshtein-words.csv) · [Samples and intervals](../../bench/distance-words.json) · [Build samples](../../bench/distance-word-builds.json) · [Kern source](blocks.kn)
+[Interactive results](https://parkerrdev.github.io/kern/#distance) · [Medians](../../docs/levenshtein-words.csv) · [Samples and intervals](../../bench/distance-words.json) · [Build samples](../../bench/distance-word-builds.json) · [Kern source](blocks.kn)
 
 How many single-byte insertions, deletions and substitutions turn one word into another? Each program reads ASCII words from argv and prints one decimal distance per line, in input order for every pair of indices i < j. The checker computes Myers bit vectors with unbounded Python integers. Before timing the new word programs, a second implementation uses the [Wagner-Fischer recurrence](distance.kn) to check the full output on both lists. Every timed program must match the complete byte stream. Failed commands, missing samples and mismatched output stop the run.
 
@@ -9,11 +9,19 @@ How many single-byte insertions, deletions and substitutions turn one word into 
 | [input.txt](https://github.com/bddicken/languages/blob/48fce55eef1aab3d88cbc969ae0824d6fca31fcc/levenshtein/input.txt) | 88 | 3,828 | 227,982,515 | 1,454,164 |
 | [levenshtein-words.txt](https://github.com/bddicken/languages/blob/48fce55eef1aab3d88cbc969ae0824d6fca31fcc/levenshtein/levenshtein-words.txt) | 72 | 2,556 | 44,238,515 | 554,324 |
 
-The larger list drives the movie. Both runs use the unordered pairs from [xlab's gist](https://gist.github.com/xlab/6cad629efa6b6a8bb611913e535a5210). The [upstream suite](https://github.com/bddicken/languages/tree/48fce55eef1aab3d88cbc969ae0824d6fca31fcc/levenshtein) has different protocols, including a legacy run in both directions and a timed function with warmups. We measure complete CLI processes. The clips do not establish an identical host or timing protocol. Keep their reported times separate from this experiment.
+The interactive race starts with the larger list. Both runs use the unordered pairs from [xlab's gist](https://gist.github.com/xlab/6cad629efa6b6a8bb611913e535a5210). The [upstream suite](https://github.com/bddicken/languages/tree/48fce55eef1aab3d88cbc969ae0824d6fca31fcc/levenshtein) has different protocols, including a legacy run in both directions and a timed function with warmups. We measure complete CLI processes. The clips do not establish an identical host or timing protocol. Keep their reported times separate from this experiment.
+
+## Full field
+
+[All 20 programs](../../docs/levenshtein-field.csv) · [Individual measurements](../../bench/distance-field.json) · [Runner](field.py)
+
+The homepage uses a separate run of all 20 programs on the same machine and logical CPU 4. Three shuffled rounds per input, one fresh process per sample, with the median measured from launch through exit. Every answer matched the oracle. This is an exploratory comparison of implementations with different algorithms. No timing from an external clip enters these results. The fastest few times are close enough that their order can change between runs.
+
+Kern, Rust and C use the pair direction optimization below. C++ compiles the same source as C in C++20 mode. Other implementations use the programs from the original 19-program study. With the same toolchains on PATH, the solver on PATH, and the dependencies from the original run, run `.venv/bin/python -m evaluation.distance.field` and then `make site`. The two inputs are pinned in [inputs.py](inputs.py).
 
 ## Pair direction
 
-[Video](../../docs/levenshtein-oriented.mp4) · [Nine implementations](../../docs/levenshtein-oriented.csv) · [Raw trials](../../bench/distance-oriented.json) · [Kern](oriented.kn) · [C](oriented.c) · [Rust](../../bench/rust/src/bin/oriented.rs)
+[Nine implementations](../../docs/levenshtein-oriented.csv) · [Raw trials](../../bench/distance-oriented.json) · [Kern](oriented.kn) · [C](oriented.c) · [Rust](../../bench/rust/src/bin/oriented.rs)
 
 Choosing the direction of each pair cut Kern's paired elapsed time by 16.7% on 88 words and 25.4% on 72 words compared with the previous buffered program. C and Rust also benefited. Kern had the lowest observed median elapsed time on each list, but the simultaneous intervals comparing Kern with C and Rust all include equality. Neither list establishes a winner among the three.
 
@@ -102,7 +110,7 @@ make distance-oriented-video
 
 ## Argument scanning
 
-[Video](../../docs/levenshtein-scan.mp4) · [Medians](../../docs/levenshtein-scan.csv) · [Trials](../../bench/distance-scan.json) · [Earlier run](../../bench/distance-scan-initial.json)
+[Medians](../../docs/levenshtein-scan.csv) · [Trials](../../bench/distance-scan.json) · [Earlier run](../../bench/distance-scan-initial.json)
 
 With 88 words, buffered Kern took 12.031 ms at the median, behind C at 11.505 ms and ahead of the previous Kern at 12.418 ms and Rust at 18.697 ms. The paired estimates put Kern 4.1% ahead of the previous compiler and 4.1% behind C. With 72 words, the medians were 3.052 ms for Kern, 3.004 ms for C, 3.172 ms for the previous Kern and 6.610 ms for Rust. On that list the intervals overlap equality against both the previous compiler and C.
 
@@ -139,7 +147,7 @@ The four paired intervals use the same simultaneous method. They include equalit
 
 ## Loop checks
 
-[Race video](../../docs/levenshtein-stream.mp4) · [Medians](../../docs/levenshtein-stream.csv) · [Trials and intervals](../../bench/distance-stream.json) · [Loop rules](../../docs/tasks.md#checked-shifts-and-loop-versioning)
+[Medians](../../docs/levenshtein-stream.csv) · [Trials and intervals](../../bench/distance-stream.json) · [Loop rules](../../docs/tasks.md#checked-shifts-and-loop-versioning)
 
 Moving invariant checks out of the loop had mixed results. On 88 words, buffered Kern took a median 14.75 ms against 14.65 ms with the preceding compiler. The paired interval includes no change. On 72 words, the medians were 3.65 and 3.81 ms. The paired estimate gives a 10.2% reduction, with a wide interval. The earlier compiler had a 26.30 ms run in block 26. All samples were retained. For direct output the 72-word reduction was 4.5%, with no clear change on 88 words.
 
@@ -171,7 +179,7 @@ A [repeat after adding natural induction](../../bench/distance-induction.json) r
 
 ## Checked SIMD
 
-[Race video](../../docs/levenshtein-vector.mp4) · [Medians](../../docs/levenshtein-vector.csv) · [Trials and intervals](../../bench/distance-vector.json) · [Loop rules](../../docs/tasks.md#checked-simd)
+[Medians](../../docs/levenshtein-vector.csv) · [Trials and intervals](../../bench/distance-vector.json) · [Loop rules](../../docs/tasks.md#checked-simd)
 
 With 88 words, the median time for buffered Kern fell from 14.41 to 13.29 ms. With 72 words it fell from 3.85 to 3.51 ms. Across paired trials, SIMD reduced elapsed time by 7.4% and 9.7% respectively. Kern took 11.0% and 12.7% longer than C and 32.3% and 49.8% less time than Rust. Each process includes startup and output. The implementations handle output differently.
 
@@ -197,7 +205,7 @@ Run `make distance-vector DISTANCE_FLAGS="--cpu 4"` with an available CPU number
 
 ## Optimized profile
 
-[Watch the race](../../docs/levenshtein-optimized.mp4) · [Medians](../../docs/levenshtein-optimized.csv) · [Samples and intervals](../../bench/distance-optimized.json) · [Runner](focus.py)
+[Medians](../../docs/levenshtein-optimized.csv) · [Samples and intervals](../../bench/distance-optimized.json) · [Runner](focus.py)
 
 The [optimized profile](../../docs/tasks.md#optimized-profile) shrank the buffered program from 2,999 to 2,862 bytes on x86-64 and from 4,440 to 3,568 bytes on AArch64. The direct version fell from 2,605 to 2,486 bytes on x86-64 and from 3,836 to 3,072 bytes on AArch64. Only the x86-64 versions were timed.
 
@@ -227,7 +235,7 @@ Run `make distance-optimized DISTANCE_FLAGS="--cpu 4"` on a host with logical CP
 
 ## Loop rotation
 
-[Watch the race](../../docs/levenshtein-rotation.mp4) · [Medians](../../docs/levenshtein-rotation.csv) · [Samples and intervals](../../bench/distance-rotation.json) · [Runner](focus.py)
+[Medians](../../docs/levenshtein-rotation.csv) · [Samples and intervals](../../bench/distance-rotation.json) · [Runner](focus.py)
 
 On 88 words, the [buffered Kern program](buffered.kn) took 9.1% less elapsed time than the same source built with the preceding compiler. On 72 words the estimate was 5.6% lower, with an interval that includes no change. The direct program's intervals include no change on both inputs. C recorded the lowest paired time estimates on both lists. The gap between C and buffered Kern was clear on the smaller list. Kern took 30% and 44% less elapsed time than Rust. These whole-process timings include output. The C, Rust and Kern versions have different I/O implementations.
 
@@ -253,7 +261,7 @@ Use `make distance-rotation DISTANCE_FLAGS="--cpu 4"` for a fresh run on a host 
 
 ## Registers across calls
 
-[Watch the race](../../docs/levenshtein-calls.mp4) · [Medians](../../docs/levenshtein-calls.csv) · [Samples and intervals](../../bench/distance-calls.json) · [Runner](focus.py)
+[Medians](../../docs/levenshtein-calls.csv) · [Samples and intervals](../../bench/distance-calls.json) · [Runner](focus.py)
 
 For the same [buffered program](buffered.kn), paired elapsed time fell by 9.1% on 88 words and 9.6% on 72. Kern took 24% and 38% less time than Rust, and 26% and 34% more time than C. These are whole processes with different output strategies. The direct Kern build on 88 words had an upper interval endpoint just above one (1.00004), so that comparison remains inconclusive.
 
@@ -279,7 +287,7 @@ Use `make distance-calls DISTANCE_FLAGS="--cpu 4"` for a fresh run on a host wit
 
 ## Register reuse
 
-[Watch the race](../../docs/levenshtein-registers.mp4) · [Medians](../../docs/levenshtein-registers.csv) · [Samples and intervals](../../bench/distance-registers.json) · [Runner](focus.py)
+[Medians](../../docs/levenshtein-registers.csv) · [Samples and intervals](../../bench/distance-registers.json) · [Runner](focus.py)
 
 Kern's buffered program took 15% less elapsed time on 88 words and 12% less on 72 than the previous compiler's buffered build. It finished sooner than Rust on both lists, but took 35% and 45% longer than C. C used fewer source tokens, 605 against Kern's 686. Rust used 843. On 88 words Rust used less median CPU time than Kern despite the longer wait for output.
 
@@ -305,7 +313,7 @@ Run `make distance-registers DISTANCE_FLAGS="--cpu 4"` to collect a fresh local 
 
 ## Output buffering and loop code
 
-[Six-program video](../../docs/levenshtein-focus.mp4) · [All eight measurements](../../docs/levenshtein-focus.csv) · [Trials and intervals](../../bench/distance-focus.json) · [Runner](focus.py)
+[All eight measurements](../../docs/levenshtein-focus.csv) · [Trials and intervals](../../bench/distance-focus.json) · [Runner](focus.py)
 
 Batching output accounted for the largest reduction. The [direct version](blocks.kn) writes each distance and its newline separately. The [buffered version](buffered.kn) reserves 8 KiB, uses [putnum](../../docs/tasks.md#rules) to append decimal values, and writes a batch whenever fewer than 21 bytes remain or the program finishes. The preparation, stripe and distance procedures are identical. C uses stdio with a final flush. Rust writes each line through locked stdout. All six programs count the same 64 columns per word. These are end-to-end times, including differences in output handling.
 
@@ -401,7 +409,7 @@ make distance-word-video
 
 ## Loop register comparison
 
-[Movie](../../docs/levenshtein-loops.mp4) · [CSV](../../docs/levenshtein-loops.csv) · [Raw samples](../../bench/distance-loops.json) · [Kern source](distance.kn)
+[CSV](../../docs/levenshtein-loops.csv) · [Raw samples](../../bench/distance-loops.json) · [Kern source](distance.kn)
 
 This earlier comparison isolated register reuse in the row program. Against the same compiler with register reuse and guarded updates disabled, the paired ratios imply about 39% less time on 88 words and 31% less on 72. The task source and output were identical. The new image uses 2,134 bytes, the frame control 2,266. Eleven other compiled programs still finished sooner on both lists. In particular, Kern used about twice Rust's time.
 
@@ -436,7 +444,7 @@ NODE_PATH="$PWD/build/race/node_modules" node evaluation/distance/export.cjs --p
 
 ## Earlier three-run comparison
 
-[Movie](../../docs/levenshtein.mp4) · [CSV](../../docs/levenshtein.csv) · [Raw samples](../../bench/distance.json)
+[CSV](../../docs/levenshtein.csv) · [Raw samples](../../bench/distance.json)
 
 The original 19 entries include scripts and an older Kern compiler. This run remains available separately in the site selector.
 
@@ -447,7 +455,7 @@ The race ranks these particular programs. The playback holds for half a second, 
 - File size counts the executable, including Bun's embedded runtime where present. Shared libraries and external runtimes are excluded. Scripts have no build or executable measurement.
 - Source counts use o200k_base over the program files, including drivers, comments and helper functions, excluding toolchains, libraries and the benchmark harness. These are source tokens, with no agent work logs. Both Mk variants include the complete linked source, as does CleverLang.
 - The scalar ports share a one-row recurrence, keeping the previous diagonal in a register or local. Kern uses a checked task with a 1,024-byte word limit. No proof of algorithmic correctness is claimed. The largest input word is 750 bytes. Rust caps the list at 128. Objective-C dispatches once per pair to the same C recurrence. The x86-64 entry uses a hand-written scalar inner loop with the C driver. JavaScript runs unchanged in four configurations. PHP JIT is checked before the run.
-- [Mk](https://pastebin.com/8mRh8GDp) uses the original scalar and SIMD routines. CleverLang uses the gist's distance function, with its package line removed for standalone compilation and a CLI appended. Clang lowers its vectors on this AVX2 host. Blood's [compiler](https://github.com/anomalyco/blood) was unavailable. The [assembly clip](https://x.com/JuliaScript/status/2131806149724795153/video/1) labels both assembly numbers as estimates. The AVX-512 row cannot run natively here. The site preserves those labels in the reference view. The logo strip comes from the supplied clips.
+- [Mk](https://pastebin.com/8mRh8GDp) uses the original scalar and SIMD routines. CleverLang uses the gist's distance function, with its package line removed for standalone compilation and a CLI appended. Clang lowers its vectors on this AVX2 host. Blood's [compiler](https://github.com/anomalyco/blood) was unavailable. The [assembly clip](https://x.com/JuliaScript/status/2131806149724795153/video/1) labels both assembly numbers as estimates. The AVX-512 row cannot run natively here. The site excludes estimates. The logo strip comes from the supplied clips.
 - Three trials on a shared laptop are exploratory. Precision in the raw receipt does not establish statistically significant differences or acceptance credit.
 
 ## Reproduce on x86-64 Linux
@@ -462,4 +470,4 @@ npm install --prefix build/race --ignore-scripts @napi-rs/canvas@1.2.1
 make distance-video
 ```
 
-Omit DISTANCE_FLAGS to use the first allowed CPU. The video exporter needs FFmpeg with libx264 and uses Nimbus Mono PS if installed. The web player uses plain JavaScript and the same drawing function. The test and site generation targets work offline with the saved receipt and the repository's normal site dependencies.
+Omit DISTANCE_FLAGS to use the first allowed CPU. The video exporter needs FFmpeg with libx264 and uses Nimbus Mono PS if installed. Optional movie exports go to build/race. The web player uses plain JavaScript and browser animations. The test and site generation targets work offline with the saved receipt and the repository's normal site dependencies.

@@ -427,6 +427,39 @@ class Pilot(unittest.TestCase):
                     expected = round(median(r[side][phase+"_ns"] for r in trials)/1e6, 3)
                     self.assertEqual((value, float(item[side+"_median_ms"])), (expected, expected))
 
+    def test_cli_groups(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import measure
+        report = json.loads(Path("bench/cli.json").read_text())
+        data = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        self.assertFalse(data["utilities"].keys() & data["cli"].keys())
+        self.assertEqual(set(data["cli"]), {case[1] for case in measure.cases()})
+        for group, key, file, commands in measure.cases():
+            case = report["cases"][key]
+            self.assertEqual((case["group"], case["file"], case["commands"]), (group, file, commands))
+            self.assertEqual(set(commands), set(data["cli"][key]))
+            for tool, samples in case["samples"].items():
+                self.assertEqual(len(samples), measure.ROUNDS)
+                row = data["cli"][key][tool]
+                for column, field in (("wall", "ms"), ("rss", "rss")):
+                    self.assertEqual(row[column], median(s[field] for s in samples))
+
+    def test_field_medians(self):
+        report = json.loads(Path("bench/distance-field.json").read_text())
+        with Path("docs/levenshtein-field.csv").open() as stream:
+            rows = list(csv.DictReader(stream))
+        self.assertEqual(len(rows), 40)
+        for case in report["cases"].values():
+            for name, samples in case["samples"].items():
+                fixture = report["fixtures"][name]
+                row, = [r for r in rows if r["implementation"] == case["name"]
+                        and int(r["words"]) == fixture["words"]]
+                self.assertEqual(len(samples), 3)
+                self.assertEqual(int(row["pairs"]), fixture["pairs"])
+                for column, field in (("wall_ms", "ms"), ("cpu_ms", "cpu"), ("peak_kib", "rss")):
+                    self.assertEqual(float(row[column]), median(s[field] for s in samples))
+
     def test_page(self):
         page = Page()
         page.feed(Path("docs/index.html").read_text())

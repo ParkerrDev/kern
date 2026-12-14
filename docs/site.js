@@ -55,35 +55,234 @@ const measures = {
   rss: [" KiB", 0, "Median resident memory at the first output write, including shared pages. Peak usage may be higher."]
 };
 
-function showMetric() {
-  const metric = $("metric").value;
-  const [unit, decimals, description] = measures[metric];
-  const tokens = unit === "";
-  const format = new Intl.NumberFormat("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-  const rows = Object.entries(kernData.metrics)
-    .filter(([, scores]) => Number.isFinite(scores[metric]))
-    .sort((a, b) => a[1][metric] - b[1][metric]);
-  const max = rows.at(-1)[1][metric];
-  $("method").textContent = description;
-  $("method-link").href = "https://github.com/ParkerrDev/kern/blob/master/docs/" + (tokens ? "tokens" : "measurements") + ".md";
-  $("plot-title").textContent = $("metric").selectedOptions[0].textContent;
-  $("bars").replaceChildren();
-  for (const [name, scores] of rows) {
+const utilityMeasures = {
+  wall: [" ms", 2, "Median elapsed time from launch through exit, including output. The tools ran in shuffled order for 30 rounds after three warmups."],
+  cpu: [" ms", 2, "Median user and system CPU time over 30 runs. This includes threads and joined children. Parallel work can use more CPU time than elapsed time."],
+  pss: [" KiB", 0, "Largest observed sum of proportional memory across a tool and its workers. Each process pays a fraction of shared pages."],
+  rss: [" KiB", 0, "Largest observed sum of resident memory across a tool and its workers. Shared pages count once per process."],
+  bytes: measures.bytes
+};
+
+function showRatios(choice, sweep, visible) {
+  $("time-ratios").hidden = !visible;
+  if (!visible) return;
+  const estimates = kernData.pairedTimes[choice][sweep ? "limits" : "tools"];
+  const body = $("ratio-rows");
+  body.replaceChildren();
+  for (const [name, [ratio, low, high]] of Object.entries(estimates)) {
+    const tr = document.createElement("tr");
+    const ambiguous = low <= 1 && high >= 1;
+    const interval = low.toFixed(3) + " to " + high.toFixed(3);
+    if (ambiguous) tr.className = "uncertain";
+    for (const text of [name, ratio.toFixed(3), interval]) {
+      const td = document.createElement("td");
+      td.textContent = text;
+      tr.append(td);
+    }
+    body.append(tr);
+  }
+  $("ratio-note").textContent = (sweep ? "Kern -j16" : "Kern with the default worker limit") +
+    " time divided by each baseline in the same round. Ratios are geometric means. " +
+    "A simultaneous interval below 1 favors Kern. An interval crossing 1 is inconclusive.";
+}
+
+function intervalEnd(value) {
+  // Preserve which side of equality the endpoint falls on after rounding.
+  return value !== 1 && value.toFixed(3) === "1.000" ? value.toFixed(6) : value.toFixed(3);
+}
+
+function plotWalks(rows, list, measures, unit = "ms") {
+  list.replaceChildren();
+  const extent = Math.max(1, ...Object.values(measures).flat().map(([, , , , lo, hi]) => Math.max(-Math.log2(lo), Math.log2(hi))));
+  const position = ratio => 50 + 46 * Math.log2(ratio) / extent;
+  for (const [tree, oldTime, newTime, ratio, lo, hi] of rows) {
     const li = document.createElement("li");
     const label = document.createElement("span");
-    const track = document.createElement("span");
-    const bar = document.createElement("i");
+    const range = document.createElement("span");
+    const interval = document.createElement("i");
+    const point = document.createElement("i");
     const value = document.createElement("span");
-    label.textContent = name === "Strict" ? "Kern strict" : name;
-    if (name === "Strict" || name === "Kern") li.className = "kern";
-    track.className = "track";
-    track.setAttribute("aria-hidden", "true");
-    bar.style.width = scores[metric] / max * 100 + "%";
-    track.append(bar);
+    const detail = document.createElement("small");
+    li.className = hi < 1 ? "walk kern" : "walk";
+    label.textContent = tree;
+    range.className = "range";
+    range.setAttribute("aria-hidden", "true");
+    interval.style.left = position(lo) + "%";
+    interval.style.width = (position(hi) - position(lo)) + "%";
+    point.style.left = position(ratio) + "%";
+    range.append(interval, point);
     value.className = "value";
-    value.textContent = format.format(scores[metric]) + unit;
-    li.append(label, track, value);
-    $("bars").append(li);
+    value.textContent = ratio.toFixed(3) + "×";
+    detail.textContent = oldTime.toFixed(2) + " → " + newTime.toFixed(2) + " " + unit + "  ·  95% interval " +
+      intervalEnd(lo) + " to " + intervalEnd(hi);
+    li.append(label, range, value, detail);
+    list.append(li);
+  }
+}
+
+function showWalks(rows) {
+  $("time-ratios").hidden = $("utility-options").hidden = $("bench-intro").hidden = true;
+  $("utility-intro").hidden = false;
+  $("utility-intro").textContent = "On narrow trees, busy workers can pass unvisited directories to other workers. The previous walker fixed each assignment before launch.";
+  $("plot-title").textContent = $("metric").selectedOptions[0].textContent;
+  $("method").textContent = "Each dot compares the new walker with the previous one. Left of center means less time. The line shows the simultaneous 95% interval. An interval crossing the center leaves the result open.";
+  $("method-link").href = "https://github.com/ParkerrDev/kern/blob/master/docs/blood.md#comparing-work-sharing";
+  $("scope").textContent = "Median milliseconds, previous → new. Ratios use the geometric mean of 30 paired runs on a shared x86-64 Linux host. Both views use the same log scale centered on 1×. Library uses the 3,725-file corpus. The other five trees are synthetic.";
+  plotWalks(rows, $("bars"), kernData.walks);
+}
+
+function showComparison(choice) {
+  const peer = choice === "compare-Previous" ? "previous Kern" : "glibc memcmp";
+  const position = $("compare-position");
+  const rows = kernData.comparisons[choice + "/" + position.value];
+  $("time-ratios").hidden = $("utility-options").hidden = $("bench-intro").hidden = true;
+  $("utility-intro").hidden = false;
+  $("utility-intro").textContent = "Each batch compares two warm buffers many times. The addresses vary independently between rounds. Each call checks both ranges and returns the order of the first unequal bytes.";
+  $("plot-title").textContent = "Kern / " + peer + " · " + position.selectedOptions[0].textContent;
+  $("method").textContent = "Left of center favors Kern. Right favors " + peer + ". A line that touches the center leaves the difference unresolved. Timings include the call and result check.";
+  $("method-link").href = "https://github.com/ParkerrDev/kern/blob/master/evaluation/micro/candidate.md#repeated-byte-comparison";
+  $("scope").textContent = "Median nanoseconds per call, " + peer + " → Kern. Dots show geometric mean ratios across 30 paired blocks on shared Linux x86-64. All 72 simultaneous 95% intervals use the same log scale centered on 1×.";
+  plotWalks(rows, $("bars"), kernData.comparisons, "ns");
+}
+
+function showScans(choice) {
+  const peer = choice === "scan-Previous" ? "previous Kern" : "glibc memchr";
+  $("time-ratios").hidden = $("utility-options").hidden = $("bench-intro").hidden = true;
+  $("utility-intro").hidden = false;
+  $("utility-intro").textContent = "Each batch starts with an empty feature cache. Long searches fill it on demand. Repeated calls use the same warm buffer. The first match is at byte four (early), at the last byte, or absent. The starting alignment varies by round.";
+  $("plot-title").textContent = "Byte search · Kern / " + peer;
+  $("method").textContent = "Each dot shows Kern time divided by " + peer + " time. Left of center favors Kern. A simultaneous 95% interval crossing the center leaves the result open.";
+  $("method-link").href = "https://github.com/ParkerrDev/kern/blob/master/evaluation/micro/candidate.md#repeated-byte-search";
+  $("scope").textContent = "Median nanoseconds per call, " + peer + " → Kern. Each call includes a bounds check and result check. Ratios use geometric means over 30 paired blocks on shared Linux x86-64. Both charts share a log scale centered at 1×.";
+  plotWalks(kernData.scans[choice], $("bars"), kernData.scans, "ns");
+}
+
+function cpuPrograms(pattern) {
+  const table = $("cpu-rows");
+  $("cpu-sizes").hidden = pattern;
+  $("pattern-sizes").hidden = !pattern;
+  table.replaceChildren();
+  const format = new Intl.NumberFormat("en-US");
+  const programs = pattern ? kernData.patternPrograms : kernData.cpuPrograms;
+  for (const [name, tokens, bytes, formatted] of programs) {
+    if (name === "Kern") $("cpu-formatted").textContent = format.format(formatted);
+    const row = document.createElement("tr");
+    for (const value of [name, format.format(tokens), format.format(bytes)]) {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      row.append(cell);
+    }
+    table.append(row);
+  }
+}
+
+const cpuInputs = {
+  sorting: {
+    anchor: "stable-sort-by-key-pattern",
+    scope: "The 56 sorting comparisons",
+    detail: "Each input has 131,072 records. Equal keys must keep their original order. The last row reverses the key order in groups of four equal keys."
+  },
+  queries: {
+    anchor: "map-query-patterns",
+    scope: "The 40 map comparisons",
+    detail: "Each row inserts 65,536 pairs and makes 131,072 queries. The last three rows have half hits. Replacements use 4,096 keys. Collisions group 16 keys per bucket."
+  },
+  decimal: {
+    anchor: "decimal-field-widths",
+    scope: "The 40 parsing comparisons",
+    detail: "Each row parses 49,152 integers. The input byte count varies. No number has leading zeros."
+  }
+};
+
+function showCPU(choice) {
+  const peer = $("cpu-peer");
+  const size = $("cpu-size");
+  const name = peer.selectedOptions[0].textContent;
+  const input = cpuInputs[size.value];
+  cpuPrograms(Boolean(input));
+  const family = input ? kernData[size.value] : kernData.cpu;
+  const rows = family[[choice, peer.value].join("/") + (input ? "" : "/" + size.value)];
+  for (const id of ["cpu", ...Object.keys(cpuInputs)]) {
+    $(id + "-download").hidden = id !== (input ? size.value : "cpu");
+  }
+  $("time-ratios").hidden = $("utility-options").hidden = $("bench-intro").hidden = true;
+  $("utility-intro").hidden = false;
+  $("utility-intro").textContent = choice === "cpu-prepared"
+    ? "Timing starts after the program has read and checked its inputs. It includes dispatch, the operation, reply construction and timing signals. The signals can dominate short runs."
+    : "Timing starts at launch and ends at process exit. Each program reads one request, checks the inputs, performs the operation and writes the reply.";
+  $("plot-title").textContent = "Kern / " + name + " · " + size.selectedOptions[0].textContent;
+  $("method").textContent = "Dots show Kern time divided by " + name + " time. Left of center favors Kern. Each line shows a simultaneous 95% interval. If it touches the center, the result is inconclusive.";
+  $("method-link").href = "https://github.com/ParkerrDev/kern/blob/master/evaluation/micro/candidate.md#" +
+    (input ? input.anchor : "paired-cpu-comparison");
+  if (input) $("utility-intro").textContent += " " + input.detail +
+    " This study used the earlier compiler pair. Program sizes below match those builds.";
+  $("scope").textContent = (peer.value === "Previous" ? "Previous Kern used the same source with the earlier byte comparison routine. " : "") +
+    "Median microseconds, " + name + " → Kern. Ratios use geometric means from 30 paired blocks on a shared Linux x86-64 host. " +
+    (input ? input.scope : "All 192 comparisons") + " share a log scale centered at 1×. Public inputs only.";
+  plotWalks(rows, $("bars"), family, "µs");
+}
+
+function showMetric() {
+  const choice = $("metric").value;
+  $("cpu-programs").hidden = $("cpu-options").hidden = !choice.startsWith("cpu-");
+  $("scan-download").hidden = !kernData.scans[choice];
+  $("compare-options").hidden = !choice.startsWith("compare-");
+  if (["induction", "sets", "sequences"].includes(choice)) {
+    $("time-ratios").hidden = $("utility-options").hidden = $("bench-intro").hidden = true;
+    $("utility-intro").hidden = false;
+    $("utility-intro").textContent = "Kern, Lean and Bend each check a set of laws about the same operation.";
+    const rows = kernData[choice].results.map(([name, ms]) => [name, ms]).sort((a,b) => a[1]-b[1]);
+    $("plot-title").textContent = $("metric").selectedOptions[0].textContent;
+    $("method").textContent = "Time to start the tool and check the example. The tools provide different guarantees.";
+    $("method-link").href = "https://github.com/ParkerrDev/kern/tree/master/evaluation/proof_tasks";
+    $("scope").textContent = "30 runs on Linux x86-64. Each number is the 15th smallest time.";
+    drawBars($("bars"), rows, rows.at(-1)[1], n => n.toFixed(3) + " ms");
+    return;
+  }
+  if (!$("compare-options").hidden) return showComparison(choice);
+  if (kernData.scans[choice]) return showScans(choice);
+  if (!$("cpu-options").hidden) return showCPU(choice);
+  if (kernData.walks[choice]) return showWalks(kernData.walks[choice]);
+  const tools = kernData.utilities[choice];
+  const limits = kernData.limits[choice];
+  const measure = $("utility-measure");
+  const sweep = limits && measure.value.endsWith("-limit");
+  const metric = tools ? measure.value.split("-")[0] : choice;
+  showRatios(choice, sweep, tools && metric === "wall");
+  $("utility-csv").href = sweep ? "worker-limits.csv" : "utility-results.csv";
+  $("utility-csv").querySelector("span").textContent = sweep
+    ? "Download worker limits (CSV)" : "Download utility results (CSV)";
+  $("utility-options").hidden = $("utility-intro").hidden = !tools;
+  $("bench-intro").hidden = Boolean(tools);
+  $("utility-intro").textContent = sweep
+    ? "This earlier study compares eight worker limits on the same input before the byte search update. A higher limit can reduce elapsed time while using more total CPU time."
+    : "Each tool had to return the same records, including duplicates. Each -j1 row requests one worker.";
+  const [unit, decimals, description] = (tools ? utilityMeasures : measures)[metric];
+  const tokens = unit === "";
+  const format = new Intl.NumberFormat("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  const rows = Object.entries(sweep ? limits : (tools || kernData.metrics))
+    .filter(([, scores]) => Number.isFinite(scores[metric]));
+  if (!sweep) rows.sort((a, b) => a[1][metric] - b[1][metric]);
+  const max = Math.max(...rows.map(([, scores]) => scores[metric]));
+  $("method").textContent = description;
+  const limitGuide = ["files", "paths", "jpg", "links"].includes(choice) ? "worker-limits" : "search-worker-limits";
+  const guide = tools ? "blood.md#" + (sweep ? limitGuide : "work-sharing") : (tokens ? "tokens.md" : "measurements.md");
+  $("method-link").href = "https://github.com/ParkerrDev/kern/blob/master/docs/" + guide;
+  $("plot-title").textContent = $("metric").selectedOptions[0].textContent +
+    (tools ? " · " + $("utility-measure").selectedOptions[0].textContent : "");
+  drawBars($("bars"), rows.map(([name, scores]) => [name, scores[metric]]), max,
+    score => format.format(score) + unit);
+  if (tools) {
+    const memory = metric === "pss" || metric === "rss";
+    const group = ["paths", "jpg", "links"].includes(choice);
+    const mode = sweep ? "Earlier builds, 30 rounds. The default limit is 16." :
+      choice === "files" ? "Both Kern builds use --opt. This tree uses at most eight workers by default." :
+      "Both Kern builds use --opt. The default worker limit is 16.";
+    const capture = memory ? " Five extra runs per tool. Samples can miss short peaks." : "";
+    const missing = memory && tools.Kern[metric] === null ? " Kern omitted because sampling missed its workers." : "";
+    $("scope").textContent = (group ? "395,600 entries" : "3,725 files") +
+      " · Shared Linux x86-64 host. " + mode + capture + missing;
+    return;
   }
   $("scope").textContent = tokens
     ? "o200k_base · Three small CLI tasks, 112 cases per implementation. Counts submitted text only. No model usage logs."
@@ -91,7 +290,11 @@ function showMetric() {
       (metric === "build" || metric === "bytes" ? "Interpreted scripts have no separate build or executable." : "");
 }
 
+$("cpu-peer").addEventListener("change", showMetric);
+$("cpu-size").addEventListener("change", showMetric);
+$("compare-position").addEventListener("change", showMetric);
 $("metric").addEventListener("change", showMetric);
+$("utility-measure").addEventListener("change", showMetric);
 showCheck();
 showMetric();
 
@@ -117,3 +320,138 @@ $("copy-code").addEventListener("click", async () => {
     button.querySelector("use").setAttribute("href", "#copy");
   }, 2000);
 });
+
+function drawBars(list, rows, max, display) {
+  list.replaceChildren();
+  for (const [name, score] of rows) {
+    const li = document.createElement("li");
+    const label = document.createElement("span");
+    const track = document.createElement("span");
+    const bar = document.createElement("i");
+    const value = document.createElement("span");
+    label.textContent = name === "Strict" ? "Kern strict" : name;
+    if (name === "Strict" || name === "Kern" || name === "-j16") li.className = "kern";
+    track.className = "track";
+    track.setAttribute("aria-hidden", "true");
+    bar.style.width = score / max * 100 + "%";
+    track.append(bar);
+    value.className = "value";
+    value.textContent = display(score);
+    li.append(label, track, value);
+    list.append(li);
+  }
+}
+
+function drawScale() {
+  const choice = $("scale-case").value || "BS-BUILD-0074";
+  const chain = choice.startsWith("BS-BUILD");
+  const metric = chain ? $("scale-metric").value || "build" : "build";
+  $("scale-metrics").hidden = !chain;
+  const captions = {build: "Median build · ms", ms: "Start to exit · ms",
+    kib: "Peak RSS · KiB", bytes: "ELF · bytes"};
+  $("scale-caption").textContent = captions[metric];
+  const speed = metric === "ms" || metric === "kib";
+  const files = kernData.scaleSizes[choice];
+  const rows = metric === "bytes"
+    ? Object.entries(files).map(([name, size]) => [name === "Previous" ? "Prior Kern" : name, size])
+        .sort((a, b) => a[1] - b[1])
+    : speed ? kernData.process[metric][choice] : kernData.scale[choice];
+  $("scale-heading").textContent = $("scale-case").selectedOptions?.[0]?.textContent || "100,000 functions";
+  $("scale-bars").hidden = !chain;
+  $("scale-results").hidden = chain;
+  $("scale-unit").textContent = chain ? "Compiler" : "Tool";
+  const sizes = $("scale-sizes");
+  sizes.replaceChildren();
+  for (const [name] of rows) {
+    const key = chain ? choice : name + "/" + choice;
+    const tool = chain ? (name === "Prior Kern" ? "Previous" : name) : "Kern";
+    const bytes = kernData.scaleSizes[key][tool];
+    const tr = document.createElement("tr");
+    for (const text of [name, name === "lfetch" ? "KTM" : "ELF", bytes.toLocaleString("en-US")]) {
+      const td = document.createElement("td");
+      td.textContent = text;
+      tr.append(td);
+    }
+    sizes.append(tr);
+  }
+  if (chain) {
+    const display = metric === "kib" || metric === "bytes"
+      ? n => n.toLocaleString("en-US") : n => n.toFixed(3);
+    drawBars($("scale-bars"), rows, Math.max(...rows.map(row => row[1])), display);
+    const notes = {
+      build: "Every key checked. Rust and C used development builds with optimization off.",
+      ms: "Median for one invocation, including startup and output. Kern checks the whole file at startup.",
+      kib: "Median peak resident memory of one process, as reported by Linux wait4.",
+      bytes: "File sizes exclude shared libraries. The programs use different runtimes and linkage."
+    };
+    const large = choice === "BS-BUILD-0074";
+    const stack = large && metric === "build" ? " Compilers ran with larger stack limits. Clang warned about stack use." : "";
+    $("scale-note").textContent = notes[metric] + (large ? " Prior Kern rejected this file." : "") + stack;
+  } else {
+    drawTimingPairs($("scale-results"), rows, "Prior", "Now", {}, "Tool");
+    $("scale-note").textContent = "Both Kern compilers wrote identical bytes. The lfetch time ends when the network module is ready, before linking.";
+  }
+}
+
+function drawSession() {
+  const phase = $("session-phase").value || "pair";
+  const rows = kernData.sessions[phase];
+  const [title, note] = {
+    pair: ["Check and build", "Total time includes session startup and both requests. It ends when the build returns."],
+    check: ["First check", "Both checks start with an empty cache. This view excludes launching the session supervisor."],
+    build: ["Following build", "The session already checked this file. A standalone build runs all checks again."]
+  }[phase];
+  $("session-heading").textContent = title;
+  $("session-note").textContent = note;
+  drawTimingPairs($("session-results"), rows, "Separate", "Session",
+    {0: "Solver required", 3: "No solver required"});
+}
+
+function drawOrder() {
+  const state = $("order-state").value || "empty";
+  const {rows, rust} = kernData.orders[state];
+  $("order-heading").textContent = state === "empty" ? "New executable" : "Rebuild";
+  $("order-note").textContent = "Full clamp adds a helper contract, a range check and a proof that clamping twice gives the same result. Rust built the signed clamp without proofs in " + rust.toFixed(3) + " ms.";
+  drawTimingPairs($("order-results"), rows, "Z3", "Order");
+}
+
+function drawTimingPairs(plot, rows, first, second, groups = {}, label = "Kern") {
+  const limit = Math.max(...rows.flatMap(row => row.slice(1)));
+  const element = (tag, text = "") => {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    return node;
+  };
+  const key = element("div");
+  key.className = "timing timing-key";
+  key.append(element("span", label), element("span"), element("span", first), element("span", second));
+  plot.replaceChildren(key);
+  rows.forEach(([name, single, shared], i) => {
+    if (groups[i]) {
+      const group = element("div", groups[i]);
+      group.className = "timing-group";
+      plot.append(group);
+    }
+    const pair = element("div");
+    pair.className = "timing";
+    const track = element("div");
+    track.className = "timing-track";
+    track.setAttribute("aria-hidden", "true");
+    pair.append(element("span", name), track);
+    for (const value of [single, shared]) {
+      const bar = element("i");
+      bar.style.width = (100 * value / limit) + "%";
+      track.append(bar);
+      pair.append(element("span", value.toFixed(3)));
+    }
+    pair.setAttribute("aria-label", name + ", " + first + " " + single + " ms, " + second + " " + shared + " ms");
+    plot.append(pair);
+  });
+}
+$("scale-case").addEventListener("change", drawScale);
+$("scale-metric").addEventListener("change", drawScale);
+drawScale();
+$("order-state").addEventListener("change", drawOrder);
+drawOrder();
+$("session-phase").addEventListener("change", drawSession);
+drawSession();

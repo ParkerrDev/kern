@@ -1,0 +1,1107 @@
+{
+  "model": "Intel(R) Core(TM) i9-14900HX",
+  "system": "7.3.6-17-omarchy",
+  "cpu": 4,
+  "rounds": 3,
+  "seed": 2131806149724795153,
+  "fixtures": {
+    "input.txt": {
+      "words": 88,
+      "pairs": 3828,
+      "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+      "sha256": "41052e433aec67a35420b3d2ad6d68a84d7527f3c3cd8426cc7fed9cb14efbeb"
+    },
+    "levenshtein-words.txt": {
+      "words": 72,
+      "pairs": 2556,
+      "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7",
+      "sha256": "d56994d755a1c7f7e89a6a35994c58b448ea664e822fb8c81b30d7a7a34967cb"
+    }
+  },
+  "cases": {
+    "kern": {
+      "name": "Kern",
+      "version": "ab143a59559b206e9f8ad404fdd52d11fbe5dea09f35b8e7122376f6adac6c4b",
+      "source": {
+        "evaluation/distance/oriented.kn": "928e0268e4e3e8f914602d31d5e0ae7c2a3df82fa3f70bd400bbc5728460021c"
+      },
+      "binary": "2c5ed60e659d7253164071921f715b51e342f4e4828f33d7ba7eedce28e4b84e",
+      "build": [
+        "./kern",
+        "build",
+        "evaluation/distance/oriented.kn",
+        "--io",
+        "--opt",
+        "-o",
+        "build/race/field-kern"
+      ],
+      "run": [
+        "build/race/field-kern"
+      ],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 9.640815,
+            "cpu": 9.489,
+            "rss": 764
+          },
+          {
+            "ms": 11.66529,
+            "cpu": 11.486,
+            "rss": 768
+          },
+          {
+            "ms": 9.923156,
+            "cpu": 9.657,
+            "rss": 524
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 2.17268,
+            "cpu": 2.088,
+            "rss": 524
+          },
+          {
+            "ms": 2.603977,
+            "cpu": 2.529,
+            "rss": 768
+          },
+          {
+            "ms": 3.195883,
+            "cpu": 3.049,
+            "rss": 524
+          }
+        ]
+      }
+    },
+    "c": {
+      "name": "C",
+      "version": "clang version 23.1.5",
+      "source": {
+        "evaluation/distance/oriented.c": "460ce42381ad670569c65d9600875691a8daca549ba67a2571df30db6cd68fc0"
+      },
+      "binary": "d45d79e92c4143c16f246be2d6ea9463eacbb3d1e1bea2e98d6307ef9fed67cc",
+      "build": [
+        "clang",
+        "-O3",
+        "-s",
+        "evaluation/distance/oriented.c",
+        "-o",
+        "build/race/field-c"
+      ],
+      "run": [
+        "build/race/field-c"
+      ],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 12.920181,
+            "cpu": 12.68,
+            "rss": 1816
+          },
+          {
+            "ms": 10.726058,
+            "cpu": 10.463,
+            "rss": 1784
+          },
+          {
+            "ms": 12.174953,
+            "cpu": 11.902,
+            "rss": 1752
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 2.779901,
+            "cpu": 2.694,
+            "rss": 1880
+          },
+          {
+            "ms": 2.940015,
+            "cpu": 2.84,
+            "rss": 1816
+          },
+          {
+            "ms": 2.466821,
+            "cpu": 2.343,
+            "rss": 1816
+          }
+        ]
+      }
+    },
+    "objc": {
+      "name": "ObjC",
+      "version": "clang version 23.1.5",
+      "source": {
+        "evaluation/distance/distance.m": "3e6035bc83aab139e36c38182c28bea67aec959951347e0de1768e83c6152f7d",
+        "evaluation/distance/row.h": "22f6664daef41efd992d417f24b10229fcbf3bd2d12987164e509a377bc30cd9",
+        "evaluation/distance/pairs.h": "c20c8e5903153db18081efff68be8d7b90460e42814921dc1d2aa88da8a9f51c"
+      },
+      "binary": "5b09da3fb576e151e18f34ede5913b8d3da7d5dc944b13ca503f580286a6efe2",
+      "build": [
+        "clang",
+        "-O3",
+        "-s",
+        "evaluation/distance/distance.m",
+        "-lobjc",
+        "-o",
+        "build/race/field-objc"
+      ],
+      "run": [
+        "build/race/field-objc"
+      ],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 194.032623,
+            "cpu": 193.258,
+            "rss": 2164
+          },
+          {
+            "ms": 238.862842,
+            "cpu": 236.974,
+            "rss": 2056
+          },
+          {
+            "ms": 197.253549,
+            "cpu": 196.483,
+            "rss": 2104
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 37.101934,
+            "cpu": 36.857,
+            "rss": 2128
+          },
+          {
+            "ms": 38.723211,
+            "cpu": 38.448,
+            "rss": 2112
+          },
+          {
+            "ms": 36.90804,
+            "cpu": 36.673,
+            "rss": 2104
+          }
+        ]
+      }
+    },
+    "asm": {
+      "name": "ASM x86-64",
+      "version": "clang version 23.1.5",
+      "source": {
+        "evaluation/distance/driver.c": "a91d56e1ea8db7533b4594659cf886a86cfa6b2ec537f7b4ff406e938826244f",
+        "evaluation/distance/pairs.h": "c20c8e5903153db18081efff68be8d7b90460e42814921dc1d2aa88da8a9f51c",
+        "evaluation/distance/distance.s": "9fe4f0f1fec241ef9458084ed93fd78213d41bb17639dc03d7b77ad3fcd606d7"
+      },
+      "binary": "fc6c1b46554b6161d6e3b8bfb57430c6d1074081ea248fdb94c9ec8f5f02dd7c",
+      "build": [
+        "clang",
+        "-O3",
+        "-s",
+        "evaluation/distance/driver.c",
+        "evaluation/distance/distance.s",
+        "-o",
+        "build/race/field-asm"
+      ],
+      "run": [
+        "build/race/field-asm"
+      ],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 382.919622,
+            "cpu": 381.537,
+            "rss": 1880
+          },
+          {
+            "ms": 312.357838,
+            "cpu": 309.933,
+            "rss": 1752
+          },
+          {
+            "ms": 327.41802,
+            "cpu": 324.516,
+            "rss": 1880
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 54.818014,
+            "cpu": 54.533,
+            "rss": 1816
+          },
+          {
+            "ms": 57.902287,
+            "cpu": 57.298,
+            "rss": 1880
+          },
+          {
+            "ms": 58.312075,
+            "cpu": 57.661,
+            "rss": 1748
+          }
+        ]
+      }
+    },
+    "rust": {
+      "name": "Rust",
+      "version": "rustc 1.99.0 (b940084d7 2026-09-28)",
+      "source": {
+        "bench/rust/src/bin/oriented.rs": "653db0707010e3307c748751f8e692d7002e0a6d43c3917386fa95978de6da40"
+      },
+      "binary": "7b83123732ee58190ec9583550b3a9b95f5bee9a85ca408e36e23502900c91e3",
+      "build": [
+        "rustc",
+        "-O",
+        "--edition=2024",
+        "-Cstrip=symbols",
+        "--extern",
+        "anyhow=bench/rust/target/release/deps/libanyhow-686742d1c8b7bb63.rlib",
+        "bench/rust/src/bin/oriented.rs",
+        "-o",
+        "build/race/field-rust"
+      ],
+      "run": [
+        "build/race/field-rust"
+      ],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 10.349013,
+            "cpu": 10.251,
+            "rss": 2372
+          },
+          {
+            "ms": 9.925378,
+            "cpu": 9.82,
+            "rss": 2360
+          },
+          {
+            "ms": 10.682187,
+            "cpu": 10.342,
+            "rss": 2516
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 2.451966,
+            "cpu": 2.348,
+            "rss": 2320
+          },
+          {
+            "ms": 2.960876,
+            "cpu": 2.824,
+            "rss": 2100
+          },
+          {
+            "ms": 2.617458,
+            "cpu": 2.457,
+            "rss": 2300
+          }
+        ]
+      }
+    },
+    "swift": {
+      "name": "Swift",
+      "version": "Swift version 6.4.3 (swift-6.4.3-RELEASE)",
+      "source": {
+        "evaluation/distance/distance.swift": "aa6aa52ceeec34708a1ed1f3d36e5a9576190c38f95002b30677df745eb20c0f"
+      },
+      "binary": "3577767e220d78e3cc4fe7a1cb7dc435157847c33d63fdd20818e571542aedcc",
+      "build": [
+        "swiftc",
+        "-O",
+        "evaluation/distance/distance.swift",
+        "-Xlinker",
+        "-s",
+        "-o",
+        "build/race/field-swift"
+      ],
+      "run": [
+        "build/race/field-swift"
+      ],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 388.54934,
+            "cpu": 387.283,
+            "rss": 9896
+          },
+          {
+            "ms": 418.410822,
+            "cpu": 414.82,
+            "rss": 9892
+          },
+          {
+            "ms": 452.433507,
+            "cpu": 447.012,
+            "rss": 9760
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 92.895201,
+            "cpu": 92.402,
+            "rss": 9868
+          },
+          {
+            "ms": 94.603648,
+            "cpu": 93.997,
+            "rss": 9972
+          },
+          {
+            "ms": 85.915639,
+            "cpu": 85.149,
+            "rss": 9944
+          }
+        ]
+      }
+    },
+    "go": {
+      "name": "Go",
+      "version": "go version go1.26.11 linux/amd64",
+      "source": {
+        "evaluation/distance/distance.go": "061c24235ca812218b032e3b0c04aa4fb2e9039eefb7af13ceeacd046315a20d"
+      },
+      "binary": "a5da740a8c0406517a1b9b983a0633768d8347e9d3e0443799d1b1ec2889c981",
+      "build": [
+        "go",
+        "build",
+        "-ldflags=-s -w",
+        "-o",
+        "build/race/field-go",
+        "evaluation/distance/distance.go"
+      ],
+      "run": [
+        "build/race/field-go"
+      ],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 237.839027,
+            "cpu": 228.807,
+            "rss": 2032
+          },
+          {
+            "ms": 227.559481,
+            "cpu": 217.651,
+            "rss": 2032
+          },
+          {
+            "ms": 220.001997,
+            "cpu": 210.921,
+            "rss": 2032
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 49.337584,
+            "cpu": 44.512,
+            "rss": 2032
+          },
+          {
+            "ms": 50.421529,
+            "cpu": 45.532,
+            "rss": 2032
+          },
+          {
+            "ms": 53.379535,
+            "cpu": 47.898,
+            "rss": 2032
+          }
+        ]
+      }
+    },
+    "zig": {
+      "name": "Zig",
+      "version": "0.17.1",
+      "source": {
+        "evaluation/distance/distance.zig": "fbdaf209c313dce8c815399a0700eb87201dc7059ddb6bd63843551c9ab4b26a"
+      },
+      "binary": "acdfc64915c597464eaa11734031a7817ff1a38b94e624749e9e35d358632a12",
+      "build": [
+        ".venv/lib/python3.14/site-packages/ziglang/zig",
+        "build-exe",
+        "evaluation/distance/distance.zig",
+        "-lc",
+        "-OReleaseFast",
+        "-fstrip",
+        "-femit-bin=build/race/field-zig"
+      ],
+      "run": [
+        "build/race/field-zig"
+      ],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 274.460876,
+            "cpu": 273.6,
+            "rss": 2120
+          },
+          {
+            "ms": 315.764846,
+            "cpu": 314.261,
+            "rss": 2056
+          },
+          {
+            "ms": 290.637084,
+            "cpu": 286.672,
+            "rss": 2056
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 45.278448,
+            "cpu": 45.033,
+            "rss": 1992
+          },
+          {
+            "ms": 51.958452,
+            "cpu": 51.595,
+            "rss": 2056
+          },
+          {
+            "ms": 50.075396,
+            "cpu": 49.255,
+            "rss": 2052
+          }
+        ]
+      }
+    },
+    "bunexe": {
+      "name": "Bun Compiled",
+      "version": "1.4.5",
+      "source": {
+        "evaluation/distance/distance.js": "c341cff280dcd04f139b2ec13488ee35146ac14beca3535b8b42c796244145cd"
+      },
+      "binary": "0bc256345031260a0778aa5494ca62a91a95d943344c67ad29c12f55ff981bb9",
+      "build": [
+        "bun",
+        "build",
+        "evaluation/distance/distance.js",
+        "--compile",
+        "--outfile",
+        "build/race/field-bunexe"
+      ],
+      "run": [
+        "build/race/field-bunexe"
+      ],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 250.457001,
+            "cpu": 249.66,
+            "rss": 49112
+          },
+          {
+            "ms": 253.64567,
+            "cpu": 252.8,
+            "rss": 49128
+          },
+          {
+            "ms": 299.918515,
+            "cpu": 296.299,
+            "rss": 49044
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 55.461276,
+            "cpu": 55.189,
+            "rss": 48648
+          },
+          {
+            "ms": 56.677545,
+            "cpu": 56.346,
+            "rss": 48644
+          },
+          {
+            "ms": 58.579254,
+            "cpu": 58.191,
+            "rss": 48648
+          }
+        ]
+      }
+    },
+    "clever": {
+      "name": "CleverLang",
+      "version": "clever 0.2.3 (build cleverlang a48eafac, cleverc 8c7dc9a, 2026-12-07, std sha256:bdfa5f3e8dda90aaf7f13e9cc8389dcbdacb8363f1dd11c4f6ea02c66c6e730a)",
+      "source": {
+        "build/race/race.clvr": "1a95275146dce03ebfcc6112a6374f297ad7894bc22417ac5839e7c38677b78e"
+      },
+      "binary": "c4b310313a01728385b65133e3ff78123c70ee7ebaf7c2476ff35cc3ba427980",
+      "build": [
+        "clever",
+        "c",
+        "build/race/race.clvr",
+        "--exe",
+        "-o",
+        "build/race/field-clever"
+      ],
+      "run": [
+        "build/race/field-clever"
+      ],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 30.583338,
+            "cpu": 30.364,
+            "rss": 1832
+          },
+          {
+            "ms": 34.304092,
+            "cpu": 34.023,
+            "rss": 1832
+          },
+          {
+            "ms": 35.327277,
+            "cpu": 34.784,
+            "rss": 1832
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 7.318552,
+            "cpu": 7.198,
+            "rss": 1832
+          },
+          {
+            "ms": 8.365253,
+            "cpu": 8.195,
+            "rss": 1832
+          },
+          {
+            "ms": 9.342219,
+            "cpu": 9.139,
+            "rss": 1832
+          }
+        ]
+      }
+    },
+    "mk": {
+      "name": "Mk SIMD",
+      "version": "mk 0.12.0 commit 2f507e0122b4",
+      "source": {
+        "build/race/mk.mk": "e98bb969f71d087156849cf910f9a54f31309e0b4974ce39630d46368e27a638"
+      },
+      "binary": "1873406fd381a731511554662afbbe876f298fd0f9bf65ac35e95a7e2ce03a6f",
+      "build": [
+        "mk",
+        "build",
+        "--release",
+        "-o",
+        "build/race/field-mk",
+        "build/race/mk.mk"
+      ],
+      "run": [
+        "build/race/field-mk"
+      ],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 36.434288,
+            "cpu": 36.234,
+            "rss": 768
+          },
+          {
+            "ms": 39.224949,
+            "cpu": 38.982,
+            "rss": 764
+          },
+          {
+            "ms": 38.942434,
+            "cpu": 38.404,
+            "rss": 756
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 9.159072,
+            "cpu": 9.039,
+            "rss": 556
+          },
+          {
+            "ms": 8.149229,
+            "cpu": 8.032,
+            "rss": 768
+          },
+          {
+            "ms": 8.611573,
+            "cpu": 8.452,
+            "rss": 548
+          }
+        ]
+      }
+    },
+    "scalar": {
+      "name": "Mk scalar",
+      "version": "mk 0.12.0 commit 2f507e0122b4",
+      "source": {
+        "build/race/scalar.mk": "9448a99b8847d67969daf505f2e8795c4138c88526811481bef880f9acb61cc2"
+      },
+      "binary": "2028554ff4b682a05a7438304aef2c62cf211064342fe0fdfe361c9ac2aeb192",
+      "build": [
+        "mk",
+        "build",
+        "--release",
+        "-o",
+        "build/race/field-scalar",
+        "build/race/scalar.mk"
+      ],
+      "run": [
+        "build/race/field-scalar"
+      ],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 150.53159,
+            "cpu": 149.934,
+            "rss": 764
+          },
+          {
+            "ms": 150.834383,
+            "cpu": 150.055,
+            "rss": 524
+          },
+          {
+            "ms": 166.674104,
+            "cpu": 164.754,
+            "rss": 556
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 32.779018,
+            "cpu": 32.468,
+            "rss": 768
+          },
+          {
+            "ms": 36.71495,
+            "cpu": 36.423,
+            "rss": 768
+          },
+          {
+            "ms": 30.453242,
+            "cpu": 30.071,
+            "rss": 768
+          }
+        ]
+      }
+    },
+    "node": {
+      "name": "Node",
+      "version": "v26.14.0",
+      "source": {
+        "evaluation/distance/distance.js": "c341cff280dcd04f139b2ec13488ee35146ac14beca3535b8b42c796244145cd"
+      },
+      "binary": null,
+      "build": [],
+      "run": [
+        "node",
+        "evaluation/distance/distance.js"
+      ],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 486.025569,
+            "cpu": 484.325,
+            "rss": 62628
+          },
+          {
+            "ms": 528.999381,
+            "cpu": 527.045,
+            "rss": 62700
+          },
+          {
+            "ms": 506.628784,
+            "cpu": 501.59,
+            "rss": 62836
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 111.927512,
+            "cpu": 111.295,
+            "rss": 61840
+          },
+          {
+            "ms": 117.071497,
+            "cpu": 116.303,
+            "rss": 61212
+          },
+          {
+            "ms": 140.019618,
+            "cpu": 138.142,
+            "rss": 61432
+          }
+        ]
+      }
+    },
+    "deno": {
+      "name": "Deno",
+      "version": "deno 2.9.9 (stable, release, x86_64-unknown-linux-gnu)",
+      "source": {
+        "evaluation/distance/distance.js": "c341cff280dcd04f139b2ec13488ee35146ac14beca3535b8b42c796244145cd"
+      },
+      "binary": null,
+      "build": [],
+      "run": [
+        "deno",
+        "run",
+        "evaluation/distance/distance.js"
+      ],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 375.147806,
+            "cpu": 370.767,
+            "rss": 40768
+          },
+          {
+            "ms": 454.961417,
+            "cpu": 448.094,
+            "rss": 40344
+          },
+          {
+            "ms": 748.612333,
+            "cpu": 415.475,
+            "rss": 40292
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 113.985992,
+            "cpu": 102.375,
+            "rss": 39140
+          },
+          {
+            "ms": 89.764815,
+            "cpu": 85.687,
+            "rss": 39132
+          },
+          {
+            "ms": 103.858836,
+            "cpu": 97.681,
+            "rss": 39024
+          }
+        ]
+      }
+    },
+    "bun": {
+      "name": "Bun",
+      "version": "1.4.5",
+      "source": {
+        "evaluation/distance/distance.js": "c341cff280dcd04f139b2ec13488ee35146ac14beca3535b8b42c796244145cd"
+      },
+      "binary": null,
+      "build": [],
+      "run": [
+        "bun",
+        "evaluation/distance/distance.js"
+      ],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 302.039683,
+            "cpu": 293.654,
+            "rss": 36476
+          },
+          {
+            "ms": 269.086128,
+            "cpu": 265.197,
+            "rss": 36556
+          },
+          {
+            "ms": 272.142054,
+            "cpu": 267.172,
+            "rss": 36452
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 52.390496,
+            "cpu": 52.1,
+            "rss": 35972
+          },
+          {
+            "ms": 56.764568,
+            "cpu": 56.366,
+            "rss": 35960
+          },
+          {
+            "ms": 61.78287,
+            "cpu": 59.633,
+            "rss": 35840
+          }
+        ]
+      }
+    },
+    "ruby": {
+      "name": "Ruby",
+      "version": "ruby 3.4.13 (2026-11-19 revision 48857d6f2e) +PRISM [x86_64-linux]",
+      "source": {
+        "evaluation/distance/distance.rb": "0f3ba1648c422553b774950d3420bd2318c5097e9437b91f710d66e1140ae41c"
+      },
+      "binary": null,
+      "build": [],
+      "run": [
+        "ruby",
+        "evaluation/distance/distance.rb"
+      ],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 18944.55731,
+            "cpu": 18865.002,
+            "rss": 16208
+          },
+          {
+            "ms": 20509.193475,
+            "cpu": 20250.817,
+            "rss": 16132
+          },
+          {
+            "ms": 19764.14755,
+            "cpu": 19581.104,
+            "rss": 16144
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 3593.935772,
+            "cpu": 3585.065,
+            "rss": 14028
+          },
+          {
+            "ms": 3625.114119,
+            "cpu": 3611.335,
+            "rss": 14048
+          },
+          {
+            "ms": 3848.987969,
+            "cpu": 3810.556,
+            "rss": 14048
+          }
+        ]
+      }
+    },
+    "python": {
+      "name": "Python",
+      "version": "Python 3.14.10",
+      "source": {
+        "evaluation/distance/distance.py": "75a3be3ceb2bcc39792a220d23a7adf164fa00ee0ed3fde20ef4dd2c7ee2beb0"
+      },
+      "binary": null,
+      "build": [],
+      "run": [
+        "python3",
+        "evaluation/distance/distance.py"
+      ],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 12171.375542,
+            "cpu": 12137.5,
+            "rss": 12132
+          },
+          {
+            "ms": 12607.610829,
+            "cpu": 12470.993,
+            "rss": 12152
+          },
+          {
+            "ms": 12988.044767,
+            "cpu": 12832.452,
+            "rss": 12036
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 2357.199387,
+            "cpu": 2349.26,
+            "rss": 11796
+          },
+          {
+            "ms": 2357.613132,
+            "cpu": 2345.335,
+            "rss": 11800
+          },
+          {
+            "ms": 2358.689349,
+            "cpu": 2342.751,
+            "rss": 11896
+          }
+        ]
+      }
+    },
+    "php": {
+      "name": "PHP",
+      "version": "PHP 8.5.13 (cli) (built: Nov 19 2026 14:21:43) (NTS)",
+      "source": {
+        "evaluation/distance/distance.php": "0451ae9816305ec31b3b3d430ed09bd6232fdf191361502249cd6650e4710ee2"
+      },
+      "binary": null,
+      "build": [],
+      "run": [
+        "php",
+        "-n",
+        "-d",
+        "opcache.enable_cli=0",
+        "evaluation/distance/distance.php"
+      ],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 9052.183065,
+            "cpu": 9005.284,
+            "rss": 19852
+          },
+          {
+            "ms": 8981.587291,
+            "cpu": 8871.77,
+            "rss": 19756
+          },
+          {
+            "ms": 9418.210396,
+            "cpu": 9267.514,
+            "rss": 19996
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 1708.008744,
+            "cpu": 1690.274,
+            "rss": 20292
+          },
+          {
+            "ms": 1785.390345,
+            "cpu": 1747.461,
+            "rss": 20028
+          },
+          {
+            "ms": 1796.816861,
+            "cpu": 1765.824,
+            "rss": 19940
+          }
+        ]
+      }
+    },
+    "jit": {
+      "name": "PHP JIT",
+      "version": "PHP 8.5.13 (cli) (built: Nov 19 2026 14:21:43) (NTS)",
+      "source": {
+        "evaluation/distance/distance.php": "0451ae9816305ec31b3b3d430ed09bd6232fdf191361502249cd6650e4710ee2"
+      },
+      "binary": null,
+      "build": [],
+      "run": [
+        "php",
+        "-n",
+        "-d",
+        "opcache.enable_cli=1",
+        "-d",
+        "opcache.jit=tracing",
+        "-d",
+        "opcache.jit_buffer_size=64M",
+        "evaluation/distance/distance.php"
+      ],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 3345.963158,
+            "cpu": 3317.867,
+            "rss": 23976
+          },
+          {
+            "ms": 3271.106545,
+            "cpu": 3243.53,
+            "rss": 23856
+          },
+          {
+            "ms": 3669.797126,
+            "cpu": 3600.49,
+            "rss": 23912
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 710.054018,
+            "cpu": 695.995,
+            "rss": 23644
+          },
+          {
+            "ms": 681.633967,
+            "cpu": 664.828,
+            "rss": 23504
+          },
+          {
+            "ms": 691.956405,
+            "cpu": 677.177,
+            "rss": 23712
+          }
+        ]
+      }
+    },
+    "cpp": {
+      "name": "C++",
+      "version": "clang version 23.1.5",
+      "source": {
+        "evaluation/distance/oriented.c": "460ce42381ad670569c65d9600875691a8daca549ba67a2571df30db6cd68fc0"
+      },
+      "binary": "af9d3fa1363dc8e992b1a30d900eaac5d8cbb4041acc8521e35dfb2d1eaff849",
+      "build": [
+        "clang++",
+        "-std=c++20",
+        "-x",
+        "c++",
+        "-O3",
+        "-s",
+        "evaluation/distance/oriented.c",
+        "-o",
+        "build/race/field-cpp"
+      ],
+      "run": [
+        "build/race/field-cpp"
+      ],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 11.954548,
+            "cpu": 11.785,
+            "rss": 4404
+          },
+          {
+            "ms": 11.861952,
+            "cpu": 11.745,
+            "rss": 4412
+          },
+          {
+            "ms": 12.344186,
+            "cpu": 12.02,
+            "rss": 4168
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 2.765883,
+            "cpu": 2.661,
+            "rss": 4388
+          },
+          {
+            "ms": 3.301526,
+            "cpu": 3.133,
+            "rss": 4328
+          },
+          {
+            "ms": 3.334325,
+            "cpu": 3.158,
+            "rss": 4380
+          }
+        ]
+      }
+    }
+  }
+}

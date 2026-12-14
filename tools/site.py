@@ -12,6 +12,7 @@ import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from evaluation.blood import frontier, sharing, search_limits, widths, workers
+from evaluation.cli.site import summarize as cli_results
 from evaluation.proof_tasks import addition, list_cost, set_cost
 from evaluation.stats.timings import rank
 from evaluation.builds import chains, chain_process, chain_verify, order, scale, scale_verify, session
@@ -396,8 +397,9 @@ def main():
               "cpu": cpu, "decimal": fields, "queries": queries, "sorting": sorting,
               "scans": scans, "comparisons": comparisons,
               "limits": limits, "walks": traversal_times(), "pairedTimes": paired_times(utilities)}
+    result["cli"], cli_table = cli_results(utilities)
     content = "const kernData = " + json.dumps(result, indent=2) + ";\n"
-    for path, output in ((Path("docs/data.js"), content), (Path("docs/cpu-results.csv"), cpu_table), (Path("docs/utility-results.csv"), table),
+    for path, output in ((Path("docs/data.js"), content), (Path("docs/cli.csv"), cli_table), (Path("docs/cpu-results.csv"), cpu_table), (Path("docs/utility-results.csv"), table),
                          (Path("docs/pattern-programs.csv"), Path("bench/micro-lex-programs.csv").read_text()),
                          (Path("docs/map-queries.csv"), map_table),
                          (Path("docs/sort-keys.csv"), sort_table),

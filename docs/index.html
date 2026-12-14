@@ -5,11 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0d0c">
   <title>Kern · A systems language with proofs</title>
-  <meta name="description" content="Kern checks program properties before it emits native code for x86-64 and AArch64 Linux. Explore the assembly compiler, try a counterexample and reproduce the benchmarks.">
+  <meta name="description" content="Kern checks program properties before it emits native code for x86-64 and AArch64 Linux. Try a proof and explore the benchmarks.">
   <link rel="icon" href="mark.svg">
   <link rel="stylesheet" href="site.css">
   <script defer src="data.js"></script>
+  <script defer src="race-data.js"></script>
+  <script defer src="race.js"></script>
+  <script defer src="player.js"></script>
   <script defer src="site.js"></script>
+  <script defer src="workloads.js"></script>
 </head>
 <body id="top">
   <a class="skip" href="#content">Skip to content</a>
@@ -35,7 +39,7 @@
       <div class="intro">
         <div class="eyebrow"><i></i>Experimental <b>/</b> Linux x86-64 + ARM64</div>
         <h1>Prove it before<br>it runs<span>.</span></h1>
-        <p>Kern is a systems language with a compiler written entirely in assembly. Write laws alongside your code. If a proof fails, the build stops.</p>
+        <p>Kern is a systems language with built-in proofs. Write laws alongside your code. If a proof fails, the build stops.</p>
         <div class="actions">
           <a class="primary" href="#start">Get started<svg class="i"><use href="#arrow"/></svg></a>
           <a href="#example">Try a proof<svg class="i down"><use href="#arrow"/></svg></a>
@@ -81,37 +85,324 @@
       </div>
     </section>
 
-    <section class="container split" id="benchmarks">
-      <div>
-        <div class="label">Exploratory benchmarks</div>
-        <h2>How much <br>does it take?</h2>
-        <p>These small examples compare 13 languages on one Linux machine. See the <a class="status-link" href="status.html">acceptance ledger</a> for M1. Kern includes decimal input and output. The strict version also checks a separate file of laws.</p>
-        <label for="metric">Measure</label>
-        <div class="selectbox">
-          <select id="metric">
-            <optgroup label="Three programs">
-              <option value="program">Tokens per program</option>
-              <option value="task">Brief + source per task</option>
-              <option value="result">Brief + source per pass</option>
-            </optgroup>
-            <optgroup label="Clamp only">
-              <option value="build">Compile time</option>
-              <option value="process">Launch through exit</option>
-              <option value="bytes">Executable size</option>
-              <option value="rss">Resident memory at output</option>
-            </optgroup>
-          </select>
-          <svg class="i down"><use href="#arrow"/></svg>
+    <div class="container" id="benchmarks">
+      <section class="split" id="distance" aria-labelledby="distance-title">
+        <div>
+          <div class="label">Benchmarks</div>
+          <h2 id="distance-title">Levenshtein distance.</h2>
+          <p>How many edits turn one word into another? Each program answers that question for every pair in the same list.</p>
+          <div class="switch" role="group" aria-label="Word list">
+            <button data-size="large" aria-pressed="true">88 words</button>
+            <button data-size="small" aria-pressed="false">72 words</button>
+          </div>
+          <div id="race-result" role="status"></div>
+          <p id="race-method"></p>
+          <details id="race-options">
+            <summary>More measurements</summary>
+            <label for="race-source">Study</label>
+            <select id="race-source">
+              <option value="field">Full field</option>
+              <option value="oriented">Pair direction</option>
+              <optgroup label="Earlier runs">
+                <option value="scan">Argument scanning</option>
+                <option value="stream">Loop checks</option>
+                <option value="vector">SIMD</option>
+                <option value="optimized">Optimization</option>
+                <option value="rotation">Loop rotation</option>
+                <option value="calls">Function calls</option>
+                <option value="registers">Register reuse</option>
+                <option value="focus">Output buffering</option>
+                <option value="words">64-bit blocks</option>
+                <option value="paired">Loop registers</option>
+                <option value="original">Original field</option>
+              </optgroup>
+            </select>
+            <label for="race-metric">Measure</label>
+            <select id="race-metric"></select>
+          </details>
+          <p class="caption"><a href="levenshtein-field.csv" id="race-csv" download>Results (CSV)</a> · <a href="https://github.com/ParkerrDev/kern/blob/master/evaluation/distance/README.md">Programs and method</a></p>
         </div>
-        <p id="method"></p>
-        <a class="textlink" id="method-link" href="https://github.com/ParkerrDev/kern/blob/master/docs/tokens.md">Method and raw data<svg class="i"><use href="#external"/></svg></a>
-      </div>
-      <div class="plot">
-        <div class="plot-head"><strong id="plot-title">Tokens per program</strong><span>Lower is better</span></div>
-        <ol id="bars" aria-labelledby="plot-title"></ol>
-        <p class="caption" id="scope"></p>
-      </div>
-    </section>
+        <div class="race-board">
+          <div class="race-head">
+            <strong id="race-heading">Elapsed time</strong>
+            <div class="playback">
+              <button id="race-toggle">Pause</button>
+              <button id="race-reset" aria-label="Restart race"><svg class="i" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg></button>
+            </div>
+          </div>
+          <ol id="lanes" aria-labelledby="race-heading"></ol>
+          <p class="caption" id="race-note"></p>
+        </div>
+      </section>
+
+      <section id="tools" aria-labelledby="tools-title">
+        <div class="label">Command line</div>
+        <h2 id="tools-title">Everyday tasks.</h2>
+        <div class="categories" role="group" aria-label="Workload">
+          <button data-suite="search" aria-pressed="true">Search</button>
+          <button data-suite="find" aria-pressed="false">Find files</button>
+          <button data-suite="disk" aria-pressed="false">Disk usage</button>
+          <button data-suite="json" aria-pressed="false">JSON</button>
+          <button data-suite="text" aria-pressed="false">Text</button>
+        </div>
+        <p id="suite-description"></p>
+        <table id="workloads" aria-describedby="suite-note">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+        <p id="suite-note" class="caption"></p>
+        <p class="caption"><a href="cli.csv" download>Results (CSV)</a> · <a href="https://github.com/ParkerrDev/kern/blob/master/evaluation/cli/README.md">Programs and method</a></p>
+      </section>
+      <section class="split" id="programs">
+        <div>
+          <div class="label">Languages</div>
+          <h2>More benchmarks.</h2>
+          <p id="bench-intro">Compare the time, memory and code needed for simple programs. Kern strict also checks a separate file of laws.</p>
+          <p id="utility-intro" hidden></p>
+          <label for="metric">Benchmark</label>
+          <div class="selectbox">
+            <select id="metric">
+              <optgroup label="Three programs">
+                <option value="program">Tokens per program</option>
+                <option value="task">Brief + source per task</option>
+                <option value="result">Brief + source per pass</option>
+              </optgroup>
+              <optgroup label="Clamp only">
+                <option value="build" selected>Compile time</option>
+                <option value="process">Launch through exit</option>
+                <option value="bytes">Executable size</option>
+                <option value="rss">Resident memory at output</option>
+              </optgroup>
+              <optgroup label="Proof checking">
+                <option value="induction">Addition</option>
+                <option value="sequences">List length</option>
+                <option value="sets">Set union</option>
+              </optgroup>
+              <optgroup label="CPU operations">
+                <option value="cpu-prepared">Prepared inputs</option>
+                <option value="cpu-process">Whole process</option>
+              </optgroup>
+              <optgroup label="Repeated byte comparison">
+                <option value="compare-Previous">Compare with previous Kern</option>
+                <option value="compare-libc">Compare with glibc memcmp</option>
+              </optgroup>
+              <optgroup label="Repeated byte search">
+                <option value="scan-Previous">Against previous Kern</option>
+                <option value="scan-libc">Against glibc memchr</option>
+              </optgroup>
+              <optgroup label="Kern directory scheduling">
+                <option value="walk-wall">Elapsed time by tree</option>
+                <option value="walk-cpu">CPU time by tree</option>
+              </optgroup>
+              <optgroup label="File search">
+                <option value="literal">Literal matches</option>
+                <option value="matching">Matching filenames</option>
+                <option value="lines">Count matching lines</option>
+                <option value="alternatives">Three search terms</option>
+              </optgroup>
+              <optgroup label="Directory walks">
+                <option value="files">List regular files</option>
+                <option value="paths">All paths</option>
+                <option value="jpg">JPEG files</option>
+                <option value="links">Symbolic links</option>
+              </optgroup>
+            </select>
+            <svg class="i down"><use href="#arrow"/></svg>
+          </div>
+          <div id="cpu-options" hidden>
+            <label for="cpu-peer">Compare Kern with</label>
+            <div class="selectbox">
+              <select id="cpu-peer">
+                <option value="Rust">Rust</option>
+                <option value="GCC">C (GCC)</option>
+                <option value="Clang">C (Clang)</option>
+                <option value="Previous">Previous Kern</option>
+              </select>
+              <svg class="i down"><use href="#arrow"/></svg>
+            </div>
+            <label for="cpu-size">Input set</label>
+            <div class="selectbox">
+              <select id="cpu-size">
+                <option value="1048576">1 MiB</option>
+                <option value="4096">4 KiB</option>
+                <option value="64">64 bytes</option>
+                <option value="sorting">Stable sort by key pattern</option>
+                <option value="queries">Map queries by pattern</option>
+                <option value="decimal">Decimal fields by width</option>
+              </select>
+              <svg class="i down"><use href="#arrow"/></svg>
+            </div>
+            <a id="cpu-download" class="textlink" href="cpu-results.csv" download>Download CPU results (CSV)<svg class="i"><use href="#external"/></svg></a>
+            <a id="sorting-download" class="textlink" href="sort-keys.csv" download hidden>Download sort results (CSV)<svg class="i"><use href="#external"/></svg></a>
+            <a id="queries-download" class="textlink" href="map-queries.csv" download hidden>Download map results (CSV)<svg class="i"><use href="#external"/></svg></a>
+            <a id="decimal-download" class="textlink" href="decimal-widths.csv" download hidden>Download parsing results (CSV)<svg class="i"><use href="#external"/></svg></a>
+          </div>
+          <div id="utility-options" hidden>
+            <label for="utility-measure">Measure</label>
+            <div class="selectbox">
+              <select id="utility-measure">
+                <option value="wall">Elapsed time</option>
+                <option value="cpu">Total CPU time</option>
+                <option value="pss">Proportional memory</option>
+                <option value="rss">Resident memory</option>
+                <option value="bytes">Executable size</option>
+                <optgroup id="limit-options" label="Kern worker limits">
+                  <option value="wall-limit">Elapsed time by worker limit</option>
+                  <option value="cpu-limit">CPU time by worker limit</option>
+                </optgroup>
+              </select>
+              <svg class="i down"><use href="#arrow"/></svg>
+            </div>
+            <a id="utility-csv" class="textlink" href="utility-results.csv" download><span>Download utility results (CSV)</span><svg class="i"><use href="#external"/></svg></a>
+          </div>
+          <div id="compare-options" hidden>
+            <label for="compare-position">First difference</label>
+            <div class="selectbox">
+              <select id="compare-position">
+                <option value="equal">Equal buffers</option>
+                <option value="early">Fourth byte</option>
+                <option value="middle">Middle byte</option>
+                <option value="last">Last byte</option>
+              </select>
+              <svg class="i down"><use href="#arrow"/></svg>
+            </div>
+            <a class="textlink" href="compare-batches.csv" download>Download byte comparisons (CSV)<svg class="i"><use href="#external"/></svg></a>
+          </div>
+          <a id="scan-download" class="textlink" href="scan-batches.csv" download hidden>Download byte searches (CSV)<svg class="i"><use href="#external"/></svg></a>
+          <p id="method"></p>
+          <a class="textlink" id="method-link" href="https://github.com/ParkerrDev/kern/blob/master/docs/tokens.md">Method and raw data<svg class="i"><use href="#external"/></svg></a>
+        </div>
+        <div class="plot">
+          <div class="plot-head"><strong id="plot-title">Compile time</strong><span>Lower is better</span></div>
+          <ol id="bars" aria-labelledby="plot-title" aria-live="polite"></ol>
+          <p class="caption" id="scope"></p>
+          <details id="cpu-programs" hidden>
+            <summary>Source and executable sizes</summary>
+            <table>
+              <thead><tr><th>Program</th><th>Source tokens</th><th>ELF bytes</th></tr></thead>
+              <tbody id="cpu-rows"></tbody>
+            </table>
+            <p class="caption">Each file implements all eight operations. Counts use o200k_base on the exact source, including comments. The formatted Kern source uses <span id="cpu-formatted"></span> tokens. Counts exclude prompts and repairs. Executable sizes exclude shared libraries. The two C builds use the same source.</p>
+            <a class="textlink" id="cpu-sizes" href="cpu-programs.csv" download>Download program sizes (CSV)<svg class="i"><use href="#external"/></svg></a>
+            <a class="textlink" id="pattern-sizes" href="pattern-programs.csv" download hidden>Download program sizes (CSV)<svg class="i"><use href="#external"/></svg></a>
+          </details>
+          <details id="time-ratios" hidden>
+            <summary>Paired time ratios</summary>
+            <table>
+              <thead><tr><th>Baseline</th><th>Ratio</th><th>95% interval</th></tr></thead>
+              <tbody id="ratio-rows"></tbody>
+            </table>
+            <p class="caption" id="ratio-note"></p>
+          </details>
+        </div>
+      </section>
+
+      <details id="coverage">
+        <summary>Which languages were measured?</summary>
+        <p><a href="#distance">Word pairs</a> include Kern, Rust, C, C++, Objective-C, Swift, Go, Zig, x86-64 assembly, Mk, CleverLang, JavaScript, PHP, Python and Ruby. Some have multiple implementations.</p>
+        <p><a href="#tools">Command-line tasks</a> include Kern, Blood, Rust, Go and C. The available Blood tools cover these tasks. A matching word-pair executable was unavailable.</p>
+        <p><a href="#programs">Small programs and proofs</a> also include Lean, Bend, Zero and Lua. We have no comparable runs for Mojo, HolyC, Haskell, D, Dart, Elixir, Julia, R or Cobalt. Ruby on Rails would need a web workload.</p>
+      </details>
+      <details id="studies">
+        <summary>Compiler benchmarks</summary>
+        <section class="split" id="scale" aria-labelledby="scale-title">
+          <div>
+            <div class="label">Compiler and runtime</div>
+            <h2 id="scale-title">Build at scale.</h2>
+            <p>Each function checks a different key and passes its result to the previous function. Compare build time, execution time, memory and file size. The four CLI tools have separate build timings.</p>
+            <label for="scale-case">Program</label>
+            <div class="selectbox">
+              <select id="scale-case">
+                <option value="BS-BUILD-0074">100,000 functions</option>
+                <option value="BS-BUILD-0070">10,000 functions</option>
+                <option value="BS-BUILD-0066">1,000 functions</option>
+                <option value="fast">CLI tools · Fast build</option>
+                <option value="optimized">CLI tools · Optimized build</option>
+              </select>
+              <svg class="i down"><use href="#arrow"/></svg>
+            </div>
+            <div id="scale-metrics">
+              <label for="scale-metric">Measure</label>
+              <div class="selectbox">
+                <select id="scale-metric">
+                  <option value="build">Build time</option>
+                  <option value="ms">Start to exit</option>
+                  <option value="kib">Peak resident memory</option>
+                  <option value="bytes">Executable size</option>
+                </select>
+                <svg class="i down"><use href="#arrow"/></svg>
+              </div>
+            </div>
+            <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/proofs/TailCall.lean">Read the stack proof<svg class="i"><use href="#external"/></svg></a>
+          </div>
+          <div class="plot">
+            <div class="plot-head"><strong id="scale-heading">100,000 functions</strong><span id="scale-caption">Median build · ms</span></div>
+            <div aria-live="polite" aria-labelledby="scale-heading">
+              <ol id="scale-bars"></ol>
+              <div id="scale-results"></div>
+              <p class="caption" id="scale-note"></p>
+              <details id="scale-files">
+                <summary>Output sizes</summary>
+                <table>
+                  <thead><tr><th id="scale-unit">Compiler</th><th>File</th><th>Bytes</th></tr></thead>
+                  <tbody id="scale-sizes"></tbody>
+                </table>
+                <p class="caption">File sizes exclude external libraries. The network module (KTM) still needs its host.</p>
+              </details>
+            </div>
+            <p class="caption">30 paired trials on one shared Linux x86-64 machine. Builds started with an absent output and prepared dependencies. Local results only. <a href="https://github.com/ParkerrDev/kern/blob/master/docs/measurements.md#build-scaling">Method</a> · <a href="chain-builds.csv" download>Build CSV</a> · <a href="chain-process.csv" download>Process CSV</a> · <a href="scale-builds.csv" download>Earlier trial</a></p>
+          </div>
+        </section>
+
+        <section class="split" id="order" aria-labelledby="order-title">
+          <div>
+            <div class="label">Strict builds</div>
+            <h2 id="order-title">Same laws,<br> two checkers</h2>
+            <p>Build the same program with Z3 or check the comparisons inside Kern. Both paths must prove every claim before writing the executable.</p>
+            <label for="order-state">Output file</label>
+            <div class="selectbox">
+              <select id="order-state">
+                <option value="empty">Create a new file</option>
+                <option value="existing">Replace an existing file</option>
+              </select>
+              <svg class="i down"><use href="#arrow"/></svg>
+            </div>
+            <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/language.md#integer-order-proofs">Try the order checker<svg class="i"><use href="#external"/></svg></a>
+          </div>
+          <div class="plot">
+            <div class="plot-head"><strong id="order-heading">New executable</strong><span>Median build · ms</span></div>
+            <div id="order-results" aria-live="polite" aria-labelledby="order-heading"></div>
+            <p class="caption" id="order-note"></p>
+            <p class="caption">30 paired trials per program on Linux x86-64. Each Kern pair produced identical bytes. Each build started a new process with dependencies already installed. <a href="https://github.com/ParkerrDev/kern/blob/master/docs/measurements.md#strict-builds">Method</a> · <a href="order-builds.csv" download>Download CSV</a></p>
+          </div>
+        </section>
+
+        <section class="split" id="sessions" aria-labelledby="sessions-title">
+          <div>
+            <div class="label">Proof reuse</div>
+            <h2 id="sessions-title">When does a<br> session help?</h2>
+            <p>Check a file, then build it unchanged. A session can reuse a successful solver check. The last three programs need no solver, so they show what the session itself costs.</p>
+            <label for="session-phase">Measure</label>
+            <div class="selectbox">
+              <select id="session-phase">
+                <option value="pair">Check and build</option>
+                <option value="check">First check</option>
+                <option value="build">Following build</option>
+              </select>
+              <svg class="i down"><use href="#arrow"/></svg>
+            </div>
+            <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/session.md">Use a compiler session<svg class="i"><use href="#external"/></svg></a>
+          </div>
+          <div class="plot">
+            <div class="plot-head"><strong id="session-heading">Check and build</strong><span>Median time · ms</span></div>
+            <div id="session-results" aria-live="polite" aria-labelledby="session-heading"></div>
+            <p class="caption" id="session-note"></p>
+            <p class="caption">30 paired trials per program on Linux x86-64. The pairs produced identical bytes. The lfetch measurement ends at the module, before linking. <a href="https://github.com/ParkerrDev/kern/blob/master/evaluation/builds/README.md#compiler-sessions">Method</a> · <a href="session-results.csv" download>Download CSV</a></p>
+          </div>
+        </section>
+
+      </details>
+    </div>
 
     <section class="container split" id="limits">
       <div>

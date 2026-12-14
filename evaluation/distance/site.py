@@ -34,6 +34,20 @@ def summarize(report):
     return result
 
 
+def field():
+    report = json.loads(Path("bench/distance-field.json").read_bytes())
+    original = json.loads(REPORT.read_bytes())
+    if set(report["cases"]) != set(original["cases"]) | {"cpp"} or report["rounds"] != 3:
+        raise ValueError("Incomplete CLI field")
+    for name, fixture in report["fixtures"].items():
+        if any(original["fixtures"][name][k] != v for k, v in fixture.items()):
+            raise ValueError("Word list or output changed")
+    for row in report["cases"].values():
+        # Only process time, CPU time and peak memory were collected here.
+        row.update(build=[], bytes=None, tokens=None)
+    return summarize(report)
+
+
 def paired(report, archive, words=False):
     if analyze(report, words) != report["wall_ms"]:
         raise ValueError("Paired observations and intervals disagree")
@@ -82,6 +96,7 @@ def spreadsheet(data):
 
 if __name__ == "__main__":
     data = summarize(json.loads(REPORT.read_text()))
+    data["field"] = field()
     data["paired"] = paired(json.loads(Path("bench/distance-loops.json").read_bytes()), data)
     data["words"] = paired(json.loads(builds.RUNTIME.read_bytes()), data, words=True)
     add_builds(data["words"], json.loads(builds.BUILDS.read_bytes()))
@@ -96,7 +111,7 @@ if __name__ == "__main__":
     data["optimized"] = focus.summarize(json.loads(focus.OPTIMIZED.read_bytes()), study=focus.PROFILE)
     text = ("const raceData = " + json.dumps(data, indent=2) +
             ';\nif (typeof module !== "undefined") module.exports = raceData;\n')
-    for path, content in [(OUTPUT, text), (Path("docs/levenshtein.csv"), spreadsheet(data)),
+    for path, content in [(OUTPUT, text), (Path("docs/levenshtein-field.csv"), spreadsheet(data["field"])), (Path("docs/levenshtein.csv"), spreadsheet(data)),
                           (Path("docs/levenshtein-loops.csv"), spreadsheet(data["paired"])),
                           (Path("docs/levenshtein-words.csv"), spreadsheet(data["words"])),
                           (Path("docs/levenshtein-oriented.csv"), spreadsheet(data["oriented"])),

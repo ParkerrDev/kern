@@ -19,11 +19,13 @@ for (const source of ["small", "large"]) {
       (i === 0 || row.value >= entries[i - 1].value)));
   }
 }
-for (const [source, count] of [["mkClip", 17], ["asmClip", 19], ["cleverClip", 15]]) {
-  const entries = race.rows(data, source, "ms");
-  assert.equal(entries.length, count);
-  assert.ok(!entries.some(row => row.key === "kern"));
-  assert.equal(entries.filter(row => row.estimate).length, source === "asmClip" ? 2 : 0);
+for (const size of ["large", "small"]) {
+  for (const metric of ["ms", "cpu", "rss"]) {
+    const entries = race.rows(data.field, size, metric);
+    assert.equal(entries.length, 20);
+    assert.ok(entries.every((row,i) => row.color && row.value > 0 && (!i || row.value >= entries[i-1].value)));
+    assert.ok(entries.some(row => row.key === "kern"));
+  }
 }
 for (const size of ["large", "small"]) {
   assert.equal(data.paired.rounds, 30);
@@ -57,12 +59,12 @@ for (const size of ["large", "small"]) {
 }
 const docs = path.join(__dirname, "../../docs");
 const page = fs.readFileSync(path.join(docs, "index.html"), "utf8");
-assert.equal(new Set(Object.values(race.files)).size, 12);
+assert.equal(new Set(Object.values(race.files)).size, 13);
+assert.doesNotMatch(page, /<video|\.mp4/);
+assert.match(page, /src="player.js"/);
 for (const [study, base] of Object.entries(race.files)) {
-  const prefix = study === "original" ? "" : study + "-";
-  for (const size of ["large", "small"]) assert.ok(page.includes('value="' + prefix + size + '"'));
+  assert.ok(page.includes('value="' + study + '"'));
   assert.ok(fs.statSync(path.join(docs, base + ".csv")).size > 0);
-  assert.ok(fs.readFileSync(path.join(docs, base + ".mp4")).toString("ascii", 4, 8) === "ftyp");
 }
 for (const batch of [data.focus, data.registers, data.calls, data.rotation, data.optimized, data.vector, data.stream, data.scan]) for (const size of ["large", "small"]) {
   assert.equal(batch.rounds, 30);
