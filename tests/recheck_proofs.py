@@ -43,7 +43,7 @@ REVIEW = [
     ("src/driver.s", "    # SMT inspection", "io_error:\n",
      "3a8b5692b01bc48a2ceb4296343e5971c0b4b6c04ceb4679611bf4d2cfaa9245"),
     ("src/driver.s", "compile_file:\n", "# Compare the open source",
-     "ea0905cff01b50adae3e244cf4cdb295b1d1a1d6ab8ddb78d276a52759a112c6"),
+     "ec875e907eda901076a01700472dc7f4c30d29eb20a32b6d55c7995c19c6f09d"),
     ("src/function.s", ".Llaw:\n", ".Lcertified:\n",
      "1379a54cfdf96449722a72ec493b55d869044db32af4d14c6eb7f3a085531620"),
     ("src/layout.s", "", "", "59174172126206f1ca24beb07cd599ca17a6c94f1ad58ce670653724b81e4827"),
@@ -51,7 +51,8 @@ REVIEW = [
     ("src/session.s", "", "", "4013acf0001164d4627eb72fb39ed83e176d304185ea1779f872fe21ecdf6708"),
     ("src/assumptions.s", "", "", "513d02ec5c737dbe449fd7c1988088b321813fa0a854b5aa188eb95e6312075e"),
     ("src/function.s", "", "", "a64fd59421f51f962ca4bc78b3e8366e8350d9c8dfdd7f916cfdce13343872d2"),
-    ("src/driver.s", "", "", "ce5f82b9a87e07153bc2d98fd015818cddcf92cb06f8a1d92557b5f24c012630"),
+    ("src/include.s", "", "", "38c965cf5d4f3374745d1020fdcdc7e595a883f5bbc2c48ff2ae7cce6649c012"),
+    ("src/driver.s", "", "", "26801ed1f771b7937bc011e049439d71829b9d3baca9aa6227f0c88b14be32fc"),
     ("src/naturals.s", "", "", "e3a44f08f6facc6194fa71a547bb14ae596fcbd6f78140cbe346f8ff964bf115"),
     ("src/induction.s", "", "", "3feb466e01bd434a49109b2c2527c35b83dd6bee85dd442fc38c440afcc843e8"),
     ("src/sequences.s", "", "", "ca186238a95b4531f2fb535ac0f8797b95a7d58296c92d6764786b9ee7715d1d"),
@@ -160,6 +161,7 @@ def install(tree, private, work, pin, solver):
     for name in ("src/bitwise.s", "src/task_expr.s", "src/geometry.s", "src/icons.s", "src/mesh.s", "src/paths.s",
                  "src/queries.s", "src/tables.s", "src/lists.s", "src/expr.s", "src/native.s", "src/bindings.s", "src/lex.s", "src/task.s",
                  "src/verify.s", "src/order.s", "src/driver.s", "src/layout.s", "src/match.s", "src/session.s", "src/assumptions.s", "src/function.s",
+                 "src/include.s", "src/task_repeat.s",
                  "src/induction.s", "src/naturals.s", "src/sequences.s", "src/symbols.s", "src/kern.s", "src/challenge.s", "src/fold.s", "src/arm.s",
                  "native/aarch64/templates.s", "native/task/runtime.s", str(MANIFEST)):
         path = tree / name
