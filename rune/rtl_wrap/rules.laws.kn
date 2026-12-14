@@ -11,3 +11,13 @@ law inrow(a,b,i) req 0<=a<=i<b<=4096 = main(2,a,b,i,0,0,0)==i
 law outside(a,b,i) req i<a || i>=b = main(2,a,b,i,0,0,0)==-1
 law rounded(n) req 0<=n<=655359 = main(3,4*n+1,0,0,0,0,0)==n && main(3,4*n+2,0,0,0,0,0)==n+1
 law height(q) req 0<=q<=2621440 = 0<=main(3,q,0,0,0,0,0)<=655360
+law ascii(c) req 33<=c<=126 = main(4,c,1,0,0,0,0)==1
+law separators(c) req c==1548 || c==1563 || c==1567 || 1642<=c<=1644 = main(4,c,1,0,0,0,0)==1
+law disabled(c,k) req k!=1 = main(4,c,k,0,0,0,0)==0
+law outsideprofile(c) req c<33 || (126<c<1548) || (1548<c<1563) || (1563<c<1567) || (1567<c<1642) || c>1644 = main(4,c,1,0,0,0,0)==0
+law letters(c,k) req 65<=c<=90 || 97<=c<=122 = main(5,c,k,0,0,0,0)==1
+law arabic(c,k) req 1569<=c<=1594 || 1601<=c<=1610 || 1632<=c<=1644 = main(5,c,k,0,0,0,0)==2
+law inherit(c,k) req 32<=c<=64 || 91<=c<=96 || 123<=c<=126 || c==1548 || c==1563 || c==1567 = main(5,c,k,0,0,0,0)==k
+law latinorder(n) req 0<=n<=63 = main(6,1,2*n,0,0,0,0)==0 && main(6,1,2*n+1,0,0,0,0)==1
+law arabicorder(n) req 0<=n<=63 = main(6,2,2*n,0,0,0,0)==1 && main(6,2,2*n+1,0,0,0,0)==0
+law legacy(k) = main(6,0,k,0,0,0,0)==0

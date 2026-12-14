@@ -94,7 +94,7 @@
             rt_dot[i] = rt_pair(p,rt_dot[i],rt_base[i],1);
           }
         }
-        if kind == 5 && flags == 8 && i+1 < n && rt_control[i] == 0 {
+        if kind == 5 && flags == 8 && i+1 < n && rt_face[i+1] == 0 && rt_control[i] == 0 {
           if rt_two(p,i) == 1 { k = font_u16(lookup+4); }
         }
         k = k+1;

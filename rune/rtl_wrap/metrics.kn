@@ -20,7 +20,7 @@
     while i < last {
       let step = bh_px(bh_atoms[i].width);
       advance = advance+step;
-      if rt_letter[i] == 32 { spaces = spaces+step; } else {
+      if rt_letter[i] == 32 && bd_atoms[i].level == bd_size[0].base { spaces = spaces+step; } else {
         if rt_letter[i] != 10 { spaces = f32(0); }
       }
       i = i+1;

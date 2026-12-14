@@ -6,6 +6,7 @@ include "bidi/data.kn"
 include "bidi/rules.kn"
 include "bidi/layout.kn"
 include "font/rules.kn"
+include "font/layout.kn"
 include "rtl/data.kn"
 include "rtl/rules.kn"
 include "rtl/layout.kn"
@@ -41,6 +42,7 @@ task {
   include "font/cmap.kn"
   include "font/features.kn"
   include "font/position.kn"
+  include "font/substitute.kn"
   include "rtl/script.kn"
   include "rtl/glyph.kn"
   include "rtl/mirror.kn"
@@ -53,6 +55,7 @@ task {
   include "bidi_hit/selection.kn"
   include "bidi_hit/answer.kn"
   include "rtl_wrap/metrics.kn"
+  include "rtl_wrap/runs.kn"
   include "rtl_wrap/paragraph.kn"
 
   proc rw_read() {

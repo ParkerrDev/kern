@@ -1,4 +1,4 @@
-# Wrapped Arabic text and field geometry
+# Wrapped Arabic and Latin text in plain fields
 
 At 16 px in a 40 px field, `بب بب بب` wraps at UTF-8 bytes 5 and 10.
 Byte 5 has two positions. The upstream caret is near x = 14.048 on
@@ -13,6 +13,29 @@ It combines [joining and mirroring](../rtl), [break opportunities](../linebreak)
 [editing geometry](../bidi_hit). It shapes the text before taking soft
 breaks, preserving joining and marks across a wrap. LF stops joining
 and adds a zero-advance cluster. A final LF creates an empty row.
+
+## Mixed runs
+
+For `سَلام AV.txt` at 17 px in a 72 px auto-direction field with
+emergency wrapping enabled, the first row ends at byte 11. The second
+contains the filename. Inter supplies the letters, including the
+kerned AV pair. Noto supplies the period. Byte positions refer to
+the original UTF-8, so the mark on the first letter adds no caret stop.
+
+| Query | Result in layout pixels |
+| --- | --- |
+| `bh_caret(11,1,f32(1))` | Row 0, x about 35.841 |
+| `bh_caret(11,0,f32(1))` | Row 1, x = 72 |
+| `bh_hit(f32(45),f32(30),f32(1))` | Row 1, byte 13 downstream, clicked cluster starts at 12 |
+| `bh_select(0,13)` | Two boxes, x about 35.841 to 72 above y = 21 and 24.413 to 46.709 below it |
+
+[Run preparation](runs.kn) groups by face, script and resolved bidi
+level. Common punctuation inherits the preceding script or the first
+available script at the start. Inter substitutions and pair adjustments
+follow native script order. This matters when a slash or bracket is
+in an opposite-direction run. Only spaces at the paragraph base level
+can hang past the end. Keep the whole string together for measurement,
+including separators and decimal digits.
 
 ## Embed
 
@@ -100,11 +123,19 @@ Bad headers, invalid UTF-8, invalid query coordinates or boundaries,
 truncation, invalid font reads and exhausted budgets exit 2.
 Already emitted layouts and earlier answers remain in the stream.
 
-Coverage follows the [Arabic repertoire](../rtl/README.md), with
-Western and Arabic-Indic digits, spaces, selected mirrored symbols,
-one supported mark and an optional joining control. Use another
-layout for Latin or Hebrew letters, isolates, CRLF, tabs, arbitrary
-marks or other fonts. One paragraph base applies across all rows.
+Coverage includes the [Arabic repertoire](../rtl/README.md), printable
+ASCII, Arabic-Indic digits, U+060C, U+061B, U+061F, U+066A through
+U+066C, selected mirrored symbols and LF. An Arabic letter may have
+one supported mark and an optional joining control. Unsupported fields
+include accented Latin, Hebrew, isolates, CRLF, tabs and stacked marks.
+Both reviewed fonts lack Hebrew letters. The probe checks all 27
+letters U+05D0 through U+05EA for missing glyphs.
+
+Status 4 also covers an Inter substitution that combines editing
+atoms, such as the arrow in `a=>b`, or an Inter run longer than 512
+graphemes. The run limit bounds the font reader's compaction work
+before wrapping. The field still has a 4096 byte limit. Other fonts
+require a separate review. One paragraph base applies across all rows.
 The path assumes weight 400, scale one, start alignment and ordinary
 horizontal text. It leaves styling, independent paragraph bases,
 justification, cross-row keyboard policy and rasterization to callers.
@@ -130,11 +161,27 @@ only fonts, text, options and questions to Kern. Exact checks include
 signed zero, both wrap affinities, mixed runs, empty rows, overflowing
 spaces, hits outside rows and both selection directions.
 
-Per pin and CPU the frozen 260 layouts have 750 rows and 63965 queries.
-The 300 seeded cases add 819 rows and 86468 queries. Both x86-64 and
-emulated ARM64 matched. Thirteen strict laws cover the integer break,
-rounding and slot decisions. Five mutations fail with E34. Changing
-the aligned origin or content top changes both layout and answers.
-Tests also cover 20 malformed requests, nine fallback cases, a short
-skipped query, 4096 LFs and 2048 separately wrapped letters. Font
-parsing, loops and floating-point geometry rely on differential tests.
+Both pins matched on x86-64 and emulated ARM64. Counts below apply
+to each pin and CPU.
+
+| Batch | Layouts | Rows | Carets | Hits | Directed selections |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original frozen | 260 | 750 | 4552 | 37177 | 22236 |
+| Mixed frozen | 454 | 873 | 7176 | 51851 | 30072 |
+| Original seeded | 300 | 819 | 6140 | 43352 | 36976 |
+| Mixed seeded | 300 | 710 | 7360 | 46660 | 46868 |
+
+Stress also compares all 10201 pairs from printable ASCII and six
+Arabic separators after an Arabic prefix, then 3800 seeded fields.
+13985 layouts match exactly. For one pair and 15 seeded fields Rune
+assigned a nonzero advance to a grapheme without a separate glyph.
+The test derives these cases from Rust and requires status 4 with
+zero output counts.
+
+Twenty-three strict laws cover repertoire, script inheritance, native
+order, breaks, rounding and row bounds. Ten mutations fail with E34.
+Removing Inter kerning or changing the aligned origin or content top
+changes both layout and answers. Additional controls cover 20 malformed
+requests, 19 fallback cases between valid calls, Hebrew, a truncated
+skipped query, 4096 LFs, 2048 wrapped Arabic letters and the Inter
+run bound. Font parsing, loops and floating-point geometry rely on replay.

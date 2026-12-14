@@ -23,6 +23,7 @@
   words rt_base[4096];
   words rt_dot[4096];
   words rt_face[4096];
+  buf rt_script[4096];
   var rt_extra;
   var rt_x;
   var rt_y;

@@ -2,9 +2,11 @@
   # a joining sequence. A forced break has no advance or ink.
   proc rw_measure(size,mode,version,pixels) {
     rt_used = 0;
-    font_budget = 524288;
+    font_budget = 2000000;
     let status = rt_resolve(size,mode,version,1);
     if status != 0 { return status; }
+    let run_status = rw_runs(bd_size[0].atoms);
+    if run_status != 0 { return run_status; }
     var i = 0;
     while i < size {
       lb_text[i] = gb_text[i];
@@ -29,7 +31,6 @@
         let placed = rt_place(i,i,pixels);
         if placed != 0 { return placed; }
       }
-      bh_group[i] = 1+2*bd_atoms[i].level+rt_face[i];
       bh_atoms[i].stop = rt_clusters[i].stop;
       bh_atoms[i].width = rt_clusters[i].width;
       while j < scalars && lb_chars[j].start < bh_atoms[i].stop { j = j+1; }

@@ -8,7 +8,7 @@
     return rt_form(left,rt_mask[i],rt_after(right,rt_control[i]));
   }
 
-  proc rt_prepare(i) {
+  proc rt_prepare(i,multiline) {
     let start = bd_atoms[i].start;
     let end = bd_atoms[i].stop;
     let c = gb_scalar(start);
@@ -43,7 +43,7 @@
       return 0;
     }
     if pos != end { return 3; }
-    if mirror != 0 || c == 32 || (c >= 48 && c <= 57) || (c >= 1632 && c <= 1641) {
+    if rt_mixed(c,multiline) == 1 || mirror != 0 || c == 32 || (c >= 48 && c <= 57) || (c >= 1632 && c <= 1641) {
       return 0;
     }
     return 1;
@@ -111,10 +111,13 @@
     let scale = f32(pixels)/f32(font_u16(font_table(0)+18));
     rt_x = 0;
     var units = font_advance(base);
-    if i+1 < bd_size[0].atoms && rt_letter[i+1] != 10 && rt_face[i+1] == font_face &&
-       bd_atoms[i+1].level == bd_atoms[i].level && font_table(7) != 0 {
-      if font_face == 0 { units = units+rt_adjust(base,rt_base[i+1]); }
-      else { units = units+font_adjust(base,rt_base[i+1]); }
+    var next = i+1;
+    if font_face == 1 && rt_backward(rt_script[i],bd_atoms[i].level) == 1 { next = i-1; }
+    if next >= 0 && next < bd_size[0].atoms && rt_letter[next] != 10 &&
+       rt_face[next] == font_face && bd_atoms[next].level == bd_atoms[i].level &&
+       rt_script[i] == rt_script[next] && font_table(7) != 0 {
+      if font_face == 0 { units = units+rt_adjust(base,rt_base[next]); }
+      else { units = units+font_adjust(base,rt_base[next]); }
     }
     let offset = rt_x;
     if rt_letter[i] == 8204 || rt_letter[i] == 8205 { units = 0; }
@@ -163,13 +166,14 @@
     let n = bd_size[0].atoms;
     var i = 0;
     while i < n {
+      rt_script[i] = 0;
       if hard == 1 && gb_text[bd_atoms[i].start] == 10 {
         rt_letter[i] = 10;
         rt_control[i] = 0;
         rt_mask[i] = 0;
         rt_mark[i] = 0;
       } else {
-        let status = rt_prepare(i);
+        let status = rt_prepare(i,hard);
         if status != 0 { return status; }
       }
       i = i+1;

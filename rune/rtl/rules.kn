@@ -11,3 +11,13 @@ fn rt_after(base,control) =
 
 # -1 means mirrored without a Unicode scalar replacement, 0 means ordinary.
 fn rt_symbol(c,target,odd) = if odd==1 && target!=0 { target } else { c }
+
+# Additional single-scalar repertoire for wrapped fields. Keep this
+# decision after cluster validation and before any font lookups.
+fn rt_mixed(c,enabled) =
+  int(enabled==1 && (33<=c<=126 || c==1548 || c==1563 || c==1567 || 1642<=c<=1644))
+
+# Inter punctuation inherits the surrounding script. Shape in native
+# script order, which can differ from the bidi run's logical order.
+fn rt_backward(script,level) =
+  int((script==1 && level%2==1) || (script==2 && level%2==0))
