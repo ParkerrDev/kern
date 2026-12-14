@@ -4,18 +4,19 @@ from statistics import median
 import re
 
 from counter_memory import identity
-from events import COUNT, ENGINES, HERE, LABELS, MODULES, ROUNDS, sources
+from events import BASELINE, COUNT, ENGINES, HERE, LABELS, MODULES, OLD, ROUNDS, sources
+import events_control as control
 from footprint import verify as sdk
 from normalize_report import check_host, read
 
 PEERS = ("C", "C++", "Zig", "AssemblyScript", "Rust")
 
 
-def schedule(reverse):
+def schedule(reverse, labels):
     seed = 0x431bb1
     result = []
     for _ in range(ROUNDS + 3):
-        group = list(LABELS)
+        group = list(labels)
         for i in reversed(range(1, len(group))):
             seed ^= (seed << 13) & 0xffffffff
             seed ^= seed >> 17
@@ -48,17 +49,27 @@ def validate(runs, rebuilt):
     if any(modules["Kern"][key] != native["instruction_bytes" if key == "optimized" else key]
            for key in ("sha256", "functions", "optimized", "no_inlining")):
         raise ValueError("Unexpected optimized rolling sum code")
+    historical = [read(f"history/{OLD}/events-{side}.json") for side in ("forward", "reverse")]
+    original = sources()
+    del original[str(BASELINE)]
+    original["bench/web/events.py"] = "948616f4ad2184b5a96d481021169e0294ef782b5a19afd09acd59934b395dd1"
+    prior = {name: modules[OLD if name == "Kern" else name] for name in MODULES if name != OLD}
+    check_runs(historical, [k for k in LABELS if k != OLD], COUNT, runs[0], prior, original)
+    check_runs(runs, list(LABELS), COUNT, runs[0], modules, sources())
+
+
+def check_runs(runs, labels, count, reference, modules, fingerprints):
     for reverse, run in enumerate(runs):
-        if (run["reverse"] is not bool(reverse) or run["sources"] != sources() or
-                run["modules"] != modules or run["versions"] != runs[0]["versions"] or
-                run["affinity"] != runs[0]["affinity"]):
+        if (run["reverse"] is not bool(reverse) or run["sources"] != fingerprints or
+                run["modules"] != modules or run.get("versions") != reference.get("versions") or
+                run["affinity"] != reference["affinity"]):
             raise ValueError("Unmatched rolling sum sources, builds or schedules")
         check_host(run, reverse, ENGINES)
         for name, engine in run["engines"].items():
-            if (not engine["version"] or engine["version"] != runs[0]["engines"][name]["version"] or
-                    engine["order"] != schedule(reverse) or engine["count"] != COUNT or
-                    engine["verified"] != COUNT * len(LABELS) * (ROUNDS+3) or
-                    tuple(engine["samples"]) != LABELS):
+            if (not engine["version"] or engine["version"] != reference["engines"][name]["version"] or
+                    engine["order"] != schedule(reverse, labels) or engine["count"] != count or
+                    engine["verified"] != count * len(labels) * (ROUNDS+3) or
+                    list(engine["samples"]) != labels):
                 raise ValueError(f"Missing or unmatched event checks in {name}")
             for label, times in engine["samples"].items():
                 if len(times) != ROUNDS or any(type(t) not in (float, int) or not isfinite(t) or t <= 0 for t in times):
@@ -69,6 +80,35 @@ def paired(samples, a, b):
     pairs = list(zip(samples[a], samples[b], strict=True))
     return "/".join(str(sum(test(x, y) for x, y in pairs)) for test in
                     (lambda x, y: x < y, lambda x, y: x == y, lambda x, y: x > y))
+
+
+def copies(table, runtimes, reference):
+    runs = [read(f"events-control-{side}.json") for side in ("forward", "reverse")]
+    modules = {name: {k: reference["modules"][name][k] for k in ("bytes", "sha256")}
+               for name in ("Kern", OLD, "Chunks")}
+    for reverse, run in enumerate(runs):
+        if (run["copies"] != control.COPIES or run["allocation"] != control.allocation(reverse)
+                or len(set(run["allocation"])) != len(control.COPIES)):
+            raise ValueError("Unexpected event module allocation")
+    check_runs(runs, list(control.COPIES), control.SIZE, {**reference, "versions": None},
+               modules, control.fingerprints())
+    rows = []
+    for key, title in runtimes.items():
+        for side, run in zip(("forward", "reverse"), runs, strict=True):
+            sample = run["engines"][key]["samples"]
+            values = [round(median(sample[k]), 3) for k in ("Kern", "new B", "old A", "old B")]
+            rows.append([title + " " + side, *values, paired(sample, "Kern", "old A"),
+                         paired(sample, "new B", "old B")])
+    risks = sorted({risk for run in runs for risk in run["conditions"]["risks"]})
+    return [
+        "### Rolling sum order controls",
+        f"Median milliseconds for {control.SIZE:,} calls. A and B are separate instances made from identical "
+        f"bytes within each build. The reverse run swaps the creation order within each pair. The final "
+        "columns count lower, equal and higher elapsed times for the new compiler against the previous one. "
+        "Compare the spread within a build before interpreting differences between builds.",
+        table(["Run", "New A", "New B", "Old A", "Old B", "A paired", "B paired"], rows),
+        f"Host flags in the controls include {', '.join(risks) or 'none'}.",
+    ]
 
 
 def tables(table, runtimes, rebuilt=False):
@@ -84,11 +124,11 @@ def tables(table, runtimes, rebuilt=False):
             fastest = min(ms[p] for p in PEERS)
             relation = "lower" if ms["Kern"] < fastest else "higher" if ms["Kern"] > fastest else "tied"
             direct.append([title + " " + side, ms["Kern"], *(ms[p] for p in PEERS), ms["JavaScript"], relation])
-        controls.append([title, *(ms[k] for k in ("Kern memory", "Kern wrapper", "Kern", "SDK a5f7827",
+        controls.append([title, *(ms[k] for k in ("Kern memory", "Kern wrapper", OLD, "Kern", "SDK a5f7827",
                                                   "Kern SDK", "Chunks", "Batched"))])
         paired_rows.append([title, paired(pooled, "Kern wrapper", "Kern memory"),
-                            paired(pooled, "Kern", "Kern wrapper"), paired(pooled, "Kern SDK", "SDK a5f7827"),
-                            paired(pooled, "Kern SDK", "Chunks")])
+                            paired(pooled, OLD, "Kern wrapper"), paired(pooled, "Kern", OLD),
+                            paired(pooled, "Kern SDK", "SDK a5f7827"), paired(pooled, "Kern SDK", "Chunks")])
     risks = sorted({risk for run in runs for risk in run["conditions"]["risks"]})
     versions = ", ".join(f'{runtimes[k]} {v["version"]}' for k, v in runs[0]["engines"].items())
     return [
@@ -99,14 +139,16 @@ def tables(table, runtimes, rebuilt=False):
         table(["Run", "Kern", *PEERS, "JavaScript", "Kern vs best Wasm peer"], direct),
         "### Event delivery",
         "Pooled medians in milliseconds. Memory keeps the scalars in linear memory. Wrapper moves them into "
-        "globals. The current compiler also guards eligible exports in place. Both SDK columns bind the same "
+        f"globals. {OLD} also guards eligible exports in place. Kern then removes checks proved redundant "
+        "from private writes. Both SDK columns bind the same "
         "current module. Chunks sends one little-endian word per call. Batched sends 8,192 and delays results "
         "until the block is ready. These are different ways to deliver events to the same Kern algorithm.",
-        table(["Engine", "Memory", "Wrapper", "Kern", "SDK a5f7827", "Kern SDK", "Chunks", "Batched"], controls),
+        table(["Engine", "Memory", "Wrapper", OLD, "Kern", "SDK a5f7827", "Kern SDK", "Chunks", "Batched"], controls),
         "Matched rounds with lower, equal and higher elapsed time for the first method in each pair. "
         "Counts include both schedules. They describe the recorded runs and give no confidence guarantee.",
-        table(["Engine", "Wrapper vs memory", "Kern vs wrapper", "SDK vs previous SDK", "SDK vs chunks"], paired_rows),
+        table(["Engine", "Wrapper vs memory", f"{OLD} vs wrapper", f"Kern vs {OLD}", "SDK vs previous SDK", "SDK vs chunks"], paired_rows),
         f"Host flags across these runs include {', '.join(risks) or 'none'}. Treat small differences as uncertain.",
+        *copies(table, runtimes, runs[0]),
         "### Rolling sum code size",
         "Complete module sizes and V8 optimized instruction bytes for all defined functions on this host.",
         table(["Module", "Wasm bytes", "Functions", "Optimized bytes", "Without inlining"],

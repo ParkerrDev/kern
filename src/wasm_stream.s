@@ -270,6 +270,111 @@ ws_link:
     je ws_no_vector
 1:  ret
 
+# Private i64 globals start at zero. Every write contributes to the
+# unsigned maximum, including writes in later procedures and aliases.
+# Unrecognized values contribute UINT64_MAX. Slot 4 represents a mask
+# proved at the point of use and has no writes.
+.bss
+.balign 8
+ws_max: .skip 5*8
+ws_read_end: .quad 0
+ws_read_slot: .quad 0
+ws_mask_end: .quad 0
+ws_mask_max: .quad 0
+ws_range_at: .quad 0
+ws_range_size: .quad 0
+.equ WS_RANGE_LIMIT,4096*32
+ws_ranges: .skip WS_RANGE_LIMIT
+.text
+ws_mask:
+    # R14 starts the second operand of bit(value, literal).
+    cmp r14,[w_atom_start]
+    jne w_byte
+    cmp rdi,[w_atom_end]
+    jne w_byte
+    cmp byte ptr [r14],0x42
+    jne w_byte
+    call w_byte
+    mov [ws_mask_end],rdi
+    mov rax,[w_literal_value]
+    mov [ws_mask_max],rax
+    ret
+
+ws_track_write:
+    mov rax,[rbx+T_STORAGE]
+    shr rax,1
+    mov rcx,[ws_mask_max]
+    cmp rdi,[ws_mask_end]
+    je 1f
+    mov rcx,-1
+    cmp r15,[w_atom_start]
+    jne 1f
+    cmp rdi,[w_atom_end]
+    jne 1f
+    cmp byte ptr [r15],0x42
+    jne 1f
+    mov rcx,[w_literal_value]
+1:  cmp rcx,[ws_max+rax*8]
+    jbe 2f
+    mov [ws_max+rax*8],rcx
+2:  ret
+
+# [rdx,rdi) checks the value ending at rsi against inclusive bound rax.
+# Always emit the check first. Exhausting the optional table keeps all
+# further checks. No check crosses a linker site or changes stack height.
+ws_record_range:
+    cmp qword ptr [w_state],0
+    je 2f
+    test rsi,rsi
+    jz 2f
+    mov rcx,[ws_read_slot]
+    cmp rsi,[ws_read_end]
+    je 1f
+    cmp rsi,[ws_mask_end]
+    jne 2f
+    cmp [ws_mask_max],rax
+    ja 2f
+    mov ecx,4
+1:  mov rsi,[ws_range_size]
+    cmp rsi,WS_RANGE_LIMIT
+    jae 2f
+    mov [ws_ranges+rsi],rdx
+    mov [ws_ranges+rsi+8],rdi
+    mov [ws_ranges+rsi+16],rcx
+    mov [ws_ranges+rsi+24],rax
+    add qword ptr [ws_range_size],32
+2:  ret
+
+# Only the final linker knows every possible write. Walk the recorded
+# spans once, in emission order. Never infer instructions from raw bytes.
+ws_copy_checked:
+    mov r11,[ws_range_at]
+    cmp r11,[ws_range_size]
+    jae w_copy
+    lea rax,[rsi+rcx]
+1:  mov rdx,[ws_ranges+r11]
+    cmp rdx,rax
+    jae 3f
+    cmp rdx,rsi
+    jb stream_policy
+    cmp [ws_ranges+r11+8],rax
+    ja stream_policy
+    mov rcx,[ws_ranges+r11+16]
+    mov rcx,[ws_max+rcx*8]
+    cmp rcx,[ws_ranges+r11+24]
+    ja 2f
+    mov rcx,rdx
+    sub rcx,rsi
+    call w_copy
+    mov rsi,[ws_ranges+r11+8]
+2:  add r11,32
+    cmp r11,[ws_range_size]
+    jb 1b
+3:  mov [ws_range_at],r11
+    mov rcx,rax
+    sub rcx,rsi
+    jmp w_copy
+
 # Copy [rsi,r8) into the published module, replacing each staged call
 # with opcode 0x10 and the shortest unsigned LEB for its function index.
 # An export with no Kern callers takes the seal directly in its body.
@@ -296,7 +401,7 @@ ws_publish_body:
     mov rcx,r9
     sub rcx,rsi
     jb stream_policy
-    call w_copy
+    call ws_copy_checked
     lea rsi,[r9+5]
     cmp rsi,r8
     ja stream_policy
@@ -328,7 +433,7 @@ ws_publish_body:
     mov rcx,r8
     sub rcx,rsi
     jb stream_policy
-    jmp w_copy
+    jmp ws_copy_checked
 ws_no_vector:
     error "E08 stream SIMD requires a vector byte operation or wrap_sum64"
 ws_chunks_usage:
@@ -594,6 +699,9 @@ w_stream_finish:
 1:
 .Lws_code:
     call w_code
+    mov rax,[ws_range_at]
+    cmp rax,[ws_range_size]
+    jne stream_policy
     cmp qword ptr [ws_first],0
     jne stream_policy
     call ws_data

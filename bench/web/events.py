@@ -19,7 +19,9 @@ HERE = OUT / "events"
 KERN = SDK / "rolling.kn"
 RUST = Path("bench/rust/examples/rolling.rs")
 METHODS = ("push", "recent", "reset")
-MODULES = ("Kern", "C", "C++", "Zig", "AssemblyScript", "Rust", "Kern memory", "Kern wrapper", "Chunks")
+OLD = "6934ee7"
+BASELINE = SRC / "history" / OLD / "rolling.wat"
+MODULES = ("Kern", "C", "C++", "Zig", "AssemblyScript", "Rust", "Kern memory", "Kern wrapper", OLD, "Chunks")
 LABELS = (*MODULES[:-1], "JavaScript", "Kern SDK", "SDK a5f7827", "Chunks", "Batched")
 ROUNDS = 11
 COUNT = 1048576
@@ -28,7 +30,7 @@ OLD_SDK = SRC / "history/a5f7827/library.mjs"
 
 def sources():
     paths = [SRC / f"events.{ext}" for ext in ("py", "js", "c", "zig", "ts")]
-    paths += [KERN, RUST, OLD_SDK, SRC / "events-memory.wat", SRC / "events-wrapper.wat",
+    paths += [KERN, BASELINE, RUST, OLD_SDK, SRC / "events-memory.wat", SRC / "events-wrapper.wat",
               SRC / "bench.py", SDK / "kern.mjs", SDK / "chunks.mjs", SDK / "library.mjs"]
     return {str(path): identity(path.read_bytes())["sha256"] for path in paths}
 
@@ -64,6 +66,7 @@ def compile_kern():
 def build(native=False):
     HERE.mkdir(exist_ok=True, parents=True)
     compile_kern()
+    run("wat2wasm", BASELINE, "-o", HERE / f"{OLD}.wasm")
     for control in ("memory", "wrapper"):
         run("wat2wasm", SRC / f"events-{control}.wat", "-o", HERE / f"Kern {control}.wasm")
     for name, tool, lang in (("C", "clang", "c"), ("C++", "clang++", "c++")):

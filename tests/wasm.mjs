@@ -69,6 +69,90 @@ function rejectExport(source, code, flags) {
   assert.equal(check.status, 1, flags.join(' '))
   assert.equal(JSON.parse(check.stderr.trim()).code, code, check.stderr)
 }
+// Only private state can use the maximum over all writes. Check the Wasm
+// itself as well as results, including failures after a later assignment.
+function privateRanges() {
+  function make(source, names, guards) {
+    const code = compile(program(source), ['--io',...exportsFor(...names)])
+    if (process.env.KERN_WABT && guards !== undefined) {
+      run('wasm2wat',[dir+'/test.wasm','-o',dir+'/test.wat'])
+      const wat = readFileSync(dir+'/test.wat','utf8')
+      assert.equal((wat.match(/i64\.ge_u/g) ?? []).length, guards)
+    }
+    const module = new WebAssembly.Module(code)
+    return () => new WebAssembly.Instance(module).exports
+  }
+  const trap = WebAssembly.RuntimeError
+  const body = statement => `task {
+    var pos; buf data[64];
+    proc peek(){return data[pos];}
+    proc putAt(x){data[pos]=x;return data[pos];}
+    proc nextpos(){return pos+1;}
+    proc moveTo(x){${statement}return pos;}
+    proc main(){pos=0;return 0;}
+  }`
+  const names = ['peek','putAt','nextpos','moveTo']
+  const fresh = make(body('borrow var slot=pos {slot=bit(x,63);}'),names,0)
+  const a = fresh()
+  for (const x of [...edges,63n,64n,1n<<32n]) {
+    assert.equal(a.moveTo(x),x&63n)
+    assert.equal(a.putAt(255n),255n)
+    assert.equal(a.nextpos(),(x&63n)+1n)
+    assert.equal(a.peek(),255n)
+  }
+  assert.throws(()=>a.putAt(256n),trap)
+  assert.throws(()=>a.peek(),trap)
+
+  // A subsequent procedure can widen the bound. A masked subexpression
+  // proves nothing about the final sum or a dynamic right operand.
+  for (const [statement,x] of [
+    ['borrow var slot=pos {slot=x;}',-1n],
+    ['pos=bit(x,127);',64n],
+    ['pos=bit(x,63)+1;',63n],
+    ['pos=bit(x,32+32);',64n],
+    ['pos=bit(x,4294967296);',1n<<32n],
+    ['pos=bit(x,7);if x<0 {pos=64;}',-1n],
+    ['pos=x;pos=bit(pos,127);',127n],
+  ]) {
+    const init = make(body(statement),names,3)
+    for (const action of [b=>b.peek(),b=>b.putAt(42n)]) {
+      const b = init()
+      b.moveTo(x)
+      assert.throws(()=>action(b),trap,statement)
+      assert.throws(()=>b.moveTo(0n),trap)
+    }
+  }
+  const over = make(body('pos=x;'),names,3)()
+  over.moveTo(hi)
+  assert.throws(()=>over.nextpos(),trap)
+  const unsigned = make(`task {var v:u64;proc up(){return bitcast_i64(v+7u);}
+    proc setValue(x){v=bitcast_u64(x);return 0;}proc main(){return 0;}}`,['up','setValue'])()
+  unsigned.setValue(-8n)
+  assert.equal(unsigned.up(),-1n)
+  unsigned.setValue(-7n)
+  assert.throws(()=>unsigned.up(),trap)
+
+  // The index is evaluated before the RHS. Crossing a helper site cannot
+  // erase a value check, skip a call or shift a later return.
+  const interleaved = make(`task {words slots[4];var pos;buf b[16];
+    proc tick(){pos=bit(pos+1,3);return countbyte(b,0,16,0);}
+    proc store(){slots[pos]=tick();return slots[bit(pos+3,3)];}
+    proc main(){return 0;}}`,['store'])()
+  for (let i=0;i<10;i++) assert.equal(interleaved.store(),16n)
+  const late = make(`task {words slots[4];var pos;
+    proc change(){pos=0;return 7;}
+    proc store(){slots[pos]=change();return slots[pos];}
+    proc main(){pos=4;return 0;}}`,['store'],2)()
+  assert.throws(()=>late.store(),trap)
+
+  // The optional table holds 4096 spans. Remaining sites stay checked.
+  const repeated = 'b[idx]=1;'.repeat(4097)
+  const full = make(`task {var idx;buf b[4];proc fill(){${repeated}return b[idx];}
+    proc main(){idx=3;return 0;}}`,['fill'],2)()
+  assert.equal(full.fill(),1n)
+  console.log('Private global bounds, later writes, masks and fallback guards passed')
+}
+
 async function taskLibraries() {
   const args = (...names) => ['--io',...exportsFor(...names)]
   const load = (body, ...names) => loadKernLibrary(compile(program(body), args(...names)))
@@ -596,6 +680,7 @@ async function vectorBatches() {
 }
 
 try {
+  privateRanges()
   await taskLibraries()
   await libraries()
   await vectorBatches()

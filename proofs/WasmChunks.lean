@@ -270,4 +270,47 @@ theorem rollingUpdate (sum old sample : Nat)
     sum - old + sample < 2^63 := by
   omega
 
+/- Private task slots start at zero. A literal or a bit mask supplies an
+   inclusive unsigned bound. Any other write supplies the full word range.
+   This model assumes the compiler collects all sites, including aliases,
+   and applies the result only to the value read at the recorded site. -/
+theorem maskedWord (x mask : BitVec 64) : (x &&& mask).toNat ≤ mask.toNat := by
+  have h : x &&& mask ≤ mask := by bv_decide
+  exact h
+
+def slotMax : List Nat → Nat
+  | [] => 0
+  | b :: tail => max b (slotMax tail)
+
+theorem writeBound (sites : List Nat) (b : Nat) (found : b ∈ sites) :
+    b ≤ slotMax sites := by
+  induction sites with
+  | nil => simp at found
+  | cons head tail ih =>
+    simp only [List.mem_cons] at found
+    simp only [slotMax]
+    rcases found with h | h
+    · omega
+    · have := ih h
+      omega
+
+/- Calls and loops can execute the writes in any order. At the use site
+   the last writer must be one of them, unless the slot is still zero. -/
+theorem slotBound (sites : List Nat) (x : BitVec 64)
+    (source : x.toNat = 0 ∨ ∃ b ∈ sites, x.toNat ≤ b) :
+    x.toNat ≤ slotMax sites := by
+  rcases source with h | ⟨b, member, small⟩
+  · omega
+  · exact Nat.le_trans small (writeBound sites b member)
+
+theorem slotAccess (x : BitVec 64) (cap bound : Nat) (size : 0 < cap)
+    (known : x.toNat ≤ bound) (fits : bound ≤ cap - 1) : x.toNat < cap := by
+  omega
+
+theorem slotIncrement (x : BitVec 64) (k bound : Nat) (literal : k < 2^63)
+    (known : x.toNat ≤ bound) :
+    (bound ≤ (2^63 - 1) - k → x.toNat < 2^63 ∧ x.toNat + k < 2^63) ∧
+    (bound ≤ (2^64 - 1) - k → x.toNat + k < 2^64) := by
+  omega
+
 end WasmChunks

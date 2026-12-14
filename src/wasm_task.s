@@ -76,6 +76,7 @@ w_task_binary:
     call w_const
     mov al,[w_ops+r8]
     call w_byte
+    push rdi
     wt 0x22,2
     wt 0x20,0
     mov al,0x53
@@ -94,7 +95,22 @@ w_task_binary:
     jmp 3f
 4:  sub al,2
 3:  call w_byte
-    jmp .Lws_test
+    ws_trap
+    wt 0x20,2
+    pop rdx
+    # The sum is already on the stack at the beginning of this check.
+    # For nonnegative k, x + k fits if unsigned x <= MAX - k.
+    cmp r8,6
+    jne .Lws_noop
+    test r9,r9
+    js .Lws_noop
+    mov rax,0x7fffffffffffffff
+    cmp r12,UWORD
+    jne 1f
+    mov rax,-1
+1:  sub rax,r9
+    mov rsi,r15
+    jmp ws_record_range
 .Lws_noop:
     ret
 .Lws_scale:
@@ -217,7 +233,7 @@ w_task_word:
     jmp .Lws_result
 3:  mov al,0x83
     cmp r12,T_BIT
-    je w_byte
+    je ws_mask
     lea rcx,[r12-T_BOR]
     cmp rcx,5
     ja stream_policy
@@ -252,7 +268,12 @@ w_task_global:
     cmp qword ptr [rbx+T_STORAGE],8
     jae 1f
     wb 0x23
-    jmp .Lws_slot
+    mov rax,[rbx+T_STORAGE]
+    shr rax,1
+    call w_byte
+    mov [ws_read_end],rdi
+    mov [ws_read_slot],rax
+    ret
 1:  wb 0x41,0,0x29,3
     mov rax,[rbx+F_CODE]
     jmp w_unsigned
@@ -262,10 +283,8 @@ w_task_set:
     je 1f
     cmp qword ptr [rbx+T_STORAGE],8
     jae 1f
+    call ws_track_write
     wb 0x24
-.Lws_slot:
-    mov rax,[rbx+T_STORAGE]
-    shr rax,1
     jmp w_byte
 1:  wt 0x21,0
     wb 0x41,0
@@ -287,6 +306,11 @@ w_task_put:
     mov r9,[rbx+F_COUNT]
     mov r10,[rbx+F_CODE]
     xor r11d,r11d
+    # For an indexed store r15 is the start of the RHS. Use the index
+    # evaluated before it, even when the RHS changes the same variable.
+    mov rax,rdi
+    test esi,esi
+    cmovnz rax,r15
     cmp qword ptr [rbx+T_KIND],T_BUF
     je .Lws_access
     mov r8d,8
@@ -303,6 +327,7 @@ w_task_field_write:
     mov r9,[rbx+F_COUNT]
     mov r10,r14
     mov r11,r12
+    xor eax,eax
     jmp .Lws_access
 w_task_word_load:
     xor esi,esi
@@ -314,6 +339,7 @@ w_task_word_store:
     mov r9,r13
     mov r10,[rbx+F_CODE]
     mov r11d,4
+    xor eax,eax
     cmp r12,T_LOAD32
     jae .Lws_access
     mov r11d,6
@@ -321,15 +347,21 @@ w_task_word_store:
     # Perform both target and value checks after evaluating the RHS.
     # Store intent is preserved across wb, which overwrites RSI.
     push rsi
+    push rax
     test esi,esi
     jz 1f
     wt 0x21,1
-1:  wt 0x22,0
+1:  push rdi
+    wt 0x22,0
     mov rax,r9
     call w_const
     wb 0x5a
     ws_trap
     wt 0x20,0
+    pop rdx
+    pop rsi
+    lea rax,[r9-1]
+    call ws_record_range
     wb 0xa7
     cmp r8,1
     je 2f

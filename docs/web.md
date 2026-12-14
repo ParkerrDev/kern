@@ -102,6 +102,8 @@ reset()
 - A trap during a method closes every entry point, including a user-defined reset. Instantiate the module again to recover. A caught task error or a normal return, including a negative result, permits the next call. The SDK rejects invalid argument counts and values before entering Wasm. Direct Wasm calls follow JavaScript's BigInt conversion rules.
 - A synchronous call runs on the calling thread. Use a worker for expensive or potentially unbounded work. [Compare one call per event with buffering many events](../bench/web#rolling-sum).
 
+The compiler can prove bounds for private scalar variables in the first four storage slots. For example, `cursor` starts at zero. Both `reset` and `bit(cursor + 1, 63)` keep it below 64. The [linker](../src/wasm_stream.s) waits for all procedures before deciding which index and addition checks it can remove. A write through an alias counts as a write to the original variable. An unknown value keeps the runtime checks. The [Lean model](../proofs/WasmChunks.lean) covers the arithmetic behind these rules. It assumes the emitter records every relevant write and matches each check to the correct operand.
+
 ## Process many rows
 
 ```sh
