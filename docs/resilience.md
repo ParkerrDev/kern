@@ -11,8 +11,13 @@ A bit flip in a stored executable, a corrupted local and an unusual sensor readi
 | Two wrong words in a `keep[4]` scalar | Require three of the four words to agree | Exit 66, including when the wrong words match each other |
 | No two replicas agree | Refuse the read | Exit 66 |
 | A proven `watch` predicate evaluates to anything other than true | Retained runtime comparison | Exit 67 |
+| At most one bad copy at each bit | [Bitwise majority](../examples/vote-bits.kn) | Recover the original word even if all three copies differ |
 | One arbitrary reading among three | [Median](../examples/sensors.kn) | A result between the other two readings |
 | A new reading far from a baseline | [Deviation policy](../examples/anomaly.kn) | Return a flag or an invalid-input status |
+
+## Three copies with different errors
+
+The [voter](language.md#bitwise-laws) returns 42 for 43, 40 and 46. Their error masks relative to 42 are 1, 2 and 4. Any number of bits can change if the masks are pairwise disjoint. For 43, 42 and 43 the shared low bit wins and the result is 43. The caller must justify the fault model. This pure function neither detects a shared error nor writes back a correction. The whole-word checks on `keep` are unchanged. See the [Kern laws](../examples/vote-bits.laws.kn) and [Lean proof](../proofs/WordProof.lean).
 
 ## A stored table
 

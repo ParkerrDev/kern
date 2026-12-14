@@ -1,0 +1,195 @@
+"""Recheck word identities, complete leaf frames and native answers on both CPUs."""
+import itertools
+import json
+import os
+import random
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+EX = ROOT / "examples"
+LOCAL = ("--order", "--no-solver")
+LIMIT = 1 << 63
+PORTS = {"x86_64": (), "aarch64": ("qemu-aarch64-static",)}
+OPS = {
+    "x86_64": (("and rax, rcx", "4821c8"), ("or rax, rcx", "4809c8"),
+               ("xor rax, rcx", "4831c8"), ("not rax", "48f7d0")),
+    "aarch64": (("and x0, x0, x1", "0000018a"), ("orr x0, x0, x1", "000001aa"),
+                ("eor x0, x0, x1", "000001ca"), ("mvn x0, x0", "e00320aa")),
+}
+NAMES = ("bit", "bor", "bxor", "bnot")
+
+
+def invoke(cwd, *args, status=0, **kwargs):
+    result = subprocess.run(args, cwd=cwd, capture_output=True, timeout=30, check=False, **kwargs)
+    if result.returncode != status:
+        raise AssertionError((args, result.returncode, result.stdout[:300], result.stderr[:300]))
+    return result
+
+
+def answers():
+    rng = random.Random(186943)
+    for i in range(64):
+        mask = 1 << i if i < 63 else -LIMIT
+        yield mask, mask, 0
+        yield -1, 0, mask
+    yield from itertools.product((-LIMIT, LIMIT-1, -1, 0, 1), repeat=3)
+    for _ in range(64):
+        yield tuple(rng.randrange(-LIMIT, LIMIT) for _ in range(3))
+
+
+class WordProof(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        cls.work = Path(tmp.name)
+        cls.src = cls.work / "candidate.kn"
+        cls.output = cls.work / "candidate"
+        for arch, name in itertools.product(PORTS, ("vote-bits", "mask")):
+            out = cls.work / f"{name}-{arch}"
+            src = EX / f"{name}.kn"
+            spec = EX / "specs" / src.name
+            build = [ROOT / "kern-cross", "build", src, "--target", arch, *LOCAL]
+            invoke(cls.work, *build, "--spec", spec, "-o", out)
+            invoke(cls.work, ROOT / "kern", "audit", out)
+            if name == "vote-bits":
+                port = EX / "ports" / (out.name + ".kn")
+                formatted = invoke(cls.work, ROOT / "build/kernfmt", port).stdout
+                cls.src.write_bytes(formatted)
+                for source in (src, port, cls.src):
+                    build[2] = source
+                    invoke(cls.work, *build, "--strict", "--laws", EX / "vote-bits.laws.kn",
+                           "-o", cls.output)
+                    if cls.output.read_bytes() != out.read_bytes():
+                        raise AssertionError("portable, checked and formatted images must agree")
+
+    def error(self, source, *args):
+        self.src.write_text(source)
+        result = invoke(self.work, ROOT / "kern-cross", "--json", "check", self.src,
+                        *args, status=1)
+        return json.loads(result.stderr)["code"]
+
+    def test_frames_and_lean(self):
+        lean = ("lean", "-j1", "-t0", "-DwarningAsError=true")
+        result = invoke(ROOT, *lean, "-o", self.work / "WordProof.olean", "proofs/WordProof.lean")
+        self.assertIn(b"'Kern.WordProof.sound' depends on axioms: [propext, Classical.choice, Quot.sound]",
+                      result.stdout)
+        self.assertIn(b"'Kern.WordProof.repair' depends on axioms: [propext, Quot.sound]", result.stdout)
+        env = dict(os.environ, LEAN_PATH=str(self.work))
+        cmd = (*lean, ROOT / "proofs/WordCode.lean")
+        check = invoke(self.work, *cmd, env=env)
+        self.assertIn(b"'Kern.WordCode.images' depends on axioms: [propext]", check.stdout)
+        for arch in PORTS:
+            path = self.work / f"vote-bits-{arch}"
+            original = path.read_bytes()
+            # Change XOR to OR. The proof must reject another whitelisted operation.
+            changed = original.replace(bytes.fromhex(OPS[arch][2][1]), bytes.fromhex(OPS[arch][1][1]), 1)
+            self.assertNotEqual(changed, original)
+            try:
+                path.write_bytes(changed)
+                self.assertIn(b"false", invoke(self.work, *cmd, status=1, env=env).stdout)
+            finally:
+                path.write_bytes(original)
+
+    def test_native_answers(self):
+        for arch, prefix in PORTS.items():
+            for a, b, c in answers():
+                for name, expected in (("mask", (a & c) | (b & ~c)),
+                                       ("vote-bits", (a & b) | (a & c) | (b & c))):
+                    program = self.work / f"{name}-{arch}"
+                    result = invoke(self.work, *prefix, program, str(a), str(b), str(c))
+                    self.assertEqual(result.stdout, f"{expected}\n".encode(), (arch, name, a, b, c))
+
+    def test_forms_and_input_order(self):
+        for arch, operations in OPS.items():
+            for name, (mnemonic, encoded) in zip(NAMES, operations, strict=True):
+                args = "x" if name == "bnot" else "x,y"
+                reference = f"{name}({args})"
+                images = []
+                for body in (reference, f'asm.checked({args}) "{mnemonic}"',
+                             f'bytes.checked({args}) "{encoded}"'):
+                    self.src.write_text(f"fn main({args})={body}\nlaw same({args})=main({args})=={reference}")
+                    for flags in (LOCAL, ()):
+                        invoke(self.work, ROOT / "kern-cross", "build", self.src, "--target", arch,
+                               *flags, "-o", self.output)
+                        images.append(self.output.read_bytes())
+                self.assertTrue(all(data == images[0] for data in images))
+            self.src.write_text("fn first(x)=bnot(x)\nfn main(a,b)=bxor(first(a),first(b))")
+            invoke(self.work, ROOT / "kern-cross", "build", self.src, "--target", arch,
+                   "--no-solver", "-o", self.output)
+            result = invoke(self.work, *PORTS[arch], self.output, "5", "8")
+            self.assertEqual(result.stdout, b"13\n")
+
+    def test_instruction_boundary(self):
+        for arch, operations in OPS.items():
+            flags = ("--target", arch, "--no-solver")
+            allowed = {bytes.fromhex(s) for _, s in operations[:3]}
+            for original in allowed:
+                for bit in range(8 * len(original)):
+                    changed = bytearray(original)
+                    changed[bit // 8] ^= 1 << (bit % 8)
+                    self.src.write_text(f'fn main()=bytes.checked(1,2) "{changed.hex()}"')
+                    invoke(self.work, ROOT / "kern-cross", "check", self.src, *flags,
+                           status=int(bytes(changed) not in allowed))
+            binary, unary = operations[0][1], operations[3][1]
+            for args, word in (("1", binary), ("1,2", unary), ("1,2", binary*2),
+                               ("1,2", "4801c0" if arch == "x86_64" else "0000008b"),
+                               ("1,2", "00" + binary), ("1,2", binary + "00")):
+                code = self.error(f'fn main()=bytes.checked({args}) "{word}"', *flags)
+                self.assertIn(code, ("E23", "E59", "E64"))
+            self.assertEqual(self.error(f'fn main()=bytes.checked(1,true) "{binary}"', *flags), "E10")
+            self.assertEqual(self.error(f'law bad()=bytes.checked(1,2) "{binary}"==0', *flags), "E62")
+
+    def test_no_silent_narrowing(self):
+        for arg in ("x:int", "x:nat"):
+            self.assertEqual(self.error(f"law bad({arg})=bxor(x,0)==x", "--order"), "E39")
+        self.assertEqual(self.error("law bad()=bit(9223372036854775807+1,0)==0"), "E39")
+        self.assertEqual(self.error("fn main(x)=bit(x+1,0)"), "E30")
+        self.assertEqual(self.error("fn main(x)=bit(x,false)"), "E10")
+        self.assertEqual(self.error("fn main(x)=bxor(x)"), "E23")
+        # A previously declared function keeps its meaning, even in a bitwise program.
+        self.src.write_text("fn bit(x:i32,y:i32)=x+y\nfn main()=bxor(0,bit(2,3))\nlaw kept()=main()==5")
+        invoke(self.work, ROOT / "kern", "check", self.src)
+
+    def test_fail_closed(self):
+        # Disequality as an assumption, Boolean equality and non-pointwise
+        # connectives must never be treated as independent bit constraints.
+        cases = (
+            "law high(x)=bxor(x,-9223372036854775808)==x",
+            "law weak(x) req bxor(x,0)!=0 = x==-1",
+            "law logic(x)=bxor(x,0)==0 || x==-1",
+            "law equality(x)=(bxor(x,0)==0)==(x==-1)",
+            "law mask(x) req bit(x,1)==1 = x==1",
+            "law mixed(x)=min(bxor(x,0),0)==0",
+            "law none(x) req bit(x,0)==1 = bxor(x,x)==0",
+            "never wrong(x)=bit(x,-1)!=0",
+            "law overlap(x,p)=bor(bxor(x,p),bxor(x,p))==x",
+        )
+        for source in cases:
+            with self.subTest(source=source):
+                self.assertEqual(self.error(source, *LOCAL), "E47")
+        self.assertEqual(self.error("law high(x)=bxor(x,x)==1", "--order"), "E34")
+        self.assertEqual(self.error("never bad(x)=bxor(x,x)==0", "--order"), "E35")
+        # Shared bad bits break the three-copy guarantee.
+        wrong = (EX / "vote-bits.kn").read_text() + "law bad(x,p)=main(x,bxor(x,p),bxor(x,p))==x"
+        self.assertEqual(self.error(wrong, *LOCAL), "E47")
+
+    def test_generated_equations(self):
+        rng = random.Random(5386)
+        for i in range(48):
+            # Every position of each literal retains its own truth table.
+            const = rng.randrange(-LIMIT, LIMIT)
+            mask = str(const)
+            change = 0 if i % 2 else 1 << (i % 63)
+            expected = const ^ change
+            src = (f"fn main(x,y)=bxor(bxor(x,{mask}),y)\n"
+                   f"law test(x,y)=main(x,y)==bxor({expected},bxor(y,x))")
+            self.src.write_text(src)
+            invoke(self.work, ROOT / "kern", "check", self.src, *LOCAL, status=int(change != 0))
+
+
+if __name__ == "__main__":
+    unittest.main()

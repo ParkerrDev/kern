@@ -70,6 +70,7 @@ quorum-test: kern kern-cross
 .PHONY: raw-ports-test
 raw-ports-test: kern kern-cross build/kernfmt
 	python3 -B tests/raw_ports.py
+	python3 -B tests/word_proofs.py
 
 .PHONY: tail-test
 tail-test: kern kern-cross build/kernfmt build/kern-locate

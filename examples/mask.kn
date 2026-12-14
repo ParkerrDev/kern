@@ -1,0 +1,1 @@
+fn main(a,b,m) = bor(bit(a,m),bit(b,bnot(m)))

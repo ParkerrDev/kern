@@ -1,0 +1,323 @@
+# Each operation has one encoding per target. Portable calls, checked
+# mnemonics and the full-span literal decoder all use this same table.
+.section .rodata
+.macro word_op name, smt_op, host, arm_text, x, a
+    .pushsection .rodata.word
+.Lid\@: .asciz "v_\name"
+word_\name\()_prefix: .asciz "(sbv_to_int (\smt_op ((_ int_to_bv 64) "
+.Lhost_name\@: .asciz "\host"
+.Larm_name\@: .asciz "\arm_text"
+    .popsection
+    .quad .Lid\@,word_\name\()_prefix,.Lhost_name\@,.Larm_name\@
+    .long \x,\a
+.endm
+.equ WORD_SIZE,40
+word_ops:
+    word_op bit,bvand,"and rax, rcx","and x0, x0, x1",0xc82148,0x8a010000
+    word_op bor,bvor,"or rax, rcx","orr x0, x0, x1",0xc80948,0xaa010000
+    word_op bxor,bvxor,"xor rax, rcx","eor x0, x0, x1",0xc83148,0xca010000
+word_unary:
+    word_op bnot,bvnot,"not rax","mvn x0, x0",0xd0f748,0xaa2003e0
+word_end:
+str word_second, ") ((_ int_to_bv 64) "
+str word_close, ")))"
+.text
+
+# Called after the ordinary instruction vocabulary misses, checked only.
+word_assemble:
+    mov r8d,offset word_ops
+    mov rdx,[arm_target]
+1:  mov rdi,[lexeme]
+    mov rsi,[r8+16+rdx*8]
+    call streq
+    je word_emit
+    add r8,WORD_SIZE
+    cmp r8,offset word_end
+    jb 1b
+    jmp checked_error
+
+word_emit:
+    mov rdx,[arm_target]
+    lea rsi,[r8+32+rdx*4]
+    lea ecx,[rdx+3]
+    jmp append_code
+
+# invoke_fn has already checked user declarations. The first operand is
+# saved in r14 and the optional second operand in r13.
+word_lookup:
+    mov ebx,offset word_ops
+1:  mov rdi,r9
+    mov rsi,[rbx]
+    call streq
+    je 2f
+    add rbx,WORD_SIZE
+    cmp rbx,offset word_end
+    jb 1b
+    jmp missing
+2:  want 40
+    call expr
+    call word_argument
+    mov r14,rax
+    call word_rhs
+    want 41
+    call word_arity
+    mov r8,rbx
+    call word_emit
+    jmp word_result
+
+# Math expressions may be wider than a machine word. Do not let the SMT
+# conversion silently reduce such an operand modulo 2^64.
+word_argument:
+    call is_int
+    cmp qword ptr [ghost],0
+    je 1f
+    cmp qword ptr [rax+KNOWN],0
+    jne 1f
+    push rax
+    mov r8,[rax]
+    cat rax,s_fits,r8,shut
+    mov edi,offset range_msg
+    call prove
+    pop rax
+1:  ret
+
+word_rhs:
+    xor r13d,r13d
+    cmp qword ptr [tok],44
+    jne 1f
+    call push_result
+    call next
+    call expr
+    call word_argument
+    mov r13,rax
+    dual SWAP,0x48,0x89,0xc1,0x58
+1:  ret
+
+word_arity:
+    cmp rbx,offset word_unary
+    je 1f
+    test r13,r13
+    jz arity
+    ret
+1:  test r13,r13
+    jnz arity
+    ret
+
+# The caller has checked the length and the x86 REX prefix. Match every
+# remaining byte and the operand count before assigning the symbolic term.
+word_decode:
+    mov rdi,rbx
+    mov ebx,offset word_ops
+1:  cmp qword ptr [arm_target],0
+    jne 2f
+    mov ax,[rdi+1]
+    cmp ax,[rbx+33]
+    je 4f
+    jmp 3f
+2:  mov eax,[rdi]
+    cmp eax,[rbx+36]
+    je 4f
+3:  add rbx,WORD_SIZE
+    cmp rbx,offset word_end
+    jb 1b
+    jmp checked_error
+4:  call word_arity
+    call next
+word_result:
+    mov r8,[rbx+8]
+    mov r9,[r14]
+    test r13,r13
+    jz 1f
+    mov r10,[r13]
+    cat rax,r8,r9,word_second,r10,word_close
+    jmp 2f
+1:  cat rax,r8,r9,word_close
+2:  call integer
+    done
+
+# Word equations. A bit of an expression depends only on that same bit
+# of each input. Evaluate all 2^arity assignments to the input bits, with
+# all 64 bit positions in parallel. Literals retain their exact patterns.
+#
+# Validate the expanded query before enumeration. A premise has to
+# project to true at every bit whenever it holds on whole words. A
+# goal must hold if all its projections are true. Each slot tracks
+# guaranteed input bounds in bits 8..15 and a positive-only flag in bit 63.
+# An implication may be a goal, but cannot serve as a premise.
+o_word_check:
+    sub [o_work],r11
+    jc o_fallback
+    cmp r14,offset o_code+2*O_SIZE
+    jb o_fallback
+    lea r12,[r14-2*O_SIZE]
+    cmp qword ptr [r12+16],offset o_not
+    jne o_fallback
+    cmp qword ptr [r12+O_SIZE+16],offset o_assert
+    jne o_fallback
+    cmp [r12+O_SIZE+24],r12
+    jne o_fallback
+    xor r8d,r8d
+    mov r13d,offset o_code
+.Lw_scan:
+    cmp r13,r12
+    je .Lw_bounds
+    mov rdx,[r13+16]
+    mov rdi,[r13+24]
+    mov rsi,[r13+32]
+    xor eax,eax
+    mov ecx,offset .Lw_and
+    cmp edx,offset o_band
+    je .Lw_slot
+    mov ecx,offset .Lw_or
+    cmp edx,offset o_bor
+    je .Lw_slot
+    mov ecx,offset .Lw_xor
+    cmp edx,offset o_bxor
+    je .Lw_slot
+    mov ecx,offset .Lw_not
+    cmp edx,offset o_bnot
+    je .Lw_slot
+    cmp edx,offset o_fits
+    je .Lw_fits
+    cmp edx,offset o_eq
+    je .Lw_eq
+    cmp edx,offset o_ne
+    je .Lw_ne
+    cmp edx,offset o_not
+    je .Lw_negated
+    cmp edx,offset o_and
+    je .Lw_both
+    cmp edx,offset o_implies
+    je .Lw_if
+    cmp edx,offset o_assert
+    jne o_fallback
+    cmp qword ptr [rdi],0
+    jl o_fallback
+    or r8b,[rdi+1]
+    mov ecx,offset .Lw_premise
+    jmp .Lw_slot
+.Lw_fits:
+    sub rdi,offset o_inputs
+    cmp rdi,16*O_ARGS
+    jae 1f
+    shr edi,4
+    add edi,8
+    bts rax,rdi
+1:  mov ecx,offset .Lw_all
+    jmp .Lw_slot
+.Lw_eq:
+    cmp qword ptr [rdi+8],0
+    jne o_fallback
+    mov ecx,offset .Lw_equal
+    jmp .Lw_slot
+.Lw_ne:
+    # Differing at every bit suffices for inequality. It is not
+    # necessary, so never let this projection restrict an input.
+    cmp qword ptr [rdi+8],0
+    jne o_fallback
+    bts rax,63
+    mov ecx,offset .Lw_xor
+    jmp .Lw_slot
+.Lw_negated:
+    # A never claim against inequality expands to not(distinct x y).
+    # Only this exact shape reduces back to ordinary integer equality.
+    cmp rdi,offset o_code
+    jb o_fallback
+    cmp qword ptr [rdi+16],offset o_ne
+    jne o_fallback
+    mov ecx,offset .Lw_not
+    jmp .Lw_slot
+.Lw_both:
+    mov rax,[rdi]
+    or rax,[rsi]
+    mov ecx,offset .Lw_and
+    jmp .Lw_slot
+.Lw_if:
+    cmp qword ptr [rdi],0
+    jl o_fallback
+    bts rax,63
+    mov ecx,offset .Lw_implies
+.Lw_slot:
+    mov [r13],rax
+    # Whitelisted operators have at most two operands. The third
+    # pointer is free for the projection evaluator, even across pops.
+    mov [r13+40],rcx
+    add r13,O_SIZE
+    jmp .Lw_scan
+.Lw_bounds:
+    mov ecx,ebx
+    mov r9d,1
+    shl r9d,cl
+    lea eax,[r9-1]
+    cmp r8d,eax
+    jne o_fallback
+    mov ecx,[o_nlit]
+    mov edi,offset o_literals
+1:  mov rax,[rdi+16]
+    mov [rdi],rax
+    add rdi,24
+    dec ecx
+    jnz 1b
+    mov qword ptr [o_true],-1
+.Lw_trial:
+    sub [o_work],r11
+    jc .Lw_refuse
+    dec r9d
+    xor ecx,ecx
+    mov edi,offset o_inputs
+1:  cmp ecx,ebx
+    je 2f
+    bt r9d,ecx
+    sbb rax,rax
+    mov [rdi],rax
+    add rdi,16
+    inc ecx
+    jmp 1b
+2:  mov r10,-1
+    mov r13d,offset o_code
+.Lw_eval:
+    cmp r13,r12
+    je .Lw_result
+    mov rdi,[r13+24]
+    mov rsi,[r13+32]
+    mov rax,[rdi]
+    jmp [r13+40]
+.Lw_premise:
+    and r10,rax
+    jmp .Lw_advance
+.Lw_equal:
+    xor rax,[rsi]
+.Lw_not:
+    not rax
+    jmp .Lw_store
+.Lw_implies:
+    not rax
+.Lw_or:
+    or rax,[rsi]
+    jmp .Lw_store
+.Lw_and:
+    and rax,[rsi]
+    jmp .Lw_store
+.Lw_xor:
+    xor rax,[rsi]
+    jmp .Lw_store
+.Lw_all:
+    mov rax,-1
+.Lw_store:
+    mov [r13],rax
+.Lw_advance:
+    add r13,O_SIZE
+    jmp .Lw_eval
+.Lw_result:
+    mov rdi,[r12+24]
+    not r10
+    or r10,[rdi]
+    cmp r10,-1
+    jne .Lw_refuse
+    test r9d,r9d
+    jnz .Lw_trial
+    mov qword ptr [o_true],1
+    done
+.Lw_refuse:
+    mov qword ptr [o_true],1
+    jmp o_fallback

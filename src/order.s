@@ -28,6 +28,7 @@ o_choices: .skip 8*O_ARGS
 o_models: .quad 0
 o_witness: .quad 0
 o_arity: .quad 0
+o_first_word: .quad 0
 o_code: .skip O_SIZE*O_CODES
 .data
 o_false: .quad 0,1
@@ -173,6 +174,10 @@ o_command:
     mov rax,[o_scopes]
     shl eax,4
     mov r14,[o_saved+rax]
+    cmp r14,[o_first_word]
+    ja 1f
+    mov qword ptr [o_first_word],0
+1:
     mov rcx,[o_saved+rax+8]
     mov [r12],rcx
     jmp o_command
@@ -329,9 +334,42 @@ o_term:
     o_binary and,and,1
     o_binary or,or,1
     o_binary implies,"=>",1
+    mov ebx,offset o_band
+    o_try word_bit_prefix,.Lo_word
+    mov ebx,offset o_bor
+    o_try word_bor_prefix,.Lo_word
+    mov ebx,offset o_bxor
+    o_try word_bxor_prefix,.Lo_word
+    mov ebx,offset o_bnot
+    o_try word_bnot_prefix,.Lo_word
     inc r15
     call o_apply
     jmp .Lo_return
+# Parse only the complete int_to_bv, operation and signed conversion.
+.Lo_word:
+    call o_term
+    cmp qword ptr [rax+8],0
+    jne o_fallback
+    mov rbp,rax
+    cmp ebx,offset o_bnot
+    je 1f
+    o_need word_second
+    call o_term
+    cmp qword ptr [rax+8],0
+    jne o_fallback
+1:  mov rdx,rbx
+    mov rbx,rbp
+    mov rbp,rax
+
+    cmp qword ptr [o_first_word],0
+    jne 2f
+    mov [o_first_word],r14
+2:  o_need word_close
+    mov rdi,rdx
+    xor esi,esi
+    call o_emit
+    jmp .Lo_return
+
 .Lo_true:
     mov eax,offset o_true
     jmp .Lo_return
@@ -612,6 +650,10 @@ o_check:
     lea r11,[rax+1]
     test rbp,rbp
     jnz .Lo_concrete
+    # Bitwise operations do not preserve rank. Never try the order
+    # enumeration with these instructions in the current query.
+    cmp qword ptr [o_first_word],0
+    jne o_word_check
     mov ecx,ebx
     mov r8d,1
     shl r8,cl
@@ -872,3 +914,18 @@ o_comparison lt,l
 o_comparison le,le
 o_comparison gt,g
 o_comparison ge,ge
+
+# Existence queries use concrete i64 witnesses, including for strict
+# challenges. These operators are never evaluated on order ranks.
+o_bnot:
+    not rax
+    jmp .Lo_store
+o_band:
+    and rax,[rsi]
+    jmp .Lo_store
+o_bor:
+    or rax,[rsi]
+    jmp .Lo_store
+o_bxor:
+    xor rax,[rsi]
+    jmp .Lo_store

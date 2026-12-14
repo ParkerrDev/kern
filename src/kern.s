@@ -207,6 +207,7 @@ finish:
 .include "src/expr.s"
 .include "src/bindings.s"
 .include "src/function.s"
+.include "src/bitwise.s"
 .include "src/lists.s"
 .include "src/tables.s"
 .include "src/queries.s"

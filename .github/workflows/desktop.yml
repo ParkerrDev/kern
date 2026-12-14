@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-      - name: Build five programs twice for each target
+      - name: Build seven programs twice for each target
         run: |
           export PATH="/usr/lib/llvm-18/bin:$PATH"
           clang --version
@@ -55,7 +55,7 @@ jobs:
         if: runner.os != 'Windows'
         working-directory: ${{ matrix.target }}
         run: |
-          chmod +x clamp interval lights median odd
+          chmod +x clamp interval lights mask median odd vote-bits
           python3 -B replay.py
       - name: Run on Windows
         if: runner.os == 'Windows'

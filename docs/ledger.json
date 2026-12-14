@@ -875,7 +875,11 @@
           "portCode",
           "portLaws",
           "portProof",
-          "portReplay"
+          "portReplay",
+          "wordProof",
+          "wordCode",
+          "wordExample",
+          "wordTest"
         ]
       },
       {
@@ -889,7 +893,11 @@
           "portCode",
           "portLaws",
           "portProof",
-          "portReplay"
+          "portReplay",
+          "wordProof",
+          "wordCode",
+          "wordExample",
+          "wordTest"
         ]
       },
       {
@@ -903,7 +911,11 @@
           "portCode",
           "portLaws",
           "portProof",
-          "portReplay"
+          "portReplay",
+          "wordProof",
+          "wordCode",
+          "wordExample",
+          "wordTest"
         ]
       },
       {
@@ -917,7 +929,11 @@
           "portCode",
           "portLaws",
           "portProof",
-          "portReplay"
+          "portReplay",
+          "wordProof",
+          "wordCode",
+          "wordExample",
+          "wordTest"
         ]
       },
       {
@@ -931,7 +947,11 @@
           "portCode",
           "portLaws",
           "portProof",
-          "portReplay"
+          "portReplay",
+          "wordProof",
+          "wordCode",
+          "wordExample",
+          "wordTest"
         ]
       },
       {
@@ -945,7 +965,11 @@
           "portCode",
           "portLaws",
           "portProof",
-          "portReplay"
+          "portReplay",
+          "wordProof",
+          "wordCode",
+          "wordExample",
+          "wordTest"
         ]
       },
       {
@@ -959,7 +983,11 @@
           "portCode",
           "portLaws",
           "portProof",
-          "portReplay"
+          "portReplay",
+          "wordProof",
+          "wordCode",
+          "wordExample",
+          "wordTest"
         ]
       },
       {
@@ -973,7 +1001,11 @@
           "portCode",
           "portLaws",
           "portProof",
-          "portReplay"
+          "portReplay",
+          "wordProof",
+          "wordCode",
+          "wordExample",
+          "wordTest"
         ]
       },
       {
@@ -987,7 +1019,11 @@
           "portCode",
           "portLaws",
           "portProof",
-          "portReplay"
+          "portReplay",
+          "wordProof",
+          "wordCode",
+          "wordExample",
+          "wordTest"
         ]
       },
       {
@@ -2296,7 +2332,11 @@
           "portCode",
           "portLaws",
           "portProof",
-          "portReplay"
+          "portReplay",
+          "wordProof",
+          "wordCode",
+          "wordExample",
+          "wordTest"
         ]
       },
       {
@@ -5883,7 +5923,11 @@
           "portCode",
           "portLaws",
           "portProof",
-          "portReplay"
+          "portReplay",
+          "wordProof",
+          "wordCode",
+          "wordExample",
+          "wordTest"
         ]
       },
       {
@@ -25056,7 +25100,11 @@
           "portCode",
           "portLaws",
           "portProof",
-          "portReplay"
+          "portReplay",
+          "wordProof",
+          "wordCode",
+          "wordExample",
+          "wordTest"
         ],
         "core": false,
         "fixture_digest": null,
@@ -25073,7 +25121,11 @@
           "portCode",
           "portLaws",
           "portProof",
-          "portReplay"
+          "portReplay",
+          "wordProof",
+          "wordCode",
+          "wordExample",
+          "wordTest"
         ],
         "core": false,
         "fixture_digest": null,
@@ -25090,7 +25142,11 @@
           "portCode",
           "portLaws",
           "portProof",
-          "portReplay"
+          "portReplay",
+          "wordProof",
+          "wordCode",
+          "wordExample",
+          "wordTest"
         ],
         "core": false,
         "fixture_digest": null,
@@ -25107,7 +25163,11 @@
           "portCode",
           "portLaws",
           "portProof",
-          "portReplay"
+          "portReplay",
+          "wordProof",
+          "wordCode",
+          "wordExample",
+          "wordTest"
         ],
         "core": false,
         "fixture_digest": null,
@@ -25124,7 +25184,11 @@
           "portCode",
           "portLaws",
           "portProof",
-          "portReplay"
+          "portReplay",
+          "wordProof",
+          "wordCode",
+          "wordExample",
+          "wordTest"
         ],
         "core": false,
         "fixture_digest": null,
@@ -25141,7 +25205,11 @@
           "portCode",
           "portLaws",
           "portProof",
-          "portReplay"
+          "portReplay",
+          "wordProof",
+          "wordCode",
+          "wordExample",
+          "wordTest"
         ],
         "core": false,
         "fixture_digest": null,
@@ -27173,7 +27241,7 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "966f069972832a519c70715aeb817f39f25f91efce4c7ff943654480c5c5d866"
+      "sha256": "f8bb0e0d6adaf45c6caba4c54fef2ed77f7fd87f9bb72421a5aedb4990d7420b"
     },
     "task": {
       "label": "Task and I/O rules",
@@ -27193,7 +27261,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "b79bbfb3990cea882c4455d60bc24a3719c72fb8d158b036081685f81d718405"
+      "sha256": "dde25115f0c5d7311cf15a49f433a6de6a8f7c5c7c70ead6f69a5af79cd906eb"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -27683,7 +27751,7 @@
     "orderSource": {
       "label": "Integer order checker",
       "path": "src/order.s",
-      "sha256": "826a143971ac07845d6f7b71ba5e3119361532c1d996e8aeb25023a63847dd16"
+      "sha256": "bf4111708169ead86707dd375f469ac61bec57553e09ed639fc6b45cb8d4f5f8"
     },
     "orderModel": {
       "label": "Finite order model and coverage proof",
@@ -28840,6 +28908,26 @@
       "path": "examples/odd.laws.kn",
       "sha256": "a11b5a015b1e60f0900b9265316ab7255067ebb609e12c0eaa7edce5a504e097"
     },
+    "wordProof": {
+      "label": "Bitwise proof rule and disjoint fault recovery",
+      "path": "proofs/WordProof.lean",
+      "sha256": "8a80c5a68f0405627c44081c5b498d3cbd4938315a873f39022fd2af2e1ca1f1"
+    },
+    "wordCode": {
+      "label": "Voter and selector function bodies on both CPUs",
+      "path": "proofs/WordCode.lean",
+      "sha256": "1961d14cfc315416071d0c1e4a60d022e5a7074aba81ecee1bea671b56f9a359"
+    },
+    "wordExample": {
+      "label": "Majority laws and shared faults",
+      "path": "examples/vote-bits.laws.kn",
+      "sha256": "2bdbd3b644a7d47568e8d374370f826dd056791040424b25afd31139091759ce"
+    },
+    "wordTest": {
+      "label": "Native unsigned checks",
+      "path": "tests/unsigned.py",
+      "sha256": "a01ea7d9187e872c37003451b25dbf0ad172fc095b02a22d1f9852ea069bae76"
+    },
     "portProof": {
       "label": "Decoded x86-64 and AArch64 operation pairs",
       "path": "proofs/RawPorts.lean",
@@ -28848,7 +28936,7 @@
     "portReplay": {
       "label": "Cross-target results and rejected mutations",
       "path": "tests/raw_ports.py",
-      "sha256": "1e2fc7e7a1aeba29b4995aece1ea251306bf61d8bd45b2b1d587159f12deadc8"
+      "sha256": "04cc093b131c09c95f85202c6c0ea1482bb33e48cd5e9e75d189a2f7996b4664"
     },
     "cpu": {
       "label": "CPU byte contracts",
@@ -28884,11 +28972,6 @@
       "label": "Unsigned arithmetic and bounds",
       "path": "proofs/Unsigned.lean",
       "sha256": "b28e4b0fdbf5ce3bb7bc5ea839a45f75c53fd728e2ce40a14b305d672a177de6"
-    },
-    "wordTest": {
-      "label": "Native unsigned checks",
-      "path": "tests/unsigned.py",
-      "sha256": "a01ea7d9187e872c37003451b25dbf0ad172fc095b02a22d1f9852ea069bae76"
     },
     "scalarX86": {
       "label": "All 16 numerical templates on x86-64",

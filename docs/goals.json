@@ -29,7 +29,7 @@
     "evidence": "docs/verification.md",
     "remaining": "Expand theorem coverage and independent proof replay through generated instructions, runtime and platform interfaces. State the allowed inputs, assumptions and trusted code for each claim.",
     "status": "OPEN",
-    "progress": "Kern checks laws, impossibility claims and loop invariants. Lean independently checks selected obligations and emitted instruction sequences."
+    "progress": "Kern checks laws, impossibility claims and loop invariants. Lean independently checks selected obligations, the bitwise proof rule and emitted function bodies for majority voting and masked selection on both CPUs."
   },
   {
     "id": "NATIVE",
@@ -37,7 +37,7 @@
     "evidence": "docs/verification.md",
     "remaining": "Extend instruction coverage, prove register and memory effects, and compare porting effort across CPUs. Keep unrestricted code outside verified claims.",
     "status": "OPEN",
-    "progress": "The same odd-number specification covers portable Kern, checked assembly and checked bytes on x86-64 and ARM64. Arbitrary instructions still require a raw build."
+    "progress": "Eight checked instructions per CPU cover arithmetic and bitwise operations. Portable and specialized majority voters share a specification and produce identical binaries on each Linux target. Arbitrary instructions still require a raw build."
   },
   {
     "id": "SAFETY",

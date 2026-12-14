@@ -1,0 +1,1 @@
+spec(x,y,z) = out==bor(bit(x,y),bor(bit(x,z),bit(y,z)))

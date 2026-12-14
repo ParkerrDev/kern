@@ -533,6 +533,10 @@ atom:
     call expr
     call is_int
     mov r14,rax
+    cmp qword ptr [raw_fn],0
+    jne .Lone_native_arg
+    call word_rhs
+.Lone_native_arg:
     want 41
     cmp qword ptr [tok],STRING
     jne bad_hex
@@ -727,11 +731,11 @@ select_word:
 str checked_name, "v_checked"
 str s_one, "1"
 checked_error:
-    error "E59 expected one checked increment, decrement, negation or doubling instruction"
+    error "E59 expected one supported checked instruction for this target"
 
 # Decode the entire emitted span, after both the mnemonic and literal
 # paths. No other instruction, prefix or suffix may inherit a model.
-# r14 is the single evaluated input. Only the result and flags change.
+# r14 and optional r13 represent the evaluated inputs.
 checked_word:
     mov rcx,[code_end]
     sub rcx,rbx
@@ -741,6 +745,8 @@ checked_word:
     jne checked_error
     cmp byte ptr [rbx],0x48
     jne checked_error
+    test r13,r13
+    jnz word_decode
     movzx eax,word ptr [rbx+1]
     cmp eax,0xc0ff
     je .Lchecked_inc
@@ -750,10 +756,12 @@ checked_word:
     je .Lchecked_neg
     cmp eax,0xc001
     je .Lchecked_double
-    jmp checked_error
+    jmp word_decode
 .Lchecked_arm:
     cmp rcx,4
     jne checked_error
+    test r13,r13
+    jnz word_decode
     mov eax,[rbx]
     cmp eax,0x91000400
     je .Lchecked_inc
@@ -762,7 +770,7 @@ checked_word:
     cmp eax,0xcb0003e0
     je .Lchecked_neg
     cmp eax,0x8b000000
-    jne checked_error
+    jne word_decode
 .Lchecked_double:
     mov r12,r14
     mov r13d,offset plus_operator

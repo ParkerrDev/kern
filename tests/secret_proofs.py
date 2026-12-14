@@ -12,6 +12,7 @@ import tempfile
 from listing_proofs import ROOT, CONTRACT, digest, need, run
 
 PINS = {
+    "src/bitwise.s": "2598a9b0b1dbc590ddce6b954a5b5f18b9e4ac6cd1e0792e6ae8b66e8359f83a",
     "src/geometry.s": "f748803f04a924990d974d4adc27ff10243211aeea40b3cd5912a4543cffe039",
     "src/icons.s": "0aad8a1a5af2a1caa5ab1c8208605325572cbaa932fea672a18818669fd2255a",
     "src/mesh.s": "dd290d98ab12c1d73f2eadd846d2aa10bff5eb57f147da35518ab3422fe55c2a",
@@ -21,8 +22,8 @@ PINS = {
     "src/lists.s": "3f666be43c7eabd042c27447607104ab02237544ddce930819e872f8d958dedc",
     "src/verify.s": "1be46ec82430e54d548f89d8b5fac8ea4db41d14e3dfe4f38e8e30a443951f96",
     "src/session.s": "169ac0131367a26efb29de49020cdbc2823b195dfc0c3afbe4ee57642acd8fa9",
-    "src/native.s": "285f46ffd5b5063d456f000183a2e63bd0eb4872971b78068cac6c90aa010c75",
-    "src/expr.s": "d4c777c8c2bdc1e76026f4228483e8fa000ff45693338bae19b6e84003c75d91",
+    "src/native.s": "1a8e3626224ed88133d63ab5387f8ae5ee04bed294bcae157b8b8c816d049692",
+    "src/expr.s": "8dc888bd6ea782daf011e8f9e4e59e36f679720fc9353930be15a3737aac6f1b",
     "src/arm.s": "1b9208d5ec9506344ee5d9968f6bdfb9bbda60d7399f642245d9e99c5d30e5b5",
     "src/bindings.s": "ef3d5fd4095fb723b6c00288ef0088d9bb99e74f70b73919e8ac3150982aff48",
     "src/lex.s": "43e88d25d3d38a5b2e5150ae411810daf673fd9582d0aaf96b86529576f1ae0b",
@@ -30,10 +31,10 @@ PINS = {
     "src/layout.s": "c74eeb9b1331834f7d8ff5140835d829511eeca8599f0ea70399abd2e00b4945",
     "src/layout_native.s": "9787484a1c432526f2b18aa61aa5f1d5b2dece72749ce4569ef34fa2455ae8ed",
     "src/sequences.s": "ca186238a95b4531f2fb535ac0f8797b95a7d58296c92d6764786b9ee7715d1d",
-    "src/order.s": "826a143971ac07845d6f7b71ba5e3119361532c1d996e8aeb25023a63847dd16",
-    "src/kern.s": "78fea6afc98ccd97e26ef05ba10f14b6ccd80fbb14ce3de1b779d99d6d52135a",
+    "src/order.s": "bf4111708169ead86707dd375f469ac61bec57553e09ed639fc6b45cb8d4f5f8",
+    "src/kern.s": "2b470c0cd66c5db30e47d747efde1e3db8d92364566c97aa9a1903a27c0b8cad",
     "src/symbols.s": "a0dd681826807f0b4c2d72478f98cabe9afc8ea96a4164e74b618eceb73f1599",
-    "src/function.s": "42a9a85ef77ef94e8b243b99cf596377d02d12e2504da79002d44dd84a593081",
+    "src/function.s": "fbfabcb42186b231569b37a84e7f765f485773c584b335a1e759a40b0f0bd584",
     "src/naturals.s": "e3a44f08f6facc6194fa71a547bb14ae596fcbd6f78140cbe346f8ff964bf115",
     "src/induction.s": "3feb466e01bd434a49109b2c2527c35b83dd6bee85dd442fc38c440afcc843e8",
     "src/driver.s": "0c8f93d5f508d4db092adc2a188118490c3bc99f4dc53594091f8e42ee9554b8",

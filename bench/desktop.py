@@ -32,6 +32,17 @@ def programs(cpu, work):
         ([0, 0, 0, 0, 6, HI, LO], 0), ([1, 160000, 0, 0, 8, 0, 0], 160000)]
 
 
+def word_programs(cpu):
+    specs = ROOT / "examples/specs"
+    # Disjoint damage across all three inputs, one shared error and
+    # individual positions covering the high and low ends of a word.
+    examples = (*TRIPLES, (43, 40, 46), (43, 42, 43), (LO, HI, -1), (-1, 0, LO))
+    yield "vote-bits", ROOT/f"examples/ports/vote-bits-{cpu}.kn", specs/"vote-bits.kn", [
+        ((x, y, z), (x & y) | (x & z) | (y & z)) for x, y, z in examples]
+    yield "mask", ROOT/"examples/mask.kn", specs/"mask.kn", [
+        ((x, y, m), y ^ ((x ^ y) & m)) for x, y, m in examples]
+
+
 def digest(path):
     return sha256(path.read_bytes()).hexdigest()
 
@@ -53,11 +64,12 @@ def prepare(target, folder, run_linux=True):
     cases = []
     with tempfile.TemporaryDirectory(dir=folder) as tmp:
         work = Path(tmp)
-        for name, source, spec, good in programs(cpu, work):
+        for name, source, spec, good in (*programs(cpu, work), *word_programs(cpu)):
+            flags = ("--order", "--no-solver") if name in ("vote-bits", "mask") else ()
             output = folder / (name + (".exe" if system == "windows" else ""))
-            build(source, spec, output, target)
+            build(source, spec, output, target, flags)
             image = output.read_bytes()
-            build(source, spec, work / "repeat", target)
+            build(source, spec, work / "repeat", target, flags)
             if image != (work / "repeat").read_bytes():
                 raise ValueError(f"{target} {name} differs on repeat")
             cases.append(dict(name=output.name, bytes=len(image), sha256=digest(output),

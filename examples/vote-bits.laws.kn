@@ -1,0 +1,5 @@
+law disjoint(x,p,q,r) req bit(p,q)==0 && bit(p,r)==0 && bit(q,r)==0 =
+    main(bxor(x,p),bxor(x,q),bxor(x,r))==x
+
+never lost(x,y) = main(x,y,x)!=x
+law shared_error(x,p) = main(bxor(x,p),x,bxor(x,p))==bxor(x,p)

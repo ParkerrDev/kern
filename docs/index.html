@@ -718,7 +718,7 @@
         </details>
         <details>
           <summary>Can an agent write assembly?</summary>
-          <p>Yes. An agent can specialize a function for x86-64 or ARM64. Kern checks four operations written as assembly or machine bytes. It checks the exact encoding and rejects an increment, decrement, negation or doubling if the result could overflow.</p>
+          <p>Yes. An agent can specialize a function for x86-64 or ARM64. Kern checks eight operations written as assembly or machine bytes. Four work on bits. The other four increment, decrement, negate or double a value. Kern checks the exact encoding and rejects possible arithmetic overflow.</p>
           <p>Unrestricted instructions require <code>--raw</code> and can access the entire process. Strict builds reject them.</p>
           <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/language.md#native-instructions">Check both ports<svg class="i"><use href="#external"/></svg></a>
         </details>

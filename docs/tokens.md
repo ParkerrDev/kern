@@ -73,7 +73,11 @@ Both commands save JSON and Markdown tables in `build/`. The runner lists missin
 
 All three programs double a signed word and add one with wraparound. A single [Kern file](../examples/odd.kn) uses 57 source tokens on both targets. The two raw versions use 35 for [x86-64](../examples/raw.kn) and 41 for [AArch64](../examples/raw-arm.kn), or 76 across both. Each individual raw port is shorter. The portable file saves 19 tokens when maintaining both targets.
 
-These counts use o200k_base on each exact file. The [separate Kern laws](../examples/odd.laws.kn) add 115 tokens. The [Lean checker and theorems](../proofs/RawPorts.lean) for both native ports use 2,084 tokens, including the checks for all four register operations. The checked ports use [72 tokens on x86-64](../examples/ports/odd-x86_64.kn) and [78 on AArch64](../examples/ports/odd-aarch64.kn). Both include the same range adjustment as the portable version. The proof scopes differ. Counts exclude the test runner, toolchains, prompts and repairs. See the [checks and assumptions](verification.md#two-native-ports).
+These counts use o200k_base on each exact file. The [separate Kern laws](../examples/odd.laws.kn) add 115 tokens. The [Lean checker and theorems](../proofs/RawPorts.lean) for both native ports use 2,084 tokens, including the checks for all four arithmetic register operations. The checked ports use [72 tokens on x86-64](../examples/ports/odd-x86_64.kn) and [78 on AArch64](../examples/ports/odd-aarch64.kn). Both include the same range adjustment as the portable version. The proof scopes differ. Counts exclude the test runner, toolchains, prompts and repairs. See the [checks and assumptions](verification.md#two-native-ports).
+
+### Majority at each bit
+
+The [portable voter](../examples/vote-bits.kn) uses 19 tokens. The two checked ports use [58 on x86-64](../examples/ports/vote-bits-x86_64.kn) and [68 on ARM64](../examples/ports/vote-bits-aarch64.kn). Each produces exactly the same Linux executable as the portable source on its CPU. The [specification](../examples/specs/vote-bits.kn) costs 22 tokens once across targets. With that specification the totals are 41 tokens for one portable source and 148 for both ports. The [fault laws](../examples/vote-bits.laws.kn) cost another 85 tokens if supplied separately. These are complete source files in o200k_base. They exclude prompts, retries and independent verification. The two Lean files also cover the selector and use [2,656](../proofs/WordProof.lean) and [1,036](../proofs/WordCode.lean) tokens.
 
 ## Counting
 

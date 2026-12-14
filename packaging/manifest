@@ -43,6 +43,7 @@ source packaging/package.sh
 source src/arm.s
 source src/assumptions.s
 source src/bindings.s
+source src/bitwise.s
 source src/challenge.s
 source src/crc.inc
 source src/diagnostics.s

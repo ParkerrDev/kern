@@ -342,7 +342,7 @@ assemble:
     cmp byte ptr [r8],0
     jne 1b
     cmp qword ptr [raw_fn],0
-    je checked_error
+    je word_assemble
     error "E60 unsupported mnemonic, use bytes for arbitrary instructions"
 3:  movzx ecx,byte ptr [rsi]
     inc rsi

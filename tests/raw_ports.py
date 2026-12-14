@@ -1,9 +1,9 @@
 """Rebuild two native ports, prove their body model, then compare executable results."""
-from pathlib import Path
-from random import Random
 import subprocess
 import tempfile
 import unittest
+from pathlib import Path
+from random import Random
 
 ROOT = Path(__file__).resolve().parents[1]
 LIMIT = 1 << 63
@@ -17,7 +17,7 @@ WORDS = {
 
 
 def invoke(args, cwd, status=0):
-    p = subprocess.run(args, cwd=cwd, timeout=60, capture_output=True)
+    p = subprocess.run(args, cwd=cwd, timeout=60, capture_output=True, check=False)
     if p.returncode != status:
         raise AssertionError((args, p.returncode, p.stdout[:350], p.stderr[:350]))
     return p
@@ -90,7 +90,7 @@ class RawPorts(unittest.TestCase):
         out = self.work / "unchanged"
         out.write_bytes(b"original")
         for arch, ops in WORDS.items():
-            def compile_body(text, status):
+            def compile_body(text, status, arch=arch):
                 src.write_text(text)
                 return invoke([ROOT / "kern-cross", "build", src, "--target", arch,
                                "-o", out], self.work, status).stderr
@@ -119,6 +119,8 @@ class RawPorts(unittest.TestCase):
         src = self.work / "changed.kn"
         for arch, ops in WORDS.items():
             allowed = {bytes.fromhex(encoded) for _, encoded in ops}
+            invert = bytes.fromhex("48f7d0" if arch == "x86_64" else "e00320aa")
+            allowed.add(invert)
             for original in allowed:
                 for bit in range(8*len(original)):
                     changed = bytearray(original)

@@ -676,7 +676,7 @@ invoke_fn:
     mov rdi,r9
     mov esi,offset clamp_name
     call streq
-    jne missing
+    jne word_lookup
     jmp clamp_expr
 .Ldeclared:
     mov rbx,rax

@@ -1,0 +1,4 @@
+fn main(a,b,c) = asm.checked(
+    asm.checked(a,b) "and x0, x0, x1",
+    asm.checked(c,bytes.checked(a,b) "00 00 01 ca") "and x0, x0, x1"
+) "orr x0, x0, x1"

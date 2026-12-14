@@ -215,7 +215,7 @@ Run `make fmt`, then `build/kernfmt examples/clamp.kn`. The [formatter](native/f
 
 ### Native instructions
 
-An agent can write [four checked register operations](docs/language.md#native-instructions) in assembly or literal machine bytes on each CPU. Kern checks the encoding and proves the result fits. Strict builds reject unrestricted raw functions.
+An agent can write [eight checked register operations](docs/language.md#native-instructions) in assembly or literal machine bytes on each CPU. Kern checks the encoding and proves the result fits. Strict builds reject unrestricted raw functions.
 
 Kern emits position-independent ELF executables directly for pure functions and local tasks. Pure programs use the stack. Tasks also reserve bounded storage from Linux. Network tasks link an assembly host against glibc and OpenSSL.
 

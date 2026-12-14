@@ -1,0 +1,4 @@
+fn main(a,b,c) = asm.checked(
+    asm.checked(a,b) "and rax, rcx",
+    asm.checked(c,bytes.checked(a,b) "48 31 c8") "and rax, rcx"
+) "or rax, rcx"

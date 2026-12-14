@@ -65,6 +65,8 @@ Use `i64`, `bool` or a declared enum for explicit runtime return types. The oper
 
 An executable accepts one signed decimal per parameter of `main`, from zero to 32 parameters. Each must be an unrestricted i64. The result must also be i64. An invalid argument list, invalid digit or range error exits with status 64. Success writes a decimal and newline to standard output.
 
+In pure expressions, `bit(x,y)` computes bitwise AND, `bor(x,y)` OR, `bxor(x,y)` XOR and `bnot(x)` the complement. Each takes signed 64-bit words and returns the signed interpretation of the 64 result bits. For example, `bnot(0)` is `-1`. Even in a law, Kern must establish that each operand fits i64 before converting it to bits. A previously declared function with one of these names takes precedence. See [bitwise laws](#bitwise-laws) and [native instructions](#native-instructions).
+
 ### Chained comparisons
 
 In pure functions, contracts and laws, write `lo <= x < hi` to check a half-open interval. Each operand runs once, from left to right. A false comparison skips every remaining operand. Each later operand must be safe when the earlier comparisons hold.
@@ -292,6 +294,27 @@ An unsupported operation, unsuccessful check or exhausted budget sends the entir
 
 Run `make order-test` for the boundary cases, executable comparisons and Lean model. Run `python3 -B tests/order_differential.py` after building both compilers for 480 seeded programs. The [differential test](../tests/order_differential.py) checks Z3 against the complete path and requires both targets to agree on local acceptance. Of 40 programs accepted by Z3, 39 passed locally and one required fallback. All 440 rejected programs were refused locally. These are development checks on public inputs.
 
+### Bitwise laws
+
+This [function](../examples/vote-bits.kn) reads three copies of a word. At each bit, the two matching copies determine the result.
+
+```kern
+fn main(a,b,c) = bor(bit(a,b),bit(c,bxor(a,b)))
+law disjoint(x,p,q,r) req bit(p,q)==0 && bit(p,r)==0 && bit(q,r)==0 =
+    main(bxor(x,p),bxor(x,q),bxor(x,r))==x
+```
+
+For example, 43, 40 and 46 differ from 42 in three separate positions. The result is 42. If two copies share the same error, their vote wins. The [laws](../examples/vote-bits.laws.kn) also check that limit.
+
+```sh
+make kern cross
+./kern check examples/vote-bits.kn --strict --laws examples/vote-bits.laws.kn --order --no-solver
+./kern-cross build examples/ports/vote-bits-x86_64.kn --order --no-solver --spec examples/specs/vote-bits.kn -o build/repaired
+./build/repaired 43 40 46
+```
+
+With `--order`, the [local checker](../src/bitwise.s) handles word equations separately from integer order. Each result bit depends only on the corresponding input bits. For up to eight input slots, Kern tries at most 256 assignments to those bits, testing all 64 positions in parallel. Constants keep their original bit patterns. The checker requires word bounds and supports equality, conjunction and restricted implications. A whole-word inequality in a premise cannot be assumed to hold at every bit. Unsupported cases take the ordinary fallback path. The default solver can time out with E38 on mixed integer and bit-vector formulas. Use `--order --no-solver` to require a local proof.
+
 ### Natural induction
 
 A `nat` block contains equations over unbounded natural numbers. The compiler checks them directly in both compiler profiles. Run `./kern check examples/induction.kn --no-solver` to check the [addition proofs](../examples/induction.kn).
@@ -452,6 +475,10 @@ Use a normal expression when the same code should run on both targets. An agent 
 | `x-1` | `dec rax` | `48 ff c8` | `sub x0, x0, #1` | `00 04 00 d1` |
 | `0-x` | `neg rax` | `48 f7 d8` | `neg x0, x0` | `e0 03 00 cb` |
 | `x+x` | `add rax, rax` | `48 01 c0` | `add x0, x0, x0` | `00 00 00 8b` |
+| `bit(x,y)` | `and rax, rcx` | `48 21 c8` | `and x0, x0, x1` | `00 00 01 8a` |
+| `bor(x,y)` | `or rax, rcx` | `48 09 c8` | `orr x0, x0, x1` | `00 00 01 aa` |
+| `bxor(x,y)` | `xor rax, rcx` | `48 31 c8` | `eor x0, x0, x1` | `00 00 01 ca` |
+| `bnot(x)` | `not rax` | `48 f7 d0` | `mvn x0, x0` | `e0 03 20 aa` |
 
 ```kern
 fn step(x:i32) = asm.checked(x) "inc rax"
@@ -459,7 +486,9 @@ fn main(x) = if -2147483648 <= x <= 2147483647 { step(x) } else { 0 }
 law next(x:i32) = main(x)==x+1
 ```
 
-The compiler evaluates the input once, checks the complete byte sequence and submits the corresponding signed arithmetic obligation. Every path reaching the instruction must keep its result inside i64. An unrestricted increment fails with E30 at the largest signed input. An unsupported operation gives E59. Invalid hex and misaligned ARM instruction sequences retain E61 and E64. A successful check covers the register operation under the [instruction model](verification.md#two-native-ports). It does not guarantee that the operation is what the author intended. Use independent laws to catch a valid but wrong operation.
+Kern evaluates each input once, from left to right. The second input goes in `rcx` or `x1`. For example, `asm.checked(x,y) "xor rax, rcx"` and `bytes.checked(x,y) "48 31 c8"` both implement `bxor(x,y)` on x86-64. See the [x86-64](../examples/ports/vote-bits-x86_64.kn) and [ARM64](../examples/ports/vote-bits-aarch64.kn) voters. Supplying the wrong number of inputs gives E23.
+
+The compiler checks the complete byte sequence and submits the corresponding arithmetic or bitwise proof obligation. Every path reaching the instruction must keep its result inside i64. An unrestricted increment fails with E30 at the largest signed input. An unsupported operation gives E59. Invalid hex and misaligned ARM instruction sequences retain E61 and E64. A successful check covers the register operation under the [instruction model](verification.md#two-native-ports). It does not guarantee that the operation is what the author intended. Use independent laws to catch a valid but wrong operation.
 
 These expressions need no raw flag and can participate in strict builds. Use the [x86-64](../examples/ports/odd-x86_64.kn) or [AArch64](../examples/ports/odd-aarch64.kn) source with the same laws.
 

@@ -338,6 +338,10 @@ GUIDES = {
     "quorumExample": ("Protected integer and Boolean", "examples/protected.kn"),
     "portCode": ("Portable signed wraparound", "examples/odd.kn"),
     "portLaws": ("Three arithmetic ranges and an impossible result", "examples/odd.laws.kn"),
+    "wordProof": ("Bitwise proof rule and disjoint fault recovery", "proofs/WordProof.lean"),
+    "wordCode": ("Voter and selector function bodies on both CPUs", "proofs/WordCode.lean"),
+    "wordExample": ("Majority laws and shared faults", "examples/vote-bits.laws.kn"),
+    "wordTest": ("Bitwise instruction and proof checks", "tests/word_proofs.py"),
     "portProof": ("Decoded x86-64 and AArch64 operation pairs", "proofs/RawPorts.lean"),
     "portReplay": ("Cross-target results and rejected mutations", "tests/raw_ports.py"),
     "cpu": ("CPU byte contracts", "native/cpu/README.md"),
@@ -582,7 +586,8 @@ NATURAL_RULES = ["models", "natExample", "natKernel", "natModel", "natModelTests
 LIST_RULES = ["seqExample", "seqParser", "seqTests", "seqModel", "seqReplay", "seqBridge", "seqAudit"]
 PAIR_RUNS = ["pairRace", "pairStudy", "pairSource", "pairModel", "pairTests"]
 ORDER_RULES = ["orderSource", "orderModel", "orderTests", "orderCrosscheck"]
-PORTS = ["cpu", "portCode", "portLaws", "portProof", "portReplay"]
+PORTS = ["cpu", "portCode", "portLaws", "portProof", "portReplay",
+         "wordProof", "wordCode", "wordExample", "wordTest"]
 SCALE_BUILD = ["tailModel", "tailTests", "registerChainModel", "registerChainTests",
                "registerChainDriver", "registerChainRaw", "registerChainTable", "chainDriver", "chainOracle", "chainReplay", "chainTests",
                "startupDriver", "startupRaw", "startupTable", "startupApps", "startupProfile", "startupX86", "startupARM", "startupCPU",
