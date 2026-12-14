@@ -86,7 +86,7 @@ fn main(i) = if 0<=i<len(prices) {prices[i]} else {-1}
 never outside(i) = (i<0 || i>=len(prices)) && main(i)!=-1
 ```
 
-Build the [example](../examples/prices.kn) against its [independent specification](../examples/specs/prices.kn) with `./kern build examples/prices.kn --spec examples/specs/prices.kn -o build/prices`. Calling `build/prices 1` prints `12`. Remove the guard and the compiler rejects the read with E20. The proof must cover every index that can reach the read, including negative inputs.
+Build the [example](../examples/prices.kn) against its [independent specification](../examples/specs/prices.kn) with `./kern build examples/prices.kn --spec examples/specs/prices.kn --order --no-solver -o build/prices`. Calling `build/prices 1` prints `12`. Remove the guard and the compiler rejects the read with E20. The proof must cover every index that can reach the read, including negative inputs.
 
 Declare lists before use in pure code. Separate decimal words with whitespace. Zero is written `0`. Keep a minus sign next to its digits. The compiler reserves `prices` and `prices_count` as function names. The forms reader uses the equivalent calls `prices(i)` and `prices_count()`. Local bindings take precedence for brackets and `len`. Lists cannot be moved into variables or modified. They are separate from mathematical sequences.
 
@@ -217,7 +217,11 @@ The first command requires every obligation to be settled locally. The second al
 
 The [checker](../src/order.s) reads the compiler's own script. It supports integer inputs, signed i64 literals, comparisons, Boolean combinations, conditional expressions, min, max, median and calls with integer arguments. With `n` symbolic inputs, the checker spaces the literals, including both signed limits, at multiples of `2^n`. For each new input it halves the spacing and tries a position below the smallest rank, a tie at each earlier rank and a position immediately above each earlier rank. This covers every order and preserves the selected branches, even for unbounded `:int` inputs beyond i64. The [Lean proof](../proofs/Order.lean) also bounds every generated rank below 6,400.
 
-Extra positions can make a proof inconclusive. For example, the order model leaves room between 0 and 1 even though no integer lies there. To prove existence, Kern uses actual signed values, including literals and their representable neighbors. For strict law challenges it tries a single consistent replacement for all calls at a time, either a constant or a function returning 1 when the first argument is zero and 0 otherwise. A failed witness search is inconclusive.
+A trial with an input strictly between consecutive integer literals cannot represent an actual counterexample. Kern drops it after checking both bounds. Wider gaps can still make a proof inconclusive. For example, the rank search allows two distinct inputs strictly between 0 and 2.
+
+Lists of up to 22 words use a chain of equality tests in the proof script. A list of 23 words would need more than 24 literals just to name its indices and the signed limits. Larger lists use SMT arrays. Even small lists can need the external solver when distinct values, indices and other constants exceed the budget.
+
+To prove existence, Kern uses actual signed values, including literals and their representable neighbors. For strict law challenges it tries a single consistent replacement for all calls at a time, either a constant or a function returning 1 when the first argument is zero and 0 otherwise. A failed witness search is inconclusive.
 
 An unsupported operation, unsuccessful check or exhausted budget sends the entire original script to the ordinary proof path. With `--no-solver` an unresolved script gets E47. Omit that flag to see Z3's usual diagnostics and counterexamples. Limits include a 64 KiB script, eight input slots, 24 distinct literals including the signed endpoints, 2,048 live instructions, 16,384 parsed terms and four million units of evaluation work. Sessions, task programs, raw code, symbol extraction and assumption policies keep their usual proof paths.
 

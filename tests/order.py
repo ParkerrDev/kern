@@ -200,10 +200,31 @@ class Order(unittest.TestCase):
                         self.assertEqual(invoke(*prefix, self.out, *map(str, args)),
                                          (0, f"{expected}\n".encode(), b""))
 
+    def test_integer_gaps(self):
+        for lo in (LO, -12, -1, 0, 8, HI-1):
+            hi = lo + 1
+            self.compare(f"never gap(x:int)={lo}<x<{hi}")
+            self.compare(f"never left(x:int)={lo}<=x<{hi}", "E35")
+            self.compare(f"never right(x:int)={lo}<x<={hi}", "E35")
+        self.compare("never gap(x:int,y:int)=0<x<1 || 8<y<9")
+        self.compare("never gap(x:int,y:int)=0<x<1 || 8<y<10", "E35")
+        self.compare(f"never unbounded(x:int)=x>{HI}", "E35")
+        self.compare(f"never unbounded(x:int)=x<{LO}", "E35")
+        # Two ranks can still fit an abstract interval with just one integer.
+        self.compare("never gap(x:int,y:int)=0<x<y<2", incomplete=True)
+
+    def test_lookup_choices(self):
+        for size in (1, 3, 8, 22, 23, 256):
+            body = " ".join("0" for _ in range(size))
+            self.compare(f"list a{{{body}}} law first()=a[0]==0", incomplete=size>22)
+        self.compare("list a{1 -2} fn main(i)=a[i]", "E20")
+        self.compare("list a{1 -2} never bad()=a[1]==-2", "E35")
+        self.compare("list a{7 -2 1} fn main(i)=if 0<=i<3 {a[i]}else{0} "
+                     "law middle()=main(1)==-2")
+        self.compare("list a{7 -2 1} fn main(i)=if 0<=i<3 {a[i]}else{0} "
+                     "law middle()=main(1)==1", "E34")
+
     def test_fallback(self):
-        # Integer spacing needs Z3. Adjacent literals can have a gap in
-        # the abstract order even when no integer can inhabit it.
-        self.compare("fn main(x)=x\nnever gap(x)=main(x)>0 && main(x)<1", incomplete=True)
         self.compare("fn main(x)=x\nlaw arith(x)=main(x)+0==x", incomplete=True)
         self.compare("fn main(x)=x\nlaw arith(x)=main(x)*1==x", incomplete=True)
         self.compare("fn main(x)=x+1", "E30")

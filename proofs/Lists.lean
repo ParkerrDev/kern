@@ -1,13 +1,32 @@
 import Init
 
-/- The compiler stores words in declaration order and issues one SMT store
-   per word, from index zero. This model assumes integer parsing, the ISA
+/- The compiler uses equality choices for small lists and a chain of SMT
+   stores for larger lists. This model assumes integer parsing, the ISA
    load and branch semantics, and a readable contiguous immutable image. -/
 namespace StaticList
 
 def stores (a : Nat → Int) (base : Nat) : List Int → Nat → Int
   | [] => a
   | w :: ws => stores (fun j => if j = base then w else a j) (base + 1) ws
+
+def choices (base : Nat) (i : Int) : List Int → Int
+  | [] => 0
+  | w :: ws => if i = base then w else choices (base + 1) i ws
+
+theorem chosen (ws : List Int) (base i : Nat) (h : i < ws.length) :
+    choices base (↑(base + i)) ws = ws[i] := by
+  induction ws generalizing base i with
+  | nil => simp at h
+  | cons w ws ih =>
+    cases i with
+    | zero => simp [choices]
+    | succ i =>
+      have hi : i < ws.length := by simpa using h
+      rw [choices]
+      split
+      · omega
+      rw [show base + i.succ = (base + 1) + i by omega, ih _ _ hi]
+      simp
 
 theorem before (a : Nat → Int) (ws : List Int) (base i : Nat) (h : i < base) :
     stores a base ws i = a i := by

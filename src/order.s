@@ -539,8 +539,8 @@ o_apply:
 # Start literals at positive multiples of 2^n. Insert inputs from n-1
 # down to 0. At digit i all earlier ranks are multiples of 2^(i+1).
 # Try 2^i below all ranks, then each existing rank and that rank + 2^i.
-# This covers ties and every open interval. Even an interval between
-# adjacent integers is included, which may force a solver fallback.
+# Enumeration covers even empty integer intervals. Reject impossible
+# placements only if they would otherwise witness a counterexample.
 o_check:
     save
     mov rbp,rdi
@@ -704,7 +704,51 @@ o_assert:
     jmp .Lo_reset
 .Lo_model:
     test rbp,rbp
+    jnz .Lo_checked
+    # A refutation trial can land strictly between consecutive integers.
+    # Only discard it when original literals witness both strict bounds.
+    mov ecx,ebx
+    mov r10d,1
+    shl r10,cl
+    mov r8,rbx
+.Lo_check_input:
+    test r8,r8
     jz o_fallback
+    dec r8
+    sub [o_work],r12
+    jc o_fallback
+    mov rax,r8
+    shl eax,4
+    mov r9,[o_inputs+rax]
+    mov edi,offset o_literals
+    mov rcx,r12
+    xor esi,esi
+    xor edx,edx
+.Lo_find_bounds:
+    # Ranks are below 6400. A negative difference, read as unsigned,
+    # exceeds the step. Only strict neighbors can set either bound.
+    mov rax,r9
+    sub rax,[rdi]
+    jz .Lo_check_input
+    cmp rax,r10
+    cmovb rsi,rdi
+    neg rax
+    cmp rax,r10
+    cmovb rdx,rdi
+    add rdi,24
+    dec rcx
+    jnz .Lo_find_bounds
+    test rsi,rsi
+    jz .Lo_check_input
+    test rdx,rdx
+    jz .Lo_check_input
+    mov rax,[rsi+16]
+    add rax,1
+    jo .Lo_check_input
+    cmp rax,[rdx+16]
+    jne .Lo_check_input
+    xor ecx,ecx
+    jmp .Lo_advance
 .Lo_checked:
     done
 

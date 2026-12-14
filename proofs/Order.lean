@@ -287,9 +287,23 @@ def original (cs : List Int) {n : Nat} (args : Fin n → Int) : Slot cs n → In
 def abstractEnv (cs : List Int) {n : Nat} (args : Fin n → Nat) : Slot cs n → Int :=
   Sum.elim (fun i => ↑(literal cs (2^n) (cs.get i))) (fun i => ↑(args i))
 
+/- Ignore a candidate model only when an input rank lies strictly
+   between two literal ranks whose source integers are consecutive. -/
+def respectsGaps (cs : List Int) {n : Nat} (r : Slot cs n → Int) : Prop :=
+  ∀ (lo hi : Fin cs.length) (i : Fin n), cs.get hi = cs.get lo + 1 →
+    ¬ (r (.inl lo) < r (.inr i) ∧ r (.inr i) < r (.inl hi))
+
+theorem necessary (cs : List Int) {n : Nat} (env : Fin n → Int) (r : Slot cs n → Int)
+    (same : ∀ i j, r i < r j ↔ original cs env i < original cs env j) :
+    respectsGaps cs r := by
+  intro lo hi i consecutive
+  rw [same, same]
+  change ¬ (cs.get lo < env i ∧ env i < cs.get hi)
+  omega
+
 theorem refutation (cs : List Int) {n : Nat} (p : Formula (Slot cs n))
     (checked : ∀ args : Fin n → Nat, trial (cs.map (literal cs (2^n))) 1 (List.ofFn args) →
-      ¬ holds (abstractEnv cs args) p) :
+      respectsGaps cs (abstractEnv cs args) → ¬ holds (abstractEnv cs args) p) :
     ∀ env, ¬ holds (original cs env) p := by
   intro env counterexample
   let xs := List.ofFn env
@@ -306,19 +320,20 @@ theorem refutation (cs : List Int) {n : Nat} (p : Formula (Slot cs n))
     cases i with
     | inl k => exact congrArg Int.ofNat (lits _ (List.get_mem cs k)).symm
     | inr k => rfl
-  apply checked _ run
-  refine (invariant _ _ ?_ p).mpr counterexample
-  intro i j
-  rw [image, image, Int.ofNat_lt]
-  constructor
-  · intro less
-    rcases Int.lt_trichotomy (original cs env i) (original cs env j) with lt | eq | gt
-    · exact lt
-    · rw [eq] at less
+  have same : ∀ i j, abstractEnv cs (code ∘ env) i < abstractEnv cs (code ∘ env) j ↔
+      original cs env i < original cs env j := by
+    intro i j
+    rw [image, image, Int.ofNat_lt]
+    constructor
+    · intro less
+      rcases Int.lt_trichotomy (original cs env i) (original cs env j) with lt | eq | gt
+      · exact lt
+      · rw [eq] at less
+        omega
+      have := h.2 _ (slot j) _ (slot i) gt
       omega
-    have := h.2 _ (slot j) _ (slot i) gt
-    omega
-  exact h.2 _ (slot i) _ (slot j)
+    exact h.2 _ (slot i) _ (slot j)
+  exact checked _ run (necessary cs env _ same) ((invariant _ _ same p).mpr counterexample)
 
 /- Existential challenges use one interpretation throughout the formula.
    A total function of the first argument also defines a total function

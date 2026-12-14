@@ -12,7 +12,7 @@ import tempfile
 from listing_proofs import ROOT, CONTRACT, digest, need, run
 
 PINS = {
-    "src/lists.s": "a9a89246997e5d28be470652eff5cfb7fe0ad32c10cae26455edafe8a3ab6452",
+    "src/lists.s": "017ec7bf5e064825425810b887526cc9eea02d1dfe19844921986781675eb585",
     "src/verify.s": "1be46ec82430e54d548f89d8b5fac8ea4db41d14e3dfe4f38e8e30a443951f96",
     "src/session.s": "169ac0131367a26efb29de49020cdbc2823b195dfc0c3afbe4ee57642acd8fa9",
     "src/native.s": "285f46ffd5b5063d456f000183a2e63bd0eb4872971b78068cac6c90aa010c75",
@@ -24,7 +24,7 @@ PINS = {
     "src/layout.s": "c74eeb9b1331834f7d8ff5140835d829511eeca8599f0ea70399abd2e00b4945",
     "src/layout_native.s": "9787484a1c432526f2b18aa61aa5f1d5b2dece72749ce4569ef34fa2455ae8ed",
     "src/sequences.s": "ca186238a95b4531f2fb535ac0f8797b95a7d58296c92d6764786b9ee7715d1d",
-    "src/order.s": "326e82192af8fb831a6d3ca388dfbdb0368ccabbe8041e089398f3707953138d",
+    "src/order.s": "d422eccef5946ade6991d4aa6d58fb1b02b4fbe3ac12f83f264df587998764c6",
     "src/kern.s": "02904d2c6e7c94e9b41baedc914b529084fa8cd6ec586b091e730b49d6f19f6d",
     "src/symbols.s": "a0dd681826807f0b4c2d72478f98cabe9afc8ea96a4164e74b618eceb73f1599",
     "src/function.s": "503b8ac2ee0e6d009f7d7fe349d445b884ea541f7db163d7de637f4b16277808",

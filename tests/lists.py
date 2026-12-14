@@ -1,5 +1,6 @@
 """Native list semantics, linked read-only data and independent challenges."""
 import json
+import random
 import struct
 import subprocess
 import tempfile
@@ -46,6 +47,8 @@ class Lists(unittest.TestCase):
         for cpu in CPUS:
             for args in [("--spec", SPEC), ("--strict", "--laws", self.laws)]:
                 image = self.build(EXAMPLE.read_text(), cpu, *args)
+                local = self.build(EXAMPLE.read_text(), cpu, *args, "--order", "--no-solver")
+                self.assertEqual(local, image)
                 for i, y in [(LOW, -1), (-1, -1), (0, 8), (1, 12), (2, 14), (3, -1), (HIGH, -1)]:
                     self.verify(cpu, [i], y)
                 self.src.write_text(EXAMPLE.read_text().replace("14", "15"))
@@ -120,6 +123,33 @@ class Lists(unittest.TestCase):
         run("./kern", "check", self.src, "--laws", self.laws, error="E46")
         self.laws.write_text("spec()=out==a(0)")
         run("./kern", "check", self.src, "--spec", self.laws, error="E17")
+
+    def test_integer_models(self):
+        def check(text, true, diagnostic):
+            self.src.write_text(text)
+            args = ("./kern", "check", self.src)
+            run(*args, error=None if true else diagnostic)
+            run(*args, "--order", "--no-solver", error=None if true else "E47")
+            if not true:
+                run(*args, "--order", error=diagnostic)
+
+        for base in (LOW, -5000, -4, -1, 0, 1, 888, HIGH-4):
+            for width in range(1, 5):
+                for left in ("<", "<="):
+                    for right in ("<", "<="):
+                        text = f"never between(x:int)={base}{left}x{right}{base+width}"
+                        with self.subTest(source=text):
+                            check(text, width == 1 and left == right == "<", "E35")
+        rng = random.Random(23468)
+        for _ in range(110):
+            values = [rng.randrange(-5, 6) for _ in range(rng.randrange(1, 10))]
+            index = rng.randrange(len(values))
+            proposed = values[index] + rng.randrange(2)
+            text = (f"list x{{{' '.join(map(str, values))}}} "
+                    "fn main(i)=if 0<=i<len(x){x[i]}else{99} "
+                    f"law target(i) req i=={index}=main(i)=={proposed}")
+            with self.subTest(source=text):
+                check(text, proposed == values[index], "E34")
 
     def test_formatter_and_symbols(self):
         source = "list t{" + "7 -2 " * 40 + "} list x{5} fn list(i) req i>0 =i-1 fn main()=list(t[0])"

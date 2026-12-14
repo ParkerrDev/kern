@@ -4,6 +4,9 @@ str list_name, "v_list"
 str list_suffix, "_count"
 str list_smt, "A"
 str list_signature, " () (Array Int Int) "
+str list_parameter, " ((v_index Int)) Int "
+str list_choice, "(ite (= v_index "
+str list_apply, "(A"
 str sym_list, "list"
 .bss
 .balign 8
@@ -105,6 +108,27 @@ list_syntax:
 # Stream nested stores once. Building a new string for every prefix
 # would make transcript generation quadratic in the number of elements.
 list_definition:
+    # Small tables fit the native order checker's literal budget. Use the
+    # same equality chain for local checking, SMT export and solver replay.
+    cmp r12,O_LITS-2
+    ja .Llist_array
+    smt define_,list_smt,r13,list_parameter
+    xor r14d,r14d
+1:  mov rdi,r14
+    call decimal
+    mov r8,rdi
+    mov r9,[list_terms+r14*8]
+    smt list_choice,r8,end_space,r9,space
+    inc r14
+    cmp r14,r12
+    jb 1b
+    smt s_zero
+2:  smt shut
+    dec r14
+    jnz 2b
+    smt end1
+    ret
+.Llist_array:
     smt define_,list_smt,r13,list_signature
     mov r14,r12
 1:  smt store_
@@ -205,8 +229,12 @@ list_read:
     arm INDEX
 .Llist_value:
     mov r9,[r14]
-    cat rax,select_,list_smt,r13,space,r9,shut
-    call integer
+    cmp rbx,O_LITS-2
+    ja 1f
+    cat rax,list_apply,r13,space,r9,shut
+    jmp 2f
+1:  cat rax,select_,list_smt,r13,space,r9,shut
+2:  call integer
     done
 
 # Append each dynamically indexed table once, after executable bodies

@@ -23,14 +23,14 @@ STRICT = ["--strict", "--laws", "statement.kn"]
 GOALS = ["consistency", "refute", "refute", "refute", "refute",
          "challenge", "consistency", "refute", "refute", "challenge"]
 REVIEW = [
-    ("src/lists.s", "", "", "a9a89246997e5d28be470652eff5cfb7fe0ad32c10cae26455edafe8a3ab6452"),
+    ("src/lists.s", "", "", "017ec7bf5e064825425810b887526cc9eea02d1dfe19844921986781675eb585"),
     ("src/expr.s", "", "", "0ad9f2ed604e72c6859a87087337c65ba0e1227104a462e699fb172c61afaabc"),
     ("src/arm.s", "", "", "1b9208d5ec9506344ee5d9968f6bdfb9bbda60d7399f642245d9e99c5d30e5b5"),
     ("src/native.s", "", "", "285f46ffd5b5063d456f000183a2e63bd0eb4872971b78068cac6c90aa010c75"),
     ("src/bindings.s", "", "", "ef3d5fd4095fb723b6c00288ef0088d9bb99e74f70b73919e8ac3150982aff48"),
     ("src/lex.s", "", "", "43e88d25d3d38a5b2e5150ae411810daf673fd9582d0aaf96b86529576f1ae0b"),
     ("src/task.s", "", "", "da38d1b47e878aee4051af355a1df9707596b3b97b15e095b76ce9992502e235"),
-    ("src/order.s", "", "", "326e82192af8fb831a6d3ca388dfbdb0368ccabbe8041e089398f3707953138d"),
+    ("src/order.s", "", "", "d422eccef5946ade6991d4aa6d58fb1b02b4fbe3ac12f83f264df587998764c6"),
     ("src/verify.s", "", "", "1be46ec82430e54d548f89d8b5fac8ea4db41d14e3dfe4f38e8e30a443951f96"),
     ("src/driver.s", "    # SMT inspection", "io_error:\n",
      "d83a448b1eb4c369ef3e558f9dfcc6c796da87e4ca2f9a578dd909b3905bcd49"),
