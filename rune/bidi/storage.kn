@@ -1,0 +1,11 @@
+  buf bd_size: BidiSize[1];
+  buf bd_levels: BidiLevel[65536];
+  buf bd_atoms: BidiAtom[65536];
+  buf bd_lines: BidiLine[65537];
+  buf bd_runs: BidiRun[65536];
+  buf bd_chars: BidiChar[65536];
+  buf bd_stack: BidiFrame[126];
+  words bd_path[65536];
+  words bd_pdi[126];
+  words bd_open[63];
+  words bd_pairs[65536];

@@ -1,0 +1,84 @@
+  # L2 reverses successive groups of whole runs in each visual line.
+  proc bd_reverse(first,last) {
+    var i = first;
+    while i-first < (last-first)/2 {
+      let j = bd_index(first,last,1,i-first);
+      let low = bd_runs[i].first;
+      let high = bd_runs[i].last;
+      let level = bd_runs[i].level;
+      bd_runs[i].first = bd_runs[j].first;
+      bd_runs[i].last = bd_runs[j].last;
+      bd_runs[i].level = bd_runs[j].level;
+      bd_runs[j].first = low;
+      bd_runs[j].last = high;
+      bd_runs[j].level = level;
+      i = i+1;
+    }
+    return 0;
+  }
+
+  proc bd_row(row,first,last) {
+    let begin = bd_size[0].runs;
+    var runs = begin;
+    var high = 0;
+    var low = 127;
+    var i = first;
+    while i < last {
+      let level = bd_atoms[i].level;
+      high = bd_max(high,level);
+      if level%2 == 1 { low = bd_min(low,level); }
+      bd_runs[runs].row = row;
+      bd_runs[runs].first = i;
+      bd_runs[runs].level = level;
+      i = i+1;
+      while i < last && bd_atoms[i].level == level { i = i+1; }
+      bd_runs[runs].last = i;
+      runs = runs+1;
+    }
+    while high >= low {
+      i = begin;
+      while i < runs {
+        let start = i;
+        while i < runs && bd_runs[i].level >= high { i = i+1; }
+        if i > start+1 { bd_reverse(start,i); }
+        i = i+1;
+      }
+      high = high-1;
+    }
+    bd_size[0].runs = runs;
+    return 0;
+  }
+
+  # Caller supplies all untrimmed line ends, including soft wraps.
+  # A terminal hard break may have a separate final empty line.
+  proc bd_order(lines) {
+    let count = bd_size[0].atoms;
+    if lines < 1 || lines > count+1 { fail("invalid bidi lines"); }
+    bd_size[0].runs = 0;
+    var row = 0;
+    var pos = 0;
+    var i = 0;
+    var hard = 0;
+    while row < lines {
+      let end = bd_lines[row].stop;
+      if end < pos || (end == pos && (row+1 < lines || (hard == 0 && count > 0))) {
+        fail("invalid bidi line end");
+      }
+      let first = i;
+      while pos < end {
+        if i >= count || bd_atoms[i].stop > end { fail("invalid bidi cluster end"); }
+        let c = gb_scalar(pos);
+        pos = bd_atoms[i].stop;
+        hard = 0;
+        if c == 10 || c == 13 || c == 8232 || c == 8233 {
+          if pos < end { fail("bidi line crosses break"); }
+          hard = 1;
+        }
+        i = i+1;
+      }
+      bd_row(row,first,i);
+      row = row+1;
+    }
+    if i != count { fail("incomplete bidi lines"); }
+    return 0;
+  }

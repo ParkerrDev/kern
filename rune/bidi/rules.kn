@@ -1,0 +1,24 @@
+# Class IDs match the extractor. L R EN AN AL NSM ES CS ET ON WS S B BN
+# LRI RLI FSI PDI LRE RLE LRO RLO PDF occupy slots 0 through 22.
+fn bd_push(level,rtl) =
+  if 0<=level<=125 && 0<=rtl<=1 {
+    let next = level+1+int(bit(level,1)==rtl);
+    if next<=125 { next } else { -1 }
+  } else { -1 }
+
+# N1 and N2 use strong directions, with both number classes counted as R.
+fn bd_neutral(left,right,level) =
+  if left==right { left } else { bit(level,1) }
+
+# I1 and I2 apply to L, R, EN and AN after neutral resolution.
+fn bd_implicit(level,c) =
+  if 0<=level<=125 && 0<=c<=3 {
+    if bit(level,1)==1 { level+int(c!=1) } else {
+      level+min(2,c)
+    }
+  } else { -1 }
+
+fn bd_index(first,last,level,offset) =
+  if 0<=first<last && last<=65536 && 0<=level<=126 && 0<=offset<last-first {
+    if bit(level,1)==0 { first+offset } else { last-1-offset }
+  } else { -1 }

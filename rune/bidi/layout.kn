@@ -1,0 +1,7 @@
+layout BidiSize { base:i32, scalars:i32, atoms:i32, runs:i32 }
+layout BidiLevel { level:i32 }
+layout BidiAtom { start:i32, stop:i32, level:i32 }
+layout BidiLine { stop:i32 }
+layout BidiRun { row:i32, first:i32, last:i32, level:i32 }
+layout BidiChar { original:i32, kind:i32, bracket:i32, link:i32, sos:i32, eos:i32, initial:i32, direction:i32 }
+layout BidiFrame { level:i32, override:i32, isolate:i32 }

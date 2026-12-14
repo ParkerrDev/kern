@@ -1,0 +1,14 @@
+law next(a,b) req 0<=a<=123 && 0<=b<=1 =
+  a<main(0,a,b,0,0)<=a+2 && bit(main(0,a,b,0,0),1)==b
+law limit(b) req 0<=b<=1 = main(0,125,b,0,0)==-1 && main(0,124,0,0,0)==-1
+law equal(a,l) req 0<=a<=1 = main(1,a,a,l,0)==a
+law mixed(a,b,l) req a!=b = main(1,a,b,l,0)==bit(l,1)
+law direction(l,c) req 0<=l<=125 && 0<=c<=3 =
+  bit(main(2,l,c,0,0),1)==int(c==1) && l<=main(2,l,c,0,0)<=126
+law digits(l,c) req 0<=l<=125 && 2<=c<=3 = main(2,l,c,0,0)>l
+law rejected(l,c) req l<0 || l>125 || c<0 || c>3 = main(2,l,c,0,0)==-1
+law forward(a,b,l,i) req 0<=a<b && b<=65536 && 0<=l<=126 && bit(l,1)==0 && 0<=i<b-a =
+  main(3,a,b,l,i)==a+i
+law backward(a,b,l,i) req 0<=a<b && b<=65536 && 0<=l<=126 && bit(l,1)==1 && 0<=i<b-a =
+  main(3,a,b,l,i)+i==b-1
+law outside(a,b,l,i) req 0<=a<=b && b<=65536 && (i<0 || i>=b-a) = main(3,a,b,l,i)==-1

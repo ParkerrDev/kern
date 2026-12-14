@@ -1,0 +1,4 @@
+fn main(op,a,b,c,d) =
+  if op==0 { bd_push(a,b) } else {
+  if op==1 { bd_neutral(a,b,c) } else {
+  if op==2 { bd_implicit(a,b) } else { bd_index(a,b,c,d) } } }

@@ -1,0 +1,86 @@
+  proc bd_entry(i) {
+    if i < 256 { return bd_class0[i]; }
+    if i < 512 { return bd_class1[i-256]; }
+    if i < 768 { return bd_class2[i-512]; }
+    if i < 1024 { return bd_class3[i-768]; }
+    return bd_class4[i-1024];
+  }
+
+  proc bd_property(scalar) {
+    var lo = 0;
+    var hi = 1024+len(bd_class4);
+    while lo+1 < hi {
+      let mid = (lo+hi)/2;
+      if bd_entry(mid)/32 <= scalar { lo = mid; } else { hi = mid; }
+    }
+    return bd_entry(lo)%32;
+  }
+
+  proc bd_bracket(scalar,version) {
+    var lo = 0;
+    var hi = len(bd_old0);
+    if version == 18 { hi = len(bd_new0); }
+    while lo < hi {
+      let mid = (lo+hi)/2;
+      var value = 0;
+      if version == 17 { value = bd_old0[mid]; } else { value = bd_new0[mid]; }
+      if value/131072 == scalar { return value%131072; }
+      if value/131072 < scalar { lo = mid+1; } else { hi = mid; }
+    }
+    return 0;
+  }
+
+  proc bd_analyze(size,mode,version) {
+    if size < 0 || size > 65536 || mode < 0 || mode > 2 { fail("invalid bidi paragraph"); }
+    gb_seek(size,0,version);
+    var end = gb_stops[0].following;
+    var pos = 0;
+    var n = 0;
+    var count = 0;
+    while pos < size {
+      if pos == end { end = gb_scan(pos,size,version,1); }
+      bd_atoms[count].start = pos;
+      bd_atoms[count].stop = end;
+      bd_atoms[count].level = n;
+      count = count+1;
+      while pos < end {
+        let scalar = gb_scalar(pos);
+        let c = bd_property(scalar);
+        bd_chars[n].original = c;
+        bd_chars[n].kind = c;
+        bd_chars[n].bracket = 0;
+        if c == 9 { bd_chars[n].bracket = bd_bracket(scalar,version); }
+        bd_chars[n].link = -1;
+        bd_chars[n].sos = -1;
+        bd_chars[n].eos = -1;
+        bd_chars[n].direction = -1;
+        pos = pos+gb_size(scalar);
+        n = n+1;
+      }
+    }
+    let base = bd_base(n,mode);
+    bd_explicit(n,base);
+    bd_links(n,base);
+    # Malformed controls across separators can make sequences share
+    # a suffix. Bound the total number of visits as well as the input.
+    var visits = 0;
+    var i = 0;
+    while i < n {
+      if bd_chars[i].sos >= 0 {
+        visits = visits+bd_sequence(i);
+        if visits > 262144 { fail("bidi sequence limit"); }
+      }
+      i = i+1;
+    }
+    bd_finish(n,base);
+    i = 0;
+    while i < count {
+      bd_atoms[i].level = bd_levels[bd_atoms[i].level].level;
+      i = i+1;
+    }
+    bd_size[0].base = base;
+    bd_size[0].scalars = n;
+    bd_size[0].atoms = count;
+    bd_size[0].runs = 0;
+    return 0;
+  }

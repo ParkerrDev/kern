@@ -1,0 +1,156 @@
+  # W1 to W4 use the previous resolved type and the last strong
+  # direction before conversion of AL to R.
+  proc bd_weak(n,sos) {
+    var prev = sos;
+    var strong = sos;
+    var i = 0;
+    while i < n {
+      let at = bd_path[i];
+      let c = bd_chars[at].kind;
+      var t = c;
+      if c == 5 { t = prev; }
+      if c == 2 && strong == 4 { t = 3; }
+      if c <= 1 || c == 4 {
+        strong = c;
+        t = bd_min(c,1);
+      }
+      if (c == 6 || c == 7) && i+1 < n {
+        var next = bd_chars[bd_path[i+1]].kind;
+        if next == 2 && strong == 4 { next = 3; }
+        if prev == next && (prev == 2 || (prev == 3 && c == 7)) { t = prev; }
+      }
+      if c >= 14 { t = 9; }
+      bd_chars[at].kind = t;
+      prev = t;
+      i = i+1;
+    }
+    # W5 expands a number across adjacent terminators before W6/W7.
+    i = 0;
+    while i < n {
+      if bd_chars[bd_path[i]].kind == 8 {
+        var end = i+1;
+        while end < n && bd_chars[bd_path[end]].kind == 8 { end = end+1; }
+        var resolved = 9;
+        if (i > 0 && bd_chars[bd_path[i-1]].kind == 2) ||
+           (end < n && bd_chars[bd_path[end]].kind == 2) { resolved = 2; }
+        while i < end {
+          bd_chars[bd_path[i]].kind = resolved;
+          i = i+1;
+        }
+      } else { i = i+1; }
+    }
+    strong = sos;
+    i = 0;
+    while i < n {
+      let at = bd_path[i];
+      let c = bd_chars[at].kind;
+      if c == 6 || c == 7 { bd_chars[at].kind = 9; }
+      if c == 2 && strong == 0 { bd_chars[at].kind = 0; }
+      if c <= 1 { strong = c; }
+      i = i+1;
+    }
+    return 0;
+  }
+
+  # N0 pairs are keyed by the opening position. A closer discards
+  # any unmatched inner openers. At depth 63 stop collecting pairs.
+  proc bd_collect(n) {
+    var depth = 0;
+    var i = 0;
+    while i < n {
+      let at = bd_path[i];
+      let key = bd_chars[at].bracket;
+      if key > 0 && bd_chars[at].kind == 9 {
+        if key%2 == 1 {
+          if depth == 63 { return 0; }
+          bd_open[depth] = i;
+          depth = depth+1;
+        } else {
+          var j = depth;
+          while j > 0 && bd_chars[bd_path[bd_open[j-1]]].bracket != key+1 { j = j-1; }
+          if j > 0 {
+            depth = j-1;
+            bd_pairs[bd_open[depth]] = i;
+          }
+        }
+      }
+      i = i+1;
+    }
+    return 0;
+  }
+
+  proc bd_mark(i,n,direction) {
+    bd_chars[bd_path[i]].kind = direction;
+    var j = i+1;
+    while j < n && bd_chars[bd_path[j]].original == 5 {
+      bd_chars[bd_path[j]].kind = direction;
+      j = j+1;
+    }
+    return 0;
+  }
+
+  proc bd_brackets(n,sos,embed) {
+    bd_collect(n);
+    var prev = sos;
+    var i = 0;
+    while i < n {
+      let closer = bd_pairs[i];
+      if closer > i {
+        var direction = -1;
+        var j = i+1;
+        while j < closer && direction != embed {
+          let c = bd_chars[bd_path[j]].kind;
+          if c <= 3 { direction = bd_min(1,c); }
+          j = j+1;
+        }
+        if direction >= 0 {
+          if direction != embed { direction = prev; }
+          bd_mark(i,n,direction);
+          bd_mark(closer,n,direction);
+        }
+      }
+      let c = bd_chars[bd_path[i]].kind;
+      if c <= 3 { prev = bd_min(1,c); }
+      i = i+1;
+    }
+    return 0;
+  }
+
+  proc bd_sequence(first) {
+    let level = bd_levels[first].level;
+    let sos = bd_chars[first].sos;
+    var eos = sos;
+    var n = 0;
+    var at = first;
+    while at >= 0 {
+      bd_chars[at].kind = bd_chars[at].initial;
+      bd_path[n] = at;
+      bd_pairs[n] = -1;
+      n = n+1;
+      eos = bd_chars[at].eos;
+      at = bd_chars[at].link;
+    }
+    bd_weak(n,sos);
+    bd_brackets(n,sos,level%2);
+    var left = sos;
+    var i = 0;
+    while i < n {
+      let c = bd_chars[bd_path[i]].kind;
+      if c <= 3 {
+        bd_levels[bd_path[i]].level = bd_implicit(level,c);
+        left = bd_min(1,c);
+        i = i+1;
+      } else {
+        var end = i+1;
+        while end < n && bd_chars[bd_path[end]].kind > 3 { end = end+1; }
+        var right = eos;
+        if end < n { right = bd_min(1,bd_chars[bd_path[end]].kind); }
+        let resolved = bd_implicit(level,bd_neutral(left,right,level));
+        while i < end {
+          bd_levels[bd_path[i]].level = resolved;
+          i = i+1;
+        }
+      }
+    }
+    return n;
+  }

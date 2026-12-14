@@ -1,0 +1,155 @@
+  proc bd_min(a,b) { if a < b { return a; } return b; }
+  proc bd_max(a,b) { if a > b { return a; } return b; }
+
+  # Discover base and first-strong isolate directions together. A strong
+  # scalar inside a nested isolate cannot settle an enclosing direction.
+  proc bd_base(n,mode) {
+    var base = mode-1;
+    var depth = 0;
+    var i = 0;
+    while i < n {
+      let c = bd_chars[i].original;
+      if c >= 14 && c <= 16 {
+        bd_path[depth] = i;
+        depth = depth+1;
+      }
+      if c == 17 && depth > 0 { depth = depth-1; }
+      if c <= 1 || c == 4 {
+        let rtl = bd_min(c,1);
+        if depth == 0 {
+          if base < 0 { base = rtl; }
+        } else {
+          let slot = bd_path[depth-1];
+          if bd_chars[slot].direction < 0 { bd_chars[slot].direction = rtl; }
+        }
+      }
+      i = i+1;
+    }
+    return bd_max(0,base);
+  }
+
+  # X1 through X8. Reject embedding overflow before indexing the stack.
+  proc bd_explicit(n,base) {
+    bd_stack[0].level = base;
+    bd_stack[0].override = -1;
+    bd_stack[0].isolate = -1;
+    var depth = 0;
+    var i = 0;
+    while i < n {
+      let c = bd_chars[i].original;
+      if c == 12 { depth = 0; }
+      if c == 17 {
+        var j = depth;
+        while j > 0 && bd_stack[j].isolate < 0 { j = j-1; }
+        if j > 0 {
+          depth = j-1;
+        }
+      }
+      let level = bd_stack[depth].level;
+      bd_levels[i].level = level;
+      if bd_stack[depth].override >= 0 && c != 13 && c < 18 {
+        bd_chars[i].kind = bd_stack[depth].override;
+      }
+      bd_chars[i].initial = bd_chars[i].kind;
+      if c == 22 && depth > 0 && bd_stack[depth].isolate < 0 { depth = depth-1; }
+      if c >= 14 && c <= 21 && c != 17 {
+        var rtl = c%2;
+        if c == 16 { rtl = bd_max(0,bd_chars[i].direction); }
+        let next = bd_push(level,rtl);
+        if next < 0 { fail("bidi embedding limit"); }
+        depth = depth+1;
+        bd_stack[depth].level = next;
+        bd_stack[depth].override = -1;
+        if c >= 20 { bd_stack[depth].override = rtl; }
+        bd_stack[depth].isolate = -1;
+        if c <= 16 { bd_stack[depth].isolate = i; }
+      }
+      i = i+1;
+    }
+    return 0;
+  }
+
+  # Link adjacent equal levels across X9 controls. An isolate joins
+  # directly to its matching PDI, even across a nested sequence.
+  proc bd_links(n,base) {
+    var prev = -1;
+    var level = base;
+    var i = 0;
+    while i < n {
+      let c = bd_chars[i].original;
+      if c != 13 && c < 18 {
+        let here = bd_levels[i].level;
+        if prev >= 0 && here == level {
+          bd_chars[prev].link = i;
+        } else {
+          let edge = bd_max(here,level)%2;
+          bd_chars[i].sos = edge;
+          if prev >= 0 {
+            let end = bd_chars[prev].original;
+            if end >= 14 && end <= 16 {
+              bd_chars[prev].eos = level%2;
+            } else {
+              bd_chars[prev].eos = edge;
+            }
+          }
+        }
+        level = here;
+        prev = i;
+      }
+      i = i+1;
+    }
+    if prev >= 0 { bd_chars[prev].eos = level%2; }
+    # Parley joins to the next run beginning with PDI at this level,
+    # including when a paragraph separator unwound the original stack.
+    i = 0;
+    while i < 126 { bd_pdi[i] = -1; i = i+1; }
+    i = n;
+    while i > 0 {
+      i = i-1;
+      let c = bd_chars[i].original;
+      let here = bd_levels[i].level;
+      if c >= 14 && c <= 16 && bd_chars[i].link < 0 {
+        bd_chars[i].link = bd_pdi[here];
+      }
+      if bd_chars[i].sos >= 0 && bd_chars[i].kind == 17 { bd_pdi[here] = i; }
+    }
+    i = 0;
+    while i < n {
+      let next = bd_chars[i].link;
+      if next >= 0 { bd_chars[next].sos = -1; }
+      i = i+1;
+    }
+    return 0;
+  }
+
+  proc bd_reset(end,base) {
+    var i = end;
+    while i > 0 {
+      i = i-1;
+      let c = bd_chars[i].original;
+      if c == 10 || (c >= 14 && c <= 17) {
+        bd_levels[i].level = base;
+      } else {
+        if c != 13 && c < 18 { return 0; }
+      }
+    }
+    return 0;
+  }
+
+  # L1 runs after implicit resolution, before soft wrapping.
+  proc bd_finish(n,base) {
+    var prev = base;
+    var i = 0;
+    while i < n {
+      let c = bd_chars[i].original;
+      if c == 11 || c == 12 {
+        bd_levels[i].level = base;
+        bd_reset(i,base);
+      }
+      if c == 13 || c >= 18 { bd_levels[i].level = prev; }
+      prev = bd_levels[i].level;
+      i = i+1;
+    }
+    bd_reset(n,base);
+    return 0;
+  }
