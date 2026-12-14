@@ -92,6 +92,8 @@ The programs print `100` and `5050`. The [sum example](examples/sum.kn) proves a
 
 Try `./kern check examples/toggle.kn` to prove that applying the same XOR mask twice restores the input and that flipping the low bit always changes it. These [bitwise checks](docs/word-checks.md) run locally by default.
 
+For an independent check of emitted instructions, [replay a word module in Lean](docs/word-replay.md). The checker compares the native bytes with a separate specification. You can also replay the published proofs for the [selector](docs/proofs/Mask.lean) and [majority voter](docs/proofs/Voter.lean) without building Kern.
+
 [Law coverage](docs/law-coverage.md) finds missing cases and rules that allow two answers. An [exact output specification](docs/language.md#exact-output-specifications) requires a unique result.
 
 ```sh

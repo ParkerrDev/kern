@@ -11,7 +11,7 @@ from evaluation.builds.runner import crc32c
 
 # Keep tests/native.py out of the import path for the desktop package.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "native"))
-from desktop.build import HERE, ROOT, module_object, verify_image
+from desktop.build import HERE, ROOT, module_object, verify_image, verify_linux_frame
 
 KERN = ROOT / "kern-cross"
 RELEASE = (sys.executable, "-B", "-m", "native.desktop.build")
@@ -91,6 +91,36 @@ class Desktop(unittest.TestCase):
                     self.src = ROOT / "examples/profile.kn"
                     self.release(target, *FLAGS)
                     self.assertEqual(self.out.read_bytes(), reference)
+
+    def test_word_proof_release(self):
+        self.spec = ROOT / "examples/specs/mask.kn"
+        for cpu in MACHINES:
+            self.src = ROOT / f"examples/ports/mask-{cpu}.kn"
+            invoke(KERN, "build", self.src, "--target", cpu, "--module", "--spec", self.spec,
+                   *FLAGS, "-o", self.module)
+            module = self.module.read_bytes()
+            for system in ("linux", "windows", "macos"):
+                self.release(f"{cpu}-{system}", "--word-proof", *FLAGS)
+                image = self.out.read_bytes()
+                if system != "linux":
+                    self.assertEqual(image.count(module), 1)
+                    continue
+                verify_linux_frame(image, module, cpu)
+                prefix = ["qemu-aarch64-static"] if cpu == "aarch64" else []
+                self.assertEqual(invoke(*prefix, self.out, "43", "40", "1").stdout, b"41\n")
+                for pos in (0, 18, 24, 176, 176 + len(module) - 41):
+                    altered = bytearray(image)
+                    altered[pos] ^= 1
+                    with self.assertRaises(ValueError):
+                        verify_linux_frame(altered, module, cpu)
+
+    def test_unsupported_word_proof_preserves_destination(self):
+        self.src = ROOT / "bench/clamp.kn"
+        self.spec = ROOT / "examples/specs/clamp.kn"
+        self.out.write_bytes(b"previous")
+        for target in ("x86_64-linux", "aarch64-macos", "x86_64-windows"):
+            self.release(target, "--word-proof", *FLAGS, status=1)
+            self.assertEqual(self.out.read_bytes(), b"previous")
 
     def compile_module(self, cpu):
         invoke(KERN, "build", self.src, "--target", cpu, "--module", "--spec", self.spec,
