@@ -1,6 +1,8 @@
-# Benchmark marks
+# Site marks
 
-The website serves these files locally. Logos identify the projects measured in the tables.
+The website serves these files locally. The navigation uses the white [GitHub Invertocat](https://brand.github.com/foundations/logo) for links to the repository.
+
+## Benchmark marks
 
 * The SVGs for C, Rust, Zig, Swift, JavaScript, Deno, Bun, Node.js, PHP, Python, Ruby, Lua, Haskell, Elixir, R, Julia and Dart come from the [Devicon project](https://github.com/devicons/devicon/tree/master/icons). The Go wordmark and plain Objective-C and Rails SVGs come from the same project. See the [MIT license](devicon-license.txt).
 * The [C++ logo](https://github.com/isocpp/logos/blob/master/cpp_logo.svg) is a trademark of the [Standard C++ Foundation](https://isocpp.org/home/terms-of-use).

@@ -201,7 +201,7 @@ footer .brand { margin-right: auto; font-size: 23px }
   .plot-head span { font-size: 12px }
 }
 @media (max-width: 370px) {
-  .github .i { display: none }
+  .github { padding-inline: 8px }
   .switch button { min-width: 38px }
   nav, footer, .actions { gap: 12px }
   .actions a { font-size: 14px }
