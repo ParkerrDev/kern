@@ -27989,7 +27989,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "a734878f70d5afc1bb2391254c670f1800e9f6bef01c08ca65fab05933daf75b"
+      "sha256": "747745017132fd2cae32eb35d5a0691997a4f40a61843550fc483e6a3fe57574"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -30499,12 +30499,12 @@
     "rotationModel": {
       "label": "Loop rotation and division arithmetic",
       "path": "proofs/Rotation.lean",
-      "sha256": "f3b37e2d9201f4bf7050601dd1461a4c0df7bca4b903504ddeb61851780ace9e"
+      "sha256": "613cfe6bf02315469d553f5ac43f5c78afcd87a946bb0627d180aef7a77c70be"
     },
     "rotationTests": {
       "label": "Branch, operand and division tests",
       "path": "tests/rotation.py",
-      "sha256": "50d0bddb94a3cef3cbbf8fe23b6c2641ca13216a77ccd166307950a3dba4d84f"
+      "sha256": "5b1ef27541f2e007e3e75a676cf2148a07fb02c360154443d228c826801d03fb"
     },
     "pairSource": {
       "label": "Kern pair scheduling and storage laws",
@@ -30559,7 +30559,7 @@
     "rotation": {
       "label": "Loop comparison and branch emission",
       "path": "src/task_repeat.s",
-      "sha256": "b1255ec4b78d2a65fc0f161703df71700bdd7d8a8a34af158ebc00ecc2a3f6f9"
+      "sha256": "3b935ae1e4178c26c0009ddc479ebcbb24ff87ab09c3be5bb9ec88d7c932747f"
     },
     "power": {
       "label": "Division by constant powers of two",

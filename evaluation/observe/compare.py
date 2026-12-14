@@ -15,9 +15,10 @@ def matched(data, host, peer):
     if type(n) is not int or not 15 <= n <= 1000:
         raise ValueError("invalid block count")
     controls = "Tuned C gcc" in data["entries"]
-    check_sample(data, n, controls=controls)
+    binary_gcd = any(name.startswith("Tuned C binary") for name in data["entries"])
+    check_sample(data, n, controls=controls, binary_gcd=binary_gcd)
     if controls:
-        for name, (_, source, command, run) in build(controls=True).items():
+        for name, (_, source, command, run) in build(controls=True, binary_gcd=binary_gcd).items():
             if name.startswith("Tuned C "):
                 entry = data["entries"][name]
                 if (entry["source"], entry["build"], entry["command"]) != (str(HERE / source), command, run):

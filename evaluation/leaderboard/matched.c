@@ -26,12 +26,40 @@ int main(int argc, char **argv) {
     }
     if (mode == 2) {
         for (unsigned i = 1; i <= 150000; i++) {
+#ifdef BINARY_GCD
+#if BINARY_GCD == 32
+            typedef uint32_t word;
+#define CTZ __builtin_ctz
+#elif BINARY_GCD == 64
+            typedef uint64_t word;
+#define CTZ __builtin_ctzll
+#else
+#error "expected BINARY_GCD=32 or 64"
+#endif
+            word a = 360360, b = i + seed;
+            unsigned shared = CTZ(a | b), shift = CTZ(b);
+            a >>= CTZ(a);
+            for (;;) {
+                b >>= shift;
+                word delta = b - a;
+                if (!delta)
+                    break;
+                // Unsigned negation preserves the number of trailing zeros.
+                shift = CTZ(delta);
+                word smaller = a < b ? a : b;
+                b = a < b ? delta : -delta;
+                a = smaller;
+            }
+            a <<= shared;
+#undef CTZ
+#else
             unsigned a = 360360, b = i + seed;
             while (b) {
                 unsigned r = a % b;
                 a = b;
                 b = r;
             }
+#endif
             sum += a;
         }
     }

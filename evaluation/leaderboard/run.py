@@ -42,7 +42,7 @@ def oracle(seed, stream):
     return [seed, value, gcd, sum(primes[2:]), scan]
 
 
-def build(candidate=False, controls=False):
+def build(candidate=False, controls=False, binary_gcd=False):
     # The published field has one entry per language.
     entries = {
         "C": ("gcc --version", "program.c", "gcc -O3 {src} -o {dir}/c", "{dir}/c"),
@@ -63,17 +63,25 @@ def build(candidate=False, controls=False):
             entries["Tuned C " + cc] = (
                 cc + " --version", "matched.c", cc + " -O3 {src} -o {dir}/" + cc, "{dir}/" + cc
             )
+    if binary_gcd:
+        if not controls:
+            raise ValueError("binary GCD requires the division controls")
+        for width, cc in itertools.product((32, 64), ("gcc", "clang")):
+            dest = f"{{dir}}/{cc}{width}"
+            entries[f"Tuned C binary{width} {cc}"] = (
+                cc + " --version", "matched.c", f"{cc} -O3 -DBINARY_GCD={width} {{src}} -o {dest}", dest
+            )
     return entries
 
 
-def main(cpu, output, rounds=ROUNDS, candidate=False, controls=False):
+def main(cpu, output, rounds=ROUNDS, candidate=False, controls=False, binary_gcd=False):
     if cpu not in os.sched_getaffinity(0):
         raise SystemExit("Choose an available logical CPU.")
     if output.exists():
         raise SystemExit("Choose an unused output path.")
     conditions = output.with_name(output.name+".host.json")
     with Capture(conditions, exclude=[cpu]) as observation:
-        report = measure(cpu, observation, rounds, candidate, controls)
+        report = measure(cpu, observation, rounds, candidate, controls, binary_gcd)
     host = observation.report
     report["host_observation"] = dict(sha256=file_digest(conditions), samples=host["samples"],
                                       risks=host["risks"], gaps=host["gaps"], review=host["review"],
@@ -81,7 +89,7 @@ def main(cpu, output, rounds=ROUNDS, candidate=False, controls=False):
     write_report(output,report)
 
 
-def measure(cpu, observation, rounds, candidate=False, controls=False):
+def measure(cpu, observation, rounds, candidate=False, controls=False, binary_gcd=False):
     import tiktoken
     os.sched_setaffinity(0, {cpu})
     rng = random.Random(SEED)
@@ -101,7 +109,7 @@ def measure(cpu, observation, rounds, candidate=False, controls=False):
                                  if row.startswith("model name")), entries={}, inputs={}, runs=[],
                       columns=["block","task","language","wall_ms","cpu_ms","peak_kib"])
         commands = {}
-        for name, (version, file, compile_cmd, run_cmd) in build(candidate, controls).items():
+        for name, (version, file, compile_cmd, run_cmd) in build(candidate, controls, binary_gcd).items():
             source = Path(file) if file == RUST else HERE/file
             flags = dict(dir=work, src=source)
             if compile_cmd:
@@ -159,8 +167,12 @@ if __name__ == "__main__":
                         help="measure candidate.kn instead of the published Kern source for local development")
     parser.add_argument("--controls", action="store_true",
                         help="also time the tuned C algorithm under GCC and Clang for local analysis")
+    parser.add_argument("--binary-gcd", action="store_true",
+                        help="add 32-bit and 64-bit binary GCD controls to --controls")
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
+    if args.binary_gcd and not args.controls:
+        parser.error("--binary-gcd requires --controls")
     if not 15<=args.rounds<=1000:
         parser.error("use 15 to 1000 retained blocks")
-    main(args.cpu, args.output, args.rounds, args.candidate, args.controls)
+    main(args.cpu, args.output, args.rounds, args.candidate, args.controls, args.binary_gcd)

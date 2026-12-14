@@ -106,12 +106,23 @@ class Counters(unittest.TestCase):
                 self.assertEqual(d - 2 * (d & (d >> 63)), abs(d))
 
     def test_tuned_controls_are_local_and_complete(self):
+        with self.assertRaises(ValueError):
+            build(binary_gcd=True)
+        for binary in (False, True):
+            with self.subTest(binary=binary):
+                self.check_controls(binary)
+
+    def check_controls(self, binary):
         data = json.loads(Path("evaluation/leaderboard/results.json").read_text())
-        entries = build(candidate=True, controls=True)
+        entries = build(candidate=True, controls=True, binary_gcd=binary)
         self.assertEqual(entries["Kern"][1], "candidate.kn")
-        self.assertEqual(set(entries) - set(build()), {"Tuned C gcc", "Tuned C clang"})
+        extra = {"Tuned C gcc", "Tuned C clang"}
+        if binary:
+            extra.update({"Tuned C binary32 gcc", "Tuned C binary32 clang",
+                          "Tuned C binary64 gcc", "Tuned C binary64 clang"})
+        self.assertEqual(set(entries) - set(build()), extra)
         # Reuse observations only as a fixture for field and receipt validation.
-        for name in ("Tuned C gcc", "Tuned C clang"):
+        for name in sorted(extra):
             _, source, command, run = entries[name]
             path = HERE / source
             data["entries"][name] = dict(
@@ -125,14 +136,15 @@ class Counters(unittest.TestCase):
         host = dict(
             window={"completed": True}, observer={"target_cpus": [data["cpu"]]}, metadata=data, trials=jobs
         )
-        self.assertEqual(len(matched(data, host, "all")), 180)
+        self.assertEqual(len(matched(data, host, "all")), 240 if binary else 180)
         with self.assertRaisesRegex(ValueError, "unexpected field"):
             check_sample(data)
-        entry = data["entries"]["Tuned C clang"]
+        key = "Tuned C binary64 clang" if binary else "Tuned C clang"
+        entry = data["entries"][key]
         entry["build"] = data["entries"]["Tuned C gcc"]["build"]
         with self.assertRaisesRegex(ValueError, "unexpected tuned control"):
             matched(data, host, "all")
-        del data["entries"]["Tuned C clang"]
+        del data["entries"][key]
         with self.assertRaisesRegex(ValueError, "unexpected field"):
             matched(data, host, "all")
 

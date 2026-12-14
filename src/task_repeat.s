@@ -60,6 +60,7 @@ t_repeat_end:
     call t_stream_loop
 1:
 .endif
+    call t_try_remainder
     call patch
     add r14,4
     movzx r12d,r15b
@@ -185,4 +186,193 @@ t_repeat_end:
     call imm32
     mov rax,r14
     jmp t_relative
+
+# Require the complete checked rotation t=a%b, a=b, b=t, guarded
+# by b!=0. Preserve the scalar loop in full for zero or negative inputs.
+# The register holding t can be read after the loop.
+t_try_remainder:
+    cmp rdi,r14
+    jne .Lrem_out
+    mov rax,r15
+    shr rax,8
+    cmp rax,(K_NE<<8)+8
+    jne .Lrem_out
+    cmp qword ptr [arm_target],0
+    jne .Lrem_out
+    cmp qword ptr [t_opt],0
+    je .Lrem_out
+    mov rax,[code_end]
+    sub rax,r14
+    # Branch displacement, two loads, zero check, checked DIV template,
+    # overflow displacement and six three-byte register transfers.
+    cmp rax,4+6+9+(.Ldivide_end-.Ldivide_start)+4+18
+    je .Lrem_check
+.Lrem_out:
+    ret
+.Lrem_skip:
+    mov rdi,r14
+    done
+.Lrem_check:
+    save
+    lea rbp,[r14+4]
+    # t_repeat_guard already checked the one-based B slot in 1..6.
+    movzx r12d,r15b
+    dec r12d
+    imul r12d,r12d,3
+    mov eax,[rbp+3]
+    xor eax,[mirror_read+r12]
+    and eax,0xffffff
+    cmp eax,0x10000              # MOV rcx,B in place of MOV rax,B
+    jne .Lrem_skip
+    mov eax,[rbp+6]
+    cmp eax,0x0fc98548           # TEST rcx,rcx and JE rel32
+    jne .Lrem_skip
+    cmp byte ptr [rbp+10],0x84
+    jne .Lrem_skip
+    movsxd rax,dword ptr [rbp+11]
+    lea rax,[rax+rbp+15]
+    cmp rax,[t_error]
+    jne .Lrem_skip
+    lea rdi,[rbp+15]
+    mov esi,offset .Ldivide_start
+    mov ecx,.Ldivide_end-.Ldivide_start
+    repe cmpsb
+    jne .Lrem_skip
+    movsxd rax,dword ptr [rdi]
+    lea rax,[rdi+rax+4]
+    cmp rax,[t_error]
+    jne .Lrem_skip
+    # Advance past the checked overflow displacement.
+    lea rsi,[rdi+4]
+    mov eax,[rsi]
+    and eax,0xffffff
+    cmp eax,0xd08948            # MOV rax,rdx
+    jne .Lrem_skip
+    # t=rax, read b, write a, read t, write b. A, B and T are distinct.
+    mov eax,[rsi+6]
+    xor eax,[mirror_read+r12]
+    test eax,0xffffff
+    jnz .Lrem_skip
+    mov eax,[rsi+14]
+    shr eax,8
+    xor eax,[mirror_write+r12]
+    test eax,0xffffff
+    jnz .Lrem_skip
+    mov eax,[rbp]
+    mov edx,[rsi+9]
+    call .Lrem_pair
+    cmp ecx,30
+    je .Lrem_skip
+    mov r13d,ecx
+    mov eax,[rsi+12]
+    mov edx,[rsi+3]
+    call .Lrem_pair
+    cmp ecx,30
+    je .Lrem_skip
+    cmp ecx,r13d
+    je .Lrem_skip
+    mov ebx,ecx
+    # Scalar iterations jump over the new entry to the usual comparison.
+    # Redirect only the initial edge. Copy the already verified A,B loads.
+    emit 0xe9
+    call t_hole
+    mov r15,rax
+    mov rdi,r14
+    call patch
+    mov rsi,rbp
+    mov ecx,6
+    call append_code
+    mov esi,offset .Lrem_fast
+    mov ecx,.Lrem_done-.Lrem_fast
+    call append_code
+    lea rsi,[mirror_write+r13]
+    mov ecx,3
+    call append_code
+    emit 0x31,0xc0
+    lea rsi,[mirror_write+rbx]
+    mov ecx,3
+    call append_code
+    lea rsi,[mirror_write+r12]
+    mov ecx,3
+    call append_code
+    mov rdi,r15
+    done
+
+# Match a complete MOV pair for one register other than B. Return
+# its table byte offset or 30 if the register or direction mismatches.
+.Lrem_pair:
+    xor ecx,ecx
+1:  cmp ecx,r12d
+    je 2f
+    mov edi,[mirror_read+rcx]
+    xor edi,eax
+    test edi,0xffffff
+    jne 2f
+    mov edi,[mirror_write+rcx]
+    xor edi,edx
+    test edi,0xffffff
+    jz 3f
+2:  add ecx,3
+    cmp ecx,30
+    jb 1b
+3:  ret
+.pushsection .rodata
+.Lrem_fast:
+    test rcx,rcx
+    jle .Lrem_back
+    test rax,rax
+    jle .Lrem_back
+    # For a ratio of at least 64, reduce the larger input once.
+    # This also ends exact multiples immediately, including division by 1.
+    mov rdx,rax
+    shr rdx,6
+    cmp rdx,rcx
+    jae .Lrem_reduce
+    mov rdx,rcx
+    shr rdx,6
+    cmp rdx,rax
+    jb .Lrem_binary
+    mov rdx,rax
+    mov rax,rcx
+    mov rcx,rdx
+.Lrem_reduce:
+    xor edx,edx
+    div rcx
+    mov rax,rcx
+    test rdx,rdx
+    jz .Lrem_done
+    mov rcx,rdx
+.Lrem_binary:
+    # Binary GCD. Save the common shift and keep RAX odd. REP BSF
+    # (TZCNT on BMI1) only sees nonzero inputs. Its flags are unused.
+    # R8 may itself be a live mirror. XMM0 and XMM1 are scratch.
+    movq xmm1,r8
+    mov rdx,rcx
+    or rcx,rax
+    rep bsf rcx,rcx
+    movd xmm0,ecx
+    rep bsf rcx,rax
+    shr rax,cl
+    rep bsf rcx,rdx
+    # At each subtraction both inputs are odd. Keep the smaller one
+    # in RAX. The two differences have equal trailing zero counts.
+    # Equality exits before BSF, and every other step reduces the sum.
+1:  shr rdx,cl
+    mov r8,rax
+    sub r8,rdx
+    jz 2f
+    mov rcx,rdx
+    sub rdx,rax
+    cmovb rax,rcx
+    cmovae r8,rdx
+    rep bsf rcx,rdx
+    mov rdx,r8
+    jmp 1b
+2:  movd ecx,xmm0
+    shl rax,cl
+    movq r8,xmm1
+.Lrem_done:
+# Three MOVs and XOR eax,eax update the complete observed state.
+.set .Lrem_back,.+11
+.popsection
 .endif

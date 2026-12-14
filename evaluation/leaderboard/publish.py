@@ -21,13 +21,15 @@ def rows(file):
         return list(csv.DictReader(f))
 
 
-def check_sample(data, rounds=15, *, controls=False):
+def check_sample(data, rounds=15, *, controls=False, binary_gcd=False):
     if data["tasks"] != TASKS or data["rounds"] != rounds or data["warmup"] != 2:
         raise ValueError("unexpected experiment design")
     names = data["entries"]
     field = {"C", "C++", "Kern", "Rust", "Go", "Java", "Swift", "JavaScript", "Python", "Lua", "Ruby"}
     if controls:
         field.update(("Tuned C gcc", "Tuned C clang"))
+        if binary_gcd:
+            field.update(f"Tuned C binary{width} {cc}" for width in (32, 64) for cc in ("gcc", "clang"))
     if set(names) != field:
         raise ValueError("unexpected field")
     if not all(isinstance(v["tokens"], int) and v["tokens"]>0 for v in names.values()):

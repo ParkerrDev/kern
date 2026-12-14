@@ -1,5 +1,5 @@
 """Replay the models and compare optimized, prior and frame-only builds."""
-from itertools import product
+from itertools import permutations, product
 from pathlib import Path
 import random
 import struct
@@ -13,9 +13,13 @@ from evaluation.conformance.arithmetic import div
 
 def replay(work):
     replay_model(work, "Rotation", {
+        "": "signedStep",
         "propext": "rotate",
-        "propext, Quot.sound": "operand",
-        "propext, Classical.choice, Quot.sound": "noWrap quotient remainder negative unsigned signMask lowBits signedShift",
+        "propext, Quot.sound": "operand remainderState stripEven stripOdd trailingNeg stripRight",
+        "propext, Classical.choice, Quot.sound": (
+            "noWrap quotient remainder negative unsigned signMask lowBits signedShift "
+            "normalized shiftBound commonFactor reduceCorrect binaryCorrect firstCorrect hybridState"
+        ),
     })
 
 
@@ -119,6 +123,59 @@ def loops(work, arch):
         verify(work, arch, source, b"10")
 
 
+def remainders(work, arch):
+    # The guard, all three final values and unrelated live registers matter.
+    values = (LOW, LOW+1, -2, -1, 0, 1, 2, 3, 1 << 31, (1 << 32)-1,
+              1 << 32, (1 << 32)+1, 1 << 62, HIGH)
+    traps = ((LOW, -1), (-1, LOW))
+    pairs = [pair for pair in product(values, repeat=2) if pair not in traps]
+    for x in (191, 192, 193):
+        pairs.extend(((3, x), (x, 3)))
+    rng = random.Random(753401)
+    pairs.extend((rng.randint(1, HIGH), rng.randint(1, HIGH)) for _ in range(128))
+    calls = "".join(f"show({a},{b});" for a, b in pairs)
+    expected = []
+    for a, b in pairs:
+        t = 91
+        while b:
+            t = div(a, b)[1]
+            a, b = b, t
+        expected.append(f"{a},{b},{t},234\n")
+    body = "while b!=0 { t=a%b; a=b; b=t; }"
+    marker = bytes.fromhex("f3480fbcc9 660f6ec1 f3480fbcc8")
+    for order in (*permutations("abt"), "pqrsabt", "pbqrsat"):
+        init = dict(a="x", b="y", t=91, p=98, q=71, r=19, s=46)
+        defs = "".join(f"var {k}={init[k]};" for k in order)
+        live = "p+q+r+s" if "p" in order else "234"
+        src = f"""task {{ proc f(x,y,pick) {{
+          {defs}
+          {body}
+          if pick==0 {{return a;}}
+          if pick==1 {{return b;}}
+          if pick==2 {{return t;}}
+          return {live};
+        }} proc show(x,y) {{
+          number(1,f(x,y,0)); byte(1,44); number(1,f(x,y,1)); byte(1,44);
+          number(1,f(x,y,2)); byte(1,44); number(1,f(x,y,3)); byte(1,10); return 0;
+        }} proc main(){{ {calls} return 0; }} }}"""
+        verify(work, arch, src, "".join(expected).encode())
+        image = (work/"optimized").read_bytes()
+        require((marker in image) == (arch == "x86_64"), ("missing reduction", arch, order))
+        if arch == "x86_64":
+            require(marker not in (work/"kern").read_bytes(), order)
+    for a, b in traps:
+        verify(work, arch, src.replace(calls, f"show({a},{b});"), None)
+    # Compile only. Several of these loops deliberately do not terminate.
+    if arch == "x86_64":
+        for old, new in (("b!=", "a!="), ("b!=", "b>"), ("b!=0", "b!=1"),
+                         ("a%b", "b%a"), ("a%b", "a/b"), ("a%b", "b%b"),
+                         ("a=b", "a=t"), ("b=t", "b=a"), ("b=t", "b=t+1"),
+                         ("t=a%b", "a=a%b"), ("a=b", "byte(1,33); a=b")):
+            other = src.replace(body, body.replace(old, new))
+            optimized = compile_pair(work, arch, other, profiles=True)[-1]
+            require(marker not in optimized.read_bytes(), ("false GCD match", new))
+
+
 def edges(work, arch):
     src = """task {var calls; proc tick(){ calls=calls+1; return calls; }
       proc f(n){
@@ -186,6 +243,6 @@ if __name__ == "__main__":
         work = Path(tmp)
         replay(work)
         for arch,_ in TARGETS:
-            for test in (powers, neighbors, loops, edges, operands):
+            for test in (powers, neighbors, loops, remainders, edges, operands):
                 test(work, arch)
                 print(arch, test.__name__, "passed")

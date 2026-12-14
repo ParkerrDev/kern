@@ -92,14 +92,16 @@ These changes combine a different program with compiler improvements. To isolate
 
 ### Give C the same optimizations
 
-Add `--controls` to include [tuned C](matched.c) compiled separately by GCC and Clang at `-O3`. Both builds use the same reduction identity with a branch hint, the same Euclid operand order with 32-bit unsigned division, the same sieve skipping multiples of two and three and the same 32 KiB blocks with SSE2 absolute byte differences. The public inputs fit these widths. Kern keeps its dynamic guards. The C code uses libc for the command line and I/O. Both programs still pay for process creation, parsing and output.
+Add `--controls` to include [tuned C](matched.c) compiled separately by GCC and Clang at `-O3`. Both builds use the same reduction identity with a branch hint, the original Euclid operand order with 32-bit unsigned division, the same sieve skipping multiples of two and three and the same 32 KiB blocks with SSE2 absolute byte differences. The public inputs fit these widths. Kern keeps its dynamic guards. The C code uses libc for the command line and I/O. Both programs still pay for process creation, parsing and output.
+
+Add `--binary-gcd` with `--controls` to retain the division builds and include 32-bit and 64-bit binary GCD under both compilers. Each binary implementation strips powers of two and counts trailing zeros on the unsigned difference while selecting its magnitude. With `--opt`, x86-64 Kern recognizes the complete three-register loop `while b!=0 { t=a%b; a=b; b=t; }`. It keeps signed checks for nonpositive inputs. For positive inputs it uses binary GCD, first reducing the larger operand once by division when it is at least 64 times the smaller. All entries compute the same 150,000 GCDs. They need not execute the same sequence of divisions.
 
 ```sh
-nice -n 15 uv run --no-project --with tiktoken==0.14.0 python evaluation/leaderboard/run.py --candidate --controls --cpu 2 --rounds 63 build/expanded.json
+nice -n 15 uv run --no-project --with tiktoken==0.14.0 python evaluation/leaderboard/run.py --candidate --controls --binary-gcd --cpu 2 --rounds 63 build/expanded.json
 python3 -m evaluation.observe compare build/expanded.json --peer all > build/expanded-pairs.json
 ```
 
-This expands the development field to 13 implementations of 11 languages. It changes the shuffle, so compare programs within the same run. Keep both tuned builds in the comparison family even if one is slower. The publisher rejects the expanded field. The controls test whether matching the algorithms narrows a gap. They do not establish an upper limit on C performance.
+The command above measures 17 implementations of 11 languages. Omitting `--binary-gcd` leaves 13 implementations. It changes the shuffle, so compare programs within the same run. Keep all controls in the comparison family, including slower builds. The publisher rejects the expanded field. The controls test whether matching the algorithms narrows a gap. They do not establish an upper limit on C performance.
 
 ## Why a result can mislead
 

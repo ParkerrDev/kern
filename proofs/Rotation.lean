@@ -141,4 +141,160 @@ theorem operand (a : Array Word) (i left : Word) (cast : Bool) (op : Int → Int
     split <;> rfl
   · simp [read, h]
 
+/- Model the nonnegative part of the checked remainder loop. Int.ofNat_tmod
+   identifies each natural remainder with signed truncation. A zero trip must
+   retain the original temporary. -/
+theorem signedStep (a b : Nat) (pb : 0 < b) (ub : b < 2^63) :
+    Int.tmod a b = ↑(a % b) ∧ a % b < 2^63 :=
+  ⟨(Int.ofNat_tmod a b).symm, Nat.lt_trans (Nat.mod_lt a pb) ub⟩
+
+def remainders (a b t : Nat) : Nat × Nat × Nat :=
+  if b = 0 then (a, b, t) else remainders b (a % b) (a % b)
+termination_by b
+decreasing_by exact Nat.mod_lt _ (by omega)
+
+theorem remainderState (a b t : Nat) :
+    remainders a b t = (a.gcd b, 0, if b = 0 then t else 0) := by
+  induction b using Nat.strongRecOn generalizing a t with
+  | ind b ih =>
+    rw [remainders]
+    split
+    · subst b; simp
+    · rw [ih _ (Nat.mod_lt a (by omega)), Nat.gcd_comm a b, Nat.gcd_rec b a,
+          Nat.gcd_comm b (a % b)]
+      split <;> simp_all
+
+def trailing (x : Nat) : Nat :=
+  if x = 0 then 0 else if x % 2 = 0 then trailing (x / 2) + 1 else 0
+termination_by x
+decreasing_by omega
+
+def strip (x : Nat) := x / 2 ^ trailing x
+
+theorem stripEven (x : Nat) (p : 0 < x) (h : x % 2 = 0) : strip x = strip (x / 2) := by
+  unfold strip
+  rw [trailing, ite_eq_right (by omega), ite_eq_left h, Nat.pow_succ', Nat.div_div_eq_div_mul]
+
+theorem stripOdd (x : Nat) (h : x % 2 = 1) : strip x = x := by
+  unfold strip
+  rw [trailing, ite_eq_right (by omega), ite_eq_right (by omega)]
+  simp
+
+theorem normalized (x : Nat) (p : 0 < x) : strip x % 2 = 1 ∧ strip x ≤ x := by
+  induction x using Nat.strongRecOn with
+  | ind x ih =>
+    by_cases h : x % 2 = 0
+    · rw [stripEven x p h]
+      have := ih (x / 2) (by omega) (by omega)
+      omega
+    · rw [stripOdd x (by omega)]
+      omega
+
+theorem shiftBound (x : Nat) (p : 0 < x) (u : x < 2^64) : trailing x < 64 := by
+  false_or_by_contra
+  have gt := Nat.pow_le_pow_right (n := 2) (by decide) (show 64 ≤ trailing x by omega)
+  have zero : strip x = 0 := Nat.div_eq_of_lt (by omega)
+  have := normalized x p
+  omega
+
+/- BSF can run on the wrapped subtraction before selecting its absolute value. -/
+theorem trailingNeg (k x : Nat) (p : 0 < x) (u : x < 2^k) :
+    trailing (2^k - x) = trailing x := by
+  induction k generalizing x with
+  | zero => simp at u; omega
+  | succ k ih =>
+    rw [Nat.pow_succ] at u ⊢
+    rw [trailing, trailing.eq_1 x, ite_eq_right (by omega), ite_eq_right (by omega : x ≠ 0)]
+    by_cases h : x % 2 = 0
+    · rw [ite_eq_left (by omega), ite_eq_left h, show (2^k * 2 - x) / 2 = 2^k - x / 2 by omega,
+          ih (x / 2) (by omega) (by omega)]
+    · rw [ite_eq_right (by omega), ite_eq_right h]
+
+theorem stripRight (a b : Nat) (ha : a % 2 = 1) : a.gcd (strip b) = a.gcd b := by
+  induction b using Nat.strongRecOn with
+  | ind b ih =>
+    by_cases hb : b = 0
+    · subst b; simp [strip]
+    by_cases even : b % 2 = 0
+    · have cop : a.gcd 2 = 1 := by
+        rw [Nat.gcd_comm, Nat.gcd_rec, ha, Nat.gcd_one_left]
+      rw [stripEven b (by omega) even, ih (b / 2) (by omega),
+          ← Nat.gcd_mul_right_right_of_gcd_eq_one cop, show 2 * (b / 2) = b by omega]
+    · rw [stripOdd b (by omega)]
+
+theorem commonFactor (a b : Nat) (pa : 0 < a) (pb : 0 < b) :
+    2 ^ trailing (a ||| b) * (strip a).gcd (strip b) = a.gcd b := by
+  induction a using Nat.strongRecOn generalizing b with
+  | ind a ih =>
+    have pos : 0 < a ||| b := Nat.or_pos_iff.mpr (.inl pa)
+    have odd := Nat.or_mod_two_eq_one (a := a) (b := b)
+    rw [trailing, ite_eq_right (by omega)]
+    split
+    · have ea : a % 2 = 0 := by omega
+      have eb : b % 2 = 0 := by omega
+      rw [Nat.or_div_two, stripEven a pa ea, stripEven b pb eb, Nat.pow_succ',
+          Nat.mul_assoc, ih (a / 2) (by omega) (b / 2) (by omega) (by omega),
+          ← Nat.gcd_mul_left, show 2 * (a / 2) = a by omega, show 2 * (b / 2) = b by omega]
+    · rw [Nat.pow_zero, Nat.one_mul]
+      rcases odd.mp (by omega) with ha | hb
+      · rw [stripOdd a ha, stripRight a b ha]
+      · rw [stripOdd b hb, Nat.gcd_comm, stripRight b a hb, Nat.gcd_comm]
+
+def reduceOdd (a b : Nat) : Nat :=
+  if a = 0 ∨ b = 0 then a + b
+  else if a = b then a
+  else if a < b then reduceOdd a (strip (b - a))
+  else reduceOdd b (strip (a - b))
+termination_by a + b
+decreasing_by
+  · have := normalized (b - a) (by omega)
+    omega
+  · have := normalized (a - b) (by omega)
+    omega
+
+theorem reduceCorrect (a b : Nat) (ha : a % 2 = 1) (hb : b % 2 = 1) :
+    reduceOdd a b = a.gcd b := by
+  induction a, b using reduceOdd.induct with
+  | case1 => omega
+  | case2 => rw [reduceOdd, ite_eq_right (by omega)]; simp
+  | case3 a b _ _ lt ih =>
+    rw [reduceOdd, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left lt,
+        ih ha (normalized _ (by omega)).1, stripRight a _ ha, Nat.gcd_sub_self_right (by omega)]
+  | case4 a b _ _ ge ih =>
+    rw [reduceOdd, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right ge,
+        ih hb (normalized _ (by omega)).1, stripRight b _ hb, Nat.gcd_sub_self_right (by omega),
+        Nat.gcd_comm]
+
+def binaryGcd (a b : Nat) := 2 ^ trailing (a ||| b) * reduceOdd (strip a) (strip b)
+
+theorem binaryCorrect (a b : Nat) (pa : 0 < a) (pb : 0 < b) :
+    binaryGcd a b = a.gcd b := by
+  unfold binaryGcd
+  rw [reduceCorrect _ _ (normalized a pa).1 (normalized b pb).1, commonFactor a b pa pb]
+
+def firstDivision (a b : Nat) := if a % b = 0 then b else binaryGcd b (a % b)
+
+theorem firstCorrect (a b : Nat) (pb : 0 < b) : firstDivision a b = a.gcd b := by
+  rw [firstDivision, Nat.gcd_comm a b, Nat.gcd_rec b a]
+  split
+  · simp_all
+  · rw [binaryCorrect _ _ pb (by omega), Nat.gcd_comm]
+
+def hybrid (a b : Nat) :=
+  if b ≤ a / 64 then firstDivision a b
+  else if a ≤ b / 64 then firstDivision b a
+  else binaryGcd a b
+
+theorem hybridState (a b t : Nat) (pa : 0 < a) (pb : 0 < b) (ua : a < 2^63) :
+    remainders a b t = (hybrid a b, 0, 0) ∧ hybrid a b < 2^63 := by
+  have eq : hybrid a b = a.gcd b := by
+    unfold hybrid
+    split
+    · exact firstCorrect _ _ pb
+    split
+    · rw [firstCorrect _ _ pa, Nat.gcd_comm]
+    · exact binaryCorrect _ _ pa pb
+  rw [eq, remainderState, ite_eq_right (by omega)]
+  exact ⟨rfl, Nat.lt_of_le_of_lt (Nat.gcd_le_left b pa) ua⟩
+
 end Rotation
