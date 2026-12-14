@@ -1,0 +1,8 @@
+fn clamp(x) = if x < 0 { 0 } else { if x > 9 { 9 } else { x } }
+
+fn main(x) = clamp(x)
+axiom nonnegative(x) = x >= 0
+axiom digit(x) = nonnegative(x) && x <= 9
+law unchanged(x) assuming digit(x) = clamp(x) == x
+never carries(x) assuming digit(x) = clamp(x) + 1 > 10
+law bounded(x) = clamp(x) >= 0 && clamp(x) <= 9

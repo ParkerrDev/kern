@@ -1,0 +1,47 @@
+# Read at most 8192 little-endian 64-bit integers from standard input.
+# Reserve a final byte so oversize streams cannot appear complete.
+task {
+  buf data[65537];
+  buf option[16];
+
+  proc main() {
+    var modular = 0;
+    if argc() == 2 {
+      let n = arg(1, option);
+      if !is(option, n, "wrap") {
+        fail("expected wrap");
+      }
+      modular = 1;
+    } else {
+      if argc() != 1 {
+        fail("expected zero or one argument");
+      }
+    }
+    var used = 0;
+    var more = 1;
+    while more != 0 {
+      let n = read(0, data, used, len(data) - used);
+      used = used + n;
+      if used == len(data) {
+        fail("too many words");
+      }
+      if n == 0 {
+        more = 0;
+      }
+    }
+    if used % 8 != 0 {
+      fail("incomplete word");
+    }
+    if modular != 0 {
+      number(1, wrap_sum64(data, 0, used));
+    } else {
+      try let total = sum64(data, 0, used) else {
+        warn("signed sum overflow");
+        return 3;
+      }
+      number(1, total);
+    }
+    byte(1, 10);
+    return 0;
+  }
+}

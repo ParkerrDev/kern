@@ -1,7 +1,9 @@
 """Guard the exploratory comparison and website against stale or misleading output."""
+import csv
 from html.parser import HTMLParser
 import json
 from pathlib import Path
+from statistics import median
 import sys
 import unittest
 
@@ -13,6 +15,11 @@ class Page(HTMLParser):
     def __init__(self):
         super().__init__()
         self.ids, self.links = set(), []
+        self.select, self.options = None, {}
+
+    def handle_endtag(self, tag):
+        if tag == "select":
+            self.select = None
 
     def handle_starttag(self, tag, items):
         attrs = dict(items)
@@ -20,6 +27,11 @@ class Page(HTMLParser):
             if attrs["id"] in self.ids:
                 raise ValueError("Duplicate id " + attrs["id"])
             self.ids.add(attrs["id"])
+        if tag == "select":
+            self.select = attrs.get("id")
+            self.options[self.select] = []
+        if tag == "option" and self.select:
+            self.options[self.select].append(attrs["value"])
         self.links.extend(attrs[key] for key in ("href", "src") if key in attrs)
 
 
@@ -48,6 +60,372 @@ class Pilot(unittest.TestCase):
                     self.assertEqual(len(ENCODING.encode(BRIEFS[task]+IO)), submission["brief"])
                 self.assertEqual(score(list(row["tasks"].values())),
                                  {key: value for key, value in row.items() if key != "tasks"})
+
+    def test_induction(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.proof_tasks import addition, list_cost, set_cost
+        data = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        for topic, stem, suite, pattern, choices in (
+            ("induction", "addition", addition, "plus(x,0) == {} by x", ["x", "succ(x)", "0"]),
+            ("sequences", "sequences", list_cost, "len(map(xs,f)) == {} by xs", ["len(xs)", "1", "0"]),
+            ("sets", "sets", set_cost, "union(xs,xs) == {} by xs", ["xs", "cons(true,xs)", "nil(bool)"]),
+        ):
+            with self.subTest(topic=topic):
+                checks = data[topic]
+                self.assertEqual([(r["rhs"], r["error"]) for r in checks["checks"]],
+                                 list(zip(choices, [None, "E55", "E56"])))
+                for row in checks["checks"]:
+                    self.assertIn(pattern.format(row["rhs"]), row["code"])
+                archive = json.loads(suite.REPORT.read_bytes())
+                if topic == "induction":
+                    self.assertFalse(archive["scored"])
+                    samples = archive["blocks"]
+                else:
+                    self.assertFalse(archive["plan"]["scored"])
+                    samples = archive["samples"]
+                with Path(f"docs/proof-{stem}.csv").open() as stream:
+                    sheet = list(csv.DictReader(stream))
+                files = {k:v for k,v in suite.modules().items() if k not in ("previous", "current")}
+                self.check_proof_sheet(archive, samples, sheet, files, checks)
+
+    def check_proof_sheet(self, archive, samples, sheet, files, checks):
+        self.assertEqual([r["checker"] for r in sheet], list(files))
+        rows = []
+        for row in sheet:
+            name = row["checker"]
+            trials = [t for b in samples if b["index"] >= 0
+                      for t in b["trials"] if t["name"] == name]
+            self.assertEqual(len(trials), 30)
+            wall, cpu, rss = (sorted(t[k] for t in trials)[14] for k in ("ns", "cpu_ms", "peak_kib"))
+            tokens = len(ENCODING.encode(files[name].decode()))
+            self.assertEqual(tokens, archive["images"][name]["tokens"])
+            self.assertEqual((float(row["wall_ms"]), float(row["cpu_ms"]), int(row["peak_kib"]),
+                              int(row["source_bytes"]), int(row["source_tokens"])),
+                             (wall / 1e6, cpu, rss, len(files[name]), tokens))
+            rows.append([name, wall / 1e6, tokens])
+        self.assertEqual(checks["results"], rows)
+
+    def test_pair_source_tokens(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.distance import oriented
+        report = json.loads(oriented.REPORT.read_bytes())
+        prior = json.loads(oriented.SCANS.read_bytes())["images"]
+        for key, _, _, _, source in oriented.sources(prior):
+            self.assertEqual(len(ENCODING.encode(source.decode())), report["images"][key]["tokens"])
+
+    def test_cpu(self):
+        page = Page()
+        page.feed(Path("docs/index.html").read_text())
+        data = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        self.assertTrue({"cpu-process","cpu-prepared"} <= set(page.options["metric"]))
+        self.assertEqual(page.options["cpu-peer"],["Rust","GCC","Clang","Previous"])
+        self.assertEqual(page.options["cpu-size"],["1048576","4096","64","sorting","queries","decimal"])
+        self.assertIn("cpu-results.csv",page.links)
+        with Path("docs/cpu-results.csv").open() as file:
+            rows = list(csv.DictReader(file))
+        self.assertEqual(len(rows),192)
+        cells = json.loads(Path("bench/micro-edges-intervals.json").read_bytes())["cells"]
+        self.assertEqual(len(data["cpu"]),24)
+        seen = set()
+        for row in rows:
+            mode,peer,size = row["mode"],row["baseline"],row["input_bytes"]
+            key = "/".join((mode,row["case"],peer))
+            seen.add(key)
+            cell = cells[key]
+            self.assertEqual((row["scored"],row["paired_blocks"]),("False","30"))
+            values = [cell["baseline"]["median"]/1000,cell["candidate"]["median"]/1000,
+                      cell["ratio"],*cell["simultaneous95"]]
+            self.assertEqual([float(row[k]) for k in ("baseline_median_us","kern_median_us",
+                "geometric_ratio","simultaneous95_low","simultaneous95_high")],values)
+            series = data["cpu"][f"cpu-{mode}/{peer}/{size}"]
+            self.assertEqual(len(series),8)
+            self.assertEqual(series[(int(row["case"][-4:])-1)//3][1:], values)
+        self.assertEqual(seen,set(cells))
+
+    def test_sort_inputs(self):
+        self.check_distributions("sorting","sort-keys.csv","records","131072",
+            ["wide","sparse","two","equal","ascending","descending","reverse_ties"],"sort")
+
+    def test_pattern_programs(self):
+        page = Page()
+        page.feed(Path("docs/index.html").read_text())
+        self.assertIn("pattern-programs.csv", page.links)
+        self.assertTrue({"cpu-sizes","pattern-sizes"} <= page.ids)
+        data = json.loads(Path("docs/data.js").read_text().split(" = ",1)[1].rstrip(";\n"))
+        archive = Path("bench/micro-lex-programs.csv")
+        self.assertEqual(Path("docs/pattern-programs.csv").read_bytes(),archive.read_bytes())
+        with archive.open() as stream:
+            for row,(name,tokens,size,formatted) in zip(csv.DictReader(stream),data["patternPrograms"],strict=True):
+                self.assertEqual((int(row["o200k_base"]),int(row["elf_bytes"])),(tokens,size))
+                self.assertEqual(row["kernfmt_o200k_base"],str(formatted or ""))
+        self.assertEqual(data["patternPrograms"][2:],data["cpuPrograms"][2:])
+        self.assertEqual(data["patternPrograms"][0][1:],data["cpuPrograms"][1][1:])
+
+    def test_map_queries(self):
+        self.check_distributions("queries","map-queries.csv","records","65536",
+                                 ["hits","misses","mixed","updates","clusters"],"queries")
+
+    def test_decimal_widths(self):
+        self.check_distributions("decimal","decimal-widths.csv","fields","49152",
+                                 ["short","counter","mixed","wide","limits"],"widths")
+
+    def check_distributions(self,study,filename,unit,count,names,trial):
+        page = Page()
+        page.feed(Path("docs/index.html").read_text())
+        self.assertIn(filename,page.links)
+        self.assertTrue({"cpu-download",study+"-download"} <= page.ids)
+        data = json.loads(Path("docs/data.js").read_text().split(" = ",1)[1].rstrip(";\n"))
+        self.assertEqual(len(data[study]),8)
+        with (Path("docs")/filename).open() as file:
+            rows = list(csv.DictReader(file))
+        self.assertEqual(len(rows),8*len(names))
+        results = json.loads(Path(f"bench/lex-{trial}-intervals.json").read_bytes())["cells"]
+        seen = set()
+        for row in rows:
+            mode,name,peer = row["mode"],row["distribution"],row["baseline"]
+            key = "/".join([mode,name,peer])
+            seen.add(key)
+            cell = results[key]
+            self.assertEqual((row["scored"],row[unit],row["paired_blocks"]),("False",count,"30"))
+            if study in ("queries","sorting"):
+                self.assertEqual(row["input_bytes"],"1048576")
+            values = [cell["baseline"]["median"]/1000,cell["candidate"]["median"]/1000,
+                      cell["ratio"],*cell["simultaneous95"]]
+            self.assertEqual([float(row[k]) for k in ("baseline_median_us","kern_median_us",
+                "geometric_ratio","simultaneous95_low","simultaneous95_high")],values)
+            series = data[study][f"cpu-{mode}/{peer}"]
+            self.assertEqual(len(series),len(names))
+            self.assertEqual(series[names.index(name)][1:],values)
+        self.assertEqual(seen,set(results))
+
+    def test_byte_comparison(self):
+        page = Page()
+        page.feed(Path("docs/index.html").read_text())
+        series = json.loads(Path("docs/data.js").read_text().split(" = ",1)[1].rstrip(";\n"))["comparisons"]
+        self.assertEqual(page.options["compare-position"],["equal","early","middle","last"])
+        self.assertTrue({"compare-Previous","compare-libc"} <= set(page.options["metric"]))
+        self.assertIn("compare-batches.csv",page.links)
+        cells = json.loads(Path("bench/edges-batch-intervals.json").read_bytes())["cells"]
+        labels = {8:"8 B",16:"16 B",31:"31 B",64:"64 B",256:"256 B",4093:"4,093 B",
+                  4096:"4 KiB",65536:"64 KiB",1048576:"1 MiB"}
+        self.assertEqual(len(series),8)
+        with Path("docs/compare-batches.csv").open() as stream:
+            rows = list(csv.DictReader(stream))
+        self.assertEqual(len(rows),72)
+        for r in rows:
+            n,pos,peer = int(r["input_bytes"]),r["first_difference"],r["baseline"]
+            self.assertIn(pos,page.options["compare-position"])
+            item = cells.pop(f"{n}/{pos}/{peer}")
+            values = [item["baseline"]["median"],item["candidate"]["median"],
+                      item["ratio"],*item["simultaneous95"]]
+            self.assertEqual([float(r[key]) for key in ("baseline_median_ns","kern_median_ns",
+                "geometric_ratio","simultaneous95_low","simultaneous95_high")],values)
+            group = series[f"compare-{peer}/{pos}"]
+            self.assertEqual(len(group),9)
+            self.assertEqual(group[list(labels).index(n)],[labels[n],*values])
+            index = {"early":3,"middle":n//2,"last":n-1,"equal":n}[pos]
+            self.assertEqual(int(r["calls_per_batch"]),min(262144,33554432//(index+1)))
+            self.assertEqual((r["scored"],r["paired_blocks"]),("False","30"))
+        self.assertFalse(cells)
+
+    def test_repeated_searches(self):
+        page = Page()
+        page.feed(Path("docs/index.html").read_text())
+        charts = json.loads(Path("docs/data.js").read_text().split(" = ",1)[1].rstrip(";\n"))["scans"]
+        self.assertEqual(set(charts),{"scan-Previous","scan-libc"})
+        self.assertTrue(set(charts) <= set(page.options["metric"]))
+        self.assertIn("scan-batches.csv",page.links)
+        cells = json.loads(Path("bench/lanes-batch-intervals.json").read_bytes())["cells"]
+        with Path("docs/scan-batches.csv").open() as file:
+            rows = list(csv.DictReader(file))
+        self.assertEqual(len(rows),24)
+        seen = set()
+        for i,row in enumerate(rows):
+            n,pos,peer = int(row["input_bytes"]),row["match"],row["baseline"]
+            key = f"{n}/{pos}/{peer}"
+            seen.add(key)
+            cell = cells[key]
+            numbers = [cell["baseline"]["median"],cell["candidate"]["median"],
+                       cell["ratio"],*cell["simultaneous95"]]
+            self.assertEqual([float(row[field]) for field in ("baseline_median_ns","kern_median_ns",
+                "geometric_ratio","simultaneous95_low","simultaneous95_high")],numbers)
+            label = {64:"64 B",4096:"4 KiB",65536:"64 KiB",1048576:"1 MiB"}[n]
+            self.assertEqual(charts["scan-"+peer][i%12],[f"{label} · {pos}",*numbers])
+            self.assertEqual(int(row["calls_per_batch"]),1<<18 if pos=="early" else (1<<24)//n)
+            self.assertEqual((row["paired_blocks"],row["scored"]),("30","False"))
+        self.assertEqual(seen,set(cells))
+
+    def test_cpu_programs(self):
+        page = Page()
+        page.feed(Path("docs/index.html").read_text())
+        data = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        self.assertIn("cpu-programs.csv",page.links)
+        self.assertTrue({"cpu-programs","cpu-rows","cpu-formatted"} <= page.ids)
+        with Path("docs/cpu-programs.csv").open() as file:
+            rows = list(csv.DictReader(file))
+        self.assertEqual(len(rows),5)
+        for row,chart in zip(rows,data["cpuPrograms"],strict=True):
+            source = Path(row["source_path"]).read_bytes()
+            self.assertEqual(len(ENCODING.encode(source.decode())),int(row["o200k_base"]))
+            formatted = row["kernfmt_o200k_base"]
+            self.assertEqual(bool(formatted),row["program"] in ("Previous","Kern"))
+            self.assertEqual([int(row["o200k_base"]),int(row["elf_bytes"]),
+                              int(formatted) if formatted else None],chart[1:])
+            self.assertEqual(row["scored"],"False")
+            self.assertEqual(row["elf_interpreter"],str(row["program"] not in ("Previous","Kern")))
+        self.assertEqual(rows[-1]["source_sha256"],rows[-2]["source_sha256"])
+
+    def test_walks(self):
+        page = Page()
+        page.feed(Path("docs/index.html").read_text())
+        data = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        cells = json.loads(Path("bench/traversal-pool.json").read_bytes())["estimates"]["cells"]
+        self.assertEqual(list(data["walks"]), ["walk-wall", "walk-cpu"])
+        for choice, rows in data["walks"].items():
+            self.assertIn(choice, page.options["metric"])
+            metric = choice.removeprefix("walk-")
+            self.assertEqual([r[0] for r in rows], ["Library", "Skew", "Single", "Balanced", "Flat", "Broad"])
+            for name, *stats in rows:
+                entry = cells[f"{name.lower()} / {metric}_ms"]
+                self.assertEqual(stats, [entry["baseline"]["median"], entry["candidate"]["median"],
+                                         entry["ratio"], *entry["simultaneous95"]])
+
+    def test_utilities(self):
+        page = Page()
+        page.feed(Path("docs/index.html").read_text())
+        data = Path("docs/data.js").read_text().removeprefix("const kernData = ").removesuffix(";\n")
+        cases = json.loads(data)["utilities"]
+        self.assertEqual(len(cases), 8)
+        self.assertEqual(list(cases), page.options["metric"][-8:])
+        self.assertEqual(page.options["utility-measure"],
+                         ["wall", "cpu", "pss", "rss", "bytes", "wall-limit", "cpu-limit"])
+        limits = json.loads(data)["limits"]
+        self.assertEqual(list(limits), list(cases))
+        paired = json.loads(data)["pairedTimes"]
+        for key in cases:
+            self.assertEqual(len(cases[key]), 6)
+            for mode in ("tools","limits"):
+                self.assertEqual(len(paired[key][mode]),3)
+                if mode == "tools":
+                    study, source = "lanes", "kern"
+                else:
+                    study = "widths" if key in ("files", "paths", "jpg", "links") else "search-limits"
+                    source = "16"
+                cells = json.loads(Path(f"bench/blood-{study}-intervals.json").read_bytes())["cells"]
+                for peer, (estimate, low, high) in paired[key][mode].items():
+                    self.assertTrue(0 < low <= estimate <= high)
+                    name = peer.removeprefix("-j").lower()
+                    cell = cells[f"{key} / {source} / {name}"]
+                    self.assertEqual([estimate, low, high], [cell["ratio"], *cell["simultaneous95"]])
+        with Path("docs/worker-limits.csv").open(newline="") as f:
+            sweep = list(csv.DictReader(f))
+        self.assertEqual(len(sweep), 64)
+        for row in sweep:
+            entry = limits[row["case"]]["-j"+row["worker_limit"]]
+            self.assertEqual(entry, dict(wall=float(row["wall_ms"]), cpu=float(row["cpu_ms"])))
+        self.assertIn("utility-results.csv", page.links)
+        with Path("docs/utility-results.csv").open(newline="") as f:
+            table = list(csv.DictReader(f))
+        self.assertEqual(len(table), 48)
+        self.assertEqual([(row["case"],row["tool"]) for row in table],
+                         [(case, tool) for case, tools in cases.items() for tool in tools])
+        for row in table:
+            missing = row["tool"] == "Kern" and int(row["max_processes_seen"]) == 1
+            for key in ("pss","rss"):
+                self.assertEqual(row[f"sampled_tree_{key}_kib"] == "", missing)
+                self.assertEqual(cases[row["case"]][row["tool"]][key] is None, missing)
+
+    def test_build_scaling(self):
+        page = Page()
+        page.feed(Path("docs/index.html").read_text())
+        self.assertIn("scale-builds.csv", page.links)
+        self.assertIn("chain-builds.csv", page.links)
+        options = ["BS-BUILD-0074", "BS-BUILD-0070", "BS-BUILD-0066", "fast", "optimized"]
+        self.assertEqual(page.options["scale-case"], options)
+        data = Path("docs/data.js").read_text().removeprefix("const kernData = ").removesuffix(";\n")
+        plots = json.loads(data)["scale"]
+        self.assertEqual(set(plots), set(options))
+        raw = json.loads(Path("bench/chain-builds.json").read_bytes())
+        with Path("docs/chain-builds.csv").open() as stream:
+            rows = list(csv.DictReader(stream))
+        self.assertEqual(len(rows), 19)
+        for row in rows:
+            case, peer = row["case"], row["baseline"]
+            self.assertEqual(row["output"], "KTM" if case.startswith("lfetch/") else "ELF")
+            for engine, label in [(peer, "baseline"), ("Kern", "kern")]:
+                size = raw["images"][case][engine]["image"]["bytes"]
+                self.assertEqual(int(row[label+"_bytes"]), size)
+                self.assertEqual(json.loads(data)["scaleSizes"][case][engine], size)
+            trials = [r["ns"] for r in raw["runs"] if r["case"] == case and r["block"] >= 0]
+            self.assertEqual((len(trials), row["scored"]), (30, "False"))
+            if case in options:
+                values = dict(plots[case])
+                before = values["Prior Kern" if peer == "Previous" else peer]
+                after = values["Kern"]
+            else:
+                app, profile = case.split("/")
+                (before, after), = [(a, b) for name, a, b in plots[profile] if name == app]
+            for engine, key, value in [(peer, "baseline", before), ("Kern", "kern", after)]:
+                ms = round(sorted(t[engine] for t in trials)[14]/1e6, 3)
+                self.assertEqual((ms, ms), (value, float(row[key+"_median_ms"])))
+        self.assertNotIn("Prior Kern", dict(plots["BS-BUILD-0074"]))
+        for key in options[:3]:
+            self.assertEqual(len(plots[key]), 4 if key == "BS-BUILD-0074" else 5)
+            self.assertEqual(plots[key], sorted(plots[key], key=lambda row: row[1]))
+
+    def test_order_plot(self):
+        page = Page()
+        page.feed(Path("docs/index.html").read_text())
+        self.assertIn("order-builds.csv", page.links)
+        self.assertEqual(page.options["order-state"], ["empty","existing"])
+        data = Path("docs/data.js").read_text().removeprefix("const kernData = ").removesuffix(";\n")
+        plots = json.loads(data)["orders"]
+        raw = json.loads(Path("bench/order-builds.json").read_bytes())
+        with Path("docs/order-builds.csv").open() as stream:
+            rows = list(csv.DictReader(stream))
+        self.assertEqual(len(rows),10)
+        for state in page.options["order-state"]:
+            names = ["Full clamp","Clamp","Median","Between"]
+            self.assertEqual([name for name,*_ in plots[state]["rows"]],names)
+            for row in [r for r in rows if r["output"]==state]:
+                self.assertEqual(row["scored"], "False")
+                case = row["program"]
+                trials = [x["runs"] for x in raw["trials"] if x["case"]==case
+                          and x["state"]==state and x["block"]>=0]
+                self.assertEqual(len(trials),30)
+                label = "Full clamp" if case=="contracts" else case.title()
+                _, z3, native = plots[state]["rows"][names.index(label)]
+                compare = z3 if row["baseline"]=="z3" else plots[state]["rust"]
+                for key,engine,value in [("order","order",native),("baseline",row["baseline"],compare)]:
+                    expected = round(sorted(t[engine]["wall_ns"] for t in trials)[14]/1e6,3)
+                    self.assertEqual((value,float(row[key+"_median_ms"])),(expected,expected))
+
+    def test_session_plot(self):
+        page = Page()
+        page.feed(Path("docs/index.html").read_text())
+        self.assertIn("session-results.csv", page.links)
+        self.assertEqual(page.options["session-phase"], ["pair", "check", "build"])
+        pilot = json.loads(Path("evaluation/builds/session-pairs.json").read_bytes())
+        data = Path("docs/data.js").read_text().removeprefix("const kernData = ").removesuffix(";\n")
+        plot = json.loads(data)["sessions"]
+        with Path("docs/session-results.csv").open() as fh:
+            rows = list(csv.DictReader(fh))
+        self.assertEqual(len(rows), 18)
+        for phase in page.options["session-phase"]:
+            names = [name for name, *_ in plot[phase]]
+            self.assertEqual(names, ["lfetch", "clamp", "sum", "lfind", "lgrep", "lls"])
+            for name, first, second in plot[phase]:
+                trials = [r for r in pilot["observations"] if r["name"] == name]
+                self.assertEqual(len(trials), 30)
+                item, = [r for r in rows if r["phase"] == phase and r["program"] == name]
+                self.assertEqual(item["scored"], "False")
+                reuse = phase != "check" and all(t["session"]["proof"][1] == "hit" for t in trials)
+                self.assertEqual(item["session_reused"], str(reuse))
+                for side,value in (("standalone", first), ("session", second)):
+                    expected = round(median(r[side][phase+"_ns"] for r in trials)/1e6, 3)
+                    self.assertEqual((value, float(item[side+"_median_ms"])), (expected, expected))
 
     def test_page(self):
         page = Page()

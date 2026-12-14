@@ -1,0 +1,18 @@
+# Repeatedly copy a startup argument. No distance code or word arithmetic.
+task {
+  buf data[4096];
+  proc main() {
+    var count=0;
+    var total=0;
+    var n=0;
+    while count<32768 {
+      n=arg(1,data);
+      total=total+n;
+      count=count+1;
+    }
+    number(1,total);
+    byte(1,10);
+    write(1,data,0,n);
+    return 0;
+  }
+}

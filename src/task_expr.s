@@ -1,4 +1,4 @@
-# Return sort 0 for integers and 1 for Booleans. Every expression
+# Return an i64, bool, u64 or named enum sort. Each expression
 # leaves exactly one value in the target result register.
 t_int:
     call t_expr
@@ -14,7 +14,9 @@ t_prec:
     ja large
     mov ebp,edi
     call t_atom
+    push r8                        # compact expression shape
     mov r12,rax
+    xor ebx,ebx
 .Lte_more:
     mov r13,offset operators
     mov rax,[tok]
@@ -30,16 +32,125 @@ t_prec:
     call next
     cmp r14d,2
     jbe .Lte_short
+    mov r15,[code_end]
     call push_result
     lea edi,[r14+1]
     call t_prec
     cmp rax,r12
     jne type_error
-    cmp r14d,3
+.ifndef HEAD_TEST
+    test r12,r12
+    jne 5f
+    cmp r8b,11
+    je 4f
+    cmp r8b,12
+    jne 5f
+4:
+.ifdef TASK_VECTOR
+    call t_vec_term
+.else
+    mov qword ptr [rsp],0
+.endif
+    call t_index_operand
+    jmp .Lte_paired
+5:  cmp r14d,6
+    jne 7f
+    test r12,r12
+    jz 6f
+    cmp r12,UWORD
+    jne 7f
+6:  call t_power_div
+    test eax,eax
+    jz 7f
+    mov qword ptr [rsp],0
+    xor ebx,ebx
+    jmp .Lte_more
+7:  mov rax,r12
+.endif
+    call t_binary_shape
+    cmp r12,F32
+    je .Lte_float
+    cmp r12,F64
+    jne 8f
+.Lte_float:
+    mov qword ptr [rsp],0
+    xor ebx,ebx
+    call t_float_binary
+    mov r12,rax
+    jmp .Lte_more
+8:
+    cmp r12,UWORD
+    jne 9f
+    # Never use signed flags or a signed guarded update for u64.
+    mov qword ptr [rsp],0
+    xor ebx,ebx
+    call t_word_binary
+    mov r12,rax
+    jmp .Lte_more
+9:  cmp r14d,3
     je 3f
     test eax,eax
     jnz need_int
-3:  dual SWAP,0x48,0x89,0xc1,0x58
+3:  cmp qword ptr [arm_target],0
+    jne .Lte_swap
+    # Inspect exactly the saved left operand and the complete right
+    # expression. Never scan backwards into an immediate or string.
+    lea rax,[r15+4]
+    cmp rax,[code_end]
+    je .Lte_register
+    add rax,4
+    cmp rax,[code_end]
+.ifndef MIRROR_FRAME
+    jne .Lte_indexed
+.else
+    jne .Lte_swap
+.endif
+    # At multiplicative precedence only IMUL has a direct form that
+    # retains our overflow guard. DIV and REM need both explicit tests.
+    cmp r14d,6
+    jne 1f
+    cmp dword ptr [r13],42
+    jne .Lte_swap
+1:
+    mov eax,[r15]
+    cmp eax,0xc0c74850              # push rax; mov rax,sign_extended_imm32
+    je .Lte_immediate
+    cmp eax,0x858b4850              # push rax; mov rax,[rbp+disp32]
+    je .Lte_frame
+    jmp .Lte_swap
+.ifndef MIRROR_FRAME
+.Lte_indexed:
+    # A complete push and zero-extending indexed byte read. Only the
+    # checked, direct-register index path emits this form. Load ECX
+    # instead, retaining the full left operand in RAX and all checks.
+    add rax,2
+    cmp rax,[code_end]
+    jne .Lte_swap
+    cmp qword ptr [t_mirrors],0
+    je .Lte_swap
+    mov eax,[r15]
+    and eax,0xfffffdff
+    cmp eax,0xb60f4150
+    jne .Lte_swap
+    mov ax,[r15+4]
+    and ax,0xc7ff
+    cmp ax,0x0784
+    jne .Lte_swap
+    mov al,[r15+5]
+    mov dl,[r15+1]
+    call t_index_source
+    jc .Lte_swap
+    mov byte ptr [r15+4],0x8c
+    mov rdi,r15
+    lea rsi,[rdi+1]
+    mov ecx,9
+    rep movsb
+    mov [code_end],rdi
+    jmp .Lte_paired
+.endif
+.Lte_swap:
+    dual SWAP,0x48,0x89,0xc1,0x58
+.Lte_paired:
     cmp r14d,4
     ja .Lte_math
     cmp qword ptr [arm_target],0
@@ -47,6 +158,7 @@ t_prec:
     movzx ecx,byte ptr [r13+16]
     lea rsi,[r13+17]
     call append_code
+    mov rbx,r13
     jmp 5f
 4:  mov rsi,r13
     sub rsi,offset operators+64
@@ -82,6 +194,8 @@ t_prec:
 1:  dual REM,0x48,0x99,0x48,0xf7,0xf9,0x48,0x89,0xd0
     jmp .Lte_more
 .Lte_short:
+    mov qword ptr [rsp],0
+    xor ebx,ebx
     cmp r12,1
     jne type_error
     dual TEST,0x48,0x85,0xc0
@@ -98,19 +212,171 @@ t_prec:
     jne type_error
     mov rdi,r15
     call patch
+    call t_clear_bounds
     jmp .Lte_more
 .Lte_done:
+    # Only a final, unconditional x86 comparison owns its SETcc tail.
+    pop r8
+    mov rdx,rbx
     mov rax,r12
     dec qword ptr [depth]
     done
 
+# The removed push remains charged to the conservative stack budget.
+# Match the entire push plus one mirror read. Only the opcode differs
+# between a MOV and the direct binary operations with RAX as destination.
+.Lte_register:
+    cmp qword ptr [t_mirrors],0
+    je .Lte_swap
+    cmp r14d,6
+    je .Lte_swap
+    cmp byte ptr [r15],0x50
+    jne .Lte_swap
+    mov eax,[r15]
+    shr eax,8
+    mov esi,offset mirror_read
+1:  mov edx,[rsi]
+    and edx,0xffffff
+    cmp eax,edx
+    je 2f
+    add esi,3
+    cmp esi,offset mirror_write
+    jb 1b
+    jmp .Lte_swap
+2:  mov [r15],eax
+    dec qword ptr [code_end]
+    cmp r14d,4
+    ja 3f
+    mov byte ptr [r15+1],0x39     # cmp rax,rN
+    jmp .Lte_setcc
+3:  mov byte ptr [r15+1],0x01     # add rax,rN
+    cmp dword ptr [r13],43
+    je 4f
+    mov byte ptr [r15+1],0x29     # sub rax,rN
+4:  emit 0x0f,0x80
+    call t_reject
+    jmp .Lte_more
+.Lte_immediate:
+    cmp qword ptr [t_opt],0
+    je 1f
+    movsx eax,byte ptr [r15+4]
+    cmp eax,[r15+4]
+    je t_opt_small
+1:  mov eax,[r15+4]
+    mov [code_end],r15
+    cmp r14d,4
+    ja 1f
+    emit 0x48,0x3d                  # cmp rax,imm32
+    jmp .Lte_compare
+1:  cmp dword ptr [r13],43
+    jne 2f
+    emit 0x48,0x05                  # add rax,imm32
+    jmp .Lte_checked
+2:  cmp dword ptr [r13],45
+    jne 3f
+    emit 0x48,0x2d                  # sub rax,imm32
+    jmp .Lte_checked
+3:  emit 0x48,0x69,0xc0             # imul rax,rax,imm32
+    jmp .Lte_checked
+.Lte_frame:
+    mov eax,[r15+4]
+    mov [code_end],r15
+    cmp r14d,4
+    ja 1f
+    emit 0x48,0x3b,0x85             # cmp rax,[rbp+disp32]
+    jmp .Lte_compare
+1:  cmp dword ptr [r13],43
+    jne 2f
+    emit 0x48,0x03,0x85             # add rax,[rbp+disp32]
+    jmp .Lte_checked
+2:  cmp dword ptr [r13],45
+    jne 3f
+    emit 0x48,0x2b,0x85             # sub rax,[rbp+disp32]
+    jmp .Lte_checked
+3:  emit 0x48,0x0f,0xaf,0x85        # imul rax,[rbp+disp32]
+.Lte_checked:
+    call imm32
+    emit 0x0f,0x80                  # jo
+    call t_reject
+    jmp .Lte_more
+.Lte_compare:
+    call imm32
+.Lte_setcc:
+    lea rsi,[r13+20]                # SETcc and MOVZX from the operator table
+    mov ecx,6
+    call append_code
+    mov rbx,r13
+    mov r12d,1
+    jmp .Lte_more
+
 t_atom:
     save
     mov r12,[tok]
+    cmp r12,MATCH
+    je .Lta_match
     cmp r12,ID
     je .Lta_id
     cmp r12,NUM
     je .Lta_num
+    cmp r12,T_PARSE64S
+    je .Lta_builtin
+    cmp r12,T_PARSE64
+    je .Lta_builtin
+    cmp r12,T_BITCAST_I64
+    je .Lta_bitcast
+    cmp r12,T_BITCAST_U64
+    je .Lta_bitcast
+    cmp r12,T_CMPBYTES
+    jb 8f
+    cmp r12,T_COUNT32
+    jbe .Lta_builtin
+8:  cmp r12,T_OFFER
+    je .Lta_builtin
+    cmp r12,T_POLL
+    je .Lta_builtin
+    cmp r12,T_POOL
+    je 6f
+    cmp r12,T_WORKERS
+    je 6f
+    cmp r12,T_ORDERED
+    jne 7f
+6:  call t_workers
+    jmp .Lta_done
+7:  cmp r12,T_PUTNUM
+    je .Lta_builtin
+    cmp r12,T_LOAD32
+    je .Lta_word_load
+    cmp r12,T_F32
+    jb 5f
+    cmp r12,T_SQRT
+    ja task_syntax
+    call t_float_unary
+    jmp .Lta_done
+5:
+    cmp r12,T_LOAD64
+    jne 6f
+.Lta_word_load:
+    call t_buffer_word
+    jmp .Lta_done
+6:  cmp r12,U_NUM
+    jne 8f
+    call t_word_literal
+.ifdef HEAD_TEST
+    jmp .Lta_done
+.else
+    done
+.endif
+8:  cmp r12,T_I64
+    jb 9f
+    cmp r12,T_U64
+    ja 7f
+    xor r15d,r15d
+    call t_convert
+    mov r8,r15
+    done
+7:  cmp r12,T_WRAP_MUL
+    jbe .Lta_bit
+9:
     cmp r12,45
     je .Lta_neg
     cmp r12,33
@@ -125,30 +391,32 @@ t_atom:
     je .Lta_len
     cmp r12,T_BIT
     je .Lta_bit
+    cmp r12,T_SHL
+    jb 1f
+    cmp r12,T_USHR
+    jbe .Lta_bit
+1:
     cmp r12,T_ERRNO
     je .Lta_errno
     cmp r12,T_IS
     je .Lta_builtin
     cmp r12,T_PUT
     je .Lta_builtin
+    cmp r12,T_FINDBYTE
+    jb .Lta_io
+    cmp r12,T_FINDBYTES
+    jbe .Lta_builtin
+.Lta_io:
     cmp r12,T_ARGC
     jb task_syntax
     cmp r12,T_READ
     ja task_syntax
 .Lta_builtin:
     call t_builtin
-    done
+    jmp .Lta_done
 .Lta_bit:
-    call next
-    want 40
-    call t_int
-    call push_result
-    want 44
-    call t_int
-    want 41
-    dual SWAP,0x48,0x89,0xc1,0x58
-    dual TAND,0x48,0x21,0xc8
-    jmp .Lta_int
+    call t_word_op
+    jmp .Lta_done
 .Lta_errno:
     cmp qword ptr [t_errno],0
     je task_handler
@@ -159,48 +427,132 @@ t_atom:
     call load_slot
     dual NEG,0x48,0xf7,0xd8
     jmp .Lta_int
+.Lta_match:
+    call match_expr
+    mov rax,[rax+SORT]
+    jmp .Lta_done
 .Lta_id:
-    call t_lookup
+    call name
+    cmp qword ptr [tok],46
+    jne 1f
+    mov rdi,rax
+    call constructor
+    mov rax,[rax+SORT]
+    jmp .Lta_done
+1:  call t_resolve_value
+    mov qword ptr [rax+T_USED],1
     mov rbx,rax
     mov r13,[rbx+T_KIND]
     cmp r13,T_PROC
     je .Lta_user
-    cmp r13,T_BUF
+    cmp r13,T_MAP32
+    je task_map
+    cmp r13,T_RECORD
+    jne 2f
+    call t_record_read
+    jmp .Lta_done
+2:  cmp r13,T_BUF
     je .Lta_get
     cmp r13,T_WORDS
     je .Lta_get
     cmp r13,T_GLOBAL
     jne 1f
+    call t_access_read
     call t_address
     dual LOAD,0x48,0x8b,0x02
-    jmp .Lta_int
+    mov rax,[rbx+T_SORT]
+    jmp .Lta_done
 1:  mov rax,[rbx+F_CODE]
-    call load_slot
+    call t_local_read
+    mov rax,[rbx+F_CODE]
+.ifndef HEAD_TEST
+    test rax,rax
+    jle 2f
+    mov r8,rax
+    shl r8,32
+    or r8,9
     mov rax,[rbx+T_SORT]
     done
+2:
+.endif
+    call t_register
+    mov rax,[rbx+T_SORT]
+    jae .Lta_done
+    lea r8,[rcx+1]
+    done
 .Lta_get:
+    call t_access_read
     want 91
+    mov r14,[code_end]
     call t_int
+    call t_checked_read
     want 93
-    call t_get
-    jmp .Lta_int
+    mov rax,[rbx+T_SORT]
+.ifndef HEAD_TEST
+    cmp qword ptr [rbx+T_KIND],T_WORDS
+    je 1f
+    cmp qword ptr [t_opt],0
+    je .Lta_done
+    mov r8d,13                     # zero-extended byte, including through a loan
+    done
+1:  test r14,r14
+    jnz 2f
+    cmp qword ptr [t_opt],0
+    je .Lta_done
+    mov r8d,15                     # whole word load with computed index
+    done
+2:  # Shape 11 is a whole direct word read. Retain its symbol offset
+    # and signed index slot. No program data becomes an address.
+    mov r8,rbx
+    sub r8,offset t_symbols
+    shl r8,32
+    movzx edx,r14b
+    shl edx,8
+    or r8,rdx
+    or r8,11
+    done
+.else
+    jmp .Lta_done
+.endif
 .Lta_user:
     call t_user
     mov rax,[rbx+T_SORT]
-    done
+    jmp .Lta_done
 .Lta_num:
     xor edi,edi
     call number
-    jmp .Lta_int
+    cmp qword ptr [rax+LO],1
+    jne .Lta_literal
+    mov r8d,7
+    xor eax,eax
+    done
 .Lta_neg:
     call next
     cmp qword ptr [tok],NUM
     jne 1f
     mov edi,1
     call number
+.Lta_literal:
+.ifndef HEAD_TEST
+    mov rax,[rax+LO]
+    call t_int_shape
+    xor eax,eax
+    done
+.else
     jmp .Lta_int
+.endif
 1:  mov edi,7
     call t_prec
+    cmp rax,F32
+    je 2f
+    cmp rax,F64
+    jne 3f
+2:  mov r13,rax
+    mov esi,arm_F32_NEG
+    call t_float_emit
+    mov rax,r13
+    jmp .Lta_done
+3:
     test eax,eax
     jnz need_int
     dual TNEG,0x48,0xf7,0xd8,0x0f,0x80
@@ -214,7 +566,7 @@ t_atom:
     jne type_error
     dual NOT,0x48,0x83,0xf0,1
     mov eax,1
-    done
+    jmp .Lta_done
 .Lta_bool:
     call next
     xor eax,eax
@@ -222,27 +574,61 @@ t_atom:
     sete al
     call literal
     mov eax,1
-    done
+    jmp .Lta_done
 .Lta_paren:
     call next
     call t_expr
     mov r13,rax
+    push r8
     want 41
+    pop r8
     mov rax,r13
     done
 .Lta_len:
     call next
     want 40
     call t_lookup
+    cmp qword ptr [rax+T_KIND],T_MAP32
+    je 1f
+    cmp qword ptr [rax+T_KIND],T_RECORD
+    je 1f
     cmp qword ptr [rax+T_KIND],T_BUF
     je 1f
     cmp qword ptr [rax+T_KIND],T_WORDS
     jne task_buffer
-1:  mov rax,[rax+F_COUNT]
+1:  mov rbx,rax
+    call t_access_read
+    mov rax,[rbx+F_COUNT]
     call literal
+    want 41
+.ifndef HEAD_TEST
+    mov rax,[rbx+F_COUNT]
+    call t_int_shape
+    xor eax,eax
+    done
+.else
+    jmp .Lta_int
+.endif
+.Lta_bitcast:
+    # Reinterpret one integer, preserving every bit. Clear the operand
+    # shape so a bitcast can never stand in for a checked conversion.
+    call next
+    want 40
+    call t_expr
+    cmp r12,T_BITCAST_I64
+    je 1f
+    test rax,rax
+    jnz type_error
+    want 41
+    mov eax,UWORD
+    jmp .Lta_done
+1:  cmp rax,UWORD
+    jne type_error
     want 41
 .Lta_int:
     xor eax,eax
+.Lta_done:
+    xor r8d,r8d
     done
 
 t_user:
@@ -251,11 +637,20 @@ t_user:
     xor r12d,r12d
     cmp qword ptr [tok],41
     je 2f
-1:  call t_int
-    call push_result
+1:  cmp r12,[rbx+F_COUNT]
+    jae arity
+    call t_expr
+    mov rcx,[rbx+T_PARAMS]
+    test rcx,rcx
+    jz 3f
+    mov rcx,[rcx+r12*8]
+3:  cmp rax,rcx
+    je 4f
+    test rcx,rcx
+    jz need_int
+    jmp type_error
+4:  call push_result
     inc r12
-    cmp r12,[rbx+F_COUNT]
-    ja arity
     cmp qword ptr [tok],44
     jne 2f
     call next
@@ -266,25 +661,44 @@ t_user:
     call t_proc_call
     done
 
-# A buffer parameter expands to two machine words. The only permitted
-# data operations are a scalar, a byte buffer or a literal string.
+# A storage argument expands to two machine words. r reads a byte
+# buffer, b needs a writable byte buffer, w needs writable words.
+# Only explicit read operands may accept a shared borrow.
 .section .rodata
 t_args:
     .asciz ""
     .asciz "ib"
-    .asciz "bi"
+    .asciz "ri"
     .asciz "ibii"
-    .asciz "ibii"
+    .asciz "irii"
     .asciz "i"
+    .asciz "in"
     .asciz "ii"
-    .asciz "ii"
-    .asciz "bis"
-    .asciz "bii"
+    .asciz "ris"
+    .asciz "rii"
     .asciz "ib"
-    .asciz "biiw"
-    .asciz "bib"
+    .asciz "riiw"
+    .asciz "rib"
     .asciz "bis"
     .asciz "obii"
+    .asciz "birii"
+    .asciz "riii"
+    .asciz "riii"
+    .asciz "riii"
+    .asciz "riirii"
+    .asciz "iw"
+    .asciz "irii"
+    .asciz ""
+    .asciz "bin"
+    .asciz ""                      # unsigned putnum shares the signed signature
+    .asciz "ri"
+    .asciz "b"
+    .asciz "ririi"                 # two immutable byte slices
+    .asciz "rii"                   # signed, checked reduction
+    .asciz "rii"                   # unsigned, modular reduction
+    .asciz "rii"                   # signed decimal field
+    .asciz "biriii"                # terminated fields into a distinct byte buffer
+    .asciz "biciii"                # sorted output and a distinct mutable input
 .text
 t_builtin:
     save
@@ -309,6 +723,7 @@ t_bearer:
     mov rbx,rax
     cmp qword ptr [rbx+T_KIND],T_BUF
     jne task_buffer
+    call t_access_read
     call t_buf_args
     want 44
     call t_int
@@ -325,13 +740,73 @@ t_bearer:
 t_try_builtin:
     save
     mov ebp,1
+    cmp qword ptr [tok],T_DIRMETA
+    je .Ltb_fs
+    cmp qword ptr [tok],T_CHILDDIR
+    je .Ltb_fs
     cmp qword ptr [tok],T_DIR
     jb .Ltb_start
     cmp qword ptr [tok],T_TARGET
     ja .Ltb_start
+.Ltb_fs:
     call t_fs_init
 .Ltb_start:
     mov r12,[tok]
+    cmp r12,T_RADIX64
+    jne 6f
+    mov r12d,32
+    jmp 7f
+6:  cmp r12,T_PARSE64S
+    jne 1f
+    mov r12d,31
+    jmp 7f
+1:  cmp r12,T_PARSE64
+    jne 2f
+    mov r12d,30
+    jmp 7f
+2:
+    cmp r12,T_CMPBYTES
+    jb 8f
+    cmp r12,T_WRAP_SUM64
+    jbe 1f
+    cmp r12,T_PUT32S
+    je .Ltb_map
+    cmp r12,T_RESET32
+    ja task_syntax
+.Ltb_map:
+    call t_map_operation
+    xor eax,eax
+    done
+1:  sub r12,T_CMPBYTES-27
+    jmp 7f
+8:
+    cmp r12,T_OFFER
+    je .Ltb_pool
+    cmp r12,T_POLL
+    jne .Ltb_normal
+.Ltb_pool:
+    cmp qword ptr [allow_workers],1
+    jne workers_policy
+    sub r12,T_OFFER-25
+    cmp r12,25
+    jne 6f
+    or qword ptr [pool_seen],2
+    jmp 7f
+6:  or qword ptr [pool_seen],4
+    jmp 7f
+.Ltb_normal:
+    cmp r12,T_PUTNUM
+    jne 6f
+    mov r12d,23
+    jmp 7f
+6:
+    cmp r12,T_COPYBYTES
+    jb .Ltb_other
+    cmp r12,T_CHILDDIR
+    ja task_syntax
+    sub r12,T_COPYBYTES-15
+    jmp 7f
+.Ltb_other:
     cmp r12,T_NET
     jne 6f
     cmp qword ptr [allow_net],1
@@ -377,8 +852,22 @@ t_try_builtin:
     mov [t_net_op],rdx
     call push_result
     jmp .Ltb_loop
-6:
-    cmp r15d,105
+6:  cmp r15d,110
+    jne 8f
+    call t_expr
+    test rax,rax
+    je 9f
+    cmp rax,UWORD
+    jne need_int
+    cmp r12,23
+    jne 7f
+    mov r12d,24                    # putnum(buf,i,u64)
+    jmp 9f
+7:
+    mov r12d,22                    # number(fd,u64) selects adapter 23
+9:  call push_result
+    jmp .Ltb_loop
+8:  cmp r15d,105
     jne 2f
     call t_int
     call push_result
@@ -388,16 +877,59 @@ t_try_builtin:
     je 3f
     call t_lookup
     mov rbx,rax
+    # Keep the original storage index across the offset expression.
+    # Compare the original allocation even through reborrows. The
+    # second buffer is read-only for parse64s and writable for radix64.
+    cmp r12,31
+    jb .Ltb_kind
+    cmp r15d,'b'
+    jne .Ltb_source
+    push qword ptr [rbx+T_STORAGE]
+    jmp .Ltb_kind
+.Ltb_source:
+    pop rax
+    cmp rax,[rbx+T_STORAGE]
+    jne .Ltb_kind
+    cmp r12,31
+    je task_overlap
+    error "E74 radix64 requires distinct output and work buffers"
+.Ltb_kind:
     cmp r15d,119
     je 4f
-    cmp qword ptr [rbx+T_KIND],T_BUF
+    cmp qword ptr [rbx+T_KIND],T_RECORD
+    jne 6f
+    cmp r12,T_READ-T_ARGC
+    je 5f
+    cmp r12,T_WRITE-T_ARGC
+    je 5f
+6:  cmp qword ptr [rbx+T_KIND],T_BUF
     jne task_buffer
     jmp 5f
 4:  cmp qword ptr [rbx+T_KIND],T_WORDS
     jne type_error
+    cmp qword ptr [rbx+T_SORT],0
+    jne type_error
     cmp qword ptr [rbx+F_COUNT],10
     jb task_size
-5:
+5:  cmp r12,26
+    jne 6f
+    cmp qword ptr [rbx+F_COUNT],8192
+    jb pool_capacity
+6:  cmp r15d,'r'
+    je .Ltb_read
+    cmp r12,14
+    jne .Ltb_write
+    # Only receive and TLS inspection write the supplied buffer.
+    cmp qword ptr [t_net_op],3
+    je .Ltb_write
+    cmp qword ptr [t_net_op],10
+    je .Ltb_write
+.Ltb_read:
+    call t_access_read
+    jmp .Ltb_buffer
+.Ltb_write:
+    call t_access_write
+.Ltb_buffer:
     call t_buf_args
     jmp .Ltb_loop
 3:  xor edi,edi
@@ -413,6 +945,87 @@ t_try_builtin:
     mov edx,ebp
     call t_adapter
     xor eax,eax
-    cmp r12,8
+    cmp r12,29
+    jne 1f
+    mov eax,UWORD
+    done
+1:  cmp r12,8
     sete al
     done
+
+# Map storage cannot escape through a scalar or a byte adapter. Check the
+# effect before evaluating either scalar, then emit the hidden address.
+t_map_operation:
+    call next
+    want 40
+    call t_lookup
+    mov rbx,rax
+    cmp qword ptr [rbx+T_KIND],T_MAP32
+    jne task_map
+    cmp r12,T_PUT32
+    jae 1f
+    call t_access_read
+    cmp r12,T_COUNT32
+    je 3f
+    jmp 2f
+1:  call t_access_write
+    cmp r12,T_PUT32S
+    je .Lmap_rows
+2:  want 44
+    call t_int
+    cmp r12,T_GET32
+    jne 5f
+    cmp qword ptr [tok],44
+    jne 4f
+    # An explicit miss value consumes the absent-key case. A malformed
+    # key must still trap. Capture the fallback only after the key.
+    test ebp,ebp
+    jnz task_handler
+    call push_result
+    call next
+    call t_int
+    want 41
+    dual TFALLBACK32,0x49,0x89,0xc2,0x5a
+    cmp qword ptr [t_opt],0
+    jne t_map_default
+    mov ebp,1
+    call t_map_call
+    dual TRANGE32,0x48,0x83,0xf8,0xde,0x0f,0x84
+    call t_reject
+    dual TMISS32,0x48,0x83,0xf8,0xfe,0x49,0x0f,0x44,0xc2
+    ret
+5:  cmp r12,T_PUT32
+    jne 4f
+    call push_result
+    want 44
+    call t_int
+    dual TVAL32,0x48,0x89,0xc1,0x5a
+    jmp 3f
+4:  dual TKEY32,0x48,0x89,0xc2
+3:  want 41
+    jmp t_map_call
+
+# Evaluate source, start, count and stride in order. The two hidden
+# capacities come from declarations, including through reborrows.
+.Lmap_rows:
+    push rbx
+    want 44
+    call t_lookup
+    mov rbx,rax
+    cmp qword ptr [rbx+T_KIND],T_BUF
+    jne task_buffer
+    call t_access_read
+    call t_buf_args
+    .rept 3
+        want 44
+        call t_int
+        call push_result
+    .endr
+    want 41
+    dual TPOP6,0x41,0x5a
+    dual TPOP5,0x41,0x59
+    dual TPOP4,0x41,0x58
+    dual TPOP3,0x59
+    dual TPOP2,0x5a
+    pop rbx
+    jmp t_map_call

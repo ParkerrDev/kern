@@ -38,8 +38,10 @@ class Inputs(unittest.TestCase):
         self.assertEqual(len(result["cases"]), 16)
         self.assertEqual(len({row["fixture_sha256"] for row in result["cases"]}), 16)
         self.assertEqual(sum(row["rows"] for row in result["cases"]), 856573)
-        self.assertEqual([c["name"] for c in CASES if unsupported(c)],
-                         ["unsigned/64", "nan", "infinity", "subnormal", "signed_zero", "rounding",
+        self.assertEqual([c["name"] for c in CASES if unsupported(c)], [])
+        self.assertIsNotNone(unsupported({"name":"unknown","parameters":{"scenario":"unknown"}}))
+        self.assertEqual([c["name"] for c in CASES[8:14]],
+                         ["nan", "infinity", "subnormal", "signed_zero", "rounding",
                           "large_small_cancellation"])
 
     def test_catalog_tamper(self):
@@ -172,13 +174,164 @@ class Runner(unittest.TestCase):
             cli("--case", case, "--check", outputs, code=2)
 
     @unittest.skipUnless(platform.machine() == "x86_64" and (ROOT / "kern").is_file(), "make kern first")
-    def test_native_failstop_and_blocked_cases(self):
-        report = cli("--kern", ROOT / "kern", "--case", "BS-NUM-0008", "--case", "BS-NUM-0009", code=3)
+    def test_native_failstop_and_nan(self):
+        report = cli("--kern", ROOT / "kern", "--case", "BS-NUM-0008", "--case", "BS-NUM-0009")
         signed, nan = report["cases"]
         self.assertEqual(signed["public_control"], "matched")
         self.assertEqual(sum(row["exit"] == 2 for row in signed["direct_probes"]), 8)
-        self.assertEqual(nan["status"], "BLOCKED")
-        self.assertNotIn("matched_rows", nan)
+        self.assertEqual(nan["status"], "NOT_RUN")
+        self.assertEqual(nan["public_control"], "matched")
+        self.assertEqual(nan["floating"]["special"], {"total":48,"matched":48})
+        self.assertEqual(nan["matched_rows"],48)
+
+    def test_native_scalar_receipts(self):
+        for arch in ("x86_64","aarch64-qemu"):
+            report = json.loads((HERE / f"scalars-{arch}.json").read_bytes())
+            latest = json.loads((HERE / f"registers-{arch}.json").read_bytes())
+            self.assertRegex(latest["candidate"]["compiler_sha256"], r"^[0-9a-f]{64}$")
+            prior = dict(report, candidate=dict(report["candidate"],
+                                                compiler_sha256=latest["candidate"]["compiler_sha256"]))
+            self.assertEqual(latest, prior)
+            calls = json.loads((HERE / f"calls-{arch}.json").read_bytes())
+            self.assertRegex(calls["candidate"]["compiler_sha256"], r"^[0-9a-f]{64}$")
+            self.assertEqual(calls, dict(latest, candidate=dict(latest["candidate"],
+                                         compiler_sha256=calls["candidate"]["compiler_sha256"])))
+            axioms = json.loads((HERE / f"axioms-{arch}.json").read_bytes())
+            self.assertRegex(axioms["candidate"]["compiler_sha256"], r"^[0-9a-f]{64}$")
+            self.assertEqual(axioms, dict(calls, candidate=dict(calls["candidate"],
+                                          compiler_sha256=axioms["candidate"]["compiler_sha256"])))
+            session = json.loads((HERE / f"session-{arch}.json").read_bytes())
+            self.assertRegex(session["candidate"]["compiler_sha256"], r"^[0-9a-f]{64}$")
+            self.assertEqual(session, dict(axioms, candidate=dict(axioms["candidate"],
+                                            compiler_sha256=session["candidate"]["compiler_sha256"])))
+            layouts = json.loads((HERE / f"layouts-{arch}.json").read_bytes())
+            self.assertRegex(layouts["candidate"]["compiler_sha256"], r"^[0-9a-f]{64}$")
+            self.assertEqual(layouts, dict(session, candidate=dict(session["candidate"],
+                                            compiler_sha256=layouts["candidate"]["compiler_sha256"])))
+            rotation = json.loads((HERE / f"rotation-{arch}.json").read_bytes())
+            self.assertRegex(rotation["candidate"]["compiler_sha256"], r"^[0-9a-f]{64}$")
+            expected = dict(layouts, candidate=rotation["candidate"], cases=rotation["cases"])
+            self.assertEqual(rotation, expected)
+            self.assertEqual(rotation["candidate"], dict(layouts["candidate"],
+                             compiler_sha256=rotation["candidate"]["compiler_sha256"]))
+            for old, new in zip(layouts["cases"], rotation["cases"], strict=True):
+                self.assertRegex(new["executable_sha256"], r"^[0-9a-f]{64}$")
+                self.assertEqual(new, dict(old, executable_sha256=new["executable_sha256"]))
+            optimized = json.loads((HERE / f"optimized-{arch}.json").read_bytes())
+            prior = optimized
+            for revision in ("vector", "stream", "induction", "scan", "seq", "pool", "slices", "maps", "decimal", "fields", "seek", "gather"):
+                observed = json.loads((HERE / f"{revision}-{arch}.json").read_bytes())
+                changed = dict(prior["candidate"], compiler_sha256=observed["candidate"]["compiler_sha256"])
+                self.assertEqual(observed, dict(prior, candidate=changed))
+                prior = observed
+            probe = json.loads((HERE / f"probe-{arch}.json").read_bytes())
+            cross = "50a4724a9b61aa085762a94c19774a871959f27dca39330691f096e29f2b8a4c"
+            cases = [dict(case) for case in prior["cases"]]
+            if arch == "aarch64-qemu":
+                # writehex now emits LSR #4. Pin both executable images and the
+                # six shared templates. Every reply and all other fields must match.
+                affected = [case for case in cases if case["source"] == "evaluation/numeric/floating.kn"]
+                self.assertEqual([case["id"] for case in affected],
+                                 [f"BS-NUM-{i:04d}" for i in range(9, 15)])
+                for case in affected:
+                    self.assertEqual(case["executable_sha256"],
+                                     "decb5dcaa43e5970784e6af49f9acb9bf4f86c35daab6d23900f56a25cfcd1d7")
+                    case["executable_sha256"] = "3b41c25f711c9fd46879629df4d6a1ab57c324db993e51a1f1db7ad535691c08"
+            expected = dict(prior["candidate"], compiler_sha256=cross)
+            self.assertEqual(probe, dict(prior, candidate=expected, cases=cases))
+            lanes = json.loads((HERE / f"lanes-{arch}.json").read_bytes())
+            compiler = "94d9a90b698e359d49f634267a47d5842707fb5cd7e44e65978f6e5df15df3dc"
+            self.assertEqual(lanes, dict(probe, candidate=dict(expected, compiler_sha256=compiler)))
+            owed = json.loads((HERE / f"owed-{arch}.json").read_bytes())
+            compiler = "ad8691f6271b992c735b518c0340e65de45409a8b4e07d37cdd6c45805fd7283"
+            self.assertEqual(owed, dict(lanes, candidate=dict(expected, compiler_sha256=compiler)))
+            radix = json.loads((HERE / f"radix-{arch}.json").read_bytes())
+            compiler = "cae072107605ce91a7badb6bec5003b7ee30c886f45786fb0fde40e937fa330d"
+            self.assertEqual(radix, dict(owed, candidate=dict(expected, compiler_sha256=compiler)))
+            lex = json.loads((HERE / f"lex-{arch}.json").read_bytes())
+            compiler = "88d67d8afb99bba0d093a077061309483b29e43d228a103eb90ac1359b0700ce"
+            self.assertEqual(lex, dict(radix, candidate=dict(expected, compiler_sha256=compiler)))
+            bits = json.loads((HERE / f"bits-{arch}.json").read_bytes())
+            compiler = "a6640f0540dc5dbc9c28f1dc6ba2048e5a0b406e3b2405f60d49c4b505fcf5c5"
+            self.assertEqual(bits, dict(lex, candidate=dict(expected, compiler_sha256=compiler)))
+            order = json.loads((HERE / f"order-{arch}.json").read_bytes())
+            compiler = "9185479085c638e8eb5068d88c01e9854caa6a1ba00f633251e9ed6713e2b9a4"
+            self.assertEqual(order, dict(bits, candidate=dict(expected, compiler_sha256=compiler)))
+            edges = json.loads((HERE / f"edges-{arch}.json").read_bytes())
+            compiler = "f13bd24f49b86f3fbd547c225a4434e35526fb96a4a397729611e9dd4daaf43b"
+            self.assertEqual(edges, dict(order, candidate=dict(expected, compiler_sha256=compiler)))
+            names = json.loads((HERE / f"names-{arch}.json").read_bytes())
+            compiler = "9c0ea996581ff285e221b5b1de12b5fc35df788ddef2f05fb2db78efdb5945e0"
+            self.assertEqual(names, dict(edges, candidate=dict(expected, compiler_sha256=compiler)))
+            tails = json.loads((HERE / f"tails-{arch}.json").read_bytes())
+            compiler = "a6cee9db492834bbb350805dc2b407b0e3438a21212e710e33a89bb56820c820"
+            self.assertEqual(tails, dict(names, candidate=dict(expected, compiler_sha256=compiler)))
+            candidate = dict(rotation["candidate"], compiler_sha256=optimized["candidate"]["compiler_sha256"])
+            harness = {f:digest((HERE/f).read_bytes()) for f in ("candidate.py","__main__.py","metrics.py")}
+            self.assertEqual(optimized, dict(rotation, candidate=candidate, cases=optimized["cases"], harness=harness))
+            for old, new in zip(rotation["cases"], optimized["cases"], strict=True):
+                if "--io" in old["flags"]:
+                    self.assertRegex(new["executable_sha256"], r"^[0-9a-f]{64}$")
+                    self.assertNotEqual(old["executable_sha256"], new["executable_sha256"])
+                    old = dict(old, flags=[*old["flags"], "--opt"], executable_sha256=new["executable_sha256"])
+                self.assertEqual(new, old)
+            previous = json.loads((HERE / f"words-{arch}.json").read_bytes())
+            self.assertEqual(report["inventory_sha256"], INVENTORY)
+            self.assertEqual(report["acceptance_status"], "NOT_RUN")
+            self.assertIs(report["scored"],False)
+            self.assertEqual(report["candidate"]["target"],arch.split("-")[0])
+            self.assertEqual(report["candidate"]["execution"],"local" if arch=="x86_64" else "QEMU supplemental")
+            self.assertEqual(report["excluded"],[])
+            self.assertTrue(report["all_templates_supported"])
+            self.assertEqual(report["blocked_kern_templates"],0)
+            self.assertEqual(report["observed_rows_matching"],856573)
+            self.assertEqual(report["harness"], {f:digest(((HERE if f == "metrics.py" else HERE/"history/rotation")/f).read_bytes())
+                                                 for f in ("candidate.py","__main__.py","metrics.py")})
+            for old,row,case in zip(previous["cases"],report["cases"],CASES,strict=True):
+                self.assertEqual(row["id"],case["id"])
+                self.assertEqual(row["status"],"NOT_RUN")
+                self.assertEqual(row["public_control"],"matched")
+                self.assertEqual(row["matched_rows"], row["rows"])
+                self.assertEqual(row["source_sha256"],digest((ROOT/row["source"]).read_bytes()))
+                self.assertEqual(row["fixture_sha256"],old["fixture_sha256"])
+                if "observed_sha256" in old:
+                    self.assertEqual(row["observed_sha256"],old["observed_sha256"])
+                    self.assertEqual(row.get("direct_probes"),old.get("direct_probes"))
+                    continue
+                fixture = expand(case)
+                self.assertEqual(row["source"],"evaluation/numeric/floating.kn")
+                self.assertEqual(row["observed_sha256"],digest(fixture.expected))
+                self.assertEqual(row["floating"],floating(fixture,fixture.expected))
+                self.assertTrue(all(r["same_bits"] and r["ulp"] in (0,None) for r in row["floating"]["rows"]))
+                self.assertFalse(row["contraction"])
+
+    def test_unsigned_replies(self):
+        for arch in ("x86_64","aarch64-qemu"):
+            current = json.loads((HERE / f"words-{arch}.json").read_bytes())
+            previous = json.loads((HERE / f"development-{arch}.json").read_bytes())
+            self.assertEqual(current["inventory_sha256"], INVENTORY)
+            self.assertEqual(current["acceptance_status"], "NOT_RUN")
+            self.assertFalse(current["scored"])
+            self.assertFalse(current["all_templates_supported"])
+            self.assertEqual(current["blocked_kern_templates"], 6)
+            self.assertEqual(current["observed_rows_matching"], 856185)
+            self.assertEqual(current["excluded"], [])
+            for old,row,case in zip(previous["cases"],current["cases"],CASES,strict=True):
+                self.assertEqual(row["id"], case["id"])
+                self.assertEqual(row["fixture_sha256"],old["fixture_sha256"])
+                if case in CASES[8:14]:
+                    self.assertEqual(row["public_control"],"blocked")
+                    self.assertNotIn("observed_sha256",row)
+                    continue
+                self.assertEqual(row["public_control"],"matched")
+                self.assertEqual(row["matched_rows"],row["rows"])
+                self.assertEqual(row["observed_sha256"],digest(expand(case).expected))
+                self.assertEqual(row["source_sha256"],digest((ROOT/row["source"]).read_bytes()))
+                if "observed_sha256" in old:
+                    self.assertEqual(row["observed_sha256"],old["observed_sha256"])
+                else:
+                    self.assertEqual(row["name"],"unsigned/64")
+                    self.assertEqual(row["native_cast"],"u64 to i64")
 
     def test_historical_receipts_have_no_gate_status(self):
         for arch in ("x86_64", "aarch64-qemu"):

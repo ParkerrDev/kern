@@ -1,0 +1,51 @@
+# Count up to 16,384 little-endian u32 values. Print distinct keys in
+# first-seen order. One spare record detects input beyond the limit.
+layout Sample {
+  key: u32
+}
+task {
+  buf data: Sample[16385];
+  map32 counts[256];
+  words order[256];
+  proc main() {
+    let limit = (len(data) - 1) * Sample.size;
+    var size = 0;
+    var more = 1;
+    while more != 0 {
+      let n = read(0, data, size, limit + 1 - size);
+      size = size + n;
+      if size > limit {
+        fail("too many samples");
+      }
+      if n == 0 {
+        more = 0;
+      }
+    }
+    if size % Sample.size != 0 {
+      fail("incomplete sample");
+    }
+    var i = 0;
+    while i < size / Sample.size {
+      let key = data[i].key;
+      let old = get32(counts, key, 0);
+      try put32(counts, key, old + 1) else {
+        warn("too many distinct keys");
+        return 3;
+      }
+      if old == 0 {
+        order[count32(counts) - 1] = key;
+      }
+      i = i + 1;
+    }
+    i = 0;
+    while i < count32(counts) {
+      let key = order[i];
+      number(1, key);
+      byte(1, 32);
+      number(1, get32(counts, key));
+      byte(1, 10);
+      i = i + 1;
+    }
+    return 0;
+  }
+}

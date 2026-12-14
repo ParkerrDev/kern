@@ -1,0 +1,145 @@
+"""Exercise short encodings against the direct and frame-only backends."""
+from pathlib import Path
+import operator
+import struct
+import subprocess
+import tempfile
+
+from call_registers import TARGETS, replay_model
+from loop_registers import HIGH, LOW, ROOT, TRAP, compile_pair, execute, require
+
+
+def compare(work, arch, source, expected, prefix=b""):
+    images = compile_pair(work, arch, source, profiles=True)
+    runner = dict(TARGETS)[arch]
+    if prefix:
+        for path in images:
+            result = subprocess.run([*runner, path], capture_output=True, timeout=10)
+            require((result.returncode, result.stdout, result.stderr) == (2, prefix, TRAP), result)
+    else:
+        execute(images, runner, expected)
+    return images[0].read_bytes(), images[-1].read_bytes()
+
+
+def options(work):
+    path = work/"program.kn"
+    path.write_text("task { proc main(){ return 0; } }")
+    for flags in (["--opt"], ["--opt", "--io", "--opt"]):
+        result = subprocess.run([ROOT/"kern", "build", path, *flags, "-o", work/"bad"],
+                                capture_output=True, timeout=5)
+        require(result.returncode != 0 and not (work/"bad").exists(), result)
+
+
+def immediates(work, arch):
+    for n in (-129, -128, -1, 0, 1, 127, 128):
+        body = f"number(1,x+{n}); number(1,x-{n}); number(1,x*{n}); if x<{n} {{byte(1,46);}}"
+        src = ("task {proc f(x){" + body + "return 0;} proc main(){f(-25);f(33);return 0;}}")
+        answer = "".join(f"{x+n}{x-n}{x*n}" + ("." if x<n else "") for x in (-25,33))
+        plain, opt = compare(work, arch, src, answer.encode())
+        if arch == "x86_64" and -128 <= n <= 127:
+            for opcode in ("4883c0", "4883e8", "486bc0", "4883f8"):
+                pattern = bytes.fromhex(opcode) + bytes([n & 255])
+                require(pattern in opt and pattern not in plain, (n, opcode))
+    for x, expr in ((HIGH, "+1"), (LOW, "+-128"), (LOW, "-127"), (LOW, "*-1"), (HIGH,"*127")):
+        src = f"task {{proc f(x){{return x{expr};}} proc main(){{number(1,f({x}));return 0;}}}}"
+        compare(work, arch, src, None)
+
+
+def indices(work, arch):
+    for base, byte, i in ((LOW,255,0), (HIGH,1,0), (HIGH,255,0), (-256,255,0),
+                          (-255,255,0), (-254,255,0), (0,2,0), (1,0,0), (0,1,1)):
+        index = base+byte
+        src = f"""task {{ words w[2]; buf b[1];
+          MARK
+          proc f(x,y){{let j=y; let a=x; BODY return 0;}}
+          proc main(){{b[0]={byte}; w[0]=40;w[1]=41;return f({base},{i});}}
+        }}"""
+        valid = 0 <= index < 2 and not i
+        read = "number(1,w[a+b[j]]);"
+        compare(work, arch, src.replace("BODY", read).replace("MARK", ""), str(40+index).encode() if valid else None)
+        # Index arithmetic precedes mark. A destination bounds failure follows it.
+        src = src.replace("MARK", "proc mark(){byte(1,46);return 9;}")
+        body = "w[a+b[j]]=mark();"+read
+        compare(work, arch, src.replace("BODY", body), b".9" if valid else None,
+                b"." if not i and index <= HIGH and not valid else b"")
+    for idx, value in ((0,0), (1,-2147483648), (2,2147483647), (1,2147483648), (3,0), (-1,1)):
+        src = f"""task {{words a[3]; proc f(x){{var i=x;var j=0;
+          while j<1 {{a[i]={value}; i=a[i];j=j+1;}}return i;}}
+          proc main(){{number(1,f({idx}));return 0;}}}}"""
+        compare(work, arch, src, str(value).encode() if 0 <= idx < 3 else None)
+
+
+def encodings(work, arch):
+    src = """task { words a[2]; buf b[2];
+      proc f(x,y){
+        var j=y; var i=x; var k=0;
+        while j<1 { k=a[i+b[j]]; i=b[j]; a[i]=0; j=j+1; }
+        return k;
+      }
+      proc main(){ b[0]=1; a[1]=79; number(1,f(0,0)); return 0; }
+    }"""
+    plain, opt = compare(work, arch, src, b"79")
+    require(len(opt) < len(plain), "shorter load and store forms")
+    if arch == "x86_64":
+        # ADD directly into the unsigned comparison, two retargeted loads,
+        # and a zero immediate store through the newly assigned index.
+        patterns = [bytes.fromhex(p) for p in ("4801c8483d020000000f83", "4d8b94c708000000",
+                                               "470fb68c0718000000", "4bc784cf0800000000000000")]
+    else:
+        patterns = [struct.pack("<II", 0xab010000, 0xd2800102)]
+        patterns += [struct.pack("<I", w) for w in (0xf860784b, 0x3869684a, 0xf82a785f)]
+    for pattern in patterns:
+        require(pattern in opt and pattern not in plain, (arch, pattern.hex()))
+
+
+def registers(work, arch):
+    mask = 2**64-1
+    ops = {"bor":operator.or_, "bit":operator.and_, "bxor":operator.xor,
+           "wrap_add":operator.add, "wrap_sub":operator.sub, "wrap_mul":operator.mul}
+    for name, op in ops.items():
+        for memory in (False, True):
+            values = [mask-17*i for i in range(11)]
+            init = "".join(f"var r{i}={v}u;" for i,v in enumerate(values))
+            body = ""
+            for dst in range(11):
+                src = (dst+3)%11
+                rhs = "a[j]" if memory else f"r{dst}"
+                body += f"r{dst}={name}(wrap_add(r{src},r{src}),{rhs});"
+                values[dst] = op(values[src]*2 & mask, 259 if memory else values[dst]) & mask
+            show = "".join(f"number(1,r{i});byte(1,10);" for i in range(11))
+            program = f"""task {{ words a:u64[2]; proc f(){{var j=0; {init}
+              while j<1 {{ {body} j=j+1; }} {show} return 0;}}
+              proc main(){{ a[0]=259u;return f()+i64(bit(a[0],0u)); }} }}"""
+            compare(work, arch, program, "".join(f"{n}\n" for n in values).encode())
+    init = "".join(f"let a{i}=x+{i};" for i in range(40))
+    total = "+".join(f"a{i}" for i in range(40))
+    program = f"""task {{ proc f(x){{{init} byte(1,46); return {total};}}
+      proc main(){{ number(1,f(5));return 0; }} }}"""
+    compare(work, arch, program, b".980")
+
+
+def far(work, arch):
+    if arch != "aarch64":
+        return
+    # Both bit-test and condition-code guards must keep long forms here.
+    body = "x=x+17;"*60000
+    for arg, extra in ((HIGH, "0u"), (0, "9223372036854775808u"), (0, "2u")):
+        program = ("task {proc f(n,k:u64){var x=0;" + body + "return x+n+i64(k);}"
+                   f"proc main(){{number(1,f({arg},{extra}));return 0;}}}}")
+        _, opt = compare(work, arch, program, b"1020002" if extra == "2u" else None)
+        require(len(opt)>1048576, "short branch control")
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as temp:
+        work = Path(temp)
+        replay_model(work, "Optimized", {
+            "propext, Classical.choice, Quot.sound":"indexGuard",
+            "propext, Quot.sound":"immediate branch19 branch14 independent",
+            "propext":"double", "":"invert",
+        })
+        options(work)
+        for arch, _ in TARGETS:
+            for test in (immediates, indices, encodings, registers, far):
+                test(work, arch)
+                print(arch, test.__name__, "passed")

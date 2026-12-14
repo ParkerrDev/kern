@@ -1,0 +1,88 @@
+# Each block encodes 64 columns. The two row arrays carry the sign of
+# the distance change at the right edge of the preceding block.
+task {
+  buf pattern[1024];
+  buf text[1024];
+  words masks:u64[4096];
+  words rise:u64[1024];
+  words fall:u64[1024];
+
+  proc prepare(m) {
+    var k=0;
+    while k<len(masks) {
+      masks[k]=0u;
+      k=k+1;
+    }
+    var i=0;
+    while i<m {
+      let slot=(i/64)*256+pattern[i];
+      masks[slot]=bor(masks[slot],shl(1u,i%64));
+      i=i+1;
+    }
+    return 0;
+  }
+
+  proc stripe(base,top,n) {
+    var pv=bnot(0u);
+    var mv=0u;
+    var j=0;
+    while j<n {
+      let down=fall[j];
+      let equal=masks[base+text[j]];
+      let vertical=bor(equal,mv);
+      let seed=bor(equal,down);
+      let horizontal=bor(bxor(wrap_add(bit(seed,pv),pv),pv),seed);
+      let plus=bor(mv,bnot(bor(horizontal,pv)));
+      let minus=bit(pv,horizontal);
+      let p=bor(wrap_add(plus,plus),rise[j]);
+      let q=bor(wrap_add(minus,minus),down);
+      pv=bor(q,bnot(bor(vertical,p)));
+      mv=bit(p,vertical);
+      rise[j]=bit(shr(plus,top),1u);
+      fall[j]=bit(shr(minus,top),1u);
+      j=j+1;
+    }
+    return 0;
+  }
+
+  proc distance(m,n) {
+    var j=0;
+    while j<n {
+      rise[j]=1u;
+      fall[j]=0u;
+      j=j+1;
+    }
+    var i=0;
+    while i<m {
+      var top=63;
+      if m-i<64 { top=m-i-1; }
+      stripe((i/64)*256,top,n);
+      i=i+64;
+    }
+    var score=m;
+    j=0;
+    while j<n {
+      score=score+i64(rise[j])-i64(fall[j]);
+      j=j+1;
+    }
+    return score;
+  }
+
+  proc main() {
+    if argc()>129 { return 2; }
+    var i=1;
+    while i<argc() {
+      let m=arg(i,pattern);
+      prepare(m);
+      var j=i+1;
+      while j<argc() {
+        let n=arg(j,text);
+        number(1,distance(m,n));
+        byte(1,10);
+        j=j+1;
+      }
+      i=i+1;
+    }
+    return 0;
+  }
+}

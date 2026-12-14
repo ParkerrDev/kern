@@ -1,0 +1,9 @@
+nat {
+  rec plus(x,y) = y | succ(prev)
+
+  law right_zero(x) = plus(x,0) == x by x
+  law associative(x,y,z) = plus(plus(x,y),z) == plus(x,plus(y,z)) by x
+  law right_step(x,y) = plus(x,succ(y)) == succ(plus(x,y)) by x
+  law commutative(x,y) = plus(x,y) == plus(y,x) by x
+    using right_zero(y), right_step(y,x)
+}

@@ -24,14 +24,16 @@
 .equ KEEP,278
 .equ WATCH,279
 .equ BOTH,280
-.equ K_EQ,281
-.equ K_NE,282
-.equ K_LE,283
-.equ K_GE,284
-.equ K_AND,285
-.equ K_OR,286
+.equ ENUM,281
+.equ MATCH,282
+.equ K_EQ,283
+.equ K_NE,284
+.equ K_LE,285
+.equ K_GE,286
+.equ K_AND,287
+.equ K_OR,288
+.equ U_NUM,289
 .section .rodata
-keywords: .asciz "fn","law","never","def","raw","req","ens","let","prove","if","else","true","false","asm","bytes","fold","in","inv","len","keep","watch","both",""
 pairs: .ascii "==!=<=>=&&||"
 .bss
 cursor: .quad 0
@@ -116,6 +118,12 @@ next:
     sub al,48
     cmp al,9
     jbe 1b
+    cmp byte ptr [r8],117
+    jne .Lstore
+    cmp qword ptr [task_mode],0
+    je .Lstore
+    inc r8
+    mov ecx,U_NUM
     jmp .Lstore
 .Lstring:
     inc r9
@@ -180,29 +188,13 @@ next:
     inc r8
 2:  cmp eax,ID
     jne .Lsave
-    mov r10d,FN
-    mov r11d,offset keywords
-3:  mov rdi,[lexeme]
-    add rdi,2
-    mov rsi,r11
-    call streq
-    je 5f
-4:  inc r11
-    cmp byte ptr [r11-1],0
-    jne 4b
-    inc r10d
-    cmp byte ptr [r11],0
-    jne 3b
-    mov eax,ID
-    jmp .Lsave
-5:  mov eax,r10d
-.Lsave:
-    cmp eax,ID
-    jne 1f
-    cmp qword ptr [task_mode],0
-    je 1f
     call task_keyword
-1:
+    cmp eax,MATCH
+    jbe .Lsave
+    cmp qword ptr [task_mode],0
+    jne .Lsave
+    mov eax,ID
+.Lsave:
     mov [tok],rax
     mov [cursor],r8
     ret

@@ -1,0 +1,56 @@
+[
+  {
+    "purpose": "public-development",
+    "status": "NOT_RUN",
+    "scored": false,
+    "target": "x86_64",
+    "emulated": false,
+    "compiler_sha256": "1d820882d0e839c785ef6ae5e84080fa0253118cb488af6f9cde0b987692ee3c",
+    "profiles": {
+      "fast": {
+        "count": 657,
+        "selection_sha256": "a4cf367c19de565e0fd4ddb87e167069f6d32ad33897ca0acd846e490ee1ca15",
+        "log_sha256": "6c2177a6a607bcc9a58035104ed83e641642568249300ff1f3351f99d4a4c329",
+        "rejections": 150,
+        "subprocesses": 1399,
+        "replies": 663
+      },
+      "optimized": {
+        "count": 657,
+        "selection_sha256": "2c168e29e3ec54f977810728b11ca28cec6e26eeca450019b7e8c16e51313c7a",
+        "log_sha256": "3416435deafa0d7196f62180e1682df3ed4f036023e167f9de3457d466188729",
+        "rejections": 150,
+        "subprocesses": 1399,
+        "replies": 663
+      }
+    },
+    "changed_images": 329
+  },
+  {
+    "purpose": "public-development",
+    "status": "NOT_RUN",
+    "scored": false,
+    "target": "aarch64",
+    "emulated": true,
+    "compiler_sha256": "94d9a90b698e359d49f634267a47d5842707fb5cd7e44e65978f6e5df15df3dc",
+    "profiles": {
+      "fast": {
+        "count": 657,
+        "selection_sha256": "a4cf367c19de565e0fd4ddb87e167069f6d32ad33897ca0acd846e490ee1ca15",
+        "log_sha256": "ae237f13b8e85b2017eeea9de66613cecbabf8d06b8ad27c0890e2bd0c43019f",
+        "rejections": 150,
+        "subprocesses": 1399,
+        "replies": 663
+      },
+      "optimized": {
+        "count": 657,
+        "selection_sha256": "2c168e29e3ec54f977810728b11ca28cec6e26eeca450019b7e8c16e51313c7a",
+        "log_sha256": "b8c0859ade22912e8d2cadce5a594e349228370e2cb071fb4c39dd83cd02cbbe",
+        "rejections": 150,
+        "subprocesses": 1399,
+        "replies": 663
+      }
+    },
+    "changed_images": 506
+  }
+]

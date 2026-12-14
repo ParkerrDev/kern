@@ -1,0 +1,15 @@
+task {
+  buf row[2];
+  proc job(i,n) {
+    row[0]=65+i;
+    row[1]=10;
+    write(1,row,0,2);
+    if n<4 { return 1; }
+    return 0;
+  }
+  proc main() {
+    let status=workers(4,job);
+    if status<0 { return 2; }
+    return status;
+  }
+}

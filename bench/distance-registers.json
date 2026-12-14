@@ -1,0 +1,5646 @@
+{
+  "scored": false,
+  "seed": 593471,
+  "rounds": 30,
+  "warmup": 2,
+  "cpu": 4,
+  "model": "Intel(R) Core(TM) i9-14900HX",
+  "system": "7.3.6-17-omarchy",
+  "build_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31
+  ],
+  "launcher": "5c621d520ef68909598a10e3353a464c68675657dc025bb695bbae25f43cd72b",
+  "fixtures": {
+    "input.txt": {
+      "words": 88,
+      "pairs": 3828,
+      "total": 1454164,
+      "sha256": "41052e433aec67a35420b3d2ad6d68a84d7527f3c3cd8426cc7fed9cb14efbeb",
+      "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+    },
+    "levenshtein-words.txt": {
+      "words": 72,
+      "pairs": 2556,
+      "total": 554324,
+      "sha256": "d56994d755a1c7f7e89a6a35994c58b448ea664e822fb8c81b30d7a7a34967cb",
+      "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+    }
+  },
+  "images": {
+    "kern": {
+      "name": "Kern buffered",
+      "path": "build/race/registers/kern",
+      "command": [
+        "./kern",
+        "build",
+        "evaluation/distance/buffered.kn",
+        "--io",
+        "-o",
+        "build/race/registers/kern"
+      ],
+      "compiler": "b24523d2a95b88d20370ac03a26aa87ba5c42aaf6f28407a54de1ed8620ad6b8",
+      "source": {
+        "evaluation/distance/buffered.kn": "89e8e3a5d7b6b3556ba0082503aaac32f8aba69136c6b3c02c9c4bddacc7c515"
+      },
+      "tokens": 686,
+      "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+      "bytes": 3334
+    },
+    "direct": {
+      "name": "Kern direct",
+      "path": "build/race/registers/direct",
+      "command": [
+        "./kern",
+        "build",
+        "evaluation/distance/blocks.kn",
+        "--io",
+        "-o",
+        "build/race/registers/direct"
+      ],
+      "compiler": "b24523d2a95b88d20370ac03a26aa87ba5c42aaf6f28407a54de1ed8620ad6b8",
+      "source": {
+        "evaluation/distance/blocks.kn": "1f439e5662c6e3fdf7f6f39a8baa9a90461db9d7bbde76d10357f2673d795993"
+      },
+      "tokens": 622,
+      "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+      "bytes": 2940
+    },
+    "oldBuffer": {
+      "name": "Prior buffered",
+      "path": "build/race/registers/oldBuffer",
+      "command": [
+        "build/kern-mirror",
+        "build",
+        "evaluation/distance/buffered.kn",
+        "--io",
+        "-o",
+        "build/race/registers/oldBuffer"
+      ],
+      "compiler": "5f782a10b49b3356dd915cf9b03fe447d2ff2e68cad35565382450104602af6f",
+      "source": {
+        "evaluation/distance/buffered.kn": "89e8e3a5d7b6b3556ba0082503aaac32f8aba69136c6b3c02c9c4bddacc7c515"
+      },
+      "tokens": 686,
+      "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+      "bytes": 3440
+    },
+    "oldDirect": {
+      "name": "Prior direct",
+      "path": "build/race/registers/oldDirect",
+      "command": [
+        "build/kern-mirror",
+        "build",
+        "evaluation/distance/blocks.kn",
+        "--io",
+        "-o",
+        "build/race/registers/oldDirect"
+      ],
+      "compiler": "5f782a10b49b3356dd915cf9b03fe447d2ff2e68cad35565382450104602af6f",
+      "source": {
+        "evaluation/distance/blocks.kn": "1f439e5662c6e3fdf7f6f39a8baa9a90461db9d7bbde76d10357f2673d795993"
+      },
+      "tokens": 622,
+      "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+      "bytes": 3046
+    },
+    "cWord": {
+      "name": "C (u64)",
+      "path": "build/race/registers/cWord",
+      "command": [
+        "clang",
+        "-O3",
+        "-s",
+        "evaluation/distance/blocks.c",
+        "-o",
+        "build/race/registers/cWord"
+      ],
+      "compiler": "clang version 23.1.5",
+      "source": {
+        "evaluation/distance/blocks.c": "ebca6c287c4494bc278529ee36ed1425f8370bb1227d923f5fa376d5935a4fd2"
+      },
+      "tokens": 605,
+      "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+      "bytes": 14512
+    },
+    "rustWord": {
+      "name": "Rust (u64)",
+      "path": "build/race/registers/rustWord",
+      "command": [
+        "/home/aphunt/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc",
+        "-O",
+        "--edition=2024",
+        "-Cstrip=symbols",
+        "--extern",
+        "anyhow=bench/rust/target/release/deps/libanyhow-686742d1c8b7bb63.rlib",
+        "bench/rust/src/bin/blocks.rs",
+        "-o",
+        "build/race/registers/rustWord"
+      ],
+      "compiler": "rustc 1.99.0 (b940084d7 2026-09-28)",
+      "source": {
+        "bench/rust/src/bin/blocks.rs": "3a397545713cf2d1d3812a364f0053d260d1d89db20ac8136b06ed40007e68a9"
+      },
+      "tokens": 843,
+      "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+      "bytes": 377384
+    }
+  },
+  "builds": [
+    {
+      "block": -2,
+      "trials": {
+        "cWord": {
+          "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+          "bytes": 14512,
+          "ms": 142.520886,
+          "cpu": 65.924,
+          "rss": 109812,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "kern": {
+          "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+          "bytes": 3334,
+          "ms": 0.776973,
+          "cpu": 0.637,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "direct": {
+          "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+          "bytes": 2940,
+          "ms": 0.758439,
+          "cpu": 0.572,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldDirect": {
+          "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+          "bytes": 3046,
+          "ms": 0.745073,
+          "cpu": 0.605,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldBuffer": {
+          "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+          "bytes": 3440,
+          "ms": 0.837075,
+          "cpu": 0.767,
+          "rss": 764,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "rustWord": {
+          "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+          "bytes": 377384,
+          "ms": 144.008535,
+          "cpu": 225.35,
+          "rss": 136596,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        }
+      }
+    },
+    {
+      "block": -1,
+      "trials": {
+        "rustWord": {
+          "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+          "bytes": 377384,
+          "ms": 150.26563,
+          "cpu": 229.897,
+          "rss": 140088,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "cWord": {
+          "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+          "bytes": 14512,
+          "ms": 51.204184,
+          "cpu": 50.652,
+          "rss": 111188,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "kern": {
+          "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+          "bytes": 3334,
+          "ms": 0.702602,
+          "cpu": 0.472,
+          "rss": 764,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldBuffer": {
+          "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+          "bytes": 3440,
+          "ms": 0.838042,
+          "cpu": 0.642,
+          "rss": 752,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldDirect": {
+          "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+          "bytes": 3046,
+          "ms": 0.733981,
+          "cpu": 0.579,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "direct": {
+          "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+          "bytes": 2940,
+          "ms": 0.675883,
+          "cpu": 0.506,
+          "rss": 764,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        }
+      }
+    },
+    {
+      "block": 0,
+      "trials": {
+        "kern": {
+          "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+          "bytes": 3334,
+          "ms": 0.510445,
+          "cpu": 0.447,
+          "rss": 756,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "direct": {
+          "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+          "bytes": 2940,
+          "ms": 0.528428,
+          "cpu": 0.469,
+          "rss": 752,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "cWord": {
+          "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+          "bytes": 14512,
+          "ms": 53.833157,
+          "cpu": 53.278,
+          "rss": 111180,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldBuffer": {
+          "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+          "bytes": 3440,
+          "ms": 0.578703,
+          "cpu": 0.46,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldDirect": {
+          "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+          "bytes": 3046,
+          "ms": 0.872937,
+          "cpu": 0.783,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "rustWord": {
+          "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+          "bytes": 377384,
+          "ms": 146.225267,
+          "cpu": 223.212,
+          "rss": 136980,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        }
+      }
+    },
+    {
+      "block": 1,
+      "trials": {
+        "oldBuffer": {
+          "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+          "bytes": 3440,
+          "ms": 0.756392,
+          "cpu": 0.527,
+          "rss": 760,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldDirect": {
+          "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+          "bytes": 3046,
+          "ms": 0.72919,
+          "cpu": 0.551,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "rustWord": {
+          "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+          "bytes": 377384,
+          "ms": 145.086155,
+          "cpu": 221.47,
+          "rss": 138120,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "cWord": {
+          "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+          "bytes": 14512,
+          "ms": 51.448081,
+          "cpu": 50.828,
+          "rss": 111332,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "direct": {
+          "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+          "bytes": 2940,
+          "ms": 0.746965,
+          "cpu": 0.584,
+          "rss": 756,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "kern": {
+          "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+          "bytes": 3334,
+          "ms": 0.877695,
+          "cpu": 0.635,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        }
+      }
+    },
+    {
+      "block": 2,
+      "trials": {
+        "kern": {
+          "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+          "bytes": 3334,
+          "ms": 0.760869,
+          "cpu": 0.595,
+          "rss": 760,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldDirect": {
+          "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+          "bytes": 3046,
+          "ms": 0.766661,
+          "cpu": 0.525,
+          "rss": 552,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "rustWord": {
+          "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+          "bytes": 377384,
+          "ms": 148.20001,
+          "cpu": 226.497,
+          "rss": 137444,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "direct": {
+          "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+          "bytes": 2940,
+          "ms": 0.701665,
+          "cpu": 0.545,
+          "rss": 540,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "cWord": {
+          "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+          "bytes": 14512,
+          "ms": 53.718825,
+          "cpu": 52.973,
+          "rss": 111400,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldBuffer": {
+          "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+          "bytes": 3440,
+          "ms": 0.811062,
+          "cpu": 0.609,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        }
+      }
+    },
+    {
+      "block": 3,
+      "trials": {
+        "cWord": {
+          "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+          "bytes": 14512,
+          "ms": 54.689224,
+          "cpu": 53.907,
+          "rss": 110972,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "rustWord": {
+          "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+          "bytes": 377384,
+          "ms": 148.149832,
+          "cpu": 225.238,
+          "rss": 137452,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldBuffer": {
+          "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+          "bytes": 3440,
+          "ms": 0.706732,
+          "cpu": 0.625,
+          "rss": 760,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "direct": {
+          "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+          "bytes": 2940,
+          "ms": 0.684446,
+          "cpu": 0.497,
+          "rss": 764,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "kern": {
+          "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+          "bytes": 3334,
+          "ms": 0.872339,
+          "cpu": 0.546,
+          "rss": 756,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldDirect": {
+          "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+          "bytes": 3046,
+          "ms": 0.663983,
+          "cpu": 0.591,
+          "rss": 552,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        }
+      }
+    },
+    {
+      "block": 4,
+      "trials": {
+        "rustWord": {
+          "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+          "bytes": 377384,
+          "ms": 148.902484,
+          "cpu": 223.343,
+          "rss": 137204,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldDirect": {
+          "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+          "bytes": 3046,
+          "ms": 0.750046,
+          "cpu": 0.57,
+          "rss": 760,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "kern": {
+          "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+          "bytes": 3334,
+          "ms": 0.766528,
+          "cpu": 0.643,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldBuffer": {
+          "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+          "bytes": 3440,
+          "ms": 0.713155,
+          "cpu": 0.548,
+          "rss": 764,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "cWord": {
+          "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+          "bytes": 14512,
+          "ms": 53.827263,
+          "cpu": 53.16,
+          "rss": 111260,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "direct": {
+          "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+          "bytes": 2940,
+          "ms": 0.692995,
+          "cpu": 0.576,
+          "rss": 760,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        }
+      }
+    },
+    {
+      "block": 5,
+      "trials": {
+        "direct": {
+          "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+          "bytes": 2940,
+          "ms": 0.785921,
+          "cpu": 0.612,
+          "rss": 764,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "rustWord": {
+          "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+          "bytes": 377384,
+          "ms": 141.766528,
+          "cpu": 216.06,
+          "rss": 137532,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldDirect": {
+          "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+          "bytes": 3046,
+          "ms": 0.668413,
+          "cpu": 0.475,
+          "rss": 764,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "cWord": {
+          "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+          "bytes": 14512,
+          "ms": 53.894795,
+          "cpu": 53.197,
+          "rss": 110884,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "kern": {
+          "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+          "bytes": 3334,
+          "ms": 0.725481,
+          "cpu": 0.536,
+          "rss": 760,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldBuffer": {
+          "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+          "bytes": 3440,
+          "ms": 0.707585,
+          "cpu": 0.58,
+          "rss": 540,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        }
+      }
+    },
+    {
+      "block": 6,
+      "trials": {
+        "oldDirect": {
+          "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+          "bytes": 3046,
+          "ms": 0.812338,
+          "cpu": 0.575,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "cWord": {
+          "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+          "bytes": 14512,
+          "ms": 55.725364,
+          "cpu": 54.891,
+          "rss": 111040,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "direct": {
+          "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+          "bytes": 2940,
+          "ms": 0.629919,
+          "cpu": 0.511,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "rustWord": {
+          "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+          "bytes": 377384,
+          "ms": 149.496604,
+          "cpu": 220.663,
+          "rss": 137444,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldBuffer": {
+          "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+          "bytes": 3440,
+          "ms": 0.764279,
+          "cpu": 0.607,
+          "rss": 544,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "kern": {
+          "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+          "bytes": 3334,
+          "ms": 0.761099,
+          "cpu": 0.586,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        }
+      }
+    },
+    {
+      "block": 7,
+      "trials": {
+        "cWord": {
+          "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+          "bytes": 14512,
+          "ms": 54.323313,
+          "cpu": 53.527,
+          "rss": 110896,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "direct": {
+          "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+          "bytes": 2940,
+          "ms": 0.662925,
+          "cpu": 0.499,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "kern": {
+          "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+          "bytes": 3334,
+          "ms": 0.70632,
+          "cpu": 0.528,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "rustWord": {
+          "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+          "bytes": 377384,
+          "ms": 161.955252,
+          "cpu": 252.867,
+          "rss": 137256,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldDirect": {
+          "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+          "bytes": 3046,
+          "ms": 0.848925,
+          "cpu": 0.578,
+          "rss": 540,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldBuffer": {
+          "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+          "bytes": 3440,
+          "ms": 0.618169,
+          "cpu": 0.546,
+          "rss": 756,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        }
+      }
+    },
+    {
+      "block": 8,
+      "trials": {
+        "oldBuffer": {
+          "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+          "bytes": 3440,
+          "ms": 0.744333,
+          "cpu": 0.565,
+          "rss": 764,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "direct": {
+          "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+          "bytes": 2940,
+          "ms": 0.830063,
+          "cpu": 0.683,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "cWord": {
+          "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+          "bytes": 14512,
+          "ms": 52.565894,
+          "cpu": 51.838,
+          "rss": 111144,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldDirect": {
+          "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+          "bytes": 3046,
+          "ms": 0.651806,
+          "cpu": 0.47,
+          "rss": 548,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "kern": {
+          "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+          "bytes": 3334,
+          "ms": 0.693201,
+          "cpu": 0.548,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "rustWord": {
+          "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+          "bytes": 377384,
+          "ms": 155.680325,
+          "cpu": 233.816,
+          "rss": 137784,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        }
+      }
+    },
+    {
+      "block": 9,
+      "trials": {
+        "rustWord": {
+          "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+          "bytes": 377384,
+          "ms": 144.824677,
+          "cpu": 222.337,
+          "rss": 137228,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "cWord": {
+          "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+          "bytes": 14512,
+          "ms": 55.525318,
+          "cpu": 54.838,
+          "rss": 111360,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldDirect": {
+          "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+          "bytes": 3046,
+          "ms": 0.982686,
+          "cpu": 0.807,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldBuffer": {
+          "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+          "bytes": 3440,
+          "ms": 0.748802,
+          "cpu": 0.618,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "direct": {
+          "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+          "bytes": 2940,
+          "ms": 0.82245,
+          "cpu": 0.632,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "kern": {
+          "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+          "bytes": 3334,
+          "ms": 0.736294,
+          "cpu": 0.566,
+          "rss": 752,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        }
+      }
+    },
+    {
+      "block": 10,
+      "trials": {
+        "rustWord": {
+          "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+          "bytes": 377384,
+          "ms": 148.552257,
+          "cpu": 223.3,
+          "rss": 136584,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "direct": {
+          "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+          "bytes": 2940,
+          "ms": 0.607958,
+          "cpu": 0.472,
+          "rss": 764,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldBuffer": {
+          "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+          "bytes": 3440,
+          "ms": 0.741941,
+          "cpu": 0.575,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldDirect": {
+          "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+          "bytes": 3046,
+          "ms": 0.749581,
+          "cpu": 0.573,
+          "rss": 764,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "cWord": {
+          "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+          "bytes": 14512,
+          "ms": 56.037261,
+          "cpu": 55.414,
+          "rss": 111220,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "kern": {
+          "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+          "bytes": 3334,
+          "ms": 0.989945,
+          "cpu": 0.718,
+          "rss": 548,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        }
+      }
+    },
+    {
+      "block": 11,
+      "trials": {
+        "kern": {
+          "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+          "bytes": 3334,
+          "ms": 0.609055,
+          "cpu": 0.496,
+          "rss": 760,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "rustWord": {
+          "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+          "bytes": 377384,
+          "ms": 148.539536,
+          "cpu": 220.374,
+          "rss": 136768,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldBuffer": {
+          "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+          "bytes": 3440,
+          "ms": 0.547806,
+          "cpu": 0.492,
+          "rss": 548,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "direct": {
+          "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+          "bytes": 2940,
+          "ms": 0.704154,
+          "cpu": 0.648,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "cWord": {
+          "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+          "bytes": 14512,
+          "ms": 52.432526,
+          "cpu": 51.866,
+          "rss": 111152,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldDirect": {
+          "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+          "bytes": 3046,
+          "ms": 0.923133,
+          "cpu": 0.733,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        }
+      }
+    },
+    {
+      "block": 12,
+      "trials": {
+        "direct": {
+          "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+          "bytes": 2940,
+          "ms": 0.706876,
+          "cpu": 0.52,
+          "rss": 764,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "rustWord": {
+          "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+          "bytes": 377384,
+          "ms": 145.190713,
+          "cpu": 217.192,
+          "rss": 136916,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldDirect": {
+          "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+          "bytes": 3046,
+          "ms": 0.652565,
+          "cpu": 0.487,
+          "rss": 544,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldBuffer": {
+          "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+          "bytes": 3440,
+          "ms": 0.901633,
+          "cpu": 0.639,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "cWord": {
+          "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+          "bytes": 14512,
+          "ms": 54.111015,
+          "cpu": 53.349,
+          "rss": 110660,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "kern": {
+          "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+          "bytes": 3334,
+          "ms": 0.766886,
+          "cpu": 0.567,
+          "rss": 764,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        }
+      }
+    },
+    {
+      "block": 13,
+      "trials": {
+        "cWord": {
+          "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+          "bytes": 14512,
+          "ms": 54.74096,
+          "cpu": 54.042,
+          "rss": 111116,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldDirect": {
+          "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+          "bytes": 3046,
+          "ms": 0.699405,
+          "cpu": 0.559,
+          "rss": 540,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldBuffer": {
+          "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+          "bytes": 3440,
+          "ms": 0.763045,
+          "cpu": 0.612,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "rustWord": {
+          "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+          "bytes": 377384,
+          "ms": 150.238197,
+          "cpu": 228.349,
+          "rss": 137084,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "kern": {
+          "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+          "bytes": 3334,
+          "ms": 0.656945,
+          "cpu": 0.567,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "direct": {
+          "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+          "bytes": 2940,
+          "ms": 0.616841,
+          "cpu": 0.477,
+          "rss": 540,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        }
+      }
+    },
+    {
+      "block": 14,
+      "trials": {
+        "cWord": {
+          "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+          "bytes": 14512,
+          "ms": 55.662002,
+          "cpu": 54.906,
+          "rss": 110920,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "rustWord": {
+          "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+          "bytes": 377384,
+          "ms": 167.712076,
+          "cpu": 246.082,
+          "rss": 137068,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "direct": {
+          "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+          "bytes": 2940,
+          "ms": 0.798068,
+          "cpu": 0.613,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "kern": {
+          "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+          "bytes": 3334,
+          "ms": 0.689522,
+          "cpu": 0.568,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldDirect": {
+          "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+          "bytes": 3046,
+          "ms": 0.822314,
+          "cpu": 0.495,
+          "rss": 764,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldBuffer": {
+          "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+          "bytes": 3440,
+          "ms": 0.696742,
+          "cpu": 0.557,
+          "rss": 764,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        }
+      }
+    },
+    {
+      "block": 15,
+      "trials": {
+        "cWord": {
+          "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+          "bytes": 14512,
+          "ms": 54.193693,
+          "cpu": 53.254,
+          "rss": 111424,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldDirect": {
+          "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+          "bytes": 3046,
+          "ms": 0.755057,
+          "cpu": 0.581,
+          "rss": 764,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "rustWord": {
+          "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+          "bytes": 377384,
+          "ms": 146.545978,
+          "cpu": 222.503,
+          "rss": 137572,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "kern": {
+          "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+          "bytes": 3334,
+          "ms": 0.677019,
+          "cpu": 0.516,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldBuffer": {
+          "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+          "bytes": 3440,
+          "ms": 0.634637,
+          "cpu": 0.459,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "direct": {
+          "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+          "bytes": 2940,
+          "ms": 0.639319,
+          "cpu": 0.53,
+          "rss": 764,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        }
+      }
+    },
+    {
+      "block": 16,
+      "trials": {
+        "rustWord": {
+          "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+          "bytes": 377384,
+          "ms": 142.206311,
+          "cpu": 213.972,
+          "rss": 136592,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "direct": {
+          "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+          "bytes": 2940,
+          "ms": 0.678606,
+          "cpu": 0.528,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "cWord": {
+          "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+          "bytes": 14512,
+          "ms": 61.3548,
+          "cpu": 60.477,
+          "rss": 111264,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldBuffer": {
+          "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+          "bytes": 3440,
+          "ms": 0.902185,
+          "cpu": 0.719,
+          "rss": 552,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "kern": {
+          "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+          "bytes": 3334,
+          "ms": 0.654467,
+          "cpu": 0.539,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldDirect": {
+          "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+          "bytes": 3046,
+          "ms": 1.184533,
+          "cpu": 1.036,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        }
+      }
+    },
+    {
+      "block": 17,
+      "trials": {
+        "kern": {
+          "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+          "bytes": 3334,
+          "ms": 0.916058,
+          "cpu": 0.731,
+          "rss": 764,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldBuffer": {
+          "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+          "bytes": 3440,
+          "ms": 0.706439,
+          "cpu": 0.602,
+          "rss": 764,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "cWord": {
+          "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+          "bytes": 14512,
+          "ms": 51.5133,
+          "cpu": 50.833,
+          "rss": 110716,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "direct": {
+          "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+          "bytes": 2940,
+          "ms": 0.700169,
+          "cpu": 0.637,
+          "rss": 548,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldDirect": {
+          "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+          "bytes": 3046,
+          "ms": 0.585277,
+          "cpu": 0.508,
+          "rss": 752,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "rustWord": {
+          "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+          "bytes": 377384,
+          "ms": 140.655691,
+          "cpu": 212.824,
+          "rss": 137536,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        }
+      }
+    },
+    {
+      "block": 18,
+      "trials": {
+        "cWord": {
+          "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+          "bytes": 14512,
+          "ms": 53.012158,
+          "cpu": 52.637,
+          "rss": 110952,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldDirect": {
+          "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+          "bytes": 3046,
+          "ms": 0.813501,
+          "cpu": 0.668,
+          "rss": 764,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "kern": {
+          "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+          "bytes": 3334,
+          "ms": 0.538257,
+          "cpu": 0.448,
+          "rss": 756,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "rustWord": {
+          "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+          "bytes": 377384,
+          "ms": 153.798279,
+          "cpu": 233.87,
+          "rss": 137372,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldBuffer": {
+          "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+          "bytes": 3440,
+          "ms": 0.577419,
+          "cpu": 0.472,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "direct": {
+          "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+          "bytes": 2940,
+          "ms": 0.885378,
+          "cpu": 0.672,
+          "rss": 764,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        }
+      }
+    },
+    {
+      "block": 19,
+      "trials": {
+        "oldBuffer": {
+          "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+          "bytes": 3440,
+          "ms": 0.666303,
+          "cpu": 0.515,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldDirect": {
+          "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+          "bytes": 3046,
+          "ms": 0.769356,
+          "cpu": 0.592,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "rustWord": {
+          "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+          "bytes": 377384,
+          "ms": 149.602325,
+          "cpu": 226.799,
+          "rss": 136744,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "kern": {
+          "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+          "bytes": 3334,
+          "ms": 0.642233,
+          "cpu": 0.543,
+          "rss": 552,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "direct": {
+          "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+          "bytes": 2940,
+          "ms": 0.759412,
+          "cpu": 0.585,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "cWord": {
+          "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+          "bytes": 14512,
+          "ms": 53.250357,
+          "cpu": 52.533,
+          "rss": 111380,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        }
+      }
+    },
+    {
+      "block": 20,
+      "trials": {
+        "kern": {
+          "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+          "bytes": 3334,
+          "ms": 0.706845,
+          "cpu": 0.562,
+          "rss": 752,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldDirect": {
+          "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+          "bytes": 3046,
+          "ms": 0.760786,
+          "cpu": 0.538,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldBuffer": {
+          "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+          "bytes": 3440,
+          "ms": 0.980448,
+          "cpu": 0.691,
+          "rss": 764,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "direct": {
+          "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+          "bytes": 2940,
+          "ms": 0.765621,
+          "cpu": 0.603,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "cWord": {
+          "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+          "bytes": 14512,
+          "ms": 49.985542,
+          "cpu": 49.272,
+          "rss": 110744,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "rustWord": {
+          "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+          "bytes": 377384,
+          "ms": 145.08718,
+          "cpu": 221.843,
+          "rss": 136864,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        }
+      }
+    },
+    {
+      "block": 21,
+      "trials": {
+        "cWord": {
+          "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+          "bytes": 14512,
+          "ms": 57.371539,
+          "cpu": 56.715,
+          "rss": 111116,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "kern": {
+          "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+          "bytes": 3334,
+          "ms": 0.754822,
+          "cpu": 0.554,
+          "rss": 764,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "direct": {
+          "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+          "bytes": 2940,
+          "ms": 0.595559,
+          "cpu": 0.488,
+          "rss": 764,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldBuffer": {
+          "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+          "bytes": 3440,
+          "ms": 0.615465,
+          "cpu": 0.528,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldDirect": {
+          "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+          "bytes": 3046,
+          "ms": 0.753797,
+          "cpu": 0.648,
+          "rss": 760,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "rustWord": {
+          "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+          "bytes": 377384,
+          "ms": 147.060475,
+          "cpu": 224.344,
+          "rss": 137708,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        }
+      }
+    },
+    {
+      "block": 22,
+      "trials": {
+        "oldBuffer": {
+          "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+          "bytes": 3440,
+          "ms": 0.609798,
+          "cpu": 0.488,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "cWord": {
+          "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+          "bytes": 14512,
+          "ms": 62.606595,
+          "cpu": 61.726,
+          "rss": 110952,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "rustWord": {
+          "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+          "bytes": 377384,
+          "ms": 156.286328,
+          "cpu": 233.37,
+          "rss": 136536,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldDirect": {
+          "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+          "bytes": 3046,
+          "ms": 0.647761,
+          "cpu": 0.496,
+          "rss": 752,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "kern": {
+          "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+          "bytes": 3334,
+          "ms": 0.829478,
+          "cpu": 0.722,
+          "rss": 764,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "direct": {
+          "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+          "bytes": 2940,
+          "ms": 0.569269,
+          "cpu": 0.508,
+          "rss": 764,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        }
+      }
+    },
+    {
+      "block": 23,
+      "trials": {
+        "direct": {
+          "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+          "bytes": 2940,
+          "ms": 0.665577,
+          "cpu": 0.524,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "cWord": {
+          "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+          "bytes": 14512,
+          "ms": 53.247848,
+          "cpu": 52.687,
+          "rss": 110944,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldBuffer": {
+          "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+          "bytes": 3440,
+          "ms": 0.821403,
+          "cpu": 0.543,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldDirect": {
+          "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+          "bytes": 3046,
+          "ms": 0.708668,
+          "cpu": 0.53,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "kern": {
+          "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+          "bytes": 3334,
+          "ms": 0.754827,
+          "cpu": 0.617,
+          "rss": 756,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "rustWord": {
+          "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+          "bytes": 377384,
+          "ms": 163.235526,
+          "cpu": 247.411,
+          "rss": 137320,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        }
+      }
+    },
+    {
+      "block": 24,
+      "trials": {
+        "kern": {
+          "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+          "bytes": 3334,
+          "ms": 0.55938,
+          "cpu": 0.479,
+          "rss": 548,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "direct": {
+          "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+          "bytes": 2940,
+          "ms": 0.790022,
+          "cpu": 0.516,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "cWord": {
+          "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+          "bytes": 14512,
+          "ms": 53.746141,
+          "cpu": 53.201,
+          "rss": 111248,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldBuffer": {
+          "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+          "bytes": 3440,
+          "ms": 0.884054,
+          "cpu": 0.6,
+          "rss": 764,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldDirect": {
+          "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+          "bytes": 3046,
+          "ms": 0.820654,
+          "cpu": 0.709,
+          "rss": 764,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "rustWord": {
+          "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+          "bytes": 377384,
+          "ms": 148.486206,
+          "cpu": 228.455,
+          "rss": 139836,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        }
+      }
+    },
+    {
+      "block": 25,
+      "trials": {
+        "direct": {
+          "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+          "bytes": 2940,
+          "ms": 0.592345,
+          "cpu": 0.519,
+          "rss": 760,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "rustWord": {
+          "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+          "bytes": 377384,
+          "ms": 151.423202,
+          "cpu": 228.037,
+          "rss": 137188,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "cWord": {
+          "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+          "bytes": 14512,
+          "ms": 54.253753,
+          "cpu": 53.643,
+          "rss": 111060,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldBuffer": {
+          "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+          "bytes": 3440,
+          "ms": 0.702153,
+          "cpu": 0.542,
+          "rss": 764,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "kern": {
+          "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+          "bytes": 3334,
+          "ms": 0.67102,
+          "cpu": 0.519,
+          "rss": 752,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldDirect": {
+          "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+          "bytes": 3046,
+          "ms": 0.915162,
+          "cpu": 0.757,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        }
+      }
+    },
+    {
+      "block": 26,
+      "trials": {
+        "oldBuffer": {
+          "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+          "bytes": 3440,
+          "ms": 0.698813,
+          "cpu": 0.553,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "cWord": {
+          "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+          "bytes": 14512,
+          "ms": 53.140602,
+          "cpu": 52.245,
+          "rss": 110876,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldDirect": {
+          "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+          "bytes": 3046,
+          "ms": 0.92539,
+          "cpu": 0.673,
+          "rss": 544,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "kern": {
+          "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+          "bytes": 3334,
+          "ms": 0.949735,
+          "cpu": 0.76,
+          "rss": 764,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "direct": {
+          "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+          "bytes": 2940,
+          "ms": 0.823456,
+          "cpu": 0.672,
+          "rss": 764,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "rustWord": {
+          "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+          "bytes": 377384,
+          "ms": 145.327066,
+          "cpu": 220.929,
+          "rss": 137744,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        }
+      }
+    },
+    {
+      "block": 27,
+      "trials": {
+        "rustWord": {
+          "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+          "bytes": 377384,
+          "ms": 147.730054,
+          "cpu": 228.277,
+          "rss": 137584,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "cWord": {
+          "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+          "bytes": 14512,
+          "ms": 56.376433,
+          "cpu": 55.657,
+          "rss": 111232,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldBuffer": {
+          "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+          "bytes": 3440,
+          "ms": 0.662282,
+          "cpu": 0.534,
+          "rss": 760,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "kern": {
+          "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+          "bytes": 3334,
+          "ms": 0.748806,
+          "cpu": 0.583,
+          "rss": 760,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldDirect": {
+          "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+          "bytes": 3046,
+          "ms": 0.651184,
+          "cpu": 0.497,
+          "rss": 544,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "direct": {
+          "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+          "bytes": 2940,
+          "ms": 0.651099,
+          "cpu": 0.483,
+          "rss": 764,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        }
+      }
+    },
+    {
+      "block": 28,
+      "trials": {
+        "kern": {
+          "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+          "bytes": 3334,
+          "ms": 0.625595,
+          "cpu": 0.477,
+          "rss": 544,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldBuffer": {
+          "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+          "bytes": 3440,
+          "ms": 0.864195,
+          "cpu": 0.582,
+          "rss": 548,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldDirect": {
+          "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+          "bytes": 3046,
+          "ms": 0.771031,
+          "cpu": 0.608,
+          "rss": 540,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "direct": {
+          "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+          "bytes": 2940,
+          "ms": 0.777265,
+          "cpu": 0.599,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "cWord": {
+          "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+          "bytes": 14512,
+          "ms": 55.574562,
+          "cpu": 54.948,
+          "rss": 111380,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "rustWord": {
+          "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+          "bytes": 377384,
+          "ms": 171.900396,
+          "cpu": 257.84,
+          "rss": 138000,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        }
+      }
+    },
+    {
+      "block": 29,
+      "trials": {
+        "kern": {
+          "binary": "645c64f6545f00fd2e298a633f539f252d0a4aa65a4dd5c0dc0c70edbebf067d",
+          "bytes": 3334,
+          "ms": 0.855573,
+          "cpu": 0.67,
+          "rss": 544,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "cWord": {
+          "binary": "1e6d8200308cd20b09bf86fd97721c036c975098b025a7cf70f4ee597eadbf16",
+          "bytes": 14512,
+          "ms": 54.998218,
+          "cpu": 54.299,
+          "rss": 110968,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "rustWord": {
+          "binary": "ec54a5f12ca773873d4a5b6b3625fca6ca05df09ec33cc24e2ab8eda626de212",
+          "bytes": 377384,
+          "ms": 145.987904,
+          "cpu": 224.489,
+          "rss": 137112,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "direct": {
+          "binary": "b628c3c42ae55ced1553091fb66c7ff21b01db29e573b56808e4145094ed2069",
+          "bytes": 2940,
+          "ms": 0.75787,
+          "cpu": 0.658,
+          "rss": 520,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldBuffer": {
+          "binary": "74d64d60e86d052be4bf5304ba8a57d2b7d8c6116217068fe44ca4f3a7e9cd6b",
+          "bytes": 3440,
+          "ms": 0.765787,
+          "cpu": 0.623,
+          "rss": 548,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        },
+        "oldDirect": {
+          "binary": "86200d2dab2c72c7b6a31a15f009ee6629826172c2e854a6f56102feb93ecb72",
+          "bytes": 3046,
+          "ms": 0.709241,
+          "cpu": 0.504,
+          "rss": 764,
+          "output": {
+            "input.txt": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+            "levenshtein-words.txt": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+          }
+        }
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "block": -2,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "oldDirect": {
+          "ms": 8.581849,
+          "cpu": 5.944,
+          "rss": 556,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "cWord": {
+          "ms": 2.818646,
+          "cpu": 2.712,
+          "rss": 1752,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 3.927349,
+          "cpu": 3.812,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rustWord": {
+          "ms": 4.918226,
+          "cpu": 3.892,
+          "rss": 2312,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldBuffer": {
+          "ms": 4.379289,
+          "cpu": 4.282,
+          "rss": 544,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "direct": {
+          "ms": 8.727048,
+          "cpu": 6.265,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": -2,
+      "file": "input.txt",
+      "trials": {
+        "kern": {
+          "ms": 16.111117,
+          "cpu": 15.838,
+          "rss": 764,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "direct": {
+          "ms": 25.341011,
+          "cpu": 19.021,
+          "rss": 544,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "cWord": {
+          "ms": 11.550587,
+          "cpu": 11.38,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldDirect": {
+          "ms": 29.50916,
+          "cpu": 22.61,
+          "rss": 556,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rustWord": {
+          "ms": 17.846933,
+          "cpu": 14.649,
+          "rss": 2352,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldBuffer": {
+          "ms": 18.726876,
+          "cpu": 18.488,
+          "rss": 548,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": -1,
+      "file": "input.txt",
+      "trials": {
+        "oldDirect": {
+          "ms": 29.275823,
+          "cpu": 22.512,
+          "rss": 764,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldBuffer": {
+          "ms": 18.105403,
+          "cpu": 17.885,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 15.982715,
+          "cpu": 15.767,
+          "rss": 764,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "cWord": {
+          "ms": 11.575275,
+          "cpu": 11.373,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "direct": {
+          "ms": 24.691301,
+          "cpu": 18.553,
+          "rss": 764,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rustWord": {
+          "ms": 19.115887,
+          "cpu": 14.735,
+          "rss": 2132,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": -1,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "rustWord": {
+          "ms": 4.973231,
+          "cpu": 4.007,
+          "rss": 2112,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 4.038727,
+          "cpu": 3.912,
+          "rss": 764,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "direct": {
+          "ms": 7.913238,
+          "cpu": 5.631,
+          "rss": 548,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldBuffer": {
+          "ms": 4.918365,
+          "cpu": 4.812,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "cWord": {
+          "ms": 3.292368,
+          "cpu": 3.178,
+          "rss": 1748,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldDirect": {
+          "ms": 9.046538,
+          "cpu": 6.445,
+          "rss": 764,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 0,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "oldBuffer": {
+          "ms": 4.723756,
+          "cpu": 4.601,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 4.58165,
+          "cpu": 4.443,
+          "rss": 764,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rustWord": {
+          "ms": 6.427931,
+          "cpu": 4.485,
+          "rss": 2116,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldDirect": {
+          "ms": 9.584365,
+          "cpu": 6.702,
+          "rss": 764,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "cWord": {
+          "ms": 3.177633,
+          "cpu": 3.067,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "direct": {
+          "ms": 8.46797,
+          "cpu": 5.747,
+          "rss": 764,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 0,
+      "file": "input.txt",
+      "trials": {
+        "kern": {
+          "ms": 15.285991,
+          "cpu": 15.087,
+          "rss": 556,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldDirect": {
+          "ms": 29.200391,
+          "cpu": 22.508,
+          "rss": 556,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldBuffer": {
+          "ms": 18.412213,
+          "cpu": 18.169,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "direct": {
+          "ms": 24.847812,
+          "cpu": 18.598,
+          "rss": 764,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rustWord": {
+          "ms": 17.622567,
+          "cpu": 14.201,
+          "rss": 2336,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "cWord": {
+          "ms": 11.166411,
+          "cpu": 10.947,
+          "rss": 1880,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 1,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "cWord": {
+          "ms": 2.874942,
+          "cpu": 2.766,
+          "rss": 1748,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 4.156942,
+          "cpu": 4.026,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "direct": {
+          "ms": 8.748521,
+          "cpu": 5.837,
+          "rss": 764,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rustWord": {
+          "ms": 6.75303,
+          "cpu": 4.632,
+          "rss": 2084,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldBuffer": {
+          "ms": 4.780139,
+          "cpu": 4.624,
+          "rss": 552,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldDirect": {
+          "ms": 9.723363,
+          "cpu": 6.713,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 1,
+      "file": "input.txt",
+      "trials": {
+        "rustWord": {
+          "ms": 19.364313,
+          "cpu": 14.994,
+          "rss": 2336,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 15.261695,
+          "cpu": 15.036,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldDirect": {
+          "ms": 30.170498,
+          "cpu": 22.823,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "direct": {
+          "ms": 25.499075,
+          "cpu": 19.043,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "cWord": {
+          "ms": 11.589861,
+          "cpu": 11.392,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldBuffer": {
+          "ms": 19.273879,
+          "cpu": 19.04,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 2,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "cWord": {
+          "ms": 3.185154,
+          "cpu": 3.085,
+          "rss": 1880,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldDirect": {
+          "ms": 9.271787,
+          "cpu": 6.582,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "direct": {
+          "ms": 8.190658,
+          "cpu": 5.762,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rustWord": {
+          "ms": 6.52035,
+          "cpu": 4.667,
+          "rss": 2088,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 4.285313,
+          "cpu": 4.138,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldBuffer": {
+          "ms": 4.660978,
+          "cpu": 4.521,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 2,
+      "file": "input.txt",
+      "trials": {
+        "cWord": {
+          "ms": 11.188934,
+          "cpu": 11.006,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldDirect": {
+          "ms": 30.062497,
+          "cpu": 23.276,
+          "rss": 548,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 15.97454,
+          "cpu": 15.726,
+          "rss": 764,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rustWord": {
+          "ms": 19.034669,
+          "cpu": 14.725,
+          "rss": 2336,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldBuffer": {
+          "ms": 18.663821,
+          "cpu": 18.427,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "direct": {
+          "ms": 26.609565,
+          "cpu": 19.566,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 3,
+      "file": "input.txt",
+      "trials": {
+        "kern": {
+          "ms": 15.479872,
+          "cpu": 15.327,
+          "rss": 548,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rustWord": {
+          "ms": 18.77135,
+          "cpu": 14.501,
+          "rss": 2292,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldDirect": {
+          "ms": 30.307411,
+          "cpu": 23.332,
+          "rss": 556,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "direct": {
+          "ms": 25.550597,
+          "cpu": 19.112,
+          "rss": 760,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "cWord": {
+          "ms": 11.552756,
+          "cpu": 11.325,
+          "rss": 1880,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldBuffer": {
+          "ms": 18.409457,
+          "cpu": 18.116,
+          "rss": 552,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 3,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "kern": {
+          "ms": 4.518426,
+          "cpu": 4.393,
+          "rss": 764,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "cWord": {
+          "ms": 3.008383,
+          "cpu": 2.893,
+          "rss": 1748,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "direct": {
+          "ms": 8.5732,
+          "cpu": 5.675,
+          "rss": 556,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rustWord": {
+          "ms": 5.745411,
+          "cpu": 4.254,
+          "rss": 2312,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldDirect": {
+          "ms": 10.132576,
+          "cpu": 7.072,
+          "rss": 760,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldBuffer": {
+          "ms": 5.510545,
+          "cpu": 5.364,
+          "rss": 756,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 4,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "direct": {
+          "ms": 9.031334,
+          "cpu": 6.088,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 4.298262,
+          "cpu": 4.107,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rustWord": {
+          "ms": 6.065877,
+          "cpu": 4.329,
+          "rss": 2120,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldDirect": {
+          "ms": 9.839169,
+          "cpu": 6.919,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldBuffer": {
+          "ms": 5.492518,
+          "cpu": 5.349,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "cWord": {
+          "ms": 3.226441,
+          "cpu": 3.122,
+          "rss": 1880,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 4,
+      "file": "input.txt",
+      "trials": {
+        "kern": {
+          "ms": 15.089151,
+          "cpu": 14.843,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldDirect": {
+          "ms": 28.680511,
+          "cpu": 22.109,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rustWord": {
+          "ms": 18.982021,
+          "cpu": 14.63,
+          "rss": 2132,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "cWord": {
+          "ms": 10.877435,
+          "cpu": 10.704,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "direct": {
+          "ms": 25.980502,
+          "cpu": 19.338,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldBuffer": {
+          "ms": 18.008574,
+          "cpu": 17.749,
+          "rss": 760,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 5,
+      "file": "input.txt",
+      "trials": {
+        "direct": {
+          "ms": 25.138357,
+          "cpu": 18.699,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldDirect": {
+          "ms": 28.578616,
+          "cpu": 22.03,
+          "rss": 544,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "cWord": {
+          "ms": 11.949402,
+          "cpu": 11.756,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldBuffer": {
+          "ms": 17.92805,
+          "cpu": 17.686,
+          "rss": 764,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 15.674174,
+          "cpu": 15.439,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rustWord": {
+          "ms": 18.249258,
+          "cpu": 14.191,
+          "rss": 2152,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 5,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "oldBuffer": {
+          "ms": 4.539484,
+          "cpu": 4.408,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "direct": {
+          "ms": 11.144796,
+          "cpu": 7.566,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 4.581325,
+          "cpu": 4.466,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "cWord": {
+          "ms": 3.067766,
+          "cpu": 2.925,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldDirect": {
+          "ms": 8.771782,
+          "cpu": 6.081,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rustWord": {
+          "ms": 5.672777,
+          "cpu": 4.376,
+          "rss": 2152,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 6,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "kern": {
+          "ms": 3.970561,
+          "cpu": 3.842,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldDirect": {
+          "ms": 8.787404,
+          "cpu": 6.26,
+          "rss": 764,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldBuffer": {
+          "ms": 4.996133,
+          "cpu": 4.846,
+          "rss": 552,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "cWord": {
+          "ms": 3.010572,
+          "cpu": 2.875,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "direct": {
+          "ms": 7.909254,
+          "cpu": 5.538,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rustWord": {
+          "ms": 6.58512,
+          "cpu": 4.549,
+          "rss": 2092,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 6,
+      "file": "input.txt",
+      "trials": {
+        "rustWord": {
+          "ms": 17.486058,
+          "cpu": 14.049,
+          "rss": 2136,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldDirect": {
+          "ms": 32.018125,
+          "cpu": 24.665,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldBuffer": {
+          "ms": 17.876351,
+          "cpu": 17.604,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 15.787513,
+          "cpu": 15.588,
+          "rss": 556,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "direct": {
+          "ms": 24.920923,
+          "cpu": 18.786,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "cWord": {
+          "ms": 11.245081,
+          "cpu": 11.04,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 7,
+      "file": "input.txt",
+      "trials": {
+        "rustWord": {
+          "ms": 17.090265,
+          "cpu": 13.794,
+          "rss": 2316,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldDirect": {
+          "ms": 29.67484,
+          "cpu": 22.833,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldBuffer": {
+          "ms": 18.458318,
+          "cpu": 18.249,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 15.386808,
+          "cpu": 15.164,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "direct": {
+          "ms": 23.914838,
+          "cpu": 18.102,
+          "rss": 756,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "cWord": {
+          "ms": 11.370985,
+          "cpu": 11.211,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 7,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "kern": {
+          "ms": 3.963624,
+          "cpu": 3.834,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "direct": {
+          "ms": 8.702776,
+          "cpu": 5.988,
+          "rss": 760,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "cWord": {
+          "ms": 3.036256,
+          "cpu": 2.902,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldDirect": {
+          "ms": 8.67158,
+          "cpu": 6.163,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldBuffer": {
+          "ms": 4.638693,
+          "cpu": 4.49,
+          "rss": 556,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rustWord": {
+          "ms": 7.668215,
+          "cpu": 5.178,
+          "rss": 2312,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 8,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "kern": {
+          "ms": 4.333432,
+          "cpu": 4.22,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "cWord": {
+          "ms": 2.860142,
+          "cpu": 2.747,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldBuffer": {
+          "ms": 4.553003,
+          "cpu": 4.422,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldDirect": {
+          "ms": 9.300038,
+          "cpu": 6.483,
+          "rss": 548,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rustWord": {
+          "ms": 6.802869,
+          "cpu": 4.615,
+          "rss": 2116,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "direct": {
+          "ms": 8.375524,
+          "cpu": 5.699,
+          "rss": 764,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 8,
+      "file": "input.txt",
+      "trials": {
+        "rustWord": {
+          "ms": 17.257135,
+          "cpu": 13.961,
+          "rss": 2292,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldBuffer": {
+          "ms": 18.8408,
+          "cpu": 18.56,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "direct": {
+          "ms": 25.051866,
+          "cpu": 18.724,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 15.585215,
+          "cpu": 15.384,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldDirect": {
+          "ms": 29.177673,
+          "cpu": 22.528,
+          "rss": 760,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "cWord": {
+          "ms": 11.759834,
+          "cpu": 11.556,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 9,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "kern": {
+          "ms": 4.160596,
+          "cpu": 4.029,
+          "rss": 756,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldBuffer": {
+          "ms": 19.063292,
+          "cpu": 4.657,
+          "rss": 760,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldDirect": {
+          "ms": 10.777444,
+          "cpu": 7.252,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rustWord": {
+          "ms": 5.098287,
+          "cpu": 4.29,
+          "rss": 2148,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "direct": {
+          "ms": 8.837008,
+          "cpu": 5.919,
+          "rss": 764,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "cWord": {
+          "ms": 3.007593,
+          "cpu": 2.894,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 9,
+      "file": "input.txt",
+      "trials": {
+        "rustWord": {
+          "ms": 17.506591,
+          "cpu": 14.092,
+          "rss": 2112,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldDirect": {
+          "ms": 29.564265,
+          "cpu": 22.752,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldBuffer": {
+          "ms": 18.318223,
+          "cpu": 18.048,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "cWord": {
+          "ms": 11.56405,
+          "cpu": 11.414,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "direct": {
+          "ms": 24.495036,
+          "cpu": 18.426,
+          "rss": 764,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 15.502088,
+          "cpu": 15.268,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 10,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "rustWord": {
+          "ms": 6.497195,
+          "cpu": 4.492,
+          "rss": 2312,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "cWord": {
+          "ms": 2.872449,
+          "cpu": 2.768,
+          "rss": 1812,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldDirect": {
+          "ms": 10.315945,
+          "cpu": 7.013,
+          "rss": 548,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "direct": {
+          "ms": 9.039282,
+          "cpu": 6.402,
+          "rss": 552,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 7.457695,
+          "cpu": 5.227,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldBuffer": {
+          "ms": 5.014584,
+          "cpu": 4.825,
+          "rss": 556,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 10,
+      "file": "input.txt",
+      "trials": {
+        "kern": {
+          "ms": 17.749789,
+          "cpu": 17.473,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "direct": {
+          "ms": 25.891778,
+          "cpu": 19.151,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldBuffer": {
+          "ms": 18.155624,
+          "cpu": 17.941,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rustWord": {
+          "ms": 19.721647,
+          "cpu": 15.512,
+          "rss": 2100,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "cWord": {
+          "ms": 11.285269,
+          "cpu": 11.066,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldDirect": {
+          "ms": 29.144844,
+          "cpu": 22.484,
+          "rss": 552,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 11,
+      "file": "input.txt",
+      "trials": {
+        "kern": {
+          "ms": 16.005819,
+          "cpu": 15.806,
+          "rss": 548,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "cWord": {
+          "ms": 11.025563,
+          "cpu": 10.863,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rustWord": {
+          "ms": 17.247022,
+          "cpu": 13.754,
+          "rss": 2128,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldDirect": {
+          "ms": 29.395123,
+          "cpu": 22.77,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldBuffer": {
+          "ms": 17.996699,
+          "cpu": 17.804,
+          "rss": 544,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "direct": {
+          "ms": 25.312265,
+          "cpu": 18.955,
+          "rss": 544,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 11,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "kern": {
+          "ms": 4.185211,
+          "cpu": 4.023,
+          "rss": 756,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rustWord": {
+          "ms": 6.545797,
+          "cpu": 4.545,
+          "rss": 2100,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "cWord": {
+          "ms": 2.813036,
+          "cpu": 2.728,
+          "rss": 1880,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldBuffer": {
+          "ms": 4.385223,
+          "cpu": 4.262,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldDirect": {
+          "ms": 10.505651,
+          "cpu": 7.435,
+          "rss": 756,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "direct": {
+          "ms": 8.36877,
+          "cpu": 5.88,
+          "rss": 764,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 12,
+      "file": "input.txt",
+      "trials": {
+        "oldBuffer": {
+          "ms": 18.211342,
+          "cpu": 17.954,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 15.555621,
+          "cpu": 15.375,
+          "rss": 764,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldDirect": {
+          "ms": 29.109485,
+          "cpu": 22.409,
+          "rss": 556,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rustWord": {
+          "ms": 17.58226,
+          "cpu": 14.508,
+          "rss": 2124,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "direct": {
+          "ms": 24.605174,
+          "cpu": 18.45,
+          "rss": 544,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "cWord": {
+          "ms": 11.467139,
+          "cpu": 11.272,
+          "rss": 1880,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 12,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "oldDirect": {
+          "ms": 8.9801,
+          "cpu": 6.272,
+          "rss": 760,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "cWord": {
+          "ms": 3.734524,
+          "cpu": 3.605,
+          "rss": 1880,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldBuffer": {
+          "ms": 5.302321,
+          "cpu": 5.121,
+          "rss": 544,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "direct": {
+          "ms": 8.187419,
+          "cpu": 5.833,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 4.156804,
+          "cpu": 4.009,
+          "rss": 756,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rustWord": {
+          "ms": 6.622836,
+          "cpu": 4.511,
+          "rss": 2296,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 13,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "cWord": {
+          "ms": 2.894755,
+          "cpu": 2.758,
+          "rss": 1748,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rustWord": {
+          "ms": 4.714519,
+          "cpu": 3.788,
+          "rss": 2128,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 4.116842,
+          "cpu": 3.975,
+          "rss": 548,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldDirect": {
+          "ms": 9.452905,
+          "cpu": 6.528,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "direct": {
+          "ms": 8.926373,
+          "cpu": 6.132,
+          "rss": 552,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldBuffer": {
+          "ms": 4.807394,
+          "cpu": 4.709,
+          "rss": 552,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 13,
+      "file": "input.txt",
+      "trials": {
+        "cWord": {
+          "ms": 11.39735,
+          "cpu": 11.208,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 15.518583,
+          "cpu": 15.278,
+          "rss": 760,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldBuffer": {
+          "ms": 18.063812,
+          "cpu": 17.806,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "direct": {
+          "ms": 24.923338,
+          "cpu": 18.494,
+          "rss": 548,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rustWord": {
+          "ms": 18.515785,
+          "cpu": 14.517,
+          "rss": 2272,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldDirect": {
+          "ms": 29.917707,
+          "cpu": 23.083,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 14,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "direct": {
+          "ms": 8.468185,
+          "cpu": 5.991,
+          "rss": 548,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldBuffer": {
+          "ms": 5.090503,
+          "cpu": 4.947,
+          "rss": 556,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 6.049306,
+          "cpu": 4.12,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldDirect": {
+          "ms": 9.795556,
+          "cpu": 6.733,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "cWord": {
+          "ms": 3.217866,
+          "cpu": 3.088,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rustWord": {
+          "ms": 5.85866,
+          "cpu": 4.383,
+          "rss": 2124,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 14,
+      "file": "input.txt",
+      "trials": {
+        "oldBuffer": {
+          "ms": 18.09879,
+          "cpu": 17.803,
+          "rss": 764,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldDirect": {
+          "ms": 29.190243,
+          "cpu": 22.238,
+          "rss": 552,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rustWord": {
+          "ms": 18.168885,
+          "cpu": 14.603,
+          "rss": 2328,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "direct": {
+          "ms": 25.861634,
+          "cpu": 19.321,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 15.012485,
+          "cpu": 14.806,
+          "rss": 544,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "cWord": {
+          "ms": 11.19947,
+          "cpu": 11.011,
+          "rss": 1812,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 15,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "cWord": {
+          "ms": 2.830638,
+          "cpu": 2.734,
+          "rss": 1880,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldBuffer": {
+          "ms": 4.539373,
+          "cpu": 4.411,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "direct": {
+          "ms": 8.780254,
+          "cpu": 6.043,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 4.165071,
+          "cpu": 4.065,
+          "rss": 756,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldDirect": {
+          "ms": 8.639831,
+          "cpu": 6.3,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rustWord": {
+          "ms": 6.687887,
+          "cpu": 4.714,
+          "rss": 2100,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 15,
+      "file": "input.txt",
+      "trials": {
+        "oldDirect": {
+          "ms": 30.829205,
+          "cpu": 23.414,
+          "rss": 760,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "cWord": {
+          "ms": 12.43314,
+          "cpu": 12.219,
+          "rss": 1880,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldBuffer": {
+          "ms": 18.934797,
+          "cpu": 18.695,
+          "rss": 764,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 15.987271,
+          "cpu": 15.77,
+          "rss": 764,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "direct": {
+          "ms": 23.952849,
+          "cpu": 18.122,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rustWord": {
+          "ms": 21.836067,
+          "cpu": 17.092,
+          "rss": 2316,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 16,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "rustWord": {
+          "ms": 6.43703,
+          "cpu": 4.851,
+          "rss": 2064,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 4.523806,
+          "cpu": 4.419,
+          "rss": 764,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldBuffer": {
+          "ms": 4.790033,
+          "cpu": 4.669,
+          "rss": 548,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "direct": {
+          "ms": 9.633674,
+          "cpu": 5.945,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "cWord": {
+          "ms": 2.980142,
+          "cpu": 2.845,
+          "rss": 1880,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldDirect": {
+          "ms": 9.525414,
+          "cpu": 6.563,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 16,
+      "file": "input.txt",
+      "trials": {
+        "kern": {
+          "ms": 15.724604,
+          "cpu": 15.492,
+          "rss": 552,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldBuffer": {
+          "ms": 18.122388,
+          "cpu": 17.904,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "direct": {
+          "ms": 25.061629,
+          "cpu": 18.698,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rustWord": {
+          "ms": 17.600848,
+          "cpu": 14.262,
+          "rss": 2064,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "cWord": {
+          "ms": 11.057065,
+          "cpu": 10.884,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldDirect": {
+          "ms": 29.925027,
+          "cpu": 22.83,
+          "rss": 756,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 17,
+      "file": "input.txt",
+      "trials": {
+        "direct": {
+          "ms": 25.78899,
+          "cpu": 19.125,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldBuffer": {
+          "ms": 18.108279,
+          "cpu": 17.838,
+          "rss": 764,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "cWord": {
+          "ms": 11.57522,
+          "cpu": 11.4,
+          "rss": 1880,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 15.328908,
+          "cpu": 15.108,
+          "rss": 556,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldDirect": {
+          "ms": 29.096391,
+          "cpu": 22.421,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rustWord": {
+          "ms": 17.852371,
+          "cpu": 14.518,
+          "rss": 2120,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 17,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "direct": {
+          "ms": 8.330872,
+          "cpu": 5.573,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "cWord": {
+          "ms": 2.844634,
+          "cpu": 2.749,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldBuffer": {
+          "ms": 4.670153,
+          "cpu": 4.518,
+          "rss": 756,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 4.611085,
+          "cpu": 4.466,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rustWord": {
+          "ms": 6.42886,
+          "cpu": 4.494,
+          "rss": 2132,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldDirect": {
+          "ms": 9.430508,
+          "cpu": 6.598,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 18,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "oldDirect": {
+          "ms": 9.890971,
+          "cpu": 6.806,
+          "rss": 756,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 4.321306,
+          "cpu": 4.198,
+          "rss": 556,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rustWord": {
+          "ms": 6.367179,
+          "cpu": 4.448,
+          "rss": 2092,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "direct": {
+          "ms": 8.366068,
+          "cpu": 5.721,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "cWord": {
+          "ms": 2.997828,
+          "cpu": 2.85,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldBuffer": {
+          "ms": 4.47725,
+          "cpu": 4.347,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 18,
+      "file": "input.txt",
+      "trials": {
+        "kern": {
+          "ms": 15.767413,
+          "cpu": 15.538,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldBuffer": {
+          "ms": 17.652979,
+          "cpu": 17.438,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rustWord": {
+          "ms": 17.364132,
+          "cpu": 14.084,
+          "rss": 2296,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldDirect": {
+          "ms": 29.268601,
+          "cpu": 22.443,
+          "rss": 756,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "cWord": {
+          "ms": 11.806433,
+          "cpu": 11.606,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "direct": {
+          "ms": 25.227043,
+          "cpu": 18.788,
+          "rss": 544,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 19,
+      "file": "input.txt",
+      "trials": {
+        "kern": {
+          "ms": 15.68567,
+          "cpu": 15.465,
+          "rss": 760,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rustWord": {
+          "ms": 17.371125,
+          "cpu": 14.009,
+          "rss": 2316,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "direct": {
+          "ms": 26.015664,
+          "cpu": 19.59,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "cWord": {
+          "ms": 11.349159,
+          "cpu": 11.171,
+          "rss": 1880,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldBuffer": {
+          "ms": 18.368293,
+          "cpu": 18.134,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldDirect": {
+          "ms": 29.648757,
+          "cpu": 22.557,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 19,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "kern": {
+          "ms": 4.460144,
+          "cpu": 4.323,
+          "rss": 544,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldBuffer": {
+          "ms": 4.897222,
+          "cpu": 4.773,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldDirect": {
+          "ms": 10.005449,
+          "cpu": 6.728,
+          "rss": 764,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "cWord": {
+          "ms": 3.079208,
+          "cpu": 2.942,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "direct": {
+          "ms": 10.090011,
+          "cpu": 6.501,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rustWord": {
+          "ms": 5.766184,
+          "cpu": 4.363,
+          "rss": 2060,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 20,
+      "file": "input.txt",
+      "trials": {
+        "kern": {
+          "ms": 15.568896,
+          "cpu": 15.311,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rustWord": {
+          "ms": 17.99769,
+          "cpu": 14.237,
+          "rss": 2108,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldDirect": {
+          "ms": 30.058057,
+          "cpu": 23.252,
+          "rss": 556,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldBuffer": {
+          "ms": 18.304704,
+          "cpu": 18.077,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "cWord": {
+          "ms": 11.609415,
+          "cpu": 11.421,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "direct": {
+          "ms": 26.254688,
+          "cpu": 19.329,
+          "rss": 756,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 20,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "direct": {
+          "ms": 9.121904,
+          "cpu": 6.147,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldDirect": {
+          "ms": 9.877123,
+          "cpu": 6.756,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "cWord": {
+          "ms": 3.112525,
+          "cpu": 2.973,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rustWord": {
+          "ms": 6.656619,
+          "cpu": 4.63,
+          "rss": 2104,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldBuffer": {
+          "ms": 4.790321,
+          "cpu": 4.659,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 4.076134,
+          "cpu": 3.943,
+          "rss": 556,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 21,
+      "file": "input.txt",
+      "trials": {
+        "oldDirect": {
+          "ms": 30.044603,
+          "cpu": 22.964,
+          "rss": 544,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldBuffer": {
+          "ms": 18.522867,
+          "cpu": 18.263,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "cWord": {
+          "ms": 11.684695,
+          "cpu": 11.497,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 15.248713,
+          "cpu": 15.022,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rustWord": {
+          "ms": 17.587227,
+          "cpu": 14.233,
+          "rss": 2316,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "direct": {
+          "ms": 25.630465,
+          "cpu": 19.122,
+          "rss": 764,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 21,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "direct": {
+          "ms": 8.421807,
+          "cpu": 5.822,
+          "rss": 548,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldBuffer": {
+          "ms": 4.605056,
+          "cpu": 4.475,
+          "rss": 548,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rustWord": {
+          "ms": 7.214109,
+          "cpu": 4.873,
+          "rss": 2128,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "cWord": {
+          "ms": 2.867093,
+          "cpu": 2.766,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldDirect": {
+          "ms": 9.02653,
+          "cpu": 6.34,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 4.34754,
+          "cpu": 4.251,
+          "rss": 760,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 22,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "cWord": {
+          "ms": 3.052938,
+          "cpu": 2.945,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 4.025698,
+          "cpu": 3.962,
+          "rss": 760,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldBuffer": {
+          "ms": 4.889434,
+          "cpu": 4.754,
+          "rss": 764,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldDirect": {
+          "ms": 10.249354,
+          "cpu": 6.962,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rustWord": {
+          "ms": 6.58129,
+          "cpu": 4.576,
+          "rss": 2296,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "direct": {
+          "ms": 8.693789,
+          "cpu": 5.757,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 22,
+      "file": "input.txt",
+      "trials": {
+        "oldBuffer": {
+          "ms": 18.254424,
+          "cpu": 17.977,
+          "rss": 760,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "direct": {
+          "ms": 25.452824,
+          "cpu": 19.088,
+          "rss": 552,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rustWord": {
+          "ms": 18.87187,
+          "cpu": 14.731,
+          "rss": 2100,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 16.335638,
+          "cpu": 16.09,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "cWord": {
+          "ms": 11.726496,
+          "cpu": 11.523,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldDirect": {
+          "ms": 29.09796,
+          "cpu": 22.436,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 23,
+      "file": "input.txt",
+      "trials": {
+        "cWord": {
+          "ms": 11.865628,
+          "cpu": 11.697,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "direct": {
+          "ms": 25.074195,
+          "cpu": 18.729,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 15.720335,
+          "cpu": 15.485,
+          "rss": 760,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rustWord": {
+          "ms": 17.968264,
+          "cpu": 14.428,
+          "rss": 2084,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldBuffer": {
+          "ms": 19.10884,
+          "cpu": 18.837,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldDirect": {
+          "ms": 32.733893,
+          "cpu": 24.49,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 23,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "rustWord": {
+          "ms": 6.493256,
+          "cpu": 4.827,
+          "rss": 2116,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 4.29109,
+          "cpu": 4.144,
+          "rss": 548,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldBuffer": {
+          "ms": 4.640365,
+          "cpu": 4.538,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "direct": {
+          "ms": 8.851712,
+          "cpu": 5.768,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "cWord": {
+          "ms": 3.195364,
+          "cpu": 3.06,
+          "rss": 1880,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldDirect": {
+          "ms": 8.649468,
+          "cpu": 6.216,
+          "rss": 764,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 24,
+      "file": "input.txt",
+      "trials": {
+        "cWord": {
+          "ms": 12.771868,
+          "cpu": 12.535,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "direct": {
+          "ms": 24.914431,
+          "cpu": 18.641,
+          "rss": 760,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 15.607779,
+          "cpu": 15.37,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldDirect": {
+          "ms": 28.805862,
+          "cpu": 22.218,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rustWord": {
+          "ms": 18.522909,
+          "cpu": 14.78,
+          "rss": 2084,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldBuffer": {
+          "ms": 21.89385,
+          "cpu": 21.58,
+          "rss": 760,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 24,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "kern": {
+          "ms": 4.508058,
+          "cpu": 4.395,
+          "rss": 544,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldBuffer": {
+          "ms": 4.823701,
+          "cpu": 4.715,
+          "rss": 556,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "cWord": {
+          "ms": 2.984057,
+          "cpu": 2.884,
+          "rss": 1796,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldDirect": {
+          "ms": 37.633747,
+          "cpu": 6.286,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rustWord": {
+          "ms": 6.183644,
+          "cpu": 4.601,
+          "rss": 2132,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "direct": {
+          "ms": 8.500566,
+          "cpu": 5.857,
+          "rss": 760,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 25,
+      "file": "input.txt",
+      "trials": {
+        "kern": {
+          "ms": 15.905143,
+          "cpu": 15.659,
+          "rss": 552,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldBuffer": {
+          "ms": 18.407292,
+          "cpu": 18.201,
+          "rss": 556,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "direct": {
+          "ms": 27.811071,
+          "cpu": 18.268,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldDirect": {
+          "ms": 28.394049,
+          "cpu": 21.769,
+          "rss": 552,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "cWord": {
+          "ms": 11.70477,
+          "cpu": 11.454,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rustWord": {
+          "ms": 16.555186,
+          "cpu": 13.711,
+          "rss": 2296,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 25,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "oldBuffer": {
+          "ms": 4.786945,
+          "cpu": 4.67,
+          "rss": 552,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldDirect": {
+          "ms": 10.439103,
+          "cpu": 7.3,
+          "rss": 556,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "direct": {
+          "ms": 10.071826,
+          "cpu": 6.569,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "cWord": {
+          "ms": 3.170346,
+          "cpu": 3.024,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 4.326665,
+          "cpu": 4.128,
+          "rss": 756,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rustWord": {
+          "ms": 6.596858,
+          "cpu": 4.647,
+          "rss": 2316,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 26,
+      "file": "input.txt",
+      "trials": {
+        "cWord": {
+          "ms": 11.47226,
+          "cpu": 11.289,
+          "rss": 1880,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldBuffer": {
+          "ms": 18.591255,
+          "cpu": 18.332,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldDirect": {
+          "ms": 29.417442,
+          "cpu": 22.401,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rustWord": {
+          "ms": 19.738765,
+          "cpu": 15.111,
+          "rss": 2344,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 15.559994,
+          "cpu": 15.353,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "direct": {
+          "ms": 24.024465,
+          "cpu": 18.465,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 26,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "oldBuffer": {
+          "ms": 4.826158,
+          "cpu": 4.661,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldDirect": {
+          "ms": 9.96733,
+          "cpu": 6.733,
+          "rss": 756,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rustWord": {
+          "ms": 6.703474,
+          "cpu": 4.615,
+          "rss": 2312,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "cWord": {
+          "ms": 2.844825,
+          "cpu": 2.755,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "direct": {
+          "ms": 8.127368,
+          "cpu": 5.54,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 4.278874,
+          "cpu": 4.174,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 27,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "rustWord": {
+          "ms": 6.4187,
+          "cpu": 4.5,
+          "rss": 2100,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldDirect": {
+          "ms": 9.169054,
+          "cpu": 6.57,
+          "rss": 760,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "direct": {
+          "ms": 8.738587,
+          "cpu": 5.932,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 4.228299,
+          "cpu": 4.106,
+          "rss": 544,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldBuffer": {
+          "ms": 4.719604,
+          "cpu": 4.54,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "cWord": {
+          "ms": 3.047745,
+          "cpu": 2.932,
+          "rss": 1812,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 27,
+      "file": "input.txt",
+      "trials": {
+        "kern": {
+          "ms": 15.116185,
+          "cpu": 14.921,
+          "rss": 764,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rustWord": {
+          "ms": 17.299801,
+          "cpu": 13.967,
+          "rss": 2316,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldBuffer": {
+          "ms": 18.214267,
+          "cpu": 17.999,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "direct": {
+          "ms": 25.140513,
+          "cpu": 18.689,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldDirect": {
+          "ms": 29.414873,
+          "cpu": 22.547,
+          "rss": 552,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "cWord": {
+          "ms": 12.230762,
+          "cpu": 12.014,
+          "rss": 1752,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 28,
+      "file": "input.txt",
+      "trials": {
+        "cWord": {
+          "ms": 11.214371,
+          "cpu": 11.031,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rustWord": {
+          "ms": 17.365022,
+          "cpu": 13.971,
+          "rss": 2080,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 15.99242,
+          "cpu": 15.765,
+          "rss": 756,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldBuffer": {
+          "ms": 17.991527,
+          "cpu": 17.749,
+          "rss": 552,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "direct": {
+          "ms": 25.014944,
+          "cpu": 18.81,
+          "rss": 556,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldDirect": {
+          "ms": 29.153338,
+          "cpu": 22.256,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 28,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "kern": {
+          "ms": 4.552813,
+          "cpu": 4.415,
+          "rss": 544,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldBuffer": {
+          "ms": 4.825588,
+          "cpu": 4.671,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "cWord": {
+          "ms": 3.132078,
+          "cpu": 2.981,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldDirect": {
+          "ms": 9.007052,
+          "cpu": 6.341,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rustWord": {
+          "ms": 7.214661,
+          "cpu": 4.866,
+          "rss": 2336,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "direct": {
+          "ms": 9.453768,
+          "cpu": 6.357,
+          "rss": 756,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 29,
+      "file": "input.txt",
+      "trials": {
+        "rustWord": {
+          "ms": 19.094243,
+          "cpu": 15.419,
+          "rss": 2336,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "direct": {
+          "ms": 25.427451,
+          "cpu": 18.998,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldDirect": {
+          "ms": 30.325081,
+          "cpu": 23.223,
+          "rss": 548,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "cWord": {
+          "ms": 12.066373,
+          "cpu": 11.867,
+          "rss": 1880,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 15.498079,
+          "cpu": 15.259,
+          "rss": 552,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "oldBuffer": {
+          "ms": 18.367476,
+          "cpu": 18.128,
+          "rss": 756,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 29,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "oldBuffer": {
+          "ms": 4.929503,
+          "cpu": 4.81,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rustWord": {
+          "ms": 6.503522,
+          "cpu": 4.603,
+          "rss": 2116,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 4.04469,
+          "cpu": 3.921,
+          "rss": 760,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "oldDirect": {
+          "ms": 9.178193,
+          "cpu": 6.43,
+          "rss": 764,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "cWord": {
+          "ms": 3.054998,
+          "cpu": 2.937,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "direct": {
+          "ms": 7.333608,
+          "cpu": 5.263,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    }
+  ],
+  "control": "c4924f1b85e5fe37c88343f81761030dc7b543f7aa3f6b21babf0d45d9b74cee",
+  "wall_ms": {
+    "cells": {
+      "input.txt / direct / oldDirect": {
+        "candidate": {
+          "n": 30,
+          "mean": 25.313132733333337,
+          "median": 25.140513,
+          "p95": null,
+          "p99": null,
+          "worst": 27.811071
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 29.68017893333333,
+          "median": 29.414873,
+          "p95": null,
+          "p99": null,
+          "worst": 32.733893
+        },
+        "ratio": 0.8528499789259865,
+        "pointwise95": [
+          0.8386060862873564,
+          0.8676066123587216
+        ],
+        "simultaneous95": [
+          0.8314297429474518,
+          0.8745551920954078
+        ]
+      },
+      "input.txt / kern / cWord": {
+        "candidate": {
+          "n": 30,
+          "mean": 15.663879733333333,
+          "median": 15.568896,
+          "p95": null,
+          "p99": null,
+          "worst": 17.749789
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 11.573573166666668,
+          "median": 11.552756,
+          "p95": null,
+          "p99": null,
+          "worst": 12.771868
+        },
+        "ratio": 1.3536446055578473,
+        "pointwise95": [
+          1.3315002729454017,
+          1.3778697636421229
+        ],
+        "simultaneous95": [
+          1.3215138226419265,
+          1.3898280195935875
+        ]
+      },
+      "input.txt / kern / direct": {
+        "candidate": {
+          "n": 30,
+          "mean": 15.663879733333333,
+          "median": 15.568896,
+          "p95": null,
+          "p99": null,
+          "worst": 17.749789
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 25.313132733333337,
+          "median": 25.140513,
+          "p95": null,
+          "p99": null,
+          "worst": 27.811071
+        },
+        "ratio": 0.6188098063719076,
+        "pointwise95": [
+          0.6099851443798591,
+          0.6277848837050631
+        ],
+        "simultaneous95": [
+          0.6064013855188939,
+          0.6317932402003679
+        ]
+      },
+      "input.txt / kern / oldBuffer": {
+        "candidate": {
+          "n": 30,
+          "mean": 15.663879733333333,
+          "median": 15.568896,
+          "p95": null,
+          "p99": null,
+          "worst": 17.749789
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 18.451973033333335,
+          "median": 18.304704,
+          "p95": null,
+          "p99": null,
+          "worst": 21.89385
+        },
+        "ratio": 0.8491191420362632,
+        "pointwise95": [
+          0.8336122722344318,
+          0.8638645106221555
+        ],
+        "simultaneous95": [
+          0.8253275808943505,
+          0.8705539535497625
+        ]
+      },
+      "input.txt / kern / oldDirect": {
+        "candidate": {
+          "n": 30,
+          "mean": 15.663879733333333,
+          "median": 15.568896,
+          "p95": null,
+          "p99": null,
+          "worst": 17.749789
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 29.68017893333333,
+          "median": 29.414873,
+          "p95": null,
+          "p99": null,
+          "worst": 32.733893
+        },
+        "ratio": 0.5277519303234751,
+        "pointwise95": [
+          0.5201067859858067,
+          0.5363505857947937
+        ],
+        "simultaneous95": [
+          0.5156595698964271,
+          0.5411185115789555
+        ]
+      },
+      "input.txt / kern / rustWord": {
+        "candidate": {
+          "n": 30,
+          "mean": 15.663879733333333,
+          "median": 15.568896,
+          "p95": null,
+          "p99": null,
+          "worst": 17.749789
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 18.187511533333335,
+          "median": 17.852371,
+          "p95": null,
+          "p99": null,
+          "worst": 21.836067
+        },
+        "ratio": 0.8622366629855472,
+        "pointwise95": [
+          0.8444580649274728,
+          0.8790468365238098
+        ],
+        "simultaneous95": [
+          0.8356830650328579,
+          0.8875616604832014
+        ]
+      },
+      "input.txt / oldBuffer / oldDirect": {
+        "candidate": {
+          "n": 30,
+          "mean": 18.451973033333335,
+          "median": 18.304704,
+          "p95": null,
+          "p99": null,
+          "worst": 21.89385
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 29.68017893333333,
+          "median": 29.414873,
+          "p95": null,
+          "p99": null,
+          "worst": 32.733893
+        },
+        "ratio": 0.6215287162857726,
+        "pointwise95": [
+          0.6121951451675464,
+          0.6330898560112582
+        ],
+        "simultaneous95": [
+          0.607637400056516,
+          0.6401221450884115
+        ]
+      },
+      "levenshtein-words.txt / direct / oldDirect": {
+        "candidate": {
+          "n": 30,
+          "mean": 8.782896133333333,
+          "median": 8.693789,
+          "p95": null,
+          "p99": null,
+          "worst": 11.144796
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 10.4866264,
+          "median": 9.525414,
+          "p95": null,
+          "p99": null,
+          "worst": 37.633747
+        },
+        "ratio": 0.877385979281407,
+        "pointwise95": [
+          0.7841010925304462,
+          0.9447870630313124
+        ],
+        "simultaneous95": [
+          0.7302703926496256,
+          0.9684629034094647
+        ]
+      },
+      "levenshtein-words.txt / kern / cWord": {
+        "candidate": {
+          "n": 30,
+          "mean": 4.4525754,
+          "median": 4.29109,
+          "p95": null,
+          "p99": null,
+          "worst": 7.457695
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 3.0393977000000003,
+          "median": 3.010572,
+          "p95": null,
+          "p99": null,
+          "worst": 3.734524
+        },
+        "ratio": 1.4547636364297942,
+        "pointwise95": [
+          1.3916228325301907,
+          1.533216417204246
+        ],
+        "simultaneous95": [
+          1.3696807285230546,
+          1.5901201465628523
+        ]
+      },
+      "levenshtein-words.txt / kern / direct": {
+        "candidate": {
+          "n": 30,
+          "mean": 4.4525754,
+          "median": 4.29109,
+          "p95": null,
+          "p99": null,
+          "worst": 7.457695
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 8.782896133333333,
+          "median": 8.693789,
+          "p95": null,
+          "p99": null,
+          "worst": 11.144796
+        },
+        "ratio": 0.5042126549735694,
+        "pointwise95": [
+          0.48284250771326664,
+          0.5311531405148262
+        ],
+        "simultaneous95": [
+          0.47454654374361094,
+          0.547119381187218
+        ]
+      },
+      "levenshtein-words.txt / kern / oldBuffer": {
+        "candidate": {
+          "n": 30,
+          "mean": 4.4525754,
+          "median": 4.29109,
+          "p95": null,
+          "p99": null,
+          "worst": 7.457695
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 5.292309066666666,
+          "median": 4.790033,
+          "p95": null,
+          "p99": null,
+          "worst": 19.063292
+        },
+        "ratio": 0.8764979919314819,
+        "pointwise95": [
+          0.7805594838566131,
+          0.9518787179827
+        ],
+        "simultaneous95": [
+          0.7233458282618765,
+          0.981858926708453
+        ]
+      },
+      "levenshtein-words.txt / kern / oldDirect": {
+        "candidate": {
+          "n": 30,
+          "mean": 4.4525754,
+          "median": 4.29109,
+          "p95": null,
+          "p99": null,
+          "worst": 7.457695
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 10.4866264,
+          "median": 9.525414,
+          "p95": null,
+          "p99": null,
+          "worst": 37.633747
+        },
+        "ratio": 0.44238911405006337,
+        "pointwise95": [
+          0.39634374594245303,
+          0.4790114447770517
+        ],
+        "simultaneous95": [
+          0.36806462808915746,
+          0.4932330899173122
+        ]
+      },
+      "levenshtein-words.txt / kern / rustWord": {
+        "candidate": {
+          "n": 30,
+          "mean": 4.4525754,
+          "median": 4.29109,
+          "p95": null,
+          "p99": null,
+          "worst": 7.457695
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 6.3944049,
+          "median": 6.497195,
+          "p95": null,
+          "p99": null,
+          "worst": 7.668215
+        },
+        "ratio": 0.6933666888627985,
+        "pointwise95": [
+          0.655676055609246,
+          0.7380815869498799
+        ],
+        "simultaneous95": [
+          0.6407952284968841,
+          0.7627460114831538
+        ]
+      },
+      "levenshtein-words.txt / oldBuffer / oldDirect": {
+        "candidate": {
+          "n": 30,
+          "mean": 5.292309066666666,
+          "median": 4.790033,
+          "p95": null,
+          "p99": null,
+          "worst": 19.063292
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 10.4866264,
+          "median": 9.525414,
+          "p95": null,
+          "p99": null,
+          "worst": 37.633747
+        },
+        "ratio": 0.5047234769759131,
+        "pointwise95": [
+          0.4432754867039404,
+          0.5726768985161634
+        ],
+        "simultaneous95": [
+          0.4111974289489791,
+          0.6054231807418533
+        ]
+      }
+    },
+    "draws": 10000,
+    "seed": 20261212,
+    "family_size": 14,
+    "correction": "two-sided percentile bootstrap with Bonferroni tails",
+    "direction": "candidate / baseline"
+  },
+  "warm_ms": {
+    "cells": {
+      "direct / oldDirect": {
+        "candidate": {
+          "n": 30,
+          "mean": 0.7056880333333333,
+          "median": 0.700169,
+          "p95": null,
+          "p99": null,
+          "worst": 0.885378
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 0.7788460333333334,
+          "median": 0.755057,
+          "p95": null,
+          "p99": null,
+          "worst": 1.184533
+        },
+        "ratio": 0.9091848533768221,
+        "pointwise95": [
+          0.8476124028677093,
+          0.9701291582103154
+        ],
+        "simultaneous95": [
+          0.8313308712161018,
+          0.9834890450886926
+        ]
+      },
+      "kern / cWord": {
+        "candidate": {
+          "n": 30,
+          "mean": 0.7335579666666666,
+          "median": 0.725481,
+          "p95": null,
+          "p99": null,
+          "worst": 0.989945
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 54.572017966666664,
+          "median": 54.111015,
+          "p95": null,
+          "p99": null,
+          "worst": 62.606595
+        },
+        "ratio": 0.013292174541843364,
+        "pointwise95": [
+          0.012576173107643192,
+          0.014086036836979053
+        ],
+        "simultaneous95": [
+          0.012371288672572053,
+          0.014318878928012592
+        ]
+      },
+      "kern / oldBuffer": {
+        "candidate": {
+          "n": 30,
+          "mean": 0.7335579666666666,
+          "median": 0.725481,
+          "p95": null,
+          "p99": null,
+          "worst": 0.989945
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 0.7297253333333333,
+          "median": 0.707585,
+          "p95": null,
+          "p99": null,
+          "worst": 0.980448
+        },
+        "ratio": 1.0030495342649464,
+        "pointwise95": [
+          0.9347402894756447,
+          1.072950683353935
+        ],
+        "simultaneous95": [
+          0.9174573552766206,
+          1.0917178554054927
+        ]
+      },
+      "kern / rustWord": {
+        "candidate": {
+          "n": 30,
+          "mean": 0.7335579666666666,
+          "median": 0.725481,
+          "p95": null,
+          "p99": null,
+          "worst": 0.989945
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 150.1950944666667,
+          "median": 148.20001,
+          "p95": null,
+          "p99": null,
+          "worst": 171.900396
+        },
+        "ratio": 0.004830173042922039,
+        "pointwise95": [
+          0.004536492003880917,
+          0.005142323651242737
+        ],
+        "simultaneous95": [
+          0.004465527969336067,
+          0.005228820882091682
+        ]
+      }
+    },
+    "draws": 10000,
+    "seed": 20261212,
+    "family_size": 4,
+    "correction": "two-sided percentile bootstrap with Bonferroni tails",
+    "direction": "candidate / baseline"
+  }
+}

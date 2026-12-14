@@ -1,0 +1,206 @@
+--- a/src/task.s
++++ b/src/task.s
+@@ -117,5 +116,0 @@
+-# Only procedures have signatures. A scalar and its immutable staged
+-# value use that slot for reciprocal links. Only storage can have loans,
+-# so the let can also carry its pending block depth.
+-.equ T_UPDATE,T_PARAMS
+-.equ T_DUE,T_LOANS
+@@ -265,6 +259,0 @@
+-    cmp qword ptr [rax+T_KIND],LET
+-    jne 3f
+-    cmp qword ptr [rax+T_UPDATE],0
+-    je 3f
+-    call t_release_update
+-3:
+@@ -330 +318,0 @@
+-    mov qword ptr [t_outstanding],0
+@@ -635,4 +622,0 @@
+-    cmp qword ptr [t_outstanding],0
+-    je 1f
+-    call t_check_abandon
+-1:
+@@ -648,6 +631,0 @@
+-    xor ebp,ebp
+-    cmp qword ptr [tok],ID
+-    jne 1f
+-    call t_reserve_update
+-    mov rbp,rax
+-1:
+@@ -671,3 +648,0 @@
+-    test rbp,rbp
+-    jz .Lt_semi
+-    call t_bind_update
+@@ -711,5 +685,0 @@
+-    cmp qword ptr [rbx+T_UPDATE],0
+-    je 4f
+-    call t_writeback
+-    jmp 5f
+-4:
+@@ -717 +686,0 @@
+-5:
+--- a/src/task_borrow.s
++++ b/src/task_borrow.s
+@@ -17 +16,0 @@
+-str t_update_root, " conflicts with reserved update of "
+@@ -49,5 +48 @@
+-    mov r10d,offset t_loan_root
+-    cmp qword ptr [rsi+T_LOANS],0
+-    jne 3f
+-    mov r10d,offset t_update_root
+-3:  cat rax,t_loan_call,r8,r10,r9
++    cat rax,t_loan_call,r8,t_loan_root,r9
+@@ -148,2 +142,0 @@
+-    cmp qword ptr [rbx+T_UPDATE],0
+-    jne t_update_busy
+@@ -183,150 +175,0 @@
+-
+-# let value into target = expression;
+-# Reserve before parsing the initializer, including through task calls.
+-# Keep the reservation after the store to forbid duplicate writes.
+-.bss
+-t_outstanding: .quad 0
+-.text
+-str t_into, "v_into"
+-str t_without, "v_without"
+-str t_reserved, "E65 update requires a free mutable scalar: "
+-str t_wrong_write, "E66 expected one same-block write of "
+-str t_unwritten, "E67 missing write of "
+-str t_abandon, "E68 return must use without to abandon pending update "
+-str t_dest, " into "
+-
+-t_update_busy:
+-    mov r8d,offset t_reserved
+-    jmp .Lloan_name
+-
+-t_reserve_update:
+-    cmp r12,LET
+-    jne task_syntax
+-    call name
+-    mov rdi,rax
+-    mov esi,offset t_into
+-    call streq
+-    jne task_syntax
+-    call t_get_name
+-    mov rbx,rax
+-    cmp qword ptr [rbx+T_UPDATE],0
+-    jne t_update_busy
+-    cmp qword ptr [rbx+T_KIND],T_VAR
+-    je 1f
+-    cmp qword ptr [rbx+T_KIND],T_GLOBAL
+-    jne t_update_busy
+-    mov rcx,[rbx+T_PERMISSION]
+-    or rcx,[rbx+T_LOANS]
+-    jnz t_update_busy
+-    mov rcx,[rbx+T_STORAGE]
+-    inc rcx
+-    bts [t_forbidden],rcx
+-1:  mov rax,rbx
+-    ret
+-
+-t_bind_update:
+-    mov rcx,[rbp+T_SORT]
+-    cmp rcx,[rax+T_SORT]
+-    jne type_error
+-    mov [rax+T_UPDATE],rbp
+-    mov [rbp+T_UPDATE],rax
+-    mov rcx,[nesting]
+-    mov [rax+T_DUE],rcx
+-    inc qword ptr [t_outstanding]
+-    ret
+-
+-# Resolve exactly one identifier, including the delimiter. An expression
+-# beginning with the right name is not evidence of storing its value.
+-t_writeback:
+-    mov rcx,[rbx+T_UPDATE]
+-    mov rdx,[nesting]
+-    cmp [rcx+T_DUE],rdx
+-    jne .Lbad_write
+-    cmp qword ptr [tok],ID
+-    jne .Lbad_write
+-    call t_get_name
+-    cmp [rbx+T_UPDATE],rax
+-    jne .Lbad_write
+-    cmp qword ptr [tok],59
+-    jne .Lbad_write
+-    mov qword ptr [rax+T_USED],1
+-    mov qword ptr [rax+T_DUE],0
+-    dec qword ptr [t_outstanding]
+-    mov rax,[rax+F_CODE]
+-    call t_local_read
+-    xor r8d,r8d
+-    mov rax,[rbx+T_SORT]
+-    ret
+-.Lbad_write:
+-    mov rax,[rbx+T_UPDATE]
+-    mov r8d,offset t_wrong_write
+-    jmp .Lupdate_error
+-
+-# A return only cancels obligations on its own path. The parser must
+-# still see a store for each in the enclosing fallthrough continuation.
+-# Check in reverse declaration order, skipping completed updates.
+-t_check_abandon:
+-    save
+-    mov rbx,[t_top]
+-    mov r12,[t_outstanding]
+-    mov r13d,offset t_without
+-1:  sub rbx,T_SIZE
+-    cmp rbx,[t_current]
+-    jbe task_syntax
+-    cmp qword ptr [rbx+T_KIND],LET
+-    jne 1b
+-    cmp qword ptr [rbx+T_DUE],0
+-    je 1b
+-    test r13,r13
+-    jz 2f
+-    cmp qword ptr [tok],ID
+-    jne .Lneed_without
+-    call name
+-    mov rdi,rax
+-    mov rsi,r13
+-    call streq
+-    jne .Lneed_without
+-    xor r13d,r13d
+-    jmp 3f
+-2:  cmp qword ptr [tok],44
+-    jne .Lneed_without
+-    call next
+-3:  cmp qword ptr [tok],ID
+-    jne .Lneed_without
+-    call name
+-    mov rdi,rax
+-    mov rsi,[rbx]
+-    call streq
+-    jne .Lneed_without
+-    dec r12
+-    jnz 1b
+-    done
+-.Lneed_without:
+-    mov r8d,offset t_abandon
+-    jmp .Lloan_name
+-
+-# Preserve the unwind cursor and lower bound. A global with an active
+-# reservation cannot have a pre-existing loan. Nested loans are gone.
+-t_release_update:
+-    mov rcx,[rax+T_UPDATE]
+-    cmp qword ptr [rax+T_DUE],0
+-    jne 2f
+-    mov qword ptr [rcx+T_UPDATE],0
+-    mov rcx,[rcx+T_STORAGE]
+-    cmp rcx,-1
+-    je 1f
+-    inc rcx
+-    btr [t_forbidden],rcx
+-1:  ret
+-2:  mov rdx,[rax+T_LINE]
+-    mov [here],rdx
+-    mov r8d,offset t_unwritten
+-.Lupdate_error:
+-    mov r9,[rax]
+-    add r9,2
+-    mov rcx,[rax+T_UPDATE]
+-    mov r10,[rcx]
+-    add r10,2
+-    cat rax,r8,r9,t_dest,r10
+-    mov rdi,rax
+-    jmp fail

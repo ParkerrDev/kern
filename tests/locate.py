@@ -10,7 +10,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE_LIMIT = 1 << 20
+SOURCE_LIMIT = 8 << 20
 IMAGE_LIMIT = 16 << 20
 ROW_LIMIT = 1 << 20
 BINARY = None
@@ -240,7 +240,7 @@ class Locator(unittest.TestCase):
 
             def __iter__(self):
                 for i in range(ROW_LIMIT):
-                    yield 176+i, i+1
+                    yield 176+i, (i+1)*(SOURCE_LIMIT//ROW_LIMIT)
 
         self.map.write_bytes(mapping(source, artifact, Rows()))
         self.check(176+ROW_LIMIT-1, SOURCE_LIMIT, b"z")

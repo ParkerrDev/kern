@@ -21,7 +21,7 @@ MAX = 2**63 - 1
 CONTRACT = "34cc848bfa33cce2ec761c99fb9c6e7d93e0f80265d848fea8ad6fe86968e8c3"
 # This review covers all callees and task entry points, including the parts
 # outside the restricted token grammar. A changed client requires a new review.
-REVIEWED = "0a9f045a4182ada3b17c47c6c45c8ad1b5d3dd341d7fdd6dda09eab93ca02912"
+REVIEWED = "1d6593ae996ed169d383f080238186fd89ff200a9672ac8431e1c37210c02f9a"
 SYMBOLS = {
     "LAW-016": ["charge", "overspend", "scalar", "response_field", "consume", "chunks",
                 "response_body", "redirect", "deliver", "transfer", "main"],
@@ -31,8 +31,8 @@ SYMBOLS = {
 SITES = {
     'chargeRule.tokens "left" "n"': ("  if n<0 ||", "\n\nfn next_hop"),
     'hopRule.tokens "used" "cap"': ("  if used<0 ||", "\n\nnever overspend"),
-    "outputSite": ("      let residual=", "      cursor=cursor+n;"),
-    "followSite": ("    let following=", "    let closed=disconnect();"),
+    "outputSite": ("      let residual into remaining=", "      cursor=cursor+n;"),
+    "followSite": ("    let following into hops=", "    let closed=disconnect();"),
     "grantSite": ("    let result=resolve();", "\n  }\n\n  proc deliver"),
     "requestSite": ("    var pending=1;", "\n  }\n\n  proc main"),
 }
@@ -43,13 +43,16 @@ MUTATIONS = [
     ("{ left-n }", "{ left+n }", "E30"),
     ("{ used+1 }", "{ used }", "E33"),
     ("if residual<0", "if residual<=0", None),
-    ("return 63; }\n      if save", "return 0; }\n      if save", None),
+    ("return 63 without residual; }\n      if save", "return 0 without residual; }\n      if save", None),
     ("net(7,wire,n,cursor)", "net(7,wire,n+1,cursor)", None),
     ("if save!=0", "if save==0", None),
-    ("remaining=residual;", "remaining=limit;", None),
+    ("remaining=residual;", "remaining=limit;", "E66"),
+    ("remaining=residual;", "", "E67"),
+    ("return 63 without residual;", "return 63;", "E68"),
     ("if following<0", "if following>0", None),
     ("let framing=response_body(0);", "let framing=response_body(1);", None),
-    ("hops=following;", "hops=0;", None),
+    ("hops=following;", "hops=0;", "E66"),
+    ("hops=following;", "", "E68"),
     ("if next!=0 { return next; }", "if next!=0 { return 0; }", None),
     ("let result=send_request();", "let again=send_request(); let result=send_request();", None),
 ]

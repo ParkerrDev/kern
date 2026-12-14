@@ -1,0 +1,236 @@
+# A successful unsigned index test proves 0 <= slot < capacity. Reuse
+# that fact for a wider or equal array in the same straight-line path.
+# Only direct, signed local reads qualify. No expression can rebind a
+# caller local. A local write kills its fact, a join kills all facts.
+.bss
+t_bounds: .skip 80
+t_shift_counts: .quad 0
+.text
+t_clear_bounds:
+    mov qword ptr [t_shift_counts],0
+    .irp n,0,1,2,3,4,5
+        mov qword ptr [t_bounds+8*\n],0
+    .endr
+    ret
+
+# R14 is the beginning of the index expression and R8 its shape.
+# Require exactly one register read. R14 returns a one-based slot.
+# A negative slot still needs a guard at the actual access. In particular
+# do not publish a store's bound or trap until its RHS has completed.
+t_checked_store:
+    xor edx,edx
+    jmp t_index_check
+t_checked_read:
+    cmp r8,14
+    jne 1f
+    call t_opt_index_sum
+1:  mov edx,1
+    call t_index_check
+    test r14,r14
+    jz t_get
+.ifdef HEAD_TEST
+    jmp t_index_load
+.else
+    push r14
+    call t_index_load
+    pop r14                         # preserve whether this read needed a guard
+    ret
+.endif
+t_index_check:
+.ifdef BASE_LOOPS
+    jmp .Lindex_slow
+.endif
+    cmp qword ptr [t_mirrors],0
+    je .Lindex_slow
+    lea rcx,[r8-1]
+    cmp rcx,6
+    jae .Lindex_slow
+    mov rax,[code_end]
+    sub rax,r14
+    cmp qword ptr [arm_target],0
+    jne 1f
+    cmp rax,3
+    jne .Lindex_slow
+    jmp 2f
+1:  cmp rax,4
+    jne .Lindex_slow
+2:  mov rax,[t_bounds+rcx*8]
+    test rax,rax
+    jz 3f
+    cmp rax,[rbx+F_COUNT]
+    ja 3f
+    mov [code_end],r14
+    mov r14,r8
+    ret
+3:
+.ifndef LEAF_ONLY
+    mov [code_end],r14
+    mov r14,r8
+    neg r14
+    ret
+.else
+    test edx,edx
+    jz .Lindex_slow
+    # A read emits its guard immediately. A store only checks after
+    # its RHS, so it never establishes a fact here.
+    mov rax,[rbx+F_COUNT]
+    mov [t_bounds+rcx*8],rax
+.endif
+.Lindex_slow:
+    xor r14d,r14d
+    ret
+
+.ifndef LEAF_ONLY
+# An expression cannot rebind a local. A call restores its registers.
+# Compare the same register used by the memory operand, unsigned, so
+# negative indices still fail. Keep the store value in RAX or X0.
+t_index_guard:
+    test r14,r14
+    jns 5f
+    neg r14
+    mov rax,[rbx+F_COUNT]
+    mov rcx,[t_bounds+r14*8-8]
+    test rcx,rcx
+    jz 1f
+    cmp rcx,rax
+    jbe 5f
+1:  mov [t_bounds+r14*8-8],rax
+    cmp qword ptr [arm_target],0
+    jne 3f
+    emit 0x48,0x81,0xf8             # cmp rN,imm32
+    cmp r14,4
+    ja 2f
+    or byte ptr [rdi-3],1
+2:  mov dl,[mirror_rm+r14-1]
+    or [rdi-1],dl
+    call imm32
+    emit 0x0f,0x83                 # jae
+    jmp t_reject
+3:  cmp eax,4095
+    ja 4f
+    shl eax,10
+    or eax,0xf100001f              # cmp xN,#capacity
+    jmp 6f
+4:  mov ecx,0xd2800003
+    call arm_immediate
+    mov eax,0xeb03001f             # cmp xN,x3
+6:  lea ecx,[r14+8]
+    shl ecx,5
+    or eax,ecx
+    call imm32
+    mov eax,0x54000043             # b.lo .+8
+    call imm32
+    jmp t_reject
+5:  ret
+.endif
+t_index_load:
+.ifndef LEAF_ONLY
+    call t_index_guard
+.endif
+    cmp qword ptr [arm_target],0
+    jne .Larm_index
+    cmp qword ptr [rbx+T_KIND],T_BUF
+    je 1f
+    emit 0x49,0x8b,0x84,0xc7
+    jmp .Lindex_word
+1:  emit 0x41,0x0f,0xb6,0x84,0x07
+    lea rsi,[rdi-5]
+    jmp .Lindex_sib
+t_index_store:
+.ifndef LEAF_ONLY
+    call t_index_guard
+.endif
+    cmp qword ptr [arm_target],0
+    jne .Larm_store
+    cmp qword ptr [rbx+T_KIND],T_BUF
+    je 1f
+    emit 0x49,0x89,0x84,0xc7
+    jmp .Lindex_word
+1:  emit 0x48,0x3d,255,0,0,0,0x0f,0x87
+    call t_reject
+    emit 0x41,0x88,0x84,0x07
+.Lindex_word:
+    lea rsi,[rdi-4]
+.Lindex_sib:
+    cmp r14,4
+    ja 1f
+    or byte ptr [rsi],2
+1:  mov al,[mirror_rm+r14-1]
+    shl al,3
+    or byte ptr [rdi-1],al
+    mov rax,[rbx+F_CODE]
+    jmp imm32
+.Larm_index:
+    call t_address
+    mov eax,0xf8607840
+    cmp qword ptr [rbx+T_KIND],T_BUF
+    jne .Larm_index_finish
+    mov eax,0x38606840
+    jmp .Larm_index_finish
+.Larm_store:
+    call t_address
+    mov eax,0xf8207840
+    cmp qword ptr [rbx+T_KIND],T_BUF
+    jne .Larm_index_finish
+    arm TU8
+    call t_reject
+    mov eax,0x38206840
+.Larm_index_finish:
+    lea ecx,[r14+8]
+    shl ecx,16
+    or eax,ecx
+    jmp imm32
+
+.ifndef MIRROR_FRAME
+# AL is SIB, DL is REX. Only R8 through R11, RSI and RDI may
+# index a folded load. Reject accumulator addressing and no-index.
+t_index_source:
+    and al,0x38
+    test dl,2
+    jz 1f
+    cmp al,32
+    cmc
+    ret
+1:  cmp al,48
+    ret
+.endif
+
+.ifndef HEAD_TEST
+# The left operand is already in RAX or X0. Re-emit a complete
+# register-indexed RHS in RCX or X1, rebuilding relative branches.
+# The index check only uses the source register and scratch X3. The
+# ARM address uses X2. Neither path touches the left operand.
+t_index_operand:
+    save
+    mov [code_end],r15
+    movzx r12d,r8b
+    mov r14,r8
+    shr r14,8
+    movsx r14,r14b
+    mov rbx,r8
+    shr rbx,32
+    add rbx,offset t_symbols
+    test r14,r14
+    jns 1f
+    # This load established its own bound. Discard that fact so
+    # t_index_guard cannot use it to justify deleting its own check.
+    mov rdx,r14
+    neg rdx
+    mov qword ptr [t_bounds+rdx*8-8],0
+1:  call t_index_load
+    cmp qword ptr [arm_target],0
+    jne 2f
+    or byte ptr [rdi-2],8          # mov rcx,[r15+index*8+disp32]
+    cmp r12d,12
+    jne 3f
+    emit 0x48,0x85,0xc9,0x0f,0x88 # test rcx,rcx / js
+    call t_reject
+    jmp 3f
+2:  or byte ptr [rdi],1            # ldr x1,[x2,xN,lsl #3]
+    cmp r12d,12
+    jne 3f
+    mov eax,0xb6f80041             # tbz x1,#63,.+8
+    call imm32
+    call t_reject
+3:  done
+.endif

@@ -1,0 +1,355 @@
+--- a/native/aarch64/ops.inc
++++ b/native/aarch64/ops.inc
+@@ -25 +25 @@
+-.irp op,F32_WIDTH,FP_BEGIN,FP_END,TSIGN,TPOS,TDIGITS,TCMPBYTES,TSUM64,TWRAP_SUM64,TPARSE64,TPARSE64S,TRADIX64,TSLICE_OK,TSLICE_RANGE,TSUM_DONE,TGET32,TCHECKKEY32,TDEFAULT32,TCOUNT32,TPUT32,TPUT32S,TRESET32,TKEY32,TVAL32,TMAPBASE,TFALLBACK32,TRANGE32,TMISS32,TWORK,TORDERED,TWORK_OK,PAIR,FINISH,JOIN
++.irp op,F32_WIDTH,FP_BEGIN,FP_END,TSIGN,TPOS,TDIGITS,TCMPBYTES,TSUM64,TWRAP_SUM64,TPARSE64,TPARSE64S,TSLICE_OK,TSLICE_RANGE,TSUM_DONE,TGET32,TCHECKKEY32,TDEFAULT32,TCOUNT32,TPUT32,TPUT32S,TRESET32,TKEY32,TVAL32,TMAPBASE,TFALLBACK32,TRANGE32,TMISS32,TWORK,TORDERED,TWORK_OK,PAIR,FINISH,JOIN
+--- a/native/task/arm.s
++++ b/native/task/arm.s
+@@ -821,134 +820,0 @@
+-// Stable radix passes on the low x7 bytes. x2 remembers the result
+-// bank, x3 is the validated length in bytes, x4 the varying key bits.
+-op_TRADIX64:
+-    sub x7,x7,#1
+-    cmp x7,#7
+-    b.hi .Lradix_invalid
+-    subs x1,x1,x2
+-    b.lo .Lradix_invalid
+-    subs x4,x4,x5
+-    b.lo .Lradix_invalid
+-    cmp x1,x4
+-    csel x1,x1,x4,lo
+-    cmp x6,x1,lsr #3
+-    b.hi .Lradix_invalid
+-    cbz x6,.Lradix_done
+-    add x0,x0,x2
+-    add x1,x3,x5
+-    mov x2,x0
+-    lsl x3,x6,#3
+-    mov x8,#7
+-    sub x7,x8,x7
+-    lsl x7,x7,#3
+-    mov x8,#-1
+-    lsr x7,x8,x7
+-
+-    // Compare only the requested key bits, including for a reverse.
+-    cmp x3,#8
+-    b.eq .Lradix_copy
+-    ldp x9,x10,[x1]
+-    and x9,x9,x7
+-    and x10,x10,x7
+-    mov x8,#8
+-    cmp x10,x9
+-    b.lo .Lradix_down
+-1:  add x8,x8,#8
+-    cmp x8,x3
+-    b.eq .Lradix_copy
+-    mov x9,x10
+-    ldr x10,[x1,x8]
+-    and x10,x10,x7
+-    cmp x10,x9
+-    b.hs 1b
+-    b .Lradix_unsorted
+-.Lradix_down:
+-    add x8,x8,#8
+-    cmp x8,x3
+-    b.eq .Lradix_reverse
+-    mov x9,x10
+-    ldr x10,[x1,x8]
+-    and x10,x10,x7
+-    cmp x10,x9
+-    b.lo .Lradix_down
+-
+-.Lradix_unsorted:
+-    mov x4,#0
+-    mov x8,#0
+-    ldr x9,[x1]
+-1:  ldr x10,[x1,x8]
+-    eor x10,x10,x9
+-    orr x4,x4,x10
+-    add x8,x8,#8
+-    cmp x8,x3
+-    b.lo 1b
+-    ands x4,x4,x7
+-    b.eq .Lradix_copy
+-
+-    sub sp,sp,#1024
+-    mov x6,sp
+-    mov x5,#0
+-.Lradix_pass:
+-    tst x4,#255
+-    b.eq .Lradix_next
+-    mov x8,x6
+-    add x9,x6,#1024
+-1:  stp xzr,xzr,[x8],#16
+-    cmp x8,x9
+-    b.lo 1b
+-    add x7,x1,x5
+-    mov x8,#0
+-2:  ldrb w9,[x7,x8]
+-    ldr w10,[x6,x9,lsl #2]
+-    add w10,w10,#8
+-    str w10,[x6,x9,lsl #2]
+-    add x8,x8,#8
+-    cmp x8,x3
+-    b.lo 2b
+-    mov w9,#0
+-    mov x8,#0
+-3:  ldr w10,[x6,x8]
+-    str w9,[x6,x8]
+-    add w9,w9,w10
+-    add x8,x8,#4
+-    cmp x8,#1024
+-    b.lo 3b
+-    mov x8,#0
+-4:  ldrb w9,[x7,x8]
+-    ldr x11,[x1,x8]
+-    ldr w10,[x6,x9,lsl #2]
+-    add w12,w10,#8
+-    str w12,[x6,x9,lsl #2]
+-    str x11,[x0,x10]
+-    add x8,x8,#8
+-    cmp x8,x3
+-    b.lo 4b
+-    mov x8,x0
+-    mov x0,x1
+-    mov x1,x8
+-.Lradix_next:
+-    add x5,x5,#1
+-    lsr x4,x4,#8
+-    cbnz x4,.Lradix_pass
+-    add sp,sp,#1024
+-    cmp x1,x2
+-    b.eq .Lradix_done
+-.Lradix_copy:
+-    mov x8,#0
+-1:  ldr x9,[x1,x8]
+-    str x9,[x0,x8]
+-    add x8,x8,#8
+-    cmp x8,x3
+-    b.lo 1b
+-.Lradix_done:
+-    mov x0,#0
+-    ret
+-.Lradix_reverse:
+-    sub x3,x3,#8
+-    ldr x9,[x1,x3]
+-    str x9,[x0],#8
+-    cbnz x3,.Lradix_reverse
+-    b .Lradix_done
+-.Lradix_invalid:
+-    mov x0,#-22
+-    ret
+-
+--- a/native/task/runtime.s
++++ b/native/task/runtime.s
+@@ -1452,152 +1451,0 @@
+-
+-# radix64(dst, capacity, at, work, capacity, start, count, key_bytes).
+-# Both banks are writable and separate. Validate offsets by subtraction
+-# and record counts by division before forming pointers or byte lengths.
+-tx_radix64:
+-    dec r11
+-    cmp r11,7
+-    ja .Lradix_invalid
+-    sub rsi,rdx
+-    jb .Lradix_invalid
+-    sub r8,r9
+-    jb .Lradix_invalid
+-    cmp rsi,r8
+-    cmova rsi,r8
+-    shr rsi,3
+-    cmp r10,rsi
+-    ja .Lradix_invalid
+-    test r10,r10
+-    jz .Lradix_done
+-    add rdi,rdx
+-    lea rsi,[rcx+r9]
+-    shl r10,3
+-    mov ecx,7
+-    sub ecx,r11d
+-    shl ecx,3
+-    mov r11,rdi
+-    mov r9,-1
+-    shr r9,cl
+-
+-    # Only a strictly decreasing sequence can be reversed as a whole.
+-    # A tie in that direction must go through the stable passes.
+-    cmp r10,8
+-    je .Lradix_copy
+-    mov rax,[rsi]
+-    and rax,r9
+-    mov edx,8
+-    mov rcx,[rsi+rdx]
+-    and rcx,r9
+-    cmp rcx,rax
+-    jb .Lradix_down
+-1:  add rdx,8
+-    cmp rdx,r10
+-    je .Lradix_copy
+-    mov rax,rcx
+-    mov rcx,[rsi+rdx]
+-    and rcx,r9
+-    cmp rcx,rax
+-    jae 1b
+-    jmp .Lradix_unsorted
+-.Lradix_down:
+-    add rdx,8
+-    cmp rdx,r10
+-    je .Lradix_reverse
+-    mov rax,rcx
+-    mov rcx,[rsi+rdx]
+-    and rcx,r9
+-    cmp rcx,rax
+-    jb .Lradix_down
+-
+-.Lradix_unsorted:
+-    # A digit varies iff some bit differs from the first record.
+-    # Reduce pairs without reading a partial vector at the end.
+-    movq xmm0,[rsi]
+-    punpcklqdq xmm0,xmm0
+-    pxor xmm1,xmm1
+-    xor edx,edx
+-    mov r8,r10
+-    and r8,-16
+-    jz 2f
+-1:  movdqu xmm2,[rsi+rdx]
+-    pxor xmm2,xmm0
+-    por xmm1,xmm2
+-    add rdx,16
+-    cmp rdx,r8
+-    jb 1b
+-2:  cmp rdx,r10
+-    je 3f
+-    movq xmm2,[rsi+rdx]
+-    pxor xmm2,xmm0
+-    movq xmm2,xmm2
+-    por xmm1,xmm2
+-3:  movhlps xmm2,xmm1
+-    por xmm1,xmm2
+-    movq rax,xmm1
+-    and r9,rax
+-    jz .Lradix_copy
+-
+-    # Each slot holds a byte count, then an exclusive prefix, then
+-    # a write cursor. Even the final cursor fits the 512 MiB limit.
+-    sub rsp,1024
+-    xor r8d,r8d
+-.Lradix_pass:
+-    test r9b,r9b
+-    jz .Lradix_next
+-    mov rdx,rdi
+-    mov rdi,rsp
+-    mov ecx,128
+-    xor eax,eax
+-    rep stosq
+-    mov rdi,rdx
+-    add r8,rsi
+-1:  movzx eax,byte ptr [r8+rcx]
+-    add dword ptr [rsp+rax*4],8
+-    add rcx,8
+-    cmp rcx,r10
+-    jb 1b
+-    xor ecx,ecx
+-    xor eax,eax
+-2:  mov edx,[rsp+rcx]
+-    mov [rsp+rcx],eax
+-    add eax,edx
+-    add ecx,4
+-    cmp ecx,1024
+-    jb 2b
+-    # Forward traversal preserves the input order within each bucket.
+-    xor ecx,ecx
+-3:  movzx eax,byte ptr [r8+rcx]
+-    mov edx,[rsp+rax*4]
+-    add dword ptr [rsp+rax*4],8
+-    mov rax,[rsi+rcx]
+-    mov [rdi+rdx],rax
+-    add rcx,8
+-    cmp rcx,r10
+-    jb 3b
+-    sub r8,rsi
+-    xchg rdi,rsi
+-.Lradix_next:
+-    inc r8
+-    shr r9,8
+-    jnz .Lradix_pass
+-    add rsp,1024
+-    cmp rsi,r11
+-    je .Lradix_done
+-.Lradix_copy:
+-    mov rcx,r10
+-    shr rcx,3
+-    rep movsq
+-.Lradix_done:
+-    xor eax,eax
+-    ret
+-.Lradix_reverse:
+-    sub r10,8
+-    mov rax,[rsi+r10]
+-    mov [rdi],rax
+-    add rdi,8
+-    test r10,r10
+-    jnz .Lradix_reverse
+-    jmp .Lradix_done
+-.Lradix_invalid:
+-    mov rax,-22
+-    ret
+-tx_radix64_end:
+--- a/src/layout.s
++++ b/src/layout.s
+@@ -215 +215 @@
+-    cmp qword ptr [tok],T_RADIX64
++    cmp qword ptr [tok],T_PUT32S
+--- a/src/task.s
++++ b/src/task.s
+@@ -104,3 +104,2 @@
+-.equ T_RADIX64,378
+-.equ T_GLOBAL,379
+-.equ T_RECORD,380
++.equ T_GLOBAL,378
++.equ T_RECORD,379
+@@ -137 +136 @@
+-    .asciz "parse64","bitcast_i64","bitcast_u64","parse64s","load32","store32","put32s","radix64",""
++    .asciz "parse64","bitcast_i64","bitcast_u64","parse64s","load32","store32","put32s",""
+@@ -618,2 +616,0 @@
+-    cmp r12,T_RADIX64
+-    je .Lt_builtin
+@@ -830,2 +826,0 @@
+-    cmp r12,T_RADIX64
+-    je 2f
+--- a/src/task_expr.s
++++ b/src/task_expr.s
+@@ -701 +700,0 @@
+-    .asciz "biciii"                # sorted output and a distinct mutable input
+@@ -755,5 +754 @@
+-    cmp r12,T_RADIX64
+-    jne 6f
+-    mov r12d,32
+-    jmp 7f
+-6:  cmp r12,T_PARSE64S
++    cmp r12,T_PARSE64S
+@@ -881,2 +876 @@
+-    # Compare the original allocation even through reborrows. The
+-    # second buffer is read-only for parse64s and writable for radix64.
++    # Even a nested parse64s or a reborrow must preserve disjointness.
+@@ -884,3 +878,3 @@
+-    jb .Ltb_kind
+-    cmp r15d,'b'
+-    jne .Ltb_source
++    jne .Ltb_kind
++    cmp r15d,'r'
++    je .Ltb_source
+@@ -892,2 +885,0 @@
+-    jne .Ltb_kind
+-    cmp r12,31
+@@ -895 +886,0 @@
+-    error "E74 radix64 requires distinct output and work buffers"
+--- a/src/task_native.s
++++ b/src/task_native.s
+@@ -21 +20,0 @@
+-t_radix64: .quad 0
+@@ -369,2 +367,0 @@
+-    cmp edi,33
+-    je .Ladapter_radix64
+@@ -557 +553,0 @@
+-byte_helper radix64,TRADIX64

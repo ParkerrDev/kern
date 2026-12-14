@@ -1,0 +1,8 @@
+seq {
+  zip union(xs:[bool],ys:[bool]) = ys | cons(head,xs) | cons(head || peer,prev)
+  zip member(xs:[bool],i:nat) = false | head | prev
+
+  law idempotent(xs:[bool]) = union(xs,xs) == xs by xs
+  law membership(xs:[bool],ys:[bool],i:nat) =
+    member(union(xs,ys),i) == member(xs,i) || member(ys,i) by xs,ys,i
+}

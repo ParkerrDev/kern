@@ -1,0 +1,11 @@
+# A checked end position. The value -1 represents an invalid slice.
+fn main(cap, start, n) ens out == -1 || (out >= start && out <= cap) = if start < 0
+  || n < 0 || start > cap {
+  -1
+} else {
+  if n > cap - start {
+    -1
+  } else {
+    start + n
+  }
+}

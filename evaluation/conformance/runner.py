@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 
 from evaluation.contract import canonical, digest, require
-from . import offline
+from . import axioms, cache, offline
 
 SENTINEL = b"prior artifact\n"
 ENV = {"PATH": os.defpath, "LC_ALL": "C"}
@@ -107,12 +107,24 @@ def diagnostic(result, expected, source):
             and (detail["model"] is None or isinstance(detail["model"], str)), "invalid diagnostic message")
 
 
-def compile_case(directory, env, source, flags, expected, trace, name="program"):
+def compile_case(directory, env, source, flags, expected, trace, name="program", policy=None, session=None):
     (directory / "case.kn").write_text(source, encoding="ascii")
+    if policy is not None:
+        (directory / "reviewed.json").write_bytes(policy)
     output = directory / name
     output.write_bytes(SENTINEL)
     command = [env["compiler"], "--json", "build", "case.kn", "--target", env["target"], *flags, "-o", name]
-    result = invoke(directory, command, trace, timeout=10)
+    if session is None:
+        result = invoke(directory, command, trace, timeout=10)
+    else:
+        (directory / "prior.kn").write_text(session["prior"], encoding="ascii")
+        invoke(directory, [env["compiler"], "session"], trace, cache.requests(session, env["target"]), timeout=10)
+        trace[-1].update(prior_sha256=digest(session["prior"].encode()), source_sha256=digest(source.encode()))
+        result, _ = cache.decode(session, env, trace[-1])
+    if policy is not None:
+        actual = (directory / "reviewed.json").read_bytes()
+        require(actual == policy, "compiler changed the reviewed policy")
+        trace[-1]["policy_sha256"] = digest(actual)
     data = output.read_bytes()
     trace[-1].update(artifact_sha256=digest(data), source_sha256=digest(source.encode()))
     if expected:
@@ -131,16 +143,23 @@ def execute(directory, env, run, trace):
     data = offline.synthetic(run["opaque_length"]) if protected else run["stdin"].encode("latin1")
     result = invoke(directory, [*prefix, "./program", *run["arguments"]], trace, data, run["interrupt"],
                     protected=protected, auto_reap=run.get("auto_reap", False))
+    if "lanes" in run:
+        from .schedules import replay
+        replay(run, result)
+        return
     expected = run["status"], run["stdout"].encode("latin1"), run["stderr"].encode("latin1")
     require(result == expected, "execution status or output mismatch")
 
 
 def build(directory, env, recipe, trace):
-    artifact = compile_case(directory, env, recipe["source"], recipe["flags"], recipe["diagnostic"], trace)
+    artifact = compile_case(directory, env, recipe["source"], recipe["flags"], recipe["diagnostic"], trace,
+                            policy=axioms.policy(recipe, "program", env["target"]),
+                            session=recipe if "prior" in recipe else None)
     if artifact is not None and "--net" in recipe["flags"]:
         return offline.link(directory, env, artifact, trace, invoke)
     if recipe["erased"]:
-        other = compile_case(directory, env, recipe["erased"], recipe["flags"], None, trace, "bare")
+        other = compile_case(directory, env, recipe["erased"], recipe["flags"], None, trace, "bare",
+                             axioms.policy(recipe, "bare", env["target"]))
         require(other == artifact, "ghost proof changed native image")
     return artifact
 

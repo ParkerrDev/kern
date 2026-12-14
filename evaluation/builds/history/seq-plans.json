@@ -1,0 +1,799 @@
+{
+  "build_metrics": [
+    "MET-BLD-001",
+    "MET-BLD-002",
+    "MET-BLD-003",
+    "MET-BLD-004",
+    "MET-BLD-005",
+    "MET-BLD-006",
+    "MET-BLD-007",
+    "MET-BLD-008",
+    "MET-BLD-009",
+    "MET-BLD-010",
+    "MET-BLD-011",
+    "MET-BLD-012",
+    "MET-BLD-013",
+    "MET-BLD-014",
+    "MET-BLD-015",
+    "MET-BLD-016",
+    "MET-BLD-017",
+    "MET-BLD-018",
+    "MET-BLD-019",
+    "MET-BLD-020",
+    "MET-BLD-021",
+    "MET-BLD-022",
+    "MET-BLD-023",
+    "MET-BLD-024",
+    "MET-BLD-025",
+    "MET-BLD-026",
+    "MET-BLD-027",
+    "MET-BLD-028",
+    "MET-BLD-029",
+    "MET-BLD-030",
+    "MET-BLD-031",
+    "MET-BLD-032",
+    "MET-BLD-033",
+    "MET-BLD-034",
+    "MET-BLD-035",
+    "MET-BLD-036",
+    "MET-BLD-037",
+    "MET-BLD-038",
+    "MET-BLD-039",
+    "MET-BLD-040",
+    "MET-BLD-041",
+    "MET-BLD-042",
+    "MET-BLD-043",
+    "MET-BLD-044",
+    "MET-BLD-045",
+    "MET-BLD-046",
+    "MET-BLD-047",
+    "MET-BLD-048",
+    "MET-BLD-049",
+    "MET-BLD-050",
+    "MET-BLD-051",
+    "MET-BLD-052",
+    "MET-BLD-053",
+    "MET-BLD-054",
+    "MET-BLD-055",
+    "MET-BLD-056"
+  ],
+  "catalogs": {
+    "benchmark_suites.json": "e8f324491908e5604f7be278d5cb8bdc5b35e78f604a03ace7aa54b08ec25e0d",
+    "metrics.json": "484f97acf10b69778f8cc478af194fe78b3bb84755f472a2ef0c54a3f3b2f59b",
+    "requirements.json": "3f38b074dd5f63a27210708b91f58ea922ba182995dd4982e7979006d55fb920"
+  },
+  "cells": [
+    {
+      "development": "runnable",
+      "id": "BS-BUILD-0001",
+      "name": "lgrep/no_change/fast",
+      "plan_sha256": "1deaeddb02f0514128f06d8b9874d35eabfb38934a2f22bdc9895b328a373279",
+      "scope": "M1"
+    },
+    {
+      "development": "runnable",
+      "id": "BS-BUILD-0002",
+      "name": "lgrep/no_change/optimized",
+      "plan_sha256": "59a1c0700148b9d6f491626b852fe42804d8742ed00397a07bdc6df9dafd2a4a",
+      "scope": "M1"
+    },
+    {
+      "development": "runnable",
+      "id": "BS-BUILD-0003",
+      "name": "lgrep/local_edit/fast",
+      "plan_sha256": "1af85c962be2a4b5e5b56685d102d33d9e3cb7a87aaeb8d3412208b4a4021673",
+      "scope": "M1"
+    },
+    {
+      "development": "runnable",
+      "id": "BS-BUILD-0004",
+      "name": "lgrep/local_edit/optimized",
+      "plan_sha256": "c2f513beeec2e6d52ab3a4107fb60ed0ed18cdf4cd703d8bfd71380235c07620",
+      "scope": "M1"
+    },
+    {
+      "development": "runnable",
+      "id": "BS-BUILD-0005",
+      "name": "lgrep/clean_app/fast",
+      "plan_sha256": "de4f68ae877fe61d8fb713d4f09d05001845ea7103da8c1eb531631df9c50c9d",
+      "scope": "M1"
+    },
+    {
+      "development": "runnable",
+      "id": "BS-BUILD-0006",
+      "name": "lgrep/clean_app/optimized",
+      "plan_sha256": "daae129777d2693817dc735fee5c60e69f1e5624d58e8390776f02872cba6cef",
+      "scope": "M1"
+    },
+    {
+      "development": "runnable",
+      "id": "BS-BUILD-0007",
+      "name": "lgrep/cold_deps/fast",
+      "plan_sha256": "85499e82565e91d4932558636e6627c28c81ff6a72a9bda9c12efad3817e960a",
+      "scope": "M1"
+    },
+    {
+      "development": "runnable",
+      "id": "BS-BUILD-0008",
+      "name": "lgrep/cold_deps/optimized",
+      "plan_sha256": "04570a142cb349c4d0716a87e9c501763a51259f90b535d4464992753144c038",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0009",
+      "name": "lgrep/contract_edit/fast",
+      "plan_sha256": "a8d2210d9d1284740e1b0ee3542691b59f33fa92452731457cda834d603ac3cb",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0010",
+      "name": "lgrep/contract_edit/optimized",
+      "plan_sha256": "98949da0c83c75a64b895668fca0de83e43846c4b5e98d7875fd5ac5c15843eb",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0011",
+      "name": "lgrep/dependency_update/fast",
+      "plan_sha256": "000c561037d97fe33b9b3fd901fe91e01a154f4eda86f78f5cde6388c7291622",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0012",
+      "name": "lgrep/dependency_update/optimized",
+      "plan_sha256": "7065958fde38d43bba4ce4001e8f14be06a6dd7701cc3a273353b60d8396366d",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0013",
+      "name": "lgrep/proof_only/fast",
+      "plan_sha256": "4b15f6039b28196e5dc0283e39a65bdd029d1913953473bfee7d532abccd7a80",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0014",
+      "name": "lgrep/proof_only/optimized",
+      "plan_sha256": "bc383958f61d9face20ca7c555b239f10c6c1b5e36ecb07f374429a24e7916a5",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0015",
+      "name": "lgrep/target_switch/fast",
+      "plan_sha256": "28394cd20a7d99a261c230f592f520163d82a6b1ce6ed300ffb447cad7a4269f",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0016",
+      "name": "lgrep/target_switch/optimized",
+      "plan_sha256": "6481d0682c476abd633cb3051f030e21213145051b9f912ceeabc9e291a84ce5",
+      "scope": "M1"
+    },
+    {
+      "development": "runnable",
+      "id": "BS-BUILD-0017",
+      "name": "lls/no_change/fast",
+      "plan_sha256": "ee3297aa778c377083fe0bbdb323c5cb45bc525aa3c79a7e118c729d3cf1a4d5",
+      "scope": "M1"
+    },
+    {
+      "development": "runnable",
+      "id": "BS-BUILD-0018",
+      "name": "lls/no_change/optimized",
+      "plan_sha256": "53a1eb7213370088799304de8550b743b80d9314898f3e32a32ed6e733d7a37b",
+      "scope": "M1"
+    },
+    {
+      "development": "runnable",
+      "id": "BS-BUILD-0019",
+      "name": "lls/local_edit/fast",
+      "plan_sha256": "a1ee1ed05c539fe6e332196bc77ea8fa6cf7c2c977a9a6170ad389cb910d5a48",
+      "scope": "M1"
+    },
+    {
+      "development": "runnable",
+      "id": "BS-BUILD-0020",
+      "name": "lls/local_edit/optimized",
+      "plan_sha256": "0a6c0383740d9ea38c219f45f960e42ccb97c7a15bf3b2580c6f0602efebfe3c",
+      "scope": "M1"
+    },
+    {
+      "development": "runnable",
+      "id": "BS-BUILD-0021",
+      "name": "lls/clean_app/fast",
+      "plan_sha256": "8de92ee497d00a2c5d3bb999820dc1855a8184f2b1647fbf998be0838e27fae1",
+      "scope": "M1"
+    },
+    {
+      "development": "runnable",
+      "id": "BS-BUILD-0022",
+      "name": "lls/clean_app/optimized",
+      "plan_sha256": "28c791c5466e36df6e4e38e6f5567738d54721149b83725b9208c5368f0eb713",
+      "scope": "M1"
+    },
+    {
+      "development": "runnable",
+      "id": "BS-BUILD-0023",
+      "name": "lls/cold_deps/fast",
+      "plan_sha256": "0a4a7af2ce176144ddb12011d39d13c00f36ae1469aac2acda421a6f1af1e410",
+      "scope": "M1"
+    },
+    {
+      "development": "runnable",
+      "id": "BS-BUILD-0024",
+      "name": "lls/cold_deps/optimized",
+      "plan_sha256": "3d2bc25cbc798331159e5c1b22aea5b757c76616352c9f5661de82af1602302c",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0025",
+      "name": "lls/contract_edit/fast",
+      "plan_sha256": "a516800758c87e0d6cb8b7785becb70958ba553ebfa8fad542a3e806240aeeaf",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0026",
+      "name": "lls/contract_edit/optimized",
+      "plan_sha256": "2538731de5d693ca6a22125634f1ea4577c2d131cbf2165f8154f43b5c17ca25",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0027",
+      "name": "lls/dependency_update/fast",
+      "plan_sha256": "0eb8ce13f9f0df19e152d93a9762a0779c52ce8a0aae065587dfed61ec409d42",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0028",
+      "name": "lls/dependency_update/optimized",
+      "plan_sha256": "734e77e4e894ec450a9ab74a5370db85e37e0fc65f1ff58793bde426f07a0706",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0029",
+      "name": "lls/proof_only/fast",
+      "plan_sha256": "3472252a2a658de8f0e0370f1c9006bf271ff492a93676da7c16cd7ace0eb1ad",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0030",
+      "name": "lls/proof_only/optimized",
+      "plan_sha256": "973e367d20d283f1565ad2ef3df88d5b15311943f79595c701c6c54392ae3630",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0031",
+      "name": "lls/target_switch/fast",
+      "plan_sha256": "ccca13b8f3bf24ac077f58254443d4c1e4038524fd25628d181aba16d833323d",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0032",
+      "name": "lls/target_switch/optimized",
+      "plan_sha256": "ede93d3ff8e6e1048bf952e9f7602a76b39a4392fa4094711c0e6e54f53eec9e",
+      "scope": "M1"
+    },
+    {
+      "development": "runnable",
+      "id": "BS-BUILD-0033",
+      "name": "lfind/no_change/fast",
+      "plan_sha256": "ca2099b45df7c8d5edc3ac080053cb055660e9e65bee9bfb4252749b57943dbb",
+      "scope": "M1"
+    },
+    {
+      "development": "runnable",
+      "id": "BS-BUILD-0034",
+      "name": "lfind/no_change/optimized",
+      "plan_sha256": "4328e682d3e6cd90c90b317eea7b69c8b736bf9baf8b742e6344e2fc0d257d1c",
+      "scope": "M1"
+    },
+    {
+      "development": "runnable",
+      "id": "BS-BUILD-0035",
+      "name": "lfind/local_edit/fast",
+      "plan_sha256": "06ab3cc8ac72195f11c29176dc94546846bef7a1c73aaee680877035478b32f9",
+      "scope": "M1"
+    },
+    {
+      "development": "runnable",
+      "id": "BS-BUILD-0036",
+      "name": "lfind/local_edit/optimized",
+      "plan_sha256": "b76e1c0f5cd4f174dcb56bfd3a2a9a406d1597a00ccf5378c7d555d45ab6d06e",
+      "scope": "M1"
+    },
+    {
+      "development": "runnable",
+      "id": "BS-BUILD-0037",
+      "name": "lfind/clean_app/fast",
+      "plan_sha256": "f197226252acdd68a00759f2cca280b38447671cf5f99a5e328b68ecd793a66e",
+      "scope": "M1"
+    },
+    {
+      "development": "runnable",
+      "id": "BS-BUILD-0038",
+      "name": "lfind/clean_app/optimized",
+      "plan_sha256": "3a4ff9882e30acf18d0bff3632d7d3da07a368e12d8f748962944709cfa23fbe",
+      "scope": "M1"
+    },
+    {
+      "development": "runnable",
+      "id": "BS-BUILD-0039",
+      "name": "lfind/cold_deps/fast",
+      "plan_sha256": "45d3332c61dec0224006ba52300666ae391a5fbe290c8ac6031070db9f041c9b",
+      "scope": "M1"
+    },
+    {
+      "development": "runnable",
+      "id": "BS-BUILD-0040",
+      "name": "lfind/cold_deps/optimized",
+      "plan_sha256": "4b6d6baee4ae9f6cd6dccab717611e2b9a7a73724abac1d87aaef2a3e702d3d1",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0041",
+      "name": "lfind/contract_edit/fast",
+      "plan_sha256": "39efc1f85421fd48358b276c785de246923a4f6eabbe9344776993bb6850d833",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0042",
+      "name": "lfind/contract_edit/optimized",
+      "plan_sha256": "6ce702ce0f22c7a4eaabc6af67f480b6a74a29987e703a35f3f184df7482dbdd",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0043",
+      "name": "lfind/dependency_update/fast",
+      "plan_sha256": "3fa025d5be8be53021ed30d477e58ab02934b0e6d61befd4107bf8e30213e8df",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0044",
+      "name": "lfind/dependency_update/optimized",
+      "plan_sha256": "1fee892ae5d913bce476388397dc65c56cc7157a1c62caea858d5a0aa45418df",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0045",
+      "name": "lfind/proof_only/fast",
+      "plan_sha256": "a5f6911e870783df426f889162259b41c14c7e3c930c0fcb0bb77389fba6b5b2",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0046",
+      "name": "lfind/proof_only/optimized",
+      "plan_sha256": "c12d763d958b1a7ae74e454bed9e0f86443558eceeeb38ad6a18c8252b9775fd",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0047",
+      "name": "lfind/target_switch/fast",
+      "plan_sha256": "c7c3e7740cc1c752b5f09aa39a59c894296778e283fa751c6b9990cd18e36c8f",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0048",
+      "name": "lfind/target_switch/optimized",
+      "plan_sha256": "43f8da4c120c52907962a552000f5c0c8b017a8e1b3669c5e76138d4e9ff0340",
+      "scope": "M1"
+    },
+    {
+      "development": "runnable",
+      "id": "BS-BUILD-0049",
+      "name": "lfetch/no_change/fast",
+      "plan_sha256": "326877d70952d84b6a655376341ed139ae71c278d53323c9b77cea275d9912f3",
+      "scope": "M1"
+    },
+    {
+      "development": "runnable",
+      "id": "BS-BUILD-0050",
+      "name": "lfetch/no_change/optimized",
+      "plan_sha256": "30e1b3fdd371d30aed7b43b6bac3b955677a9456c5be05d2d5559054f33c557b",
+      "scope": "M1"
+    },
+    {
+      "development": "runnable",
+      "id": "BS-BUILD-0051",
+      "name": "lfetch/local_edit/fast",
+      "plan_sha256": "efcfece568d51ff84edc7176d4c4c01fa637db6d5e97c04ec0aa713981865416",
+      "scope": "M1"
+    },
+    {
+      "development": "runnable",
+      "id": "BS-BUILD-0052",
+      "name": "lfetch/local_edit/optimized",
+      "plan_sha256": "892f3b4c302a042a4d77fd60144b44976a692b8df7e9b9535c3f3e0b6e7a1c5a",
+      "scope": "M1"
+    },
+    {
+      "development": "runnable",
+      "id": "BS-BUILD-0053",
+      "name": "lfetch/clean_app/fast",
+      "plan_sha256": "5e78c8a19ed93db9415770d0de5d06abe217a57b4e46a5867f887c11cf49e2f1",
+      "scope": "M1"
+    },
+    {
+      "development": "runnable",
+      "id": "BS-BUILD-0054",
+      "name": "lfetch/clean_app/optimized",
+      "plan_sha256": "4a53a681174e948b1b15478a6503f6784ff048c414adc1fd2758b8d9e8b73482",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0055",
+      "name": "lfetch/cold_deps/fast",
+      "plan_sha256": "80c995b327fb394c25564fd0accb06261a8b83e1dc7d7085c23a1b2fee8b0494",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0056",
+      "name": "lfetch/cold_deps/optimized",
+      "plan_sha256": "9ca45cbe4921b28dbec89497f6fadd8035a5e4a69c435d59ca28ded869d93bad",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0057",
+      "name": "lfetch/contract_edit/fast",
+      "plan_sha256": "0db714670ff0036dfd51442f67fff93cb93c7c4eb09a3ab43481e3d8e35bc5d4",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0058",
+      "name": "lfetch/contract_edit/optimized",
+      "plan_sha256": "c2e810407bc82af388843aeb7888afc407a3cfabcc284f7a27e4a8aa6b422a2c",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0059",
+      "name": "lfetch/dependency_update/fast",
+      "plan_sha256": "be3b1ee14f08000ebf1470c8b3aa20ca4aa1a04693754f8d479a908a75516298",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0060",
+      "name": "lfetch/dependency_update/optimized",
+      "plan_sha256": "ecc33f38357406215bb287ca1cf170be58cabea9fa052c791d58da98c6c1d052",
+      "scope": "M1"
+    },
+    {
+      "development": "runnable",
+      "id": "BS-BUILD-0061",
+      "name": "lfetch/proof_only/fast",
+      "plan_sha256": "c6cc49deb1c0fd26e30d7c506e01d0998fa529f478eaf81091c72d88e2c59693",
+      "scope": "M1"
+    },
+    {
+      "development": "runnable",
+      "id": "BS-BUILD-0062",
+      "name": "lfetch/proof_only/optimized",
+      "plan_sha256": "2190acd137e94d051868beb5c2ae94a7abd3e56e9890e8cb826fe50cd203f98c",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0063",
+      "name": "lfetch/target_switch/fast",
+      "plan_sha256": "db47bacbfbc82f459ecc0eb47d17552110023c67363f8bfa19597b5245e4e83c",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0064",
+      "name": "lfetch/target_switch/optimized",
+      "plan_sha256": "bbf81ad7c6de1e154c7a88e80aaf8584543861fe837098c954f15731c45a0fd3",
+      "scope": "M1"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0065",
+      "name": "scale/flat_modules/1000",
+      "plan_sha256": "14878b5ac12f41417c2e9ed382b1541a0595166bcb419c9f6f66923ee2864116",
+      "scope": "M1_MEASURE_ONLY"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0066",
+      "name": "scale/deep_dependency/1000",
+      "plan_sha256": "246a2e95459de5394253448bb9f6363d73c97b1c32e251c6b5343a39a1fe73aa",
+      "scope": "M1_MEASURE_ONLY"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0067",
+      "name": "scale/generic_specialization/1000",
+      "plan_sha256": "afa49fac33ce4513c65be5eaaee1df48bdad4d0cf3fa4019d08afe13a145c7e8",
+      "scope": "M1_MEASURE_ONLY"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0068",
+      "name": "scale/contract_fanout/1000",
+      "plan_sha256": "12effb4492cdbc5ad7a85b3a3a4157152fc3edd2daf5ae4aa22b480decc92b24",
+      "scope": "M1_MEASURE_ONLY"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0069",
+      "name": "scale/flat_modules/10000",
+      "plan_sha256": "b74f553a9a8cef7cf3f98b9981fce980f1f1555fbf4ffb7a5261f402634d29fe",
+      "scope": "M1_MEASURE_ONLY"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0070",
+      "name": "scale/deep_dependency/10000",
+      "plan_sha256": "ca7e9432a1cfce9168a49c136d6f7b09915ee1fa5dd6b8230d1b11a3a2d6c5a8",
+      "scope": "M1_MEASURE_ONLY"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0071",
+      "name": "scale/generic_specialization/10000",
+      "plan_sha256": "8dc7cfca527a9472143a7f861ac5816e9b3bd120fbacc60f1e7cd2f13af93d61",
+      "scope": "M1_MEASURE_ONLY"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0072",
+      "name": "scale/contract_fanout/10000",
+      "plan_sha256": "7754b0c732d8af5e1b00010de2988378f4716792cce999b2a02b807c12db916a",
+      "scope": "M1_MEASURE_ONLY"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0073",
+      "name": "scale/flat_modules/100000",
+      "plan_sha256": "264d8d9c5b98356a108a31703b68f374445d418a5e4051f515d5c98d7e6959f5",
+      "scope": "M1_MEASURE_ONLY"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0074",
+      "name": "scale/deep_dependency/100000",
+      "plan_sha256": "4fc1f1b3dc9d518ff1f713d4e508999f85ecb14cb4ff1f6f75d908f5f9d641b4",
+      "scope": "M1_MEASURE_ONLY"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0075",
+      "name": "scale/generic_specialization/100000",
+      "plan_sha256": "50d3e5347925a59f4c5397638a2b3ee7799f67761a859128e5cf4f436d618845",
+      "scope": "M1_MEASURE_ONLY"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0076",
+      "name": "scale/contract_fanout/100000",
+      "plan_sha256": "36ba359a87c228267ad108529c66a50c4bc1a48cce8fee6df014c996a3904a84",
+      "scope": "M1_MEASURE_ONLY"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0077",
+      "name": "parallel/1",
+      "plan_sha256": "f46d9d38f5b9b71fef1e9c3a2d2017102878905dfcfc8f3793734dc15b3fceaa",
+      "scope": "M1_MEASURE_ONLY"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0078",
+      "name": "parallel/2",
+      "plan_sha256": "f19992fddb155a0190e75041d0f534e0c7c4b3c397e3ebb5fcf8bb550e902666",
+      "scope": "M1_MEASURE_ONLY"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0079",
+      "name": "parallel/4",
+      "plan_sha256": "6bde0e4dde7c6c7c7ff86376258cbc53a8cdd564593e99018270074c2a147039",
+      "scope": "M1_MEASURE_ONLY"
+    },
+    {
+      "development": "blocked",
+      "id": "BS-BUILD-0080",
+      "name": "parallel/8",
+      "plan_sha256": "d28bbdf8a8f14a83d93308820c1eda1d432396dffaf7d74fb7e010352b248dd1",
+      "scope": "M1_MEASURE_ONLY"
+    }
+  ],
+  "harness": {
+    "__init__.py": "072d87500b4a8d8b480d18c28f1ae498976640dec0366538972306eb0d9c9c94",
+    "__main__.py": "c6f8d837a105d81ee81c45585b5e617e11cccf53ae0a02c807c9ab172f9e1413",
+    "cold.py": "8aa944446280792536864a625375a83aac481d1bbb7c69ea64e31a1ff13c35b1",
+    "lfetch.smt2": "5cb44e542ff9465ea45f6ca2fd9d32e2c65b557736c459f028f1a9c762bb77a5",
+    "proof_edit.py": "ca9839968830cb91b874879a30c861f7db95fd241e37bd0105fb5a71fb492053",
+    "runner.py": "a94910189c36086599ee872e640259d5e0dcdf3298bbb09879a4cdeba456722c",
+    "trace.py": "6c9ec10e444d2e94d8514bd2e02b7c5b6494edd250a5326cb85966d219cff013",
+    "verify.py": "5b1ab2f7ea2f3d33b7ec3bd68b83dbabd0799e12b38e51c02979d2b6234d3b41"
+  },
+  "projects": {
+    "lfetch": {
+      "checks": 90,
+      "edit": {
+        "after": "if c>=65 && c<=90 { return 32+c; }",
+        "before": "if c>=65 && c<=90 { return c+32; }",
+        "procedure": "lower",
+        "result_sha256": "dd6b826731c6bc86ed1161b9b97c8af4569d85ce6f7044f6b6871f7c3b7d02da"
+      },
+      "inputs": {
+        "native/net/host-x86_64.s": "0fed64ed23b2faa51332acbb5a91f746ba1938a895c3fd515bfe76f37ebdb598",
+        "native/net/output-x86_64.s": "34b33a2bc77d19b1e91ca1f2fbef35db501179350b93dda9ccf790acfb63fe36",
+        "native/net/transport-x86_64.s": "4e21c798a14a31b3e5d187ad0a0846424c158560b09f3e7266ac30af4c95936c",
+        "src/crc.inc": "094ace1e742a3ed4850a7cae84031173558ff7440c35cf6e25c613189b57a6df",
+        "tests/lfetch.py": "146d496f773f0ceb2878eee48afa5b4e6027470548115b6ba0b98f38365ac9ba",
+        "utilities/lfetch.kn": "0a9f045a4182ada3b17c47c6c45c8ad1b5d3dd341d7fdd6dda09eab93ca02912"
+      },
+      "solver_sha256": "da6ff4e0768c4deb4fff02b9feb77d7f0a300fcef85dccb96dff896330e874fa"
+    },
+    "lfind": {
+      "checks": 138,
+      "edit": {
+        "after": "if a==c || a==63",
+        "before": "if a==63 || a==c",
+        "procedure": "step",
+        "result_sha256": "314d6bf158a0a4d695cd92037445e639f3334076acb9a910d63f1928ac141f40"
+      },
+      "inputs": {
+        "tests/lfind.py": "ddc8021b790e62cec42891666a1485a538b337ab5a2752aacfa252f534f8e4dc",
+        "utilities/lfind.kn": "cad7bf19146e6c7728c337d94ec9554282018ed070a89affa3d0b39a12f2807e"
+      },
+      "solver_sha256": null
+    },
+    "lgrep": {
+      "checks": 126,
+      "edit": {
+        "after": "codes[i]=32+i;",
+        "before": "codes[i]=i+32;",
+        "procedure": "normalize",
+        "result_sha256": "277c2116f830d5e074880284c97128b9319539ef568072d5d58737648da3d850"
+      },
+      "inputs": {
+        "tests/lgrep.py": "b5eca099b0a45d1436f19d7c0c509673b045f228f9b5e95b81d5ca221ac038df",
+        "utilities/lgrep.kn": "f879d62938d82e3ca8e884ff17a3a449f1081ee8ef072342c837563754f43aaa"
+      },
+      "solver_sha256": null
+    },
+    "lls": {
+      "checks": 55,
+      "edit": {
+        "after": "if names[b+i]>names[a+i]",
+        "before": "if names[a+i]<names[b+i]",
+        "procedure": "before",
+        "result_sha256": "fbe2bda541bd335ed7f4bbc78e3b6c6315917575bfd4ad2d3102b089a781e1de"
+      },
+      "inputs": {
+        "tests/lls.py": "49e3c7192e01a45c84c6565b9e9b63b1dacfe9021681ae573da129319d84b654",
+        "utilities/lls.kn": "025605ffcf284fb923be9a15b4875f94dcb5e7187c6a99bf18782e4885d8022a"
+      },
+      "solver_sha256": null
+    }
+  },
+  "suite": {
+    "baselines": [
+      "Rust matched programs",
+      "Rust with equivalent verification where available",
+      "C/GCC",
+      "C/Clang",
+      "Zig",
+      "Go",
+      "Bend",
+      "ZeroLang"
+    ],
+    "description": "Freeze source-equivalent projects and edit scripts. Supplied proof checking and proof discovery have separate clocks; full verified edit includes discovery required by that edit.",
+    "id": "BS-BUILD",
+    "mandatory_m1": true,
+    "metric_categories": [
+      "BLD",
+      "PRF",
+      "MEM",
+      "SIZE"
+    ],
+    "name": "Compilation and verification",
+    "oracle": "Final artifact passes unchanged behavior/contract oracle and required evidence validation.",
+    "status": "NOT_RUN"
+  },
+  "target_selectors": {
+    "M1-CLEAN": {
+      "apply_independently_to_every_case": true,
+      "build_state": "clean_app",
+      "case_ids": [
+        "BS-BUILD-0005",
+        "BS-BUILD-0006",
+        "BS-BUILD-0021",
+        "BS-BUILD-0022",
+        "BS-BUILD-0037",
+        "BS-BUILD-0038",
+        "BS-BUILD-0053",
+        "BS-BUILD-0054"
+      ],
+      "expected_case_count": 8,
+      "fixture_policy": "M0 freezes command and cache preparation before tuning.",
+      "metric_ids": [
+        "MET-BLD-036"
+      ],
+      "optimization_profiles": [
+        "fast",
+        "optimized"
+      ],
+      "reference_machine": "H1",
+      "suite_id": "BS-BUILD",
+      "target": "x86_64-linux-gnu"
+    },
+    "M1-EDIT": {
+      "apply_independently_to_every_case": true,
+      "build_state": "local_edit",
+      "case_ids": [
+        "BS-BUILD-0003",
+        "BS-BUILD-0019",
+        "BS-BUILD-0035",
+        "BS-BUILD-0051"
+      ],
+      "expected_case_count": 4,
+      "fixture_policy": "M0 freezes simple behavior-preserving local-edit instances before tuning; required proof discovery is included.",
+      "metric_ids": [
+        "MET-BLD-038"
+      ],
+      "optimization_profiles": [
+        "fast"
+      ],
+      "reference_machine": "H1",
+      "suite_id": "BS-BUILD",
+      "target": "x86_64-linux-gnu"
+    },
+    "M1-NOOP": {
+      "apply_independently_to_every_case": true,
+      "build_state": "no_change",
+      "case_ids": [
+        "BS-BUILD-0001",
+        "BS-BUILD-0002",
+        "BS-BUILD-0017",
+        "BS-BUILD-0018",
+        "BS-BUILD-0033",
+        "BS-BUILD-0034",
+        "BS-BUILD-0049",
+        "BS-BUILD-0050"
+      ],
+      "expected_case_count": 8,
+      "fixture_policy": "M0 freezes command and cache preparation before tuning.",
+      "metric_ids": [
+        "MET-BLD-037"
+      ],
+      "optimization_profiles": [
+        "fast",
+        "optimized"
+      ],
+      "reference_machine": "H1",
+      "suite_id": "BS-BUILD",
+      "target": "x86_64-linux-gnu"
+    }
+  },
+  "version": "KERN-BUILD2"
+}

@@ -1,0 +1,438 @@
+--- a/native/aarch64/ops.inc
++++ b/native/aarch64/ops.inc
+@@ -25 +25 @@
+-.irp op,F32_WIDTH,FP_BEGIN,FP_END,TSIGN,TPOS,TDIGITS,TCMPBYTES,TSUM64,TWRAP_SUM64,TPARSE64,TPARSE64S,TSLICE_OK,TSLICE_RANGE,TSUM_DONE,TGET32,TCHECKKEY32,TDEFAULT32,TCOUNT32,TPUT32,TPUT32S,TRESET32,TKEY32,TVAL32,TMAPBASE,TFALLBACK32,TRANGE32,TMISS32,TWORK,TORDERED,TWORK_OK,PAIR,FINISH,JOIN
++.irp op,F32_WIDTH,FP_BEGIN,FP_END,TSIGN,TPOS,TDIGITS,TCMPBYTES,TSUM64,TWRAP_SUM64,TPARSE64,TPARSE64S,TSLICE_OK,TSLICE_RANGE,TSUM_DONE,TGET32,TCOUNT32,TPUT32,TRESET32,TKEY32,TVAL32,TMAPBASE,TFALLBACK32,TRANGE32,TMISS32,TWORK,TORDERED,TWORK_OK,PAIR,FINISH,JOIN
+--- a/native/task/arm.s
++++ b/native/task/arm.s
+@@ -831 +831,3 @@
+-.macro ta_probe32 miss
++op_TGET32:
++    lsr x4,x2,#32
++    cbnz x4,8f
+@@ -833 +835 @@
+-    cbz w1,3f
++    cbz w1,7f
+@@ -839,4 +841,12 @@
+-    cbz x3,2f
+-4:  cmp w3,w2
+-    b.eq 5f
+-    add w4,w4,#1
++    cbz x3,4f
++2:  cmp w3,w2
++    b.ne 5f
++    lsr x0,x3,#32
++    ret
++4:  ldr w7,[x0,#4]
++    add w8,w4,#1
++    cmp w7,w8
++    b.eq 2b
++7:  mov x0,#-2
++    ret
++5:  add w4,w4,#1
+@@ -846,15 +856 @@
+-    b 3f
+-2:  ldr w7,[x0,#4]
+-    add w8,w4,#1
+-    cmp w7,w8
+-    b.eq 4b
+-3:  mov x0,\miss
+-    b 6f
+-5:  lsr x0,x3,#32
+-6:
+-.endm
+-op_TGET32:
+-    lsr x4,x2,#32
+-    cbnz x4,8f
+-    ta_probe32 -2
+-    ret
++    b 7b
+@@ -864,6 +859,0 @@
+-op_TCHECKKEY32:
+-    cmp x2,w2,uxtw
+-    b.eq .+8
+-op_TDEFAULT32:
+-    ta_probe32 x9
+-.purgem ta_probe32
+@@ -912,63 +901,0 @@
+-// x0..x6 = map, limit, source, capacity, start, count, stride.
+-// Reject a high product before comparing the last start offset.
+-// x10 holds the zero-key slot or 0xffffffff if there is none.
+-op_TPUT32S:
+-    cmp x4,x3
+-    b.hi 9f
+-    cmp x6,#8
+-    b.lt 9f
+-    tbnz x5,#63,9f
+-    cbz x5,8f
+-    sub x3,x3,x4
+-    subs x3,x3,#8
+-    b.lo 9f
+-    sub x5,x5,#1
+-    umulh x7,x5,x6
+-    cbnz x7,9f
+-    mul x7,x5,x6
+-    cmp x7,x3
+-    b.hi 9f
+-    add x2,x2,x4
+-    add x7,x2,x7
+-    ldp w8,w10,[x0]
+-    cmp w8,#0
+-    csel w8,w1,w8,eq
+-    str w8,[x0]
+-    sub w1,w8,#1
+-    sub w10,w10,#1
+-    ldr x9,[x0,#8]
+-    add x0,x0,#16
+-1:  ldr x8,[x2]
+-    and w4,w8,w1
+-    mov w5,w4
+-2:  ldr x3,[x0,x4,lsl #3]
+-    cbnz x3,4f
+-    cmp w4,w10
+-    b.eq 4f
+-    add x9,x9,#1
+-    cmp w8,#0
+-    csel w10,w4,w10,eq
+-3:  str x8,[x0,x4,lsl #3]
+-    cmp x2,x7
+-    b.eq 5f
+-    add x2,x2,x6
+-    b 1b
+-4:  cmp w3,w8
+-    b.eq 3b
+-    add w4,w4,#1
+-    and w4,w4,w1
+-    cmp w4,w5
+-    b.ne 2b
+-    mov x8,#-28
+-    b 6f
+-5:  mov x8,#0
+-6:  add w10,w10,#1
+-    stur w10,[x0,#-12]
+-    stur x9,[x0,#-8]
+-    mov x0,x8
+-    ret
+-8:  mov x0,#0
+-    ret
+-9:  mov x0,#-22
+-    ret
+-
+--- a/native/task/runtime.s
++++ b/native/task/runtime.s
+@@ -736,3 +736,4 @@
+-# The called and inlined forms share the same bounded search. Choose
+-# the miss result at assembly time. R10 must survive the called form.
+-.macro tx_probe32 miss
++tx_get32:
++    mov eax,edx
++    cmp rax,rdx
++    jne 8f
+@@ -741 +742 @@
+-    jz 3f
++    jz 7f
+@@ -743 +743,0 @@
+-    mov eax,edx
+@@ -748,4 +748,12 @@
+-    jz 2f
+-4:  cmp ecx,edx
+-    je 5f
+-    inc eax
++    jz 4f
++2:  cmp ecx,edx
++    jne 5f
++    mov rax,rcx
++    shr rax,32
++    ret
++4:  lea r9d,[rax+1]
++    cmp [rdi+4],r9d
++    je 2b
++7:  mov rax,-2
++    ret
++5:  inc eax
+@@ -755,16 +763 @@
+-    jmp 3f
+-2:  lea r9d,[rax+1]
+-    cmp [rdi+4],r9d
+-    je 4b
+-3:  mov rax,\miss
+-    jmp 6f
+-5:  mov rax,rcx
+-    shr rax,32
+-6:
+-.endm
+-tx_get32:
+-    mov eax,edx
+-    cmp rax,rdx
+-    jne 8f
+-    tx_probe32 -2
+-    ret
++    jmp 7b
+@@ -774,6 +766,0 @@
+-
+-# The caller has checked the key before entering the inline form.
+-tx_default32:
+-    tx_probe32 r10
+-tx_default32_end:
+-.purgem tx_probe32
+@@ -826,68 +812,0 @@
+-
+-# put32s(map, limit, src, capacity, start, count, stride). Validate
+-# the whole strided range before touching either object. Each packed
+-# word has a little-endian key followed by its value. On a full table
+-# commit only the successful prefix, just like successive put32 calls.
+-tx_put32s:
+-    cmp r8,rcx
+-    ja 9f
+-    cmp r10,8
+-    jl 9f
+-    test r9,r9
+-    js 9f
+-    jz 8f
+-    sub rcx,r8
+-    sub rcx,8
+-    jb 9f
+-    lea rax,[r9-1]
+-    imul rax,r10
+-    jo 9f
+-    cmp rax,rcx
+-    ja 9f
+-    add rdx,r8
+-    lea rcx,[rdx+rax]
+-    mov eax,[rdi]
+-    test eax,eax
+-    cmovz eax,esi
+-    mov [rdi],eax
+-    lea esi,[rax-1]
+-    push rbx
+-    mov ebx,[rdi+4]
+-    dec ebx
+-    mov r9d,[rdi+8]
+-    add rdi,16
+-1:  mov r8,[rdx]
+-    mov eax,r8d
+-    and eax,esi
+-    mov r11d,eax
+-2:  cmp qword ptr [rdi+rax*8],0
+-    jne 4f
+-    cmp eax,ebx
+-    je 4f
+-    inc r9d
+-    test r8d,r8d
+-    cmovz ebx,eax
+-3:  mov [rdi+rax*8],r8
+-    cmp rdx,rcx
+-    je 5f
+-    add rdx,r10
+-    jmp 1b
+-4:  cmp [rdi+rax*8],r8d
+-    je 3b
+-    inc eax
+-    and eax,esi
+-    cmp eax,r11d
+-    jne 2b
+-    mov rax,-28
+-    jmp 6f
+-5:  xor eax,eax
+-6:  inc ebx
+-    mov [rdi-12],ebx
+-    mov [rdi-8],r9
+-    pop rbx
+-    ret
+-8:  xor eax,eax
+-    ret
+-9:  mov rax,-22
+-    ret
+-tx_put32s_end:
+--- a/src/layout.s
++++ b/src/layout.s
+@@ -215 +215 @@
+-    cmp qword ptr [tok],T_PUT32S
++    cmp qword ptr [tok],T_PARSE64S
+--- a/src/task.s
++++ b/src/task.s
+@@ -101,5 +101,2 @@
+-.equ T_LOAD32,375
+-.equ T_STORE32,376
+-.equ T_PUT32S,377
+-.equ T_GLOBAL,378
+-.equ T_RECORD,379
++.equ T_GLOBAL,375
++.equ T_RECORD,376
+@@ -131 +128 @@
+-    .asciz "parse64","bitcast_i64","bitcast_u64","parse64s","load32","store32","put32s",""
++    .asciz "parse64","bitcast_i64","bitcast_u64","parse64s",""
+@@ -596,2 +592,0 @@
+-    cmp r12,T_STORE32
+-    je .Lt_word_store
+@@ -600 +594,0 @@
+-.Lt_word_store:
+@@ -604,2 +597,0 @@
+-    je .Lt_builtin
+-    cmp r12,T_PUT32S
+@@ -796,2 +787,0 @@
+-    cmp r12,T_PUT32S
+-    je 2f
+--- a/src/task_expr.s
++++ b/src/task_expr.s
+@@ -347,2 +346,0 @@
+-    cmp r12,T_LOAD32
+-    je .Lta_word_load
+@@ -358 +355,0 @@
+-.Lta_word_load:
+@@ -767,2 +763,0 @@
+-    cmp r12,T_PUT32S
+-    je .Ltb_map
+@@ -771 +765,0 @@
+-.Ltb_map:
+@@ -963,2 +956,0 @@
+-    cmp r12,T_PUT32S
+-    je .Lmap_rows
+@@ -980,2 +971,0 @@
+-    cmp qword ptr [t_opt],0
+-    jne t_map_default
+@@ -998,25 +987,0 @@
+-
+-# Evaluate source, start, count and stride in order. The two hidden
+-# capacities come from declarations, including through reborrows.
+-.Lmap_rows:
+-    push rbx
+-    want 44
+-    call t_lookup
+-    mov rbx,rax
+-    cmp qword ptr [rbx+T_KIND],T_BUF
+-    jne task_buffer
+-    call t_access_read
+-    call t_buf_args
+-    .rept 3
+-        want 44
+-        call t_int
+-        call push_result
+-    .endr
+-    want 41
+-    dual TPOP6,0x41,0x5a
+-    dual TPOP5,0x41,0x59
+-    dual TPOP4,0x41,0x58
+-    dual TPOP3,0x59
+-    dual TPOP2,0x5a
+-    pop rbx
+-    jmp t_map_call
+--- a/src/task_native.s
++++ b/src/task_native.s
+@@ -23 +22,0 @@
+-t_put32s: .quad 0
+@@ -475,15 +474 @@
+-# The default form already has a value for an absent key, even if
+-# that value is -2 or -34. Check the key before the inlined probe.
+-t_map_default:
+-    call t_map_address
+-    dual TCHECKKEY32,0x89,0xd0,0x48,0x39,0xd0,0x0f,0x85
+-    call t_reject
+-    cmp qword ptr [arm_target],0
+-    jne 1f
+-    mov esi,offset tx_default32
+-    mov ecx,tx_default32_end-tx_default32
+-    jmp append_code
+-1:  arm TDEFAULT32
+-    ret
+-
+-t_map_address:
++t_map_call:
+@@ -490,0 +476 @@
++    push rbp
+@@ -510,6 +496 @@
+-2:  ret
+-
+-t_map_call:
+-    call t_map_address
+-    push rbp
+-    cmp r12,T_GET32
++2:  cmp r12,T_GET32
+@@ -521,2 +501,0 @@
+-    cmp r12,T_PUT32S
+-    je .Ladapter_put32s
+@@ -528 +506,0 @@
+-byte_helper put32s,TPUT32S
+--- a/src/task_registers.s
++++ b/src/task_registers.s
+@@ -122,4 +121,0 @@
+-    je 1b
+-    cmp eax,T_LOAD32
+-    je 1b
+-    cmp eax,T_STORE32
+--- a/src/task_word.s
++++ b/src/task_word.s
+@@ -294,3 +294,2 @@
+-# starting offsets is max(capacity-(width-1),0). One unsigned test
+-# catches negative and oversized offsets before forming an address.
+-# The four-byte forms use i64, as do map32 keys and byte elements.
++# starting offsets is max(capacity-7,0). One unsigned test catches
++# negatives and oversize indices without ever adding 8 to an index.
+@@ -305,2 +303,0 @@
+-    cmp r12,T_LOAD32
+-    je .Lword_read
+@@ -309 +305,0 @@
+-.Lword_read:
+@@ -317,5 +312,0 @@
+-    cmp r12,T_LOAD32
+-    jb .Lword_eight
+-    sub r13,3
+-    jmp .Lword_room
+-.Lword_eight:
+@@ -323 +313,0 @@
+-.Lword_room:
+@@ -326,3 +316 @@
+-1:  cmp r12,T_LOAD32
+-    je .Lword_load
+-    cmp r12,T_LOAD64
++1:  cmp r12,T_LOAD64
+@@ -330 +317,0 @@
+-.Lword_load:
+@@ -339,5 +326 @@
+-    cmp r12,T_LOAD32
+-    jne 1f
+-    emit 0x41,0x8b,0x84,0x07   # mov eax,[r15+rax+disp32]
+-    jmp .Lword_offset
+-1:  emit 0x49,0x8b,0x84,0x07
++    emit 0x49,0x8b,0x84,0x07
+@@ -349,4 +331,0 @@
+-    cmp r12,T_LOAD32
+-    jne 1f
+-    mov eax,0xb8606840           # ldr w0,[x2,x0]
+-1:
+@@ -359,2 +337,0 @@
+-    cmp r12,T_STORE32
+-    je .Lword_check32
+@@ -363,15 +339,0 @@
+-    jmp .Lword_checked
+-.Lword_check32:
+-    test rax,rax
+-    jnz type_error
+-    # A narrow store must preserve its entire input, including the sign.
+-    cmp qword ptr [arm_target],0
+-    jne 1f
+-    emit 0x89,0xc2,0x48,0x39,0xd0,0x0f,0x85  # mov edx,eax / cmp rax,rdx / jne
+-    jmp 2f
+-1:  mov eax,0xeb20401f           # cmp x0,w0,uxtw
+-    call imm32
+-    mov eax,0x54000040           # b.eq .+8
+-    call imm32
+-2:  call t_reject
+-.Lword_checked:
+@@ -387,5 +349 @@
+-    cmp r12,T_STORE32
+-    jne 1f
+-    emit 0x41,0x89,0x84,0x0f   # mov [r15+rcx+disp32],eax
+-    jmp .Lword_offset
+-1:  emit 0x49,0x89,0x84,0x0f
++    emit 0x49,0x89,0x84,0x0f
+@@ -400,4 +357,0 @@
+-    cmp r12,T_STORE32
+-    jne 1f
+-    mov eax,0xb8216840           # str w0,[x2,x1]
+-1:
+@@ -407,4 +360,0 @@
+-    cmp r12,T_LOAD32
+-    jb 1f
+-    xor eax,eax
+-1:

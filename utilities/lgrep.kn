@@ -7,15 +7,24 @@ task {
   var total;
   var supplied;
 
-  buf record[16777216];
-  buf chunk[65536];
+  # Leave one read beyond the 16 MiB limit to distinguish a final LF
+  # from an extra payload byte without rescanning the partial record.
+  buf record[16842752];
+  var origin;
   var size;
+  buf output[65536];
+  var queued;
+  buf digits[19];
 
   # The Linux argument vector is read in place. Keep only operand indices.
   # Index zero denotes implicit standard input.
   buf item[2097152];
   words operands[1048576];
   var files;
+  var first_file;
+  var jobs;
+  var grouped;
+  words info[10];
   var name_size;
 
   var folding;
@@ -29,6 +38,8 @@ task {
   buf codes[256];
   words ready[4096];
   words fallback[16777216];
+  words upcoming[16];
+  var blocks;
   var ordinal;
   var hits;
   var found;
@@ -59,11 +70,7 @@ task {
   proc pattern_file(begin,end) {
     # Shift an attached filename past the option letters before opening.
     if begin>0 {
-      var i=begin;
-      while i<end {
-        item[i-begin]=item[i];
-        i=i+1;
-      }
+      copybytes(item,0,item,begin,end-begin);
     }
     var fd=0;
     var owned=0;
@@ -124,6 +131,20 @@ task {
     return next;
   }
 
+  proc worker_limit(n) {
+    var v=0;
+    var pos=2;
+    while pos<n {
+      let c=item[pos];
+      if c<48 || c>57 { fail("lgrep: expected -j1 through -j16"); }
+      v=v*10+c-48;
+      if v>16 { fail("lgrep: expected -j1 through -j16"); }
+      pos=pos+1;
+    }
+    if v==0 { fail("lgrep: expected -j1 through -j16"); }
+    return v;
+  }
+
   proc arguments() {
     var i=1;
     var flags=1;
@@ -131,10 +152,11 @@ task {
       let n=arg(i,item);
       if flags!=0 && n>=2 && item[0]==45 {
         if is(item,n,"--help") {
-          say("Usage: lgrep [-FincqvlHh] [-e PATTERN] [-f FILE] [--] [PATTERN] [FILE...]");
+          say("Usage: lgrep [-jN] [-FincqvlHh] [-e PATTERN] [-f FILE] [--] [PATTERN] [FILE...]");
           say("Search LF records for fixed byte strings. Use - for standard input.");
           say("-e or -f can repeat. Each -e uses LF separators. -f reads LF records.");
           say("-i folds ASCII. -v inverts. -H shows filenames. -h hides them. -n numbers lines.");
+          say("-j1 through -j16 limit workers on regular files. Output follows operand order.");
           say("-q stops at the first hit. -l stops per file. -c counts matching records.");
           say("Limits: 16 MiB per record, 4096 patterns, 16 MiB total pattern bytes.");
           say("Exit 0 for a selection, 1 for none, 2 for an error.");
@@ -145,7 +167,12 @@ task {
           flags=0;
           i=i+1;
         } else {
-          i=options(i,n);
+          if item[1]==106 {
+            jobs=worker_limit(n);
+            i=i+1;
+          } else {
+            i=options(i,n);
+          }
         }
       } else {
         if files>=len(operands) { fail("lgrep: too many operands"); }
@@ -171,6 +198,17 @@ task {
       i=0;
       while i<used {
         patterns[i]=codes[patterns[i]];
+        i=i+1;
+      }
+    }
+    # Bound both the merge fan-in and the cost of verifying a candidate.
+    # KMP remains linear on arbitrarily long, repetitive patterns.
+    if total>0 && total<=len(upcoming) && folding==0 && invert==0 {
+      blocks=1;
+      i=0;
+      while i<total {
+        let width=starts[i+1]-starts[i];
+        if width==0 || width>32 { blocks=0; }
         i=i+1;
       }
     }
@@ -202,9 +240,15 @@ task {
     let width=starts[id+1]-base;
     if width==0 { return 1; }
     if width>size { return 0; }
-    var i=0;
+    var i=origin;
+    let last=origin+size;
     var k=0;
-    while i<size {
+    while i<last {
+      # At state zero, bytes other than the first leave KMP at zero.
+      if k==0 && folding==0 {
+        i=findbyte(record,i,last-i,patterns[base]);
+        if i==last { return 0; }
+      }
       let c=codes[record[i]];
       while k>0 && patterns[base+k]!=c {
         if k>ready[id] { prepare(id,base,k); }
@@ -236,49 +280,198 @@ task {
     return 0;
   }
 
-  proc finish_record() {
-    ordinal=ordinal+1;
-    if selected()==0 { return 0; }
-    found=1;
-    hits=hits+1;
-    if quiet!=0 { return 0; }
-    if listing!=0 {
-      write(1,item,0,name_size);
+  proc flush() {
+    if queued!=0 {
+      write(1,output,0,queued);
+      queued=0;
+    }
+    return 0;
+  }
+
+  proc append_prefix() {
+    if prefix==1 {
+      copybytes(output,queued,item,0,name_size);
+      queued=queued+name_size;
+      output[queued]=58;
+      queued=queued+1;
+    }
+    return 0;
+  }
+
+  # Both line numbers and counts are nonnegative signed integers.
+  proc append_number(value) {
+    var rest=value;
+    var i=len(digits)-1;
+    while rest>=10 {
+      digits[i]=48+rest%10;
+      i=i-1;
+      rest=rest/10;
+    }
+    digits[i]=48+rest;
+    let n=len(digits)-i;
+    copybytes(output,queued,digits,i,n);
+    queued=queued+n;
+    return 0;
+  }
+
+  proc emit_count() {
+    var need=20;
+    if prefix==1 { need=name_size+21; }
+    if need>len(output)-queued { flush(); }
+    if need>len(output) {
+      show_prefix();
+      number(1,hits);
       byte(1,10);
       return 0;
     }
-    if counting==0 {
+    append_prefix();
+    append_number(hits);
+    output[queued]=10;
+    queued=queued+1;
+    if grouped==0 { flush(); }
+    return 0;
+  }
+
+  proc emit() {
+    var need=size+1;
+    if prefix==1 { need=need+name_size+1; }
+    if numbering!=0 { need=need+20; }
+    if need>len(output)-queued { flush(); }
+    if need>len(output) {
       show_prefix();
       if numbering!=0 {
         number(1,ordinal);
         byte(1,58);
       }
-      write(1,record,0,size);
+      write(1,record,origin,size);
       byte(1,10);
+      return 0;
+    }
+    append_prefix();
+    if numbering!=0 {
+      append_number(ordinal);
+      output[queued]=58;
+      queued=queued+1;
+    }
+    copybytes(output,queued,record,origin,size);
+    queued=queued+size;
+    output[queued]=10;
+    queued=queued+1;
+    return 0;
+  }
+
+  proc matched() {
+    found=1;
+    hits=hits+1;
+    if quiet!=0 { return 0; }
+    if listing!=0 {
+      if name_size+1>len(output)-queued { flush(); }
+      if name_size+1>len(output) {
+        write(1,item,0,name_size);
+        byte(1,10);
+        return 0;
+      }
+      copybytes(output,queued,item,0,name_size);
+      queued=queued+name_size;
+      output[queued]=10;
+      queued=queued+1;
+      if grouped==0 { flush(); }
+      return 0;
+    }
+    if counting==0 { emit(); }
+    return 0;
+  }
+
+  proc finish_record() {
+    ordinal=ordinal+1;
+    if selected()!=0 { matched(); }
+    return 0;
+  }
+
+  # Each cursor holds the first remaining hit for one pattern, or limit.
+  # Advancing past a row invalidates only cursors inside that row.
+  proc earliest(limit) {
+    if total==1 { return findbytes(record,origin,limit-origin,patterns,0,used); }
+    var best=limit;
+    var id=0;
+    while id<total {
+      if origin==0 || upcoming[id]<origin {
+        let base=starts[id];
+        upcoming[id]=findbytes(record,origin,limit-origin,patterns,base,starts[id+1]-base);
+      }
+      if upcoming[id]<best { best=upcoming[id]; }
+      id=id+1;
+    }
+    return best;
+  }
+
+  # Only complete records enter this path. Patterns cannot contain LF,
+  # so every occurrence belongs to exactly one row. Skip whole runs of
+  # misses, counting their delimiters to preserve checked line numbers.
+  proc search_block(limit) {
+    # One delimiter pass suffices when intermediate ordinals are hidden.
+    # Near overflow keep the exact order of increments and output.
+    let tally=numbering==0 && quiet==0 && listing==0 && ordinal<=9223372036854775807-limit;
+    if tally { ordinal=ordinal+countbyte(record,0,limit,10); }
+    while origin<limit {
+      let hit=earliest(limit);
+      if !tally { ordinal=ordinal+countbyte(record,origin,hit-origin,10); }
+      if hit==limit { origin=limit; return 0; }
+      if !tally { ordinal=ordinal+1; }
+      let end=findbyte(record,hit,limit-hit,10);
+      if counting==0 && quiet==0 && listing==0 {
+        let prior=rfindbyte(record,origin,hit-origin,10);
+        if prior!=hit { origin=prior+1; }
+        size=end-origin;
+      }
+      matched();
+      if quiet!=0 || listing!=0 { return 0; }
+      origin=end+1;
     }
     return 0;
   }
 
   proc scan(fd) {
-    var n=read(fd,chunk,0,len(chunk));
+    origin=0;
+    var n=read(fd,record,0,65536);
     while n>0 {
-      var i=0;
-      while i<n {
-        let c=chunk[i];
-        if c==10 {
-          finish_record();
-          size=0;
+      let limit=size+n;
+      var i=size;
+      # Keep small blocks and reads that could exceed the record limit
+      # on the per-record path so early success precedes later errors.
+      if blocks!=0 && limit>=256 && limit<=16777216 {
+        let last=rfindbyte(record,size,n,10);
+        if last!=limit {
+          search_block(last+1);
           if hits!=0 && (quiet!=0 || listing!=0) { return 0; }
-        } else {
-          if size>=len(record) { fail("lgrep: input record exceeds 16 MiB"); }
-          record[size]=c;
-          size=size+1;
         }
-        i=i+1;
+        size=limit-origin;
+        i=limit;
       }
-      n=read(fd,chunk,0,len(chunk));
+      while i<limit {
+        i=findbyte(record,i,limit-i,10);
+        size=i-origin;
+        if size>16777216 {
+          flush();
+          fail("lgrep: input record exceeds 16 MiB");
+        }
+        if i<limit {
+          finish_record();
+          if hits!=0 && (quiet!=0 || listing!=0) { return 0; }
+          i=i+1;
+          origin=i;
+          size=0;
+        }
+      }
+      # Interactive inputs publish each completed block. Workers batch
+      # output across regular files in their own contiguous slice.
+      if grouped==0 { flush(); }
+      if origin!=0 && size!=0 { copybytes(record,0,record,origin,size); }
+      origin=0;
+      n=read(fd,record,size,65536);
     }
     if size>0 { finish_record(); }
+    if grouped==0 { flush(); }
     return 0;
   }
 
@@ -317,6 +510,55 @@ task {
     return 0;
   }
 
+  # Only independent regular files can be read ahead. Keep standard
+  # input, FIFOs, lookup errors and early success strictly sequential.
+  proc special(index,width) {
+    let count=files-first_file;
+    var i=first_file+count*index/width;
+    let end=first_file+count*(index+1)/width;
+    while i<end {
+      let n=arg(operands[i],item);
+      if is(item,n,"-") { return 1; }
+      try meta(item,n,1,info) else { return 1; }
+      if bit(info[0],61440)!=32768 { return 1; }
+      i=i+1;
+    }
+    return 0;
+  }
+
+  proc plan() {
+    let count=files-first_file;
+    if jobs==1 || quiet!=0 || count<2 { return 1; }
+    var limit=jobs;
+    if limit==0 {
+      if count<128 || used>1048576 { return 1; }
+      limit=16;
+    }
+    if count<limit { return count; }
+    return limit;
+  }
+
+  proc search(begin,end) {
+    var first=begin;
+    while first<end {
+      input(operands[first]);
+      if quiet!=0 && found!=0 { return 1; }
+      if quiet==0 && listing==0 && counting!=0 {
+        emit_count();
+      }
+      first=first+1;
+    }
+    return found;
+  }
+
+  proc part(i,width) {
+    let count=files-first_file;
+    grouped=1;
+    let result=search(first_file+count*i/width,first_file+count*(i+1)/width);
+    flush();
+    return result;
+  }
+
   proc main() {
     if arguments()!=0 { return 0; }
     var first=0;
@@ -333,16 +575,12 @@ task {
       files=first+1;
     }
     if files-first>1 && prefix==0 { prefix=1; }
-    while first<files {
-      input(operands[first]);
-      if quiet!=0 && found!=0 { return 0; }
-      if quiet==0 && listing==0 && counting!=0 {
-        show_prefix();
-        number(1,hits);
-        byte(1,10);
-      }
-      first=first+1;
+    first_file=first;
+    let limit=plan();
+    if limit>1 && workers(limit,special)==0 {
+      let any=ordered(limit,part);
+      if any>=0 { return 1-any; }
     }
-    return 1-found;
+    return 1-search(first,files);
   }
 }

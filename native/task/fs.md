@@ -1,7 +1,7 @@
 # Linux task filesystem ABI
 
 Copy the half-open text range `[fs_begin, fs_end)` as a unit. It starts
-with four little-endian signed 32-bit offsets relative to `fs_begin`.
+with six little-endian signed 32-bit offsets relative to `fs_begin`.
 Call entry `i` at `fs_begin + offset[i]`. The AArch64 table must be
 four-byte aligned. Both blobs use base integer instructions and direct
 Linux syscalls. They have no relocations.
@@ -9,7 +9,7 @@ Linux syscalls. They have no relocations.
 Use the [task calling convention](abi.md). The sixth argument is r9 on
 x86-64 and x5 on AArch64. Allow 4,352 bytes of stack below the callee's
 entry stack pointer for a temporary terminated path and a statx record.
-The x86-64 call instruction also pushes a return address. All four calls
+The x86-64 call instruction also pushes a return address. All six calls
 return a signed 64-bit result, retry EINTR, and report errors as negative
 Linux errno values.
 
@@ -19,10 +19,14 @@ Linux errno values.
 | 1 | entries(fd, base, capacity) | Count of raw getdents64 bytes written, zero at directory EOF. |
 | 2 | meta(base, capacity, length, follow, wordsBase, wordCount) | Zero after writing ten little-endian 64-bit words. |
 | 3 | target(base, capacity, length, outBase, outCapacity) | Number of link target bytes written without a terminator. |
+| 4 | dirmeta(fd, wordsBase, wordCount) | Zero after a descriptor-relative dot lookup and ten metadata writes. |
+| 5 | childdir(fd, base, capacity, offset, length) | New read-only directory descriptor with close-on-exec and no-follow. |
 
 ## Paths and links
 
-Each path is the first `length` bytes of a caller-owned buffer. Paths may
+For childdir, the path starts at `offset` and spans `length` bytes inside the buffer. Reject negative offsets, offsets beyond capacity, a length beyond the remaining bytes, slash, NUL, dot and double dot with EINVAL. The lookup starts at the supplied descriptor. The final component must be a directory and cannot be a symbolic link. The caller owns the returned descriptor.
+
+For dir, meta and target each path is the first `length` bytes of a caller-owned buffer. Paths may
 contain arbitrary nonzero bytes. The adapters reject empty paths, embedded
 NUL, negative lengths or capacities and lengths beyond capacity with
 EINVAL. A path longer than 4,095 bytes returns ENAMETOOLONG. The adapters
@@ -57,7 +61,7 @@ The adapter leaves parsing, dot entries, sorting and recursion to Kern.
 
 ## Metadata
 
-The adapter requests STATX_BASIC_STATS. A successful syscall with missing
+Both meta and dirmeta request STATX_BASIC_STATS. The latter uses `statx(fd, ".", AT_SYMLINK_NOFOLLOW, ...)`, which requires search permission on the directory. It does not consume directory stream records. A renamed directory still refers to the opened object. A successful syscall with missing
 type, mode, link count, owner, group, size, inode or modification time
 returns ENODATA. The caller's output is updated only after these checks.
 No fallback is attempted if the kernel lacks statx.
@@ -87,7 +91,7 @@ Compare identities using the device pair and all inode bits.
   the callee stack. Address arithmetic checks cannot establish mapping or
   ownership of arbitrary pointers.
 - Byte output capacities for entries and target are 1 through 2,147,483,647.
-  For meta, wordCount must be at least 10 and its byte extent must fit
+  For meta and dirmeta, wordCount must be at least 10 and its byte extent must fit
   a signed 64-bit integer. Invalid capacities return EINVAL.
 - Descriptor values outside 0 through 2,147,483,647 return EBADF. Directory
   reads advance the shared open file description. A directory can change
@@ -103,6 +107,7 @@ metadata with Python's stat results, and compares directory records with
 listdir. It also exercises invalid byte names, hard links, dangling links,
 final-link policy, truncation, descriptor flags and oversized arguments.
 
-These controls do not inject EINTR, missing statx fields, concurrent
-renames or permission failures. They do not prove compiler integration or
+The probe renames an open parent and, when running without root, checks
+search denial on both descriptor operations. These controls do not inject
+EINTR, missing statx fields or concurrent renames. They do not prove compiler integration or
 memory safety. QEMU execution is separate from native hardware evidence.

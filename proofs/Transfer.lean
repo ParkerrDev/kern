@@ -133,23 +133,23 @@ def bodyLimit : Nat := 63
 def redirectLimit : Nat := 66
 
 def guardSite (name fn a b : String) (error : Nat) : List String :=
-  ["let", name, "=", fn, "(", a, ",", b, ")", ";", "if", name, "<", "0", "{",
-   "return", toString error, ";", "}"]
+  ["let", name, "into", a, "=", fn, "(", a, ",", b, ")", ";", "if", name, "<", "0", "{",
+   "return", toString error, "without", name, ";", "}"]
 
 def outputSite : List String :=
   guardSite "residual" "charge" "remaining" "n" bodyLimit ++
   ["if", "save", "!=", "0", "{", "try", "net", "(", "7", ",", "wire", ",", "n", ",",
-   "cursor", ")", "else", "{", "return", "errno", "(", ")", ";", "}", "}",
+   "cursor", ")", "else", "{", "return", "errno", "(", ")", "without", "residual", ";", "}", "}",
    "remaining", "=", "residual", ";"]
 
 def followSite : List String :=
   guardSite "following" "next_hop" "hops" "max_hops" redirectLimit ++
   ["let", "framing", "=", "response_body", "(", "0", ")", ";",
-   "if", "framing", "!=", "0", "{", "return", "framing", ";", "}"]
+   "if", "framing", "!=", "0", "{", "return", "framing", "without", "following", ";", "}"]
 
 def grantSite : List String :=
   ["let", "result", "=", "resolve", "(", ")", ";", "if", "result", "!=", "0", "{",
-   "return", "result", ";", "}", "hops", "=", "following", ";", "return", "0", ";"]
+   "return", "result", "without", "following", ";", "}", "hops", "=", "following", ";", "return", "0", ";"]
 
 def requestSite : List String :=
   ["var", "pending", "=", "1", ";", "while", "pending", "!=", "0", "{",

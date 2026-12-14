@@ -1,0 +1,107 @@
+"""Build the five Linux x86-64 implementations, optionally adding rendezvous calls."""
+from pathlib import Path
+import shutil
+import subprocess
+
+from . import ROOT, digest
+from .candidate import PROJECT
+from ..contract import require
+
+RUST = PROJECT/"bench/rust"
+SOURCES = {"Kern": ROOT/"kernels.kn", "Previous": ROOT/"history/pool/kernels.kn",
+           "Rust": RUST/"src/bin/micro.rs", "GCC": ROOT/"kernels.c", "Clang": ROOT/"kernels.c"}
+KERN = ["--io", "--no-solver", "--target", "x86_64", "--opt"]
+C = ["-std=c17", "-O3", "-Wall", "-Wextra", "-Werror"]
+CARGO = ["build", "--release", "--locked", "--offline", "--bin", "micro"]
+MODES = ("process", "prepared")
+CONFIG = ("Cargo.toml", "Cargo.lock", "clippy.toml")
+
+
+def insert(text, marker, replacement):
+    require(text.count(marker) == 1, "ambiguous operation boundary")
+    return text.replace(marker, replacement)
+
+
+def gates(src):
+    text = src.read_text()
+    if src.suffix == ".kn":
+        field = "  proc field(at) {"
+        text = insert(text, field, "  buf fence[1];\n  var entered;\n"+field)
+        begin = "    copybytes(right,0,packet,48+a,b);"
+        end = "        byte(1,status);"
+        text = insert(text, begin, begin+"""
+    entered=1;
+    byte(4,82);
+    if read(3,fence,0,1)!=1 || fence[0]!=71 { return 5; }""")
+        return insert(text, end, """        if entered!=0 {
+          byte(4,68);
+          if read(3,fence,0,1)!=1 || fence[0]!=71 { return 5; }
+        }
+"""+end)
+    if src.suffix == ".c":
+        start = "byte token;"
+        step = """if (write(4, "@", 1) != 1 || read(3, &token, 1) != 1 || token != 'G') _exit(125);"""
+    else:
+        start = """let mut from_parent = std::fs::File::open("/proc/self/fd/3").map_err(|_| RESOURCE)?;
+    let mut to_parent = std::fs::OpenOptions::new().write(true).open("/proc/self/fd/4").map_err(|_| RESOURCE)?;
+    let mut token = [0_u8];"""
+        step = """to_parent.write_all(b"@").map_err(|_| RESOURCE)?;
+    from_parent.read_exact(&mut token).map_err(|_| RESOURCE)?;
+    if token != *b"G" { return Err(RESOURCE); }"""
+    text = insert(text, "// Begin prepared operation", start+"\n    "+step.replace("@", "R"))
+    return insert(text, "// Finish prepared operation", step.replace("@", "D"))
+
+
+def source_text(source, mode):
+    return gates(source) if mode=="prepared" else source.read_text()
+
+
+def inputs():
+    files = set(SOURCES.values()) | {RUST/f for f in CONFIG}
+    return {str(p.relative_to(PROJECT)): digest(p.read_bytes()) for p in sorted(files)}
+
+
+def build(work, mode, label):
+    src = SOURCES[label]
+    folder = work/mode/label
+    folder.mkdir(parents=True)
+    code = folder/src.name
+    output = folder/"program"
+    code.write_text(source_text(src, mode))
+    if label == "Rust":
+        for name in CONFIG:
+            shutil.copyfile(RUST/name,folder/name)
+        (folder/"src/bin").mkdir(parents=True)
+        shutil.copyfile(code,folder/"src/bin/micro.rs")
+        subprocess.run(["cargo",*CARGO],cwd=folder,check=True,timeout=120,capture_output=True)
+        shutil.copyfile(folder/"target/release/micro",output)
+        output.chmod(0o700)
+    elif label in ("Clang","GCC"):
+        subprocess.run([label.lower(),*C,code,"-o",output],check=True,timeout=60)
+    else:
+        compiler = PROJECT/"kern-cross"
+        subprocess.run([compiler,"build",code,*KERN,"-o",output],check=True,timeout=30)
+        subprocess.run([compiler,"audit",output],capture_output=True,check=True,timeout=30)
+    return output
+
+
+def tool_info():
+    tools = {}
+    for name in ("gcc","clang","rustc","cargo","kern-cross"):
+        path = PROJECT/name if name=="kern-cross" else Path(shutil.which(name))
+        version = "assembly" if name=="kern-cross" else subprocess.check_output(
+            [name,"--version"],text=True,timeout=15).splitlines()[0]
+        tools[name] = dict(version=version,sha256=digest(path.read_bytes()))
+    return tools
+
+
+def describe(images):
+    out = {}
+    for mode, programs in images.items():
+        out[mode] = {}
+        for name, path in programs.items():
+            raw = path.read_bytes()
+            require(raw[:6] == b"\x7fELF\2\1" and raw[18:20] == b"\x3e\x00", "wrong ELF target")
+            out[mode][name] = dict(bytes=len(raw),sha256=digest(raw),
+                                  source=digest(source_text(SOURCES[name],mode).encode()))
+    return out

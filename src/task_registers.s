@@ -1,0 +1,678 @@
+# A loop in a task procedure can carry local values in volatile registers.
+# R8 through R11, RDI, RSI on x86 and X9 through X14 on ARM do not overlap
+# the expression temporaries, buffer base or private stack. Registers
+# are authoritative for promoted locals. Keep a write-through control.
+.bss
+t_mirrors: .quad 0
+.ifndef MIRROR_FRAME
+# Each bucket stores the end cursor of the last identifier with that hash.
+# Collisions can only prolong lifetimes. Only the first ten entries are
+# needed in the allocation tables, regardless of procedure length.
+t_last_id: .skip 256*8
+t_release: .skip 10*8
+t_level: .skip 10*8
+.text
+t_name_bucket:
+    xor edx,edx
+1:  movzx ecx,byte ptr [rsi]
+    test ecx,ecx
+    jz 2f
+    imul edx,edx,33
+    add edx,ecx
+    inc rsi
+    jmp 1b
+2:  movzx edx,dl
+    ret
+
+# Only a declaration can acquire a register. R13 names the new binding,
+# RAX its unique frame offset. Evaluate the initializer first, including
+# any use of the retiring value. A deeper block can run several times
+# per declaration of an outer local, even after its last lexical read.
+t_place:
+    cmp qword ptr [t_mirrors],2
+    jne 5f
+    call t_register
+    cmp ecx,10
+    jb 3f
+    xor ecx,ecx
+1:  mov rdx,[nesting]
+    cmp [t_level+rcx*8],rdx
+    jb 2f
+    mov rdx,[cursor]
+    cmp rdx,[t_release+rcx*8]
+    ja 3f
+2:  inc ecx
+    cmp ecx,10
+    jb 1b
+    ret
+3:  mov rdi,rcx
+    mov rsi,r13
+    call t_name_bucket
+    mov rdx,[t_last_id+rdx*8]
+    mov [t_release+rdi*8],rdx
+    mov rdx,[nesting]
+    mov [t_level+rdi*8],rdx
+    lea rax,[rdi*8+8]
+    neg rax
+5:  ret
+.endif
+.text
+
+# Use the lexer itself for balanced braces, comments, and call boundaries.
+# No speculative parse or byte search. Stop at the first disqualifying
+# token and restore the scanner, including the identifier arena.
+t_classify:
+.ifdef FRAME_ONLY
+    # Internal differential build. Keep the original checked frame lowering.
+    ret
+.endif
+    mov qword ptr [t_mirrors],0
+    cmp qword ptr [tok],123
+    jne 9f
+    save
+    push [cursor]
+    push [tok]
+    push [lexeme]
+    push [line]
+    push [here]
+    push [last_line]
+.ifndef MIRROR_FRAME
+    mov edi,offset t_last_id
+    xor eax,eax
+    mov ecx,256
+    rep stosq
+.endif
+    mov r12,[heap]
+    mov ebx,1
+    xor r13d,r13d
+    xor r15d,r15d
+1:  mov r14,[tok]
+    mov [heap],r12
+    call next
+    mov rax,[tok]
+    test eax,eax
+    jz 8f
+.ifndef MIRROR_FRAME
+    cmp eax,ID
+    jne .Lnot_name
+    mov rsi,[lexeme]
+    call t_name_bucket
+    mov rax,[cursor]
+    mov [t_last_id+rdx*8],rax
+    jmp 1b
+.Lnot_name:
+.endif
+    cmp eax,T_WHILE
+    jne 2f
+    mov r13d,1
+    jmp 1b
+2:  cmp eax,LET
+    je 6f
+    cmp eax,T_VAR
+    jne 7f
+    cmp r14,ID                      # borrow var needs no register
+    je 1b
+6:  inc r15d
+    jmp 1b
+7:  cmp eax,T_BIT
+    je 1b
+    cmp eax,T_BITCAST_I64
+    je 1b
+    cmp eax,T_BITCAST_U64
+    je 1b
+    cmp eax,T_LOAD32
+    je 1b
+    cmp eax,T_STORE32
+    je 1b
+    cmp eax,T_SHR
+    je 1b
+    cmp eax,T_USHR
+    jb 5f
+    cmp eax,T_SQRT
+    jbe 1b
+5:
+.ifdef TASK_SHIFT
+    # The optimized left shift uses only expression scratch registers.
+    cmp eax,T_SHL
+    jne 6f
+    cmp qword ptr [t_opt],0
+    jne 1b
+6:
+.endif
+    # Adapter calls, try, inline I/O and the direct x86 shift using RSI.
+    cmp eax,T_ARGC
+    jae 8f
+.ifdef LEAF_ONLY
+    cmp eax,40
+    jne 3f
+    cmp r14,ID
+    je 8f
+    jmp 1b
+.endif
+3:  cmp eax,123
+    jne 4f
+    inc ebx
+    jmp 1b
+4:  cmp eax,125
+    jne 1b
+    dec ebx
+    jnz 1b
+    test r13d,r13d
+    jz 8f
+.ifndef BASE_LOOPS
+    cmp r15d,6
+    jbe 6f
+    inc r13d
+.endif
+6:  mov [t_mirrors],r13
+8:  mov [heap],r12
+    pop [last_line]
+    pop [here]
+    pop [line]
+    pop [lexeme]
+    pop [tok]
+    pop [cursor]
+    done
+9:  ret
+
+# A second bank is useful only when more than six locals occur. The
+# private ARM task ABI has four more scratch registers. On x86 keep
+# the incoming callee-saved values below the whole frame until return.
+t_bank_enter:
+    cmp qword ptr [t_mirrors],2
+    jne 1f
+    cmp qword ptr [arm_target],0
+    jne 1f
+    add qword ptr [stack_budget],32
+    emit 0x53,0x41,0x54,0x41,0x55,0x41,0x56
+1:  ret
+t_bank_leave:
+    cmp qword ptr [t_mirrors],2
+    jne 1f
+    cmp qword ptr [arm_target],0
+    jne 1f
+    emit 0x41,0x5e,0x41,0x5d,0x41,0x5c,0x5b
+1:  ret
+
+# A new producer of calls or implicit scratch registers must also be
+# excluded by the classifier. Fail closed if the two paths disagree.
+t_clobber:
+    cmp qword ptr [t_mirrors],0
+    jne .Lbad_mirrors
+    ret
+.Lbad_mirrors:
+    error "E88 invalid register lifetime in task lowering"
+
+# Input RAX is a signed slot offset. Return the index in RCX and
+# carry for the six registers allowed in compact expression shapes.
+t_register:
+    mov rcx,rax
+    neg rcx
+    shr rcx,3
+    dec rcx
+    cmp rcx,6
+    ret
+
+.section .rodata
+# Each row holds one complete three-byte instruction.
+mirror_read:
+    .byte 0x4c,0x89,0xc0, 0x4c,0x89,0xc8, 0x4c,0x89,0xd0
+    .byte 0x4c,0x89,0xd8, 0x48,0x89,0xf8, 0x48,0x89,0xf0
+    .byte 0x48,0x89,0xd8, 0x4c,0x89,0xe0, 0x4c,0x89,0xe8, 0x4c,0x89,0xf0
+mirror_write:
+    .byte 0x49,0x89,0xc0, 0x49,0x89,0xc1, 0x49,0x89,0xc2
+    .byte 0x49,0x89,0xc3, 0x48,0x89,0xc7, 0x48,0x89,0xc6
+    .byte 0x48,0x89,0xc3, 0x49,0x89,0xc4, 0x49,0x89,0xc5, 0x49,0x89,0xc6
+mirror_arm: .byte 9,10,11,12,13,14,4,5,6,7
+.text
+.ifndef LEAF_ONLY
+# Every promoted slot still owns eight bytes of private frame space.
+# Spill only after all arguments (including nested calls) are complete.
+# Neither the arguments nor the return register overlap these transfers.
+# ESI is zero for save and one for restore. Slot count is unchanged by
+# the call itself. A recycled name uses its register's original slot.
+t_transfer:
+    cmp qword ptr [t_mirrors],0
+    je 5f
+    mov ecx,6
+    cmp qword ptr [t_mirrors],2
+    jne 1f
+    mov ecx,10
+1:  mov rdx,[framesize]
+    shr rdx,3
+    cmp rcx,rdx
+    cmova rcx,rdx
+    xor r8d,r8d
+2:  cmp r8,rcx
+    jae 5f
+    lea eax,[r8*8+8]
+    neg eax
+    cmp qword ptr [arm_target],0
+    jne 3f
+    # mov [rbp+disp8],rN or mov rN,[rbp+disp8]
+    shl eax,24
+    lea rdx,[r8+r8*2+mirror_read]
+    movzx r9d,byte ptr [rdx+2]
+    and r9d,56
+    or r9d,0x45
+    shl r9d,16
+    or eax,r9d
+    mov al,[rdx]
+    mov ah,0x89
+    test esi,esi
+    jz 4f
+    mov ah,0x8b
+    jmp 4f
+3:  and eax,511
+    shl eax,12
+    or eax,0xf80003a0              # stur xN,[x29,#disp9]
+    or al,[mirror_arm+r8]
+    test esi,esi
+    jz 4f
+    bts eax,22                     # ldur
+4:  call imm32
+    inc r8
+    jmp 2b
+5:  ret
+.endif
+# Compact expression tags, guarded updates and range certificates
+# remain restricted to the first six slots. Only reads and writes
+# can address the extended bank.
+t_live_slot:
+    call t_register
+    jb 1f
+    cmp qword ptr [t_mirrors],2
+    jne 2f
+    cmp rcx,10
+1:  ret
+2:  clc
+    ret
+t_local_read:
+    cmp qword ptr [t_mirrors],0
+    je t_opt_load
+    call t_live_slot
+    jae t_opt_load
+    cmp qword ptr [arm_target],0
+    jne 1f
+    lea rsi,[rcx+rcx*2+mirror_read]
+    mov ecx,3
+    jmp append_code
+1:  movzx eax,byte ptr [mirror_arm+rcx]
+    shl eax,16
+    or eax,0xaa0003e0             # mov x0,xN
+    jmp imm32
+
+# Only a signed self-update by exactly one can use this form. The
+# expression shape rules exclude calls, conversions and composite RHSs.
+# A successful access proves 0 <= i < capacity <= 2^29, hence either
+# step fits i64. Otherwise branch on overflow as in the original code.
+t_assign_write:
+.ifndef LEAF_ONLY
+    test rsi,rsi
+    jnz t_bind_write
+    cmp qword ptr [t_mirrors],0
+    je t_bind_write
+    call t_register
+    jae t_bind_write
+    lea edx,[rcx+1]
+    cmp dl,r8b
+    jne t_bind_write
+    mov rdx,r8
+    shr rdx,8
+    cmp rdx,43*256+7
+    je 1f
+    cmp rdx,45*256+7
+    jne t_bind_write
+1:  mov [code_end],rdi
+    mov r9,[t_bounds+rcx*8]
+    mov qword ptr [t_bounds+rcx*8],0
+    cmp qword ptr [arm_target],0
+    jne 4f
+    movzx eax,byte ptr [mirror_rm+rcx]
+    or al,0xc0
+    cmp edx,43*256+7
+    je 2f
+    or al,8
+2:  mov r8,rcx
+    emit 0x48,0xff,0               # inc or dec rN
+    cmp r8,4
+    jae 3f
+    or byte ptr [rdi-3],1
+3:  mov [rdi-1],al
+    test r9,r9
+    jnz 7f
+    emit 0x0f,0x80                 # jo
+    jmp t_reject
+4:  lea eax,[rcx+9]
+    mov ecx,eax
+    shl ecx,5
+    or eax,ecx
+    or eax,0x91000400              # add xN,xN,#1
+    cmp edx,43*256+7
+    je 5f
+    bts eax,30                     # sub
+5:  test r9,r9
+    jnz imm32
+    bts eax,29                     # set flags
+    call imm32
+    mov eax,0x54000047             # b.vc .+8
+    call imm32
+    jmp t_reject
+7:  ret
+.endif
+
+# Retarget a complete register-only word expression. The first MOV
+# initializes the destination. Each later source must be independent of
+# the destination, since the old binding is still visible in the RHS.
+# RDI marks the start. RSI is the validated sort. RAX is the slot.
+t_bind_write:
+    cmp qword ptr [t_opt],0
+    je 1f
+    call t_opt_bind
+    jnc 1f
+    ret
+1:
+.ifndef MIRROR_FRAME
+    cmp rsi,UWORD
+    jne t_local_write
+    cmp qword ptr [arm_target],0
+    jne t_local_write
+    cmp qword ptr [t_mirrors],0
+    je t_local_write
+    call t_live_slot
+    jae t_local_write
+    lea rsi,[rcx+rcx*2+mirror_write]
+    movzx r8d,byte ptr [rsi]
+    and r8d,1
+    movzx r9d,byte ptr [rsi+2]
+    and r9d,7
+    # Destination as a source would have these REX.R and ModRM.reg bits.
+    lea r10d,[r9+r8*8]
+    mov rsi,rdi
+    mov r11,[code_end]
+    sub r11,3
+    cmp rsi,r11
+    jae t_local_write
+    cmp byte ptr [rsi+1],0x89
+    jne t_local_write
+    jmp .Lchain_mov
+.Lchain_next:
+    cmp rsi,r11
+    ja t_local_write
+    cmp word ptr [rsi],0xf748
+    jne 1f
+    cmp byte ptr [rsi+2],0xd0        # not rax
+    je .Lchain_advance
+    jmp t_local_write
+1:  mov dl,[rsi+1]
+    cmp dl,0x01
+    je .Lchain_mov
+    cmp dl,0x29
+    je .Lchain_mov
+    cmp dl,0x31
+    je .Lchain_mov
+    cmp dl,0x21
+    je .Lchain_mov
+    cmp dl,0x09
+    jne t_local_write
+.Lchain_mov:
+    movzx edx,byte ptr [rsi]
+    sub edx,0x48
+    test edx,-5
+    jnz t_local_write
+    add edx,edx
+    mov cl,[rsi+2]
+    and cl,0xc7
+    cmp cl,0xc0
+    jne t_local_write
+    movzx ecx,byte ptr [rsi+2]
+    shr ecx,3
+    and ecx,7
+    add edx,ecx
+    jz t_local_write
+    cmp rsi,rdi
+    je .Lchain_advance
+    cmp edx,r10d
+    je t_local_write
+.Lchain_advance:
+    add rsi,3
+    cmp rsi,[code_end]
+    jne .Lchain_next
+    call t_register
+    mov qword ptr [t_bounds+rcx*8],0
+1:  or [rdi],r8b
+    or [rdi+2],r9b
+    add rdi,3
+    cmp rdi,rsi
+    jb 1b
+    ret
+.endif
+t_local_write:
+    cmp qword ptr [t_mirrors],0
+    je t_opt_store
+    call t_live_slot
+    jae t_opt_store
+    mov qword ptr [t_bounds+rcx*8],0
+    cmp qword ptr [arm_target],0
+    jne 1f
+.ifdef MIRROR_FRAME
+    shl eax,24
+    or eax,0x458948               # mov [rbp+disp8],rax
+    call imm32
+.endif
+    lea rsi,[rcx+rcx*2+mirror_write]
+    mov ecx,3
+    jmp append_code
+1:
+.ifdef MIRROR_FRAME
+    and eax,511
+    shl eax,12
+    or eax,0xf80003a0             # stur x0,[x29,#disp9]
+    call imm32
+.endif
+    movzx eax,byte ptr [mirror_arm+rcx]
+    or eax,0xaa0003e0             # mov xN,x0
+    jmp imm32
+
+# Expression shapes use one-based mirror numbers, 7 for a literal one,
+# and zero for unknown. A binary shape packs [operator, right, left].
+# Only two atomic operands survive. Never reassociate checked arithmetic.
+t_binary_shape:
+    mov rcx,[rsp+8]
+    mov qword ptr [rsp+8],0
+    cmp r8,13
+    jne 1f
+    cmp dword ptr [r13],43
+    jne 1f
+    # A complete signed sum with a zero-extended byte on the right.
+    mov qword ptr [rsp+8],14
+    ret
+1:  dec rcx
+    cmp rcx,6
+    jae 1f
+.ifndef HEAD_TEST
+    # A parameter or signed literal can be a loop bound. Only an
+    # atomic comparison retains its payload above the operator bits.
+    cmp r14d,4
+    ja 2f
+    cmp r8d,8
+    je 3f
+    cmp r8d,9
+    jne 2f
+3:  inc rcx
+    mov edx,[r13]
+    shl edx,16
+    or edx,ecx
+    mov ecx,r8d
+    shl ecx,8
+    or edx,ecx
+    shr r8,32
+    shl r8,32
+    or rdx,r8
+    mov [rsp+8],rdx
+    ret
+2:
+.endif
+    dec r8
+    cmp r8,7
+    jae 1f
+    inc rcx
+    inc r8
+    mov edx,[r13]
+    shl edx,16
+    shl r8d,8
+    or edx,r8d
+    or edx,ecx
+    mov [rsp+8],rdx
+1:  ret
+
+.bss
+update_begin: .quad 0
+update_end: .quad 0
+update_shape: .quad 0
+update_slot: .quad 0
+.section .rodata
+# Encoding of each register in the low three bits of ModRM.r/m.
+mirror_rm: .byte 0,1,2,3,7,6
+.text
+
+# R14 points at the unpatched false edge. R15 is the typed condition
+# shape and RBP the final x86 comparison, or zero for a value branch.
+# Check the exact boundaries of the single assignment before removing
+# any code. No extra statement, else, call, index or other effect may
+# be swallowed. All original type and scope checks have already run.
+t_fold_update:
+    save
+    lea rax,[r14+4]
+    cmp rax,[update_begin]
+    jne .Lkeep_if
+    mov rax,[code_end]
+    cmp rax,[update_end]
+    jne .Lkeep_if
+    mov rax,[update_slot]
+    call t_register
+    jae .Lkeep_if
+    mov rbx,rcx
+    mov rax,[update_shape]
+    movzx r12d,al
+    dec r12d
+    cmp r12d,6
+    jae .Lkeep_if
+    shr eax,8
+    xor r13d,r13d
+    cmp eax,43*256+7               # local + 1
+    je 1f
+    cmp eax,45*256+7               # local - 1
+    jne .Lkeep_if
+    inc r13d
+1:  cmp qword ptr [arm_target],0
+    jne 2f
+    test rbp,rbp
+    jz .Lkeep_if
+2:  cmp rbx,r12
+    je .Lcount_update
+    # x < y implies x+1 fits. Symmetrically x > y implies x-1 fits.
+    # The unselected temporary may wrap but cannot reach the result.
+    lea eax,[r13*2+60]
+    shl eax,16
+    lea ecx,[rbx+1]
+    shl ecx,8
+    or eax,ecx
+    lea eax,[rax+r12+1]
+    cmp rax,r15
+    jne .Lkeep_if
+    call t_select_step
+    jmp .Lwrite_update
+.Lcount_update:
+    call t_count_step
+.Lwrite_update:
+    mov rax,[update_slot]
+    call t_local_write
+    mov qword ptr [update_begin],0
+    done
+.Lkeep_if:
+    mov rdi,r14
+    call patch
+    done
+
+# Preserve evaluation of the entire condition. Add or subtract its
+# canonical Boolean value, retaining the checked overflow edge.
+t_count_step:
+    cmp qword ptr [arm_target],0
+    jne 3f
+    lea rax,[r14-2]
+    mov [code_end],rax
+    lea rsi,[rbp+20]
+    mov ecx,6
+    call append_code               # setcc al and movzx eax,al
+    test r13,r13
+    jz 1f
+    emit 0x48,0xf7,0xd8            # negate 0 or 1
+1:  lea rsi,[rbx+rbx*2+mirror_read]
+    mov ecx,3
+    call append_code
+    mov byte ptr [rdi-2],0x01      # add rax,rN
+    emit 0x0f,0x80
+    jmp t_reject
+3:  lea rax,[r14-8]
+    mov [code_end],rax
+    lea eax,[rbx+9]
+    shl eax,5
+    or eax,0xab000000              # adds x0,xN,x0
+    test r13,r13
+    jz 4f
+    bts eax,30                     # subs x0,xN,x0
+4:  call imm32
+    mov eax,0x54000047             # b.vc .+8
+    call imm32
+    jmp t_reject
+
+# A signed comparison chooses either the single-step candidate or the
+# prior destination. LEA preserves flags. CSEL reads the original Boolean.
+t_select_step:
+    cmp qword ptr [arm_target],0
+    jne 5f
+    lea rax,[r14-2]
+    mov [code_end],rax
+    # The x86 assignment now starts at the previous conditional branch.
+    # Move a distinct source row to the replacement instruction boundary.
+    mov r8,[map_base]
+    test r8,r8
+    jz 1f
+    mov rcx,[r8+40]
+    test rcx,rcx
+    jz 1f
+    shl rcx,4
+    lea rdx,[r14+4]
+    sub rdx,offset image
+    cmp [r8+rcx+32],rdx
+    jne 1f
+    sub qword ptr [r8+rcx+32],6
+1:  test r13,r13
+    jnz 2f
+    emit 0x48,0x8d,0x40,0x01       # lea rax,[rax+1]
+    mov eax,0x004d0f48             # cmovge rax,rN
+    jmp 3f
+2:  emit 0x48,0x8d,0x40,0xff
+    mov eax,0x004e0f48             # cmovle rax,rN
+3:  cmp ebx,4
+    jae 4f
+    inc eax
+4:  movzx ecx,byte ptr [mirror_rm+rbx]
+    or ecx,0xc0
+    shl ecx,24
+    or eax,ecx
+    jmp imm32
+5:  lea rax,[r14-4]                # keep cmp x0,#0
+    mov [code_end],rax
+    lea eax,[r12+9]
+    shl eax,5
+    or eax,0x91000401              # add x1,xN,#1
+    test r13,r13
+    jz 6f
+    bts eax,30                     # sub x1,xN,#1
+6:  call imm32
+    lea eax,[rbx+9]
+    shl eax,5
+    or eax,0x9a810000              # csel x0,xN,x1,eq
+    jmp imm32

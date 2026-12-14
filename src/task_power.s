@@ -1,0 +1,148 @@
+# Additional typed atom shapes. Keep the unit step (7) unchanged.
+# 8 = signed literal in the high dword, 9 = parameter displacement,
+# 10 = unsigned or wide signed power of two, with signed exponent tag
+# bit 8 indicating a negative divisor. Other wide values stay opaque.
+.ifndef HEAD_TEST
+.text
+t_int_shape:
+    movsxd rdx,eax
+    cmp rax,rdx
+    jne 1f
+    mov r8,rax
+    shl r8,32
+    or r8,8
+    ret
+1:  xor edx,edx
+    test rax,rax
+    jns t_power_shape
+    neg rax
+    mov edx,256
+t_power_shape:
+    xor r8d,r8d
+    lea rcx,[rax-1]
+    test rcx,rax
+    jnz 2f
+    bsf rcx,rax
+    jz 2f
+    or ecx,edx
+    mov r8,rcx
+    shl r8,32
+    or r8,10
+2:  ret
+
+# R15 marks the push preceding the complete right operand. Only a
+# literal can qualify. Zero and signed -1 retain the general trap path.
+t_power_div:
+    cmp dword ptr [r13],42
+    je .Lpower_skip
+    cmp r8d,10
+    je 2f
+    cmp r8d,7
+    je .Lpower_unit
+    cmp r8d,8
+    jne .Lpower_skip
+    mov rax,r8
+    sar rax,32
+    cmp rax,-1
+    je .Lpower_skip
+    xor edx,edx
+    test rax,rax
+    jns 1f
+    neg rax
+    mov edx,256
+1:  call t_power_shape
+    test r8,r8
+    jz .Lpower_skip
+2:  shr r8,32
+    test r8b,r8b
+    jz .Lpower_unit
+    save
+    mov [code_end],r15
+    movzx r14d,r8b
+    mov r15,r8
+    mov ebx,64
+    sub ebx,r14d
+    cmp qword ptr [arm_target],0
+    jne .Lpower_arm
+    # For a negative dividend add 2^k - 1 before shifting. RDX
+    # retains that bias for remainder reconstruction. No sum wraps.
+    test r12,r12
+    jnz 3f
+    emit 0x48,0x99,0x48,0xc1,0xea,0,0x48,0x01,0xd0
+    mov [rdi-4],bl
+3:  cmp dword ptr [r13],47
+    jne .Lpower_x_rem
+    emit 0x48,0xc1,0xe8,0          # shr or sar rax,k
+    mov [rdi-1],r14b
+    test r12,r12
+    jnz .Lpower_done
+    or byte ptr [rdi-2],16
+    test r15d,256
+    jz .Lpower_done
+    emit 0x48,0xf7,0xd8
+    jmp .Lpower_done
+.Lpower_x_rem:
+    cmp r14d,31
+    ja 1f
+    emit 0x48,0x25
+    mov eax,1
+    mov ecx,r14d
+    shl eax,cl
+    dec eax
+    call imm32
+    jmp 2f
+1:  emit 0x48,0xc1,0xe0,0,0x48,0xc1,0xe8,0
+    mov [rdi-5],bl
+    mov [rdi-1],bl
+2:  test r12,r12
+    jnz .Lpower_done
+    emit 0x48,0x29,0xd0            # sub rax,rdx
+    jmp .Lpower_done
+.Lpower_arm:
+    test r12,r12
+    jnz 3f
+    mov eax,0x937ffc01             # asr x1,x0,#63
+    call imm32
+    mov eax,ebx
+    shl eax,16
+    or eax,0xd340fc21              # lsr x1,x1,#(64-k)
+    call imm32
+    mov eax,0x8b010000             # add x0,x0,x1
+    call imm32
+3:  cmp dword ptr [r13],47
+    jne .Lpower_arm_rem
+    mov eax,r14d
+    shl eax,16
+    or eax,0x9340fc00              # asr x0,x0,#k
+    test r12,r12
+    jz 4f
+    bts eax,30                     # lsr
+4:  call imm32
+    test r15d,256
+    jz .Lpower_done
+    arm NEG
+    jmp .Lpower_done
+.Lpower_arm_rem:
+    lea eax,[r14-1]
+    shl eax,10
+    or eax,0x92400000              # and x0,x0,#(2^k-1)
+    call imm32
+    test r12,r12
+    jnz .Lpower_done
+    mov eax,0xcb010000             # sub x0,x0,x1
+    call imm32
+.Lpower_done:
+    mov eax,1
+    done
+.Lpower_unit:
+    mov [code_end],r15
+    cmp dword ptr [r13],47
+    je 1f
+    xor eax,eax
+    call literal
+1:  mov eax,1
+    ret
+.Lpower_skip:
+    xor eax,eax
+    ret
+.endif

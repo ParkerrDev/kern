@@ -10,13 +10,34 @@
 .equ F_SIG,64
 .equ F_ENS,72
 .equ F_ABSTRACT,80
-.equ F_TYPES,88
-.equ F_NARROW,344
-.equ F_FACTS,352
-.equ F_NAMES,360
-.equ F_SIZE,368
+.equ F_NARROW,88
+.equ F_FACTS,96
+.equ F_NAMES,104
+.equ F_AXIOM,112
+.equ F_DIRECT,120
+.equ F_CLOSURE,128
+.equ F_NAT,136
+.equ F_LEFT,144
+.equ F_RIGHT,152
+.equ F_NEXT,160
+.equ F_INDEX,168
+.equ F_TYPES,F_INDEX+IDX_SIZE
+.equ F_BOUND,F_TYPES+32*8
+.equ F_MAX,131072
+.equ F_STORAGE,32*1024*1024
+.equ F_STACK,F_LEFT                # only proof declarations use F_LEFT
 .bss
-funcs: .skip F_SIZE*2048
+f_root: .quad 0
+f_count: .quad 0
+# Check both descriptor count and space for the widest signature.
+funcs: .skip F_STORAGE
+decl_heap: .quad 0
+stack_before: .quad 0
+earlier_peak: .quad 0
+last_callee: .quad 0
+last_value: .quad 0
+last_end: .quad 0
+last_call: .quad 0
 current: .quad 0
 entry: .quad 0
 raw_fn: .quad 0
@@ -57,21 +78,58 @@ str nat_, "(<= 0 "
 str both_, "(and "
 raw_error:
     error "E62 assembly requires raw fn and --raw, never proof context"
+declaration_room:
+    cmp qword ptr [f_count],F_MAX
+    jae large
+    cmp rbx,offset funcs+F_STORAGE-F_BOUND
+    ja large
+    ret
+
+# A declaration may retain types, its name, proof flags and exported
+# solver text. The strict challenge also reads main's parameter list.
+# Release local terms only after their symbol rows have been captured.
+release_terms:
+    cmp rbx,[entry]
+    je 4f
+    mov qword ptr [rbx+F_ARGS],0
+    mov qword ptr [rbx+F_NAMES],0
+    mov qword ptr [rbx+F_SIG],0
+    mov qword ptr [rbx+F_ENS],0
+    cmp qword ptr [rbx+F_REQ],offset s_true
+    je 1f
+    mov qword ptr [rbx+F_REQ],offset empty
+1:  cmp qword ptr [rbx+F_FACTS],0
+    je 2f
+    mov qword ptr [rbx+F_FACTS],offset empty
+2:  mov rdi,[decl_heap]
+    # A contextual declaration keyword can already be the lookahead.
+    # Copy toward lower addresses, including its editor coordinates.
+    cmp qword ptr [tok],ID
+    jne 3f
+    mov rsi,[lexeme]
+    cmp qword ptr [symbols_base],0
+    je 1f
+    sub rsi,16
+    movsq
+    movsq
+1:  mov [lexeme],rdi
+1:  lodsb
+    stosb
+    test al,al
+    jnz 1b
+3:  mov [heap],rdi
+4:  ret
+
+# Every published record contains all fields written during elaboration.
+publish_function:
+    mov [rbx+F_NEXT],rax
+    splice_name rbx,F_INDEX,IDX_NEW
+    mov [current],rax
+    inc qword ptr [f_count]
+    ret
 find_function:
-    mov r8,offset funcs
-    mov r9,rdi
-1:  cmp r8,[current]
-    jae 2f
-    mov rdi,r9
-    mov rsi,[r8]
-    call streq
-    je 3f
-    add r8,F_SIZE
-    jmp 1b
-2:  xor eax,eax
-    ret
-3:  mov rax,r8
-    ret
+    mov esi,offset f_root
+    jmp name_find
 opaque:
     inc qword ptr [unique]
     mov rdi,[unique]
@@ -89,13 +147,24 @@ read_type:
     call next
     call name
     mov r8,rax
+    call primitive_type
+    test rax,rax
+    jns 1f
+    mov rdi,r8
+    call find_enum
+    test rax,rax
+    jnz 1f
+    error "E21 unknown type"
+1:  ret
+primitive_type:
     .irp ty,i64,bool,int,u8,i32,nat
         mov rdi,r8
         mov esi,offset ty_\ty
         call streq
         je .Lt_\ty
     .endr
-    error "E21 unknown type"
+    mov rax,-1
+    ret
 .Lt_i64: xor eax,eax
 1:  ret
 .Lt_bool: mov eax,1
@@ -107,6 +176,15 @@ read_type:
 .Lt_i32: mov eax,4
     ret
 .Lt_nat: mov eax,5
+    ret
+# Refined integer parameters have the scalar integer sort. Named types
+# retain descriptor identity at every call, including mathematical calls.
+parameter_sort:
+    xor edx,edx
+    cmp r8,1
+    sete dl
+    cmp r8,ENUM_BASE
+    cmovae rdx,r8
     ret
 sort_name:
     cmp eax,1
@@ -157,9 +235,8 @@ parameters:
     mov [rbx+F_SIG],r8
     smt declare_,r12,space,rax,end1
     mov rax,r12
-    xor edx,edx
-    cmp r13,1
-    sete dl
+    mov r8,r13
+    call parameter_sort
     call value
     mov r14,rax
     mov rdi,r12
@@ -170,6 +247,8 @@ parameters:
     je .Lparam_next
     cmp r13,2
     je .Lparam_next
+    cmp r13,ENUM_BASE
+    jae .Lenum_domain
     cmp r13,5
     je .Lnat
     mov qword ptr [r14+KNOWN],1
@@ -182,6 +261,13 @@ parameters:
     dec rax
     mov [r14+HI],rax
     cat rax,s_fits,r12,shut
+    jmp .Ldomain
+.Lenum_domain:
+    cmp qword ptr [raw_fn],0
+    jne raw_error
+    mov rdi,r13
+    mov rsi,r12
+    call enum_domain
     jmp .Ldomain
 .Lnat:
     mov qword ptr [rbx+F_NARROW],1
@@ -224,6 +310,135 @@ parameters:
 ghost_error:
     error "E22 mathematical values cannot enter runtime code"
 
+# A pure body is checked in source order. Every earlier callee already
+# has a stack bound. Hold out the last native call until the return
+# expression is known. All nested argument calls count as ordinary calls.
+begin_frame:
+    mov rax,[stack_budget]
+    mov [stack_before],rax
+    xor eax,eax
+    mov [stack_budget],rax
+    mov [earlier_peak],rax
+    mov [last_callee],rax
+    mov [last_value],rax
+    ret
+
+remember_call:
+    cmp qword ptr [ghost],0
+    jne 2f
+    mov rax,[last_callee]
+    test rax,rax
+    jz 1f
+    mov rax,[rax+F_STACK]
+    cmp rax,[earlier_peak]
+    jbe 1f
+    mov [earlier_peak],rax
+1:  mov [last_callee],rbx
+    mov rax,[code_end]
+    mov [last_call],rax
+    mov qword ptr [last_value],0
+2:  ret
+
+# F_STACK excludes the incoming argument slots. Each ordinary call
+# nests under the whole local budget, which includes *all* pushes.
+# A jump removes this frame before the target starts. The two peaks
+# then combine by maximum, never by subtracting a guessed saving.
+finish_frame:
+    save
+    mov r12,[framesize]
+    add r12,16
+    add r12,[stack_budget]
+    mov r13,[earlier_peak]
+    mov r15,[last_callee]
+    test r15,r15
+    jz .Lplain_return
+    cmp r14,[last_value]
+    jne .Lnested_return
+    mov rax,[code_end]
+    cmp rax,[last_end]
+    jne .Lnested_return
+    cmp qword ptr [raw_fn],0
+    jne .Lnested_return
+    mov rax,[r15+F_COUNT]
+    cmp rax,[rbx+F_COUNT]
+    ja .Lnested_return
+    add r12,r13
+    cmp r12,[r15+F_STACK]
+    cmovb r12,[r15+F_STACK]
+    push r12                    # jump_return uses r12 as its argument count
+    call jump_return
+    pop r12
+    jmp .Lrecord_stack
+.Lnested_return:
+    cmp r13,[r15+F_STACK]
+    cmovb r13,[r15+F_STACK]
+.Lplain_return:
+    add r12,r13
+    dual LEAVE,0xc9,0xc3
+.Lrecord_stack:
+    mov [rbx+F_STACK],r12
+    add r12,320
+    cmp r12,[stack_before]
+    cmovb r12,[stack_before]
+    cmp r12,1048576
+    jbe 1f
+    error "E45 program exceeds the 1 MiB stack budget"
+1:  mov [stack_budget],r12
+    done
+
+# All arguments were evaluated left to right before any slot changes.
+# The final value is still in the result register. Replace its push
+# and the call suffix. Older argument values pop in reverse order.
+# Destination i is frame+16+8*i, strictly above both saved words.
+jump_return:
+    mov rax,[last_call]
+    mov [code_end],rax
+    mov r12,[r15+F_COUNT]
+    cmp qword ptr [arm_target],0
+    jne .Larm_jump_return
+    test r12,r12
+    jz .Lx_jump
+    dec qword ptr [code_end]        # push rax
+    emit 0x48,0x89,0x45,0x10       # mov [rbp+16],rax
+    mov r13d,1
+.Lx_transfer:
+    cmp r13,r12
+    jae .Lx_jump
+    emit 0x8f,0x85                 # pop qword ptr [rbp+disp32]
+    lea eax,[r13*8+16]
+    call imm32
+    inc r13d
+    jmp .Lx_transfer
+.Lx_jump:
+    emit 0xc9,0xe9                 # leave, jmp rel32
+    mov rax,[r15+F_CODE]
+    sub rax,[code_end]
+    sub eax,4
+    jmp imm32
+.Larm_jump_return:
+    test r12,r12
+    jz .Larm_jump
+    sub qword ptr [code_end],4     # str x0,[x28,#-8]!
+    xor r13d,r13d
+.Larm_transfer:
+    mov eax,r13d
+    shl eax,10
+    add eax,0xf9000ba0              # str x0,[x29,#(16+8*i)]
+    call imm32
+    inc r13d
+    cmp r13,r12
+    jae .Larm_jump
+    arm POP
+    jmp .Larm_transfer
+.Larm_jump:
+    mov eax,0xaa1d03fc             # mov x28,x29
+    call imm32
+    mov eax,0xa8c17b9d             # ldp x29,x30,[x28],#16
+    call imm32
+    mov rax,[r15+F_CODE]
+    call arm_branch
+    jmp imm32
+
 invoke_fn:
     save
     call find_function
@@ -253,6 +468,12 @@ invoke_fn:
 3:
     cmp qword ptr [rbx+F_KIND],DEF
     jne missing
+    cmp qword ptr [rbx+F_NAT],0
+    jne ghost_error
+    cmp qword ptr [rbx+F_AXIOM],0
+    je 4f
+    call premise_use
+4:
     cmp qword ptr [ghost],0
     je ghost_error
 1:  cmp qword ptr [rbx+F_RAW],0
@@ -271,9 +492,7 @@ invoke_fn:
     jae arity
     call expr
     mov r8,[rbx+F_TYPES+r13*8]
-    xor edx,edx
-    cmp r8,1
-    sete dl
+    call parameter_sort
     cmp [rax+SORT],rdx
     jne type_error
     mov r8,[rax]
@@ -307,6 +526,7 @@ invoke_fn:
     mov edi,offset req_msg
     call prove
 .Lnative_call:
+    call remember_call
     cmp qword ptr [arm_target],0
     je 3f
     call arm_call
@@ -359,7 +579,12 @@ invoke_fn:
 4:  mov rax,r15
     mov rdx,[rbx+F_RET]
     call value
-    done
+    cmp qword ptr [ghost],0
+    jne 1f
+    mov [last_value],rax
+    mov rcx,[code_end]
+    mov [last_end],rcx
+1:  done
 arity:
     error "E23 argument count mismatch"
 str implies_, "(=> "
@@ -367,12 +592,13 @@ str start_eq, "(= "
 str arg_bool, "(v_out Bool)"
 
 declaration:
+    cmp qword ptr [tok],ENUM
+    je enum_decl
     save
     mov rax,[here]
     mov [map_decl],rax
     mov rbx,[current]
-    cmp rbx,offset funcs+2048*F_SIZE
-    jae large
+    call declaration_room
     mov qword ptr [bind_end],offset bindings
     mov qword ptr [framesize],0
     mov qword ptr [guard],offset s_true
@@ -389,6 +615,10 @@ declaration:
     cmp qword ptr [tok],FN
     jne raw_error
 1:  mov r12,[tok]
+    cmp r12,ID
+    jne .Ldecl_kind
+    call premise_declaration
+.Ldecl_kind:
     cmp r12,FN
     jb bad_decl
     cmp r12,DEF
@@ -405,32 +635,47 @@ declaration:
     mov r13,rax
     mov [rbx],rax
     mov rdi,rax
-    call find_function
-    test rax,rax
-    jnz shadow
+    prepare_name f_root,rbx,F_INDEX
+    mov rax,[heap]
+    mov [decl_heap],rax
     smt topush
     call parameters
-    cmp r12,LAW
+    cmp qword ptr [rbx+F_AXIOM],0
+    je 6f
+    mov qword ptr [rbx+F_RET],1
+    mov qword ptr [premise_context],1
+    jmp .Lbody
+6:  cmp r12,LAW
     je 3f
     cmp r12,NEVER
     je 3f
     call read_type
-    cmp eax,1
-    ja type_error
+    call scalar_sort
     mov [rbx+F_RET],rax
     test eax,eax
     jz 3f
     cmp qword ptr [raw_fn],0
     jne raw_error
-3:  cmp qword ptr [tok],REQ
+3:  cmp qword ptr [tok],ID
+    jne .Lordinary_req
+    call premise_clause
+    jmp .Lread_req
+.Lordinary_req:
+    cmp qword ptr [tok],REQ
     jne 4f
+.Lread_req:
     cmp qword ptr [raw_fn],0
     jne raw_error
     mov qword ptr [rbx+F_NARROW],1
     call next
     call expr
     call is_bool
-    mov r8,[rax]
+    cmp qword ptr [premise_context],0
+    je 6f
+    mov qword ptr [premise_context],0
+    cmp qword ptr [rbx+F_DIRECT],0
+    je premise_empty
+6:  mov r8,[rax]
     smt assert_,r8,end1
     mov r9,[rbx+F_REQ]
     cat rax,s_and,r9,space,r8,shut
@@ -446,6 +691,13 @@ declaration:
     mov rax,[rbx+F_RET]
     call sort_name
     smt declare_,out_name,space,rax,end1
+    mov rdi,[rbx+F_RET]
+    cmp rdi,ENUM_BASE
+    jb 1f
+    mov esi,offset out_name
+    call enum_domain
+    mov [guard],rax
+1:
     mov rax,offset out_name
     mov rdx,[rbx+F_RET]
     call value
@@ -457,6 +709,7 @@ declaration:
     call is_bool
     mov rax,[rax]
     mov [rbx+F_ENS],rax
+    mov qword ptr [guard],offset s_true
     mov rdi,[bind_end]
     sub rdi,B_SIZE
     call unwind
@@ -484,6 +737,7 @@ declaration:
 .Lstart:
     cmp r12,FN
     jne .Lpure
+    call begin_frame
     mov qword ptr [ghost],0
     mov rdx,[map_decl]
     call map_line
@@ -514,23 +768,24 @@ declaration:
     mov rax,[rbx+F_RET]
     cmp [r14+SORT],rax
     jne type_error
-    cmp r12,FN
+    cmp qword ptr [rbx+F_AXIOM],0
+    je 6f
+    # Demand a witness under the parameter domains, then pop this scope.
+    mov qword ptr [premise_context],0
+    mov r8,[r14]
+    smt assert_,r8,end1
+    call consistent
+    jmp .Lexport
+6:  cmp r12,FN
     jne .Lexport
-    dual LEAVE,0xc9,0xc3
+    call finish_frame
     mov rax,[framesize]
     mov [rbp],eax
     cmp qword ptr [arm_target],0
     je 2f
     shl dword ptr [rbp],2
     or dword ptr [rbp],0xd2800002
-2:
-    add rax,16
-    add [stack_budget],rax
-    cmp qword ptr [stack_budget],1048576
-    jbe 1f
-    error "E45 program exceeds the 1 MiB stack budget"
-1:
-    mov qword ptr [ghost],1
+2:  mov qword ptr [ghost],1
     cmp qword ptr [rbx+F_ENS],0
     je .Lexport
     mov r8,[r14]
@@ -595,7 +850,10 @@ declaration:
     call symbol_function
     mov edi,offset bindings
     call unwind
-    add qword ptr [current],F_SIZE
+    mov rcx,[rbx+F_COUNT]
+    lea rax,[rbx+F_TYPES+rcx*8]
+    call publish_function
+    call release_terms
     cmp qword ptr [tok],59
     jne 1f
     call next
@@ -603,7 +861,7 @@ declaration:
 bad_main:
     error "E24 main requires unrestricted i64 parameters and an i64 result"
 bad_decl:
-    error "E25 expected fn, law, never or def"
+    error "E25 expected fn, law, never, def, axiom, layout, enum, nat, seq or task"
 
 str min_name, "v_min"
 str max_name, "v_max"

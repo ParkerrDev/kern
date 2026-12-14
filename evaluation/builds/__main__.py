@@ -1,4 +1,4 @@
-"""Inspect all BS-BUILD plans or run the direct-backend development controls."""
+"""Inspect all BS-BUILD plans or run the fast and optimized development controls."""
 
 import argparse
 import json

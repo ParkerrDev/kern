@@ -13,8 +13,12 @@ helpers use the base integer ISA, direct Linux syscalls, and no relocations.
 | AArch64 | x0 through x4 | x0 | x27 | x18 through x30, sp |
 
 Use signed 64-bit scalar arguments and results. A base is a raw address.
-Treat other integer registers and condition flags as volatile. Neither
-target touches floating-point or vector registers. On ARM use a 16-byte aligned
+Treat other integer registers and condition flags as volatile. The nine table entries
+leave floating-point and vector registers alone. The optimized compiler
+can emit a separate argument scanner using `xmm0` on x86-64 or `v0` and
+`v1` on AArch64. Those registers are volatile across that call.
+The scanner can read up to 15 bytes beyond the first zero within the same
+readable 4 KiB region. It copies only the bytes before the terminator. On ARM use a 16-byte aligned
 stack at the call site. The x86 helpers need only word alignment. Allow 4,096 bytes below the callee entry stack
 pointer for temporary data, plus the x86 return address pushed by the
 caller. Preserve the original argc, argv pointers and argument bytes for
@@ -31,6 +35,15 @@ the life of the task.
 | 6 | number(fd, value) | Write signed decimal, including the full signed 64-bit minimum, without a newline. Return the byte count. |
 | 7 | byte(fd, value) | Write one raw byte and return one. |
 | 8 | ignorepipe() | Install process-wide SIG_IGN for SIGPIPE. Return zero on success. |
+
+For [record buffers](../../docs/tasks.md#record-buffers), the compiler
+uses entries 3 and 4 only. It passes the start of the allocation and a
+byte capacity of count times padded stride. The mapping remains owned by
+the task. Neither adapter retains the pointer. A read can change any byte
+of the requested slice, including padding. A write can disclose that same
+range to the descriptor. Both sides must agree on
+[layout and byte order](../../docs/language.md#integer-record-layouts).
+External bytes carry no guarantee of complete records or valid application data.
 
 Call ignorepipe before output and check its result so that a broken pipe
 can be handled as a write error. A negative result means a Linux errno
@@ -80,3 +93,120 @@ integer limits, a broken pipe and a real short write followed by EAGAIN.
 It does not inject EINTR or a zero-progress kernel write. Emulation provides
 functional feedback only. The controls do not prove memory safety or the
 correctness of the compiled calling code.
+
+## Worker packets
+
+The first eight bytes of task storage are private to the runtime. They hold
+zero or the base of the current pool. Before starting children, the parent
+maps 135,168 bytes of shared anonymous read/write memory. A zero address is
+unavailable. No task operation exposes the address.
+
+Slot `i` for `0 <= i < 16` has an aligned 32-bit header at offset `64*i` and
+8,192 payload bytes starting at offset `4096 + 8192*i`. A writer claims zero
+by replacing it with -1, copies a checked prefix, then publishes its length.
+A reader claims that positive length by replacing it with -1, copies exactly
+that many bytes, then stores zero. Only the claimant accesses the payload.
+A failed claim never authorizes a copy.
+
+[x86-64](pool-x86_64.s) uses locked compare and exchange and aligned stores.
+[AArch64](pool-aarch64.s) uses acquire exclusive loads, conditional exclusive
+stores and release stores. A producer's publication precedes the corresponding
+read, and releasing an empty slot follows the last payload read. The parent
+joins the children before checking for zero headers and unmapping the pool.
+See the [language rules](../../docs/tasks.md#sharing-work) and
+[abstract protocol](../../proofs/Pool.lean).
+
+## Signed decimal fields
+
+`parse64` uses the [slice convention](#checked-slice-return-values) with the same arguments as a sum. An invalid range gives status -1 without reading the input. A syntax error returns -22 and a signed overflow returns -75, both with status 1. A successful parse returns status zero, including for the values -22 and -75. The caller checks status separately. Integer bitcasts only change the expression type and invalidate any optimization that relies on a checked numeric conversion.
+
+After consuming an optional minus sign the helper requires 1 to 19 digits. Fields shorter than eight digits use scalar accumulation. For 17 to 19 digits the helper consumes one to three leading digits first. The remaining 8 to 16 digits fit into two eight-byte loads at the start and end. Both loads stay inside the field. Subtracting 48 in each byte and testing the unsigned result against 9 checks the complete field before the range test.
+
+The first lane shifts left by eight times the overlap length. This discards duplicates and pads the front with zero digits. An eight-byte overlap clears the entire lane. SSE2 joins adjacent digits with multiply-adds and exact signed packing. AArch64 uses alternating weights and widening pairwise sums. Two groups of eight and the optional prefix combine in base 100,000,000. The unsigned magnitude fits in a word before the sign-dependent bound is checked.
+
+## Stable record sorting
+
+The compiler emits `tx_radix64` on x86-64 and `TRADIX64` on AArch64 only for callers. The arguments in order are destination base, capacity and offset, work base, capacity and offset, record count and key width. They occupy `rdi rsi rdx rcx r8 r9 r10 r11` or `x0` through `x7`. Capacities and offsets count bytes. Both buffers must be distinct and writable. The return register holds 0 or -22.
+
+Before any data access, check the width and subtract each unsigned offset from its capacity with a borrow test. Compare the count against the smaller remainder divided by eight. This also rejects negative counts before scaling. A zero count returns immediately. The task storage limit of 512 MiB keeps all byte offsets within a 32-bit counter.
+
+Copy nondecreasing input directly. Reverse only strictly decreasing input. Otherwise OR the XOR differences from the first word and mask to the requested key bytes. The x86-64 path reduces two records at a time with SSE2 and loads an odd tail separately. Each varying byte, from least to most significant, gets a forward stable pass. A 1,024-byte stack table holds byte counts, then exclusive prefix offsets, then write cursors. Swap the buffers after each pass. Copy back if the result is in the work buffer. No pointers or state survive the call.
+
+## Decimal streams
+
+`parse64s` receives destination base, destination capacity, output offset, source base, source capacity, input offset, byte count and separator. These occupy rdi, rsi, rdx, rcx, r8, r9, r10 and r11 on x86-64 or x0 through x7 on AArch64. The slice status is negative on a bad input range or output offset, positive for a recoverable error and zero on success. The result is the end offset or a negative error number. See [error order](../../docs/tasks.md#decimal-streams).
+
+The compiler checks storage identities before emission. Both passes see the same source in the task's private memory. The first counts fully checked fields. Only after checking capacity does the second store words in order. The task storage limit keeps even four times the input capacity plus the original offset within the signed result type.
+
+On x86-64 the first pass checks 16 bytes at a time. It carries the previous separator and non-digit bits across blocks. A sign requires a preceding separator, including the virtual one at the start. A separator requires a preceding digit. Only the first terminator in a block can end a field of 19 digits or more. The signed limits split into groups of eight, eight and three ASCII digits, compared in big-endian order. A malformed block returns to scalar checks at the first unfinished field so an earlier overflow retains priority.
+
+After an initial scalar prefix, a 32-byte separator mask drives conversion. Every valid field ends within 21 bytes. Each load of the 16 bytes before a separator stays within the input. A sliding mask zeroes bytes before the digits. Up to three leading digits combine with the two eight-digit SSE2 results. Short tails use the checked final separator as a bound. AArch64 uses scalar accumulation in both passes. Neither target requires scratch space proportional to the input.
+
+## Bounded maps
+
+The compiler supplies an eight-byte aligned base in rdi or x0. The 16-byte header stores the active capacity and the slot of key zero plus one as two little-endian u32 fields, followed by a u64 count. A zero capacity denotes a fresh empty table. A zero tag means key zero is absent. Each slot stores the key in the low 32 bits and the value in the high 32 bits. A zero word is vacant exactly when the tag differs from the slot index plus one.
+
+The private helpers return an i64 in rax or x0. Put and reset receive the declared limit in rsi or x1. Get and put take the key in rdx or x2. Put takes its value in rcx or x3. Reset takes its requested capacity in rdx or x2. Count needs only the base. Get preserves r10 or x9 so the caller can substitute a fallback on -2 after rejecting -34.
+
+Get returns the zero-extended value or -2 for a miss. Get and put reject out-of-range fields with -34. Put returns -28 for a new key in a full table. Reset returns -22 for an invalid capacity. Mutations return zero on success. Each probe stops on a hit, a vacant slot or a return to the first slot. Reset clears the previous active slots, tag and count. Slots above the old active range are already zero. The [harness](../../tests/maps.c) checks the generated helper bytes on both targets.
+
+## Checked slice return values
+
+These three helpers are emitted once each on first use. They are separate from the startup table. Their private calling convention expands each immutable buffer argument to a base and capacity. All offsets and counts are in bytes. Both architectures validate by subtracting the start from capacity with an unsigned underflow check, then comparing the count with the remainder. Neither sum accepts a trailing partial word.
+
+| Operation | x86-64 inputs in order | AArch64 inputs in order |
+| --- | --- | --- |
+| Compare | rdi, rsi, rdx, rcx, r8, r9, r10, r11 | x0 through x6 |
+| Sum | rdi, rsi, rdx, rcx | x0 through x3 |
+
+The compare inputs are two triples (base, capacity, offset) and one shared count. On x86-64, r11 also supplies a pointer to the same private feature byte used by `findbyte`, or zero when the mapping is full. The sums take one triple and a count. Results occupy rax or x0. The signed 32-bit status in edx or w1 is zero for success, -1 for malformed slices and 1 for signed overflow. A malformed slice always branches to the task error handler. The value register is unspecified on that path. Signed overflow puts -75 in the value register. A handler can expose 75 through `errno()`. Without a handler overflow stops the task. The caller saves the value to its local slot without disturbing status, so a legitimate negative total is unambiguous.
+
+SSE2 uses volatile xmm0 through xmm4, AVX2 uses ymm0 through ymm5, and NEON uses v0 through v7. All vector accesses stay inside the requested slice. Signed addition checks the overflow flag after every word. Modular addition can regroup eight lanes and then add a scalar tail. The [guarded tests](../../tests/slices.py) verify that the instructions under test appear exactly once per image in both profiles.
+
+## Byte comparison
+
+Both targets return -1, 0 or 1 in unsigned lexicographic order. They validate both slices before the first load. The addresses can coincide or overlap. No instruction modifies the inputs.
+
+On x86-64 a slice shorter than eight bytes uses individual loads. For 8 to 15 bytes, compare the first word and then the last word if needed, reversing byte order before determining the sign. Longer slices check up to four 16-byte SSE2 vectors in order. A tail may overlap previously proven equal bytes. Adding one to an equality mask carries to the first zero bit. If the result wraps to zero the vector was equal, otherwise BSF identifies the first mismatch.
+
+For more than 128 bytes, a matching first vector and a cached AVX2 decision allow an immediate jump to the wide path. Otherwise, continue the SSE2 prefix. Detect CPU and OS support only after 64 matching bytes and only for lengths of at least 256. The [feature decision](#forward-byte-search) can come from an earlier search or comparison. The SSE2 fallback filters groups of 64.
+
+AVX2 checks the first 128 bytes as four 32-byte vectors. For lengths through 256, the last 128 bytes cover the rest. For 257 through 320, check 64 bytes at offset 128 before the final window. In the final window, check the first vector, the middle pair and the last vector in that order. An AND of equality masks can skip a group only if every lane matched. If it fails, inspect the original masks in address order.
+
+For longer inputs, round the left cursor down from the end of the equal 128-byte prefix to a 64-byte boundary. Keep the same relative offset for the right slice. Check one or two 128-byte groups per iteration. Skip the overlapping suffix when the last complete group already reached the end. No load crosses either checked boundary. AVX2 exits clear the upper lanes.
+
+On AArch64, test the first eight bytes when available, then filter 64-byte groups with NEON. Resolve a differing group or remainder eight bytes at a time. REV gives the earliest byte the highest significance. Fewer than eight remaining bytes use individual loads.
+
+## Forward byte search
+
+The separate `findbyte` leaf takes (base, capacity, start, length, key)
+in the first five argument registers. It returns the first matching absolute
+offset, the exclusive end on a miss or -1 on invalid input. No vector load
+crosses a slice boundary.
+
+On x86-64 the sixth argument in `r9` points to a private zero-initialized
+byte beyond all globals. No user buffer can name it. A null pointer means
+the 512 MiB mapping is full and the helper must repeat detection. The
+first 16 bytes and the next three vectors use SSE2. If the slice contains
+at least 256 bytes and this prefix has no match, load the byte. Zero means
+uninitialized, one selects SSE2 and two selects AVX2.
+
+The helper preserves `rbx` across CPUID. It requires basic leaf 7 and
+AVX with OSXSAVE before XGETBV, then XMM and YMM state in XCR0 and AVX2
+in leaf 7. It publishes one byte with memory XCHG. Concurrent initial
+readers can make the same decision independently. This assumes the OS
+exposes stable vector capabilities across the CPUs running the task.
+
+The AVX2 loop rounds the cursor down by at most 63 bytes into the
+checked prefix. It combines four masks at a time and tests the original
+masks in address order on a hit. For at least 32 KiB remaining after
+alignment it processes pairs of 128-byte groups until fewer than 256
+bytes remain. The final partial group uses the last 128 bytes of the
+slice. Its overlap is known to contain no match. The helper runs
+VZEROUPPER before returning from the wide path. Vector registers are
+volatile.
+
+On little-endian AArch64, NEON compares groups of 64 bytes. In each
+candidate vector, narrowing the equality bits gives four consecutive bits
+per byte. The trailing zero count divided by four identifies the first
+match. The leaf uses `v0` through `v4`.

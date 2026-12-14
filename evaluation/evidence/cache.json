@@ -1,0 +1,3006 @@
+[
+  {
+    "purpose": "public-development",
+    "status": "NOT_RUN",
+    "scored": false,
+    "target": "x86_64",
+    "host": "Linux-7.3.6-17-omarchy-x86_64-with-glibc2.44",
+    "emulated": false,
+    "compiler_sha256": "fd39dd606a59214807c0d118857178f07a6637ea8a8988e82827fa177bf47612",
+    "log_sha256": "202e501ed4fe1522ed93784e8e3abf732b834f9e8b085011508ff99b683a1dc3",
+    "selection_sha256": "529ae6a2a03ab5db663bb2415e0ecdeb2176925f1c3f4edb6202ca97fdcfa93b",
+    "count": 1098,
+    "observations": [
+      {
+        "id": "BS-CONFORM-0020-public-01-positive",
+        "fixture_sha256": "430bdd0d407a17ab2db71c3ffec78386848ff93975f27c2ee54c6c9f155fad16",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          }
+        ],
+        "program_sha256": "f5e0b6150134b37feadadce6b3d5319bd6272a975d568d86bc63e3b10794b823",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "3936390a",
+            ""
+          ],
+          [
+            0,
+            "3936390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-01-negative",
+        "fixture_sha256": "28d5143f3c9f35c9c2e0b4aaf892a8ef44a49dc39a1aa72de5ada92f94a98337",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E34",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-02-positive",
+        "fixture_sha256": "cfb7a35a3c0d5d99335cf9b4ee042bf5e9cf398751cf3899cae76de1df01b0a6",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          }
+        ],
+        "program_sha256": "939d91ce80321403677a4af50134bc10f95fd7743e5ce289135b75e2d7249f0c",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "313537320a",
+            ""
+          ],
+          [
+            0,
+            "313537320a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-02-negative",
+        "fixture_sha256": "a93407ba24fd352ee4cfec3fe38692ad8524b176f3a3126bae6643e4ccbb2206",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E34",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-03-positive",
+        "fixture_sha256": "7e191ee7d54fce7a229111dab55aac7c780b111fe04891e8cf9d35354f4b0583",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 3
+          }
+        ],
+        "program_sha256": "aa37ee98fe68b982f7589367d75558dab8f24b966fa81ebb4bf9b61fa53e18bc",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "323934300a",
+            ""
+          ],
+          [
+            0,
+            "323934300a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-03-negative",
+        "fixture_sha256": "b98d1496b6cc0f2b68362b76004f09f1e7ab8793c7751146847afcbea978af44",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E34",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-04-positive",
+        "fixture_sha256": "6589731a26c98703183744b9f616d7faf69c13be4c8d83de9042f7816bd502ea",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          }
+        ],
+        "program_sha256": "101113913b9966097f500465380da051ed3f3abf4022771adcf061d4c39b51b8",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "333539300a",
+            ""
+          ],
+          [
+            0,
+            "333539300a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-04-negative",
+        "fixture_sha256": "7e28f1bf79d5031f17766bb702cce92abffe494b8e54f446b50659332f68f49d",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E34",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-05-positive",
+        "fixture_sha256": "8624782e19f8f4da98b048cd5247328816bb52320d77a3f63f895f069a1e7a9c",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          }
+        ],
+        "program_sha256": "44a0af746365c13564b4c18215fd8e0c1d89ac9010ec7a64bea6202de8d292ff",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "343239300a",
+            ""
+          ],
+          [
+            0,
+            "343239300a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-05-negative",
+        "fixture_sha256": "78a797fdf6502f2507539c646c66b64b58ecf838696a7a115c3fe15580e14f58",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E34",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-06-positive",
+        "fixture_sha256": "d14c00797de9e34378f66ba2612169c8f1a55a0c9aed0ba7848a466fa1fc663a",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 3
+          }
+        ],
+        "program_sha256": "a88a1a818a51b31393f4ab4cc666d884d86725c8987f3a688673b137b782d0a6",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "353931310a",
+            ""
+          ],
+          [
+            0,
+            "353931310a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-06-negative",
+        "fixture_sha256": "349d9ac41af63a352d6bd24b2c120c24f3c60e3b567643a7d44e0722dc93359e",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E34",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-07-positive",
+        "fixture_sha256": "b7d6ceaabe53e6c669ec7e69bb48712c43c11afad0cdb6a69611bfc7f012bb44",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          }
+        ],
+        "program_sha256": "d57664ddb4ec321e1e6f8e2acdbe85b82b36f6afa30705babc38e31b565d620e",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "363535370a",
+            ""
+          ],
+          [
+            0,
+            "363535370a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-07-negative",
+        "fixture_sha256": "d81300b799a8ff2e7b16c22cf2591c1b8a087f7aba4631d6c183228bf6d9281e",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E35",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-08-positive",
+        "fixture_sha256": "60a53c8c5314e09a58080d45de4f49b48ad3626a077d35e1fb47d301199357e1",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          }
+        ],
+        "program_sha256": "7f62ed5b93a4352a3270ff203fb2918827b4aaee95056bff59911d4f61f4e05a",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "373739380a",
+            ""
+          ],
+          [
+            0,
+            "373739380a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-08-negative",
+        "fixture_sha256": "ed930bd3059c4bc448196206348ef56b9cca3431b03eb95cbedb99214db4656c",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E35",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-09-positive",
+        "fixture_sha256": "b25ce59b63a19ec9b00e6c92f40125e4fc96c18586ba6584b71a126ba5b561c1",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 3
+          }
+        ],
+        "program_sha256": "524994930e1ef2e9b1cc5c8976b0073c1c411f6b01861eed6044cd2ce2254af8",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "383034390a",
+            ""
+          ],
+          [
+            0,
+            "383034390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-09-negative",
+        "fixture_sha256": "0d87b9cc5595cade5606db90b006edf4eb78b66755a0e3085c1116a0b6994112",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E35",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-10-positive",
+        "fixture_sha256": "8e6ebedba9ef43cd43c005e2ed49983b2e23127ea325fefef84e50f943b14933",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          }
+        ],
+        "program_sha256": "5dc8a0d4c1f58f818f131fbfe6bb1e57021222391e71a021a1655498e82687fe",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "393731300a",
+            ""
+          ],
+          [
+            0,
+            "393731300a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-10-negative",
+        "fixture_sha256": "d14388d976f08ccdd7f8821c15a27a72efc22e632aac21a362def996332c8ec0",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E34",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-11-positive",
+        "fixture_sha256": "ebbf539a96e9a47fce8b6d0c2fc71da9d50812251bb2e11dd7b4f31c9066c9ec",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          }
+        ],
+        "program_sha256": "b4c5084f32777180d266417b6278b26053157962652400d14af7f64950423ed7",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "31303233390a",
+            ""
+          ],
+          [
+            0,
+            "31303233390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-11-negative",
+        "fixture_sha256": "0e4e26639312483287a8b7eb81dc9076a841ed6a9471df1d59f3e604456b8c1a",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E34",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-12-positive",
+        "fixture_sha256": "15f1e838aab4c5e5d76b011c8d07170131377cfb8098211fb616ee0af097d646",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 3
+          }
+        ],
+        "program_sha256": "106af847e598f7c1d42f742ed88a66dbb7fe672a6368c05452f5422476e503e1",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "31313934300a",
+            ""
+          ],
+          [
+            0,
+            "31313934300a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-12-negative",
+        "fixture_sha256": "f82c7e12f88699f7ce781ae8a05fb0c3d840e7267b27995d7893a2b28ba1f039",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E34",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-13-positive",
+        "fixture_sha256": "ec3dbb7360b2509d5058f6b07aa8ccc90925c9f71cdfc91006737f09c25eb9c3",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 1
+          }
+        ],
+        "program_sha256": "9e3ae5daaabdb7bd3e25632c836e3bae0474570fe2f8afc92b094b74a400c872",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "31323238380a",
+            ""
+          ],
+          [
+            0,
+            "31323238380a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-13-negative",
+        "fixture_sha256": "3974d6b303f78778e16ea05063310ce485ba40a4984961a8a4224d5ea2bbe9dc",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 1
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E33",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-14-positive",
+        "fixture_sha256": "1886a3320acc3c523eda5b92a4c779b4f1091f86ad65f9a247253e6b341addda",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 1
+          }
+        ],
+        "program_sha256": "4426fce2c1a20c8a03f22b1bb476fca0899244b0dd386c39255599c467565999",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "31333639390a",
+            ""
+          ],
+          [
+            0,
+            "31333639390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-14-negative",
+        "fixture_sha256": "f76fae4382de42e35d43bae6da3093d934283dbe00510cbf029178d5b257d5b7",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 1
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E33",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-15-positive",
+        "fixture_sha256": "f1bfb3d7d9ae08dd1033b364f76ebf1d1130246bf0d7404f9c1a8f4b180d4865",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          }
+        ],
+        "program_sha256": "457636bb8f69a5b61d8f33b45590b4734083597a6313d542f4d39ff185b11695",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "31343830310a",
+            ""
+          ],
+          [
+            0,
+            "31343830310a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-15-negative",
+        "fixture_sha256": "4a19a61b65a93d9a417c15013f24d9897dc448463374615a4f8a9afe0fa410a5",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 1
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E33",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-16-positive",
+        "fixture_sha256": "688217c74e4062685787e68e5d260e4b66c09f48c61bfa2282a5c5cf0f86f1f0",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 3
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 3
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 3
+          }
+        ],
+        "program_sha256": "61c2bf35a85986668887315abc9caf66ed8b251ee8848e7b43de7f183367c595",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "31353738390a",
+            ""
+          ],
+          [
+            0,
+            "31353738390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-16-negative",
+        "fixture_sha256": "619ba750205a5a90ea2477a6375c8c3e88a679815023a1b49cb472959882d52b",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 3
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 3
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E37",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-17-positive",
+        "fixture_sha256": "82b03bbb6e89b6c4780b6a2dd6e54f2433361b12e0c80ac62b6926c015e199eb",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 3
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 3
+          },
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 3
+          }
+        ],
+        "program_sha256": "97fc62b71f46847ff0e23f2075c054f797c519316871e9635d4087e47f8774e0",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "31363330350a",
+            ""
+          ],
+          [
+            0,
+            "31363330350a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-17-negative",
+        "fixture_sha256": "f9cbae15a53d93d611783a4cab2c6a8e8ff5cd780f0e89851c285fb9ccf41108",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 3
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 3
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E37",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-18-positive",
+        "fixture_sha256": "02e0ada81f0e0a192f1905add41e20fa9e043af8fd60d5ad6ac4fd381fd73db2",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 3
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 3
+          },
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 4
+          }
+        ],
+        "program_sha256": "60e77253bc28372591483720855806eb15593bf0a3474398d50cd52f16928fd2",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "31373537390a",
+            ""
+          ],
+          [
+            0,
+            "31373537390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-18-negative",
+        "fixture_sha256": "7a712e10c272d8cef66269442bf41f757c0e757d22314124a18f281358d4454b",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 3
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 3
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E37",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-19-positive",
+        "fixture_sha256": "bb1e496798cdf86fcddbc3f60c3cca171573323f7a706c9ceec3e50d5b0f8421",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          }
+        ],
+        "program_sha256": "8aecf0523af5a053887c86cdbd3499c099904cc95fff1cea4da47a049aa68aad",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "31383138300a",
+            ""
+          ],
+          [
+            0,
+            "31383138300a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-19-negative",
+        "fixture_sha256": "80c7e59e6f4fa364d3e6b0ba7a46348a833b1f3202e065546c6c84a5e7d0bc50",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E47",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-20-positive",
+        "fixture_sha256": "6408d27bb0b2e86399b20f637d758d2ade1ee7f2fc8e8a9ef827cfd36f642c90",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          }
+        ],
+        "program_sha256": "f3575b2798f6a28e89b3e244f6ce3ff5c9f42fe6f52b556c33b8d988ea3e4567",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "31393030360a",
+            ""
+          ],
+          [
+            0,
+            "31393030360a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-20-negative",
+        "fixture_sha256": "0199073886abf70f72fdd79d002227d2af4a6a8e031034a06b8944f1cd5d42d6",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E47",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-21-positive",
+        "fixture_sha256": "c12a0dd213ac8bf6ad5178f1f7cb8619cf53eb5345fac1bab3195efe4b1a2c5f",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 3
+          }
+        ],
+        "program_sha256": "6c7c58df83f7dcb4ee089fb2ddc35e1186926ecb5a2078685f63bfcb97b8a9fe",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "32303239380a",
+            ""
+          ],
+          [
+            0,
+            "32303239380a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-21-negative",
+        "fixture_sha256": "107e376cc79d9ea5fd74b4cb250dda033415d2d5a2b1dcdff3d3aa168aa77d0c",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E47",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-22-positive",
+        "fixture_sha256": "75ca3d3d73898741fb3f0d84fd5679b00eff77ab4cff34df72c032442059c168",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 1
+          }
+        ],
+        "program_sha256": "3fb46aba128af487d31a12532a6be189a3701d61ec58e18199c3c4f21147b762",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "32313035340a",
+            ""
+          ],
+          [
+            0,
+            "32313035340a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-22-negative",
+        "fixture_sha256": "299784f28d0ba20f5c5567569e306885d397cd19b479d93fd4ed7a00492193cf",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 1
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E36",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-23-positive",
+        "fixture_sha256": "e69d0a65d11225d002dcc4adf5c6c95e8db3943bbfd5ca2c6870411cd485d6d4",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 1
+          }
+        ],
+        "program_sha256": "b681ccc9f7a8b7d08e85a64db121c755f929c1e954970940159a14531e3b46dd",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "32323634370a",
+            ""
+          ],
+          [
+            0,
+            "32323634370a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-23-negative",
+        "fixture_sha256": "8f234559bf3d4cba97e026e5757c1a7d0e659e7a9adf857bc00159443fd8f9e9",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 1
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E36",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-24-positive",
+        "fixture_sha256": "0df65639d264f8eb26ca78feb9d7777d9eb3a1966aef65b51e939025bacebba5",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          }
+        ],
+        "program_sha256": "77b70094751f32b006089deb859879fa0f183bda27909e7f655fae3c0d909e97",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "32333733300a",
+            ""
+          ],
+          [
+            0,
+            "32333733300a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-24-negative",
+        "fixture_sha256": "9d01371ad4ebb47c363355138e4c486327bc97166e9d40d6869c0c6273c494c8",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 1
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E36",
+        "results": []
+      }
+    ]
+  },
+  {
+    "purpose": "public-development",
+    "status": "NOT_RUN",
+    "scored": false,
+    "target": "aarch64",
+    "host": "Linux-7.3.6-17-omarchy-x86_64-with-glibc2.44",
+    "emulated": true,
+    "compiler_sha256": "05f6ab44f90b93899355b8e38052d64ee31c514cc7bdc76cc5746dbd2eb27d4f",
+    "log_sha256": "a052c20df073bb95d5b2ab4a2f92472eb85fe1fb8a46c72ccff2d8e3582d1091",
+    "selection_sha256": "529ae6a2a03ab5db663bb2415e0ecdeb2176925f1c3f4edb6202ca97fdcfa93b",
+    "count": 1098,
+    "observations": [
+      {
+        "id": "BS-CONFORM-0020-public-01-positive",
+        "fixture_sha256": "430bdd0d407a17ab2db71c3ffec78386848ff93975f27c2ee54c6c9f155fad16",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          }
+        ],
+        "program_sha256": "949cc26850b47e0752dc9bd211b565f445b083177c340e99878253589e2f0e45",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "3936390a",
+            ""
+          ],
+          [
+            0,
+            "3936390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-01-negative",
+        "fixture_sha256": "28d5143f3c9f35c9c2e0b4aaf892a8ef44a49dc39a1aa72de5ada92f94a98337",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E34",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-02-positive",
+        "fixture_sha256": "cfb7a35a3c0d5d99335cf9b4ee042bf5e9cf398751cf3899cae76de1df01b0a6",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          }
+        ],
+        "program_sha256": "3207c213e4854029b2b2f787d4761bb0e30a85b7183070b9d42b903c7bb576d0",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "313537320a",
+            ""
+          ],
+          [
+            0,
+            "313537320a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-02-negative",
+        "fixture_sha256": "a93407ba24fd352ee4cfec3fe38692ad8524b176f3a3126bae6643e4ccbb2206",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E34",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-03-positive",
+        "fixture_sha256": "7e191ee7d54fce7a229111dab55aac7c780b111fe04891e8cf9d35354f4b0583",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 3
+          }
+        ],
+        "program_sha256": "93f5326bd5f75ef47204a7d4f43ae8c0f3d14a822421e711926e458352e204b5",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "323934300a",
+            ""
+          ],
+          [
+            0,
+            "323934300a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-03-negative",
+        "fixture_sha256": "b98d1496b6cc0f2b68362b76004f09f1e7ab8793c7751146847afcbea978af44",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E34",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-04-positive",
+        "fixture_sha256": "6589731a26c98703183744b9f616d7faf69c13be4c8d83de9042f7816bd502ea",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          }
+        ],
+        "program_sha256": "f876f4a900790a24575d117253b7d7ecf4e32201611ef1669616f6698ef0cd18",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "333539300a",
+            ""
+          ],
+          [
+            0,
+            "333539300a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-04-negative",
+        "fixture_sha256": "7e28f1bf79d5031f17766bb702cce92abffe494b8e54f446b50659332f68f49d",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E34",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-05-positive",
+        "fixture_sha256": "8624782e19f8f4da98b048cd5247328816bb52320d77a3f63f895f069a1e7a9c",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          }
+        ],
+        "program_sha256": "4016e60c36e73b921faa7b816a362d21873031e927a3c38ad37b8455c95929a4",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "343239300a",
+            ""
+          ],
+          [
+            0,
+            "343239300a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-05-negative",
+        "fixture_sha256": "78a797fdf6502f2507539c646c66b64b58ecf838696a7a115c3fe15580e14f58",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E34",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-06-positive",
+        "fixture_sha256": "d14c00797de9e34378f66ba2612169c8f1a55a0c9aed0ba7848a466fa1fc663a",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 3
+          }
+        ],
+        "program_sha256": "a19244ec94fa351fa2cb2e3355724f3e90b5d54528d4d2f1f4644ac0865baddd",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "353931310a",
+            ""
+          ],
+          [
+            0,
+            "353931310a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-06-negative",
+        "fixture_sha256": "349d9ac41af63a352d6bd24b2c120c24f3c60e3b567643a7d44e0722dc93359e",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E34",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-07-positive",
+        "fixture_sha256": "b7d6ceaabe53e6c669ec7e69bb48712c43c11afad0cdb6a69611bfc7f012bb44",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          }
+        ],
+        "program_sha256": "30712481ac30f933908fcb3ca89a8d59b370d86a9f75adbd143b87a5eb805d95",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "363535370a",
+            ""
+          ],
+          [
+            0,
+            "363535370a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-07-negative",
+        "fixture_sha256": "d81300b799a8ff2e7b16c22cf2591c1b8a087f7aba4631d6c183228bf6d9281e",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E35",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-08-positive",
+        "fixture_sha256": "60a53c8c5314e09a58080d45de4f49b48ad3626a077d35e1fb47d301199357e1",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          }
+        ],
+        "program_sha256": "3e4f3fa91d393a072e5e81d3c0b16fc55381f0460f02465b7c5d6b279567977b",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "373739380a",
+            ""
+          ],
+          [
+            0,
+            "373739380a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-08-negative",
+        "fixture_sha256": "ed930bd3059c4bc448196206348ef56b9cca3431b03eb95cbedb99214db4656c",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E35",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-09-positive",
+        "fixture_sha256": "b25ce59b63a19ec9b00e6c92f40125e4fc96c18586ba6584b71a126ba5b561c1",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 3
+          }
+        ],
+        "program_sha256": "2b2ad5afa31ec0ff9a24c5c643592a8f0a4a23549642116a6e8574149633d4f2",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "383034390a",
+            ""
+          ],
+          [
+            0,
+            "383034390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-09-negative",
+        "fixture_sha256": "0d87b9cc5595cade5606db90b006edf4eb78b66755a0e3085c1116a0b6994112",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E35",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-10-positive",
+        "fixture_sha256": "8e6ebedba9ef43cd43c005e2ed49983b2e23127ea325fefef84e50f943b14933",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          }
+        ],
+        "program_sha256": "3c5a83ee9273eadf8b37296c7542ec39145934658b15c9da0f52232d705e4959",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "393731300a",
+            ""
+          ],
+          [
+            0,
+            "393731300a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-10-negative",
+        "fixture_sha256": "d14388d976f08ccdd7f8821c15a27a72efc22e632aac21a362def996332c8ec0",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E34",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-11-positive",
+        "fixture_sha256": "ebbf539a96e9a47fce8b6d0c2fc71da9d50812251bb2e11dd7b4f31c9066c9ec",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          }
+        ],
+        "program_sha256": "82fc033f058e59c2983a232cc730ac1f7599f55a766afa14c473b78634c507a2",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "31303233390a",
+            ""
+          ],
+          [
+            0,
+            "31303233390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-11-negative",
+        "fixture_sha256": "0e4e26639312483287a8b7eb81dc9076a841ed6a9471df1d59f3e604456b8c1a",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E34",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-12-positive",
+        "fixture_sha256": "15f1e838aab4c5e5d76b011c8d07170131377cfb8098211fb616ee0af097d646",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 3
+          }
+        ],
+        "program_sha256": "a2d74698e409f86937b9e737a4ff0a998eb9afdf188ea917d5603ed2e1eb52e8",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "31313934300a",
+            ""
+          ],
+          [
+            0,
+            "31313934300a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-12-negative",
+        "fixture_sha256": "f82c7e12f88699f7ce781ae8a05fb0c3d840e7267b27995d7893a2b28ba1f039",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E34",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-13-positive",
+        "fixture_sha256": "ec3dbb7360b2509d5058f6b07aa8ccc90925c9f71cdfc91006737f09c25eb9c3",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 1
+          }
+        ],
+        "program_sha256": "7b6f83aa1ba836e7a8a0992b9764c1b9170c21a68dbfd102862c6f9a27baadb5",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "31323238380a",
+            ""
+          ],
+          [
+            0,
+            "31323238380a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-13-negative",
+        "fixture_sha256": "3974d6b303f78778e16ea05063310ce485ba40a4984961a8a4224d5ea2bbe9dc",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 1
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E33",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-14-positive",
+        "fixture_sha256": "1886a3320acc3c523eda5b92a4c779b4f1091f86ad65f9a247253e6b341addda",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 1
+          }
+        ],
+        "program_sha256": "3057468aa41f0ad1e17728d723ca2c8273927926c8807441ee7ad708b0e78174",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "31333639390a",
+            ""
+          ],
+          [
+            0,
+            "31333639390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-14-negative",
+        "fixture_sha256": "f76fae4382de42e35d43bae6da3093d934283dbe00510cbf029178d5b257d5b7",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 1
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E33",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-15-positive",
+        "fixture_sha256": "f1bfb3d7d9ae08dd1033b364f76ebf1d1130246bf0d7404f9c1a8f4b180d4865",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          }
+        ],
+        "program_sha256": "86387a3837bcbc023d7c76501c968fa0e21bd579e9700d6829d1cf29c5cb7fe3",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "31343830310a",
+            ""
+          ],
+          [
+            0,
+            "31343830310a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-15-negative",
+        "fixture_sha256": "4a19a61b65a93d9a417c15013f24d9897dc448463374615a4f8a9afe0fa410a5",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 1
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E33",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-16-positive",
+        "fixture_sha256": "688217c74e4062685787e68e5d260e4b66c09f48c61bfa2282a5c5cf0f86f1f0",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 3
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 3
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 3
+          }
+        ],
+        "program_sha256": "f4e1d429f2fbd946da1973b73dc1ca1bf0e3a51555be857d4966711936269b6b",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "31353738390a",
+            ""
+          ],
+          [
+            0,
+            "31353738390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-16-negative",
+        "fixture_sha256": "619ba750205a5a90ea2477a6375c8c3e88a679815023a1b49cb472959882d52b",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 3
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 3
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E37",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-17-positive",
+        "fixture_sha256": "82b03bbb6e89b6c4780b6a2dd6e54f2433361b12e0c80ac62b6926c015e199eb",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 3
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 3
+          },
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 3
+          }
+        ],
+        "program_sha256": "62b8ee188b3488e0094d2cfa83224d64d167a219e5d2e9f3c72a75f0fafa0f59",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "31363330350a",
+            ""
+          ],
+          [
+            0,
+            "31363330350a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-17-negative",
+        "fixture_sha256": "f9cbae15a53d93d611783a4cab2c6a8e8ff5cd780f0e89851c285fb9ccf41108",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 3
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 3
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E37",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-18-positive",
+        "fixture_sha256": "02e0ada81f0e0a192f1905add41e20fa9e043af8fd60d5ad6ac4fd381fd73db2",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 3
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 3
+          },
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 4
+          }
+        ],
+        "program_sha256": "a28f8cf73bab3eca68301bae8866fe1f75d60de444a85f4115c5445ea50cbcdc",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "31373537390a",
+            ""
+          ],
+          [
+            0,
+            "31373537390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-18-negative",
+        "fixture_sha256": "7a712e10c272d8cef66269442bf41f757c0e757d22314124a18f281358d4454b",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 3
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 3
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E37",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-19-positive",
+        "fixture_sha256": "bb1e496798cdf86fcddbc3f60c3cca171573323f7a706c9ceec3e50d5b0f8421",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          }
+        ],
+        "program_sha256": "7ff5d01c47a46411a4745295745c794d24d6c4411aedffe19aec8fe57a3e5fed",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "31383138300a",
+            ""
+          ],
+          [
+            0,
+            "31383138300a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-19-negative",
+        "fixture_sha256": "80c7e59e6f4fa364d3e6b0ba7a46348a833b1f3202e065546c6c84a5e7d0bc50",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E47",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-20-positive",
+        "fixture_sha256": "6408d27bb0b2e86399b20f637d758d2ade1ee7f2fc8e8a9ef827cfd36f642c90",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          }
+        ],
+        "program_sha256": "f61ab8262bedd85a75209fb1abdd83347803d379d30f616e89d5356ae20caccb",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "31393030360a",
+            ""
+          ],
+          [
+            0,
+            "31393030360a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-20-negative",
+        "fixture_sha256": "0199073886abf70f72fdd79d002227d2af4a6a8e031034a06b8944f1cd5d42d6",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E47",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-21-positive",
+        "fixture_sha256": "c12a0dd213ac8bf6ad5178f1f7cb8619cf53eb5345fac1bab3195efe4b1a2c5f",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 3
+          }
+        ],
+        "program_sha256": "75130ee2927711faea82fe0d55ebe060f7e2bcc7002b59f8ff2ece0c2e2b7683",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "32303239380a",
+            ""
+          ],
+          [
+            0,
+            "32303239380a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-21-negative",
+        "fixture_sha256": "107e376cc79d9ea5fd74b4cb250dda033415d2d5a2b1dcdff3d3aa168aa77d0c",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 2
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E47",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-22-positive",
+        "fixture_sha256": "75ca3d3d73898741fb3f0d84fd5679b00eff77ab4cff34df72c032442059c168",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 1
+          }
+        ],
+        "program_sha256": "da69ffb8858b4e27188be15f492c6317f31655f77d49010d2a8cca67105409e8",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "32313035340a",
+            ""
+          ],
+          [
+            0,
+            "32313035340a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-22-negative",
+        "fixture_sha256": "299784f28d0ba20f5c5567569e306885d397cd19b479d93fd4ed7a00492193cf",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 1
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E36",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-23-positive",
+        "fixture_sha256": "e69d0a65d11225d002dcc4adf5c6c95e8db3943bbfd5ca2c6870411cd485d6d4",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 1
+          }
+        ],
+        "program_sha256": "d3f1accecfc2d47a9b1184c2360ce81313b1649b7c670a65ee744d3f66bcfff3",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "32323634370a",
+            ""
+          ],
+          [
+            0,
+            "32323634370a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-23-negative",
+        "fixture_sha256": "8f234559bf3d4cba97e026e5757c1a7d0e659e7a9adf857bc00159443fd8f9e9",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 1
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E36",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0020-public-24-positive",
+        "fixture_sha256": "0df65639d264f8eb26ca78feb9d7777d9eb3a1966aef65b51e939025bacebba5",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 2
+          }
+        ],
+        "program_sha256": "9fe04b61ec6ca08eccfd243758ec7eeef9e2e840377664d5ad04c404df03a7ea",
+        "results": [
+          [
+            0,
+            "2d310a",
+            ""
+          ],
+          [
+            0,
+            "32333733300a",
+            ""
+          ],
+          [
+            0,
+            "32333733300a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0020-public-24-negative",
+        "fixture_sha256": "9d01371ad4ebb47c363355138e4c486327bc97166e9d40d6869c0c6273c494c8",
+        "session": [
+          {
+            "status": 0,
+            "proof": "miss",
+            "queries": 1
+          },
+          {
+            "status": 0,
+            "proof": "hit",
+            "queries": 1
+          },
+          {
+            "status": 1,
+            "proof": "rejected",
+            "queries": 0
+          }
+        ],
+        "rejected": "E36",
+        "results": []
+      }
+    ]
+  }
+]

@@ -3,7 +3,7 @@
   "all_templates_supported": false,
   "blocked_kern_templates": 7,
   "candidate": {
-    "compiler_sha256": "6a9f9f3a93982a947292f001ec874b3ea9c7c31db058c94a3a2dec0ccd55c963",
+    "compiler_sha256": "cec785afda1f8d2935afd1803b8cdd3b9a8c5e0600fbe9b8b2247a94edf64b45",
     "emulator_sha256": "5f121cfacc42941b514cd5050818c7ea4b70f2d65d4b44122da56a02fb731457",
     "execution": "QEMU supplemental",
     "host": "x86_64",
@@ -12,7 +12,8 @@
   "cases": [
     {
       "arithmetic": "checked signed i64 with explicit domain guards",
-      "executable_sha256": "37636b97b7439e26bda7b24ff94452288d522a599529a45c0c89248e75c5628e",
+      "cast": "signed i64 comparisons and explicit conversion bounds",
+      "executable_sha256": "95285d66091a85fb2fdeae367747d71c5fdfcb14e34b3d3ee7362d4835a61492",
       "fixture_sha256": "5caefa71f1377ddd2327dc02cad06866e4908ed0434a4e211ede11a84b96de96",
       "flags": [
         "--io",
@@ -21,19 +22,20 @@
       "id": "BS-NUM-0001",
       "matched_rows": 393472,
       "name": "unsigned/8",
-      "native_shift_cast": "BLOCKED",
+      "native_cast": "BLOCKED",
       "observed_bytes": 2319918,
       "observed_sha256": "d923392f66ffe22248b37ec16cfeba5a9d035168edb32cc9f7071c85a5b9c5e5",
       "public_control": "matched",
       "rows": 393472,
-      "shift_and_cast": "Kern arithmetic loops and range checks",
+      "shift": "checked i64 shl and shr with explicit domain guards",
       "source": "evaluation/numeric/numeric.kn",
-      "source_sha256": "041d3edafd61e43c18324c6c83f38c99db46c912cc6a4753f94bf888d542740d",
+      "source_sha256": "7ff158e2e2c577bfc025b3515ba84c4ca6965974b16803427213f8ff1173bcfa",
       "status": "NOT_RUN"
     },
     {
       "arithmetic": "checked signed i64 with explicit domain guards",
-      "executable_sha256": "37636b97b7439e26bda7b24ff94452288d522a599529a45c0c89248e75c5628e",
+      "cast": "signed i64 comparisons and explicit conversion bounds",
+      "executable_sha256": "95285d66091a85fb2fdeae367747d71c5fdfcb14e34b3d3ee7362d4835a61492",
       "fixture_sha256": "f3c0142e40208ecaaf4a42e785331b5bf8e53cb0b949df30e132fe9e969951e6",
       "flags": [
         "--io",
@@ -42,19 +44,20 @@
       "id": "BS-NUM-0002",
       "matched_rows": 393472,
       "name": "signed/8",
-      "native_shift_cast": "BLOCKED",
+      "native_cast": "BLOCKED",
       "observed_bytes": 2154292,
       "observed_sha256": "895a12cde960a89343d0de5111bef14db7e0d1294afe60581e16549b3ec5d864",
       "public_control": "matched",
       "rows": 393472,
-      "shift_and_cast": "Kern arithmetic loops and range checks",
+      "shift": "checked i64 shl and shr with explicit domain guards",
       "source": "evaluation/numeric/numeric.kn",
-      "source_sha256": "041d3edafd61e43c18324c6c83f38c99db46c912cc6a4753f94bf888d542740d",
+      "source_sha256": "7ff158e2e2c577bfc025b3515ba84c4ca6965974b16803427213f8ff1173bcfa",
       "status": "NOT_RUN"
     },
     {
       "arithmetic": "checked signed i64 with explicit domain guards",
-      "executable_sha256": "37636b97b7439e26bda7b24ff94452288d522a599529a45c0c89248e75c5628e",
+      "cast": "signed i64 comparisons and explicit conversion bounds",
+      "executable_sha256": "95285d66091a85fb2fdeae367747d71c5fdfcb14e34b3d3ee7362d4835a61492",
       "fixture_sha256": "039f05dfa2ce9165f8a187f2f544c8e7b93024438ec7efdcd4d34f0d21a08c91",
       "flags": [
         "--io",
@@ -63,19 +66,20 @@
       "id": "BS-NUM-0003",
       "matched_rows": 8906,
       "name": "unsigned/16",
-      "native_shift_cast": "BLOCKED",
+      "native_cast": "BLOCKED",
       "observed_bytes": 52295,
       "observed_sha256": "94abe30dd9530c71d7b813a5a6995a76219bb89557c0cb23f0be330513c6adcd",
       "public_control": "matched",
       "rows": 8906,
-      "shift_and_cast": "Kern arithmetic loops and range checks",
+      "shift": "checked i64 shl and shr with explicit domain guards",
       "source": "evaluation/numeric/numeric.kn",
-      "source_sha256": "041d3edafd61e43c18324c6c83f38c99db46c912cc6a4753f94bf888d542740d",
+      "source_sha256": "7ff158e2e2c577bfc025b3515ba84c4ca6965974b16803427213f8ff1173bcfa",
       "status": "NOT_RUN"
     },
     {
       "arithmetic": "checked signed i64 with explicit domain guards",
-      "executable_sha256": "37636b97b7439e26bda7b24ff94452288d522a599529a45c0c89248e75c5628e",
+      "cast": "signed i64 comparisons and explicit conversion bounds",
+      "executable_sha256": "95285d66091a85fb2fdeae367747d71c5fdfcb14e34b3d3ee7362d4835a61492",
       "fixture_sha256": "7dce6746a6a83ee24182e57c17f2e09cf32acfc760560b0e6544ee5cf1776b90",
       "flags": [
         "--io",
@@ -84,19 +88,20 @@
       "id": "BS-NUM-0004",
       "matched_rows": 13732,
       "name": "signed/16",
-      "native_shift_cast": "BLOCKED",
+      "native_cast": "BLOCKED",
       "observed_bytes": 77213,
       "observed_sha256": "43201df6371dee0f93443f7683928b179678b1851d4ee6d5d3a12acc685c57a6",
       "public_control": "matched",
       "rows": 13732,
-      "shift_and_cast": "Kern arithmetic loops and range checks",
+      "shift": "checked i64 shl and shr with explicit domain guards",
       "source": "evaluation/numeric/numeric.kn",
-      "source_sha256": "041d3edafd61e43c18324c6c83f38c99db46c912cc6a4753f94bf888d542740d",
+      "source_sha256": "7ff158e2e2c577bfc025b3515ba84c4ca6965974b16803427213f8ff1173bcfa",
       "status": "NOT_RUN"
     },
     {
       "arithmetic": "checked signed i64 with explicit domain guards",
-      "executable_sha256": "37636b97b7439e26bda7b24ff94452288d522a599529a45c0c89248e75c5628e",
+      "cast": "signed i64 comparisons and explicit conversion bounds",
+      "executable_sha256": "95285d66091a85fb2fdeae367747d71c5fdfcb14e34b3d3ee7362d4835a61492",
       "fixture_sha256": "6efaf3066d3e6a027778a17f970b6172d5cf2b41811096975901111e1a776f8b",
       "flags": [
         "--io",
@@ -105,19 +110,20 @@
       "id": "BS-NUM-0005",
       "matched_rows": 8945,
       "name": "unsigned/32",
-      "native_shift_cast": "BLOCKED",
+      "native_cast": "BLOCKED",
       "observed_bytes": 68671,
       "observed_sha256": "c332a927f838fc7a8d4d2d4a6a71ebf828e3dba45b3da9424ec600e19c3fa8af",
       "public_control": "matched",
       "rows": 8945,
-      "shift_and_cast": "Kern arithmetic loops and range checks",
+      "shift": "checked i64 shl and shr with explicit domain guards",
       "source": "evaluation/numeric/numeric.kn",
-      "source_sha256": "041d3edafd61e43c18324c6c83f38c99db46c912cc6a4753f94bf888d542740d",
+      "source_sha256": "7ff158e2e2c577bfc025b3515ba84c4ca6965974b16803427213f8ff1173bcfa",
       "status": "NOT_RUN"
     },
     {
       "arithmetic": "checked signed i64 with explicit domain guards",
-      "executable_sha256": "37636b97b7439e26bda7b24ff94452288d522a599529a45c0c89248e75c5628e",
+      "cast": "signed i64 comparisons and explicit conversion bounds",
+      "executable_sha256": "95285d66091a85fb2fdeae367747d71c5fdfcb14e34b3d3ee7362d4835a61492",
       "fixture_sha256": "9d241fa8fabad0e786867506e3752b093d0ef174cb3e138ed87941fc702ad712",
       "flags": [
         "--io",
@@ -126,14 +132,14 @@
       "id": "BS-NUM-0006",
       "matched_rows": 13761,
       "name": "signed/32",
-      "native_shift_cast": "BLOCKED",
+      "native_cast": "BLOCKED",
       "observed_bytes": 98576,
       "observed_sha256": "0e0f6a6ddf0621376aa6d826186ee50a183a2073fda24f5844974eb6c790f89d",
       "public_control": "matched",
       "rows": 13761,
-      "shift_and_cast": "Kern arithmetic loops and range checks",
+      "shift": "checked i64 shl and shr with explicit domain guards",
       "source": "evaluation/numeric/numeric.kn",
-      "source_sha256": "041d3edafd61e43c18324c6c83f38c99db46c912cc6a4753f94bf888d542740d",
+      "source_sha256": "7ff158e2e2c577bfc025b3515ba84c4ca6965974b16803427213f8ff1173bcfa",
       "status": "NOT_RUN"
     },
     {
@@ -147,6 +153,7 @@
     },
     {
       "arithmetic": "checked signed i64 with explicit domain guards",
+      "cast": "signed i64 comparisons and explicit conversion bounds",
       "direct_probes": [
         {
           "exit": 0,
@@ -229,7 +236,7 @@
           "stdout": "-5\n"
         }
       ],
-      "executable_sha256": "37636b97b7439e26bda7b24ff94452288d522a599529a45c0c89248e75c5628e",
+      "executable_sha256": "95285d66091a85fb2fdeae367747d71c5fdfcb14e34b3d3ee7362d4835a61492",
       "fixture_sha256": "9e17cce817ff548d5be06380c869efbe0d565b3ee6a2705706c62a6876ac9e38",
       "flags": [
         "--io",
@@ -238,14 +245,14 @@
       "id": "BS-NUM-0008",
       "matched_rows": 13793,
       "name": "signed/64",
-      "native_shift_cast": "BLOCKED",
+      "native_cast": "BLOCKED",
       "observed_bytes": 140567,
       "observed_sha256": "81f4a737dab839d46c3cb81370023dba5cbe6325f8031d4a1fc7d79071c552d7",
       "public_control": "matched",
       "rows": 13793,
-      "shift_and_cast": "Kern arithmetic loops and range checks",
+      "shift": "checked i64 shl and shr with explicit domain guards",
       "source": "evaluation/numeric/numeric.kn",
-      "source_sha256": "041d3edafd61e43c18324c6c83f38c99db46c912cc6a4753f94bf888d542740d",
+      "source_sha256": "7ff158e2e2c577bfc025b3515ba84c4ca6965974b16803427213f8ff1173bcfa",
       "status": "NOT_RUN"
     },
     {
@@ -340,7 +347,7 @@
       "status": "NOT_RUN"
     },
     {
-      "executable_sha256": "37636b97b7439e26bda7b24ff94452288d522a599529a45c0c89248e75c5628e",
+      "executable_sha256": "95285d66091a85fb2fdeae367747d71c5fdfcb14e34b3d3ee7362d4835a61492",
       "fixture_sha256": "3c257f911df48db9411a942319aecec31db7ab9f4bd9c15242037361c6ceb67e",
       "flags": [
         "--io",
@@ -354,7 +361,7 @@
       "public_control": "matched",
       "rows": 84,
       "source": "evaluation/numeric/numeric.kn",
-      "source_sha256": "041d3edafd61e43c18324c6c83f38c99db46c912cc6a4753f94bf888d542740d",
+      "source_sha256": "7ff158e2e2c577bfc025b3515ba84c4ca6965974b16803427213f8ff1173bcfa",
       "status": "NOT_RUN"
     }
   ],
@@ -362,7 +369,7 @@
   "excluded": [],
   "harness": {
     "__main__.py": "0f30ecde082d9e10d6c6c9492db50c7da7b951a72f0659c62ed1c87fa1591101",
-    "candidate.py": "8f583d50df98f7b62dc36d67bf4ed56dca9687fc42884dca0872ed397adf5f48",
+    "candidate.py": "cacc5e376216ab888b51aef7e7c1ce059512945ed4370b71b9c528ff7d42f6b4",
     "metrics.py": "2bfd17fb98f0efe594560d8d7e702036224852230f74bfd2661a3248b1e97415"
   },
   "inventory_sha256": "422a4706bebffb65b1f7052b14e216df1f7302f84bd4b46c14b5be402d23f63d",

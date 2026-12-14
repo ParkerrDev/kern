@@ -1,5 +1,7 @@
-"""Reproduce the six proof examples and summarize committed benchmark files."""
+"""Reproduce the proof examples and summarize committed benchmark files."""
 from hashlib import sha256
+import csv
+import io
 import json
 from pathlib import Path
 import re
@@ -7,6 +9,13 @@ from statistics import median
 import subprocess
 import sys
 import tempfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from evaluation.blood import frontier, sharing, search_limits, widths, workers
+from evaluation.proof_tasks import addition, list_cost, set_cost
+from evaluation.stats.timings import rank
+from evaluation.builds import chains, chain_process, chain_verify, order, scale, scale_verify, session
+from evaluation.micro import compare, decimals, footprint, lex_batch, map_workloads, ordering, scan_batch
 
 
 def recorded_checks():
@@ -40,6 +49,68 @@ def recorded_checks():
     return checks
 
 
+def proof_checks(study):
+    paired = study in (list_cost, set_cost)
+    report = json.loads(study.REPORT.read_bytes())
+    if study.analyze(report) != report["elapsed_ms" if paired else "wall_ms"]:
+        raise ValueError("Stale proof timing estimates")
+    samples = report["samples" if paired else "blocks"]
+    table = io.StringIO()
+    writer = csv.writer(table, lineterminator="\n")
+    writer.writerow(["checker", "wall_ms", "cpu_ms", "peak_kib", "source_tokens", "source_bytes"])
+    results = []
+    for name in addition.TOOLS:
+        trials = [t for b in samples if b["index"] >= 0 for t in b["trials"] if t["name"] == name]
+        ns, cpu, peak = (rank(sorted(t[field] for t in trials), 50) for field in ("ns","cpu_ms","peak_kib"))
+        image = report["images"][name]
+        writer.writerow([name, ns / 1e6, cpu, peak, image["tokens"], image["bytes"]])
+        results.append([name, ns / 1e6, image["tokens"]])
+    checks = []
+    if study is set_cost:
+        filename = "union.kn"
+        terms = ("xs", "cons(true,xs)", "nil(bool)")
+        line = 5
+        template = """seq {
+  zip union(xs:[bool],ys:[bool]) =
+    ys | cons(head,xs)
+    | cons(head || peer,prev)
+  law same(xs:[bool]) =
+    union(xs,xs) == @ by xs
+}"""
+    elif study is list_cost:
+        filename = "map.kn"
+        terms = ("len(xs)", "1", "0")
+        line = 4
+        template = """seq {
+  rec map(xs:[A],f:A>B) =
+    nil(B) | cons(f(head),prev)
+  law size(xs:[A],f:A>B) =
+    len(map(xs,f)) == @ by xs
+}"""
+    else:
+        filename = "zero.kn"
+        terms = ("x", "succ(x)", "0")
+        line = 3
+        template = """nat {
+  rec plus(x,y) = y | succ(prev)
+  law right_zero(x) =
+    plus(x,0) == @ by x
+}"""
+    with tempfile.TemporaryDirectory(dir="build") as tmp:
+        source = Path(tmp) / filename
+        for rhs, expected in zip(terms, (None, "E55", "E56"), strict=True):
+            code = template.replace("@", rhs)
+            source.write_text(code+"\n")
+            run = subprocess.run(["./kern", "check", source, "--json", "--no-solver"],
+                                 timeout=10, capture_output=True)
+            status = json.loads(run.stderr)
+            if (run.returncode != int(bool(expected)) or run.stdout or status.get("code") != expected
+                    or (expected and status["line"] != line) or (not expected and not status["success"])):
+                raise ValueError("Unexpected induction verdict")
+            checks.append(dict(rhs=rhs, code=code, error=expected))
+    return dict(results=results, checks=checks), table.getvalue()
+
+
 def metrics():
     perf = json.loads(Path("bench/results.json").read_text())
     scores = json.loads(Path("bench/tokens.json").read_text())["scores"]
@@ -60,15 +131,291 @@ def metrics():
     return rows
 
 
+def worker_limits():
+    medians = {}
+    for study in (search_limits, widths):
+        report = study.report(study.RAW)
+        if report != json.loads(study.INTERVALS.read_bytes()):
+            raise ValueError("Worker limit observations and intervals disagree")
+        medians.update(report["medians"])
+    table = io.StringIO()
+    writer = csv.writer(table, lineterminator="\n")
+    writer.writerow(["case", "worker_limit", "wall_ms", "cpu_ms"])
+    result = {}
+    for key, measurements in medians.items():
+        rows = result[key] = {}
+        for width in widths.WIDTHS:
+            pair = measurements[str(width)]
+            rows[f"-j{width}"] = dict(wall=pair["wall_ms"], cpu=pair["cpu_ms"])
+            writer.writerow([key, width, pair["wall_ms"], pair["cpu_ms"]])
+    return result, table.getvalue()
+
+
+def paired_times(cases):
+    def estimates(path, name, source, peers):
+        cells = json.loads(path.read_bytes())["cells"]
+        rows = {}
+        for label, peer in peers:
+            entry = cells[f"{name} / {source} / {peer}"]
+            rows[label] = [entry["ratio"], *entry["simultaneous95"]]
+        return rows
+
+    results = {}
+    for name in cases:
+        path = widths.INTERVALS if name in ("files", "paths", "jpg", "links") else search_limits.INTERVALS
+        results[name] = {
+            "tools": estimates(workers.LANES_INTERVALS, name, "kern",
+                               [("Kern -j1", "kern -j1"), ("Blood", "blood"), ("Rust", "rust")]),
+            "limits": estimates(path, name, "16", [("-j1","1"), ("-j8","8"), ("-j12","12")]),
+        }
+    return results
+
+
+def traversal_times():
+    record = json.loads(sharing.REPORT.read_bytes())
+    estimates = sharing.analyze(record)
+    if record["estimates"] != estimates:
+        raise ValueError("inconsistent traversal results")
+    measures = {}
+    for metric in ("wall", "cpu"):
+        rows = []
+        for tree in frontier.TREES:
+            cell = estimates["cells"][f"{tree} / {metric}_ms"]
+            rows.append([tree.title(), cell["baseline"]["median"], cell["candidate"]["median"],
+                         cell["ratio"], *cell["simultaneous95"]])
+        measures["walk-" + metric] = rows
+    return measures
+
+
+def paired_values(cell):
+    return [cell["baseline"]["median"]/1000, cell["candidate"]["median"]/1000,
+            cell["ratio"], *cell["simultaneous95"]]
+
+
+def batch_times(study, sizes):
+    record, results = study.replay()
+    scanning = study is scan_batch
+    charts = {}
+    output = io.StringIO()
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(["input_bytes","match" if scanning else "first_difference","baseline","baseline_median_ns","kern_median_ns",
+                     "geometric_ratio","simultaneous95_low","simultaneous95_high",
+                     "calls_per_batch","paired_blocks","scored"])
+    for peer in study.PROGRAMS[1:]:
+        for n,label in zip(study.LENGTHS,sizes,strict=True):
+            for pos in study.POSITIONS:
+                case = f"{n}/{pos}"
+                cell = results["cells"][f"{case}/{peer}"]
+                values = [cell["baseline"]["median"],cell["candidate"]["median"],
+                          cell["ratio"],*cell["simultaneous95"]]
+                key = "scan-"+peer if scanning else f"compare-{peer}/{pos}"
+                charts.setdefault(key,[]).append([f"{label} · {pos}" if scanning else label, *values])
+                writer.writerow([n,pos,peer,*values,record["plan"]["cases"][case]["calls"],
+                                 record["plan"]["blocks"],results["scored"]])
+    return charts, output.getvalue()
+
+
+def distribution_times(study, unit, labels):
+    record, results = study.replay()
+    plan = record["plan"]
+    charts = {}
+    output = io.StringIO()
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(["mode","distribution",unit,"input_bytes","baseline",
+                     "baseline_median_us","kern_median_us","geometric_ratio",
+                     "simultaneous95_low","simultaneous95_high","paired_blocks","scored"])
+    for mode in study.MODES:
+        for peer in study.PROGRAMS[1:]:
+            rows = charts[f"cpu-{mode}/{peer}"] = []
+            for name in study.CASES:
+                cell = results["cells"][f"{mode}/{name}/{peer}"]
+                values = paired_values(cell)
+                rows.append([labels[name], *values])
+                size = plan["fixtures"][name]["input_bytes"]
+                writer.writerow([mode,name,plan[unit],size,peer,*values,cell["candidate"]["n"],
+                                 results["scored"]])
+    return charts, output.getvalue()
+
+
+def cpu_times():
+    _, results = compare.read()
+    labels = dict(byte_scan="Scan", byte_copy="Copy", byte_compare="Compare",
+                  integer_parse="Parse", checked_add_loop="Checked sum",
+                  modular_add_loop="Modular sum", stable_sort="Stable sort", hash_map_lookup="Map lookup")
+    charts = {}
+    output = io.StringIO()
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(["mode","case","operation","input_bytes","baseline","baseline_median_us",
+                     "kern_median_us","geometric_ratio","simultaneous95_low","simultaneous95_high",
+                     "paired_blocks","scored"])
+    for mode in compare.images.MODES:
+        for peer in compare.PEERS:
+            for case in compare.CASES:
+                if case["id"] not in compare.CORE:
+                    continue
+                params = case["parameters"]
+                op, size = params["operation"], params["size_bytes"]
+                cell = results["cells"][f"{mode}/{case['id']}/{peer}"]
+                values = paired_values(cell)
+                charts.setdefault(f"cpu-{mode}/{peer}/{size}", []).append([labels[op], *values])
+                writer.writerow([mode, case["id"], op, size, peer, *values, cell["candidate"]["n"],
+                                 results["scored"]])
+    return charts, output.getvalue()
+
+
+def scale_times(path, verifier):
+    raw = json.loads(path.read_bytes())
+    cells = verifier.analyze(raw)["cells"]
+    table = io.StringIO()
+    writer = csv.writer(table, lineterminator="\n")
+    writer.writerow(["case", "baseline", "blocks", "baseline_median_ms", "kern_median_ms",
+                     "baseline_over_kern", "family95_lower", "family95_upper", "output",
+                     "baseline_bytes", "kern_bytes", "scored"])
+    plots = {profile: [] for profile in scale.PROFILES}
+    sizes = {}
+    for key, cell in cells.items():
+        case, peer = key.rsplit("/", 1)
+        prior, current = [round(cell[k]["median"]/1e6, 3) for k in ("baseline", "candidate")]
+        lower, upper = cell["simultaneous95"]
+        values = [round(1/x, 3) for x in (cell["ratio"], upper, lower)]
+        binaries = raw["images"][case]
+        kind = "KTM" if case.startswith("lfetch/") else "ELF"
+        sizes[case] = {k: item["image"]["bytes"] for k, item in binaries.items()}
+        writer.writerow([case, peer, cell["candidate"]["n"], prior, current, *values,
+                         kind, sizes[case][peer], sizes[case]["Kern"], False])
+        if case.startswith("BS-BUILD-"):
+            rows = plots.setdefault(case, [["Kern", current]])
+            rows.append(["Prior Kern" if peer == "Previous" else peer, prior])
+        else:
+            app, profile = case.split("/")
+            plots[profile].append([app, prior, current])
+    for case in raw["projects"].keys() & plots.keys():
+        plots[case].sort(key=lambda row: row[1])
+    return plots, sizes, table.getvalue()
+
+
+def process_times():
+    raw = json.loads(chain_process.REPORT.read_bytes())
+    builds = json.loads(chains.REPORT.read_bytes())
+    cells = chain_process.analyze(raw, builds)["cells"]
+    table = io.StringIO()
+    writer = csv.writer(table, lineterminator="\n")
+    writer.writerow(["case", "baseline", "metric", "blocks", "baseline_median", "kern_median",
+                     "kern_over_baseline", "family95_lower", "family95_upper", "scored"])
+    plots = {k: {} for k in ("ms", "kib")}
+    for key, cell in cells.items():
+        case, peer, unit = key.split("/")
+        field = "ms" if unit == "wall_ns" else "kib"
+        def convert(name):
+            x = cell[name]["median"]
+            return round(x/1e6, 3) if field == "ms" else x
+        prior, current = convert("baseline"), convert("candidate")
+        ratios = [round(x, 4) for x in (cell["ratio"], *cell["simultaneous95"])]
+        writer.writerow([case, peer, field, cell["candidate"]["n"], prior, current, *ratios, False])
+        rows = plots[field].setdefault(case, [["Kern", current]])
+        rows.append(["Prior Kern" if peer == "Previous" else peer, prior])
+    for cases in plots.values():
+        for rows in cases.values():
+            rows.sort(key=lambda row: row[1])
+    return plots, table.getvalue()
+
+
+def order_times():
+    cells = order.analyze(json.loads(order.REPORT.read_bytes()))["cells"]
+    table = io.StringIO()
+    writer = csv.writer(table, lineterminator="\n")
+    writer.writerow(["program","output","baseline","blocks","baseline_median_ms","order_median_ms",
+                     "baseline_over_order","family95_lower","family95_upper","scored"])
+    plots = {}
+    for state in order.STATES:
+        rows = []
+        for case in order.CASES:
+            for peer in order.engines(case)[1:]:
+                cell = cells[f"{case}/{state}/{peer}"]
+                first,second = [round(cell[k]["median"]/1e6,3) for k in ("baseline","candidate")]
+                interval = cell["simultaneous95"]
+                values = [round(1/x,3) for x in (cell["ratio"],interval[1],interval[0])]
+                writer.writerow([case,state,peer,cell["candidate"]["n"],first,second,*values,False])
+                if peer=="z3":
+                    rows.append(["Full clamp" if case=="contracts" else case.title(),first,second])
+                else:
+                    rust = first
+        plots[state] = dict(rows=rows,rust=rust)
+    return plots,table.getvalue()
+
+
+def proof_times():
+    report = json.loads(Path("evaluation/builds/session-pairs.json").read_bytes())
+    session.validate(report)
+    results = {}
+    output = io.StringIO()
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(["program", "phase", "standalone_median_ms", "session_median_ms",
+                     "paired_trials", "session_reused", "scored"])
+    for phase in ("pair", "check", "build"):
+        items = []
+        for name in ("lfetch", "clamp", "sum", "lfind", "lgrep", "lls"):
+            trials = [r for r in report["observations"] if r["name"] == name]
+            times = [round(median(r[mode][phase+"_ns"] for r in trials)/1e6, 3)
+                     for mode in ("standalone", "session")]
+            items.append([name, *times])
+            writer.writerow([name, phase, *times, len(trials), phase != "check" and bool(session.QUERIES[name]), False])
+        results[phase] = items
+    return results, output.getvalue()
+
+
 def main():
-    result = {"checks": recorded_checks(), "metrics": metrics()}
+    utilities, table = workers.site(workers.LANES, workers.LANES_INTERVALS,
+                                   ordered=True, revision="lanes")
+    limits, sweep = worker_limits()
+    process_plots, process_table = process_times()
+    _, _, scale_table = scale_times(scale.REPORT, scale_verify)
+    scale_plots, scale_sizes, chain_table = scale_times(chains.REPORT, chain_verify)
+    orders, order_table = order_times()
+    sessions, timings = proof_times()
+    cpu, cpu_table = cpu_times()
+    fields, field_table = distribution_times(decimals, "fields", {
+        "short":"Short", "counter":"Counter", "mixed":"Mixed widths",
+        "wide":"Full range", "limits":"Near limits"})
+    queries, map_table = distribution_times(map_workloads, "records", {
+        "hits":"All hits", "misses":"All misses", "mixed":"Mixed",
+        "updates":"Replacements", "clusters":"Collisions"})
+    sorting, sort_table = distribution_times(ordering, "records", {
+        "wide":"Shuffled", "sparse":"Two bytes vary", "two":"Two keys",
+        "equal":"All equal", "ascending":"Ascending", "descending":"Descending",
+        "reverse_ties":"Reverse with ties"})
+    scans, scan_table = batch_times(scan_batch, ["64 B","4 KiB","64 KiB","1 MiB"])
+    comparisons, compare_table = batch_times(lex_batch, [
+        "8 B","16 B","31 B","64 B","256 B","4,093 B","4 KiB","64 KiB","1 MiB"])
+    induction, comparison = proof_checks(addition)
+    sequences, lists = proof_checks(list_cost)
+    sets, set_table = proof_checks(set_cost)
+    result = {"process": process_plots, "scale": scale_plots, "scaleSizes": scale_sizes, "orders": orders, "induction": induction, "sets": sets, "sequences": sequences, "sessions": sessions,
+              "checks": recorded_checks(), "metrics": metrics(), "utilities": utilities,
+              "cpuPrograms": footprint.chart(), "patternPrograms": footprint.chart("lex"),
+              "cpu": cpu, "decimal": fields, "queries": queries, "sorting": sorting,
+              "scans": scans, "comparisons": comparisons,
+              "limits": limits, "walks": traversal_times(), "pairedTimes": paired_times(utilities)}
     content = "const kernData = " + json.dumps(result, indent=2) + ";\n"
-    path = Path("docs/data.js")
-    if "--check" in sys.argv:
-        if path.read_text() != content:
-            raise SystemExit("Stale site data. Run make site.")
-    else:
-        path.write_text(content)
+    for path, output in ((Path("docs/data.js"), content), (Path("docs/cpu-results.csv"), cpu_table), (Path("docs/utility-results.csv"), table),
+                         (Path("docs/pattern-programs.csv"), Path("bench/micro-lex-programs.csv").read_text()),
+                         (Path("docs/map-queries.csv"), map_table),
+                         (Path("docs/sort-keys.csv"), sort_table),
+                         (Path("docs/decimal-widths.csv"), field_table),
+                         (Path("docs/scan-batches.csv"), scan_table),
+                         (Path("docs/compare-batches.csv"), compare_table),
+                         (Path("docs/proof-sets.csv"), set_table),
+                         (Path("docs/proof-addition.csv"), comparison), (Path("docs/proof-sequences.csv"), lists),
+                         (Path("docs/scale-builds.csv"), scale_table),
+                         (Path("docs/chain-builds.csv"), chain_table),
+                         (Path("docs/chain-process.csv"), process_table),
+                         (Path("docs/order-builds.csv"), order_table),
+                         (Path("docs/session-results.csv"), timings), (Path("docs/worker-limits.csv"), sweep)):
+        if "--check" in sys.argv:
+            if path.read_text() != output:
+                raise SystemExit(f"Stale {path}. Run make site.")
+        else:
+            path.write_text(output)
 
 
 if __name__ == "__main__":

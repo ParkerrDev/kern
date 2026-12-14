@@ -12,6 +12,7 @@ import sys
 import tempfile
 import time
 
+from . import proof_edit
 from . import sha
 
 CLOCK = time.monotonic_ns
@@ -128,6 +129,8 @@ def invoke(tree, tools, step, traces):
     expected = {"check": b"checked\n", "audit": b"CRC-32C matches\n"}.get(phase, b"")
     if record["timeout"] or child.returncode != 0 or stderr != expected:
         raise ValueError(f"{phase} failed, exit {child.returncode}, stderr {stderr[:160]!r}")
-    if stdout and phase not in ("link", "oracle"):
+    if phase == "compiler_link" and stdout != b"build/kern.o\n":
+        raise ValueError("unexpected compiler link inputs")
+    if stdout and phase not in ("link", "oracle", "compiler_link", *proof_edit.STREAMS):
         raise ValueError(f"{phase} produced unexpected output")
     return stdout

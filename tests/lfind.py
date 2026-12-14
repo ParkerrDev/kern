@@ -73,6 +73,14 @@ def selection(root):
     yield Case("raw-class", ("tree", "-name", b"odd[\x80-\xff]", "-print0"), (b"tree/a/odd\xff",))
     yield Case("across-slashes", ("tree", "-path", "tree/*/f", "-print0"),
                (b"tree/a/f", b"tree/a/d/f"))
+    yield Case("suffix-raw", ("tree", "-name", b"**\xff", "-print0"), (b"tree/a/odd\xff",))
+    yield Case("suffix-boundary", ("tree", "-name", "*a/f", "-print0"))
+    yield Case("suffix-path", ("tree", "-path", "*a/f", "-print0"), (b"tree/a/f",))
+    yield Case("suffix-slashed-root", ("tree/a////", "-maxdepth", "0", "-name", "*a", "-print0"),
+               (b"tree/a////",))
+    yield Case("suffix-trailing-path", ("tree/a////", "-path", "*a////", "-print0"), (b"tree/a////",))
+    yield Case("suffix-equal", ("tree", "-name", "*copy", "-print0"), (b"tree/copy",))
+    yield Case("suffix-newline", ("tree", "-name", b"*\nlines", "-print0"), (b"tree/b/two\nlines",))
     yield Case("glob-classes", ("tree", "-path", "tree/[a-b]/?", "-print0"),
                (b"tree/a/f", b"tree/a/d", b"tree/b/c"))
     yield Case("empty-pattern", ("tree", "-name", "", "-print0"))
@@ -157,6 +165,14 @@ def aliases(root):
             yield Case("no-open-at-limit", ("denied", "-maxdepth", "0", "-print0"), (b"denied",))
         finally:
             (root / "denied").chmod(0o700)
+        (root / "denied").chmod(0o400)
+        try:
+            yield Case("list-without-search", ("denied", "tree/x", "-print0"), (b"denied", b"tree/x"), 1,
+                       diagnostic=b"denied/item: 13\n")
+            yield Case("cannot-trust-type", ("denied", "-type", "f", "-print0"), status=1,
+                       diagnostic=b"denied/item: 13\n")
+        finally:
+            (root / "denied").chmod(0o700)
 
 def globs(root, full):
     names = tuple(bytes(row) for n in (1, 2, 3) for row in product(b"abX.[*]?", repeat=n)
@@ -173,10 +189,13 @@ def globs(root, full):
     for escaped in (b"*", b"?", b"["):
         yield Case("literal-" + escaped.decode(), ("glob", "-name", b"\\" + escaped, "-print0"),
                    (b"glob/" + escaped,))
+        yield Case("escaped-suffix-"+escaped.decode(), ("glob", "-name", b"*\\"+escaped, "-print0"),
+                   tuple(b"glob/"+x for x in names if x.endswith(escaped)))
 
 
 def invalid():
     bad = [
+        ("-j0",), ("-j17",), ("-jx",),
         ("--",), ("-unknown",), ("tree", "-delete"), ("tree", "-exec", "true", ";"),
         ("tree", "-type"), ("tree", "-type", "b"), ("tree", "-size", "1k"),
         ("tree", "-size", "c"), ("tree", "-size", "+"), ("tree", "-size", "++1"),
@@ -208,18 +227,41 @@ def large(root, native):
     yield Case("depth-261", ("deep", "-mindepth", "261", "-print0"), expected)
     if native:
         yield Case("one-handle", ("deep", "-type", "f", "-print0"), expected, channel="four")
+        yield Case("discard-resume", ("deep", "tree", "deep", "-name", "*leaf", "-print0"),
+                   expected*2, channel="five")
+        yield Case("reuse-slots", ("tree",)*80 + ("-name", "x", "-print0"), (b"tree/x",)*80, channel="six")
         yield Case("no-handle", ("tree", "-mindepth", "1", "-print0"), status=1, channel="three")
+    (root/"special").mkdir()
+    os.mkfifo(root/"special/pipe")
+    yield Case("other-type", ("special", "!", "-type", "d", "!", "-type", "l", "!", "-type", "f",
+                             "-print0"), (b"special/pipe",))
     wide = tuple(f"wide/f{i:04d}".encode() for i in range(2800))
     (root / "wide").mkdir()
     files(root, {name: b"" for name in wide})
     yield Case("multi-batch", ("wide", "-type", "f", "-print0"), wide)
+    # Check the same unsorted partition with a non-dividing width and
+    # a partial last slice. Repeated roots must retain all occurrences.
+    (root/"jobs").mkdir()
+    leaves = []
+    for i in range(19):
+        folder = root/"jobs"/str(i)
+        folder.mkdir()
+        (folder/"hit").touch()
+        (folder/"skip").touch()
+        (folder/"up").symlink_to("..")
+        leaves.append(f"jobs/{i}/hit".encode())
+    for n in (1, 2, 7, 16):
+        yield Case(f"split-{n}", (f"-j{n}", "jobs", "jobs", "-name", "hit", "-print0"), tuple(leaves)*2)
+    yield Case("split-links", ("jobs", "-type", "l", "-print0"),
+               tuple(f"jobs/{i}/up".encode() for i in range(19)))
 
 
 def execute(command, root, case):
     options = dict(cwd=root, stdin=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=20,
                    env={"PATH": os.defpath, "LC_ALL": "C"})
-    if case.channel in ("three", "four"):
-        limit = 3 if case.channel == "three" else 4
+    limits = {"three":3, "four":4, "five":5, "six":6}
+    if case.channel in limits:
+        limit = limits[case.channel]
         options["preexec_fn"] = lambda: resource.setrlimit(resource.RLIMIT_NOFILE, (limit, limit))
     if case.channel == "closed":
         reader, writer = os.pipe()

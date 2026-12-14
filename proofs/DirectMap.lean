@@ -1,0 +1,165 @@
+import MapRows
+
+/- A cleared displacement flag is a certificate that all live keys are
+   in their home slots. A set flag always permits ordinary probing. -/
+namespace DirectMap
+open Probing Map32 MapRows
+
+def Home (cap : Nat) (t : Table) :=
+  ∀ i k v, t i = some (k,v) → i = k % cap
+
+def Safe (cap : Nat) (s : State) (flag : Bool) :=
+  flag = false → Home cap s.t
+
+def mark (cap : Nat) (s : State) (flag : Bool) (i k : Nat) :=
+  flag || (vacant (packed ∘ s.t) s.tag i && decide (i ≠ k % cap))
+
+variable {cap i k v : Nat} {s : State} {flag : Bool} {f : Spec}
+
+theorem cleared (n : Nat) : Safe n ⟨fun _ => none,0,0⟩ false := by
+  simp [Safe,Home]
+
+theorem header (valid : Valid cap s f) (bound : 16+8*cap ≤ 2^29) :
+    let w := s.size + (if flag then 2^32 else 0)
+    w < 2^64 ∧ w % 2^32 = s.size ∧ w / 2^32 = (if flag then 1 else 0) := by
+  have h := valid.2.2.2.2.2
+  have n := count_bound s.t cap
+  cases flag <;> simp <;> omega
+
+theorem preserve (tags : Tagged s.t s.tag) (safe : Safe cap s flag)
+    (hit : slot cap s k = some i) (fits : Fits s.t) :
+    Safe cap (commit s i k v) (mark cap s flag i k) := by
+  intro clean
+  simp only [mark,Bool.or_eq_false_iff] at clean
+  have home := safe clean.1
+  have index : i = k % cap := by
+    cases h : s.t i with
+    | none =>
+      have free := (vacancy tags i).mpr h
+      simpa [free] using clean.2
+    | some row =>
+      obtain ⟨a,b⟩ := row
+      unfold slot at hit
+      rw [same_route tags fits] at hit
+      have stop' := List.find?_some hit
+      simp [stop,h] at stop'
+      subst a
+      exact home i k b h
+  intro j q w found
+  by_cases eq : j = i
+  · subst j
+    simp [commit,write] at found
+    exact found.1 ▸ index
+  exact home j q w (by simpa [commit,write,eq] using found)
+
+/- Only a successful commit can change the flag. Exhaustion keeps
+   the same prefix as the full map semantics, including the count. -/
+def track (cap : Nat) (s : State) (flag : Bool) : List Entry → Bool
+  | [] => flag
+  | (k,v)::tail =>
+    match slot cap s k with
+    | none => flag
+    | some i => track cap (commit s i k v) (mark cap s flag i k) tail
+
+theorem sequence (rows : List Entry) (valid : Valid cap s f) (safe : Safe cap s flag)
+    (fits : ∀ r ∈ rows, r.1 < 2^32 ∧ r.2 < 2^32) :
+    Safe cap (MapRows.run cap s rows).1 (track cap s flag rows) := by
+  induction rows generalizing s f flag with
+  | nil => exact safe
+  | cons r tail ih =>
+    obtain ⟨k,v⟩ := r
+    cases h : slot cap s k with
+    | none => simpa only [MapRows.run,track,h] using safe
+    | some i =>
+      obtain ⟨key,value⟩ := fits (k,v) (by simp)
+      simp only [MapRows.run,track,h]
+      exact ih (MapRows.step valid key value h)
+        (preserve valid.2.2.1 safe h valid.2.2.2.2.1) (fun r hr => fits r (List.mem_cons_of_mem _ hr))
+
+def direct (w k : Nat) : Option Nat :=
+  if w % 2^32 = k then some (w / 2^32) else none
+
+theorem one_slot (valid : Valid cap s f) (home : Home cap s.t) (nz : k ≠ 0) :
+    direct (packed (s.t (k % cap))) k = f k := by
+  obtain ⟨m,_,_,_,fits,_⟩ := valid
+  cases query : f k with
+  | some v =>
+    obtain ⟨i,_,row⟩ := m.hit k v query
+    have loc := home i k v row
+    obtain ⟨key,value⟩ := fits i k v row
+    rw [← loc,row]
+    simp only [direct,(word key value).2.1,(word key value).2.2,ite_true]
+  | none =>
+    cases row : s.t (k % cap) with
+    | none => simp [direct,packed,Ne.symm nz]
+    | some r =>
+      obtain ⟨a,v⟩ := r
+      obtain ⟨key,value⟩ := fits _ a v row
+      have ne : a ≠ k := by
+        rintro rfl
+        exact m.live _ a v row query
+      simp only [direct,(word key value).2.1,ne,ite_false]
+
+def read (cap : Nat) (s : State) (flag : Bool) (k : Nat) :=
+  if flag = false ∧ k ≠ 0 then direct (packed (s.t (k % cap))) k
+  else lookup cap (packed ∘ s.t) s.tag k
+
+theorem correct (valid : Valid cap s f) (safe : Safe cap s flag) (k : Nat) :
+    read cap s flag k = f k := by
+  unfold read
+  split
+  next h => exact one_slot valid (safe h.1) h.2
+  next =>
+    obtain ⟨m,_,t,_,b,_⟩ := valid
+    exact packed_lookup m t b k
+
+/- A miss has an all-ones high half and an all-zero low half. -/
+def result (x : Option Nat) := (x.map Int.ofNat).getD (-4294967296)
+
+theorem unpack (x : Option Nat) (bound : ∀ n, x = some n → n < 2^32) :
+    1 + result x / 4294967296 = (if x.isSome then 1 else 0) ∧
+    result x % 4294967296 = (x.getD 0 : Int) := by
+  cases x with
+  | none => decide
+  | some n =>
+    have size := bound n rfl
+    simp [result]
+    omega
+
+theorem mask (b : BitVec 64) :
+    (b &&& (4294967295 : BitVec 64)).toNat = (b.setWidth 32).toNat := by
+  rw [BitVec.toNat_and,BitVec.toNat_setWidth]
+  exact Nat.and_two_pow_sub_one_eq_mod b.toNat 32
+
+theorem fields (x : Option Nat) (bound : ∀ n, x = some n → n < 2^32) :
+    let b := BitVec.ofInt 64 (result x)
+    1 + (b.sshiftRight 32).toInt = (if x.isSome then 1 else 0) ∧
+    (b &&& (4294967295 : BitVec 64)).toNat = x.getD 0 := by
+  dsimp only
+  rw [BitVec.toInt_sshiftRight,Int.shiftRight_eq_div_pow,mask]
+  cases x with
+  | none => decide
+  | some n =>
+    have size := bound n rfl
+    simp only [result,Option.map,Option.getD,Int.ofNat_eq_natCast]
+    rw [BitVec.toInt_ofInt_eq_self (by decide) (by omega) (by omega),
+        BitVec.toNat_setWidth,BitVec.ofInt_natCast,BitVec.toNat_ofNat]
+    simp
+    omega
+
+theorem negative (x : Option Nat) (bound : ∀ n, x = some n → n < 2^32) :
+    (BitVec.ofInt 64 (result x)).msb = true ↔ x = none := by
+  cases x with
+  | none => decide
+  | some n =>
+    have size := bound n rfl
+    simp [BitVec.msb_eq_decide,result]
+    omega
+
+theorem skip (x y : Option Nat) (a : ∀ n, x = some n → n < 2^32)
+    (b : ∀ n, y = some n → n < 2^32) :
+    (BitVec.ofInt 64 (result x) &&& BitVec.ofInt 64 (result y)).msb = true ↔
+    x = none ∧ y = none := by
+  rw [BitVec.msb_and,Bool.and_eq_true,negative x a,negative y b]
+
+end DirectMap

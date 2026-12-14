@@ -1,0 +1,22 @@
+{
+  "helpers": {
+    "Kern": {
+      "sha256": "d0dea55e6374d364de6c5387adbd75155575ce70de28b5a17a9a276bb98f032b",
+      "size": 753,
+      "elf": "d1cf67f32cf41ebd2a5123354722a83d6a64343bacd74d4f89e96a0bc67747bc"
+    },
+    "Previous": {
+      "sha256": "cce1f548caf9058cb42b1216df9414ce701c03183d09d74524ef581a11f15d9c",
+      "size": 482,
+      "elf": "adc7e26feabb72ab360011430afd2fdbc8a9d3fe8c17f90ce173961d53a7a8c7"
+    }
+  },
+  "harness": "887b5432b83e5d204701210151ccdb6aaa6bf41e3e4d6f0f550250e52626b69e",
+  "tools": {
+    "gcc": "8aac907d6fbf40394b424b5fa4a2ad1aa291dac7d3a0315c5b415c1f5ace1287",
+    "as": "3dfdf6007545ea36176c350eef201d1ece55c347a182697bb5f9bac815a1f34b",
+    "objcopy": "88c42fb3b1fc7e507e4d317afdfe9bb7c2dffe5af3074e16dd8e506206500ecf",
+    "ld": "4d83828f709f0eade25bcae2f4a2508c47db2f01b58daaca5c1c4cefce897847"
+  },
+  "libc": "79e49ff45c40ad03f95b220a70eb80acf61f04b230711f8a94cec2db0dfe7b13"
+}

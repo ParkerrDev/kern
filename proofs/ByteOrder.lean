@@ -1,0 +1,347 @@
+import Slices
+import ByteScan
+
+/- Equal-length checked slices. The first lane is the low bit of a SIMD
+   equality mask, but the high byte of a reversed scalar word. -/
+namespace ByteOrder
+open Slices
+
+def bits : List Byte → List Byte → Nat
+  | x::xs,y::ys => (if x=y then 1 else 0) + 2 * bits xs ys
+  | _,_ => 0
+
+def increment (xs ys : List Byte) := (bits xs ys + 1) % (2^xs.length)
+
+def bsf : Nat → Nat → Nat
+  | 0,_ => 0
+  | n+1,x => if x%2=0 then 1 + bsf n (x/2) else 0
+
+def first : List Byte → List Byte → Nat
+  | x::xs,y::ys => if x=y then 1 + first xs ys else 0
+  | _,_ => 0
+
+theorem carries (x y : Byte) (xs ys : List Byte) :
+    increment (x::xs) (y::ys) % 2 = (if x=y then 0 else 1) ∧
+    (x=y → increment (x::xs) (y::ys) / 2 = increment xs ys) := by
+  simp only [increment, bits, List.length_cons, Nat.pow_succ, Nat.mul_comm (2^xs.length) 2]
+  rw [Nat.mod_mod_of_dvd _ (Nat.dvd_mul_right _ _), Nat.mod_mul_right_div_self]
+  by_cases h : x=y
+  · rw [ite_eq_left h,ite_eq_left h]
+    have q (n : Nat) : (1+2*n+1)/2 = n+1 := by omega
+    rw [q]
+    exact ⟨by omega,fun _ => rfl⟩
+  · simp [h]
+
+theorem locate (xs ys : List Byte) (h : xs.length=ys.length) :
+    bsf xs.length (increment xs ys) = first xs ys := by
+  induction xs generalizing ys with
+  | nil => cases ys <;> simp_all [bsf, first]
+  | cons x xs ih =>
+    cases ys with
+    | nil => simp at h
+    | cons y ys =>
+      obtain ⟨low,high⟩ := carries x y xs ys
+      simp only [List.length_cons, bsf, first, low]
+      by_cases e : x=y
+      · rw [ite_eq_left e, ite_eq_left rfl, high e, ih ys (by simpa using h),ite_eq_left e]
+      · simp [e]
+
+theorem all_equal (xs ys : List Byte) (h : xs.length=ys.length) :
+    increment xs ys = 0 ↔ xs=ys := by
+  induction xs generalizing ys with
+  | nil => cases ys <;> simp_all [increment,bits]
+  | cons x xs ih =>
+    cases ys with
+    | nil => simp at h
+    | cons y ys =>
+      obtain ⟨low,high⟩ := carries x y xs ys
+      rw [List.cons.injEq, ← ih ys (by simpa using h)]
+      by_cases e : x=y
+      · rw [ite_eq_left e] at low
+        specialize high e
+        rw [and_iff_right e]
+        omega
+      · rw [ite_eq_right e] at low
+        simp only [e,false_and,iff_false]
+        omega
+
+theorem order_at (xs ys : List Byte) (h : xs.length=ys.length) :
+    let i := bsf xs.length (increment xs ys)
+    lex (xs.drop i) (ys.drop i) = lex xs ys := by
+  dsimp only
+  rw [locate xs ys h]
+  induction xs generalizing ys with
+  | nil => cases ys <;> simp_all [first]
+  | cons x xs ih =>
+    cases ys with
+    | nil => simp at h
+    | cons y ys =>
+      by_cases e : x=y
+      · rw [first,ite_eq_left e, Nat.add_comm 1,List.drop_succ_cons,List.drop_succ_cons,
+            ih ys (by simpa using h),lex,ite_eq_left e]
+      · simp [first,e]
+
+def packed : List Byte → Nat
+  | [] => 0
+  | x::xs => x.toNat * 256^xs.length + packed xs
+
+theorem pack_bound (xs : List Byte) : packed xs < 256^xs.length := by
+  induction xs with
+  | nil => decide
+  | cons x xs ih =>
+    have h : x.toNat+1 ≤ 256 := x.isLt
+    have t := Nat.mul_le_mul_right (256^xs.length) h
+    rw [Nat.add_mul,Nat.one_mul] at t
+    rw [packed,List.length_cons,Nat.pow_succ,Nat.mul_comm _ 256]
+    omega
+
+theorem significant (x y : Byte) (xs ys : List Byte) (same : xs.length=ys.length)
+    (less : x.toNat < y.toNat) : packed (x::xs) < packed (y::ys) := by
+  have m := Nat.mul_le_mul_right (256^xs.length) (show x.toNat+1 ≤ y.toNat from less)
+  rw [Nat.add_mul,Nat.one_mul] at m
+  have bound := pack_bound xs
+  rw [packed, packed, ← same]
+  omega
+
+def sign (a b : Nat) : Int := if a=b then 0 else if a<b then -1 else 1
+
+theorem word_order (xs ys : List Byte) (h : xs.length=ys.length) :
+    sign (packed xs) (packed ys) = lex xs ys := by
+  induction xs generalizing ys with
+  | nil => cases ys <;> simp_all [sign,lex]
+  | cons x xs ih =>
+    cases ys with
+    | nil => simp at h
+    | cons y ys =>
+      have same : xs.length = ys.length := by simpa using h
+      rw [lex]
+      by_cases e : x=y
+      · subst y
+        rw [ite_eq_left rfl, ← ih ys same, packed, packed, ← same]
+        simp [sign]
+      · rw [ite_eq_right e]
+        by_cases lt : x.toNat < y.toNat
+        · have p := significant x y xs ys same lt
+          rw [sign,ite_eq_right (by omega),ite_eq_left p,ite_eq_left lt]
+        · have ne : x.toNat ≠ y.toNat := fun q => e (BitVec.eq_of_toNat_eq q)
+          have p := significant y x ys xs same.symm (by omega)
+          rw [sign,ite_eq_right (by omega),ite_eq_right (by omega),ite_eq_right lt]
+
+theorem selected (xs ys : List Byte) (h : xs.length=ys.length) (neq : xs ≠ ys) :
+    let i := first xs ys
+    ∃ x y, xs[i]? = some x ∧ ys[i]? = some y ∧ x ≠ y ∧
+      lex xs ys = (if x.toNat < y.toNat then -1 else 1) := by
+  induction xs generalizing ys with
+  | nil => cases ys <;> simp_all
+  | cons x xs ih =>
+    cases ys with
+    | nil => simp at h
+    | cons y ys =>
+      dsimp only
+      rw [first,lex]
+      by_cases e : x=y
+      · subst y
+        rw [ite_eq_left rfl,ite_eq_left rfl,Nat.add_comm 1]
+        obtain ⟨a,b,l,r,diff,q⟩ := ih ys (by simpa using h) (by simpa using neq)
+        exact ⟨a,b,by simpa using l,by simpa using r,diff,q⟩
+      · rw [ite_eq_right e,ite_eq_right e]
+        exact ⟨x,y,rfl,rfl,e,rfl⟩
+
+def vector (xs ys : List Byte) : Int :=
+  let m := increment xs ys
+  if m=0 then 0 else
+  let i := bsf xs.length m
+  match xs[i]?,ys[i]? with
+  | some x,some y => if x.toNat < y.toNat then -1 else 1
+  | _,_ => 0
+
+theorem self (xs : List Byte) : lex xs xs = 0 := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih => simp [lex,ih]
+
+theorem vector_order (xs ys : List Byte) (h : xs.length=ys.length) :
+    vector xs ys = lex xs ys := by
+  unfold vector
+  dsimp only
+  rw [locate xs ys h]
+  by_cases e : xs=ys
+  · rw [ite_eq_left ((all_equal _ _ h).mpr e),e,self]
+  · obtain ⟨x,y,l,r,_,order⟩ := selected xs ys h e
+    rw [ite_eq_right (mt (all_equal _ _ h).mp e),l,r,order]
+
+theorem unequal (xs ys left right : List Byte) (h : xs.length=ys.length) (ne : xs≠ys) :
+    lex (xs++left) (ys++right) = lex xs ys := by
+  induction xs generalizing ys with
+  | nil => cases ys <;> simp_all
+  | cons x xs ih =>
+    cases ys with
+    | nil => simp at h
+    | cons y ys =>
+      simp only [List.cons_append,lex]
+      by_cases e : x=y
+      · subst y
+        rw [ite_eq_left rfl,ite_eq_left rfl]
+        exact ih ys (by simpa using h) (by simpa using ne)
+      · simp [e]
+
+/- Model the ordered 16 or 32 byte comparisons, even when the first
+   mismatching group contains different signs in different vectors. -/
+def groups (width : Nat) : Nat → List Byte → List Byte → Int
+  | 0,xs,ys => lex xs ys
+  | k+1,xs,ys =>
+    if increment (xs.take width) (ys.take width) = 0 then
+      groups width k (xs.drop width) (ys.drop width)
+    else vector (xs.take width) (ys.take width)
+
+theorem ordered_groups (width k : Nat) (xs ys : List Byte) (h : xs.length=ys.length) :
+    groups width k xs ys = lex xs ys := by
+  induction k generalizing xs ys with
+  | zero => rfl
+  | succ k ih =>
+    have same : (xs.take width).length = (ys.take width).length := by simp [h]
+    rw [groups]
+    split
+    · next e =>
+        rw [ih _ _ (by simp [h])]
+        exact skip_blocks xs ys width ((all_equal _ _ same).mp e)
+    · next d =>
+        rw [vector_order _ _ same]
+        have eq := unequal _ _ (xs.drop width) (ys.drop width) same (mt (all_equal _ _ same).mpr d)
+        rw [List.take_append_drop,List.take_append_drop] at eq
+        exact eq.symm
+
+theorem earlier (xs ys : List Byte) (k cursor : Nat) (equal : xs.take cursor = ys.take cursor)
+    (back : k ≤ cursor) : xs.take k = ys.take k := by
+  have eq := congrArg (List.take k) equal
+  simpa only [List.take_take, Nat.min_eq_left back] using eq
+
+theorem aligned (xs ys : List Byte) (addr fuel : Nat) (h : xs.length=ys.length)
+    (long : 256 ≤ xs.length) (equal : xs.take 64=ys.take 64) :
+    let k := ByteScan.restart addr
+    k+128 ≤ xs.length ∧ k+128 ≤ ys.length ∧
+    groups 32 fuel (xs.drop k) (ys.drop k) = lex xs ys := by
+  obtain ⟨_,le,_,room⟩ := ByteScan.first_group addr _ long
+  dsimp only
+  rw [ordered_groups _ _ _ _ (by simp [h]), skip_blocks _ _ _ (earlier _ _ _ _ equal le)]
+  exact ⟨room,by omega,rfl⟩
+
+theorem final_window (xs ys : List Byte) (width cursor : Nat) (h : xs.length=ys.length)
+    (fits : width ≤ xs.length) (overlap : xs.length-width ≤ cursor)
+    (equal : xs.take cursor = ys.take cursor) :
+    let k := xs.length-width
+    k+width = xs.length ∧ k+width = ys.length ∧
+    groups 32 4 (xs.drop k) (ys.drop k) = lex xs ys := by
+  dsimp only
+  rw [ordered_groups _ _ _ _ (by simp [h]), skip_blocks _ _ _ (earlier _ _ _ _ equal overlap)]
+  exact ⟨by omega,by omega,rfl⟩
+
+/- The AND of the four vector masks is all ones exactly when a
+   whole 128-byte block matches. x86_lane proves the per-byte test. -/
+theorem wide_lanes (xs ys : List Byte) (a : xs.length = 128) (b : ys.length = 128) :
+    (∀ i : Nat, i < 32 → (xs[i]? = ys[i]? ∧ xs[i+32]? = ys[i+32]?) ∧
+      (xs[i+64]? = ys[i+64]? ∧ xs[i+96]? = ys[i+96]?)) ↔ xs=ys := by
+  constructor
+  · intro same
+    apply List.ext_getElem (by omega)
+    intro i l r
+    have eq : xs[i]? = ys[i]? := by
+      if h : i < 32 then exact (same i h).1.1
+      else if k : i < 64 then
+        simpa only [Nat.sub_add_cancel (by omega : 32 ≤ i)] using (same (i-32) (by omega)).1.2
+      else if m : i < 96 then
+        simpa only [Nat.sub_add_cancel (by omega : 64 ≤ i)] using (same (i-64) (by omega)).2.1
+      else
+        simpa only [Nat.sub_add_cancel (by omega : 96 ≤ i)] using (same (i-96) (by omega)).2.2
+    simpa only [List.getElem?_eq_getElem l,List.getElem?_eq_getElem r,Option.some.injEq] using eq
+  · rintro rfl
+    simp
+
+theorem two_words (xs ys : List Byte) (h : xs.length=ys.length) (fits : 8 ≤ xs.length)
+    (short : xs.length ≤ 16) (equal : xs.take 8=ys.take 8) :
+    let k := xs.length-8
+    k+8=xs.length ∧ k+8=ys.length ∧
+    sign (packed (xs.drop k)) (packed (ys.drop k)) = lex xs ys := by
+  dsimp only
+  have eq := earlier xs ys (xs.length-8) 8 equal (by omega)
+  rw [word_order _ _ (by simp [h]),skip_blocks _ _ _ eq]
+  exact ⟨by omega,by omega,rfl⟩
+
+
+/- Two vector masks are ANDed across corresponding lanes. A successful
+   filter certifies both vectors. A failure must be resolved in order. -/
+theorem pair_lanes (xs ys : List Byte) (a : xs.length = 64) (b : ys.length = 64) :
+    (∀ i : Nat, i < 32 → xs[i]? = ys[i]? ∧ xs[i+32]? = ys[i+32]?) ↔ xs = ys := by
+  constructor
+  · intro same
+    apply List.ext_getElem (by omega)
+    intro i l r
+    have eq : xs[i]? = ys[i]? := by
+      if h : i < 32 then exact (same i h).1
+      else simpa only [Nat.sub_add_cancel (by omega : 32 ≤ i)] using
+        (same (i-32) (by omega)).2
+    simpa only [List.getElem?_eq_getElem l,List.getElem?_eq_getElem r,Option.some.injEq] using eq
+  · rintro rfl
+    simp
+
+def suffix (xs ys : List Byte) :=
+  groups 32 4 (xs.drop (xs.length-128)) (ys.drop (xs.length-128))
+
+/- Check a prefix in 32-byte groups, continuing only on equality. -/
+def probe (width : Nat) (xs ys : List Byte) (next : Int) :=
+  if increment (xs.take width) (ys.take width) = 0 then next
+  else groups 32 (width/32) (xs.take width) (ys.take width)
+
+theorem probe_correct (width : Nat) (xs ys : List Byte) (h : xs.length = ys.length)
+    (next : Int) (ok : xs.take width = ys.take width → next = lex xs ys) :
+    probe width xs ys next = lex xs ys := by
+  have same : (xs.take width).length = (ys.take width).length := by simp [h]
+  unfold probe
+  split
+  · next eq => exact ok ((all_equal _ _ same).mp eq)
+  · next ne =>
+    rw [ordered_groups _ _ _ _ same]
+    have differs := mt (all_equal _ _ same).mpr ne
+    have eq := unequal _ _ (xs.drop width) (ys.drop width) same differs
+    rw [List.take_append_drop,List.take_append_drop] at eq
+    exact eq.symm
+
+def edges (xs ys : List Byte) :=
+  probe 128 xs ys (if xs.length ≤ 256 then suffix xs ys
+    else probe 64 (xs.drop 128) (ys.drop 128) (suffix xs ys))
+
+theorem windows (size : Nat) (lower : 128 < size) (upper : size ≤ 320) :
+    128 ≤ size ∧ size-128+128 = size ∧
+    (size ≤ 256 → size-128 ≤ 128) ∧
+    (256 < size → 128+64 ≤ size ∧ 128 < size-128 ∧ size-128 ≤ 128+64) := by
+  omega
+
+theorem edges_correct (xs ys : List Byte) (h : xs.length = ys.length)
+    (lower : 128 < xs.length) (upper : xs.length ≤ 320) : edges xs ys = lex xs ys := by
+  obtain ⟨fits,_,short,bridge⟩ := windows xs.length lower upper
+  apply probe_correct _ _ _ h
+  intro head
+  split
+  · next small => exact (final_window xs ys 128 128 h fits (short small) head).2.2
+  · next large =>
+    rw [← skip_blocks xs ys 128 head]
+    apply probe_correct _ _ _ (by simp [h])
+    intro middle
+    have both : xs.take (128+64) = ys.take (128+64) := by
+      rw [List.take_add,List.take_add,head,middle]
+    rw [skip_blocks xs ys 128 head]
+    exact (final_window xs ys 128 192 h fits (bridge (by omega)).2.2 both).2.2
+
+/- After matching 128 bytes, the aligned bulk loop may reread at most
+   63 bytes. The first group fits, even for the least aligned base. -/
+theorem bulk (xs ys : List Byte) (addr fuel : Nat) (h : xs.length=ys.length)
+    (large : 320 < xs.length) (equal : xs.take 128=ys.take 128) :
+    let k := 128 - (addr+128)%64
+    65 ≤ k ∧ (addr+k)%64 = 0 ∧ k+128 ≤ xs.length ∧ k+128 ≤ ys.length ∧
+    groups 32 fuel (xs.drop k) (ys.drop k) = lex xs ys := by
+  dsimp only
+  rw [ordered_groups _ _ _ _ (by simp [h]),
+      skip_blocks _ _ _ (earlier _ _ _ _ equal (Nat.sub_le _ _))]
+  exact ⟨by omega,by omega,by omega,by omega,rfl⟩
+
+end ByteOrder

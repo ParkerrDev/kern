@@ -1,0 +1,13 @@
+task {
+  buf text[4096];
+  proc main() {
+    try let n=arg(1,text) else {
+      if errno()==7 { warn("argument exceeds 4096 bytes"); return 2; }
+      warn("expected an argument");
+      return 2;
+    }
+    write(1,text,0,n);
+    byte(1,10);
+    return 0;
+  }
+}

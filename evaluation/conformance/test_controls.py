@@ -16,6 +16,74 @@ from evaluation.conformance.bundle import read_bundle, selection
 
 
 class Recipes(unittest.TestCase):
+    def test_assumptions(self):
+        from evaluation.axiom_evidence import validate
+        reports = json.loads((Path(__file__).resolve().parents[1]/"evidence/axioms.json").read_bytes())
+        for arch, run in zip(("x86_64", "aarch64"), reports, strict=True):
+            validate(run, arch)
+            rows = run["observations"]
+            self.assertEqual(len(rows), 48)
+            self.assertEqual(sum(len(row["results"]) for row in rows), 96)
+            for row, field, altered in [(rows[1], "rejected", "E99"), (rows[0], "results", []),
+                                        (rows[0], "program_policy_sha256", rows[0]["bare_policy_sha256"]),
+                                        (rows[2], "bare_sha256", "1"*64), (run, "count", 1002),
+                                        (run, "scored", True), (rows[-1], "fixture_sha256", "2"*64)]:
+                saved, row[field] = row[field], altered
+                with self.assertRaises(ValueError):
+                    validate(run, arch)
+                row[field] = saved
+
+    def test_sessions(self):
+        from evaluation.cache_evidence import validate
+        reports = json.loads((Path(__file__).resolve().parents[1]/"evidence/cache.json").read_bytes())
+        for arch, run in zip(("x86_64", "aarch64"), reports, strict=True):
+            validate(run, arch)
+            rows = run["observations"]
+            self.assertEqual(len(rows), 48)
+            self.assertEqual(sum(len(row["results"]) for row in rows), 72)
+            for row, field, altered in [(rows[1], "rejected", "E99"), (rows[0], "results", []),
+                                        (rows[0]["session"][1], "proof", "miss"),
+                                        (rows[3]["session"][2], "status", 0),
+                                        (rows[2]["session"][2], "proof", "hit"),
+                                        (rows[4]["session"][0], "queries", 1),
+                                        (run, "count", 1050), (run, "scored", True)]:
+                saved, row[field] = row[field], altered
+                with self.assertRaises(ValueError):
+                    validate(run, arch)
+                row[field] = saved
+
+    def test_layouts(self):
+        from evaluation.layout_evidence import validate
+        reports = json.loads((Path(__file__).resolve().parents[1]/"evidence/layouts.json").read_bytes())
+        for arch, run in zip(("x86_64", "aarch64"), reports, strict=True):
+            validate(run, arch)
+            rows = run["observations"]
+            self.assertEqual(len(rows), 68)
+            self.assertEqual(sum(len(row["results"]) for row in rows), 50)
+            for row, field, new in [(rows[1], "rejected", "E99"), (rows[0], "results", [[0, "ff", ""]]),
+                                    (run, "count", 1098), (run, "scored", True),
+                                    (rows[-1], "fixture_sha256", "0"*64)]:
+                old, row[field] = row[field], new
+                with self.assertRaises(ValueError):
+                    validate(run, arch)
+                row[field] = old
+
+    def test_division(self):
+        from evaluation.division_evidence import validate
+        reports = json.loads((Path(__file__).resolve().parents[1]/"evidence/division.json").read_bytes())
+        for arch, run in zip(("x86_64", "aarch64"), reports, strict=True):
+            validate(run, arch)
+            rows = run["observations"]
+            self.assertEqual(len(rows), 104)
+            self.assertEqual(sum(len(row["results"]) for row in rows), 134)
+            for row, field, new in [(rows[1], "rejected", "E99"), (rows[0], "results", [[0, "ff", ""]]),
+                                    (run, "count", 1166), (run, "scored", True),
+                                    (rows[-1], "fixture_sha256", "0"*64)]:
+                old, row[field] = row[field], new
+                with self.assertRaises(ValueError):
+                    validate(run, arch)
+                row[field] = old
+
     def test_inventory_and_generation(self):
         rows = list(inventory())
         self.assertEqual(len(rows), 24)
@@ -26,23 +94,178 @@ class Recipes(unittest.TestCase):
             else:
                 self.assertGreaterEqual(min(r["positive"], r["negative"]), 20)
         cases = list(fixtures())
-        self.assertEqual(len(cases), 684)
-        prior = [c for c in cases if c["recipe"]["family"] not in ("concurrency", "secret_logging")]
+        self.assertEqual(len(cases), 1230)
+        self.assertEqual(selection(cases), "08c86a2351a857a334076701df46fe81c4ffa8c5946f31f7883faa81e34d2fa0")
+        layouts = [c for c in cases if not c["recipe"]["rule"].startswith("power/")]
+        self.assertEqual(len(layouts), 1166)
+        self.assertEqual([c["id"] for c in layouts if c["recipe"]["family"] == "division"],
+                         [f"BS-CONFORM-0007-public-{n:02d}-{side}"
+                          for n in range(1,21) for side in ("positive","negative")])
+        self.assertEqual(selection(layouts), "ae9eba432014c711b245cb91c2ccfe198c3d2d308f5b91ba11a093767c9ca8f0")
+        cache = [c for c in layouts if c["recipe"]["family"] != "foreign_layout"]
+        self.assertEqual(len(cache), 1098)
+        self.assertEqual(selection(cache), "529ae6a2a03ab5db663bb2415e0ecdeb2176925f1c3f4edb6202ca97fdcfa93b")
+        axioms = [c for c in cache if c["recipe"]["family"] != "cache_invalidation"]
+        self.assertEqual(len(axioms), 1050)
+        self.assertEqual(selection(axioms), "276608b14ff8d92b038e8adcafd8e2c4eaf39b3057d1f0df41d78318996a672a")
+        bounds = [c for c in axioms if c["recipe"]["family"] != "axioms"]
+        self.assertEqual(len(bounds), 1002)
+        self.assertEqual(selection(bounds), "4ce1a9202120f219611aab1e1abc3f0567ec94b3d81aff016a3e6fd9d2deffae")
+        aliases = [c for c in bounds if not c["recipe"]["rule"].startswith("call-store/")]
+        self.assertEqual(len(aliases), 954)
+        self.assertEqual(selection(aliases), "d611fe61acbadd8a926538529a666d4445cd2a08d18937e41a4af2307f89e5b1")
+        lifetime = [c for c in aliases if c["recipe"]["family"] != "aliasing"]
+        self.assertEqual(len(lifetime), 876)
+        self.assertEqual(selection(lifetime), "5eb16f9d32448e88b2e4938274b7878b8a22cf7d0ce428ca7bff734db93a5e30")
+        ordered = [c for c in lifetime if not c["recipe"]["rule"].startswith("loop-lifetime/")]
+        self.assertEqual(len(ordered), 844)
+        self.assertEqual(selection(ordered), "2fbd81e747d7f143e263dd885c109b50e2703c0f9449a745a65cfc70ea8c2e26")
+        previous = [c for c in ordered if not c["recipe"]["rule"].startswith("ordered-")]
+        self.assertEqual(len(previous), 820)
+        self.assertEqual(selection(previous), "b3290538989e73b0bd620e991df45e45d013694b35f22ee1421a9c65f6ad55c3")
+        original = [c for c in ordered if c["recipe"]["family"] != "nondeterminism"]
+        self.assertEqual(len(original), 780)
+        self.assertEqual(selection(original), "83e024ae57b0db5cfb5b91709fccbccd87e23b184a3debf34f73fd4635a9983e")
+        baseline = [c for c in original if c["recipe"]["family"] != "pattern_exhaustiveness"]
+        self.assertEqual(len(baseline), 732)
+        self.assertEqual(selection(baseline), "df320ea022864600a1dd776e6f096b95052773d3d5e8dde1dccc1f7a152fc1b9")
+        earlier = [c for c in baseline if c["recipe"]["family"] != "shifts"]
+        self.assertEqual(len(earlier), 684)
+        self.assertEqual(selection(earlier), "5cf0778fddf29409f6801f88388753edcecba66c4e0f51d3591da3ec290d1262")
+        prior = [c for c in earlier if c["recipe"]["family"] not in ("concurrency", "secret_logging")]
         self.assertEqual(len(prior), 602)
         self.assertEqual(selection(prior), "79e34ce4184f9b31c3e8b93d2b23659e0120d39b4a6dac151132501c3f58c580")
         self.assertEqual(len({r["id"] for r in cases}), len(cases))
         self.assertEqual(len({r["fixture_sha256"] for r in cases}), len(cases))
         self.assertEqual(cases, list(fixtures()))
-        self.assertEqual(sum(bool(c["recipe"]["diagnostic"]) for c in cases), 286)
-        self.assertEqual(sum(len(c["recipe"]["runs"]) for c in cases), 1019)
+        self.assertEqual(sum(bool(c["recipe"]["diagnostic"]) for c in original), 310)
+        self.assertEqual(sum(bool(c["recipe"]["diagnostic"]) for c in previous), 318)
+        self.assertEqual(sum(bool(c["recipe"]["diagnostic"]) for c in ordered), 324)
+        self.assertEqual(sum(bool(c["recipe"]["diagnostic"]) for c in lifetime), 340)
+        self.assertEqual(sum(bool(c["recipe"]["diagnostic"]) for c in bounds), 379)
+        self.assertEqual(sum(bool(c["recipe"]["diagnostic"]) for c in axioms), 403)
+        self.assertEqual(sum(bool(c["recipe"]["diagnostic"]) for c in cache), 427)
+        self.assertEqual(sum(bool(c["recipe"]["diagnostic"]) for c in cases), 445)
+        self.assertEqual(sum(len(c["recipe"]["runs"]) for c in original), 1227)
+        self.assertEqual(sum(len(c["recipe"]["runs"]) for c in previous), 1299)
+        self.assertEqual(sum(len(c["recipe"]["runs"]) for c in ordered), 1341)
+        self.assertEqual(sum(len(c["recipe"]["runs"]) for c in lifetime), 1389)
+        self.assertEqual(sum(len(c["recipe"]["runs"]) for c in aliases), 1428)
+        self.assertEqual(sum(len(c["recipe"]["runs"]) for c in bounds), 1476)
+        self.assertEqual(sum(len(c["recipe"]["runs"]) for c in axioms), 1572)
+        self.assertEqual(sum(len(c["recipe"]["runs"]) for c in cache), 1644)
+        self.assertEqual(sum(len(c["recipe"]["runs"]) for c in layouts), 1694)
+        self.assertEqual(sum(len(c["recipe"]["runs"]) for c in cases), 1758)
         for row in cases:
             r = row["recipe"]
             self.assertEqual(row["fixture_sha256"], digest(canonical(r)))
             self.assertEqual(r["source_sha256"], digest(r["source"].encode()))
             self.assertFalse(row["scored"])
             self.assertEqual(row["status"], "NOT_RUN")
-        with self.assertRaises(ValueError):
-            list(fixtures("aliasing"))
+        for gap in GAPS:
+            with self.assertRaises(ValueError):
+                list(fixtures(gap))
+
+    def test_store_order(self):
+        from evaluation.bounds_evidence import validate
+        reports = json.loads((Path(__file__).resolve().parents[1]/"evidence/bounds.json").read_bytes())
+        for arch, run in zip(("x86_64", "aarch64"), reports, strict=True):
+            validate(run, arch)
+            rows = run["observations"]
+            self.assertEqual(len(rows), 88)
+            for i, row in enumerate(rows[40:]):
+                (status, out, err), = row["results"]
+                if i % 2:
+                    self.assertEqual((status, out), (2, "2e" if i % 4 == 1 else "2e2e"))
+                    self.assertTrue(err)
+                else:
+                    self.assertEqual((status,err), (0,""))
+                    self.assertTrue(bytes.fromhex(out).startswith(b"...."))
+            for obj, key, altered in [(rows[-1]["results"][0], 1, ""), (run, "count", 954),
+                                      (rows[-2], "program_sha256", "invalid"), (run, "scored", True)]:
+                saved, obj[key] = obj[key], altered
+                with self.assertRaises(ValueError):
+                    validate(run, arch)
+                obj[key] = saved
+
+    def test_borrowing(self):
+        from evaluation.alias_evidence import validate
+        reports = json.loads((Path(__file__).resolve().parents[1]/"evidence/borrows.json").read_bytes())
+        for arch, run in zip(("x86_64", "aarch64"), reports, strict=True):
+            validate(run, arch)
+            rows = run["observations"]
+            self.assertEqual(len(rows), 78)
+            self.assertEqual({row["rejected"] for row in rows[1::2]}, {"E96", "E97", "E98"})
+            self.assertTrue(all(row["program_sha256"] == row["bare_sha256"] for row in rows[::2]))
+            for obj, key, altered in [(rows[-1], "rejected", "E17"), (rows[0], "results", []),
+                                      (rows[2], "bare_sha256", "1"*64), (run, "count", 876),
+                                      (run, "scored", True), (rows[1], "fixture_sha256", "2"*64)]:
+                saved, obj[key] = obj[key], altered
+                with self.assertRaises(ValueError):
+                    validate(run, arch)
+                obj[key] = saved
+
+    def test_loop_lifetimes(self):
+        from evaluation.lifetime_evidence import validate
+        reports = json.loads((Path(__file__).resolve().parents[1]/"evidence/lifetimes.json").read_bytes())
+        for arch, run in zip(("x86_64", "aarch64"), reports, strict=True):
+            validate(run, arch)
+            rows = run["observations"]
+            self.assertEqual(len(rows), 72)
+            self.assertEqual(sum(len(row["results"]) for row in rows), 108)
+            for row, field, altered in [(rows[-1],"rejected","E16"), (rows[-2],"results",[]),
+                                        (run,"count",844), (run,"scored",True)]:
+                saved = row[field]
+                row[field] = altered
+                with self.assertRaises(ValueError):
+                    validate(run, arch)
+                row[field] = saved
+
+    def test_schedule_order_and_membership(self):
+        from evaluation.conformance.schedules import replay
+        cases = list(fixtures("nondeterminism"))
+        self.assertEqual(len(cases), 64)
+        run = cases[0]["recipe"]["runs"][0]
+        a, b = [[bytes.fromhex(v) for v in lane] for lane in run["lanes"]]
+        suffix = run["stdout"].encode("latin1")
+        for events in (a+b, b+a, [a[0],b[0],b[1],a[1]]):
+            replay(run, (0, b"".join(events)+suffix, b""))
+        expected = b"".join(a+b)
+        for bad in (b"".join(b), b"".join(a+a), b"".join(a[::-1]+b), expected+b"x",
+                    expected[1:], expected[:-1]+bytes([expected[-1]^1]), suffix+expected):
+            with self.assertRaises(ValueError):
+                replay(run, (0, bad+suffix, b""))
+        for result in [(1, expected+suffix, b""), (0,expected+suffix,b"oops"), (0,expected,b"")]:
+            with self.assertRaises(ValueError):
+                replay(run, result)
+
+    def test_closed_domains(self):
+        cases = list(fixtures("pattern_exhaustiveness"))
+        self.assertEqual(len(cases), 48)
+        bad = {r["recipe"]["diagnostic"] for r in cases[1::2]}
+        self.assertEqual(bad, {"E12", "E31", "E32", "E34", "E84", "E85", "E86", "E87"})
+        for good, bad in zip(cases[::2], cases[1::2], strict=True):
+            a, b = good["recipe"], bad["recipe"]
+            self.assertEqual(a["rule"], b["rule"])
+            self.assertEqual(a["flags"], b["flags"])
+            if a["rule"].startswith(("extend/", "omit/")):
+                n = int(a["rule"].split("/")[1])
+                self.assertEqual(len({r["stdout"] for r in a["runs"]}), n)
+                self.assertEqual(b["diagnostic"], "E87")
+            if a["rule"].startswith("extend/"):
+                self.assertEqual(a["source"], b["source"].replace(",Added", ""))
+
+    def test_shift_pairs(self):
+        cases = list(fixtures("shifts"))
+        self.assertEqual(len(cases), 48)
+        for good, bad in zip(cases[::2], cases[1::2], strict=True):
+            good, bad = good["recipe"], bad["recipe"]
+            self.assertEqual(good["rule"], bad["rule"])
+            self.assertEqual(good["runs"][0]["status"], 0)
+            self.assertEqual((bad["runs"][0]["status"], bad["runs"][0]["stdout"]), (2, ""))
+            self.assertTrue(bad["runs"][0]["stderr"])
+            self.assertGreaterEqual(int(good["runs"][0]["stdout"]), MIN)
+            self.assertLessEqual(int(good["runs"][0]["stdout"]), MAX)
 
     def test_both_is_eager_and_joined(self):
         cases = list(fixtures("concurrency"))

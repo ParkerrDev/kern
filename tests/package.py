@@ -131,9 +131,25 @@ class Package(unittest.TestCase):
             self.assertEqual(self.invoke(tool / "kern-locate", source, mapping, binary, str(offset)),
                              os.fsencode(source) + b":1\n" + source.read_bytes())
         self.assertEqual(self.invoke(self.base / "x86_64", "-42"), b"-42\n")
+        records = ROOT / "examples/records.kn"
+        self.invoke(tool / "kernfmt", "--check", records)
+        for compiler, target in (("kern","x86_64"), ("kern-cross","aarch64")):
+            self.invoke(tool / compiler, "build", records, "--io", "--no-solver", "--target",
+                        target, "-o", self.base / ("sample-"+target))
+        demo = self.base / "borrow.kn"
+        src = "task {buf b[8]; proc main(){borrow var x=b {x[0]=5;} return 0;}}"
+        demo.write_text(src)
+        for compiler, target in (("kern","x86_64"), ("kern-cross","aarch64")):
+            args = [tool / compiler, "check", demo, "--io", "--target", target]
+            self.invoke(*args)
+            demo.write_text(src.replace("var x", "x"))
+            self.invoke(*args, error="E97")
+            demo.write_text(src)
 
     def test_changed_sources_and_explicit_refresh(self):
-        for file in ("src/lex.s", "src/crc.inc", "native/task/io-aarch64.s",
+        for file in ("src/lex.s", "src/induction.s", "src/naturals.s", "src/crc.inc", "src/task_borrow.s", "src/layout.s",
+                     "src/task_opt.s", "src/task_repeat.s", "src/task_shift.s", "src/task_stream.s",
+                     "src/task_vector.s", "src/task_power.s", "src/layout_native.s", "native/task/io-aarch64.s",
                      "native/net/transport-x86_64.s", "native/fmt/fmt.s", "native/locate/locate.s"):
             with self.subTest(file=file):
                 path = self.tree / file
@@ -228,6 +244,27 @@ class Package(unittest.TestCase):
         self.invoke(self.prefix / "bin/kern", "build", ROOT / "examples/clamp.kn", "--strict",
                     "--laws", ROOT / "examples/laws.kn", "-o", app)
         self.assertEqual(self.invoke(app, "101"), b"100\n")
+        # The installed compiler may use only its own leased provider.
+        from struct import pack
+        subject = ROOT / "examples/clamp.kn"
+        request = b"check\0" + os.fsencode(subject) + b"\0"
+        reply = subprocess.run([self.prefix / "bin/kern", "session"], env=self.env,
+                               input=(pack("<I", len(request))+request)*2,
+                               capture_output=True, timeout=15, check=True)
+        self.assertEqual(reply.stderr, b"")
+        self.assertEqual(reply.stdout.splitlines(), [
+            b'{"status":0,"proof":"miss","queries":3}',
+            b'{"status":0,"proof":"hit","queries":3}'])
+        digit = ROOT / "examples/digit.kn"
+        policy = self.base / "reviewed.json"
+        for compiler, target in (("kern", "x86_64"), ("kern-cross", "aarch64")):
+            tool = self.prefix / "bin" / compiler
+            policy.write_bytes(self.invoke(tool, "assumptions", digit, "--target", target))
+            self.invoke(tool, "build", digit, "--target", target, "--policy", policy, "-o", app)
+            if target == "x86_64":
+                self.assertEqual(self.invoke(app, "11"), b"9\n")
+            policy.write_bytes(policy.read_bytes()[:-1])
+            self.invoke(tool, "check", digit, "--target", target, "--policy", policy, error="E99")
 
     @unittest.skipUnless((CACHE / WHEEL).is_file(), "need the pinned wheel for local fetch replay")
     def test_fetch_never_publishes_bad_download(self):

@@ -7,12 +7,14 @@ import subprocess
 
 from . import HERE, ROOT, digest
 
+FLOAT_SCENARIOS = ("nan", "infinity", "subnormal", "signed_zero", "rounding",
+                   "large_small_cancellation")
+
 
 def unsupported(case):
-    if case["name"] == "unsigned/64":
-        return "A Kern i64 cannot represent every u64 input or result."
-    if "scenario" in case["parameters"] and case["name"] not in ("rare_extreme_input", "clock_rollback"):
-        return "Kern has no binary32 or binary64 arithmetic."
+    if "scenario" in case["parameters"] and case["name"] not in (
+            "rare_extreme_input", "clock_rollback", *FLOAT_SCENARIOS):
+        return "No Kern program for this numerical scenario."
     return None
 
 
@@ -39,9 +41,10 @@ def alarm_counts(request, response):
 
 
 class Run:
-    def __init__(self, compiler, target, emulate, work):
+    def __init__(self, compiler, target, emulate, work, opt=False):
         if not compiler.is_file():
             raise ValueError("missing Kern compiler")
+        self.opt = opt
         self.compiler = compiler.resolve()
         self.target = target
         self.work = work
@@ -63,6 +66,8 @@ class Run:
             self.identity["emulator_sha256"] = digest(Path(binary).read_bytes())
 
     def build(self, source, flags):
+        if self.opt and "--io" in flags:
+            flags = [*flags, "--opt"]
         if source not in self.sources:
             output = self.work / source.stem
             image = source.read_bytes()
@@ -82,6 +87,11 @@ class Run:
     def observe(self, case, fixture):
         if unsupported(case):
             raise ValueError("unsupported fixture must remain blocked")
+        if case["name"] in FLOAT_SCENARIOS:
+            executable, metadata = self.build(HERE / "floating.kn", ["--io", "--no-solver"])
+            return checked(executable, fixture.request), dict(
+                metadata, arithmetic="native binary32 and binary64", rounding="nearest, ties to even",
+                subnormals="gradual", nan="positive canonical quiet", contraction=False)
         if case["name"] == "rare_extreme_input":
             providers = {"sibling": self.compiler.parent / ".venv/bin/z3", "system": Path("/usr/bin/z3")}
             available = {name: digest(path.read_bytes()) for name, path in providers.items() if path.is_file()}
@@ -101,10 +111,17 @@ class Run:
         executable, metadata = self.build(HERE / "numeric.kn", ["--io", "--no-solver"])
         result = checked(executable, fixture.request)
         observed = dict(metadata)
-        if "width" in case["parameters"]:
+        if case["name"] == "unsigned/64":
+            observed.update(arithmetic="checked native u64 with explicit overflow guards",
+                            shift="checked u64 shl and logical shr with explicit domain guards",
+                            cast="value-preserving u64 to i64", native_cast="u64 to i64")
+        elif "width" in case["parameters"]:
             observed["arithmetic"] = "checked signed i64 with explicit domain guards"
-            observed["shift_and_cast"] = "Kern arithmetic loops and range checks"
-            observed["native_shift_cast"] = "BLOCKED"
+            observed["shift"] = "checked i64 shl and shr with explicit domain guards"
+            observed["cast"] = "signed i64 comparisons and explicit conversion bounds"
+            observed["native_cast"] = "BLOCKED"
+            if case["name"] == "signed/64":
+                observed.update(cast="value-preserving i64 to u64", native_cast="i64 to u64")
         if "direct_probes" in fixture.extra:
             traces = []
             for index, probe in enumerate(fixture.extra["direct_probes"], 1):

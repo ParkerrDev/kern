@@ -1,0 +1,414 @@
+--- a/src/task.s
++++ b/src/task.s
+@@ -88,7 +88,4 @@
+ .equ T_POLL,362
+-.equ T_CMPBYTES,363
+-.equ T_SUM64,364
+-.equ T_WRAP_SUM64,365
+-.equ T_GLOBAL,366
+-.equ T_RECORD,367
++.equ T_GLOBAL,363
++.equ T_RECORD,364
+ .equ UWORD,2
+@@ -115,4 +112,3 @@
+     .asciz "wrap_add","wrap_sub","wrap_mul","load64","store64"
+-    .asciz "f32","f64","from_bits32","from_bits64","to_bits","isfinite","isnan","sqrt","putnum","workers","ordered","pool","offer","poll"
+-    .asciz "cmpbytes","sum64","wrap_sum64",""
++    .asciz "f32","f64","from_bits32","from_bits64","to_bits","isfinite","isnan","sqrt","putnum","workers","ordered","pool","offer","poll",""
+ .bss
+@@ -752,4 +748,2 @@
+ .Lt_regular_attempt:
+-    cmp r12,T_SUM64
+-    je 4f
+     cmp r12,T_NET
+@@ -796,10 +790,4 @@
+     call store_slot
+-    # A valid signed reduction may be negative. Its status register
+-    # survives the slot store, which only needs x2 on AArch64.
+-    cmp r12,T_SUM64
+-    jne 6f
+-    dual TSUM_DONE,0x85,0xd2,0x0f,0x84
+-    jmp 7f
+-6:  dual TNEGATIVE,0x48,0x85,0xc0,0x0f,0x89
+-7:  call t_hole
++    dual TNEGATIVE,0x48,0x85,0xc0,0x0f,0x89
++    call t_hole
+     mov r15,rax
+--- a/src/task_expr.s
++++ b/src/task_expr.s
+@@ -320,7 +320,3 @@
+     je .Lta_num
+-    cmp r12,T_CMPBYTES
+-    jb 8f
+-    cmp r12,T_WRAP_SUM64
+-    jbe .Lta_builtin
+-8:  cmp r12,T_OFFER
++    cmp r12,T_OFFER
+     je .Lta_builtin
+@@ -662,5 +658,2 @@
+     .asciz "b"
+-    .asciz "ririi"                 # two immutable byte slices
+-    .asciz "rii"                   # signed, checked reduction
+-    .asciz "rii"                   # unsigned, modular reduction
+ .text
+@@ -718,9 +711,2 @@
+     mov r12,[tok]
+-    cmp r12,T_CMPBYTES
+-    jb 8f
+-    cmp r12,T_WRAP_SUM64
+-    ja task_syntax
+-    sub r12,T_CMPBYTES-27
+-    jmp 7f
+-8:
+     cmp r12,T_OFFER
+@@ -873,7 +859,3 @@
+     xor eax,eax
+-    cmp r12,29
+-    jne 1f
+-    mov eax,UWORD
+-    done
+-1:  cmp r12,8
++    cmp r12,8
+     sete al
+--- a/src/task_native.s
++++ b/src/task_native.s
+@@ -14,5 +14,2 @@
+ t_findbytes: .quad 0
+-t_cmpbytes: .quad 0
+-t_sum64: .quad 0
+-t_wrap_sum64: .quad 0
+ t_status: .quad 0
+@@ -349,8 +346,2 @@
+ .endif
+-    cmp edi,28
+-    je .Ladapter_cmpbytes
+-    cmp edi,29
+-    je .Ladapter_sum64
+-    cmp edi,30
+-    je .Ladapter_wrap_sum64
+     cmp edi,26
+@@ -427,3 +418,3 @@
+ # in a skipped branch. Both paths join the usual negative-result check.
+-.macro byte_helper name,op,finish=.Ladapter_check
++.macro byte_helper name,op
+ .Ladapter_\name:
+@@ -448,3 +439,3 @@
+ 3:  call t_call
+-    jmp \finish
++    jmp .Ladapter_check
+ .endm
+@@ -461,15 +452,2 @@
+ byte_helper findbytes,TFINDBYTES
+-byte_helper cmpbytes,TCMPBYTES,.Ladapter_slice
+-byte_helper sum64,TSUM64,.Ladapter_slice
+-byte_helper wrap_sum64,TWRAP_SUM64,.Ladapter_slice
+-.Ladapter_slice:
+-    # Separate status in edx or w1. Negative rejects a malformed range
+-    # unconditionally. A positive overflow can be handled by try let.
+-    pop rdx
+-    test edx,edx
+-    jnz 1f
+-    dual TSLICE_OK,0x85,0xd2,0x0f,0x85
+-    jmp t_reject
+-1:  dual TSLICE_RANGE,0x85,0xd2,0x0f,0x88
+-    jmp t_reject
+ .bss
+--- a/src/layout.s
++++ b/src/layout.s
+@@ -214,3 +214,3 @@
+     jb 2f
+-    cmp qword ptr [tok],T_WRAP_SUM64
++    cmp qword ptr [tok],T_POLL
+     ja 2f
+--- a/native/task/arm.s
++++ b/native/task/arm.s
+@@ -490,132 +490,2 @@
+ 
+-// x0..x2 and x3..x5 are base, capacity, start. x6 is the byte count.
+-// The 64-byte filter only skips equal blocks. Rescan the first
+-// unequal block in memory order, including an unaligned final tail.
+-op_TCMPBYTES:
+-    subs x1,x1,x2
+-    b.lo 9f
+-    cmp x6,x1
+-    b.hi 9f
+-    subs x4,x4,x5
+-    b.lo 9f
+-    cmp x6,x4
+-    b.hi 9f
+-    add x2,x0,x2
+-    add x3,x3,x5
+-    mov w1,#0
+-    cmp x6,#64
+-    b.lo 2f
+-1:  ldp q0,q1,[x2]
+-    ldp q2,q3,[x3]
+-    eor v0.16b,v0.16b,v2.16b
+-    eor v1.16b,v1.16b,v3.16b
+-    ldp q4,q5,[x2,#32]
+-    ldp q6,q7,[x3,#32]
+-    eor v4.16b,v4.16b,v6.16b
+-    eor v5.16b,v5.16b,v7.16b
+-    orr v0.16b,v0.16b,v1.16b
+-    orr v4.16b,v4.16b,v5.16b
+-    orr v0.16b,v0.16b,v4.16b
+-    umaxv b0,v0.16b
+-    umov w4,v0.b[0]
+-    cbnz w4,2f
+-    add x2,x2,#64
+-    add x3,x3,#64
+-    sub x6,x6,#64
+-    cmp x6,#64
+-    b.hs 1b
+-2:  mov x0,#0
+-    cbz x6,5f
+-3:  ldrb w4,[x2],#1
+-    ldrb w5,[x3],#1
+-    cmp w4,w5
+-    b.ne 4f
+-    subs x6,x6,#1
+-    b.ne 3b
+-    ret
+-4:  mov x0,#1
+-    cneg x0,x0,lo
+-5:  ret
+-9:  mov w1,#-1
+-    ret
+-
+-.macro ta_word_slice
+-    subs x1,x1,x2
+-    b.lo 9f
+-    cmp x3,x1
+-    b.hi 9f
+-    tst x3,#7
+-    b.ne 9f
+-    add x2,x0,x2
+-    mov w1,#0
+-    mov x0,#0
+-.endm
+-
+-op_TSUM64:
+-    ta_word_slice
+-    cmp x3,#32
+-    b.lo 2f
+-1:  ldp x4,x5,[x2]
+-    ldp x6,x7,[x2,#16]
+-    .irp n,4,5,6,7
+-        adds x0,x0,x\n
+-        b.vs 8f
+-    .endr
+-    add x2,x2,#32
+-    sub x3,x3,#32
+-    cmp x3,#32
+-    b.hs 1b
+-2:  cbz x3,4f
+-3:  ldr x4,[x2],#8
+-    adds x0,x0,x4
+-    b.vs 8f
+-    subs x3,x3,#8
+-    b.ne 3b
+-4:  ret
+-8:  mov x0,#-75
+-    mov w1,#1
+-    ret
+-9:  mov w1,#-1
+-    ret
+-
+-op_TWRAP_SUM64:
+-    ta_word_slice
+-    cmp x3,#64
+-    b.lo 2f
+-    movi v0.2d,#0
+-    movi v1.2d,#0
+-    movi v2.2d,#0
+-    movi v3.2d,#0
+-1:  ldp q4,q5,[x2],#32
+-    ldp q6,q7,[x2],#32
+-    add v0.2d,v0.2d,v4.2d
+-    add v1.2d,v1.2d,v5.2d
+-    add v2.2d,v2.2d,v6.2d
+-    add v3.2d,v3.2d,v7.2d
+-    sub x3,x3,#64
+-    cmp x3,#64
+-    b.hs 1b
+-    add v0.2d,v0.2d,v1.2d
+-    add v2.2d,v2.2d,v3.2d
+-    add v0.2d,v0.2d,v2.2d
+-    addp d0,v0.2d
+-    fmov x0,d0
+-2:  cbz x3,4f
+-3:  ldr x4,[x2],#8
+-    add x0,x0,x4
+-    subs x3,x3,#8
+-    b.ne 3b
+-4:  ret
+-9:  mov w1,#-1
+-    ret
+-.purgem ta_word_slice
+-
+-// The next instruction is a patchable unconditional branch.
+-op_TSLICE_OK:
+-    cbz w1,.+8
+-op_TSLICE_RANGE:
+-    tbz w1,#31,.+8
+-op_TSUM_DONE:
+-    cbnz w1,.+8
+-
+ .include "native/task/workers-aarch64.s"
+--- a/native/task/runtime.s
++++ b/native/task/runtime.s
+@@ -482,147 +482 @@
+ tx_argscan_end:
+-
+-# New read-only slices return all 64 result bits and a separate status.
+-# Compare 64 bytes at once, then find the first unequal byte in order.
+-# rdi, rsi, rdx and rcx, r8, r9 are base, capacity, start. r10 is n.
+-tx_cmpbytes:
+-    sub rsi,rdx
+-    jb 9f
+-    cmp r10,rsi
+-    ja 9f
+-    sub r8,r9
+-    jb 9f
+-    cmp r10,r8
+-    ja 9f
+-    add rdi,rdx
+-    lea rsi,[rcx+r9]
+-    xor edx,edx
+-    cmp r10,64
+-    jb 2f
+-1:
+-    .irp n,0,1,2,3
+-        movdqu xmm\n,[rdi+16*\n]
+-        movdqu xmm4,[rsi+16*\n]
+-        pcmpeqb xmm\n,xmm4
+-    .endr
+-    pand xmm0,xmm1
+-    pand xmm2,xmm3
+-    pand xmm0,xmm2
+-    pmovmskb ecx,xmm0
+-    cmp ecx,65535
+-    jne 3f
+-    add rdi,64
+-    add rsi,64
+-    sub r10,64
+-    cmp r10,64
+-    jae 1b
+-2:  cmp r10,16
+-    jb 5f
+-3:  movdqu xmm0,[rdi]
+-    movdqu xmm1,[rsi]
+-    pcmpeqb xmm0,xmm1
+-    pmovmskb ecx,xmm0
+-    xor ecx,65535
+-    jnz 4f
+-    add rdi,16
+-    add rsi,16
+-    sub r10,16
+-    jmp 2b
+-4:  bsf ecx,ecx
+-    movzx eax,byte ptr [rdi+rcx]
+-    cmp al,[rsi+rcx]
+-    jmp 7f
+-5:  xor eax,eax
+-    test r10,r10
+-    jz 8f
+-6:  mov al,[rdi]
+-    cmp al,[rsi]
+-    jne 7f
+-    inc rdi
+-    inc rsi
+-    dec r10
+-    jnz 6b
+-    xor eax,eax
+-    ret
+-7:  sbb rax,rax
+-    or rax,1
+-8:  ret
+-9:  mov edx,-1
+-    ret
+-tx_cmpbytes_end:
+-
+-# Validate byte offset and length by subtraction, including empty
+-# slices. Do not round a partial final word down to a shorter slice.
+-.macro tx_word_slice
+-    sub rsi,rdx
+-    jb 9f
+-    cmp rcx,rsi
+-    ja 9f
+-    test cl,7
+-    jnz 9f
+-    add rdi,rdx
+-    xor edx,edx
+-    xor eax,eax
+-.endm
+-
+-tx_sum64:
+-    tx_word_slice
+-    cmp rcx,32
+-    jb 2f
+-1:
+-    .irp n,0,8,16,24
+-        add rax,[rdi+\n]
+-        jo 8f
+-    .endr
+-    add rdi,32
+-    sub rcx,32
+-    cmp rcx,32
+-    jae 1b
+-2:  test rcx,rcx
+-    jz 4f
+-3:  add rax,[rdi]
+-    jo 8f
+-    add rdi,8
+-    sub rcx,8
+-    jnz 3b
+-4:  ret
+-8:  mov rax,-75
+-    mov edx,1
+-    ret
+-9:  mov edx,-1
+-    ret
+-tx_sum64_end:
+-
+-tx_wrap_sum64:
+-    tx_word_slice
+-    cmp rcx,64
+-    jb 2f
+-    pxor xmm0,xmm0
+-    pxor xmm1,xmm1
+-    pxor xmm2,xmm2
+-    pxor xmm3,xmm3
+-1:
+-    .irp n,0,1,2,3
+-        movdqu xmm4,[rdi+16*\n]
+-        paddq xmm\n,xmm4
+-    .endr
+-    add rdi,64
+-    sub rcx,64
+-    cmp rcx,64
+-    jae 1b
+-    paddq xmm0,xmm1
+-    paddq xmm2,xmm3
+-    paddq xmm0,xmm2
+-    movhlps xmm1,xmm0
+-    paddq xmm0,xmm1
+-    movq rax,xmm0
+-2:  test rcx,rcx
+-    jz 4f
+-3:  add rax,[rdi]
+-    add rdi,8
+-    sub rcx,8
+-    jnz 3b
+-4:  ret
+-9:  mov edx,-1
+-    ret
+-tx_wrap_sum64_end:
+-.purgem tx_word_slice
+--- a/native/aarch64/ops.inc
++++ b/native/aarch64/ops.inc
+@@ -24,3 +24,3 @@
+ .endr
+-.irp op,F32_WIDTH,FP_BEGIN,FP_END,TSIGN,TPOS,TDIGITS,TCMPBYTES,TSUM64,TWRAP_SUM64,TSLICE_OK,TSLICE_RANGE,TSUM_DONE,TWORK,TORDERED,TWORK_OK,PAIR,FINISH,JOIN
++.irp op,F32_WIDTH,FP_BEGIN,FP_END,TSIGN,TPOS,TDIGITS,TWORK,TORDERED,TWORK_OK,PAIR,FINISH,JOIN
+     op_id \op

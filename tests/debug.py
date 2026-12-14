@@ -24,8 +24,8 @@ class Debug(unittest.TestCase):
 
     def test_location(self):
         cases = [("examples/clamp.kn", ["--laws", "examples/laws.kn"]),
-                 ("utilities/lgrep.kn", ["--io"]), ("utilities/lls.kn", ["--io"]),
-                 ("utilities/lfind.kn", ["--io"]), ("utilities/lfetch.kn", ["--io", "--net"])]
+                 ("utilities/lgrep.kn", ["--io", "--workers"]), ("utilities/lls.kn", ["--io"]),
+                 ("utilities/lfind.kn", ["--io", "--workers"]), ("utilities/lfetch.kn", ["--io", "--net"])]
         for src, options in cases:
             for target in ["x86_64", "aarch64"]:
                 with self.subTest(file=src, target=target):

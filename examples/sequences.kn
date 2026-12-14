@@ -1,0 +1,10 @@
+seq {
+  rec join(xs:[A],ys:[A]) = ys | cons(head,prev)
+  rec rev(xs:[A]) = nil(A) | join(prev,cons(head,nil(A)))
+  rec map(xs:[A],f:A>B) = nil(B) | cons(f(head),prev)
+
+  law rev_last(xs:[A],a:A) = rev(join(xs,cons(a,nil(A)))) == cons(a,rev(xs)) by xs
+  law reverse_twice(xs:[A]) = rev(rev(xs)) == xs by xs using rev_last(rev(xs),head)
+  law map_length(xs:[A],f:A>B) = len(map(xs,f)) == len(xs) by xs
+  law append_assoc(xs:[A],ys:[A],zs:[A]) = join(join(xs,ys),zs) == join(xs,join(ys,zs)) by xs
+}

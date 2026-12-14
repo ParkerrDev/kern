@@ -1,0 +1,30 @@
+--- a/src/driver.s
++++ b/src/driver.s
+@@ -18 +18 @@
+-str usage, "kern [--json] check|smt|symbols|build|assumptions FILE [--policy FILE] [--target x86_64|aarch64] [--laws FILE] [--strict] [--order] [--no-solver] [--parallel|--raw|--io [--opt] [--net|--workers]] [--map] [-o PATH]\nkern [--json] audit EXECUTABLE\nkern session\n"
++str usage, "kern [--json] check|smt|symbols|build|assumptions FILE [--policy FILE] [--target x86_64|aarch64] [--laws FILE] [--strict] [--no-solver] [--parallel|--raw|--io [--opt] [--net|--workers]] [--map] [-o PATH]\nkern [--json] audit EXECUTABLE\nkern session\n"
+@@ -164,9 +163,0 @@
+-    mov esi,offset order_flag
+-    call streq
+-    jne .Lnot_order
+-    inc qword ptr [order_enabled]
+-    cmp qword ptr [order_enabled],1
+-    jne help
+-    jmp .Lopt
+-.Lnot_order:
+-    mov rdi,r14
+@@ -330,6 +320,0 @@
+-    cmp qword ptr [order_enabled],0
+-    je .Lordinary_proofs
+-    call order_check
+-    test eax,eax
+-    jnz .Ltask_checked
+-.Lordinary_proofs:
+--- a/src/kern.s
++++ b/src/kern.s
+@@ -189 +188,0 @@
+-.include "src/order.s"
+--- a/src/verify.s
++++ b/src/verify.s
+@@ -11 +10,0 @@
+-preamble_end:

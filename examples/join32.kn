@@ -1,0 +1,36 @@
+# Read a little-endian count, that many key/value pairs, then query keys.
+# All fields use four bytes. Print the last value or -1 for each query.
+task {
+  buf data[65537];
+  map32 index[8192];
+
+  proc answer(end) {
+    if end < 4 || end % 4 != 0 {
+      return 2;
+    }
+    let rows = load32(data, 0);
+    var at = 4 + rows * 8;
+    if at > end {
+      return 2;
+    }
+    put32s(index, data, 4, rows, 8);
+    while at < end {
+      number(1, get32(index, load32(data, at), -1));
+      byte(1, 10);
+      at = at + 4;
+    }
+    return 0;
+  }
+
+  proc main() {
+    var end = 0;
+    while end < len(data) {
+      let n = read(0, data, end, len(data) - end);
+      if n == 0 {
+        return answer(end);
+      }
+      end = end + n;
+    }
+    return 2;
+  }
+}

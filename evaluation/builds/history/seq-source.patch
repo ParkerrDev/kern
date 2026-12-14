@@ -1,0 +1,227 @@
+--- a/native/aarch64/ops.inc
++++ b/native/aarch64/ops.inc
+@@ -25,6 +25,6 @@
+ .irp op,F32_WIDTH,FP_BEGIN,FP_END,TSIGN,TPOS,TDIGITS,TWORK,TORDERED,TWORK_OK,PAIR,FINISH,JOIN
+     op_id \op
+ .endr
+-.irp op,VBOUND,VINDEX,VCOUNT,VEND,VDUP0,VDUP1,VZERO,VRANGE,VADDR0,VADDR1,VLOAD0,VLOAD1,VADD,VSUB,VSTORE0,VSTORE1,VNEXT,VFIT,VFOLD,TARGSCAN,TPOOL,TPOOL_END,TOFFER,TPOLL,END
++.irp op,VBOUND,VINDEX,VCOUNT,VEND,VDUP0,VDUP1,VZERO,VRANGE,VADDR0,VADDR1,VLOAD0,VLOAD1,VADD,VSUB,VSTORE0,VSTORE1,VNEXT,VFIT,VFOLD,TARGSCAN,END
+     op_id \op
+ .endr
+--- a/src/layout.s
++++ b/src/layout.s
+@@ -212,7 +212,7 @@
+     xor r12d,r12d
+ 1:  cmp qword ptr [tok],T_BUF
+     jb 2f
+-    cmp qword ptr [tok],T_POLL
++    cmp qword ptr [tok],T_ORDERED
+     ja 2f
+     mov qword ptr [tok],ID
+ 2:  call name
+--- a/src/task.s
++++ b/src/task.s
+@@ -83,11 +83,8 @@
+ .equ T_PUTNUM,357
+ .equ T_WORKERS,358
+ .equ T_ORDERED,359
+-.equ T_POOL,360
+-.equ T_OFFER,361
+-.equ T_POLL,362
+-.equ T_GLOBAL,363
+-.equ T_RECORD,364
++.equ T_GLOBAL,360
++.equ T_RECORD,361
+ .equ UWORD,2
+ .equ F32,3
+ .equ F64,4
+@@ -110,7 +107,7 @@
+     .asciz "copybytes","findbyte","rfindbyte","countbyte","findbytes","dirmeta","childdir"
+     .asciz "shl","shr","ushr","i64","u64","bor","bxor","bnot"
+     .asciz "wrap_add","wrap_sub","wrap_mul","load64","store64"
+-    .asciz "f32","f64","from_bits32","from_bits64","to_bits","isfinite","isnan","sqrt","putnum","workers","ordered","pool","offer","poll",""
++    .asciz "f32","f64","from_bits32","from_bits64","to_bits","isfinite","isnan","sqrt","putnum","workers","ordered",""
+ .bss
+ task_mode: .quad 0
+ allow_io: .quad 0
+@@ -418,12 +415,7 @@
+     call next
+     cmp qword ptr [tok],0
+     jne task_syntax
+-    mov rax,[pool_seen]
+-    test eax,eax
+-    je 2f
+-    cmp eax,7
+-    jne pool_policy
+-2:  mov edi,offset t_symbols
++    mov edi,offset t_symbols
+     call t_unwind
+     ret
+ 
+--- a/src/task_expr.s
++++ b/src/task_expr.s
+@@ -318,12 +318,6 @@
+     je .Lta_id
+     cmp r12,NUM
+     je .Lta_num
+-    cmp r12,T_OFFER
+-    je .Lta_builtin
+-    cmp r12,T_POLL
+-    je .Lta_builtin
+-    cmp r12,T_POOL
+-    je 6f
+     cmp r12,T_WORKERS
+     je 6f
+     cmp r12,T_ORDERED
+@@ -653,9 +647,6 @@
+     .asciz "irii"
+     .asciz ""
+     .asciz "bin"
+-    .asciz ""                      # unsigned putnum shares the signed signature
+-    .asciz "ri"
+-    .asciz "b"
+ .text
+ t_builtin:
+     save
+@@ -709,21 +700,6 @@
+     call t_fs_init
+ .Ltb_start:
+     mov r12,[tok]
+-    cmp r12,T_OFFER
+-    je .Ltb_pool
+-    cmp r12,T_POLL
+-    jne .Ltb_normal
+-.Ltb_pool:
+-    cmp qword ptr [allow_workers],1
+-    jne workers_policy
+-    sub r12,T_OFFER-25
+-    cmp r12,25
+-    jne 6f
+-    or qword ptr [pool_seen],2
+-    jmp 7f
+-6:  or qword ptr [pool_seen],4
+-    jmp 7f
+-.Ltb_normal:
+     cmp r12,T_PUTNUM
+     jne 6f
+     mov r12d,23
+@@ -823,11 +799,7 @@
+     jne type_error
+     cmp qword ptr [rbx+F_COUNT],10
+     jb task_size
+-5:  cmp r12,26
+-    jne 6f
+-    cmp qword ptr [rbx+F_COUNT],8192
+-    jb pool_capacity
+-6:  cmp r15d,'r'
++5:  cmp r15d,'r'
+     je .Ltb_read
+     cmp r12,14
+     jne .Ltb_write
+--- a/src/task_native.s
++++ b/src/task_native.s
+@@ -344,11 +344,7 @@
+     jne .Ladapter_argscan
+ 1:
+ .endif
+-    cmp edi,26
+-    jb 1f
+-    call t_pool_operation
+-    jmp .Ladapter_check
+-1:  cmp edi,24
++    cmp edi,24
+     jae .Ladapter_decimal
+     cmp edi,23
+     jne 8f
+--- a/src/task_workers.s
++++ b/src/task_workers.s
+@@ -1,14 +1,8 @@
+ .include "native/task/workers-x86_64.s"
+-.include "native/task/pool-x86_64.s"
+ .bss
+-pool_seen: .quad 0
+ allow_workers: .quad 0
+ workers_seen: .quad 0
+ .text
+-pool_capacity:
+-    error "E75 poll needs a writable buffer of at least 8192 bytes"
+-pool_policy:
+-    error "E93 pool requires offer and poll in the same task"
+ workers_policy:
+     error "E93 worker groups require --io --workers and a group in non-network task main"
+ workers_signature:
+@@ -45,18 +39,6 @@
+     cmp r12,T_ORDERED
+     jne 3f
+     add qword ptr [stack_budget],64
+-3:  cmp r12,T_POOL
+-    jne 3f
+-    or qword ptr [pool_seen],1
+-    cmp qword ptr [arm_target],0
+-    jne 5f
+-    mov esi,offset tx_pool
+-    mov ecx,tx_pool_end-tx_pool
+-    call append_code
+-    jmp 6f
+-5:  arm TPOOL
+-6:  call t_hole
+-    push rax
+ 3:  add qword ptr [stack_budget],4224
+     cmp qword ptr [stack_budget],1048576
+     ja large
+@@ -78,54 +60,7 @@
+ 3:  arm TWORK
+ 2:  mov rax,[rbx+F_CODE]
+     call t_jump
+-    cmp r12,T_POOL
+-    jne 6f
+-    cmp qword ptr [arm_target],0
+-    jne 4f
+-    mov esi,offset tx_pool_end
+-    mov ecx,tx_pool_ops-tx_pool_end
+-    call append_code
+-    jmp 5f
+-4:  arm TPOOL_END
+-5:  pop rdi
+-    call patch
+-6:  dual TWORK_OK,0x48,0x83,0xf8,0xff,0x0f,0x8c
++    dual TWORK_OK,0x48,0x83,0xf8,0xff,0x0f,0x8c
+     call t_reject
+     xor eax,eax
+     ret
+-
+-# The two operations are emitted at first use behind a jump. Calls use
+-# ordinary buffer checks, hidden capacity and the standard adapter ABI.
+-.bss
+-pool_offer: .quad 0
+-pool_poll: .quad 0
+-.text
+-t_pool_operation:
+-    push rdi
+-    cmp qword ptr [pool_offer],0
+-    jne 3f
+-    dual JMP,0xe9
+-    call t_hole
+-    push rax
+-    mov rax,[code_end]
+-    mov [pool_offer],rax
+-    cmp qword ptr [arm_target],0
+-    jne 1f
+-    add rax,tx_pool_poll-tx_pool_ops
+-    mov [pool_poll],rax
+-    mov esi,offset tx_pool_ops
+-    mov ecx,tx_pool_finish-tx_pool_ops
+-    call append_code
+-    jmp 2f
+-1:  arm TOFFER
+-    mov rax,[code_end]
+-    mov [pool_poll],rax
+-    arm TPOLL
+-2:  pop rdi
+-    call patch
+-3:  pop rdi
+-    mov rax,[pool_offer]
+-    cmp edi,26
+-    je t_call
+-    mov rax,[pool_poll]
+-    jmp t_call

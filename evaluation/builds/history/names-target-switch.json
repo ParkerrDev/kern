@@ -1,0 +1,794 @@
+{
+  "purpose": "public-development",
+  "status": "NOT_RUN",
+  "scored": false,
+  "policy": {
+    "inputs": [
+      "source",
+      "profile",
+      "oracle"
+    ],
+    "reused_evidence": [],
+    "regenerate": [
+      "check",
+      "module",
+      "map",
+      "executable",
+      "behavior"
+    ]
+  },
+  "plans_sha256": "db3cacfbcdd64f893d1602a02ccdd3d8b5d2871febffba3f0cdf3f44d1b3b135",
+  "control_sha256": "74ede4f377bb731d7d4bbfb1acce3497c1625a59eaaa8288ecadf96b1f62b5aa",
+  "inputs": {
+    "evaluation/builds/target_switch.py": "f56c6ee7167e6233b5a3a4325215399565ebdbbaca293db0e7cb7f655fd484e9",
+    "evaluation/profile_tools.py": "a8ab98bd4ccff6a004140f0555dde36ed6d53438a1d7bcc8f1b8519d8f66fe6e",
+    "Makefile": "9668977357115a7469206c5f71c22fc36014e2f193d4ad7a7a61df27a588108f",
+    "native/locate/locate.s": "6c4562843e976e79657aa2452597309491c215af616c2e14d7ec5fbebab8bbc0",
+    "src/crc.inc": "094ace1e742a3ed4850a7cae84031173558ff7440c35cf6e25c613189b57a6df",
+    "evaluation/builds/runner.py": "a94910189c36086599ee872e640259d5e0dcdf3298bbb09879a4cdeba456722c",
+    "native/net/host-x86_64.s": "0fed64ed23b2faa51332acbb5a91f746ba1938a895c3fd515bfe76f37ebdb598",
+    "native/net/host-aarch64.s": "e2689b76a0e5c63ef52655bb15beb560f256592f4b858587fe487da866ec220b",
+    "native/net/output-x86_64.s": "34b33a2bc77d19b1e91ca1f2fbef35db501179350b93dda9ccf790acfb63fe36",
+    "native/net/output-aarch64.s": "e633f00d2a791c488a038acdccb9414d04ad13775a42aec05eeee47ac55cb2a2",
+    "native/net/transport-x86_64.s": "4e21c798a14a31b3e5d187ad0a0846424c158560b09f3e7266ac30af4c95936c",
+    "native/net/transport-aarch64.s": "b8504ad1d848e3244a667423acc4106ea11429f7dab94a15c6608650635ee3ff"
+  },
+  "cases": [
+    {
+      "id": "BS-BUILD-0015",
+      "plan_sha256": "28394cd20a7d99a261c230f592f520163d82a6b1ce6ed300ffb447cad7a4269f",
+      "steps": [
+        {
+          "target": "x86_64",
+          "emulated": false,
+          "stale_map_rejected": false,
+          "oracle_sha256": "b5eca099b0a45d1436f19d7c0c509673b045f228f9b5e95b81d5ca221ac038df",
+          "result": {
+            "scored": false,
+            "host": "x86_64",
+            "binary_sha256": "ca964afbefe8b79d3cec2c8ddf96a16531ce6c58e5f2395915bcc7b752dab83f",
+            "mode": "host",
+            "full": true,
+            "checks": 140,
+            "failed": [],
+            "permission_covered": true
+          },
+          "compiler_sha256": "9c0ea996581ff285e221b5b1de12b5fc35df788ddef2f05fb2db78efdb5945e0",
+          "flags": [
+            "--io",
+            "--workers",
+            "--no-solver",
+            "--target",
+            "x86_64"
+          ],
+          "source_sha256": "f879d62938d82e3ca8e884ff17a3a449f1081ee8ef072342c837563754f43aaa",
+          "module_sha256": "ca964afbefe8b79d3cec2c8ddf96a16531ce6c58e5f2395915bcc7b752dab83f",
+          "module_bytes": 21880,
+          "map_sha256": "57778aabeecf3fa8dcad4958c9ace17f869f783e0379d1a1375371b6a75dd385",
+          "binary_sha256": "ca964afbefe8b79d3cec2c8ddf96a16531ce6c58e5f2395915bcc7b752dab83f",
+          "executable_bytes": 21880
+        },
+        {
+          "target": "aarch64",
+          "emulated": true,
+          "stale_map_rejected": true,
+          "oracle_sha256": "b5eca099b0a45d1436f19d7c0c509673b045f228f9b5e95b81d5ca221ac038df",
+          "result": {
+            "scored": false,
+            "host": "x86_64",
+            "binary_sha256": "66bf520675d86462a870bd2e3ba244e43416cbae615284d9e269f884d727df1d",
+            "mode": "supplemental_emulation",
+            "full": true,
+            "checks": 140,
+            "failed": [],
+            "permission_covered": true
+          },
+          "compiler_sha256": "9c0ea996581ff285e221b5b1de12b5fc35df788ddef2f05fb2db78efdb5945e0",
+          "flags": [
+            "--io",
+            "--workers",
+            "--no-solver",
+            "--target",
+            "aarch64"
+          ],
+          "source_sha256": "f879d62938d82e3ca8e884ff17a3a449f1081ee8ef072342c837563754f43aaa",
+          "module_sha256": "66bf520675d86462a870bd2e3ba244e43416cbae615284d9e269f884d727df1d",
+          "module_bytes": 31648,
+          "map_sha256": "1199efc117aaecb334ab4bf73e2848cd0d72e43c60a4a75392f09716dc64f4a4",
+          "binary_sha256": "66bf520675d86462a870bd2e3ba244e43416cbae615284d9e269f884d727df1d",
+          "executable_bytes": 31648
+        },
+        {
+          "target": "x86_64",
+          "emulated": false,
+          "stale_map_rejected": true,
+          "oracle_sha256": "b5eca099b0a45d1436f19d7c0c509673b045f228f9b5e95b81d5ca221ac038df",
+          "result": {
+            "scored": false,
+            "host": "x86_64",
+            "binary_sha256": "ca964afbefe8b79d3cec2c8ddf96a16531ce6c58e5f2395915bcc7b752dab83f",
+            "mode": "host",
+            "full": true,
+            "checks": 140,
+            "failed": [],
+            "permission_covered": true
+          },
+          "compiler_sha256": "9c0ea996581ff285e221b5b1de12b5fc35df788ddef2f05fb2db78efdb5945e0",
+          "flags": [
+            "--io",
+            "--workers",
+            "--no-solver",
+            "--target",
+            "x86_64"
+          ],
+          "source_sha256": "f879d62938d82e3ca8e884ff17a3a449f1081ee8ef072342c837563754f43aaa",
+          "module_sha256": "ca964afbefe8b79d3cec2c8ddf96a16531ce6c58e5f2395915bcc7b752dab83f",
+          "module_bytes": 21880,
+          "map_sha256": "57778aabeecf3fa8dcad4958c9ace17f869f783e0379d1a1375371b6a75dd385",
+          "binary_sha256": "ca964afbefe8b79d3cec2c8ddf96a16531ce6c58e5f2395915bcc7b752dab83f",
+          "executable_bytes": 21880
+        }
+      ]
+    },
+    {
+      "id": "BS-BUILD-0016",
+      "plan_sha256": "6481d0682c476abd633cb3051f030e21213145051b9f912ceeabc9e291a84ce5",
+      "steps": [
+        {
+          "target": "x86_64",
+          "emulated": false,
+          "stale_map_rejected": false,
+          "oracle_sha256": "b5eca099b0a45d1436f19d7c0c509673b045f228f9b5e95b81d5ca221ac038df",
+          "result": {
+            "scored": false,
+            "host": "x86_64",
+            "binary_sha256": "9a396c40fc1a008a99340244ecaaf2fe0fdfe031e3dd38e8bb1c893295afab2e",
+            "mode": "host",
+            "full": true,
+            "checks": 140,
+            "failed": [],
+            "permission_covered": true
+          },
+          "compiler_sha256": "9c0ea996581ff285e221b5b1de12b5fc35df788ddef2f05fb2db78efdb5945e0",
+          "flags": [
+            "--io",
+            "--workers",
+            "--no-solver",
+            "--opt",
+            "--target",
+            "x86_64"
+          ],
+          "source_sha256": "f879d62938d82e3ca8e884ff17a3a449f1081ee8ef072342c837563754f43aaa",
+          "module_sha256": "9a396c40fc1a008a99340244ecaaf2fe0fdfe031e3dd38e8bb1c893295afab2e",
+          "module_bytes": 21436,
+          "map_sha256": "580dd5f447098afc2bb8860d3713a42b78abbe256c62bc46afc64272b8a7e5be",
+          "binary_sha256": "9a396c40fc1a008a99340244ecaaf2fe0fdfe031e3dd38e8bb1c893295afab2e",
+          "executable_bytes": 21436
+        },
+        {
+          "target": "aarch64",
+          "emulated": true,
+          "stale_map_rejected": true,
+          "oracle_sha256": "b5eca099b0a45d1436f19d7c0c509673b045f228f9b5e95b81d5ca221ac038df",
+          "result": {
+            "scored": false,
+            "host": "x86_64",
+            "binary_sha256": "be9780b3da1675e301ef59a846241f0d614dffae1c2f3c688b73d0b80a5d8f44",
+            "mode": "supplemental_emulation",
+            "full": true,
+            "checks": 140,
+            "failed": [],
+            "permission_covered": true
+          },
+          "compiler_sha256": "9c0ea996581ff285e221b5b1de12b5fc35df788ddef2f05fb2db78efdb5945e0",
+          "flags": [
+            "--io",
+            "--workers",
+            "--no-solver",
+            "--opt",
+            "--target",
+            "aarch64"
+          ],
+          "source_sha256": "f879d62938d82e3ca8e884ff17a3a449f1081ee8ef072342c837563754f43aaa",
+          "module_sha256": "be9780b3da1675e301ef59a846241f0d614dffae1c2f3c688b73d0b80a5d8f44",
+          "module_bytes": 28000,
+          "map_sha256": "c63d9c647dc44e874ec902bcdb3541c801665dcbcf618f79cec9668a0e6ce7dc",
+          "binary_sha256": "be9780b3da1675e301ef59a846241f0d614dffae1c2f3c688b73d0b80a5d8f44",
+          "executable_bytes": 28000
+        },
+        {
+          "target": "x86_64",
+          "emulated": false,
+          "stale_map_rejected": true,
+          "oracle_sha256": "b5eca099b0a45d1436f19d7c0c509673b045f228f9b5e95b81d5ca221ac038df",
+          "result": {
+            "scored": false,
+            "host": "x86_64",
+            "binary_sha256": "9a396c40fc1a008a99340244ecaaf2fe0fdfe031e3dd38e8bb1c893295afab2e",
+            "mode": "host",
+            "full": true,
+            "checks": 140,
+            "failed": [],
+            "permission_covered": true
+          },
+          "compiler_sha256": "9c0ea996581ff285e221b5b1de12b5fc35df788ddef2f05fb2db78efdb5945e0",
+          "flags": [
+            "--io",
+            "--workers",
+            "--no-solver",
+            "--opt",
+            "--target",
+            "x86_64"
+          ],
+          "source_sha256": "f879d62938d82e3ca8e884ff17a3a449f1081ee8ef072342c837563754f43aaa",
+          "module_sha256": "9a396c40fc1a008a99340244ecaaf2fe0fdfe031e3dd38e8bb1c893295afab2e",
+          "module_bytes": 21436,
+          "map_sha256": "580dd5f447098afc2bb8860d3713a42b78abbe256c62bc46afc64272b8a7e5be",
+          "binary_sha256": "9a396c40fc1a008a99340244ecaaf2fe0fdfe031e3dd38e8bb1c893295afab2e",
+          "executable_bytes": 21436
+        }
+      ]
+    },
+    {
+      "id": "BS-BUILD-0031",
+      "plan_sha256": "ccca13b8f3bf24ac077f58254443d4c1e4038524fd25628d181aba16d833323d",
+      "steps": [
+        {
+          "target": "x86_64",
+          "emulated": false,
+          "stale_map_rejected": false,
+          "oracle_sha256": "49e3c7192e01a45c84c6565b9e9b63b1dacfe9021681ae573da129319d84b654",
+          "result": {
+            "scored": false,
+            "host": "x86_64",
+            "binary_sha256": "4e47e6f6a04ea3c1ce7806818763c596ed551467a5d6828dfb48e140f7524374",
+            "mode": "host",
+            "full": true,
+            "checks": 56,
+            "failed": [],
+            "permission_covered": true
+          },
+          "compiler_sha256": "9c0ea996581ff285e221b5b1de12b5fc35df788ddef2f05fb2db78efdb5945e0",
+          "flags": [
+            "--io",
+            "--no-solver",
+            "--target",
+            "x86_64"
+          ],
+          "source_sha256": "025605ffcf284fb923be9a15b4875f94dcb5e7187c6a99bf18782e4885d8022a",
+          "module_sha256": "4e47e6f6a04ea3c1ce7806818763c596ed551467a5d6828dfb48e140f7524374",
+          "module_bytes": 17478,
+          "map_sha256": "04e85c2112622951fa1fcf5a4f930d388f8e2d0abd1a82d96ed69681575aadf9",
+          "binary_sha256": "4e47e6f6a04ea3c1ce7806818763c596ed551467a5d6828dfb48e140f7524374",
+          "executable_bytes": 17478
+        },
+        {
+          "target": "aarch64",
+          "emulated": true,
+          "stale_map_rejected": true,
+          "oracle_sha256": "49e3c7192e01a45c84c6565b9e9b63b1dacfe9021681ae573da129319d84b654",
+          "result": {
+            "scored": false,
+            "host": "x86_64",
+            "binary_sha256": "84b8e2124d5f5372cdf6955d8ec0bcf37859ebc98ad9ec787a2ae150872ac97e",
+            "mode": "supplemental_emulation",
+            "full": true,
+            "checks": 56,
+            "failed": [],
+            "permission_covered": true
+          },
+          "compiler_sha256": "9c0ea996581ff285e221b5b1de12b5fc35df788ddef2f05fb2db78efdb5945e0",
+          "flags": [
+            "--io",
+            "--no-solver",
+            "--target",
+            "aarch64"
+          ],
+          "source_sha256": "025605ffcf284fb923be9a15b4875f94dcb5e7187c6a99bf18782e4885d8022a",
+          "module_sha256": "84b8e2124d5f5372cdf6955d8ec0bcf37859ebc98ad9ec787a2ae150872ac97e",
+          "module_bytes": 25732,
+          "map_sha256": "28381c9ab0ce969cc5f0920b610875104ef6750ea6eadaf5711107032247bab8",
+          "binary_sha256": "84b8e2124d5f5372cdf6955d8ec0bcf37859ebc98ad9ec787a2ae150872ac97e",
+          "executable_bytes": 25732
+        },
+        {
+          "target": "x86_64",
+          "emulated": false,
+          "stale_map_rejected": true,
+          "oracle_sha256": "49e3c7192e01a45c84c6565b9e9b63b1dacfe9021681ae573da129319d84b654",
+          "result": {
+            "scored": false,
+            "host": "x86_64",
+            "binary_sha256": "4e47e6f6a04ea3c1ce7806818763c596ed551467a5d6828dfb48e140f7524374",
+            "mode": "host",
+            "full": true,
+            "checks": 56,
+            "failed": [],
+            "permission_covered": true
+          },
+          "compiler_sha256": "9c0ea996581ff285e221b5b1de12b5fc35df788ddef2f05fb2db78efdb5945e0",
+          "flags": [
+            "--io",
+            "--no-solver",
+            "--target",
+            "x86_64"
+          ],
+          "source_sha256": "025605ffcf284fb923be9a15b4875f94dcb5e7187c6a99bf18782e4885d8022a",
+          "module_sha256": "4e47e6f6a04ea3c1ce7806818763c596ed551467a5d6828dfb48e140f7524374",
+          "module_bytes": 17478,
+          "map_sha256": "04e85c2112622951fa1fcf5a4f930d388f8e2d0abd1a82d96ed69681575aadf9",
+          "binary_sha256": "4e47e6f6a04ea3c1ce7806818763c596ed551467a5d6828dfb48e140f7524374",
+          "executable_bytes": 17478
+        }
+      ]
+    },
+    {
+      "id": "BS-BUILD-0032",
+      "plan_sha256": "ede93d3ff8e6e1048bf952e9f7602a76b39a4392fa4094711c0e6e54f53eec9e",
+      "steps": [
+        {
+          "target": "x86_64",
+          "emulated": false,
+          "stale_map_rejected": false,
+          "oracle_sha256": "49e3c7192e01a45c84c6565b9e9b63b1dacfe9021681ae573da129319d84b654",
+          "result": {
+            "scored": false,
+            "host": "x86_64",
+            "binary_sha256": "429eef5098760c6c742f61bed1e54616eec6ad5d11778f3267e6c8124c4eb733",
+            "mode": "host",
+            "full": true,
+            "checks": 56,
+            "failed": [],
+            "permission_covered": true
+          },
+          "compiler_sha256": "9c0ea996581ff285e221b5b1de12b5fc35df788ddef2f05fb2db78efdb5945e0",
+          "flags": [
+            "--io",
+            "--no-solver",
+            "--opt",
+            "--target",
+            "x86_64"
+          ],
+          "source_sha256": "025605ffcf284fb923be9a15b4875f94dcb5e7187c6a99bf18782e4885d8022a",
+          "module_sha256": "429eef5098760c6c742f61bed1e54616eec6ad5d11778f3267e6c8124c4eb733",
+          "module_bytes": 17142,
+          "map_sha256": "3272679102559ca3e10caadf9d35aad988d9b4c129002bd92089a42f5cb23cec",
+          "binary_sha256": "429eef5098760c6c742f61bed1e54616eec6ad5d11778f3267e6c8124c4eb733",
+          "executable_bytes": 17142
+        },
+        {
+          "target": "aarch64",
+          "emulated": true,
+          "stale_map_rejected": true,
+          "oracle_sha256": "49e3c7192e01a45c84c6565b9e9b63b1dacfe9021681ae573da129319d84b654",
+          "result": {
+            "scored": false,
+            "host": "x86_64",
+            "binary_sha256": "f620fbe203a7fa94daa3a4088927371de86695daeedd0ceec14ed154be180c15",
+            "mode": "supplemental_emulation",
+            "full": true,
+            "checks": 56,
+            "failed": [],
+            "permission_covered": true
+          },
+          "compiler_sha256": "9c0ea996581ff285e221b5b1de12b5fc35df788ddef2f05fb2db78efdb5945e0",
+          "flags": [
+            "--io",
+            "--no-solver",
+            "--opt",
+            "--target",
+            "aarch64"
+          ],
+          "source_sha256": "025605ffcf284fb923be9a15b4875f94dcb5e7187c6a99bf18782e4885d8022a",
+          "module_sha256": "f620fbe203a7fa94daa3a4088927371de86695daeedd0ceec14ed154be180c15",
+          "module_bytes": 22444,
+          "map_sha256": "b68af121115c9a2f16b081ab1db42ca6048b60c78dbab79f86119064b7d6abe8",
+          "binary_sha256": "f620fbe203a7fa94daa3a4088927371de86695daeedd0ceec14ed154be180c15",
+          "executable_bytes": 22444
+        },
+        {
+          "target": "x86_64",
+          "emulated": false,
+          "stale_map_rejected": true,
+          "oracle_sha256": "49e3c7192e01a45c84c6565b9e9b63b1dacfe9021681ae573da129319d84b654",
+          "result": {
+            "scored": false,
+            "host": "x86_64",
+            "binary_sha256": "429eef5098760c6c742f61bed1e54616eec6ad5d11778f3267e6c8124c4eb733",
+            "mode": "host",
+            "full": true,
+            "checks": 56,
+            "failed": [],
+            "permission_covered": true
+          },
+          "compiler_sha256": "9c0ea996581ff285e221b5b1de12b5fc35df788ddef2f05fb2db78efdb5945e0",
+          "flags": [
+            "--io",
+            "--no-solver",
+            "--opt",
+            "--target",
+            "x86_64"
+          ],
+          "source_sha256": "025605ffcf284fb923be9a15b4875f94dcb5e7187c6a99bf18782e4885d8022a",
+          "module_sha256": "429eef5098760c6c742f61bed1e54616eec6ad5d11778f3267e6c8124c4eb733",
+          "module_bytes": 17142,
+          "map_sha256": "3272679102559ca3e10caadf9d35aad988d9b4c129002bd92089a42f5cb23cec",
+          "binary_sha256": "429eef5098760c6c742f61bed1e54616eec6ad5d11778f3267e6c8124c4eb733",
+          "executable_bytes": 17142
+        }
+      ]
+    },
+    {
+      "id": "BS-BUILD-0047",
+      "plan_sha256": "987d2b82a2a84abdaeaed5bf9b9aa829776c1dc412ad0c8f7d62d9c00855b499",
+      "steps": [
+        {
+          "target": "x86_64",
+          "emulated": false,
+          "stale_map_rejected": false,
+          "oracle_sha256": "ddc8021b790e62cec42891666a1485a538b337ab5a2752aacfa252f534f8e4dc",
+          "result": {
+            "scored": false,
+            "host": "x86_64",
+            "binary_sha256": "63778ad755866317842d37afe5410766697ab7be06bc0c6c85076a5bcb2be500",
+            "mode": "host",
+            "checks": 263,
+            "failed": [],
+            "permission_covered": true,
+            "descriptor_limits_covered": true
+          },
+          "compiler_sha256": "9c0ea996581ff285e221b5b1de12b5fc35df788ddef2f05fb2db78efdb5945e0",
+          "flags": [
+            "--io",
+            "--workers",
+            "--no-solver",
+            "--target",
+            "x86_64"
+          ],
+          "source_sha256": "6cb4da6aac8e94cb39be005b2557780a49be68be7707ed368b44f70d1fb40ee3",
+          "module_sha256": "63778ad755866317842d37afe5410766697ab7be06bc0c6c85076a5bcb2be500",
+          "module_bytes": 37820,
+          "map_sha256": "0be69d0336f01a6575e1e239591710f5f0edbf46d4c03b52e55314aad9446071",
+          "binary_sha256": "63778ad755866317842d37afe5410766697ab7be06bc0c6c85076a5bcb2be500",
+          "executable_bytes": 37820
+        },
+        {
+          "target": "aarch64",
+          "emulated": true,
+          "stale_map_rejected": true,
+          "oracle_sha256": "ddc8021b790e62cec42891666a1485a538b337ab5a2752aacfa252f534f8e4dc",
+          "result": {
+            "scored": false,
+            "host": "x86_64",
+            "binary_sha256": "bb47408d4c170344ffab1b068393409bee7f74efbb59f10c5c36f05950d71e16",
+            "mode": "supplemental_emulation",
+            "checks": 259,
+            "failed": [],
+            "permission_covered": true,
+            "descriptor_limits_covered": false
+          },
+          "compiler_sha256": "9c0ea996581ff285e221b5b1de12b5fc35df788ddef2f05fb2db78efdb5945e0",
+          "flags": [
+            "--io",
+            "--workers",
+            "--no-solver",
+            "--target",
+            "aarch64"
+          ],
+          "source_sha256": "6cb4da6aac8e94cb39be005b2557780a49be68be7707ed368b44f70d1fb40ee3",
+          "module_sha256": "bb47408d4c170344ffab1b068393409bee7f74efbb59f10c5c36f05950d71e16",
+          "module_bytes": 55116,
+          "map_sha256": "91744dc61a646c85d1df68dc53f9218932257584b607dbdc3ea71adf42759d91",
+          "binary_sha256": "bb47408d4c170344ffab1b068393409bee7f74efbb59f10c5c36f05950d71e16",
+          "executable_bytes": 55116
+        },
+        {
+          "target": "x86_64",
+          "emulated": false,
+          "stale_map_rejected": true,
+          "oracle_sha256": "ddc8021b790e62cec42891666a1485a538b337ab5a2752aacfa252f534f8e4dc",
+          "result": {
+            "scored": false,
+            "host": "x86_64",
+            "binary_sha256": "63778ad755866317842d37afe5410766697ab7be06bc0c6c85076a5bcb2be500",
+            "mode": "host",
+            "checks": 263,
+            "failed": [],
+            "permission_covered": true,
+            "descriptor_limits_covered": true
+          },
+          "compiler_sha256": "9c0ea996581ff285e221b5b1de12b5fc35df788ddef2f05fb2db78efdb5945e0",
+          "flags": [
+            "--io",
+            "--workers",
+            "--no-solver",
+            "--target",
+            "x86_64"
+          ],
+          "source_sha256": "6cb4da6aac8e94cb39be005b2557780a49be68be7707ed368b44f70d1fb40ee3",
+          "module_sha256": "63778ad755866317842d37afe5410766697ab7be06bc0c6c85076a5bcb2be500",
+          "module_bytes": 37820,
+          "map_sha256": "0be69d0336f01a6575e1e239591710f5f0edbf46d4c03b52e55314aad9446071",
+          "binary_sha256": "63778ad755866317842d37afe5410766697ab7be06bc0c6c85076a5bcb2be500",
+          "executable_bytes": 37820
+        }
+      ]
+    },
+    {
+      "id": "BS-BUILD-0048",
+      "plan_sha256": "2e622367e463432d1dc92c3e6018f089e66a43a7881cdd561ab975633885d584",
+      "steps": [
+        {
+          "target": "x86_64",
+          "emulated": false,
+          "stale_map_rejected": false,
+          "oracle_sha256": "ddc8021b790e62cec42891666a1485a538b337ab5a2752aacfa252f534f8e4dc",
+          "result": {
+            "scored": false,
+            "host": "x86_64",
+            "binary_sha256": "7d8cd01bb82f54ae5c005d987dc0c02ff61697d639d883b7e2428c8e97366211",
+            "mode": "host",
+            "checks": 263,
+            "failed": [],
+            "permission_covered": true,
+            "descriptor_limits_covered": true
+          },
+          "compiler_sha256": "9c0ea996581ff285e221b5b1de12b5fc35df788ddef2f05fb2db78efdb5945e0",
+          "flags": [
+            "--io",
+            "--workers",
+            "--no-solver",
+            "--opt",
+            "--target",
+            "x86_64"
+          ],
+          "source_sha256": "6cb4da6aac8e94cb39be005b2557780a49be68be7707ed368b44f70d1fb40ee3",
+          "module_sha256": "7d8cd01bb82f54ae5c005d987dc0c02ff61697d639d883b7e2428c8e97366211",
+          "module_bytes": 36865,
+          "map_sha256": "c4624bf9438b7014c5d2694a96f99bb8c671b8cc9fe8fe4fb536fb3aad50eb6c",
+          "binary_sha256": "7d8cd01bb82f54ae5c005d987dc0c02ff61697d639d883b7e2428c8e97366211",
+          "executable_bytes": 36865
+        },
+        {
+          "target": "aarch64",
+          "emulated": true,
+          "stale_map_rejected": true,
+          "oracle_sha256": "ddc8021b790e62cec42891666a1485a538b337ab5a2752aacfa252f534f8e4dc",
+          "result": {
+            "scored": false,
+            "host": "x86_64",
+            "binary_sha256": "3193f8668b38d666ad59d12b3d90d757aa167efc4bde9ea2b86f506be580038e",
+            "mode": "supplemental_emulation",
+            "checks": 259,
+            "failed": [],
+            "permission_covered": true,
+            "descriptor_limits_covered": false
+          },
+          "compiler_sha256": "9c0ea996581ff285e221b5b1de12b5fc35df788ddef2f05fb2db78efdb5945e0",
+          "flags": [
+            "--io",
+            "--workers",
+            "--no-solver",
+            "--opt",
+            "--target",
+            "aarch64"
+          ],
+          "source_sha256": "6cb4da6aac8e94cb39be005b2557780a49be68be7707ed368b44f70d1fb40ee3",
+          "module_sha256": "3193f8668b38d666ad59d12b3d90d757aa167efc4bde9ea2b86f506be580038e",
+          "module_bytes": 47088,
+          "map_sha256": "feb196274d6d7b09ffe3ea0113b22a1324d2664acacee377bb2dddd6f57bbb02",
+          "binary_sha256": "3193f8668b38d666ad59d12b3d90d757aa167efc4bde9ea2b86f506be580038e",
+          "executable_bytes": 47088
+        },
+        {
+          "target": "x86_64",
+          "emulated": false,
+          "stale_map_rejected": true,
+          "oracle_sha256": "ddc8021b790e62cec42891666a1485a538b337ab5a2752aacfa252f534f8e4dc",
+          "result": {
+            "scored": false,
+            "host": "x86_64",
+            "binary_sha256": "7d8cd01bb82f54ae5c005d987dc0c02ff61697d639d883b7e2428c8e97366211",
+            "mode": "host",
+            "checks": 263,
+            "failed": [],
+            "permission_covered": true,
+            "descriptor_limits_covered": true
+          },
+          "compiler_sha256": "9c0ea996581ff285e221b5b1de12b5fc35df788ddef2f05fb2db78efdb5945e0",
+          "flags": [
+            "--io",
+            "--workers",
+            "--no-solver",
+            "--opt",
+            "--target",
+            "x86_64"
+          ],
+          "source_sha256": "6cb4da6aac8e94cb39be005b2557780a49be68be7707ed368b44f70d1fb40ee3",
+          "module_sha256": "7d8cd01bb82f54ae5c005d987dc0c02ff61697d639d883b7e2428c8e97366211",
+          "module_bytes": 36865,
+          "map_sha256": "c4624bf9438b7014c5d2694a96f99bb8c671b8cc9fe8fe4fb536fb3aad50eb6c",
+          "binary_sha256": "7d8cd01bb82f54ae5c005d987dc0c02ff61697d639d883b7e2428c8e97366211",
+          "executable_bytes": 36865
+        }
+      ]
+    },
+    {
+      "id": "BS-BUILD-0063",
+      "plan_sha256": "2137318e9b6dba01e6d8409179d4e2e0e2f9e44e2e8a719b6b8b190812ff371f",
+      "steps": [
+        {
+          "target": "x86_64",
+          "emulated": false,
+          "stale_map_rejected": false,
+          "oracle_sha256": "146d496f773f0ceb2878eee48afa5b4e6027470548115b6ba0b98f38365ac9ba",
+          "result": {
+            "scored": false,
+            "host": "x86_64",
+            "binary_sha256": "a7ae10ffc4269f56cb132d8617f7a717fd309156053d87d1c86f5135b6da32b7",
+            "mode": "host",
+            "checks": 90,
+            "failed": []
+          },
+          "compiler_sha256": "9c0ea996581ff285e221b5b1de12b5fc35df788ddef2f05fb2db78efdb5945e0",
+          "flags": [
+            "--io",
+            "--net",
+            "--target",
+            "x86_64"
+          ],
+          "source_sha256": "1d6593ae996ed169d383f080238186fd89ff200a9672ac8431e1c37210c02f9a",
+          "module_sha256": "ec5af101459d6f80b7652e656e57a299e720c7da8e3fbf0e762642b022067dba",
+          "module_bytes": 40870,
+          "map_sha256": "a2c0efb9f42a4fe3d5e6f0fb07c2517166085d0f159c12b3bd4c1ff8b764dfde",
+          "binary_sha256": "a7ae10ffc4269f56cb132d8617f7a717fd309156053d87d1c86f5135b6da32b7",
+          "executable_bytes": 66344
+        },
+        {
+          "target": "aarch64",
+          "emulated": true,
+          "stale_map_rejected": true,
+          "oracle_sha256": "146d496f773f0ceb2878eee48afa5b4e6027470548115b6ba0b98f38365ac9ba",
+          "result": {
+            "scored": false,
+            "host": "x86_64",
+            "binary_sha256": "01817bde914a180215d7853c10216ffd5330e6220bd29b81a87b8548dee30694",
+            "mode": "supplemental_emulation",
+            "checks": 90,
+            "failed": []
+          },
+          "compiler_sha256": "9c0ea996581ff285e221b5b1de12b5fc35df788ddef2f05fb2db78efdb5945e0",
+          "flags": [
+            "--io",
+            "--net",
+            "--target",
+            "aarch64"
+          ],
+          "source_sha256": "1d6593ae996ed169d383f080238186fd89ff200a9672ac8431e1c37210c02f9a",
+          "module_sha256": "7efa5e412632606b1249b06ad0dd3a592ea7ce82d7121fdb027a5444998e47f1",
+          "module_bytes": 63916,
+          "map_sha256": "cd8dcd1e38eb797651524d9f9a334e25b48013952b35d35369c191576f94dd7e",
+          "binary_sha256": "01817bde914a180215d7853c10216ffd5330e6220bd29b81a87b8548dee30694",
+          "executable_bytes": 80936
+        },
+        {
+          "target": "x86_64",
+          "emulated": false,
+          "stale_map_rejected": true,
+          "oracle_sha256": "146d496f773f0ceb2878eee48afa5b4e6027470548115b6ba0b98f38365ac9ba",
+          "result": {
+            "scored": false,
+            "host": "x86_64",
+            "binary_sha256": "a7ae10ffc4269f56cb132d8617f7a717fd309156053d87d1c86f5135b6da32b7",
+            "mode": "host",
+            "checks": 90,
+            "failed": []
+          },
+          "compiler_sha256": "9c0ea996581ff285e221b5b1de12b5fc35df788ddef2f05fb2db78efdb5945e0",
+          "flags": [
+            "--io",
+            "--net",
+            "--target",
+            "x86_64"
+          ],
+          "source_sha256": "1d6593ae996ed169d383f080238186fd89ff200a9672ac8431e1c37210c02f9a",
+          "module_sha256": "ec5af101459d6f80b7652e656e57a299e720c7da8e3fbf0e762642b022067dba",
+          "module_bytes": 40870,
+          "map_sha256": "a2c0efb9f42a4fe3d5e6f0fb07c2517166085d0f159c12b3bd4c1ff8b764dfde",
+          "binary_sha256": "a7ae10ffc4269f56cb132d8617f7a717fd309156053d87d1c86f5135b6da32b7",
+          "executable_bytes": 66344
+        }
+      ]
+    },
+    {
+      "id": "BS-BUILD-0064",
+      "plan_sha256": "1ad8c63100913a240a65d143c68bee991fe404d1e81c2735c992367d110a00f1",
+      "steps": [
+        {
+          "target": "x86_64",
+          "emulated": false,
+          "stale_map_rejected": false,
+          "oracle_sha256": "146d496f773f0ceb2878eee48afa5b4e6027470548115b6ba0b98f38365ac9ba",
+          "result": {
+            "scored": false,
+            "host": "x86_64",
+            "binary_sha256": "d004c78ac8c8f2b64b94d73d9dea9c62d9a3fbbd2fe2799cfb399ff0140dc277",
+            "mode": "host",
+            "checks": 90,
+            "failed": []
+          },
+          "compiler_sha256": "9c0ea996581ff285e221b5b1de12b5fc35df788ddef2f05fb2db78efdb5945e0",
+          "flags": [
+            "--io",
+            "--net",
+            "--opt",
+            "--target",
+            "x86_64"
+          ],
+          "source_sha256": "1d6593ae996ed169d383f080238186fd89ff200a9672ac8431e1c37210c02f9a",
+          "module_sha256": "4efc93d50cca920f84e427a43f69fedaf078d6a3eeb97264e40f6f30d2fef053",
+          "module_bytes": 39534,
+          "map_sha256": "d62f06c0049f55d7d79634830847ac4d8e4ab129c238c75ce16c17d7a3cbb301",
+          "binary_sha256": "d004c78ac8c8f2b64b94d73d9dea9c62d9a3fbbd2fe2799cfb399ff0140dc277",
+          "executable_bytes": 62248
+        },
+        {
+          "target": "aarch64",
+          "emulated": true,
+          "stale_map_rejected": true,
+          "oracle_sha256": "146d496f773f0ceb2878eee48afa5b4e6027470548115b6ba0b98f38365ac9ba",
+          "result": {
+            "scored": false,
+            "host": "x86_64",
+            "binary_sha256": "dd72f88e49db10cc5f9477754f456670c87ff2c4a774db51c72ef77f7b63fada",
+            "mode": "supplemental_emulation",
+            "checks": 90,
+            "failed": []
+          },
+          "compiler_sha256": "9c0ea996581ff285e221b5b1de12b5fc35df788ddef2f05fb2db78efdb5945e0",
+          "flags": [
+            "--io",
+            "--net",
+            "--opt",
+            "--target",
+            "aarch64"
+          ],
+          "source_sha256": "1d6593ae996ed169d383f080238186fd89ff200a9672ac8431e1c37210c02f9a",
+          "module_sha256": "6be9818fcf5c17e91454483788749a206ead6b04a141abc6a916f2916268b43d",
+          "module_bytes": 57336,
+          "map_sha256": "91045f98765be4341ed5d6591fbc697fa2b88fbe8eebbfe3172eed298783ce82",
+          "binary_sha256": "dd72f88e49db10cc5f9477754f456670c87ff2c4a774db51c72ef77f7b63fada",
+          "executable_bytes": 74360
+        },
+        {
+          "target": "x86_64",
+          "emulated": false,
+          "stale_map_rejected": true,
+          "oracle_sha256": "146d496f773f0ceb2878eee48afa5b4e6027470548115b6ba0b98f38365ac9ba",
+          "result": {
+            "scored": false,
+            "host": "x86_64",
+            "binary_sha256": "d004c78ac8c8f2b64b94d73d9dea9c62d9a3fbbd2fe2799cfb399ff0140dc277",
+            "mode": "host",
+            "checks": 90,
+            "failed": []
+          },
+          "compiler_sha256": "9c0ea996581ff285e221b5b1de12b5fc35df788ddef2f05fb2db78efdb5945e0",
+          "flags": [
+            "--io",
+            "--net",
+            "--opt",
+            "--target",
+            "x86_64"
+          ],
+          "source_sha256": "1d6593ae996ed169d383f080238186fd89ff200a9672ac8431e1c37210c02f9a",
+          "module_sha256": "4efc93d50cca920f84e427a43f69fedaf078d6a3eeb97264e40f6f30d2fef053",
+          "module_bytes": 39534,
+          "map_sha256": "d62f06c0049f55d7d79634830847ac4d8e4ab129c238c75ce16c17d7a3cbb301",
+          "binary_sha256": "d004c78ac8c8f2b64b94d73d9dea9c62d9a3fbbd2fe2799cfb399ff0140dc277",
+          "executable_bytes": 62248
+        }
+      ]
+    }
+  ]
+}

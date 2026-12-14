@@ -1,0 +1,1093 @@
+{
+  "scored": false,
+  "purpose": "public-development",
+  "status": "NOT_RUN",
+  "raw_sha256": "bc83ed0c3820ee909ea61f55227c5c7da10f2b37f66f8491ca9c3dcde5a64c33",
+  "cells": {
+    "prepared/counter/Clang": {
+      "candidate": {
+        "n": 30,
+        "mean": 418172.43333333335,
+        "median": 401615,
+        "p95": null,
+        "p99": null,
+        "worst": 713284
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 494004.1666666667,
+        "median": 521461,
+        "p95": null,
+        "p99": null,
+        "worst": 728554
+      },
+      "ratio": 0.840779652753654,
+      "pointwise95": [
+        0.7354096307911727,
+        0.9660157391184865
+      ],
+      "simultaneous95": [
+        0.6787309411818468,
+        1.0690073552508657
+      ]
+    },
+    "prepared/counter/GCC": {
+      "candidate": {
+        "n": 30,
+        "mean": 418172.43333333335,
+        "median": 401615,
+        "p95": null,
+        "p99": null,
+        "worst": 713284
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 511681.4666666667,
+        "median": 513466,
+        "p95": null,
+        "p99": null,
+        "worst": 654599
+      },
+      "ratio": 0.8010553783232824,
+      "pointwise95": [
+        0.7311236387302431,
+        0.8777935357465244
+      ],
+      "simultaneous95": [
+        0.6901985731497062,
+        0.9257924908729475
+      ]
+    },
+    "prepared/counter/Previous": {
+      "candidate": {
+        "n": 30,
+        "mean": 418172.43333333335,
+        "median": 401615,
+        "p95": null,
+        "p99": null,
+        "worst": 713284
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 384013.0333333333,
+        "median": 390504,
+        "p95": null,
+        "p99": null,
+        "worst": 552272
+      },
+      "ratio": 1.079129745412851,
+      "pointwise95": [
+        0.9618889189455208,
+        1.2036252259945557
+      ],
+      "simultaneous95": [
+        0.8917860715665439,
+        1.2738808236403538
+      ]
+    },
+    "prepared/counter/Rust": {
+      "candidate": {
+        "n": 30,
+        "mean": 418172.43333333335,
+        "median": 401615,
+        "p95": null,
+        "p99": null,
+        "worst": 713284
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 631369.0,
+        "median": 624729,
+        "p95": null,
+        "p99": null,
+        "worst": 941615
+      },
+      "ratio": 0.6574780181765266,
+      "pointwise95": [
+        0.5771901115531862,
+        0.7485485443162097
+      ],
+      "simultaneous95": [
+        0.5264660347185266,
+        0.8106772457669487
+      ]
+    },
+    "prepared/limits/Clang": {
+      "candidate": {
+        "n": 30,
+        "mean": 670070.3666666667,
+        "median": 658466,
+        "p95": null,
+        "p99": null,
+        "worst": 928128
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 940562.7,
+        "median": 1047953,
+        "p95": null,
+        "p99": null,
+        "worst": 1237703
+      },
+      "ratio": 0.7273243601449193,
+      "pointwise95": [
+        0.6549689653814418,
+        0.8084865743580811
+      ],
+      "simultaneous95": [
+        0.6118813201820902,
+        0.8703774637011781
+      ]
+    },
+    "prepared/limits/GCC": {
+      "candidate": {
+        "n": 30,
+        "mean": 670070.3666666667,
+        "median": 658466,
+        "p95": null,
+        "p99": null,
+        "worst": 928128
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 903152.4666666667,
+        "median": 1061837,
+        "p95": null,
+        "p99": null,
+        "worst": 1217700
+      },
+      "ratio": 0.76907674690215,
+      "pointwise95": [
+        0.679703674301073,
+        0.8763693746039144
+      ],
+      "simultaneous95": [
+        0.6336159399021253,
+        0.9432780499388492
+      ]
+    },
+    "prepared/limits/Previous": {
+      "candidate": {
+        "n": 30,
+        "mean": 670070.3666666667,
+        "median": 658466,
+        "p95": null,
+        "p99": null,
+        "worst": 928128
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 627922.4333333333,
+        "median": 642938,
+        "p95": null,
+        "p99": null,
+        "worst": 846589
+      },
+      "ratio": 1.0733412992312117,
+      "pointwise95": [
+        0.9767420510315783,
+        1.1870012281496325
+      ],
+      "simultaneous95": [
+        0.9263105090809308,
+        1.2707909146747502
+      ]
+    },
+    "prepared/limits/Rust": {
+      "candidate": {
+        "n": 30,
+        "mean": 670070.3666666667,
+        "median": 658466,
+        "p95": null,
+        "p99": null,
+        "worst": 928128
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 1493393.5,
+        "median": 1520084,
+        "p95": null,
+        "p99": null,
+        "worst": 1933266
+      },
+      "ratio": 0.45282934543119974,
+      "pointwise95": [
+        0.41590758499339486,
+        0.49315208846947917
+      ],
+      "simultaneous95": [
+        0.3948502041008081,
+        0.520225416406158
+      ]
+    },
+    "prepared/mixed/Clang": {
+      "candidate": {
+        "n": 30,
+        "mean": 617916.3,
+        "median": 656442,
+        "p95": null,
+        "p99": null,
+        "worst": 779840
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 1086945.1333333333,
+        "median": 1106220,
+        "p95": null,
+        "p99": null,
+        "worst": 1315059
+      },
+      "ratio": 0.5612075196549279,
+      "pointwise95": [
+        0.5056402937804745,
+        0.6244133516057342
+      ],
+      "simultaneous95": [
+        0.4726374938988617,
+        0.6728660363987208
+      ]
+    },
+    "prepared/mixed/GCC": {
+      "candidate": {
+        "n": 30,
+        "mean": 617916.3,
+        "median": 656442,
+        "p95": null,
+        "p99": null,
+        "worst": 779840
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 980860.9666666667,
+        "median": 990305,
+        "p95": null,
+        "p99": null,
+        "worst": 1251052
+      },
+      "ratio": 0.623377352045377,
+      "pointwise95": [
+        0.5647276406430737,
+        0.686272495333847
+      ],
+      "simultaneous95": [
+        0.5284113635875151,
+        0.7296347242284283
+      ]
+    },
+    "prepared/mixed/Previous": {
+      "candidate": {
+        "n": 30,
+        "mean": 617916.3,
+        "median": 656442,
+        "p95": null,
+        "p99": null,
+        "worst": 779840
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 646072.3,
+        "median": 650379,
+        "p95": null,
+        "p99": null,
+        "worst": 768229
+      },
+      "ratio": 0.9434428180492562,
+      "pointwise95": [
+        0.8586467028867283,
+        1.0338014905318178
+      ],
+      "simultaneous95": [
+        0.8096619948492331,
+        1.0926241523998197
+      ]
+    },
+    "prepared/mixed/Rust": {
+      "candidate": {
+        "n": 30,
+        "mean": 617916.3,
+        "median": 656442,
+        "p95": null,
+        "p99": null,
+        "worst": 779840
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 1479248.4333333333,
+        "median": 1596002,
+        "p95": null,
+        "p99": null,
+        "worst": 1789628
+      },
+      "ratio": 0.41586812276753754,
+      "pointwise95": [
+        0.37148335649738995,
+        0.46376537612658575
+      ],
+      "simultaneous95": [
+        0.3402336672798646,
+        0.4942814420947285
+      ]
+    },
+    "prepared/short/Clang": {
+      "candidate": {
+        "n": 30,
+        "mean": 394318.06666666665,
+        "median": 392069,
+        "p95": null,
+        "p99": null,
+        "worst": 592784
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 448106.63333333336,
+        "median": 450885,
+        "p95": null,
+        "p99": null,
+        "worst": 692379
+      },
+      "ratio": 0.8860134583734404,
+      "pointwise95": [
+        0.7996906010534062,
+        0.9891901649161441
+      ],
+      "simultaneous95": [
+        0.7570009929747921,
+        1.0819666562120123
+      ]
+    },
+    "prepared/short/GCC": {
+      "candidate": {
+        "n": 30,
+        "mean": 394318.06666666665,
+        "median": 392069,
+        "p95": null,
+        "p99": null,
+        "worst": 592784
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 481532.8,
+        "median": 485742,
+        "p95": null,
+        "p99": null,
+        "worst": 628690
+      },
+      "ratio": 0.810699084474335,
+      "pointwise95": [
+        0.7242421139665772,
+        0.8941695345260089
+      ],
+      "simultaneous95": [
+        0.6637517945087417,
+        0.9538380335762928
+      ]
+    },
+    "prepared/short/Previous": {
+      "candidate": {
+        "n": 30,
+        "mean": 394318.06666666665,
+        "median": 392069,
+        "p95": null,
+        "p99": null,
+        "worst": 592784
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 406783.76666666666,
+        "median": 407712,
+        "p95": null,
+        "p99": null,
+        "worst": 527467
+      },
+      "ratio": 0.9605270970784989,
+      "pointwise95": [
+        0.8720368772464389,
+        1.0571546097239906
+      ],
+      "simultaneous95": [
+        0.8161663579156228,
+        1.1162470263903408
+      ]
+    },
+    "prepared/short/Rust": {
+      "candidate": {
+        "n": 30,
+        "mean": 394318.06666666665,
+        "median": 392069,
+        "p95": null,
+        "p99": null,
+        "worst": 592784
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 735532.6666666666,
+        "median": 720161,
+        "p95": null,
+        "p99": null,
+        "worst": 927549
+      },
+      "ratio": 0.5291060106142658,
+      "pointwise95": [
+        0.47751315011200623,
+        0.5817251238768668
+      ],
+      "simultaneous95": [
+        0.44573568445524714,
+        0.6145009670780304
+      ]
+    },
+    "prepared/wide/Clang": {
+      "candidate": {
+        "n": 30,
+        "mean": 754194.8,
+        "median": 757799,
+        "p95": null,
+        "p99": null,
+        "worst": 915634
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 973768.6,
+        "median": 1052062,
+        "p95": null,
+        "p99": null,
+        "worst": 1221138
+      },
+      "ratio": 0.7877654243695967,
+      "pointwise95": [
+        0.7131759389448814,
+        0.8735134977309494
+      ],
+      "simultaneous95": [
+        0.669472536747733,
+        0.9353427433976174
+      ]
+    },
+    "prepared/wide/GCC": {
+      "candidate": {
+        "n": 30,
+        "mean": 754194.8,
+        "median": 757799,
+        "p95": null,
+        "p99": null,
+        "worst": 915634
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 998372.8,
+        "median": 1090605,
+        "p95": null,
+        "p99": null,
+        "worst": 1395856
+      },
+      "ratio": 0.7680035749527845,
+      "pointwise95": [
+        0.6980249980476264,
+        0.8487248462076656
+      ],
+      "simultaneous95": [
+        0.6548589133018625,
+        0.9079386547767937
+      ]
+    },
+    "prepared/wide/Previous": {
+      "candidate": {
+        "n": 30,
+        "mean": 754194.8,
+        "median": 757799,
+        "p95": null,
+        "p99": null,
+        "worst": 915634
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 733154.9333333333,
+        "median": 735995,
+        "p95": null,
+        "p99": null,
+        "worst": 1006051
+      },
+      "ratio": 1.0332221672209059,
+      "pointwise95": [
+        0.9687002393103592,
+        1.1055900965873
+      ],
+      "simultaneous95": [
+        0.9314355390941848,
+        1.1626429392654734
+      ]
+    },
+    "prepared/wide/Rust": {
+      "candidate": {
+        "n": 30,
+        "mean": 754194.8,
+        "median": 757799,
+        "p95": null,
+        "p99": null,
+        "worst": 915634
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 1668483.8666666667,
+        "median": 1573755,
+        "p95": null,
+        "p99": null,
+        "worst": 2224513
+      },
+      "ratio": 0.45819561243067536,
+      "pointwise95": [
+        0.41600405005919233,
+        0.5014936089786585
+      ],
+      "simultaneous95": [
+        0.3934041363645994,
+        0.5299671881808928
+      ]
+    },
+    "process/counter/Clang": {
+      "candidate": {
+        "n": 30,
+        "mean": 996093.5,
+        "median": 1005299,
+        "p95": null,
+        "p99": null,
+        "worst": 1232624
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 1182191.9,
+        "median": 1202827,
+        "p95": null,
+        "p99": null,
+        "worst": 1419948
+      },
+      "ratio": 0.8420258829335764,
+      "pointwise95": [
+        0.7948394682108836,
+        0.8952754663336265
+      ],
+      "simultaneous95": [
+        0.7715787198405943,
+        0.9311552006997457
+      ]
+    },
+    "process/counter/GCC": {
+      "candidate": {
+        "n": 30,
+        "mean": 996093.5,
+        "median": 1005299,
+        "p95": null,
+        "p99": null,
+        "worst": 1232624
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 1205182.5,
+        "median": 1209118,
+        "p95": null,
+        "p99": null,
+        "worst": 1369726
+      },
+      "ratio": 0.8230591775250317,
+      "pointwise95": [
+        0.782792682852668,
+        0.8672863716565641
+      ],
+      "simultaneous95": [
+        0.7607358838540452,
+        0.8973074260522985
+      ]
+    },
+    "process/counter/Previous": {
+      "candidate": {
+        "n": 30,
+        "mean": 996093.5,
+        "median": 1005299,
+        "p95": null,
+        "p99": null,
+        "worst": 1232624
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 1032408.7666666667,
+        "median": 1021243,
+        "p95": null,
+        "p99": null,
+        "worst": 1313372
+      },
+      "ratio": 0.9627554589434915,
+      "pointwise95": [
+        0.9074828674461846,
+        1.0204098608849814
+      ],
+      "simultaneous95": [
+        0.8719784736336956,
+        1.0562437970838165
+      ]
+    },
+    "process/counter/Rust": {
+      "candidate": {
+        "n": 30,
+        "mean": 996093.5,
+        "median": 1005299,
+        "p95": null,
+        "p99": null,
+        "worst": 1232624
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 1540697.4,
+        "median": 1557887,
+        "p95": null,
+        "p99": null,
+        "worst": 1910506
+      },
+      "ratio": 0.646546822642005,
+      "pointwise95": [
+        0.607514901415288,
+        0.6900742976823364
+      ],
+      "simultaneous95": [
+        0.5817836608851549,
+        0.7208784132091136
+      ]
+    },
+    "process/limits/Clang": {
+      "candidate": {
+        "n": 30,
+        "mean": 1758179.7666666666,
+        "median": 1779795,
+        "p95": null,
+        "p99": null,
+        "worst": 2104723
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 2276905.3,
+        "median": 2343198,
+        "p95": null,
+        "p99": null,
+        "worst": 2651164
+      },
+      "ratio": 0.7721587471309307,
+      "pointwise95": [
+        0.7286440724960674,
+        0.8209385646843753
+      ],
+      "simultaneous95": [
+        0.7057449566222003,
+        0.8587469011784263
+      ]
+    },
+    "process/limits/GCC": {
+      "candidate": {
+        "n": 30,
+        "mean": 1758179.7666666666,
+        "median": 1779795,
+        "p95": null,
+        "p99": null,
+        "worst": 2104723
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 2246517.2333333334,
+        "median": 2266827,
+        "p95": null,
+        "p99": null,
+        "worst": 3001336
+      },
+      "ratio": 0.7845712928330726,
+      "pointwise95": [
+        0.741622985607912,
+        0.8274408628175877
+      ],
+      "simultaneous95": [
+        0.710152567792553,
+        0.8566045104403491
+      ]
+    },
+    "process/limits/Previous": {
+      "candidate": {
+        "n": 30,
+        "mean": 1758179.7666666666,
+        "median": 1779795,
+        "p95": null,
+        "p99": null,
+        "worst": 2104723
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 1782260.4333333333,
+        "median": 1788305,
+        "p95": null,
+        "p99": null,
+        "worst": 2083562
+      },
+      "ratio": 0.9834983234940002,
+      "pointwise95": [
+        0.9356747833993249,
+        1.034377017384987
+      ],
+      "simultaneous95": [
+        0.9038460306898163,
+        1.0695451290247557
+      ]
+    },
+    "process/limits/Rust": {
+      "candidate": {
+        "n": 30,
+        "mean": 1758179.7666666666,
+        "median": 1779795,
+        "p95": null,
+        "p99": null,
+        "worst": 2104723
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 3141384.066666667,
+        "median": 3185973,
+        "p95": null,
+        "p99": null,
+        "worst": 3875031
+      },
+      "ratio": 0.5595925497982777,
+      "pointwise95": [
+        0.529897762927016,
+        0.5929653699826231
+      ],
+      "simultaneous95": [
+        0.5119596978920403,
+        0.614559205013517
+      ]
+    },
+    "process/mixed/Clang": {
+      "candidate": {
+        "n": 30,
+        "mean": 1435734.1666666667,
+        "median": 1443622,
+        "p95": null,
+        "p99": null,
+        "worst": 1753445
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 1950125.0,
+        "median": 1946413,
+        "p95": null,
+        "p99": null,
+        "worst": 2596189
+      },
+      "ratio": 0.7375850399929252,
+      "pointwise95": [
+        0.7025076010896864,
+        0.775582156964441
+      ],
+      "simultaneous95": [
+        0.6783714091529179,
+        0.7999299556753892
+      ]
+    },
+    "process/mixed/GCC": {
+      "candidate": {
+        "n": 30,
+        "mean": 1435734.1666666667,
+        "median": 1443622,
+        "p95": null,
+        "p99": null,
+        "worst": 1753445
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 1917164.4666666666,
+        "median": 1921657,
+        "p95": null,
+        "p99": null,
+        "worst": 2241445
+      },
+      "ratio": 0.7468331200128092,
+      "pointwise95": [
+        0.7171005592784383,
+        0.779748445845764
+      ],
+      "simultaneous95": [
+        0.6975612332020915,
+        0.8007251445228211
+      ]
+    },
+    "process/mixed/Previous": {
+      "candidate": {
+        "n": 30,
+        "mean": 1435734.1666666667,
+        "median": 1443622,
+        "p95": null,
+        "p99": null,
+        "worst": 1753445
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 1523810.1666666667,
+        "median": 1542820,
+        "p95": null,
+        "p99": null,
+        "worst": 2253165
+      },
+      "ratio": 0.9441291598264361,
+      "pointwise95": [
+        0.8991037491295575,
+        0.9924918909549909
+      ],
+      "simultaneous95": [
+        0.8740025532259923,
+        1.02525708307512
+      ]
+    },
+    "process/mixed/Rust": {
+      "candidate": {
+        "n": 30,
+        "mean": 1435734.1666666667,
+        "median": 1443622,
+        "p95": null,
+        "p99": null,
+        "worst": 1753445
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 2593544.033333333,
+        "median": 2602924,
+        "p95": null,
+        "p99": null,
+        "worst": 2998813
+      },
+      "ratio": 0.5527475103376944,
+      "pointwise95": [
+        0.523427716663928,
+        0.5854165544344078
+      ],
+      "simultaneous95": [
+        0.5071773430045359,
+        0.6058099976903341
+      ]
+    },
+    "process/short/Clang": {
+      "candidate": {
+        "n": 30,
+        "mean": 961768.3333333334,
+        "median": 924061,
+        "p95": null,
+        "p99": null,
+        "worst": 1214288
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 1125240.0666666667,
+        "median": 1108118,
+        "p95": null,
+        "p99": null,
+        "worst": 1433265
+      },
+      "ratio": 0.8545819383255778,
+      "pointwise95": [
+        0.8120343489870332,
+        0.8987765498199304
+      ],
+      "simultaneous95": [
+        0.7847249087853232,
+        0.9300651009745357
+      ]
+    },
+    "process/short/GCC": {
+      "candidate": {
+        "n": 30,
+        "mean": 961768.3333333334,
+        "median": 924061,
+        "p95": null,
+        "p99": null,
+        "worst": 1214288
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 1155910.5333333334,
+        "median": 1141038,
+        "p95": null,
+        "p99": null,
+        "worst": 1569209
+      },
+      "ratio": 0.8313565163633267,
+      "pointwise95": [
+        0.7849716443701177,
+        0.8764220381985849
+      ],
+      "simultaneous95": [
+        0.754823960282212,
+        0.9025960462391935
+      ]
+    },
+    "process/short/Previous": {
+      "candidate": {
+        "n": 30,
+        "mean": 961768.3333333334,
+        "median": 924061,
+        "p95": null,
+        "p99": null,
+        "worst": 1214288
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 969090.2333333333,
+        "median": 981720,
+        "p95": null,
+        "p99": null,
+        "worst": 1197680
+      },
+      "ratio": 0.9970507501245973,
+      "pointwise95": [
+        0.9489939586228934,
+        1.0551861794930975
+      ],
+      "simultaneous95": [
+        0.9250210706742602,
+        1.0940854920155296
+      ]
+    },
+    "process/short/Rust": {
+      "candidate": {
+        "n": 30,
+        "mean": 961768.3333333334,
+        "median": 924061,
+        "p95": null,
+        "p99": null,
+        "worst": 1214288
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 1559165.0,
+        "median": 1593005,
+        "p95": null,
+        "p99": null,
+        "worst": 1821539
+      },
+      "ratio": 0.6164410129556269,
+      "pointwise95": [
+        0.5865056551404919,
+        0.649148362551961
+      ],
+      "simultaneous95": [
+        0.5699858174595238,
+        0.670514902681203
+      ]
+    },
+    "process/wide/Clang": {
+      "candidate": {
+        "n": 30,
+        "mean": 1895318.7333333334,
+        "median": 1888109,
+        "p95": null,
+        "p99": null,
+        "worst": 2860472
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 2319293.8,
+        "median": 2336907,
+        "p95": null,
+        "p99": null,
+        "worst": 2706025
+      },
+      "ratio": 0.81482355111627,
+      "pointwise95": [
+        0.7639452968654408,
+        0.876077498162956
+      ],
+      "simultaneous95": [
+        0.7345700958433087,
+        0.9249415594312911
+      ]
+    },
+    "process/wide/GCC": {
+      "candidate": {
+        "n": 30,
+        "mean": 1895318.7333333334,
+        "median": 1888109,
+        "p95": null,
+        "p99": null,
+        "worst": 2860472
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 2390991.2,
+        "median": 2404280,
+        "p95": null,
+        "p99": null,
+        "worst": 3286669
+      },
+      "ratio": 0.7920564373970149,
+      "pointwise95": [
+        0.7537251041256197,
+        0.8322791631877381
+      ],
+      "simultaneous95": [
+        0.7313144796851337,
+        0.8632510847730639
+      ]
+    },
+    "process/wide/Previous": {
+      "candidate": {
+        "n": 30,
+        "mean": 1895318.7333333334,
+        "median": 1888109,
+        "p95": null,
+        "p99": null,
+        "worst": 2860472
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 1865250.0,
+        "median": 1835533,
+        "p95": null,
+        "p99": null,
+        "worst": 2227537
+      },
+      "ratio": 1.0139713359554423,
+      "pointwise95": [
+        0.9546328723191635,
+        1.0843090320817341
+      ],
+      "simultaneous95": [
+        0.9236119773746135,
+        1.1334983725223775
+      ]
+    },
+    "process/wide/Rust": {
+      "candidate": {
+        "n": 30,
+        "mean": 1895318.7333333334,
+        "median": 1888109,
+        "p95": null,
+        "p99": null,
+        "worst": 2860472
+      },
+      "baseline": {
+        "n": 30,
+        "mean": 3318837.1333333333,
+        "median": 3364012,
+        "p95": null,
+        "p99": null,
+        "worst": 4564270
+      },
+      "ratio": 0.5728710432343828,
+      "pointwise95": [
+        0.5340185527288217,
+        0.6149546131022432
+      ],
+      "simultaneous95": [
+        0.5139550610108956,
+        0.6414864313095623
+      ]
+    }
+  },
+  "draws": 10000,
+  "seed": 20261212,
+  "family_size": 40,
+  "correction": "two-sided percentile bootstrap with Bonferroni tails",
+  "direction": "candidate / baseline"
+}

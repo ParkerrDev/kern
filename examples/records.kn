@@ -1,0 +1,29 @@
+# Decode one little-endian Sample, even if it arrives in pieces.
+layout Stamp {
+  source: u16, tick: u64
+}
+layout Sample {
+  stamp: Stamp, delta: i32
+}
+task {
+  buf samples: Sample[1];
+  proc main() {
+    var filled = 0;
+    while filled < Sample.size {
+      let n = read(0, samples, filled, Sample.size - filled);
+      if n == 0 {
+        fail("incomplete sample");
+      }
+      filled = filled + n;
+    }
+    borrow row = samples {
+      number(1, row[0].stamp.source);
+      byte(1, 32);
+      number(1, row[0].stamp.tick);
+      byte(1, 32);
+      number(1, row[0].delta);
+      byte(1, 10);
+    }
+    return 0;
+  }
+}

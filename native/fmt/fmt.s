@@ -1,7 +1,7 @@
 .intel_syntax noprefix
-# Standalone Linux x86-64. Match the compiler's 1 MiB source limit in
+# Standalone Linux x86-64. Match the compiler's 8 MiB source limit in
 # both directions. No bytes are published until the entire file fits.
-.equ MAX_SOURCE,1048576
+.equ MAX_SOURCE,8388608
 .equ WORD,256
 .equ VALUE,257
 .equ COMMENT,258
@@ -16,12 +16,15 @@
 .equ LOGIC,267
 .equ CLAUSE,268
 .equ TASK_EXPR,269
+.equ AXIOM,270
+.equ ASSUMING,271
+.equ PROOF_REC,272
 
 .section .rodata
 usage:      .asciz "Usage: kernfmt [--check] FILE\n"
 read_error: .asciz "kernfmt: cannot read file\n"
 out_error:  .asciz "kernfmt: write failed\n"
-size_error: .asciz "kernfmt: input or formatted output exceeds 1 MiB\n"
+size_error: .asciz "kernfmt: input or formatted output exceeds 8 MiB\n"
 lex_error:  .asciz "kernfmt: invalid byte, string or token length\n"
 pair_error: .asciz "kernfmt: unbalanced delimiters\n"
 check_flag: .asciz "--check"
@@ -37,6 +40,8 @@ ignore_pipe: .quad 1,0,0,0
 .endm
 names:
     keyword BEFORE_EXPR, if
+    keyword BEFORE_EXPR, match
+    keyword DECL, enum
     keyword TASK_EXPR, while
     keyword TASK_EXPR, return
     keyword BEFORE_EXPR, prove
@@ -50,6 +55,11 @@ names:
     keyword DECL, law
     keyword DECL, never
     keyword DECL, def
+    keyword PROOF_REC, rec
+    keyword PROOF_REC, zip
+    keyword AXIOM, axiom
+    keyword AXIOM, layout
+    keyword ASSUMING, assuming
     keyword PROC, proc
     keyword ELSE, else
     .short 0
@@ -373,7 +383,10 @@ token:
     ja 2f
     inc r12
     jmp 1b
-2:  mov rax,r12
+2:  cmp byte ptr [r12],'u'
+    jne 3f
+    inc r12
+3:  mov rax,r12
     sub rax,rbx
     cmp rax,1024
     ja bad_lexeme
@@ -397,7 +410,7 @@ token:
     sub rdx,rbx
     cmp rdx,1024
     ja bad_lexeme
-    cmp edx,6
+    cmp edx,8
     ja .Lreturn
     test r14d,r14d
     jnz 4f
@@ -420,6 +433,47 @@ token:
     mov rdi,rbx
     repe cmpsb
     jne .Lkeyword
+    cmp eax,AXIOM
+    jb .Lregular_keyword
+    cmp eax,PROOF_REC
+    jne 1f
+    # Within a proof block these contextual declarations follow
+    # a complete expression. Preserve ordinary names and calls.
+    cmp dword ptr [stack_size],1
+    jne .Lreturn
+    cmp dword ptr [indent],1
+    jne .Lreturn
+    cmp dword ptr [in_task],0
+    jne .Lreturn
+    cmp r14d,WORD
+    je .Laxiom_decl
+    cmp r14d,VALUE
+    je .Laxiom_decl
+    cmp r14d,')'
+    je .Laxiom_decl
+    ret
+1:
+    # Keep contextual words available as ordinary callees and names.
+    cmp dword ptr [stack_size],0
+    jne .Lreturn
+    cmp eax,ASSUMING
+    jne .Laxiom_word
+    cmp r14d,')'
+    jne .Lreturn
+    mov r15d,CLAUSE
+    ret
+.Laxiom_word:
+    test r14d,r14d
+    jz .Laxiom_decl
+    .irp previous,WORD,VALUE,41,93,125,59
+        cmp r14d,\previous
+        je .Laxiom_decl
+    .endr
+    ret
+.Laxiom_decl:
+    mov r15d,DECL
+    ret
+.Lregular_keyword:
     cmp eax,PROC
     je 1f
     cmp eax,TASK_EXPR
@@ -526,6 +580,10 @@ spacing:
     cmp r15d,','
     je .Lreturn
     cmp r15d,':'
+    je .Lreturn
+    cmp r15d,'.'
+    je .Lreturn
+    cmp r14d,'.'
     je .Lreturn
     cmp r15d,';'
     je .Lreturn

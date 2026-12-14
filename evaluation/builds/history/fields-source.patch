@@ -1,0 +1,172 @@
+--- a/native/task/arm.s
++++ b/native/task/arm.s
+@@ -263,2 +263,2 @@
+-// Four 16-byte equality masks filter a complete 64-byte span. Resolve
+-// the first possible hit in address order and inspect the tail exactly.
++// A zero byte in the XOR marks a candidate word. Recheck that word
++// byte by byte to obtain the first exact offset, then handle the tail.
+@@ -267 +267,3 @@
+-    cmp x3,#16
++    mov x5,#0x0101010101010101
++    mul x6,x4,x5
++1:  cmp x3,#8
+@@ -269,44 +271,9 @@
+-    dup v0.16b,w4
+-    add x5,x0,x2
+-    ldr q1,[x5]
+-    cmeq v1.16b,v1.16b,v0.16b
+-    shrn v1.8b,v1.8h,#4
+-    fmov x6,d1
+-    cbnz x6,6f
+-    add x5,x5,#16
+-    sub x3,x3,#16
+-    cmp x3,#64
+-    b.lo 7f
+-1:  ldp q1,q2,[x5]
+-    ldp q3,q4,[x5,#32]
+-    cmeq v1.16b,v1.16b,v0.16b
+-    cmeq v2.16b,v2.16b,v0.16b
+-    cmeq v3.16b,v3.16b,v0.16b
+-    cmeq v4.16b,v4.16b,v0.16b
+-    orr v1.16b,v1.16b,v2.16b
+-    orr v3.16b,v3.16b,v4.16b
+-    orr v1.16b,v1.16b,v3.16b
+-    umaxv b1,v1.16b
+-    umov w6,v1.b[0]
+-    cbnz w6,8f
+-    add x5,x5,#64
+-    sub x3,x3,#64
+-    cmp x3,#64
+-    b.hs 1b
+-7:  cmp x3,#16
+-    b.lo 9f
+-8:  ldr q1,[x5]
+-    cmeq v1.16b,v1.16b,v0.16b
+-    // Each pair of equality bytes becomes two corresponding nibbles.
+-    shrn v1.8b,v1.8h,#4
+-    fmov x6,d1
+-    cbnz x6,6f
+-    add x5,x5,#16
+-    sub x3,x3,#16
+-    b 7b
+-6:  rbit x6,x6
+-    clz x6,x6
+-    add x5,x5,x6,lsr #2
+-    sub x0,x5,x0
+-    ret
+-9:  sub x2,x5,x0
++    ldr x7,[x0,x2]
++    eor x7,x7,x6
++    sub x8,x7,x5
++    bic x8,x8,x7
++    tst x8,#0x8080808080808080
++    b.ne 3f
++    add x2,x2,#8
++    sub x3,x3,#8
++    b 1b
+--- a/native/task/runtime.s
++++ b/native/task/runtime.s
+@@ -184,97 +183,0 @@
+-    # Probe the first vector before scheduling any longer scan. This
+-    # keeps a nearby delimiter on the short path even in long buffers.
+-    movdqu xmm1,[rdi+rax]
+-    pcmpeqb xmm1,xmm0
+-    pmovmskb edx,xmm1
+-    test edx,edx
+-    jnz 2f
+-    add rax,16
+-    sub rcx,16
+-    cmp rcx,64
+-    jb .Lfindbyte_scan_tail
+-    # A large buffer can still contain many short records. Search a
+-    # prefix before paying for feature detection on a long miss.
+-    xor r9d,r9d
+-    cmp rcx,131072
+-    jb 7f
+-    lea r9,[rcx-1024]
+-    mov ecx,1024
+-7:  movdqu xmm1,[rdi+rax]
+-    movdqu xmm2,[rdi+rax+16]
+-    movdqu xmm3,[rdi+rax+32]
+-    movdqu xmm4,[rdi+rax+48]
+-    pcmpeqb xmm1,xmm0
+-    pcmpeqb xmm2,xmm0
+-    pcmpeqb xmm3,xmm0
+-    pcmpeqb xmm4,xmm0
+-    por xmm1,xmm2
+-    por xmm3,xmm4
+-    por xmm1,xmm3
+-    pmovmskb edx,xmm1
+-    test edx,edx
+-    jnz 1f
+-    add rax,64
+-    sub rcx,64
+-    cmp rcx,64
+-    jae 7b
+-
+-    # Continue from the end of the short prefix if a long suffix remains.
+-    test r9,r9
+-    jz .Lfindbyte_scan_tail
+-    mov rcx,r9
+-    xor r9d,r9d
+-    # Require leaf 7, AVX and OSXSAVE before examining XCR0. The OS
+-    # must preserve both vector halves, and leaf 7 must advertise AVX2.
+-    push rbx
+-    mov r11,rax
+-    mov r10,rcx
+-    xor eax,eax
+-    cpuid
+-    cmp eax,7
+-    jb .Lfindbyte_restore
+-    mov eax,1
+-    cpuid
+-    and ecx,0x18000000
+-    cmp ecx,0x18000000
+-    jne .Lfindbyte_restore
+-    xor ecx,ecx
+-    xgetbv
+-    and eax,6
+-    cmp eax,6
+-    jne .Lfindbyte_restore
+-    mov eax,7
+-    xor ecx,ecx
+-    cpuid
+-    test ebx,32
+-    jz .Lfindbyte_restore
+-    mov rcx,r10
+-    mov rax,r11
+-    pop rbx
+-    # The first kilobyte is already known to contain no match.
+-    # Round down within it so every pair of loads shares a cache line.
+-    lea edx,[rdi+rax]
+-    and edx,63
+-    sub rax,rdx
+-    add rcx,rdx
+-    vpbroadcastb ymm0,xmm0
+-.Lfindbyte_wide:
+-    vpcmpeqb ymm1,ymm0,[rdi+rax]
+-    vpcmpeqb ymm2,ymm0,[rdi+rax+32]
+-    vpcmpeqb ymm3,ymm0,[rdi+rax+64]
+-    vpcmpeqb ymm4,ymm0,[rdi+rax+96]
+-    vpor ymm1,ymm1,ymm2
+-    vpor ymm3,ymm3,ymm4
+-    vpor ymm1,ymm1,ymm3
+-    vpmovmskb edx,ymm1
+-    test edx,edx
+-    jnz .Lfindbyte_last
+-    add rax,128
+-    sub rcx,128
+-    cmp rcx,128
+-    jae .Lfindbyte_wide
+-.Lfindbyte_last:
+-    vzeroupper
+-.Lfindbyte_scan_tail:
+-    # A group mask only decides absence. Rescan the possible group in order.
+-    cmp rcx,16
+-    jb 3f
+@@ -304,5 +206,0 @@
+-.Lfindbyte_restore:
+-    mov rcx,r10
+-    mov rax,r11
+-    pop rbx
+-    jmp 7b

@@ -8,6 +8,7 @@ preamble:
 .ascii "(define-fun k_max ((x Int)(y Int)) Int (ite (> x y) x y))\n"
 .ascii "(define-fun quot ((x Int)(y Int)) Int (ite (= (< x 0) (< y 0)) (div (mag x) (mag y)) (- (div (mag x) (mag y)))))\n"
 .asciz "(define-fun k_rem ((x Int)(y Int)) Int (- x (* y (quot x y))))\n"
+preamble_end:
 str sopen, "("
 str shut, ")"
 str close2, "))"
@@ -208,6 +209,8 @@ solve:
     mov esi,2
     syscall
 1:
+    cmp qword ptr [session_solver],0
+    jne session_solve
     mov eax,59
     mov edi,offset solverfile
     mov esi,offset solver_args
@@ -257,7 +260,7 @@ verify:
     jz .Lreport
     mov rax,[r13+32]
     mov [script_end],rax
-    smt test_model
+    write_smt test_model
     call solve
     mov rdi,r12
     cmp qword ptr [json_mode],0

@@ -753,4 +753,333 @@ end Examples
 #print axioms path_route
 #print axioms law013_result
 
+/-- A cache slot belongs to the ordinal of a pending name. Overflow
+    entries do not wrap around. A zero tag requires ordinary lookup. -/
+def cachedTags (cap base : Nat) (searchable : Bool) (tags : Bytes) : Bytes :=
+  (tags.take (cap - base)).map (fun t => if searchable then t else 0)
+
+def readTag (cache : Bytes) (offset : Nat) : Byte :=
+  cache[offset]?.getD 0
+
+theorem tag_lookup (cap base i : Nat) (ok : Bool) (tags : Bytes) :
+    readTag (cachedTags cap base ok tags) i =
+    if base + i < cap ∧ ok then readTag tags i else 0 := by
+  by_cases fits : i < cap - base
+  · have h : base + i < cap := by omega
+    cases ok <;> simp [readTag, cachedTags, fits, h] <;>
+      cases tags[i]? <;> rfl
+  · have h : ¬ base + i < cap := by omega
+    simp [readTag, cachedTags, List.getElem?_take, fits, h]
+
+theorem tag_preserve (before afterTags : Bytes) (i : Nat) (h : i < before.length) :
+    readTag (before ++ afterTags) i = readTag before i := by
+  simp [readTag, List.getElem?_append_left h]
+
+theorem tag_push (before tags : Bytes) (cap i : Nat) (ok : Bool) :
+    readTag (before ++ cachedTags cap before.length ok tags) (before.length + i) =
+      if before.length + i < cap ∧ ok then readTag tags i else 0 := by
+  have h : before.length ≤ before.length + i := by omega
+  rw [← tag_lookup]
+  simp [readTag, List.getElem?_append_right h]
+
+/-- When popped in reverse order, each name retains its original index,
+    including duplicate components and entries past the cache bound. -/
+theorem tag_pop (tags : Bytes) (cap base i : Nat) (ok : Bool) (h : i < tags.length) :
+    readTag (cachedTags cap base ok tags) (tags.length - 1 - i) =
+    if base + (tags.length - 1 - i) < cap ∧ ok then tags.reverse[i]'(by simpa) else 0 := by
+  rw [tag_lookup]
+  have fits : tags.length - 1 - i < tags.length := by omega
+  simp [readTag, List.getElem_reverse, List.getElem?_eq_getElem fits]
+
+def typeCode : Kind → Nat
+  | .file _ => 32768
+  | .directory _ => 16384
+  | .link => 40960
+  | .failure => 0
+
+abbrev TypeQuery := Cursor → Nat → Bool
+
+def visitResult (g : Graph) (p : Policy) (q : TypeQuery) (s : Cursor) :=
+  (fault p s, allow p (fun c k => q c (typeCode k)) s, next g p s)
+
+/-- A shortcut can only observe the name, depth and type. Size and
+    followed-link queries use the full classification. -/
+def shortcut (g : Graph) (p : Policy) (q : TypeQuery) (s : Cursor)
+    (size : Bool) (tag : Byte) : Bool × Bool × List Cursor :=
+  if s.path.length > 4095 then (true, false, [])
+  else if !p.follow && !size && (tag == 8 || tag == 10) then
+    (false, decide (p.minimum ≤ s.chain.length) && q s (tag.toNat * 4096), [])
+  else visitResult g p q s
+
+def Coherent (s : Cursor) (tag : Byte) : Prop :=
+  (tag = 8 → (∃ k, s.edge.direct = .file k) ∧ s.path.getLast? ≠ some 47) ∧
+  (tag = 10 → s.edge.direct = .link)
+
+theorem shortcut_agrees (g : Graph) (p : Policy) (q : TypeQuery) (s : Cursor)
+    (size : Bool) (tag : Byte) (valid : Coherent s tag) :
+    shortcut g p q s size tag = visitResult g p q s := by
+  by_cases long : s.path.length > 4095
+  · simp [shortcut, long, visitResult, fault, allow, next, classify]
+  unfold shortcut
+  rw [ite_eq_right long]
+  split
+  · rename_i guard
+    simp only [Bool.and_eq_true, Bool.not_eq_true', Bool.or_eq_true, beq_iff_eq] at guard
+    obtain ⟨⟨physical,_⟩,file | link⟩ := guard
+    · obtain ⟨⟨k,kind⟩,last⟩ := valid.1 file
+      have classified : classify p s = .file k := by
+        simp [classify, long, inspect, physical, kind]
+        exact fun _ => last
+      rw [file]
+      simp [visitResult, allow, next, fault, classified, typeCode]
+    · have classified : classify p s = .link := by
+        simp [classify, long, inspect, physical, valid.2 link]
+      rw [link]
+      simp [visitResult, allow, next, fault, classified, typeCode]
+  · rfl
+
+theorem no_hint (s : Cursor) : Coherent s 0 := by simp [Coherent]
+
+theorem cached_visit (g : Graph) (p : Policy) (q : TypeQuery) (s : Cursor)
+    (size ok : Bool) (tags : Bytes) (cap base i : Nat)
+    (valid : base + i < cap → ok → Coherent s (readTag tags i)) :
+    shortcut g p q s size (readTag (cachedTags cap base ok tags) i) = visitResult g p q s := by
+  apply shortcut_agrees
+  rw [tag_lookup]
+  split
+  · rename_i guard
+    exact valid guard.1 guard.2
+  · exact no_hint _
+
+/-- A run of leading stars and a literal tail matches exactly when some
+    prefix, possibly empty, leaves the tail as the whole remainder. -/
+def matchTail (pattern subject : Bytes) : Bool :=
+  decide (pattern.length ≤ subject.length) && subject.drop (subject.length - pattern.length) == pattern
+
+theorem match_tail_iff (pattern subject : Bytes) :
+    matchTail pattern subject = true ↔ ∃ front, subject = front ++ pattern := by
+  simp only [matchTail, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
+  constructor
+  · rintro ⟨_,h⟩
+    exact ⟨subject.take (subject.length - pattern.length), by
+      exact (List.take_append_drop (subject.length - pattern.length) subject).symm.trans
+        (congrArg (subject.take (subject.length - pattern.length) ++ ·) h)⟩
+  · rintro ⟨front,rfl⟩
+    simp
+
+/-- A cache hit may depend on the other active frames. Each observation
+    records the path, error flag and selection before descending. -/
+abbrev Hints := Cursor → List Cursor → Stack → Byte
+
+def observedVisit (p : Policy) (q : TypeQuery) (s : Cursor) :=
+  (s.path, fault p s, allow p (fun c k => q c (typeCode k)) s)
+
+def quickSteps (g : Graph) (p : Policy) (q : TypeQuery) (size : Bool) (hint : Hints) :
+    Nat → Stack → List (Bytes × Bool × Bool)
+  | 0, _ => []
+  | _+1, [] => []
+  | n+1, [] :: rest => quickSteps g p q size hint n rest
+  | n+1, (s :: siblings) :: rest =>
+    let (err, selected, pending) := shortcut g p q s size (hint s siblings rest)
+    let stack := if pending.isEmpty then siblings :: rest else pending :: siblings :: rest
+    (s.path,err,selected) :: quickSteps g p q size hint n stack
+
+theorem quick_steps (g : Graph) (p : Policy) (q : TypeQuery) (size : Bool) (hint : Hints)
+    (coherent : ∀ s siblings rest, Coherent s (hint s siblings rest))
+    (n : Nat) (stack : Stack) :
+    quickSteps g p q size hint n stack = (steps g p n stack).map (observedVisit p q) := by
+  induction n generalizing stack with
+  | zero => rfl
+  | succ n ih =>
+    match stack with
+    | [] => rfl
+    | [] :: rest => exact ih rest
+    | (s :: siblings) :: rest =>
+      rw [quickSteps, shortcut_agrees _ _ _ _ _ _ (coherent s siblings rest)]
+      simp only [visitResult, steps, List.map_cons, observedVisit, advance, ih]
+      rfl
+
+theorem quick_trace (g : Graph) (p : Policy) (q : TypeQuery) (size : Bool) (hint : Hints)
+    (coherent : ∀ s siblings rest, Coherent s (hint s siblings rest))
+    (roots : List Edge) :
+    quickSteps g p q size hint (potential g p [roots.map root]) [roots.map root] =
+      (trace g p roots).map (fun h => observedVisit p q h.2) := by
+  rw [quick_steps _ _ _ _ _ coherent]
+  change (dfs g p roots).map (observedVisit p q) = _
+  rw [law013_dfs, List.map_map]
+  rfl
+
+#print axioms tag_lookup
+#print axioms tag_preserve
+#print axioms tag_push
+#print axioms tag_pop
+#print axioms shortcut_agrees
+#print axioms no_hint
+#print axioms cached_visit
+#print axioms match_tail_iff
+#print axioms quick_steps
+#print axioms quick_trace
+
+/- The root entries are in getdents order. Each process takes a contiguous
+interval and pops that interval in reverse, retaining the inherited chain.
+Use the number of processes that actually started, even on a short launch. -/
+def cut (size width i : Nat) := size*i/width
+
+def chunk {α : Type} (xs : List α) (width i : Nat) :=
+  (xs.take (cut xs.length width (i+1))).drop (cut xs.length width i)
+
+theorem cut_le (n w i j : Nat) (le : i ≤ j) : cut n w i ≤ cut n w j :=
+  Nat.div_le_div_right (Nat.mul_le_mul_left _ le)
+
+theorem last_cut (n w : Nat) (pos : 0 < w) : cut n w w = n := Nat.mul_div_cancel n pos
+
+theorem join_cut {α : Type} (xs : List α) (w i : Nat) :
+    xs.take (cut xs.length w i) ++ chunk xs w i = xs.take (cut xs.length w (i+1)) := by
+  have le := cut_le xs.length w i (i+1) (Nat.le_succ i)
+  have eq := List.take_append_drop (cut xs.length w i) (xs.take (cut xs.length w (i+1)))
+  rw [List.take_take, Nat.min_eq_left le] at eq
+  exact eq
+
+theorem chunk_bytes (names : List Bytes) (w i : Nat)
+    (clean : ∀ name, name ∈ names → 0 ∉ name) :
+    drain (chunk names w i).length (pushAll (names.take (cut names.length w (i+1)))).reverse =
+      some ((chunk names w i).reverse, (pushAll (names.take (cut names.length w i))).reverse) := by
+  have valid : ∀ name, name ∈ chunk names w i → 0 ∉ name :=
+    fun n h => clean n (List.mem_of_mem_take (List.mem_of_mem_drop h))
+  have eq := law013_stack _ (pushAll (names.take (cut names.length w i))) valid
+  rw [← join_cut names w i]
+  unfold pushAll at *
+  rw [List.flatMap_append]
+  exact eq
+
+def workerTrace (g : Graph) (p : Policy) (row : List Cursor) :=
+  steps g p (potential g p [row]) [row]
+
+theorem worker_finishes (g : Graph) (p : Policy) (row : List Cursor) :
+    workerTrace g p row = row.flatMap (subtree g p) := by
+  rw [workerTrace, law013_termination _ _ _ _ (Nat.le_refl _)]
+  simp [contents]
+
+def joined (g : Graph) (p : Policy) (xs : List Cursor) (w : Nat) : Nat → List Cursor
+  | 0 => []
+  | i+1 => workerTrace g p (chunk xs w i).reverse ++ joined g p xs w i
+
+theorem joined_prefix (g : Graph) (p : Policy) (xs : List Cursor) (w i : Nat) :
+    joined g p xs w i = workerTrace g p (xs.take (cut xs.length w i)).reverse := by
+  induction i with
+  | zero => simp [joined, cut, worker_finishes]
+  | succ i ih =>
+    rw [joined, ih, ← join_cut xs w i, List.reverse_append]
+    simp only [worker_finishes, List.flatMap_append]
+
+theorem law013_group (g : Graph) (p : Policy) (xs : List Cursor) (w : Nat) (pos : 0 < w) :
+    joined g p xs w w = workerTrace g p xs.reverse := by
+  rw [joined_prefix, last_cut _ _ pos, List.take_length]
+
+def projectPaths (p : Policy) (q : Query) (visits : List Cursor) :=
+  (visits.filter (allow p q)).map Cursor.path
+
+theorem group_multiplicity (g : Graph) (p : Policy) (xs : List Cursor) (w : Nat) (pos : 0 < w)
+    (q : Query) (observed : List Bytes) (path : Bytes)
+    (delivery : observed.Perm (projectPaths p q (joined g p xs w w))) :
+    observed.count path = (projectPaths p q (workerTrace g p xs.reverse)).count path := by
+  rw [law013_group _ _ _ _ pos] at delivery
+  exact delivery.count_eq path
+
+#print axioms cut_le
+#print axioms last_cut
+#print axioms join_cut
+#print axioms chunk_bytes
+#print axioms worker_finishes
+#print axioms joined_prefix
+#print axioms law013_group
+#print axioms group_multiplicity
+
+
+/- Splitting a narrow root emits a prefix of visits and saves whole
+   subtrees for later. A failed size probe commits no descendant.
+   The queue retains the entire cursor, including its ancestor chain. -/
+inductive Stage (g : Graph) (p : Policy) : List Cursor → List Cursor → List Cursor → Prop where
+  | done : Stage g p [] [] []
+  | visit (s : Cursor) (rest seen jobs : List Cursor)
+      (tail : Stage g p (next g p s ++ rest) seen jobs) :
+      Stage g p (s :: rest) (s :: seen) jobs
+  | defer (s : Cursor) (rest seen jobs : List Cursor)
+      (tail : Stage g p rest seen jobs) :
+      Stage g p (s :: rest) seen (s :: jobs)
+
+theorem stage_visit_decreases (g : Graph) (p : Policy) (s : Cursor) (rest : List Cursor) :
+    volume g p (next g p s ++ rest) < volume g p (s :: rest) := by
+  rw [volume_split]
+  simp only [volume, List.flatMap_append, List.length_append]
+  omega
+
+theorem stage_defer_decreases (g : Graph) (p : Policy) (s : Cursor) (rest : List Cursor) :
+    volume g p rest < volume g p (s :: rest) := by
+  rw [volume_split]
+  omega
+
+theorem stage_exact (g : Graph) (p : Policy) (xs seen jobs : List Cursor)
+    (h : Stage g p xs seen jobs) :
+    (seen ++ jobs.flatMap (subtree g p)).Perm (xs.flatMap (subtree g p)) := by
+  induction h with
+  | done => exact .nil
+  | visit s rest seen jobs _ ih =>
+    rw [List.flatMap_append] at ih
+    rw [List.cons_append, List.flatMap_cons, subtree_split, List.cons_append]
+    exact ih.cons _
+  | defer s rest seen jobs _ ih =>
+    rw [List.flatMap_cons, List.flatMap_cons, ← List.append_assoc]
+    apply List.Perm.trans ((List.perm_append_comm).append_right _)
+    rw [List.append_assoc]
+    exact ih.append_left _
+
+/- A saved interval is consumed in ascending order. Joining the
+   intervals by index is one reference ordering for the output. -/
+def resumed (g : Graph) (p : Policy) (xs : List Cursor) (w : Nat) : Nat → List Cursor
+  | 0 => []
+  | i+1 => resumed g p xs w i ++ workerTrace g p (chunk xs w i)
+
+theorem resumed_prefix (g : Graph) (p : Policy) (xs : List Cursor) (w i : Nat) :
+    resumed g p xs w i = (xs.take (cut xs.length w i)).flatMap (subtree g p) := by
+  induction i with
+  | zero => simp [resumed, cut]
+  | succ i ih =>
+    rw [resumed, ih, worker_finishes, ← List.flatMap_append, join_cut]
+
+theorem resumed_all (g : Graph) (p : Policy) (xs : List Cursor) (w : Nat) (pos : 0 < w) :
+    resumed g p xs w w = xs.flatMap (subtree g p) := by
+  rw [resumed_prefix, last_cut _ _ pos, List.take_length]
+
+theorem staged_multiplicity (g : Graph) (p : Policy) (xs seen jobs : List Cursor)
+    (h : Stage g p xs seen jobs) (w : Nat) (pos : 0 < w) (q : Query)
+    (observed : List Bytes) (path : Bytes)
+    (delivery : observed.Perm (projectPaths p q (seen ++ resumed g p jobs w w))) :
+    observed.count path = (projectPaths p q (workerTrace g p xs)).count path := by
+  rw [resumed_all _ _ _ _ pos] at delivery
+  rw [worker_finishes]
+  have eq := stage_exact g p xs seen jobs h
+  exact (delivery.trans ((eq.filter (allow p q)).map Cursor.path)).count_eq path
+
+/- A pending name reserves one possible job. An accepted packet
+   contains at most one name per 20 bytes of validated records. -/
+theorem reserve_packet (live saved size records : Nat)
+    (fits : size / 20 + live + saved ≤ 512) (valid : records * 20 ≤ size) :
+    live + records + saved ≤ 512 := by omega
+
+theorem save_path (live saved pos n : Nat)
+    (pending : live + 1 + saved ≤ 512) (packed : pos ≤ saved * 4095) (valid : n ≤ 4095) :
+    saved < 512 ∧ pos + n ≤ (saved + 1) * 4095 ∧ pos + n ≤ 2097152 ∧
+    live + (saved + 1) ≤ 512 := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> omega
+
+#print axioms stage_visit_decreases
+#print axioms stage_defer_decreases
+#print axioms stage_exact
+#print axioms resumed_prefix
+#print axioms resumed_all
+#print axioms staged_multiplicity
+#print axioms reserve_packet
+#print axioms save_path
+
 end Traversal

@@ -1,0 +1,584 @@
+--- a/src/assumptions.s
++++ b/src/assumptions.s
+@@ -181 +181 @@
+-    mov rbx,[rbx+F_NEXT]
++    add rbx,F_SIZE
+--- a/src/bindings.s
++++ b/src/bindings.s
+@@ -1,150 +0,0 @@
+-# A crit-bit tree per namespace. A leaf is an aligned descriptor.
+-# An odd link points one byte past a branch header. All links point
+-# inside the compiler's static low-address tables, never into source.
+-# Each declaration owns at most one branch and one reversible splice.
+-.equ IDX_SPLIT,0
+-.equ IDX_ZERO,4
+-.equ IDX_ONE,8
+-.equ IDX_SLOT,12
+-.equ IDX_OLD,16
+-.equ IDX_NEW,20
+-.equ IDX_SIZE,24
+-
+-# Reserve the splice before parsing a function, publish it only after
+-# checking the body. Scope-local entries can publish immediately.
+-.macro prepare_name root,record,field
+-    push rsi
+-    push rdx
+-    push rcx
+-    push r10
+-    push r11
+-    mov esi,offset \root
+-    mov r8,\record
+-    lea r11,[r8+\field]
+-    call name_prepare
+-    pop r11
+-    pop r10
+-    pop rcx
+-    pop rdx
+-    pop rsi
+-.endm
+-.macro splice_name record,field,which
+-    mov r8d,[\record+\field+IDX_SLOT]
+-    mov edx,[\record+\field+\which]
+-    mov [r8],edx
+-.endm
+-
+-.text
+-# r9 holds the query. Its trailing zero is implicit, even when a
+-# compressed path skips beyond the end of a shorter, absent key.
+-name_length:
+-    xor edx,edx
+-1:  cmp byte ptr [r9+rdx],0
+-    je 2f
+-    inc edx
+-    cmp edx,1026                  # 1024 identifier bytes plus v_
+-    jbe 1b
+-    jmp large
+-2:  ret
+-
+-# Stop before the first split at or above r10d, returning both the
+-# containing slot in rsi and its link in r8. Bits run high to low in
+-# each byte. Splits increase strictly, at most 8208 tests per path.
+-name_walk:
+-    mov r8d,[rsi]
+-    test r8b,1
+-    jz 1f
+-    mov ecx,[r8-1+IDX_SPLIT]
+-    cmp ecx,r10d
+-    jae 1f
+-    mov eax,ecx
+-    shr eax,3
+-    lea rsi,[r8-1+IDX_ZERO]
+-    cmp eax,edx
+-    jae name_walk
+-    movzx eax,byte ptr [r9+rax]
+-    and ecx,7
+-    xor ecx,7
+-    bt eax,ecx
+-    jnc name_walk
+-    add rsi,IDX_ONE-IDX_ZERO
+-    jmp name_walk
+-1:  ret
+-
+-# A compressed path can end at a nonmatching leaf. Always compare
+-# complete, terminated names. Keep the input in r9 for prelude lookup.
+-name_find:
+-    mov r9,rdi
+-    mov r8d,[rsi]
+-    test r8b,1
+-    jz .Lname_leaf
+-    push rdx
+-    push rcx
+-    push r10
+-    call name_length
+-    mov r10d,-1
+-    call name_walk
+-    pop r10
+-    pop rcx
+-    pop rdx
+-.Lname_leaf:
+-    xor eax,eax
+-    test r8d,r8d
+-    jz 1f
+-    mov rsi,[r8]
+-    call streq
+-    mov eax,0
+-    cmove rax,r8
+-1:  ret
+-
+-# At capacity, keep duplicate diagnostics ahead of the storage error.
+-# No new descriptor or branch can be written on this path.
+-name_full:
+-    call name_find
+-    test rax,rax
+-    jnz shadow
+-    jmp large
+-
+-# rdi = name, rsi = root slot, r8 = new descriptor, r11 = header.
+-# The first differing bit separates the new leaf from an entire old
+-# subtree. Rerun just the common path to locate the single link to edit.
+-name_prepare:
+-    save
+-    mov r9,rdi
+-    mov rbx,r8
+-    mov rbp,rsi
+-    cmp dword ptr [rsi],0
+-    jne .Lname_branch
+-    mov [r11+IDX_NEW],ebx
+-    xor r8d,r8d
+-    jmp .Lname_slot
+-.Lname_branch:
+-    call name_length
+-    mov r10d,-1
+-    call name_walk
+-    mov rsi,[r8]
+-    call streq
+-    je shadow
+-    xor al,[rsi]
+-    movzx eax,al
+-    bsr ecx,eax
+-    movzx r12d,byte ptr [rdi]
+-    shr r12d,cl
+-    and r12d,1
+-    xor ecx,7
+-    sub rdi,r9
+-    lea r10d,[rcx+rdi*8]
+-    mov [r11+IDX_SPLIT],r10d
+-    mov rsi,rbp
+-    call name_walk
+-    mov [r11+IDX_ZERO+r12*4],ebx
+-    xor r12d,1
+-    mov [r11+IDX_ZERO+r12*4],r8d
+-    lea eax,[r11+1]
+-    mov [r11+IDX_NEW],eax
+-.Lname_slot:
+-    mov [r11+IDX_SLOT],esi
+-    mov [r11+IDX_OLD],r8d
+-    mov rax,rbx
+-    done
+-
+@@ -159,2 +9 @@
+-.equ B_INDEX,64
+-.equ B_SIZE,B_INDEX+IDX_SIZE
++.equ B_SIZE,64
+@@ -162 +10,0 @@
+-b_root: .quad 0
+@@ -167,2 +15,13 @@
+-    mov esi,offset b_root
+-    jmp name_find
++    mov r8,[bind_end]
++    mov r9,rdi
++1:  cmp r8,offset bindings
++    jbe 2f
++    sub r8,B_SIZE
++    mov rdi,r9
++    mov rsi,[r8]
++    call streq
++    jne 1b
++    mov rax,r8
++    ret
++2:  xor eax,eax
++    ret
+@@ -170,0 +30,5 @@
++    push rsi
++    call find_binding
++    pop rsi
++    test rax,rax
++    jnz shadow
+@@ -173,6 +37 @@
+-    jb 1f
+-    mov esi,offset b_root
+-    jmp name_full
+-1:
+-    prepare_name b_root,rax,B_INDEX
+-    splice_name rax,B_INDEX,IDX_NEW
++    jae large
+@@ -200 +58,0 @@
+-    splice_name rax,B_INDEX,IDX_OLD
+--- a/src/function.s
++++ b/src/function.s
+@@ -13,14 +13,11 @@
+-.equ F_NARROW,88
+-.equ F_FACTS,96
+-.equ F_NAMES,104
+-.equ F_AXIOM,112
+-.equ F_DIRECT,120
+-.equ F_CLOSURE,128
+-.equ F_NAT,136
+-.equ F_LEFT,144
+-.equ F_RIGHT,152
+-.equ F_NEXT,160
+-.equ F_INDEX,168
+-.equ F_TYPES,F_INDEX+IDX_SIZE
+-.equ F_BOUND,F_TYPES+32*8
+-.equ F_MAX,32768
++.equ F_TYPES,88
++.equ F_NARROW,344
++.equ F_FACTS,352
++.equ F_NAMES,360
++.equ F_AXIOM,368
++.equ F_DIRECT,376
++.equ F_CLOSURE,384
++.equ F_NAT,392
++.equ F_LEFT,400
++.equ F_RIGHT,408
++.equ F_SIZE,416
+@@ -28,5 +25 @@
+-f_root: .quad 0
+-f_count: .quad 0
+-# Reserve room for every possible signature. Pack only live types
+-# into the committed prefix so short functions touch fewer pages.
+-funcs: .skip F_BOUND*F_MAX
++funcs: .skip F_SIZE*2048
+@@ -73,8 +65,0 @@
+-# Caller has checked f_count < F_MAX. Every record consumes at most
+-# F_BOUND bytes and contains all fields written during elaboration.
+-publish_function:
+-    mov [rbx+F_NEXT],rax
+-    splice_name rbx,F_INDEX,IDX_NEW
+-    mov [current],rax
+-    inc qword ptr [f_count]
+-    ret
+@@ -82,2 +67,14 @@
+-    mov esi,offset f_root
+-    jmp name_find
++    mov r8,offset funcs
++    mov r9,rdi
++1:  cmp r8,[current]
++    jae 2f
++    mov rdi,r9
++    mov rsi,[r8]
++    call streq
++    je 3f
++    add r8,F_SIZE
++    jmp 1b
++2:  xor eax,eax
++    ret
++3:  mov rax,r8
++    ret
+@@ -417 +414 @@
+-    cmp qword ptr [f_count],F_MAX
++    cmp rbx,offset funcs+2048*F_SIZE
+@@ -455 +452,3 @@
+-    prepare_name f_root,rbx,F_INDEX
++    call find_function
++    test rax,rax
++    jnz shadow
+@@ -674,3 +673 @@
+-    mov rcx,[rbx+F_COUNT]
+-    lea rax,[rbx+F_TYPES+rcx*8]
+-    call publish_function
++    add qword ptr [current],F_SIZE
+--- a/src/lex.s
++++ b/src/lex.s
+@@ -36,0 +37 @@
++keywords: .asciz "fn","law","never","def","raw","req","ens","let","prove","if","else","true","false","asm","bytes","fold","in","inv","len","keep","watch","both","enum","match",""
+@@ -190,0 +192,21 @@
++    mov r10d,FN
++    mov r11d,offset keywords
++3:  mov rdi,[lexeme]
++    add rdi,2
++    mov rsi,r11
++    call streq
++    je 5f
++4:  inc r11
++    cmp byte ptr [r11-1],0
++    jne 4b
++    inc r10d
++    cmp byte ptr [r11],0
++    jne 3b
++    mov eax,ID
++    jmp .Lsave
++5:  mov eax,r10d
++.Lsave:
++    cmp eax,ID
++    jne 1f
++    cmp qword ptr [task_mode],0
++    je 1f
+@@ -192,6 +214 @@
+-    cmp eax,MATCH
+-    jbe .Lsave
+-    cmp qword ptr [task_mode],0
+-    jne .Lsave
+-    mov eax,ID
+-.Lsave:
++1:
+--- a/src/naturals.s
++++ b/src/naturals.s
+@@ -407 +407 @@
+-    cmp qword ptr [f_count],F_MAX
++    cmp rbx,offset funcs+2048*F_SIZE
+@@ -445 +445,3 @@
+-    prepare_name f_root,rbx,F_INDEX
++    call find_function
++    test rax,rax
++    jnz shadow
+@@ -485,3 +487 @@
+-    # Proof descriptors include the sort and both recursion fields.
+-    lea rax,[rbx+F_STOP+8]
+-    call publish_function
++    add qword ptr [current],F_SIZE
+--- a/src/task.s
++++ b/src/task.s
+@@ -123,2 +123 @@
+-.equ T_INDEX,88
+-.equ T_SIZE,T_INDEX+IDX_SIZE
++.equ T_SIZE,88
+@@ -128,166 +127,11 @@
+-# Dispatch by the first source byte. Each group ends with a zero tag.
+-# Spelling and token stay together, so declaration order is immaterial.
+-.macro keyword token,spelling
+-    .byte \token-ID,.Lend\@-.Lword\@
+-.Lword\@: .asciz "\spelling"
+-.Lend\@:
+-.endm
+-.balign 2
+-keywords:
+-    .irp c,a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,w,x,y,z
+-        .short .Lkeys_\c-keywords
+-    .endr
+-.Lkeys_a:
+-    keyword T_ARG,arg
+-    keyword T_ARGC,argc
+-    keyword ASM,asm
+-    .byte 0
+-.Lkeys_b:
+-    keyword T_BEARER,bearer
+-    keyword T_BIT,bit
+-    keyword T_BITCAST_I64,bitcast_i64
+-    keyword T_BITCAST_U64,bitcast_u64
+-    keyword T_BNOT,bnot
+-    keyword T_BOR,bor
+-    keyword BOTH,both
+-    keyword T_BUF,buf
+-    keyword T_BXOR,bxor
+-    keyword T_BYTE,byte
+-    keyword BYTES,bytes
+-    .byte 0
+-.Lkeys_c:
+-    keyword T_CHILDDIR,childdir
+-    keyword T_CLOSE,close
+-    keyword T_CMPBYTES,cmpbytes
+-    keyword T_COPYBYTES,copybytes
+-    keyword T_COUNT32,count32
+-    keyword T_COUNTBYTE,countbyte
+-    .byte 0
+-.Lkeys_d:
+-    keyword DEF,def
+-    keyword T_DIR,dir
+-    keyword T_DIRMETA,dirmeta
+-    .byte 0
+-.Lkeys_e:
+-    keyword ELSE,else
+-    keyword ENS,ens
+-    keyword T_ENTRIES,entries
+-    keyword ENUM,enum
+-    keyword T_ERRNO,errno
+-    .byte 0
+-.Lkeys_f:
+-    keyword T_F32,f32
+-    keyword T_F64,f64
+-    keyword T_FAIL,fail
+-    keyword FALSE,false
+-    keyword T_FINDBYTE,findbyte
+-    keyword T_FINDBYTES,findbytes
+-    keyword FN,fn
+-    keyword FOLD,fold
+-    keyword T_RAW32,from_bits32
+-    keyword T_RAW64,from_bits64
+-    .byte 0
+-.Lkeys_g:
+-    keyword T_GET32,get32
+-    .byte 0
+-.Lkeys_h:
+-    .byte 0
+-.Lkeys_i:
+-    keyword T_I64,i64
+-    keyword IF,if
+-    keyword K_IN,in
+-    keyword INV,inv
+-    keyword T_IS,is
+-    keyword T_FINITE,isfinite
+-    keyword T_NAN,isnan
+-    .byte 0
+-.Lkeys_j:
+-    .byte 0
+-.Lkeys_k:
+-    keyword KEEP,keep
+-    .byte 0
+-.Lkeys_l:
+-    keyword LAW,law
+-    keyword LEN_FN,len
+-    keyword LET,let
+-    keyword T_LOAD32,load32
+-    keyword T_LOAD64,load64
+-    .byte 0
+-.Lkeys_m:
+-    keyword T_MAP32,map32
+-    keyword MATCH,match
+-    keyword T_META,meta
+-    .byte 0
+-.Lkeys_n:
+-    keyword T_NET,net
+-    keyword NEVER,never
+-    keyword T_NUMBER,number
+-    .byte 0
+-.Lkeys_o:
+-    keyword T_OFFER,offer
+-    keyword T_OPEN,open
+-    keyword T_ORDERED,ordered
+-    .byte 0
+-.Lkeys_p:
+-    keyword T_PARSE64,parse64
+-    keyword T_PARSE64S,parse64s
+-    keyword T_POLL,poll
+-    keyword T_POOL,pool
+-    keyword T_PROC,proc
+-    keyword PROVE,prove
+-    keyword T_PUT,put
+-    keyword T_PUT32,put32
+-    keyword T_PUT32S,put32s
+-    keyword T_PUTNUM,putnum
+-    .byte 0
+-.Lkeys_q:
+-    .byte 0
+-.Lkeys_r:
+-    keyword T_RADIX64,radix64
+-    keyword RAW,raw
+-    keyword T_READ,read
+-    keyword REQ,req
+-    keyword T_RESET32,reset32
+-    keyword T_RETURN,return
+-    keyword T_RFINDBYTE,rfindbyte
+-    .byte 0
+-.Lkeys_s:
+-    keyword T_SAY,say
+-    keyword T_SECRET,secret
+-    keyword T_SHL,shl
+-    keyword T_SHR,shr
+-    keyword T_SQRT,sqrt
+-    keyword T_STORE32,store32
+-    keyword T_STORE64,store64
+-    keyword T_SUM64,sum64
+-    .byte 0
+-.Lkeys_t:
+-    keyword T_TARGET,target
+-    keyword T_BITS,to_bits
+-    keyword TRUE,true
+-    keyword T_TRY,try
+-    .byte 0
+-.Lkeys_u:
+-    keyword T_U64,u64
+-    keyword T_USHR,ushr
+-    .byte 0
+-.Lkeys_v:
+-    keyword T_VAR,var
+-    .byte 0
+-.Lkeys_w:
+-    keyword T_WARN,warn
+-    keyword WATCH,watch
+-    keyword T_WHILE,while
+-    keyword T_WORDS,words
+-    keyword T_WORKERS,workers
+-    keyword T_WRAP_ADD,wrap_add
+-    keyword T_WRAP_MUL,wrap_mul
+-    keyword T_WRAP_SUB,wrap_sub
+-    keyword T_WRAP_SUM64,wrap_sum64
+-    keyword T_WRITE,write
+-    .byte 0
+-.Lkeys_x:
+-.Lkeys_y:
+-.Lkeys_z:
+-    .byte 0
+-.purgem keyword
++task_words:
++    .asciz "buf","words","var","proc","while","return","argc","arg","open","read"
++    .asciz "write","close","number","byte","is","dir","entries","meta","target"
++    .asciz "say","fail","warn","try","errno","bit","put","net","secret","bearer"
++    .asciz "copybytes","findbyte","rfindbyte","countbyte","findbytes","dirmeta","childdir"
++    .asciz "shl","shr","ushr","i64","u64","bor","bxor","bnot"
++    .asciz "wrap_add","wrap_sub","wrap_mul","load64","store64"
++    .asciz "f32","f64","from_bits32","from_bits64","to_bits","isfinite","isnan","sqrt","putnum","workers","ordered","pool","offer","poll"
++    .asciz "cmpbytes","sum64","wrap_sum64"
++    .asciz "get32","count32","put32","reset32","map32"
++    .asciz "parse64","bitcast_i64","bitcast_u64","parse64s","load32","store32","put32s","radix64",""
+@@ -301 +144,0 @@
+-t_root: .quad 0
+@@ -305,2 +147,0 @@
+-# Preserve the lexer cursor in r8. The layout parser also queries
+-# this table explicitly before admitting a name as a record type.
+@@ -308,11 +149,11 @@
+-    mov r10,[lexeme]
+-    add r10,2
+-    movzx eax,byte ptr [r10]
+-    sub eax,97
+-    cmp eax,25
+-    ja .Lidentifier
+-    cmp byte ptr [r10+1],0
+-    je .Lidentifier
+-    movzx r11d,word ptr [keywords+rax*2]
+-    add r11,offset keywords
+-.Lkeyword_next:
++    mov r10d,T_BUF
++    mov r11d,offset task_words
++1:  mov rdi,[lexeme]
++    add rdi,2
++    mov rsi,r11
++    call streq
++    je 3f
++2:  inc r11
++    cmp byte ptr [r11-1],0
++    jne 2b
++    inc r10d
+@@ -320,11 +161,2 @@
+-    je .Lidentifier
+-    lea rdi,[r10+1]
+-    lea rsi,[r11+3]
+-    call streq
+-    je .Lkeyword_hit
+-    movzx eax,byte ptr [r11+1]
+-    lea r11,[r11+rax+2]
+-    jmp .Lkeyword_next
+-.Lkeyword_hit:
+-    movzx eax,byte ptr [r11]
+-    add eax,ID
++    jne 1b
++    mov eax,ID
+@@ -332,2 +164 @@
+-.Lidentifier:
+-    mov eax,ID
++3:  mov eax,r10d
+@@ -368,2 +199,13 @@
+-    mov esi,offset t_root
+-    jmp name_find
++    mov r9,rdi
++    mov r8,[t_top]
++1:  cmp r8,offset t_symbols
++    je 2f
++    sub r8,T_SIZE
++    mov rdi,r9
++    mov rsi,[r8]
++    call streq
++    jne 1b
++    mov rax,r8
++    ret
++2:  xor eax,eax
++    ret
+@@ -370,0 +213,5 @@
++    push rsi
++    call t_find
++    pop rsi
++    test rax,rax
++    jnz shadow
+@@ -373,6 +220 @@
+-    jb 1f
+-    mov esi,offset t_root
+-    jmp name_full
+-1:
+-    prepare_name t_root,rax,T_INDEX
+-    splice_name rax,T_INDEX,IDX_NEW
++    jae large
+@@ -431 +272,0 @@
+-    splice_name rax,T_INDEX,IDX_OLD
+@@ -475 +316 @@
+-4:  mov rbx,[rbx+F_NEXT]
++4:  add rbx,F_SIZE

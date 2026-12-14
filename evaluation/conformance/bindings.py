@@ -41,6 +41,53 @@ def lifetimes(seed):
             runs = [number(fn(x), x) for x in (-bound-1, 0, bound+1)]
             yield paired(f"{name}/value-{index}", head + "v}", runs, head + "t}", "E17")
 
+    yield from loop_lifetimes(seed)
+
+
+def loop_lifetimes(seed):
+    # Exercise names used early on every back edge, sibling declarations
+    # with the same spelling and final reads inside the next initializer.
+    for index, raw in enumerate(literal(seed, "loop-lifetimes", 16)):
+        depth = 8 + index
+        values = literal(seed, f"chain/{index}", depth)
+        steps = "".join(f"let v{k+1}=v{k}+({value}); " for k, value in enumerate(values))
+        rounds = 2 + index % 4
+        name = f"v{depth}"
+        src = f"""task {{
+          proc total(n) {{
+            var sum=0;
+            var i=0;
+            while i<n {{
+              let carry={raw}+i;
+              var j=0;
+              while j<{rounds} {{
+                let v0=carry+j;
+                {steps}
+                if j%2==0 {{
+                  let out={name}+1;
+                  sum=sum+out;
+                }} else {{
+                  let out={name}-1;
+                  sum=sum+out;
+                }}
+                j=j+1;
+              }}
+              i=i+1;
+            }}
+            return sum;
+          }}
+          proc main() {{ number(1,total(argc()-1)); return 0; }}
+        }}
+"""
+        runs = []
+        for count in (0, 1, 5):
+            answer = sum(raw + i + j + sum(values) + (-1)**j
+                         for i in range(count) for j in range(rounds))
+            runs.append(Execution(("arg",)*count, stdout=str(answer)))
+        escaped = ("carry", "j", name, "out")[index % 4]
+        bad = src.replace("return sum;", f"return sum+{escaped};")
+        yield paired(f"loop-lifetime/{depth}/{escaped}", src, runs, bad, "E17", IO)
+
 
 def initialization(seed):
     n = abs(literal(seed, "init", 1)[0]) % 200 + 13

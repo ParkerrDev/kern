@@ -1,0 +1,467 @@
+# Optional task backend. The direct backend remains the reference.
+# All transformations run on compiler-owned instructions or typed shapes.
+.bss
+t_opt: .quad 0
+.text
+
+# Signed offsets into the private frame. AArch64 can reach all arguments
+# with scaled LDR and the first 32 locals with unscaled LDUR/STUR.
+t_opt_load:
+    cmp qword ptr [t_opt],0
+    je load_slot
+    cmp qword ptr [arm_target],0
+    je load_slot
+    cmp rax,-256
+    jl load_slot
+    test rax,rax
+    js 1f
+    shl eax,7
+    or eax,0xf94003a0
+    jmp imm32
+1:  mov edx,0xf84003a0
+    jmp .Lopt_frame
+t_opt_store:
+    cmp qword ptr [t_opt],0
+    je store_slot
+    cmp qword ptr [arm_target],0
+    je 1f
+    cmp rax,-256
+    jl store_slot
+    mov edx,0xf80003a0
+.Lopt_frame:
+    and eax,511
+    shl eax,12
+    or eax,edx
+    jmp imm32
+1:  movsx rdx,al
+    cmp rdx,rax
+    jne store_slot
+    shl eax,24
+    or eax,0x458948
+    jmp imm32
+
+# Every task error edge ends in an inverse conditional skip of exactly
+# eight bytes followed by a B to the same error handler. Relax it only
+# when the handler is in range of the original conditional instruction.
+t_opt_reject:
+    mov rdi,[code_end]
+    sub rdi,4
+    mov rax,[t_error]
+    sub rax,rdi
+    cmp rax,-1048576
+    jl t_long_reject
+    push rdx
+    mov edx,[rdi]
+    and edx,-16
+    cmp edx,0x54000040             # b.cond .+8
+    jne 1f
+    mov edx,[rdi]
+    and edx,15
+    cmp edx,14
+    jae 4f
+    xor edx,1
+    or edx,0x54000000
+    jmp 3f
+1:  mov edx,[rdi]
+    and edx,0x7effffe0
+    cmp edx,0x34000040             # cbz or cbnz .+8
+    jne 2f
+    mov edx,[rdi]
+    and edx,0xff00001f
+    xor edx,0x01000000
+3:  shl eax,3
+    and eax,0x00ffffe0
+5:  or eax,edx
+    mov [rdi],eax
+    pop rdx
+    ret
+2:  cmp rax,-32768
+    jl 4f
+    and edx,0x7e07ffe0
+    cmp edx,0x36000040             # tbz or tbnz .+8
+    jne 4f
+    mov edx,[rdi]
+    and edx,0xfff8001f
+    xor edx,0x01000000
+    shl eax,3
+    and eax,0x0007ffe0
+    jmp 5b
+4:  pop rdx
+    jmp t_long_reject
+
+# A signed sum a + byte cannot underflow. Any positive signed overflow
+# sets the high bit, so the unsigned capacity test at the same read must
+# reject it. A store could run an effectful RHS before its capacity test.
+# Never apply this rule to a store or to an intermediate calculation.
+t_opt_index_sum:
+    mov rdi,[code_end]
+    cmp qword ptr [arm_target],0
+    jne 1f
+    cmp word ptr [rdi-6],0x800f
+    jne 3f
+    movsxd rax,dword ptr [rdi-4]
+    add rax,rdi
+    cmp rax,[t_error]
+    jne 3f
+    sub qword ptr [code_end],6
+    ret
+1:  cmp dword ptr [rdi-8],0xab010000  # adds x0,x0,x1
+    jne 3f
+    mov eax,[rdi-4]
+    and eax,0xff00001f
+    cmp eax,0x54000006                # b.vs
+    jne 3f
+    sub qword ptr [code_end],4
+3:  ret
+
+# The previous typed atom was a sign-extended literal. Use exactly the
+# same signed 8-bit extension for compact x86 arithmetic and compares.
+t_opt_small:
+    mov [code_end],r15
+    shl eax,24
+    cmp r14d,4
+    ja 1f
+    or eax,0xf88348
+    call imm32
+    jmp .Lte_setcc
+1:  cmp dword ptr [r13],43
+    jne 2f
+    or eax,0xc08348
+    jmp .Lte_checked
+2:  cmp dword ptr [r13],45
+    jne 3f
+    or eax,0xe88348
+    jmp .Lte_checked
+3:  or eax,0xc06b48
+    jmp .Lte_checked
+
+# AArch64 can combine a right register read with the operation itself.
+# Match the complete push and one MOV from a live register bank. The left
+# expression has already completed, even on a checked or effectful path.
+.section .rodata
+.balign 4
+opt_arm_words: .long 0xaa000000,0xca000000,0,0x8b000000,0xcb000000,0x9b007c00
+.text
+t_opt_word:
+    lea rdx,[r14+8]
+    cmp rdx,[code_end]
+    jne 5f
+    cmp dword ptr [r14],0xf81f8f80
+    jne 5f
+    mov ecx,[r14+4]
+    and ecx,0xffe0ffff
+    cmp ecx,0xaa0003e0
+    jne 5f
+    movzx ecx,byte ptr [r14+6]
+    sub ecx,4
+    cmp ecx,10
+    ja 5f
+    cmp ecx,4
+    je 5f                          # x8 is outside the register bank
+    mov eax,0x8a000000
+    cmp r12,T_BIT
+    je 1f
+    lea rdx,[r12-T_BOR]
+    cmp rdx,T_WRAP_MUL-T_BOR
+    ja 5f
+    mov eax,[opt_arm_words+rdx*4]
+    test eax,eax
+    jz 5f
+1:  movzx edx,byte ptr [r14+6]
+    shl edx,16
+    or eax,edx
+    mov [code_end],r14
+    # A complete left register read can supply Rn as well.
+    lea rdx,[rbp+4]
+    cmp rdx,r14
+    jne 2f
+    mov ecx,[rbp]
+    and ecx,0xffe0ffff
+    cmp ecx,0xaa0003e0
+    jne 2f
+    movzx ecx,byte ptr [rbp+2]
+    shl ecx,5
+    or eax,ecx
+    mov [code_end],rbp
+2:  call imm32
+    mov eax,1
+    ret
+5:  xor eax,eax
+    ret
+
+# A complete scalar assignment may name its final register directly.
+# Invalidate the old binding's range even when the new value is zero.
+# Preserve the direct path's inputs on failure. Carry signals success.
+t_opt_bind:
+    cmp qword ptr [t_mirrors],0
+    je .Lopt_no
+    call t_live_slot
+    jae .Lopt_no
+    cmp r8b,11
+    je .Lopt_word_load
+    cmp r8,15
+    je .Lopt_word_load
+    cmp r8,13
+    je .Lopt_byte_load
+    mov r8,[code_end]
+    sub r8,rdi
+    cmp qword ptr [arm_target],0
+    jne .Lopt_arm_bind
+    lea rdx,[rcx+rcx*2+mirror_write]
+    movzx r9d,byte ptr [rdx]
+    and r9d,1
+    movzx r10d,byte ptr [rdx+2]
+    and r10d,7
+    cmp r8,7
+    jne .Lopt_double
+    mov edx,[rdi]
+    and edx,0xffffff
+    cmp edx,0x858b48
+    je .Lopt_reload
+    cmp edx,0xc0c748
+    jne .Lopt_no
+    cmp dword ptr [rdi+3],0
+    je .Lopt_zero
+    or [rdi],r9b
+    or [rdi+2],r10b
+    jmp .Lopt_yes
+.Lopt_zero:
+    test r9d,r9d
+    jz 1f
+    mov byte ptr [rdi],0x45
+    inc rdi
+1:  lea edx,[r10+r10*8+0xc0]
+    mov byte ptr [rdi],0x31       # xor r32,r32 zero-extends
+    mov [rdi+1],dl
+    lea rdx,[rdi+2]
+    mov [code_end],rdx
+    jmp .Lopt_yes
+.Lopt_reload:
+    shl r9d,2
+    shl r10d,3
+    or [rdi],r9b
+    or [rdi+2],r10b
+    movsx edx,byte ptr [rdi+3]
+    cmp edx,[rdi+3]
+    jne .Lopt_yes
+    xor byte ptr [rdi+2],0xc0     # disp32 to disp8
+    sub qword ptr [code_end],3
+    jmp .Lopt_yes
+
+# Complete wrapping double followed by a commutative merge with a
+# register or an already checked memory operand. LEA computes 2*x in
+# Z/(2^64). A zero displacement also covers R13 as the SIB base.
+.Lopt_double:
+    cmp rsi,UWORD
+    jne .Lopt_no
+    cmp r8,9
+    je 1f
+    cmp r8,14
+    jne .Lopt_no
+1:  mov edx,[rdi]
+    and edx,0xc7ffff
+    cmp edx,0xc08948
+    je 2f
+    cmp edx,0xc0894c
+    jne .Lopt_no
+2:  mov edx,[rdi]
+    xor edx,[rdi+3]
+    and edx,0xffffff
+    cmp edx,0x8800                # mov then add, same source
+    jne .Lopt_no
+    movzx r11d,byte ptr [rdi+2]
+    shr r11d,3
+    and r11d,7
+    mov edx,0x48
+    test byte ptr [rdi],4
+    jz 3f
+    or dl,3                       # REX.X and REX.B
+3:  cmp r8,9
+    jne .Lopt_memory
+    mov r8b,[rdi+7]
+    cmp r8b,9
+    je 4f
+    cmp r8b,0x21
+    je 4f
+    cmp r8b,0x31
+    je 4f
+    cmp r8b,1
+    jne .Lopt_no
+4:  mov r8d,r9d
+    shl r8d,2
+    or r8b,0x48
+    cmp r8b,[rdi+6]
+    jne .Lopt_no
+    lea r8d,[r10*8+0xc0]
+    cmp r8b,[rdi+8]
+    jne .Lopt_no
+    # The old destination is used by the last operation. Double in
+    # scratch and merge into that register without a final copy.
+    or r9b,0x48
+    mov [rdi+6],r9b
+    or r10b,0xc0
+    mov [rdi+8],r10b
+    xor r10d,r10d
+    jmp .Lopt_lea
+.Lopt_memory:
+    mov r8d,[rdi+6]
+    and r8d,0xc7ff00fd
+    cmp r8d,0xc7840049
+    jne .Lopt_no
+    mov r8b,[rdi+7]
+    cmp r8b,0x0b
+    je 1f
+    cmp r8b,0x23
+    je 1f
+    cmp r8b,0x33
+    je 1f
+    cmp r8b,0x03
+    jne .Lopt_no
+1:  mov r8b,[rdi+9]
+    shr r8b,3
+    and r8b,7
+    cmp r8b,r10b
+    jne 2f
+    mov r8b,[rdi+6]
+    shr r8b,1
+    and r8b,1
+    cmp r8b,r9b
+    je .Lopt_no                   # old destination still indexes the load
+2:  shl r9d,2
+    shl r10d,3
+    or [rdi+6],r9b
+    or [rdi+8],r10b
+    or dl,r9b
+.Lopt_lea:
+    mov [rdi],dl
+    mov byte ptr [rdi+1],0x8d
+    or r10b,0x44
+    mov [rdi+2],r10b
+    lea edx,[r11+r11*8]
+    mov [rdi+3],dl
+    mov byte ptr [rdi+4],0
+    lea rsi,[rdi+6]
+    add rdi,5
+    mov qword ptr [t_bounds+rcx*8],0
+    mov rcx,[code_end]
+    sub rcx,rsi
+    rep movsb
+    mov [code_end],rdi
+    stc
+    ret
+
+.Lopt_arm_bind:
+    cmp r8,4
+    jne .Lopt_no
+    mov edx,[rdi]
+    test edx,31
+    jnz .Lopt_no
+    mov r9d,edx
+    and r9d,0xffe00000
+    cmp r9d,0xd2800000             # movz x0,#imm16
+    je 3f
+    and edx,0xffe0fc00
+    cmp edx,0xaa000000
+    je 3f
+    cmp edx,0x8a000000
+    je 3f
+    cmp edx,0xca000000
+    je 3f
+    cmp edx,0x8b000000
+    je 3f
+    cmp edx,0xcb000000
+    je 3f
+    cmp edx,0x9b007c00
+    jne .Lopt_no
+3:  mov dl,[mirror_arm+rcx]
+    or [rdi],dl
+.Lopt_yes:
+    mov qword ptr [t_bounds+rcx*8],0
+    stc
+    ret
+.Lopt_no:
+    clc
+    ret
+
+# The shape identifies a complete, checked read. Only change the final
+# instruction's destination. The old index is read before writeback, even
+# when the register allocator recycles its slot for the result.
+.Lopt_word_load:
+    mov r8,[code_end]
+    cmp qword ptr [arm_target],0
+    jne 1f
+    lea rdx,[r8-8]
+    jmp .Lopt_loaded
+1:  mov edx,[r8-4]
+    and edx,0xffe0ffff
+    cmp edx,0xf8607840
+    jne .Lopt_no
+    jmp .Lopt_arm_loaded
+.Lopt_byte_load:
+    mov r8,[code_end]
+    cmp qword ptr [arm_target],0
+    jne 1f
+    lea rdx,[r8-9]
+    jmp .Lopt_loaded
+1:  mov edx,[r8-4]
+    and edx,0xffe0ffff
+    cmp edx,0x38606840
+    jne .Lopt_no
+.Lopt_arm_loaded:
+    mov dl,[mirror_arm+rcx]
+    or [r8-4],dl
+    jmp .Lopt_yes
+.Lopt_loaded:
+    cmp rdx,rdi
+    jb .Lopt_no
+    lea r9,[rcx+rcx*2+mirror_write]
+    movzx r10d,byte ptr [r9]
+    and r10d,1
+    shl r10d,2
+    or [rdx],r10b
+    mov dl,[r9+2]
+    shl dl,3
+    or [r8-6],dl
+    jmp .Lopt_yes
+
+# A word store with a single, literal RHS cannot perform an effect or
+# trap before the destination check. Match the complete RHS. Reuse the
+# ordinary late guard and the same index encoding as a variable store.
+t_opt_constant_store:
+.ifndef LEAF_ONLY
+    cmp qword ptr [rbx+T_KIND],T_WORDS
+    jne 3f
+    cmp qword ptr [arm_target],0
+    jne 2f
+    lea rax,[r15+7]
+    cmp rax,[code_end]
+    jne 3f
+    cmp word ptr [r15],0xc748
+    jne 3f
+    cmp byte ptr [r15+2],0xc0
+    jne 3f
+    mov eax,[r15+3]
+    push rax
+    mov [code_end],r15
+    call t_index_guard
+    emit 0x49,0xc7,0x84,0xc7
+    call .Lindex_word
+    pop rax
+    call imm32
+    stc
+    ret
+2:  lea rax,[r15+4]
+    cmp rax,[code_end]
+    jne 3f
+    cmp dword ptr [r15],0xd2800000 # movz x0,#0
+    jne 3f
+    mov [code_end],r15
+    call t_index_guard
+    call t_address
+    mov eax,0xf820785f             # str xzr,[x2,xN,lsl #3]
+    call .Larm_index_finish
+    stc
+    ret
+.endif
+3:  clc
+    ret

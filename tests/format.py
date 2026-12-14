@@ -10,14 +10,14 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 FMT = ROOT / "build/kernfmt"
-MAX_SOURCE = 1 << 20
+MAX_SOURCE = 8 << 20
 
 # An independent lexer for comparing all token boundaries, including
 # comments. Discard only layout bytes and horizontal comment tails.
 LEX = re.compile(
     rb"(?P<space>[\x01-\x20]+)|(?P<comment>(?:#|//)[^\n]*)"
     rb'|(?P<string>"[^"\x00-\x1f]*")|(?P<name>[A-Za-z_][A-Za-z_0-9]*)'
-    rb"|(?P<number>[0-9]+)|(?P<operator>==|!=|<=|>=|&&|\|\|)|(?P<other>[!-~])"
+    rb"|(?P<number>[0-9]+u?)|(?P<operator>==|!=|<=|>=|&&|\|\|)|(?P<other>[!-~])"
 )
 
 
@@ -66,6 +66,28 @@ class Formatter(unittest.TestCase):
         self.assertEqual(command(FMT, "--check", self.canonical).stdout, b"")
         return answer
 
+    def test_float_annotations_and_conversions(self):
+        source = (b"task{buf b[8];words f:f64[2];proc sq(x:f32):f32{return x*x;}"
+                  b"proc main(){f[0]=f64(-sq(f32(3)));let n=putnum(b,0,i64(f[0]));"
+                  b"write(1,b,0,n);return 0;}}")
+        answer = self.formatted(source)
+        self.assertIn(b"sq(x: f32): f32",answer)
+        for path in (self.src,self.canonical):
+            out = Path(str(path)+".out")
+            command(ROOT/"kern","build",path,"--io","-o",out)
+            self.assertEqual(command(out).stdout,b"-9")
+
+    def test_unsigned_literals_and_annotations(self):
+        source = (b"task{words a:u64[2];proc f(x:u64):u64{return bxor(x,18446744073709551615u);}"
+                  b"proc main(){a[0]=f(1u);number(1,a[0]);return 0;}}")
+        answer = self.formatted(source)
+        self.assertIn(b"18446744073709551615u", answer)
+        self.assertIn(b"f(x: u64): u64", answer)
+        for path in (self.src,self.canonical):
+            executable = Path(str(path)+".out")
+            command(ROOT/"kern","build",path,"--io","-o",executable)
+            self.assertEqual(command(executable).stdout,b"18446744073709551614")
+
     def test_pure(self):
         source = b""" # Pure example  \r\nfn choose ( x : i32,a:bool ) : i64 req x>= -20=
         {let v = [1 , 2 ,3];if !a||x <0{v[ 0 ]}else{x - -1}}
@@ -85,6 +107,23 @@ law good() = choose(4, true) == 5
                          b"fn return(x) = x\n\nfn main(x) = return(x) - 1\n")
         self.assertEqual(self.formatted(b'raw fn main(x)=asm(x)"add rax, rax"'),
                          b'raw fn main(x) = asm(x) "add rax, rax"\n')
+
+    def test_premises(self):
+        source = (b"fn axiom(x)=x axiom valid(x)=axiom(x)>0 "
+                  b"law test(x)assuming(valid(x))=x>0")
+        self.assertEqual(self.formatted(source), b"fn axiom(x) = x\naxiom valid(x) = axiom(x) > 0\n"
+                         b"law test(x) assuming (valid(x)) = x > 0\n")
+
+    def test_patterns(self):
+        source = b"enum K{X,Y}fn main()=match(K . X){K . Y:2,X:-1}"
+        self.assertEqual(self.formatted(source), b"""enum K {
+  X, Y
+}
+
+fn main() = match (K.X) {
+  K.Y: 2, X: -1
+}
+""")
 
     def test_task(self):
         source = (b'task( 1 ){buf b [ 8 ];proc main( ){# phase 1\n'
@@ -130,7 +169,7 @@ law good() = choose(4, true) == 5
             b"abc\x00fn", b"# comment\x00", b'"abc', b'"a\nb"', b"([)]", b"{", b"]",
             b"fn a()=1\nfn main()={x)", b"x\xff", b"0" * 1025, b"_" * 1025,
             b'"' + b"x" * 1025 + b'"', b"x " * MAX_SOURCE,
-            b"{" * 900 + b"}" * 900, b"#" * MAX_SOURCE,
+            b"{" * 2400 + b"}" * 2400, b"#" * MAX_SOURCE,
         ]
         for data in invalid:
             with self.subTest(start=data[:30], size=len(data)):
@@ -169,7 +208,8 @@ law good() = choose(4, true) == 5
     def test_native_bytes(self):
         # The two source trees must yield identical machine bytes. For the
         # network task compare the native KTM input to the dynamic host.
-        laws = {"anomaly": "anomaly.laws.kn", "clamp": "laws.kn", "sensors": "sensors.laws.kn"}
+        laws = {"anomaly": "anomaly.laws.kn", "clamp": "laws.kn", "sensors": "sensors.laws.kn",
+                "shipment": "shipment.laws.kn", "slice_bounds": "slice_bounds.laws.kn"}
         for directory in ("examples", "utilities"):
             folder = ROOT / directory
             paths = sorted(folder.glob("*.kn"))
@@ -177,6 +217,11 @@ law good() = choose(4, true) == 5
                 (self.folder / path.name).write_bytes(command(FMT, path).stdout)
             for path in paths:
                 if path.name in laws.values() or path.name == "ceiling.laws.kn":
+                    continue
+                if path.stem in ("induction", "sequences", "sets"):
+                    for p in (path, self.folder / path.name):
+                        command(ROOT / "kern", "check", p, "--no-solver")
+                        command(ROOT / "kern-cross", "check", p, "--no-solver", "--target", "aarch64")
                     continue
                 if path.stem == "math":
                     answers = []
@@ -190,8 +235,10 @@ law good() = choose(4, true) == 5
                             path.stem == "raw" and target != "x86_64"):
                         continue
                     flags = []
-                    if directory == "utilities" or path.name == "debug.kn":
+                    if directory == "utilities" or path.stem in ("argument", "sum64", "sumtext", "pack64", "count32", "join32", "borrows", "writeback", "radix", "debug", "records", "workers", "pool"):
                         flags.append("--io")
+                        if path.stem in ("lfind", "lgrep", "workers", "pool"):
+                            flags.append("--workers")
                         if path.stem == "lfetch":
                             flags.append("--net")
                     elif path.stem in ("raw", "raw-arm"):
@@ -209,6 +256,10 @@ law good() = choose(4, true) == 5
         binaries = []
         for source in (path, self.folder / path.name):
             contract = ("--strict", "--laws", source.with_name(law)) if law else ()
+            if path.stem == "digit":
+                policy = self.folder / "reviewed.json"
+                policy.write_bytes(command(compiler, "assumptions", source, "--target", target).stdout)
+                contract = ("--policy", policy)
             command(compiler, "build", source, "--target", target, *flags, *contract, "-o", output)
             data = output.read_bytes()
             self.assertEqual(data[:4], b"KTM1" if path.stem == "lfetch" else b"\x7fELF")

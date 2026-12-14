@@ -1,0 +1,187 @@
+# One KERNMIC1 request per process. Keep both operand bases 16-byte
+# aligned after the runtime word and the reply length.
+task {
+  var used;
+  buf left[1048576];
+  buf right[1048576];
+  buf reply[4194304];
+  buf packet[2097201];
+  buf operation[64];
+  words counts[256];
+  map32 records[131072];
+
+  # A header field outside signed range cannot name a byte in either
+  # allocation. Keep that distinct from a valid zero until classification.
+  proc field(at) {
+    let value=load64(packet,at);
+    if value>9223372036854775807u { return -1; }
+    return i64(value);
+  }
+
+  proc word(value:u64) {
+    store64(reply,0,value);
+    used=8;
+    return 0;
+  }
+
+  proc signed(value) {
+    return word(bitcast_u64(value));
+  }
+
+  proc decimal(start,n) {
+    try let end=parse64s(reply,0,left,start,n,10) else {
+      if errno()==75 { return 3; }
+      return 2;
+    }
+    used=end;
+    return 0;
+  }
+
+  # Alternate between the active input and reply regions. A constant
+  # digit leaves the sequence untouched, even between varying digits.
+  proc sort(start,n) {
+    used=n;
+    if n==0 { return 0; }
+    # Gather the first histogram and the varying bits together.
+    let first=load64(left,start);
+    var changed=0u;
+    var i=start;
+    let stop=start+n;
+    while i<stop {
+      let item=load64(left,i);
+      changed=bor(changed,bxor(first,item));
+      let digit=i64(bit(item,255u));
+      counts[digit]=counts[digit]+1;
+      i=i+8;
+    }
+    var pass=0;
+    var bank=0;
+    while pass<4 {
+      if bit(changed,255u)!=0u {
+        if pass!=0 {
+          i=0;
+          while i<256 {
+            counts[i]=0;
+            i=i+1;
+          }
+          i=0;
+          while i<n {
+            var b=0;
+            if bank==0 { b=left[start+i+pass]; }
+            else { b=reply[i+pass]; }
+            counts[b]=counts[b]+1;
+            i=i+8;
+          }
+        }
+        var total=0;
+        i=0;
+        while i<256 {
+          let count=counts[i];
+          counts[i]=total;
+          total=total+count*8;
+          i=i+1;
+        }
+        i=0;
+        if bank==0 {
+          while i<n {
+            let record=load64(left,start+i);
+            let b=i64(bit(shr(record,pass*8),255u));
+            let pos=counts[b];
+            store64(reply,pos,record);
+            counts[b]=pos+8;
+            i=i+8;
+          }
+          bank=1;
+        } else {
+          while i<n {
+            let record=load64(reply,i);
+            let b=i64(bit(shr(record,pass*8),255u));
+            let pos=counts[b];
+            store64(left,start+pos,record);
+            counts[b]=pos+8;
+            i=i+8;
+          }
+          bank=0;
+        }
+      }
+      pass=pass+1;
+      changed=shr(changed,8);
+    }
+    if bank==0 { copybytes(reply,0,left,start,n); }
+    return 0;
+  }
+
+  proc lookup(start,n) {
+    var capacity=512;
+    while capacity<n/8 { capacity=capacity*2; }
+    reset32(records,capacity);
+    put32s(records,left,start,n/16,16);
+    let stop=start+n;
+    var i=start;
+    var out=0;
+    while i<stop {
+      let a=get32(records,load32(left,i+8),-1);
+      let b=get32(records,load32(left,i+12),-1);
+      # A fresh reply is zeroed. Only a hit writes a tag and its value.
+      if a>=0 { reply[out]=1; store32(reply,out+1,a); }
+      if b>=0 { reply[out+5]=1; store32(reply,out+6,b); }
+      out=out+10;
+      i=i+16;
+    }
+    used=out;
+    return 0;
+  }
+
+  proc request(size,op) {
+    if size<48 || !is(packet,8,"KERNMIC1") { return 4; }
+    let start=field(8);
+    let n=field(16);
+    let a=field(24);
+    let b=field(32);
+    let needle=field(40);
+    if a<0 || a>len(left) || b<0 || b>len(right) { return 4; }
+    if 48+a+b!=size || needle<0 || needle>255 { return 4; }
+    if start<0 || n<0 || start>a || n>a-start { return 1; }
+    let copying=is(operation,op,"byte_copy");
+    let comparing=is(operation,op,"byte_compare");
+    if (copying || comparing) && (start>b || n>b-start) { return 1; }
+    copybytes(left,0,packet,48,a);
+    copybytes(right,0,packet,48+a,b);
+    if copying {
+      copybytes(right,start,left,start,n);
+      copybytes(reply,0,left,0,a);
+      copybytes(reply,a,right,0,b);
+      used=a+b;
+      return 0;
+    }
+    if comparing { return signed(cmpbytes(left,start,right,start,n)); }
+    if is(operation,op,"byte_scan") { return word(u64(findbyte(left,start,n,needle)-start)); }
+    if is(operation,op,"integer_parse") { return decimal(start,n); }
+    if n%8!=0 { return 4; }
+    if is(operation,op,"checked_add_loop") {
+      try let total=sum64(left,start,n) else { return 3; }
+      return signed(total);
+    }
+    if is(operation,op,"modular_add_loop") { return word(wrap_sum64(left,start,n)); }
+    if is(operation,op,"stable_sort") { return sort(start,n); }
+    if is(operation,op,"hash_map_lookup") && n%16==0 { return lookup(start,n); }
+    return 4;
+  }
+
+  proc main() {
+    if argc()!=2 { return 2; }
+    var size=0;
+    while size<len(packet) {
+      let n=read(0,packet,size,len(packet)-size);
+      if n==0 {
+        let status=request(size,arg(1,operation));
+        byte(1,status);
+        if status==0 { write(1,reply,0,used); }
+        return 0;
+      }
+      size=size+n;
+    }
+    byte(1,4);
+    return 0;
+  }
+}

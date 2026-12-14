@@ -12,9 +12,50 @@ import tempfile
 from listing_proofs import ROOT, CONTRACT, digest, need, run
 
 PINS = {
-    "utilities/lfetch.kn": "0a9f045a4182ada3b17c47c6c45c8ad1b5d3dd341d7fdd6dda09eab93ca02912",
-    "src/task.s": "d98a26334d34e925830b462357115970880eeacf42eb3a9a0dc8c64698ace16f",
-    "src/task_expr.s": "6b217182618a3da122c7d678b43e6df373f5a40d02b191a266f428f942d53acf",
+    "src/verify.s": "837014784380afe3800c362ce80b533164f99ffba3069c71c8a112c0e70b16cf",
+    "src/session.s": "3abca243f4ad0694d12c6deb49daa531d9b2e8687b41e035aa6808fa019a1f8e",
+    "src/native.s": "7ace4d734b70257fce7fc7bc29fb8c2db0a268104f29c082bc8d7a3c3d353a16",
+    "src/expr.s": "308bdae31433b67951c4742b21f62293e1fd07ab4ece42146e6537c2badd8d4f",
+    "src/arm.s": "1b9208d5ec9506344ee5d9968f6bdfb9bbda60d7399f642245d9e99c5d30e5b5",
+    "src/bindings.s": "098d91181aaed0949769b303969078a563a7fd745cfb99517563e49412b099ee",
+    "src/lex.s": "43e88d25d3d38a5b2e5150ae411810daf673fd9582d0aaf96b86529576f1ae0b",
+    "src/assumptions.s": "48b6cc5543976d6b0d42e7da318fca89bd036b51e256736867efd3184db8f7da",
+    "src/layout.s": "c74eeb9b1331834f7d8ff5140835d829511eeca8599f0ea70399abd2e00b4945",
+    "src/layout_native.s": "9787484a1c432526f2b18aa61aa5f1d5b2dece72749ce4569ef34fa2455ae8ed",
+    "src/sequences.s": "ca186238a95b4531f2fb535ac0f8797b95a7d58296c92d6764786b9ee7715d1d",
+    "src/order.s": "ec3fb69474b4a10a3aee0c82a9c97acfcea6c9e76d28a9bb27d212e950664125",
+    "src/kern.s": "47fb6f67385767da4242aefe796686337b4d7673fd0c42259cc8718e8aa02870",
+    "src/symbols.s": "86123df641509c6d9452f689fd615948b2ee5b29a925675082dc281023bb17ab",
+    "src/function.s": "a0303438cb8d9d77ea9f5bef660ac3537bdc156e241528feb654ad42ef6cf624",
+    "src/naturals.s": "e3a44f08f6facc6194fa71a547bb14ae596fcbd6f78140cbe346f8ff964bf115",
+    "src/induction.s": "3feb466e01bd434a49109b2c2527c35b83dd6bee85dd442fc38c440afcc843e8",
+    "src/driver.s": "6528a87ca2bc90e6fa2dc27f6db9df255c8390712b7fc94b27ed9a871d5ff50c",
+    "native/task/pool-x86_64.s": "7605ac4f619c731c614e387120a60d079ffbe159bbbf1f3d52ddd43a4c324a31",
+    "native/task/pool-aarch64.s": "9c20f405c32d53e3227abb40e896ea85dd86da28a673430a2151ff5ada4173f3",
+    "src/task_workers.s": "a16f37c5c83df9143c348d464cdfb04c775d3697117d05b79b01a73f072c218e",
+    "native/task/runtime.s": "f10f21333d25ee581f18bd7c313b326a2931f7261ced77ea924bce0586dd704f",
+    "native/task/workers-x86_64.s": "af5fa555cce7127e857ef7b627ea006e00bd68de4aa53287f26cd5c9a4dafef9",
+    "native/task/workers-aarch64.s": "0029afa867c432ff35ff839c97c1af86d5c70d77092b513bbdec54eaaf52e8d7",
+    "utilities/lfetch.kn": "1d6593ae996ed169d383f080238186fd89ff200a9672ac8431e1c37210c02f9a",
+    "src/task.s": "da38d1b47e878aee4051af355a1df9707596b3b97b15e095b76ce9992502e235",
+    "src/task_borrow.s": "733d9571bd090bb81fbe437cd898af6da5b1e75d0539056d39a95a559008c911",
+    "src/task_expr.s": "1ebbea96043cab8633ed10aeb501bf9af23cb4626e6d543109a363cd2fc5b6f8",
+    "src/task_word.s": "e3bb29ee8b1657b72ad4701278f41887b0ee9d6c06d7b906cc886f2b77166601",
+    "src/task_registers.s": "549e26e8b715f48ae7a0cca460a968c6c6f162b702cbf4f95723c1a86dd97ea4",
+    "src/task_opt.s": "f2c43eeba0713542730a0ee2315e7e8f20e923627353a6474299b20e7a8443c5",
+    "src/task_power.s": "c7dd41169910d7f2d2ffdc151f821b5fbbdbc971374359466e7e648b13968b8a",
+    "src/task_shift.s": "ada443481769232d215fa0cb1629bde6d2f2fbb00623348e58aed7161aae0490",
+    "src/task_stream.s": "5d75a83d19d646f5a9add4ef6b45cb1c7816e39f256ad3b124a5a747bb2160a5",
+    "src/task_vector.s": "ddcdf202ca984ad801bd5ea8173cb915b0f9443c9553b27d5007504559eadf28",
+    "native/aarch64/templates.s": "7b7ce52792aef6bc24e1c6566556a494d67a604e6286847b4c3421c6e2ee94a1",
+    "native/aarch64/ops.inc": "faf7831f88db920605beebff2831d480442c2c66321a561ee9d3481c63f318b5",
+    "src/task_repeat.s": "b1255ec4b78d2a65fc0f161703df71700bdd7d8a8a34af158ebc00ecc2a3f6f9",
+    "src/task_native.s": "f29677df3586ed0bb2e3276e2e3bfa4a7778cf4a56c4fc27ab9b924c7e9c9beb",
+    "src/match.s": "7314fdde751bc4741a13e7909afe6fe6705b4b5cd97ea34a94b2053dd98c730a",
+    "src/task_index.s": "01ac51129521f1680dabe773174dc5f53de4482be8ebc53cfe8d0da0aeb0d17d",
+    "src/task_float.s": "f3bbfde8089b84338a21567e207363afa7c09190bbabb33b23d938cff9c3502d",
+    "native/task/float-x86_64.s": "f257fd9f7509498c5db95d63148374754a3a37d8f19e30d3ad46460c73b130ff",
+    "native/task/float-aarch64.s": "5cdfcbd352135ced2ce5f3eafff54265f678cd9350b3ef816bcd10e7271c54cc",
     "src/crc.inc": "094ace1e742a3ed4850a7cae84031173558ff7440c35cf6e25c613189b57a6df",
     "native/net/host-x86_64.s": "0fed64ed23b2faa51332acbb5a91f746ba1938a895c3fd515bfe76f37ebdb598",
     "native/net/host-aarch64.s": "e2689b76a0e5c63ef52655bb15beb560f256592f4b858587fe487da866ec220b",
@@ -23,10 +64,22 @@ PINS = {
     "native/net/output-x86_64.s": "34b33a2bc77d19b1e91ca1f2fbef35db501179350b93dda9ccf790acfb63fe36",
     "native/net/output-aarch64.s": "e633f00d2a791c488a038acdccb9414d04ad13775a42aec05eeee47ac55cb2a2",
 }
-MODULES = {
-    "x86_64": ("18ea771e516f0294cd83cbb918e1115207db9f2ef0f21d0c23b49b5971e6e193",
+LEAF_MODULES = {
+    "x86_64": ("bcd264df7af20a551e0f229cd9828887691282726c2e070691c9d1ff0785857d",
                "e2ea95cfd7bd4db760f097f8c55f51de35d8e7cfec95cf4b94975739df6553ad"),
-    "aarch64": ("67b38448f07cd5e3147b997b4da95a1d96b9e46a0696a62ab5f3c8a022ceb936",
+    "aarch64": ("97d481e41cfe464b88868a33177c1d73fb7762607b166701ac883d05f7696f17",
+                "13d00f3f7c8f0267920f362e47238d2f77b1eacb6d653883c48a111dd8589c06"),
+}
+HEAD_MODULES = {
+    "x86_64": ("c494ee0e8f397987c10a68e61ad6a85b9dc619020fe982d94cac9556bec63740",
+               "e2ea95cfd7bd4db760f097f8c55f51de35d8e7cfec95cf4b94975739df6553ad"),
+    "aarch64": ("28a95b44e33efd05034ba1d4d64d624d9ffc7e43cb05856d317c7140b8e13e5e",
+                "13d00f3f7c8f0267920f362e47238d2f77b1eacb6d653883c48a111dd8589c06"),
+}
+MODULES = {
+    "x86_64": ("ec5af101459d6f80b7652e656e57a299e720c7da8e3fbf0e762642b022067dba",
+               "e2ea95cfd7bd4db760f097f8c55f51de35d8e7cfec95cf4b94975739df6553ad"),
+    "aarch64": ("7efa5e412632606b1249b06ad0dd3a592ea7ce82d7121fdb027a5444998e47f1",
                 "13d00f3f7c8f0267920f362e47238d2f77b1eacb6d653883c48a111dd8589c06"),
 }
 LAWS = {
@@ -401,6 +454,17 @@ def build(work, arch):
     flags = ["--io", "--net", "--target", arch]
     linker = ["ld.lld", "-m", "aarch64elf"] if arm else ["ld"]
     runner = ["qemu-aarch64-static"] if arm else []
+    # The control compiler resolves z3 relative to its own executable.
+    shutil.copy2(ROOT/"build/kern-leaf", work/"leaf")
+    if (ROOT/".venv").is_dir():
+        (work/".venv").symlink_to(ROOT/".venv", target_is_directory=True)
+    run(work, ["./leaf", "build", "lfetch.kn", *flags, "-o", "leaf.ktm"])
+    need((digest((work/"leaf.ktm").read_bytes()), MODULES[arch][1]) == LEAF_MODULES[arch],
+         ("changed leaf module or host adapter", arch))
+    shutil.copy2(ROOT/"build/kern-head", work/"head")
+    run(work, ["./head", "build", "lfetch.kn", *flags, "-o", "head.ktm"])
+    need((digest((work/"head.ktm").read_bytes()), MODULES[arch][1]) == HEAD_MODULES[arch],
+         ("changed head module or host adapter", arch))
     binaries = {}
     for name in ("probe", "lfetch"):
         module = "build/lfetch."+arch+".ktm"
@@ -431,10 +495,23 @@ def build(work, arch):
 
 def negatives(work, compiler, flags):
     cases = [
+        ("share", "borrow x=access {number(1,x);}", "E82"),
+        ("exclusive", "borrow var x=access {x=1;}", "E82"),
         ("format", "number(1,access);", "E82"),
         ("log", "byte(2,access);", "E82"),
         ("serialize", "write(1,access,0,1);", "E82"),
         ("convert", "let x=access+0;", "E82"),
+        ("unsigned", "number(1,u64(access));", "E82"),
+        ("bit-mask", "number(1,bit(1u,access));", "E82"),
+        ("wrapping", "number(1,wrap_add(access,1u));", "E82"),
+        ("word-read", "number(1,load64(access,0));", "E82"),
+        ("word-write", "store64(access,0,1u);", "E82"),
+        ("word-value", "store64(xs,0,access);", "E82"),
+        ("word-offset", "store64(xs,access,1u);", "E82"),
+        ("float", "let x=f32(access);", "E82"),
+        ("encoding", "let x=from_bits64(access);", "E82"),
+        ("decimal", "let x=putnum(xs,0,access);", "E82"),
+        ("decimal-buffer", "let x=putnum(access,0,1);", "E82"),
         ("branch", "if access==1 {return 3;}", "E82"),
         ("argument", "let x=arg(access,xs);", "E82"),
         ("container", "xs[0]=access;", "E82"),
@@ -447,13 +524,18 @@ def negatives(work, compiler, flags):
         ("bind-result", "try let x=bearer(access,xs,0) else {return 2;}", "E82"),
         ("sink", "try net(4,access,0,0) else {return 2;}", "E82"),
         ("invent-authority", "try bearer(xs,xs,0) else {return 2;}", "E82"),
+        ("workers", "let x=workers(2,access);", "E93"),
+        ("ordered", "let x=ordered(2,access);", "E93"),
+        ("ordered-flag", "let x=ordered(2,access);", "E93"),
+        ("workers-flag", "let x=workers(2,access);", "E93"),
         ("private-op", "try net(11,xs,0,0) else {return 2;}", "E79"),
     ]
     results = {}
     for name, body, code in cases:
         source = "task net {secret access; buf xs[64]; words ys[2]; proc main(){"+body+"return 0;}}"
         (work/"rejected.kn").write_text(source)
-        p = run(work, [compiler, "--json", "build", "rejected.kn", *flags, "-o", "rejected.ktm"], code=1)
+        opts = [*flags,"--workers"] if name in ("workers-flag","ordered-flag") else flags
+        p = run(work, [compiler, "--json", "build", "rejected.kn", *opts, "-o", "rejected.ktm"], code=1)
         diag = json.loads(p.stderr)
         need(not p.stdout and diag["code"] == code and diag["level"] == "error", (name, code, diag))
         need(not (work/"rejected.ktm").exists(), "output after rejection")
@@ -650,7 +732,7 @@ def execute(work, contract):
                                                       "llvm-nm", "qemu-aarch64-static")]
     lean = tools[0]
     checker = lean.with_name("leanchecker")
-    tools.extend([checker, ROOT/"kern", ROOT/"kern-cross"])
+    tools.extend([checker, ROOT/"kern", ROOT/"kern-cross", ROOT/"build/kern-leaf", ROOT/"build/kern-head"])
     hashes = {str(p):digest(p.read_bytes()) for p in tools}
     shutil.copyfile(ROOT/"proofs/Secrets.lean", work/"Secrets.lean")
     traces, checks = {}, []

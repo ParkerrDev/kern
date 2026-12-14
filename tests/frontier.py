@@ -1,0 +1,185 @@
+"""Subtree scheduling controls, including partial groups and queue rollback."""
+from collections import Counter
+import os
+from pathlib import Path
+import resource
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT/"utilities/lfind.kn"
+PLAN = "let limit_jobs=plan();"
+SPAWN = "result=pool(limit_jobs,branch);"
+LOG = "number(2,deferred); byte(2,32); number(2,limit_jobs); byte(2,10);"
+
+
+def require(ok, detail):
+    if not ok:
+        raise AssertionError(detail)
+
+
+def fixtures(work):
+    for name, widths in (("deep", [25]), ("full", [70]*12), ("wide", [1]*37),
+                         ("cycle", [1]), ("flat", [0]*4)):
+        for i, count in enumerate(widths):
+            parent = work/name/str(i)
+            parent.mkdir(parents=True)
+            (parent/"plain").touch()
+            (parent/"alias").symlink_to(".")
+            for j in range(count):
+                child = parent/str(j)
+                child.mkdir()
+                (child/"leaf").touch()
+            if not count:
+                for j in range(225):
+                    (parent/str(j)).touch()
+    # One large, irregular branch supplies most of the work. Each
+    # directory contributes two children, so offers can reach depth six.
+    for i in range(24):
+        base = work/"trade"/"root"/str(i)
+        base.mkdir(parents=True)
+        if i in (0,7,19):
+            for j in range(25):
+                end = base/str(j)
+                for depth in range(3,8):
+                    end.mkdir()
+                    (end/("leaf"+str(depth))).touch()
+                    (end/os.fsdecode(b"\xff\n")).symlink_to("..")
+                    (end/"side").mkdir()
+                    end = end/"next"
+    os.link(work/"trade/root/0/0/leaf3",work/"trade/root/7/0/twin")
+    os.link(work/"deep/0/0/leaf", work/"deep/0/1/twin")
+    (work/"deep/0/3/up").symlink_to("../../..")
+    (work/"deep/0/7/next").mkdir()
+    (work/"deep/0/7/next"/os.fsdecode(b"\xff\n")).touch()
+    (work/"deep/0/21/child").mkdir()
+    (work/"deep/0/21/child/end").touch()
+
+
+def variants(work):
+    text = SOURCE.read_text()
+    require(text.count(PLAN)==text.count(SPAWN)==1, "scheduler binding changed")
+    observed = text.replace(PLAN, PLAN+"\n          "+LOG)
+    yield "ordinary", text
+    publish = "return offer(packet,start+n);"
+    delivered = "resume(amount);"
+    require(text.count(publish)==text.count(delivered)==1,"packet binding")
+    traced = text.replace(publish, "let ok=offer(packet,start+n); "
+                         "if ok!=0 {byte(2,depth+64);} return ok;").replace(
+                             delivered, "byte(2,packet[0]+96); "+delivered)
+    yield "exchange",traced
+    yield "high",traced.replace("share=1;", "share=1; inodes[0]=-1;")
+    yield "observed", observed
+    yield "short", observed.replace(SPAWN, "result=pool(2,branch);")
+    yield "unavailable", observed.replace(SPAWN, "if argc()==0 { "+SPAWN+" }")
+    # Repeated short reads force a rollback after several packets.
+    packets = observed.replace("buf chunk[65536]", "buf chunk[192]").replace(
+        "if info[4]<=4096", "if info[4]>=0")
+    yield "packets", packets
+    # With eleven siblings pending, a 64-slot queue fills before this
+    # 70-directory listing reaches the separate 4096-byte probe limit.
+    yield "capacity", packets.replace("words components[512]", "words components[64]").replace(
+        "if status==2 {", "if status==2 { if live>prior { byte(2,43); }")
+    # Simulate missing record types after the root was enumerated.
+    yield "unknown", observed.replace("if searchable!=0 {", "if searchable!=0 && staging==0 {")
+    # A real directory hard-link needs special facilities. Set the saved
+    # parent identity to that of its child instead, after the snapshot.
+    st = (work/"cycle/0/0").stat()
+    alias = (f"saved_inodes[0]={st.st_ino}; saved_majors[0]={os.major(st.st_dev)};"
+             f" saved_minors[0]={os.minor(st.st_dev)};")
+    yield "ancestor", text.replace(PLAN, PLAN+"\n          "+alias)
+
+
+def binaries(work, arch, flags):
+    images = {}
+    for key, body in variants(work):
+        src, images[key] = work/(key+".kn"), work/key
+        src.write_text(body)
+        subprocess.run([ROOT/"kern-cross","build",src,"--target",arch,"--io","--workers",
+                        "--no-solver",*flags,"-o",images[key]],check=True,timeout=15)
+    return images
+
+
+def files(work, name):
+    root = work/name
+    return [os.fsencode(f.relative_to(work)) for f in (root,*root.rglob("*"))]
+
+
+def exercise(work, arch, images):
+    runner = [] if arch=="x86_64" else ["qemu-aarch64-static"]
+    expected = {name: files(work,name) for name in ("deep","flat","full","wide","cycle")}
+    count = 0
+
+    def limited():
+        resource.setrlimit(resource.RLIMIT_NOFILE,(5,5))
+
+    def walk(mode, args, want, diagnostic=b"", code=0, limit=False):
+        nonlocal count
+        actual = subprocess.run([*runner,images[mode],*args,"-print0"],cwd=work,timeout=30,
+                                capture_output=True,preexec_fn=limited if limit else None)
+        require((actual.returncode,actual.stderr)==(code,diagnostic), (mode,args,actual.stderr))
+        require(actual.stdout.endswith(b"\0"), (mode,args,"missing final delimiter"))
+        got = Counter(actual.stdout[:-1].split(b"\0"))
+        require(got == Counter(want),(mode,args,len(got),len(want)))
+        count += 1
+
+    trade = files(work,"trade")
+    for mode,flags,want in (
+        ("exchange",[],trade),
+        ("exchange",["-name","leaf*"],[p for p in trade if p.split(b"/")[-1].startswith(b"leaf")]),
+        ("exchange",["-mindepth","5"],[p for p in trade if p.count(b"/")>=5]),
+    ):
+        args = [*runner,images[mode],"trade",*flags,"-print0"]
+        trial = subprocess.run(args,cwd=work,timeout=30,capture_output=True)
+        require(trial.returncode==0 and trial.stdout.endswith(b"\0"), (mode,flags,trial.stderr))
+        require(Counter(trial.stdout[:-1].split(b"\0"))==Counter(want),(mode,flags,"path mismatch"))
+        sent = Counter(x-64 for x in trial.stderr if x<96)
+        received = Counter(x-96 for x in trial.stderr if x>=96)
+        require(sent and sent==received and set(sent)<=set(range(3,7)), (mode,sent,received))
+        count += 1
+    walk("high",["trade"],trade)
+    walk("ordinary",["trade","trade"],trade*2)
+    walk("ordinary",["trade","-maxdepth","4"],[p for p in trade if p.count(b"/")<=4])
+    for mode in ("short","unavailable"):
+        log = b"24 3\n"
+        walk(mode,["trade"],trade,log)
+    deep = expected["deep"]
+    for mode in ("ordinary","observed","short","unavailable"):
+        log = b"" if mode=="ordinary" else b"25 4\n"
+        walk(mode,["deep","deep"],deep*2,log*2)
+        walk(mode,["deep","-name","leaf"],[f for f in deep if f.endswith(b"/leaf")],log)
+        walk(mode,["deep","-mindepth","3"],[f for f in deep if f.count(b"/")>=3],log)
+    for mode in ("ordinary","unavailable","packets"):
+        log = b"" if mode=="ordinary" else b"4 4\n"
+        walk(mode,["flat"],expected["flat"],log)
+    for name in ("full","wide"):
+        walk("ordinary",[name],expected[name])
+    walk("capacity",["full"],expected["full"],b"+12 8\n")
+    walk("unknown",["deep"],deep,b"27 4\n")
+    walk("observed",["-j2","deep"],deep,b"25 2\n")
+    walk("ordinary",["deep","wide","flat","full","deep"],
+         deep+expected["wide"]+expected["flat"]+expected["full"]+deep)
+    walk("observed",["-j1","deep"],deep,b"0 1\n")
+    walk("observed",["deep","-maxdepth","2"],[f for f in deep if f.count(b"/")<=2],b"0 1\n")
+    walk("observed",["deep","(","-size","+0","-o","-size","0",")"],deep,b"0 1\n")
+    walk("ancestor",["cycle"],[f for f in expected["cycle"] if not f.startswith(b"cycle/0/0")],
+         b"lfind: directory cycle\ncycle/0/0\n",1)
+    walk("ancestor",["cycle","deep"],[f for f in expected["cycle"] if not f.startswith(b"cycle/0/0")]+deep,
+         b"lfind: directory cycle\ncycle/0/0\n",1)
+    if not runner:
+        walk("ordinary",["deep"],deep,limit=True)
+    return count
+
+
+def run():
+    with tempfile.TemporaryDirectory(dir=ROOT/"build") as tmp:
+        work = Path(tmp)
+        fixtures(work)
+        for arch in ("x86_64","aarch64"):
+            for flags in ([],["--opt"]):
+                n = exercise(work,arch,binaries(work,arch,flags))
+                print(arch, flags, n, "subtree scheduling checks passed")
+
+
+if __name__ == "__main__":
+    run()

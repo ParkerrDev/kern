@@ -1,0 +1,42 @@
+task {
+  buf record[8192];
+
+  # Write one complete record to the common output pipe.
+  proc emit() {
+    write(1,record,0,67);
+    return 0;
+  }
+
+  proc job(i,width) {
+    var origin=i;
+    while origin<16 {
+      var j=0;
+      while j<128 {
+        record[0]=origin;
+        record[1]=j;
+        var k=0;
+        while k<65 {
+          record[2+k]=(origin+j+k)%251;
+          k=k+1;
+        }
+        if offer(record,67)==0 { emit(); }
+        j=j+1;
+      }
+      origin=origin+width;
+    }
+
+    var n=poll(record);
+    while n>0 {
+      if n!=67 { return 1; }
+      emit();
+      n=poll(record);
+    }
+    return 0;
+  }
+
+  proc main() {
+    let result=pool(16,job);
+    if result<0 { return job(0,1); }
+    return result;
+  }
+}

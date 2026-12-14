@@ -125,7 +125,30 @@ compares the embedded module to the compiler output and checks the marker
 against the model. Static test assembly replaces the transport, output and
 signal services. No sockets or real TLS are used.
 
-Each target exercises 289 provider controls and 17 compiler rejections.
+The source and module pins track the local task compiler. Rebuilding the
+earlier revision `cb16cd24927f` reproduced the two previous module hashes.
+After loop and expression lowering changed, the compiler immediately before
+the unsigned extension and the one after it produced identical lfetch
+modules for each architecture. The floating-point and index optimizations also reproduced those modules.
+Register reuse then shortened the module by 140 bytes on each target.
+The leaf-only compiler control still reproduces both module digests.
+
+The [borrow checker](../src/task_borrow.s) does not assign storage to an opaque input.
+The compiler rejects shared and exclusive borrow attempts before resolving
+an alias. The borrow checker alone preserved the preceding module hashes.
+
+Saving local registers across direct calls and the associated loop changes
+then reduced the x86-64 client module from 41,870 to 41,022 bytes and
+the AArch64 module from 66,940 to 64,340 bytes. Both host adapter pins
+stayed fixed. Loop rotation, direct word reads and constant division then
+reduced those modules to 40,870 and 63,916 bytes, respectively. The
+[replay](../tests/secret_proofs.py) checks all three sets of module pins
+against the same adapter identities. Build the compilers and controls with
+`make kern kern-cross build/kern-leaf build/kern-head`.
+
+Each target exercises 289 provider controls and 34 compiler rejections. Four check that network tasks reject both `workers` and `ordered`, with and without the worker flag.
+The extra rejection cases cover unsigned and floating casts, bit decoding, decimal buffers, masks, wrapping arithmetic,
+and the buffer, offset and value positions of 64-bit accesses.
 The host reads synthetic input from an anonymous memory file or a deliberately
 unreadable descriptor. The local provider compares the private pointer,
 length and exact payload with the original input in-process. It checks the

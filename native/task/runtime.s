@@ -121,3 +121,1701 @@ tx_put:
     mov rcx,r8
     rep movsb
 tx_put_end:
+
+# (dst, capacity, offset, src, capacity, offset, count). Unsigned
+# comparisons exclude negatives. Check both slices before the first store.
+tx_copybytes:
+    cmp rdx,rsi
+    ja 4f
+    sub rsi,rdx
+    cmp r10,rsi
+    ja 4f
+    cmp r9,r8
+    ja 4f
+    sub r8,r9
+    cmp r10,r8
+    ja 4f
+    add rdi,rdx
+    lea rsi,[rcx+r9]
+    mov rcx,r10
+    mov rdx,rdi
+    sub rdx,rsi
+    cmp rdx,rcx
+    jb 2f
+    rep movsb
+1:  xor eax,eax
+    ret
+2:  test rdx,rdx
+    jz 1b
+    # Higher overlapping destination. Keep the direction flag clear.
+3:  dec rcx
+    mov al,[rsi+rcx]
+    mov [rdi+rcx],al
+    jnz 3b
+    jmp 1b
+4:  mov rax,-1
+    ret
+tx_copybytes_end:
+
+.macro tx_byte_range error
+    cmp r8,255
+    ja \error
+    cmp rdx,rsi
+    ja \error
+    sub rsi,rdx
+    cmp rcx,rsi
+    ja \error
+.endm
+# The caller saves RBX and any live cursor in RAX, RCX or RDX.
+# Probe the OS vector state before querying AVX2. Class 1 uses SSE2.
+.macro tx_classify out
+    xor eax,eax
+    cpuid
+    cmp eax,7
+    jb 81f
+    mov eax,1
+    cpuid
+    and ecx,0x18000000
+    cmp ecx,0x18000000
+    jne 81f
+    xor ecx,ecx
+    xgetbv
+    and eax,6
+    cmp eax,6
+    jne 81f
+    mov eax,7
+    xor ecx,ecx
+    cpuid
+    test ebx,32
+    jz 81f
+    mov \out,2
+    jmp 82f
+81:
+    mov \out,1
+82:
+.endm
+.macro tx_splat dst,src
+    movd \dst,\src
+    punpcklbw \dst,\dst
+    pshuflw \dst,\dst,0
+    pshufd \dst,\dst,0
+.endm
+
+# (base, capacity, start, count, byte, dispatch). Return the first
+# absolute index or exclusive end. Never load outside the checked range.
+tx_findbyte:
+    tx_byte_range 6f
+    mov rax,rdx
+    cmp rcx,16
+    jb 3f
+    tx_splat xmm0,r8d
+    movdqu xmm1,[rdi+rax]
+    pcmpeqb xmm1,xmm0
+    pmovmskb edx,xmm1
+    test edx,edx
+    jz .Lfb_after
+    bsf edx,edx
+    add rax,rdx
+    ret
+.Lfb_after:
+    add rax,16
+    sub rcx,16
+    cmp rcx,48
+    jb .Lfb_tail
+    movdqu xmm1,[rdi+rax]
+    movdqu xmm2,[rdi+rax+16]
+    movdqu xmm3,[rdi+rax+32]
+    pcmpeqb xmm1,xmm0
+    pcmpeqb xmm2,xmm0
+    pcmpeqb xmm3,xmm0
+    pmovmskb edx,xmm1
+    test edx,edx
+    jnz 2f
+    add rax,16
+    pmovmskb edx,xmm2
+    test edx,edx
+    jnz 2f
+    add rax,16
+    pmovmskb edx,xmm3
+    test edx,edx
+    jnz 2f
+    add rax,16
+    sub rcx,48
+    jz 5f
+    cmp rcx,192
+    jb .Lfb_tail
+    # A private zero-initialized task byte caches the feature decision.
+    # A null pointer at the storage ceiling means detect on each call.
+    test r9,r9
+    jz .Lfb_detect
+    movzx edx,byte ptr [r9]
+    test edx,edx
+    jz .Lfb_detect
+.Lfb_dispatch:
+    cmp edx,2
+    je .Lfb_wide
+7:  movdqu xmm1,[rdi+rax]
+    movdqu xmm2,[rdi+rax+16]
+    movdqu xmm3,[rdi+rax+32]
+    movdqu xmm4,[rdi+rax+48]
+    pcmpeqb xmm1,xmm0
+    pcmpeqb xmm2,xmm0
+    pcmpeqb xmm3,xmm0
+    pcmpeqb xmm4,xmm0
+    por xmm1,xmm2
+    por xmm3,xmm4
+    por xmm1,xmm3
+    pmovmskb edx,xmm1
+    test edx,edx
+    jnz 1f
+    add rax,64
+    sub rcx,64
+    cmp rcx,64
+    jae 7b
+.Lfb_tail:
+    cmp rcx,16
+    jb 3f
+1:  movdqu xmm1,[rdi+rax]
+    pcmpeqb xmm1,xmm0
+    pmovmskb edx,xmm1
+    test edx,edx
+    jnz 2f
+    add rax,16
+    sub rcx,16
+    cmp rcx,16
+    jae 1b
+    jmp 3f
+2:  bsf edx,edx
+    add rax,rdx
+    ret
+3:  test rcx,rcx
+    jz 5f
+4:  cmp [rdi+rax],r8b
+    je 5f
+    inc rax
+    dec rcx
+    jnz 4b
+5:  ret
+6:  mov rax,-1
+    ret
+
+.Lfb_wide:
+    # Rewind into the checked prefix. RCX is the last legal start
+    # for a full group. The final overlapping group also ends in range.
+    lea rsi,[rdi+rax]
+    lea rcx,[rsi+rcx-128]
+    and rsi,-64
+    vpbroadcastb ymm0,xmm0
+    # Each lane is 0 or 255. Unsigned max and OR agree on those
+    # values. Use OR on short scans and interleave two groups on
+    # streaming inputs. Keep all four masks for ordered resolution.
+.macro tx_group offset,combine,hit
+    vpcmpeqb ymm1,ymm0,[rsi+\offset]
+    vpcmpeqb ymm2,ymm0,[rsi+\offset+32]
+    vpcmpeqb ymm3,ymm0,[rsi+\offset+64]
+    vpcmpeqb ymm4,ymm0,[rsi+\offset+96]
+    \combine ymm5,ymm1,ymm2
+    \combine ymm6,ymm3,ymm4
+    \combine ymm5,ymm5,ymm6
+    vpmovmskb edx,ymm5
+    test edx,edx
+    jnz \hit
+.endm
+    mov rax,rcx
+    sub rax,rsi
+    cmp rax,32768-128
+    jb .Lfb_again
+    lea rax,[rcx-128]
+.Lfb_twice:
+    sub rsi,-128
+    tx_group -128,vpmaxub,.Lfb_prior
+    tx_group 0,vpmaxub,.Lfb_resolve
+    sub rsi,-128
+    cmp rsi,rax
+    jbe .Lfb_twice
+    cmp rsi,rcx
+    ja .Lfb_rest
+.Lfb_again:
+    tx_group 0,vpor,.Lfb_resolve
+.purgem tx_group
+    sub rsi,-128
+    cmp rsi,rcx
+    jbe .Lfb_again
+.Lfb_rest:
+    lea rax,[rcx+128]
+    cmp rsi,rax
+    jae .Lfb_miss
+    mov rsi,rcx
+    jmp .Lfb_again
+.Lfb_miss:
+    sub rax,rdi
+    vzeroupper
+    ret
+.Lfb_prior:
+    sub rsi,128
+.Lfb_resolve:
+    sub rsi,rdi
+    vpmovmskb edx,ymm1
+    test edx,edx
+    jnz .Lfb_lane
+    add rsi,32
+    vpmovmskb edx,ymm2
+    test edx,edx
+    jnz .Lfb_lane
+    add rsi,32
+    vpmovmskb edx,ymm3
+    test edx,edx
+    jnz .Lfb_lane
+    add rsi,32
+    vpmovmskb edx,ymm4
+.Lfb_lane:
+    bsf edx,edx
+    lea rax,[rsi+rdx]
+    vzeroupper
+    ret
+
+.Lfb_detect:
+    # Preserve RBX, cursor and length across the serializing probes.
+    push rbx
+    mov r11,rax
+    mov r10,rcx
+    tx_classify edx
+    mov rcx,r10
+    mov rax,r11
+    pop rbx
+    test r9,r9
+    jz .Lfb_dispatch
+    # Multiple readers may initialize concurrently. Publish a
+    # complete byte atomically. No pointer is read from the cache.
+    mov r10d,edx
+    xchg byte ptr [r9],r10b
+    jmp .Lfb_dispatch
+tx_findbyte_end:
+
+# Same bounds and miss sentinel, scanning backwards from start+count.
+tx_rfindbyte:
+    tx_byte_range 6f
+    lea rax,[rdx+rcx]
+    mov rsi,rax
+    cmp rcx,16
+    jb 3f
+    tx_splat xmm0,r8d
+1:  sub rax,16
+    movdqu xmm1,[rdi+rax]
+    pcmpeqb xmm1,xmm0
+    pmovmskb edx,xmm1
+    test edx,edx
+    jnz 2f
+    sub rcx,16
+    cmp rcx,16
+    jae 1b
+    jmp 3f
+2:  bsr edx,edx
+    add rax,rdx
+    ret
+3:  test rcx,rcx
+    jz 4f
+    dec rax
+    dec rcx
+    cmp [rdi+rax],r8b
+    jne 3b
+    ret
+4:  mov rax,rsi
+    ret
+6:  mov rax,-1
+    ret
+tx_rfindbyte_end:
+
+# Sum 0/1 lanes into two 64-bit counters with baseline SSE2.
+tx_countbyte:
+    tx_byte_range 6f
+    xor eax,eax
+    add rdi,rdx
+    cmp rcx,16
+    jb 3f
+    tx_splat xmm0,r8d
+    pxor xmm2,xmm2
+    pxor xmm3,xmm3
+    mov eax,1
+    tx_splat xmm4,eax
+1:  movdqu xmm1,[rdi]
+    pcmpeqb xmm1,xmm0
+    pand xmm1,xmm4
+    psadbw xmm1,xmm2
+    paddq xmm3,xmm1
+    add rdi,16
+    sub rcx,16
+    cmp rcx,16
+    jae 1b
+    pshufd xmm1,xmm3,0x4e
+    paddq xmm3,xmm1
+    movq rax,xmm3
+3:  test rcx,rcx
+    jz 5f
+4:  cmp [rdi],r8b
+    sete dl
+    movzx edx,dl
+    add rax,rdx
+    inc rdi
+    dec rcx
+    jnz 4b
+5:  ret
+6:  mov rax,-1
+    ret
+tx_countbyte_end:
+
+# Two independent (base, capacity, start, count) slices. rdx is the
+# exclusive end of legal candidate starts. Every vector lane fits the
+# complete needle. Test first, middle and final bytes together, then
+# verify the interior of longer candidates in ascending address order.
+tx_findbytes:
+    cmp rdx,rsi
+    ja 9f
+    sub rsi,rdx
+    cmp rcx,rsi
+    ja 9f
+    cmp r10,r9
+    ja 9f
+    sub r9,r10
+    cmp r11,r9
+    ja 9f
+    mov rax,rdx
+    test r11,r11
+    jz 8f
+    add rax,rcx
+    sub rcx,r11
+    jb 8f
+    add r8,r10
+    mov rsi,rdi
+    add rdi,rdx
+    lea rdx,[rdi+rcx+1]
+    xor r9d,r9d
+    cmp rcx,15
+    jb 4f
+    lea r9,[rdx-16]
+    movzx eax,byte ptr [r8]
+    tx_splat xmm0,eax
+    movzx eax,byte ptr [r8+r11-1]
+    tx_splat xmm2,eax
+    cmp r11,2
+    jbe .Ltx_short
+    mov r10,r11
+    shr r10,1
+    movzx eax,byte ptr [r8+r10]
+    tx_splat xmm1,eax
+1:  movdqu xmm3,[rdi]
+    movdqu xmm4,[rdi+r10]
+    movdqu xmm5,[rdi+r11-1]
+    pcmpeqb xmm3,xmm0
+    pcmpeqb xmm4,xmm1
+    pcmpeqb xmm5,xmm2
+    pand xmm3,xmm4
+    pand xmm3,xmm5
+    pmovmskb eax,xmm3
+    test eax,eax
+    jnz 2f
+    add rdi,16
+    cmp rdi,r9
+    jbe 1b
+    jmp 4f
+2:  bsf eax,eax
+    add rdi,rax
+    cmp r11,3
+    jbe 7f
+    mov ecx,1
+3:  mov al,[rdi+rcx]
+    cmp al,[r8+rcx]
+    jne 6f
+    inc rcx
+    cmp rcx,r11
+    jb 3b
+    jmp 7f
+6:  inc rdi
+    cmp rdi,r9
+    jbe 1b
+4:  cmp rdi,rdx
+    jae 5f
+    xor ecx,ecx
+    jmp 3b
+5:  lea rdi,[rdx+r11-1]
+7:  mov rax,rdi
+    sub rax,rsi
+8:  ret
+9:  mov rax,-1
+    ret
+.Ltx_short:
+    movdqu xmm3,[rdi]
+    movdqu xmm4,[rdi+r11-1]
+    pcmpeqb xmm3,xmm0
+    pcmpeqb xmm4,xmm2
+    pand xmm3,xmm4
+    pmovmskb eax,xmm3
+    test eax,eax
+    jnz 2b
+    add rdi,16
+    cmp rdi,r9
+    jbe .Ltx_short
+    jmp 4b
+tx_findbytes_end:
+
+# Inline preparation for number(fd,u64). Pass an exact, nonempty slice
+# to the write adapter. The caller releases these 32 bytes after the call.
+tx_unsigned:
+    mov rax,rsi
+    mov rsi,rsp
+    sub rsp,32
+    mov r10d,10
+1:  xor edx,edx
+    div r10
+    add dl,48
+    dec rsi
+    mov [rsi],dl
+    test rax,rax
+    jnz 1b
+    lea rdx,[rsp+32]
+    sub rdx,rsi
+    mov r8,rdx
+    xor ecx,ecx
+tx_unsigned_end:
+
+# putnum receives a byte buffer, capacity, offset, unsigned magnitude
+# and sign mask. Stage all digits first so an error never writes a prefix.
+tx_digits:
+    cmp rdx,rsi
+    ja 9f
+    sub rsi,rdx
+    add rdi,rdx
+    mov r11,rdx
+    mov rax,rcx
+    mov r9,rsp
+    sub rsp,32
+    mov r10d,10
+1:  xor edx,edx
+    div r10
+    add dl,48
+    dec r9
+    mov [r9],dl
+    test rax,rax
+    jnz 1b
+    test r8,r8
+    jz 2f
+    dec r9
+    mov byte ptr [r9],45
+2:  lea rcx,[rsp+32]
+    sub rcx,r9
+    cmp rcx,rsi
+    ja 8f
+    lea rax,[r11+rcx]
+    mov rsi,r9
+    rep movsb
+    add rsp,32
+    ret
+8:  add rsp,32
+9:  mov rax,-1
+    ret
+tx_digits_end:
+
+# Optimized arg(i,b). The aligned scan can touch the rest of the
+# terminating block on the same mapped page. Only the first zero
+# contributes to the length. No store occurs until it fits.
+tx_argscan:
+    cmp rdi,[r14]
+    jae 8f
+    test rdx,rdx
+    js 8f
+    mov rax,rsi
+    add rax,rdx
+    jc 8f
+    mov r9,[r14+rdi*8+8]
+    xor eax,eax
+    lea rdi,[rdx-16]
+1:  lea r8,[r9+rax]
+    test r8b,15
+    jz 2f
+    cmp byte ptr [r8],0
+    je 5f
+    cmp rax,rdx
+    jae 9f
+    inc rax
+    jmp 1b
+2:  pxor xmm0,xmm0
+3:  cmp rax,rdi
+    jg 4f
+    pcmpeqb xmm0,[r9+rax]
+    pmovmskb ecx,xmm0
+    test ecx,ecx
+    jnz 6f
+    add rax,16
+    jmp 3b
+4:  cmp byte ptr [r9+rax],0
+    je 5f
+    cmp rax,rdx
+    jae 9f
+    inc rax
+    jmp 4b
+6:  bsf ecx,ecx
+    add rax,rcx
+5:  mov rdi,rsi
+    mov rsi,r9
+    mov rcx,rax
+    cld
+    rep movsb
+    ret
+8:  mov rax,-22
+    ret
+9:  mov rax,-7
+    ret
+tx_argscan_end:
+
+# New read-only slices return all 64 result bits and a separate status.
+# rdi, rsi, rdx and rcx, r8, r9 each hold base, capacity, start.
+# r10 is the length and r11 the optional shared feature byte.
+tx_cmpbytes:
+    sub rsi,rdx
+    jb .Lcmp_bad
+    cmp r10,rsi
+    ja .Lcmp_bad
+    sub r8,r9
+    jb .Lcmp_bad
+    cmp r10,r8
+    ja .Lcmp_bad
+    add rdi,rdx
+    lea rsi,[rcx+r9]
+    xor edx,edx
+    cmp r10,16
+    jb .Lcmp_small
+    # The equality bits are one through the equal prefix. Adding
+    # one carries to the first unequal byte, or wraps on equality.
+.macro tx_lex16 disp=0
+    movdqu xmm0,[rdi+\disp]
+    movdqu xmm1,[rsi+\disp]
+    pcmpeqb xmm0,xmm1
+    pmovmskb ecx,xmm0
+    inc cx
+.endm
+.macro tx_lex128 disp,resolve
+    .irp n,0,1,2,3
+        vmovdqu ymm\n,[rdi+\disp+32*\n]
+        vpcmpeqb ymm\n,ymm\n,[rdi+rsi+\disp+32*\n]
+    .endr
+    vpand ymm4,ymm0,ymm1
+    vpand ymm5,ymm2,ymm3
+    vpand ymm4,ymm4,ymm5
+    vpmovmskb eax,ymm4
+    inc eax
+    jnz \resolve
+.endm
+.Lcmp_prefix:
+    tx_lex16
+    jnz .Lcmp_lane
+    cmp r10,64
+    jb .Lcmp_tail
+    # Leave CPU detection lazy. For longer slices a cached AVX2
+    # decision lets us skip the remaining three SSE2 prefix checks.
+    cmp r10,128
+    jbe .Lcmp_cold
+    test r11,r11
+    jz .Lcmp_cold
+    cmp byte ptr [r11],2
+    je .Lcmp_hot
+.Lcmp_cold:
+    tx_lex16 16
+    jnz .Lcmp_second
+    tx_lex16 32
+    jnz .Lcmp_third
+    tx_lex16 48
+    jnz .Lcmp_fourth
+    cmp r10,64
+    je .Lcmp_equal
+    cmp r10,256
+    jae .Lcmp_choose
+    # Filter whole 64-byte groups before resolving individual lanes.
+    cmp r10,128
+    jae .Lcmp_narrow
+    cmp r10,80
+    jb .Lcmp_final
+    add rdi,64
+    add rsi,64
+    sub r10,64
+    jmp .Lcmp_prefix
+.Lcmp_tail:
+    cmp r10,16
+    je .Lcmp_equal
+    cmp r10,32
+    jbe .Lcmp_final
+    add rdi,16
+    add rsi,16
+    sub r10,16
+    tx_lex16
+    jz .Lcmp_tail
+    jmp .Lcmp_lane
+.Lcmp_final:
+    lea rdi,[rdi+r10-16]
+    lea rsi,[rsi+r10-16]
+    tx_lex16
+.purgem tx_lex16
+    jnz .Lcmp_lane
+.Lcmp_equal:
+    xor eax,eax
+    ret
+.Lcmp_fourth:
+    add rdi,16
+    add rsi,16
+.Lcmp_third:
+    add rdi,16
+    add rsi,16
+.Lcmp_second:
+    add rdi,16
+    add rsi,16
+.Lcmp_lane:
+    bsf ecx,ecx
+    movzx eax,byte ptr [rdi+rcx]
+    cmp al,[rsi+rcx]
+.Lcmp_order:
+    sbb rax,rax
+    or rax,1
+    ret
+.Lcmp_bad:
+    mov edx,-1
+    ret
+.Lcmp_small:
+    cmp r10,8
+    jb .Lcmp_bytes
+    mov rax,[rdi]
+    mov rcx,[rsi]
+    cmp rax,rcx
+    jne 1f
+    mov rax,[rdi+r10-8]
+    mov rcx,[rsi+r10-8]
+1:  bswap rax
+    bswap rcx
+    cmp rax,rcx
+    jne .Lcmp_order
+    jmp .Lcmp_equal
+.Lcmp_bytes:
+    test r10,r10
+    jz .Lcmp_equal
+    xor ecx,ecx
+1:  mov al,[rdi+rcx]
+    cmp al,[rsi+rcx]
+    jne .Lcmp_order
+    inc rcx
+    cmp rcx,r10
+    jb 1b
+    jmp .Lcmp_equal
+.Lcmp_choose:
+    test r11,r11
+    jz .Lcmp_detect
+    movzx eax,byte ptr [r11]
+    test eax,eax
+    jz .Lcmp_detect
+.Lcmp_dispatch:
+    cmp eax,2
+    jne .Lcmp_narrow
+# After an equal head, the final window suffices whenever the
+# windows meet or overlap. RSI is now the distance between bases.
+.Lcmp_hot:
+    lea rcx,[rdi+r10-128]
+    sub rsi,rdi
+    tx_lex128 0,.Lcmp_mismatch
+    sub rdi,-128
+    cmp rdi,rcx
+    jb .Lcmp_align
+# The suffix starts 128 bytes before the checked end. Test its
+# first vector, then the middle pair, then the final vector.
+# Preserve address order even when this overlaps the head.
+.Lcmp_end:
+    mov rdi,rcx
+    vmovdqu ymm0,[rdi]
+    vpcmpeqb ymm0,ymm0,[rdi+rsi]
+    vpmovmskb ecx,ymm0
+    inc ecx
+    jnz .Lcmp_suffix_first
+    .irp n,1,2,3
+        vmovdqu ymm\n,[rdi+32*\n]
+        vpcmpeqb ymm\n,ymm\n,[rdi+rsi+32*\n]
+    .endr
+    vpand ymm4,ymm1,ymm2
+    vpmovmskb eax,ymm4
+    inc eax
+    jnz .Lcmp_mismatch
+    vpmovmskb ecx,ymm3
+    inc ecx
+    jnz .Lcmp_last
+.Lcmp_same:
+    vzeroupper
+    xor eax,eax
+    ret
+.Lcmp_suffix_first:
+    add rsi,rdi
+    jmp .Lcmp_finish
+.Lcmp_last:
+    bsf ecx,ecx
+    vzeroupper
+    add rdi,rcx
+    movzx eax,byte ptr [rdi+96]
+    cmp al,[rdi+rsi+96]
+    jmp .Lcmp_order
+.Lcmp_align:
+    # Bridge a gap of up to two vectors without entering the loop.
+    # If the mask fails, one of these two vectors must differ.
+    lea rax,[rdi+64]
+    cmp rax,rcx
+    jb .Lcmp_bulk
+    vmovdqu ymm0,[rdi]
+    vmovdqu ymm1,[rdi+32]
+    vpcmpeqb ymm0,ymm0,[rdi+rsi]
+    vpcmpeqb ymm1,ymm1,[rdi+rsi+32]
+    vpand ymm4,ymm0,ymm1
+    vpmovmskb eax,ymm4
+    inc eax
+    jnz .Lcmp_mismatch
+    jmp .Lcmp_end
+.Lcmp_bulk:
+    # Round down within the known equal 128-byte prefix.
+    and rdi,-64
+    lea r8,[rcx-128]
+    cmp rdi,r8
+    ja .Lcmp_single
+    # One or two 128-byte groups fit. Keep masks in address
+    # order so later mismatches can never change the answer.
+.Lcmp_twice:
+    sub rdi,-128
+    tx_lex128 -128,.Lcmp_prior
+.Lcmp_single:
+    tx_lex128 0,.Lcmp_mismatch
+.purgem tx_lex128
+    sub rdi,-128
+    cmp rdi,r8
+    jbe .Lcmp_twice
+    cmp rdi,rcx
+    jbe .Lcmp_single
+    # If the last group reached the bound, do not repeat it.
+    add rdi,-128
+    cmp rdi,rcx
+    je .Lcmp_same
+    jmp .Lcmp_end
+.Lcmp_prior:
+    sub rdi,128
+.Lcmp_mismatch:
+    add rsi,rdi
+    .irp n,0,1,2
+        vpmovmskb ecx,ymm\n
+        inc ecx
+        jnz .Lcmp_finish
+        add rdi,32
+        add rsi,32
+    .endr
+    vpmovmskb ecx,ymm3
+    inc ecx
+.Lcmp_finish:
+    vzeroupper
+    jmp .Lcmp_lane
+.Lcmp_narrow:
+    add rdi,64
+    add rsi,64
+    sub r10,64
+    jz .Lcmp_equal
+    cmp r10,64
+    jb .Lcmp_remainder
+    .irp n,0,1,2,3
+        movdqu xmm\n,[rdi+16*\n]
+        movdqu xmm4,[rsi+16*\n]
+        pcmpeqb xmm\n,xmm4
+    .endr
+    pand xmm0,xmm1
+    pand xmm2,xmm3
+    pand xmm0,xmm2
+    pmovmskb ecx,xmm0
+    inc cx
+    jz .Lcmp_narrow
+    # The first difference is in this block, so resolve it in order.
+    mov r10d,64
+    jmp .Lcmp_prefix
+.Lcmp_remainder:
+    cmp r10,16
+    jb .Lcmp_final
+    jmp .Lcmp_prefix
+.Lcmp_detect:
+    push rbx
+    tx_classify eax
+    pop rbx
+    xor edx,edx
+    test r11,r11
+    jz .Lcmp_dispatch
+    # Publish a complete class even for concurrent first calls.
+    mov ecx,eax
+    xchg byte ptr [r11],cl
+    jmp .Lcmp_dispatch
+tx_cmpbytes_end:
+
+# Validate byte offset and length by subtraction, including empty
+# slices. Do not round a partial final word down to a shorter slice.
+.macro tx_word_slice
+    sub rsi,rdx
+    jb 9f
+    cmp rcx,rsi
+    ja 9f
+    test cl,7
+    jnz 9f
+    add rdi,rdx
+    xor edx,edx
+    xor eax,eax
+.endm
+
+tx_sum64:
+    tx_word_slice
+    cmp rcx,32
+    jb 2f
+1:
+    .irp n,0,8,16,24
+        add rax,[rdi+\n]
+        jo 8f
+    .endr
+    add rdi,32
+    sub rcx,32
+    cmp rcx,32
+    jae 1b
+2:  test rcx,rcx
+    jz 4f
+3:  add rax,[rdi]
+    jo 8f
+    add rdi,8
+    sub rcx,8
+    jnz 3b
+4:  ret
+8:  mov rax,-75
+    mov edx,1
+    ret
+9:  mov edx,-1
+    ret
+tx_sum64_end:
+
+tx_wrap_sum64:
+    tx_word_slice
+    cmp rcx,64
+    jb 2f
+    pxor xmm0,xmm0
+    pxor xmm1,xmm1
+    pxor xmm2,xmm2
+    pxor xmm3,xmm3
+1:
+    .irp n,0,1,2,3
+        movdqu xmm4,[rdi+16*\n]
+        paddq xmm\n,xmm4
+    .endr
+    add rdi,64
+    sub rcx,64
+    cmp rcx,64
+    jae 1b
+    paddq xmm0,xmm1
+    paddq xmm2,xmm3
+    paddq xmm0,xmm2
+    movhlps xmm1,xmm0
+    paddq xmm0,xmm1
+    movq rax,xmm0
+2:  test rcx,rcx
+    jz 4f
+3:  add rax,[rdi]
+    add rdi,8
+    sub rcx,8
+    jnz 3b
+4:  ret
+9:  mov edx,-1
+    ret
+tx_wrap_sum64_end:
+.purgem tx_word_slice
+
+# map32 storage is opaque. The header contains the active capacity (u32,
+# zero before the first insertion), slot of key 0 plus one (u32), and
+# count (u32) and displacement flag (u32). The 512 MiB storage limit
+# keeps the count below 2^26. Each row holds a u32 key and a u32 value.
+# A successful insertion away from home sets the flag until reset.
+# With no such insertion a nonzero query needs just one comparison.
+# A zero query always takes the tagged path, even on an empty table.
+# RDI = base, RSI = declared limit, RDX = key or capacity, RCX = value.
+# The called and inlined forms share the same bounded search. Choose
+# the miss result at assembly time. R10 must survive the called form.
+.macro tx_probe32 miss
+    mov esi,[rdi]
+    test esi,esi
+    jz 3f
+    dec esi
+    mov eax,edx
+    and eax,esi
+    cmp dword ptr [rdi+12],0
+    jne 7f
+    test edx,edx
+    jz 7f
+    mov rcx,[rdi+rax*8+16]
+    mov r9,rcx
+    shr r9,32
+    mov rax,\miss
+    cmp ecx,edx
+    cmove rax,r9
+    jmp 6f
+7:  mov r8d,eax
+1:  mov rcx,[rdi+rax*8+16]
+    test rcx,rcx
+    jz 2f
+4:  cmp ecx,edx
+    je 5f
+    inc eax
+    and eax,esi
+    cmp eax,r8d
+    jne 1b
+    jmp 3f
+2:  lea r9d,[rax+1]
+    cmp [rdi+4],r9d
+    je 4b
+3:  mov rax,\miss
+    jmp 6f
+5:  mov rax,rcx
+    shr rax,32
+6:
+.endm
+tx_get32:
+    mov eax,edx
+    cmp rax,rdx
+    jne 8f
+    tx_probe32 -2
+    ret
+8:  mov rax,-34
+    ret
+tx_get32_end:
+
+# The caller has checked the key before entering the inline form.
+tx_default32:
+    tx_probe32 r10
+tx_default32_end:
+.purgem tx_probe32
+
+tx_count32:
+    mov eax,[rdi+8]
+    ret
+tx_count32_end:
+
+tx_put32:
+    mov r9,rcx
+    or r9,rdx
+    shr r9,32
+    jnz 8f
+    mov eax,[rdi]
+    test eax,eax
+    jnz 1f
+    mov [rdi],esi
+    mov eax,esi
+1:  lea esi,[rax-1]
+    mov eax,edx
+    and eax,esi
+    mov r8d,eax
+2:  mov r9,[rdi+rax*8+16]
+    test r9,r9
+    jz 4f
+3:  cmp r9d,edx
+    je 6f
+    inc eax
+    and eax,esi
+    cmp eax,r8d
+    jne 2b
+    mov rax,-28
+    ret
+4:  lea r10d,[rax+1]
+    cmp [rdi+4],r10d
+    je 3b
+    inc dword ptr [rdi+8]
+    cmp eax,r8d
+    je 7f
+    mov dword ptr [rdi+12],1
+7:  test edx,edx
+    jnz 6f
+    mov [rdi+4],r10d
+6:  shl rcx,32
+    or rcx,rdx
+    mov [rdi+rax*8+16],rcx
+    xor eax,eax
+    ret
+8:  mov rax,-34
+    ret
+tx_put32_end:
+
+# put32s(map, limit, src, capacity, start, count, stride). Validate
+# the whole strided range before touching either object. Each packed
+# word has a little-endian key followed by its value. On a full table
+# commit only the successful prefix, just like successive put32 calls.
+tx_put32s:
+    cmp r8,rcx
+    ja 9f
+    cmp r10,8
+    jl 9f
+    test r9,r9
+    js 9f
+    jz 8f
+    sub rcx,r8
+    sub rcx,8
+    jb 9f
+    lea rax,[r9-1]
+    imul rax,r10
+    jo 9f
+    cmp rax,rcx
+    ja 9f
+    add rdx,r8
+    lea rcx,[rdx+rax]
+    mov eax,[rdi]
+    test eax,eax
+    cmovz eax,esi
+    mov [rdi],eax
+    lea esi,[rax-1]
+    push rbx
+    mov ebx,[rdi+4]
+    dec ebx
+    mov r9d,[rdi+8]
+    add rdi,16
+1:  mov r8,[rdx]
+    mov eax,r8d
+    and eax,esi
+    mov r11d,eax
+2:  cmp qword ptr [rdi+rax*8],0
+    jne 4f
+    cmp eax,ebx
+    je 4f
+    inc r9d
+    cmp eax,r11d
+    je 7f
+    mov dword ptr [rdi-4],1
+7:  test r8d,r8d
+    cmovz ebx,eax
+3:  mov [rdi+rax*8],r8
+    cmp rdx,rcx
+    je 5f
+    add rdx,r10
+    jmp 1b
+4:  cmp [rdi+rax*8],r8d
+    je 3b
+    inc eax
+    and eax,esi
+    cmp eax,r11d
+    jne 2b
+    mov rax,-28
+    jmp 6f
+5:  xor eax,eax
+6:  inc ebx
+    mov [rdi-12],ebx
+    mov [rdi-8],r9d
+    pop rbx
+    ret
+8:  xor eax,eax
+    ret
+9:  mov rax,-22
+    ret
+tx_put32s_end:
+
+# Inactive slots are always zero. Clear the old active range even when
+# shrinking so a later growth cannot restore an old key.
+tx_reset32:
+    cmp rdx,rsi
+    ja 9f
+    test rdx,rdx
+    jz 9f
+    lea rcx,[rdx-1]
+    test rdx,rcx
+    jnz 9f
+    mov ecx,[rdi]
+    mov [rdi],rdx
+    add rdi,8
+    inc ecx
+    xor eax,eax
+    rep stosq
+    ret
+9:  mov rax,-22
+    ret
+tx_reset32_end:
+
+# parse64(base, capacity, offset, length). Check the complete field before
+# testing the signed limit. The magnitude of 19 digits always fits a u64.
+tx_parse64:
+    sub rsi,rdx
+    jb 9f
+    cmp rcx,rsi
+    ja 9f
+    test rcx,rcx
+    jz 7f
+    add rdi,rdx
+    xor r8d,r8d
+    cmp byte ptr [rdi],45
+    sete r8b
+    add rdi,r8
+    sub rcx,r8
+    neg r8
+    lea rdx,[rcx-1]
+    cmp rdx,18
+    ja 7f
+    xor eax,eax
+    cmp ecx,8
+    jb 1f
+    cmp ecx,16
+    jbe 2f
+    # A short field, or up to three leading digits before a full block.
+1:  movzx edx,byte ptr [rdi]
+    sub edx,48
+    cmp edx,9
+    ja 7f
+    lea eax,[rax+rax*4]
+    lea eax,[rdx+rax*2]
+    inc rdi
+    dec ecx
+    jz 4f
+    cmp ecx,16
+    jne 1b
+
+    # Two in-bounds loads cover 8..16 digits. Check both copies of
+    # overlapping digits, then shift duplicates out of the low lane.
+2:  movq xmm0,[rdi]
+    movq xmm1,[rdi+rcx-8]
+    punpcklqdq xmm0,xmm1
+    mov edx,0x30303030
+    movd xmm1,edx
+    pshufd xmm1,xmm1,0
+    psubb xmm0,xmm1
+    mov edx,0x09090909
+    movd xmm1,edx
+    pshufd xmm1,xmm1,0
+    pminub xmm1,xmm0
+    pcmpeqb xmm1,xmm0
+    pmovmskb edx,xmm1
+    cmp edx,65535
+    jne 7f
+    mov edx,16
+    sub edx,ecx
+    shl edx,3
+    movd xmm2,edx
+    movdqa xmm1,xmm0
+    psllq xmm1,xmm2
+    movsd xmm0,xmm1
+
+    # Join adjacent digits as pairs, groups of four and groups of eight.
+    # PACKSSDW is exact here because its inputs are at most 99 or 9999.
+    pxor xmm3,xmm3
+    movdqa xmm1,xmm0
+    punpcklbw xmm0,xmm3
+    punpckhbw xmm1,xmm3
+    mov edx,0x0001000a
+    movd xmm2,edx
+    pshufd xmm2,xmm2,0
+    pmaddwd xmm0,xmm2
+    pmaddwd xmm1,xmm2
+    packssdw xmm0,xmm1
+    mov edx,0x00010064
+    movd xmm2,edx
+    pshufd xmm2,xmm2,0
+    pmaddwd xmm0,xmm2
+    packssdw xmm0,xmm3
+    mov edx,0x00012710
+    movd xmm2,edx
+    pshufd xmm2,xmm2,0
+    pmaddwd xmm0,xmm2
+    movq rdx,xmm0
+    mov ecx,edx
+    shr rdx,32
+    imul rax,rax,100000000
+    add rax,rcx
+    imul rax,rax,100000000
+    add rax,rdx
+4:  mov rdx,0x7fffffffffffffff
+    sub rdx,r8
+    cmp rax,rdx
+    ja 8f
+    xor rax,r8
+    sub rax,r8
+    xor edx,edx
+    ret
+7:  mov rax,-22
+    mov edx,1
+    ret
+8:  mov rax,-75
+    mov edx,1
+    ret
+9:  mov edx,-1
+    ret
+tx_parse64_end:
+
+# parse64s(dst, dst_capacity, offset, src, src_capacity, start, n, sep).
+# Validate the entire stream and count terminators before the first store.
+tx_parse64s:
+    sub rsi,rdx
+    jb .Lfields_range
+    sub r8,r9
+    jb .Lfields_range
+    cmp r10,r8
+    ja .Lfields_range
+    cmp r11,255
+    ja .Lfields_sep
+    cmp r11b,45
+    je .Lfields_sep
+    lea eax,[r11-48]
+    cmp eax,9
+    jbe .Lfields_sep
+    mov rax,rdx
+    test r10,r10
+    jz .Lfields_empty
+    add r9,rcx
+    add r10,r9
+    cmp byte ptr [r10-1],r11b
+    jne .Lfields_sep
+    push rbx
+    push rbp
+    push r12
+    push r13
+    push r14
+    push r15
+    mov r8,rdx
+    add rdi,rdx
+    imul eax,r11d,0x01010101
+    movd xmm4,eax
+    pshufd xmm4,xmm4,0
+    mov eax,0x30303030
+    movd xmm5,eax
+    pshufd xmm5,xmm5,0
+    mov eax,0x09090909
+    movd xmm7,eax
+    pshufd xmm7,xmm7,0
+    mov eax,0x2d2d2d2d
+    movd xmm8,eax
+    pshufd xmm8,xmm8,0
+    pxor xmm6,xmm6
+    pxor xmm3,xmm3
+    mov r12,r9
+    mov r13,r9
+    mov r14d,1
+    mov r15d,1
+    jmp .Lfields_probe
+
+    # Check the digit, sign and separator masks. Carry the last lane's
+    # separator and non-digit bits across block boundaries. If any byte
+    # is malformed, resume in field order from the first unchecked field.
+.Lfields_block:
+    movdqu xmm0,[r12]
+    movdqa xmm1,xmm0
+    pcmpeqb xmm1,xmm4
+    pmovmskb ecx,xmm1
+    movdqa xmm2,xmm0
+    pcmpeqb xmm2,xmm8
+    pmovmskb edx,xmm2
+    psubb xmm0,xmm5
+    movdqa xmm2,xmm7
+    pminub xmm2,xmm0
+    pcmpeqb xmm2,xmm0
+    pmovmskb eax,xmm2
+    mov ebx,ecx
+    or ebx,edx
+    xor eax,65535
+    cmp eax,ebx
+    jne .Lfields_scalar
+    lea ebx,[r14+rcx*2]
+    not ebx
+    test edx,ebx
+    jnz .Lfields_scalar
+    lea edx,[r15+rax*2]
+    test ecx,edx
+    jnz .Lfields_scalar
+    mov r14d,ecx
+    shr r14d,15
+    mov r15d,eax
+    shr r15d,15
+
+    # Only the first separator can finish a field spanning two blocks.
+    # Nineteen digits below the limit's eight-byte prefix always fit.
+    bsf edx,ecx
+    jz .Lfields_next
+    lea rax,[r12+rdx]
+    sub rax,r13
+    cmp eax,19
+    jb .Lfields_count
+    xor ebx,ebx
+    cmp byte ptr [r13],45
+    sete bl
+    sub eax,ebx
+    cmp eax,19
+    ja .Lfields_syntax
+    jb .Lfields_count
+    mov rax,[r13+rbx]
+    bswap rax
+    mov rdx,0x3932323333373230
+    cmp rax,rdx
+    ja .Lfields_overflow
+    jb .Lfields_count
+    mov rax,[r13+rbx+8]
+    bswap rax
+    mov rdx,0x3336383534373735
+    cmp rax,rdx
+    ja .Lfields_overflow
+    jb .Lfields_count
+    # Bytes 16..18, followed by the checked separator. Only the last
+    # decimal digit of the positive limit changes for a negative field.
+    mov eax,[r13+rbx+16]
+    bswap eax
+    shr eax,8
+    add ebx,0x383037
+    cmp eax,ebx
+    ja .Lfields_overflow
+.Lfields_count:
+    bsr edx,ecx
+    lea r13,[r12+rdx+1]
+    pxor xmm0,xmm0
+    psubb xmm0,xmm1
+    psadbw xmm0,xmm3
+    paddq xmm6,xmm0
+.Lfields_next:
+    add r12,16
+.Lfields_probe:
+    lea rax,[r12+16]
+    cmp rax,r10
+    jbe .Lfields_block
+.Lfields_scalar:
+    pshufd xmm0,xmm6,0x4e
+    paddq xmm0,xmm6
+    movq rbx,xmm0
+    cmp r13,r10
+    je .Lfields_capacity
+    # A checked final separator bounds the scalar tail. Ignore the
+    # magnitude until the field has passed the length and syntax tests.
+1:  xor ebp,ebp
+    cmp byte ptr [r13],45
+    sete bpl
+    add r13,rbp
+    mov rcx,r13
+    xor eax,eax
+2:  movzx edx,byte ptr [r13]
+    inc r13
+    cmp dl,r11b
+    je 3f
+    sub edx,48
+    cmp edx,9
+    ja .Lfields_syntax
+    lea rax,[rax+rax*4]
+    lea rax,[rdx+rax*2]
+    jmp 2b
+3:  lea rdx,[r13-2]
+    sub rdx,rcx
+    cmp rdx,18
+    ja .Lfields_syntax
+    mov rdx,0x7fffffffffffffff
+    add rdx,rbp
+    cmp rax,rdx
+    ja .Lfields_overflow
+    inc rbx
+    cmp r13,r10
+    jb 1b
+.Lfields_capacity:
+    shl rbx,3
+    cmp rbx,rsi
+    ja .Lfields_space
+    add r8,rbx
+    mov eax,0x0001000a
+    movd xmm6,eax
+    pshufd xmm6,xmm6,0
+    mov eax,0x00010064
+    movd xmm7,eax
+    pshufd xmm7,xmm7,0
+    mov eax,0x00012710
+    movd xmm8,eax
+    pshufd xmm8,xmm8,0
+    lea rbp,[rip+.Lfields_mask]
+    lea rsi,[r9+19]
+    # Convert the first few fields without an out-of-slice backread.
+    jmp .Lfields_digits
+.Lfields_head:
+    cmp r9,r10
+    je .Lfields_done
+    cmp r9,rsi
+    jb .Lfields_digits
+    mov r12,r9
+.Lfields_more:
+    lea rax,[r12+32]
+    cmp rax,r10
+    ja .Lfields_tail
+    movdqu xmm0,[r12]
+    movdqu xmm1,[r12+16]
+    pcmpeqb xmm0,xmm4
+    pcmpeqb xmm1,xmm4
+    pmovmskb ebx,xmm0
+    pmovmskb edx,xmm1
+    shl edx,16
+    or ebx,edx
+    # A valid field occupies at most 21 bytes including sign and separator.
+.Lfields_field:
+    # Break the false BSF dependency on the previous decoded value.
+    xor eax,eax
+    bsf eax,ebx
+    lea edx,[rbx-1]
+    and ebx,edx
+    lea rcx,[r12+rax]
+    xor r13d,r13d
+    cmp byte ptr [r9],45
+    sete r13b
+    add r9,r13
+    neg r13
+    mov rdx,rcx
+    sub rdx,r9
+    xor r14d,r14d
+    cmp edx,16
+    jbe .Lfields_join
+    # Peel up to three leading digits. Loads stay within the slice
+    # even for a 17-digit field because this loop starts after byte 19.
+    movzx eax,byte ptr [rcx-19]
+    sub eax,48
+    imul eax,eax,100
+    cmp edx,19
+    cmove r14d,eax
+    movzx eax,byte ptr [rcx-18]
+    sub eax,48
+    lea eax,[rax+rax*4]
+    lea eax,[r14+rax*2]
+    cmp edx,18
+    cmovae r14d,eax
+    movzx eax,byte ptr [rcx-17]
+    lea r14d,[r14+rax-48]
+    mov edx,16
+.Lfields_join:
+    # Right-align the last 16 digits before the separator, masking any
+    # preceding bytes. The same three exact reductions cover every width.
+    movdqu xmm0,[rcx-16]
+    movdqu xmm1,[rbp+rdx]
+    psubb xmm0,xmm5
+    pand xmm0,xmm1
+    movdqa xmm1,xmm0
+    punpcklbw xmm0,xmm3
+    punpckhbw xmm1,xmm3
+    pmaddwd xmm0,xmm6
+    pmaddwd xmm1,xmm6
+    packssdw xmm0,xmm1
+    pmaddwd xmm0,xmm7
+    packssdw xmm0,xmm3
+    pmaddwd xmm0,xmm8
+    movq rax,xmm0
+    mov edx,eax
+    shr rax,32
+    imul r14,r14,100000000
+    add r14,rdx
+    imul r14,r14,100000000
+    add rax,r14
+    xor rax,r13
+    sub rax,r13
+    mov [rdi],rax
+    add rdi,8
+    lea r9,[rcx+1]
+    test ebx,ebx
+    jnz .Lfields_field
+    add r12,32
+    jmp .Lfields_more
+
+.Lfields_tail:
+    cmp r9,r10
+    je .Lfields_done
+.Lfields_digits:
+    xor edx,edx
+    cmp byte ptr [r9],45
+    sete dl
+    add r9,rdx
+    neg rdx
+    xor eax,eax
+1:  movzx ecx,byte ptr [r9]
+    inc r9
+    cmp cl,r11b
+    je 2f
+    sub ecx,48
+    lea rax,[rax+rax*4]
+    lea rax,[rcx+rax*2]
+    jmp 1b
+2:  xor rax,rdx
+    sub rax,rdx
+    mov [rdi],rax
+    add rdi,8
+    jmp .Lfields_head
+.Lfields_done:
+    mov rax,r8
+    xor edx,edx
+    jmp .Lfields_pop
+.Lfields_space:
+    mov rax,-28
+    jmp .Lfields_fail
+.Lfields_syntax:
+    mov rax,-22
+    jmp .Lfields_fail
+.Lfields_overflow:
+    mov rax,-75
+.Lfields_fail:
+    mov edx,1
+.Lfields_pop:
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbp
+    pop rbx
+    ret
+.Lfields_empty:
+    xor edx,edx
+    ret
+.Lfields_sep:
+    mov rax,-22
+    mov edx,1
+    ret
+.Lfields_range:
+    mov edx,-1
+    ret
+.Lfields_mask:
+    .quad 0,0,-1,-1
+tx_parse64s_end:
+
+# radix64(dst, capacity, at, work, capacity, start, count, key_bytes).
+# Both banks are writable and separate. Validate offsets by subtraction
+# and record counts by division before forming pointers or byte lengths.
+tx_radix64:
+    dec r11
+    cmp r11,7
+    ja .Lradix_invalid
+    sub rsi,rdx
+    jb .Lradix_invalid
+    sub r8,r9
+    jb .Lradix_invalid
+    cmp rsi,r8
+    cmova rsi,r8
+    shr rsi,3
+    cmp r10,rsi
+    ja .Lradix_invalid
+    test r10,r10
+    jz .Lradix_done
+    add rdi,rdx
+    lea rsi,[rcx+r9]
+    shl r10,3
+    mov ecx,7
+    sub ecx,r11d
+    shl ecx,3
+    mov r11,rdi
+    mov r9,-1
+    shr r9,cl
+
+    # Only a strictly decreasing sequence can be reversed as a whole.
+    # A tie in that direction must go through the stable passes.
+    cmp r10,8
+    je .Lradix_copy
+    mov rax,[rsi]
+    and rax,r9
+    mov edx,8
+    mov rcx,[rsi+rdx]
+    and rcx,r9
+    cmp rcx,rax
+    jb .Lradix_down
+1:  add rdx,8
+    cmp rdx,r10
+    je .Lradix_copy
+    mov rax,rcx
+    mov rcx,[rsi+rdx]
+    and rcx,r9
+    cmp rcx,rax
+    jae 1b
+    jmp .Lradix_unsorted
+.Lradix_down:
+    add rdx,8
+    cmp rdx,r10
+    je .Lradix_reverse
+    mov rax,rcx
+    mov rcx,[rsi+rdx]
+    and rcx,r9
+    cmp rcx,rax
+    jb .Lradix_down
+
+.Lradix_unsorted:
+    # A digit varies iff some bit differs from the first record.
+    # Reduce pairs without reading a partial vector at the end.
+    movq xmm0,[rsi]
+    punpcklqdq xmm0,xmm0
+    pxor xmm1,xmm1
+    xor edx,edx
+    mov r8,r10
+    and r8,-16
+    jz 2f
+1:  movdqu xmm2,[rsi+rdx]
+    pxor xmm2,xmm0
+    por xmm1,xmm2
+    add rdx,16
+    cmp rdx,r8
+    jb 1b
+2:  cmp rdx,r10
+    je 3f
+    movq xmm2,[rsi+rdx]
+    pxor xmm2,xmm0
+    movq xmm2,xmm2
+    por xmm1,xmm2
+3:  movhlps xmm2,xmm1
+    por xmm1,xmm2
+    movq rax,xmm1
+    and r9,rax
+    jz .Lradix_copy
+
+    # Each slot holds a byte count, then an exclusive prefix, then
+    # a write cursor. Even the final cursor fits the 512 MiB limit.
+    sub rsp,1024
+    xor r8d,r8d
+.Lradix_pass:
+    test r9b,r9b
+    jz .Lradix_next
+    mov rdx,rdi
+    mov rdi,rsp
+    mov ecx,128
+    xor eax,eax
+    rep stosq
+    mov rdi,rdx
+    add r8,rsi
+1:  movzx eax,byte ptr [r8+rcx]
+    add dword ptr [rsp+rax*4],8
+    add rcx,8
+    cmp rcx,r10
+    jb 1b
+    xor ecx,ecx
+    xor eax,eax
+2:  mov edx,[rsp+rcx]
+    mov [rsp+rcx],eax
+    add eax,edx
+    add ecx,4
+    cmp ecx,1024
+    jb 2b
+    # Forward traversal preserves the input order within each bucket.
+    xor ecx,ecx
+3:  movzx eax,byte ptr [r8+rcx]
+    mov edx,[rsp+rax*4]
+    add dword ptr [rsp+rax*4],8
+    mov rax,[rsi+rcx]
+    mov [rdi+rdx],rax
+    add rcx,8
+    cmp rcx,r10
+    jb 3b
+    sub r8,rsi
+    xchg rdi,rsi
+.Lradix_next:
+    inc r8
+    shr r9,8
+    jnz .Lradix_pass
+    add rsp,1024
+    cmp rsi,r11
+    je .Lradix_done
+.Lradix_copy:
+    mov rcx,r10
+    shr rcx,3
+    rep movsq
+.Lradix_done:
+    xor eax,eax
+    ret
+.Lradix_reverse:
+    sub r10,8
+    mov rax,[rsi+r10]
+    mov [rdi],rax
+    add rdi,8
+    test r10,r10
+    jnz .Lradix_reverse
+    jmp .Lradix_done
+.Lradix_invalid:
+    mov rax,-22
+    ret
+tx_radix64_end:

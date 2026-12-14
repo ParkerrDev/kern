@@ -2,7 +2,7 @@
 import json
 
 from evaluation.contract import canonical, digest, require
-from . import offline
+from . import axioms, cache, offline
 from .runner import SENTINEL, diagnostic
 
 
@@ -44,9 +44,13 @@ def read_bundle(root, cases, harness):
         for step, name, source in zip(trace, ("program", "bare"), sources):
             command = [env["compiler"], "--json", "build", "case.kn", "--target", "aarch64",
                        *recipe["flags"], "-o", name]
-            require(step["command"] == command and step["source_sha256"] == digest(source.encode()),
-                    "incorrect build command or source")
-            observed = step["status"], bytes.fromhex(step["stdout_hex"]), bytes.fromhex(step["stderr_hex"])
+            axioms.check_policy(recipe, name, "aarch64", step)
+            if "prior" in recipe:
+                observed, _ = cache.decode(recipe, env, step)
+            else:
+                require(step["command"] == command and step["source_sha256"] == digest(source.encode()),
+                        "incorrect build command or source")
+                observed = step["status"], bytes.fromhex(step["stdout_hex"]), bytes.fromhex(step["stderr_hex"])
             if recipe["diagnostic"]:
                 require(step["artifact_sha256"] == digest(SENTINEL), "changed output on rejection")
                 diagnostic(observed, recipe["diagnostic"], source)

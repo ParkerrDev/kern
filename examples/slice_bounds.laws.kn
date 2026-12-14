@@ -1,0 +1,9 @@
+never beyond(cap, start, n) = main(cap, start, n) >= 0 && main(cap, start,
+  n) > cap
+law exact(cap, start, n) = main(cap, start, n) < 0 || main(cap, start, n) - start == n
+law empty(cap) = cap < 0 || main(cap, cap, 0) == cap
+law whole(cap) = cap < 0 || main(cap, 0, cap) == cap
+law complete(cap, start, n) = start < 0 || n < 0 || cap < n || start > cap - n
+  || main(cap, start, n) >= 0
+never negative(cap, start, n) = (start < 0 || n < 0) && main(cap, start,
+  n) >= 0

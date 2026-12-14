@@ -7,13 +7,14 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 LOCK = HERE / "plans.json"
-VERSION = "KERN-BUILD1"
+VERSION = "KERN-BUILD2"
+PROFILES = {"fast": (), "optimized": ("--opt",)}
 PINS = {
     "benchmark_suites.json": "e8f324491908e5604f7be278d5cb8bdc5b35e78f604a03ace7aa54b08ec25e0d",
     "requirements.json": "3f38b074dd5f63a27210708b91f58ea922ba182995dd4982e7979006d55fb920",
     "metrics.json": "484f97acf10b69778f8cc478af194fe78b3bb84755f472a2ef0c54a3f3b2f59b",
 }
-CHECKS = {"lgrep": 108, "lls": 55, "lfind": 115, "lfetch": 90}
+CHECKS = {"lgrep": 126, "lls": 55, "lfind": 138, "lfetch": 90}
 EDITS = {
     "lgrep": ("normalize", "codes[i]=i+32;", "codes[i]=32+i;"),
     "lls": ("before", "if names[a+i]<names[b+i]", "if names[b+i]>names[a+i]"),
@@ -27,7 +28,7 @@ STATES = {
     "clean_app": "fresh tree, no application artifacts, preassemble declared transport dependencies",
 }
 GAPS = {
-    "cold_deps": "No pinned source build for the full dependency closure including embedded runtime.",
+    "cold_deps": "The HTTP client lacks source builds for the solver, TLS libraries and libc.",
     "contract_edit": "No preauthorized public contract change or affected-client proof validation.",
     "dependency_update": "No frozen compatible dependency pair and semantic closure validator.",
     "proof_only": "No frozen change to a proof with the same theorem and a verified final manifest.",
@@ -38,7 +39,7 @@ GLOBAL_GAPS = [
     "This host and its thread budget have no H1 qualification.",
     "Some pure helpers have laws. No complete utility proofs or independent proof-discovery trace.",
     "Focused behavior controls cover a subset of the full independent contract.",
-    "Only one direct backend exists. Its profile equivalence has no acceptance approval.",
+    "The fast and optimized profiles lack independent equivalence and acceptance approval.",
 ]
 NETWORK = ("host", "output", "transport")
 LOADER = "/lib64/ld-linux-x86-64.so.2"
@@ -107,15 +108,23 @@ def project(program):
                 after=after, result_sha256=sha(changed)))
 
 
-def commands(program):
+def commands(program, profile, state=None):
+    from . import cold, proof_edit
     artifact = "build/" + program
     module = "build/lfetch.x86_64.ktm" if program == "lfetch" else artifact
     flags = ["--io", "--net" if program == "lfetch" else "--no-solver"]
+    if program in ("lgrep", "lfind"):
+        flags.append("--workers")
+    flags.extend(PROFILES[profile])
     dependencies = []
     phases = [
         ["check", ["./kern", "check", source(program), *flags]],
         ["compile", ["./kern", "build", source(program), *flags, "-o", module]],
     ]
+    if state == proof_edit.STATE:
+        if program != proof_edit.PROGRAM:
+            raise ValueError("unsupported proof edit")
+        phases.extend(proof_edit.PHASES)
     if program == "lfetch":
         for part in NETWORK:
             stem = f"{part}-x86_64"
@@ -127,6 +136,10 @@ def commands(program):
     else:
         phases.append(["audit", ["./kern", "audit", artifact]])
     phases.append(["oracle", ["python", "-I", "-B", oracle(program), artifact]])
+    if state == cold.STATE:
+        if program not in cold.PROGRAMS or dependencies:
+            raise ValueError("unsupported cold dependency closure")
+        phases = cold.PHASES + phases
     return dict(prebuild=dependencies, phases=phases)
 
 
@@ -150,6 +163,7 @@ def shape_plan(parameters):
 
 
 def plan(case, projects, gates):
+    from . import cold, proof_edit
     p = case["parameters"]
     program = p.get("program")
     state = p["build_state"]
@@ -164,15 +178,19 @@ def plan(case, projects, gates):
         gaps.append("No source-cold workspace and verified worker scheduler.")
     elif program in projects:
         detail = dict(program=program, project_sha256=digest(projects[program]))
-        if p["optimization_profile"] == "optimized":
-            gaps.append("No distinct optimized backend. A direct build cannot fill this cell.")
-        elif p["optimization_profile"] != "fast":
+        profile = p["optimization_profile"]
+        if profile not in PROFILES:
             raise ValueError("unexpected optimization profile")
-        if state not in STATES:
+        if state == cold.STATE and program in cold.PROGRAMS:
+            detail["compiler_sources"] = cold.inputs()
+        elif state == proof_edit.STATE and program == proof_edit.PROGRAM:
+            detail["proof"] = proof_edit.plan()
+        elif state not in STATES:
             gaps.append(GAPS[state])
         if not gaps:
-            detail.update(development_state=STATES[state], commands=commands(program),
-                          actual_profile="direct", target="x86_64-linux-gnu")
+            start = proof_edit.START if state == proof_edit.STATE else STATES.get(state, cold.START)
+            detail.update(development_state=start, commands=commands(program, profile, state),
+                          actual_profile=profile, target="x86_64-linux-gnu")
     else:
         raise ValueError(case["id"])
     value = dict(version=VERSION, catalog=case, targets=gates.get(case["id"], []),
@@ -203,7 +221,7 @@ def expand():
                 target_selectors={t["id"]: t["selector"] for t in targets},
                 build_metrics=[m["id"] for m in metrics["metrics"] if m["category"] == "BLD"],
                 harness={f: sha((HERE / f).read_bytes())
-                         for f in ("__init__.py", "__main__.py", "runner.py", "trace.py", "verify.py")})
+                         for f in ("__init__.py", "__main__.py", "runner.py", "trace.py", "verify.py", "cold.py", "proof_edit.py", "lfetch.smt2")})
     return meta, plans
 
 

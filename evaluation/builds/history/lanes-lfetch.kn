@@ -1,0 +1,1186 @@
+# Checked in the same build as the HTTP client. A negative result stops the transfer.
+fn charge(left,n)
+  ens if n>=0 && n<=left { out>=0 && out+n==left } else { out==-1 } =
+  if n<0 || n>left { -1 } else { left-n }
+
+fn next_hop(used,cap)
+  ens if used>=0 && used<cap { out==used+1 && out<=cap } else { out==-1 } =
+  if used<0 || used>=cap { -1 } else { used+1 }
+
+never overspend(left,n) = charge(left,n)>=0 && (n<0 || n>left)
+never extra_hop(used,cap) = next_hop(used,cap)>=0 && used>=cap
+
+task net {
+  secret access;
+  var use_bearer;
+  # GET=1, HEAD=2, POST=3. Body sources are literal, regular file or stdin.
+  buf item[2097152];
+  buf post[2097152];
+  buf file_name[4096];
+  words snapshot[10];
+  words current[10];
+  buf block[65536];
+  var file_n;
+  var body_kind;
+  var body_n;
+  var method;
+  var show_head;
+  var follow;
+  var tls_info;
+  buf profile[512];
+  var max_hops;
+  var hops;
+  var fail_status;
+  var connect_timeout;
+  var total_timeout;
+  var limit;
+  buf output[4096];
+  var output_n;
+  var atomic;
+  buf digest[64];
+  var digest_n;
+  buf ca[4096];
+  var ca_n;
+  var sink;
+  var connected;
+
+  # A Location reference is resolved against the active origin and route.
+  buf url[8192];
+  var url_n;
+  buf host[256];
+  buf old_host[256];
+  words parts[8];
+  words old_parts[8];
+  var host_n;
+  var ipv6;
+  var port;
+  var explicit_port;
+  var tls;
+  buf route[8192];
+  var route_n;
+  buf combined[16384];
+
+  buf custom[65536];
+  var custom_n;
+  var fields;
+  words starts[16385];
+  buf entity[16384];
+  var drop_entity;
+  buf request[81920];
+  buf reversed[32];
+
+  # line excludes CRLF. key and value are lowercase views of one field.
+  # first and last delimit its original case-sensitive value.
+  buf line[8192];
+  var line_n;
+  buf key[8192];
+  var key_n;
+  buf value[8192];
+  var value_n;
+  var first;
+  var last;
+  buf wire[65536];
+  var cursor;
+  var received;
+  buf head[65536];
+  var head_n;
+  var aggregate;
+  var status;
+  var modern;
+  var chunked;
+  var length;
+  var location;
+  var encoded;
+  var remaining;
+
+  proc lower(c) {
+    if c>=65 && c<=90 { return c+32; }
+    return c;
+  }
+
+  proc digit(c) {
+    if c>=48 && c<=57 { return c-48; }
+    let d=lower(c);
+    if d>=97 && d<=102 { return d-87; }
+    return -1;
+  }
+
+  proc scalar(begin,end,base) {
+    if begin>=end { return -1; }
+    var x=0;
+    var i=begin;
+    while i<end {
+      let d=digit(line[i]);
+      if d<0 || d>=base { return -1; }
+      if x>(9223372036854775807-d)/base { return -1; }
+      x=x*base+d;
+      i=i+1;
+    }
+    return x;
+  }
+
+  proc space(c) {
+    if c==32 || c==9 { return 1; }
+    return 0;
+  }
+
+  proc token(c) {
+    let x=lower(c);
+    if (x>=97 && x<=122) || (x>=48 && x<=57) { return 1; }
+    if x==33 || (x>=35 && x<=39) || x==42 || x==43 || x==45 || x==46 { return 1; }
+    if x==94 || x==95 || x==96 || x==124 || x==126 { return 1; }
+    return 0;
+  }
+
+  proc field() {
+    key_n=0;
+    while key_n<line_n && line[key_n]!=58 {
+      if token(line[key_n])==0 { return 8; }
+      key[key_n]=lower(line[key_n]);
+      key_n=key_n+1;
+    }
+    if key_n==0 || key_n==line_n { return 8; }
+    first=key_n+1;
+    last=line_n;
+    while first<last && space(line[first])!=0 { first=first+1; }
+    while last>first && space(line[last-1])!=0 { last=last-1; }
+    value_n=last-first;
+    var i=0;
+    while i<value_n {
+      let c=line[first+i];
+      if (c<32 && c!=9) || c==127 { return 8; }
+      value[i]=lower(c);
+      i=i+1;
+    }
+    return 0;
+  }
+
+  proc header(n) {
+    if n>len(line)-2 || custom_n+n+2>len(custom) || fields>=len(entity) { return 63; }
+    line_n=n;
+    var i=0;
+    while i<n {
+      line[i]=item[i];
+      i=i+1;
+    }
+    if field()!=0 { return 2; }
+    # The transport framing and routing fields are not caller-overridable.
+    if is(key,key_n,"host") || is(key,key_n,"content-length") || is(key,key_n,"connection") { return 2; }
+    if is(key,key_n,"transfer-encoding") || is(key,key_n,"upgrade") || is(key,key_n,"te") { return 2; }
+    if is(key,key_n,"trailer") || is(key,key_n,"expect") || is(key,key_n,"proxy-connection") { return 2; }
+    # This client connects directly to origins. There is no proxy recipient.
+    if is(key,key_n,"proxy-authorization") { return 2; }
+    if is(key,key_n,"accept-encoding") {
+      if is(value,value_n,"identity") { return 0; }
+      return 2;
+    }
+    if key_n>=8 && is(key,8,"content-") { entity[fields]=1; }
+    i=0;
+    while i<n {
+      custom[custom_n+i]=item[i];
+      i=i+1;
+    }
+    custom[custom_n+n]=13;
+    custom[custom_n+n+1]=10;
+    custom_n=custom_n+n+2;
+    fields=fields+1;
+    starts[fields]=custom_n;
+    return 0;
+  }
+
+  proc data_source(binary,n) {
+    if body_kind!=0 { return 2; }
+    if binary!=0 && n>0 && item[0]==64 {
+      if is(item,n,"@-") {
+        body_kind=3;
+        return 0;
+      }
+      if n<2 || n>len(file_name) { return 2; }
+      file_n=n-1;
+      var j=0;
+      while j<file_n {
+        file_name[j]=item[j+1];
+        j=j+1;
+      }
+      try meta(file_name,file_n,1,snapshot) else { return 2; }
+      if bit(snapshot[0],61440)!=32768 || snapshot[4]<0 { return 2; }
+      body_kind=2;
+      body_n=snapshot[4];
+      return 0;
+    }
+    body_kind=1;
+    body_n=n;
+    var i=0;
+    while i<n {
+      post[i]=item[i];
+      i=i+1;
+    }
+    return 0;
+  }
+
+  proc option(code,n) {
+    if code==88 {
+      if is(item,n,"GET") { method=1; return 0; }
+      if is(item,n,"HEAD") { method=2; return 0; }
+      if is(item,n,"POST") { method=3; return 0; }
+      return 2;
+    }
+    if code==72 { return header(n); }
+    if code==100 { return data_source(0,n); }
+    if code==1 { return data_source(1,n); }
+    if code==111 || code==2 {
+      if n==0 || n>=len(output) { return 2; }
+      var i=0;
+      while i<n {
+        if code==111 { output[i]=item[i]; } else { ca[i]=item[i]; }
+        i=i+1;
+      }
+      if code==111 {
+        output_n=n;
+        if is(item,n,"-") { output_n=0; }
+      } else {
+        ca_n=n;
+      }
+      return 0;
+    }
+    if code==3 {
+      if n!=71 || !is(item,7,"sha256:") { return 2; }
+      var i=0;
+      while i<len(digest) {
+        if digit(item[i+7])<0 { return 2; }
+        digest[i]=lower(item[i+7]);
+        i=i+1;
+      }
+      digest_n=len(digest);
+      return 0;
+    }
+    if n==0 || n>19 { return 2; }
+    var i=0;
+    while i<n {
+      line[i]=item[i];
+      i=i+1;
+    }
+    let x=scalar(0,n,10);
+    if x<0 { return 2; }
+    if code==4 && x<=100 { max_hops=x; return 0; }
+    if code==5 { limit=x; return 0; }
+    if x>0 && x<=2147483647 {
+      if code==6 { connect_timeout=x; return 0; }
+      if code==7 { total_timeout=x; return 0; }
+    }
+    return 2;
+  }
+
+  proc long_option(n) {
+    if is(item,n,"--data-binary") { return 1; }
+    if is(item,n,"--cacert") { return 2; }
+    if is(item,n,"--expect-digest") { return 3; }
+    if is(item,n,"--max-redirs") { return 4; }
+    if is(item,n,"--max-filesize") { return 5; }
+    if is(item,n,"--connect-timeout") { return 6; }
+    if is(item,n,"--max-time") { return 7; }
+    return 0;
+  }
+
+  proc arguments() {
+    max_hops=10;
+    connect_timeout=10;
+    total_timeout=60;
+    limit=1073741824;
+    var flags=1;
+    var i=1;
+    while i<argc() {
+      var n=arg(i,item);
+      i=i+1;
+      if flags!=0 && n>1 && item[0]==45 {
+        var code=0;
+        var pos=1;
+        if item[1]==45 {
+          if is(item,n,"--help") {
+            say("Usage: lfetch [OPTIONS] URL");
+            say("HTTP/1.1 GET by default. -X GET|HEAD|POST selects a method. -I prints HEAD headers.");
+            say("-H 'Name: value' can repeat. -d DATA or --data-binary DATA sends POST.");
+            say("--data-binary @FILE streams a regular file. @- streams stdin once.");
+            say("-L follows redirects. --max-redirs N allows 0 to 100, default 10.");
+            say("Origin changes strip all custom headers. HTTPS downgrade and userinfo are forbidden.");
+            say("--connect-timeout SEC and --max-time SEC take positive integers, default 10 and 60.");
+            say("--max-filesize BYTES limits each response body, default 1073741824.");
+            say("--cacert PEM supplies trust roots. --fail rejects HTTP errors.");
+            say("--tls-info reports negotiated TLS parameters on stderr per HTTPS hop.");
+            say("--bearer-stdin reads a token for the first HTTPS request only. No -H, @FILE or @-.");
+            say("-o FILE selects output. --atomic-output requires a file.");
+            say("--expect-digest sha256:HEX checks the emitted bytes before atomic publication.");
+            return -1;
+          }
+          if is(item,n,"--version") { say("lfetch 0.1.0"); return -1; }
+          pos=n;
+          if is(item,n,"--") {
+            flags=0;
+          } else {
+            if is(item,n,"--bearer-stdin") {
+              if use_bearer!=0 { return 2; }
+              use_bearer=1;
+            } else {
+              if is(item,n,"--tls-info") {
+                tls_info=1;
+              } else {
+                if is(item,n,"--fail") {
+                  fail_status=1;
+                } else {
+                  if is(item,n,"--atomic-output") {
+                    atomic=1;
+                  } else {
+                    pos=2;
+                    while pos<n && item[pos]!=61 { pos=pos+1; }
+                    code=long_option(pos);
+                    if code==0 { return 2; }
+                    if pos<n { pos=pos+1; if pos==n { return 2; } }
+                  }
+                }
+              }
+            }
+          }
+        } else {
+          while pos<n && code==0 {
+            let c=item[pos];
+            pos=pos+1;
+            if c==73 { show_head=1; }
+            if c==76 { follow=1; }
+            if c!=73 && c!=76 {
+              if c!=88 && c!=72 && c!=100 && c!=111 { return 2; }
+              code=c;
+            }
+          }
+        }
+        if code!=0 {
+          if pos==n {
+            if i==argc() { return 2; }
+            n=arg(i,item);
+            i=i+1;
+          } else {
+            n=n-pos;
+            var j=0;
+            while j<n {
+              item[j]=item[pos+j];
+              j=j+1;
+            }
+          }
+          let result=option(code,n);
+          if result!=0 { return result; }
+        }
+      } else {
+        if n==0 || url_n!=0 { return 2; }
+        if n>len(url) { return 63; }
+        url_n=n;
+        var j=0;
+        while j<n {
+          url[j]=item[j];
+          j=j+1;
+        }
+      }
+    }
+    if url_n==0 || (atomic!=0 && output_n==0) { return 2; }
+    if show_head!=0 {
+      if method!=0 && method!=2 { return 2; }
+      method=2;
+    }
+    if method==0 {
+      method=1;
+      if body_kind!=0 { method=3; }
+    }
+    if body_kind!=0 && method!=3 { return 2; }
+    if use_bearer!=0 && (body_kind>=2 || fields!=0) { return 2; }
+    return 0;
+  }
+
+  # A dotted IPv4 suffix occupies the last two words of an IPv6 literal.
+  proc dotted(begin,index) {
+    if index>6 { return 66; }
+    var i=begin;
+    var j=0;
+    while j<4 {
+      let start=i;
+      var x=0;
+      while i<host_n && host[i]>=48 && host[i]<=57 {
+        x=x*10+host[i]-48;
+        if x>255 { return 66; }
+        i=i+1;
+      }
+      if i==start || (i>start+1 && host[start]==48) { return 66; }
+      let pos=index+j/2;
+      if j%2==0 { parts[pos]=x*256; } else { parts[pos]=parts[pos]+x; }
+      j=j+1;
+      if j<4 {
+        if i==host_n || host[i]!=46 { return 66; }
+        i=i+1;
+      }
+    }
+    if i!=host_n { return 66; }
+    return 0;
+  }
+
+  # Compare literal addresses by their 128 bits, preserving the spelling
+  # for the Host field. At most one double colon may omit nonempty space.
+  proc address() {
+    var n=0;
+    var i=0;
+    var gap=-1;
+    if host_n<2 { return 66; }
+    if host[0]==58 {
+      if host[1]!=58 { return 66; }
+      gap=0;
+      i=2;
+    }
+    while i<host_n {
+      let begin=i;
+      var x=0;
+      while i<host_n && digit(host[i])>=0 {
+        if i-begin>=4 { return 66; }
+        x=x*16+digit(host[i]);
+        i=i+1;
+      }
+      if begin==i || n>=8 { return 66; }
+      if i<host_n && host[i]==46 {
+        if dotted(begin,n)!=0 { return 66; }
+        n=n+2;
+        i=host_n;
+      } else {
+        parts[n]=x;
+        n=n+1;
+        if i<host_n {
+          if host[i]!=58 || i+1==host_n { return 66; }
+          i=i+1;
+          if host[i]==58 {
+            if gap>=0 { return 66; }
+            gap=n;
+            i=i+1;
+          }
+        }
+      }
+    }
+    if gap<0 {
+      if n!=8 { return 66; }
+      return 0;
+    }
+    if n>=8 { return 66; }
+    i=n;
+    while i>gap {
+      i=i-1;
+      parts[i+8-n]=parts[i];
+    }
+    while i<gap+8-n {
+      parts[i]=0;
+      i=i+1;
+    }
+    return 0;
+  }
+
+  proc authority(begin,end) {
+    if begin>=end { return 66; }
+    var i=begin;
+    host_n=0;
+    ipv6=0;
+    if url[i]==91 {
+      ipv6=1;
+      i=i+1;
+      while i<end && url[i]!=93 {
+        let c=lower(url[i]);
+        if host_n>=45 || (c!=58 && c!=46 && digit(c)<0) { return 66; }
+        host[host_n]=c;
+        host_n=host_n+1;
+        i=i+1;
+      }
+      if i==end || address()!=0 { return 66; }
+      i=i+1;
+    } else {
+      var label=0;
+      while i<end && url[i]!=58 {
+        let c=lower(url[i]);
+        if host_n>=254 { return 66; }
+        if c==46 {
+          if label==0 || host[host_n-1]==45 { return 66; }
+          label=0;
+        } else {
+          if (c<97 || c>122) && (c<48 || c>57) && c!=45 { return 66; }
+          if label>=63 || (label==0 && c==45) { return 66; }
+          label=label+1;
+        }
+        host[host_n]=c;
+        host_n=host_n+1;
+        i=i+1;
+      }
+      if host_n==0 || host[host_n-1]==45 { return 66; }
+    }
+    port=80;
+    if tls!=0 { port=443; }
+    explicit_port=0;
+    if i<end {
+      if url[i]!=58 { return 66; }
+      i=i+1;
+      let start=i;
+      while i<end {
+        line[i-start]=url[i];
+        i=i+1;
+      }
+      port=scalar(0,i-start,10);
+      if port<=0 || port>65535 { return 66; }
+      explicit_port=1;
+    }
+    return 0;
+  }
+
+  # Process literal dot segments in the path only. Keep the query, empty
+  # path segments and percent-encoded octets intact.
+  proc normalize(n) {
+    var i=0;
+    var written=0;
+    while i<n && combined[i]!=63 {
+      if combined[i]!=47 { return 66; }
+      i=i+1;
+      let start=i;
+      while i<n && combined[i]!=47 && combined[i]!=63 { i=i+1; }
+      let dot=i==start+1 && combined[start]==46;
+      let parent=i==start+2 && combined[start]==46 && combined[start+1]==46;
+      if dot || parent {
+        if parent {
+          while written>0 && route[written-1]!=47 { written=written-1; }
+          if written>0 { written=written-1; }
+        }
+        if i==n || combined[i]==63 {
+          if written==len(route) { return 63; }
+          route[written]=47;
+          written=written+1;
+        }
+      } else {
+        var j=start-1;
+        if written+i-j>len(route) { return 63; }
+        while j<i {
+          route[written]=combined[j];
+          written=written+1;
+          j=j+1;
+        }
+      }
+    }
+    if written+n-i>len(route) { return 63; }
+    while i<n {
+      route[written]=combined[i];
+      written=written+1;
+      i=i+1;
+    }
+    route_n=written;
+    return 0;
+  }
+
+  proc resolve() {
+    let was_tls=tls;
+    let was_port=port;
+    let was_n=host_n;
+    let was_ip=ipv6;
+    var j=0;
+    while j<8 {
+      old_parts[j]=parts[j];
+      j=j+1;
+    }
+    j=0;
+    while j<was_n {
+      old_host[j]=host[j];
+      j=j+1;
+    }
+    var n=url_n;
+    var i=0;
+    while i<url_n {
+      let c=url[i];
+      if c<=32 || c>=127 || c==92 || c==34 || c==60 || c==62 { return 66; }
+      if c==37 && (i+2>=url_n || digit(url[i+1])<0 || digit(url[i+2])<0) { return 66; }
+      if c==35 && n==url_n { n=i; }
+      i=i+1;
+    }
+    i=0;
+    while i<n && url[i]!=47 && url[i]!=63 && url[i]!=58 {
+      key[i]=lower(url[i]);
+      i=i+1;
+    }
+    var pos=0;
+    if i<n && url[i]==58 {
+      if is(key,i,"http") {
+        if was_tls!=0 { return 66; }
+        tls=0;
+      } else {
+        if !is(key,i,"https") { return 66; }
+        tls=1;
+      }
+      pos=i+1;
+      if pos+2>n || url[pos]!=47 || url[pos+1]!=47 { return 66; }
+    } else {
+      if was_n==0 { return 2; }
+    }
+    var fresh=0;
+    if pos+2<=n && url[pos]==47 && url[pos+1]==47 {
+      pos=pos+2;
+      let begin=pos;
+      while pos<n && url[pos]!=47 && url[pos]!=63 { pos=pos+1; }
+      if authority(begin,pos)!=0 { return 66; }
+      fresh=1;
+      if was_n!=0 {
+        var same=was_tls==tls && was_port==port && was_ip==ipv6;
+        i=0;
+        if ipv6!=0 {
+          while same && i<8 {
+            same=old_parts[i]==parts[i];
+            i=i+1;
+          }
+        } else {
+          same=same && was_n==host_n;
+          while same && i<host_n {
+            same=old_host[i]==host[i];
+            i=i+1;
+          }
+        }
+        # Once credentials have been removed no later hop restores them.
+        if !same { fields=0; }
+      }
+    }
+    var width=0;
+    if fresh!=0 {
+      if pos==n || url[pos]==63 {
+        combined[0]=47;
+        width=1;
+      }
+    } else {
+      if pos==n { return 0; }
+      if url[pos]!=47 {
+        while width<route_n && route[width]!=63 {
+          combined[width]=route[width];
+          width=width+1;
+        }
+        if url[pos]!=63 {
+          while width>0 && combined[width-1]!=47 { width=width-1; }
+        }
+      }
+    }
+    while pos<n {
+      combined[width]=url[pos];
+      width=width+1;
+      pos=pos+1;
+    }
+    return normalize(width);
+  }
+
+  proc digits(pos,x,base) {
+    var left=x;
+    var n=0;
+    while left>0 || n==0 {
+      let d=left%base;
+      if d<10 { reversed[n]=48+d; } else { reversed[n]=87+d; }
+      left=left/base;
+      n=n+1;
+    }
+    var end=pos;
+    while n>0 {
+      n=n-1;
+      request[end]=reversed[n];
+      end=end+1;
+    }
+    return end;
+  }
+
+  proc crlf(pos) {
+    request[pos]=13;
+    request[pos+1]=10;
+    return pos+2;
+  }
+
+  proc build_request() {
+    var pos=0;
+    if method==1 { pos=put(request,0,"GET "); }
+    if method==2 { pos=put(request,0,"HEAD "); }
+    if method==3 { pos=put(request,0,"POST "); }
+    var i=0;
+    while i<route_n {
+      request[pos]=route[i];
+      pos=pos+1;
+      i=i+1;
+    }
+    pos=crlf(put(request,pos," HTTP/1.1"));
+    if pos>8192 { return 63; }
+    let start=pos;
+    pos=put(request,pos,"Host: ");
+    if ipv6!=0 { pos=put(request,pos,"["); }
+    i=0;
+    while i<host_n {
+      request[pos]=host[i];
+      pos=pos+1;
+      i=i+1;
+    }
+    if ipv6!=0 { pos=put(request,pos,"]"); }
+    if explicit_port!=0 { pos=digits(put(request,pos,":"),port,10); }
+    pos=crlf(pos);
+    pos=crlf(put(request,pos,"Accept-Encoding: identity"));
+    pos=crlf(put(request,pos,"Connection: close"));
+    if method==3 {
+      if body_kind==3 {
+        pos=crlf(put(request,pos,"Transfer-Encoding: chunked"));
+      } else {
+        pos=crlf(digits(put(request,pos,"Content-Length: "),body_n,10));
+      }
+    }
+    i=0;
+    while i<fields {
+      if drop_entity==0 || entity[i]==0 {
+        var k=starts[i];
+        while k<starts[i+1] {
+          request[pos]=custom[k];
+          pos=pos+1;
+          k=k+1;
+        }
+      }
+      i=i+1;
+    }
+    if use_bearer!=0 && hops==0 {
+      pos=put(request,pos,"Authorization: Bearer ");
+      if pos-start+1028>65536 { return 63; }
+      try bearer(access,request,pos) else { return errno(); }
+      pos=crlf(crlf(0));
+    } else {
+      pos=crlf(pos);
+      if pos-start>65536 { return 63; }
+    }
+    try net(4,request,pos,0) else { return errno(); }
+    return 0;
+  }
+
+  proc file_blocks(fd) {
+    var left=body_n;
+    while left>0 {
+      var cap=len(block);
+      if cap>left { cap=left; }
+      try let got=read(fd,block,0,cap) else { return 18; }
+      if got==0 { return 18; }
+      try net(4,block,got,0) else { return errno(); }
+      left=left-got;
+    }
+    return 0;
+  }
+
+  proc upload() {
+    if method!=3 || body_kind==0 { return 0; }
+    if body_kind==1 {
+      if body_n>0 {
+        try net(4,post,body_n,0) else { return errno(); }
+      }
+      return 0;
+    }
+    if body_kind==2 {
+      try meta(file_name,file_n,1,current) else { return 18; }
+      var i=4;
+      while i<10 {
+        if current[i]!=snapshot[i] { return 66; }
+        i=i+1;
+      }
+      try let fd=open(file_name,file_n) else { return 18; }
+      let result=file_blocks(fd);
+      try close(fd) else { return 18; }
+      return result;
+    }
+    # A pipe has no known length and is never replayed on a redirect.
+    var sending=1;
+    while sending!=0 {
+      try let n=read(0,block,0,len(block)) else { return 18; }
+      let end=crlf(digits(0,n,16));
+      try net(4,request,end,0) else { return errno(); }
+      if n>0 {
+        try net(4,block,n,0) else { return errno(); }
+      }
+      let width=crlf(0);
+      try net(4,request,width,0) else { return errno(); }
+      sending=n;
+    }
+    return 0;
+  }
+
+  proc receive() {
+    try let n=net(3,wire,len(wire),0) else { return errno(); }
+    received=n;
+    cursor=0;
+    return 0;
+  }
+
+  # Track all header octets, including interim responses and trailers.
+  # Chunk-size lines have the same line bound and a separate byte budget.
+  proc read_line(track) {
+    line_n=0;
+    var carriage=0;
+    var width=0;
+    while width<len(line) {
+      if cursor==received {
+        let result=receive();
+        if result!=0 { return result; }
+        if received==0 { return 18; }
+      }
+      let c=wire[cursor];
+      cursor=cursor+1;
+      width=width+1;
+      if track!=0 {
+        if aggregate>=65536 { return 63; }
+        aggregate=aggregate+1;
+        if show_head!=0 && track==1 {
+          head[head_n]=c;
+          head_n=head_n+1;
+        }
+      }
+      if carriage!=0 {
+        if c!=10 { return 8; }
+        return 0;
+      }
+      if c==10 || (c<32 && c!=13 && c!=9) || c==127 { return 8; }
+      if c==13 {
+        carriage=1;
+      } else {
+        line[line_n]=c;
+        line_n=line_n+1;
+      }
+    }
+    return 63;
+  }
+
+  proc response_field(trailer) {
+    if field()!=0 { return 8; }
+    if is(key,key_n,"content-length") {
+      if trailer!=0 || chunked!=0 || length>=0 { return 8; }
+      length=scalar(first,last,10);
+      if length<0 { return 8; }
+      return 0;
+    }
+    if is(key,key_n,"transfer-encoding") {
+      if trailer!=0 || modern==0 || length>=0 || chunked!=0 { return 8; }
+      if !is(value,value_n,"chunked") { return 8; }
+      chunked=1;
+      return 0;
+    }
+    if is(key,key_n,"content-encoding") {
+      if trailer!=0 || encoded!=0 || !is(value,value_n,"identity") { return 8; }
+      encoded=1;
+      return 0;
+    }
+    if is(key,key_n,"location") {
+      if trailer!=0 || location!=0 || value_n==0 { return 8; }
+      var i=0;
+      while i<value_n {
+        url[i]=line[first+i];
+        i=i+1;
+      }
+      url_n=value_n;
+      location=1;
+      return 0;
+    }
+    if trailer!=0 {
+      if is(key,key_n,"host") || is(key,key_n,"connection") || is(key,key_n,"trailer") { return 8; }
+      if is(key,key_n,"upgrade") || is(key,key_n,"authorization") || is(key,key_n,"te") { return 8; }
+    }
+    return 0;
+  }
+
+  proc field_section(trailer) {
+    var more=1;
+    while more!=0 {
+      let result=read_line(1+trailer);
+      if result!=0 { return result; }
+      more=line_n;
+      if more!=0 && response_field(trailer)!=0 { return 8; }
+    }
+    return 0;
+  }
+
+  proc response_head() {
+    cursor=0;
+    received=0;
+    aggregate=0;
+    status=0;
+    while status<200 {
+      head_n=0;
+      length=-1;
+      chunked=0;
+      encoded=0;
+      location=0;
+      let start=read_line(1);
+      if start!=0 { return start; }
+      if line_n<13 || line[12]!=32 { return 8; }
+      modern=1;
+      if !is(line,9,"HTTP/1.1 ") {
+        if !is(line,9,"HTTP/1.0 ") { return 8; }
+        modern=0;
+      }
+      status=scalar(9,12,10);
+      if status<100 || status>599 || status==101 { return 8; }
+      let result=field_section(0);
+      if result!=0 { return result; }
+      if (status<200 || status==204) && (length>=0 || chunked!=0) { return 8; }
+    }
+    return 0;
+  }
+
+  # Negative quantity means close-delimited. Only a clean EOF can
+  # complete that case. No sink call may exceed the residual budget.
+  proc consume(quantity,save) {
+    if quantity>remaining { return 63; }
+    var needed=quantity;
+    while needed!=0 {
+      if cursor==received {
+        let result=receive();
+        if result!=0 { return result; }
+        if received==0 {
+          if needed>0 { return 18; }
+          return 0;
+        }
+      }
+      var n=received-cursor;
+      if needed>0 && n>needed { n=needed; }
+      let residual=charge(remaining,n);
+      if residual<0 { return 63; }
+      if save!=0 {
+        try net(7,wire,n,cursor) else { return errno(); }
+      }
+      remaining=residual;
+      cursor=cursor+n;
+      if needed>0 { needed=needed-n; }
+    }
+    return 0;
+  }
+
+  proc skip_space(begin) {
+    var i=begin;
+    while i<line_n && space(line[i])!=0 { i=i+1; }
+    return i;
+  }
+
+  proc quoted(begin) {
+    var i=begin+1;
+    while i<line_n {
+      if line[i]==34 { return i+1; }
+      if line[i]==92 { i=i+1; }
+      i=i+1;
+    }
+    return -1;
+  }
+
+  proc extensions(begin) {
+    var i=begin;
+    while i<line_n {
+      i=skip_space(i);
+      if i==line_n || line[i]!=59 { return 8; }
+      i=skip_space(i+1);
+      let start=i;
+      while i<line_n && token(line[i])!=0 { i=i+1; }
+      if i==start { return 8; }
+      let equal=skip_space(i);
+      if equal<line_n && line[equal]==61 {
+        i=skip_space(equal+1);
+        if i==line_n { return 8; }
+        if line[i]==34 {
+          i=quoted(i);
+          if i<0 { return 8; }
+        } else {
+          let pos=i;
+          while i<line_n && token(line[i])!=0 { i=i+1; }
+          if i==pos { return 8; }
+        }
+      }
+    }
+    return 0;
+  }
+
+  proc chunk_end() {
+    var i=0;
+    while i<2 {
+      if cursor==received {
+        let result=receive();
+        if result!=0 { return result; }
+        if received==0 { return 18; }
+      }
+      if (i==0 && wire[cursor]!=13) || (i==1 && wire[cursor]!=10) { return 8; }
+      cursor=cursor+1;
+      i=i+1;
+    }
+    return 0;
+  }
+
+  proc chunks(save) {
+    var more=1;
+    while more!=0 {
+      let start=read_line(0);
+      if start!=0 { return start; }
+      var i=0;
+      while i<line_n && digit(line[i])>=0 { i=i+1; }
+      let n=scalar(0,i,16);
+      if n<0 || extensions(i)!=0 { return 8; }
+      if n>0 {
+        if status==205 { return 8; }
+        let result=consume(n,save);
+        if result!=0 { return result; }
+        let separator=chunk_end();
+        if separator!=0 { return separator; }
+      }
+      more=n;
+    }
+    return field_section(1);
+  }
+
+  proc response_body(save) {
+    remaining=limit;
+    if method==2 || status==204 || status==304 { return 0; }
+    if chunked!=0 { return chunks(save); }
+    if status==205 {
+      if length>0 { return 8; }
+      if length<0 {
+        if received==cursor {
+          let result=receive();
+          if result!=0 { return result; }
+        }
+        if received!=cursor { return 8; }
+      }
+      return 0;
+    }
+    return consume(length,save);
+  }
+
+  proc report_tls() {
+    var i=0;
+    while i<5 {
+      var n=0;
+      if i==0 { n=put(profile,0,"TLS version="); }
+      if i==1 { n=put(profile,0," cipher="); }
+      if i==2 { n=put(profile,0," group="); }
+      if i==3 { n=put(profile,0," sig_digest="); }
+      if i==4 { n=put(profile,0," sig_type="); }
+      write(2,profile,0,n);
+      try let k=net(10,profile,i,0) else { return errno(); }
+      if k==0 {
+        let missing=put(profile,0,"unavailable");
+        write(2,profile,0,missing);
+      } else {
+        write(2,profile,0,k);
+      }
+      i=i+1;
+    }
+    byte(2,10);
+    return 0;
+  }
+
+  proc send_request() {
+    try net(2,host,host_n,port+tls*65536) else { return errno(); }
+    connected=1;
+    if tls_info!=0 && tls!=0 {
+      let info=report_tls();
+      if info!=0 { return info; }
+    }
+    let request_result=build_request();
+    if request_result!=0 { return request_result; }
+    let upload_result=upload();
+    if upload_result!=0 { return upload_result; }
+    return response_head();
+  }
+
+  proc disconnect() {
+    connected=0;
+    try net(5,wire,0,0) else { return errno(); }
+    return 0;
+  }
+
+  proc redirect() {
+    let following=next_hop(hops,max_hops);
+    if following<0 { return 66; }
+    let framing=response_body(0);
+    if framing!=0 { return framing; }
+    let closed=disconnect();
+    if closed!=0 { return closed; }
+    if method==3 {
+      if status==301 || status==302 || status==303 {
+        method=1;
+        drop_entity=1;
+        body_kind=0;
+        body_n=0;
+      } else {
+        if body_kind==3 { return 66; }
+      }
+    }
+    let result=resolve();
+    if result!=0 { return result; }
+    hops=following;
+    return 0;
+  }
+
+  proc deliver() {
+    if status>=400 {
+      byte(2,72);
+      byte(2,84);
+      byte(2,84);
+      byte(2,80);
+      byte(2,32);
+      number(2,status);
+      byte(2,10);
+      if fail_status!=0 { return 22; }
+    }
+    try net(6,output,output_n,atomic) else { return errno(); }
+    sink=1;
+    let result=response_body(1);
+    if result!=0 { return result; }
+    if show_head!=0 {
+      try net(7,head,head_n,0) else { return errno(); }
+    }
+    let closed=disconnect();
+    if closed!=0 { return closed; }
+    try net(8,digest,digest_n,0) else { return errno(); }
+    sink=0;
+    return 0;
+  }
+
+  proc transfer() {
+    let parsed=resolve();
+    if parsed!=0 { return parsed; }
+    if use_bearer!=0 && tls==0 { return 2; }
+    try net(0,wire,connect_timeout,total_timeout) else { return errno(); }
+    if ca_n!=0 {
+      try net(1,ca,ca_n,0) else { return errno(); }
+    }
+    var pending=1;
+    while pending!=0 {
+      let result=send_request();
+      if result!=0 { return result; }
+      let moved=status==301 || status==302 || status==303 || status==307 || status==308;
+      if follow!=0 && moved && location!=0 {
+        let next=redirect();
+        if next!=0 { return next; }
+      } else {
+        pending=0;
+      }
+    }
+    return deliver();
+  }
+
+  proc main() {
+    var result=arguments();
+    if result<0 { return 0; }
+    if result==0 { result=transfer(); }
+    if result==0 { return 0; }
+    if result==2 { warn("lfetch: invalid arguments or upload source"); }
+    if result==6 { warn("lfetch: name resolution failed"); }
+    if result==7 { warn("lfetch: connection failed"); }
+    if result==8 { warn("lfetch: malformed or unsupported HTTP response"); }
+    if result==18 { warn("lfetch: incomplete transfer"); }
+    if result==23 { warn("lfetch: output failed"); }
+    if result==28 { warn("lfetch: deadline exceeded"); }
+    if result==35 { warn("lfetch: TLS handshake failed"); }
+    if result==60 { warn("lfetch: server identity verification failed"); }
+    if result==63 { warn("lfetch: resource limit exceeded"); }
+    if result==65 { warn("lfetch: SHA-256 mismatch"); }
+    if result==66 { warn("lfetch: URL, redirect or replay policy violation"); }
+    if connected!=0 && disconnect()!=0 { warn("lfetch: disconnect failed"); }
+    if sink!=0 {
+      try net(9,wire,0,0) else {
+        warn("lfetch: output cleanup failed");
+        return result;
+      }
+    }
+    return result;
+  }
+}

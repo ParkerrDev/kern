@@ -273,4 +273,123 @@ op_JOIN:
     svc #0
     brk #0
 3:
+// A vector prefix uses x0 for its exclusive stop, x1 for the cursor,
+// x2/x3 for temporary addresses, and caller-saved vector registers.
+// Each conditional skip is followed by one compiler-patched B.
+op_VBOUND:
+    cmp x0,x2
+    b.ls .+8
+op_VINDEX:
+    cmp x1,x0
+    b.lo .+8
+op_VCOUNT:
+    sub x0,x0,x1
+    ands x0,x0,#-4
+    b.ne .+8
+op_VEND:
+    add x0,x0,x1
+op_VDUP0:
+    dup v0.2d,x2
+op_VDUP1:
+    dup v1.2d,x2
+op_VZERO:
+    movi v0.2d,#0
+    movi v1.2d,#0
+op_VRANGE:
+    adds x2,x2,x2
+    b.vc .+8
+op_VADDR0:
+    add x2,x26,x2
+    add x2,x2,x1,lsl #3
+op_VADDR1:
+    add x3,x26,x3
+    add x3,x3,x1,lsl #3
+op_VLOAD0:
+    ldp q2,q3,[x2],#32
+    orr v1.16b,v1.16b,v2.16b
+    orr v1.16b,v1.16b,v3.16b
+op_VLOAD1:
+    ldp q2,q3,[x3],#32
+    orr v1.16b,v1.16b,v2.16b
+    orr v1.16b,v1.16b,v3.16b
+op_VADD:
+    add v0.2d,v0.2d,v2.2d
+    add v0.2d,v0.2d,v3.2d
+op_VSUB:
+    sub v0.2d,v0.2d,v2.2d
+    sub v0.2d,v0.2d,v3.2d
+op_VSTORE0:
+    stp q0,q0,[x2],#32
+op_VSTORE1:
+    stp q1,q1,[x3],#32
+op_VNEXT:
+    add x1,x1,#4
+    cmp x1,x0
+    b.eq .+8
+op_VFIT:
+    umov x2,v1.d[1]
+    fmov x3,d1
+    orr x2,x2,x3
+    lsr x2,x2,#32
+    cbz x2,.+8
+op_VFOLD:
+    addp d0,v0.2d
+    fmov x2,d0
+// The startup string and task buffer are disjoint. Probe only aligned
+// blocks within capacity. The first NUL ends the scan before any copy.
+op_TARGSCAN:
+    ldr x3,[x27]
+    cmp x0,x3
+    b.hs 8f
+    tbnz x2,#63,8f
+    adds x3,x1,x2
+    b.cs 8f
+    add x0,x0,#1
+    ldr x3,[x27,x0,lsl #3]
+    mov x0,#0
+    sub x4,x2,#16
+1:  add x5,x3,x0
+    tst x5,#15
+    b.eq 2f
+    ldrb w6,[x5]
+    cbz w6,5f
+    cmp x0,x2
+    b.hs 9f
+    add x0,x0,#1
+    b 1b
+2:  cmp x0,x4
+    b.gt 4f
+    ldr q0,[x3,x0]
+    uminv b1,v0.16b
+    umov w6,v1.b[0]
+    cbz w6,3f
+    add x0,x0,#16
+    b 2b
+3:  movi v0.16b,#0
+4:  ldrb w6,[x3,x0]
+    cbz w6,5f
+    cmp x0,x2
+    b.hs 9f
+    add x0,x0,#1
+    b 4b
+5:  mov x2,#0
+    sub x4,x0,#16
+6:  cmp x2,x4
+    b.gt 7f
+    ldr q0,[x3,x2]
+    str q0,[x1,x2]
+    add x2,x2,#16
+    b 6b
+7:  cmp x2,x0
+    b.hs 0f
+    ldrb w6,[x3,x2]
+    strb w6,[x1,x2]
+    add x2,x2,#1
+    b 7b
+0:  ret
+8:  mov x0,#-22
+    ret
+9:  mov x0,#-7
+    ret
+.include "native/task/pool-aarch64.s"
 op_END:

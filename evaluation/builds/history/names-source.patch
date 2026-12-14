@@ -1,0 +1,400 @@
+--- a/src/arm.s
++++ b/src/arm.s
+@@ -85 +85 @@
+-# capacity (16 MiB) fits inside the 128 MiB branch range.
++# capacity (4 MiB) fits inside the 128 MiB branch range.
+--- a/src/driver.s
++++ b/src/driver.s
+@@ -288,11 +288 @@
+-    # SMT inspection, order checking and sessions all consume exact
+-    # bytes. Omit serialization only on the closed no-solver path.
+-    cmp qword ptr [no_solver],0
+-    je 1f
+-    cmp qword ptr [mode],2
+-    je 1f
+-    mov rax,[order_enabled]
+-    or rax,[session_page]
+-    jnz 1f
+-    mov qword ptr [omit_transcript],1
+-1:  call init_native
++    call init_native
+@@ -435 +425 @@
+-    mov edx,offset source+SOURCE_LIMIT+1
++    mov edx,offset source+1048577
+@@ -442 +432 @@
+-    cmp rsi,offset source+SOURCE_LIMIT
++    cmp rsi,offset source+1048576
+--- a/src/expr.s
++++ b/src/expr.s
+@@ -134,10 +133,0 @@
+-    mov rax,[tok]
+-    # Frequent delimiters cannot introduce a binary operator.
+-    cmp eax,41
+-    je .Lexpr_done
+-    cmp eax,125
+-    je .Lexpr_done
+-    cmp eax,123
+-    je .Lexpr_done
+-    cmp eax,FN
+-    je .Lexpr_done
+@@ -144,0 +135 @@
++    mov rax,[tok]
+--- a/src/function.s
++++ b/src/function.s
+@@ -26,3 +26 @@
+-.equ F_MAX,131072
+-.equ F_STORAGE,32*1024*1024
+-.equ F_STACK,F_LEFT                # only proof declarations use F_LEFT
++.equ F_MAX,32768
+@@ -32,9 +30,3 @@
+-# Check both descriptor count and space for the widest signature.
+-funcs: .skip F_STORAGE
+-decl_heap: .quad 0
+-stack_before: .quad 0
+-earlier_peak: .quad 0
+-last_callee: .quad 0
+-last_value: .quad 0
+-last_end: .quad 0
+-last_call: .quad 0
++# Reserve room for every possible signature. Pack only live types
++# into the committed prefix so short functions touch fewer pages.
++funcs: .skip F_BOUND*F_MAX
+@@ -81,43 +73,2 @@
+-declaration_room:
+-    cmp qword ptr [f_count],F_MAX
+-    jae large
+-    cmp rbx,offset funcs+F_STORAGE-F_BOUND
+-    ja large
+-    ret
+-
+-# A declaration may retain types, its name, proof flags and exported
+-# solver text. The strict challenge also reads main's parameter list.
+-# Release local terms only after their symbol rows have been captured.
+-release_terms:
+-    cmp rbx,[entry]
+-    je 4f
+-    mov qword ptr [rbx+F_ARGS],0
+-    mov qword ptr [rbx+F_NAMES],0
+-    mov qword ptr [rbx+F_SIG],0
+-    mov qword ptr [rbx+F_ENS],0
+-    cmp qword ptr [rbx+F_REQ],offset s_true
+-    je 1f
+-    mov qword ptr [rbx+F_REQ],offset empty
+-1:  cmp qword ptr [rbx+F_FACTS],0
+-    je 2f
+-    mov qword ptr [rbx+F_FACTS],offset empty
+-2:  mov rdi,[decl_heap]
+-    # A contextual declaration keyword can already be the lookahead.
+-    # Copy toward lower addresses, including its editor coordinates.
+-    cmp qword ptr [tok],ID
+-    jne 3f
+-    mov rsi,[lexeme]
+-    cmp qword ptr [symbols_base],0
+-    je 1f
+-    sub rsi,16
+-    movsq
+-    movsq
+-1:  mov [lexeme],rdi
+-1:  lodsb
+-    stosb
+-    test al,al
+-    jnz 1b
+-3:  mov [heap],rdi
+-4:  ret
+-
+-# Every published record contains all fields written during elaboration.
++# Caller has checked f_count < F_MAX. Every record consumes at most
++# F_BOUND bytes and contains all fields written during elaboration.
+@@ -313,129 +263,0 @@
+-# A pure body is checked in source order. Every earlier callee already
+-# has a stack bound. Hold out the last native call until the return
+-# expression is known. All nested argument calls count as ordinary calls.
+-begin_frame:
+-    mov rax,[stack_budget]
+-    mov [stack_before],rax
+-    xor eax,eax
+-    mov [stack_budget],rax
+-    mov [earlier_peak],rax
+-    mov [last_callee],rax
+-    mov [last_value],rax
+-    ret
+-
+-remember_call:
+-    cmp qword ptr [ghost],0
+-    jne 2f
+-    mov rax,[last_callee]
+-    test rax,rax
+-    jz 1f
+-    mov rax,[rax+F_STACK]
+-    cmp rax,[earlier_peak]
+-    jbe 1f
+-    mov [earlier_peak],rax
+-1:  mov [last_callee],rbx
+-    mov rax,[code_end]
+-    mov [last_call],rax
+-    mov qword ptr [last_value],0
+-2:  ret
+-
+-# F_STACK excludes the incoming argument slots. Each ordinary call
+-# nests under the whole local budget, which includes *all* pushes.
+-# A jump removes this frame before the target starts. The two peaks
+-# then combine by maximum, never by subtracting a guessed saving.
+-finish_frame:
+-    save
+-    mov r12,[framesize]
+-    add r12,16
+-    add r12,[stack_budget]
+-    mov r13,[earlier_peak]
+-    mov r15,[last_callee]
+-    test r15,r15
+-    jz .Lplain_return
+-    cmp r14,[last_value]
+-    jne .Lnested_return
+-    mov rax,[code_end]
+-    cmp rax,[last_end]
+-    jne .Lnested_return
+-    cmp qword ptr [raw_fn],0
+-    jne .Lnested_return
+-    mov rax,[r15+F_COUNT]
+-    cmp rax,[rbx+F_COUNT]
+-    ja .Lnested_return
+-    add r12,r13
+-    cmp r12,[r15+F_STACK]
+-    cmovb r12,[r15+F_STACK]
+-    push r12                    # jump_return uses r12 as its argument count
+-    call jump_return
+-    pop r12
+-    jmp .Lrecord_stack
+-.Lnested_return:
+-    cmp r13,[r15+F_STACK]
+-    cmovb r13,[r15+F_STACK]
+-.Lplain_return:
+-    add r12,r13
+-    dual LEAVE,0xc9,0xc3
+-.Lrecord_stack:
+-    mov [rbx+F_STACK],r12
+-    add r12,320
+-    cmp r12,[stack_before]
+-    cmovb r12,[stack_before]
+-    cmp r12,1048576
+-    jbe 1f
+-    error "E45 program exceeds the 1 MiB stack budget"
+-1:  mov [stack_budget],r12
+-    done
+-
+-# All arguments were evaluated left to right before any slot changes.
+-# The final value is still in the result register. Replace its push
+-# and the call suffix. Older argument values pop in reverse order.
+-# Destination i is frame+16+8*i, strictly above both saved words.
+-jump_return:
+-    mov rax,[last_call]
+-    mov [code_end],rax
+-    mov r12,[r15+F_COUNT]
+-    cmp qword ptr [arm_target],0
+-    jne .Larm_jump_return
+-    test r12,r12
+-    jz .Lx_jump
+-    dec qword ptr [code_end]        # push rax
+-    emit 0x48,0x89,0x45,0x10       # mov [rbp+16],rax
+-    mov r13d,1
+-.Lx_transfer:
+-    cmp r13,r12
+-    jae .Lx_jump
+-    emit 0x8f,0x85                 # pop qword ptr [rbp+disp32]
+-    lea eax,[r13*8+16]
+-    call imm32
+-    inc r13d
+-    jmp .Lx_transfer
+-.Lx_jump:
+-    emit 0xc9,0xe9                 # leave, jmp rel32
+-    mov rax,[r15+F_CODE]
+-    sub rax,[code_end]
+-    sub eax,4
+-    jmp imm32
+-.Larm_jump_return:
+-    test r12,r12
+-    jz .Larm_jump
+-    sub qword ptr [code_end],4     # str x0,[x28,#-8]!
+-    xor r13d,r13d
+-.Larm_transfer:
+-    mov eax,r13d
+-    shl eax,10
+-    add eax,0xf9000ba0              # str x0,[x29,#(16+8*i)]
+-    call imm32
+-    inc r13d
+-    cmp r13,r12
+-    jae .Larm_jump
+-    arm POP
+-    jmp .Larm_transfer
+-.Larm_jump:
+-    mov eax,0xaa1d03fc             # mov x28,x29
+-    call imm32
+-    mov eax,0xa8c17b9d             # ldp x29,x30,[x28],#16
+-    call imm32
+-    mov rax,[r15+F_CODE]
+-    call arm_branch
+-    jmp imm32
+-
+@@ -529 +350,0 @@
+-    call remember_call
+@@ -582,6 +403 @@
+-    cmp qword ptr [ghost],0
+-    jne 1f
+-    mov [last_value],rax
+-    mov rcx,[code_end]
+-    mov [last_end],rcx
+-1:  done
++    done
+@@ -601 +417,2 @@
+-    call declaration_room
++    cmp qword ptr [f_count],F_MAX
++    jae large
+@@ -639,2 +455,0 @@
+-    mov rax,[heap]
+-    mov [decl_heap],rax
+@@ -740 +554,0 @@
+-    call begin_frame
+@@ -781 +595 @@
+-    call finish_frame
++    dual LEAVE,0xc9,0xc3
+@@ -788 +602,8 @@
+-2:  mov qword ptr [ghost],1
++2:
++    add rax,16
++    add [stack_budget],rax
++    cmp qword ptr [stack_budget],1048576
++    jbe 1f
++    error "E45 program exceeds the 1 MiB stack budget"
++1:
++    mov qword ptr [ghost],1
+@@ -856 +676,0 @@
+-    call release_terms
+--- a/src/kern.s
++++ b/src/kern.s
+@@ -49 +49 @@
+-.macro write_smt list:vararg
++.macro smt list:vararg
+@@ -54,8 +53,0 @@
+-# A standalone solver-free build can never submit or expose this
+-# transcript. Keep all proof rules and record every unresolved query.
+-.macro smt list:vararg
+-    cmp qword ptr [omit_transcript],0
+-    jne .Lnosmt\@
+-    write_smt \list
+-.Lnosmt\@:
+-.endm
+@@ -79 +70,0 @@
+-omit_transcript: .quad 0
+@@ -90,4 +81 @@
+-.equ SOURCE_LIMIT,8*1024*1024
+-.equ SCRIPT_LIMIT,32*1024*1024
+-.equ IMAGE_LIMIT,16*1024*1024
+-source: .skip SOURCE_LIMIT+4
++source: .skip 1048580
+@@ -96 +84 @@
+-script: .skip SCRIPT_LIMIT
++script: .skip 16777216
+@@ -98 +86 @@
+-image: .skip IMAGE_LIMIT
++image: .skip 4194304
+--- a/src/native.s
++++ b/src/native.s
+@@ -20,2 +20,2 @@
+-# Charge each temporary push once. Each loop iteration balances its
+-# pushes. Pure functions combine these bounds along actual call paths.
++# Count each temporary once. Calls go strictly backwards and each loop
++# iteration balances its pushes, so even the sum over all functions is safe.
+@@ -210,32 +209,0 @@
+-    call host_checksum
+-    jmp imm32
+-
+-# Compiler only. Preserve the portable startup verifier in every ELF.
+-# Process complete words in address order without crossing the end.
+-host_checksum:
+-.ifndef SCALAR_CRC
+-    push rbx
+-    mov eax,1
+-    cpuid
+-    pop rbx
+-    bt ecx,20                     # SSE4.2
+-    jnc .Lhost_bits
+-    mov eax,-1
+-    mov rcx,rdi
+-    sub rcx,rsi
+-    shr rcx,3
+-    jz .Lhost_tail
+-1:  crc32 rax,qword ptr [rsi]
+-    add rsi,8
+-    dec rcx
+-    jnz 1b
+-.Lhost_tail:
+-    cmp rsi,rdi
+-    jae 1f
+-    crc32 eax,byte ptr [rsi]
+-    inc rsi
+-    jmp .Lhost_tail
+-1:  not eax
+-    ret
+-.endif
+-.Lhost_bits:
+@@ -243 +211 @@
+-    ret
++    jmp imm32
+--- a/src/naturals.s
++++ b/src/naturals.s
+@@ -407 +407,2 @@
+-    call declaration_room
++    cmp qword ptr [f_count],F_MAX
++    jae large
+--- a/src/session.s
++++ b/src/session.s
+@@ -17,4 +17,3 @@
+-# Two length-prefixed source units, exact SMT, up to 32768 requests
+-# of 32 bytes each, plus the fixed header and remaining length words.
+-.equ SOURCE_KEY,2*(SOURCE_LIMIT+8)
+-.equ KEY_MAX,SOURCE_KEY+SCRIPT_LIMIT+32768*32+128
++# Two source units (2 MiB), exact SMT (16 MiB), up to 32768 request
++# records (32 bytes each), fixed header and lengths fit below 20 MiB.
++.equ KEY_MAX,20971520
+@@ -282 +281 @@
+-    cmp rdx,SOURCE_KEY
++    cmp rdx,2097168
+--- a/src/symbols.s
++++ b/src/symbols.s
+@@ -57 +56,0 @@
+-symbol_strings: .quad 0
+@@ -59,2 +58 @@
+-.equ S_MAX,262144
+-.equ S_NAMES,32*1024*1024
++.equ S_MAX,131072
+@@ -73 +71 @@
+-    mov esi,S_SIZE*S_MAX+S_NAMES
++    mov esi,S_SIZE*S_MAX
+@@ -83,2 +80,0 @@
+-    add rax,S_SIZE*S_MAX
+-    mov [symbol_strings],rax
+@@ -213,19 +208,0 @@
+-    # Local names must survive recycling the declaration arena. Copy
+-    # the source position and the complete prefixed name together.
+-    push rdi                    # unwind uses rdi as its scope boundary
+-    mov rdi,[symbol_strings]
+-    mov rcx,rdi
+-    sub rcx,[symbols_base]
+-    cmp rcx,S_SIZE*S_MAX+S_NAMES-16-1027
+-    ja large
+-    mov rsi,[rbx]
+-    sub rsi,16
+-    movsq
+-    movsq
+-    mov [r12+8],rdi
+-1:  lodsb
+-    stosb
+-    test al,al
+-    jnz 1b
+-    mov [symbol_strings],rdi
+-    pop rdi
+--- a/src/verify.s
++++ b/src/verify.s
+@@ -263 +263 @@
+-    write_smt test_model
++    smt test_model

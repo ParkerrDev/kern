@@ -1,0 +1,36 @@
+# Sum LF-terminated decimal integers. Reserve one extra byte so an
+# oversize input ending on a line boundary cannot appear complete.
+task {
+  buf data[65537];
+  buf values[262144];
+
+  proc main() {
+    var used = 0;
+    var more = 1;
+    while more != 0 {
+      let n = read(0, data, used, len(data) - used);
+      used = used + n;
+      if used == len(data) {
+        fail("input exceeds 65536 bytes");
+      }
+      if n == 0 {
+        more = 0;
+      }
+    }
+    try let end = parse64s(values, 0, data, 0, used, 10) else {
+      if errno() == 75 {
+        warn("integer out of range");
+        return 3;
+      }
+      warn("expected one decimal integer and LF per line");
+      return 2;
+    }
+    try let total = sum64(values, 0, end) else {
+      warn("signed sum overflow");
+      return 3;
+    }
+    number(1, total);
+    byte(1, 10);
+    return 0;
+  }
+}

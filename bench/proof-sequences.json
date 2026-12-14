@@ -1,0 +1,1916 @@
+{
+  "plan": {
+    "seed": 513781,
+    "warmup": 2,
+    "blocks": 30,
+    "scored": false,
+    "status": "NOT_RUN"
+  },
+  "commands": {
+    "Kern": [
+      "check",
+      "Sequences.kn",
+      "--no-solver"
+    ],
+    "Lean": [
+      "Sequences.lean"
+    ],
+    "Bend": [
+      "Sequences.bend",
+      "--verdict"
+    ],
+    "previous": [
+      "check",
+      "Addition.kn",
+      "--no-solver"
+    ],
+    "current": [
+      "check",
+      "Addition.kn",
+      "--no-solver"
+    ]
+  },
+  "harness": {
+    "list_cost.py": "28df1d95ae1e3a99dc299a421e1a91b731e028811db6a7e55fc9cf37d975e0b9",
+    "addition.py": "2ef520a7c919ed7f2ae8dd5793b3891ca95defa8933238448ded67172101144b",
+    "naturals.py": "f2af1590ffd8354ae3a38f329d6d4309d4588f0aeabdbf8643ea479e84c7efdf",
+    "sequences.py": "bd4559f3903d61cd10c25dfa07f34834e12b3299c35283e8cd6e73ffde9e58b9",
+    "SequenceBridge.lean.inc": "b7bdf80d4b8cd3e0a7210ffb8cf259385248691668d9166700c17586cf1e41f4"
+  },
+  "images": {
+    "Kern": {
+      "source": "1a745eddc27ef5d4cb63a1186d2c8129d42ab1ed22ec787099c564f2555260f9",
+      "bytes": 496,
+      "binary": "65bf353a8d16d7e7fe7c9bfbb5bd34c7c205637114176ec9ced3b913adf11095",
+      "tokens": 186,
+      "mutations": [
+        {
+          "source": "36c0bdea2897cdb5a4df29184a6ea5f2e6fcd41df2aa03da6a2150aa6139a00d",
+          "status": 1,
+          "out": "",
+          "err": "Sequences.kn:7: E56 induction cons case failed\n"
+        },
+        {
+          "source": "8d2765b657b5971e0f95d7313c30e53cf171d3438fa3320dff0058876ec0863f",
+          "status": 1,
+          "out": "",
+          "err": "Sequences.kn:8: E56 induction cons case failed\n"
+        },
+        {
+          "source": "fffa9a8dfea83521db675f7d742f68819bddce271fc63e74c94ff3e02eb674a4",
+          "status": 1,
+          "out": "",
+          "err": "Sequences.kn:9: E56 induction cons case failed\n"
+        }
+      ]
+    },
+    "Lean": {
+      "source": "fe880c0bacd2a39b38007987667704ca9087aae33f2c4cceef5b46fbda009050",
+      "bytes": 1341,
+      "binary": "e8baaa71855a616dc351028f3ad2200051b0671f423a1696a100e809302d5550",
+      "tokens": 449,
+      "mutations": [
+        {
+          "source": "89b0b10770b33c6f9c660f015b01d5170ae985f999597330606c8b2f9f7d88f5",
+          "status": 1,
+          "out": "Sequences.lean:33:53: error: Application type mismatch: The argument\n  congrArg (List.cons x) ih\nhas type\n  x :: rev (rev xs) = [x]\nbut is expected to have type\n  x :: rev (rev xs) = []\nin the application\n  Eq.trans (revLast (rev xs) x) (congrArg (List.cons x) ih)\n",
+          "err": ""
+        },
+        {
+          "source": "ff135011f1d0a887accb402dde3b3360dad8415f9a0ff599ed62933cb66cc75c",
+          "status": 1,
+          "out": "Sequences.lean:39:20: error: Type mismatch\n  congrArg Nat.succ ih\nhas type\n  (applyAll f xs).length.succ = Nat.succ 0\nbut is expected to have type\n  (applyAll f (x :: xs)).length = 0\n",
+          "err": ""
+        },
+        {
+          "source": "095e2d870268b7ba62ce8fa45182bbd9a1856e7bd3b18c95925875e4f8466d4e",
+          "status": 1,
+          "out": "Sequences.lean:45:20: error: Type mismatch\n  congrArg (List.cons x) ih\nhas type\n  x :: join (join xs ys) zs = x :: join ys zs\nbut is expected to have type\n  join (join (x :: xs) ys) zs = join ys zs\n",
+          "err": ""
+        }
+      ]
+    },
+    "Bend": {
+      "source": "5840946c073831cce978edbfba5259dafd6f1dfa0ab2563dbe4f6caebb2086f8",
+      "bytes": 3161,
+      "binary": "983e306459db3e3a1bc6b8452f964440301d4ec4fb2d8fe4d399b14e5edc3bd4",
+      "tokens": 1300,
+      "mutations": [
+        {
+          "source": "5422ca6198f81071f4a0b4b5ed52cacaa754e425d10b98c6dbfab24501a40826",
+          "status": 1,
+          "out": "",
+          "err": "SOME PROOFS FAIL\nError:\n- expected : {rev(reverse_twice~A, rev(reverse_twice~A, xs)) == [] : List<&1, reverse_twice~A>}\n- observed : {rev(reverse_twice~A, rev(reverse_twice~A, xs)) == xs : List<&1, reverse_twice~A>}\nContext:\n- xs : List<&1, reverse_twice~A>\nLocation: reverse_twice\n81 | def reverse_twice(A, xs):\n82>|   extract(~A, xs, rev_view(~A, xs))\n   |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n83 | \n"
+        },
+        {
+          "source": "ff9004d49b9783e7280851c5fa1d7042dc024ff88afae301f4721517d662da3c",
+          "status": 1,
+          "out": "",
+          "err": "SOME PROOFS FAIL\nError:\n- expected : {1n+List.length(&1, map_length~B, images(map_length~A, map_length~B, map_length~f, t)) == 0n : Nat}\n- observed : {1n+List.length(&1, map_length~B, images(map_length~A, map_length~B, map_length~f, t)) == 1n : Nat}\nContext:\n- x : map_length~A\n- t : List<&1, map_length~A>\nLocation: map_length\n95 |     case x <> t:\n96>|       %map_length(~A, ~B, ~f, t) : {1n+List.length(&1, B, images(~A, ~B, ~f, t)) == 1n+_ : Nat}\n   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n97 |       {==}\n"
+        },
+        {
+          "source": "d974abd8eb7a19b65c1b26097ceb5e1d4ea7b73bb068833424ecfc6af9813849",
+          "status": 1,
+          "out": "",
+          "err": "SOME PROOFS FAIL\nError:\n- expected : {x <> join(append_assoc~A, join(append_assoc~A, t, ys), zs) == join(append_assoc~A, ys, zs) : List<&1, append_assoc~A>}\n- observed : {x <> join(append_assoc~A, join(append_assoc~A, t, ys), zs) == x <> join(append_assoc~A, ys, zs) : List<&1, append_assoc~A>}\nContext:\n- x  : append_assoc~A\n- t  : List<&1, append_assoc~A>\n- ys : List<&1, append_assoc~A>\n- zs : List<&1, append_assoc~A>\nLocation: append_assoc\n110 |     case x <> t:\n111>|       %append_assoc(~A, t, ys, zs) : {x <> join(~A, join(~A, t, ys), zs) == x <> _ : List<A>}\n    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n112 |       {==}\n"
+        }
+      ]
+    },
+    "previous": {
+      "source": "dc93758d11e364c15429633046e7c574b365532a663b562a89ee487e3d9f2a7f",
+      "bytes": 313,
+      "binary": "f83463676f6a7e2cc9dd05c3550a18481c7253fa5046390e1a72348d136ea793",
+      "tokens": 115,
+      "mutations": []
+    },
+    "current": {
+      "source": "dc93758d11e364c15429633046e7c574b365532a663b562a89ee487e3d9f2a7f",
+      "bytes": 313,
+      "binary": "65bf353a8d16d7e7fe7c9bfbb5bd34c7c205637114176ec9ced3b913adf11095",
+      "tokens": 115,
+      "mutations": []
+    }
+  },
+  "samples": [
+    {
+      "index": -2,
+      "trials": [
+        {
+          "name": "previous",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 523015,
+          "cpu_ms": 0.434,
+          "peak_kib": 752
+        },
+        {
+          "name": "Lean",
+          "status": 0,
+          "out": "",
+          "err": "",
+          "ns": 186958532,
+          "cpu_ms": 213.043,
+          "peak_kib": 494484
+        },
+        {
+          "name": "Kern",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 673727,
+          "cpu_ms": 0.497,
+          "peak_kib": 512
+        },
+        {
+          "name": "current",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 768326,
+          "cpu_ms": 0.568,
+          "peak_kib": 512
+        },
+        {
+          "name": "Bend",
+          "status": 0,
+          "out": "ALL PROOFS CHECK\n",
+          "err": "",
+          "ns": 170321208,
+          "cpu_ms": 500.206,
+          "peak_kib": 131160
+        }
+      ]
+    },
+    {
+      "index": -1,
+      "trials": [
+        {
+          "name": "Bend",
+          "status": 0,
+          "out": "ALL PROOFS CHECK\n",
+          "err": "",
+          "ns": 144100452,
+          "cpu_ms": 437.979,
+          "peak_kib": 124828
+        },
+        {
+          "name": "current",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 645208,
+          "cpu_ms": 0.485,
+          "peak_kib": 752
+        },
+        {
+          "name": "Kern",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 523824,
+          "cpu_ms": 0.461,
+          "peak_kib": 756
+        },
+        {
+          "name": "previous",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 504626,
+          "cpu_ms": 0.408,
+          "peak_kib": 756
+        },
+        {
+          "name": "Lean",
+          "status": 0,
+          "out": "",
+          "err": "",
+          "ns": 182401528,
+          "cpu_ms": 204.523,
+          "peak_kib": 492476
+        }
+      ]
+    },
+    {
+      "index": 0,
+      "trials": [
+        {
+          "name": "current",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 528809,
+          "cpu_ms": 0.387,
+          "peak_kib": 536
+        },
+        {
+          "name": "Lean",
+          "status": 0,
+          "out": "",
+          "err": "",
+          "ns": 181166074,
+          "cpu_ms": 217.415,
+          "peak_kib": 493988
+        },
+        {
+          "name": "Kern",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 613269,
+          "cpu_ms": 0.495,
+          "peak_kib": 756
+        },
+        {
+          "name": "Bend",
+          "status": 0,
+          "out": "ALL PROOFS CHECK\n",
+          "err": "",
+          "ns": 202440343,
+          "cpu_ms": 615.927,
+          "peak_kib": 124532
+        },
+        {
+          "name": "previous",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 668739,
+          "cpu_ms": 0.559,
+          "peak_kib": 756
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "trials": [
+        {
+          "name": "previous",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 693369,
+          "cpu_ms": 0.518,
+          "peak_kib": 532
+        },
+        {
+          "name": "current",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 1146227,
+          "cpu_ms": 1.042,
+          "peak_kib": 552
+        },
+        {
+          "name": "Kern",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 645546,
+          "cpu_ms": 0.552,
+          "peak_kib": 512
+        },
+        {
+          "name": "Lean",
+          "status": 0,
+          "out": "",
+          "err": "",
+          "ns": 207127750,
+          "cpu_ms": 236.878,
+          "peak_kib": 494568
+        },
+        {
+          "name": "Bend",
+          "status": 0,
+          "out": "ALL PROOFS CHECK\n",
+          "err": "",
+          "ns": 182595775,
+          "cpu_ms": 551.698,
+          "peak_kib": 129792
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "trials": [
+        {
+          "name": "previous",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 528677,
+          "cpu_ms": 0.401,
+          "peak_kib": 512
+        },
+        {
+          "name": "Lean",
+          "status": 0,
+          "out": "",
+          "err": "",
+          "ns": 263196688,
+          "cpu_ms": 294.573,
+          "peak_kib": 494548
+        },
+        {
+          "name": "Bend",
+          "status": 0,
+          "out": "ALL PROOFS CHECK\n",
+          "err": "",
+          "ns": 149659492,
+          "cpu_ms": 462.351,
+          "peak_kib": 123948
+        },
+        {
+          "name": "Kern",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 874328,
+          "cpu_ms": 0.74,
+          "peak_kib": 512
+        },
+        {
+          "name": "current",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 956969,
+          "cpu_ms": 0.658,
+          "peak_kib": 756
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "trials": [
+        {
+          "name": "Bend",
+          "status": 0,
+          "out": "ALL PROOFS CHECK\n",
+          "err": "",
+          "ns": 162501245,
+          "cpu_ms": 417.668,
+          "peak_kib": 123284
+        },
+        {
+          "name": "Kern",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 509235,
+          "cpu_ms": 0.415,
+          "peak_kib": 552
+        },
+        {
+          "name": "current",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 491482,
+          "cpu_ms": 0.344,
+          "peak_kib": 536
+        },
+        {
+          "name": "previous",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 471728,
+          "cpu_ms": 0.343,
+          "peak_kib": 756
+        },
+        {
+          "name": "Lean",
+          "status": 0,
+          "out": "",
+          "err": "",
+          "ns": 174107629,
+          "cpu_ms": 198.36,
+          "peak_kib": 494380
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "trials": [
+        {
+          "name": "Lean",
+          "status": 0,
+          "out": "",
+          "err": "",
+          "ns": 174974700,
+          "cpu_ms": 206.718,
+          "peak_kib": 492344
+        },
+        {
+          "name": "Bend",
+          "status": 0,
+          "out": "ALL PROOFS CHECK\n",
+          "err": "",
+          "ns": 174295502,
+          "cpu_ms": 529.584,
+          "peak_kib": 131540
+        },
+        {
+          "name": "previous",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 734419,
+          "cpu_ms": 0.561,
+          "peak_kib": 536
+        },
+        {
+          "name": "Kern",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 724337,
+          "cpu_ms": 0.529,
+          "peak_kib": 512
+        },
+        {
+          "name": "current",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 685277,
+          "cpu_ms": 0.447,
+          "peak_kib": 512
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "trials": [
+        {
+          "name": "Kern",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 792059,
+          "cpu_ms": 0.609,
+          "peak_kib": 512
+        },
+        {
+          "name": "Bend",
+          "status": 0,
+          "out": "ALL PROOFS CHECK\n",
+          "err": "",
+          "ns": 192528858,
+          "cpu_ms": 599.263,
+          "peak_kib": 130684
+        },
+        {
+          "name": "Lean",
+          "status": 0,
+          "out": "",
+          "err": "",
+          "ns": 191027291,
+          "cpu_ms": 234.015,
+          "peak_kib": 493812
+        },
+        {
+          "name": "current",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 493166,
+          "cpu_ms": 0.368,
+          "peak_kib": 544
+        },
+        {
+          "name": "previous",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 490639,
+          "cpu_ms": 0.364,
+          "peak_kib": 552
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "trials": [
+        {
+          "name": "Bend",
+          "status": 0,
+          "out": "ALL PROOFS CHECK\n",
+          "err": "",
+          "ns": 160256617,
+          "cpu_ms": 502.492,
+          "peak_kib": 133460
+        },
+        {
+          "name": "Lean",
+          "status": 0,
+          "out": "",
+          "err": "",
+          "ns": 249771810,
+          "cpu_ms": 272.808,
+          "peak_kib": 493644
+        },
+        {
+          "name": "previous",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 473525,
+          "cpu_ms": 0.391,
+          "peak_kib": 752
+        },
+        {
+          "name": "Kern",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 586595,
+          "cpu_ms": 0.477,
+          "peak_kib": 752
+        },
+        {
+          "name": "current",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 666713,
+          "cpu_ms": 0.569,
+          "peak_kib": 544
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "trials": [
+        {
+          "name": "Lean",
+          "status": 0,
+          "out": "",
+          "err": "",
+          "ns": 287799937,
+          "cpu_ms": 307.889,
+          "peak_kib": 494292
+        },
+        {
+          "name": "previous",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 923017,
+          "cpu_ms": 0.656,
+          "peak_kib": 512
+        },
+        {
+          "name": "Kern",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 1178207,
+          "cpu_ms": 0.953,
+          "peak_kib": 556
+        },
+        {
+          "name": "Bend",
+          "status": 0,
+          "out": "ALL PROOFS CHECK\n",
+          "err": "",
+          "ns": 258921062,
+          "cpu_ms": 752.043,
+          "peak_kib": 124064
+        },
+        {
+          "name": "current",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 408873,
+          "cpu_ms": 0.336,
+          "peak_kib": 512
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "trials": [
+        {
+          "name": "Lean",
+          "status": 0,
+          "out": "",
+          "err": "",
+          "ns": 284811231,
+          "cpu_ms": 301.214,
+          "peak_kib": 494460
+        },
+        {
+          "name": "current",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 455059,
+          "cpu_ms": 0.379,
+          "peak_kib": 512
+        },
+        {
+          "name": "previous",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 390833,
+          "cpu_ms": 0.329,
+          "peak_kib": 752
+        },
+        {
+          "name": "Bend",
+          "status": 0,
+          "out": "ALL PROOFS CHECK\n",
+          "err": "",
+          "ns": 211038310,
+          "cpu_ms": 624.3,
+          "peak_kib": 129388
+        },
+        {
+          "name": "Kern",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 733469,
+          "cpu_ms": 0.638,
+          "peak_kib": 512
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "trials": [
+        {
+          "name": "Lean",
+          "status": 0,
+          "out": "",
+          "err": "",
+          "ns": 215820608,
+          "cpu_ms": 233.263,
+          "peak_kib": 492492
+        },
+        {
+          "name": "Kern",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 395606,
+          "cpu_ms": 0.34,
+          "peak_kib": 512
+        },
+        {
+          "name": "Bend",
+          "status": 0,
+          "out": "ALL PROOFS CHECK\n",
+          "err": "",
+          "ns": 193884473,
+          "cpu_ms": 517.504,
+          "peak_kib": 130500
+        },
+        {
+          "name": "previous",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 668190,
+          "cpu_ms": 0.545,
+          "peak_kib": 556
+        },
+        {
+          "name": "current",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 771931,
+          "cpu_ms": 0.641,
+          "peak_kib": 512
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "trials": [
+        {
+          "name": "Bend",
+          "status": 0,
+          "out": "ALL PROOFS CHECK\n",
+          "err": "",
+          "ns": 194714820,
+          "cpu_ms": 529.491,
+          "peak_kib": 123524
+        },
+        {
+          "name": "Lean",
+          "status": 0,
+          "out": "",
+          "err": "",
+          "ns": 368710090,
+          "cpu_ms": 415.667,
+          "peak_kib": 491472
+        },
+        {
+          "name": "Kern",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 1164475,
+          "cpu_ms": 0.934,
+          "peak_kib": 552
+        },
+        {
+          "name": "current",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 1027844,
+          "cpu_ms": 0.826,
+          "peak_kib": 512
+        },
+        {
+          "name": "previous",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 966494,
+          "cpu_ms": 0.673,
+          "peak_kib": 532
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "trials": [
+        {
+          "name": "Lean",
+          "status": 0,
+          "out": "",
+          "err": "",
+          "ns": 266254432,
+          "cpu_ms": 283.856,
+          "peak_kib": 492264
+        },
+        {
+          "name": "current",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 1019613,
+          "cpu_ms": 0.772,
+          "peak_kib": 532
+        },
+        {
+          "name": "Bend",
+          "status": 0,
+          "out": "ALL PROOFS CHECK\n",
+          "err": "",
+          "ns": 280633687,
+          "cpu_ms": 784.855,
+          "peak_kib": 122544
+        },
+        {
+          "name": "Kern",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 1045988,
+          "cpu_ms": 0.785,
+          "peak_kib": 540
+        },
+        {
+          "name": "previous",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 1093732,
+          "cpu_ms": 0.841,
+          "peak_kib": 540
+        }
+      ]
+    },
+    {
+      "index": 12,
+      "trials": [
+        {
+          "name": "Lean",
+          "status": 0,
+          "out": "",
+          "err": "",
+          "ns": 287744036,
+          "cpu_ms": 316.815,
+          "peak_kib": 492028
+        },
+        {
+          "name": "previous",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 648214,
+          "cpu_ms": 0.497,
+          "peak_kib": 544
+        },
+        {
+          "name": "current",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 895704,
+          "cpu_ms": 0.662,
+          "peak_kib": 512
+        },
+        {
+          "name": "Bend",
+          "status": 0,
+          "out": "ALL PROOFS CHECK\n",
+          "err": "",
+          "ns": 193254761,
+          "cpu_ms": 485.17,
+          "peak_kib": 122040
+        },
+        {
+          "name": "Kern",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 401448,
+          "cpu_ms": 0.336,
+          "peak_kib": 756
+        }
+      ]
+    },
+    {
+      "index": 13,
+      "trials": [
+        {
+          "name": "Kern",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 463027,
+          "cpu_ms": 0.332,
+          "peak_kib": 552
+        },
+        {
+          "name": "previous",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 396892,
+          "cpu_ms": 0.266,
+          "peak_kib": 512
+        },
+        {
+          "name": "current",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 541836,
+          "cpu_ms": 0.366,
+          "peak_kib": 512
+        },
+        {
+          "name": "Bend",
+          "status": 0,
+          "out": "ALL PROOFS CHECK\n",
+          "err": "",
+          "ns": 196440079,
+          "cpu_ms": 570.421,
+          "peak_kib": 123948
+        },
+        {
+          "name": "Lean",
+          "status": 0,
+          "out": "",
+          "err": "",
+          "ns": 236246301,
+          "cpu_ms": 261.96,
+          "peak_kib": 493548
+        }
+      ]
+    },
+    {
+      "index": 14,
+      "trials": [
+        {
+          "name": "current",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 1058950,
+          "cpu_ms": 0.715,
+          "peak_kib": 544
+        },
+        {
+          "name": "previous",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 1035629,
+          "cpu_ms": 0.758,
+          "peak_kib": 540
+        },
+        {
+          "name": "Kern",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 1371940,
+          "cpu_ms": 1.029,
+          "peak_kib": 532
+        },
+        {
+          "name": "Lean",
+          "status": 0,
+          "out": "",
+          "err": "",
+          "ns": 276327948,
+          "cpu_ms": 292.343,
+          "peak_kib": 493484
+        },
+        {
+          "name": "Bend",
+          "status": 0,
+          "out": "ALL PROOFS CHECK\n",
+          "err": "",
+          "ns": 220637985,
+          "cpu_ms": 600.029,
+          "peak_kib": 123832
+        }
+      ]
+    },
+    {
+      "index": 15,
+      "trials": [
+        {
+          "name": "current",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 977650,
+          "cpu_ms": 0.703,
+          "peak_kib": 544
+        },
+        {
+          "name": "Kern",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 1188661,
+          "cpu_ms": 0.865,
+          "peak_kib": 552
+        },
+        {
+          "name": "previous",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 1093062,
+          "cpu_ms": 0.83,
+          "peak_kib": 756
+        },
+        {
+          "name": "Bend",
+          "status": 0,
+          "out": "ALL PROOFS CHECK\n",
+          "err": "",
+          "ns": 239717069,
+          "cpu_ms": 702.025,
+          "peak_kib": 129096
+        },
+        {
+          "name": "Lean",
+          "status": 0,
+          "out": "",
+          "err": "",
+          "ns": 384738720,
+          "cpu_ms": 429.071,
+          "peak_kib": 494148
+        }
+      ]
+    },
+    {
+      "index": 16,
+      "trials": [
+        {
+          "name": "previous",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 1103435,
+          "cpu_ms": 0.858,
+          "peak_kib": 552
+        },
+        {
+          "name": "Kern",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 1061686,
+          "cpu_ms": 0.82,
+          "peak_kib": 752
+        },
+        {
+          "name": "current",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 978633,
+          "cpu_ms": 0.709,
+          "peak_kib": 552
+        },
+        {
+          "name": "Lean",
+          "status": 0,
+          "out": "",
+          "err": "",
+          "ns": 305874442,
+          "cpu_ms": 350.796,
+          "peak_kib": 491480
+        },
+        {
+          "name": "Bend",
+          "status": 0,
+          "out": "ALL PROOFS CHECK\n",
+          "err": "",
+          "ns": 240067235,
+          "cpu_ms": 631.365,
+          "peak_kib": 123744
+        }
+      ]
+    },
+    {
+      "index": 17,
+      "trials": [
+        {
+          "name": "Bend",
+          "status": 0,
+          "out": "ALL PROOFS CHECK\n",
+          "err": "",
+          "ns": 183538995,
+          "cpu_ms": 598.032,
+          "peak_kib": 131340
+        },
+        {
+          "name": "Lean",
+          "status": 0,
+          "out": "",
+          "err": "",
+          "ns": 169090509,
+          "cpu_ms": 194.328,
+          "peak_kib": 494152
+        },
+        {
+          "name": "Kern",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 512802,
+          "cpu_ms": 0.388,
+          "peak_kib": 512
+        },
+        {
+          "name": "current",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 494704,
+          "cpu_ms": 0.387,
+          "peak_kib": 512
+        },
+        {
+          "name": "previous",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 575490,
+          "cpu_ms": 0.431,
+          "peak_kib": 752
+        }
+      ]
+    },
+    {
+      "index": 18,
+      "trials": [
+        {
+          "name": "Kern",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 487919,
+          "cpu_ms": 0.412,
+          "peak_kib": 552
+        },
+        {
+          "name": "Lean",
+          "status": 0,
+          "out": "",
+          "err": "",
+          "ns": 184194966,
+          "cpu_ms": 204.863,
+          "peak_kib": 493684
+        },
+        {
+          "name": "current",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 575807,
+          "cpu_ms": 0.469,
+          "peak_kib": 756
+        },
+        {
+          "name": "previous",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 498460,
+          "cpu_ms": 0.408,
+          "peak_kib": 752
+        },
+        {
+          "name": "Bend",
+          "status": 0,
+          "out": "ALL PROOFS CHECK\n",
+          "err": "",
+          "ns": 199983432,
+          "cpu_ms": 488.951,
+          "peak_kib": 125116
+        }
+      ]
+    },
+    {
+      "index": 19,
+      "trials": [
+        {
+          "name": "Bend",
+          "status": 0,
+          "out": "ALL PROOFS CHECK\n",
+          "err": "",
+          "ns": 195580934,
+          "cpu_ms": 516.99,
+          "peak_kib": 125080
+        },
+        {
+          "name": "Lean",
+          "status": 0,
+          "out": "",
+          "err": "",
+          "ns": 210386473,
+          "cpu_ms": 232.398,
+          "peak_kib": 493984
+        },
+        {
+          "name": "previous",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 723000,
+          "cpu_ms": 0.594,
+          "peak_kib": 756
+        },
+        {
+          "name": "Kern",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 906712,
+          "cpu_ms": 0.776,
+          "peak_kib": 552
+        },
+        {
+          "name": "current",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 1115241,
+          "cpu_ms": 0.899,
+          "peak_kib": 512
+        }
+      ]
+    },
+    {
+      "index": 20,
+      "trials": [
+        {
+          "name": "previous",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 1057488,
+          "cpu_ms": 0.921,
+          "peak_kib": 756
+        },
+        {
+          "name": "current",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 1219424,
+          "cpu_ms": 0.965,
+          "peak_kib": 512
+        },
+        {
+          "name": "Bend",
+          "status": 0,
+          "out": "ALL PROOFS CHECK\n",
+          "err": "",
+          "ns": 174716761,
+          "cpu_ms": 415.913,
+          "peak_kib": 123992
+        },
+        {
+          "name": "Lean",
+          "status": 0,
+          "out": "",
+          "err": "",
+          "ns": 197269015,
+          "cpu_ms": 216.786,
+          "peak_kib": 494184
+        },
+        {
+          "name": "Kern",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 599927,
+          "cpu_ms": 0.455,
+          "peak_kib": 512
+        }
+      ]
+    },
+    {
+      "index": 21,
+      "trials": [
+        {
+          "name": "Bend",
+          "status": 0,
+          "out": "ALL PROOFS CHECK\n",
+          "err": "",
+          "ns": 176624720,
+          "cpu_ms": 526.233,
+          "peak_kib": 129640
+        },
+        {
+          "name": "current",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 632820,
+          "cpu_ms": 0.449,
+          "peak_kib": 756
+        },
+        {
+          "name": "Lean",
+          "status": 0,
+          "out": "",
+          "err": "",
+          "ns": 161256508,
+          "cpu_ms": 184.283,
+          "peak_kib": 494020
+        },
+        {
+          "name": "Kern",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 532542,
+          "cpu_ms": 0.446,
+          "peak_kib": 756
+        },
+        {
+          "name": "previous",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 391044,
+          "cpu_ms": 0.34,
+          "peak_kib": 756
+        }
+      ]
+    },
+    {
+      "index": 22,
+      "trials": [
+        {
+          "name": "Kern",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 440902,
+          "cpu_ms": 0.346,
+          "peak_kib": 512
+        },
+        {
+          "name": "current",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 385885,
+          "cpu_ms": 0.331,
+          "peak_kib": 756
+        },
+        {
+          "name": "Lean",
+          "status": 0,
+          "out": "",
+          "err": "",
+          "ns": 143798717,
+          "cpu_ms": 166.248,
+          "peak_kib": 494060
+        },
+        {
+          "name": "previous",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 609994,
+          "cpu_ms": 0.407,
+          "peak_kib": 544
+        },
+        {
+          "name": "Bend",
+          "status": 0,
+          "out": "ALL PROOFS CHECK\n",
+          "err": "",
+          "ns": 138129044,
+          "cpu_ms": 409.702,
+          "peak_kib": 122784
+        }
+      ]
+    },
+    {
+      "index": 23,
+      "trials": [
+        {
+          "name": "Kern",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 696149,
+          "cpu_ms": 0.528,
+          "peak_kib": 512
+        },
+        {
+          "name": "Lean",
+          "status": 0,
+          "out": "",
+          "err": "",
+          "ns": 159368178,
+          "cpu_ms": 181.062,
+          "peak_kib": 493620
+        },
+        {
+          "name": "current",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 510104,
+          "cpu_ms": 0.36,
+          "peak_kib": 512
+        },
+        {
+          "name": "previous",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 587886,
+          "cpu_ms": 0.453,
+          "peak_kib": 544
+        },
+        {
+          "name": "Bend",
+          "status": 0,
+          "out": "ALL PROOFS CHECK\n",
+          "err": "",
+          "ns": 180281194,
+          "cpu_ms": 517.18,
+          "peak_kib": 125684
+        }
+      ]
+    },
+    {
+      "index": 24,
+      "trials": [
+        {
+          "name": "Kern",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 482729,
+          "cpu_ms": 0.398,
+          "peak_kib": 756
+        },
+        {
+          "name": "previous",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 491811,
+          "cpu_ms": 0.331,
+          "peak_kib": 540
+        },
+        {
+          "name": "Lean",
+          "status": 0,
+          "out": "",
+          "err": "",
+          "ns": 333868343,
+          "cpu_ms": 380.768,
+          "peak_kib": 493340
+        },
+        {
+          "name": "current",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 887264,
+          "cpu_ms": 0.744,
+          "peak_kib": 536
+        },
+        {
+          "name": "Bend",
+          "status": 0,
+          "out": "ALL PROOFS CHECK\n",
+          "err": "",
+          "ns": 212186704,
+          "cpu_ms": 553.83,
+          "peak_kib": 123436
+        }
+      ]
+    },
+    {
+      "index": 25,
+      "trials": [
+        {
+          "name": "previous",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 526562,
+          "cpu_ms": 0.448,
+          "peak_kib": 512
+        },
+        {
+          "name": "Bend",
+          "status": 0,
+          "out": "ALL PROOFS CHECK\n",
+          "err": "",
+          "ns": 219678172,
+          "cpu_ms": 675.091,
+          "peak_kib": 120000
+        },
+        {
+          "name": "Lean",
+          "status": 0,
+          "out": "",
+          "err": "",
+          "ns": 263637165,
+          "cpu_ms": 281.999,
+          "peak_kib": 491628
+        },
+        {
+          "name": "current",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 759200,
+          "cpu_ms": 0.615,
+          "peak_kib": 752
+        },
+        {
+          "name": "Kern",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 1033531,
+          "cpu_ms": 0.828,
+          "peak_kib": 512
+        }
+      ]
+    },
+    {
+      "index": 26,
+      "trials": [
+        {
+          "name": "previous",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 974644,
+          "cpu_ms": 0.799,
+          "peak_kib": 552
+        },
+        {
+          "name": "current",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 925573,
+          "cpu_ms": 0.759,
+          "peak_kib": 544
+        },
+        {
+          "name": "Lean",
+          "status": 0,
+          "out": "",
+          "err": "",
+          "ns": 299840559,
+          "cpu_ms": 344.002,
+          "peak_kib": 493312
+        },
+        {
+          "name": "Bend",
+          "status": 0,
+          "out": "ALL PROOFS CHECK\n",
+          "err": "",
+          "ns": 257568579,
+          "cpu_ms": 742.235,
+          "peak_kib": 124304
+        },
+        {
+          "name": "Kern",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 1137121,
+          "cpu_ms": 0.867,
+          "peak_kib": 532
+        }
+      ]
+    },
+    {
+      "index": 27,
+      "trials": [
+        {
+          "name": "previous",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 1118437,
+          "cpu_ms": 0.879,
+          "peak_kib": 512
+        },
+        {
+          "name": "Kern",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 1220448,
+          "cpu_ms": 0.943,
+          "peak_kib": 512
+        },
+        {
+          "name": "current",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 1260929,
+          "cpu_ms": 0.916,
+          "peak_kib": 512
+        },
+        {
+          "name": "Bend",
+          "status": 0,
+          "out": "ALL PROOFS CHECK\n",
+          "err": "",
+          "ns": 194258409,
+          "cpu_ms": 510.523,
+          "peak_kib": 127104
+        },
+        {
+          "name": "Lean",
+          "status": 0,
+          "out": "",
+          "err": "",
+          "ns": 236284855,
+          "cpu_ms": 252.888,
+          "peak_kib": 492276
+        }
+      ]
+    },
+    {
+      "index": 28,
+      "trials": [
+        {
+          "name": "current",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 465645,
+          "cpu_ms": 0.33,
+          "peak_kib": 756
+        },
+        {
+          "name": "previous",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 329926,
+          "cpu_ms": 0.269,
+          "peak_kib": 556
+        },
+        {
+          "name": "Kern",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 552563,
+          "cpu_ms": 0.349,
+          "peak_kib": 512
+        },
+        {
+          "name": "Lean",
+          "status": 0,
+          "out": "",
+          "err": "",
+          "ns": 308193960,
+          "cpu_ms": 332.377,
+          "peak_kib": 491756
+        },
+        {
+          "name": "Bend",
+          "status": 0,
+          "out": "ALL PROOFS CHECK\n",
+          "err": "",
+          "ns": 218355278,
+          "cpu_ms": 590.252,
+          "peak_kib": 124424
+        }
+      ]
+    },
+    {
+      "index": 29,
+      "trials": [
+        {
+          "name": "previous",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 1062062,
+          "cpu_ms": 0.813,
+          "peak_kib": 556
+        },
+        {
+          "name": "Kern",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 1031994,
+          "cpu_ms": 0.799,
+          "peak_kib": 512
+        },
+        {
+          "name": "Bend",
+          "status": 0,
+          "out": "ALL PROOFS CHECK\n",
+          "err": "",
+          "ns": 141163803,
+          "cpu_ms": 366.183,
+          "peak_kib": 125868
+        },
+        {
+          "name": "current",
+          "status": 0,
+          "out": "",
+          "err": "checked\n",
+          "ns": 779723,
+          "cpu_ms": 0.597,
+          "peak_kib": 552
+        },
+        {
+          "name": "Lean",
+          "status": 0,
+          "out": "",
+          "err": "",
+          "ns": 274412318,
+          "cpu_ms": 367.746,
+          "peak_kib": 493796
+        }
+      ]
+    }
+  ],
+  "kernel": {
+    "source_sha256": "1a745eddc27ef5d4cb63a1186d2c8129d42ab1ed22ec787099c564f2555260f9",
+    "bridge_sha256": "b7bdf80d4b8cd3e0a7210ffb8cf259385248691668d9166700c17586cf1e41f4",
+    "cases": [
+      {
+        "id": "BS-PROOF-0028",
+        "task": "PT-004",
+        "status": "NOT_RUN",
+        "recipe_sha256": "c2d960201d5a3854e158771d2a30d8bad9c017f0f4010545e4ef4d8f47b30792"
+      },
+      {
+        "id": "BS-PROOF-0029",
+        "task": "PT-005",
+        "status": "NOT_RUN",
+        "recipe_sha256": "c1628712ea6d9e35860dcbd25c1ba29b191e040fc5eee902ba5e2af258eadb42"
+      },
+      {
+        "id": "BS-PROOF-0030",
+        "task": "PT-006",
+        "status": "NOT_RUN",
+        "recipe_sha256": "375699ba15aa2073e63521c9debea0ed8ae6a6b5265bb64edede7ed39820f7d0"
+      }
+    ],
+    "audit": {
+      "lean_sha256": "e8baaa71855a616dc351028f3ad2200051b0671f423a1696a100e809302d5550",
+      "checker_sha256": "ccef1bfe9bfeecea65137d94a69033c1a89f360711f50fa3178e7ba3e696fcbe",
+      "proof_sha256": "7fc7807035b65bca078c2390f3acf1be635e4127c564f3dc7a71cc9274700f3c",
+      "axiom_transcript_sha256": "609c6d19bd1d3acda699429cae74d3a6a4d11b542c69be67ca87bc68a2dbc471",
+      "declarations": [
+        "k_join",
+        "k_rev",
+        "k_map",
+        "k_rev_last",
+        "k_reverse_twice",
+        "k_map_length",
+        "k_append_assoc",
+        "k_join_agrees",
+        "k_rev_agrees",
+        "k_map_agrees",
+        "sequence_reverse_involution",
+        "sequence_map_length",
+        "sequence_append_associativity"
+      ],
+      "axioms": [],
+      "replayed": [
+        "Tasks",
+        "Reference"
+      ]
+    },
+    "scored": false
+  },
+  "tokenizer": "o200k_base (tiktoken 0.14.0)",
+  "cpu": "Intel(R) Core(TM) i9-14900HX",
+  "system": "7.3.6-17-omarchy",
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31
+  ],
+  "launcher": {
+    "source": "e99602428ad7461eb9222e9fb3d8c1f6f63294533ecea53b465bdd3d575f3491",
+    "binary": "5c621d520ef68909598a10e3353a464c68675657dc025bb695bbae25f43cd72b"
+  },
+  "elapsed_ms": {
+    "cells": {
+      "addition / previous": {
+        "candidate": {
+          "n": 30,
+          "mean": 0.7705685,
+          "median": 0.7592,
+          "p95": null,
+          "p99": null,
+          "worst": 1.260929
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 0.7109132666666667,
+          "median": 0.648214,
+          "p95": null,
+          "p99": null,
+          "worst": 1.118437
+        },
+        "ratio": 1.0901495494168605,
+        "pointwise95": [
+          0.9720620090461729,
+          1.2149517313569291
+        ],
+        "simultaneous95": [
+          0.9474036273950546,
+          1.2400567848951378
+        ]
+      },
+      "lists / Bend": {
+        "candidate": {
+          "n": 30,
+          "mean": 0.7795071666666666,
+          "median": 0.696149,
+          "p95": null,
+          "p99": null,
+          "worst": 1.37194
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 198.1884446,
+          "median": 194.258409,
+          "p95": null,
+          "p99": null,
+          "worst": 280.633687
+        },
+        "ratio": 0.0037198222502872144,
+        "pointwise95": [
+          0.003311860781168705,
+          0.004194849455924257
+        ],
+        "simultaneous95": [
+          0.003227609009942117,
+          0.004303963669399594
+        ]
+      },
+      "lists / Lean": {
+        "candidate": {
+          "n": 30,
+          "mean": 0.7795071666666666,
+          "median": 0.696149,
+          "p95": null,
+          "p99": null,
+          "worst": 1.37194
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 243.24337509999998,
+          "median": 236.284855,
+          "p95": null,
+          "p99": null,
+          "worst": 384.73872
+        },
+        "ratio": 0.0030906492909860976,
+        "pointwise95": [
+          0.0027296281275745135,
+          0.003462573132055529
+        ],
+        "simultaneous95": [
+          0.002655638628808281,
+          0.003543603122204777
+        ]
+      }
+    },
+    "draws": 10000,
+    "seed": 20261212,
+    "family_size": 3,
+    "correction": "two-sided percentile bootstrap with Bonferroni tails",
+    "direction": "candidate / baseline"
+  }
+}

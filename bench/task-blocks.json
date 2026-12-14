@@ -1,0 +1,228 @@
+{
+  "scored": false,
+  "fixture": [
+    "011597d594ae31102fe085dd4668d3dd68da4504d88105315f8d3fe42f283202",
+    3725
+  ],
+  "host": "7.3.6-17-omarchy",
+  "cpu": 4,
+  "pairs": 10,
+  "data": [
+    {
+      "case": "literal `fn `",
+      "args": [
+        "-F",
+        "--",
+        "fn ",
+        "@files.txt"
+      ],
+      "sides": {
+        "before": {
+          "binary": "f38f8fa06523c8619541bb52451e86c6f0e547f05d9e6e3bcda3e6ccf950ef07",
+          "bytes": 12251,
+          "writes": 2867,
+          "ns": [
+            94274062,
+            91798730,
+            91052805,
+            98310381,
+            99707581,
+            96392326,
+            108296778,
+            90150134,
+            90622655,
+            107672843
+          ]
+        },
+        "after": {
+          "binary": "17a1cbd90b5ae318aeed848548b8ff6d19994be1153512a3319559196429d7a8",
+          "bytes": 16520,
+          "writes": 2867,
+          "ns": [
+            31887004,
+            32384490,
+            31859921,
+            32690980,
+            31384520,
+            31881362,
+            36580570,
+            37007387,
+            38008737,
+            37832747
+          ]
+        }
+      },
+      "output": {
+        "bytes": 9427445,
+        "sha256": "b27ad06163f08b33a5290737a9bd1d34dd735972d9c7dccbdceb49b02680d8cd",
+        "lines": 92382
+      }
+    },
+    {
+      "case": "`-l fn`",
+      "args": [
+        "-F",
+        "-l",
+        "--",
+        "fn",
+        "@files.txt"
+      ],
+      "sides": {
+        "before": {
+          "binary": "f38f8fa06523c8619541bb52451e86c6f0e547f05d9e6e3bcda3e6ccf950ef07",
+          "bytes": 12251,
+          "writes": 5102,
+          "ns": [
+            34600966,
+            34884776,
+            34870262,
+            30723611,
+            31827260,
+            32083671,
+            32262498,
+            31239158,
+            32813983,
+            33293785
+          ]
+        },
+        "after": {
+          "binary": "17a1cbd90b5ae318aeed848548b8ff6d19994be1153512a3319559196429d7a8",
+          "bytes": 16520,
+          "writes": 2551,
+          "ns": [
+            17292459,
+            16478097,
+            17059382,
+            14888796,
+            15601821,
+            15864454,
+            16417463,
+            16256215,
+            16311537,
+            15715138
+          ]
+        }
+      },
+      "output": {
+        "bytes": 108932,
+        "sha256": "37500dfbcb943e59465bf1dd269ce0456d726f611160ab0a56a52e8824518943",
+        "lines": 2551
+      }
+    },
+    {
+      "case": "`-c fn`",
+      "args": [
+        "-F",
+        "-c",
+        "--",
+        "fn",
+        "@files.txt"
+      ],
+      "sides": {
+        "before": {
+          "binary": "f38f8fa06523c8619541bb52451e86c6f0e547f05d9e6e3bcda3e6ccf950ef07",
+          "bytes": 12251,
+          "writes": 14900,
+          "ns": [
+            115018895,
+            116184074,
+            116241284,
+            104705207,
+            102830869,
+            102620393,
+            104199892,
+            103538299,
+            112065583,
+            104758347
+          ]
+        },
+        "after": {
+          "binary": "17a1cbd90b5ae318aeed848548b8ff6d19994be1153512a3319559196429d7a8",
+          "bytes": 16520,
+          "writes": 3725,
+          "ns": [
+            30225816,
+            29495538,
+            29978574,
+            29762637,
+            27041241,
+            27002666,
+            26754270,
+            27008562,
+            27504244,
+            26788869
+          ]
+        }
+      },
+      "output": {
+        "bytes": 174118,
+        "sha256": "c87d2172a21ae924cf7cdbe15a78dfdcc774fa41dc4e8d12e4b21ccc953e199a",
+        "lines": 3725
+      }
+    },
+    {
+      "case": "3-way alternation",
+      "args": [
+        "-F",
+        "-e",
+        "struct ",
+        "-e",
+        "enum ",
+        "-e",
+        "trait ",
+        "@files.txt"
+      ],
+      "sides": {
+        "before": {
+          "binary": "f38f8fa06523c8619541bb52451e86c6f0e547f05d9e6e3bcda3e6ccf950ef07",
+          "bytes": 12251,
+          "writes": 1808,
+          "ns": [
+            302569533,
+            295063146,
+            280820519,
+            312987015,
+            272049942,
+            283750939,
+            292860314,
+            289900416,
+            276092473,
+            267506054
+          ]
+        },
+        "after": {
+          "binary": "17a1cbd90b5ae318aeed848548b8ff6d19994be1153512a3319559196429d7a8",
+          "bytes": 16520,
+          "writes": 1808,
+          "ns": [
+            32369494,
+            32205198,
+            34715686,
+            34719719,
+            30764980,
+            31661643,
+            30732063,
+            31310844,
+            29716957,
+            29989177
+          ]
+        }
+      },
+      "output": {
+        "bytes": 964551,
+        "sha256": "2ce6e250fe36bd1c0644d38b28f63587b1e678ad25c740f4e6d0e5ee77b8373d",
+        "lines": 11594
+      }
+    }
+  ],
+  "date": "2026-12-12",
+  "compiler_before": "39c94166a1d818e0f55d5b4f17517ed8839aaddb8a279c700927325ebda6af1b",
+  "compiler_after": "7bc7cb785cb8fba61abd2fe109c9fa94646423254ad7501e47e5e1ea303b33c3",
+  "source_lock_after": "0b4675154ac6975685c64478edc1a4148c7119ed66c729aab274e96ce77dceea",
+  "source_before": "048f8a1e942b5f2d6ab52f5723a8b048f0630102071865ba523a3a95ea2806ec",
+  "source_after": "952761e8942bf1f833f235f1212ddd6bb5793fbfe2d4046ce4494a436889e716",
+  "method": "One warmup per variant with Linux syscw, then ten alternating pairs per row. CPU 4 shared by parent and child. Time includes spawn, stdout drain and wait. SHA-256 outside the timer.",
+  "driver": "evaluation/blood/paired.py",
+  "rechecked_source_lock": "433e6b496872f17f522e854d8c8396e4f03d847a6db7544c29e857303f89eee1",
+  "lock_note": "The original lock records the timed run. After the Makefile gained comparison targets, rebuilding produced identical compiler and lgrep bytes."
+}

@@ -17,8 +17,8 @@ header_end:
 .bss
 stack_budget: .quad 0
 .text
-# Count each temporary once. Calls go strictly backwards and each loop
-# iteration balances its pushes, so even the sum over all functions is safe.
+# Charge each temporary push once. Each loop iteration balances its
+# pushes. Pure functions combine these bounds along actual call paths.
 push_result:
     cmp qword ptr [ghost],0
     jne 1f
@@ -207,8 +207,40 @@ seal_image:
     mov [image+104],rax
     mov esi,offset image
     mov rdi,[code_end]
-    crc32c
+    call host_checksum
     jmp imm32
+
+# Compiler only. Preserve the portable startup verifier in every ELF.
+# Process complete words in address order without crossing the end.
+host_checksum:
+.ifndef SCALAR_CRC
+    push rbx
+    mov eax,1
+    cpuid
+    pop rbx
+    bt ecx,20                     # SSE4.2
+    jnc .Lhost_bits
+    mov eax,-1
+    mov rcx,rdi
+    sub rcx,rsi
+    shr rcx,3
+    jz .Lhost_tail
+1:  crc32 rax,qword ptr [rsi]
+    add rsi,8
+    dec rcx
+    jnz 1b
+.Lhost_tail:
+    cmp rsi,rdi
+    jae 1f
+    crc32 eax,byte ptr [rsi]
+    inc rsi
+    jmp .Lhost_tail
+1:  not eax
+    ret
+.endif
+.Lhost_bits:
+    crc32c
+    ret
 
 # Embedded instruction vocabulary, one instruction per asm expression.
 # Literal bytes cover instructions outside the vocabulary.

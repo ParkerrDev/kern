@@ -1,7 +1,7 @@
 .PHONY: all solver clean
 all: kern
 
-kern: $(wildcard src/*.s) src/crc.inc native/task/runtime.s native/task/io-x86_64.s native/task/fs-x86_64.s native/aarch64/ops.inc
+kern: $(wildcard src/*.s) src/crc.inc native/task/runtime.s native/task/float-x86_64.s native/task/workers-x86_64.s native/task/pool-x86_64.s native/task/io-x86_64.s native/task/fs-x86_64.s native/aarch64/ops.inc
 	mkdir -p build
 	as --64 -g src/kern.s -o build/kern.o
 	ld -z noexecstack build/kern.o -o kern
@@ -25,7 +25,22 @@ proofs: kern
 	lean proofs/Clamp.lean
 	BEND_NO_TELEMETRY=1 bend proofs/Ownership.bend --verdict
 
-verify: test mutation pq-test machine-proof
+verify: test mutation pq-test machine-proof micro-test order-test names-test tail-test
+
+.PHONY: tail-test
+tail-test: kern kern-cross build/kernfmt build/kern-locate
+	PYTHONPATH=. python3 -B tests/tails.py
+	lean -j1 -DwarningAsError=true proofs/TailCall.lean
+
+.PHONY: names-test
+names-test: kern kern-cross
+	PYTHONPATH=. python3 -B tests/names.py
+	lean -j1 -DwarningAsError=true proofs/NameIndex.lean
+
+.PHONY: order-test
+order-test: kern kern-cross
+	PYTHONPATH=. python3 -B tests/order.py
+	lean proofs/Order.lean
 
 bench: kern solver
 	uv pip install tiktoken==0.14.0
@@ -89,11 +104,123 @@ compare: prepare-comparison
 tokens: prepare-comparison
 	.venv/bin/python bench/tokens.py --compare
 
+.PHONY: blood-bench blood-repeat blood-test
+blood-bench: build/lgrep build/lfind
+	python3 -m evaluation.blood.published --out build/blood.jsonl > /dev/null
+
+blood-repeat: build/lgrep build/lfind
+	python3 -m evaluation.blood.published --warmup 3 --runs 40 --seed 672349 --out build/blood-repeat.jsonl > /dev/null
+	python3 -m evaluation.blood.uncertainty build/blood-repeat.jsonl > build/blood-intervals.json
+
+blood-test:
+	python3 -m unittest discover -s evaluation/blood
+
+.PHONY: pairdist distance-oriented-test distance-oriented distance-oriented-video
+pairdist: kern
+	./kern build evaluation/distance/oriented.kn --io --opt -o build/pairdist
+
+distance-oriented-test: kern kern-cross
+	cd bench/rust && cargo fmt --check && cargo clippy --locked --all-targets --all-features -- -D warnings && cargo build --locked --release --bin oriented
+	PYTHONPATH=. python3 -B tests/pair_distance.py
+
+distance-oriented: prepare-comparison distance-oriented-test
+	CC=clang .venv/bin/python -m evaluation.distance.oriented $(DISTANCE_FLAGS) --out build/distance-oriented.json
+
+distance-oriented-video: site
+	NODE_PATH="$(CURDIR)/build/race/node_modules" node evaluation/distance/export.cjs --oriented
+
+.PHONY: distance-scan distance-scan-video
+distance-scan: prepare-comparison distance-word-test
+	CC=clang .venv/bin/python -m evaluation.distance.focus --scan $(DISTANCE_FLAGS)
+
+distance-scan-video: site
+	NODE_PATH="$(CURDIR)/build/race/node_modules" node evaluation/distance/export.cjs --scan
+
+.PHONY: distance-stream distance-stream-video
+distance-stream: prepare-comparison distance-word-test
+	CC=clang .venv/bin/python -m evaluation.distance.focus --stream $(DISTANCE_FLAGS)
+
+distance-stream-video: site
+	NODE_PATH="$(CURDIR)/build/race/node_modules" node evaluation/distance/export.cjs --stream
+
+.PHONY: distance-vector distance-vector-video
+distance-vector: prepare-comparison distance-word-test
+	CC=clang .venv/bin/python -m evaluation.distance.focus --vector $(DISTANCE_FLAGS)
+
+distance-vector-video: site
+	NODE_PATH="$(CURDIR)/build/race/node_modules" node evaluation/distance/export.cjs --vector
+
+.PHONY: distance-optimized distance-optimized-video blood-optimized
+distance-optimized: prepare-comparison distance-word-test
+	CC=clang .venv/bin/python -m evaluation.distance.focus --optimized $(DISTANCE_FLAGS)
+
+distance-optimized-video: site
+	NODE_PATH="$(CURDIR)/build/race/node_modules" node evaluation/distance/export.cjs --optimized
+
+BLOOD_OUT ?= build/blood-optimized.jsonl
+blood-optimized: kern
+	python3 -B -m evaluation.blood.pool --collect $(BLOOD_OUT)
+
+.PHONY: distance-rotation distance-rotation-video
+distance-rotation: prepare-comparison build/kern-head distance-word-test
+	CC=clang .venv/bin/python -m evaluation.distance.focus --rotation $(DISTANCE_FLAGS)
+
+distance-rotation-video: site
+	NODE_PATH="$(CURDIR)/build/race/node_modules" node evaluation/distance/export.cjs --rotation
+
+.PHONY: distance-calls distance-calls-video
+distance-calls: prepare-comparison build/kern-leaf distance-word-test
+	CC=clang .venv/bin/python -m evaluation.distance.focus --calls $(DISTANCE_FLAGS)
+
+distance-calls-video: site
+	NODE_PATH="$(CURDIR)/build/race/node_modules" node evaluation/distance/export.cjs --calls
+
+.PHONY: distance-registers distance-registers-video
+distance-registers: prepare-comparison build/kern-mirror distance-word-test
+	CC=clang .venv/bin/python -m evaluation.distance.focus --registers $(DISTANCE_FLAGS)
+
+distance-registers-video: site
+	NODE_PATH="$(CURDIR)/build/race/node_modules" node evaluation/distance/export.cjs --registers
+
+.PHONY: distance-bench distance-test distance-video distance-word-test distance-word-bench distance-word-builds distance-word-video distance-focus distance-focus-video
+distance-focus: prepare-comparison build/kern-narrow distance-word-test
+	CC=clang .venv/bin/python -m evaluation.distance.focus $(DISTANCE_FLAGS)
+
+distance-focus-video: site
+	NODE_PATH="$(CURDIR)/build/race/node_modules" node evaluation/distance/export.cjs --focus
+
+distance-word-test: kern-cross build/kern-head build/kern-scalar build/kern-vector build/kern-stream
+	cd bench/rust && cargo fmt --check && cargo clippy --locked --all-targets --all-features -- -D warnings && cargo build --locked --release --bin blocks
+	PYTHONPATH=. python3 -B tests/word_distance.py
+
+distance-word-bench: prepare-comparison distance-word-test
+	CC=clang .venv/bin/python -m evaluation.distance.paired --words $(DISTANCE_FLAGS)
+
+distance-word-builds: prepare-comparison
+	CC=clang .venv/bin/python -m evaluation.distance.builds $(BUILD_FLAGS)
+
+distance-word-video: site
+	NODE_PATH="$(CURDIR)/build/race/node_modules" node evaluation/distance/export.cjs --words
+
+
+distance-bench: prepare-comparison
+	CC=clang .venv/bin/python -m evaluation.distance.run $(DISTANCE_FLAGS)
+
+distance-test: kern
+	python3 -m unittest evaluation.distance.test_distance evaluation.distance.test_oriented
+	node evaluation/distance/test-race.cjs
+
+distance-video: site
+	NODE_PATH="$(CURDIR)/build/race/node_modules" node evaluation/distance/export.cjs
+
 .PHONY: site site-check
 site: kern
 	python3 tools/site.py
+	python3 -m evaluation.distance.site
 
-site-check: kern
+site-check: kern distance-test
+	python3 -m evaluation.distance.site --check
+	node --check docs/player.js
 	python3 tools/site.py --check
 	node --check docs/data.js
 	node --check docs/site.js
@@ -104,9 +231,11 @@ site-check: kern
 evaluation-check:
 	python3 -m evaluation.contract
 	python3 -m evaluation.ledger --check
-	python3 -m unittest evaluation.test_control
+	python3 -m unittest evaluation.test_control evaluation.test_schedules evaluation.test_profiles
+	python3 -m unittest discover -s evaluation/conformance
 	python3 -m unittest discover -s evaluation/stats
 	python3 -m unittest discover -s evaluation/micro
+	python3 -m unittest discover -s evaluation/numeric
 	python3 evaluation/fixtures/test_fixtures.py evaluation/catalog/benchmark_suites.json
 	python3 evaluation/gpu/test_gpu.py
 	python3 -m evaluation.proof_tasks --all --manifest-only > /dev/null
@@ -121,8 +250,37 @@ full-evaluation-check: evaluation-check
 native-controls:
 	python3 tests/native.py
 
-machine-proof:
+.PHONY: micro-test
+micro-test: kern-cross
+	python3 -B tests/micro_candidate.py
+	python3 -B -m unittest evaluation.micro.test_candidate
+
+.PHONY: borrow-test
+borrow-test: kern kern-cross
+	python3 -B tests/writeback.py
+	python3 -B tests/borrows.py
+
+machine-proof: kern kern-cross build/kern-scalar build/kern-vector build/kern-stream build/kern-frame build/kern-narrow build/kern-mirror build/kern-leaf build/kern-head borrow-test
 	python3 tests/machine.py
+	PYTHONPATH=. python3 -B tests/induction.py
+	PYTHONPATH=. python3 -B tests/sequences.py
+	PYTHONPATH=. python3 -B tests/sets.py
+	python3 -B tests/shifts.py
+	python3 -B tests/patterns.py
+	python3 -B tests/loop_registers.py
+	python3 -B tests/register_reuse.py
+	python3 -B tests/call_registers.py
+	PYTHONPATH=. python3 -B tests/rotation.py
+	PYTHONPATH=. python3 -B tests/optimized.py
+	PYTHONPATH=. python3 -B tests/arg_scan.py
+	PYTHONPATH=. python3 -B tests/shift_registers.py
+	PYTHONPATH=. python3 -B tests/vector.py
+	PYTHONPATH=. python3 -B tests/assumptions.py
+	PYTHONPATH=. python3 -B tests/session.py
+	PYTHONPATH=. python3 -B tests/layouts.py
+	python3 -B tests/unsigned.py
+	PYTHONPATH=. python3 -B tests/floating.py
+	python3 -B tests/indices.py
 
 .PHONY: proof-controls
 proof-controls:
@@ -133,17 +291,55 @@ proof-controls:
 .PHONY: cross cross-test
 cross: kern-cross
 
-build/arm-templates.bin: native/aarch64/templates.s native/task/arm.s native/task/io-aarch64.s native/task/fs-aarch64.s native/aarch64/ops.inc
+build/arm-templates.bin: native/aarch64/templates.s native/task/arm.s native/task/float-aarch64.s native/task/workers-aarch64.s native/task/pool-aarch64.s native/task/io-aarch64.s native/task/fs-aarch64.s native/aarch64/ops.inc
 	mkdir -p build
 	clang --target=aarch64-linux-gnu -c $< -o build/arm-templates.o
 	LC_ALL=C readelf -rW build/arm-templates.o | grep -Fxq 'There are no relocations in this file.'
 	objcopy -I elf64-little -O binary --only-section=.text build/arm-templates.o $@
 
-kern-cross: $(wildcard src/*.s) src/crc.inc native/task/runtime.s native/task/io-x86_64.s native/task/fs-x86_64.s build/arm-templates.bin
+kern-cross: $(wildcard src/*.s) src/crc.inc native/task/runtime.s native/task/float-x86_64.s native/task/workers-x86_64.s native/task/pool-x86_64.s native/task/io-x86_64.s native/task/fs-x86_64.s build/arm-templates.bin
 	as --64 -g --defsym ENABLE_ARM=1 src/kern.s -o build/cross.o
 	ld -z noexecstack build/cross.o -o $@
 
-cross-test: kern kern-cross
+# Differential control, internal to the tests and local measurements.
+build/kern-stream: kern-cross
+	as --64 --defsym ENABLE_ARM=1 --defsym FIXED_STREAM=1 src/kern.s -o build/stream.o
+	ld -z noexecstack build/stream.o -o $@
+
+build/kern-vector: kern-cross
+	as --64 --defsym ENABLE_ARM=1 --defsym FIXED_SHIFT=1 src/kern.s -o build/vector.o
+	ld -z noexecstack build/vector.o -o $@
+
+build/kern-scalar: kern-cross
+	as --64 --defsym ENABLE_ARM=1 --defsym SCALAR_ONLY=1 src/kern.s -o build/scalar.o
+	ld -z noexecstack build/scalar.o -o $@
+
+build/kern-frame: kern-cross
+	as --64 --defsym ENABLE_ARM=1 --defsym FRAME_ONLY=1 src/kern.s -o build/frame.o
+	ld -z noexecstack build/frame.o -o $@
+
+build/kern-mirror: kern-cross
+	as --64 --defsym ENABLE_ARM=1 --defsym MIRROR_FRAME=1 src/kern.s -o build/mirror.o
+	ld -z noexecstack build/mirror.o -o $@
+
+build/kern-head: kern-cross
+	as --64 --defsym ENABLE_ARM=1 --defsym HEAD_TEST=1 src/kern.s -o build/head.o
+	ld -z noexecstack build/head.o -o $@
+
+build/kern-leaf: kern-cross
+	as --64 --defsym ENABLE_ARM=1 --defsym LEAF_ONLY=1 src/kern.s -o build/leaf.o
+	ld -z noexecstack build/leaf.o -o $@
+
+build/kern-narrow: kern-cross
+	as --64 --defsym ENABLE_ARM=1 --defsym BASE_LOOPS=1 src/kern.s -o build/narrow.o
+	ld -z noexecstack build/narrow.o -o $@
+
+.PHONY: worker-test
+worker-test: kern-cross build/lfind build/lfind.arm
+	python3 -B tests/workers.py
+	python3 -B tests/pool.py
+
+cross-test: kern kern-cross worker-test
 	python3 -B tests/parallel.py
 	python3 tests/targets.py --build --run x86_64
 	python3 tests/targets.py --run aarch64 --emulate
@@ -163,10 +359,10 @@ pq-controls: kern
 lgrep: build/lgrep
 
 build/lgrep: kern utilities/lgrep.kn
-	./kern build utilities/lgrep.kn --io --no-solver -o $@
+	./kern build utilities/lgrep.kn --io --workers --no-solver -o $@
 
 build/lgrep.arm: kern-cross utilities/lgrep.kn
-	./kern-cross build utilities/lgrep.kn --io --target aarch64 --no-solver -o $@
+	./kern-cross build utilities/lgrep.kn --io --workers --target aarch64 --no-solver -o $@
 
 task-test: kern kern-cross
 	python3 tests/tasks.py
@@ -175,6 +371,7 @@ task-test: kern kern-cross
 grep-test: build/lgrep build/lgrep.arm
 	python3 tests/lgrep.py build/lgrep --full
 	python3 tests/lgrep.py build/lgrep.arm --emulate --full
+	python3 -B tests/streaming.py lgrep
 	lean -t0 proofs/Search.lean
 
 grep-catalog: build/lgrep
@@ -183,11 +380,13 @@ grep-catalog: build/lgrep
 .PHONY: utilities fs-test fs-catalog
 utilities: build/lgrep build/lls build/lfind build/lfetch
 
+build/lfind build/lfind.arm: TASK_FLAGS = --workers
+
 build/lls build/lfind: build/%: utilities/%.kn kern
-	./kern build $< --io --no-solver -o $@
+	./kern build $< --io $(TASK_FLAGS) --no-solver -o $@
 
 build/lls.arm build/lfind.arm: build/%.arm: utilities/%.kn kern-cross
-	./kern-cross build $< --io --target aarch64 --no-solver -o $@
+	./kern-cross build $< --io $(TASK_FLAGS) --target aarch64 --no-solver -o $@
 
 fs-test: build/lls build/lfind build/lls.arm build/lfind.arm
 	python3 tests/task_fs.py
@@ -195,6 +394,7 @@ fs-test: build/lls build/lfind build/lls.arm build/lfind.arm
 	python3 tests/lls.py build/lls.arm --full --emulate
 	python3 tests/lfind.py build/lfind --full
 	python3 tests/lfind.py build/lfind.arm --full --emulate
+	python3 -B tests/streaming.py lfind
 
 fs-catalog: build/lls build/lfind
 	python3 evaluation/fixtures/cli.py evaluation/catalog/benchmark_suites.json --suite BS-LS --binary build/lls > build/dev-lls.jsonl
@@ -283,9 +483,11 @@ debugger-test: kern-cross build/kern-locate
 	python3 -B tests/debugger.py x86_64 build/debug/x86_64 --export --run
 	python3 -B tests/debugger.py aarch64 build/debug/aarch64 --export --emulate
 
-utility-proofs: kern kern-cross
+utility-proofs: kern kern-cross build/kern-frame build/kern-mirror build/kern-leaf build/kern-head
+	python3 -B tests/search_proofs.py
 	python3 -B tests/parallel_proofs.py
 	python3 -B tests/listing_proofs.py
 	python3 -B tests/traversal_proofs.py
 	python3 -B tests/transfer.py
 	python3 -B tests/framing_proofs.py
+	python3 -B tests/secret_proofs.py

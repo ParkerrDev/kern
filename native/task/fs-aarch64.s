@@ -4,6 +4,8 @@ fs_begin:
     .long .Lfs_entries - fs_begin
     .long .Lfs_meta - fs_begin
     .long .Lfs_target - fs_begin
+    .long .Lfs_dirmeta - fs_begin
+    .long .Lfs_childdir - fs_begin
 
 .Lfs_invalid:
     mov x0, #-22
@@ -32,6 +34,44 @@ fs_begin:
     cmn x0, #4
     b.eq .Lfs_entries_again
     ret
+
+// "." requires search permission on the directory, even for an open fd.
+.Lfs_dirmeta:
+    lsr x6, x0, #31
+    cbnz x6, .Lfs_badfd
+    cbz x1, .Lfs_invalid
+    cmp x2, #10
+    b.lo .Lfs_invalid
+    lsr x6, x2, #60
+    cbnz x6, .Lfs_invalid
+    adds x6, x1, x2, lsl #3
+    b.cs .Lfs_invalid
+    mov x10, x0
+    mov x4, x1
+    sub sp, sp, #4096
+    mov w6, #46
+    strh w6, [sp]
+    mov x1, sp
+    mov x3, #0
+    mov x8, #291
+    b .Lfs_stat
+
+// childdir(fd, base, capacity, offset, length) takes a single component.
+.Lfs_childdir:
+    lsr x6, x0, #31
+    cbnz x6, .Lfs_badfd
+    cbz x1, .Lfs_invalid
+    tbnz x2, #63, .Lfs_invalid
+    cmp x3, x2
+    b.hi .Lfs_invalid
+    mov x10, x0
+    adds x0, x1, x3
+    b.cs .Lfs_invalid
+    sub x1, x2, x3
+    mov x2, x4
+    mov x3, #0
+    mov x8, #56
+    b .Lfs_slice
 
 .Lfs_dir:
     cmp x3, #1
@@ -71,6 +111,8 @@ fs_begin:
     b.lo .Lfs_invalid
 
 .Lfs_path:
+    mov x10, #-100
+.Lfs_slice:
     cbz x0, .Lfs_invalid
     tbnz x1, #63, .Lfs_invalid
     cbz x2, .Lfs_invalid
@@ -85,18 +127,33 @@ fs_begin:
 .Lfs_copy:
     ldrb w7, [x0, x6]
     cbz w7, .Lfs_nul
+    cmp w7, #47
+    b.ne .Lfs_store
+    tbz x10, #63, .Lfs_nul
+.Lfs_store:
     strb w7, [sp, x6]
     add x6, x6, #1
     cmp x6, x2
     b.lo .Lfs_copy
     strb wzr, [sp, x6]
     mov x1, sp
+    tbnz x10, #63, .Lfs_dispatch
+    ldrh w6, [sp]
+    cmp w6, #46
+    b.eq .Lfs_nul
+    cmp x2, #2
+    b.ne .Lfs_open
+    mov w7, #0x2e2e
+    cmp w6, w7
+    b.eq .Lfs_nul
+.Lfs_dispatch:
     cmp x8, #56
     b.eq .Lfs_open
     cmp x8, #78
     b.eq .Lfs_link
 
-// statx(AT_FDCWD, path, flags, STATX_BASIC_STATS, scratch)
+// statx(dirfd, path, flags, STATX_BASIC_STATS, scratch)
+.Lfs_stat:
     mov x9, x4
     eor x2, x3, #1
     lsl x2, x2, #8
@@ -104,7 +161,7 @@ fs_begin:
     sub sp, sp, #256
     mov x4, sp
 .Lfs_stat_again:
-    mov x0, #-100
+    mov x0, x10
     svc #0
     cmn x0, #4
     b.eq .Lfs_stat_again
@@ -151,7 +208,7 @@ fs_begin:
 .Lfs_flags:
     mov x3, #0
 .Lfs_open_again:
-    mov x0, #-100
+    mov x0, x10
     svc #0
     cmn x0, #4
     b.eq .Lfs_open_again

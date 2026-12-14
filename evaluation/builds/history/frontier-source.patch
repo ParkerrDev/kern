@@ -1,0 +1,467 @@
+--- a/src/driver.s
++++ b/src/driver.s
+@@ -442,12 +442,5 @@
+     mov esi,offset ty_nat
+     call nat_word
+-    jne 5f
+-    mov qword ptr [seq_mode],0
+-    call nat_block
+-    jmp 4f
+-5:  mov esi,offset seq_word
+-    call nat_word
+     jne 6f
+-    mov qword ptr [seq_mode],1
+     call nat_block
+     jmp 4f
+--- a/src/function.s
++++ b/src/function.s
+@@ -679,5 +679,5 @@
+     error "E24 main requires unrestricted i64 parameters and an i64 result"
+ bad_decl:
+-    error "E25 expected fn, law, never, def, axiom, layout, enum, nat, seq or task"
++    error "E25 expected fn, law, never, def, axiom, layout, enum or task"
+
+ str min_name, "v_min"
+--- a/src/induction.s
++++ b/src/induction.s
+@@ -1,29 +1,16 @@
+-# Equality kernel for proof-only declarations. Terms in the
++# Equality kernel for closed natural-number declarations. Terms in the
+ # table are immutable. Equality is pointer identity after a full key check.
+ # A term has an operation, arity and that many children. Operations 1..16
+-# are free slots, 17 the recursive result and 18 the fresh element.
++# are free slots and 17 is the previous value of a primitive recursion.
+ .equ N_ARITY,16
+ .equ N_PREV,17
+-.equ N_HEAD,18
+-.equ N_ZERO,19
+-.equ N_SUCC,20
+-.equ N_CONS,21
+-.equ N_IMAGE,22
+-.equ N_LENGTH,23
++.equ N_ZERO,18
++.equ N_SUCC,19
+ .equ N_DEF,1
+ .equ N_REC,2
+ .equ N_LAW,3
+ .equ N_SIZE,16+N_ARITY*8
+-.equ N_ENV,N_HEAD*8
++.equ N_ENV,N_PREV*8
+ .equ N_HINTS,32
+-# First-order proof sorts. A to Z are independent, arbitrary element
+-# types. They keep their identities across declarations. A list sort
+-# also serves as the interned operation for its empty constructor.
+-.equ S_ITEM,32
+-.equ S_LIST,64
+-.equ S_FUN,1024
+-# Proof declarations use only the first 16 of the 32 parameter slots.
+-.equ F_SORT,F_TYPES+N_ARITY*8
+-.equ F_SEQ,F_SORT+8
+ .data
+ nat_fuel: .quad 1048576
+@@ -41,5 +28,5 @@
+ .text
+ nat_limit:
+-    error "E53 equational proof exceeds its checking budget"
++    error "E53 natural proof exceeds its checking budget"
+
+ # RDI is the operation, RSI a vector of RDX arguments. Even an adversarial
+@@ -118,5 +105,5 @@
+     mov r12,rsi
+     mov rax,[rbx]
+-    cmp rax,N_HEAD
++    cmp rax,N_PREV
+     ja 1f
+     mov rax,[r12+rax*8-8]
+@@ -130,12 +117,7 @@
+     mov rsi,rsp
+     mov rdx,[rbx+8]
+-    cmp rdi,N_LENGTH
+-    je 1f
+-    cmp rdi,S_LIST+25
++    cmp rdi,N_SUCC
+     ja 2f
+     call nat_intern
+-    jmp 3f
+-1:  mov rdi,[rsp]
+-    call seq_length
+     jmp 3f
+ 2:  call nat_apply
+@@ -154,30 +136,4 @@
+     done
+
+-# Length unfolds on constructors only. Each tail passes the same
+-# depth, fuel and rewriting checks as an explicit recursive call.
+-seq_length:
+-    save
+-    call nat_enter
+-    cmp qword ptr [rdi],N_CONS
+-    je 1f
+-    cmp qword ptr [rdi],S_LIST
+-    jb 2f
+-    cmp qword ptr [rdi],S_LIST+25
+-    ja 2f
+-    mov edi,N_ZERO
+-    call nat_leaf
+-    jmp .Lnat_rewrite
+-1:  mov rdi,[rdi+24]
+-    call seq_length
+-    call nat_successor
+-    jmp .Lnat_rewrite
+-2:  push rdi
+-    mov edi,N_LENGTH
+-    mov rsi,rsp
+-    mov edx,1
+-    call nat_intern
+-    pop rcx
+-    jmp .Lnat_rewrite
+-
+ # RDI application term, RSI environment, RDX destination argument array.
+ nat_children:
+@@ -208,21 +164,10 @@
+     je .Lnat_base
+     mov rax,[r12]
+-    cmp qword ptr [rbx+F_SEQ],0
+-    je 1f
+-    mov rcx,[rbx+F_TYPES]
+-    cmp [rax],rcx
+-    je .Lnat_base
+-    cmp qword ptr [rax],N_CONS
+-    jne .Lnat_stuck
+-    mov rcx,[rax+16]
+-    mov [r12+(N_HEAD-1)*8],rcx
+-    mov rax,[rax+24]
+-    jmp 2f
+-1:  cmp qword ptr [rax],N_ZERO
++    cmp qword ptr [rax],N_ZERO
+     je .Lnat_base
+     cmp qword ptr [rax],N_SUCC
+     jne .Lnat_stuck
+     mov rax,[rax+16]
+-2:  mov [r12],rax
++    mov [r12],rax
+     sub rsp,N_ENV
+     mov rdi,rsp
+@@ -233,5 +178,5 @@
+     call nat_apply
+     add rsp,N_ENV
+-    mov [r12+(N_PREV-1)*8],rax
++    mov [r12+N_ENV-8],rax
+     mov rdi,[rbx+F_RIGHT]
+     jmp .Lnat_body
+@@ -297,29 +242,10 @@
+     jne 2f
+     mov edi,N_ZERO
+-    cmp qword ptr [rbx+F_SEQ],0
+-    je 7f
+-    mov rdi,[rbx+F_TYPES+r14*8]
+-7:  call nat_leaf
++    call nat_leaf
+     mov [r12+r14*8],rax
+-2:  cmp ebp,2
+-    jne 7f
+-    cmp qword ptr [rbx+F_SEQ],0
+-    je 7f
+-    # Install the hypothesis on the symbolic tail before specializing
+-    # any earlier lemma. Its right side may itself need the hypothesis.
+-    mov edi,N_HEAD
+-    call nat_leaf
+-    mov [r12+(N_HEAD-1)*8],rax
+-    mov rdi,rbx
+-    mov rsi,r12
+-    call nat_add_rule
+-7:  xor r13d,r13d
++2:  xor r13d,r13d
+ 3:  cmp r13,[nat_count]
+     jae 4f
+-    cmp ebp,1
+-    jne 7f
+-    bt [seq_step_hints],r13
+-    jc 8f
+-7:  sub rsp,N_ENV
++    sub rsp,N_ENV
+     mov r15,[nat_hints+r13*8]
+     mov rdi,r15
+@@ -331,20 +257,14 @@
+     call nat_add_rule
+     add rsp,N_ENV
+-8:  inc r13
++    inc r13
+     jmp 3b
+ 4:  cmp ebp,2
+     jne 5f
+-    cmp qword ptr [rbx+F_SEQ],0
+-    je 7f
+-    mov rdi,[r12+(N_HEAD-1)*8]
+-    mov rsi,[r12+r14*8]
+-    call seq_cell
+-    jmp 8f
+-7:  mov rdi,rbx
++    mov rdi,rbx
+     mov rsi,r12
+     call nat_add_rule
+     mov rax,[r12+r14*8]
+     call nat_successor
+-8:  mov [r12+r14*8],rax
++    mov [r12+r14*8],rax
+ 5:  mov rdi,rbx
+     mov rsi,r12
+@@ -358,11 +278,8 @@
+     cmp ebp,2
+     je .Lnat_succ_fail
+-    error "E54 equality did not reduce to identical terms"
++    error "E54 natural equality did not reduce to identical terms"
+ .Lnat_zero_fail:
+     error "E55 induction base case failed"
+ .Lnat_succ_fail:
+-    cmp qword ptr [rbx+F_SEQ],0
+-    je 1f
+-    error "E56 induction cons case failed"
+-1:  error "E56 induction successor case failed"
++    error "E56 induction successor case failed"
+ 6:  done
+--- a/src/kern.s
++++ b/src/kern.s
+@@ -220,5 +220,4 @@
+ .include "src/session.s"
+ .include "src/induction.s"
+-.include "src/sequences.s"
+ .include "src/naturals.s"
+ .include "src/driver.s"
+--- a/src/naturals.s
++++ b/src/naturals.s
+@@ -1,5 +1,4 @@
+-# Nat and seq share a namespace, proof kernel and resource budget.
+-# A seq block requires explicit parameter sorts. The declaration's
+-# result sort is inferred from its first expression.
++# A nat block shares the declaration namespace but has no runtime or
++# SMT interpretation. Within the block, all variables range over Nat.
+ str rec_word, "v_rec"
+ str succ_word, "v_succ"
+@@ -24,8 +23,5 @@
+     jmp next
+ .Lnat_dump:
+-    cmp qword ptr [seq_mode],0
+-    je 1f
+-    error "E29 sequence induction has no SMT export, use check"
+-1:  error "E29 natural induction has no SMT export, use check"
++    error "E29 natural induction has no SMT export, use check"
+
+ # Test a contextual keyword in RSI. A non-identifier always differs.
+@@ -37,8 +33,4 @@
+ 1:  ret
+ nat_reserved:
+-    cmp qword ptr [seq_mode],0
+-    je 1f
+-    call seq_reserved
+-1:
+     mov rdi,r12
+     mov esi,offset succ_word
+@@ -92,10 +84,5 @@
+     jae nat_limit
+     mov [nat_params+rax*8],r12
+-    mov r14,rax
+-    mov eax,5
+-    cmp qword ptr [seq_mode],0
+-    je 3f
+-    call seq_sort
+-3:  mov [rbx+F_TYPES+r14*8],rax
++    mov qword ptr [rbx+F_TYPES+rax*8],5
+     inc qword ptr [rbx+F_COUNT]
+     cmp qword ptr [tok],44
+@@ -122,10 +109,4 @@
+     jae arity
+     call nat_term
+-    mov ecx,5
+-    cmp rbx,N_SUCC
+-    je 4f
+-    mov rcx,[rbx+F_TYPES+r13*8]
+-4:  cmp rdx,rcx
+-    jne seq_mismatch
+     mov [rsp+r13*8],rax
+     inc r13
+@@ -142,9 +123,5 @@
+     call nat_intern
+     add rsp,N_ENV
+-    mov edx,5
+-    cmp rbx,N_SUCC
+-    je 4f
+-    mov rdx,[rbx+F_SORT]
+-4:  done
++    done
+
+ nat_term:
+@@ -153,33 +130,4 @@
+     cmp qword ptr [tok],NUM
+     je .Lnat_literal
+-    cmp qword ptr [seq_mode],0
+-    je .Lnat_name
+-    cmp qword ptr [tok],LEN_FN
+-    jne 3f
+-    call seq_length_term
+-    jmp .Lnat_done
+-3:  mov esi,offset seq_nil
+-    call nat_word
+-    jne 3f
+-    call next
+-    call seq_empty
+-    jmp .Lnat_done
+-3:  mov esi,offset seq_cons
+-    call nat_word
+-    jne 3f
+-    call next
+-    call seq_prepend
+-    jmp .Lnat_done
+-3:  mov esi,offset seq_head
+-    call nat_word
+-    jne .Lnat_name
+-    cmp qword ptr [seq_head_sort],0
+-    je missing
+-    mov qword ptr [seq_head_used],1
+-    call next
+-    mov edi,N_HEAD
+-    mov rbp,[seq_head_sort]
+-    jmp .Lnat_atom
+-.Lnat_name:
+     call name
+     mov r12,rax
+@@ -191,6 +139,4 @@
+     jne missing
+     mov edi,N_PREV
+-    mov rbp,[current]
+-    mov rbp,[rbp+F_SORT]
+     jmp .Lnat_atom
+ 1:  mov rdi,r12
+@@ -204,14 +150,7 @@
+     jae 2f
+     bts [nat_seen],rax
+-    mov rbp,[r8+F_TYPES+rax*8]
+     lea rdi,[rax+1]
+ .Lnat_atom:
+     call nat_leaf
+-    mov rdx,rbp
+-    cmp rbp,S_FUN
+-    jb .Lnat_done
+-    cmp qword ptr [tok],40
+-    jne .Lnat_done
+-    call seq_image
+     jmp .Lnat_done
+ 2:  mov rdi,r12
+@@ -223,8 +162,5 @@
+     cmp qword ptr [rax+F_NAT],N_REC
+     jne missing
+-3:  mov rcx,[seq_mode]
+-    cmp [rax+F_SEQ],rcx
+-    ja missing
+-    mov rdi,rax
++3:  mov rdi,rax
+ .Lnat_call:
+     call nat_arguments
+@@ -244,6 +180,5 @@
+     mov edi,N_ZERO
+     call nat_leaf
+-2:  mov edx,5
+-    test r12d,r12d
++2:  test r12d,r12d
+     jz .Lnat_done
+     dec r12d
+@@ -259,8 +194,5 @@
+     want K_EQ
+     call nat_term
+-    cmp rdx,[rbx+F_SORT]
+-    jne seq_mismatch
+     mov [rbx+F_RIGHT],rax
+-    mov qword ptr [seq_step_hints],0
+     mov qword ptr [nat_count],0
+     mov qword ptr [nat_axis],-1
+@@ -277,8 +209,4 @@
+     jnc .Lnat_unused
+     mov [nat_axis],rax
+-    cmp qword ptr [seq_mode],0
+-    je 1f
+-    mov rax,[rbx+F_TYPES+rax*8]
+-    call seq_bind_head
+ 1:  mov esi,offset using_word
+     call nat_word
+@@ -296,15 +224,7 @@
+     cmp qword ptr [rax+F_NAT],N_LAW
+     jne missing
+-    mov rcx,[seq_mode]
+-    cmp [rax+F_SEQ],rcx
+-    ja missing
+-    mov qword ptr [seq_head_used],0
+     mov rdi,rax
+     call nat_arguments
+-    cmp qword ptr [seq_head_used],0
+-    je 4f
+-    # No element exists in the empty case. A head instance is step-only.
+-    bts [seq_step_hints],r13
+-4:  mov [nat_hints+r13*8],rax
++    mov [nat_hints+r13*8],rax
+     inc r13
+     cmp qword ptr [tok],44
+@@ -312,6 +232,5 @@
+     mov [nat_count],r13
+     pop [nat_seen]
+-3:  mov qword ptr [seq_head_sort],0
+-    push [here]
++3:  push [here]
+     mov rax,[nat_line]
+     mov [here],rax
+@@ -347,6 +266,4 @@
+     mov qword ptr [rbx+F_RET],1
+ 1:  mov [rbx+F_NAT],r13
+-    mov rax,[seq_mode]
+-    mov [rbx+F_SEQ],rax
+     call next
+     call name
+@@ -366,5 +283,4 @@
+     call nat_term
+     mov [rbx+F_LEFT],rax
+-    mov [rbx+F_SORT],rdx
+     cmp r13,N_DEF
+     je .Lnat_ready
+@@ -376,15 +292,8 @@
+     je arity
+     or qword ptr [nat_seen],1
+-    cmp qword ptr [seq_mode],0
+-    je 3f
+-    mov rax,[rbx+F_TYPES]
+-    call seq_bind_head
+-3:  want 124
++    want 124
+     mov qword ptr [nat_step],1
+     call nat_term
+     mov qword ptr [nat_step],0
+-    mov qword ptr [seq_head_sort],0
+-    cmp rdx,[rbx+F_SORT]
+-    jne seq_mismatch
+     mov [rbx+F_RIGHT],rax
+ .Lnat_ready:
+@@ -405,5 +314,5 @@
+     mov rax,[nat_line]
+     mov [here],rax
+-    error "E16 unused proof parameter"
++    error "E16 unused natural parameter"
+
+ nat_symbols:
+@@ -420,7 +329,5 @@
+     mov [r12+S_OWNER],rax
+     mov qword ptr [r12+S_KIND],offset sym_param
+-    mov rdi,[r13+F_TYPES+r14*8]
+-    call seq_spelling
+-    mov [r12+S_TYPE],rax
++    mov qword ptr [r12+S_TYPE],offset sym_nat
+     inc r14
+     jmp 1b
+--- a/src/symbols.s
++++ b/src/symbols.s
+@@ -176,7 +176,5 @@
+     cmp qword ptr [rbx+F_NAT],0
+     je 8f
+-    mov rdi,[rbx+F_SORT]
+-    call seq_spelling
+-    mov [r12+S_TYPE],rax
++    mov qword ptr [r12+S_TYPE],offset sym_nat
+     jmp 1f
+ 8:

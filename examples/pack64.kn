@@ -1,0 +1,32 @@
+# Pack signed decimal arguments into the little-endian format of sum64.kn.
+# Validate the entire list before writing any output.
+task {
+  buf field[20];
+  buf result[65536];
+  proc main() {
+    if argc() - 1 > len(result) / 8 {
+      fail("too many integers");
+    }
+    var i = 1;
+    var out = 0;
+    while i < argc() {
+      try let n = arg(i, field) else {
+        warn("field too long");
+        return 2;
+      }
+      try let value = parse64(field, 0, n) else {
+        if errno() == 75 {
+          warn("integer out of range");
+          return 3;
+        }
+        warn("invalid decimal field");
+        return 2;
+      }
+      store64(result, out, bitcast_u64(value));
+      out = out + 8;
+      i = i + 1;
+    }
+    write(1, result, 0, out);
+    return 0;
+  }
+}

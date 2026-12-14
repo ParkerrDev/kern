@@ -1,0 +1,1804 @@
+[
+  {
+    "purpose": "public-development",
+    "status": "NOT_RUN",
+    "scored": false,
+    "target": "x86_64",
+    "host": "Linux-7.3.6-17-omarchy-x86_64-with-glibc2.44",
+    "emulated": false,
+    "compiler_sha256": "22bd6f7b014e7bb06adab2e95a70ca2fd498bdc58c3094358d31b03b333af24c",
+    "log_sha256": "e8ff739788002341773efa511b98c9df172eceea6585dc3f034f9123cc4c73e0",
+    "selection_sha256": "276608b14ff8d92b038e8adcafd8e2c4eaf39b3057d1f0df41d78318996a672a",
+    "count": 1050,
+    "observations": [
+      {
+        "id": "BS-CONFORM-0016-public-01-positive",
+        "fixture_sha256": "25d5a4151e251cbfe5a4248980de958d98de8fa7f899a895ec92451d66480d56",
+        "program_policy_sha256": "ef3edd8c4bd194e7563b1125262242f82fc1a8683f0687ce10bd33228154bf72",
+        "program_sha256": "63e6ac02c5e02c62a7c3a70a77169795f29ad05e1ec3b8b4660d513b1e431066",
+        "bare_policy_sha256": "ba4bdb6b1d6422eedd449b1ac93ec537ca7bac65d3e25c3b54e85a4e87a2c3a4",
+        "bare_sha256": "63e6ac02c5e02c62a7c3a70a77169795f29ad05e1ec3b8b4660d513b1e431066",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "3933340a",
+            ""
+          ],
+          [
+            0,
+            "3933340a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-01-negative",
+        "fixture_sha256": "489fe12a4d0f72bd3a257f87254e04a691889e47e804f04da041a3df42244d47",
+        "program_policy_sha256": "def6344ce1ce869e66ed36b0e4e7cbff23d44df2973a432b2b7ce8905fbab6e1",
+        "rejected": "E34",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-02-positive",
+        "fixture_sha256": "9ae413969a09f37cf424cc3dac579c23c6f6c90968d887ba69ec6a8f798953d1",
+        "program_policy_sha256": "a344bf51f5ec304d572ce46919836d3d4969caad82e4a44526dbe8062bcd1ace",
+        "program_sha256": "7f97154bb8943ccce56115add0cdfb1f0fb7a008cac55069e083002959bb2ecc",
+        "bare_policy_sha256": "56be422e2fd166d4e1d74a3bccdf7f7d1ba0fb96dffc78813a767335ed3c2299",
+        "bare_sha256": "7f97154bb8943ccce56115add0cdfb1f0fb7a008cac55069e083002959bb2ecc",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "313439380a",
+            ""
+          ],
+          [
+            0,
+            "313439380a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-02-negative",
+        "fixture_sha256": "7832912b4c0801e74a6f7b8932d79011e23137393c95b317cec670b6e0d0548a",
+        "program_policy_sha256": "9817fba0cb41fa67c3da5210dbe03ebfd7a2eaf1575e99744e95a6d0b4b5d3c9",
+        "rejected": "E35",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-03-positive",
+        "fixture_sha256": "add5c76ae6f0272df16eba1ba58ac53a463fffe27c1e29da7686bf4023fd99ac",
+        "program_policy_sha256": "8da4b80e5355d51b4f3e7de602cc3fa942fa51de4cdcd6109aa7ae239f4f1424",
+        "program_sha256": "65da1fcea73e48538ad7a760d26ad761fa71b3641567f9c3b05ef124b7994b7c",
+        "bare_policy_sha256": "6a9184e4a0eb37f96a7674b215de003b4946a7aab3059e2fa48a836dbe8a7beb",
+        "bare_sha256": "65da1fcea73e48538ad7a760d26ad761fa71b3641567f9c3b05ef124b7994b7c",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "323438360a",
+            ""
+          ],
+          [
+            0,
+            "323438360a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-03-negative",
+        "fixture_sha256": "7d52ab561f449ff1b3757ea273e21169dbe2c5d3b6a60faa6b279acdd37cf2cc",
+        "program_policy_sha256": "d6a1d89028f75eba66b3b69ef627404ec80aa94772098fa0fa0517ea401052e5",
+        "rejected": "E37",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-04-positive",
+        "fixture_sha256": "cb67a0729be345cda68af2f3307bd968c9a8b4d1cab1508af12a5b1a846a52ad",
+        "program_policy_sha256": "e88d21f1f2cebc372ab7cff8a806bb8d356d9c3297b37e36844dee6b14f21a9e",
+        "program_sha256": "a92bdf31e7ad19be32e504603b63fe50b921a3a34c3c752eb74ef5b2c3b0574f",
+        "bare_policy_sha256": "e37b26d4ad27f12bc99efb2862bd11ccfac13ef13269a17462971593a3c8eeb3",
+        "bare_sha256": "a92bdf31e7ad19be32e504603b63fe50b921a3a34c3c752eb74ef5b2c3b0574f",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "333934330a",
+            ""
+          ],
+          [
+            0,
+            "333934330a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-04-negative",
+        "fixture_sha256": "9275edf8a1e894a0f67f0ae25946053c0475aade26415d8aac3d8a40f7e4272c",
+        "program_policy_sha256": "0e18c8d314c25dd49ea02aebb7e84bcd45e64dd91d5750e0c844fbe41e2d9bb6",
+        "rejected": "E37",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-05-positive",
+        "fixture_sha256": "0fd5c2d3fcbb3f6ff72036e3364925c1770d9e8ac8bc087eb20d5a82d8b191a6",
+        "program_policy_sha256": "8c2d187ebcb5446b9e9ec56df5f40f036e16141e0ff369643419507d44b939f0",
+        "program_sha256": "7c6da11e5f09fa4430bfee596a97ba5364da9b4d8030bda905c10c8870f8ef74",
+        "bare_policy_sha256": "689f0d8fa6f3eeae25e01d1c2aa418dc125e5e9753801a1fd90df4ee9016337d",
+        "bare_sha256": "7c6da11e5f09fa4430bfee596a97ba5364da9b4d8030bda905c10c8870f8ef74",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "343538340a",
+            ""
+          ],
+          [
+            0,
+            "343538340a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-05-negative",
+        "fixture_sha256": "0ef98596752561cd7ab1a753c958db146d2be6e583a8db65b7251e820227f713",
+        "program_policy_sha256": "fea19c7d6eb98d31ff70fdf6c2937c6bb40e096a6fa7d82fc0795fed4898fe03",
+        "rejected": "E34",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-06-positive",
+        "fixture_sha256": "b85e598833efa7bec4fdf421bf2ecccbdc5e8a19f70d5c09e55c7fe643a44521",
+        "program_policy_sha256": "8f4b5fb3b4582cb66570fbe15b7b5d7888bb44a258695b012e8564e3cda07fe2",
+        "program_sha256": "a7769994c0652d64e403e64a34d46ee52ad5bd5970d6c9309dcd9df9dee7d865",
+        "bare_policy_sha256": "392daf71bc3ac504704b0083f8c951ee35a0735f96b3a5a0af62063f221cec1a",
+        "bare_sha256": "a7769994c0652d64e403e64a34d46ee52ad5bd5970d6c9309dcd9df9dee7d865",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "353931360a",
+            ""
+          ],
+          [
+            0,
+            "353931360a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-06-negative",
+        "fixture_sha256": "7e76dfe1868b3eddf40fd282356bd5b059029935728a685c0352241b097ecb4d",
+        "program_policy_sha256": "285d838769b6a957febda6e28d5a64284d68698e0440ac69cbd377adfad272e8",
+        "rejected": "E99",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-07-positive",
+        "fixture_sha256": "03ec251f5958b5e532f2eaa767b6e0727fc04e46534c51b4255ae90ab64284a0",
+        "program_policy_sha256": "46a856e36b2a1f863d5f301865f5565a91efdf7343206090b98bb71b0c5585ea",
+        "program_sha256": "f53ab9936841668cdc9553d324753e8bdeb538a4e77c4c71206517282a5bd959",
+        "bare_policy_sha256": "86c4b877a2fb6cbdabf357a87f68ae75b8dc47b0a2381fb646945d9d5f551f62",
+        "bare_sha256": "f53ab9936841668cdc9553d324753e8bdeb538a4e77c4c71206517282a5bd959",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "363936320a",
+            ""
+          ],
+          [
+            0,
+            "363936320a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-07-negative",
+        "fixture_sha256": "4f25d8cdfef8aeb2d15b758bfb99338944da63ced668fba3d607cdc5d9e43f52",
+        "program_policy_sha256": "20cd576ef6d017b74cfa0deac3a9da5f99e55f5d18c9abfad0cf43146e3c8dab",
+        "rejected": "E99",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-08-positive",
+        "fixture_sha256": "4dab1e3bf6ef967e0898d54aaa4b077995abdd3cfd35758bfa0d51046cecb730",
+        "program_policy_sha256": "04464087e79a843d902d29dda80e11b36677fa109b28fd8ad5267fcac50e6787",
+        "program_sha256": "8772a15f104263d3a6bf773fcfa5b30dd67fe18f9310e3f397770c70e75a5246",
+        "bare_policy_sha256": "9559dc0e91cea97ff308c6146122e225239602257082566719aca0111aefde48",
+        "bare_sha256": "8772a15f104263d3a6bf773fcfa5b30dd67fe18f9310e3f397770c70e75a5246",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "373039320a",
+            ""
+          ],
+          [
+            0,
+            "373039320a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-08-negative",
+        "fixture_sha256": "5de98b9bd4721e047e306320ae7f1d4c65bcb6e2a9354046079e85a70f1177b9",
+        "program_policy_sha256": "046591d9966900f3726d5f7cd2f061bbc31d5faa9fddd6dba8ef898630a52534",
+        "rejected": "E99",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-09-positive",
+        "fixture_sha256": "e900b8323f4c08e8c02d4ed4e13d3dca09cef438f240a62aadb4f5664860585c",
+        "program_policy_sha256": "d36949fe0ea81db644e3dbe432423b2b6f981c6dc4fdcf4fcb5668c4c452646d",
+        "program_sha256": "159609b91da33595170be37cf942258f93996288aa92eafe171c024c28265770",
+        "bare_policy_sha256": "f11ba9125c078a98479c8bf5bee007d0ca48d977f702f324b09eba9475359edb",
+        "bare_sha256": "159609b91da33595170be37cf942258f93996288aa92eafe171c024c28265770",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "383731380a",
+            ""
+          ],
+          [
+            0,
+            "383731380a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-09-negative",
+        "fixture_sha256": "c5392ce7aa29bba428f2452973029dab16f3ac3979380526e6bcfb6f120d1aa7",
+        "program_policy_sha256": "7624327516912b87f2d86dd9dd1a53c2fb5a3d20cd52a65852572fb76e43de54",
+        "rejected": "E99",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-10-positive",
+        "fixture_sha256": "ac301400a6ebe980f3842001d8f00efdd3ea4d3ccf644eb520298b39ded474d3",
+        "program_policy_sha256": "5023685fa4776ed0230828cb992aa272989bb645bb2c6c0fc6d4772f680deeda",
+        "program_sha256": "bcad55a9b07c2d9b5ca832a3763923be3d133f5e0c49b4cb076d4f5a0e205342",
+        "bare_policy_sha256": "d2dae6a1674be85cf5aeabad93148f5062b367fa7b5f31130da384ccb65a3c3c",
+        "bare_sha256": "bcad55a9b07c2d9b5ca832a3763923be3d133f5e0c49b4cb076d4f5a0e205342",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "393331310a",
+            ""
+          ],
+          [
+            0,
+            "393331310a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-10-negative",
+        "fixture_sha256": "02716bad6413afff9cb4b0742e3eeefc01294b2fe722f9e28339f633e0bdac37",
+        "program_policy_sha256": "3593e0596ceb48e8cae1b2a6ef3cc5b5dea5698e3b684e5cf9ac4f4795477c84",
+        "rejected": "E99",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-11-positive",
+        "fixture_sha256": "6d264029a546c371c408e69b9465a7800a77258cf1eea3b054787983790df0c8",
+        "program_policy_sha256": "6ba364012a881a5ea775088cf3ee4772e26c55cece1d478d1f28e5d6498d7c96",
+        "program_sha256": "f3972b795b9a3ec22c4820951e36c7d6d2ee623b091a9ad303c47d7941d2d52d",
+        "bare_policy_sha256": "606615e0efa87588ce060f2c70b39fa412b0b54ac471c614dd9c7a1ec203e612",
+        "bare_sha256": "f3972b795b9a3ec22c4820951e36c7d6d2ee623b091a9ad303c47d7941d2d52d",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "31303332310a",
+            ""
+          ],
+          [
+            0,
+            "31303332310a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-11-negative",
+        "fixture_sha256": "3479f24553575e77274ead6cb71fa07342c704cdf8dcfd4c1c16260782f49812",
+        "program_policy_sha256": "f2edeb8ba2c74e6ee09556d65ea42ec30e74c14eea70910d5cf8df7010241374",
+        "rejected": "E99",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-12-positive",
+        "fixture_sha256": "a8dc26046e9bab485993748519fe9c1de3eec1f1950997a56d20202ca7e6a09d",
+        "program_policy_sha256": "96a8793bee220e7ea800167d6fb8907fb80b27b84aedba5ac9f9a92abe3f24f7",
+        "program_sha256": "6182cdcdb4fe8884e0755364d4b94b26e624483b92821de11318ab105893d8da",
+        "bare_policy_sha256": "773db891c35261290d71fb832bdc86dc1286aa7684ce3e69e19e4c7659999205",
+        "bare_sha256": "6182cdcdb4fe8884e0755364d4b94b26e624483b92821de11318ab105893d8da",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "31313434340a",
+            ""
+          ],
+          [
+            0,
+            "31313434340a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-12-negative",
+        "fixture_sha256": "7a5bada5325bb14b095866b106ec1b5acd67a049d9d5272d502e2929cc5be42c",
+        "program_policy_sha256": "fdf7d8f90afe938f12d71c006b14502d03298ca5de0d1d7ebd3b57f8b8ed76c3",
+        "rejected": "E99",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-13-positive",
+        "fixture_sha256": "114b6d8b062c8e8eead19852f09637b7a104b61c4b1c9161872d081183283fff",
+        "program_policy_sha256": "28b0c1ae4497da938b04253e5204910bd0b17145af2869465fdcfe33581fc46e",
+        "program_sha256": "78a7cf08307bb0b7e0ccc427cd0cee4c328ccdfa27bdb3bfad96598558e6fa4c",
+        "bare_policy_sha256": "f1ae1bcaa3a1841bf18e171f5b01e6c8aeff558b78db3e2b5cb49479e67c8341",
+        "bare_sha256": "78a7cf08307bb0b7e0ccc427cd0cee4c328ccdfa27bdb3bfad96598558e6fa4c",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "31323035380a",
+            ""
+          ],
+          [
+            0,
+            "31323035380a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-13-negative",
+        "fixture_sha256": "0d1641848ab1cc077562334601e1a18380d5324e7ed189e337a530e62752bcf8",
+        "rejected": "E99",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-14-positive",
+        "fixture_sha256": "2f2da6df103782ecd350f40fd77aac02cbdb0b5e338d85577c567da992d82eb8",
+        "program_policy_sha256": "9fd85c089c132c627a1b87209126bd44241f03f165ad20a8836dea27cd48e51d",
+        "program_sha256": "ff782a03669a340d84082fd02cc85bdc9185efa11b9d7de5087238473a5302ae",
+        "bare_policy_sha256": "b0ca5fb08a420d84432be556a2990508287645370d80f1853e75277cc94da346",
+        "bare_sha256": "ff782a03669a340d84082fd02cc85bdc9185efa11b9d7de5087238473a5302ae",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "31333436350a",
+            ""
+          ],
+          [
+            0,
+            "31333436350a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-14-negative",
+        "fixture_sha256": "c15cd20eb768962d8fe816cf2bbead9682211e3176c167221fbd1b93016a1a47",
+        "program_policy_sha256": "9fd85c089c132c627a1b87209126bd44241f03f165ad20a8836dea27cd48e51d",
+        "rejected": "E47",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-15-positive",
+        "fixture_sha256": "879b7d821f9395311d670f85163be0be5d4fbf1dc113b2368ffc7c995862106d",
+        "program_policy_sha256": "d809f0c2c7fbd46a8e0c3175e3432141f11f7673d77d8ebc4f4496ac604aaf18",
+        "program_sha256": "2b5226bff5311f1bdd4e11d7c5b86abb48b0da9fd4cd183775d99ea2c5976a19",
+        "bare_policy_sha256": "83e98882d478bfee2bbe82aeda639a3988354a3d71431d89105eb33e3abb1d56",
+        "bare_sha256": "2b5226bff5311f1bdd4e11d7c5b86abb48b0da9fd4cd183775d99ea2c5976a19",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "31343436310a",
+            ""
+          ],
+          [
+            0,
+            "31343436310a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-15-negative",
+        "fixture_sha256": "d3ed1959a97d657cf29d792a7531ea90d1a91f27fdd4044e6e4e3c3960a2f464",
+        "program_policy_sha256": "d809f0c2c7fbd46a8e0c3175e3432141f11f7673d77d8ebc4f4496ac604aaf18",
+        "rejected": "E99",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-16-positive",
+        "fixture_sha256": "92717ecbf10a02da9d9312045d35f914fe41f7c026c049dbb5ab17b21e19e669",
+        "program_policy_sha256": "56bc240d78a5c81adb05a1f0d1fd1ae6ff43785a41c42601ebed495537443bab",
+        "program_sha256": "06422633858b2018ab0bdcc28800f1060919cf62255d81b549648fc825b0d45f",
+        "bare_policy_sha256": "d8b5e08812a2c6c4a6f2fc13d71d030fafe0aaef1e3737020aace153d0e855b3",
+        "bare_sha256": "06422633858b2018ab0bdcc28800f1060919cf62255d81b549648fc825b0d45f",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "31353331390a",
+            ""
+          ],
+          [
+            0,
+            "31353331390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-16-negative",
+        "fixture_sha256": "2baea2a24521618fafc5e6eb3d7e1b71d9fbf8aa9b2b82be4dbc15c4258497fc",
+        "program_policy_sha256": "56bc240d78a5c81adb05a1f0d1fd1ae6ff43785a41c42601ebed495537443bab",
+        "rejected": "E99",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-17-positive",
+        "fixture_sha256": "885e84d0f180848143d0266d1862495e22dd0239cc1f7611a027a958bdf3939d",
+        "program_policy_sha256": "13171809eb927f132c0d8defcdf378bf9da4ad036f8c897d731ea318f426f88b",
+        "program_sha256": "0b58eda397f11f4af3ab16fd267eafddfdc846de191272b4de872ce56bc9c352",
+        "bare_policy_sha256": "7c2d3b843af37e7d3767bde853b479918532e843633523f7bac94a1577170a29",
+        "bare_sha256": "0b58eda397f11f4af3ab16fd267eafddfdc846de191272b4de872ce56bc9c352",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "31363833360a",
+            ""
+          ],
+          [
+            0,
+            "31363833360a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-17-negative",
+        "fixture_sha256": "89dc1e7658f215f52582a9f2d1e20410e435cf4c4acd2284c34a6af77c0109d9",
+        "program_policy_sha256": "13171809eb927f132c0d8defcdf378bf9da4ad036f8c897d731ea318f426f88b",
+        "rejected": "E99",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-18-positive",
+        "fixture_sha256": "9463be779dfbff5654167b18e09e4248d724858d25014256a0fdbee07398b337",
+        "program_policy_sha256": "8f09162af557d804190720fb78e6945825da1ec6f91917a77863c158def25caf",
+        "program_sha256": "6e0ab0fc4f1db29365da579ca3e6708470ad17afc450a3a8496bd03f6eb252dc",
+        "bare_policy_sha256": "c9c943822e9081368c724f354caa277a97355afda005f5d66bc306c4af7382c4",
+        "bare_sha256": "6e0ab0fc4f1db29365da579ca3e6708470ad17afc450a3a8496bd03f6eb252dc",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "31373538390a",
+            ""
+          ],
+          [
+            0,
+            "31373538390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-18-negative",
+        "fixture_sha256": "08d68451210cf33c79d88e24d7789651afd7279b90a1595b7b1af42eba2070ff",
+        "program_policy_sha256": "8f09162af557d804190720fb78e6945825da1ec6f91917a77863c158def25caf",
+        "rejected": "E99",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-19-positive",
+        "fixture_sha256": "ea687c98abf4b698b09c0dcac42b042b4606ac34b52998cf265eb1a8191660ea",
+        "program_policy_sha256": "261f75d046903d0046ba342f79fd0bf80c135d19e128f6d77e246229b3a49651",
+        "program_sha256": "028babc1ef2f89d817dfaab32d325f1fefcd7c37b48f1bbf2f47dbe1b442f05e",
+        "bare_policy_sha256": "3c991e05af0d6908e2eb00a7b8e375f815993326162657c66b48afef332e9fb9",
+        "bare_sha256": "028babc1ef2f89d817dfaab32d325f1fefcd7c37b48f1bbf2f47dbe1b442f05e",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "31383038340a",
+            ""
+          ],
+          [
+            0,
+            "31383038340a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-19-negative",
+        "fixture_sha256": "95f0cc3dc67d015f1986bd63eee91ce067df0f6dacbfcf948e7e9053b53462a6",
+        "program_policy_sha256": "9f331156b14e6c8987824a8c4d46c71586f9e5716ef610600b7d9bacae928fea",
+        "rejected": "E99",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-20-positive",
+        "fixture_sha256": "c31227f14cefbc8d94ef1e0881f01a7cc89e5b4757f08742784c15837caebf63",
+        "program_policy_sha256": "36f7f68d89ac8cb520e75a4fc5c7bc7cfbac043abb34daa07a60730864076d3f",
+        "program_sha256": "b3ad8a7ce9b9483ca435bc347efbf824348b9aaeec41c3cf2d5a9ca6a6004b34",
+        "bare_policy_sha256": "aa7fa911106293444ea7d5d779f4dc46c1de77385c51e79fad727694e3c1bd38",
+        "bare_sha256": "b3ad8a7ce9b9483ca435bc347efbf824348b9aaeec41c3cf2d5a9ca6a6004b34",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "31393036310a",
+            ""
+          ],
+          [
+            0,
+            "31393036310a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-20-negative",
+        "fixture_sha256": "3c42a285c6f2defba99b1022781ea3694c969f1c1af479f145078305ac00bf38",
+        "program_policy_sha256": "80b51e00a098803b5d370b53be162f9593775fe97d6ba6eedb120d051ef78d2b",
+        "rejected": "E99",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-21-positive",
+        "fixture_sha256": "f0c724649f18135eb505cd2bbcf031567904113eecb6240df5daa40913366ddb",
+        "program_policy_sha256": "bf691c049c74112171c8e313bf7b0d550d86d48a3ed40900b3d4e9a0b0731501",
+        "program_sha256": "f74632a26f82a7f7487fdeeeede8e5fbbba20a49eb1045713108dc353a26d6bc",
+        "bare_policy_sha256": "a9298af03325cf9dd86c39df7d556baa0e05e446b2eb9b344da7e3259eac37a7",
+        "bare_sha256": "f74632a26f82a7f7487fdeeeede8e5fbbba20a49eb1045713108dc353a26d6bc",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "32303333350a",
+            ""
+          ],
+          [
+            0,
+            "32303333350a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-21-negative",
+        "fixture_sha256": "f5891b608d961b407bc3764dcb787a98ae0d80b218419cac9447799bcf8eb3db",
+        "program_policy_sha256": "321d9a5bb87f3062ad6696c45dd2d952f2d28fa372d0ce5148989ed1d1bedf57",
+        "rejected": "E99",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-22-positive",
+        "fixture_sha256": "e4c3c60b76f922f6a30e6507d9d4e5fffe1bf33a41bf79130c5709af07d1b29f",
+        "program_policy_sha256": "d334caa5e11604aeffe201ed189f0bc511ae84d992b8097a58050e54dcf7ffe3",
+        "program_sha256": "66282aaafa948551c7de403b0b1ef4a76d57557d4c76b8975e14ccee21ed879e",
+        "bare_policy_sha256": "2d507eb4b282eefdc8624ecf0f27a870ef80370a7bdb17d51f05449dc93823a9",
+        "bare_sha256": "66282aaafa948551c7de403b0b1ef4a76d57557d4c76b8975e14ccee21ed879e",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "32313933350a",
+            ""
+          ],
+          [
+            0,
+            "32313933350a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-22-negative",
+        "fixture_sha256": "9d2be6a0c228a2878e359fa3bd70426a8d241528d2fc919ea659fe529e530d96",
+        "program_policy_sha256": "763b49c3c3fd361478b2647d4b7c0497dcc5ae6c77f74f9e12a07f5ee3250c0e",
+        "rejected": "E99",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-23-positive",
+        "fixture_sha256": "d319174a094acff61846c58a91ba20afabefdec35024ccee9ee08bdff52dee40",
+        "program_policy_sha256": "239923bedcce35e328b01a01b9710d4301da7ebf83d518f33f17de66a0e2ceeb",
+        "program_sha256": "b4cd896641d4d5a00944e270690f2237e6945769dfc7bc84d03615d9f767541a",
+        "bare_policy_sha256": "e4295b7feea49e61bc17e70779454b3ff380aa17b684764767c8ce637698defc",
+        "bare_sha256": "b4cd896641d4d5a00944e270690f2237e6945769dfc7bc84d03615d9f767541a",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "32323236350a",
+            ""
+          ],
+          [
+            0,
+            "32323236350a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-23-negative",
+        "fixture_sha256": "a431efd209efb0101e817e6ac5d3c3160dc4d3ed75fc377d2a8a1e4521a8825f",
+        "program_policy_sha256": "e01509a024a6e07b4bcd477352cb58243a7b8a69d449ff47298b72af73e66cfe",
+        "rejected": "E34",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-24-positive",
+        "fixture_sha256": "5f6c3d0eead1bb76c7d9ee6d23bcf51b8bf5fa6cb28a7005ae264751fee002ff",
+        "program_policy_sha256": "8c480396c85cfe5ab28a9420cecbc4fdf777adef345ee647d53cdb6872197715",
+        "program_sha256": "df2809a0eecb2ada9e58665870efb41a0034403a91fe9ed746bffe03b2bce682",
+        "bare_policy_sha256": "6ffdce27d1b3d7124751d64f8b07b9b43eb76b6fabbc6c06254ad2006eb0961e",
+        "bare_sha256": "df2809a0eecb2ada9e58665870efb41a0034403a91fe9ed746bffe03b2bce682",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "32333035390a",
+            ""
+          ],
+          [
+            0,
+            "32333035390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-24-negative",
+        "fixture_sha256": "c2e0c615894feebe84ff507f3faea5e0921fd36fbcae730da79b8006372575ff",
+        "program_policy_sha256": "73997e19045cd8000f79e8ecd7249fec2df804f484d253ea0584d3df952e74dd",
+        "rejected": "E99",
+        "results": []
+      }
+    ]
+  },
+  {
+    "purpose": "public-development",
+    "status": "NOT_RUN",
+    "scored": false,
+    "target": "aarch64",
+    "host": "Linux-7.3.6-17-omarchy-x86_64-with-glibc2.44",
+    "emulated": true,
+    "compiler_sha256": "149e854cc131dc730c6d5f3772fc3e71c7214beb576a990549caa5007e5eb8ed",
+    "log_sha256": "d73cd69da13f423fda907c4dabce9a87d9286af565a1e0b8eccf6d863fa9a643",
+    "selection_sha256": "276608b14ff8d92b038e8adcafd8e2c4eaf39b3057d1f0df41d78318996a672a",
+    "count": 1050,
+    "observations": [
+      {
+        "id": "BS-CONFORM-0016-public-01-positive",
+        "fixture_sha256": "25d5a4151e251cbfe5a4248980de958d98de8fa7f899a895ec92451d66480d56",
+        "program_policy_sha256": "dab12df2672686c046561c3461570c8a9d912105953348935ffb1aacf8ed9f5b",
+        "program_sha256": "062c37639e749f9b314caf1426292621a9ecd04a69624fa1f1b0d6f7eac6814c",
+        "bare_policy_sha256": "428b223cb162359adf331fe40eb18ad5c578a3c9a84ec7eb4d5bbbbdca01963a",
+        "bare_sha256": "062c37639e749f9b314caf1426292621a9ecd04a69624fa1f1b0d6f7eac6814c",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "3933340a",
+            ""
+          ],
+          [
+            0,
+            "3933340a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-01-negative",
+        "fixture_sha256": "489fe12a4d0f72bd3a257f87254e04a691889e47e804f04da041a3df42244d47",
+        "program_policy_sha256": "280b53c4ec7b0a07791d267171416727686ceb23054fc935587108bb27481f8e",
+        "rejected": "E34",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-02-positive",
+        "fixture_sha256": "9ae413969a09f37cf424cc3dac579c23c6f6c90968d887ba69ec6a8f798953d1",
+        "program_policy_sha256": "a294d6591fb31646c4f6d31e3abfedad2816c2d2bcdadd804d04226113d12d6d",
+        "program_sha256": "1c48c3ef05f9fe0c96f8b3466d355e554d7189952e11c3402eb9ff26dc969873",
+        "bare_policy_sha256": "8dbc56d26a20e19aaecd6a8399e37f1071c550724e934a04c92ddebe12b0297d",
+        "bare_sha256": "1c48c3ef05f9fe0c96f8b3466d355e554d7189952e11c3402eb9ff26dc969873",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "313439380a",
+            ""
+          ],
+          [
+            0,
+            "313439380a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-02-negative",
+        "fixture_sha256": "7832912b4c0801e74a6f7b8932d79011e23137393c95b317cec670b6e0d0548a",
+        "program_policy_sha256": "ae57d3f170fa63796679cdd00939e47e53f6f397cd5555ad22ff7f0e40069ae3",
+        "rejected": "E35",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-03-positive",
+        "fixture_sha256": "add5c76ae6f0272df16eba1ba58ac53a463fffe27c1e29da7686bf4023fd99ac",
+        "program_policy_sha256": "1a7b21ec6011044ffbbb7eb873e9613abd68ae68d5f279e4dbb0a0ba233ee4b4",
+        "program_sha256": "4f0a55367917237cb983eba66f1d6948b63f4e9a143a53b80052a9bae69aa221",
+        "bare_policy_sha256": "5646a46b1714e0ce9f856cf582e1da73a1bccc62c86d753b07b991ae34186f8e",
+        "bare_sha256": "4f0a55367917237cb983eba66f1d6948b63f4e9a143a53b80052a9bae69aa221",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "323438360a",
+            ""
+          ],
+          [
+            0,
+            "323438360a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-03-negative",
+        "fixture_sha256": "7d52ab561f449ff1b3757ea273e21169dbe2c5d3b6a60faa6b279acdd37cf2cc",
+        "program_policy_sha256": "81f03b7e8aaa9a8d1df004560f90b1b4a5c888b152bed0a60ad5f6ffedbeeaf2",
+        "rejected": "E37",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-04-positive",
+        "fixture_sha256": "cb67a0729be345cda68af2f3307bd968c9a8b4d1cab1508af12a5b1a846a52ad",
+        "program_policy_sha256": "f2e67616d3eee8f7201c1acd1e66742578c0528c00e117ecd821209f6c59cedc",
+        "program_sha256": "b7ac55d1d48908a0fa5a4c332bd09c1d1ac076a5aad3a621a116749c50269391",
+        "bare_policy_sha256": "bb4ac06697c9acb2c2811f777e839db452234c076ea343c4b97e68edb21a4026",
+        "bare_sha256": "b7ac55d1d48908a0fa5a4c332bd09c1d1ac076a5aad3a621a116749c50269391",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "333934330a",
+            ""
+          ],
+          [
+            0,
+            "333934330a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-04-negative",
+        "fixture_sha256": "9275edf8a1e894a0f67f0ae25946053c0475aade26415d8aac3d8a40f7e4272c",
+        "program_policy_sha256": "30ab084a5a04ed99b8d2a2f8056af760c5c2cfa3c35ca99d8d0d40a96e877f0b",
+        "rejected": "E37",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-05-positive",
+        "fixture_sha256": "0fd5c2d3fcbb3f6ff72036e3364925c1770d9e8ac8bc087eb20d5a82d8b191a6",
+        "program_policy_sha256": "6d4c57af0879f768b9c55e8f8a81c226a0dc52a65051fa44292ad5d5e6f6ab33",
+        "program_sha256": "a0b2c5f0040127a998952c83482e0650779e7144c716a156b51dd0352df77ace",
+        "bare_policy_sha256": "12fcd03df0e3a155ae3261fa14d595773d03df310c6afc41f4a5b84b2bec1075",
+        "bare_sha256": "a0b2c5f0040127a998952c83482e0650779e7144c716a156b51dd0352df77ace",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "343538340a",
+            ""
+          ],
+          [
+            0,
+            "343538340a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-05-negative",
+        "fixture_sha256": "0ef98596752561cd7ab1a753c958db146d2be6e583a8db65b7251e820227f713",
+        "program_policy_sha256": "81bcdfea1cd79f26c7a0b90f8c1f9dd64bb4ade8d4f5a1362079277770a49992",
+        "rejected": "E34",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-06-positive",
+        "fixture_sha256": "b85e598833efa7bec4fdf421bf2ecccbdc5e8a19f70d5c09e55c7fe643a44521",
+        "program_policy_sha256": "b7642f733b9151cc044461d360cb6a73319f2f382d25c9f5a3057c5bd0dc5b99",
+        "program_sha256": "2ea637093975bb47bdbdc7b7c8ef159a1821f1dbe83664654c4449505831a08d",
+        "bare_policy_sha256": "6d91dad1d65d14aa69af44614f5cd96e3646ca20a928aa902301f88fd77be6db",
+        "bare_sha256": "2ea637093975bb47bdbdc7b7c8ef159a1821f1dbe83664654c4449505831a08d",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "353931360a",
+            ""
+          ],
+          [
+            0,
+            "353931360a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-06-negative",
+        "fixture_sha256": "7e76dfe1868b3eddf40fd282356bd5b059029935728a685c0352241b097ecb4d",
+        "program_policy_sha256": "f871026ef534ebedd8b9f3f6d56764593b50a5f1d97a74ff0d1306e7ff86f0f7",
+        "rejected": "E99",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-07-positive",
+        "fixture_sha256": "03ec251f5958b5e532f2eaa767b6e0727fc04e46534c51b4255ae90ab64284a0",
+        "program_policy_sha256": "00bf753865ac8fc8bea58fd6c7aa5978d34bbe428bcaa18ce310a13dd199d12c",
+        "program_sha256": "b652dab6223d3b83b84302b8647c02e688137b568e2ba88b394e97c42d2ff6a9",
+        "bare_policy_sha256": "e79a17f63a16cec3b4c7ebeb44289d83261cbc488068ee6c8c5eeca802d542ee",
+        "bare_sha256": "b652dab6223d3b83b84302b8647c02e688137b568e2ba88b394e97c42d2ff6a9",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "363936320a",
+            ""
+          ],
+          [
+            0,
+            "363936320a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-07-negative",
+        "fixture_sha256": "4f25d8cdfef8aeb2d15b758bfb99338944da63ced668fba3d607cdc5d9e43f52",
+        "program_policy_sha256": "46122c21d23e296a42336e13d1c727916a42eed101d021462299435bcf7044b3",
+        "rejected": "E99",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-08-positive",
+        "fixture_sha256": "4dab1e3bf6ef967e0898d54aaa4b077995abdd3cfd35758bfa0d51046cecb730",
+        "program_policy_sha256": "c2bae1f8d96a35d83549facfa6e318cab552a9f764af76cf729ae870ef9ce247",
+        "program_sha256": "b870a18a7e55d77a9c6479a6147337fabe7c5f4da846f006183d56e09e736025",
+        "bare_policy_sha256": "e15b20f886cf40204fbd47f2caa21eea3fcafac55c90ec9830420c53cb1d7e56",
+        "bare_sha256": "b870a18a7e55d77a9c6479a6147337fabe7c5f4da846f006183d56e09e736025",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "373039320a",
+            ""
+          ],
+          [
+            0,
+            "373039320a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-08-negative",
+        "fixture_sha256": "5de98b9bd4721e047e306320ae7f1d4c65bcb6e2a9354046079e85a70f1177b9",
+        "program_policy_sha256": "9be17093daeb3dd47286ef2f580a65f49fedfbb22a752fd6c0027833b2053365",
+        "rejected": "E99",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-09-positive",
+        "fixture_sha256": "e900b8323f4c08e8c02d4ed4e13d3dca09cef438f240a62aadb4f5664860585c",
+        "program_policy_sha256": "84ba9be5f426e8a4f022b9aafcfb396b0e8e846e0bb5d67b1fbddc6ab489f0ca",
+        "program_sha256": "60ec03558b0297f8a2aa82b072e1f2781ffd447345ea23a56d4ee6120eed90c0",
+        "bare_policy_sha256": "39088ddd8a11e3b708f72ea7e21b8d108543a8643dffa9ee0ea9c274783d59b3",
+        "bare_sha256": "60ec03558b0297f8a2aa82b072e1f2781ffd447345ea23a56d4ee6120eed90c0",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "383731380a",
+            ""
+          ],
+          [
+            0,
+            "383731380a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-09-negative",
+        "fixture_sha256": "c5392ce7aa29bba428f2452973029dab16f3ac3979380526e6bcfb6f120d1aa7",
+        "program_policy_sha256": "2fed85d73802a11771cb35176e2e5aaf96fa48b6545c1b8757997c67fdb9a771",
+        "rejected": "E99",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-10-positive",
+        "fixture_sha256": "ac301400a6ebe980f3842001d8f00efdd3ea4d3ccf644eb520298b39ded474d3",
+        "program_policy_sha256": "b62e476fe0af758cad3ed916ac327c1803d3913234c39ed4afd926cd9454df63",
+        "program_sha256": "5df9603cd7b1c096f516af5fefa39fb79c17fe95433471896b93bc1c4f86e537",
+        "bare_policy_sha256": "ee01fd79a8e1008bfea174cbfb5a4e6bdba736a0402a9e0c78f36c71cab4b7fc",
+        "bare_sha256": "5df9603cd7b1c096f516af5fefa39fb79c17fe95433471896b93bc1c4f86e537",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "393331310a",
+            ""
+          ],
+          [
+            0,
+            "393331310a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-10-negative",
+        "fixture_sha256": "02716bad6413afff9cb4b0742e3eeefc01294b2fe722f9e28339f633e0bdac37",
+        "program_policy_sha256": "f136459afdfad60362dc6bcaadebd804f5cfb64a9113386badf58dacb0d44a66",
+        "rejected": "E99",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-11-positive",
+        "fixture_sha256": "6d264029a546c371c408e69b9465a7800a77258cf1eea3b054787983790df0c8",
+        "program_policy_sha256": "9a2e154fb32d659b2aba231ca0f4b81d1b9482f0ef58eec9463d48d038155166",
+        "program_sha256": "5a2e50dce0f68936c6355708294c334740432f8dcbf9e8512a66c7ca7091591f",
+        "bare_policy_sha256": "5f3e3f84727e3720cea6089894217e45499da5205fb1fc9b86a23b1e40f80af9",
+        "bare_sha256": "5a2e50dce0f68936c6355708294c334740432f8dcbf9e8512a66c7ca7091591f",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "31303332310a",
+            ""
+          ],
+          [
+            0,
+            "31303332310a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-11-negative",
+        "fixture_sha256": "3479f24553575e77274ead6cb71fa07342c704cdf8dcfd4c1c16260782f49812",
+        "program_policy_sha256": "378b0b040762fbdec4935907cb7bd8a2abd5bdd62dc357b38c1fe16fee9b46e1",
+        "rejected": "E99",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-12-positive",
+        "fixture_sha256": "a8dc26046e9bab485993748519fe9c1de3eec1f1950997a56d20202ca7e6a09d",
+        "program_policy_sha256": "aaf4e94bc62b74a5288574cafe73251a46013926c005210fc43e21fc41f0fcd0",
+        "program_sha256": "b9516530823cc9067586f911beb3d7370c9fa077ec5bcb52ef1028fc0464b406",
+        "bare_policy_sha256": "831b9fdb24b9f9471ff486c999bf5e679457feb489b498f294625e8e9a911cdd",
+        "bare_sha256": "b9516530823cc9067586f911beb3d7370c9fa077ec5bcb52ef1028fc0464b406",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "31313434340a",
+            ""
+          ],
+          [
+            0,
+            "31313434340a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-12-negative",
+        "fixture_sha256": "7a5bada5325bb14b095866b106ec1b5acd67a049d9d5272d502e2929cc5be42c",
+        "program_policy_sha256": "1a3a0ba83076686a9d72a60d235f8e6590a2c923e85254aad89b3ee8dc9819ee",
+        "rejected": "E99",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-13-positive",
+        "fixture_sha256": "114b6d8b062c8e8eead19852f09637b7a104b61c4b1c9161872d081183283fff",
+        "program_policy_sha256": "36dd63a6c6996b4dc683731ef85b7c4e8a7a711d552d718c143545bfacee547d",
+        "program_sha256": "4420cf12d0694da0450e4f27bf36ddfff7c5c096695eb60a79141d875f8f62bf",
+        "bare_policy_sha256": "ece0653632699cca11ae67e6722db7f8db2b7ab007e5775675f4f2a932518014",
+        "bare_sha256": "4420cf12d0694da0450e4f27bf36ddfff7c5c096695eb60a79141d875f8f62bf",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "31323035380a",
+            ""
+          ],
+          [
+            0,
+            "31323035380a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-13-negative",
+        "fixture_sha256": "0d1641848ab1cc077562334601e1a18380d5324e7ed189e337a530e62752bcf8",
+        "rejected": "E99",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-14-positive",
+        "fixture_sha256": "2f2da6df103782ecd350f40fd77aac02cbdb0b5e338d85577c567da992d82eb8",
+        "program_policy_sha256": "1384b853ab143ae6ae301b1e6f65629ca5c9618ac7e80ce5532cc1621316a01a",
+        "program_sha256": "f0073ebefc06f03133251d12395f62af697143f8acb063bac4043b299e8e9de7",
+        "bare_policy_sha256": "f64e489bbbb745af13277493b300cf4e68df34311a6ddb8374e517a614bb6c85",
+        "bare_sha256": "f0073ebefc06f03133251d12395f62af697143f8acb063bac4043b299e8e9de7",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "31333436350a",
+            ""
+          ],
+          [
+            0,
+            "31333436350a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-14-negative",
+        "fixture_sha256": "c15cd20eb768962d8fe816cf2bbead9682211e3176c167221fbd1b93016a1a47",
+        "program_policy_sha256": "1384b853ab143ae6ae301b1e6f65629ca5c9618ac7e80ce5532cc1621316a01a",
+        "rejected": "E47",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-15-positive",
+        "fixture_sha256": "879b7d821f9395311d670f85163be0be5d4fbf1dc113b2368ffc7c995862106d",
+        "program_policy_sha256": "712db1d15c36e744df6c79e445a504d4aa4bf4c1298ec1efe1ed1c2c7f112b6d",
+        "program_sha256": "21aae74c080263de5169aa611724bc99fb8e52d2b89f5d8779d097f76c763e43",
+        "bare_policy_sha256": "aaf6eb3cbc03bdbfdd56aff721cde3f810587f09a40691879546993f0f323fcc",
+        "bare_sha256": "21aae74c080263de5169aa611724bc99fb8e52d2b89f5d8779d097f76c763e43",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "31343436310a",
+            ""
+          ],
+          [
+            0,
+            "31343436310a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-15-negative",
+        "fixture_sha256": "d3ed1959a97d657cf29d792a7531ea90d1a91f27fdd4044e6e4e3c3960a2f464",
+        "program_policy_sha256": "712db1d15c36e744df6c79e445a504d4aa4bf4c1298ec1efe1ed1c2c7f112b6d",
+        "rejected": "E99",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-16-positive",
+        "fixture_sha256": "92717ecbf10a02da9d9312045d35f914fe41f7c026c049dbb5ab17b21e19e669",
+        "program_policy_sha256": "d0f80c1ef7d26d85776e73810873bd434119fff4620df05fcc756a92b59cdcee",
+        "program_sha256": "d67c8f3769311a3c1b9a7c9cae616a05b4fec300958e64c79a91c568ef6d7406",
+        "bare_policy_sha256": "7ca2ac1bbf55b0e3d5c6ce24588812cf00dbe814f6f29157c39ec22d7eab188d",
+        "bare_sha256": "d67c8f3769311a3c1b9a7c9cae616a05b4fec300958e64c79a91c568ef6d7406",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "31353331390a",
+            ""
+          ],
+          [
+            0,
+            "31353331390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-16-negative",
+        "fixture_sha256": "2baea2a24521618fafc5e6eb3d7e1b71d9fbf8aa9b2b82be4dbc15c4258497fc",
+        "program_policy_sha256": "d0f80c1ef7d26d85776e73810873bd434119fff4620df05fcc756a92b59cdcee",
+        "rejected": "E99",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-17-positive",
+        "fixture_sha256": "885e84d0f180848143d0266d1862495e22dd0239cc1f7611a027a958bdf3939d",
+        "program_policy_sha256": "9b267e3c39a45e384001d202e24d3bec69ebe428c242d0d33ded9090ffbcbe2c",
+        "program_sha256": "5501a184b9429a3e315d0be1d2625500bac0ba4c106fd00743cf0e02e997e446",
+        "bare_policy_sha256": "e7dd1d2d0916652498a5fac3d2f6634e9001d54c1eb72d19a8e022225651fba9",
+        "bare_sha256": "5501a184b9429a3e315d0be1d2625500bac0ba4c106fd00743cf0e02e997e446",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "31363833360a",
+            ""
+          ],
+          [
+            0,
+            "31363833360a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-17-negative",
+        "fixture_sha256": "89dc1e7658f215f52582a9f2d1e20410e435cf4c4acd2284c34a6af77c0109d9",
+        "program_policy_sha256": "9b267e3c39a45e384001d202e24d3bec69ebe428c242d0d33ded9090ffbcbe2c",
+        "rejected": "E99",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-18-positive",
+        "fixture_sha256": "9463be779dfbff5654167b18e09e4248d724858d25014256a0fdbee07398b337",
+        "program_policy_sha256": "cd92edc0ee48001a348b656376dfa4a64e5d21216a7195690c5bae872766ddc9",
+        "program_sha256": "4b91bade3d21b9dbab0665d28b37a3ffc9387bddb82ef9b990a1b7ec04aeb900",
+        "bare_policy_sha256": "7b0c96cb639e18c6cd1c932a9226591d42d0be15d9e3df2aedee68bc174bc1b8",
+        "bare_sha256": "4b91bade3d21b9dbab0665d28b37a3ffc9387bddb82ef9b990a1b7ec04aeb900",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "31373538390a",
+            ""
+          ],
+          [
+            0,
+            "31373538390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-18-negative",
+        "fixture_sha256": "08d68451210cf33c79d88e24d7789651afd7279b90a1595b7b1af42eba2070ff",
+        "program_policy_sha256": "cd92edc0ee48001a348b656376dfa4a64e5d21216a7195690c5bae872766ddc9",
+        "rejected": "E99",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-19-positive",
+        "fixture_sha256": "ea687c98abf4b698b09c0dcac42b042b4606ac34b52998cf265eb1a8191660ea",
+        "program_policy_sha256": "c01763879a9ce8e8ba1ce824b2d2e1f791b03926972b618205cf833a012c2931",
+        "program_sha256": "58a72a343d5c2e334cb010605be92a3f5b6f5460f0b0477f4e28c3b162b1a2df",
+        "bare_policy_sha256": "2052acda2cd647f695e2ae3ab8cba1da167351d1b139c541581ec4a38333d9bf",
+        "bare_sha256": "58a72a343d5c2e334cb010605be92a3f5b6f5460f0b0477f4e28c3b162b1a2df",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "31383038340a",
+            ""
+          ],
+          [
+            0,
+            "31383038340a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-19-negative",
+        "fixture_sha256": "95f0cc3dc67d015f1986bd63eee91ce067df0f6dacbfcf948e7e9053b53462a6",
+        "program_policy_sha256": "06f56974faf3d93eaae7561bb19ef657ad19ce79f09528a967138d437d1a5217",
+        "rejected": "E99",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-20-positive",
+        "fixture_sha256": "c31227f14cefbc8d94ef1e0881f01a7cc89e5b4757f08742784c15837caebf63",
+        "program_policy_sha256": "07f2676a423f620380630347eb2f4edfd03b46580a2ecaac44ffe793b82ce474",
+        "program_sha256": "25f75c7c16445d41822ac4252bbd38a858d5d8367d5c3c72a659ad64403acc23",
+        "bare_policy_sha256": "b5fea85716f81f930a34d0e95912ec26f0bd4ba5d8b32c2afaf9ec0133a5d605",
+        "bare_sha256": "25f75c7c16445d41822ac4252bbd38a858d5d8367d5c3c72a659ad64403acc23",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "31393036310a",
+            ""
+          ],
+          [
+            0,
+            "31393036310a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-20-negative",
+        "fixture_sha256": "3c42a285c6f2defba99b1022781ea3694c969f1c1af479f145078305ac00bf38",
+        "program_policy_sha256": "9d35dfc87558e94a355dce3b610167d52771d1a6d0c96e7e402b0f913c5a82d9",
+        "rejected": "E99",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-21-positive",
+        "fixture_sha256": "f0c724649f18135eb505cd2bbcf031567904113eecb6240df5daa40913366ddb",
+        "program_policy_sha256": "0a8d6d75b6632f68490d28bb7c45c485eff9152306cc001f53d53ba780ce643d",
+        "program_sha256": "f32f2ccc8e7fa8d1bd798ce132702f383fcd680767b3281cebe03da557f3a5db",
+        "bare_policy_sha256": "c7bc6f540171bd47058268d85a5f7a9c210ce974c9f98658804b145a9ba7ac66",
+        "bare_sha256": "f32f2ccc8e7fa8d1bd798ce132702f383fcd680767b3281cebe03da557f3a5db",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "32303333350a",
+            ""
+          ],
+          [
+            0,
+            "32303333350a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-21-negative",
+        "fixture_sha256": "f5891b608d961b407bc3764dcb787a98ae0d80b218419cac9447799bcf8eb3db",
+        "program_policy_sha256": "b6e7f723cfd9c5e60a44977bd0e32561288a3f7890ba95d1fe6a355ac2259d8a",
+        "rejected": "E99",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-22-positive",
+        "fixture_sha256": "e4c3c60b76f922f6a30e6507d9d4e5fffe1bf33a41bf79130c5709af07d1b29f",
+        "program_policy_sha256": "c6c0745483a83300decc495b4d624be8ec5073c978548a3d7a7319540d270bea",
+        "program_sha256": "bf65ac12b214fcdf86500faebbb9a44247df643ade66db6c07eea8622f4fed43",
+        "bare_policy_sha256": "88192b574adcf938725eea5b8535c77068639abe028bc2319b4be3da8d5ad8ce",
+        "bare_sha256": "bf65ac12b214fcdf86500faebbb9a44247df643ade66db6c07eea8622f4fed43",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "32313933350a",
+            ""
+          ],
+          [
+            0,
+            "32313933350a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-22-negative",
+        "fixture_sha256": "9d2be6a0c228a2878e359fa3bd70426a8d241528d2fc919ea659fe529e530d96",
+        "program_policy_sha256": "98fa821fd4ae181ccfaffc6e695e93922eb86aa765a0be948ea657dd0fe34a33",
+        "rejected": "E99",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-23-positive",
+        "fixture_sha256": "d319174a094acff61846c58a91ba20afabefdec35024ccee9ee08bdff52dee40",
+        "program_policy_sha256": "7b586047b78d58d1ae8d00cc94deb52ad4c24c8dbccc7d6cc380217e92520aee",
+        "program_sha256": "f78b8b318bdff91c45ec01f77703b4e0a2750a38fc9b90c36d504efed397584c",
+        "bare_policy_sha256": "ea055c9db1bfee085b367262aca866107adce06526651981814b0d4607af4316",
+        "bare_sha256": "f78b8b318bdff91c45ec01f77703b4e0a2750a38fc9b90c36d504efed397584c",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "32323236350a",
+            ""
+          ],
+          [
+            0,
+            "32323236350a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-23-negative",
+        "fixture_sha256": "a431efd209efb0101e817e6ac5d3c3160dc4d3ed75fc377d2a8a1e4521a8825f",
+        "program_policy_sha256": "4c2337c819ff4289daa47ced2a3f8f11ae4009c2377ec7bd8a0175c0bb44baa2",
+        "rejected": "E34",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0016-public-24-positive",
+        "fixture_sha256": "5f6c3d0eead1bb76c7d9ee6d23bcf51b8bf5fa6cb28a7005ae264751fee002ff",
+        "program_policy_sha256": "8c2b347660816cdb9d25f1fa99086a2956664731387004b05aeef82d745edd99",
+        "program_sha256": "199d838f06466f29a917e7ab0737beb2c9e52d8bae5780207fc6d8ba061510e0",
+        "bare_policy_sha256": "bcd5d1aaee990e94a71d2b29f4260ffd1eeffe90fc76540f4b02b6ba2d6134dd",
+        "bare_sha256": "199d838f06466f29a917e7ab0737beb2c9e52d8bae5780207fc6d8ba061510e0",
+        "results": [
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "300a",
+            ""
+          ],
+          [
+            0,
+            "32333035390a",
+            ""
+          ],
+          [
+            0,
+            "32333035390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0016-public-24-negative",
+        "fixture_sha256": "c2e0c615894feebe84ff507f3faea5e0921fd36fbcae730da79b8006372575ff",
+        "program_policy_sha256": "c6af1ebd722e28aee68118a6375e53a848a0f06daef9ff0cf430678a5c96a279",
+        "rejected": "E99",
+        "results": []
+      }
+    ]
+  }
+]

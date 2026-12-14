@@ -1,0 +1,416 @@
+--- a/native/aarch64/ops.inc
++++ b/native/aarch64/ops.inc
+@@ -25 +25 @@
+-.irp op,F32_WIDTH,FP_BEGIN,FP_END,TSIGN,TPOS,TDIGITS,TCMPBYTES,TSUM64,TWRAP_SUM64,TSLICE_OK,TSLICE_RANGE,TSUM_DONE,TGET32,TCOUNT32,TPUT32,TRESET32,TKEY32,TVAL32,TMAPBASE,TFALLBACK32,TRANGE32,TMISS32,TWORK,TORDERED,TWORK_OK,PAIR,FINISH,JOIN
++.irp op,F32_WIDTH,FP_BEGIN,FP_END,TSIGN,TPOS,TDIGITS,TCMPBYTES,TSUM64,TWRAP_SUM64,TSLICE_OK,TSLICE_RANGE,TSUM_DONE,TWORK,TORDERED,TWORK_OK,PAIR,FINISH,JOIN
+--- a/native/task/arm.s
++++ b/native/task/arm.s
+@@ -621,108 +620,0 @@
+-// x0 = opaque map32 storage, x1 = declared capacity, x2 = key or
+-// active capacity, x3 = value. Mask each step and stop on a full cycle.
+-op_TGET32:
+-    lsr x4,x2,#32
+-    cbnz x4,8f
+-    ldr w1,[x0]
+-    cbz w1,7f
+-    sub w1,w1,#1
+-    and w4,w2,w1
+-    mov w5,w4
+-    add x6,x0,#16
+-1:  ldr x3,[x6,x4,lsl #3]
+-    cbz x3,4f
+-2:  cmp w3,w2
+-    b.ne 5f
+-    lsr x0,x3,#32
+-    ret
+-4:  ldr w7,[x0,#4]
+-    add w8,w4,#1
+-    cmp w7,w8
+-    b.eq 2b
+-7:  mov x0,#-2
+-    ret
+-5:  add w4,w4,#1
+-    and w4,w4,w1
+-    cmp w4,w5
+-    b.ne 1b
+-    b 7b
+-8:  mov x0,#-34
+-    ret
+-
+-op_TCOUNT32:
+-    ldr x0,[x0,#8]
+-    ret
+-
+-op_TPUT32:
+-    orr x4,x2,x3
+-    lsr x4,x4,#32
+-    cbnz x4,8f
+-    ldr w4,[x0]
+-    cbnz w4,1f
+-    str w1,[x0]
+-    mov w4,w1
+-1:  sub w1,w4,#1
+-    and w4,w2,w1
+-    mov w5,w4
+-    add x6,x0,#16
+-2:  ldr x7,[x6,x4,lsl #3]
+-    cbz x7,4f
+-3:  cmp w7,w2
+-    b.eq 6f
+-    add w4,w4,#1
+-    and w4,w4,w1
+-    cmp w4,w5
+-    b.ne 2b
+-    mov x0,#-28
+-    ret
+-4:  ldr w8,[x0,#4]
+-    add w9,w4,#1
+-    cmp w8,w9
+-    b.eq 3b
+-    ldr x7,[x0,#8]
+-    add x7,x7,#1
+-    str x7,[x0,#8]
+-    cbnz w2,6f
+-    str w9,[x0,#4]
+-6:  orr x3,x2,x3,lsl #32
+-    str x3,[x6,x4,lsl #3]
+-    mov x0,#0
+-    ret
+-8:  mov x0,#-34
+-    ret
+-
+-op_TRESET32:
+-    cmp x2,x1
+-    b.hi 9f
+-    cbz x2,9f
+-    sub x3,x2,#1
+-    tst x3,x2
+-    b.ne 9f
+-    ldr w3,[x0]
+-    str x2,[x0],#8
+-    add x3,x3,#1
+-1:  str xzr,[x0],#8
+-    subs x3,x3,#1
+-    b.ne 1b
+-    mov x0,#0
+-    ret
+-9:  mov x0,#-22
+-    ret
+-
+-op_TKEY32:
+-    mov x2,x0
+-op_TVAL32:
+-    mov x3,x0
+-    ldr x2,[x28],#8
+-op_TMAPBASE:
+-    add x0,x26,x0
+-op_TFALLBACK32:
+-    mov x9,x0
+-    ldr x2,[x28],#8
+-op_TRANGE32:
+-    cmn x0,#34
+-    b.ne .+8
+-op_TMISS32:
+-    cmn x0,#2
+-    csel x0,x9,x0,eq
+-
+--- a/native/task/runtime.s
++++ b/native/task/runtime.s
+@@ -629,103 +628,0 @@
+-
+-# map32 storage is opaque. The header contains the active capacity (u32,
+-# zero before the first insertion), slot of key 0 plus one (u32), and
+-# entry count (u64). Each eight-byte row holds a u32 key and a u32 value.
+-# RDI = base, RSI = declared limit, RDX = key or capacity, RCX = value.
+-tx_get32:
+-    mov eax,edx
+-    cmp rax,rdx
+-    jne 8f
+-    mov esi,[rdi]
+-    test esi,esi
+-    jz 7f
+-    dec esi
+-    and eax,esi
+-    mov r8d,eax
+-1:  mov rcx,[rdi+rax*8+16]
+-    test rcx,rcx
+-    jz 4f
+-2:  cmp ecx,edx
+-    jne 5f
+-    mov rax,rcx
+-    shr rax,32
+-    ret
+-4:  lea r9d,[rax+1]
+-    cmp [rdi+4],r9d
+-    je 2b
+-7:  mov rax,-2
+-    ret
+-5:  inc eax
+-    and eax,esi
+-    cmp eax,r8d
+-    jne 1b
+-    jmp 7b
+-8:  mov rax,-34
+-    ret
+-tx_get32_end:
+-
+-tx_count32:
+-    mov rax,[rdi+8]
+-    ret
+-tx_count32_end:
+-
+-tx_put32:
+-    mov r9,rcx
+-    or r9,rdx
+-    shr r9,32
+-    jnz 8f
+-    mov eax,[rdi]
+-    test eax,eax
+-    jnz 1f
+-    mov [rdi],esi
+-    mov eax,esi
+-1:  lea esi,[rax-1]
+-    mov eax,edx
+-    and eax,esi
+-    mov r8d,eax
+-2:  mov r9,[rdi+rax*8+16]
+-    test r9,r9
+-    jz 4f
+-3:  cmp r9d,edx
+-    je 6f
+-    inc eax
+-    and eax,esi
+-    cmp eax,r8d
+-    jne 2b
+-    mov rax,-28
+-    ret
+-4:  lea r10d,[rax+1]
+-    cmp [rdi+4],r10d
+-    je 3b
+-    inc qword ptr [rdi+8]
+-    test edx,edx
+-    jnz 6f
+-    mov [rdi+4],r10d
+-6:  shl rcx,32
+-    or rcx,rdx
+-    mov [rdi+rax*8+16],rcx
+-    xor eax,eax
+-    ret
+-8:  mov rax,-34
+-    ret
+-tx_put32_end:
+-
+-# Inactive slots are always zero. Clear the old active range even when
+-# shrinking so a later growth cannot restore an old key.
+-tx_reset32:
+-    cmp rdx,rsi
+-    ja 9f
+-    test rdx,rdx
+-    jz 9f
+-    lea rcx,[rdx-1]
+-    test rdx,rcx
+-    jnz 9f
+-    mov ecx,[rdi]
+-    mov [rdi],rdx
+-    add rdi,8
+-    inc ecx
+-    xor eax,eax
+-    rep stosq
+-    ret
+-9:  mov rax,-22
+-    ret
+-tx_reset32_end:
+--- a/src/layout.s
++++ b/src/layout.s
+@@ -215 +215 @@
+-    cmp qword ptr [tok],T_MAP32
++    cmp qword ptr [tok],T_WRAP_SUM64
+--- a/src/symbols.s
++++ b/src/symbols.s
+@@ -21,2 +20,0 @@
+-str sym_map32, "map32"
+-str sym_u32pair, "u32 => u32"
+@@ -296,6 +294 @@
+-    mov edx,offset sym_map32
+-    cmp rcx,T_MAP32
+-    jne 6f
+-    mov qword ptr [r12+S_TYPE],offset sym_u32pair
+-    jmp 7f
+-6:  mov edx,offset sym_words
++    mov edx,offset sym_words
+--- a/src/task.s
++++ b/src/task.s
+@@ -92,7 +92,2 @@
+-.equ T_GET32,366
+-.equ T_COUNT32,367
+-.equ T_PUT32,368
+-.equ T_RESET32,369
+-.equ T_MAP32,370
+-.equ T_GLOBAL,371
+-.equ T_RECORD,372
++.equ T_GLOBAL,366
++.equ T_RECORD,367
+@@ -122,2 +117 @@
+-    .asciz "cmpbytes","sum64","wrap_sum64"
+-    .asciz "get32","count32","put32","reset32","map32",""
++    .asciz "cmpbytes","sum64","wrap_sum64",""
+@@ -161,4 +154,0 @@
+-task_map:
+-    error "E74 map32 storage requires a map operation"
+-task_map_size:
+-    error "E75 map32 capacity must be a positive power of two"
+@@ -360,2 +349,0 @@
+-    cmp r12,T_MAP32
+-    je 1f
+@@ -366 +354 @@
+-1:  call next
++    call next
+@@ -375,2 +362,0 @@
+-    cmp r12,T_MAP32
+-    je 8f
+@@ -418,9 +404 @@
+-    cmp r12,T_MAP32
+-    jne 3f
+-    # Two header words, then one packed entry per slot.
+-    lea rcx,[rax-1]
+-    test rax,rcx
+-    jnz task_map_size
+-    lea rax,[rax*8+16]
+-    jmp 2f
+-3:  cmp r12,T_WORDS
++    cmp r12,T_WORDS
+@@ -590,5 +568 @@
+-8:  cmp r12,T_PUT32
+-    je .Lt_builtin
+-    cmp r12,T_RESET32
+-    je .Lt_builtin
+-    cmp r12,T_COPYBYTES
++8:  cmp r12,T_COPYBYTES
+@@ -657,2 +630,0 @@
+-    cmp r13,T_MAP32
+-    je task_map
+@@ -781,6 +752,0 @@
+-    cmp r12,T_PUT32
+-    je 2f
+-    cmp r12,T_RESET32
+-    je 2f
+-    cmp r12,T_GET32
+-    je 4f
+--- a/src/task_borrow.s
++++ b/src/task_borrow.s
+@@ -12 +12 @@
+-    error "E95 borrow requires a task buffer, words array, map32 or global variable"
++    error "E95 borrow requires a task buffer, words array or global variable"
+--- a/src/task_expr.s
++++ b/src/task_expr.s
+@@ -323 +323 @@
+-    cmp r12,T_COUNT32
++    cmp r12,T_WRAP_SUM64
+@@ -437,2 +436,0 @@
+-    cmp r13,T_MAP32
+-    je task_map
+@@ -580,2 +577,0 @@
+-    cmp qword ptr [rax+T_KIND],T_MAP32
+-    je 1f
+@@ -726,2 +721,0 @@
+-    jbe 1f
+-    cmp r12,T_RESET32
+@@ -729,4 +723 @@
+-    call t_map_operation
+-    xor eax,eax
+-    done
+-1:  sub r12,T_CMPBYTES-27
++    sub r12,T_CMPBYTES-27
+@@ -890,48 +880,0 @@
+-
+-# Map storage cannot escape through a scalar or a byte adapter. Check the
+-# effect before evaluating either scalar, then emit the hidden address.
+-t_map_operation:
+-    call next
+-    want 40
+-    call t_lookup
+-    mov rbx,rax
+-    cmp qword ptr [rbx+T_KIND],T_MAP32
+-    jne task_map
+-    cmp r12,T_PUT32
+-    jae 1f
+-    call t_access_read
+-    cmp r12,T_COUNT32
+-    je 3f
+-    jmp 2f
+-1:  call t_access_write
+-2:  want 44
+-    call t_int
+-    cmp r12,T_GET32
+-    jne 5f
+-    cmp qword ptr [tok],44
+-    jne 4f
+-    # An explicit miss value consumes the absent-key case. A malformed
+-    # key must still trap. Capture the fallback only after the key.
+-    test ebp,ebp
+-    jnz task_handler
+-    call push_result
+-    call next
+-    call t_int
+-    want 41
+-    dual TFALLBACK32,0x49,0x89,0xc2,0x5a
+-    mov ebp,1
+-    call t_map_call
+-    dual TRANGE32,0x48,0x83,0xf8,0xde,0x0f,0x84
+-    call t_reject
+-    dual TMISS32,0x48,0x83,0xf8,0xfe,0x49,0x0f,0x44,0xc2
+-    ret
+-5:  cmp r12,T_PUT32
+-    jne 4f
+-    call push_result
+-    want 44
+-    call t_int
+-    dual TVAL32,0x48,0x89,0xc1,0x5a
+-    jmp 3f
+-4:  dual TKEY32,0x48,0x89,0xc2
+-3:  want 41
+-    jmp t_map_call
+--- a/src/task_native.s
++++ b/src/task_native.s
+@@ -18,4 +17,0 @@
+-t_get32: .quad 0
+-t_count32: .quad 0
+-t_put32: .quad 0
+-t_reset32: .quad 0
+@@ -466,36 +461,0 @@
+-# No address or count is live across evaluation of a task expression.
+-# Only the modifying operations need the declared capacity.
+-t_map_call:
+-    call t_clobber
+-    push rbp
+-    cmp qword ptr [arm_target],0
+-    jne 1f
+-    emit 0x49,0x8d,0xbf
+-    mov rax,[rbx+F_CODE]
+-    call imm32
+-    cmp r12,T_PUT32
+-    jb 2f
+-    emit 0xbe
+-    mov rax,[rbx+F_COUNT]
+-    call imm32
+-    jmp 2f
+-1:  mov rax,[rbx+F_CODE]
+-    call arm_literal
+-    arm TMAPBASE
+-    cmp r12,T_PUT32
+-    jb 2f
+-    mov rax,[rbx+F_COUNT]
+-    mov ecx,0xd2800001
+-    call arm_immediate
+-2:  cmp r12,T_GET32
+-    je .Ladapter_get32
+-    cmp r12,T_COUNT32
+-    je .Ladapter_count32
+-    cmp r12,T_PUT32
+-    je .Ladapter_put32
+-    jmp .Ladapter_reset32
+-
+-byte_helper get32,TGET32
+-byte_helper count32,TCOUNT32
+-byte_helper put32,TPUT32
+-byte_helper reset32,TRESET32

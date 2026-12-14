@@ -1,0 +1,971 @@
+{
+  "model": "Intel(R) Core(TM) i9-14900HX",
+  "system": "7.3.6-17-omarchy",
+  "cpu": 4,
+  "rounds": 3,
+  "fixtures": {
+    "input.txt": {
+      "words": 88,
+      "pairs": 3828,
+      "total": 1454164,
+      "sha256": "41052e433aec67a35420b3d2ad6d68a84d7527f3c3cd8426cc7fed9cb14efbeb",
+      "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+    },
+    "levenshtein-words.txt": {
+      "words": 72,
+      "pairs": 2556,
+      "total": 554324,
+      "sha256": "d56994d755a1c7f7e89a6a35994c58b448ea664e822fb8c81b30d7a7a34967cb",
+      "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+    }
+  },
+  "cases": {
+    "kern": {
+      "name": "Kern",
+      "version": "e441db23c33bf590d4624d61af5e74cb2b028ff0f2c05e8204e58ddbe6e307ff",
+      "source": {
+        "evaluation/distance/distance.kn": "644a6493159cfac58aa417769416715592210c23eb7500772ed32fb2ced1fb82"
+      },
+      "tokens": 318,
+      "binary": "0997826c087c49c02d0f00c56b152f8abbdf854fee79211948ee5ad1d4189e1e",
+      "bytes": 2557,
+      "build": [
+        0.525057,
+        0.477411,
+        0.438034
+      ],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 1590.103451,
+            "cpu": 1547.238,
+            "rss": 548
+          },
+          {
+            "ms": 1408.506245,
+            "cpu": 1367.896,
+            "rss": 556
+          },
+          {
+            "ms": 1346.761444,
+            "cpu": 1315.609,
+            "rss": 768
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 302.120601,
+            "cpu": 285.294,
+            "rss": 552
+          },
+          {
+            "ms": 317.69583,
+            "cpu": 299.711,
+            "rss": 768
+          },
+          {
+            "ms": 249.615652,
+            "cpu": 236.32,
+            "rss": 768
+          }
+        ]
+      }
+    },
+    "c": {
+      "name": "C",
+      "version": "clang version 23.1.5",
+      "source": {
+        "evaluation/distance/distance.c": "c350ba46f84ffbb0651ce8e73e8aaa5de8e9a5d7b69dd3041a382402e8191491",
+        "evaluation/distance/row.h": "22f6664daef41efd992d417f24b10229fcbf3bd2d12987164e509a377bc30cd9",
+        "evaluation/distance/pairs.h": "c20c8e5903153db18081efff68be8d7b90460e42814921dc1d2aa88da8a9f51c"
+      },
+      "tokens": 354,
+      "binary": "8a18b59267748cfcc690373e6713c7f2e8699c2234d83273632c073df2b7ed21",
+      "bytes": 14504,
+      "build": [
+        64.4927,
+        71.204312,
+        71.407816
+      ],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 278.769228,
+            "cpu": 277.258,
+            "rss": 1816
+          },
+          {
+            "ms": 283.858204,
+            "cpu": 280.673,
+            "rss": 1816
+          },
+          {
+            "ms": 216.266586,
+            "cpu": 214.684,
+            "rss": 1748
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 78.669706,
+            "cpu": 77.65,
+            "rss": 1816
+          },
+          {
+            "ms": 52.293004,
+            "cpu": 49.599,
+            "rss": 1816
+          },
+          {
+            "ms": 42.163387,
+            "cpu": 41.343,
+            "rss": 1816
+          }
+        ]
+      }
+    },
+    "objc": {
+      "name": "ObjC",
+      "version": "clang version 23.1.5",
+      "source": {
+        "evaluation/distance/distance.m": "3e6035bc83aab139e36c38182c28bea67aec959951347e0de1768e83c6152f7d",
+        "evaluation/distance/row.h": "22f6664daef41efd992d417f24b10229fcbf3bd2d12987164e509a377bc30cd9",
+        "evaluation/distance/pairs.h": "c20c8e5903153db18081efff68be8d7b90460e42814921dc1d2aa88da8a9f51c"
+      },
+      "tokens": 450,
+      "binary": "5b09da3fb576e151e18f34ede5913b8d3da7d5dc944b13ca503f580286a6efe2",
+      "bytes": 15096,
+      "build": [
+        69.626031,
+        74.805353,
+        75.119966
+      ],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 233.103751,
+            "cpu": 231.915,
+            "rss": 2056
+          },
+          {
+            "ms": 265.636716,
+            "cpu": 262.973,
+            "rss": 2124
+          },
+          {
+            "ms": 224.111926,
+            "cpu": 221.681,
+            "rss": 2056
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 52.998326,
+            "cpu": 52.441,
+            "rss": 2124
+          },
+          {
+            "ms": 53.756433,
+            "cpu": 51.967,
+            "rss": 2056
+          },
+          {
+            "ms": 40.757896,
+            "cpu": 40.335,
+            "rss": 2148
+          }
+        ]
+      }
+    },
+    "asm": {
+      "name": "ASM x86-64",
+      "version": "clang version 23.1.5",
+      "source": {
+        "evaluation/distance/driver.c": "a91d56e1ea8db7533b4594659cf886a86cfa6b2ec537f7b4ff406e938826244f",
+        "evaluation/distance/pairs.h": "c20c8e5903153db18081efff68be8d7b90460e42814921dc1d2aa88da8a9f51c",
+        "evaluation/distance/distance.s": "9fe4f0f1fec241ef9458084ed93fd78213d41bb17639dc03d7b77ad3fcd606d7"
+      },
+      "tokens": 574,
+      "binary": "fc6c1b46554b6161d6e3b8bfb57430c6d1074081ea248fdb94c9ec8f5f02dd7c",
+      "bytes": 14496,
+      "build": [
+        62.428082,
+        69.136923,
+        84.441444
+      ],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 433.2839,
+            "cpu": 430.656,
+            "rss": 1816
+          },
+          {
+            "ms": 353.032047,
+            "cpu": 349.693,
+            "rss": 1816
+          },
+          {
+            "ms": 382.023813,
+            "cpu": 377.424,
+            "rss": 1816
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 82.893622,
+            "cpu": 82.217,
+            "rss": 1816
+          },
+          {
+            "ms": 67.280977,
+            "cpu": 66.497,
+            "rss": 1816
+          },
+          {
+            "ms": 59.510101,
+            "cpu": 58.798,
+            "rss": 1880
+          }
+        ]
+      }
+    },
+    "rust": {
+      "name": "Rust",
+      "version": "rustc 1.99.0 (b940084d7 2026-09-28)",
+      "source": {
+        "bench/rust/src/bin/distance.rs": "5e3ba55e91245fb807a5b7926a92cff99f86aa657ecd22f24164d644ca799347"
+      },
+      "tokens": 403,
+      "binary": "38c68ffe5818e0ce7af1ecc2b8c4060bba7730a176dfa6e0f877d3670d78c11c",
+      "bytes": 371872,
+      "build": [
+        179.614317,
+        187.392138,
+        175.101873
+      ],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 327.302934,
+            "cpu": 313.437,
+            "rss": 2124
+          },
+          {
+            "ms": 363.52897,
+            "cpu": 347.984,
+            "rss": 2296
+          },
+          {
+            "ms": 257.33112,
+            "cpu": 247.441,
+            "rss": 2060
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 65.37939,
+            "cpu": 59.351,
+            "rss": 2312
+          },
+          {
+            "ms": 65.72705,
+            "cpu": 58.652,
+            "rss": 2084
+          },
+          {
+            "ms": 67.293935,
+            "cpu": 60.912,
+            "rss": 2064
+          }
+        ]
+      }
+    },
+    "swift": {
+      "name": "Swift",
+      "version": "Swift version 6.4.3 (swift-6.4.3-RELEASE)",
+      "source": {
+        "evaluation/distance/distance.swift": "aa6aa52ceeec34708a1ed1f3d36e5a9576190c38f95002b30677df745eb20c0f"
+      },
+      "tokens": 219,
+      "binary": "c5c1269779aed769a31904a5ae6b0a98538f88b4df5b8b56abe3ac5bf9913955",
+      "bytes": 16408,
+      "build": [
+        337.738351,
+        375.762722,
+        395.135742
+      ],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 575.790418,
+            "cpu": 565.421,
+            "rss": 9952
+          },
+          {
+            "ms": 485.180987,
+            "cpu": 480.625,
+            "rss": 9860
+          },
+          {
+            "ms": 481.554961,
+            "cpu": 476.658,
+            "rss": 9972
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 108.107042,
+            "cpu": 107.128,
+            "rss": 9844
+          },
+          {
+            "ms": 117.066496,
+            "cpu": 116.275,
+            "rss": 9860
+          },
+          {
+            "ms": 88.027524,
+            "cpu": 87.289,
+            "rss": 9944
+          }
+        ]
+      }
+    },
+    "go": {
+      "name": "Go",
+      "version": "go version go1.26.11 linux/amd64",
+      "source": {
+        "evaluation/distance/distance.go": "061c24235ca812218b032e3b0c04aa4fb2e9039eefb7af13ceeacd046315a20d"
+      },
+      "tokens": 251,
+      "binary": "a5da740a8c0406517a1b9b983a0633768d8347e9d3e0443799d1b1ec2889c981",
+      "bytes": 1597602,
+      "build": [
+        98.862463,
+        90.451808,
+        99.757399
+      ],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 267.556419,
+            "cpu": 256.092,
+            "rss": 2032
+          },
+          {
+            "ms": 264.699185,
+            "cpu": 252.979,
+            "rss": 2032
+          },
+          {
+            "ms": 236.011314,
+            "cpu": 225.482,
+            "rss": 2032
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 60.386512,
+            "cpu": 54.828,
+            "rss": 2032
+          },
+          {
+            "ms": 63.876283,
+            "cpu": 56.45,
+            "rss": 2032
+          },
+          {
+            "ms": 62.206767,
+            "cpu": 55.68,
+            "rss": 2032
+          }
+        ]
+      }
+    },
+    "zig": {
+      "name": "Zig",
+      "version": "0.17.1",
+      "source": {
+        "evaluation/distance/distance.zig": "fbdaf209c313dce8c815399a0700eb87201dc7059ddb6bd63843551c9ab4b26a"
+      },
+      "tokens": 317,
+      "binary": "acdfc64915c597464eaa11734031a7817ff1a38b94e624749e9e35d358632a12",
+      "bytes": 7112,
+      "build": [
+        166.830028,
+        144.29882,
+        168.657635
+      ],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 485.095752,
+            "cpu": 472.528,
+            "rss": 2056
+          },
+          {
+            "ms": 321.541088,
+            "cpu": 318.593,
+            "rss": 2120
+          },
+          {
+            "ms": 302.904557,
+            "cpu": 300.634,
+            "rss": 2120
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 62.156769,
+            "cpu": 61.552,
+            "rss": 2120
+          },
+          {
+            "ms": 70.222676,
+            "cpu": 68.866,
+            "rss": 2120
+          },
+          {
+            "ms": 56.957755,
+            "cpu": 55.793,
+            "rss": 2056
+          }
+        ]
+      }
+    },
+    "bunexe": {
+      "name": "Bun Compiled",
+      "version": "1.4.5",
+      "source": {
+        "evaluation/distance/distance.js": "c341cff280dcd04f139b2ec13488ee35146ac14beca3535b8b42c796244145cd"
+      },
+      "tokens": 271,
+      "binary": "2f31ebe180fb4f77cd4aea6483c2ffb7ec3b3f36793d795dcb3fb7fb2c458ef6",
+      "bytes": 109209776,
+      "build": [
+        148.29818,
+        135.434573,
+        125.478463
+      ],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 466.947756,
+            "cpu": 463.58,
+            "rss": 35512
+          },
+          {
+            "ms": 394.435764,
+            "cpu": 392.0,
+            "rss": 35492
+          },
+          {
+            "ms": 271.004076,
+            "cpu": 268.899,
+            "rss": 35452
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 180.219183,
+            "cpu": 104.668,
+            "rss": 34668
+          },
+          {
+            "ms": 119.180271,
+            "cpu": 116.693,
+            "rss": 34784
+          },
+          {
+            "ms": 64.722519,
+            "cpu": 63.525,
+            "rss": 35044
+          }
+        ]
+      }
+    },
+    "clever": {
+      "name": "CleverLang",
+      "version": "clever 0.2.3 (build cleverlang a48eafac, cleverc 8c7dc9a, 2026-12-07, std sha256:bdfa5f3e8dda90aaf7f13e9cc8389dcbdacb8363f1dd11c4f6ea02c66c6e730a)",
+      "source": {
+        "build/race/race.clvr": "1a95275146dce03ebfcc6112a6374f297ad7894bc22417ac5839e7c38677b78e"
+      },
+      "tokens": 9773,
+      "binary": "a3f1b3b8dd298450809b51a457ac533d526e6385cb9ad59639acabeb1fbcd88b",
+      "bytes": 115408,
+      "build": [
+        1409.979394,
+        1321.266629,
+        1627.610287
+      ],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 38.993593,
+            "cpu": 38.597,
+            "rss": 1832
+          },
+          {
+            "ms": 49.482578,
+            "cpu": 48.344,
+            "rss": 1772
+          },
+          {
+            "ms": 37.191248,
+            "cpu": 36.442,
+            "rss": 1836
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 11.720193,
+            "cpu": 10.45,
+            "rss": 1800
+          },
+          {
+            "ms": 11.438555,
+            "cpu": 11.234,
+            "rss": 1772
+          },
+          {
+            "ms": 9.314782,
+            "cpu": 9.142,
+            "rss": 1832
+          }
+        ]
+      }
+    },
+    "mk": {
+      "name": "Mk SIMD",
+      "version": "mk 0.12.0 commit 2f507e0122b4",
+      "source": {
+        "build/race/mk.mk": "e98bb969f71d087156849cf910f9a54f31309e0b4974ce39630d46368e27a638"
+      },
+      "tokens": 1422,
+      "binary": "1873406fd381a731511554662afbbe876f298fd0f9bf65ac35e95a7e2ce03a6f",
+      "bytes": 76216,
+      "build": [
+        5.571649,
+        5.250682,
+        6.013477
+      ],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 56.131601,
+            "cpu": 52.977,
+            "rss": 524
+          },
+          {
+            "ms": 69.861319,
+            "cpu": 68.174,
+            "rss": 760
+          },
+          {
+            "ms": 39.317212,
+            "cpu": 38.903,
+            "rss": 552
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 20.755029,
+            "cpu": 20.121,
+            "rss": 760
+          },
+          {
+            "ms": 20.795718,
+            "cpu": 20.093,
+            "rss": 768
+          },
+          {
+            "ms": 10.648122,
+            "cpu": 10.29,
+            "rss": 764
+          }
+        ]
+      }
+    },
+    "scalar": {
+      "name": "Mk scalar",
+      "version": "mk 0.12.0 commit 2f507e0122b4",
+      "source": {
+        "build/race/scalar.mk": "9448a99b8847d67969daf505f2e8795c4138c88526811481bef880f9acb61cc2"
+      },
+      "tokens": 1422,
+      "binary": "2028554ff4b682a05a7438304aef2c62cf211064342fe0fdfe361c9ac2aeb192",
+      "bytes": 72104,
+      "build": [
+        5.543932,
+        6.287513,
+        6.177294
+      ],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 233.591504,
+            "cpu": 232.312,
+            "rss": 768
+          },
+          {
+            "ms": 201.610954,
+            "cpu": 198.929,
+            "rss": 524
+          },
+          {
+            "ms": 180.25855,
+            "cpu": 178.304,
+            "rss": 552
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 40.976071,
+            "cpu": 40.564,
+            "rss": 764
+          },
+          {
+            "ms": 34.7922,
+            "cpu": 34.309,
+            "rss": 524
+          },
+          {
+            "ms": 35.631678,
+            "cpu": 35.361,
+            "rss": 760
+          }
+        ]
+      }
+    },
+    "node": {
+      "name": "Node",
+      "version": "v26.14.0",
+      "source": {
+        "evaluation/distance/distance.js": "c341cff280dcd04f139b2ec13488ee35146ac14beca3535b8b42c796244145cd"
+      },
+      "tokens": 271,
+      "binary": null,
+      "bytes": null,
+      "build": [],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 584.703869,
+            "cpu": 581.281,
+            "rss": 63000
+          },
+          {
+            "ms": 574.91747,
+            "cpu": 569.971,
+            "rss": 62576
+          },
+          {
+            "ms": 553.241309,
+            "cpu": 546.131,
+            "rss": 62788
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 312.166096,
+            "cpu": 297.881,
+            "rss": 62100
+          },
+          {
+            "ms": 160.170572,
+            "cpu": 155.595,
+            "rss": 61540
+          },
+          {
+            "ms": 124.755465,
+            "cpu": 123.078,
+            "rss": 61576
+          }
+        ]
+      }
+    },
+    "deno": {
+      "name": "Deno",
+      "version": "deno 2.9.9 (stable, release, x86_64-unknown-linux-gnu)",
+      "source": {
+        "evaluation/distance/distance.js": "c341cff280dcd04f139b2ec13488ee35146ac14beca3535b8b42c796244145cd"
+      },
+      "tokens": 271,
+      "binary": null,
+      "bytes": null,
+      "build": [],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 504.599864,
+            "cpu": 497.445,
+            "rss": 40200
+          },
+          {
+            "ms": 594.648962,
+            "cpu": 565.522,
+            "rss": 40384
+          },
+          {
+            "ms": 416.623544,
+            "cpu": 410.255,
+            "rss": 40276
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 118.687333,
+            "cpu": 109.891,
+            "rss": 39064
+          },
+          {
+            "ms": 174.716686,
+            "cpu": 170.418,
+            "rss": 39376
+          },
+          {
+            "ms": 99.756992,
+            "cpu": 93.741,
+            "rss": 39080
+          }
+        ]
+      }
+    },
+    "bun": {
+      "name": "Bun",
+      "version": "1.4.5",
+      "source": {
+        "evaluation/distance/distance.js": "c341cff280dcd04f139b2ec13488ee35146ac14beca3535b8b42c796244145cd"
+      },
+      "tokens": 271,
+      "binary": null,
+      "bytes": null,
+      "build": [],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 523.911375,
+            "cpu": 519.163,
+            "rss": 36552
+          },
+          {
+            "ms": 311.335595,
+            "cpu": 307.555,
+            "rss": 36632
+          },
+          {
+            "ms": 278.311421,
+            "cpu": 275.408,
+            "rss": 36532
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 85.351704,
+            "cpu": 84.694,
+            "rss": 35804
+          },
+          {
+            "ms": 69.498505,
+            "cpu": 68.582,
+            "rss": 35812
+          },
+          {
+            "ms": 63.182083,
+            "cpu": 62.487,
+            "rss": 35812
+          }
+        ]
+      }
+    },
+    "ruby": {
+      "name": "Ruby",
+      "version": "ruby 3.4.13 (2026-11-19 revision 48857d6f2e) +PRISM [x86_64-linux]",
+      "source": {
+        "evaluation/distance/distance.rb": "0f3ba1648c422553b774950d3420bd2318c5097e9437b91f710d66e1140ae41c"
+      },
+      "tokens": 186,
+      "binary": null,
+      "bytes": null,
+      "build": [],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 23246.183876,
+            "cpu": 23150.561,
+            "rss": 16124
+          },
+          {
+            "ms": 24206.78382,
+            "cpu": 23955.141,
+            "rss": 16140
+          },
+          {
+            "ms": 20546.034816,
+            "cpu": 20350.307,
+            "rss": 16196
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 4702.035354,
+            "cpu": 4671.544,
+            "rss": 13964
+          },
+          {
+            "ms": 4660.896491,
+            "cpu": 4600.35,
+            "rss": 13972
+          },
+          {
+            "ms": 3972.098902,
+            "cpu": 3946.811,
+            "rss": 13972
+          }
+        ]
+      }
+    },
+    "python": {
+      "name": "Python",
+      "version": "Python 3.14.10",
+      "source": {
+        "evaluation/distance/distance.py": "75a3be3ceb2bcc39792a220d23a7adf164fa00ee0ed3fde20ef4dd2c7ee2beb0"
+      },
+      "tokens": 196,
+      "binary": null,
+      "bytes": null,
+      "build": [],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 18996.17226,
+            "cpu": 18892.233,
+            "rss": 10444
+          },
+          {
+            "ms": 17006.911689,
+            "cpu": 16852.827,
+            "rss": 10376
+          },
+          {
+            "ms": 18029.975802,
+            "cpu": 17804.46,
+            "rss": 10332
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 3391.875718,
+            "cpu": 3377.868,
+            "rss": 10448
+          },
+          {
+            "ms": 3463.185618,
+            "cpu": 3418.835,
+            "rss": 10424
+          },
+          {
+            "ms": 2996.749237,
+            "cpu": 2967.522,
+            "rss": 10364
+          }
+        ]
+      }
+    },
+    "php": {
+      "name": "PHP",
+      "version": "PHP 8.5.13 (cli) (built: Nov 19 2026 14:21:43) (NTS)",
+      "source": {
+        "evaluation/distance/distance.php": "0451ae9816305ec31b3b3d430ed09bd6232fdf191361502249cd6650e4710ee2"
+      },
+      "tokens": 283,
+      "binary": null,
+      "bytes": null,
+      "build": [],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 10813.671318,
+            "cpu": 10715.075,
+            "rss": 19828
+          },
+          {
+            "ms": 10277.9077,
+            "cpu": 10156.436,
+            "rss": 20108
+          },
+          {
+            "ms": 9538.361694,
+            "cpu": 9431.292,
+            "rss": 19892
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 2165.964362,
+            "cpu": 2118.952,
+            "rss": 19920
+          },
+          {
+            "ms": 2216.657624,
+            "cpu": 2160.78,
+            "rss": 20108
+          },
+          {
+            "ms": 1817.473894,
+            "cpu": 1792.135,
+            "rss": 19948
+          }
+        ]
+      }
+    },
+    "jit": {
+      "name": "PHP JIT",
+      "version": "PHP 8.5.13 (cli) (built: Nov 19 2026 14:21:43) (NTS)",
+      "source": {
+        "evaluation/distance/distance.php": "0451ae9816305ec31b3b3d430ed09bd6232fdf191361502249cd6650e4710ee2"
+      },
+      "tokens": 283,
+      "binary": null,
+      "bytes": null,
+      "build": [],
+      "samples": {
+        "input.txt": [
+          {
+            "ms": 4417.091509,
+            "cpu": 4357.502,
+            "rss": 23964
+          },
+          {
+            "ms": 4360.38699,
+            "cpu": 4276.829,
+            "rss": 23848
+          },
+          {
+            "ms": 4039.849209,
+            "cpu": 3960.08,
+            "rss": 24012
+          }
+        ],
+        "levenshtein-words.txt": [
+          {
+            "ms": 1244.722392,
+            "cpu": 1195.474,
+            "rss": 23716
+          },
+          {
+            "ms": 791.527416,
+            "cpu": 769.431,
+            "rss": 23600
+          },
+          {
+            "ms": 784.140686,
+            "cpu": 762.969,
+            "rss": 23776
+          }
+        ]
+      }
+    }
+  }
+}

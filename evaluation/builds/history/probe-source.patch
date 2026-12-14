@@ -1,0 +1,270 @@
+--- a/native/task/runtime.s
++++ b/native/task/runtime.s
+@@ -176,2 +176,2 @@
+-# (base, capacity, start, count, byte, dispatch). Return the first
+-# absolute index or exclusive end. Never load outside the checked range.
++# (base, capacity, start, count, byte). Return the first absolute index
++# or the exclusive end. Never load across a slice boundary.
+@@ -183,0 +184,2 @@
++    # Probe the first vector before scheduling any longer scan. This
++    # keeps a nearby delimiter on the short path even in long buffers.
+@@ -188,5 +190 @@
+-    jz .Lfb_after
+-    bsf edx,edx
+-    add rax,rdx
+-    ret
+-.Lfb_after:
++    jnz 2f
+@@ -195,34 +193,9 @@
+-    cmp rcx,48
+-    jb .Lfb_tail
+-    movdqu xmm1,[rdi+rax]
+-    movdqu xmm2,[rdi+rax+16]
+-    movdqu xmm3,[rdi+rax+32]
+-    pcmpeqb xmm1,xmm0
+-    pcmpeqb xmm2,xmm0
+-    pcmpeqb xmm3,xmm0
+-    pmovmskb edx,xmm1
+-    test edx,edx
+-    jnz 2f
+-    add rax,16
+-    pmovmskb edx,xmm2
+-    test edx,edx
+-    jnz 2f
+-    add rax,16
+-    pmovmskb edx,xmm3
+-    test edx,edx
+-    jnz 2f
+-    add rax,16
+-    sub rcx,48
+-    jz 5f
+-    cmp rcx,192
+-    jb .Lfb_tail
+-    # A private zero-initialized task byte caches the feature decision.
+-    # A null pointer at the storage ceiling means detect on each call.
+-    test r9,r9
+-    jz .Lfb_detect
+-    movzx edx,byte ptr [r9]
+-    test edx,edx
+-    jz .Lfb_detect
+-.Lfb_dispatch:
+-    cmp edx,2
+-    je .Lfb_wide
++    cmp rcx,64
++    jb .Lfindbyte_scan_tail
++    # A large buffer can still contain many short records. Search a
++    # prefix before paying for feature detection on a long miss.
++    xor r9d,r9d
++    cmp rcx,131072
++    jb 7f
++    lea r9,[rcx-1024]
++    mov ecx,1024
+@@ -247 +220,59 @@
+-.Lfb_tail:
++
++    # Continue from the end of the short prefix if a long suffix remains.
++    test r9,r9
++    jz .Lfindbyte_scan_tail
++    mov rcx,r9
++    xor r9d,r9d
++    # Require leaf 7, AVX and OSXSAVE before examining XCR0. The OS
++    # must preserve both vector halves, and leaf 7 must advertise AVX2.
++    push rbx
++    mov r11,rax
++    mov r10,rcx
++    xor eax,eax
++    cpuid
++    cmp eax,7
++    jb .Lfindbyte_restore
++    mov eax,1
++    cpuid
++    and ecx,0x18000000
++    cmp ecx,0x18000000
++    jne .Lfindbyte_restore
++    xor ecx,ecx
++    xgetbv
++    and eax,6
++    cmp eax,6
++    jne .Lfindbyte_restore
++    mov eax,7
++    xor ecx,ecx
++    cpuid
++    test ebx,32
++    jz .Lfindbyte_restore
++    mov rcx,r10
++    mov rax,r11
++    pop rbx
++    # The first kilobyte is already known to contain no match.
++    # Round down within it so every pair of loads shares a cache line.
++    lea edx,[rdi+rax]
++    and edx,63
++    sub rax,rdx
++    add rcx,rdx
++    vpbroadcastb ymm0,xmm0
++.Lfindbyte_wide:
++    vpcmpeqb ymm1,ymm0,[rdi+rax]
++    vpcmpeqb ymm2,ymm0,[rdi+rax+32]
++    vpcmpeqb ymm3,ymm0,[rdi+rax+64]
++    vpcmpeqb ymm4,ymm0,[rdi+rax+96]
++    vpor ymm1,ymm1,ymm2
++    vpor ymm3,ymm3,ymm4
++    vpor ymm1,ymm1,ymm3
++    vpmovmskb edx,ymm1
++    test edx,edx
++    jnz .Lfindbyte_last
++    add rax,128
++    sub rcx,128
++    cmp rcx,128
++    jae .Lfindbyte_wide
++.Lfindbyte_last:
++    vzeroupper
++.Lfindbyte_scan_tail:
++    # A group mask only decides absence. Rescan the possible group in order.
+@@ -273,105 +304 @@
+-
+-.Lfb_wide:
+-    # Rewind into the checked prefix. RCX is the last legal start
+-    # for a full group. The final overlapping group also ends in range.
+-    lea rsi,[rdi+rax]
+-    lea rcx,[rsi+rcx-128]
+-    and rsi,-64
+-    vpbroadcastb ymm0,xmm0
+-    # Each lane is 0 or 255. Unsigned max and OR agree on those
+-    # values. Use OR on short scans and interleave two groups on
+-    # streaming inputs. Keep all four masks for ordered resolution.
+-.macro tx_group offset,combine,hit
+-    vpcmpeqb ymm1,ymm0,[rsi+\offset]
+-    vpcmpeqb ymm2,ymm0,[rsi+\offset+32]
+-    vpcmpeqb ymm3,ymm0,[rsi+\offset+64]
+-    vpcmpeqb ymm4,ymm0,[rsi+\offset+96]
+-    \combine ymm5,ymm1,ymm2
+-    \combine ymm6,ymm3,ymm4
+-    \combine ymm5,ymm5,ymm6
+-    vpmovmskb edx,ymm5
+-    test edx,edx
+-    jnz \hit
+-.endm
+-    mov rax,rcx
+-    sub rax,rsi
+-    cmp rax,32768-128
+-    jb .Lfb_again
+-    lea rax,[rcx-128]
+-.Lfb_twice:
+-    sub rsi,-128
+-    tx_group -128,vpmaxub,.Lfb_prior
+-    tx_group 0,vpmaxub,.Lfb_resolve
+-    sub rsi,-128
+-    cmp rsi,rax
+-    jbe .Lfb_twice
+-    cmp rsi,rcx
+-    ja .Lfb_rest
+-.Lfb_again:
+-    tx_group 0,vpor,.Lfb_resolve
+-.purgem tx_group
+-    sub rsi,-128
+-    cmp rsi,rcx
+-    jbe .Lfb_again
+-.Lfb_rest:
+-    lea rax,[rcx+128]
+-    cmp rsi,rax
+-    jae .Lfb_miss
+-    mov rsi,rcx
+-    jmp .Lfb_again
+-.Lfb_miss:
+-    sub rax,rdi
+-    vzeroupper
+-    ret
+-.Lfb_prior:
+-    sub rsi,128
+-.Lfb_resolve:
+-    sub rsi,rdi
+-    vpmovmskb edx,ymm1
+-    test edx,edx
+-    jnz .Lfb_lane
+-    add rsi,32
+-    vpmovmskb edx,ymm2
+-    test edx,edx
+-    jnz .Lfb_lane
+-    add rsi,32
+-    vpmovmskb edx,ymm3
+-    test edx,edx
+-    jnz .Lfb_lane
+-    add rsi,32
+-    vpmovmskb edx,ymm4
+-.Lfb_lane:
+-    bsf edx,edx
+-    lea rax,[rsi+rdx]
+-    vzeroupper
+-    ret
+-
+-.Lfb_detect:
+-    # Preserve RBX, cursor and length across the serializing probes.
+-    push rbx
+-    mov r11,rax
+-    mov r10,rcx
+-    xor eax,eax
+-    cpuid
+-    cmp eax,7
+-    jb .Lfb_sse
+-    mov eax,1
+-    cpuid
+-    and ecx,0x18000000
+-    cmp ecx,0x18000000
+-    jne .Lfb_sse
+-    xor ecx,ecx
+-    xgetbv
+-    and eax,6
+-    cmp eax,6
+-    jne .Lfb_sse
+-    mov eax,7
+-    xor ecx,ecx
+-    cpuid
+-    test ebx,32
+-    jz .Lfb_sse
+-    mov edx,2
+-    jmp .Lfb_publish
+-.Lfb_sse:
+-    mov edx,1
+-.Lfb_publish:
++.Lfindbyte_restore:
+@@ -381,7 +308 @@
+-    test r9,r9
+-    jz .Lfb_dispatch
+-    # Multiple readers may initialize concurrently. Publish a
+-    # complete byte atomically. No pointer is read from the cache.
+-    mov r10d,edx
+-    xchg byte ptr [r9],r10b
+-    jmp .Lfb_dispatch
++    jmp 7b
+--- a/src/task_native.s
++++ b/src/task_native.s
+@@ -12 +11,0 @@
+-t_dispatch: .quad 0
+@@ -452,10 +450,0 @@
+-    .ifc \name,findbyte
+-    # All declarations precede procedures. Reserve one hidden byte
+-    # beyond every global, once. Full-capacity tasks need no padding.
+-    mov rdx,[t_bytes]
+-    cmp edx,536870912
+-    jae 4f
+-    mov [t_dispatch],rdx
+-    inc qword ptr [t_bytes]
+-4:
+-    .endif
+@@ -470,15 +459 @@
+-3:
+-    .ifc \name,findbyte
+-    cmp qword ptr [arm_target],0
+-    jne 5f
+-    cmp qword ptr [t_dispatch],0
+-    je 6f
+-    emit 0x4d,0x8d,0x8f              # lea r9,[r15+private byte]
+-    mov rax,[t_dispatch]
+-    call imm32
+-    jmp 7f
+-6:  emit 0x45,0x31,0xc9              # xor r9d,r9d
+-7:  mov rax,[t_findbyte]
+-5:
+-    .endif
+-    call t_call
++3:  call t_call

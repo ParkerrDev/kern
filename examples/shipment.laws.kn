@@ -1,0 +1,3 @@
+law cancelled(pack) = main(pack, 1) == 3
+law dispatched(pack, cancel) = (main(pack, cancel) == 2) == (pack == 1 && cancel != 1)
+never skipped(cancel) = main(0, cancel) == 2

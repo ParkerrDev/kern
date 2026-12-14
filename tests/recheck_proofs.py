@@ -23,13 +23,31 @@ STRICT = ["--strict", "--laws", "statement.kn"]
 GOALS = ["consistency", "refute", "refute", "refute", "refute",
          "challenge", "consistency", "refute", "refute", "challenge"]
 REVIEW = [
-    ("src/verify.s", "", "", "d708b7bd3a7184d803c267d2ed7df91d7a08b42c24825e345fcf317e79769de4"),
-    ("src/driver.s", "    call init_native", "io_error:\n",
-     "f475ad14051ffe36da28f4194b151bf30ac38972c323cabf5f09e2d15ed67626"),
+    ("src/expr.s", "", "", "308bdae31433b67951c4742b21f62293e1fd07ab4ece42146e6537c2badd8d4f"),
+    ("src/arm.s", "", "", "1b9208d5ec9506344ee5d9968f6bdfb9bbda60d7399f642245d9e99c5d30e5b5"),
+    ("src/native.s", "", "", "7ace4d734b70257fce7fc7bc29fb8c2db0a268104f29c082bc8d7a3c3d353a16"),
+    ("src/bindings.s", "", "", "098d91181aaed0949769b303969078a563a7fd745cfb99517563e49412b099ee"),
+    ("src/lex.s", "", "", "43e88d25d3d38a5b2e5150ae411810daf673fd9582d0aaf96b86529576f1ae0b"),
+    ("src/task.s", "", "", "da38d1b47e878aee4051af355a1df9707596b3b97b15e095b76ce9992502e235"),
+    ("src/order.s", "", "", "ec3fb69474b4a10a3aee0c82a9c97acfcea6c9e76d28a9bb27d212e950664125"),
+    ("src/verify.s", "", "", "837014784380afe3800c362ce80b533164f99ffba3069c71c8a112c0e70b16cf"),
+    ("src/driver.s", "    # SMT inspection", "io_error:\n",
+     "8d21510135947048268bfcebefb5d8d3539fb112ffdb2a0713bd73eb053255ac"),
     ("src/driver.s", "compile_file:\n", "# Compare the open source",
-     "c6e479a23e5bcd7fd36e5401ac43a174caf94f1f9952c6c92ed0039cccc0d6a7"),
+     "df78b62c5836b388fb945ffb92617abed0aeba011af6bf8252fce49cef48932f"),
     ("src/function.s", ".Llaw:\n", ".Lcertified:\n",
      "1379a54cfdf96449722a72ec493b55d869044db32af4d14c6eb7f3a085531620"),
+    ("src/layout.s", "", "", "c74eeb9b1331834f7d8ff5140835d829511eeca8599f0ea70399abd2e00b4945"),
+    ("src/match.s", "", "", "7314fdde751bc4741a13e7909afe6fe6705b4b5cd97ea34a94b2053dd98c730a"),
+    ("src/session.s", "", "", "3abca243f4ad0694d12c6deb49daa531d9b2e8687b41e035aa6808fa019a1f8e"),
+    ("src/assumptions.s", "", "", "48b6cc5543976d6b0d42e7da318fca89bd036b51e256736867efd3184db8f7da"),
+    ("src/function.s", "", "", "a0303438cb8d9d77ea9f5bef660ac3537bdc156e241528feb654ad42ef6cf624"),
+    ("src/driver.s", "", "", "6528a87ca2bc90e6fa2dc27f6db9df255c8390712b7fc94b27ed9a871d5ff50c"),
+    ("src/naturals.s", "", "", "e3a44f08f6facc6194fa71a547bb14ae596fcbd6f78140cbe346f8ff964bf115"),
+    ("src/induction.s", "", "", "3feb466e01bd434a49109b2c2527c35b83dd6bee85dd442fc38c440afcc843e8"),
+    ("src/sequences.s", "", "", "ca186238a95b4531f2fb535ac0f8797b95a7d58296c92d6764786b9ee7715d1d"),
+    ("src/symbols.s", "", "", "86123df641509c6d9452f689fd615948b2ee5b29a925675082dc281023bb17ab"),
+    ("src/kern.s", "", "", "47fb6f67385767da4242aefe796686337b4d7673fd0c42259cc8718e8aa02870"),
     ("src/challenge.s", "", "", "e4679b0f342e5d21d5acf07a6a068512b109b5099b83f894dd1974dfd6b685c6"),
     ("packaging/package.sh", "check_lock() {", "check_tools() {",
      "ec6bb0607c1c1b842c0ea4cbe244d101ef83831d8bdfa85b6a79df556bec8277"),
@@ -130,7 +148,9 @@ def install(tree, private, work, pin, solver):
     for program in ("kern", "kern-cross"):
         shutil.copyfile(real / program, work / program)
     failures = {}
-    for name in ("src/verify.s", "src/driver.s", "src/challenge.s", "src/fold.s", "src/arm.s",
+    for name in ("src/expr.s", "src/native.s", "src/bindings.s", "src/lex.s", "src/task.s",
+                 "src/verify.s", "src/order.s", "src/driver.s", "src/layout.s", "src/match.s", "src/session.s", "src/assumptions.s", "src/function.s",
+                 "src/induction.s", "src/naturals.s", "src/sequences.s", "src/symbols.s", "src/kern.s", "src/challenge.s", "src/fold.s", "src/arm.s",
                  "native/aarch64/templates.s", "native/task/runtime.s", str(MANIFEST)):
         path = tree / name
         original = path.read_bytes()
@@ -166,13 +186,12 @@ def install(tree, private, work, pin, solver):
         observer=digest(monitor.read_bytes()), fault_provider=digest(injected.read_bytes()))
 
 
-def image_region(file):
+def load_region(file, keys, width):
     symbols = {}
     for line in run(file.parent, "nm", file).stdout.decode().splitlines():
         parts = line.split()
         if len(parts) == 3:
             symbols[parts[2]] = int(parts[0], 16)
-    keys = ("verify", "solve", "solver_error", "nqueries", "queries", "answer", "answer_end")
     addresses = [symbols[k] for k in keys]
     raw = file.read_bytes()
     need(raw[:6] == b"\x7fELF\x02\x01" and struct.unpack_from("<HH", raw, 16) == (2, 62),
@@ -182,12 +201,18 @@ def image_region(file):
     hits = []
     for i in range(count):
         kind, flags, offset, va, _, length = struct.unpack_from("<IIQQQQ", raw, ph + size*i)
-        if kind == 1 and flags & 1 and va <= addresses[0] and addresses[0]+147 <= va+length:
+        if kind == 1 and flags & 1 and va <= addresses[0] and addresses[0]+width <= va+length:
             hits.append(offset + addresses[0] - va)
     start, = hits
-    region = raw[start:start+147]
+    region = raw[start:start+width]
+    need(len(region) == width, "truncated executable region")
     return dict(subject_artifact_digest=digest(raw), digest=digest(region),
-                file_span=[start,start+147], symbols=dict(zip(keys,addresses))), region
+                file_span=[start,start+width], symbols=dict(zip(keys,addresses))), region
+
+
+def image_region(file):
+    keys = ("verify", "solve", "solver_error", "nqueries", "queries", "answer", "answer_end")
+    return load_region(file, keys, 147)
 
 
 def assembly_profile():

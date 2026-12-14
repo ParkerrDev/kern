@@ -1,0 +1,22 @@
+{
+  "helpers": {
+    "Kern": {
+      "sha256": "d661729ddaefeef29d7a42d6df5b50e90b921891b3fad6205a471328e26fd4f1",
+      "size": 913,
+      "elf": "1c3133f16d45d8c11a2e01b75f66cb9dcd5d4f05de70f7fd1f23ff9a8f4e3a62"
+    },
+    "Previous": {
+      "sha256": "20a32eebfed558b217a4eceba910826e83c15a2d95223978f662f416de46f377",
+      "size": 244,
+      "elf": "f6802d4661f719038e47f546e0f5026046614df2dcc585ef343cb5ab2aec2ab0"
+    }
+  },
+  "harness": "c182ae29c04e5c88f9a3bf6257dbf487c3a46fba24351993a8d26dd41118492f",
+  "tools": {
+    "gcc": "8aac907d6fbf40394b424b5fa4a2ad1aa291dac7d3a0315c5b415c1f5ace1287",
+    "as": "3dfdf6007545ea36176c350eef201d1ece55c347a182697bb5f9bac815a1f34b",
+    "objcopy": "88c42fb3b1fc7e507e4d317afdfe9bb7c2dffe5af3074e16dd8e506206500ecf",
+    "ld": "4d83828f709f0eade25bcae2f4a2508c47db2f01b58daaca5c1c4cefce897847"
+  },
+  "libc": "79e49ff45c40ad03f95b220a70eb80acf61f04b230711f8a94cec2db0dfe7b13"
+}

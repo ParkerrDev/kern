@@ -1,0 +1,416 @@
+{
+  "scored": false,
+  "fixture": [
+    "011597d594ae31102fe085dd4668d3dd68da4504d88105315f8d3fe42f283202",
+    3725
+  ],
+  "host": "7.3.6-17-omarchy",
+  "cpu": 4,
+  "method": "Parent and child pinned to CPU 4. Wall from spawn to pipe EOF and wait, SHA-256 and syscw outside timed runs. One warmup per side then six alternating pairs, before first.",
+  "data": [
+    {
+      "case": "literal `fn `",
+      "args": [
+        "-F",
+        "--",
+        "fn ",
+        "@files.txt"
+      ],
+      "sides": {
+        "prebulk": {
+          "binary": "918857659b3adc4ad457fcb967bc3887808f529be9eba167ffead4777be654a5",
+          "bytes": 10727,
+          "writes": 369528,
+          "ns": [
+            864710976,
+            674852854,
+            835672421,
+            760873933,
+            945918791,
+            936967940
+          ]
+        },
+        "postbulk": {
+          "binary": "f38f8fa06523c8619541bb52451e86c6f0e547f05d9e6e3bcda3e6ccf950ef07",
+          "bytes": 12251,
+          "writes": 2867,
+          "ns": [
+            90653690,
+            105493853,
+            92347991,
+            91616334,
+            108229882,
+            103654781
+          ]
+        }
+      },
+      "output": {
+        "bytes": 9427445,
+        "sha256": "b27ad06163f08b33a5290737a9bd1d34dd735972d9c7dccbdceb49b02680d8cd",
+        "lines": 92382
+      }
+    },
+    {
+      "case": "`-l fn`",
+      "args": [
+        "-F",
+        "-l",
+        "--",
+        "fn",
+        "@files.txt"
+      ],
+      "sides": {
+        "prebulk": {
+          "binary": "918857659b3adc4ad457fcb967bc3887808f529be9eba167ffead4777be654a5",
+          "bytes": 10727,
+          "writes": 5102,
+          "ns": [
+            76902336,
+            76099895,
+            84110913,
+            81943385,
+            87789082,
+            75796785
+          ]
+        },
+        "postbulk": {
+          "binary": "f38f8fa06523c8619541bb52451e86c6f0e547f05d9e6e3bcda3e6ccf950ef07",
+          "bytes": 12251,
+          "writes": 5102,
+          "ns": [
+            37661117,
+            39947881,
+            36287015,
+            43051769,
+            39017399,
+            47888205
+          ]
+        }
+      },
+      "output": {
+        "bytes": 108932,
+        "sha256": "37500dfbcb943e59465bf1dd269ce0456d726f611160ab0a56a52e8824518943",
+        "lines": 2551
+      }
+    },
+    {
+      "case": "`-c fn`",
+      "args": [
+        "-F",
+        "-c",
+        "--",
+        "fn",
+        "@files.txt"
+      ],
+      "sides": {
+        "prebulk": {
+          "binary": "918857659b3adc4ad457fcb967bc3887808f529be9eba167ffead4777be654a5",
+          "bytes": 10727,
+          "writes": 14900,
+          "ns": [
+            307097659,
+            318536529,
+            309914481,
+            324711931,
+            330179165,
+            306797381
+          ]
+        },
+        "postbulk": {
+          "binary": "f38f8fa06523c8619541bb52451e86c6f0e547f05d9e6e3bcda3e6ccf950ef07",
+          "bytes": 12251,
+          "writes": 14900,
+          "ns": [
+            102943379,
+            106991323,
+            105008099,
+            114174427,
+            108667223,
+            130586936
+          ]
+        }
+      },
+      "output": {
+        "bytes": 174118,
+        "sha256": "c87d2172a21ae924cf7cdbe15a78dfdcc774fa41dc4e8d12e4b21ccc953e199a",
+        "lines": 3725
+      }
+    },
+    {
+      "case": "3-way alternation",
+      "args": [
+        "-F",
+        "-e",
+        "struct ",
+        "-e",
+        "enum ",
+        "-e",
+        "trait ",
+        "@files.txt"
+      ],
+      "sides": {
+        "prebulk": {
+          "binary": "918857659b3adc4ad457fcb967bc3887808f529be9eba167ffead4777be654a5",
+          "bytes": 10727,
+          "writes": 46376,
+          "ns": [
+            1000269714,
+            823497280,
+            945529636,
+            972691075,
+            1075804230,
+            868140980
+          ]
+        },
+        "postbulk": {
+          "binary": "f38f8fa06523c8619541bb52451e86c6f0e547f05d9e6e3bcda3e6ccf950ef07",
+          "bytes": 12251,
+          "writes": 1808,
+          "ns": [
+            339184590,
+            346954791,
+            387576626,
+            362645395,
+            324258414,
+            340433465
+          ]
+        }
+      },
+      "output": {
+        "bytes": 964551,
+        "sha256": "2ce6e250fe36bd1c0644d38b28f63587b1e678ad25c740f4e6d0e5ee77b8373d",
+        "lines": 11594
+      }
+    },
+    {
+      "case": "`--files`",
+      "args": [
+        "-P",
+        "tree",
+        "-type",
+        "f"
+      ],
+      "sides": {
+        "prebulk": {
+          "binary": "f528421d96a06ddbf12e06903a2739bb58457eec981fe89237bbea37a495b604",
+          "bytes": 24275,
+          "writes": 3725,
+          "ns": [
+            14675798,
+            13902678,
+            13344040,
+            13723079,
+            15834391,
+            13881135
+          ]
+        },
+        "postbulk": {
+          "binary": "95b243eacc25e3afd0e12db1f51d4c4d8aa18e10834e3318e90be11f6d7ec794",
+          "bytes": 24937,
+          "writes": 41,
+          "ns": [
+            7623172,
+            7940836,
+            6744429,
+            7048407,
+            8862700,
+            8133829
+          ]
+        }
+      },
+      "output": {
+        "bytes": 165318,
+        "sha256": "c34593d8cc03c18c7a1d984375c4d688763549aaee2bd99fad10ce5127d5aeba",
+        "lines": 3725
+      }
+    },
+    {
+      "case": "default `''` (-H -I)",
+      "args": [
+        "-P",
+        "big",
+        "-mindepth",
+        "1"
+      ],
+      "sides": {
+        "prebulk": {
+          "binary": "f528421d96a06ddbf12e06903a2739bb58457eec981fe89237bbea37a495b604",
+          "bytes": 24275,
+          "writes": 395600,
+          "ns": [
+            1452147077,
+            1235558170,
+            1292034863,
+            1137983571,
+            1176147171,
+            1256948675
+          ]
+        },
+        "postbulk": {
+          "binary": "95b243eacc25e3afd0e12db1f51d4c4d8aa18e10834e3318e90be11f6d7ec794",
+          "bytes": 24937,
+          "writes": 4351,
+          "ns": [
+            688733202,
+            663340070,
+            567124186,
+            469868835,
+            545900879,
+            550894864
+          ]
+        }
+      },
+      "output": {
+        "bytes": 17717440,
+        "sha256": "0ad89b9fa13e17d79b7d73017a3cbf516b4719dad2d399b16de9d05a8f97f294",
+        "lines": 395600
+      }
+    },
+    {
+      "case": "`-e jpg`",
+      "args": [
+        "-P",
+        "big",
+        "-name",
+        "*.jpg"
+      ],
+      "sides": {
+        "prebulk": {
+          "binary": "f528421d96a06ddbf12e06903a2739bb58457eec981fe89237bbea37a495b604",
+          "bytes": 24275,
+          "writes": 16000,
+          "ns": [
+            617095022,
+            641369873,
+            661168001,
+            658163394,
+            672600945,
+            751290236
+          ]
+        },
+        "postbulk": {
+          "binary": "95b243eacc25e3afd0e12db1f51d4c4d8aa18e10834e3318e90be11f6d7ec794",
+          "bytes": 24937,
+          "writes": 88,
+          "ns": [
+            578100445,
+            578002764,
+            628679881,
+            588562722,
+            644266659,
+            674238706
+          ]
+        }
+      },
+      "output": {
+        "bytes": 359200,
+        "sha256": "6e36b2e7d0a2fe2cc863706cdb97aa0819e1a168a834129dd20e7601db540185",
+        "lines": 16000
+      }
+    },
+    {
+      "case": "`-t l`",
+      "args": [
+        "-P",
+        "big",
+        "-type",
+        "l"
+      ],
+      "sides": {
+        "prebulk": {
+          "binary": "f528421d96a06ddbf12e06903a2739bb58457eec981fe89237bbea37a495b604",
+          "bytes": 24275,
+          "writes": 4000,
+          "ns": [
+            682932646,
+            820665341,
+            665042038,
+            1437300338,
+            915725351,
+            909868093
+          ]
+        },
+        "postbulk": {
+          "binary": "95b243eacc25e3afd0e12db1f51d4c4d8aa18e10834e3318e90be11f6d7ec794",
+          "bytes": 24937,
+          "writes": 18,
+          "ns": [
+            636375868,
+            670888659,
+            841592396,
+            1050152794,
+            1086163541,
+            1114540208
+          ]
+        }
+      },
+      "output": {
+        "bytes": 71200,
+        "sha256": "09af64c6dab0be96b952d2d7dd0029e8e21cef5baf52489d414cb4ad24570a68",
+        "lines": 4000
+      }
+    }
+  ],
+  "date": "2026-12-12",
+  "compiler_before": "56e25764434db12c4258ab6a6210309fc33a9ce4702f55ac91f481cefa68c766",
+  "compiler_after": "39c94166a1d818e0f55d5b4f17517ed8839aaddb8a279c700927325ebda6af1b",
+  "source_lock_after": "ec3aaa47967e24aa6188e87462f7cd7a188f723203a720455013fe0b68bc4cef",
+  "repeat": [
+    {
+      "case": "`-t l`",
+      "args": [
+        "-P",
+        "big",
+        "-type",
+        "l"
+      ],
+      "sides": {
+        "prebulk": {
+          "binary": "f528421d96a06ddbf12e06903a2739bb58457eec981fe89237bbea37a495b604",
+          "bytes": 24275,
+          "writes": 4000,
+          "ns": [
+            664825116,
+            744048948,
+            713673316,
+            581086807,
+            507212134,
+            511401831,
+            576084586,
+            528492084,
+            505796472,
+            562758022,
+            596544177,
+            581891248
+          ]
+        },
+        "postbulk": {
+          "binary": "95b243eacc25e3afd0e12db1f51d4c4d8aa18e10834e3318e90be11f6d7ec794",
+          "bytes": 24937,
+          "writes": 18,
+          "ns": [
+            748867593,
+            862177279,
+            541984618,
+            512248280,
+            567524302,
+            510630438,
+            547778699,
+            525498539,
+            500695037,
+            563653341,
+            569362100,
+            552903682
+          ]
+        }
+      },
+      "output": {
+        "bytes": 71200,
+        "sha256": "09af64c6dab0be96b952d2d7dd0029e8e21cef5baf52489d414cb4ad24570a68",
+        "lines": 4000
+      }
+    }
+  ],
+  "repeat_method": "Parent and child pinned to CPU 4. Wall from spawn to pipe EOF and wait, SHA-256 and syscw outside timed runs. One warmup per side then twelve alternating pairs, before first.",
+  "reason": "Symlink filtering changed direction under high timing variance. Retain both sets."
+}

@@ -82,7 +82,7 @@ arm_store:
     ret
 
 # B/BL use signed word offsets from the instruction itself. The image
-# capacity (4 MiB) fits inside the 128 MiB branch range.
+# capacity (16 MiB) fits inside the 128 MiB branch range.
 arm_branch:
     sub rax,[code_end]
     sar eax,2

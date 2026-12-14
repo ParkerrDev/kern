@@ -1,0 +1,226 @@
+{
+  "scored": false,
+  "fixture": [
+    "011597d594ae31102fe085dd4668d3dd68da4504d88105315f8d3fe42f283202",
+    3725
+  ],
+  "host": "7.3.6-17-omarchy",
+  "cpu": 4,
+  "pairs": 10,
+  "data": [
+    {
+      "case": "`--files`",
+      "args": [
+        "-P",
+        "tree",
+        "-type",
+        "f"
+      ],
+      "sides": {
+        "before": {
+          "binary": "95b243eacc25e3afd0e12db1f51d4c4d8aa18e10834e3318e90be11f6d7ec794",
+          "bytes": 24937,
+          "writes": 41,
+          "ns": [
+            11751266,
+            9854392,
+            11317555,
+            9744479,
+            14739684,
+            14652408,
+            14536864,
+            18631518,
+            35694238,
+            34569749
+          ]
+        },
+        "after": {
+          "binary": "91912ff4f152ae21b105a4e407f40607224eeaba572e7df3657b5550a4dea482",
+          "bytes": 28729,
+          "writes": 41,
+          "ns": [
+            8438121,
+            5698779,
+            6440431,
+            8378696,
+            8605006,
+            7362349,
+            10977324,
+            9157217,
+            139794501,
+            65507876
+          ]
+        }
+      },
+      "output": {
+        "bytes": 165318,
+        "sha256": "c34593d8cc03c18c7a1d984375c4d688763549aaee2bd99fad10ce5127d5aeba",
+        "lines": 3725
+      }
+    },
+    {
+      "case": "default `''` (-H -I)",
+      "args": [
+        "-P",
+        "big",
+        "-mindepth",
+        "1"
+      ],
+      "sides": {
+        "before": {
+          "binary": "95b243eacc25e3afd0e12db1f51d4c4d8aa18e10834e3318e90be11f6d7ec794",
+          "bytes": 24937,
+          "writes": 4351,
+          "ns": [
+            1458492983,
+            1642716121,
+            1670810332,
+            1301096858,
+            1412751931,
+            1500108320,
+            1762724938,
+            2008092488,
+            1338951787,
+            1775804360
+          ]
+        },
+        "after": {
+          "binary": "91912ff4f152ae21b105a4e407f40607224eeaba572e7df3657b5550a4dea482",
+          "bytes": 28729,
+          "writes": 4351,
+          "ns": [
+            546953571,
+            1215840852,
+            1134373814,
+            1032794192,
+            1309873854,
+            1263215691,
+            1104909843,
+            1245686566,
+            576703528,
+            645065118
+          ]
+        }
+      },
+      "output": {
+        "bytes": 17717440,
+        "sha256": "0ad89b9fa13e17d79b7d73017a3cbf516b4719dad2d399b16de9d05a8f97f294",
+        "lines": 395600
+      }
+    },
+    {
+      "case": "`-e jpg`",
+      "args": [
+        "-P",
+        "big",
+        "-name",
+        "*.jpg"
+      ],
+      "sides": {
+        "before": {
+          "binary": "95b243eacc25e3afd0e12db1f51d4c4d8aa18e10834e3318e90be11f6d7ec794",
+          "bytes": 24937,
+          "writes": 88,
+          "ns": [
+            1466449813,
+            1701172548,
+            2153704300,
+            1452760174,
+            2526976273,
+            4592553393,
+            3407217487,
+            4507692657,
+            1996121514,
+            2070499077
+          ]
+        },
+        "after": {
+          "binary": "91912ff4f152ae21b105a4e407f40607224eeaba572e7df3657b5550a4dea482",
+          "bytes": 28729,
+          "writes": 88,
+          "ns": [
+            857031516,
+            829097460,
+            1269014163,
+            1152361523,
+            2010146531,
+            2049495514,
+            1032877461,
+            1481576814,
+            635621032,
+            1700128125
+          ]
+        }
+      },
+      "output": {
+        "bytes": 359200,
+        "sha256": "6e36b2e7d0a2fe2cc863706cdb97aa0819e1a168a834129dd20e7601db540185",
+        "lines": 16000
+      }
+    },
+    {
+      "case": "`-t l`",
+      "args": [
+        "-P",
+        "big",
+        "-type",
+        "l"
+      ],
+      "sides": {
+        "before": {
+          "binary": "95b243eacc25e3afd0e12db1f51d4c4d8aa18e10834e3318e90be11f6d7ec794",
+          "bytes": 24937,
+          "writes": 18,
+          "ns": [
+            3193772050,
+            783253549,
+            748066928,
+            560755077,
+            1041809569,
+            711072753,
+            603539393,
+            612902138,
+            747080955,
+            1664452176
+          ]
+        },
+        "after": {
+          "binary": "91912ff4f152ae21b105a4e407f40607224eeaba572e7df3657b5550a4dea482",
+          "bytes": 28729,
+          "writes": 18,
+          "ns": [
+            1847166743,
+            399112172,
+            269291060,
+            297157382,
+            953443072,
+            484713359,
+            283174020,
+            308818667,
+            1053085771,
+            803082029
+          ]
+        }
+      },
+      "output": {
+        "bytes": 71200,
+        "sha256": "09af64c6dab0be96b952d2d7dd0029e8e21cef5baf52489d414cb4ad24570a68",
+        "lines": 4000
+      }
+    }
+  ],
+  "date": "2026-12-12",
+  "method": "One warmup per variant with Linux syscw, then ten alternating pairs per row. CPU 4 shared by parent and child. Time includes spawn, stdout drain and wait. SHA-256 outside the timer.",
+  "driver": "evaluation/blood/paired.py",
+  "compiler_before": "7bc7cb785cb8fba61abd2fe109c9fa94646423254ad7501e47e5e1ea303b33c3",
+  "compiler_after": "7be1a4a9730abe77bba3e96f4ae909df1d805affd115d627f053d2eefe115545",
+  "source_before": "e7def33d3482304d9126a36d3d92be5c4b0903a75aaa0aa49fc1b88aff2484aa",
+  "source_after": "1b969ae3d3e520b3973671165f7e7ad46132ec1f235286a57c33dca913c80060",
+  "source_lock_before": "433e6b496872f17f522e854d8c8396e4f03d847a6db7544c29e857303f89eee1",
+  "source_lock_after": "7f0187f2ebe0a87a3d08a61f52b277937ea24a1bdf189f9537f6402fdc3d602d",
+  "compiler_recheck": "20b72c9fdb388498f382da00f8039b04e10aeae918886f3b1fe31c64947465e5",
+  "source_lock_recheck": "f51230bc7de1f819c28f9c3a00f1465408510bf30b4bbb516df9dc8af5c0c15a",
+  "recheck": "The task shift addition produced identical traversal and search binaries.",
+  "aarch64_before": "dcdb9fac8b4138bb0bb12dbabe3950f6e7beedc0c1bd120504e536bfb4c3c5c0",
+  "aarch64_after": "6cb2a7e5596f84aebd9bc5fa045930f6a3993729edbffd8e7db6c5dae8bd99cc"
+}

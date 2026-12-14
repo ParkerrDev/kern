@@ -10,7 +10,7 @@ import tempfile
 
 from task_io import ROOT, TOOLS, tool
 
-OPS = ("dir", "entries", "meta", "target")
+OPS = ("dir", "entries", "meta", "target", "dirmeta", "childdir")
 PAD = b"\xa5" * 8
 SPACE = PAD + b"\xcb" * 512 + PAD
 OUTPUT_SIZE = 16 + 4096 + len(SPACE)
@@ -20,7 +20,7 @@ LINK = b"filelink"
 
 # A fixed-address test executable reads six arguments and a table index from
 # a regular file. Python obtains data addresses from that executable's symbols.
-# Return the status, F_GETFD for dir success, input bytes and guarded output.
+# Return the status, F_GETFD for each new fd, input bytes and guarded output.
 X86 = f"""
 .intel_syntax noprefix
 .text
@@ -35,7 +35,7 @@ _start:
     cmp rax, {INPUT_SIZE}
     jne bad
     mov r12, [rip+selector]
-    cmp r12, 3
+    cmp r12, {len(OPS)-1}
     ja bad
     lea r11, [rip+table]
     movsxd rax, dword ptr [r11+r12*4]
@@ -54,7 +54,10 @@ _start:
     jne bad
     mov [rip+result], rax
     test r12, r12
+    jz opened
+    cmp r12, {OPS.index("childdir")}
     jnz finish
+opened:
     test rax, rax
     js finish
     mov rdi, rax
@@ -92,7 +95,7 @@ _start:
     b.ne bad
     adr x9, params
     ldr x19, [x9, #48]
-    cmp x19, #3
+    cmp x19, #{len(OPS)-1}
     b.hi bad
     adr x16, table
     ldrsw x17, [x16, x19, lsl #2]
@@ -108,7 +111,10 @@ _start:
     cmp x10, x19
     b.ne bad
     str x0, [x9, #8]
-    cbnz x19, finish
+    cbz x19, opened
+    cmp x19, #{OPS.index("childdir")}
+    b.ne finish
+opened:
     tbnz x0, #63, finish
     mov x1, #1
     mov x8, #25
@@ -160,8 +166,8 @@ def build(folder, arch):
     labels = symbols(folder, "fs.o")
     if labels["fs_begin"] != 0 or labels["fs_end"] != len(blob):
         raise AssertionError("incorrect filesystem blob limits")
-    offsets = struct.unpack_from("<4i", blob)
-    if len(set(offsets)) != 4 or not all(16 <= i < len(blob) for i in offsets):
+    offsets = struct.unpack_from(f"<{len(OPS)}i", blob)
+    if len(set(offsets)) != len(OPS) or not all(4*len(OPS) <= i < len(blob) for i in offsets):
         raise AssertionError(f"invalid filesystem table {offsets}")
     if arch == "aarch64" and any(i % 4 for i in offsets):
         raise AssertionError("unaligned function")
@@ -270,6 +276,53 @@ def links(p):
         p.call("target", (p.path, len(LINK), len(LINK), out, cap), -22, LINK)
 
 
+def relative(p):
+    base = p.folder / "reference"
+    base.mkdir()
+    for child in (b"x", b"..more", b".hidden", b"\xff\n"):
+        os.mkdir(os.fsencode(base)+b"/"+child)
+    (base / "alias").symlink_to("x")
+    (base / "file").touch()
+    fd = os.open(base, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        for child, result in [
+            (b"x", "directory"), (b"..more", "directory"), (b".hidden", "directory"),
+            (b"\xff\n", "directory"), (b"alias", -20), (b"absent", -2), (b"file", -20),
+            (b"", -22), (b".", -22), (b"..", -22), (b"/", -22), (b"x/", -22),
+            (b"\0", -22), (b"x\0y", -22), (b"x/..", -22), (b"/tmp", -22),
+        ]:
+            data = b"/.\0"+child+b"/tail"
+            p.call("childdir", (fd,p.path,len(data),3,len(child)), result, data, inherited=(fd,))
+        for ptr, cap, off, n, want in [
+            (0, 3, 1, 1, -22), (-1, 2, 1, 1, -22), (-2, 3, 1, 1, -22),
+            (p.path, -1, 0, 1, -22), (p.path, 2, -1, 1, -22), (p.path, 2, 2, 1, -22),
+            (p.path, 4, 1, -1, -22), (p.path, 4, 1, 2**63-1, -22),
+            (p.path, 2, 2**63-1, 1, -22), (p.path, 4096, 0, 4096, -36),
+        ]:
+            p.call("childdir", (fd,ptr,cap,off,n), want, b"xx", inherited=(fd,))
+        for bad in (-1, 2**31, fd+2**32):
+            p.call("childdir", (bad,p.path,1,0,1), -9, b"x", inherited=(fd,))
+            p.call("dirmeta", (bad,p.out,10), -9, inherited=(fd,))
+        for ptr, count in [(0,10), (-1,10), (p.out,-1), (p.out,9), (p.out,2**60)]:
+            p.call("dirmeta", (fd,ptr,count), -22, inherited=(fd,))
+        # A renamed open directory still selects the original object.
+        moved = base.rename(p.folder/"moved")
+        base.mkdir()
+        expected = p.call("meta", (p.path,5,5,0,p.out,10), 0, b"moved", 80)
+        if p.call("dirmeta", (fd,p.out,10), 0, changed=80, inherited=(fd,)) != expected:
+            raise AssertionError("directory identity changed on rename")
+        p.call("childdir", (fd,p.path,1,0,1), "directory", b"x", inherited=(fd,))
+        if os.geteuid() != 0:
+            moved.chmod(0o400)
+            try:
+                p.call("dirmeta", (fd,p.out,10), -13, inherited=(fd,))
+                p.call("childdir", (fd,p.path,1,0,1), -13, b"x", inherited=(fd,))
+            finally:
+                moved.chmod(0o700)
+    finally:
+        os.close(fd)
+
+
 def records(data):
     pos = 0
     while pos < len(data):
@@ -320,7 +373,7 @@ def main():
         with tempfile.TemporaryDirectory() as temp:
             fixture(Path(temp))
             p = Probe(Path(temp), arch, runner)
-            for check in paths, metadata, links, entries:
+            for check in paths, metadata, links, entries, relative:
                 check(p)
             print(f"{arch} ({runner[0] if runner else 'native'}), {p.length} bytes, "
                   f"{p.calls} filesystem calls passed")

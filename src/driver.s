@@ -2,7 +2,9 @@ str check_, "check"
 str build_, "build"
 str smt_, "smt"
 str raw_, "--raw"
+str optimize_flag, "--opt"
 str io_flag, "--io"
+str workers_flag, "--workers"
 str net_flag, "--net"
 str target_, "--target"
 str target_arm, "aarch64"
@@ -13,7 +15,7 @@ str laws_, "--laws"
 str default_out, "a.out"
 str ok, "checked\n"
 str warning, "warning: raw code is outside verification\n"
-str usage, "kern [--json] check|smt|symbols|build FILE [--target x86_64|aarch64] [--laws FILE] [--strict] [--no-solver] [--parallel|--raw|--io [--net]] [--map] [-o PATH]\nkern [--json] audit EXECUTABLE\n"
+str usage, "kern [--json] check|smt|symbols|build|assumptions FILE [--policy FILE] [--target x86_64|aarch64] [--laws FILE] [--strict] [--order] [--no-solver] [--parallel|--raw|--io [--opt] [--net|--workers]] [--map] [-o PATH]\nkern [--json] audit EXECUTABLE\nkern session\n"
 str tmp_suffix, ".kern-tmp"
 .bss
 no_solver: .quad 0
@@ -30,6 +32,12 @@ _start:
     mov r12,[rsp]
     cmp r12,2
     jb help
+    jne .Lnot_session
+    mov rdi,[rsp+16]
+    mov esi,offset session_cmd
+    call streq
+    je session_main
+.Lnot_session:
     mov rdi,[rsp+16]
     mov esi,offset json_flag
     call streq
@@ -49,6 +57,13 @@ _start:
     mov [filename],rax
     jmp audit_image
 .Lcommand:
+    mov rdi,[rsp+16]
+    mov esi,offset assumptions_cmd
+    call streq
+    jne .Lindex_cmd
+    mov qword ptr [show_assumptions],1
+    jmp 1f
+.Lindex_cmd:
     mov rdi,[rsp+16]
     mov esi,offset index_cmd
     call streq
@@ -97,12 +112,28 @@ _start:
     jmp .Lopt
 .Lnot_map:
     mov rdi,r14
+    mov esi,offset optimize_flag
+    call streq
+    jne .Lnot_optimize
+    inc qword ptr [t_opt]
+    cmp qword ptr [t_opt],1
+    jne help
+    jmp .Lopt
+.Lnot_optimize:
+    mov rdi,r14
     mov esi,offset io_flag
     call streq
     jne .Lnot_io
     mov qword ptr [allow_io],1
     jmp .Lopt
 .Lnot_io:
+    mov rdi,r14
+    mov esi,offset workers_flag
+    call streq
+    jne .Lnot_workers
+    inc qword ptr [allow_workers]
+    jmp .Lopt
+.Lnot_workers:
     mov rdi,r14
     mov esi,offset net_flag
     call streq
@@ -130,6 +161,15 @@ _start:
     mov qword ptr [no_solver],1
     jmp .Lopt
 3:  mov rdi,r14
+    mov esi,offset order_flag
+    call streq
+    jne .Lnot_order
+    inc qword ptr [order_enabled]
+    cmp qword ptr [order_enabled],1
+    jne help
+    jmp .Lopt
+.Lnot_order:
+    mov rdi,r14
     mov esi,offset strict_opt
     call streq
     jne 4f
@@ -162,6 +202,17 @@ _start:
 .endif
 .Lnot_target:
     mov rdi,r14
+    mov esi,offset policy_flag
+    call streq
+    jne .Lnot_policy
+    cmp qword ptr [policy_path],0
+    jne help
+    cmp qword ptr [show_assumptions],0
+    jne help
+    mov [policy_path],r15
+    jmp .Lopt
+.Lnot_policy:
+    mov rdi,r14
     mov esi,offset laws_
     call streq
     jne 2f
@@ -186,13 +237,25 @@ help:
     call say
     jmp bad_exit
 .Lcompile:
-    cmp qword ptr [mapping],0
+    mov rax,[show_assumptions]
+    or rax,[policy_path]
+    jz 6f
+    call premise_profile
+6:  cmp qword ptr [mapping],0
     je 7f
     mov rax,[output]
     cat r13,rax,map_suffix
     mov [map_name],r13
+7:  mov rdi,[session_solver]
+    test rdi,rdi
+    jz 7f
+    call protect_source
 7:
-    cmp qword ptr [allow_parallel],0
+    cmp qword ptr [t_opt],0
+    je 1f
+    cmp qword ptr [allow_io],1
+    jne help
+1:  cmp qword ptr [allow_parallel],0
     je .Lshared_flags
     cmp qword ptr [allow_parallel],1
     jne parallel_policy
@@ -201,6 +264,15 @@ help:
     cmp qword ptr [allow_raw],0
     jne parallel_policy
 .Lshared_flags:
+    cmp qword ptr [allow_workers],0
+    je 7f
+    cmp qword ptr [allow_workers],1
+    jne workers_policy
+    cmp qword ptr [allow_io],1
+    jne workers_policy
+    cmp qword ptr [allow_net],0
+    jne workers_policy
+7:
     cmp qword ptr [allow_net],0
     je 6f
     cmp qword ptr [allow_io],1
@@ -213,7 +285,17 @@ help:
     cmp qword ptr [lawsfile],0
     je strict_usage
 5:
-    call init_native
+    # SMT inspection, order checking and sessions all consume exact
+    # bytes. Omit serialization only on the closed no-solver path.
+    cmp qword ptr [no_solver],0
+    je 1f
+    cmp qword ptr [mode],2
+    je 1f
+    mov rax,[order_enabled]
+    or rax,[session_page]
+    jnz 1f
+    mov qword ptr [omit_transcript],1
+1:  call init_native
     smt preamble
     call compile_file
     cmp qword ptr [task_mode],0
@@ -243,11 +325,24 @@ help:
     call say
 2:
 .Lobligations:
+    mov rax,[show_assumptions]
+    or rax,[policy_path]
+    jz 6f
+    call assumptions_manifest
+6:  mov rax,[workers_seen]
+    cmp rax,[allow_workers]
+    jne workers_policy
     mov rax,[parallel_seen]
     cmp rax,[allow_parallel]
     jne parallel_policy
     cmp qword ptr [mode],2
     je .Ldump
+    cmp qword ptr [order_enabled],0
+    je .Lordinary_proofs
+    call order_check
+    test eax,eax
+    jnz .Ltask_checked
+.Lordinary_proofs:
     cmp qword ptr [no_solver],0
     je 3f
     cmp qword ptr [nqueries],0
@@ -257,13 +352,21 @@ help:
     mov rax,[queries+16]
     mov [filename],rax
     error "E47 unresolved obligation needs the external solver"
-3:
+3:  cmp qword ptr [session_page],0
+    je .Lordinary_verify
+    call session_verify
+    jmp .Ltask_checked
+.Lordinary_verify:
     call verify
 .Ltask_checked:
+    cmp qword ptr [show_assumptions],0
+    jne assumptions_publish
     cmp qword ptr [symbols_base],0
     jne symbols_publish
     cmp qword ptr [mode],0
     jne .Lbuild
+    cmp qword ptr [session_page],0
+    jne success
     mov edi,offset ok
     cmp qword ptr [json_mode],0
     je 1f
@@ -329,20 +432,24 @@ compile_file:
     call protect_source
     mov esi,offset source
 1:  xor eax,eax
-    mov edx,offset source+1048577
+    mov edx,offset source+SOURCE_LIMIT+1
     sub rdx,rsi
     syscall
     test rax,rax
     js io_error
     jz 2f
     add rsi,rax
-    cmp rsi,offset source+1048576
+    cmp rsi,offset source+SOURCE_LIMIT
     ja large
     jmp 1b
 2:  mov eax,3
     syscall
     mov word ptr [rsi],0
     call map_input
+    cmp qword ptr [session_page],0
+    je 3f
+    call session_capture
+3:
     mov rcx,rsi
     mov edi,offset source
     sub rcx,rdi
@@ -357,11 +464,31 @@ compile_file:
 .Ldeclarations:
     cmp qword ptr [tok],ID
     jne 3f
+    mov esi,offset ty_nat
+    call nat_word
+    jne 5f
+    mov qword ptr [seq_mode],0
+    call nat_block
+    jmp 4f
+5:  mov esi,offset seq_word
+    call nat_word
+    jne 6f
+    mov qword ptr [seq_mode],1
+    call nat_block
+    jmp 4f
+6:
     mov rdi,[lexeme]
     mov esi,offset task_name
     call streq
     je task_parse
+    mov rdi,[lexeme]
+    mov esi,offset layout_name
+    call streq
+    jne 3f
+    call layout_decl
+    jmp 4f
 3:  call declaration
+4:
     cmp qword ptr [tok],0
     jne .Ldeclarations
     ret

@@ -1,0 +1,124 @@
+--- a/native/task/runtime.s
++++ b/native/task/runtime.s
+@@ -696,12 +695,0 @@
+-.macro tx_lex128 disp,resolve
+-    .irp n,0,1,2,3
+-        vmovdqu ymm\n,[rdi+\disp+32*\n]
+-        vpcmpeqb ymm\n,ymm\n,[rdi+rsi+\disp+32*\n]
+-    .endr
+-    vpand ymm4,ymm0,ymm1
+-    vpand ymm5,ymm2,ymm3
+-    vpand ymm4,ymm4,ymm5
+-    vpmovmskb eax,ymm4
+-    inc eax
+-    jnz \resolve
+-.endm
+@@ -713,9 +700,0 @@
+-    # Leave CPU detection lazy. For longer slices a cached AVX2
+-    # decision lets us skip the remaining three SSE2 prefix checks.
+-    cmp r10,128
+-    jbe .Lcmp_cold
+-    test r11,r11
+-    jz .Lcmp_cold
+-    cmp byte ptr [r11],2
+-    je .Lcmp_hot
+-.Lcmp_cold:
+@@ -732,3 +710,0 @@
+-    # Filter whole 64-byte groups before resolving individual lanes.
+-    cmp r10,128
+-    jae .Lcmp_narrow
+@@ -815,3 +791,2 @@
+-# After an equal head, the final window suffices whenever the
+-# windows meet or overlap. RSI is now the distance between bases.
+-.Lcmp_hot:
++    # Keep both cursors at the same displacement. Round the left
++    # cursor down within the equal prefix and align its loads.
+@@ -820,56 +795 @@
+-    tx_lex128 0,.Lcmp_mismatch
+-    sub rdi,-128
+-    cmp rdi,rcx
+-    jb .Lcmp_align
+-# The suffix starts 128 bytes before the checked end. Test its
+-# first vector, then the middle pair, then the final vector.
+-# Preserve address order even when this overlaps the head.
+-.Lcmp_end:
+-    mov rdi,rcx
+-    vmovdqu ymm0,[rdi]
+-    vpcmpeqb ymm0,ymm0,[rdi+rsi]
+-    vpmovmskb ecx,ymm0
+-    inc ecx
+-    jnz .Lcmp_suffix_first
+-    .irp n,1,2,3
+-        vmovdqu ymm\n,[rdi+32*\n]
+-        vpcmpeqb ymm\n,ymm\n,[rdi+rsi+32*\n]
+-    .endr
+-    vpand ymm4,ymm1,ymm2
+-    vpmovmskb eax,ymm4
+-    inc eax
+-    jnz .Lcmp_mismatch
+-    vpmovmskb ecx,ymm3
+-    inc ecx
+-    jnz .Lcmp_last
+-.Lcmp_same:
+-    vzeroupper
+-    xor eax,eax
+-    ret
+-.Lcmp_suffix_first:
+-    add rsi,rdi
+-    jmp .Lcmp_finish
+-.Lcmp_last:
+-    bsf ecx,ecx
+-    vzeroupper
+-    add rdi,rcx
+-    movzx eax,byte ptr [rdi+96]
+-    cmp al,[rdi+rsi+96]
+-    jmp .Lcmp_order
+-.Lcmp_align:
+-    # Bridge a gap of up to two vectors without entering the loop.
+-    # If the mask fails, one of these two vectors must differ.
+-    lea rax,[rdi+64]
+-    cmp rax,rcx
+-    jb .Lcmp_bulk
+-    vmovdqu ymm0,[rdi]
+-    vmovdqu ymm1,[rdi+32]
+-    vpcmpeqb ymm0,ymm0,[rdi+rsi]
+-    vpcmpeqb ymm1,ymm1,[rdi+rsi+32]
+-    vpand ymm4,ymm0,ymm1
+-    vpmovmskb eax,ymm4
+-    inc eax
+-    jnz .Lcmp_mismatch
+-    jmp .Lcmp_end
+-.Lcmp_bulk:
+-    # Round down within the known equal 128-byte prefix.
++    add rdi,64
+@@ -881,0 +802,12 @@
++.macro tx_lex128 disp,resolve
++    .irp n,0,1,2,3
++        vmovdqu ymm\n,[rdi+\disp+32*\n]
++        vpcmpeqb ymm\n,ymm\n,[rdi+rsi+\disp+32*\n]
++    .endr
++    vpand ymm4,ymm0,ymm1
++    vpand ymm5,ymm2,ymm3
++    vpand ymm4,ymm4,ymm5
++    vpmovmskb eax,ymm4
++    inc eax
++    jnz \resolve
++.endm
+@@ -893,5 +825,10 @@
+-    # If the last group reached the bound, do not repeat it.
+-    add rdi,-128
+-    cmp rdi,rcx
+-    je .Lcmp_same
+-    jmp .Lcmp_end
++    lea rax,[rcx+128]
++    cmp rdi,rax
++    jae .Lcmp_same
++    # The final group ends at the checked bound. Any overlap
++    # with the preceding group consists only of equal bytes.
++    mov rdi,rcx
++    jmp .Lcmp_single
++.Lcmp_same:
++    vzeroupper
++    jmp .Lcmp_equal
+@@ -918 +854,0 @@
+-    jz .Lcmp_equal

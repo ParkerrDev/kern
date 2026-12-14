@@ -1,0 +1,23 @@
+# A cancellation is final. Only a packed shipment can depart.
+enum Phase { Queued, Packed, Sent, Cancelled }
+enum Event { Pack, Dispatch, Cancel }
+
+fn step(p: Phase, e: Event): Phase
+  ens (p != Phase.Sent && out == Phase.Sent) == (p == Phase.Packed && e == Event.Dispatch) =
+  match p {
+    Queued: match e { Pack: Phase.Packed, Dispatch: p, Cancel: Phase.Cancelled },
+    Packed: match e { Pack: p, Dispatch: Phase.Sent, Cancel: Phase.Cancelled },
+    Sent: p,
+    Cancelled: p
+  }
+
+never revive(e: Event) = step(Phase.Cancelled, e) != Phase.Cancelled
+law terminal(e: Event) = step(Phase.Sent, e) == Phase.Sent
+
+fn main(pack, cancel) = {
+  let first = if pack == 1 { Event.Pack } else { Event.Dispatch };
+  let second = if cancel == 1 { Event.Cancel } else { Event.Dispatch };
+  match step(step(Phase.Queued, first), second) {
+    Queued: 0, Packed: 1, Sent: 2, Cancelled: 3
+  }
+}

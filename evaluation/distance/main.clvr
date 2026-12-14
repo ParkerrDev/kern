@@ -1,0 +1,12 @@
+
+fun main(io: Io) {
+  val (out, _, _, _, _, _, _, args) = io
+  for (i in 0u64 until args.len()) {
+    val x = args.bytes(i)
+    for (j in i + 1u64 until args.len()) {
+      val y = args.bytes(j)
+      val d = distance(x, y)
+      out.printU64(d)
+    }
+  }
+}

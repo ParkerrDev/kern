@@ -8,15 +8,7 @@ from evaluation.contract import canonical, catalog, digest, require
 IO = ("--io", "--no-solver")
 MIN, MAX = -(2**63), 2**63-1
 TRAP = "kern: task failed (I/O, range or overflow)\n"
-GAPS = {
-    "aliasing": "No general references or mutable borrow permissions.",
-    "shifts": "Safe integer shifts are absent.",
-    "pattern_exhaustiveness": "No variant matching or exhaustiveness checker.",
-    "foreign_layout": "No user-defined foreign data layout or FFI type rules.",
-    "axioms": "No user axiom or transitive assumption manifest interface.",
-    "cache_invalidation": "No proof cache with dependency invalidation to exercise.",
-    "nondeterminism": "No controlled nondeterministic effect or replay interface for contrasting cases.",
-}
+GAPS = {}
 
 
 @dataclass(frozen=True)
@@ -65,9 +57,9 @@ def runtime(rule, source, result, invalid):
 
 
 def families():
-    from . import arithmetic, bindings, isolation, logic, tasks
+    from . import aliasing, arithmetic, axioms, bindings, cache, isolation, layouts, logic, patterns, schedules, tasks
     supported = {}
-    for group in (arithmetic, bindings, isolation, logic, tasks):
+    for group in (aliasing, arithmetic, axioms, bindings, cache, isolation, layouts, logic, patterns, schedules, tasks):
         supported.update(group.FAMILIES)
     cases = {c["name"]: c for c in catalog()["cases"].values() if c["suite_id"] == "BS-CONFORM"}
     require(set(cases) == set(supported) | set(GAPS) and not (set(supported) & set(GAPS)),

@@ -7,6 +7,23 @@ t_error: .quad 0
 t_bytes: .quad 0
 t_main: .quad 0
 t_fs: .quad 0
+t_copybytes: .quad 0
+t_findbyte: .quad 0
+t_dispatch: .quad 0
+t_rfindbyte: .quad 0
+t_countbyte: .quad 0
+t_findbytes: .quad 0
+t_cmpbytes: .quad 0
+t_sum64: .quad 0
+t_wrap_sum64: .quad 0
+t_parse64: .quad 0
+t_parse64s: .quad 0
+t_radix64: .quad 0
+t_get32: .quad 0
+t_count32: .quad 0
+t_put32: .quad 0
+t_put32s: .quad 0
+t_reset32: .quad 0
 t_status: .quad 0
 t_errno: .quad 0
 .text
@@ -78,6 +95,7 @@ t_fs_init:
     ret
 
 task_finish:
+    call t_float_entry
     cmp qword ptr [allow_net],0
     jne t_module
     mov r9,[code_end]
@@ -132,6 +150,8 @@ t_module:
 
 # rax is the compiler's pointer to the beginning of an earlier block.
 t_call:
+    call t_clobber
+t_direct_call:
     cmp qword ptr [arm_target],0
     jne 1f
     emit 0xe8
@@ -150,6 +170,11 @@ t_relative:
 1:  call arm_branch
     jmp imm32
 t_reject:
+    cmp qword ptr [t_opt],0
+    je t_long_reject
+    cmp qword ptr [arm_target],0
+    jne t_opt_reject
+t_long_reject:
     mov rax,[t_error]
     jmp t_relative
 t_hole:
@@ -181,8 +206,17 @@ t_frame:
 
 # rbx points to the callee. The caller owns the argument slots.
 t_proc_call:
+.ifndef LEAF_ONLY
+    xor esi,esi
+    call t_transfer
+    mov rax,[rbx+F_CODE]
+    call t_direct_call
+    mov esi,1
+    call t_transfer
+.else
     mov rax,[rbx+F_CODE]
     call t_call
+.endif
     mov rax,[rbx+F_COUNT]
     test rax,rax
     jz 2f
@@ -202,10 +236,8 @@ t_address:
     mov rax,[rbx+F_CODE]
     cmp qword ptr [arm_target],0
     jne 1f
-    emit 0xba
-    call imm32
-    emit 0x4c,0x01,0xfa
-    ret
+    emit 0x49,0x8d,0x97             # lea rdx,[r15+disp32]
+    jmp imm32
 1:  mov ecx,0xd2800002
     call arm_immediate
     arm TBASE
@@ -214,52 +246,72 @@ t_buf_args:
     call t_address
     dual TPTR,0x48,0x89,0xd0
     call push_result
-    mov rax,[rbx+F_COUNT]
+    call t_extent
     call literal
     jmp push_result
 
 # Index is unsigned-checked for both loads and stores. Length is a
 # count of elements, with the scale selected only from declaration kind.
+# The task mapping is at most 512 MiB. Each offset therefore fits a
+# signed disp32, so x86 can combine the base and index in the access.
 t_get:
-    call t_address
     mov rax,[rbx+F_COUNT]
     cmp qword ptr [arm_target],0
     jne 1f
     emit 0x48,0x3d
     call imm32
     emit 0x0f,0x83
-    jmp 2f
-1:  mov ecx,0xd2800003
+    call t_reject
+    mov rax,[rbx+F_CODE]
+    cmp qword ptr [rbx+T_KIND],T_BUF
+    jne 2f
+    emit 0x41,0x0f,0xb6,0x84,0x07   # movzx eax,byte ptr [r15+rax+disp32]
+    jmp imm32
+2:  emit 0x49,0x8b,0x84,0xc7        # mov rax,[r15+rax*8+disp32]
+    jmp imm32
+1:  call t_address
+    mov rax,[rbx+F_COUNT]
+    mov ecx,0xd2800003
     call arm_immediate
     arm TREAD
-2:  call t_reject
+    call t_reject
     cmp qword ptr [rbx+T_KIND],T_BUF
     jne 3f
-    dual TGET,0x48,0x0f,0xb6,0x04,0x02
+    arm TGET
     ret
-3:  dual INDEX,0x48,0x8b,0x04,0xc2
+3:  arm INDEX
     ret
 t_put:
     dual TPOP1,0x59
-    call t_address
     mov rax,[rbx+F_COUNT]
     cmp qword ptr [arm_target],0
     jne 1f
     emit 0x48,0x81,0xf9
     call imm32
     emit 0x0f,0x83
-    jmp 2f
-1:  mov ecx,0xd2800003
+    call t_reject
+    cmp qword ptr [rbx+T_KIND],T_BUF
+    jne 2f
+    emit 0x48,0x3d,255,0,0,0,0x0f,0x87
+    call t_reject
+    emit 0x41,0x88,0x84,0x0f        # mov [r15+rcx+disp32],al
+    jmp 4f
+2:  emit 0x49,0x89,0x84,0xcf        # mov [r15+rcx*8+disp32],rax
+4:  mov rax,[rbx+F_CODE]
+    jmp imm32
+1:  call t_address
+    mov rax,[rbx+F_COUNT]
+    mov ecx,0xd2800003
     call arm_immediate
     arm TWRITE
-2:  call t_reject
+    call t_reject
     cmp qword ptr [rbx+T_KIND],T_BUF
     jne 3f
-    dual TU8,0x48,0x3d,255,0,0,0,0x0f,0x87
+    arm TU8
     call t_reject
-    dual TPUT,0x88,0x04,0x0a
+    arm TPUT
     ret
-3:  dual TSET,0x48,0x89,0x04,0xca
+3:  arm TSET
     ret
 
 # edi selects the adapter. esi is its machine arity including hidden
@@ -267,10 +319,17 @@ t_put:
 t_io_call:
     xor edx,edx
 t_adapter:
+    call t_clobber
     push rdx
     push rdi
     mov eax,esi
-    cmp eax,6
+    cmp eax,8
+    jb 8f
+    dual TPOP7,0x41,0x5b
+8:  cmp eax,7
+    jb 9f
+    dual TPOP6,0x41,0x5a
+9:  cmp eax,6
     jb 7f
     dual TPOP5,0x41,0x59
 7:
@@ -290,16 +349,62 @@ t_adapter:
     jz 5f
     dual POP,0x5f
 5:  pop rdi
-    cmp edi,14
+.ifdef TASK_SCAN
+    cmp edi,T_ARG-T_ARGC
+    jne 1f
+    cmp qword ptr [t_opt],0
+    jne .Ladapter_argscan
+1:
+.endif
+    cmp edi,28
+    je .Ladapter_cmpbytes
+    cmp edi,29
+    je .Ladapter_sum64
+    cmp edi,30
+    je .Ladapter_wrap_sum64
+    cmp edi,31
+    je .Ladapter_parse64
+    cmp edi,32
+    je .Ladapter_parse64s
+    cmp edi,33
+    je .Ladapter_radix64
+    cmp edi,26
+    jb 1f
+    call t_pool_operation
+    jmp .Ladapter_check
+1:  cmp edi,24
+    jae .Ladapter_decimal
+    cmp edi,23
+    jne 8f
+    call t_word_output
+    jmp .Ladapter_check
+8:  cmp edi,14
     je .Ladapter_put
     cmp edi,15
     je .Ladapter_net
+    cmp edi,16
+    je .Ladapter_copybytes
+    cmp edi,17
+    je .Ladapter_findbyte
+    cmp edi,18
+    je .Ladapter_rfindbyte
+    cmp edi,19
+    je .Ladapter_countbyte
+    cmp edi,20
+    je .Ladapter_findbytes
+    # dirmeta and childdir extend the filesystem table at indices 4 and 5.
+    cmp edi,21
+    jb 1f
+    sub edi,17
+    jmp .Ladapter_fs
+1:
     mov rax,[t_equal]
     cmp edi,9
     je 6f
     mov rax,[t_io]
     jb 7f
     sub edi,10
+.Ladapter_fs:
     mov rax,[t_fs]
 7:
     mov edx,[rax+rdi*4]
@@ -312,6 +417,13 @@ t_adapter:
     dual TOK,0x48,0x85,0xc0,0x0f,0x88
     jmp t_reject
 8:  ret
+.Ladapter_decimal:
+    cmp edi,24
+    jne 1f
+    dual TSIGN,0x49,0x89,0xc8,0x49,0xc1,0xf8,63,0x4c,0x31,0xc1,0x4c,0x29,0xc1
+    jmp 2f
+1:  dual TPOS,0x45,0x31,0xc0
+2:  jmp .Ladapter_digits
 .Ladapter_put:
     cmp qword ptr [arm_target],0
     jne 1f
@@ -325,6 +437,155 @@ t_adapter:
     # Save the private expression stack across an aligned ABI call.
     dual TNET,0x49,0x89,0xe4,0x48,0x83,0xe4,0xf0,0x41,0xff,0xd5,0x4c,0x89,0xe4
     jmp .Ladapter_check
+
+# Each operation adds one local subroutine, even when its first use is
+# in a skipped branch. Both paths join the usual negative-result check.
+.macro byte_helper name,op,finish=.Ladapter_check,dispatch=0
+.Ladapter_\name:
+    mov rax,[t_\name]
+    test rax,rax
+    jnz 3f
+    dual JMP,0xe9
+    call t_hole
+    push rax
+    mov rax,[code_end]
+    mov [t_\name],rax
+    cmp qword ptr [arm_target],0
+    jne 1f
+    .if \dispatch
+    # All declarations precede procedures. Reserve one hidden byte
+    # beyond every global, once. Full-capacity tasks need no padding.
+    cmp qword ptr [t_dispatch],0
+    jne 4f
+    mov rdx,[t_bytes]
+    cmp edx,536870912
+    jae 4f
+    mov [t_dispatch],rdx
+    inc qword ptr [t_bytes]
+4:
+    .endif
+    mov esi,offset tx_\name
+    mov ecx,tx_\name\()_end-tx_\name
+    call append_code
+    jmp 2f
+1:  arm \op
+2:  pop rdi
+    call patch
+    mov rax,[t_\name]
+3:
+    .if \dispatch
+    cmp qword ptr [arm_target],0
+    jne 5f
+    cmp qword ptr [t_dispatch],0
+    je 6f
+    .ifc \name,cmpbytes
+    emit 0x4d,0x8d,0x9f              # lea r11,[r15+private byte]
+    .else
+    emit 0x4d,0x8d,0x8f              # lea r9,[r15+private byte]
+    .endif
+    mov rax,[t_dispatch]
+    call imm32
+    jmp 7f
+6:
+    .ifc \name,cmpbytes
+    emit 0x45,0x31,0xdb              # xor r11d,r11d
+    .else
+    emit 0x45,0x31,0xc9              # xor r9d,r9d
+    .endif
+7:  mov rax,[t_\name]
+5:
+    .endif
+    call t_call
+    jmp \finish
+.endm
+.ifdef TASK_SCAN
+.bss
+t_argscan: .quad 0
+.text
+byte_helper argscan,TARGSCAN
+.endif
+byte_helper copybytes,TCOPYBYTES
+byte_helper findbyte,TFINDBYTE,.Ladapter_check,1
+byte_helper rfindbyte,TRFINDBYTE
+byte_helper countbyte,TCOUNTBYTE
+byte_helper findbytes,TFINDBYTES
+# No address or count is live across evaluation of a task expression.
+# Only the modifying operations need the declared capacity.
+# The default form already has a value for an absent key, even if
+# that value is -2 or -34. Check the key before the inlined probe.
+t_map_default:
+    call t_map_address
+    dual TCHECKKEY32,0x89,0xd0,0x48,0x39,0xd0,0x0f,0x85
+    call t_reject
+    cmp qword ptr [arm_target],0
+    jne 1f
+    mov esi,offset tx_default32
+    mov ecx,tx_default32_end-tx_default32
+    jmp append_code
+1:  arm TDEFAULT32
+    ret
+
+t_map_address:
+    call t_clobber
+    cmp qword ptr [arm_target],0
+    jne 1f
+    emit 0x49,0x8d,0xbf
+    mov rax,[rbx+F_CODE]
+    call imm32
+    cmp r12,T_PUT32
+    jb 2f
+    emit 0xbe
+    mov rax,[rbx+F_COUNT]
+    call imm32
+    jmp 2f
+1:  mov rax,[rbx+F_CODE]
+    call arm_literal
+    arm TMAPBASE
+    cmp r12,T_PUT32
+    jb 2f
+    mov rax,[rbx+F_COUNT]
+    mov ecx,0xd2800001
+    call arm_immediate
+2:  ret
+
+t_map_call:
+    call t_map_address
+    push rbp
+    cmp r12,T_GET32
+    je .Ladapter_get32
+    cmp r12,T_COUNT32
+    je .Ladapter_count32
+    cmp r12,T_PUT32
+    je .Ladapter_put32
+    cmp r12,T_PUT32S
+    je .Ladapter_put32s
+    jmp .Ladapter_reset32
+
+byte_helper get32,TGET32
+byte_helper count32,TCOUNT32
+byte_helper put32,TPUT32
+byte_helper put32s,TPUT32S
+byte_helper radix64,TRADIX64
+byte_helper reset32,TRESET32
+byte_helper cmpbytes,TCMPBYTES,.Ladapter_slice,1
+byte_helper sum64,TSUM64,.Ladapter_slice
+byte_helper wrap_sum64,TWRAP_SUM64,.Ladapter_slice
+byte_helper parse64,TPARSE64,.Ladapter_slice
+byte_helper parse64s,TPARSE64S,.Ladapter_slice
+.Ladapter_slice:
+    # Separate status in edx or w1. Negative rejects a malformed range
+    # unconditionally. A positive status can be handled by try let.
+    pop rdx
+    test edx,edx
+    jnz 1f
+    dual TSLICE_OK,0x85,0xd2,0x0f,0x85
+    jmp t_reject
+1:  dual TSLICE_RANGE,0x85,0xd2,0x0f,0x88
+    jmp t_reject
+.bss
+t_digits: .quad 0
+.text
+byte_helper digits,TDIGITS
 
 # STRING is copied as non-executed data in the RX image. No runtime
 # address escapes to user code. Append LF for say and fail (edi = 1).

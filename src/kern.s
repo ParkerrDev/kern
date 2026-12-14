@@ -46,10 +46,18 @@
     inc rdi
     mov [heap],rdi
 .endm
-.macro smt list:vararg
+.macro write_smt list:vararg
     mov rdi,[script_end]
     parts \list
     mov [script_end],rdi
+.endm
+# A standalone solver-free build can never submit or expose this
+# transcript. Keep all proof rules and record every unresolved query.
+.macro smt list:vararg
+    cmp qword ptr [omit_transcript],0
+    jne .Lnosmt\@
+    write_smt \list
+.Lnosmt\@:
 .endm
 .macro emit bytes:vararg
     .pushsection .rodata
@@ -68,6 +76,7 @@
 .balign 8
 heap: .quad 0
 script_end: .quad 0
+omit_transcript: .quad 0
 code_end: .quad 0
 filename: .quad 0
 output: .quad 0
@@ -78,12 +87,15 @@ has_raw: .quad 0
 line: .quad 0
 here: .quad 0
 ghost: .quad 0
-source: .skip 1048580
+.equ SOURCE_LIMIT,8*1024*1024
+.equ SCRIPT_LIMIT,32*1024*1024
+.equ IMAGE_LIMIT,16*1024*1024
+source: .skip SOURCE_LIMIT+4
 .balign 8
 arena: .skip 33554432
-script: .skip 16777216
+script: .skip SCRIPT_LIMIT
 arena_end:
-image: .skip 4194304
+image: .skip IMAGE_LIMIT
 image_end:
     .skip 1
 .text
@@ -186,10 +198,12 @@ finish:
 .include "src/diagnostics.s"
 .include "src/lex.s"
 .include "src/verify.s"
+.include "src/order.s"
 .include "src/integrity.s"
 .include "src/redundancy.s"
 .include "src/arm.s"
 .include "src/native.s"
+.equ ENUM_BASE,512
 .include "src/expr.s"
 .include "src/bindings.s"
 .include "src/function.s"
@@ -199,7 +213,26 @@ finish:
 .include "native/task/runtime.s"
 .include "src/task.s"
 .include "src/task_native.s"
+.include "src/task_registers.s"
+.include "src/task_repeat.s"
+.include "src/task_power.s"
+.include "src/task_opt.s"
+.include "src/task_shift.s"
+.include "src/task_stream.s"
+.include "src/task_vector.s"
+.include "src/task_index.s"
+.include "src/task_word.s"
+.include "src/task_float.s"
+.include "src/task_workers.s"
+.include "src/match.s"
+.include "src/layout.s"
+.include "src/layout_native.s"
 .include "src/map.s"
 .include "src/symbols.s"
+.include "src/assumptions.s"
+.include "src/session.s"
+.include "src/induction.s"
+.include "src/sequences.s"
+.include "src/naturals.s"
 .include "src/driver.s"
 .section .note.GNU-stack,"",@progbits

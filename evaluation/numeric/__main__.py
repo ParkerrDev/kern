@@ -36,7 +36,7 @@ def run(options, cases, work):
                   selected_templates=len(cases), registered_templates=len(catalog()),
                   excluded=[c["id"] for c in catalog() if c not in cases])
     if options.kern:
-        candidate = Run(options.kern, options.target, options.emulate, work)
+        candidate = Run(options.kern, options.target, options.emulate, work, options.opt)
         report["candidate"] = candidate.identity
     if options.check:
         report["observation_source"] = "external reply bytes only"
@@ -80,6 +80,8 @@ def run(options, cases, work):
                     raise ValueError("reply exceeds fixture size and diagnostic allowance")
                 result = path.read_bytes()
             record.update(comparison(case, fixture, result))
+            if candidate and "external_floating" in record:
+                record["floating"] = record.pop("external_floating")
             if record["public_control"] != "matched":
                 failed = True
         except (ValueError, OSError, subprocess.TimeoutExpired) as exc:
@@ -103,11 +105,12 @@ def main():
     action.add_argument("--check", type=Path, help="compare a directory of named .out replies")
     action.add_argument("--kern", type=Path, help="build and run the supported subset with this compiler")
     parser.add_argument("--target", choices=("x86_64", "aarch64"), default="x86_64")
+    parser.add_argument("--opt", action="store_true", help="optimize task programs in a Kern run")
     parser.add_argument("--emulate", action="store_true")
     parser.add_argument("--save", type=Path, help="save Kern replies in a new directory")
     options = parser.parse_args()
-    if (options.emulate or options.save) and not options.kern:
-        parser.error("--emulate and --save require --kern")
+    if (options.emulate or options.save or options.opt) and not options.kern:
+        parser.error("--emulate, --save and --opt require --kern")
     if options.inventory:
         if options.case or options.supported:
             parser.error("--inventory always covers every numerical case")

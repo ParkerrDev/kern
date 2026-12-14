@@ -1,0 +1,25 @@
+# Each 8-byte event has a 2-byte priority and a 6-byte payload.
+# Priorities 2, 1, 2 must keep events A and C in arrival order.
+task {
+  buf events[24];
+  buf ordered_events[24];
+
+  proc main() {
+    byte(1, 91);
+    events[0] = 2;
+    events[2] = 65;
+    events[8] = 1;
+    events[10] = 66;
+    events[16] = 2;
+    events[18] = 67;
+    radix64(ordered_events, 0, events, 0, 3, 2);
+    var i = 0;
+    while i < 3 {
+      byte(1, ordered_events[8 * i + 2]);
+      i = i + 1;
+    }
+    byte(1, 93);
+    byte(1, 10);
+    return 0;
+  }
+}

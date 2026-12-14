@@ -40,6 +40,13 @@ is_bool:
     je 1f
     error "E11 expected bool"
 1:  ret
+# Reject arrays in expression joins, equality and function returns.
+scalar_sort:
+    cmp rax,ENUM_BASE
+    jae 1f
+    cmp rax,1
+    ja type_error
+1:  ret
 type_error:
     error "E12 incompatible types"
 # Literals are canonicalized to prevent solver-specific numeral parsing.
@@ -124,8 +131,17 @@ parse_prec:
     call atom
     mov r12,rax
 .Lmore:
-    mov r13,offset operators
     mov rax,[tok]
+    # Frequent delimiters cannot introduce a binary operator.
+    cmp eax,41
+    je .Lexpr_done
+    cmp eax,125
+    je .Lexpr_done
+    cmp eax,123
+    je .Lexpr_done
+    cmp eax,FN
+    je .Lexpr_done
+    mov r13,offset operators
 1:  cmp dword ptr [r13],0
     je .Lexpr_done
     cmp [r13],eax
@@ -146,8 +162,7 @@ parse_prec:
     mov rax,[r12+SORT]
     cmp rax,[r14+SORT]
     jne type_error
-    cmp rax,1
-    ja type_error
+    call scalar_sort
     cmp dword ptr [r13+4],3
     je 3f
     test rax,rax
@@ -335,6 +350,8 @@ arithmetic:
 atom:
     save
     mov r12,[tok]
+    cmp r12,MATCH
+    je .Lmatch
     cmp r12,LEN_FN
     jne .Lregular
     call length_of
@@ -356,7 +373,15 @@ atom:
     mov rdi,rax
     cmp qword ptr [tok],40
     je .Lcall
+    cmp qword ptr [tok],46
+    je .Lconstructor
     call variable
+    done
+.Lconstructor:
+    call constructor
+    done
+.Lmatch:
+    call match_expr
     done
 .Lcall:
     call invoke_fn
@@ -490,8 +515,8 @@ atom:
     mov rbx,[r13+SORT]
     cmp rbx,[r14+SORT]
     jne type_error
-    cmp rbx,1
-    ja type_error
+    mov rax,rbx
+    call scalar_sort
     mov r8,[r13]
     mov r9,[r14]
     cat rax,s_ite,r12,space,r8,space,r9,shut

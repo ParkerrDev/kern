@@ -935,10 +935,10 @@ task net {
       }
       var n=received-cursor;
       if needed>0 && n>needed { n=needed; }
-      let residual=charge(remaining,n);
-      if residual<0 { return 63; }
+      let residual into remaining=charge(remaining,n);
+      if residual<0 { return 63 without residual; }
       if save!=0 {
-        try net(7,wire,n,cursor) else { return errno(); }
+        try net(7,wire,n,cursor) else { return errno() without residual; }
       }
       remaining=residual;
       cursor=cursor+n;
@@ -1087,12 +1087,12 @@ task net {
   }
 
   proc redirect() {
-    let following=next_hop(hops,max_hops);
-    if following<0 { return 66; }
+    let following into hops=next_hop(hops,max_hops);
+    if following<0 { return 66 without following; }
     let framing=response_body(0);
-    if framing!=0 { return framing; }
+    if framing!=0 { return framing without following; }
     let closed=disconnect();
-    if closed!=0 { return closed; }
+    if closed!=0 { return closed without following; }
     if method==3 {
       if status==301 || status==302 || status==303 {
         method=1;
@@ -1100,11 +1100,11 @@ task net {
         body_kind=0;
         body_n=0;
       } else {
-        if body_kind==3 { return 66; }
+        if body_kind==3 { return 66 without following; }
       }
     }
     let result=resolve();
-    if result!=0 { return result; }
+    if result!=0 { return result without following; }
     hops=following;
     return 0;
   }

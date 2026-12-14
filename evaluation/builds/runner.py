@@ -7,7 +7,8 @@ from pathlib import Path
 import struct
 import tempfile
 
-from . import CHECKS, LOADER, LOCK, VERSION, digest, edit, read, sha, source
+from . import cold, proof_edit
+from . import CHECKS, LOADER, LOCK, VERSION, commands, digest, edit, read, sha, source
 from .trace import CLOCK, fingerprint, host, invoke, tool_identity, tool_paths
 
 SEED = 1711
@@ -84,12 +85,13 @@ def tree_inventory(tree):
     return current
 
 
-def seed_tree(tree, compiler, provider, project):
+def seed_tree(tree, compiler, provider, project, sources):
     for subdir in ("build", "home", "cache", "temp"):
         (tree / subdir).mkdir()
-    (tree / "kern").write_bytes(compiler)
-    (tree / "kern").chmod(0o500)
-    for name, expected in project["inputs"].items():
+    if not sources:
+        (tree / "kern").write_bytes(compiler)
+        (tree / "kern").chmod(0o500)
+    for name, expected in (project["inputs"] | sources).items():
         content = read(name)
         if sha(content) != expected:
             raise ValueError(f"changed project input {name}")
@@ -106,26 +108,45 @@ def seed_tree(tree, compiler, provider, project):
         path.chmod(0o500)
 
 
-def modify(tree, program, project):
+def modify(tree, program, project, state):
     path = tree / source(program)
-    updated = edit(program, path.read_bytes())
-    if sha(updated) != project["edit"]["result_sha256"]:
-        raise ValueError("unexpected edited bytes")
+    if state == proof_edit.STATE:
+        updated = proof_edit.edit(path.read_bytes())
+    else:
+        updated = edit(program, path.read_bytes())
+        if sha(updated) != project["edit"]["result_sha256"]:
+            raise ValueError("unexpected edited bytes")
     replacement = path.with_suffix(".next")
     replacement.write_bytes(updated)
     replacement.chmod(0o400)
     replacement.replace(path)
 
 
-def build(tree, tools, detail, record):
+def build(tree, tools, detail, record, edited=False):
+    streams = {}
     program = detail["program"]
     record.update(start_ns=CLOCK(), commands=[])
     for entry in detail["commands"]["phases"]:
         phase = entry[0]
+        if phase == "helper_manifest":
+            proof_edit.project(tree, edited)
         if phase == "oracle":
             record["validation_start_ns"] = CLOCK()
             record["artifact"] = validate_image(tree, program)
         out = invoke(tree, tools, entry, record["commands"])
+        if phase in proof_edit.STREAMS:
+            proof_edit.receive(tree, phase, out, edited)
+            streams[phase] = out
+        if phase == "compiler_assemble":
+            deps = (tree / "build/kern.d").read_bytes().decode("ascii")
+            cold.check_dependencies(deps, detail["compiler_sources"])
+            record["bootstrap"] = dict(dependencies=deps)
+        if phase == "compiler_link":
+            record["bootstrap"].update(compiler_segments=cold.static_types((tree/"kern").read_bytes(), 2),
+                                       files={k:fingerprint(tree/k) for k in cold.OUTPUTS})
+        if phase == "compile" and "bootstrap" in record:
+            image = (tree / "build" / program).read_bytes()
+            record["bootstrap"]["application_segments"] = cold.static_types(image, 3)
         if phase == "link":
             record["link_inputs"] = dependencies(tree, out)
         if phase == "oracle":
@@ -133,6 +154,8 @@ def build(tree, tools, detail, record):
             record["oracle"] = validate_oracle(out, program, identity)
             if validate_image(tree, program) != record["artifact"]:
                 raise ValueError("artifact changed during validation")
+    if "proof" in detail:
+        record["proof"] = proof_edit.receipt(tree_inventory(tree), streams, record["artifact"], edited)
     record["end_ns"] = CLOCK()
 
 
@@ -140,29 +163,38 @@ def trial(tree, tools, compiler, provider, project, plan, row):
     detail = plan["details"]
     program = detail["program"]
     state = plan["catalog"]["parameters"]["build_state"]
-    if plan["development"] != "runnable" or detail.get("actual_profile") != "direct":
-        raise ValueError("unsupported build cell")
-    seed_tree(tree, compiler, provider, project)
+    profile = plan["catalog"]["parameters"]["optimization_profile"]
+    if (plan["development"] != "runnable" or detail.get("actual_profile") != profile
+            or detail["commands"] != commands(program, profile, state)):
+        raise ValueError("unsupported or mislabelled build cell")
+    sources = detail.get("compiler_sources", {})
+    if state == cold.STATE and sources != cold.inputs():
+        raise ValueError("stale bootstrap sources")
+    seed_tree(tree, compiler, provider, project, sources)
     row.update(prebuild=[], cache=dict(
         dependency="prebuilt compiler with embedded runtime, no standalone application libraries",
         compiler="new process per command, no persistent compiler cache exposed",
         code="no reusable code cache exposed", daemon="none launched or contacted",
         proof="no proof cache exposed, application evidence incomplete",
         filesystem="OS page cache uncontrolled, no flush or eviction",
-        application="empty" if state == "clean_app" else "validated prior executable retained"))
+        application="empty" if state in ("clean_app", cold.STATE) else "validated prior executable retained"))
+    if sources:
+        row["cache"]["dependency"] = cold.START
     if program == "lfetch":
         row["cache"].update(dependency="private transport and output objects, preinstalled system libraries",
                             proof="pure helper laws checked with the compiler, solver dispatch untraced")
+    if state == proof_edit.STATE:
+        row["cache"]["proof"] = proof_edit.START
     for entry in detail["commands"]["prebuild"]:
         invoke(tree, tools, entry, row["prebuild"])
     base = tree_inventory(tree)
-    expected = {*project["inputs"], "kern"}
+    expected = set(project["inputs"]) | (set(sources) if sources else {"kern"})
     if program == "lfetch":
         expected.update((".venv/bin/z3", "build/output-x86_64.o", "build/transport-x86_64.o"))
     if set(base) != expected:
         raise ValueError("unexpected private input or application cache")
     row["prepared"] = base
-    if state != "clean_app":
+    if state not in ("clean_app", cold.STATE):
         row["prime"] = {}
         build(tree, tools, detail, row["prime"])
     prior = tree_inventory(tree)
@@ -170,29 +202,39 @@ def trial(tree, tools, compiler, provider, project, plan, row):
         raise ValueError("a declared dependency changed before the trial")
     row["before"] = prior
     row["intent_ns"] = CLOCK()
-    if state == "local_edit":
-        modify(tree, program, project)
+    if state in ("local_edit", proof_edit.STATE):
+        modify(tree, program, project, state)
         row["edit_finished_ns"] = CLOCK()
     row["attempt"] = {}
-    build(tree, tools, detail, row["attempt"])
+    build(tree, tools, detail, row["attempt"], edited=state == proof_edit.STATE)
     row["after"] = tree_inventory(tree)
     current = row["after"]
     outputs = {"build/" + program}
     if program == "lfetch":
         outputs.update(("build/host-x86_64.o", module_path(program)))
+    if state == proof_edit.STATE:
+        outputs.update(proof_edit.OUTPUTS)
+        if row["attempt"]["artifact"] != row["prime"]["artifact"]:
+            raise ValueError("proof changed executable or module")
+    if sources:
+        outputs.update(cold.OUTPUTS)
+        if any(current[k] != v for k,v in row["attempt"]["bootstrap"]["files"].items()):
+            raise ValueError("changed compiler during validation")
     if set(current) != set(base) | outputs:
         raise ValueError("undeclared final file or missing output")
     for name, original in base.items():
         wanted = original["sha256"]
         if name == source(program) and state == "local_edit":
             wanted = project["edit"]["result_sha256"]
+        if name == source(program) and state == proof_edit.STATE:
+            wanted = proof_edit.CHANGED
         if current[name]["sha256"] != wanted:
             raise ValueError(f"unexpected change to {name}")
     if state == "no_change" and current != prior:
         raise ValueError("no-change run changed file bytes")
     if state == "local_edit" and current["build/" + program] == prior["build/" + program]:
-        raise ValueError("edit did not change the executable under the direct backend")
-    if state != "clean_app" and row["prime"].get("link_inputs", {}).keys() != row["attempt"].get("link_inputs", {}).keys():
+        raise ValueError("edit did not change the executable under the selected profile")
+    if "prime" in row and row["prime"].get("link_inputs", {}).keys() != row["attempt"].get("link_inputs", {}).keys():
         raise ValueError("changed link closure")
     row["public_control"] = "observed"
 
@@ -208,43 +250,51 @@ def execute(meta, plans, compiler_path, trials):
     if not supported:
         raise ValueError("choose at least one runnable development cell")
     machine = host()
-    compiler_path = compiler_path.resolve(strict=True)
-    if not os.access(compiler_path, os.X_OK):
-        raise ValueError("the supplied compiler must be executable")
-    compiler = compiler_path.read_bytes()
+    compiler = None
+    if any("compiler_sources" not in p["details"] for p in supported):
+        compiler_path = compiler_path.resolve(strict=True)
+        if not os.access(compiler_path, os.X_OK):
+            raise ValueError("the supplied compiler must be executable")
+        compiler = compiler_path.read_bytes()
     network = any(p["details"]["program"] == "lfetch" for p in supported)
     provider = None
     if network:
         path = compiler_path.parent / ".venv/bin/z3"
         if path.is_file():
             provider = path.read_bytes()
-    tools = tool_paths(network)
+    tools = tool_paths(network or any("compiler_sources" in p["details"] for p in supported))
     identities = tool_identity(tools)
     report = dict(version=VERSION, public_only=True, scored=False, acceptance_status="NOT_RUN",
                   lock_sha256=sha(LOCK.read_bytes()), machine=machine, trials=trials, seed=SEED,
-                  tools=identities, compiler_sha256=sha(compiler), compiler_invocations_in_parallel=1,
-                  compiler_origin="prebuilt caller-supplied trusted executable",
+                  tools=identities, compiler_sha256=sha(compiler) if compiler else None, compiler_invocations_in_parallel=1,
+                  compiler_origin="source bootstrap for cold_deps, caller-supplied executable otherwise",
                   compiler_cache_policy="private checkout per trial, shared caches untouched",
-                  provider_execution="untraced", declared_threads=8, profile="direct",
+                  provider_execution="untraced", declared_threads=8, profile="per-case",
                   limits=["phase interiors, H1, matched baselines and independent verification unavailable",
                           "compiler internal worker count unknown, eight-thread budget unvalidated",
-                          "external package fetch, compiler construction and install excluded",
+                          "external package fetch and install excluded, compiler construction only for cold_deps",
                           "clock overhead uncalibrated, no acceptance statistics or warm/cold page-cache claim"],
                   selected=[p["catalog"]["id"] for p in plans],
                   omitted=[p["catalog"]["id"] for p in plans if p["development"] != "runnable"],
                   observations=[], errors=[])
     artifacts = defaultdict(set)
     links = {}
+    built = {}
     for block in range(trials):
         for plan in ordered(supported, block):
             item = plan["catalog"]
             program = item["parameters"]["program"]
             row = dict(block=block, case=item["id"], plan_sha256=plan["plan_sha256"],
-                       state=item["parameters"]["build_state"], program=program, status="BLOCKED")
+                       state=item["parameters"]["build_state"], program=program, status="BLOCKED",
+                       profile=item["parameters"]["optimization_profile"])
             report["observations"].append(row)
             try:
                 with tempfile.TemporaryDirectory(prefix="kern-build-") as temp:
                     trial(Path(temp), tools, compiler, provider, meta["projects"][program], plan, row)
+                if row["state"] == cold.STATE:
+                    for path in cold.OUTPUTS:
+                        if built.setdefault(path, row["after"][path]) != row["after"][path]:
+                            raise ValueError(f"inconsistent bootstrap output {path}")
                 for side in ("prime", "attempt"):
                     if side not in row:
                         continue
@@ -252,15 +302,17 @@ def execute(meta, plans, compiler_path, trials):
                         if name.startswith("/") and links.setdefault(name, data) != data:
                             raise ValueError(f"system dependency drift {name}")
                     source_kind = "edited" if row["state"] == "local_edit" and side == "attempt" else "original"
-                    artifacts[(program, source_kind)].add(row[side]["artifact"]["executable"]["sha256"])
+                    artifacts[(program, source_kind, row["profile"])].add(row[side]["artifact"]["executable"]["sha256"])
             except (OSError, ValueError, KeyError) as exc:
                 row.update(public_control="error", error=str(exc))
                 report["errors"].append(dict(case=item["id"], block=block, reason=str(exc)))
             row["trace_sha256"] = digest(row)
-    for (program, kind), values in artifacts.items():
+    for (program, kind, profile), values in artifacts.items():
         if len(values) != 1:
-            report["errors"].append(dict(program=program, source=kind, reason="inconsistent artifacts"))
-    if tool_identity(tools) != identities or sha(compiler_path.read_bytes()) != sha(compiler):
+            report["errors"].append(dict(program=program, source=kind, profile=profile, reason="inconsistent artifacts"))
+        if profile == "optimized" and values & artifacts.get((program, kind, "fast"), set()):
+            report["errors"].append(dict(program=program, source=kind, reason="profile images coincide"))
+    if tool_identity(tools) != identities or (compiler and compiler_path.read_bytes() != compiler):
         report["errors"].append(dict(reason="toolchain changed during the run"))
     report["report_sha256"] = digest(report)
     return report

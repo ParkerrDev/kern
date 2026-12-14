@@ -1,0 +1,338 @@
+"""Checked byte comparisons and signed or modular word reductions on both targets."""
+from pathlib import Path
+import subprocess
+import shutil
+import tempfile
+
+from arm_templates import template_blocks
+from call_registers import TARGETS
+from loop_registers import ROOT, execute, require
+
+PROGRAM = """task {
+  buf a[65];
+  buf b[65];
+  proc at(i) { number(1,i); return i; }
+  proc main() {
+    if argc()==2 {
+      number(1,cmpbytes(a,0,b,0,0));
+      number(1,sum64(a,0,0));
+      number(1,wrap_sum64(a,0,0));
+      number(1,parse64(a,0,1));
+      number(1,parse64s(a,0,b,0,0,10));
+      number(1,findbyte(a,0,0,1));
+      radix64(b,0,a,0,8,4);
+    }
+    store64(a,1,18446744073709551541u);
+    borrow x=a {
+      try let z=sum64(x,at(1),at(64)) else { return errno(); }
+      number(1,z); byte(1,10);
+      number(1,cmpbytes(x,at(0),x,at(1),at(64))); byte(1,10);
+      number(1,wrap_sum64(x,1,64)); byte(1,10);
+    }
+    store64(a,1,9223372036854775808u);
+    number(1,sum64(a,1,64)); byte(1,10);
+    store64(a,9,18446744073709551615u);
+    store64(a,17,1u);
+    try let n=sum64(a,1,64) else { number(1,errno()); return 0; }
+    number(1,n); return 9;
+  }
+}"""
+EXPECTED = b"164-75\n0164-1\n18446744073709551541\n-9223372036854775808\n75"
+FIELDS = """layout Item { sum64:i64, cmpbytes:u8, wrap_sum64:u64 }
+task {
+  buf row:Item[1];
+  buf a[8];
+  proc main(){
+    row[0].sum64=-5;
+    row[0].wrap_sum64=8u;
+    row[0].cmpbytes=7;
+    number(1,row[0].sum64);
+    number(1,row[0].wrap_sum64);
+    number(1,row[0].cmpbytes);
+    borrow x=a { number(1,cmpbytes(a,0,x,0,8)); }
+    return 0;
+  }
+}
+"""
+ENTRY = {
+    "x86_64": """.intel_syntax noprefix
+_start:
+    call check
+    mov edi,eax
+    mov eax,60
+    syscall
+protect:
+    mov eax,10
+    syscall
+    ret
+sort_words:
+    mov r10,[rsp+8]
+    mov r11,[rsp+16]
+    jmp block6
+scan_impl:
+    jmp block5
+compare_impl:
+    mov r10,[rsp+8]
+    mov r11,[rsp+16]
+    call block0
+    jmp status
+checked:
+    call block1
+    jmp status
+modular:
+    call block2
+    jmp status
+decimal:
+    call block3
+    jmp status
+fields:
+    mov r10,[rsp+8]
+    mov r11,[rsp+16]
+    call block4
+status:
+    movsxd rdx,edx
+    ret
+""",
+    "aarch64": """
+_start:
+    bl check
+    mov x8,#93
+    svc #0
+protect:
+    mov x8,#226
+    svc #0
+    ret
+sort_words:
+    b block6
+scan_impl:
+    b block5
+compare_impl:
+    mov x16,x30
+    bl block0
+    b status
+checked:
+    mov x16,x30
+    bl block1
+    b status
+modular:
+    mov x16,x30
+    bl block2
+    b status
+decimal:
+    mov x16,x30
+    bl block3
+    b status
+fields:
+    mov x16,x30
+    bl block4
+status:
+    sxtw x1,w1
+    ret x16
+""",
+}
+
+
+def protected(work,arch,runner,images):
+    arm = arch=="aarch64"
+    names = ("cmpbytes","sum64","wrap_sum64","parse64","parse64s","findbyte","radix64")
+    if arm:
+        blocks = template_blocks(work,["T"+name.upper() for name in names])
+    else:
+        code = (ROOT/"native/task/runtime.s").read_text()
+    clang = ["clang","--target="+arch+"-linux-gnu","-c"]
+    entry = ".text\n.global _start, protect, compare_impl, checked, modular, decimal, fields, scan_impl, sort_words\n"+ENTRY[arch]
+
+    def run(*args):
+        subprocess.run(args,cwd=work,timeout=30,check=True)
+
+    for i,name in enumerate(names):
+        if arm:
+            raw = blocks["T"+name.upper()]
+            (work/f"{i}.bin").write_bytes(raw)
+        else:
+            block = code.split("tx_"+name+":")[1].split("tx_"+name+"_end:")[0]
+            header = ".intel_syntax noprefix\n"
+            if name in ("findbyte","cmpbytes"):
+                header += code[code.index(".macro tx_byte_range"):code.index("tx_findbyte:")]
+            if name in ("sum64","wrap_sum64"):
+                header += ".macro tx_word_slice"+code.split(".macro tx_word_slice")[1].split(".endm")[0]+".endm\n"
+            (work/"slice.s").write_text(header+".text\n"+block+"\n")
+            run("as","--64","slice.s","-o","slice.o")
+            run("llvm-objcopy","-O","binary","-j",".text","slice.o",f"{i}.bin")
+            raw = (work/f"{i}.bin").read_bytes()
+        require(len(raw)>40 and all(blob.count(raw)==1 for blob in images),(arch,name,"helper identity"))
+        entry += f'block{i}:\n.incbin "{i}.bin"\n'
+    (work/"entry.s").write_text(entry)
+    run(*clang,"entry.s","-o","entry.o")
+    run(*clang,"-ffreestanding","-fno-stack-protector","-O2","-Wall","-Wextra","-Werror",
+        ROOT/"tests/slices.c","-o","check.o")
+    run("ld.lld","-static","-z","noexecstack","entry.o","check.o","-o","guard")
+    run(*runner,"./guard")
+    if not arm:
+        scan_profiles(work)
+
+
+def scan_profiles(work):
+    # Replay the identical embedded code with and without usable vector
+    # state. Also require the expected feature probes on each executed path.
+    emulator = shutil.which("qemu-x86_64-static") or "qemu-x86_64"
+    for cpu,xcr,wide in (("qemu64,avx=off",False,False),("max,avx2=off",True,False),("max",True,True)):
+        trace = work/"instructions.log"
+        subprocess.run([emulator,"-cpu",cpu,"-d","in_asm","-D",trace,"./guard"],
+                       cwd=work,check=True,timeout=45)
+        text = trace.read_text().lower()
+        # Without an integrated disassembler QEMU prints a translated
+        # block as consecutive OBJD-T hex lines, sometimes mid-instruction.
+        blocks = ["".join(line[7:].strip() for line in block.splitlines() if line.startswith("objd-t:"))
+                  for block in text.split("in: ")]
+        for op,encoding,expected in (("cpuid","0fa2",True),("xgetbv","0f01d0",xcr),
+                                     ("vpmovmskb","c5fdd7d5",wide),
+                                     ("vpand","c5fddbe1",wide),("vzeroupper","c5f877",wide)):
+            present = op in text or any(bytes.fromhex(encoding) in bytes.fromhex(b) for b in blocks)
+            require(present==expected,(cpu,op,expected))
+    print("x86_64 baseline, AVX without AVX2 and AVX2 search and comparison paths passed",flush=True)
+
+
+def compile_task(work,arch,code,opt,error=None):
+    source = work/"test.kn"
+    source.write_text(code)
+    compiler = ROOT/"kern-cross"
+    result = work/"program"
+    cmd = [compiler,"build",source,"--io","--no-solver","--target",arch,"-o",result]
+    if opt:
+        cmd.append("--opt")
+    out = subprocess.run(cmd,timeout=15,capture_output=True)
+    if error:
+        require(out.returncode==1 and b": "+error+b" " in out.stderr,(code,out.stderr))
+    else:
+        require(out.returncode==0,(code,out.stderr))
+    return result
+
+
+def dispatch_layout(work,opt):
+    for size in (4093,536870903,536870904):
+        for order in ("cmp", "scan", "compare_first", "scan_first"):
+            cache_sites(work,opt,size,order)
+
+
+def cache_sites(work,opt,size,order):
+    compare = f"""
+        if cmpbytes(a,1,a,0,1024)!=0 {{return 4;}}
+        if cmpbytes(a,{size-1024},a,0,1024)!=1 {{return 5;}}"""
+    scan = f"""
+        if findbyte(a,0,1024,1)!=1024 {{return 1;}}
+        if findbyte(a,{size-1024},1024,83)!={size-1} {{return 2;}}"""
+    calls = {"cmp":compare, "scan":scan, "compare_first":compare+scan, "scan_first":scan+compare}
+
+    source = f"""task {{
+      buf a[{size}];
+      proc main() {{
+        a[{size-1}]=83;
+        {calls[order]}
+        if a[{size-1}]!=83 {{return 3;}}
+        return 0;
+      }}
+    }}"""
+    exe = compile_task(work,"x86_64",source,opt)
+    execute([exe],[],b"")
+    blob = exe.read_bytes()
+    entry = int.from_bytes(blob[24:32],"little")
+    capacity = int.from_bytes(blob[entry-16:entry-12],"little")
+    require(capacity==min(536870912,size+9),("private byte",size,capacity))
+    load = b"\x4d\x8d\x8f"+(size+8).to_bytes(4,"little") if size+8<536870912 else b"\x45\x31\xc9"
+    if order!="cmp":
+        require(blob.count(load+b"\xe8")==2,("two scan sites",size))
+    compare_load = b"\x4d\x8d\x9f"+(size+8).to_bytes(4,"little") if size+8<536870912 else b"\x45\x31\xdb"
+    if order!="scan":
+        require(blob.count(compare_load+b"\xe8")==2,("two comparison sites",size))
+
+
+def checks(work,arch,runner):
+    images = []
+    for opt in (False,True):
+        if arch=="x86_64":
+            dispatch_layout(work,opt)
+        path = compile_task(work,arch,PROGRAM,opt)
+        execute([path],runner,EXPECTED)
+        images.append(path.read_bytes())
+        execute([compile_task(work,arch,FIELDS,opt)],runner,b"-5870")
+        for code in (
+            "task {words a[16];proc main(){number(1,sum64(a,0,8));return 0;}}",
+            "layout Item {tag:u8} task {buf a:Item[8];proc main(){number(1,wrap_sum64(a,0,8));return 0;}}"):
+            compile_task(work,arch,code,opt,b"E74")
+        for body in ("number(1,cmpbytes(a,17,b,0,0));","number(1,cmpbytes(a,1,b,9,8));",
+                     "number(1,wrap_sum64(a,0,15));","number(1,sum64(a,-1,8));",
+                     "try let n=sum64(a,0,7) else {return 0;} number(1,n);",
+                     "try let n=sum64(a,16,8) else {return 0;} number(1,n);",
+                     "store64(a,0,9223372036854775807u); store64(a,8,1u); number(1,sum64(a,0,16));"):
+            code = "task {buf a[16];buf b[16];proc main(){b[0]=0;if b[0]!=0 {return 9;}"+body+"return 0;}}"
+            execute([compile_task(work,arch,code,opt)],runner,None)
+        for error,body in (
+            (b"E78","let n=sum64(a,0,8);number(1,n);number(1,errno());"),
+            (b"E78","try sum64(a,0,16) else {return 1;}"),
+            (b"E78","try let n=wrap_sum64(a,0,8) else {return 1;} number(1,n);"),
+            (b"E78","try let n=sum64(a,0,8) else {number(1,1);} number(1,n);"),
+            (b"E10","number(1,sum64(a,0u,8));"),
+            (b"E10","number(1,sum64(a,true,8));"),
+            (b"E10","number(1,cmpbytes(a,0,a,1==2,8));"),
+            (b"E10","number(1,cmpbytes(a,0,a,0,8u));"),
+            (b"E12","number(1,wrap_sum64(a,0,8)+1);"),
+            (b"E12","number(1,sum64(a,0,8)+1u);"),
+            (b"E12","number(1,cmpbytes(a,0,a,0,8)+1u);"),
+            (b"E03","number(1,sum64(1,0,8));"),
+            (b"E03","number(1,cmpbytes(a,0,0,0,8));"),
+            (b"E96","borrow var w=a { w[0]=1; number(1,sum64(a,0,8)); }"),
+            (b"E96","borrow var w=a { w[0]=1; number(1,cmpbytes(w,0,a,0,8)); }")):
+            code = "task {buf a[16];proc main(){"+body+"return 0;}}"
+            compile_task(work,arch,code,opt,error)
+    protected(work,arch,runner,images)
+    print(arch,"slice types, errors, status, evaluation order and protected pages passed",flush=True)
+
+
+def examples(work, arch, runner):
+    source = ROOT/"examples/slice_bounds.kn"
+    laws = source.with_suffix(".laws.kn")
+    dest = work/"bounds"
+    options = ["--strict","--laws",laws,"--target",arch]
+    compiler = ROOT/"kern-cross"
+    subprocess.run([compiler,"build",source,*options,"-o",dest],timeout=20,check=True)
+    high = 2**63-1
+    for cap,pos,size in [(0,0,0),(8,0,8),(2,-1,3),(8,8,0),(7,8,0),(high,high,1),
+                         (high,high-4,4),(-1,0,0),(high,0,-high-1),(high,0,high)]:
+        out = subprocess.check_output([*runner,dest,str(cap),str(pos),str(size)],timeout=10)
+        want = pos+size if 0<=pos<=cap and 0<=size<=cap-pos else -1
+        require(out==f"{want}\n".encode(),(arch,pos,size,out))
+    for old,new,reason in (("n > cap - start","n >= cap - start",b"E34"),
+                           ("n < 0","n == -1",b"E33")):
+        bad = work/"bad.kn"
+        text = source.read_text()
+        require(text.count(old)==1,"changed mutation site")
+        bad.write_text(text.replace(old,new))
+        check = subprocess.run([compiler,"check",bad,*options],capture_output=True,timeout=15)
+        require(check.returncode>0 and reason in check.stderr,(arch,new,check.stderr))
+    task = (ROOT/"examples/sum64.kn").read_text()
+    overflow = b"".join((x%(1<<64)).to_bytes(8,"little") for x in (high,1,-1))
+    for opt in (False,True):
+        exe = compile_task(work,arch,task,opt)
+        for args,data,code,output,error in (
+            ([],b"",0,b"0\n",b""),([],bytes(65536),0,b"0\n",b""),
+            ([],b"!",2,b"",b"incomplete word\n"),([],bytes(65537),2,b"",b"too many words\n"),
+            ([],overflow,3,b"",b"signed sum overflow\n"),
+            (["wrap"],overflow,0,f"{high}\n".encode(),b""),
+            (["wrap"],bytes([255])*8,0,b"18446744073709551615\n",b""),
+            (["bad"],b"",2,b"",b"expected wrap\n")):
+            check = subprocess.run([*runner,exe,*args],input=data,capture_output=True,timeout=15)
+            require((check.returncode,check.stdout,check.stderr)==(code,output,error),
+                    (arch,args,len(data),check.returncode,check.stderr))
+    print(arch,"strict slice bounds, two rejected mutations and streaming sums passed",flush=True)
+
+
+def test_slices(work):
+    for arch,runner in TARGETS:
+        checks(work,arch,runner)
+        examples(work,arch,runner)
+
+
+if __name__=="__main__":
+    with tempfile.TemporaryDirectory(dir=ROOT/"build") as tmp:
+        test_slices(Path(tmp))

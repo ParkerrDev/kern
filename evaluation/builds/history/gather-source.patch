@@ -1,0 +1,173 @@
+--- a/native/task/arm.s
++++ b/native/task/arm.s
+@@ -835,0 +836 @@
++    mov w5,w4
+@@ -837,12 +837,0 @@
+-    // Without displacement all live keys are at home. Key zero
+-    // still needs the tag to distinguish an empty slot.
+-    ldr w7,[x0,#12]
+-    cbnz w7,7f
+-    cbz w2,7f
+-    ldr x3,[x6,x4,lsl #3]
+-    lsr x7,x3,#32
+-    cmp w3,w2
+-    mov x0,\miss
+-    csel x0,x7,x0,eq
+-    b 6f
+-7:  mov w5,w4
+@@ -882 +871 @@
+-    ldr w0,[x0,#8]
++    ldr x0,[x0,#8]
+@@ -911,8 +900,4 @@
+-    ldr w7,[x0,#8]
+-    add w7,w7,#1
+-    str w7,[x0,#8]
+-    cmp w4,w5
+-    b.eq 7f
+-    mov w7,#1
+-    str w7,[x0,#12]
+-7:  cbnz w2,6f
++    ldr x7,[x0,#8]
++    add x7,x7,#1
++    str x7,[x0,#8]
++    cbnz w2,6f
+@@ -954 +939 @@
+-    ldr w9,[x0,#8]
++    ldr x9,[x0,#8]
+@@ -963,6 +948,2 @@
+-    add w9,w9,#1
+-    cmp w4,w5
+-    b.eq 7f
+-    mov w3,#1
+-    stur w3,[x0,#-4]
+-7:  cmp w8,#0
++    add x9,x9,#1
++    cmp w8,#0
+@@ -986 +967 @@
+-    stur w9,[x0,#-8]
++    stur x9,[x0,#-8]
+--- a/native/task/runtime.s
++++ b/native/task/runtime.s
+@@ -734,5 +734 @@
+-# count (u32) and displacement flag (u32). The 512 MiB storage limit
+-# keeps the count below 2^26. Each row holds a u32 key and a u32 value.
+-# A successful insertion away from home sets the flag until reset.
+-# With no such insertion a nonzero query needs just one comparison.
+-# A zero query always takes the tagged path, even on an empty table.
++# entry count (u64). Each eight-byte row holds a u32 key and a u32 value.
+@@ -749,12 +745 @@
+-    cmp dword ptr [rdi+12],0
+-    jne 7f
+-    test edx,edx
+-    jz 7f
+-    mov rcx,[rdi+rax*8+16]
+-    mov r9,rcx
+-    shr r9,32
+-    mov rax,\miss
+-    cmp ecx,edx
+-    cmove rax,r9
+-    jmp 6f
+-7:  mov r8d,eax
++    mov r8d,eax
+@@ -797 +782 @@
+-    mov eax,[rdi+8]
++    mov rax,[rdi+8]
+@@ -829,5 +814,2 @@
+-    inc dword ptr [rdi+8]
+-    cmp eax,r8d
+-    je 7f
+-    mov dword ptr [rdi+12],1
+-7:  test edx,edx
++    inc qword ptr [rdi+8]
++    test edx,edx
+@@ -886,4 +868 @@
+-    cmp eax,r11d
+-    je 7f
+-    mov dword ptr [rdi-4],1
+-7:  test r8d,r8d
++    test r8d,r8d
+@@ -907 +886 @@
+-    mov [rdi-8],r9d
++    mov [rdi-8],r9
+--- a/src/task_word.s
++++ b/src/task_word.s
+@@ -213,3 +212,0 @@
+-    call t_opt_word_literal
+-    test eax,eax
+-    jnz .Lword_return
+@@ -420,75 +416,0 @@
+-
+-# Recognize the complete saved-left and literal-right sequence after
+-# type checking. The left operand still runs exactly once. Keep dynamic
+-# and invalid counts on the checked path, and retain the stack budget.
+-t_opt_word_literal:
+-    mov rdx,[code_end]
+-    sub rdx,r14
+-    cmp r12,T_BIT
+-    je .Lliteral_low
+-    cmp r12,T_SHR
+-    je 1f
+-    cmp r12,T_USHR
+-    jne .Lword_slow
+-1:  cmp rdx,8
+-    jne .Lword_slow
+-    cmp qword ptr [arm_target],0
+-    jne .Lliteral_arm
+-    cmp dword ptr [r14],0xc0c74850     # push rax and mov rax,imm32
+-    jne .Lword_slow
+-    mov eax,[r14+4]
+-    cmp eax,64
+-    jae .Lword_slow
+-    shl eax,24
+-    or eax,0xe8c148                   # shr rax,imm8
+-    cmp r13,UWORD
+-    je .Lliteral_write
+-    cmp r12,T_USHR
+-    je .Lliteral_write
+-    add eax,0x100000                  # sar rax,imm8
+-    jmp .Lliteral_write
+-.Lliteral_arm:
+-    cmp dword ptr [r14],0xf81f8f80
+-    jne .Lword_slow
+-    mov eax,[r14+4]
+-    mov edx,eax
+-    and edx,0xfffff81f
+-    cmp edx,0xd2800000                # movz x0,#0..63
+-    jne .Lword_slow
+-    and eax,0x7e0
+-    shl eax,11
+-    or eax,0xd340fc00                 # lsr x0,x0,#n
+-    cmp r13,UWORD
+-    je .Lliteral_write
+-    cmp r12,T_USHR
+-    je .Lliteral_write
+-    and eax,0xbfffffff                # asr x0,x0,#n
+-.Lliteral_write:
+-    mov [r14],eax
+-    lea rax,[r14+4]
+-    mov [code_end],rax
+-    jmp .Lword_fast
+-.Lliteral_low:
+-    cmp qword ptr [arm_target],0
+-    jne 1f
+-    cmp rdx,11
+-    jne .Lword_slow
+-    cmp dword ptr [r14],0xffb84850
+-    jne .Lword_slow
+-    mov eax,0xffffffff
+-    cmp [r14+3],rax
+-    jne .Lword_slow
+-    mov word ptr [r14],0xc089         # mov eax,eax
+-    lea rax,[r14+2]
+-    mov [code_end],rax
+-    jmp .Lword_fast
+-1:  cmp rdx,12
+-    jne .Lword_slow
+-    cmp dword ptr [r14],0xf81f8f80
+-    jne .Lword_slow
+-    cmp dword ptr [r14+4],0xd29fffe0
+-    jne .Lword_slow
+-    cmp dword ptr [r14+8],0xf2bfffe0
+-    jne .Lword_slow
+-    mov eax,0x2a0003e0                # mov w0,w0
+-    jmp .Lliteral_write

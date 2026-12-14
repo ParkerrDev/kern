@@ -14,13 +14,16 @@ import tempfile
 from listing_proofs import ROOT, CONTRACT, digest, need, run
 
 SOURCE = ROOT / "utilities/lfind.kn"
-SUBJECT = "6ef79d9b435d6228f483db607b9dedd21806ddc3af6eb2018673b946df259851"
+SUBJECT = "6cb4da6aac8e94cb39be005b2557780a49be68be7707ed368b44f70d1fb40ee3"
 LEAN = ROOT / "proofs/Traversal.lean"
 SECTIONS = {
     "LAW-013": ("0de5115a904b25e0b69fd32f160f8265ff364bf4d03259928086ba8f9df917e7",
-                ["unpack", "read_names", "children", "ancestor", "visit", "walk", "main"]),
+                ["suffix", "match_tail", "unpack", "read_names", "children", "ancestor",
+                 "release", "discard", "acquire", "prepare", "defer_entry", "visit", "walk",
+                 "deepen", "plan", "give", "assigned", "resume", "branch", "main"]),
     "LAW-014": ("36de700feee944172ce9baea8970bf68521c7ef0e092a53a4526d062b8ceb7fd",
-                ["arguments", "inspect", "visit", "children", "walk"]),
+                ["arguments", "inspect", "unpack", "acquire", "prepare", "defer_entry", "visit", "children",
+                 "walk", "give", "deepen", "assigned", "resume", "branch"]),
 }
 
 
@@ -45,15 +48,28 @@ def contract_sections(file):
     return result
 
 
-# A temporary copy admits two diagnostic invocations. All procedures
+# A temporary copy admits diagnostic invocations. All procedures
 # including the production main path remain present in their original order.
 PROBE = """
     if argc()>1 {
       let operation=arg(1,item);
       if is(item,operation,"@packet") {
         let amount=read(0,chunk,0,len(chunk));
-        if unpack(amount)!=0 { return 1; }
+        if unpack(amount,0)!=0 { return 1; }
         write(1,pending,0,top);
+        return 0;
+      }
+      if is(item,operation,"@tags") || is(item,operation,"@edge") || is(item,operation,"@none") {
+        let amount=read(0,chunk,0,len(chunk));
+        var enabled=1;
+        if is(item,operation,"@none") { enabled=0; }
+        if is(item,operation,"@edge") { live=len(kinds)-3; }
+        let origin=live;
+        if unpack(amount,enabled)!=0 { return 1; }
+        byte(1,live-origin);
+        var stop_at=live;
+        if stop_at>len(kinds) { stop_at=len(kinds); }
+        write(1,kinds,origin,stop_at-origin);
         return 0;
       }
       if is(item,operation,"@ancestor") {
@@ -197,7 +213,7 @@ def compile_images(work, arch, compiler):
     result = {}
     for name in ("lfind", "probe"):
         out = name+"."+arch
-        flags = ["build", name+".kn", "--io", "--no-solver", "--target", arch, "-o", out]
+        flags = ["build", name+".kn", "--io", "--workers", "--no-solver", "--target", arch, "-o", out]
         p = run(work, [compiler, *flags])
         need(not p.stdout and not p.stderr, p)
         data = (work/out).read_bytes()
@@ -207,11 +223,11 @@ def compile_images(work, arch, compiler):
     return result
 
 
-def dir_packet(names):
+def dir_packet(names, tags=None):
     raw = bytearray()
     for i, name in enumerate(names):
         width = ((20+len(name)+7)//8)*8
-        raw.extend(struct.pack("<QqHB", i+100, i+1, width, 8))
+        raw.extend(struct.pack("<QqHB", i+100, i+1, width, 8 if tags is None else tags[i]))
         raw.extend(name+b"\0"+b"\xee"*(width-20-len(name)))
     need(len(raw) <= 4096, "oversize diagnostic packet")
     return bytes(raw)
@@ -268,6 +284,19 @@ def run_controls(work, arch, prefix, images):
         lhs = f"response fixture ⟨{str(follow).lower()},{lo},{hi}⟩ {case['select']} [{nodes}]"
         bind(case["label"], lhs, f"({p.returncode},{list(p.stdout)})")
 
+    for label, scope, stars, suffix, expected in [
+        ("suffix-name", "-name", 1, b"f", [b"t/d/f"]),
+        ("suffix-path", "-path", 2, b"/d/f", [b"t/d/f"]),
+        ("suffix-raw", "-name", 2, b"\xff", [b"t/d/\xff"]),
+        ("suffix-empty", "-path", 3, b"", TREE),
+        ("suffix-bound", "-name", 1, b"d/f", []),
+    ]:
+        p = check_paths(label, ["-P", "t", scope, b"*"*stars + suffix], expected)
+        subject = "s.path" if scope == "-path" else "s.edge.name"
+        predicate = f"(fun s _ => matchTail {list(suffix)} {subject})"
+        lhs = f"response fixture ⟨false,0,{MAX}⟩ {predicate} [{edge(work,b'',b't')}]"
+        bind(label, lhs, f"({p.returncode},{list(p.stdout)})")
+
     end = b"deep" + b"/d"*257 + b"/leaf"
     check_paths("depth-258", ["deep", "-mindepth", "258"], [end])
     check_paths("depth-pruned", ["deep", "-maxdepth", "257", "-type", "f"], [])
@@ -285,6 +314,14 @@ def run_controls(work, arch, prefix, images):
     probe("slash-rejected", "@packet", dir_packet([b"a/b"]), b"", b"lfind: invalid directory name\n")
     probe("truncated", "@packet", bytes(19), b"", b"lfind: truncated directory record\n")
 
+    names = [b".", b"z", b"..", b"z", b"a", b"c", b"f", b"q"]
+    packet = dir_packet(names, [4,8,4,10,0,4,1,255])
+    tags = [8,10,0,4,1,255]
+    for mode, base, enabled in [("tags",0,True), ("edge",65533,True), ("none",0,False)]:
+        expected = bytes([len(tags), *(tags if enabled else [0]*len(tags))[:65536-base]])
+        out = probe(mode, "@"+mode, packet, expected)
+        bind(mode, f"([6] : Bytes) ++ cachedTags 65536 {base} {str(enabled).lower()} {tags}", list(out))
+
     k = (8, 3, 19)
     other = [(8, 3, 20), (8, 4, 19), (9, 3, 19)]
     for i, chain in enumerate([[], other, [k, *other], [*other, k], [other[0], k, other[2]], other*3]):
@@ -292,7 +329,29 @@ def run_controls(work, arch, prefix, images):
         out = probe(f"ancestor{i}", "@ancestor", data, b"1" if k in chain else b"0")
         bind(f"ancestor{i}", f"ancestor {triple(k)} [{','.join(map(triple, chain))}]",
              "true" if out == b"1" else "false")
-    need(len(runs) == 40 and len(equations) == 36, "incomplete public controls")
+    # Independently check every occurrence, including filtered roots and
+    # identical path displays from repeated root operands.
+    shards = work/"shards"
+    shards.mkdir()
+    try:
+        children = []
+        for i in range(19):
+            directory = shards/str(i)
+            directory.mkdir()
+            (directory/"file").touch()
+            (directory/"up").symlink_to("..")
+            children.extend([os.fsencode(f"shards/{i}"+suffix) for suffix in ("", "/file", "/up")])
+        for width in (1, 2, 7, 16):
+            label = f"partition{width}"
+            check_paths(label, [f"-j{width}", "shards", "shards", "-mindepth", "1"], children*2)
+            check_paths(label+"-root", [f"-j{width}", "shards", "shards", "-mindepth", "1",
+                                        "-maxdepth", "2"], children*2)
+            # Check the exact implementation cuts, including the last bound.
+            points = [19*i//width for i in range(width+1)]
+            bind(label, f"(List.range {width+1}).map (cut 19 {width})", str(points))
+    finally:
+        shutil.rmtree(shards)
+    need(len(runs) == 56 and len(equations) == 48, "incomplete public controls")
     return runs, equations
 
 
@@ -317,7 +376,7 @@ def kernel(work, lean, checker, data, bindings):
         (work/(name+".replay")).write_bytes(log)
         return used
 
-    checked = replay("Traversal", 47)
+    checked = replay("Traversal", 73)
     intro = ["import Traversal", "open Traversal", "set_option maxRecDepth 4096",
              "set_option maxHeartbeats 3000000"]
     checks = ["#check "+name for name in checked]
@@ -331,6 +390,9 @@ def kernel(work, lean, checker, data, bindings):
         "example : output graph logical files [a] = [[97,47,99,47,102]] := by decide",
         "example : output graph physical files [alias] = [[99,47,102]] := by decide",
         "example : ancestor d [sub] = true := by decide",
+        "example : cachedTags 3 2 true [8,10] = [8,10] := by decide",
+        "example : cachedTags 3 0 false [10] = [10] := by decide",
+        "example : matchTail [47,102] [102] = true := by decide",
     ]
     (work/"Rejected.lean").write_text("\n".join(intro+bad)+"\n")
     p = run(work, [lean, "-j1", "-t0", "Rejected.lean"], code=1)
@@ -373,7 +435,7 @@ def execute(work, contract):
         need(graph(tree) == data, "the observed directory table changed")
     proofs = kernel(proof, lean, checker, data, bindings)
     need(hashes == {str(p):digest(p.read_bytes()) for p in tools}, "tool changed")
-    dependencies = [SOURCE, LEAN, Path(__file__).resolve(), ROOT/"tests/listing_proofs.py",
+    dependencies = [SOURCE, LEAN, ROOT/"tests/frontier.py", Path(__file__).resolve(), ROOT/"tests/listing_proofs.py",
                     LEAN.with_suffix(".md"), ROOT/"Makefile", ROOT/"src/crc.inc", ROOT/"native/aarch64/ops.inc",
                     ROOT/"native/aarch64/templates.s", *sorted((ROOT/"src").glob("*.s")),
                     *sorted((ROOT/"native/task").glob("*.s"))]
@@ -410,4 +472,6 @@ def main():
 
 
 if __name__ == "__main__":
+    import frontier
+    frontier.run()
     main()

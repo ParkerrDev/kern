@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from evaluation.contract import ROOT, MANIFEST_SHA, catalog, require
+from evaluation.related import references, related
 
 OUTPUT = ROOT.parent / "docs/ledger.json"
 BLOCKS = {
@@ -33,6 +34,7 @@ REASONS = {
 
 def initial():
     groups = catalog()
+    guides = references(groups)
     require(json.loads((ROOT / "discovery.json").read_bytes())["smt_active"] == "1",
             "host evidence changed, review recorded blockers")
     rows = {}
@@ -47,14 +49,16 @@ def initial():
             name = row.get("title") or row.get("name") or row["requirement"]
             scope = row.get("milestone") or row.get("scope") or row.get("phase") or ""
             state = "NOT_RUN" if reason == "pending" else "BLOCKED"
-            item = dict(id=key, label=name, scope=scope, status=state, evidence=reason)
+            links = related(group, key, row)
+            require(links and set(links) <= guides.keys(), "missing related work for " + key)
+            item = dict(id=key, label=name, scope=scope, status=state, evidence=reason, related=links)
             if group == "cases":
-                item.update(core=row["core_performance_case"], fixture_digest=None)
+                item.update(core=row["core_performance_case"], fixture_digest=None, suite=row["suite_id"])
             if group == "comparators":
                 item.update(tracks={"idiomatic": state, "equal_assurance": state})
             output.append(item)
     return dict(version="0.1.0", manifest_sha256=MANIFEST_SHA, phase="M0", frozen=False,
-                scored_runs=0, reasons=BLOCKS, groups=rows)
+                scored_runs=0, reasons=BLOCKS, groups=rows, public_references=guides)
 
 
 def main():

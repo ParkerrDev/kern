@@ -1,0 +1,710 @@
+# Optional decision procedure for the compiler's order-only SMT fragment.
+# Read the original script monotonically, expanding first-order definitions
+# into typed straight-line code. On any mismatch, abandon the entire attempt.
+# No solver answers, query records, session state or script bytes are changed.
+str order_flag, "--order"
+.equ O_ARGS,8
+.equ O_LITS,24
+.equ O_CODES,2048
+.equ O_SIZE,48
+.equ O_FRAME,8+16*O_ARGS
+.bss
+.balign 8
+order_enabled: .quad 0
+o_stack: .quad 0
+o_query: .quad 0
+o_work: .quad 0
+o_parse: .quad 0
+o_scopes: .quad 0
+o_saved: .skip 16*8
+o_names: .quad 0
+o_intern: .skip 32*256
+o_global: .skip O_FRAME
+o_inputs: .skip 16*O_ARGS
+o_nlit: .quad 0
+o_literals: .skip 24*O_LITS
+o_domain: .skip 8*(3*O_LITS+3)
+o_choices: .skip 8*O_ARGS
+o_models: .quad 0
+o_witness: .quad 0
+o_arity: .quad 0
+o_code: .skip O_SIZE*O_CODES
+.data
+o_false: .quad 0,1
+o_true: .quad 1,1
+.text
+
+# r15 is the script cursor, r14 the instruction tail, r13 the recursion
+# budget and r12 the environment. Only run from fresh process state.
+order_check:
+    save
+    mov [o_stack],rsp
+    mov rax,[session_page]
+    or rax,[policy_path]
+    or rax,[show_assumptions]
+    or rax,[symbols_base]
+    or rax,[task_mode]
+    or rax,[has_raw]
+    jnz o_fallback
+    cmp qword ptr [nqueries],0
+    je o_fallback
+    cmp qword ptr [script_end],offset script+65536
+    ja o_fallback
+    mov qword ptr [o_work],4000000
+    mov qword ptr [o_parse],16384
+    mov r15d,offset script+(preamble_end-preamble-1)
+    mov r14d,offset o_code
+    mov r13d,64
+    mov r12d,offset o_global
+    mov rax,0x8000000000000000
+    call o_literal
+    mov rax,0x7fffffffffffffff
+    call o_literal
+    jmp o_command
+o_fallback:
+    mov rsp,[o_stack]
+    xor eax,eax
+    done
+
+# Exact prefixes only. The script is NUL-terminated by copy.
+o_take:
+    mov rdi,r15
+1:  mov al,[rsi]
+    test al,al
+    jz 2f
+    cmp al,[rdi]
+    jne 3f
+    inc rdi
+    inc rsi
+    jmp 1b
+2:  mov r15,rdi
+3:  ret
+.macro o_try name,to
+    mov esi,offset \name
+    call o_take
+    je \to
+.endm
+.macro o_need name
+    mov esi,offset \name
+    call o_take
+    jne o_fallback
+.endm
+
+# Intern complete names, with no truncated keys or hash collisions.
+# The third word holds a definition pointer. No recursive definitions.
+o_name:
+    mov r8,r15
+1:  movzx eax,byte ptr [r15]
+    cmp al,95
+    je 2f
+    lea ecx,[rax-48]
+    cmp ecx,9
+    jbe 2f
+    or al,32
+    sub al,97
+    cmp al,25
+    ja 3f
+2:  inc r15
+    jmp 1b
+3:  mov r9,r15
+    sub r9,r8
+    jz o_fallback
+    cmp r9,128
+    ja o_fallback
+    mov edx,offset o_intern
+    mov r10,[o_names]
+4:  test r10,r10
+    jz 6f
+    cmp [rdx+8],r9
+    jne 5f
+    mov rcx,r9
+    mov rdi,r8
+    mov rsi,[rdx]
+    repe cmpsb
+    je 7f
+5:  add rdx,32
+    dec r10
+    jmp 4b
+6:  cmp qword ptr [o_names],256
+    jae o_fallback
+    inc qword ptr [o_names]
+    mov [rdx],r8
+    mov [rdx+8],r9
+7:  mov rax,rdx
+    ret
+
+str o_int, " Int"
+str o_u_decl, "Uv_main ("
+str o_end_sig, ") Int"
+str o_end_pred, ") Bool"
+o_command:
+    cmp r15,[script_end]
+    je .Lo_end
+    ja o_fallback
+    o_try topush,.Lo_push
+    o_try topop,.Lo_pop
+    o_try declare_,.Lo_declare
+    o_try define_,.Lo_define
+    o_try declare_fn,.Lo_alternative
+    o_try assert_,.Lo_assert
+    o_try test_sat,.Lo_query
+    jmp o_fallback
+.Lo_end:
+    cmp qword ptr [o_scopes],0
+    jne o_fallback
+    mov rax,[o_query]
+    cmp rax,[nqueries]
+    jne o_fallback
+    mov eax,1
+    done
+.Lo_push:
+    mov rax,[o_scopes]
+    cmp eax,8
+    jae o_fallback
+    inc qword ptr [o_scopes]
+    shl eax,4
+    mov [o_saved+rax],r14
+    mov rcx,[r12]
+    mov [o_saved+rax+8],rcx
+    jmp o_command
+.Lo_pop:
+    sub qword ptr [o_scopes],1
+    jc o_fallback
+    mov rax,[o_scopes]
+    shl eax,4
+    mov r14,[o_saved+rax]
+    mov rcx,[o_saved+rax+8]
+    mov [r12],rcx
+    jmp o_command
+.Lo_declare:
+    cmp qword ptr [o_scopes],0
+    je o_fallback
+    call o_var_name
+    mov rcx,[r12]
+    cmp rcx,O_ARGS
+    jae o_fallback
+    inc qword ptr [r12]
+    shl ecx,4
+    mov [r12+rcx+8],rax
+    lea rdx,[o_inputs+rcx]
+    mov [r12+rcx+16],rdx
+    o_need o_int
+    o_need end1
+    jmp o_command
+.Lo_define:
+    cmp qword ptr [o_scopes],0
+    jne o_fallback
+    call o_name
+    cmp qword ptr [rax+16],0
+    jne o_fallback
+    mov [rax+16],r15
+    # The emitter writes one definition per line. Parse its signature
+    # and body at each use with the caller's actual arguments.
+1:  cmp r15,[script_end]
+    jae o_fallback
+    inc r15
+    cmp byte ptr [r15-1],10
+    jne 1b
+    jmp o_command
+.Lo_alternative:
+    cmp qword ptr [o_arity],0
+    jne o_fallback
+    cmp qword ptr [o_scopes],0
+    jne o_fallback
+    o_need o_u_decl
+1:  mov esi,offset o_int
+    call o_take
+    jne 2f
+    inc qword ptr [o_arity]
+    cmp qword ptr [o_arity],O_ARGS
+    ja o_fallback
+    jmp 1b
+2:  cmp qword ptr [o_arity],0
+    je o_fallback
+    o_need o_end_sig
+    o_need end1
+    jmp o_command
+.Lo_assert:
+    call o_term
+    cmp qword ptr [rax+8],1
+    jne o_fallback
+    mov rbx,rax
+    o_need end1
+    xor esi,esi
+    mov edi,offset o_assert
+    call o_emit
+    jmp o_command
+.Lo_query:
+    mov rax,[o_query]
+    cmp rax,[nqueries]
+    jae o_fallback
+    inc qword ptr [o_query]
+    imul rax,rax,40
+    cmp r15,[queries+rax+32]
+    jne o_fallback
+    mov rdi,[queries+rax+24]
+    cmp rdi,1
+    ja o_fallback
+    call o_check
+    jmp o_command
+
+o_var_name:
+    cmp word ptr [r15],0x5f76
+    jne o_fallback
+    jmp o_name
+
+# Literals are kept in insertion order. The first two entries are the
+# fixed endpoints used by fits. Re-rank all entries before each refutation.
+o_literal:
+    mov edx,offset o_literals
+    mov rcx,[o_nlit]
+1:  test rcx,rcx
+    jz 2f
+    cmp [rdx+16],rax
+    je 3f
+    add rdx,24
+    dec rcx
+    jmp 1b
+2:  cmp qword ptr [o_nlit],O_LITS
+    jae o_fallback
+    inc qword ptr [o_nlit]
+    mov [rdx+16],rax
+3:  mov rax,rdx
+    ret
+
+# Each instruction contains value, sort, evaluator and three slot pointers.
+# Only pointer fields used by the selected evaluator are read.
+o_emit:
+    cmp r14,offset o_code+O_CODES*O_SIZE
+    jae o_fallback
+    mov rax,r14
+    add r14,O_SIZE
+    mov [rax+8],rsi
+    mov [rax+16],rdi
+    mov [rax+24],rbx
+    mov [rax+32],rbp
+    mov [rax+40],rdx
+    ret
+
+# Binary operators have equal operand sorts. Sort 2 allows either sort.
+.macro o_binary name,token,operand,result=1
+    .pushsection .rodata
+.Ltok\name: .asciz "(\token "
+.Ldesc\name: .quad o_\name,\operand,\result
+    .popsection
+    mov ebx,offset .Ldesc\name
+    o_try .Ltok\name,.Lo_binary
+.endm
+str o_choice, "(Uv_main "
+str o_bound, ")) (ite (fits result) result 0))"
+o_term:
+    sub qword ptr [o_parse],1
+    jc o_fallback
+    dec r13
+    jz o_fallback
+    push rbx
+    push rbp
+    o_try s_true,.Lo_true
+    o_try s_false,.Lo_false
+    cmp byte ptr [r15],40
+    jne .Lo_atom
+    o_try s_ite,.Lo_select
+    o_try s_fits,.Lo_fits
+    o_try s_not,.Lo_not
+    o_try bind_result,.Lo_let
+    o_try s_neg,.Lo_negative
+    o_binary eq,=,2
+    o_binary ne,distinct,2
+    o_binary lt,<,0
+    o_binary le,<=,0
+    o_binary gt,>,0
+    o_binary ge,>=,0
+    o_binary min,k_min,0,0
+    o_binary max,k_max,0,0
+    o_binary and,and,1
+    o_binary or,or,1
+    o_binary implies,=>,1
+    inc r15
+    call o_apply
+    jmp .Lo_return
+.Lo_true:
+    mov eax,offset o_true
+    jmp .Lo_return
+.Lo_false:
+    mov eax,offset o_false
+    jmp .Lo_return
+.Lo_atom:
+    cmp byte ptr [r15],118
+    jne .Lo_positive
+    call o_var_name
+    mov rcx,[r12]
+1:  test rcx,rcx
+    jz o_fallback
+    dec rcx
+    mov edx,ecx
+    shl edx,4
+    cmp [r12+rdx+8],rax
+    jne 1b
+    mov rax,[r12+rdx+16]
+    jmp .Lo_return
+.Lo_positive:
+    xor ebx,ebx
+    jmp .Lo_number
+.Lo_negative:
+    mov ebx,1
+.Lo_number:
+    xor eax,eax
+    mov rbp,r15
+    mov r8d,10
+1:  movzx ecx,byte ptr [r15]
+    sub ecx,48
+    cmp ecx,9
+    ja 2f
+    mul r8
+    test rdx,rdx
+    jnz o_fallback
+    add rax,rcx
+    jc o_fallback
+    inc r15
+    jmp 1b
+2:  cmp r15,rbp
+    je o_fallback
+    test ebx,ebx
+    jz 3f
+    cmp byte ptr [r15],41
+    jne o_fallback
+    inc r15
+    neg rax
+    test rax,rax
+    jg o_fallback
+    jmp 4f
+3:  test rax,rax
+    js o_fallback
+4:  call o_literal
+    jmp .Lo_return
+.Lo_binary:
+    call o_term
+    mov rbp,rax
+    o_need space
+    call o_term
+    mov rcx,[rbp+8]
+    cmp rcx,[rax+8]
+    jne o_fallback
+    cmp qword ptr [rbx+8],2
+    je 1f
+    cmp [rbx+8],rcx
+    jne o_fallback
+1:  mov rdi,[rbx]
+    mov rsi,[rbx+16]
+    mov rbx,rbp
+    mov rbp,rax
+    jmp .Lo_close
+.Lo_select:
+    call o_term
+    cmp qword ptr [rax+8],1
+    jne o_fallback
+    mov rbx,rax
+    o_need space
+    call o_term
+    mov rbp,rax
+    o_need space
+    call o_term
+    mov rdx,rax
+    mov rsi,[rbp+8]
+    cmp rsi,[rdx+8]
+    jne o_fallback
+    mov edi,offset o_select
+    jmp .Lo_close
+.Lo_not:
+    call o_term
+    cmp qword ptr [rax+8],1
+    jne o_fallback
+    mov edi,offset o_not
+    jmp 1f
+.Lo_fits:
+    call o_term
+    cmp qword ptr [rax+8],0
+    jne o_fallback
+    mov edi,offset o_fits
+1:  mov rbx,rax
+    mov esi,1
+.Lo_close:
+    cmp byte ptr [r15],41
+    jne o_fallback
+    inc r15
+    call o_emit
+.Lo_return:
+    pop rbp
+    pop rbx
+    inc r13
+    ret
+
+# The only supported let is the exact wrapper from declare_alternative.
+# Witness interpretations always return i64, so this wrapper is identity.
+.Lo_let:
+    o_need o_choice
+    mov rbp,[o_arity]
+    test rbp,rbp
+    jz o_fallback
+    call o_term
+    mov rbx,rax
+1:  cmp qword ptr [rax+8],0
+    jne o_fallback
+    dec rbp
+    jz 2f
+    o_need space
+    call o_term
+    jmp 1b
+2:  o_need shut
+    o_need o_bound
+    mov edi,offset o_alternative
+    xor esi,esi
+    call o_emit
+    jmp .Lo_return
+
+# Parse arguments in the caller's scope. Inside a definition there are
+# only its formal names. Earlier definitions may be called recursively
+# through this parser, with independent depth, work and instruction caps.
+o_apply:
+    call o_name
+    mov rbx,[rax+16]
+    test rbx,rbx
+    jz o_fallback
+    push r12
+    sub rsp,O_FRAME
+    mov qword ptr [rsp],0
+    xor ebp,ebp
+1:  cmp byte ptr [r15],41
+    je 2f
+    cmp ebp,16*O_ARGS
+    jae o_fallback
+    o_need space
+    call o_term
+    cmp qword ptr [rax+8],0
+    jne o_fallback
+    mov [rsp+rbp+16],rax
+    inc qword ptr [rsp]
+    add ebp,16
+    jmp 1b
+2:  inc r15
+    mov r12,rsp
+    push r15
+    mov r15,rbx
+    o_need op_space
+    xor ebx,ebx
+3:  cmp ebx,ebp
+    je 4f
+    o_need sopen
+    call o_var_name
+    mov [r12+rbx+8],rax
+    o_need o_int
+    o_need shut
+    add ebx,16
+    jmp 3b
+4:  xor ebx,ebx
+    o_try o_end_sig,5f
+    o_need o_end_pred
+    inc ebx
+5:  o_need space
+    call o_term
+    cmp rbx,[rax+8]
+    jne o_fallback
+    mov rbx,rax
+    o_need end1
+    mov rax,rbx
+    pop r15
+    add rsp,O_FRAME
+    pop r12
+    ret
+
+# Refutations use a superset of integer orderings. For n free variables,
+# put n fresh positions in every gap, also before the minimum and after the
+# maximum. Every assignment embeds by ranking its distinct values per gap.
+# Equalities, comparisons, fits and branch selection commute with this map.
+# Extra positions between adjacent literals can only force solver fallback.
+o_check:
+    save
+    mov rbp,rdi
+    mov rbx,[o_global]
+    mov qword ptr [o_models],0
+    mov rax,r14
+    sub rax,offset o_code
+    xor edx,edx
+    mov ecx,O_SIZE
+    div rcx
+    lea r11,[rax+1]
+    test rbp,rbp
+    jnz .Lo_concrete
+    lea r8,[rbx+1]
+    mov r12,[o_nlit]
+    imul r12,r8
+    add r12,rbx
+    mov edi,offset o_literals
+    mov rcx,[o_nlit]
+1:  mov r9,[rdi+16]
+    mov rax,rbx
+    mov esi,offset o_literals
+    mov rdx,[o_nlit]
+2:  cmp r9,[rsi+16]
+    jle 3f
+    add rax,r8
+3:  add rsi,24
+    dec rdx
+    jnz 2b
+    mov [rdi],rax
+    add rdi,24
+    dec rcx
+    jnz 1b
+    jmp .Lo_reset
+
+# Existence requires an actual integer model. Try 0, 1, -1 and every
+# concrete literal plus its in-range neighbors. An incomplete search
+# never counts as a proof. Use one total function for all calls of Uv_main.
+.Lo_concrete:
+    mov qword ptr [o_domain],0
+    mov qword ptr [o_domain+8],1
+    mov qword ptr [o_domain+16],-1
+    mov r12d,3
+    mov edi,offset o_literals
+    mov rcx,[o_nlit]
+1:  mov rax,[rdi+16]
+    mov [rdi],rax
+    mov [o_domain+r12*8],rax
+    inc r12
+    mov rdx,rax
+    sub rdx,1
+    jo 2f
+    mov [o_domain+r12*8],rdx
+    inc r12
+2:  add rax,1
+    jo 3f
+    mov [o_domain+r12*8],rax
+    inc r12
+3:  add rdi,24
+    dec rcx
+    jnz 1b
+.Lo_reset:
+    xor ecx,ecx
+    test rbx,rbx
+    jz .Lo_trial
+1:  mov qword ptr [o_choices+rcx*8],0
+    mov eax,ecx
+    shl eax,4
+    mov qword ptr [o_inputs+rax],0
+    inc ecx
+    cmp rcx,rbx
+    jb 1b
+.Lo_trial:
+    sub [o_work],r11
+    jc o_fallback
+    mov r13d,offset o_code
+    jmp .Lo_eval
+.Lo_store:
+    mov [r13],rax
+.Lo_next:
+    add r13,O_SIZE
+.Lo_eval:
+    cmp r13,r14
+    je .Lo_model
+    mov rdi,[r13+24]
+    mov rsi,[r13+32]
+    mov rax,[rdi]
+    jmp [r13+16]
+o_assert:
+    test rax,rax
+    jnz .Lo_next
+    xor ecx,ecx
+.Lo_advance:
+    cmp rcx,rbx
+    je .Lo_exhausted
+    mov rdx,[o_choices+rcx*8]
+    inc rdx
+    xor eax,eax
+    cmp rdx,r12
+    cmove rdx,rax
+    mov [o_choices+rcx*8],rdx
+    mov rax,rdx
+    test rbp,rbp
+    jz 1f
+    mov rax,[o_domain+rdx*8]
+1:  mov edi,ecx
+    shl edi,4
+    mov [o_inputs+rdi],rax
+    test rdx,rdx
+    jnz .Lo_trial
+    inc ecx
+    jmp .Lo_advance
+.Lo_exhausted:
+    test rbp,rbp
+    jz .Lo_checked
+    cmp qword ptr [o_arity],0
+    je o_fallback
+    mov rax,[o_models]
+    cmp rax,r12
+    jae o_fallback
+    mov rax,[o_domain+rax*8]
+    mov [o_witness],rax
+    inc qword ptr [o_models]
+    jmp .Lo_reset
+.Lo_model:
+    test rbp,rbp
+    jz o_fallback
+.Lo_checked:
+    done
+
+o_alternative:
+    test rbp,rbp
+    jz o_fallback
+    # The first total interpretation swaps zero and one and maps all
+    # other inputs to zero. Subsequent interpretations are constant.
+    test rax,rax
+    sete al
+    movzx eax,al
+    cmp qword ptr [o_models],0
+    cmovne rax,[o_witness]
+    jmp .Lo_store
+o_select:
+    test rax,rax
+    cmovz rsi,[r13+40]
+    mov rax,[rsi]
+    jmp .Lo_store
+o_fits:
+    cmp rax,[o_literals]
+    setge cl
+    cmp rax,[o_literals+24]
+    setle al
+    and al,cl
+    movzx eax,al
+    jmp .Lo_store
+o_not:
+    xor eax,1
+    jmp .Lo_store
+o_implies:
+    xor eax,1
+o_or:
+    or rax,[rsi]
+    jmp .Lo_store
+o_and:
+    and rax,[rsi]
+    jmp .Lo_store
+o_min:
+    cmp rax,[rsi]
+    cmovg rax,[rsi]
+    jmp .Lo_store
+o_max:
+    cmp rax,[rsi]
+    cmovl rax,[rsi]
+    jmp .Lo_store
+.macro o_comparison op,cc
+o_\op:
+    cmp rax,[rsi]
+    set\cc al
+    movzx eax,al
+    jmp .Lo_store
+.endm
+o_comparison eq,e
+o_comparison ne,ne
+o_comparison lt,l
+o_comparison le,le
+o_comparison gt,g
+o_comparison ge,ge

@@ -49,6 +49,17 @@ class Editor(unittest.TestCase):
         self.assertEqual(self.query("examples/math.kn")[None, "square"]["type"], "int")
         self.assertEqual(self.query("examples/raw.kn", "--raw", warning=True)[None, "main"]["kind"], "raw fn")
 
+    def test_patterns(self):
+        for arch in ("x86_64", "aarch64"):
+            rows = self.query("examples/shipment.kn", "--strict", "--laws", "examples/shipment.laws.kn", arch=arch)
+            self.assertEqual(rows[None, "Phase"]["kind"], "enum")
+            self.assertEqual(rows[None, "Phase"]["count"], 4)
+            self.assertEqual(rows["Phase", "Sent"]["kind"], "variant")
+            for key in (("Phase", "Sent"), (None, "step"), ("step", "p")):
+                self.assertEqual(rows[key]["type"], "Phase")
+            for key in (("Event", "Pack"), ("main", "first"), ("step", "e"), ("terminal", "e")):
+                self.assertEqual(rows[key]["type"], "Event")
+
     def test_ghost_and_path(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / os.fsdecode(b'a\xff"\n.kn')
@@ -73,7 +84,7 @@ class Editor(unittest.TestCase):
     def test_tasks(self):
         for arch in ("x86_64", "aarch64"):
             for utility in ("lgrep", "lls", "lfind", "lfetch"):
-                flags = ["--io"] + (["--net"] if utility == "lfetch" else [])
+                flags = ["--io"] + ({"lfetch": ["--net"], "lfind": ["--workers"], "lgrep": ["--workers"]}.get(utility, []))
                 rows = self.query(f"utilities/{utility}.kn", *flags, arch=arch)
                 self.assertEqual(rows[None, "main"]["kind"], "proc")
                 if utility == "lfetch":

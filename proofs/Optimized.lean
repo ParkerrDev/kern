@@ -1,0 +1,53 @@
+import Init
+
+namespace Optimized
+
+/- An indexed read checks the capacity immediately after evaluating the index.
+   A byte cannot make a signed sum underflow. Above the signed maximum the
+   unsigned word still exceeds every valid capacity. -/
+theorem indexGuard (base byte cap : Int)
+    (lo : -(2^63) ≤ base) (hi : base < 2^63)
+    (small : 0 ≤ byte ∧ byte < 256) (limit : cap ≤ 2^29) :
+    ((base + byte) % 2^64 < cap) ↔
+    (-(2^63) ≤ base + byte ∧ base + byte < 2^63 ∧
+      0 ≤ base + byte ∧ base + byte < cap) := by
+  omega
+
+theorem immediate (n : Int) (lo : -128 ≤ n) (hi : n < 128) :
+    (BitVec.ofInt 8 n).toInt = n :=
+  BitVec.toInt_ofInt_eq_self (by decide) lo hi
+
+/- Negative displacements are in bytes. Each short instruction encodes a
+   signed word offset from its own address, including the lower endpoint. -/
+theorem branch19 (pc target delta : Int) (eq : target = pc + 4 * delta)
+    (back : target < pc) (near : pc - 1048576 ≤ target) :
+    pc + 4 * (BitVec.ofInt 19 delta).toInt = target := by
+  rw [BitVec.toInt_ofInt_eq_self (by decide) (by omega) (by omega), eq]
+
+theorem branch14 (pc target delta : Int) (eq : target = pc + 4 * delta)
+    (back : target < pc) (near : pc - 32768 ≤ target) :
+    pc + 4 * (BitVec.ofInt 14 delta).toInt = target := by
+  rw [BitVec.toInt_ofInt_eq_self (by decide) (by omega) (by omega), eq]
+
+theorem invert (skip : Bool) (next handler : Nat) :
+    (if skip then next else handler) = (if !skip then handler else next) := by
+  cases skip <;> rfl
+
+theorem double (x : BitVec 64) : x + x = x <<< 1 := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_add, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, Nat.mul_two]
+
+/- A memory operand can still need the old register while the expression
+   computes a new one. Early assignment is valid only for distinct slots. -/
+def put (s : Nat → BitVec 64) (i : Nat) (x : BitVec 64) :=
+  fun k => if k = i then x else s k
+
+theorem independent (s mem : Nat → BitVec 64) (src dst idx : Nat)
+    (op : BitVec 64 → BitVec 64 → BitVec 64) (distinct : idx ≠ dst) :
+    let tmp := put s dst (s src <<< 1)
+    put tmp dst (op (tmp dst) (mem (tmp idx).toNat)) =
+      put s dst (op (s src + s src) (mem (s idx).toNat)) := by
+  funext i
+  by_cases h : i = dst <;> simp [put, h, distinct, double]
+
+end Optimized

@@ -1,7 +1,7 @@
 .intel_syntax noprefix
 .include "src/crc.inc"
 
-.equ SOURCE_LIMIT, 1048576
+.equ SOURCE_LIMIT, 8388608
 .equ IMAGE_LIMIT, 16777216
 .equ ROW_LIMIT, 1048576
 .equ MAP_LIMIT, 56 + 16 * ROW_LIMIT

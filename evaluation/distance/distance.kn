@@ -1,0 +1,54 @@
+task {
+  buf x[1024];
+  buf y[1024];
+  words row[1025];
+
+  proc distance(m,n) {
+    if m==0 { return n; }
+    var j=0;
+    while j<=m {
+      row[j]=j;
+      j=j+1;
+    }
+    var i=0;
+    while i<n {
+      let ch=y[i];
+      var diagonal=i;
+      var left=i+1;
+      j=0;
+      while j<m {
+        let above=row[j+1];
+        if x[j]!=ch { diagonal=diagonal+1; }
+        if left<diagonal { diagonal=left+1; }
+        if above<diagonal { diagonal=above+1; }
+        left=diagonal;
+        row[j+1]=left;
+        diagonal=above;
+        j=j+1;
+      }
+      i=i+1;
+    }
+    return row[m];
+  }
+
+  proc pair(a,b) {
+    let m=arg(a,x);
+    let n=arg(b,y);
+    if m>n { return distance(arg(b,x),arg(a,y)); }
+    return distance(m,n);
+  }
+
+  proc main() {
+    var i=1;
+    while i<argc() {
+      var j=i+1;
+      while j<argc() {
+        number(1,pair(i,j));
+        byte(1,10);
+        j=j+1;
+      }
+      i=i+1;
+    }
+    return 0;
+  }
+}

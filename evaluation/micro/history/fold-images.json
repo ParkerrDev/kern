@@ -1,0 +1,80 @@
+{
+  "tools": {
+    "gcc": {
+      "version": "gcc (GCC) 16.2.1 20260810",
+      "sha256": "8aac907d6fbf40394b424b5fa4a2ad1aa291dac7d3a0315c5b415c1f5ace1287"
+    },
+    "clang": {
+      "version": "clang version 23.1.5",
+      "sha256": "ff89ab5fa1c49c203cd4eb4fd61acab7672fd34cd8d33762542c1e1218b4f298"
+    },
+    "rustc": {
+      "version": "rustc 1.99.0 (b940084d7 2026-09-28)",
+      "sha256": "dda7234360b7f578ca8b0ddcb80145646fa61a67c1720a5abc7051b35c9fcb71"
+    },
+    "cargo": {
+      "version": "cargo 1.99.0 (5f94df478 2026-08-27)",
+      "sha256": "dda7234360b7f578ca8b0ddcb80145646fa61a67c1720a5abc7051b35c9fcb71"
+    },
+    "kern-cross": {
+      "version": "assembly",
+      "sha256": "f8ee70b28c8640f4b1f692b5b92b8622776e75ba416309ff7f0946ac01924b5b"
+    }
+  },
+  "images": {
+    "process": {
+      "Kern": {
+        "bytes": 9344,
+        "sha256": "e7719d82672c1ae678bb006cf39494e4c746e9fd65d640929ae46486302e3488",
+        "source": "97b9aedcf3166c3825c2542989006488f276fb058d692c6065e608eb705efaf7"
+      },
+      "Previous": {
+        "bytes": 8816,
+        "sha256": "951283d17b28f8ce3de9f346eb7a7579dba7b8d892adeea010d4c36abf7ad88c",
+        "source": "013c091f0205e9f0aabe6007f5f5e09c7845a51855fddd32603535a33a37c4bb"
+      },
+      "Rust": {
+        "bytes": 516088,
+        "sha256": "6a1100d5767c357188aeb0c93b57f41c6a74c2cb1aa4d411e86ecf3941082ad7",
+        "source": "9e63a303b99e89b5f0825d14d6b872aa80a0f39db52a2481d6d15c5c1fc7c5ab"
+      },
+      "GCC": {
+        "bytes": 16664,
+        "sha256": "628d6bd73b8a0860a07d3cf7bcf10935a0bd49375aa33f0a2309136a14a05c22",
+        "source": "83a37432e0c81e3792c0419ea5004a0dccc30d0df0016d836bf0e9e75d1118cd"
+      },
+      "Clang": {
+        "bytes": 16680,
+        "sha256": "53f6e34ee1421571c4a222f27e0b4422fb9b5cbc8b155b3b91f428e576ddefdc",
+        "source": "83a37432e0c81e3792c0419ea5004a0dccc30d0df0016d836bf0e9e75d1118cd"
+      }
+    },
+    "prepared": {
+      "Kern": {
+        "bytes": 9718,
+        "sha256": "49ae66e341980c178015c456a8b6943ad0000e603a1937d2c19cfc4df82e720a",
+        "source": "f721c406a5b97c35e95f5323febb7789ca2f6c7b9673c6980b2b8c3fd6c0e9ab"
+      },
+      "Previous": {
+        "bytes": 9194,
+        "sha256": "a38439f2af9d6efcb21249e25ddabb3cfd4120929d22a684d6c1a635c270a4b3",
+        "source": "e773b2599070817dced7968068e629f9ac3d436ba6bb56588ecfa19469d0902a"
+      },
+      "Rust": {
+        "bytes": 527400,
+        "sha256": "1aa6a061aef88c7c79ce1ce6a15da32036dafbb1886126ac0759a166e2f5eeb3",
+        "source": "3d3a11a6d384fff56b4e27bf68b75b3dc17faec890bf373f3e6ade69656bd959"
+      },
+      "GCC": {
+        "bytes": 16712,
+        "sha256": "f954ec696c15742aec04db3ab64e181200e849c93a8020a6282b8e408f52c854",
+        "source": "a02360ec09a3c80071594d5c0b54c2468cb8ee1b9e238b54bae287e13fa6ec78"
+      },
+      "Clang": {
+        "bytes": 16736,
+        "sha256": "6646a93b2f33ea386f4c948cfcc9bfaf7750cf45c4d031e3400f473f7b5f3871",
+        "source": "a02360ec09a3c80071594d5c0b54c2468cb8ee1b9e238b54bae287e13fa6ec78"
+      }
+    }
+  }
+}

@@ -1,0 +1,236 @@
+import Init
+
+/- A model for findbyte over a checked slice. The result of a miss is
+   the exclusive end. Byte ordering is increasing within every vector. -/
+namespace ByteScan
+
+abbrev Byte := BitVec 8
+abbrev Register := BitVec 32
+
+def eqLane (needle x : Byte) : Byte := if x = needle then 255 else 0
+
+theorem absent (n x : Byte) : eqLane n x = 0#8 ↔ x ≠ n := by
+  by_cases h : x = n <;> simp [eqLane,h]
+
+theorem combined (n a b c d : Byte) :
+    ((eqLane n a ||| eqLane n b) ||| (eqLane n c ||| eqLane n d)) = 0#8 ↔
+    (a ≠ n ∧ b ≠ n) ∧ (c ≠ n ∧ d ≠ n) := by
+  simp only [BitVec.or_eq_zero_iff,absent]
+
+/- SHRN keeps the high nibble of the low byte and the low nibble of
+   the high byte. Each matching input therefore contributes four bits. -/
+theorem nibbles (n a b : Byte) :
+    BitVec.extractLsb' 4 8 (eqLane n b ++ eqLane n a) =
+    ((if a=n then 15 else 0) ||| (if b=n then 240 else 0)) := by
+  by_cases ha : a=n <;> by_cases hb : b=n <;>
+    simp only [eqLane,ha,hb,ite_true,ite_false] <;> decide
+
+def trailing (bits : Nat) (n : Byte) : List Byte → Nat
+  | [] => 0
+  | x::xs => if x=n then 0 else bits + trailing bits n xs
+
+theorem first_bit (bits : Nat) (n : Byte) (xs : List Byte) :
+    trailing bits n xs = bits * xs.idxOf n := by
+  induction xs with
+  | nil => simp [trailing]
+  | cons x xs ih =>
+    rw [trailing,List.idxOf_cons,ih]
+    by_cases h : x=n <;> simp [h,Nat.mul_add,Nat.add_comm]
+
+theorem arm_offset (n : Byte) (xs : List Byte) :
+    trailing 4 n xs / 4 = xs.idxOf n := by rw [first_bit]; omega
+
+theorem x86_offset (n : Byte) (xs : List Byte) :
+    trailing 1 n xs = xs.idxOf n := by rw [first_bit,Nat.one_mul]
+
+theorem filter (n : Byte) (a b c d : List Byte) :
+    n ∉ (a++b++c++d) ↔ (n ∉ a ∧ n ∉ b) ∧ (n ∉ c ∧ n ∉ d) := by
+  simp only [List.mem_append,not_or]
+  exact ⟨fun h => ⟨h.1.1,h.1.2,h.2⟩,fun h => ⟨⟨h.1,h.2.1⟩,h.2.2⟩⟩
+
+/- Complete groups may be skipped only on an empty mask. A hit
+   resolves the first lane in address order, even for multiple matches.
+   At a short tail or a phase boundary use a direct search. -/
+def grouped (n : Byte) (width : Nat) : Nat → List Byte → Nat
+  | 0,xs => xs.idxOf n
+  | fuel+1,xs =>
+    if width ≤ xs.length then
+      if n ∈ xs.take width then trailing 1 n (xs.take width)
+      else width + grouped n width fuel (xs.drop width)
+    else xs.idxOf n
+
+theorem ordered (n : Byte) (width fuel : Nat) (xs : List Byte) :
+    grouped n width fuel xs = xs.idxOf n := by
+  induction fuel generalizing xs with
+  | zero => rfl
+  | succ fuel ih =>
+    rw [grouped]
+    split
+    · rename_i enough
+      have h := List.idxOf_append (a:=n) (l₁:=xs.take width) (l₂:=xs.drop width)
+      rw [List.take_append_drop,List.length_take,Nat.min_eq_left enough] at h
+      rw [x86_offset,ih,h,Nat.add_comm width]
+    · rfl
+
+theorem bounds (base count width lane cap : Nat)
+    (range : base+count ≤ cap) (room : width ≤ count) (index : lane < width) :
+    base+lane < cap ∧ base+width+(count-width) = base+count := by omega
+
+theorem prefix_len (total : Nat) (long : 131072 ≤ total) :
+    1024+(total-1024) = total ∧ 128 ≤ total-1024 := by omega
+
+/- After 16+1024 bytes with no match, a round-down to 64-byte alignment
+   can scan a small part of the checked prefix again. -/
+def aligned (addr : Nat) := 1040 - (addr+1040)%64
+
+theorem alignment (addr : Nat) :
+    977 ≤ aligned addr ∧ aligned addr ≤ 1040 ∧ (addr + aligned addr)%64 = 0 := by
+  unfold aligned
+  omega
+
+theorem rewind (xs : List Byte) (n : Byte) (k : Nat) (room : 1040 ≤ xs.length)
+    (miss : n ∉ xs.take 1040) (early : k ≤ 1040) :
+    k + (xs.drop k).idxOf n = xs.idxOf n := by
+  have ok : n ∉ xs.take k := by
+    intro hit
+    apply miss
+    apply List.mem_of_mem_take (i:=k)
+    rwa [List.take_take,Nat.min_eq_left early]
+  have h := List.idxOf_append (a:=n) (l₁:=xs.take k) (l₂:=xs.drop k)
+  rw [List.take_append_drop,ite_eq_right ok,List.length_take,Nat.min_eq_left (by omega)] at h
+  omega
+
+theorem long_result (xs : List Byte) (n : Byte) (addr start fuel : Nat)
+    (room : 1040 ≤ xs.length) (miss : n ∉ xs.take 1040) :
+    start + aligned addr + grouped n 128 fuel (xs.drop (aligned addr)) = start + xs.idxOf n := by
+  rw [ordered,Nat.add_assoc,rewind xs n _ room miss (alignment addr).2.1]
+
+theorem result_range (xs : List Byte) (start width fuel : Nat) (n : Byte) :
+    let offset := start + grouped n width fuel xs
+    start ≤ offset ∧ offset ≤ start + xs.length ∧ (offset < start + xs.length ↔ n ∈ xs) := by
+  dsimp only
+  rw [ordered,Nat.add_lt_add_iff_left,List.idxOf_lt_length_iff]
+  exact ⟨Nat.le_add_right _ _,Nat.add_le_add_left List.idxOf_le_length _,Iff.rfl⟩
+
+def vectorState (maxLeaf : Nat) (features : Register) : Prop :=
+  7 ≤ maxLeaf ∧ features &&& 0x18000000 = 0x18000000
+
+def useWide (maxLeaf : Nat) (features state ext : Register) : Prop :=
+  vectorState maxLeaf features ∧ state &&& 6 = 6 ∧ ext &&& 32 ≠ 0
+
+theorem before_xgetbv (maxLeaf : Nat) (f : Register) (ok : vectorState maxLeaf f) :
+    7 ≤ maxLeaf ∧ f.getLsbD 27 = true ∧ f.getLsbD 28 = true := by
+  refine ⟨ok.1,?_,?_⟩
+  · have h := congrArg (fun x : Register => x.getLsbD 27) ok.2
+    simpa using h
+  · have h := congrArg (fun x : Register => x.getLsbD 28) ok.2
+    simpa using h
+
+theorem before_avx (maxLeaf : Nat) (f state ext : Register)
+    (ok : useWide maxLeaf f state ext) :
+    vectorState maxLeaf f ∧ state.getLsbD 1 = true ∧ state.getLsbD 2 = true ∧
+    ext.getLsbD 5 = true := by
+  refine ⟨ok.1,?_,?_,?_⟩
+  · have h := congrArg (fun x : Register => x.getLsbD 1) ok.2.1
+    simpa using h
+  · have h := congrArg (fun x : Register => x.getLsbD 2) ok.2.1
+    simpa using h
+  · apply Classical.byContradiction
+    intro fail
+    apply ok.2.2
+    apply BitVec.eq_of_getLsbD_eq
+    intro i hi
+    by_cases bit : i=5
+    · subst i
+      simpa using fail
+    · simp [show (32 : Register) = BitVec.twoPow 32 5 by decide,Ne.symm bit]
+
+/- The cached scanner processes a 64-byte prefix. The earlier 1040-byte
+   result above still applies to the archived scanner. -/
+def umax (a b : Byte) := if a.toNat < b.toNat then b else a
+
+theorem maximum (needle a b c d : Byte) :
+    umax (umax (eqLane needle a) (eqLane needle b))
+        (umax (eqLane needle c) (eqLane needle d)) =
+    ((eqLane needle a ||| eqLane needle b) ||| (eqLane needle c ||| eqLane needle d)) := by
+  by_cases ha : a=needle <;> by_cases hb : b=needle <;>
+    by_cases hc : c=needle <;> by_cases hd : d=needle <;>
+    simp only [eqLane,ha,hb,hc,hd,ite_true,ite_false] <;> decide
+
+theorem resolve (n : Byte) (a b c d : List Byte)
+    (na : a.length = 32) (nb : b.length = 32) (nc : c.length = 32) :
+    (a ++ (b ++ (c ++ d))).idxOf n =
+    (if n ∈ a then trailing 1 n a
+     else if n ∈ b then 32 + trailing 1 n b
+     else if n ∈ c then 64 + trailing 1 n c
+     else 96 + trailing 1 n d) := by
+  simp only [List.idxOf_append,x86_offset,na,nb,nc]
+  by_cases ha : n ∈ a <;> by_cases hb : n ∈ b <;> by_cases hc : n ∈ c <;>
+    simp only [ha,hb,hc,ite_true,ite_false] <;> omega
+
+def restart (addr : Nat) := 64 - (addr+64)%64
+
+theorem first_group (addr size : Nat) (long : 256 ≤ size) :
+    1 ≤ restart addr ∧ restart addr ≤ 64 ∧
+    (addr + restart addr)%64 = 0 ∧ restart addr + 128 ≤ size := by
+  unfold restart
+  omega
+
+theorem after_prefix (xs : List Byte) (n : Byte) (known start : Nat)
+    (room : known ≤ xs.length) (miss : n ∉ xs.take known) (earlier : start ≤ known) :
+    start + (xs.drop start).idxOf n = xs.idxOf n := by
+  have ok : n ∉ xs.take start := by
+    intro hit
+    apply miss
+    apply List.mem_of_mem_take (i:=start)
+    rwa [List.take_take,Nat.min_eq_left earlier]
+  have h := List.idxOf_append (a:=n) (l₁:=xs.take start) (l₂:=xs.drop start)
+  rw [List.take_append_drop,ite_eq_right ok,List.length_take,Nat.min_eq_left (by omega)] at h
+  omega
+
+theorem restart_result (xs : List Byte) (n : Byte) (addr fuel : Nat)
+    (room : 256 ≤ xs.length) (miss : n ∉ xs.take 64) :
+    restart addr + grouped n 128 fuel (xs.drop (restart addr)) = xs.idxOf n := by
+  rw [ordered]
+  exact after_prefix xs n 64 _ (by omega) miss (first_group _ _ room).2.1
+
+theorem double_group (cursor size : Nat) (large : 256 ≤ size)
+    (ok : cursor ≤ size - 128 - 128) :
+    cursor + 128 ≤ size - 128 ∧ cursor + 256 ≤ size ∧
+    (cursor + 256 > size - 128 - 128 → size - (cursor + 256) < 256) := by
+  omega
+
+/- The last unaligned group ends exactly at the limit. Its overlap is
+   a prefix previously checked in full, including both sides of a pair. -/
+theorem final_group (xs : List Byte) (n : Byte) (cursor : Nat)
+    (size : 256 ≤ xs.length) (few : xs.length-128 < cursor)
+    (left : cursor < xs.length) (miss : n ∉ xs.take cursor) :
+    let k := xs.length - 128
+    k < cursor ∧ k + 128 = xs.length ∧
+    k + trailing 1 n (xs.drop k) = xs.idxOf n := by
+  dsimp only
+  rw [x86_offset]
+  exact ⟨few,by omega,after_prefix xs n cursor _ (by omega) miss (by omega)⟩
+
+theorem private_byte (size index : Nat) (fits : size < 2^29) (user : index < size) :
+    index ≠ size ∧ size + 1 ≤ 2^29 := by omega
+
+/- A byte load sees either the initial zero or a complete published
+   feature decision. These rules assume stable OS and core capabilities. -/
+def validCache (wide : Prop) (b : Byte) := b = 0 ∨ b = 1 ∨ (b = 2 ∧ wide)
+
+theorem publish (wide : Prop) [Decidable wide] (b : Byte) (ok : validCache wide b) :
+    validCache wide (if b = 0 then (if wide then 2 else 1) else b) := by
+  by_cases cold : b = 0
+  · by_cases h : wide <;> simp [validCache,cold,h]
+  · rw [ite_eq_right cold]
+    exact ok
+
+theorem dispatch (leaf : Nat) (f state ext : Register) (b : Byte)
+    (ok : validCache (useWide leaf f state ext) b) (avx : b = 2) :
+    vectorState leaf f ∧ state.getLsbD 1 = true ∧ state.getLsbD 2 = true ∧
+    ext.getLsbD 5 = true := by
+  apply before_avx
+  simpa [validCache,avx] using ok
+
+end ByteScan

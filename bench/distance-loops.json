@@ -1,0 +1,6310 @@
+{
+  "scored": false,
+  "seed": 137927,
+  "warmup": 2,
+  "rounds": 30,
+  "cpu": 4,
+  "model": "Intel(R) Core(TM) i9-14900HX",
+  "system": "7.3.6-17-omarchy",
+  "launcher": "5c621d520ef68909598a10e3353a464c68675657dc025bb695bbae25f43cd72b",
+  "fixtures": {
+    "input.txt": {
+      "words": 88,
+      "pairs": 3828,
+      "total": 1454164,
+      "sha256": "41052e433aec67a35420b3d2ad6d68a84d7527f3c3cd8426cc7fed9cb14efbeb",
+      "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+    },
+    "levenshtein-words.txt": {
+      "words": 72,
+      "pairs": 2556,
+      "total": 554324,
+      "sha256": "d56994d755a1c7f7e89a6a35994c58b448ea664e822fb8c81b30d7a7a34967cb",
+      "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+    }
+  },
+  "images": {
+    "kern": {
+      "label": "Kern",
+      "version": "6c5d4af07b831566825a704049c849f5dc01d3d9d60046aed01a018c3872ff2b",
+      "command": [
+        "./kern",
+        "build",
+        "evaluation/distance/distance.kn",
+        "--io",
+        "-o",
+        "build/race/loops/kern"
+      ],
+      "path": "build/race/loops/kern",
+      "binary": "24d44516e2f46dd2ef1c8545eeafa3d199e1cf421735cc123946b4fa8ada78be",
+      "bytes": 2134,
+      "source": {
+        "evaluation/distance/distance.kn": "644a6493159cfac58aa417769416715592210c23eb7500772ed32fb2ced1fb82"
+      }
+    },
+    "frame": {
+      "label": "Kern (frame)",
+      "version": "eb87fe641b882e0034b389a82ac8a251da5b5fec33ef3527c1cf72df25f2ee88",
+      "command": [
+        "build/kern-frame",
+        "build",
+        "evaluation/distance/distance.kn",
+        "--io",
+        "-o",
+        "build/race/loops/frame"
+      ],
+      "path": "build/race/loops/frame",
+      "binary": "327648002c9e66eb2637b5282040964b95f1b4c9d740dfde78e2c4f12d7e132e",
+      "bytes": 2266,
+      "source": {
+        "evaluation/distance/distance.kn": "644a6493159cfac58aa417769416715592210c23eb7500772ed32fb2ced1fb82"
+      }
+    },
+    "c": {
+      "label": "C",
+      "version": "clang version 23.1.5",
+      "command": [
+        "clang",
+        "-O3",
+        "-s",
+        "evaluation/distance/distance.c",
+        "-o",
+        "build/race/loops/c"
+      ],
+      "path": "build/race/loops/c",
+      "binary": "8a18b59267748cfcc690373e6713c7f2e8699c2234d83273632c073df2b7ed21",
+      "bytes": 14504,
+      "source": {
+        "evaluation/distance/distance.c": "c350ba46f84ffbb0651ce8e73e8aaa5de8e9a5d7b69dd3041a382402e8191491",
+        "evaluation/distance/row.h": "22f6664daef41efd992d417f24b10229fcbf3bd2d12987164e509a377bc30cd9",
+        "evaluation/distance/pairs.h": "c20c8e5903153db18081efff68be8d7b90460e42814921dc1d2aa88da8a9f51c"
+      }
+    },
+    "objc": {
+      "label": "ObjC",
+      "version": "clang version 23.1.5",
+      "command": [
+        "clang",
+        "-O3",
+        "-s",
+        "evaluation/distance/distance.m",
+        "-lobjc",
+        "-o",
+        "build/race/loops/objc"
+      ],
+      "path": "build/race/loops/objc",
+      "binary": "5b09da3fb576e151e18f34ede5913b8d3da7d5dc944b13ca503f580286a6efe2",
+      "bytes": 15096,
+      "source": {
+        "evaluation/distance/distance.m": "3e6035bc83aab139e36c38182c28bea67aec959951347e0de1768e83c6152f7d",
+        "evaluation/distance/row.h": "22f6664daef41efd992d417f24b10229fcbf3bd2d12987164e509a377bc30cd9",
+        "evaluation/distance/pairs.h": "c20c8e5903153db18081efff68be8d7b90460e42814921dc1d2aa88da8a9f51c"
+      }
+    },
+    "asm": {
+      "label": "ASM x86-64",
+      "version": "clang version 23.1.5",
+      "command": [
+        "clang",
+        "-O3",
+        "-s",
+        "evaluation/distance/driver.c",
+        "evaluation/distance/distance.s",
+        "-o",
+        "build/race/loops/asm"
+      ],
+      "path": "build/race/loops/asm",
+      "binary": "fc6c1b46554b6161d6e3b8bfb57430c6d1074081ea248fdb94c9ec8f5f02dd7c",
+      "bytes": 14496,
+      "source": {
+        "evaluation/distance/driver.c": "a91d56e1ea8db7533b4594659cf886a86cfa6b2ec537f7b4ff406e938826244f",
+        "evaluation/distance/pairs.h": "c20c8e5903153db18081efff68be8d7b90460e42814921dc1d2aa88da8a9f51c",
+        "evaluation/distance/distance.s": "9fe4f0f1fec241ef9458084ed93fd78213d41bb17639dc03d7b77ad3fcd606d7"
+      }
+    },
+    "rust": {
+      "label": "Rust",
+      "version": "rustc 1.99.0 (b940084d7 2026-09-28)",
+      "command": [
+        "/home/aphunt/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc",
+        "-O",
+        "--edition=2024",
+        "-Cstrip=symbols",
+        "--extern",
+        "anyhow=bench/rust/target/release/deps/libanyhow-686742d1c8b7bb63.rlib",
+        "bench/rust/src/bin/distance.rs",
+        "-o",
+        "build/race/loops/rust"
+      ],
+      "path": "build/race/loops/rust",
+      "binary": "38c68ffe5818e0ce7af1ecc2b8c4060bba7730a176dfa6e0f877d3670d78c11c",
+      "bytes": 371872,
+      "source": {
+        "bench/rust/src/bin/distance.rs": "5e3ba55e91245fb807a5b7926a92cff99f86aa657ecd22f24164d644ca799347"
+      }
+    },
+    "swift": {
+      "label": "Swift",
+      "version": "Swift version 6.4.3 (swift-6.4.3-RELEASE)",
+      "command": [
+        "swiftc",
+        "-O",
+        "evaluation/distance/distance.swift",
+        "-Xlinker",
+        "-s",
+        "-o",
+        "build/race/loops/swift"
+      ],
+      "path": "build/race/loops/swift",
+      "binary": "4b5d96c8cca71ef718c7a788ae635a8b1b2ab9263e3ac31601adbe761d7ed825",
+      "bytes": 16408,
+      "source": {
+        "evaluation/distance/distance.swift": "aa6aa52ceeec34708a1ed1f3d36e5a9576190c38f95002b30677df745eb20c0f"
+      }
+    },
+    "go": {
+      "label": "Go",
+      "version": "go version go1.26.11 linux/amd64",
+      "command": [
+        "go",
+        "build",
+        "-ldflags=-s -w",
+        "-o",
+        "build/race/loops/go",
+        "evaluation/distance/distance.go"
+      ],
+      "path": "build/race/loops/go",
+      "binary": "a5da740a8c0406517a1b9b983a0633768d8347e9d3e0443799d1b1ec2889c981",
+      "bytes": 1597602,
+      "source": {
+        "evaluation/distance/distance.go": "061c24235ca812218b032e3b0c04aa4fb2e9039eefb7af13ceeacd046315a20d"
+      }
+    },
+    "zig": {
+      "label": "Zig",
+      "version": "0.17.1",
+      "command": [
+        ".venv/lib/python3.14/site-packages/ziglang/zig",
+        "build-exe",
+        "evaluation/distance/distance.zig",
+        "-lc",
+        "-OReleaseFast",
+        "-fstrip",
+        "-femit-bin=build/race/loops/zig"
+      ],
+      "path": "build/race/loops/zig",
+      "binary": "acdfc64915c597464eaa11734031a7817ff1a38b94e624749e9e35d358632a12",
+      "bytes": 7112,
+      "source": {
+        "evaluation/distance/distance.zig": "fbdaf209c313dce8c815399a0700eb87201dc7059ddb6bd63843551c9ab4b26a"
+      }
+    },
+    "bunexe": {
+      "label": "Bun Compiled",
+      "version": "1.4.5",
+      "command": [
+        "bun",
+        "build",
+        "evaluation/distance/distance.js",
+        "--compile",
+        "--outfile",
+        "build/race/loops/bunexe"
+      ],
+      "path": "build/race/loops/bunexe",
+      "binary": "369544c4dca703f4f3dfcd63030f7fc40da76dbe2ba05cf9c5032ab5507217a7",
+      "bytes": 109209776,
+      "source": {
+        "evaluation/distance/distance.js": "c341cff280dcd04f139b2ec13488ee35146ac14beca3535b8b42c796244145cd"
+      }
+    },
+    "clever": {
+      "label": "CleverLang",
+      "version": "clever 0.2.3 (build cleverlang a48eafac, cleverc 8c7dc9a, 2026-12-07, std sha256:bdfa5f3e8dda90aaf7f13e9cc8389dcbdacb8363f1dd11c4f6ea02c66c6e730a)",
+      "command": [
+        "clever",
+        "c",
+        "build/race/race.clvr",
+        "--exe",
+        "-o",
+        "build/race/loops/clever"
+      ],
+      "path": "build/race/loops/clever",
+      "binary": "d7af1520e2a3c2166d725d2af3a40454aca47645f5edb3fefd9fa6152b874dc8",
+      "bytes": 115400,
+      "source": {
+        "build/race/race.clvr": "1a95275146dce03ebfcc6112a6374f297ad7894bc22417ac5839e7c38677b78e"
+      }
+    },
+    "mk": {
+      "label": "Mk SIMD",
+      "version": "mk 0.12.0 commit 2f507e0122b4",
+      "command": [
+        "mk",
+        "build",
+        "--release",
+        "-o",
+        "build/race/loops/mk",
+        "build/race/mk.mk"
+      ],
+      "path": "build/race/loops/mk",
+      "binary": "1873406fd381a731511554662afbbe876f298fd0f9bf65ac35e95a7e2ce03a6f",
+      "bytes": 76216,
+      "source": {
+        "build/race/mk.mk": "e98bb969f71d087156849cf910f9a54f31309e0b4974ce39630d46368e27a638"
+      }
+    },
+    "scalar": {
+      "label": "Mk scalar",
+      "version": "mk 0.12.0 commit 2f507e0122b4",
+      "command": [
+        "mk",
+        "build",
+        "--release",
+        "-o",
+        "build/race/loops/scalar",
+        "build/race/scalar.mk"
+      ],
+      "path": "build/race/loops/scalar",
+      "binary": "2028554ff4b682a05a7438304aef2c62cf211064342fe0fdfe361c9ac2aeb192",
+      "bytes": 72104,
+      "source": {
+        "build/race/scalar.mk": "9448a99b8847d67969daf505f2e8795c4138c88526811481bef880f9acb61cc2"
+      }
+    }
+  },
+  "blocks": [
+    {
+      "block": -2,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "zig": {
+          "ms": 52.400129,
+          "cpu": 51.992,
+          "rss": 2056,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "scalar": {
+          "ms": 30.494368,
+          "cpu": 30.28,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "frame": {
+          "ms": 147.976486,
+          "cpu": 138.537,
+          "rss": 552,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rust": {
+          "ms": 50.638097,
+          "cpu": 45.867,
+          "rss": 2128,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "go": {
+          "ms": 49.288351,
+          "cpu": 44.455,
+          "rss": 2032,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "objc": {
+          "ms": 38.535651,
+          "cpu": 38.247,
+          "rss": 2136,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "mk": {
+          "ms": 8.454726,
+          "cpu": 8.316,
+          "rss": 756,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "clever": {
+          "ms": 7.617205,
+          "cpu": 7.493,
+          "rss": 1832,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "swift": {
+          "ms": 85.428816,
+          "cpu": 84.941,
+          "rss": 9884,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "asm": {
+          "ms": 56.920565,
+          "cpu": 56.622,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 101.113739,
+          "cpu": 91.756,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "c": {
+          "ms": 37.78886,
+          "cpu": 37.55,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "bunexe": {
+          "ms": 58.242403,
+          "cpu": 57.851,
+          "rss": 48628,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": -2,
+      "file": "input.txt",
+      "trials": {
+        "bunexe": {
+          "ms": 256.604899,
+          "cpu": 255.502,
+          "rss": 49088,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "frame": {
+          "ms": 772.538907,
+          "cpu": 753.542,
+          "rss": 764,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "asm": {
+          "ms": 306.257572,
+          "cpu": 305.227,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "swift": {
+          "ms": 420.511666,
+          "cpu": 418.877,
+          "rss": 9900,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "go": {
+          "ms": 223.025276,
+          "cpu": 214.333,
+          "rss": 2032,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rust": {
+          "ms": 239.694485,
+          "cpu": 231.336,
+          "rss": 2092,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 465.98214,
+          "cpu": 449.25,
+          "rss": 764,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "objc": {
+          "ms": 201.004713,
+          "cpu": 200.263,
+          "rss": 2056,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "c": {
+          "ms": 198.574449,
+          "cpu": 197.834,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "mk": {
+          "ms": 37.112544,
+          "cpu": 36.894,
+          "rss": 764,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "clever": {
+          "ms": 31.869423,
+          "cpu": 31.634,
+          "rss": 1832,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "zig": {
+          "ms": 285.831455,
+          "cpu": 284.824,
+          "rss": 2056,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "scalar": {
+          "ms": 154.258162,
+          "cpu": 153.703,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": -1,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "bunexe": {
+          "ms": 56.635502,
+          "cpu": 56.26,
+          "rss": 48648,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 99.674064,
+          "cpu": 90.96,
+          "rss": 548,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "asm": {
+          "ms": 57.0324,
+          "cpu": 56.74,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "zig": {
+          "ms": 46.717027,
+          "cpu": 46.404,
+          "rss": 2056,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "clever": {
+          "ms": 8.085621,
+          "cpu": 7.965,
+          "rss": 1832,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "scalar": {
+          "ms": 30.521765,
+          "cpu": 30.276,
+          "rss": 764,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "swift": {
+          "ms": 87.111577,
+          "cpu": 86.602,
+          "rss": 10012,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "c": {
+          "ms": 45.638936,
+          "cpu": 45.302,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rust": {
+          "ms": 60.642878,
+          "cpu": 54.772,
+          "rss": 2108,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "mk": {
+          "ms": 10.068779,
+          "cpu": 9.905,
+          "rss": 756,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "objc": {
+          "ms": 45.039434,
+          "cpu": 44.719,
+          "rss": 2160,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "go": {
+          "ms": 51.651781,
+          "cpu": 46.02,
+          "rss": 2032,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "frame": {
+          "ms": 152.034943,
+          "cpu": 141.839,
+          "rss": 760,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": -1,
+      "file": "input.txt",
+      "trials": {
+        "zig": {
+          "ms": 280.564865,
+          "cpu": 279.498,
+          "rss": 2056,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "go": {
+          "ms": 235.496093,
+          "cpu": 226.156,
+          "rss": 2032,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "mk": {
+          "ms": 47.796289,
+          "cpu": 47.349,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "bunexe": {
+          "ms": 259.72044,
+          "cpu": 258.742,
+          "rss": 49096,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "frame": {
+          "ms": 768.19249,
+          "cpu": 750.03,
+          "rss": 756,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "swift": {
+          "ms": 400.184644,
+          "cpu": 398.753,
+          "rss": 9932,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "asm": {
+          "ms": 300.538596,
+          "cpu": 299.609,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "clever": {
+          "ms": 32.409346,
+          "cpu": 32.171,
+          "rss": 1832,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "objc": {
+          "ms": 203.282838,
+          "cpu": 202.518,
+          "rss": 2132,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "scalar": {
+          "ms": 155.309393,
+          "cpu": 154.727,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "c": {
+          "ms": 193.943283,
+          "cpu": 193.254,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 463.058796,
+          "cpu": 446.619,
+          "rss": 548,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rust": {
+          "ms": 237.993058,
+          "cpu": 229.584,
+          "rss": 2152,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 0,
+      "file": "input.txt",
+      "trials": {
+        "c": {
+          "ms": 194.91308,
+          "cpu": 194.202,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "mk": {
+          "ms": 37.344684,
+          "cpu": 37.056,
+          "rss": 760,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "swift": {
+          "ms": 409.369327,
+          "cpu": 407.833,
+          "rss": 9952,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "zig": {
+          "ms": 278.70058,
+          "cpu": 277.665,
+          "rss": 2056,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "clever": {
+          "ms": 31.834883,
+          "cpu": 31.6,
+          "rss": 1832,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "objc": {
+          "ms": 201.242666,
+          "cpu": 200.588,
+          "rss": 2164,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "bunexe": {
+          "ms": 251.738416,
+          "cpu": 250.927,
+          "rss": 49108,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "scalar": {
+          "ms": 151.55967,
+          "cpu": 151.05,
+          "rss": 556,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rust": {
+          "ms": 242.619024,
+          "cpu": 234.224,
+          "rss": 2296,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "go": {
+          "ms": 223.530813,
+          "cpu": 214.857,
+          "rss": 2032,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "asm": {
+          "ms": 306.505008,
+          "cpu": 305.468,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "frame": {
+          "ms": 768.734637,
+          "cpu": 750.364,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 462.097039,
+          "cpu": 445.677,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 0,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "clever": {
+          "ms": 8.072318,
+          "cpu": 7.935,
+          "rss": 1832,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "mk": {
+          "ms": 8.200036,
+          "cpu": 8.081,
+          "rss": 548,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "scalar": {
+          "ms": 30.794146,
+          "cpu": 30.535,
+          "rss": 544,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "frame": {
+          "ms": 145.209574,
+          "cpu": 135.871,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 109.470007,
+          "cpu": 98.822,
+          "rss": 764,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "c": {
+          "ms": 38.390582,
+          "cpu": 38.105,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "zig": {
+          "ms": 47.859435,
+          "cpu": 47.581,
+          "rss": 1992,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "go": {
+          "ms": 48.454216,
+          "cpu": 43.851,
+          "rss": 2032,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "swift": {
+          "ms": 84.926009,
+          "cpu": 84.455,
+          "rss": 9836,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "asm": {
+          "ms": 56.653549,
+          "cpu": 56.305,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rust": {
+          "ms": 50.1904,
+          "cpu": 45.565,
+          "rss": 2092,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "objc": {
+          "ms": 38.131493,
+          "cpu": 37.824,
+          "rss": 2056,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "bunexe": {
+          "ms": 57.584743,
+          "cpu": 57.198,
+          "rss": 48596,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 1,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "c": {
+          "ms": 36.998918,
+          "cpu": 36.764,
+          "rss": 1812,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "mk": {
+          "ms": 8.155799,
+          "cpu": 8.038,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "asm": {
+          "ms": 56.667787,
+          "cpu": 56.37,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "swift": {
+          "ms": 85.554621,
+          "cpu": 85.052,
+          "rss": 9860,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "clever": {
+          "ms": 8.046289,
+          "cpu": 7.918,
+          "rss": 1832,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "zig": {
+          "ms": 57.503354,
+          "cpu": 57.044,
+          "rss": 2056,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rust": {
+          "ms": 49.713136,
+          "cpu": 45.41,
+          "rss": 2072,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 103.536062,
+          "cpu": 94.554,
+          "rss": 552,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "go": {
+          "ms": 49.607062,
+          "cpu": 44.911,
+          "rss": 2032,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "scalar": {
+          "ms": 30.78204,
+          "cpu": 30.538,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "objc": {
+          "ms": 37.861773,
+          "cpu": 37.631,
+          "rss": 2112,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "bunexe": {
+          "ms": 58.842284,
+          "cpu": 58.291,
+          "rss": 48336,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "frame": {
+          "ms": 150.68531,
+          "cpu": 140.493,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 1,
+      "file": "input.txt",
+      "trials": {
+        "frame": {
+          "ms": 773.734021,
+          "cpu": 754.633,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "objc": {
+          "ms": 202.465739,
+          "cpu": 201.737,
+          "rss": 2052,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "clever": {
+          "ms": 32.134901,
+          "cpu": 31.868,
+          "rss": 1832,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rust": {
+          "ms": 239.565897,
+          "cpu": 231.222,
+          "rss": 2116,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 462.441209,
+          "cpu": 446.534,
+          "rss": 548,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "swift": {
+          "ms": 405.470594,
+          "cpu": 403.987,
+          "rss": 9780,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "go": {
+          "ms": 220.624029,
+          "cpu": 212.05,
+          "rss": 2032,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "c": {
+          "ms": 195.903354,
+          "cpu": 195.205,
+          "rss": 1752,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "bunexe": {
+          "ms": 260.536469,
+          "cpu": 259.398,
+          "rss": 49112,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "mk": {
+          "ms": 37.731445,
+          "cpu": 37.471,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "asm": {
+          "ms": 305.645289,
+          "cpu": 304.626,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "zig": {
+          "ms": 281.640867,
+          "cpu": 280.546,
+          "rss": 2120,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "scalar": {
+          "ms": 152.074045,
+          "cpu": 151.474,
+          "rss": 760,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 2,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "objc": {
+          "ms": 37.339911,
+          "cpu": 37.109,
+          "rss": 2120,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "zig": {
+          "ms": 46.458034,
+          "cpu": 46.179,
+          "rss": 2120,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "bunexe": {
+          "ms": 59.690094,
+          "cpu": 59.278,
+          "rss": 48784,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "asm": {
+          "ms": 55.920302,
+          "cpu": 55.624,
+          "rss": 1748,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "clever": {
+          "ms": 7.634085,
+          "cpu": 7.506,
+          "rss": 1832,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "scalar": {
+          "ms": 30.597129,
+          "cpu": 30.354,
+          "rss": 552,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "frame": {
+          "ms": 146.087199,
+          "cpu": 136.912,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "go": {
+          "ms": 48.327177,
+          "cpu": 43.657,
+          "rss": 2032,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rust": {
+          "ms": 49.975279,
+          "cpu": 45.41,
+          "rss": 2344,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "c": {
+          "ms": 36.857118,
+          "cpu": 36.605,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 99.235875,
+          "cpu": 90.21,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "mk": {
+          "ms": 8.495625,
+          "cpu": 8.371,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "swift": {
+          "ms": 86.602676,
+          "cpu": 86.116,
+          "rss": 9920,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 2,
+      "file": "input.txt",
+      "trials": {
+        "mk": {
+          "ms": 37.821841,
+          "cpu": 37.545,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "clever": {
+          "ms": 32.0258,
+          "cpu": 31.761,
+          "rss": 1768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "go": {
+          "ms": 231.230836,
+          "cpu": 222.38,
+          "rss": 2032,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "objc": {
+          "ms": 200.904169,
+          "cpu": 200.208,
+          "rss": 2104,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "swift": {
+          "ms": 407.495304,
+          "cpu": 406.175,
+          "rss": 9904,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "scalar": {
+          "ms": 157.379005,
+          "cpu": 156.83,
+          "rss": 760,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "frame": {
+          "ms": 761.366153,
+          "cpu": 743.915,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "zig": {
+          "ms": 279.217699,
+          "cpu": 278.235,
+          "rss": 2120,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "c": {
+          "ms": 196.761713,
+          "cpu": 196.101,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 491.82763,
+          "cpu": 473.039,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "asm": {
+          "ms": 302.094822,
+          "cpu": 301.132,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "bunexe": {
+          "ms": 251.900054,
+          "cpu": 251.019,
+          "rss": 49128,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rust": {
+          "ms": 241.522155,
+          "cpu": 233.185,
+          "rss": 2104,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 3,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "kern": {
+          "ms": 100.729896,
+          "cpu": 91.286,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "mk": {
+          "ms": 8.692997,
+          "cpu": 8.555,
+          "rss": 760,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "objc": {
+          "ms": 37.994234,
+          "cpu": 37.737,
+          "rss": 2056,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "scalar": {
+          "ms": 30.79964,
+          "cpu": 30.57,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "swift": {
+          "ms": 83.963889,
+          "cpu": 83.532,
+          "rss": 9868,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "zig": {
+          "ms": 46.328571,
+          "cpu": 46.06,
+          "rss": 1992,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rust": {
+          "ms": 52.065748,
+          "cpu": 47.509,
+          "rss": 2096,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "go": {
+          "ms": 49.117652,
+          "cpu": 44.587,
+          "rss": 2032,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "asm": {
+          "ms": 58.004238,
+          "cpu": 57.66,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "bunexe": {
+          "ms": 58.900818,
+          "cpu": 58.536,
+          "rss": 48648,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "c": {
+          "ms": 37.648868,
+          "cpu": 37.343,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "clever": {
+          "ms": 7.804715,
+          "cpu": 7.689,
+          "rss": 1768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "frame": {
+          "ms": 150.918225,
+          "cpu": 140.509,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 3,
+      "file": "input.txt",
+      "trials": {
+        "objc": {
+          "ms": 205.20391,
+          "cpu": 204.374,
+          "rss": 2104,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rust": {
+          "ms": 246.480031,
+          "cpu": 237.801,
+          "rss": 2072,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 479.002198,
+          "cpu": 460.814,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "frame": {
+          "ms": 777.497335,
+          "cpu": 758.364,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "c": {
+          "ms": 194.929558,
+          "cpu": 194.021,
+          "rss": 1880,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "asm": {
+          "ms": 301.692886,
+          "cpu": 300.373,
+          "rss": 1748,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "mk": {
+          "ms": 38.079633,
+          "cpu": 37.775,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "go": {
+          "ms": 221.492509,
+          "cpu": 213.066,
+          "rss": 2032,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "bunexe": {
+          "ms": 252.654162,
+          "cpu": 251.602,
+          "rss": 49044,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "zig": {
+          "ms": 278.842216,
+          "cpu": 277.812,
+          "rss": 2056,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "swift": {
+          "ms": 403.140403,
+          "cpu": 401.695,
+          "rss": 9876,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "scalar": {
+          "ms": 150.337763,
+          "cpu": 149.758,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "clever": {
+          "ms": 32.075976,
+          "cpu": 31.826,
+          "rss": 1768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 4,
+      "file": "input.txt",
+      "trials": {
+        "asm": {
+          "ms": 303.47281,
+          "cpu": 302.508,
+          "rss": 1812,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "zig": {
+          "ms": 282.024845,
+          "cpu": 281.062,
+          "rss": 2056,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "frame": {
+          "ms": 757.981268,
+          "cpu": 740.22,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "objc": {
+          "ms": 211.920454,
+          "cpu": 211.257,
+          "rss": 2104,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "swift": {
+          "ms": 407.878134,
+          "cpu": 406.462,
+          "rss": 10012,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rust": {
+          "ms": 238.04926,
+          "cpu": 230.027,
+          "rss": 2148,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "clever": {
+          "ms": 32.051995,
+          "cpu": 31.797,
+          "rss": 1832,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "mk": {
+          "ms": 37.420354,
+          "cpu": 37.186,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "c": {
+          "ms": 196.898437,
+          "cpu": 196.252,
+          "rss": 1880,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "go": {
+          "ms": 223.031899,
+          "cpu": 214.557,
+          "rss": 2032,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 469.828425,
+          "cpu": 453.079,
+          "rss": 552,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "scalar": {
+          "ms": 152.061581,
+          "cpu": 151.516,
+          "rss": 756,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "bunexe": {
+          "ms": 250.591116,
+          "cpu": 249.741,
+          "rss": 49128,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 4,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "mk": {
+          "ms": 8.135743,
+          "cpu": 8.01,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rust": {
+          "ms": 50.854341,
+          "cpu": 46.039,
+          "rss": 2324,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "c": {
+          "ms": 37.157053,
+          "cpu": 36.905,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "objc": {
+          "ms": 37.694575,
+          "cpu": 37.426,
+          "rss": 2124,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "swift": {
+          "ms": 85.708183,
+          "cpu": 85.195,
+          "rss": 9892,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "scalar": {
+          "ms": 30.580485,
+          "cpu": 30.33,
+          "rss": 548,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "zig": {
+          "ms": 47.313397,
+          "cpu": 47.03,
+          "rss": 2120,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "clever": {
+          "ms": 8.047506,
+          "cpu": 7.908,
+          "rss": 1832,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "bunexe": {
+          "ms": 59.514802,
+          "cpu": 59.08,
+          "rss": 48644,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "frame": {
+          "ms": 149.009508,
+          "cpu": 139.596,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "go": {
+          "ms": 49.005441,
+          "cpu": 44.417,
+          "rss": 2032,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "asm": {
+          "ms": 57.853961,
+          "cpu": 57.515,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 102.170079,
+          "cpu": 93.288,
+          "rss": 556,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 5,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "mk": {
+          "ms": 8.687715,
+          "cpu": 8.547,
+          "rss": 556,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "go": {
+          "ms": 48.955177,
+          "cpu": 44.284,
+          "rss": 2032,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "bunexe": {
+          "ms": 61.134351,
+          "cpu": 60.652,
+          "rss": 48640,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 103.954382,
+          "cpu": 94.047,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "c": {
+          "ms": 37.866087,
+          "cpu": 37.561,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rust": {
+          "ms": 50.412854,
+          "cpu": 45.943,
+          "rss": 2324,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "zig": {
+          "ms": 48.097961,
+          "cpu": 47.745,
+          "rss": 1992,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "frame": {
+          "ms": 152.145545,
+          "cpu": 141.842,
+          "rss": 756,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "scalar": {
+          "ms": 31.76952,
+          "cpu": 31.427,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "objc": {
+          "ms": 38.858363,
+          "cpu": 38.484,
+          "rss": 2056,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "swift": {
+          "ms": 89.59436,
+          "cpu": 88.979,
+          "rss": 9876,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "clever": {
+          "ms": 8.844208,
+          "cpu": 8.674,
+          "rss": 1832,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "asm": {
+          "ms": 59.080049,
+          "cpu": 58.705,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 5,
+      "file": "input.txt",
+      "trials": {
+        "rust": {
+          "ms": 256.014584,
+          "cpu": 246.472,
+          "rss": 2296,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "clever": {
+          "ms": 33.978989,
+          "cpu": 33.672,
+          "rss": 1832,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "bunexe": {
+          "ms": 269.219042,
+          "cpu": 268.013,
+          "rss": 49080,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 494.933812,
+          "cpu": 475.328,
+          "rss": 544,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "frame": {
+          "ms": 791.552888,
+          "cpu": 772.257,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "zig": {
+          "ms": 297.246555,
+          "cpu": 295.998,
+          "rss": 2120,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "asm": {
+          "ms": 359.436555,
+          "cpu": 357.707,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "go": {
+          "ms": 234.790047,
+          "cpu": 225.372,
+          "rss": 2032,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "scalar": {
+          "ms": 166.054653,
+          "cpu": 165.229,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "swift": {
+          "ms": 467.297701,
+          "cpu": 465.141,
+          "rss": 9760,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "objc": {
+          "ms": 205.522546,
+          "cpu": 204.753,
+          "rss": 2104,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "mk": {
+          "ms": 38.111877,
+          "cpu": 37.857,
+          "rss": 552,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "c": {
+          "ms": 197.27855,
+          "cpu": 196.417,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 6,
+      "file": "input.txt",
+      "trials": {
+        "asm": {
+          "ms": 308.203797,
+          "cpu": 307.119,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rust": {
+          "ms": 241.532925,
+          "cpu": 232.823,
+          "rss": 2100,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "clever": {
+          "ms": 31.571893,
+          "cpu": 31.34,
+          "rss": 1832,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "scalar": {
+          "ms": 155.542174,
+          "cpu": 155.005,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "c": {
+          "ms": 202.100942,
+          "cpu": 201.436,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "zig": {
+          "ms": 280.453667,
+          "cpu": 279.427,
+          "rss": 2120,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "bunexe": {
+          "ms": 256.530792,
+          "cpu": 255.455,
+          "rss": 49128,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "mk": {
+          "ms": 37.745798,
+          "cpu": 37.46,
+          "rss": 756,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "frame": {
+          "ms": 757.196932,
+          "cpu": 738.964,
+          "rss": 760,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "swift": {
+          "ms": 405.258459,
+          "cpu": 403.722,
+          "rss": 10064,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "objc": {
+          "ms": 198.528206,
+          "cpu": 197.826,
+          "rss": 2052,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "go": {
+          "ms": 221.880855,
+          "cpu": 213.209,
+          "rss": 2032,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 457.045194,
+          "cpu": 440.736,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 6,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "clever": {
+          "ms": 8.174637,
+          "cpu": 8.079,
+          "rss": 1768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "zig": {
+          "ms": 46.532604,
+          "cpu": 46.252,
+          "rss": 2120,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 99.515676,
+          "cpu": 90.833,
+          "rss": 556,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "objc": {
+          "ms": 37.373572,
+          "cpu": 37.097,
+          "rss": 2120,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "asm": {
+          "ms": 55.96483,
+          "cpu": 55.667,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "go": {
+          "ms": 47.589753,
+          "cpu": 43.146,
+          "rss": 2032,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "bunexe": {
+          "ms": 56.28614,
+          "cpu": 55.874,
+          "rss": 48648,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "mk": {
+          "ms": 8.09853,
+          "cpu": 7.964,
+          "rss": 548,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "swift": {
+          "ms": 83.479406,
+          "cpu": 83.012,
+          "rss": 9892,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rust": {
+          "ms": 50.059678,
+          "cpu": 45.67,
+          "rss": 2292,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "c": {
+          "ms": 39.923148,
+          "cpu": 39.654,
+          "rss": 1880,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "frame": {
+          "ms": 144.895753,
+          "cpu": 135.428,
+          "rss": 556,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "scalar": {
+          "ms": 30.353052,
+          "cpu": 30.134,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 7,
+      "file": "input.txt",
+      "trials": {
+        "bunexe": {
+          "ms": 254.273049,
+          "cpu": 253.373,
+          "rss": 49236,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "clever": {
+          "ms": 31.351488,
+          "cpu": 31.104,
+          "rss": 1832,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rust": {
+          "ms": 238.661067,
+          "cpu": 230.384,
+          "rss": 2320,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "zig": {
+          "ms": 279.69788,
+          "cpu": 278.59,
+          "rss": 2120,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "frame": {
+          "ms": 779.13018,
+          "cpu": 759.656,
+          "rss": 552,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "swift": {
+          "ms": 401.655473,
+          "cpu": 400.128,
+          "rss": 10004,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "objc": {
+          "ms": 197.589317,
+          "cpu": 196.932,
+          "rss": 2160,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "asm": {
+          "ms": 301.796587,
+          "cpu": 300.954,
+          "rss": 1752,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 470.187232,
+          "cpu": 452.769,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "c": {
+          "ms": 195.22964,
+          "cpu": 194.456,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "mk": {
+          "ms": 37.243589,
+          "cpu": 37.007,
+          "rss": 764,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "scalar": {
+          "ms": 151.544912,
+          "cpu": 150.974,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "go": {
+          "ms": 219.910749,
+          "cpu": 211.222,
+          "rss": 2032,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 7,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "kern": {
+          "ms": 98.505891,
+          "cpu": 89.921,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "mk": {
+          "ms": 8.420794,
+          "cpu": 8.266,
+          "rss": 552,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rust": {
+          "ms": 49.243515,
+          "cpu": 44.833,
+          "rss": 2092,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "clever": {
+          "ms": 7.788345,
+          "cpu": 7.655,
+          "rss": 1832,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "zig": {
+          "ms": 46.100029,
+          "cpu": 45.797,
+          "rss": 2056,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "frame": {
+          "ms": 145.568666,
+          "cpu": 135.751,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "bunexe": {
+          "ms": 56.544562,
+          "cpu": 56.181,
+          "rss": 48628,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "c": {
+          "ms": 36.918579,
+          "cpu": 36.665,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "go": {
+          "ms": 48.759581,
+          "cpu": 44.173,
+          "rss": 2032,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "objc": {
+          "ms": 38.357474,
+          "cpu": 38.068,
+          "rss": 2096,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "scalar": {
+          "ms": 30.32567,
+          "cpu": 30.1,
+          "rss": 556,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "asm": {
+          "ms": 56.213941,
+          "cpu": 55.924,
+          "rss": 1812,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "swift": {
+          "ms": 85.586482,
+          "cpu": 85.152,
+          "rss": 9868,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 8,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "asm": {
+          "ms": 57.661026,
+          "cpu": 57.328,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "zig": {
+          "ms": 46.95628,
+          "cpu": 46.681,
+          "rss": 2056,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "scalar": {
+          "ms": 30.4609,
+          "cpu": 30.251,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "mk": {
+          "ms": 8.51603,
+          "cpu": 8.403,
+          "rss": 756,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "swift": {
+          "ms": 90.910087,
+          "cpu": 90.461,
+          "rss": 9884,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "clever": {
+          "ms": 8.984307,
+          "cpu": 8.795,
+          "rss": 1832,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 101.083389,
+          "cpu": 91.699,
+          "rss": 760,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "go": {
+          "ms": 48.620894,
+          "cpu": 43.941,
+          "rss": 2032,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rust": {
+          "ms": 52.210275,
+          "cpu": 47.307,
+          "rss": 2144,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "c": {
+          "ms": 40.541221,
+          "cpu": 40.262,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "bunexe": {
+          "ms": 58.29418,
+          "cpu": 57.945,
+          "rss": 48644,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "frame": {
+          "ms": 146.320994,
+          "cpu": 137.04,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "objc": {
+          "ms": 38.376604,
+          "cpu": 38.092,
+          "rss": 2160,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 8,
+      "file": "input.txt",
+      "trials": {
+        "objc": {
+          "ms": 199.805596,
+          "cpu": 199.065,
+          "rss": 2148,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 462.281857,
+          "cpu": 445.633,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "clever": {
+          "ms": 31.557642,
+          "cpu": 31.29,
+          "rss": 1832,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "go": {
+          "ms": 219.285251,
+          "cpu": 210.943,
+          "rss": 2032,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "frame": {
+          "ms": 759.153853,
+          "cpu": 740.857,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "asm": {
+          "ms": 303.700782,
+          "cpu": 302.592,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "c": {
+          "ms": 196.872891,
+          "cpu": 196.131,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "scalar": {
+          "ms": 153.451011,
+          "cpu": 152.849,
+          "rss": 544,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "bunexe": {
+          "ms": 252.29016,
+          "cpu": 251.347,
+          "rss": 49124,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "swift": {
+          "ms": 404.273941,
+          "cpu": 402.926,
+          "rss": 9924,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rust": {
+          "ms": 236.00581,
+          "cpu": 227.68,
+          "rss": 2152,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "mk": {
+          "ms": 37.270992,
+          "cpu": 37.019,
+          "rss": 760,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "zig": {
+          "ms": 282.115445,
+          "cpu": 281.055,
+          "rss": 2056,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 9,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "clever": {
+          "ms": 8.024759,
+          "cpu": 7.889,
+          "rss": 1832,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "objc": {
+          "ms": 41.536967,
+          "cpu": 41.201,
+          "rss": 2148,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rust": {
+          "ms": 49.814551,
+          "cpu": 45.173,
+          "rss": 2136,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "bunexe": {
+          "ms": 56.892562,
+          "cpu": 56.508,
+          "rss": 48652,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "asm": {
+          "ms": 55.742755,
+          "cpu": 55.428,
+          "rss": 1748,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "mk": {
+          "ms": 7.900171,
+          "cpu": 7.765,
+          "rss": 552,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "go": {
+          "ms": 58.708846,
+          "cpu": 43.102,
+          "rss": 2032,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "scalar": {
+          "ms": 60.701327,
+          "cpu": 60.137,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "frame": {
+          "ms": 145.740159,
+          "cpu": 136.238,
+          "rss": 764,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "swift": {
+          "ms": 82.458106,
+          "cpu": 82.074,
+          "rss": 9996,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "zig": {
+          "ms": 46.812146,
+          "cpu": 46.505,
+          "rss": 2056,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "c": {
+          "ms": 37.752781,
+          "cpu": 37.511,
+          "rss": 1880,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 104.433347,
+          "cpu": 95.202,
+          "rss": 552,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 9,
+      "file": "input.txt",
+      "trials": {
+        "bunexe": {
+          "ms": 262.484344,
+          "cpu": 261.492,
+          "rss": 49128,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "frame": {
+          "ms": 759.099761,
+          "cpu": 740.597,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "objc": {
+          "ms": 200.688561,
+          "cpu": 199.877,
+          "rss": 2056,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "c": {
+          "ms": 195.288157,
+          "cpu": 194.477,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "clever": {
+          "ms": 31.738403,
+          "cpu": 31.483,
+          "rss": 1832,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "scalar": {
+          "ms": 151.996131,
+          "cpu": 151.455,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "asm": {
+          "ms": 300.020131,
+          "cpu": 299.08,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rust": {
+          "ms": 237.389235,
+          "cpu": 229.422,
+          "rss": 2084,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "zig": {
+          "ms": 277.170575,
+          "cpu": 276.094,
+          "rss": 2120,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "mk": {
+          "ms": 37.665708,
+          "cpu": 37.4,
+          "rss": 548,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "swift": {
+          "ms": 397.76839,
+          "cpu": 396.436,
+          "rss": 9972,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 459.469985,
+          "cpu": 443.098,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "go": {
+          "ms": 217.740802,
+          "cpu": 209.663,
+          "rss": 2032,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 10,
+      "file": "input.txt",
+      "trials": {
+        "bunexe": {
+          "ms": 247.910583,
+          "cpu": 247.016,
+          "rss": 49052,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rust": {
+          "ms": 233.505027,
+          "cpu": 225.528,
+          "rss": 2112,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "swift": {
+          "ms": 400.503512,
+          "cpu": 398.951,
+          "rss": 9760,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "scalar": {
+          "ms": 151.24076,
+          "cpu": 150.604,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "frame": {
+          "ms": 763.282543,
+          "cpu": 743.651,
+          "rss": 760,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "clever": {
+          "ms": 34.472191,
+          "cpu": 34.216,
+          "rss": 1828,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "zig": {
+          "ms": 281.358942,
+          "cpu": 280.308,
+          "rss": 1988,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "asm": {
+          "ms": 302.492753,
+          "cpu": 301.557,
+          "rss": 1812,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "c": {
+          "ms": 195.88385,
+          "cpu": 195.042,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "objc": {
+          "ms": 211.537249,
+          "cpu": 210.431,
+          "rss": 2148,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "go": {
+          "ms": 230.876279,
+          "cpu": 221.27,
+          "rss": 2032,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "mk": {
+          "ms": 38.189576,
+          "cpu": 37.901,
+          "rss": 760,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 469.790005,
+          "cpu": 452.186,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 10,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "mk": {
+          "ms": 8.52313,
+          "cpu": 8.372,
+          "rss": 556,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "zig": {
+          "ms": 47.149193,
+          "cpu": 46.801,
+          "rss": 2056,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "c": {
+          "ms": 37.848025,
+          "cpu": 37.552,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "scalar": {
+          "ms": 30.051944,
+          "cpu": 29.802,
+          "rss": 556,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "swift": {
+          "ms": 85.907607,
+          "cpu": 85.479,
+          "rss": 10012,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "frame": {
+          "ms": 147.86343,
+          "cpu": 137.948,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 101.533643,
+          "cpu": 91.938,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "objc": {
+          "ms": 37.571933,
+          "cpu": 37.277,
+          "rss": 2164,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "go": {
+          "ms": 47.615532,
+          "cpu": 43.14,
+          "rss": 2032,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rust": {
+          "ms": 48.311242,
+          "cpu": 44.624,
+          "rss": 2296,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "bunexe": {
+          "ms": 57.7179,
+          "cpu": 57.289,
+          "rss": 48640,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "clever": {
+          "ms": 7.930542,
+          "cpu": 7.763,
+          "rss": 1832,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "asm": {
+          "ms": 56.210596,
+          "cpu": 55.861,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 11,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "c": {
+          "ms": 39.683272,
+          "cpu": 39.409,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "go": {
+          "ms": 47.391763,
+          "cpu": 43.089,
+          "rss": 2032,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "mk": {
+          "ms": 8.729002,
+          "cpu": 8.597,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "swift": {
+          "ms": 84.638829,
+          "cpu": 84.176,
+          "rss": 10028,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "bunexe": {
+          "ms": 56.608475,
+          "cpu": 56.213,
+          "rss": 48648,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "frame": {
+          "ms": 146.843925,
+          "cpu": 136.924,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "asm": {
+          "ms": 56.640608,
+          "cpu": 56.272,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rust": {
+          "ms": 53.059731,
+          "cpu": 47.736,
+          "rss": 2292,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "objc": {
+          "ms": 37.46139,
+          "cpu": 37.209,
+          "rss": 2124,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "zig": {
+          "ms": 45.811077,
+          "cpu": 45.527,
+          "rss": 2056,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 98.660518,
+          "cpu": 89.717,
+          "rss": 544,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "scalar": {
+          "ms": 29.820863,
+          "cpu": 29.586,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "clever": {
+          "ms": 7.714404,
+          "cpu": 7.594,
+          "rss": 1836,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 11,
+      "file": "input.txt",
+      "trials": {
+        "asm": {
+          "ms": 301.866116,
+          "cpu": 300.901,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "swift": {
+          "ms": 404.571413,
+          "cpu": 402.743,
+          "rss": 9860,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "zig": {
+          "ms": 278.657518,
+          "cpu": 277.639,
+          "rss": 2056,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "mk": {
+          "ms": 37.46761,
+          "cpu": 37.135,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 461.437047,
+          "cpu": 444.859,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "bunexe": {
+          "ms": 250.258855,
+          "cpu": 249.296,
+          "rss": 49128,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "scalar": {
+          "ms": 156.195577,
+          "cpu": 155.579,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "frame": {
+          "ms": 754.923991,
+          "cpu": 736.761,
+          "rss": 764,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "go": {
+          "ms": 220.830072,
+          "cpu": 212.228,
+          "rss": 2032,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rust": {
+          "ms": 236.76789,
+          "cpu": 228.48,
+          "rss": 2144,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "clever": {
+          "ms": 31.502584,
+          "cpu": 31.269,
+          "rss": 1768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "c": {
+          "ms": 194.58734,
+          "cpu": 193.983,
+          "rss": 1880,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "objc": {
+          "ms": 199.168878,
+          "cpu": 198.457,
+          "rss": 2104,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 12,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "swift": {
+          "ms": 85.859556,
+          "cpu": 85.352,
+          "rss": 9900,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "go": {
+          "ms": 47.583787,
+          "cpu": 43.108,
+          "rss": 2032,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "asm": {
+          "ms": 56.061199,
+          "cpu": 55.754,
+          "rss": 1880,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "scalar": {
+          "ms": 29.993095,
+          "cpu": 29.775,
+          "rss": 552,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 98.312427,
+          "cpu": 89.244,
+          "rss": 548,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "frame": {
+          "ms": 145.105291,
+          "cpu": 135.523,
+          "rss": 760,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rust": {
+          "ms": 49.892152,
+          "cpu": 45.215,
+          "rss": 2296,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "bunexe": {
+          "ms": 56.413056,
+          "cpu": 56.072,
+          "rss": 48644,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "clever": {
+          "ms": 7.778512,
+          "cpu": 7.635,
+          "rss": 1832,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "objc": {
+          "ms": 38.102254,
+          "cpu": 37.798,
+          "rss": 2052,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "c": {
+          "ms": 37.350492,
+          "cpu": 37.082,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "mk": {
+          "ms": 8.099646,
+          "cpu": 7.979,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "zig": {
+          "ms": 45.915772,
+          "cpu": 45.623,
+          "rss": 2036,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 12,
+      "file": "input.txt",
+      "trials": {
+        "mk": {
+          "ms": 37.595568,
+          "cpu": 37.352,
+          "rss": 764,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 464.665219,
+          "cpu": 448.106,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "bunexe": {
+          "ms": 252.31901,
+          "cpu": 251.404,
+          "rss": 49056,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "objc": {
+          "ms": 201.250253,
+          "cpu": 200.475,
+          "rss": 2056,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rust": {
+          "ms": 241.780815,
+          "cpu": 233.208,
+          "rss": 2128,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "swift": {
+          "ms": 401.677904,
+          "cpu": 400.255,
+          "rss": 10012,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "zig": {
+          "ms": 289.510694,
+          "cpu": 288.509,
+          "rss": 1992,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "asm": {
+          "ms": 305.63742,
+          "cpu": 304.641,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "frame": {
+          "ms": 782.059659,
+          "cpu": 763.585,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "scalar": {
+          "ms": 157.15564,
+          "cpu": 156.41,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "go": {
+          "ms": 223.615445,
+          "cpu": 215.002,
+          "rss": 2032,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "c": {
+          "ms": 195.605471,
+          "cpu": 194.844,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "clever": {
+          "ms": 32.202557,
+          "cpu": 31.95,
+          "rss": 1832,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 13,
+      "file": "input.txt",
+      "trials": {
+        "go": {
+          "ms": 220.677804,
+          "cpu": 211.927,
+          "rss": 2032,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "zig": {
+          "ms": 277.121848,
+          "cpu": 276.168,
+          "rss": 1988,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "objc": {
+          "ms": 199.902589,
+          "cpu": 199.166,
+          "rss": 2056,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "bunexe": {
+          "ms": 253.266701,
+          "cpu": 252.234,
+          "rss": 49128,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 459.790369,
+          "cpu": 443.199,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "clever": {
+          "ms": 31.977151,
+          "cpu": 31.721,
+          "rss": 1832,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "frame": {
+          "ms": 758.179506,
+          "cpu": 740.314,
+          "rss": 760,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "swift": {
+          "ms": 409.83884,
+          "cpu": 408.483,
+          "rss": 9924,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "scalar": {
+          "ms": 151.534926,
+          "cpu": 150.974,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "c": {
+          "ms": 194.24333,
+          "cpu": 193.582,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "asm": {
+          "ms": 307.317527,
+          "cpu": 306.373,
+          "rss": 1880,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "mk": {
+          "ms": 38.598118,
+          "cpu": 38.361,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rust": {
+          "ms": 241.368722,
+          "cpu": 232.901,
+          "rss": 2112,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 13,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "go": {
+          "ms": 48.861725,
+          "cpu": 44.187,
+          "rss": 2032,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "objc": {
+          "ms": 37.902155,
+          "cpu": 37.624,
+          "rss": 2056,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "bunexe": {
+          "ms": 57.838881,
+          "cpu": 57.461,
+          "rss": 48628,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "c": {
+          "ms": 37.048107,
+          "cpu": 36.704,
+          "rss": 1748,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "scalar": {
+          "ms": 30.214191,
+          "cpu": 30.016,
+          "rss": 756,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "mk": {
+          "ms": 8.312866,
+          "cpu": 8.197,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "asm": {
+          "ms": 56.989585,
+          "cpu": 56.655,
+          "rss": 1880,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "frame": {
+          "ms": 155.991645,
+          "cpu": 144.911,
+          "rss": 552,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "zig": {
+          "ms": 47.667544,
+          "cpu": 47.332,
+          "rss": 2056,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 102.192009,
+          "cpu": 93.031,
+          "rss": 760,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rust": {
+          "ms": 50.81121,
+          "cpu": 45.837,
+          "rss": 2104,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "clever": {
+          "ms": 7.89269,
+          "cpu": 7.757,
+          "rss": 1832,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "swift": {
+          "ms": 84.996843,
+          "cpu": 84.482,
+          "rss": 10012,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 14,
+      "file": "input.txt",
+      "trials": {
+        "mk": {
+          "ms": 38.654305,
+          "cpu": 38.399,
+          "rss": 764,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "frame": {
+          "ms": 778.659655,
+          "cpu": 758.939,
+          "rss": 556,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "bunexe": {
+          "ms": 263.291172,
+          "cpu": 261.994,
+          "rss": 49088,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "go": {
+          "ms": 224.495369,
+          "cpu": 215.675,
+          "rss": 2032,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "swift": {
+          "ms": 403.138684,
+          "cpu": 401.568,
+          "rss": 9856,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "zig": {
+          "ms": 279.391983,
+          "cpu": 278.305,
+          "rss": 2056,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 460.13784,
+          "cpu": 443.49,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "c": {
+          "ms": 193.901397,
+          "cpu": 193.169,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rust": {
+          "ms": 236.060754,
+          "cpu": 227.826,
+          "rss": 2336,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "objc": {
+          "ms": 199.570218,
+          "cpu": 198.839,
+          "rss": 2104,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "clever": {
+          "ms": 32.534108,
+          "cpu": 32.316,
+          "rss": 1764,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "asm": {
+          "ms": 301.914245,
+          "cpu": 300.884,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "scalar": {
+          "ms": 151.440371,
+          "cpu": 150.822,
+          "rss": 764,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 14,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "asm": {
+          "ms": 55.735812,
+          "cpu": 55.434,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "mk": {
+          "ms": 8.192671,
+          "cpu": 8.071,
+          "rss": 756,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "zig": {
+          "ms": 46.616105,
+          "cpu": 46.277,
+          "rss": 2056,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "clever": {
+          "ms": 7.9048,
+          "cpu": 7.759,
+          "rss": 1896,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "c": {
+          "ms": 37.379842,
+          "cpu": 37.088,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "frame": {
+          "ms": 144.644485,
+          "cpu": 135.388,
+          "rss": 548,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 99.327858,
+          "cpu": 90.825,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "go": {
+          "ms": 47.875789,
+          "cpu": 43.459,
+          "rss": 2032,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "scalar": {
+          "ms": 30.067053,
+          "cpu": 29.813,
+          "rss": 764,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "objc": {
+          "ms": 38.421488,
+          "cpu": 38.16,
+          "rss": 2164,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rust": {
+          "ms": 49.472309,
+          "cpu": 45.083,
+          "rss": 2116,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "swift": {
+          "ms": 85.138605,
+          "cpu": 84.71,
+          "rss": 9988,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "bunexe": {
+          "ms": 56.573763,
+          "cpu": 56.2,
+          "rss": 48648,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 15,
+      "file": "input.txt",
+      "trials": {
+        "kern": {
+          "ms": 463.483378,
+          "cpu": 446.838,
+          "rss": 556,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "zig": {
+          "ms": 277.483022,
+          "cpu": 276.431,
+          "rss": 1988,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "frame": {
+          "ms": 756.192694,
+          "cpu": 737.427,
+          "rss": 548,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "bunexe": {
+          "ms": 253.733577,
+          "cpu": 252.464,
+          "rss": 49108,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "objc": {
+          "ms": 199.488321,
+          "cpu": 198.675,
+          "rss": 2128,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "clever": {
+          "ms": 31.37593,
+          "cpu": 31.145,
+          "rss": 1812,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "asm": {
+          "ms": 302.416184,
+          "cpu": 301.394,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "swift": {
+          "ms": 404.203355,
+          "cpu": 402.663,
+          "rss": 9940,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "go": {
+          "ms": 220.110526,
+          "cpu": 211.347,
+          "rss": 2032,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "scalar": {
+          "ms": 151.415771,
+          "cpu": 150.769,
+          "rss": 552,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "mk": {
+          "ms": 36.72293,
+          "cpu": 36.511,
+          "rss": 548,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "c": {
+          "ms": 194.554037,
+          "cpu": 193.811,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rust": {
+          "ms": 237.682693,
+          "cpu": 229.166,
+          "rss": 2296,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 15,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "scalar": {
+          "ms": 30.555999,
+          "cpu": 30.343,
+          "rss": 764,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "bunexe": {
+          "ms": 57.302549,
+          "cpu": 56.883,
+          "rss": 48648,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "objc": {
+          "ms": 37.127421,
+          "cpu": 36.858,
+          "rss": 2112,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rust": {
+          "ms": 48.961356,
+          "cpu": 44.526,
+          "rss": 2140,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "zig": {
+          "ms": 45.971695,
+          "cpu": 45.676,
+          "rss": 1988,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "asm": {
+          "ms": 56.362931,
+          "cpu": 56.042,
+          "rss": 1748,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "frame": {
+          "ms": 146.194474,
+          "cpu": 136.362,
+          "rss": 756,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "swift": {
+          "ms": 83.650796,
+          "cpu": 83.184,
+          "rss": 9880,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "clever": {
+          "ms": 8.103914,
+          "cpu": 7.956,
+          "rss": 1832,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 99.051909,
+          "cpu": 90.168,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "go": {
+          "ms": 48.01181,
+          "cpu": 43.344,
+          "rss": 2032,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "c": {
+          "ms": 37.914284,
+          "cpu": 37.657,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "mk": {
+          "ms": 8.261669,
+          "cpu": 8.134,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 16,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "clever": {
+          "ms": 8.149542,
+          "cpu": 7.997,
+          "rss": 1828,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "go": {
+          "ms": 48.05245,
+          "cpu": 43.44,
+          "rss": 2032,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "mk": {
+          "ms": 8.616289,
+          "cpu": 8.482,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "zig": {
+          "ms": 46.182974,
+          "cpu": 45.88,
+          "rss": 2056,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 97.8374,
+          "cpu": 89.357,
+          "rss": 556,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "swift": {
+          "ms": 85.869594,
+          "cpu": 85.363,
+          "rss": 9920,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "objc": {
+          "ms": 37.010845,
+          "cpu": 36.739,
+          "rss": 2056,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rust": {
+          "ms": 48.855012,
+          "cpu": 44.495,
+          "rss": 2292,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "c": {
+          "ms": 36.731798,
+          "cpu": 36.5,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "bunexe": {
+          "ms": 56.759422,
+          "cpu": 56.382,
+          "rss": 48584,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "frame": {
+          "ms": 143.726758,
+          "cpu": 134.933,
+          "rss": 756,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "scalar": {
+          "ms": 30.138511,
+          "cpu": 29.93,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "asm": {
+          "ms": 56.836554,
+          "cpu": 56.58,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 16,
+      "file": "input.txt",
+      "trials": {
+        "asm": {
+          "ms": 309.817062,
+          "cpu": 308.882,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "mk": {
+          "ms": 39.738039,
+          "cpu": 39.49,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "objc": {
+          "ms": 197.958305,
+          "cpu": 197.228,
+          "rss": 2128,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 459.885753,
+          "cpu": 443.373,
+          "rss": 764,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "go": {
+          "ms": 217.979628,
+          "cpu": 209.548,
+          "rss": 2032,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "c": {
+          "ms": 193.4614,
+          "cpu": 192.742,
+          "rss": 1812,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "swift": {
+          "ms": 398.272479,
+          "cpu": 396.867,
+          "rss": 9920,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "scalar": {
+          "ms": 149.576139,
+          "cpu": 148.948,
+          "rss": 552,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rust": {
+          "ms": 234.994236,
+          "cpu": 226.697,
+          "rss": 2128,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "frame": {
+          "ms": 749.973719,
+          "cpu": 731.643,
+          "rss": 556,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "zig": {
+          "ms": 278.713141,
+          "cpu": 277.629,
+          "rss": 2120,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "clever": {
+          "ms": 31.629751,
+          "cpu": 31.412,
+          "rss": 1812,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "bunexe": {
+          "ms": 251.342546,
+          "cpu": 250.371,
+          "rss": 49056,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 17,
+      "file": "input.txt",
+      "trials": {
+        "clever": {
+          "ms": 31.240889,
+          "cpu": 30.949,
+          "rss": 1832,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "go": {
+          "ms": 220.098541,
+          "cpu": 211.951,
+          "rss": 2032,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "frame": {
+          "ms": 754.694938,
+          "cpu": 736.351,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "scalar": {
+          "ms": 151.655964,
+          "cpu": 151.062,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "swift": {
+          "ms": 400.435324,
+          "cpu": 398.941,
+          "rss": 10012,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "bunexe": {
+          "ms": 252.315614,
+          "cpu": 251.332,
+          "rss": 49128,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 465.102422,
+          "cpu": 447.931,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "objc": {
+          "ms": 197.198475,
+          "cpu": 196.544,
+          "rss": 2128,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "c": {
+          "ms": 194.533728,
+          "cpu": 193.864,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "mk": {
+          "ms": 37.064503,
+          "cpu": 36.843,
+          "rss": 756,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rust": {
+          "ms": 236.77585,
+          "cpu": 228.676,
+          "rss": 2144,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "zig": {
+          "ms": 275.951055,
+          "cpu": 275.058,
+          "rss": 2056,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "asm": {
+          "ms": 300.003166,
+          "cpu": 299.158,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 17,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "c": {
+          "ms": 41.278019,
+          "cpu": 41.027,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "bunexe": {
+          "ms": 56.584372,
+          "cpu": 56.233,
+          "rss": 48648,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "zig": {
+          "ms": 45.601483,
+          "cpu": 45.252,
+          "rss": 2056,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "swift": {
+          "ms": 85.611274,
+          "cpu": 85.129,
+          "rss": 9912,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 98.110629,
+          "cpu": 89.363,
+          "rss": 756,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "frame": {
+          "ms": 142.982182,
+          "cpu": 133.734,
+          "rss": 760,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "clever": {
+          "ms": 8.237021,
+          "cpu": 8.103,
+          "rss": 1768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "objc": {
+          "ms": 37.568841,
+          "cpu": 37.253,
+          "rss": 2112,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "go": {
+          "ms": 47.655065,
+          "cpu": 43.19,
+          "rss": 2032,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rust": {
+          "ms": 49.199673,
+          "cpu": 44.32,
+          "rss": 2108,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "asm": {
+          "ms": 55.850013,
+          "cpu": 55.533,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "mk": {
+          "ms": 8.102103,
+          "cpu": 7.965,
+          "rss": 756,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "scalar": {
+          "ms": 30.594553,
+          "cpu": 30.352,
+          "rss": 548,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 18,
+      "file": "input.txt",
+      "trials": {
+        "c": {
+          "ms": 192.413354,
+          "cpu": 191.718,
+          "rss": 1880,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "zig": {
+          "ms": 274.293773,
+          "cpu": 273.347,
+          "rss": 2052,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "objc": {
+          "ms": 198.587201,
+          "cpu": 197.881,
+          "rss": 2052,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "go": {
+          "ms": 218.23972,
+          "cpu": 209.697,
+          "rss": 2032,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "bunexe": {
+          "ms": 249.841188,
+          "cpu": 248.949,
+          "rss": 49128,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "asm": {
+          "ms": 300.346934,
+          "cpu": 299.289,
+          "rss": 1748,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "frame": {
+          "ms": 755.937881,
+          "cpu": 737.3,
+          "rss": 548,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rust": {
+          "ms": 240.106323,
+          "cpu": 231.523,
+          "rss": 2140,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "mk": {
+          "ms": 40.052006,
+          "cpu": 39.808,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "swift": {
+          "ms": 401.326671,
+          "cpu": 399.918,
+          "rss": 9940,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 456.588018,
+          "cpu": 440.298,
+          "rss": 548,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "clever": {
+          "ms": 32.387161,
+          "cpu": 32.127,
+          "rss": 1832,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "scalar": {
+          "ms": 151.236157,
+          "cpu": 150.695,
+          "rss": 544,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 18,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "frame": {
+          "ms": 143.739819,
+          "cpu": 134.185,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "asm": {
+          "ms": 56.210176,
+          "cpu": 55.903,
+          "rss": 1880,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "clever": {
+          "ms": 7.706633,
+          "cpu": 7.552,
+          "rss": 1832,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "go": {
+          "ms": 47.713774,
+          "cpu": 43.149,
+          "rss": 2032,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "c": {
+          "ms": 36.938939,
+          "cpu": 36.647,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "objc": {
+          "ms": 37.633636,
+          "cpu": 37.338,
+          "rss": 2056,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "mk": {
+          "ms": 8.142304,
+          "cpu": 8.018,
+          "rss": 764,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "bunexe": {
+          "ms": 56.9989,
+          "cpu": 56.56,
+          "rss": 48648,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "swift": {
+          "ms": 82.571155,
+          "cpu": 82.128,
+          "rss": 9972,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "zig": {
+          "ms": 45.415492,
+          "cpu": 45.145,
+          "rss": 1992,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rust": {
+          "ms": 48.845727,
+          "cpu": 44.489,
+          "rss": 2096,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 97.266645,
+          "cpu": 88.842,
+          "rss": 760,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "scalar": {
+          "ms": 29.651597,
+          "cpu": 29.4,
+          "rss": 764,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 19,
+      "file": "input.txt",
+      "trials": {
+        "swift": {
+          "ms": 396.175456,
+          "cpu": 394.866,
+          "rss": 9916,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "objc": {
+          "ms": 197.625363,
+          "cpu": 196.934,
+          "rss": 2056,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "clever": {
+          "ms": 31.728919,
+          "cpu": 31.475,
+          "rss": 1832,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "frame": {
+          "ms": 753.728273,
+          "cpu": 735.481,
+          "rss": 756,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "mk": {
+          "ms": 37.731222,
+          "cpu": 37.457,
+          "rss": 548,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "scalar": {
+          "ms": 151.367608,
+          "cpu": 150.761,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "zig": {
+          "ms": 275.714418,
+          "cpu": 274.707,
+          "rss": 1988,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "asm": {
+          "ms": 301.570664,
+          "cpu": 300.383,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rust": {
+          "ms": 250.207367,
+          "cpu": 241.513,
+          "rss": 2124,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "go": {
+          "ms": 220.495532,
+          "cpu": 211.693,
+          "rss": 2032,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "bunexe": {
+          "ms": 250.354888,
+          "cpu": 249.366,
+          "rss": 49112,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 484.141381,
+          "cpu": 467.145,
+          "rss": 556,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "c": {
+          "ms": 224.413534,
+          "cpu": 223.522,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 19,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "frame": {
+          "ms": 148.90496,
+          "cpu": 139.307,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "clever": {
+          "ms": 8.434683,
+          "cpu": 8.289,
+          "rss": 1828,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "asm": {
+          "ms": 57.2744,
+          "cpu": 56.936,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "mk": {
+          "ms": 8.359178,
+          "cpu": 8.23,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "bunexe": {
+          "ms": 58.678555,
+          "cpu": 58.305,
+          "rss": 48648,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "c": {
+          "ms": 37.30096,
+          "cpu": 37.036,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "zig": {
+          "ms": 46.218455,
+          "cpu": 45.898,
+          "rss": 2056,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rust": {
+          "ms": 49.404701,
+          "cpu": 44.763,
+          "rss": 2092,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "go": {
+          "ms": 46.942154,
+          "cpu": 42.763,
+          "rss": 2032,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "objc": {
+          "ms": 37.691291,
+          "cpu": 37.405,
+          "rss": 2104,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "scalar": {
+          "ms": 30.001445,
+          "cpu": 29.784,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 99.897967,
+          "cpu": 91.035,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "swift": {
+          "ms": 84.118631,
+          "cpu": 83.662,
+          "rss": 9920,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 20,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "c": {
+          "ms": 36.866693,
+          "cpu": 36.617,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "scalar": {
+          "ms": 29.786131,
+          "cpu": 29.577,
+          "rss": 760,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "frame": {
+          "ms": 147.799774,
+          "cpu": 138.276,
+          "rss": 764,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "go": {
+          "ms": 48.213036,
+          "cpu": 43.54,
+          "rss": 2032,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rust": {
+          "ms": 49.562359,
+          "cpu": 44.765,
+          "rss": 2096,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "asm": {
+          "ms": 56.066632,
+          "cpu": 55.775,
+          "rss": 1752,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 99.670636,
+          "cpu": 90.624,
+          "rss": 544,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "bunexe": {
+          "ms": 57.076486,
+          "cpu": 56.712,
+          "rss": 48648,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "zig": {
+          "ms": 45.839298,
+          "cpu": 45.539,
+          "rss": 2120,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "mk": {
+          "ms": 8.25954,
+          "cpu": 8.142,
+          "rss": 764,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "clever": {
+          "ms": 7.883647,
+          "cpu": 7.747,
+          "rss": 1832,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "objc": {
+          "ms": 37.489309,
+          "cpu": 37.216,
+          "rss": 2136,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "swift": {
+          "ms": 82.583876,
+          "cpu": 82.132,
+          "rss": 9932,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 20,
+      "file": "input.txt",
+      "trials": {
+        "bunexe": {
+          "ms": 247.683191,
+          "cpu": 246.779,
+          "rss": 49112,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "go": {
+          "ms": 217.715802,
+          "cpu": 209.453,
+          "rss": 2032,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "zig": {
+          "ms": 275.312699,
+          "cpu": 274.342,
+          "rss": 2120,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "mk": {
+          "ms": 37.299071,
+          "cpu": 37.062,
+          "rss": 544,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "asm": {
+          "ms": 300.763807,
+          "cpu": 299.793,
+          "rss": 1880,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "scalar": {
+          "ms": 151.883924,
+          "cpu": 151.363,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "c": {
+          "ms": 192.029299,
+          "cpu": 191.417,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "swift": {
+          "ms": 401.538158,
+          "cpu": 400.341,
+          "rss": 10012,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 458.476692,
+          "cpu": 442.469,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "clever": {
+          "ms": 31.37196,
+          "cpu": 31.136,
+          "rss": 1832,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "objc": {
+          "ms": 198.122763,
+          "cpu": 197.448,
+          "rss": 2052,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rust": {
+          "ms": 235.450957,
+          "cpu": 227.483,
+          "rss": 2148,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "frame": {
+          "ms": 754.500364,
+          "cpu": 735.875,
+          "rss": 764,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 21,
+      "file": "input.txt",
+      "trials": {
+        "clever": {
+          "ms": 33.154325,
+          "cpu": 32.904,
+          "rss": 1824,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "zig": {
+          "ms": 280.910443,
+          "cpu": 279.843,
+          "rss": 2120,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rust": {
+          "ms": 237.62299,
+          "cpu": 229.113,
+          "rss": 2344,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "scalar": {
+          "ms": 153.841128,
+          "cpu": 153.156,
+          "rss": 556,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "frame": {
+          "ms": 754.093997,
+          "cpu": 735.832,
+          "rss": 756,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "mk": {
+          "ms": 37.458431,
+          "cpu": 37.191,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 461.881027,
+          "cpu": 445.088,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "swift": {
+          "ms": 400.88096,
+          "cpu": 399.429,
+          "rss": 10004,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "asm": {
+          "ms": 301.52968,
+          "cpu": 300.422,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "objc": {
+          "ms": 204.49588,
+          "cpu": 203.68,
+          "rss": 2124,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "go": {
+          "ms": 216.905865,
+          "cpu": 208.901,
+          "rss": 2032,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "c": {
+          "ms": 192.421683,
+          "cpu": 191.713,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "bunexe": {
+          "ms": 249.267502,
+          "cpu": 248.277,
+          "rss": 49112,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 21,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "swift": {
+          "ms": 82.638974,
+          "cpu": 82.12,
+          "rss": 9768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "bunexe": {
+          "ms": 55.542146,
+          "cpu": 55.13,
+          "rss": 48640,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "zig": {
+          "ms": 45.434624,
+          "cpu": 45.122,
+          "rss": 2056,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "objc": {
+          "ms": 37.19088,
+          "cpu": 36.913,
+          "rss": 2128,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "frame": {
+          "ms": 144.246109,
+          "cpu": 134.915,
+          "rss": 756,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "go": {
+          "ms": 48.202415,
+          "cpu": 43.544,
+          "rss": 2032,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rust": {
+          "ms": 49.815534,
+          "cpu": 45.126,
+          "rss": 2140,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "clever": {
+          "ms": 7.639154,
+          "cpu": 7.493,
+          "rss": 1768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "asm": {
+          "ms": 56.503481,
+          "cpu": 56.167,
+          "rss": 1748,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 100.984028,
+          "cpu": 92.088,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "mk": {
+          "ms": 8.55118,
+          "cpu": 8.394,
+          "rss": 556,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "scalar": {
+          "ms": 30.351404,
+          "cpu": 30.114,
+          "rss": 764,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "c": {
+          "ms": 37.313318,
+          "cpu": 37.086,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 22,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "bunexe": {
+          "ms": 57.036823,
+          "cpu": 56.619,
+          "rss": 48592,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rust": {
+          "ms": 48.962899,
+          "cpu": 44.46,
+          "rss": 2344,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 99.382445,
+          "cpu": 90.265,
+          "rss": 544,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "swift": {
+          "ms": 83.783657,
+          "cpu": 83.332,
+          "rss": 9912,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "zig": {
+          "ms": 48.241161,
+          "cpu": 47.934,
+          "rss": 2120,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "c": {
+          "ms": 37.438293,
+          "cpu": 37.218,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "scalar": {
+          "ms": 30.165764,
+          "cpu": 29.975,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "asm": {
+          "ms": 56.80692,
+          "cpu": 56.551,
+          "rss": 1752,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "mk": {
+          "ms": 8.095135,
+          "cpu": 7.977,
+          "rss": 552,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "objc": {
+          "ms": 38.537358,
+          "cpu": 38.296,
+          "rss": 2104,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "clever": {
+          "ms": 7.883369,
+          "cpu": 7.698,
+          "rss": 1832,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "frame": {
+          "ms": 144.630667,
+          "cpu": 135.236,
+          "rss": 548,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "go": {
+          "ms": 47.80818,
+          "cpu": 43.199,
+          "rss": 2032,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 22,
+      "file": "input.txt",
+      "trials": {
+        "bunexe": {
+          "ms": 249.797599,
+          "cpu": 248.953,
+          "rss": 49128,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "objc": {
+          "ms": 195.11484,
+          "cpu": 194.414,
+          "rss": 2148,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 486.448021,
+          "cpu": 465.177,
+          "rss": 548,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "zig": {
+          "ms": 322.909258,
+          "cpu": 321.79,
+          "rss": 2052,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "go": {
+          "ms": 235.988411,
+          "cpu": 227.147,
+          "rss": 2032,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "c": {
+          "ms": 211.258472,
+          "cpu": 210.529,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "clever": {
+          "ms": 31.940641,
+          "cpu": 31.694,
+          "rss": 1832,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rust": {
+          "ms": 242.621069,
+          "cpu": 233.944,
+          "rss": 2296,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "scalar": {
+          "ms": 154.575576,
+          "cpu": 154.006,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "frame": {
+          "ms": 753.721197,
+          "cpu": 735.132,
+          "rss": 552,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "swift": {
+          "ms": 665.192141,
+          "cpu": 660.486,
+          "rss": 9996,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "mk": {
+          "ms": 37.238297,
+          "cpu": 36.99,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "asm": {
+          "ms": 315.87046,
+          "cpu": 314.913,
+          "rss": 1880,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 23,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "scalar": {
+          "ms": 33.283293,
+          "cpu": 33.038,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "go": {
+          "ms": 49.156281,
+          "cpu": 44.32,
+          "rss": 2032,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "asm": {
+          "ms": 56.81208,
+          "cpu": 56.503,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "c": {
+          "ms": 38.228899,
+          "cpu": 37.983,
+          "rss": 1812,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "clever": {
+          "ms": 7.710164,
+          "cpu": 7.569,
+          "rss": 1832,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rust": {
+          "ms": 49.955082,
+          "cpu": 45.257,
+          "rss": 2084,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "swift": {
+          "ms": 83.920734,
+          "cpu": 83.45,
+          "rss": 9876,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "bunexe": {
+          "ms": 55.65745,
+          "cpu": 55.267,
+          "rss": 48644,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "zig": {
+          "ms": 46.608407,
+          "cpu": 46.268,
+          "rss": 2056,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "frame": {
+          "ms": 145.702138,
+          "cpu": 135.485,
+          "rss": 756,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 107.024638,
+          "cpu": 96.983,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "mk": {
+          "ms": 11.76955,
+          "cpu": 11.493,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "objc": {
+          "ms": 41.945518,
+          "cpu": 41.557,
+          "rss": 2056,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 23,
+      "file": "input.txt",
+      "trials": {
+        "asm": {
+          "ms": 351.410125,
+          "cpu": 350.045,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "c": {
+          "ms": 211.85843,
+          "cpu": 210.83,
+          "rss": 1880,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "go": {
+          "ms": 237.659618,
+          "cpu": 227.899,
+          "rss": 2032,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "zig": {
+          "ms": 319.546751,
+          "cpu": 313.73,
+          "rss": 1992,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "bunexe": {
+          "ms": 257.272341,
+          "cpu": 256.029,
+          "rss": 49128,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "objc": {
+          "ms": 206.008023,
+          "cpu": 205.211,
+          "rss": 2136,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rust": {
+          "ms": 249.342485,
+          "cpu": 240.222,
+          "rss": 2148,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "frame": {
+          "ms": 783.883074,
+          "cpu": 765.272,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 509.207019,
+          "cpu": 491.106,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "swift": {
+          "ms": 450.921941,
+          "cpu": 449.169,
+          "rss": 9836,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "mk": {
+          "ms": 37.954153,
+          "cpu": 37.723,
+          "rss": 760,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "clever": {
+          "ms": 53.73942,
+          "cpu": 53.038,
+          "rss": 1832,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "scalar": {
+          "ms": 160.442348,
+          "cpu": 159.834,
+          "rss": 544,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 24,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "c": {
+          "ms": 38.748679,
+          "cpu": 38.397,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "swift": {
+          "ms": 86.774735,
+          "cpu": 86.332,
+          "rss": 9956,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "frame": {
+          "ms": 159.225037,
+          "cpu": 148.312,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "clever": {
+          "ms": 8.965932,
+          "cpu": 8.808,
+          "rss": 1768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "go": {
+          "ms": 51.443687,
+          "cpu": 46.251,
+          "rss": 2032,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "asm": {
+          "ms": 68.976937,
+          "cpu": 68.641,
+          "rss": 1748,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "zig": {
+          "ms": 46.409207,
+          "cpu": 46.179,
+          "rss": 2056,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "bunexe": {
+          "ms": 57.931011,
+          "cpu": 57.59,
+          "rss": 48648,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "mk": {
+          "ms": 8.624937,
+          "cpu": 8.444,
+          "rss": 760,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 115.384874,
+          "cpu": 104.359,
+          "rss": 756,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "objc": {
+          "ms": 39.704768,
+          "cpu": 39.374,
+          "rss": 2096,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "scalar": {
+          "ms": 31.486083,
+          "cpu": 31.205,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rust": {
+          "ms": 59.968888,
+          "cpu": 53.986,
+          "rss": 2152,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 24,
+      "file": "input.txt",
+      "trials": {
+        "bunexe": {
+          "ms": 308.628203,
+          "cpu": 307.235,
+          "rss": 49136,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "zig": {
+          "ms": 296.878813,
+          "cpu": 295.492,
+          "rss": 2120,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "asm": {
+          "ms": 312.000367,
+          "cpu": 310.795,
+          "rss": 1880,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "scalar": {
+          "ms": 153.106517,
+          "cpu": 152.504,
+          "rss": 764,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "mk": {
+          "ms": 36.94548,
+          "cpu": 36.7,
+          "rss": 764,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "c": {
+          "ms": 193.206134,
+          "cpu": 192.495,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "frame": {
+          "ms": 756.102204,
+          "cpu": 737.991,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rust": {
+          "ms": 237.581046,
+          "cpu": 229.343,
+          "rss": 2108,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "swift": {
+          "ms": 398.330338,
+          "cpu": 396.954,
+          "rss": 9932,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "go": {
+          "ms": 218.25901,
+          "cpu": 209.816,
+          "rss": 2032,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "objc": {
+          "ms": 196.575371,
+          "cpu": 195.823,
+          "rss": 2148,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 454.500379,
+          "cpu": 438.566,
+          "rss": 756,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "clever": {
+          "ms": 30.979327,
+          "cpu": 30.751,
+          "rss": 1764,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 25,
+      "file": "input.txt",
+      "trials": {
+        "go": {
+          "ms": 218.104494,
+          "cpu": 209.804,
+          "rss": 2032,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "clever": {
+          "ms": 31.622004,
+          "cpu": 31.356,
+          "rss": 1828,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "scalar": {
+          "ms": 149.862199,
+          "cpu": 149.293,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "swift": {
+          "ms": 401.234906,
+          "cpu": 399.693,
+          "rss": 9876,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rust": {
+          "ms": 234.163684,
+          "cpu": 225.96,
+          "rss": 2148,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "frame": {
+          "ms": 753.729695,
+          "cpu": 735.841,
+          "rss": 760,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 456.642584,
+          "cpu": 440.544,
+          "rss": 552,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "bunexe": {
+          "ms": 247.363914,
+          "cpu": 246.392,
+          "rss": 49108,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "objc": {
+          "ms": 196.587517,
+          "cpu": 195.811,
+          "rss": 2104,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "mk": {
+          "ms": 37.13182,
+          "cpu": 36.899,
+          "rss": 548,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "zig": {
+          "ms": 275.418032,
+          "cpu": 274.499,
+          "rss": 2056,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "c": {
+          "ms": 192.778773,
+          "cpu": 192.16,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "asm": {
+          "ms": 299.752191,
+          "cpu": 298.866,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 25,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "bunexe": {
+          "ms": 57.086794,
+          "cpu": 56.665,
+          "rss": 48648,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "go": {
+          "ms": 47.721499,
+          "cpu": 43.257,
+          "rss": 2032,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "scalar": {
+          "ms": 30.124286,
+          "cpu": 29.88,
+          "rss": 760,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "c": {
+          "ms": 36.681682,
+          "cpu": 36.433,
+          "rss": 1812,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rust": {
+          "ms": 48.970933,
+          "cpu": 44.643,
+          "rss": 2296,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "objc": {
+          "ms": 37.210367,
+          "cpu": 36.956,
+          "rss": 2096,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "zig": {
+          "ms": 47.202421,
+          "cpu": 46.88,
+          "rss": 2056,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "mk": {
+          "ms": 8.330747,
+          "cpu": 8.196,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 98.266627,
+          "cpu": 89.709,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "clever": {
+          "ms": 7.95928,
+          "cpu": 7.84,
+          "rss": 1800,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "frame": {
+          "ms": 144.818254,
+          "cpu": 135.355,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "asm": {
+          "ms": 56.75672,
+          "cpu": 56.432,
+          "rss": 1748,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "swift": {
+          "ms": 83.799333,
+          "cpu": 83.275,
+          "rss": 10076,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 26,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "c": {
+          "ms": 36.79819,
+          "cpu": 36.532,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "frame": {
+          "ms": 145.264347,
+          "cpu": 135.4,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "mk": {
+          "ms": 8.506998,
+          "cpu": 8.386,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "scalar": {
+          "ms": 29.788748,
+          "cpu": 29.552,
+          "rss": 544,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "clever": {
+          "ms": 7.968207,
+          "cpu": 7.813,
+          "rss": 1832,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "bunexe": {
+          "ms": 56.02828,
+          "cpu": 55.644,
+          "rss": 48608,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rust": {
+          "ms": 48.657146,
+          "cpu": 44.258,
+          "rss": 2352,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "zig": {
+          "ms": 45.780143,
+          "cpu": 45.491,
+          "rss": 2056,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "go": {
+          "ms": 48.815867,
+          "cpu": 43.983,
+          "rss": 2032,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 97.756397,
+          "cpu": 88.81,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "swift": {
+          "ms": 83.194522,
+          "cpu": 82.784,
+          "rss": 9948,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "objc": {
+          "ms": 37.749836,
+          "cpu": 37.463,
+          "rss": 2056,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "asm": {
+          "ms": 55.837989,
+          "cpu": 55.53,
+          "rss": 1752,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 26,
+      "file": "input.txt",
+      "trials": {
+        "clever": {
+          "ms": 31.974756,
+          "cpu": 31.739,
+          "rss": 1832,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "scalar": {
+          "ms": 150.841771,
+          "cpu": 150.234,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "swift": {
+          "ms": 397.233705,
+          "cpu": 395.776,
+          "rss": 9856,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "zig": {
+          "ms": 279.228878,
+          "cpu": 278.178,
+          "rss": 2056,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 462.91996,
+          "cpu": 446.146,
+          "rss": 556,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rust": {
+          "ms": 236.967199,
+          "cpu": 228.737,
+          "rss": 2344,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "go": {
+          "ms": 222.941737,
+          "cpu": 214.293,
+          "rss": 2032,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "bunexe": {
+          "ms": 247.771141,
+          "cpu": 246.754,
+          "rss": 49088,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "c": {
+          "ms": 193.232309,
+          "cpu": 192.566,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "frame": {
+          "ms": 757.521518,
+          "cpu": 739.025,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "asm": {
+          "ms": 299.54016,
+          "cpu": 298.528,
+          "rss": 1748,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "mk": {
+          "ms": 37.138691,
+          "cpu": 36.87,
+          "rss": 760,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "objc": {
+          "ms": 198.774973,
+          "cpu": 198.066,
+          "rss": 2056,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 27,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "kern": {
+          "ms": 98.38768,
+          "cpu": 89.191,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "bunexe": {
+          "ms": 57.618284,
+          "cpu": 57.265,
+          "rss": 48648,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "objc": {
+          "ms": 37.142746,
+          "cpu": 36.871,
+          "rss": 2052,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "mk": {
+          "ms": 8.310679,
+          "cpu": 8.176,
+          "rss": 760,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "scalar": {
+          "ms": 31.136739,
+          "cpu": 30.889,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "swift": {
+          "ms": 82.319637,
+          "cpu": 81.909,
+          "rss": 10004,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "zig": {
+          "ms": 45.455189,
+          "cpu": 45.18,
+          "rss": 2056,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "c": {
+          "ms": 36.726494,
+          "cpu": 36.467,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "asm": {
+          "ms": 55.783769,
+          "cpu": 55.41,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "go": {
+          "ms": 51.677691,
+          "cpu": 46.55,
+          "rss": 2032,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "clever": {
+          "ms": 7.88101,
+          "cpu": 7.744,
+          "rss": 1832,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "frame": {
+          "ms": 144.873906,
+          "cpu": 135.255,
+          "rss": 764,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rust": {
+          "ms": 50.343511,
+          "cpu": 45.594,
+          "rss": 2096,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 27,
+      "file": "input.txt",
+      "trials": {
+        "clever": {
+          "ms": 31.549635,
+          "cpu": 31.314,
+          "rss": 1832,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "c": {
+          "ms": 193.849692,
+          "cpu": 193.095,
+          "rss": 1752,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 458.621265,
+          "cpu": 441.884,
+          "rss": 760,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rust": {
+          "ms": 238.522946,
+          "cpu": 230.688,
+          "rss": 2116,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "objc": {
+          "ms": 200.528563,
+          "cpu": 199.734,
+          "rss": 2120,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "asm": {
+          "ms": 303.115854,
+          "cpu": 301.913,
+          "rss": 1880,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "swift": {
+          "ms": 401.837107,
+          "cpu": 400.416,
+          "rss": 9976,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "mk": {
+          "ms": 37.435608,
+          "cpu": 37.189,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "frame": {
+          "ms": 762.229017,
+          "cpu": 743.925,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "zig": {
+          "ms": 276.559546,
+          "cpu": 275.496,
+          "rss": 2052,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "scalar": {
+          "ms": 151.521695,
+          "cpu": 150.954,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "bunexe": {
+          "ms": 252.850894,
+          "cpu": 251.875,
+          "rss": 49124,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "go": {
+          "ms": 218.964899,
+          "cpu": 210.484,
+          "rss": 2032,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 28,
+      "file": "input.txt",
+      "trials": {
+        "rust": {
+          "ms": 237.229256,
+          "cpu": 229.026,
+          "rss": 2352,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "c": {
+          "ms": 198.544633,
+          "cpu": 197.719,
+          "rss": 1748,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "objc": {
+          "ms": 222.611753,
+          "cpu": 221.711,
+          "rss": 2136,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "scalar": {
+          "ms": 151.692551,
+          "cpu": 151.077,
+          "rss": 556,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 459.015486,
+          "cpu": 442.547,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "zig": {
+          "ms": 275.90879,
+          "cpu": 274.973,
+          "rss": 1992,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "clever": {
+          "ms": 31.885117,
+          "cpu": 31.607,
+          "rss": 1832,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "mk": {
+          "ms": 39.367973,
+          "cpu": 39.077,
+          "rss": 552,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "frame": {
+          "ms": 756.614679,
+          "cpu": 737.717,
+          "rss": 524,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "asm": {
+          "ms": 300.380748,
+          "cpu": 299.505,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "bunexe": {
+          "ms": 249.25005,
+          "cpu": 248.34,
+          "rss": 49080,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "go": {
+          "ms": 218.417172,
+          "cpu": 210.073,
+          "rss": 2032,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "swift": {
+          "ms": 399.546834,
+          "cpu": 398.161,
+          "rss": 9952,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    },
+    {
+      "block": 28,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "objc": {
+          "ms": 37.194025,
+          "cpu": 36.923,
+          "rss": 2112,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "clever": {
+          "ms": 7.666234,
+          "cpu": 7.539,
+          "rss": 1768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "asm": {
+          "ms": 55.960792,
+          "cpu": 55.671,
+          "rss": 1752,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "scalar": {
+          "ms": 29.923405,
+          "cpu": 29.717,
+          "rss": 552,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rust": {
+          "ms": 48.654803,
+          "cpu": 44.195,
+          "rss": 2140,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 98.302221,
+          "cpu": 89.644,
+          "rss": 768,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "c": {
+          "ms": 41.896718,
+          "cpu": 41.538,
+          "rss": 1880,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "bunexe": {
+          "ms": 57.658559,
+          "cpu": 57.292,
+          "rss": 48584,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "mk": {
+          "ms": 8.136213,
+          "cpu": 7.967,
+          "rss": 764,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "go": {
+          "ms": 47.134028,
+          "cpu": 42.855,
+          "rss": 2032,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "swift": {
+          "ms": 82.824993,
+          "cpu": 82.368,
+          "rss": 9988,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "zig": {
+          "ms": 45.769211,
+          "cpu": 45.423,
+          "rss": 2056,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "frame": {
+          "ms": 144.459387,
+          "cpu": 134.912,
+          "rss": 764,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 29,
+      "file": "levenshtein-words.txt",
+      "trials": {
+        "go": {
+          "ms": 47.761797,
+          "cpu": 43.272,
+          "rss": 2032,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "asm": {
+          "ms": 56.65291,
+          "cpu": 56.346,
+          "rss": 1880,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "kern": {
+          "ms": 99.838964,
+          "cpu": 90.735,
+          "rss": 524,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "objc": {
+          "ms": 37.863582,
+          "cpu": 37.58,
+          "rss": 2052,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "clever": {
+          "ms": 7.856692,
+          "cpu": 7.739,
+          "rss": 1832,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "bunexe": {
+          "ms": 57.67725,
+          "cpu": 57.264,
+          "rss": 48640,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "mk": {
+          "ms": 8.240824,
+          "cpu": 8.089,
+          "rss": 764,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "frame": {
+          "ms": 143.682753,
+          "cpu": 134.238,
+          "rss": 552,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "scalar": {
+          "ms": 30.276953,
+          "cpu": 30.008,
+          "rss": 552,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "rust": {
+          "ms": 48.710443,
+          "cpu": 44.354,
+          "rss": 2316,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "swift": {
+          "ms": 82.713684,
+          "cpu": 82.225,
+          "rss": 9948,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "c": {
+          "ms": 37.073959,
+          "cpu": 36.793,
+          "rss": 1816,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        },
+        "zig": {
+          "ms": 46.006192,
+          "cpu": 45.621,
+          "rss": 1992,
+          "output": "285411eee0ae08eacf7dc39b09022ae685f28d09089b2c2b2df953b18efd61d7"
+        }
+      }
+    },
+    {
+      "block": 29,
+      "file": "input.txt",
+      "trials": {
+        "zig": {
+          "ms": 279.470577,
+          "cpu": 278.396,
+          "rss": 1988,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "mk": {
+          "ms": 38.191891,
+          "cpu": 37.931,
+          "rss": 764,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "bunexe": {
+          "ms": 250.509958,
+          "cpu": 249.541,
+          "rss": 49128,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "scalar": {
+          "ms": 150.66771,
+          "cpu": 149.968,
+          "rss": 768,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "go": {
+          "ms": 217.83384,
+          "cpu": 209.516,
+          "rss": 2032,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "rust": {
+          "ms": 236.734615,
+          "cpu": 228.455,
+          "rss": 2092,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "c": {
+          "ms": 194.553417,
+          "cpu": 193.777,
+          "rss": 1752,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "asm": {
+          "ms": 301.537716,
+          "cpu": 300.544,
+          "rss": 1816,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "objc": {
+          "ms": 200.998498,
+          "cpu": 200.167,
+          "rss": 2160,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "frame": {
+          "ms": 754.721314,
+          "cpu": 736.54,
+          "rss": 756,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "swift": {
+          "ms": 397.996042,
+          "cpu": 396.462,
+          "rss": 10004,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "kern": {
+          "ms": 457.702424,
+          "cpu": 441.989,
+          "rss": 760,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        },
+        "clever": {
+          "ms": 32.102301,
+          "cpu": 31.843,
+          "rss": 1832,
+          "output": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53"
+        }
+      }
+    }
+  ],
+  "wall_ms": {
+    "cells": {
+      "input.txt / asm": {
+        "candidate": {
+          "n": 30,
+          "mean": 467.3183623333333,
+          "median": 462.097039,
+          "p95": null,
+          "p99": null,
+          "worst": 509.207019
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 307.0617282,
+          "median": 302.094822,
+          "p95": null,
+          "p99": null,
+          "worst": 359.436555
+        },
+        "ratio": 1.5226766084205547,
+        "pointwise95": [
+          1.506200671151746,
+          1.5386110419211982
+        ],
+        "simultaneous95": [
+          1.4962250080635002,
+          1.5484337817328075
+        ]
+      },
+      "input.txt / bunexe": {
+        "candidate": {
+          "n": 30,
+          "mean": 467.3183623333333,
+          "median": 462.097039,
+          "p95": null,
+          "p99": null,
+          "worst": 509.207019
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 254.9082177,
+          "median": 251.900054,
+          "p95": null,
+          "p99": null,
+          "worst": 308.628203
+        },
+        "ratio": 1.8341686409394882,
+        "pointwise95": [
+          1.7979997241569727,
+          1.8625975719595047
+        ],
+        "simultaneous95": [
+          1.7698780272762409,
+          1.877092379541592
+        ]
+      },
+      "input.txt / c": {
+        "candidate": {
+          "n": 30,
+          "mean": 467.3183623333333,
+          "median": 462.097039,
+          "p95": null,
+          "p99": null,
+          "worst": 509.207019
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 197.11688683333333,
+          "median": 194.91308,
+          "p95": null,
+          "p99": null,
+          "worst": 224.413534
+        },
+        "ratio": 2.3712055539703374,
+        "pointwise95": [
+          2.347355083584342,
+          2.393443209995041
+        ],
+        "simultaneous95": [
+          2.331137944081927,
+          2.4051531263113355
+        ]
+      },
+      "input.txt / clever": {
+        "candidate": {
+          "n": 30,
+          "mean": 467.3183623333333,
+          "median": 462.097039,
+          "p95": null,
+          "p99": null,
+          "worst": 509.207019
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 32.7230899,
+          "median": 31.885117,
+          "p95": null,
+          "p99": null,
+          "worst": 53.73942
+        },
+        "ratio": 14.35236718746537,
+        "pointwise95": [
+          13.888456774067397,
+          14.662474843645832
+        ],
+        "simultaneous95": [
+          13.533448076751087,
+          14.748383145948553
+        ]
+      },
+      "input.txt / frame": {
+        "candidate": {
+          "n": 30,
+          "mean": 467.3183623333333,
+          "median": 462.097039,
+          "p95": null,
+          "p99": null,
+          "worst": 509.207019
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 762.6732315333334,
+          "median": 757.521518,
+          "p95": null,
+          "p99": null,
+          "worst": 791.552888
+        },
+        "ratio": 0.6125658380311118,
+        "pointwise95": [
+          0.6075418266787758,
+          0.6180509638847677
+        ],
+        "simultaneous95": [
+          0.6050633355948906,
+          0.6208822468950694
+        ]
+      },
+      "input.txt / go": {
+        "candidate": {
+          "n": 30,
+          "mean": 467.3183623333333,
+          "median": 462.097039,
+          "p95": null,
+          "p99": null,
+          "worst": 509.207019
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 222.45758513333334,
+          "median": 220.495532,
+          "p95": null,
+          "p99": null,
+          "worst": 237.659618
+        },
+        "ratio": 2.1005710929562835,
+        "pointwise95": [
+          2.089669859419828,
+          2.1126790020010335
+        ],
+        "simultaneous95": [
+          2.08359884548125,
+          2.119351739514684
+        ]
+      },
+      "input.txt / mk": {
+        "candidate": {
+          "n": 30,
+          "mean": 467.3183623333333,
+          "median": 462.097039,
+          "p95": null,
+          "p99": null,
+          "worst": 509.207019
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 37.8137071,
+          "median": 37.595568,
+          "p95": null,
+          "p99": null,
+          "worst": 40.052006
+        },
+        "ratio": 12.356327267941769,
+        "pointwise95": [
+          12.203305622021825,
+          12.510209973451863
+        ],
+        "simultaneous95": [
+          12.114699267581049,
+          12.600523245005686
+        ]
+      },
+      "input.txt / objc": {
+        "candidate": {
+          "n": 30,
+          "mean": 467.3183623333333,
+          "median": 462.097039,
+          "p95": null,
+          "p99": null,
+          "worst": 509.207019
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 201.5325399,
+          "median": 199.805596,
+          "p95": null,
+          "p99": null,
+          "worst": 222.611753
+        },
+        "ratio": 2.3187849786686696,
+        "pointwise95": [
+          2.2882557673181902,
+          2.3477331276579023
+        ],
+        "simultaneous95": [
+          2.2697491799189606,
+          2.3653641822820504
+        ]
+      },
+      "input.txt / rust": {
+        "candidate": {
+          "n": 30,
+          "mean": 467.3183623333333,
+          "median": 462.097039,
+          "p95": null,
+          "p99": null,
+          "worst": 509.207019
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 239.77753040000002,
+          "median": 237.682693,
+          "p95": null,
+          "p99": null,
+          "worst": 256.014584
+        },
+        "ratio": 1.9486353017611153,
+        "pointwise95": [
+          1.9365466371544864,
+          1.9619345679665583
+        ],
+        "simultaneous95": [
+          1.93027266465853,
+          1.9705585693656464
+        ]
+      },
+      "input.txt / scalar": {
+        "candidate": {
+          "n": 30,
+          "mean": 467.3183623333333,
+          "median": 462.097039,
+          "p95": null,
+          "p99": null,
+          "worst": 509.207019
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 153.10850923333334,
+          "median": 151.655964,
+          "p95": null,
+          "p99": null,
+          "worst": 166.054653
+        },
+        "ratio": 3.0517768963776244,
+        "pointwise95": [
+          3.0286395041113194,
+          3.0754417282647815
+        ],
+        "simultaneous95": [
+          3.015026415588322,
+          3.090215291091298
+        ]
+      },
+      "input.txt / swift": {
+        "candidate": {
+          "n": 30,
+          "mean": 467.3183623333333,
+          "median": 462.097039,
+          "p95": null,
+          "p99": null,
+          "worst": 509.207019
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 414.81544986666665,
+          "median": 401.677904,
+          "p95": null,
+          "p99": null,
+          "worst": 665.192141
+        },
+        "ratio": 1.1320113643853187,
+        "pointwise95": [
+          1.093968246909379,
+          1.1568016305443998
+        ],
+        "simultaneous95": [
+          1.059659258937272,
+          1.1622668753205112
+        ]
+      },
+      "input.txt / zig": {
+        "candidate": {
+          "n": 30,
+          "mean": 467.3183623333333,
+          "median": 462.097039,
+          "p95": null,
+          "p99": null,
+          "worst": 509.207019
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 282.91501700000003,
+          "median": 279.217699,
+          "p95": null,
+          "p99": null,
+          "worst": 322.909258
+        },
+        "ratio": 1.652461034654784,
+        "pointwise95": [
+          1.6339474572477328,
+          1.6700436590049816
+        ],
+        "simultaneous95": [
+          1.6227837617740146,
+          1.678878292075125
+        ]
+      },
+      "levenshtein-words.txt / asm": {
+        "candidate": {
+          "n": 30,
+          "mean": 100.99413729999999,
+          "median": 99.515676,
+          "p95": null,
+          "p99": null,
+          "worst": 115.384874
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 57.00308473333334,
+          "median": 56.503481,
+          "p95": null,
+          "p99": null,
+          "worst": 68.976937
+        },
+        "ratio": 1.7718465780713588,
+        "pointwise95": [
+          1.7551331751515968,
+          1.7901295452817836
+        ],
+        "simultaneous95": [
+          1.7471379830315283,
+          1.8015013009215097
+        ]
+      },
+      "levenshtein-words.txt / bunexe": {
+        "candidate": {
+          "n": 30,
+          "mean": 100.99413729999999,
+          "median": 99.515676,
+          "p95": null,
+          "p99": null,
+          "worst": 115.384874
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 57.48244973333333,
+          "median": 57.086794,
+          "p95": null,
+          "p99": null,
+          "worst": 61.134351
+        },
+        "ratio": 1.7561325765777396,
+        "pointwise95": [
+          1.7342054544018066,
+          1.7824451242371913
+        ],
+        "simultaneous95": [
+          1.7255812892374462,
+          1.7998160580354108
+        ]
+      },
+      "levenshtein-words.txt / c": {
+        "candidate": {
+          "n": 30,
+          "mean": 100.99413729999999,
+          "median": 99.515676,
+          "p95": null,
+          "p99": null,
+          "worst": 115.384874
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 37.91003393333334,
+          "median": 37.350492,
+          "p95": null,
+          "p99": null,
+          "worst": 41.896718
+        },
+        "ratio": 2.66388105908529,
+        "pointwise95": [
+          2.61646876416139,
+          2.7092499651283
+        ],
+        "simultaneous95": [
+          2.5848266601487984,
+          2.735760063143508
+        ]
+      },
+      "levenshtein-words.txt / clever": {
+        "candidate": {
+          "n": 30,
+          "mean": 100.99413729999999,
+          "median": 99.515676,
+          "p95": null,
+          "p99": null,
+          "worst": 115.384874
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 8.022919966666667,
+          "median": 7.9048,
+          "p95": null,
+          "p99": null,
+          "worst": 8.984307
+        },
+        "ratio": 12.591221277918462,
+        "pointwise95": [
+          12.397621716689216,
+          12.774553314673653
+        ],
+        "simultaneous95": [
+          12.286986180785563,
+          12.887575259491182
+        ]
+      },
+      "levenshtein-words.txt / frame": {
+        "candidate": {
+          "n": 30,
+          "mean": 100.99413729999999,
+          "median": 99.515676,
+          "p95": null,
+          "p99": null,
+          "worst": 115.384874
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 146.90934246666666,
+          "median": 145.568666,
+          "p95": null,
+          "p99": null,
+          "worst": 159.225037
+        },
+        "ratio": 0.6871867725076722,
+        "pointwise95": [
+          0.6807630778972791,
+          0.6946467765675062
+        ],
+        "simultaneous95": [
+          0.6776796537700372,
+          0.7000190238171707
+        ]
+      },
+      "levenshtein-words.txt / go": {
+        "candidate": {
+          "n": 30,
+          "mean": 100.99413729999999,
+          "median": 99.515676,
+          "p95": null,
+          "p99": null,
+          "worst": 115.384874
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 48.75947096666666,
+          "median": 48.202415,
+          "p95": null,
+          "p99": null,
+          "worst": 58.708846
+        },
+        "ratio": 2.0716296023352974,
+        "pointwise95": [
+          2.0393190629953093,
+          2.1011234893488453
+        ],
+        "simultaneous95": [
+          2.0224421765732474,
+          2.1188095222028673
+        ]
+      },
+      "levenshtein-words.txt / mk": {
+        "candidate": {
+          "n": 30,
+          "mean": 100.99413729999999,
+          "median": 99.515676,
+          "p95": null,
+          "p99": null,
+          "worst": 115.384874
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 8.448936699999999,
+          "median": 8.310679,
+          "p95": null,
+          "p99": null,
+          "worst": 11.76955
+        },
+        "ratio": 11.974689452508356,
+        "pointwise95": [
+          11.66844983984703,
+          12.234284850381055
+        ],
+        "simultaneous95": [
+          11.476509882625018,
+          12.373210113575249
+        ]
+      },
+      "levenshtein-words.txt / objc": {
+        "candidate": {
+          "n": 30,
+          "mean": 100.99413729999999,
+          "median": 99.515676,
+          "p95": null,
+          "p99": null,
+          "worst": 115.384874
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 38.06815363333333,
+          "median": 37.694575,
+          "p95": null,
+          "p99": null,
+          "worst": 41.945518
+        },
+        "ratio": 2.6522763040513624,
+        "pointwise95": [
+          2.625898994949823,
+          2.682183380361871
+        ],
+        "simultaneous95": [
+          2.6104460942004377,
+          2.7018281454955635
+        ]
+      },
+      "levenshtein-words.txt / rust": {
+        "candidate": {
+          "n": 30,
+          "mean": 100.99413729999999,
+          "median": 99.515676,
+          "p95": null,
+          "p99": null,
+          "worst": 115.384874
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 50.1651496,
+          "median": 49.713136,
+          "p95": null,
+          "p99": null,
+          "worst": 59.968888
+        },
+        "ratio": 2.013485379749465,
+        "pointwise95": [
+          1.9913636318284536,
+          2.035856665964779
+        ],
+        "simultaneous95": [
+          1.9790820382940333,
+          2.0501801566663396
+        ]
+      },
+      "levenshtein-words.txt / scalar": {
+        "candidate": {
+          "n": 30,
+          "mean": 100.99413729999999,
+          "median": 99.515676,
+          "p95": null,
+          "p99": null,
+          "worst": 115.384874
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 31.48586553333333,
+          "median": 30.32567,
+          "p95": null,
+          "p99": null,
+          "worst": 60.701327
+        },
+        "ratio": 3.236989393449762,
+        "pointwise95": [
+          3.0831345202828677,
+          3.3351205943147146
+        ],
+        "simultaneous95": [
+          2.956864495364569,
+          3.360706363863327
+        ]
+      },
+      "levenshtein-words.txt / swift": {
+        "candidate": {
+          "n": 30,
+          "mean": 100.99413729999999,
+          "median": 99.515676,
+          "p95": null,
+          "p99": null,
+          "worst": 115.384874
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 84.7233618,
+          "median": 84.118631,
+          "p95": null,
+          "p99": null,
+          "worst": 90.910087
+        },
+        "ratio": 1.1915368290569999,
+        "pointwise95": [
+          1.176080656538087,
+          1.2079183821972128
+        ],
+        "simultaneous95": [
+          1.1682082886176561,
+          1.2188290877210053
+        ]
+      },
+      "levenshtein-words.txt / zig": {
+        "candidate": {
+          "n": 30,
+          "mean": 100.99413729999999,
+          "median": 99.515676,
+          "p95": null,
+          "p99": null,
+          "worst": 115.384874
+        },
+        "baseline": {
+          "n": 30,
+          "mean": 46.84191513333334,
+          "median": 46.328571,
+          "p95": null,
+          "p99": null,
+          "worst": 57.503354
+        },
+        "ratio": 2.15654751139778,
+        "pointwise95": [
+          2.1194763437481625,
+          2.192711609853578
+        ],
+        "simultaneous95": [
+          2.093881279753823,
+          2.2141126695484328
+        ]
+      }
+    },
+    "draws": 10000,
+    "seed": 20261212,
+    "family_size": 24,
+    "correction": "two-sided percentile bootstrap with Bonferroni tails",
+    "direction": "candidate / baseline"
+  }
+}

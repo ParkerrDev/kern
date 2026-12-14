@@ -5,6 +5,8 @@ fs_begin:
     .long .Lfs_entries - fs_begin
     .long .Lfs_meta - fs_begin
     .long .Lfs_target - fs_begin
+    .long .Lfs_dirmeta - fs_begin
+    .long .Lfs_childdir - fs_begin
 
 .Lfs_invalid:
     mov rax, -22
@@ -34,6 +36,50 @@ fs_begin:
     cmp rax, -4
     je .Lfs_entries_again
     ret
+
+# Resolve "." against the descriptor. This requires directory search
+# permission, unlike statx with AT_EMPTY_PATH.
+.Lfs_dirmeta:
+    cmp rdi, 0x7fffffff
+    ja .Lfs_badfd
+    test rsi, rsi
+    jz .Lfs_invalid
+    cmp rdx, 10
+    jb .Lfs_invalid
+    mov rax, rdx
+    shr rax, 60
+    jnz .Lfs_invalid
+    shl rdx, 3
+    add rdx, rsi
+    jc .Lfs_invalid
+    mov r8, rsi
+    sub rsp, 4096
+    mov word ptr [rsp], 46
+    mov rsi, rsp
+    xor ecx, ecx
+    jmp .Lfs_stat
+
+# childdir(fd, base, capacity, offset, length) accepts a single
+# ordinary component. Preserve the descriptor until the openat call.
+.Lfs_childdir:
+    cmp rdi, 0x7fffffff
+    ja .Lfs_badfd
+    test rsi, rsi
+    jz .Lfs_invalid
+    test rdx, rdx
+    js .Lfs_invalid
+    cmp rcx, rdx
+    ja .Lfs_invalid
+    add rsi, rcx
+    jc .Lfs_invalid
+    mov r11, rdi
+    mov rdi, rsi
+    sub rdx, rcx
+    mov rsi, rdx
+    mov rdx, r8
+    xor ecx, ecx
+    mov r10d, 257
+    jmp .Lfs_slice
 
 .Lfs_dir:
     cmp rcx, 1
@@ -78,6 +124,8 @@ fs_begin:
     jb .Lfs_invalid
 
 .Lfs_path:
+    mov r11, -100
+.Lfs_slice:
     test rdi, rdi
     jz .Lfs_invalid
     test rsi, rsi
@@ -96,19 +144,34 @@ fs_begin:
     mov al, [rdi+rsi]
     test al, al
     jz .Lfs_nul
+    cmp al, 47
+    jne .Lfs_store
+    test r11, r11
+    jns .Lfs_nul
+.Lfs_store:
     mov [rsp+rsi], al
     inc rsi
     cmp rsi, rdx
     jb .Lfs_copy
     mov byte ptr [rsp+rsi], 0
     mov rsi, rsp
-    mov rdi, -100
+    mov rdi, r11
+    test rdi, rdi
+    js .Lfs_dispatch
+    cmp word ptr [rsp], 46
+    je .Lfs_nul
+    cmp rdx, 2
+    jne .Lfs_open
+    cmp word ptr [rsp], 0x2e2e
+    je .Lfs_nul
+.Lfs_dispatch:
     cmp r10d, 257
     je .Lfs_open
     cmp r10d, 267
     je .Lfs_link
 
-# statx(AT_FDCWD, path, flags, STATX_BASIC_STATS, scratch)
+# statx(dirfd, path, flags, STATX_BASIC_STATS, scratch)
+.Lfs_stat:
     mov r9, r8
     xor ecx, 1
     shl ecx, 8

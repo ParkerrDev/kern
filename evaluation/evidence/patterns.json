@@ -1,0 +1,2256 @@
+[
+  {
+    "purpose": "public-development",
+    "status": "NOT_RUN",
+    "scored": false,
+    "target": "x86_64",
+    "host": "Linux-7.3.6-17-omarchy-x86_64-with-glibc2.44",
+    "emulated": false,
+    "compiler_sha256": "e9b5660ac86546076f4b5f6dfa16d636841a415f4eccd08e7483bd148292d80f",
+    "log_sha256": "ffdb2618c406c02f1e3627e088604ab138af3861ec46a1c01a1069c2f8eae939",
+    "selection_sha256": "83e024ae57b0db5cfb5b91709fccbccd87e23b184a3debf34f73fd4635a9983e",
+    "count": 780,
+    "observations": [
+      {
+        "id": "BS-CONFORM-0010-public-01-positive",
+        "fixture_sha256": "2d5843cf14cc70b8a8016c028293af9a3635152431fc86236c1bfa56649718a2",
+        "program_sha256": "fd089aa97ffada22e7e51952d5335986d036baf733abab9d5e3cdda8c0cc5220",
+        "results": [
+          [
+            0,
+            "3130310a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-01-negative",
+        "fixture_sha256": "02609012acfbd384db03cf10d97ebaff9662380ffcca9d9b98dc78541fda0d35",
+        "rejected": "E87",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-02-positive",
+        "fixture_sha256": "6102a29b612eeee081247faafcc7b7961ff1569df55fdea816e159403a250869",
+        "program_sha256": "2dc89bfbf931d7701a2841abf6c2c770dc930ac30ba9e82c9e113b023a90e81c",
+        "results": [
+          [
+            0,
+            "3230320a",
+            ""
+          ],
+          [
+            0,
+            "3130350a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-02-negative",
+        "fixture_sha256": "9307eed8e9a9831b0f6eb38762516b1dcbcc398dce6515bf7ce8e68088092b5e",
+        "rejected": "E87",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-03-positive",
+        "fixture_sha256": "50eb9b0f1d2f340ed2a32e6b4ae04f41ca4e2db8466fee7cf56f255081090357",
+        "program_sha256": "6534ac2961a38053cf302b95b8347d4970696a6a2d16ce6edac7e660c00d9e43",
+        "results": [
+          [
+            0,
+            "3330330a",
+            ""
+          ],
+          [
+            0,
+            "3230360a",
+            ""
+          ],
+          [
+            0,
+            "3130390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-03-negative",
+        "fixture_sha256": "da0d705a14f49eca5c92c9cae8caeee37f462f4c481324eff3ddb1b474c3aece",
+        "rejected": "E87",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-04-positive",
+        "fixture_sha256": "a1e7c8fafd46aa74b541bb19cbd18eb6767fcc2b5ccb407b1832e71a75b72937",
+        "program_sha256": "87b23ca93b13b48402bbd7d282f63a5b2734a94dad1cd8c352ead61e1ff4173a",
+        "results": [
+          [
+            0,
+            "3530350a",
+            ""
+          ],
+          [
+            0,
+            "3430380a",
+            ""
+          ],
+          [
+            0,
+            "3331310a",
+            ""
+          ],
+          [
+            0,
+            "3231340a",
+            ""
+          ],
+          [
+            0,
+            "3131370a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-04-negative",
+        "fixture_sha256": "c3012f42258a85cb4ed9489f8b1d0ea0a41b2096233ba5047515b52991acd7f3",
+        "rejected": "E87",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-05-positive",
+        "fixture_sha256": "2c43ad539eb5a3f85d8e4dd594340b0b48f7df2894eaed1f819fa1661f127b08",
+        "program_sha256": "9a699825cc7421ad964843f154b85ce1174c1b00401eb356cb76397fd2bc831b",
+        "results": [
+          [
+            0,
+            "3830380a",
+            ""
+          ],
+          [
+            0,
+            "3731310a",
+            ""
+          ],
+          [
+            0,
+            "3631340a",
+            ""
+          ],
+          [
+            0,
+            "3531370a",
+            ""
+          ],
+          [
+            0,
+            "3432300a",
+            ""
+          ],
+          [
+            0,
+            "3332330a",
+            ""
+          ],
+          [
+            0,
+            "3232360a",
+            ""
+          ],
+          [
+            0,
+            "3132390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-05-negative",
+        "fixture_sha256": "6adf74a78ce5a98c838b69aea2d51503f21c23f2b20d090e11028ea2f1a8e4d0",
+        "rejected": "E87",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-06-positive",
+        "fixture_sha256": "b9966d232a73f9fe4db2e57e63179263bdc9900c83b1f37be68c3a8703fcff50",
+        "program_sha256": "221329351af708abee9746f94b8ea79ac532016d35335708fa1de1bb737155ec",
+        "results": [
+          [
+            0,
+            "313731370a",
+            ""
+          ],
+          [
+            0,
+            "313632300a",
+            ""
+          ],
+          [
+            0,
+            "313532330a",
+            ""
+          ],
+          [
+            0,
+            "313432360a",
+            ""
+          ],
+          [
+            0,
+            "313332390a",
+            ""
+          ],
+          [
+            0,
+            "313233320a",
+            ""
+          ],
+          [
+            0,
+            "313133350a",
+            ""
+          ],
+          [
+            0,
+            "313033380a",
+            ""
+          ],
+          [
+            0,
+            "3934310a",
+            ""
+          ],
+          [
+            0,
+            "3834340a",
+            ""
+          ],
+          [
+            0,
+            "3734370a",
+            ""
+          ],
+          [
+            0,
+            "3635300a",
+            ""
+          ],
+          [
+            0,
+            "3535330a",
+            ""
+          ],
+          [
+            0,
+            "3435360a",
+            ""
+          ],
+          [
+            0,
+            "3335390a",
+            ""
+          ],
+          [
+            0,
+            "3236320a",
+            ""
+          ],
+          [
+            0,
+            "3136350a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-06-negative",
+        "fixture_sha256": "9176aaa86f520f5c7e63bd35c2ad8ef619f51239133e6155c594d33c75a1a1cc",
+        "rejected": "E87",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-07-positive",
+        "fixture_sha256": "1623dffbaec38100f655b495d800029a8750c390947901b66d112de81a004742",
+        "program_sha256": "4758dcbcd44121e6e48b30163a71fd8d90a60c3d1ab502a80676d36d6f2ba7ec",
+        "results": [
+          [
+            0,
+            "333233320a",
+            ""
+          ],
+          [
+            0,
+            "333133350a",
+            ""
+          ],
+          [
+            0,
+            "333033380a",
+            ""
+          ],
+          [
+            0,
+            "323934310a",
+            ""
+          ],
+          [
+            0,
+            "323834340a",
+            ""
+          ],
+          [
+            0,
+            "323734370a",
+            ""
+          ],
+          [
+            0,
+            "323635300a",
+            ""
+          ],
+          [
+            0,
+            "323535330a",
+            ""
+          ],
+          [
+            0,
+            "323435360a",
+            ""
+          ],
+          [
+            0,
+            "323335390a",
+            ""
+          ],
+          [
+            0,
+            "323236320a",
+            ""
+          ],
+          [
+            0,
+            "323136350a",
+            ""
+          ],
+          [
+            0,
+            "323036380a",
+            ""
+          ],
+          [
+            0,
+            "313937310a",
+            ""
+          ],
+          [
+            0,
+            "313837340a",
+            ""
+          ],
+          [
+            0,
+            "313737370a",
+            ""
+          ],
+          [
+            0,
+            "313638300a",
+            ""
+          ],
+          [
+            0,
+            "313538330a",
+            ""
+          ],
+          [
+            0,
+            "313438360a",
+            ""
+          ],
+          [
+            0,
+            "313338390a",
+            ""
+          ],
+          [
+            0,
+            "313239320a",
+            ""
+          ],
+          [
+            0,
+            "313139350a",
+            ""
+          ],
+          [
+            0,
+            "313039380a",
+            ""
+          ],
+          [
+            0,
+            "313030310a",
+            ""
+          ],
+          [
+            0,
+            "3930340a",
+            ""
+          ],
+          [
+            0,
+            "3830370a",
+            ""
+          ],
+          [
+            0,
+            "3731300a",
+            ""
+          ],
+          [
+            0,
+            "3631330a",
+            ""
+          ],
+          [
+            0,
+            "3531360a",
+            ""
+          ],
+          [
+            0,
+            "3431390a",
+            ""
+          ],
+          [
+            0,
+            "3332320a",
+            ""
+          ],
+          [
+            0,
+            "3232350a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-07-negative",
+        "fixture_sha256": "e6f8d16ee3df7cb6c9505b19e139df66c954e85911dd5d4f8a571803f961802e",
+        "rejected": "E87",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-08-positive",
+        "fixture_sha256": "68fc01cec19ffe90b6d4ae45d51f1688e6adb46914160ff2145075f89def5adf",
+        "program_sha256": "9466b3d2596680a8d18df675c0fd34395152cd1c6c37621f60573826eb1648be",
+        "results": [
+          [
+            0,
+            "363436340a",
+            ""
+          ],
+          [
+            0,
+            "363336370a",
+            ""
+          ],
+          [
+            0,
+            "363237300a",
+            ""
+          ],
+          [
+            0,
+            "363137330a",
+            ""
+          ],
+          [
+            0,
+            "363037360a",
+            ""
+          ],
+          [
+            0,
+            "353937390a",
+            ""
+          ],
+          [
+            0,
+            "353838320a",
+            ""
+          ],
+          [
+            0,
+            "353738350a",
+            ""
+          ],
+          [
+            0,
+            "353638380a",
+            ""
+          ],
+          [
+            0,
+            "353539310a",
+            ""
+          ],
+          [
+            0,
+            "353439340a",
+            ""
+          ],
+          [
+            0,
+            "353339370a",
+            ""
+          ],
+          [
+            0,
+            "353330300a",
+            ""
+          ],
+          [
+            0,
+            "353230330a",
+            ""
+          ],
+          [
+            0,
+            "353130360a",
+            ""
+          ],
+          [
+            0,
+            "353030390a",
+            ""
+          ],
+          [
+            0,
+            "343931320a",
+            ""
+          ],
+          [
+            0,
+            "343831350a",
+            ""
+          ],
+          [
+            0,
+            "343731380a",
+            ""
+          ],
+          [
+            0,
+            "343632310a",
+            ""
+          ],
+          [
+            0,
+            "343532340a",
+            ""
+          ],
+          [
+            0,
+            "343432370a",
+            ""
+          ],
+          [
+            0,
+            "343333300a",
+            ""
+          ],
+          [
+            0,
+            "343233330a",
+            ""
+          ],
+          [
+            0,
+            "343133360a",
+            ""
+          ],
+          [
+            0,
+            "343033390a",
+            ""
+          ],
+          [
+            0,
+            "333934320a",
+            ""
+          ],
+          [
+            0,
+            "333834350a",
+            ""
+          ],
+          [
+            0,
+            "333734380a",
+            ""
+          ],
+          [
+            0,
+            "333635310a",
+            ""
+          ],
+          [
+            0,
+            "333535340a",
+            ""
+          ],
+          [
+            0,
+            "333435370a",
+            ""
+          ],
+          [
+            0,
+            "333336300a",
+            ""
+          ],
+          [
+            0,
+            "333236330a",
+            ""
+          ],
+          [
+            0,
+            "333136360a",
+            ""
+          ],
+          [
+            0,
+            "333036390a",
+            ""
+          ],
+          [
+            0,
+            "323937320a",
+            ""
+          ],
+          [
+            0,
+            "323837350a",
+            ""
+          ],
+          [
+            0,
+            "323737380a",
+            ""
+          ],
+          [
+            0,
+            "323638310a",
+            ""
+          ],
+          [
+            0,
+            "323538340a",
+            ""
+          ],
+          [
+            0,
+            "323438370a",
+            ""
+          ],
+          [
+            0,
+            "323339300a",
+            ""
+          ],
+          [
+            0,
+            "323239330a",
+            ""
+          ],
+          [
+            0,
+            "323139360a",
+            ""
+          ],
+          [
+            0,
+            "323039390a",
+            ""
+          ],
+          [
+            0,
+            "323030320a",
+            ""
+          ],
+          [
+            0,
+            "313930350a",
+            ""
+          ],
+          [
+            0,
+            "313830380a",
+            ""
+          ],
+          [
+            0,
+            "313731310a",
+            ""
+          ],
+          [
+            0,
+            "313631340a",
+            ""
+          ],
+          [
+            0,
+            "313531370a",
+            ""
+          ],
+          [
+            0,
+            "313432300a",
+            ""
+          ],
+          [
+            0,
+            "313332330a",
+            ""
+          ],
+          [
+            0,
+            "313232360a",
+            ""
+          ],
+          [
+            0,
+            "313132390a",
+            ""
+          ],
+          [
+            0,
+            "313033320a",
+            ""
+          ],
+          [
+            0,
+            "3933350a",
+            ""
+          ],
+          [
+            0,
+            "3833380a",
+            ""
+          ],
+          [
+            0,
+            "3734310a",
+            ""
+          ],
+          [
+            0,
+            "3634340a",
+            ""
+          ],
+          [
+            0,
+            "3534370a",
+            ""
+          ],
+          [
+            0,
+            "3435300a",
+            ""
+          ],
+          [
+            0,
+            "3335330a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-08-negative",
+        "fixture_sha256": "d49af0992131c32bf35bd145b9c086f9159088a7a88cba205ac8c251fd0e7053",
+        "rejected": "E87",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-09-positive",
+        "fixture_sha256": "a62a6de60c1d13f2d5ecf7e699b87087802b8d64af92fcba7e2cbf8865ee9575",
+        "program_sha256": "8bc8dafbdc4da9914626e7d067b9018bcde7f30c93f5f461aaa17653df67eef6",
+        "results": [
+          [
+            0,
+            "370a",
+            ""
+          ],
+          [
+            0,
+            "390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-09-negative",
+        "fixture_sha256": "52580eb6f19ddef8dff3f81a5e976e310e81faf97e2ce86f6a66eb9d2d9704cc",
+        "rejected": "E86",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-10-positive",
+        "fixture_sha256": "c25526643afd9c2cb870dd53f5675d4f7502b5ae8b5b65deebec81e65a296269",
+        "program_sha256": "166fcf5c2e962ed398cfeee506eff5bc1bddf17a8860c5446f1ea0171ea49462",
+        "results": [
+          [
+            0,
+            "370a",
+            ""
+          ],
+          [
+            0,
+            "390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-10-negative",
+        "fixture_sha256": "99ea7b567e1018408fbc7c94c173b6ecb3bd6bf31741e8ee778701d633233e1c",
+        "rejected": "E86",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-11-positive",
+        "fixture_sha256": "5e87ae9fed72a99f4dbf833d889b176d41f91259f50f1b64e72a2a0c7aff5b2b",
+        "program_sha256": "8bc8dafbdc4da9914626e7d067b9018bcde7f30c93f5f461aaa17653df67eef6",
+        "results": [
+          [
+            0,
+            "370a",
+            ""
+          ],
+          [
+            0,
+            "390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-11-negative",
+        "fixture_sha256": "6c5c4992973e23e590a149cb199211e6ced66237804030dfc91fa08e89f551ce",
+        "rejected": "E84",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-12-positive",
+        "fixture_sha256": "a4f48617ab545b4d582e6fc38eb0718a63fd5b0d891d4e3dde43f9beabfaaefb",
+        "program_sha256": "8bc8dafbdc4da9914626e7d067b9018bcde7f30c93f5f461aaa17653df67eef6",
+        "results": [
+          [
+            0,
+            "370a",
+            ""
+          ],
+          [
+            0,
+            "390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-12-negative",
+        "fixture_sha256": "7fd78e15ef0558254ab95ff250037605a95fc867085ad802308523afef29e5e2",
+        "rejected": "E84",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-13-positive",
+        "fixture_sha256": "23da9905e877cb53c54eb979e30db6c293a86aa5c93376462c961d8e0779cad9",
+        "program_sha256": "339c1b59672a6a148aeb0557578cef08eba7256f432139cfdcacd42ffc700210",
+        "results": [
+          [
+            0,
+            "370a",
+            ""
+          ],
+          [
+            0,
+            "390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-13-negative",
+        "fixture_sha256": "2d0ee5aefb6a76cb36d0bd9f3f6b8fde302894410a560b214a03e2ea9b9c00f7",
+        "rejected": "E87",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-14-positive",
+        "fixture_sha256": "879e16fc0469f7a02b3d2593dcc6a7344648dbe1cfb6da95439b668d91147ca6",
+        "program_sha256": "339c1b59672a6a148aeb0557578cef08eba7256f432139cfdcacd42ffc700210",
+        "results": [
+          [
+            0,
+            "370a",
+            ""
+          ],
+          [
+            0,
+            "390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-14-negative",
+        "fixture_sha256": "7caaab97ed5fda83cd49c9b0116fb359a165fc50c7f1152e78e8d27faa0aac7a",
+        "rejected": "E12",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-15-positive",
+        "fixture_sha256": "2ba071cdbac1b8540f1093880a87bc1721aede5f7ce349c1950dde0b44bc48ae",
+        "program_sha256": "339c1b59672a6a148aeb0557578cef08eba7256f432139cfdcacd42ffc700210",
+        "results": [
+          [
+            0,
+            "370a",
+            ""
+          ],
+          [
+            0,
+            "390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-15-negative",
+        "fixture_sha256": "5fd96bb87c374d4739117eeaa817a92d0b4b1838f4670e25b495bec6f6b5d270",
+        "rejected": "E84",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-16-positive",
+        "fixture_sha256": "34dcdc7a01590aaf40575dfb8cc1fe1dbdf509990122fa3ba19dd19500443522",
+        "program_sha256": "21faaf46a5ffd4c167be44780b190f3949eb2ac196e494b81937b0820775a049",
+        "results": [
+          [
+            0,
+            "370a",
+            ""
+          ],
+          [
+            0,
+            "390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-16-negative",
+        "fixture_sha256": "7625d6622ff677977e8e7743e758988fb75cfaf5ea0a51366afd07b39403e8e0",
+        "rejected": "E87",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-17-positive",
+        "fixture_sha256": "4d1a04c8cb56d3033aa0120ccc5fbe712752b23ee5e329c2d61d8f4065cb6d45",
+        "program_sha256": "03d026ba17cacc56654a3d8641f535cd5f76adc38867ecbe44a0c4a315e60682",
+        "results": [
+          [
+            0,
+            "370a",
+            ""
+          ],
+          [
+            0,
+            "390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-17-negative",
+        "fixture_sha256": "383a59c410158642b2b708862a553f121896a8ce5d30ef638712a5bfb1bdb5b9",
+        "rejected": "E87",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-18-positive",
+        "fixture_sha256": "0993cb4fd7e43768addca9406af5650a1401d205a1ad2fbd8c143481442bdd0d",
+        "program_sha256": "d6470766e6e7847c127ce0d7d3df6c3308649633bccc4c13c74b100bae6c5cc4",
+        "results": [
+          [
+            0,
+            "2d31310a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-18-negative",
+        "fixture_sha256": "75e6f856b4907f18feef7d40407c0cb162627b71bdec88d7d69acbdacf09d784",
+        "rejected": "E87",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-19-positive",
+        "fixture_sha256": "54ea35534f69776b50dbd5753b90d10e630944db227400f9c9bd6086e87c87c2",
+        "program_sha256": "c09eeb398b9bfea11a90bf1ae3754bc8fe1b490a53c746cb22885aec79db83f3",
+        "results": [
+          [
+            0,
+            "390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-19-negative",
+        "fixture_sha256": "4bf2c603639b1add04f6f68dd2fa2518f963ade5e4f09eed3d7a1ac4bbcbc781",
+        "rejected": "E12",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-20-positive",
+        "fixture_sha256": "49b5475f91becfcf7f8d682f7afa73ce55add1bc325aa9168b20c3248d4bdef5",
+        "program_sha256": "239ac3b339fafdc1216e51c71c2157777b1a0893febc6350849cd2306e4a7e02",
+        "results": [
+          [
+            0,
+            "31370a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-20-negative",
+        "fixture_sha256": "9703e8751ca84120eeb2ed3dd2442ac5b8c0e78f43a499d2a29d3c58d7a77d4d",
+        "rejected": "E85",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-21-positive",
+        "fixture_sha256": "f09c7423e728c5005ea22707de13be90cf436d6c7fa16fb4f158a2446960b379",
+        "program_sha256": "ce464bd34a29b3bfee1d7fa219fa852bcf4060fdf4cf69b2ad20ec5fe434f48a",
+        "results": [
+          [
+            0,
+            "370a",
+            ""
+          ],
+          [
+            0,
+            "390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-21-negative",
+        "fixture_sha256": "05d84b8e6c34300780b630ef5c5ddc1f35cdf4b9e34d1237482b9334e206c842",
+        "rejected": "E31",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-22-positive",
+        "fixture_sha256": "771309c5cf5975b7ecdd4a085648077b446018788b7f7a6dee3b72666a7ea27f",
+        "program_sha256": "5840192d87eee9109aa1312fec34af81ccab10990b124c6e8f13bf5ed698e599",
+        "results": [
+          [
+            0,
+            "370a",
+            ""
+          ],
+          [
+            0,
+            "390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-22-negative",
+        "fixture_sha256": "718d6f0f47d8f635633d327d30bfcf8bc343994117ea796863fe766bdca9e3a4",
+        "rejected": "E32",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-23-positive",
+        "fixture_sha256": "fa62b38929a646847ed1f52770aee98ebc2b5b14fdb1d82789578e8c21b8c76a",
+        "program_sha256": "8bc8dafbdc4da9914626e7d067b9018bcde7f30c93f5f461aaa17653df67eef6",
+        "bare_sha256": "8bc8dafbdc4da9914626e7d067b9018bcde7f30c93f5f461aaa17653df67eef6",
+        "results": [
+          [
+            0,
+            "370a",
+            ""
+          ],
+          [
+            0,
+            "390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-23-negative",
+        "fixture_sha256": "33f49aa9046f65a6353384a75816a2d350083d68907d3f6d01d76bf037a9436b",
+        "rejected": "E34",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-24-positive",
+        "fixture_sha256": "9bfd2e4762367eb6be2f6440cc36d3da6b04751f3723099c345296f67496d023",
+        "program_sha256": "1b5548029fc474bc8877394bdf46e6da87230687cc30ccc34233ac750e7869c5",
+        "results": [
+          [
+            0,
+            "37",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-24-negative",
+        "fixture_sha256": "aa9efd7e9d95e200bb70ea39f09a7e2230be24dcbf6d337ebd637cb33bd18225",
+        "rejected": "E12",
+        "results": []
+      }
+    ]
+  },
+  {
+    "purpose": "public-development",
+    "status": "NOT_RUN",
+    "scored": false,
+    "target": "aarch64",
+    "host": "Linux-7.3.6-17-omarchy-x86_64-with-glibc2.44",
+    "emulated": true,
+    "compiler_sha256": "4d098f5d666cb03ba3b10e924ddf47bc4ee8d92bae98021a76c030084c375ced",
+    "log_sha256": "ecd6560a5e44ef18d33b89bfbea258be5e7ba367282d11cfd74f22b92069e594",
+    "selection_sha256": "83e024ae57b0db5cfb5b91709fccbccd87e23b184a3debf34f73fd4635a9983e",
+    "count": 780,
+    "observations": [
+      {
+        "id": "BS-CONFORM-0010-public-01-positive",
+        "fixture_sha256": "2d5843cf14cc70b8a8016c028293af9a3635152431fc86236c1bfa56649718a2",
+        "program_sha256": "660cdf6d0749cc7c3fad95d22a9c893d48140c342ef784e7f3c0e4d615430866",
+        "results": [
+          [
+            0,
+            "3130310a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-01-negative",
+        "fixture_sha256": "02609012acfbd384db03cf10d97ebaff9662380ffcca9d9b98dc78541fda0d35",
+        "rejected": "E87",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-02-positive",
+        "fixture_sha256": "6102a29b612eeee081247faafcc7b7961ff1569df55fdea816e159403a250869",
+        "program_sha256": "2c7fecf6ef39f609d0f02ee314200a3d90debdfdc6bea14df492b9249a56b1ac",
+        "results": [
+          [
+            0,
+            "3230320a",
+            ""
+          ],
+          [
+            0,
+            "3130350a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-02-negative",
+        "fixture_sha256": "9307eed8e9a9831b0f6eb38762516b1dcbcc398dce6515bf7ce8e68088092b5e",
+        "rejected": "E87",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-03-positive",
+        "fixture_sha256": "50eb9b0f1d2f340ed2a32e6b4ae04f41ca4e2db8466fee7cf56f255081090357",
+        "program_sha256": "b8a5042cf0e5dcc2f2d0e6cdb44de2cb3bf11dcf469766c10ae8d5a65e717b66",
+        "results": [
+          [
+            0,
+            "3330330a",
+            ""
+          ],
+          [
+            0,
+            "3230360a",
+            ""
+          ],
+          [
+            0,
+            "3130390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-03-negative",
+        "fixture_sha256": "da0d705a14f49eca5c92c9cae8caeee37f462f4c481324eff3ddb1b474c3aece",
+        "rejected": "E87",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-04-positive",
+        "fixture_sha256": "a1e7c8fafd46aa74b541bb19cbd18eb6767fcc2b5ccb407b1832e71a75b72937",
+        "program_sha256": "b732f84ea6d130cc55e0d156594c8fcf1c43f02fe49277863fb2bd1297fdd056",
+        "results": [
+          [
+            0,
+            "3530350a",
+            ""
+          ],
+          [
+            0,
+            "3430380a",
+            ""
+          ],
+          [
+            0,
+            "3331310a",
+            ""
+          ],
+          [
+            0,
+            "3231340a",
+            ""
+          ],
+          [
+            0,
+            "3131370a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-04-negative",
+        "fixture_sha256": "c3012f42258a85cb4ed9489f8b1d0ea0a41b2096233ba5047515b52991acd7f3",
+        "rejected": "E87",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-05-positive",
+        "fixture_sha256": "2c43ad539eb5a3f85d8e4dd594340b0b48f7df2894eaed1f819fa1661f127b08",
+        "program_sha256": "ba24cdeba97f72b523843ea69a62ff02ef4ab529139748e40d78801d4f0df248",
+        "results": [
+          [
+            0,
+            "3830380a",
+            ""
+          ],
+          [
+            0,
+            "3731310a",
+            ""
+          ],
+          [
+            0,
+            "3631340a",
+            ""
+          ],
+          [
+            0,
+            "3531370a",
+            ""
+          ],
+          [
+            0,
+            "3432300a",
+            ""
+          ],
+          [
+            0,
+            "3332330a",
+            ""
+          ],
+          [
+            0,
+            "3232360a",
+            ""
+          ],
+          [
+            0,
+            "3132390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-05-negative",
+        "fixture_sha256": "6adf74a78ce5a98c838b69aea2d51503f21c23f2b20d090e11028ea2f1a8e4d0",
+        "rejected": "E87",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-06-positive",
+        "fixture_sha256": "b9966d232a73f9fe4db2e57e63179263bdc9900c83b1f37be68c3a8703fcff50",
+        "program_sha256": "0914ca25c5fb335b8e4854e9bcae2b0a3afd71f58c0494d8a6a75ace38a47039",
+        "results": [
+          [
+            0,
+            "313731370a",
+            ""
+          ],
+          [
+            0,
+            "313632300a",
+            ""
+          ],
+          [
+            0,
+            "313532330a",
+            ""
+          ],
+          [
+            0,
+            "313432360a",
+            ""
+          ],
+          [
+            0,
+            "313332390a",
+            ""
+          ],
+          [
+            0,
+            "313233320a",
+            ""
+          ],
+          [
+            0,
+            "313133350a",
+            ""
+          ],
+          [
+            0,
+            "313033380a",
+            ""
+          ],
+          [
+            0,
+            "3934310a",
+            ""
+          ],
+          [
+            0,
+            "3834340a",
+            ""
+          ],
+          [
+            0,
+            "3734370a",
+            ""
+          ],
+          [
+            0,
+            "3635300a",
+            ""
+          ],
+          [
+            0,
+            "3535330a",
+            ""
+          ],
+          [
+            0,
+            "3435360a",
+            ""
+          ],
+          [
+            0,
+            "3335390a",
+            ""
+          ],
+          [
+            0,
+            "3236320a",
+            ""
+          ],
+          [
+            0,
+            "3136350a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-06-negative",
+        "fixture_sha256": "9176aaa86f520f5c7e63bd35c2ad8ef619f51239133e6155c594d33c75a1a1cc",
+        "rejected": "E87",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-07-positive",
+        "fixture_sha256": "1623dffbaec38100f655b495d800029a8750c390947901b66d112de81a004742",
+        "program_sha256": "dd74ff83dd6df6dbeba00bc2740a663b3cbb189ef916ff7798d05802df12eeca",
+        "results": [
+          [
+            0,
+            "333233320a",
+            ""
+          ],
+          [
+            0,
+            "333133350a",
+            ""
+          ],
+          [
+            0,
+            "333033380a",
+            ""
+          ],
+          [
+            0,
+            "323934310a",
+            ""
+          ],
+          [
+            0,
+            "323834340a",
+            ""
+          ],
+          [
+            0,
+            "323734370a",
+            ""
+          ],
+          [
+            0,
+            "323635300a",
+            ""
+          ],
+          [
+            0,
+            "323535330a",
+            ""
+          ],
+          [
+            0,
+            "323435360a",
+            ""
+          ],
+          [
+            0,
+            "323335390a",
+            ""
+          ],
+          [
+            0,
+            "323236320a",
+            ""
+          ],
+          [
+            0,
+            "323136350a",
+            ""
+          ],
+          [
+            0,
+            "323036380a",
+            ""
+          ],
+          [
+            0,
+            "313937310a",
+            ""
+          ],
+          [
+            0,
+            "313837340a",
+            ""
+          ],
+          [
+            0,
+            "313737370a",
+            ""
+          ],
+          [
+            0,
+            "313638300a",
+            ""
+          ],
+          [
+            0,
+            "313538330a",
+            ""
+          ],
+          [
+            0,
+            "313438360a",
+            ""
+          ],
+          [
+            0,
+            "313338390a",
+            ""
+          ],
+          [
+            0,
+            "313239320a",
+            ""
+          ],
+          [
+            0,
+            "313139350a",
+            ""
+          ],
+          [
+            0,
+            "313039380a",
+            ""
+          ],
+          [
+            0,
+            "313030310a",
+            ""
+          ],
+          [
+            0,
+            "3930340a",
+            ""
+          ],
+          [
+            0,
+            "3830370a",
+            ""
+          ],
+          [
+            0,
+            "3731300a",
+            ""
+          ],
+          [
+            0,
+            "3631330a",
+            ""
+          ],
+          [
+            0,
+            "3531360a",
+            ""
+          ],
+          [
+            0,
+            "3431390a",
+            ""
+          ],
+          [
+            0,
+            "3332320a",
+            ""
+          ],
+          [
+            0,
+            "3232350a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-07-negative",
+        "fixture_sha256": "e6f8d16ee3df7cb6c9505b19e139df66c954e85911dd5d4f8a571803f961802e",
+        "rejected": "E87",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-08-positive",
+        "fixture_sha256": "68fc01cec19ffe90b6d4ae45d51f1688e6adb46914160ff2145075f89def5adf",
+        "program_sha256": "f99951e3fd88e42436004ccec8ca36e18007d59f5cdf9b10aabd5f2081ef4b84",
+        "results": [
+          [
+            0,
+            "363436340a",
+            ""
+          ],
+          [
+            0,
+            "363336370a",
+            ""
+          ],
+          [
+            0,
+            "363237300a",
+            ""
+          ],
+          [
+            0,
+            "363137330a",
+            ""
+          ],
+          [
+            0,
+            "363037360a",
+            ""
+          ],
+          [
+            0,
+            "353937390a",
+            ""
+          ],
+          [
+            0,
+            "353838320a",
+            ""
+          ],
+          [
+            0,
+            "353738350a",
+            ""
+          ],
+          [
+            0,
+            "353638380a",
+            ""
+          ],
+          [
+            0,
+            "353539310a",
+            ""
+          ],
+          [
+            0,
+            "353439340a",
+            ""
+          ],
+          [
+            0,
+            "353339370a",
+            ""
+          ],
+          [
+            0,
+            "353330300a",
+            ""
+          ],
+          [
+            0,
+            "353230330a",
+            ""
+          ],
+          [
+            0,
+            "353130360a",
+            ""
+          ],
+          [
+            0,
+            "353030390a",
+            ""
+          ],
+          [
+            0,
+            "343931320a",
+            ""
+          ],
+          [
+            0,
+            "343831350a",
+            ""
+          ],
+          [
+            0,
+            "343731380a",
+            ""
+          ],
+          [
+            0,
+            "343632310a",
+            ""
+          ],
+          [
+            0,
+            "343532340a",
+            ""
+          ],
+          [
+            0,
+            "343432370a",
+            ""
+          ],
+          [
+            0,
+            "343333300a",
+            ""
+          ],
+          [
+            0,
+            "343233330a",
+            ""
+          ],
+          [
+            0,
+            "343133360a",
+            ""
+          ],
+          [
+            0,
+            "343033390a",
+            ""
+          ],
+          [
+            0,
+            "333934320a",
+            ""
+          ],
+          [
+            0,
+            "333834350a",
+            ""
+          ],
+          [
+            0,
+            "333734380a",
+            ""
+          ],
+          [
+            0,
+            "333635310a",
+            ""
+          ],
+          [
+            0,
+            "333535340a",
+            ""
+          ],
+          [
+            0,
+            "333435370a",
+            ""
+          ],
+          [
+            0,
+            "333336300a",
+            ""
+          ],
+          [
+            0,
+            "333236330a",
+            ""
+          ],
+          [
+            0,
+            "333136360a",
+            ""
+          ],
+          [
+            0,
+            "333036390a",
+            ""
+          ],
+          [
+            0,
+            "323937320a",
+            ""
+          ],
+          [
+            0,
+            "323837350a",
+            ""
+          ],
+          [
+            0,
+            "323737380a",
+            ""
+          ],
+          [
+            0,
+            "323638310a",
+            ""
+          ],
+          [
+            0,
+            "323538340a",
+            ""
+          ],
+          [
+            0,
+            "323438370a",
+            ""
+          ],
+          [
+            0,
+            "323339300a",
+            ""
+          ],
+          [
+            0,
+            "323239330a",
+            ""
+          ],
+          [
+            0,
+            "323139360a",
+            ""
+          ],
+          [
+            0,
+            "323039390a",
+            ""
+          ],
+          [
+            0,
+            "323030320a",
+            ""
+          ],
+          [
+            0,
+            "313930350a",
+            ""
+          ],
+          [
+            0,
+            "313830380a",
+            ""
+          ],
+          [
+            0,
+            "313731310a",
+            ""
+          ],
+          [
+            0,
+            "313631340a",
+            ""
+          ],
+          [
+            0,
+            "313531370a",
+            ""
+          ],
+          [
+            0,
+            "313432300a",
+            ""
+          ],
+          [
+            0,
+            "313332330a",
+            ""
+          ],
+          [
+            0,
+            "313232360a",
+            ""
+          ],
+          [
+            0,
+            "313132390a",
+            ""
+          ],
+          [
+            0,
+            "313033320a",
+            ""
+          ],
+          [
+            0,
+            "3933350a",
+            ""
+          ],
+          [
+            0,
+            "3833380a",
+            ""
+          ],
+          [
+            0,
+            "3734310a",
+            ""
+          ],
+          [
+            0,
+            "3634340a",
+            ""
+          ],
+          [
+            0,
+            "3534370a",
+            ""
+          ],
+          [
+            0,
+            "3435300a",
+            ""
+          ],
+          [
+            0,
+            "3335330a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-08-negative",
+        "fixture_sha256": "d49af0992131c32bf35bd145b9c086f9159088a7a88cba205ac8c251fd0e7053",
+        "rejected": "E87",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-09-positive",
+        "fixture_sha256": "a62a6de60c1d13f2d5ecf7e699b87087802b8d64af92fcba7e2cbf8865ee9575",
+        "program_sha256": "f5c6948853ff16d65a7a461104851caff87bc1ee8e8a05a85277e7260aaa6a42",
+        "results": [
+          [
+            0,
+            "370a",
+            ""
+          ],
+          [
+            0,
+            "390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-09-negative",
+        "fixture_sha256": "52580eb6f19ddef8dff3f81a5e976e310e81faf97e2ce86f6a66eb9d2d9704cc",
+        "rejected": "E86",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-10-positive",
+        "fixture_sha256": "c25526643afd9c2cb870dd53f5675d4f7502b5ae8b5b65deebec81e65a296269",
+        "program_sha256": "8758c3f3b9811572ba0c9c320a1c56caeee0330864af3e3f31dd9e5e6f4294b8",
+        "results": [
+          [
+            0,
+            "370a",
+            ""
+          ],
+          [
+            0,
+            "390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-10-negative",
+        "fixture_sha256": "99ea7b567e1018408fbc7c94c173b6ecb3bd6bf31741e8ee778701d633233e1c",
+        "rejected": "E86",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-11-positive",
+        "fixture_sha256": "5e87ae9fed72a99f4dbf833d889b176d41f91259f50f1b64e72a2a0c7aff5b2b",
+        "program_sha256": "f5c6948853ff16d65a7a461104851caff87bc1ee8e8a05a85277e7260aaa6a42",
+        "results": [
+          [
+            0,
+            "370a",
+            ""
+          ],
+          [
+            0,
+            "390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-11-negative",
+        "fixture_sha256": "6c5c4992973e23e590a149cb199211e6ced66237804030dfc91fa08e89f551ce",
+        "rejected": "E84",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-12-positive",
+        "fixture_sha256": "a4f48617ab545b4d582e6fc38eb0718a63fd5b0d891d4e3dde43f9beabfaaefb",
+        "program_sha256": "f5c6948853ff16d65a7a461104851caff87bc1ee8e8a05a85277e7260aaa6a42",
+        "results": [
+          [
+            0,
+            "370a",
+            ""
+          ],
+          [
+            0,
+            "390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-12-negative",
+        "fixture_sha256": "7fd78e15ef0558254ab95ff250037605a95fc867085ad802308523afef29e5e2",
+        "rejected": "E84",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-13-positive",
+        "fixture_sha256": "23da9905e877cb53c54eb979e30db6c293a86aa5c93376462c961d8e0779cad9",
+        "program_sha256": "763cd5b0d80dbcdd8d7bcf779da070418864cd3969b3eb4a5eed610046baed95",
+        "results": [
+          [
+            0,
+            "370a",
+            ""
+          ],
+          [
+            0,
+            "390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-13-negative",
+        "fixture_sha256": "2d0ee5aefb6a76cb36d0bd9f3f6b8fde302894410a560b214a03e2ea9b9c00f7",
+        "rejected": "E87",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-14-positive",
+        "fixture_sha256": "879e16fc0469f7a02b3d2593dcc6a7344648dbe1cfb6da95439b668d91147ca6",
+        "program_sha256": "763cd5b0d80dbcdd8d7bcf779da070418864cd3969b3eb4a5eed610046baed95",
+        "results": [
+          [
+            0,
+            "370a",
+            ""
+          ],
+          [
+            0,
+            "390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-14-negative",
+        "fixture_sha256": "7caaab97ed5fda83cd49c9b0116fb359a165fc50c7f1152e78e8d27faa0aac7a",
+        "rejected": "E12",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-15-positive",
+        "fixture_sha256": "2ba071cdbac1b8540f1093880a87bc1721aede5f7ce349c1950dde0b44bc48ae",
+        "program_sha256": "763cd5b0d80dbcdd8d7bcf779da070418864cd3969b3eb4a5eed610046baed95",
+        "results": [
+          [
+            0,
+            "370a",
+            ""
+          ],
+          [
+            0,
+            "390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-15-negative",
+        "fixture_sha256": "5fd96bb87c374d4739117eeaa817a92d0b4b1838f4670e25b495bec6f6b5d270",
+        "rejected": "E84",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-16-positive",
+        "fixture_sha256": "34dcdc7a01590aaf40575dfb8cc1fe1dbdf509990122fa3ba19dd19500443522",
+        "program_sha256": "63bcf576dbbdd8cc70c506fdd0633d0077652d70450a1ac39dd8837e6d87bb46",
+        "results": [
+          [
+            0,
+            "370a",
+            ""
+          ],
+          [
+            0,
+            "390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-16-negative",
+        "fixture_sha256": "7625d6622ff677977e8e7743e758988fb75cfaf5ea0a51366afd07b39403e8e0",
+        "rejected": "E87",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-17-positive",
+        "fixture_sha256": "4d1a04c8cb56d3033aa0120ccc5fbe712752b23ee5e329c2d61d8f4065cb6d45",
+        "program_sha256": "be61b1ab3bc483f77ef796104c9bc4f926933932534c57a4b00b8c4d5534114f",
+        "results": [
+          [
+            0,
+            "370a",
+            ""
+          ],
+          [
+            0,
+            "390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-17-negative",
+        "fixture_sha256": "383a59c410158642b2b708862a553f121896a8ce5d30ef638712a5bfb1bdb5b9",
+        "rejected": "E87",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-18-positive",
+        "fixture_sha256": "0993cb4fd7e43768addca9406af5650a1401d205a1ad2fbd8c143481442bdd0d",
+        "program_sha256": "4c32b35e84a1aecebc4972d94794bd66a23a9f6053dc3cc57458b2bf6f4821ac",
+        "results": [
+          [
+            0,
+            "2d31310a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-18-negative",
+        "fixture_sha256": "75e6f856b4907f18feef7d40407c0cb162627b71bdec88d7d69acbdacf09d784",
+        "rejected": "E87",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-19-positive",
+        "fixture_sha256": "54ea35534f69776b50dbd5753b90d10e630944db227400f9c9bd6086e87c87c2",
+        "program_sha256": "f8f35d594694d40a61d88da53d67097b767ab1bd207a0698febfbc1bfbf7b25c",
+        "results": [
+          [
+            0,
+            "390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-19-negative",
+        "fixture_sha256": "4bf2c603639b1add04f6f68dd2fa2518f963ade5e4f09eed3d7a1ac4bbcbc781",
+        "rejected": "E12",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-20-positive",
+        "fixture_sha256": "49b5475f91becfcf7f8d682f7afa73ce55add1bc325aa9168b20c3248d4bdef5",
+        "program_sha256": "abdd6bf6b51f294d64d76d6c2f89db610b7c630e163d7840d6038bd20f2da59d",
+        "results": [
+          [
+            0,
+            "31370a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-20-negative",
+        "fixture_sha256": "9703e8751ca84120eeb2ed3dd2442ac5b8c0e78f43a499d2a29d3c58d7a77d4d",
+        "rejected": "E85",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-21-positive",
+        "fixture_sha256": "f09c7423e728c5005ea22707de13be90cf436d6c7fa16fb4f158a2446960b379",
+        "program_sha256": "b29e713a54bbd7828bb3f7ea571f0938d64c1f7d199c8ebec684f06dbc6e629f",
+        "results": [
+          [
+            0,
+            "370a",
+            ""
+          ],
+          [
+            0,
+            "390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-21-negative",
+        "fixture_sha256": "05d84b8e6c34300780b630ef5c5ddc1f35cdf4b9e34d1237482b9334e206c842",
+        "rejected": "E31",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-22-positive",
+        "fixture_sha256": "771309c5cf5975b7ecdd4a085648077b446018788b7f7a6dee3b72666a7ea27f",
+        "program_sha256": "dcefbf3ad7cb30633d8c8286cc1a138199dacaa47ee18ba78e93fdbb77708b5a",
+        "results": [
+          [
+            0,
+            "370a",
+            ""
+          ],
+          [
+            0,
+            "390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-22-negative",
+        "fixture_sha256": "718d6f0f47d8f635633d327d30bfcf8bc343994117ea796863fe766bdca9e3a4",
+        "rejected": "E32",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-23-positive",
+        "fixture_sha256": "fa62b38929a646847ed1f52770aee98ebc2b5b14fdb1d82789578e8c21b8c76a",
+        "program_sha256": "f5c6948853ff16d65a7a461104851caff87bc1ee8e8a05a85277e7260aaa6a42",
+        "bare_sha256": "f5c6948853ff16d65a7a461104851caff87bc1ee8e8a05a85277e7260aaa6a42",
+        "results": [
+          [
+            0,
+            "370a",
+            ""
+          ],
+          [
+            0,
+            "390a",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-23-negative",
+        "fixture_sha256": "33f49aa9046f65a6353384a75816a2d350083d68907d3f6d01d76bf037a9436b",
+        "rejected": "E34",
+        "results": []
+      },
+      {
+        "id": "BS-CONFORM-0010-public-24-positive",
+        "fixture_sha256": "9bfd2e4762367eb6be2f6440cc36d3da6b04751f3723099c345296f67496d023",
+        "program_sha256": "c1aa1fd65b6cf657af6f4d26d467295051103acdc432345c7d5b6587e6598fe1",
+        "results": [
+          [
+            0,
+            "37",
+            ""
+          ]
+        ]
+      },
+      {
+        "id": "BS-CONFORM-0010-public-24-negative",
+        "fixture_sha256": "aa9efd7e9d95e200bb70ea39f09a7e2230be24dcbf6d337ebd637cb33bd18225",
+        "rejected": "E12",
+        "results": []
+      }
+    ]
+  }
+]

@@ -1,0 +1,20 @@
+task {
+  var remaining;
+
+  proc debit(n) {
+    let left into remaining = remaining - n;
+    if left < 0 {
+      return 1 without left;
+    }
+    remaining = left;
+    return 0;
+  }
+
+  proc main() {
+    remaining = 10;
+    number(1, debit(4));
+    number(1, debit(8));
+    number(1, remaining);
+    return 0;
+  }
+}

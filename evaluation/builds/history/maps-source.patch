@@ -1,0 +1,295 @@
+--- a/native/aarch64/ops.inc
++++ b/native/aarch64/ops.inc
+@@ -25 +25 @@
+-.irp op,F32_WIDTH,FP_BEGIN,FP_END,TSIGN,TPOS,TDIGITS,TCMPBYTES,TSUM64,TWRAP_SUM64,TPARSE64,TSLICE_OK,TSLICE_RANGE,TSUM_DONE,TGET32,TCOUNT32,TPUT32,TRESET32,TKEY32,TVAL32,TMAPBASE,TFALLBACK32,TRANGE32,TMISS32,TWORK,TORDERED,TWORK_OK,PAIR,FINISH,JOIN
++.irp op,F32_WIDTH,FP_BEGIN,FP_END,TSIGN,TPOS,TDIGITS,TCMPBYTES,TSUM64,TWRAP_SUM64,TSLICE_OK,TSLICE_RANGE,TSUM_DONE,TGET32,TCOUNT32,TPUT32,TRESET32,TKEY32,TVAL32,TMAPBASE,TFALLBACK32,TRANGE32,TMISS32,TWORK,TORDERED,TWORK_OK,PAIR,FINISH,JOIN
+--- a/native/task/arm.s
++++ b/native/task/arm.s
+@@ -613,89 +612,0 @@
+-// A scalar prefix and two possibly overlapping eight-byte loads. Check
+-// the entire decimal field before classifying range errors.
+-op_TPARSE64:
+-    subs x1,x1,x2
+-    b.lo 9f
+-    cmp x3,x1
+-    b.hi 9f
+-    cbz x3,7f
+-    add x2,x0,x2
+-    ldrb w4,[x2]
+-    cmp w4,#45
+-    cset x4,eq
+-    add x2,x2,x4
+-    sub x3,x3,x4
+-    sub x5,x3,#1
+-    cmp x5,#18
+-    b.hi 7f
+-    mov x0,#0
+-    cmp w3,#8
+-    b.lo 1f
+-    cmp w3,#16
+-    b.ls 2f
+-1:  ldrb w5,[x2],#1
+-    sub w5,w5,#48
+-    cmp w5,#9
+-    b.hi 7f
+-    add w0,w0,w0,lsl #2
+-    add w0,w5,w0,lsl #1
+-    subs w3,w3,#1
+-    b.eq 4f
+-    cmp w3,#16
+-    b.ne 1b
+-
+-2:  add x5,x2,x3
+-    ldr d0,[x2]
+-    ldur d1,[x5,#-8]
+-    mov v0.d[1],v1.d[0]
+-    movi v1.16b,#48
+-    sub v0.16b,v0.16b,v1.16b
+-    umaxv b1,v0.16b
+-    umov w5,v1.b[0]
+-    cmp w5,#9
+-    b.hi 7f
+-    mov w5,#16
+-    sub w5,w5,w3
+-    lsl w5,w5,#3
+-    fmov d1,x5
+-    ushl d1,d0,d1
+-    mov v0.d[0],v1.d[0]
+-
+-    // Each pair contributes its first member times the corresponding
+-    // power of ten plus its second member. Widen before the next stage.
+-    mov w5,#0x010a
+-    dup v1.8h,w5
+-    mul v0.16b,v0.16b,v1.16b
+-    uaddlp v0.8h,v0.16b
+-    mov w5,#100
+-    movk w5,#1,lsl #16
+-    dup v1.4s,w5
+-    mul v0.8h,v0.8h,v1.8h
+-    uaddlp v0.4s,v0.8h
+-    mov x5,#10000
+-    movk x5,#1,lsl #32
+-    dup v1.2d,x5
+-    mul v0.4s,v0.4s,v1.4s
+-    uaddlp v0.2d,v0.4s
+-    umov x5,v0.d[0]
+-    umov x6,v0.d[1]
+-    mov w7,#0xe100
+-    movk w7,#0x05f5,lsl #16
+-    madd x0,x0,x7,x5
+-    madd x0,x0,x7,x6
+-4:  mov x5,#0x7fffffffffffffff
+-    add x5,x5,x4
+-    cmp x0,x5
+-    b.hi 8f
+-    cmp x4,#0
+-    cneg x0,x0,ne
+-    mov w1,#0
+-    ret
+-7:  mov x0,#-22
+-    mov w1,#1
+-    ret
+-8:  mov x0,#-75
+-    mov w1,#1
+-    ret
+-9:  mov w1,#-1
+-    ret
+-
+--- a/native/task/runtime.s
++++ b/native/task/runtime.s
+@@ -732,108 +731,0 @@
+-
+-# parse64(base, capacity, offset, length). Check the complete field before
+-# testing the signed limit. The magnitude of 19 digits always fits a u64.
+-tx_parse64:
+-    sub rsi,rdx
+-    jb 9f
+-    cmp rcx,rsi
+-    ja 9f
+-    test rcx,rcx
+-    jz 7f
+-    add rdi,rdx
+-    xor r8d,r8d
+-    cmp byte ptr [rdi],45
+-    sete r8b
+-    add rdi,r8
+-    sub rcx,r8
+-    neg r8
+-    lea rdx,[rcx-1]
+-    cmp rdx,18
+-    ja 7f
+-    xor eax,eax
+-    cmp ecx,8
+-    jb 1f
+-    cmp ecx,16
+-    jbe 2f
+-    # A short field, or up to three leading digits before a full block.
+-1:  movzx edx,byte ptr [rdi]
+-    sub edx,48
+-    cmp edx,9
+-    ja 7f
+-    lea eax,[rax+rax*4]
+-    lea eax,[rdx+rax*2]
+-    inc rdi
+-    dec ecx
+-    jz 4f
+-    cmp ecx,16
+-    jne 1b
+-
+-    # Two in-bounds loads cover 8..16 digits. Check both copies of
+-    # overlapping digits, then shift duplicates out of the low lane.
+-2:  movq xmm0,[rdi]
+-    movq xmm1,[rdi+rcx-8]
+-    punpcklqdq xmm0,xmm1
+-    mov edx,0x30303030
+-    movd xmm1,edx
+-    pshufd xmm1,xmm1,0
+-    psubb xmm0,xmm1
+-    mov edx,0x09090909
+-    movd xmm1,edx
+-    pshufd xmm1,xmm1,0
+-    pminub xmm1,xmm0
+-    pcmpeqb xmm1,xmm0
+-    pmovmskb edx,xmm1
+-    cmp edx,65535
+-    jne 7f
+-    mov edx,16
+-    sub edx,ecx
+-    shl edx,3
+-    movd xmm2,edx
+-    movdqa xmm1,xmm0
+-    psllq xmm1,xmm2
+-    movsd xmm0,xmm1
+-
+-    # Join adjacent digits as pairs, groups of four and groups of eight.
+-    # PACKSSDW is exact here because its inputs are at most 99 or 9999.
+-    pxor xmm3,xmm3
+-    movdqa xmm1,xmm0
+-    punpcklbw xmm0,xmm3
+-    punpckhbw xmm1,xmm3
+-    mov edx,0x0001000a
+-    movd xmm2,edx
+-    pshufd xmm2,xmm2,0
+-    pmaddwd xmm0,xmm2
+-    pmaddwd xmm1,xmm2
+-    packssdw xmm0,xmm1
+-    mov edx,0x00010064
+-    movd xmm2,edx
+-    pshufd xmm2,xmm2,0
+-    pmaddwd xmm0,xmm2
+-    packssdw xmm0,xmm3
+-    mov edx,0x00012710
+-    movd xmm2,edx
+-    pshufd xmm2,xmm2,0
+-    pmaddwd xmm0,xmm2
+-    movq rdx,xmm0
+-    mov ecx,edx
+-    shr rdx,32
+-    imul rax,rax,100000000
+-    add rax,rcx
+-    imul rax,rax,100000000
+-    add rax,rdx
+-4:  mov rdx,0x7fffffffffffffff
+-    sub rdx,r8
+-    cmp rax,rdx
+-    ja 8f
+-    xor rax,r8
+-    sub rax,r8
+-    xor edx,edx
+-    ret
+-7:  mov rax,-22
+-    mov edx,1
+-    ret
+-8:  mov rax,-75
+-    mov edx,1
+-    ret
+-9:  mov edx,-1
+-    ret
+-tx_parse64_end:
+--- a/src/layout.s
++++ b/src/layout.s
+@@ -215 +215 @@
+-    cmp qword ptr [tok],T_BITCAST_U64
++    cmp qword ptr [tok],T_MAP32
+--- a/src/task.s
++++ b/src/task.s
+@@ -97,5 +97,2 @@
+-.equ T_PARSE64,371
+-.equ T_BITCAST_I64,372
+-.equ T_BITCAST_U64,373
+-.equ T_GLOBAL,374
+-.equ T_RECORD,375
++.equ T_GLOBAL,371
++.equ T_RECORD,372
+@@ -126,2 +123 @@
+-    .asciz "get32","count32","put32","reset32","map32"
+-    .asciz "parse64","bitcast_i64","bitcast_u64",""
++    .asciz "get32","count32","put32","reset32","map32",""
+@@ -793,2 +788,0 @@
+-    cmp r12,T_PARSE64
+-    je 4f
+@@ -837 +831 @@
+-    # A valid signed result may be negative. Its status register
++    # A valid signed reduction may be negative. Its status register
+@@ -839,2 +832,0 @@
+-    cmp r12,T_PARSE64
+-    je 8f
+@@ -843 +835 @@
+-8:  dual TSUM_DONE,0x85,0xd2,0x0f,0x84
++    dual TSUM_DONE,0x85,0xd2,0x0f,0x84
+--- a/src/task_expr.s
++++ b/src/task_expr.s
+@@ -321,6 +320,0 @@
+-    cmp r12,T_PARSE64
+-    je .Lta_builtin
+-    cmp r12,T_BITCAST_I64
+-    je .Lta_bitcast
+-    cmp r12,T_BITCAST_U64
+-    je .Lta_bitcast
+@@ -604,2 +597,0 @@
+-.else
+-    jmp .Lta_int
+@@ -607,16 +598,0 @@
+-.Lta_bitcast:
+-    # Reinterpret one integer, preserving every bit. Clear the operand
+-    # shape so a bitcast can never stand in for a checked conversion.
+-    call next
+-    want 40
+-    call t_expr
+-    cmp r12,T_BITCAST_I64
+-    je 1f
+-    test rax,rax
+-    jnz type_error
+-    want 41
+-    mov eax,UWORD
+-    jmp .Lta_done
+-1:  cmp rax,UWORD
+-    jne type_error
+-    want 41
+@@ -694 +669,0 @@
+-    .asciz "rii"                   # signed decimal field
+@@ -748,5 +722,0 @@
+-    cmp r12,T_PARSE64
+-    jne 2f
+-    mov r12d,30
+-    jmp 7f
+-2:
+--- a/src/task_native.s
++++ b/src/task_native.s
+@@ -18 +17,0 @@
+-t_parse64: .quad 0
+@@ -361,2 +359,0 @@
+-    cmp edi,31
+-    je .Ladapter_parse64
+@@ -508 +504,0 @@
+-byte_helper parse64,TPARSE64,.Ladapter_slice
+@@ -511 +507 @@
+-    # unconditionally. A positive status can be handled by try let.
++    # unconditionally. A positive overflow can be handled by try let.
+--- a/src/task_registers.s
++++ b/src/task_registers.s
+@@ -118,4 +117,0 @@
+-    je 1b
+-    cmp eax,T_BITCAST_I64
+-    je 1b
+-    cmp eax,T_BITCAST_U64

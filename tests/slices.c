@@ -1,0 +1,406 @@
+// Link the actual slices compiled into both task profiles. Invalid ranges
+// point into inaccessible pages. A rounded-up tail load would fault.
+typedef unsigned char Byte;
+typedef unsigned long Word;
+typedef struct { Word bits; long status; } Reply;
+enum { PAGE = 65536 };
+static Byte a[2*PAGE] __attribute__((aligned(PAGE)));
+static Byte b[2*PAGE] __attribute__((aligned(PAGE)));
+extern long protect(Byte *, long, long);
+extern Reply compare_impl(Byte *, Word, Word, Byte *, Word, Word, Word, Byte *);
+extern Reply checked(Byte *, Word, Word, Word);
+extern Reply modular(Byte *, Word, Word, Word);
+extern Word scan_impl(Byte *, Word, Word, Word, Word, Byte *);
+static Byte dispatch[PAGE] __attribute__((aligned(PAGE)));
+static Reply compare(Byte *a, Word ca, Word i, Byte *b, Word cb, Word j, Word n) {
+    return compare_impl(a,ca,i,b,cb,j,n,dispatch+PAGE-1);
+}
+static Word scan(Byte *p, Word cap, Word start, Word n, Word key) {
+    return scan_impl(p,cap,start,n,key,dispatch+PAGE-1);
+}
+extern long sort_words(Byte *, Word, Word, Byte *, Word, Word, Word, Word);
+extern Reply fields(Byte *, Word, Word, Byte *, Word, Word, Word, Word);
+extern Reply decimal(Byte *, Word, Word, Word);
+
+static int equal(Reply r, Word bits) {
+    return !r.status && r.bits == bits;
+}
+
+static int lex(int n, int slack) {
+    Byte *x = a+PAGE-n, *y = b+PAGE-n-slack;
+    for (int i = 0; i < n; ++i) x[i] = y[i] = (Byte)(i*71);
+    if (!equal(compare(a,PAGE,PAGE-n,b,PAGE,PAGE-n-slack,n),0)) return 3;
+    for (int i = n-1; i >= 0; --i) {
+        // Put many mismatches after this one, including the opposite order.
+        x[i] = (i & 1) ? 0xff : 0;
+        y[i] = 0x80;
+        Word expected = (i & 1) ? 1 : ~0UL;
+        if (!equal(compare(x,n,0,y,n,0,n),expected)) return 4;
+        if (!equal(compare(y,n,0,x,n,0,n),0UL-expected)) return 5;
+    }
+    return 0;
+}
+
+static void write_word(Byte *p, Word v) {
+    for (int j=0; j<8; ++j) p[j] = (Byte)(v >> (8*j));
+}
+
+// Exact endpoints catch overreads on the odd tail and before the first
+// record. The independent insertion order includes keys above 2^63.
+static int sort_edges(Byte *src, Byte *dst, int right) {
+    Word expected[35];
+    for (int width=1; width<=8; ++width) {
+        Word mask=~0UL >> (8*(8-width));
+        for (int n=0; n<=35; ++n) {
+            Byte *input=right ? src-8*n : src;
+            Byte *output=right ? dst-8*n : dst;
+            for (int shape=0; shape<4; ++shape) {
+                for (int i=0; i<n; ++i) {
+                    Word key=(Word)(shape==0 ? i : shape==1 ? n-i : (n-i)/3);
+                    if (shape==3) key=0x9e3779b97f4a7c15UL*(Word)(i+1);
+                    Word row=(key & mask) | (((Word)i<<56) & ~mask);
+                    write_word(input+8*i,row);
+                    int j=i;
+                    while (j>0 && (expected[j-1] & mask)>(row & mask)) {
+                        expected[j]=expected[j-1];
+                        --j;
+                    }
+                    expected[j]=row;
+                }
+                if (sort_words(output,8*n,0,input,8*n,0,n,width)) return 40;
+                for (int i=0; i<n; ++i) {
+                    for (int j=0; j<8; ++j) {
+                        if (output[8*i+j]!=(Byte)(expected[i]>>(8*j))) return 41;
+                    }
+                }
+            }
+        }
+    }
+    return 0;
+}
+
+static int sums(int n, int slack) {
+    Byte *p = a+PAGE-slack-n*8;
+    Word total = 0;
+    for (int i=0; i<n; ++i) {
+        Word v = (i&1) ? 0UL-(Word)(13*i) : (Word)(i*53);
+        total += v;
+        write_word(p+i*8,v);
+    }
+    if (!equal(checked(a,PAGE,PAGE-slack-n*8,n*8),total)) return 6;
+    if (!equal(modular(p,n*8,0,n*8),total)) return 7;
+    for (int i=0; i<n; ++i) write_word(p+i*8,0);
+    for (int i=1; i<n; ++i) {
+        for (Word sign=0; sign<2; ++sign) {
+            Word limit = (1UL<<63)-sign, step = sign ? 1 : ~0UL;
+            write_word(p+8*(i-1),limit);
+            write_word(p+8*i,step);
+            if (i+1<n) write_word(p+8*(i+1),0UL-step);
+            Reply r = checked(p,n*8,0,n*8);
+            if (r.status!=1 || r.bits!=0UL-75) return 8;
+            if (!equal(modular(p,n*8,0,n*8),i+1<n ? limit : limit+step)) return 9;
+            write_word(p+8*(i-1),0);
+            write_word(p+8*i,0);
+            if (i+1<n) write_word(p+8*(i+1),0);
+        }
+    }
+    return 0;
+}
+
+// Place both signs and every digit width against each edge of a page.
+static int decimals(Byte *edge, int right) {
+    for (int sign=0; sign<2; ++sign) {
+        Word value = 0;
+        for (int n=1; n<=19; ++n) {
+            int width = n+sign;
+            Byte *p = right ? edge-width : edge;
+            if (sign) p[0]='-';
+            for (int i=0; i<n; ++i) p[sign+i]='1';
+            value = value*10+1;
+            if (!equal(decimal(p,width,0,width),sign ? 0UL-value : value)) return 11;
+            for (int i=0; i<n; ++i) {
+                p[sign+i]=255;
+                Reply r = decimal(p,width,0,width);
+                if (r.status!=1 || r.bits!=0UL-22) return 12;
+                p[sign+i]='1';
+            }
+        }
+    }
+    return 0;
+}
+
+// Sweep the block and mask boundaries with input and output against
+// both guard pages. No byte may change on a late failure.
+static int streams(Byte *src, Byte *dst, int right) {
+    for (int n=1; n<=127; ++n) {
+        int size=2*n+(n%19);
+        Byte *input=right ? src-size : src;
+        Byte *output=right ? dst-8*n : dst;
+        for (int i=0; i<size-2*n; ++i) input[i]='0';
+        for (int i=0; i<n; ++i) {
+            input[size-2*n+2*i]='5';
+            input[size-2*n+2*i+1]=255;
+        }
+        if (!equal(fields(output,n*8,0,input,size,0,size,255),n*8)) return 15;
+        for (int i=0; i<n*8; ++i) if (output[i]!=(i%8 ? 0 : 5)) return 16;
+        for (int i=0; i<n*8; ++i) output[i]=77;
+        Reply r=fields(output,n*8-1,0,input,size,0,size,255);
+        if (r.status!=1 || r.bits!=0UL-28) return 17;
+        input[size-2]='-';
+        r=fields(output,n*8,0,input,size,0,size,255);
+        if (r.status!=1 || r.bits!=0UL-22) return 18;
+        for (int i=0; i<n*8; ++i) if (output[i]!=77) return 19;
+    }
+    return 0;
+}
+
+// Sweep all lane positions and the scalar tails. Later hits remain in
+// place to distinguish the first matching lane from any matching lane.
+static int searches(Byte *edge, int right) {
+    const Byte needles[] = {0, 1, 127, 128, 255};
+    for (int n=1; n<=257; ++n) {
+        Byte *start = right ? edge-n : edge;
+        Word offset = right ? (Word)(PAGE-n) : 0;
+        Byte *base = start-offset;
+        for (int j=0; j<5; ++j) {
+            Word target = needles[j];
+            for (int i=0; i<n; ++i) start[i]=(Byte)(target+1);
+            if (scan(base,offset+n,offset,n,target)!=offset+n) return 21;
+            for (int i=n-1; i>=0; --i) {
+                start[i]=target;
+                if (scan(base,offset+n,offset,n,target)!=offset+i) return 22;
+            }
+        }
+    }
+    return 0;
+}
+
+// Exercise both sides of the long scan transition, all 64 possible
+// round-down distances, and every bit position of a 128-byte group.
+static Byte large[5*PAGE] __attribute__((aligned(PAGE)));
+static int long_searches(void) {
+    if (protect(large,PAGE,0) || protect(large+4*PAGE,PAGE,0)) return 24;
+    Byte *base=large+PAGE;
+    const Word size=3*PAGE;
+    for (Word i=0; i<size; ++i) base[i]=3;
+#ifdef __x86_64__
+    Byte *state=dispatch+PAGE-1;
+    state[-1]=83;
+    if (scan(base,size,0,255,4)!=255 || *state) return 30;
+    if (scan(base,size,0,256,3)!=0 || *state) return 31;
+    if (scan_impl(base,size,0,size,4,(Byte *)0)!=size || *state) return 32;
+    if (scan(base,size,0,256,4)!=256 || (*state!=1 && *state!=2)) return 33;
+    if (state[-1]!=83 || protect(dispatch,PAGE,1)) return 34;
+    // A repeated call must load the established choice without writing it.
+    if (scan(base,size,0,size,4)!=size) return 35;
+#endif
+    for (Word start=0; start<64; ++start) {
+        Word n=size-start;
+        Word key=(start & 1) ? 255 : 0;
+        if (scan(base,size,start,n,key)!=size) return 25;
+        Word end=start+64;
+        Word aligned=end & ~63UL;
+        Word positions[]={start,start+15,start+16,end-1,end,end+1,
+                          aligned+63,aligned+64,aligned+127,size-1};
+        for (Word i=0; i<sizeof positions/sizeof positions[0]; ++i) {
+            Word p=positions[i];
+            base[p]=key;
+            if (scan(base,size,start,n,key)!=p) return 26;
+            base[p]=3;
+        }
+        // Add an earlier hit with later hits still present.
+        for (Word j=128; j>0; --j) {
+            Word p=aligned+127+j;
+            base[p]=key;
+            if (scan(base,size,start,n,key)!=p) return 27;
+        }
+        for (Word j=128; j<256; ++j) base[aligned+j]=3;
+    }
+    // Group ends, both dispatch thresholds and all overlapping tail lengths.
+    const Word boundaries[]={256,512,32768,131072};
+    for (Word t=0; t<sizeof boundaries/sizeof boundaries[0]; ++t)
+    for (Word n=boundaries[t]-65; n<=boundaries[t]+320; ++n) {
+        Word offset=size-n;
+        base[offset-1]=42;
+        base[size-1]=42;
+        if (scan(base,size,offset,n,42)!=size-1) return 28;
+        base[offset-1]=3;
+        base[size-1]=3;
+        if (scan(base,size,offset,n,42)!=size) return 36;
+        for (Word delta=1; delta<=128; ++delta) {
+            base[size-delta]=42;
+            if (scan(base,size,offset,n,42)!=size-delta) return 37;
+            base[size-delta]=3;
+        }
+        base[n]=42;
+        if (scan(base,size,0,n,42)!=n) return 29;
+        base[n]=3;
+    }
+    return 0;
+}
+
+// Long comparisons start with the feature byte published by scan on
+// a read-only page. Exercise the reverse direction with a fresh byte.
+static int compare_state(Byte *x, Byte *y) {
+#ifdef __x86_64__
+    Byte state=0;
+    if (!equal(compare_impl(x,PAGE,0,y,PAGE,0,255,&state),0) || state) return 43;
+    y[63]=1;
+    if (!equal(compare_impl(x,PAGE,0,y,PAGE,0,PAGE,&state),~0UL) || state) return 44;
+    y[63]=0;
+    if (!equal(compare_impl(x,PAGE,0,y,PAGE,0,PAGE,(Byte *)0),0) || state) return 45;
+    if (!equal(compare_impl(x,PAGE,0,y,PAGE,0,256,&state),0) ||
+        state!=dispatch[PAGE-1] || scan_impl(x,PAGE,0,PAGE,255,&state)!=PAGE) return 46;
+#else
+    (void)x;
+    (void)y;
+#endif
+    return 0;
+}
+
+// Independent alignments, identical pointers and both overlap directions.
+// The two marker bytes are the only nonzero data in these pages.
+static int readonly_lex(void) {
+    a[4010]=255;
+    b[4010]=1;
+    if (protect(a,PAGE,1) || protect(b,PAGE,1)) return 52;
+    for (Word i=0; i<64; ++i) {
+        for (Word j=0; j<64; ++j) {
+            Word order=i<j ? ~0UL : 1;
+            if (!equal(compare(a,PAGE,i,b,PAGE,j,4031),order)) return 53;
+            if (!equal(compare(b,PAGE,j,a,PAGE,i,4031),0UL-order)) return 54;
+            if (!equal(compare(a,PAGE,i,a,PAGE,j,4031),i==j ? 0 : order)) return 55;
+            if (!equal(compare(b,PAGE,j,b,PAGE,i,4031),i==j ? 0 : 0UL-order)) return 56;
+            if (!equal(compare(a,PAGE,i,b,PAGE,j,256+i+j),0)) return 57;
+        }
+    }
+    if (protect(a,PAGE,3) || protect(b,PAGE,3)) return 58;
+    a[4010]=b[4010]=0;
+    return 0;
+}
+
+// Interleave virgin and already classified calls on identical inputs.
+// Move the first mismatch across the overlapping head, bridge and tail.
+static int mixed_lex(Byte *x, Byte *y) {
+    for (Word n=127; n<=385; ++n) {
+        Word slack=(n*37)%64;
+        Byte *left=x-n, *right=y-n-slack;
+        for (Word i=0; i<n; ++i) left[i]=right[i]=(Byte)(n+29*i);
+        for (Word i=0; i<=n; ++i) {
+            Byte state=0;
+            if (i<n) {
+                left[i]=255;
+                right[i]=0;
+            }
+            if (i+1<n) {
+                left[i+1]=0;
+                right[i+1]=255;
+            }
+            Word expected=i<n ? 1 : 0;
+            if (!equal(compare_impl(a,PAGE,PAGE-n,b,PAGE,PAGE-n-slack,n,&state),expected))
+                return 59;
+#ifdef __x86_64__
+            if (state!=(n>=256 && i>=64 ? dispatch[PAGE-1] : 0)) return 60;
+#endif
+            if (!equal(compare(right,n,0,left,n,0,n),0UL-expected)) return 61;
+            if (!equal(compare_impl(left,n,0,right,n,0,n,(Byte *)0),expected)) return 62;
+            if (i<n) left[i]=right[i]=(Byte)(n+29*i);
+            if (i+1<n) left[i+1]=right[i+1]=(Byte)(n+29*(i+1));
+        }
+    }
+    return 0;
+}
+
+static int wide_lex(Byte *x, Byte *y, int right) {
+    // One slice abuts an inaccessible page. The other cycles through
+    // all relative offsets mod 64. Swap operands for both signs.
+    for (int n=194; n<=833; ++n) {
+        Byte *a0=right ? x-n : x;
+        unsigned stride=(n*59U)%64;
+        Byte *b0=right ? y-n-stride : y+stride;
+        for (int i=0; i<n; ++i) a0[i]=b0[i]=(Byte)(i*71);
+        if (!equal(compare(a0,n,0,b0,n,0,n),0)) return 47;
+        if (!equal(compare(b0,n,0,a0,n,0,n),0)) return 48;
+        // Earlier differences must override all later ones, including
+        // multiple unequal bytes in one vector or one 64-bit word.
+        for (int i=n-1; i>=0; --i) {
+            a0[i]=(i&1) ? 127 : 255;
+            b0[i]=128;
+            Word expected=(i&1) ? ~0UL : 1;
+            if (!equal(compare(a0,n,0,b0,n,0,n),expected)) return 49;
+            if (!equal(compare(b0,n,0,a0,n,0,n),0UL-expected)) return 50;
+        }
+    }
+    return 0;
+}
+
+int check(void) {
+    int large_result=long_searches();
+    if (large_result) return large_result;
+    int state=compare_state(a,b);
+    if (state) return state;
+    int readonly=readonly_lex();
+    if (readonly) return readonly;
+    if (protect(a+PAGE,PAGE,0) || protect(b+PAGE,PAGE,0)) return 1;
+    Byte *x = a+PAGE, *y = b+PAGE;
+    if (sort_words(y,8,0,x,7,0,1,8)!=-22 || sort_words(y,7,0,x,8,0,1,8)!=-22 ||
+        sort_words(y,8,0,x,8,0,1,0)!=-22 || sort_words(y,8,0,x,8,0,1,9)!=-22 ||
+        sort_words(y,8,0,x,8,0,1UL<<61,1)!=-22 || sort_words(y,8,0,x,8,~0UL,0,1)!=-22 ||
+        sort_words(y,8,~0UL,x,8,0,0,1)!=-22 || sort_words(y,0,0,x,0,0,0,1)) return 42;
+    if (compare(x,256,0,y,255,0,256).status!=-1 ||
+        compare(x,255,0,y,256,0,256).status!=-1 ||
+        compare(x,256,0,y,256,0,~0UL).status!=-1 ||
+        !equal(compare(x,0,0,y,0,0,0),0)) return 51;
+    int cmp=mixed_lex(x,y);
+    if (cmp) return cmp;
+    cmp=wide_lex(x,y,1);
+    if (cmp) return cmp;
+    int sort_result=sort_edges(x,y,1);
+    if (sort_result) return sort_result;
+    if (scan(x,0,0,0,0)!=0 || scan(x,0,0,1,0)!=~0UL ||
+        scan(x,0,1,0,0)!=~0UL || scan(x,1,0,1,256)!=~0UL ||
+        scan(x,1,1,~0UL,0)!=~0UL) return 23;
+    if (!equal(fields(y,0,0,x,0,0,0,10),0) ||
+        fields(y,0,1,x,0,0,0,10).status!=-1 ||
+        fields(y,0,0,x,1,1,1,10).status!=-1 ||
+        fields(y,0,0,x,1,0,~0UL,10).status!=-1) return 20;
+    Reply empty = decimal(x,0,0,0);
+    if (empty.status!=1 || empty.bits!=0UL-22 ||
+        decimal(x,0,0,1).status!=-1 || decimal(x,1,2,0).status!=-1 ||
+        decimal(x,1,~0UL,1).status!=-1 || decimal(x,1,1,~0UL).status!=-1) return 13;
+    for (int j=1; j<=16; ++j) {
+        if (compare(x,0,0,y,j,0,j).status!=-1 || compare(x,j,0,y,0,0,j).status!=-1 ||
+            compare(x,0,0,y,0,-j,0).status!=-1 || compare(x,0,-j,y,0,0,0).status!=-1 ||
+            compare(x,0,0,y,0,0,-j).status!=-1 || checked(x,0,-j,0).status!=-1 ||
+            modular(x,0,0,-j).status!=-1 || checked(x,0,0,j).status!=-1 ||
+            modular(x,j,1,j).status!=-1) return 2;
+        if (j%8 && (checked(x,j,0,j).status!=-1 || modular(x,j,0,j).status!=-1)) return 10;
+    }
+    for (int slack=0; slack<16; ++slack) {
+        for (int n=0; n<=193; ++n) {
+            int result = lex(n,slack);
+            if (result) return result;
+        }
+        for (int n=0; n<=33; ++n) {
+            int result = sums(n,slack);
+            if (result) return result;
+        }
+    }
+    int result = decimals(x,1);
+    if (result) return result;
+    result = searches(x,1);
+    if (result) return result;
+    result = streams(x,y,1);
+    if (result) return result;
+    if (protect(a,PAGE,0) || protect(x,PAGE,3) ||
+        protect(b,PAGE,0) || protect(y,PAGE,3)) return 14;
+    result = wide_lex(x,y,0);
+    if (result) return result;
+    result = sort_edges(x,y,0);
+    if (result) return result;
+    result = searches(x,0);
+    if (result) return result;
+    result = streams(x,y,0);
+    if (result) return result;
+    return decimals(x,0);
+}

@@ -139,6 +139,32 @@ def projections(root):
                    stdout=answers[mode], status=int(not selected))
 
 
+def ordered_files(root):
+    # Embedded bytes and record lengths that straddle both the user
+    # buffer and the per-worker pipe. Repeat operands across partitions.
+    a, b, c = b"first", b"another", b"last\xff"
+    line = b"X"+b"u"*270000+b"\0\xfe"
+    put(root, a, b"skip\nx\n"+line)
+    put(root, b, b"X\nno\n")
+    put(root, c, b"no\n")
+    paths = (a,b,c,b,a)
+    want = a+b":2:x\n"+a+b":3:"+line+b"\n"
+    for width in (1,2,3,5,16):
+        yield Case(f"ordered-{width}", (f"-j{width}","-in","X",*paths),
+                   stdout=want+(b+b":1:X\n")*2+want)
+    yield Case("ordered-names", ("-j4","-lnc","X",*paths), stdout=b"\n".join([a,b,b,a])+b"\n")
+    yield Case("ordered-counts", ("-j3","-hic","X",*paths), stdout=b"2\n1\n0\n1\n2\n")
+    yield Case("ordered-no-match", ("-j3","absent",*paths),status=1)
+    yield Case("ordered-stdin", ("-j2","X",b,"-","-",b),b"X0", (b+b":X\n")+
+               b"(standard input):X0\n"+b+b":X\n")
+    yield Case("ordered-early", ("-j4","-q","X",b,"missing"))
+    yield Case("ordered-full", ("-j3","X",*paths),status=2,channel="full")
+    yield Case("ordered-broken", ("-j3","X",*paths),status=2,channel="closed")
+    yield Case("ordered-auto", ("-hc","X",*(b,c)*73),stdout=b"1\n0\n"*73)
+    for bad in ("-j","-j0","-j17","-j+3","-jz"):
+        yield Case(f"invalid-{bad}", (bad,"X",*paths),status=2)
+
+
 def errors(root):
     for i, args in enumerate([(), ("-e",), ("-f",), ("-n",), ("--",), ("--unknown", "a"),
                               ("-E", "a"), ("-G", "a"), ("-P", "a"), ("-r", "a"),
@@ -254,7 +280,7 @@ def main():
     count = 0
     with tempfile.TemporaryDirectory(prefix="lgrep-check-") as tmp:
         root = Path(tmp)
-        groups = [basic, files, projections, errors]
+        groups = [basic, files, projections, errors, ordered_files]
         if args.full:
             groups.append(limits)
         for group in groups:

@@ -79,19 +79,60 @@ task {
     }
     if op!=5 && op!=6 { fail("unknown operation"); }
     if b<0 || b>=width { say("shift"); return 0; }
-    var i=0;
-    var value=a;
-    while i<b {
-      if op==5 {
-        if value>upper/2 || value<lower/2 { return overflow(); }
-        value=value*2;
-      } else {
-        if value%2<0 { value=value/2-1; }
-        else { value=value/2; }
-      }
-      i=i+1;
+    if op==6 { return emit(shr(a,b)); }
+    # The lower endpoint is zero or a negative power of two. Divide
+    # the bounds first to report domain overflow before shifting.
+    if a<shr(lower,b) || a>shr(upper,b) { return overflow(); }
+    return emit(shl(a,b));
+  }
+
+  proc natural():u64 {
+    var c=next();
+    if c<48 || c>57 { fail("expected unsigned digit"); }
+    var n=0u;
+    while c>=48 && c<=57 {
+      n=n*10u+u64(c-48);
+      c=next();
     }
-    return emit(value);
+    if c!=32 && c!=10 { fail("expected delimiter"); }
+    return n;
+  }
+
+  proc emit_word(x:u64) {
+    number(1,x);
+    byte(1,10);
+    return 0;
+  }
+
+  proc unsigned_op(op,a:u64) {
+    let limit=18446744073709551615u;
+    if op==7 {
+      if a>9223372036854775807u { say("cast"); return 0; }
+      return emit(i64(a));
+    }
+    let b=natural();
+    if op==1 {
+      if a>limit-b { return overflow(); }
+      return emit_word(a+b);
+    }
+    if op==2 {
+      if a<b { return overflow(); }
+      return emit_word(a-b);
+    }
+    if op==3 {
+      if b!=0u && a>limit/b { return overflow(); }
+      return emit_word(a*b);
+    }
+    if op==4 {
+      if b==0u { say("zero"); return 0; }
+      return emit_word(a/b);
+    }
+    if op!=5 && op!=6 { fail("unknown operation"); }
+    if b>=64u { say("shift"); return 0; }
+    let count=i64(b);
+    if op==6 { return emit_word(shr(a,count)); }
+    if a>shr(limit,count) { return overflow(); }
+    return emit_word(shl(a,count));
   }
 
   proc convert(a) {
@@ -99,6 +140,7 @@ task {
       say("cast");
       return 0;
     }
+    if width==64 { return emit_word(u64(a)); }
     return emit(a);
   }
 
@@ -116,7 +158,14 @@ task {
     if signed!=0 && signed!=1 { fail("invalid mode"); }
     if width!=0 {
       if width!=8 && width!=16 && width!=32 && width!=64 { fail("invalid width"); }
-      if width==64 && signed==0 { fail("u64 unavailable"); }
+      if width==64 && signed==0 {
+        var code=decimal(1);
+        while code!=0 {
+          unsigned_op(code,natural());
+          code=decimal(1);
+        }
+        return 0;
+      }
       var i=0;
       while i<width-signed {
         upper=upper*2+1;

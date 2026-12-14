@@ -1,0 +1,137 @@
+{
+  "scored": false,
+  "date": "2026-12-12",
+  "change": "x86-64 task operands, comparison branches and indexed addressing",
+  "baseline": "cb16cd24927faa4770663ca7d137460da3748b89",
+  "compiler_before": "e441db23c33bf590d4624d61af5e74cb2b028ff0f2c05e8204e58ddbe6e307ff",
+  "compiler_after": "56e25764434db12c4258ab6a6210309fc33a9ce4702f55ac91f481cefa68c766",
+  "source_lock_after": "55bccc05c389157989a1ecc7d5447c276bc3d29c9256da6477fcdc1600aba4c7",
+  "cpu": "Intel Core i9-14900HX",
+  "kernel": "7.3.6-17-omarchy",
+  "logical_cpu": 4,
+  "method": "Six pairs per case, alternating first executable starting with before. No warmup. Wall time in ms around subprocess.check_output from Python perf_counter_ns. Exit 0 and identical full stdout required. Shared host. No acceptance credit.",
+  "cases": [
+    {
+      "name": "distance",
+      "source": "evaluation/distance/distance.kn",
+      "source_sha256": "644a6493159cfac58aa417769416715592210c23eb7500772ed32fb2ced1fb82",
+      "flags": [
+        "--io"
+      ],
+      "input": "evaluation.distance.inputs input.txt split into arguments",
+      "input_sha256": "41052e433aec67a35420b3d2ad6d68a84d7527f3c3cd8426cc7fed9cb14efbeb",
+      "options": [],
+      "stdout_sha256": "542dc9dbcf291c63506e0fe8f7c96d286d0fe6b8a2f4c83134b19d73b0c8ec53",
+      "before": {
+        "sha256": "0997826c087c49c02d0f00c56b152f8abbdf854fee79211948ee5ad1d4189e1e",
+        "bytes": 2557,
+        "samples_ms": [
+          1342.780167,
+          1436.504471,
+          1321.75467,
+          1313.593176,
+          1336.186638,
+          1426.376791
+        ],
+        "median_ms": 1339.4834025
+      },
+      "after": {
+        "sha256": "327648002c9e66eb2637b5282040964b95f1b4c9d740dfde78e2c4f12d7e132e",
+        "bytes": 2266,
+        "samples_ms": [
+          827.341479,
+          853.334991,
+          811.253831,
+          831.366924,
+          857.872617,
+          821.569732
+        ],
+        "median_ms": 829.3542015
+      }
+    },
+    {
+      "name": "count",
+      "source": "utilities/lgrep.kn",
+      "source_sha256": "d82b1835ed3b2489a8655503cb4d060e4317743f6887002d5b7ba0bf8fe99d2f",
+      "flags": [
+        "--io",
+        "--no-solver"
+      ],
+      "input": "evaluation.blood.published explicit Rust file list",
+      "input_sha256": "638e33084850bd53e0e903357c02e85e402e01bb0fa72ecb7db905fc903d681a",
+      "options": [
+        "-Fc",
+        "fn"
+      ],
+      "stdout_sha256": "c87d2172a21ae924cf7cdbe15a78dfdcc774fa41dc4e8d12e4b21ccc953e199a",
+      "before": {
+        "sha256": "7798c96f706fdb67467baca1bf4e7da30c8b9a3b8ab1bb90af4fe9d0fd41a5d1",
+        "bytes": 12456,
+        "samples_ms": [
+          1324.585977,
+          495.848443,
+          492.231418,
+          492.174952,
+          494.138596,
+          499.282304
+        ],
+        "median_ms": 494.9935195
+      },
+      "after": {
+        "sha256": "918857659b3adc4ad457fcb967bc3887808f529be9eba167ffead4777be654a5",
+        "bytes": 10727,
+        "samples_ms": [
+          309.425101,
+          312.068815,
+          315.819027,
+          342.132131,
+          311.087459,
+          310.859422
+        ],
+        "median_ms": 311.57813699999997
+      }
+    },
+    {
+      "name": "emit",
+      "source": "utilities/lgrep.kn",
+      "source_sha256": "d82b1835ed3b2489a8655503cb4d060e4317743f6887002d5b7ba0bf8fe99d2f",
+      "flags": [
+        "--io",
+        "--no-solver"
+      ],
+      "input": "evaluation.blood.published explicit Rust file list",
+      "input_sha256": "638e33084850bd53e0e903357c02e85e402e01bb0fa72ecb7db905fc903d681a",
+      "options": [
+        "-F",
+        "fn "
+      ],
+      "stdout_sha256": "b27ad06163f08b33a5290737a9bd1d34dd735972d9c7dccbdceb49b02680d8cd",
+      "before": {
+        "sha256": "7798c96f706fdb67467baca1bf4e7da30c8b9a3b8ab1bb90af4fe9d0fd41a5d1",
+        "bytes": 12456,
+        "samples_ms": [
+          1163.017513,
+          1063.448035,
+          1177.261447,
+          1077.306834,
+          1039.314954,
+          1066.728601
+        ],
+        "median_ms": 1072.0177175
+      },
+      "after": {
+        "sha256": "918857659b3adc4ad457fcb967bc3887808f529be9eba167ffead4777be654a5",
+        "bytes": 10727,
+        "samples_ms": [
+          659.467867,
+          778.648926,
+          945.330061,
+          837.643308,
+          810.809742,
+          820.123239
+        ],
+        "median_ms": 815.4664905
+      }
+    }
+  ]
+}

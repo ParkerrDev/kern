@@ -1,5 +1,28 @@
 # A separate, explicitly effectful entry form. No task can be used as
 # a proof premise, a mathematical function or a strict release.
+.ifdef BASE_LOOPS
+    .set MIRROR_FRAME,1
+.endif
+.ifdef MIRROR_FRAME
+    .set LEAF_ONLY,1
+.endif
+.ifdef LEAF_ONLY
+    .set HEAD_TEST,1
+.endif
+.ifdef FRAME_ONLY
+    .set HEAD_TEST,1
+.endif
+.ifndef HEAD_TEST
+.ifndef SCALAR_ONLY
+    .ifndef FIXED_SHIFT
+        .ifndef FIXED_STREAM
+            .set TASK_SCAN,1
+        .endif
+        .set TASK_SHIFT,1
+    .endif
+    .set TASK_VECTOR,1
+.endif
+.endif
 .equ T_BUF,300
 .equ T_WORDS,301
 .equ T_VAR,302
@@ -29,18 +52,245 @@
 .equ T_NET,326
 .equ T_SECRET,327
 .equ T_BEARER,328
-.equ T_GLOBAL,329
+.equ T_COPYBYTES,329
+.equ T_FINDBYTE,330
+.equ T_RFINDBYTE,331
+.equ T_COUNTBYTE,332
+.equ T_FINDBYTES,333
+.equ T_DIRMETA,334
+.equ T_CHILDDIR,335
+.equ T_SHL,336
+.equ T_SHR,337
+.equ T_USHR,338
+.equ T_I64,339
+.equ T_U64,340
+.equ T_BOR,341
+.equ T_BXOR,342
+.equ T_BNOT,343
+.equ T_WRAP_ADD,344
+.equ T_WRAP_SUB,345
+.equ T_WRAP_MUL,346
+.equ T_LOAD64,347
+.equ T_STORE64,348
+.equ T_F32,349
+.equ T_F64,350
+.equ T_RAW32,351
+.equ T_RAW64,352
+.equ T_BITS,353
+.equ T_FINITE,354
+.equ T_NAN,355
+.equ T_SQRT,356
+.equ T_PUTNUM,357
+.equ T_WORKERS,358
+.equ T_ORDERED,359
+.equ T_POOL,360
+.equ T_OFFER,361
+.equ T_POLL,362
+.equ T_CMPBYTES,363
+.equ T_SUM64,364
+.equ T_WRAP_SUM64,365
+.equ T_GET32,366
+.equ T_COUNT32,367
+.equ T_PUT32,368
+.equ T_RESET32,369
+.equ T_MAP32,370
+.equ T_PARSE64,371
+.equ T_BITCAST_I64,372
+.equ T_BITCAST_U64,373
+.equ T_PARSE64S,374
+.equ T_LOAD32,375
+.equ T_STORE32,376
+.equ T_PUT32S,377
+.equ T_RADIX64,378
+.equ T_GLOBAL,379
+.equ T_RECORD,380
+.equ UWORD,2
+.equ F32,3
+.equ F64,4
 .equ T_KIND,24
 .equ T_USED,32
 .equ T_SORT,40
 .equ T_LINE,48
-.equ T_SIZE,56
+.equ T_PARAMS,56
+.equ T_STORAGE,64
+.equ T_PERMISSION,72
+.equ T_LOANS,80
+# Only procedures have signatures. A scalar and its immutable staged
+# value use that slot for reciprocal links. Only storage can have loans,
+# so the let can also carry its pending block depth.
+.equ T_UPDATE,T_PARAMS
+.equ T_DUE,T_LOANS
+.equ T_INDEX,88
+.equ T_SIZE,T_INDEX+IDX_SIZE
 .section .rodata
 task_name: .asciz "v_task"
-task_words:
-    .asciz "buf","words","var","proc","while","return","argc","arg","open","read"
-    .asciz "write","close","number","byte","is","dir","entries","meta","target"
-    .asciz "say","fail","warn","try","errno","bit","put","net","secret","bearer",""
+borrow_name: .asciz "v_borrow"
+# Dispatch by the first source byte. Each group ends with a zero tag.
+# Spelling and token stay together, so declaration order is immaterial.
+.macro keyword token,spelling
+    .byte \token-ID,.Lend\@-.Lword\@
+.Lword\@: .asciz "\spelling"
+.Lend\@:
+.endm
+.balign 2
+keywords:
+    .irp c,a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u,v,w,x,y,z
+        .short .Lkeys_\c-keywords
+    .endr
+.Lkeys_a:
+    keyword T_ARG,arg
+    keyword T_ARGC,argc
+    keyword ASM,asm
+    .byte 0
+.Lkeys_b:
+    keyword T_BEARER,bearer
+    keyword T_BIT,bit
+    keyword T_BITCAST_I64,bitcast_i64
+    keyword T_BITCAST_U64,bitcast_u64
+    keyword T_BNOT,bnot
+    keyword T_BOR,bor
+    keyword BOTH,both
+    keyword T_BUF,buf
+    keyword T_BXOR,bxor
+    keyword T_BYTE,byte
+    keyword BYTES,bytes
+    .byte 0
+.Lkeys_c:
+    keyword T_CHILDDIR,childdir
+    keyword T_CLOSE,close
+    keyword T_CMPBYTES,cmpbytes
+    keyword T_COPYBYTES,copybytes
+    keyword T_COUNT32,count32
+    keyword T_COUNTBYTE,countbyte
+    .byte 0
+.Lkeys_d:
+    keyword DEF,def
+    keyword T_DIR,dir
+    keyword T_DIRMETA,dirmeta
+    .byte 0
+.Lkeys_e:
+    keyword ELSE,else
+    keyword ENS,ens
+    keyword T_ENTRIES,entries
+    keyword ENUM,enum
+    keyword T_ERRNO,errno
+    .byte 0
+.Lkeys_f:
+    keyword T_F32,f32
+    keyword T_F64,f64
+    keyword T_FAIL,fail
+    keyword FALSE,false
+    keyword T_FINDBYTE,findbyte
+    keyword T_FINDBYTES,findbytes
+    keyword FN,fn
+    keyword FOLD,fold
+    keyword T_RAW32,from_bits32
+    keyword T_RAW64,from_bits64
+    .byte 0
+.Lkeys_g:
+    keyword T_GET32,get32
+    .byte 0
+.Lkeys_h:
+    .byte 0
+.Lkeys_i:
+    keyword T_I64,i64
+    keyword IF,if
+    keyword K_IN,in
+    keyword INV,inv
+    keyword T_IS,is
+    keyword T_FINITE,isfinite
+    keyword T_NAN,isnan
+    .byte 0
+.Lkeys_j:
+    .byte 0
+.Lkeys_k:
+    keyword KEEP,keep
+    .byte 0
+.Lkeys_l:
+    keyword LAW,law
+    keyword LEN_FN,len
+    keyword LET,let
+    keyword T_LOAD32,load32
+    keyword T_LOAD64,load64
+    .byte 0
+.Lkeys_m:
+    keyword T_MAP32,map32
+    keyword MATCH,match
+    keyword T_META,meta
+    .byte 0
+.Lkeys_n:
+    keyword T_NET,net
+    keyword NEVER,never
+    keyword T_NUMBER,number
+    .byte 0
+.Lkeys_o:
+    keyword T_OFFER,offer
+    keyword T_OPEN,open
+    keyword T_ORDERED,ordered
+    .byte 0
+.Lkeys_p:
+    keyword T_PARSE64,parse64
+    keyword T_PARSE64S,parse64s
+    keyword T_POLL,poll
+    keyword T_POOL,pool
+    keyword T_PROC,proc
+    keyword PROVE,prove
+    keyword T_PUT,put
+    keyword T_PUT32,put32
+    keyword T_PUT32S,put32s
+    keyword T_PUTNUM,putnum
+    .byte 0
+.Lkeys_q:
+    .byte 0
+.Lkeys_r:
+    keyword T_RADIX64,radix64
+    keyword RAW,raw
+    keyword T_READ,read
+    keyword REQ,req
+    keyword T_RESET32,reset32
+    keyword T_RETURN,return
+    keyword T_RFINDBYTE,rfindbyte
+    .byte 0
+.Lkeys_s:
+    keyword T_SAY,say
+    keyword T_SECRET,secret
+    keyword T_SHL,shl
+    keyword T_SHR,shr
+    keyword T_SQRT,sqrt
+    keyword T_STORE32,store32
+    keyword T_STORE64,store64
+    keyword T_SUM64,sum64
+    .byte 0
+.Lkeys_t:
+    keyword T_TARGET,target
+    keyword T_BITS,to_bits
+    keyword TRUE,true
+    keyword T_TRY,try
+    .byte 0
+.Lkeys_u:
+    keyword T_U64,u64
+    keyword T_USHR,ushr
+    .byte 0
+.Lkeys_v:
+    keyword T_VAR,var
+    .byte 0
+.Lkeys_w:
+    keyword T_WARN,warn
+    keyword WATCH,watch
+    keyword T_WHILE,while
+    keyword T_WORDS,words
+    keyword T_WORKERS,workers
+    keyword T_WRAP_ADD,wrap_add
+    keyword T_WRAP_MUL,wrap_mul
+    keyword T_WRAP_SUB,wrap_sub
+    keyword T_WRAP_SUM64,wrap_sum64
+    keyword T_WRITE,write
+    .byte 0
+.Lkeys_x:
+.Lkeys_y:
+.Lkeys_z:
+    .byte 0
+.purgem keyword
 .bss
 task_mode: .quad 0
 allow_io: .quad 0
@@ -48,26 +298,39 @@ allow_net: .quad 0
 t_net_op: .quad 0
 t_has_secret: .quad 0
 t_current: .quad 0
+t_root: .quad 0
 t_top: .quad 0
 t_symbols: .skip 4096*T_SIZE
 .text
+# Preserve the lexer cursor in r8. The layout parser also queries
+# this table explicitly before admitting a name as a record type.
 task_keyword:
-    mov r10d,T_BUF
-    mov r11d,offset task_words
-1:  mov rdi,[lexeme]
-    add rdi,2
-    mov rsi,r11
-    call streq
-    je 3f
-2:  inc r11
-    cmp byte ptr [r11-1],0
-    jne 2b
-    inc r10d
+    mov r10,[lexeme]
+    add r10,2
+    movzx eax,byte ptr [r10]
+    sub eax,97
+    cmp eax,25
+    ja .Lidentifier
+    cmp byte ptr [r10+1],0
+    je .Lidentifier
+    movzx r11d,word ptr [keywords+rax*2]
+    add r11,offset keywords
+.Lkeyword_next:
     cmp byte ptr [r11],0
-    jne 1b
-    mov eax,ID
+    je .Lidentifier
+    lea rdi,[r10+1]
+    lea rsi,[r11+3]
+    call streq
+    je .Lkeyword_hit
+    movzx eax,byte ptr [r11+1]
+    lea r11,[r11+rax+2]
+    jmp .Lkeyword_next
+.Lkeyword_hit:
+    movzx eax,byte ptr [r11]
+    add eax,ID
     ret
-3:  mov eax,r10d
+.Lidentifier:
+    mov eax,ID
     ret
 
 task_policy:
@@ -75,9 +338,15 @@ task_policy:
 task_syntax:
     error "E71 invalid task statement or expression"
 task_return:
-    error "E72 procedure needs a final integer return"
+    error "E72 procedure needs a final return"
 task_readonly:
     error "E73 cannot assign to this binding"
+task_map:
+    error "E74 map32 storage requires a map operation"
+task_map_size:
+    error "E75 map32 capacity must be a positive power of two"
+task_overlap:
+    error "E74 parse64s requires separate source and destination buffers"
 task_buffer:
     error "E74 expected a declared byte buffer"
 task_size:
@@ -91,45 +360,40 @@ task_handler:
 task_net:
     error "E79 task net requires --io --net and a linked network host"
 task_import:
-    error "E80 task helpers require unrestricted i64 parameters and no pure main"
+    error "E80 task helpers require unrestricted i64 or enum parameters and no pure main"
 
 # Task symbols reuse the count and address fields from pure functions.
 # rdi = name, rsi = kind for creation.
 t_find:
-    mov r9,rdi
-    mov r8,[t_top]
-1:  cmp r8,offset t_symbols
-    je 2f
-    sub r8,T_SIZE
-    mov rdi,r9
-    mov rsi,[r8]
-    call streq
-    jne 1b
-    mov rax,r8
-    ret
-2:  xor eax,eax
-    ret
+    mov esi,offset t_root
+    jmp name_find
 t_add:
-    push rsi
-    call t_find
-    pop rsi
-    test rax,rax
-    jnz shadow
     mov rax,[t_top]
     cmp rax,offset t_symbols+4096*T_SIZE
-    jae large
+    jb 1f
+    mov esi,offset t_root
+    jmp name_full
+1:
+    prepare_name t_root,rax,T_INDEX
+    splice_name rax,T_INDEX,IDX_NEW
     mov [rax],r9
     mov [rax+T_KIND],rsi
     mov qword ptr [rax+F_COUNT],0
     mov qword ptr [rax+F_CODE],0
     mov qword ptr [rax+T_USED],0
     mov qword ptr [rax+T_SORT],0
+    mov qword ptr [rax+T_PARAMS],0
+    mov qword ptr [rax+T_STORAGE],-1
+    mov qword ptr [rax+T_PERMISSION],0
+    mov qword ptr [rax+T_LOANS],0
     mov rcx,[here]
     mov [rax+T_LINE],rcx
     add qword ptr [t_top],T_SIZE
     ret
 t_get_name:
-    call t_get_any
+    call name
+t_resolve_value:
+    call t_resolve
     cmp qword ptr [rax+T_KIND],T_SECRET
     je task_secret
     ret
@@ -137,12 +401,16 @@ task_secret:
     error "E82 one opaque secret is allowed in task net and only bearer may consume it"
 t_get_any:
     call name
+t_resolve:
     mov rdi,rax
     call t_find
     test rax,rax
     jz missing
     cmp rax,[t_current]
     je missing
+    # Procedure names only denote direct calls or worker callbacks.
+    cmp qword ptr [rax+T_KIND],T_PROC
+    je t_call_effects
     ret
 t_lookup:
     call t_get_name
@@ -153,7 +421,14 @@ t_unwind:
 1:  cmp rax,rdi
     jbe 2f
     sub rax,T_SIZE
+    cmp qword ptr [rax+T_KIND],LET
+    jne 3f
+    cmp qword ptr [rax+T_UPDATE],0
+    je 3f
+    call t_release_update
+3:
     call symbol_task
+    splice_name rax,T_INDEX,IDX_OLD
     cmp qword ptr [rax+T_USED],0
     jne 1b
     mov rcx,[rax+T_LINE]
@@ -181,6 +456,8 @@ t_helpers:
 2:  test rcx,rcx
     jz 3f
     dec rcx
+    cmp qword ptr [rbx+F_TYPES+rcx*8],ENUM_BASE
+    jae 2b
     cmp qword ptr [rbx+F_TYPES+rcx*8],0
     jne task_import
     jmp 2b
@@ -189,11 +466,13 @@ t_helpers:
     call t_add
     mov rcx,[rbx+F_CODE]
     mov [rax+F_CODE],rcx
+    lea rcx,[rbx+F_TYPES]
+    mov [rax+T_PARAMS],rcx
     mov rcx,[rbx+F_RET]
     mov [rax+T_SORT],rcx
     mov rcx,[rbx+F_COUNT]
     mov [rax+F_COUNT],rcx
-4:  add rbx,F_SIZE
+4:  mov rbx,[rbx+F_NEXT]
     jmp 1b
 5:  done
 
@@ -208,6 +487,7 @@ task_parse:
     or rax,[laws_only]
     jnz task_policy
     mov qword ptr [task_mode],1
+    mov qword ptr [t_outstanding],0
     mov qword ptr [t_top],offset t_symbols
     mov qword ptr [ghost],0
     call t_helpers
@@ -259,17 +539,41 @@ task_parse:
     want 59
     jmp .Lt_decl
 .Lt_storage:
+    cmp r12,T_MAP32
+    je 1f
     cmp r12,T_BUF
     jb task_syntax
     cmp r12,T_VAR
     ja task_syntax
-    call next
+1:  call next
     call name
     mov rdi,rax
     mov rsi,r12
     call t_add
     mov rbx,rax
-    mov rcx,[t_bytes]
+    mov rcx,[t_storage_bits]
+    mov [rbx+T_STORAGE],rcx
+    add qword ptr [t_storage_bits],2
+    cmp r12,T_MAP32
+    je 8f
+    cmp r12,T_BUF
+    jne 7f
+    cmp qword ptr [tok],58
+    jne 8f
+    call next
+    call name
+    mov rdi,rax
+    call find_layout
+    test rax,rax
+    jz 6f
+    mov r12d,T_RECORD
+    mov [rbx+T_KIND],r12
+    mov [rbx+T_SORT],rax
+    jmp 8f
+6:  error "E26 expected a declared layout after buf name and colon"
+7:  call t_annotation
+    mov [rbx+T_SORT],rax
+8:  mov rcx,[t_bytes]
     add rcx,7
     and rcx,-8
     mov [rbx+F_CODE],rcx
@@ -292,8 +596,16 @@ task_parse:
     ja task_size
     mov [rbx+F_COUNT],r13
     want 93
-    mov rax,r13
-    cmp r12,T_WORDS
+    call t_extent
+    cmp r12,T_MAP32
+    jne 3f
+    # Two header words, then one packed entry per slot.
+    lea rcx,[rax-1]
+    test rax,rcx
+    jnz task_map_size
+    lea rax,[rax*8+16]
+    jmp 2f
+3:  cmp r12,T_WORDS
     jne 2f
     shl rax,3
 2:  add rax,[rbx+F_CODE]
@@ -314,7 +626,12 @@ task_parse:
     call next
     cmp qword ptr [tok],0
     jne task_syntax
-    mov edi,offset t_symbols
+    mov rax,[pool_seen]
+    test eax,eax
+    je 2f
+    cmp eax,7
+    jne pool_policy
+2:  mov edi,offset t_symbols
     call t_unwind
     ret
 
@@ -332,6 +649,7 @@ t_procedure:
     mov [rbx+F_CODE],rax
     mov qword ptr [framesize],0
     mov r12,[t_top]
+    call t_signature
     want 40
     cmp qword ptr [tok],41
     je 2f
@@ -342,16 +660,25 @@ t_procedure:
     mov rdi,rax
     mov esi,LET
     call t_add
+    mov r14,rax
+    call t_annotation
+    mov [r14+T_SORT],rax
+    mov rcx,[rbx+F_COUNT]
+    mov rdx,[rbx+T_PARAMS]
+    mov [rdx+rcx*8-8],rax
     cmp qword ptr [tok],44
     jne 2f
     call next
     jmp 1b
 2:  want 41
+    call t_annotation
+    mov [rbx+T_SORT],rax
     mov rdi,[rbx]
     mov esi,offset main_name
     call streq
     jne 3f
-    cmp qword ptr [rbx+F_COUNT],0
+    mov rax,[rbx+F_COUNT]
+    or rax,[rbx+T_SORT]
     jne task_main
     mov rax,[rbx+F_CODE]
     mov [t_main],rax
@@ -373,7 +700,10 @@ t_procedure:
     jne 6f
     call t_interrupt
 6:
+    call t_classify
+    call t_bank_enter
     call t_block
+    mov qword ptr [t_mirrors],0
     test eax,eax
     jz task_return
     mov rdi,r13
@@ -384,6 +714,7 @@ t_procedure:
 
 t_block:
     save
+    call t_clear_bounds
     inc qword ptr [nesting]
     cmp qword ptr [nesting],128
     ja large
@@ -398,6 +729,7 @@ t_block:
     mov r13,rax
     jmp 1b
 2:  call next
+    call t_clear_bounds
     mov rdi,r12
     call t_unwind
     dec qword ptr [nesting]
@@ -406,6 +738,12 @@ t_block:
 t_statement:
     save
     call map_here
+.ifdef TASK_VECTOR
+    cmp qword ptr [vec_entry],0
+    je 1f
+    call t_vec_statement
+1:
+.endif
     mov r12,[tok]
     cmp r12,IF
     je .Lt_if
@@ -427,16 +765,41 @@ t_statement:
     je .Lt_say
     cmp r12,T_TRY
     je .Lt_try
+    cmp r12,T_STORE32
+    je .Lt_word_store
+    cmp r12,T_STORE64
+    jne 8f
+.Lt_word_store:
+    call t_buffer_word
+    jmp .Lt_semi
+8:  cmp r12,T_PUT32
+    je .Lt_builtin
+    cmp r12,T_RADIX64
+    je .Lt_builtin
+    cmp r12,T_PUT32S
+    je .Lt_builtin
+    cmp r12,T_RESET32
+    je .Lt_builtin
+    cmp r12,T_COPYBYTES
+    je .Lt_builtin
     cmp r12,T_WRITE
     jb task_syntax
     cmp r12,T_BYTE
     ja task_syntax
+.Lt_builtin:
     call t_builtin
     jmp .Lt_semi
 .Lt_return:
     call next
-    call t_int
+    call t_expr
+    mov rbx,[t_current]
+    call t_expect_sort
+    cmp qword ptr [t_outstanding],0
+    je 1f
+    call t_check_abandon
+1:
     want 59
+    call t_bank_leave
     dual LEAVE,0xc9,0xc3
     mov eax,1
     done
@@ -444,32 +807,76 @@ t_statement:
     call next
     call name
     mov r13,rax
+    xor ebp,ebp
+    cmp qword ptr [tok],ID
+    jne 1f
+    call t_reserve_update
+    mov rbp,rax
+1:
     want 61
+    push [code_end]
     call t_expr
     mov r14,rax
     call slot
+.ifndef MIRROR_FRAME
+    call t_place
+.endif
     mov r15,rax
-    call store_slot
+    pop rdi
+    mov rsi,r14
+    call t_bind_write
     mov rdi,r13
     mov rsi,r12
     call t_add
     mov [rax+F_CODE],r15
     mov [rax+T_SORT],r14
+    test rbp,rbp
+    jz .Lt_semi
+    call t_bind_update
     jmp .Lt_semi
 .Lt_assign:
-    call t_get_name
+    # Contextual introducer. Existing names like borrow() remain valid.
+    call name
+    cmp qword ptr [tok],ID
+    je 1f
+    cmp qword ptr [tok],T_VAR
+    jne 2f
+1:  mov rdi,rax
+    mov esi,offset borrow_name
+    call streq
+    jne task_syntax
+    call t_borrow
+    done
+2:  call t_resolve_value
     mov rbx,rax
     mov r13,[rbx+T_KIND]
     cmp r13,T_PROC
     je .Lt_invoke
-    cmp r13,T_BUF
+    cmp qword ptr [rbx+T_STORAGE],-1
+    je 2f
+    call t_access_write
+2:
+    cmp r13,T_MAP32
+    je task_map
+    cmp r13,T_RECORD
+    jne 3f
+    call t_record_write
+    jmp .Lt_semi
+3:  cmp r13,T_BUF
     je .Lt_put
     cmp r13,T_WORDS
     je .Lt_put
     cmp r13,LET
     je task_readonly
+    mov r15,[code_end]
     want 61
+    cmp qword ptr [rbx+T_UPDATE],0
+    je 4f
+    call t_writeback
+    jmp 5f
+4:
     call t_expr
+5:
     cmp rax,[rbx+T_SORT]
     jne type_error
     cmp r13,T_GLOBAL
@@ -478,7 +885,21 @@ t_statement:
     dual STORE,0x48,0x89,0x02
     jmp .Lt_semi
 1:  mov rax,[rbx+F_CODE]
-    call store_slot
+    mov [update_begin],r15
+    mov [update_shape],r8
+    mov [update_slot],rax
+.ifdef TASK_VECTOR
+    cmp qword ptr [vec_entry],0
+    je 2f
+    call t_vec_assign
+    mov rax,[rbx+F_CODE]
+2:
+.endif
+    mov rdi,r15
+    mov rsi,[rbx+T_SORT]
+    call t_assign_write
+    mov rax,[code_end]
+    mov [update_end],rax
     jmp .Lt_semi
 .Lt_invoke:
     cmp qword ptr [rbx+T_SORT],0
@@ -490,11 +911,32 @@ t_statement:
     jmp .Lt_semi
 .Lt_put:
     want 91
+    mov r14,[code_end]
     call t_int
+    call t_checked_store
+    test r14,r14
+    jnz 1f
     call push_result
-    want 93
+1:  want 93
     want 61
-    call t_int
+    mov r15,[code_end]
+    call t_expr
+    call t_expect_sort
+    test r14,r14
+    jz 1f
+    cmp qword ptr [t_opt],0
+    je 2f
+.ifdef TASK_VECTOR
+    cmp qword ptr [vec_entry],0
+    je 3f
+    call t_vec_store
+3:
+.endif
+    call t_opt_constant_store
+    jc .Lt_semi
+2:  call t_index_store
+    jmp .Lt_semi
+1:
     call t_put
     jmp .Lt_semi
 .Lt_say:
@@ -544,15 +986,37 @@ t_statement:
     call t_bearer
     jmp 5f
 .Lt_regular_attempt:
+    cmp r12,T_RADIX64
+    je 2f
+    cmp r12,T_PUT32S
+    je 2f
+    cmp r12,T_PUT32
+    je 2f
+    cmp r12,T_RESET32
+    je 2f
+    cmp r12,T_GET32
+    je 4f
+    cmp r12,T_SUM64
+    je 4f
+    cmp r12,T_PARSE64S
+    je 4f
+    cmp r12,T_PARSE64
+    je 4f
     cmp r12,T_NET
     je 3f
     cmp r12,T_CLOSE
     je 2f
     cmp r12,T_META
     je 2f
+    cmp r12,T_DIRMETA
+    je 2f
+    cmp r12,T_ARG
+    je 4f
     cmp r12,T_OPEN
     je 4f
     cmp r12,T_READ
+    je 4f
+    cmp r12,T_CHILDDIR
     je 4f
     cmp r12,T_DIR
     jb task_handler
@@ -580,8 +1044,16 @@ t_statement:
     call slot
     mov r14,rax
     call store_slot
-    dual TNEGATIVE,0x48,0x85,0xc0,0x0f,0x89
-    call t_hole
+    # A valid signed result may be negative. Its status register
+    # survives the slot store, which only needs x2 on AArch64.
+    cmp r12,T_PARSE64
+    je 8f
+    cmp r12,T_SUM64
+    jne 6f
+8:  dual TSUM_DONE,0x85,0xd2,0x0f,0x84
+    jmp 7f
+6:  dual TNEGATIVE,0x48,0x85,0xc0,0x0f,0x89
+7:  call t_hole
     mov r15,rax
     want ELSE
     push [t_errno]
@@ -603,6 +1075,19 @@ t_statement:
     mov r13,[code_end]
     call t_condition
     mov r14,rax
+.ifndef HEAD_TEST
+    call t_repeat_guard
+    test rax,rax
+    jz 1f
+    mov r14,rax
+.ifdef TASK_VECTOR
+    call t_vec_begin
+.endif
+    call t_block
+    call t_repeat_end
+    jmp .Lt_done
+1:
+.endif
     call t_block
     mov rax,r13
     call t_jump
@@ -612,9 +1097,16 @@ t_statement:
 .Lt_if:
     call t_condition
     mov r14,rax
+    mov rbp,rdx
+    mov r15,r8
     call t_block
     cmp qword ptr [tok],ELSE
-    jne 1f
+    je 2f
+    cmp qword ptr [t_mirrors],0
+    je 1f
+    call t_fold_update
+    jmp .Lt_done
+2:
     dual JMP,0xe9
     call t_hole
     mov r15,rax
@@ -627,11 +1119,30 @@ t_statement:
     call patch
     jmp .Lt_done
 t_condition:
+    call t_clear_bounds
     call next
     call t_expr
     cmp eax,1
     jne type_error
+    push rdx
+    push r8
+    test rdx,rdx
+    jz 1f
+    # The comparison flags are still live. Replace SETcc and MOVZX with
+    # the inverse near branch. Short-circuit joins use the value path.
+    movzx eax,byte ptr [rdx+21]
+    xor al,0x11
+    sub qword ptr [code_end],6
+    emit 0x0f
+    mov rdi,[code_end]
+    mov [rdi],al
+    inc qword ptr [code_end]
+    jmp 2f
+1:
     dual IF_FALSE,0x48,0x85,0xc0,0x0f,0x84
+2:  pop r8
+    pop rdx
     jmp t_hole
 
+.include "src/task_borrow.s"
 .include "src/task_expr.s"
