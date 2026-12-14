@@ -94,3 +94,24 @@ The `scaled` variant packs each column once and adds the bias to the packed row.
 The [pilot samples](quotient-probe.json) cover resident 960 × 400 frames on Node, Chromium, Firefox and WebKit. After three warmup rounds, each order retained seven shuffled blocks of 180 calls per module. The [harness](pixels.js) checked the final pixel buffer after each block. Both variants had lower medians than both controls in each engine and order. CPU pressure and throttling were observed. These exploratory timings do not establish a compiler speedup or a lead over another language.
 
 Run `python3 bench/web/quotient_probe.py` to reassemble, validate and match all four binary hashes. Add `--cpu N` with an available CPU number to rerun the two orders using the [benchmark prerequisites](README.md). The new samples go to `build/web-bench/quotient/probe.json`. Keep host observation logs local.
+
+## How many groups to process at once
+
+The [loop probe](loop_probe.py) starts with [15bc956](history/15bc956/ripples-simd.wat). Assembling it must reproduce the published 2,161 bytes with SHA-256 `60b2d0252f9582c48e7cda5d2adc6e79b9297808f47e2bf95f419c8c24a914dc`. Base and Copy instantiate those bytes separately. Prefix charges only the computed columns against the cache limit. Last also reads the final row from that cache, loading each vector before overwriting it. Split puts the cached rows, including the final row, in a separate loop. Pair, Four and Eight expand that loop with fixed byte offsets. Leftover groups still run one at a time.
+
+The [scene](loop-probe-scene.json) uses 960 × 400 and 180 frames per block. The [panorama](loop-probe-panorama.json) uses 48,000 × 8 and 600 frames. Each cell is the median in milliseconds per frame across seven measured blocks in each order. The [driver](pixels.js) checks each block's final output and unused memory after timing, including three warmup blocks per order. All variants use the same scalar tails and direct fallback.
+
+| Frame | Runtime | Base | Prefix | Last | Split | Pair | Four | Eight | Copy |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| scene | node | 0.10856 | 0.10937 | 0.10940 | 0.10858 | 0.10957 | 0.11052 | 0.11129 | 0.10969 |
+| scene | chromium | 0.11250 | 0.11139 | 0.11028 | 0.11611 | 0.11389 | 0.11694 | 0.11278 | 0.11222 |
+| scene | firefox | 0.11111 | 0.11111 | 0.11111 | 0.10556 | 0.11111 | 0.10833 | 0.11111 | 0.11111 |
+| scene | webkit | 0.16667 | 0.16667 | 0.16667 | 0.16667 | 0.13333 | 0.13056 | 0.13333 | 0.16667 |
+| panorama | node | 0.04867 | 0.04486 | 0.04445 | 0.04402 | 0.04395 | 0.04395 | 0.04427 | 0.04974 |
+| panorama | chromium | 0.04900 | 0.04600 | 0.04458 | 0.04425 | 0.04392 | 0.04425 | 0.04433 | 0.04875 |
+| panorama | firefox | 0.05000 | 0.04583 | 0.04333 | 0.04500 | 0.04500 | 0.04500 | 0.04333 | 0.05000 |
+| panorama | webkit | 0.05750 | 0.04833 | 0.04667 | 0.04667 | 0.04583 | 0.04667 | 0.04667 | 0.05667 |
+
+For the scene in WebKit, changing the row boundaries alone left the pooled median unchanged. Expanding to four groups reduced it by 21.7%. That variant was 1.8% slower in Node and 4.0% slower in Chromium. Eight groups cost more code and did not improve the WebKit median. In the panorama even the simple Prefix variant reduced all four medians. The gap between the two identical Node instances there was 2.2%. CPU and I/O pressure and increased throttle counters limit the precision of these local timings.
+
+Run `python3 bench/web/loop_probe.py --cpu 27` and again with `--panorama`, substituting an available CPU. Results go to `build/web-bench/loop-probe/`. Run [check_loop_probe.py](check_loop_probe.py) with Python from the repository root to reassemble the variants and check both published records, including their schedules, source hashes and output counts. These probes compare Kern variants only.
