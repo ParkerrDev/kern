@@ -1,10 +1,12 @@
-"""Select Rune mips for image draws and pack a single Paint page."""
+"""Select Rune mips for image draws and pack Paint image pages."""
 
 import subprocess
 
-from rune.paint.capacity import FULL
+from rune.paint.capacity import COMPACT, FULL
+from rune.paint.pages import profile
 from rune.paint.scene import components
 
+from .layout import pack_tiles
 from .protocol import MAX_SIDE, levels, pack
 
 PREMUL, NEAREST, LINEAR, BT2020 = 1, 4, 16, 32
@@ -49,36 +51,20 @@ def select(command, texture, mode, drawn, side):
     return mip
 
 
-def layout(tiles, side):
-    slots = {}
-    x = y = height = width = 0
-    for key, tile in sorted(
-        tiles.items(), key=lambda t: (-t[1].height, -t[1].width, t[0])
-    ):
-        if x + tile.width > side:
-            x, y = 0, height
-        if y + tile.height > side:
-            raise ValueError("selected levels do not fit in a single image page")
-        slots[key] = (x, y, tile.width, tile.height)
-        x += tile.width
-        width, height = max(width, x), max(height, y + tile.height)
-    data = bytearray(4 * width * height)
-    for key, (x, y, w, h) in slots.items():
-        pixels = tiles[key].pixels
-        stride = 4 * w
-        for row in range(h):
-            start = 4 * ((y + row) * width + x)
-            data[start : start + stride] = pixels[row * stride : (row + 1) * stride]
-    return slots, {"width": width, "height": height, "data": data}
-
-
-def prepare(scene, command, side=FULL.atlas):
+def prepare(scene, command, side=FULL.atlas, *, pages=False):
     if type(side) is not int or not 1 <= side <= FULL.atlas:
         raise ValueError("invalid Paint image page limit")
-    if "images" in scene or not isinstance(scene.get("textures"), dict):
+    if (
+        "images" in scene
+        or "pages" in scene
+        or not isinstance(scene.get("textures"), dict)
+    ):
         raise ValueError("expected named textures without an image atlas")
+    compact = pages and side <= COMPACT.atlas
+    limits = profile(compact) if pages else None
+    budget = min(limits.budget, limits.count * 4 * side**2) if limits else 4 * side**2
     textures = scene["textures"]
-    if len(scene["primitives"]) > FULL.records:
+    if len(scene["primitives"]) > (COMPACT if compact else FULL).records:
         raise ValueError("too many Paint records")
     draws = [selection(item) for item in scene["primitives"]]
     slots = {}
@@ -99,20 +85,27 @@ def prepare(scene, command, side=FULL.atlas):
         slot = (name, mip.index)
         if slot not in tiles:
             area += mip.width * mip.height
-            if area > side**2:
+            if 4 * area > budget:
                 raise ValueError("selected levels exceed the image page area")
             tiles[slot] = mip
         slots[key] = slot
     if not tiles:
         raise ValueError("no texture draws")
-    positions, images = layout(tiles, side)
+    positions, images = pack_tiles(tiles, side, limits)
     primitives = []
     for item, draw in zip(scene["primitives"], draws, strict=True):
         if draw:
             key, params = draw
-            item = dict(item, params=params, uv=positions[slots[key]])
+            index, uv = positions[slots[key]]
+            if pages:
+                params = (index, *params[1:])
+            item = dict(item, params=params, uv=uv)
             del item["texture"]
         primitives.append(item)
-    result = dict(scene, primitives=primitives, images=images)
+    result = dict(scene, primitives=primitives)
+    if pages:
+        result["pages"] = images
+    else:
+        (result["images"],) = images
     del result["textures"]
     return result

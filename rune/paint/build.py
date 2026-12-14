@@ -11,13 +11,16 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT))
 from forms import icon, source
 from native.stream import build as streams
+from rune.paint import pages as image_pages
 from rune.paint.capacity import COMPACT, FULL, specialize
 
 # Header, glyph atlas, RGBA dimensions and texels, records and optional matrices.
 SCENE_LIMIT = FULL.input_bytes
 
 
-def renderer(outline=None, *, compact=False):
+def renderer(outline=None, *, compact=False, pages=False):
+    if pages and outline is not None:
+        raise ValueError("fixed outlines do not use image pages")
     if compact and outline is not None:
         raise ValueError("fixed outlines already have exact storage")
     assets = (HERE / "srgb.kn").read_text()
@@ -95,7 +98,9 @@ def renderer(outline=None, *, compact=False):
         (assets, "task {", f"  buf frame[{capacity}];", storage, *body, "}", "")
     )
     if compact:
-        return specialize(text), COMPACT.frame_bytes
+        text, capacity = specialize(text), COMPACT.frame_bytes
+    if pages:
+        text = image_pages.specialize(text, compact)
     return text, capacity
 
 
@@ -169,10 +174,13 @@ if __name__ == "__main__":
     cli.add_argument(
         "--target", choices=("x86_64", "aarch64", "wasm32", *streams.TARGETS), default="x86_64"
     )
+    cli.add_argument("--pages", action="store_true", help="accept multi-page image scenes")
     cli.add_argument("-o", type=Path, required=True)
     args = cli.parse_args()
     try:
         limit = streams.INPUT_LIMIT
+        if args.pages and args.blur_probe:
+            cli.error("--pages requires a scene renderer")
         if args.blur_probe:
             text, capacity = blur_probe(), 1 << 24
             limit = capacity + 16
@@ -180,8 +188,12 @@ if __name__ == "__main__":
             if not args.outline:
                 limit = COMPACT.input_bytes if args.compact else SCENE_LIMIT
             text, capacity = renderer(
-                args.outline.read_text() if args.outline else None, compact=args.compact
+                args.outline.read_text() if args.outline else None,
+                compact=args.compact,
+                pages=args.pages,
             )
+            if args.pages:
+                limit = image_pages.profile(args.compact).input_bytes
     except ValueError as exc:
         cli.error(str(exc))
     build(text, args.target, args.o, input_limit=limit, output_limit=capacity)

@@ -131,6 +131,27 @@ def browsers(wasm, batch):
                 print(name, browser.version, len(data), "passed", flush=True)
 
 
+def replay(wasm, packets, engines):
+    with tempfile.TemporaryFile(dir=wasm.parent, mode="w+") as batch:
+        count = 0
+        for label, packet, header, parts in packets:
+            row = [label, b64encode(packet).decode(), header.hex(), parts]
+            print(json.dumps(row), file=batch)
+            count += 1
+        batch.seek(0)
+        subprocess.run(
+            ["node", "--input-type=module", "-e", NODE, wasm, str(count)],
+            cwd=ROOT,
+            stdin=batch,
+            check=True,
+            timeout=60,
+        )
+        if engines:
+            batch.seek(0)
+            browsers(wasm, batch)
+    return count
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument(
@@ -144,23 +165,7 @@ def main():
     with tempfile.TemporaryDirectory(dir=work) as folder:
         wasm = Path(folder) / "compact.wasm"
         compile_mips(wasm, "wasm32", COMPACT)
-        with tempfile.TemporaryFile(dir=folder, mode="w+") as batch:
-            count = 0
-            for label, packet, header, parts in transactions():
-                row = [label, b64encode(packet).decode(), header.hex(), parts]
-                print(json.dumps(row), file=batch)
-                count += 1
-            batch.seek(0)
-            subprocess.run(
-                ["node", "--input-type=module", "-e", NODE, wasm, str(count)],
-                cwd=ROOT,
-                stdin=batch,
-                check=True,
-                timeout=60,
-            )
-            if args.browsers:
-                batch.seek(0)
-                browsers(wasm, batch)
+        count = replay(wasm, transactions(), args.browsers)
         print(f"Compact Wasm mips passed {count} transactions and output limits")
 
 

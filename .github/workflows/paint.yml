@@ -2,6 +2,11 @@ name: Native Rune paint
 
 on:
   workflow_dispatch:
+    inputs:
+      pages:
+        description: Run the full and compact multi-page renderers
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -18,7 +23,11 @@ jobs:
         run: |
           export PATH="/usr/lib/llvm-18/bin:$PATH"
           make cross
-          python3 -B -m rune.paint.kits
+          if [[ "${{ inputs.pages }}" == true ]]; then
+            python3 -B -m rune.paint.page_kits -o build/paint-kits
+          else
+            python3 -B -m rune.paint.kits
+          fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: paint-kits
@@ -45,15 +54,26 @@ jobs:
         with:
           name: paint-kits
       - name: Replay Unix frames and failure cases
-        if: runner.os != 'Windows'
+        if: runner.os != 'Windows' && !inputs.pages
         working-directory: ${{ matrix.target }}
         run: |
           chmod +x paint paint-crc
           python3 -B replay.py --receipt ../${{ matrix.target }}.json
       - name: Replay Windows frames and failure cases
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && !inputs.pages
         working-directory: ${{ matrix.target }}
         run: python -B replay.py --receipt ../${{ matrix.target }}.json
+      - name: Replay Unix image pages and limits
+        if: runner.os != 'Windows' && inputs.pages
+        run: |
+          chmod +x ${{ matrix.target }}/paint ${{ matrix.target }}/paint-small
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            chmod +x ${{ matrix.target }}/paint-direct ${{ matrix.target }}/paint-small-direct
+          fi
+          python3 -B page_replay.py --receipt ${{ matrix.target }}.json
+      - name: Replay Windows image pages and limits
+        if: runner.os == 'Windows' && inputs.pages
+        run: python -B page_replay.py --receipt ${{ matrix.target }}.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: paint-${{ matrix.target }}
