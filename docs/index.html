@@ -567,11 +567,13 @@
         <h2 id="forms-title">How many tokens?</h2>
         <p id="form-intro">Kern checks <a href="https://github.com/ParkerrDev/kern/blob/master/forms/table.md#compile-an-integer-table">integer tables</a> directly. An experimental reader handles text, nulls and geometry. One outline can describe both an icon and a 3D model.</p>
         <p id="storage-intro" hidden>Save a table or query result as a KTB1 file. Compare the space it takes and how long it takes to read the same data back.</p>
+        <p id="query-intro" hidden>The original reader and the updated full reader build every row before running the query. The direct reader checks every column and usually keeps only the ones the query needs.</p>
         <label for="form-kind">Material</label>
         <div class="selectbox">
           <select id="form-kind">
             <option value="table">Tables</option>
             <option value="storage">Stored tables</option>
+            <option value="queries">Stored queries</option>
             <option value="icon">Vector icons</option>
             <option value="solid">3D solids</option>
             <option value="path">Drawing paths</option>
@@ -593,6 +595,7 @@
           <select id="form-case" aria-label="Example to compare"></select>
           <svg class="i down"><use href="#arrow"/></svg>
         </div>
+        <code id="query-source" hidden></code>
         <ul id="form-bars" aria-live="polite" aria-labelledby="form-title"></ul>
         <div id="icon-example" hidden>
           <div id="icon-grid" role="group" aria-label="Select a vector icon"></div>
@@ -600,7 +603,8 @@
         </div>
         <p class="caption" id="form-note"></p>
         <p class="caption" id="token-method">Kern counts the body. Kern named includes the declaration and a one-letter name. These counts exclude prompts, retries and tools. <a href="https://github.com/ParkerrDev/kern/tree/master/bench/forms">Method</a> · <a href="form-tokens.csv" download>All 66 examples</a> · <a href="icon-optimized.csv" download>Optimized SVG</a></p>
-        <p class="caption" id="storage-method" hidden>Every reader restored the same typed table. Times include decoding and validation in memory. Seven trials per file on one Linux machine. <a href="https://github.com/ParkerrDev/kern/blob/master/bench/forms/binary.md">Method</a> · <a href="table-storage.csv" download>Sizes</a> · <a href="table-decode.csv" download>Timings</a></p>
+        <p class="caption" id="storage-method" hidden>Every reader restored the same typed table. Times include decoding and validation in memory. Seven trials per file on one Linux machine. <a href="https://github.com/ParkerrDev/kern/blob/master/bench/forms/binary.md">Method</a> · <a href="table-storage.csv" download>Sizes</a> · <a href="table-decode.csv" download>Timings</a> · <a href="table-reader.csv" download>Reader comparison</a></p>
+        <p class="caption" id="query-method" hidden>All three readers returned the same rows and types. Ten timed reads and one separate memory measurement per query on Linux. <a href="https://github.com/ParkerrDev/kern/blob/master/bench/forms/binary.md#stored-queries">Method</a> · <a href="table-reader.csv" download>Download CSV</a></p>
       </div>
     </section>
 

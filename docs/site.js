@@ -567,28 +567,55 @@ $("frame").addEventListener("input", showFrame);
 showDesktop();
 showFrame();
 
+function readTime(ns) {
+  return ns < 1000000 ? (ns / 1000).toFixed(1) + " µs" : (ns / 1000000).toFixed(2) + " ms";
+}
+
+function drawStoredQuery() {
+  const sample = kernData.forms.storedQueries[$("form-case").selectedIndex];
+  const metric = $("form-encoding").selectedIndex;
+  const labels = {previous: "Original", full: "Full table", projected: "Direct query"};
+  const ranked = Object.entries(sample.scores).map(([name, values]) => [labels[name], values[metric]])
+    .sort((a, b) => a[1] - b[1]);
+  const memory = bytes => bytes < 1048576 ? (bytes / 1024).toFixed(1) + " KiB" : (bytes / 1048576).toFixed(2) + " MiB";
+  const rows = sample.case === "full" ? 65536 : kernData.forms.storage[sample.case].rows;
+  $("forms-title").textContent = metric ? "How much memory?" : "How fast is a query?";
+  $("form-unit").textContent = metric ? "Peak Python allocations · lower is better" : "Median query time · lower is better";
+  $("form-title").textContent = rows.toLocaleString("en-US") + " rows";
+  $("query-source").textContent = sample.query;
+  $("form-note").textContent = metric ?
+    "Python tracked allocations during the read and query. The file was already in memory. Total process memory can be higher." :
+    "Timing starts with the same KTB1 bytes in memory and ends when the validated result is ready. Small differences can reflect machine load.";
+  drawBars($("form-bars"), ranked, ranked.at(-1)[1], metric ? memory : readTime);
+}
+
 function drawStorage() {
-  const {rows, columns, scores} = kernData.forms.storage[$("form-case").value];
+  const {rows, columns, scores, paired} = kernData.forms.storage[$("form-case").value];
   const metric = $("form-encoding").selectedIndex;
   const ranked = Object.entries(scores).map(([name, values]) => [name, values[metric]])
     .sort((a, b) => a[1] - b[1]);
-  const display = value => metric === 0 ? value.toLocaleString("en-US") :
-    value < 1000000 ? (value / 1000).toFixed(1) + " µs" : (value / 1000000).toFixed(2) + " ms";
   $("form-unit").textContent = metric === 0 ? "Bytes per file · fewer is better" : "Median decode time · lower is better";
   $("form-title").textContent = rows.toLocaleString("en-US") + (rows === 1 ? " row" : " rows") +
     " × " + columns + (columns === 1 ? " column" : " columns");
+  const all = Object.values(kernData.forms.storage);
+  const wins = name => all.filter(({scores}) =>
+    scores[name][1] === languages.winner(Object.values(scores).map(values => values[1]))).length;
   $("form-note").textContent = metric === 0 ?
     "KTB1 stores Kern tables by column. File sizes include headers. The zstd and deflate rows add compression." :
-    "Pickle had the fastest median on 17 of 19 tables. KTB1’s experimental Python reader never came first. Results depend on the reader and machine.";
-  drawBars($("form-bars"), ranked, ranked.at(-1)[1], display);
+    `KTB1 led on ${wins("KTB1")} of ${all.length} tables and Pickle on ${wins("Pickle")}. In a separate ten-round comparison on this table, the original KTB1 reader took ${readTime(paired[0])} and the updated reader took ${readTime(paired[1])} (medians).`;
+  drawBars($("form-bars"), ranked, ranked.at(-1)[1], metric ? readTime : value => value.toLocaleString("en-US"));
 }
 
 function drawForms() {
   const kind = $("form-kind").value;
   const stored = kind === "storage";
-  for (const id of ["storage-method", "storage-intro", "storage-link"]) $(id).hidden = !stored;
-  for (const id of ["token-method", "form-intro", "outline-link", "list-note"]) $(id).hidden = stored;
+  const query = kind === "queries";
+  for (const id of ["storage-method", "storage-intro"]) $(id).hidden = !stored;
+  for (const id of ["query-method", "query-intro", "query-source"]) $(id).hidden = !query;
+  $("storage-link").hidden = !stored && !query;
+  for (const id of ["token-method", "form-intro", "outline-link", "list-note"]) $(id).hidden = stored || query;
   $("icon-example").hidden = kind !== "icon";
+  if (query) return drawStoredQuery();
   if (stored) {
     $("forms-title").textContent = $("form-encoding").selectedIndex ? "How fast to read?" : "How much space?";
     return drawStorage();
@@ -625,13 +652,31 @@ function drawForms() {
 
 let tokenizer = 0;
 let storageMetric = 0;
+let queryMetric = 0;
 function pickForm() {
   const kind = $("form-kind").value;
   const stored = kind === "storage";
-  const metrics = stored ? ["File size", "Decode time"] : kernData.forms.encodings;
-  $("form-axis").textContent = stored ? "Measure" : "Tokenizer";
+  const query = kind === "queries";
+  const metrics = query ? ["Query time", "Peak allocation"] :
+    stored ? ["File size", "Decode time"] : kernData.forms.encodings;
+  $("form-axis").textContent = stored || query ? "Measure" : "Tokenizer";
   $("form-encoding").replaceChildren(...metrics.map(name => new Option(name, name)));
-  $("form-encoding").selectedIndex = stored ? storageMetric : tokenizer;
+  $("form-encoding").selectedIndex = query ? queryMetric : stored ? storageMetric : tokenizer;
+  if (query) {
+    const names = {
+      "data ?site=north sum(temp)": "Sum temperatures in the north",
+      "data *": "All sensor readings",
+      "data min(b) max(b)": "Smallest and largest integers",
+      "data region count() -count": "Count parts by region",
+      "data program sum(bytes) -sum_bytes": "Build size by program",
+      "data ?format=Kern kind sum(o200k_base)": "Kern tokens by category",
+      "data ?id>=64000 max(a)": "Maximum in the last 1,536 rows",
+      "data count()": "Count all rows"
+    };
+    $("form-case").replaceChildren(...kernData.forms.storedQueries.map(({query}, i) =>
+      new Option(names[query] || query, String(i))));
+    return drawForms();
+  }
   if (stored) {
     const labels = {tokens: "Token benchmark results", desktop: "Desktop build results", series: "Sensor readings",
       limits64: "64-bit limits and nulls", random64: "Random 64-bit integers", labels: "Part labels"};
@@ -663,6 +708,7 @@ $("form-kind").addEventListener("change", pickForm);
 $("form-case").addEventListener("change", drawForms);
 $("form-encoding").addEventListener("change", event => {
   if ($("form-kind").value === "storage") storageMetric = event.target.selectedIndex;
+  else if ($("form-kind").value === "queries") queryMetric = event.target.selectedIndex;
   else tokenizer = event.target.selectedIndex;
   drawForms();
 });

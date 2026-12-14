@@ -65,8 +65,10 @@ command reads ordinary KTB1.
 
 Across 19 tables, KTB1 produced seven of the smallest files. KTB1 with
 Zstandard produced eight more. Kern text won three and ORC with Zstandard
-won one. Decoding favored the other readers. Pickle had the lowest median
-on 17 tables. Feather and Parquet with Zstandard each led once.
+won one. Pickle had the lowest median decode time on 15 tables.
+KTB1 led on indices, dense integers, sensor readings and random signed
+integers. For sensor readings, the KTB1 medians with and without Zstandard
+were less than 1% apart. Treat such close rankings with caution.
 
 | Input | Rows | KTB1 bytes | KTB1 with Zstandard | ORC with Zstandard |
 | --- | ---: | ---: | ---: | ---: |
@@ -92,8 +94,9 @@ table. A separate equality check follows each timed read. The
 nanoseconds. The [size report](../../docs/table-storage.csv) includes the
 SHA-256 of each file. Results come from one shared Linux x86-64 machine
 with a Core i9-14900HX, CPython 3.14.10 and Python's Zstandard 1.5.7.
-Small timing differences can reflect background load. Neither disk I/O
-nor selective queries are timed.
+The run used logical CPU 8 and a fixed Python hash seed. Small timing
+differences can reflect background load. This comparison measures full
+reads from memory. The separate KTB1 study below measures queries.
 
 Use the environment above with Python 3.14.10. The first command reproduces
 all 228 files and compares sizes and hashes. The second records a fresh
@@ -102,5 +105,82 @@ run and replaces both CSVs. Review the files before updating the
 
 ```sh
 build/binary-venv/bin/python -B -m bench.table_storage --check
-build/binary-venv/bin/python -B -m bench.table_storage
+PYTHONHASHSEED=0 nice -n 12 taskset -c 8 build/binary-venv/bin/python -B -m bench.table_storage
+```
+
+## Reader comparison
+
+The [paired benchmark](../table_reader.py) reads the same bytes in one
+process with the [original reader](https://github.com/ParkerrDev/kern/tree/dd98abb29abcf831d55ceec0543a6d2db925126e/forms)
+and the current reader. It checks the original files against pinned hashes
+before importing them. Each reader gets an untimed correctness check and
+a separate memory run. Ten timing rounds alternate forward and reverse
+order, rotating the starting reader after each pair. Every timed read ends
+before an equality check of the schema, types and all rows. The
+[observations](../../docs/table-reader.csv) include input digests.
+
+The original median divided by the current median ranged from 1.10 to
+57.86 across the 19 tables. The median of those 19 ratios was **4.35**.
+Each table gets one vote regardless of size. These timings are separate
+from the seven-round comparison with other formats above. All formats
+benefited from the faster shared table validation in that comparison.
+The KTB1 decoder checks types while reading columns, so it can freeze
+the result without repeating a row-by-row type pass.
+
+| Input | Original median | Current median |
+| --- | ---: | ---: |
+| Empty table | 3.54 µs | 3.23 µs |
+| Sensor readings | 19.89 ms | 1.31 ms |
+| Random signed integers | 24.41 ms | 0.42 ms |
+| Part labels | 12.24 ms | 2.82 ms |
+| Desktop results | 289.68 µs | 75.59 µs |
+| Token results | 2.95 ms | 0.53 ms |
+
+The differential check changes individual bits and truncates payloads
+at seeded positions. It recomputes each checksum to exercise validation
+past the checksum gate. Full reads and direct counts agreed with the
+original reader on 1,300 valid and 1,638 invalid variants. Some bit changes
+produce another valid table. A valid checksum cannot establish authenticity.
+
+## Stored queries
+
+These eight examples compare the original code with two paths through
+the current implementation. The full path decodes the whole table before
+calling `evaluate`. The direct path calls `evaluate_stored`. Both current
+paths use the same query operators. The direct reader can leave unused
+columns out of the rows passed to the query, and an unfiltered count
+can use the validated row count. Each path checks the whole file.
+
+| Query | Full median | Direct median | Full peak bytes | Direct peak bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Sum northern temperatures | 2.64 ms | 2.08 ms | 782,288 | 72,506 |
+| All sensor readings | 4.06 ms | 3.92 ms | 1,013,131 | 784,939 |
+| Smallest and largest integers | 2.37 ms | 1.92 ms | 1,108,348 | 183,437 |
+| Count parts by region | 4.69 ms | 4.24 ms | 804,180 | 637,784 |
+| Build size by program | 120.34 µs | 123.07 µs | 19,084 | 12,609 |
+| Kern tokens by category | 691.10 µs | 681.94 µs | 100,817 | 60,478 |
+| Maximum in the last 1,536 rows | 19.68 ms | 13.44 ms | 17,497,587 | 5,470,295 |
+| Count all 65,536 rows | 8.88 ms | 0.28 ms | 17,497,587 | 3,827 |
+
+The last two queries use a generated four-column table at the 262,144-cell
+limit. It contains a sequential ID and three columns of random signed
+integers. The direct count can check the ID run and fixed-width payload
+lengths without constructing individual integers. Other encodings can
+require more work. On the 30-row desktop input the direct path took about
+3 µs longer. The token query differed by less than 2%.
+
+Peak bytes come from one separate Python `tracemalloc` run per reader and
+query, with the output still live. They exclude the input bytes already in
+memory, allocations outside the tracer and other process overhead.
+The benchmark measures neither disk I/O nor peak resident memory. These
+are development examples on one host. They cannot establish independent
+performance targets for Kern or compare database engines.
+
+Use a checkout with the baseline commit available. The first command
+checks the readers and mutations. The second replaces the paired CSV.
+Choose an available CPU if logical CPU 8 is unavailable.
+
+```sh
+build/binary-venv/bin/python -B -m bench.table_reader --check
+PYTHONHASHSEED=0 nice -n 12 taskset -c 8 build/binary-venv/bin/python -B -m bench.table_reader
 ```

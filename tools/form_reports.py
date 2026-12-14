@@ -8,7 +8,8 @@ from statistics import median
 DIGESTS = {
     "icon-optimized.csv": "c2fa23c86bab557631f7d4d3ca0aac83e893aa97adfa60d159f300f704936293",
     "table-storage.csv": "0c5242f23aabb24cac4cd55c66d1a10cb7b622587c69cdcfd95f4534ecb2527b",
-    "table-decode.csv": "1fa4498b3db207783dea4d260b891bd22f9bd33185a3a97cf17b6d4a67d4e3f9",
+    "table-decode.csv": "85417d1b6b107230154388b65f5751b9e891865dc86dbca849b9810227b21263",
+    "table-reader.csv": "61cc7c99ef5648399c56eba0daba6e9b1f8b03e1fd5307e302d40ab32f47021c",
 }
 
 
@@ -30,7 +31,7 @@ def optimized(icons, encodings):
 
 
 def storage():
-    tables = {}
+    tables, hashes = {}, {}
     sizes = report("table-storage.csv")
     times = report("table-decode.csv")
     for size, timing in zip(sizes, times, strict=True):
@@ -43,4 +44,31 @@ def storage():
             raise ValueError(f"invalid timings for {name} {label}")
         entry = tables.setdefault(name, {"rows": int(size["rows"]), "columns": int(size["columns"]), "scores": {}})
         entry["scores"][label] = [int(size["bytes"]), ns]
-    return tables
+        if label == "KTB1":
+            hashes[name] = size["sha256"]
+    groups = {}
+    for row in report("table-reader.csv"):
+        name, query, label = row["case"], row["query"], row["reader"]
+        if hashes.setdefault(name, row["sha256"]) != row["sha256"]:
+            raise ValueError(f"reader input changed for {name}")
+        runs = [int(row[f"run_{i}_ns"]) for i in range(1, 11)]
+        ns, peak = median(runs), int(row["peak_python_bytes"])
+        if min(runs) <= 0 or float(row["median_ns"]) != ns or peak <= 0:
+            raise ValueError(f"invalid reader measurements for {name}")
+        group = groups.setdefault((name, query), {})
+        if label in group:
+            raise ValueError(f"duplicate {label} for {name} {query}")
+        group[label] = [ns, peak]
+    queries = []
+    for (name, query), scores in groups.items():
+        if query:
+            if set(scores) != {"previous", "full", "projected"}:
+                raise ValueError(f"missing query results for {name} {query}")
+            queries.append({"case": name, "query": query, "scores": scores})
+        else:
+            if set(scores) != {"previous", "current"}:
+                raise ValueError(f"missing reader results for {name}")
+            tables[name]["paired"] = [scores[key][0] for key in ("previous", "current")]
+    if any("paired" not in entry for entry in tables.values()):
+        raise ValueError("incomplete reader comparisons")
+    return {"storage": tables, "storedQueries": queries}
