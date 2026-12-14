@@ -1,0 +1,1643 @@
+{
+  "machine": "x86_64",
+  "system": "Linux",
+  "versions": {
+    "clang": "clang version 23.1.5",
+    "clang++": "clang version 23.1.5",
+    "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)",
+    "llvm-nm": "llvm-nm, compatible with GNU nm",
+    "wasm-ld": "LLD 23.1.5",
+    "node": "v26.14.0",
+    "wasm2wat": "1.0.42",
+    "wat2wasm": "1.0.42",
+    "z3": "Z3 version 5.5.0 - 64 bit",
+    "zig": "0.15.2",
+    "asc": "Version 0.28.9"
+  },
+  "missing": [],
+  "rounds": 31,
+  "seed": 1797,
+  "order": [
+    [
+      "C",
+      "Zig",
+      "Rust",
+      "Kern",
+      "AssemblyScript",
+      "C++"
+    ],
+    [
+      "AssemblyScript",
+      "C++",
+      "Kern",
+      "C",
+      "Rust",
+      "Zig"
+    ],
+    [
+      "C",
+      "Zig",
+      "Kern",
+      "Rust",
+      "AssemblyScript",
+      "C++"
+    ],
+    [
+      "AssemblyScript",
+      "Kern",
+      "C",
+      "Zig",
+      "Rust",
+      "C++"
+    ],
+    [
+      "Zig",
+      "Kern",
+      "AssemblyScript",
+      "C++",
+      "Rust",
+      "C"
+    ],
+    [
+      "C",
+      "Kern",
+      "AssemblyScript",
+      "C++",
+      "Zig",
+      "Rust"
+    ],
+    [
+      "C",
+      "Zig",
+      "Rust",
+      "AssemblyScript",
+      "C++",
+      "Kern"
+    ],
+    [
+      "C",
+      "Rust",
+      "AssemblyScript",
+      "Kern",
+      "Zig",
+      "C++"
+    ],
+    [
+      "Zig",
+      "Rust",
+      "AssemblyScript",
+      "C",
+      "Kern",
+      "C++"
+    ],
+    [
+      "C++",
+      "Kern",
+      "Zig",
+      "AssemblyScript",
+      "C",
+      "Rust"
+    ],
+    [
+      "AssemblyScript",
+      "C++",
+      "Rust",
+      "Zig",
+      "C",
+      "Kern"
+    ],
+    [
+      "Kern",
+      "Rust",
+      "C++",
+      "Zig",
+      "AssemblyScript",
+      "C"
+    ],
+    [
+      "Kern",
+      "AssemblyScript",
+      "C++",
+      "Zig",
+      "Rust",
+      "C"
+    ],
+    [
+      "AssemblyScript",
+      "Rust",
+      "C++",
+      "Kern",
+      "C",
+      "Zig"
+    ],
+    [
+      "Kern",
+      "C++",
+      "Rust",
+      "C",
+      "AssemblyScript",
+      "Zig"
+    ],
+    [
+      "AssemblyScript",
+      "C",
+      "Zig",
+      "Rust",
+      "Kern",
+      "C++"
+    ],
+    [
+      "Rust",
+      "C",
+      "AssemblyScript",
+      "Kern",
+      "Zig",
+      "C++"
+    ],
+    [
+      "Kern",
+      "Zig",
+      "Rust",
+      "C",
+      "C++",
+      "AssemblyScript"
+    ],
+    [
+      "Kern",
+      "C",
+      "Rust",
+      "AssemblyScript",
+      "Zig",
+      "C++"
+    ],
+    [
+      "Zig",
+      "AssemblyScript",
+      "C",
+      "Rust",
+      "C++",
+      "Kern"
+    ],
+    [
+      "Rust",
+      "C",
+      "Zig",
+      "C++",
+      "Kern",
+      "AssemblyScript"
+    ],
+    [
+      "AssemblyScript",
+      "Zig",
+      "C++",
+      "C",
+      "Kern",
+      "Rust"
+    ],
+    [
+      "Kern",
+      "Zig",
+      "AssemblyScript",
+      "Rust",
+      "C",
+      "C++"
+    ],
+    [
+      "Rust",
+      "Zig",
+      "Kern",
+      "AssemblyScript",
+      "C",
+      "C++"
+    ],
+    [
+      "C++",
+      "C",
+      "Kern",
+      "Zig",
+      "AssemblyScript",
+      "Rust"
+    ],
+    [
+      "AssemblyScript",
+      "C++",
+      "C",
+      "Kern",
+      "Zig",
+      "Rust"
+    ],
+    [
+      "Zig",
+      "C++",
+      "Kern",
+      "AssemblyScript",
+      "Rust",
+      "C"
+    ],
+    [
+      "C++",
+      "Kern",
+      "AssemblyScript",
+      "Rust",
+      "Zig",
+      "C"
+    ],
+    [
+      "Rust",
+      "Kern",
+      "AssemblyScript",
+      "Zig",
+      "C++",
+      "C"
+    ],
+    [
+      "AssemblyScript",
+      "Rust",
+      "C",
+      "C++",
+      "Kern",
+      "Zig"
+    ],
+    [
+      "C++",
+      "C",
+      "Kern",
+      "Zig",
+      "AssemblyScript",
+      "Rust"
+    ]
+  ],
+  "samples": {
+    "Kern": {
+      "bytes": 292,
+      "gzip": 220,
+      "sha256": "15e4c1e9cbae64f5d353125199dd97ed42853dd3555c995cd756cd86a1024a90",
+      "leaf": "15e4c1e9cbae64f5d353125199dd97ed42853dd3555c995cd756cd86a1024a90",
+      "runs": [
+        {
+          "module_ns": 90474,
+          "instance_ns": 16833,
+          "call_ns": 31636,
+          "total_ns": 138943,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 126735,
+          "instance_ns": 15652,
+          "call_ns": 27804,
+          "total_ns": 170191,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 90854,
+          "instance_ns": 16780,
+          "call_ns": 30566,
+          "total_ns": 138200,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 70660,
+          "instance_ns": 15400,
+          "call_ns": 26305,
+          "total_ns": 112365,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 81528,
+          "instance_ns": 15828,
+          "call_ns": 29895,
+          "total_ns": 127251,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 75353,
+          "instance_ns": 15769,
+          "call_ns": 26125,
+          "total_ns": 117247,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 75126,
+          "instance_ns": 16569,
+          "call_ns": 27678,
+          "total_ns": 119373,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 76953,
+          "instance_ns": 15515,
+          "call_ns": 28638,
+          "total_ns": 121106,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 75878,
+          "instance_ns": 14237,
+          "call_ns": 27997,
+          "total_ns": 118112,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 74396,
+          "instance_ns": 14727,
+          "call_ns": 27923,
+          "total_ns": 117046,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 74042,
+          "instance_ns": 15761,
+          "call_ns": 28550,
+          "total_ns": 118353,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 85068,
+          "instance_ns": 16474,
+          "call_ns": 30910,
+          "total_ns": 132452,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 75501,
+          "instance_ns": 16123,
+          "call_ns": 28354,
+          "total_ns": 119978,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 80195,
+          "instance_ns": 15987,
+          "call_ns": 37515,
+          "total_ns": 133697,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 78086,
+          "instance_ns": 15781,
+          "call_ns": 26376,
+          "total_ns": 120243,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 88138,
+          "instance_ns": 17539,
+          "call_ns": 33830,
+          "total_ns": 139507,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 81951,
+          "instance_ns": 15705,
+          "call_ns": 26535,
+          "total_ns": 124191,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 76888,
+          "instance_ns": 14370,
+          "call_ns": 27067,
+          "total_ns": 118325,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 75742,
+          "instance_ns": 14440,
+          "call_ns": 31764,
+          "total_ns": 121946,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 76137,
+          "instance_ns": 19553,
+          "call_ns": 26017,
+          "total_ns": 121707,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 69131,
+          "instance_ns": 13428,
+          "call_ns": 611760,
+          "total_ns": 694319,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 85167,
+          "instance_ns": 16963,
+          "call_ns": 30241,
+          "total_ns": 132371,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 81488,
+          "instance_ns": 22142,
+          "call_ns": 27873,
+          "total_ns": 131503,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 69781,
+          "instance_ns": 13865,
+          "call_ns": 24501,
+          "total_ns": 108147,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 74185,
+          "instance_ns": 14565,
+          "call_ns": 27629,
+          "total_ns": 116379,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 72578,
+          "instance_ns": 14071,
+          "call_ns": 26171,
+          "total_ns": 112820,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 135408,
+          "instance_ns": 15636,
+          "call_ns": 29193,
+          "total_ns": 180237,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 74739,
+          "instance_ns": 14076,
+          "call_ns": 26894,
+          "total_ns": 115709,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 68939,
+          "instance_ns": 13196,
+          "call_ns": 24958,
+          "total_ns": 107093,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 69532,
+          "instance_ns": 14151,
+          "call_ns": 27659,
+          "total_ns": 111342,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 71526,
+          "instance_ns": 13800,
+          "call_ns": 28200,
+          "total_ns": 113526,
+          "exported_memory_bytes": 0
+        }
+      ]
+    },
+    "C": {
+      "bytes": 310,
+      "gzip": 225,
+      "sha256": "1dc2f53eabe818055bd12f13932808e8afd74f152e48678bdb78c837f52dcf86",
+      "leaf": "05d86210b27005657f90bf77bef5c46ba78c0154054393d652f5af80f9618f3f",
+      "runs": [
+        {
+          "module_ns": 77494,
+          "instance_ns": 23602,
+          "call_ns": 27847,
+          "total_ns": 128943,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 71257,
+          "instance_ns": 21715,
+          "call_ns": 27276,
+          "total_ns": 120248,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 80815,
+          "instance_ns": 23413,
+          "call_ns": 28616,
+          "total_ns": 132844,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 77083,
+          "instance_ns": 21413,
+          "call_ns": 28630,
+          "total_ns": 127126,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 74978,
+          "instance_ns": 19578,
+          "call_ns": 27737,
+          "total_ns": 122293,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 77544,
+          "instance_ns": 22605,
+          "call_ns": 29951,
+          "total_ns": 130100,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 72169,
+          "instance_ns": 25898,
+          "call_ns": 27598,
+          "total_ns": 125665,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 81985,
+          "instance_ns": 23710,
+          "call_ns": 34291,
+          "total_ns": 139986,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 88066,
+          "instance_ns": 34306,
+          "call_ns": 31673,
+          "total_ns": 154045,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 76073,
+          "instance_ns": 24591,
+          "call_ns": 28496,
+          "total_ns": 129160,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 70705,
+          "instance_ns": 21545,
+          "call_ns": 25416,
+          "total_ns": 117666,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 83343,
+          "instance_ns": 24068,
+          "call_ns": 29931,
+          "total_ns": 137342,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 85463,
+          "instance_ns": 23682,
+          "call_ns": 30153,
+          "total_ns": 139298,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 87890,
+          "instance_ns": 28943,
+          "call_ns": 31213,
+          "total_ns": 148046,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 75380,
+          "instance_ns": 21880,
+          "call_ns": 28971,
+          "total_ns": 126231,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 79141,
+          "instance_ns": 23991,
+          "call_ns": 29444,
+          "total_ns": 132576,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 91259,
+          "instance_ns": 27685,
+          "call_ns": 30270,
+          "total_ns": 149214,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 75865,
+          "instance_ns": 23149,
+          "call_ns": 29438,
+          "total_ns": 128452,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 70644,
+          "instance_ns": 24009,
+          "call_ns": 25960,
+          "total_ns": 120613,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 78684,
+          "instance_ns": 23401,
+          "call_ns": 30616,
+          "total_ns": 132701,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 80841,
+          "instance_ns": 23696,
+          "call_ns": 29280,
+          "total_ns": 133817,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 70456,
+          "instance_ns": 20164,
+          "call_ns": 24473,
+          "total_ns": 115093,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 78100,
+          "instance_ns": 23808,
+          "call_ns": 29745,
+          "total_ns": 131653,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 3067965,
+          "instance_ns": 31823,
+          "call_ns": 28987,
+          "total_ns": 3128775,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 75606,
+          "instance_ns": 24454,
+          "call_ns": 29672,
+          "total_ns": 129732,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 75731,
+          "instance_ns": 21369,
+          "call_ns": 27576,
+          "total_ns": 124676,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 74426,
+          "instance_ns": 24489,
+          "call_ns": 28430,
+          "total_ns": 127345,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 73878,
+          "instance_ns": 28294,
+          "call_ns": 28956,
+          "total_ns": 131128,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 73702,
+          "instance_ns": 25998,
+          "call_ns": 28416,
+          "total_ns": 128116,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 79504,
+          "instance_ns": 22453,
+          "call_ns": 30036,
+          "total_ns": 131993,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 84133,
+          "instance_ns": 25175,
+          "call_ns": 31510,
+          "total_ns": 140818,
+          "exported_memory_bytes": 65536
+        }
+      ]
+    },
+    "C++": {
+      "bytes": 310,
+      "gzip": 225,
+      "sha256": "1dc2f53eabe818055bd12f13932808e8afd74f152e48678bdb78c837f52dcf86",
+      "leaf": "05d86210b27005657f90bf77bef5c46ba78c0154054393d652f5af80f9618f3f",
+      "runs": [
+        {
+          "module_ns": 80956,
+          "instance_ns": 22932,
+          "call_ns": 29401,
+          "total_ns": 133289,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 79243,
+          "instance_ns": 23262,
+          "call_ns": 29740,
+          "total_ns": 132245,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 94237,
+          "instance_ns": 27267,
+          "call_ns": 33101,
+          "total_ns": 154605,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 82183,
+          "instance_ns": 26469,
+          "call_ns": 28507,
+          "total_ns": 137159,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 76009,
+          "instance_ns": 22955,
+          "call_ns": 28507,
+          "total_ns": 127471,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 84029,
+          "instance_ns": 24127,
+          "call_ns": 42032,
+          "total_ns": 150188,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 78880,
+          "instance_ns": 22329,
+          "call_ns": 29573,
+          "total_ns": 130782,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 73433,
+          "instance_ns": 60003,
+          "call_ns": 29122,
+          "total_ns": 162558,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 77347,
+          "instance_ns": 26317,
+          "call_ns": 28208,
+          "total_ns": 131872,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 72005,
+          "instance_ns": 20471,
+          "call_ns": 28166,
+          "total_ns": 120642,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 84136,
+          "instance_ns": 22369,
+          "call_ns": 30959,
+          "total_ns": 137464,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 72984,
+          "instance_ns": 28081,
+          "call_ns": 27568,
+          "total_ns": 128633,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 74282,
+          "instance_ns": 24112,
+          "call_ns": 36158,
+          "total_ns": 134552,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 88734,
+          "instance_ns": 26107,
+          "call_ns": 34334,
+          "total_ns": 149175,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 71740,
+          "instance_ns": 23797,
+          "call_ns": 34657,
+          "total_ns": 130194,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 72128,
+          "instance_ns": 19763,
+          "call_ns": 29101,
+          "total_ns": 120992,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 89121,
+          "instance_ns": 24244,
+          "call_ns": 27298,
+          "total_ns": 140663,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 81065,
+          "instance_ns": 22694,
+          "call_ns": 28551,
+          "total_ns": 132310,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 76553,
+          "instance_ns": 29832,
+          "call_ns": 30862,
+          "total_ns": 137247,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 69211,
+          "instance_ns": 19493,
+          "call_ns": 27035,
+          "total_ns": 115739,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 75000,
+          "instance_ns": 22586,
+          "call_ns": 29224,
+          "total_ns": 126810,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 74179,
+          "instance_ns": 22309,
+          "call_ns": 29355,
+          "total_ns": 125843,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 79370,
+          "instance_ns": 22170,
+          "call_ns": 26015,
+          "total_ns": 127555,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 80652,
+          "instance_ns": 23077,
+          "call_ns": 32495,
+          "total_ns": 136224,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 74589,
+          "instance_ns": 27792,
+          "call_ns": 27927,
+          "total_ns": 130308,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 77475,
+          "instance_ns": 23770,
+          "call_ns": 29298,
+          "total_ns": 130543,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 81226,
+          "instance_ns": 23363,
+          "call_ns": 29496,
+          "total_ns": 134085,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 75760,
+          "instance_ns": 20860,
+          "call_ns": 26028,
+          "total_ns": 122648,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 86388,
+          "instance_ns": 23844,
+          "call_ns": 30250,
+          "total_ns": 140482,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 76682,
+          "instance_ns": 22698,
+          "call_ns": 28979,
+          "total_ns": 128359,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 78336,
+          "instance_ns": 23978,
+          "call_ns": 30966,
+          "total_ns": 133280,
+          "exported_memory_bytes": 65536
+        }
+      ]
+    },
+    "Rust": {
+      "bytes": 345,
+      "gzip": 266,
+      "sha256": "c2cbc7194565109f73256813cba8e00bb8cfae7967d490e49e46740946c807c5",
+      "leaf": "e47c643f020dd3f35a0d60a0e826d6cf07c2d18e4d85dab4bda3663e8d368295",
+      "runs": [
+        {
+          "module_ns": 80955,
+          "instance_ns": 23588,
+          "call_ns": 29638,
+          "total_ns": 134181,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 76528,
+          "instance_ns": 26254,
+          "call_ns": 31683,
+          "total_ns": 134465,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 72021,
+          "instance_ns": 26107,
+          "call_ns": 27759,
+          "total_ns": 125887,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 83579,
+          "instance_ns": 25303,
+          "call_ns": 30250,
+          "total_ns": 139132,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 81709,
+          "instance_ns": 22278,
+          "call_ns": 30294,
+          "total_ns": 134281,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 92854,
+          "instance_ns": 27407,
+          "call_ns": 32067,
+          "total_ns": 152328,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 74370,
+          "instance_ns": 29121,
+          "call_ns": 30582,
+          "total_ns": 134073,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 81030,
+          "instance_ns": 31308,
+          "call_ns": 29507,
+          "total_ns": 141845,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 83519,
+          "instance_ns": 23677,
+          "call_ns": 31981,
+          "total_ns": 139177,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 79555,
+          "instance_ns": 24636,
+          "call_ns": 31730,
+          "total_ns": 135921,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 83846,
+          "instance_ns": 22728,
+          "call_ns": 31377,
+          "total_ns": 137951,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 75553,
+          "instance_ns": 26280,
+          "call_ns": 29410,
+          "total_ns": 131243,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 85792,
+          "instance_ns": 24244,
+          "call_ns": 30421,
+          "total_ns": 140457,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 80253,
+          "instance_ns": 24734,
+          "call_ns": 31093,
+          "total_ns": 136080,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 85918,
+          "instance_ns": 26141,
+          "call_ns": 33798,
+          "total_ns": 145857,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 70852,
+          "instance_ns": 30838,
+          "call_ns": 27904,
+          "total_ns": 129594,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 81420,
+          "instance_ns": 28586,
+          "call_ns": 29850,
+          "total_ns": 139856,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 73403,
+          "instance_ns": 23895,
+          "call_ns": 28724,
+          "total_ns": 126022,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 69340,
+          "instance_ns": 21344,
+          "call_ns": 27015,
+          "total_ns": 117699,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 81401,
+          "instance_ns": 23746,
+          "call_ns": 32072,
+          "total_ns": 137219,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 73055,
+          "instance_ns": 26066,
+          "call_ns": 28023,
+          "total_ns": 127144,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 70986,
+          "instance_ns": 20954,
+          "call_ns": 28362,
+          "total_ns": 120302,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 74084,
+          "instance_ns": 22206,
+          "call_ns": 28841,
+          "total_ns": 125131,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 70601,
+          "instance_ns": 21720,
+          "call_ns": 26737,
+          "total_ns": 119058,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 75316,
+          "instance_ns": 24677,
+          "call_ns": 26862,
+          "total_ns": 126855,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 80634,
+          "instance_ns": 24574,
+          "call_ns": 33162,
+          "total_ns": 138370,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 79429,
+          "instance_ns": 31544,
+          "call_ns": 31871,
+          "total_ns": 142844,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 66952,
+          "instance_ns": 24075,
+          "call_ns": 25721,
+          "total_ns": 116748,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 73675,
+          "instance_ns": 23057,
+          "call_ns": 28481,
+          "total_ns": 125213,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 69852,
+          "instance_ns": 23636,
+          "call_ns": 27386,
+          "total_ns": 120874,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 83839,
+          "instance_ns": 24826,
+          "call_ns": 33239,
+          "total_ns": 141904,
+          "exported_memory_bytes": 65536
+        }
+      ]
+    },
+    "Zig": {
+      "bytes": 310,
+      "gzip": 225,
+      "sha256": "1dc2f53eabe818055bd12f13932808e8afd74f152e48678bdb78c837f52dcf86",
+      "leaf": "05d86210b27005657f90bf77bef5c46ba78c0154054393d652f5af80f9618f3f",
+      "runs": [
+        {
+          "module_ns": 77113,
+          "instance_ns": 24752,
+          "call_ns": 28963,
+          "total_ns": 130828,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 82612,
+          "instance_ns": 25080,
+          "call_ns": 27987,
+          "total_ns": 135679,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 81219,
+          "instance_ns": 23644,
+          "call_ns": 28728,
+          "total_ns": 133591,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 74635,
+          "instance_ns": 21848,
+          "call_ns": 29511,
+          "total_ns": 125994,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 85146,
+          "instance_ns": 26196,
+          "call_ns": 31885,
+          "total_ns": 143227,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 76415,
+          "instance_ns": 28686,
+          "call_ns": 30498,
+          "total_ns": 135599,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 89417,
+          "instance_ns": 22825,
+          "call_ns": 29601,
+          "total_ns": 141843,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 84375,
+          "instance_ns": 23227,
+          "call_ns": 31913,
+          "total_ns": 139515,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 80072,
+          "instance_ns": 23766,
+          "call_ns": 30825,
+          "total_ns": 134663,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 81513,
+          "instance_ns": 22681,
+          "call_ns": 32139,
+          "total_ns": 136333,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 76430,
+          "instance_ns": 24023,
+          "call_ns": 29168,
+          "total_ns": 129621,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 68534,
+          "instance_ns": 20467,
+          "call_ns": 25875,
+          "total_ns": 114876,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 76507,
+          "instance_ns": 22014,
+          "call_ns": 29449,
+          "total_ns": 127970,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 80243,
+          "instance_ns": 34396,
+          "call_ns": 31634,
+          "total_ns": 146273,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 71827,
+          "instance_ns": 25343,
+          "call_ns": 28228,
+          "total_ns": 125398,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 77243,
+          "instance_ns": 22749,
+          "call_ns": 29131,
+          "total_ns": 129123,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 78046,
+          "instance_ns": 22795,
+          "call_ns": 30652,
+          "total_ns": 131493,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 72239,
+          "instance_ns": 20918,
+          "call_ns": 26179,
+          "total_ns": 119336,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 78109,
+          "instance_ns": 21763,
+          "call_ns": 28535,
+          "total_ns": 128407,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 75187,
+          "instance_ns": 22850,
+          "call_ns": 30931,
+          "total_ns": 128968,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 81655,
+          "instance_ns": 24996,
+          "call_ns": 31695,
+          "total_ns": 138346,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 91392,
+          "instance_ns": 26547,
+          "call_ns": 31745,
+          "total_ns": 149684,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 74076,
+          "instance_ns": 21599,
+          "call_ns": 28450,
+          "total_ns": 124125,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 66809,
+          "instance_ns": 19744,
+          "call_ns": 25975,
+          "total_ns": 112528,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 68480,
+          "instance_ns": 29629,
+          "call_ns": 26540,
+          "total_ns": 124649,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 72767,
+          "instance_ns": 22211,
+          "call_ns": 27222,
+          "total_ns": 122200,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 75929,
+          "instance_ns": 26698,
+          "call_ns": 31760,
+          "total_ns": 134387,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 78522,
+          "instance_ns": 24417,
+          "call_ns": 29840,
+          "total_ns": 132779,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 76533,
+          "instance_ns": 23050,
+          "call_ns": 30126,
+          "total_ns": 129709,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 70784,
+          "instance_ns": 21256,
+          "call_ns": 25193,
+          "total_ns": 117233,
+          "exported_memory_bytes": 65536
+        },
+        {
+          "module_ns": 68901,
+          "instance_ns": 21398,
+          "call_ns": 27426,
+          "total_ns": 117725,
+          "exported_memory_bytes": 65536
+        }
+      ]
+    },
+    "AssemblyScript": {
+      "bytes": 319,
+      "gzip": 227,
+      "sha256": "8654e8ff47d6a4762bb5b8fe9ed2e5cf63176b33ffc96fdc351e8bd541c9f37c",
+      "leaf": "f77feb8eb5d18d8fcaa6a77f92495e46e989947ddcc2bd0337d7a755369d5aa9",
+      "runs": [
+        {
+          "module_ns": 80921,
+          "instance_ns": 22489,
+          "call_ns": 32278,
+          "total_ns": 135688,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 75859,
+          "instance_ns": 23520,
+          "call_ns": 48838,
+          "total_ns": 148217,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 75025,
+          "instance_ns": 20753,
+          "call_ns": 29984,
+          "total_ns": 125762,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 80212,
+          "instance_ns": 24356,
+          "call_ns": 32449,
+          "total_ns": 137017,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 74062,
+          "instance_ns": 23661,
+          "call_ns": 30134,
+          "total_ns": 127857,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 73774,
+          "instance_ns": 21555,
+          "call_ns": 27130,
+          "total_ns": 122459,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 79867,
+          "instance_ns": 22403,
+          "call_ns": 35491,
+          "total_ns": 137761,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 74555,
+          "instance_ns": 23835,
+          "call_ns": 30697,
+          "total_ns": 129087,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 85410,
+          "instance_ns": 25379,
+          "call_ns": 30596,
+          "total_ns": 141385,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 90163,
+          "instance_ns": 23746,
+          "call_ns": 31503,
+          "total_ns": 145412,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 79718,
+          "instance_ns": 25742,
+          "call_ns": 30310,
+          "total_ns": 135770,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 71374,
+          "instance_ns": 19581,
+          "call_ns": 28303,
+          "total_ns": 119258,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 84971,
+          "instance_ns": 23183,
+          "call_ns": 32891,
+          "total_ns": 141045,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 77119,
+          "instance_ns": 21684,
+          "call_ns": 32234,
+          "total_ns": 131037,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 70226,
+          "instance_ns": 20641,
+          "call_ns": 28304,
+          "total_ns": 119171,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 78792,
+          "instance_ns": 20129,
+          "call_ns": 29444,
+          "total_ns": 128365,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 78076,
+          "instance_ns": 23191,
+          "call_ns": 30251,
+          "total_ns": 131518,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 73701,
+          "instance_ns": 21622,
+          "call_ns": 29429,
+          "total_ns": 124752,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 77436,
+          "instance_ns": 22897,
+          "call_ns": 31622,
+          "total_ns": 131955,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 80340,
+          "instance_ns": 25423,
+          "call_ns": 28784,
+          "total_ns": 134547,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 73804,
+          "instance_ns": 22022,
+          "call_ns": 30237,
+          "total_ns": 126063,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 85060,
+          "instance_ns": 27536,
+          "call_ns": 30805,
+          "total_ns": 143401,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 74133,
+          "instance_ns": 21466,
+          "call_ns": 29339,
+          "total_ns": 124938,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 83178,
+          "instance_ns": 27636,
+          "call_ns": 33667,
+          "total_ns": 144481,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 80093,
+          "instance_ns": 28922,
+          "call_ns": 31626,
+          "total_ns": 140641,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 74205,
+          "instance_ns": 20397,
+          "call_ns": 28982,
+          "total_ns": 123584,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 78518,
+          "instance_ns": 22436,
+          "call_ns": 31708,
+          "total_ns": 132662,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 72214,
+          "instance_ns": 19559,
+          "call_ns": 28775,
+          "total_ns": 120548,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 82581,
+          "instance_ns": 24215,
+          "call_ns": 30049,
+          "total_ns": 136845,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 74872,
+          "instance_ns": 25066,
+          "call_ns": 30925,
+          "total_ns": 130863,
+          "exported_memory_bytes": 0
+        },
+        {
+          "module_ns": 79713,
+          "instance_ns": 20812,
+          "call_ns": 29644,
+          "total_ns": 130169,
+          "exported_memory_bytes": 0
+        }
+      ]
+    }
+  },
+  "mode": "startup",
+  "conditions": {
+    "risks": [
+      "cpu_pressure_over_5pct",
+      "cpu_throttle_counter_increased"
+    ],
+    "gaps": [
+      "energy_counters_missing_or_restricted",
+      "gpu_utilization_partial",
+      "no_wall_power_meter",
+      "process_access_partial",
+      "short_lived_processes_can_escape_sampling"
+    ],
+    "review": "review_conditions",
+    "acceptance": "NOT_RUN",
+    "samples": 8,
+    "cpu": "Intel Core i9-14900HX",
+    "affinity": [
+      8
+    ]
+  }
+}

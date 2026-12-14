@@ -50,6 +50,9 @@ wasm-files: kern
 
 .PHONY: wasm-proofs
 wasm-proofs:
+	mkdir -p build
+	lean -j1 -DwarningAsError=true -R proofs -o build/Rotation.olean proofs/Rotation.lean
+	LEAN_PATH=build lean -j1 -DwarningAsError=true proofs/WasmSigned.lean
 	lean -j1 -DwarningAsError=true proofs/WasmDivision.lean
 	lean -j1 -DwarningAsError=true proofs/WasmCount.lean
 	lean -j1 -DwarningAsError=true proofs/WasmChunks.lean

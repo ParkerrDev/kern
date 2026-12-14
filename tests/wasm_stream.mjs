@@ -379,11 +379,12 @@ async function countSlices() {
       return 0;
     }
   }`
-  const bases = [0,240,496,512,3952,3968,7920,7952]
   const fast = await build(source,['--simd'])
   const plain = await build(source)
-  for (const pattern of [i=>10,i=>11,i=>i%17===0?10:255,
-                        i=>(i*159+i*i*3)%23===1 ? 10 : 0]) {
+  const patterns = [i=>10, i=>11, i=>i%17===0?10:255, i=>(i*159+i*i*3)%23===1 ? 10 : 0]
+  const short = [0,32,64,96,128,160,192,224]
+  const boundaries = [0,240,496,512,3952,3968,7920,7952]
+  for (const bases of [short,boundaries]) for (const pattern of patterns) {
     const packet = Buffer.from(Uint8Array.from({length:8192},(_,i)=>pattern(i)))
     bases.forEach((n,i)=>packet.writeBigInt64LE(BigInt(n),8128+i*8))
     const sums = new Uint32Array(8193)
@@ -403,7 +404,12 @@ async function countSlices() {
   const count = Buffer.alloc(8)
   count.writeBigInt64LE(BigInt(large.length))
   await compareRuns(readFileSync('bench/web/count.kn','utf8'),[[large,new Uint8Array(count)]],true)
-  console.log('32768 slice counts matched independent prefix sums')
+  for (const args of ['-1,0,10','8193,0,10','8192,1,10','1,8192,10','1,-1,10','0,64,256','0,64,-1']) {
+    const bad = await build(`task {buf b[8192];proc main(){
+      number(1,countbyte(b,${args}));return 0;}}`,['--simd'])
+    assert.deepEqual(bad.run(blank,128),{status:2,fault:true,output:blank},args)
+  }
+  console.log('65536 slice counts matched independent prefix sums')
 }
 
 async function scans() {

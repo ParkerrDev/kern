@@ -26,6 +26,20 @@ theorem bounds (left : Nat) (large : 256 ≤ left) :
   unfold chunk
   split <;> omega
 
+/- The bulk loop runs at least once after its entry test. The prefix
+   may consume up to 15 bytes only when the original input has 512. -/
+theorem bulkEntry (n leading : Nat) (entered : 256 ≤ n)
+    (aligned : leading = 0 ∨ (512 ≤ n ∧ leading ≤ 15)) :
+    256 ≤ n - leading := by
+  omega
+
+/- The short path counts four adjacent vectors in a single iteration. -/
+theorem fourVectors (start left group : Nat) (enough : 64 ≤ left)
+    (index : group < 4) :
+    start + 16 * group + 16 ≤ start + left ∧
+    start + 64 + (left - 64) = start + left ∧ left - 64 < left := by
+  omega
+
 /- An equal byte adds 255. Four independent lane totals are combined
     modulo 256 and negated before unsigned widening. -/
 def lane (n : Nat) := (255 * n) % 256

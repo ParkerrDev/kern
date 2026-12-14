@@ -12,11 +12,14 @@ import tempfile
 TARGET = Path(__file__).resolve().parents[1] / "src/wasm_ops.inc"
 
 
-def bounds(base="a", start="i", length="n"):
+def bounds(base="a", start="i", length="n", *, separate=False):
+    # Separate guards let a JIT branch directly on each comparison.
+    # Keep the denser combined form where no gain has been measured.
     return f"""
     local.get ${start} local.get ${base}cap i64.gt_u
+    {"if unreachable end" if separate else ""}
     local.get ${length} local.get ${base}cap local.get ${start} i64.sub i64.gt_u
-    i32.or if unreachable end
+    {"" if separate else "i32.or"} if unreachable end
     local.get ${base} local.get ${start} i64.add i32.wrap_i64 local.set ${base}p
     """
 
@@ -33,6 +36,9 @@ def wide_count():
             local.get $ap v128.load offset={offset+16} align=1 local.get $needle i8x16.eq i8x16.add
             local.set {acc}""")
     return """
+    ;; Test before entering a Wasm loop. Small slices skip the bulk path
+    ;; and its loop entry checks. Alignment leaves at least 497 bytes.
+    local.get $left i32.const 256 i32.ge_u if
     ;; Consume up to 15 bytes so the long loop starts on a 16-byte boundary.
     ;; The first load is wholly inside the slice. Mask off the unconsumed lanes.
     local.get $left i32.const 512 i32.ge_u if
@@ -44,8 +50,7 @@ def wide_count():
         local.get $left local.get $mask i32.sub local.set $left
       end
     end
-    block loop
-      local.get $left i32.const 256 i32.lt_u br_if 1
+    loop
       v128.const i64x2 0 0 local.tee $part0 local.tee $part1 local.tee $part2 local.set $part3
       i32.const 3968 local.get $left i32.const -128 i32.and
       local.get $left i32.const 3968 i32.ge_u select local.set $mask
@@ -60,7 +65,8 @@ def wide_count():
       local.tee $part0 i32x4.extract_lane 0 local.get $part0 i32x4.extract_lane 1 i32.add
       local.get $part0 i32x4.extract_lane 2 local.get $part0 i32x4.extract_lane 3 i32.add
       i32.add local.get $hits i32.add local.set $hits
-      local.get $left local.get $mask i32.sub local.set $left br 0
+      local.get $left local.get $mask i32.sub local.tee $left
+      i32.const 256 i32.ge_u br_if 0
     end end"""
 
 
@@ -82,7 +88,7 @@ def count_blocks(vector):
                   i32.const 8 i32.sub"""
         width = 8
     text = init
-    for lanes in ((1,) if vector else (2, 1)):
+    for lanes in ((4, 1) if vector else (2, 1)):
         step = width * lanes
         subtotal = "\n".join(part.format(width*i) + (" i32.add" if i else "") for i in range(lanes))
         text += f"""
@@ -96,6 +102,9 @@ def count_blocks(vector):
               i32.const {step} i32.ge_u br_if 0
             end
           end"""
+        if vector and lanes == 4:
+            text += """
+            local.get $left i32.eqz if local.get $hits i64.extend_i32_u return end"""
     if vector:
         # A final overlapping group is valid only when the original
         # slice has a full vector. Keep only the still-unseen high lanes.
@@ -142,7 +151,7 @@ def scan(which, vector):
     {'(local $part0 v128) (local $part1 v128) (local $part2 v128) (local $part3 v128) (local $stop i32)'
      if count and vector else ''}
     {'(local $needle v128)' if vector else ''}
-    {bounds()}
+    {bounds(separate=count and vector)}
     local.get $v i64.const 255 i64.gt_u if unreachable end
     local.get $n i32.wrap_i64 local.set $left
     {'local.get $ap local.get $left i32.add local.set $ap' if reverse else ''}

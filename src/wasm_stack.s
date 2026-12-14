@@ -236,6 +236,7 @@ w_schedule:
     mov rdx,[r15-8]
     inc dword ptr [rdx+WG_USES]
     call wg_masks
+    call wg_clamps
     mov ecx,[rbp+8]
     mov r10d,ecx
     mov r11,-1
@@ -377,4 +378,61 @@ wg_masks:
     mov rdx,rax
     jmp .Lmask_path
 .Lmask_done:
+    ret
+
+# min(max(x, 0), h) for a positive signed constant h. Both comparisons
+# can read x directly. The unsigned test accepts [0,h), leaving the
+# signed test to choose between h for positive x and zero for negatives.
+wg_clamps:
+    cmp qword ptr [w_simd],0      # i64x2 has no unsigned less-than
+    jne .Lclamp_done
+    mov r8d,offset wg_nodes
+.Lclamp_next:
+    cmp r8,r14
+    jae .Lclamp_done
+    mov rdx,r8
+    add r8,WG_SIZE
+    cmp byte ptr [rdx+WG_OP],0x1b
+    jne .Lclamp_next
+    mov rax,[rdx+WG_LEFT]         # inner select
+    mov rcx,[rdx+WG_RIGHT]        # h
+    mov r9,[rdx+WG_TEST]          # max(x, 0) < h
+    cmp byte ptr [rcx+WG_OP],0x42
+    jne .Lclamp_next
+    cmp qword ptr [rcx+WG_BITS],0
+    jle .Lclamp_next
+    cmp byte ptr [r9+WG_OP],0x53
+    jne .Lclamp_next
+    cmp dword ptr [r9+WG_USES],1
+    jne .Lclamp_next
+    cmp [r9+WG_LEFT],rax
+    jne .Lclamp_next
+    cmp [r9+WG_RIGHT],rcx
+    jne .Lclamp_next
+    cmp byte ptr [rax+WG_OP],0x1b
+    jne .Lclamp_next
+    cmp dword ptr [rax+WG_USES],2
+    jne .Lclamp_next
+    mov r10,[rax+WG_LEFT]         # x
+    mov r11,[rax+WG_RIGHT]        # zero
+    mov rsi,[rax+WG_TEST]         # x > 0
+    cmp byte ptr [r11+WG_OP],0x42
+    jne .Lclamp_next
+    cmp qword ptr [r11+WG_BITS],0
+    jne .Lclamp_next
+    cmp byte ptr [rsi+WG_OP],0x55
+    jne .Lclamp_next
+    cmp [rsi+WG_LEFT],r10
+    jne .Lclamp_next
+    cmp [rsi+WG_RIGHT],r11
+    jne .Lclamp_next
+    mov [rax+WG_LEFT],rcx         # select(h, 0, x > 0)
+    mov [rdx+WG_LEFT],r10
+    mov [rdx+WG_RIGHT],rax
+    mov [r9+WG_LEFT],r10
+    mov dword ptr [r9+WG_OP],0x54 # x <_u h
+    dec dword ptr [rax+WG_USES]
+    inc dword ptr [r10+WG_USES]
+    jmp .Lclamp_next
+.Lclamp_done:
     ret

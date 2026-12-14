@@ -116,7 +116,7 @@ w_vector_body:
     jnz 1b
     mov rcx,r9
     sub rcx,rsi
-    # A constant logical shift takes one scalar i32 count for both lanes.
+    # Constant right shifts take one scalar i32 count for both lanes.
     # All compiler-emitted shifts have counts in [0,63].
     cmp rcx,2
     jne 2f
@@ -124,12 +124,18 @@ w_vector_body:
     ja 2f
     cmp r9,r10
     jae 2f
+    cmp byte ptr [r9],0x87
+    je 3f
     cmp byte ptr [r9],0x88
     jne 2f
-    mov al,[rsi+1]
+3:  mov al,[rsi+1]
     wb 0x41
     call w_byte
-    wb 0xfd,0xcd,1                # i64x2.shr_u
+    wb 0xfd
+    mov al,[r9]
+    add al,0x45                   # shr_s -> 0xcc, shr_u -> 0xcd
+    call w_byte
+    wb 1
     inc r9
     jmp .Llane_step
 2:

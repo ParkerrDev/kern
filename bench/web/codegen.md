@@ -1,0 +1,92 @@
+# What changed in the Wasm backend
+
+[Measurements](README.md#same-run-comparison-with-the-previous-compiler) · [V8 instruction counts](v8.json) · [Previous binaries as Wasm text](history/0f89b78)
+
+We compared the source, normalized Wasm binaries, disassembly and optimized x86-64 code of the six implementations. The most useful result came from a case where **every language emitted the same Wasm**. WebKit still spent time on a divide that V8 could eliminate. Emitting the cheaper arithmetic directly let both engines use it.
+
+## Signed remainder
+
+[The Kern source](remainder.kn) computes `x % 32`. [C and C++](kernels.c), [Rust](../rust/src/lib.rs), [Zig](kernels.zig) and [AssemblyScript](kernels.ts) all produced the same [41-byte module](history/0f89b78/remainder.wat) as the previous compiler. A timing lead between those six copies cannot identify a better implementation.
+
+JavaScriptCore's optimizing compiler in Linux WebKit 27.2 inlined the original operation into the common measurement loop. These instructions are from the recorded loop, with addresses omitted. The divisor register holds 32.
+
+```asm
+mov %rcx, %rax
+cqo
+idiv %r8
+shl $0x5, %rax
+sub %rax, %rcx
+```
+
+The [new emitter](../../src/wasm.s) evaluates the dividend once. For a positive literal `d = 2^k`, it adds a bias of `d - 1` only to negative dividends. The quotient is an arithmetic right shift of the adjusted value. The remainder masks the low bits and subtracts the bias. Without that correction, `-1 % 32` would incorrectly return 31. The new WebKit loop contains these instructions.
+
+```asm
+mov %rdx, %rsi
+sar $0x3f, %rsi
+shr $0x3b, %rsi
+add %rsi, %rdx
+and $0x1f, %edx
+sub %rsi, %rdx
+```
+
+The new leaf costs 55 bytes. Node's V8 already emitted the same 40-byte instruction region for both versions, including padding. Firefox and WebKit each ran the new version faster in 45 of 45 paired rounds. Their median times fell 77.0% and 74.1%. Node and Chromium took 0.1% and 1.5% longer by median. We did not capture Firefox native instructions.
+
+[Lean](../../proofs/WasmSigned.lean) proves the word operations for every signed 64-bit input and `1 ≤ k ≤ 62`. Division by one has a separate path. Other divisors retain the existing rules. [SIMD lowering](../../src/wasm_simd.s) now accepts arithmetic right shifts for both lanes. [Differential tests](../../tests/wasm.mjs) check the emitted scalar and batch programs against JavaScript BigInt.
+
+## Clamping pixel coordinates
+
+C, C++ and Zig shared one pixel binary. [The ripple function](../../docs/web/ripples.kn) clamps five inputs to the interval from 0 through 1023. The original upper comparison waited for the lower clamp to finish. The [stack scheduler](../../src/wasm_stack.s) now emits two comparisons that both read the original input. Here is V8's output for the simpler bound of 100. The first selects the endpoint. The second keeps the input if its unsigned value is below the bound.
+
+```asm
+4885c0     testq rax,rax
+480f4fda   cmovgq rbx,rdx
+4883f864   cmpq rax,0x64
+480f42d8   cmovcq rbx,rax
+```
+
+The rule requires a zero lower bound, a positive constant upper bound and no other use of the intermediate result. The SIMD path keeps its signed comparisons. The [second theorem](../../proofs/WasmSigned.lean) proves this selection rule for every positive signed upper bound.
+
+| Pixel function | Wasm bytes | Node TurboFan instruction bytes |
+| --- | ---: | ---: |
+| Previous Kern | 292 | 340 |
+| Current Kern | 282 | 324 |
+| C, C++ and Zig | 293 | 344 |
+| Rust | 295 | 336 |
+| AssemblyScript | 302 | 400 |
+
+The [first trial](paired.json) had a 14.8% higher Node pixel median with the change. The [second](paired2.json) and [third](paired3.json) trials reversed that result. Pooling all 45 blocks per version gave a 3.8% lower Node median. Chromium and Firefox improved 4.6% and 3.7%. WebKit tied. Its generated code can grow even when the Wasm shrinks. These are isolated pixel calls inside a shared loop. See [complete frames](README.md#frame-compute-time-in-milliseconds) for the renderer.
+
+## Counting bytes
+
+[Clang's aligned implementation](count.c) uses four vector accumulators. The [Kern implementation](../../tools/wasm_ops.py) already did that. The V8 dump showed that Kern folded load offsets into the addressing mode where Clang's output had extra address calculations. For example, here are two parts of the first 128-byte group, using Intel operand order.
+
+```asm
+; C aligned
+458d7c2440     leal r15,[r12+0x40]
+c4a17a6f2c3e   vmovdqu xmm5,[rsi+r15*1]
+
+; Kern SIMD
+c5fa6f6c3e40   vmovdqu xmm5,[rsi+rdi*1+0x40]
+c5d174e8       vpcmpeqb xmm5,xmm5,xmm0
+c5e9fcd5       vpaddb xmm2,xmm2,xmm5
+```
+
+[AssemblyScript](count.ts) and [Zig](count.zig) have a short loop that turns each vector comparison into a bit mask and counts its set bits. [Rust](../rust/src/lib.rs) sums matches over a slice. Small Kern inputs paid for a bulk loop entry and a combined bounds test. Kern now checks start and length separately, skips the bulk loop below 256 bytes and processes four vectors at a time before the final full vectors and masked tail. The key check and both slice checks remain. [Lean](../../proofs/WasmCount.lean) covers the arithmetic of loop entry, four adjacent loads and the existing count invariants.
+
+The isolated SIMD driver grew from 590 to 699 bytes. V8's helper instruction region grew from 1,712 to 2,384 bytes. The median time for 524,288 calls on 64-byte inputs fell between 5.2% and 14.3% across the four runtimes. Larger inputs often tied. In the separate six-language comparison, three engines still had a faster peer on 64 bytes. WebKit tied there and trailed at the other five sizes.
+
+The common driver adapts three i32 arguments to Kern's checked helper, which takes five i64 arguments including the capacity and start. The C helper already uses three i32 arguments. The adapter and the JavaScript call remain inside the timer. The [file study](files.js) also pays for copying input, per-chunk calls and returning output. No claim about file throughput follows from a faster in-memory loop.
+
+## Reproduce the inspection
+
+Build the [scalar and counter suites](README.md#reproduce) first. Run these from the repository root with the matching compiler versions and Playwright installed.
+
+```sh
+python3 bench/web/codegen.py --webkit
+python3 bench/web/paired.py --engines node chromium firefox webkit
+python3 bench/web/report.py --rebuilt
+```
+
+[codegen.py](codegen.py) checks the binary hashes, writes WABT text and byte disassembly, then dumps function zero under Node with TurboFan forced. The count figures cover the helper alone. The Wasm byte totals include the adapter. Look in `build/web-bench/codegen` for `.wat`, `.dis`, `.asm` and `v8.json`. The optional WebKit trace includes the inlined loops. Diagnostic runs with tracing enabled are excluded from timings. Browser tiering and the machine's instruction set can change the generated code.
+
+[paired.py](paired.py) reassembles the previous functions from text and checks their SHA-256 values against the archived trials. It compares both versions in shuffled blocks using the same reference calculations. The scalar trial covers 32,768 input rows per function and 768 passes per block. The count trial rotates all 16 starting offsets and checks every returned count. The [report](report.py) validates three recorded trials and compares the exact driver and function identities. The trials used logical CPU 2 on the same laptop. All three reported CPU pressure and rising throttle counters. We kept all measured rounds, including outliers and equal timer readings.

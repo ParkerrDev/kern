@@ -306,13 +306,9 @@ w_binary:
     wb 0xad                     # normalize i32 predicate to a Kern word
     mov [w_cmp_end],rdi
 3:  ret
-# Strength reduction needs a proved nonnegative dividend. A negative
-# dividend must retain signed truncation even for power-of-two divisors.
+# Only replace a complete positive literal. For unknown signs, a
+# power-of-two divisor needs a bias to preserve truncation toward zero.
 w_division:
-    cmp qword ptr [r12+KNOWN],0
-    je 1f
-    cmp qword ptr [r12+LO],0
-    jl 1f
     cmp rdi,[w_atom_end]
     jne 1f
     mov rsi,[w_atom_start]
@@ -325,9 +321,16 @@ w_division:
     jne 1f
     test rax,rax
     jle 1f
+    cmp rax,[w_literal_value]
+    jne 1f
     lea rcx,[rax-1]
+    cmp qword ptr [r12+KNOWN],0
+    je .Lw_maybe_signed
+    cmp qword ptr [r12+LO],0
+    jl .Lw_maybe_signed
     test rcx,rax
     jnz 2f
+.Lw_unsigned_power:
     mov rdi,rsi
     cmp r8,9
     je 3f
@@ -346,6 +349,39 @@ w_division:
     jmp w_byte
 1:  mov al,[w_ops+r8]
     jmp w_byte
+
+.Lw_maybe_signed:
+    test rcx,rax
+    jnz 1b
+    test rcx,rcx
+    jz .Lw_unsigned_power      # unit divisor, no shift by 64
+    mov rdi,rsi
+    mov r10,rcx                # divisor - 1
+    bsf r9,rax                 # k in 1..62
+    # Evaluate x once. Bias is 2^k - 1 for x < 0 and zero otherwise.
+    wt 0x22,0
+    wt 0x20,0
+    wb 0x42,63,0x87,0x42
+    mov eax,64
+    sub eax,r9d
+    call w_byte
+    wb 0x88
+    cmp r8,9
+    je .Lw_biased_quotient
+    wt 0x22,0
+    wb 0x7c
+    mov rax,r10
+    call w_const
+    wb 0x83
+    wt 0x20,0
+    wb 0x7d
+    jmp w_invalidate
+.Lw_biased_quotient:
+    wb 0x7c,0x42
+    mov eax,r9d
+    call w_byte
+    wb 0x87
+    jmp w_invalidate
 
 # Divide an interval-checked nonnegative word by a positive constant d.
 # Let m = ceil(2^k / d), e = m*d - 2^k. If hi*e < 2^k, the rounding

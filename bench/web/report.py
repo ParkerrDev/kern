@@ -8,6 +8,7 @@ from pathlib import Path
 from statistics import median
 
 from build import CASES, OUT, SRC
+from paired import BEFORE, TASKS
 from transport import ENGINES, hashes
 
 LANGUAGES = ("Kern", "C", "C++", "Rust", "Zig", "AssemblyScript")
@@ -125,24 +126,30 @@ def count_trial(file, rebuilt, *, legacy=False, vary=False):
 def counts(rebuilt):
     labels, final = count_trial("count.json", rebuilt)
     _, varied = count_trial("count-offsets.json", rebuilt, vary=True)
+    _, previous = count_trial(f"history/{BEFORE}/count.json", False)
+    _, offsets = count_trial(f"history/{BEFORE}/count-offsets.json", False, vary=True)
     old_labels, paired = count_trial("count-paired.json", False, legacy=True)
     _, first = count_trial("count-first.json", False, legacy=True)
     _, busy = count_trial("count-contention.json", False, legacy=True)
     for field in ("modules", "versions", "system", "machine"):
-        if busy[field] != paired[field] or varied[field] != final[field]:
+        if (busy[field] != paired[field] or varied[field] != final[field] or
+                offsets[field] != previous[field]):
             raise ValueError(f"Byte counter repeat changed {field}")
+    for label in labels:
+        if label != "Kern SIMD" and previous["modules"][label] != final["modules"][label]:
+            raise ValueError(f"Unexpected change to {label} counter")
     for key in RUNTIMES:
         if any(other["engines"][key]["version"] != final["engines"][key]["version"]
-               for other in (busy, first, paired, varied)):
+               for other in (busy, first, paired, varied, previous, offsets)):
             raise ValueError(f"Different {key} versions across byte count runs")
         if busy["engines"][key]["order"] != paired["engines"][key]["order"]:
             raise ValueError(f"Different run order in {key}")
-    if first["versions"] != paired["versions"] or paired["versions"] != final["versions"]:
+    if any(v["versions"] != final["versions"] for v in (first, paired, previous)):
         raise ValueError("Different compilers between byte counter runs")
     for label in old_labels:
         if label == "Kern SIMD":
-            if len({d["modules"][label]["sha256"] for d in (first, paired, final)}) != 3:
-                raise ValueError("Expected three different SIMD implementations")
+            if len({d["modules"][label]["sha256"] for d in (first, paired, previous, final)}) != 4:
+                raise ValueError("Expected four different SIMD implementations")
         elif (first["modules"][label] != paired["modules"][label] or
               paired["modules"][label]["sha256"] != final["modules"][label]["sha256"]):
             raise ValueError(f"The {label} byte counter changed between runs")
@@ -164,13 +171,87 @@ def count_tables(data, labels, mode):
         yield table(["Implementation", "Vector", "Driver bytes", *RUNTIMES.values()], rows)
 
 
+def same_binary(row, expected):
+    if any(row[k] != expected[k] for k in ("sha256", "bytes")):
+        raise ValueError("The measurement refers to a different binary")
+
+
+def check_pair(data, key, reference, originals):
+    labels = (BEFORE, "Kern")
+    scalar, count = (data["engines"][key][k] for k in ("scalar", "count"))
+    version = reference["engines"][key]["version"]
+    if (scalar["version"], scalar["rows"], scalar["passes"], scalar["rounds"]) != (version,32768,768,15):
+        raise ValueError(f"Unknown scalar protocol in {key}")
+    require_keys(scalar["samples"], TASKS)
+    for task, peers in scalar["samples"].items():
+        require_keys(peers, labels)
+        for label, row in peers.items():
+            check(row, 15)
+            same_binary(row, originals[label][task]["Kern"])
+    baseline = reference["engines"][key]
+    for field in ("passes", "pointer", "mask", "startSeed", "rounds", "version"):
+        if count[field] != baseline[field]:
+            raise ValueError(f"Changed paired counter protocol in {key}")
+    if count["validationChecks"] != 2372 or count["checks"] != 2372 + 36 * sum(count["passes"].values()):
+        raise ValueError(f"Unexpected paired counter checks in {key}")
+    require_keys(count["order"], count["passes"])
+    require_keys(count["samples"], count["passes"])
+    for size, peers in count["samples"].items():
+        require_keys(peers, labels)
+        order = count["order"][size]
+        if len(order) != 15 or any(sorted(b) != sorted(labels) for b in order):
+            raise ValueError(f"Bad paired round in {key}")
+        for label, values in peers.items():
+            check(dict(data["modules"][label], ms=values), 15)
+    return {**{task: [row[label]["ms"] for label in labels] for task, row in scalar["samples"].items()},
+            **{size: [row[label] for label in labels] for size, row in count["samples"].items()}}
+
+
+def paired_tables():
+    paths = {BEFORE: f"history/{BEFORE}/", "Kern": ""}
+    originals = {k: read(p + "samples.json")["engines"]["node"]["samples"] for k,p in paths.items()}
+    counters = {k: read(p + "count-offsets.json") for k,p in paths.items()}
+    trials = [read(f"paired{suffix}.json") for suffix in ("", "2", "3")]
+    for data in trials:
+        require_keys(data["modules"], paths)
+        require_keys(data["engines"], RUNTIMES)
+        for label, module in data["modules"].items():
+            same_binary(module, counters[label]["modules"]["Kern SIMD"])
+    native = json.loads((SRC / "v8.json").read_text())
+    if native["node"] != counters["Kern"]["engines"]["node"]["version"]:
+        raise ValueError("Changed V8 runtime")
+    for task in (*TASKS, "count"):
+        current = counters["Kern"]["modules"] if task == "count" else originals["Kern"][task]
+        old = trials[0]["modules"][BEFORE] if task == "count" else originals[BEFORE][task]["Kern"]
+        require_keys(native["tasks"][task], [BEFORE, *current])
+        for label, item in {BEFORE: old, **current}.items():
+            same_binary(native["tasks"][task][label], item)
+    rows = []
+    for key, name in RUNTIMES.items():
+        repeats = [check_pair(t, key, counters["Kern"], originals) for t in trials]
+        for task in repeats[0]:
+            pairs = [p for run in repeats for p in zip(*run[task], strict=True)]
+            old, new = (median(column) for column in zip(*pairs))
+            wins = sum(a > b for a,b in pairs)
+            ties = sum(a == b for a,b in pairs)
+            label = task.capitalize() if task in TASKS else f"Count {int(task):,} B"
+            rows.append([name, label, f"{old:.3f}", f"{new:.3f}", f"{100*(new/old-1):+.1f}%",
+                         wins, ties, len(pairs)-wins-ties])
+    return ["## Same-run comparison with the previous compiler",
+            "Each row pools three runs of 15 paired rounds. Times are block medians in milliseconds. "
+            "The percentage compares medians. The last three columns count individual rounds for the new compiler.",
+            table(["Engine", "Task", BEFORE, "Current", "Change", "Faster", "Equal", "Slower"], rows)]
+
+
 def transport(rebuilt):
     modes = ("local", "clone", "transfer", "buffer", "stream", "blob")
-    identity = read("count.json")["modules"]["Kern SIMD"]["original_sha256"]
     rows = []
-    for current, filename in ((False, "transport-first.json"), (True, "transport.json")):
+    for filename in ("transport-first.json", f"history/{BEFORE}/transport.json", "transport.json"):
+        current = filename == "transport.json"
+        reference = "count.json" if current else f"history/{BEFORE}/count.json"
+        identity = read(reference)["modules"]["Kern SIMD"]["original_sha256"]
         data = read(filename)
-        names = modes if current else modes[:-1]
+        names = modes[:-1] if filename == "transport-first.json" else modes
         require_keys(data["engines"], ENGINES)
         if data["setup"] != dict(length=8 << 20, calls=4, seed=0x7b41ac53, rounds=15):
             raise ValueError("Unexpected transport protocol")
@@ -178,10 +259,10 @@ def transport(rebuilt):
             raise ValueError("Transport test used a different counter")
         if current and rebuilt and data["sources"] != hashes():
             raise ValueError("The transport benchmark or SDK changed")
-        path = OUT / "count" / "Kern SIMD.wasm" if rebuilt else None
+        path = OUT / "count" / "Kern SIMD.wasm" if current and rebuilt else None
         for key in ENGINES:
             trial = data["engines"][key]
-            if current and trial["sourceReads"] != (72 if key == "webkit" else 0):
+            if "blob" in names and trial["sourceReads"] != (72 if key == "webkit" else 0):
                 raise ValueError(f"Review which thread read the Blob in {key}")
             if trial["checks"] != 18 * 4 * len(names) or trial["expected"] != [32744, 32660, 32897, 32953]:
                 raise ValueError(f"Invalid transport check count or reference for {key}")
@@ -248,22 +329,24 @@ def check_file_trial(data, previous, rebuilt):
 
 def file_tables(rebuilt):
     first = read("files-first.json")
+    previous = read(f"history/{BEFORE}/files.json")
     data = read("files.json")
     reference = read("count.json")
     fixture = dict(bytes=16 << 20, expected=65971, block=65536,
                    sha256="082e90ba55b4d537889c3985655591c91d7ff8be26a457882cd064bb6c859689")
-    for trial in (first, data):
+    for trial in (first, previous, data):
         if trial["fixture"] != fixture or trial["versions"] != reference["versions"]:
             raise ValueError("Changed file input or toolchain")
-        check_file_trial(trial, trial is first, rebuilt)
+        check_file_trial(trial, trial is first, rebuilt and trial is data)
         for key in RUNTIMES:
             if trial["engines"][key]["version"] != reference["engines"][key]["version"]:
                 raise ValueError(f"Changed engine in file trial for {key}")
     for label, module in first["modules"].items():
         current = "Kern read" if label == "Kern SIMD" else label
-        if data["modules"][current] != module:
+        if previous["modules"][current] != module:
             raise ValueError(f"Changed {current} in file comparison")
-        if current != "Kern read" and module["sha256"] != reference["modules"][label]["original_sha256"]:
+        if current != "Kern read" and (data["modules"][current] != module or
+                module["sha256"] != reference["modules"][label]["original_sha256"]):
             raise ValueError(f"Changed {current} file implementation")
     if rebuilt:
         raw = (OUT / "lines.dat").read_bytes()
@@ -384,7 +467,8 @@ def render(rebuilt):
                         "## Scalar time in milliseconds per block", *times,
                         f"## Kern batch time in milliseconds on Node {batch['runtime']}",
                         table(["Task", "Scalar", "SIMD", "Scalar bytes", "SIMD bytes"], simd),
-                        *paint(rebuilt), *transport(rebuilt), *file_tables(rebuilt), *counts(rebuilt), END])
+                        *paint(rebuilt), *transport(rebuilt), *file_tables(rebuilt), *counts(rebuilt),
+                        *paired_tables(), END])
 
 
 if __name__ == "__main__":
@@ -402,5 +486,5 @@ if __name__ == "__main__":
     elif expected != raw:
         raise SystemExit("Results changed. Review them and run python3 bench/web/report.py --write")
     print("Verified 4 runtimes, 6 languages, 7 scalar tasks, 1 shared renderer, 4 SIMD pairs, "
-          "90 builds, 186 first calls, 2240 paint checks, 2376 transport checks, "
-          "5400 file counts and six byte count sizes")
+          "90 builds, 186 first calls, 2240 paint checks, 3672 transport checks, "
+          "8280 file counts, six byte count sizes and 1260 paired rounds")

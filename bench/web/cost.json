@@ -141,85 +141,85 @@
   ],
   "samples": {
     "Kern": {
-      "bytes": 292,
+      "bytes": 282,
       "gzip": 220,
-      "sha256": "15e4c1e9cbae64f5d353125199dd97ed42853dd3555c995cd756cd86a1024a90",
-      "leaf": "15e4c1e9cbae64f5d353125199dd97ed42853dd3555c995cd756cd86a1024a90",
+      "sha256": "2d39ed8cec361d37cb44020fbeef03711cc1585aa5ceb5e9ccf97967e84dd75d",
+      "leaf": "2d39ed8cec361d37cb44020fbeef03711cc1585aa5ceb5e9ccf97967e84dd75d",
       "runs": [
         {
-          "ns": 10525832,
-          "cpu_us": 10335,
+          "ns": 8895707,
+          "cpu_us": 8135,
+          "maxrss_kib": 36720
+        },
+        {
+          "ns": 9417057,
+          "cpu_us": 9229,
           "maxrss_kib": 36716
         },
         {
-          "ns": 9438601,
-          "cpu_us": 9269,
+          "ns": 9655732,
+          "cpu_us": 9422,
           "maxrss_kib": 36728
         },
         {
-          "ns": 10001032,
-          "cpu_us": 9789,
+          "ns": 8547644,
+          "cpu_us": 8357,
           "maxrss_kib": 36728
         },
         {
-          "ns": 9299605,
-          "cpu_us": 9102,
-          "maxrss_kib": 36716
+          "ns": 11033140,
+          "cpu_us": 8834,
+          "maxrss_kib": 36496
         },
         {
-          "ns": 10284049,
-          "cpu_us": 9997,
-          "maxrss_kib": 36428
+          "ns": 8974604,
+          "cpu_us": 8731,
+          "maxrss_kib": 36728
         },
         {
-          "ns": 9742630,
-          "cpu_us": 9593,
-          "maxrss_kib": 36696
+          "ns": 8754896,
+          "cpu_us": 8605,
+          "maxrss_kib": 36736
         },
         {
-          "ns": 9858195,
-          "cpu_us": 9684,
+          "ns": 9558300,
+          "cpu_us": 8782,
+          "maxrss_kib": 36728
+        },
+        {
+          "ns": 9073005,
+          "cpu_us": 8894,
+          "maxrss_kib": 36708
+        },
+        {
+          "ns": 9337319,
+          "cpu_us": 9141,
           "maxrss_kib": 36488
         },
         {
-          "ns": 9966897,
-          "cpu_us": 9733,
-          "maxrss_kib": 36716
-        },
-        {
-          "ns": 10179987,
-          "cpu_us": 9973,
-          "maxrss_kib": 36728
-        },
-        {
-          "ns": 10226722,
-          "cpu_us": 10077,
-          "maxrss_kib": 36724
-        },
-        {
-          "ns": 9714820,
-          "cpu_us": 9574,
-          "maxrss_kib": 36716
-        },
-        {
-          "ns": 8894465,
-          "cpu_us": 8690,
-          "maxrss_kib": 36724
-        },
-        {
-          "ns": 9966171,
-          "cpu_us": 9754,
-          "maxrss_kib": 36728
-        },
-        {
-          "ns": 10030052,
-          "cpu_us": 9863,
+          "ns": 9012118,
+          "cpu_us": 8800,
           "maxrss_kib": 36428
         },
         {
-          "ns": 9284338,
-          "cpu_us": 9156,
-          "maxrss_kib": 36708
+          "ns": 9450148,
+          "cpu_us": 8958,
+          "maxrss_kib": 36728
+        },
+        {
+          "ns": 8916983,
+          "cpu_us": 8684,
+          "maxrss_kib": 36720
+        },
+        {
+          "ns": 10777882,
+          "cpu_us": 9835,
+          "maxrss_kib": 36736
+        },
+        {
+          "ns": 13785661,
+          "cpu_us": 10186,
+          "maxrss_kib": 36728
         }
       ]
     },
@@ -230,79 +230,79 @@
       "leaf": "05d86210b27005657f90bf77bef5c46ba78c0154054393d652f5af80f9618f3f",
       "runs": [
         {
-          "ns": 25809735,
-          "cpu_us": 25289,
-          "maxrss_kib": 101008
+          "ns": 31799935,
+          "cpu_us": 24917,
+          "maxrss_kib": 100988
         },
         {
-          "ns": 25388426,
-          "cpu_us": 24815,
-          "maxrss_kib": 100948
+          "ns": 27386778,
+          "cpu_us": 26733,
+          "maxrss_kib": 100956
         },
         {
-          "ns": 28041368,
-          "cpu_us": 27384,
-          "maxrss_kib": 100888
+          "ns": 38531293,
+          "cpu_us": 25748,
+          "maxrss_kib": 100908
         },
         {
-          "ns": 26274965,
-          "cpu_us": 25696,
-          "maxrss_kib": 100960
+          "ns": 25059014,
+          "cpu_us": 24332,
+          "maxrss_kib": 100956
         },
         {
-          "ns": 25115493,
-          "cpu_us": 24610,
-          "maxrss_kib": 100968
+          "ns": 26627585,
+          "cpu_us": 25338,
+          "maxrss_kib": 100956
         },
         {
-          "ns": 24647592,
-          "cpu_us": 24120,
-          "maxrss_kib": 100996
+          "ns": 30723949,
+          "cpu_us": 25425,
+          "maxrss_kib": 100932
         },
         {
-          "ns": 25547097,
-          "cpu_us": 25053,
-          "maxrss_kib": 100976
+          "ns": 28603770,
+          "cpu_us": 25103,
+          "maxrss_kib": 101000
         },
         {
-          "ns": 25250572,
-          "cpu_us": 24746,
-          "maxrss_kib": 100976
+          "ns": 25351662,
+          "cpu_us": 24814,
+          "maxrss_kib": 100984
         },
         {
-          "ns": 25906947,
-          "cpu_us": 25326,
+          "ns": 26527717,
+          "cpu_us": 25756,
           "maxrss_kib": 100972
         },
         {
-          "ns": 27529993,
-          "cpu_us": 26821,
-          "maxrss_kib": 100924
+          "ns": 26379628,
+          "cpu_us": 25699,
+          "maxrss_kib": 101020
         },
         {
-          "ns": 25739857,
-          "cpu_us": 25204,
-          "maxrss_kib": 100960
+          "ns": 25070244,
+          "cpu_us": 24503,
+          "maxrss_kib": 100984
         },
         {
-          "ns": 26076684,
-          "cpu_us": 25246,
-          "maxrss_kib": 100924
+          "ns": 29381304,
+          "cpu_us": 25472,
+          "maxrss_kib": 100940
         },
         {
-          "ns": 26396158,
-          "cpu_us": 25849,
-          "maxrss_kib": 101008
+          "ns": 25795059,
+          "cpu_us": 25239,
+          "maxrss_kib": 100956
         },
         {
-          "ns": 25729768,
-          "cpu_us": 25191,
-          "maxrss_kib": 100960
+          "ns": 26715221,
+          "cpu_us": 26160,
+          "maxrss_kib": 100952
         },
         {
-          "ns": 23657439,
-          "cpu_us": 23199,
-          "maxrss_kib": 100852
+          "ns": 26715342,
+          "cpu_us": 25296,
+          "maxrss_kib": 100988
         }
       ]
     },
@@ -313,79 +313,79 @@
       "leaf": "05d86210b27005657f90bf77bef5c46ba78c0154054393d652f5af80f9618f3f",
       "runs": [
         {
-          "ns": 26053571,
-          "cpu_us": 25342,
-          "maxrss_kib": 101496
+          "ns": 24803562,
+          "cpu_us": 24170,
+          "maxrss_kib": 101508
         },
         {
-          "ns": 26599391,
-          "cpu_us": 25901,
+          "ns": 27150227,
+          "cpu_us": 26480,
           "maxrss_kib": 101516
         },
         {
-          "ns": 27355955,
-          "cpu_us": 26644,
-          "maxrss_kib": 101488
+          "ns": 25431068,
+          "cpu_us": 24356,
+          "maxrss_kib": 101520
         },
         {
-          "ns": 26749483,
-          "cpu_us": 26201,
-          "maxrss_kib": 101184
+          "ns": 24232962,
+          "cpu_us": 23757,
+          "maxrss_kib": 101440
         },
         {
-          "ns": 25571991,
-          "cpu_us": 24957,
-          "maxrss_kib": 101428
+          "ns": 28073701,
+          "cpu_us": 25070,
+          "maxrss_kib": 101536
         },
         {
-          "ns": 26491501,
-          "cpu_us": 25824,
-          "maxrss_kib": 101480
-        },
-        {
-          "ns": 26522754,
-          "cpu_us": 25807,
-          "maxrss_kib": 101496
-        },
-        {
-          "ns": 26542964,
-          "cpu_us": 25961,
-          "maxrss_kib": 101504
-        },
-        {
-          "ns": 26799372,
-          "cpu_us": 26246,
-          "maxrss_kib": 101496
-        },
-        {
-          "ns": 25096670,
-          "cpu_us": 24556,
-          "maxrss_kib": 101428
-        },
-        {
-          "ns": 25946724,
-          "cpu_us": 25280,
-          "maxrss_kib": 101464
-        },
-        {
-          "ns": 25739296,
-          "cpu_us": 25221,
-          "maxrss_kib": 101532
-        },
-        {
-          "ns": 26007245,
-          "cpu_us": 25287,
-          "maxrss_kib": 101504
-        },
-        {
-          "ns": 24672507,
-          "cpu_us": 24096,
+          "ns": 25030455,
+          "cpu_us": 24373,
           "maxrss_kib": 101492
         },
         {
-          "ns": 24098534,
-          "cpu_us": 23564,
-          "maxrss_kib": 101496
+          "ns": 26933704,
+          "cpu_us": 26180,
+          "maxrss_kib": 101488
+        },
+        {
+          "ns": 29808825,
+          "cpu_us": 24662,
+          "maxrss_kib": 101560
+        },
+        {
+          "ns": 25649633,
+          "cpu_us": 25132,
+          "maxrss_kib": 101520
+        },
+        {
+          "ns": 26472851,
+          "cpu_us": 25955,
+          "maxrss_kib": 101512
+        },
+        {
+          "ns": 25668960,
+          "cpu_us": 25079,
+          "maxrss_kib": 101536
+        },
+        {
+          "ns": 24956146,
+          "cpu_us": 24368,
+          "maxrss_kib": 101488
+        },
+        {
+          "ns": 27749943,
+          "cpu_us": 25350,
+          "maxrss_kib": 101440
+        },
+        {
+          "ns": 27065183,
+          "cpu_us": 25509,
+          "maxrss_kib": 101508
+        },
+        {
+          "ns": 33951556,
+          "cpu_us": 28490,
+          "maxrss_kib": 101488
         }
       ]
     },
@@ -396,79 +396,79 @@
       "leaf": "e47c643f020dd3f35a0d60a0e826d6cf07c2d18e4d85dab4bda3663e8d368295",
       "runs": [
         {
-          "ns": 29754639,
-          "cpu_us": 29156,
-          "maxrss_kib": 109744
+          "ns": 38986328,
+          "cpu_us": 29333,
+          "maxrss_kib": 109636
         },
         {
-          "ns": 32771726,
-          "cpu_us": 32129,
-          "maxrss_kib": 109988
+          "ns": 31924584,
+          "cpu_us": 31261,
+          "maxrss_kib": 109636
         },
         {
-          "ns": 31311581,
-          "cpu_us": 30736,
-          "maxrss_kib": 109768
+          "ns": 29918767,
+          "cpu_us": 29400,
+          "maxrss_kib": 109644
         },
         {
-          "ns": 31638692,
-          "cpu_us": 30996,
-          "maxrss_kib": 109800
+          "ns": 29422573,
+          "cpu_us": 28618,
+          "maxrss_kib": 109688
         },
         {
-          "ns": 32508138,
-          "cpu_us": 31859,
-          "maxrss_kib": 109752
+          "ns": 30986660,
+          "cpu_us": 28830,
+          "maxrss_kib": 109700
         },
         {
-          "ns": 32699512,
-          "cpu_us": 32134,
-          "maxrss_kib": 109756
+          "ns": 33469191,
+          "cpu_us": 27938,
+          "maxrss_kib": 109652
         },
         {
-          "ns": 32526300,
-          "cpu_us": 31900,
-          "maxrss_kib": 109724
+          "ns": 35949590,
+          "cpu_us": 29763,
+          "maxrss_kib": 109828
         },
         {
-          "ns": 32506606,
-          "cpu_us": 31898,
-          "maxrss_kib": 109756
+          "ns": 29614884,
+          "cpu_us": 28978,
+          "maxrss_kib": 109628
         },
         {
-          "ns": 32845278,
-          "cpu_us": 32171,
-          "maxrss_kib": 109760
+          "ns": 33595766,
+          "cpu_us": 31454,
+          "maxrss_kib": 109644
         },
         {
-          "ns": 31629812,
-          "cpu_us": 31033,
-          "maxrss_kib": 109752
+          "ns": 30213434,
+          "cpu_us": 29644,
+          "maxrss_kib": 109828
         },
         {
-          "ns": 30248347,
-          "cpu_us": 29589,
-          "maxrss_kib": 109768
+          "ns": 30393046,
+          "cpu_us": 29641,
+          "maxrss_kib": 109616
         },
         {
-          "ns": 31871352,
-          "cpu_us": 31178,
-          "maxrss_kib": 109768
+          "ns": 30520060,
+          "cpu_us": 29801,
+          "maxrss_kib": 109632
         },
         {
-          "ns": 33435397,
-          "cpu_us": 32777,
-          "maxrss_kib": 109776
+          "ns": 29934730,
+          "cpu_us": 28885,
+          "maxrss_kib": 109624
         },
         {
-          "ns": 30990490,
-          "cpu_us": 30288,
-          "maxrss_kib": 109756
+          "ns": 31118554,
+          "cpu_us": 30350,
+          "maxrss_kib": 109636
         },
         {
-          "ns": 31673421,
-          "cpu_us": 31096,
-          "maxrss_kib": 109820
+          "ns": 36158286,
+          "cpu_us": 31094,
+          "maxrss_kib": 109636
         }
       ]
     },
@@ -479,79 +479,79 @@
       "leaf": "05d86210b27005657f90bf77bef5c46ba78c0154054393d652f5af80f9618f3f",
       "runs": [
         {
-          "ns": 37282935,
-          "cpu_us": 35644,
-          "maxrss_kib": 89668
+          "ns": 52600414,
+          "cpu_us": 34426,
+          "maxrss_kib": 89648
         },
         {
-          "ns": 41406698,
-          "cpu_us": 40200,
-          "maxrss_kib": 89668
+          "ns": 40623577,
+          "cpu_us": 35482,
+          "maxrss_kib": 89652
         },
         {
-          "ns": 37012752,
-          "cpu_us": 35945,
-          "maxrss_kib": 89664
+          "ns": 45816186,
+          "cpu_us": 36476,
+          "maxrss_kib": 89648
         },
         {
-          "ns": 40073588,
-          "cpu_us": 36406,
-          "maxrss_kib": 89668
+          "ns": 38980913,
+          "cpu_us": 34302,
+          "maxrss_kib": 89648
         },
         {
-          "ns": 36334242,
-          "cpu_us": 35234,
-          "maxrss_kib": 89668
+          "ns": 35920682,
+          "cpu_us": 33777,
+          "maxrss_kib": 89648
         },
         {
-          "ns": 38665352,
-          "cpu_us": 37116,
-          "maxrss_kib": 89664
+          "ns": 39483483,
+          "cpu_us": 34404,
+          "maxrss_kib": 89648
         },
         {
-          "ns": 37503415,
-          "cpu_us": 36338,
-          "maxrss_kib": 89668
+          "ns": 39767062,
+          "cpu_us": 34714,
+          "maxrss_kib": 89648
         },
         {
-          "ns": 38498512,
-          "cpu_us": 36835,
-          "maxrss_kib": 89664
+          "ns": 39481665,
+          "cpu_us": 33609,
+          "maxrss_kib": 89652
         },
         {
-          "ns": 39126388,
-          "cpu_us": 38008,
-          "maxrss_kib": 89672
+          "ns": 40130723,
+          "cpu_us": 34292,
+          "maxrss_kib": 89648
         },
         {
-          "ns": 39258674,
-          "cpu_us": 38060,
-          "maxrss_kib": 89664
+          "ns": 38895576,
+          "cpu_us": 33921,
+          "maxrss_kib": 89652
         },
         {
-          "ns": 37719602,
-          "cpu_us": 36590,
-          "maxrss_kib": 89664
+          "ns": 34840334,
+          "cpu_us": 33051,
+          "maxrss_kib": 89648
         },
         {
-          "ns": 64862961,
-          "cpu_us": 35819,
-          "maxrss_kib": 89668
+          "ns": 35799044,
+          "cpu_us": 33471,
+          "maxrss_kib": 89644
         },
         {
-          "ns": 38072982,
-          "cpu_us": 36111,
-          "maxrss_kib": 89668
+          "ns": 37425765,
+          "cpu_us": 33234,
+          "maxrss_kib": 89648
         },
         {
-          "ns": 36547309,
-          "cpu_us": 35192,
-          "maxrss_kib": 89668
+          "ns": 37027803,
+          "cpu_us": 35127,
+          "maxrss_kib": 89648
         },
         {
-          "ns": 38879523,
-          "cpu_us": 37071,
-          "maxrss_kib": 89664
+          "ns": 40817919,
+          "cpu_us": 34522,
+          "maxrss_kib": 89648
         }
       ]
     },
@@ -562,87 +562,89 @@
       "leaf": "f77feb8eb5d18d8fcaa6a77f92495e46e989947ddcc2bd0337d7a755369d5aa9",
       "runs": [
         {
-          "ns": 819184062,
-          "cpu_us": 810449,
-          "maxrss_kib": 242272
+          "ns": 816706123,
+          "cpu_us": 802489,
+          "maxrss_kib": 254920
         },
         {
-          "ns": 789411963,
-          "cpu_us": 784593,
-          "maxrss_kib": 252924
+          "ns": 790213513,
+          "cpu_us": 784049,
+          "maxrss_kib": 248432
         },
         {
-          "ns": 805942515,
-          "cpu_us": 801746,
-          "maxrss_kib": 257840
+          "ns": 812415191,
+          "cpu_us": 794454,
+          "maxrss_kib": 253452
         },
         {
-          "ns": 775771293,
-          "cpu_us": 771477,
-          "maxrss_kib": 239492
+          "ns": 777293426,
+          "cpu_us": 763443,
+          "maxrss_kib": 235456
         },
         {
-          "ns": 779851247,
-          "cpu_us": 775576,
-          "maxrss_kib": 245072
+          "ns": 776104977,
+          "cpu_us": 768915,
+          "maxrss_kib": 242812
         },
         {
-          "ns": 844904826,
-          "cpu_us": 837489,
-          "maxrss_kib": 256092
+          "ns": 819785393,
+          "cpu_us": 791622,
+          "maxrss_kib": 242284
         },
         {
-          "ns": 806512221,
-          "cpu_us": 801638,
-          "maxrss_kib": 232248
+          "ns": 823554251,
+          "cpu_us": 781004,
+          "maxrss_kib": 251076
         },
         {
-          "ns": 818422570,
-          "cpu_us": 813010,
-          "maxrss_kib": 257540
+          "ns": 881395550,
+          "cpu_us": 833896,
+          "maxrss_kib": 253520
         },
         {
-          "ns": 781066826,
-          "cpu_us": 776411,
-          "maxrss_kib": 234960
+          "ns": 804177385,
+          "cpu_us": 794775,
+          "maxrss_kib": 238740
         },
         {
-          "ns": 789027700,
-          "cpu_us": 785014,
-          "maxrss_kib": 241144
+          "ns": 927675422,
+          "cpu_us": 816857,
+          "maxrss_kib": 244976
         },
         {
-          "ns": 787232384,
-          "cpu_us": 783311,
-          "maxrss_kib": 250684
+          "ns": 813791252,
+          "cpu_us": 802376,
+          "maxrss_kib": 243872
         },
         {
-          "ns": 780253204,
-          "cpu_us": 775937,
-          "maxrss_kib": 246612
+          "ns": 796030553,
+          "cpu_us": 788041,
+          "maxrss_kib": 230060
         },
         {
-          "ns": 793617999,
-          "cpu_us": 788677,
-          "maxrss_kib": 245068
+          "ns": 778510797,
+          "cpu_us": 771847,
+          "maxrss_kib": 231548
         },
         {
-          "ns": 797824060,
-          "cpu_us": 793162,
-          "maxrss_kib": 239492
+          "ns": 785039666,
+          "cpu_us": 773155,
+          "maxrss_kib": 245196
         },
         {
-          "ns": 780704455,
-          "cpu_us": 774220,
-          "maxrss_kib": 243312
+          "ns": 815236934,
+          "cpu_us": 796305,
+          "maxrss_kib": 254256
         }
       ]
     }
   },
+  "mode": "build",
   "conditions": {
     "risks": [
       "cpu_pressure_over_5pct",
-      "cpu_throttle_counter_increased"
+      "cpu_throttle_counter_increased",
+      "gpu_throttle_observed"
     ],
     "gaps": [
       "energy_counters_missing_or_restricted",
@@ -653,11 +655,10 @@
     ],
     "review": "review_conditions",
     "acceptance": "NOT_RUN",
-    "samples": 18,
+    "samples": 19,
     "cpu": "Intel Core i9-14900HX",
     "affinity": [
-      8
+      2
     ]
-  },
-  "mode": "build"
+  }
 }

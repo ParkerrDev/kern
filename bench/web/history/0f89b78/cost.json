@@ -1,0 +1,663 @@
+{
+  "machine": "x86_64",
+  "system": "Linux",
+  "versions": {
+    "clang": "clang version 23.1.5",
+    "clang++": "clang version 23.1.5",
+    "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)",
+    "llvm-nm": "llvm-nm, compatible with GNU nm",
+    "wasm-ld": "LLD 23.1.5",
+    "node": "v26.14.0",
+    "wasm2wat": "1.0.42",
+    "wat2wasm": "1.0.42",
+    "z3": "Z3 version 5.5.0 - 64 bit",
+    "zig": "0.15.2",
+    "asc": "Version 0.28.9"
+  },
+  "missing": [],
+  "rounds": 15,
+  "seed": 1797,
+  "order": [
+    [
+      "C",
+      "Zig",
+      "Rust",
+      "Kern",
+      "AssemblyScript",
+      "C++"
+    ],
+    [
+      "AssemblyScript",
+      "C++",
+      "Kern",
+      "C",
+      "Rust",
+      "Zig"
+    ],
+    [
+      "C",
+      "Zig",
+      "Kern",
+      "Rust",
+      "AssemblyScript",
+      "C++"
+    ],
+    [
+      "AssemblyScript",
+      "Kern",
+      "C",
+      "Zig",
+      "Rust",
+      "C++"
+    ],
+    [
+      "Zig",
+      "Kern",
+      "AssemblyScript",
+      "C++",
+      "Rust",
+      "C"
+    ],
+    [
+      "C",
+      "Kern",
+      "AssemblyScript",
+      "C++",
+      "Zig",
+      "Rust"
+    ],
+    [
+      "C",
+      "Zig",
+      "Rust",
+      "AssemblyScript",
+      "C++",
+      "Kern"
+    ],
+    [
+      "C",
+      "Rust",
+      "AssemblyScript",
+      "Kern",
+      "Zig",
+      "C++"
+    ],
+    [
+      "Zig",
+      "Rust",
+      "AssemblyScript",
+      "C",
+      "Kern",
+      "C++"
+    ],
+    [
+      "C++",
+      "Kern",
+      "Zig",
+      "AssemblyScript",
+      "C",
+      "Rust"
+    ],
+    [
+      "AssemblyScript",
+      "C++",
+      "Rust",
+      "Zig",
+      "C",
+      "Kern"
+    ],
+    [
+      "Kern",
+      "Rust",
+      "C++",
+      "Zig",
+      "AssemblyScript",
+      "C"
+    ],
+    [
+      "Kern",
+      "AssemblyScript",
+      "C++",
+      "Zig",
+      "Rust",
+      "C"
+    ],
+    [
+      "AssemblyScript",
+      "Rust",
+      "C++",
+      "Kern",
+      "C",
+      "Zig"
+    ],
+    [
+      "Kern",
+      "C++",
+      "Rust",
+      "C",
+      "AssemblyScript",
+      "Zig"
+    ]
+  ],
+  "samples": {
+    "Kern": {
+      "bytes": 292,
+      "gzip": 220,
+      "sha256": "15e4c1e9cbae64f5d353125199dd97ed42853dd3555c995cd756cd86a1024a90",
+      "leaf": "15e4c1e9cbae64f5d353125199dd97ed42853dd3555c995cd756cd86a1024a90",
+      "runs": [
+        {
+          "ns": 10525832,
+          "cpu_us": 10335,
+          "maxrss_kib": 36716
+        },
+        {
+          "ns": 9438601,
+          "cpu_us": 9269,
+          "maxrss_kib": 36728
+        },
+        {
+          "ns": 10001032,
+          "cpu_us": 9789,
+          "maxrss_kib": 36728
+        },
+        {
+          "ns": 9299605,
+          "cpu_us": 9102,
+          "maxrss_kib": 36716
+        },
+        {
+          "ns": 10284049,
+          "cpu_us": 9997,
+          "maxrss_kib": 36428
+        },
+        {
+          "ns": 9742630,
+          "cpu_us": 9593,
+          "maxrss_kib": 36696
+        },
+        {
+          "ns": 9858195,
+          "cpu_us": 9684,
+          "maxrss_kib": 36488
+        },
+        {
+          "ns": 9966897,
+          "cpu_us": 9733,
+          "maxrss_kib": 36716
+        },
+        {
+          "ns": 10179987,
+          "cpu_us": 9973,
+          "maxrss_kib": 36728
+        },
+        {
+          "ns": 10226722,
+          "cpu_us": 10077,
+          "maxrss_kib": 36724
+        },
+        {
+          "ns": 9714820,
+          "cpu_us": 9574,
+          "maxrss_kib": 36716
+        },
+        {
+          "ns": 8894465,
+          "cpu_us": 8690,
+          "maxrss_kib": 36724
+        },
+        {
+          "ns": 9966171,
+          "cpu_us": 9754,
+          "maxrss_kib": 36728
+        },
+        {
+          "ns": 10030052,
+          "cpu_us": 9863,
+          "maxrss_kib": 36428
+        },
+        {
+          "ns": 9284338,
+          "cpu_us": 9156,
+          "maxrss_kib": 36708
+        }
+      ]
+    },
+    "C": {
+      "bytes": 310,
+      "gzip": 225,
+      "sha256": "1dc2f53eabe818055bd12f13932808e8afd74f152e48678bdb78c837f52dcf86",
+      "leaf": "05d86210b27005657f90bf77bef5c46ba78c0154054393d652f5af80f9618f3f",
+      "runs": [
+        {
+          "ns": 25809735,
+          "cpu_us": 25289,
+          "maxrss_kib": 101008
+        },
+        {
+          "ns": 25388426,
+          "cpu_us": 24815,
+          "maxrss_kib": 100948
+        },
+        {
+          "ns": 28041368,
+          "cpu_us": 27384,
+          "maxrss_kib": 100888
+        },
+        {
+          "ns": 26274965,
+          "cpu_us": 25696,
+          "maxrss_kib": 100960
+        },
+        {
+          "ns": 25115493,
+          "cpu_us": 24610,
+          "maxrss_kib": 100968
+        },
+        {
+          "ns": 24647592,
+          "cpu_us": 24120,
+          "maxrss_kib": 100996
+        },
+        {
+          "ns": 25547097,
+          "cpu_us": 25053,
+          "maxrss_kib": 100976
+        },
+        {
+          "ns": 25250572,
+          "cpu_us": 24746,
+          "maxrss_kib": 100976
+        },
+        {
+          "ns": 25906947,
+          "cpu_us": 25326,
+          "maxrss_kib": 100972
+        },
+        {
+          "ns": 27529993,
+          "cpu_us": 26821,
+          "maxrss_kib": 100924
+        },
+        {
+          "ns": 25739857,
+          "cpu_us": 25204,
+          "maxrss_kib": 100960
+        },
+        {
+          "ns": 26076684,
+          "cpu_us": 25246,
+          "maxrss_kib": 100924
+        },
+        {
+          "ns": 26396158,
+          "cpu_us": 25849,
+          "maxrss_kib": 101008
+        },
+        {
+          "ns": 25729768,
+          "cpu_us": 25191,
+          "maxrss_kib": 100960
+        },
+        {
+          "ns": 23657439,
+          "cpu_us": 23199,
+          "maxrss_kib": 100852
+        }
+      ]
+    },
+    "C++": {
+      "bytes": 310,
+      "gzip": 225,
+      "sha256": "1dc2f53eabe818055bd12f13932808e8afd74f152e48678bdb78c837f52dcf86",
+      "leaf": "05d86210b27005657f90bf77bef5c46ba78c0154054393d652f5af80f9618f3f",
+      "runs": [
+        {
+          "ns": 26053571,
+          "cpu_us": 25342,
+          "maxrss_kib": 101496
+        },
+        {
+          "ns": 26599391,
+          "cpu_us": 25901,
+          "maxrss_kib": 101516
+        },
+        {
+          "ns": 27355955,
+          "cpu_us": 26644,
+          "maxrss_kib": 101488
+        },
+        {
+          "ns": 26749483,
+          "cpu_us": 26201,
+          "maxrss_kib": 101184
+        },
+        {
+          "ns": 25571991,
+          "cpu_us": 24957,
+          "maxrss_kib": 101428
+        },
+        {
+          "ns": 26491501,
+          "cpu_us": 25824,
+          "maxrss_kib": 101480
+        },
+        {
+          "ns": 26522754,
+          "cpu_us": 25807,
+          "maxrss_kib": 101496
+        },
+        {
+          "ns": 26542964,
+          "cpu_us": 25961,
+          "maxrss_kib": 101504
+        },
+        {
+          "ns": 26799372,
+          "cpu_us": 26246,
+          "maxrss_kib": 101496
+        },
+        {
+          "ns": 25096670,
+          "cpu_us": 24556,
+          "maxrss_kib": 101428
+        },
+        {
+          "ns": 25946724,
+          "cpu_us": 25280,
+          "maxrss_kib": 101464
+        },
+        {
+          "ns": 25739296,
+          "cpu_us": 25221,
+          "maxrss_kib": 101532
+        },
+        {
+          "ns": 26007245,
+          "cpu_us": 25287,
+          "maxrss_kib": 101504
+        },
+        {
+          "ns": 24672507,
+          "cpu_us": 24096,
+          "maxrss_kib": 101492
+        },
+        {
+          "ns": 24098534,
+          "cpu_us": 23564,
+          "maxrss_kib": 101496
+        }
+      ]
+    },
+    "Rust": {
+      "bytes": 345,
+      "gzip": 266,
+      "sha256": "c2cbc7194565109f73256813cba8e00bb8cfae7967d490e49e46740946c807c5",
+      "leaf": "e47c643f020dd3f35a0d60a0e826d6cf07c2d18e4d85dab4bda3663e8d368295",
+      "runs": [
+        {
+          "ns": 29754639,
+          "cpu_us": 29156,
+          "maxrss_kib": 109744
+        },
+        {
+          "ns": 32771726,
+          "cpu_us": 32129,
+          "maxrss_kib": 109988
+        },
+        {
+          "ns": 31311581,
+          "cpu_us": 30736,
+          "maxrss_kib": 109768
+        },
+        {
+          "ns": 31638692,
+          "cpu_us": 30996,
+          "maxrss_kib": 109800
+        },
+        {
+          "ns": 32508138,
+          "cpu_us": 31859,
+          "maxrss_kib": 109752
+        },
+        {
+          "ns": 32699512,
+          "cpu_us": 32134,
+          "maxrss_kib": 109756
+        },
+        {
+          "ns": 32526300,
+          "cpu_us": 31900,
+          "maxrss_kib": 109724
+        },
+        {
+          "ns": 32506606,
+          "cpu_us": 31898,
+          "maxrss_kib": 109756
+        },
+        {
+          "ns": 32845278,
+          "cpu_us": 32171,
+          "maxrss_kib": 109760
+        },
+        {
+          "ns": 31629812,
+          "cpu_us": 31033,
+          "maxrss_kib": 109752
+        },
+        {
+          "ns": 30248347,
+          "cpu_us": 29589,
+          "maxrss_kib": 109768
+        },
+        {
+          "ns": 31871352,
+          "cpu_us": 31178,
+          "maxrss_kib": 109768
+        },
+        {
+          "ns": 33435397,
+          "cpu_us": 32777,
+          "maxrss_kib": 109776
+        },
+        {
+          "ns": 30990490,
+          "cpu_us": 30288,
+          "maxrss_kib": 109756
+        },
+        {
+          "ns": 31673421,
+          "cpu_us": 31096,
+          "maxrss_kib": 109820
+        }
+      ]
+    },
+    "Zig": {
+      "bytes": 310,
+      "gzip": 225,
+      "sha256": "1dc2f53eabe818055bd12f13932808e8afd74f152e48678bdb78c837f52dcf86",
+      "leaf": "05d86210b27005657f90bf77bef5c46ba78c0154054393d652f5af80f9618f3f",
+      "runs": [
+        {
+          "ns": 37282935,
+          "cpu_us": 35644,
+          "maxrss_kib": 89668
+        },
+        {
+          "ns": 41406698,
+          "cpu_us": 40200,
+          "maxrss_kib": 89668
+        },
+        {
+          "ns": 37012752,
+          "cpu_us": 35945,
+          "maxrss_kib": 89664
+        },
+        {
+          "ns": 40073588,
+          "cpu_us": 36406,
+          "maxrss_kib": 89668
+        },
+        {
+          "ns": 36334242,
+          "cpu_us": 35234,
+          "maxrss_kib": 89668
+        },
+        {
+          "ns": 38665352,
+          "cpu_us": 37116,
+          "maxrss_kib": 89664
+        },
+        {
+          "ns": 37503415,
+          "cpu_us": 36338,
+          "maxrss_kib": 89668
+        },
+        {
+          "ns": 38498512,
+          "cpu_us": 36835,
+          "maxrss_kib": 89664
+        },
+        {
+          "ns": 39126388,
+          "cpu_us": 38008,
+          "maxrss_kib": 89672
+        },
+        {
+          "ns": 39258674,
+          "cpu_us": 38060,
+          "maxrss_kib": 89664
+        },
+        {
+          "ns": 37719602,
+          "cpu_us": 36590,
+          "maxrss_kib": 89664
+        },
+        {
+          "ns": 64862961,
+          "cpu_us": 35819,
+          "maxrss_kib": 89668
+        },
+        {
+          "ns": 38072982,
+          "cpu_us": 36111,
+          "maxrss_kib": 89668
+        },
+        {
+          "ns": 36547309,
+          "cpu_us": 35192,
+          "maxrss_kib": 89668
+        },
+        {
+          "ns": 38879523,
+          "cpu_us": 37071,
+          "maxrss_kib": 89664
+        }
+      ]
+    },
+    "AssemblyScript": {
+      "bytes": 319,
+      "gzip": 227,
+      "sha256": "8654e8ff47d6a4762bb5b8fe9ed2e5cf63176b33ffc96fdc351e8bd541c9f37c",
+      "leaf": "f77feb8eb5d18d8fcaa6a77f92495e46e989947ddcc2bd0337d7a755369d5aa9",
+      "runs": [
+        {
+          "ns": 819184062,
+          "cpu_us": 810449,
+          "maxrss_kib": 242272
+        },
+        {
+          "ns": 789411963,
+          "cpu_us": 784593,
+          "maxrss_kib": 252924
+        },
+        {
+          "ns": 805942515,
+          "cpu_us": 801746,
+          "maxrss_kib": 257840
+        },
+        {
+          "ns": 775771293,
+          "cpu_us": 771477,
+          "maxrss_kib": 239492
+        },
+        {
+          "ns": 779851247,
+          "cpu_us": 775576,
+          "maxrss_kib": 245072
+        },
+        {
+          "ns": 844904826,
+          "cpu_us": 837489,
+          "maxrss_kib": 256092
+        },
+        {
+          "ns": 806512221,
+          "cpu_us": 801638,
+          "maxrss_kib": 232248
+        },
+        {
+          "ns": 818422570,
+          "cpu_us": 813010,
+          "maxrss_kib": 257540
+        },
+        {
+          "ns": 781066826,
+          "cpu_us": 776411,
+          "maxrss_kib": 234960
+        },
+        {
+          "ns": 789027700,
+          "cpu_us": 785014,
+          "maxrss_kib": 241144
+        },
+        {
+          "ns": 787232384,
+          "cpu_us": 783311,
+          "maxrss_kib": 250684
+        },
+        {
+          "ns": 780253204,
+          "cpu_us": 775937,
+          "maxrss_kib": 246612
+        },
+        {
+          "ns": 793617999,
+          "cpu_us": 788677,
+          "maxrss_kib": 245068
+        },
+        {
+          "ns": 797824060,
+          "cpu_us": 793162,
+          "maxrss_kib": 239492
+        },
+        {
+          "ns": 780704455,
+          "cpu_us": 774220,
+          "maxrss_kib": 243312
+        }
+      ]
+    }
+  },
+  "conditions": {
+    "risks": [
+      "cpu_pressure_over_5pct",
+      "cpu_throttle_counter_increased"
+    ],
+    "gaps": [
+      "energy_counters_missing_or_restricted",
+      "gpu_utilization_partial",
+      "no_wall_power_meter",
+      "process_access_partial",
+      "short_lived_processes_can_escape_sampling"
+    ],
+    "review": "review_conditions",
+    "acceptance": "NOT_RUN",
+    "samples": 18,
+    "cpu": "Intel Core i9-14900HX",
+    "affinity": [
+      8
+    ]
+  },
+  "mode": "build"
+}

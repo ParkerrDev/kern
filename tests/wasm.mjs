@@ -302,6 +302,37 @@ async function constantQuotients() {
   console.log(`${rows} bounded quotients matched BigInt`)
 }
 
+async function signedArithmetic() {
+  let rows = 0
+  const random = Array.from({length:257}, (_,i) => BigInt.asIntN(64, BigInt(i)*6364136223846793005n))
+  async function test(expr, expected, extra = [], simd = true) {
+    const source = program('fn main(x) = ' + expr)
+    const input = BigInt64Array.from([...edges, ...extra, ...random])
+    const answers = input.map(expected)
+    for (const flags of simd ? [[], ['--simd']] : [[]]) {
+      const kernel = await build(source,['--batch', ...flags])
+      assert.deepEqual(kernel.map(input), answers, expr)
+      for (let i=0; i<input.length; i++) assert.equal(kernel.run(input[i]), answers[i], expr)
+      rows += input.length*2
+    }
+  }
+  for (let k=0n; k<=62n; k++) {
+    const d = 1n<<k
+    const around = [-d-1n,-d,-d+1n,d-1n,d,d+1n,hi-hi%d,lo+d,lo+d+1n]
+    await test('x / '+d, x => x/d, around)
+    await test('x % '+d, x => x%d, around)
+  }
+  await test('bxor(x % 32, (x / 128) % 16)', x => (x%32n)^((x/128n)%16n))
+  await test('x % 33', x => x%33n, [], false)
+  for (const h of [1n,63n,64n,100n,8192n,hi]) {
+    await test(`clamp(x,0,${h})`, x => x<0n ? 0n : x<h ? x : h, [h-1n,h])
+  }
+  await test('min(max(x,0),-3)', () => -3n)
+  await test('min(max(x,-1),100)', x => x< -1n ? -1n : x<100n ? x : 100n)
+  await test('{ let y=max(x,0); min(y,100)-y }', x => x>100n ? 100n-x : 0n)
+  console.log(`${rows} signed division, remainder and clamp results matched BigInt`)
+}
+
 async function vectorBatches() {
   const args = [...target, '--batch', '--simd']
   let rows = 0
@@ -353,6 +384,7 @@ try {
   await preparedBatches()
   await scheduledValues()
   await constantQuotients()
+  await signedArithmetic()
   await generated()
   await integration()
 } finally {
