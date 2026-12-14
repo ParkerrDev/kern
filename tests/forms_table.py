@@ -76,9 +76,13 @@ class TableTests(unittest.TestCase):
             parse("id total\n1 100\n2 invalid")
 
     def test_direct_construction_cannot_skip_validation(self):
-        for value in (False, 1.5, b"x", [], 1 << 63, -(1 << 63) - 1):
+        for value in (False, bytearray(b"x"), [], 1 << 63, -(1 << 63) - 1):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 Table(("x",), ((value,),))
+        # Stored tables also hold bytes and binary64 cells, which have no text form.
+        self.assertEqual(Table(("x", "y"), ((b"x", 1.5),)).types, ("BYTES", "REAL"))
+        with self.assertRaises(ValueError):
+            Table(("x",), ((b"x",), (1.5,)))
         with self.assertRaises(ValueError):
             Table(("x",), ([1],))
 

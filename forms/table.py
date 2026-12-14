@@ -4,7 +4,7 @@ import re
 import sqlite3
 from dataclasses import dataclass, field
 
-Cell = int | str | None
+Cell = int | str | bytes | float | None
 MAX_BYTES = 8 << 20
 MAX_ROWS = 65536
 MAX_COLUMNS = 64
@@ -29,6 +29,8 @@ def _shape(columns, height):
 
 
 def _literal(value):
+    if type(value) in (bytes, float):
+        raise ValueError("bytes and binary64 cells have no table text form")
     if value is None:
         return "~"
     if type(value) is int:
@@ -48,7 +50,13 @@ def _check_expansion(header, columns, rows):
     size = header
     for line, row in enumerate(rows, 2):
         for name, value in zip(columns, row, strict=True):
-            size += 1 + len(_literal(value).encode("utf-8"))
+            # Stored-only cells: hex digits for bytes, the integer allowance for binary64.
+            if type(value) is bytes:
+                size += 3 + 2 * len(value)
+            elif type(value) is float:
+                size += 21
+            else:
+                size += 1 + len(_literal(value).encode("utf-8"))
             if size > MAX_BYTES:
                 raise ValueError(f"line {line} column {name} expanded table exceeds {MAX_BYTES} bytes")
 
@@ -90,6 +98,13 @@ class Table:
                                 f"line {line} column {self.columns[i]} contains an unpaired surrogate"
                             ) from exc
                     kind = "TEXT"
+                elif type(value) is bytes:
+                    text_units += len(value)
+                    if text_units > MAX_BYTES:
+                        raise ValueError(f"line {line} column {self.columns[i]} expanded table exceeds {MAX_BYTES} bytes")
+                    kind = "BYTES"
+                elif type(value) is float:
+                    kind = "REAL"
                 else:
                     where = f"line {line} column {self.columns[i]}"
                     raise ValueError(f"{where} expected an integer, text or null")
@@ -169,9 +184,18 @@ def encode(table: Table) -> str:
     return "\n".join(lines)
 
 
+def _text_only(table, form):
+    if "BYTES" in table.types:
+        raise ValueError(f"bytes columns have no {form} form")
+
+
 def to_json(table: Table) -> str:
+    _text_only(table, "JSON")
     records = [dict(zip(table.columns, row)) for row in table.rows]
-    return json.dumps(records, ensure_ascii=False, separators=(",", ":"))
+    try:
+        return json.dumps(records, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    except ValueError as exc:
+        raise ValueError("JSON has no infinity or NaN") from exc
 
 
 def _csv_field(value):
@@ -184,6 +208,7 @@ def _csv_field(value):
 
 
 def to_csv(table: Table) -> str:
+    _text_only(table, "CSV")
     lines = [",".join(table.columns)]
     lines.extend(",".join(map(_csv_field, row)) for row in table.rows)
     # A final single-column NULL needs its own record terminator.
@@ -193,7 +218,8 @@ def to_csv(table: Table) -> str:
 def to_sqlite(table: Table, name: str = "data") -> sqlite3.Connection:
     if type(name) is not str or not NAME.fullmatch(name) or name.startswith("sqlite_"):
         raise ValueError("invalid SQLite table name")
-    columns = ", ".join(f'"{col}" {kind}' for col, kind in zip(table.columns, table.types))
+    sql = {"BYTES": "BLOB"}
+    columns = ", ".join(f'"{col}" {sql.get(kind, kind)}' for col, kind in zip(table.columns, table.types))
     slots = ",".join("?" for _ in table.columns)
     db = sqlite3.connect(":memory:")
     try:

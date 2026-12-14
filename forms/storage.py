@@ -1,7 +1,7 @@
 """KTB1 column storage for validated Kern tables."""
 from binascii import crc32
 from itertools import accumulate, repeat
-from struct import unpack
+from struct import pack, unpack
 from typing import NamedTuple
 
 from .table import (
@@ -16,7 +16,7 @@ from .table import (
 )
 
 MAGIC = b"KTB1"
-PLAIN, TEXT, FIXED, DELTA, RUNS = range(1, 6)
+PLAIN, TEXT, FIXED, DELTA, RUNS, BYTES, REAL = range(1, 8)
 NULLABLE = 0x80
 MIN_I64, MAX_I64 = -(1 << 63), (1 << 63) - 1
 SMALL = tuple((n >> 1) ^ -(n & 1) for n in range(128))
@@ -77,7 +77,7 @@ def _text(buffer, values):
             _put(buffer, 2 * indices[value] + 1)
         else:
             indices[value] = len(indices)
-            raw = value.encode("utf-8")
+            raw = value if type(value) is bytes else value.encode("utf-8")
             _put(buffer, 2 * len(raw))
             buffer.extend(raw)
 
@@ -108,8 +108,11 @@ def encode(table: Table) -> bytes:
             tag, payload = _integers([v for v in values if v is not None])
             output[position] |= tag
             output.extend(payload)
+        elif kind == "REAL":
+            output[position] |= REAL
+            output.extend(b"".join(pack("<d", v) for v in values if v is not None))
         else:
-            output[position] |= TEXT
+            output[position] |= BYTES if kind == "BYTES" else TEXT
             _text(output, values)
     output.extend(crc32(output).to_bytes(4, "little"))
     return bytes(output)
@@ -151,7 +154,7 @@ class _Reader:
                 return value
         raise ValueError("unterminated integer")
 
-    def text(self, count, keep):
+    def text(self, count, keep, raw=False):
         entries, literals, values = [], set(), []
         body, pos, left = self.body, self.pos, self.text_left
         end = len(body)
@@ -176,9 +179,9 @@ class _Reader:
                     raise ValueError("expanded text exceeds table limit")
                 if size > end - pos:
                     raise ValueError("truncated column data")
-                value = str(body[pos:pos + size], "utf-8")
+                value = body[pos:pos + size].tobytes() if raw else str(body[pos:pos + size], "utf-8")
                 pos += size
-                if value in literals or "\0" in value:
+                if value in literals or (not raw and "\0" in value):
                     raise ValueError("duplicate literal or NUL in text")
                 literals.add(value)
                 entries.append((value, size))
@@ -263,7 +266,7 @@ class _Reader:
         if tag == 0:
             return "ANY", (None,) * rows if keep else None
         mode = tag & ~NULLABLE
-        if mode not in (PLAIN, TEXT, FIXED, DELTA, RUNS) or not rows:
+        if mode not in (PLAIN, TEXT, FIXED, DELTA, RUNS, BYTES, REAL) or not rows:
             raise ValueError("invalid column tag")
         present = None
         count = rows
@@ -274,9 +277,13 @@ class _Reader:
             count = int.from_bytes(present, "little").bit_count()
             if count in (0, rows):
                 raise ValueError("redundant presence bitmap")
-        if mode == TEXT:
-            kind = "TEXT"
-            values = self.text(count, keep)
+        if mode in (TEXT, BYTES):
+            kind = "TEXT" if mode == TEXT else "BYTES"
+            values = self.text(count, keep, mode == BYTES)
+        elif mode == REAL:
+            kind = "REAL"
+            payload = self.take(8 * count)
+            values = unpack(f"<{count}d", payload) if keep else None
         else:
             kind = "INTEGER"
             values = self.integers(mode, count, keep)

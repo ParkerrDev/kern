@@ -86,8 +86,8 @@ def _field(source, word):
         return Field(word, _index(source.columns, word))
     op, column = match.groups()
     index = _index(source.columns, column)
-    if op == "sum" and source.types[index] == "TEXT":
-        raise ValueError(f"cannot sum text column {column}")
+    if op == "sum" and source.types[index] not in ("INTEGER", "ANY"):
+        raise ValueError(f"cannot sum {source.types[index].lower()} column {column}")
     return Field(f"{op}_{column}", index, op)
 
 

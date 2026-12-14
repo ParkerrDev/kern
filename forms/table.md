@@ -61,6 +61,9 @@ The header uses unique names matching `[a-z][a-z0-9_]{0,63}`.
 
 Text must be valid UTF-8 without NUL. The first non-null value sets a
 column's type to INTEGER or TEXT. Mixing types fails before export.
+A table built in Python or read from [storage](storage.md#bytes-and-binary64)
+can also hold `bytes` and `float` cells, typed BYTES and REAL. They have
+no text form, so `encode`, `to_json` and `to_csv` refuse bytes columns.
 `Table.columns`, `Table.rows` and `Table.types` are immutable tuples.
 `encode(table)` returns a canonical body and abbreviates repeated values
 when doing so saves characters. A shorter spelling can still cost the

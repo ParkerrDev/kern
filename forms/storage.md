@@ -140,6 +140,25 @@ encodes as `05 6c 61 62 65 6c 82 0d 02 61 01 00`. The bitmap `0d`
 selects rows 0, 2 and 3. The final four bytes store the first literal,
 its reference and the empty literal.
 
+### Bytes and binary64
+
+Two more kinds hold values that have no [table text](table.md) form, such
+as file contents or measurements imported from another database.
+
+| Tag | Payload |
+| --- | --- |
+| 6 | Bytes, using the text dictionary scheme. A literal is a varint of twice its length followed by the raw bytes. Any byte, including NUL, is allowed. Repeated literals are invalid, as for text |
+| 7 | Eight little-endian bytes per value: the IEEE 754 binary64 bits, kept exactly, including the sign of zero, infinities and NaN payloads |
+
+For example, a bytes column `b` holding `00 ff` twice encodes its column
+as `01 62 06 04 00 ff 01`. In Python these columns have the types `BYTES`
+(`bytes` cells) and `REAL` (`float` cells). Bytes count against the same
+8 MiB budget as text. Text, JSON and CSV exports refuse bytes columns, and
+JSON refuses infinities and NaN. SQLite exports use `BLOB` and `REAL`.
+Queries can project, group, order and test these columns for null, but
+cannot sum them or compare them with a literal. Readers that predate these
+tags reject them as unknown.
+
 The [Lean model](../proofs/TableStorage.md) proves the signed integer
 mapping, canonical varint round trips, plain column reconstruction and
 bounds for intermediate values in a delta run. The Python code and the

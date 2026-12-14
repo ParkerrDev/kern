@@ -1,11 +1,15 @@
 """Byte-level fixtures and malformed inputs for the KTB1 reader."""
 import unittest
 from binascii import crc32
+from contextlib import closing
 from random import Random
+from struct import pack, unpack
 
 from bench.form_tables import datasets
 from forms.storage import MAX_FILE, decode, encode
-from forms.table import MAX_BYTES, MAX_ROWS, Table, parse
+from forms.query import evaluate
+from forms.table import MAX_BYTES, MAX_ROWS, Table, parse, to_csv, to_json, to_sqlite
+from forms.table import encode as encode_text
 
 
 def seal(body):
@@ -110,7 +114,7 @@ class TableStorage(unittest.TestCase):
             "bad name": b"KTB1\1\0\1X\0",
             "repeated name": b"KTB1\2\1\1x\0\1x\0",
             "empty typed column": b"KTB1\1\0\1x\1",
-            "unknown kind": header + b"\6",
+            "unknown kind": header + b"\x08",
             "reserved tag": header + b"\x80",
             "trailing bytes": header + b"\0\0",
             "bitmap padding": header + b"\x81\x02",
@@ -129,6 +133,39 @@ class TableStorage(unittest.TestCase):
         for name, body in invalid.items():
             with self.subTest(case=name), self.assertRaises(ValueError):
                 decode(seal(body))
+
+    def test_bytes_and_binary64(self):
+        pair = Table(("b",), ((b"\0\xff",), (b"\0\xff",)))
+        self.assertEqual(encode(pair)[8:-4], bytes.fromhex("06 04 00ff 01"))
+        nan = unpack("<d", bytes.fromhex("0100000000007ff8")[::-1])[0]
+        reals = (1.5, -0.0, float("inf"), None, nan)
+        table = Table(("blob", "real"), tuple((bytes([i, 0]) if i % 3 else None, v) for i, v in enumerate(reals)))
+        self.assertEqual(table.types, ("BYTES", "REAL"))
+        data = encode(table)
+        self.assertEqual(data[data.index(b"\x04real") + 5], 0x87)
+        back = decode(data)
+        self.assertEqual([r[0] for r in back.rows], [r[0] for r in table.rows])
+        self.assertEqual([None if v is None else pack("<d", v) for _, v in back.rows],
+                         [None if v is None else pack("<d", v) for v in reals])
+        self.assertEqual(encode(back), data)
+        malformed = {
+            "repeated bytes literal": b"KTB1\1\2\1x\6\2\0\2\0",
+            "truncated binary64": b"KTB1\1\1\1x\7" + bytes(7),
+            "unknown tag": b"KTB1\1\1\1x\x08",
+        }
+        for name, body in malformed.items():
+            with self.subTest(case=name), self.assertRaises(ValueError):
+                decode(seal(body))
+        self.assertEqual(decode(seal(b"KTB1\1\1\1x\6\2\0")).rows, ((b"\0",),))
+        for export in (to_json, to_csv):
+            with self.assertRaisesRegex(ValueError, "bytes"):
+                export(pair)
+        with self.assertRaisesRegex(ValueError, "text form"):
+            encode_text(pair)
+        with closing(to_sqlite(table, "t")) as db:
+            self.assertEqual(db.execute("SELECT typeof(blob), typeof(real) FROM t WHERE blob IS NOT NULL").fetchone(), ("blob", "real"))
+        with self.assertRaisesRegex(ValueError, "cannot sum real"):
+            evaluate("t sum(real)", {"t": table})
 
     def test_expansion_limits(self):
         # One 65536-byte literal and 128 references expand past 8 MiB.
