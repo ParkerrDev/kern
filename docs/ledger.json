@@ -27382,7 +27382,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "730e0f2403f354beb3b084bfa4c4855cbce88ca6173cc06b87aa61b1433a8b40"
+      "sha256": "8c38510b744beaa8dae5a5f8b83cfdc3251bbb115ad56c349a1305b9f43b3c0e"
     },
     "network": {
       "label": "Transfer client limits",
@@ -29707,7 +29707,7 @@
     "profileTests": {
       "label": "Profile differential checks",
       "path": "tests/optimized.py",
-      "sha256": "da1bf35c99cb40eb16b77570e6ec30444813519ce1496d657a45f658d576ae20"
+      "sha256": "70472f2daa3c3ceb49a9fdea85985c8831e8103f32c26b79551f0326b599b8fe"
     },
     "profileBackend": {
       "label": "Optimized task backend",
@@ -29807,7 +29807,7 @@
     "power": {
       "label": "Division by constant powers of two",
       "path": "src/task_power.s",
-      "sha256": "416cbbb60622cce957b45a44740b6b2744afe1cee9ab457ea68f32ac425b2ff0"
+      "sha256": "ffd8c6ca8fb65ebb84fc5c65f8a1a00c7583ffb99bd4b774cdd54e37f15cbe96"
     },
     "divisionRun": {
       "label": "104 public division cases per target",
