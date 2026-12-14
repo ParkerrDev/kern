@@ -104,7 +104,7 @@ const workloadGroups = (() => {
   const query = new URLSearchParams(location.search);
   if (Object.hasOwn(slopData.matched, query.get("program"))) program.value = query.get("program");
   if (["cpu", "rss"].includes(query.get("measure"))) measure.value = query.get("measure");
-  if (query.get("rows") === "all") bloodRows.value = "all";
+  if (["all", "followups"].includes(query.get("rows"))) bloodRows.value = query.get("rows");
   const body = document.querySelector("#paired tbody");
   const field = Object.values(slopRace.field.cases);
   const names = new Set([...Object.keys(slopData.metrics), ...field.map(row => row.name), "Blood"]);
@@ -256,21 +256,29 @@ const workloadGroups = (() => {
     const featured = [["literal", "Literal search"], ["empty", "Find empty files"],
       ["apparent", "Disk usage"], ["project", "Filter JSON"], ["sum", "Sum a column"]];
     const all = name === "Blood" && bloodRows.value === "all";
-    const rows = all ? [
+    const followups = name === "Blood" && bloodRows.value === "followups";
+    const bloodFile = followups ? "blood-followups.csv" : "blood.csv";
+    $("blood-csv").href = bloodFile;
+    const rows = followups ? [
+      ["suffix", "Digit before .rs"], ["apparent", "Disk total, automatic"],
+      ["apparent", "Disk total, 2 threads", "Blood-2"], ["apparent", "Disk total, 1 thread", "Blood-1"],
+      ["apparent", "Disk total, JSON", "Blood-JSON"]
+    ] : all ? [
       ["literal", "Literal search"], ["matching", "Matching files"], ["lines", "Count lines"],
       ["alternatives", "Three literals"], ["files", "List files"], ["compressed", "Search .zst files"],
       ["default", "Visible paths"], ["unrestricted", "All paths (-u)"], ["paths", "All paths (-H -I)"],
       ["jpg", "JPEG files"], ["links", "Symbolic links"], ["suffix", "Digit before .rs"],
       ["empty", "Find empty files"], ["apparent", "Disk usage"], ...workloadGroups.json.rows, ...workloadGroups.text.rows
     ] : featured;
-    for (const [key, label] of rows) {
-      const task = name === "Blood" ? slopData.blood[key] : slopData.cli[key] || slopData.utilities[key];
-      if (!task[name]) continue;
+    for (const [key, label, variant = name] of rows) {
+      const task = followups ? slopData.bloodFollowups[key] :
+        name === "Blood" ? slopData.blood[key] : slopData.cli[key] || slopData.utilities[key];
+      if (!task[variant]) continue;
       options.hidden = false;
-      const file = name === "Blood" ? "blood.csv" : key === "literal" ? "utility-results.csv" : "cli.csv";
+      const file = name === "Blood" ? bloodFile : key === "literal" ? "utility-results.csv" : "cli.csv";
       const unit = memory ? " KiB" : " ms";
       const digits = memory ? 0 : 2;
-      add(label, file, task.SlopLang[metric], task[name][metric], unit, digits);
+      add(label, file, task.SlopLang[metric], task[variant][metric], unit, digits);
       const single = task[name + " -j1"];
       if (key === "literal" && single && task["SlopLang -j1"]) {
         add("Literal search, 1 worker", file, task["SlopLang -j1"][metric], single[metric], unit, digits);
@@ -278,7 +286,9 @@ const workloadGroups = (() => {
       }
     }
     if (!options.hidden) {
-      if (name === "Blood") {
+      if (followups) {
+        notes.push("Two follow-up studies on a shared Linux laptop. File search used 30 rounds. Disk usage used 60 rounds on 3,725 regular files. The same two-worker SlopLang result appears beside four Blood settings. Only Blood’s JSON mode also returns a ranked report.");
+      } else if (name === "Blood") {
         const cases = Object.values(slopData.blood);
         const lower = cases.filter(row => row.SlopLang[metric] < row.Blood[metric]).length;
         notes.push("SlopLang had the lower median in " + lower + " of " + cases.length + " comparisons, including two ways to list all paths. The text and JSON programs use fixed formats. Local runs used 30 rounds for records and 9 for file tools. Close results can change with load.");
@@ -301,7 +311,7 @@ const workloadGroups = (() => {
       else url.searchParams.set("program", program.value);
       if (options.hidden || measure.value === "wall") url.searchParams.delete("measure");
       else url.searchParams.set("measure", measure.value);
-      if (peer.value === "Blood" && bloodRows.value === "all") url.searchParams.set("rows", "all");
+      if (peer.value === "Blood" && bloodRows.value !== "summary") url.searchParams.set("rows", bloodRows.value);
       else url.searchParams.delete("rows");
       url.hash = "compare";
       history.replaceState(history.state, "", url);

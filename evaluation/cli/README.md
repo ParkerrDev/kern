@@ -79,3 +79,25 @@ taskset -c 22,23 python3 -B -m evaluation.observe run -o build/blood-replay/suff
 ```
 
 The comparison shuffles the three commands within each of two warmup rounds and 30 measured rounds. The displayed values are medians of the measured rounds. The paired counts compare results within a round. This separate study does not replace a row in the original 24-command comparison.
+
+### Disk usage follow-up
+
+[Study](../../docs/blood-architecture.md#follow-up-on-disk-usage) · [Samples](../../bench/cli-disk.json) · [Runner](disk.py)
+
+The [two-worker walker](usage.kn) uses the same apparent-file-byte rule as the serial program. Prepare the pinned tree and bdu above. Use a separate copy for this test because the large search fixture contains hard links. If `build/cli/tree` already exists the runner validates it in place. Run the following commands from the repository root, using two available logical CPUs.
+
+```sh
+make -j1 slop
+mkdir -p build/blood-replay
+python3 -B - <<'PY'
+import shutil
+from evaluation.cli import measure
+target = measure.BASE / "tree"
+if not target.exists():
+    shutil.copytree(measure.search.WORK / "tree", target)
+PY
+taskset -c 22,23 python3 -B -m evaluation.observe run -o build/blood-replay/disk.host.json -- \
+    python3 -B -m evaluation.cli.disk build/blood-replay/disk.json
+```
+
+Both SlopLang programs use the same compiler with `--io --opt`. Only the new one requires `--workers`. Supply the original `usage.kn` from revision `6578959` with `--previous` when Git history is unavailable. The runner checks the serial source digest, bdu and timer, independently sums file lengths, verifies every output and rechecks inputs after timing. It retains two warmup rounds and 60 measured rounds. It reports ordinary medians and geometric means of paired ratios with 10,000 bootstrap draws and simultaneous intervals across five peers and three measures. Include the host observation when interpreting results. Process traces stay local.

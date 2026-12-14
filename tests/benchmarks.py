@@ -694,7 +694,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(data["blood"], table)
         page = Page()
         page.feed(Path("docs/index.html").read_text())
-        self.assertEqual(page.options["blood-rows"], ["summary", "all"])
+        self.assertEqual(page.options["blood-rows"], ["summary", "all", "followups"])
         script = Path("docs/workloads.js").read_text()
         for key in table:
             self.assertIn(f'["{key}",', script)
@@ -722,6 +722,33 @@ class Pilot(unittest.TestCase):
         for name, counts in (("Previous", [21, 29, 11]), ("Blood", [19, 21, 30])):
             self.assertEqual([sum(row["SlopLang"][i] < row[name][i] for row in latest["samples"][2:])
                               for i in range(3)], counts)
+
+    def test_disk_study(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import disk
+        study = json.loads(Path("bench/cli-disk.json").read_bytes())
+        medians, intervals = disk.summarize(study)
+        self.assertEqual(study["medians"], medians)
+        self.assertEqual(study["intervals"], intervals)
+        self.assertEqual(intervals["family_size"], 15)
+        self.assertEqual(study["fixture"]["total"], 73000241)
+        self.assertEqual(study["fixture"]["names"],
+                         "b402fc7051dd81fc0eb0644c1c1f9193f5dda82d780b111f0549b71c7af15f80")
+        scores, sheet = disk.followups()
+        data = json.loads(Path("docs/data.js").read_text().split(" = ", 1)[1].rstrip(";\n"))
+        self.assertEqual(scores, data["bloodFollowups"])
+        self.assertEqual(sheet, Path("docs/blood-followups.csv").read_text())
+        self.assertEqual(scores["apparent"], medians)
+        for peer, wins in (("Blood-2", [58, 60, 60]), ("Previous", [60, 6, 35])):
+            self.assertEqual([sum(row["SlopLang"][i] < row[peer][i] for row in study["samples"][2:])
+                              for i in range(3)], wins)
+        damaged = study["samples"][:]
+        damaged[2] = dict(reversed(list(damaged[2].items())))
+        for bad in ({"acceptance": "PASS"}, {"samples": damaged}, {"samples": damaged[:-1]},
+                    {"commands": {**study["commands"], "Blood": ["/bdu"]}}):
+            with self.assertRaises(ValueError):
+                disk.summarize({**study, **bad})
 
     def test_cli_groups(self):
         sys.path.insert(0, ".")

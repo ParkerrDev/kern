@@ -30044,6 +30044,10 @@
           "bloodScorecard",
           "bloodSuffix",
           "bloodSuffixRunner",
+          "bloodDisk",
+          "bloodDiskRunner",
+          "bloodFollowups",
+          "jobSum",
           "childMetaX86",
           "childMetaArm",
           "childMetaTests"
@@ -30186,7 +30190,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "7d51e1db2715172d0da79859d6111e6624f04f30800ea370136e0e844aee28ba"
+      "sha256": "0565c721d8e93004bafa6c7c33f6146def2abca775694de23f9bf07c461d230c"
     },
     "network": {
       "label": "Transfer client limits",
@@ -30516,7 +30520,7 @@
     "namesTests": {
       "label": "Visibility, capacity and cross-target name checks",
       "path": "tests/names.py",
-      "sha256": "29d05b6d05e66f72de3aa7acfc083228d7da6f4eb4304aa0c52330747fa0e923"
+      "sha256": "789d540f3df96e044ceaa978fafc9fe92596643006b8cee4f256547f0a4b20de"
     },
     "namesAsm": {
       "label": "Scope and lexer test harness",
@@ -32896,7 +32900,7 @@
     "borrowTests": {
       "label": "Borrowing on both targets",
       "path": "tests/borrows.py",
-      "sha256": "7bb5f466145a704795f4d7219e59a7f48a374d23d5664b2a34e06f7f0f5844c1"
+      "sha256": "a770886a02f5c95aee018c4d3a1ab45fa3bedf55bfc551af74efefd3ad769ba9"
     },
     "borrowOracle": {
       "label": "Public location evaluator",
@@ -32916,7 +32920,7 @@
     "layoutChecker": {
       "label": "Record declarations and reflection",
       "path": "src/layout.s",
-      "sha256": "25fb4c6309a51e031db744c331f9084116e2fe4f0f5a021286fc33478195f7e1"
+      "sha256": "84bd8ae69e82777fecf35118fec10d773b8208d0728dc098074f193a2e596e41"
     },
     "layoutNative": {
       "label": "Checked record loads and stores",
@@ -33061,7 +33065,7 @@
     "poolTests": {
       "label": "Work sharing and interrupted copies",
       "path": "tests/pool.py",
-      "sha256": "78fe0e54214dae9c362e3c63d9205d0a728c4375c39bb565ad1863fb671151b7"
+      "sha256": "5d4ff7dc1f7125ae39f443c280eee2d6b0a403b07458ec153875e21f9db58052"
     },
     "poolExample": {
       "label": "Sharing 2,048 records",
@@ -33071,7 +33075,7 @@
     "poolCompiler": {
       "label": "Worker group emission",
       "path": "src/task_workers.s",
-      "sha256": "a16f37c5c83df9143c348d464cdfb04c775d3697117d05b79b01a73f072c218e"
+      "sha256": "7d87c8cf7f163b76c6906b90e26a31eb122db07529d14bab76d2b72e2f21fe8e"
     },
     "poolX86": {
       "label": "x86-64 packet transfers",
@@ -33206,7 +33210,7 @@
     "scanArm": {
       "label": "Native AArch64 task helpers",
       "path": "native/aarch64/templates.s",
-      "sha256": "36818365af471d2ce2e3bdabe21baf172252c58af1b4d36cb498b75034090822"
+      "sha256": "18878ec5e8eadcfe674fa106b7b0c2338b88da5dd4ecf6bd7839a828d8f8c57c"
     },
     "seqExample": {
       "label": "Reverse, map and append in Kern",
@@ -33576,7 +33580,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "ced53faa4dda968b503552b1bd724b779e00500f6e2efcf90fc9d910b3870021"
+      "sha256": "46ab02207ef74bfc1f56afb163375330f429049f4059bd674143693a26ed4450"
     },
     "bloodResults": {
       "label": "Medians for 24 command variants",
@@ -33598,6 +33602,26 @@
       "path": "evaluation/cli/suffix.py",
       "sha256": "dd8e88d03f937882451e70ba54861f7f7ace790b096d16ea8d258b4b5c004819"
     },
+    "bloodDisk": {
+      "label": "Apparent bytes, 60 paired rounds",
+      "path": "bench/cli-disk.json",
+      "sha256": "89402611bac02a9a36b99df066933e0818a012c5e8979342b4eaad794a9fe3f4"
+    },
+    "bloodDiskRunner": {
+      "label": "Disk usage replay",
+      "path": "evaluation/cli/disk.py",
+      "sha256": "27ad4840e69873fea9163d12e331d33da0063545b181d884cb3ab5e5020bd0ef"
+    },
+    "bloodFollowups": {
+      "label": "Search and disk follow-up medians",
+      "path": "docs/blood-followups.csv",
+      "sha256": "00a7b52520fedbd484664eb9f78727ac8469e24782d86dfd95e227652405ffe5"
+    },
+    "jobSum": {
+      "label": "Checked addition of worker results",
+      "path": "proofs/JobSum.lean",
+      "sha256": "1ea41b41682ffb6a6e52783921677e60f52053c2ab242daadcce8387579c33d6"
+    },
     "bloodInitial": {
       "label": "First pass before substring glob support",
       "path": "bench/cli-paths-initial.json",
@@ -33611,7 +33635,7 @@
     "bloodRunner": {
       "label": "Search and disk replay",
       "path": "evaluation/cli/paths.py",
-      "sha256": "da53ce8e4c13f07fe8d594e5527a1256e77e4b2b9ff868adbf4a5fc988e19df2"
+      "sha256": "c15cbfec348a35df78dcc521772f0dcea7aa1ece800fbd6d0dbe34aba8ee44fb"
     },
     "bloodPaired": {
       "label": "Streaming record replay",
@@ -33661,7 +33685,7 @@
     "workerTests": {
       "label": "Worker checks on both targets",
       "path": "tests/workers.py",
-      "sha256": "254fa0fc929bff793e4c6d553f97ea9cdb7afb79b3bea9c971a53de7f9c1f0c1"
+      "sha256": "708116f9a5178dea3d05f561410c9fe50616e27dcd926fe11ec8218e17b9bd62"
     },
     "scheduleModel": {
       "label": "Legal interleavings",
@@ -33696,7 +33720,7 @@
     "searchReplay": {
       "label": "Native search checks",
       "path": "tests/search_proofs.py",
-      "sha256": "41c4b74117099fe8a7244735d9bf45dcc744b47d8fe96708576041b6fc669078"
+      "sha256": "3d19da21db3d067e7590d2de37327bd1dfd92e5fe175d0f3208e38d10994ccff"
     },
     "traversalReplay": {
       "label": "Traversal and cache checks",

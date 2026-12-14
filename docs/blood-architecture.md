@@ -6,6 +6,27 @@
 
 On one shared Linux laptop SlopLang had the lower median elapsed time in 18 of 24 command variants, lower CPU time in 21 and lower peak RSS in 24. Two flag combinations enumerate the same paths. The totals count both. Four SlopLang elapsed medians were within 5% of Blood's. A change in ranking between runs matters more than the color of a close cell.
 
+## Follow-up on disk usage
+
+[Compare the follow-ups](https://slop-lang.org/?compare=Blood&rows=followups#compare) · [Download medians](blood-followups.csv) · [Raw samples and intervals](../bench/cli-disk.json) · [Replay](../evaluation/cli/README.md#disk-usage-follow-up)
+
+The new [SlopLang walker](https://github.com/ParkerrDev/slop-lang/blob/28a399b04e3cabcb7b8c2f4d91c353fdc1c608fb/evaluation/cli/usage.kn) took **4.47 ms** to total 73,000,241 bytes across 3,725 regular files and 969 directories. Blood's fastest median was **5.89 ms** with two threads and a one-line summary. SlopLang finished sooner in 58 of 60 measured rounds. Its median elapsed time fell 44% compared with the earlier serial walker. Its median CPU time rose 7% and the executable grew by 2,690 bytes.
+
+| Program | Elapsed (ms) | CPU (ms) | Peak RSS (KiB) | Executable (bytes) |
+| --- | ---: | ---: | ---: | ---: |
+| SlopLang, two workers | 4.47 | 8.39 | 548 | 9,492 |
+| [Previous SlopLang](https://github.com/ParkerrDev/slop-lang/blob/6578959015dd045f82eb84499b6501a18dd5dd8f/evaluation/cli/usage.kn), serial | 8.01 | 7.84 | 756 | 6,802 |
+| Blood bdu 0.1.1, automatic | 5.90 | 10.69 | 3,472 | 1,596,640 |
+| Blood, two threads | 5.89 | 10.63 | 3,452 | 1,596,640 |
+| Blood, one thread | 9.43 | 9.27 | 3,592 | 1,596,640 |
+| Blood, original JSON report | 6.03 | 10.86 | 3,436 | 1,596,640 |
+
+Each timing and memory entry is a median. The [runner](../evaluation/cli/disk.py) shuffled six commands in each of two warmup rounds and 60 measured rounds. All 372 results matched an independent sum. Blood's three summary commands print a byte count and path. Its JSON mode also ranks entries. SlopLang prints the count alone. The same SlopLang samples appear in all four comparisons.
+
+For SlopLang divided by two-thread Blood, the geometric mean of the paired elapsed ratios was 0.773 with a simultaneous 95% interval of 0.740 to 0.819. The corresponding CPU interval was 0.775 to 0.812. The bootstrap adjusts for 15 comparisons and assumes independent rounds. The runs used a warm tree on two logical CPUs of a shared Linux laptop. CPU throttling increased during the run. Peak RSS measures an individual process peak and cannot establish total process-tree memory. The measurements cover ordinary files on a stable tree. SlopLang rejects links and does not implement Blood's general disk analysis.
+
+The parent counts any initial files once. Each worker takes a disjoint slice of directories, keeps a private stack and offers spare directories to the other worker. A successful directory open checks entries tagged as directories. Regular files still need metadata. [Checked worker sums](tasks.md#checked-worker-sums) reject overflow or a failed child before the program prints a total. The [Lean model](../proofs/JobSum.lean) proves properties of the result slots and addition. It assumes correct distribution of input work.
+
 ## Follow-up on numbered Rust files
 
 For `*[0-9].rs`, a match must start its last four bytes with a digit. The new walker computes the width once and tests only those four bytes. The same rule applies to any fixed sequence of byte classes, question marks, escaped bytes and literals after leading stars. A second variable-length part still uses the original matcher.
@@ -31,7 +52,7 @@ The [Lean proof](../proofs/Traversal.lean) establishes that a sequence of one-by
 | List all paths with -u | 273.73 | 249.46 | Same normalized result as the row above, different Blood options |
 | List visible paths | 275.18 | 257.00 | Work on ignored subtrees and cost of testing each complete path |
 | Find empty files | 347.85 | 344.16 | Total metadata calls and how long the last worker ran alone |
-| Sum apparent sizes | 7.76 | 5.89 | Cost of a serial traversal against a parallel disk tool |
+| Sum apparent sizes | 7.76 | 5.89 | See the separate 60-round disk study above |
 
 CPU time also favored Blood for visible paths, numbered Rust files and three literal alternatives. The last difference was about 0.02 ms. Elapsed time on three alternatives favored SlopLang. For disk usage SlopLang used 7.67 ms of CPU against 10.62 ms, yet took longer to return the result. Reducing wait time and reducing work are separate problems.
 

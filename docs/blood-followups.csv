@@ -1,0 +1,10 @@
+workload,program,rounds,median_ms,median_cpu_ms,median_peak_rss_kib,executable_bytes
+suffix,SlopLang,30,253.966375,481.351,542,40027
+suffix,Blood,30,267.1210765,493.595,4828,1743888
+suffix,Previous,30,276.4121125,536.352,548,38959
+apparent,SlopLang,60,4.468518,8.3895,548,9492
+apparent,Previous,60,8.0068295,7.8425,756,6802
+apparent,Blood,60,5.9046325,10.693,3472,1596640
+apparent,Blood-2,60,5.8906455,10.6255,3452,1596640
+apparent,Blood-1,60,9.428453,9.27,3592,1596640
+apparent,Blood-JSON,60,6.0327915,10.8645,3436,1596640

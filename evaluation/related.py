@@ -688,6 +688,10 @@ GUIDES = {
     "bloodPaths": ("Paired search and disk samples", "bench/cli-paths.json"),
     "bloodSuffix": ("Numbered Rust files, 30 paired rounds", "bench/cli-suffix.json"),
     "bloodSuffixRunner": ("Fixed-width pattern replay", "evaluation/cli/suffix.py"),
+    "bloodDisk": ("Apparent bytes, 60 paired rounds", "bench/cli-disk.json"),
+    "bloodDiskRunner": ("Disk usage replay", "evaluation/cli/disk.py"),
+    "bloodFollowups": ("Search and disk follow-up medians", "docs/blood-followups.csv"),
+    "jobSum": ("Checked addition of worker results", "proofs/JobSum.lean"),
     "bloodInitial": ("First pass before substring glob support", "bench/cli-paths-initial.json"),
     "bloodRecords": ("Streaming record samples and intervals", "bench/cli-records.json"),
     "bloodRunner": ("Search and disk replay", "evaluation/cli/paths.py"),
@@ -969,7 +973,7 @@ def related(group, key, row):
         if key == "Blood":
             return ["stats", "refs", "bloodTools", "bloodArchitecture", "bloodResults", "bloodPaths",
                     "bloodInitial", "bloodRecords", "bloodRunner", "bloodPaired", "bloodScorecard",
-                    "bloodSuffix", "bloodSuffixRunner",
+                    "bloodSuffix", "bloodSuffixRunner", "bloodDisk", "bloodDiskRunner", "bloodFollowups", "jobSum",
                     "childMetaX86", "childMetaArm", "childMetaTests"]
         if key == "ZeroLang":
             return ["stats", "refs", "bloodArchitecture"]
