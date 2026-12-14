@@ -488,7 +488,19 @@ t_opt_word_literal:
 .Lliteral_low:
     cmp qword ptr [arm_target],0
     jne 1f
-    cmp rdx,11
+    # A sign-extended immediate AND has the same mask for signed words.
+    cmp rdx,8
+    jne 2f
+    test r13,r13
+    jnz .Lword_slow
+    cmp dword ptr [r14],0xc0c74850
+    jne .Lword_slow
+    mov eax,[r14+4]
+    mov word ptr [r14],0x2548
+    mov [r14+2],eax
+    sub qword ptr [code_end],2
+    jmp .Lword_fast
+2:  cmp rdx,11
     jne .Lword_slow
     cmp dword ptr [r14],0xffb84850
     jne .Lword_slow

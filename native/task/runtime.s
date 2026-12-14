@@ -137,6 +137,136 @@ tx_copybytes:
     ja 4f
     add rdi,rdx
     lea rsi,[rcx+r9]
+    cmp rdi,rsi
+    je .Lcopy_done
+    # The 128-byte SSE2 loop avoids extra stores on short overlaps.
+    lea rax,[r10-128]
+    cmp rax,768-128
+    jae .Lcopy_class
+    mov rdx,rdi
+    sub rdx,rsi
+    mov rcx,r10
+    cmp rdx,r10
+    jb .Lcopy_back
+    neg rdx
+    cmp rdx,r10
+    jb .Lcopy_forward
+.Lcopy_class:
+    # Only repeated short and medium copies pay for feature detection.
+    # The low four private bytes hold a task-relative destination.
+    # The high half counts eligible bytes until 512 KiB. The final
+    # signed values are -2 for SSE2 and -1 for AVX. No workers share it.
+    lea rax,[r10-32]
+    cmp rax,8192-32
+    jae .Lcopy_plain
+    test r11,r11
+    jz .Lcopy_plain
+    mov eax,[r11+4]
+    cmp eax,-1
+    je .Lcopy_wide
+    test eax,eax
+    js .Lcopy_plain
+    add eax,r10d
+    mov [r11+4],eax
+    cmp eax,524288
+    jb .Lcopy_plain
+    mov dword ptr [r11+4],-2
+    push rbx
+    mov eax,1
+    cpuid
+    pop rbx
+    and ecx,0x18000000
+    cmp ecx,0x18000000
+    jne .Lcopy_plain
+    xor ecx,ecx
+    xgetbv
+    and eax,6
+    cmp eax,6
+    jne .Lcopy_plain
+    mov dword ptr [r11+4],-1
+.Lcopy_wide:
+    # Through 256 bytes the first and last groups cover the range.
+    # Snapshot both groups before any store, including partial overlaps.
+    cmp r10,256
+    ja .Lcopy_middle
+    vmovdqu ymm0,[rsi]
+    vmovdqu ymm4,[rsi+r10-32]
+    cmp r10,64
+    jbe .Lcopy_one
+    vmovdqu ymm1,[rsi+32]
+    vmovdqu ymm5,[rsi+r10-64]
+    cmp r10,128
+    jbe .Lcopy_two
+    vmovdqu ymm2,[rsi+64]
+    vmovdqu ymm3,[rsi+96]
+    vmovdqu ymm6,[rsi+r10-96]
+    vmovdqu ymm7,[rsi+r10-128]
+    vmovdqu [rdi+64],ymm2
+    vmovdqu [rdi+96],ymm3
+    vmovdqu [rdi+r10-96],ymm6
+    vmovdqu [rdi+r10-128],ymm7
+.Lcopy_two:
+    vmovdqu [rdi+32],ymm1
+    vmovdqu [rdi+r10-64],ymm5
+.Lcopy_one:
+    vmovdqu [rdi],ymm0
+    vmovdqu [rdi+r10-32],ymm4
+.Lcopy_wide_done:
+    vzeroupper
+    xor eax,eax
+    ret
+
+.Lcopy_middle:
+    mov rdx,rdi
+    sub rdx,rsi
+    cmp rdx,r10
+    jb .Lcopy_from_end
+    # Save the unaligned 32-byte front and the last 128 bytes.
+    vmovdqu ymm8,[rsi]
+    lea r9,[rdi+r10-128]
+    lea r8,[rdi+31]
+    and r8,-32
+    mov ecx,128
+    jmp .Lcopy_saved
+.Lcopy_from_end:
+    vmovdqu ymm8,[rsi+r10-32]
+    mov r9,rdi
+    lea r8,[rdi+r10-128]
+    and r8,-32
+    mov rcx,-128
+    lea rdi,[rdi+r10-32]
+.Lcopy_saved:
+    mov rax,r9
+    sub rax,rdx
+    vmovdqu ymm4,[rax]
+    vmovdqu ymm5,[rax+32]
+    vmovdqu ymm6,[rax+64]
+    vmovdqu ymm7,[rax+96]
+    mov rsi,r8
+    sub rsi,rdx
+    mov rax,r9
+    sub rax,r8
+    cqo
+    xor rax,rdx
+    sub rax,rdx
+.Lcopy_vectors:
+    .irp lane,0,1,2,3
+        vmovdqu ymm\lane,[rsi+32*\lane]
+    .endr
+    .irp lane,0,1,2,3
+        vmovdqa [r8+32*\lane],ymm\lane
+    .endr
+    add rsi,rcx
+    add r8,rcx
+    sub rax,128
+    ja .Lcopy_vectors
+    vmovdqu [r9],ymm4
+    vmovdqu [r9+32],ymm5
+    vmovdqu [r9+64],ymm6
+    vmovdqu [r9+96],ymm7
+    vmovdqu [rdi],ymm8
+    jmp .Lcopy_wide_done
+.Lcopy_plain:
     mov rcx,r10
     mov rdx,rdi
     sub rdx,rsi
@@ -157,9 +287,9 @@ tx_copybytes:
     jz .Lcopy_rep
     mov rax,rdi
     sub rax,r11
-    cmp [r11],rax
+    cmp [r11],eax
     je .Lcopy_rep
-    mov [r11],rax
+    mov [r11],eax
     # For large disjoint copies, resolve destination page faults before
     # starting the string operation. Each early store has its final value.
     mov r8,rcx
@@ -192,8 +322,6 @@ tx_copybytes:
 
     # Higher overlapping destination. Work down from the end with DF clear.
 .Lcopy_high:
-    test rdx,rdx
-    jz .Lcopy_done
     cmp rcx,128
     jb .Lcopy_tail
     cmp rcx,768
@@ -362,6 +490,8 @@ tx_findbyte:
     test r9,r9
     jz .Lfb_detect
     movzx edx,byte ptr [r9]
+    cmp edx,3
+    je .Lfb_detect
     test edx,edx
     jz .Lfb_detect
 .Lfb_dispatch:
@@ -1057,10 +1187,23 @@ tx_cmpbytes:
     jmp .Lcmp_equal
 .Lcmp_choose:
     test r11,r11
-    jz .Lcmp_detect
+    jnz .Lcmp_cached
+    cmp r10,8192
+    jb .Lcmp_narrow
+    jmp .Lcmp_detect
+.Lcmp_cached:
     movzx eax,byte ptr [r11]
+    cmp eax,3
+    je .Lcmp_detect
     test eax,eax
-    jz .Lcmp_detect
+    jnz .Lcmp_dispatch
+    # A short first call can finish in SSE2 for the cost of a CPU probe.
+    # Mark it pending without overwriting a concurrently published class.
+    cmp r10,8192
+    jae .Lcmp_detect
+    mov cl,3
+    lock cmpxchg byte ptr [r11],cl
+    jmp .Lcmp_narrow
 .Lcmp_dispatch:
     cmp eax,2
     jne .Lcmp_narrow
@@ -1217,6 +1360,9 @@ tx_cmpbytes_end:
 
 tx_sum64:
     tx_word_slice
+    cmp rcx,256
+    jae .Lsum64_probe
+.Lsum64_scalar:
     cmp rcx,32
     jb 2f
 1:
@@ -1241,6 +1387,69 @@ tx_sum64:
     ret
 9:  mov edx,-1
     ret
+.Lsum64_probe:
+    # At most 2^26 words. If each x is in [-2^32, 2^32), every
+    # prefix has magnitude at most 2^58, including across blocks.
+    # Check the first 64 bytes early to reject wide inputs cheaply.
+    cmp rcx,0x20000000
+    ja .Lsum64_scalar
+    mov r8,rdi
+    mov rsi,rcx
+    and rsi,-64
+    add rsi,rdi
+    pcmpeqd xmm4,xmm4
+    psllq xmm4,63
+    psrlq xmm4,31
+    lea r9,[r8+64]
+.Lsum64_block:
+    pxor xmm0,xmm0
+    pxor xmm1,xmm1
+    pxor xmm2,xmm2
+    pxor xmm3,xmm3
+.Lsum64_loop:
+    movdqu xmm5,[r8]
+    movdqu xmm6,[r8+16]
+    movdqu xmm7,[r8+32]
+    movdqu xmm8,[r8+48]
+    paddq xmm0,xmm5
+    paddq xmm1,xmm6
+    paddq xmm0,xmm7
+    paddq xmm1,xmm8
+    # For each word, (x + 2^32) mod 2^64 fits in 33 bits exactly
+    # on that interval. OR preserves any out-of-range high bit.
+    paddq xmm5,xmm4
+    paddq xmm6,xmm4
+    paddq xmm7,xmm4
+    paddq xmm8,xmm4
+    por xmm2,xmm5
+    por xmm3,xmm6
+    por xmm2,xmm7
+    por xmm3,xmm8
+    add r8,64
+    cmp r8,r9
+    jb .Lsum64_loop
+    por xmm2,xmm3
+    movhlps xmm5,xmm2
+    por xmm5,xmm2
+    movq r9,xmm5
+    shr r9,33
+    # RAX, RDI and RCX still describe the last proven prefix.
+    # Replay from the first unproven block in the original order.
+    jnz .Lsum64_scalar
+    paddq xmm0,xmm1
+    movhlps xmm1,xmm0
+    paddq xmm0,xmm1
+    movq r9,xmm0
+    add rax,r9
+    add rcx,rdi
+    sub rcx,r8
+    mov rdi,r8
+    cmp r8,rsi
+    je .Lsum64_scalar
+    lea r9,[r8+4096]
+    cmp r9,rsi
+    cmova r9,rsi
+    jmp .Lsum64_block
 tx_sum64_end:
 
 tx_wrap_sum64:
@@ -1449,14 +1658,48 @@ tx_get32s:
     jnz .Lquery_pick
     imul r13,r12
     mov r12d,1
-# Reuse adjacent pairs only after comparing both keys. The map
-# is read-only and the previous ten output bytes belong to this call.
 .Lquery_pick:
     test r13b,1
     jnz .Lquery_row
     shr r13,1
     mov r11,r13
-    jmp .Lquery_compute
+    # Scan a prefix of misses without dirtying already zero output.
+    # A cleared displacement flag makes the tag either zero or one.
+    # With no tag, a stored zero cannot satisfy a query for key zero.
+    .macro tx_query_hit
+    mov eax,edx
+    and eax,esi
+    cmp edx,[rdi+rax*8+16]
+    jne 2f
+    cmp edx,r9d
+    jae .Lquery_compute
+2:
+    .endm
+.Lquery_prefix:
+    mov rcx,[rbx]
+    mov edx,ecx
+    tx_query_hit
+    mov edx,[rbx+4]
+    tx_query_hit
+    .purgem tx_query_hit
+.Lquery_blank:
+    movzx eax,word ptr [rbp+8]
+    or rax,[rbp]
+    jnz .Lquery_compute
+    add rbx,8
+    add rbp,10
+    dec r11
+    jnz 1f
+    add rbx,r14
+    dec r12
+    jz .Lquery_done
+    mov r11,r13
+    # A repeated pair still needs its own ten-byte output check.
+1:  cmp rcx,[rbx]
+    je .Lquery_blank
+    jmp .Lquery_prefix
+    # Only the normal writer can reuse the preceding ten output bytes.
+    # At least one pair has been written and both input keys match it.
 .Lquery_same:
     movq xmm0,[rbp-10]
     movzx ecx,word ptr [rbp-2]
@@ -1687,6 +1930,7 @@ tx_put32s:
     mov r9d,[rdi+8]
     add rdi,16
 1:  mov r8,[rdx]
+.Lrows_search:
     mov eax,r8d
     and eax,esi
     mov r11d,eax
@@ -1704,7 +1948,20 @@ tx_put32s:
     cmp rdx,rcx
     je 5f
     add rdx,r10
-    jmp 1b
+    # A nonzero key in the next slot can only be a replacement.
+    # On a miss or key zero, search from home to preserve insertion order.
+    # A nonzero key in the next slot can only be a replacement.
+    # On a miss or key zero, search from home to preserve insertion order.
+    cmp dword ptr [rdi-4],0
+    je 1b
+    mov r8,[rdx]
+    test r8d,r8d
+    jz .Lrows_search
+    inc eax
+    and eax,esi
+    cmp [rdi+rax*8],r8d
+    je 3b
+    jmp .Lrows_search
 4:  cmp [rdi+rax*8],r8d
     je 3b
     tx_advance32 r8d,r11d,r12d,r13d,0,2b,.Lrows_full

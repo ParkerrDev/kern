@@ -80,6 +80,36 @@ static int sort_edges(Byte *src, Byte *dst, int right) {
     return 0;
 }
 
+// A rejected block must restart at the last proven prefix. Overflow at
+// its first or last word remains observable even if a later word cancels it.
+static int wide_sums(void) {
+    const Word pos[]={1,7,8,9,31,32,519,520,521,1031,1032,1033};
+    const Word words=1035, size=8*words;
+    for (Word pad=0; pad<16; ++pad) {
+        Byte *p=a+PAGE-size-pad;
+        for (Word sign=0; sign<2; ++sign) {
+            Word edge=1UL<<32, limit=(1UL<<63)-sign, step=sign ? 1 : ~0UL;
+            Word v=sign ? edge-1 : 0UL-edge;
+            for (Word i=0; i<words; ++i) write_word(p+8*i,v);
+            if (!equal(checked(p,size,0,size),v*words)) return 74;
+            for (Word i=0; i<words; ++i) write_word(p+8*i,0);
+            write_word(p,step);
+            for (Word j=0; j<sizeof pos/sizeof *pos; ++j) {
+                Word i=pos[j];
+                write_word(p+8*i,limit);
+                write_word(p+8*(i+1),0UL-step);
+                Reply r=checked(p,size,0,size);
+                if (r.status!=1 || r.bits!=0UL-75) return 75;
+                write_word(p+8*i,limit-step);
+                if (!equal(checked(p,size,0,size),limit-step)) return 76;
+                write_word(p+8*i,0);
+                write_word(p+8*(i+1),0);
+            }
+        }
+    }
+    return 0;
+}
+
 static int sums(int n, int slack) {
     Byte *p = a+PAGE-slack-n*8;
     Word total = 0;
@@ -250,8 +280,15 @@ static int compare_state(Byte *x, Byte *y) {
     if (!equal(compare_impl(x,PAGE,0,y,PAGE,0,PAGE,&state),~0UL) || state) return 44;
     y[63]=0;
     if (!equal(compare_impl(x,PAGE,0,y,PAGE,0,PAGE,(Byte *)0),0) || state) return 45;
-    if (!equal(compare_impl(x,PAGE,0,y,PAGE,0,256,&state),0) ||
-        state!=dispatch[PAGE-1] || scan_impl(x,PAGE,0,PAGE,255,&state)!=PAGE) return 46;
+    if (!equal(compare_impl(x,PAGE,0,y,PAGE,0,256,&state),0) || state!=3 ||
+        scan_impl(x,PAGE,0,PAGE,255,&state)!=PAGE || state!=dispatch[PAGE-1]) return 46;
+    for (Word n=8191; n<=8193; ++n) {
+        state=0;
+        if (!equal(compare_impl(x,PAGE,0,y,PAGE,0,n,&state),0) ||
+            state!=(n<8192 ? 3 : dispatch[PAGE-1])) return 80;
+        if (!equal(compare_impl(x,PAGE,0,y,PAGE,0,n,&state),0) ||
+            state!=dispatch[PAGE-1]) return 81;
+    }
 #else
     (void)x;
     (void)y;
@@ -301,7 +338,7 @@ static int mixed_lex(Byte *x, Byte *y) {
             if (!equal(compare_impl(a,PAGE,PAGE-n,b,PAGE,PAGE-n-slack,n,&state),expected))
                 return 59;
 #ifdef __x86_64__
-            if (state!=(n>=256 && i>=64 ? dispatch[PAGE-1] : 0)) return 60;
+            if (state!=(n>=256 && i>=64 ? 3 : 0)) return 60;
 #endif
             if (!equal(compare(right,n,0,left,n,0,n),0UL-expected)) return 61;
             if (!equal(compare_impl(left,n,0,right,n,0,n,(Byte *)0),expected)) return 62;
@@ -394,6 +431,17 @@ static int moves(void) {
         copy_impl(end,PAGE,0,end,PAGE,0,~0UL)!=-1) return 68;
 #ifdef __x86_64__
     if (copy_hint || shift(base,PAGE,0,PAGE)) return 71;
+    Word offset=copy_hint;
+    if (offset>>32 || shift(base,0,1,31) || shift(base,1,0,8192) ||
+        shift(base,1,0,128) || shift(base,0,1,767) ||
+        copy_plain(base,512,1,base,512,0,257) || copy_hint!=offset) return 77;
+    // Stay 64 bytes below the threshold, then cross it in two steps.
+    for (Word i=1; i<=64; ++i) {
+        if (shift(base,3,0,8191) || copy_hint!=(offset|((i*8191)<<32))) return 78;
+    }
+    if (shift(base,0,1,32) || (copy_hint>>32)!=524288-32 ||
+        shift(base,0,1,32) || (unsigned)copy_hint!=offset ||
+        (copy_hint>>32!=0xfffffffe && copy_hint>>32!=0xffffffff)) return 79;
     Word hint=copy_hint;
     if (!hint || shift(base,PAGE,0,PAGE) || copy_hint!=hint) return 72;
     base[PAGE]=33;
@@ -402,12 +450,12 @@ static int moves(void) {
 #endif
     for (Word n=0; n<=321; ++n) {
         for (Word gap=0; gap<33; ++gap) {
-            Word pad=(gap+n)%16;
+            Word pad=(gap+n)%32;
             if (shift(base,pad,pad+gap,n) || shift(base,pad+gap,pad,n) ||
                 shift(end-n-gap,gap,0,n) || shift(end-n-gap,0,gap,n)) return 69;
         }
     }
-    const Word sizes[]={511,512,513,767,768,769,895,896,897,1023,1024,1025,1151,1152,1153,4095,4096,4097,PAGE-1,PAGE,PAGE+1,PAGE+4096,PAGE+4097};
+    const Word sizes[]={511,512,513,767,768,769,895,896,897,1023,1024,1025,1151,1152,1153,4095,4096,4097,8191,8192,8193,PAGE-1,PAGE,PAGE+1,PAGE+4096,PAGE+4097};
     for (Word i=0; i<sizeof sizes/sizeof *sizes; ++i) {
         Word n=sizes[i];
         // Vary the distance through adjacency and a one-byte overlap.
@@ -477,7 +525,9 @@ int check(void) {
             if (result) return result;
         }
     }
-    int result = decimals(x,1);
+    int result = wide_sums();
+    if (result) return result;
+    result = decimals(x,1);
     if (result) return result;
     result = searches(x,1);
     if (result) return result;

@@ -182,8 +182,58 @@ static int spans(Byte *t, Word mask) {
     return 0;
 }
 
+// Two or three pairs per row, with and without inter-row padding.
+// Pin the last pair to the edge of each mapping.
+static int prefix(Byte *t, Word pairs, Word pad) {
+    const Word rows=37, count=rows*pairs, bytes=count*10;
+    Word stride=pairs*8+pad, size=rows*stride-pad;
+    Byte *s=source+2*PAGE-size, *d=target+2*PAGE-bytes;
+    Word a[]={2*pairs,stride,rows,0,size,(Word)s,0,bytes,(Word)d};
+    for (Byte *p=t; p<mem+PAGE; ++p) *p=0;
+    if (reset32(t,8,8) || put32(t,8,1,0) || put32(t,8,7,0xffffffff)) return 54;
+    for (Word i=0; i<count; ++i)
+        little(s+i/pairs*stride+i%pairs*8,(i/7%2 ? 17 : 0)|(9UL<<32));
+    for (Word j=0; j<bytes; ++j) d[j]=0;
+#ifdef __x86_64__
+    // Skipping the whole prefix must cause no store, even on zero keys.
+    if (protect(target+PAGE,PAGE,1)) return 55;
+    if (get32s(t,a)!=(long)bytes || protect(target+PAGE,PAGE,3)) return 56;
+#endif
+    for (Word i=0; i<count; ++i) {
+        for (Word j=0; j<10; ++j) {
+            Word spot=10*i+j;
+            d[spot]=0x80;
+            if (get32s(t,a)!=(long)bytes || d[spot]!=0) return 57;
+        }
+        Byte *at=s+i/pairs*stride+i%pairs*8;
+        for (Word lane=0; lane<2; ++lane) {
+            // Either hit ends the skipped prefix. A zero value is still a hit.
+            little(at,lane ? (7UL<<32) : 1|(9UL<<32));
+            if (get32s(t,a)!=(long)bytes) return 58;
+            Word tag=i*10+lane*5;
+            for (Word j=0; j<bytes; ++j) {
+                Byte want=j==tag ? 1 : lane && j>tag && j<tag+5 ? 255 : 0;
+                if (d[j]!=want) return 59;
+                d[j]=0;
+            }
+        }
+        little(at,(i/7%2 ? 17 : 0)|(9UL<<32));
+    }
+    // The same zero key now has a tag and a zero payload.
+    if (put32(t,8,0,0) || get32s(t,a)!=(long)bytes) return 60;
+    for (Word j=0; j<bytes; ++j)
+        if (d[j]!=(j%10==0 && j/70%2==0)) return 61;
+    return 0;
+}
+
 static int queries(void) {
     if (protect(target,PAGE,0) || protect(target+2*PAGE,PAGE,0)) return 47;
+    for (Word pairs=2; pairs<=3; ++pairs) {
+        for (Word pad=0; pad<=3; ++pad) {
+            int status=prefix(mem+PAGE-16-8*8,pairs,pad);
+            if (status) return status;
+        }
+    }
     for (Word n=1; n<=128; n*=2) {
         Byte *t=mem+PAGE-16-8*n;
         for (Byte *p=t; p<mem+PAGE; ++p) *p=0;
@@ -203,6 +253,11 @@ static int queries(void) {
             little(s+(i-1)*8,((i+1)<<32)|(i*n-1));
         }
         if (put32s(t,n,s,n*8,0,n,8) || put32s(t,n,s,8,0,1,8)) return 52;
+        // Confirm all replacements including the wrap. A zero key
+        // cannot be inferred from the low half of an empty slot.
+        if (count32(t,n)!=(long)n) return 62;
+        for (Word i=1; i<=n; ++i)
+            if (get32(t,n,i*n-1)!=(long)(i+1)) return 63;
         little(s,0);
         if (put32s(t,n,s,8,0,1,8)!=(n==1 ? 0 : -28)) return 53;
         if ((status=spans(t,n-1))) return status;

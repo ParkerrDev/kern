@@ -63,4 +63,19 @@ theorem maskRemainder (hi lo d : Nat) (small : hi < d) (low : lo ≤ d)
   · exact Nat.mod_eq_of_lt (by omega)
   · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
 
+/- Both MOV and the shorter AND sign-extend the same 32-bit literal. -/
+theorem signedMask (x : BitVec 64) (n : Int) (lo : -(2^31) ≤ n) (hi : n < 2^31) :
+    x &&& BitVec.ofInt 64 (BitVec.ofInt 32 n).toInt = x &&& BitVec.ofInt 64 n := by
+  rw [BitVec.toInt_ofInt_eq_self (by decide) lo hi]
+
+/- The shift runs on the right scratch register. The binary operation
+   still sees the original left value and the shifted right operand. -/
+theorem pairedShift (s : Nat → BitVec 64) (src left right : Nat)
+    (shift : BitVec 64 → BitVec 64) (op : BitVec 64 → BitVec 64 → BitVec 64)
+    (distinct : left ≠ right) :
+    let read := put s right (s src)
+    let shifted := put read right (shift (read right))
+    op (shifted left) (shifted right) = op (s left) (shift (s src)) := by
+  simp [put,distinct]
+
 end Optimized

@@ -1,18 +1,23 @@
 task {
-  buf data[1048577];
+  buf data[333337];
   buf option[1];
 
   proc sieve(n) {
-    let size=(n+1)/2;
-    var p=3;
+    let size=(n+1)/6+(n+5)/6;
+    var p=5;
+    var gap=2;
     while p*p<=n {
-      if data[p/2]==0 {
-        var j=p*p/2;
-        while j<size { data[j]=1; j=j+p; }
+      if data[p/3]==0 {
+        let step=2*p;
+        var j=p*p/3;
+        while j<size { data[j]=1; j=j+step; }
+        j=p*(p+gap)/3;
+        while j<size { data[j]=1; j=j+step; }
       }
-      p=p+2;
+      p=p+gap;
+      gap=6-gap;
     }
-    return 1+countbyte(data,1,size-1,0);
+    return 2+countbyte(data,1,size-1,0);
   }
 
   proc solve(mode,seed) {
@@ -44,13 +49,20 @@ task {
     }
     if mode==3 { return sieve(1000000+seed); }
     data[0]=seed;
-    var used=1;
-    while used<len(data) {
-      let n=read(0,data,used,len(data)-used);
-      if n==0 { return -1; }
-      used=used+n;
+    var total=0;
+    var left=1048576;
+    while left>0 {
+      var used=0;
+      while used<32768 {
+        let n=read(0,data,used+1,32768-used);
+        if n<=0 { return -1; }
+        used=used+n;
+      }
+      total=total+sadbytes(data,0,data,1,used);
+      data[0]=data[used];
+      left=left-used;
     }
-    return sadbytes(data,0,data,1,used-1);
+    return total;
   }
   proc main() {
     if arg(1,option)!=1 { return 1; }

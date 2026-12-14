@@ -79,8 +79,8 @@ with tempfile.TemporaryDirectory(dir=PROJECT/"build") as tmp:
     })
     replay_model(Path(tmp), "Slices", {
         "propext": "mask_ok skip_equal first_mismatch skip_blocks fold_residue",
-        "propext, Quot.sound": "within arm_lane all_lanes append_checked ordered push_total modular_correct zero_seed",
-        "propext, Classical.choice, Quot.sound": "range_guard word_width x86_lane signed_correct",
+        "propext, Quot.sound": "within arm_lane all_lanes append_checked ordered push_total modular_correct zero_seed highBits",
+        "propext, Classical.choice, Quot.sound": "range_guard word_width x86_lane signed_correct biased smallBlock",
     })
     replay_model(Path(tmp), "Probing", {
         "propext": "cycle_all covers_write",
@@ -106,7 +106,8 @@ with tempfile.TemporaryDirectory(dir=PROJECT/"build") as tmp:
     })
     replay_model(Path(tmp), "DirectMap", {
         "propext, Quot.sound": "cleared negative skip",
-        "propext, Classical.choice, Quot.sound": "header preserve sequence one_slot correct unpack mask fields",
+        "propext, Classical.choice, Quot.sound": (
+            "header preserve sequence one_slot correct unpack mask fields presence untouchedPair threshold replacement"),
     })
     replay_model(Path(tmp), "Decimal", {
         "propext": "append pad",
@@ -123,6 +124,7 @@ with tempfile.TemporaryDirectory(dir=PROJECT/"build") as tmp:
             "has_separator reads mask_window digit_order ascii_order groups refines first_error success"),
     })
     replay_model(Path(tmp), "ByteScan", {
+        "": "pending",
         "propext": "absent filter",
         "propext, Quot.sound": "combined nibbles before_xgetbv maximum publish",
         "propext, Classical.choice, Quot.sound": (
@@ -132,7 +134,7 @@ with tempfile.TemporaryDirectory(dir=PROJECT/"build") as tmp:
     })
     replay_model(Path(tmp), "ByteCopy", {
         "propext, Classical.choice, Quot.sound":
-            "forward backward increasing decreasing early pages page_step alignment window window_step",
+            "forward backward increasing decreasing early pages page_step alignment window window_step ends middle alignedGroups",
     })
     replay_model(Path(tmp), "ByteOrder", {
         "propext": "self earlier",

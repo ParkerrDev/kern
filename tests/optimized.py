@@ -46,6 +46,28 @@ def immediates(work, arch):
         compare(work, arch, src, None)
 
 
+def masked_shift(work, arch):
+    if arch != "x86_64":
+        return
+    for mask in (-2147483649, -2147483648, -1, 1, 2147483647, 2147483648):
+        for shift in ("shr", "ushr"):
+            for n in (0, 31, 63, 64):
+                x = -50
+                src = (f"task {{proc f(x){{var a=x; while true{{return bit(a,{mask})+{shift}(a,{n});}}"
+                       f"return 0;}} proc main(){{number(1,f({x}));return 0;}}}}")
+                right = (x if shift == "shr" or n == 0 else x % 2**64) >> n
+                answer = (x & mask) + right
+                valid = n < 64 and LOW <= answer <= HIGH
+                plain, opt = compare(work, arch, src, str(answer).encode() if valid else None)
+                if mask == 2147483647 and n == 31:
+                    code = "f9" if shift == "shr" else "e9"
+                    pattern = bytes.fromhex("48 25 ff ff ff 7f 4c 89 c1 48 c1 " + code + " 1f 48 01 c8 0f 80")
+                    require(pattern in opt and pattern not in plain, shift)
+    src = (f"task {{proc f(x){{var a=x; while true{{return bit(a,1)+shr(a,0);}}"
+           f"return 0;}} proc main(){{number(1,f({HIGH}));return 0;}}}}")
+    compare(work, arch, src, None)
+
+
 def indices(work, arch):
     for base, byte, i in ((LOW,255,0), (HIGH,1,0), (HIGH,255,0), (-256,255,0),
                           (-255,255,0), (-254,255,0), (0,2,0), (1,0,0), (0,1,1)):
@@ -226,11 +248,11 @@ if __name__ == "__main__":
         work = Path(temp)
         replay_model(work, "Optimized", {
             "propext, Classical.choice, Quot.sound":"indexGuard",
-            "propext, Quot.sound":"immediate branch19 branch14 independent maskRemainder",
-            "propext":"double", "":"invert",
+            "propext, Quot.sound":"immediate branch19 branch14 independent maskRemainder signedMask",
+            "propext":"double pairedShift", "":"invert",
         })
         options(work)
         for arch, _ in TARGETS:
-            for test in (adapters, remainders, byte_stores, immediates, indices, encodings, registers, far):
+            for test in (adapters, remainders, byte_stores, immediates, masked_shift, indices, encodings, registers, far):
                 test(work, arch)
                 print(arch, test.__name__, "passed")

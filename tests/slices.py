@@ -209,10 +209,11 @@ def scan_profiles(work):
                   for block in text.split("in: ")]
         for op,encoding,expected in (("cpuid","0fa2",True),("xgetbv","0f01d0",xcr),
                                      ("vpmovmskb","c5fdd7d5",wide),
-                                     ("vpand","c5fddbe1",wide),("vzeroupper","c5f877",wide)):
+                                     ("vpand","c5fddbe1",wide),
+                                     ("vmovdqa","c4c17d7f00",xcr),("vzeroupper","c5f877",xcr)):
             present = op in text or any(bytes.fromhex(encoding) in bytes.fromhex(b) for b in blocks)
             require(present==expected,(cpu,op,expected))
-    print("x86_64 baseline, AVX without AVX2 and AVX2 search and comparison paths passed",flush=True)
+    print("x86_64 baseline, AVX without AVX2 and AVX2 scan, comparison and copy paths passed",flush=True)
 
 
 def compile_task(work,arch,code,opt,error=None):

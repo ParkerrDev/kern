@@ -61,10 +61,12 @@ class Tasks(unittest.TestCase):
                 for mode, value in enumerate(expected):
                     result = run([*prefix, self.program, str(mode), str(seed)])
                     self.assertEqual(result.stdout, f"{value}\n".encode())
-                for stream in (data, data[:-1]):
+                # Each block is constant with one difference at its boundary.
+                blocks = b"".join(bytes([i])*32768 for i in range(32))
+                for stream in (data, blocks, data[:-1], blocks[:32768]):
                     result = subprocess.run([*prefix, self.program, "4", "7"], input=stream,
                                             timeout=10, capture_output=True, check=True)
-                    total = sum(abs(a-b) for a,b in pairwise(b"\x07"+stream)) if stream==data else -1
+                    total = sum(abs(a-b) for a,b in pairwise(b"\x07"+stream)) if len(stream)==len(data) else -1
                     self.assertEqual(result.stdout, f"{total}\n".encode())
 
     def test_rejected(self):

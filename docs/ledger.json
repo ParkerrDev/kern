@@ -27652,7 +27652,7 @@
     "verification": {
       "label": "Verification scope",
       "path": "docs/verification.md",
-      "sha256": "115866af6265e2cb09276d4ceea660c1141474c2a727f0b4c70418ec427eb259"
+      "sha256": "059e761824b422b9b55683dbd06d6e8c840054ea6c3d66fc25b0d7c2cbb12309"
     },
     "fixture": {
       "label": "CLI fixture generation",
@@ -27777,7 +27777,7 @@
     "directModel": {
       "label": "Displacement and direct lookup",
       "path": "proofs/DirectMap.lean",
-      "sha256": "02b63abf6148277ea256d3754b4da85bd937472e4b2d9207e6fbcb11ffd07d6a"
+      "sha256": "9d10f0f9fa9aad2a3618846be39cbe86d3d47699d620fd05351409f5780cbf98"
     },
     "directTests": {
       "label": "Map transitions, shifts and masks",
@@ -28822,7 +28822,7 @@
     "seekModel": {
       "label": "First matching byte and feature checks",
       "path": "proofs/ByteScan.lean",
-      "sha256": "59a008fd3a741ddab23513e131d85ecf22b84e7f10363b43e9fd644171db3ccf"
+      "sha256": "5f6960b6350638b32243189934886298eedc5abf67a60fbe56fbba69ddf30863"
     },
     "seekBatch": {
       "label": "Repeated byte search study",
@@ -29047,7 +29047,7 @@
     "mapGuard": {
       "label": "Protected map storage",
       "path": "tests/maps.c",
-      "sha256": "aa4c27e916e04e0fdbd0f6da3fad81df2d337a8fba235b3eaa6c848461e94481"
+      "sha256": "aa1eb466638658d2dc0ef8199f692d71bab91c6585fa90d2e882183200b7513d"
     },
     "mapExample": {
       "label": "Count 32-bit words",
@@ -29112,17 +29112,17 @@
     "sliceModel": {
       "label": "Vector comparisons and word reductions",
       "path": "proofs/Slices.lean",
-      "sha256": "650fb90588cd721c8438a49daca0faf905217bcb77ed0bf7894c4277a8ffa77d"
+      "sha256": "e85d19af094fd4bee2238857011e486747b50fee31371cb6cb60d39754a793f4"
     },
     "sliceGuard": {
       "label": "Protected slice checks",
       "path": "tests/slices.c",
-      "sha256": "7d0d91c8f920e13c16293457adae209600a5518deddf5a1332274840bb82994d"
+      "sha256": "ed912c190740d0a70b3db5887650c0e09801943cdaf6085ea748a75cd896e789"
     },
     "sliceTests": {
       "label": "Assembly and language checks",
       "path": "tests/slices.py",
-      "sha256": "a7420d12d1ba4a5fe142fe756f53cca3af29422683453124630887095fd0e7cc"
+      "sha256": "06e86691a12b93720de201df13e433a7c114648fe83a38e02d9605cb26c07d73"
     },
     "sliceLaws": {
       "label": "Six signed range claims",
@@ -29142,7 +29142,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "bc26ef76317798a63f4ed841ef53a6a03eee420c225b31cd39a542541f5c32ae"
+      "sha256": "fa16d0623b7727de3cbbe40dc2672fa19bb7fdc70f644855bc70e02474821f4b"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -29187,7 +29187,7 @@
     "microTests": {
       "label": "CPU differential tests",
       "path": "tests/micro_candidate.py",
-      "sha256": "21cec54f0bf7ac014403ab9c6ec0a49ac9880d4d053d25d9c68c0491455765d5"
+      "sha256": "b20bd053e2452def671bdd2426464ef93b3619c3474f0e0237a760c9d07d6c9c"
     },
     "microBench": {
       "label": "192 paired intervals",
@@ -29842,7 +29842,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "bc26ef76317798a63f4ed841ef53a6a03eee420c225b31cd39a542541f5c32ae"
+      "sha256": "fa16d0623b7727de3cbbe40dc2672fa19bb7fdc70f644855bc70e02474821f4b"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",
@@ -30037,12 +30037,12 @@
     "profileModel": {
       "label": "Optimization rules",
       "path": "proofs/Optimized.lean",
-      "sha256": "f5c36ddddbf3b21c67ef8f55de58b9594933c3e378603c179e50b7da4adcc7a9"
+      "sha256": "2d05f72ff2c81631d8dcf49e986d19125b8d607dfb497cbd0b71614d04f36835"
     },
     "profileTests": {
       "label": "Profile differential checks",
       "path": "tests/optimized.py",
-      "sha256": "70472f2daa3c3ceb49a9fdea85985c8831e8103f32c26b79551f0326b599b8fe"
+      "sha256": "4f6235362f86abaf6458bbfcc0392d0c7c43eefe4e213e3a885a7baa0ff92833"
     },
     "profileBackend": {
       "label": "Optimized task backend",

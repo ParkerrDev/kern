@@ -163,4 +163,40 @@ theorem zero_seed (xs : List Word) :
   rw [modular_correct, fold_residue, show (total ⟨0,0,0,0,0,0,0,0⟩).toNat = 0 by decide,
     Nat.zero_add]
 
+
+/- Biasing a signed word puts this interval at the bottom of the unsigned
+   range. A single nonzero high bit disqualifies the whole block. -/
+theorem biased (x : Word) :
+    (x + 4294967296).toNat < 2^33 ↔
+    -(2^32) ≤ x.toInt ∧ x.toInt < 2^32 := by
+  rw [BitVec.toNat_add, BitVec.toInt_eq_toNat_cond]
+  have h := x.isLt
+  rw [show (4294967296 : Word).toNat = 4294967296 by decide]
+  split <;> omega
+
+theorem highBits (x y : Word) :
+    (x ||| y) >>> 33 = 0 ↔ x >>> 33 = 0 ∧ y >>> 33 = 0 := by
+  rw [BitVec.ushiftRight_or_distrib]
+  exact BitVec.or_eq_zero_iff
+
+theorem smallBlock (acc : Word) (words : List Word) (used : Nat)
+    (lo : -(used : Int)*2^32 ≤ acc.toInt) (hi : acc.toInt ≤ (used : Int)*2^32)
+    (bound : used + words.length ≤ 2^26)
+    (small : ∀ x ∈ words, (x + 4294967296).toNat < 2^33) :
+    checked acc words = some (words.foldl (· + ·) acc) := by
+  induction words generalizing acc used with
+  | nil => rfl
+  | cons x xs ih =>
+    have hx := (biased x).mp (small x (by simp))
+    simp only [List.length_cons] at bound
+    have safe : ¬ acc.saddOverflow x = true := by
+      simp only [BitVec.saddOverflow, Bool.or_eq_true, decide_eq_true_eq]
+      omega
+    rw [checked, signed_test, ite_eq_right safe, List.foldl_cons]
+    apply ih (acc+x) (used+1)
+    · rw [BitVec.toInt_add_of_not_saddOverflow safe]; omega
+    · rw [BitVec.toInt_add_of_not_saddOverflow safe]; omega
+    · omega
+    · exact fun y hy => small y (List.mem_cons_of_mem _ hy)
+
 end Slices

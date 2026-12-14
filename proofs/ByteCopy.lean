@@ -100,4 +100,38 @@ theorem window (m : Memory) (dst src n prefixLen : Nat)
 theorem window_step (n used : Nat) (h : used < n-16) :
     used+16 < n ∧ n-(used+16) < n-used := by omega
 
+
+/- Both saved windows are taken from the original memory. If they
+   overlap, every byte in their intersection still has a single value. -/
+def saved (original current : Memory) (dst src n front back : Nat) : Memory := fun i =>
+  if dst ≤ i ∧ i < dst+n ∧ (i < dst+front ∨ dst+n ≤ i+back)
+  then original (src+(i-dst)) else current i
+
+theorem ends (m : Memory) (dst src n w : Nat) (cover : n ≤ 2*w) :
+    saved m m dst src n w w = move m dst src n := by
+  funext i
+  simp only [saved,move]
+  repeat' split
+  all_goals first | rfl | omega
+
+theorem middle (m : Memory) (dst src n front back first count : Nat)
+    (start : first ≤ front) (stop : first + count ≤ n)
+    (cover : n ≤ first + count + back) :
+    saved m (move m (dst+first) (src+first) count) dst src n front back =
+      move m dst src n := by
+  funext i
+  simp only [saved,move]
+  repeat' split
+  all_goals first | rfl | omega | congr 1 <;> omega
+
+/- Measure from the end used to begin the loop, in either direction.
+   Even the last rounded group stays inside the validated span. -/
+theorem alignedGroups (n peel : Nat) (large : 256 < n) (gap : peel < 32) :
+    let remaining := n - 128 - peel
+    let groups := (remaining + 127) / 128
+    0 < groups ∧ peel + groups*128 ≤ n ∧
+    n ≤ peel + groups*128 + 128 ∧ (groups-1)*128 < remaining := by
+  dsimp only
+  omega
+
 end ByteCopy

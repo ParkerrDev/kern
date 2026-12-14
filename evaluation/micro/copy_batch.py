@@ -39,10 +39,16 @@ def schedule(seed):
             yield block, n, kind, by_case[n, kind][block]
 
 
-def plan(seed):
+# f33782d, the last checked-copy implementation before AVX dispatch.
+CONTROL_IMAGE = "1e4efcda10944e43b9a092085e6b2ccd03202073530ebd2661bb6e9dcd81201c"
+CONTROL_CODE = "4751338097269db36c0714e8fee35697eba842400f2de447c1b909409e0a89fa"
+
+
+def plan(seed, control="edges"):
+    require(control in ("edges","f33782d"), "unknown copy control")
     sources = ("copy_batch.py", "copy_batch.c", "history/edges-images.json",
                "images.py", "../stats/timings.py", "../../native/task/runtime.s")
-    return dict(seed=seed, warmups=WARMUPS, blocks=BLOCKS, sizes=list(SIZES), kinds=list(KINDS),
+    return dict(seed=seed, control=control, warmups=WARMUPS, blocks=BLOCKS, sizes=list(SIZES), kinds=list(KINDS),
                 programs=list(PROGRAMS), flags=list(FLAGS),
                 sources={s: digest((ROOT/s).read_bytes()) for s in sources})
 
@@ -59,24 +65,40 @@ def extract(work, source, name, image):
     return code
 
 
-def build(folder):
+def archived(folder):
     pins = json.loads((ROOT/"history/edges-images.json").read_bytes())
     old = folder/"previous"
     compiler = folder/"kern-cross"
     prior_compiler.build(compiler, cross=True, edges=True)
-    assembly = [".intel_syntax noprefix", ".text"]
     with tempfile.TemporaryDirectory() as tmp:
         prior_compiler.restore(Path(tmp), edges=True)
         previous = images.build(old, "process", "Kern", compiler=compiler).read_bytes()
         require(digest(previous)==pins["images"]["process"]["Kern"]["sha256"], "wrong control")
-        previous_code = extract(folder, Path(tmp), "previous_copy", previous)
+        return extract(folder, Path(tmp), "previous_copy", previous)
+
+
+def retained(folder, prior):
+    image = (prior/"process/Kern/program").read_bytes()
+    code = (prior/"current_copy.bin").read_bytes()
+    require(digest(image)==CONTROL_IMAGE and digest(code)==CONTROL_CODE and image.count(code)==1,
+            "wrong retained control")
+    path = folder/"previous/process/Kern/program"
+    path.parent.mkdir(parents=True)
+    path.write_bytes(image)
+    (folder/"previous_copy.bin").write_bytes(code)
+    return code
+
+
+def build(folder, prior=None):
+    previous_code = archived(folder) if prior is None else retained(folder, prior)
+    assembly = [".intel_syntax noprefix", ".text"]
     current = images.build(folder, "process", "Kern").read_bytes()
     current_code = extract(folder, PROJECT, "current_copy", current)
     require(previous_code!=current_code, "identical helpers")
     for name in ("current_copy", "previous_copy"):
         assembly += [".p2align 6", ".global "+name, name+":", "mov r10,[rsp+8]",
-                     "lea r11,[rip+hint]", f'.incbin "{name}.bin"']
-    assembly += [".bss", ".balign 8", "hint: .quad 0"]
+                     f"lea r11,[rip+{name}_hint]", f'.incbin "{name}.bin"']
+    assembly += [".bss", ".balign 8", "current_copy_hint: .quad 0", "previous_copy_hint: .quad 0"]
     (folder/"helpers.s").write_text("\n".join(assembly)+"\n")
     # Give the object a stable name in the executable's local symbol table.
     subprocess.run(["as", "--64", "helpers.s", "-o", "helpers.o"], cwd=folder, check=True, timeout=15)
@@ -90,11 +112,12 @@ def identity(folder):
     return {name: digest((folder/name).read_bytes()) for name in names}
 
 
-def collect(folder, cpu, seed):
+def collect(folder, cpu, seed, prior=None):
     require(cpu in os.sched_getaffinity(0), "CPU outside affinity")
     folder.mkdir(parents=True)
-    spec = plan(seed)
-    build(folder)
+    control = "edges" if prior is None else "f33782d"
+    spec = plan(seed, control)
+    build(folder, prior)
     builds = identity(folder)
     data = "".join(f"{b} {n} {k} {i}\n" for b, n, k, order in schedule(seed) for i in order)
     tools = {t: digest(Path(shutil.which(t)).read_bytes()) for t in ("clang", "as", "ld", "objcopy")}
@@ -104,7 +127,7 @@ def collect(folder, cpu, seed):
         with capture.trial("copy", "batch", 0):
             run = subprocess.run([folder/"batch"], input=data.encode(), capture_output=True,
                                  check=True, timeout=180)
-        require(not run.stderr and builds==identity(folder) and spec==plan(seed), "changed batch")
+        require(not run.stderr and builds==identity(folder) and spec==plan(seed, control), "changed batch")
         (folder/"samples.txt").write_bytes(run.stdout)
         capture.metadata["samples"] = digest(run.stdout)
 
@@ -140,7 +163,11 @@ def summarize(folder):
     require(record["window"]["completed"] and host["machine"]=="x86_64" and host["os"]=="Linux"
             and len(host["affinity"])==1 and host["affinity"]==record["observer"]["target_cpus"],
             "wrong platform or incomplete capture")
-    require(meta["plan"]==plan(seed) and meta["images"]==identity(folder)
+    control = meta["plan"]["control"]
+    if control=="f33782d":
+        require(meta["images"]["previous/process/Kern/program"]==CONTROL_IMAGE
+                and meta["images"]["previous_copy.bin"]==CONTROL_CODE, "changed control")
+    require(meta["plan"]==plan(seed, control) and meta["images"]==identity(folder)
             and meta["samples"]==digest(raw), "changed inputs or results")
     expected = [f"{n}/{k}/{p}" for n in SIZES for k in KINDS for p in PROGRAMS[1:]]
     return dict(**MARKERS, host_sha256=digest((folder/"host.json").read_bytes()),
@@ -154,12 +181,15 @@ def main():
     action.add_argument("--out", type=Path)
     action.add_argument("--replay", type=Path)
     parser.add_argument("--cpu", type=int)
+    parser.add_argument("--previous", type=Path, help="retained f33782d copy batch directory")
     parser.add_argument("--seed", type=int, default=20261214)
     args = parser.parse_args()
     if args.out:
         if args.cpu is None:
             parser.error("collection requires --cpu")
-        collect(args.out, args.cpu, args.seed)
+        collect(args.out, args.cpu, args.seed, args.previous)
+    elif args.previous:
+        parser.error("--previous is only used for collection")
     folder = args.out or args.replay
     report = summarize(folder)
     path = folder/"intervals.json"

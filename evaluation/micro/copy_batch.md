@@ -4,7 +4,7 @@ The [runner](copy_batch.py) extracts the x86-64 `copybytes` helper from
 the current compiler and the archived `edges` compiler. It requires each
 sequence to occur exactly once in its own compiled CPU program. The
 previous program must match the archived executable hash. Both use the
-same adapter for the count and private word. The third implementation
+same adapter with separate private words. The third implementation
 checks both ranges before calling the system `memmove`. This experiment
 measures a helper on warm memory. The [CPU experiment](candidate.md)
 separately measures complete requests, including fresh destinations.
@@ -24,6 +24,14 @@ python3 -B -m evaluation.micro.copy_batch --out build/copies --cpu 10 --seed 652
 python3 -B -m evaluation.micro.copy_batch --replay build/copies
 python3 -B -m evaluation.micro.copy_intervals build/copies
 ```
+
+To compare directly with the SSE2 helper in `f33782d`, run the original
+collection there first. Add `--previous PATH` when collecting with the
+new compiler, where PATH is the earlier batch directory. The runner
+checks both the retained CPU image and the embedded helper against
+their pinned hashes, then copies both into the new result. Replay
+requires only the new directory. The warm batches amortize dispatch
+across calls and do not measure short-lived tasks separately.
 
 Repeat the last command to verify the saved `simultaneous.json`. The
 [first analysis](../stats/timings.py) writes raw paired estimates and
@@ -56,7 +64,7 @@ all the shifts. It also checks the surrounding bytes and disjoint source.
 Any error stops the run. The [protected-page tests](../../tests/slices.c)
 exercise more alignments, gaps, capacities and invalid requests.
 
-## Local measurements on December 14, 2026
+## SSE2 in f33782d on December 14, 2026
 
 On a shared Intel Core i9-14900HX, Linux CPU 10, AC power and the
 performance profile, all four runs used the same emitted helper bytes.
@@ -87,6 +95,6 @@ At 64 KiB, a shift in either direction took about 6% of earlier Kern
 time. Against checked libc, both shifts remained open at this size.
 The 19 regressions against earlier Kern were disjoint copies from
 768 through 4,501 bytes. Paired ratios in these cells ranged from
-1.021 to 1.115 after rounding outward. The current helper occupies
+1.021 to 1.115 after rounding outward. That SSE2 helper occupies
 459 bytes and the archived one occupies 78 bytes. These are public
 development observations with no acceptance score.

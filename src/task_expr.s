@@ -137,6 +137,14 @@ t_prec:
     je .Lte_immediate
     cmp eax,0x858b4850              # push rax; mov rax,[rbp+disp32]
     je .Lte_frame
+    # Also accept a promoted read followed by a literal SHR or SAR.
+    # The complete saved-right sequence is exactly eight bytes here.
+    cmp qword ptr [t_opt],0
+    je .Lte_swap
+    mov edx,[r15+4]
+    and edx,0xc0efffff
+    cmp edx,0xe8c148
+    je .Lte_register
     jmp .Lte_swap
 .ifndef MIRROR_FRAME
 .Lte_indexed:
@@ -276,7 +284,16 @@ t_prec:
     jmp .Lte_swap
 2:  mov [r15],eax
     dec qword ptr [code_end]
-    cmp r14d,6
+    lea rdx,[r15+7]
+    cmp rdx,[code_end]
+    jne 4f
+    # Target RCX in both the validated read and the shift.
+    mov edx,[r15+4]
+    or edx,0x10000
+    mov [r15+3],edx
+    or byte ptr [r15+2],1
+    jmp .Lte_paired
+4:  cmp r14d,6
     jne 5f
     # Read the complete right atom into RCX without spilling RAX.
     or byte ptr [r15+2],1

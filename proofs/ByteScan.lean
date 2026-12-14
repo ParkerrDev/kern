@@ -215,16 +215,23 @@ theorem final_group (xs : List Byte) (n : Byte) (cursor : Nat)
 theorem private_byte (size index : Nat) (fits : size < 2^29) (user : index < size) :
     index ≠ size ∧ size + 1 ≤ 2^29 := by omega
 
-/- A byte load sees either the initial zero or a complete published
+/- A byte load sees the initial zero, a pending request or a complete
    feature decision. These rules assume stable OS and core capabilities. -/
-def validCache (wide : Prop) (b : Byte) := b = 0 ∨ b = 1 ∨ (b = 2 ∧ wide)
+def validCache (wide : Prop) (b : Byte) := b = 0 ∨ b = 3 ∨ b = 1 ∨ (b = 2 ∧ wide)
 
 theorem publish (wide : Prop) [Decidable wide] (b : Byte) (ok : validCache wide b) :
-    validCache wide (if b = 0 then (if wide then 2 else 1) else b) := by
-  by_cases cold : b = 0
-  · by_cases h : wide <;> simp [validCache,cold,h]
+    validCache wide (if b = 0 ∨ b = 3 then (if wide then 2 else 1) else b) := by
+  by_cases cold : b = 0 ∨ b = 3
+  · rw [ite_eq_left cold]
+    by_cases h : wide <;> simp [validCache,h]
   · rw [ite_eq_right cold]
     exact ok
+
+theorem pending (wide : Prop) (b : Byte) (ok : validCache wide b) :
+    validCache wide (if b = 0 then 3 else b) := by
+  split
+  · exact Or.inr (Or.inl rfl)
+  · exact ok
 
 theorem dispatch (leaf : Nat) (f state ext : Register) (b : Byte)
     (ok : validCache (useWide leaf f state ext) b) (avx : b = 2) :

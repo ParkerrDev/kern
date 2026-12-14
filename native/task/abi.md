@@ -107,7 +107,7 @@ to low. Otherwise copy forward.
 Each block loads all its source bytes before its first store. AArch64
 copies groups of 16 bytes and a scalar tail in either direction. For
 lengths from 128 through 767 bytes and for longer overlapping copies,
-x86-64 uses 128-byte SSE2 groups. For long overlaps it first aligns the
+the baseline x86-64 path uses 128-byte SSE2 groups. For long overlaps it first aligns the
 destination by copying up to 15 bytes at the starting end. The backward
 tail uses 16-byte groups and individual bytes. For a forward tail of at
 least 16 bytes, save its last 16 bytes before copying earlier groups,
@@ -118,10 +118,26 @@ disjoint copies use `rep movsb` with the direction flag clear.
 On x86-64, `r11` points to the first private word of task storage or is
 zero for streams and builds with workers. For disjoint ranges of at least
 64 KiB, a nonzero pointer allows the helper to remember the destination
-offset relative to that word. On a change, it writes the final byte of
+offset in the low 32 bits relative to that word. On a change, it writes the final byte of
 the copy and repeats 4,096 bytes earlier while inside the range. This can
 resolve page faults before the full copy. A repeated offset skips the
 early stores. The full copy always runs regardless of the hint.
+
+The high 32 bits count bytes in copies of 32 through 8,191 bytes between different
+addresses, excluding overlapping ranges of 128 through 767 bytes.
+Those overlaps go straight to the SSE2 loop. At a cumulative 512 KiB
+the helper checks CPUID leaf 1
+for AVX and OSXSAVE, then checks XCR0 for both XMM and YMM state.
+The high half then stays at -2 for the baseline path or -1 for AVX. A null pointer
+always takes the baseline. No feature check runs for a stream or pool.
+
+The AVX path uses volatile ymm0 through ymm8 and clears the upper halves
+before returning. Through 256 bytes it saves one, two or four vectors
+from each end before writing either end. For longer copies it saves the
+first 32 bytes and the last 128 bytes, then copies aligned groups of
+128 bytes forward. A higher overlapping destination reverses the order
+and swaps the two saved widths. Each saved group comes from the original
+input even if it overlaps an interior group.
 
 ## Worker packets
 
@@ -182,9 +198,14 @@ Get returns the zero-extended value or -2 for a miss. Get and put reject out-of-
 
 On x86-64, `put32s` can write zero to the starting slots of a short prefix before inserting into an empty map. This can avoid a second page fault when a read of zero-filled anonymous storage precedes a write. The helper checks the complete input range first. The prefix spans `capacity/256` rows, rounded down, for batches of at least 4,096 rows and at least one eighth of the active capacity. The slots are already zero, each belongs to a key the batch will probe and the map cannot fill before the prefix ends. The ordinary insertion loop still processes every row in order.
 
+On a displaced map, the next row may replace the slot following the last
+write, wrapping at capacity. A matching nonzero key proves the slot is live
+and unique. That shortcut changes only the value. Zero keys and mismatches
+always resume the ordinary search from home.
+
 `get32s` takes the map base and a pointer in rsi or x1 to nine eight-byte words on the task stack. Starting at the pointer, these hold keys per row, source stride, row count, source offset, source capacity, source base, destination offset, destination capacity and destination base. The caller drops 72 bytes after the call. A valid nonempty span satisfies `(rows - 1) * stride + width * 4 <= source capacity - start`, with a checked product. Combined with `stride >= width * 4`, this bounds the total key count by the source capacity divided by four. The 512 MiB storage limit keeps the five-byte output calculation in range. The helper checks the destination before use and returns its end offset or -22.
 
-On x86-64 the direct path compares slots at home and uses the zero tag to prevent false hits. Adjacent identical pairs can reuse the preceding ten bytes because both keys match and neither input can alias the output. On a collision, `put32s` and `get32s` use SSE2 to search up to four slots at once. Each group fits before the table end and within the remaining probe cycle. The first equal or zero key returns to a scalar check, including the zero tag. AArch64 uses the bounded scalar search for each query. The [guard tests](../../tests/maps.c) run the exact helper bodies against inaccessible pages. This is test coverage of trusted code.
+On x86-64 the direct path compares slots at home and uses the zero tag to prevent false hits. For paired lookups it can skip a prefix of misses when every destination pair already contains ten zero bytes. It checks all ten bytes even if the input pair repeats. A hit or a nonzero output byte switches to the ordinary writer at that pair. Adjacent identical pairs can reuse the preceding ten bytes because both keys match and neither input can alias the output. On a collision, `put32s` and `get32s` use SSE2 to search up to four slots at once. Each group fits before the table end and within the remaining probe cycle. The first equal or zero key returns to a scalar check, including the zero tag. AArch64 uses the bounded scalar search for each query. The [guard tests](../../tests/maps.c) run the exact helper bodies against inaccessible pages. This is test coverage of trusted code.
 
 ## Checked slice return values
 
@@ -198,7 +219,16 @@ These four helpers are emitted once each on first use. They are separate from th
 
 The compare inputs are two triples (base, capacity, offset) and one shared count. On x86-64, r11 also supplies a pointer to the same private feature byte used by `findbyte`, or zero when the mapping is full. The word sums take one triple and a count. Results occupy rax or x0. The signed 32-bit status in edx or w1 is zero for success, -1 for malformed slices and 1 for signed overflow. A malformed slice always branches to the task error handler. The value register is unspecified on that path. Signed overflow puts -75 in the value register. A handler can expose 75 through `errno()`. Without a handler overflow stops the task. The caller saves the value to its local slot without disturbing status, so a legitimate negative total is unambiguous.
 
-SSE2 uses volatile xmm0 through xmm4, AVX2 uses ymm0 through ymm5, and NEON uses v0 through v7. All vector accesses stay inside the requested slice. Signed addition checks the overflow flag after every word. Modular addition can regroup eight lanes and then add a scalar tail. The [guarded tests](../../tests/slices.py) verify that the instructions under test appear exactly once per image in both profiles.
+SSE2 uses volatile xmm0 through xmm8, AVX2 uses ymm0 through ymm5, and NEON uses v0 through v7. All vector accesses stay inside the requested slice. The scalar signed sum checks overflow after every word. Modular addition can regroup eight lanes and then add a scalar tail. The [guarded tests](../../tests/slices.py) verify that the instructions under test appear exactly once per image in both profiles.
+
+For signed sums from 256 bytes through 512 MiB, x86-64 can sum a block
+with SSE2 while checking every input is at least -2^32 and below 2^32.
+At most 2^26 words fit, so no prefix of accepted blocks can overflow.
+The first block is 64 bytes. Each subsequent block is a multiple of
+64 bytes up to 4,096 bytes. A failed check discards the tentative total
+and resumes scalar addition at the start of that block. The probe can
+read ahead inside the validated slice. A scalar tail handles any remaining
+whole words.
 
 ## UTF-8 prefixes
 
@@ -215,6 +245,13 @@ Both targets return -1, 0 or 1 in unsigned lexicographic order. They validate bo
 On x86-64 a slice shorter than eight bytes uses individual loads. For 8 to 15 bytes, compare the first word and then the last word if needed, reversing byte order before determining the sign. Longer slices check up to four 16-byte SSE2 vectors in order. A tail may overlap previously proven equal bytes. Adding one to an equality mask carries to the first zero bit. If the result wraps to zero the vector was equal, otherwise BSF identifies the first mismatch.
 
 For more than 128 bytes, a matching first vector and a cached AVX2 decision allow an immediate jump to the wide path. Otherwise, continue the SSE2 prefix. Detect CPU and OS support only after 64 matching bytes and only for lengths of at least 256. The [feature decision](#forward-byte-search) can come from an earlier search or comparison. The SSE2 fallback filters groups of 64.
+
+With 256 through 8,191 bytes and no cached decision, a first comparison
+uses SSE2. If storage is available, a locked compare-and-exchange can
+change zero to three, marking a pending probe. This cannot overwrite
+another thread's completed decision. The next qualifying comparison
+or search detects the features. At 8,192 bytes and above a comparison
+can probe immediately.
 
 AVX2 checks the first 128 bytes as four 32-byte vectors. For lengths through 256, the last 128 bytes cover the rest. For 257 through 320, check 64 bytes at offset 128 before the final window. In the final window, check the first vector, the middle pair and the last vector in that order. An AND of equality masks can skip a group only if every lane matched. If it fails, inspect the original masks in address order.
 
@@ -234,7 +271,8 @@ byte beyond all globals. No user buffer can name it. A null pointer means
 the 512 MiB mapping is full and the helper must repeat detection. The
 first 16 bytes and the next three vectors use SSE2. If the slice contains
 at least 256 bytes and this prefix has no match, load the byte. Zero means
-uninitialized, one selects SSE2 and two selects AVX2.
+uninitialized, one selects SSE2 and two selects AVX2. Three means
+a comparison deferred detection. The search treats three like zero.
 
 The helper preserves `rbx` across CPUID. It requires basic leaf 7 and
 AVX with OSXSAVE before XGETBV, then XMM and YMM state in XCR0 and AVX2

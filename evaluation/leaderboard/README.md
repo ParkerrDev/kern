@@ -73,13 +73,26 @@ python3 -m evaluation.observe compare build/candidate.json --peer all > build/ca
 python3 -m evaluation.observe report build/candidate.json.host.json
 ```
 
-The [candidate](candidate.kn) starts Euclid with the larger operand and stores only odd candidates in the sieve. Index `j` represents `2*j+1`. It counts 2 separately and marks odd multiples starting at the square of each prime. For the stream it stores the seed before the first input byte and sums the differences between overlapping slices with [sadbytes](../../native/task/abi.md#absolute-byte-differences). The recurrence still executes all three million steps.
+The [candidate](candidate.kn) starts Euclid with the larger operand and
+performs all three million recurrence steps. For the sieve, count 2 and 3
+separately, then keep only positive integers one away from a multiple of
+six. Slot zero represents 1 and is excluded from the count. Every other
+candidate `q` uses slot `floor(q/3)`. Each prime marks two progressions
+of multiples, starting with its square and its product with the next
+candidate. Adding six to the multiplier advances either slot by twice
+the prime. This requires 333,337 slots at the maximum public limit.
+
+The stream reads 32 KiB at a time, looping on short reads. Slot zero
+holds the seed for the first block and the final byte of the previous
+block thereafter. Each [sadbytes](../../native/task/abi.md#absolute-byte-differences)
+call includes exactly one difference across the block boundary. The
+[same buffer](candidate.kn) serves both jobs in separate processes.
 
 These changes combine a different program with compiler improvements. To isolate the compiler, run the same command without `--candidate` on each revision with a fresh output name. The comparison covers the supplied implementations. Inspect `entries.Kern.source` and the compiler digest in each record.
 
 ### Give C the same optimizations
 
-Add `--controls` to include [tuned C](matched.c) compiled separately by GCC and Clang at `-O3`. Both builds use the same reduction identity with a branch hint, the same Euclid operand order with 32-bit unsigned division, an odd-only sieve and SSE2 absolute byte differences. The public inputs fit these widths. Kern keeps its dynamic guards. The C code uses libc for the command line and I/O. Both programs still pay for process creation, parsing and output.
+Add `--controls` to include [tuned C](matched.c) compiled separately by GCC and Clang at `-O3`. Both builds use the same reduction identity with a branch hint, the same Euclid operand order with 32-bit unsigned division, the same sieve skipping multiples of two and three and the same 32 KiB blocks with SSE2 absolute byte differences. The public inputs fit these widths. Kern keeps its dynamic guards. The C code uses libc for the command line and I/O. Both programs still pay for process creation, parsing and output.
 
 ```sh
 nice -n 15 uv run --no-project --with tiktoken==0.14.0 python evaluation/leaderboard/run.py --candidate --controls --cpu 2 --rounds 63 build/expanded.json

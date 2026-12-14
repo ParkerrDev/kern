@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-static unsigned char data[1048577];
+static unsigned char data[333337];
 
 int main(int argc, char **argv) {
     if (argc != 3)
@@ -36,27 +36,33 @@ int main(int argc, char **argv) {
         }
     }
     if (mode == 3) {
-        unsigned n = 1000000 + seed, size = (n + 1) / 2;
-        for (unsigned p = 3; p * p <= n; p += 2)
-            if (!data[p / 2])
-                for (unsigned j = p * p / 2; j < size; j += p)
+        unsigned n = 1000000 + seed, size = (n + 1) / 6 + (n + 5) / 6;
+        for (unsigned p = 5, gap = 2; p * p <= n; p += gap, gap = 6 - gap)
+            if (!data[p / 3]) {
+                for (unsigned j = p * p / 3; j < size; j += 2 * p)
                     data[j] = 1;
-        sum = 1;
+                for (unsigned j = p * (p + gap) / 3; j < size; j += 2 * p)
+                    data[j] = 1;
+            }
+        sum = 2;
         for (unsigned i = 1; i < size; i++)
             sum += data[i] == 0;
     }
     if (mode == 4) {
         data[0] = seed;
-        if (fread(data + 1, 1, sizeof data - 1, stdin) != sizeof data - 1)
-            return 1;
-        __m128i lanes = _mm_setzero_si128();
-        for (unsigned i = 0; i + 16 < sizeof data; i += 16) {
-            __m128i a = _mm_loadu_si128((const __m128i *)(data + i));
-            __m128i b = _mm_loadu_si128((const __m128i *)(data + i + 1));
-            lanes = _mm_add_epi64(lanes, _mm_sad_epu8(a, b));
+        for (unsigned left = 1048576; left; left -= 32768) {
+            if (fread(data + 1, 1, 32768, stdin) != 32768)
+                return 1;
+            __m128i lanes = _mm_setzero_si128();
+            for (unsigned i = 0; i < 32768; i += 16) {
+                __m128i a = _mm_loadu_si128((const __m128i *)(data + i));
+                __m128i b = _mm_loadu_si128((const __m128i *)(data + i + 1));
+                lanes = _mm_add_epi64(lanes, _mm_sad_epu8(a, b));
+            }
+            sum += (uint64_t)_mm_cvtsi128_si64(lanes) +
+                   (uint64_t)_mm_cvtsi128_si64(_mm_srli_si128(lanes, 8));
+            data[0] = data[32768];
         }
-        sum = (uint64_t)_mm_cvtsi128_si64(lanes) +
-              (uint64_t)_mm_cvtsi128_si64(_mm_srli_si128(lanes, 8));
     }
     return printf("%llu\n", (unsigned long long)sum) < 0;
 }

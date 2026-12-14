@@ -162,4 +162,94 @@ theorem skip (x y : Option Nat) (a : ∀ n, x = some n → n < 2^32)
     x = none ∧ y = none := by
   rw [BitVec.msb_and,Bool.and_eq_true,negative x a,negative y b]
 
+/- A guarded comparison first checks the stored low half. Empty slots can
+   match key zero, so a match counts only when the tag permits the key. -/
+def directHit (cap : Nat) (s : State) (k : Nat) : Prop :=
+  packed (s.t (k % cap)) % 2^32 = k ∧ (k ≠ 0 ∨ s.tag ≠ 0)
+
+theorem presence (valid : Valid cap s f) (home : Home cap s.t) (k : Nat) :
+    directHit cap s k ↔ f k ≠ none := by
+  obtain ⟨m,_,tags,_,fits,_⟩ := valid
+  constructor
+  · rintro ⟨same,h⟩
+    cases row : s.t (k % cap) with
+    | none =>
+      simp [row, packed] at same
+      subst k
+      obtain ⟨i,hi⟩ := Nat.exists_eq_succ_of_ne_zero (h.resolve_left (by simp))
+      obtain ⟨v,found⟩ := (tags i).mp hi
+      exact m.live i 0 v found
+    | some r =>
+      obtain ⟨a,v⟩ := r
+      obtain ⟨key,value⟩ := fits _ a v row
+      rw [row,(word key value).2.1] at same
+      subst a
+      exact m.live _ k v row
+  · intro present
+    cases q : f k with
+    | none => exact False.elim (present q)
+    | some v =>
+      obtain ⟨i,_,row⟩ := m.hit k v q
+      obtain ⟨key,value⟩ := fits _ k v row
+      constructor
+      · rw [← home i k v row, row]
+        exact (word key value).2.1
+      by_cases z : k = 0
+      · subst k
+        have e := (tags i).mpr ⟨v,row⟩
+        exact Or.inr (by omega)
+      exact Or.inl z
+
+def encoded : Option Nat → Nat
+  | none => 0
+  | some v => 1+256*v
+
+theorem untouchedPair (valid : Valid cap s f) (home : Home cap s.t)
+    (a b : Nat) (missA : ¬ directHit cap s a) (missB : ¬ directHit cap s b)
+    (lo : BitVec 64) (hi : BitVec 16) (zero : lo ||| hi.setWidth 64 = 0) :
+    lo.toNat + 2^64*hi.toNat = encoded (f a) + 2^40*encoded (f b) := by
+  rw [presence valid home] at missA missB
+  have absentA : f a = none := by simpa using missA
+  have absentB : f b = none := by simpa using missB
+  rw [absentA,absentB]
+  obtain ⟨low,high⟩ := BitVec.or_eq_zero_iff.mp zero
+  have z := congrArg BitVec.toNat high
+  simp only [BitVec.toNat_setWidth,BitVec.toNat_zero] at z
+  have bound := hi.isLt
+  simp only [encoded,low,BitVec.toNat_zero]
+  omega
+
+theorem threshold (valid : Valid cap s f) (home : Home cap s.t) (k : Nat) :
+    s.tag ≤ 1 ∧ (1 - s.tag ≤ k ↔ k ≠ 0 ∨ s.tag ≠ 0) := by
+  have tag := valid.2.2.1
+  by_cases z : s.tag = 0
+  · omega
+  obtain ⟨i,e⟩ := Nat.exists_eq_succ_of_ne_zero z
+  obtain ⟨v,row⟩ := (tag i).mp e
+  have eq := home i 0 v row
+  simp at eq
+  omega
+
+
+/- Any matching nonzero key certifies a replacement, even when the
+   guessed slot wraps around or the table is full. -/
+theorem replacement (valid : Valid cap s f) (nz : k ≠ 0)
+    (matchKey : packed (s.t i) % 2^32 = k) :
+    slot cap s k = some i ∧ (commit s i k v).size = s.size ∧
+    (commit s i k v).tag = s.tag := by
+  obtain ⟨_,loc,tags,_,fits,_⟩ := valid
+  cases h : s.t i with
+  | none => simp [h,packed] at matchKey; omega
+  | some entry =>
+    obtain ⟨q,w⟩ := entry
+    obtain ⟨key,val⟩ := fits i q w h
+    rw [h,(word key val).2.1] at matchKey
+    subst q
+    have live : ¬ vacant (packed ∘ s.t) s.tag i := by
+      rw [vacancy tags]
+      simp [h]
+    unfold slot
+    rw [same_route tags fits]
+    exact ⟨loc i k w h, by simp [commit,live], by simp [commit,retag,nz]⟩
+
 end DirectMap

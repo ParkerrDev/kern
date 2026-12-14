@@ -1,5 +1,7 @@
 """Check the randomized design, batch accounting and result reconstruction."""
 from collections import Counter
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -7,6 +9,25 @@ from evaluation.micro import copy_batch as copies
 
 
 class Copies(TestCase):
+    def test_control(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            program = path/"process/Kern/program"
+            program.parent.mkdir(parents=True)
+            program.write_bytes(b"header-body")
+            (path/"current_copy.bin").write_bytes(b"body")
+            with self.assertRaises(ValueError):
+                copies.retained(path/"reject", path)
+            with patch.object(copies, "CONTROL_IMAGE", copies.digest(b"header-body")), \
+                 patch.object(copies, "CONTROL_CODE", copies.digest(b"body")):
+                self.assertEqual(copies.retained(path/"good", path), b"body")
+                self.assertEqual((path/"good/previous_copy.bin").read_bytes(), b"body")
+                (path/"current_copy.bin").write_bytes(b"tail")
+                with self.assertRaises(ValueError):
+                    copies.retained(path/"reject", path)
+        with self.assertRaises(ValueError):
+            copies.plan(3, "unknown")
+
     def test_orders(self):
         counts = {}
         for b, n, k, order in copies.schedule(8812):
