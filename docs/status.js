@@ -9,14 +9,14 @@ function node(tag, cls, text) {
   return el;
 }
 
-function entry(row, reasons) {
+function entry(row, report) {
   const details = document.createElement("details");
   const summary = document.createElement("summary");
   const status = node("span", "status", row.status);
   status.dataset.status = row.status;
   summary.append(node("span", "key", row.id),
     node("span", "title", row.tracks ? "Idiomatic and equal-assurance tracks" : row.label), status);
-  const [why, evidence] = reasons[row.evidence];
+  const [why, evidence] = report.reasons[row.evidence];
   const link = node("a", "", "Evidence and scope");
   link.href = repository + evidence;
   const body = node("p", "", why + " ");
@@ -29,6 +29,15 @@ function entry(row, reasons) {
   if (row.tracks) details.append(node("p", "key",
     "Idiomatic " + row.tracks.idiomatic + " · Equal assurance " + row.tracks.equal_assurance));
   details.append(body);
+  const reading = node("p", "", "Unscored work · ");
+  row.related.forEach((id, index) => {
+    const {label, path} = report.public_references[id];
+    const guide = node("a", "", label);
+    guide.href = repository + path;
+    if (index) reading.append(" · ");
+    reading.append(guide);
+  });
+  details.append(reading);
   return details;
 }
 
@@ -40,7 +49,7 @@ function populate(report) {
     const active = rows.filter(r => (!$("state").value || r.status === $("state").value) &&
       [r.id, r.label, r.scope, r.core ? "core" : ""].join(" ").toLowerCase().includes(query));
     $("count").textContent = active.length + " of " + rows.length + " entries";
-    $("entries").replaceChildren(...active.map(r => entry(r, report.reasons)));
+    $("entries").replaceChildren(...active.map(r => entry(r, report)));
     if (!active.length) $("entries").append(node("p", "", "No entries match these filters."));
   }
   fields.forEach(el => el.addEventListener("input", render));

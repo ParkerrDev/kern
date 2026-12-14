@@ -1,4 +1,71 @@
-# Clamp benchmark pilot
+# Build measurements
+
+## Build scaling
+
+On 2026-12-13 Kern built a chain of 10,000 functions in a median 17.183 ms. The previous compiler stopped at declaration 2,049. The [name index](verification.md#name-lookup) replaces a linear scan and packs argument types by arity. A one-argument function uses 200 bytes of metadata, down from 416. The larger capacity increases the x86-64 compiler's zero-initialized static reservation from 64,987,688 to 79,012,424 bytes. Resident memory depends on which pages the process touches.
+
+| Functions | Kern, ms | Prior Kern, ms | Rust, ms | GCC, ms | Clang, ms | Paired Rust / Kern (95% interval) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 2.941 | 5.121 | 125.875 | 225.042 | 78.451 | 42.20× (40.67 to 43.42) |
+| 10,000 | 17.183 | Capacity exceeded | 775.637 | 2,113.691 | 482.352 | 44.21× (42.75 to 45.50) |
+
+| Functions | Kern ELF, bytes | Rust ELF, bytes | GCC ELF, bytes | Clang ELF, bytes |
+| ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 82,443 | 493,368 | 100,512 | 112,816 |
+| 10,000 | 820,443 | 1,357,368 | 858,272 | 1,050,800 |
+
+File sizes exclude shared libraries. Runtime dependencies and default linkage differ. These figures describe the output files only. At 1,000 functions both Kern versions emitted the same bytes.
+
+Each function checks a distinct key, maps a match to a negative result and passes the value to the preceding function. Every call traverses the whole chain. The [driver](../evaluation/builds/scale.py) checked every key and four other signed inputs for each compiler and size, then verified each output's bytes and seven inputs per build. The [replay tests](../evaluation/builds/test_scale.py) also run examples under AArch64 emulation. Kern rejects the 100,000-function source at the 1 MiB input limit. A shorter identity chain reaches 32,768 functions on both targets.
+
+The timer covers one fresh compiler process through exit, including emission and linking for the chain. Each trial starts without an output file. Dependencies and filesystem caches are warm. The tools are Kern in its default profile, rustc 1.99.0 at optimization level zero with one codegen unit and a prebuilt `anyhow`, GCC 16.2.1 and Clang 23.1.5 at `-O0`. Each builds a complete CLI. Input equivalence covers canonical signed decimal arguments. Parsing, libraries, runtime and ABI differ. Separate exploratory optimized builds of the 10,000-function chain ended with a rustc segmentation fault and a 45-second GCC timeout. There is no optimized language ranking.
+
+### Four utilities
+
+Each cell shows median milliseconds for the compiler invocation. Both Kern revisions produced exactly the same bytes in both profiles. The `lfetch` timer includes solving and ends at the network module, before host assembly and linking. The [full application checks](../evaluation/builds/README.md#application-checks) cover the linked program.
+
+| Tool | Prior fast | Fast | Prior optimized | Optimized |
+| --- | ---: | ---: | ---: | ---: |
+| lgrep | 2.064 | 1.672 | 2.035 | 1.670 |
+| lfind | 2.673 | 1.945 | 2.610 | 1.873 |
+| lls | 1.970 | 1.605 | 1.958 | 1.634 |
+| lfetch | 9.768 | 8.845 | 9.837 | 8.852 |
+
+[Raw observations](../bench/scale-builds.json) · [All 15 comparisons and intervals](scale-builds.csv) · [Reproduction](../evaluation/builds/README.md#deep-dependency-builds)
+
+One shared Intel Core i9-14900HX Linux x86-64 host ran the driver and children on CPU 0. Two warmup blocks preceded 30 randomized blocks, with each compiler first in half of each pair. All 750 measured builds are retained, including a 9.396 s GCC observation. Times are nearest-rank medians. Ratios are geometric means of within-block ratios. Intervals use 10,000 paired bootstrap draws and simultaneous 95% coverage across 15 comparisons with Bonferroni tails. The local workload remains unscored and falls short of the 100× Rust goal.
+
+## Strict builds
+
+On 2026-12-13 the [order checker](language.md#integer-order-proofs) and Z3 produced identical executables for four small programs with separate strict laws. The full clamp uses a helper with input and output contracts, then checks idempotence and exclusion of out-of-range results. The shorter clamp proves equivalence to a conditional expression. Median and between each use three signed inputs.
+
+| Program | Output | Kern with Z3, ms | Kern with order, ms | Paired Z3 time / order time |
+| --- | --- | ---: | ---: | ---: |
+| Full clamp | New | 9.573 | 0.878 | 11.44× |
+| Full clamp | Replace | 9.591 | 0.953 | 10.48× |
+| Clamp | New | 9.188 | 0.426 | 22.33× |
+| Clamp | Replace | 9.973 | 0.475 | 20.46× |
+| Median | New | 10.025 | 0.490 | 20.11× |
+| Median | Replace | 9.877 | 0.559 | 18.08× |
+| Between | New | 8.976 | 0.534 | 17.01× |
+| Between | Replace | 9.297 | 0.633 | 15.04× |
+
+The [Rust clamp](../bench/rust/src/main.rs) implements the same signed computation without the proof checks. Optimized rustc with a prepared `anyhow` dependency took 114.311 ms for a new file and 113.821 ms for replacement. The paired Rust / order ratios were 130.56× and 119.01× respectively. Rust's other two fixtures parse u32, so the Rust comparison covers only the signed clamp. This small public pilot cannot establish leadership in the registered clean or warm build suites.
+
+The [original driver](../evaluation/builds/history/order-pilot.py) used one Intel Core i9-14900HX Linux x86-64 host, two warmup blocks and 30 measured blocks per case and output state. Each build launched a new compiler process. The order of the cases was randomized, with every permutation of the compilers equally represented per case. The measurement includes compiler startup through exit, with the same source, OS caches retained and dependencies prepared. Replacement starts with a previous executable. Neither state uses compiler sessions. The 540 measured builds each passed their output checks outside the timer. Each Kern image also passed its integrity check.
+
+Times are nearest-rank medians. Ratios are geometric means of paired times. The [CSV](order-builds.csv) includes simultaneous 95% intervals from 10,000 paired bootstrap draws with Bonferroni correction over ten comparisons. The [raw observations](../bench/order-builds.json) include commands, tool and image hashes, example outputs and warmups.
+
+```sh
+make kern solver
+(cd bench/rust && cargo build --locked --release)
+python3 -B -m evaluation.builds.order --collect build/local-order.json
+python3 -B -m evaluation.builds.order
+```
+
+The last command validates and analyzes the archived observations. The [collection command](../evaluation/builds/order.py) reconstructs the compiler used for the pilot in a temporary directory and writes a fresh record with its own driver hash.
+
+## Original clamp benchmark pilot
 
 Exploratory only. The host, sampling, workload and cache setup do not qualify for M1 or a comparative claim. These timings cannot establish a 100× compilation result, even when an individual ratio is larger.
 
@@ -41,6 +108,66 @@ The run used GCC/G++ 16.2.1, rustc 1.99.0, Go 1.26.11, Swift 6.4.3, Lean 4.34.0,
 - The [memory sampler](../bench/resident.py) takes seven separate measurements. A full pipe holds the child at its first output write. The sampler confirms a blocked pipe writer, reads Linux smaps_rollup, drains the pipe and checks the result. RSS includes shared resident pages. It is one point in time, distinct from peak use, compiler memory and incremental private memory. Hosts that hide wait channels or memory accounting can return unavailable readings.
 - The token metric uses o200k_base on whole fixture files including whitespace, I/O and any separate laws. It excludes build files, libraries, graph artifacts and agent prompts. Error paths and valid input spellings outside the corpus differ. Zero's fixture handles canonical negative inputs before using its narrower parser. Bend accumulates a bounded positive result. Neither claims a general i64 parser.
 
+## Checking the addition laws
+
+[Method and reproduction](../evaluation/proof_tasks/README.md#addition-in-three-languages) · [Kern source](../examples/induction.kn) · [Raw observations](../bench/proof-addition.json) · [CSV](proof-addition.csv)
+
+Each process checks one recursive definition and four proofs over all natural numbers. The three checkers also rejected all four false variants apiece. The first three public tasks share this definition. The fourth law is a helper.
+
+| Checker | Elapsed ms | CPU ms | Peak RSS KiB | Source tokens | Source bytes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Kern | 0.826 | 0.630 | 556 | 115 | 313 |
+| Lean | 242.113 | 257.885 | 492,788 | 310 | 886 |
+| Bend | 175.565 | 482.733 | 115,104 | 542 | 1,266 |
+
+Each timing and memory column reports the lower median across 30 shuffled blocks on a shared i9-14900HX. Elapsed time includes process startup. CPU time sums worker activity. The separate Lean replay of the Kern laws is outside the timer. Tokens cover the measured source files under `o200k_base`. This unscored pilot leaves 21 additional tasks, agent effort, independent validation and the cost of checking larger libraries open.
+
+## Proofs about sets
+
+[Kern, Lean and Bend](../evaluation/proof_tasks/README.md#sets-in-three-languages) checked self-union and membership on bit lists of arbitrary lengths. Median elapsed times were 0.517 ms, 142.420 ms and 99.456 ms respectively over 30 fresh processes per tool. The complete examples used 111, 426 and 451 source tokens. The clocks include startup and exclude the independent Lean replay. This pilot leaves authoring effort and the complete proof suite open. [CSV](proof-sets.csv) · [Trials](../bench/proof-sets.json)
+
+## Pair direction
+
+[Choosing the cheaper direction](../evaluation/distance/README.md#pair-direction) reduced elapsed time versus the prior Kern program by 16.7% on 88 words and 25.4% on 72. The paired intervals overlap equality against the new C and Rust programs. The [nine-program table](levenshtein-oriented.csv) includes fixed-order controls and the earlier executables. The [Kern source](../evaluation/distance/oriented.kn) adds checked laws. Its build took 64.21 ms at p50. A [separate check-and-build experiment](../evaluation/distance/README.md#cost-of-the-proofs) measured the cost of reusing a successful proof in a compiler session.
+
+## Argument scanning
+
+The [paired comparison](../evaluation/distance/README.md#argument-scanning) measured a 4.1% reduction in elapsed time on 88 words versus the previous compiler. Buffered Kern still took 4.1% longer than C. On 72 words neither comparison resolved a difference. Both lists favored Kern against Rust. The Rust to Kern warm build ratio was 248.21, with a simultaneous 95% interval of 236.86 to 259.21. Only this prepared program was timed here. The x86-64 executable grew by 140 bytes. The [separate argument test](../evaluation/distance/README.md#repeating-one-argument) found a benefit from 64 through 4,096 bytes at the tested lengths. See the [video](levenshtein-scan.mp4), [medians](levenshtein-scan.csv) and [trials](../bench/distance-scan.json).
+
+## Task loops
+
+[Moving loop checks](../evaluation/distance/README.md#loop-checks) left the 88-word result inconclusive. On 72 words, buffered Kern's median fell from 3.81 to 3.65 ms. A 26.30 ms run for the previous compiler influenced the 10.2% paired reduction. That run used 4.04 ms of CPU time. Across all 30 pairs, process CPU time fell by 4.8%. C led by elapsed time on both lists. The new x86-64 executable grew by 189 bytes. The Rust to Kern warm build ratio was 255.05, with a simultaneous 95% interval of 217.20 to 302.11. This shared-host study used one application with prebuilt dependencies. The full warm and clean build targets remain open. See the [race](levenshtein-stream.mp4), [medians](levenshtein-stream.csv) and [trials](../bench/distance-stream.json).
+
+[Checked SIMD](../evaluation/distance/README.md#checked-simd) cut paired elapsed time by 7.4% on 88 words and 9.7% on 72 words against the previous optimized buffered Kern. C still took less time on both lists. The extra guards, scalar fallback and vector instructions added 345 bytes on x86-64. The Rust to Kern warm build ratio was 250.47, with a simultaneous 95% interval of 223.02 to 279.24. This is one application with prebuilt dependencies on a shared host. The full warm and clean build targets remain open. See the [race](levenshtein-vector.mp4), [medians](levenshtein-vector.csv) and [trials](../bench/distance-vector.json).
+
+The [optimized task profile](../evaluation/distance/README.md#optimized-profile) reduced buffered Kern's binary size by 4.6% on x86-64 and 19.6% on AArch64. The paired x86-64 timing intervals include no change between profiles. Optimized buffered Kern ran faster than Rust and slower than C on both lists. The Rust to Kern warm build ratio was 202.50, with a simultaneous 95% interval of 97.23 to 340.54. The lower bound falls below 100. Results cover one CLI with prepared dependencies on a busy shared machine. See the [race](levenshtein-optimized.mp4), [medians](levenshtein-optimized.csv) and [trials](../bench/distance-optimized.json).
+
+In the [loop rotation comparison](../evaluation/distance/README.md#loop-rotation) buffered Kern took 9.1% less time than its previous build on 88 words. The interval on 72 words includes no change. The C version had lower point estimates on both inputs. The paired Rust to Kern warm build ratio was 296.99, with a simultaneous 95% interval of 234.21 to 382.57. The run used one program and prepared dependencies on a shared x86-64 machine. See the [race](levenshtein-rotation.mp4), [medians](levenshtein-rotation.csv) and [trials](../bench/distance-rotation.json).
+
+The [call and index comparison](../evaluation/distance/README.md#registers-across-calls) measured 9.1% and 9.6% less elapsed time for the same buffered program on 88 and 72 words. Kern took 26% and 34% longer than C. It took 24% and 38% less time than Rust. The paired Rust to Kern warm build ratio was 263.13, with a simultaneous 95% interval of 189.71 to 339.34. This covers one program with dependencies already prepared. The interval comparing Kern's own warm builds includes one. See the [race](levenshtein-calls.mp4), [medians](levenshtein-calls.csv) and [trials](../bench/distance-calls.json).
+
+The [register reuse comparison](../evaluation/distance/README.md#register-reuse) rebuilt the same buffered Kern source with both compilers. Paired wall time fell by 15% on 88 words and 12% on 72. Buffered Kern finished sooner than Rust on both, but took 35% and 45% longer than C. The paired Rust to Kern warm build ratio was 207.03, with a simultaneous 95% interval of 191.25 to 223.94. The single CLI rebuild leaves project builds and cold caches untested. See the [race](levenshtein-registers.mp4), [medians](levenshtein-registers.csv) and [trials](../bench/distance-registers.json).
+
+The earlier [six-program comparison](../evaluation/distance/README.md#output-buffering-and-loop-code) holds the 64-column distance algorithm fixed. With both new loop code and batched writes, Kern took about 42% less paired wall time on 88 words and 53% less on 72 than the earlier direct program. Most of the reduction came from output batching. C remained faster on both lists. Against Rust the interval included a tie on 88 words and favored Kern on 72. These are exploratory measurements on a shared host. See the [movie](levenshtein-focus.mp4), [medians](levenshtein-focus.csv) and [trials](../bench/distance-focus.json).
+
+The earlier [Levenshtein race](../evaluation/distance/README.md#64-columns-per-word) compares 15 programs in 30 randomized blocks per word list. The new Kern program processes 64 columns at a time. It used about 94% less paired wall time than the row program on 88 words and 90% less on 72. C and Rust ran the same algorithm faster on both lists. Load varied on the shared laptop. See the [movie](levenshtein-words.mp4), [medians](levenshtein-words.csv) and [raw trials](../bench/distance-words.json).
+
+A [separate warm build experiment](../evaluation/distance/README.md#warm-builds-of-the-15-programs) removed each executable and rebuilt it in 30 randomized blocks after two warmups. All outputs matched both lists. The Kern word program had a median build time of 0.687 ms. The paired Rust to Kern time ratio was 214.04, with a simultaneous 95% interval of 99.56 to 341.17. This experiment kept dependency and tool caches warm. The project-level incremental and clean build targets remain open.
+
+The [earlier compiler comparison](../evaluation/distance/README.md#loop-register-comparison) held the row algorithm fixed. Kern took about 39% and 31% less time than its frame control. All eleven external programs ran faster. The [register reuse comparison](blood.md#register-reuse) covers four searches and four directory walks. Default Kern finished all four searches and the three large walks before Blood. Blood listed the smaller tree faster. Against Rust, Kern finished sooner on all walks and the filename search. Rust finished sooner on literal search. Counts and three-term search were inconclusive. Two incomplete attempts are archived separately. Parallel searches and walks spent more CPU time and used more sampled proportional memory than single-worker Kern where both were observed. The [public CPU task](../evaluation/micro/candidate.md) checks eight operations for correctness without assigning timing credit.
+
+## Eight CPU operations
+
+In the [paired CPU experiment](../evaluation/micro/candidate.md#paired-cpu-comparison), all [48 comparisons](cpu-results.csv) against previous Kern included equality. Across 24 whole-process requests, 23 intervals favored Kern against Rust, 17 against GCC and 19 against Clang. The other intervals included equality.
+
+The [repeated byte search study](../evaluation/micro/candidate.md#repeated-byte-search) measured the helper from the ordinary executable. All 12 intervals favored Kern against its previous scanner. Ten favored Kern against the glibc wrapper. The two 4 KiB cases with a late hit or a miss were inconclusive. On a 1 MiB miss, Kern took 21.9% less time than previous Kern and 10.3% less than glibc. The first feature check counts in each timed batch. [Download all 24 comparisons](scan-batches.csv).
+
+The [map study](../evaluation/micro/candidate.md#map-query-patterns) used unchanged lookup code. All ten intervals against previous Kern included equality. On prepared shuffled hits and misses Kern took 19.0% less time than Clang. The whole-process interval against Clang included equality. [Download the 40 comparisons](map-queries.csv).
+
+The [field width trial](../evaluation/micro/candidate.md#decimal-field-widths) compared five unpadded inputs with 49,152 integers each. The ten intervals between the two Kern builds included equality. Of 30 comparisons with Rust and both C builds, 27 favored Kern. Short fields against GCC and Clang and counters against Clang remained unresolved on the prepared clock. [Download all 40 comparisons](decimal-widths.csv).
+
 ## What remains unknown
 
-No measured results for Haskell, D, Dart, Elixir, Julia, Mojo, Blood, HolyC, R or Cobalt. No claim of broad superiority follows from a single clamp workload. The [fault tests](../tests/resilience.py) measure specific failure classes. Ten wrong median implementations were accepted by ordinary safety checking and rejected with the independent laws. That score is distinct from an agent mistake rate. Measuring the latter requires matched tasks, models, effort, budgets, independent tests and repeated trials across languages.
+No measured results for Haskell, D, Dart, Elixir, Julia, Mojo, HolyC, R or Cobalt. The [utility comparison](blood.md#byte-search) favored Kern over Blood in eight workloads and over Rust on filenames, counts and file listing. The remaining intervals against Rust included equality. These comparisons use particular tools and public inputs on a shared host. On the 3,725-file tree the [new walker](blood.md#comparing-work-sharing) took 23.1% less elapsed time and 12.4% more CPU time than its predecessor. The [earlier 40-block comparison](blood.md#how-stable-are-the-timings) used different builds and worker settings.
+
+No claim of broad superiority follows from a single clamp workload. The [fault tests](../tests/resilience.py) measure specific failure classes. Ten wrong median implementations were accepted by ordinary safety checking and rejected with the independent laws. That score is distinct from an agent mistake rate. Measuring the latter requires matched tasks, models, effort, budgets, independent tests and repeated trials across languages.

@@ -97,8 +97,18 @@ code strong { font-weight: 500; padding: 3px 0; background: #bdff6820; border-ra
 .outcome strong { color: var(--tone); font-size: 16px; font-weight: 550 }
 .signal { border: 1.6px solid var(--tone); color: var(--tone); border-radius: 50%; display: grid; place-items: center; margin-top: 3px; width: 19px; height: 19px; flex: none }
 .signal .i { width: 15px; height: 15px; stroke-width: 2.4 }
-#detail { color: #bbc1ba; font-size: 15px; margin-top: 3px }
+#detail, #nat-detail { color: #bbc1ba; font-size: 15px; margin-top: 3px }
 .caption { font-size: 13px; color: #999f99; line-height: 1.55; margin: 14px 0 0 }
+#induction .bar { flex-wrap: wrap }
+#induction .switch button { padding-inline: 9px }
+#nat-detail { min-height: 3em }
+#proof-times { width: 100%; border-collapse: collapse; font: 14px var(--mono) }
+#proof-times caption { text-align: left; margin: 24px 0 8px; font: 500 16px/1.4 system-ui, sans-serif }
+#proof-times th, #proof-times td { padding: 9px 0; border-bottom: 1px solid var(--line); text-align: right }
+#proof-times th { font-weight: 500 }
+#proof-times th:first-child { text-align: left }
+#proof-times thead { color: var(--soft); font: 13px system-ui, sans-serif }
+#proof-times tbody tr:first-child { color: var(--accent) }
 #start p a, .caption a { text-decoration: underline; text-underline-offset: 3px }
 #start p a:hover { color: var(--accent) }
 label { display: block; color: var(--soft); margin: 32px 0 10px }
@@ -110,13 +120,27 @@ select:hover { border-color: #7a8375 }
 .plot-head { justify-content: space-between; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--line) }
 .plot-head strong { font-size: 18px; font-weight: 550; letter-spacing: -.03em }
 .plot-head span { font-size: 13px; color: var(--soft); white-space: nowrap }
-#bars { padding: 0; margin: 12px 0 0; list-style: none; font-size: 14px; color: #c8cec8 }
-#bars li { display: grid; grid-template-columns: 93px 1fr 100px; gap: 12px; align-items: center; min-height: 34px }
-#bars .value { font: 13px var(--mono); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums }
+:is(#bars, #scale-bars) { padding: 0; margin: 12px 0 0; list-style: none; font-size: 14px; color: #c8cec8 }
+:is(#bars, #scale-bars) li { display: grid; grid-template-columns: 93px 1fr 100px; gap: 12px; align-items: center; min-height: 34px }
+:is(#bars, #scale-bars) .value { font: 13px var(--mono); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums }
 .track { background: #1a1e1b; border-radius: 2px; height: 9px; display: flex }
 .track i { border-radius: inherit; background: #646d65 }
-#bars .kern { color: var(--accent); font-weight: 550 }
+:is(#time-ratios, #cpu-programs, #scale-files) { border: 0; margin-top: 6px }
+:is(#time-ratios, #cpu-programs, #scale-files) summary { padding: 10px 0; font-size: 15px; letter-spacing: 0 }
+:is(#time-ratios, #cpu-programs, #scale-files) table { width: 100%; border-collapse: collapse; font: 12px var(--mono) }
+:is(#time-ratios, #cpu-programs, #scale-files) th, :is(#time-ratios, #cpu-programs, #scale-files) td { text-align: right; padding: 6px 0; border-top: 1px solid var(--line) }
+:is(#time-ratios, #cpu-programs, #scale-files) th, :is(#time-ratios, #cpu-programs, #scale-files) td:first-child { font: 13px system-ui, sans-serif; color: var(--soft) }
+:is(#time-ratios, #cpu-programs, #scale-files) :is(th, td):first-child { text-align: left }
+#time-ratios .uncertain { color: var(--soft) }
+:is(#bars, #scale-bars) .kern { color: var(--accent); font-weight: 550 }
 .kern .track i { background: var(--accent) }
+:is(#bars, #scale-bars) li.walk { padding-block: 9px; row-gap: 4px }
+.walk small { grid-column: 1 / -1; color: var(--soft); font: 12px/1.45 system-ui, sans-serif; font-variant-numeric: tabular-nums }
+.range { position: relative; height: 18px; background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat }
+.range::before { content: ""; position: absolute; left: 50%; height: 100%; border-left: 1px solid var(--soft) }
+.range i { position: absolute; top: 50%; background: currentColor }
+.range i:first-child { height: 3px; transform: translateY(-50%) }
+.range i:last-child { width: 9px; height: 9px; border-radius: 50%; transform: translate(-50%, -50%) }
 #scope { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 16px }
 details { border-bottom: 1px solid var(--line) }
 details:last-child { border-bottom: none }
@@ -145,7 +169,7 @@ footer .brand { margin-right: auto; font-size: 23px }
   .intro p { max-width: 370px }
   code, pre { font-size: 14px }
   .actions { gap: 21px }
-  #bars li { gap: 9px; grid-template-columns: 84px 1fr 94px }
+  :is(#bars, #scale-bars) li { gap: 9px; grid-template-columns: 84px 1fr 94px }
 }
 @media (max-width: 760px) {
   .container { width: min(89%, 550px) }
@@ -173,9 +197,9 @@ footer .brand { margin-right: auto; font-size: 23px }
   .switch button { min-width: 44px }
   .plot-head strong { font-size: 16px }
   summary { font-size: 19px }
-  #bars { font-size: 13px }
-  #bars .value { font-size: 12px }
-  #bars li { gap: 7px; grid-template-columns: 77px 1fr 89px }
+  :is(#bars, #scale-bars) { font-size: 13px }
+  :is(#bars, #scale-bars) .value { font-size: 12px }
+  :is(#bars, #scale-bars) li { gap: 7px; grid-template-columns: 77px 1fr 89px }
   .eyebrow, .label, label { font-size: 11px }
   footer .brand { font-size: 0; gap: 0 }
 }
@@ -190,6 +214,8 @@ footer .brand { margin-right: auto; font-size: 23px }
 @media (max-width: 370px) {
   .github .i, .dot { display: none }
   .switch button { min-width: 38px }
+  #induction .switch { font-size: 12px }
+  #induction .switch button { padding-inline: 6px }
   nav, footer, .actions { gap: 12px }
   .actions a { font-size: 14px }
   .source code { font-size: 12px }
@@ -200,3 +226,166 @@ footer .brand { margin-right: auto; font-size: 23px }
 }
 
 .status-link { color: var(--ink); text-decoration: underline; text-underline-offset: 3px }
+
+#distance { align-items: start }
+#distance a[download] + a { margin-left: 22px }
+#distance label { margin-top: 21px }
+#distance select:disabled { cursor: default; color: var(--soft) }
+.textlink[hidden] { display: none }
+#race-result { color: var(--accent); margin: 25px 0 9px; font: 15px/1.45 var(--mono) }
+#race-method { font-size: 15px }
+#distance .race-top { padding: 0 0 14px; min-height: 0; border: 0 }
+.race-top strong { font-size: 16px; letter-spacing: -.02em }
+.race-top button { padding: 0 12px }
+#race-canvas { display: block; width: 100%; height: auto; background: #fafafa }
+.race-controls { display: flex; align-items: center; padding: 6px 10px }
+.race-controls button { display: grid; place-items: center; width: 42px; height: 44px; flex: none }
+.race-controls button:hover { color: var(--accent) }
+#race-glyph { fill: currentColor }
+#race-time { flex: 1; min-width: 0; margin: 0 12px; accent-color: var(--accent); cursor: pointer }
+#race-rate { appearance: auto; width: auto; padding: 7px; font: 14px var(--mono); border-radius: 8px }
+#race-table { width: 100%; border-collapse: collapse; font: 14px var(--mono) }
+#race-table th, #race-table td { border-bottom: 1px solid var(--line); text-align: right; padding: 10px 0 }
+#race-table th:first-child { text-align: left }
+#race-table th { font-weight: 500 }
+#race-table thead { color: var(--soft) }
+#race-table .kern { color: var(--accent) }
+@media (max-width: 450px) {
+  #race-table { font-size: 12px }
+  .race-top strong { font-size: 14px }
+  .race-top button { padding: 0 8px }
+}
+
+#scale-results, #session-results { font: 13px var(--mono); font-variant-numeric: tabular-nums }
+.timing { display: grid; grid-template-columns: 65px 1fr 76px 70px; gap: 12px; align-items: center; min-height: 42px; text-align: right }
+#order .timing { grid-template-columns: 10ch 1fr 6ch 7ch }
+.timing > :first-child { text-align: left }
+.timing > :last-child { color: var(--accent) }
+.timing-key { font: 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--soft) }
+.timing-key > :nth-child(3)::before, .timing-key > :last-child::before {
+  content: ""; background: currentColor; display: inline-block; width: 7px; height: 7px; margin-right: 4px
+}
+.timing-group { border-bottom: 1px solid var(--line); color: var(--soft); padding: 8px 0; font: 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif }
+.timing-track { display: grid; gap: 4px }
+.timing-track i { height: 6px; background: var(--soft); border-radius: 1px }
+.timing-track i + i { background: var(--accent) }
+@media (max-width: 440px) {
+  .timing { grid-template-columns: 51px 1fr 64px 57px; gap: 7px; font-size: 12px }
+  #sessions .plot-head strong { font-size: 16px }
+}
+
+/* Agent direction: contract panel, steps, results grid, raw assembly */
+h1 { font-size: clamp(48px, 5.6vw, 76px); line-height: 1.02 }
+.hero { gap: 5% }
+.isa { margin: 0; min-width: 0 }
+.isa .bar { flex-wrap: wrap }
+.contract { padding: 18px 26px; border-bottom: 1px solid var(--line); display: grid; gap: 6px }
+.contract code { font-size: 14px; color: var(--ink) }
+.targets { display: grid; grid-template-columns: 1fr 1fr }
+.targets > div { padding: 18px 18px 20px 22px; min-width: 0 }
+.targets > div + div { border-left: 1px solid var(--line) }
+.targets .label { display: block; margin-bottom: 8px }
+.targets pre { white-space: pre; overflow-x: auto }
+.targets code { font-size: 12.5px; line-height: 1.6 }
+.isa .outcome div div { color: #bbc1ba; font-size: 14px; margin-top: 3px }
+.isa figcaption a { text-decoration: underline; text-underline-offset: 3px }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; border-top: 1px solid var(--line) }
+.steps li { display: grid; grid-template-columns: 13.5rem 1fr; column-gap: 24px; padding: 22px 0; border-bottom: 1px solid var(--line) }
+.steps .label { grid-row: span 2; padding-top: 5px }
+.steps strong { font-size: 21px; font-weight: 550; letter-spacing: -.03em }
+.steps p { margin: 4px 0 0; font-size: 16px }
+.gives { list-style: none; margin: 26px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; font-size: 15px; color: #c8cec8 }
+.gives li { display: flex; gap: 10px; align-items: flex-start }
+.gives .i { color: var(--accent); width: 17px; height: 17px; margin-top: 3px; stroke-width: 2.2 }
+#advantages { border-top: 1px solid var(--line); padding-block: clamp(76px, 8.4vw, 118px) }
+#advantages h2 { margin-bottom: 40px }
+.tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 21px; overflow: hidden }
+.tiles li { background: var(--bg); padding: 24px 22px 20px; display: flex; flex-direction: column; min-height: 228px }
+.tiles strong { font-size: clamp(34px, 3.2vw, 44px); font-weight: 600; letter-spacing: -.05em; line-height: 1.1; margin: 14px 0 10px; font-variant-numeric: tabular-nums }
+.tiles p { font-size: 15px; line-height: 1.5; margin: 0 0 14px }
+.tiles a { margin-top: auto; font-size: 14px; font-weight: 500; color: var(--accent); min-height: 32px; display: flex; align-items: center }
+.tiles a:hover { color: #d6ff9f }
+.losses { margin-top: 28px; padding: 22px 24px; border: 1px solid #ff9c8030; border-radius: 16px; background: #ff705009 }
+.losses .label { color: #ff9c80 }
+.losses ul { margin: 12px 0 0; padding-left: 18px; color: #c8cec8; font-size: 15px; display: grid; gap: 6px }
+#advantages > .caption { max-width: 760px }
+.versus { width: 100%; border-collapse: collapse; font: 14px var(--mono); font-variant-numeric: tabular-nums; margin-top: 8px }
+.versus caption { text-align: left; margin: 26px 0 8px; font: 500 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif }
+.versus th, .versus td { padding: 9px 0; border-bottom: 1px solid var(--line); text-align: right }
+.versus th[scope="row"] { text-align: left; font: 14px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--soft) }
+.versus thead th { font-weight: 500; color: var(--soft) }
+.versus .win { color: var(--accent) }
+@media (max-width: 990px) {
+  .tiles { grid-template-columns: repeat(2, 1fr) }
+  .steps li { grid-template-columns: 1fr }
+  .steps .label { grid-row: auto; padding: 0 0 6px }
+}
+@media (max-width: 760px) {
+  .hero { gap: 40px; padding-bottom: 60px }
+  h1 { font-size: clamp(40px, 10.5vw, 60px) }
+  .targets { grid-template-columns: 1fr }
+  .targets > div + div { border-left: 0; border-top: 1px solid var(--line) }
+  .contract, .targets > div { padding-inline: 18px }
+  .gives { grid-template-columns: 1fr }
+}
+@media (max-width: 520px) {
+  .tiles { grid-template-columns: 1fr }
+  .tiles li { min-height: 0 }
+}
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+#guarantees .intro { max-width: 620px; margin: 18px 0 30px }
+.promises { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line) }
+.promises li { display: grid; grid-template-columns: 15rem 1fr 1fr; column-gap: 32px; padding: 24px 0; border-bottom: 1px solid var(--line) }
+.promises .name { display: flex; flex-direction: column; gap: 8px }
+.promises strong { font-size: 22px; font-weight: 550; letter-spacing: -.03em }
+.promises p { margin: 0; font-size: 15px; line-height: 1.6 }
+.promises .today { color: #d8dcd6 }
+.promises .open { color: var(--soft) }
+.promises .open span { display: inline-block; margin-right: 8px; padding: 1px 8px; border: 1px solid #ff9c8040; border-radius: 99px; color: #ff9c80; font: 12px var(--mono); letter-spacing: .04em; text-transform: uppercase }
+.promises code { font-size: 14px }
+#guarantees .caption a, #versus .caption a { text-decoration: underline; text-underline-offset: 3px }
+
+.duel { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 5%; margin-top: 34px; align-items: start }
+.duel h3, .matrix-head h3 { margin: 0 0 10px; font-size: 21px; font-weight: 550; letter-spacing: -.03em }
+.duel p { margin: 0 0 22px; font-size: 16px }
+.duel-sum { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin: 26px 0 0; background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden }
+.duel-sum div { background: var(--bg); padding: 14px 16px }
+.duel-sum dt { color: var(--soft); font-size: 13px }
+.duel-sum dd { margin: 4px 0 0; font-size: 15px; color: var(--soft); font-variant-numeric: tabular-nums }
+.duel-sum b { color: var(--accent); font-size: 26px; font-weight: 600; letter-spacing: -.04em; margin-right: 4px }
+.duel-chart { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 28px }
+.duel-row { display: grid; gap: 5px }
+.duel-name { font-size: 14px; color: var(--ink); margin-bottom: 2px }
+.duel-bar { display: grid; grid-template-columns: 3.2rem 1fr 5.6rem; align-items: center; gap: 10px; font-size: 13px; color: var(--soft) }
+.duel-bar i { height: 8px; border-radius: 4px; background: #1a1e1b; overflow: hidden }
+.duel-bar b { display: block; height: 100%; border-radius: 4px; background: #5d655e; transition: width .25s ease-out }
+.duel-bar em { font: 12.5px var(--mono); font-style: normal; text-align: right; font-variant-numeric: tabular-nums }
+.duel-bar.kern { color: var(--accent) }
+.duel-bar.kern b { background: var(--accent) }
+.matrix-head { margin-top: 64px; max-width: 640px }
+.matrix-head p { margin: 0 0 18px; font-size: 16px }
+.matrix-wrap { overflow-x: auto }
+.matrix { width: 100%; min-width: 640px; border-collapse: collapse; font: 14px var(--mono); font-variant-numeric: tabular-nums }
+.matrix th, .matrix td { padding: 10px 0 10px 12px; border-bottom: 1px solid var(--line); text-align: right }
+.matrix th:first-child { padding-left: 0 }
+.matrix thead th { font-weight: 500; color: var(--soft); white-space: nowrap }
+.matrix thead th:first-child, .matrix th[scope="row"] { text-align: left }
+.matrix th[scope="row"] { font: 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #d8dcd6 }
+.matrix thead button { padding: 0; font: inherit; color: inherit; min-height: 32px; text-decoration: underline dotted; text-underline-offset: 4px }
+.matrix [aria-sort="ascending"] button { color: var(--ink); text-decoration: underline solid }
+.matrix [aria-sort="ascending"] button::after { content: " ↑" }
+.matrix tr.kern th[scope="row"] { color: var(--accent) }
+.matrix .win { color: var(--accent) }
+.matrix .none { color: #5d655e }
+@media (max-width: 990px) {
+  .promises li { grid-template-columns: 1fr; row-gap: 10px }
+  .duel { grid-template-columns: 1fr; gap: 28px }
+}
+@media (max-width: 520px) {
+  .duel-chart { grid-template-columns: 1fr }
+}
+@media (prefers-reduced-motion: reduce) {
+  .duel-bar b { transition: none }
+}
+.matrix th:first-child { position: sticky; left: 0; z-index: 1; background: var(--bg); padding-right: 12px }
