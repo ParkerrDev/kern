@@ -110,13 +110,16 @@ class Counters(unittest.TestCase):
             build(binary_gcd=True)
         with self.assertRaises(ValueError):
             build(controls=True, strided=True)
-        for binary, strided in ((False, False), (True, False), (True, True)):
-            with self.subTest(binary=binary, strided=strided):
-                self.check_controls(binary, strided)
+        with self.assertRaises(ValueError):
+            build(controls=True, binary_gcd=True, periodic=True)
+        for level in range(4):
+            binary, strided, periodic = level >= 1, level >= 2, level >= 3
+            with self.subTest(binary=binary, strided=strided, periodic=periodic):
+                self.check_controls(binary, strided, periodic)
 
-    def check_controls(self, binary, strided):
+    def check_controls(self, binary, strided, periodic):
         data = json.loads(Path("evaluation/leaderboard/results.json").read_text())
-        entries = build(candidate=True, controls=True, binary_gcd=binary, strided=strided)
+        entries = build(candidate=True, controls=True, binary_gcd=binary, strided=strided, periodic=periodic)
         self.assertEqual(entries["Kern"][1], "candidate.kn")
         extra = {"Tuned C gcc", "Tuned C clang"}
         if binary:
@@ -124,6 +127,8 @@ class Counters(unittest.TestCase):
                           "Tuned C binary64 gcc", "Tuned C binary64 clang"})
         if strided:
             extra.update({"Tuned C strided gcc", "Tuned C strided clang"})
+        if periodic:
+            extra.update(f"Tuned C periodic{n} {cc}" for n in (8, 16) for cc in ("gcc", "clang"))
         self.assertEqual(set(entries) - set(build()), extra)
         # Reuse observations only as a fixture for field and receipt validation.
         for name in sorted(extra):
@@ -146,6 +151,8 @@ class Counters(unittest.TestCase):
         key = "Tuned C binary64 clang" if binary else "Tuned C clang"
         if strided:
             key = "Tuned C strided clang"
+        if periodic:
+            key = "Tuned C periodic16 gcc"
         entry = data["entries"][key]
         entry["build"] = data["entries"]["Tuned C gcc"]["build"]
         with self.assertRaisesRegex(ValueError, "unexpected tuned control"):

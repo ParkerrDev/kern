@@ -14,6 +14,7 @@ vec_array: .skip 16
 vec_value: .skip 16
 .text
 t_vec_begin:
+    mov qword ptr [gcd_entry],0
     mov qword ptr [vec_entry],0
     cmp qword ptr [t_opt],0
     je 1f
@@ -679,5 +680,388 @@ t_stride_loop:
 .Lstride_end:
 # Skip the three register moves that commit x and i.
 .set .Lstride_back,.+9
+.popsection
+
+# Sum gcd(k,i+offset) over a counted range. Only a complete, already
+# checked remainder rotation can seed a range. Its three registers must
+# differ from both the counter and the accumulator. Always leave a final
+# iteration to the original code, including all its observable writes.
+.bss
+gcd_entry: .quad 0
+gcd_test: .quad 0
+gcd_a: .quad 0
+gcd_b: .quad 0
+gcd_t: .quad 0
+gcd_period: .skip 3*4
+# A 16-lane load can start at residue 126.
+.equ GCD_WORDS,127+15
+.equ GCD_BYTES,2*GCD_WORDS
+gcd_table: .skip 3*GCD_BYTES
+.text
+t_gcd_range:
+    cmp rdi,r14
+    jne .Lgcd_out
+    mov rax,[gcd_entry]
+    sub rax,r14
+    cmp rax,4+7+3+3+1
+    je 1f
+    cmp rax,4+7+3+7+6+3+1
+    jne .Lgcd_out
+1:
+    mov rax,[code_end]
+    sub rax,[gcd_test]
+    cmp rax,10+3+3+6+3+3+6
+    jne .Lgcd_out
+    cmp qword ptr [arm_target],0
+    jne .Lgcd_out
+    cmp qword ptr [t_opt],0
+    je .Lgcd_out
+    cmp dword ptr [rbx],60
+    je 1f
+    cmp dword ptr [rbx],K_LE
+    jne .Lgcd_out
+1:  mov eax,r15d
+    cmp ah,9
+    je .Lgcd_check
+    cmp ah,8
+    jne .Lgcd_out
+    mov rax,r15
+    sar rax,32
+    cmp eax,256
+    jge .Lgcd_check
+.Lgcd_out:
+    ret
+.Lgcd_skip:
+    mov rdi,r14
+    done
+.Lgcd_check:
+    save
+    movzx r12d,r15b
+    dec r12d
+    imul r12d,r12d,3
+    mov r8,[gcd_a]
+    mov r9,[gcd_b]
+    cmp r12,r8
+    je .Lgcd_skip
+    cmp r12,r9
+    je .Lgcd_skip
+    cmp r12,[gcd_t]
+    je .Lgcd_skip
+    # A = literal, B = I or I + parameter, then the inner entry jump.
+    mov eax,[r14+4]
+    xor eax,[mirror_write+r8]
+    and eax,0xffffff
+    cmp eax,0x4e00
+    jne .Lgcd_skip
+    mov eax,[r14+11]
+    xor eax,[mirror_read+r12]
+    test eax,0xffffff
+    jnz .Lgcd_skip
+    lea rax,[r14+18]
+    cmp rax,[gcd_entry]
+    je 1f
+    mov eax,[r14+14]
+    and eax,0xffffff
+    cmp eax,0x850348
+    jne .Lgcd_skip
+    mov eax,[r14+17]
+    test eax,7
+    jnz .Lgcd_skip
+    cmp eax,16
+    jl .Lgcd_skip
+    lea rsi,[r14+21]
+    call .Lstride_overflow
+    jne .Lgcd_skip
+1:  mov rax,[gcd_entry]
+    cmp byte ptr [rax-1],0xe9
+    jne .Lgcd_skip
+    mov eax,[rax-4]
+    xor eax,[mirror_write+r9]
+    test eax,0xffffff
+    jnz .Lgcd_skip
+    # The zero guard on B always has a long back edge. Match the whole
+    # suffix including both original overflow branches.
+    mov rbp,[gcd_test]
+    mov eax,[rbp]
+    xor eax,[mirror_write+r9]
+    and eax,0xffffff
+    cmp eax,0x380a00
+    jne .Lgcd_skip
+    cmp byte ptr [rbp+3],0
+    jne .Lgcd_skip
+    cmp word ptr [rbp+4],0x850f
+    jne .Lgcd_skip
+    movsxd rax,dword ptr [rbp+6]
+    lea rax,[rax+rbp+10]
+    sub rax,4
+    cmp rax,[gcd_entry]
+    jne .Lgcd_skip
+    mov eax,[rbp+13]
+    xor eax,[mirror_read+r8]
+    and eax,0xffffff
+    cmp eax,0x8800
+    jne .Lgcd_skip
+    lea rsi,[rbp+16]
+    call .Lstride_overflow
+    jne .Lgcd_skip
+    mov eax,[rbp+25]
+    xor eax,[mirror_write+r12]
+    and eax,0xffffff
+    cmp eax,0x7600
+    jne .Lgcd_skip
+    lea rsi,[rbp+28]
+    call .Lstride_overflow
+    jne .Lgcd_skip
+    mov eax,[rbp+10]
+    mov edx,[rbp+22]
+    call t_mirror_pair
+    cmp ecx,30
+    je .Lgcd_skip
+    cmp rcx,r8
+    je .Lgcd_skip
+    cmp rcx,r9
+    je .Lgcd_skip
+    cmp rcx,[gcd_t]
+    je .Lgcd_skip
+    mov r13d,ecx
+    mov r8d,[r14+7]
+    cmp r8d,2
+    jl .Lgcd_skip
+    call .Lgcd_split
+    jnc .Lgcd_skip
+    emit 0xe9
+    call t_hole
+    mov rbp,rax
+    mov rdi,r14
+    call patch
+    mov rax,r15
+    sar rax,32
+    mov edx,r15d
+    cmp dh,9
+    je 1f
+    call literal
+    jmp 2f
+1:  call t_opt_load
+2:  cmp dword ptr [rbx],60
+    jne 1f
+    emit 0x48,0xff,0xc8,0x0f,0x80
+    call t_hole
+    mov rbx,rax
+    jmp 2f
+1:  xor ebx,ebx
+2:  movzx eax,r15b
+    mov edx,1
+    call t_vec_read
+    lea rax,[r14+18]
+    cmp rax,[gcd_entry]
+    jne 1f
+    emit 0x31,0xd2
+    jmp 2f
+1:  emit 0x48,0x8b,0x95
+    mov eax,[r14+17]
+    call imm32
+2:
+    # Load the accumulator after saving the limit in an XMM register.
+    emit 0x66,0x48,0x0f,0x6e,0xd0
+    lea rsi,[mirror_read+r13]
+    mov ecx,3
+    call append_code
+    mov esi,offset .Lgcd_start
+    mov ecx,.Lgcd_done-.Lgcd_start
+    call append_code
+    sub rdi,.Lgcd_done-.Lgcd_start
+    .irp j,0,1,2
+        mov eax,[gcd_period+4*\j]
+        mov [rdi+.Lgcd_div\j-.Lgcd_start],eax
+        sub eax,16
+        mov [rdi+.Lgcd_delta\j-.Lgcd_start],al
+    .endr
+    add rdi,.Lgcd_data-.Lgcd_start
+    mov esi,offset gcd_table
+    mov ecx,3*GCD_BYTES
+    rep movsb
+    lea rsi,[mirror_write+r13]
+    mov ecx,3
+    call append_code
+    emit 0x48,0x89,0xc8
+    lea rsi,[mirror_write+r12]
+    mov ecx,3
+    call append_code
+    test rbx,rbx
+    jz 1f
+    mov rdi,rbx
+    call patch
+1:  mov rdi,rbp
+    done
+
+# Find at most three pairwise coprime factors. A short period can be
+# repeated without changing any value. This keeps the rollover step
+# to one subtraction, including the identity period for unused slots.
+.Lgcd_split:
+    xor r9d,r9d
+    mov ecx,127
+.Lgcd_try:
+    mov eax,r8d
+    xor edx,edx
+    div ecx
+    test edx,edx
+    jnz .Lgcd_next
+    mov r10d,eax
+    mov edi,ecx
+    call .Lgcd_euclid
+    cmp eax,1
+    jne .Lgcd_next
+    mov r8d,r10d
+    mov [gcd_period+r9*4],ecx
+    inc r9d
+    cmp r8d,1
+    je .Lgcd_fill
+    cmp r9d,3
+    je .Lgcd_no
+.Lgcd_next:
+    dec ecx
+    cmp ecx,2
+    jae .Lgcd_try
+.Lgcd_no:
+    clc
+    ret
+.Lgcd_euclid:
+1:  xor edx,edx
+    div edi
+    mov eax,edi
+    mov edi,edx
+    test edi,edi
+    jnz 1b
+    ret
+.Lgcd_fill:
+    xor r8d,r8d
+    mov esi,offset gcd_table
+1:  mov r10d,1
+    cmp r8d,r9d
+    jae 2f
+    mov r10d,[gcd_period+r8*4]
+2:  mov ecx,r10d
+5:  cmp ecx,16
+    jae 3f
+    shl ecx,1
+    jmp 5b
+3:  mov [gcd_period+r8*4],ecx
+    xor r11d,r11d
+4:  mov eax,r11d
+    mov edi,r10d
+    call .Lgcd_euclid
+    mov [rsi+r11*2],ax
+    inc r11d
+    cmp r11d,GCD_WORDS
+    jb 4b
+    add rsi,GCD_BYTES
+    inc r8d
+    cmp r8d,3
+    jb 1b
+    stc
+    ret
+
+.pushsection .rodata
+.Lgcd_start:
+    movq xmm3,rax
+    movq rax,xmm2
+    test rcx,rcx
+    js .Lgcd_back
+    cmp rax,2147483647
+    jg .Lgcd_back
+    cmp rax,rcx
+    jle .Lgcd_back
+    sub rax,rcx
+    cmp rax,256
+    jb .Lgcd_back
+    and rax,-16
+    add rdx,rcx
+    jo .Lgcd_back
+    test rdx,rdx
+    jle .Lgcd_back
+    add rcx,rax
+    movq xmm4,rcx
+    mov rcx,rdx
+    add rdx,rax
+    jo .Lgcd_back
+    shr eax,4
+    movq xmm5,rax
+    movq xmm12,rbx
+    movq xmm0,rcx
+    tx_classify eax
+    movq rbx,xmm12
+    cmp eax,2
+    jne .Lgcd_back
+    movq rcx,xmm0
+    movq xmm6,r8
+    movq xmm7,r9
+    movq xmm8,r10
+    movq xmm9,r11
+    movq xmm10,rdi
+    movq xmm11,rsi
+    .irp j,0,1,2
+        mov rax,rcx
+        xor edx,edx
+        mov r11d,127
+        .set .Lgcd_div\j,.-4
+        div r11
+        .if \j==0
+            mov r8d,edx
+        .elseif \j==1
+            mov r9d,edx
+        .else
+            mov r10d,edx
+        .endif
+    .endr
+    lea rdi,[rip+.Lgcd_data]
+    lea rsi,[rip+.Lgcd_data+GCD_BYTES]
+    lea rbx,[rip+.Lgcd_data+2*GCD_BYTES]
+    movq rcx,xmm5
+    vpxor ymm2,ymm2,ymm2
+    vpxor ymm5,ymm5,ymm5
+    # Two factors fit signed words. The pair sums fit signed dwords.
+    # Widen before accumulating up to 2^31 products of at most 127^3.
+1:  vmovdqu ymm0,[rdi+r8*2]
+    vpmullw ymm0,ymm0,[rsi+r9*2]
+    vpmaddwd ymm0,ymm0,[rbx+r10*2]
+    vpunpckldq ymm1,ymm0,ymm5
+    vpunpckhdq ymm0,ymm0,ymm5
+    vpaddq ymm0,ymm1,ymm0
+    vpaddq ymm2,ymm2,ymm0
+    # Advance by 16, wrapping once at the end of each period.
+    .macro gcd_advance j,reg
+        lea r11d,[\reg+16]
+        sub \reg,111
+        .set .Lgcd_delta\j,.-1
+        cmovb \reg,r11d
+    .endm
+    gcd_advance 0,r8d
+    gcd_advance 1,r9d
+    gcd_advance 2,r10d
+    .purgem gcd_advance
+    dec ecx
+    jnz 1b
+    vextracti128 xmm0,ymm2,1
+    vpaddq xmm2,xmm0,xmm2
+    vzeroupper
+    movq r8,xmm6
+    movq r9,xmm7
+    movq r10,xmm8
+    movq r11,xmm9
+    movq rdi,xmm10
+    movq rsi,xmm11
+    movq rbx,xmm12
+    movq rcx,xmm4
+    movq rax,xmm3
+    movdqa xmm0,xmm2
+    psrldq xmm0,8
+    paddq xmm2,xmm0
+    movq rdx,xmm2
+    add rax,rdx
+    jo .Lgcd_back
+    jmp .Lgcd_done
+.Lgcd_data: .zero 3*GCD_BYTES
+.Lgcd_done:
+.set .Lgcd_back,.+9
 .popsection
 .endif

@@ -297,4 +297,97 @@ theorem hybridState (a b t : Nat) (pa : 0 < a) (pb : 0 < b) (ua : a < 2^63) :
   rw [eq, remainderState, ite_eq_right (by omega)]
   exact ⟨rfl, Nat.lt_of_le_of_lt (Nat.gcd_le_left b pa) ua⟩
 
+/- Multiplying the gcds of coprime pieces gives the gcd of the product.
+   A piece is applied only after an exact division and a coprimality test. -/
+theorem gcdPiece (a b x : Nat) (h : a.gcd b = 1) :
+    (a*b).gcd x = a.gcd x * b.gcd x := by
+  apply Nat.dvd_antisymm
+  · have w := Nat.gcd_dvd_left (a*b) x
+    have z := Nat.gcd_dvd_right (a*b) x
+    have m := Nat.dvd_gcd w (Nat.dvd_trans z (Nat.dvd_mul_left x a))
+    rw [Nat.gcd_mul_left] at m
+    have n := Nat.dvd_gcd m (Nat.dvd_trans z (Nat.dvd_mul_right x (b.gcd x)))
+    rwa [Nat.gcd_mul_right] at n
+  · have c : (a.gcd x).gcd (b.gcd x) = 1 := by
+      apply Nat.eq_one_of_dvd_one
+      rw [← h]
+      exact Nat.dvd_gcd (Nat.dvd_trans (Nat.gcd_dvd_left _ _) (Nat.gcd_dvd_left _ _))
+        (Nat.dvd_trans (Nat.gcd_dvd_right _ _) (Nat.gcd_dvd_left _ _))
+    apply Nat.dvd_gcd (Nat.mul_dvd_mul (Nat.gcd_dvd_left _ _) (Nat.gcd_dvd_left _ _))
+    have k := Nat.dvd_gcd (Nat.mul_dvd_mul_left (a.gcd x) (Nat.gcd_dvd_right b x))
+      (Nat.mul_dvd_mul_right (Nat.gcd_dvd_right a x) (b.gcd x))
+    rw [Nat.mul_comm x (b.gcd x), Nat.gcd_mul_right, c, Nat.one_mul] at k
+    exact k
+
+/- Entry j of a piece's table is gcd(d,j). The period may be a multiple
+   of d so even very short periods can move by 16 with one wrap. -/
+theorem tableLane (d period x lane : Nat) (h : d ∣ period) :
+    d.gcd (x % period + lane) = d.gcd (x + lane) := by
+  have w := Nat.dvd_trans h (Nat.dvd_mul_right period (x / period))
+  have t : x + lane = x % period + lane + period * (x / period) := by
+    rw [Nat.add_right_comm, Nat.mod_add_div]
+  obtain ⟨k,hk⟩ := w
+  rw [t, hk, Nat.gcd_add_mul_left_right]
+
+theorem tableBlock (a b c p q r x j : Nat)
+    (ab : a.gcd (b*c) = 1) (bc : b.gcd c = 1) (pa : a ∣ p) (pb : b ∣ q) (pc : c ∣ r) :
+    a.gcd (x % p + j) * b.gcd (x % q + j) * c.gcd (x % r + j) =
+      (a*(b*c)).gcd (x+j) := by
+  rw [tableLane _ _ _ _ pa, tableLane _ _ _ _ pb, tableLane _ _ _ _ pc,
+      gcdPiece a _ _ ab, gcdPiece b _ _ bc, Nat.mul_assoc]
+
+theorem nextResidue (x p j : Nat) (lo : 16 ≤ p) (hi : p ≤ 127) (lane : j < 16) :
+    x % p + j < 142 ∧
+    (if x % p < p - 16 then x % p + 16 else x % p - (p - 16)) = (x+16) % p := by
+  have := Nat.mod_lt x (show 0 < p by omega)
+  refine ⟨by omega, ?_⟩
+  rw [← Nat.mod_add_mod]
+  split
+  · exact (Nat.mod_eq_of_lt (by omega)).symm
+  · rw [Nat.mod_eq_sub_mod (show p ≤ x % p + 16 by omega), Nat.mod_eq_of_lt (show x % p + 16 - p < p by omega)]
+    omega
+
+theorem packedBounds (a b c : Nat) (pa : a ≤ 127) (pb : b ≤ 127) (pc : c ≤ 127) :
+    a*b < 2^15 ∧ a*b*c ≤ 127^3 ∧ 127^3 + a*b*c < 2^31 := by
+  have h := Nat.mul_le_mul pa pb
+  have k := Nat.mul_le_mul h pc
+  omega
+
+def gcdSum (d x : Nat) : Nat → Nat
+  | 0 => 0
+  | n+1 => gcdSum d x n + d.gcd (x+n)
+
+theorem sumJoin (d x n m : Nat) :
+    gcdSum d x (n+m) = gcdSum d x n + gcdSum d (x+n) m := by
+  induction m with
+  | zero => simp [gcdSum]
+  | succ m ih => rw [← Nat.add_assoc, gcdSum, ih, gcdSum, Nat.add_assoc, Nat.add_assoc x]
+
+theorem sumBound (d x n : Nat) (p : 0 < d) (b : d ≤ 127^3) :
+    gcdSum d x n ≤ n * 127^3 := by
+  induction n with
+  | zero => simp [gcdSum]
+  | succ n ih =>
+    rw [gcdSum, Nat.succ_mul]
+    exact Nat.add_le_add ih (Nat.le_trans (Nat.gcd_le_left _ p) b)
+
+/- The vector prefix leaves at least one original iteration. Its final
+   checked addition suffices since every partial sum is nonnegative
+   and no greater than the full prefix. -/
+theorem rangePrefix (d x last i j : Nat) (acc : Int)
+    (p : 0 < d) (b : d ≤ 127^3) (u : last < 2^31) (h : i + 256 ≤ last)
+    (shorter : j ≤ (last-i)/16*16)
+    (low : -(2^63) ≤ acc)
+    (ok : acc + gcdSum d x ((last-i)/16*16) < 2^63) :
+    let n := (last-i)/16*16
+    n < last+1-i ∧ last+1-i ≤ n+16 ∧ gcdSum d x n < 2^63 ∧
+    -(2^63) ≤ acc + gcdSum d x j ∧ acc + gcdSum d x j < 2^63 := by
+  let n := (last-i)/16*16
+  have bound := sumBound d x n p b
+  have sub := sumJoin d x j (n-j)
+  rw [Nat.add_sub_of_le shorter] at sub
+  dsimp only
+  unfold n at *
+  omega
+
 end Rotation

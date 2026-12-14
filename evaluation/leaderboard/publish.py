@@ -21,7 +21,7 @@ def rows(file):
         return list(csv.DictReader(f))
 
 
-def check_sample(data, rounds=15, *, controls=False, binary_gcd=False, strided=False):
+def check_sample(data, rounds=15, *, controls=False, binary_gcd=False, strided=False, periodic=False):
     if data["tasks"] != TASKS or data["rounds"] != rounds or data["warmup"] != 2:
         raise ValueError("unexpected experiment design")
     names = data["entries"]
@@ -32,6 +32,8 @@ def check_sample(data, rounds=15, *, controls=False, binary_gcd=False, strided=F
             field.update(f"Tuned C binary{width} {cc}" for width in (32, 64) for cc in ("gcc", "clang"))
             if strided:
                 field.update(("Tuned C strided gcc", "Tuned C strided clang"))
+                if periodic:
+                    field.update(f"Tuned C periodic{n} {cc}" for n in (8, 16) for cc in ("gcc", "clang"))
     if set(names) != field:
         raise ValueError("unexpected field")
     if not all(isinstance(v["tokens"], int) and v["tokens"]>0 for v in names.values()):

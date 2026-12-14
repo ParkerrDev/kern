@@ -123,6 +123,23 @@ two-sided Bonferroni tails have more than one draw each. The extreme
 percentiles are still imprecise. Fields up to 250 costs keep 10,000 draws.
 These local measurements are excluded from the published standings.
 
+### Compare periodic GCD on x86-64
+
+Include `--periodic` with `--controls --binary-gcd --strided` on an AVX2
+host to compare 23 implementations of 11 languages. This adds four
+[GCC and Clang builds](matched.c). Both compilers use `-O3 -DGCD_RANGE=8`
+for SSE2 and `-O3 -DSTRIDED -mavx2 -DGCD_RANGE=16` for AVX2. The latter
+options affect the whole executable, including recurrence. All earlier
+entries stay in the field. This gives 330 local paired comparisons with
+30,000 resamples. Very few draws determine the extremes of each interval.
+
+All entries evaluate the GCD for each of the 150,000 inputs. The periodic
+controls and the [Kern optimization](../../docs/tasks.md#sums-of-greatest-common-divisors)
+factor 360360 into 117, 88 and 35. The small tables contain the GCD with
+each factor for all residues. A running position per table advances by
+one vector width. The controls use the known trip count and seed range.
+Kern checks the range and CPU at run time and leaves a scalar tail.
+
 ## Why a result can mislead
 
 - **Correctness.** The runner checks exit status and exact output against a separate Python calculation, including modular exponentiation and bulk prime marking. A failed job aborts the run. A passing sample says nothing about inputs beyond these fixtures. The [SPEC run rules](https://www.spec.org/cpu2017/Docs/runrules.html) and [Are We Fast Yet?](https://github.com/smarr/are-we-fast-yet) illustrate why validation and equivalent work matter.

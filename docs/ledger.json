@@ -28389,7 +28389,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "607a24e458f31c7332eb04b2a7074e7e9d0a00deedaae899d68a9a023e2055b0"
+      "sha256": "1b7f240cd303b95f122fd631ee7dfe332a2d0902978874742746b16835ef1d34"
     },
     "network": {
       "label": "Transfer client limits",
@@ -30939,7 +30939,7 @@
     "vectorBackend": {
       "label": "Checked SIMD loops",
       "path": "src/task_vector.s",
-      "sha256": "db798d78e43fcd34a20bf28f28aec013be4e0c7f0fb3026b94dd9a6a53c1bbdc"
+      "sha256": "21962121704d725581c8bb53e776f30339c936975f9fd7b948a330d31cd13ffd"
     },
     "vectorRun": {
       "label": "Profile checks with SIMD enabled",
@@ -31004,12 +31004,12 @@
     "rotationModel": {
       "label": "Loop rotation and division arithmetic",
       "path": "proofs/Rotation.lean",
-      "sha256": "613cfe6bf02315469d553f5ac43f5c78afcd87a946bb0627d180aef7a77c70be"
+      "sha256": "04861cf6ce675199bc9e332c62bcb86ddea83ba1e097ce6c18d3a5245c9b39e7"
     },
     "rotationTests": {
       "label": "Branch, operand and division tests",
       "path": "tests/rotation.py",
-      "sha256": "5b1ef27541f2e007e3e75a676cf2148a07fb02c360154443d228c826801d03fb"
+      "sha256": "705e7fbc774e9b2e50978a3330ee19ffc272b91088c44fcbd0adaefb7a49d50b"
     },
     "pairSource": {
       "label": "Kern pair scheduling and storage laws",
@@ -31064,7 +31064,7 @@
     "rotation": {
       "label": "Loop comparison and branch emission",
       "path": "src/task_repeat.s",
-      "sha256": "5cd06325b804ccc1b8f61e39b628b2db8e405cf3c4680a921226ed4153415349"
+      "sha256": "7b15c5ef8074b88aa5b630a2fda9ec1e9c30a186bd44eb21400c1e75dd2e8584"
     },
     "power": {
       "label": "Division by constant powers of two",

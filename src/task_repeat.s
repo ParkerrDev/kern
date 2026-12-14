@@ -62,6 +62,7 @@ t_repeat_end:
 .endif
 .ifdef TASK_VECTOR
     call t_stride_loop
+    call t_gcd_range
 .endif
     call t_try_remainder
     call patch
@@ -299,6 +300,14 @@ t_try_remainder:
     mov ecx,3
     call append_code
     mov rdi,r15
+.ifdef TASK_VECTOR
+    mov [gcd_entry],r14
+    mov rax,[code_end]
+    mov [gcd_test],rax
+    mov [gcd_a],r13
+    mov [gcd_b],r12
+    mov [gcd_t],rbx
+.endif
     done
 
 # Match a complete MOV pair excluding the guard slot in R12D. Return

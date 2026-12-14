@@ -17,9 +17,11 @@ def matched(data, host, peer):
     controls = "Tuned C gcc" in data["entries"]
     binary_gcd = any(name.startswith("Tuned C binary") for name in data["entries"])
     strided = any(name.startswith("Tuned C strided") for name in data["entries"])
-    check_sample(data, n, controls=controls, binary_gcd=binary_gcd, strided=strided)
+    periodic = any(name.startswith("Tuned C periodic") for name in data["entries"])
+    flags = dict(controls=controls, binary_gcd=binary_gcd, strided=strided, periodic=periodic)
+    check_sample(data, n, **flags)
     if controls:
-        for name, (_, source, command, run) in build(controls=True, binary_gcd=binary_gcd, strided=strided).items():
+        for name, (_, source, command, run) in build(**flags).items():
             if name.startswith("Tuned C "):
                 entry = data["entries"][name]
                 if (entry["source"], entry["build"], entry["command"]) != (str(HERE / source), command, run):
@@ -102,7 +104,7 @@ def compare(path, peer):
             for k, rows in cells.items()
         },
     )
-    # 270 simultaneous comparisons need more than 10,000 draws to even
+    # Extended simultaneous comparisons need more than 10,000 draws to even
     # represent a single sample in each Bonferroni tail. Keep older runs stable.
     draws = 30_000 if len(cells) > 250 else 10_000
     result["paired_geometric"] = ratios(cells, list(cells), False, draws=draws) if data["rounds"] >= 30 else None

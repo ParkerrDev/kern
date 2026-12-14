@@ -861,6 +861,42 @@ remaining zero to 63 iterations and every ineligible input. The
 last block, adjacent transitions and scalar tail. The [tests](../tests/vector.py)
 also exercise fallback on CPUs without AVX2 and a deliberately damaged lane.
 
+### Sums of greatest common divisors
+
+On x86-64 with AVX2 and `--opt`, the compiler can evaluate 16 consecutive
+greatest common divisors at once. For example, this loop sums the GCD of
+each positive `i+offset` with 693.
+
+```kn
+while i<=n {
+  var a=693;
+  var b=i+offset;
+  while b!=0 { let t=a%b; a=b; b=t; }
+  total=total+a;
+  i=i+1;
+}
+```
+
+The compiler looks for a complete checked remainder loop, a sum, a unit
+increment and a signed `<` or `<=` test. The limit is a parameter or a
+signed 32-bit literal. The second operand can be the counter alone or
+the counter plus a parameter. All five registers must be distinct.
+
+The compiler tries divisors from 127 down to 2, accepting a divisor only
+when it divides the remaining constant exactly and is coprime to the
+quotient. If at most three pieces suffice, it stores the GCDs for each
+piece over a period and enough extra entries for a full vector load.
+The product of the three lookups is the GCD for one input. For example,
+693 splits into 99 and 7. An unused table contributes a factor of one.
+
+The counter must be nonnegative and the last index at most 2^31 minus 1.
+The vector prefix needs at least 256 iterations and positive, representable
+second operands. One to 16 original iterations finish the loop, preserving
+the last writes to all registers. Since every added term is positive, a
+single checked addition suffices for the prefix. If any guard or that
+addition fails, execution resumes with the original state. See the
+[arithmetic model](../proofs/Rotation.lean) and [tests](../tests/rotation.py).
+
 ## Native loop lowering
 
 In a task procedure with a loop, up to ten locals can live in registers. Parameters stay in the frame. Worker launch, error handling and most I/O disable promotion for the procedure. Under `--opt`, plain `read`, `countbyte` and `sadbytes` can keep loop variables in registers. The caller saves them after all arguments have been evaluated and restores them after success. For x86-64 network tasks and after a procedure reads process arguments, Kern keeps the second bank free for the host context. A checked left shift also disables promotion in the default profile. Direct procedure calls and pure helper calls can keep their surrounding loops in registers. Procedures with six or fewer declarations need only the first six registers.

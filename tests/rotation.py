@@ -1,5 +1,6 @@
 """Replay the models and compare optimized, prior and frame-only builds."""
 from itertools import permutations, product
+from math import gcd
 from pathlib import Path
 import random
 import struct
@@ -14,11 +15,15 @@ from evaluation.conformance.arithmetic import div
 def replay(work):
     replay_model(work, "Rotation", {
         "": "signedStep",
-        "propext": "rotate",
-        "propext, Quot.sound": "operand remainderState stripEven stripOdd trailingNeg stripRight",
+        "propext": "rotate sumJoin",
+        "propext, Quot.sound": (
+            "operand remainderState stripEven stripOdd trailingNeg stripRight "
+            "gcdPiece tableLane tableBlock nextResidue sumBound"
+        ),
         "propext, Classical.choice, Quot.sound": (
             "noWrap quotient remainder negative unsigned signMask lowBits signedShift "
-            "normalized shiftBound commonFactor reduceCorrect binaryCorrect firstCorrect hybridState"
+            "normalized shiftBound commonFactor reduceCorrect binaryCorrect firstCorrect hybridState "
+            "packedBounds rangePrefix"
         ),
     })
 
@@ -176,6 +181,84 @@ def remainders(work, arch):
             require(marker not in optimized.read_bytes(), ("false GCD match", new))
 
 
+def periodic(work, arch):
+    # I, sum and all three inner registers can be live after the loop.
+    # The last iteration must overwrite all three inner values.
+    marker = bytes.fromhex("c4a17df50453")
+    slots = "stabipq"
+    initial = dict(s="start", t=77, a=88, b=99, i="first", p=19, q=7)
+    cases = [(1, n, 5, 10) for n in (0, 1, 255, 256, *range(257, 275), 10513)]
+    cases.extend([(17, 289, HIGH-300, LOW), (5, 384, 0, LOW), (-2, 329, 5, -13),
+                  (0, 468, -7, 0), (0, LOW, 5, -1), (2**31, 2**31+311, 10, 8)])
+    for d, order, guard, offset in (
+        (2, slots, "i<n", "i+y"), (81, "pbsaitq", "i<=n", "i+y"),
+        (128, slots, "i<=n", "i+y"), (117*88*35, "psbiqat", "i<=n", "i+y"),
+        (127*113*109, "piqsbat", "i<n", "i+y"), (97*101, slots, "i<=n", "i"),
+        (64, "itbsapq", "i<n", "i"), (2*3*5*7*11*13, slots, "i<=n", "i+y"),
+    ):
+        defs = "".join(f"var {k}={initial[k]};" for k in order)
+        body = (f"while {guard} {{ a={d}; b={offset}; "
+                "while b!=0 { t=a%b; a=b; b=t; } s=s+a; i=i+1; }")
+        result = "".join(f"if pick=={j} {{ return {k}; }}" for j,k in enumerate(slots))
+        source = f"""task {{ proc f(first,n,y,start,pick) {{
+          {defs} {body} {result} return y+n;
+        }} proc main() {{ CALLS return 0; }} }}"""
+        calls, want = [], []
+        for first, n, y, start in cases:
+            v = dict(s=start, t=77, a=88, b=99, i=first, p=19, q=7)
+            for i in range(first, n + int(guard == "i<=n")):
+                v["a"], v["b"] = d, i + (y if offset == "i+y" else 0)
+                while v["b"]:
+                    v["t"] = div(v["a"], v["b"])[1]
+                    v["a"], v["b"] = v["b"], v["t"]
+                v["s"] += v["a"]
+                v["i"] += 1
+            for pick, name in enumerate(slots):
+                calls.append(f"number(1,f({first},{n},{y},{start},{pick}));byte(1,10);")
+                want.append(f"{v[name]}\n")
+        program = source.replace("CALLS", "".join(calls))
+        verify(work, arch, program, "".join(want).encode())
+        active = arch == "x86_64" and d != 128
+        image = (work/"optimized").read_bytes()
+        require((marker in image) == active, ("periodic GCD entry", arch, order, d))
+        if active:
+            for cpu in ("qemu64,avx=off", "max,avx2=off", "max"):
+                execute([work/"optimized"], ["qemu-x86_64-static", "-cpu", cpu],
+                        "".join(want).encode())
+    for first,n,y,start in ((1, 300, 1, HIGH-17), (1, 300, HIGH-77, LOW), (1, 300, HIGH, 0),
+                            (HIGH, HIGH, 0, 0)):
+        trial = f"byte(1,65); number(1,f({first},{n},{y},{start},0));"
+        verify(work, arch, source.replace("CALLS", trial), None, b"A")
+    if arch != "x86_64":
+        return
+    short = source.replace("CALLS", "number(1,f(1,513,1,0,0));")
+    # Observe the vector commit through an instrumented compiler. The
+    # normal loop still executes its last step. A CPU without AVX2
+    # must take the unmodified checked path for the entire calculation.
+    original = (ROOT/"src/task_vector.s").read_text()
+    hook = "    jmp .Lgcd_done"
+    require(original.count(hook) == 1, "missing range commit")
+    (work/"src").mkdir(exist_ok=True)
+    (work/"src/task_vector.s").write_text(original.replace(hook, "    xor eax,eax\n"+hook))
+    (work/"range.kn").write_text(short)
+    for command in (["as", "--64", "-I", ROOT, ROOT/"src/kern.s", "-o", "range.o"],
+                    ["ld", "-z", "noexecstack", "range.o", "-o", "compiler"],
+                    [work/"compiler", "build", "range.kn", "--io", "--opt", "-o", "probe"]):
+        subprocess.run(command, cwd=work, check=True, timeout=10)
+    require(marker in (work/"probe").read_bytes(), "missing periodic probe")
+    execute([work/"probe"], ["qemu-x86_64-static", "-cpu", "max"],
+            str(gcd(30030, 514)).encode())
+    execute([work/"probe"], ["qemu-x86_64-static", "-cpu", "max,avx2=off"],
+            str(sum(gcd(30030, j) for j in range(2, 515))).encode())
+    for old, new in (("i<=n", "i<=255"), ("i<=n", "i<=s"), ("a=30030", "a=30031"),
+                     ("a=30030", "a=2*3*5"), ("s=s+a", "s=s+b"), ("s=s+a", "s=s-a"),
+                     ("b=i+y", "b=s+y"), ("b=i+y", "b=i+y+1"), ("t=a%b", "t=b%a"),
+                     ("i=i+1", "i=i+2"), ("s=s+a", "byte(1,1);s=s+a")):
+        require(old in short, old)
+        paths = compile_pair(work, arch, short.replace(old,new), profiles=True)
+        require(marker not in paths[-1].read_bytes(), ("false periodic match", new))
+
+
 def edges(work, arch):
     src = """task {var calls; proc tick(){ calls=calls+1; return calls; }
       proc f(n){
@@ -243,6 +326,6 @@ if __name__ == "__main__":
         work = Path(tmp)
         replay(work)
         for arch,_ in TARGETS:
-            for test in (powers, neighbors, loops, remainders, edges, operands):
+            for test in (powers, neighbors, loops, remainders, periodic, edges, operands):
                 test(work, arch)
                 print(arch, test.__name__, "passed")

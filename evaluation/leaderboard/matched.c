@@ -39,6 +39,84 @@ static uint64_t strided(unsigned seed) {
 }
 #endif
 
+#ifdef GCD_RANGE
+#include <immintrin.h>
+
+// 360360 = 117 * 88 * 35. The factors are pairwise coprime.
+// Entry j of table d is gcd(d,j). Fifteen extra entries cover a
+// 16-element load beginning at the last residue of the period.
+static const int16_t g117[] = {
+    117, 1, 1, 3, 1, 1, 3, 1, 1, 9, 1, 1, 3, 13, 1, 3,
+    1, 1, 9, 1, 1, 3, 1, 1, 3, 1, 13, 9, 1, 1, 3, 1,
+    1, 3, 1, 1, 9, 1, 1, 39, 1, 1, 3, 1, 1, 9, 1, 1,
+    3, 1, 1, 3, 13, 1, 9, 1, 1, 3, 1, 1, 3, 1, 1, 9,
+    1, 13, 3, 1, 1, 3, 1, 1, 9, 1, 1, 3, 1, 1, 39, 1,
+    1, 9, 1, 1, 3, 1, 1, 3, 1, 1, 9, 13, 1, 3, 1, 1,
+    3, 1, 1, 9, 1, 1, 3, 1, 13, 3, 1, 1, 9, 1, 1, 3,
+    1, 1, 3, 1, 1, 117, 1, 1, 3, 1, 1, 3, 1, 1, 9, 1,
+    1, 3, 13, 1,
+};
+static const int16_t g88[] = {
+    88, 1, 2, 1, 4, 1, 2, 1, 8, 1, 2, 11, 4, 1, 2, 1,
+    8, 1, 2, 1, 4, 1, 22, 1, 8, 1, 2, 1, 4, 1, 2, 1,
+    8, 11, 2, 1, 4, 1, 2, 1, 8, 1, 2, 1, 44, 1, 2, 1,
+    8, 1, 2, 1, 4, 1, 2, 11, 8, 1, 2, 1, 4, 1, 2, 1,
+    8, 1, 22, 1, 4, 1, 2, 1, 8, 1, 2, 1, 4, 11, 2, 1,
+    8, 1, 2, 1, 4, 1, 2, 1, 88, 1, 2, 1, 4, 1, 2, 1,
+    8, 1, 2, 11, 4, 1, 2,
+};
+static const int16_t g35[] = {
+    35, 1, 1, 1, 1, 5, 1, 7, 1, 1, 5, 1, 1, 1, 7, 5,
+    1, 1, 1, 1, 5, 7, 1, 1, 1, 5, 1, 1, 7, 1, 5, 1,
+    1, 1, 1, 35, 1, 1, 1, 1, 5, 1, 7, 1, 1, 5, 1, 1,
+    1, 7,
+};
+
+static unsigned advance(unsigned at, unsigned period) {
+    unsigned next = at + GCD_RANGE;
+    return next >= period ? next - period : next;
+}
+
+static uint64_t gcd_range(unsigned seed) {
+    unsigned a = seed + 1, b = a, c = a;
+#if GCD_RANGE == 8
+    __m128i sum = _mm_setzero_si128();
+    for (unsigned i = 0; i < 150000; i += GCD_RANGE) {
+        __m128i x = _mm_loadu_si128((const __m128i *)(g117 + a));
+        __m128i y = _mm_loadu_si128((const __m128i *)(g88 + b));
+        __m128i z = _mm_loadu_si128((const __m128i *)(g35 + c));
+        __m128i pairs = _mm_madd_epi16(_mm_mullo_epi16(x, y), z);
+        sum = _mm_add_epi64(sum, _mm_unpacklo_epi32(pairs, _mm_setzero_si128()));
+        sum = _mm_add_epi64(sum, _mm_unpackhi_epi32(pairs, _mm_setzero_si128()));
+        a = advance(a, 117);
+        b = advance(b, 88);
+        c = advance(c, 35);
+    }
+    uint64_t lanes[2];
+    _mm_storeu_si128((__m128i *)lanes, sum);
+    return lanes[0] + lanes[1];
+#elif GCD_RANGE == 16
+    __m256i sum = _mm256_setzero_si256();
+    for (unsigned i = 0; i < 150000; i += GCD_RANGE) {
+        __m256i x = _mm256_loadu_si256((const __m256i *)(g117 + a));
+        __m256i y = _mm256_loadu_si256((const __m256i *)(g88 + b));
+        __m256i z = _mm256_loadu_si256((const __m256i *)(g35 + c));
+        __m256i pairs = _mm256_madd_epi16(_mm256_mullo_epi16(x, y), z);
+        sum = _mm256_add_epi64(sum, _mm256_unpacklo_epi32(pairs, _mm256_setzero_si256()));
+        sum = _mm256_add_epi64(sum, _mm256_unpackhi_epi32(pairs, _mm256_setzero_si256()));
+        a = advance(a, 117);
+        b = advance(b, 88);
+        c = advance(c, 35);
+    }
+    uint64_t lanes[4];
+    _mm256_storeu_si256((__m256i *)lanes, sum);
+    return lanes[0] + lanes[1] + lanes[2] + lanes[3];
+#else
+#error "expected 8 or 16 lanes"
+#endif
+}
+#endif
+
 static unsigned char data[333337];
 
 int main(int argc, char **argv) {
@@ -64,6 +142,9 @@ int main(int argc, char **argv) {
 #endif
     }
     if (mode == 2) {
+#ifdef GCD_RANGE
+        sum = gcd_range(seed);
+#else
         for (unsigned i = 1; i <= 150000; i++) {
 #ifdef BINARY_GCD
 #if BINARY_GCD == 32
@@ -101,6 +182,7 @@ int main(int argc, char **argv) {
 #endif
             sum += a;
         }
+#endif
     }
     if (mode == 3) {
         unsigned n = 1000000 + seed, size = (n + 1) / 6 + (n + 5) / 6;

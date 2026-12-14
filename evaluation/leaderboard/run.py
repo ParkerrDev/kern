@@ -42,7 +42,7 @@ def oracle(seed, stream):
     return [seed, value, gcd, sum(primes[2:]), scan]
 
 
-def build(candidate=False, controls=False, binary_gcd=False, strided=False):
+def build(candidate=False, controls=False, binary_gcd=False, strided=False, periodic=False):
     # The published field has one entry per language.
     entries = {
         "C": ("gcc --version", "program.c", "gcc -O3 {src} -o {dir}/c", "{dir}/c"),
@@ -80,10 +80,20 @@ def build(candidate=False, controls=False, binary_gcd=False, strided=False):
                 cc + " --version", "matched.c",
                 f"{cc} -O3 -DBINARY_GCD=32 -mavx2 -DSTRIDED {{src}} -o {dest}", dest
             )
+    if periodic:
+        if not strided:
+            raise ValueError("periodic GCD requires the strided controls")
+        for lanes, cc in itertools.product((8, 16), ("gcc", "clang")):
+            dest = f"{{dir}}/{cc}-periodic{lanes}"
+            flags = " -DSTRIDED -mavx2" if lanes == 16 else ""
+            entries[f"Tuned C periodic{lanes} {cc}"] = (
+                cc + " --version", "matched.c",
+                f"{cc} -O3{flags} -DGCD_RANGE={lanes} {{src}} -o {dest}", dest
+            )
     return entries
 
 
-def main(cpu, output, rounds=ROUNDS, candidate=False, controls=False, binary_gcd=False, strided=False):
+def main(cpu, output, rounds=ROUNDS, candidate=False, controls=False, binary_gcd=False, strided=False, periodic=False):
     if cpu not in os.sched_getaffinity(0):
         raise SystemExit("Choose an available logical CPU.")
     if strided:
@@ -97,7 +107,7 @@ def main(cpu, output, rounds=ROUNDS, candidate=False, controls=False, binary_gcd
         raise SystemExit("Choose an unused output path.")
     conditions = output.with_name(output.name+".host.json")
     with Capture(conditions, exclude=[cpu]) as observation:
-        report = measure(cpu, observation, rounds, candidate, controls, binary_gcd, strided)
+        report = measure(cpu, observation, rounds, candidate, controls, binary_gcd, strided, periodic)
     host = observation.report
     report["host_observation"] = dict(sha256=file_digest(conditions), samples=host["samples"],
                                       risks=host["risks"], gaps=host["gaps"], review=host["review"],
@@ -105,7 +115,7 @@ def main(cpu, output, rounds=ROUNDS, candidate=False, controls=False, binary_gcd
     write_report(output,report)
 
 
-def measure(cpu, observation, rounds, candidate=False, controls=False, binary_gcd=False, strided=False):
+def measure(cpu, observation, rounds, candidate=False, controls=False, binary_gcd=False, strided=False, periodic=False):
     import tiktoken
     os.sched_setaffinity(0, {cpu})
     rng = random.Random(SEED)
@@ -125,7 +135,7 @@ def measure(cpu, observation, rounds, candidate=False, controls=False, binary_gc
                                  if row.startswith("model name")), entries={}, inputs={}, runs=[],
                       columns=["block","task","language","wall_ms","cpu_ms","peak_kib"])
         commands = {}
-        for name, (version, file, compile_cmd, run_cmd) in build(candidate, controls, binary_gcd, strided).items():
+        for name, (version, file, compile_cmd, run_cmd) in build(candidate, controls, binary_gcd, strided, periodic).items():
             source = Path(file) if file == RUST else HERE/file
             flags = dict(dir=work, src=source)
             if compile_cmd:
@@ -187,12 +197,16 @@ if __name__ == "__main__":
                         help="add 32-bit and 64-bit binary GCD controls to --controls")
     parser.add_argument("--strided", action="store_true",
                         help="also run matched 32-lane C controls on AVX2 with --binary-gcd")
+    parser.add_argument("--periodic", action="store_true",
+                        help="add 8-lane and 16-lane GCD controls with --strided")
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
+    if args.periodic and not args.strided:
+        parser.error("--periodic requires --strided")
     if args.strided and not args.binary_gcd:
         parser.error("--strided requires --binary-gcd")
     if args.binary_gcd and not args.controls:
         parser.error("--binary-gcd requires --controls")
     if not 15<=args.rounds<=1000:
         parser.error("use 15 to 1000 retained blocks")
-    main(args.cpu, args.output, args.rounds, args.candidate, args.controls, args.binary_gcd, args.strided)
+    main(args.cpu, args.output, args.rounds, args.candidate, args.controls, args.binary_gcd, args.strided, args.periodic)
