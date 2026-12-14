@@ -702,6 +702,8 @@ GUIDES = {
     "bloodSuffixRunner": ("Fixed-width pattern replay", "evaluation/cli/suffix.py"),
     "bloodDisk": ("Apparent bytes, 60 paired rounds", "bench/cli-disk.json"),
     "bloodDiskRunner": ("Disk usage replay", "evaluation/cli/disk.py"),
+    "bloodListing": ("Seven file queries, 30 paired rounds each", "bench/cli-listing.json"),
+    "bloodListingRunner": ("Independent path scan and replay", "evaluation/cli/listing.py"),
     "bloodFollowups": ("Search and disk follow-up medians", "docs/blood-followups.csv"),
     "jobSum": ("Checked addition of worker results", "proofs/JobSum.lean"),
     "bloodInitial": ("First pass before substring glob support", "bench/cli-paths-initial.json"),
@@ -989,6 +991,7 @@ def related(group, key, row):
             return ["stats", "refs", "bloodTools", "bloodArchitecture", "bloodResults", "bloodPaths",
                     "bloodInitial", "bloodRecords", "bloodRunner", "bloodPaired", "bloodScorecard",
                     "bloodSuffix", "bloodSuffixRunner", "bloodDisk", "bloodDiskRunner", "bloodFollowups", "jobSum",
+                    "bloodListing", "bloodListingRunner",
                     "childMetaX86", "childMetaArm", "childMetaTests"]
         if key == "ZeroLang":
             return ["stats", "refs", "bloodArchitecture"]

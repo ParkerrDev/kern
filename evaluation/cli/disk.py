@@ -12,7 +12,7 @@ import subprocess
 import tempfile
 
 from evaluation.blood import published as search
-from evaluation.cli import measure, paths, scorecard
+from evaluation.cli import listing, measure, paths, scorecard
 from evaluation.stats.timings import ratios
 
 PRIOR = "6578959015dd045f82eb84499b6501a18dd5dd8f"
@@ -136,7 +136,7 @@ def collect(folder, compiler, previous):
 
 
 def followups():
-    """Keep the two later studies separate from the 24-command table."""
+    """Keep follow-up studies separate from the 24-command table."""
     disk = json.loads(Path("bench/cli-disk.json").read_bytes())
     glob = json.loads(Path("bench/cli-suffix.json").read_bytes())
     cohort = json.loads(scorecard.FILES.read_bytes())
@@ -154,13 +154,18 @@ def followups():
     writer = csv.writer(sheet, lineterminator="\n")
     writer.writerow(["workload", "program", "rounds", "median_ms", "median_cpu_ms",
                      "median_peak_rss_kib", "executable_bytes"])
-    for key, summary, study, ours, peer in (("suffix", files, glob, "lfind", "bfd"),
-                                             ("apparent", usage, disk, "usage", "bdu")):
+    traversal = json.loads(Path("bench/cli-listing.json").read_bytes())
+    scores = listing.checked(traversal)
+    if scores != traversal["medians"]:
+        raise ValueError("changed traversal medians")
+    studies = [("listing-" + key, row, traversal, "lfind", "bfd") for key, row in scores.items()]
+    studies += [("suffix", files, glob, "lfind", "bfd"), ("apparent", usage, disk, "usage", "bdu")]
+    for key, summary, study, ours, peer in studies:
         for name, result in summary.items():
             binary = {"SlopLang": ours, "Previous": "previous"}.get(name, peer)
             values = [format(x, ".12g") for x in result.values()]
             writer.writerow([key, name, study["rounds"], *values, study["binaries"][binary][1]])
-    return {"suffix": files, "apparent": usage}, sheet.getvalue()
+    return {key: summary for key, summary, *_ in studies}, sheet.getvalue()
 
 
 if __name__ == "__main__":

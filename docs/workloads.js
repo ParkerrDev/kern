@@ -260,7 +260,11 @@ const workloadGroups = (() => {
     const bloodFile = followups ? "blood-followups.csv" : "blood.csv";
     $("blood-csv").href = bloodFile;
     const rows = followups ? [
-      ["suffix", "Digit before .rs"], ["apparent", "Disk total, automatic"],
+      ["listing-default", "Visible paths"], ["listing-paths", "All paths (-H -I)"],
+      ["listing-unrestricted", "All paths (-u)"], ["listing-empty", "Find empty files"],
+      ["listing-jpg", "JPEG files"], ["listing-links", "Symbolic links"],
+      ["listing-suffix", "Digit before .rs"], ["suffix", "Digit before .rs, earlier study"],
+      ["apparent", "Disk total, automatic"],
       ["apparent", "Disk total, 2 threads", "Blood-2"], ["apparent", "Disk total, 1 thread", "Blood-1"],
       ["apparent", "Disk total, JSON", "Blood-JSON"]
     ] : all ? [
@@ -287,7 +291,10 @@ const workloadGroups = (() => {
     }
     if (!options.hidden) {
       if (followups) {
-        notes.push("Two follow-up studies on a shared Linux laptop. File search used 30 rounds. Disk usage used 60 rounds on 3,725 regular files. The same two-worker SlopLang result appears beside four Blood settings. Only Blood’s JSON mode also returns a ranked report.");
+        const series = rows.slice(0, 7).map(([key]) => slopData.bloodFollowups[key]);
+        const lower = series.filter(row => row.SlopLang[metric] < row.Blood[metric]).length;
+        notes.push("SlopLang had the lower median in " + lower + " of the seven latest file queries over 30 rounds. Both all-path commands return the same paths. Only links and numbered Rust files showed clear elapsed-time wins after adjusting for multiple comparisons. The earlier .rs study is separate.");
+        notes.push("Disk usage used 60 rounds on 3,725 regular files. The same SlopLang result appears beside four Blood settings. Only Blood’s JSON mode also ranks entries. All three studies ran on a shared Linux laptop.");
       } else if (name === "Blood") {
         const cases = Object.values(slopData.blood);
         const lower = cases.filter(row => row.SlopLang[metric] < row.Blood[metric]).length;

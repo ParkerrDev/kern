@@ -17,10 +17,9 @@
         drop + "%. CPU time rose " + cpu + "%. Blood also printed the path.",
     },
     suffix: {
-      rows: studies.suffix, rounds: 30,
-      labels: ["Fixed suffix", "bfd", "Old matcher"],
-      summary: drop => "Looking only at the last four bytes cut " + drop +
-        "% off the search for *[0-9].rs across 395,600 entries. SlopLang finished first in 19 of 30 rounds.",
+      rows: studies["listing-suffix"], rounds: 30,
+      labels: ["lfind", "bfd", "Earlier build"],
+      summary: () => "Both tools found the same 13,680 numbered Rust files. SlopLang finished ahead of Blood in 19 of 30 rounds. Its earlier build had the lowest median.",
     },
     matching: {
       rows: baseline.matching, rounds: 9,
@@ -28,9 +27,24 @@
       summary: () => "Both tools search for the same text and print the names of the files that contain it.",
     },
     paths: {
-      rows: baseline.paths, rounds: 9,
-      labels: ["lfind", "bfd"],
-      summary: () => "Blood still wins this one. Both tools list all paths, including hidden and ignored files.",
+      rows: studies["listing-paths"], rounds: 30,
+      labels: ["lfind", "bfd -H -I", "Earlier build"],
+      summary: drop => "SlopLang listed 395,600 paths " + drop + "% sooner than its earlier build. Blood had the lower median with these flags. The gap varied across rounds.",
+    },
+    unrestricted: {
+      rows: studies["listing-unrestricted"], rounds: 30,
+      labels: ["lfind", "bfd -u", "Earlier build"],
+      summary: () => "The same 395,600 paths as the other all-path run. SlopLang had the lower median here. The two runs disagree on which tool finishes sooner.",
+    },
+    default: {
+      rows: studies["listing-default"], rounds: 30,
+      labels: ["lfind", "bfd", "Earlier build"],
+      summary: drop => "SlopLang listed 385,040 visible paths " + drop + "% sooner than its earlier build. Blood finished first in 18 of 30 rounds.",
+    },
+    empty: {
+      rows: studies["listing-empty"], rounds: 30,
+      labels: ["lfind", "bfd", "Earlier build"],
+      summary: drop => "Both tools found 16,400 empty files. SlopLang cut its median time by " + drop + "% and finished ahead of Blood in 20 of 30 rounds. The lead remains uncertain.",
     },
   };
 

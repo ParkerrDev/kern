@@ -723,6 +723,41 @@ class Pilot(unittest.TestCase):
             self.assertEqual([sum(row["SlopLang"][i] < row[name][i] for row in latest["samples"][2:])
                               for i in range(3)], counts)
 
+    def test_blood_listing_replay(self):
+        sys.path.insert(0, ".")
+        self.addCleanup(sys.path.pop, 0)
+        from evaluation.cli import listing, suffix
+        data = json.loads(Path("bench/cli-listing.json").read_bytes())
+        medians, intervals = listing.summarize(data)
+        self.assertEqual((medians, intervals), (data["medians"], data["intervals"]))
+        self.assertEqual(intervals["family_size"], 42)
+        self.assertEqual(data["fixture"]["paths"], data["fixture"]["unrestricted"])
+        self.assertEqual(data["commands"]["paths"]["SlopLang"], data["commands"]["unrestricted"]["SlopLang"])
+        self.assertNotEqual(data["commands"]["paths"]["Blood"], data["commands"]["unrestricted"]["Blood"])
+        self.assertEqual(data["observation"]["samples"], 236)
+        self.assertIn("cpu_throttle_counter_increased", data["observation"]["risks"])
+        for metric, count in (("wall", 5), ("cpu", 7), ("rss", 7)):
+            self.assertEqual(sum(r["SlopLang"][metric] < r["Blood"][metric] for r in medians.values()), count)
+        lower = {key for key in listing.KEYS if
+                 intervals["cells"][key + "/Blood/wall_ms"]["simultaneous95"][1] < 1}
+        self.assertEqual(lower, {"links", "suffix"})
+        expected = dict(count=3, sha256=listing.digest([b"big/a", b"big/a", b"big/b"]))
+        listing.verify_output(b"./big/b/\nbig/a\nbig/a\n", expected)
+        for bad in (b"big/a\nbig/b\n", b"big/a\nbig/a\nbig/b", b"big/a\nbig/b\nbig/b\n"):
+            with self.assertRaises(ValueError):
+                listing.verify_output(bad, expected)
+        samples = data["samples"][:]
+        samples[3] = dict(reversed(list(samples[3].items())))
+        for bad in ({"samples": samples}, {"samples": samples[:-1]}, {"acceptance": "PASS"},
+                    {"commands": {**data["commands"], "empty": {}}}, {"cpus": [1, 1]}):
+            with self.assertRaises(ValueError):
+                listing.checked({**data, **bad})
+        with tempfile.TemporaryDirectory(dir="build") as folder:
+            wrong = Path(folder) / "wrong.kn"
+            wrong.write_text("task { proc main() { return 0; } }")
+            with self.assertRaisesRegex(ValueError, "wrong source"):
+                suffix.sources(Path(folder), wrong, wrong)
+
     def test_disk_study(self):
         sys.path.insert(0, ".")
         self.addCleanup(sys.path.pop, 0)

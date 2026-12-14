@@ -6,6 +6,28 @@
 
 On one shared Linux laptop SlopLang had the lower median elapsed time in 18 of 24 command variants, lower CPU time in 21 and lower peak RSS in 24. Two flag combinations enumerate the same paths. The totals count both. Four SlopLang elapsed medians were within 5% of Blood's. A change in ranking between runs matters more than the color of a close cell.
 
+## Seven directory queries
+
+[Compare the follow-ups](https://slop-lang.org/?compare=Blood&rows=followups#compare) · [Download medians](blood-followups.csv) · [Samples and intervals](../bench/cli-listing.json) · [Replay](../evaluation/cli/README.md#seven-directory-queries)
+
+The [new walker](https://github.com/ParkerrDev/slop-lang/blob/54e79ac1f1fe88df0f4ea6020956e98c7aa47482/utilities/lfind.kn) had lower median elapsed time in five of seven command variants. Median CPU time and per-process peak RSS were lower in all seven. Blood still finished sooner on visible paths and on one way of listing all paths. Only the link and numbered Rust file queries had simultaneous 95% elapsed-time intervals wholly below one.
+
+| Query | Paths | SlopLang (ms) | Blood (ms) | Earlier SlopLang (ms) | SlopLang faster than Blood | Paired elapsed ratio and simultaneous 95% interval |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Visible paths | 385,040 | 255.39 | 249.94 | 284.76 | 12/30 | 1.036 (0.963 to 1.123) |
+| All paths, -H -I | 395,600 | 257.71 | 248.72 | 271.58 | 11/30 | 1.000 (0.935 to 1.066) |
+| All paths, -u | 395,600 | 239.96 | 254.29 | 264.25 | 17/30 | 0.970 (0.909 to 1.031) |
+| Empty files | 16,400 | 346.22 | 361.11 | 373.22 | 20/30 | 0.964 (0.911 to 1.020) |
+| JPEG files | 16,000 | 224.71 | 230.82 | 222.22 | 17/30 | 0.989 (0.937 to 1.048) |
+| Symbolic links | 4,000 | 216.74 | 229.76 | 218.30 | 23/30 | 0.931 (0.871 to 0.988) |
+| Numbered Rust files | 13,680 | 234.96 | 261.41 | 230.72 | 19/30 | 0.943 (0.893 to 0.994) |
+
+**Why the two all-path rows disagree.** The identical SlopLang command ran independently against two sets of Blood flags. Both produced the same paths. Their different rankings show how much the result can vary. The table gives ordinary medians and the geometric mean of paired SlopLang/Blood ratios. The 10,000-draw bootstrap assumes independent rounds and adjusts for all 42 comparisons across seven commands, two peers and three measures. The CPU interval includes one for visible paths. A process peak cannot establish memory use across all workers.
+
+**What the walker does differently.** Workers can transfer unvisited root directories. For simple conjunctions, a worker checks an ordinary file or link directly in the directory buffer, checks a component-prefix filter once per parent and writes complete records in batches up to 4,096 bytes. Size tests still read metadata. Complex expressions keep the original evaluator. The [pipepool operation](tasks.md#sharing-work) avoids a relay copy on eligible pipes. Trials with forced CPU placement and a different relay did not give consistent improvements. The final version leaves placement to the operating system. The [Lean checks](../proofs/Traversal.md#streaming-leaves-in-parallel) cover the prefix rule, visit multiplicity and output bounds.
+
+**Costs and limits.** The executable grew from 40,087 to 43,116 bytes. The earlier SlopLang walker had lower elapsed medians on JPEG and numbered Rust files. The [runner](../evaluation/cli/listing.py) checked all 672 launches against an independent scan and the archived output digests. Both SlopLang builds used the same compiler. Blood bfd 0.1.2 and SlopLang each used two workers on a warm synthetic tree on two logical CPUs. The host observer recorded CPU pressure, I/O pressure and increased throttling over 236 observations. Hidden-name filtering on this tree covers a subset of Blood's ignore behavior. Repeat on quiet machines, real ignore rules and cold storage before drawing broader conclusions.
+
 ## Follow-up on disk usage
 
 [Compare the follow-ups](https://slop-lang.org/?compare=Blood&rows=followups#compare) · [Download medians](blood-followups.csv) · [Raw samples and intervals](../bench/cli-disk.json) · [Replay](../evaluation/cli/README.md#disk-usage-follow-up)

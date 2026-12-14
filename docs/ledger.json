@@ -30138,6 +30138,8 @@
           "bloodDiskRunner",
           "bloodFollowups",
           "jobSum",
+          "bloodListing",
+          "bloodListingRunner",
           "childMetaX86",
           "childMetaArm",
           "childMetaTests"
@@ -30275,12 +30277,12 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "f2da30091253fdd7447e28c8234c2570e1bfccf7de08fea36242e6a78ef6e7ba"
+      "sha256": "8ae10eafcb6a2b7db03a259ded891d978b3bac9a877c3513900f2b49e0d4362e"
     },
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "0565c721d8e93004bafa6c7c33f6146def2abca775694de23f9bf07c461d230c"
+      "sha256": "2ad3ecb52517cf62e3598ee71f36c46733bffcc5472596289d1d4d7433fe31ec"
     },
     "network": {
       "label": "Transfer client limits",
@@ -30610,7 +30612,7 @@
     "namesTests": {
       "label": "Visibility, capacity and cross-target name checks",
       "path": "tests/names.py",
-      "sha256": "789d540f3df96e044ceaa978fafc9fe92596643006b8cee4f256547f0a4b20de"
+      "sha256": "6d776fbf47748ed4d28131a95ed616c0738059171885ec8cda93da48ef080199"
     },
     "namesAsm": {
       "label": "Scope and lexer test harness",
@@ -33070,7 +33072,7 @@
     "layoutChecker": {
       "label": "Record declarations and reflection",
       "path": "src/layout.s",
-      "sha256": "84bd8ae69e82777fecf35118fec10d773b8208d0728dc098074f193a2e596e41"
+      "sha256": "e0cfcf9d1258d2d55924a9d740cbfbd6eb7fa8f645b6f7a8a6bab5b91e743d39"
     },
     "layoutNative": {
       "label": "Checked record loads and stores",
@@ -33215,7 +33217,7 @@
     "poolTests": {
       "label": "Work sharing and interrupted copies",
       "path": "tests/pool.py",
-      "sha256": "5d4ff7dc1f7125ae39f443c280eee2d6b0a403b07458ec153875e21f9db58052"
+      "sha256": "edbb6051a71793a050510cfe623267d7520d5a5f845f7d4815b5cedbfeacc8df"
     },
     "poolExample": {
       "label": "Sharing 2,048 records",
@@ -33225,7 +33227,7 @@
     "poolCompiler": {
       "label": "Worker group emission",
       "path": "src/task_workers.s",
-      "sha256": "7d87c8cf7f163b76c6906b90e26a31eb122db07529d14bab76d2b72e2f21fe8e"
+      "sha256": "9d343c347c4654728488fa12c2a3a24101afe8a560dd1d377591d25b46acd035"
     },
     "poolX86": {
       "label": "x86-64 packet transfers",
@@ -33295,7 +33297,7 @@
     "frontierTests": {
       "label": "Subtree scheduling tests",
       "path": "tests/frontier.py",
-      "sha256": "ad7acdbcb0aee9cacc99cfb679ad6c9ffe0612e4ecd80e250f8943642d5d9911"
+      "sha256": "9e4c20e115c8e5adfcb2fd9b75d158417c375a7f553f6c33264c032bde467b1a"
     },
     "frontierPairs": {
       "label": "Paired directory walks on six trees",
@@ -33310,7 +33312,7 @@
     "frontierSource": {
       "label": "Directory walker",
       "path": "utilities/lfind.kn",
-      "sha256": "3740c14562747397e3eff688fd0e352accbb9017fbb716f3ea3cadc6f7c6613b"
+      "sha256": "cf3167bca9eb10fdd3744dc93c2c56f0e1af29f34bcc27b1bc4347e59fe63a53"
     },
     "scanBlood": {
       "label": "Search and traversal after argument scanning",
@@ -33730,7 +33732,7 @@
     "bloodArchitecture": {
       "label": "Blood and ZeroLang design review",
       "path": "docs/blood-architecture.md",
-      "sha256": "46ab02207ef74bfc1f56afb163375330f429049f4059bd674143693a26ed4450"
+      "sha256": "77bde03a0138daab66e0c5b9918d02ba0dd61fe31ce3630280b1918434386a76"
     },
     "bloodResults": {
       "label": "Medians for 24 command variants",
@@ -33750,7 +33752,7 @@
     "bloodSuffixRunner": {
       "label": "Fixed-width pattern replay",
       "path": "evaluation/cli/suffix.py",
-      "sha256": "dd8e88d03f937882451e70ba54861f7f7ace790b096d16ea8d258b4b5c004819"
+      "sha256": "0eb62d4cb24f957a85b61489e3268eec1327fa786eaca5baced29928baac2e89"
     },
     "bloodDisk": {
       "label": "Apparent bytes, 60 paired rounds",
@@ -33760,12 +33762,22 @@
     "bloodDiskRunner": {
       "label": "Disk usage replay",
       "path": "evaluation/cli/disk.py",
-      "sha256": "27ad4840e69873fea9163d12e331d33da0063545b181d884cb3ab5e5020bd0ef"
+      "sha256": "0a4897bcb3191ffe7cb14473d7c656aaeaf6f53486638a23408758c6964c860c"
+    },
+    "bloodListing": {
+      "label": "Seven file queries, 30 paired rounds each",
+      "path": "bench/cli-listing.json",
+      "sha256": "66c2a22810e56c3d3c4ea3bb3af88a8cbe4c14befdb24fabf2504a8234c0c05a"
+    },
+    "bloodListingRunner": {
+      "label": "Independent path scan and replay",
+      "path": "evaluation/cli/listing.py",
+      "sha256": "a5300eb9442e74c3a6a289fffdfabc58c9aeac662473667beeabb324f045a992"
     },
     "bloodFollowups": {
       "label": "Search and disk follow-up medians",
       "path": "docs/blood-followups.csv",
-      "sha256": "00a7b52520fedbd484664eb9f78727ac8469e24782d86dfd95e227652405ffe5"
+      "sha256": "927ab7ec7f20ca6bff4113dd58680e427510482ecd474e810801ba9836ece9f9"
     },
     "jobSum": {
       "label": "Checked addition of worker results",
@@ -33835,7 +33847,7 @@
     "workerTests": {
       "label": "Worker checks on both targets",
       "path": "tests/workers.py",
-      "sha256": "708116f9a5178dea3d05f561410c9fe50616e27dcd926fe11ec8218e17b9bd62"
+      "sha256": "511e6ae16c9bb441cf75967feae5d2a91ede334a431cf8086ba21b7cb5fdec3f"
     },
     "scheduleModel": {
       "label": "Legal interleavings",
@@ -33870,12 +33882,12 @@
     "searchReplay": {
       "label": "Native search checks",
       "path": "tests/search_proofs.py",
-      "sha256": "3d19da21db3d067e7590d2de37327bd1dfd92e5fe175d0f3208e38d10994ccff"
+      "sha256": "073d04f1fbde106b34de57e61d6b457a16a64d879aaaed8a37f8f0aceac617ec"
     },
     "traversalReplay": {
       "label": "Traversal and cache checks",
       "path": "tests/traversal_proofs.py",
-      "sha256": "f54596e927d25ec5441f1dab8290db8228de88e4c73914f5e5d8fb41d405d90a"
+      "sha256": "969f07d464737fd69e60bd92811e35caa752e6bc82a725c140605db751961a3f"
     },
     "patternModel": {
       "label": "Exhaustive dispatch proof",
@@ -33935,7 +33947,7 @@
     "Search": {
       "label": "Fixed-string search model",
       "path": "proofs/Search.md",
-      "sha256": "17a73ddba97946d7314140b1d2a6d32afd9d7b87ae16b59035b146a60ca654dd"
+      "sha256": "ff9af112bd182e22cfa61fb8c660f777b2d165fd9b59aab518faec3dd61214f5"
     },
     "SearchLean": {
       "label": "Lean source",
@@ -33955,12 +33967,12 @@
     "Traversal": {
       "label": "Traversal and symlinks",
       "path": "proofs/Traversal.md",
-      "sha256": "d8b66acc716500fa1c8fe0063bfe60096b856980b69fadefe9db21449f133bf5"
+      "sha256": "021d8189f3ddd56797cbc6cad8023d02d2c90e8d08a90f07778c13b9d089dd57"
     },
     "TraversalLean": {
       "label": "Lean source",
       "path": "proofs/Traversal.lean",
-      "sha256": "40238935c07e1f04a27fbc782b5e4e4c8359375fb09a49ad00b0bfa91a97cb17"
+      "sha256": "3847b3647e796e4effe71c0828c3b39a9b5300a28a665bbc53a544e4366c48bf"
     },
     "Framing": {
       "label": "HTTP framing and credential routing",

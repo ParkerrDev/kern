@@ -190,6 +190,10 @@ def check_header(h, ordered=False, revision=None):
             source = GROUP_ARCHIVE/source.name
         if revision in POOL_COMPILERS and name.startswith(("src/", "native/")):
             actual = historical_assembly(revision)[name]
+        elif ordered and revision is not None and name == "native/task/workers-x86_64.s":
+            # The register through frontier builds share the archived
+            # pool relay. The live template now also emits pipepool.
+            actual = historical_assembly("pool")[name]
         else:
             actual = p.digest(source)
         require(actual==expected, "source changed: "+name)

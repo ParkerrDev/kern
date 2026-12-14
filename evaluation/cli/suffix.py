@@ -11,21 +11,30 @@ import tempfile
 from evaluation.cli import measure, paths, scorecard
 
 PREVIOUS = "d58a380f01cdaf95fd1e0ba6371df8e68c798146"
+CANDIDATE = "6578959015dd045f82eb84499b6501a18dd5dd8f"
 ROUNDS = 30
 NAMES = ("SlopLang", "Blood", "Previous")
 
 
-def collect(folder, compiler, previous):
+def sources(folder, previous, candidate):
+    # The current walker needs newer worker operations. Rebuild the two
+    # historical sources with the same compiler used for the original pair.
+    pinned = json.loads(Path("bench/cli-suffix.json").read_bytes())["sources"]
+    for label, commit, supplied in (("previous", PREVIOUS, previous), ("lfind", CANDIDATE, candidate)):
+        dest = folder / (label + ".kn")
+        dest.write_bytes(supplied.read_bytes() if supplied else subprocess.check_output(
+            ["git", "show", commit + ":utilities/lfind.kn"]))
+        if paths.search.digest(dest) != pinned[label]:
+            raise ValueError("wrong source for " + label)
+    return folder / "previous.kn", folder / "lfind.kn"
+
+
+def collect(folder, compiler, previous, candidate=None):
     if len(os.sched_getaffinity(0)) != 2:
         raise ValueError("pin the runner to exactly two CPUs")
     cohort = json.loads(scorecard.FILES.read_bytes())
     reference = json.loads(Path("bench/cli.json").read_bytes())
-    before = folder / "previous.kn"
-    source = Path("utilities/lfind.kn")
-    if previous:
-        before.write_bytes(previous.read_bytes())
-    else:
-        before.write_bytes(subprocess.check_output(["git", "show", PREVIOUS + ":" + str(source)]))
+    before, source = sources(folder, previous, candidate)
     tools = {"bfd": measure.TOOLS["bfd"], "previous": folder / "previous",
              "lfind": folder / "lfind", "measure": folder / "measure"}
     digest = paths.search.digest
@@ -76,12 +85,13 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--compiler", type=Path, default=Path("slop"))
     cli.add_argument("--previous", type=Path, help="use the pinned source without a local Git history")
+    cli.add_argument("--candidate", type=Path, help="the walker from 6578959 for a shallow checkout")
     cli.add_argument("output", type=Path)
     args = cli.parse_args()
     if args.output.exists():
         raise SystemExit("choose a fresh output path")
     with tempfile.TemporaryDirectory(dir="build") as temp:
-        data = collect(Path(temp), args.compiler.resolve(), args.previous)
+        data = collect(Path(temp), args.compiler.resolve(), args.previous, args.candidate)
     summarize(data)
     with args.output.open("x") as result:
         json.dump(data, result, separators=(",", ":"))

@@ -68,7 +68,7 @@ The [scorecard](scorecard.py) omits both warmup blocks, checks the expected outp
 
 [Raw samples](../../bench/cli-suffix.json) · [Runner](suffix.py) · [Results and limits](../../docs/blood-architecture.md#follow-up-on-numbered-rust-files)
 
-Use the same fixtures, timer and bfd as above. Build the compiler from the original comparison so that the previous executable matches the recorded digest. Both walkers compile with that compiler and the same flags. The replay reads the prior walker from Git. With a shallow history, pass its source file with `--previous`. The runner checks that digest too.
+Use the same fixtures, timer and bfd as above. Build the compiler from the original comparison so that the previous executable matches the recorded digest. Both walkers compile with that compiler and the same flags. The replay reads the prior walker from Git. The measured candidate comes from `6578959`. With a shallow history, pass both sources with `--previous` and `--candidate`. The runner checks both digests.
 
 ```sh
 mkdir -p build/blood-replay/compiler
@@ -101,3 +101,21 @@ taskset -c 22,23 python3 -B -m evaluation.observe run -o build/blood-replay/disk
 ```
 
 Both SlopLang programs use the same compiler with `--io --opt`. Only the new one requires `--workers`. Supply the original `usage.kn` from revision `6578959` with `--previous` when Git history is unavailable. The runner checks the serial source digest, bdu and timer, independently sums file lengths, verifies every output and rechecks inputs after timing. It retains two warmup rounds and 60 measured rounds. It reports ordinary medians and geometric means of paired ratios with 10,000 bootstrap draws and simultaneous intervals across five peers and three measures. Include the host observation when interpreting results. Process traces stay local.
+
+### Seven directory queries
+
+[Results](../../docs/blood-architecture.md#seven-directory-queries) · [Raw rounds and intervals](../../bench/cli-listing.json) · [Runner](listing.py)
+
+Use the same large tree and bfd binary as in the original comparison. Use the commands below from the checkout with the published results. They reconstruct the [measured compiler](https://github.com/ParkerrDev/slop-lang/tree/54e79ac1f1fe88df0f4ea6020956e98c7aa47482) independently of later releases.
+
+```sh
+mkdir -p build/listing-replay/compiler
+git archive 54e79ac Makefile src native | tar -xf - -C build/listing-replay/compiler
+make -j1 -C build/listing-replay/compiler slop
+taskset -c 22,23 python3 -B -m evaluation.observe run -o build/listing-replay/results.host.json -- \
+  python3 -B -m evaluation.cli.listing --compiler build/listing-replay/compiler/slop build/listing-replay/results.json
+```
+
+Substitute two available logical CPUs. Use the walker from that same revision. The runner gets the previous walker from `00ab5ee` or accepts its source with `--previous`. It compiles both with `--io --workers --opt` and checks the timer, peer, prior source, expected counts and output digests. A separate no-follow scan derives the seven path multisets before timing and again afterwards. The line-based test tree excludes line breaks. Checking removes an optional leading `./` and terminal directory slash and sorts the records. Repeated records count separately.
+
+Each round shuffles the seven queries, then the three commands per query. Two warmups precede 30 measured rounds. The timer covers launch through exit with stdout piped. Checking follows each launch outside the timed interval. The two all-path rows have different Blood flags, identical SlopLang commands and independent samples. Keep the host report with the results. The published copy adds the revision, the host report digest, sample count, risks and gaps. Private process traces stay local.
