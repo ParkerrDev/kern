@@ -9,20 +9,27 @@ import tempfile
 
 
 def linux(root, destination):
+    inputs = json.loads((root / "kit.json").read_bytes())["inputs"]
+    bridge = "bridge.a" if "pixels.ksm" in inputs else "bridge.o"
     flags = subprocess.check_output(["pkg-config", "--cflags", "--libs", "gtk4"], text=True)
     with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
         exe = Path(tmp) / "todo"
         subprocess.run(["clang", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
-                        root / "host.c", root / "bridge.o", *shlex.split(flags), "-lm",
+                        root / "host.c", root / bridge, *shlex.split(flags), "-lm",
                         "-o", exe], check=True)
         verify(root, exe)
         exe.replace(destination)
 
 
 def verify(root, binary):
-    module = (root / "module.ksm").read_bytes()
-    if module[:4] != b"KSM1" or binary.read_bytes().count(module) != 1:
-        raise ValueError("embedded task changed")
+    inputs = json.loads((root / "kit.json").read_bytes())["inputs"]
+    image = binary.read_bytes()
+    for name in ("module.ksm", "pixels.ksm"):
+        if name == "pixels.ksm" and name not in inputs:
+            continue
+        module = (root / name).read_bytes()
+        if module[:4] != b"KSM1" or image.count(module) != 1:
+            raise ValueError("embedded task changed")
 
 
 def replay(root):
@@ -46,8 +53,11 @@ def replay(root):
             bundle.appkit(root, cpu, platform_link)
     verify(root, binary)
     subprocess.run([binary, "/test" if system == "windows" else "--test"], check=True, timeout=45)
-    return dict(target=kit["target"], module_sha256=kit["inputs"]["module.ksm"],
-                bytes=binary.stat().st_size, scene="passed")
+    result = dict(target=kit["target"], module_sha256=kit["inputs"]["module.ksm"],
+                  bytes=binary.stat().st_size, scene="passed")
+    if "pixels.ksm" in kit["inputs"]:
+        result["pixels_sha256"] = kit["inputs"]["pixels.ksm"]
+    return result
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 # Todo in a Kern task
 
-A click enters Kern as four integers. [State](state.kn) applies the edit to a keyed list, [drawing](draw.kn) prepares a frame and [events](events.kn) writes the reply. GTK, AppKit and Win32 still own the window, input devices, clock, fonts and painting. Each window has a separate task allocation.
+A click enters Kern as four integers. [State](state.kn) applies the edit to a keyed list, [drawing](draw.kn) prepares a frame and [events](events.kn) writes the reply. GTK, AppKit and Win32 own the window, input devices and clock. By default they also lay out text and paint. The [optional pixel renderer](../pixels) moves both steps into a second Kern task. Each window has a separate task allocation.
 
 ## Build and run
 
@@ -20,6 +20,8 @@ For one target, append an option such as `--target aarch64-macos`. Copy the corr
 | Windows | `python -B replay.py` | `.\Todo.exe` |
 
 The first replay links the application on Linux and macOS. Windows includes the linked executable. Replay checks that the executable contains one exact copy of the task and runs the [scene tests](../selftest.h).
+
+Add `--pixels` to the build command for the [two-task kits](../pixels/README.md#build-a-desktop-kit). These require `llvm-ar`. The display list proof and offline bundle below use the default kits.
 
 ## What crosses the boundary
 

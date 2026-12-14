@@ -1,0 +1,61 @@
+{
+  "revision": "6310d14246e7dc3955f74990ef5604388c18e086",
+  "frames": {
+    "initial": {
+      "canvas_sha256": "003bb6a7160f2184b1b81260f73d9e2813c39b75223b6aac4f259ffc63302f4f",
+      "rgba_blake3": "23675c4064206063cc1b104cf11ee1079e60ced62d56141877f0fd9cce778487"
+    },
+    "timed": {
+      "canvas_sha256": "29626df0f0c6c1776f55f677af41c6d1e81506a2d799d7d63645efb5563aa46b",
+      "rgba_blake3": "48917743033805f5f1d2c766ac527c6b673fe781f7eb6287440ba56a9ed5e65b"
+    },
+    "focus": {
+      "canvas_sha256": "1684e23446dac87645f12a58c62e35b2d5e130dcd9136b518fcb5603b21d6404",
+      "rgba_blake3": "105b305d5a953789f6afaedad44526f2791065df8fd9cd1abae0ae9a8cbce680"
+    },
+    "remove-focus": {
+      "canvas_sha256": "4328c3ad0d4010a915cf7d32e539c1d5f68464a358ad8c0ed59e0ada773f951f",
+      "rgba_blake3": "81daa5746562f814819043dbe34896ce580604622472799c34de568011fb5ae5"
+    },
+    "press": {
+      "canvas_sha256": "2c75663ee5075a045ee3a32e06f9fdde5880a01fc1d828144eeded9f6c10b536",
+      "rgba_blake3": "243e3929782f0539e23d70ae9d1db059b6c9f3f59700ec30fc7c49f4ce4bc91b"
+    },
+    "toggle": {
+      "canvas_sha256": "00961a2413f0ce38d24dde09d6419683882a90ec7a03481f60a50df01352104d",
+      "rgba_blake3": "27608e814bc1eff677e2dbdf7ed329a43c82287370bf53da4c52e39da9afdbc8"
+    },
+    "empty": {
+      "canvas_sha256": "a6cdb9a4dde43ab76241a8176564a3826c7bf5389c2b45d254b0c0dfe0d512ce",
+      "rgba_blake3": "445866ab4d32a603da6d07c029137347cb7a703821c466a26d2588a65bf3e35f"
+    },
+    "insert": {
+      "canvas_sha256": "3bf53c0482fb67384bf730ca13cc2b0a79222791d1fa0e49abb64b40ff12170a",
+      "rgba_blake3": "704ff349c73bf9399e5649c71f09a4325322d61fa732a8e80d50206d284bdc99"
+    },
+    "exit": {
+      "canvas_sha256": "5bdceb1746bfd383b37c2a6e9ab0b059e5eabf1048a25625266515544b0f05c4",
+      "rgba_blake3": "6b692f644221100359a78d2edde710fa7ab6dfc5543cde3649e359b351e9cbbe"
+    },
+    "crowded": {
+      "canvas_sha256": "4043695b6ba011453215b7bd6e9f1b03c1841501f36b897dbc2e8b557bd746f0",
+      "rgba_blake3": "c97c5373c7d015d8638cdf9d89f3cf9887dcb434b93cf0eac8e19c05df8117a3"
+    },
+    "fading": {
+      "canvas_sha256": "4d73191c21317f68dc5cc82ab88a508671efa8ba844d77b0f6270a8088a7b98b",
+      "rgba_blake3": "ed4cb3f92b1fb3f9103de92ee350ea8bd812dd5febbc7492f27993e3f5681491"
+    },
+    "settled": {
+      "canvas_sha256": "0bf9221e90f74fc0ce84b733f5a717b36b12e63851ff27d8a1f7bfbe4dc6f970",
+      "rgba_blake3": "a19ebd43f7e11174047b4c6d200af898f3f28ea46ab29ed8f63931cf829def42"
+    },
+    "serials": {
+      "canvas_sha256": "72068ab86a5660290259faa423b758bfa197762e15f0410b11938f9fa023235b",
+      "rgba_blake3": "271fdfd70cc30db264f2cb5613c0cffb7ed662c815739b52855908d8a390ca31"
+    },
+    "edges": {
+      "canvas_sha256": "5a5aacc574e75a118b68250239efce1e6683f8b1e1d4a08e834255e39c4c24a6",
+      "rgba_blake3": "a3d3aff9ae0cefd931c8572e6d580c36432045c0e5b79e297e8be5737fe0fbe5"
+    }
+  }
+}

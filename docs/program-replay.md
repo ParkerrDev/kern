@@ -185,6 +185,14 @@ The [tests](../rune/todo/canvas_cases.py) reach the bound through input events. 
 
 This covers the commands up to the stream write. It assumes a consistent list and scroll position, checked bits, live and departing keys below the next serial, birth times between zero and the current tick and active exit deadlines at most 15 ticks ahead. Departing row coordinates must fit a signed 32-bit field after adding up to 28. Platform text layout, rasterization and presentation need separate evidence.
 
+### From drawing commands to pixels
+
+The [optional renderer](../rune/todo/pixels) reads a drawing reply and writes one opaque 360 by 240 BGRA frame. It uses the same event module as the default source build. A full background is mandatory on every call, so a previous frame cannot show through an empty list. [Lean](../proofs/TodoPixels.lean) checks the arithmetic for record offsets, digit placement, mask samples and frame addresses.
+
+The [reference driver](../rune/todo/pixels/reference.py) uses the earlier host for the commands and Rune for the complete text runs and scalar rendering. On x86-64 Linux and emulated Arm64 Linux, all 14 [RGBA hashes](../rune/todo/pixels/frames.json) matched after swapping the red and blue bytes. Twelve cases follow real event sequences. Two cover large serial numbers and clipping at the screen edges. Both Linux builds rejected 40 malformed canvases without writing a frame.
+
+The [desktop tests](../rune/todo/pixels/test_pixels.py) also compare two GTK snapshots, run the Windows self-tests in emulation and exercise both macOS rendering entries in emulation. This measures agreement for the same commands and text styles. Upstream window screenshots and native display tests on all six targets remain open.
+
 ### Checking the native stream bridge
 
 Consider an output buffer with 55 bytes left. A 56-byte header cannot fit. The write must return -28 without touching the output or advancing its cursor. If 56 bytes fit but the rows do not, the header is already in the buffer when the next write fails. The host must discard the result.

@@ -22,7 +22,7 @@ INPUT_LIMIT = 16 << 20
 OUTPUT_LIMIT = 64 << 20
 
 
-def assemble(work, cpu, system, storage, entry, size, *, fast_crc=False):
+def assemble(work, cpu, system, storage, entry, size, *, fast_crc=False, symbol="kern_stream"):
     arch = "arm64" if cpu == "aarch64" else cpu
     triple = {
         "windows": f"{cpu}-pc-windows-msvc",
@@ -39,6 +39,8 @@ def assemble(work, cpu, system, storage, entry, size, *, fast_crc=False):
             f"-DKERN_BYTES={size}",
             f"-DKERN_ENTRY={entry}",
             *(["-DKERN_FAST_CRC"] if fast_crc else []),
+            *([f"-Dkern_stream={symbol}", f"-D_kern_stream=_{symbol}"]
+              if symbol != "kern_stream" else []),
             "-I",
             ROOT,
             "-c",

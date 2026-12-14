@@ -11,6 +11,7 @@ from native.stream import build as stream
 from rune.hello.windows.build import link_host
 from rune.todo.kits import SOURCE, SPEC, HELLO
 from rune.todo.reference import cases
+from rune.todo.pixels import desktop
 
 HERE = Path(__file__).resolve().parent
 TODO = HERE.parent
@@ -36,9 +37,16 @@ def checked_task(work, cpu):
     return stream.module(work, src, cpu)
 
 
-def stage(work, folder, cpu, system, module, storage, entry):
+def stage(work, folder, cpu, system, module, storage, entry, pixels=None):
     folder.mkdir()
     obj = stream.assemble(work, cpu, system, storage, entry, len(module), fast_crc=True)
+    if pixels:
+        obj = desktop.archive(folder, cpu, system, obj, pixels)
+
+    def host(name):
+        path = TODO / name
+        return desktop.source(path, system) if pixels else path.read_text()
+
     for name in ("todo.kn", "module.ksm"):
         shutil.copyfile(work / name, folder / name)
     shutil.copyfile(HERE / "replay.py", folder / "replay.py")
@@ -50,19 +58,25 @@ def stage(work, folder, cpu, system, module, storage, entry):
     if system == "windows":
         header = "../hello/windows/win32.h"
         source = folder / "windows.c"
-        source.write_text((TODO / "windows.c").read_text().replace(header, "win32.h"))
+        source.write_text(host("windows.c").replace(header, "win32.h"))
         shutil.copyfile(HELLO / "windows/win32.h", folder / "win32.h")
-        link_host(cpu, work, source, obj, folder / "Todo.exe", module="module.ksm")
+        exe = folder / "Todo.exe"
+        link_host(cpu, work, source, obj, exe, module="module.ksm")
+        if pixels and exe.read_bytes().count((folder / "pixels.ksm").read_bytes()) != 1:
+            raise ValueError("link changed the embedded pixel task")
     else:
-        shutil.copyfile(obj, folder / "bridge.o")
+        shutil.copyfile(obj, folder / ("bridge.a" if pixels else "bridge.o"))
         if system == "macos":
             (folder / "macos").mkdir()
             (folder / "macos/host.m").write_text('#include "../host.m"\n')
-            shutil.copyfile(TODO / "host.m", folder / "host.m")
-            shutil.copyfile(HELLO / "macos/link.py", folder / "platform_link.py")
+            (folder / "host.m").write_text(host("host.m"))
+            linker = (HELLO / "macos/link.py").read_text()
+            if pixels:
+                linker = desktop.replace_once(linker, '"bridge.o"', '"bridge.a"')
+            (folder / "platform_link.py").write_text(linker)
             shutil.copyfile(TODO / "replay.py", folder / "bundle.py")
         else:
-            shutil.copyfile(TODO / "host.c", folder / "host.c")
+            (folder / "host.c").write_text(host("host.c"))
     inputs = {p.relative_to(folder).as_posix(): sha256(p.read_bytes()).hexdigest()
               for p in sorted(folder.rglob("*")) if p.is_file()}
     record = dict(target=f"{cpu}-{system}", inputs=inputs)
@@ -73,6 +87,7 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("-o", type=Path, default=stream.ROOT / "build/todo-app")
     cli.add_argument("--target", choices=stream.TARGETS)
+    cli.add_argument("--pixels", action="store_true", help="render the canvas in a second Kern task")
     args = cli.parse_args()
     dest = args.o.absolute()
     if dest.exists():
@@ -87,8 +102,9 @@ def main():
                        if cpu == arch and args.target in (None, key)]
             if targets:
                 task = checked_task(work, cpu)
+                pixels = desktop.prepare(work, cpu) if args.pixels else None
                 for target, system in targets:
-                    stage(work, kits / target, cpu, system, *task)
+                    stage(work, kits / target, cpu, system, *task, pixels=pixels)
         kits.rename(dest)
 
 

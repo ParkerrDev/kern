@@ -1,0 +1,75 @@
+//! Export alpha masks at unit scale for Todo's two text styles.
+use anyhow::{Context, Result, ensure};
+use rune_core::tok::type_;
+use rune_text::{ATLAS_SIZE, FontConfig, GlyphQuad, TextSystem};
+use std::io::{BufWriter, Write};
+
+fn pixel(value: f32) -> Result<usize> {
+    ensure!(
+        value >= 0.0 && value.fract() == 0.0,
+        "invalid pixel coordinate {value}"
+    );
+    Ok(value.to_string().parse()?)
+}
+
+fn mask(out: &mut impl Write, fonts: &TextSystem, glyph: &GlyphQuad) -> Result<()> {
+    ensure!(
+        glyph.outline.is_none() && !glyph.lcd && glyph.color == 0,
+        "expected alpha mask"
+    );
+    let data = fonts
+        .atlas
+        .page_data(glyph.atlas_page())
+        .context("missing atlas page")?;
+    let side = usize::try_from(ATLAS_SIZE)?;
+    let [x, y, width, height] = glyph.rect;
+    let [u, v] = glyph.atlas_uv();
+    let left = pixel(u)?;
+    let end = left.checked_add(pixel(width)?).context("column overflow")?;
+    let top = pixel(v)?;
+    let bottom = top.checked_add(pixel(height)?).context("row overflow")?;
+    ensure!(end <= side && bottom <= side, "glyph outside the page");
+    writeln!(out, "{} {x} {y} {width} {height}", glyph.byte)?;
+    for row in top..bottom {
+        let line = data.chunks_exact(side).nth(row).context("missing row")?;
+        out.write_all(line.get(left..end).context("short row")?)?;
+    }
+    Ok(())
+}
+
+fn main() -> Result<()> {
+    let config = FontConfig::new()
+        .system_fonts(false)
+        .families("Inter", "IBM Plex Mono")
+        .fonts(&[
+            include_bytes!(concat!(env!("RUNE_ASSETS"), "/Inter-Regular.ttf")),
+            include_bytes!(concat!(env!("RUNE_ASSETS"), "/Inter-Medium.ttf")),
+        ]);
+    let mut fonts = TextSystem::with_config(config);
+    let mut out = BufWriter::new(std::io::stdout().lock());
+    let mut glyphs = Vec::new();
+    glyphs.try_reserve_exact(32)?;
+    for text in std::env::args().skip(1).take(512) {
+        ensure!(text.is_ascii() && text.len() < 32, "unexpected caption");
+        let style = match text.as_str() {
+            "Remove" | "Add a todo" | "Timed curves" => type_::LABEL,
+            _ => type_::BODY,
+        };
+        let origin = match text.as_bytes() {
+            [phase @ b'0'..=b'3', b':', ..] => f32::from(phase.abs_diff(b'0')) / 4.0,
+            _ => 0.0,
+        };
+        let content = text.split_once(':').map_or(text.as_str(), |(_, run)| run);
+        let width = fonts
+            .layout_rich(content, &[], style, 1.0, None)
+            .full_width();
+        glyphs.clear();
+        fonts.glyphs(content, style, 1.0, [origin, 0.0], &mut glyphs);
+        ensure!(glyphs.len() <= text.len(), "unexpected glyph expansion");
+        writeln!(out, "{} {}", glyphs.len(), width.to_bits())?;
+        for glyph in &glyphs {
+            mask(&mut out, &fonts, glyph)?;
+        }
+    }
+    Ok(out.flush()?)
+}

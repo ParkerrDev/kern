@@ -1,0 +1,140 @@
+  proc color(rgb) {
+    packed=4278190080+rgb;
+    ink_red=decode(shr(rgb,16));
+    ink_green=decode(bit(shr(rgb,8),255));
+    ink_blue=decode(bit(rgb,255));
+    return 0;
+  }
+
+  proc paint(at,a: f32) {
+    if a>=f32(1) {
+      store32(frame,at,packed);
+      return 0;
+    }
+    # The same transfer and blending functions operate on B,G,R in that order.
+    return store_pixel(at,ink_blue*a,ink_green*a,ink_red*a,a);
+  }
+
+  proc low(a,b) {
+    if a<b { return a; }
+    return b;
+  }
+
+  proc high(a,b) {
+    if a>b { return a; }
+    return b;
+  }
+
+  # Rune's circular box distance in doubled pixel units. Integer edges
+  # make every sample outside the four corner squares fully covered.
+  proc box(x,y,w,h,r) {
+    let diameter=low(2*r,low(w,h));
+    let end=low(x+w,right);
+    var j=high(y,top);
+    while j<low(y+h,bottom) {
+      let dy=high(0,diameter-low(2*(j-y)+1,2*(y+h-j)-1));
+      var i=high(x,left);
+      while i<end {
+        let at=4*(360*j+i);
+        if dy==0 || (2*(i-x)+1>=diameter && 2*(x+w-i)-1>=diameter) {
+          store32(frame,at,packed);
+        } else {
+          let dx=diameter-low(2*(i-x)+1,2*(x+w-i)-1);
+          let d=sqrt(f32(dx*dx+dy*dy));
+          let a=(f32(1)-(d-f32(diameter)))/f32(2);
+          if a>f32(0) { paint(at,a); }
+        }
+        i=i+1;
+      }
+      j=j+1;
+    }
+    return 0;
+  }
+
+  proc sample(k) {
+    if k<256 { return samples0[k]; }
+    if k<512 { return samples1[k-256]; }
+    if k<768 { return samples2[k-512]; }
+    if k<1024 { return samples3[k-768]; }
+    if k<1280 { return samples4[k-1024]; }
+    return samples5[k-1280];
+  }
+
+  proc glyph(quad,ox,oy) {
+    let q=quads[quad];
+    let x=ox+bit(q,255)-16;
+    let y=oy+bit(shr(q,8),255);
+    let m=metrics[shr(q,16)];
+    let base=shr(m,8);
+    let w=bit(shr(m,4),15)+1;
+    let h=bit(m,15)+1;
+    var j=high(y,top);
+    while j<low(y+h,bottom) {
+      var i=high(x,left);
+      while i<low(x+w,right) {
+        let k=base+w*(j-y)+i-x;
+        let a=bit(shr(sample(k/7),8*(k%7)),255);
+        if a>0 { paint(4*(360*j+i),f32(a)/f32(255)); }
+        i=i+1;
+      }
+      j=j+1;
+    }
+    return 0;
+  }
+
+  # Advances are in 1/2048 pixels. Round to 1/256, then to quarters
+  # as in Rune's grayscale Skia pipeline. Adjacent digits may kern.
+  proc serial(x,y,start) {
+    var pen=prefix_width();
+    var last=-1;
+    var n=0;
+    var i=start;
+    if canvas[i]==48 { return -1; }
+    while canvas[i]!=0 {
+      let digit=canvas[i]-48;
+      if digit<0 || digit>9 || i>=start+10 { return -1; }
+      n=n*10+digit;
+      if last>=0 { pen=pen+adjust[10*last+digit]-2048; }
+      let quarter=(pen+260)/512;
+      glyph(ranges[7]+4*digit+quarter%4,x+quarter/4,y);
+      pen=pen+advances[digit];
+      last=digit;
+      i=i+1;
+    }
+    if n<4 || n>4294967295 { return -1; }
+    return i;
+  }
+
+  proc blank(start,end) {
+    var p=start;
+    while p<end {
+      if canvas[p]!=0 { return 0; }
+      p=p+1;
+    }
+    return 1;
+  }
+
+  proc label(kind,x,y,start) {
+    var title=0;
+    if kind==2 { title=4; }
+    while title<7 && (kind==2 || title<4) {
+      var p=start;
+      var j=starts[title];
+      while captions[j]!=0 && captions[j]==canvas[p] {
+        j=j+1;
+        p=p+1;
+      }
+      if captions[j]==0 {
+        var q=ranges[title];
+        while q<ranges[title+1] {
+          glyph(q,x,y);
+          q=q+1;
+        }
+        if title==3 { p=serial(x,y,p); }
+        if p<0 { return 0; }
+        return blank(p,start+32);
+      }
+      title=title+1;
+    }
+    return 0;
+  }
