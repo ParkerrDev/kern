@@ -4,7 +4,9 @@ import random
 import unittest
 from binascii import crc32
 from hashlib import sha256
+from itertools import combinations
 from pathlib import Path
+from struct import pack, unpack
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
@@ -39,6 +41,35 @@ class Recovery(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "checksum"):
                         storage.decode(damaged)
         self.assertEqual(recovery.recover(ORIGINAL, DIGEST.upper()), (ORIGINAL, None))
+
+    def test_bytes_and_binary64_faults(self):
+        # Keep the wire fixture independent of the encoder. Float equality
+        # cannot distinguish the sign of zero or compare a NaN payload.
+        raw = bytes.fromhex("4b54423102040162860d0400ff00010172870b"
+                            "00000000000000802a0000000000f87f000000000000f07f3664e97e")
+        nan = bytes.fromhex("2a0000000000f87f")
+        rows = ((b"\0\xff", -0.), (None, unpack("<d", nan)[0]),
+                (b"", None), (b"\0\xff", float("inf")))
+        self.assertEqual(storage.encode(table.Table(("b", "r"), rows)), raw)
+        digest = sha256(raw).hexdigest()
+        bits = range(len(raw) * 8)
+        for i in bits:
+            damaged = flip(raw, i)
+            with self.assertRaisesRegex(ValueError, "checksum"):
+                storage.decode(damaged)
+            repaired, position = recovery.recover(damaged, digest)
+            self.assertEqual((repaired, position), (raw, i))
+            got = storage.decode(repaired).rows
+            for (blob, value), (expected, real) in zip(got, rows, strict=True):
+                self.assertEqual(blob, expected)
+                if real is None:
+                    self.assertIsNone(value)
+                else:
+                    self.assertEqual(pack("<d", value), pack("<d", real))
+        for i, j in combinations(bits, 2):
+            damaged = flip(flip(raw, i), j)
+            with self.assertRaises(ValueError):
+                recovery.recover(damaged, digest)
 
     def test_full_search_limit(self):
         self.assertEqual(storage.MAX_FILE, 11276428)  # Bound in TableRecovery.lean

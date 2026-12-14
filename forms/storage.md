@@ -3,8 +3,8 @@
 Use KTB1 to store a [Kern table](table.md) or [query result](query.md) and
 read it back with the same names, column order, row order, types and values.
 It distinguishes null from empty text and preserves every signed 64-bit
-integer. Text keeps its exact Unicode code points. The table model accepts
-integers, text and nulls. It rejects booleans.
+integer. Text keeps its exact Unicode code points. The binary format also carries byte strings and binary64 values.
+The text syntax accepts integers, text and nulls. Both reject booleans.
 
 ## Store and query
 

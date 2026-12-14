@@ -9,15 +9,21 @@ incorrect success.
 
 | File | Bytes | One bit restored | Two bits refused | Median repair | Extra check on a clean query |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Three integers | 17 | 136 | 9,180 | 7.4 µs | 6.1 µs |
-| Sales by region | 46 | 368 | 67,528 | 13.1 µs | 11.5 µs |
-| Unicode and nulls | 33 | 264 | 34,716 | 12.7 µs | 9.9 µs |
-| One page | 4,096 | 32,768 | Outside scope | 16.1 µs | 13.4 µs |
+| Three integers | 17 | 136 | 9,180 | 7.3 µs | 6.3 µs |
+| Sales by region | 46 | 368 | 67,528 | 12.3 µs | 11.1 µs |
+| Unicode and nulls | 33 | 264 | 34,716 | 14.4 µs | 12.9 µs |
+| One page | 4,096 | 32,768 | Outside scope | 17.6 µs | 12.4 µs |
 
 [Plot the timings](https://parkerrdev.github.io/kern/?material=recovery#forms)
 or inspect the [summary](../../docs/table-recovery.json) and
 [compressed CSV](trials.csv.gz). Each CSV row names the file, operation,
 positions, outcome and times in nanoseconds.
+
+A separate [regression test](../../tests/forms_recovery.py) covers a 47-byte
+record with raw bytes, nulls, an empty string of bytes, a repeated value,
+negative zero, a NaN payload and positive infinity. The test checks exact
+restoration for all 376 single-bit changes and refusal for all 70,500
+distinct two-bit changes. Those cases are separate from the timed campaign.
 
 ## Scope and oracle
 
@@ -63,13 +69,15 @@ comparisons. The first repair builds the lookup tables. The raw timings
 retain that cost. The summary includes minima, medians, nearest-rank 95th
 percentiles and maxima.
 
-The measured process took 2.92 s and peaked at 25,944,064 resident bytes
-(Linux VmHWM, including Python and the recorder). The prior development
-run gave the same counts. Its resource counter included a possible launcher
-high-water mark, so this run reads the current image's peak. The separate
-host observer recorded a CPU throttle counter increase over six samples
-and used about 2.6% of one core. Energy and whole-machine power were
-unavailable. Treat the times as local observations under variable load.
+The measured process took 3.05 s and peaked at 25,808,896 resident bytes
+(Linux VmHWM, including Python and the recorder). This rerun follows the
+addition of binary and floating-point columns to the reader. The original
+four files and expected outcomes are unchanged. They do not exercise the
+new column types. All outcome counts matched the prior run.
+The host observer recorded CPU pressure and an increase in the throttle
+counter over six samples. It used about 3.8% of one core. Energy and
+whole-machine power were unavailable. Treat the times as local observations
+under variable load.
 
 Use CPython 3.11 or later on x86-64 Linux. The first command checks the
 published enumeration and recomputes the timing summaries from the CSV.
