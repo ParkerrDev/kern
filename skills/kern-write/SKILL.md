@@ -1,0 +1,57 @@
+---
+name: kern-write
+description: Write, check, debug or prove a program in the Kern language (.kn), including exact output specs, laws, checked arithmetic, data tables and I/O tasks. Use kern-port for migrating existing software and kern-improve for compiler changes.
+---
+
+# Write a Kern program
+
+Start with the behavior the caller needs. Keep the rule that judges the answer independent of the code that computes it.
+
+## Use the project's compiler
+
+Find the project's pinned Kern checkout. For a new project without one, clone `https://github.com/ParkerrDev/kern.git` at `master` into a separate directory. From its root, record `git rev-parse HEAD` and `git status --short`. Check `docs/language.md`, `examples/` and the Makefile there before using a feature. Resolve version differences in favor of the project's pin.
+
+Build with `make kern` on x86-64 Linux with GNU Make and binutils. Run commands there with absolute paths for files in another project. A Windows, macOS or Arm output target does not imply a native compiler there.
+
+## Prove a first result
+
+This example uses two different descriptions of a cap. The implementation selects a value. The specification describes three disjoint input regions.
+
+```sh
+set -eu
+make kern
+d=$(mktemp -d build/write.XXXXXX)
+printf 'fn main(x) = min(max(x,0),100)\n' > "$d/cap.kn"
+cat > "$d/rule.kn" <<'KN'
+spec(x) = (x < 0 && out == 0) ||
+          (0 <= x <= 100 && out == x) ||
+          (x > 100 && out == 100)
+KN
+./kern --json check "$d/cap.kn" --spec "$d/rule.kn" --order --no-solver
+./kern --json build "$d/cap.kn" --spec "$d/rule.kn" --order --no-solver -o "$d/cap"
+test "$("$d/cap" 145)" = 100
+test "$("$d/cap" -7)" = 0
+```
+
+For a real change, save the spec and regression cases beside the project tests before editing the implementation. Try an off-by-one mutant in a temporary file and require the intended rejection. Keep user-owned specs fixed. Report a conflict if a requirement needs revision.
+
+- Use `--spec FILE` when every input has exactly one valid signed result. Use `spec(args) = ...` with `out` and independent math. It implies strict checking. A range alone can leave multiple valid outputs.
+- Use `--strict --laws FILE` instead for relationships between calls, such as `law stable(x) = main(main(x)) == main(x)`. Use `never` for impossible states. Check `docs/law-coverage.md` for gaps. Laws only establish their stated properties.
+- Put `req` and `ens` on helpers. Satisfy each precondition at the call site. Use `prove` for intermediate facts and an invariant for a loop. See `examples/clamp.kn` and `examples/sum.kn`. Distinguish any assumed axioms from proved facts.
+
+## Choose the smallest supported representation
+
+- Put helpers before callers. Ordinary functions cannot recurse. Return the last expression. Avoid shadowing, unused bindings and implicit Boolean conversions. Use `int(predicate)`, exhaustive enum matches and explicit `else` branches.
+- A pure executable takes 0 to 32 unrestricted i64 arguments and returns one i64. Decimal arguments outside the domain or bad arity exit 64. Check stdout including the newline, stderr and exit status.
+- Runtime arithmetic must fit signed words. Proof arithmetic uses mathematical integers. Guard division against zero and the minimum i64 divided by negative one, including remainder. Division truncates toward zero. Check bounds before indexing, as in `0 <= i < len(prices)`.
+- Use local move-only arrays for bounded working data. For immutable integers use `list prices { 8 12 14 }` or the rectangular `table` in `examples/rates.kn`. A caret repeats the previous row's value in the same column. Index a column as `rates_fee[i]`.
+- If the checkout includes `examples/totals.kn`, build it to confirm native `query` support for filtering, grouping and summing integer columns. For richer data, persistent tables or geometry, check the separate experimental frontend in `forms/README.md`.
+- For effects, put checked pure helpers before a final `task` with `proc main()`. Follow `docs/tasks.md` and `examples/argument.kn`. Check and build with `--io`. Add at most one of `--workers` and `--net`. Network modules need a separate host, as in `make lfetch`. Test short reads, errors, limits and exit codes. External spec and strict law modes do not cover tasks.
+
+## Close the check loop
+
+Read newline-delimited JSON from stderr. On failure, inspect `code`, `line` and any `model`. Replay a model as a regression case. E30 points to overflow, E31 to zero division, E34 to a forbidden answer and E69 to an alternative allowed answer. For E69, inspect the spec with its owner.
+
+`--order` handles a subset of proofs. E47 with `--no-solver` means an obligation remains open. Use `make solver` with uv if needed and repeat without `--no-solver` for solver diagnostics. Never remove the spec or laws to obtain a passing build.
+
+Keep the successful check flags on the build. Use a fresh output path and stop on a nonzero exit, since an old executable can survive a failed build. Run boundary and rejection tests. Report the revision, files, commands, guarantees and any untested effects. If valid code exposes a reproducible tool limitation, pass a minimal example to `$kern-improve`.

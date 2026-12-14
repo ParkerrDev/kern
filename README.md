@@ -4,7 +4,7 @@
 
 You set the rules in one file. Your agent writes the program in another. Kern checks the program against those rules before it builds a native executable.
 
-[Try a proof](https://parkerrdev.github.io/kern/#example) · [Language guide](docs/language.md) · [Benchmarks](https://parkerrdev.github.io/kern/#compare)
+[Try a proof](https://parkerrdev.github.io/kern/#example) · [Language guide](docs/language.md) · [Agent skills](#agent-skills) · [Benchmarks](https://parkerrdev.github.io/kern/#compare)
 
 ## Build and run
 
@@ -89,6 +89,30 @@ printf 'fn main(x) = x+1\n' > build/bad.kn
 ```
 
 Kern reports `E30` with `v_x = 9223372036854775807`. Handle that input separately to avoid signed 64-bit overflow.
+
+</details>
+
+## Agent skills
+
+| Skill | Ask your agent to |
+| --- | --- |
+| [`$kern-write`](skills/kern-write/SKILL.md) | Write a program and prove it matches a separate rule. |
+| [`$kern-port`](skills/kern-port/SKILL.md) | Port existing software and compare it with the original. |
+| [`$kern-hardware`](skills/kern-hardware/SKILL.md) | Add a hardware target and test the generated code. |
+| [`$kern-improve`](skills/kern-improve/SKILL.md) | Reproduce a project problem, test a fix and contribute it upstream. |
+
+<details>
+<summary><b>Install the skills</b></summary>
+
+Copy the folders you want from [skills](skills) into your agent’s skills directory. For Codex, run this from the Kern checkout and start a new session.
+
+```sh
+dest="${CODEX_HOME:-$HOME/.codex}/skills"
+mkdir -p "$dest"
+cp -R skills/kern-* "$dest/"
+```
+
+With your permission, `$kern-improve` can automatically file a reproducible issue or open a draft pull request. Without publishing permission it keeps the draft local.
 
 </details>
 

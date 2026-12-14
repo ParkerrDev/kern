@@ -1,0 +1,4 @@
+interface:
+  display_name: "Kern Hardware Support"
+  short_description: "Bring Kern to a new CPU, OS or accelerator"
+  default_prompt: "Use $kern-hardware to implement and test support for this target in Kern."

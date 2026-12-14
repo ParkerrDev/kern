@@ -1,0 +1,117 @@
+"""Run python3 -B tests/agent_skills.py with the Linux cross-test tools and Z3."""
+
+import io
+import json
+from pathlib import Path
+import re
+import runpy
+import subprocess
+import sys
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+SKILLS = ROOT / "skills"
+REPORT = SKILLS / "kern-improve/scripts/report.py"
+BASE = "1" * 40
+FIX = "2" * 40
+ISSUE = ["--key", "example-check", "--title", "example check", "--revision", BASE]
+PR = [*ISSUE, "--head", "contributor:fix/check", "--tested", FIX]
+REPO = "repos/ParkerrDev/kern"
+URL = "https://github.com/ParkerrDev/kern/issues/7"
+
+
+class Examples(unittest.TestCase):
+    def test_programs(self):
+        for name in ("kern-write", "kern-port", "kern-hardware", "kern-improve"):
+            with self.subTest(skill=name):
+                text = (SKILLS / name / "SKILL.md").read_text()
+                script, = re.findall(r"^```sh\n(.*?)^```$", text, re.M | re.S)
+                subprocess.run(["sh", "-ec", script], cwd=ROOT, check=True, timeout=90)
+
+
+class Reports(unittest.TestCase):
+    """Intercept every gh call, including reads. No account or network required."""
+
+    def invoke(self, args, replies=()):
+        self.calls = []
+
+        def fake_gh(cmd, **options):
+            self.assertEqual(cmd[:4], ["gh", "api", "--hostname", "github.com"])
+            self.calls.append((cmd[4:], options["input"]))
+            self.assertLessEqual(len(self.calls), len(replies))
+            reply = replies[len(self.calls)-1]
+            if isinstance(reply, Exception):
+                raise reply
+            return subprocess.CompletedProcess(cmd, 0, json.dumps(reply))
+
+        with patch.object(sys, "argv", [str(REPORT), *args]), \
+                patch.object(sys, "stdin", io.StringIO("Public synthetic case.")), \
+                patch.object(sys, "stdout", io.StringIO()) as output, \
+                patch.object(sys, "stderr", io.StringIO()), \
+                patch("subprocess.run", side_effect=fake_gh):
+            runpy.run_path(str(REPORT), run_name="__main__")
+            return output.getvalue()
+
+    def test_preview_is_offline(self):
+        report = json.loads(self.invoke(ISSUE))
+        self.assertEqual(report["endpoint"], REPO + "/issues")
+        self.assertIn(BASE, report["payload"]["body"])
+        self.assertEqual(self.calls, [])
+
+    def test_issue(self):
+        output = self.invoke([*ISSUE, "--publish"], [{"sha": BASE}, [[]], {"html_url": URL}])
+        self.assertEqual(output.strip(), URL)
+        self.assertEqual(self.calls[1][0], [REPO + "/issues?state=all&per_page=100", "--paginate", "--slurp"])
+        cmd, body = self.calls[-1]
+        self.assertEqual(cmd, [REPO + "/issues", "--method", "POST", "--input", "-"])
+        self.assertIn("kern-finding:example-check", json.loads(body)["body"])
+
+    def test_existing_issue_or_pr_on_later_page(self):
+        for match in ({"title": "Example Check", "body": None},
+                      {"title": "renamed", "body": "<!-- kern-finding:example-check -->", "pull_request": {}}):
+            item = dict(match, html_url=URL, state="closed")
+            output = self.invoke([*ISSUE, "--publish"], [{"sha": BASE}, [[], [item]]])
+            self.assertIn(URL, output)
+            self.assertEqual(len(self.calls), 2)
+
+    def test_draft_references_open_issue(self):
+        item = {"title": "example check", "number": 7, "state": "open"}
+        self.invoke([*PR, "--publish"], [{"sha": BASE}, {"commit": {"sha": FIX}},
+                                        [[item]], {"html_url": URL.replace("issues", "pull")}])
+        self.assertEqual(self.calls[1][0], ["repos/contributor/kern/branches/fix/check"])
+        cmd, body = self.calls[-1]
+        self.assertEqual(cmd, [REPO + "/pulls", "--method", "POST", "--input", "-"])
+        data = json.loads(body)
+        self.assertEqual((data["base"], data["head"], data["draft"]), ("master", "contributor:fix/check", True))
+        self.assertIn("Related to #7", data["body"])
+
+    def test_same_repo_draft_and_existing_pr(self):
+        args = [*ISSUE, "--head", "ParkerrDev:fix/check", "--tested", FIX]
+        data = json.loads(self.invoke(args))["payload"]
+        self.assertEqual(data["head"], "fix/check")
+        existing = {"title": "example check", "state": "open", "pull_request": {}, "html_url": URL}
+        output = self.invoke([*args, "--publish"], [{"sha": BASE}, {"commit": {"sha": FIX}}, [[existing]]])
+        self.assertIn("Existing report", output)
+        self.assertEqual(len(self.calls), 3)
+
+    def test_refuse_stale_or_invalid_inputs(self):
+        for args, replies in [
+            (ISSUE, [{"sha": FIX}]),
+            (PR, [{"sha": BASE}, {"commit": {"sha": BASE}}]),
+            ([*ISSUE, "--head", "owner:master", "--tested", FIX], []),
+            ([*ISSUE, "--head", "owner:fix"], []),
+            (ISSUE, [FileNotFoundError()]),
+        ]:
+            with self.subTest(args=args), self.assertRaises(SystemExit):
+                self.invoke([*args, "--publish"], replies)
+            self.assertFalse(any("POST" in cmd for cmd, _ in self.calls))
+
+    def test_no_retry_after_timeout(self):
+        with self.assertRaisesRegex(SystemExit, "unconfirmed"):
+            self.invoke([*ISSUE, "--publish"], [{"sha": BASE}, [[]], subprocess.TimeoutExpired("gh", 60)])
+        self.assertEqual(len(self.calls), 3)
+
+
+if __name__ == "__main__":
+    unittest.main()
