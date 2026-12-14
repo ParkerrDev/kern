@@ -104,10 +104,20 @@ The [report](proofs/TodoTask.json) records byte ranges with exclusive ends. The 
 
 | CPU | Pure code | Model entry | Five animation tables |
 | --- | --- | --- | --- |
-| x86-64 | [32, 7989) | 6590 | [23752, 24216) |
-| ARM64 | [32, 11340) | 9388 | [35160, 35624) |
+| x86-64 | [32, 7989) | 6590 | [23704, 24168) |
+| ARM64 | [32, 11340) | 9388 | [35144, 35608) |
 
 The model entry differs from the task entry. The check assumes a valid call, sufficient stack and immutable code and tables. It leaves open which calls the task makes, whether it supplies consistent arguments, how it stores each reply and how the platform handles it. The [app tests](../rune/todo/test_app.py) exercise those paths and require rejection of altered code and tables even after recomputing the checksum. The optional `--check` also compares the entire module hashes with the recorded build.
+
+### Deleting a Todo row
+
+[The task](../rune/todo/app/state.kn) calls `copyrows(rows,i,rows,i+1,n-i)` with the new count `n`. The [Lean proof](../proofs/TodoRows.lean) uses the [byte move model](../proofs/ByteCopy.lean) and the [list history](../proofs/Todo.lean). Run `python3 -B -m tools.todo_replay` to check it alongside the focus proofs.
+
+* `shift_bytes` shows that all 16 bytes of each surviving row come from the correct original position. This includes the timestamp.
+* `shift_stored` reads the key and checked flag as little-endian 32-bit integers. A shift preserves their correspondence to the list with the selected element removed.
+* `remove_rows` proves that any reachable removal fits the 65,536-row allocation and preserves the list invariants. It allows any ascending partition of the copied bytes, including an empty move at the end of a full array.
+
+Each block must read its source before writing. The result assumes the original records represent the list, the selected position and count are correct and the task commits the matching model reply. The proof does not decode the machine instructions that move memory or establish that the event loop meets those assumptions. [Native comparisons](todo-rows.csv) and [capacity tests](../rune/todo/test_app.py) exercise those paths.
 
 ## Check your own laws
 

@@ -176,8 +176,9 @@ def protected(work,arch,runner,images):
             header = ".intel_syntax noprefix\n"
             if name in ("findbyte","cmpbytes"):
                 header += code[code.index(".macro tx_byte_range"):code.index("tx_findbyte:")]
-            if name in ("sum64","wrap_sum64"):
-                header += ".macro tx_word_slice"+code.split(".macro tx_word_slice")[1].split(".endm")[0]+".endm\n"
+            if name in ("sum64","wrap_sum64","copybytes"):
+                macro = ".macro copy_spans" if name == "copybytes" else ".macro tx_word_slice"
+                header += macro+code.split(macro)[1].split(".endm")[0]+".endm\n"
             (work/"slice.s").write_text(header+".text\n"+block+"\n")
             run("as","--64","slice.s","-o","slice.o")
             run("llvm-objcopy","-O","binary","-j",".text","slice.o",f"{i}.bin")

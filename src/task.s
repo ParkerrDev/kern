@@ -122,8 +122,9 @@
 .equ T_JSONMAP,396
 .equ T_JSONWRITE,397
 .equ T_GET32S,398
-.equ T_GLOBAL,399
-.equ T_RECORD,400
+.equ T_COPYROWS,399
+.equ T_GLOBAL,400
+.equ T_RECORD,401
 .equ UWORD,2
 .equ F32,3
 .equ F64,4
@@ -180,6 +181,7 @@ keywords:
     keyword T_CLOSE,close
     keyword T_CMPBYTES,cmpbytes
     keyword T_COPYBYTES,copybytes
+    keyword T_COPYROWS,copyrows
     keyword T_COUNT32,count32
     keyword T_COUNTBYTE,countbyte
     keyword T_CREATE,create
@@ -836,6 +838,11 @@ t_statement:
     je .Lt_builtin
     cmp r12,T_RESET32
     je .Lt_builtin
+    cmp r12,T_COPYROWS
+    jne .Lt_other_copy
+    call t_copy_rows
+    jmp .Lt_semi
+.Lt_other_copy:
     cmp r12,T_COPYBYTES
     je .Lt_builtin
     cmp r12,T_WRITE

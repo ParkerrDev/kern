@@ -229,6 +229,17 @@ ws_loads: .byte 0x31,0x30,0x33,0x32,0x35,0x34,0x29,0x29
 ws_stores: .byte 0x3c,0x3d,0x3e,0x37
 ws_shift: .byte 56,56,48,48,32,32
 .text
+w_task_row_count:
+    wt 0x22,0
+    mov rax,[rbx+F_COUNT]
+    call w_const
+    wb 0x56                        # i64.gt_u
+    ws_trap
+    wt 0x20,0
+    mov rax,[r12+L_SIZE]
+    call w_const
+    wb 0x7e                        # i64.mul
+    ret
 w_task_base:
     mov rax,[rbx+F_CODE]
     jmp w_const

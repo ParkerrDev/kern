@@ -316,6 +316,23 @@ async function storage() {
     const bad = await build(body.replace('x='+n,'x='+(n<0n?n-1n:n+1n)))
     assert.equal(bad.run(blank,8).fault,true)
   }
+  const rows = stmt => `layout R { a:u8, b:i64 }
+    task {buf d:R[4]; buf s:R[2]; proc main(){
+      if read(0,d,0,64)!=64 {return 3;}
+      ${stmt}
+      write(1,d,0,64);write(1,s,0,32);return 0;
+    }}`
+  const payload = Uint8Array.from({length:64}, (_,i)=>i+1)
+  const moved = await build(rows(`
+    copyrows(d,1,d,0,3); copyrows(s,0,d,2,2);
+    copyrows(d,0,d,1,3); copyrows(d,4,s,2,0);`))
+  const expected = new Uint8Array([...payload.slice(0,48),...payload.slice(32,48),...payload.slice(16,48)])
+  assert.deepEqual(moved.run(payload,96).output,expected)
+  for (const args of ['d,4,d,0,1','s,1,d,0,2','d,0,s,1,2','s,3,d,0,0','d,-1,s,0,0',
+                      'd,0,s,-1,0','d,0,s,0,-1','d,0,s,0,1152921504606846976']) {
+    const invalid = await build(rows(`copyrows(${args});`))
+    assert.deepEqual(invalid.run(payload,96),{status:2,fault:true,output:blank})
+  }
   const flow = await build(`enum Color { Red, Blue }
     task { var total; words w:f64[2]; buf b[8];
       proc choose(n) { if n!=0 && 7/n>0 {return 9;} return 3; }

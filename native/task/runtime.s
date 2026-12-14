@@ -126,7 +126,7 @@ tx_put_end:
 
 # (dst, capacity, offset, src, capacity, offset, count). Unsigned
 # comparisons exclude negatives. Check both slices before the first store.
-tx_copybytes:
+.macro copy_spans
     sub rsi,rdx
     jb 4f
     cmp r10,rsi
@@ -137,6 +137,40 @@ tx_copybytes:
     ja 4f
     add rdi,rdx
     lea rsi,[rcx+r9]
+.endm
+
+# Record shuffles use the same validated byte spans. Avoid pulling in
+# feature dispatch and page hints when moving only records.
+tx_copyrows:
+    copy_spans
+    mov rcx,r10
+    mov rax,rdi
+    sub rax,rsi
+    jz 3f
+    cmp rax,rcx
+    jb 1f
+    rep movsb
+    jmp 3f
+1:  cmp rcx,16
+    jb 2f
+    sub rcx,16
+    movdqu xmm0,[rsi+rcx]
+    movdqu [rdi+rcx],xmm0
+    jmp 1b
+2:  test rcx,rcx
+    jz 3f
+    dec rcx
+    mov al,[rsi+rcx]
+    mov [rdi+rcx],al
+    jmp 2b
+3:  xor eax,eax
+    ret
+4:  mov rax,-1
+    ret
+tx_copyrows_end:
+
+tx_copybytes:
+    copy_spans
     cmp rdi,rsi
     je .Lcopy_done
     # Keep the biased length in RAX for the second range test.

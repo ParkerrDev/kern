@@ -1,5 +1,5 @@
-# Only read and write can consume a record buffer as bytes. For those
-# adapters, and for the arena reservation, the extent is count * stride.
+# The arena, read, write and the byte adapter used by copyrows all
+# need the byte extent of record storage.
 # Declaration caps bound each factor by 2^29 before multiplication.
 t_extent:
     mov rax,[rbx+F_COUNT]
@@ -164,3 +164,107 @@ t_record_write:
 2:  shr r12,1
     field_op store
     done
+
+# copyrows(dst,offset,src,start,count) preserves nested fields and padding.
+# Both bindings must name the same layout, including through a borrow.
+t_copy_rows:
+    save
+    call next
+    want 40
+    call t_lookup
+    mov rbx,rax
+    cmp qword ptr [rbx+T_KIND],T_RECORD
+    jne .Lbad_rows
+    mov r12,[rbx+T_SORT]
+    call t_access_write
+    call t_buf_args
+    want 44
+    call t_row_count
+    want 44
+    call t_lookup
+    mov rbx,rax
+    cmp qword ptr [rbx+T_KIND],T_RECORD
+    jne .Lbad_rows
+    cmp r12,[rbx+T_SORT]
+    jne .Lbad_rows
+    call t_access_read
+    call t_buf_args
+    want 44
+    call t_row_count
+    want 44
+    call t_row_count
+    want 41
+    mov edi,T_COPYROWS             # check both spans before moving
+    mov esi,7
+    xor edx,edx
+    call t_adapter
+    done
+.Lbad_rows:
+    error "E74 copyrows requires two buffers of the same record layout"
+
+# Bound each operand before scaling so multiplication cannot wrap.
+# Allow one past the last row for an empty span. The allocation cap
+# guarantees count + 1 and stride * count both fit a signed 32-bit word.
+t_row_count:
+    call t_int
+    web task_row_count
+    mov rax,[rbx+F_COUNT]
+    cmp qword ptr [arm_target],0
+    jne 1f
+    emit 0x48,0x3d                 # cmp rax,count
+    call imm32
+    emit 0x0f,0x87                 # ja reject
+    call t_reject
+    mov rax,[r12+L_SIZE]
+    cmp eax,1
+    je push_result
+    cmp eax,128
+    jae 2f
+    shl eax,24
+    or eax,0xc06b48                 # imul rax,rax,imm8
+    jmp 3f
+2:  emit 0x48,0x69,0xc0            # imul rax,rax,imm32
+3:  call imm32
+    jmp push_result
+1:  call t_arm_row_limit
+    call t_reject
+    mov rax,[r12+L_SIZE]
+    cmp eax,1
+    je push_result
+    lea ecx,[rax-1]
+    test eax,ecx
+    jz 2f
+    mov ecx,0xd2800003
+    call arm_immediate
+    mov eax,0x9b037c00              # mul x0,x0,x3
+    jmp 3f
+2:  bsf ecx,eax
+    mov eax,64
+    sub eax,ecx
+    lea edx,[rax-1]
+    shl eax,16
+    shl edx,10
+    or eax,edx
+    or eax,0xd3400000              # lsl x0,x0,#log2(stride)
+3:  call imm32
+    jmp push_result
+
+# AArch64 compares against a 12-bit immediate, optionally shifted by 12.
+# Larger irregular capacities use the exclusive test against count + 1.
+t_arm_row_limit:
+    cmp eax,4095
+    jbe 1f
+    test eax,0xff000fff
+    jnz 2f
+    shr eax,12
+    or eax,4096
+1:  shl eax,10
+    or eax,0xf100001f              # cmp x0,#count
+    call imm32
+    mov eax,0x54000049             # b.ls .+8
+    jmp imm32
+2:  inc rax
+    mov ecx,0xd2800003
+    call arm_immediate
+    arm TREAD
+    ret

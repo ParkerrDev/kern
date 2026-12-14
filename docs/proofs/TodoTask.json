@@ -17,25 +17,25 @@
     {
       "cpu": "x86_64",
       "reference_sha256": "b9ef8a5c0dacc7e1849816b708fcebe274fcbd4e0ddc0603443a64cf03e8d0f2",
-      "task_sha256": "9404a61603546222e334787b927f26588ebc9bdc25d7d92b3b1eb502370cfef1",
+      "task_sha256": "89df7834b83f75f0483ca7b5680b8187251b424a0f290e7068b9c9a7fba99ec1",
       "model_entry": 6590,
       "code_start": 32,
       "code_end": 7989,
       "functions": 14,
-      "tables_start": 23752,
-      "tables_end": 24216,
+      "tables_start": 23704,
+      "tables_end": 24168,
       "tables": 5
     },
     {
       "cpu": "aarch64",
       "reference_sha256": "57b949f5f1b44da24cccc6af1cc61bd0d9532848e8894d5887f88cb64f5d9da2",
-      "task_sha256": "0c8a47b91ad2ce75a934c1e7aca61a66276c4f22955c225c991525c85d33d019",
+      "task_sha256": "56e8393d76c45e77035e29b6596e742c6deaaa755d4f93764a79a261a656219c",
       "model_entry": 9388,
       "code_start": 32,
       "code_end": 11340,
       "functions": 14,
-      "tables_start": 35160,
-      "tables_end": 35624,
+      "tables_start": 35144,
+      "tables_end": 35608,
       "tables": 5
     }
   ]

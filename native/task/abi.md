@@ -94,6 +94,21 @@ It does not inject EINTR or a zero-progress kernel write. Emulation provides
 functional feedback only. The controls do not prove memory safety or the
 correctness of the compiled calling code.
 
+## Record copies
+
+`copyrows` takes two buffers of the same layout. Its source and destination
+indices and length count records. Each index is checked against its own
+capacity. The length is checked against source capacity. All three checks
+use unsigned comparisons, so negative operands fail. After multiplication
+by the stride each value fits within the 512 MiB allocation limit.
+
+The resulting seven byte arguments use the calling convention below.
+AArch64 and WebAssembly use the existing checked byte move. The compact
+x86-64 helper shares the range checks with `copybytes`. It uses `rep movsb`
+with the direction flag clear for forward copies. For higher overlapping
+destinations it loads then stores one 16-byte group at a time from the
+end, followed by individual bytes in descending order.
+
 ## Byte copies
 
 `copybytes` takes destination base, capacity and offset, source base,

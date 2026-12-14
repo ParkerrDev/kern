@@ -193,8 +193,13 @@ class App(unittest.TestCase):
 
     def test_capacity(self):
         data = pack([INIT, (9, 6, 0, 0)]) + EVENT.pack(6, 0, 0, 0) * 65533 + pack([ROWS])
+        # First remove the last row while the source is exactly one past
+        # capacity, then shift a long suffix and finally the entire list.
+        data += pack([(9, 131071, 0, 0), (9, 65535, 0, 0), (9, 1, 0, 0), ROWS])
+        replies = 3 * (INFO.size + 12 * ROW.size)
         for command in self.commands.values():
-            result = run(command, data)
+            output = run(command, data)
+            result = output[:-(replies + 65533 * ROW.size)]
             end = len(result) - 65536 * ROW.size
             last = end - INFO.size - 12 * ROW.size
             # Once at capacity, another activation must leave every field intact.
@@ -203,6 +208,11 @@ class App(unittest.TestCase):
                              (65536, 1, 65536, 0, 65536*40-153, 131072))
             for i, row in enumerate(ROW.iter_unpack(result[end:])):
                 self.assertEqual(row, (i, int(i == 0), 0))
+            tail = output[len(result):]
+            self.assertEqual(INFO.unpack_from(tail, replies - INFO.size - 12 * ROW.size)[:3],
+                             (65533, 0, 65536))
+            for i, row in enumerate(ROW.iter_unpack(tail[replies:])):
+                self.assertEqual(row, (i + 1 + int(i >= 32766), 0, 0))
 
     def test_bad_event(self):
         for command in self.commands.values():

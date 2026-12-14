@@ -126,13 +126,7 @@ task {
       exits[cursor].until=busy;
       cursor=(cursor+1)%16;
     }
-    var j=i;
-    while j<n {
-      rows[j].id=rows[j+1].id;
-      rows[j].checked=rows[j+1].checked;
-      rows[j].born=rows[j+1].born;
-      j=j+1;
-    }
+    copyrows(rows,i,rows,i+1,n-i);
     return 0;
   }
 

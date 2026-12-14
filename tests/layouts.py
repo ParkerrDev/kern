@@ -168,6 +168,90 @@ class Layouts(unittest.TestCase):
             self.execute(self.compile(arch, "--io"), b"AB\x34\x12",
                          out=b"44660\xff\0AB\x34\x12\0\0")
 
+    def test_copyrows(self):
+        # Nonzero padding, nested records, distinct capacities and both overlap
+        # directions. The reference reads the whole source slice first.
+        payload = random.Random(249).randbytes(96)
+        source = """layout Child { copyrows:u8, key:u32 }
+        layout R { x:Child, stamp:i64 }
+        task { buf data:R[6]; buf dest:R[3];
+          proc start(){return 2;}
+          proc main(){
+            if read(0,data,0,96)!=96 {return 3;}
+            borrow var a=data {
+              copyrows(a,start(),a,0,4);
+              write(1,a,0,96);
+              copyrows(a,0,a,1,5);
+              copyrows(a,2,a,2,4);
+            }
+            borrow s=data {copyrows(dest,0,s,3,3);}
+            copyrows(dest,3,data,6,0);
+            write(1,data,0,96);
+            write(1,dest,0,48);
+            return 0;
+          }}"""
+        right = payload[:32] + payload[:64]
+        left = right[16:] + right[-16:]
+        self.src.write_text(source)
+        for arch in TARGETS:
+            for flags in ((), ("--opt",)):
+                self.execute(self.compile(arch, "--io", *flags), payload,
+                             out=right+left+left[48:])
+
+    def test_copyrows_strides(self):
+        for stride, kind, fields in [(1,"u8",1), (3,"u8",3), (8,"i64",1), (24,"i64",3),
+                                     (128,"i64",16)]:
+            members = ",".join(f"x{i}:{kind}" for i in range(fields))
+            size = stride*20
+            data = random.Random(stride).randbytes(size)
+            self.src.write_text(f"""layout R {{{members}}}
+              task {{ buf a:R[20]; proc main(){{
+                if read(0,a,0,{size})!={size} {{return 3;}}
+                copyrows(a,1,a,0,19);write(1,a,0,{size});
+                copyrows(a,0,a,1,19);write(1,a,0,{size});return 0;
+              }}}}""")
+            right = data[:stride]+data[:-stride]
+            left = right[stride:]+right[-stride:]
+            for arch in TARGETS:
+                self.execute(self.compile(arch, "--io", "--opt"), data, out=right+left)
+
+    def test_copyrows_limits(self):
+        for limit in (4095, 4096, 4097, 65536, 16777216):
+            source = f"""layout R {{x:u8}} task {{buf a:R[{limit}];
+              proc main(){{copyrows(a,{limit},a,{limit},0);return 0;}}}}"""
+            for flags in ((), ("--opt",)):
+                self.src.write_text(source)
+                self.execute(self.compile("aarch64", "--io", *flags))
+                self.src.write_text(source.replace(f"a,{limit},0", f"a,{limit+1},0"))
+                self.execute(self.compile("aarch64", "--io", *flags), status=2)
+
+    def test_copyrows_boundaries(self):
+        prefix = """layout A { a:i64,b:i64 } layout B { a:i64,b:i64 }
+        task {buf d:A[3];buf s:A[5];
+          proc change(){copyrows(d,0,s,0,1);return 0;}
+          proc main(){"""
+        extra = "buf other:B[3];buf plain[48];words w[6];"
+        for call,code in [
+                ("d,0,other,0,1", "E74"), ("plain,0,s,0,1", "E74"),
+                ("d,0,w,0,1", "E74"), ("d,0,plain,0,1", "E74"),
+                ("d,0,s,0,1u", "E10"), ("d,0,s,true,1", "E10")]:
+            self.src.write_text(prefix.replace("task {", "task {"+extra)+"copyrows("+call+");return change();}}")
+            p = run(self.work, ROOT/"kern", "--json", "check", self.src, "--io", status=1)
+            self.assertEqual(json.loads(p.stderr)["code"], code, call)
+        for loan in ("borrow a=d {number(1,a[0].a);change();}",
+                     "borrow var b=s {b[0].a=1;change();}"):
+            self.src.write_text(prefix+loan+"return 0;}}")
+            p = run(self.work, ROOT/"kern", "--json", "check", self.src, "--io", status=1)
+            self.assertEqual(json.loads(p.stderr)["code"], "E98", loan)
+        for call in ["d,3,s,0,1", "d,0,s,4,2", "d,4,s,0,0", "d,0,s,6,0",
+                     "d,-1,s,0,0", "d,0,s,-1,1", "d,0,s,0,-1",
+                     "d,1152921504606846976,s,0,0", "d,0,s,1152921504606846976,0",
+                     "d,0,s,0,1152921504606846976"]:
+            self.src.write_text(prefix+"copyrows("+call+");return change();}}")
+            for arch in TARGETS:
+                for flags in ((), ("--opt",)):
+                    self.execute(self.compile(arch, "--io", *flags), status=2)
+
     def test_loan_and_type_boundaries(self):
         prefix = """layout R { x:i8, y:u64 }
           task { buf data:R[2];
@@ -182,6 +266,9 @@ class Layouts(unittest.TestCase):
                     ("borrow s=data {number(1,s[0].x);} number(1,s[0].x);", "E17"),
                     ("data[0].x=true;", "E12"), ("data[0].y=-1;", "E12"),
                     ("data[1].x=1u;", "E12"), ("data[0].x=1;store64(data,0,0u);", "E74"),
+                    ("borrow s=data {copyrows(s,0,data,0,1);}", "E97"),
+                    ("borrow s=data {copyrows(data,0,s,0,1);}", "E96"),
+                    ("borrow var s=data {copyrows(s,0,data,0,1);}", "E96"),
                     ("copybytes(data,0,data,0,1);", "E74"),
                     ("number(1,arg(0,data));", "E74"), ("number(1,open(data,1));", "E74"),
                     ("number(1,data[0]);", "E02"), ("data[0]=data[1];", "E02"),

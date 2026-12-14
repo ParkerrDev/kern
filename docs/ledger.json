@@ -883,6 +883,9 @@
           "desktopKits",
           "todoReport",
           "todoModel",
+          "todoRows",
+          "todoRowRun",
+          "todoRowData",
           "todoFocus",
           "todoCheck",
           "todoCases",
@@ -953,6 +956,9 @@
           "desktopKits",
           "todoReport",
           "todoModel",
+          "todoRows",
+          "todoRowRun",
+          "todoRowData",
           "todoFocus",
           "todoCheck",
           "todoCases",
@@ -1023,6 +1029,9 @@
           "desktopKits",
           "todoReport",
           "todoModel",
+          "todoRows",
+          "todoRowRun",
+          "todoRowData",
           "todoFocus",
           "todoCheck",
           "todoCases",
@@ -1093,6 +1102,9 @@
           "desktopKits",
           "todoReport",
           "todoModel",
+          "todoRows",
+          "todoRowRun",
+          "todoRowData",
           "todoFocus",
           "todoCheck",
           "todoCases",
@@ -1163,6 +1175,9 @@
           "desktopKits",
           "todoReport",
           "todoModel",
+          "todoRows",
+          "todoRowRun",
+          "todoRowData",
           "todoFocus",
           "todoCheck",
           "todoCases",
@@ -1233,6 +1248,9 @@
           "desktopKits",
           "todoReport",
           "todoModel",
+          "todoRows",
+          "todoRowRun",
+          "todoRowData",
           "todoFocus",
           "todoCheck",
           "todoCases",
@@ -1303,6 +1321,9 @@
           "desktopKits",
           "todoReport",
           "todoModel",
+          "todoRows",
+          "todoRowRun",
+          "todoRowData",
           "todoFocus",
           "todoCheck",
           "todoCases",
@@ -1373,6 +1394,9 @@
           "desktopKits",
           "todoReport",
           "todoModel",
+          "todoRows",
+          "todoRowRun",
+          "todoRowData",
           "todoFocus",
           "todoCheck",
           "todoCases",
@@ -1443,6 +1467,9 @@
           "desktopKits",
           "todoReport",
           "todoModel",
+          "todoRows",
+          "todoRowRun",
+          "todoRowData",
           "todoFocus",
           "todoCheck",
           "todoCases",
@@ -2822,6 +2849,9 @@
           "desktopKits",
           "todoReport",
           "todoModel",
+          "todoRows",
+          "todoRowRun",
+          "todoRowData",
           "todoFocus",
           "todoCheck",
           "todoCases",
@@ -6492,6 +6522,9 @@
           "desktopKits",
           "todoReport",
           "todoModel",
+          "todoRows",
+          "todoRowRun",
+          "todoRowData",
           "todoFocus",
           "todoCheck",
           "todoCases",
@@ -25923,6 +25956,9 @@
           "desktopKits",
           "todoReport",
           "todoModel",
+          "todoRows",
+          "todoRowRun",
+          "todoRowData",
           "todoFocus",
           "todoCheck",
           "todoCases",
@@ -25996,6 +26032,9 @@
           "desktopKits",
           "todoReport",
           "todoModel",
+          "todoRows",
+          "todoRowRun",
+          "todoRowData",
           "todoFocus",
           "todoCheck",
           "todoCases",
@@ -26069,6 +26108,9 @@
           "desktopKits",
           "todoReport",
           "todoModel",
+          "todoRows",
+          "todoRowRun",
+          "todoRowData",
           "todoFocus",
           "todoCheck",
           "todoCases",
@@ -26142,6 +26184,9 @@
           "desktopKits",
           "todoReport",
           "todoModel",
+          "todoRows",
+          "todoRowRun",
+          "todoRowData",
           "todoFocus",
           "todoCheck",
           "todoCases",
@@ -26215,6 +26260,9 @@
           "desktopKits",
           "todoReport",
           "todoModel",
+          "todoRows",
+          "todoRowRun",
+          "todoRowData",
           "todoFocus",
           "todoCheck",
           "todoCases",
@@ -26288,6 +26336,9 @@
           "desktopKits",
           "todoReport",
           "todoModel",
+          "todoRows",
+          "todoRowRun",
+          "todoRowData",
           "todoFocus",
           "todoCheck",
           "todoCases",
@@ -28389,7 +28440,7 @@
     "task": {
       "label": "Task and I/O rules",
       "path": "docs/tasks.md",
-      "sha256": "1b7f240cd303b95f122fd631ee7dfe332a2d0902978874742746b16835ef1d34"
+      "sha256": "7e506f6ecbe1f2039ba9da30ed45f52d4e1e04bde0ddc1b80800582a378630f1"
     },
     "network": {
       "label": "Transfer client limits",
@@ -29904,7 +29955,7 @@
     "sliceTests": {
       "label": "Assembly and language checks",
       "path": "tests/slices.py",
-      "sha256": "06e86691a12b93720de201df13e433a7c114648fe83a38e02d9605cb26c07d73"
+      "sha256": "c1f1e92d1b10c49d5b1097ada0437e1a35c751cd6698b13b16c59c7c3c7fc088"
     },
     "sliceLaws": {
       "label": "Six signed range claims",
@@ -29924,7 +29975,7 @@
     "sliceHost": {
       "label": "x86-64 slice routines",
       "path": "native/task/runtime.s",
-      "sha256": "69d24cec1fa5e53ada1896111533e72f6b5ea608d0282222175d5470b7c2c729"
+      "sha256": "053f827697ff95fc75e7f19e184fdebceb377b905759140eaebc6d7f848d9cc6"
     },
     "armBlocks": {
       "label": "AArch64 template and symbol checks",
@@ -30194,7 +30245,7 @@
     "programGuide": {
       "label": "Native program checks and application proofs",
       "path": "docs/program-replay.md",
-      "sha256": "6fc56e773939f7c973af2543637ddadf430a83693c947141dbddc0afd238f843"
+      "sha256": "5dcc8de936d01124397ef58ea2dcdf76349af218b3be78bb5445ee943e6204f8"
     },
     "desktopKits": {
       "label": "Shared application archive checks",
@@ -30211,6 +30262,21 @@
       "path": "proofs/Todo.lean",
       "sha256": "72ee1a69c3203092e1964e2d5c588205c9037e64b51afa5d7fdce3ea750f5e7d"
     },
+    "todoRows": {
+      "label": "Deleting a Todo row with checked byte moves",
+      "path": "proofs/TodoRows.lean",
+      "sha256": "991435637688a6ec2832d288a00b21694ec88db6f4b09b6429b94890cc10983f"
+    },
+    "todoRowRun": {
+      "label": "Compare the original Todo loop and record copying",
+      "path": "bench/todo_rows.py",
+      "sha256": "fe94edc120b4bbe4d97842a8ce262d616316ede170f26547e47a0523a7249dcc"
+    },
+    "todoRowData": {
+      "label": "Source tokens, module bytes and replies to 1,024 deletions",
+      "path": "docs/todo-rows.csv",
+      "sha256": "7c97223d7a547a470ea997d15a5e1ffd0949d116c4aaa973a5e1f25c73929b7b"
+    },
     "todoFocus": {
       "label": "Todo focus cycle, reachability and key identity",
       "path": "proofs/TodoFocus.lean",
@@ -30219,7 +30285,7 @@
     "todoCheck": {
       "label": "Todo kit and proof replay",
       "path": "tools/todo_replay.py",
-      "sha256": "6c40a5d5674dfb54f7083d1bd87ae9ac6b99fcd605e6a5115248c22bf41a1951"
+      "sha256": "3b476c93fc98a51d4ddb056a61f97d2c044007320fb45052d9d9e7ac2c48ee88"
     },
     "todoCases": {
       "label": "Altered animation tables and interaction laws",
@@ -30234,12 +30300,12 @@
     "todoTaskReport": {
       "label": "Checked task code and table ranges",
       "path": "docs/proofs/TodoTask.json",
-      "sha256": "a20730b045f8372e4d49b321d47d8b92e303e534bf5d19e3658bcca5ba3408a6"
+      "sha256": "f648ff68c7b43ad3bd8a4c75ebd7e6598d2f11e5646062a47b27a0d52106a873"
     },
     "todoTaskCases": {
       "label": "Task traces, images and altered native payloads",
       "path": "rune/todo/test_app.py",
-      "sha256": "9a3fe8135876b07218b60143a8ebc40f80695f7bff4f7a67b0be2656018af300"
+      "sha256": "73ca0c613c6543cc165280e0bcb3eb6539ec1e3a8daf2b98d44a4ac17fd5b805"
     },
     "todoView": {
       "label": "Todo operations",
@@ -30484,12 +30550,12 @@
     "layoutChecker": {
       "label": "Record declarations and reflection",
       "path": "src/layout.s",
-      "sha256": "eb8d0e2f1bf73a27b639d9e98b515a09a784f1230c0967f590b4caa0963b1bd3"
+      "sha256": "d35c13fe8836d750ae5e5a5b1a160c7f2485647a023d8b999a501eab5e8f061c"
     },
     "layoutNative": {
       "label": "Checked record loads and stores",
       "path": "src/layout_native.s",
-      "sha256": "23d903f06dfcd801630a819807e2e3d8e15ccb5cf372e4465b938344a5d0dfcb"
+      "sha256": "7af350789523fb1f463075971660816a2b64a094d2a27d4ef96e834ec0229cce"
     },
     "layoutModel": {
       "label": "Record alignment and bounds",
@@ -30499,7 +30565,7 @@
     "layoutTests": {
       "label": "C layout and interchange checks",
       "path": "tests/layouts.py",
-      "sha256": "461ca6f935d71396cd6fa38bc85512a1b648fda1a8beafed34c7f347784e0837"
+      "sha256": "334a3c7cb722ac165c18e97e1aadbe1f0398ab7774bc1bcdd044b196fdc95960"
     },
     "layoutRun": {
       "label": "68 public layout cases per target",
@@ -30524,7 +30590,7 @@
     "sessionTests": {
       "label": "Solver activity and cache fault tests",
       "path": "tests/session.py",
-      "sha256": "b3ad33cf58f3325000364b3a756d53b237a7e875df6d70af1239349e043d4042"
+      "sha256": "b77c2fa71e32554e5fcaef748080a8dc320bbbe9bcf7b1c25974aab0aea7d2dd"
     },
     "sessionRun": {
       "label": "48 public cache cases per target",
@@ -30769,7 +30835,7 @@
     "scanRun": {
       "label": "Native x86-64 task helpers",
       "path": "native/task/runtime.s",
-      "sha256": "69d24cec1fa5e53ada1896111533e72f6b5ea608d0282222175d5470b7c2c729"
+      "sha256": "053f827697ff95fc75e7f19e184fdebceb377b905759140eaebc6d7f848d9cc6"
     },
     "scanArm": {
       "label": "Native AArch64 task helpers",

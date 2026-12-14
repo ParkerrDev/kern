@@ -14,6 +14,7 @@ t_files: .quad 0
 allow_files: .quad 0
 files_seen: .quad 0
 t_copybytes: .quad 0
+t_copyrows: .quad 0
 t_findbyte: .quad 0
 t_dispatch: .quad 0
 t_rfindbyte: .quad 0
@@ -450,7 +451,14 @@ t_put:
 t_io_call:
     xor edx,edx
 t_adapter:
-    cmp qword ptr [wasm_target],0
+    # AArch64 and Wasm already have compact checked moves.
+    cmp edi,T_COPYROWS
+    jne 1f
+    mov rax,[arm_target]
+    or rax,[wasm_target]
+    jz 1f
+    mov edi,16
+1:  cmp qword ptr [wasm_target],0
     je 7f
     mov rax,rdi
     web stream_adapter
@@ -486,6 +494,8 @@ t_adapter:
     jz 5f
     dual POP,0x5f
 5:  pop rdi
+    cmp edi,T_COPYROWS
+    je .Ladapter_copyrows
     cmp qword ptr [stream_mode],0
     je .Ladapter_regular
     cmp edi,16
@@ -686,6 +696,7 @@ t_argscan: .quad 0
 byte_helper argscan,TARGSCAN
 .endif
 byte_helper copybytes,TCOPYBYTES
+byte_helper copyrows,TCOPYBYTES
 byte_helper findbyte,TFINDBYTE,.Ladapter_check,1
 byte_helper rfindbyte,TRFINDBYTE
 byte_helper countbyte,TCOUNTBYTE

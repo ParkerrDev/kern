@@ -17,12 +17,15 @@ KIT_HASH = "93c9bf6f1f5992a3289d906b8b2e006ee6c738210e035280d891dfe2e349404b"
 def check_focus():
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        lean_replay.prepare(work, ["Todo"])
+        lean_replay.prepare(work, ["Todo", "ByteCopy"])
         (work / "TodoFocus.lean").write_bytes((ROOT / "proofs/TodoFocus.lean").read_bytes())
         lines = lean_replay.check(work, "TodoFocus")
         for name in ("exact_period", "reachable", "stale_key"):
             require(f"'Kern.Todo.{name}' depends on axioms: [propext, Quot.sound]" in lines,
                     "missing theorem or unexpected axioms")
+        rows = (ROOT / "proofs/TodoRows.lean").read_text()
+        lean_replay.verify(work, rows, ["Kern.Todo." + name for name in
+                                      ("shift_bytes", "shift_stored", "remove_rows")])
 
 
 def references(rule):
@@ -52,7 +55,7 @@ def main():
     parser.add_argument("--queries", type=Path, help="save twenty SMT queries in a new directory")
     args = parser.parse_args()
     report = check(args.queries)
-    print("Checked six Todo kits, both CPUs, five interaction laws and three Lean theorems.")
+    print("Checked six Todo kits, both CPUs, five interaction laws and six Lean theorems.")
     print(json.dumps(report))
 
 
