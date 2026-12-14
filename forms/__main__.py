@@ -75,6 +75,10 @@ def main():
         if command == "export":
             parser.add_argument("name")
             parser.add_argument("format", choices=(*TABLE_FORMATS, "svg", "obj", "gcode"))
+    parser = actions.add_parser("import-obj", help="check an integer extrusion and recover its solid body")
+    parser.add_argument("source", type=Path)
+    parser.add_argument("--format", choices=("kern", "json"), default="kern")
+    parser.add_argument("--certificate", type=Path, help="verify canonical face indices and write a new Lean file")
     parser = actions.add_parser("query", help="query a stored KTB1 table named data")
     parser.add_argument("source", type=Path)
     parser.add_argument("expression", nargs="?", default="data *")
@@ -85,6 +89,22 @@ def main():
     parser.add_argument("-o", dest="output", type=Path, required=True, help="new copy")
     args = cli.parse_args()
     try:
+        if args.action == "import-obj":
+            from .mesh import MAX_BYTES
+            with args.source.open("rb") as stream:
+                text = stream.read(MAX_BYTES+1).decode("ascii")
+            shape = solid.from_obj(text)
+            if args.certificate:
+                from .mesh_proof import certify
+                certify(text, shape, args.certificate)
+            body = solid.encode(shape)
+            if args.format == "kern":
+                print(body)
+            else:
+                whole, half = divmod(shape.area2*shape.height, 2)
+                print(json.dumps(dict(solid=body, area2=shape.area2, height=shape.height,
+                                      volume_whole=whole, volume_half=half)))
+            return 0
         if args.action in ("query", "recover"):
             return stored_file(args)
         assets, code = read(args.source)

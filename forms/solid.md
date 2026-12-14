@@ -63,17 +63,78 @@ the mesh unchanged.
 triangulation clips ears to preserve concave cutouts. Each boundary
 edge produces two side triangles.
 
-This experiment covers single straight-edged profiles. Holes, curves,
-boolean operations and manufacturing constraints remain outside its
-scope. [Tests](../tests/forms_solid.py) check signed volume, cap normals,
-opposite edge incidence, placement and invalid inputs across the
-[examples](solids). The [native tests](../tests/native_geometry.py) compare all
-ten meshes with the reference vertices and faces on two CPU targets.
-[Lean](../proofs/Geometry.lean) checks index and arithmetic bounds.
-It also proves that a completed sequence of ear removals produces
-exactly `n-2` triangles per cap and preserves the polygon's signed area.
-The panel proof gives doubled top areas of 48, 9, 6 and 15. Kern checks
-these values against its face indices and vertex coordinates, and the
-opposite signs on the base. This gives 39 square units per cap.
-The model assumes that the removals succeed. Proving that the compiler
-always selects interior triangles without overlap remains open.
+## Exact measurements
+
+For a solid called `part`, the compiler exposes four integer constants to
+functions, tasks and laws.
+
+| Expression | Meaning | Panel | Unit wedge |
+| --- | --- | ---: | ---: |
+| `part_area2()` | Twice the base area | 78 | 1 |
+| `part_height()` | Distance between caps along z | 4 | 1 |
+| `part_volume_whole()` | Whole cubic units | 156 | 0 |
+| `part_volume_half()` | One extra half unit when set | 0 | 1 |
+
+A `wedge 1 1 1` encloses exactly half a cubic unit. The largest cube
+encloses 8,000,000,000,000,000,000 cubic units. Its doubled volume
+exceeds the signed 64-bit range, so check the two parts separately in
+Kern. The Python reader returns the exact fraction as `Solid.volume`.
+
+Before publishing the arrays, the [compiler](../src/mesh.s) checks the
+ring translation, every index, opposite cap orientations, wall triangles
+and each directed edge. It requires one use in each direction. It sums
+signed determinants in 128 bits and compares that sum with three times
+the doubled base area times height. A disagreement stops the build.
+
+## Check an exported mesh
+
+The [panel program](../examples/mesh.kn) proves the base area and volume,
+then prints the actual vertices and triangles as Wavefront OBJ. From the
+repository root, run the following commands on x86-64 Linux.
+
+```sh
+make kern
+./kern build examples/mesh.kn --io -o build/mesh
+./build/mesh > build/panel.obj
+python3 -B -m forms import-obj build/panel.obj
+python3 -B -m forms import-obj build/panel.obj --format json --certificate build/Panel.lean
+```
+
+The first import returns `prism 4 0 0 8 0 8 3 5 3 5 6 0 6`. The second
+also checks the [certificate](../docs/proofs/Panel.lean) in Lean and
+writes it to a new file. Omit `--certificate` to run without Lean.
+Use a fresh filename for each certificate.
+
+The [independent reader](mesh.py) accepts up to 65,536 ASCII bytes.
+Put all integer `v x y z` records before triangular `f a b c` records.
+Use one-based positive indices, decimal integers without leading zeros
+and optional `#` comments. Each of the two horizontal rings must use the
+corners of a single straight-edged profile. The reader checks the two
+caps for crossing edges, reconstructs the boundary, checks both possible
+wall diagonals and integrates z over projected triangles. This recovers
+volume directly from the faces, even when the vertices and faces arrive
+in a different order. Import returns the canonical solid, so a fresh
+export can use different diagonals or indices.
+
+The optional proof requires Kern's exact vertex and face order. The
+[Lean model](../proofs/Geometry.lean) checks the decoded arrays, coordinate
+and index bounds, cap pairs, wall order, doubled area and determinant sum.
+Opposite internal edges cancel. For each integer point away from vertex
+heights and triangle edge lines, Lean proves that the number of cap
+triangles containing the point equals the boundary winding number.
+The volume identity holds for any horizontal shift of the upper ring.
+The certificate concerns the numbers after parsing. The OBJ decoder,
+the check for a simple outline and the compiler implementation remain
+outside the proof.
+
+Run `make geometry-test` for [64 round trips](../tests/native_geometry.py)
+on x86-64 Linux and emulated ARM64 Linux, [reader tests](../tests/forms_solid.py)
+and [proof checks](../tests/mesh_proofs.py). The latter include a 128-corner
+mesh with 508 triangles and altered claims that Lean must reject.
+Run `make wasm-test` with Node to compare the [WebAssembly stream](../tests/wasm_stream.mjs)
+with native output for the panel, ten fixtures and both size limits. Each
+program must also reject a buffer one byte too short without returning
+partial output.
+
+Holes, curves, assemblies, boolean operations and manufacturing constraints
+remain outside this model.

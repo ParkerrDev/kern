@@ -4,6 +4,10 @@
 .balign 8
 mesh_ring: .skip 128*8
 mesh_tmp: .skip 128*8
+mesh_area2: .quad 0
+mesh_whole: .quad 0
+mesh_half: .quad 0
+mesh_arcs: .skip 256*256/8
 .text
 mesh_build:
     save
@@ -181,10 +185,13 @@ mesh_corners:
     mov rbx,r12
     test r13,r13
     jz geo_invalid
-    mov r13,1
+    mov rax,r13
     jns 1f
-    neg r13
-1:  mov edi,offset geo_x
+    neg rax
+1:  mov [mesh_area2],rax
+    sar r13,63
+    or r13,1
+    mov edi,offset geo_x
     call mesh_reorder
     mov edi,offset geo_y
 mesh_reorder:
@@ -211,6 +218,8 @@ mesh_reorder:
 # profile has 508 faces and indices from 0 through 255.
 mesh_face:
     mov rax,[geo_faces]
+    cmp rax,508
+    jae geo_invalid
     mov [geo_a+rax*8],rdi
     mov [geo_b+rax*8],rsi
     mov [geo_c+rax*8],rdx
@@ -307,4 +316,196 @@ mesh_sides:
     inc r12
     cmp r12,rbx
     jb 1b
+    ret
+
+# Audit the completed arrays before publishing a single solid declaration.
+# rbx is the corner count, r13 the number of cap faces. r14 accumulates
+# doubled base area. rbp:r15 sums signed determinants over all faces.
+mesh_verify:
+    save
+    mov rbx,[geo_count]
+    cmp rbx,3
+    jb geo_invalid
+    cmp rbx,128
+    ja geo_invalid
+    lea r13,[rbx*2-4]
+    lea rax,[rbx*4-4]
+    cmp rax,[geo_faces]
+    jne geo_invalid
+    call mesh_check_rings
+    mov edi,offset mesh_arcs
+    xor eax,eax
+    mov ecx,1024
+    rep stosq
+    xor r12d,r12d
+    xor r14d,r14d
+    xor r15d,r15d
+    xor ebp,ebp
+1:  call mesh_indices
+    call mesh_record
+    cmp r12,r13
+    jae 2f
+    call mesh_cap_pair
+    jmp 3f
+2:  call mesh_wall
+3:  call mesh_determinant
+    inc r12
+    cmp r12,[geo_faces]
+    jb 1b
+    call mesh_closed
+    call mesh_measure
+    done
+
+# Each upper vertex is a translation of the corresponding lower vertex.
+mesh_check_rings:
+    xor ecx,ecx
+1:  lea rdx,[rbx+rcx]
+    mov rax,[geo_x+rdx*8]
+    sub rax,[geo_x+rcx*8]
+    cmp rax,[geo_shift]
+    jne geo_invalid
+    mov rax,[geo_y+rdx*8]
+    sub rax,[geo_y+rcx*8]
+    cmp rax,[geo_shift+8]
+    jne geo_invalid
+    mov rax,[geo_z+rcx*8]
+    cmp rax,[geo_location+16]
+    jne geo_invalid
+    add rax,[geo_depth]
+    cmp rax,[geo_z+rdx*8]
+    jne geo_invalid
+    inc rcx
+    cmp rcx,rbx
+    jb 1b
+    ret
+
+mesh_indices:
+    mov rdi,[geo_a+r12*8]
+    mov rsi,[geo_b+r12*8]
+    mov rdx,[geo_c+r12*8]
+    lea rax,[rbx+rbx]
+    .irp v,rdi,rsi,rdx
+        cmp \v,rax
+        jae geo_invalid
+    .endr
+    ret
+
+# The cap pairs must be exact reversals in the other ring. Every
+# lower triangle faces down, including the final three corners.
+mesh_cap_pair:
+    test r12b,1
+    jnz 1f
+    .irp v,rdi,rsi,rdx
+        cmp \v,rbx
+        jae geo_invalid
+    .endr
+    lea rax,[rdi+rbx]
+    cmp rax,[geo_c+r12*8+8]
+    jne geo_invalid
+    lea rax,[rsi+rbx]
+    cmp rax,[geo_b+r12*8+8]
+    jne geo_invalid
+    lea rax,[rdx+rbx]
+    cmp rax,[geo_a+r12*8+8]
+    jne geo_invalid
+    call mesh_turn
+    test rax,rax
+    jns geo_invalid
+    sub r14,rax
+1:  ret
+
+# With a CCW lower ring each wall faces right along the directed edge.
+mesh_wall:
+    mov rax,r12
+    sub rax,r13
+    shr rax,1
+    cmp rdi,rax
+    jne geo_invalid
+    lea rcx,[rax+1]
+    cmp rcx,rbx
+    jb 1f
+    xor ecx,ecx
+1:  test r12b,1
+    jz 2f
+    add rcx,rbx
+    mov rax,rdi
+    jmp 3f
+2:  mov rax,rcx
+3:  cmp rsi,rcx
+    jne geo_invalid
+    add rax,rbx
+    cmp rdx,rax
+    jne geo_invalid
+    ret
+
+# A directed pair of byte-sized indices names one bit. In the first
+# pass every arc must be new. The second consumes the opposite arcs.
+.macro mesh_arc op,src,dst,fail
+    mov rax,\src
+    shl rax,8
+    or rax,\dst
+    \op qword ptr [mesh_arcs],rax
+    \fail geo_invalid
+.endm
+mesh_record:
+    mesh_arc bts,rdi,rsi,jc
+    mesh_arc bts,rsi,rdx,jc
+    mesh_arc bts,rdx,rdi,jc
+    ret
+mesh_closed:
+    xor r12d,r12d
+1:  call mesh_indices
+    mesh_arc btr,rsi,rdi,jnc
+    mesh_arc btr,rdx,rsi,jnc
+    mesh_arc btr,rdi,rdx,jnc
+    inc r12
+    cmp r12,[geo_faces]
+    jb 1b
+    ret
+
+# Expand det(a,b,c) along z. Each minor fits in 2*10^12.
+# Accumulate in two words even when a valid volume fits in one.
+.macro mesh_term a,b,c
+    mov rax,[geo_x+\b*8]
+    imul rax,[geo_y+\c*8]
+    mov rcx,[geo_y+\b*8]
+    imul rcx,[geo_x+\c*8]
+    sub rax,rcx
+    imul qword ptr [geo_z+\a*8]
+    add r15,rax
+    adc rbp,rdx
+.endm
+mesh_determinant:
+    mov r10,rdx
+    mesh_term rdi,rsi,r10
+    mesh_term rsi,r10,rdi
+    mesh_term r10,rdi,rsi
+    ret
+
+mesh_measure:
+    cmp r14,[mesh_area2]
+    jne geo_invalid
+    mov rax,8000000000000
+    cmp r14,rax
+    ja geo_invalid
+    mov rax,[geo_depth]
+    test rax,rax
+    jz geo_invalid
+    cmp rax,2000000
+    ja geo_invalid
+    mul r14
+    test rdx,rdx
+    jnz geo_invalid
+    mov rcx,rax
+    and ecx,1
+    mov [mesh_half],rcx
+    mov rcx,rax
+    shr rcx,1
+    mov [mesh_whole],rcx
+    mov ecx,3
+    mul rcx
+    cmp rdx,rbp
+    jne geo_invalid
+    cmp rax,r15
+    jne geo_invalid
     ret

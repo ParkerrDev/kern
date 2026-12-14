@@ -76,7 +76,7 @@ select-test: kern build/kern-locate
 geometry-test: kern kern-cross build/kernfmt
 	PYTHONPATH=. python3 -B tests/native_geometry.py
 	python3 -B -m unittest tests.forms_icon tests.forms_solid tests.forms_path tests.forms_integration
-	lean -j1 -DwarningAsError=true proofs/Geometry.lean
+	python3 -B -m unittest tests.mesh_proofs
 
 .PHONY: table-test
 table-test: kern kern-cross build/kernfmt

@@ -16,6 +16,13 @@ SPEC = PANEL.with_suffix(".spec.kn")
 REPORT = ROOT / "docs/native-lists.csv"
 
 
+def historical_panel(text):
+    # These four measurements were added after this comparison. The
+    # panel never calls them. Keep both earlier translations byte-exact.
+    extra = ("fn panel_area2()", "fn panel_height()", "fn panel_volume_whole()", "fn panel_volume_half()")
+    return "".join(line for line in text.splitlines(keepends=True) if not line.startswith(extra))
+
+
 def arrays(assets, code):
     """Replay the initial array expansion from a705137 for this example."""
     declarations = []
@@ -29,7 +36,7 @@ def arrays(assets, code):
             else:
                 cells = ",".join(map(str, value))
                 declarations.append(f"fn {fn}(i) req 0<=i<{len(value)} = {{ let a=[{cells}]; a[i] }}\n")
-    return "".join(declarations) + code
+    return historical_panel("".join(declarations)) + code
 
 
 def build(folder, text, cpu):
@@ -48,7 +55,7 @@ def build(folder, text, cpu):
 
 
 def lists(assets, code):
-    return source.lower(assets, code, native_geometry=False)
+    return historical_panel(source.lower(assets, code, native_geometry=False))
 
 
 def measure():

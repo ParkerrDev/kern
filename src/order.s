@@ -355,6 +355,7 @@ o_term:
     mov ebx,offset o_bnot
     o_try word_bnot_prefix,.Lo_word
     inc r15
+    xor ebp,ebp
     call o_apply
     jmp .Lo_return
 # Parse only the complete int_to_bv, operation and signed conversion.
@@ -389,6 +390,10 @@ o_term:
     mov eax,offset o_false
     jmp .Lo_return
 .Lo_atom:
+    cmp byte ptr [r15],'F'
+    je .Lo_constant
+    cmp byte ptr [r15],'P'
+    je .Lo_constant
     cmp byte ptr [r15],118
     jne .Lo_positive
     call o_var_name
@@ -401,6 +406,12 @@ o_term:
     cmp [r12+rdx+8],rax
     jne 1b
     mov rax,[r12+rdx+16]
+    jmp .Lo_return
+# A zero-argument definition is a bare SMT atom. Still parse its
+# complete empty signature, result sort and body in a fresh environment.
+.Lo_constant:
+    mov ebp,1
+    call o_apply
     jmp .Lo_return
 .Lo_positive:
     xor ebx,ebx
@@ -600,7 +611,10 @@ o_apply:
     push r12
     sub rsp,O_FRAME
     mov qword ptr [rsp],0
+    test ebp,ebp
+    jz 1f
     xor ebp,ebp
+    jmp .Lo_signature
 1:  cmp byte ptr [r15],41
     je 2f
     cmp ebp,16*O_ARGS
@@ -614,6 +628,7 @@ o_apply:
     add ebp,16
     jmp 1b
 2:  inc r15
+.Lo_signature:
     mov r12,rsp
     push r15
     mov r15,rbx

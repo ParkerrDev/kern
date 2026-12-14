@@ -1,6 +1,7 @@
 """Compact integer solids with a closed, outward-facing triangle mesh."""
 import re
 from dataclasses import dataclass, field
+from fractions import Fraction
 
 Point = tuple[int, int]
 Vertex = tuple[int, int, int]
@@ -107,6 +108,15 @@ class Solid:
     vertices: tuple[Vertex, ...] = field(init=False, repr=False)
     faces: tuple[Face, ...] = field(init=False, repr=False)
 
+    @property
+    def area2(self) -> int:
+        return sum(x*v - y*u for (x, y), (u, v) in
+                   zip(self.profile, self.profile[1:] + self.profile[:1]))
+
+    @property
+    def volume(self) -> Fraction:
+        return Fraction(self.area2 * self.height, 2)
+
     def __post_init__(self):
         if _integer(self.height) <= 0:
             raise ValueError("height must be positive")
@@ -191,3 +201,14 @@ def obj(s: Solid) -> str:
     vertices = (f"v {x} {y} {z}" for x, y, z in s.vertices)
     faces = (f"f {a + 1} {b + 1} {c + 1}" for a, b, c in s.faces)
     return "\n".join((*vertices, *faces))
+
+
+def from_obj(text: str) -> Solid:
+    """Check the mesh first, then regenerate canonical indices and diagonals."""
+    from .mesh import parse_obj
+    result = parse_obj(text)
+    shape = Solid(result.profile, result.height, result.z, result.tilt)
+    if (shape.profile != result.profile or shape.area2 != result.area2 or
+            2*shape.volume != 2*result.volume_whole + result.volume_half):
+        raise ValueError("reconstructed solid differs from mesh")
+    return shape

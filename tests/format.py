@@ -145,6 +145,12 @@ fn main() = match (K.X) {
         self.assertEqual(self.formatted(b'task net{proc main(){return 0;}}'),
                          b'task net {\n  proc main() {\n    return 0;\n  }\n}\n')
 
+    def test_task_after_law(self):
+        self.assertEqual(self.formatted(b"law k()=1==1 task{proc main(){return -1;}}"),
+                         b"law k() = 1 == 1\ntask {\n  proc main() {\n    return -1;\n  }\n}\n")
+        self.assertEqual(self.formatted(b"fn task(x)=x fn main()=task(4)"),
+                         b"fn task(x) = x\n\nfn main() = task(4)\n")
+
     def test_lexical_boundaries(self):
         self.assertEqual(self.formatted(b"fn main(x)=x / /x < =x ! = x & & x | | x"),
                          b"fn main(x) = x / / x < = x ! = x & & x | | x\n")
@@ -239,9 +245,18 @@ fn main() = match (K.X) {
                     if (path.stem == "raw-arm" and target != "aarch64" or
                             path.stem == "raw" and target != "x86_64"):
                         continue
+                    if target == "aarch64" and path.stem in ("save", "spawn", "jsonl"):
+                        continue
                     flags = []
-                    if directory == "utilities" or path.stem in ("argument", "sum64", "sumtext", "pack64", "count32", "join32", "borrows", "writeback", "radix", "debug", "records", "workers", "pool"):
+                    if directory == "utilities" or path.stem in (
+                            "argument", "sum64", "sumtext", "pack64", "count32", "join32", "borrows",
+                            "writeback", "radix", "debug", "records", "workers", "pool", "mesh", "utf8",
+                            "jsonl", "spawn", "save"):
                         flags.append("--io")
+                        if path.stem == "save":
+                            flags.append("--files")
+                        if path.stem == "spawn":
+                            flags.append("--spawn")
                         if path.stem in ("lfind", "lgrep", "workers", "pool"):
                             flags.append("--workers")
                         if path.stem == "lfetch":

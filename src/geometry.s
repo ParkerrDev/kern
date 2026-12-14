@@ -12,6 +12,9 @@ str geo_shapes_suffix, "_shapes"
 str geo_points_suffix, "_points"
 str geo_vertices_suffix, "_vertices"
 str geo_faces_suffix, "_faces"
+str geo_area2_suffix, "_area2"
+str geo_whole_suffix, "_volume_whole"
+str geo_half_suffix, "_volume_half"
 str geo_follow, "follow"
 str geo_extrude, "extrude"
 str geo_box, "box"
@@ -424,7 +427,12 @@ geo_solid:
     inc rcx
     cmp rcx,[geo_count]
     jb 1b
-    mov [geo_count],rdx
+    call mesh_verify
+    shl qword ptr [geo_count],1
+    geo_scalar geo_area2_suffix,[mesh_area2]
+    geo_scalar geo_height_suffix,[geo_depth]
+    geo_scalar geo_whole_suffix,[mesh_whole]
+    geo_scalar geo_half_suffix,[mesh_half]
     geo_scalar geo_vertices_suffix,[geo_count]
     geo_scalar geo_faces_suffix,[geo_faces]
     mov qword ptr [table_width],3

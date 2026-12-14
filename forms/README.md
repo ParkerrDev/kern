@@ -84,7 +84,7 @@ These are translated program sizes for one example. The agent's input is unchang
 | [Table](table.md) | One header line followed by one line per row | `a_rows()`, `a_qty(i)` for a column named qty |
 | [Query](query.md) | `query a { sales ?region=north sum(qty) }` | `a_rows()`, `a_sum_qty(i)` |
 | [Icon](icon.md) | `icon a { O12 12 8 }` | `a_width()`, `a_height()`, `a_shapes()`, also points and x, y for one polygon |
-| [Solid](solid.md) | `solid a { box 8 6 4 }` | `a_vertices()`, `a_faces()`, x, y, z by vertex and a, b, c by triangle |
+| [Solid](solid.md) | `solid a { box 8 6 4 }` | `a_vertices()`, `a_faces()`, [exact area, height and volume](solid.md#exact-measurements), x, y, z by vertex and a, b, c by triangle |
 | [Path](path.md) | `path a { follow outline 600 }` | `a_count()`, x, y, z, mode and feed by move |
 
 Declare inputs before their uses. A list takes 1 to 256 signed 64-bit integers. All indices start at zero. Each generated lookup has a checked index precondition. Table lookups require a nonempty, non-null integer column. Text and nulls remain available for queries and exports. A native solid exposes up to 508 triangle indices per column. Longer outlines and paths that exceed 256 rows expose only counts and metadata through the reader. An icon needs a single closed straight-edged outline for `extrude` or `follow`. The path uses the original coordinates as whole millimetres, positions at the first point and returns to it after tracing the perimeter. The drawing profile is for offline interchange. It has no machine connection or validation for physical operation.

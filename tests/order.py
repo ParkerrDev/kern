@@ -64,6 +64,20 @@ class Order(unittest.TestCase):
         self.compare("fn main(x)=x\nnever broken(x)=main(x)<x")
         self.compare("fn main(x)=x\nnever broken(x)=main(x)<=x", "E35")
 
+    def test_zero_argument_definitions(self):
+        for n in (LO, -1, 0, 5, HI):
+            text = f"fn value()={n} fn main()=value() "
+            self.compare(text + f"law exact()=main()=={n}")
+            self.compare(text + f"law wrong()=main()!={n}", "E34")
+        self.compare("def half()=7 fn main()=5 law constant()=main()<half()")
+        self.compare("fn cap()=8 fn f(x)=min(x,cap()) law ok(x)=f(x)<=cap()")
+        self.compare("fn cap()=8 fn f(x)=min(x,cap()) law wrong(x)=f(x)<cap()", "E34")
+        self.compare("fn cap()=8 fn f(x)=min(x,cap()) never all(x)=f(x)==cap()", "E35")
+        self.compare("fn a()=1 fn b()=a() fn main()=b() law exact()=main()==1")
+        self.compare("fn value() req 1==1 = 1 law ok()=value()==1")
+        self.compare("def a():bool=true law ok()=a()")
+        self.compare("def a():bool=false law wrong()=a()", "E34")
+
     def test_unbounded_inputs(self):
         self.compare("law total(x:int,y:int)=x<=y || y<x")
         self.compare(f"law upper(x:int)=x<={HI}", "E34")

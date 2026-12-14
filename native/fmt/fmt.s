@@ -20,6 +20,7 @@
 .equ ASSUMING,271
 .equ PROOF_REC,272
 .equ GEOMETRY,273
+.equ TASK,274
 
 .section .rodata
 usage:      .asciz "Usage: kernfmt [--check] FILE\n"
@@ -60,6 +61,7 @@ names:
     keyword PROOF_REC, zip
     keyword AXIOM, axiom
     keyword AXIOM, layout
+    keyword AXIOM, task
     keyword AXIOM, list
     keyword AXIOM, table
     keyword AXIOM, query
@@ -445,14 +447,6 @@ token:
     ja bad_lexeme
     cmp edx,8
     ja .Lreturn
-    test r14d,r14d
-    jnz 4f
-    cmp edx,4
-    jne 4f
-    cmp dword ptr [rbx],0x6b736174  # task
-    jne 4f
-    mov dword ptr [in_task],1
-4:
     mov r8d,offset names
 .Lkeyword:
     movzx eax,word ptr [r8]
@@ -524,7 +518,12 @@ token:
     jmp 1f
 2:  cmp edx,4
     jne 1f
-    cmp dword ptr [rbx],0x7473696c
+    cmp dword ptr [rbx],0x6b736174  # task
+    jne 3f
+    mov dword ptr [in_task],1
+    mov r15d,TASK
+    ret
+3:  cmp dword ptr [rbx],0x7473696c
     jne 1f
     mov dword ptr [data_kind],1
 1:
@@ -645,6 +644,8 @@ spacing:
     je blank_line
     cmp r15d,DECL
     je line
+    cmp r15d,TASK
+    je line
     cmp r15d,PROC
     jne 2f
     cmp r14d,';'
@@ -685,6 +686,8 @@ spacing:
     cmp r15d,'['
     jne .Lunary
 .Lcall:
+    cmp r14d,TASK
+    je .Lreturn
     cmp r14d,WORD
     je .Lreturn
     cmp r14d,']'

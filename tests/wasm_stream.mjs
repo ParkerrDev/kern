@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { loadKern, loadKernStream } from '../docs/web/kern.mjs'
 
 const dir = mkdtempSync('build/wasm-stream-')
@@ -262,6 +262,25 @@ async function compareRuns(source, rows, vector=false) {
   }
 }
 
+async function meshes() {
+  const panel = readFileSync('examples/mesh.kn','utf8')
+  const task = panel.slice(panel.indexOf('task {'))
+  const bodies = readdirSync('forms/solids').filter(name => name.endsWith('.solid')).sort()
+    .map(name => readFileSync('forms/solids/'+name,'utf8'))
+  const points = Array.from({length:128},(_,i) => i+' '+i*i).join(' ')
+  bodies.push('prism 5 '+points,'cube 2000000 at -1000000 -1000000 -1000000')
+  for (const source of [panel, ...bodies.map(body => 'solid part{'+body+'}\n'+task)]) {
+    const stream = await build(source)
+    const exe = dir+'/mesh'
+    command('./kern',['build',file,'--io','-o',exe])
+    const output = new Uint8Array(command(exe,[]).stdout)
+    assert.ok(output.length > 0)
+    assert.deepEqual(stream.run(blank,output.length),{status:0,fault:false,output})
+    assert.deepEqual(stream.run(blank,output.length-1),{status:2,fault:true,output:blank})
+    comparisons++
+  }
+}
+
 async function scans() {
   const code = `task {
     buf data[8192];
@@ -366,6 +385,7 @@ try {
   await floats()
   await scans()
   await textOps()
+  await meshes()
   console.log(`${builds} stream modules, ${comparisons} native and reference comparisons passed`)
 } finally {
   rmSync(dir,{recursive:true,force:true})

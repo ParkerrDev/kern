@@ -91,9 +91,9 @@
     "id": "SOLID",
     "goal": "Share geometry between 2D drawings and 3D models with precise units, transformations and topology.",
     "evidence": "forms/solid.md",
-    "remaining": "Verify triangulation, orientation, volume and round trips. Compare equivalent editable constructions and final meshes separately. Extend to curves, assemblies and surface formats.",
+    "remaining": "Prove the outline checks and triangulation algorithm correct for every supported input. Compare equivalent editable constructions and final meshes separately. Extend to curves, assemblies and surface formats.",
     "status": "OPEN",
-    "progress": "Kern extrudes a shared outline and queries the vertices. For ten models, every vertex and triangle index matched the reference on x86-64 Linux and emulated ARM64 Linux. Lean checks index bounds and signed area for a completed triangulation."
+    "progress": "Kern checks each triangle and exposes exact volume to laws. All 64 solids round-tripped through OBJ on x86-64 Linux and emulated ARM64 Linux. Lean checks canonical mesh certificates, including the 508-triangle limit, and proves the volume identity for tilted extrusions."
   },
   {
     "id": "PATHS",

@@ -146,6 +146,11 @@ def _fields(asset):
             if len(value.polygon) <= MAX_SLOTS:
                 yield from zip("xy", zip(*value.polygon))
     elif asset.kind == "solid":
+        whole, half = divmod(value.area2 * value.height, 2)
+        yield "area2", value.area2
+        yield "height", value.height
+        yield "volume_whole", whole
+        yield "volume_half", half
         yield "vertices", len(value.vertices)
         yield "faces", len(value.faces)
         yield from zip("xyz", zip(*value.vertices))

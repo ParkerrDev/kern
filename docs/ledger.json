@@ -885,6 +885,7 @@
           "maskArm",
           "moduleProof",
           "moduleCheck",
+          "leanReplay",
           "moduleCases",
           "moduleReport",
           "moduleMask",
@@ -918,6 +919,7 @@
           "maskArm",
           "moduleProof",
           "moduleCheck",
+          "leanReplay",
           "moduleCases",
           "moduleReport",
           "moduleMask",
@@ -951,6 +953,7 @@
           "maskArm",
           "moduleProof",
           "moduleCheck",
+          "leanReplay",
           "moduleCases",
           "moduleReport",
           "moduleMask",
@@ -984,6 +987,7 @@
           "maskArm",
           "moduleProof",
           "moduleCheck",
+          "leanReplay",
           "moduleCases",
           "moduleReport",
           "moduleMask",
@@ -1017,6 +1021,7 @@
           "maskArm",
           "moduleProof",
           "moduleCheck",
+          "leanReplay",
           "moduleCases",
           "moduleReport",
           "moduleMask",
@@ -1050,6 +1055,7 @@
           "maskArm",
           "moduleProof",
           "moduleCheck",
+          "leanReplay",
           "moduleCases",
           "moduleReport",
           "moduleMask",
@@ -1083,6 +1089,7 @@
           "maskArm",
           "moduleProof",
           "moduleCheck",
+          "leanReplay",
           "moduleCases",
           "moduleReport",
           "moduleMask",
@@ -1116,6 +1123,7 @@
           "maskArm",
           "moduleProof",
           "moduleCheck",
+          "leanReplay",
           "moduleCases",
           "moduleReport",
           "moduleMask",
@@ -1149,6 +1157,7 @@
           "maskArm",
           "moduleProof",
           "moduleCheck",
+          "leanReplay",
           "moduleCases",
           "moduleReport",
           "moduleMask",
@@ -2477,6 +2486,7 @@
           "maskArm",
           "moduleProof",
           "moduleCheck",
+          "leanReplay",
           "moduleCases",
           "moduleReport",
           "moduleMask",
@@ -6083,6 +6093,7 @@
           "maskArm",
           "moduleProof",
           "moduleCheck",
+          "leanReplay",
           "moduleCases",
           "moduleReport",
           "moduleMask",
@@ -25275,6 +25286,7 @@
           "maskArm",
           "moduleProof",
           "moduleCheck",
+          "leanReplay",
           "moduleCases",
           "moduleReport",
           "moduleMask",
@@ -25311,6 +25323,7 @@
           "maskArm",
           "moduleProof",
           "moduleCheck",
+          "leanReplay",
           "moduleCases",
           "moduleReport",
           "moduleMask",
@@ -25347,6 +25360,7 @@
           "maskArm",
           "moduleProof",
           "moduleCheck",
+          "leanReplay",
           "moduleCases",
           "moduleReport",
           "moduleMask",
@@ -25383,6 +25397,7 @@
           "maskArm",
           "moduleProof",
           "moduleCheck",
+          "leanReplay",
           "moduleCases",
           "moduleReport",
           "moduleMask",
@@ -25419,6 +25434,7 @@
           "maskArm",
           "moduleProof",
           "moduleCheck",
+          "leanReplay",
           "moduleCases",
           "moduleReport",
           "moduleMask",
@@ -25455,6 +25471,7 @@
           "maskArm",
           "moduleProof",
           "moduleCheck",
+          "leanReplay",
           "moduleCases",
           "moduleReport",
           "moduleMask",
@@ -27496,7 +27513,7 @@
     "semantics": {
       "label": "Pure language rules",
       "path": "docs/language.md",
-      "sha256": "00bcc01025d034a5f3daabf11bf638432640da888f34ddd620e495b2e4b7effc"
+      "sha256": "8951deac9365a97760e3dc2c13e143f150b565ac372ebe063d2ec12c7f999138"
     },
     "task": {
       "label": "Task and I/O rules",
@@ -28006,7 +28023,7 @@
     "orderSource": {
       "label": "Integer order checker",
       "path": "src/order.s",
-      "sha256": "c633a46fca22356ddaf2609dcb9da4a00401dd0aa611eae15737c34f84ecda51"
+      "sha256": "989916ed90e6d4e2559286cf355a3057d03c403390313f532d5942d7e15b10a9"
     },
     "orderModel": {
       "label": "Finite order model and coverage proof",
@@ -28021,7 +28038,7 @@
     "orderTests": {
       "label": "Comparison proofs and rejection tests",
       "path": "tests/order.py",
-      "sha256": "7eabad8fd7a2714ef5b7ad7ea6d374746b18397600d483caa65decdb4bf637f2"
+      "sha256": "9dd1ca0f133d30168f5aaffd63f04ab76f923a7e2630f24a26e797b3d52e7c02"
     },
     "orderDriver": {
       "label": "Strict build comparison",
@@ -29233,10 +29250,15 @@
       "path": "proofs/WordReplay.lean",
       "sha256": "7e1ffd961dfe242011427438732efdeedcd373b2115c1b11b32c6f7ef5b5f6ad"
     },
+    "leanReplay": {
+      "label": "Lean certificate replay and axiom checks",
+      "path": "tools/lean_replay.py",
+      "sha256": "2509332ef7a4c90c3e094adfdb42f72cc7b7ab8ee289758785e3c73750d73f42"
+    },
     "moduleCheck": {
       "label": "Independent word module checker",
       "path": "tools/word_replay.py",
-      "sha256": "3d6552f5418207e02ff411760b485909b25fb26ad5266879e26f9a3d2c5aad67"
+      "sha256": "cc6deac613cb9f964e493675c58c6a580a1b3f215e742ea2ca79213e5a5225f2"
     },
     "moduleCases": {
       "label": "Word module acceptance and rejection tests",
@@ -29406,7 +29428,7 @@
     "layoutExample": {
       "label": "Decode a binary sample",
       "path": "examples/records.kn",
-      "sha256": "028b0d0cafccaa7c80c39455fe688d9f7b8bdbe8826f3acd33d049b4ad215ee4"
+      "sha256": "a000f881214bbad7d3651a7baa624f5a26c6afcdadbb822d0670ecb66a14068f"
     },
     "sessionChecker": {
       "label": "Session verifier and cache policy",

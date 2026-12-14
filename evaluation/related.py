@@ -352,6 +352,7 @@ GUIDES = {
     "wordDistinct": ("Nonzero masks and unequal inputs", "examples/distinct.kn"),
     "bitwiseTests": ("Bitwise instruction and proof checks", "tests/word_proofs.py"),
     "moduleProof": ("Word module replay theorem", "proofs/WordReplay.lean"),
+    "leanReplay": ("Lean certificate replay and axiom checks", "tools/lean_replay.py"),
     "moduleCheck": ("Independent word module checker", "tools/word_replay.py"),
     "moduleCases": ("Word module acceptance and rejection tests", "tests/word_replay.py"),
     "moduleReport": ("Word module replay and assumptions", "docs/word-replay.md"),
@@ -603,7 +604,7 @@ PAIR_RUNS = ["pairRace", "pairStudy", "pairSource", "pairModel", "pairTests"]
 ORDER_RULES = ["orderSource", "orderModel", "orderTests", "orderCrosscheck"]
 PORTS = ["cpu", "portCode", "portLaws", "portProof", "portReplay",
          "wordProof", "wordCode", "wordExample", "bitwiseTests", "maskSpec", "maskX86", "maskArm",
-         "moduleProof", "moduleCheck", "moduleCases", "moduleReport", "moduleMask", "moduleVoter",
+         "moduleProof", "moduleCheck", "leanReplay", "moduleCases", "moduleReport", "moduleMask", "moduleVoter",
          "wordWitness", "wordModels", "wordDistinct", "wordReport", "wordTrials", "wordDriver"]
 SCALE_BUILD = ["tailModel", "tailTests", "registerChainModel", "registerChainTests",
                "registerChainDriver", "registerChainRaw", "registerChainTable", "chainDriver", "chainOracle", "chainReplay", "chainTests",

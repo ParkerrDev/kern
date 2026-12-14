@@ -164,7 +164,9 @@ Each coordinate source supports `len(name)`, `name_rows()` and checked column re
 
 Extrusion checks for intersections, removes redundant straight points and orders corners counterclockwise starting at the smallest (x,y). An arbitrary outline can therefore have a different order or point count from the bottom ring. The example's shared-coordinate law relies on its particular outline.
 
-Run `make geometry-test` for the [native comparisons](../tests/native_geometry.py), reader tests and [Lean bounds](../proofs/Geometry.lean). The laws concern the numeric values the compiler exposes. The parser, triangulation and exporters remain trusted.
+Use `panel_area2()` for twice the base area and `panel_height()` for the vertical distance between caps. The exact volume is `panel_volume_whole()` cubic units plus half a unit when `panel_volume_half()` returns 1. Checking each part separately avoids doubling a large signed integer. All four values are available to tasks and laws. The local order checker accepts zero-argument definitions in its supported fragment.
+
+The compiler checks the emitted triangles before it exposes the arrays. [Export a mesh and replay its certificate](../forms/solid.md#check-an-exported-mesh) to check the decoded vertices, indices and volume in Lean. Run `make geometry-test` for [native comparisons](../tests/native_geometry.py), reader tests and [proof checks](../tests/mesh_proofs.py). The compiler implementation, file parser and outline simplicity check remain outside the proof.
 
 ### Checked bounds
 

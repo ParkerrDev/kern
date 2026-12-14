@@ -2,16 +2,18 @@
 import argparse
 import hashlib
 import json
-import os
 import re
 import struct
 import subprocess
 import sys
-import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+if __package__:
+    from .lean_replay import replay
+else:
+    from lean_replay import replay
+
 LIMIT = 1 << 63
 MASK = 2 * LIMIT - 1
 MAX_BYTES = 4096
@@ -281,22 +283,7 @@ def certificate(source, spec, modules):
 
 
 def kernel(text, count):
-    with tempfile.TemporaryDirectory() as tmp:
-        work = Path(tmp)
-        for name in ("WordProof", "WordReplay"):
-            (work / f"{name}.lean").write_bytes((ROOT / f"proofs/{name}.lean").read_bytes())
-        (work / "Certificate.lean").write_text(text)
-        for name in ("WordProof", "WordReplay", "Certificate"):
-            cmd = ["lean", "-j1", "-t0", "-M2048", "-DwarningAsError=true", f"{name}.lean"]
-            if name != "Certificate":
-                cmd.extend(["-o", f"{name}.olean"])
-            result = subprocess.run(cmd, cwd=work, env=dict(os.environ, LEAN_PATH=tmp),
-                                    capture_output=True, text=True, timeout=60)
-            require(result.returncode == 0, f"Lean rejected {name}: " +
-                    (result.stderr + result.stdout)[:500])
-        for i in range(count):
-            line = f"'checked{i}' depends on axioms: [propext, Classical.choice, Quot.sound]"
-            require(line in result.stdout.splitlines(), "missing kernel proof or unexpected axioms")
+    replay(text, ("WordProof", "WordReplay"), [f"checked{i}" for i in range(count)])
 
 
 def digest(data):

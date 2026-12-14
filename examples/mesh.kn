@@ -1,0 +1,35 @@
+icon outline {
+  fP0 0 8 0 8 3 5 3 5 6 0 6
+}
+solid part {
+  extrude outline 4
+}
+law area() = part_area2() == 78
+law volume() = part_volume_whole() == 156 && part_volume_half() == 0
+task {
+  proc row(tag, x, y, z) {
+    byte(1, tag);
+    byte(1, 32);
+    number(1, x);
+    byte(1, 32);
+    number(1, y);
+    byte(1, 32);
+    number(1, z);
+    byte(1, 10);
+    return 0;
+  }
+
+  proc main() {
+    var i = 0;
+    while i < part_vertices() {
+      row(118, part_x[i], part_y[i], part_z[i]);
+      i = i + 1;
+    }
+    i = 0;
+    while i < part_faces() {
+      row(102, part_a[i] + 1, part_b[i] + 1, part_c[i] + 1);
+      i = i + 1;
+    }
+    return 0;
+  }
+}
