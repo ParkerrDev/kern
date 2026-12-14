@@ -376,7 +376,10 @@ GUIDES = {
     "todoFocus": ("Todo focus cycle, reachability and key identity", "proofs/TodoFocus.lean"),
     "todoCheck": ("Todo kit and proof replay", "tools/todo_replay.py"),
     "todoCases": ("Altered animation tables and interaction laws", "tests/todo_replay.py"),
-    "todoTaskCheck": ("Decode the model in six Todo task kits", "tools/todo_task_replay.py"),
+    "todoNative": ("Forward copy loops and list updates", "proofs/TodoNative.lean"),
+    "todoDecoder": ("Native Todo task instructions and call targets", "tools/task_decode.py"),
+    "todoEdits": ("Check all row positions and edit effects", "tools/todo_edits.py"),
+    "todoTaskCheck": ("Check model and edit code in six Todo task kits", "tools/todo_task_replay.py"),
     "todoTaskReport": ("Checked task code and table ranges", "docs/proofs/TodoTask.json"),
     "todoTaskCases": ("Task traces, images and altered native payloads", "rune/todo/test_app.py"),
     "todoView": ("Todo operations", "rune/todo/view.kn"),
@@ -655,7 +658,8 @@ PROGRAMS = ["programDecode", "programLogic", "programReplay", "programCases", "p
             "lightsReport", "lightsProof", "lightsCheck", "lightsRule", "desktopKits",
             "todoReport", "todoModel", "todoRows", "todoRowRun", "todoRowData",
             "todoFocus", "todoCheck", "todoCases", "todoView",
-            "todoRule", "todoLaws", "todoTaskCheck", "todoTaskReport", "todoTaskCases"]
+            "todoRule", "todoLaws", "todoNative", "todoDecoder", "todoEdits",
+            "todoTaskCheck", "todoTaskReport", "todoTaskCases"]
 PORTS = [*PROGRAMS, *MONITORS, "cpu", "portCode", "portLaws", "portProof", "portReplay",
          "wordProof", "wordCode", "wordExample", "bitwiseTests", "maskSpec", "maskX86", "maskArm",
          "moduleReader", "arithmeticProof", "arithmeticCheck", "moduleOdd", "moduleOddLaw",

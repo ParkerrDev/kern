@@ -1,4 +1,4 @@
-"""Match the pure functions in six stateful Todo kits to the checked desktop model."""
+"""Check the pure model and mutable activation path in all six Todo kits."""
 import argparse
 import json
 from pathlib import Path
@@ -9,6 +9,7 @@ from .module_replay import CPUS as MACHINES, crc32c, require
 from .program_decode import Decoder, MAX_STACK, decode
 from .program_replay import digest, read
 from .todo_replay import ROOT, check_native
+from .todo_edits import verify as verify_edit
 
 REPORT = ROOT / "docs/proofs/TodoTask.json"
 SYSTEMS = ("linux", "macos", "windows")
@@ -16,7 +17,7 @@ MAX_TASK = 65536
 MAX_HOST = 1 << 20
 
 
-def match(task, reference):
+def match_model(task, reference):
     """Require the same instructions, branches, calls, frames and resolved constants."""
     model = decode(reference, 7)
     require(40 < len(task) <= MAX_TASK, "unexpected task size")
@@ -43,10 +44,17 @@ def match(task, reference):
     for base, count in sorted(parser.tables.items(), reverse=True):
         require(base + count * 8 == end, "unexpected animation table layout")
         end = base
-    return dict(cpu=model.cpu, reference_sha256=digest(reference), task_sha256=digest(task),
-                model_entry=model.entry, code_start=32, code_end=parser.pos,
-                functions=len(parser.functions), tables_start=end, tables_end=len(task)-8,
-                tables=len(parser.tables))
+    record = dict(cpu=model.cpu, reference_sha256=digest(reference), task_sha256=digest(task),
+                  model_entry=model.entry, code_start=32, code_end=parser.pos,
+                  functions=len(parser.functions), tables_start=end, tables_end=len(task)-8,
+                  tables=len(parser.tables))
+    return record, model
+
+
+def match(task, reference, output=None):
+    record, model = match_model(task, reference)
+    record["edit"] = verify_edit(task, model, output)
+    return record
 
 
 def embedded(root, cpu):
@@ -68,11 +76,12 @@ def check(root, output=None):
     proof, references = check_native(output)
     models = []
     for cpu, ref in zip(CPUS, references, strict=True):
-        record = match(embedded(root, cpu), ref)
+        task = embedded(root, cpu)
+        record = match(task, ref, output=output)
         require(record["cpu"] == cpu, "wrong reference CPU")
         models.append(record)
-    report = dict(scope="pure Todo model inside KSM1 under the integer instruction model",
-                  excluded=["task control flow", "mutable state", "host", "linker"],
+    report = dict(scope="KSM1 model and activate through return under the integer and memory model",
+                  excluded=["callers", "other task code", "host", "linker"],
                   systems=list(SYSTEMS), spec_sha256=proof["spec_sha256"],
                   laws_sha256=proof["laws_sha256"], models=models)
     if output is not None:

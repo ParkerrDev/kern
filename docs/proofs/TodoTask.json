@@ -1,8 +1,8 @@
 {
-  "scope": "pure Todo model inside KSM1 under the integer instruction model",
+  "scope": "KSM1 model and activate through return under the integer and memory model",
   "excluded": [
-    "task control flow",
-    "mutable state",
+    "callers",
+    "other task code",
     "host",
     "linker"
   ],
@@ -24,7 +24,30 @@
       "functions": 14,
       "tables_start": 23704,
       "tables_end": 24168,
-      "tables": 5
+      "tables": 5,
+      "edit": {
+        "remove_entry": 9498,
+        "activate_entry": 10275,
+        "retarget_entry": 9181,
+        "end": 12014,
+        "copy_entry": 10156,
+        "copy_loop": 10199,
+        "block_bytes": 1,
+        "safety_checks": 350,
+        "pure_steps": 3341,
+        "queries": {
+          "x86_64-edit-domain-add.smt2": "a89975d12aa6d2416c642f5b3b469cba6f869372a0b671dc3f1d97796d8a8775",
+          "x86_64-edit-domain-toggle.smt2": "5929efef5bfab8cf4797b551d2fb41148ab9f65a7941be827b06ed53ee7551ed",
+          "x86_64-edit-domain-timing.smt2": "29b909551353f078cc29b563bed699c1f88612f3d76b15fe7a38b85b6c40dc16",
+          "x86_64-edit-domain-shift.smt2": "0c6e2c85839fd19cb97db2f0b3d25691ea3afba909b0738a2597dab3e35c40ea",
+          "x86_64-edit-domain-last.smt2": "540d34565a517c270848bd1e4eb2fb3e2a7bc75aae99a9944c0b6e27ad741068",
+          "x86_64-edit-domain-full.smt2": "bfd7c7c1bf27b0fd71be2d932ce989f745d2494454fe3be14211a415f1874078",
+          "x86_64-edit-domain-exhausted.smt2": "2b14e6a26cae4420c08fbe13afd7464e33fbff1e1112b55d554149d7414fe68f",
+          "x86_64-edit-domain-invalid.smt2": "471f0618af0f545f7320bbb23baaf95b3ecc6f761799e798955127842b2bda0d",
+          "x86_64-edit-safety.smt2": "f8a8609f8beb1b32e35a54879ea917d0fbec31b824c9fad63440b5c2c618e256",
+          "x86_64-edit-state.smt2": "e2a6415a49c3adbef500d30a14e49ff14e49ae95c96e3bd947ea3db1a61f7881"
+        }
+      }
     },
     {
       "cpu": "aarch64",
@@ -36,7 +59,30 @@
       "functions": 14,
       "tables_start": 35144,
       "tables_end": 35608,
-      "tables": 5
+      "tables": 5,
+      "edit": {
+        "remove_entry": 13620,
+        "activate_entry": 14844,
+        "retarget_entry": 13116,
+        "end": 17708,
+        "copy_entry": 14636,
+        "copy_loop": 14696,
+        "block_bytes": 16,
+        "safety_checks": 350,
+        "pure_steps": 3341,
+        "queries": {
+          "aarch64-edit-domain-add.smt2": "a89975d12aa6d2416c642f5b3b469cba6f869372a0b671dc3f1d97796d8a8775",
+          "aarch64-edit-domain-toggle.smt2": "5929efef5bfab8cf4797b551d2fb41148ab9f65a7941be827b06ed53ee7551ed",
+          "aarch64-edit-domain-timing.smt2": "29b909551353f078cc29b563bed699c1f88612f3d76b15fe7a38b85b6c40dc16",
+          "aarch64-edit-domain-shift.smt2": "0c6e2c85839fd19cb97db2f0b3d25691ea3afba909b0738a2597dab3e35c40ea",
+          "aarch64-edit-domain-last.smt2": "540d34565a517c270848bd1e4eb2fb3e2a7bc75aae99a9944c0b6e27ad741068",
+          "aarch64-edit-domain-full.smt2": "bfd7c7c1bf27b0fd71be2d932ce989f745d2494454fe3be14211a415f1874078",
+          "aarch64-edit-domain-exhausted.smt2": "2b14e6a26cae4420c08fbe13afd7464e33fbff1e1112b55d554149d7414fe68f",
+          "aarch64-edit-domain-invalid.smt2": "471f0618af0f545f7320bbb23baaf95b3ecc6f761799e798955127842b2bda0d",
+          "aarch64-edit-safety.smt2": "7da7c53251a8ad9b65e7b3e43193fe333c6d92f44a7e14a1d3dde501d30ec35e",
+          "aarch64-edit-state.smt2": "7a5daf0d3e074126577f195133680a6ee2e820c46fe4f1013d87a15fbae53551"
+        }
+      }
     }
   ]
 }

@@ -107,7 +107,27 @@ The [report](proofs/TodoTask.json) records byte ranges with exclusive ends. The 
 | x86-64 | [32, 7989) | 6590 | [23704, 24168) |
 | ARM64 | [32, 11340) | 9388 | [35144, 35608) |
 
-The model entry differs from the task entry. The check assumes a valid call, sufficient stack and immutable code and tables. It leaves open which calls the task makes, whether it supplies consistent arguments, how it stores each reply and how the platform handles it. The [app tests](../rune/todo/test_app.py) exercise those paths and require rejection of altered code and tables even after recomputing the checksum. The optional `--check` also compares the entire module hashes with the recorded build.
+The pure model entry and the mutable edit entry have different calling conventions. The optional `--check` also compares the module and query hashes with the recorded build.
+
+### Checking a native Todo edit
+
+The same replay checks one call to [activate](../rune/todo/app/state.kn) from its first instruction through return. It decodes both the edit and its calls to `remove_row` and `retarget`. The [task decoder](../tools/task_decode.py) reads the module bytes directly. The table gives byte offsets from the start of each KSM1 header. Both edit routines call the already decoded pure functions at their actual addresses.
+
+| CPU | Progress update | Removal | Activation | Copy loop |
+| --- | --- | --- | --- | --- |
+| x86-64 | [9181, 9498) | [9498, 10275) | [10275, 12014) | 10199 |
+| ARM64 | [13116, 13620) | [13620, 14844) | [14844, 17708) | 14696 |
+
+The [symbolic replay](../tools/todo_edits.py) builds ten more solver queries per CPU. Eight require witnesses for insertion into an empty list, toggling, changing the timing mode, removing the first and last rows of a full list, hitting capacity, exhausting the key space and selecting an invalid slot. The other two search for counterexamples over the whole input domain.
+
+* `safety` checks 350 conditions per CPU, including arithmetic, valid loads and stores, and the two copy ranges. It requires the model to read the selected row from the original snapshot.
+* `state` checks the return status, count, completed count, next key, timing mode, focus, scroll offset, progress bar and animation records. It checks all three fields at an arbitrary physical row, including spare capacity. Every operation has to preserve the expected values even when the observed row is outside the active list.
+
+The initial list and counts must agree. The selected key and bit come from that list. The old scroll offset must lie in the viewport range. The timing, keyboard and animation flags are bits. The exit cursor is below 16 and the nonnegative clock has room for 15 more ticks. The slot may be any signed 64-bit integer. Invalid controls and unavailable insertions must leave the state unchanged.
+
+The machine model assumes correct semantics for the recognized instructions, a valid call with sufficient private stack, an exclusive nonwrapping arena disjoint from that stack, immutable code and tables, and a clear x86 direction flag. The checked deletion uses the forward copy path. The descending loop and ARM scalar tail cannot run under the proved bounds. The decoder skips their bodies. This check does not establish that the event loop selects the right control, that earlier calls establish the input conditions, or that other task code and platform hosts preserve them.
+
+The [app tests](../rune/todo/test_app.py) execute 40 calls from those activation addresses in emulation and compare every byte of the arena, including unused storage. They also recompute the checksum after changing the code. Across both CPUs the checker rejects 12 structural changes and finds counterexamples for ten changes that still decode. It accepts two equivalent tests of a boolean. The optional whole-module hash check remains separate.
 
 ### Deleting a Todo row
 
@@ -117,7 +137,9 @@ The model entry differs from the task entry. The check assumes a valid call, suf
 * `shift_stored` reads the key and checked flag as little-endian 32-bit integers. A shift preserves their correspondence to the list with the selected element removed.
 * `remove_rows` proves that any reachable removal fits the 65,536-row allocation and preserves the list invariants. It allows any ascending partition of the copied bytes, including an empty move at the end of a full array.
 
-Each block must read its source before writing. The result assumes the original records represent the list, the selected position and count are correct and the task commits the matching model reply. The proof does not decode the machine instructions that move memory or establish that the event loop meets those assumptions. [Native comparisons](todo-rows.csv) and [capacity tests](../rune/todo/test_app.py) exercise those paths.
+[TodoNative.lean](../proofs/TodoNative.lean) proves that the unsigned direction test selects forward copying, then shows that one-byte steps on x86-64 and 16-byte steps on ARM64 implement the same move, including the empty case. Each block must read its source before writing. Any physical row outside the moved span stays unchanged. The file also relates the field and preservation conditions for additions and toggles to list histories. Lean checks these mathematical statements separately. The instruction decoder, the translation into solver queries and the correspondence to the Lean model remain trusted.
+
+[Native comparisons](todo-rows.csv) and [capacity tests](../rune/todo/test_app.py) exercise the compiled paths.
 
 ## Check your own laws
 

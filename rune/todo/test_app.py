@@ -23,6 +23,7 @@ from tests import desktop_abi as abi
 from tests.program_replay import seal
 from tools import todo_task_replay as model
 from tools.program_decode import decode
+from tools.program_replay import Counterexample
 from tools.todo_replay import KIT_HASH, references
 
 DRAW = (10, 0, 0, 0)
@@ -124,10 +125,132 @@ class App(unittest.TestCase):
             cls.commands[cpu] = [exe] if cpu == "x86_64" else ["qemu-aarch64-static", exe]
 
     def test_native_model(self):
-        report = model.check(self.kits)
+        out = self.work / "task-queries"
+        report = model.check(self.kits, out)
         self.assertEqual(report, json.loads(model.REPORT.read_bytes()))
         self.assertEqual([(row["functions"], row["tables"]) for row in report["models"]],
                          [(14, 5), (14, 5)])
+
+        for record in report["models"]:
+            edit = record["edit"]
+            self.assertEqual(edit["block_bytes"], 1 if record["cpu"] == "x86_64" else 16)
+            self.assertEqual(len(edit["queries"]), 10)
+            for path, expected in edit["queries"].items():
+                self.assertEqual(sha256((out / path).read_bytes()).hexdigest(), expected)
+
+    def test_edit_frame(self):
+        for record in json.loads(model.REPORT.read_bytes())["models"]:
+            cpu = record["cpu"]
+            image = model.embedded(self.kits, cpu)
+            for slot in (-1, 0, 1, 2, 5, 8, 11, 12, 13, 14):
+                for animate in (0, 1):
+                    with self.subTest(cpu=cpu, slot=slot, animate=animate):
+                        self.check_edit_frame(image, cpu, record["edit"], slot, animate)
+
+    def check_edit_frame(self, image, cpu, edit, slot, animate):
+        # Start at exactly the checked PC. Seed every byte outside the live
+        # records, including unused exit fields, with a nonzero canary.
+        _, _, size, _, _, _ = stream.HEADER.unpack_from(image)
+        vm, reg, pc, _, status, _ = abi.caller(cpu, "linux", ())
+        page, arena = abi.PAGE, 5 << 32
+        vm.mem_map(arena, (size+page-1)//page*page, abi.RW)
+        vm.mem_map(abi.CODE-page, (1+(len(image)+page-1)//page)*page,
+                   uc.UC_PROT_READ | uc.UC_PROT_EXEC)
+        vm.mem_write(abi.CODE, image)
+        vm.reg_write(reg("X26" if cpu == "aarch64" else "R15"), arena)
+        if cpu == "aarch64":
+            vm.reg_write(reg("X28"), abi.TOP)
+        vm.mem_write(abi.TOP, struct.pack("<2q", animate, slot))
+        rows = [(i+10, int(i in (0, 2)), 3*i) for i in range(6)]
+        expected = bytearray(b"\xa5"*size)
+        for i, row in enumerate(rows):
+            ROW.pack_into(expected, 152+16*i, *row)
+        struct.pack_into("<7q", expected, 0x1020a0, 6, 2, 100, 1, 0, -1, 1)
+        struct.pack_into("<5q", expected, 0x1020f0, 125000, -1200, 104000, 95000, 9)
+        struct.pack_into("<3q", expected, 0x102138, 27, 0, 15)
+        vm.mem_write(arena, bytes(expected))
+        if 0 <= slot <= 13:
+            self.apply_edit(expected, rows, slot, animate)
+        vm.emu_start(abi.CODE + edit["activate_entry"], abi.RETURN, count=100000)
+        self.assertEqual(vm.reg_read(reg(pc)), abi.RETURN)
+        self.assertEqual(vm.reg_read(reg(status)), 0)
+        actual = vm.mem_read(arena, size)
+        if actual != expected:
+            i = next(i for i in range(size) if actual[i] != expected[i])
+            self.fail(f"arena first differs at {i:#x}, got {actual[i]}, expected {expected[i]}")
+
+    @staticmethod
+    def apply_edit(expected, rows, slot, animate):
+        i = slot // 2
+        if slot == 12:
+            rows.append((100, 0, 27 if animate else 0))
+        elif slot < 12 and slot % 2:
+            key, mark, _ = rows.pop(i)
+            if animate:
+                at = 152 + 65536*16 + 15*32
+                struct.pack_into("<II", expected, at, key, mark)
+                struct.pack_into("<2q", expected, at+16, 40*(i+1), 42)
+                struct.pack_into("<q", expected, 0x102148, 0)
+        elif slot < 12:
+            key, mark, born = rows[i]
+            rows[i] = key, 1-mark, born
+        if animate and (slot == 12 or (slot < 12 and slot % 2)):
+            struct.pack_into("<q", expected, 0x102140, 42)
+        for j, row in enumerate(rows):
+            ROW.pack_into(expected, 152+16*j, *row)
+        focus = {11: 10, 12: 14}.get(slot, slot)
+        offset = max(0, 40*(focus//2)-113) if focus < 2*len(rows) else 0
+        done = sum(r[1] for r in rows)
+        struct.pack_into("<6q", expected, 0x1020a0, len(rows), done,
+                         100 + int(slot == 12), int(slot != 13), offset, focus)
+        goal = 312000*done//len(rows)
+        if not animate:
+            struct.pack_into("<5q", expected, 0x1020f0, goal, 0, goal, 95000, 15)
+        elif slot != 13:
+            struct.pack_into("<5q", expected, 0x1020f0, 125000, 0, goal, 125000, 0)
+
+    def test_edit_instructions(self):
+        # Mutate the scaled extent, direction, transfer, loop, helper call
+        # and the call to remove_row. The pure functions remain identical.
+        refs = references(build.SPEC.read_bytes())
+        addresses = [(0x273f, 0x27d5, 0x27d7, 0x27d9, 0x280d, 0x2e0c),
+                     (0x3868, 0x3964, 0x3974, 0x397c, 0x39e0, 0x43bc)]
+        for cpu, ref, positions in zip(model.CPUS, refs, addresses, strict=True):
+            data = model.embedded(self.kits, cpu)
+            for pc in positions:
+                image = bytearray(data)
+                image[pc] ^= 1
+                forged = seal(bytes(image))
+                with self.subTest(cpu=cpu, pc=pc):
+                    model.match_model(forged, ref)
+                    with self.assertRaises(ValueError):
+                        model.match(forged, ref)
+
+    def test_edit_meaning(self):
+        # Each replacement is a legal encoding with the same instruction
+        # boundaries. Only the last one preserves the postcondition.
+        variants = [
+            ((0x275d, 1, 2), (0x389c, 32, 64), "safety"),      # shift from i+2
+            ((0x2e7c, 160, 168), (0x446d, 20, 21), "state"),    # count into completed
+            ((0x2e61, 156, 152), (0x443c, 130, 2), "state"),    # toggle into key
+            ((0x256c, 15, 14), (0x35bc, 224, 192), "state"),    # wrong exit time
+            ((0x245a, 15, 14), (0x3404, 224, 192), "state"),    # progress frame
+            ((0x2533, 149, 159), (0x3565, 7, 215), None),       # animate > 0
+        ]
+        refs = references(build.SPEC.read_bytes())
+        for index, (cpu, ref) in enumerate(zip(model.CPUS, refs, strict=True)):
+            data = model.embedded(self.kits, cpu)
+            for change in variants:
+                (pc, old, new), case = change[index], change[2]
+                with self.subTest(cpu=cpu, pc=pc):
+                    self.assertEqual(data[pc], old)
+                    altered = seal(data[:pc] + bytes([new]) + data[pc+1:])
+                    if case is None:
+                        self.assertIn("edit", model.match(altered, ref))
+                        continue
+                    with self.assertRaisesRegex(Counterexample, "counterexample to " + case) as error:
+                        model.match(altered, ref)
+                    self.assertIn("arg10", error.exception.model)
 
     def test_changed_model(self):
         refs = references(build.SPEC.read_bytes())

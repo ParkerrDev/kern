@@ -14,18 +14,22 @@ TODO = ROOT / "rune/todo"
 KIT_HASH = "93c9bf6f1f5992a3289d906b8b2e006ee6c738210e035280d891dfe2e349404b"
 
 
-def check_focus():
+def check_lean():
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        lean_replay.prepare(work, ["Todo", "ByteCopy"])
-        (work / "TodoFocus.lean").write_bytes((ROOT / "proofs/TodoFocus.lean").read_bytes())
-        lines = lean_replay.check(work, "TodoFocus")
-        for name in ("exact_period", "reachable", "stale_key"):
-            require(f"'Kern.Todo.{name}' depends on axioms: [propext, Quot.sound]" in lines,
-                    "missing theorem or unexpected axioms")
-        rows = (ROOT / "proofs/TodoRows.lean").read_text()
-        lean_replay.verify(work, rows, ["Kern.Todo." + name for name in
-                                      ("shift_bytes", "shift_stored", "remove_rows")])
+        lean_replay.prepare(work, ["Todo", "ByteCopy", "TodoRows"])
+        for name in ("TodoFocus", "TodoNative"):
+            path = f"{name}.lean"
+            (work / path).write_bytes((ROOT / "proofs" / path).read_bytes())
+        choice = ("block_move", "native_shift", "shift_bytes", "shift_stored", "remove_rows")
+        standard = ("exact_period", "reachable", "stale_key", "copy_direction",
+                    "append_stored", "toggle_stored")
+        lines = [line for module in ("TodoFocus", "TodoRows", "TodoNative")
+                 for line in lean_replay.check(work, module)]
+        for theorem in (*standard, *choice):
+            axioms = "propext, Classical.choice, Quot.sound" if theorem in choice else "propext, Quot.sound"
+            require(f"'Kern.Todo.{theorem}' depends on axioms: [{axioms}]" in lines,
+                    f"missing theorem or unexpected axioms for {theorem}")
 
 
 def references(rule):
@@ -45,7 +49,7 @@ def check_native(output=None):
 
 
 def check(output=None):
-    check_focus()
+    check_lean()
     report, _ = check_native(output)
     return report
 
@@ -55,7 +59,7 @@ def main():
     parser.add_argument("--queries", type=Path, help="save twenty SMT queries in a new directory")
     args = parser.parse_args()
     report = check(args.queries)
-    print("Checked six Todo kits, both CPUs, five interaction laws and six Lean theorems.")
+    print("Checked six Todo kits, both CPUs, five interaction laws and eleven Lean theorems.")
     print(json.dumps(report))
 
 
