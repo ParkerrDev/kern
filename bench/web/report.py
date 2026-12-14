@@ -9,7 +9,9 @@ from statistics import median
 
 from build import CASES, OUT, SRC
 from allocation import COPIES, LAYOUTS, groups, LABELS as CONTROLS
-from counter_memory import verify_pair, sources as counter_sources
+from counter_memory import identity, prepare, verify_pair, sources as counter_sources
+from count_pair import PREVIOUS, previous_driver
+from count_control import CASES as SWAPS, SLOTS
 from files import LABELS, hashes as file_hashes
 from footprint import BASE, verify as verify_sdk
 from paired import BEFORE, TASKS
@@ -162,8 +164,8 @@ def count_trial(file, rebuilt, *, legacy=False, vary=False, common=False):
     return labels, data
 
 
-def allocation_tables(reference):
-    control = read("allocation.json")
+def allocation_tables(reference, prefix=""):
+    control = read(prefix + "allocation.json")
     require_keys(control["engines"], RUNTIMES)
     if control["copies"] != COPIES:
         raise ValueError("Expected eight copies of each control")
@@ -206,13 +208,125 @@ def allocation_tables(reference):
             table(["Engine", "Layout", "Kern first", "Kern last", "C first", "C last"], samples)]
 
 
+def count_pairs(reference, rotating, baseline, rebuilt):
+    names = (PREVIOUS, "Kern")
+    drivers = {k: d["drivers"]["Kern SIMD"] for k,d in zip(names, (baseline, reference))}
+    native = json.loads((SRC / "v8.json").read_text())["tasks"]["common"]
+    require_keys(native, names)
+    for name in names:
+        same_binary(native[name], drivers[name])
+        if native[name]["instruction_bytes"] <= 0:
+            raise ValueError("Missing optimized counter disassembly")
+    if rebuilt:
+        if prepare(previous_driver())[1] != drivers[PREVIOUS]:
+            raise ValueError("Previous SIMD implementation changed")
+    trials = [read(f"count-pair{suffix}.json") for suffix in ("", "2", "3")]
+    for data in trials:
+        if data["drivers"] != drivers or data["runner"] != identity((SRC / "count_pair.py").read_bytes()):
+            raise ValueError("Counter trial used a different runner or driver")
+        for attr in ("machine", "system", "sources"):
+            if data[attr] != reference[attr]:
+                raise ValueError(f"Changed {attr} during paired trials")
+        require_keys(data["engines"], RUNTIMES)
+        for key, runs in data["engines"].items():
+            require_keys(runs, ("0-fixed", "0-rotating", "8-fixed", "8-rotating"))
+            for mode, trial in runs.items():
+                vary = mode.endswith("rotating")
+                source = (rotating if vary else reference)["engines"][key]
+                check_layout(trial, names, occupied=int(mode[0]))
+                for attr in ("version", "rounds", "passes", "pointer", "mask", "startSeed"):
+                    if source[attr] != trial[attr]:
+                        raise ValueError(f"Paired counter changed {attr}")
+                checks = 2372 if vary else 1604
+                if trial["validationChecks"] != checks or trial["checks"] != checks + 36 * sum(source["passes"].values()):
+                    raise ValueError("Incomplete paired counter checks")
+                require_keys(trial["samples"], source["passes"])
+                require_keys(trial["order"], source["passes"])
+                for size, results in trial["samples"].items():
+                    order = trial["order"][size]
+                    if len(order) != 15 or any(sorted(block) != sorted(names) for block in order):
+                        raise ValueError("Missing paired counter")
+                    require_keys(results, names)
+                    for name, values in results.items():
+                        check(dict(drivers[name], ms=values), 15)
+    return [*count_pair_tables(trials, names), *swap_tables(reference, rotating, drivers)]
+
+
+def swap_tables(reference, rotating, drivers):
+    data = read("count-control.json")
+    if data["drivers"] != drivers or data["runner"] != identity((SRC / "count_control.py").read_bytes()):
+        raise ValueError("Unexpected driver or runner in swap control")
+    for field in ("system", "machine", "sources"):
+        if data[field] != reference[field]:
+            raise ValueError(f"Changed {field} in swap control")
+    require_keys(data["engines"], ("webkit", "firefox"))
+    rows = []
+    for engine, trials in data["engines"].items():
+        pairs = [(t["left"], t["right"]) for t in trials]
+        if sorted(pairs) != sorted(SWAPS):
+            raise ValueError("Missing counter swap")
+        for record in trials:
+            row = [RUNTIMES[engine], record["left"], record["right"]]
+            for mode, source, validation, size in (("rotating", rotating, 2372, "64"),
+                                                  ("fixed", reference, 1604, "1048576")):
+                trial = record[mode]
+                check_layout(trial, SLOTS)
+                fixed = source["engines"][engine]
+                for attr in ("version", "pointer", "mask", "startSeed", "passes"):
+                    if fixed[attr] != trial[attr]:
+                        raise ValueError(f"Counter swap changed {attr}")
+                expected = validation + 48 * len(SLOTS) * sum(fixed["passes"].values())
+                if (trial["rounds"], trial["validationChecks"], trial["checks"]) != (45, validation, expected):
+                    raise ValueError("Incomplete swap control")
+                if trial["order"] != trials[0][mode]["order"]:
+                    raise ValueError("Timing schedule changed between swaps")
+                require_keys(trial["order"], fixed["passes"])
+                require_keys(trial["samples"], fixed["passes"])
+                for n, results in trial["samples"].items():
+                    order = trial["order"][n]
+                    if len(order) != 45 or any(sorted(pair) != list(SLOTS) for pair in order):
+                        raise ValueError("Unexpected swap schedule")
+                    require_keys(results, SLOTS)
+                    for slot in SLOTS:
+                        check(dict(drivers[record[slot]], ms=results[slot]), 45)
+                row.extend(f"{median(trial['samples'][size][slot]):.3f}" for slot in SLOTS)
+            rows.append(row)
+    return ["## Counter swap controls",
+            "Each pair uses one input and an identical shuffled schedule across 45 rounds. "
+            "The last four columns show block medians in milliseconds. "
+            "The [full record](count-control.json) retains all six sizes.",
+            table(["Engine", "Left", "Right", "64 B left", "64 B right", "1 MiB left", "1 MiB right"], rows)]
+
+
+def count_pair_tables(trials, names):
+    for occupied in (0, 8):
+        rows = []
+        for key, engine in RUNTIMES.items():
+            for size in ("64", "1021", "4093", "65536", "524309", "1048576"):
+                mode = f"{occupied}-" + ("fixed" if size in ("4093","1048576") else "rotating")
+                records = [sample["engines"][key][mode]["samples"][size] for sample in trials]
+                pairs = [(round(a,3),round(b,3)) for record in records
+                         for a,b in zip(*(record[name] for name in names), strict=True)]
+                old, new = (median(column) for column in zip(*pairs))
+                rows.append([engine, f"{int(size):,}", f"{old:.3f}", f"{new:.3f}", f"{100*(new/old-1):+.1f}%",
+                             sum(a>b for a,b in pairs), sum(a==b for a,b in pairs), sum(a<b for a,b in pairs)])
+        yield f"## Paired counters with {occupied} prior memories"
+        yield ("Block medians in milliseconds over three trials of 15 rounds each. Both versions use "
+               "the same memory. Faster and slower compare the current compiler with its predecessor "
+               "in each round. Times are rounded to the nearest microsecond.")
+        yield table(["Engine", "Bytes", PREVIOUS, "Current", "Change", "Faster", "Equal", "Slower"], rows)
+
+
 def counts(rebuilt):
     labels, final = count_trial("count.json", rebuilt, common=True)
     _, varied = count_trial("count-offsets.json", rebuilt, vary=True, common=True)
+    _, baseline = count_trial(f"history/{PREVIOUS}/count.json", False, common=True)
+    _, standard = count_trial(f"history/{PREVIOUS}/count-offsets.json", False, vary=True, common=True)
     _, private = count_trial(f"history/{PRIVATE}/count.json", False)
     _, rotating = count_trial(f"history/{PRIVATE}/count-offsets.json", False, vary=True)
-    if final["drivers"] != varied["drivers"]:
+    if final["drivers"] != varied["drivers"] or baseline["drivers"] != standard["drivers"]:
         raise ValueError("Input drivers changed between counter runs")
+    allocation_tables(baseline, f"history/{PREVIOUS}/")
     _, prior = count_trial(f"history/{BASE}/count.json", False)
     _, prior_offsets = count_trial(f"history/{BASE}/count-offsets.json", False, vary=True)
     _, previous = count_trial(f"history/{BEFORE}/count.json", False)
@@ -221,20 +335,26 @@ def counts(rebuilt):
     _, first = count_trial("count-first.json", False, legacy=True)
     _, busy = count_trial("count-contention.json", False, legacy=True)
     for field in ("modules", "versions", "system", "machine"):
-        if not private[field] == rotating[field] == final[field]:
+        if not private[field] == rotating[field] == baseline[field] == standard[field]:
             raise ValueError(f"Changed {field} in memory comparison")
+        if field != "modules" and final[field] != baseline[field]:
+            raise ValueError(f"Changed {field} during counter optimization")
         if (busy[field] != paired[field] or varied[field] != final[field] or
                 offsets[field] != previous[field] or prior_offsets[field] != prior[field]):
             raise ValueError(f"Byte counter repeat changed {field}")
     for label in labels:
         if label != "Kern SIMD" and previous["modules"][label] != prior["modules"][label]:
             raise ValueError(f"Unexpected change to {label} counter")
-        same_binary(final["modules"][label], prior["modules"][label])
+        same_binary(baseline["modules"][label], prior["modules"][label])
+        if label != "Kern SIMD" and (final["modules"][label] != baseline["modules"][label] or
+                                     final["drivers"][label] != baseline["drivers"][label]):
+            raise ValueError(f"Unexpected change to {label} during SIMD tuning")
         if not label.startswith("Kern") and final["modules"][label] != prior["modules"][label]:
             raise ValueError(f"Changed {label} module between linker trials")
     for key in RUNTIMES:
         if any(other["engines"][key]["version"] != final["engines"][key]["version"]
-               for other in (busy, first, paired, varied, previous, offsets, prior, prior_offsets, private, rotating)):
+               for other in (busy, first, paired, varied, previous, offsets, prior, prior_offsets,
+                             private, rotating, baseline, standard)):
             raise ValueError(f"Different {key} versions across byte count runs")
         if busy["engines"][key]["order"] != paired["engines"][key]["order"]:
             raise ValueError(f"Different run order in {key}")
@@ -242,14 +362,14 @@ def counts(rebuilt):
         raise ValueError("Different compilers between byte counter runs")
     for label in old_labels:
         if label == "Kern SIMD":
-            if len({d["modules"][label]["sha256"] for d in (first, paired, previous, final)}) != 4:
-                raise ValueError("Expected four different SIMD implementations")
+            if len({d["modules"][label]["sha256"] for d in (first, paired, previous, baseline, final)}) != 5:
+                raise ValueError("Expected five different SIMD implementations")
         elif (first["modules"][label] != paired["modules"][label] or
               paired["modules"][label]["sha256"] != final["modules"][label]["sha256"]):
             raise ValueError(f"The {label} byte counter changed between runs")
     summaries = []
     for revision, runs in ((BASE, (prior, prior_offsets)), (PRIVATE, (private, rotating)),
-                           ("Common input", (final, varied))):
+                           (PREVIOUS, (baseline, standard)), ("Current", (final, varied))):
         for key, title in RUNTIMES.items():
             # Chromium can report the same timer tick as 3.699999999 and
             # 3.700000003. Compare at the precision printed in the tables.
@@ -262,11 +382,13 @@ def counts(rebuilt):
         summaries.append([revision, "Total", *(sum(col) for col in list(zip(*rows))[2:])])
     return ["## Repeating the same byte counters",
             "Each row compares six size medians to the best peer median. The two earlier runs allocated "
-            "a private memory for each driver. Only the last run gives all drivers the same memory. "
-            "The Wasm function bodies are identical across all three. Times are rounded to the "
+            "a private memory for each driver. The last two runs give all drivers the same memory. "
+            "The Wasm function bodies are identical across the first three runs. Only Kern SIMD "
+            "changed in the last run. Times are rounded to the "
             "nearest microsecond before comparison so floating point residue cannot decide a tie.",
             table(["Run", "Engine", "Faster", "Equal", "Slower"], summaries),
             *allocation_tables(final),
+            *count_pairs(final, varied, baseline, rebuilt),
             *count_tables(final, labels, "fixed start"), *count_tables(varied, labels, "rotating starts")]
 
 
@@ -324,7 +446,8 @@ def check_pair(data, key, reference, originals):
 def paired_tables():
     paths = {BEFORE: f"history/{BEFORE}/", "Kern": ""}
     originals = {k: read(p + "samples.json")["engines"]["node"]["samples"] for k,p in paths.items()}
-    counters = {k: read(p + "count-offsets.json") for k,p in paths.items()}
+    counters = {BEFORE: read(f"history/{BEFORE}/count-offsets.json"),
+                "Kern": read(f"history/{PREVIOUS}/count-offsets.json")}
     trials = [read(f"paired{suffix}.json") for suffix in ("", "2", "3")]
     for data in trials:
         require_keys(data["modules"], paths)
@@ -335,7 +458,7 @@ def paired_tables():
     if native["node"] != counters["Kern"]["engines"]["node"]["version"]:
         raise ValueError("Changed V8 runtime")
     for task in (*TASKS, "count"):
-        current = counters["Kern"]["modules"] if task == "count" else originals["Kern"][task]
+        current = read("count.json")["modules"] if task == "count" else originals["Kern"][task]
         old = trials[0]["modules"][BEFORE] if task == "count" else originals[BEFORE][task]["Kern"]
         require_keys(native["tasks"][task], [BEFORE, *current])
         for label, item in {BEFORE: old, **current}.items():
@@ -354,14 +477,14 @@ def paired_tables():
     return ["## Same-run comparison with the previous compiler",
             "Each row pools three runs of 15 paired rounds. Times are block medians in milliseconds. "
             "The percentage compares medians. The last three columns count individual rounds for the new compiler.",
-            table(["Engine", "Task", BEFORE, "Current", "Change", "Faster", "Equal", "Slower"], rows)]
+            table(["Engine", "Task", BEFORE, PREVIOUS, "Change", "Faster", "Equal", "Slower"], rows)]
 
 
 def transport(rebuilt):
     modes = ("local", "clone", "transfer", "buffer", "stream", "blob")
     rows = []
     for filename in ("transport-first.json", f"history/{BEFORE}/transport.json",
-                     f"history/{BASE}/transport.json", "transport.json"):
+                     f"history/{BASE}/transport.json", f"history/{PREVIOUS}/transport.json", "transport.json"):
         current = filename == "transport.json"
         reference = f"history/{BEFORE}/count.json" if filename == "transport-first.json" else filename.replace(
             "transport.json", "count.json")
@@ -449,19 +572,25 @@ def file_tables(rebuilt):
     first = read("files-first.json")
     previous = read(f"history/{BEFORE}/files.json")
     prior = read(f"history/{BASE}/files.json")
+    control = read(f"history/{PREVIOUS}/files.json")
+    control_small = read(f"history/{PREVIOUS}/files-4k.json")
     data = read("files.json")
     small = read("files-4k.json")
     reference = read("count.json")
     fixture = dict(bytes=16 << 20, expected=65971, block=65536,
                    sha256="082e90ba55b4d537889c3985655591c91d7ff8be26a457882cd064bb6c859689")
-    if small["modules"] != data["modules"]:
+    if small["modules"] != data["modules"] or control["modules"] != control_small["modules"]:
         raise ValueError("Chunk size comparison requires identical modules")
-    for trial in (first, previous, prior, data, small):
-        expected = dict(fixture, block=4096) if trial is small else fixture
+    for name, module in data["modules"].items():
+        if not name.startswith("Kern") and control["modules"][name] != module:
+            raise ValueError(f"Changed {name} file implementation between counter runs")
+    for trial in (first, previous, prior, control, control_small, data, small):
+        expected = dict(fixture, block=4096) if trial is small or trial is control_small else fixture
         if trial["fixture"] != expected or trial["versions"] != reference["versions"]:
             raise ValueError("Changed file input or toolchain")
         current = trial is data or trial is small
-        check_file_trial(trial, trial is first, current, rebuilt and current)
+        check_file_trial(trial, trial is first, current or trial is control or trial is control_small,
+                         rebuilt and current)
         for key in RUNTIMES:
             if trial["engines"][key]["version"] != reference["engines"][key]["version"]:
                 raise ValueError(f"Changed engine in file trial for {key}")
@@ -579,6 +708,20 @@ def optimized(previous, current):
 
 def footprint():
     previous, current = verify_sdk()
+    archive = SRC / "history" / PREVIOUS
+    measured = json.loads((archive / "footprint.json").read_text())["current"]["modules"]
+    saved = json.loads((archive / "sdk-v8.json").read_text())["runs"]["current"]
+    for name, row in measured.items():
+        if saved[name]["sha256"] != row["sha256"]:
+            raise ValueError(f"Unmatched archived V8 measurement for {name}")
+        if name not in ("count-vector.wasm", "linecount-chunks-vector.wasm") and current[name] != row:
+            raise ValueError(f"Unexpected change in {name} during counter optimization")
+    old = read(f"history/{PREVIOUS}/count.json")["modules"]["Kern SIMD"]
+    if measured["count-vector.wasm"]["sha256"] != old["original_sha256"]:
+        raise ValueError("Unmatched previous SDK counter")
+    same_binary(measured["linecount-chunks-vector.wasm"],
+                read(f"history/{PREVIOUS}/files.json")["modules"]["Kern SIMD"])
+    same_binary(json.loads((archive / "v8.json").read_text())["tasks"]["count"]["Kern SIMD"], old)
     for prefix, rows in ((f"history/{BASE}/", previous), ("", current)):
         counters = read(prefix + "count.json")["modules"]
         for label, file in (("Kern", "count.wasm"), ("Kern SIMD", "count-vector.wasm")):
@@ -679,5 +822,5 @@ if __name__ == "__main__":
     elif expected != raw:
         raise SystemExit("Results changed. Review them and run python3 bench/web/report.py --write")
     print("Verified 4 runtimes, 6 languages, 7 scalar tasks, 1 shared renderer, 4 SIMD pairs, "
-          "90 builds, 186 first calls, 12 SDK modules, 2240 paint checks, 4968 transport checks, "
-          "14760 file counts, six byte count sizes, 20 allocation controls and 1260 paired rounds")
+          "90 builds, 186 first calls, 12 SDK modules, 2240 paint checks, 6264 transport checks, "
+          "21240 file counts, six byte count sizes, 40 allocation controls and 3420 paired rounds")

@@ -406,15 +406,15 @@ async function meshes() {
 async function countSlices() {
   // Compare every alignment and tail length with a separate prefix sum.
   const source = `task {
-    buf b[8192];
+    buf b[32768];
     buf out[32768];
     proc main() {
-      if read(0,b,0,8192) != 8192 { return 1; }
+      if read(0,b,0,32768) != 32768 { return 1; }
       var offset=0;
       while offset < 16 {
         var j=0;
         while j < 256 {
-          let size=(j%32)+bitcast_i64(load64(b,8128+8*(j/32)));
+          let size=(j%32)+bitcast_i64(load64(b,32704+8*(j/32)));
           store64(out,8*(offset*256+j),bitcast_u64(countbyte(b,offset,size,10)));
           j=j+1;
         }
@@ -429,10 +429,11 @@ async function countSlices() {
   const patterns = [i=>10, i=>11, i=>i%17===0?10:255, i=>(i*159+i*i*3)%23===1 ? 10 : 0]
   const short = [0,32,64,96,128,160,192,224]
   const boundaries = [0,240,496,512,3952,3968,7920,7952]
-  for (const bases of [short,boundaries]) for (const pattern of patterns) {
-    const packet = Buffer.from(Uint8Array.from({length:8192},(_,i)=>pattern(i)))
-    bases.forEach((n,i)=>packet.writeBigInt64LE(BigInt(n),8128+i*8))
-    const sums = new Uint32Array(8193)
+  const widened = [8048,8064,8176,8304,16112,16128,24176,32240]
+  for (const bases of [short,boundaries,widened]) for (const pattern of patterns) {
+    const packet = Buffer.from(Uint8Array.from({length:32768},(_,i)=>pattern(i)))
+    bases.forEach((n,i)=>packet.writeBigInt64LE(BigInt(n),32704+i*8))
+    const sums = new Uint32Array(packet.length+1)
     for (let i=0; i<packet.length; ++i) sums[i+1] = sums[i] + (packet[i]===10)
     const expected = Buffer.alloc(32768)
     for (let k=0; k<4096; k++) {
@@ -454,7 +455,7 @@ async function countSlices() {
       number(1,countbyte(b,${args}));return 0;}}`,['--simd'])
     assert.deepEqual(bad.run(blank,128),{status:2,fault:true,output:blank},args)
   }
-  console.log('65536 slice counts matched independent prefix sums')
+  console.log('98304 slice counts matched independent prefix sums')
 }
 
 async function scans() {

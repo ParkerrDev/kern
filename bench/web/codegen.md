@@ -6,15 +6,15 @@ We compared the source, normalized Wasm binaries, disassembly and optimized x86-
 
 ## Linking stream modules
 
-The earlier [fixed](history/a1c4c40/count.json) and [rotating](history/a1c4c40/count-offsets.json) measurements used the compiler at `a1c4c40`. The signed remainder, clamp and counter changes described below were already present. All 15 normalized count drivers match [the next run](history/fa835b3) byte for byte. The latest run changes how each driver obtains its memory. The [repeat](README.md#repeating-the-same-byte-counters) measures variability. The full stream modules changed.
+The earlier [fixed](history/a1c4c40/count.json) and [rotating](history/a1c4c40/count-offsets.json) measurements used the compiler at `a1c4c40`. The signed remainder, clamp and counter changes described below were already present. All 15 normalized count drivers match [the next run](history/fa835b3) byte for byte. The [next study](history/9a71f46) changed how each driver obtained its memory. The [repeat](README.md#repeating-the-same-byte-counters) measures variability. The full stream modules changed.
 
 The old compiler emitted read, write and copy routines for every stream. The [linker](../../src/wasm_stream.s) now records each call site and emits only the referenced helpers. It writes the shortest unsigned LEB encoding of each resolved function index. This removes the unused copy routine from the line counter. Paint uses all three routines but also benefits from shorter calls and simpler control flow.
 
 For a comparison used immediately by an `if`, the old sequence widened the i32 result to i64 and then wrapped it to i32. The compiler now branches directly on the i32. Inverted guards use `i32.eqz`. A final return can leave the result on the stack for the function end. [Lean](../../proofs/WasmChunks.lean) checks the arithmetic. [Generated module tests](../../tests/wasm_stream.mjs) cover nested calls, function index zero and the transition between one and two encoded bytes.
 
-Across both [SDK archives](footprint.json), the 12 modules went from 372 functions to 363. Raw Wasm fell by 3,060 bytes. Compressing each module separately with gzip level 9 saved 586 bytes in total. The offline zip includes host scripts, examples and tests as well, and went from 232,037 to 230,958 bytes.
+For the [linker comparison](history/9a71f46/footprint.json), the 12 modules went from 372 functions to 363. Raw Wasm fell by 3,060 bytes. Compressing each module separately with gzip level 9 saved 586 bytes in total. The offline zip includes host scripts, examples and tests as well, and went from 232,037 to 230,958 bytes.
 
-In [V8's optimized instruction regions](README.md#machine-code-in-the-sdk), the total fell from 460,532 to 458,248 bytes. Three entries grew. For example, in the normalization module the exported `step` inlined `main` in both builds. The new trace also shows `main` inlining `chunk` inside `step`. This module went from 2,808 to 3,120 native bytes. With Wasm inlining disabled it went from 2,148 to 1,860 bytes. Both single-use UTF-8 modules also grew only with inlining enabled. These sizes exclude metadata and runtime allocations. They cannot predict throughput or resident memory.
+In [the same comparison under V8](history/9a71f46/sdk-v8.json), the total fell from 460,532 to 458,248 bytes. Three entries grew. For example, in the normalization module the exported `step` inlined `main` in both builds. The new trace also shows `main` inlining `chunk` inside `step`. This module went from 2,808 to 3,120 native bytes. With Wasm inlining disabled it went from 2,148 to 1,860 bytes. Both single-use UTF-8 modules also grew only with inlining enabled. These sizes exclude metadata and runtime allocations. They cannot predict throughput or resident memory.
 
 ## Signed remainder
 
@@ -89,6 +89,27 @@ The isolated SIMD driver grew from 590 to 699 bytes. V8's helper instruction reg
 
 The common driver adapts three i32 arguments to Kern's checked helper, which takes five i64 arguments including the capacity and start. The C helper already uses three i32 arguments. The adapter and the JavaScript call remain inside the timer. The [file study](files.js) also pays for copying input, per-chunk calls and returning output. No claim about file throughput follows from a faster in-memory loop.
 
+## Reducing the cost of long scans
+
+In the [previous counter](history/9a71f46/count.wat), four byte accumulators shared a reduction. Before their combined count could exceed 255, the loop stopped, widened the lanes, extracted four scalar totals and started again. With eight vectors per iteration, that happened every 31 iterations or 3,968 bytes.
+
+The [current generator](../../tools/wasm_ops.py) subtracts the all-ones comparison mask to count a match. It combines the accumulators in pairs. Each pair sees four vectors per iteration, so it can handle 63 iterations or 8,064 bytes before widening. A byte holds at most 252 hits. After unsigned widening and addition, each 16-bit lane is at most 1,008, small enough to widen as a signed value. The loop accumulates four 32-bit lanes and extracts their totals once at the end of the bulk scan.
+
+On this x86-64 machine V8 emitted two `vpmaddubsw` instructions, then `vpaddw` and `vpmaddwd`. The branch back to the loop precedes the first scalar extraction. Here is the end of that sequence, with absolute addresses omitted.
+
+```asm
+c4c169f512       vpmaddwd xmm2,xmm2,[r10]
+c5e9fec0         vpaddd xmm0,xmm2,xmm0
+442bc2           subl r8,rdx
+4181f800010000   cmpl r8,0x100
+0f8373fdffff     jnc loop
+c5f97ec2         vmovd rdx,xmm0
+```
+
+The short loop also returns immediately after counting a final complete group of four vectors. It retains the 256-byte threshold and all bounds checks. The [proofs](../../proofs/WasmCount.lean) cover the arithmetic, and [the tests](../../tests/wasm_stream.mjs) compare 98,304 slice counts against independent prefix sums. The full SDK counter and line-count modules each grew eight bytes. V8's optimized helper grew from [2,384 bytes](history/9a71f46/v8.json) to [2,404](v8.json).
+
+The [matched study](count_pair.py) assembles the previous driver from archived text, verifies its hash and gives both drivers the same memory. The [fresh](README.md#paired-counters-with-0-prior-memories) and [occupied](README.md#paired-counters-with-8-prior-memories) runs measure the complete change. They cannot assign separate speedups to widening, deferred extraction or the early return. The [swap test](count_control.py) adds two identical-copy controls in Firefox and WebKit. The C controls still use their original 248-vector grouping. A C implementation of the new grouping has not been measured.
+
 ## Memory allocation in WebKit
 
 The [control study](README.md#does-allocation-order-matter) uses the same Wasm in every layout. [WebKit's allocator](https://github.com/WebKit/WebKit/blob/main/Source/JavaScriptCore/wasm/WasmMemory.cpp) can use an address reservation and signals for a bounds fault or fall back to explicit comparisons. In WebKit 27.2 on this x86-64 host, retaining eight earlier memories changed the optimized instructions. Both modes still enforce Wasm bounds. The program's own slice checks also stay in place.
@@ -97,9 +118,9 @@ The [probe](allocation_probe.py) compiles the exact measured drivers in separate
 
 ```asm
 mov %esi, %r11d
-vmovupsx (%r14,%r11,1), %xmm6
-vpcmpeqb %xmm0, %xmm6, %xmm6
-vpaddb %xmm6, %xmm2, %xmm2
+vmovupsx (%r14,%r11,1), %xmm7
+vpcmpeqb %xmm0, %xmm7, %xmm7
+vpsubb %xmm7, %xmm4, %xmm4
 ```
 
 With eight live allocations the same load has an explicit comparison and branch. The disassembler prints AT&T operand order. The branch target is shown symbolically.
@@ -110,7 +131,7 @@ add $0xf, %r11
 cmp %r15, %r11
 jnb exit
 mov %esi, %r11d
-vmovupsx (%r14,%r11,1), %xmm6
+vmovupsx (%r14,%r11,1), %xmm7
 ```
 
 One iteration processes 128 bytes. JavaScriptCore added eight memory comparisons and increased the static loop body from 28 to 60 instructions for Kern and from 35 to 67 for aligned C. Instruction count alone cannot establish elapsed time. The [timed study](allocation.json) runs without tracing. Its first and last groups change places in the reversed case. The common runs use a single memory, and `occupied` allocates it after the eight prior memories.
@@ -127,6 +148,7 @@ git show a1c4c40:docs/downloads/kern-web.zip > build/previous.zip
 python3 bench/web/footprint.py --previous build/previous.zip --native
 cmp bench/web/sdk-v8.json build/web-bench/codegen/sdk-v8.json
 python3 bench/web/paired.py --engines node chromium firefox webkit
+python3 bench/web/count_pair.py
 python3 bench/web/report.py --rebuilt
 ```
 

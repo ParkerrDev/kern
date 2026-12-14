@@ -18,11 +18,12 @@ theorem noCarry (x : BitVec 8) :
   omega
 
 /- Round the remaining bytes down to 128-byte iterations. -/
-def chunk (left : Nat) := if left ≥ 3968 then 3968 else left / 128 * 128
+def chunk (left : Nat) := if left ≥ 8064 then 8064 else left / 128 * 128
 
 theorem bounds (left : Nat) (large : 256 ≤ left) :
     0 < chunk left ∧ chunk left ≤ left ∧ chunk left % 128 = 0 ∧
-    chunk left / 16 ≤ 248 := by
+    chunk left / 128 ≤ 63 ∧ chunk left / 16 ≤ 504 ∧
+    left - chunk left < left := by
   unfold chunk
   split <;> omega
 
@@ -40,20 +41,51 @@ theorem fourVectors (start left group : Nat) (enough : 64 ≤ left)
     start + 64 + (left - 64) = start + left ∧ left - 64 < left := by
   omega
 
-/- An equal byte adds 255. Four independent lane totals are combined
-    modulo 256 and negated before unsigned widening. -/
-def lane (n : Nat) := (255 * n) % 256
-
-theorem exactLane (a b c d vectors : Nat)
-    (matchesBound : a + b + c + d ≤ vectors) (limit : vectors ≤ 248) :
-    (256 - (((lane a + lane b) % 256 + (lane c + lane d) % 256) % 256)) % 256 =
-      a + b + c + d := by
-  unfold lane
+/- Each iteration reads eight vectors. An accumulator receives two of
+   them, so each pair receives at most 252 matching lanes per chunk. -/
+theorem loadBound (offset iteration lane left : Nat) (valid : 256 ≤ left)
+    (inside : iteration < chunk left / 128) (index : lane < 8) :
+    offset + iteration * 128 + lane * 16 + 16 ≤ offset + left := by
+  have := bounds left valid
   omega
 
+theorem subtractMask (prior : Nat) (fits : prior ≤ 125) :
+    (prior + 256 - 255) % 256 = prior + 1 ∧
+    (prior + 256 - 0) % 256 = prior := by
+  omega
+
+theorem pairBound (a b iterations : Nat)
+    (x : a ≤ 2 * iterations) (y : b ≤ 2 * iterations) (limit : iterations ≤ 63) :
+    a ≤ 126 ∧ b ≤ 126 ∧ a + b ≤ 252 ∧ (a + b) % 256 = a + b := by
+  omega
+
+/- First widen unsigned bytes in pairs, then add the halves as words.
+   Every word stays nonnegative even under signed interpretation. -/
 theorem laneWidths (x y z w : Nat)
-    (hx : x ≤ 248) (hy : y ≤ 248) (hz : z ≤ 248) (hw : w ≤ 248) :
-    x + y < 2^16 ∧ z + w < 2^16 ∧ x + y + (z + w) < 2^32 := by
+    (hx : x ≤ 252) (hy : y ≤ 252) (hz : z ≤ 252) (hw : w ≤ 252) :
+    (x + y) % 2^16 = x + y ∧ (z + w) % 2^16 = z + w ∧
+    x + y + (z + w) ≤ 1008 ∧ x + y + (z + w) < 2^15 := by
+  omega
+
+theorem signedPair (a b : BitVec 16)
+    (x : a.toNat ≤ 1008) (y : b.toNat ≤ 1008) :
+    (a.signExtend 32 + b.signExtend 32 : BitVec 32).toNat = a.toNat + b.toNat := by
+  have ax : a.signExtend 32 = a.zeroExtend 32 := by
+    have bound : a ≤ (1008 : BitVec 16) := x
+    bv_decide
+  have bx : b.signExtend 32 = b.zeroExtend 32 := by
+    have bound : b ≤ (1008 : BitVec 16) := y
+    bv_decide
+  rw [ax, bx]
+  simp [BitVec.toNat_add]
+  omega
+
+/- Four disjoint partial counts can stay in 32-bit lanes until the
+   final horizontal addition, including the unaligned leading bytes. -/
+theorem finalFold (a b c d leading bytes : Nat)
+    (count : a + b + c + d + leading ≤ bytes) (size : bytes ≤ 512 * 1024 * 1024) :
+    (((a + b) % 2^32 + (c + d) % 2^32) % 2^32 + leading) % 2^32 =
+      a + b + c + d + leading := by
   omega
 
 theorem totalFits (hits consumed added size : Nat)

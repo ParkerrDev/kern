@@ -8,7 +8,7 @@ The checked demo module is **507 bytes**, down from 517. It computed a 960 × 40
 
 **Treat the times as exploratory.** The host reported CPU pressure and throttling. GPU throttling was also observed during the frame test. These runs have no standing in the independent evaluation. The samples show how much the times vary, including when two languages produce identical code.
 
-All 11 stream modules in the [offline SDK](../../docs/downloads/kern-web.zip) shrank. The shader stayed at 507 bytes. Together the [12 Wasm files](#sdk-module-sizes) went from 140,563 to 137,503 bytes. The [optimized machine code](#machine-code-in-the-sdk) also shrank in total, though three modules grew when V8 inlined extra calls.
+Compared with `a1c4c40`, all 11 stream modules in the [offline SDK](../../docs/downloads/kern-web.zip) shrank. The shader stayed at 507 bytes. Together the [12 Wasm files](#sdk-module-sizes) went from 140,563 to 137,519 bytes. The [optimized machine code](#machine-code-in-the-sdk) also shrank in total, though three modules grew when V8 inlined extra calls.
 
 ## How to read the results
 
@@ -29,11 +29,11 @@ The renderer reserves 195,536,016 bytes of address space for its buffers and tab
 
 For bytes already in memory, **transferring ownership beat cloning** in all three browsers on this host. The caller loses access to a transferred ArrayBuffer. Both paths still copy the input into Wasm memory. Running on the calling thread avoids messaging but can block the page.
 
-For a Blob, all three browsers were quickest when the caller buffered the Blob and transferred the resulting ArrayBuffer. Sending the Blob to the worker was quicker than relaying individual chunks in Chromium and Firefox. In WebKit the worker could not read the cloned Blob, so all 72 sends used the SDK fallback. WebKit took 66 ms per block with explicit chunks and 65 ms with the fallback.
+For a Blob, Chromium and Firefox were quickest when the caller buffered the Blob and transferred the resulting ArrayBuffer. Sending the Blob to the worker was quicker than relaying individual chunks in both browsers. In WebKit the worker could not read the cloned Blob, so all 72 sends used the SDK fallback. Buffering, explicit chunks and the fallback all took 67 ms per block in WebKit.
 
 The [runner](transport.py) loads one compiled counter in each browser. [Each block](transport.js) times four successive 8 MiB inputs. It includes file reads for the Blob paths, worker messaging where applicable, copying into a fresh instance, execution and returning the eight-byte count. It excludes compilation, worker startup, creating the input and verifying the output. The Blob data starts in memory. This does not measure disk speed or peak memory.
 
-[All 15 rounds](transport.json) keep their order and outliers. Each browser checked 432 results including three warmups. An [earlier run](transport-first.json) covered five paths before direct Blob support. The [first](history/0f89b78/transport.json) and [second](history/a1c4c40/transport.json) runs with direct Blob support and the latest run include WebKit's fallback. The latest run used CPU 2 under CPU pressure and throttling. This comparison measures Kern SDK choices on one laptop.
+[All 15 rounds](transport.json) keep their order and outliers. Each browser checked 432 results including three warmups. An [earlier run](transport-first.json) covered five paths before direct Blob support. The [first](history/0f89b78/transport.json), [second](history/a1c4c40/transport.json) and [third](history/9a71f46/transport.json) runs with direct Blob support and the latest run include WebKit's fallback. The latest run used CPU 2 under CPU pressure and throttling. This comparison measures Kern SDK choices on one laptop.
 
 ## Counting lines in a file
 
@@ -41,19 +41,25 @@ The [direct Kern program](../../examples/linecount.kn) copies a JavaScript view 
 
 `Kern SIMD` uses `push` and `Kern consume` calls the same binary with `consume`. The latter skips creating a result object and empty array when a successful step produces no output. Both paths check the returned status and the final result. See [paired round counts](#calls-with-no-output) for the spread behind each median.
 
-With inputs already in memory, `consume` had a lower median in six of eight comparisons and tied twice. At 4 KiB it beat `push` in 12 of 15 rounds in both Node and Chromium. Aligned C++ was faster in both. On repeated file reads, `consume` had a lower median in four cases, tied once and took longer in three. WebKit took 15 ms with `consume` and 14 ms with `push` at both sizes. In Firefox the 64 KiB cap gave 289 to 624 calls per file, while the 4 KiB cap gave 4,096. Both records include the actual counts.
+With inputs already in memory, `consume` had a lower median in four of eight comparisons and tied four times. At 4 KiB it beat `push` in 12 of 15 rounds in Node and 13 in Chromium. On repeated file reads, `consume` had a lower median in four cases, tied twice and took longer twice. In Firefox the 64 KiB cap gave 290 to 584 calls per file, while the 4 KiB cap gave 4,096. Both records include the actual counts.
 
 - [Build and input](files.py) uses a 16 MiB deterministic binary file containing 65,971 newline bytes. The harness verifies its digest before timing. Each engine starts with a warm file and compiled modules. The file test reads the entire file once per sample. The resident test processes the same bytes from memory four times per sample.
 - [The runner](files.js) uses the original Wasm exports. Each pass includes fresh instantiation, input copies, calls on slices up to the selected cap and finalizing the count. All Kern variants keep the running total and checked arithmetic inside Wasm. The other five Wasm languages use their compiled counters from the byte test with JavaScript adding the totals. A plain JavaScript loop runs without a Wasm copy. C and C++ produced identical binaries. The size of a browser read can vary independently of the cap.
-- A Python byte count checks every answer outside the timer. Three warmups precede 15 measured blocks with shuffled implementations. The [initial run](files-first.json) measured the reader under the label Kern SIMD before the direct path existed. The [next run](history/0f89b78/files.json) added direct input. The [last SDK](history/a1c4c40/files.json) used the same counting loop before the linker and JavaScript changes. Each trial used CPU 2 under CPU pressure and throttling. This test cannot establish cold disk performance or a language-wide ranking.
+- A Python byte count checks every answer outside the timer. Three warmups precede 15 measured blocks with shuffled implementations. The [initial run](files-first.json) measured the reader under the label Kern SIMD before the direct path existed. The [next run](history/0f89b78/files.json) added direct input. The [earlier SDK](history/a1c4c40/files.json) predates the linker and JavaScript changes. The previous [64 KiB](history/9a71f46/files.json) and [4 KiB](history/9a71f46/files-4k.json) runs used the former SIMD loop. Each trial used CPU 2 under CPU pressure and throttling. This test cannot establish cold disk performance or a language-wide ranking.
 
 ## Counting bytes
 
-Across six sizes and four runtimes, Kern SIMD had a lower median than the fastest peer in **11 cases, tied in 11 and trailed in two**. Both losses were at 64 bytes, in Chromium and Firefox. In WebKit the best peer and Kern tied at every size at that browser's timer resolution. The Node margin at 64 bytes was only 0.022 ms in a block of 524,288 calls.
+Across six sizes and four runtimes, Kern SIMD had a lower median than the fastest peer in **13 cases, tied in 10 and trailed in one**. Firefox took 5 ms at 64 bytes against 4 ms for the fastest peer. Node's 64-byte margin was 0.019 ms across 524,288 calls. A single timer tick separated WebKit's medians at 65,536 bytes. These are comparisons of observed medians on one machine.
 
-**Construction order affected the old comparison.** The [earlier fixed](history/fa835b3/count.json) and [rotating](history/fa835b3/count-offsets.json) runs kept a private memory for every driver. Kern was last to get one. With the same instructions and one input memory for everyone, five WebKit losses became ties. The old and new timings include different host conditions. The [controlled test](#does-allocation-order-matter) isolates the effect more closely.
+The new loop [widens pairs of byte counters](codegen.md#reducing-the-cost-of-long-scans) every 8,064 bytes and extracts the total once per slice. The [first](count-pair.json), [second](count-pair2.json) and [third](count-pair3.json) trials compare the two compilers directly, both [with a fresh allocation](#paired-counters-with-0-prior-memories) and [after eight earlier allocations](#paired-counters-with-8-prior-memories). Each result includes the caller, the checks and the loop. The two-implementation test uses fewer call targets than the full language test, so compare times only within a given test.
 
-The [control](allocation.py) alternates eight copies each of the same Kern and C binaries, then reverses their construction order with an identical timed schedule. In WebKit at 1 MiB the first eight instances of the separate-memory run took 3 ms per block in both languages. The last eight took 5 ms. Reversing the order moved the penalty to the other copies. Giving all 16 copies one input memory closed the gap. The occupied run first retains eight other memories to simulate an already busy browser. [Instruction traces](codegen.md#memory-allocation-in-webkit) show a different load sequence. The threshold can vary across platforms and versions.
+On Node at 1 MiB the new counter took 2.927 ms per block against 2.995 ms for the previous compiler. It took less time in 44 of 45 paired rounds with a fresh allocation. On Chromium the medians were 3.000 and 3.100 ms. In WebKit at 64 bytes the median increased from 5 to 6 ms. Firefox at 1 MiB went from 7 to 8 ms.
+
+The [swap control](#counter-swap-controls) tested the last two cases with the implementations in either position and with two identical copies. It used one longer run of 45 rounds per arrangement. Both WebKit versions took 6 ms at 64 bytes and both Firefox versions took 3 ms at 1 MiB in either position. The earlier paired results remain in the record. The direction of those performance changes is uncertain. CPU pressure and rising throttle counters affected every run. Some runs also reported I/O pressure or GPU throttling.
+
+**Construction order affected the old comparison.** The [earlier fixed](history/fa835b3/count.json) and [rotating](history/fa835b3/count-offsets.json) runs kept a private memory for every driver. Kern was last to get one. With the same instructions and one input memory for everyone, five WebKit losses became ties in the [fixed](history/9a71f46/count.json) and [rotating](history/9a71f46/count-offsets.json) repeats. The [controlled test](#does-allocation-order-matter) isolates the effect more closely.
+
+The [control](allocation.py) alternates eight copies each of the same Kern and C binaries, then reverses their construction order with an identical timed schedule. In WebKit at 1 MiB, the first eight instances in the separate-memory run took 3 ms per block for Kern and 4 ms for C. The last eight took 5 and 6 ms respectively. The occupied run first retains eight other memories to simulate an already busy browser. [Instruction traces](codegen.md#memory-allocation-in-webkit) show a different load sequence. The threshold can vary across platforms and versions. The [previous control](history/9a71f46/allocation.json) checked the same layouts with the previous loop.
 
 The [fixed run](count.json) starts three bytes past a 16-byte boundary. The [rotating run](count-offsets.json) cycles through all 16 offsets with a different input seed. The tables show median milliseconds for one block of repeated calls on resident memory. Call counts vary by size. The timer includes JavaScript calls, computing the pointer and key and storing answers. It excludes loading, allocating, copying data into the module and checking results.
 
@@ -61,7 +67,7 @@ The [fixed run](count.json) starts three bytes past a 16-byte boundary. The [rot
 - Plain names use ordinary source. C, C++, Rust and Zig allow autovectorization. The vector column records actual vector instructions. SIMD rows request them explicitly. C and C++ also have a wide loop that batches up to 248 vectors before widening, plus an aligned variant that handles the prefix and suffix like Kern. Rust uses a safe slice iterator. There is no hand-tuned Rust SIMD entry.
 - [The runner](count.js) checks original modules and isolated functions against independent histograms. It varies the key, shuffles each block, keeps 15 rounds after three warmups and checks every timed result. Each runtime makes 17,775,390 checks in the fixed run and 178,208,286 in the rotating run.
 - Each C and C++ pair produced the same driver bytes. Their timing differences illustrate noise. The summary compares Kern against the lowest other median, even when that gives identical drivers two chances. Browser timers can round a whole block to a few milliseconds.
-- Both runs used CPU 2 on one laptop. Both recorded CPU pressure and rising throttle counters. The allocation control recorded the same warnings. In Chromium, 3.699999999 and 3.700000003 ms both represent 3.700 ms at the precision used for ranking. The raw records retain the original readings. These ranks describe these runs only. A repeat on a quiet second machine is still needed.
+- Both runs used CPU 2 on one laptop. Both recorded CPU pressure and rising throttle counters. The fixed run also recorded GPU throttling. In the earlier Chromium control, 3.699999999 and 3.700000003 ms both represent 3.700 ms at the precision used for ranking. The raw records retain the original readings. These ranks describe these runs only. A repeat on a quiet second machine is still needed.
 
 The [previous compiler results](history/0f89b78) include fixed and rotating inputs, scalar functions, costs, frames, batches, files and browser transport. The [first run](count-first.json), [contended repeat](count-contention.json) and [paired-load run](count-paired.json) preserve earlier implementations and all their outliers, including a Node sample over 11 seconds. The current harness adds aligned C and C++ controls and computes an offset on every call. The CPU and order changed too. Comparing absolute times across these revisions cannot isolate a compiler speedup.
 
@@ -185,9 +191,9 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 
 | Module | a1c4c40 | Current | Change | Previous gzip | Current gzip |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| count-vector.wasm | 1227 | 1152 | -75 | 701 | 668 |
+| count-vector.wasm | 1227 | 1160 | -67 | 701 | 676 |
 | count.wasm | 950 | 875 | -75 | 551 | 517 |
-| linecount-chunks-vector.wasm | 1345 | 1266 | -79 | 781 | 741 |
+| linecount-chunks-vector.wasm | 1345 | 1274 | -71 | 781 | 749 |
 | linecount-chunks.wasm | 1068 | 989 | -79 | 628 | 591 |
 | normalize-chunks.wasm | 919 | 831 | -88 | 541 | 496 |
 | paint-compact.wasm | 64395 | 63247 | -1148 | 19880 | 19738 |
@@ -197,7 +203,7 @@ Bytes per Wasm module, including every export. Gzip uses level 9 on each module 
 | utf8-chunks.wasm | 1437 | 1345 | -92 | 756 | 728 |
 | utf8-vector.wasm | 1433 | 1341 | -92 | 748 | 719 |
 | utf8.wasm | 1401 | 1309 | -92 | 731 | 702 |
-| Total | 140563 | 137503 | -3060 | 46362 | 45776 |
+| Total | 140563 | 137519 | -3044 | 46362 | 45792 |
 
 ## Machine code in the SDK
 
@@ -205,9 +211,9 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 
 | Module | Functions before | After | Bytes before | After | No inlining before | After |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| count-vector.wasm | 6 | 5 | 4628 | 4340 | 3956 | 3672 |
+| count-vector.wasm | 6 | 5 | 4628 | 4360 | 3956 | 3692 |
 | count.wasm | 6 | 5 | 3380 | 3092 | 2708 | 2424 |
-| linecount-chunks-vector.wasm | 7 | 6 | 5032 | 4748 | 4044 | 3764 |
+| linecount-chunks-vector.wasm | 7 | 6 | 5032 | 4768 | 4044 | 3784 |
 | linecount-chunks.wasm | 7 | 6 | 3784 | 3500 | 2796 | 2516 |
 | normalize-chunks.wasm | 7 | 6 | 2808 | 3120 | 2148 | 1860 |
 | paint-compact.wasm | 150 | 150 | 208852 | 208252 | 123044 | 121316 |
@@ -217,7 +223,7 @@ Node v26.14.0 on x86_64 with V8 14.6.202.34-node.58. Each pair shows a1c4c40 the
 | utf8-chunks.wasm | 9 | 8 | 5832 | 5516 | 3432 | 3112 |
 | utf8-vector.wasm | 9 | 8 | 5184 | 5408 | 3396 | 3076 |
 | utf8.wasm | 9 | 8 | 5148 | 5372 | 3360 | 3040 |
-| Total | 372 | 363 | 460532 | 458248 | 276488 | 270336 |
+| Total | 372 | 363 | 460532 | 458288 | 276488 | 270376 |
 
 ## Rune Paint worker round trips in milliseconds
 
@@ -236,9 +242,9 @@ Median for four consecutive 8 MiB inputs, including computation and output. Lowe
 
 | Browser | Local | Clone | Transfer | Buffer Blob | Stream chunks | Send Blob |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Chromium 159.0.8154.58 | 10.80 | 30.30 | 11.20 | 42.00 | 60.00 | 43.60 |
-| Firefox 162.0 | 12.00 | 27.00 | 15.00 | 20.00 | 35.00 | 27.00 |
-| WebKit 27.2 | 15.00 | 21.00 | 14.00 | 63.00 | 66.00 | 65.00 |
+| Chromium 159.0.8154.58 | 11.60 | 31.00 | 12.60 | 42.40 | 67.80 | 44.30 |
+| Firefox 162.0 | 12.00 | 27.00 | 12.00 | 25.00 | 37.00 | 29.00 |
+| WebKit 27.2 | 15.00 | 22.00 | 14.00 | 67.00 | 67.00 | 67.00 |
 
 ## Calls with no output
 
@@ -246,22 +252,22 @@ Both paths use the same checked counter. Each row compares 15 shuffled rounds. F
 
 | Engine | Input | KiB | push | consume | Faster | Equal | Slower |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Node | resident | 64 | 2.715 | 2.509 | 10 | 0 | 5 |
-| Chromium | resident | 64 | 2.600 | 2.300 | 10 | 0 | 5 |
-| Firefox | resident | 64 | 3.000 | 3.000 | 4 | 5 | 6 |
-| WebKit | resident | 64 | 5.000 | 4.000 | 6 | 5 | 4 |
-| Node | file | 64 | 7.284 | 4.498 | 10 | 0 | 5 |
-| Chromium | file | 64 | 10.200 | 10.100 | 7 | 1 | 7 |
-| Firefox | file | 64 | 19.000 | 19.000 | 8 | 3 | 4 |
-| WebKit | file | 64 | 14.000 | 15.000 | 4 | 4 | 7 |
-| Node | resident | 4 | 4.106 | 3.345 | 12 | 0 | 3 |
-| Chromium | resident | 4 | 3.600 | 3.200 | 12 | 0 | 3 |
-| Firefox | resident | 4 | 5.000 | 4.000 | 9 | 4 | 2 |
-| WebKit | resident | 4 | 6.000 | 6.000 | 7 | 7 | 1 |
-| Node | file | 4 | 4.837 | 4.789 | 10 | 0 | 5 |
-| Chromium | file | 4 | 11.100 | 10.800 | 9 | 1 | 5 |
-| Firefox | file | 4 | 20.000 | 21.000 | 7 | 2 | 6 |
-| WebKit | file | 4 | 14.000 | 15.000 | 6 | 1 | 8 |
+| Node | resident | 64 | 2.727 | 2.629 | 9 | 0 | 6 |
+| Chromium | resident | 64 | 2.700 | 2.600 | 7 | 1 | 7 |
+| Firefox | resident | 64 | 3.000 | 3.000 | 3 | 8 | 4 |
+| WebKit | resident | 64 | 4.000 | 4.000 | 7 | 3 | 5 |
+| Node | file | 64 | 4.145 | 4.371 | 8 | 0 | 7 |
+| Chromium | file | 64 | 13.100 | 10.400 | 11 | 0 | 4 |
+| Firefox | file | 64 | 21.000 | 19.000 | 8 | 2 | 5 |
+| WebKit | file | 64 | 15.000 | 15.000 | 6 | 3 | 6 |
+| Node | resident | 4 | 3.922 | 3.609 | 12 | 0 | 3 |
+| Chromium | resident | 4 | 4.300 | 3.500 | 13 | 0 | 2 |
+| Firefox | resident | 4 | 5.000 | 5.000 | 7 | 2 | 6 |
+| WebKit | resident | 4 | 6.000 | 6.000 | 6 | 5 | 4 |
+| Node | file | 4 | 4.583 | 4.497 | 7 | 0 | 8 |
+| Chromium | file | 4 | 11.100 | 11.200 | 7 | 0 | 8 |
+| Firefox | file | 4 | 21.000 | 20.000 | 9 | 1 | 5 |
+| WebKit | file | 4 | 16.000 | 16.000 | 8 | 1 | 6 |
 
 ## One 16 MiB file with 64 KiB chunks
 
@@ -269,15 +275,15 @@ Median milliseconds per block. Lower is faster.
 
 | Implementation | Wasm KiB | Node | Chromium | Firefox | WebKit |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Kern SIMD | 128 | 7.284 | 10.200 | 19.000 | 14.000 |
-| Kern consume | 128 | 4.498 | 10.100 | 19.000 | 15.000 |
-| Kern read | 192 | 7.014 | 10.400 | 20.000 | 15.000 |
-| C aligned | 128 | 4.291 | 10.300 | 18.000 | 14.000 |
-| C++ aligned | 128 | 4.408 | 10.100 | 18.000 | 15.000 |
-| Rust | 128 | 6.571 | 11.900 | 21.000 | 17.000 |
-| Zig SIMD | 128 | 4.388 | 10.000 | 18.000 | 15.000 |
-| AssemblyScript SIMD | 128 | 4.799 | 10.200 | 19.000 | 15.000 |
-| JavaScript | n/a | 81.721 | 86.000 | 52.000 | 24.000 |
+| Kern SIMD | 128 | 4.145 | 13.100 | 21.000 | 15.000 |
+| Kern consume | 128 | 4.371 | 10.400 | 19.000 | 15.000 |
+| Kern read | 192 | 4.819 | 13.500 | 21.000 | 15.000 |
+| C aligned | 128 | 4.405 | 10.100 | 20.000 | 16.000 |
+| C++ aligned | 128 | 4.262 | 10.700 | 20.000 | 15.000 |
+| Rust | 128 | 6.549 | 11.800 | 24.000 | 16.000 |
+| Zig SIMD | 128 | 4.600 | 10.700 | 20.000 | 16.000 |
+| AssemblyScript SIMD | 128 | 4.545 | 10.800 | 19.000 | 16.000 |
+| JavaScript | n/a | 80.149 | 88.500 | 55.000 | 23.000 |
 
 ## Four resident 16 MiB inputs with 64 KiB chunks
 
@@ -285,15 +291,15 @@ Median milliseconds per block. Lower is faster.
 
 | Implementation | Wasm KiB | Node | Chromium | Firefox | WebKit |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Kern SIMD | 128 | 2.715 | 2.600 | 3.000 | 5.000 |
-| Kern consume | 128 | 2.509 | 2.300 | 3.000 | 4.000 |
-| Kern read | 192 | 3.843 | 3.800 | 4.000 | 6.000 |
-| C aligned | 128 | 2.551 | 2.600 | 3.000 | 5.000 |
-| C++ aligned | 128 | 2.419 | 2.400 | 3.000 | 5.000 |
-| Rust | 128 | 11.060 | 8.900 | 9.000 | 11.000 |
-| Zig SIMD | 128 | 3.117 | 3.200 | 3.000 | 5.000 |
-| AssemblyScript SIMD | 128 | 3.470 | 3.500 | 3.000 | 5.000 |
-| JavaScript | n/a | 292.781 | 288.700 | 75.000 | 32.000 |
+| Kern SIMD | 128 | 2.727 | 2.700 | 3.000 | 4.000 |
+| Kern consume | 128 | 2.629 | 2.600 | 3.000 | 4.000 |
+| Kern read | 192 | 3.848 | 3.900 | 4.000 | 6.000 |
+| C aligned | 128 | 2.650 | 2.600 | 3.000 | 5.000 |
+| C++ aligned | 128 | 2.402 | 2.500 | 3.000 | 5.000 |
+| Rust | 128 | 10.906 | 8.700 | 10.000 | 11.000 |
+| Zig SIMD | 128 | 3.227 | 3.300 | 4.000 | 6.000 |
+| AssemblyScript SIMD | 128 | 3.489 | 3.500 | 4.000 | 6.000 |
+| JavaScript | n/a | 286.374 | 307.200 | 76.000 | 31.000 |
 
 ## One 16 MiB file with 4 KiB chunks
 
@@ -301,15 +307,15 @@ Median milliseconds per block. Lower is faster.
 
 | Implementation | Wasm KiB | Node | Chromium | Firefox | WebKit |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Kern SIMD | 128 | 4.837 | 11.100 | 20.000 | 14.000 |
-| Kern consume | 128 | 4.789 | 10.800 | 21.000 | 15.000 |
-| Kern read | 128 | 5.045 | 10.900 | 21.000 | 15.000 |
-| C aligned | 128 | 4.838 | 10.300 | 19.000 | 15.000 |
-| C++ aligned | 128 | 4.781 | 10.100 | 19.000 | 15.000 |
-| Rust | 128 | 6.617 | 11.800 | 22.000 | 16.000 |
-| Zig SIMD | 128 | 4.624 | 10.900 | 19.000 | 15.000 |
-| AssemblyScript SIMD | 128 | 4.845 | 10.800 | 20.000 | 15.000 |
-| JavaScript | n/a | 82.330 | 87.100 | 52.000 | 24.000 |
+| Kern SIMD | 128 | 4.583 | 11.100 | 21.000 | 16.000 |
+| Kern consume | 128 | 4.497 | 11.200 | 20.000 | 16.000 |
+| Kern read | 128 | 4.788 | 11.900 | 21.000 | 15.000 |
+| C aligned | 128 | 4.267 | 10.900 | 19.000 | 15.000 |
+| C++ aligned | 128 | 4.406 | 10.800 | 20.000 | 16.000 |
+| Rust | 128 | 6.185 | 12.100 | 22.000 | 17.000 |
+| Zig SIMD | 128 | 4.548 | 10.600 | 19.000 | 15.000 |
+| AssemblyScript SIMD | 128 | 4.717 | 10.900 | 19.000 | 15.000 |
+| JavaScript | n/a | 79.737 | 88.700 | 54.000 | 24.000 |
 
 ## Four resident 16 MiB inputs with 4 KiB chunks
 
@@ -317,19 +323,19 @@ Median milliseconds per block. Lower is faster.
 
 | Implementation | Wasm KiB | Node | Chromium | Firefox | WebKit |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Kern SIMD | 128 | 4.106 | 3.600 | 5.000 | 6.000 |
-| Kern consume | 128 | 3.345 | 3.200 | 4.000 | 6.000 |
-| Kern read | 128 | 4.647 | 4.300 | 5.000 | 7.000 |
-| C aligned | 128 | 3.503 | 3.300 | 4.000 | 5.000 |
-| C++ aligned | 128 | 3.083 | 2.800 | 4.000 | 5.000 |
-| Rust | 128 | 12.281 | 9.700 | 11.000 | 13.000 |
-| Zig SIMD | 128 | 3.984 | 3.700 | 4.000 | 6.000 |
-| AssemblyScript SIMD | 128 | 4.367 | 3.900 | 4.000 | 7.000 |
-| JavaScript | n/a | 307.152 | 293.300 | 77.000 | 33.000 |
+| Kern SIMD | 128 | 3.922 | 4.300 | 5.000 | 6.000 |
+| Kern consume | 128 | 3.609 | 3.500 | 5.000 | 6.000 |
+| Kern read | 128 | 4.954 | 4.700 | 6.000 | 6.000 |
+| C aligned | 128 | 3.261 | 3.800 | 4.000 | 5.000 |
+| C++ aligned | 128 | 3.243 | 3.200 | 3.000 | 5.000 |
+| Rust | 128 | 12.578 | 10.600 | 11.000 | 12.000 |
+| Zig SIMD | 128 | 4.289 | 4.200 | 4.000 | 6.000 |
+| AssemblyScript SIMD | 128 | 4.415 | 4.400 | 5.000 | 6.000 |
+| JavaScript | n/a | 307.826 | 306.600 | 78.000 | 33.000 |
 
 ## Repeating the same byte counters
 
-Each row compares six size medians to the best peer median. The two earlier runs allocated a private memory for each driver. Only the last run gives all drivers the same memory. The Wasm function bodies are identical across all three. Times are rounded to the nearest microsecond before comparison so floating point residue cannot decide a tie.
+Each row compares six size medians to the best peer median. The two earlier runs allocated a private memory for each driver. The last two runs give all drivers the same memory. The Wasm function bodies are identical across the first three runs. Only Kern SIMD changed in the last run. Times are rounded to the nearest microsecond before comparison so floating point residue cannot decide a tie.
 
 | Run | Engine | Faster | Equal | Slower |
 | --- | ---: | ---: | ---: | ---: |
@@ -343,11 +349,16 @@ Each row compares six size medians to the best peer median. The two earlier runs
 | fa835b3 | Firefox | 0 | 5 | 1 |
 | fa835b3 | WebKit | 0 | 1 | 5 |
 | fa835b3 | Total | 10 | 6 | 8 |
-| Common input | Node | 6 | 0 | 0 |
-| Common input | Chromium | 4 | 1 | 1 |
-| Common input | Firefox | 1 | 4 | 1 |
-| Common input | WebKit | 0 | 6 | 0 |
-| Common input | Total | 11 | 11 | 2 |
+| 9a71f46 | Node | 6 | 0 | 0 |
+| 9a71f46 | Chromium | 4 | 1 | 1 |
+| 9a71f46 | Firefox | 1 | 4 | 1 |
+| 9a71f46 | WebKit | 0 | 6 | 0 |
+| 9a71f46 | Total | 11 | 11 | 2 |
+| Current | Node | 6 | 0 | 0 |
+| Current | Chromium | 5 | 1 | 0 |
+| Current | Firefox | 1 | 4 | 1 |
+| Current | WebKit | 1 | 5 | 0 |
+| Current | Total | 13 | 10 | 1 |
 
 ## Does allocation order matter?
 
@@ -355,26 +366,103 @@ Median milliseconds per 256 calls on 1 MiB. Each half contains four copies of ea
 
 | Engine | Layout | Kern first | Kern last | C first | C last |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Node | separate | 3.202 | 3.200 | 3.481 | 3.544 |
-| Node | reversed | 3.174 | 3.106 | 3.420 | 3.444 |
-| Node | common | 3.067 | 3.103 | 3.371 | 3.386 |
-| Node | common-reversed | 3.064 | 3.064 | 3.368 | 3.355 |
-| Node | occupied | 3.041 | 3.072 | 3.356 | 3.391 |
-| Chromium | separate | 3.100 | 3.050 | 3.300 | 3.300 |
-| Chromium | reversed | 3.100 | 3.100 | 3.400 | 3.400 |
-| Chromium | common | 3.000 | 3.000 | 3.300 | 3.300 |
-| Chromium | common-reversed | 3.100 | 3.050 | 3.300 | 3.400 |
-| Chromium | occupied | 3.100 | 3.100 | 3.300 | 3.400 |
-| Firefox | separate | 3.000 | 3.000 | 4.000 | 3.000 |
+| Node | separate | 2.989 | 2.994 | 3.407 | 3.445 |
+| Node | reversed | 3.046 | 3.043 | 3.429 | 3.474 |
+| Node | common | 3.024 | 3.031 | 3.420 | 3.402 |
+| Node | common-reversed | 3.142 | 3.109 | 3.543 | 3.519 |
+| Node | occupied | 3.060 | 3.076 | 3.446 | 3.466 |
+| Chromium | separate | 3.000 | 3.000 | 3.500 | 3.500 |
+| Chromium | reversed | 3.100 | 3.100 | 3.600 | 3.500 |
+| Chromium | common | 3.100 | 3.200 | 3.500 | 3.500 |
+| Chromium | common-reversed | 3.000 | 3.000 | 3.400 | 3.400 |
+| Chromium | occupied | 3.100 | 3.100 | 3.500 | 3.500 |
+| Firefox | separate | 3.000 | 3.000 | 4.000 | 4.000 |
 | Firefox | reversed | 3.000 | 3.000 | 4.000 | 4.000 |
-| Firefox | common | 3.000 | 3.000 | 4.000 | 4.000 |
-| Firefox | common-reversed | 3.000 | 3.000 | 4.000 | 3.000 |
-| Firefox | occupied | 3.000 | 3.000 | 4.000 | 4.000 |
-| WebKit | separate | 3.000 | 5.000 | 3.000 | 5.000 |
-| WebKit | reversed | 3.000 | 5.000 | 3.000 | 6.000 |
-| WebKit | common | 3.000 | 3.000 | 3.000 | 3.000 |
-| WebKit | common-reversed | 3.000 | 3.000 | 4.000 | 3.000 |
-| WebKit | occupied | 5.000 | 5.000 | 6.000 | 5.000 |
+| Firefox | common | 3.000 | 3.000 | 3.500 | 4.000 |
+| Firefox | common-reversed | 3.000 | 3.000 | 4.000 | 4.000 |
+| Firefox | occupied | 3.000 | 3.000 | 4.000 | 3.500 |
+| WebKit | separate | 3.000 | 5.000 | 4.000 | 6.000 |
+| WebKit | reversed | 3.000 | 5.000 | 4.000 | 6.000 |
+| WebKit | common | 3.000 | 3.000 | 3.000 | 4.000 |
+| WebKit | common-reversed | 3.000 | 3.000 | 3.000 | 3.000 |
+| WebKit | occupied | 5.000 | 5.000 | 6.000 | 6.000 |
+
+## Paired counters with 0 prior memories
+
+Block medians in milliseconds over three trials of 15 rounds each. Both versions use the same memory. Faster and slower compare the current compiler with its predecessor in each round. Times are rounded to the nearest microsecond.
+
+| Engine | Bytes | 9a71f46 | Current | Change | Faster | Equal | Slower |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Node | 64 | 4.243 | 4.210 | -0.8% | 28 | 1 | 16 |
+| Node | 1,021 | 3.099 | 2.982 | -3.8% | 43 | 0 | 2 |
+| Node | 4,093 | 3.681 | 3.632 | -1.3% | 25 | 0 | 20 |
+| Node | 65,536 | 3.146 | 3.065 | -2.6% | 39 | 0 | 6 |
+| Node | 524,309 | 3.081 | 3.017 | -2.1% | 41 | 0 | 4 |
+| Node | 1,048,576 | 2.995 | 2.927 | -2.3% | 44 | 0 | 1 |
+| Chromium | 64 | 5.300 | 5.200 | -1.9% | 31 | 3 | 11 |
+| Chromium | 1,021 | 3.400 | 3.400 | +0.0% | 24 | 12 | 9 |
+| Chromium | 4,093 | 3.900 | 3.900 | +0.0% | 18 | 13 | 14 |
+| Chromium | 65,536 | 3.200 | 3.100 | -3.1% | 26 | 13 | 6 |
+| Chromium | 524,309 | 3.100 | 3.000 | -3.2% | 29 | 11 | 5 |
+| Chromium | 1,048,576 | 3.100 | 3.000 | -3.2% | 28 | 14 | 3 |
+| Firefox | 64 | 10.000 | 9.000 | -10.0% | 23 | 11 | 11 |
+| Firefox | 1,021 | 4.000 | 3.000 | -25.0% | 18 | 16 | 11 |
+| Firefox | 4,093 | 7.000 | 7.000 | +0.0% | 15 | 11 | 19 |
+| Firefox | 65,536 | 3.000 | 3.000 | +0.0% | 11 | 24 | 10 |
+| Firefox | 524,309 | 3.000 | 3.000 | +0.0% | 14 | 21 | 10 |
+| Firefox | 1,048,576 | 7.000 | 8.000 | +14.3% | 17 | 5 | 23 |
+| WebKit | 64 | 5.000 | 6.000 | +20.0% | 5 | 12 | 28 |
+| WebKit | 1,021 | 3.000 | 3.000 | +0.0% | 8 | 33 | 4 |
+| WebKit | 4,093 | 4.000 | 4.000 | +0.0% | 7 | 31 | 7 |
+| WebKit | 65,536 | 3.000 | 3.000 | +0.0% | 12 | 31 | 2 |
+| WebKit | 524,309 | 3.000 | 3.000 | +0.0% | 2 | 39 | 4 |
+| WebKit | 1,048,576 | 3.000 | 3.000 | +0.0% | 7 | 35 | 3 |
+
+## Paired counters with 8 prior memories
+
+Block medians in milliseconds over three trials of 15 rounds each. Both versions use the same memory. Faster and slower compare the current compiler with its predecessor in each round. Times are rounded to the nearest microsecond.
+
+| Engine | Bytes | 9a71f46 | Current | Change | Faster | Equal | Slower |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Node | 64 | 4.229 | 4.195 | -0.8% | 26 | 0 | 19 |
+| Node | 1,021 | 3.102 | 2.936 | -5.4% | 39 | 0 | 6 |
+| Node | 4,093 | 3.746 | 3.673 | -1.9% | 36 | 0 | 9 |
+| Node | 65,536 | 3.135 | 3.069 | -2.1% | 36 | 1 | 8 |
+| Node | 524,309 | 3.053 | 2.967 | -2.8% | 44 | 0 | 1 |
+| Node | 1,048,576 | 3.063 | 2.984 | -2.6% | 42 | 1 | 2 |
+| Chromium | 64 | 5.400 | 5.300 | -1.9% | 27 | 6 | 12 |
+| Chromium | 1,021 | 3.400 | 3.400 | +0.0% | 17 | 15 | 13 |
+| Chromium | 4,093 | 3.900 | 3.900 | +0.0% | 14 | 8 | 23 |
+| Chromium | 65,536 | 3.100 | 3.100 | +0.0% | 22 | 13 | 10 |
+| Chromium | 524,309 | 3.100 | 3.000 | -3.2% | 33 | 6 | 6 |
+| Chromium | 1,048,576 | 3.100 | 3.000 | -3.2% | 29 | 12 | 4 |
+| Firefox | 64 | 9.000 | 10.000 | +11.1% | 22 | 5 | 18 |
+| Firefox | 1,021 | 3.000 | 3.000 | +0.0% | 13 | 17 | 15 |
+| Firefox | 4,093 | 7.000 | 7.000 | +0.0% | 20 | 10 | 15 |
+| Firefox | 65,536 | 3.000 | 3.000 | +0.0% | 8 | 25 | 12 |
+| Firefox | 524,309 | 3.000 | 3.000 | +0.0% | 14 | 24 | 7 |
+| Firefox | 1,048,576 | 7.000 | 8.000 | +14.3% | 16 | 9 | 20 |
+| WebKit | 64 | 5.000 | 6.000 | +20.0% | 8 | 17 | 20 |
+| WebKit | 1,021 | 5.000 | 5.000 | +0.0% | 6 | 34 | 5 |
+| WebKit | 4,093 | 6.000 | 6.000 | +0.0% | 8 | 29 | 8 |
+| WebKit | 65,536 | 5.000 | 5.000 | +0.0% | 7 | 29 | 9 |
+| WebKit | 524,309 | 5.000 | 5.000 | +0.0% | 9 | 24 | 12 |
+| WebKit | 1,048,576 | 5.000 | 5.000 | +0.0% | 16 | 22 | 7 |
+
+## Counter swap controls
+
+Each pair uses one input and an identical shuffled schedule across 45 rounds. The last four columns show block medians in milliseconds. The [full record](count-control.json) retains all six sizes.
+
+| Engine | Left | Right | 64 B left | 64 B right | 1 MiB left | 1 MiB right |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| WebKit | 9a71f46 | Kern | 6.000 | 6.000 | 3.000 | 3.000 |
+| WebKit | Kern | 9a71f46 | 6.000 | 6.000 | 3.000 | 4.000 |
+| WebKit | 9a71f46 | 9a71f46 | 6.000 | 6.000 | 3.000 | 3.000 |
+| WebKit | Kern | Kern | 6.000 | 6.000 | 3.000 | 3.000 |
+| Firefox | Kern | 9a71f46 | 5.000 | 6.000 | 3.000 | 3.000 |
+| Firefox | 9a71f46 | 9a71f46 | 6.000 | 6.000 | 3.000 | 3.000 |
+| Firefox | Kern | Kern | 5.000 | 5.000 | 3.000 | 3.000 |
+| Firefox | 9a71f46 | Kern | 6.000 | 5.000 | 3.000 | 3.000 |
 
 ## Byte count at 4,093 bytes, fixed start
 
@@ -382,21 +470,21 @@ Median milliseconds for 65,536 calls. Lower is faster.
 
 | Implementation | Vector | Driver bytes | Node | Chromium | Firefox | WebKit |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Kern | no | 435 | 20.576 | 20.600 | 25.000 | 22.000 |
-| Kern SIMD | yes | 712 | 3.505 | 3.700 | 3.000 | 7.000 |
-| C | yes | 332 | 38.065 | 30.500 | 33.000 | 36.000 |
-| C SIMD | yes | 493 | 7.038 | 7.000 | 7.000 | 10.000 |
-| C wide | yes | 782 | 4.022 | 4.100 | 4.000 | 8.000 |
-| C aligned | yes | 906 | 3.807 | 3.700 | 4.000 | 7.000 |
-| C++ | yes | 332 | 38.210 | 30.300 | 33.000 | 37.000 |
-| C++ SIMD | yes | 493 | 6.977 | 7.000 | 7.000 | 10.000 |
-| C++ wide | yes | 782 | 3.938 | 4.200 | 5.000 | 7.000 |
-| C++ aligned | yes | 906 | 3.717 | 3.800 | 4.000 | 7.000 |
-| Rust | yes | 344 | 38.277 | 30.500 | 33.000 | 38.000 |
-| Zig | yes | 346 | 58.971 | 50.900 | 32.000 | 37.000 |
-| Zig SIMD | yes | 539 | 6.976 | 7.100 | 7.000 | 11.000 |
-| AssemblyScript | no | 122 | 132.709 | 132.800 | 131.000 | 135.000 |
-| AssemblyScript SIMD | yes | 175 | 8.338 | 8.500 | 9.000 | 13.000 |
+| Kern | no | 435 | 22.073 | 21.600 | 26.000 | 22.000 |
+| Kern SIMD | yes | 720 | 3.572 | 3.800 | 4.000 | 7.000 |
+| C | yes | 332 | 40.001 | 31.600 | 35.000 | 37.000 |
+| C SIMD | yes | 493 | 7.310 | 7.400 | 8.000 | 10.000 |
+| C wide | yes | 782 | 4.126 | 4.300 | 5.000 | 8.000 |
+| C aligned | yes | 906 | 3.901 | 4.000 | 4.000 | 7.000 |
+| C++ | yes | 332 | 40.100 | 31.500 | 34.000 | 37.000 |
+| C++ SIMD | yes | 493 | 7.342 | 7.400 | 7.000 | 10.000 |
+| C++ wide | yes | 782 | 4.189 | 4.200 | 5.000 | 8.000 |
+| C++ aligned | yes | 906 | 3.937 | 4.000 | 4.000 | 8.000 |
+| Rust | yes | 344 | 40.171 | 32.000 | 35.000 | 38.000 |
+| Zig | yes | 346 | 61.958 | 52.900 | 33.000 | 37.000 |
+| Zig SIMD | yes | 539 | 7.361 | 7.400 | 8.000 | 11.000 |
+| AssemblyScript | no | 122 | 139.513 | 139.600 | 138.000 | 137.000 |
+| AssemblyScript SIMD | yes | 175 | 8.835 | 8.800 | 9.000 | 13.000 |
 
 ## Byte count at 1,048,576 bytes, fixed start
 
@@ -404,21 +492,21 @@ Median milliseconds for 256 calls. Lower is faster.
 
 | Implementation | Vector | Driver bytes | Node | Chromium | Firefox | WebKit |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Kern | no | 435 | 20.299 | 20.300 | 24.000 | 18.000 |
-| Kern SIMD | yes | 712 | 2.879 | 2.900 | 3.000 | 3.000 |
-| C | yes | 332 | 37.074 | 29.100 | 32.000 | 30.000 |
-| C SIMD | yes | 493 | 5.943 | 5.900 | 6.000 | 6.000 |
-| C wide | yes | 782 | 3.274 | 3.300 | 4.000 | 3.000 |
-| C aligned | yes | 906 | 3.122 | 3.100 | 3.000 | 3.000 |
-| C++ | yes | 332 | 37.227 | 29.400 | 32.000 | 30.000 |
-| C++ SIMD | yes | 493 | 6.042 | 5.900 | 6.000 | 6.000 |
-| C++ wide | yes | 782 | 3.284 | 3.300 | 4.000 | 3.000 |
-| C++ aligned | yes | 906 | 3.165 | 3.100 | 3.000 | 3.000 |
-| Rust | yes | 344 | 37.075 | 29.200 | 32.000 | 30.000 |
-| Zig | yes | 346 | 57.580 | 49.100 | 31.000 | 30.000 |
-| Zig SIMD | yes | 539 | 5.959 | 5.900 | 6.000 | 6.000 |
-| AssemblyScript | no | 122 | 130.440 | 129.900 | 130.000 | 132.000 |
-| AssemblyScript SIMD | yes | 175 | 7.309 | 7.300 | 7.000 | 8.000 |
+| Kern | no | 435 | 21.420 | 21.400 | 26.000 | 18.000 |
+| Kern SIMD | yes | 720 | 2.937 | 3.000 | 3.000 | 3.000 |
+| C | yes | 332 | 38.961 | 31.000 | 34.000 | 30.000 |
+| C SIMD | yes | 493 | 6.410 | 6.200 | 7.000 | 6.000 |
+| C wide | yes | 782 | 3.472 | 3.500 | 4.000 | 3.000 |
+| C aligned | yes | 906 | 3.242 | 3.200 | 4.000 | 3.000 |
+| C++ | yes | 332 | 39.385 | 31.200 | 34.000 | 30.000 |
+| C++ SIMD | yes | 493 | 6.223 | 6.300 | 7.000 | 6.000 |
+| C++ wide | yes | 782 | 3.473 | 3.400 | 4.000 | 4.000 |
+| C++ aligned | yes | 906 | 3.335 | 3.400 | 4.000 | 3.000 |
+| Rust | yes | 344 | 39.022 | 31.300 | 34.000 | 30.000 |
+| Zig | yes | 346 | 60.601 | 51.800 | 33.000 | 31.000 |
+| Zig SIMD | yes | 539 | 6.240 | 6.300 | 7.000 | 6.000 |
+| AssemblyScript | no | 122 | 139.250 | 137.200 | 137.000 | 133.000 |
+| AssemblyScript SIMD | yes | 175 | 7.716 | 7.800 | 8.000 | 8.000 |
 
 ## Byte count at 64 bytes, rotating starts
 
@@ -426,21 +514,21 @@ Median milliseconds for 524,288 calls. Lower is faster.
 
 | Implementation | Vector | Driver bytes | Node | Chromium | Firefox | WebKit |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Kern | no | 435 | 6.230 | 7.600 | 7.000 | 34.000 |
-| Kern SIMD | yes | 712 | 4.137 | 5.200 | 5.000 | 32.000 |
-| C | yes | 332 | 8.371 | 9.000 | 8.000 | 35.000 |
-| C SIMD | yes | 493 | 4.292 | 5.200 | 4.000 | 32.000 |
-| C wide | yes | 782 | 4.158 | 5.000 | 5.000 | 32.000 |
-| C aligned | yes | 906 | 4.197 | 5.100 | 5.000 | 32.000 |
-| C++ | yes | 332 | 8.358 | 9.100 | 8.000 | 35.000 |
-| C++ SIMD | yes | 493 | 4.308 | 5.000 | 4.000 | 32.000 |
-| C++ wide | yes | 782 | 4.180 | 5.100 | 4.000 | 32.000 |
-| C++ aligned | yes | 906 | 4.219 | 5.400 | 5.000 | 32.000 |
-| Rust | yes | 344 | 8.352 | 9.100 | 8.000 | 35.000 |
-| Zig | yes | 346 | 10.535 | 10.300 | 8.000 | 34.000 |
-| Zig SIMD | yes | 539 | 4.427 | 5.100 | 4.000 | 32.000 |
-| AssemblyScript | no | 122 | 19.632 | 20.300 | 20.000 | 51.000 |
-| AssemblyScript SIMD | yes | 175 | 4.194 | 5.100 | 4.000 | 32.000 |
+| Kern | no | 435 | 6.371 | 7.600 | 7.000 | 36.000 |
+| Kern SIMD | yes | 720 | 4.174 | 5.000 | 5.000 | 33.000 |
+| C | yes | 332 | 8.441 | 9.100 | 9.000 | 36.000 |
+| C SIMD | yes | 493 | 4.368 | 5.100 | 5.000 | 33.000 |
+| C wide | yes | 782 | 4.193 | 5.000 | 5.000 | 33.000 |
+| C aligned | yes | 906 | 4.345 | 5.100 | 5.000 | 34.000 |
+| C++ | yes | 332 | 8.407 | 9.000 | 9.000 | 36.000 |
+| C++ SIMD | yes | 493 | 4.352 | 5.000 | 5.000 | 34.000 |
+| C++ wide | yes | 782 | 4.244 | 5.000 | 5.000 | 33.000 |
+| C++ aligned | yes | 906 | 4.347 | 5.300 | 6.000 | 34.000 |
+| Rust | yes | 344 | 8.502 | 9.000 | 9.000 | 37.000 |
+| Zig | yes | 346 | 10.719 | 10.200 | 8.000 | 36.000 |
+| Zig SIMD | yes | 539 | 4.453 | 5.100 | 5.000 | 33.000 |
+| AssemblyScript | no | 122 | 19.898 | 20.300 | 21.000 | 52.000 |
+| AssemblyScript SIMD | yes | 175 | 4.229 | 5.100 | 4.000 | 33.000 |
 
 ## Byte count at 1,021 bytes, rotating starts
 
@@ -448,21 +536,21 @@ Median milliseconds for 131,072 calls. Lower is faster.
 
 | Implementation | Vector | Driver bytes | Node | Chromium | Firefox | WebKit |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Kern | no | 435 | 11.664 | 11.900 | 14.000 | 18.000 |
-| Kern SIMD | yes | 712 | 3.028 | 3.300 | 3.000 | 10.000 |
-| C | yes | 332 | 20.958 | 17.500 | 18.000 | 24.000 |
-| C SIMD | yes | 493 | 4.366 | 4.800 | 4.000 | 11.000 |
-| C wide | yes | 782 | 3.423 | 3.800 | 3.000 | 10.000 |
-| C aligned | yes | 906 | 3.184 | 3.400 | 3.000 | 10.000 |
-| C++ | yes | 332 | 20.933 | 17.600 | 18.000 | 24.000 |
-| C++ SIMD | yes | 493 | 4.396 | 4.700 | 4.000 | 11.000 |
-| C++ wide | yes | 782 | 3.390 | 3.800 | 3.000 | 10.000 |
-| C++ aligned | yes | 906 | 3.250 | 3.600 | 3.000 | 10.000 |
-| Rust | yes | 344 | 21.020 | 17.400 | 18.000 | 24.000 |
-| Zig | yes | 346 | 30.990 | 27.300 | 18.000 | 24.000 |
-| Zig SIMD | yes | 539 | 4.603 | 4.900 | 5.000 | 11.000 |
-| AssemblyScript | no | 122 | 70.043 | 70.600 | 67.000 | 71.000 |
-| AssemblyScript SIMD | yes | 175 | 5.306 | 5.600 | 5.000 | 13.000 |
+| Kern | no | 435 | 11.770 | 12.600 | 14.000 | 19.000 |
+| Kern SIMD | yes | 720 | 2.898 | 3.400 | 3.000 | 10.000 |
+| C | yes | 332 | 21.428 | 18.600 | 18.000 | 25.000 |
+| C SIMD | yes | 493 | 4.463 | 5.000 | 4.000 | 12.000 |
+| C wide | yes | 782 | 3.485 | 3.900 | 4.000 | 10.000 |
+| C aligned | yes | 906 | 3.194 | 3.500 | 3.000 | 10.000 |
+| C++ | yes | 332 | 21.300 | 18.300 | 18.000 | 25.000 |
+| C++ SIMD | yes | 493 | 4.463 | 4.900 | 4.000 | 12.000 |
+| C++ wide | yes | 782 | 3.459 | 3.900 | 3.000 | 10.000 |
+| C++ aligned | yes | 906 | 3.249 | 3.800 | 3.000 | 10.000 |
+| Rust | yes | 344 | 21.412 | 18.700 | 18.000 | 25.000 |
+| Zig | yes | 346 | 31.667 | 28.700 | 17.000 | 25.000 |
+| Zig SIMD | yes | 539 | 4.597 | 5.200 | 5.000 | 12.000 |
+| AssemblyScript | no | 122 | 71.877 | 74.800 | 67.000 | 73.000 |
+| AssemblyScript SIMD | yes | 175 | 5.361 | 5.900 | 5.000 | 14.000 |
 
 ## Byte count at 65,536 bytes, rotating starts
 
@@ -470,21 +558,21 @@ Median milliseconds for 4,096 calls. Lower is faster.
 
 | Implementation | Vector | Driver bytes | Node | Chromium | Firefox | WebKit |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Kern | no | 435 | 20.860 | 21.000 | 24.000 | 17.000 |
-| Kern SIMD | yes | 712 | 3.121 | 3.100 | 3.000 | 3.000 |
-| C | yes | 332 | 38.809 | 30.800 | 32.000 | 31.000 |
-| C SIMD | yes | 493 | 6.353 | 6.300 | 6.000 | 6.000 |
-| C wide | yes | 782 | 3.538 | 3.500 | 4.000 | 4.000 |
-| C aligned | yes | 906 | 3.384 | 3.300 | 3.000 | 4.000 |
-| C++ | yes | 332 | 38.744 | 30.700 | 32.000 | 31.000 |
-| C++ SIMD | yes | 493 | 6.254 | 6.300 | 6.000 | 6.000 |
-| C++ wide | yes | 782 | 3.497 | 3.500 | 4.000 | 4.000 |
-| C++ aligned | yes | 906 | 3.412 | 3.400 | 3.000 | 3.000 |
-| Rust | yes | 344 | 38.863 | 30.500 | 32.000 | 31.000 |
-| Zig | yes | 346 | 60.442 | 51.900 | 30.000 | 31.000 |
-| Zig SIMD | yes | 539 | 6.266 | 6.300 | 7.000 | 6.000 |
-| AssemblyScript | no | 122 | 136.063 | 136.800 | 129.000 | 124.000 |
-| AssemblyScript SIMD | yes | 175 | 7.694 | 7.700 | 8.000 | 8.000 |
+| Kern | no | 435 | 20.758 | 21.500 | 24.000 | 18.000 |
+| Kern SIMD | yes | 720 | 3.003 | 3.100 | 3.000 | 3.000 |
+| C | yes | 332 | 38.768 | 31.800 | 32.000 | 32.000 |
+| C SIMD | yes | 493 | 6.217 | 6.600 | 6.000 | 6.000 |
+| C wide | yes | 782 | 3.495 | 3.600 | 4.000 | 4.000 |
+| C aligned | yes | 906 | 3.332 | 3.400 | 4.000 | 4.000 |
+| C++ | yes | 332 | 38.614 | 31.100 | 32.000 | 32.000 |
+| C++ SIMD | yes | 493 | 6.336 | 6.400 | 6.000 | 7.000 |
+| C++ wide | yes | 782 | 3.475 | 3.600 | 4.000 | 4.000 |
+| C++ aligned | yes | 906 | 3.368 | 3.500 | 3.000 | 4.000 |
+| Rust | yes | 344 | 38.853 | 31.100 | 32.000 | 33.000 |
+| Zig | yes | 346 | 60.444 | 52.800 | 31.000 | 32.000 |
+| Zig SIMD | yes | 539 | 6.227 | 6.400 | 7.000 | 7.000 |
+| AssemblyScript | no | 122 | 135.626 | 137.300 | 131.000 | 129.000 |
+| AssemblyScript SIMD | yes | 175 | 7.705 | 7.800 | 8.000 | 8.000 |
 
 ## Byte count at 524,309 bytes, rotating starts
 
@@ -492,27 +580,27 @@ Median milliseconds for 512 calls. Lower is faster.
 
 | Implementation | Vector | Driver bytes | Node | Chromium | Firefox | WebKit |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Kern | no | 435 | 20.768 | 20.300 | 23.000 | 17.000 |
-| Kern SIMD | yes | 712 | 2.910 | 2.800 | 3.000 | 3.000 |
-| C | yes | 332 | 38.706 | 29.500 | 31.000 | 29.000 |
-| C SIMD | yes | 493 | 6.197 | 6.000 | 6.000 | 6.000 |
-| C wide | yes | 782 | 3.422 | 3.300 | 4.000 | 3.000 |
-| C aligned | yes | 906 | 3.299 | 3.200 | 3.000 | 3.000 |
-| C++ | yes | 332 | 38.631 | 29.400 | 32.000 | 29.000 |
-| C++ SIMD | yes | 493 | 6.062 | 5.900 | 6.000 | 6.000 |
-| C++ wide | yes | 782 | 3.373 | 3.300 | 4.000 | 3.000 |
-| C++ aligned | yes | 906 | 3.274 | 3.100 | 3.000 | 3.000 |
-| Rust | yes | 344 | 38.929 | 29.400 | 31.000 | 29.000 |
-| Zig | yes | 346 | 59.979 | 49.400 | 30.000 | 29.000 |
-| Zig SIMD | yes | 539 | 6.230 | 6.200 | 6.000 | 6.000 |
-| AssemblyScript | no | 122 | 135.755 | 130.000 | 128.000 | 124.000 |
-| AssemblyScript SIMD | yes | 175 | 7.662 | 7.300 | 7.000 | 7.000 |
+| Kern | no | 435 | 21.525 | 21.200 | 24.000 | 17.000 |
+| Kern SIMD | yes | 720 | 2.869 | 2.900 | 3.000 | 3.000 |
+| C | yes | 332 | 38.881 | 30.400 | 33.000 | 30.000 |
+| C SIMD | yes | 493 | 6.207 | 6.200 | 6.000 | 6.000 |
+| C wide | yes | 782 | 3.385 | 3.400 | 4.000 | 4.000 |
+| C aligned | yes | 906 | 3.296 | 3.300 | 3.000 | 3.000 |
+| C++ | yes | 332 | 38.544 | 30.400 | 32.000 | 30.000 |
+| C++ SIMD | yes | 493 | 6.181 | 6.000 | 6.000 | 6.000 |
+| C++ wide | yes | 782 | 3.428 | 3.300 | 4.000 | 3.000 |
+| C++ aligned | yes | 906 | 3.270 | 3.300 | 3.000 | 3.000 |
+| Rust | yes | 344 | 38.847 | 30.600 | 32.000 | 31.000 |
+| Zig | yes | 346 | 60.314 | 51.200 | 31.000 | 30.000 |
+| Zig SIMD | yes | 539 | 6.301 | 6.200 | 7.000 | 7.000 |
+| AssemblyScript | no | 122 | 137.473 | 136.300 | 133.000 | 128.000 |
+| AssemblyScript SIMD | yes | 175 | 7.633 | 7.600 | 8.000 | 7.000 |
 
 ## Same-run comparison with the previous compiler
 
 Each row pools three runs of 15 paired rounds. Times are block medians in milliseconds. The percentage compares medians. The last three columns count individual rounds for the new compiler.
 
-| Engine | Task | 0f89b78 | Current | Change | Faster | Equal | Slower |
+| Engine | Task | 0f89b78 | 9a71f46 | Change | Faster | Equal | Slower |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Node | Clamp | 12.960 | 12.390 | -4.4% | 43 | 0 | 2 |
 | Node | Remainder | 13.561 | 13.570 | +0.1% | 24 | 0 | 21 |
@@ -587,6 +675,10 @@ python3 bench/web/allocation.py
 python3 bench/web/allocation_probe.py
 python3 bench/web/test_counter.py
 python3 bench/web/paired.py --engines node chromium firefox webkit
+python3 bench/web/count_pair.py
+python3 bench/web/count_pair.py --output build/web-bench/count-pair2.json
+python3 bench/web/count_pair.py --output build/web-bench/count-pair3.json
+python3 bench/web/count_control.py
 python3 bench/web/codegen.py
 python3 bench/web/transport.py
 python3 bench/web/files.py --engines node chromium firefox webkit

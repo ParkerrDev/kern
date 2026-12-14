@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import patch
 
 from counter_memory import MAGIC, imported, verify_pair
-from report import allocation_tables, check_layout, read
+from report import PREVIOUS, allocation_tables, check_layout, count_pairs, read
 
 # Minimal count-like module with the same section order as the actual drivers.
 # Two functions return their i32 argument. Memory has index zero.
@@ -53,6 +53,24 @@ class CounterTests(unittest.TestCase):
                 trial["samples"]["1048576"]["Kern SIMD 1"].pop()
             with patch("report.read", return_value=case), self.assertRaises(ValueError):
                 allocation_tables(counts)
+
+    def test_invalid_paired_comparison(self):
+        inputs = (read("count.json"), read("count-offsets.json"),
+                  read(f"history/{PREVIOUS}/count.json"), False)
+        records = [read(f"count-pair{suffix}.json") for suffix in ("", "2", "3")]
+        for action in ("occupancy", "checks", "identity", "time"):
+            cases = deepcopy(records)
+            trial = cases[1]["engines"]["node"]["8-rotating"]
+            if action == "occupancy":
+                trial["allocation"]["occupied"] = 0
+            if action == "checks":
+                trial["checks"] -= 1
+            if action == "identity":
+                cases[1]["drivers"]["Kern"] = cases[1]["drivers"][PREVIOUS]
+            if action == "time":
+                trial["samples"]["64"]["Kern"][0] = float("nan")
+            with patch("report.read", side_effect=cases), self.assertRaises(ValueError):
+                count_pairs(*inputs)
 
 
 if __name__ == "__main__":

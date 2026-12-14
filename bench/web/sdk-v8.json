@@ -79,10 +79,10 @@
     },
     "current": {
       "count-vector.wasm": {
-        "sha256": "195fafd12529e9b14240dcb9b202f655049a2bd2552bcc2f1a1787cd3dbc2f55",
+        "sha256": "3334ffc971871483b168f27681114f85b4aab4cf25c5d9899a0887b657b55864",
         "functions": 5,
-        "instruction_bytes": 4340,
-        "no_inlining": 3672
+        "instruction_bytes": 4360,
+        "no_inlining": 3692
       },
       "count.wasm": {
         "sha256": "28ea9d76837905558f119a60b885ed35b16b726d1f7d9a205e72ea5eb7d03b86",
@@ -91,10 +91,10 @@
         "no_inlining": 2424
       },
       "linecount-chunks-vector.wasm": {
-        "sha256": "7ecd3541031ce863e843d415a45f5d714df4f2d53d1a07e4c2af1c8091c4f8db",
+        "sha256": "e3606967bef31ca5ae706d28168639d28bf3e18962109ba2a3a95634bd8f2ed2",
         "functions": 6,
-        "instruction_bytes": 4748,
-        "no_inlining": 3764
+        "instruction_bytes": 4768,
+        "no_inlining": 3784
       },
       "linecount-chunks.wasm": {
         "sha256": "71916e7702282bbfc523adb5d4e07eff28f123e7197fd76ec22136b18cc5040d",

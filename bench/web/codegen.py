@@ -10,16 +10,20 @@ import subprocess
 import sys
 
 from build import OUT, SRC, run
+from count_pair import PREVIOUS
+from counter_memory import prepare as input_driver
 from paired import BEFORE, STUDY, TASKS, prepare
 
 DUMP = OUT / "codegen"
-SCRIPT = 'new WebAssembly.Instance(new WebAssembly.Module(require("node:fs").readFileSync(process.argv[1])))'
+MODULE = 'new WebAssembly.Module(require("node:fs").readFileSync(process.argv[1]))'
+SCRIPT = f'new WebAssembly.Instance({MODULE})'
+INPUT = 'new WebAssembly.Instance(' + MODULE + ',{bench:{input:new WebAssembly.Memory({initial:18})}})'
 
 
-def native(path, output):
+def native(path, output, script=SCRIPT):
     # Include offsets and machine bytes locally. Absolute JIT addresses change with each process.
     text = run("node", "--no-liftoff", "--no-wasm-lazy-compilation",
-               "--print-wasm-code-function-index=0", "--print-wasm-code", "-e", SCRIPT, path)
+               "--print-wasm-code-function-index=0", "--print-wasm-code", "-e", script, path)
     section = re.search(r"index: 0\nkind: wasm function\ncompiler: TurboFan\n.*?\n"
                         r"Instructions \(size = (\d+)\)\n(.+?)\n\n", text, re.S)
     if not section:
@@ -35,7 +39,7 @@ def native(path, output):
     return dict(instruction_bytes=int(section[1]), mnemonics=dict(sorted(ops.items())))
 
 
-def inspect(task, label, path, expected):
+def inspect(task, label, path, expected, script=SCRIPT):
     raw = path.read_bytes()
     digest = hashlib.sha256(raw).hexdigest()
     if digest != expected["sha256"] or len(raw) != expected["bytes"]:
@@ -43,7 +47,7 @@ def inspect(task, label, path, expected):
     base = DUMP / f"{task}-{label}"
     base.with_suffix(".wat").write_text(run("wasm2wat", path) + "\n")
     base.with_suffix(".dis").write_text(run("wasm-objdump", "-d", path) + "\n")
-    return dict(bytes=len(raw), sha256=digest, **native(path, base.with_suffix(".asm")))
+    return dict(bytes=len(raw), sha256=digest, **native(path, base.with_suffix(".asm"), script))
 
 
 def inspect_all():
@@ -60,6 +64,12 @@ def inspect_all():
     for label, row in counts.items():
         path = OUT / "count" / f"{label}.driver.wasm"
         data["count"][label] = inspect("count", label, path, row)
+    data["common"] = {}
+    input_driver(OUT / "count" / f"{PREVIOUS}.driver.wasm")
+    drivers = json.loads((SRC / "count-pair.json").read_text())["drivers"]
+    for label, name in ((PREVIOUS, PREVIOUS), ("Kern", "Kern SIMD")):
+        path = OUT / "count" / f"{name}.driver.input.wasm"
+        data["common"][label] = inspect("common", label, path, drivers[label], INPUT)
     report = dict(node=run("node", "--version"), v8=run("node", "-p", "process.versions.v8"),
                   machine=platform.machine(), tasks=data)
     (DUMP / "v8.json").write_text(json.dumps(report, indent=2) + "\n")

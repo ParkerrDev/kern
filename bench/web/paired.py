@@ -7,6 +7,7 @@ from pathlib import Path
 
 from bench import measure
 from build import OUT, SRC, isolate, run
+from count_pair import previous_driver
 
 HISTORY = SRC / "history/0f89b78"
 STUDY = OUT / "paired"
@@ -32,8 +33,9 @@ def prepare():
         peer = isolate(path, "main", arity, STUDY / f"{name}.driver.wasm")
         tasks[name] = {BEFORE: peer, "Kern": fresh[name]["Kern"]}
     count = json.loads((HISTORY / "count.json").read_text())["modules"]["Kern SIMD"]
-    drivers = {BEFORE: previous("count", count["sha256"]),
-               "Kern": OUT / "count/Kern SIMD.driver.wasm"}
+    # Preserve the original comparison. The next counter revision has
+    # its own matched trials in count_pair.py with common input memory.
+    drivers = {BEFORE: previous("count", count["sha256"]), "Kern": previous_driver()}
     peers, modules = {}, {}
     for name, path in drivers.items():
         raw = path.read_bytes()

@@ -25,15 +25,15 @@ def bounds(base="a", start="i", length="n", *, separate=False):
 
 
 def wide_count():
-    # A matching lane contributes -1. Combine at most 248 vectors modulo
-    # 256 before negating and widening, so the count always fits one byte.
+    # Subtract an all-ones comparison mask to count a match. Each pair
+    # handles four vectors per iteration, at most 63 * 4 hits per lane.
     group = []
     for offset in range(0, 128, 32):
         acc = f"$part{offset // 32}"
         group.append(f"""
             local.get {acc}
-            local.get $ap v128.load offset={offset} align=1 local.get $needle i8x16.eq i8x16.add
-            local.get $ap v128.load offset={offset+16} align=1 local.get $needle i8x16.eq i8x16.add
+            local.get $ap v128.load offset={offset} align=1 local.get $needle i8x16.eq i8x16.sub
+            local.get $ap v128.load offset={offset+16} align=1 local.get $needle i8x16.eq i8x16.sub
             local.set {acc}""")
     return """
     ;; Test before entering a Wasm loop. Small slices skip the bulk path
@@ -52,22 +52,26 @@ def wide_count():
     end
     loop
       v128.const i64x2 0 0 local.tee $part0 local.tee $part1 local.tee $part2 local.set $part3
-      i32.const 3968 local.get $left i32.const -128 i32.and
-      local.get $left i32.const 3968 i32.ge_u select local.set $mask
+      i32.const 8064 local.get $left i32.const -128 i32.and
+      local.get $left i32.const 8064 i32.ge_u select local.set $mask
       local.get $ap local.get $mask i32.add local.set $stop
       loop
     """ + "".join(group) + """
         local.get $ap i32.const 128 i32.add local.tee $ap local.get $stop i32.lt_u br_if 0
       end
-      local.get $part0 local.get $part1 i8x16.add
-      local.get $part2 local.get $part3 i8x16.add
-      i8x16.add i8x16.neg i16x8.extadd_pairwise_i8x16_u i32x4.extadd_pairwise_i16x8_u
-      local.tee $part0 i32x4.extract_lane 0 local.get $part0 i32x4.extract_lane 1 i32.add
-      local.get $part0 i32x4.extract_lane 2 local.get $part0 i32x4.extract_lane 3 i32.add
-      i32.add local.get $hits i32.add local.set $hits
+      ;; Each i16 lane is at most 4 * 252, so signed widening is exact.
+      local.get $part0 local.get $part1 i8x16.add i16x8.extadd_pairwise_i8x16_u
+      local.get $part2 local.get $part3 i8x16.add i16x8.extadd_pairwise_i8x16_u
+      i16x8.add i32x4.extadd_pairwise_i16x8_s
+      local.get $total i32x4.add local.set $total
       local.get $left local.get $mask i32.sub local.tee $left
       i32.const 256 i32.ge_u br_if 0
-    end end"""
+    end
+    ;; Extract once per slice. Each partial sum fits under the input cap.
+    local.get $total i32x4.extract_lane 0 local.get $total i32x4.extract_lane 1 i32.add
+    local.get $total i32x4.extract_lane 2 local.get $total i32x4.extract_lane 3 i32.add
+    i32.add local.get $hits i32.add local.set $hits
+    end"""
 
 
 def count_blocks(vector):
@@ -91,6 +95,21 @@ def count_blocks(vector):
     for lanes in ((4, 1) if vector else (2, 1)):
         step = width * lanes
         subtotal = "\n".join(part.format(width*i) + (" i32.add" if i else "") for i in range(lanes))
+        if vector and lanes == 4:
+            # If the last group consumed the entire tail, return before
+            # advancing the pointer or entering the single-vector loop.
+            text += f"""
+            local.get $left i32.const {step} i32.ge_u if
+              loop
+                local.get $hits {subtotal} i32.add local.set $hits
+                local.get $left i32.const {step} i32.sub local.tee $left i32.eqz if
+                  local.get $hits i64.extend_i32_u return
+                end
+                local.get $ap i32.const {step} i32.add local.set $ap
+                local.get $left i32.const {step} i32.ge_u br_if 0
+              end
+            end"""
+            continue
         text += f"""
           local.get $left i32.const {step} i32.ge_u if
             loop
@@ -102,9 +121,6 @@ def count_blocks(vector):
               i32.const {step} i32.ge_u br_if 0
             end
           end"""
-        if vector and lanes == 4:
-            text += """
-            local.get $left i32.eqz if local.get $hits i64.extend_i32_u return end"""
     if vector:
         # A final overlapping group is valid only when the original
         # slice has a full vector. Keep only the still-unseen high lanes.
@@ -148,7 +164,7 @@ def scan(which, vector):
     return f"""
     (local $ap i32) (local $left i32) (local $mask i32) (local $hits i32)
     {'(local $key i64) (local $x i64)' if count and not vector else ''}
-    {'(local $part0 v128) (local $part1 v128) (local $part2 v128) (local $part3 v128) (local $stop i32)'
+    {'(local $part0 v128) (local $part1 v128) (local $part2 v128) (local $part3 v128) (local $total v128) (local $stop i32)'
      if count and vector else ''}
     {'(local $needle v128)' if vector else ''}
     {bounds(separate=count and vector)}
