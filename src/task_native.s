@@ -659,23 +659,60 @@ t_adapter:
     dual TNET,0x49,0x89,0xe4,0x48,0x83,0xe4,0xf0,0x41,0xff,0xd5,0x4c,0x89,0xe4
     jmp .Ladapter_check
 
-# Each operation adds one local subroutine, even when its first use is
-# in a skipped branch. Both paths join the usual negative-result check.
-.macro byte_helper name,op=,finish=.Ladapter_check,dispatch=0
-.Ladapter_\name:
-    mov rax,[t_\name]
-    test rax,rax
-    jnz 3f
+# First use of a local helper. RDI points to its cached code address.
+# RSI and ECX describe the x86 bytes. EDX selects the Arm template.
+# Jump over the body so later calls work even if this call is skipped.
+.Lemit_local:
+    push rbx
+    mov rbx,rdi
+    push rsi
+    push rcx
+.ifdef ENABLE_ARM
+    push rdx
+.endif
     dual JMP,0xe9
     call t_hole
+.ifdef ENABLE_ARM
+    pop rdx
+.endif
+    pop rcx
+    pop rsi
     push rax
     mov rax,[code_end]
-    mov [t_\name],rax
-    .ifnb \op
+    mov [rbx],rax
+.ifdef ENABLE_ARM
     cmp qword ptr [arm_target],0
-    jne 1f
-    .endif
+    je 1f
+    mov esi,edx
+    call arm_emit
+    jmp 2f
+.endif
+1:  call append_code
+.ifdef .Lcompact_io
+    cmp rbx,offset t_signed_output
+    jne 2f
+    # Both number and byte reserve 24 bytes. Tail-jump to the same
+    # checked flush and stack restore used by the standalone table.
+    emit 0xe9
+    mov rax,[t_io]
+    add rax,tx_compact_emit-tx_io_compact
+    call t_relative
+.endif
+2:  pop rdi
+    call patch
+    mov rax,[rbx]
+    pop rbx
+    ret
+
+.macro byte_helper name,op=,finish=.Ladapter_check,dispatch=0
+.Ladapter_\name:
+    mov edi,offset t_\name
+    mov rax,[rdi]
+    test rax,rax
+    jnz 3f
     .if \dispatch
+    cmp qword ptr [arm_target],0
+    jne 4f
     # All declarations precede procedures. Reserve one hidden byte
     # beyond every global, once. Full-capacity tasks need no padding.
     cmp qword ptr [t_dispatch],0
@@ -689,22 +726,12 @@ t_adapter:
     .endif
     mov esi,offset tx_\name
     mov ecx,tx_\name\()_end-tx_\name
-    call append_code
-    .ifc \name,signed_output
-    # Both number and byte reserve 24 bytes. Tail-jump to the same
-    # checked flush and stack restore used by the standalone table.
-    emit 0xe9
-    mov rax,[t_io]
-    add rax,tx_compact_emit-tx_io_compact
-    call t_relative
-    .endif
+.ifdef ENABLE_ARM
     .ifnb \op
-    jmp 2f
-1:  arm \op
+    mov edx,arm_\op
     .endif
-2:  pop rdi
-    call patch
-    mov rax,[t_\name]
+.endif
+    call .Lemit_local
 3:
     .ifc \name,copybytes
     # Normal tasks without workers can use the reserved pool word as

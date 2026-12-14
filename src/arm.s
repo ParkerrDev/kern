@@ -20,17 +20,28 @@ arm_pack:
     mov esi,arm_\name
     call arm_emit
 .endm
+# Keep the Arm selector immediately before the x86 bytes. Only the cross
+# compiler needs it. Both targets still copy through append_code.
 .macro dual name, bytes:vararg
 .ifdef ENABLE_ARM
-    cmp qword ptr [arm_target],0
-    je .Lhost\@
-    arm \name
-    jmp .Lboth\@
-.Lhost\@:
-.endif
+    .pushsection .rodata
+    .long arm_\name
+.Lhost\@: .byte \bytes
+    .set .Lsize\@,.-.Lhost\@
+    .popsection
+    mov esi,offset .Lhost\@
+    mov ecx,.Lsize\@
+    call .Ldual_emit
+.else
     emit \bytes
-.Lboth\@:
+.endif
 .endm
+.ifdef ENABLE_ARM
+.Ldual_emit:
+    cmp qword ptr [arm_target],0
+    je append_code
+    mov esi,[rsi-4]
+.endif
 arm_emit:
     mov ecx,[arm_pack+4+rsi*4]
     mov esi,[arm_pack+rsi*4]
