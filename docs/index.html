@@ -721,6 +721,21 @@
           <p><span class="inline-project"><img class="lang-logo" src="logos/lean.png" alt="">Lean</span> checks arithmetic rules and array bounds, then reads the emitted clamp instructions to prove their result under a restricted decoder. <span class="inline-project"><img class="lang-logo" src="logos/bend.png" alt="">Bend</span> checks a model of array ownership. The full compiler and operating system are still trusted.</p>
           <a class="textlink" href="https://github.com/ParkerrDev/kern/blob/master/docs/verification.md">Proofs and assumptions<svg class="i"><use href="#external"/></svg></a>
         </details>
+        <details id="word-laws">
+          <summary>Can a bit mask leave a number unchanged?</summary>
+          <p>XOR flips each bit selected by a mask. Choose which bits to flip. Kern checks whether the result can ever equal the input.</p>
+          <div class="rules" role="group" aria-label="Bits to flip">
+            <button data-mask="0" aria-pressed="false">None</button>
+            <button data-mask="1" aria-pressed="true">Bit 0</button>
+            <button data-mask="5" aria-pressed="false">Bits 0 and 2</button>
+            <button data-mask="-9223372036854775808" aria-pressed="false">Sign bit</button>
+          </div>
+          <pre><code>fn main(x,p)=bxor(x,p)
+never fixed(x)=
+  main(x,<strong id="word-mask">1</strong>)==x</code></pre>
+          <p role="status" id="word-result">42 becomes 43. The result changes for every signed 64-bit input.</p>
+          <p class="caption">Four recorded compiler checks. <a href="https://github.com/ParkerrDev/kern/blob/master/docs/word-checks.md">Proofs and timings</a> · <a href="https://github.com/ParkerrDev/kern/blob/master/examples/toggle.kn">Source</a></p>
+        </details>
         <details>
           <summary>How does Kern protect memory?</summary>
           <p>In pure functions, the compiler checks array indices and rejects a second use after a move. Tasks use separate borrowing rules and runtime checks. The compiler and runtime still need independent review.</p>

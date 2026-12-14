@@ -391,7 +391,14 @@ help:
     cmp qword ptr [mode],2
     je .Ldump
     cmp qword ptr [order_enabled],0
+    jne .Lfinite_proofs
+    # Only try automatic projection when we have the full transcript.
+    # An explicit --no-solver keeps its existing transcript-free path.
+    cmp byte ptr [word_used],0
     je .Lordinary_proofs
+    cmp qword ptr [omit_transcript],0
+    jne .Lordinary_proofs
+.Lfinite_proofs:
     call order_check
     test eax,eax
     jnz .Ltask_checked

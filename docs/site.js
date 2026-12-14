@@ -1,6 +1,19 @@
 "use strict";
 
 const $ = id => document.getElementById(id);
+const masks = document.querySelectorAll("[data-mask]");
+function showMask(mask) {
+  const check = kernData.wordChecks.find(row => row.mask === mask);
+  for (const button of masks) button.setAttribute("aria-pressed", button.dataset.mask === mask);
+  $("word-mask").textContent = mask;
+  $("word-result").textContent = check.code
+    ? `${check.code} at x = 0. Flipping no bits leaves 0 unchanged.`
+    : `42 becomes ${check.value}. The result changes for every signed 64-bit input.`;
+}
+for (const button of masks) button.addEventListener("click", () => showMask(button.dataset.mask));
+if (location.hash === "#word-laws") $("word-laws").open = true;
+showMask("1");
+
 const caps = document.querySelectorAll("[data-cap]");
 const rules = document.querySelectorAll("[data-rule]");
 let cap = 100;

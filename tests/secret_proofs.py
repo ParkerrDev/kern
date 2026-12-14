@@ -12,7 +12,7 @@ import tempfile
 from listing_proofs import ROOT, CONTRACT, digest, need, run
 
 PINS = {
-    "src/bitwise.s": "2598a9b0b1dbc590ddce6b954a5b5f18b9e4ac6cd1e0792e6ae8b66e8359f83a",
+    "src/bitwise.s": "573bf982495ca5ae71d23ca56d5c615bf918e9be70f64dcc7732b9ce241ab6f1",
     "src/geometry.s": "f748803f04a924990d974d4adc27ff10243211aeea40b3cd5912a4543cffe039",
     "src/icons.s": "0aad8a1a5af2a1caa5ab1c8208605325572cbaa932fea672a18818669fd2255a",
     "src/mesh.s": "dd290d98ab12c1d73f2eadd846d2aa10bff5eb57f147da35518ab3422fe55c2a",
@@ -31,13 +31,13 @@ PINS = {
     "src/layout.s": "c74eeb9b1331834f7d8ff5140835d829511eeca8599f0ea70399abd2e00b4945",
     "src/layout_native.s": "9787484a1c432526f2b18aa61aa5f1d5b2dece72749ce4569ef34fa2455ae8ed",
     "src/sequences.s": "ca186238a95b4531f2fb535ac0f8797b95a7d58296c92d6764786b9ee7715d1d",
-    "src/order.s": "bf4111708169ead86707dd375f469ac61bec57553e09ed639fc6b45cb8d4f5f8",
+    "src/order.s": "c633a46fca22356ddaf2609dcb9da4a00401dd0aa611eae15737c34f84ecda51",
     "src/kern.s": "2b470c0cd66c5db30e47d747efde1e3db8d92364566c97aa9a1903a27c0b8cad",
     "src/symbols.s": "a0dd681826807f0b4c2d72478f98cabe9afc8ea96a4164e74b618eceb73f1599",
     "src/function.s": "fbfabcb42186b231569b37a84e7f765f485773c584b335a1e759a40b0f0bd584",
     "src/naturals.s": "e3a44f08f6facc6194fa71a547bb14ae596fcbd6f78140cbe346f8ff964bf115",
     "src/induction.s": "3feb466e01bd434a49109b2c2527c35b83dd6bee85dd442fc38c440afcc843e8",
-    "src/driver.s": "67d571d40c8772f18319d7844f18174a5060c01fd12ff9c39d6ba5d8da16d68c",
+    "src/driver.s": "860947fd15da0b2020b665839eb492a73c5dfa83eee3a784b8651aa3c48f6999",
     "native/task/pool-x86_64.s": "7605ac4f619c731c614e387120a60d079ffbe159bbbf1f3d52ddd43a4c324a31",
     "native/task/pool-aarch64.s": "9c20f405c32d53e3227abb40e896ea85dd86da28a673430a2151ff5ada4173f3",
     "src/task_workers.s": "a16f37c5c83df9143c348d464cdfb04c775d3697117d05b79b01a73f072c218e",

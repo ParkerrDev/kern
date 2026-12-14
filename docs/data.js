@@ -812,6 +812,28 @@ const kernData = {
       "alternative": null
     }
   ],
+  "wordChecks": [
+    {
+      "mask": "0",
+      "value": "42",
+      "code": "E35"
+    },
+    {
+      "mask": "1",
+      "value": "43",
+      "code": null
+    },
+    {
+      "mask": "5",
+      "value": "47",
+      "code": null
+    },
+    {
+      "mask": "-9223372036854775808",
+      "value": "-9223372036854775766",
+      "code": null
+    }
+  ],
   "metrics": {
     "Kern": {
       "program": 12.666666666666666,

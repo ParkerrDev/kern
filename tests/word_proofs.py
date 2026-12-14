@@ -90,6 +90,10 @@ class WordProof(unittest.TestCase):
                       result.stdout)
         self.assertIn(b"'Kern.WordProof.repair' depends on axioms: [propext, Quot.sound]", result.stdout)
         env = dict(os.environ, LEAN_PATH=str(self.work))
+        evidence = invoke(ROOT, *lean, "proofs/WordWitness.lean", env=env)
+        for name in ("feasible", "separate", "pick_bits"):
+            expected = f"'Kern.WordProof.{name}' depends on axioms: [propext, Classical.choice, Quot.sound]"
+            self.assertIn(expected.encode(), evidence.stdout)
         cmd = (*lean, ROOT / "proofs/WordCode.lean")
         check = invoke(self.work, *cmd, env=env)
         self.assertIn(b"'Kern.WordCode.images' depends on axioms: [propext]", check.stdout)
