@@ -67,13 +67,13 @@ def plan(revision=images.CURRENT, *, fresh=False):
     recipes,_,checks = requests()
     probes = [[v.operation,digest(v.packet),digest(out)] for k,(v,out) in checks.items()
               if k.startswith("extra/")]
-    inputs = images.inputs(revision)
+    inputs = images.inputs(revision, fresh=fresh)
     if not fresh:
         path = "bench/rust/Cargo.toml"
         require(path in inputs, "missing Rust manifest")
         inputs[path] = digest(recorded_input(path))
     # The same collector was used from decimal through edges.
-    archived = {"compare.py": "lex"} if revision == images.CURRENT else {
+    archived = {"compare.py": "lex", "images.py": "edges"} if revision == images.CURRENT else {
         "compare.py": revision, "images.py": revision}
     return dict(**MARKERS, blocks=BLOCKS, warmups=WARMUPS, seed=SEED, recipes=recipes,
                 programs=list(images.SOURCES),modes=list(images.MODES),cases=list(CORE),

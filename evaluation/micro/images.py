@@ -18,6 +18,8 @@ C = ["-std=c17", "-O3", "-Wall", "-Wextra", "-Werror"]
 CARGO = ["build", "--release", "--locked", "--offline", "--bin", "micro"]
 MODES = ("process", "prepared")
 CONFIG = ("Cargo.toml", "Cargo.lock", "clippy.toml")
+# Cargo validates explicitly declared example paths even for a single bin.
+RUST_FILES = CONFIG + ("examples/normalize.rs",)
 
 
 def insert(text, marker, replacement):
@@ -67,9 +69,10 @@ def sources(revision=CURRENT):
                       "Previous":ROOT/"history"/PREVIOUS[revision]/"kernels.kn"}
 
 
-def inputs(revision=CURRENT):
+def inputs(revision=CURRENT, *, fresh=True):
     roster = sources(revision)
-    files = set(roster.values()) | {RUST/f for f in CONFIG}
+    rust = RUST_FILES if fresh else CONFIG
+    files = set(roster.values()) | {RUST/f for f in rust}
     pairs = {p:p for p in sorted(files)}
     # The trial hashed its candidate before the source moved to history.
     pairs[roster["Kern"]] = ROOT/"kernels.kn"
@@ -93,8 +96,9 @@ def build(work, mode, label, *, revision=CURRENT, compiler=PROJECT/"kern-cross")
     output = folder/"program"
     code.write_text(source_text(src, mode))
     if label == "Rust":
-        for name in CONFIG:
-            shutil.copyfile(RUST/name,folder/name)
+        for name in RUST_FILES:
+            (folder/name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(RUST/name, folder/name)
         (folder/"src/bin").mkdir(parents=True)
         shutil.copyfile(code,folder/"src/bin/micro.rs")
         subprocess.run(["cargo",*CARGO],cwd=folder,check=True,timeout=120,capture_output=True)
