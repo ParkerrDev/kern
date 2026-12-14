@@ -1,4 +1,4 @@
-"""Replay the frame search and disposal proofs, checking their assumptions."""
+"""Replay the frame search, disposal and blending proofs, checking their assumptions."""
 
 import shutil
 import subprocess
@@ -11,14 +11,8 @@ from loop_registers import ROOT
 STANDARD = "propext, Classical.choice, Quot.sound"
 
 
-def reject_variants(work):
-    code = (ROOT / "proofs/Apng.lean").read_text()
-    changes = (
-        ("some (f.paint p.current)", "some clear"),
-        ("⟨display f p.current, none⟩", "⟨display f p.current, p.saved⟩"),
-        ("if f.covers then p.saved.getD p.current", "if f.covers then p.current"),
-        ("i < min (x + w)", "i ≤ min (x + w)"),
-    )
+def reject_variants(work, model, changes):
+    code = (ROOT / f"proofs/{model}.lean").read_text()
     for old, new in changes:
         if code.count(old) != 1:
             raise AssertionError(f"missing mutation site {old}")
@@ -37,7 +31,17 @@ def reject_variants(work):
             and "omega could not prove" not in result.stdout
         ):
             raise AssertionError((old, result.stdout, result.stderr))
-    print(len(changes), "faulty disposal models rejected")
+    print(len(changes), f"faulty {model} models rejected")
+
+
+def reject_disposal(work):
+    changes = (
+        ("some (f.paint p.current)", "some clear"),
+        ("⟨display f p.current, none⟩", "⟨display f p.current, p.saved⟩"),
+        ("if f.covers then p.saved.getD p.current", "if f.covers then p.current"),
+        ("i < min (x + w)", "i ≤ min (x + w)"),
+    )
+    reject_variants(work, "Apng", changes)
 
 
 if __name__ == "__main__":
@@ -59,4 +63,14 @@ if __name__ == "__main__":
                 "propext": "step sequence selected",
             },
         )
-        reject_variants(work)
+        replay_model(
+            work,
+            "Webp",
+            {
+                STANDARD: "alpha equivalent blendSafe",
+                "propext, Quot.sound": "round255 productBounds quantization",
+                "": "weighted",
+            },
+        )
+        reject_disposal(work)
+        reject_variants(work, "Webp", [("v + 127) / 255", "v + 126) / 255")])

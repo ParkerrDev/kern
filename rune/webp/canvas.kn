@@ -1,0 +1,72 @@
+  proc field24(pos) {
+    return data[pos] + 256 * data[pos + 1] + 65536 * data[pos + 2];
+  }
+
+  proc clear_webp(x, y, w, h) {
+    var row = y;
+    while row < y + h {
+      var p = 4 * (row * screen_w + x);
+      let end = p + 4 * w;
+      while p < end {
+        store32(canvas, p, 0);
+        p = p + 4;
+      }
+      row = row + 1;
+    }
+    return 0;
+  }
+
+  # Match the two integer rounding steps in Rune's image-webp 0.2.4.
+  proc blend_webp(src, dst) {
+    let a = pixels[src + 3];
+    if a == 0 { return 0; }
+    let b = (canvas[dst + 3] * (255 - a) + 127) / 255;
+    let scale = 16777216 / (a + b);
+    var c = 0;
+    while c < 3 {
+      let v = pixels[src + c] * a + canvas[dst + c] * b;
+      canvas[dst + c] = shr(v * scale, 24);
+      c = c + 1;
+    }
+    canvas[dst + 3] = a + b;
+    return 0;
+  }
+
+  proc compose_webp(p, x, y, w, h) {
+    let blend = bit(data[p + 15], 2);
+    if prior_frame != 0 && bit(data[prior_frame + 15], 1) != 0 {
+      # The pinned decoder clears the entire canvas before a full-size blend.
+      if w == screen_w && h == screen_h {
+        if blend == 0 { clear_webp(0, 0, w, h); }
+      } else {
+        clear_webp(2 * field24(prior_frame), 2 * field24(prior_frame + 3),
+                   field24(prior_frame + 6) + 1, field24(prior_frame + 9) + 1);
+      }
+    }
+    var row = 0;
+    while row < h {
+      let src = 4 * row * w;
+      let dst = 4 * ((row + y) * screen_w + x);
+      if blend == 0 {
+        var col = 0;
+        while col < 4 * w {
+          blend_webp(src + col, dst + col);
+          col = col + 4;
+        }
+      } else {
+        copybytes(canvas, dst, pixels, src, 4 * w);
+      }
+      row = row + 1;
+    }
+    prior_frame = p;
+    return 0;
+  }
+
+  proc make_opaque() {
+    var pos = 3;
+    while pos < screen_w * screen_h * 4 {
+      canvas[pos] = 255;
+      pos = pos + 4;
+    }
+    return 0;
+  }

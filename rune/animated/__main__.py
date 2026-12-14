@@ -1,4 +1,4 @@
-"""Inspect a timing stream or extract one straight-alpha RGBA frame from GIF or APNG."""
+"""Inspect a timing stream or extract one straight-alpha RGBA frame from GIF, APNG or lossless WebP."""
 
 import argparse
 import json
@@ -18,12 +18,13 @@ def main():
     mode.add_argument("--timing", type=Path, help="compiled timing program")
     mode.add_argument("--gif", type=Path, help="compiled GIF program")
     mode.add_argument("--apng", type=Path, help="compiled APNG program")
+    mode.add_argument("--webp", type=Path, help="compiled lossless WebP program")
     args = cli.parse_args()
-    decoder = args.gif or args.apng
+    decoder = args.gif or args.apng or args.webp
     if decoder and (not args.rgba or len(args.at) != 1):
         cli.error("frame decoding requires --rgba and exactly one time")
     if args.timing and args.rgba:
-        cli.error("--rgba requires --gif or --apng")
+        cli.error("--rgba requires --gif, --apng or --webp")
     try:
         with args.file.open("rb") as f:
             packet = protocol.pack(f.read(protocol.MAX_BYTES + 1), args.plays, args.at)

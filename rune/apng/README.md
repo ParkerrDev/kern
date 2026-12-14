@@ -26,7 +26,7 @@ The [overlap example](fixtures.py) starts with two red pixels. The next frame pa
 
 The default saves the displayed rectangle before the clear. A later restore copies only the intersection with that saved rectangle. The [PNG disposal rule](https://www.w3.org/TR/png-3/#fcTL-chunk) restores the value just before drawing the blue update. This second build saves 16 MiB of address space. The two builds agree on the other 16 checked frames.
 
-[Apng.lean](../../proofs/Apng.lean) proves that for any sequence of frames the rectangle update gives the same displayed pixel as a full snapshot in the model of Rune’s disposal behavior. It treats pixel blending as an arbitrary function and assumes correct coverage. It does not verify the parser, address arithmetic or generated code. Run `python3 -B tests/animation_proofs.py` from the project root to replay all 11 animation theorems and check four faulty disposal models.
+[Apng.lean](../../proofs/Apng.lean) proves that for any sequence of frames the rectangle update gives the same displayed pixel as a full snapshot in the model of Rune’s disposal behavior. It treats pixel blending as an arbitrary function and assumes correct coverage. It does not verify the parser, address arithmetic or generated code. Run `python3 -B tests/animation_proofs.py` from the project root to replay the animation theorems and check deliberately faulty disposal and blending models.
 
 ## Bounds and evidence
 

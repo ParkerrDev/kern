@@ -1,0 +1,8 @@
+  var bitpos;
+  var bitend;
+  # Each of 1,280 trees can store 2,328 symbols as little-endian pairs.
+  buf code_symbols[5959680];
+  words code_count[20480];
+  words code_base[20480];
+  words code_next[16];
+  buf code_width[2328];
