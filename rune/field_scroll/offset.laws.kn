@@ -1,0 +1,31 @@
+law shift(f,r,p,w,x,v,s,c) = {
+  let result = main(0,f,r,p,w,x,v,s,c);
+  if f<0 || f>1 || r<0 || r>1 || c<0 || c>1 || p< -4294967296 || p>4294967296 ||
+     min(min(x,v),s)<0 || x>w || max(max(w,v),s)>2147483647 || s%2!=0 {
+    result == -9223372036854775808
+  } else {
+    let pos = if r==1 { -result } else { result };
+    let prior = if r==1 { -p } else { p };
+    let caret = if r==1 { w-x } else { x };
+    let a = max(0,2*caret-s*c);
+    let b = max(0,2*w-s*c) + 2*s;
+    let hi = min(a,max(0,b-2*v));
+    let lo = min(hi,max(0,a+2*s-2*v));
+    if f==0 { pos==0 } else {
+      lo<=2*pos<=hi && (pos>=prior || 2*pos==hi) && (pos<=prior || 2*pos==lo)
+    }
+  }
+}
+law reveal(a,h,v,m) = {
+  let d = main(1,a,h,v,m,0,0,0,0);
+  if a< -2147483647 || a>2147483647 || min(h,min(v,m))<0 || max(h,max(v,m))>2147483647 {
+    d == -9223372036854775808
+  } else {
+    let spare = max(0,v-h);
+    let pad = min(2*m,spare);
+    let left = 2*a-pad;
+    let right = 2*a+2*h+pad-2*v;
+    min(left,right)<=d<=max(left,right) && (d<=0 || d==right) &&
+    (d>=0 || d==left)
+  }
+}

@@ -1,0 +1,25 @@
+# Signed offsets. The smallest i64 is reserved for invalid geometry.
+fn field_shift(focus, rtl, previous, full, cursor, visible, stroke, centered) =
+  if 0 <= focus <= 1 && 0 <= rtl <= 1 && 0 <= centered <= 1 &&
+     -4294967296 <= previous <= 4294967296 && 0 <= cursor <= full <= 2147483647 &&
+     0 <= visible <= 2147483647 && 0 <= stroke <= 2147483647 && stroke % 2 == 0 {
+    let sign = 1 - 2*rtl;
+    let at = if rtl == 1 { full - cursor } else { cursor };
+    let half = centered * (stroke / 2);
+    let left = max(0,at-half);
+    let last = max(0,full-half) + stroke;
+    let move = max(sign*previous,left+stroke-visible);
+    sign * focus * clamp(move,0,min(left,max(0,last-visible)))
+  } else { -9223372036854775808 }
+
+# Twice the viewport-relative reveal delta preserves odd half units.
+fn field_reveal(at,extent,viewport,margin) =
+  if -2147483647 <= at <= 2147483647 && 0 <= extent <= 2147483647 &&
+     0 <= viewport <= 2147483647 && 0 <= margin <= 2147483647 {
+    let pad = min(2*margin,max(0,viewport-extent));
+    let start = 2*at-pad;
+    let end = 2*(at+extent-viewport)+pad;
+    if start <= 0 && end >= 0 { 0 } else {
+      if start < 0 { start } else { max(0,end) }
+    }
+  } else { -9223372036854775808 }

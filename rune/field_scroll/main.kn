@@ -1,0 +1,4 @@
+fn main(mode,a,b,c,d,e,f,g,h) =
+  if mode == 0 { field_shift(a,b,c,d,e,f,g,h) } else {
+    if mode == 1 { field_reveal(a,b,c,d) } else { -9223372036854775808 }
+  }
