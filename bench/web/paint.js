@@ -38,12 +38,12 @@ async function measure({ programs, rounds }) {
         checks++
         if (result.status) rejects++
         bytes += result.output.length
-        if (['mark', 'transforms', 'blur', 'images'].includes(test.name)) {
+        if (['mark', 'transforms', 'blur', 'images', 'backdrop'].includes(test.name)) {
           measured.push(test)
           samples[test.name] = []
         }
       }
-      if (name === 'paint' && measured.length !== 4) throw new Error('Missing demo scenes')
+      if (name === 'paint' && measured.length !== 5) throw new Error('Missing demo scenes')
       for (let i = -3; i < rounds; i++) {
         for (const test of measured) {
           const start = performance.now()

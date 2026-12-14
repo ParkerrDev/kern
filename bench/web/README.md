@@ -15,11 +15,11 @@ The checked demo module fell from **582 to 517 bytes**. It computes a 960 × 400
 
 ## A full application in a worker
 
-[Rune Paint](../../rune/paint) runs as a checked Kern byte stream. [The runner](paint.py) compiles the renderer and a linear blur probe from source. Each runtime checks 376 scenes, 24 floating-point blur cases and 102 malformed inputs. Correct outputs must match both the byte count and SHA-256 of the existing fixtures. Malformed inputs must return status 64 without output or a trap. The largest texture test reads the last texel in a 2048 × 2048 atlas.
+[Rune Paint](../../rune/paint) runs as a checked Kern byte stream. [The runner](paint.py) compiles the renderer and a linear blur probe from source. Each runtime checks 411 scenes, 24 floating-point blur cases and 125 malformed inputs. Correct outputs must match both the byte count and SHA-256 of the existing fixtures. Malformed inputs must return status 64 without output or a trap. The largest texture test reads the last texel in a 2048 × 2048 atlas.
 
-[All samples](paint.json) include a fresh instance, memory growth, input copy and output copy. Browser runs also include posting to a worker and transferring the result back. Node calls the wrapper directly. [The timer](paint.js) excludes compilation, worker setup, hashing, decoding fixtures and displaying the image. After checking the corpus it rotates four scenes for three warmups and 15 recorded rounds, verifying each frame outside the timer. The one build time per module is diagnostic only.
+[All samples](paint.json) include a fresh instance, memory growth, input copy and output copy. Browser runs also include posting to a worker and transferring the result back. Node calls the wrapper directly. [The timer](paint.js) excludes compilation, worker setup, hashing, decoding fixtures and displaying the image. After checking the corpus it rotates five scenes for three warmups and 15 recorded rounds, verifying each frame outside the timer. The one build time per module is diagnostic only.
 
-The renderer reserves 114,303,944 bytes of address space for its buffers and tables before input and output. Resident memory was not measured. CPU pressure and throttling increased during the run. No peer implementation ran this application. The six-language frame comparison below measures a separate shader.
+The renderer reserves 195,536,016 bytes of address space for its buffers and tables before input and output. Resident memory was not measured. The monitor flagged CPU pressure and both CPU and GPU throttling during the run. A separate [pilot on CPU 27](paint-pilot.json) checked the same outputs without host monitoring. Both runs used low scheduling priority. The table reports the monitored run on CPU 8. No peer implementation ran this application. The six-language frame comparison below measures a separate shader.
 
 ## Build and startup protocol
 
@@ -137,14 +137,14 @@ Both tables include the full observed time range. The unusually long samples rem
 
 ## Rune Paint worker round trips in milliseconds
 
-The renderer uses 53,527 bytes (17,055 bytes gzipped). Both programs together passed 502 cases per engine. Node ran on the calling thread. Browsers used a worker.
+The renderer uses 64,412 bytes (19,893 bytes gzipped). Both programs together passed 560 cases per engine. Node ran on the calling thread. Browsers used a worker.
 
-| Runtime | Geometry | Transforms | Blur | Images |
-| --- | ---: | ---: | ---: | ---: |
-| Node v26.14.0 | 27.75 | 76.14 | 120.77 | 51.35 |
-| Chromium 159.0.8154.58 | 27.60 | 76.30 | 121.60 | 50.90 |
-| Firefox 162.0 | 26.00 | 73.00 | 118.00 | 54.00 |
-| WebKit 27.2 | 30.00 | 81.00 | 122.00 | 56.00 |
+| Runtime | Geometry | Transforms | Blur | Images | Backdrop |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Node v26.14.0 | 30.25 | 86.60 | 133.96 | 56.91 | 146.12 |
+| Chromium 159.0.8154.58 | 28.70 | 80.80 | 127.40 | 52.60 | 132.80 |
+| Firefox 162.0 | 31.00 | 91.00 | 144.00 | 63.00 | 209.00 |
+| WebKit 27.2 | 33.00 | 91.00 | 136.00 | 62.00 | 153.00 |
 
 <!-- end web results -->
 

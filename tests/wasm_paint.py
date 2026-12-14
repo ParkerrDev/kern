@@ -1,4 +1,5 @@
 """Check the bundled renderer offline, including local files and recovery."""
+from base64 import b64encode
 import os
 from pathlib import Path
 import shutil
@@ -16,16 +17,26 @@ def check(browser, width):
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto((ROOT / "build/kern-paint.html").as_uri())
     status = page.locator("output")
-    for key in ("paint", "transforms", "blur", "images"):
+    for key in ("paint", "transforms", "blur", "images", "backdrop"):
         if key != "paint":
             page.locator(f"[data-key={key}]").click()
         page.wait_for_selector("#save:enabled")
         assert "720 × 256" in status.inner_text()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-        assert page.locator("canvas").evaluate("""canvas => {
-          const px = canvas.getContext('2d').getImageData(0,0,720,256).data
-          return px.some((n,i) => i%4 === 1 && n > 100)
-        }""")
+        reference = b64encode((ROOT / f"docs/{key}.png").read_bytes()).decode()
+        assert page.locator("canvas").evaluate("""async (canvas, reference) => {
+          const image = new Image()
+          image.src = 'data:image/png;base64,' + reference
+          await image.decode()
+          const target = document.createElement('canvas')
+          target.width = image.naturalWidth
+          target.height = image.naturalHeight
+          if (target.width !== canvas.width || target.height !== canvas.height) return false
+          target.getContext('2d').drawImage(image, 0, 0)
+          const pixels = c => c.getContext('2d').getImageData(0, 0, c.width, c.height).data
+          const expected = pixels(target)
+          return pixels(canvas).every((value, i) => value === expected[i])
+        }""", reference), key
     upload = page.locator("input")
     upload.set_input_files(dict(name="broken.krs", mimeType="application/octet-stream", buffer=b"bad"))
     page.wait_for_selector("#save:disabled")

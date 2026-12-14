@@ -41,15 +41,18 @@ def scenes():
         yield frame(name, raw, expected)
         if name in data["clips"]:
             yield frame("clip/" + name, b"KRI1" + raw[4:], expected)
-    for group, tag in (("blur", b"KRI2"), ("images", b"KRI3")):
+    for group, tag in (("blur", b"KRI2"), ("images", b"KRI3"), ("backdrop", b"KRI4")):
         for name, (packet, expected) in data[group]["checks"].items():
             raw = bytes.fromhex(packet)
-            yield frame(group + "/" + name, raw, expected)
-            yield frame("clip-" + group + "/" + name, tag + raw[4:], expected)
+            cpu, device = expected if group == "backdrop" else (expected, expected)
+            yield frame(group + "/" + name, raw, cpu)
+            yield frame("clip-" + group + "/" + name, tag + raw[4:], device)
         packet, expected = data[group]["demo"]
         yield frame(group, bytes.fromhex(packet), expected)
-    for n, packet in enumerate(data["invalid"] + data["blur"]["invalid"] + data["images"]["invalid"]):
-        yield frame(f"invalid/{n}", bytes.fromhex(packet))
+    for group in ("", "blur", "images", "backdrop"):
+        batch = data[group] if group else data
+        for n, packet in enumerate(batch["invalid"]):
+            yield frame(f"invalid/{group}/{n}", bytes.fromhex(packet))
     # Expand the last texel test in the host to avoid shipping 16 MiB of zeros.
     packet, expected = data["images"]["checks"]["image-last-texel"]
     raw = bytes.fromhex(packet)

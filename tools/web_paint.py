@@ -25,7 +25,7 @@ def bundle():
     inline = sdk.replace(url, "workerURL")
     worker = "'use strict'\n" + inline.replace("export ", "") + "\n" + worker.replace(header, "")
     packets = {name: encoded(ROOT / f"docs/{name}.krs")
-               for name in ("paint", "transforms", "blur", "images")}
+               for name in ("paint", "transforms", "blur", "images", "backdrop")}
     variables = {
         "mark": encoded(ROOT / "docs/mark.svg"),
         "sdk": inline.replace("new Worker(workerURL, { type: 'module' })", "new Worker(workerURL)"),

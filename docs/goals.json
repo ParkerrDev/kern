@@ -37,7 +37,7 @@
     "evidence": "docs/web.md",
     "remaining": "Compare whole applications against independent implementations. Measure browser startup, peak application memory, energy and agent effort. Expand SIMD, browser interfaces, language and device coverage. Count identical output as a tie.",
     "status": "OPEN",
-    "progress": "Checked Wasm includes SIMD batches, pixel loops and byte stream tasks with f32 and f64. Rune Paint and its blur probe passed 502 checks per runtime in Node, Chromium, Firefox and WebKit on Linux. Lean verified the bounded division rule. Four runtimes measured seven scalar kernels and a shared renderer against five other languages. One shader has 90 verified builds and 186 first calls in fresh Node processes. Results include losses, ties and host noise."
+    "progress": "Checked Wasm includes SIMD batches, pixel loops and byte stream tasks with f32 and f64. Rune Paint and its blur probe passed 560 checks per runtime in Node, Chromium, Firefox and WebKit on Linux. Lean verified the bounded division rule. Four runtimes measured seven scalar kernels and a shared renderer against five other languages. One shader has 90 verified builds and 186 first calls in fresh Node processes. Results include losses, ties and host noise."
   },
   {
     "id": "NATIVE",

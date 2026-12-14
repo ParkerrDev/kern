@@ -98,11 +98,11 @@ def paint(rebuilt):
                 raw = (OUT / (key + suffix)).read_bytes()
                 if hashlib.sha256(raw).hexdigest() != expected or len(raw) != size:
                     raise ValueError(f"Different {key}{suffix} in rebuild")
-    scenes = ("mark", "transforms", "blur", "images")
+    scenes = ("mark", "transforms", "blur", "images", "backdrop")
     rows = []
     for key, label in RUNTIMES.items():
         trial = data["engines"][key]
-        if (trial["checks"], trial["rejects"], trial["bytes"], trial["rounds"]) != (502, 102, 4499276, 15):
+        if (trial["checks"], trial["rejects"], trial["bytes"], trial["rounds"]) != (560, 125, 5262380, 15):
             raise ValueError(f"Incomplete paint replay for {key}")
         if trial["worker"] != (key != "node") or trial["storage"] != data["engines"]["node"]["storage"]:
             raise ValueError(f"Wrong transport or memory layout for {key}")
@@ -117,8 +117,8 @@ def paint(rebuilt):
     module = data["modules"]["paint"]
     return ["## Rune Paint worker round trips in milliseconds",
             f"The renderer uses {module['bytes']:,} bytes ({module['gzip']:,} bytes gzipped). "
-            "Both programs together passed 502 cases per engine. Node ran on the calling thread. Browsers used a worker.",
-            table(["Runtime", "Geometry", "Transforms", "Blur", "Images"], rows)]
+            "Both programs together passed 560 cases per engine. Node ran on the calling thread. Browsers used a worker.",
+            table(["Runtime", "Geometry", "Transforms", "Blur", "Images", "Backdrop"], rows)]
 
 
 def render(rebuilt):
@@ -202,4 +202,4 @@ if __name__ == "__main__":
     elif expected != raw:
         raise SystemExit("Results changed. Review them and run python3 bench/web/report.py --write")
     print("Verified 4 runtimes, 6 languages, 7 scalar tasks, 1 shared renderer, 4 SIMD pairs, "
-          "90 builds, 186 first calls and 2008 Kern stream checks")
+          "90 builds, 186 first calls and 2240 Kern stream checks")
