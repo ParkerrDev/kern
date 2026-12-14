@@ -1,0 +1,6 @@
+fn main(s,a,g,m,r,tx0,ty0,tx1,ty1,w,h,bx0,by0,bx1,by1,f) =
+  if f <= 1 { anchor_place(s,a,g,m,r,tx0,ty0,tx1,ty1,w,h,bx0,by0,bx1,by1,f) } else {
+  if f == 2 { let side = anchor_place(s,a,g,m,r,tx0,ty0,tx1,ty1,w,h,bx0,by0,bx1,by1,2);
+              if side < 0 { side } else { 3*side + anchor_place(s,a,g,m,r,tx0,ty0,tx1,ty1,w,h,bx0,by0,bx1,by1,3) } } else {
+  if 0 <= r <= 1 && 0 <= a <= 2 { anchor_fit(s,g,m,tx0,ty0,tx1,ty1,if s <= 1 { h } else { w }, if s <= 1 { w } else { h },
+                                    bx0,by0,bx1,by1,f-3) } else { -4611686018427387904 } } }

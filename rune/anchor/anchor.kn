@@ -1,0 +1,84 @@
+# Lengths are 1/64 point. Coordinates and lengths stay within 2^40 units.
+# Invalid requests give -2^62, which no placement reaches.
+fn anchor_ok(v):bool = -1099511627776 <= v <= 1099511627776
+
+fn anchor_half(x) req -8796093022208 <= x <= 8796093022208 =
+  if x >= 0 { x / 2 } else { 0 - (1 - x) / 2 }
+
+fn anchor_points(x) req -8796093022208 <= x <= 8796093022208 =
+  64 * (if x >= 0 { x / 64 } else { 0 - (63 - x) / 64 })
+
+# Where an overlay w by h goes beside the target rectangle (tx0,ty0)-(tx1,ty1)
+# inside the bounds (bx0,by0)-(bx1,by1). Sides 0 to 3 are top, bottom, left
+# and right. Alignments 0 to 2 are start, center and end. A side or an
+# alignment that overflows flips when the other one fits. The overlay then
+# stays margin inside the bounds across the side and at its start edge
+# along it. round snaps the result to whole points, halves up.
+# Fields: 0 x, 1 y, 2 resolved side, 3 resolved alignment.
+fn anchor_place(side, align, gap, margin, round, tx0, ty0, tx1, ty1, w, h,
+                bx0, by0, bx1, by1, field) =
+  if 0 <= side <= 3 && 0 <= align <= 2 && 0 <= round <= 1 && 0 <= field <= 3 &&
+     anchor_ok(gap) && anchor_ok(margin) && anchor_ok(tx0) && anchor_ok(ty0) &&
+     anchor_ok(tx1) && anchor_ok(ty1) && 0 <= w <= 1099511627776 && 0 <= h <= 1099511627776 &&
+     anchor_ok(bx0) && anchor_ok(by0) && anchor_ok(bx1) && anchor_ok(by1) {
+    let m = max(margin,0);
+    let mx = min(m, anchor_half(max(bx1-bx0,0)));
+    let my = min(m, anchor_half(max(by1-by0,0)));
+    let left = bx0 + mx;
+    let top = by0 + my;
+    let right = bx1 - mx;
+    let bottom = by1 - my;
+    let vertical = side <= 1;
+    let lo = if vertical { tx0 } else { ty0 };
+    let hi = if vertical { tx1 } else { ty1 };
+    let extent = if vertical { w } else { h };
+    let along = if align == 0 { lo } else { if align == 1 { anchor_half(lo+hi-extent) } else { hi-extent } };
+    let above = ty0 - h - gap;
+    let below = ty1 + gap;
+    let before = tx0 - w - gap;
+    let after = tx1 + gap;
+    let flip = if side == 1 { below + h > bottom && above >= top } else {
+      if side == 0 { above < top && below + h <= bottom } else {
+      if side == 3 { after + w > right && before >= left } else {
+      before < left && after + w <= right } } };
+    let placed = if vertical {
+      if (side == 1) != flip { below } else { above } } else {
+      if (side == 3) != flip { after } else { before } };
+    let b_lo = if vertical { left } else { top };
+    let b_hi = if vertical { right } else { bottom };
+    let swap = (align == 2 && along < b_lo && lo + extent <= b_hi) ||
+               (align == 0 && along + extent > b_hi && hi - extent >= b_lo);
+    let shifted = if swap { if align == 2 { lo } else { hi - extent } } else { along };
+    let cross = clamp(shifted, b_lo, max(b_hi - extent, b_lo));
+    let edge = max(placed, if vertical { top } else { left });
+    let x = if vertical { cross } else { edge };
+    let y = if vertical { edge } else { cross };
+    let fields = [if round == 1 { anchor_points(x + 32) } else { x },
+                  if round == 1 { anchor_points(y + 32) } else { y },
+                  if flip { side + 1 - 2*(side % 2) } else { side },
+                  if swap { 2 - align } else { align }];
+    fields[field]
+  } else { -4611686018427387904 }
+
+# The longest an overlay may be when anchored_fit bounds it, or -1 when it
+# already fits. Field 0 bounds the length along the side's axis: the
+# larger room on the side or the opposite side, less half a point and
+# rounded down to whole points. Field 1 bounds the length cross across it
+# to the bounds less both margins, rounded down.
+fn anchor_fit(side, gap, margin, tx0, ty0, tx1, ty1, along, cross,
+              bx0, by0, bx1, by1, field) =
+  if 0 <= side <= 3 && 0 <= field <= 1 && anchor_ok(gap) && anchor_ok(margin) &&
+     anchor_ok(tx0) && anchor_ok(ty0) && anchor_ok(tx1) && anchor_ok(ty1) &&
+     0 <= along <= 1099511627776 && 0 <= cross <= 1099511627776 &&
+     anchor_ok(bx0) && anchor_ok(by0) && anchor_ok(bx1) && anchor_ok(by1) {
+    let m = max(margin,0);
+    let vertical = side <= 1;
+    let before = if vertical { ty0 - gap - (by0 + m) } else { tx0 - gap - (bx0 + m) };
+    let after = if vertical { by1 - m - (ty1 + gap) } else { bx1 - m - (tx1 + gap) };
+    let own = if side == 0 || side == 2 { before } else { after };
+    let other = if side == 0 || side == 2 { after } else { before };
+    let room = max(0, (if vertical { bx1 - bx0 } else { by1 - by0 }) - 2*m);
+    let fields = [if along <= own || along <= other { -1 } else { max(0, anchor_points(max(own,other) - 32)) },
+                  if cross <= room { -1 } else { anchor_points(room) }];
+    fields[field]
+  } else { -4611686018427387904 }
