@@ -67,7 +67,16 @@ def verify(folder, row, common, pixels, modules):
         raise ValueError(f"changed paint kit for {target}")
 
     frames, clips, invalid = COUNTS
+    blur = json.loads(common["packets.json"])["blur"]
     expected = {
+        "blur_frames": len(blur["checks"]),
+        "blur_pixels": sum(
+            prod(unpack_from("<II", bytes.fromhex(data), 4))
+            for data, _ in blur["checks"].values()
+        ),
+        "blur_device_clips": len(blur["checks"]),
+        "blur_rejections": len(blur["invalid"]),
+        "blur_demo_sha256": blur["demo"][1],
         "revision": REVISION,
         "bytes": len(image),
         "image_sha256": hashes[binary],
@@ -98,21 +107,22 @@ def verify(folder, row, common, pixels, modules):
     return binary, image
 
 
-def readme(target, report, cases):
+def readme(target, report, cases, filtered):
     system = TARGETS[target][1]
     shell = "Command Prompt" if system == "windows" else "a terminal"
     command = "paint.exe" if system == "windows" else "./paint"
     check = {
-        "linux": "sha256sum paint.rgba transforms.rgba",
-        "macos": "shasum -a 256 paint.rgba transforms.rgba",
-        "windows": "certutil -hashfile paint.rgba SHA256\ncertutil -hashfile transforms.rgba SHA256",
+        "linux": "sha256sum paint.rgba transforms.rgba blur.rgba",
+        "macos": "shasum -a 256 paint.rgba transforms.rgba blur.rgba",
+        "windows": "certutil -hashfile paint.rgba SHA256\ncertutil -hashfile transforms.rgba SHA256\ncertutil -hashfile blur.rgba SHA256",
     }[system]
     return f"""Rune paint for {target}
 
-Open {shell} in this folder and render both scenes.
+Open {shell} in this folder and render the three scenes.
 
 {command} < paint.krs > paint.rgba
 {command} < transforms.krs > transforms.rgba
+{command} < blur.krs > blur.rgba
 {check}
 
 Each file contains 720 by 256 raw RGBA8 pixels in row order (737280 bytes).
@@ -120,6 +130,7 @@ Compare the SHA-256 hashes with these expected values.
 
 {cases["mark"]["rgba_sha256"]}  paint.rgba
 {cases["transforms"]["rgba_sha256"]}  transforms.rgba
+{filtered}  blur.rgba
 
 Kern {report["revision"]}
 Rune {REVISION}
@@ -147,7 +158,9 @@ def publish(kits, receipt, output):
         "packets.json": packets().encode(),
     }
     cases = json.loads(common["frames.json"])["cases"]
-    inputs = json.loads(common["packets.json"])["inputs"]
+    corpus = json.loads(common["packets.json"])
+    inputs = corpus["inputs"]
+    scene, filtered = corpus["blur"]["demo"]
     pixels = sum(
         prod(unpack_from("<II", bytes.fromhex(data), 4)) for data in inputs.values()
     )
@@ -156,6 +169,7 @@ def publish(kits, receipt, output):
         "LICENSE": common["LICENSE"],
         "paint.krs": bytes.fromhex(inputs["mark"]),
         "transforms.krs": bytes.fromhex(inputs["transforms"]),
+        "blur.krs": bytes.fromhex(scene),
     }
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as tmp:
@@ -168,7 +182,7 @@ def publish(kits, receipt, output):
             contents = {
                 **files,
                 binary: image,
-                "README.txt": readme(target, report, cases),
+                "README.txt": readme(target, report, cases, filtered),
             }
             sums.append(archive(stage / f"paint-{target}.zip", contents, binary))
         (stage / "SHA256SUMS").write_bytes("".join(sums).encode("ascii"))

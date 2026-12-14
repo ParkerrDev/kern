@@ -1,0 +1,2 @@
+  words blur_offset: f32[128];
+  words blur_weight: f32[128];

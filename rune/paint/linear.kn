@@ -1,0 +1,31 @@
+  proc imin(a, b) {
+    if a < b {
+      return a;
+    }
+    return b;
+  }
+
+  proc charge(w, h) {
+    if w < 0 || h < 0 || pixel_work + w * h > 134217728 {
+      return 1;
+    }
+    pixel_work = pixel_work + w * h;
+    return 0;
+  }
+
+  proc channel(at): f32 {
+    return word(load32(linear, at));
+  }
+
+  proc put_channel(at, v: f32) {
+    store32(linear, at, i64(to_bits(v)));
+    return 0;
+  }
+
+  proc resolved(pos, plus): f32 {
+    let v = channel(pos);
+    if plus != 0 {
+      return saturate(v);
+    }
+    return v;
+  }

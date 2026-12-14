@@ -84,8 +84,8 @@
       let left = half + half * shadow_erf((x - shadow_reach(hx, hy, ry, cr)) * scale);
       let right = half + half * shadow_erf((x + shadow_reach(hx, hy, ry,
         cl)) * scale);
-      let gaussian = shadow_exp(-(at * at) / variance) / norm;
-      total = total + (right - left) * gaussian * step;
+      let density = shadow_exp(-(at * at) / variance) / norm;
+      total = total + (right - left) * density * step;
       at = at + step;
       i = i + 1;
     }

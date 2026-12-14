@@ -10,6 +10,7 @@ from hashlib import sha256
 from pathlib import Path
 
 COUNTS = (149, 138, 59)
+BLUR_COUNTS = (14, 8)
 
 
 def embedded(image, expected):
@@ -34,6 +35,34 @@ def check(command, name, data, status=0):
             (command, name, result.returncode, len(result.stdout), result.stderr[:120])
         )
     return result.stdout
+
+
+def replay_blur(command, blur):
+    checks, invalid = blur["checks"], blur["invalid"]
+    if (len(checks), len(invalid)) != BLUR_COUNTS:
+        raise ValueError("unexpected blur fixture counts")
+    pixels = 0
+    for name, (packet, expected) in checks.items():
+        data = bytes.fromhex(packet)
+        w, h = struct.unpack_from("<II", data, 4)
+        pixels += w * h
+        for tag in (b"KRS3", b"KRI2"):
+            rgba = check(command, name, tag + data[4:])
+            if len(rgba) != 4 * w * h or sha256(rgba).hexdigest() != expected:
+                raise AssertionError(f"wrong blur pixels for {name} using {tag!r}")
+    for i, packet in enumerate(invalid):
+        check(command, f"invalid blur {i}", bytes.fromhex(packet), 64)
+    packet, expected = blur["demo"]
+    demo = check(command, "blur demo", bytes.fromhex(packet))
+    if len(demo) != 720 * 256 * 4 or sha256(demo).hexdigest() != expected:
+        raise AssertionError("wrong blur demo pixels")
+    return {
+        "blur_frames": len(checks),
+        "blur_pixels": pixels,
+        "blur_device_clips": len(checks),
+        "blur_rejections": len(invalid),
+        "blur_demo_sha256": expected,
+    }
 
 
 def replay(root, qemu=False):
@@ -112,6 +141,7 @@ def replay(root, qemu=False):
         check(command, f"malformed input {i}", bytes.fromhex(packet), 64)
     check([*prefix, control], "CRC", bytes.fromhex(inputs["square"]), 65)
     return {
+        **replay_blur(command, packets["blur"]),
         "target": target,
         "execution": "qemu" if qemu else "native",
         "machine": machine,

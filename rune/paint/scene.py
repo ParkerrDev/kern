@@ -56,8 +56,18 @@ def pack(scene, *, cpu=True):
     aw, ah = atlas["width"], atlas["height"]
     if not (1 <= aw <= 2048 and 1 <= ah <= 2048 and len(atlas["data"]) == aw * ah):
         raise ValueError("invalid atlas dimensions or data length")
-    native_turn = not cpu or any(p.get("turn") is not None for p in primitives)
+    filtered = False
+    for item in primitives:
+        _, kind, sigma, _ = components(item["params"], 4, "params")
+        if kind == 8 and sigma > 0:
+            filtered = True
+            break
+    native_turn = (
+        filtered or not cpu or any(p.get("turn") is not None for p in primitives)
+    )
     tag = b"KRI1" if not cpu else (b"KRS2" if native_turn else b"KRS1")
+    if filtered:
+        tag = b"KRS3" if cpu else b"KRI2"
     header = HEADER.pack(tag, w, h, count, aw, ah, *scene["clear"])
     return (
         header

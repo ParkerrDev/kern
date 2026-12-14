@@ -1,0 +1,32 @@
+  proc main() {
+    var i = 0;
+    while i < 16 {
+      let n = read(0, packet, i, 16 - i);
+      if n == 0 {
+        return 64;
+      }
+      i = i + n;
+    }
+    let w = load32(packet, 0);
+    let h = load32(packet, 4);
+    let plus = load32(packet, 8);
+    let sigma = field(3);
+    if w < 1 || h < 1 || w > 524288 || h > 524288 || w * h > 524288
+      || plus > 1 || !isfinite(sigma) || sigma <= f32(0) {
+      return 64;
+    }
+    let size = w * h * 16;
+    i = 0;
+    while i < size {
+      let n = read(0, linear, i, size - i);
+      if n == 0 {
+        return 64;
+      }
+      i = i + n;
+    }
+    if read(0, packet, 0, 1) != 0 || blur_layer(0, w, h, plus, sigma) != 0 {
+      return 64;
+    }
+    write(1, linear, 0, size);
+    return 0;
+  }
