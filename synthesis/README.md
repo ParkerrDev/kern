@@ -2,6 +2,8 @@
 
 Start with examples of what a function should return. Kern searches for a short sequence of instructions that computes the answer. The winner is a pure `.kn` file, a compact token stream and a standalone native executable.
 
+Already have a contract or a working program? [Solve a spec, feed counterexamples back into search, optimize a function or benchmark a design](objectives.md). The [self-improvement study](../evaluation/selfhost/README.md) applies these commands to Kern itself.
+
 ## Try it
 
 Use a Linux x86-64 checkout with `/usr/bin/python3` 3.10 or newer, GNU Make, binutils and the solver installed by `make solver`. From the checkout root, run the following commands.

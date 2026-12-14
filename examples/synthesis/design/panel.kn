@@ -1,0 +1,15 @@
+# Choose a height for a 12 by 6 panel around a three-unit insert.
+# Stock is sold in whole millimetres. Each face needs a one-unit skin.
+icon rim { fP0 0 12 0 12 6 0 6 }
+solid insert { extrude rim 3 }
+query bounds { insert max(x) max(y) max(z) }
+
+fn count() = 12
+fn value(i) = if 0<=i<count() { i+1 } else { 0 }
+fn feasible(i) = int(value(i)>=bounds_max_z[0]+2)
+fn cost(i) = bounds_max_x[0]*bounds_max_y[0]*value(i)
+fn secondary(i) = 12-value(i)
+
+law fit(i) = feasible(i)==0 || value(i)>=5
+law least(i) = feasible(i)==0 || cost(i)>=360
+law attains() = feasible(4)==1 && cost(4)==360

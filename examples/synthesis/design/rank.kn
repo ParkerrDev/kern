@@ -1,0 +1,4 @@
+# Require small deployable images. Charge one point per source byte,
+# two per token, and one for each byte shipped to either CPU.
+fn eligible(x,a,s,t) = int(0<x<=900 && 0<a<=1100 && 0<s<=4096 && 0<t<=2048)
+fn rank(x,a,s,t) = if eligible(x,a,s,t)==1 { s+2*t+x+a } else { 1000000 }

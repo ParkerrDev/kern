@@ -18,6 +18,12 @@ Start from one concrete failure or cost in the user's project. If the project al
 - A fast local trial is development evidence. Include raw units, sample count, spread, uncertainty, exclusions and the untested scope. Keep blocked, failed, noisy and unmeasured work distinct. Check `./goal` and the acceptance ledger before claiming a milestone. Never infer whole-machine watts from a component, or productivity from source length.
 - For agent efficiency, record attempts, recurring diagnostics, compiler calls, time to a verified fix and all available provider token counts including failed work. Report missing counts explicitly. Use the matched-task plan in `evaluation/agents/README.md` for comparative claims. A working repair fixture does not measure real agent success.
 
+## Compare verified alternatives
+
+When `synthesis/objectives.md` is present, use `./kern synth improve FILE --spec SPEC --proposal CANDIDATE -o NEW_DIR` to keep the incumbent and reject incorrect alternatives. Check both CPU sizes and the Pareto set. For timing, use `./kern synth benchmark FILE --spec SPEC --cases CASES --against CANDIDATE -o NEW_DIR` under the host observer. Keep the raw paired samples. The harness measures a native batch with startup and answer checks. Keep training data separate from final evaluation.
+
+For changes to the search engine, reproduce `evaluation/selfhost/README.md`. Check generated tables, both backends, frozen policies on new tasks, failures and discovery cost. Do not let a candidate edit its judge or install itself. Keep a known compiler for independent replay.
+
 ## Establish the baseline
 
 1. Record the project's pinned Kern revision, local modifications, host, target, exact flags, input and expected result. Reproduce with the original tests. Check for a source error, unsupported feature, dependency mismatch or documented limit before attributing it to Kern.

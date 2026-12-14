@@ -96,7 +96,12 @@ source src/wasm_simd.s
 source src/wasm_stack.s
 source synthesis/cli.py
 source synthesis/data.py
+source synthesis/design.kn
 source synthesis/encoding.py
 source synthesis/engine.kn
+source synthesis/lab.py
 source synthesis/legacy.kn
 source synthesis/legacy.py
+source synthesis/optimize.py
+source synthesis/policy.py
+source synthesis/solver.py

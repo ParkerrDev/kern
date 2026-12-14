@@ -1,0 +1,24 @@
+# One fixed base and a power of two for each residual field.
+table readings {
+  value
+  102
+  103
+  109
+  105
+  106
+  104
+  103
+  108
+}
+query span { readings min(value) max(value) }
+list radix { 2 4 8 16 32 64 128 256 }
+
+fn count() = len(radix)
+fn feasible(i) = if 0<=i<count() {
+  int(span_max_value[0]-span_min_value[0]<radix[i])
+} else { 0 }
+fn cost(i) = if 0<=i<count() { 64+(i+1)*len(readings) } else { 0 }
+
+law minimum(i) = feasible(i)==0 || cost(i)>=88
+law reversible(i) req 0<=i<len(readings) =
+  0<=readings_value[i]-span_min_value[0]<radix[2]

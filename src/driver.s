@@ -17,7 +17,7 @@ str laws_, "--laws"
 str default_out, "a.out"
 str ok, "checked\n"
 str warning, "warning: raw code is outside verification\n"
-str usage, "kern [--json] check|smt|symbols|build|assumptions FILE [--policy FILE] [--target x86_64|aarch64|wasm32 [--batch [--simd]]] [--laws FILE [--strict]|--spec FILE] [--order] [--no-solver] [--parallel|--raw|--io [--opt] [--net|--workers]] [--map|--module|--stream] [-o PATH]\nkern [--json] audit EXECUTABLE\nkern session\nkern synth search|encode|decode|replay ...\n"
+str usage, "kern [--json] check|smt|symbols|build|assumptions FILE [--policy FILE] [--target x86_64|aarch64|wasm32 [--batch [--simd]]] [--laws FILE [--strict]|--spec FILE] [--order] [--no-solver] [--parallel|--raw|--io [--opt] [--net|--workers]] [--map|--module|--stream] [-o PATH]\nkern [--json] audit EXECUTABLE\nkern session\nkern synth search|refine|solve|improve|laws|design|benchmark|encode|decode|replay ...\n"
 str tmp_suffix, ".kern-tmp"
 .bss
 no_solver: .quad 0

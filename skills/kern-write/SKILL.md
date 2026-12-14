@@ -21,6 +21,8 @@ Build with `make kern` on x86-64 Linux with GNU Make and binutils. Run commands 
 
 If the pinned checkout includes `synthesis/README.md`, use `./kern synth search TRAIN --holdout TEST --spec RULE -o NEW_DIR` for bounded integer functions. Freeze the loss, seed, budget and independent rule first. Use native Kern tables with the target in the last column or pure sample functions as in `examples/synthesis/profile.kn`. Prefer Kern declarations for agent-authored data, program tokens, reports and proofs. Keep external encodings at import and export boundaries. Reserve disjoint inputs for the last check. Keep them out of tuning. Use `--loss FILE` for a pure Kern `fn loss(predicted,expected)`.
 
+On revisions with `synthesis/objectives.md`, use `./kern synth solve SPEC -o NEW_DIR` to solve a contract directly, or `refine TRAIN --spec SPEC` to give failed proofs back to genetic search. Use `design FILE` for a finite objective in Kern, `laws PROGRAM` to discover properties and `improve PROGRAM --spec SPEC` to compare verified renderings. Give each command a new output directory. Keep the original genome when optimizing deployment code. Only a separate spec can certify the intended answer.
+
 Read `run.kn` for the first mismatch and the proof verdict. An exact sample fit alone proves nothing beyond those rows. Resume with `--resume DIR/checkpoint.kn` and a larger cumulative budget on the same training protocol. Inspect the candidate with `./kern synth decode DIR/tokens.kn`. Keep the original specification. Never relax it or enable approximate acceptance just to get a published program.
 
 ## Prove a first result

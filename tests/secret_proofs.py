@@ -37,7 +37,7 @@ PINS = {
     "src/function.s": "a64fd59421f51f962ca4bc78b3e8366e8350d9c8dfdd7f916cfdce13343872d2",
     "src/naturals.s": "e3a44f08f6facc6194fa71a547bb14ae596fcbd6f78140cbe346f8ff964bf115",
     "src/induction.s": "3feb466e01bd434a49109b2c2527c35b83dd6bee85dd442fc38c440afcc843e8",
-    "src/driver.s": "0768a83844aba9998a260d4a76bae3f38bf853cb5101246646f11cabcefe5de7",
+    "src/driver.s": "0c711cd95c843d483984554bfbad3e572b850f85cb7f51624a82481b5d5a1058",
     "native/task/pool-x86_64.s": "7605ac4f619c731c614e387120a60d079ffbe159bbbf1f3d52ddd43a4c324a31",
     "native/task/pool-aarch64.s": "9c20f405c32d53e3227abb40e896ea85dd86da28a673430a2151ff5ada4173f3",
     "src/task_workers.s": "a16f37c5c83df9143c348d464cdfb04c775d3697117d05b79b01a73f072c218e",

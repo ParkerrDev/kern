@@ -247,6 +247,11 @@ class Package(unittest.TestCase):
         self.invoke(self.prefix / "bin/kern", "build", ROOT / "examples/clamp.kn", "--strict",
                     "--laws", ROOT / "examples/laws.kn", "-o", app)
         self.assertEqual(self.invoke(app, "101"), b"100\n")
+        if shutil.which("qemu-aarch64-static"):
+            selection = self.base / "selection"
+            self.invoke(self.prefix / "bin/kern", "synth", "solve", ROOT / "examples/specs/clamp.kn",
+                        "-o", selection)
+            self.assertIn(b"clamp(", (selection / "winner.kn").read_bytes())
         # The installed compiler may use only its own leased provider.
         from struct import pack
         subject = ROOT / "examples/clamp.kn"

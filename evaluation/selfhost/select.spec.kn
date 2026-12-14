@@ -1,0 +1,13 @@
+# The independent table spells out every supported signed comparison.
+spec(op,a,b) = {
+  let swap=a==1 || b==1;
+  out==if (a!=0 && a!=1) || (b!=0 && b!=1) { 0 } else {
+    if op==148 { if swap { 139 } else { 136 } } else {
+    if op==149 { if swap { 137 } else { 138 } } else {
+    if op==156 { if swap { 155 } else { 152 } } else {
+    if op==157 { if swap { 153 } else { 154 } } else {
+    if op==158 { if swap { 159 } else { 156 } } else {
+    if op==159 { if swap { 157 } else { 158 } } else { 0 }
+    } } } } }
+  }
+}

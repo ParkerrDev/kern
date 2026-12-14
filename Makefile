@@ -44,7 +44,7 @@ verify: test mutation select-test pq-test machine-proof micro-test order-test na
 
 .PHONY: synth-test
 synth-test: kern kern-cross
-	python3 -B -m unittest tests.synthesis
+	python3 -B -m unittest tests.synthesis tests.selfhost
 
 .PHONY: select-test
 select-test: kern build/kern-locate

@@ -13,12 +13,12 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 if __package__:
-    from . import data as kn
+    from . import data as kn, lab, policy
     from .encoding import LIMIT, MAX_LENGTH, Program
     from .legacy import packet, real
 else:
     sys.path.insert(0, str(HERE))
-    import data as kn
+    import data as kn, lab, policy
     from encoding import LIMIT, MAX_LENGTH, Program
     from legacy import packet, real
 
@@ -83,8 +83,12 @@ def replay_legacy(path):
     return 0
 
 
-def build_engine(work, loss):
+def build_engine(work, loss, settings=None, metric="absolute"):
     source = read(HERE / "engine.kn")
+    if settings:
+        source = policy.apply(source, settings)
+        require(b"fn loss(" in source or (loss is None and metric == "absolute"),
+                "this engine policy requires absolute loss")
     if loss is not None:
         # Check the prefix alone, without I/O, raw instructions or a task body.
         prefix = work / "loss.kn"
@@ -261,7 +265,7 @@ def search(args, work):
     loss = read(args.loss) if args.loss else None
     metric = "custom" if loss is not None else args.metric
     spec = read(args.spec) if args.spec else None
-    exe, engine_hash = build_engine(work, loss)
+    exe, engine_hash = build_engine(work, loss, args.policy, metric)
     protocol = {"profile": "KGP1", "engine": engine_hash, "compiler": digest(KERN.read_bytes()),
                 "training": row_digest(rows), "inputs": len(rows[0])-1, "seed": args.seed,
                 "length": args.length, "metric": metric, "mode": "random" if args.random else "genetic"}
@@ -327,6 +331,7 @@ def main():
     evolve = commands.add_parser("search", help="fit examples, then check the compiled winner")
     evolve.add_argument("train", type=Path, help="Kern table or sample function")
     evolve.add_argument("-o", "--output", type=Path, required=True, help="new run directory")
+    evolve.add_argument("--policy", type=Path, help="optional Kern engine and sampling settings")
     evolve.add_argument("--holdout", type=Path, help="independent rows for final replay")
     evolve.add_argument("--spec", type=Path, help="require an independent Kern proof")
     evolve.add_argument("--budget", type=int, default=10000, help="cumulative attempts including seeds")
@@ -349,13 +354,16 @@ def main():
         if name == "encode":
             command.add_argument("--binary", action="store_true", help="pack tokens into 16-bit words")
         command.add_argument("-o", "--output", type=Path)
+    lab.arguments(commands)
     args = parser.parse_args()
     if args.command == "replay":
         return replay_legacy(args.file)
-    if args.command == "search":
+    if args.command in ("search", "refine", "solve", "improve", "design", "laws", "benchmark"):
         require(not os.path.lexists(args.output), f"{args.output} already exists")
         args.output.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=args.output.parent.resolve()) as work:
+            if args.command != "search":
+                return lab.experiment(args, Path(work))
             return search(args, Path(work))
     data = convert(args)
     if args.output:

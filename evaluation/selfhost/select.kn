@@ -1,0 +1,8 @@
+# Encode the CMOV condition in the high bits and the arm exchange in bit zero.
+fn main(op,left,right) =
+  if (op==148 || op==149 || 156<=op<=159) && 0<=left<=1 && 0<=right<=1 {
+    let cc=op-80;
+    if left+right==0 { cc*2 } else {
+      if op%2==0 { (cc+1)*2+1 } else { (cc-1)*2+1 }
+    }
+  } else { 0 }
