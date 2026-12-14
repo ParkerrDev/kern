@@ -29,8 +29,8 @@ def fixture(work, cpu, original, pad):
     return code, len(code)-len(data)
 
 
-def machine(cpu, fast, code, pos):
-    vm, reg, pc, sp, status, saved = caller(cpu, "linux", [1])
+def machine(cpu, fast, code, pos, args, result):
+    vm, reg, pc, sp, status, saved = caller(cpu, "linux", args)
     vm.mem_map(CODE-PAGE, PAGE + ((len(code)+PAGE-1)//PAGE)*PAGE, uc.UC_PROT_READ | uc.UC_PROT_EXEC)
     vm.mem_write(CODE, code)
     if cpu == "x86_64":
@@ -63,14 +63,14 @@ def machine(cpu, fast, code, pos):
             raise AssertionError("incorrect exit or CRC status")
         if any(vm.reg_read(reg(k)) != value for k, value in protected.items()):
             raise AssertionError("caller state changed")
-        if vm.mem_read(OUTPUT+8, 8) != (struct.pack("<q", 12) if healthy else CANARY):
+        if vm.mem_read(OUTPUT+8, 8) != (struct.pack("<q", result) if healthy else CANARY):
             raise AssertionError("incorrect output")
     return vm, run
 
 
 class BridgeCRC(unittest.TestCase):
-    def check_corruption(self, cpu, fast, code, pos, exhaustive):
-        vm, run = machine(cpu, fast, code, pos)
+    def check_corruption(self, cpu, fast, code, pos, exhaustive, args=(1,), result=12):
+        vm, run = machine(cpu, fast, code, pos, args, result)
         length = len(code)-pos-4
         reads = []
         hook = vm.hook_add(uc.UC_HOOK_MEM_READ,
@@ -88,14 +88,17 @@ class BridgeCRC(unittest.TestCase):
         def wrote(*_):
             self.fail("write on integrity failure")
         hook = vm.hook_add(uc.UC_HOOK_MEM_WRITE, wrote, begin=OUTPUT, end=OUTPUT+23)
+        trials = 0
         for offset in range(pos, len(code)):
             bits = range(8) if exhaustive else (offset % 8,)
             for bit in bits:
                 vm.mem_write(CODE+offset, bytes([code[offset] ^ (1 << bit)]))
                 run(False)
+                trials += 1
             vm.mem_write(CODE+offset, code[offset:offset+1])
         vm.hook_del(hook)
         run(True)
+        return trials
 
     def test_dispatch(self):
         for cpu in CPUS:

@@ -10,6 +10,8 @@ import sys
 import unittest
 
 sys.path.insert(0, "bench")
+from bridge.report import summarize as scene_times
+from bridge.run import cpu_model
 from peer_tools import TOKEN_PEERS
 from tokens import BRIEFS, ENCODING, IO, score, table, vectors
 
@@ -694,6 +696,24 @@ class Pilot(unittest.TestCase):
                     self.assertTrue(Path(link.split("/master/")[1].split("#")[0]).exists(), link)
             else:
                 self.assertTrue((Path("docs") / link).is_file(), link)
+
+
+class SceneTiming(unittest.TestCase):
+    def test_alternating_pairs(self):
+        # The ratios are 2 and 9. Dividing the medians would give 6.67.
+        samples = [[160000, 80000], [160000, 1440000]] * 16
+        row = {"hardware": True, "repetitions": 16, "alternating_batches_ns": samples}
+        self.assertEqual(scene_times(row), {"scalar": 50, "fast": 7.5, "speedup": 5.5})
+        for invalid in ({"hardware": False}, {"repetitions": 8},
+                        {"alternating_batches_ns": samples[:-1]},
+                        {"alternating_batches_ns": [[1, 0]] + samples[1:]}):
+            with self.assertRaises(ValueError):
+                scene_times(row | invalid)
+
+    def test_pinned_cpu_description(self):
+        sample = ("processor : 0\nCPU part : 0xc00\n\n"
+                  "processor : 3\nCPU part : 0xd49\nCPU revision : 0\n")
+        self.assertEqual(cpu_model(sample, 3), "CPU part: 0xd49, CPU revision: 0")
 
 
 if __name__ == "__main__":

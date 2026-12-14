@@ -6382,18 +6382,18 @@ const kernData = {
         "aarch64-linux": 10148
       },
       "application": {
-        "aarch64-linux": 75184,
+        "aarch64-linux": 75328,
         "aarch64-macos": 112144,
         "aarch64-windows": 20992,
-        "x86_64-linux": 36808,
+        "x86_64-linux": 36912,
         "x86_64-macos": 68432,
         "x86_64-windows": 20480
       },
       "todo": {
-        "aarch64-linux": 75016,
+        "aarch64-linux": 75160,
         "aarch64-macos": 126512,
         "aarch64-windows": 37888,
-        "x86_64-linux": 52992,
+        "x86_64-linux": 53088,
         "x86_64-macos": 82912,
         "x86_64-windows": 34304
       }
@@ -6466,7 +6466,33 @@ const kernData = {
       160000,
       160000,
       160000
-    ]
+    ],
+    "timings": {
+      "application": [
+        {
+          "scalar": 1210.5863125,
+          "fast": 35.340375,
+          "speedup": 34.26240964981615
+        },
+        {
+          "scalar": 1980.26096875,
+          "fast": 12.0256875,
+          "speedup": 164.65517838762423
+        }
+      ],
+      "todo": [
+        {
+          "scalar": 2021.6108125,
+          "fast": 49.4685625,
+          "speedup": 40.8786856922573
+        },
+        {
+          "scalar": 3229.2600625,
+          "fast": 13.673125,
+          "speedup": 236.18423929236508
+        }
+      ]
+    }
   },
   "forms": {
     "encodings": [

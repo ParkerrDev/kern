@@ -669,10 +669,19 @@
             </div>
             <img id="todo-preview" src="todo.png" width="360" height="240" alt="Todo on Linux with the first of three tasks checked and a one-third progress bar" hidden>
             <p id="port-description"></p>
+            <details id="port-timing" hidden>
+              <summary>Compare Linux update times</summary>
+              <p id="timing-scope"></p>
+              <table aria-label="Median scene update in microseconds, with paired speedup">
+                <thead><tr><th scope="col">CPU</th><th scope="col">Bitwise</th><th scope="col">CPU CRC</th><th scope="col">Speedup</th></tr></thead>
+                <tbody id="timing-results"></tbody>
+              </table>
+              <p>Each call checks the full module. Times exclude window drawing. Speedups use the median of 32 paired ratios. <a href="https://github.com/ParkerrDev/kern/tree/master/bench/bridge">Method</a> · <a href="bridge.json" download>Raw times</a></p>
+            </details>
           </div>
         </div>
         <p class="caption">Executable bytes include platform headers and alignment. Shared libraries and bundle resources are excluded. <a href="https://github.com/ParkerrDev/kern/actions/runs/49214453683">Console runs</a> · <a href="desktop-replay.json">71 cases per target</a> · <a href="desktop.csv" download>Download CSV</a></p>
-        <p class="caption">Both apps passed scene tests without a display. We also tested mouse and keyboard input on Linux. <a href="https://github.com/ParkerrDev/kern/actions/runs/49219299090">Lights run</a> · <a href="lights-replay.json" aria-label="Lights results">Results</a> · <a href="https://github.com/ParkerrDev/kern/actions/runs/49225141097">Todo run</a> · <a href="todo-replay.json" aria-label="Todo results">Results</a></p>
+        <p class="caption">Both apps passed scene tests without a display. We also tested mouse and keyboard input on Linux. <a href="https://github.com/ParkerrDev/kern/actions/runs/49228235579">Lights run</a> · <a href="lights-replay.json" aria-label="Lights results">Results</a> · <a href="https://github.com/ParkerrDev/kern/actions/runs/49228231673">Todo run</a> · <a href="todo-replay.json" aria-label="Todo results">Results</a></p>
       </div>
     </section>
 

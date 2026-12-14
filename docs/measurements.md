@@ -2,6 +2,10 @@
 
 See the [20-program Levenshtein run](../evaluation/distance/README.md#full-field) and [command-line benchmarks](../evaluation/cli/README.md) for the inputs and scope of the homepage charts.
 
+## Rune scene updates
+
+[Paired trials](../bench/bridge) compare the original per-bit CRC32C loop with hardware dispatch on identical Linux modules. Each call checks the full module before executing it. The [raw timings](bridge.json) include both CPU families, the runner IDs and the order of each batch. These trials measure the app's state updates before painting. They do not measure compiler speed, an entire UI frame or another language.
+
 ## Three programs
 
 The [source study](tokens.md) counts the complete submissions. This follow-up builds or runs those same files for 11 configurations, including the same C programs with two compilers. Each configuration passed all 112 cases. The three functions do very little work. These results say more about tool startup, linking and process overhead than about sustained throughput.

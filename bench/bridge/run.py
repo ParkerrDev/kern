@@ -8,6 +8,20 @@ from hashlib import sha256
 from pathlib import Path
 
 
+def cpu_model(text, cpu_id):
+    for entry in text.split("\n\n"):
+        fields = {}
+        for line in entry.splitlines():
+            key, sep, value = line.partition(":")
+            if sep:
+                fields[key.strip()] = value.strip()
+        if fields.get("processor") == str(cpu_id):
+            if "model name" in fields:
+                return fields["model name"]
+            return ", ".join(f"{key}: {value}" for key, value in fields.items() if key.startswith("CPU "))
+    return platform.machine()
+
+
 def measure(work):
     cpu = platform.machine()
     if platform.system() != "Linux" or work.name != f"{cpu}-linux":
@@ -34,10 +48,7 @@ def measure(work):
     batches = [list(map(int, line.split())) for line in lines[1:]]
     if len(batches) != pairs or not all(len(b) == 2 and min(b) > 0 for b in batches):
         raise ValueError("incomplete measurements")
-    info = Path("/proc/cpuinfo").read_text().splitlines()
-    model = next((s.split(":", 1)[1].strip() for s in info if s.startswith("model name")), None)
-    if not model:
-        model = ", ".join(s.strip().replace("\t", "") for s in info if s.startswith("CPU "))[:125]
+    model = cpu_model(Path("/proc/cpuinfo").read_text(), cpu_id)
     return {"app": "todo" if todo else "lights", "target": kit["target"], "cpu": model,
             "kernel": platform.release(), "affinity": cpu_id,
             "compiler": subprocess.check_output(["clang", "--version"], text=True).splitlines()[0],

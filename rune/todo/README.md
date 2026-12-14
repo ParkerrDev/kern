@@ -42,7 +42,7 @@ python3 -B -m rune.todo.kits -o build/todo
 python3 -B -m tools.todo_downloads build/todo --check
 ```
 
-The last command compares all six kits with the published archives. The [recorded build](https://github.com/ParkerrDev/kern/actions/runs/49225141097) used Ubuntu 24.04 and LLVM 18. Other toolchains can produce different bytes. The [results](../../docs/todo-replay.json) include the executable sizes after linking on each target. ZIP size, shared libraries and bundle resources are separate. Each CPU uses identical Kern module bytes across the three operating systems.
+The last command compares all six kits with the published archives. The [recorded build](https://github.com/ParkerrDev/kern/actions/runs/49228231673) used Ubuntu 24.04 and LLVM 18. Other toolchains can produce different bytes. The [results](../../docs/todo-replay.json) include the executable sizes after linking on each target. ZIP size, shared libraries and bundle resources are separate. Each CPU uses identical Kern module bytes across the three operating systems.
 
 ## What the tests establish
 

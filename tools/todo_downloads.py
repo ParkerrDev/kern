@@ -14,7 +14,7 @@ from tools.lights_downloads import pack
 
 SITE = ROOT / "docs/downloads/todo"
 REPORT = ROOT / "docs/todo-replay.json"
-REVIEWED = "eb0db40284b73244ef0238838d63d8fc1177f6b31203ac905bb383540e36a69a"
+REVIEWED = "49d78dcbc531af9731fdfa7a1001085f95e2f2e7b236e69223e5a69035fb8df5"
 START = {
     "linux": "Install Clang, pkg-config and GTK 4 development files. Run python3 -B replay.py, then ./todo.",
     "macos": "Install Xcode command line tools. Run python3 -B replay.py, then open Todo.app.",

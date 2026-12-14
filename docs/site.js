@@ -532,6 +532,28 @@ function showFrame() {
   $("frame").setAttribute("aria-valuetext", `Frame ${frame} of 66, ${points} points`);
 }
 
+function showTimings(name) {
+  const rows = kernData.desktop.timings[name];
+  $("port-timing").hidden = !rows;
+  $("timing-results").replaceChildren();
+  if (!rows) return;
+  const action = name === "todo" ? "A tap, six ticks and a display list" : "A switch click and six ticks";
+  $("timing-scope").textContent = action + ", in microseconds per update. Lower is faster.";
+  for (const [i, time] of rows.entries()) {
+    const row = document.createElement("tr");
+    const title = document.createElement("th");
+    title.scope = "row";
+    title.textContent = ["x86-64", "ARM64"][i];
+    row.append(title);
+    for (const label of [time.scalar.toFixed(1), time.fast.toFixed(1), time.speedup.toFixed(1) + "×"]) {
+      const cell = document.createElement("td");
+      cell.textContent = label;
+      row.append(cell);
+    }
+    $("timing-results").append(row);
+  }
+}
+
 function showDesktop() {
   const name = $("port-program").value;
   const sizes = kernData.desktop.sizes[name];
@@ -563,6 +585,7 @@ function showDesktop() {
   $("spring").hidden = name !== "lights" && name !== "application";
   $("todo-preview").hidden = name !== "todo";
   $("port-description").textContent = notes[name];
+  showTimings(name);
 }
 const requestedProgram = new URLSearchParams(location.search).get("program");
 if ([...$("port-program").options].some(option => option.value === requestedProgram)) {

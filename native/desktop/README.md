@@ -35,7 +35,7 @@ python3 -B -m bench.desktop
 python3 -B build/desktop/x86_64-linux/replay.py
 ```
 
-The first command needs the Python Unicorn package. It checks the file
+The first command needs Lean 4 and the Python Unicorn package. It checks the file
 formats and CPU IDs, rejection of incompatible modes, corruption detection
 and the calling convention, including 512 emulated bridge calls. The
 [Rune panel](../../rune/paint) accounts for 300 coverage calls and 12
@@ -92,3 +92,31 @@ adds an ad hoc signature with no publisher identity. CRC32C only covers
 the module in these hosts. An attacker who can replace the host or the
 module can replace the checksum too. The [ELF signing process](../../docs/security.md)
 does not authenticate these foreign executables.
+
+
+## Per-call integrity
+
+Rune's **Lights** and **Todo** hosts request `fast_crc=True` from [the builder](build.py).
+The console path keeps the original bitwise bridge. Both paths cover the same
+module bytes before each call. A failure returns 65 and leaves the caller's
+output untouched. Changing an already checked module is observable on the
+next call. Neither path caches a successful result.
+
+The [bridge](bridge.S) loads each complete eight-byte word in little-endian
+order, then processes zero to seven individual bytes. The length and entry
+offset come from the audited build. The x86-64 branch probes SSE4.2 with
+CPUID. ARM64 uses the target feature when Clang defines `__ARM_FEATURE_CRC32`.
+Other ARM64 builds query [Linux HWCAP_CRC32](https://kernel.org/doc/html/v5.3/arm64/elf_hwcaps.html)
+through `getauxval` or use
+[IsProcessorFeaturePresent](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-isprocessorfeaturepresent)
+on Windows. A negative probe takes the bitwise path.
+
+The [Lean proof](../../proofs/BridgeCRC.lean) models reflected Castagnoli
+steps, byte grouping, the final comparison and cursor bounds. It proves
+that two images differing in exactly one bit cannot both be accepted. It assumes
+the CPU implements those steps and the bridge receives the correct length.
+[Instruction tests](../../tests/bridge_crc.py) trace reads on both CPU models
+with the feature present and absent. They exercise every tail length and
+repeat calls after corruption. The [paired timings](../../bench/bridge) cover
+Linux scene updates in the two applications. The [application campaign](../../bench/bridge/faults.py)
+flips every bit of the four Linux modules in isolation using Unicorn.

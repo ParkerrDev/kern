@@ -45,7 +45,7 @@
     "evidence": "docs/security.md",
     "remaining": "Test lifetimes, aliasing, data rot, bit flips, correlated faults and anomalous readings. State what can be repaired, detected or missed. Verify the cost of every protection.",
     "status": "OPEN",
-    "progress": "The compiler checks slice bounds and borrowing in supported operations. The fault suite rejected every single-bit change in a 542-byte test image."
+    "progress": "The compiler checks slice bounds and borrowing in supported operations. The fault suite rejected every single-bit change in a 542-byte test image. Emulated Linux bridges rejected all 293,008 individual bit flips across four Rune modules. Lean proves single-bit detection under the CRC instruction model."
   },
   {
     "id": "POSTQUANTUM",
@@ -109,6 +109,6 @@
     "evidence": "rune/README.md",
     "remaining": "Extend the desktop examples to full compilers, task runtimes, general window support and packaging. Exercise real pointer, keyboard and assistive input on every OS. Test real devices, OS versions, CPU extensions and GPU families separately.",
     "status": "OPEN",
-    "progress": "Five console programs and the Lights and Todo apps passed native checks on x86-64 and ARM64 for Linux, macOS and Windows. The application checks run without a display. Interactive testing covers Linux."
+    "progress": "Five console programs and the Lights and Todo apps passed native checks on x86-64 and ARM64 for Linux, macOS and Windows. The application checks run without a display. Interactive testing covers Linux. Paired Linux measurements compare the per-call integrity check in both apps on both CPUs."
   }
 ]

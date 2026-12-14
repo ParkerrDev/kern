@@ -7,6 +7,7 @@ import tempfile
 from hashlib import sha256
 from pathlib import Path
 
+from bench.bridge.report import timings
 from bench.desktop import TARGETS, checks, digest, manifest, programs
 from native.desktop.replay import PROGRAMS
 from rune.hello.build import SPEC, compose
@@ -69,12 +70,12 @@ def travel(work):
 
 def applications(work):
     data = Path("docs/lights-replay.json").read_bytes()
-    if sha256(data).hexdigest() != "e169a87e4285e723293246fc440f2752959faf340fc20edcbc2cb05c2cacc4a9":
+    if sha256(data).hexdigest() != "b1beabfc633a615f3b9adf58b8748494e11e6a52f02bd09bdc65e1ec491459ae":
         raise ValueError("Review the native Lights application receipts")
     source, spec = digest(compose(work)), digest(SPEC)
     folder = Path("docs/downloads/lights")
     sums = folder / "SHA256SUMS"
-    if digest(sums) != "7b7cae838eede0a8a5fdd99d34d380339d4a4167c72fc2a24f32b956d6b3d096":
+    if digest(sums) != "095479d20ac988a14aa5a3d6778c356cff505fc33aea5237ad5d19f82614605c":
         raise ValueError("Review the Lights kit hashes")
     expected = "".join(f"{digest(folder / name)}  {name}\n"
                        for name in sorted(f"lights-{key}.zip" for key in TARGETS))
@@ -103,4 +104,4 @@ def desktop():
         sizes = validate(table, runs, work)
         sizes["application"] = applications(work)
         sizes["todo"] = desktop_sizes()
-        return {"sizes": sizes, "travel": travel(work)}
+        return {"sizes": sizes, "travel": travel(work), "timings": timings()}

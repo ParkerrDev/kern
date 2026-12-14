@@ -25,7 +25,7 @@ A pure executable has one read/execute load segment, a read/write stack request 
 
 ## Trust boundaries
 
-The [desktop module](../native/desktop) excludes task and raw modes. Its bridge checks CRC32C over the embedded Kern module on entry. The host parser, bridge, loader, linked libraries and GUI remain trusted. The compiler proves the pure function against its spec. The check does not authenticate the enclosing executable or prove correct event delivery.
+The [desktop module](../native/desktop) excludes task and raw modes. Its bridge checks CRC32C over the embedded Kern module on entry. The [single-bit proof](../proofs/BridgeCRC.lean) concerns the CRC model. An [emulated test](../bench/bridge) covers every bit of four Linux application modules on the hardware CRC path. The host parser, bridge, loader, linked libraries and GUI remain trusted. The compiler proves the pure function against its spec. The check does not authenticate the enclosing executable or prove correct event delivery.
 
 - Treat source code as untrusted input to a new assembly compiler. Run it with low privileges and resource limits. Use a trusted compiler directory and solver executable. A project-local Z3 beside the compiler takes precedence over the system copy.
 - A raw program can run arbitrary machine instructions. The warning and CLI flag are consent mechanisms. They provide no sandbox. Memory, control flow, termination and arithmetic guarantees do not apply to that process.
